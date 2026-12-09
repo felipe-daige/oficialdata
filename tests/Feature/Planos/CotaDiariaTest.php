@@ -7,7 +7,7 @@ use Database\Seeders\SubscriptionPlanSeeder;
  * Planos com cota DIÁRIA de consultas (Felipe, 08/12/2026).
  * Spec: docs/superpowers/specs/2026-12-08-planos-cota-diaria-design.md
  *
- * Atrás da flag `planos.cota_diaria.ativa`: desligada, a escada mensal de 14/10/2026 segue intacta.
+ * No ar desde 08/12/2026 (a chave liga/desliga saiu na limpeza da fase 2).
  */
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -18,7 +18,6 @@ function capsDoPlano(string $codigo): array
 }
 
 test('com a flag, o seeder grava a cota diária, o cartório diário e o excedente de cada plano', function (string $codigo, int $consultas, int $cartorio) {
-    config(['planos.cota_diaria.ativa' => true]);
     (new SubscriptionPlanSeeder)->run();
     $caps = capsDoPlano($codigo);
 
@@ -36,7 +35,6 @@ test('com a flag, o seeder grava a cota diária, o cartório diário e o exceden
 ]);
 
 test('com a flag, o Comercial custa R$ 599 por mês', function () {
-    config(['planos.cota_diaria.ativa' => true]);
     (new SubscriptionPlanSeeder)->run();
     $plano = SubscriptionPlan::where('codigo', 'corporativo')->first();
 
@@ -44,20 +42,7 @@ test('com a flag, o Comercial custa R$ 599 por mês', function () {
         ->and($plano->preco_anual_centavos)->toBe(718800);
 });
 
-test('sem a flag, nada da cota diária existe e o Comercial segue a R$ 899', function () {
-    config(['planos.cota_diaria.ativa' => false]);
-    (new SubscriptionPlanSeeder)->run();
-    $caps = capsDoPlano('corporativo');
-
-    expect($caps)->not->toHaveKey('consultas_inclusas_dia')
-        ->and($caps)->not->toHaveKey('cartorio_inclusos_dia')
-        ->and($caps)->not->toHaveKey('excedente_cota')
-        ->and($caps)->toHaveKey('margem_avulsa')
-        ->and(SubscriptionPlan::where('codigo', 'corporativo')->value('preco_mensal_centavos'))->toBe(89900);
-});
-
 test('oferta de topo (Empresarial) não ganha cota diária nem com a flag', function () {
-    config(['planos.cota_diaria.ativa' => true]);
     $caps = \App\Support\Planos\EscadaPlanos::capabilities(config('ofertas.empresarial'));
 
     expect($caps)->not->toHaveKey('consultas_inclusas_dia');
@@ -85,7 +70,6 @@ function gastarCota(\App\Models\User $user, int $n, string $eixo = 'consultas', 
 }
 
 test('a cota de consultas é do DIA de São Paulo: 10 hoje esgotam o Essencial, 10 ontem às 23:59 não contam', function () {
-    config(['planos.cota_diaria.ativa' => true]);
     $hoje = contaCotaDiaria('essencial');
     $ontem = contaCotaDiaria('essencial');
     $cota = app(\App\Services\Consultas\FranquiaCota::class);
@@ -100,7 +84,6 @@ test('a cota de consultas é do DIA de São Paulo: 10 hoje esgotam o Essencial, 
 });
 
 test('Escritório e Comercial têm cota diária de cartório; Essencial e Profissional não', function (string $codigo, int $cartorio) {
-    config(['planos.cota_diaria.ativa' => true]);
     $user = contaCotaDiaria($codigo);
     $caps = \App\Support\Planos\EscadaPlanos::caps($user);
     $eixo = \App\Support\Consultas\EixoFranquia::de('registradores_matricula', true, false, \App\Support\Planos\EscadaPlanos::cartorioNaCota($caps));
@@ -117,7 +100,6 @@ test('Escritório e Comercial têm cota diária de cartório; Essencial e Profis
 })->with([['essencial', 0], ['profissional', 0], ['escritorio', 3], ['corporativo', 8]]);
 
 test('o trial manual do Comercial ganha a cota diária do Comercial', function () {
-    config(['planos.cota_diaria.ativa' => true]);
     $user = contaCotaDiaria('free');
     $user->forceFill(['trial_used' => true, 'trial_started_at' => now(), 'trial_expires_at' => now()->addDays(7), 'trial_source' => 'trial_empresarial_admin'])->save();
 
@@ -125,7 +107,6 @@ test('o trial manual do Comercial ganha a cota diária do Comercial', function (
 });
 
 test('acordo do Parceiro segue na cota MENSAL mesmo com a flag', function () {
-    config(['planos.cota_diaria.ativa' => true]);
     $user = contaCotaDiaria('free');
     (new \Database\Seeders\PlanoPersonalizadoSeeder)->run();
     $user->subscription()->update([
@@ -139,17 +120,7 @@ test('acordo do Parceiro segue na cota MENSAL mesmo com a flag', function () {
         ->and(app(\App\Services\Consultas\FranquiaCota::class)->restante($user, 'consultas'))->toBe(475);
 });
 
-test('sem a flag a cota do Essencial segue mensal (15)', function () {
-    config(['planos.cota_diaria.ativa' => false]);
-    $user = contaCotaDiaria('essencial');
-    gastarCota($user, 3, 'consultas', now()->subDays(2));
-
-    expect(app(\App\Services\Consultas\FranquiaCota::class)->limite($user, 'consultas'))->toBe(15)
-        ->and(app(\App\Services\Consultas\FranquiaCota::class)->restante($user, 'consultas'))->toBe(12);
-});
-
 test('cálculos de mês (economia do plano e valor da unidade) usam a cota do dia × 30', function () {
-    config(['planos.cota_diaria.ativa' => true]);
     (new SubscriptionPlanSeeder)->run();
     $user = contaCotaDiaria('corporativo');
 

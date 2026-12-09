@@ -138,8 +138,10 @@ it('busca as cotas atuais do plano sem cache compartilhado', function () {
     actingAs($user)->get('/app/conta/resumo-plano', ['X-Requested-With' => 'XMLHttpRequest'])
         ->assertOk()
         ->assertSee('Plano Trial')
-        ->assertSee('320/320')
-        ->assertSee('consultas ordinárias livres')
+        // Trial do Comercial na cota diária (08/12/2026): 175 por dia, sem "ordinárias".
+        ->assertSee('175/175')
+        ->assertSee('consultas livres hoje')
+        ->assertDontSee('ordinárias')
         ->assertHeader('Cache-Control', 'max-age=0, no-cache, no-store, private');
 });
 
@@ -159,8 +161,10 @@ it('permite ao leitor ver o plano do dono sem oferecer acesso à cobrança', fun
     actingAs($reader)->get('/app/conta/resumo-plano', ['X-Requested-With' => 'XMLHttpRequest'])
         ->assertOk()
         ->assertSee('Plano Trial')
-        ->assertSee('320/320')
-        ->assertSee('consultas ordinárias livres')
+        // Trial do Comercial na cota diária (08/12/2026): 175 por dia, sem "ordinárias".
+        ->assertSee('175/175')
+        ->assertSee('consultas livres hoje')
+        ->assertDontSee('ordinárias')
         ->assertDontSee('href="'.route('app.saldo').'"', false);
 });
 

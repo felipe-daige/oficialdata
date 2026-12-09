@@ -146,7 +146,7 @@ final class PrecoOnr
     {
         // Cota diária (08/12/2026): na TELA o desconto é o plano; a faixa de volume fica só na API,
         // senão quem não assina e faz 51+ atos pagaria menos que o assinante do Essencial.
-        if (\App\Support\Planos\EscadaPlanos::cotaDiaria() && ($alvo['canal'] ?? null) !== MargemOnrResolver::CANAL_API) {
+        if (($alvo['canal'] ?? null) !== MargemOnrResolver::CANAL_API) {
             return null;
         }
         $posicao = $alvo['_posicao_volume'][$fonte] ?? null;

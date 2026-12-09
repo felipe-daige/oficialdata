@@ -73,10 +73,12 @@ function matrizMatriculas(User $user, int $quantos, ?string $canal = null): \App
     return app(AplicabilidadeMatriz::class)->montar(['registradores_matricula'], $alvos, Modo::EXECUCAO);
 }
 
-it('lote que atravessa a divisa cobra cada célula na sua faixa', function () {
+it('lote da API que atravessa a divisa cobra cada célula na sua faixa', function () {
     $user = contaGratuitaVolume(9);
 
-    $r = app(ExecutarLoteAvulsoService::class)->executar($user, matrizMatriculas($user, 3), ['tab_id' => 'v1']);
+    // A faixa de volume do cartório vale só na API desde 08/12/2026 (cota diária); a tela soma no
+    // contador mas paga a Padrão.
+    $r = app(ExecutarLoteAvulsoService::class)->executar($user, matrizMatriculas($user, 3, MargemOnrResolver::CANAL_API), ['tab_id' => 'v1', 'modo' => 'api']);
 
     $precos = [];
     Bus::assertBatched(function ($batch) use (&$precos) {

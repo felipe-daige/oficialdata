@@ -516,11 +516,7 @@
                 @endif
                 <p class="pricing-hero-trust">Comece grátis. Sem cartão. Cancele quando quiser, sem fidelidade no mensal.</p>
                 <p class="pricing-hero-copy">
-                    @if(\App\Support\Planos\EscadaPlanos::cotaDiaria())
                     Cada plano tem uma cota de consultas por dia, que renova à meia-noite. Após o limite, você continua pelo saldo, com o preço antes de confirmar.
-                    @else
-                    Consultas ordinárias usam a cota do plano. Após o limite, você continua pelo saldo. Extraordinárias têm cobrança à parte, com preço antes de confirmar.
-                    @endif
                 </p>
                 <div class="pricing-hero-actions">
                     <a href="#planos" class="btn-cta">Comparar planos <span aria-hidden="true">↓</span></a>
@@ -553,7 +549,7 @@
         <div class="pricing-shell pricing-paths-grid">
             <article class="pricing-path">
                 <span class="pricing-path-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h7"/></svg></span>
-                <div><h2>Plano para a rotina</h2><p>Monitoramento pela OAB, {{ \App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'consultas por dia com certidões' : 'consultas ordinárias com certidões' }}, monitoramento semanal de partes, usuários e armazenamento.</p></div>
+                <div><h2>Plano para a rotina</h2><p>Monitoramento pela OAB, consultas por dia com certidões, monitoramento semanal de partes, usuários e armazenamento.</p></div>
             </article>
             <article class="pricing-path">
                 <span class="pricing-path-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-2.2 0-4 .9-4 2s1.8 2 4 2 4 .9 4 2-1.8 2-4 2m0-8V6m0 10v2M5 5h14v14H5z"/></svg></span>
@@ -580,11 +576,7 @@
                 </div>
             </header>
 
-            @if(\App\Support\Planos\EscadaPlanos::cotaDiaria())
             <div class="od-public-plans__intro"><span>Consultas e certidões na mesma cota do dia</span><span>R$ {{ number_format((float) config('planos.cota_diaria.excedente', 0.5), 2, ',', '.') }} por consulta além da cota</span><span>Preço antes de confirmar</span></div>
-            @else
-            <div class="od-public-plans__intro"><span>Consultas e certidões na mesma cota</span><span>Desconto nas consultas extras</span><span>Preço antes de confirmar</span></div>
-            @endif
             <x-planos.vitrine :colunas="$matrizColunas" ciclo="publico" cta="components.planos.cta-publico" />
             <x-planos.regras-consultas :compacto="true" class="od-public-plans__rules" />
             <p class="pricing-plans-note"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.3 3.9L2.8 17a2 2 0 001.7 3h15a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><span>Partes: cliente × tribunal × grau, com verificação semanal nos destinos elegíveis. Relatórios incluídos: uma UF, sem adicionais.</span></p>
@@ -936,11 +928,11 @@
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">02</span><span class="pricing-faq-question">Preciso assinar um plano para fazer consultas?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
-                    <div class="pricing-faq-answer">Não. Você pode permanecer no Gratuito e usar saldo avulso. Os planos pagos fazem sentido para quem acompanha processos todo mês: trazem o monitoramento pela OAB, {{ \App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'cota diária de consultas e certidões, processos de terceiros' : 'cota mensal de certidões, consultas e processos de terceiros' }}, e mais usuários.</div>
+                    <div class="pricing-faq-answer">Não. Você pode permanecer no Gratuito e usar saldo avulso. Os planos pagos fazem sentido para quem acompanha processos todo mês: trazem o monitoramento pela OAB, cota diária de consultas e certidões, processos de terceiros, e mais usuários.</div>
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">03</span><span class="pricing-faq-question">O saldo expira?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
-                    <div class="pricing-faq-answer">O saldo comprado separadamente não expira. O trial dura {{ $trialDays }} dias desde a aprovação. {{ \App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'Certidões usam a mesma cota de consultas do dia; as demais cotas seguem o plano.' : 'Certidões usam a mesma cota de ordinárias; as demais cotas seguem o plano.' }}</div>
+                    <div class="pricing-faq-answer">O saldo comprado separadamente não expira. O trial dura {{ $trialDays }} dias desde a aprovação. Certidões usam a mesma cota de consultas do dia; as demais cotas seguem o plano.</div>
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">04</span><span class="pricing-faq-question">Qual é a vantagem do ciclo anual?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>

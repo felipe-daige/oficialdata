@@ -57,14 +57,26 @@ it('toda certidão de tribunal custa o mesmo no Gratuito: a categoria, sem exce�
     expect(array_map(fn (array $p) => $p['cobrado'], $fora))->toBe([]);
 });
 
-it('na escada todas levam o mesmo desconto do plano, e nenhuma sai de graça', function (string $plano, int $desconto) {
+/**
+ * Cota diária (08/12/2026): a certidão da cota, além do dia, sai pelo excedente (R$ 0,50, nunca acima do
+ * Gratuito); a que não entra na cota sai pelo preço do Gratuito, sem desconto de plano. Antes era o
+ * preço do Gratuito com o desconto do plano (15/30/50/80%), igual para todas.
+ */
+it('na escada a certidão da cota sai pelo excedente, a de fora pelo Gratuito, e nenhuma sai de graça', function (string $plano) {
     $user = usuarioNoPlano($plano);
     $this->actingAs($user);
-    $esperado = round((float) config('advocacia.preco_gratuito_por_categoria.certidoes') * (1 - $desconto / 100), 2);
-    $fora = array_filter(precosDasCertidoesDeTribunal($user, comSensiveis: false), fn (array $p) => abs($p['cobrado'] - $esperado) > 0.001);
+    $gratuito = (float) config('advocacia.preco_gratuito_por_categoria.certidoes');
+    $excedente = min((float) config('planos.cota_diaria.excedente'), $gratuito);
+    $precos = precosDasCertidoesDeTribunal($user, comSensiveis: false);
+    $fora = array_filter($precos, fn (array $p, string $chave) => abs($p['cobrado'] - (
+        \App\Support\Consultas\EixoFranquia::de($chave, true, false, false, true) === \App\Support\Consultas\EixoFranquia::CONSULTAS ? $excedente : $gratuito
+    )) > 0.001, ARRAY_FILTER_USE_BOTH);
 
-    expect(array_map(fn (array $p) => $p['cobrado'], $fora))->toBe([]);
-})->with([['essencial', 15], ['profissional', 30], ['escritorio', 50], ['corporativo', 80]]);
+    expect(array_map(fn (array $p) => $p['cobrado'], $fora))->toBe([])
+        // Sem as duas famílias o teste não distinguiria uma regra da outra.
+        ->and(count(array_filter($precos, fn (array $p) => abs($p['cobrado'] - $excedente) < 0.001)))->toBeGreaterThan(40)
+        ->and(count(array_filter($precos, fn (array $p) => abs($p['cobrado'] - $gratuito) < 0.001)))->toBeGreaterThan(0);
+})->with(['essencial', 'profissional', 'escritorio', 'corporativo']);
 
 it('pedido sob orçamento não se executa pela consulta avulsa, então não tem preço de catálogo', function () {
     $sob = collect(app(FonteRegistry::class)->todas())

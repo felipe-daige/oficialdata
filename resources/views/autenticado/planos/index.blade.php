@@ -124,7 +124,7 @@
 
         <x-planos.regras-consultas :compacto="true" />
 
-        <div class="od-account-plans__selection">@if(\App\Support\Planos\EscadaPlanos::cotaDiaria())<h2>Escolha sua cota por dia</h2><p>Compare o que está incluído e o preço das consultas além da cota.</p>@else<h2>Escolha sua cota mensal</h2><p>Compare o que está incluído e a condição das consultas extraordinárias e excedentes.</p>@endif</div>
+        <div class="od-account-plans__selection"><h2>Escolha sua cota por dia</h2><p>Compare o que está incluído e o preço das consultas além da cota.</p></div>
 
         <div data-planos-cards>
             <x-planos.vitrine :colunas="$colunas" ciclo="app" cta="autenticado.planos._cta"
@@ -255,7 +255,7 @@
         </div>
 
         <p class="text-sm text-gray-500">
-            {{ \App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'As consultas incluídas no plano renovam todo dia à meia-noite.' : 'As consultas incluídas no plano renovam a cada ciclo.' }} Para consultar além da cota ou sem assinatura,
+            As consultas incluídas no plano renovam todo dia à meia-noite. Para consultar além da cota ou sem assinatura,
             <a href="/app/saldo" data-link class="text-gray-900 underline hover:text-gray-600">Adicione saldo avulso</a>
             e use quando precisar.
         </p>

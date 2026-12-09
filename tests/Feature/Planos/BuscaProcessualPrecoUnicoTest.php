@@ -98,8 +98,9 @@ test('gratuito tem piso de R$ 1,00 por busca, não por tribunal', function () {
         ->and(precoBuscaUnica($free, TRIBUNAIS_BUSCA_UNICA)['total'])->toBe(1.25);
 });
 
-test('comercial fica no piso de custo da busca', function () {
-    expect(precoBuscaUnica(contaBuscaUnica('corporativo'), array_slice(TRIBUNAIS_BUSCA_UNICA, 0, 3))['total'])->toBe(0.33);
+test('comercial paga o excedente da cota diária uma vez pela busca, não por tribunal', function () {
+    // Cota diária (08/12/2026): busca fora da cota = R$ 0,50, acima do piso de custo (antes R$ 0,33).
+    expect(precoBuscaUnica(contaBuscaUnica('corporativo'), array_slice(TRIBUNAIS_BUSCA_UNICA, 0, 3))['total'])->toBe(0.5);
 });
 
 test('topo paga uma margem por busca, não uma por tribunal', function () {

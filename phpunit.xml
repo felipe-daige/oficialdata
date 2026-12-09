@@ -48,8 +48,6 @@
         <server name="BCRYPT_ROUNDS" value="4" force="true"/>
         <!-- Isola os toggles de consultas do .env de prod (allowlist/flag) p/ testes determinísticos -->
         <server name="CONSULTAS_INFOSIMPLES_ATIVO" value="false" force="true"/>
-        <!-- Cota diária ligada em produção (08/12/2026): teste que a quer liga por config(). -->
-        <server name="PLANOS_COTA_DIARIA" value="false" force="true"/>
         <server name="CONSULTAS_INFOSIMPLES_TESTE_CNPJS" value="" force="true"/>
         <!--
           Janela de atendimento dos portais (consultas.janelas_portal): a suíte roda a

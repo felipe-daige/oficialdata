@@ -83,7 +83,7 @@ test('uma nova navegacao e o POST veem a troca do plano e da cota', function () 
     DB::table('account_subscriptions')->where('user_id', $user->id)->update(['subscription_plan_id' => $plano->id]);
     app()->instance('request', Request::create('/app/processos/acervo'));
     expect($ent->planFor($user->fresh())->codigo)->toBe('profissional')
-        ->and(FranquiaConsumo::paraUsuario($user->id)['consultas']['limite'])->toBe((int) $plano->capability('consultas_inclusas_mes'));
+        ->and(FranquiaConsumo::paraUsuario($user->id)['consultas']['limite'])->toBe((int) $plano->capability('consultas_inclusas_dia'));
     DB::table('account_subscriptions')->where('user_id', $user->id)->update(['status' => 'cancelada']);
     app()->instance('request', Request::create('/app/processos/monitorar', 'POST'));
     expect($ent->planoContratado($user->fresh())->codigo)->toBe('free');

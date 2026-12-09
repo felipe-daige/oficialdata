@@ -120,12 +120,14 @@ test('orçamento, pedido e débito dos cinco relatórios seguem o plano da conta
     // Repasse integral; acordos explicitamente ao custo preservam a isenção da taxa.
     $bens = app(App\Services\Relatorios\PrecoRelatorioBens::class)->precificar($owner, 'PJ', ['SP']);
     // Taxa da prévia pelo degrau do plano (`planos.onr.taxas_por_degrau`, 09/11/2026): Essencial 6,
-    // Profissional 4, Escritório para cima 2,90 (o trial empresta o Comercial); sem plano, a tabela.
+    // Profissional 4, Escritório 2,90 e Comercial 1,90 (degrau próprio desde 08/12/2026; o trial empresta
+    // o Comercial); sem plano, a tabela.
     $taxaPesquisa = match ($codigo) {
         'empresarial', 'parceiro_brasil_salomao' => 0.0,
         'essencial' => 6.0,
         'profissional' => 4.0,
-        'escritorio', 'corporativo', 'trial_empresarial_admin' => 2.9,
+        'escritorio' => 2.9,
+        'corporativo', 'trial_empresarial_admin' => 1.9,
         default => 15.0,
     };
     expect($bens['base_total'])->toBe($desconto === 80 ? 11.77 : round(49 * (1 - $desconto / 100), 2))
@@ -174,7 +176,7 @@ test('as ofertas de 699 e 1299 têm benefícios idênticos e superam o Comercial
 
 test('certidão e consulta ordinária gastam a mesma cota, uma unidade cada', function () {
     $user = contaEscadaOrdinarias('essencial');
-    $user->subscription->plan->update(['capabilities' => array_replace($user->subscription->plan->capabilities, ['consultas_inclusas_mes' => 2])]);
+    $user->subscription->plan->update(['capabilities' => array_replace($user->subscription->plan->capabilities, ['consultas_inclusas_mes' => 2, 'consultas_inclusas_dia' => 2])]);
     $user = $user->fresh();
     $celulas = [['alvo' => 'a', 'fonte' => 'certidao_stj'], ['alvo' => 'b', 'fonte' => 'cadastro'], ['alvo' => 'c', 'fonte' => 'certidao_stj'], ['alvo' => 'd', 'fonte' => 'cnd_federal']];
     $cota = app(FranquiaCota::class);
@@ -184,9 +186,9 @@ test('certidão e consulta ordinária gastam a mesma cota, uma unidade cada', fu
         ->and(FranquiaConsumoRegistro::where('eixo', 'consultas')->sum('unidades'))->toBe(2);
 });
 
-test('fontes futuras e caras não entram automaticamente na cota; cartório ONR entra do Escritório para cima', function () {
-    // Cartório ONR gasta a cota e sai só pelo emolumento dentro dela — ver CartorioNaCotaTest.
-    expect(EixoFranquia::de('registradores_matricula', true, cartorio: true))->toBe('consultas')
+test('fontes futuras e caras não entram automaticamente na cota; cartório ONR tem eixo próprio no Escritório e no Comercial', function () {
+    // Cota diária (08/12/2026): o cartório da cota tem eixo PRÓPRIO, não gasta consultas.
+    expect(EixoFranquia::de('registradores_matricula', true, cartorio: true))->toBe('cartorio')
         ->and(EixoFranquia::de('registradores_matricula', true))->toBeNull()
         ->and(EixoFranquia::de('cnd_federal', true))->toBeNull()
         ->and(EixoFranquia::de('fonte_futura', true))->toBeNull()

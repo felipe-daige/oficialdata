@@ -31,7 +31,8 @@ function textoDaProposta(bool $brasilSalomao = false): string
 it('traz os planos da vitrine e deixa o Integrador fora dos planos jurídicos', function () {
     $dados = app(PropostaComercialPdf::class)->dados();
 
-    expect(array_column($dados['investigativos'], 'nome'))->toBe(['Investigação 50', 'Investigação 100', 'Investigação Ilimitado'])
+    // Nomes pela cota diária de localização desde 08/12/2026 (eram 50 e 100 por mês).
+    expect(array_column($dados['investigativos'], 'nome'))->toBe(['Investigação 5', 'Investigação 15', 'Investigação Ilimitado'])
         ->and(array_column($dados['juridicos'], 'codigo'))->toContain('essencial', 'profissional', 'escritorio')
         ->and(array_column($dados['juridicos'], 'codigo'))->not->toContain('integrador')
         ->and(array_column($dados['investigativos'], 'codigo'))->not->toContain('integrador');
@@ -62,7 +63,7 @@ it('mostra a parceria só na edição Brasil Salomão', function () {
  */
 it('diz que o cartório é extraordinário e publica a taxa do degrau', function () {
     expect(textoDaProposta())->toContain(App\Support\Consultas\PrecoOnr::textoTaxasNaCota())
-        ->toContain('não consomem a cota do plano')
+        ->toContain('não consomem a cota de consultas')
         ->not->toContain('gastam a cota ordinária')
         ->not->toContain('também gastam a cota');
 });

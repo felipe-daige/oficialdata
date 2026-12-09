@@ -27,7 +27,7 @@ class FranquiaCota
             EixoFranquia::CARTORIO => $this->ent->cartorioInclusoDia($user),
             EixoFranquia::CERTIDOES => $this->ent->certidoesInclusasMes($user),
             EixoFranquia::PROTESTO_DIVIDA => $this->ent->protestoDividaInclusoMes($user),
-            EixoFranquia::LOCALIZACAO => $this->ent->localizacaoInclusasMes($user),
+            EixoFranquia::LOCALIZACAO => $this->ent->localizacaoInclusasDia($user) ?? $this->ent->localizacaoInclusasMes($user),
             EixoFranquia::CREDITO => $this->ent->creditoInclusasMes($user),
             default => null,
         };
@@ -53,13 +53,15 @@ class FranquiaCota
 
     /**
      * A cota deste eixo zera à meia-noite de São Paulo (cota diária, 08/12/2026)? Cartório sempre;
-     * consultas quando o plano vende cota diária. O resto segue o ciclo da assinatura.
+     * consultas e localização quando o plano vende cota diária. O resto segue o ciclo da assinatura.
+     * (O Ilimitado conta o dia por conta própria, em `restante()`.)
      */
     public function janelaDiaria(User $user, string $eixo): bool
     {
         return match ($eixo) {
             EixoFranquia::CARTORIO => true,
             EixoFranquia::CONSULTAS => $this->ent->consultasInclusasDia($user) !== null,
+            EixoFranquia::LOCALIZACAO => $this->ent->localizacaoInclusasDia($user) !== null,
             default => false,
         };
     }

@@ -76,12 +76,14 @@ test('o card da fonte anuncia o peso quando ele passa de 1', function () {
         ->and(PesoConsulta::de($cara['chave']))->toBe($cara['peso']);
 });
 
-test('na escada de ordinárias o medidor é um só, com as certidões dentro', function () {
-    // Desde 09/10/2026 certidão não tem cota própria: um medidor, uma unidade por fonte e alvo.
+test('na escada o medidor é um só, do dia, com as certidões dentro', function () {
+    // Desde 09/10/2026 certidão não tem cota própria: um medidor, uma unidade por fonte e alvo. Desde
+    // 08/12/2026 a cota é do dia (10 no Essencial) e o texto não fala em "ordinárias".
     $this->actingAs(assinanteNaTela('essencial'))->get('/app/saldo')
         ->assertOk()
-        ->assertSee('Consultas ordinárias (inclui certidões)')
-        ->assertSeeText('15 de 15 restantes')
+        ->assertSee('Consultas hoje (inclui certidões)')
+        ->assertSeeText('10 de 10 restantes')
+        ->assertDontSee('rdinárias')
         ->assertSee('uma unidade por fonte e alvo')
         ->assertDontSee('certidões de tribunais');
 });

@@ -151,7 +151,8 @@ it('o orçamento responde ANTES de existir saldo — é como o parceiro decide i
     assinarPlanoTeste($user, 'profissional');
     // Sem cota: dentro dela o cartório sai só pelo emolumento (2026-10-15), e aqui se prova a taxa do canal.
     $plano = $user->fresh()->subscription->plan;
-    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 0])]);
+    // Cota diária (08/12/2026): o degrau do cartório sai da cota do dia, então ela zera também.
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 0, 'consultas_inclusas_dia' => 0, 'cartorio_inclusos_dia' => 0])]);
     liberarApiTeste($user);
     $conta = Account::where('owner_user_id', $user->id)->first();
 

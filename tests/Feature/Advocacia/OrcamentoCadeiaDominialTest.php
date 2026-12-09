@@ -114,7 +114,7 @@ it('cadeia cobra a taxa do degrau do plano, na tela e na API', function (string 
     'Essencial 14,90' => ['essencial', 168.86],
     'Profissional 9,90' => ['profissional', 163.86],
     'Escritório 7,90' => ['escritorio', 161.86],
-    'Comercial 7,90' => ['corporativo', 161.86],
+    'Comercial 4,90 (degrau próprio, 08/12/2026)' => ['corporativo', 158.86],
 ]);
 
 it('aprovar duas vezes debita uma vez só e despacha uma quitação', function () {

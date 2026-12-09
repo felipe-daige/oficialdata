@@ -927,7 +927,7 @@
                                             // mora aqui, com a descrição inteira que o card corta em duas linhas.
                                             $tooltipNome = collect([
                                                 $fonte['descricao'] ?? null,
-                                                'Aceita: '.$documentosLabel.' · Consulta '.(\App\Support\Planos\EscadaPlanos::cotaDiaria() ? (($fonte['na_cota_diaria'] ?? false) ? 'da cota do dia' : 'à parte, fora da cota') : (($fonte['ordinaria'] ?? false) ? 'ordinária' : 'extraordinária')),
+                                                'Aceita: '.$documentosLabel.' · Consulta '.(($fonte['na_cota_diaria'] ?? false) ? 'da cota do dia' : 'à parte, fora da cota'),
                                                 $chipsComuns->isNotEmpty()
                                                     ? "Observações:\n".$chipsComuns->map(fn ($c) => '· '.$c['rotulo'].($c['texto'] !== '' ? ' - '.$c['texto'] : ''))->implode("\n")
                                                     : null,
@@ -1036,7 +1036,7 @@
                                                 <span style="display:flex;min-width:0;flex-direction:column;align-items:flex-end;gap:6px">
                                                     <span class="fonte-opt-selos">
                                                         <span class="fonte-opt-classificacao" style="background-color:var(--ui-surface-muted)"
-                                                              @if(\App\Support\Planos\EscadaPlanos::cotaDiaria()) title="{{ ($fonte['na_cota_diaria'] ?? false) ? 'Consulta da cota do dia' : 'Consulta à parte, fora da cota' }}">{{ ($fonte['na_cota_diaria'] ?? false) ? 'Na cota' : 'À parte' }}@else title="Consulta {{ ($fonte['ordinaria'] ?? false) ? 'ordinária' : 'extraordinária' }}">{{ ($fonte['ordinaria'] ?? false) ? 'Ordinária' : 'Extraordinária' }}@endif</span>
+                                                               title="{{ ($fonte['na_cota_diaria'] ?? false) ? 'Consulta da cota do dia' : 'Consulta à parte, fora da cota' }}">{{ ($fonte['na_cota_diaria'] ?? false) ? 'Na cota' : 'À parte' }}</span>
                                                         @if(\App\Support\Consultas\AcordoComercial::ehRepasse($fonte['chave']))
                                                             <span class="fonte-opt-repasse" style="background-color:var(--ui-surface-muted)">Emolumentos</span>
                                                         @endif

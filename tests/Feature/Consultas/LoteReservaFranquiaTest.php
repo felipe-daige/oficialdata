@@ -171,7 +171,9 @@ function contaComCotasLoteReserva(int $consultas, int $certidoes): User
     $plano = $user->subscription->plan;
     // Escada de ordinárias (09/10/2026): certidão gasta a MESMA cota das consultas, então as duas
     // quantidades do helper viram um balde só.
+    // Cota diária (08/12/2026): o balde que o lote reserva é o do dia.
     $plano->update(['capabilities' => array_merge((array) $plano->capabilities, [
+        'consultas_inclusas_dia' => $consultas + $certidoes,
         'consultas_inclusas_mes' => $consultas + $certidoes,
         'certidoes_inclusas_mes' => 0,
     ])]);

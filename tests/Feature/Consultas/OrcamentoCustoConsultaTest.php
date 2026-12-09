@@ -78,7 +78,20 @@ it('busca nacional pela cota vale a unidade do plano (mensalidade ÷ consultas d
     $lote = buscaNacionalDeOrcamento(['tjba_pje_primeiro_grau' => 0.0, 'tjba_pje_segundo_grau' => 0.0], cota: 7);
     assinarPlanoTeste(\App\Models\User::find($lote->user_id), 'essencial');
 
-    // Essencial: R$ 49 ÷ 15 = 3,2667; líquido 2,7767 − 0,95 = 1,8267, metade para cada grau.
+    // 🔴 Cota diária (08/12/2026): Essencial R$ 49 ÷ (10 × 30) = 0,1633; líquido 0,1388 não cobre a
+    // reserva de 0,95 dos outros tribunais, e o TJBA PJe fica sem orçamento. Era R$ 49 ÷ 15 = 0,91 por
+    // grau. Decisão pendente do Felipe (quantas unidades vale a busca nacional na cota diária).
+    expect(OrcamentoCustoConsulta::restante($lote, 'tjba_pje_primeiro_grau', null))->toBe(0.0);
+});
+
+it('busca nacional pela cota num plano mensal (acordo) segue com orçamento', function () {
+    $lote = buscaNacionalDeOrcamento(['tjba_pje_primeiro_grau' => 0.0, 'tjba_pje_segundo_grau' => 0.0], cota: 7);
+    $dono = \App\Models\User::find($lote->user_id);
+    assinarPlanoTeste($dono, 'essencial');
+    $plano = $dono->fresh()->subscription->plan;
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_dia' => 0, 'consultas_inclusas_mes' => 15])]);
+
+    // R$ 49 ÷ 15 = 3,2667; líquido 2,7767 − 0,95 = 1,8267, metade para cada grau.
     expect(OrcamentoCustoConsulta::restante($lote, 'tjba_pje_primeiro_grau', null))->toBe(0.91);
 });
 

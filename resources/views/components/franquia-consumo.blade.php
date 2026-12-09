@@ -20,7 +20,8 @@
             'rotulo' => 'atos de cartório sem taxa hoje', 'sufixo' => 'hoje',
         ] : null,
         $franquia['localizacao']['limite'] !== null ? $franquia['localizacao'] + [
-            'rotulo' => app(\App\Services\Entitlements\EntitlementService::class)->localizacaoIlimitada($usuarioCota) ? 'localizações hoje (uso justo)' : 'localizações', 'sufixo' => 'no ciclo',
+            'rotulo' => app(\App\Services\Entitlements\EntitlementService::class)->localizacaoIlimitada($usuarioCota) ? 'localizações hoje (uso justo)' : (($franquia['localizacao']['diaria'] ?? false) ? 'localizações hoje' : 'localizações'),
+            'sufixo' => ($franquia['localizacao']['diaria'] ?? false) ? 'hoje' : 'no ciclo',
         ] : null,
         $franquia['credito']['limite'] !== null ? $franquia['credito'] + [
             'rotulo' => 'consultas de crédito', 'sufixo' => 'no ciclo',

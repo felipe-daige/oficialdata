@@ -1648,13 +1648,14 @@ test('fonte de duas etapas paga o CICLO medido, nunca uma etapa so', function ()
         ->toBe(App\Support\Consultas\CustoFonte::de('certidao_tjsp'))->toBe(0.28);
 });
 
-test('plano da escada paga a tabela com o desconto do degrau, nao o custo', function () {
-    // O repasse é benefício do topo. O Escritório (R$ 297) tem 50% sobre o preço do Gratuito.
+test('plano da escada paga a revenda pelo preco do Gratuito, nao o custo', function () {
+    // Cota diária (08/12/2026): fonte de revenda fora da cota sai pelo preço do Gratuito, sem o
+    // desconto do plano. O repasse continua benefício do topo.
     $user = usuarioNoPlano('escritorio');
     $catalogo = app(App\Services\Advocacia\CatalogoFontesAvulsas::class);
 
     expect($catalogo->precoDe('sintegra', [], $user->id))
-        ->toBe(round($catalogo->precoGratuitoDe('sintegra') * 0.50, 2))
+        ->toBe($catalogo->precoGratuitoDe('sintegra'))
         ->toBeGreaterThan((float) App\Support\Consultas\CustoFonte::de('sintegra'));
 });
 

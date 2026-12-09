@@ -28,18 +28,18 @@ final class EscadaPlanos
             'desconto_relatorios_pct' => (int) ($oferta['desconto'] ?? $oferta['desconto_relatorios']),
             'fontes_inclusas' => [],
         ] + (isset($oferta['consultas_dia']) ? [
-            // Cota DIÁRIA (08/12/2026): só a oferta que a traz, e o seeder só a junta com a flag
-            // ligada ({@see cotaDiaria}). Empresarial e Parceiro não têm `consultas_dia`: seguem mensais.
+            // Cota DIÁRIA (08/12/2026): só a oferta que a traz. Empresarial e Parceiro não têm
+            // `consultas_dia`: seguem mensais.
             'consultas_inclusas_dia' => (int) $oferta['consultas_dia'],
             'cartorio_inclusos_dia' => (int) ($oferta['cartorio_dia'] ?? 0),
             'excedente_cota' => (float) config('planos.cota_diaria.excedente', 0.50),
         ] : []);
     }
 
-    /** O plano destas capabilities vende cota DIÁRIA (flag ligada e `consultas_inclusas_dia` > 0)? */
+    /** O plano destas capabilities vende cota DIÁRIA (`consultas_inclusas_dia` > 0)? */
     public static function diaria(array $caps): bool
     {
-        return self::cotaDiaria() && (int) ($caps['consultas_inclusas_dia'] ?? 0) > 0;
+        return (int) ($caps['consultas_inclusas_dia'] ?? 0) > 0;
     }
 
     /**
@@ -52,15 +52,9 @@ final class EscadaPlanos
         return self::diaria($caps) ? (int) $caps['consultas_inclusas_dia'] * 30 : (int) ($caps['consultas_inclusas_mes'] ?? 0);
     }
 
-    /** A escada vende cota DIÁRIA de consultas (flag `planos.cota_diaria.ativa`, 08/12/2026)? */
-    public static function cotaDiaria(): bool
-    {
-        return (bool) config('planos.cota_diaria.ativa', false);
-    }
-
     /**
-     * A oferta da escada para o seeder: `planos.escada.{codigo}` com a cota diária junta quando a
-     * flag está ligada. `null` = o código não é da escada.
+     * A oferta da escada para o seeder: `planos.escada.{codigo}` com a cota diária
+     * (`planos.cota_diaria.escada.{codigo}`) junta. `null` = o código não é da escada.
      */
     public static function oferta(string $codigo): ?array
     {
@@ -69,7 +63,7 @@ final class EscadaPlanos
             return null;
         }
 
-        return self::cotaDiaria() ? $oferta + (array) config('planos.cota_diaria.escada.'.$codigo, []) : $oferta;
+        return $oferta + (array) config('planos.cota_diaria.escada.'.$codigo, []);
     }
 
     public static function caps(User|int|null $user): array
@@ -139,7 +133,7 @@ final class EscadaPlanos
     {
         // Cota diária (08/12/2026): o Escritório e o Comercial ganham atos de cartório por dia sem
         // taxa, num eixo PRÓPRIO (`EixoFranquia::CARTORIO`), que não gasta as consultas.
-        return self::cotaDiaria() && (int) ($caps['cartorio_inclusos_dia'] ?? 0) > 0;
+        return (int) ($caps['cartorio_inclusos_dia'] ?? 0) > 0;
     }
 
     /**
@@ -185,9 +179,7 @@ final class EscadaPlanos
     {
         $taxas = (array) config('planos.onr.taxas_por_degrau', []);
 
-        return self::cotaDiaria()
-            ? $taxas + ['corporativo' => (array) config('planos.cota_diaria.taxas_cartorio_corporativo', [])]
-            : $taxas;
+        return $taxas + ['corporativo' => (array) config('planos.cota_diaria.taxas_cartorio_corporativo', [])];
     }
 
     public static function ordinaria(string $chave): bool

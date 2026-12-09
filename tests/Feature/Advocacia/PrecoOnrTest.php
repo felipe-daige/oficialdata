@@ -33,7 +33,8 @@ it('cobra a taxa do degrau na cota e a taxa cheia no Gratuito', function ($codig
     'Essencial 6/8/10' => ['essencial', 13.62, 31.36, 67.57],
     'Profissional 4/5/7' => ['profissional', 11.62, 28.36, 64.57],
     'Escritório 2,90/3,90/4,90' => ['escritorio', 10.52, 27.26, 62.47],
-    'Comercial 2,90/3,90/4,90' => ['corporativo', 10.52, 27.26, 62.47],
+    // Degrau próprio do Comercial com a cota diária (08/12/2026).
+    'Comercial 1,90/1,90/2,90' => ['corporativo', 9.52, 25.26, 60.47],
 ]);
 
 // API: o Gratuito paga o MESMO da tela, 29,90/29,90/39,90 + emolumento e execução (Felipe, 25/11/2026; antes
@@ -47,16 +48,16 @@ it('na API o Gratuito paga o preço da tela e o plano paga a taxa do degrau, igu
 })->with([
     'Gratuito, preço da tela 29,90/29,90/39,90' => ['free', 37.52, 53.74, 97.95],
     'Essencial na cota' => ['essencial', 13.62, 31.36, 67.57],
-    'Comercial na cota' => ['corporativo', 10.52, 27.26, 62.47],
+    'Comercial na cota' => ['corporativo', 9.52, 25.26, 60.47],
 ]);
 
 it('fecha a decomposição do Comercial com a taxa do plano', function () {
     $user = usuarioNoPlano('corporativo');
     $detalhe = PrecoOnr::detalhar('registradores_matricula', 23.36, 0.48, ['user_id' => $user->id]);
-    expect($detalhe['taxa_servico'])->toBe(3.9)
+    expect($detalhe['taxa_servico'])->toBe(1.9)
         ->and($detalhe['operacional'])->toBe(0.0)
         ->and($detalhe['cobertura_pct'])->toBe(0.0)
-        ->and($detalhe['total'])->toBe(27.26)
+        ->and($detalhe['total'])->toBe(25.26)
         ->and(round($detalhe['emolumento'] + $detalhe['custo_api'] + $detalhe['taxa_servico'] + $detalhe['operacional'] + $detalhe['impostos_taxas'], 2))->toBe($detalhe['total']);
 });
 
@@ -65,7 +66,7 @@ it('a cotação da tela do Comercial informa o mesmo preço da cobrança', funct
     $this->mock(\App\Services\Consultas\Cartorio\CaixaOnr::class)->shouldReceive('motivoSemCaixa')->andReturn(null);
     $this->actingAs($user)
         ->getJson('/app/consulta/nova/fontes/preco-cartorio?uf=SP&municipio=São%20Paulo&cartorio=1&fonte=registradores_matricula')
-        ->assertOk()->assertJsonPath('preco.total', 27.26);
+        ->assertOk()->assertJsonPath('preco.total', 25.26);
 });
 
 it('preserva custo e preço fixo negociados na tela e na API', function () {

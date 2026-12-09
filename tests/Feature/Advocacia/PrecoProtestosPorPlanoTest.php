@@ -30,17 +30,16 @@ function assinarProtestos(string $codigo): User
     return $user;
 }
 
-// Escada de desconto vigente (`planos.escada.*.desconto`, decisão de 14/10/2026): 15/30/50/80.
-// Antes era 20/40/60/80, e é daí que vinham os números antigos deste dataset.
+// Cota diária (08/12/2026): protestos é revenda (Sollos) e sai pelo preço do Gratuito em todo plano.
+// Até ali cada plano levava o desconto dele (8,42 / 6,93 / 4,95 / 2,16 com piso de custo + 20%).
 dataset('protestos por plano', [
-    'Essencial −15%' => ['essencial', 8.42],
-    'Pro −30%' => ['profissional', 6.93],
-    'Escritório −50%' => ['escritorio', 4.95],
-    // 80% daria R$ 1,98, abaixo do piso de custo + 20% (R$ 2,16).
-    'Comercial para no piso' => ['corporativo', 2.16],
+    'Essencial' => ['essencial', 9.90],
+    'Pro' => ['profissional', 9.90],
+    'Escritório' => ['escritorio', 9.90],
+    'Comercial' => ['corporativo', 9.90],
 ]);
 
-test('protestos: cada plano paga o desconto dele, nunca abaixo de custo + 20%', function (string $codigo, float $esperado) {
+test('protestos: revenda sai pelo preço do Gratuito em todo plano', function (string $codigo, float $esperado) {
     $user = assinarProtestos($codigo);
 
     expect(app(CatalogoFontesAvulsas::class)->precoDe('protestos', [], $user->id))->toBe($esperado);

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Notification;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
-    config(['planos.cota_diaria.ativa' => true, 'advocacia.custo_proprio.fonte_cara_teste' => 0.04]);
+    config(['advocacia.custo_proprio.fonte_cara_teste' => 0.04]);
     Notification::fake();
     User::factory()->create(['is_admin' => true]);
 });
@@ -65,15 +65,6 @@ test('cota cheia 5 dias seguidos gera aviso; 4 dias não', function () {
 
     Notification::assertSentTo(User::where('is_admin', true)->first(), CotaDiariaUsoAnormalAdmin::class,
         fn ($n) => array_column($n->contas, 'account_id') === [$cinco->id]);
-});
-
-test('com a flag desligada não roda', function () {
-    config(['planos.cota_diaria.ativa' => false]);
-    consumir(contaVigiada(), 80);
-
-    $this->artisan('planos:vigiar-cota-diaria')->assertExitCode(0);
-
-    Notification::assertNothingSent();
 });
 
 test('o aviso monta e-mail e Telegram sem travessão', function () {

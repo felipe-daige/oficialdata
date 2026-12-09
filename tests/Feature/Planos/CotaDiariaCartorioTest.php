@@ -17,7 +17,6 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
     \Illuminate\Support\Facades\Http::preventStrayRequests();
-    config(['planos.cota_diaria.ativa' => true]);
 });
 
 function contaCartorioDiaria(string $codigo): User
