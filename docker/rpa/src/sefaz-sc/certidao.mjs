@@ -1,7 +1,7 @@
 /** Job SC: Buscar e emissão separados; recuperação nunca abre Chrome nem reenvia formulário. */
 import { readFile } from 'node:fs/promises';
 import { get } from 'node:https';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { abrirSc, gravarSc, registrarSc, lerCapturaSc, existeSc, shaSc } from './arquivos.mjs';
 import { conferirIntencaoSc, recuperarEntregaSc } from './entrega.mjs';
 import { vigiarSc, ENTRADA_SC } from './medicao.mjs';
@@ -46,7 +46,7 @@ export async function baixarOriginalSc(url, cookie) {
     req.on('timeout', () => req.destroy(Error('DOWNLOAD_SC_TEMPO')));req.on('error', reject);
   });
 }
-export function criarAtendimentoSc({ base, token, emitir = false, autorizacao, comChrome, resolver = resolverNativoSc,
+export function criarAtendimentoSc({ base, token, emitir = false, autorizacao: autorizacaoBase, comChrome, resolver = resolverNativoSc,
   classificar, preparar = prepararFormularioSc, submeter = submeterSc, vigiar = vigiarSc,
   baixar = baixarOriginalSc, limiteEsperaMs = 45000, submeterNova = async page => {
     await page.waitForSelector('#Body_Main_Main_ctnResultado_btnGerarCnd', { visible: true, timeout: 10000 });
@@ -105,6 +105,8 @@ export function criarAtendimentoSc({ base, token, emitir = false, autorizacao, c
     try { await abrirSc(base, p);return await recuperar(p); }
     catch (e) { if (e.code !== 'ENOENT') return falha('INTENCAO_SC_CONFLITANTE'); }
     const pago = classificar?.pago === true;
+    // Autorização fixa (piloto) ou por pedido (autônomo, com teto mensal): a função devolve null sem orçamento.
+    const autorizacao = typeof autorizacaoBase === 'function' ? await autorizacaoBase(p) : autorizacaoBase;
     if (!emitir || !autorizacao || ['pedido_id', 'responsavel_id', 'documento'].some(k => autorizacao[k] !== p[k])
       || ![1, 2].includes(autorizacao.max_posts)
       || (pago ? autorizacao.solver_pago !== true || autorizacao.emissao !== true
@@ -159,21 +161,47 @@ export function criarAtendimentoSc({ base, token, emitir = false, autorizacao, c
   } };
 }
 let atendimento;
+/**
+ * Modo autônomo (09/12/2026): cada pedido ganha a própria autorização (até 2 tarefas GridTask, até 2 POSTs)
+ * se o livro do mês couber no teto `RPA_SEFAZ_SC_TETO_USD_MES` (padrão US$ 5, ~400 emissões). A reserva
+ * conta o pior caso (2 × US$ 0,006) e fica no livro mesmo que o processo caia: gasto nunca é subcontado.
+ */
+export function criarAutorizacaoAutonomaSc({ livro, tetoUsd = 5, reservaUsd = 0.012, agora = () => Date.now(), ler = readFile, anexar }) {
+  return async p => {
+    const mes = new Date(agora() - 3 * 3600000).toISOString().slice(0, 7);
+    const linhas = (await ler(livro, 'utf8').catch(() => '')).split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return {}; } });
+    const gasto = linhas.filter(l => l.mes === mes).reduce((t, l) => t + (Number(l.reserva_usd) || 0), 0);
+    if (gasto + reservaUsd > tetoUsd + 1e-9) return null;
+    await anexar(livro, JSON.stringify({ mes, ts: new Date(agora()).toISOString(), pedido_id: p.pedido_id, reserva_usd: reservaUsd }) + '\n');
+    return { pedido_id: p.pedido_id, responsavel_id: p.responsavel_id, documento: p.documento,
+      max_posts: 2, solver_pago: true, emissao: true, maximo_tarefas: 2 };
+  };
+}
 async function atual() {
   if (!atendimento) {
     const [{ config }, { comChromeHonesto }] = await Promise.all([import('../config.js'), import('../navegador-honesto.js')]);
-    const autorizacao = process.env.RPA_SEFAZ_SC_AUTORIZACAO ? JSON.parse(await readFile(process.env.RPA_SEFAZ_SC_AUTORIZACAO, 'utf8')) : null;
-    // Recuperar um original não pode depender do modelo, runtime ou instalação do captcha.
-    let motor;
+    const chave = process.env.RPA_SEFAZ_SC_CLASSIFICADOR_CHAVE;
     const pago = process.env.RPA_SEFAZ_SC_CLASSIFICADOR === '2captcha';
+    const autonomo = pago && process.env.RPA_SEFAZ_SC_AUTONOMO === '1' && typeof chave === 'string' && chave.length >= 16;
+    const base = process.env.RPA_SEFAZ_SC_ATOS_DIR ?? '/estado/sefaz-sc-api/atos';
+    let autorizacao = process.env.RPA_SEFAZ_SC_AUTORIZACAO ? JSON.parse(await readFile(process.env.RPA_SEFAZ_SC_AUTORIZACAO, 'utf8')) : null;
+    if (autonomo) {
+      const { appendFile } = await import('node:fs/promises');
+      autorizacao = criarAutorizacaoAutonomaSc({ livro: join(dirname(base), 'autonomo-livro.jsonl'),
+        tetoUsd: Number(process.env.RPA_SEFAZ_SC_TETO_USD_MES) || 5, anexar: appendFile });
+    }
+    // Recuperar um original não pode depender do modelo, runtime ou instalação do captcha.
+    // Um classificador por pedido (chave = registro privado do pedido): o limite de 2 tarefas é por pedido.
+    const motores = new WeakMap();
+    let motorUnico;
     const classificar = pago || process.env.RPA_SEFAZ_SC_VISAO_DIR ? async (dados, registrar) => {
-      motor ??= pago ? (await import('./classificador.mjs')).criarClassificadorSc({
-        chave: process.env.RPA_SEFAZ_SC_CLASSIFICADOR_CHAVE, autorizado: autorizacao?.solver_pago === true,
-        maximo: autorizacao?.maximo_tarefas }) : (await import('./visao.mjs')).criarVisaoSc({ diretorio: process.env.RPA_SEFAZ_SC_VISAO_DIR });
-      return (await motor)(dados, registrar);
+      if (!pago) { motorUnico ??= (await import('./visao.mjs')).criarVisaoSc({ diretorio: process.env.RPA_SEFAZ_SC_VISAO_DIR });return (await motorUnico)(dados, registrar); }
+      if (!motores.has(registrar)) motores.set(registrar, (await import('./classificador.mjs')).criarClassificadorSc({
+        chave, autorizado: autonomo || autorizacao?.solver_pago === true, maximo: autonomo ? 2 : autorizacao?.maximo_tarefas }));
+      return motores.get(registrar)(dados, registrar);
     } : null;
-    if (pago) { classificar.pago = true;classificar.limite = autorizacao?.maximo_tarefas; }
-    atendimento = criarAtendimentoSc({ base: process.env.RPA_SEFAZ_SC_ATOS_DIR ?? '/estado/sefaz-sc-api/atos', token: config.token,
+    if (pago) { classificar.pago = true;classificar.limite = autonomo ? 2 : autorizacao?.maximo_tarefas; }
+    atendimento = criarAtendimentoSc({ base, token: config.token,
       emitir: process.env.RPA_SEFAZ_SC_EMITIR === 'true', autorizacao, classificar, comChrome: comChromeHonesto });
   }
   return atendimento;

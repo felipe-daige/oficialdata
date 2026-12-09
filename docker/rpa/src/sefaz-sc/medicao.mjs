@@ -1,5 +1,11 @@
 /** SC WebForms: contrato de consulta medido; não presume que resposta200 seja certidão. */
 export const ENTRADA_SC = 'https://sat.sef.sc.gov.br/tax.NET/Sat.CtaCte.Web/SolicitacaoCnd.aspx';
+/** CNPJ numérico com DV válido. Até 09/12/2026 o SC aceitava só os CNPJs do piloto. */
+export function cnpjValidoSc(cnpj) {
+  if (typeof cnpj !== 'string' || !/^\d{14}$/.test(cnpj) || /^(\d)\1{13}$/.test(cnpj)) return false;
+  const dv = n => { let s = 0, p = n - 7;for (let i = 0; i < n; i++) { s += Number(cnpj[i]) * p--;if (p < 2) p = 9; } const r = s % 11;return r < 2 ? 0 : 11 - r; };
+  return dv(12) === Number(cnpj[12]) && dv(13) === Number(cnpj[13]);
+}
 export const CAMPO_DOCUMENTO_SC = 'ctl00$ctl00$ctl00$Body$Main$Main$sepBusca$idnCnd$MaskedField';
 export const CAMPO_TIPO_SC = 'ctl00$ctl00$ctl00$Body$Main$Main$sepBusca$idnCnd$IdentificationTypeField';
 export const EVENTO_BUSCAR_SC = 'ctl00$ctl00$ctl00$Body$Main$Main$sepBusca$btnBuscar';
@@ -16,7 +22,7 @@ export function conferirEmissaoSc(corpo, documento) {
   if (p.has(CAMPO_TIPO_SC) && (p.getAll(CAMPO_TIPO_SC).length !== 1 || p.get(CAMPO_TIPO_SC) !== '2')) throw Error('TIPO_EMISSAO_SC_DIVERGENTE');
 }
 export function conferirConsultaSc(corpo, documento) {
-  if (!['63112970000107', '44230464000160'].includes(documento) || typeof corpo !== 'string' || corpo.length > 512 * 1024) throw Error('CONSULTA_SC_INVALIDA');
+  if (!cnpjValidoSc(documento) || typeof corpo !== 'string' || corpo.length > 512 * 1024) throw Error('CONSULTA_SC_INVALIDA');
   const p = new URLSearchParams(corpo);
   const campos = [CAMPO_DOCUMENTO_SC, CAMPO_TIPO_SC, '__EVENTTARGET', '__VIEWSTATE', '__EVENTVALIDATION', 'g-recaptcha-response'];
   if (campos.some(k => p.getAll(k).length !== 1 || !p.get(k)) || p.get(CAMPO_DOCUMENTO_SC).replace(/[.\/-]/g, '') !== documento

@@ -1,7 +1,7 @@
 /** Preparação SC sem submit. Formulário público não prova sessão autenticada. */
-import { ENTRADA_SC } from './medicao.mjs';
+import { ENTRADA_SC, cnpjValidoSc } from './medicao.mjs';
 export async function prepararFormularioSc(page, documento) {
-  if (!['63112970000107', '44230464000160'].includes(documento)) throw Error('ALVO_SC_NAO_AUTORIZADO');
+  if (!cnpjValidoSc(documento)) throw Error('ALVO_SC_NAO_AUTORIZADO');
   await page.goto(ENTRADA_SC, { waitUntil: 'networkidle2', timeout: 45000 });
   const seletor = '#Body_Main_Main_sepBusca_idnCnd_IdentificationTypeField';
   if (await page.$eval(seletor, e => e.value) !== '2') throw Error('TIPO_SC_DIVERGENTE');

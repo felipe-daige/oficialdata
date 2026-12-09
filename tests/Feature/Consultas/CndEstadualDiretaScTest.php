@@ -52,3 +52,14 @@ it('SC sem nó dono ou intenção não envia consulta nem usa fallback', functio
         ->and($p->consultar('', ['documento' => '63112970000107', 'pedido_id' => (string) Str::uuid(), 'responsavel_api_id' => '42'])->status)->toBe('retry');
     Http::assertNothingSent();
 });
+
+it('SC aceita qualquer CNPJ válido desde 09/12/2026 e recusa DV inválido sem chamar o robô', function () {
+    expect(App\Services\Consultas\Providers\SefazScCertidaoProvider::documentoAceito('19131243000197'))->toBeTrue()
+        ->and(App\Services\Consultas\Providers\SefazScCertidaoProvider::documentoAceito('19131243000198'))->toBeFalse()
+        ->and((new App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte)->aplicavelPara(['uf' => 'SC', 'documento' => '19131243000197']))->toBeTrue()
+        ->and((new App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte)->aplicavelPara(['uf' => 'SC', 'documento' => '12345678909']))->toBeFalse();
+    Illuminate\Support\Facades\Http::fake();
+    expect(app(App\Services\Consultas\Providers\SefazScCertidaoProvider::class)->consultar('', ['documento' => '19131243000198',
+        'pedido_id' => (string) Illuminate\Support\Str::uuid(), 'responsavel_api_id' => '1'])->status)->toBe('fatal');
+    Illuminate\Support\Facades\Http::assertNothingSent();
+});

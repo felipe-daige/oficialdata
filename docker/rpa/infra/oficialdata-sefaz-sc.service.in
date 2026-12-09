@@ -1,0 +1,17 @@
+[Unit]
+Description=CND SC propria - reCAPTCHA por GridTask autonomo com teto mensal (aberta 09/12/2026)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+# RPA_SEFAZ_SC_CLASSIFICADOR_CHAVE (chave do 2Captcha) vem do arquivo root:600, nunca da linha de comando.
+EnvironmentFile=/etc/oficialdata-sefaz-sc.env
+ExecStart=/usr/bin/docker exec -u www-data -e DISPLAY=:99 -e RPA_ESTADUAIS_UFS=SC -e RPA_ESTADUAIS_PORTA=3024 -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-sc-api/atendente -e RPA_SEFAZ_SC_ATOS_DIR=/estado/sefaz-sc-api/atos -e RPA_SEFAZ_SC_EMITIR=true -e RPA_SEFAZ_SC_CLASSIFICADOR=2captcha -e RPA_SEFAZ_SC_AUTONOMO=1 -e RPA_SEFAZ_SC_TETO_USD_MES=5 -e RPA_SEFAZ_SC_CLASSIFICADOR_CHAVE -e RPA_ESTADUAIS_REVISAO=@REVISAO@ oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/servidor.mjs
+ExecStop=/usr/bin/docker exec -u www-data -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-sc-api/atendente oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/parar.mjs
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=150
+
+[Install]
+WantedBy=multi-user.target
