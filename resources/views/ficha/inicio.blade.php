@@ -259,7 +259,7 @@
     <section class="fi-hero fi-final" aria-labelledby="titulo-final">
         <div class="fi-largura">
             <div>
-                <h2 id="titulo-final">Antes da chave, <span class="fi-final__grifo">a ficha.</span></h2>
+                <h2 id="titulo-final">Antes da chave, a <span class="fi-final__palavra"><span class="fi-sr">ficha</span>@include('ficha.partials.logo-palavra')</span>.</h2>
                 <p class="fi-hero__apoio">{{ $venda ? 'Confira o próximo imóvel e quem assina antes do sinal. Criar a conta é grátis, sem cartão e sem compromisso.' : 'Os pedidos ainda não estão abertos. Veja o que cada ficha confere.' }}</p>
             </div>
             @if ($venda)
