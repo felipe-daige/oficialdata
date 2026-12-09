@@ -39,7 +39,7 @@ async function fixture(t, documento, roteiro) {
     cdp.send = async (m, d) => {
       if (m === 'Fetch.getResponseBody') {
         if (d.requestId === 'e1') return { body: Buffer.from(atual.emissao === 'recusa' ? '{"mensagem":"Existem pendências para o contribuinte."}' : JSON.stringify({ conteudo: pdf.toString('base64') })).toString('base64'), base64Encoded: true };
-        return { body: Buffer.from(JSON.stringify({ success: atual.validacao !== 'false' })).toString('base64'), base64Encoded: true };
+        return { body: Buffer.from(JSON.stringify({ success: atual.validacao === undefined })).toString('base64'), base64Encoded: true };
       }
       // continueRequest vale para o pedido e para a resposta: só o primeiro é transmissão.
       if (m === 'Fetch.continueRequest' && d.requestId === 'e1' && !transmitido) { transmitido = true;posts++; }
@@ -56,7 +56,7 @@ async function fixture(t, documento, roteiro) {
     resolver: async page => {
       if (atual.captcha !== 'ok') return { estado: 'DESAFIO_RECUSADO', tarefas: atual.tarefas ?? 2, custo_usd: 0.012, custo_parcial_usd: 0.012 };
       await evento(page, 'v1', VALIDACAO_AL, 'TOKEN_LOCAL_NATIVO_COM_VINTE_CARACTERES');
-      await evento(page, 'v1', VALIDACAO_AL, 'TOKEN_LOCAL_NATIVO_COM_VINTE_CARACTERES', 200);
+      await evento(page, 'v1', VALIDACAO_AL, 'TOKEN_LOCAL_NATIVO_COM_VINTE_CARACTERES', atual.validacao === 'recusada' ? 403 : 200);
       return { estado: 'TOKEN_NATIVO', tarefas: 1, custo_usd: 0.006, custo_parcial_usd: 0.006 };
     },
     limiteEsperaMs: 50 };
@@ -81,12 +81,25 @@ test('AL captcha que não fecha abre nova sessão; a segunda emite uma vez para 
 });
 
 test('AL validação recusada repete sessão só enquanto há orçamento e nunca transmite o POST emissor', async t => {
-  const f = await fixture(t, OUTRO_CNPJ, [{ captcha: 'ok', validacao: 'false' }, { captcha: 'ok', validacao: 'false' }, { captcha: 'ok', validacao: 'false' }, { captcha: 'ok' }]);
+  const f = await fixture(t, OUTRO_CNPJ, [{ captcha: 'ok', validacao: 'recusada' }, { captcha: 'ok', validacao: 'recusada' }, { captcha: 'ok', validacao: 'recusada' }, { captcha: 'ok' }]);
   const r = await f.a().consultar(f.p);
   assert.equal(r.codigo, 'AL_VALIDACAO_RECUSADA_SEM_EMISSAO');assert.deepEqual(f.contagens(), { sessoes: 3, posts: 0 });
   assert.equal((await readdir(f.dir)).includes('emissao.json'), false);
   // Replay não abre navegador: pedido já reservado vai à recuperação, que não acha original.
   assert.equal((await f.a().consultar(f.p)).estado, 'FALHA');assert.equal(f.contagens().sessoes, 3);
+});
+
+test('AL success:false com HTTP 200 (como medido na origem) emite, como o próprio portal', async t => {
+  const f = await fixture(t, OUTRO_CNPJ, [{ captcha: 'ok', validacao: 'success_false' }]);
+  assert.equal((await f.a().consultar(f.p)).estado, 'SUCESSO');assert.deepEqual(f.contagens(), { sessoes: 1, posts: 1 });
+});
+
+test('AL canvas com enunciado fora do censo depois dos giros não paga', async () => {
+  const driver = { ENUNCIADOS_TRATAVEIS: [{ re: /la[çc]os fechados/i }], estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => ({}),
+    formaDoDesafio: async () => 'canvas', girarAteTratavel: async () => ({ texto: 'Coloque o cano em falta para o coelho poder atravessar' }),
+    lerRodada: async () => assert.fail('não lê nem paga'), enunciadoDe: async () => '' };
+  const r = await resolverCaptchaAl({}, { driver, registrar: async () => {}, classificar: async () => assert.fail('não paga') });
+  assert.equal(r.estado, 'ENUNCIADO_NAO_TRATAVEL');assert.equal(r.tarefas, 0);
 });
 
 test('AL orçamento de tarefas esgotado encerra sem nova sessão', async t => {

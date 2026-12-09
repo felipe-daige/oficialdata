@@ -70,11 +70,14 @@ export async function vigiarAl(page, plano, { reservar, marcarValidacao, marcarE
           if (bytes.length > 8 * 1024 * 1024) throw Error('RETORNO_AL_EXCESSIVO');
           await privado(rota === VALIDACAO_AL ? 'VALIDACAO_RETORNO' : 'EMISSAO_RETORNO', { http: e.responseStatusCode, url: e.request.url, headers: e.responseHeaders, bytes });
           if (rota === VALIDACAO_AL) {
-            // O Angular oficial ignora success. A guarda exige confirmação positiva do backend,
-            // mesmo que a interface habilite Emitir ao receber HTTP200/success:false.
-            let successBackend = null;try { const j = JSON.parse(bytes.toString());if (typeof j.success === 'boolean') successBackend = j.success; } catch {}
-            valida = validacoes === 1 && e.responseStatusCode === 200 && successBackend === true;
-            rv({ ok: valida, http: e.responseStatusCode, criterio: 'BACKEND_SUCCESS_TRUE', success_backend: successBackend });
+            // Igual ao portal (decisão do Felipe, 09/12/2026): o Angular oficial libera Emitir em qualquer
+            // resposta 2xx com JSON e ignora `success`. Medido em 03/11 e 09/12: o backend responde
+            // `success:false` até para o token que o próprio widget entregou na nossa aba, e a emissão sai
+            // válida. `success` fica registrado; HTTP fora de 200 ou corpo não JSON seguem recusando.
+            let successBackend = null, json = false;
+            try { const j = JSON.parse(bytes.toString());json = j !== null && typeof j === 'object';if (typeof j?.success === 'boolean') successBackend = j.success; } catch {}
+            valida = validacoes === 1 && e.responseStatusCode === 200 && json;
+            rv({ ok: valida, http: e.responseStatusCode, criterio: 'HTTP200_JSON_COMO_O_PORTAL', success_backend: successBackend });
             if (!valida) falhar('VALIDACAO_AL_RECUSADA');
           } else re({ estado: 'RETORNO_ORIGEM_CONFERIR_DOCUMENTO', http: e.responseStatusCode, bytes, emissoes });
         }

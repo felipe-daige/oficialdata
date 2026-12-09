@@ -21,7 +21,12 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
     // Girar é de graça, classificar é pago: recarrega até um enunciado que o trabalhador resolve (censo
     // TJPA, que é de CANVAS). Na grade o GridTask cobre os enunciados e girar só gastava ~16 s (AL, 09/12).
     const forma = typeof d.formaDoDesafio === 'function' ? await d.formaDoDesafio(frame).catch(() => null) : 'canvas';
-    if (forma === 'canvas' && typeof d.girarAteTratavel === 'function') await d.girarAteTratavel(page, frame);
+    if (forma === 'canvas' && typeof d.girarAteTratavel === 'function') {
+      const { texto } = await d.girarAteTratavel(page, frame) ?? {};
+      // Esgotou os giros num enunciado fora do censo (ex.: "coloque o cano em falta", arrastar): não paga;
+      // a próxima sessão sorteia outro desafio de graça (AL, 09/12/2026).
+      if (Array.isArray(d.ENUNCIADOS_TRATAVEIS) && typeof texto === 'string' && !d.ENUNCIADOS_TRATAVEIS.some(e => e.re.test(texto))) return resumo('ENUNCIADO_NAO_TRATAVEL');
+    }
     let imagem;
     try { imagem = await lerEstavel(frame); } catch (e) {
       // Canvas apagado depois de recusa é desafio fechado: rodada nova pelo recarregar do widget, sem custo.

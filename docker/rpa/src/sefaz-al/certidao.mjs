@@ -79,7 +79,7 @@ export function criarAtendimentoAl({ base, token, comChrome, emitir = false, aut
       if (custo.estado !== 'TOKEN_NATIVO') return { repetir: 'AL_CAPTCHA_NAO_CONCLUIDO_SEM_EMISSAO', custo };
       etapa = 'VALIDACAO';const callback = await esperar(guarda.validacao, limiteEsperaMs);
       await privado('CALLBACK_CONFERIDO', callback);
-      if (callback.ok !== true) return { repetir: callback.success_backend === false
+      if (callback.ok !== true) return { repetir: typeof callback.http === 'number'
         ? 'AL_VALIDACAO_RECUSADA_SEM_EMISSAO' : 'AL_VALIDACAO_INDETERMINADA_SEM_EMISSAO', custo };
       // Soma das sessões gravada antes do POST: o resultado do ato carrega o custo do captcha.
       await gravarAl(dir, 'classificacao.json', JSON.stringify({ estado: 'TOKEN_NATIVO', sessoes: numero,

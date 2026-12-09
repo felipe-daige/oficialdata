@@ -16,7 +16,7 @@ async function fixture(t, cenario = '') {
   const { dir } = diretorioAl(base, p), cdp = new EventEmitter();let browser = 0, posts = 0, fechado = 0, transmitido = false;
   const bytes = Buffer.from(JSON.stringify({ conteudo: pdf.toString('base64') }));
   cdp.send = async (m, d) => {
-    if (m === 'Fetch.getResponseBody') return { body: (d.requestId.startsWith('e') ? bytes : Buffer.from(JSON.stringify({ success: cenario !== 'validacao_recusada' }))).toString('base64'), base64Encoded: true };
+    if (m === 'Fetch.getResponseBody') return { body: (d.requestId.startsWith('e') ? bytes : Buffer.from(JSON.stringify({ success: cenario !== 'validacao_recusada' && cenario !== 'success_false' }))).toString('base64'), base64Encoded: true };
     if (m === 'Fetch.continueRequest' && d.requestId === 'e1' && !transmitido) {
       await access(dir + '/emissao.json');
       const nomes = await (await import('node:fs/promises')).readdir(dir);assert.ok(nomes.some(n => n.endsWith('-CHECKPOINT_PRE_EMISSAO.enc')));posts++;transmitido = true;
@@ -26,7 +26,7 @@ async function fixture(t, cenario = '') {
   const page = { target: () => ({ createCDPSession: async () => cdp }), close: async () => { fechado++; }, browserContext: () => ({ cookies: async () => [{ name: 'teste', value: 'SEGREDO_NUNCA_EM_CLARO' }] }) };
   let guarda;
   const evento = async (url, method, postData, response = false) => {
-    cdp.emit('Fetch.requestPaused', { requestId: url === EMISSAO_AL ? 'e1' : 'v1', request: { url, method, postData }, ...(response ? { responseStatusCode: 200 } : {}) });
+    cdp.emit('Fetch.requestPaused', { requestId: url === EMISSAO_AL ? 'e1' : 'v1', request: { url, method, postData }, ...(response ? { responseStatusCode: url === VALIDACAO_AL && cenario === 'validacao_recusada' ? 403 : 200 } : {}) });
     await guarda.drenar();
   };
   // RequestId fixo emissor para conferir persistência anterior à transmissão.
@@ -59,7 +59,11 @@ test('AL resultado indeterminado não reenvia emissão nem classifica novamente'
   assert.equal((await a.consultar(p)).estado, 'FALHA');assert.equal((await a.recuperar(p)).estado, 'FALHA');
   assert.equal(f.contagens().browser, 1);assert.equal(f.contagens().posts, 1);
 });
-test('AL callback success:false encerra job, não emite e replay não reclassifica', async t => {
+test('AL validação 200 com success:false segue o portal e emite uma vez', async t => {
+  const f = await fixture(t, 'success_false'), r = await f.chamar().consultar(p);
+  assert.equal(r.estado, 'SUCESSO');assert.equal(f.contagens().posts, 1);
+});
+test('AL validação recusada pela origem (HTTP 403) encerra job, não emite e replay não reclassifica', async t => {
   const f = await fixture(t, 'validacao_recusada'), a = f.chamar();
   assert.equal((await a.consultar(p)).codigo, 'AL_VALIDACAO_RECUSADA_SEM_EMISSAO');
   assert.equal((await a.consultar(p)).estado, 'FALHA');
