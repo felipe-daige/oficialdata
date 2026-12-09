@@ -40,14 +40,10 @@ class SiteFichaController extends Controller
         }
 
         return view('ficha.inicio', [
-            'titulo' => MarcaFicha::NOME.': confira o imóvel antes de fechar negócio',
-            'descricao' => 'Matrícula explicada, dívidas e processos do vendedor, '.(ProdutosFicha::possoAlugar() ? 'análise do inquilino, ' : '').'IPTU e certidões do imóvel, em português simples.',
+            'titulo' => MarcaFicha::NOME.': o imóvel e quem assina, conferidos antes do negócio',
+            'descricao' => 'Matrícula de qualquer estado e quem assina conferidos num PDF com sinal verde, amarelo ou vermelho. Para corretores e imobiliárias.',
             'canonical' => MarcaFicha::url('/'),
             'produtos' => ProdutosFicha::todos(),
-            'documentos' => \App\Support\Ficha\DocumentosFicha::todos(),
-            'paginas' => PaginaFicha::todas(),
-            'precos' => self::precos(),
-            'ufs' => self::UFS,
             // Os planos só aparecem quando dá para assinar: com a venda desligada, /planos não existe.
             'planos' => config('app.ficha_compra') ? app(AssinaturaFicha::class)->planos() : collect(),
         ]);
