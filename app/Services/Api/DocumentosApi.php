@@ -11,6 +11,7 @@ use App\Models\ProvedorCusto;
 use App\Services\Admin\ComercialParametroService;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Cartorio\CertidaoRiTipoPedido;
+use App\Services\Consultas\Cartorio\EProtocolo;
 use App\Services\Consultas\Cartorio\MonitorRegistral;
 use App\Services\Consultas\Cartorio\OrcamentoCadeiaDominial;
 use App\Services\Consultas\Cartorio\PesquisaQualificada;
@@ -74,7 +75,72 @@ class DocumentosApi
         private OrcamentoCadeiaDominial $cadeia,
         private PesquisaQualificada $qualificada,
         private MonitorRegistral $monitor,
+        private EProtocolo $eprotocolo,
     ) {}
+
+    /**
+     * e-Protocolo (09/12/2026): o título já subiu em `/v1/anexos`; abre a cotação da prenotação no robô, R$ 0. O parceiro
+     * lê o preço por `cotacao()` e confirma por `pedirEProtocolo()`.
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function cotarEProtocolo(Account $conta, array $dados): CertidaoPedido
+    {
+        return $this->semValidacao(fn () => $this->eprotocolo->pedirCotacaoParceiro($conta, $dados, (array) ($dados['solicitante'] ?? [])));
+    }
+
+    /**
+     * Confirma o e-Protocolo do cliente do parceiro, com as regras de `pedirCertidao()`.
+     *
+     * @return array{lote: ?ConsultaLote, status: string}
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function pedirEProtocolo(Account $conta, array $dados, string $referencia, float $emolumentoMax, ?int $cotacao = null): array
+    {
+        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $dados, $referencia, $emolumentoMax, $cotacao) {
+            if (($lote = $this->daReferencia($conta, $referencia)) !== null) {
+                return ['lote' => $lote, 'status' => 'processando'];
+            }
+            $solicitante = (array) ($dados['solicitante'] ?? []);
+            $tipos = [EProtocolo::TIPO];
+            $p = $this->daConta($conta, $tipos)->where('correlacao->parceiro->referencia', $referencia)->latest('id')->first();
+            if ($p === null && $cotacao !== null) {
+                $mostrada = $this->daConta($conta, $tipos)->whereKey($cotacao)->where('estado', EProtocolo::COTADA)->first();
+                if ($mostrada !== null && ! isset($mostrada->correlacao['confirmado_em']) && ($mostrada->correlacao['parceiro']['referencia'] ?? null) === null
+                    && ! $this->eprotocolo->vencida($mostrada) && $this->eprotocolo->mesmosDados($mostrada, $conta->owner, $dados)) {
+                    $c = (array) $mostrada->correlacao;
+                    $c['parceiro']['referencia'] = $referencia;
+                    $mostrada->update(['correlacao' => $c]);
+                    $p = $mostrada;
+                }
+            }
+            if ($p !== null) {
+                $semResposta = $p->estado === EProtocolo::COTANDO && $p->created_at->lt(now()->subMinutes(self::MONITOR_SEM_RESPOSTA_MIN));
+                if ($p->estado === EProtocolo::COTANDO && ! $semResposta) {
+                    return ['lote' => null, 'status' => 'cotando'];
+                }
+                if ($p->estado === EProtocolo::COTADA && ! $this->eprotocolo->vencida($p)) {
+                    $emolumento = round((float) $p->alvo_contexto['preco']['emolumento'], 2);
+                    if (round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
+                        throw new RuntimeException('O limite diário de cartório desta conta foi atingido.');
+                    }
+                    $p = $this->semValidacao(fn () => $this->eprotocolo->confirmarParceiro($p, $conta, (string) $p->correlacao['versao'], $referencia, $emolumentoMax, $solicitante));
+
+                    return ['lote' => ConsultaLote::find($p->consulta_lote_id), 'status' => 'processando'];
+                }
+                if ($p->estado === CertidaoPedido::FALHOU) {
+                    throw new RuntimeException((string) ($p->erro ?: 'Não foi possível cotar a prenotação. Nada foi cobrado.'));
+                }
+                $p->update($semResposta
+                    ? ['estado' => CertidaoPedido::FALHOU, 'erro' => 'A cotação não respondeu. Nada foi cobrado.', 'concluido_em' => now()]
+                    : ['estado' => EProtocolo::CANCELADA, 'concluido_em' => now()]);
+            }
+            $this->semValidacao(fn () => $this->eprotocolo->pedirCotacaoParceiro($conta, $dados, $solicitante, $referencia));
+
+            return ['lote' => null, 'status' => 'cotando'];
+        });
+    }
 
     /**
      * Monitor registral (09/12/2026): abre a cotação no robô, R$ 0, como as certidões. O parceiro lê o preço por
@@ -379,14 +445,17 @@ class DocumentosApi
         // A pesquisa qualificada (F4) e o monitor registral seguem a mesma leitura, com os estados e o preço deles.
         $qualificada = $p->tipo === PesquisaQualificada::TIPO;
         $monitor = $p->tipo === MonitorRegistral::TIPO;
+        $eprot = $p->tipo === EProtocolo::TIPO;
         [$cotando, $cotada, $semResposta] = match (true) {
             $qualificada => [PesquisaQualificada::COTANDO, PesquisaQualificada::COTADA, PesquisaQualificada::COTACAO_SEM_RESPOSTA_MIN],
             $monitor => [MonitorRegistral::COTANDO, MonitorRegistral::COTADA, self::MONITOR_SEM_RESPOSTA_MIN],
+            $eprot => [EProtocolo::COTANDO, EProtocolo::COTADA, self::MONITOR_SEM_RESPOSTA_MIN],
             default => [CertidaoRiTipoPedido::COTANDO, CertidaoRiTipoPedido::COTADA, CertidaoRiTipoPedido::COTACAO_SEM_RESPOSTA_MIN],
         };
         $vencida = fn () => match (true) {
             $qualificada => $this->qualificada->vencida($p),
             $monitor => $this->monitor->vencida($p),
+            $eprot => $this->eprotocolo->vencida($p),
             default => $this->tipos->vencida($p),
         };
         $status = match (true) {
@@ -407,11 +476,15 @@ class DocumentosApi
 
         return array_merge($saida, [
             'taxa' => $taxa, 'execucao' => 0.0, 'nosso' => $taxa, 'emolumento' => $emolumento, 'total' => round((float) $ctx['preco']['total'], 2),
-            'desconto_sobre' => $taxa, 'piso' => round(min($taxa, (float) config('api.onr_taxas.'.($qualificada ? 'pesquisa_previa_bens' : 'registradores_certidao'), $taxa)), 2),
+            'desconto_sobre' => $taxa, 'piso' => round(min($taxa, (float) config('api.onr_taxas.'.match (true) {
+                $qualificada => 'pesquisa_previa_bens', $eprot => PrecoOnr::CADEIA, default => 'registradores_certidao',
+            }, $taxa)), 2),
             'versao' => (string) ($c['versao'] ?? ''),
             'prazo' => match (true) {
                 $qualificada => 'em até '.PesquisaQualificada::PRAZO_DIAS_UTEIS.' dias úteis',
                 // O monitor vale um período (30 dias) que o cartório informa na cotação.
+                // A prenotação recebe o título; o registro e as custas o cartório calcula depois, à parte.
+                $eprot => 'a prenotação; o cartório analisa o título em dias úteis',
                 $monitor => filled($ctx['cotacao']['inicio'] ?? null) && filled($ctx['cotacao']['termino'] ?? null)
                     ? 'de '.$ctx['cotacao']['inicio'].' a '.$ctx['cotacao']['termino'] : 'por 30 dias',
                 default => CertidaoRiTipoPedido::prazoTexto((string) ($ctx['cotacao']['prazo'] ?? '')),
@@ -424,7 +497,7 @@ class DocumentosApi
     private function daConta(Account $conta, ?array $tipos = null): \Illuminate\Database\Eloquent\Builder
     {
         return CertidaoPedido::where('user_id', (int) $conta->owner_user_id)
-            ->whereIn('tipo', $tipos ?? [...CertidaoRiTipoPedido::tipos(), PesquisaQualificada::TIPO, MonitorRegistral::TIPO])
+            ->whereIn('tipo', $tipos ?? [...CertidaoRiTipoPedido::tipos(), PesquisaQualificada::TIPO, MonitorRegistral::TIPO, EProtocolo::TIPO])
             ->where('correlacao->parceiro->conta', (int) $conta->id);
     }
 
@@ -776,6 +849,26 @@ class DocumentosApi
                     'motivo' => (string) ($mon->erro ?: 'Não foi possível ativar o monitor no cartório.')]),
                 default => array_merge($saida, ['prazo' => ($c['mr_conferencia_humana'] ?? false)
                     ? 'Em conferência pela equipe.' : 'Ativando o monitor no cartório.']),
+            };
+        }
+
+        // e-Protocolo: o lote nasce concluído e quem diz o andamento é o pedido. Sem arquivo: `protocolado` com a situação no
+        // cartório e `concluido` no registro ou no cancelamento da prenotação.
+        $ep = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', EProtocolo::TIPO)->first();
+        if ($ep !== null) {
+            $c = (array) $ep->correlacao;
+            $situacao = EProtocolo::situacao($c['status_onr'] ?? null);
+            $info = ['protocolo_onr' => $c['numero_pedido'] ?? null, 'situacao' => $situacao, 'status_cartorio' => $c['status_onr'] ?? null];
+
+            return match (true) {
+                $ep->estado === EProtocolo::PROTOCOLADO && in_array($situacao, ['registrado', 'cancelado'], true) => array_merge($saida, ['status' => 'concluido', 'protocolo' => $info, 'prazo' => null]),
+                $ep->estado === EProtocolo::PROTOCOLADO => array_merge($saida, ['status' => 'protocolado', 'protocolo' => $info,
+                    'prazo' => 'O cartório analisa o título; a situação muda aqui.']),
+                in_array($ep->estado, [CertidaoPedido::FALHOU, EProtocolo::CANCELADA], true) => array_merge($saida, ['status' => 'falhou',
+                    'em_conferencia' => isset($c['numero_pedido']), 'devolvido' => isset($c['numero_pedido']) ? 0.0 : $preco,
+                    'motivo' => (string) ($ep->erro ?: 'Não foi possível apresentar o título ao cartório.')]),
+                default => array_merge($saida, ['prazo' => ($c['ep_conferencia_humana'] ?? false)
+                    ? 'Em conferência pela equipe.' : 'Apresentando o título ao cartório.']),
             };
         }
 

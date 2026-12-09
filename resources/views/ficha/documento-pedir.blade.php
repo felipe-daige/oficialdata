@@ -14,12 +14,14 @@
     $nacional = $doc['campos'] === 'nacional';
     // Monitor da matrícula: o imóvel; o cartório cota o valor do período, como a certidão por tipo.
     $monitor = $doc['campos'] === 'monitor';
+    // e-Protocolo: o cartório, o título em PDF e as partes; o robô cota a prenotação.
+    $eprotocolo = $doc['campos'] === 'eprotocolo';
     // Certidão de IPTU: da prefeitura, preço fechado, sem linha de cartório no recibo.
     $iptu = $doc['campos'] === 'iptu';
     // Certidão por tipo e pesquisa qualificada: sem estimativa do cartório (o robô cota os cartórios escolhidos).
     $recibo = ['base' => $estimativa['base'], 'ufs' => $estimativa['ufs'], 'execucao' => $estimativa['execucao'], 'desconto' => $desconto, 'bens' => false,
         'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo, 'rotulo' => 'Documento', 'pedir' => 'Pedir o documento', 'multiUf' => $nacional,
-        'campoUf' => $pessoa || $qualificada ? 'uf' : ($certidao ? 'certidao[uf]' : ($monitor ? 'monitor[uf]' : 'imovel[uf]')), 'semEstimativa' => $certidao || $qualificada || $monitor || $orcamento,
+        'campoUf' => $pessoa || $qualificada ? 'uf' : ($certidao ? 'certidao[uf]' : ($monitor ? 'monitor[uf]' : ($eprotocolo ? 'eprotocolo[uf]' : 'imovel[uf]'))), 'semEstimativa' => $certidao || $qualificada || $monitor || $eprotocolo || $orcamento,
         'orcamento' => $orcamento, 'textoCartorio' => $orcamento ? 'O cartório informa o valor' : ($qualificada ? 'Cotado nos cartórios escolhidos' : null),
         'rotuloCartorio' => $qualificada ? 'Valor dos cartórios' : null, 'semCartorio' => $iptu];
     $pagar = $orcamento ? '/documentos/'.$doc['slug'].'/orcamento' : '/documentos/'.$doc['slug'].'/pagar';
@@ -45,7 +47,10 @@
     @if ($certidao)
         <script src="{{ MarcaFicha::url('js/ficha-certidao.js') }}?v={{ filemtime(public_path('js/ficha-certidao.js')) }}" defer></script>
     @endif
-    @if ($monitor)
+    @if ($eprotocolo)
+        <script src="{{ MarcaFicha::url('js/ficha-eprotocolo.js') }}?v={{ filemtime(public_path('js/ficha-eprotocolo.js')) }}" defer></script>
+    @endif
+    @if ($monitor || $eprotocolo)
         <script src="{{ MarcaFicha::url('js/ficha-monitor.js') }}?v={{ filemtime(public_path('js/ficha-monitor.js')) }}" defer></script>
     @endif
     @if ($qualificada)

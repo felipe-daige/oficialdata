@@ -112,6 +112,9 @@ class AreaFicha
             // Monitor da matrícula: acompanhando no período e, no fim, encerrado sem PDF (de `dados.motor.monitor`).
             isset($d['monitor']) && $p->status === FichaPedido::EM_PRODUCAO && filled(data_get($d, 'motor.monitor.protocolo_onr')) => 'monitorando',
             isset($d['monitor']) && $p->status === FichaPedido::PRONTO => 'monitor_fim',
+            // e-Protocolo: no cartório, com a situação, e no fim registrado ou encerrado (de `dados.motor.protocolo`).
+            isset($d['eprotocolo']) && $p->status === FichaPedido::EM_PRODUCAO && filled(data_get($d, 'motor.protocolo.protocolo_onr')) => 'no_cartorio',
+            isset($d['eprotocolo']) && $p->status === FichaPedido::PRONTO => 'ep_fim',
             $p->status === FichaPedido::EM_PRODUCAO => 'producao',
             $p->status === FichaPedido::ATENCAO => 'atencao',
             $p->status === FichaPedido::EXPIRADO => 'expirado',
@@ -124,11 +127,11 @@ class AreaFicha
         // Certidão por tipo: o cartório e a cidade estão em `certidao`, e a matrícula só quando é a forma de pedir.
         $cert = isset($d['certidao']) ? (array) $d['certidao'] : null;
         // Busca de bens e pesquisa prévia no Brasil inteiro: vários estados.
-        $uf = $bens || isset($d['ufs']) ? implode(', ', (array) ($d['ufs'] ?? [])) : (string) (data_get($d, 'imovel.uf') ?? data_get($d, 'monitor.uf') ?? $cert['uf'] ?? $d['uf'] ?? '');
+        $uf = $bens || isset($d['ufs']) ? implode(', ', (array) ($d['ufs'] ?? [])) : (string) (data_get($d, 'imovel.uf') ?? data_get($d, 'monitor.uf') ?? data_get($d, 'eprotocolo.uf') ?? $cert['uf'] ?? $d['uf'] ?? '');
         // Pesquisa qualificada: por pessoa, mas numa cidade e nos cartórios escolhidos (`qualificada`).
         $qual = isset($d['qualificada']) ? (array) $d['qualificada'] : null;
-        $cidade = $porPessoa && $qual === null ? '' : trim(($qual['municipio'] ?? $cert['municipio'] ?? data_get($d, 'imovel.municipio') ?? data_get($d, 'monitor.municipio')).', '.$uf, ', ');
-        $cartorio = trim((string) ($cert['cartorio'] ?? data_get($d, 'imovel.cartorio') ?? data_get($d, 'monitor.cartorio')));
+        $cidade = $porPessoa && $qual === null ? '' : trim(($qual['municipio'] ?? $cert['municipio'] ?? data_get($d, 'imovel.municipio') ?? data_get($d, 'monitor.municipio') ?? data_get($d, 'eprotocolo.municipio')).', '.$uf, ', ');
+        $cartorio = trim((string) ($cert['cartorio'] ?? data_get($d, 'imovel.cartorio') ?? data_get($d, 'monitor.cartorio') ?? data_get($d, 'eprotocolo.cartorio')));
         $nomeCertidao = $cert !== null ? (\App\Support\Onr\CertidoesRiTipo::produto((string) ($cert['chave'] ?? ''))['nome'] ?? null) : null;
         $matricula = $cert !== null ? ($cert['campos']['matricula'] ?? null) : (data_get($d, 'imovel.matricula') ?? data_get($d, 'monitor.matricula'));
         // Certidão de IPTU: da prefeitura, pela inscrição.
@@ -146,8 +149,8 @@ class AreaFicha
             'grupo' => match ($estado) {
                 'pix', 'orcado' => 'espera',
                 'orcamento' => 'producao',
-                'producao', 'atencao', 'vigiando', 'monitorando' => 'producao',
-                'pronto', 'monitor_fim' => 'prontas',
+                'producao', 'atencao', 'vigiando', 'monitorando', 'no_cartorio' => 'producao',
+                'pronto', 'monitor_fim', 'ep_fim' => 'prontas',
                 default => 'encerradas',
             },
             'ficha' => $nomeCertidao ?? ProdutosFicha::nomeDe($produto) ?? 'Ficha',
@@ -160,6 +163,7 @@ class AreaFicha
                 $iptu !== null => 'Inscrição '.($iptu['inscricao'] ?? ''),
                 $porPessoa => ($bens ? 'Busca em ' : 'Pesquisa em ').$uf,
                 $matricula !== null => 'Matrícula '.$matricula,
+                isset($d['eprotocolo']) => (\App\Services\Consultas\Cartorio\EProtocolo::TIPOS_DOC[(string) data_get($d, 'eprotocolo.tipo_documento')] ?? 'Título').' para registro',
                 default => (string) $nomeCertidao,
             },
             'cidade' => $cidade,
@@ -186,6 +190,15 @@ class AreaFicha
             'orcado' => $this->orcado($c, $p),
             'producao' => $doc !== null ? $this->documentoEmProducao($c) : $this->emProducao($c, $r),
             'vigiando' => $this->vigiando($c, (array) data_get($d, 'motor.vigia')) + ['monitorVigia' => $this->monitorDoVigia($p)],
+            'no_cartorio' => array_merge($c, match ((string) data_get($d, 'motor.protocolo.situacao', 'andamento')) {
+                'exigencia' => ['tom' => 'amarelo', 'selo' => 'Exigência', 'nota' => 'O cartório pediu uma correção. Nossa equipe fala com você'],
+                'pagamento' => ['tom' => 'amarelo', 'selo' => 'Custas a pagar', 'nota' => 'O cartório calculou o registro. Nossa equipe fala com você'],
+                'devolvido' => ['tom' => 'amarelo', 'selo' => 'Devolvido', 'nota' => 'O cartório devolveu o título. Nossa equipe fala com você'],
+                default => ['tom' => 'info', 'selo' => 'No cartório', 'nota' => 'Prenotado, protocolo '.data_get($d, 'motor.protocolo.protocolo_onr').'. O cartório analisa o título'],
+            }),
+            'ep_fim' => data_get($d, 'motor.protocolo.situacao') === 'registrado'
+                ? array_merge($c, ['tom' => 'verde', 'selo' => 'Registrado', 'nota' => 'O cartório registrou o título. Peça a matrícula atualizada'])
+                : array_merge($c, ['tom' => 'neutro', 'selo' => 'Encerrado', 'nota' => 'O cartório encerrou sem registrar. Nossa equipe fala com você']),
             'monitorando' => array_merge($c, ['tom' => 'info', 'selo' => 'Acompanhando',
                 'nota' => 'Até '.(data_get($d, 'motor.monitor.termino') ?: 'o fim do período').'. Avisamos por e-mail se a matrícula mudar']),
             'monitor_fim' => data_get($d, 'motor.monitor.encerramento') === 'ocorrencia'
@@ -787,6 +800,7 @@ class AreaFicha
             isset($d['certidao']) => (string) ($d['certidao']['campos']['matricula'] ?? $d['certidao']['uf'] ?? ''),
             isset($d['iptu']) => (string) ($d['iptu']['inscricao'] ?? ''),
             isset($d['monitor']) => (string) data_get($d, 'monitor.matricula'),
+            isset($d['eprotocolo']) => (string) data_get($d, 'motor.protocolo.protocolo_onr', ''),
             default => (string) data_get($d, 'imovel.matricula'),
         };
     }

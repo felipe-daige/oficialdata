@@ -94,6 +94,152 @@ class EProtocolo
         $canal = $canal === MargemOnrResolver::CANAL_API ? $canal : null;
         $this->exigir(self::habilitadaPara($ator), 'O protocolo eletrônico ainda não está disponível.');
         $dono = $ator->accountOwner();
+        [$uf, $municipio, $cartorio, $servico, $tipo, $dataTitulo, $livro, $folhas, $outorgantes, $outorgados, $tabeliao, $anexo] = $this->validados($dono, $dados);
+        $empresa = app(GarantirEmpresaPropria::class)->execute($dono);
+        $documentoEmpresa = Documento::normalizar((string) ($empresa?->documento ?? ''));
+        $this->exigir($empresa !== null && $documentoEmpresa !== '', 'Cadastre o CPF ou CNPJ da sua empresa antes de pedir.');
+
+        return DB::transaction(function () use ($dono, $ator, $uf, $municipio, $cartorio, $servico, $tipo, $dataTitulo, $livro, $folhas, $outorgantes, $outorgados, $tabeliao, $anexo, $empresa, $documentoEmpresa, $canal) {
+            $p = CertidaoPedido::create([
+                'user_id' => $dono->id, 'cliente_id' => $empresa->id, 'alvo_tipo' => 'cliente', 'alvo_documento' => $documentoEmpresa,
+                'tipo' => self::TIPO, 'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO, 'estado' => self::COTANDO, 'tentativas' => 0,
+                'alvo_contexto' => ['uf' => $uf, 'municipio' => $municipio, 'cartorio' => $cartorio, 'servico' => $servico, 'tipo_documento' => $tipo,
+                    'data_titulo' => $dataTitulo, 'livro' => $livro, 'folhas' => $folhas, 'outorgantes' => $outorgantes, 'outorgados' => $outorgados,
+                    'tabeliao' => $tabeliao, 'anexo' => $anexo],
+                'correlacao' => array_filter(['chave_idempotencia' => (string) Str::uuid(), 'solicitado_por' => $ator->id, 'canal' => $canal],
+                    fn ($v) => $v !== null),
+                'solicitado_em' => now(),
+            ]);
+            DB::afterCommit(fn () => \App\Jobs\AndarEProtocoloJob::dispatch($p->id, 'cotar'));
+
+            return $p;
+        });
+    }
+
+    /**
+     * Cotação pedida por parceiro isento (Ficha do Imóvel, 09/12/2026), como as certidões por tipo: o requerente é o
+     * solicitante que o parceiro informa (sem ele, a cotação nasce sem requerente); o título sobe em `/v1/anexos` com o
+     * token do parceiro; a marca `correlacao.parceiro` muda o preço (o do Gratuito), a confirmação (sem débito) e o
+     * estorno (sem saldo: quem devolve ao cliente é o parceiro).
+     *
+     * @param  array{documento?: mixed, nome?: mixed}  $solicitante
+     */
+    public function pedirCotacaoParceiro(Account $conta, array $dados, array $solicitante = [], ?string $referencia = null): CertidaoPedido
+    {
+        $dono = $conta->owner;
+        $this->exigir($dono !== null && self::habilitadaPara($dono), 'O protocolo eletrônico ainda não está disponível.');
+        [$uf, $municipio, $cartorio, $servico, $tipo, $dataTitulo, $livro, $folhas, $outorgantes, $outorgados, $tabeliao, $anexo] = $this->validados($dono, $dados);
+        [$documento, $ref] = $solicitante === [] ? ['', ['tipo' => 'cliente', 'id' => null]] : $this->requerente($dono, $solicitante);
+
+        return DB::transaction(function () use ($conta, $dono, $uf, $municipio, $cartorio, $servico, $tipo, $dataTitulo, $livro, $folhas, $outorgantes, $outorgados, $tabeliao, $anexo, $documento, $ref, $referencia) {
+            $p = CertidaoPedido::create([
+                'user_id' => $dono->id, 'cliente_id' => $ref['tipo'] === 'cliente' ? $ref['id'] : null,
+                'participante_id' => $ref['tipo'] === 'participante' ? $ref['id'] : null, 'alvo_tipo' => $ref['tipo'], 'alvo_documento' => $documento,
+                'tipo' => self::TIPO, 'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO, 'estado' => self::COTANDO, 'tentativas' => 0,
+                'alvo_contexto' => ['uf' => $uf, 'municipio' => $municipio, 'cartorio' => $cartorio, 'servico' => $servico, 'tipo_documento' => $tipo,
+                    'data_titulo' => $dataTitulo, 'livro' => $livro, 'folhas' => $folhas, 'outorgantes' => $outorgantes, 'outorgados' => $outorgados,
+                    'tabeliao' => $tabeliao, 'anexo' => $anexo],
+                'correlacao' => ['chave_idempotencia' => (string) Str::uuid(), 'solicitado_por' => $dono->id,
+                    'parceiro' => ['conta' => (int) $conta->id, 'referencia' => $referencia, 'isento' => true]],
+                'solicitado_em' => now(),
+            ]);
+            DB::afterCommit(fn () => \App\Jobs\AndarEProtocoloJob::dispatch($p->id, 'cotar'));
+
+            return $p;
+        });
+    }
+
+    /**
+     * Confirmação do parceiro isento: abre o envio sem débito, num lote a R$ 0 de origem `parceiro` com o resumo do
+     * documento. A prenotação que subiu acima de `$emolumentoMax` recusa antes de qualquer ato.
+     *
+     * @param  array{documento?: mixed, nome?: mixed}  $solicitante
+     */
+    public function confirmarParceiro(CertidaoPedido $pedido, Account $conta, string $versao, string $referencia, float $emolumentoMax, array $solicitante = []): CertidaoPedido
+    {
+        return DB::transaction(function () use ($pedido, $conta, $versao, $referencia, $emolumentoMax, $solicitante) {
+            $p = CertidaoPedido::whereKey($pedido->id)->where('user_id', (int) $conta->owner_user_id)->where('tipo', self::TIPO)
+                ->where('correlacao->parceiro->conta', (int) $conta->id)->lockForUpdate()->firstOrFail();
+            $c = (array) $p->correlacao;
+            if (isset($c['confirmado_em'])) {
+                return $p;
+            }
+            $this->exigir(self::habilitadaPara($conta->owner), 'O protocolo eletrônico ainda não está disponível.');
+            $this->exigir($p->estado === self::COTADA, 'Não há preço para confirmar.');
+            $this->exigir(hash_equals((string) ($c['versao'] ?? ''), $versao), 'O preço mudou. Confira o valor atualizado antes de confirmar.');
+            $this->exigir(! $this->vencida($p), 'O preço venceu. Peça de novo para ver o valor atualizado.');
+            $ctx = (array) $p->alvo_contexto;
+            $emolumento = round((float) $ctx['preco']['emolumento'], 2);
+            $this->exigir($emolumento <= round($emolumentoMax, 2), 'O valor do cartório subiu: era '.round($emolumentoMax, 2).', agora é '.$emolumento.'.');
+            if ($p->alvo_documento === '' || $solicitante !== []) {
+                [$documento, $ref] = $this->requerente($conta->owner, $solicitante);
+                $p->fill(['alvo_documento' => $documento, 'alvo_tipo' => $ref['tipo'], 'cliente_id' => $ref['tipo'] === 'cliente' ? $ref['id'] : null,
+                    'participante_id' => $ref['tipo'] === 'participante' ? $ref['id'] : null]);
+            }
+            $lote = ConsultaLote::create([
+                'user_id' => $p->user_id, 'cliente_id' => $p->cliente_id, 'plano_id' => null,
+                'status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now(), 'total_participantes' => 1,
+                'creditos_cobrados' => 0, 'tab_id' => 'doc-'.$referencia, 'fontes_selecionadas' => [self::TIPO], 'origem' => ConsultaLote::ORIGEM_PARCEIRO,
+                'resultado_resumo' => ['documento_parceiro' => ['referencia' => $referencia, 'doc' => 'eprotocolo', 'chave' => self::TIPO, 'preco' => [
+                    'taxa' => round((float) $ctx['preco']['taxa_servico'], 2), 'execucao' => 0.0, 'emolumento' => $emolumento,
+                    'total' => round((float) $ctx['preco']['total'], 2),
+                ]]],
+            ]);
+            ConsultaResultado::create([
+                'consulta_lote_id' => $lote->id, 'cliente_id' => $p->cliente_id, 'participante_id' => $p->participante_id, 'alvo_tipo' => $p->alvo_tipo,
+                'alvo_documento' => $p->alvo_documento, 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
+                'resultado_dados' => [self::TIPO => ['status_consulta' => 'ENVIANDO', 'mensagem' => 'Enviando o título ao cartório.']],
+            ]);
+            $c['confirmado_em'] = now()->toIso8601String();
+            $c['confirmado_por'] = (int) $conta->owner_user_id;
+            $c['ep_fase'] = 'preparacao';
+            $c['parceiro']['referencia'] = $referencia;
+            $p->update(['estado' => self::ENVIANDO, 'consulta_lote_id' => $lote->id, 'correlacao' => $c]);
+            DB::afterCommit(fn () => \App\Jobs\AndarEProtocoloJob::dispatch($p->id, 'enviar'));
+
+            return $p;
+        });
+    }
+
+    /** A cotação foi feita com estes dados? (o parceiro adota a cotação que mostrou ao cliente dele) */
+    public function mesmosDados(CertidaoPedido $p, User $dono, array $dados): bool
+    {
+        try {
+            $v = $this->validados($dono, $dados);
+        } catch (ValidationException) {
+            return false;
+        }
+        $ctx = (array) $p->alvo_contexto;
+        $chaves = ['uf', 'municipio', 'cartorio', 'servico', 'tipo_documento', 'data_titulo', 'livro', 'folhas', 'outorgantes', 'outorgados', 'tabeliao'];
+
+        return $p->tipo === self::TIPO && array_combine($chaves, array_slice($v, 0, 11)) == array_intersect_key($ctx, array_flip($chaves))
+            && ($ctx['anexo']['sha256'] ?? null) === ($v[11]['sha256'] ?? null);
+    }
+
+    /**
+     * Quem pede o protocolo pelo parceiro, cadastrado na conta parceira como na API de documentos.
+     *
+     * @param  array{documento?: mixed, nome?: mixed}  $solicitante
+     * @return array{0: string, 1: array{tipo: string, id: int}}
+     */
+    private function requerente(User $dono, array $solicitante): array
+    {
+        $documento = Documento::normalizar((string) ($solicitante['documento'] ?? ''));
+        $this->exigir(Documento::valido($documento), 'Confira o CPF ou CNPJ de quem pede o protocolo.');
+        $nome = trim((string) ($solicitante['nome'] ?? ''));
+
+        return [$documento, app(\App\Services\Relatorios\AlvoRelatorio::class)->resolver($dono, $documento, strlen($documento) === 11 ? 'PF' : 'PJ',
+            $nome !== '' ? $nome : null, 'Solicitante do documento do imóvel')];
+    }
+
+    /**
+     * Validação comum da tela e do parceiro: estado da versão do e-Protocolo, cidade e cartório do rol, serviço, título,
+     * partes, tabelionato na escritura pública e o título em PDF guardado pela conta.
+     *
+     * @return array{0: string, 1: string, 2: int, 3: string, 4: string, 5: string, 6: string, 7: string, 8: list<array<string, string>>, 9: list<array<string, string>>, 10: ?array<string, mixed>, 11: array<string, mixed>}
+     */
+    private function validados(User $dono, array $dados): array
+    {
         $this->exigir(! ExigeDeposito::bloqueada('registradores_certidao', $dono->id), ExigeDeposito::MOTIVO);
         $uf = Uf::normalizar((string) ($dados['uf'] ?? ''));
         $this->exigir(in_array($uf, self::UFS, true), 'O protocolo eletrônico atende só estes estados: '.implode(', ', self::UFS).'.');
@@ -126,25 +272,8 @@ class EProtocolo
         }
         $anexo = AnexosOnr::pdfDaConta($dono, (string) ($dados['titulo'] ?? ''));
         $this->exigir($anexo !== null, 'Envie o título em PDF.');
-        $empresa = app(GarantirEmpresaPropria::class)->execute($dono);
-        $documentoEmpresa = Documento::normalizar((string) ($empresa?->documento ?? ''));
-        $this->exigir($empresa !== null && $documentoEmpresa !== '', 'Cadastre o CPF ou CNPJ da sua empresa antes de pedir.');
 
-        return DB::transaction(function () use ($dono, $ator, $uf, $municipio, $cartorio, $servico, $tipo, $dataTitulo, $livro, $folhas, $outorgantes, $outorgados, $tabeliao, $anexo, $empresa, $documentoEmpresa, $canal) {
-            $p = CertidaoPedido::create([
-                'user_id' => $dono->id, 'cliente_id' => $empresa->id, 'alvo_tipo' => 'cliente', 'alvo_documento' => $documentoEmpresa,
-                'tipo' => self::TIPO, 'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO, 'estado' => self::COTANDO, 'tentativas' => 0,
-                'alvo_contexto' => ['uf' => $uf, 'municipio' => $municipio, 'cartorio' => $cartorio, 'servico' => $servico, 'tipo_documento' => $tipo,
-                    'data_titulo' => $dataTitulo, 'livro' => $livro, 'folhas' => $folhas, 'outorgantes' => $outorgantes, 'outorgados' => $outorgados,
-                    'tabeliao' => $tabeliao, 'anexo' => $anexo],
-                'correlacao' => array_filter(['chave_idempotencia' => (string) Str::uuid(), 'solicitado_por' => $ator->id, 'canal' => $canal],
-                    fn ($v) => $v !== null),
-                'solicitado_em' => now(),
-            ]);
-            DB::afterCommit(fn () => \App\Jobs\AndarEProtocoloJob::dispatch($p->id, 'cotar'));
-
-            return $p;
-        });
+        return [$uf, $municipio, $cartorio, $servico, $tipo, $dataTitulo, $livro, $folhas, $outorgantes, $outorgados, $tabeliao, $anexo];
     }
 
     public function registrarCotacao(CertidaoPedido $pedido, array $preparo): void
@@ -167,8 +296,9 @@ class EProtocolo
             }
             $ctx = (array) $p->alvo_contexto;
             $ctx['cotacao'] = ['valor' => $valor];
+            // Parceiro isento: o preço do Gratuito (user 0), nunca o plano da conta parceira.
             $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $valor, 0.0,
-                ['user_id' => $p->user_id] + (self::doCanalApi($p) ? ['canal' => MargemOnrResolver::CANAL_API] : []));
+                ['user_id' => isset($p->correlacao['parceiro']) ? 0 : $p->user_id] + (self::doCanalApi($p) ? ['canal' => MargemOnrResolver::CANAL_API] : []));
             $ctx['cotada_em'] = now()->toIso8601String();
             $c = (array) $p->correlacao;
             $c['versao'] = (string) Str::uuid();
@@ -265,7 +395,8 @@ class EProtocolo
             }
             $total = (float) (((array) $p->alvo_contexto)['preco']['total'] ?? 0);
             $ja = SaldoTransacao::where('source_type', CertidaoPedido::class)->where('source_id', $p->id)->where('type', 'consulta_refund')->exists();
-            if ($total > 0 && ! $ja && $p->user) {
+            // Parceiro isento não pagou nada aqui: quem devolve ao cliente dele é o parceiro, pelo acompanhamento.
+            if ($total > 0 && ! $ja && $p->user && ! isset($c['parceiro'])) {
                 app(SaldoService::class)->add($p->user, $total, 'consulta_refund', 'Protocolo eletrônico #'.$p->id.' não enviado ao cartório', $p);
             }
             // Volume do mês (07/12/2026): o ato devolvido libera a posição.

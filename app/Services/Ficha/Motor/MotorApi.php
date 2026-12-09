@@ -44,7 +44,7 @@ class MotorApi implements MotorRelatorios
         }
         $p = (array) $r->json('data.0');
         // Certidão por tipo e pesquisa qualificada: o robô cota e o preço chega por `cotacao()`.
-        if (in_array($this->documento($pedido), ['certidao', 'qualificada', 'monitor'], true)) {
+        if (in_array($this->documento($pedido), ['certidao', 'qualificada', 'monitor', 'eprotocolo'], true)) {
             if (! $r->successful() || (int) ($p['cotacao'] ?? 0) === 0) {
                 report(new RuntimeException('ficha: cotação da certidão respondeu '.$r->status()));
                 throw new RuntimeException(self::SEM_PRECO);
@@ -146,6 +146,28 @@ class MotorApi implements MotorRelatorios
         $pedido->update(['protocolo_oficialdata' => $protocolo]);
     }
 
+    /**
+     * O título do e-Protocolo sobe pela API de anexos da OficialData (com o token da conta parceira) e volta o código que a
+     * cotação usa. O arquivo fica lá; aqui ele não é guardado.
+     *
+     * @throws RuntimeException mensagem pronta para a tela
+     */
+    public function anexo(\Illuminate\Http\UploadedFile $arquivo): string
+    {
+        try {
+            $r = $this->http()->timeout(60)->attach('arquivo', (string) file_get_contents($arquivo->getRealPath()), 'titulo.pdf')->post('/v1/anexos');
+        } catch (\Throwable $e) {
+            report($e);
+            throw new RuntimeException('Não conseguimos receber o PDF agora. Tente de novo em instantes.');
+        }
+        $anexo = (string) $r->json('data.0.anexo');
+        if (! $r->successful() || $anexo === '') {
+            throw new RuntimeException($this->motivo($r) ?? 'Não conseguimos receber o PDF agora. Tente de novo em instantes.');
+        }
+
+        return $anexo;
+    }
+
     public function situacao(FichaPedido $pedido): array
     {
         $d = (array) $this->http()->get($this->base($pedido).$pedido->protocolo_oficialdata)->throw()->json('data.0');
@@ -161,6 +183,8 @@ class MotorApi implements MotorRelatorios
             'vigia' => is_array($d['vigia'] ?? null) ? $d['vigia'] : null,
             // Monitor da matrícula: protocolo, período e, no fim, o motivo (`ocorrencia` ou `prazo`).
             'monitor' => is_array($d['monitor'] ?? null) ? $d['monitor'] : null,
+            // e-Protocolo: o protocolo no cartório e a situação.
+            'protocolo' => is_array($d['protocolo_cartorio'] ?? null) ? $d['protocolo_cartorio'] : null,
             // Cadeia orçada: o preço ao cliente já com o desconto do plano do dono, mais a versão e o prazo.
             'orcamento' => is_array($d['orcamento'] ?? null) ? $this->comDesconto($pedido->user, $d['orcamento'])
                 + ['versao' => (string) $d['orcamento']['versao'], 'vence_em' => (string) $d['orcamento']['vence_em']] : null];
@@ -252,6 +276,14 @@ class MotorApi implements MotorRelatorios
         if ($doc === 'qualificada') {
             return ['documento/pesquisa-qualificada', ['documento' => $pedido['pessoa']['documento'], 'nome' => $pedido['pessoa']['nome'], 'uf' => $pedido['uf'],
                 'municipio' => $pedido['qualificada']['municipio'], 'cartorios' => array_map('intval', (array) $pedido['qualificada']['cartorios'])]];
+        }
+        if ($doc === 'eprotocolo') {
+            $e = (array) $pedido['eprotocolo'];
+
+            return ['documento/protocolo-eletronico', ['uf' => $e['uf'], 'municipio' => $e['municipio'], 'cartorio' => (int) $e['cartorio'],
+                'servico' => $e['servico'], 'tipo_documento' => $e['tipo_documento'], 'data_titulo' => $e['data_titulo'], 'livro' => $e['livro'] ?? '',
+                'folhas' => $e['folhas'] ?? '', 'titulo' => $e['titulo'], 'outorgantes' => (array) ($e['outorgantes'] ?? []),
+                'outorgados' => (array) ($e['outorgados'] ?? [])] + array_filter(['tabeliao' => $e['tabeliao'] ?? null, 'solicitante' => $pedido['solicitante'] ?? null])];
         }
         if ($doc === 'monitor') {
             $m = (array) $pedido['monitor'];

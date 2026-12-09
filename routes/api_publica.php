@@ -251,6 +251,9 @@ Route::prefix('v1')
         // Documentos do ONR avulsos, só para parceiro isento (mesmo doc, seção "Documentos").
         Route::controller(\App\Http\Controllers\Api\V1\DocumentosApiController::class)->name('documentos.')->group(function () {
             // Certidão de IPTU (07/12/2026): prefeitura, não cartório; preço fechado em `api.relatorios.preco_certidao_iptu`.
+            // e-Protocolo (09/12/2026): o título sobe em /v1/anexos; prenotação cotada no robô e a situação no cartório.
+            Route::post('/orcamento/documento/protocolo-eletronico', 'cotarEProtocolo')->name('eprotocolo.cotar');
+            Route::post('/documentos/protocolo-eletronico', 'pedirEProtocolo')->name('eprotocolo.pedir');
             // Monitor registral (09/12/2026): cotação no robô, como as certidões, e acompanhamento sem arquivo.
             Route::post('/orcamento/documento/monitor-registral', 'cotarMonitor')->name('monitor.cotar');
             Route::post('/documentos/monitor-registral', 'pedirMonitor')->name('monitor.pedir');

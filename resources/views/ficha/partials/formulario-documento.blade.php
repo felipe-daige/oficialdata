@@ -92,7 +92,7 @@
                     </div>
                 </section>
             @elseif ($monitor ?? false)
-                <section class="a-bloco" id="ficha-monitor" data-cartorios="{{ MarcaFicha::url('/documentos/cartorios/') }}"
+                <section class="a-bloco" id="ficha-monitor" data-cascata="monitor" data-cartorios="{{ MarcaFicha::url('/documentos/cartorios/') }}"
                     @if (filled($prefill['municipio'] ?? null)) data-municipio="{{ $prefill['municipio'] }}" @endif
                     @if (filled($prefill['cartorio'] ?? null)) data-cartorio="{{ $prefill['cartorio'] }}" @endif>
                     <h2>O imóvel</h2>
@@ -108,6 +108,57 @@
                         <input type="hidden" name="vigia" value="{{ $prefill['vigia'] }}">
                     @endif
                 </section>
+            @elseif ($eprotocolo ?? false)
+                @php $ep = \App\Services\Consultas\Cartorio\EProtocolo::class; @endphp
+                <section class="a-bloco" id="ficha-eprotocolo" data-cascata="eprotocolo" data-cartorios="{{ MarcaFicha::url('/documentos/cartorios/') }}"
+                    data-titulo="{{ MarcaFicha::url('/documentos/protocolo-eletronico/titulo') }}">
+                    <h2>O cartório</h2>
+                    <p>O título vai ao registro de imóveis da cidade do imóvel. A prenotação garante a ordem de chegada; o cartório analisa e calcula o registro depois, à parte.</p>
+                    <div class="a-grade">
+                        <label class="a-campo">Estado<select name="eprotocolo[uf]" required><option value="">Escolha</option>@foreach ($ufsCartorio as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
+                        <label class="a-campo">Cidade<select name="eprotocolo[municipio]" required disabled><option value="">Escolha o estado primeiro</option></select></label>
+                        <label class="a-campo">Cartório<select name="eprotocolo[cartorio]" required disabled><option value="">Escolha a cidade primeiro</option></select></label>
+                        <label class="a-campo">Serviço<select name="eprotocolo[servico]" required>@foreach ($ep::SERVICOS as $valor => $rotulo)<option value="{{ $valor }}">{{ $rotulo }}</option>@endforeach</select></label>
+                    </div>
+                </section>
+                <section class="a-bloco">
+                    <h2>O título</h2>
+                    <div class="a-grade">
+                        <label class="a-campo">Tipo do título<select name="eprotocolo[tipo_documento]" required>@foreach ($ep::TIPOS_DOC as $valor => $rotulo)<option value="{{ $valor }}">{{ $rotulo }}</option>@endforeach</select></label>
+                        <label class="a-campo">Data do título<input type="date" name="eprotocolo[data_titulo]" required max="{{ now('America/Sao_Paulo')->format('Y-m-d') }}"></label>
+                        <label class="a-campo">Livro (se houver)<input name="eprotocolo[livro]" maxlength="20"></label>
+                        <label class="a-campo">Folhas (se houver)<input name="eprotocolo[folhas]" maxlength="20"></label>
+                    </div>
+                    <label class="a-campo">O título em PDF<input type="file" accept="application/pdf" data-ep-arquivo></label>
+                    <p class="a-dica" data-ep-status aria-live="polite">Assinado digitalmente pelas partes ou pelo tabelião, como o cartório pede.</p>
+                    <input type="hidden" name="eprotocolo[titulo]" value="">
+                </section>
+                <section class="a-bloco">
+                    <h2>As partes</h2>
+                    <p>Quem transmite e quem recebe o imóvel. Na escritura pública, ao menos um de cada.</p>
+                    @foreach (['outorgantes' => ['Quem transmite (vendedor)', 'Mais um vendedor'], 'outorgados' => ['Quem recebe (comprador)', 'Mais um comprador']] as $lado => [$tituloLado, $maisLado])
+                        <h3>{{ $tituloLado }}</h3>
+                        <div data-ep-partes="{{ $lado }}">
+                            <div class="a-grade" data-ep-parte>
+                                <label class="a-campo">Nome<input name="eprotocolo[{{ $lado }}][0][nome]" maxlength="150"></label>
+                                <label class="a-campo">CPF ou CNPJ<input name="eprotocolo[{{ $lado }}][0][documento]" maxlength="20"></label>
+                            </div>
+                        </div>
+                        <button type="button" class="a-link" data-ep-mais="{{ $lado }}">{{ $maisLado }}</button>
+                    @endforeach
+                </section>
+                <section class="a-bloco" data-ep-tabeliao hidden>
+                    <h2>O tabelionato</h2>
+                    <div class="a-grade">
+                        <label class="a-campo">Data da lavratura<input type="date" name="eprotocolo[tabeliao][data_lavratura]"></label>
+                        <label class="a-campo">Estado<select name="eprotocolo[tabeliao][uf]"><option value="">Escolha</option>@foreach ($ufs as $uf)<option>{{ $uf }}</option>@endforeach</select></label>
+                        <label class="a-campo">Nome ou número do tabelionato<input name="eprotocolo[tabeliao][nome]" maxlength="100" placeholder="Ex.: 1º Tabelionato de Notas"></label>
+                        <label class="a-campo">Cidade (se houver)<input name="eprotocolo[tabeliao][cidade]" maxlength="100"></label>
+                        <label class="a-campo">Livro (se houver)<input name="eprotocolo[tabeliao][livro]" maxlength="20"></label>
+                        <label class="a-campo">Folha (se houver)<input name="eprotocolo[tabeliao][folha]" maxlength="20"></label>
+                    </div>
+                </section>
+                <input type="hidden" name="cotacao" value="">
             @elseif (! $pessoa && ! ($nacional ?? false))
                 <section class="a-bloco">
                     <h2>O imóvel</h2>

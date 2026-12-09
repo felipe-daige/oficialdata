@@ -2,11 +2,13 @@
  * da Ficha). O valor exato é cotado pelo robô (ficha-compra.js). Quem valida é sempre o servidor. */
 (function () {
     'use strict';
-    var caixa = document.getElementById('ficha-monitor');
+    // Serve ao monitor e ao e-Protocolo: o prefixo dos campos vem de `data-cascata` (09/12/2026).
+    var caixa = document.querySelector('[data-cascata]');
     var form = document.getElementById('ficha-form');
     if (!caixa || !form) return;
 
-    var campo = function (nome) { return form.querySelector('[name="monitor[' + nome + ']"]'); };
+    var prefixo = caixa.dataset.cascata || 'monitor';
+    var campo = function (nome) { return form.querySelector('[name="' + prefixo + '[' + nome + ']"]'); };
     var uf = campo('uf'), cidade = campo('municipio'), cartorio = campo('cartorio');
     var rol = { municipios: [] };
     var normal = function (t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim(); };

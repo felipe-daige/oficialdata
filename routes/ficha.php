@@ -30,6 +30,9 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::post('/produtos/{produto}/pagar', [CompraFichaController::class, 'pagar'])->where('produto', $vendaveis)->middleware('throttle:5,10,ficha-pagar')->name('pagar');
     // Documentos avulsos do ONR (pesquisa prévia, matrícula, inteiro teor), também atrás de FICHA_COMPRA.
     $documentos = implode('|', array_map(fn ($p) => substr($p, strlen(\App\Support\Ficha\DocumentosFicha::PREFIXO)), \App\Support\Ficha\DocumentosFicha::produtos()));
+    // e-Protocolo: o título em PDF sobe antes da cotação, pela API de anexos da OficialData (09/12/2026).
+    Route::post('/documentos/protocolo-eletronico/titulo', [CompraFichaController::class, 'tituloEProtocolo'])->middleware('throttle:10,1,ficha-titulo')
+        ->name('documento.eprotocolo.titulo');
     Route::get('/documentos/{documento}/pedir', [CompraFichaController::class, 'formularioDocumento'])->where('documento', $documentos)->name('documento.pedir');
     Route::post('/documentos/{documento}/cotar', [CompraFichaController::class, 'cotarDocumento'])->where('documento', $documentos)->middleware('throttle:20,1,ficha-cotar')->name('documento.cotar');
     Route::post('/documentos/{documento}/pagar', [CompraFichaController::class, 'pagarDocumento'])->where('documento', $documentos)->middleware('throttle:5,10,ficha-pagar')->name('documento.pagar');
