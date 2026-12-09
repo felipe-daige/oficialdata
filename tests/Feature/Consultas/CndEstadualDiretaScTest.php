@@ -63,3 +63,14 @@ it('SC aceita qualquer CNPJ válido desde 09/12/2026 e recusa DV inválido sem c
         'pedido_id' => (string) Illuminate\Support\Str::uuid(), 'responsavel_api_id' => '1'])->status)->toBe('fatal');
     Illuminate\Support\Facades\Http::assertNothingSent();
 });
+
+it('na tela (não só na API) o SC aberto sai pelo robô próprio', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', [App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte::GATE]);
+    config()->set('rpa.sefaz_sc.base_url', 'http://rpa-cjf:3024');
+    $r = app(App\Services\Consultas\CaminhoDiretoResolver::class);
+    $alvo = ['uf' => 'SC', 'documento' => '19131243000197', 'cnpj' => '19131243000197'];
+    expect($r->efetiva(new App\Services\Consultas\Fontes\CndEstadualFonte, $alvo))->toBeInstanceOf(App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte::class);
+    config()->set('advocacia.fontes_publicas_liberadas', []);
+    expect(app(App\Services\Consultas\CaminhoDiretoResolver::class)->efetiva(new App\Services\Consultas\Fontes\CndEstadualFonte, $alvo))
+        ->toBeInstanceOf(App\Services\Consultas\Fontes\CndEstadualFonte::class);
+});
