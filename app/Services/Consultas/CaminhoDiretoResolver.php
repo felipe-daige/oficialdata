@@ -227,6 +227,7 @@ class CaminhoDiretoResolver
                 'SC' => $this->estadualSc,
                 // SE abriu em 09/12/2026 (robô com login A1 da casa, CNPJ e CPF).
                 'SE' => $this->estadualSe,
+                'AL' => $this->estadualAl,
                 default => null,
             };
 

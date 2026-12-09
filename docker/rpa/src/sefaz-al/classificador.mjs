@@ -20,8 +20,11 @@ export function criarClassificadorAl({ chave, fetchImpl = fetch, dormir = ms => 
     if (!criada.taskId || criada.errorId) return { resposta: null, custo_usd: null, codigo: 'CLASSIFICACAO_RECUSADA' };
     let r;const fim = agora() + 70000;
     while (agora() < fim) {
-      await dormir(2000);r = await api('getTaskResult', { taskId: criada.taskId });
-      if (r.errorId || r.status === 'ready') break;
+      await dormir(2000);
+      // Tarefa já criada (e paga): consulta ilegível no meio da espera (página HTML de erro do 2Captcha,
+      // medida no SC em 07/12 e 09/12/2026, ou HTTP fora de 2xx) não perde a tarefa; consulta de novo.
+      try { r = await api('getTaskResult', { taskId: criada.taskId }); } catch { r = undefined;continue; }
+      if (r?.errorId || r?.status === 'ready') break;
     }
     return { task_id: criada.taskId, custo_usd: typeof r?.cost === 'string' && /^\d+(?:\.\d+)?$/.test(r.cost) ? r.cost : null,
       resposta: !r?.errorId && r?.status === 'ready' ? (tipo === 'GridTask' ? r.solution?.click : r.solution?.coordinates) : null,
