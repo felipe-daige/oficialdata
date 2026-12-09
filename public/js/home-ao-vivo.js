@@ -36,8 +36,8 @@
             home.querySelectorAll('[data-termo-catalogo]').forEach(l=>on(l,'click',()=>{input.value=l.dataset.termoCatalogo;search();}));
             search();
         }
-        // `document`, não `home`: a cópia do hero (partials/home/orbita) fica FORA de
-        // [data-home-live], e com escopo em `home` ela ficava sem máscara, sem selo e sem submit.
+        // `document`, não `home`: o campo já morou fora de [data-home-live] (hero antigo) e, com
+        // escopo em `home`, ficava sem máscara, sem selo e sem submit. Hoje mora em #consulta-agora.
         document.querySelectorAll('form[data-busca]').forEach(form=>{
             const input=form.querySelector('input'), badge=form.querySelector('.search__badge'),hint=form.querySelector('.search__hint'),button=form.querySelector('button');
             const cpf=d=>{if(/^(\d)\1+$/.test(d))return false;for(let n=9;n<11;n++){let s=0;for(let i=0;i<n;i++)s+=+d[i]*(n+1-i);if((s*10%11)%10!==+d[n])return false;}return true;};

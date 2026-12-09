@@ -91,3 +91,12 @@
   .home-topo .rede__card:nth-child(odd) { animation-duration: 9.5s; }
 }
 @keyframes rede-deriva { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+
+/* ---------- O que você descobre e consulta agora ---------- */
+.home-live .consultas-home__catalogo { display: inline-flex; gap: 6px; margin-top: 24px; font-weight: 600; color: var(--brand); text-decoration: none; }
+.home-live .consultas-home__catalogo:hover { color: var(--brand-hover); text-decoration: underline; }
+.home-live .consulta-agora .consulta-agora__in { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; margin-bottom: 40px; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; }
+.home-live .consulta-agora__texto { flex: 1 1 260px; }
+.home-live .consulta-agora__texto h2 { font-size: 22px; }
+.home-live .consulta-agora__texto p { margin-top: 4px; font-size: 15px; color: var(--muted); }
+.home-live .consulta-agora__campo { flex: 2 1 460px; min-width: 0; }

@@ -52,3 +52,43 @@ it('abre com investigação, duas saídas e a rede de exemplo', function () {
         ->toContain('(11) 9••••-4821', 'São Paulo, SP', 'Renda presumida', 'R$ 4 a 6 mil')
         ->not->toContain('data-home-orbita', '529.982.247-25');
 });
+
+it('mostra as seis categorias na ordem', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+    $xpath = homeInvestigacaoXpath($html);
+
+    expect(homeInvestigacaoTexto($xpath->query('//section[@id="descobre"]//h2')->item(0)))->toBe('O que você descobre');
+    $titulos = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//section[@id="descobre"]//article//h3')));
+    expect($titulos)->toBe(['Pessoas', 'Empresas', 'Imóveis', 'Veículos', 'Jurídico', 'Dívidas e restrições']);
+
+    expect(homeInvestigacaoTexto($xpath->query('//*[@id="cat-dividas"]')->item(0)))
+        ->toContain('Protestos em cartório', 'Dívida ativa da União', 'CADIN', 'Empresas punidas pelo governo (CEIS)');
+    expect($xpath->query('//*[@id="cat-imoveis"]//a[@href="'.route('solucoes.ferramenta', ['ferramenta' => 'imoveis']).'"]')->length)->toBe(1)
+        ->and($xpath->query('//section[@id="descobre"]//*[@data-abrir="modal-catalogo"][contains(normalize-space(.), "Ver o catálogo completo com preços")]')->length)->toBe(1)
+        ->and(substr_count($html, 'Mais de 300 fontes no catálogo'))->toBe(1);
+});
+
+it('esconde o item cuja fonte saiu do catálogo', function () {
+    // O catálogo público é lido do cache (ResumoFontesPublicas::CACHE_KEY + '_cards'); semear o
+    // cache sem `ceis` é o mesmo que a fonte sair do catálogo.
+    $semCeis = array_values(array_filter(
+        \App\Support\Landing\ResumoFontesPublicas::catalogoPublico(),
+        fn (array $fonte) => $fonte['chave'] !== 'ceis',
+    ));
+    \Illuminate\Support\Facades\Cache::put('landing_resumo_fontes_v4_cards', $semCeis, 900);
+
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+    $card = $xpath->query('//*[@id="cat-dividas"]')->item(0);
+    expect($xpath->query('.//li', $card)->length)->toBe(3)
+        ->and(homeInvestigacaoTexto($card))->not->toContain('CEIS');
+});
+
+it('tem uma consulta só, sem chips', function () {
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+
+    expect($xpath->query('//form[@data-busca]')->length)->toBe(1)
+        ->and($xpath->query('//section[@id="consulta-agora"]//form[@data-busca]//input[@name="cnpj"][@placeholder="CPF, CNPJ ou matrícula"]')->length)->toBe(1)
+        ->and($xpath->query('//*[@data-exemplo]')->length)->toBe(0)
+        ->and($xpath->query('//*[@id="ferramentas"]')->length)->toBe(0)
+        ->and($xpath->query('//*[@id="demo-consultar"]')->length)->toBe(0);
+});

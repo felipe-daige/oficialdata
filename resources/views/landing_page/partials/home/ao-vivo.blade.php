@@ -3,9 +3,8 @@
 @include('landing_page.partials.home.topo')
 
 @include('landing_page.partials.home.consultas')
+@include('landing_page.partials.home.consulta-agora')
 @include('landing_page.partials.home.para-quem')
-@include('landing_page.partials.home.ferramentas')
-@include('landing_page.partials.home.demonstracao')
 @include('landing_page.partials.home.planos')
 <section class="sec sec--faq" id="duvidas" aria-labelledby="duvidas-titulo"><div class="wrap">
   <div class="sec__head"><h2 id="duvidas-titulo">Perguntas frequentes</h2></div>
