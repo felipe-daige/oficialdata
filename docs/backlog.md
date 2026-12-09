@@ -8,6 +8,8 @@ tags: [backlog]
 - [x] 09/12/2026 — Troca manual de tema com revelação circular no [design system](plataforma/design-system/README.md).
 - [x] 09/12/2026 — Tema circular na [Ficha do Imóvel](produtos/ficha-do-imovel.md).
 - [x] 09/12/2026 — Vitrine da [Ficha do Imóvel](produtos/ficha-do-imovel.md) para corretor e imobiliária: escolha de ficha animada, consultas avulsas sem preço com página e mapa de cobertura, página de ficha direta.
+- [x] 09/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): "O que você vai fazer?" mostra a folha do PDF com um sinal por ficha; em breve visíveis, bens por CPF como link.
+- [ ] 09/12/2026 — Ficha: link para baixar uma ficha de exemplo em PDF abaixo da folha do início (falta gerar o PDF).
 - [ ] 09/12/2026 — Ficha: pedido pela foto da matrícula ou do RG no WhatsApp (a página diz "em desenvolvimento").
 - [ ] 09/12/2026 — Ficha: PDF com a marca da imobiliária nos planos (a página diz "Em breve").
 - [ ] 09/12/2026 — Ficha: teste grátis, falta definir o que inclui (hoje a página diz só "Criar a conta é grátis").
