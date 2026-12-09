@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Services\Consultas\Cartorio\EmolumentosOnr;
 use App\Services\Relatorios\ComposicaoBens;
+use App\Support\Ficha\DocumentosFicha;
 use App\Support\Ficha\PaginaFicha;
 use App\Support\Ficha\PrecosVitrine;
 use App\Support\Ficha\ProdutosFicha;
@@ -500,4 +501,30 @@ it('página do vigia só oferece estado aceso no mapa do vigia', function () {
 
     $html = $this->get(FICHA_HOST.'/produtos/vigia-ate-a-escritura')->assertOk()->getContent();
     expect($html)->toContain('<option value="MG"')->not->toContain('<option value="SP"');
+});
+
+it('cada consulta avulsa tem página com usos, exemplo, cobertura e pedido', function () {
+    config(['app.ficha_compra' => true]);
+    foreach (DocumentosFicha::todos() as $d) {
+        $html = $this->get(FICHA_HOST.'/documentos/'.$d['slug'])->assertOk()
+            ->assertSee('<h1>'.$d['nome'].'</h1>', false)
+            ->assertSeeTextInOrder(['Você recebe', 'Para que serve', 'Tenha em mãos', 'Prazo', 'De onde vem', 'Onde atende'])
+            ->assertSee('href="'.FICHA_HOST.'/documentos/'.$d['slug'].'/pedir"', false)
+            ->assertSee('<link rel="canonical" href="'.FICHA_HOST.'/documentos/'.$d['slug'].'">', false)->getContent();
+        expect($html)->not->toContain('—')->not->toContain('R$')
+            ->and(substr_count($html, 'class="fi-mapa__uf'))->toBe(27);
+    }
+});
+
+it('consulta desconhecida dá 404 e, com a venda desligada, a página não leva a pedir', function () {
+    $this->get(FICHA_HOST.'/documentos/leilao')->assertNotFound();
+    config(['app.ficha_compra' => false]);
+    $this->get(FICHA_HOST.'/documentos/matricula')->assertOk()->assertDontSee('/documentos/matricula/pedir', false);
+});
+
+it('inteiro teor e ônus avisam a validade de 30 dias para a escritura', function () {
+    foreach (['inteiro-teor', 'certidao-onus'] as $s) {
+        $this->get(FICHA_HOST.'/documentos/'.$s)->assertOk()->assertSee('até 30 dias');
+    }
+    $this->get(FICHA_HOST.'/documentos/matricula')->assertOk()->assertDontSee('até 30 dias');
 });

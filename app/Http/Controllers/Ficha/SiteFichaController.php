@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Services\Ficha\AssinaturaFicha;
 use App\Services\Ficha\Motor\MotorRelatorios;
 use App\Services\Ficha\PedidoFichaService;
+use App\Support\Ficha\CoberturaFicha;
+use App\Support\Ficha\DocumentosFicha;
+use App\Support\Ficha\DocumentosFichaPagina;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\PaginaFicha;
 use App\Support\Ficha\PrecosVitrine;
@@ -80,6 +83,27 @@ class SiteFichaController extends Controller
     private static function precos(): array
     {
         return config('app.ficha_compra') ? PrecosVitrine::todos() : [];
+    }
+
+    /** Página de uma consulta avulsa: o que vem, para que serve, onde atende. O pedido segue em `/documentos/{slug}/pedir`. */
+    public function documento(string $documento): View
+    {
+        $doc = DocumentosFicha::buscar($documento);
+        abort_if($doc === null || ! $doc['disponivel'], 404);
+        $pagina = DocumentosFichaPagina::de($documento);
+        $ficha = $pagina['ficha'] !== null ? ProdutosFicha::buscar($pagina['ficha']) : null;
+
+        return view('ficha.documento', [
+            'titulo' => $doc['nome'].' | '.MarcaFicha::NOME,
+            'descricao' => $doc['descricao'],
+            'canonical' => MarcaFicha::url('/documentos/'.$documento),
+            'doc' => $doc,
+            'pagina' => $pagina,
+            'cobertura' => CoberturaFicha::de($documento),
+            // A faixa da ficha relacionada só aparece se ela puder ser pedida por quem olha.
+            'ficha' => $ficha !== null && $ficha['disponivel'] ? $ficha : null,
+            'venda' => (bool) config('app.ficha_compra'),
+        ]);
     }
 
     public function certidoes(): View
