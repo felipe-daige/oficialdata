@@ -473,6 +473,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 09/12/2026: gaveta dos pedidos (certidões e relatórios) refeita em `partials/gaveta` + `js/ficha-painel.js`: entra deslizando com o selo limão do item, sai mais rápido; topo com nome, para que serve e X; esqueleto enquanto o formulário carrega e aviso com página inteira depois de 12 s; no celular vira folha que sobe, fecha arrastando o topo, o resumo tem o botão preso no pé e a seta volta do formulário ao resumo; tipos de relatório em pílulas; formulário na gaveta sem o título repetido. Movimento reduzido respeitado. Conferido no Chrome sem tela, claro e escuro, 1440, 1280 e 390 px.
 - [x] 09/12/2026: registro da escritura no cartório (e-Protocolo) à venda nos documentos avulsos: PDF pela API de anexos, prenotação cotada no robô, acompanhamento sem PDF com avisos de exigência e custas. Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - [x] 09/12/2026: monitor do cartório junto do Vigia, opcional e pago à parte (botão no Vigia, pedido já preenchido, situação no Vigia). Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - [x] 09/12/2026: monitor da matrícula avulso à venda nos documentos avulsos (cotação no robô, acompanhamento sem PDF, e-mail no fim). Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.

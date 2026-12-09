@@ -330,16 +330,176 @@ html:has(.a-app) { scrollbar-gutter: stable; }
     .a-docs-atalhos a { flex: 1; padding: 12px 6px; text-align: center; border: 1px solid var(--pauta); border-radius: 8px; color: var(--titulo); background: var(--folha); }
 }
 
-.pedido-painel { margin: 0 0 0 auto; width: min(640px, 52vw); height: 100dvh; max-height: 100%; max-width: 100%; padding: 0; border: 0; background: var(--folha); color: var(--titulo); }
-.pedido-painel[open] { display: flex; flex-direction: column; }
-.pedido-painel::backdrop { background: rgb(0 0 0 / 25%); }
-.pedido-painel header { padding: 16px 24px; border-bottom: 1px solid var(--pauta); }
-.pedido-painel button { color: var(--verde); background: var(--folha); padding: 10px; cursor: pointer; }
-.pedido-painel h2 { margin: 8px 0 0; }
-.pedido-painel iframe { border: 0; flex: 1; width: 100%; }
-.pedido-incorporado { padding: 16px; }
-.pedido-incorporado .a-nova { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 760px) { .pedido-painel { width: 100vw; } }
+/* Gaveta dos pedidos (partials/gaveta + js/ficha-painel.js), em certidões e relatórios.
+   Computador: painel solto à direita, entra deslizando e o selo limão pousa por último, como um carimbo.
+   Celular: folha que sobe de baixo; arrastar o topo para baixo fecha. Sai mais rápido do que entra.
+   Com movimento reduzido a gaveta só aparece e some (o JS também fecha sem esperar). */
+.a { --mov-entra: cubic-bezier(.22, 1, .36, 1); --mov-sai: cubic-bezier(.5, 0, .75, 0); }
+html:has(.pedido-painel[open]) { overflow: hidden; }
+.pedido-painel {
+    position: fixed; inset: 12px 12px 12px auto; margin: 0;
+    width: min(680px, calc(100vw - 24px)); height: auto; max-width: none; max-height: none;
+    padding: 0; overflow: hidden;
+    border: 1px solid var(--pauta); border-radius: 20px;
+    background: var(--papel); color: var(--tinta);
+    box-shadow: 0 30px 80px -20px rgb(9 37 24 / 45%), 0 2px 8px rgb(9 37 24 / 10%);
+    translate: 0 var(--arrasto, 0px);
+    transition: translate .32s var(--mov-entra);
+}
+.pedido-painel[data-arrastando] { transition: none; }
+.pedido-painel[open] { display: flex; flex-direction: column; animation: gaveta-entra .46s var(--mov-entra) both; }
+.pedido-painel[data-saindo] { animation: gaveta-sai .22s var(--mov-sai) both; }
+.pedido-painel::backdrop { background: rgb(9 37 24 / 44%); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+[data-theme="dark"] .pedido-painel::backdrop { background: rgb(0 0 0 / 62%); }
+[data-theme="dark"] .pedido-painel { box-shadow: 0 30px 80px -16px rgb(0 0 0 / 70%), 0 0 0 1px rgb(255 255 255 / 3%); }
+.pedido-painel[open]::backdrop { animation: fundo-entra .34s ease both; }
+.pedido-painel[data-saindo]::backdrop { animation: fundo-sai .22s ease both; }
+@keyframes gaveta-entra { from { transform: translateX(calc(100% + 28px)); } }
+@keyframes gaveta-sai { to { transform: translateX(calc(100% + 28px)); } }
+@keyframes fundo-entra { from { opacity: 0; } }
+@keyframes fundo-sai { to { opacity: 0; } }
+
+.pedido-painel__topo {
+    position: relative; flex: none; display: flex; align-items: center; gap: 14px;
+    padding: 16px 16px 16px 22px; border-bottom: 1px solid var(--pauta); background: var(--folha);
+}
+.pedido-painel__selo {
+    flex: none; display: grid; place-items: center; width: 46px; height: 46px;
+    border-radius: 13px; background: var(--limao); color: #092518;
+    box-shadow: inset 0 0 0 1px rgb(9 37 24 / 8%);
+}
+.pedido-painel__selo:empty { display: none; }
+.a .pedido-painel__selo .fi-icone { width: 24px; height: 24px; }
+.pedido-painel[open]:not([data-saindo]) .pedido-painel__selo { animation: selo-pousa .56s .2s var(--mov-entra) both; }
+@keyframes selo-pousa {
+    from { opacity: 0; transform: scale(.45) rotate(-16deg); }
+    55% { opacity: 1; transform: scale(1.1) rotate(4deg); }
+}
+.pedido-painel__titulos { flex: 1; min-width: 0; }
+.a .pedido-painel__titulos h2 { margin: 0; font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; }
+.pedido-painel__titulos p {
+    margin: 3px 0 0; color: var(--suave); font-size: 14px; line-height: 1.4;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.pedido-painel__acao {
+    flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+    border: 1px solid var(--pauta); border-radius: 12px; background: var(--folha); color: var(--titulo);
+    transition: background-color .15s, border-color .15s;
+}
+.pedido-painel__acao:hover { background: var(--faixa); border-color: var(--verde); }
+.pedido-painel__acao[hidden] { display: none; }
+.pedido-painel__acao .fi-icone { width: 20px; height: 20px; }
+
+.pedido-painel__corpo { position: relative; flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.pedido-painel__passo { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.pedido-painel__passo[data-direcao="frente"] { animation: passo-frente .36s var(--mov-entra) both; }
+.pedido-painel__passo[data-direcao="tras"] { animation: passo-tras .36s var(--mov-entra) both; }
+@keyframes passo-frente { from { opacity: 0; transform: translateX(32px); } }
+@keyframes passo-tras { from { opacity: 0; transform: translateX(-32px); } }
+
+/* Resumo dentro da gaveta: o selo já está no topo; o botão fica no pé, sempre à vista. */
+.pedido-painel .a-doc-resumo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 22px 28px; gap: 16px; }
+.pedido-painel .a-doc-resumo .a-doc-emblema { display: none; }
+.pedido-painel__pe {
+    flex: none; padding: 14px 22px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--pauta); background: var(--folha);
+}
+.a .pedido-painel__pe .a-btn { width: 100%; min-height: 54px; background: var(--acao); color: var(--acao-t); }
+.a .pedido-painel__pe .a-btn:hover { background: var(--acao-h); }
+
+/* Formulário: a página do pedido num iframe, com um esqueleto no lugar até ela carregar. */
+.pedido-painel__form { position: relative; }
+.pedido-painel__form iframe {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0;
+    background: transparent; opacity: 0; transition: opacity .3s ease;
+}
+.pedido-painel__form[data-pronto] iframe { opacity: 1; }
+.pedido-painel__esqueleto {
+    position: absolute; inset: 0; display: grid; align-content: start; gap: 12px;
+    padding: clamp(18px, 3.4vw, 28px); transition: opacity .2s ease, visibility .2s;
+}
+.pedido-painel__form[data-pronto] .pedido-painel__esqueleto { opacity: 0; visibility: hidden; }
+.pedido-painel__esqueleto span {
+    display: block; height: 14px; border-radius: 8px;
+    background: linear-gradient(100deg, var(--pauta) 30%, var(--faixa) 50%, var(--pauta) 70%) 0 0 / 300% 100%;
+    opacity: .7; animation: esqueleto-brilho 1.4s linear infinite;
+}
+.pedido-painel__esqueleto .e-titulo { width: 46%; height: 22px; margin-bottom: 6px; }
+.pedido-painel__esqueleto .e-linha { width: 92%; }
+.pedido-painel__esqueleto .e-linha-curta { width: 64%; margin-bottom: 14px; }
+.pedido-painel__esqueleto .e-rotulo { width: 34%; height: 12px; margin-top: 6px; }
+.pedido-painel__esqueleto .e-campo { height: 52px; border-radius: 10px; }
+.pedido-painel__esqueleto .e-caixa { height: 168px; margin-top: 14px; border-radius: 12px; }
+@keyframes esqueleto-brilho { to { background-position: -150% 0; } }
+.pedido-painel__demora {
+    position: absolute; inset: auto 28px 28px; display: none; margin: 0; padding: 16px 18px;
+    border: 1px solid var(--pauta); border-radius: 12px; background: var(--folha); color: var(--tinta); font-size: 15px;
+}
+.pedido-painel__demora .a-link { padding: 0; }
+.pedido-painel__form[data-demorou] .pedido-painel__demora { display: block; }
+
+/* O pedido dentro da gaveta (?painel=1): coluna única, sem o título que o topo da gaveta já mostra. */
+.pedido-incorporado { --recuo: clamp(18px, 3.4vw, 28px); padding: var(--recuo) var(--recuo) 36px; }
+.pedido-incorporado .a-nova { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.pedido-incorporado .a-nova > div > :first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.pedido-incorporado .a-recibo { position: static; max-height: none; border-radius: 16px; }
+/* Relatórios: os tipos viram pílulas que rolam de lado, para o formulário aparecer logo. */
+.pedido-incorporado .a-tipos {
+    position: relative; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--recuo)); padding: 2px var(--recuo) 4px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--recuo), #000 calc(100% - var(--recuo)), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--recuo), #000 calc(100% - var(--recuo)), transparent);
+}
+.pedido-incorporado .a-tipos::-webkit-scrollbar { display: none; }
+.pedido-incorporado .a-tipos a {
+    flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px;
+    border: 1px solid var(--pauta); border-radius: 99px; background: var(--folha);
+}
+.pedido-incorporado .a-tipos a:hover { border-color: var(--verde); }
+.pedido-incorporado .a-tipos a span { display: none; }
+.pedido-incorporado .a-tipos strong { font-size: 15px; font-weight: 700; white-space: nowrap; }
+.pedido-incorporado .a-tipos a[aria-current="page"] { border-color: var(--acao); background: var(--acao); color: var(--acao-t); }
+
+@media (max-width: 760px) {
+    .pedido-painel {
+        inset: auto 0 0 0; width: 100%; height: calc(100dvh - 14px);
+        border-width: 1px 0 0; border-radius: 22px 22px 0 0;
+    }
+    .pedido-painel[open] { animation-name: folha-entra; animation-duration: .42s; }
+    .pedido-painel[data-saindo] { animation-name: folha-sai; animation-duration: .22s; }
+    /* A folha cobre quase a tela: o desfoque do fundo não aparece e só pesa no celular. */
+    .pedido-painel::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .pedido-painel__topo { padding: 26px 14px 14px 18px; border-radius: 22px 22px 0 0; touch-action: none; user-select: none; cursor: grab; }
+    .pedido-painel[data-arrastando] .pedido-painel__topo { cursor: grabbing; }
+    .pedido-painel__topo::before {
+        content: ''; position: absolute; top: 9px; left: 50%; width: 40px; height: 5px; margin-left: -20px;
+        border-radius: 99px; background: var(--pauta);
+    }
+    .pedido-painel__selo { width: 42px; height: 42px; border-radius: 12px; }
+    /* Com a seta de voltar, o título precisa do espaço do selo. */
+    .pedido-painel__topo:has([data-painel-voltar]:not([hidden])) .pedido-painel__selo { display: none; }
+    .pedido-painel__demora { inset-inline: 18px; }
+    .a .pedido-painel__titulos h2 { font-size: 18px; }
+    .pedido-painel__titulos p { -webkit-line-clamp: 1; }
+    .pedido-painel .a-doc-resumo { padding: 20px 18px 24px; }
+    .pedido-painel__pe { padding-inline: 18px; }
+}
+@keyframes folha-entra { from { transform: translateY(100%); } }
+@keyframes folha-sai { to { transform: translateY(100%); } }
+
+/* Computador, certidões: trocar de documento na lista troca o resumo ao lado com um esmaecer curto. */
+@media (min-width: 1000px) {
+    .a-doc-detalhe .a-doc-resumo { animation: resumo-troca .3s var(--mov-entra) both; }
+}
+@keyframes resumo-troca { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .pedido-painel, .pedido-painel[open], .pedido-painel[data-saindo], .pedido-painel::backdrop,
+    .pedido-painel__selo, .pedido-painel__passo, .pedido-painel__esqueleto span, .a-doc-detalhe .a-doc-resumo {
+        animation: none !important; transition: none !important;
+    }
+    .pedido-painel__form iframe { transition: none; }
+}
 
 .a-criar-relatorio { margin: -8px 0 24px; }
 .a-criar-relatorio summary { width: fit-content; cursor: pointer; }

@@ -1,0 +1,17 @@
+[Unit]
+Description=CND SE propria - login A1 da casa, CNPJ e CPF (aberta 09/12/2026)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+# RPA_A1_SENHA vem do arquivo root:600, nunca da linha de comando. O PFX e o do sistema (/dados, so leitura de fato).
+EnvironmentFile=/etc/oficialdata-sefaz-se.env
+ExecStart=/usr/bin/docker exec -u www-data -e DISPLAY=:99 -e RPA_ESTADUAIS_UFS=SE -e RPA_ESTADUAIS_PORTA=3028 -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-se-api/atendente -e RPA_SEFAZ_SE_ATOS_DIR=/estado/sefaz-se-api/atos -e RPA_SEFAZ_SE_EMITIR=true -e RPA_A1_PFX=/dados/app/private/certificados/sistema/fdd-63112970000107.pfx -e RPA_A1_SENHA -e RPA_ESTADUAIS_REVISAO=@REVISAO@ oficialdata-rpa-cjf-1 /usr/local/bin/node --openssl-legacy-provider @RELEASE@/src/sefaz-estaduais/servidor.mjs
+ExecStop=/usr/bin/docker exec -u www-data -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-se-api/atendente oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/parar.mjs
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=150
+
+[Install]
+WantedBy=multi-user.target

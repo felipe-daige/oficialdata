@@ -951,9 +951,10 @@ $fontesPublicasValidadas = [
     // comprado, ~R$ 0,015/ato, dentro da regra de 31/10 que autoriza pagar solucionador quando o
     // ato sai abaixo dos ~R$ 0,24 da revenda. Gate fechado: a EMISSÃO não foi medida, e a virada é
     // conjunta com as demais CND estaduais. docs/provedores/sefaz-ma/certidao-debitos.md
-    // 🔴 SMOKE DE 10/11/2026 FALHOU (ato real, CNPJ da casa, R$ 0): `retry` em 10,09 s — "O portal da
-    // SEFAZ-MA não respondeu ao formulário da certidão". Segue fechada por MEDIÇÃO, não por decisão.
-    // 'cnd_estadual_direta_ma',
+    // SMOKE DE 10/11/2026 FALHOU (`retry`, portal não respondeu ao formulário). ABERTA em 09/12/2026
+    // (Felipe, cobertura própria das UFs): smoke do mesmo dia no CNPJ da casa voltou negativa (nº 269601/26,
+    // reemissão da vigente), OCR R$ 0,015. CNPJ e CPF.
+    'cnd_estadual_direta_ma',
     // CND estadual do PR pelo portal CDW da SEFA-PR (31/10/2026): a melhor API de todas as UFs
     // (JSON, dedup por booleano, Positiva com endpoint próprio, 429 com x-ratelimit-reset) e o pior
     // captcha (reCAPTCHA Enterprise v3 por score, ~R$ 0,02 o token). 🔴 Exige SAÍDA RESIDENCIAL: do
@@ -998,6 +999,11 @@ $fontesPublicasValidadas = [
     // US$ 0,0055 medido), autorização por pedido com teto mensal no atendente; trava do piloto removida e
     // razão social do alvo enviada quando o portal não preenche. Só CNPJ. docs/provedores/sefaz-rr/README.md
     'cnd_estadual_direta_rr',
+    // SE: ABERTA em 09/12/2026 (Felipe). Robô entra no portal com o A1 da casa e emite para qualquer CNPJ
+    // ou CPF (medido: CPF do dono emitido logado com o nosso CNPJ). Sem captcha, R$ 0. A trava do piloto
+    // (só o CNPJ da casa) saiu do robô e do Laravel. `pronta()` exige `rpa.sefaz_se.base_url`
+    // (`rpa-cjf:3028`). docs/provedores/sefaz-se/README.md
+    'cnd_estadual_direta_se',
     // AL: ABERTA em 09/12/2026 (Felipe). hCaptcha resolvido na nossa aba com clique apontado pelo 2Captcha
     // (CoordinatesTask, ~US$ 0,006 cada), giro grátis do enunciado antes de pagar, até 4 tarefas e 3 sessões
     // por pedido, autorização por pedido com teto mensal no atendente; trava do piloto removida. CNPJ e CPF.

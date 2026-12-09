@@ -159,6 +159,9 @@ it('o piso de R$ 0,30 vale para quem recebe a fonte de graça ou ao custo na tel
  * fechada virou uma UF da CND estadual de gate fechado, que é onde a regra ainda morde.
  */
 it('a CNDT, aberta, publica a faixa própria; porta fechada segue sem preço', function () {
+    // Exemplo de porta fechada: fecha o gate do MA só aqui (MA abriu em 09/12/2026), sem depender do config.
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff((array) config('advocacia.fontes_publicas_liberadas'), ['cnd_estadual_direta_ma'])));
+    app()->forgetInstance(\App\Services\Api\CatalogoApisProprias::class);
     config()->set('consultas.cndt_provider', 'rpa_cndt');
     $catalogo = app(CatalogoApisProprias::class);
 

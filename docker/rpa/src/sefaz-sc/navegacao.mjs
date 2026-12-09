@@ -27,5 +27,17 @@ export async function submeterSc(page) {
     ? page.waitForRequest(r => r.method() === 'POST' && r.url() === ENTRADA_SC, { timeout: 8000 }).then(() => true).catch(() => false)
     : Promise.resolve(true);
   await page.click('#Body_Main_Main_sepBusca_btnBuscar');
-  if (!await post) await page.evaluate(() => window.__doPostBack?.('ctl00$ctl00$ctl00$Body$Main$Main$sepBusca$btnBuscar', ''));
+  if (await post) return;
+  // Plano B sem trocar o formato da resposta: o `__doPostBack` puro mandava o formulário inteiro e a Fazenda
+  // devolvia a página completa (o robô só lê a atualização parcial do UpdatePanel; DELTA_SC_INVALIDO,
+  // 09/12/2026). O clique por JavaScript segue o mesmo caminho do clique real; por último, o envio parcial
+  // do ASP.NET AJAX. A guarda continua aceitando uma única consulta.
+  const espera = () => typeof page.waitForRequest === 'function'
+    ? page.waitForRequest(r => r.method() === 'POST' && r.url() === ENTRADA_SC, { timeout: 8000 }).then(() => true).catch(() => false)
+    : Promise.resolve(true);
+  const segunda = espera();
+  await page.evaluate(() => document.querySelector('#Body_Main_Main_sepBusca_btnBuscar')?.click());
+  if (await segunda) return;
+  await page.evaluate(() => window.Sys?.WebForms?.PageRequestManager?.getInstance?.()
+    ?._doPostBack?.('ctl00$ctl00$ctl00$Body$Main$Main$sepBusca$btnBuscar', ''));
 }
