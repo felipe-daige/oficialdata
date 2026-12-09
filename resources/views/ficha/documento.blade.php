@@ -5,7 +5,7 @@
     <header class="fi-faixa fi-doc">
         <div class="fi-largura fi-doc__topo">
             <div class="fi-doc__texto">
-                <p class="fi-trilha"><a href="{{ MarcaFicha::url('/') }}">Início</a> / <a href="{{ MarcaFicha::url('/certidoes') }}">Consultas avulsas</a></p>
+                <p class="fi-trilha"><a href="{{ MarcaFicha::url('/') }}">Início</a> / <a href="{{ MarcaFicha::url('/') }}#documentos">Consultas avulsas</a></p>
                 <span class="fi-selo">{{ $pagina['grupo'] }}</span>
                 <h1>{{ $doc['nome'] }}</h1>
                 <p class="fi-produto__pergunta">{{ $doc['descricao'] }}</p>

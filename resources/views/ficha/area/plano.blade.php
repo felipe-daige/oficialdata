@@ -85,7 +85,7 @@
                         </dl>
                         @unless ($dono)
                             @unless ($resumo['cancelando'])
-                                <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/planos') }}">Trocar de plano</a>
+                                <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/').'#planos' }}">Trocar de plano</a>
                                 <details class="a-mais">
                                     <summary>Cancelar a assinatura</summary>
                                     <p>Nada mais é cobrado. O plano e o crédito seguem até {{ $data($resumo['renova_em']) ?? 'o fim do mês já pago' }}.</p>
@@ -98,7 +98,7 @@
                     <div class="a-plano__cartao">
                         <h2>Sem plano</h2>
                         <p class="a-fina">Com um plano, você recebe crédito todo mês e desconto em todo pedido.</p>
-                        <a class="a-btn" href="{{ MarcaFicha::url('/planos') }}">Ver os planos</a>
+                        <a class="a-btn" href="{{ MarcaFicha::url('/').'#planos' }}">Ver os planos</a>
                     </div>
                 @endif
             </section>

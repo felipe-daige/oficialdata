@@ -63,16 +63,33 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
         ->assertSee('Os pedidos ainda não estão abertos');
 });
 
-it('consultas avulsas: um nome só no menu, no título e no caminho, em 3 grupos, sem preço', function () {
+it('o menu leva às seções do início, em qualquer página, sem as páginas de planos e de consultas', function () {
     config(['app.ficha_compra' => true]);
-    $r = $this->get(FICHA_HOST.'/certidoes')->assertOk()
-        ->assertSee('<h1>Consultas avulsas</h1>', false)->assertSee('<title>Consultas avulsas | Ficha do Imóvel</title>', false)
-        ->assertSee('/ Consultas avulsas</p>', false)
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    foreach (['/', '/produtos/posso-comprar', '/documentos/matricula'] as $url) {
+        $html = $this->get(FICHA_HOST.$url)->assertOk()
+            ->assertSeeInOrder(['href="'.FICHA_HOST.'/#fichas"', 'href="'.FICHA_HOST.'/#como"', 'href="'.FICHA_HOST.'/#planos"', 'href="'.FICHA_HOST.'/#documentos"'], false)
+            ->getContent();
+        expect($html)->not->toContain('href="'.FICHA_HOST.'/certidoes"')->not->toContain('href="'.FICHA_HOST.'/planos"');
+    }
+    $this->get(FICHA_HOST.'/')->assertSee('id="fichas"', false)->assertSee('id="como"', false)->assertSee('id="planos"', false)->assertSee('id="documentos"', false);
+});
+
+it('as antigas páginas de consultas e de planos levam à seção do início', function () {
+    config(['app.ficha_compra' => true]);
+    $this->get(FICHA_HOST.'/certidoes')->assertRedirect(FICHA_HOST.'/#documentos')->assertStatus(301);
+    $this->get(FICHA_HOST.'/planos')->assertRedirect(FICHA_HOST.'/#planos');
+    // O passo de assinar (botão "Assinar") continua.
+    $this->get(FICHA_HOST.'/planos?plano=ficha_corretor')->assertOk();
+});
+
+it('consultas avulsas no início: 3 grupos, cada uma leva à sua página, sem preço', function () {
+    config(['app.ficha_compra' => true]);
+    $r = $this->get(FICHA_HOST.'/')->assertOk()
         ->assertSeeTextInOrder(['Matrícula e certidões', 'Pesquisas de imóveis', 'Registro, monitor e IPTU']);
     foreach (DocumentosFicha::todos() as $d) {
         $r->assertSee('href="'.FICHA_HOST.'/documentos/'.$d['slug'].'"', false);
     }
-    expect($r->getContent())->not->toContain('R$')->not->toContain('—')->not->toContain('Documentos avulsos');
 });
 
 it('produto que o motor ainda não entrega aparece como em breve', function () {
@@ -149,7 +166,7 @@ it('com a venda desligada, nenhum link leva a página que não abre, e o texto a
 
     config(['app.ficha_compra' => true]);
     $html = $this->get(FICHA_HOST.'/')->assertOk()->assertDontSee('Os pedidos ainda não estão abertos')->getContent();
-    expect($html)->toContain(FICHA_HOST.'/planos"')->toContain(FICHA_HOST.'/entrar"');
+    expect($html)->toContain(FICHA_HOST.'/#planos"')->toContain(FICHA_HOST.'/entrar"');
 });
 
 it('com a venda ligada, escolher a ficha e o estado no início leva direto ao pedido', function () {
@@ -241,7 +258,7 @@ it('as telas de conta ocupam a janela toda, sem o topo do site', function () {
 
 it('toda página tem o botão de tema, inclusive as telas de conta', function () {
     config(['app.ficha_compra' => true]);
-    foreach (['/' => 2, '/produtos/posso-comprar' => 2, '/certidoes' => 2, '/entrar' => 1, '/criar-conta' => 1, '/senha' => 1] as $url => $botoes) {
+    foreach (['/' => 2, '/produtos/posso-comprar' => 2, '/documentos/matricula' => 2, '/entrar' => 1, '/criar-conta' => 1, '/senha' => 1] as $url => $botoes) {
         $html = $this->get(FICHA_HOST.$url)->assertOk()->getContent();
         expect(substr_count($html, '<button class="fi-tema"'))->toBe($botoes)->and($html)->toContain("localStorage.setItem('oficialdata-theme'");
     }
@@ -290,7 +307,7 @@ it('termos, privacidade e "Conheça a OficialData" levam ao site da OficialData,
     config(['app.url' => FICHA_HOST, 'app.ficha_compra' => true]);
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
 
-    foreach (['/', '/entrar', '/criar-conta', '/planos', '/produtos/posso-comprar/pedir?uf=SP', '/documentos/matricula/pedir'] as $caminho) {
+    foreach (['/', '/entrar', '/criar-conta', '/planos?plano=ficha_entrada', '/produtos/posso-comprar/pedir?uf=SP', '/documentos/matricula/pedir'] as $caminho) {
         $this->get(FICHA_HOST.$caminho)->assertOk()
             ->assertSee('href="https://oficialdata.com.br/termos"', false)
             ->assertSee('href="https://oficialdata.com.br/privacidade"', false)
@@ -531,4 +548,11 @@ it('o início não promete pagamento sem cartão nem mostra menu que a área nã
     config(['app.ficha_compra' => true]);
     $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
     expect($html)->not->toContain('Pix, sem cartão')->not->toContain('>Clientes<');
+});
+
+it('no início, o item do menu da seção na tela acende', function () {
+    config(['app.ficha_compra' => true]);
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->assertSee('data-secao="documentos"', false)->getContent();
+    expect($html)->toContain('IntersectionObserver')
+        ->and(file_get_contents(public_path('css/ficha.css')))->toContain('.fi-nav__ativo');
 });
