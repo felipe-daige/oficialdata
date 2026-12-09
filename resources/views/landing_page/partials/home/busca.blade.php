@@ -1,4 +1,4 @@
-{{-- Campo de busca da home, hoje só na faixa "Faça uma consulta agora" (09/12/2026). Os ids vêm de
+{{-- Campo de busca da home: sem uso desde 09/12/2026 (a faixa "Faça uma consulta agora" saiu); pronto para voltar. Os ids vêm de
      fora para o campo poder voltar a aparecer duas vezes sem repetir id. O JS liga por
      `form[data-busca]` (todas), nunca por id. --}}
 @php($buscaId = $buscaId ?? 'busca-final')

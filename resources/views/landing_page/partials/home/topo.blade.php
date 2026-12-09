@@ -45,6 +45,7 @@
         </a>
       </div>
       <p class="home-topo__nota">Conta grátis, sem cartão. Nos planos, as consultas do dia são de graça.</p>
+      <a class="home-topo__cnpj" href="{{ route('consulta') }}">Consulte um CNPJ grátis, sem cadastro <span aria-hidden="true">→</span></a>
     </div>
 
     <div class="rede" data-rede role="img" aria-label="Exemplo de resultado com dados fictícios: uma pessoa com imóveis, empresa, veículo, valores a receber, processos e protesto">
