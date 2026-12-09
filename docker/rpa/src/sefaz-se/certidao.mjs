@@ -180,8 +180,16 @@ export async function emitirNoPortalSe(page, p, { a1, gravarEmissao, login = aut
       while (Date.now() < ate && !(await selecionado())) await dorme(200);
     }
     if (!(await selecionado())) throw Error('TIPO_SE_NAO_SELECIONADO');
-    const input = await frame.$('input[name="cdPessoa"]');
-    await input.click({ clickCount: 3 });await input.press('Backspace');await input.type(p.documento, { delay: 20 });await input.press('Tab');
+    // A máscara engole a 1ª tecla se a digitação começa logo depois do foco (medido em 09/12/2026:
+    // 63112970000107 virou 31.129.700/0010-76). Pausa, Home, digita devagar e confere; repete se divergir.
+    const digitos = () => frame.evaluate(() => (document.querySelector('input[name="cdPessoa"]')?.value ?? '').replace(/\D/g, ''));
+    for (let i = 0; i < 3 && (await digitos()) !== p.documento; i++) {
+      const input = await frame.$('input[name="cdPessoa"]');
+      if (!input) throw Error('CAMPO_SE_AUSENTE');
+      await input.click({ clickCount: 3 });await input.press('Backspace');await dorme(400);await input.press('Home');
+      await input.type(p.documento, { delay: 40 });await input.press('Tab');await dorme(400);
+    }
+    if ((await digitos()) !== p.documento) throw Error('DOCUMENTO_SE_NAO_DIGITADO');
     await frame.waitForFunction((doc, botao) => document.querySelector('input[name="cdPessoa"]')?.value.replace(/\D/g, '') === doc
       && [...document.querySelectorAll('p-selectbutton button')].some(b => b.textContent.trim() === botao && b.getAttribute('aria-pressed') === 'true')
       && document.querySelector('#confirm-button button')?.disabled === false, { timeout: 10000 }, p.documento, p.botao);
