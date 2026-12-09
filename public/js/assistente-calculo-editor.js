@@ -18,6 +18,7 @@
     const tema = () => {
         const escuro = parent.document.documentElement.dataset.theme === 'dark';
         document.documentElement.dataset.theme = escuro ? 'dark' : 'light';
+        document.documentElement.toggleAttribute('data-tema-escuro', escuro); // ver resources/css/dark-theme.css
         document.documentElement.style.colorScheme = escuro ? 'dark' : 'light';
     };
     tema();
