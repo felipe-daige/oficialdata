@@ -143,23 +143,25 @@ it('explica em três passos e fala com quatro públicos', function () {
     $passos = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//section[@id="como-funciona"]//ol/li//h3')));
     expect($passos)->toBe(['Digite o documento', 'Escolha o que consultar', 'Receba com a origem']);
 
-    expect(homeInvestigacaoTexto($xpath->query('//section[@id="para-quem"]//h2')->item(0)))->toBe('Para quem precisa decidir');
-    $publicos = $xpath->query('//section[@id="para-quem"]//li[@class="publico"]');
-    expect($publicos->length)->toBe(4);
+    // "Para quem" virou uma faixa logo abaixo do topo (Felipe, 09/12/2026, no molde da Meta Tech):
+    // rótulo e quatro etiquetas com link, sem cards nem imagens.
+    $topo = $xpath->query('//section[@id="topo"]')->item(0);
+    $faixa = $xpath->query('//*[@id="para-quem"][@data-faixa-publicos]')->item(0);
+    expect($faixa)->not->toBeNull()
+        ->and($faixa->nodeName)->not->toBe('section')
+        ->and($xpath->query('following-sibling::*[1][@id="para-quem"]', $topo)->length)->toBe(1)
+        ->and(homeInvestigacaoTexto($faixa))->toContain('Feita para quem precisa decidir');
+    $links = $xpath->query('.//a[@data-publico]', $faixa);
     $esperado = [
-        ['Advocacia', route('solucoes.vertical', ['vertical' => 'advogados']), 'advogados'],
-        ['Imobiliárias', route('solucoes.vertical', ['vertical' => 'imobiliarias']), 'imoveis'],
-        ['Crédito e cobrança', route('solucoes.ferramenta', ['ferramenta' => 'investigacao']), 'investigacao'],
-        ['Empresas e consultorias', route('solucoes.ferramenta', ['ferramenta' => 'relatorios']), 'empresas'],
+        ['Advocacia', route('solucoes.vertical', ['vertical' => 'advogados'])],
+        ['Imobiliárias', route('solucoes.vertical', ['vertical' => 'imobiliarias'])],
+        ['Crédito e cobrança', route('solucoes.ferramenta', ['ferramenta' => 'investigacao'])],
+        ['Empresas e consultorias', route('solucoes.ferramenta', ['ferramenta' => 'relatorios'])],
     ];
-    foreach ($esperado as $i => [$titulo, $href, $imagem]) {
-        $li = $publicos->item($i);
-        expect(homeInvestigacaoTexto($xpath->query('.//h3', $li)->item(0)))->toBe($titulo)
-            ->and($xpath->query('.//h3//a', $li)->item(0)->getAttribute('href'))->toBe($href)
-            ->and($xpath->query('.//img', $li)->item(0)->getAttribute('src'))->toContain('/images/landing/home/para-quem/'.$imagem.'-640.webp');
-    }
-    expect($xpath->query('//section[@id="para-quem"]//a[@href="'.route('solucoes.vertical', ['vertical' => 'contadores']).'"][contains(., "Veja a área fiscal")]')->length)->toBe(1)
-        ->and($xpath->query('//a[@data-termo-catalogo]')->length)->toBe(0);
+    expect(array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($links)))->toBe($esperado)
+        ->and($xpath->query('.//a[@href="'.route('solucoes.vertical', ['vertical' => 'contadores']).'"]', $faixa)->length)->toBe(1)
+        ->and($xpath->query('//section[@id="para-quem"]')->length)->toBe(0)
+        ->and($xpath->query('//li[@class="publico"]')->length)->toBe(0);
 });
 
 it('fecha com API, seis perguntas e as duas saídas', function () {

@@ -29,7 +29,7 @@ try {
     await page.waitForTimeout(500);
 
     const medida = await page.evaluate(() => {
-      const topo = document.querySelector('#topo').getBoundingClientRect();
+      const topo = document.querySelector('#para-quem').getBoundingClientRect();
       const rede = document.querySelector('[data-rede]').getBoundingClientRect();
       const cards = [...document.querySelectorAll('[data-rede-card]')].map(c => c.getBoundingClientRect());
       const sobrepostos = [];
@@ -46,7 +46,7 @@ try {
     assert.deepEqual(medida.sobrepostos, [], `${width} ${theme}: cards sobrepostos`);
     assert.equal(medida.foraDaRede, 0, `${width} ${theme}: card fora da rede`);
     if (width >= 1100) {
-      assert.ok(medida.topoBottom <= medida.innerHeight + 1, `${width}x${height} ${theme}: topo passa da primeira tela ${JSON.stringify(medida)}`);
+      assert.ok(medida.topoBottom <= medida.innerHeight + 1, `${width}x${height} ${theme}: topo + faixa de públicos passam da primeira tela ${JSON.stringify(medida)}`);
       assert.equal(medida.linhas, 'block');
     } else {
       assert.equal(medida.linhas, 'none');

@@ -31,10 +31,10 @@ it('apresenta consulta e monitoramento com demonstração acessível na página 
 });
 
 it('apresenta a camada operacional para contadores e advogados sem se vender como ERP genérico', function () {
-    // Desde 09/12/2026 o bloco é "Para quem precisa decidir"; as ferramentas moram no rodapé.
+    // Desde 09/12/2026 o bloco é a faixa "Feita para quem precisa decidir"; as ferramentas moram no rodapé.
     $this->get('/inicio')
         ->assertOk()
-        ->assertSee('Para quem precisa decidir')
+        ->assertSee('Feita para quem precisa decidir')
         ->assertSee('Contabilidade')
         ->assertSee('Advocacia')
         ->assertSee('Rotina do escritório')

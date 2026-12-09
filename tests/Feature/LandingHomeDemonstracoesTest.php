@@ -30,7 +30,6 @@ it('apresenta as seções da home de investigação na ordem', function () {
         'O que você descobre',
         'Faça uma consulta agora',
         'Como funciona',
-        'Para quem precisa decidir',
         'Comece grátis. Assine quando consultar todo dia.',
         'Leve as consultas para o seu sistema.',
         'Perguntas frequentes',
