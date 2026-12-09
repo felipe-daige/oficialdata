@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Support\Ficha;
+
+/**
+ * Textos da página de cada consulta avulsa (`/documentos/{slug}`), no desenho aprovado em 09/12/2026.
+ * O nome, a descrição e o prazo continuam em `DocumentosFicha`; a cobertura, em `CoberturaFicha`.
+ * Exemplos são ilustrativos e a página diz isso.
+ */
+final class DocumentosFichaPagina
+{
+    /** Ordem e grupos do catálogo. */
+    public const GRUPOS = [
+        'Matrícula e certidões' => ['matricula', 'inteiro-teor', 'certidao-onus', 'certidao-propriedade', 'outras-certidoes'],
+        'Pesquisas de imóveis' => ['pesquisa-previa', 'pesquisa-nacional', 'pesquisa-qualificada', 'quem-foi-dono'],
+        'Registro, monitor e IPTU' => ['protocolo-eletronico', 'monitor-registral', 'certidao-iptu'],
+    ];
+
+    private const RI = 'Cartório de registro de imóveis, pelo sistema oficial dos cartórios.';
+
+    private const MATRICULA = ['O número da matrícula', 'O número e a cidade do cartório'];
+
+    private const PESSOA = ['O CPF ou CNPJ da pessoa', 'O estado da busca'];
+
+    private const ESCRITURA = 'Para a escritura, o tabelião costuma aceitar certidão emitida há até 30 dias.';
+
+    /**
+     * @return array{grupo: string, curto: string, entrega: string, recebe: list<string>, exemplo: list<array{0: string, 1: string}>, usos: list<string>, precisa: list<string>, fonte: string, validade: ?string, ficha: ?string, traz: ?string, nota: ?string}
+     */
+    public static function de(string $slug): array
+    {
+        $p = self::paginas()[$slug] ?? throw new \InvalidArgumentException("Consulta sem página: {$slug}");
+        $grupo = array_key_first(array_filter(self::GRUPOS, fn (array $s) => in_array($slug, $s, true)));
+
+        return $p + ['grupo' => $grupo, 'fonte' => self::RI, 'validade' => null, 'ficha' => null, 'traz' => null, 'nota' => null];
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private static function paginas(): array
+    {
+        return [
+            'matricula' => [
+                'curto' => 'O conteúdo da matrícula, para ler.',
+                'entrega' => 'A matrícula em PDF',
+                'recebe' => ['O texto completo da matrícula', 'Sem fé pública: serve para ler, não para a escritura'],
+                'exemplo' => [['Matrícula', '48.213, 4º RI de São Paulo'], ['Dono atual', 'José Exemplo da Silva'], ['Último ato', 'Hipoteca cancelada em 2023'], ['Páginas', '4']],
+                'usos' => ['Ver quem é o dono antes de visitar ou captar o imóvel.', 'Conferir penhora, hipoteca ou financiamento antes da proposta.', 'Ler o histórico do imóvel antes de pedir a certidão.'],
+                'precisa' => self::MATRICULA, 'ficha' => 'posso-comprar', 'traz' => 'a matrícula explicada e a situação do vendedor.',
+            ],
+            'inteiro-teor' => [
+                'curto' => 'A matrícula com fé pública, a que a escritura pede.',
+                'entrega' => 'A certidão em PDF',
+                'recebe' => ['Com fé pública', 'Aceita pelo tabelião na escritura'],
+                'exemplo' => [['Certidão', 'Inteiro teor'], ['Matrícula', '48.213, 4º RI de São Paulo'], ['Emitida em', '09/12/2026'], ['Assinatura', 'Digital, do cartório']],
+                'usos' => ['Levar ao tabelião na escritura.', 'Instruir o financiamento no banco.', 'Juntar em processo, inventário ou partilha.'],
+                'precisa' => self::MATRICULA, 'validade' => self::ESCRITURA, 'ficha' => 'kit-da-escritura', 'traz' => 'o inteiro teor e as certidões do vendedor.',
+            ],
+            'certidao-onus' => [
+                'curto' => 'Penhora, hipoteca ou outra garantia registrada.',
+                'entrega' => 'A certidão em PDF',
+                'recebe' => ['Com fé pública', 'Penhora, hipoteca e outras garantias'],
+                'exemplo' => [['Penhora', 'Nada consta'], ['Hipoteca', 'Cancelada em 2023'], ['Alienação fiduciária', 'Nada consta']],
+                'usos' => ['Confirmar que o imóvel está livre antes do sinal.', 'Atender o pedido do banco no financiamento.', 'Levar ao tabelião junto com a matrícula.'],
+                'precisa' => self::MATRICULA, 'validade' => self::ESCRITURA, 'ficha' => 'posso-comprar', 'traz' => 'os ônus da matrícula explicados e a situação do vendedor.',
+            ],
+            'certidao-propriedade' => [
+                'curto' => 'Se a pessoa tem imóvel registrado no cartório.',
+                'entrega' => 'A certidão em PDF',
+                'recebe' => ['Com fé pública', 'A resposta do cartório escolhido'],
+                'exemplo' => [['Pessoa', 'CPF ***.482.117-**'], ['Cartório', '2º RI de Campinas'], ['Resultado', 'Consta 1 imóvel']],
+                'usos' => ['Provar que a pessoa tem, ou não tem, imóvel no cartório.', 'Instruir inventário, divórcio ou partilha.', 'Atender programa habitacional que pede a certidão negativa.'],
+                'precisa' => ['Nome e CPF ou CNPJ da pessoa', 'O cartório que vai responder'],
+            ],
+            'outras-certidoes' => [
+                'curto' => 'Vintenária, pacto antenupcial, convenção e outras.',
+                'entrega' => 'A certidão escolhida, em PDF',
+                'recebe' => ['Com fé pública', 'O tipo que você escolher'],
+                'exemplo' => [['Tipo', 'Vintenária'], ['Matrícula', '17.902, 1º RI de Belo Horizonte'], ['Período', 'Os últimos 20 anos de registros']],
+                'usos' => ['Cadeia de 20 anos para usucapião e regularização.', 'Pacto antenupcial para saber o regime de bens.', 'Convenção de condomínio antes de comprar ou alugar.'],
+                'precisa' => ['O tipo de certidão', 'O número da matrícula ou os dados que o tipo pede'],
+            ],
+            'pesquisa-previa' => [
+                'curto' => 'Em quais cartórios de um estado o CPF ou CNPJ aparece.',
+                'entrega' => 'A lista de cartórios',
+                'recebe' => ['Os cartórios onde a pessoa aparece', 'Indício, não prova de propriedade'],
+                'exemplo' => [['2º RI de Campinas', '1 indício'], ['1º RI de Santos', '2 indícios'], ['Demais cartórios de SP', 'Nada encontrado']],
+                'usos' => ['Achar imóveis de um devedor antes da cobrança.', 'Preparar penhora ou acordo com dados do cartório.', 'Conhecer o patrimônio antes de negociar.'],
+                'precisa' => self::PESSOA, 'ficha' => 'imoveis-da-pessoa', 'traz' => 'a busca nos cartórios e nos cadastros de bens da União.',
+            ],
+            'pesquisa-nacional' => [
+                'curto' => 'A mesma busca em vários estados, num pedido.',
+                'entrega' => 'A lista de cartórios por estado',
+                'recebe' => ['Vários estados num pedido', 'Indício, não prova de propriedade'],
+                'exemplo' => [['São Paulo', '3 indícios'], ['Minas Gerais', '1 indício'], ['Rio de Janeiro e Paraná', 'Nada encontrado']],
+                'usos' => ['Buscar quando você não sabe onde a pessoa tem imóvel.', 'Mapear o patrimônio de uma empresa com filiais.', 'Começar uma investigação patrimonial de uma vez.'],
+                'precisa' => ['O CPF ou CNPJ da pessoa', 'Os estados da busca'], 'ficha' => 'imoveis-da-pessoa', 'traz' => 'a busca nos cartórios e nos cadastros de bens da União.',
+            ],
+            'pesquisa-qualificada' => [
+                'curto' => 'Confirma os imóveis da pessoa nos cartórios escolhidos.',
+                'entrega' => 'A resposta de cada cartório',
+                'recebe' => ['Os imóveis registrados em nome da pessoa', 'Nos cartórios que você escolher'],
+                'exemplo' => [['2º RI de Campinas', 'Matrícula 102.330'], ['1º RI de Santos', 'Matrículas 8.411 e 8.412']],
+                'usos' => ['Confirmar os imóveis que a pesquisa prévia apontou.', 'Saber o número de cada matrícula para pedir a certidão.', 'Juntar ao processo a resposta oficial do cartório.'],
+                'precisa' => ['O CPF ou CNPJ da pessoa', 'Os cartórios que vão responder'],
+            ],
+            'quem-foi-dono' => [
+                'curto' => 'Os donos do imóvel ao longo dos anos.',
+                'entrega' => 'A lista de donos em PDF',
+                'recebe' => ['Os donos ao longo dos anos', 'O valor do cartório antes de pagar'],
+                'exemplo' => [['2023', 'José Exemplo da Silva'], ['2016', 'Maria Exemplo'], ['2004', 'Construtora Exemplo']],
+                'usos' => ['Achar dono anterior com processo que ameace a venda.', 'Montar a cadeia de donos para usucapião ou regularização.', 'Entender por que o imóvel mudou tanto de mãos.'],
+                'precisa' => self::MATRICULA, 'ficha' => 'posso-comprar', 'traz' => 'os processos dos donos anteriores recentes.',
+            ],
+            'protocolo-eletronico' => [
+                'curto' => 'Envia a escritura ao cartório e acompanha até o registro.',
+                'entrega' => 'O protocolo e o acompanhamento',
+                'recebe' => ['O número da prenotação', 'Aviso de registro ou de exigência'],
+                'exemplo' => [['Prenotação', 'Nº 512.330'], ['Situação', 'Em análise no cartório'], ['Próximo aviso', 'Registro ou exigência']],
+                'usos' => ['Registrar a escritura sem ir ao cartório.', 'Garantir a prioridade com a prenotação no mesmo dia.', 'Saber na hora se o cartório fez alguma exigência.'],
+                'precisa' => ['A escritura ou o contrato em PDF', 'O cartório do imóvel'],
+                'nota' => 'O preço da prenotação aparece antes do Pix. O cartório calcula o registro depois, à parte.',
+            ],
+            'monitor-registral' => [
+                'curto' => 'Avisa por 30 dias se a matrícula mudar.',
+                'entrega' => 'Aviso por e-mail',
+                'recebe' => ['30 dias de acompanhamento', 'Aviso se a matrícula mudar'],
+                'exemplo' => [['Matrícula', '48.213, 4º RI de São Paulo'], ['Acompanhando até', '08/01/2027'], ['Alterações', 'Nenhuma até agora']],
+                'usos' => ['Proteger o negócio entre o sinal e a escritura.', 'Saber logo se alguém penhorou o imóvel.', 'Acompanhar imóvel dado em garantia.'],
+                'precisa' => self::MATRICULA, 'ficha' => 'vigia-ate-a-escritura', 'traz' => 'a matrícula e o vendedor acompanhados até a escritura.',
+            ],
+            'certidao-iptu' => [
+                'curto' => 'IPTU em atraso, nas cidades atendidas.',
+                'entrega' => 'A certidão da prefeitura em PDF',
+                'recebe' => ['A situação do IPTU', 'Sem taxa de cartório'],
+                'exemplo' => [['Inscrição', '012.345.678-9'], ['Situação', 'Sem débito'], ['Emitida por', 'Prefeitura de Sorocaba']],
+                'usos' => ['Conferir dívida de IPTU antes de comprar.', 'Levar ao tabelião, que costuma pedir na escritura.', 'Cobrar o vendedor antes de assinar.'],
+                'precisa' => ['A cidade do imóvel', 'A inscrição do imóvel, como no carnê'], 'fonte' => 'Prefeitura da cidade do imóvel.',
+            ],
+        ];
+    }
+}

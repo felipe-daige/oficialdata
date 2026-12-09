@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 09/12/2026 — Vitrine para corretor e imobiliária (decisão do Felipe, 09/12): início com escolha de ficha animada, catálogo das 12 consultas avulsas sem preço, página de cada consulta (`/documentos/{slug}`) com mapa de cobertura (`CoberturaFicha`) e página de ficha direta, sem preço fora dos planos.
+
 - [x] 07/12/2026 — Relatórios abre o catálogo na primeira visita sem pedidos e prioriza acompanhamento, pendências e histórico para quem já pediu.
 - [x] 07/12/2026 — Em Certidões e pesquisas, cada opção explica sua finalidade, o resultado, o prazo e a composição do valor antes do pedido.
 
@@ -473,6 +475,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 09/12/2026: vitrine nova (branch `claude/ficha-lp-nova`). Início: topo claro "Pare de perder a tarde atrás de matrícula e certidão.", tela do sistema com imóvel e vendedor, escolha "O que você vai fazer?" com 6 opções e painel animado (rádio + `:has()`, sem JavaScript, sem animação com `prefers-reduced-motion`), consultas avulsas em 3 grupos, como funciona com o selo "Pelo WhatsApp: em desenvolvimento", diferenciais com a marca no PDF "Em breve", planos, 8 perguntas. Página nova `/documentos/{slug}` (você recebe, exemplo, para que serve, mapa de cobertura, tenha em mãos, prazo, de onde vem, validade, ficha relacionada); `/certidoes` vira "Consultas avulsas". Página da ficha sem preço (sai "Quanto custa", barra fixa e `ficha-precos`). Cobertura derivada do código: matrícula 27 UFs, inteiro teor 23, prévia/nacional/qualificada 26 (sem MA), ônus 14 + 4 sob orçamento e propriedade 19 + 8 (amostra da tabela pública), e-Protocolo 23 e monitor 15 (listas dos robôs, teste compara), IPTU 42 cidades. Conferido no Chrome sem tela, claro e escuro, 1440 e 390 px.
 - [x] 09/12/2026: gaveta dos pedidos (certidões e relatórios) refeita em `partials/gaveta` + `js/ficha-painel.js`: entra deslizando com o selo limão do item, sai mais rápido; topo com nome, para que serve e X; esqueleto enquanto o formulário carrega e aviso com página inteira depois de 12 s; no celular vira folha que sobe, fecha arrastando o topo, o resumo tem o botão preso no pé e a seta volta do formulário ao resumo; tipos de relatório em pílulas; formulário na gaveta sem o título repetido. Movimento reduzido respeitado. Conferido no Chrome sem tela, claro e escuro, 1440, 1280 e 390 px.
 - [x] 09/12/2026: registro da escritura no cartório (e-Protocolo) à venda nos documentos avulsos: PDF pela API de anexos, prenotação cotada no robô, acompanhamento sem PDF com avisos de exigência e custas. Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - [x] 09/12/2026: monitor do cartório junto do Vigia, opcional e pago à parte (botão no Vigia, pedido já preenchido, situação no Vigia). Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.

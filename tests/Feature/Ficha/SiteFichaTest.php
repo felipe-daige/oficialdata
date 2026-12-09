@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Services\Consultas\Cartorio\EmolumentosOnr;
 use App\Services\Relatorios\ComposicaoBens;
+use App\Support\Ficha\DocumentosFicha;
 use App\Support\Ficha\PaginaFicha;
 use App\Support\Ficha\PrecosVitrine;
 use App\Support\Ficha\ProdutosFicha;
@@ -12,19 +13,25 @@ uses(RefreshDatabase::class);
 
 const FICHA_HOST = 'https://fichadoimovel.com.br';
 
-it('início mostra a marca e os seis produtos', function () {
+it('início: marca, topo, escolha de ficha, consultas, como funciona, diferenciais, planos e dúvidas', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
     $r = $this->get(FICHA_HOST.'/')->assertOk()
-        ->assertSeeTextInOrder(['O que você pode consultar?', 'Do preço ao PDF', 'Para quem a Ficha do Imóvel foi feita?', 'Corretores e imobiliárias', 'Advogados'])
+        ->assertSeeTextInOrder(['Pare de perder a tarde atrás de', 'Começar grátis', 'Ver como funciona',
+            'O que você vai fazer?', 'Vou comprar ou vender', 'Vou captar um imóvel', 'Vou alugar',
+            'Precisa só de um documento?', 'Da matrícula ao PDF, em três passos.', 'Pelo WhatsApp: em desenvolvimento',
+            'Imóvel e pessoas no mesmo pedido.', 'Perguntas frequentes', 'Antes da chave,'])
         ->assertSee('Ficha do Imóvel')->assertSee('Um produto OficialData')
+        ->assertSee('href="'.FICHA_HOST.'/criar-conta"', false)
         ->assertSee('<link rel="canonical" href="https://fichadoimovel.com.br/">', false)
         ->assertSee('<meta name="robots" content="noindex,nofollow">', false)
         ->assertDontSeeText('Clearance')->assertDontSeeText('EFD')->assertDontSee('Aivra');
-
     foreach (ProdutosFicha::todos() as $p) {
         $r->assertSee($p['nome']);
     }
-
-    expect($r->getContent())->not->toContain('—');
+    $html = $r->getContent();
+    expect($html)->not->toContain('—')->not->toContain('score')->not->toContain('fichas grátis')
+        ->and(substr_count($html, 'name="ficha-escolha"'))->toBe(count(ProdutosFicha::todos()))
+        ->and(preg_replace('#<section[^>]*id="planos".*?</section>#s', '', $html))->not->toContain('R$');
 });
 
 it('cada produto tem página e slug desconhecido dá 404', function () {
@@ -42,7 +49,7 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
     config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'admin']);
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
     $this->get(FICHA_HOST.'/')->assertOk()
-        ->assertSeeTextInOrder(['Antes de dar o sinal, confira o imóvel e o vendedor.', 'Estado do imóvel', 'Conferir este imóvel', 'A partir de R$ 129', 'O que você pode consultar?', 'Relatórios do imóvel e do vendedor', 'Ideal para quem vai comprar, vender ou anunciar.', 'Consultas e certidões avulsas', 'Ideal para quem já sabe qual documento precisa.', 'Pesquisa qualificada', 'Certidão de IPTU', 'Em breve', 'Do preço ao PDF', 'Para quem a Ficha do Imóvel foi feita?', 'Advogados', 'Pague por mês', 'Conferir um imóvel'])
+        ->assertSeeTextInOrder(['Pare de perder a tarde atrás de', 'O que você vai fazer?', 'Precisa só de um documento?', 'Pesquisa qualificada', 'Certidão de IPTU', 'Da matrícula ao PDF', 'Faz ficha toda semana?'])
         ->assertDontSee('@include', false)
         ->assertSee('id="planos"', false)
         ->assertSeeInOrder(['>Entrada<', 'R$ 99', 'R$ 129', '10% de desconto', '1 usuário',
@@ -53,15 +60,19 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
 
     config(['app.ficha_compra' => false]);
     $this->get(FICHA_HOST.'/')->assertOk()->assertDontSee('id="planos"', false)->assertDontSee('R$ 799')
-        ->assertSee('Conta profissional, em breve');
+        ->assertSee('Os pedidos ainda não estão abertos');
 });
 
-it('documentos avulsos abrem, com um nome só no menu, no caminho, no título e na aba', function () {
+it('consultas avulsas: um nome só no menu, no título e no caminho, em 3 grupos, sem preço', function () {
+    config(['app.ficha_compra' => true]);
     $r = $this->get(FICHA_HOST.'/certidoes')->assertOk()
-        ->assertSee('Certidão de inteiro teor')->assertSee('Quem foi dono antes')
-        ->assertSee('<h1>Documentos avulsos</h1>', false)->assertSee('<title>Documentos avulsos | Ficha do Imóvel</title>', false)
-        ->assertSee('/ Documentos avulsos</p>', false);
-    expect($r->getContent())->not->toContain('Certidões avulsas')->not->toContain('Certidões do imóvel');
+        ->assertSee('<h1>Consultas avulsas</h1>', false)->assertSee('<title>Consultas avulsas | Ficha do Imóvel</title>', false)
+        ->assertSee('/ Consultas avulsas</p>', false)
+        ->assertSeeTextInOrder(['Matrícula e certidões', 'Pesquisas de imóveis', 'Registro, monitor e IPTU']);
+    foreach (DocumentosFicha::todos() as $d) {
+        $r->assertSee('href="'.FICHA_HOST.'/documentos/'.$d['slug'].'"', false);
+    }
+    expect($r->getContent())->not->toContain('R$')->not->toContain('—')->not->toContain('Documentos avulsos');
 });
 
 it('produto que o motor ainda não entrega aparece como em breve', function () {
@@ -125,10 +136,7 @@ it('o link compartilhado no WhatsApp e no X mostra o banner da Ficha', function 
     expect([$largura, $altura])->toBe([1200, 630])->and(filesize($arquivo))->toBeLessThan(300 * 1024);
 });
 
-it('o campo do topo leva à ficha escolhida, sem JavaScript, e ignora o que não existe', function () {
-    $this->get(FICHA_HOST.'/')->assertSee('name="ficha"', false)->assertSee('value="pronto-para-anunciar"', false)
-        ->assertDontSee('value="vigia-ate-a-escritura"', false);
-
+it('link antigo com ?ficha= leva à ficha escolhida e ignora o que não existe', function () {
     $this->get(FICHA_HOST.'/?ficha=pronto-para-anunciar')->assertRedirect(FICHA_HOST.'/produtos/pronto-para-anunciar');
     $this->get(FICHA_HOST.'/?ficha=https://exemplo.com')->assertOk();
     $this->get(FICHA_HOST.'/?ficha[]=x')->assertOk();
@@ -188,18 +196,27 @@ it('o preço por estado da busca na vitrine soma o mesmo que o do pedido', funct
     }
 });
 
-it('o preço só aparece com a venda ligada, na página da ficha e no início', function () {
-    config(['app.ficha_compra' => false]);
-    foreach (['/', '/produtos/posso-comprar', '/produtos/imoveis-da-pessoa'] as $url) {
-        $this->get(FICHA_HOST.$url)->assertOk()->assertDontSee('id="ficha-precos"', false)->assertDontSee('/pedir', false)->assertDontSee('R$ 129');
+it('o preço não aparece na página da ficha, com a venda ligada ou desligada', function () {
+    foreach ([false, true] as $venda) {
+        config(['app.ficha_compra' => $venda]);
+        foreach (['/produtos/posso-comprar', '/produtos/imoveis-da-pessoa'] as $url) {
+            $html = $this->get(FICHA_HOST.$url)->assertOk()->getContent();
+            expect($html)->not->toContain('id="ficha-precos"')->not->toContain('A partir de')->not->toContain('R$ 129')->not->toContain('R$ 49');
+            $venda ? expect($html)->toContain($url.'/pedir') : expect($html)->not->toContain('/pedir');
+        }
     }
+});
 
-    config(['app.ficha_compra' => true]);
-    foreach (['/', '/produtos/posso-comprar', '/produtos/imoveis-da-pessoa'] as $url) {
-        $html = $this->get(FICHA_HOST.$url)->assertOk()->getContent();
-        expect(preg_match('#<script type="application/json" id="ficha-precos">(.+?)</script>#s', $html, $m))->toBe(1)
-            ->and(json_decode($m[1], true))->toBeArray()->not->toBeEmpty()
-            ->and($html)->toContain(FICHA_HOST.'/js/ficha-precos.js?v=')->not->toContain('oficialdata.com.br/js/');
+it('página da ficha: o que vem, tenha em mãos e prazo, sem preço e sem travessão', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
+    foreach (ProdutosFicha::todos() as $p) {
+        $html = $this->get(FICHA_HOST.'/produtos/'.$p['slug'])->assertOk()
+            ->assertSeeTextInOrder(['O que vem na ficha', 'Tenha em mãos', 'Prazo'])->getContent();
+        // R$ só aparece nos exemplos ilustrativos (valor de protesto), nunca como preço da ficha.
+        foreach (['A partir de', 'R$ 129', 'R$ 59', 'R$ 29 ', 'R$ 49', 'R$ 99', '+ cartório'] as $preco) {
+            expect($html)->not->toContain($preco);
+        }
+        expect($html)->not->toContain('—');
     }
 });
 
@@ -228,25 +245,6 @@ it('toda página tem o botão de tema, inclusive as telas de conta', function ()
         $html = $this->get(FICHA_HOST.$url)->assertOk()->getContent();
         expect(substr_count($html, '<button class="fi-tema"'))->toBe($botoes)->and($html)->toContain("localStorage.setItem('oficialdata-theme'");
     }
-});
-
-it('documentos avulsos: os à venda com Pedir e os outros em breve, sem botão e sem travessão', function () {
-    config(['app.ficha_compra' => true]);
-    $r = $this->get(FICHA_HOST.'/certidoes')->assertOk()
-        ->assertSee('href="'.FICHA_HOST.'/documentos/matricula/pedir"', false)
-        ->assertSee('href="'.FICHA_HOST.'/documentos/inteiro-teor/pedir"', false)
-        ->assertSee('href="'.FICHA_HOST.'/documentos/pesquisa-previa/pedir"', false)
-        ->assertSeeInOrder(['Matrícula do imóvel', 'R$ 29,90 + cartório', 'Certidão de inteiro teor', 'R$ 39,90 + cartório'], false)
-        ->assertSee('href="'.FICHA_HOST.'/documentos/certidao-onus/pedir"', false)->assertSee('href="'.FICHA_HOST.'/documentos/outras-certidoes/pedir"', false)
-        ->assertSee('href="'.FICHA_HOST.'/documentos/quem-foi-dono/pedir"', false)
-        ->assertSee('href="'.FICHA_HOST.'/documentos/pesquisa-qualificada/pedir"', false)
-        // A certidão de IPTU é da prefeitura: preço fechado, sem "+ cartório".
-        ->assertSee('href="'.FICHA_HOST.'/documentos/certidao-iptu/pedir"', false)
-        ->assertSeeInOrder(['Certidão de IPTU', 'R$ 7,90</span>'], false)->assertDontSee('R$ 7,90 + cartório');
-    expect($r->getContent())->not->toContain('—');
-
-    config(['app.ficha_compra' => false]);
-    $this->get(FICHA_HOST.'/certidoes')->assertOk()->assertSee('Matrícula do imóvel')->assertDontSee('/documentos/matricula/pedir', false);
 });
 
 it('o pedido de documento: formulário do imóvel ou da pessoa, e o em breve não existe', function () {
@@ -357,7 +355,7 @@ it('posso-alugar aberto ao admin da Ficha e, com o portão em todos, a qualquer 
     config(['app.papel' => 'ficha', 'app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'admin']);
     $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
     $this->actingAs($admin)->get(FICHA_HOST.'/produtos/posso-alugar/pedir')->assertOk();
-    $this->actingAs($admin)->get(FICHA_HOST.'/produtos/posso-alugar')->assertOk()->assertDontSee('Esta ficha ainda não pode ser pedida')->assertSee('Pedir este relatório');
+    $this->actingAs($admin)->get(FICHA_HOST.'/produtos/posso-alugar')->assertOk()->assertDontSee('Esta ficha ainda não pode ser pedida')->assertSee('Pedir esta ficha');
 
     auth()->logout();
     config(['app.ficha_posso_alugar' => 'todos']);
@@ -366,33 +364,19 @@ it('posso-alugar aberto ao admin da Ficha e, com o portão em todos, a qualquer 
     $this->get(FICHA_HOST.'/')->assertOk()->assertSee('value="posso-alugar"', false);
 });
 
-it('com o posso-alugar aberto, o início fala de compra e de locação', function () {
-    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
-    $html = $this->get(FICHA_HOST.'/')->assertOk()
-        ->assertSee('<meta name="description" content="Matrícula explicada, dívidas e processos do vendedor, análise do inquilino, IPTU e certidões do imóvel, em português simples.">', false)
-        ->assertSeeTextInOrder(['Antes de comprar ou alugar, confira o imóvel e quem assina.',
-            'Matrícula explicada, pendências do vendedor, crédito do inquilino e IPTU onde atendido.',
-            'Investigue um imóvel, confira o vendedor ou o inquilino, ou peça um documento do registro de imóveis.',
-            'Relatórios do imóvel e das pessoas', 'Ideal para quem vai comprar, alugar, vender ou anunciar.',
-            'a taxa do cartório, quando houver,', 'Na locação, basta o CPF ou CNPJ do inquilino.',
-            'Algo para esclarecer ou negociar antes de assinar.',
-            'Corretores e imobiliárias', 'Confira o inquilino e o fiador antes de fechar a locação.',
-            'O inquilino precisa autorizar?', 'Vai comprar ou alugar? Confira antes.', 'Escolher a ficha'])
-        ->assertDontSee('Antes de dar o sinal')->assertDontSee('Conferir um imóvel')->getContent();
-    // Catálogo e "Para quem": o card de corretores leva à locação.
-    expect($html)->not->toContain('—')
-        ->and(substr_count($html, 'href="'.FICHA_HOST.'/produtos/posso-alugar"'))->toBe(2);
+it('ficha fechada aparece em breve na escolha, sem pedir', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_kit_escritura' => 'admin']);
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+    expect(preg_match('#data-painel="kit-da-escritura".*?</article>#s', $html, $m))->toBe(1)
+        ->and($m[0])->toContain('Em breve')->not->toContain('/pedir');
 });
 
-it('o exemplo do topo acende para toda ficha que tem um, inclusive a de locação', function () {
-    // Os exemplos ficam empilhados e escondidos; só o CSS acende o da escolha marcada.
-    config(['app.ficha_posso_alugar' => 'todos']);
+it('cada opção da escolha acende só o seu painel, sem JavaScript', function () {
     $css = file_get_contents(public_path('css/ficha.css'));
-    foreach (collect(ProdutosFicha::todos())->where('disponivel', true) as $p) {
-        if (isset(\App\Support\Ficha\PaginaFicha::todas()[$p['slug']]['exemplo'])) {
-            expect($css)->toContain('.fi-hero:has(input[value="'.$p['slug'].'"]:checked) [data-exemplo="'.$p['slug'].'"]');
-        }
+    foreach (ProdutosFicha::todos() as $p) {
+        expect($css)->toContain('.fi-escolha:has(input[value="'.$p['slug'].'"]:checked) [data-painel="'.$p['slug'].'"]');
     }
+    expect($css)->toContain('prefers-reduced-motion');
 });
 
 it('formulário mostra inquilino, aluguel, aceite e fiador opcional', function () {
@@ -467,7 +451,7 @@ it('página do kit não diz mais ainda sem data', function () {
     config(['app.ficha_compra' => true, 'app.ficha_kit_escritura' => 'todos']);
     $html = $this->get(FICHA_HOST.'/produtos/kit-da-escritura')->assertOk()
         ->assertDontSee('Ainda sem data')->assertSee('em até 1 dia útil na maioria dos cartórios')
-        ->assertSee('cônjuge')->assertSee('consulta nacional de protestos')->assertSee('Pedir este relatório')
+        ->assertSee('cônjuge')->assertSee('consulta nacional de protestos')->assertSee('Pedir esta ficha')
         // Domicílio: só a cível do TJ de lá, e só se o estado está no mapa; PJ fora por enquanto.
         ->assertDontSee('estaduais e federais também desse estado')->assertDontSee('CPF ou CNPJ de quem vende')
         ->assertDontSee('no estado do imóvel e no de domicílio')->assertSee('quando esse estado já está no mapa')->getContent();
@@ -500,4 +484,51 @@ it('página do vigia só oferece estado aceso no mapa do vigia', function () {
 
     $html = $this->get(FICHA_HOST.'/produtos/vigia-ate-a-escritura')->assertOk()->getContent();
     expect($html)->toContain('<option value="MG"')->not->toContain('<option value="SP"');
+});
+
+it('cada consulta avulsa tem página com usos, exemplo, cobertura e pedido', function () {
+    config(['app.ficha_compra' => true]);
+    foreach (DocumentosFicha::todos() as $d) {
+        $html = $this->get(FICHA_HOST.'/documentos/'.$d['slug'])->assertOk()
+            ->assertSee('<h1>'.$d['nome'].'</h1>', false)
+            ->assertSeeTextInOrder(['Você recebe', 'Para que serve', 'Tenha em mãos', 'Prazo', 'De onde vem', 'Onde atende'])
+            ->assertSee('href="'.FICHA_HOST.'/documentos/'.$d['slug'].'/pedir"', false)
+            ->assertSee('<link rel="canonical" href="'.FICHA_HOST.'/documentos/'.$d['slug'].'">', false)->getContent();
+        expect($html)->not->toContain('—')->not->toContain('R$')
+            ->and(substr_count($html, 'class="fi-mapa__uf'))->toBe(27);
+    }
+});
+
+it('consulta desconhecida dá 404 e, com a venda desligada, a página não leva a pedir', function () {
+    $this->get(FICHA_HOST.'/documentos/leilao')->assertNotFound();
+    config(['app.ficha_compra' => false]);
+    $this->get(FICHA_HOST.'/documentos/matricula')->assertOk()->assertDontSee('/documentos/matricula/pedir', false);
+});
+
+it('inteiro teor e ônus avisam a validade de 30 dias para a escritura', function () {
+    foreach (['inteiro-teor', 'certidao-onus'] as $s) {
+        $this->get(FICHA_HOST.'/documentos/'.$s)->assertOk()->assertSee('até 30 dias');
+    }
+    $this->get(FICHA_HOST.'/documentos/matricula')->assertOk()->assertDontSee('até 30 dias');
+});
+
+it('toda página de ficha explica o resultado e diz o que a ficha não é', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos', 'app.ficha_kit_escritura' => 'todos', 'app.ficha_vigia' => 'todos']);
+    foreach (ProdutosFicha::todos() as $p) {
+        $this->get(FICHA_HOST.'/produtos/'.$p['slug'])->assertOk()
+            ->assertSeeTextInOrder(['O que vem na ficha', 'Como ler o', 'Tenha em mãos', 'O que a ficha não é']);
+    }
+});
+
+it('registro da escritura avisa que o cartório calcula o registro depois, à parte', function () {
+    config(['app.ficha_compra' => true]);
+    $this->get(FICHA_HOST.'/documentos/protocolo-eletronico')->assertOk()
+        ->assertSee('O cartório calcula o registro depois, à parte.')
+        ->assertDontSee('O preço e a taxa do cartório aparecem antes do Pix.');
+});
+
+it('o início não promete pagamento sem cartão nem mostra menu que a área não tem', function () {
+    config(['app.ficha_compra' => true]);
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+    expect($html)->not->toContain('Pix, sem cartão')->not->toContain('>Clientes<');
 });

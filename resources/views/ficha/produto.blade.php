@@ -3,22 +3,21 @@
     use App\Support\Ficha\MarcaFicha;
     use App\Support\Ficha\PaginaFicha;
     use App\Support\Ficha\PrecosVitrine;
+    use Illuminate\Support\Str;
     $slug = $produto['slug'];
     $vende = $preco !== null;
-    $bens = $slug === 'imoveis-da-pessoa';
-    // Posso alugar?: sem fiador não há cartório; o fiador soma o preço dele e a matrícula do imóvel que oferece.
-    $aluga = $vende && isset($preco['fiador']);
-    $linhaAluga = $aluga ? PrecosVitrine::brl($preco['base']).' do inquilino. Com fiador, + '.PrecosVitrine::brl($preco['fiador']).' e a taxa do cartório' : '';
     $pedir = MarcaFicha::url('/produtos/'.$slug.'/pedir');
-    $reais = fn (float $v) => 'R$ '.number_format($v, 2, ',', '.');
+    // "Tenha em mãos" vem do texto corrido de PaginaFicha, um item por ponto e vírgula.
     $icones = ['verde' => 'certo-circulo', 'amarelo' => 'triangulo', 'info' => 'info', 'livro' => 'livro'];
+    $emMaos = array_values(array_filter(array_map(fn ($i) => Str::ucfirst(trim($i)), explode(';', rtrim($pagina['em_maos'], '.')))));
 @endphp
 
+{{-- Página da ficha no desenho de 09/12/2026: direta, sem preço. O preço exato aparece no pedido, antes do Pix. --}}
 @section('conteudo')
-    <section class="fi-hero" @if ($vende) data-ficha="{{ $slug }}" @endif>
+    <section class="fi-hero">
         <div class="fi-largura fi-hero__grade">
             <div class="fi-hero__texto">
-                <p class="fi-trilha"><a href="{{ MarcaFicha::url('/') }}">Início</a> / <a href="{{ MarcaFicha::url('/') }}#fichas">Nossas fichas</a></p>
+                <p class="fi-trilha"><a href="{{ MarcaFicha::url('/') }}">Início</a> / <a href="{{ MarcaFicha::url('/') }}#fichas">Fichas</a></p>
                 <h1 class="{{ mb_strlen($produto['nome']) > 20 ? '' : 'fi-hero__curto' }}">{{ $produto['nome'] }}</h1>
                 <p class="fi-hero__apoio">{{ $pagina['lead'] }}</p>
                 @if ($vende)
@@ -29,13 +28,10 @@
                                 <option value="">Escolha o estado</option>
                                 @foreach ($ufs as $sigla => $nomeUf)<option value="{{ $sigla }}" @selected($sigla === PrecosVitrine::UF_PADRAO)>{{ $nomeUf }}</option>@endforeach
                             </select>
-                            <button class="fi-botao fi-botao--cheio" type="submit"><span data-preco="botao">{{ $pagina['acao'] }}</span>@include('ficha.partials.icone', ['nome' => 'seta'])</button>
+                            <button class="fi-botao fi-botao--cheio" type="submit"><span>{{ $pagina['acao'] }}</span>@include('ficha.partials.icone', ['nome' => 'seta'])</button>
                         </div>
-                        <p class="fi-cta__preco" aria-live="polite"><strong data-preco="cta-total">A partir de {{ PrecosVitrine::brl($preco['base']) }}</strong><span data-preco="linha">{{ $aluga ? $linhaAluga : PrecosVitrine::brl($preco['base']).' da ficha + '.($bens ? 'busca e taxa do cartório por estado' : 'taxa do cartório') }}</span>@if ($bens)<a href="#preco">Mais estados?</a>@endif</p>
+                        <p class="fi-cta__aviso">O preço exato aparece antes do Pix. Sem criar conta.</p>
                     </form>
-                    <ul class="fi-selos">
-                        @foreach (['Preço na hora', 'Sem criar conta', 'Pix só no fim'] as $selo)<li>@include('ficha.partials.icone', ['nome' => 'certo'])<span>{{ $selo }}</span></li>@endforeach
-                    </ul>
                 @else
                     <div class="fi-cta">
                         @if ($produto['disponivel'])
@@ -50,13 +46,6 @@
                 @endif
             </div>
             @include('ficha.partials.exemplo', ['e' => $pagina['exemplo'], 'nome' => $produto['nome']])
-        </div>
-    </section>
-
-    <section class="fi-fontes" aria-label="De onde vêm as informações">
-        <div class="fi-largura">
-            <p>Direto das fontes oficiais</p>
-            <ul>@foreach ($pagina['fontes'] as $fonte)<li>@include('ficha.partials.icone', ['nome' => 'escudo']){{ $fonte }}</li>@endforeach</ul>
         </div>
     </section>
 
@@ -83,99 +72,74 @@
                 </div>
             @endif
             <p class="fi-secao__nota">Exemplo ilustrativo, com dados inventados.</p>
-            @unless (isset($pagina['itens']))
-                <p class="fi-prazo">@include('ficha.partials.icone', ['nome' => 'relogio'])<span><strong>Prazo.</strong> {{ $produto['prazo'] }}</span></p>
-            @endunless
         </div>
     </section>
 
-    @isset($pagina['itens'])
-        <section class="fi-secao" aria-labelledby="titulo-vem">
-            <div class="fi-largura fi-duas">
-                <div>
-                    <h2 id="titulo-vem">O que vem na ficha</h2>
-                    <p class="fi-prazo">@include('ficha.partials.icone', ['nome' => 'relogio'])<span><strong>Prazo.</strong> {{ $produto['prazo'] }}</span></p>
-                </div>
+    <section class="fi-secao" aria-labelledby="titulo-vem">
+        <div class="fi-largura">
+            <h2 id="titulo-vem">O que vem na ficha</h2>
+            @isset($pagina['itens'])
                 <dl class="fi-vem">
                     @foreach ($pagina['itens'] as [$item, $texto])<div><dt>{{ $item }}</dt><dd>{{ $texto }}</dd></div>@endforeach
                 </dl>
-            </div>
-        </section>
+            @else
+                <ul class="fi-vem fi-vem--lista">
+                    {{-- Preço entre parênteses (ex.: o monitor opcional do vigia) fica para o pedido: a página não mostra preço. --}}
+                    @foreach ($produto['recebe'] as $item)<li>@include('ficha.partials.icone', ['nome' => 'certo'])<span>{{ preg_replace('/\s*\(R\$[^)]*\)/u', '', $item) }}</span></li>@endforeach
+                </ul>
+            @endisset
+        </div>
+    </section>
 
-        @if ($pagina['semaforo'])
-            <section class="fi-secao fi-secao--folha" aria-labelledby="titulo-regra">
-                <div class="fi-largura">
-                    <h2 id="titulo-regra">O carimbo segue uma regra</h2>
-                    <p class="fi-secao__apoio">O PDF mostra qual item acendeu cada cor.</p>
-                    <ul class="fi-regra">
-                        <li class="fi-tom--vermelho"><p class="fi-carimbo"><strong>Vermelho</strong></p><p>Quem vende não é o dono da matrícula. Penhora, arresto, sequestro, indisponibilidade ou cláusula de inalienabilidade. Problema grave do vendedor nas consultas.</p><p class="fi-regra__fazer">Não pague o sinal sem falar com um advogado.</p></li>
-                        <li class="fi-tom--amarelo"><p class="fi-carimbo"><strong>Amarelo</strong></p><p>Hipoteca, alienação fiduciária ou usufruto em vigor. Processo contra dono anterior já aberto quando ele vendeu. IPTU com débito. Fonte sem resposta.</p><p class="fi-regra__fazer">Esclareça ou negocie antes de pagar o sinal.</p></li>
-                        <li class="fi-tom--verde"><p class="fi-carimbo"><strong>Verde</strong></p><p>Nada disso foi encontrado nas bases consultadas e na leitura da matrícula.</p><p class="fi-regra__fazer">Confira a lista do que pedir ao vendedor.</p></li>
-                    </ul>
-                </div>
-            </section>
-        @endif
-
-        <section class="fi-secao fi-secao--folha" id="como" aria-labelledby="titulo-como">
+    @if ($pagina['semaforo'] ?? false)
+        <section class="fi-secao fi-secao--folha" aria-labelledby="titulo-regra">
             <div class="fi-largura">
-                <h2 id="titulo-como">Como funciona</h2>
-                <ol class="fi-caminho">
-                    <li><span class="fi-caminho__no">1</span><h3>{{ $pagina['passo1'] }}</h3><p>Tenha em mãos: {{ $pagina['em_maos'] }}</p></li>
-                    <li><span class="fi-caminho__no">2</span><h3>Veja o total e pague por Pix</h3><p>A taxa do cartório aparece separada. Não precisa criar conta.</p></li>
-                    <li><span class="fi-caminho__no">3</span><h3>Acompanhe pelo link</h3><p>Ele chega no seu e-mail. Avisamos quando a ficha fica pronta.</p></li>
-                    <li><span class="fi-caminho__no">4</span><h3>Receba a ficha em PDF</h3><p>{{ $pagina['passo4'] }}</p></li>
-                </ol>
+                <h2 id="titulo-regra">Como ler o sinal</h2>
+                <p class="fi-secao__apoio">O PDF mostra qual item acendeu cada cor.</p>
+                <ul class="fi-regra">
+                    <li class="fi-tom--vermelho"><p class="fi-carimbo"><strong>Vermelho</strong></p><p>Quem vende não é o dono da matrícula. Penhora, arresto, sequestro, indisponibilidade ou cláusula de inalienabilidade. Problema grave do vendedor nas consultas.</p><p class="fi-regra__fazer">Não pague o sinal sem falar com um advogado.</p></li>
+                    <li class="fi-tom--amarelo"><p class="fi-carimbo"><strong>Amarelo</strong></p><p>Hipoteca, alienação fiduciária ou usufruto em vigor. Processo contra dono anterior já aberto quando ele vendeu. IPTU com débito. Fonte sem resposta.</p><p class="fi-regra__fazer">Esclareça ou negocie antes de pagar o sinal.</p></li>
+                    <li class="fi-tom--verde"><p class="fi-carimbo"><strong>Verde</strong></p><p>Nada disso foi encontrado nas bases consultadas e na leitura da matrícula.</p><p class="fi-regra__fazer">Confira a lista do que pedir ao vendedor.</p></li>
+                </ul>
             </div>
         </section>
-    @endisset
-
-    @if ($vende)
-        <section class="fi-hero fi-custa" id="preco" aria-labelledby="titulo-preco">
-            <form class="fi-largura fi-custa__grade" method="GET" action="{{ $pedir }}">
-                <div>
-                    <h2 id="titulo-preco">Quanto custa</h2>
-                    <p class="fi-hero__apoio">{{ $aluga ? 'A ficha tem preço fechado. Com fiador, a taxa do cartório da matrícula dele é a que a lei fixa no estado, e aparece separada antes do Pix.' : 'A ficha tem preço fechado. A taxa do cartório é a que a lei fixa em cada estado, e aparece separada antes do Pix.' }}</p>
-                    @if ($bens && $preco['ufs'] !== [])
-                        <fieldset class="fi-chips">
-                            <legend>Estados da busca</legend>
-                            <p class="fi-chips__acoes" hidden><button type="button" data-chips="todos">Marcar todos</button><button type="button" data-chips="nenhum">Limpar</button></p>
-                            <div>
-                                @foreach ($preco['ufs'] as $sigla => $v)
-                                    <label><input type="checkbox" name="ufs[]" value="{{ $sigla }}" @checked($sigla === PrecosVitrine::UF_PADRAO)><span><strong>{{ $sigla }}</strong>{{ $reais($v['taxa'] + $v['busca']) }}</span></label>
-                                @endforeach
-                            </div>
-                            <p>O valor de cada estado já soma a busca e a taxa do cartório.</p>
-                        </fieldset>
-                    @elseif (! $bens)
-                        <label class="fi-custa__uf">{{ $pagina['rotulo_uf'] }}
-                            <select name="uf" data-uf>
-                                <option value="">Escolha</option>
-                                @foreach ($ufs as $sigla => $nomeUf)<option value="{{ $sigla }}" @selected($sigla === PrecosVitrine::UF_PADRAO)>{{ $nomeUf }}</option>@endforeach
-                            </select>
-                        </label>
-                    @endif
-                    <p class="fi-custa__planos">Corretor ou imobiliária? Os planos dão crédito todo mês e desconto em cada ficha. <a class="fi-nowrap" href="{{ MarcaFicha::url('/planos') }}">Ver os planos</a></p>
-                </div>
-                <div class="fi-recibo">
-                    <p class="fi-recibo__topo"><strong>Resumo do pedido</strong><span>Pago por Pix</span></p>
-                    <dl aria-live="polite">
-                        <div><dt>Ficha</dt><dd>{{ $reais($preco['base']) }}</dd><dd class="fi-recibo__nota">{{ $pagina['nota_base'] }}</dd></div>
-                        @if ($bens)<div><dt data-preco="busca-rotulo">Busca por estado</dt><dd data-preco="busca">por estado</dd><dd class="fi-recibo__nota">Nos cartórios de cada estado marcado</dd></div>@endif
-                        @if ($aluga)
-                            <div><dt>Fiador, opcional</dt><dd>+ {{ $reais($preco['fiador']) }}</dd><dd class="fi-recibo__nota">A pessoa e a matrícula do imóvel dele, lida</dd></div>
-                            <div><dt>Taxa do cartório</dt><dd>só com fiador</dd><dd class="fi-recibo__nota">Fixada por lei, repassada sem margem</dd></div>
-                            <div class="fi-recibo__total"><dt>Total</dt><dd data-preco="total">{{ PrecosVitrine::brl($preco['base']) }} sem fiador</dd></div>
-                        @else
-                            <div><dt data-preco="taxa-rotulo">Taxa do cartório</dt><dd data-preco="taxa">por estado</dd><dd class="fi-recibo__nota">Fixada por lei, repassada sem margem</dd></div>
-                            <div class="fi-recibo__total"><dt>Total</dt><dd data-preco="total">{{ PrecosVitrine::brl($preco['base']) }} + cartório</dd></div>
-                        @endif
-                    </dl>
-                    <button class="fi-botao fi-botao--cheio" type="submit">Pedir este relatório</button>
-                    <p class="fi-recibo__aviso">{{ $bens || $aluga ? 'O valor exato aparece antes do Pix.' : 'Usamos a maior taxa medida no estado. O valor exato do seu cartório aparece antes do Pix.' }}</p>
-                </div>
-            </form>
+    @else
+        {{-- Fichas sem regra própria: a legenda simples; na busca de imóveis, indício e confirmação. --}}
+        <section class="fi-secao fi-secao--folha" aria-labelledby="titulo-regra">
+            <div class="fi-largura">
+                @if ($slug === 'imoveis-da-pessoa')
+                    <h2 id="titulo-regra">Como ler o resultado</h2>
+                    <ul class="fi-legenda">
+                        <li class="fi-tom--info"><strong>Indício</strong><span>O CPF ou CNPJ aparece no cartório ou no cadastro.</span></li>
+                        <li class="fi-tom--verde"><strong>Confirmação</strong><span>Só a matrícula confirma quem é o dono.</span></li>
+                    </ul>
+                @else
+                    <h2 id="titulo-regra">Como ler o sinal</h2>
+                    <ul class="fi-legenda">
+                        <li class="fi-tom--verde"><strong>Verde</strong><span>Nada encontrado que atrapalhe o negócio.</span></li>
+                        <li class="fi-tom--amarelo"><strong>Amarelo</strong><span>Algo para esclarecer ou negociar antes de assinar.</span></li>
+                        <li class="fi-tom--vermelho"><strong>Vermelho</strong><span>Algo sério. Fale com um advogado antes de seguir.</span></li>
+                    </ul>
+                @endif
+            </div>
         </section>
     @endif
+
+    <section class="fi-secao fi-secao--menta" id="em-maos" aria-labelledby="titulo-maos">
+        <div class="fi-largura fi-maos">
+            <div>
+                <h2 id="titulo-maos">Tenha em mãos</h2>
+                <ul class="fi-maos__lista">
+                    @foreach ($emMaos as $item)<li>@include('ficha.partials.icone', ['nome' => 'certo'])<span>{{ $item }}</span></li>@endforeach
+                </ul>
+            </div>
+            <div class="fi-maos__lado">
+                <h3>Prazo</h3>
+                <p>{{ $produto['prazo'] }}</p>
+                @if ($vende)<a class="fi-botao" href="{{ $pedir }}">Pedir esta ficha</a>@endif
+            </div>
+        </div>
+    </section>
 
     <section class="fi-secao" aria-labelledby="titulo-duvidas">
         <div class="fi-largura fi-duas">
@@ -199,17 +163,9 @@
             <h2 id="titulo-outros">Outras fichas</h2>
             <ul class="fi-outras">
                 @foreach ($outros as $outro)
-                    <li><a href="{{ MarcaFicha::url('/produtos/'.$outro['slug']) }}"><span>{{ PaginaFicha::de($outro['slug'])['momento'] }}</span><strong>{{ $outro['nome'] }}</strong><span class="fi-outras__preco">{{ isset($precos[$outro['slug']]) ? PrecosVitrine::brl($precos[$outro['slug']]['base']).(isset($precos[$outro['slug']]['fiador']) ? ' sem fiador' : ' + '.($outro['slug'] === 'imoveis-da-pessoa' ? 'por estado' : 'cartório')) : ($outro['disponivel'] ? '' : 'Em breve') }}</span></a></li>
+                    <li><a href="{{ MarcaFicha::url('/produtos/'.$outro['slug']) }}"><span>{{ PaginaFicha::de($outro['slug'])['momento'] }}</span><strong>{{ $outro['nome'] }}</strong>@unless ($outro['disponivel'])<span class="fi-outras__preco">Em breve</span>@endunless</a></li>
                 @endforeach
             </ul>
         </div>
     </section>
-
-    @if ($vende)
-        <div class="fi-barra">
-            <p><span data-preco="barra-rotulo">A partir de</span><strong data-preco="total">{{ PrecosVitrine::brl($preco['base']) }} {{ $aluga ? 'sem fiador' : '+ cartório' }}</strong></p>
-            <a class="fi-botao" href="{{ $pedir }}" data-pedir>{{ $pagina['verbo'] }}</a>
-        </div>
-        @include('ficha.partials.precos', ['precos' => [$slug => $preco + ['acao' => $pagina['acao']]]])
-    @endif
 @endsection

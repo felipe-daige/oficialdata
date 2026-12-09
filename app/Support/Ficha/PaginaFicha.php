@@ -199,6 +199,7 @@ final class PaginaFicha
                 'passo4' => 'Com a pasta em PDF: a lista dos documentos e as certidões juntas.',
                 'lead' => 'Os documentos que o cartório pede para a escritura, já emitidos e reunidos num lugar só.',
                 'alternativa' => ['Enquanto isso, a ficha Posso comprar? confere o imóvel e o vendedor.', 'Ver Posso comprar?', 'posso-comprar'],
+                'nao_e' => ['Não substitui a análise do tabelião.'],
                 'fontes' => ['Registro de Imóveis', 'Órgãos que emitem as certidões', 'Prefeituras atendidas'],
                 'exemplo' => [
                     'tom' => 'verde', 'carimbo' => 'Pronto', 'data' => 'reunido em 03/12/2026',
@@ -245,6 +246,7 @@ final class PaginaFicha
                 'passo4' => 'Com o sinal do inquilino, o parecer do fiador e a garantia sugerida.',
                 'lead' => 'Antes de entregar as chaves, saiba se o inquilino é confiável e se o fiador tem mesmo um imóvel.',
                 'alternativa' => ['Enquanto isso, a ficha Quais imóveis essa pessoa tem? mostra em quais cartórios o CPF do fiador aparece.', 'Ver a busca por CPF ou CNPJ', 'imoveis-da-pessoa'],
+                'nao_e' => ['Só use com a autorização do inquilino, para a locação.', 'Não substitui um advogado quando o sinal der vermelho.'],
                 'fontes' => ['Tribunais', 'Cartórios de protesto', 'Registro de Imóveis'],
                 'exemplo' => [
                     'tom' => 'amarelo', 'carimbo' => 'Atenção', 'data' => 'conferida em 03/12/2026',
@@ -286,6 +288,7 @@ final class PaginaFicha
                 'passo4' => 'Na véspera, o relatório final em PDF, com a matrícula de novo.',
                 'lead' => 'Entre o sinal e a assinatura, um aviso se aparecer processo ou protesto contra o vendedor.',
                 'alternativa' => ['Enquanto isso, a ficha Posso comprar? confere o imóvel e o vendedor hoje.', 'Ver Posso comprar?', 'posso-comprar'],
+                'nao_e' => ['Não impede que algo aconteça: avisa a tempo de você agir.'],
                 'fontes' => ['Registro de Imóveis', 'Tribunais', 'Cartórios de protesto'],
                 'exemplo' => [
                     'tom' => 'verde', 'carimbo' => 'Vigiando', 'data' => 'desde 03/12/2026',
