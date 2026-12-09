@@ -24,22 +24,20 @@ final class CndEstadualAdministrativa
      *
      * @var list<string>
      */
-    public const UFS_COM_CAMINHO = ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'PB', 'DF', 'AM', 'CE', 'RR'];
+    public const UFS_COM_CAMINHO = ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'PB', 'DF', 'AM', 'CE', 'RR', 'SP', 'SC'];
 
     /**
      * Documento já obtido na origem, emissão autônoma ainda não fechada — e o que falta em cada um.
      *
      * Não é "disponível" (o gate recusa) nem "não existe" (o caminho está medido). O mapa mostra a
-     * diferença porque ela é a fila de trabalho: são as 4 UFs mais perto de entrar.
+     * diferença porque ela é a fila de trabalho: são as UFs mais perto de entrar (SP e SC saíram daqui em 08-09/12/2026, abertas).
      *
      * @var array<string, string>
      */
     public const UFS_EM_HOMOLOGACAO = [
         // Nota vazia = o mapa mostra o ESTADO e nada mais; a UF segue em homologação.
         'PE' => '',
-        'SP' => 'Depende de resolver a autonomia da sessão.',
         'AL' => 'Documento obtido; emissão pendente.',
-        'SC' => 'Documento obtido; emissão pendente.',
     ];
 
     public static function ator(): ?User
