@@ -11,6 +11,7 @@ use App\Models\ProvedorCusto;
 use App\Services\Admin\ComercialParametroService;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Cartorio\CertidaoRiTipoPedido;
+use App\Services\Consultas\Cartorio\MonitorRegistral;
 use App\Services\Consultas\Cartorio\OrcamentoCadeiaDominial;
 use App\Services\Consultas\Cartorio\PesquisaQualificada;
 use App\Services\Consultas\FonteRegistry;
@@ -48,6 +49,9 @@ class DocumentosApi
     /** Pesquisa prévia no Brasil inteiro (09/12/2026): um protocolo que junta um lote de prévia por estado. */
     public const NACIONAL = 'pesquisa-nacional';
 
+    /** Cotação do monitor sem resposta além disto é dada como falha (o job morreu). */
+    private const MONITOR_SEM_RESPOSTA_MIN = 10;
+
     /** Estado que não abriu lote até aqui é dado como não pesquisado (o cartório não foi chamado). */
     private const NACIONAL_SEM_LOTE_MINUTOS = 10;
 
@@ -69,7 +73,73 @@ class DocumentosApi
         private CertidaoRiTipoPedido $tipos,
         private OrcamentoCadeiaDominial $cadeia,
         private PesquisaQualificada $qualificada,
+        private MonitorRegistral $monitor,
     ) {}
+
+    /**
+     * Monitor registral (09/12/2026): abre a cotação no robô, R$ 0, como as certidões. O parceiro lê o preço por
+     * `cotacao()` e confirma por `pedirMonitor()`; quem pede (`solicitante`) pode vir só no pedido.
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function cotarMonitor(Account $conta, array $dados): CertidaoPedido
+    {
+        return $this->semValidacao(fn () => $this->monitor->pedirCotacaoParceiro($conta, $dados, (array) ($dados['solicitante'] ?? [])));
+    }
+
+    /**
+     * Confirma o monitor do cliente do parceiro, com as regras de `pedirCertidao()`.
+     *
+     * @return array{lote: ?ConsultaLote, status: string}
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function pedirMonitor(Account $conta, array $dados, string $referencia, float $emolumentoMax, ?int $cotacao = null): array
+    {
+        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $dados, $referencia, $emolumentoMax, $cotacao) {
+            if (($lote = $this->daReferencia($conta, $referencia)) !== null) {
+                return ['lote' => $lote, 'status' => 'processando'];
+            }
+            $solicitante = (array) ($dados['solicitante'] ?? []);
+            $tipos = [MonitorRegistral::TIPO];
+            $p = $this->daConta($conta, $tipos)->where('correlacao->parceiro->referencia', $referencia)->latest('id')->first();
+            if ($p === null && $cotacao !== null) {
+                $mostrada = $this->daConta($conta, $tipos)->whereKey($cotacao)->where('estado', MonitorRegistral::COTADA)->first();
+                if ($mostrada !== null && ! isset($mostrada->correlacao['confirmado_em']) && ($mostrada->correlacao['parceiro']['referencia'] ?? null) === null
+                    && ! $this->monitor->vencida($mostrada) && $this->monitor->mesmosDados($mostrada, $conta->owner, $dados)) {
+                    $c = (array) $mostrada->correlacao;
+                    $c['parceiro']['referencia'] = $referencia;
+                    $mostrada->update(['correlacao' => $c]);
+                    $p = $mostrada;
+                }
+            }
+            if ($p !== null) {
+                $semResposta = $p->estado === MonitorRegistral::COTANDO && $p->created_at->lt(now()->subMinutes(self::MONITOR_SEM_RESPOSTA_MIN));
+                if ($p->estado === MonitorRegistral::COTANDO && ! $semResposta) {
+                    return ['lote' => null, 'status' => 'cotando'];
+                }
+                if ($p->estado === MonitorRegistral::COTADA && ! $this->monitor->vencida($p)) {
+                    $emolumento = round((float) $p->alvo_contexto['preco']['emolumento'], 2);
+                    if (round($this->hoje->valor($conta) + $emolumento, 2) > (float) config('api.relatorios.isentas_teto_dia')) {
+                        throw new RuntimeException('O limite diário de cartório desta conta foi atingido.');
+                    }
+                    $p = $this->semValidacao(fn () => $this->monitor->confirmarParceiro($p, $conta, (string) $p->correlacao['versao'], $referencia, $emolumentoMax, $solicitante));
+
+                    return ['lote' => ConsultaLote::find($p->consulta_lote_id), 'status' => 'processando'];
+                }
+                if ($p->estado === CertidaoPedido::FALHOU) {
+                    throw new RuntimeException((string) ($p->erro ?: 'Não foi possível cotar o monitor. Nada foi cobrado.'));
+                }
+                // Vencida ou sem resposta: encerra esta e cota de novo, com a mesma referência.
+                $p->update($semResposta
+                    ? ['estado' => CertidaoPedido::FALHOU, 'erro' => 'A cotação não respondeu. Nada foi cobrado.', 'concluido_em' => now()]
+                    : ['estado' => MonitorRegistral::CANCELADA, 'concluido_em' => now()]);
+            }
+            $this->semValidacao(fn () => $this->monitor->pedirCotacaoParceiro($conta, $dados, $solicitante, $referencia));
+
+            return ['lote' => null, 'status' => 'cotando'];
+        });
+    }
 
     /**
      * Pesquisa qualificada (F4): abre a cotação no robô, R$ 0. O preço dos cartórios sai em segundos e vale 60
@@ -306,12 +376,19 @@ class DocumentosApi
     {
         $c = (array) $p->correlacao;
         $ctx = (array) $p->alvo_contexto;
-        // A pesquisa qualificada (F4) segue a mesma leitura, com os estados e o preço dela.
+        // A pesquisa qualificada (F4) e o monitor registral seguem a mesma leitura, com os estados e o preço deles.
         $qualificada = $p->tipo === PesquisaQualificada::TIPO;
-        [$cotando, $cotada, $semResposta] = $qualificada
-            ? [PesquisaQualificada::COTANDO, PesquisaQualificada::COTADA, PesquisaQualificada::COTACAO_SEM_RESPOSTA_MIN]
-            : [CertidaoRiTipoPedido::COTANDO, CertidaoRiTipoPedido::COTADA, CertidaoRiTipoPedido::COTACAO_SEM_RESPOSTA_MIN];
-        $vencida = fn () => $qualificada ? $this->qualificada->vencida($p) : $this->tipos->vencida($p);
+        $monitor = $p->tipo === MonitorRegistral::TIPO;
+        [$cotando, $cotada, $semResposta] = match (true) {
+            $qualificada => [PesquisaQualificada::COTANDO, PesquisaQualificada::COTADA, PesquisaQualificada::COTACAO_SEM_RESPOSTA_MIN],
+            $monitor => [MonitorRegistral::COTANDO, MonitorRegistral::COTADA, self::MONITOR_SEM_RESPOSTA_MIN],
+            default => [CertidaoRiTipoPedido::COTANDO, CertidaoRiTipoPedido::COTADA, CertidaoRiTipoPedido::COTACAO_SEM_RESPOSTA_MIN],
+        };
+        $vencida = fn () => match (true) {
+            $qualificada => $this->qualificada->vencida($p),
+            $monitor => $this->monitor->vencida($p),
+            default => $this->tipos->vencida($p),
+        };
         $status = match (true) {
             isset($c['confirmado_em']) => 'confirmada',
             $p->estado === $cotando && $p->created_at->lt(now()->subMinutes($semResposta)) => 'falhou',
@@ -332,15 +409,22 @@ class DocumentosApi
             'taxa' => $taxa, 'execucao' => 0.0, 'nosso' => $taxa, 'emolumento' => $emolumento, 'total' => round((float) $ctx['preco']['total'], 2),
             'desconto_sobre' => $taxa, 'piso' => round(min($taxa, (float) config('api.onr_taxas.'.($qualificada ? 'pesquisa_previa_bens' : 'registradores_certidao'), $taxa)), 2),
             'versao' => (string) ($c['versao'] ?? ''),
-            'prazo' => $qualificada ? 'em até '.PesquisaQualificada::PRAZO_DIAS_UTEIS.' dias úteis' : CertidaoRiTipoPedido::prazoTexto((string) ($ctx['cotacao']['prazo'] ?? '')),
+            'prazo' => match (true) {
+                $qualificada => 'em até '.PesquisaQualificada::PRAZO_DIAS_UTEIS.' dias úteis',
+                // O monitor vale um período (30 dias) que o cartório informa na cotação.
+                $monitor => filled($ctx['cotacao']['inicio'] ?? null) && filled($ctx['cotacao']['termino'] ?? null)
+                    ? 'de '.$ctx['cotacao']['inicio'].' a '.$ctx['cotacao']['termino'] : 'por 30 dias',
+                default => CertidaoRiTipoPedido::prazoTexto((string) ($ctx['cotacao']['prazo'] ?? '')),
+            },
             'liberado' => $status === 'cotada' && ! $teto, 'motivo' => $teto ? 'O limite diário de cartório desta conta foi atingido.' : null,
         ], $qualificada ? ['cartorios' => (array) ($ctx['cotacao']['cartorios'] ?? [])] : []);
     }
 
-    /** @param  list<string>|null  $tipos  `null` = as certidões por tipo e a pesquisa qualificada (a leitura da cotação) */
+    /** @param  list<string>|null  $tipos  `null` = as certidões por tipo, a pesquisa qualificada e o monitor (a leitura da cotação) */
     private function daConta(Account $conta, ?array $tipos = null): \Illuminate\Database\Eloquent\Builder
     {
-        return CertidaoPedido::where('user_id', (int) $conta->owner_user_id)->whereIn('tipo', $tipos ?? [...CertidaoRiTipoPedido::tipos(), PesquisaQualificada::TIPO])
+        return CertidaoPedido::where('user_id', (int) $conta->owner_user_id)
+            ->whereIn('tipo', $tipos ?? [...CertidaoRiTipoPedido::tipos(), PesquisaQualificada::TIPO, MonitorRegistral::TIPO])
             ->where('correlacao->parceiro->conta', (int) $conta->id);
     }
 
@@ -672,6 +756,27 @@ class DocumentosApi
         $cadeia = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::CHAVE)->first();
         if ($cadeia !== null) {
             return $this->situacaoCadeia($saida, $cadeia, $preco, (array) data_get($lote->resultado_resumo, 'documento_parceiro.preco', []));
+        }
+
+        // Monitor registral: o lote nasce concluído e quem diz o andamento é o pedido. Não há arquivo: `monitorando`
+        // durante o período e `concluido` no fim, com o motivo (mudança na matrícula ou fim do prazo).
+        $mon = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('tipo', MonitorRegistral::TIPO)->first();
+        if ($mon !== null) {
+            $c = (array) $mon->correlacao;
+            $cot = (array) (((array) $mon->alvo_contexto)['cotacao'] ?? []);
+            $info = ['protocolo_onr' => $c['numero_pedido'] ?? null, 'inicio' => $cot['inicio'] ?? null, 'termino' => $cot['termino'] ?? null,
+                'encerramento' => $c['mr_encerramento'] ?? null, 'status_onr' => $c['status_onr'] ?? null];
+
+            return match (true) {
+                $mon->estado === MonitorRegistral::ATIVO => array_merge($saida, ['status' => 'monitorando', 'monitor' => $info,
+                    'prazo' => 'Acompanhamos a matrícula até '.($cot['termino'] ?? 'o fim do período').'.']),
+                $mon->estado === MonitorRegistral::ENCERRADO => array_merge($saida, ['status' => 'concluido', 'monitor' => $info, 'prazo' => null]),
+                in_array($mon->estado, [CertidaoPedido::FALHOU, MonitorRegistral::CANCELADA], true) => array_merge($saida, ['status' => 'falhou',
+                    'em_conferencia' => isset($c['numero_pedido']), 'devolvido' => isset($c['numero_pedido']) ? 0.0 : $preco,
+                    'motivo' => (string) ($mon->erro ?: 'Não foi possível ativar o monitor no cartório.')]),
+                default => array_merge($saida, ['prazo' => ($c['mr_conferencia_humana'] ?? false)
+                    ? 'Em conferência pela equipe.' : 'Ativando o monitor no cartório.']),
+            };
         }
 
         // Pesquisa qualificada: o lote nasce concluído e quem diz o andamento é o pedido. A resposta dos cartórios

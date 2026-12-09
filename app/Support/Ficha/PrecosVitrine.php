@@ -65,7 +65,7 @@ final class PrecosVitrine
         }
         // Certidão por tipo e pesquisa qualificada: sem execução (como a tela da OficialData) e o cartório só na
         // cotação do robô. IPTU: preço fechado, sem cartório.
-        if (in_array($doc['campos'], ['certidao', 'qualificada', 'iptu'], true)) {
+        if (in_array($doc['campos'], ['certidao', 'qualificada', 'iptu', 'monitor'], true)) {
             return ['base' => (float) $doc['taxa'], 'execucao' => 0.0, 'ufs' => []];
         }
 

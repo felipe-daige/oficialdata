@@ -70,16 +70,7 @@ class MonitorRegistral
         $canal = $canal === MargemOnrResolver::CANAL_API ? $canal : null;
         $this->exigir(self::habilitadaPara($ator), 'O monitor registral ainda não está disponível.');
         $dono = $ator->accountOwner();
-        $this->exigir(! ExigeDeposito::bloqueada(self::TAXA_DE, $dono->id), ExigeDeposito::MOTIVO);
-        $uf = Uf::normalizar((string) ($dados['uf'] ?? ''));
-        $this->exigir(in_array($uf, self::UFS, true), 'O monitor registral atende só estes estados: '.implode(', ', self::UFS).'.');
-        $municipio = PesquisaQualificada::municipioDoRol($uf, (string) ($dados['municipio'] ?? ''));
-        $this->exigir($municipio !== null, 'Escolha uma cidade da lista.');
-        $cartorio = (int) ($dados['cartorio'] ?? 0);
-        $this->exigir(array_key_exists($cartorio, PesquisaQualificada::cartoriosDaCidade($uf, $municipio)), 'Escolha um cartório da lista desta cidade.');
-        $bruta = trim((string) ($dados['matricula'] ?? ''));
-        $matricula = preg_match('/^\d[\d.\s]*$/', $bruta) === 1 ? ltrim((string) preg_replace('/\D/', '', $bruta), '0') : '';
-        $this->exigir(preg_match('/^\d{1,9}$/', $matricula) === 1, 'Informe o número da matrícula (só números).');
+        [$uf, $municipio, $cartorio, $matricula] = $this->validados($dono, $dados);
         $empresa = app(GarantirEmpresaPropria::class)->execute($dono);
         $documentoEmpresa = \App\Support\Documento::normalizar((string) ($empresa?->documento ?? ''));
         $this->exigir($empresa !== null && $documentoEmpresa !== '', 'Cadastre o CPF ou CNPJ da sua empresa antes de pedir.');
@@ -105,6 +96,140 @@ class MonitorRegistral
         });
     }
 
+    /**
+     * Cotação pedida por parceiro isento (Ficha do Imóvel, 09/12/2026), como as certidões por tipo: o requerente é o
+     * solicitante que o parceiro informa (sem ele, a cotação nasce sem requerente); sem a recusa de "já monitorada",
+     * porque os pedidos são de clientes diferentes do parceiro; e a marca `correlacao.parceiro`, que muda o preço (o do
+     * Gratuito), a confirmação (sem débito) e o estorno (sem saldo: quem devolve ao cliente é o parceiro).
+     *
+     * @param  array{documento?: mixed, nome?: mixed}  $solicitante
+     */
+    public function pedirCotacaoParceiro(Account $conta, array $dados, array $solicitante = [], ?string $referencia = null): CertidaoPedido
+    {
+        $dono = $conta->owner;
+        $this->exigir($dono !== null && self::habilitadaPara($dono), 'O monitor registral ainda não está disponível.');
+        [$uf, $municipio, $cartorio, $matricula] = $this->validados($dono, $dados);
+        [$documento, $ref] = $solicitante === [] ? ['', ['tipo' => 'cliente', 'id' => null]] : $this->requerente($dono, $solicitante);
+
+        return DB::transaction(function () use ($conta, $dono, $uf, $municipio, $cartorio, $matricula, $documento, $ref, $referencia) {
+            $p = CertidaoPedido::create([
+                'user_id' => $dono->id, 'cliente_id' => $ref['tipo'] === 'cliente' ? $ref['id'] : null,
+                'participante_id' => $ref['tipo'] === 'participante' ? $ref['id'] : null, 'alvo_tipo' => $ref['tipo'], 'alvo_documento' => $documento,
+                'tipo' => self::TIPO, 'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO, 'estado' => self::COTANDO, 'tentativas' => 0,
+                'alvo_contexto' => ['uf' => $uf, 'municipio' => $municipio, 'cartorio' => $cartorio, 'matricula' => $matricula],
+                'correlacao' => ['chave_idempotencia' => (string) Str::uuid(), 'solicitado_por' => $dono->id,
+                    'parceiro' => ['conta' => (int) $conta->id, 'referencia' => $referencia, 'isento' => true]],
+                'solicitado_em' => now(),
+            ]);
+            DB::afterCommit(fn () => \App\Jobs\AndarMonitorRegistralJob::dispatch($p->id, 'cotar'));
+
+            return $p;
+        });
+    }
+
+    /**
+     * Confirmação do parceiro isento: abre o envio sem débito, num lote a R$ 0 de origem `parceiro` com o resumo do
+     * documento (o formato da `DocumentosApi`). O cartório que subiu acima de `$emolumentoMax` recusa antes de qualquer ato.
+     *
+     * @param  array{documento?: mixed, nome?: mixed}  $solicitante
+     */
+    public function confirmarParceiro(CertidaoPedido $pedido, Account $conta, string $versao, string $referencia, float $emolumentoMax, array $solicitante = []): CertidaoPedido
+    {
+        return DB::transaction(function () use ($pedido, $conta, $versao, $referencia, $emolumentoMax, $solicitante) {
+            $p = CertidaoPedido::whereKey($pedido->id)->where('user_id', (int) $conta->owner_user_id)->where('tipo', self::TIPO)
+                ->where('correlacao->parceiro->conta', (int) $conta->id)->lockForUpdate()->firstOrFail();
+            $c = (array) $p->correlacao;
+            if (isset($c['confirmado_em'])) {
+                return $p;
+            }
+            $this->exigir(self::habilitadaPara($conta->owner), 'O monitor registral ainda não está disponível.');
+            $this->exigir($p->estado === self::COTADA, 'Não há preço para confirmar.');
+            $this->exigir(hash_equals((string) ($c['versao'] ?? ''), $versao), 'O preço mudou. Confira o valor atualizado antes de confirmar.');
+            $this->exigir(! $this->vencida($p), 'O preço venceu. Peça de novo para ver o valor atualizado.');
+            $ctx = (array) $p->alvo_contexto;
+            $emolumento = round((float) $ctx['preco']['emolumento'], 2);
+            $this->exigir($emolumento <= round($emolumentoMax, 2), 'O valor do cartório subiu: era '.round($emolumentoMax, 2).', agora é '.$emolumento.'.');
+            if ($p->alvo_documento === '' || $solicitante !== []) {
+                [$documento, $ref] = $this->requerente($conta->owner, $solicitante);
+                $p->fill(['alvo_documento' => $documento, 'alvo_tipo' => $ref['tipo'], 'cliente_id' => $ref['tipo'] === 'cliente' ? $ref['id'] : null,
+                    'participante_id' => $ref['tipo'] === 'participante' ? $ref['id'] : null]);
+            }
+            $lote = ConsultaLote::create([
+                'user_id' => $p->user_id, 'cliente_id' => $p->cliente_id, 'plano_id' => null,
+                'status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now(), 'total_participantes' => 1,
+                'creditos_cobrados' => 0, 'tab_id' => 'doc-'.$referencia, 'fontes_selecionadas' => [self::TIPO], 'origem' => ConsultaLote::ORIGEM_PARCEIRO,
+                'resultado_resumo' => ['documento_parceiro' => ['referencia' => $referencia, 'doc' => 'monitor', 'chave' => self::TIPO, 'preco' => [
+                    'taxa' => round((float) $ctx['preco']['taxa_servico'], 2), 'execucao' => 0.0, 'emolumento' => $emolumento,
+                    'total' => round((float) $ctx['preco']['total'], 2),
+                ]]],
+            ]);
+            ConsultaResultado::create([
+                'consulta_lote_id' => $lote->id, 'cliente_id' => $p->cliente_id, 'participante_id' => $p->participante_id, 'alvo_tipo' => $p->alvo_tipo,
+                'alvo_documento' => $p->alvo_documento, 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
+                'resultado_dados' => [self::TIPO => self::bloco('ENVIANDO', 'Enviando o pedido de monitoramento ao cartório.', $ctx)],
+            ]);
+            $c['confirmado_em'] = now()->toIso8601String();
+            $c['confirmado_por'] = (int) $conta->owner_user_id;
+            $c['mr_fase'] = 'preparacao';
+            $c['parceiro']['referencia'] = $referencia;
+            $p->update(['estado' => self::ENVIANDO, 'consulta_lote_id' => $lote->id, 'correlacao' => $c]);
+            DB::afterCommit(fn () => \App\Jobs\AndarMonitorRegistralJob::dispatch($p->id, 'enviar'));
+
+            return $p;
+        });
+    }
+
+    /** A cotação foi feita com estes dados? (o parceiro adota a cotação que mostrou ao cliente dele) */
+    public function mesmosDados(CertidaoPedido $p, User $dono, array $dados): bool
+    {
+        try {
+            [$uf, $municipio, $cartorio, $matricula] = $this->validados($dono, $dados);
+        } catch (ValidationException) {
+            return false;
+        }
+        $ctx = (array) $p->alvo_contexto;
+
+        return $p->tipo === self::TIPO && ($ctx['uf'] ?? null) === $uf && ($ctx['municipio'] ?? null) === $municipio
+            && (int) ($ctx['cartorio'] ?? 0) === $cartorio && ($ctx['matricula'] ?? null) === $matricula;
+    }
+
+    /**
+     * Validação comum da tela e do parceiro: estado do mapa do monitor, cidade e cartório do rol, matrícula só números.
+     *
+     * @return array{0: string, 1: string, 2: int, 3: string}
+     */
+    private function validados(User $dono, array $dados): array
+    {
+        $this->exigir(! ExigeDeposito::bloqueada(self::TAXA_DE, $dono->id), ExigeDeposito::MOTIVO);
+        $uf = Uf::normalizar((string) ($dados['uf'] ?? ''));
+        $this->exigir(in_array($uf, self::UFS, true), 'O monitor registral atende só estes estados: '.implode(', ', self::UFS).'.');
+        $municipio = PesquisaQualificada::municipioDoRol($uf, (string) ($dados['municipio'] ?? ''));
+        $this->exigir($municipio !== null, 'Escolha uma cidade da lista.');
+        $cartorio = (int) ($dados['cartorio'] ?? 0);
+        $this->exigir(array_key_exists($cartorio, PesquisaQualificada::cartoriosDaCidade($uf, $municipio)), 'Escolha um cartório da lista desta cidade.');
+        $bruta = trim((string) ($dados['matricula'] ?? ''));
+        $matricula = preg_match('/^\d[\d.\s]*$/', $bruta) === 1 ? ltrim((string) preg_replace('/\D/', '', $bruta), '0') : '';
+        $this->exigir(preg_match('/^\d{1,9}$/', $matricula) === 1, 'Informe o número da matrícula (só números).');
+
+        return [$uf, $municipio, $cartorio, $matricula];
+    }
+
+    /**
+     * Quem pede o monitor pelo parceiro, cadastrado na conta parceira como na API de documentos.
+     *
+     * @param  array{documento?: mixed, nome?: mixed}  $solicitante
+     * @return array{0: string, 1: array{tipo: string, id: int}}
+     */
+    private function requerente(User $dono, array $solicitante): array
+    {
+        $documento = \App\Support\Documento::normalizar((string) ($solicitante['documento'] ?? ''));
+        $this->exigir(\App\Support\Documento::valido($documento), 'Confira o CPF ou CNPJ de quem pede o monitor.');
+        $nome = trim((string) ($solicitante['nome'] ?? ''));
+
+        return [$documento, app(\App\Services\Relatorios\AlvoRelatorio::class)->resolver($dono, $documento, strlen($documento) === 11 ? 'PF' : 'PJ',
+            $nome !== '' ? $nome : null, 'Solicitante do documento do imóvel')];
+    }
+
     /** O preparo do robô (R$ 0). Fora de SUCESSO ou sem valor, a cotação falha sem cobrar. */
     public function registrarCotacao(CertidaoPedido $pedido, array $preparo): void
     {
@@ -126,8 +251,9 @@ class MonitorRegistral
             }
             $ctx = (array) $p->alvo_contexto;
             $ctx['cotacao'] = ['valor' => $valor, 'inicio' => $preparo['inicio'] ?? null, 'termino' => $preparo['termino'] ?? null];
+            // Parceiro isento: o preço do Gratuito (user 0), nunca o plano da conta parceira.
             $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $valor, 0.0,
-                ['user_id' => $p->user_id] + (self::doCanalApi($p) ? ['canal' => MargemOnrResolver::CANAL_API] : []));
+                ['user_id' => isset($p->correlacao['parceiro']) ? 0 : $p->user_id] + (self::doCanalApi($p) ? ['canal' => MargemOnrResolver::CANAL_API] : []));
             $ctx['cotada_em'] = now()->toIso8601String();
             $c = (array) $p->correlacao;
             $c['versao'] = (string) Str::uuid();
@@ -230,7 +356,8 @@ class MonitorRegistral
             }
             $total = (float) (((array) $p->alvo_contexto)['preco']['total'] ?? 0);
             $ja = SaldoTransacao::where('source_type', CertidaoPedido::class)->where('source_id', $p->id)->where('type', 'consulta_refund')->exists();
-            if ($total > 0 && ! $ja && $p->user) {
+            // Parceiro isento não pagou nada aqui: quem devolve ao cliente dele é o parceiro, pelo acompanhamento.
+            if ($total > 0 && ! $ja && $p->user && ! isset($c['parceiro'])) {
                 app(SaldoService::class)->add($p->user, $total, 'consulta_refund', 'Monitor registral #'.$p->id.' não enviado ao cartório', $p);
             }
             // Volume do mês (07/12/2026): o ato devolvido libera a posição.

@@ -109,6 +109,9 @@ class AreaFicha
             $p->status === FichaPedido::ORCADO => 'orcado',
             // Vigia com a base feita: semanas em produção, com agenda e avisos (de `dados.motor.vigia`).
             $modo === 'vigia' && $p->status === FichaPedido::EM_PRODUCAO && is_array(data_get($d, 'motor.vigia')) => 'vigiando',
+            // Monitor da matrícula: acompanhando no período e, no fim, encerrado sem PDF (de `dados.motor.monitor`).
+            isset($d['monitor']) && $p->status === FichaPedido::EM_PRODUCAO && filled(data_get($d, 'motor.monitor.protocolo_onr')) => 'monitorando',
+            isset($d['monitor']) && $p->status === FichaPedido::PRONTO => 'monitor_fim',
             $p->status === FichaPedido::EM_PRODUCAO => 'producao',
             $p->status === FichaPedido::ATENCAO => 'atencao',
             $p->status === FichaPedido::EXPIRADO => 'expirado',
@@ -121,13 +124,13 @@ class AreaFicha
         // Certidão por tipo: o cartório e a cidade estão em `certidao`, e a matrícula só quando é a forma de pedir.
         $cert = isset($d['certidao']) ? (array) $d['certidao'] : null;
         // Busca de bens e pesquisa prévia no Brasil inteiro: vários estados.
-        $uf = $bens || isset($d['ufs']) ? implode(', ', (array) ($d['ufs'] ?? [])) : (string) (data_get($d, 'imovel.uf') ?? $cert['uf'] ?? $d['uf'] ?? '');
+        $uf = $bens || isset($d['ufs']) ? implode(', ', (array) ($d['ufs'] ?? [])) : (string) (data_get($d, 'imovel.uf') ?? data_get($d, 'monitor.uf') ?? $cert['uf'] ?? $d['uf'] ?? '');
         // Pesquisa qualificada: por pessoa, mas numa cidade e nos cartórios escolhidos (`qualificada`).
         $qual = isset($d['qualificada']) ? (array) $d['qualificada'] : null;
-        $cidade = $porPessoa && $qual === null ? '' : trim(($qual['municipio'] ?? $cert['municipio'] ?? data_get($d, 'imovel.municipio')).', '.$uf, ', ');
-        $cartorio = trim((string) ($cert['cartorio'] ?? data_get($d, 'imovel.cartorio')));
+        $cidade = $porPessoa && $qual === null ? '' : trim(($qual['municipio'] ?? $cert['municipio'] ?? data_get($d, 'imovel.municipio') ?? data_get($d, 'monitor.municipio')).', '.$uf, ', ');
+        $cartorio = trim((string) ($cert['cartorio'] ?? data_get($d, 'imovel.cartorio') ?? data_get($d, 'monitor.cartorio')));
         $nomeCertidao = $cert !== null ? (\App\Support\Onr\CertidoesRiTipo::produto((string) ($cert['chave'] ?? ''))['nome'] ?? null) : null;
-        $matricula = $cert !== null ? ($cert['campos']['matricula'] ?? null) : data_get($d, 'imovel.matricula');
+        $matricula = $cert !== null ? ($cert['campos']['matricula'] ?? null) : (data_get($d, 'imovel.matricula') ?? data_get($d, 'monitor.matricula'));
         // Certidão de IPTU: da prefeitura, pela inscrição.
         $iptu = isset($d['iptu']) ? (array) $d['iptu'] : null;
         if ($iptu !== null) {
@@ -143,8 +146,8 @@ class AreaFicha
             'grupo' => match ($estado) {
                 'pix', 'orcado' => 'espera',
                 'orcamento' => 'producao',
-                'producao', 'atencao', 'vigiando' => 'producao',
-                'pronto' => 'prontas',
+                'producao', 'atencao', 'vigiando', 'monitorando' => 'producao',
+                'pronto', 'monitor_fim' => 'prontas',
                 default => 'encerradas',
             },
             'ficha' => $nomeCertidao ?? ProdutosFicha::nomeDe($produto) ?? 'Ficha',
@@ -183,6 +186,11 @@ class AreaFicha
             'orcado' => $this->orcado($c, $p),
             'producao' => $doc !== null ? $this->documentoEmProducao($c) : $this->emProducao($c, $r),
             'vigiando' => $this->vigiando($c, (array) data_get($d, 'motor.vigia')),
+            'monitorando' => array_merge($c, ['tom' => 'info', 'selo' => 'Acompanhando',
+                'nota' => 'Até '.(data_get($d, 'motor.monitor.termino') ?: 'o fim do período').'. Avisamos por e-mail se a matrícula mudar']),
+            'monitor_fim' => data_get($d, 'motor.monitor.encerramento') === 'ocorrencia'
+                ? array_merge($c, ['tom' => 'amarelo', 'selo' => 'Mudou', 'nota' => 'O cartório registrou um ato novo. Peça a matrícula atualizada'])
+                : array_merge($c, ['tom' => 'verde', 'selo' => 'Sem mudança', 'nota' => 'Nada mudou na matrícula no período']),
             'pronto' => $doc !== null ? $this->documentoPronto($c, $p) : $this->pronto($c, $p, $r, $modo),
             'atencao' => array_merge($c, ['tom' => 'info', 'selo' => 'Em análise', 'nota' => 'Nossa equipe está cuidando do pedido']),
             'expirado' => array_merge($c, ['tom' => 'neutro', 'selo' => 'Expirou', 'nota' => $p->pagamento_id === null && $modo === 'documento'
@@ -743,6 +751,7 @@ class AreaFicha
             isset($d['pessoa']) => (string) ($d['uf'] ?? ''),
             isset($d['certidao']) => (string) ($d['certidao']['campos']['matricula'] ?? $d['certidao']['uf'] ?? ''),
             isset($d['iptu']) => (string) ($d['iptu']['inscricao'] ?? ''),
+            isset($d['monitor']) => (string) data_get($d, 'monitor.matricula'),
             default => (string) data_get($d, 'imovel.matricula'),
         };
     }

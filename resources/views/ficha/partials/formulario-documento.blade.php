@@ -91,6 +91,18 @@
                         <label class="a-campo">CPF ou CNPJ do dono<input name="proprietario[documento]" autocomplete="off" required></label>
                     </div>
                 </section>
+            @elseif ($monitor ?? false)
+                <section class="a-bloco" id="ficha-monitor" data-cartorios="{{ MarcaFicha::url('/documentos/cartorios/') }}">
+                    <h2>O imóvel</h2>
+                    <p>O cartório acompanha a matrícula por 30 dias. Se entrar penhora, hipoteca, venda ou outro registro, avisamos por e-mail.</p>
+                    <div class="a-grade">
+                        <label class="a-campo">Estado<select name="monitor[uf]" required><option value="">Escolha</option>@foreach ($ufsCartorio as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
+                        <label class="a-campo">Cidade<select name="monitor[municipio]" required disabled><option value="">Escolha o estado primeiro</option></select></label>
+                        <label class="a-campo">Cartório<select name="monitor[cartorio]" required disabled><option value="">Escolha a cidade primeiro</option></select></label>
+                        <label class="a-campo">Número da matrícula<input name="monitor[matricula]" inputmode="numeric" maxlength="20" required placeholder="Ex.: 12345"></label>
+                    </div>
+                    <input type="hidden" name="cotacao" value="">
+                </section>
             @elseif (! $pessoa && ! ($nacional ?? false))
                 <section class="a-bloco">
                     <h2>O imóvel</h2>

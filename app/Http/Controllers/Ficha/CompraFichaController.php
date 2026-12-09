@@ -122,8 +122,13 @@ class CompraFichaController extends Controller
                 'pedidos' => collect(\App\Support\Onr\CertidoesRiTipo::pedidosDe($chave))->map(fn ($rotulo, $pp) => [
                     'rotulo' => $rotulo, 'campos' => \App\Support\Onr\CertidoesRiTipo::campos($chave, (string) $pp)])->all(),
             ]])->all() : [],
-            'ufsCartorio' => in_array($doc['campos'], ['certidao', 'qualificada'], true)
-                ? collect(array_keys(\App\Services\Consultas\Cartorio\CoberturaOnr::cartoriosDados()['ufs']))->sort()->values()->all() : [],
+            'ufsCartorio' => match (true) {
+                in_array($doc['campos'], ['certidao', 'qualificada'], true) => collect(array_keys(\App\Services\Consultas\Cartorio\CoberturaOnr::cartoriosDados()['ufs']))->sort()->values()->all(),
+                // Monitor: só os estados do mapa do monitor que têm cartório no rol.
+                $doc['campos'] === 'monitor' => collect(array_keys(\App\Services\Consultas\Cartorio\CoberturaOnr::cartoriosDados()['ufs']))
+                    ->intersect(\App\Services\Consultas\Cartorio\MonitorRegistral::UFS)->sort()->values()->all(),
+                default => [],
+            },
             'ufs' => ComposicaoEssencial::UFS,
             'ufInicial' => $ufInicial,
         ]));
@@ -222,7 +227,7 @@ class CompraFichaController extends Controller
     {
         $this->exigirCompra();
         $produto = DocumentosFicha::PREFIXO.$documento;
-        abort_unless(in_array(DocumentosFicha::doProduto($produto)['campos'] ?? null, ['certidao', 'qualificada'], true), 404);
+        abort_unless(in_array(DocumentosFicha::doProduto($produto)['campos'] ?? null, ['certidao', 'qualificada', 'monitor'], true), 404);
         $conta = $this->conta();
         try {
             $preco = $this->pedidos->cotacao($produto, (int) $id, $conta);
@@ -410,6 +415,18 @@ class CompraFichaController extends Controller
                 'solicitante.documento' => 'nullable|string|max:20',
                 'solicitante.nome' => 'nullable|string|max:200',
             ] + $comum, $mensagens + ['certidao.uf.in' => 'Escolha o estado do cartório.', 'cotacao.required' => 'Veja o valor exato antes de pedir.']);
+        }
+        if ($doc !== null && $doc['campos'] === 'monitor') {
+            return $request->validate([
+                'monitor.uf' => ['required', Rule::in(\App\Services\Consultas\Cartorio\MonitorRegistral::UFS)],
+                'monitor.municipio' => 'required|string|max:100',
+                'monitor.cartorio' => 'required|integer|min:1',
+                'monitor.matricula' => 'required|string|max:20',
+                // A cotação que o cliente viu: o pedido usa o preço dela.
+                'cotacao' => [$pagar ? 'required' : 'nullable', 'integer', 'min:1'],
+                'solicitante.documento' => 'nullable|string|max:20',
+                'solicitante.nome' => 'nullable|string|max:200',
+            ] + $comum, $mensagens + ['monitor.uf.in' => 'O monitor atende só os estados da lista.', 'cotacao.required' => 'Veja o valor exato antes de pedir.']);
         }
         if ($doc !== null && $doc['campos'] === 'iptu') {
             return $request->validate([

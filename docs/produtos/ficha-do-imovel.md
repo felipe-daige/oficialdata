@@ -170,8 +170,13 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   (nome, CPF ou CNPJ, finalidade) e os estados marcados (caixas com o cartório de cada um); R$ 29,90 uma vez + o cartório de
   cada estado, o plano desconta só a taxa. Preço na hora; o Pix pago envia à API (`/v1/documentos/pesquisa-nacional`), que
   devolve um PDF só com os estados prontos. Estado que não saiu devolve o cartório dele inteiro (`devolvido_cartorio`).
-  A pessoa fica em `pessoa` (a retenção apaga), os estados em `ufs`. Faltam o monitor registral (avulso e no Vigia) e o
-  protocolo eletrônico.
+  A pessoa fica em `pessoa` (a retenção apaga), os estados em `ufs`.
+- [x] Monitor da matrícula avulso (09/12/2026, Felipe: "os dois, vender sozinho e junto"): o imóvel (estado do mapa do
+  monitor, cidade e cartório do rol, matrícula); "Ver o valor exato" cota o período no robô como a certidão por tipo
+  (R$ 39,90 + cartório, o plano desconta só a taxa); o Pix pago envia à API. Sem PDF: a área mostra "Acompanhando até
+  dd/mm" e, no fim, "Mudou" (o cartório registrou um ato novo) ou "Sem mudança", com um e-mail ao cliente
+  (`MonitorFichaEncerradoNotification`). Semanas acompanhando não disparam o aviso de pedido parado. Faltam o monitor
+  dentro do Vigia e o protocolo eletrônico.
 - [x] Desconto do plano crescente: Entrada 10%, Corretor 15%, Imobiliária 20%, Rede 25% (Felipe, 03/12/2026; era
   10/10/15/20). Vale em todo pedido; depois do merge, `planos:semear` dos quatro no `app-ficha`.
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
@@ -456,6 +461,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 09/12/2026: monitor da matrícula avulso à venda nos documentos avulsos (cotação no robô, acompanhamento sem PDF, e-mail no fim). Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - [x] 09/12/2026: pesquisa prévia no Brasil inteiro à venda nos documentos avulsos (estados marcados, taxa uma vez, um PDF só). Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - [x] 08/12/2026: Vigia até a escritura construído atrás do portão `FICHA_VIGIA=admin`: rodadas semanais de processos e protestos, matrícula no início e na véspera, avisos por e-mail e WhatsApp da OficialData, relatório final.
 - [x] 08/12/2026: a área mostra todo relatório do catálogo (Felipe: "precisa deixar bem amostra esses kits, consultas, relatorios e tudo mais que formos desenvolvendo"): Posso alugar? e Kit da escritura (portão) entram, Vigia aparece "Em breve"; a lista fixa de três saiu.

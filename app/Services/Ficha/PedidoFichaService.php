@@ -110,7 +110,7 @@ class PedidoFichaService
 
         $pedidoR2 = $this->pedido($dados, $produto, $conta, true);
         // Certidão por tipo e pesquisa qualificada: o preço é o da cotação que o cliente viu (o robô não cota de novo aqui).
-        $preco = isset($pedidoR2['certidao']) || isset($pedidoR2['qualificada'])
+        $preco = isset($pedidoR2['certidao']) || isset($pedidoR2['qualificada']) || isset($pedidoR2['monitor'])
             ? $this->motor->cotacao($conta?->accountOwner() ?? new User, (int) ($pedidoR2['cotacao'] ?? 0))
             : $this->motor->orcar($conta?->accountOwner() ?? new User, $pedidoR2);
         if ($preco['cotando'] ?? false) {
@@ -487,7 +487,9 @@ class PedidoFichaService
         // `fiador_conferencia` só enquanto vale: mantém o pedido pronto no acompanhamento até a conciliação.
         // Vigia: a agenda, as rodadas e os avisos, para a área mostrar sem chamar a API.
         $motor = array_filter(['etapa' => $s['etapa'] ?? null, 'resultado' => $s['resultado'] ?? null,
-            'fiador_conferencia' => ($s['fiador_conferencia'] ?? false) ?: null, 'vigia' => $s['vigia'] ?? null], fn ($v) => $v !== null);
+            'fiador_conferencia' => ($s['fiador_conferencia'] ?? false) ?: null, 'vigia' => $s['vigia'] ?? null,
+            // Monitor registral: o protocolo, o período e, no fim, o motivo.
+            'monitor' => $s['monitor'] ?? null], fn ($v) => $v !== null);
         $dados = (array) $p->dados;
         if (($motor !== [] || isset($dados['motor']['fiador_conferencia'])) && ($dados['motor'] ?? null) != $motor) {
             $p->update(['dados' => array_merge($dados, ['motor' => $motor])]);
@@ -561,6 +563,18 @@ class PedidoFichaService
         // Vigia acompanhando: um e-mail por aviso novo; semanas em produção não são pedido parado.
         if ($vigia && $status === RelatorioPedido::STATUS_VIGIANDO && $p->status === FichaPedido::EM_PRODUCAO) {
             $this->avisosDoVigia($p->fresh(), (array) ($s['vigia']['alertas'] ?? []));
+
+            return;
+        }
+        // Monitor da matrícula: semanas acompanhando não são pedido parado; o fim não tem PDF, tem um e-mail com o motivo.
+        if ($status === 'monitorando' && $p->status === FichaPedido::EM_PRODUCAO) {
+            return;
+        }
+        if ($status === 'concluido' && is_array($s['monitor'] ?? null) && $p->status === FichaPedido::EM_PRODUCAO) {
+            if (FichaPedido::whereKey($p->id)->where('status', FichaPedido::EM_PRODUCAO)
+                ->update(['status' => FichaPedido::PRONTO, 'avisado_pronto_em' => now()]) === 1) {
+                $this->destinatario($p)->notify(new \App\Notifications\Ficha\MonitorFichaEncerradoNotification($p->fresh()));
+            }
 
             return;
         }
@@ -783,6 +797,15 @@ class PedidoFichaService
             }
 
             return $pedido;
+        }
+        if ($doc['campos'] === 'monitor') {
+            $pedido = ['tipo' => 'documento', 'documento' => $doc['slug'], 'monitor' => ['uf' => strtoupper($texto('monitor.uf')),
+                'municipio' => $texto('monitor.municipio'), 'cartorio' => (int) $texto('monitor.cartorio'), 'matricula' => $texto('monitor.matricula')]];
+            if (($cotacao = (int) data_get($dados, 'cotacao', 0)) > 0) {
+                $pedido['cotacao'] = $cotacao;
+            }
+
+            return $comSolicitante ? $pedido + ['solicitante' => $this->solicitante($dados, $conta)] : $pedido;
         }
         if ($doc['campos'] === 'iptu') {
             // A cidade vem da lista da API (`es:vila-velha`, rótulo "Vila Velha/ES"); o dono fica em `proprietario`,

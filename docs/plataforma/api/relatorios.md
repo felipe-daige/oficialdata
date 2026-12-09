@@ -220,6 +220,25 @@ do rol da cidade, até 30).
 - 🔴 **A resposta dos cartórios ainda não é lida pelo sistema** (nem na tela da OficialData): o pedido protocolado
   fica `processando`. Felipe, 04/12/2026: vende-se já e a entrega se decide no primeiro pedido real.
 
+### Monitor registral (09/12/2026)
+
+A mesma cotação assíncrona das certidões por tipo, para uma matrícula: o robô cota o período (30 dias) e o preço vale 60
+minutos. Não há arquivo: o acompanhamento diz quando o monitor está ativo e por que terminou.
+
+| Rota | O que faz | Cobra |
+|---|---|---|
+| `POST /v1/orcamento/documento/monitor-registral` | abre a cotação, `202` com `cotacao` | não |
+| `GET /v1/orcamento/certidao/cotacoes/{id}` | a mesma leitura da F2; `prazo` = o período ("de 09/12/2026 a 08/01/2027") | não |
+| `POST /v1/documentos/monitor-registral` | confirma: `referencia`, `emolumento_max`, `cotacao` opcional; `202` com `protocolo`, ou sem protocolo e `status: cotando` | não (conta isenta) |
+
+Corpo: `uf` (só os estados do mapa do monitor, `MonitorRegistral::UFS`), `municipio`, `cartorio` (ordinal do rol) e
+`matricula` (só números); `solicitante` (`documento`, `nome`) pode vir só no pedido.
+
+- Preço do Gratuito: taxa do inteiro teor, 39,90 (`MonitorRegistral::TAXA_DE`), + o cartório, sem execução. `piso` 19,90.
+- Acompanhamento: envio = `processando`; protocolo no ONR = `monitorando`, com `monitor` (`protocolo_onr`, `inicio`,
+  `termino`); fim = `concluido`, com `monitor.encerramento` `ocorrencia` (o cartório registrou um ato novo) ou `prazo`.
+  Não enviado ao cartório = `falhou` com tudo de volta, sem crédito na conta parceira (`estornarSemAto` de parceiro).
+
 ### Pesquisa prévia no Brasil inteiro (09/12/2026)
 
 A prévia de um estado em vários estados num pedido, com a taxa uma vez. Preço na hora, como a prévia de um estado.
@@ -242,6 +261,7 @@ junto com a pesquisa nacional da tela (`PesquisaNacional::habilitadaPara`).
 
 ## Log
 
+- 2026-12-09: monitor registral para parceiro isento (`/v1/orcamento/documento/monitor-registral`, `/v1/documentos/monitor-registral`), status `monitorando` e `concluido` com o bloco `monitor`; estorno de parceiro não credita saldo.
 - 2026-12-09: pesquisa prévia no Brasil inteiro para parceiro isento (`/v1/orcamento/documento/pesquisa-nacional`, `/v1/documentos/pesquisa-nacional`), um protocolo que junta um lote de prévia por estado e um PDF só; `devolvido_cartorio` no acompanhamento dos documentos.
 - 2026-12-08: vigia até a escritura (`modo=vigia`, `escritura_em`, `aviso.telefone`, `vigia_ufs`, bloco `vigia` no status). Portão da Ficha `FICHA_VIGIA=admin`; nenhum pedido real ainda.
 - 2026-12-07: kit da escritura (`modo=escritura`, `vendedores[].uf`, `escritura_ufs` em `opcoes`,
