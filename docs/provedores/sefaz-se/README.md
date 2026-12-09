@@ -1,13 +1,69 @@
 ---
-status: em-andamento
-atualizado: 2026-11-05
+status: concluido
+atualizado: 2026-12-09
 owner: OficialData
-tags: [provedor, sefaz-se, cnd-estadual, descoberta]
+tags: [provedor, sefaz-se, cnd-estadual, robo-proprio]
 ---
 
-# SEFAZ-SE — A1, emissão e API integral comprovados no alvo próprio; estabilidade pendente
+# SEFAZ-SE: CND estadual própria, aberta para CNPJ e CPF em 09/12/2026
 
 [Origens](../origens.md) · [Matriz27UFs](../sefaz-estaduais/portais-uf.md)
+
+## Estado atual (09/12/2026)
+
+**Aberta.** Gate `cnd_estadual_direta_se`, tela e API (`cnd-estadual-se` e a unificada com `uf=SE`).
+Sem captcha, R$ 0 por pedido. O A1 da casa só serve para ENTRAR no portal: logado com ele, o
+SicEmissao emite a certidão para qualquer CPF ou CNPJ digitado.
+
+- **Prova de terceiro (decisiva):** logado com o nosso A1, certidão emitida para o CPF do dono,
+  nº 795055/2026, 40 s. O PDF identifica o solicitante pelo documento pedido, sem citar a casa.
+- **Caminho completo do sistema:** `RpaClient::sefazSeCertidao` (params do job: `pedido_id` UUID v5,
+  `responsavel_id`) → atendente `rpa-cjf:3028` → PDF conferido pelo provider novo:
+  CNPJ da casa nº 795128/2026 (33 s) e CPF do dono nº 795131/2026 (24 s), ambas negativas,
+  validade 30 dias. Detalhe no [ledger](smokes.md).
+
+### Contrato medido
+
+| Etapa | O que acontece |
+|---|---|
+| Entrada | `portais-fazendario…/modulo?sistema=SERVICOSONLINE…` (`ENTRADA_SE` em `login.mjs`) |
+| Login | SSO Keycloak `fazendario`, botão "Certificado Digital" → navegação a `portal-cert`, que pede certificado cliente. O Chrome não tem o A1: essa navegação é segurada com página local e refeita em Node (mTLS com o PFX, intermediária pública Sectigo R36 só neste cliente, sem seguir redirect). O 302 é o callback do broker, aberto no Chrome |
+| Vínculo | `/vinculos` → card "Empresa Não Inscrita" do CNPJ da casa → OK. Confirmado por `POST mudar-vinculo` 204 seguido de token 200 |
+| Formulário | iframe `sic-emissao…/private/certidao-negativa`, botões Inscrição Estadual / CPF / CNPJ, campo `cdPessoa` com máscara |
+| Emissão | `POST sic.apps…/api/v1/certidaoNegativa/emitirCertidaoNegativa` `{cdPessoa, tpPessoa}` com bearer do aplicativo. `tpPessoa`: CPF=`PF`, CNPJ=`PJN`, IE=`PJC` (enum do bundle). Resposta `201`, `cdRetorno 201`, `dados.{nrCertidao, anoCertidao, templateCertidao, tpCertidao, nrAutenticacao, dtEmissao, dtValidade}` |
+| PDF | `GET integracao-fazendario…/report/fazendario/sic/imprimirCertidao/{template}?nrCertidao&anoCertidao` (só esses dois; `cdPessoa` extra dá 500). O aplicativo baixa sozinho; o robô usa esse corpo e, se faltar, faz o GET com o bearer da emissão |
+| Modelos vistos | `SIC_CertidaoNegativaPNCNaoCad` (PJ não inscrita, com a frase "não está inscrito no Cadastro de Contribuintes") e `SIC_CertidaoNegativaPFNaoCad` (PF) |
+
+**Armadilhas medidas em 09/12:** clique no tipo antes do Angular ligar o botão não seleciona nada
+(o robô repete até o campo aparecer); a máscara engole a 1ª tecla se a digitação começa logo depois
+do foco (o robô pausa, digita devagar e confere os dígitos).
+
+### Desfechos
+
+- `SUCESSO`: PDF original; provider confere identificação do solicitante, número, datas (30 dias) e
+  autenticação (`CertidaoSeDocumento`) e arquiva.
+- `SE_NAO_EMITIU`: a origem respondeu sem certidão; vai ao cliente como falha sem cobrança, com a
+  mensagem da origem. **Ainda não visto:** modelo positivo, contribuinte inscrito (CNPJ com IE) e
+  texto da recusa. Certidão que não seja "Negativa" não é lida (null → retry), para não inventar
+  veredito sem modelo medido. Primeiro caso real desses define o próximo passo.
+- `SE_FALHOU_SEM_PDF`: login, formulário ou PDF falharam; repete até 3 vezes por pedido (reemitir em
+  SE não custa e só gera outra certidão do mesmo alvo).
+
+### Operação
+
+- Código: `docker/rpa/src/sefaz-se/` (`login.mjs`, `certidao.mjs`; `certificado.mjs` fica porque o SP usa).
+- Atendente: unit `oficialdata-sefaz-se` (`docker/rpa/infra/oficialdata-sefaz-se.service.in`), em
+  `oficialdata-rpa-cjf-1`, porta 3028, `node --openssl-legacy-provider` (PFX com RC2 legado), release
+  em `/estado/sefaz-se-api/releases/<sha8><hash8>`, pedidos em `/estado/sefaz-se-api/atos`.
+- Senha do A1 em `/etc/oficialdata-sefaz-se.env` (root:600); PFX do sistema em `/dados/app/private/certificados/sistema/`.
+- `.env`: `RPA_SEFAZ_SE_BASE_URL=http://rpa-cjf:3028` (`pronta()` exige).
+- O A1 vence em 24/08/2027: renovar antes, ou SE para.
+
+### Histórico: piloto antigo (removido em 09/12/2026)
+
+As seções abaixo descrevem o piloto de 04 a 06/11/2026 (contêiner `oficialdata-rpa-se-autonomia-1`,
+checkpoints cifrados, observação noturna, só o CNPJ da casa). O código desse piloto saiu do
+repositório em 09/12/2026, substituído pelo robô acima; as provas continuam em `assets-privados/`.
 
 ## 05/11,20h31 — recuperação pelo job normal comprovada; reentrada discriminada
 
