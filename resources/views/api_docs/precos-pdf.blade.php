@@ -68,10 +68,10 @@ tr { page-break-inside: avoid; }
 <p>Emolumento do cartório + custo de execução aplicável + taxa por pedido, que cai com o volume do mês.</p>
 @php $dv = $escadaCartorio['divisas']; @endphp
 <table>
-    <thead><tr><th>Produto</th><th class="money">Padrão<br>1º ao {{ $dv['padrao'] }}º ato</th><th class="money">Volume<br>{{ $dv['padrao'] + 1 }}º ao {{ $dv['volume'] }}º</th><th class="money">Atacado<br>a partir do {{ $dv['volume'] + 1 }}º</th></tr></thead>
+    <thead><tr><th>Tipo de serviço</th><th class="money">Padrão<br>1º ao {{ $dv['padrao'] }}º ato</th><th class="money">Volume<br>{{ $dv['padrao'] + 1 }}º ao {{ $dv['volume'] }}º</th><th class="money">Atacado<br>a partir do {{ $dv['volume'] + 1 }}º</th></tr></thead>
     <tbody>
         @foreach ($escadaCartorio['linhas'] as $linha)
-            <tr><td>{{ $linha['nome'] }}</td><td class="money"><strong>{{ $reais($linha['padrao']) }}</strong></td><td class="money">{{ $reais($linha['volume']) }}</td><td class="money">{{ $reais($linha['atacado']) }}</td></tr>
+            <tr><td>{{ $linha['nome'] }}@if ($linha['resumo'] !== '')<br><span class="apoio">{{ $linha['resumo'] }}</span>@endif</td><td class="money"><strong>{{ $reais($linha['padrao']) }}</strong></td><td class="money">{{ $reais($linha['volume']) }}</td><td class="money">{{ $reais($linha['atacado']) }}</td></tr>
         @endforeach
     </tbody>
 </table>

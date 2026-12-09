@@ -540,7 +540,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
           <thead><tr><th>Taxa por pedido</th><th class="num">Padrão<br><small>1º ao {{ $escadaCartorio['divisas']['padrao'] }}º</small></th><th class="num">Volume<br><small>{{ $escadaCartorio['divisas']['padrao'] + 1 }}º ao {{ $escadaCartorio['divisas']['volume'] }}º</small></th><th class="num">Atacado<br><small>a partir do {{ $escadaCartorio['divisas']['volume'] + 1 }}º</small></th></tr></thead>
           <tbody>
             @foreach ($escadaCartorio['linhas'] as $linha)
-              <tr><td>{{ $linha['nome'] }}</td><td class="num">R$ {{ number_format($linha['padrao'], 2, ',', '.') }}</td><td class="num">R$ {{ number_format($linha['volume'], 2, ',', '.') }}</td><td class="num">R$ {{ number_format($linha['atacado'], 2, ',', '.') }}</td></tr>
+              <tr><td>{{ $linha['nome'] }}@if ($linha['resumo'] !== '')<br><small>{{ $linha['resumo'] }}</small>@endif</td><td class="num">R$ {{ number_format($linha['padrao'], 2, ',', '.') }}</td><td class="num">R$ {{ number_format($linha['volume'], 2, ',', '.') }}</td><td class="num">R$ {{ number_format($linha['atacado'], 2, ',', '.') }}</td></tr>
             @endforeach
           </tbody>
         </table>

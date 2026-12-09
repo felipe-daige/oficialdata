@@ -49,6 +49,26 @@ final class PrecoPrevistoOnr
     ];
 
     /**
+     * Família da taxa de uma fonte do cartório: a própria, nas quatro com taxa nas tabelas
+     * ({@see PrecoOnr::FONTES_COM_TAXA}); a mãe, nas demais do ONR. `null` = não é cartório, ou é
+     * consulta comum (CNIB). Fonte única das tabelas públicas por tipo (08/12/2026).
+     */
+    public static function familiaDe(string $chave): ?string
+    {
+        if (in_array($chave, PrecoOnr::FONTES_COM_TAXA, true)) {
+            return $chave;
+        }
+
+        return self::TAXA_DE[$chave][0] ?? null;
+    }
+
+    /** Certidão por tipo do RI Digital (ônus, vintenária, usucapião...): a tabela pública as conta juntas. */
+    public static function ehCertidaoPorTipo(string $chave): bool
+    {
+        return str_starts_with((string) (self::TAXA_DE[$chave][1] ?? ''), 'certidao_');
+    }
+
+    /**
      * `taxa` é o NOSSO preço (o que o card mostra); `cartorio` diz se há valor de cartório por cima, que
      * só se conhece depois do pedido. `a_partir_de` soma o menor valor medido, quando há medição.
      * `$aberta` = já à venda pela tela própria: o texto não promete o que ainda não existe.

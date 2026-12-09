@@ -42,3 +42,17 @@ it('a tabela de preços em PDF traz as faixas', function () {
     expect($texto)->toContain('Padrão')->toContain('Volume')->toContain('Atacado')->toContain('R$ 4,90')
         ->not->toContain('Integrador');
 });
+
+/** Uma fonte só para as três tabelas do cartório (Felipe, 08/12/2026): página, guia web e PDF. */
+it('as tabelas de cartório mostram os três tipos, sem lista escrita à mão', function () {
+    $limpo = fn (string $html) => preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(preg_replace('/<(script|style)\b.*?<\/\1>/s', '', $html))));
+    $pagina = $limpo($this->get('https://api.oficialdata.com.br/precos-por-volume')->assertOk()->getContent());
+    $guia = $limpo($this->get('https://api.oficialdata.com.br/guia')->assertOk()->getContent());
+    $pdf = $limpo(view('api_docs.precos-pdf', app(\App\Http\Controllers\Api\DocsController::class)->dadosPrecosPdf())->render());
+
+    foreach ([$pagina, $guia, $pdf] as $texto) {
+        expect($texto)->toContain('Pesquisas e visualização')->toContain('Certidões')->toContain('Cadeia dominial e protocolo')
+            ->toContain('Visualização de Matrícula');
+    }
+    expect($pagina)->not->toContain('seguem a linha da Pesquisa Prévia');
+});

@@ -7,6 +7,7 @@ use App\Services\Consultas\VolumeMensal;
 use App\Support\Consultas\EixoFranquia;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\DataBr;
+use App\Support\Onr\PrecoPrevistoOnr;
 
 /**
  * Preços do registro de imóveis na API, lidos pelo Guia das APIs ({@see GuiaApisPdf}) e pela página de
@@ -25,17 +26,17 @@ final class PrecosCartorioApi
      *
      * @return array{divisas: array{padrao: int, volume: int}, linhas: list<array{chave: string, nome: string, padrao: float, volume: float, atacado: float, escritorio: float}>}
      */
+    public const NOMES_FAMILIA = [
+        'pesquisa_previa_bens' => 'Pesquisa Prévia',
+        'registradores_matricula' => 'Visualização de Matrícula',
+        'registradores_certidao' => 'Certidão de Inteiro Teor',
+        PrecoOnr::CADEIA => 'Cadeia Dominial',
+    ];
+
     public function escadaCartorio(): array
     {
-        $nomes = [
-            'pesquisa_previa_bens' => 'Pesquisa Prévia',
-            'registradores_matricula' => 'Visualização de Matrícula',
-            'registradores_certidao' => 'Certidão de Inteiro Teor',
-            PrecoOnr::CADEIA => 'Cadeia Dominial',
-        ];
-
         $linhas = [];
-        foreach ($nomes as $chave => $nome) {
+        foreach (self::NOMES_FAMILIA as $chave => $nome) {
             $linhas[] = [
                 'chave' => $chave,
                 'nome' => $nome,
@@ -47,6 +48,62 @@ final class PrecosCartorioApi
         }
 
         return ['divisas' => VolumeMensal::divisas(EixoFranquia::VOLUME_CARTORIO), 'linhas' => $linhas];
+    }
+
+    /**
+     * As três linhas públicas da taxa de cartório, por tipo de serviço (Felipe, 08/12/2026): as 22
+     * APIs do ONR têm só três escadas. Cada linha diz quais APIs abertas segue, pela família que
+     * cobra ({@see PrecoPrevistoOnr::familiaDe}). Fonte única do guia em PDF, da página
+     * `/precos-por-volume`, do guia web e da tabela de preços em PDF.
+     */
+    public const TIPOS = [
+        'pesquisas' => ['nome' => 'Pesquisas e visualização', 'familias' => ['pesquisa_previa_bens', 'registradores_matricula']],
+        'certidoes' => ['nome' => 'Certidões', 'familias' => ['registradores_certidao']],
+        'cadeia' => ['nome' => 'Cadeia dominial e protocolo', 'familias' => [PrecoOnr::CADEIA]],
+    ];
+
+    /**
+     * @return array{divisas: array{padrao: int, volume: int}, linhas: list<array{chave: string, nome: string, padrao: float, volume: float, atacado: float, slugs: list<string>, resumo: string}>}
+     */
+    public function linhasPorTipo(): array
+    {
+        $porFamilia = [];
+        foreach (app(CatalogoApisProprias::class)->publicas() as $spec) {
+            $chave = (string) $spec->chaveFonte();
+            $familia = $spec->integravel() ? PrecoPrevistoOnr::familiaDe($chave) : null;
+            if ($familia !== null) {
+                $porFamilia[$familia][] = ['slug' => $spec->slug(), 'nome' => $spec->nome(), 'por_tipo' => PrecoPrevistoOnr::ehCertidaoPorTipo($chave)];
+            }
+        }
+
+        $escada = fn (string $f): array => array_map(fn ($faixa) => (float) PrecoOnr::taxaDaFaixa($f, $faixa), ['padrao' => 'padrao', 'volume' => 'volume', 'atacado' => 'atacado']);
+        $linhas = [];
+        foreach (self::TIPOS as $chave => $tipo) {
+            // Família com preço diferente das irmãs vira linha própria: a tabela nunca esconde preço.
+            $grupos = count(array_unique(array_map(fn ($f) => serialize($escada($f)), $tipo['familias']))) === 1
+                ? [[$chave, $tipo['nome'], $tipo['familias']]]
+                : array_map(fn ($f) => [$f, self::NOMES_FAMILIA[$f], [$f]], $tipo['familias']);
+            foreach ($grupos as [$id, $nome, $familias]) {
+                $apis = array_merge(...array_map(fn ($f) => $porFamilia[$f] ?? [], $familias));
+                $nomes = array_column(array_filter($apis, fn ($a) => ! $a['por_tipo']), 'nome');
+                $porTipo = count(array_filter($apis, fn ($a) => $a['por_tipo']));
+                if ($porTipo > 0) {
+                    $nomes[] = $porTipo.($porTipo === 1 ? ' certidão por tipo' : ' certidões por tipo');
+                }
+                $linhas[] = ['chave' => $id, 'nome' => $nome] + $escada($familias[0])
+                    + ['slugs' => array_column($apis, 'slug'), 'resumo' => self::juntar($nomes)];
+            }
+        }
+
+        return ['divisas' => VolumeMensal::divisas(EixoFranquia::VOLUME_CARTORIO), 'linhas' => $linhas];
+    }
+
+    /** "A, B e C". */
+    private static function juntar(array $nomes): string
+    {
+        $ultimo = array_pop($nomes);
+
+        return $nomes === [] ? (string) $ultimo : implode(', ', $nomes).' e '.$ultimo;
     }
 
     /** Taxa total no mês para N atos de uma família, marginal pela escada. */
