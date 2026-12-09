@@ -1,6 +1,6 @@
 ---
-status: em-andamento
-atualizado: 2026-11-05
+status: concluido
+atualizado: 2026-12-09
 owner: OficialData
 tags: [provedor, sefaz-al, cnd-estadual, piloto]
 ---
@@ -162,3 +162,17 @@ emissão; gasto externo incrementalR$0 e limite anterior preservado. Emissor nã
 
 Provas locais em `assets-privados/sefaz-sp-dedicado-se-certificado-20261105`, manifestoSHA256
 `cf791a64d77f6f36f6bf38bfd70bde07c4220b03b457a608326eac855f22d8f1`.
+
+
+## 2026-12-09 — robô autônomo e abertura
+
+Captcha total: 9 tarefas × US$ 0,006 = US$ 0,054. Emissão R$ 0. Todas pelo `RpaClient` (`rpa-cjf:3027`).
+
+| Hora (SP) | Alvo | Resultado |
+|---|---|---|
+| 13h04 | CNPJ da casa | sem emissão: grade "rodas" certa, rodada 2 lida como animada (1 tarefa) |
+| 13h08 | CNPJ da casa | token nativo, `validaHcaptcha` 200 `success:false`, guarda antiga bloqueou (3 tarefas) |
+| 13h16 | CNPJ da casa | **SUCESSO** depois da decisão de seguir o portal: PDF vigente de 03/11 (2 tarefas, 90 s) |
+| 13h18 | CPF do dono | sem emissão: foto da grade mudou durante a classificação (1 tarefa) |
+| 13h24 | CPF do dono | **SUCESSO** com grade comparada pelo DOM: A0FD-F261-94FD-465C (2 tarefas, 77 s) |
+

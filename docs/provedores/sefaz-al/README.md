@@ -1,13 +1,33 @@
 ---
-status: em-andamento
-atualizado: 2026-11-05
+status: concluido
+atualizado: 2026-12-09
 owner: OficialData
-tags: [provedor, sefaz-al, cnd-estadual, piloto]
+tags: [provedor, sefaz-al, cnd-estadual, robo-proprio]
 ---
 
-# SEFAZ-AL — job integrado; nova entrega funcional ainda pendente
+# SEFAZ-AL: CND estadual própria, aberta para CNPJ e CPF em 09/12/2026
 
 [Origens](../origens.md) · [Matriz estadual](../sefaz-estaduais/portais-uf.md)
+
+## Estado atual (09/12/2026)
+
+**Aberta** (gate `cnd_estadual_direta_al`, tela e API `cnd-estadual-al`). Robô em `rpa-cjf:3027`, unit
+`oficialdata-sefaz-al`, chave do 2Captcha em `/etc/oficialdata-sefaz-al.env` (root:600).
+
+- hCaptcha resolvido na nossa aba: o 2Captcha só aponta onde clicar (GridTask na grade, CoordinatesTask no
+  canvas, ~US$ 0,006 cada). Grade comparada pelo DOM antes do clique; canvas fora do censo não paga.
+- Até 4 tarefas e 3 sessões por pedido, nunca depois do POST emissor. Autorização autônoma por pedido com
+  teto mensal (`RPA_SEFAZ_AL_TETO_USD_MES`, padrão US$ 5, livro `/estado/sefaz-al-api/autonomo-livro.jsonl`).
+- **Validação segue o portal (decisão do Felipe, 09/12):** o `validaHcaptcha` responde `success:false` até
+  para o token do próprio widget, e o site libera Emitir assim mesmo. Basta HTTP 200 com JSON; o `success`
+  fica registrado. Isto substitui a "Regra vigente" de 04/11 mais abaixo.
+- Corpo do POST: `{numeroDocumento, tipoDocumento: CNPJ|CPF}` (bundle de 09/12). Recusa da origem vira
+  `AL_NAO_EMITIU` (fatal, sem cobrança, mensagem da origem); falha sem POST emissor vira fatal sem cobrança.
+- O portal devolve a certidão **vigente** enquanto vale: o CNPJ da casa recebeu o mesmo PDF de 03/11.
+- Provas pelo `RpaClient` em 09/12: CNPJ da casa (56AC-A0C2-B761-49C4, vigente) e CPF do dono
+  (A0FD-F261-94FD-465C, válida até 07/02/2027), conferidas pelo provider. Ledger em [smokes](smokes.md).
+
+As seções abaixo são o histórico do piloto (03 a 05/11).
 
 ## Documentos neste diretório
 
