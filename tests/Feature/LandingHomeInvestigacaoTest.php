@@ -53,29 +53,40 @@ it('abre com investigação, duas saídas e a rede de exemplo', function () {
         ->not->toContain('data-home-orbita', '529.982.247-25');
 });
 
-it('mostra as seis categorias na ordem', function () {
+it('mostra as seis categorias como seletor, com duas linhas de etiquetas e um exemplo', function () {
+    // Seletor no estilo stories (Felipe, 09/12/2026): 6 abas; cada painel com 6 a 9 etiquetas
+    // (duas linhas) e um resultado de exemplo. Sem JS os seis painéis aparecem em sequência.
     $html = $this->get('/')->assertOk()->getContent();
     $xpath = homeInvestigacaoXpath($html);
 
-    expect(homeInvestigacaoTexto($xpath->query('//section[@id="descobre"]//h2')->item(0)))->toBe('O que você descobre');
-    $titulos = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//section[@id="descobre"]//article//h3')));
-    expect($titulos)->toBe(['Pessoas', 'Empresas', 'Imóveis', 'Veículos', 'Jurídico', 'Dívidas e restrições']);
+    expect(homeInvestigacaoTexto($xpath->query('//section[@id="descobre"]//h2')->item(0)))->toBe('O que você descobre')
+        ->and(homeInvestigacaoTexto($xpath->query('//section[@id="descobre"]//h2/following-sibling::p')->item(0)))->toBe('Escolha um assunto. Nos planos, as consultas do dia são de graça.');
 
-    // Cards enxutos (Felipe, 09/12/2026: "muito texto"): título + até 4 palavras-chave, sem frase de uso.
-    $dividas = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//*[@id="cat-dividas"]//ul[contains(@class, "consultas-home__chaves")]/li')));
-    expect($dividas)->toBe(['Protestos', 'Dívida ativa', 'CADIN', 'Sanções'])
-        ->and($xpath->query('//section[@id="descobre"]//*[contains(@class, "consultas-home__uso")]')->length)->toBe(0);
-    foreach ($xpath->query('//section[@id="descobre"]//article') as $card) {
-        $itens = $xpath->query('.//ul[contains(@class, "consultas-home__chaves")]/li', $card);
-        expect($itens->length)->toBeGreaterThan(0)->toBeLessThanOrEqual(4);
-        foreach ($itens as $item) {
-            expect(mb_strlen(homeInvestigacaoTexto($item)))->toBeLessThanOrEqual(18);
-        }
+    $abas = $xpath->query('//section[@id="descobre"]//*[@role="tablist"]//button[@role="tab"]');
+    expect(array_map(homeInvestigacaoTexto(...), iterator_to_array($abas)))
+        ->toBe(['Pessoas', 'Empresas', 'Imóveis', 'Veículos', 'Jurídico', 'Dívidas e restrições']);
+
+    $ids = ['cat-pessoas', 'cat-empresas', 'cat-imoveis', 'cat-veiculos', 'cat-juridico', 'cat-dividas'];
+    foreach ($ids as $k => $id) {
+        $aba = $abas->item($k);
+        $painel = $xpath->query('//section[@id="descobre"]//*[@role="tabpanel"][@id="'.$id.'"]')->item(0);
+        expect($painel)->not->toBeNull()
+            ->and($aba->getAttribute('aria-controls'))->toBe($id)
+            ->and($aba->getAttribute('aria-selected'))->toBe($k === 0 ? 'true' : 'false')
+            ->and($painel->hasAttribute('data-inativo'))->toBe($k !== 0);
+        $chips = $xpath->query('.//ul[contains(@class, "descobre__chips")]/li', $painel);
+        expect($chips->length)->toBeGreaterThanOrEqual(6)->toBeLessThanOrEqual(9);
+        $exemplo = $xpath->query('.//*[@data-descobre-exemplo]', $painel)->item(0);
+        expect(homeInvestigacaoTexto($exemplo))->toContain('Exemplo')
+            ->and($xpath->query('.//*[@data-descobre-linha]', $exemplo)->length)->toBe(4)
+            ->and($xpath->query('.//a[@href="#consulta-agora"]', $painel)->length)->toBe(1);
     }
+
+    $dividas = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//*[@id="cat-dividas"]//ul[contains(@class, "descobre__chips")]/li')));
+    expect($dividas)->toContain('Protestos', 'Dívida ativa da União', 'CADIN', 'Sanções');
     expect($xpath->query('//*[@id="cat-imoveis"]//a[@href="'.route('solucoes.ferramenta', ['ferramenta' => 'imoveis']).'"]')->length)->toBe(1)
         ->and($xpath->query('//section[@id="descobre"]//*[@data-abrir="modal-catalogo"][contains(normalize-space(.), "Ver o catálogo completo")]')->length)->toBe(1)
-        ->and(substr_count($html, 'Mais de 300 fontes'))->toBe(1)
-        ->and(homeInvestigacaoTexto($xpath->query('//section[@id="descobre"]//h2/following-sibling::p')->item(0)))->toBe('Mais de 300 fontes. Nos planos, as consultas do dia são de graça.');
+        ->and($html)->not->toContain('529.982.247-25');
 });
 
 it('esconde o item cuja fonte saiu do catálogo', function () {
@@ -88,9 +99,9 @@ it('esconde o item cuja fonte saiu do catálogo', function () {
     \Illuminate\Support\Facades\Cache::put('landing_resumo_fontes_v4_cards', $semCeis, 900);
 
     $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
-    $card = $xpath->query('//*[@id="cat-dividas"]')->item(0);
-    expect($xpath->query('.//li', $card)->length)->toBe(3)
-        ->and(homeInvestigacaoTexto($card))->not->toContain('Sanções');
+    $chips = $xpath->query('//*[@id="cat-dividas"]//ul[contains(@class, "descobre__chips")]/li');
+    expect($chips->length)->toBe(7)
+        ->and(array_map(homeInvestigacaoTexto(...), iterator_to_array($chips)))->not->toContain('Sanções');
 });
 
 it('tem uma consulta só, sem chips', function () {
@@ -199,5 +210,5 @@ it('anuncia investigação no título e no menu', function () {
 it('para o card da categoria abaixo do cabeçalho fixo ao vir do menu', function () {
     // O menu leva a /#cat-*; sem margem de rolagem o título do card some sob o cabeçalho (72 px).
     $css = file_get_contents(public_path('css/home-topo.css'));
-    expect($css)->toMatch('/\.consultas-home__card\s*\{[^}]*scroll-margin-top:\s*(9[0-9]|1[0-9]{2})px/');
+    expect($css)->toMatch('/\.descobre__painel\s*\{[^}]*scroll-margin-top:\s*(8[0-9]|9[0-9]|1[0-9]{2})px/');
 });

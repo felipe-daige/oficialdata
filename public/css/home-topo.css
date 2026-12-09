@@ -136,25 +136,78 @@
 .home-live .od-fecho .od-fecho__cta--contorno { background: transparent; border-color: #5b7aa3; box-shadow: none; }
 .home-live .od-fecho .od-fecho__cta--contorno:hover { background: transparent; border-color: #ffffff; }
 .home-live .od-home-offer__top h3 { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.25; letter-spacing: -.025em; color: var(--card-ink); }
-.home-live .consultas-home__card { scroll-margin-top: 96px; }
-.home-live :is(#descobre, #consulta-agora, #como-funciona, #para-quem, #planos, #api, #duvidas) { scroll-margin-top: 80px; }
+.home-live :is(#consulta-agora, #como-funciona, #para-quem, #planos, #api, #duvidas) { scroll-margin-top: 80px; }
 
-/* ---------- "O que você descobre" enxuto (09/12/2026: menos texto, menos largura) ---------- */
-.home-live .consultas-home { padding-block: 56px 28px; }
-.home-live .consultas-home .sec__head { margin-bottom: 24px; }
-.home-live .consultas-home .sec__head h2 { font-size: clamp(28px, 3vw, 38px); }
-.home-live .consultas-home__lista { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 12px; }
-@media (min-width: 900px) { .home-live .consultas-home__lista { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1200px) { .home-live .consultas-home__lista { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-.home-live .consultas-home__card { padding: 18px 18px 20px; border-radius: 18px; }
-.home-live .consultas-home__cab { align-items: flex-start; gap: 10px; padding-bottom: 0; margin-bottom: 12px; }
-.home-live .consultas-home__cab::after { display: none; }
-.home-live .consultas-home__cab svg { width: 20px; height: 20px; margin-top: 1px; }
-.home-live .consultas-home h3 { font-size: 17px; line-height: 1.25; }
-.home-live .consultas-home__card ul.consultas-home__chaves { display: grid; gap: 4px; }
-.home-live .consultas-home__card .consultas-home__chaves li { display: block; font-size: 14px; line-height: 1.4; color: var(--muted); }
-.home-live .consultas-home__link { padding-top: 12px; font-size: 14px; }
-.home-live .consultas-home__catalogo { margin-top: 18px; }
-@media (max-width: 640px) { .home-live .consultas-home__card { padding: 16px; border-radius: 16px; } }
 /* Toda a home na mesma largura do topo (09/12/2026: "muito largo" no monitor grande). */
 .home-live .wrap { max-width: 1280px; }
+
+/* ---------- O que você descobre: seletor no estilo stories (09/12/2026) ---------- */
+.home-live .descobre { --d-fundo: #0b1526; --d-texto: #dce6f5; --d-apagado: #9fb0c8; --d-linha: #24344f; --d-chip: #122139; --d-chip-borda: #2c3f5e; --d-acento: #4d8dff; padding: 72px 0 80px; color: var(--d-texto); background: var(--d-fundo); }
+.home-live .descobre, .home-live .descobre__painel { scroll-margin-top: 88px; }
+.home-live .descobre__cab { text-align: center; }
+.home-live .descobre__cab h2 { font-size: clamp(30px, 3.4vw, 46px); font-weight: 800; letter-spacing: -.03em; color: #ffffff; }
+.home-live .descobre__cab p { margin-top: 8px; font-size: 17px; color: var(--d-apagado); }
+.home-live .descobre__abas { display: flex; justify-content: center; gap: 8px; margin: 36px auto 0; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+.home-live .descobre__abas::-webkit-scrollbar { display: none; }
+.home-live .descobre__aba { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 112px; padding: 0; border: 0; background: none; font: inherit; color: var(--d-apagado); cursor: pointer; }
+.home-live .descobre__anel { position: relative; display: grid; place-items: center; width: 80px; height: 80px; }
+.home-live .descobre__anel > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.home-live .descobre__trilho { fill: none; stroke: var(--d-linha); stroke-width: 3; }
+.home-live .descobre__progresso { fill: none; stroke: transparent; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.home-live .descobre__aba[aria-selected="true"] .descobre__progresso { stroke: var(--d-acento); stroke-dashoffset: 0; }
+.home-live .descobre__aba.is-girando .descobre__progresso { animation: descobre-anel 5s linear forwards; }
+.home-live .descobre__miolo { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 999px; color: var(--d-apagado); background: #142540; transition: transform .2s, background-color .2s, color .2s; }
+.home-live .descobre__miolo svg { width: 28px; height: 28px; }
+.home-live .descobre__aba:hover .descobre__miolo { transform: scale(1.06); }
+.home-live .descobre__aba[aria-selected="true"] .descobre__miolo { color: #ffffff; background: #1d5fd6; }
+.home-live .descobre__nome { font-size: 14px; font-weight: 600; line-height: 1.25; text-align: center; }
+.home-live .descobre__aba[aria-selected="true"] .descobre__nome { color: #ffffff; }
+.home-live .descobre__aba:focus-visible { outline: none; }
+.home-live .descobre__aba:focus-visible .descobre__miolo { outline: 3px solid #9cc2ff; outline-offset: 4px; }
+.home-live .descobre__painel { display: flex; flex-wrap: wrap; align-items: center; gap: 40px; margin-top: 40px; }
+.home-live .descobre[data-pronto] .descobre__painel[data-inativo] { display: none; }
+.home-live .descobre:not([data-pronto]) .descobre__painel + .descobre__painel { padding-top: 40px; border-top: 1px solid var(--d-linha); }
+.home-live .descobre__texto { flex: 1 1 440px; min-width: 0; }
+.home-live .descobre__texto h3 { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--d-acento); }
+.home-live .descobre__frase { margin-top: 10px; font-size: clamp(30px, 3.4vw, 46px); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; color: #ffffff; }
+.home-live .descobre__chips { display: flex; flex-wrap: wrap; gap: 8px; max-width: 580px; margin: 24px 0 0; padding: 0; list-style: none; }
+.home-live .descobre__chips li { padding: 8px 14px; border: 1px solid var(--d-chip-borda); border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--d-texto); background: var(--d-chip); }
+.home-live .descobre__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 30px; }
+.home-live .descobre__cta { min-height: 52px; padding: 0 26px; border-radius: 12px; font-weight: 700; color: #0d1c30; background: #ffffff; }
+.home-live .descobre__cta:hover { color: #0d1c30; background: #e9f0f9; }
+.home-live .descobre__cta:focus-visible, .home-live .descobre__link:focus-visible { outline: 3px solid #9cc2ff; outline-offset: 3px; }
+.home-live .descobre__link { font-weight: 600; color: #9cc2ff; text-decoration: underline; text-underline-offset: 3px; }
+.home-live .descobre__exemplo { flex: 1 1 400px; min-width: 0; max-width: 500px; margin-left: auto; overflow: hidden; border-radius: 22px; color: #37465a; background: #ffffff; box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 30px 80px -30px rgba(77, 141, 255, .55); }
+.home-live .descobre__carga { height: 3px; background: #eef2f7; }
+.home-live .descobre__carga i { display: block; width: 100%; height: 100%; background: #1d5fd6; }
+.home-live .descobre__ex-cab { display: flex; align-items: center; gap: 14px; padding: 18px 22px; border-bottom: 1px solid #eef2f7; }
+.home-live .descobre__ex-cab > div { flex: 1; min-width: 0; }
+.home-live .descobre__ex-icone { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: #1e4679; background: #e9f0f9; }
+.home-live .descobre__ex-icone svg { width: 22px; height: 22px; }
+.home-live .descobre__ex-titulo { font-size: 17px; font-weight: 700; color: #0d1c30; }
+.home-live .descobre__ex-sub { font-size: 13px; color: #5d6c81; }
+.home-live .descobre__ex-selo { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5d6c81; }
+.home-live .descobre__linha { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 22px; border-bottom: 1px solid #f1f4f8; font-size: 15px; color: #37465a; }
+.home-live .descobre__valor { padding: 5px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.home-live .descobre__valor--ok { color: #0f766e; background: #e3f4f1; }
+.home-live .descobre__valor--w { color: #b4410f; background: #fdeee6; }
+.home-live .descobre__valor--n { color: #0d1c30; background: #eef2f7; }
+.home-live .descobre__ex-rodape { padding: 12px 22px; font-size: 12px; color: #5d6c81; background: #fbfcfe; }
+.home-live .descobre .descobre__catalogo { display: flex; justify-content: center; margin-top: 36px; color: #9cc2ff; }
+@media (max-width: 699px) {
+  .home-live .descobre { padding: 56px 0 64px; }
+  .home-live .descobre__abas { justify-content: flex-start; }
+  .home-live .descobre__aba { width: 88px; }
+  .home-live .descobre__anel { width: 68px; height: 68px; }
+  .home-live .descobre__miolo { width: 54px; height: 54px; }
+  .home-live .descobre__painel { gap: 28px; margin-top: 28px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-live .descobre[data-pronto] .descobre__painel:not([data-inativo]) :is(.descobre__texto, .descobre__exemplo) { animation: descobre-entra .45s ease both; }
+  .home-live .descobre[data-pronto] .descobre__painel:not([data-inativo]) .descobre__exemplo { animation-delay: .1s; }
+  .home-live .descobre[data-pronto] .descobre__painel:not([data-inativo]) .descobre__carga i { animation: descobre-carga .9s ease-out both; }
+  .home-live .descobre[data-pronto] .descobre__painel:not([data-inativo]) .descobre__linha { animation: descobre-entra .4s ease both; animation-delay: var(--atraso, 0s); }
+}
+@keyframes descobre-anel { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes descobre-entra { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes descobre-carga { from { width: 0; } to { width: 100%; } }
