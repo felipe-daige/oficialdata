@@ -149,3 +149,7 @@ pendente. Evidências127Node da rodada no pacote
 - 09/12/2026, 10h04–10h06 — CNPJ da casa, release temporária no `rpa-cjf`: 1ª tentativa
   `SC_ATO_INDETERMINADO_CONFERIR_CHECKPOINT` (GridTask criada, consulta ao 2Captcha ilegível, sem POST);
   2ª, com o leitor tolerante, negativa nova emitida (`emissao_nova: true`), 1 tarefa, US$ 0,006, 30 s.
+- 09/12/2026, 10h42 — Primeiro pedido pelo atendente 3024 (release `508ba903`, autônomo): GridTask 4×4
+  classificada (US$ 0,006), reCAPTCHA respondeu "Tente novamente" e o resolvedor parou na 1ª recusa, sem
+  POST. Correção: com rodada autorizada sobrando (máx. 2), lê o desafio novo. 10h44, autônomo com a correção
+  em release temporária: negativa nova em 24 s, 1 tarefa. Total SC no dia: 4 tarefas, US$ 0,024.

@@ -39,10 +39,15 @@ test('SC fluxo do widget usa classificador automático da mesma imagem e confirm
  assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(r.modo, 'MODELO_LOCAL_AUTOMATICO');assert.equal(f.cliques(), 1);
  assert.ok(eventos.some(([t]) => t === 'CLASSIFICACAO_AUTOMATICA'));assert.ok(!eventos.some(([t]) => t === 'CLASSIFICACAO_ASSISTIDA'));
 });
-test('SC recusa visual interrompe sem classificar outra rodada nem ampliar tentativas', async () => {
+test('SC recusa visual usa só a rodada autorizada que sobra e nunca passa de duas', async () => {
  const f = pagina({ token: false });let n = 0;const classificar = await criarVisaoSc({ executar: async () => { n++;return { largura: 300, altura: 300, deteccoes: [{ classe: 9, score: .9, caixa: [10, 10, 30, 50] }] }; } });
- const r = await resolverNativoSc(f.page, { classificar, registrar: async () => {} });
- assert.equal(r.estado, 'DESAFIO_SC_RECUSADO_SEM_REPETICAO');assert.equal(n, 1);
+ const eventos = [];
+ const r = await resolverNativoSc(f.page, { classificar, registrar: async t => eventos.push(t), esperaNovaRodadaMs: 0 });
+ assert.equal(r.estado, 'DESAFIO_SC_RECUSADO_SEM_REPETICAO');assert.equal(n, 2);
+ assert.equal(eventos.filter(t => t === 'NOVA_RODADA_APOS_RECUSA').length, 1);
+ const g = pagina({ token: false });let m = 0;const um = await criarVisaoSc({ executar: async () => { m++;return { largura: 300, altura: 300, deteccoes: [{ classe: 9, score: .9, caixa: [10, 10, 30, 50] }] }; } });
+ assert.equal((await resolverNativoSc(g.page, { classificar: um, registrar: async () => {}, limiteRodadas: 1, esperaNovaRodadaMs: 0 })).estado, 'DESAFIO_SC_RECUSADO_SEM_REPETICAO');
+ assert.equal(m, 1);
 });
 test('SC imagem alterada antes do clique ou resposta sem confiança não envia seleção', async () => {
  const f = pagina({ mudou: true }), classificar = await criarVisaoSc({ executar: async () => ({ largura: 300, altura: 300,

@@ -1,7 +1,7 @@
 /** Widget nativo e classificador escolhido na mesma sessão; sem token externo ou refresh. */
 import { createHash } from 'node:crypto';
 const hash = b => createHash('sha256').update(b).digest('hex');
-export async function resolverNativoSc(page, { registrar, classificar, limiteRodadas = 2 } = {}) {
+export async function resolverNativoSc(page, { registrar, classificar, limiteRodadas = 2, esperaNovaRodadaMs = 2500 } = {}) {
   let gastos = { custo_externo_reais: 0 };
   const temToken = () => page.evaluate(() => (document.querySelector('[name="g-recaptcha-response"]')?.value.length ?? 0) > 20);
   const anchor = page.frames().find(f => f.url().includes('/recaptcha/') && f.url().includes('/anchor'));
@@ -65,7 +65,14 @@ export async function resolverNativoSc(page, { registrar, classificar, limiteRod
       .filter(e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e);return r.width && r.height && s.visibility !== 'hidden' && s.display !== 'none'; })
       .map(e => e.innerText).join(' ').slice(0, 500));
     await registrar('RETORNO_DESAFIO', { rodada, token_presente: false, recusa_visivel: recusa });
-    if (recusa) return { estado: 'DESAFIO_SC_RECUSADO_SEM_REPETICAO', ...gastos };
+    if (recusa) {
+      if (rodada >= Math.min(limiteRodadas, 2)) return { estado: 'DESAFIO_SC_RECUSADO_SEM_REPETICAO', ...gastos };
+      // 09/12/2026: depois de "Tente novamente" o reCAPTCHA troca o desafio na mesma janela. Com rodada
+      // autorizada sobrando (no máximo 2), a seguinte lê o desafio novo do zero; antes a 1ª recusa encerrava.
+      await registrar('NOVA_RODADA_APOS_RECUSA', { rodada });
+      await new Promise(r => setTimeout(r, esperaNovaRodadaMs));
+      continue;
+    }
   }
   return { estado: 'LIMITE_VISUAL_SEM_TOKEN', ...gastos };
 }
