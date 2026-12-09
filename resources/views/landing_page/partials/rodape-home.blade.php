@@ -16,7 +16,6 @@
             <a href="/solucoes/advogados">Advocacia</a>
             <a href="/precos">Preços</a>
             <a href="/conteudos">Conteúdos</a>
-            <a href="/solucoes/contadores">Contabilidade</a>
             <a href="/solucoes/imobiliarias">Imobiliárias</a>
             <a href="{{ route('agendar') }}">Falar com especialista</a>
         </nav>

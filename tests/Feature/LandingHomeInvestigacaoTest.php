@@ -151,15 +151,26 @@ it('explica em três passos e fala com quatro públicos', function () {
         ->and($faixa->nodeName)->not->toBe('section')
         ->and($xpath->query('following-sibling::*[1][@id="para-quem"]', $topo)->length)->toBe(1)
         ->and(homeInvestigacaoTexto($faixa))->toContain('Feita para quem precisa decidir');
-    $links = $xpath->query('.//a[@data-publico]', $faixa);
+    // Letreiro (09/12/2026): oito públicos, sem contabilidade (Felipe desvinculou o contador da vitrine).
+    // A segunda cópia da lista existe só para o loop e fica fora do leitor de tela e do Tab.
+    $links = $xpath->query('.//*[@data-faixa-lista][not(@aria-hidden)]//a[@data-publico]', $faixa);
+    $home = route('home');
     $esperado = [
         ['Advocacia', route('solucoes.vertical', ['vertical' => 'advogados'])],
         ['Imobiliárias', route('solucoes.vertical', ['vertical' => 'imobiliarias'])],
         ['Crédito e cobrança', route('solucoes.ferramenta', ['ferramenta' => 'investigacao'])],
+        ['Bancos e fintechs', route('solucoes.ferramenta', ['ferramenta' => 'investigacao'])],
         ['Empresas e consultorias', route('solucoes.ferramenta', ['ferramenta' => 'relatorios'])],
+        ['Mercado automotivo', $home.'#cat-veiculos'],
+        ['Construtoras', $home.'#cat-imoveis'],
+        ['Licitações', $home.'#cat-empresas'],
     ];
-    expect(array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($links)))->toBe($esperado)
-        ->and($xpath->query('.//a[@href="'.route('solucoes.vertical', ['vertical' => 'contadores']).'"]', $faixa)->length)->toBe(1)
+    expect(array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($links)))->toBe($esperado);
+    foreach ($xpath->query('.//*[@data-faixa-lista][@aria-hidden="true"]//a', $faixa) as $copia) {
+        expect($copia->getAttribute('tabindex'))->toBe('-1');
+    }
+    expect(homeInvestigacaoTexto($faixa))->not->toContain('contador', 'Contabilidade')
+        ->and($xpath->query('.//a[contains(@href, "contadores")]', $faixa)->length)->toBe(0)
         ->and($xpath->query('//section[@id="para-quem"]')->length)->toBe(0)
         ->and($xpath->query('//li[@class="publico"]')->length)->toBe(0);
 });
@@ -206,7 +217,8 @@ it('anuncia investigação no título e no menu', function () {
         fn ($a) => $a->getAttribute('href'),
         iterator_to_array($xpath->query('.//*[@data-menu-para-quem]//a', $menu)),
     );
-    expect($verticais)->toBe(['/solucoes/advogados', '/solucoes/imobiliarias', '/solucoes/contadores']);
+    // Contabilidade desvinculada da vitrine (09/12/2026): o contador sai do menu "Para quem".
+    expect($verticais)->toBe(['/solucoes/advogados', '/solucoes/imobiliarias']);
 });
 
 it('para o card da categoria abaixo do cabeçalho fixo ao vir do menu', function () {

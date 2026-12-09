@@ -34,8 +34,9 @@ it('apresenta a camada operacional para contadores e advogados sem se vender com
     // Desde 09/12/2026 o bloco é a faixa "Feita para quem precisa decidir"; as ferramentas moram no rodapé.
     $this->get('/inicio')
         ->assertOk()
-        ->assertSee('Feita para quem precisa decidir')
-        ->assertSee('Contabilidade')
+        ->assertSeeText('Feita para quem precisa decidir')
+        ->assertDontSee('É contador?')
+        ->assertDontSee('>Contabilidade</a>', false)
         ->assertSee('Advocacia')
         ->assertSee('Rotina do escritório')
         ->assertSee('Relatórios e dossiês')
