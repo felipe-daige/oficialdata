@@ -17,7 +17,7 @@
         'pesquisa-qualificada' => 'Para confirmar imóveis nos cartórios escolhidos.',
         'certidao-iptu' => 'Para saber se o IPTU do imóvel está em dia.',
     ];
-    [$porPessoa, $doImovel] = collect($documentos)->partition(fn (array $d) => in_array($d['campos'], ['pessoa', 'qualificada'], true));
+    [$porPessoa, $doImovel] = collect($documentos)->partition(fn (array $d) => in_array($d['campos'], ['pessoa', 'nacional', 'qualificada'], true));
 @endphp
 
 @section('conteudo')

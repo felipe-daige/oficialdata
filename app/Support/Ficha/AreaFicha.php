@@ -120,7 +120,8 @@ class AreaFicha
         $meu = $quemVe !== null && ($p->autor_user_id === $quemVe->id || ($p->autor_user_id === null && $p->user_id === $quemVe->id));
         // Certidão por tipo: o cartório e a cidade estão em `certidao`, e a matrícula só quando é a forma de pedir.
         $cert = isset($d['certidao']) ? (array) $d['certidao'] : null;
-        $uf = $bens ? implode(', ', (array) ($d['ufs'] ?? [])) : (string) (data_get($d, 'imovel.uf') ?? $cert['uf'] ?? $d['uf'] ?? '');
+        // Busca de bens e pesquisa prévia no Brasil inteiro: vários estados.
+        $uf = $bens || isset($d['ufs']) ? implode(', ', (array) ($d['ufs'] ?? [])) : (string) (data_get($d, 'imovel.uf') ?? $cert['uf'] ?? $d['uf'] ?? '');
         // Pesquisa qualificada: por pessoa, mas numa cidade e nos cartórios escolhidos (`qualificada`).
         $qual = isset($d['qualificada']) ? (array) $d['qualificada'] : null;
         $cidade = $porPessoa && $qual === null ? '' : trim(($qual['municipio'] ?? $cert['municipio'] ?? data_get($d, 'imovel.municipio')).', '.$uf, ', ');
@@ -738,7 +739,7 @@ class AreaFicha
         $d = (array) $p->dados;
 
         return match (true) {
-            ($d['tipo'] ?? null) === 'bens' => implode(', ', (array) ($d['ufs'] ?? [])),
+            ($d['tipo'] ?? null) === 'bens', isset($d['pessoa'], $d['ufs']) => implode(', ', (array) ($d['ufs'] ?? [])),
             isset($d['pessoa']) => (string) ($d['uf'] ?? ''),
             isset($d['certidao']) => (string) ($d['certidao']['campos']['matricula'] ?? $d['certidao']['uf'] ?? ''),
             isset($d['iptu']) => (string) ($d['iptu']['inscricao'] ?? ''),

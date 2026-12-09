@@ -251,6 +251,10 @@ class MotorApi implements MotorRelatorios
             return ['documento/pesquisa-qualificada', ['documento' => $pedido['pessoa']['documento'], 'nome' => $pedido['pessoa']['nome'], 'uf' => $pedido['uf'],
                 'municipio' => $pedido['qualificada']['municipio'], 'cartorios' => array_map('intval', (array) $pedido['qualificada']['cartorios'])]];
         }
+        if ($doc === 'pesquisa-nacional') {
+            return ['documento/pesquisa-nacional', ['documento' => $pedido['pessoa']['documento'], 'nome' => $pedido['pessoa']['nome'],
+                'finalidade' => $pedido['pessoa']['finalidade'], 'ufs' => array_values((array) $pedido['ufs'])]];
+        }
         if ($doc === 'certidao-iptu') {
             return ['documento/certidao-iptu', ['imovel' => ['prefeitura' => $pedido['iptu']['prefeitura'], 'inscricao' => $pedido['iptu']['inscricao']],
                 'proprietario' => (array) $pedido['proprietario']]];

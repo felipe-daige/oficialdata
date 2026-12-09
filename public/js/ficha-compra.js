@@ -70,7 +70,8 @@
                 nota.textContent = 'Preço fechado. A prefeitura não cobra taxa.';
                 return;
             }
-            var ufs = r.bens ? Array.prototype.map.call(form.querySelectorAll('input[name="ufs[]"]:checked'), function (i) { return i.value; })
+            // Busca de bens e pesquisa prévia no Brasil inteiro: os estados marcados.
+            var ufs = r.bens || r.multiUf ? Array.prototype.map.call(form.querySelectorAll('input[name="ufs[]"]:checked'), function (i) { return i.value; })
                 : [(form.querySelector('[name="' + (r.campoUf || 'imovel[uf]') + '"]') || {}).value].filter(Boolean);
             // Kit da escritura: cada vendedor além do primeiro soma `extra` à nossa parte.
             var extras = r.kit ? Math.max(0, form.querySelectorAll('[data-vendedor]').length - 1) : 0;
@@ -84,7 +85,7 @@
             if (extras > 0) l.push([extras === 1 ? '1 vendedor a mais' : extras + ' vendedores a mais', brl(extras * r.extra)]);
             if (r.bens) l.push([ufs.length > 1 ? 'Busca em ' + ufs.length + ' estados' : 'Busca em ' + (ufs[0] || 'um estado'), brl(busca)]);
             if (desc > 0) l.push(['Desconto do plano, ' + r.desconto + '%', brl(-desc)]);
-            l.push([r.rotuloCartorio || (ufs.length > 1 ? 'Taxa dos cartórios' : 'Taxa do cartório'), ufs.length && !falta ? brl(taxa) : (r.textoCartorio || (r.semEstimativa ? 'Cotada no cartório escolhido' : 'Escolha o estado'))]);
+            l.push([r.rotuloCartorio || (ufs.length > 1 ? 'Taxa dos cartórios' : 'Taxa do cartório'), ufs.length && !falta ? brl(taxa) : (r.textoCartorio || (r.semEstimativa ? 'Cotada no cartório escolhido' : (r.multiUf ? 'Marque os estados' : 'Escolha o estado')))]);
             l.push(['Total', ufs.length && !falta ? brl(total) : brl(nosso) + ' + cartório', true]);
             if (r.conta && ufs.length && !falta) {
                 var doCredito = Math.min(r.credito, nosso), doSaldo = Math.min(r.saldo, total - doCredito);

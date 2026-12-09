@@ -52,7 +52,7 @@ final class PrecosVitrine
      */
     public static function documento(array $doc): array
     {
-        if ($doc['campos'] === 'pessoa') {
+        if (in_array($doc['campos'], ['pessoa', 'nacional'], true)) {
             $ufs = [];
             foreach ((array) config('rpa.onr.cobertura_por_uf', []) as $uf => $dados) {
                 if (($v = (float) ($dados['valor'] ?? 0)) > 0) {

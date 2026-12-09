@@ -410,6 +410,53 @@ it('pesquisa prévia avulsa pede pessoa, estado e finalidade', function () {
         && $r['documento'] === '11144477735' && $r['finalidade'] === 'Inventário do meu pai');
 });
 
+/* Pesquisa prévia no Brasil inteiro (09/12/2026): a pessoa e os estados marcados, a taxa da prévia uma vez e o cartório de cada estado. */
+function motorNacionalOrcamento(): void
+{
+    motorApi(['orcamento' => ['taxa' => 29.9, 'execucao' => 0.0, 'nosso' => 29.9, 'emolumento' => 24.52, 'total' => 54.42, 'desconto_sobre' => 29.9,
+        'piso' => 9.9, 'liberado' => true, 'motivo' => null, 'estados' => [['uf' => 'MS', 'valor' => 16.9], ['uf' => 'SP', 'valor' => 7.62]]],
+        'status' => ['protocolo' => '900', 'status' => 'processando', 'motivo' => null, 'devolvido' => 0, 'preco' => 54.42, 'em_conferencia' => false, 'prazo' => null, 'documento_url' => null]]);
+}
+
+function motorNacionalDados(array $s = []): array
+{
+    return array_replace_recursive(['ufs' => ['SP', 'MS'], 'pessoa' => ['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA', 'finalidade' => 'Inventário do meu pai'],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+it('Brasil inteiro: o formulário marca os estados, orça pela API e o pedido pago envia a pessoa e os estados com a referência', function () {
+    motorNacionalOrcamento();
+    $h = 'https://fichadoimovel.com.br';
+
+    $this->get($h.'/documentos/pesquisa-nacional/pedir')->assertOk()->assertSee('name="ufs[]"', false)->assertSee('Pesquisa prévia no Brasil inteiro');
+    $semEstado = array_diff_key(motorNacionalDados(), ['ufs' => 1, 'comprador' => 1]);
+    $this->postJson($h.'/documentos/pesquisa-nacional/cotar', $semEstado)->assertStatus(422);
+    $this->postJson($h.'/documentos/pesquisa-nacional/cotar', array_diff_key(motorNacionalDados(), ['comprador' => 1]))->assertOk()->assertJson(['total' => 'R$ 54,42']);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/pesquisa-nacional') && $r['ufs'] === ['MS', 'SP']
+        && $r['documento'] === '11144477735' && $r['finalidade'] === 'Inventário do meu pai');
+
+    $p = $this->svc->criar(motorNacionalDados(), '10.0.0.1', 'teste', 'documento-pesquisa-nacional');
+    motorPagar($p);
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->valor)->toBe(54.42)->and($p->emolumento)->toBe(24.52)
+        ->and($p->dados['ufs'])->toBe(['MS', 'SP'])->and($p->protocolo_oficialdata)->toBe(900);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/pesquisa-nacional') && $r['referencia'] === 'ficha-'.$p->id
+        && (float) $r['emolumento_max'] === 24.52 && $r['ufs'] === ['MS', 'SP'] && $r['documento'] === '11144477735');
+});
+
+it('Brasil inteiro: pronto baixa o PDF dos estados e o estado que não saiu devolve o cartório dele inteiro', function () {
+    motorNacionalOrcamento();
+    $p = $this->svc->criar(motorNacionalDados(), '10.0.0.1', 'teste', 'documento-pesquisa-nacional');
+    motorPagar($p);
+    motorApi(['status' => ['status' => 'pronto', 'documento_url' => '/v1/documentos/900/arquivo', 'devolvido' => 16.9, 'devolvido_cartorio' => 16.9]
+        + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::PRONTO)->and(Storage::disk('local')->get($p->arquivo_path))->toBe('%PDF-1.4 documento')
+        ->and((float) $p->devolvido)->toBe(16.9);
+});
+
 function motorCertDados(array $s = []): array
 {
     return array_replace_recursive(['certidao' => ['uf' => 'SP', 'municipio' => 'São Paulo', 'cartorio' => '1', 'pedido_por' => '4', 'campos' => ['matricula' => '019.097'], 'finalidade' => '2'],

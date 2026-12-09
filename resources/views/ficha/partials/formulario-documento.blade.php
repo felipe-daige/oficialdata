@@ -91,7 +91,7 @@
                         <label class="a-campo">CPF ou CNPJ do dono<input name="proprietario[documento]" autocomplete="off" required></label>
                     </div>
                 </section>
-            @elseif (! $pessoa)
+            @elseif (! $pessoa && ! ($nacional ?? false))
                 <section class="a-bloco">
                     <h2>O imóvel</h2>
                     <p>Os números estão na matrícula. O dono ou a imobiliária tem uma cópia.</p>
@@ -112,6 +112,24 @@
                             </div>
                             <figcaption>O topo da matrícula costuma ser assim. O campo que você preenche acende aqui.</figcaption>
                         </figure>
+                    </div>
+                </section>
+            @elseif ($nacional ?? false)
+                <section class="a-bloco">
+                    <h2>Quem você procura</h2>
+                    <div class="a-grade">
+                        <label class="a-campo">Nome completo<input name="pessoa[nome]" required></label>
+                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" required></label>
+                    </div>
+                    <label class="a-campo">Para que vai usar<textarea name="pessoa[finalidade]" rows="2" minlength="{{ $finalidadeMin }}" required placeholder="Ex.: inventário, partilha no divórcio, cobrança de uma dívida"></textarea></label>
+                </section>
+                <section class="a-bloco">
+                    <h2>Em quais estados</h2>
+                    <p>Cada valor é a taxa do cartório daquele estado. A nossa taxa é uma só, para todos os estados.</p>
+                    <div class="a-ufs">
+                        @foreach ($estimativa['ufs'] as $uf => $valor)
+                            <label><input type="checkbox" name="ufs[]" value="{{ $uf }}" @checked($uf === $ufInicial)><strong>{{ $uf }}</strong>{{ \App\Support\Ficha\PrecosVitrine::brl($valor['taxa']) }}</label>
+                        @endforeach
                     </div>
                 </section>
             @else

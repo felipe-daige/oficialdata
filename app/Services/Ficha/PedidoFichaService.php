@@ -799,6 +799,15 @@ class PedidoFichaService
                 'iptu' => ['prefeitura' => $prefeitura, 'inscricao' => $texto('iptu.inscricao'), 'municipio' => trim($municipio), 'uf' => strtoupper(trim($uf))],
                 'proprietario' => ['documento' => $dono, 'nome' => $texto('proprietario.nome')]];
         }
+        if ($doc['campos'] === 'nacional') {
+            // A pessoa fica em `pessoa`, que a retenção apaga; os estados marcados, em ordem e sem repetir.
+            $ufs = array_values(array_unique(array_map(fn ($u) => strtoupper(trim((string) $u)), array_filter((array) data_get($dados, 'ufs', []), 'is_scalar'))));
+            sort($ufs);
+
+            return ['tipo' => 'documento', 'documento' => $doc['slug'], 'ufs' => $ufs,
+                'pessoa' => ['documento' => Documento::normalizar($texto('pessoa.documento')), 'nome' => $texto('pessoa.nome'),
+                    'finalidade' => $texto('pessoa.finalidade')]];
+        }
         if ($doc['campos'] === 'pessoa') {
             return ['tipo' => 'documento', 'documento' => $doc['slug'], 'uf' => strtoupper($texto('uf')),
                 'pessoa' => ['documento' => Documento::normalizar($texto('pessoa.documento')), 'nome' => $texto('pessoa.nome'),

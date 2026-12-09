@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-08
+atualizado: 2026-12-09
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
@@ -166,6 +166,12 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   e os cartórios em `qualificada`. 🔴 A resposta dos cartórios ainda não é lida pelo sistema, nem na OficialData: o
   pedido protocolado fica em produção ("os cartórios respondem em até 5 dias úteis"). Felipe, 04/12/2026: vende-se já
   e a entrega se decide no primeiro pedido real.
+- [x] Pesquisa prévia no Brasil inteiro (09/12/2026, Felipe: "fichadoimovel tem que vender todas também"): a pessoa
+  (nome, CPF ou CNPJ, finalidade) e os estados marcados (caixas com o cartório de cada um); R$ 29,90 uma vez + o cartório de
+  cada estado, o plano desconta só a taxa. Preço na hora; o Pix pago envia à API (`/v1/documentos/pesquisa-nacional`), que
+  devolve um PDF só com os estados prontos. Estado que não saiu devolve o cartório dele inteiro (`devolvido_cartorio`).
+  A pessoa fica em `pessoa` (a retenção apaga), os estados em `ufs`. Faltam o monitor registral (avulso e no Vigia) e o
+  protocolo eletrônico.
 - [x] Desconto do plano crescente: Entrada 10%, Corretor 15%, Imobiliária 20%, Rede 25% (Felipe, 03/12/2026; era
   10/10/15/20). Vale em todo pedido; depois do merge, `planos:semear` dos quatro no `app-ficha`.
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
@@ -450,6 +456,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 09/12/2026: pesquisa prévia no Brasil inteiro à venda nos documentos avulsos (estados marcados, taxa uma vez, um PDF só). Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - [x] 08/12/2026: Vigia até a escritura construído atrás do portão `FICHA_VIGIA=admin`: rodadas semanais de processos e protestos, matrícula no início e na véspera, avisos por e-mail e WhatsApp da OficialData, relatório final.
 - [x] 08/12/2026: a área mostra todo relatório do catálogo (Felipe: "precisa deixar bem amostra esses kits, consultas, relatorios e tudo mais que formos desenvolvendo"): Posso alugar? e Kit da escritura (portão) entram, Vigia aparece "Em breve"; a lista fixa de três saiu.
 - [x] 07/12/2026: Kit da escritura construído atrás do portão `FICHA_KIT_ESCRITURA=admin`: mapa dos estados, até 4 vendedores, área com a lista dos documentos emitidos.

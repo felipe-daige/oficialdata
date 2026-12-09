@@ -111,7 +111,7 @@ class CompraFichaController extends Controller
             'privado' => true,
             'conta' => $conta,
             // Conta sem CPF ou CNPJ: pede quem é o solicitante do documento.
-            'pedeSolicitante' => $conta !== null && ! in_array($doc['campos'], ['pessoa', 'iptu'], true) && ! ($dono?->cnpj ?: $dono?->cpf),
+            'pedeSolicitante' => $conta !== null && ! in_array($doc['campos'], ['pessoa', 'nacional', 'iptu'], true) && ! ($dono?->cnpj ?: $dono?->cpf),
             // Certidão de IPTU: as cidades que a API atende, como no IPTU do Posso comprar?.
             'cidadesIptu' => $doc['campos'] === 'iptu' ? $this->motor->opcoes()['cidades_iptu'] : [],
             // Cadeia dominial: sem preço antes do pedido; o botão pede o orçamento ao cartório.
@@ -439,7 +439,13 @@ class CompraFichaController extends Controller
         if ($doc !== null) {
             $min = (int) config('advocacia.sensivel.finalidade_min', 10);
 
-            return $request->validate(($doc['campos'] === 'pessoa' ? [
+            return $request->validate(($doc['campos'] === 'nacional' ? [
+                'pessoa.documento' => 'required|string|max:20',
+                'pessoa.nome' => 'required|string|min:3|max:200',
+                'pessoa.finalidade' => "required|string|min:{$min}|max:500",
+                'ufs' => 'required|array|min:1|max:27',
+                'ufs.*' => [Rule::in(ComposicaoEssencial::UFS)],
+            ] : ($doc['campos'] === 'pessoa' ? [
                 'pessoa.documento' => 'required|string|max:20',
                 'pessoa.nome' => 'required|string|min:3|max:200',
                 'pessoa.finalidade' => "required|string|min:{$min}|max:500",
@@ -451,8 +457,10 @@ class CompraFichaController extends Controller
                 'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
                 'solicitante.documento' => 'nullable|string|max:20',
                 'solicitante.nome' => 'nullable|string|max:200',
-            ]) + $comum, $mensagens + [
+            ])) + $comum, $mensagens + [
                 'uf.required' => 'Escolha o estado.',
+                'ufs.required' => 'Marque pelo menos um estado.',
+                'ufs.*.in' => 'Marque estados da lista.',
                 'imovel.uf.in' => 'Escolha o estado do imóvel.',
                 'pessoa.finalidade.min' => "Conte em pelo menos {$min} letras para que você vai usar a pesquisa.",
             ]);
