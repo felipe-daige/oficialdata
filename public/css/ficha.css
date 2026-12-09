@@ -699,6 +699,7 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
 .fi-abre__selos li { display: inline-flex; align-items: center; gap: .35rem; }
 .fi-abre__selos svg { width: 15px; height: 15px; color: var(--fi-carimbo); }
 .fi-abre__nota { margin-top: 1rem; font-size: .875rem; color: var(--fi-tinta-suave); }
+.fi-abre__nota a { color: var(--fi-titulo); font-weight: 700; text-underline-offset: 3px; }
 .fi-mock { flex: 1 1 30rem; min-width: 0; background: var(--fi-folha); border: 1px solid var(--fi-pauta); border-radius: 22px; overflow: hidden; box-shadow: 0 30px 80px -20px rgba(9, 37, 24, .22), 0 8px 24px -8px rgba(9, 37, 24, .1); font-size: .8125rem; color: var(--fi-tinta); }
 .fi-mock__barra { display: flex; align-items: center; gap: .4rem; padding: .6rem 1rem; background: var(--fi-neutro); border-bottom: 1px solid var(--fi-pauta); }
 .fi-mock__barra > span { width: 10px; height: 10px; border-radius: 50%; background: var(--fi-pauta); }

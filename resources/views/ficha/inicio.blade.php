@@ -18,11 +18,12 @@
         <div class="fi-largura fi-abre__grade">
             <div class="fi-abre__texto">
                 <p class="fi-abre__selo"><span aria-hidden="true"></span>Matrícula e certidões para imobiliárias</p>
-                <h1>Pare de perder a tarde atrás de <span class="fi-abre__grifo">matrícula</span> e certidão.</h1>
-                <p class="fi-abre__apoio">Informe a matrícula e quem assina. A Ficha confere cartório, Justiça, protestos e dívidas e devolve um PDF com sinal verde, amarelo ou vermelho e o que fazer antes de assinar.</p>
+                {{-- Slogan (Felipe, 09/12/2026): "puxar a ficha" é como o corretor já fala, e repete o nome da marca. --}}
+                <h1>Antes de captar, vender ou alugar, <span class="fi-abre__grifo">puxe a ficha</span>.</h1>
+                <p class="fi-abre__apoio">Matrícula e quem assina, conferidos num PDF com sinal verde, amarelo ou vermelho e o que fazer antes do sinal.</p>
                 <div class="fi-abre__acoes">
                     @if ($venda)
-                        <a class="fi-botao fi-abre__principal" href="{{ MarcaFicha::url('/criar-conta') }}">Começar grátis @include('ficha.partials.icone', ['nome' => 'seta'])</a>
+                        <a class="fi-botao fi-abre__principal" href="#fichas">Puxar uma ficha @include('ficha.partials.icone', ['nome' => 'seta'])</a>
                     @else
                         <a class="fi-botao fi-abre__principal" href="#fichas">Ver as fichas @include('ficha.partials.icone', ['nome' => 'seta'])</a>
                     @endif
@@ -33,7 +34,11 @@
                         <li>@include('ficha.partials.icone', ['nome' => 'certo'])<span>{{ $selo }}</span></li>
                     @endforeach
                 </ul>
-                <p class="fi-abre__nota">{{ $venda ? 'Criar a conta é grátis. Você só paga o que pedir.' : 'Os pedidos ainda não estão abertos.' }}</p>
+                @if ($venda)
+                    <p class="fi-abre__nota"><a href="{{ MarcaFicha::url('/criar-conta') }}">Criar a conta</a> é grátis. Você só paga a ficha que pedir.</p>
+                @else
+                    <p class="fi-abre__nota">Os pedidos ainda não estão abertos.</p>
+                @endif
             </div>
 
             {{-- Tela ilustrativa do sistema montando uma ficha: imóvel e vendedor lado a lado, fontes ao vivo. --}}
@@ -258,7 +263,7 @@
                 <p class="fi-hero__apoio">{{ $venda ? 'Confira o próximo imóvel e quem assina antes do sinal. Criar a conta é grátis, sem cartão e sem compromisso.' : 'Os pedidos ainda não estão abertos. Veja o que cada ficha confere.' }}</p>
             </div>
             @if ($venda)
-                <a class="fi-botao fi-botao--limao" href="{{ MarcaFicha::url('/criar-conta') }}">Começar grátis @include('ficha.partials.icone', ['nome' => 'seta'])</a>
+                <a class="fi-botao fi-botao--limao" href="#fichas">Puxar uma ficha @include('ficha.partials.icone', ['nome' => 'seta'])</a>
             @else
                 <a class="fi-botao fi-botao--limao" href="#fichas">Ver as fichas @include('ficha.partials.icone', ['nome' => 'seta'])</a>
             @endif
