@@ -15,7 +15,9 @@ tags: [provedor, sefaz-al, cnd-estadual, robo-proprio]
 `oficialdata-sefaz-al`, chave do 2Captcha em `/etc/oficialdata-sefaz-al.env` (root:600).
 
 - hCaptcha resolvido na nossa aba: o 2Captcha só aponta onde clicar (GridTask na grade, CoordinatesTask no
-  canvas, ~US$ 0,006 cada). Grade comparada pelo DOM antes do clique; canvas fora do censo não paga.
+  canvas, ~US$ 0,006 cada). Grade comparada pelo DOM antes do clique.
+  Giro grátis (até 8 recargas) para na primeira grade ou canvas do censo; esgotado sem nada tratável,
+  não paga e abre outra sessão.
 - Até 4 tarefas e 3 sessões por pedido, nunca depois do POST emissor. Autorização autônoma por pedido com
   teto mensal (`RPA_SEFAZ_AL_TETO_USD_MES`, padrão US$ 5, livro `/estado/sefaz-al-api/autonomo-livro.jsonl`).
 - **Validação segue o portal (decisão do Felipe, 09/12):** o `validaHcaptcha` responde `success:false` até
