@@ -1,11 +1,11 @@
 <div class="home-live" data-home-live>
 
 @include('landing_page.partials.home.topo')
+@include('landing_page.partials.home.para-quem')
 
 @include('landing_page.partials.home.consultas')
 @include('landing_page.partials.home.consulta-agora')
 @include('landing_page.partials.home.como-funciona')
-@include('landing_page.partials.home.para-quem')
 @include('landing_page.partials.home.planos')
 @include('landing_page.partials.home.api')
 <section class="sec sec--faq" id="duvidas" aria-labelledby="duvidas-titulo"><div class="wrap">

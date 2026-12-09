@@ -89,5 +89,4 @@
       <p class="rede__aviso">Exemplo com dados fictícios</p>
     </div>
   </div>
-  <a class="home-topo__rolar" href="#descobre">Role para ver o que você descobre <span aria-hidden="true">↓</span></a>
 </section>
