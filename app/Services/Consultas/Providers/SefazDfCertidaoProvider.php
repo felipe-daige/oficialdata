@@ -22,8 +22,10 @@ class SefazDfCertidaoProvider implements ConsultaProvider
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $doc = Documento::normalizar((string) ($params['documento'] ?? '')) ?? '';
-        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! in_array($doc, ['63112970000107', '44230464000160'], true)) {
-            return $this->falha('fatal', 'DF aceita somente os CNPJs do piloto autorizado; demais tipos e alvos não estão homologados.');
+        // Qualquer CNPJ desde 08/12/2026 (antes, só os dois do piloto). `CertidaoDfDocumento` só
+        // aceita negativa do próprio alvo: outro desfecho não vira veredito, vira `retry` com estorno.
+        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! preg_match('/^\d{14}$/', $doc)) {
+            return $this->falha('fatal', 'A Receita do DF emite por CNPJ nesta fonte; informe um CNPJ válido.');
         }
         $r = ($this->rpa ??= app(RpaClient::class))->sefazDfCertidao($doc, $params['pedido_id'] ?? null);
         if (($r['estado'] ?? '') !== 'SUCESSO') {

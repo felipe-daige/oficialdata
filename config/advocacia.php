@@ -964,9 +964,11 @@ $fontesPublicasValidadas = [
     // datacenter é reprovada ANTES da certidão, e os R$ 0,02 do token de reCAPTCHA foram gastos à toa.
     // Confirma a exigência de saída residencial; repetir do mesmo IP só queima token.
     // 'cnd_estadual_direta_pr',
-    // AP: Chromium/ATF, PDF negativo original conferido; implantação e demais desfechos pendentes.
-    // docs/provedores/sefaz-ap/README.md. Abertura das novas UFs continua conjunta.
-    // 'cnd_estadual_direta_ap',
+    // AP: ABERTA em 07/12/2026 por ordem do Felipe, com a InfoSimples sem saldo desde 02/12 (as UFs
+    // da revenda falhavam e estornavam). PDF negativo original conferido em 02/11, qualquer CNPJ,
+    // atendente `rpa:3018`; o `pronta()` também exige `rpa.sefaz_ap.base_url`, e o gate abre a API
+    // `cnd-estadual-ap` junto. Volume sustentado não medido. docs/provedores/sefaz-ap/README.md
+    'cnd_estadual_direta_ap',
     // PE: negativa de dívida ativa, inválida para licitação; só CNPJ próprio medido.
     // Provider/rota preparados; sessão contínua/terceiros pendentes. Abertura conjunta.
     // 'cnd_estadual_direta_pe',
@@ -974,9 +976,16 @@ $fontesPublicasValidadas = [
     // e-CNPJ + 2Captcha quando a sessão (teto de 1 h) cai; negativa e positiva conferidas com a origem.
     // Fechar = comentar a linha (route:cache). docs/provedores/sefaz-sp/README.md
     'cnd_estadual_direta_sp',
-    // PB: ponte própria/PDFs dos dois alvos/fila/API medidos; capacidade e abertura pendentes.
-    // docs/provedores/sefaz-pb/README.md. Abertura conjunta, gate fechado.
-    // 'cnd_estadual_direta_pb',
+    // PB, DF e AM: ABERTAS em 08/12/2026 por ordem do Felipe, com a InfoSimples sem saldo. Até aqui
+    // aceitavam só os dois CNPJs do piloto (casa e Brasil Salomão), no Laravel e no robô; a trava saiu
+    // das três camadas. O parser de cada uma só aceita negativa do PRÓPRIO alvo: outro desfecho
+    // (positiva, cadastro na UF, formulário novo) vira `retry` sem veredito e com estorno. Só CNPJ.
+    // `pronta()` exige `rpa.sefaz_<uf>.base_url` (PB `rpa:3019`, DF `rpa-cjf:3020`, AM
+    // `rpa-cjf:3021`), e o gate abre a API `cnd-estadual-<uf>` junto. Volume sustentado não medido.
+    // docs/provedores/sefaz-pb/README.md · sefaz-df/README.md · sefaz-am/README.md
+    'cnd_estadual_direta_pb',
+    'cnd_estadual_direta_df',
+    'cnd_estadual_direta_am',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md
