@@ -733,3 +733,17 @@ a.fi-catalogo__item:focus-visible { outline: 2px solid var(--fi-foco); outline-o
 .fi-catalogo li a svg { grid-column: 2; grid-row: 1 / span 2; width: 18px; height: 18px; color: var(--fi-titulo); transition: transform .2s ease; }
 .fi-catalogo li a:hover strong { color: var(--fi-titulo); text-decoration: underline; text-underline-offset: 4px; }
 .fi-catalogo li a:hover svg { transform: translateX(3px); }
+
+/* Página da ficha (09/12/2026): o que vem em lista, "Tenha em mãos" com o prazo ao lado. */
+.fi-cta__aviso { margin-top: .75rem; color: var(--fi-hero-suave); font-size: .9375rem; }
+.fi-vem--lista { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .9rem; }
+.fi-vem--lista li { display: flex; gap: .65rem; align-items: flex-start; padding: 1rem 1.1rem; background: var(--fi-folha); border: 1px solid var(--fi-pauta); border-radius: 12px; }
+.fi-vem--lista svg, .fi-maos__lista svg { flex: none; width: 20px; height: 20px; margin-top: 3px; color: var(--fi-carimbo); }
+.fi-maos { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; }
+.fi-maos > div:first-child { flex: 1 1 26rem; min-width: 0; }
+.fi-maos__lista { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; gap: .7rem; }
+.fi-maos__lista li { display: flex; gap: .65rem; align-items: flex-start; }
+.fi-maos__lado { flex: 1 1 18rem; min-width: 0; padding: 1.5rem; background: var(--fi-folha); border: 1px solid var(--fi-pauta); border-radius: 16px; }
+.fi-maos__lado h3 { color: var(--fi-titulo); font-size: 1.0625rem; }
+.fi-maos__lado p { margin-top: .4rem; }
+.fi-maos__lado .fi-botao { margin-top: 1.25rem; width: 100%; }

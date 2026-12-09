@@ -193,18 +193,27 @@ it('o preço por estado da busca na vitrine soma o mesmo que o do pedido', funct
     }
 });
 
-it('o preço só aparece com a venda ligada, na página da ficha e no início', function () {
-    config(['app.ficha_compra' => false]);
-    foreach (['/', '/produtos/posso-comprar', '/produtos/imoveis-da-pessoa'] as $url) {
-        $this->get(FICHA_HOST.$url)->assertOk()->assertDontSee('id="ficha-precos"', false)->assertDontSee('/pedir', false)->assertDontSee('R$ 129');
+it('o preço não aparece na página da ficha, com a venda ligada ou desligada', function () {
+    foreach ([false, true] as $venda) {
+        config(['app.ficha_compra' => $venda]);
+        foreach (['/produtos/posso-comprar', '/produtos/imoveis-da-pessoa'] as $url) {
+            $html = $this->get(FICHA_HOST.$url)->assertOk()->getContent();
+            expect($html)->not->toContain('id="ficha-precos"')->not->toContain('A partir de')->not->toContain('R$ 129')->not->toContain('R$ 49');
+            $venda ? expect($html)->toContain($url.'/pedir') : expect($html)->not->toContain('/pedir');
+        }
     }
+});
 
-    config(['app.ficha_compra' => true]);
-    foreach (['/', '/produtos/posso-comprar', '/produtos/imoveis-da-pessoa'] as $url) {
-        $html = $this->get(FICHA_HOST.$url)->assertOk()->getContent();
-        expect(preg_match('#<script type="application/json" id="ficha-precos">(.+?)</script>#s', $html, $m))->toBe(1)
-            ->and(json_decode($m[1], true))->toBeArray()->not->toBeEmpty()
-            ->and($html)->toContain(FICHA_HOST.'/js/ficha-precos.js?v=')->not->toContain('oficialdata.com.br/js/');
+it('página da ficha: o que vem, tenha em mãos e prazo, sem preço e sem travessão', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
+    foreach (ProdutosFicha::todos() as $p) {
+        $html = $this->get(FICHA_HOST.'/produtos/'.$p['slug'])->assertOk()
+            ->assertSeeTextInOrder(['O que vem na ficha', 'Tenha em mãos', 'Prazo'])->getContent();
+        // R$ só aparece nos exemplos ilustrativos (valor de protesto), nunca como preço da ficha.
+        foreach (['A partir de', 'R$ 129', 'R$ 59', 'R$ 29 ', 'R$ 49', 'R$ 99', '+ cartório'] as $preco) {
+            expect($html)->not->toContain($preco);
+        }
+        expect($html)->not->toContain('—');
     }
 });
 
@@ -343,7 +352,7 @@ it('posso-alugar aberto ao admin da Ficha e, com o portão em todos, a qualquer 
     config(['app.papel' => 'ficha', 'app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'admin']);
     $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
     $this->actingAs($admin)->get(FICHA_HOST.'/produtos/posso-alugar/pedir')->assertOk();
-    $this->actingAs($admin)->get(FICHA_HOST.'/produtos/posso-alugar')->assertOk()->assertDontSee('Esta ficha ainda não pode ser pedida')->assertSee('Pedir este relatório');
+    $this->actingAs($admin)->get(FICHA_HOST.'/produtos/posso-alugar')->assertOk()->assertDontSee('Esta ficha ainda não pode ser pedida')->assertSee('Pedir esta ficha');
 
     auth()->logout();
     config(['app.ficha_posso_alugar' => 'todos']);
@@ -453,7 +462,7 @@ it('página do kit não diz mais ainda sem data', function () {
     config(['app.ficha_compra' => true, 'app.ficha_kit_escritura' => 'todos']);
     $html = $this->get(FICHA_HOST.'/produtos/kit-da-escritura')->assertOk()
         ->assertDontSee('Ainda sem data')->assertSee('em até 1 dia útil na maioria dos cartórios')
-        ->assertSee('cônjuge')->assertSee('consulta nacional de protestos')->assertSee('Pedir este relatório')
+        ->assertSee('cônjuge')->assertSee('consulta nacional de protestos')->assertSee('Pedir esta ficha')
         // Domicílio: só a cível do TJ de lá, e só se o estado está no mapa; PJ fora por enquanto.
         ->assertDontSee('estaduais e federais também desse estado')->assertDontSee('CPF ou CNPJ de quem vende')
         ->assertDontSee('no estado do imóvel e no de domicílio')->assertSee('quando esse estado já está no mapa')->getContent();
