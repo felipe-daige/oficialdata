@@ -37,11 +37,6 @@ class VigiarCotaDiariaCommand extends Command
 
     public function handle(EntitlementService $ent, FranquiaCota $cota): int
     {
-        if (! EscadaPlanos::cotaDiaria()) {
-            $this->line('Cota diária desligada (planos.cota_diaria.ativa): nada a vigiar.');
-
-            return self::SUCCESS;
-        }
 
         $limiteCaras = (int) config('planos.cota_diaria.alarme.unidades_caras_dia', 50);
         $diasCheia = max(1, (int) config('planos.cota_diaria.alarme.dias_cota_cheia', 5));

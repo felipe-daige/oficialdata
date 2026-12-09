@@ -16,7 +16,6 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
     \Illuminate\Support\Facades\Http::preventStrayRequests();
-    config(['planos.cota_diaria.ativa' => true]);
 });
 
 function contaPrecoDiaria(string $codigo): User
@@ -75,14 +74,13 @@ test('fonte grátis na tabela segue grátis', function () {
     expect(app(CatalogoFontesAvulsas::class)->precoDe('cadastro', [], $user->id))->toBe(0.0);
 });
 
-test('pela API vale o preço do canal, igual ao de sem a flag', function () {
+test('pela API vale o preço do canal, o mesmo do Gratuito, nunca o excedente da tela', function () {
     $user = contaPrecoDiaria('escritorio');
     $alvo = ['canal' => MargemOnrResolver::CANAL_API];
-    $comFlag = (new CatalogoFontesAvulsas(app(\App\Services\Consultas\FonteRegistry::class)))->precoDe('certidao_tjto_civel_1g', $alvo, $user->id);
-    config(['planos.cota_diaria.ativa' => false]);
-    $semFlag = (new CatalogoFontesAvulsas(app(\App\Services\Consultas\FonteRegistry::class)))->precoDe('certidao_tjto_civel_1g', $alvo, $user->id);
+    $cat = app(CatalogoFontesAvulsas::class);
 
-    expect($comFlag)->toBe($semFlag);
+    expect($cat->precoDe('certidao_tjto_civel_1g', $alvo, $user->id))
+        ->toBe($cat->precoDe('certidao_tjto_civel_1g', $alvo, \App\Models\User::factory()->create()->id));
 });
 
 test('lote de 26 consultas da cota no Profissional: 25 a R$ 0 e a 26ª a R$ 0,50', function () {

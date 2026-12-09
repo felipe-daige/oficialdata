@@ -297,16 +297,14 @@ return [
         'corporativo' => ['consultas' => 320, 'partes' => 5, 'processos' => 100, 'essencial' => 1, 'completo' => 0, 'desconto' => 80],
     ],
 
-    // Cota DIÁRIA de consultas (Felipe, 08/12/2026; spec docs/superpowers/specs/2026-12-08-planos-
-    // cota-diaria-design.md). Ligada, os quatro planos da escada vendem "N consultas por dia" no
-    // lugar da cota mensal de `escada.*.consultas`: dentro da cota R$ 0, fora `excedente` na tela
-    // (na API vale a faixa do canal), revenda pelo preço do Gratuito (sem `margem_avulsa`) e
-    // cartório com a taxa do degrau, com atos diários sem taxa no Escritório e no Comercial.
-    // Desligada, nada muda. Ligar: env + config:cache em app/worker/scheduler + restart dos workers
-    // + `db:seed --class=SubscriptionPlanSeeder --force` (preço do Comercial e capabilities).
+    // Cota DIÁRIA de consultas (Felipe, 08/12/2026; contrato em
+    // docs/plataforma/camada-consultas/cota-diaria.md). Os quatro planos da escada vendem "N
+    // consultas por dia" no lugar da cota mensal de `escada.*.consultas`: dentro da cota R$ 0, fora
+    // `excedente` na tela (na API vale a faixa do canal), revenda pelo preço do Gratuito (sem
+    // `margem_avulsa`) e cartório com a taxa do degrau, com atos diários sem taxa no Escritório e no
+    // Comercial. Mudar número aqui exige `db:seed --class=SubscriptionPlanSeeder --force`.
     // Conta com acordo personalizado ou Parceiro segue a cota MENSAL que contratou.
     'cota_diaria' => [
-        'ativa' => (bool) env('PLANOS_COTA_DIARIA', false),
         // R$ por consulta da cota além do dia, na tela. Nunca acima do preço do Gratuito da fonte.
         'excedente' => 0.50,
         // Pior caso (cota cheia 30 dias a R$ 0,04 + cartório a R$ 0,05 o ato) medido em 08/12/2026:
@@ -329,10 +327,14 @@ return [
 
     // Planos INVESTIGATIVOS (2026-10-14, spec docs/superpowers/specs/2026-10-14-planos-investigativos-design.md):
     // para quem só quer CPF. Base = Gratuito + estas cotas. `localizacao` null = ilimitada, com `teto_dia`.
+    // Lógica diária (08/12/2026, fase 2 da cota diária): `localizacao_dia` zera à meia-noite de São
+    // Paulo; eram 50 e 100 por mês (`localizacao`, que segue lida para plano mensal). O Ilimitado já era
+    // diário (uso justo `teto_dia`) e não muda. Crédito segue mensal: cada consulta tem custo de
+    // provedor, a localização não (mensalidade fixa da ponte). Os códigos ficam; só o nome mudou.
     'investigativos' => [
-        'investigacao_50' => ['nome' => 'Investigação 50', 'mensal' => 4900, 'localizacao' => 50, 'teto_dia' => null, 'credito' => 3, 'assentos' => 1, 'desconto' => 15, 'ordem' => 10],
-        'investigacao_100' => ['nome' => 'Investigação 100', 'mensal' => 9900, 'localizacao' => 100, 'teto_dia' => null, 'credito' => 5, 'assentos' => 2, 'desconto' => 30, 'ordem' => 11],
-        'investigacao_ilimitado' => ['nome' => 'Investigação Ilimitado', 'mensal' => 19900, 'localizacao' => null, 'teto_dia' => 50, 'credito' => 10, 'assentos' => 3, 'desconto' => 50, 'ordem' => 12],
+        'investigacao_50' => ['nome' => 'Investigação 5', 'mensal' => 4900, 'localizacao' => null, 'localizacao_dia' => 5, 'teto_dia' => null, 'credito' => 3, 'assentos' => 1, 'desconto' => 15, 'ordem' => 10],
+        'investigacao_100' => ['nome' => 'Investigação 15', 'mensal' => 9900, 'localizacao' => null, 'localizacao_dia' => 15, 'teto_dia' => null, 'credito' => 5, 'assentos' => 2, 'desconto' => 30, 'ordem' => 11],
+        'investigacao_ilimitado' => ['nome' => 'Investigação Ilimitado', 'mensal' => 19900, 'localizacao' => null, 'localizacao_dia' => null, 'teto_dia' => 50, 'credito' => 10, 'assentos' => 3, 'desconto' => 50, 'ordem' => 12],
     ],
     // As 5 fontes Skynet: a cota de localização dos investigativos.
     'fontes_localizacao' => ['investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular'],

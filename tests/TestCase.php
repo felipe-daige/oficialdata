@@ -29,6 +29,14 @@ abstract class TestCase extends BaseTestCase
         // a cada render: vazio, o cartão usa o cálculo pela data e nenhum teste sai para a rede.
         // Quem testa a leitura da API o redefine junto com `Http::fake`.
         config()->set('provedores.iproyal.token', '');
+
+        // Os mapas de cartório por conta guardam ids de PRODUÇÃO (101, 86), e na suíte os ids de
+        // conta só crescem (a sequence não volta no rollback). Uma conta de teste que caía no 101
+        // herdava a taxa combinada dele: era o vermelho intermitente do `PlanoIntegradorTest`
+        // (08/12/2026). Quem testa a regra monta o próprio mapa; quem confere a config de produção
+        // a lê do arquivo.
+        config()->set('planos.onr.taxas_por_conta', []);
+        config()->set('planos.onr.cota_sem_taxa_contas', []);
     }
 
     /**

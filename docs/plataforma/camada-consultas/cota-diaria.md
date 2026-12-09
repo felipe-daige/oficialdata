@@ -8,10 +8,10 @@ tags: [consultas, planos, cota, franquia, preco, cartorio]
 # Cota diária de consultas
 
 Decisão do Felipe em 08/12/2026: a escada troca a cota mensal de fontes "ordinárias" por uma cota de
-consultas **por dia**, com excedente fixo. Tudo atrás da flag `planos.cota_diaria.ativa`
-(env `PLANOS_COTA_DIARIA`, padrão `false`): desligada, a escada mensal de 14/10/2026 segue intacta,
-inclusive os textos. **Ligada em produção em 08/12/2026.** A suíte trava a flag desligada
-(`phpunit.xml`); teste que a quer liga por `config()`.
+consultas **por dia**, com excedente fixo. No ar desde 08/12/2026. Nasceu atrás da flag
+`planos.cota_diaria.ativa` (env `PLANOS_COTA_DIARIA`); a flag e os textos mensais da escada saíram
+do código no mesmo dia (PR da fase 2), então não há mais como "desligar": o plano é diário quando
+traz `consultas_inclusas_dia`.
 
 ## Grade
 
@@ -24,15 +24,29 @@ inclusive os textos. **Ligada em produção em 08/12/2026.** A suíte trava a fl
 
 Gratuito sem cota (avulso de sempre). Empresarial sai da tabela: card "Sob consulta". Acordo
 personalizado e Parceiro seguem na cota **mensal** do acordo. Trial manual do Comercial ganha os 175
-por dia. Planos Investigação: fora desta rodada.
+por dia.
+
+### Investigação (08/12/2026, fase 2)
+
+| Plano (`codigo`) | Preço | Localizações | Crédito | Desconto |
+|---|---|---|---|---|
+| Investigação 5 (`investigacao_50`) | R$ 49 | 5 por dia (era 50 por mês) | 3 por mês | 15% |
+| Investigação 15 (`investigacao_100`) | R$ 99 | 15 por dia (era 100 por mês) | 5 por mês | 30% |
+| Investigação Ilimitado (`investigacao_ilimitado`) | R$ 199 | uso justo de 50 por dia (sem mudança) | 10 por mês | 50% |
+
+`localizacao_inclusas_dia` no seeder (`planos.investigativos.*.localizacao_dia`). Além do dia, a
+localização sai pelo preço da fonte com o desconto do plano, como antes no fim do mês; o Ilimitado
+continua recusando além do uso justo. Crédito segue mensal: cada consulta de crédito tem custo real
+de provedor, ao contrário da localização (mensalidade fixa da ponte). Os códigos não mudaram.
 
 ## Contrato
 
-- **Capabilities** (seeder, só com a flag): `consultas_inclusas_dia`, `cartorio_inclusos_dia`,
+- **Capabilities** (seeder): `consultas_inclusas_dia`, `cartorio_inclusos_dia`,
   `excedente_cota` (0,50). `margem_avulsa` continua gravada: relatórios e Ficha a leem; a consulta a
   ignora. Fonte: `config('planos.cota_diaria')` e `EscadaPlanos::oferta()`.
 - **Janela**: o dia de São Paulo (`FranquiaCota::inicioDoDia()`, meia-noite SP em UTC). Eixo
-  `consultas` usa o dia quando há `consultas_inclusas_dia`; eixo novo `cartorio`
+  `consultas` usa o dia quando há `consultas_inclusas_dia`, e `localizacao` quando há
+  `localizacao_inclusas_dia`; eixo novo `cartorio`
   (`EixoFranquia::CARTORIO`) cobre prévia, matrícula e inteiro teor, nunca a cadeia dominial.
 - **Fora da cota** (`CatalogoFontesAvulsas`, modo de regra `cota_diaria`): consulta da cota sai a
   R$ 0,50 na tela, nunca acima do preço do Gratuito da fonte; fonte sensível guarda o piso de R$ 1;
@@ -46,22 +60,25 @@ por dia. Planos Investigação: fora desta rodada.
 - **Medidor**: `FranquiaConsumo::paraUsuario()` conta o dia e traz o eixo `cartorio`, o mesmo número
   da cobrança.
 - **Contas de mês** (economia do plano, valor da unidade): `EscadaPlanos::cotaMensalEquivalente()` =
-  dia × 30, um teto.
+  dia × 30, um teto. Por isso a economia anunciada é a de quem usa a cota todo dia, e a unidade
+  vale pouco: na busca nacional pela cota, R$ 49 ÷ 300 não cobre a reserva de R$ 0,95 dos outros
+  tribunais e o TJBA PJe fica sem orçamento (`OrcamentoCustoConsulta`). Decisão pendente abaixo.
 - **Vitrine**: `MatrizPlanos` (card, matriz, resumo), `HomeAoVivo`, páginas de preço, dúvidas, llms,
-  tela de planos, catálogo ("Na cota" / "À parte"), modal de processos e proposta em PDF. Com a flag,
-  nenhum texto ao cliente fala em "ordinária" ou "extraordinária".
+  tela de planos, catálogo ("Na cota" / "À parte"), modal de processos e proposta em PDF. Nenhum
+  texto da escada ao cliente fala em "ordinária" ou "extraordinária"; o medidor mensal de acordo e
+  Parceiro ainda fala.
 - **Vigia**: `planos:vigiar-cota-diaria`, 23:50 SP. Avisa o admin (e-mail e Telegram) quando a conta
   passa de 50 consultas em fontes pagas (custo > R$ 0,01) no dia, ou bate a cota cheia 5 dias
   seguidos (`planos.cota_diaria.alarme`). Só avisa.
 
-## Ligar em produção
+## Deploy de mudança na grade
 
-1. `PLANOS_COTA_DIARIA=true` no `.env` (cuidado com dono e permissão do arquivo).
+1. `scripts/deploy/puxar`.
 2. `config:cache` como `www-data` em app, worker e scheduler, e logo depois `queue:restart` com
    conferência de PID nos workers (inclusive `worker-api` e `worker-assistente-*`).
-3. `php artisan db:seed --class=SubscriptionPlanSeeder --force`: grava as capabilities e o preço de
-   R$ 599 do Comercial.
+3. `php artisan db:seed --class=SubscriptionPlanSeeder --force`: grava as capabilities e os preços.
 4. Conferir `/precos`, a home e `/app/planos` em claro e escuro.
+5. A linha `PLANOS_COTA_DIARIA` do `.env` não é mais lida: apagar (no lugar, sem trocar o inode).
 
 Assinante do Comercial a R$ 899 continua pagando o que contratou até alguém migrar a assinatura no
 Asaas; o seeder muda o preço da tabela, não a cobrança recorrente. Na virada (08/12/2026) não havia
@@ -74,10 +91,15 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
       Escritório" perde sentido com 75 por dia.
 - [ ] Empresarial (480 por mês) e Parceiro (480 por mês, R$ 699) ficam abaixo do Comercial de
       R$ 599 com 175 por dia: rever a oferta.
-- [ ] Planos Investigação na mesma lógica (rodada seguinte).
+- [x] Planos Investigação na mesma lógica (fase 2, 08/12/2026).
+- [x] Flag e textos mensais da escada removidos (fase 2, 08/12/2026).
+- [ ] Busca nacional pela cota diária: quantas unidades ela vale (hoje 1, e o TJBA PJe fica sem
+      orçamento). Decisão do Felipe.
 
 ## Log
 
 - 08/12/2026: implementado atrás da flag (PR #295), desligado.
 - 08/12/2026: merge, deploy e flag ligada; seeder gravou 10/25/75/175 e o Comercial a R$ 599.
   Vigia `planos:vigiar-cota-diaria` agendado às 23:50. Backup do `.env` e dos planos em `/root`.
+- 08/12/2026: fase 2: flag e ramos mensais da escada fora do código; Investigação 5/15 por dia
+  (Ilimitado sem mudança); testes antigos reescritos para a grade diária.

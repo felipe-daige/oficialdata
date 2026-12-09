@@ -188,7 +188,7 @@
         [
             'cat' => 'precos',
             'q' => 'Como funciona a cobrança: assinatura ou pré-pago?',
-            'a' => 'Os dois, e você escolhe. O plano mensal cobre a rotina recorrente (monitoramento pela OAB e '.(\App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'cota diária de consultas e certidões' : 'cota única de consultas ordinárias e certidões').', combinações de partes e os relatórios incluídos no plano). O saldo pré-pago em reais paga o que é consumo real: acima da cota do plano, cada consulta e cada documento validado é cobrado pelo preço mostrado antes de você clicar, debitado do saldo. Saldo comprado não expira. A recarga opcional começa em R$ '.number_format($minimumDeposit, 0, ',', '.').'.',
+            'a' => 'Os dois, e você escolhe. O plano mensal cobre a rotina recorrente (monitoramento pela OAB e '.'cota diária de consultas e certidões'.', combinações de partes e os relatórios incluídos no plano). O saldo pré-pago em reais paga o que é consumo real: acima da cota do plano, cada consulta e cada documento validado é cobrado pelo preço mostrado antes de você clicar, debitado do saldo. Saldo comprado não expira. A recarga opcional começa em R$ '.number_format($minimumDeposit, 0, ',', '.').'.',
             'link' => ['label' => 'Comparar planos e preços', 'url' => route('precos')],
         ],
         [
@@ -200,7 +200,7 @@
         [
             'cat' => 'precos',
             'q' => 'Posso testar antes de colocar dinheiro?',
-            'a' => 'Sim. Você pode solicitar o trial do plano '.\App\Support\TrialOferta::plano().' de '.config('trial.validade_dias').' dias. Ele começa somente após a aprovação do administrador, sem bônus de saldo. '.(\App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'Consultas além da cota, fontes de terceiros e cartórios são cobrados à parte.' : 'Extraordinárias, excedentes e cartórios são cobrados à parte.'),
+            'a' => 'Sim. Você pode solicitar o trial do plano '.\App\Support\TrialOferta::plano().' de '.config('trial.validade_dias').' dias. Ele começa somente após a aprovação do administrador, sem bônus de saldo. '.'Consultas além da cota, fontes de terceiros e cartórios são cobrados à parte.',
         ],
         [
             'cat' => 'seguranca',

@@ -35,11 +35,15 @@ it('apresenta as três categorias com gratuito comum e benefícios próprios', f
             $processos = ['essencial' => 5, 'profissional' => 15, 'escritorio' => 40, 'corporativo' => 100];
             expect($card->textContent)->toContain('Acompanhamento', $processos[$codigo].' processos', 'consultas incluídas')
                 ->toContain('Consulta por OAB', 'Novos processos', '/semana')
-                ->toContain('em consultas extraordinárias, excedentes e relatórios');
+                // Cota diária (08/12/2026): sem "extraordinárias" no texto ao cliente.
+                ->toContain('Renova todo dia', 'Fontes de terceiros têm preço próprio')
+                ->not->toContain('xtraordinária');
         }
     }
     $investigativos = $xpath->query('//*[@data-plano-painel="investigativo"]')->item(0)->textContent;
-    expect($investigativos)->toContain('localizações incluídas', 'Crédito', 'Até 50', '/dia', 'Uso justo')
+    // Investigação 5 e 15 por dia desde 08/12/2026; o Ilimitado segue no uso justo de 50 por dia.
+    expect($investigativos)->toContain('localizações incluídas', 'Crédito', 'Até 50', '/dia', 'Uso justo', 'Renovam todo dia')
+        ->not->toContain('Incluídas na sua assinatura mensal')
         ->not->toContain('localizações gratuitas', 'Mais vendido')
         ->not->toContain('OAB', 'Cálculos judiciais', 'combinações de partes');
     expect($xpath->query('//*[@data-home-plano="free"]')->item(0)->textContent)->toContain('só alertas', 'Consultas avulsas com saldo');

@@ -64,14 +64,15 @@ test('todas as fontes registradas do provider Skynet são gratuitas na assinatur
         ->and(array_unique(array_values($orcamento['precos'])))->toBe([0.0]);
 });
 
-test('fontes Skynet fora do Corporativo pagam o Gratuito com o desconto do plano, nunca menos de R$ 1', function () {
-    // Investigação de pessoa custa R$ 9,90 no Gratuito; na escada de 14/10/2026 o Profissional leva 30%.
+test('fontes Skynet fora do Corporativo pagam o preço do Gratuito, nunca menos de R$ 1', function () {
+    // Investigação de pessoa custa R$ 9,90 no Gratuito. Com a cota diária (08/12/2026) a localização
+    // fica fora da cota da escada e sai pela tabela, sem os 30% do Profissional de antes.
     $user = usuarioNoPlanoSkynet('profissional');
     $catalogo = app(CatalogoFontesAvulsas::class);
 
     foreach (['investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular'] as $chave) {
         expect($catalogo->precoDe($chave, [], $user->id))
-            ->toBe(max(1.0, round($catalogo->precoGratuitoDe($chave) * 0.70, 2)));
+            ->toBe(max(1.0, $catalogo->precoGratuitoDe($chave)));
     }
 });
 

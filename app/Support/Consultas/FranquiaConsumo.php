@@ -86,12 +86,13 @@ final class FranquiaConsumo
                 $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::PROTESTO_DIVIDA, $inicio),
                 $ent->protestoDividaInclusoMes($user),
             ),
-            // Planos investigativos (2026-10-14). No Ilimitado o medidor é o DIA (uso justo).
-            'localizacao' => $ent->localizacaoIlimitada($user)
+            // Planos investigativos (2026-10-14). No Ilimitado e nos de cota diária (08/12/2026) o
+            // medidor é o DIA de São Paulo.
+            'localizacao' => $ent->localizacaoIlimitada($user) || $ent->localizacaoInclusasDia($user) !== null
                 ? self::eixo(
                     $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::LOCALIZACAO, \App\Services\Consultas\FranquiaCota::inicioDoDia()),
-                    $ent->localizacaoTetoDia($user),
-                )
+                    $ent->localizacaoIlimitada($user) ? $ent->localizacaoTetoDia($user) : $ent->localizacaoInclusasDia($user),
+                ) + ['diaria' => true]
                 : self::eixo(
                     $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::LOCALIZACAO, $inicio),
                     $ent->localizacaoInclusasMes($user),

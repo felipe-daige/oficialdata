@@ -367,8 +367,8 @@ class SubscriptionPlanSeeder extends Seeder
                 // relatórios e a Ficha a leem e ficam fora desta mudança.
                 $plano['capabilities']['margem_avulsa'] = ['tipo' => 'desconto', 'valor' => (int) $oferta['desconto']];
             }
-            // Comercial a R$ 599 com a cota diária (Felipe, 08/12/2026); R$ 899 sem ela.
-            if ($plano['codigo'] === 'corporativo' && \App\Support\Planos\EscadaPlanos::cotaDiaria()) {
+            // Comercial a R$ 599 com a cota diária (Felipe, 08/12/2026; era R$ 899).
+            if ($plano['codigo'] === 'corporativo') {
                 $plano['preco_mensal_centavos'] = (int) config('planos.cota_diaria.mensal_corporativo', 59900);
                 $plano['preco_anual_centavos'] = $plano['preco_mensal_centavos'] * 12;
             }
@@ -388,8 +388,10 @@ class SubscriptionPlanSeeder extends Seeder
                 // Investigativo = Gratuito + cotas investigativas + desconto único (spec 2026-10-14 §2).
                 'capabilities' => array_replace($free['capabilities'], [
                     'categoria' => \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO,
-                    'localizacao_inclusas_mes' => $o['localizacao'] === null ? null : (int) $o['localizacao'],
-                    'localizacao_ilimitada' => $o['localizacao'] === null,
+                    'localizacao_inclusas_mes' => ($o['localizacao'] ?? null) === null ? null : (int) $o['localizacao'],
+                    // Cota diária de localização (08/12/2026): 5 e 15 por dia.
+                    'localizacao_inclusas_dia' => ($o['localizacao_dia'] ?? null) === null ? null : (int) $o['localizacao_dia'],
+                    'localizacao_ilimitada' => $o['teto_dia'] !== null,
                     'localizacao_teto_dia' => $o['teto_dia'] === null ? null : (int) $o['teto_dia'],
                     'credito_inclusas_mes' => (int) $o['credito'],
                     'desconto_relatorios_pct' => (int) $o['desconto'],

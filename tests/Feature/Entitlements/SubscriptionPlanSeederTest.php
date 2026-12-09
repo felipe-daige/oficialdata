@@ -38,8 +38,9 @@ it('seeda a escada com preços e assentos, e os planos de fora dela', function (
     expect($escritorio->assentos_inclusos)->toBe(5);
 
     $corporativo = SubscriptionPlan::where('codigo', 'corporativo')->first();
-    expect($corporativo->preco_mensal_centavos)->toBe(89900);
-    expect($corporativo->preco_anual_centavos)->toBe(1078800);
+    // Cota diária (08/12/2026): o Comercial caiu de R$ 899 para R$ 599.
+    expect($corporativo->preco_mensal_centavos)->toBe(59900);
+    expect($corporativo->preco_anual_centavos)->toBe(718800);
     expect($corporativo->assentos_inclusos)->toBe(9999);
     expect($corporativo->is_active)->toBeTrue();
 

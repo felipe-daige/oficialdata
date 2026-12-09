@@ -288,7 +288,8 @@ it('volume: cota na faixa da conta, registra ao confirmar e libera no estorno', 
     $p = ctConfirmado($u);
     $linha = \App\Models\FranquiaConsumoRegistro::find($p->correlacao['volume_registro_id'] ?? 0);
 
-    expect($p->alvo_contexto['preco']['taxa_servico'])->toBe(7.9)
+    // Na tela a faixa de volume não vale desde 08/12/2026 (só na API): taxa Padrão do inteiro teor.
+    expect($p->alvo_contexto['preco']['taxa_servico'])->toBe(39.9)
         ->and($linha?->eixo)->toBe(\App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO)
         ->and($linha?->fonte_chave)->toBe('registradores_certidao_onus')
         ->and($linha?->consulta_lote_id)->toBe($p->consulta_lote_id);

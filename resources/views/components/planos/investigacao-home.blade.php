@@ -23,10 +23,10 @@
     <div class="od-home-investigacao__cota">
         <p class="od-home-investigacao__quantidade">
             <strong>{{ $investigacao['ilimitada'] ? 'Até '.$investigacao['teto_dia'] : $investigacao['localizacoes'] }}</strong>
-            <span>{{ $investigacao['ilimitada'] ? '/dia' : '/mês' }}</span>
+            <span>{{ $investigacao['ilimitada'] || ($investigacao['por_dia'] ?? false) ? '/dia' : '/mês' }}</span>
         </p>
         <p class="od-home-investigacao__incluido">localizações incluídas</p>
-        <p class="od-home-investigacao__limite">{{ $investigacao['ilimitada'] ? 'Uso justo · sem consultas excedentes.' : 'Incluídas na sua assinatura mensal.' }}</p>
+        <p class="od-home-investigacao__limite">{{ $investigacao['ilimitada'] ? 'Uso justo · sem consultas excedentes.' : (($investigacao['por_dia'] ?? false) ? 'Renovam todo dia, à meia-noite.' : 'Incluídas na sua assinatura mensal.') }}</p>
     </div>
 
     <ul class="od-home-investigacao__comparacao">
@@ -34,7 +34,7 @@
         <li><span>Equipe</span><strong>{{ $investigacao['assentos'] }} {{ $investigacao['assentos'] === 1 ? 'usuário' : 'usuários' }}</strong></li>
         <li><span>Extras</span><strong>{{ $investigacao['desconto'] }}% de desconto</strong></li>
     </ul>
-    <p class="od-home-investigacao__desconto-nota">{{ \App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'Desconto em consultas pagas e relatórios.' : 'Desconto em consultas extraordinárias, excedentes e relatórios.' }}</p>
+    <p class="od-home-investigacao__desconto-nota">Desconto em consultas pagas e relatórios.</p>
     <p class="od-home-investigacao__ferramenta"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4 10 4 4 8-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg> Ferramenta de investigação incluída</p>
     <a class="od-home-offer__cta" href="{{ route('signup', ['plano' => $coluna['codigo']]) }}">Assinar<span class="sr-only"> · {{ $coluna['nome'] }}</span><span aria-hidden="true">→</span></a>
 </article>

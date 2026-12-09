@@ -131,8 +131,7 @@ class MatrizPlanos
     {
         $porMes = fn (string $v): ?int => preg_match('/^(\d+)\/mês$/u', $v, $m) ? (int) $m[1] : null;
         $porDia = fn (string $v): ?int => preg_match('/^(\d+)\/dia$/u', $v, $m) ? (int) $m[1] : null;
-        // Com a cota diária o texto ao cliente não fala em "ordinária" nem "extraordinária".
-        $diaria = EscadaPlanos::cotaDiaria();
+        // Com a cota diária (08/12/2026) o texto ao cliente não fala em "ordinária" nem "extraordinária".
 
         return match ($rotulo) {
             'Consultas gratuitas' => $porDia($valor) !== null
@@ -145,11 +144,11 @@ class MatrizPlanos
             'Desconto em relatórios' => ['', $valor, ' nos relatórios'],
             'Processos por OAB ilimitados' => ['', $valor, ' com processos ilimitados'],
             'Alertas por OAB' => ['', $valor, ', só alertas'],
-            'Extras e relatórios' => ['', $valor, $diaria ? ' em consultas pagas e relatórios' : ' em consultas extraordinárias, excedentes e relatórios'],
+            'Extras e relatórios' => ['', $valor, ' em consultas pagas e relatórios'],
             'Demais relatórios' => ['', $valor, ' nos demais relatórios'],
             'Extraordinárias e excedentes' => preg_match('/^Custo \+ (R\$ [\d.,]+)/u', $valor, $c)
-                ? [$diaria ? 'Consultas além da cota a ' : 'Consultas extraordinárias e excedentes a ', 'custo + '.$c[1], ' + impostos']
-                : [$diaria ? 'Consultas além da cota: ' : 'Consultas extraordinárias e excedentes: ', $valor, ''],
+                ? ['Consultas além da cota a ', 'custo + '.$c[1], ' + impostos']
+                : ['Consultas além da cota: ', $valor, ''],
             'Consultas ordinárias' => $porMes($valor) !== null
                 ? ['', $porMes($valor).' consultas gratuitas', ' por mês']
                 : ['Consultas gratuitas: ', $valor, ''],
@@ -244,6 +243,10 @@ class MatrizPlanos
             if ($caps['localizacao_ilimitada'] ?? false) {
                 return ['numero' => 'Ilimitadas', 'por' => '', 'rotulo' => 'localizações gratuitas', 'nota' => 'uso justo de '.(int) ($caps['localizacao_teto_dia'] ?? 0).' por dia · '.$creditoTxt, 'data' => 'ilimitada'];
             }
+            // Cota diária de localização (08/12/2026).
+            if (($dia = (int) ($caps['localizacao_inclusas_dia'] ?? 0)) > 0) {
+                return ['numero' => (string) $dia, 'por' => '/dia', 'rotulo' => 'localizações gratuitas', 'nota' => 'todo dia, e '.$creditoTxt, 'data' => (string) $dia];
+            }
             $n = (int) ($caps['localizacao_inclusas_mes'] ?? 0);
 
             return $n > 0 ? ['numero' => (string) $n, 'por' => '/mês', 'rotulo' => 'localizações gratuitas', 'nota' => 'e '.$creditoTxt, 'data' => (string) $n] : null;
@@ -271,7 +274,7 @@ class MatrizPlanos
             'codigo' => 'empresarial', 'nome' => $oferta['rotulo'], 'categoria' => 'juridico',
             'preco_mes' => $oferta['mensalidade'], 'preco_ano' => 0, 'is_recomendado' => false,
             // Cota diária (08/12/2026): o Empresarial sai da tabela e vira proposta.
-            'sob_consulta' => EscadaPlanos::cotaDiaria(),
+            'sob_consulta' => true,
             'plano' => new SubscriptionPlan(['capabilities' => $caps]),
             'valores' => $base['valores'],
         ];
@@ -333,16 +336,10 @@ class MatrizPlanos
             'O que o plano inclui' => [
                 ['oabs', 'Monitoramento por OAB', 'Todas as intimações das suas OABs, em todos os tribunais, no dia em que saem. Sem limite de processos.'],
                 ['partes', 'Monitoramento semanal de partes', 'Cada combinação conta um cliente, tribunal e grau. Fontes elegíveis; excedentes e verificações adicionais cobrados à parte.'],
-                ...(EscadaPlanos::cotaDiaria() ? [
-                    ['franquia_consultas', 'Consultas gratuitas por dia (inclui certidões)', 'Consultas a CNPJ, CPF, CNDs, protestos, sanções, processos e demais fontes. A cota renova todo dia à meia-noite. Além dela, R$ '.number_format((float) config('planos.cota_diaria.excedente', 0.5), 2, ',', '.').' por consulta; fontes de terceiros têm preço próprio, exibido antes do clique.'],
-                    ['cartorio_dia', 'Atos de cartório sem taxa por dia', 'Pesquisa prévia, matrícula e inteiro teor: você paga só o emolumento do cartório.'],
-                    ['relatorios_inclusos', 'Relatórios incluídos por mês', 'Uma UF, sem adicionais, nas composições elegíveis.'],
-                    ['desconto_relatorios', 'Desconto em relatórios', 'Vale para relatórios além dos incluídos. Respeita o piso de custos, impostos e taxas; emolumentos à parte.'],
-                ] : [
-                    ['franquia_consultas', 'Consultas ordinárias por mês (inclui certidões)', 'Consultas a CNPJ, CPF, CNDs, protestos, sanções, processos e demais fontes. Fontes que custam mais caro na origem aparecem marcadas antes do clique.'],
-                    ['relatorios_inclusos', 'Relatórios incluídos por mês', 'Uma UF, sem adicionais, nas composições elegíveis.'],
-                    ['desconto_relatorios', 'Desconto em consultas extras e relatórios', 'Um percentual só: vale para consultas fora da cota e para relatórios além dos incluídos. Respeita o piso de custos, impostos e taxas; emolumentos à parte.'],
-                ]),
+                ['franquia_consultas', 'Consultas gratuitas por dia (inclui certidões)', 'Consultas a CNPJ, CPF, CNDs, protestos, sanções, processos e demais fontes. A cota renova todo dia à meia-noite. Além dela, R$ '.number_format((float) config('planos.cota_diaria.excedente', 0.5), 2, ',', '.').' por consulta; fontes de terceiros têm preço próprio, exibido antes do clique.'],
+                ['cartorio_dia', 'Atos de cartório sem taxa por dia', 'Pesquisa prévia, matrícula e inteiro teor: você paga só o emolumento do cartório.'],
+                ['relatorios_inclusos', 'Relatórios incluídos por mês', 'Uma UF, sem adicionais, nas composições elegíveis.'],
+                ['desconto_relatorios', 'Desconto em relatórios', 'Vale para relatórios além dos incluídos. Respeita o piso de custos, impostos e taxas; emolumentos à parte.'],
 
                 ['calculos', 'Cálculos judiciais', null],
                 ['reunioes', 'Reuniões com o nosso time', null],

@@ -190,8 +190,9 @@ it('volume: o resumo de um lote que atravessa a divisa é o que sai do saldo', f
         'fontes' => ['registradores_matricula'], 'quantidade' => 2, 'tipos_pessoa' => ['PF'], 'dados_pf' => $dados,
     ])->assertOk();
 
-    // 10º ato na Padrão (29,90) e 11º na Volume (14,90), cada um com 23,08 + 0,48.
-    expect((float) $preview->json('custo_total_reais'))->toBe(round(23.08 + 0.48 + 29.90 + 23.08 + 0.48 + 14.90, 2));
+    // Na TELA a faixa de volume não vale desde a cota diária (08/12/2026, só na API): os dois atos
+    // saem na Padrão (29,90), cada um com 23,08 + 0,48. O que importa aqui segue: prévia = débito.
+    expect((float) $preview->json('custo_total_reais'))->toBe(round((23.08 + 0.48 + 29.90) * 2, 2));
 
     $saldoAntes = app(\App\Services\SaldoService::class)->getBalance($this->user);
     $this->actingAs($this->user)->postJson('/app/consulta/nova/fontes/executar', [

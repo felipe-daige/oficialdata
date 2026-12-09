@@ -76,7 +76,7 @@
                 @endif
                 <p class="od-home-offers__terms">
                     @if($categoria === 'juridico')
-                        {{ \App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'Consultas e certidões elegíveis compartilham a cota do dia, que renova à meia-noite. Cartórios e fontes de terceiros são cobrados à parte.' : 'Consultas e certidões elegíveis compartilham a cota mensal. Cartórios são cobrados à parte.' }} Cobertura, requisitos e condições de cada serviço são informados antes da contratação.
+                        Consultas e certidões elegíveis compartilham a cota do dia, que renova à meia-noite. Cartórios e fontes de terceiros são cobrados à parte. Cobertura, requisitos e condições de cada serviço são informados antes da contratação.
                     @elseif($categoria === 'integrador')
                         Taxas reduzidas na API e na plataforma. Mensalidade e pedidos são cobrados separadamente; o orçamento informa o total antes de confirmar.
                     @else

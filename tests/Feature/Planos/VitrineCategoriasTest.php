@@ -25,8 +25,8 @@ test('a cota do card diz que as consultas são gratuitas, inclusive no ilimitado
     (new SubscriptionPlanSeeder)->run();
     $c = MatrizPlanos::colunas(SubscriptionPlan::allActive());
 
-    expect(MatrizPlanos::cotaCard($c['essencial']))->toBe(['numero' => '15', 'por' => '/mês', 'rotulo' => 'consultas gratuitas', 'nota' => 'inclusas na mensalidade, sem custo por consulta', 'data' => '15'])
-        ->and(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '50', 'por' => '/mês', 'rotulo' => 'localizações gratuitas', 'nota' => 'e 3 consultas de crédito por mês', 'data' => '50'])
+    expect(MatrizPlanos::cotaCard($c['essencial']))->toBe(['numero' => '10', 'por' => '/dia', 'rotulo' => 'consultas gratuitas', 'nota' => 'todo dia, inclusive certidões, sem custo por consulta', 'data' => '10'])
+        ->and(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '5', 'por' => '/dia', 'rotulo' => 'localizações gratuitas', 'nota' => 'todo dia, e 3 consultas de crédito por mês', 'data' => '5'])
         ->and(MatrizPlanos::cotaCard($c['investigacao_ilimitado']))->toBe(['numero' => 'Ilimitadas', 'por' => '', 'rotulo' => 'localizações gratuitas', 'nota' => 'uso justo de 50 por dia · 10 consultas de crédito por mês', 'data' => 'ilimitada'])
         ->and(MatrizPlanos::cotaCard($c['free']))->toBeNull();
 });
@@ -38,7 +38,7 @@ test('itens do card investigativo', function () {
         ->map(fn ($i) => implode('', MatrizPlanos::fraseItem($i[0], (string) $i[1])))->all();
 
     expect($frases)->toBe([
-        '30% de desconto em consultas extraordinárias, excedentes e relatórios',
+        '30% de desconto em consultas pagas e relatórios',
         'Empresas em que a pessoa é sócia, grátis',
         'Ferramenta de investigação, do CPF às empresas e bens',
         '2 usuários',

@@ -7,7 +7,7 @@ use Database\Seeders\SubscriptionPlanSeeder;
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 beforeEach(fn () => (new SubscriptionPlanSeeder)->run());
 
-test('a página vende a escada ordinária com os mesmos cards da home', function () {
+test('a página vende a escada com cota diária com os mesmos cards da home', function () {
     $html = $this->get(route('precos'))->assertOk()->getContent();
     $posicoes = [];
     foreach (['essencial', 'profissional', 'escritorio', 'corporativo', 'empresarial'] as $codigo) {
@@ -15,13 +15,14 @@ test('a página vende a escada ordinária com os mesmos cards da home', function
     }
     expect(collect($posicoes)->every(fn ($p) => $p !== false))->toBeTrue()
         ->and($posicoes)->toBe(collect($posicoes)->sort()->values()->all());
-    foreach (['data-cota-mensal="15"', 'data-cota-mensal="35"', 'data-cota-mensal="100"', 'data-cota-mensal="320"', 'data-cota-mensal="480"', 'od-plan-card__quota-per', '300+ fontes no catálogo', 'Relatório Completo', '80% de desconto'] as $texto) {
+    // Cota diária desde 08/12/2026 (10/25/75/175 por dia); o Empresarial segue em 480 por mês, sob consulta.
+    foreach (['data-cota-mensal="10"', 'data-cota-mensal="25"', 'data-cota-mensal="75"', 'data-cota-mensal="175"', 'data-cota-mensal="480"', 'od-plan-card__quota-per', '300+ fontes no catálogo', 'Relatório Completo', '80% de desconto'] as $texto) {
         expect($html)->toContain($texto);
     }
     expect($html)->not->toContain('300 certidões')->not->toContain('250 processos de terceiros');
     // A cota é gratuita dentro da mensalidade e o card precisa dizer isso, não só "consultas".
     expect(substr_count($html, '<span class="od-plan-card__quota-txt">consultas gratuitas</span>'))->toBe(5)
-        ->and($html)->toContain('inclusas na mensalidade, sem custo por consulta');
+        ->and($html)->toContain('todo dia, inclusive certidões, sem custo por consulta');
 
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
@@ -31,7 +32,7 @@ test('a página vende a escada ordinária com os mesmos cards da home', function
         expect($card)->toContain('Acompanhamento de '.$processos.' processos incluído')
             ->toContain('por novos processos, com verificação semanal');
     }
-    expect($html)->toContain('em consultas extraordinárias, excedentes e relatórios')
+    expect($html)->toContain('em consultas pagas e relatórios')->not->toContain('xtraordinária')
         ->toContain('Cada busca acompanha um CPF/CNPJ em um tribunal e grau elegíveis');
 });
 
@@ -48,8 +49,8 @@ test('ciclos mantêm os hooks de preço e de cadastro de cada plano', function (
 
 test('o card lê a cota do banco, sem duplicá-la na view', function () {
     $pro = SubscriptionPlan::where('codigo', 'profissional')->firstOrFail();
-    $pro->update(['capabilities' => array_replace($pro->capabilities, ['consultas_inclusas_mes' => 81])]);
-    $this->get(route('precos'))->assertOk()->assertSee('81/mês')->assertDontSee('25/mês');
+    $pro->update(['capabilities' => array_replace($pro->capabilities, ['consultas_inclusas_dia' => 81])]);
+    $this->get(route('precos'))->assertOk()->assertSee('data-cota-mensal="81"', false)->assertDontSee('data-cota-mensal="25"', false);
 });
 
 test('o valor equivalente mantém a compatibilidade dos planos legados', function () {
@@ -58,6 +59,6 @@ test('o valor equivalente mantém a compatibilidade dos planos legados', functio
 });
 
 test('dúvidas e llms explicam a cota compartilhada e o trial manual', function () {
-    $this->get(route('duvidas'))->assertOk()->assertSee('consultas ordinárias por mês (incluindo certidões)')->assertSee('combinações de partes')->assertSee('aprovação');
-    $this->get('/llms.txt')->assertOk()->assertSee('consultas ordinárias/mês (incluindo certidões)')->assertSee('sem trial automático')->assertSee('7 dias');
+    $this->get(route('duvidas'))->assertOk()->assertSee('consultas gratuitas por dia (incluindo certidões)')->assertSee('combinações de partes')->assertSee('aprovação');
+    $this->get('/llms.txt')->assertOk()->assertSee('consultas gratuitas/dia')->assertSee('sem trial automático')->assertSee('7 dias');
 });

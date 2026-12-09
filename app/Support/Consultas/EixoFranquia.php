@@ -88,9 +88,8 @@ final class EixoFranquia
                 return null;
             }
             if ($cartorio && in_array($chave, PrecoOnr::FONTES, true)) {
-                // Cota diária (08/12/2026): eixo próprio de cartório. Sem a flag, o desenho antigo
-                // (cartório gastando consultas) — hoje inerte, `cartorioNaCota()` é falso sem a flag.
-                return \App\Support\Planos\EscadaPlanos::cotaDiaria() ? self::CARTORIO : self::CONSULTAS;
+                // Cota diária (08/12/2026): eixo próprio de cartório, que não gasta as consultas.
+                return self::CARTORIO;
             }
 
             return \App\Support\Planos\EscadaPlanos::ordinaria($chave) ? self::CONSULTAS : null;

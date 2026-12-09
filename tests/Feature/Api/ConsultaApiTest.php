@@ -888,7 +888,8 @@ it('o cliente não escolhe a própria margem mandando `canal` no payload', funct
     [, $owner, $texto] = contaApi();
     // Sem cota: dentro dela o cartório sai só pelo emolumento (2026-10-15) e a margem sumiria da prova.
     $plano = $owner->fresh()->subscription->plan;
-    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 0])]);
+    // Cota diária (08/12/2026): o degrau do cartório sai da cota do dia, então ela zera também.
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 0, 'consultas_inclusas_dia' => 0, 'cartorio_inclusos_dia' => 0])]);
 
     $emolumento = (float) config('rpa.onr.cobertura_por_uf.MS.valor');
 

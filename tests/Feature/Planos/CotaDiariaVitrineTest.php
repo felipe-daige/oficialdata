@@ -14,7 +14,6 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 function colunasDiarias(): array
 {
-    config(['planos.cota_diaria.ativa' => true]);
     (new SubscriptionPlanSeeder)->run();
 
     return MatrizPlanos::colunas(SubscriptionPlan::allActive());
@@ -71,17 +70,7 @@ test('a página de preços mostra consultas por dia e o Empresarial sob consulta
         ->and(preg_match('/ordin[aá]ria/iu', strip_tags($html)))->toBe(0);
 });
 
-test('sem a flag a vitrine segue mensal', function () {
-    config(['planos.cota_diaria.ativa' => false]);
-    (new SubscriptionPlanSeeder)->run();
-    $col = MatrizPlanos::colunas(SubscriptionPlan::allActive())['profissional'];
-
-    expect(MatrizPlanos::cotaCard($col)['por'])->toBe('/mês')
-        ->and($col['valores']['franquia_consultas'])->toBe('35/mês');
-});
-
 test('o medidor de cota da tela conta o DIA, igual à cobrança, e mostra o cartório do Escritório', function () {
-    config(['planos.cota_diaria.ativa' => true]);
     $user = usuarioNoPlano('escritorio');
     \App\Models\Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta '.$user->id]);
     $user = $user->fresh();

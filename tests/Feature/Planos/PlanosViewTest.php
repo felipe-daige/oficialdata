@@ -36,7 +36,8 @@ it('renderiza os 4 tiers pagos ativos com preços e assentos aprovados', functio
 
     // Preço no cabeçalho da coluna: "R$&nbsp;" e o número dentro do span que o seletor de ciclo troca.
     expect($html)->toContain('R$&nbsp;');
-    foreach (['49', '109', '297', '899'] as $preco) {
+    // Comercial a R$ 599 com a cota diária (08/12/2026).
+    foreach (['49', '109', '297', '599'] as $preco) {
         expect($html)->toContain('data-preco-mensal="'.$preco.'"');
     }
 
@@ -45,10 +46,10 @@ it('renderiza os 4 tiers pagos ativos com preços e assentos aprovados', functio
     // virou `O que o plano inclui`, com OAB/certidões à frente das consultas/processos (ordem do
     // vertical advogado, que lidera a copy).
     expect($html)->toContain('Monitoramento por OAB')
-        ->and($html)->toContain('Consultas ordinárias por mês (inclui certidões)')
-        ->and($html)->toContain('Consultas extraordinárias')
-        ->and($html)->toContain('em consultas extraordinárias, excedentes e relatórios');
-    foreach (['15/mês', '35/mês', '100/mês', '320/mês'] as $cota) {
+        ->and($html)->toContain('Consultas gratuitas por dia (inclui certidões)')
+        ->and($html)->toContain('Desconto em relatórios')
+        ->and($html)->not->toContain('xtraordinária');
+    foreach (['10/dia', '25/dia', '75/dia', '175/dia'] as $cota) {
         expect($html)->toContain($cota);
     }
 
@@ -109,8 +110,8 @@ it('renderiza os tiers mesmo se a tabela estiver vazia (fallback resiliente)', f
     foreach (['Essencial', 'Profissional', 'Escritório', 'Comercial'] as $nome) {
         expect($html)->toContain('>'.$nome.'</p>');
     }
-    // Escada 2026-10: cota mensal do Essencial, não mais saldo (`creditos_inclusos` = 0).
-    expect($html)->toContain('15/mês');
+    // Cota diária do Essencial (08/12/2026), não mais saldo (`creditos_inclusos` = 0).
+    expect($html)->toContain('10/dia');
 });
 
 it('expõe uso pago sem teto e a proteção do gratuito', function () {
@@ -161,8 +162,8 @@ it('mostra as cotas por tier e nenhum selo de ao custo na vitrine', function () 
     foreach (['Ilimitado · 1 OAB', 'Ilimitado · 3 OABs', 'Ilimitado · 5 OABs', 'Ilimitado · 10 OABs'] as $oab) {
         expect($html)->toContain($oab);
     }
-    // Certidões: cota por tier, igual à de consultas/processos já cobertas no teste acima.
-    foreach (['15/mês', '35/mês', '100/mês', '320/mês'] as $certidoes) {
+    // Certidões: cota DIÁRIA por tier (08/12/2026), a mesma das consultas.
+    foreach (['10/dia', '25/dia', '75/dia', '175/dia'] as $certidoes) {
         expect($html)->toContain($certidoes);
     }
 
@@ -272,10 +273,9 @@ it('deriva os valores da matriz das capabilities do plano', function () {
         ->and($colunas['escritorio']['valores']['api_tokens'])->toBeTrue()
         ->and($colunas['corporativo']['valores']['api_tokens'])->toBeTrue();
 
-    // Cotas mensais (escada 2026-10 §3) substituem o saldo incluso nos quatro pagos.
-    // 15/35/100/320 desde 14/10/2026.
-    expect($colunas['essencial']['valores']['franquia_consultas'])->toBe('15/mês')
-        ->and($colunas['profissional']['valores']['franquia_consultas'])->toBe('35/mês')
+    // Cotas DIÁRIAS desde 08/12/2026 (10/25/75/175); eram mensais 15/35/100/320.
+    expect($colunas['essencial']['valores']['franquia_consultas'])->toBe('10/dia')
+        ->and($colunas['profissional']['valores']['franquia_consultas'])->toBe('25/dia')
         // Processos acompanhados inclusos: 5 · 15 · 40 · 100 desde 2026-10-31, quando a cota
         // passou a sair de `planos.escada.*.processos` (antes `EscadaPlanos` a zerava e o 60/150
         // do seeder era número morto).
@@ -332,7 +332,7 @@ it('planos simples: cards pagos com destaque no Pro, linhas da matriz e comparat
     expect($texto)->toContain('3 OABs com processos ilimitados')
         ->toContain('1 OAB com processos ilimitados')
         ->toContain('Acompanhamento de 15 processos incluído')
-        ->toContain('30% de desconto em consultas extraordinárias, excedentes e relatórios')
+        ->toContain('30% de desconto nos relatórios')
         ->toContain('3 usuários')
         ->toContain('Usuários ilimitados');
 

@@ -37,7 +37,7 @@ test('os quatro pagos ficam acima de 70% de margem no pior caso em ambos os cicl
 });
 
 test('preços e nomes da escada 2026-10', function () {
-    $esperado = ['essencial' => ['Essencial', 4900, 58800], 'profissional' => ['Profissional', 10900, 130800], 'escritorio' => ['Escritório', 29700, 356400], 'corporativo' => ['Comercial', 89900, 1078800]];
+    $esperado = ['essencial' => ['Essencial', 4900, 58800], 'profissional' => ['Profissional', 10900, 130800], 'escritorio' => ['Escritório', 29700, 356400], 'corporativo' => ['Comercial', 59900, 718800]];
     foreach ($esperado as $codigo => [$nome, $mensal, $anual]) {
         $p = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
         expect($p->nome)->toBe($nome)->and($p->preco_mensal_centavos)->toBe($mensal)

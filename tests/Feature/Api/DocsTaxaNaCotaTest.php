@@ -14,7 +14,8 @@ uses(RefreshDatabase::class);
  */
 it('resume as taxas na cota por plano a partir da config', function () {
     expect(PrecoOnr::textoTaxasNaCota())
-        ->toBe('R$ 6, R$ 8 e R$ 10 no Essencial, R$ 4, R$ 5 e R$ 7 no Profissional e R$ 2,90, R$ 3,90 e R$ 4,90 do Escritório em diante');
+        // O Comercial ganhou degrau próprio na cota diária (08/12/2026).
+        ->toBe('R$ 6, R$ 8 e R$ 10 no Essencial, R$ 4, R$ 5 e R$ 7 no Profissional, R$ 2,90, R$ 3,90 e R$ 4,90 no Escritório e R$ 1,90, R$ 1,90 e R$ 2,90 do Comercial em diante');
 
     config()->set('planos.onr.taxas_por_degrau.profissional.registradores_matricula', 3.5);
 

@@ -46,7 +46,15 @@ it('Gratuito paga a taxa da faixa pela posição', function (?string $canal) {
                 ->and($explicacao['volume']['posicao'])->toBe($posicao);
         }
     }
-})->with([null, MargemOnrResolver::CANAL_API]);
+})->with([MargemOnrResolver::CANAL_API]);
+
+// Cota diária (08/12/2026): na TELA a faixa de volume não vale; o Gratuito paga a Padrão em qualquer posição.
+it('na tela o Gratuito paga a taxa Padrão em qualquer posição', function () {
+    $user = gratuitoComConta();
+
+    expect(taxaNaPosicao($user, 'registradores_matricula', 51, null))->toBe(29.90)
+        ->and(taxaNaPosicao($user, 'registradores_certidao', 60, null))->toBe(39.90);
+});
 
 it('sem posição no alvo, conta o mês da conta', function () {
     $user = gratuitoComConta();
@@ -73,7 +81,9 @@ it('degrau da escada paga a menor entre o degrau e a faixa', function () {
 
     expect(taxaNaPosicao($user, 'pesquisa_previa_bens', 5, MargemOnrResolver::CANAL_API))->toBe(6.0)
         ->and(taxaNaPosicao($user, 'pesquisa_previa_bens', 60, MargemOnrResolver::CANAL_API))->toBe(4.90)
-        ->and(taxaNaPosicao($user, 'registradores_certidao', 60, null))->toBe(7.90);
+        ->and(taxaNaPosicao($user, 'registradores_certidao', 60, MargemOnrResolver::CANAL_API))->toBe(7.90)
+        // Na tela vale só o degrau (08/12/2026).
+        ->and(taxaNaPosicao($user, 'registradores_certidao', 60, null))->toBe(10.0);
 });
 
 it('conta com taxa combinada ignora a faixa', function () {

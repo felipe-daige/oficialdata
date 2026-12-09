@@ -60,7 +60,9 @@ function cotarCarJustificativa($teste, string $token, string $slug = 'car-imovel
 function ajustarCotaJustificativa(User $dono, int $limite, array $extras = []): void
 {
     $plano = $dono->fresh()->subscription->plan;
+    // Cota diária (08/12/2026): o limite que vale é o do dia; zero nos dois é "plano sem cota".
     $plano->update(['capabilities' => array_replace((array) $plano->capabilities, [
+        'consultas_inclusas_dia' => $limite,
         'consultas_inclusas_mes' => $limite,
     ], $extras)]);
 }
@@ -206,14 +208,30 @@ it('a cota prevalece sobre o acordo quando efetivamente aplicada', function () {
  * puro ao lado dela. Antes media 18,90 com cota e 26,90 sem, trocando o motivo.
  */
 it('explica a taxa do plano no cartório, sem consumir cota', function () {
+    // Profissional: o Escritório tem atos de cartório por dia sem taxa desde 08/12/2026 (abaixo).
+    [, $token] = contaJustificativa('profissional');
+    $this->withHeader('Authorization', 'Bearer '.$token)
+        ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
+        ->assertOk()
+        ->assertJsonPath('data.0.preco.total', 20.90)
+        ->assertJsonPath('data.0.preco.motivo', 'taxa_do_plano')
+        // 🔴 Zero: cartório não gasta cota.
+        ->assertJsonPath('data.0.cota.unidades_previstas', 0);
+    Http::assertNothingSent();
+});
+
+/** Cota diária (08/12/2026): o Escritório tem 3 atos de cartório por dia sem taxa, num eixo próprio. */
+it('explica o cartório da cota diária do Escritório: só o emolumento, eixo cartorio', function () {
     [, $token] = contaJustificativa('escritorio');
     $this->withHeader('Authorization', 'Bearer '.$token)
         ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
         ->assertOk()
-        ->assertJsonPath('data.0.preco.total', 19.80)
-        ->assertJsonPath('data.0.preco.motivo', 'taxa_do_plano')
-        // 🔴 Zero: cartório não gasta cota.
-        ->assertJsonPath('data.0.cota.unidades_previstas', 0);
+        ->assertJsonPath('data.0.preco.total', 16.90)
+        ->assertJsonPath('data.0.preco.motivo', 'somente_emolumentos')
+        ->assertJsonPath('data.0.cota.eixo', 'cartorio')
+        ->assertJsonPath('data.0.cota.limite', 3)
+        ->assertJsonPath('data.0.cota.unidades_previstas', 1)
+        ->assertJsonPath('data.0.cota.reservada', false);
     Http::assertNothingSent();
 });
 

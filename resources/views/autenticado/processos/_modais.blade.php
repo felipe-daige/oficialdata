@@ -594,11 +594,7 @@
                    item-singular="tribunal" item-plural="tribunais" rotulo-coluna="Na busca"
                    variante="denso" :z="60">
     <x-slot:resumo>
-        @if(\App\Support\Planos\EscadaPlanos::cotaDiaria())
         <p>As fontes <strong>da cota</strong> usam a cota do dia do seu plano, enquanto houver unidades disponíveis: uma por fonte e documento.</p>
-        @else
-        <p>As fontes <strong>ordinárias</strong> usam a cota mensal do seu plano, enquanto houver unidades disponíveis: uma por fonte e documento.</p>
-        @endif
         <p class="mt-2">Fontes à parte e consultas acima da cota usam saldo. Confira o valor na revisão antes de confirmar.</p>
     </x-slot:resumo>
     <x-slot:cobranca>
@@ -646,7 +642,7 @@
          limite para baixo da dobra do modal. --}}
     <x-slot:resumo>
         <p>Verificamos seus processos monitorados na frequência contratada e avisamos sobre novas movimentações.</p>
-        <p class="mt-2"><strong>Os valores desta lista são do acompanhamento por processo</strong>, por {{ $unidadeVarredura ?? 'verificação' }}. {{ \App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'A cota de consultas do plano não inclui essas verificações recorrentes.' : 'A cota de buscas ordinárias não inclui essas verificações recorrentes.' }}</p>
+        <p class="mt-2"><strong>Os valores desta lista são do acompanhamento por processo</strong>, por {{ $unidadeVarredura ?? 'verificação' }}. A cota de consultas do plano não inclui essas verificações recorrentes.</p>
     </x-slot:resumo>
 
     <x-slot:limite>
@@ -659,6 +655,6 @@
     </x-slot:limite>
     <x-slot:nota>
         <button type="button" class="underline" style="color: var(--ui-action); min-height: 44px"
-                onclick="coberturaModal('modal-cobertura-processos', false); coberturaModal('modal-cobertura-busca-processos', true)">{{ \App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'Ver fontes da busca e cota do plano' : 'Ver fontes da busca e cota ordinária' }} →</button>
+                onclick="coberturaModal('modal-cobertura-processos', false); coberturaModal('modal-cobertura-busca-processos', true)">Ver fontes da busca e cota do plano →</button>
     </x-slot:nota>
 </x-modal-cobertura>

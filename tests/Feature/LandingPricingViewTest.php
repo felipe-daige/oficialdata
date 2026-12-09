@@ -68,7 +68,7 @@ it('mantém todos os cards de assinatura na matriz comercial aprovada', function
     // usuários de propósito: é o que o visitante lê.
     // Escada 2026-10 (Task 3): o card fala em "usuários", não mais em "acessos individuais".
     // Card compartilhado desde 14/10/2026 (`x-planos.card`): ancora pelo código do plano.
-    foreach (['essencial' => '588', 'profissional' => '1.308', 'escritorio' => '3.564', 'corporativo' => '10.788'] as $codigo => $anual) {
+    foreach (['essencial' => '588', 'profissional' => '1.308', 'escritorio' => '3.564', 'corporativo' => '7.188'] as $codigo => $anual) {
         expect($html)->toContain('data-plano-card="'.$codigo.'"')
             ->toContain('data-annual-note="R$ '.$anual.' cobrados ao ano"');
     }
@@ -79,7 +79,8 @@ it('mantém todos os cards de assinatura na matriz comercial aprovada', function
         ->not->toContain('Assento extra por R$')
         ->not->toContain('Certificado digital A1 disponível')
         ->not->toContain('R$&nbsp;249')
-        ->not->toContain('R$&nbsp;599')
+        // Cota diária (08/12/2026): o Comercial passou a custar R$ 599.
+        ->toContain('R$&nbsp;599')
         // O tier de topo virou tier de tabela: nada de "sob consulta" na vitrine.
         ->not->toContain('escopo e implantação personalizados');
 

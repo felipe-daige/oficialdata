@@ -24,6 +24,10 @@ use Illuminate\Support\Facades\Bus;
  * Desde 2026-10-27 (Felipe) a cota do cartório tem taxa reduzida por degrau da escada — Essencial
  * 5/8/10, Profissional 2/4/5, Escritório para cima 1/2/3 —, congelada no alvo do job
  * (`_cota_onr_taxa`) junto da marca. Fora da cota, a taxa da tela com o desconto do plano.
+ *
+ * Cota diária (08/12/2026): Escritório e Comercial ganharam atos de cartório POR DIA sem taxa
+ * (`CotaDiariaCartorioTest`), e o Comercial um degrau próprio (1,90/1,90/2,90). Aqui o Escritório
+ * entra SEM a cota de cartório (`contaEscritorioCartorioNaCota`), para medir o caso extraordinário.
  */
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -82,8 +86,9 @@ it('taxa do cartório dentro da cota, por plano', function (string $codigo, ?arr
     'Gratuito' => ['free', null],
     'Essencial' => ['essencial', [6.0, 8.0, 10.0]],
     'Profissional' => ['profissional', [4.0, 5.0, 7.0]],
-    'Escritório' => ['escritorio', [2.90, 3.90, 4.90]],
-    'Comercial' => ['corporativo', [2.90, 3.90, 4.90]],
+    // Com cota diária de cartório o ato da cota sai sem taxa (08/12/2026).
+    'Escritório' => ['escritorio', [0.0, 0.0, 0.0]],
+    'Comercial' => ['corporativo', [0.0, 0.0, 0.0]],
 ]);
 
 it('conta com promessa de cartório ao custo fica sem taxa na cota', function () {
@@ -104,18 +109,20 @@ it('ONR não entra em eixo de cota nenhum, com `$cartorio` verdadeiro ou falso',
     }
 });
 
-it('cartório não entra na cota em plano nenhum da escada', function (string $codigo) {
+it('cartório não entra na cota nos planos sem cota diária de cartório', function (string $codigo) {
     expect(EscadaPlanos::cartorioNaCota(EscadaPlanos::caps(usuarioNoPlano($codigo))))->toBeFalse();
-})->with(['free', 'essencial', 'profissional', 'escritorio', 'corporativo']);
+})->with(['free', 'essencial', 'profissional']);
 
 /** O degrau sobrevive à saída da cota — ele é quem dá a TAXA. Só deixou de decidir consumo. */
 it('o degrau do cartório sai do tamanho da cota, agora só para a taxa', function () {
     expect(EscadaPlanos::degrauCartorio(['escada_ordinarias' => true, 'consultas_inclusas_mes' => 5]))->toBeNull()
         ->and(EscadaPlanos::degrauCartorio(['escada_ordinarias' => true, 'consultas_inclusas_mes' => 15]))->toBe('essencial')
         ->and(EscadaPlanos::degrauCartorio(['escada_ordinarias' => true, 'consultas_inclusas_mes' => 35]))->toBe('profissional')
-        ->and(EscadaPlanos::degrauCartorio(['escada_ordinarias' => true, 'consultas_inclusas_mes' => 480]))->toBe('escritorio')
+        // 480 por mês passa da cota mensal do Comercial (320): degrau próprio dele desde 08/12/2026.
+        ->and(EscadaPlanos::degrauCartorio(['escada_ordinarias' => true, 'consultas_inclusas_mes' => 480]))->toBe('corporativo')
         ->and(EscadaPlanos::degrauCartorio(['escada_ordinarias' => false, 'consultas_inclusas_mes' => 480]))->toBeNull()
-        ->and(EscadaPlanos::degrauCartorio(['escada_ordinarias' => true, 'consultas_inclusas_mes' => 5, 'cartorio_na_cota' => true]))->toBe('escritorio')
+        // A marca explícita dá o maior degrau da escada: o do Comercial desde 08/12/2026.
+        ->and(EscadaPlanos::degrauCartorio(['escada_ordinarias' => true, 'consultas_inclusas_mes' => 5, 'cartorio_na_cota' => true]))->toBe('corporativo')
         // Ter degrau não põe mais o cartório na cota.
         ->and(EscadaPlanos::cartorioNaCota(['escada_ordinarias' => true, 'consultas_inclusas_mes' => 15]))->toBeFalse();
 });
@@ -143,20 +150,21 @@ it('o lote da tela cobra emolumento + taxa do degrau, e NÃO reserva cota', func
 })->with([
     'Essencial' => ['essencial', 8.0],
     'Profissional' => ['profissional', 5.0],
-    'Escritório' => ['escritorio', 3.90],
+    // O Escritório tem cota diária de cartório desde 08/12/2026: ver `CotaDiariaCartorioTest`.
 ]);
 
 // ⚠️ Daqui para baixo, "dentro da cota" é vocabulário HISTÓRICO: desde 31/10/2026 o cartório é
 // extraordinário e nenhum destes lotes reserva franquia. O que se mede é que o preço é o mesmo
 // (emolumento + taxa do degrau) e que a cota fica intacta.
 
-it('Essencial com a cota esgotada paga a taxa da tela com o desconto do plano', function () {
+it('Essencial com a cota esgotada paga a mesma taxa do degrau', function () {
     $user = contaCartorioNaCota('essencial', consultas: 0);
 
     $r = app(ExecutarLoteAvulsoService::class)->executar($user, matrizCartorioNaCota($user), ['tab_id' => 'c5']);
 
-    // 23,36 de emolumento + 0,48 de execução + 25,42 (R$ 29,90 com 15% do Essencial).
-    expect($r['custo_total'])->toBe(49.26)
+    // 23,36 de emolumento + R$ 8 do degrau do Essencial, com ou sem consultas sobrando (08/12/2026;
+    // antes era a taxa da tela com 15%, R$ 49,26).
+    expect($r['custo_total'])->toBe(31.36)
         ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $r['lote']->id)->whereNotIn('eixo', [EixoFranquia::VOLUME_CARTORIO, EixoFranquia::VOLUME_API])->count())->toBe(0);
     Bus::assertBatched(fn ($batch) => ! array_key_exists('_cota_onr', $batch->jobs->first()->alvo));
 });
@@ -208,18 +216,19 @@ it('aplicarFranquia cobre a ordinária e deixa o cartório fora, no mesmo lote',
     $user = contaEscritorioCartorioNaCota(consultas: 5);
     // 🔴 O CONTROLE. Sem uma ordinária ao lado, "cartório não foi coberto" passaria também se a
     // franquia inteira estivesse morta, e o teste não distinguiria um caso do outro.
+    // `tjsp_esaj_primeiro_grau` é da cota diária; localização (Skynet) saiu dela em 08/12/2026.
     $precos = ['0' => [
-        'precos' => ['registradores_matricula' => 27.26, 'busca_cpf_por_nome' => 0.90],
-        'total' => 26.26,
+        'precos' => ['registradores_matricula' => 27.26, 'tjsp_esaj_primeiro_grau' => 0.50],
+        'total' => 27.76,
     ]];
     $servico = app(ExecutarLoteAvulsoService::class);
 
     $comAlvo = $servico->aplicarFranquia($user, $precos, alvos: ['0' => alvoImovelCartorioNaCota()]);
     $semAlvo = $servico->aplicarFranquia($user, $precos);
 
-    expect(array_column($comAlvo['cobertas'], 'fonte'))->toBe(['busca_cpf_por_nome'])
+    expect(array_column($comAlvo['cobertas'], 'fonte'))->toBe(['tjsp_esaj_primeiro_grau'])
         ->and($comAlvo['cota_onr'])->toBe([])
-        ->and($comAlvo['precos_por_alvo']['0']['precos']['busca_cpf_por_nome'])->toBe(0.0)
+        ->and($comAlvo['precos_por_alvo']['0']['precos']['tjsp_esaj_primeiro_grau'])->toBe(0.0)
         // O orçamento e o débito leem o MESMO método: divergir aqui é anunciar um preço e
         // faturar outro.
         ->and($comAlvo['precos_por_alvo']['0']['precos']['registradores_matricula'])->toBe(27.26)
@@ -242,8 +251,9 @@ function alvoImovelCartorioNaCota(): array
 
 function contaEscritorioCartorioNaCota(int $consultas): User
 {
-    // A cota encolhe para simular o fim do mês; o Escritório segue no degrau dele (marca explícita).
-    return contaCartorioNaCota('escritorio', $consultas, ['cartorio_na_cota' => true]);
+    // A cota mensal encolhe para simular o fim do mês; o degrau sai da cota DIÁRIA (75) e segue o do
+    // Escritório. Sem a cota diária de cartório, o ato é extraordinário como no desenho de 31/10/2026.
+    return contaCartorioNaCota('escritorio', $consultas, ['cartorio_inclusos_dia' => 0]);
 }
 
 /** Conta no plano, com saldo; `$consultas` encolhe a cota (o degrau sai do tamanho dela). */
@@ -289,13 +299,14 @@ it('a página do plano mostra a taxa do próprio plano e diz que não gasta cota
         ->assertDontSee('não diminuem por uso ou plano', false);
 });
 
-it('a vitrine diz que a taxa varia por plano e que o cartório é extraordinário', function () {
+it('a vitrine diz que a taxa varia por plano e que o cartório não gasta a cota de consultas', function () {
     $this->get('/precos')
         ->assertOk()
         ->assertDontSee('Taxas fixas, independentemente do plano', false)
         ->assertDontSee('Do Escritório em diante', false)
         // O espírito do caso original: a vitrine não pode prometer taxa igual para todo plano.
-        ->assertSee('a taxa do degrau', false)
-        ->assertSee('são extraordinários', false)
+        ->assertSee('a taxa do plano', false)
+        ->assertSee('não gastam a cota de consultas', false)
+        ->assertSee('Escritório e Comercial têm atos por dia sem taxa', false)
         ->assertDontSee('taxa reduzida do plano', false);
 });

@@ -25,7 +25,7 @@
         $cards[] = [
             'nome' => 'Empresarial', 'preco' => $empresarial['mensalidade'],
             'destaque' => true, 'etiqueta' => 'OPERAÇÃO EMPRESARIAL · SOB CONSULTA',
-            'cota' => $empresarial['consultas'], 'unidade' => \App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'consultas gratuitas por mês' : 'consultas ordinárias por mês',
+            'cota' => $empresarial['consultas'], 'unidade' => 'consultas gratuitas por mês',
             'beneficios' => [
                 $empresarial['oabs'].' OABs monitoradas',
                 $empresarial['partes'].' combinações de partes · semanal',
@@ -41,8 +41,8 @@
             $cards[] = [
                 'nome' => $p['nome'], 'preco' => $p['mensal'], 'destaque' => $ilimitado,
                 'etiqueta' => $ilimitado ? 'MAIS CAPACIDADE' : 'INVESTIGAÇÃO',
-                'cota' => $ilimitado ? 'Ilimitadas' : $caps['localizacao_inclusas_mes'],
-                'unidade' => $ilimitado ? 'localizações · uso justo de '.$caps['localizacao_teto_dia'].' por dia' : 'localizações por mês',
+                'cota' => $ilimitado ? 'Ilimitadas' : (($caps['localizacao_inclusas_dia'] ?? null) ?: $caps['localizacao_inclusas_mes']),
+                'unidade' => $ilimitado ? 'localizações · uso justo de '.$caps['localizacao_teto_dia'].' por dia' : (($caps['localizacao_inclusas_dia'] ?? null) ? 'localizações por dia' : 'localizações por mês'),
                 'beneficios' => [
                     $caps['credito_inclusas_mes'].' consultas de crédito por mês',
                     $p['assentos'].' '.((string)$p['assentos']==='1' ? 'usuário' : 'usuários'),

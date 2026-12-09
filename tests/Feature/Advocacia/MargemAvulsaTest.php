@@ -10,11 +10,17 @@ beforeEach(function () {
     config()->set('advocacia.custo_provedor.sintegra', 0.24);
 });
 
+/**
+ * Plano com margem avulsa e SEM cota diária: desde 08/12/2026 a escada vende cota por dia e ignora a
+ * margem na consulta (`CatalogoFontesAvulsas::excedentePara`). A margem segue valendo para plano que
+ * não tem cota diária, e é esse plano que estes testes montam.
+ */
 function planoComMargemAvulsa(array $margem): \App\Models\User
 {
     $user = usuarioNoPlano('essencial');
     $plano = $user->subscription->plan;
-    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['margem_avulsa' => $margem])]);
+    $caps = array_diff_key((array) $plano->capabilities, array_flip(['consultas_inclusas_dia', 'cartorio_inclusos_dia', 'excedente_cota']));
+    $plano->update(['capabilities' => array_merge($caps, ['margem_avulsa' => $margem])]);
     Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'C']);
 
     return $user->fresh();

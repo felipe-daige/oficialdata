@@ -69,7 +69,9 @@ final class HomeAoVivo
             $caps = (array) ($coluna['plano']->capabilities ?? []);
             $investigacao = [
                 'ilimitada' => (bool) ($caps['localizacao_ilimitada'] ?? false),
-                'localizacoes' => (int) ($caps['localizacao_inclusas_mes'] ?? 0),
+                // Cota diária (08/12/2026) primeiro; o mensal fica para plano antigo.
+                'localizacoes' => (int) (($caps['localizacao_inclusas_dia'] ?? 0) ?: ($caps['localizacao_inclusas_mes'] ?? 0)),
+                'por_dia' => (int) ($caps['localizacao_inclusas_dia'] ?? 0) > 0,
                 'teto_dia' => (int) ($caps['localizacao_teto_dia'] ?? 0),
                 'credito' => (int) ($caps['credito_inclusas_mes'] ?? 0),
                 'assentos' => $coluna['valores']['assentos'],

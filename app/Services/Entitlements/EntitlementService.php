@@ -425,7 +425,7 @@ class EntitlementService
 
     /**
      * Consultas por DIA (meia-noite de São Paulo) do plano, ou `null` quando o plano não vende cota
-     * diária ou a flag `planos.cota_diaria.ativa` está desligada (08/12/2026). Mesmo plano da cota
+     * diária (08/12/2026). Mesmo plano da cota
      * mensal (`capabilityDePreco`): contratado ou trial manual. Acordo personalizado não grava a
      * capability e segue mensal.
      */
@@ -453,9 +453,6 @@ class EntitlementService
 
     private function cotaDiariaDe(User $user, string $chave): ?int
     {
-        if (! \App\Support\Planos\EscadaPlanos::cotaDiaria()) {
-            return null;
-        }
         $valor = $this->capabilityDePreco($user, $chave);
 
         return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
@@ -521,6 +518,14 @@ class EntitlementService
     public function localizacaoInclusasMes(User $user): ?int
     {
         $valor = $this->capabilityDePreco($user, 'localizacao_inclusas_mes');
+
+        return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
+    }
+
+    /** Localizações por DIA de São Paulo (Investigação 5 e 15, 08/12/2026), ou `null` sem cota diária. */
+    public function localizacaoInclusasDia(User $user): ?int
+    {
+        $valor = $this->capabilityDePreco($user, 'localizacao_inclusas_dia');
 
         return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
     }

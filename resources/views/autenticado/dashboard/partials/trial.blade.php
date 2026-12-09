@@ -49,7 +49,7 @@
                     @if ($trialFonte === \App\Support\TrialOferta::MANUAL_INTEGRADOR)
                         <p class="text-base text-gray-700">Benefícios do plano {{ \App\Support\TrialOferta::planoNomeDe($trialFonte) }} até a data indicada: acesso à API, preço de assinante por requisição e taxa reduzida de cartório. O emolumento do cartório é cobrado à parte.</p>
                     @else
-                        <p class="text-base text-gray-700">Benefícios do plano {{ \App\Support\TrialOferta::planoNomeDe($trialFonte) }} até a data indicada. {{ \App\Support\Planos\EscadaPlanos::cotaDiaria() ? 'Certidões usam a mesma cota de consultas do dia; consultas além da cota, fontes de terceiros e cartórios são cobrados à parte.' : 'Certidões usam a cota de ordinárias; extraordinárias e cartórios são cobrados à parte.' }}</p>
+                        <p class="text-base text-gray-700">Benefícios do plano {{ \App\Support\TrialOferta::planoNomeDe($trialFonte) }} até a data indicada. Certidões usam a mesma cota de consultas do dia; consultas além da cota, fontes de terceiros e cartórios são cobrados à parte.</p>
                     @endif
                 @else
                 <div class="min-w-0 flex-1 max-w-sm">
