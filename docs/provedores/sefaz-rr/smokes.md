@@ -103,3 +103,7 @@ privado preservado. Revisão visualdesktop1440/celular390 ×claro/escuro, semove
 Prova/testes/visual/gates em `assets-privados/sefaz-sp-dedicado-se-certificado-20261105`,
 manifestoSHA256 `cf791a64d77f6f36f6bf38bfd70bde07c4220b03b457a608326eac855f22d8f1`.
 Custo externo incrementalR$0; não homologa novos alvos/capacidade/OCRsustentado.
+- 09/12/2026, 12h16–12h31 — CNPJ da casa, release temporária no `rpa-cjf`: OCR pago ligado à mão, negativa
+  nova (15 s, US$ 0,0055); modo autônomo sem nome no pedido (portal preencheu a razão social): 1ª
+  `RR_OCR_SEM_CONSENSO_SEM_CONFIRMACAO` ("tai1" para "tail", sem confirmar), com `numeric: 2` e 1→l/0→o duas
+  negativas novas em 15 s. Total RR no dia: 4 leituras, US$ 0,022.

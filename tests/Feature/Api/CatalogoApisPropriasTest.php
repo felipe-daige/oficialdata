@@ -142,6 +142,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
     config(['rpa.sefaz_ce.base_url' => 'http://rpa-cjf:3023']);
     // SC (09/12/2026): atendente 3024 no nó CJF.
     config(['rpa.sefaz_sc.base_url' => 'http://rpa-cjf:3024']);
+    // RR (09/12/2026): atendente 3025 no nó CJF.
+    config(['rpa.sefaz_rr.base_url' => 'http://rpa-cjf:3025']);
     // SE (09/12/2026): atendente 3028 no nó CJF.
     config(['rpa.sefaz_se.base_url' => 'http://rpa-cjf:3028']);
     // Monitor registral: API aberta junto com a tela (06/12/2026).
@@ -210,6 +212,7 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'cnd-estadual-ms',
         'cnd-estadual-mt',
         'cnd-estadual-pb',
+        'cnd-estadual-rr',
         'cnd-estadual-sc',
         'cnd-estadual-se',
         'cnd-estadual-sp',

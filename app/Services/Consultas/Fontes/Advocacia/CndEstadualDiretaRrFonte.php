@@ -40,9 +40,17 @@ class CndEstadualDiretaRrFonte extends CndEstadualDiretaPortalFonteBase implemen
             && filled(config('rpa.sefaz_rr.base_url')) && filled(config('rpa.token'));
     }
 
+    /** O formulário do RR pede a razão social; o portal costuma preencher, e esta só entra se vier vazio. */
+    public function params(array $alvo): array
+    {
+        $nome = trim((string) ($alvo['razao_social'] ?? $alvo['nome'] ?? ''));
+
+        return parent::params($alvo) + ($nome !== '' ? ['razao_social' => $nome] : []);
+    }
+
     public function aplicavelPara(array $alvo): bool
     {
-        return parent::aplicavelPara($alvo) && $this->documento($alvo) === '63112970000107';
+        return parent::aplicavelPara($alvo) && \App\Services\Consultas\Providers\SefazRrCertidaoProvider::documentoAceito($this->documento($alvo));
     }
 
     public function motivoSemReteste(): string

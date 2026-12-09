@@ -187,8 +187,11 @@ async function atual() {
     let autorizacao = process.env.RPA_SEFAZ_SC_AUTORIZACAO ? JSON.parse(await readFile(process.env.RPA_SEFAZ_SC_AUTORIZACAO, 'utf8')) : null;
     if (autonomo) {
       const { appendFile } = await import('node:fs/promises');
+      // Token custou US$ 0,0155 na 1ª medida (09/12/2026), acima das 2 GridTasks (US$ 0,012): a reserva
+      // acompanha o modo para o teto nunca ser subcontado.
       autorizacao = criarAutorizacaoAutonomaSc({ livro: join(dirname(base), 'autonomo-livro.jsonl'),
-        tetoUsd: Number(process.env.RPA_SEFAZ_SC_TETO_USD_MES) || 5, anexar: appendFile });
+        tetoUsd: Number(process.env.RPA_SEFAZ_SC_TETO_USD_MES) || 5, anexar: appendFile,
+        reservaUsd: process.env.RPA_SEFAZ_SC_CAPTCHA === 'token' ? 0.02 : 0.012 });
     }
     // Recuperar um original não pode depender do modelo, runtime ou instalação do captcha.
     // Um classificador por pedido (chave = registro privado do pedido): o limite de 2 tarefas é por pedido.
@@ -201,8 +204,11 @@ async function atual() {
       return motores.get(registrar)(dados, registrar);
     } : null;
     if (pago) { classificar.pago = true;classificar.limite = autonomo ? 2 : autorizacao?.maximo_tarefas; }
+    // `RPA_SEFAZ_SC_CAPTCHA=token`: token do 2Captcha no lugar da grade por imagem (ver `resolverTokenSc`).
+    const resolver = pago && process.env.RPA_SEFAZ_SC_CAPTCHA === 'token'
+      ? async (page, { registrar }) => (await import('./captcha.mjs')).resolverTokenSc(page, { registrar, chave }) : undefined;
     atendimento = criarAtendimentoSc({ base, token: config.token,
-      emitir: process.env.RPA_SEFAZ_SC_EMITIR === 'true', autorizacao, classificar, comChrome: comChromeHonesto });
+      emitir: process.env.RPA_SEFAZ_SC_EMITIR === 'true', autorizacao, classificar, comChrome: comChromeHonesto, ...(resolver ? { resolver } : {}) });
   }
   return atendimento;
 }
