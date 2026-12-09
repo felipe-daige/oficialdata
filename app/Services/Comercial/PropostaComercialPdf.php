@@ -145,28 +145,34 @@ final class PropostaComercialPdf
         $dados['comBrasilSalomao'] = $brasilSalomao;
 
         if ($brasilSalomao) {
-            $dados['parceiro'] = (array) config('ofertas.parceiro_brasil_salomao');
-            // Condição comercial aprovada em 14/10/2026; alternativa ainda não contratada. Não é plano
-            // público nem muda assinatura.
-            $dados['especial'] = [
-                'mensalidade' => 297, 'consultas' => 150, 'oabs' => 5, 'partes' => 3,
-                'desconto_extras' => 60, 'desconto_relatorios' => 80,
+            // 09/12/2026 (Felipe): o Parceiro é o Comercial da cota diária com o desconto da parceria.
+            // As condições saem do plano, como no acordo (`AcordoComercial::condicoesDaOferta`); o
+            // "Escritório Especial" (150 por mês) saiu, porque ficou abaixo do próprio Escritório.
+            $oferta = (array) config('ofertas.parceiro_brasil_salomao');
+            $comercial = collect($dados['juridicos'])->firstWhere('codigo', $oferta['plano']);
+            $caps = (array) $comercial['caps'];
+            $dados['comercial'] = $comercial;
+            $dados['parceiro'] = [
+                'rotulo' => $oferta['rotulo'],
+                'mensalidade' => (float) $oferta['mensalidade'],
+                'desconto_parceria' => (int) $oferta['desconto_parceria'],
+                'consultas_dia' => (int) $caps['consultas_inclusas_dia'],
+                'cartorio_dia' => (int) ($caps['cartorio_inclusos_dia'] ?? 0),
+                'alem_da_cota' => MatrizPlanos::cobrancaConsultas($caps),
+                'oabs' => (int) ($caps['oabs_monitoradas'] ?? 0),
+                'partes' => (int) ($caps['partes_inclusas'] ?? 0),
+                'essencial' => (int) ($caps['relatorios_essencial_inclusos_mes'] ?? 0),
+                'completo' => (int) ($caps['relatorios_completo_inclusos_mes'] ?? 0),
+                'desconto_relatorios' => (int) ($caps['desconto_relatorios_pct'] ?? 0),
+                'usuarios' => $comercial['assentos'],
             ];
-            $escritorio = collect($dados['juridicos'])->firstWhere('codigo', 'escritorio');
-            $economiaMensal = $dados['empresarial']['mensalidade'] - $dados['parceiro']['mensalidade'];
-            $consultasExtras = $dados['especial']['consultas'] - $escritorio['caps']['consultas_inclusas_mes'];
+            $economiaMensal = $comercial['mensal'] - $dados['parceiro']['mensalidade'];
             $dados['economiaParceria'] = [
                 'mensal' => $economiaMensal,
                 'doze_meses' => $economiaMensal * 12,
-                'percentual' => round($economiaMensal / $dados['empresarial']['mensalidade'] * 100, 1),
-                'consultas_escritorio' => $escritorio['caps']['consultas_inclusas_mes'],
-                'consultas_extras' => $consultasExtras,
-                'consultas_extras_percentual' => round($consultasExtras / $escritorio['caps']['consultas_inclusas_mes'] * 100),
-                'desconto_extras_escritorio' => $escritorio['caps']['margem_avulsa']['valor'],
-                'desconto_relatorios_escritorio' => $escritorio['caps']['desconto_relatorios_pct'],
+                'percentual' => round($economiaMensal / $comercial['mensal'] * 100, 1),
             ];
-            $dados['limitesArquivos'][] = ['nome' => 'Escritório Especial, Brasil Salomão', 'usuarios' => 'Ilimitados', 'arquivos' => $escritorio['armazenamento']];
-            $dados['limitesArquivos'][] = ['nome' => 'Parceiro, Brasil Salomão', 'usuarios' => 'Ilimitados', 'arquivos' => 'Ilimitado'];
+            $dados['limitesArquivos'][] = ['nome' => 'Parceiro, Brasil Salomão', 'usuarios' => $comercial['assentos'], 'arquivos' => $comercial['armazenamento']];
         }
 
         return $dados;

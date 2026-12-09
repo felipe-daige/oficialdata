@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-03
+atualizado: 2026-12-09
 owner: Felipe
 tags: [api, processos, busca-por-documento, preco, cota, fase-b]
 ---
@@ -24,8 +24,9 @@ R$ 1,50 a R$ 10. Uma chamada só, com o mesmo motor da busca de `/app/processos`
    (esaj 9, eproc 13, projudi 3, PJe 3, TJBA 4, TJMT 1, TRF4 2 no CNPJ). Desde 11/11 sem os Projudi
    do TJPR e do TJBA (`api.busca_nacional.fontes_fora`): **31 para CNPJ, 21 para CPF**. O do TJBA
    voltou em 16/11; o do TJPR segue fora (ver Log).
-3. **Preço: R$ 3,90 avulso / R$ 2,90 assinante**, fora da cota. Assinante **com cota** gasta
-   **1 unidade** e paga R$ 0. **Fixado em 12/11** (Felipe: "fixa o preço"), depois de 4 buscas
+3. **Preço: R$ 3,90 avulso / R$ 2,90 assinante**, fora da cota. Assinante **com cota mensal**
+   (acordo) gasta **1 unidade** e paga R$ 0; na cota **diária** da escada a busca sai pelo preço
+   (09/12/2026, `FranquiaCota::buscaUsaCota`). **Fixado em 12/11** (Felipe: "fixa o preço"), depois de 4 buscas
    medidas com custo real de R$ 0,30 a R$ 0,66. Os valores ficam em config para mudar sem deploy.
 4. **Mesmo documento, mesma conta, em 24 h**: devolve o resultado guardado por **R$ 0,30**, sem
    rodar robô. **`nova_busca: true` força** uma busca nova pelo preço cheio.
@@ -108,7 +109,7 @@ Ordem, toda antes de qualquer efeito (§1.3 do padrão):
    **não roda e não é cobrado** — o preço do item 6 é rateado só entre os que rodam, e o que não roda
    entra na resposta como `nao_executado` com o motivo.
 6. **Preço** (um lugar só, usado pelo aceite E pelo orçamento — *chamada minha: `PrecoBuscaNacional`*):
-   - cota de consultas disponível → **R$ 0 e 1 unidade**;
+   - cota MENSAL de consultas disponível → **R$ 0 e 1 unidade** (cota diária não cobre, 09/12/2026);
    - senão, assinante → `api.busca_nacional.preco_assinante` (2,90); avulso →
      `api.busca_nacional.preco_avulso` (3,90).
    - "Assinante" = o mesmo critério da faixa da API (`FaixaPrecoApi::ehAssinanteIntegrador`) —
@@ -709,6 +710,7 @@ Rodar com `./vendor/bin/pest -c phpunit-api.xml`, flag de preço único ligada p
 
 ## Log
 
+- 2026-12-09 — Busca fora da cota DIÁRIA: na escada ela sai pelo preço (R$ 3,90), porque a unidade do dia (≈ R$ 0,16) não paga o TJBA PJe. Acordo de cota mensal segue gastando 1 unidade ([cota diária](../camada-consultas/cota-diaria.md)).
 - 2026-12-03 — TJRJ, TJCE e TJAL também passam a ter a PDPJ combinada ao lado da própria (medições nos READMEs de cada tribunal).
 - 2026-12-03 — TJMG passa a ter também a PDPJ combinada (`advocacia.pdpj_ao_lado_da_propria`): o eproc não tem o PJe não migrado. O total do tribunal não soma o que a base nacional repete ([TJMG](../../provedores/tjmg/README.md#log)).
 - 2026-11-25 — **Filiais** ([spec](../../produtos/consulta-cnpj/filiais.md)): pela tela, várias buscas da mesma conta rodam em sequência (`ProcessarConsultaJob::$aguardaLote`, janela e prazo multiplicados pela posição na fila); cotação de N documentos pela mesma regra do débito (`PrecoBuscaNacional::totalPara`); conta só com cortesia recusa pedido acima do que sobra; tela do resultado mostra as buscas da mesma empresa e o total sem repetir CNJ (`EmpresaBuscaNacional`). A API não muda (um documento por chamada, teto `em_voo` próprio).

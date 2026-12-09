@@ -61,6 +61,23 @@
             <input type="number" name="condicoes[beneficios][extraordinarias_margem_centavos]" min="0" value="{{ old('condicoes.beneficios.extraordinarias_margem_centavos', $acordo['beneficios']['extraordinarias_margem_centavos'] ?? '') }}" class="mt-1 w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
         </label>
     </div>
+    {{-- Cota diária (09/12/2026): o acordo só a tem se a gravar aqui (`EntitlementService::planoDaAssinatura`).
+         A oferta do Parceiro a preenche com a do Comercial. --}}
+    <details open class="rounded border border-gray-300 p-3">
+        <summary class="cursor-pointer text-sm font-semibold text-gray-900">Cota diária</summary>
+        <p class="mt-2 text-sm text-gray-500">Vazio mantém o acordo na cota mensal abaixo. Preenchida, a cota zera à meia-noite de São Paulo, como na escada.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+            <label class="block text-sm text-gray-600">Consultas por dia
+                <input type="number" min="1" max="100000" name="condicoes[beneficios][consultas_inclusas_dia]" value="{{ old('condicoes.beneficios.consultas_inclusas_dia', $acordo['beneficios']['consultas_inclusas_dia'] ?? '') }}" placeholder="Cota mensal" class="mt-1 w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
+            </label>
+            <label class="block text-sm text-gray-600">Cartório sem taxa por dia
+                <input type="number" min="0" max="100000" name="condicoes[beneficios][cartorio_inclusos_dia]" value="{{ old('condicoes.beneficios.cartorio_inclusos_dia', $acordo['beneficios']['cartorio_inclusos_dia'] ?? '') }}" placeholder="Nenhum" class="mt-1 w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
+            </label>
+            <label class="block text-sm text-gray-600">Preço além da cota (R$)
+                <input type="text" inputmode="decimal" name="condicoes[beneficios][excedente_cota]" value="{{ old('condicoes.beneficios.excedente_cota', isset($acordo['beneficios']['excedente_cota']) ? number_format((float) $acordo['beneficios']['excedente_cota'], 2, ',', '') : '') }}" placeholder="Tabela" class="mt-1 w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
+            </label>
+        </div>
+    </details>
     <details open class="rounded border border-gray-300 p-3">
         <summary class="cursor-pointer text-sm font-semibold text-gray-900">Cotas negociadas</summary>
         <p class="mt-2 text-sm text-gray-500">Vazio herda o Comercial. Zero desabilita a cota; um número define o limite deste acordo.</p>

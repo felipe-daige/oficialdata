@@ -53,15 +53,22 @@
             ];
         }
     } else {
+        // Parceiro = Comercial com desconto (09/12/2026): os dois cards têm as mesmas condições.
+        $beneficiosParceria = [
+            $parceiro['oabs'].' OABs monitoradas',
+            $parceiro['partes'].' combinações de partes · semanal',
+            $parceiro['usuarios'] === 'Ilimitados' ? 'Usuários ilimitados' : $parceiro['usuarios'].' usuários',
+            $parceiro['alem_da_cota'].' além da cota',
+            ...($parceiro['cartorio_dia'] > 0 ? [$parceiro['cartorio_dia'].' atos de cartório por dia sem taxa'] : []),
+            $parceiro['desconto_relatorios'].'% de desconto em relatórios',
+        ];
+        $notaParceria = $parceiro['essencial'] > 0 ? $parceiro['essencial'].' relatório Essencial incluído por mês.' : 'Consultas e certidões na mesma cota.';
         $cards = [
-            ['nome'=>'Escritório Especial', 'preco'=>$especial['mensalidade'], 'destaque'=>false, 'etiqueta'=>'BRASIL SALOMÃO', 'cota'=>$especial['consultas'], 'unidade'=>'consultas ordinárias por mês',
-                'economia'=>'+'.$economiaParceria['consultas_extras_percentual'].'% de consultas pelo mesmo valor',
-                'descontos'=>[['valor'=>$especial['desconto_extras'].'%', 'rotulo'=>'de desconto em extras e excedentes elegíveis'], ['valor'=>$especial['desconto_relatorios'].'%', 'rotulo'=>'de desconto nos relatórios elegíveis']],
-                'beneficios'=>[$especial['oabs'].' OABs monitoradas', $especial['partes'].' combinações de partes · semanal', 'Usuários ilimitados'], 'nota'=>'Alternativa comercial apresentada ao escritório.'],
-            ['nome'=>'Plano Parceiro', 'preco'=>$parceiro['mensalidade'], 'destaque'=>true, 'etiqueta'=>'BRASIL SALOMÃO', 'cota'=>$parceiro['consultas'], 'unidade'=>'consultas ordinárias por mês',
-                'economia'=>$reais($economiaParceria['mensal']).'/mês a menos', 'economia_detalhe'=>'Frente ao Empresarial: '.$reais($economiaParceria['doze_meses']).' em 12 mensalidades.',
-                'descontos'=>[['valor'=>$parceiro['desconto_relatorios'].'%', 'rotulo'=>'de desconto nos demais relatórios elegíveis']],
-                'beneficios'=>[$parceiro['oabs'].' OABs monitoradas', $parceiro['partes'].' combinações de partes · semanal', 'Usuários e armazenamento ilimitados', $parceiro['essencial'].' Essencial + '.$parceiro['completo'].' Completo por mês'], 'nota'=>'Extras a custo + '.$reais($parceiro['extraordinarias_margem_centavos']/100).' + impostos.'],
+            ['nome'=>'Comercial', 'preco'=>$comercial['mensal'], 'destaque'=>false, 'etiqueta'=>'PLANO DA VITRINE', 'cota'=>$parceiro['consultas_dia'], 'unidade'=>'consultas gratuitas por dia',
+                'beneficios'=>$beneficiosParceria, 'nota'=>$notaParceria],
+            ['nome'=>'Plano Parceiro', 'preco'=>$parceiro['mensalidade'], 'destaque'=>true, 'etiqueta'=>'BRASIL SALOMÃO', 'cota'=>$parceiro['consultas_dia'], 'unidade'=>'consultas gratuitas por dia',
+                'economia'=>$reais($economiaParceria['mensal']).'/mês a menos', 'economia_detalhe'=>$parceiro['desconto_parceria'].'% abaixo do Comercial: '.$reais($economiaParceria['doze_meses']).' em 12 mensalidades.',
+                'beneficios'=>$beneficiosParceria, 'nota'=>$notaParceria],
         ];
     }
 @endphp
@@ -100,5 +107,5 @@
 @elseif($familia==='investigativo')
     <p class="port-note">Cotas compartilhadas pela conta. Crédito significa consultas de crédito incluídas, sem saldo em reais. A assinatura investigativa não inclui cota jurídica. Consulte as condições na próxima página.</p>
 @else
-    <p class="port-note">Condições exclusivas. Relatórios incluídos: uma UF, sem adicionais. Descontos sujeitos aos pisos; emolumentos à parte. Comparativo detalhado na próxima página.</p>
+    <p class="port-note">Condição exclusiva. Cota renovada todo dia à meia-noite de São Paulo. Relatórios incluídos: uma UF, sem adicionais. Descontos sujeitos aos pisos; emolumentos à parte. Comparativo detalhado na próxima página.</p>
 @endif

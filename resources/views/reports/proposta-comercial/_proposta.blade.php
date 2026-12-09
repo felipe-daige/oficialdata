@@ -101,25 +101,36 @@
     @if($comBrasilSalomao)
         <div class="port-page"></div>
         <div class="port-kicker">CONDIÇÕES RESERVADAS · BRASIL SALOMÃO</div>
-        <h1 class="port-title" id="parceria">Uma parceria.<br>Duas opções exclusivas.</h1>
-        <p class="port-lead">Condições apresentadas ao Brasil Salomão, reunidas para comparação. A escolha e a ativação seguem o acordo da conta.</p>
+        <h1 class="port-title" id="parceria">Uma parceria.<br>O Comercial por menos.</h1>
+        <p class="port-lead">O Plano Parceiro é o Comercial, com as mesmas cotas e condições, por {{ $reais($parceiro['mensalidade']) }}/mês. A ativação segue o acordo da conta.</p>
         @include('reports.proposta-comercial._cards', ['familia' => 'parceria'])
         <div class="port-page"></div>
         <div class="port-kicker">BRASIL SALOMÃO</div>
         <h1 class="port-title">Condições em detalhe.</h1>
-        <p class="port-lead">Duas propostas para o escritório, com benefícios e limites lado a lado.</p>
-        <table class="table port-table"><thead><tr><th style="width:40%;">Benefício</th><th style="width:30%;">Escritório Especial</th><th style="width:30%;">Plano Parceiro</th></tr></thead><tbody>
-            <tr><td>Mensalidade</td><td class="port-money">{{ $reais($especial['mensalidade']) }}</td><td class="port-money">{{ $reais($parceiro['mensalidade']) }}</td></tr>
-            <tr><td>Ordinárias / mês</td><td>{{ $especial['consultas'] }}</td><td>{{ $parceiro['consultas'] }}</td></tr>
-            <tr><td>OABs</td><td>{{ $especial['oabs'] }}</td><td>{{ $parceiro['oabs'] }}</td></tr>
-            <tr><td>Partes, semanal</td><td>{{ $especial['partes'] }} combinações</td><td>{{ $parceiro['partes'] }} combinações</td></tr>
-            <tr><td>Relatórios / mês</td><td>À parte</td><td>{{ $parceiro['essencial'] }} Essencial + {{ $parceiro['completo'] }} Completo</td></tr>
-            <tr><td>Extras e excedentes</td><td>{{ $especial['desconto_extras'] }}% de desconto</td><td>Custo + {{ $reais($parceiro['extraordinarias_margem_centavos'] / 100) }} + impostos</td></tr>
-            <tr><td>Relatórios adicionais</td><td>{{ $especial['desconto_relatorios'] }}% de desconto</td><td>{{ $parceiro['desconto_relatorios'] }}% de desconto</td></tr>
-            <tr><td>Usuários</td><td>Ilimitados</td><td>Ilimitados</td></tr>
-            <tr><td>Cálculos judiciais e tributários</td><td>Ilimitados</td><td>Ilimitados</td></tr>
-            <tr><td>Emolumentos</td><td>Repasse a preço de custo</td><td>Repasse a preço de custo</td></tr>
+        <p class="port-lead">O Comercial da vitrine e o Plano Parceiro, lado a lado.</p>
+        @php
+            $relatoriosParceria = $parceiro['essencial'] > 0 || $parceiro['completo'] > 0
+                ? trim(($parceiro['essencial'] > 0 ? $parceiro['essencial'].' Essencial' : '').($parceiro['essencial'] > 0 && $parceiro['completo'] > 0 ? ' + ' : '').($parceiro['completo'] > 0 ? $parceiro['completo'].' Completo' : ''))
+                : 'À parte';
+            $linhasParceria = [
+                'Consultas por dia, certidões incluídas' => $parceiro['consultas_dia'],
+                'Atos de cartório por dia sem taxa' => $parceiro['cartorio_dia'] > 0 ? $parceiro['cartorio_dia'] : '-',
+                'Além da cota' => $parceiro['alem_da_cota'],
+                'OABs' => $parceiro['oabs'],
+                'Partes, semanal' => $parceiro['partes'].' combinações',
+                'Relatórios / mês' => $relatoriosParceria,
+                'Relatórios adicionais' => $parceiro['desconto_relatorios'].'% de desconto',
+                'Usuários' => $parceiro['usuarios'],
+                'Cálculos judiciais e tributários' => 'Ilimitados',
+                'Emolumentos' => 'Repasse a preço de custo',
+            ];
+        @endphp
+        <table class="table port-table"><thead><tr><th style="width:40%;">Benefício</th><th style="width:30%;">Comercial</th><th style="width:30%;">Plano Parceiro</th></tr></thead><tbody>
+            <tr><td>Mensalidade</td><td class="port-money">{{ $reais($comercial['mensal']) }}</td><td class="port-money">{{ $reais($parceiro['mensalidade']) }}</td></tr>
+            @foreach($linhasParceria as $beneficio => $valor)
+                <tr><td>{{ $beneficio }}</td><td>{{ $valor }}</td><td>{{ $valor }}</td></tr>
+            @endforeach
         </tbody></table>
-        <div class="port-box port-gold"><h3>O Empresarial, em uma condição de parceria</h3><p>O Parceiro reúne as mesmas cotas do Empresarial de {{ $reais($empresarial['mensalidade']) }}/mês, por {{ $reais($parceiro['mensalidade']) }}/mês. Diferença de {{ $reais($empresarial['mensalidade'] - $parceiro['mensalidade']) }} por mês.</p></div>
-        <p class="port-note">Escritório Especial: alternativa comercial apresentada, sem contratação automática. Descontos respeitam os pisos; relatórios incluídos cobrem uma UF, sem adicionais. API e condições por fonte dependem da liberação e do acordo vigente. Esta edição não altera assinatura, prazo ou cobrança.</p>
+        <div class="port-box port-gold"><h3>{{ $parceiro['desconto_parceria'] }}% de desconto de parceria</h3><p>O Comercial custa {{ $reais($comercial['mensal']) }}/mês na vitrine. Na parceria, {{ $reais($parceiro['mensalidade']) }}/mês: {{ $reais($economiaParceria['mensal']) }} a menos por mês e {{ $reais($economiaParceria['doze_meses']) }} em 12 mensalidades.</p></div>
+        <p class="port-note">A cota renova à meia-noite de São Paulo e não acumula de um dia para o outro. Descontos respeitam os pisos; relatórios incluídos cobrem uma UF, sem adicionais. API e condições por fonte dependem da liberação e do acordo vigente. Esta edição não altera assinatura, prazo ou cobrança.</p>
     @endif

@@ -141,7 +141,17 @@ class FranquiaCota
      */
     public function cabeBusca(User $user): bool
     {
-        return $this->restante($user, EixoFranquia::CONSULTAS) >= 1;
+        return $this->buscaUsaCota($user) && $this->restante($user, EixoFranquia::CONSULTAS) >= 1;
+    }
+
+    /**
+     * A busca nacional fica FORA da cota DIÁRIA (09/12/2026): uma busca passa por dezenas de
+     * tribunais, e a unidade do dia (R$ 49 ÷ 300 ≈ R$ 0,16) não paga o TJBA PJe. Na cota mensal de
+     * acordo a unidade vale reais, e a busca segue gastando uma.
+     */
+    public function buscaUsaCota(User $user): bool
+    {
+        return ! $this->janelaDiaria($user, EixoFranquia::CONSULTAS);
     }
 
     /**

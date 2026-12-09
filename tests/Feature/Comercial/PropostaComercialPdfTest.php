@@ -46,9 +46,10 @@ it('informa usuários e armazenamento de todos os planos e o ilimitado das ofert
     expect($geral)->toHaveCount(9)
         ->and($geral->get('Gratuito')['arquivos'])->toBe('250 MB')
         ->and($geral->get('Empresarial'))->toBe(['nome' => 'Empresarial', 'usuarios' => 'Ilimitados', 'arquivos' => 'Ilimitado'])
-        ->and($parceria)->toHaveCount(11)
-        ->and($parceria->get('Parceiro, Brasil Salomão')['arquivos'])->toBe('Ilimitado')
-        ->and($parceria->get('Escritório Especial, Brasil Salomão')['arquivos'])->toBe($geral->get('Escritório')['arquivos']);
+        // Parceiro = Comercial com desconto (09/12/2026): os limites do Comercial, sem o Escritório Especial.
+        ->and($parceria)->toHaveCount(10)
+        ->and($parceria->get('Parceiro, Brasil Salomão')['arquivos'])->toBe($geral->get('Comercial')['arquivos'])
+        ->and($parceria->has('Escritório Especial, Brasil Salomão'))->toBeFalse();
 });
 
 /** A edição geral vai a qualquer cliente: as condições do Brasil Salomão não podem vazar nela. */

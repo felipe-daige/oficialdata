@@ -106,12 +106,13 @@ test('o trial manual do Comercial ganha a cota diária do Comercial', function (
     expect(app(\App\Services\Consultas\FranquiaCota::class)->limite($user->fresh(), 'consultas'))->toBe(175);
 });
 
-test('acordo do Parceiro segue na cota MENSAL mesmo com a flag', function () {
+test('acordo do Empresarial segue na cota MENSAL', function () {
+    // O Parceiro virou o Comercial da cota diária em 09/12/2026 (`ParceiroComercialDiarioTest`).
     $user = contaCotaDiaria('free');
     (new \Database\Seeders\PlanoPersonalizadoSeeder)->run();
     $user->subscription()->update([
         'subscription_plan_id' => SubscriptionPlan::where('codigo', 'personalizado')->value('id'),
-        'acordo_personalizado' => json_encode(\App\Support\Consultas\AcordoComercial::condicoesDaOferta('parceiro_brasil_salomao')),
+        'acordo_personalizado' => json_encode(\App\Support\Consultas\AcordoComercial::condicoesDaOferta('empresarial')),
     ]);
     $user = $user->fresh();
     gastarCota($user, 5, 'consultas', now()->subDays(2));

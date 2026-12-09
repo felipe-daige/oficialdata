@@ -8,7 +8,7 @@ tags: [backlog]
 - [ ] 08/12/2026 — [Notas fiscais](produtos/admin/notas-fiscais.md) sob pedido no console; próximos passos possíveis: envio da nota ao cliente e emissão automática (decisão do Felipe), regime confirmado com o contador.
 - [x] 08/12/2026 — [Cota diária de consultas](plataforma/camada-consultas/cota-diaria.md) nos planos da escada, ligada em produção em 08/12/2026.
 - [x] 08/12/2026 — Fase 2 da [cota diária](plataforma/camada-consultas/cota-diaria.md): sem flag, Investigação 5/15 por dia.
-- [ ] 08/12/2026 — [Busca nacional pela cota diária](plataforma/camada-consultas/cota-diaria.md): definir quantas unidades vale (TJBA PJe sem orçamento).
+- [x] 09/12/2026 — [Busca nacional fora da cota diária](plataforma/camada-consultas/cota-diaria.md), pelo preço dela; Parceiro = Comercial diário a R$ 509 e PDF Brasil Salomão reescrito.
 
 - [x] 07/12/2026 — [Analytics do admin](produtos/admin/README.md) com receita e lucro bruto do dia por origem.
 - [x] 07/12/2026 — [Relatórios da Ficha](produtos/ficha-do-imovel.md) priorizam o acompanhamento para contas com pedidos.

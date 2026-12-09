@@ -268,6 +268,21 @@ function usuarioNoPlano(string $codigo): \App\Models\User
 }
 
 /**
+ * Tira a cota DIÁRIA do plano da conta: ele passa a contar a cota do mês, como um acordo de cota
+ * mensal. A busca nacional só gasta cota mensal desde 09/12/2026 (`FranquiaCota::buscaUsaCota`), e
+ * os testes do caminho da cota precisam de um plano assim.
+ */
+function cotaMensalNoPlano(\App\Models\User $user): \App\Models\User
+{
+    $plano = $user->accountOwner()->subscription->plan;
+    $caps = $plano->capabilities;
+    unset($caps['consultas_inclusas_dia'], $caps['cartorio_inclusos_dia'], $caps['excedente_cota']);
+    $plano->update(['capabilities' => $caps]);
+
+    return $user->refresh();
+}
+
+/**
  * Conta com dono + colaborador operador, para os testes de trilha e de cota.
  *
  * Vive aqui, e não no arquivo de teste, porque no Pest todo helper é FUNÇÃO GLOBAL: dois

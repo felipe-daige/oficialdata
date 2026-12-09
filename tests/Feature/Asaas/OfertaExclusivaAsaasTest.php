@@ -62,7 +62,7 @@ function fakeCobrancaOferta(User $dona, float $valor): void
 
 it('a 1ª fatura paga assina o Parceiro com as condições do perfil, sem prazo e com as exceções de antes', function () {
     $dona = contaParceiroAsaas();
-    fakeCobrancaOferta($dona, 699.0);
+    fakeCobrancaOferta($dona, 509.0);
 
     postJson('/api/asaas/webhook', ['event' => 'PAYMENT_RECEIVED', 'payment' => ['id' => 'pay_of']], ['asaas-access-token' => TOKEN_WEBHOOK_OFERTA])->assertOk();
 
@@ -71,10 +71,11 @@ it('a 1ª fatura paga assina o Parceiro com as condições do perfil, sem prazo 
     expect($sub->plan->codigo)->toBe('personalizado')
         ->and($sub->status)->toBe('ativa')
         ->and($sub->asaas_subscription_id)->toBe('sub_of')
-        ->and($acordo['cotas']['consultas_inclusas_mes'])->toBe((int) config('ofertas.parceiro_brasil_salomao.consultas'))
-        ->and($acordo['mensalidade_centavos'])->toBe(69900)
+        // Parceiro = Comercial da cota diária com 15% de desconto (09/12/2026).
+        ->and($acordo['beneficios']['consultas_inclusas_dia'])->toBe(175)
+        ->and($acordo['mensalidade_centavos'])->toBe(50900)
         ->and($acordo['termina_em'])->toBeNull()
-        ->and($acordo['modo_consultas'])->toBe('custo')
+        ->and($acordo['modo_consultas'])->toBe('normal')
         ->and($acordo['fontes']['cenprot_protestos']['valor'])->toBe(2.12)
         ->and($acordo['cobranca'])->toBe('asaas')
         ->and($sub->renova_em->toDateString())->toBe('2026-11-22');
@@ -96,7 +97,7 @@ it('asaas:oferta-exclusiva só simula sem --aplicar e, com ele, abre a assinatur
     $dona = contaParceiroAsaas();
 
     $this->artisan('asaas:oferta-exclusiva', ['user' => $dona->id, 'oferta' => 'parceiro_brasil_salomao'])
-        ->expectsOutputToContain('R$ 699,00')
+        ->expectsOutputToContain('R$ 509,00')
         ->assertSuccessful();
     Http::assertNothingSent();
 
@@ -114,7 +115,7 @@ it('asaas:oferta-exclusiva só simula sem --aplicar e, com ele, abre a assinatur
     Http::assertSent(fn ($req) => $req->method() === 'POST' && str_ends_with($req->url(), '/v3/customers')
         && $req['cpfCnpj'] === '44230464000160' && $req['name'] === 'Brasil Salomão');
     Http::assertSent(fn ($req) => $req->method() === 'POST' && str_ends_with($req->url(), '/v3/subscriptions')
-        && (float) $req['value'] === 699.0 && $req['cycle'] === 'MONTHLY' && $req['billingType'] === 'UNDEFINED'
+        && (float) $req['value'] === 509.0 && $req['cycle'] === 'MONTHLY' && $req['billingType'] === 'UNDEFINED'
         && $req['nextDueDate'] === '2026-10-22'
         && $req['externalReference'] === "user:{$dona->id}|oferta:parceiro_brasil_salomao|ciclo:mensal");
     // Nada muda na conta até o pagamento.
