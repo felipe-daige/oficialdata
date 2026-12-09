@@ -4,6 +4,12 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
   const d = driver ?? await import('../hcaptcha-canvas.js');
   // Na troca de rodada da GRADE os ladrilhos entram aos poucos e a heurística de animação do driver
   // dispara (medido no AL em 09/12/2026: rodada 2 estática lida como animada). Relê antes de desistir.
+  // Identidade da grade pelo DOM (endereços das 9 imagens): a foto do recorte muda sem o desafio mudar
+  // (AL, 09/12/2026: 311 kB → 238 kB na mesma rodada; o SC mediu o mesmo). Vazio = não deu para ler, usa a foto.
+  const domGrade = frame => typeof frame?.evaluate !== 'function' ? Promise.resolve('') : frame.evaluate(() => {
+    const u = [...document.querySelectorAll('.task-grid .task-image')].map(t => getComputedStyle(t.querySelector('.image') ?? t).backgroundImage);
+    return u.length === 9 && u.every(x => /imgs\.hcaptcha\.com/.test(x)) ? u.join('|') : '';
+  }).catch(() => '');
   const lerEstavel = async frame => {
     let img = await d.lerRodada(page, frame);
     for (let i = 0; i < 3 && img?.animado === true && img.forma === 'grade'; i++) { await new Promise(r => setTimeout(r, 1500));img = await d.lerRodada(page, frame); }
@@ -35,6 +41,7 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
       imagem = await lerEstavel(frame);
     }
     const instrucao = await d.enunciadoDe(frame);
+    const domAntes = imagem?.forma === 'grade' ? await domGrade(frame) : '';
     if (!['canvas', 'grade'].includes(imagem.forma)) return resumo('FORMA_NAO_HOMOLOGADA');
     if (imagem.animado === true) return resumo('IMAGEM_ANIMADA_NAO_HOMOLOGADA');
     imagem.enunciado = instrucao;
@@ -48,12 +55,16 @@ export async function resolverCaptchaAl(page, { classificar, registrar, limite =
     if (!Array.isArray(r?.resposta)) return resumo('CLASSIFICACAO_SEM_SOLUCAO');
     if (r.resposta.length < 1 || (maximoCliques && r.resposta.length > maximoCliques)) return resumo('CLASSIFICACAO_FORA_DO_ENUNCIADO');
     // O OCR/classificador pago não pode devolver pontos para outra imagem da mesma aba.
-    const atual = await lerEstavel(frame), enunciadoAtual = await d.enunciadoDe(frame);
-    const mudou = imagem.assinatura !== atual.assinatura || imagem.imagem !== atual.imagem
-      || imagem.forma !== atual.forma || JSON.stringify(imagem.caixa) !== JSON.stringify(atual.caixa)
-      || instrucao !== enunciadoAtual || atual.animado === true;
-    await registrar('PAREAMENTO_ANTES_RESPOSTA', { numero, mudou, assinatura_antes: imagem.assinatura,
-      assinatura_depois: atual.assinatura, caixa_antes: imagem.caixa, caixa_depois: atual.caixa });
+    let mudou, atual = null;const enunciadoAtual = await d.enunciadoDe(frame);
+    if (domAntes) mudou = domAntes !== await domGrade(frame) || instrucao !== enunciadoAtual;
+    else {
+      atual = await lerEstavel(frame);
+      mudou = imagem.assinatura !== atual.assinatura || imagem.imagem !== atual.imagem
+        || imagem.forma !== atual.forma || JSON.stringify(imagem.caixa) !== JSON.stringify(atual.caixa)
+        || instrucao !== enunciadoAtual || atual.animado === true;
+    }
+    await registrar('PAREAMENTO_ANTES_RESPOSTA', { numero, mudou, criterio: domAntes ? 'DOM_GRADE' : 'FOTO', assinatura_antes: imagem.assinatura,
+      assinatura_depois: atual?.assinatura ?? null, caixa_antes: imagem.caixa, caixa_depois: atual?.caixa ?? null });
     if (mudou) return resumo('IMAGEM_MUDOU_SEM_RESPOSTA');
     const nativo = await d.responderDesafio(page, frame, imagem, r.resposta);
     const erroVisivel = nativo.estado !== 'TOKEN' && typeof frame.evaluate === 'function' ? await frame.evaluate(() => {

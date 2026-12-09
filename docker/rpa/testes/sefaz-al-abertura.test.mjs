@@ -173,3 +173,15 @@ test('AL grade lida como animada na troca de rodada é relida; canvas animado se
   const r = await resolverCaptchaAl({}, { driver, limite: 1, registrar: async () => {}, classificar: async p => { assert.equal(p.tipo, 'GridTask');return { resposta: [2, 4, 9], custo_usd: '0.006' }; } });
   assert.equal(r.estado, 'TOKEN_NATIVO');assert.equal(giros, 0);assert.ok(leituras >= 3);
 });
+
+test('AL grade com mesmos endereços no DOM responde mesmo se a foto mudou; endereços novos não recebem clique', async () => {
+  for (const [urls2, esperado] of [['mesmos', 'TOKEN_NATIVO'], ['novos', 'IMAGEM_MUDOU_SEM_RESPOSTA']]) {
+    let leitura = 0, dom = 0, cliques = 0;
+    const frame = { evaluate: async () => (++dom === 1 || urls2 === 'mesmos' ? 'url(https://imgs.hcaptcha.com/a)|x9' : 'url(https://imgs.hcaptcha.com/b)|x9') };
+    const driver = { estadoToken: async () => ({ estado: 'pendente' }), armarCaixa: async () => {}, quadroDesafio: () => frame, formaDoDesafio: async () => 'grade',
+      lerRodada: async () => ({ forma: 'grade', imagem: 'aW1hZ2Vt' + ++leitura, assinatura: 'foto' + leitura }), enunciadoDe: async () => 'Toque nas motos',
+      responderDesafio: async () => { cliques++;return { estado: 'TOKEN' }; } };
+    const r = await resolverCaptchaAl({}, { driver, limite: 1, registrar: async () => {}, classificar: async () => ({ resposta: [1], custo_usd: '0.006' }) });
+    assert.equal(r.estado, esperado);assert.equal(cliques, esperado === 'TOKEN_NATIVO' ? 1 : 0);
+  }
+});
