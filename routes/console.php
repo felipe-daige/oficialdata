@@ -41,6 +41,8 @@ Schedule::command('vigilancia:orientar 584 --enviar')->dailyAt('07:00')->timezon
     ->withoutOverlapping(10);
 
 Schedule::command('alertas:recalcular')->dailyAt('06:00');
+// CND estadual SP pelo SIDEB próprio (09/12/2026): atendente fora do ar ou travado avisa o admin. Só lê o estado.
+Schedule::command('sefaz-sp:vigiar')->hourlyAt(7)->between('07:00', '21:00')->timezone('America/Sao_Paulo')->withoutOverlapping(10);
 // Ledger opt-in: somente intenções individuais já vencidas; não consulta origem.
 Schedule::command('processos:despachar-avisos')->everyMinute()->withoutOverlapping(2);
 Schedule::command('ficha:conferir-pedidos')->everyMinute()->withoutOverlapping(5);

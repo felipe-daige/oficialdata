@@ -2496,4 +2496,9 @@ Só CNPJ; CPF de SP continua pela revenda. Fechar: comentar o gate, `route:cache
 `#cpf` (11 dígitos), que só fica visível depois da troca do tipo. O robô escolhe o tipo pelo DV
 (`planoSp`), digita os 11 dígitos e confere a positiva pelo parâmetro `cnpj` da URL, que leva o CPF
 inteiro. O PDF imprime `CPF: 000.000.000-00` e a data em dia/mês. O `numeroDocumento` do link de
-download para CPF foi suposto igual ao CPF inteiro; a primeira emissão pelo sistema confirma.
+download para CPF foi suposto igual ao CPF inteiro; confirmado na emissão do CPF do dono às 14h55.
+
+**Aviso ao admin (09/12/2026):** `AvisarFalhaSefazSpAdminJob` manda WhatsApp ao número administrativo
+(`trial.aviso_admin_whatsapp`) quando o relogin falha, o atendente não responde ou aparece trava de
+ato a conferir, no máximo um aviso por motivo por hora. `sefaz-sp:vigiar` roda de hora em hora
+(07h–21h) e só lê `GET /sefaz-sp/estado`: sessão caída é normal e não avisa.

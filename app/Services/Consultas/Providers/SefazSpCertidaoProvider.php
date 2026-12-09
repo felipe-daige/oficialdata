@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas\Providers;
 
+use App\Jobs\AvisarFalhaSefazSpAdminJob;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Pdf\TextoPdf;
@@ -54,11 +55,17 @@ class SefazSpCertidaoProvider implements ConsultaProvider
             return $this->falha('retry', 'O SIDEB atende em dias úteis, das 6h às 21h. A consulta será refeita no horário da origem.', false);
         }
         if ($codigo === 'RELOGIN_FALHOU') {
-            // O aviso: sem login, toda CND de SP para até alguém olhar. O status da fonte degrada sozinho
-            // pelas falhas; o log diz o motivo (freio, captcha recusado, Login Único fora).
+            // Sem login, toda CND de SP para até alguém olhar: log + WhatsApp do admin (1 por hora).
             Log::warning('SefazSp: relogin automático do gov.br falhou', ['motivo' => $r['motivo'] ?? null, 'rodadas' => $r['rodadas'] ?? null]);
+            AvisarFalhaSefazSpAdminJob::avisar('RELOGIN_FALHOU', isset($r['motivo']) ? (string) $r['motivo'] : null);
 
             return $this->falha('retry', 'Não conseguimos entrar no portal da Fazenda de SP agora. A consulta será refeita.', false);
+        }
+        if ($codigo === 'RPA_INALCANCAVEL') {
+            AvisarFalhaSefazSpAdminJob::avisar('INALCANCAVEL');
+        }
+        if (in_array($codigo, ['CONFERIR_ATO_ANTERIOR', 'RESULTADO_INDETERMINADO_SEM_REPETICAO'], true)) {
+            AvisarFalhaSefazSpAdminJob::avisar('TRAVA', $codigo);
         }
         $pdf = base64_decode((string) ($r['pdf_base64'] ?? ''), true);
         if (($r['estado'] ?? '') !== 'SUCESSO' || ! is_string($pdf) || ! str_starts_with($pdf, '%PDF-')
