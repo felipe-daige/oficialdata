@@ -804,6 +804,11 @@ class PedidoFichaService
             if (($cotacao = (int) data_get($dados, 'cotacao', 0)) > 0) {
                 $pedido['cotacao'] = $cotacao;
             }
+            // Pedido a partir do Vigia: liga ao vigia pelo código dele, para o Vigia mostrar a situação do monitor.
+            if (($token = $texto('vigia')) !== '' && ($vigia = FichaPedido::where('token', $token)
+                ->where('produto', 'vigia-ate-a-escritura')->value('id')) !== null) {
+                $pedido['vigia'] = (int) $vigia;
+            }
 
             return $comSolicitante ? $pedido + ['solicitante' => $this->solicitante($dados, $conta)] : $pedido;
         }

@@ -185,7 +185,7 @@ class AreaFicha
             'orcamento' => array_merge($c, ['tom' => 'info', 'selo' => 'Esperando o cartório', 'nota' => 'O cartório informa o valor em até 3 dias úteis']),
             'orcado' => $this->orcado($c, $p),
             'producao' => $doc !== null ? $this->documentoEmProducao($c) : $this->emProducao($c, $r),
-            'vigiando' => $this->vigiando($c, (array) data_get($d, 'motor.vigia')),
+            'vigiando' => $this->vigiando($c, (array) data_get($d, 'motor.vigia')) + ['monitorVigia' => $this->monitorDoVigia($p)],
             'monitorando' => array_merge($c, ['tom' => 'info', 'selo' => 'Acompanhando',
                 'nota' => 'Até '.(data_get($d, 'motor.monitor.termino') ?: 'o fim do período').'. Avisamos por e-mail se a matrícula mudar']),
             'monitor_fim' => data_get($d, 'motor.monitor.encerramento') === 'ocorrencia'
@@ -624,6 +624,41 @@ class AreaFicha
      * @param  array<string, mixed>  $c
      * @param  array<string, mixed>  $v  `vigia` da API
      */
+    /**
+     * Monitor do cartório junto do Vigia (Felipe, 09/12/2026: opcional, pelo preço do avulso). Com um monitor pedido
+     * a partir deste Vigia, a situação dele; sem, o endereço do pedido já preenchido com o imóvel, quando o estado
+     * do imóvel está no mapa do monitor. `null` quando não há nada a mostrar.
+     *
+     * @return array{situacao?: string, url: string, incluir: bool}|null
+     */
+    private function monitorDoVigia(FichaPedido $p): ?array
+    {
+        $doc = DocumentosFicha::buscar('monitor-registral');
+        $imovel = (array) data_get($p->dados, 'imovel', []);
+        if ($doc === null || ! $doc['disponivel']) {
+            return null;
+        }
+        $mon = FichaPedido::where('user_id', $p->user_id)->where('produto', $doc['produto'])->where('dados->vigia', $p->id)->latest('id')->first();
+        if ($mon !== null) {
+            $m = (array) data_get($mon->dados, 'motor.monitor', []);
+
+            return ['incluir' => false, 'url' => MarcaFicha::url('/pedidos/'.$mon->token), 'situacao' => match (true) {
+                $mon->status === FichaPedido::AGUARDANDO_PAGAMENTO => 'Esperando o Pix',
+                $mon->status === FichaPedido::EM_PRODUCAO && filled($m['protocolo_onr'] ?? null) => 'Acompanhando até '.($m['termino'] ?? 'o fim do período'),
+                $mon->status === FichaPedido::EM_PRODUCAO => 'Ativando no cartório',
+                $mon->status === FichaPedido::PRONTO => ($m['encerramento'] ?? null) === 'ocorrencia' ? 'A matrícula mudou' : 'Sem mudança no período',
+                default => 'Não ativado',
+            }];
+        }
+        if (! in_array(strtoupper((string) ($imovel['uf'] ?? '')), \App\Services\Consultas\Cartorio\MonitorRegistral::UFS, true)) {
+            return null;
+        }
+
+        return ['incluir' => true, 'url' => MarcaFicha::url('/documentos/monitor-registral/pedir?'.http_build_query([
+            'uf' => strtoupper((string) $imovel['uf']), 'municipio' => (string) ($imovel['municipio'] ?? ''), 'cartorio' => (string) ($imovel['cartorio'] ?? ''),
+            'matricula' => (string) ($imovel['matricula'] ?? ''), 'vigia' => $p->token]))];
+    }
+
     private function vigiando(array $c, array $v): array
     {
         $alertas = $this->alertasVigia($v);

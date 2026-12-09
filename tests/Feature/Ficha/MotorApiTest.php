@@ -512,6 +512,25 @@ it('monitor: monitorando fica em produção sem alarme de parado; a mudança na 
     Notification::assertNotSentTo($p->user, RelatorioFichaProntoNotification::class);
 });
 
+it('monitor pelo vigia: o formulário chega com o imóvel preenchido e o pedido fica ligado ao vigia', function () {
+    $vigia = FichaPedido::create(['token' => str_repeat('v', 40), 'produto' => 'vigia-ate-a-escritura', 'user_id' => $this->admin->id,
+        'status' => FichaPedido::EM_PRODUCAO, 'valor' => 109.0, 'emolumento' => 60.0, 'dados' => ['modo' => 'vigia']]);
+    $h = 'https://fichadoimovel.com.br';
+    $this->get($h.'/documentos/monitor-registral/pedir?'.http_build_query(['uf' => 'SP', 'municipio' => 'São Paulo', 'cartorio' => '1',
+        'matricula' => '12345', 'vigia' => $vigia->token]))->assertOk()
+        ->assertSee('data-municipio="São Paulo"', false)->assertSee('data-cartorio="1"', false)->assertSee('value="12345"', false)
+        ->assertSee('name="vigia" value="'.$vigia->token.'"', false);
+
+    $GLOBALS['motor']['cotacao'] = ['cotacao' => 77, 'status' => 'cotada', 'taxa' => 39.9, 'execucao' => 0.0, 'nosso' => 39.9, 'emolumento' => 70.4,
+        'total' => 110.3, 'desconto_sobre' => 39.9, 'piso' => 19.9, 'versao' => 'v1', 'prazo' => 'de 09/12/2026 a 08/01/2027', 'liberado' => true, 'motivo' => null];
+    $p = $this->svc->criar(motorMonDados(['cotacao' => 77, 'vigia' => $vigia->token]), '10.0.0.1', 'teste', 'documento-monitor-registral');
+    expect($p->dados['vigia'])->toBe($vigia->id);
+    // Código de vigia inventado não liga nada (o Asaas falso devolve sempre o mesmo número de cobrança).
+    Illuminate\Support\Facades\DB::table('mercado_pago_payments')->delete();
+    $outro = $this->svc->criar(motorMonDados(['cotacao' => 77, 'vigia' => str_repeat('x', 40), 'monitor' => ['matricula' => '999']]), '10.0.0.1', 'teste', 'documento-monitor-registral');
+    expect($outro->dados)->not->toHaveKey('vigia');
+});
+
 it('monitor: fim do período sem mudança também avisa, com o texto certo', function () {
     $p = motorMonPedido();
     motorApi(['status' => ['status' => 'concluido', 'monitor' => ['protocolo_onr' => 'MR1', 'inicio' => '09/12/2026', 'termino' => '08/01/2027',

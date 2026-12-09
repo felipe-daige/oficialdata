@@ -435,3 +435,5 @@ html:has(.a-app) { scrollbar-gutter: stable; }
 .a-vendedor .a-grade{margin-bottom:0}
 [data-kit-mais]{margin-top:16px}
 @media (max-width:600px){.a-mapa__rotulo text{font-size:24px}}
+/* Monitor do cartório junto do Vigia (09/12/2026): o botão respira abaixo do texto. */
+.a-ficha__monitor .a-btn { margin-top: 12px; }

@@ -374,3 +374,40 @@ it('vigia pronto lista os avisos e o PDF final', function () {
         ->assertSee('Baixar o PDF')->assertDontSee('11144477735')->getContent();
     expect($html)->not->toContain('—');
 });
+
+/* Monitor do cartório junto do Vigia (Felipe, 09/12/2026: opcional, pelo preço do avulso): o Vigia oferece e mostra o monitor. */
+
+it('vigia em andamento oferece o monitor do cartório, com o imóvel e o vigia no endereço', function () {
+    config(['consultas.registradores.monitor.habilitado' => true, 'consultas.registradores.monitor.somente_admin' => false]);
+    $u = alfConta();
+    $p = alfVigia($u);
+
+    $html = $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('Incluir o monitor do cartório')->getContent();
+    expect($html)->toContain(e('/documentos/monitor-registral/pedir?'.http_build_query(['uf' => 'MG', 'municipio' => 'Belo Horizonte', 'cartorio' => '4',
+        'matricula' => '48213', 'vigia' => $p->token])));
+});
+
+it('o monitor pedido pelo vigia aparece nele com a situação, sem oferecer de novo', function () {
+    config(['consultas.registradores.monitor.habilitado' => true, 'consultas.registradores.monitor.somente_admin' => false]);
+    $u = alfConta();
+    $p = alfVigia($u);
+    FichaPedido::create(['token' => Str::random(40), 'produto' => 'documento-monitor-registral', 'user_id' => $u->id, 'autor_user_id' => $u->id,
+        'status' => FichaPedido::EM_PRODUCAO, 'protocolo_oficialdata' => 902, 'pago_em' => now(), 'valor' => 110.3, 'emolumento' => 70.4,
+        'dados' => ['tipo' => 'documento', 'documento' => 'monitor-registral', 'vigia' => $p->id,
+            'monitor' => ['uf' => 'MG', 'municipio' => 'Belo Horizonte', 'cartorio' => 4, 'matricula' => '48213'],
+            'motor' => ['monitor' => ['protocolo_onr' => 'MR1', 'inicio' => '09/12/2026', 'termino' => '08/01/2027']]]]);
+
+    $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertOk()
+        ->assertSee('Monitor do cartório')->assertSee('Acompanhando até 08/01/2027')->assertDontSee('Incluir o monitor do cartório');
+});
+
+it('vigia fora dos estados do monitor não oferece o monitor', function () {
+    config(['consultas.registradores.monitor.habilitado' => true, 'consultas.registradores.monitor.somente_admin' => false]);
+    $u = alfConta();
+    $p = alfVigia($u);
+    $d = $p->dados;
+    $d['imovel']['uf'] = 'BA';
+    $p->update(['dados' => $d]);
+
+    $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertDontSee('Incluir o monitor do cartório');
+});

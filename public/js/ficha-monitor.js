@@ -9,6 +9,7 @@
     var campo = function (nome) { return form.querySelector('[name="monitor[' + nome + ']"]'); };
     var uf = campo('uf'), cidade = campo('municipio'), cartorio = campo('cartorio');
     var rol = { municipios: [] };
+    var normal = function (t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim(); };
 
     var opcoes = function (sel, lista, vazio) {
         sel.textContent = '';
@@ -37,6 +38,15 @@
                 rol = j;
                 var lista = (j.municipios || []).map(function (m) { return [m.municipio, m.municipio]; });
                 opcoes(cidade, lista, lista.length ? 'Escolha a cidade' : 'Nenhum cartório atendido neste estado');
+                // Vindo do Vigia: a cidade e o cartório do imóvel, se estiverem na lista (sem acento e caixa).
+                var quer = normal(caixa.dataset.municipio || '');
+                var achada = quer ? lista.filter(function (par) { return normal(par[0]) === quer; })[0] : null;
+                if (achada) {
+                    cidade.value = achada[0];
+                    carregarCartorios();
+                    if (caixa.dataset.cartorio && cartorio.querySelector('option[value="' + caixa.dataset.cartorio + '"]')) { cartorio.value = caixa.dataset.cartorio; avisar(cartorio); }
+                    delete caixa.dataset.municipio;
+                }
             })
             .catch(function () { opcoes(cidade, [], 'Não deu para carregar as cidades. Tente de novo.'); });
     };

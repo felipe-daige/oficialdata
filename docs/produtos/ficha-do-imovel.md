@@ -175,8 +175,12 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   monitor, cidade e cartório do rol, matrícula); "Ver o valor exato" cota o período no robô como a certidão por tipo
   (R$ 39,90 + cartório, o plano desconta só a taxa); o Pix pago envia à API. Sem PDF: a área mostra "Acompanhando até
   dd/mm" e, no fim, "Mudou" (o cartório registrou um ato novo) ou "Sem mudança", com um e-mail ao cliente
-  (`MonitorFichaEncerradoNotification`). Semanas acompanhando não disparam o aviso de pedido parado. Faltam o monitor
-  dentro do Vigia e o protocolo eletrônico.
+  (`MonitorFichaEncerradoNotification`). Semanas acompanhando não disparam o aviso de pedido parado.
+- [x] Monitor junto do Vigia (09/12/2026, Felipe: opcional, "pode" pelo preço do avulso): o Vigia em andamento, com o
+  imóvel num estado do mapa do monitor, mostra "Incluir o monitor do cartório", que abre o pedido do monitor já preenchido
+  (`?uf&municipio&cartorio&matricula&vigia={token}`; `ficha-monitor.js` escolhe cidade e cartório). O monitor fica ligado
+  ao vigia (`dados.vigia`) e o Vigia passa a mostrar a situação dele. Pago à parte, num Pix próprio. A página do Vigia
+  cita o opcional. Falta o protocolo eletrônico.
 - [x] Desconto do plano crescente: Entrada 10%, Corretor 15%, Imobiliária 20%, Rede 25% (Felipe, 03/12/2026; era
   10/10/15/20). Vale em todo pedido; depois do merge, `planos:semear` dos quatro no `app-ficha`.
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
@@ -461,6 +465,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 09/12/2026: monitor do cartório junto do Vigia, opcional e pago à parte (botão no Vigia, pedido já preenchido, situação no Vigia). Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - [x] 09/12/2026: monitor da matrícula avulso à venda nos documentos avulsos (cotação no robô, acompanhamento sem PDF, e-mail no fim). Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - [x] 09/12/2026: pesquisa prévia no Brasil inteiro à venda nos documentos avulsos (estados marcados, taxa uma vez, um PDF só). Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - [x] 08/12/2026: Vigia até a escritura construído atrás do portão `FICHA_VIGIA=admin`: rodadas semanais de processos e protestos, matrícula no início e na véspera, avisos por e-mail e WhatsApp da OficialData, relatório final.
