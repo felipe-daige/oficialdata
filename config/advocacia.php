@@ -951,9 +951,10 @@ $fontesPublicasValidadas = [
     // comprado, ~R$ 0,015/ato, dentro da regra de 31/10 que autoriza pagar solucionador quando o
     // ato sai abaixo dos ~R$ 0,24 da revenda. Gate fechado: a EMISSÃO não foi medida, e a virada é
     // conjunta com as demais CND estaduais. docs/provedores/sefaz-ma/certidao-debitos.md
-    // 🔴 SMOKE DE 10/11/2026 FALHOU (ato real, CNPJ da casa, R$ 0): `retry` em 10,09 s — "O portal da
-    // SEFAZ-MA não respondeu ao formulário da certidão". Segue fechada por MEDIÇÃO, não por decisão.
-    // 'cnd_estadual_direta_ma',
+    // SMOKE DE 10/11/2026 FALHOU (`retry`, portal não respondeu ao formulário). ABERTA em 09/12/2026
+    // (Felipe, cobertura própria das UFs): smoke do mesmo dia no CNPJ da casa voltou negativa (nº 269601/26,
+    // reemissão da vigente), OCR R$ 0,015. CNPJ e CPF.
+    'cnd_estadual_direta_ma',
     // CND estadual do PR pelo portal CDW da SEFA-PR (31/10/2026): a melhor API de todas as UFs
     // (JSON, dedup por booleano, Positiva com endpoint próprio, 429 com x-ratelimit-reset) e o pior
     // captcha (reCAPTCHA Enterprise v3 por score, ~R$ 0,02 o token). 🔴 Exige SAÍDA RESIDENCIAL: do

@@ -76,12 +76,15 @@ it('a tela emite sem pedir APIs e diz que o token chama todas', function () {
  * 🔴 **O exemplo de "restrita ao admin" era a CNDT, e ela ABRIU em 10/11/2026** — a decisão de
  * abrir era de 16/10 e nunca chegou ao código. O que este teste guarda não é a CNDT: é que um token
  * `consultas:todas` **não** alcança API de rota admin, e que a rota existe para o admin provar.
- * O exemplo passou a ser `cnd-estadual-ma` (SP abriu em 08/12/2026), uma das quinze UFs cujo gate segue fechado por decisão
+ * O exemplo passou a ser `cnd-estadual-ma` (SP abriu em 08/12/2026; desde 09/12 o teste fecha o gate do MA na própria configuração) por decisão
  * (a virada é conjunta, Felipe 30/10/2026).
  *
  * Inteiro teor abriu após a entrega real em 19/10/2026; a CNDT está aqui agora pelo lado aberto.
  */
 it('API de rota admin não abre para a conta comum; CNDT e inteiro teor abrem', function () {
+    // Exemplo de porta fechada: fecha o gate do MA só aqui (MA abriu em 09/12/2026), sem depender do config.
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff((array) config('advocacia.fontes_publicas_liberadas'), ['cnd_estadual_direta_ma'])));
+    app()->forgetInstance(\App\Services\Api\CatalogoApisProprias::class);
     $catalogo = app(CatalogoApisProprias::class);
     [$conta] = contaTokenTodas();
 
@@ -105,6 +108,9 @@ it('API de rota admin não abre para a conta comum; CNDT e inteiro teor abrem', 
 });
 
 it('conta que não é admin toma recusa na API de rota admin, sem cobrar e sem lote', function () {
+    // Exemplo de porta fechada: fecha o gate do MA só aqui (MA abriu em 09/12/2026), sem depender do config.
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff((array) config('advocacia.fontes_publicas_liberadas'), ['cnd_estadual_direta_ma'])));
+    app()->forgetInstance(\App\Services\Api\CatalogoApisProprias::class);
     [$conta, $owner] = contaTokenTodas();
     $texto = app(TokenApiService::class)->emitir($conta, $owner, 'ERP')['texto'];
 
