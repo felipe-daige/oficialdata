@@ -185,3 +185,9 @@ it('anuncia investigação no título e no menu', function () {
     );
     expect($verticais)->toBe(['/solucoes/advogados', '/solucoes/imobiliarias', '/solucoes/contadores']);
 });
+
+it('para o card da categoria abaixo do cabeçalho fixo ao vir do menu', function () {
+    // O menu leva a /#cat-*; sem margem de rolagem o título do card some sob o cabeçalho (72 px).
+    $css = file_get_contents(public_path('css/home-topo.css'));
+    expect($css)->toMatch('/\.consultas-home__card\s*\{[^}]*scroll-margin-top:\s*(9[0-9]|1[0-9]{2})px/');
+});

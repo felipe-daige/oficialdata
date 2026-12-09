@@ -136,3 +136,5 @@
 .home-live .od-fecho .od-fecho__cta--contorno { background: transparent; border-color: #5b7aa3; box-shadow: none; }
 .home-live .od-fecho .od-fecho__cta--contorno:hover { background: transparent; border-color: #ffffff; }
 .home-live .od-home-offer__top h3 { margin: 0; font-size: 22px; font-weight: 650; line-height: 1.25; letter-spacing: -.025em; color: var(--card-ink); }
+.home-live .consultas-home__card { scroll-margin-top: 96px; }
+.home-live :is(#descobre, #consulta-agora, #como-funciona, #para-quem, #planos, #api, #duvidas) { scroll-margin-top: 80px; }
