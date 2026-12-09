@@ -146,3 +146,6 @@ Não repete prova assistida nem consome outro limite. Correção preparada; auto
 pendente. Evidências127Node da rodada no pacote
 `assets-privados/sefaz-sp-dedicado-se-certificado-20261105`, manifestoSHA256
 `cf791a64d77f6f36f6bf38bfd70bde07c4220b03b457a608326eac855f22d8f1`.
+- 09/12/2026, 10h04–10h06 — CNPJ da casa, release temporária no `rpa-cjf`: 1ª tentativa
+  `SC_ATO_INDETERMINADO_CONFERIR_CHECKPOINT` (GridTask criada, consulta ao 2Captcha ilegível, sem POST);
+  2ª, com o leitor tolerante, negativa nova emitida (`emissao_nova: true`), 1 tarefa, US$ 0,006, 30 s.

@@ -32,7 +32,7 @@ class CndEstadualDiretaScFonte extends CndEstadualDiretaPortalFonteBase implemen
 
     public function aplicavelPara(array $alvo): bool
     {
-        return parent::aplicavelPara($alvo) && $this->documento($alvo) === '63112970000107';
+        return parent::aplicavelPara($alvo) && \App\Services\Consultas\Providers\SefazScCertidaoProvider::documentoAceito($this->documento($alvo));
     }
 
     public function motivoSemReteste(): string

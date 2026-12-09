@@ -24,7 +24,10 @@ export function criarClassificadorSc({ chave, autorizado = false, maximo = 2, fe
       if (!criada.taskId || criada.errorId) throw Error('GRID_SC_CRIACAO_RECUSADA');
       const fim = agora() + 90000;
       while (agora() < fim) {
-        await dormir(3000);r = await api('getTaskResult', { taskId: criada.taskId });
+        await dormir(3000);
+        // A tarefa já foi criada (e paga): uma consulta ilegível no meio da espera (página de erro HTML
+        // do 2Captcha, medida em 07/12 e 09/12/2026, ou HTTP fora de 2xx) não perde a tarefa; consulta de novo.
+        try { r = await api('getTaskResult', { taskId: criada.taskId }); } catch { r = undefined;continue; }
         if (r.errorId || r.status === 'ready') break;
       }
     } catch (e) {
