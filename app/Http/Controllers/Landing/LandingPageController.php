@@ -32,11 +32,11 @@ class LandingPageController extends Controller
         $catalogo = ResumoFontesPublicas::catalogoComDestaques();
 
         return $this->renderLanding($request, 'paginas.inicio', [
-            'title' => 'OficialData | Consultas, processos e gestão do escritório',
-            'description' => 'Consultas de CPF/CNPJ, investigação, monitoramento processual, cálculos judiciais e relatórios. Organize clientes, tarefas, equipe e arquivos no mesmo sistema.',
+            'title' => 'OficialData | Investigação de pessoas, empresas e imóveis com dados oficiais',
+            'description' => 'Investigue pessoas, empresas, imóveis e veículos: cadastro, bens, processos, protestos e dívidas, com o documento oficial de cada resultado.',
             'canonical' => Marca::url().'/',
             'og_type' => 'website',
-            'og_title' => 'Consulte uma vez. Acompanhe o que muda. OficialData',
+            'og_title' => 'Investigue antes de decidir. OficialData',
         ], [
             'verticais' => VerticaisSolucoes::all(),
             'demonstracoes' => DemonstracoesPublicas::all(),

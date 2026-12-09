@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\SubscriptionPlan;
+use App\Support\Dinheiro;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -12,64 +13,50 @@ beforeEach(function () {
     (new SubscriptionPlanSeeder)->run();
 });
 
-it('apresenta as três categorias com gratuito comum e benefícios próprios', function () {
-    $html = $this->get('/')->assertOk()->getContent();
+function homePlanosXpath(string $html): DOMXPath
+{
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
-    $xpath = new DOMXPath($dom);
-    expect($xpath->query('//*[@data-plano-aba]')->length)->toBe(2)
-        ->and($xpath->query('//*[@data-home-plano="free"]')->length)->toBe(1)
-        ->and($xpath->query('//*[@data-plano-painel="juridico"]//article')->length)->toBe(4)
-        ->and($xpath->query('//*[@data-plano-painel="investigativo"]//article')->length)->toBe(3)
-        // Integrador fora da venda desde 07/12/2026 (desconto por volume no lugar).
-        ->and($xpath->query('//*[@data-plano-painel="integrador"]//article')->length)->toBe(0)
-        ->and($xpath->query('//*[contains(@class,"od-home-offer--featured")]')->length)->toBe(1)
-        ->and($html)->not->toContain('Mais escolhido');
 
-    foreach ($xpath->query('//*[@data-plano-painel]//article') as $card) {
+    return new DOMXPath($dom);
+}
+
+// Home "Investigação" (09/12/2026): Gratuito + três planos da escada, só por consultas por dia.
+// Os planos Investigação, o Comercial e as abas por categoria moram em /precos.
+it('mostra gratuito e três planos por consultas por dia', function () {
+    $xpath = homePlanosXpath($this->get('/')->assertOk()->getContent());
+    $secao = $xpath->query('//section[@id="planos"][@data-home-planos]')->item(0);
+    expect($secao)->not->toBeNull()
+        ->and(trim(preg_replace('/\s+/u', ' ', $xpath->query('.//h2', $secao)->item(0)->textContent)))->toBe('Comece grátis. Assine quando consultar todo dia.')
+        ->and($xpath->query('.//*[@data-home-plano="free"]', $secao)->length)->toBe(1);
+
+    $cards = $xpath->query('.//article[@data-home-plano][not(@data-home-plano="free")]', $secao);
+    $codigos = array_map(fn ($c) => $c->getAttribute('data-home-plano'), iterator_to_array($cards));
+    expect($codigos)->toBe(['essencial', 'profissional', 'escritorio']);
+
+    foreach ($cards as $card) {
         $codigo = $card->getAttribute('data-home-plano');
-        $juridico = in_array($codigo, ['essencial', 'profissional', 'escritorio', 'corporativo'], true);
-        expect($xpath->query('.//li', $card)->length)->toBe($juridico ? 4 : 3)
-            ->and($xpath->query('.//a', $card)->item(0)->getAttribute('href'))->toBe(route('signup', ['plano' => $codigo]));
-        if ($juridico) {
-            $processos = ['essencial' => 5, 'profissional' => 15, 'escritorio' => 40, 'corporativo' => 100];
-            expect($card->textContent)->toContain('Acompanhamento', $processos[$codigo].' processos', 'consultas incluídas')
-                ->toContain('Consulta por OAB', 'Novos processos', '/semana')
-                // Cota diária (08/12/2026): sem "extraordinárias" no texto ao cliente.
-                ->toContain('Renova todo dia', 'Fontes de terceiros têm preço próprio')
-                ->not->toContain('xtraordinária');
-        }
+        $plano = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
+        $texto = preg_replace('/\s+/u', ' ', $card->textContent);
+        expect($texto)->toContain(preg_replace('/\s+/u', ' ', Dinheiro::brl($plano->preco_mensal_centavos / 100)), 'consultas de graça', 'Além da cota', 'Cartórios e fontes de terceiros à parte')
+            ->not->toContain('OAB', 'Acompanhamento')
+            ->and($xpath->query('.//a[contains(normalize-space(.), "Assinar")]', $card)->item(0)->getAttribute('href'))->toBe(route('signup', ['plano' => $codigo]));
     }
-    $investigativos = $xpath->query('//*[@data-plano-painel="investigativo"]')->item(0)->textContent;
-    // Investigação 5 e 15 por dia desde 08/12/2026; o Ilimitado segue no uso justo de 50 por dia.
-    expect($investigativos)->toContain('localizações incluídas', 'Crédito', 'Até 50', '/dia', 'Uso justo', 'Renovam todo dia')
-        ->not->toContain('Incluídas na sua assinatura mensal')
-        ->not->toContain('localizações gratuitas', 'Mais vendido')
-        ->not->toContain('OAB', 'Cálculos judiciais', 'combinações de partes');
-    expect($xpath->query('//*[@data-home-plano="free"]')->item(0)->textContent)->toContain('só alertas', 'Consultas avulsas com saldo');
+
+    expect($xpath->query('.//*[contains(@class, "od-home-offer--featured")]', $secao)->length)->toBe(1)
+        ->and($xpath->query('.//*[contains(@class, "od-home-offer--featured")]', $secao)->item(0)->getAttribute('data-home-plano'))->toBe('profissional')
+        ->and($xpath->query('//*[@data-plano-aba]')->length)->toBe(0)
+        ->and($xpath->query('//*[@data-plano-painel]')->length)->toBe(0)
+        ->and($xpath->query('.//a[@href="'.route('precos').'"][contains(normalize-space(.), "Ver todos os planos")]', $secao)->length)->toBe(1);
 });
 
-it('publica alterações das cotas investigativas e uso justo sem números fixos na view', function () {
-    $plano = SubscriptionPlan::where('codigo', 'investigacao_ilimitado')->firstOrFail();
-    $plano->update([
-        'preco_mensal_centavos' => 21199,
-        'assentos_inclusos' => 4,
-        'capabilities' => array_replace($plano->capabilities, [
-            'localizacao_teto_dia' => 37, 'credito_inclusas_mes' => 11, 'desconto_relatorios_pct' => 42,
-        ]),
-    ]);
-    $html = $this->get('/')->assertOk()->getContent();
-    $dom = new DOMDocument;
-    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
-    $card = (new DOMXPath($dom))->query('//*[@data-home-plano="investigacao_ilimitado"]')->item(0)->textContent;
-    expect($card)->toContain(\App\Support\Dinheiro::brl(211.99), 'Até 37', '11 consultas/mês', '42% de desconto', '4 usuários');
-});
+it('mostra os que restam quando um plano sai', function () {
+    SubscriptionPlan::where('codigo', 'escritorio')->update(['is_active' => false]);
+    $xpath = homePlanosXpath($this->get('/')->assertOk()->getContent());
 
-it('omite a categoria inativa e mantém os planos disponíveis sem abas vazias', function () {
-    SubscriptionPlan::whereIn('codigo', ['investigacao_50', 'investigacao_100', 'investigacao_ilimitado', 'integrador'])->update(['is_active' => false]);
-    $this->get('/')->assertOk()->assertDontSee('data-planos-abas', false)
-        ->assertDontSee('data-plano-painel="investigativo"', false)
-        ->assertDontSee('data-plano-painel="integrador"', false)
-        ->assertSee('data-plano-painel="juridico"', false)
-        ->assertSee('data-home-plano="free"', false);
+    $codigos = array_map(
+        fn ($c) => $c->getAttribute('data-home-plano'),
+        iterator_to_array($xpath->query('//section[@id="planos"]//article[@data-home-plano][not(@data-home-plano="free")]')),
+    );
+    expect($codigos)->not->toContain('escritorio')->and($codigos)->toContain('essencial', 'profissional');
 });

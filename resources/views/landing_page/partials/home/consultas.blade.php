@@ -2,73 +2,76 @@
     $porChave = $homeAoVivo['grupos']->collapse()->keyBy('chave')->all();
     // Exemplo por chave só aparece se a fonte está no catálogo vivo; `destaques` aparecem sempre.
     // Sem selo de "em manutenção" ou "indisponível" aqui (decisão do Felipe, 04/12/2026).
+    // Seis assuntos no molde da Meta Tech (Felipe, 09/12/2026): Pessoas, Empresas, Imóveis, Veículos,
+    // Jurídico e Dívidas e restrições. Chaves conferidas no catálogo público em 09/12/2026.
     $assuntos = [
         [
-            'titulo' => 'Pessoa física',
-            'uso' => 'Ideal para investigação patrimonial e validação cadastral.',
+            'id' => 'cat-pessoas',
+            'titulo' => 'Pessoas',
+            'uso' => 'Quem é, onde está e o que tem.',
             'icone' => 'M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 20v-2a7 7 0 0 1 14 0v2Z',
             'exemplos' => [
                 'cadastro_pf' => 'Situação do CPF',
-                'pesquisa_previa_bens' => 'Matrículas de imóveis por CPF',
-                'historico_veicular' => 'Veículos por CPF',
-                'participacao_societaria' => 'Empresas em que a pessoa é sócia',
+                'pesquisa_previa_bens' => 'Imóveis no nome da pessoa',
+                'participacao_societaria' => 'Empresas em que é sócia',
                 'bcb_valores_receber' => 'Valores a receber no Banco Central',
             ],
         ],
         [
-            'titulo' => 'Empresa',
-            'uso' => 'Ideal para due diligence e análise de fornecedores.',
+            'id' => 'cat-empresas',
+            'titulo' => 'Empresas',
+            'uso' => 'Sócios, situação e regularidade.',
             'icone' => 'M3 21h18M5 21V3h11v18m0-14h4v14M8 7h1m3 0h1m-5 4h1m3 0h1m-5 4h1m3 0h1',
             'exemplos' => [
-                'cadastro' => 'Cadastro do CNPJ',
-                'pesquisa_previa_bens' => 'Matrículas de imóveis por CNPJ',
-                'historico_veicular' => 'Veículos por CNPJ',
+                'cadastro' => 'Cadastro do CNPJ e sócios',
+                'pesquisa_previa_bens' => 'Imóveis no nome da empresa',
+                'cnd_estadual' => 'Certidão estadual de débitos',
                 'crf_fgts' => 'Regularidade do FGTS',
-                'sintegra' => 'Inscrição estadual',
             ],
         ],
         [
+            'id' => 'cat-imoveis',
             'titulo' => 'Imóveis',
-            'uso' => 'Ideal para compra, venda, locação e garantias.',
+            'uso' => 'Matrícula, dono e débitos do imóvel.',
             // Página com tudo do cartório (certidões, monitor, registro de título), 04/12/2026.
             'link' => ['Ver tudo de imóveis e cartório', 'solucoes.ferramenta', ['ferramenta' => 'imoveis']],
             'icone' => 'm2 11 10-8 10 8M5 10v11h14V10M10 21v-7h4v7',
             'exemplos' => [
-                'cnd_imovel_municipal' => 'Certidão de débitos de IPTU',
-                'registradores_certidao' => 'Certidão de inteiro teor',
-                'registradores_certidao_onus' => 'Certidão de ônus do imóvel',
                 'registradores_matricula' => 'Visualização da matrícula',
-                'pesquisa_previa_bens' => 'Pesquisa de matrículas por titular',
+                'registradores_certidao' => 'Certidão de inteiro teor',
+                'registradores_certidao_onus' => 'Certidão de ônus',
+                'cnd_imovel_municipal' => 'Débitos de IPTU',
             ],
         ],
         [
+            'id' => 'cat-veiculos',
             'titulo' => 'Veículos',
-            'uso' => 'Ideal para conferir um veículo pela placa antes da compra.',
+            'uso' => 'A situação do veículo pela placa.',
             'icone' => 'm4 10 2-6h12l2 6M3 11l1-1h16l1 1v7H3Zm2 7v2m14-2v2M6 14h2m8 0h2',
-            'destaques' => ['Modelo e ano do veículo', 'Valor na tabela FIPE', 'Restrições judiciais (Renajud)', 'Gravames financeiros', 'Registros de roubo e furto'],
+            'destaques' => ['Valor na tabela FIPE', 'Restrições judiciais (Renajud)', 'Gravame financeiro', 'Registro de roubo e furto'],
         ],
         [
-            'titulo' => 'Processos judiciais',
-            'uso' => 'Ideal para advocacia e análise de risco.',
+            'id' => 'cat-juridico',
+            'titulo' => 'Jurídico',
+            'uso' => 'Processos e certidões nos tribunais.',
             'icone' => 'M12 3v17M5 21h14M3 7h18M6 8l-4 8h8L6 8Zm12 0-4 8h8l-4-8Z',
-            'destaques' => ['Busca nacional processual'],
+            'destaques' => ['Busca nacional de processos'],
             'exemplos' => [
-                'tjsp_esaj_primeiro_grau' => 'Processos no TJSP (1º grau)',
-                'tjsp_esaj_segundo_grau' => 'Recursos de 2º grau no TJSP',
-                'tjpr_eproc_primeiro_grau' => 'Processos no TJPR (1º grau)',
-                'trf3_pje_primeiro_grau' => 'Processos no TRF3 (1º grau)',
+                'tjsp_esaj_primeiro_grau' => 'Processos no TJSP',
+                'certidao_trf' => 'Certidão cível da Justiça Federal',
+                'ceat_trt' => 'Ações trabalhistas (CEAT)',
             ],
         ],
         [
-            'titulo' => 'Certidões judiciais',
-            'uso' => 'Ideal para negócios imobiliários e due diligence.',
-            'icone' => 'M5 3h10l4 4v14H5ZM14 3v5h5M8 12h8m-8 4h4',
+            'id' => 'cat-dividas',
+            'titulo' => 'Dívidas e restrições',
+            'uso' => 'Protestos, dívida ativa e sanções.',
+            'icone' => 'M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6M9 16h3',
             'exemplos' => [
-                'certidao_tjsp' => 'Distribuição cível (TJSP)',
-                'certidao_trf' => 'Cível da Justiça Federal',
-                'certidao_trf_criminal' => 'Criminal da Justiça Federal',
-                'ceat_trt' => 'Ações trabalhistas (CEAT)',
-                'certidao_tjsp_falencias' => 'Falências e recuperações (TJSP)',
+                'protestos' => 'Protestos em cartório',
+                'pgfn_devedores' => 'Dívida ativa da União',
+                'cadin_nacional' => 'CADIN',
+                'ceis' => 'Empresas punidas pelo governo (CEIS)',
             ],
         ],
     ];
@@ -79,14 +82,15 @@
 @endphp
 
 {{-- Cards estáticos: tudo visível sem clique. --}}
-<section class="sec consultas-home" aria-labelledby="consultas-home-titulo">
+<section class="sec consultas-home" id="descobre" aria-labelledby="consultas-home-titulo">
     <div class="wrap">
         <div class="sec__head">
-            <h2 id="consultas-home-titulo">Você poderá consultar</h2>
+            <h2 id="consultas-home-titulo">O que você descobre</h2>
+            <p>Mais de 300 fontes no catálogo. Nos planos, as consultas do dia são de graça, inclusive certidões.</p>
         </div>
         <div class="consultas-home__lista">
             @foreach ($assuntos as $assunto)
-                <article class="consultas-home__card">
+                <article class="consultas-home__card" id="{{ $assunto['id'] }}">
                     <div class="consultas-home__cab">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $assunto['icone'] }}" /></svg>
                         <h3>{{ $assunto['titulo'] }}</h3>
@@ -106,5 +110,6 @@
                 </article>
             @endforeach
         </div>
+        <a class="consultas-home__catalogo" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'consultas']) }}#catalogo" data-abrir="modal-catalogo" aria-haspopup="dialog">Ver o catálogo completo <span aria-hidden="true">→</span></a>
     </div>
 </section>

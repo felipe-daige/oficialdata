@@ -31,8 +31,8 @@ it('oferece destinos públicos para as ferramentas da rotina', function () {
         $sitemap->assertSee(Marca::url('/solucoes/'.$slug), false);
     }
 
-    // Home reorganizada em 05/12/2026: as ferramentas moram em "Ferramentas para o dia a dia".
-    $home->assertSee('Ferramentas para o dia a dia');
+    // Home "Investigação" (09/12/2026): as ferramentas saíram da vitrine e moram no rodapé.
+    $home->assertDontSee('Ferramentas para o dia a dia');
 });
 
 it('recusa slugs desconhecidos sem prejudicar as páginas por profissão', function () {

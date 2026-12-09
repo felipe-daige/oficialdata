@@ -1,6 +1,6 @@
 ---
-status: concluido
-atualizado: 2026-12-05
+status: em-andamento
+atualizado: 2026-12-09
 owner: OficialData
 tags: [landing, banners, capturas, home]
 ---
@@ -14,6 +14,9 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 `resources/views/landing_page/paginas/inicio.blade.php`:
 
+- [x] 09/12/2026 — **Home "Investigação"** (decisão do Felipe após críticas de que o produto não era claro): o produto vendido é investigação de pessoas, empresas, imóveis e veículos, com documento oficial. Ordem: topo "Investigue antes de decidir." (ocupa a primeira tela a partir de 1100 px; rede de exemplo com dados fictícios, CPF 000.000.000-00, telefone mascarado, "O que tem" × "O que pesa"), "O que você descobre" (Pessoas, Empresas, Imóveis, Veículos, Jurídico, Dívidas e restrições, âncoras `#cat-*`), "Faça uma consulta agora" (a única busca), "Como funciona", "Para quem precisa decidir" (4 públicos; contador só com link), planos (Gratuito + Essencial, Profissional, Escritório), API, 6 perguntas, fechamento. Duas saídas em toda a página: "Começar grátis" (cadastro) e "Falar com especialista" (WhatsApp comercial). Saíram órbita, ferramentas, demonstração, catálogo aberto, abas de planos e cards de investigação/integrador. Estilos novos em `public/css/home-topo.css`.
+- [x] 09/12/2026 — **Sem preço por consulta na home** (relato de sócio: escritório se assusta com fonte pública a R$ 5 avulso). O catálogo em janela abre sem preço (`modal-catalogo` com `semPreco`) e a home diz "Nos planos, as consultas do dia são de graça, inclusive certidões"; cartório e fontes de terceiros seguem "à parte, com preço antes". /precos, /consulta e /solucoes/* mantêm o preço.
+- [x] 09/12/2026 — Exceção à regra de fontes sensíveis abaixo, pedida pelo Felipe: o exemplo do topo mostra telefone, endereço (só cidade) e renda presumida em faixa, mascarados e marcados como dados fictícios. Não é atalho de consulta; a pergunta "Posso consultar qualquer pessoa?" explica a finalidade declarada.
 - [x] 05/12/2026 — Card "Imóveis" da home termina no link "Ver tudo de imóveis e cartório", para a página `/solucoes/imoveis` (ferramenta nova em `FerramentasPublicas`, aparece também no menu Soluções, rodapé, sitemap e `llms.txt`). A página lista os produtos do registro de imóveis por necessidade (descobrir, ler a matrícula, certidões, vigiar, registrar, prefeitura e rural), com o cartão e o preço do catálogo público; o que ainda não se compra leva o selo "Em breve" (ali e no catálogo).
 - [x] 05/12/2026 — Ordem após a abertura: “Você poderá consultar”, “Para quem a OficialData foi feita?”, “Ferramentas para o dia a dia”, “Faça sua consulta” junto do catálogo, e planos. “Assine quando a rotina pedir.” fica em uma linha.
 - [x] 05/12/2026 — As seções da home usam a largura disponível com margens laterais fluidas. “Você poderá consultar” e “Para quem a OficialData foi feita?” usam margens um pouco maiores em desktop. Em desktop, as perguntas ocupam a coluna ao lado do título, e a chamada final divide o espaço com a ilustração.
@@ -88,3 +91,4 @@ usuário 1.
   `public/images:ro` finalmente vale e asset novo não precisa mais de `docker cp`.
 - **2026-08-19** — "Catálogo aberto" passou a renderizar o catálogo real; `modal-catalogo` saiu da home.
 - **2026-08-17** — Banners recapturados com escala igual; recaptura automatizada.
+- 09/12/2026 — Home reformada para vender investigação (topo com rede de exemplo, 6 categorias, planos enxutos, sem preço por consulta); menu do cabeçalho passa a "O que consultar" + "Para quem".

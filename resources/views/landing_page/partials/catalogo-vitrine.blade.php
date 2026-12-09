@@ -54,7 +54,7 @@
 
         <div class="od-cat-grid" id="{{ $id }}-grade" data-cat-grid>
             @foreach($fontes as $fonte)
-                @include('landing_page.partials.catalogo-card', ['fonte' => $fonte])
+                @include('landing_page.partials.catalogo-card', ['fonte' => $fonte, 'semPreco' => $semPreco ?? false])
             @endforeach
         </div>
 
