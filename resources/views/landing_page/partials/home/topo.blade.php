@@ -44,7 +44,7 @@
           Falar com especialista
         </a>
       </div>
-      <p class="home-topo__nota">Conta grátis, sem cartão. Você vê o preço antes de cada consulta.</p>
+      <p class="home-topo__nota">Conta grátis, sem cartão. Nos planos, as consultas do dia são de graça.</p>
     </div>
 
     <div class="rede" data-rede role="img" aria-label="Exemplo de resultado com dados fictícios: uma pessoa com imóveis, empresa, veículo, valores a receber, processos e protesto">

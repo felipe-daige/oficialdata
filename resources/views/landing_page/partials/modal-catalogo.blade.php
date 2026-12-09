@@ -14,12 +14,14 @@
      em qual delas está o que ele procura. Aqui a mesma lista filtra: cada fonte aparece uma vez
      e declara quais documentos aceita — o que também tira 41 cartões duplicados do HTML.
 
-     Parâmetros: $id, $fontes (catálogo completo), $totalPj, $totalPf. --}}
+     Parâmetros: $id, $fontes (catálogo completo), $totalPj, $totalPf e $semPreco (opcional; a
+     home usa true desde 09/12/2026: preço avulso de fonte pública assusta quem ainda não assinou). --}}
+@php($semPreco = $semPreco ?? false)
 <dialog id="{{ $id }}" class="od-cat-modal" aria-labelledby="{{ $id }}-titulo">
     <header class="od-cat-modal__head">
         <div>
             <h2 id="{{ $id }}-titulo">Consultas disponíveis no catálogo</h2>
-            <p>Fontes oficiais que a plataforma consulta por você, com preço por consulta.</p>
+            <p>Fontes oficiais que a plataforma consulta por você{{ $semPreco ? '.' : ', com preço por consulta.' }}</p>
         </div>
         <button type="button" class="od-cat-modal__close" data-fechar="{{ $id }}" aria-label="Fechar">&times;</button>
     </header>
@@ -31,11 +33,17 @@
         'fontes' => $fontes,
         'totalPj' => $totalPj,
         'totalPf' => $totalPf,
+        'semPreco' => $semPreco,
     ])
 
     <footer class="od-cat-modal__foot">
-        Preço por consulta, cobrado do saldo. Clicar em qualquer fonte leva ao cadastro, 
-        a consulta paga acontece dentro da plataforma, com comprovante arquivado.
+        @if($semPreco)
+            Nos planos, as consultas do dia são de graça, inclusive certidões. Cartórios e fontes de
+            terceiros têm preço próprio, informado antes da consulta. Clicar em qualquer fonte leva ao cadastro.
+        @else
+            Preço por consulta, cobrado do saldo. Clicar em qualquer fonte leva ao cadastro, 
+            a consulta paga acontece dentro da plataforma, com comprovante arquivado.
+        @endif
     </footer>
 </dialog>
 

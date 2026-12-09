@@ -11,6 +11,7 @@
 
      Parâmetros:
        $fonte      item de `ResumoFontesPublicas::catalogoPublico()`
+       $semPreco   (opcional, default false) esconde o preço avulso; o selo "Em breve" continua.
        $filtravel  (opcional, default true) marca o cartão para a busca/filtro do modal.
                    Fora do modal fica `false`: sem isso, o `aplicar()` do filtro esconderia
                    cartões da home ao filtrar por CPF/CNPJ dentro do modal. --}}
@@ -41,7 +42,9 @@
             @if($fonte['em_breve'] ?? false)
                 <span class="od-cat-card__breve">Em breve</span>
             @endif
-            {{ $fonte['preco_a_partir_de'] ? 'a partir de ' : '' }}{{ \App\Support\Dinheiro::brl($fonte['preco']) }}
+            @unless($semPreco ?? false)
+                {{ $fonte['preco_a_partir_de'] ? 'a partir de ' : '' }}{{ \App\Support\Dinheiro::brl($fonte['preco']) }}
+            @endunless
         </span>
     </div>
     <h3>{{ $fonte['nome'] }}</h3>

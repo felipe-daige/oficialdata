@@ -64,7 +64,7 @@ it('mostra as seis categorias na ordem', function () {
     expect(homeInvestigacaoTexto($xpath->query('//*[@id="cat-dividas"]')->item(0)))
         ->toContain('Protestos em cartório', 'Dívida ativa da União', 'CADIN', 'Empresas punidas pelo governo (CEIS)');
     expect($xpath->query('//*[@id="cat-imoveis"]//a[@href="'.route('solucoes.ferramenta', ['ferramenta' => 'imoveis']).'"]')->length)->toBe(1)
-        ->and($xpath->query('//section[@id="descobre"]//*[@data-abrir="modal-catalogo"][contains(normalize-space(.), "Ver o catálogo completo com preços")]')->length)->toBe(1)
+        ->and($xpath->query('//section[@id="descobre"]//*[@data-abrir="modal-catalogo"][contains(normalize-space(.), "Ver o catálogo completo")]')->length)->toBe(1)
         ->and(substr_count($html, 'Mais de 300 fontes no catálogo'))->toBe(1);
 });
 
@@ -91,4 +91,27 @@ it('tem uma consulta só, sem chips', function () {
         ->and($xpath->query('//*[@data-exemplo]')->length)->toBe(0)
         ->and($xpath->query('//*[@id="ferramentas"]')->length)->toBe(0)
         ->and($xpath->query('//*[@id="demo-consultar"]')->length)->toBe(0);
+});
+
+it('não mostra preço por consulta na home e diz que nos planos é de graça', function () {
+    // Sócio, 09/12/2026: escritório se assusta ao ver fonte pública gratuita a R$ 5 avulso.
+    $html = $this->get('/')->assertOk()->getContent();
+    $xpath = homeInvestigacaoXpath($html);
+
+    $modal = $xpath->query('//dialog[@id="modal-catalogo"]')->item(0);
+    expect($modal)->not->toBeNull()
+        ->and($xpath->query('.//*[contains(@class, "od-cat-card__preco")][contains(., "R$")]', $modal)->length)->toBe(0)
+        ->and($xpath->query('.//*[contains(@class, "od-cat-card")]', $modal)->length)->toBeGreaterThan(0)
+        ->and(homeInvestigacaoTexto($modal))->not->toContain('com preço por consulta', 'cobrado do saldo')
+        ->toContain('as consultas do dia são de graça');
+
+    expect(homeInvestigacaoTexto($xpath->query('//section[@id="topo"]')->item(0)))->toContain('Nos planos, as consultas do dia são de graça')
+        ->and(homeInvestigacaoTexto($xpath->query('//section[@id="descobre"]')->item(0)))->toContain('as consultas do dia são de graça')
+        ->and(homeInvestigacaoTexto($xpath->query('//section[@id="descobre"]')->item(0)))->not->toContain('com preço');
+});
+
+it('mantém o preço por consulta no catálogo das outras páginas', function () {
+    $xpath = homeInvestigacaoXpath($this->get('/precos')->assertOk()->getContent());
+
+    expect($xpath->query('//dialog[@id="modal-catalogo"]//*[contains(@class, "od-cat-card__preco")][contains(., "R$")]')->length)->toBeGreaterThan(0);
 });

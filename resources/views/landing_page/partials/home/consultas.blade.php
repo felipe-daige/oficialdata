@@ -86,7 +86,7 @@
     <div class="wrap">
         <div class="sec__head">
             <h2 id="consultas-home-titulo">O que você descobre</h2>
-            <p>Mais de 300 fontes no catálogo, com o preço antes de cada consulta.</p>
+            <p>Mais de 300 fontes no catálogo. Nos planos, as consultas do dia são de graça, inclusive certidões.</p>
         </div>
         <div class="consultas-home__lista">
             @foreach ($assuntos as $assunto)
@@ -110,6 +110,6 @@
                 </article>
             @endforeach
         </div>
-        <a class="consultas-home__catalogo" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'consultas']) }}#catalogo" data-abrir="modal-catalogo" aria-haspopup="dialog">Ver o catálogo completo com preços <span aria-hidden="true">→</span></a>
+        <a class="consultas-home__catalogo" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'consultas']) }}#catalogo" data-abrir="modal-catalogo" aria-haspopup="dialog">Ver o catálogo completo <span aria-hidden="true">→</span></a>
     </div>
 </section>
