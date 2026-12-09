@@ -86,7 +86,6 @@
         <link rel="stylesheet" href="{{ asset('css/home-topo.css') }}?v={{ filemtime(public_path('css/home-topo.css')) }}">
         <link rel="stylesheet" href="{{ asset('css/home-planos.css') }}?v={{ filemtime(public_path('css/home-planos.css')) }}">
         <script src="{{ asset('js/regimes-tributarios.js') }}?v={{ filemtime(public_path('js/regimes-tributarios.js')) }}" defer></script>
-        <script src="{{ asset('js/home-planos.js') }}?v={{ filemtime(public_path('js/home-planos.js')) }}" defer></script>
     @endif
     <!-- Configuração e scripts carregados somente quando a página usa o recurso. -->
     <script>

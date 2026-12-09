@@ -110,13 +110,14 @@ test('card, home e proposta dizem por dia', function () {
     expect(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '5', 'por' => '/dia', 'rotulo' => 'localizações gratuitas', 'nota' => 'todo dia, e 3 consultas de crédito por mês', 'data' => '5'])
         ->and(MatrizPlanos::cotaCard($c['investigacao_100'])['numero'])->toBe('15');
 
-    $html = $this->get('/')->assertOk()->getContent();
+    // A home "Investigação" (09/12/2026) mostra só a escada; os planos Investigação moram em /precos.
+    $html = $this->get('/precos')->assertOk()->getContent();
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
-    $card = (new DOMXPath($dom))->query('//*[@data-home-plano="investigacao_50"]')->item(0);
+    $card = (new DOMXPath($dom))->query('//*[@data-plano-card="investigacao_50"]')->item(0);
     expect($card)->not->toBeNull();
     $texto = preg_replace('/\s+/', ' ', $card->textContent);
-    expect($texto)->toContain('Investigação 5')->toContain('5 /dia')->not->toContain('/mês localizações');
+    expect($texto)->toContain('Investigação 5')->toContain('5/dia')->not->toContain('/mês localizações');
 
     $pdf = preg_replace('/\s+/', ' ', strip_tags(view('reports.proposta-comercial', app(\App\Services\Comercial\PropostaComercialPdf::class)->dados())->render()));
     expect($pdf)->toContain('5/dia')->not->toContain('localizações por mês');

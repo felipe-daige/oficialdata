@@ -113,3 +113,8 @@
 .home-live .para-quem__contador a { font-weight: 600; color: var(--brand); text-decoration: none; }
 .home-live .para-quem__contador a:hover { text-decoration: underline; }
 @media (min-width: 1180px) { .home-live .publicos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* ---------- Planos enxutos ---------- */
+.home-live .od-home-offer__regra { margin: 14px 0 18px; font-size: 14px; color: var(--muted); }
+.home-live .od-home-offer--featured .od-home-offer__regra { color: inherit; opacity: .85; }
+@media (min-width: 900px) { .home-live .od-home-offers__grid { grid-template-columns: repeat(var(--home-plans-count, 3), minmax(0, 1fr)); } }
