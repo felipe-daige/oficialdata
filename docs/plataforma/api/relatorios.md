@@ -220,6 +220,27 @@ do rol da cidade, até 30).
 - 🔴 **A resposta dos cartórios ainda não é lida pelo sistema** (nem na tela da OficialData): o pedido protocolado
   fica `processando`. Felipe, 04/12/2026: vende-se já e a entrega se decide no primeiro pedido real.
 
+### e-Protocolo (09/12/2026)
+
+O título em PDF sobe antes em `POST /v1/anexos` (o mesmo da API pública; o token `consultas:todas` do parceiro serve) e
+volta o código `anexo`. A prenotação é cotada no robô como as certidões por tipo.
+
+| Rota | O que faz | Cobra |
+|---|---|---|
+| `POST /v1/orcamento/documento/protocolo-eletronico` | abre a cotação, `202` com `cotacao` | não |
+| `GET /v1/orcamento/certidao/cotacoes/{id}` | a mesma leitura da F2 (prenotação no `emolumento`) | não |
+| `POST /v1/documentos/protocolo-eletronico` | confirma: `referencia`, `emolumento_max`, `cotacao` opcional | não (conta isenta) |
+
+Corpo: `uf` (`EProtocolo::UFS`), `municipio`, `cartorio`, `servico` (`1` registro, `2` exame e cálculo), `tipo_documento`,
+`data_titulo` (dd/mm/aaaa), `livro` e `folhas` opcionais, `titulo` (o código do anexo), `outorgantes[]` e `outorgados[]`
+(`documento`, `nome`), `tabeliao` na escritura pública, `solicitante` no pedido.
+
+- Preço do Gratuito: taxa da cadeia dominial, 59,90 (`EProtocolo::TAXA_DE`), + a prenotação, sem execução.
+- Acompanhamento: envio = `processando`; prenotado = `protocolado` com `protocolo_cartorio` (`protocolo_onr`, `situacao`:
+  `andamento`, `exigencia`, `pagamento`, `devolvido`; `status_cartorio`); `concluido` no registro ou no cancelamento
+  (`situacao` `registrado` ou `cancelado`). Não enviado = `falhou` com tudo de volta, sem crédito na conta parceira.
+- Responder exigência e pagar as custas do registro seguem fora da API: quem fala com o cliente é a equipe.
+
 ### Monitor registral (09/12/2026)
 
 A mesma cotação assíncrona das certidões por tipo, para uma matrícula: o robô cota o período (30 dias) e o preço vale 60
@@ -261,6 +282,7 @@ junto com a pesquisa nacional da tela (`PesquisaNacional::habilitadaPara`).
 
 ## Log
 
+- 2026-12-09: e-Protocolo para parceiro isento (`/v1/orcamento/documento/protocolo-eletronico`, `/v1/documentos/protocolo-eletronico`), título por `/v1/anexos`, status `protocolado` e `concluido` com `protocolo_cartorio`; estorno de parceiro não credita saldo.
 - 2026-12-09: monitor registral para parceiro isento (`/v1/orcamento/documento/monitor-registral`, `/v1/documentos/monitor-registral`), status `monitorando` e `concluido` com o bloco `monitor`; estorno de parceiro não credita saldo.
 - 2026-12-09: pesquisa prévia no Brasil inteiro para parceiro isento (`/v1/orcamento/documento/pesquisa-nacional`, `/v1/documentos/pesquisa-nacional`), um protocolo que junta um lote de prévia por estado e um PDF só; `devolvido_cartorio` no acompanhamento dos documentos.
 - 2026-12-08: vigia até a escritura (`modo=vigia`, `escritura_em`, `aviso.telefone`, `vigia_ufs`, bloco `vigia` no status). Portão da Ficha `FICHA_VIGIA=admin`; nenhum pedido real ainda.

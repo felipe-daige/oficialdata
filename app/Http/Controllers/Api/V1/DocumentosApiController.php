@@ -282,6 +282,71 @@ class DocumentosApiController extends Controller
         ]);
     }
 
+    public function cotarEProtocolo(Request $request): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarEProtocolo($request, false);
+
+        try {
+            $p = $this->documentos->cotarEProtocolo($this->conta(), $dados);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Cotação recusada.', [$e->getMessage()], $request);
+        }
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Cotação aberta.', data: [['cotacao' => $p->id, 'status' => 'cotando']],
+            billable: false, price: 0.0, request: $request), $request);
+    }
+
+    public function pedirEProtocolo(Request $request): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarEProtocolo($request, true);
+
+        try {
+            $r = $this->documentos->pedirEProtocolo($this->conta(), $dados, (string) $dados['referencia'], (float) $dados['emolumento_max'],
+                isset($dados['cotacao']) ? (int) $dados['cotacao'] : null);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
+        }
+        $data = $r['lote'] !== null ? $this->projetar($r['lote']) : ['protocolo' => null, 'referencia' => $dados['referencia'], 'status' => 'cotando'];
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [$data], billable: false, price: 0.0, request: $request), $request);
+    }
+
+    /** @return array<string, mixed> */
+    private function validarEProtocolo(Request $request, bool $pedido): array
+    {
+        $comum = $pedido ? ['referencia' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'], 'emolumento_max' => ['required', 'numeric', 'min:0'],
+            'cotacao' => ['nullable', 'integer', 'min:1']] : [];
+
+        return $request->validate($comum + [
+            'uf' => ['required', 'string', 'size:2'],
+            'municipio' => ['required', 'string', 'max:120'],
+            'cartorio' => ['required', 'integer', 'min:1'],
+            'servico' => ['required', 'string', 'max:2'],
+            'tipo_documento' => ['required', 'string', 'max:3'],
+            'data_titulo' => ['required', 'string', 'max:10'],
+            'livro' => ['nullable', 'string', 'max:20'],
+            'folhas' => ['nullable', 'string', 'max:20'],
+            'titulo' => ['required', 'uuid'],
+            'outorgantes' => ['nullable', 'array', 'max:20'],
+            'outorgantes.*.documento' => ['required', 'string', 'max:20'],
+            'outorgantes.*.nome' => ['required', 'string', 'max:150'],
+            'outorgados' => ['nullable', 'array', 'max:20'],
+            'outorgados.*.documento' => ['required', 'string', 'max:20'],
+            'outorgados.*.nome' => ['required', 'string', 'max:150'],
+            'tabeliao' => ['nullable', 'array'],
+            'tabeliao.*' => ['nullable', 'string', 'max:100'],
+            'solicitante' => ['nullable', 'array'],
+            'solicitante.documento' => ['nullable', 'string', 'max:20'],
+            'solicitante.nome' => ['nullable', 'string', 'max:200'],
+        ]);
+    }
+
     public function cotarQualificada(Request $request): JsonResponse
     {
         if (($negado = $this->porta($request)) !== null) {
@@ -375,6 +440,8 @@ class DocumentosApiController extends Controller
             'orcamento' => $s['orcamento'] ?? null,
             // Monitor registral: o protocolo, o período e, no fim, o motivo (`ocorrencia` ou `prazo`).
             'monitor' => $s['monitor'] ?? null,
+            // e-Protocolo: o protocolo no cartório e a situação (`andamento`, `exigencia`, `pagamento`, `devolvido`, `registrado`, `cancelado`).
+            'protocolo_cartorio' => $s['protocolo'] ?? null,
         ];
     }
 

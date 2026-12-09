@@ -110,7 +110,7 @@ class PedidoFichaService
 
         $pedidoR2 = $this->pedido($dados, $produto, $conta, true);
         // Certidão por tipo e pesquisa qualificada: o preço é o da cotação que o cliente viu (o robô não cota de novo aqui).
-        $preco = isset($pedidoR2['certidao']) || isset($pedidoR2['qualificada']) || isset($pedidoR2['monitor'])
+        $preco = isset($pedidoR2['certidao']) || isset($pedidoR2['qualificada']) || isset($pedidoR2['monitor']) || isset($pedidoR2['eprotocolo'])
             ? $this->motor->cotacao($conta?->accountOwner() ?? new User, (int) ($pedidoR2['cotacao'] ?? 0))
             : $this->motor->orcar($conta?->accountOwner() ?? new User, $pedidoR2);
         if ($preco['cotando'] ?? false) {
@@ -489,7 +489,9 @@ class PedidoFichaService
         $motor = array_filter(['etapa' => $s['etapa'] ?? null, 'resultado' => $s['resultado'] ?? null,
             'fiador_conferencia' => ($s['fiador_conferencia'] ?? false) ?: null, 'vigia' => $s['vigia'] ?? null,
             // Monitor registral: o protocolo, o período e, no fim, o motivo.
-            'monitor' => $s['monitor'] ?? null], fn ($v) => $v !== null);
+            'monitor' => $s['monitor'] ?? null,
+            // e-Protocolo: o protocolo no cartório e a situação.
+            'protocolo' => $s['protocolo'] ?? null], fn ($v) => $v !== null);
         $dados = (array) $p->dados;
         if (($motor !== [] || isset($dados['motor']['fiador_conferencia'])) && ($dados['motor'] ?? null) != $motor) {
             $p->update(['dados' => array_merge($dados, ['motor' => $motor])]);
@@ -563,6 +565,30 @@ class PedidoFichaService
         // Vigia acompanhando: um e-mail por aviso novo; semanas em produção não são pedido parado.
         if ($vigia && $status === RelatorioPedido::STATUS_VIGIANDO && $p->status === FichaPedido::EM_PRODUCAO) {
             $this->avisosDoVigia($p->fresh(), (array) ($s['vigia']['alertas'] ?? []));
+
+            return;
+        }
+        // e-Protocolo: no cartório não é pedido parado. Exigência, custas e devolução avisam o cliente e a equipe uma vez
+        // por situação (a equipe resolve com o cliente); o registro e o cancelamento fecham sem PDF, com um e-mail.
+        if (is_array($s['protocolo'] ?? null) && $p->status === FichaPedido::EM_PRODUCAO && in_array($status, ['protocolado', 'concluido'], true)) {
+            $sit = (string) ($s['protocolo']['situacao'] ?? 'andamento');
+            if ($status === 'concluido') {
+                if (FichaPedido::whereKey($p->id)->where('status', FichaPedido::EM_PRODUCAO)
+                    ->update(['status' => FichaPedido::PRONTO, 'avisado_pronto_em' => now()]) === 1) {
+                    $this->destinatario($p)->notify(new \App\Notifications\Ficha\EProtocoloFichaNotification($p->fresh(), $sit));
+                    if ($sit !== 'registrado') {
+                        $this->avisar($p->id, 'O cartório encerrou o protocolo eletrônico '.($s['protocolo']['protocolo_onr'] ?? '').' sem registrar ('.($s['protocolo']['status_cartorio'] ?? $sit).'). Fale com o cliente pelo e-mail do pedido.');
+                    }
+                }
+
+                return;
+            }
+            if (in_array($sit, ['exigencia', 'pagamento', 'devolvido'], true) && data_get($p->fresh()->dados, 'ep_avisada') !== $sit) {
+                $p->update(['dados' => array_merge((array) $p->fresh()->dados, ['ep_avisada' => $sit])]);
+                $this->destinatario($p)->notify(new \App\Notifications\Ficha\EProtocoloFichaNotification($p->fresh(), $sit));
+                $this->avisar($p->id, 'Protocolo eletrônico '.($s['protocolo']['protocolo_onr'] ?? '').': '.($s['protocolo']['status_cartorio'] ?? $sit)
+                    .'. O cliente foi avisado de que a nossa equipe fala com ele pelo e-mail do pedido.');
+            }
 
             return;
         }
@@ -797,6 +823,32 @@ class PedidoFichaService
             }
 
             return $pedido;
+        }
+        if ($doc['campos'] === 'eprotocolo') {
+            // Data do campo de data (aaaa-mm-dd) ou já como o ONR escreve (dd/mm/aaaa).
+            $data = fn (string $v) => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) === 1 ? "{$m[3]}/{$m[2]}/{$m[1]}" : $v;
+            // Linha de parte em branco (o formulário começa com uma de cada) não vai.
+            $partes = fn (string $chave) => array_values(array_filter(array_map(fn ($x) => ['documento' => Documento::normalizar(trim((string) ($x['documento'] ?? ''))),
+                'nome' => trim((string) ($x['nome'] ?? ''))], array_filter((array) data_get($dados, "eprotocolo.{$chave}", []), 'is_array')),
+                fn ($x) => $x['documento'] !== '' || $x['nome'] !== ''));
+            $tipo = $texto('eprotocolo.tipo_documento');
+            $t = (array) data_get($dados, 'eprotocolo.tabeliao', []);
+            $pedido = ['tipo' => 'documento', 'documento' => $doc['slug'], 'eprotocolo' => [
+                'uf' => strtoupper($texto('eprotocolo.uf')), 'municipio' => $texto('eprotocolo.municipio'), 'cartorio' => (int) $texto('eprotocolo.cartorio'),
+                'servico' => $texto('eprotocolo.servico'), 'tipo_documento' => $tipo, 'data_titulo' => $data($texto('eprotocolo.data_titulo')),
+                'livro' => $texto('eprotocolo.livro'), 'folhas' => $texto('eprotocolo.folhas'), 'titulo' => $texto('eprotocolo.titulo'),
+                'outorgantes' => $partes('outorgantes'), 'outorgados' => $partes('outorgados'),
+                // O tabelionato só vai na escritura pública.
+                'tabeliao' => $tipo === '1' ? array_map(fn ($v) => trim((string) $v), [
+                    'data_lavratura' => $data(trim((string) ($t['data_lavratura'] ?? ''))), 'uf' => strtoupper(trim((string) ($t['uf'] ?? ''))),
+                    'nome' => $t['nome'] ?? '', 'cidade' => $t['cidade'] ?? '', 'comarca' => $t['comarca'] ?? '', 'cns' => $t['cns'] ?? '',
+                    'livro' => $t['livro'] ?? '', 'folha' => $t['folha'] ?? '']) : null,
+            ]];
+            if (($cotacao = (int) data_get($dados, 'cotacao', 0)) > 0) {
+                $pedido['cotacao'] = $cotacao;
+            }
+
+            return $comSolicitante ? $pedido + ['solicitante' => $this->solicitante($dados, $conta)] : $pedido;
         }
         if ($doc['campos'] === 'monitor') {
             $pedido = ['tipo' => 'documento', 'documento' => $doc['slug'], 'monitor' => ['uf' => strtoupper($texto('monitor.uf')),

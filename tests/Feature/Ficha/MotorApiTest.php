@@ -78,6 +78,8 @@ beforeEach(function () {
             str_ends_with($u, '/v1/documentos/cadeia') => Http::response($m['pedir_cadeia'][1], $m['pedir_cadeia'][0]),
             str_ends_with($u, '/v1/orcamento/documento/pesquisa-qualificada') => Http::response(motorResposta(['cotacao' => 78, 'status' => 'cotando'], 202), 202),
             str_ends_with($u, '/v1/orcamento/documento/monitor-registral') => Http::response(motorResposta(['cotacao' => 77, 'status' => 'cotando'], 202), 202),
+            str_ends_with($u, '/v1/orcamento/documento/protocolo-eletronico') => Http::response(motorResposta(['cotacao' => 79, 'status' => 'cotando'], 202), 202),
+            str_ends_with($u, '/v1/anexos') => Http::response(motorResposta(['anexo' => '0b6f2c1e-6a4d-4c1b-9d7e-2f3a4b5c6d7e', 'nome' => 'titulo.pdf'])),
             str_ends_with($u, '/v1/documentos/pesquisa-qualificada') => Http::response($m['pedir_cert'][1], $m['pedir_cert'][0]),
             str_ends_with($u, '/v1/documentos/900/aprovar') => Http::response($m['aprovar'][1], $m['aprovar'][0]),
             str_contains($u, '/v1/orcamento/certidao/cotacoes/') => Http::response(motorResposta($m['cotacao'])),
@@ -539,6 +541,72 @@ it('monitor: fim do período sem mudança também avisa, com o texto certo', fun
 
     Notification::assertSentTo($p->user, App\Notifications\Ficha\MonitorFichaEncerradoNotification::class,
         fn ($n) => str_contains($n->toMail($p->user)->subject, 'sem mudança'));
+});
+
+/* e-Protocolo (09/12/2026): o título sobe pela API de anexos, a prenotação é cotada no robô e o acompanhamento segue o cartório. */
+function motorEpDados(array $s = []): array
+{
+    return array_replace_recursive(['eprotocolo' => ['uf' => 'SC', 'municipio' => 'Florianópolis', 'cartorio' => '1', 'servico' => '1', 'tipo_documento' => '2',
+        'data_titulo' => '2026-12-01', 'livro' => '', 'folhas' => '', 'titulo' => '0b6f2c1e-6a4d-4c1b-9d7e-2f3a4b5c6d7e',
+        'outorgantes' => [['nome' => 'MARIA DA SILVA', 'documento' => '111.444.777-35']], 'outorgados' => [['nome' => 'ANA SOUZA', 'documento' => '529.982.247-25']]],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+function motorEpPedido(): FichaPedido
+{
+    $GLOBALS['motor']['cotacao'] = ['cotacao' => 79, 'status' => 'cotada', 'taxa' => 59.9, 'execucao' => 0.0, 'nosso' => 59.9, 'emolumento' => 65.14,
+        'total' => 125.04, 'desconto_sobre' => 59.9, 'piso' => 19.9, 'versao' => 'v1', 'prazo' => 'a prenotação', 'liberado' => true, 'motivo' => null];
+    $p = app(PedidoFichaService::class)->criar(motorEpDados(['cotacao' => 79]), '10.0.0.1', 'teste', 'documento-protocolo-eletronico');
+    motorPagar($p);
+
+    return $p->refresh();
+}
+
+it('e-protocolo: o título sobe pela API, a prenotação é cotada no robô e o pedido pago envia título, partes e data', function () {
+    $h = 'https://fichadoimovel.com.br';
+    $this->get($h.'/documentos/protocolo-eletronico/pedir')->assertOk()->assertSee('Registro da escritura no cartório')
+        ->assertSee('name="eprotocolo[outorgantes][0][nome]"', false)->assertSee('type="file"', false);
+    $this->post($h.'/documentos/protocolo-eletronico/titulo', ['arquivo' => Illuminate\Http\UploadedFile::fake()->createWithContent('escritura.pdf', "%PDF-1.4\n%%EOF\n")],
+        ['Accept' => 'application/json'])->assertOk()->assertJson(['titulo' => '0b6f2c1e-6a4d-4c1b-9d7e-2f3a4b5c6d7e']);
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/v1/anexos'));
+
+    $this->postJson($h.'/documentos/protocolo-eletronico/cotar', array_diff_key(motorEpDados(), ['comprador' => 1]))->assertOk()->assertJson(['cotando' => true]);
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/v1/orcamento/documento/protocolo-eletronico') && $req['data_titulo'] === '01/12/2026'
+        && $req['titulo'] === '0b6f2c1e-6a4d-4c1b-9d7e-2f3a4b5c6d7e' && $req['outorgantes'][0]['documento'] === '11144477735' && (int) $req['cartorio'] === 1);
+
+    $p = motorEpPedido();
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->valor)->toBe(125.04)->and($p->emolumento)->toBe(65.14)->and($p->protocolo_oficialdata)->toBe(900);
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/v1/documentos/protocolo-eletronico') && (int) $req['cotacao'] === 79
+        && $req['referencia'] === 'ficha-'.$p->id && (float) $req['emolumento_max'] === 65.14 && $req['solicitante']['documento'] === '52998224725');
+});
+
+it('e-protocolo: no cartório fica em produção sem alarme; exigência avisa o cliente e a equipe uma vez; registrado fecha sem PDF', function () {
+    $p = motorEpPedido();
+    $prot = ['protocolo_onr' => 'EP12345678', 'situacao' => 'andamento', 'status_cartorio' => 'Em análise'];
+    motorApi(['status' => ['status' => 'protocolado', 'protocolo_cartorio' => $prot] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->travel(3)->days();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->fresh()->alertado_em)->toBeNull()
+        ->and($p->fresh()->dados['motor']['protocolo']['protocolo_onr'])->toBe('EP12345678');
+    Notification::assertNotSentTo($this->admin, PedidoFichaAtencaoAdmin::class);
+
+    motorApi(['status' => ['status' => 'protocolado', 'protocolo_cartorio' => ['situacao' => 'exigencia', 'status_cartorio' => 'Nota de Exigência'] + $prot]
+        + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    Notification::assertSentToTimes($p->user, App\Notifications\Ficha\EProtocoloFichaNotification::class, 1);
+    Notification::assertSentTo($p->user, App\Notifications\Ficha\EProtocoloFichaNotification::class,
+        fn ($n) => str_contains($n->toMail($p->user)->subject, 'exigência'));
+    Notification::assertSentToTimes($this->admin, PedidoFichaAtencaoAdmin::class, 1);
+
+    motorApi(['status' => ['status' => 'concluido', 'protocolo_cartorio' => ['situacao' => 'registrado', 'status_cartorio' => 'Registrado /Averbado'] + $prot]
+        + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    expect($p->fresh()->status)->toBe(FichaPedido::PRONTO)->and($p->fresh()->arquivo_path)->toBeNull();
+    Notification::assertSentTo($p->user, App\Notifications\Ficha\EProtocoloFichaNotification::class,
+        fn ($n) => str_contains($n->toMail($p->user)->subject, 'registrad'));
+    Notification::assertNotSentTo($p->user, RelatorioFichaProntoNotification::class);
 });
 
 function motorCertDados(array $s = []): array

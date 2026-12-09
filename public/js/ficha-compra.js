@@ -156,7 +156,7 @@
         });
         // Mudou o imóvel, a pessoa ou os estados: o valor exato deixa de valer e volta a estimativa.
         form.addEventListener('input', function (e) {
-            if (/^(imovel|vendedor|iptu|proprietario|pessoa|ufs?|certidao|fiador|monitor)/.test(e.target.name || '')) { if (cotado && !r.orcamento) posCotacao(false); estimar(); }
+            if (/^(imovel|vendedor|iptu|proprietario|pessoa|ufs?|certidao|fiador|monitor|eprotocolo)/.test(e.target.name || '')) { if (cotado && !r.orcamento) posCotacao(false); estimar(); }
         });
         form.addEventListener('submit', function (e) {
             e.preventDefault();

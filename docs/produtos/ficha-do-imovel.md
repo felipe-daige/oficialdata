@@ -180,7 +180,15 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   imóvel num estado do mapa do monitor, mostra "Incluir o monitor do cartório", que abre o pedido do monitor já preenchido
   (`?uf&municipio&cartorio&matricula&vigia={token}`; `ficha-monitor.js` escolhe cidade e cartório). O monitor fica ligado
   ao vigia (`dados.vigia`) e o Vigia passa a mostrar a situação dele. Pago à parte, num Pix próprio. A página do Vigia
-  cita o opcional. Falta o protocolo eletrônico.
+  cita o opcional.
+- [x] Registro da escritura no cartório, o e-Protocolo (09/12/2026): o cartório (estado da versão do e-Protocolo, cidade,
+  cartório), o serviço, o tipo e a data do título, o PDF (sobe na hora pela API de anexos da OficialData,
+  `/documentos/protocolo-eletronico/titulo`), as partes (linhas que se acrescentam) e o tabelionato só na escritura
+  pública. "Ver o valor exato" cota a prenotação no robô (R$ 59,90 + prenotação, o plano desconta só a taxa); o Pix pago
+  envia. Sem PDF de entrega: a área mostra "No cartório", "Exigência", "Custas a pagar" ou "Devolvido" (cada uma avisa o
+  cliente e a equipe uma vez, `EProtocoloFichaNotification` + `PedidoFichaAtencaoAdmin`) e, no fim, "Registrado" ou
+  "Encerrado". Exigência e custas a equipe resolve com o cliente pelo e-mail do pedido. Com isso a Ficha vende todos os
+  produtos do ONR, menos a CNIB.
 - [x] Desconto do plano crescente: Entrada 10%, Corretor 15%, Imobiliária 20%, Rede 25% (Felipe, 03/12/2026; era
   10/10/15/20). Vale em todo pedido; depois do merge, `planos:semear` dos quatro no `app-ficha`.
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
@@ -465,6 +473,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 09/12/2026: registro da escritura no cartório (e-Protocolo) à venda nos documentos avulsos: PDF pela API de anexos, prenotação cotada no robô, acompanhamento sem PDF com avisos de exigência e custas. Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - [x] 09/12/2026: monitor do cartório junto do Vigia, opcional e pago à parte (botão no Vigia, pedido já preenchido, situação no Vigia). Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - [x] 09/12/2026: monitor da matrícula avulso à venda nos documentos avulsos (cotação no robô, acompanhamento sem PDF, e-mail no fim). Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
 - [x] 09/12/2026: pesquisa prévia no Brasil inteiro à venda nos documentos avulsos (estados marcados, taxa uma vez, um PDF só). Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.

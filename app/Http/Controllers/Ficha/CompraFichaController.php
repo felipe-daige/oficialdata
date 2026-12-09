@@ -124,6 +124,9 @@ class CompraFichaController extends Controller
             ]])->all() : [],
             'ufsCartorio' => match (true) {
                 in_array($doc['campos'], ['certidao', 'qualificada'], true) => collect(array_keys(\App\Services\Consultas\Cartorio\CoberturaOnr::cartoriosDados()['ufs']))->sort()->values()->all(),
+                // e-Protocolo: só os estados da versão do e-Protocolo que têm cartório no rol.
+                $doc['campos'] === 'eprotocolo' => collect(array_keys(\App\Services\Consultas\Cartorio\CoberturaOnr::cartoriosDados()['ufs']))
+                    ->intersect(\App\Services\Consultas\Cartorio\EProtocolo::UFS)->sort()->values()->all(),
                 // Monitor: só os estados do mapa do monitor que têm cartório no rol.
                 $doc['campos'] === 'monitor' => collect(array_keys(\App\Services\Consultas\Cartorio\CoberturaOnr::cartoriosDados()['ufs']))
                     ->intersect(\App\Services\Consultas\Cartorio\MonitorRegistral::UFS)->sort()->values()->all(),
@@ -225,12 +228,28 @@ class CompraFichaController extends Controller
         return $this->respostaPreco($preco, $conta);
     }
 
+    /** e-Protocolo: o título em PDF sobe pela API de anexos da OficialData e volta o código que a cotação usa. Não cobra. */
+    public function tituloEProtocolo(Request $request): JsonResponse
+    {
+        $this->exigirCompra();
+        $request->validate(['arquivo' => 'required|file|mimes:pdf|max:'.(\App\Support\Onr\AnexosOnr::LIMITE_ARQUIVO_MB * 1024)],
+            ['arquivo.required' => 'Escolha o título em PDF.', 'arquivo.mimes' => 'O título precisa ser um PDF.',
+                'arquivo.max' => 'O PDF pode ter até '.\App\Support\Onr\AnexosOnr::LIMITE_ARQUIVO_MB.' MB.']);
+        try {
+            $titulo = app(\App\Services\Ficha\Motor\MotorApi::class)->anexo($request->file('arquivo'));
+        } catch (RuntimeException $e) {
+            return response()->json(['erro' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['titulo' => $titulo, 'nome' => $request->file('arquivo')->getClientOriginalName()]);
+    }
+
     /** A cotação da certidão por tipo: o preço, quando o robô terminou; senão `cotando`. Não cobra. */
     public function cotacaoDocumento(string $documento, string $id): JsonResponse
     {
         $this->exigirCompra();
         $produto = DocumentosFicha::PREFIXO.$documento;
-        abort_unless(in_array(DocumentosFicha::doProduto($produto)['campos'] ?? null, ['certidao', 'qualificada', 'monitor'], true), 404);
+        abort_unless(in_array(DocumentosFicha::doProduto($produto)['campos'] ?? null, ['certidao', 'qualificada', 'monitor', 'eprotocolo'], true), 404);
         $conta = $this->conta();
         try {
             $preco = $this->pedidos->cotacao($produto, (int) $id, $conta);
@@ -418,6 +437,31 @@ class CompraFichaController extends Controller
                 'solicitante.documento' => 'nullable|string|max:20',
                 'solicitante.nome' => 'nullable|string|max:200',
             ] + $comum, $mensagens + ['certidao.uf.in' => 'Escolha o estado do cartório.', 'cotacao.required' => 'Veja o valor exato antes de pedir.']);
+        }
+        if ($doc !== null && $doc['campos'] === 'eprotocolo') {
+            return $request->validate([
+                'eprotocolo.uf' => ['required', Rule::in(\App\Services\Consultas\Cartorio\EProtocolo::UFS)],
+                'eprotocolo.municipio' => 'required|string|max:120',
+                'eprotocolo.cartorio' => 'required|integer|min:1',
+                'eprotocolo.servico' => ['required', Rule::in(array_keys(\App\Services\Consultas\Cartorio\EProtocolo::SERVICOS))],
+                'eprotocolo.tipo_documento' => ['required', Rule::in(array_keys(\App\Services\Consultas\Cartorio\EProtocolo::TIPOS_DOC))],
+                'eprotocolo.data_titulo' => 'required|string|max:10',
+                'eprotocolo.livro' => 'nullable|string|max:20',
+                'eprotocolo.folhas' => 'nullable|string|max:20',
+                'eprotocolo.titulo' => 'required|uuid',
+                'eprotocolo.outorgantes' => 'nullable|array|max:20',
+                'eprotocolo.outorgantes.*.nome' => 'nullable|string|max:150',
+                'eprotocolo.outorgantes.*.documento' => 'nullable|string|max:20',
+                'eprotocolo.outorgados' => 'nullable|array|max:20',
+                'eprotocolo.outorgados.*.nome' => 'nullable|string|max:150',
+                'eprotocolo.outorgados.*.documento' => 'nullable|string|max:20',
+                'eprotocolo.tabeliao' => 'nullable|array',
+                'eprotocolo.tabeliao.*' => 'nullable|string|max:100',
+                'cotacao' => [$pagar ? 'required' : 'nullable', 'integer', 'min:1'],
+                'solicitante.documento' => 'nullable|string|max:20',
+                'solicitante.nome' => 'nullable|string|max:200',
+            ] + $comum, $mensagens + ['eprotocolo.uf.in' => 'O protocolo eletrônico atende só os estados da lista.',
+                'eprotocolo.titulo.required' => 'Envie o título em PDF.', 'cotacao.required' => 'Veja o valor exato antes de pedir.']);
         }
         if ($doc !== null && $doc['campos'] === 'monitor') {
             return $request->validate([
