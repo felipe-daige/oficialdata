@@ -68,7 +68,7 @@ it('o menu leva às seções do início, em qualquer página, sem as páginas de
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
     foreach (['/', '/produtos/posso-comprar', '/documentos/matricula'] as $url) {
         $html = $this->get(FICHA_HOST.$url)->assertOk()
-            ->assertSeeInOrder(['href="'.FICHA_HOST.'/#fichas"', 'href="'.FICHA_HOST.'/#como"', 'href="'.FICHA_HOST.'/#planos"', 'href="'.FICHA_HOST.'/#documentos"'], false)
+            ->assertSeeInOrder(['href="'.FICHA_HOST.'/#fichas"', 'href="'.FICHA_HOST.'/#documentos"', 'href="'.FICHA_HOST.'/#como"', 'href="'.FICHA_HOST.'/#planos"'], false)
             ->getContent();
         expect($html)->not->toContain('href="'.FICHA_HOST.'/certidoes"')->not->toContain('href="'.FICHA_HOST.'/planos"');
     }
@@ -556,4 +556,14 @@ it('no início, o item do menu da seção na tela acende', function () {
     $html = $this->get(FICHA_HOST.'/')->assertOk()->assertSee('data-secao="documentos"', false)->getContent();
     expect($html)->toContain('IntersectionObserver')
         ->and(file_get_contents(public_path('css/ficha.css')))->toContain('.fi-nav__ativo');
+});
+
+it('o menu segue a mesma ordem das seções do início', function () {
+    config(['app.ficha_compra' => true]);
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+    $nav = substr($html, strpos($html, '<nav class="fi-nav"'), 1500);
+    preg_match_all('/data-secao="([a-z]+)"/', $nav, $menu);
+    preg_match_all('/<section[^>]*id="(fichas|documentos|como|planos)"/', $html, $secoes);
+    expect($menu[1])->toBe($secoes[1]);
 });
