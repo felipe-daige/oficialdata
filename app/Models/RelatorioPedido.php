@@ -68,6 +68,9 @@ class RelatorioPedido extends Model
     ];
 
     /** Kit da escritura (imovel, modo escritura): o inteiro teor no cartório, a conferência e as certidões. */
+    /** Vigia até a escritura (imovel, modo vigia): até a base; depois a área lê a agenda do vigia. */
+    public const ETAPAS_VIGIA = [self::ETAPA_IDENTIFICACAO => 'Matrícula', self::ETAPA_PRINCIPAL => 'Leitura', self::ETAPA_PROCESSOS => 'Primeira consulta', self::ETAPA_MONTAGEM => 'Começo da vigia'];
+
     public const ETAPAS_ESCRITURA = [self::ETAPA_IDENTIFICACAO => 'Cartório', self::ETAPA_PRINCIPAL => 'Conferência', self::ETAPA_PROCESSOS => 'Certidões do vendedor', self::ETAPA_MONTAGEM => 'Montagem'];
 
     public const SEMAFORO_VERDE = 'verde';
@@ -149,6 +152,9 @@ class RelatorioPedido extends Model
     {
         if ($this->tipo === 'imovel' && data_get($this->composicao, 'opcoes.modo') === 'escritura') {
             return self::ETAPAS_ESCRITURA;
+        }
+        if ($this->tipo === 'imovel' && data_get($this->composicao, 'opcoes.modo') === 'vigia') {
+            return self::ETAPAS_VIGIA;
         }
 
         return self::ETAPAS_POR_TIPO[$this->tipo] ?? self::ETAPAS;

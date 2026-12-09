@@ -16,10 +16,17 @@
     $ufInicial = count($ufsEscolhidas) === 1 ? $ufsEscolhidas[0] : '';
     $recibo = ['base' => $preco['base'], 'ufs' => $preco['ufs'], 'desconto' => $desconto, 'bens' => $bens, 'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo]
         + ($locacao ? ['locacao' => true, 'fiador' => $preco['fiador']] : [])
-        + ($escritura ? ['kit' => true, 'extra' => $preco['extra'], 'rotulo' => 'Kit da escritura', 'pedir' => 'Pedir o kit'] : []);
+        + ($escritura ? ['kit' => true, 'extra' => $preco['extra'], 'rotulo' => 'Kit da escritura', 'pedir' => 'Pedir o kit'] : [])
+        + ($vigia ? ['kit' => true, 'extra' => $preco['extra'], 'rotulo' => 'Vigia até a escritura', 'pedir' => 'Pedir o vigia',
+            'rotuloCartorio' => 'Matrícula no início e na véspera'] : []);
     // Kit: só um estado aceso vale como escolha inicial; os acesos viram atalhos ao lado do mapa.
     $acesas = array_keys(array_filter($mapaEscritura, fn ($u) => (bool) ($u['acesa'] ?? false)));
     $ufKit = in_array($ufInicial, $acesas, true) ? $ufInicial : '';
+    // Vigia: o mesmo mapa do kit, com o que é acompanhado em cada estado aceso.
+    $vigiaVem = ['Matrícula no início e na véspera da escritura', 'Processos no Tribunal de Justiça e na Justiça Federal', 'Protestos em todo o país'];
+    $mapaVigiaTela = array_map(fn ($u) => ['acesa' => (bool) ($u['acesa'] ?? false), 'vem' => ($u['acesa'] ?? false) ? $vigiaVem : [], 'nao_vem_agora' => []], $mapaVigia ?? []);
+    $acesasVigia = array_keys(array_filter($mapaVigiaTela, fn ($u) => $u['acesa']));
+    $ufVigia = in_array($ufInicial, $acesasVigia, true) ? $ufInicial : '';
 @endphp
 
 @section('conteudo')
@@ -64,6 +71,63 @@
                         @include('ficha.partials.imovel-campos', ['prefixo' => 'fiador[imovel]', 'ufInicial' => ''])
                     </div>
                 </details>
+            @elseif ($vigia)
+                <section class="a-bloco">
+                    <h2>Em qual estado fica o imóvel</h2>
+                    <p>Nos estados acesos acompanhamos a matrícula, os processos e os protestos. Os outros acendem quando passarmos a consultar os tribunais de lá.</p>
+                    <div class="a-kit-mapa">
+                        @include('ficha.partials.mapa-escritura', ['mapa' => $mapaVigiaTela, 'ufInicial' => $ufVigia])
+                        <div class="a-kit-uf" aria-live="polite">
+                            @if ($acesasVigia !== [])
+                                <div class="a-ufs a-kit-ufs" role="group" aria-label="Estados atendidos hoje">
+                                    @foreach ($acesasVigia as $uf)<button type="button" data-kit-escolher="{{ $uf }}" aria-pressed="{{ $uf === $ufVigia ? 'true' : 'false' }}"><strong>{{ $uf }}</strong></button>@endforeach
+                                </div>
+                            @else
+                                <p class="a-fina">Nenhum estado aceso agora. Volte em breve.</p>
+                            @endif
+                            <p class="a-fina" data-kit-vazio @if ($ufVigia !== '') hidden @endif>Escolha um estado aceso para ver o que acompanhamos.</p>
+                            <div class="a-kit-uf__lista" data-kit-lista @if ($ufVigia === '') hidden @endif>
+                                <h3 data-kit-titulo>{{ $ufVigia !== '' ? 'Imóvel em '.$ufVigia : '' }}</h3>
+                                <p class="a-kit-uf__rot">Acompanhamos</p>
+                                <ul class="a-kit-uf__vem" data-kit-vem>@foreach ($mapaVigiaTela[$ufVigia]['vem'] ?? [] as $item)<li>{{ $item }}</li>@endforeach</ul>
+                                <p class="a-kit-uf__rot" data-kit-nao-rot hidden>Ainda não</p>
+                                <ul class="a-kit-uf__nao" data-kit-nao></ul>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" name="imovel[uf]" value="{{ $ufVigia }}">
+                </section>
+                <section class="a-bloco">
+                    <h2>O imóvel</h2>
+                    <p>Os números estão na matrícula. O vendedor ou a imobiliária tem uma cópia.</p>
+                    <div class="a-grade">
+                        @include('ficha.partials.imovel-campos', ['prefixo' => 'imovel', 'semUf' => true])
+                    </div>
+                </section>
+                <section class="a-bloco" data-kit-vendedores data-max="4">
+                    <h2>Quem está vendendo</h2>
+                    <p>Casado ou em união estável? Inclua o cônjuge como outro vendedor. Acompanhamos cada um pelo CPF ou CNPJ.</p>
+                    <div data-kit-lista-vendedores>
+                        <fieldset class="a-vendedor" data-vendedor>
+                            <legend>Vendedor <span data-n>1</span></legend>
+                            <div class="a-grade">
+                                <label class="a-campo">Nome completo<input name="vendedores[0][nome]" autocomplete="off" required></label>
+                                <label class="a-campo">CPF ou CNPJ<input name="vendedores[0][documento]" autocomplete="off" required></label>
+                            </div>
+                            <button type="button" class="a-link" data-remover hidden>Remover este vendedor</button>
+                        </fieldset>
+                    </div>
+                    <button type="button" class="a-btn a-btn--linha" data-kit-mais>+ Outro vendedor, {{ PrecosVitrine::brl($preco['extra']) }}</button>
+                </section>
+                <section class="a-bloco">
+                    <h2>A escritura</h2>
+                    <p>Acompanhamos até a data marcada, por até 60 dias. Na véspera conferimos a matrícula de novo e mandamos o relatório final.</p>
+                    <div class="a-grade">
+                        <label class="a-campo">Data da escritura<input type="date" name="escritura_em" min="{{ $limitesVigia['min']->format('Y-m-d') }}" max="{{ $limitesVigia['max']->format('Y-m-d') }}" required></label>
+                        <label class="a-campo">Celular para o aviso no WhatsApp, opcional<input type="tel" name="aviso[telefone]" autocomplete="tel" inputmode="tel" value="{{ $conta?->telefone }}"></label>
+                    </div>
+                    <p class="a-fina">O aviso chega do WhatsApp da OficialData, a empresa responsável pela Ficha do Imóvel. Por e-mail, chega sempre.</p>
+                </section>
             @elseif ($escritura)
                 <section class="a-bloco">
                     <h2>Em qual estado fica o imóvel</h2>

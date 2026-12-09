@@ -334,3 +334,43 @@ it('todo relatório do catálogo aparece na área: disponível com link de pedid
         expect($pedir)->toContain('/produtos/'.$p['slug'].'/pedir');
     }
 });
+
+/* Vigia até a escritura na área: agenda, consultas e avisos lidos de `dados.motor.vigia` (MotorApi). */
+
+function alfVigia(User $u, string $status = FichaPedido::EM_PRODUCAO, array $motor = []): FichaPedido
+{
+    return FichaPedido::create(['token' => Str::random(40), 'produto' => 'vigia-ate-a-escritura', 'user_id' => $u->id, 'autor_user_id' => $u->id,
+        'status' => $status, 'protocolo_oficialdata' => 901, 'pago_em' => now()->subDays(8), 'valor' => 109.0, 'emolumento' => 60.0,
+        'arquivo_path' => $status === FichaPedido::PRONTO ? 'arquivos/1/vigia.pdf' : null,
+        'dados' => ['modo' => 'vigia', 'imovel' => ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'Belo Horizonte', 'uf' => 'MG'],
+            'vendedores' => [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA']], 'escritura_em' => '2027-01-29',
+            'motor' => array_replace(['etapa' => 'vigia', 'vigia' => ['escritura_em' => '2027-01-29', 'vespera_em' => '2027-01-28T10:00:00+00:00',
+                'proxima_rodada' => '2026-12-22T13:00:00+00:00',
+                'rodadas' => [['data' => '2026-12-08T13:05:00+00:00', 'situacao' => 'base', 'nao_conferidas' => []],
+                    ['data' => '2026-12-15T13:05:00+00:00', 'situacao' => 'parcial', 'nao_conferidas' => ['protestos']]],
+                'alertas' => [['id' => 'a1', 'tipo' => 'processo', 'vendedor' => 'MARIA DA SILVA',
+                    'texto' => 'MARIA DA SILVA: processo que não aparecia na primeira consulta. Execução, nº 5009999-11.2026.8.13.0024.', 'data' => '2026-12-15T13:05:00+00:00']]]], $motor)]]);
+}
+
+it('vigia em andamento mostra até quando vigia, as consultas e os avisos, sem CPF', function () {
+    $u = alfConta();
+    $p = alfVigia($u);
+
+    $html = $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertOk()
+        ->assertSee('Vigiando até 29/01/2027')->assertSee('Próxima consulta em 22/12/2026')
+        ->assertSee('processo que não aparecia na primeira consulta')->assertSee('Primeira consulta')->assertSee('Consulta semanal')
+        ->assertSee('Protestos não respondeu')->assertDontSee('11144477735')->getContent();
+    expect($html)->not->toContain('—');
+
+    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('1 aviso');
+});
+
+it('vigia pronto lista os avisos e o PDF final', function () {
+    $u = alfConta();
+    $p = alfVigia($u, FichaPedido::PRONTO, ['resultado' => ['paginas' => 6]]);
+
+    $html = $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertOk()
+        ->assertSee('1 aviso no acompanhamento')->assertSee('processo que não aparecia na primeira consulta')
+        ->assertSee('Baixar o PDF')->assertDontSee('11144477735')->getContent();
+    expect($html)->not->toContain('—');
+});

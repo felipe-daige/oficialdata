@@ -481,3 +481,23 @@ it('página do kit só oferece estado aceso no mapa', function () {
     $html = $this->get(FICHA_HOST.'/produtos/kit-da-escritura')->assertOk()->getContent();
     expect($html)->toContain('<option value="SP"')->not->toContain('<option value="MS"');
 });
+
+it('página do vigia: sem "Ainda sem data", com a regra dos 7 dias e o WhatsApp da OficialData', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_vigia' => 'todos']);
+    $html = $this->get(FICHA_HOST.'/produtos/vigia-ate-a-escritura')->assertOk()
+        ->assertDontSee('Ainda sem data')->assertSee('7 dias')->assertSee('WhatsApp da OficialData')
+        ->assertSee('/produtos/vigia-ate-a-escritura/pedir', false)->getContent();
+    expect($html)->not->toContain('—');
+});
+
+it('página do vigia só oferece estado aceso no mapa do vigia', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_vigia' => 'todos']);
+    $vigia = array_fill_keys(App\Services\Relatorios\ComposicaoEssencial::UFS, ['acesa' => false]);
+    $vigia['MG']['acesa'] = true;
+    $motor = Mockery::mock(App\Services\Ficha\Motor\MotorRelatorios::class);
+    $motor->shouldReceive('opcoes')->andReturn(['cidades_iptu' => [], 'precos_por_uf' => [], 'escritura_ufs' => [], 'vigia_ufs' => $vigia]);
+    app()->instance(App\Services\Ficha\Motor\MotorRelatorios::class, $motor);
+
+    $html = $this->get(FICHA_HOST.'/produtos/vigia-ate-a-escritura')->assertOk()->getContent();
+    expect($html)->toContain('<option value="MG"')->not->toContain('<option value="SP"');
+});

@@ -11,6 +11,7 @@ use App\Notifications\Ficha\OrcamentoFichaNotification;
 use App\Notifications\Ficha\PedidoFichaAtencaoAdmin;
 use App\Notifications\Ficha\PedidoFichaCriadoNotification;
 use App\Notifications\Ficha\RelatorioFichaProntoNotification;
+use App\Notifications\Ficha\VigiaAlertaFichaNotification;
 use App\Services\Asaas\AsaasClient;
 use App\Services\Ficha\Motor\MotorRelatorios;
 use App\Services\Ficha\Motor\RecusaMotor;
@@ -42,12 +43,15 @@ class PedidoFichaService
 {
     /** Produtos vendidos pela Ficha => modo do relatório. */
     public const PRODUTOS = ['posso-comprar' => 'compra', 'pronto-para-anunciar' => 'anunciar', 'imoveis-da-pessoa' => 'bens', 'posso-alugar' => 'locacao',
-        'kit-da-escritura' => 'escritura'];
+        'kit-da-escritura' => 'escritura', 'vigia-ate-a-escritura' => 'vigia'];
 
     /** Horas até o Pix não pago expirar e até o pedido pago parado gerar aviso. */
     public const HORAS_EXPIRA = 24;
 
     public const HORAS_PARADO = 12;
+
+    /** Vigia: fica semanas em produção; lido de tantos em tantos minutos, para não gastar a cota da conta parceira na API. */
+    public const MINUTOS_VIGIA = 15;
 
     /** Meses que o pedido guarda CPF, nome e nascimento do vendedor (Felipe, 01/12/2026). */
     public const MESES_DADOS = 6;
@@ -481,8 +485,9 @@ class PedidoFichaService
             return;
         }
         // `fiador_conferencia` só enquanto vale: mantém o pedido pronto no acompanhamento até a conciliação.
+        // Vigia: a agenda, as rodadas e os avisos, para a área mostrar sem chamar a API.
         $motor = array_filter(['etapa' => $s['etapa'] ?? null, 'resultado' => $s['resultado'] ?? null,
-            'fiador_conferencia' => ($s['fiador_conferencia'] ?? false) ?: null], fn ($v) => $v !== null);
+            'fiador_conferencia' => ($s['fiador_conferencia'] ?? false) ?: null, 'vigia' => $s['vigia'] ?? null], fn ($v) => $v !== null);
         $dados = (array) $p->dados;
         if (($motor !== [] || isset($dados['motor']['fiador_conferencia'])) && ($dados['motor'] ?? null) != $motor) {
             $p->update(['dados' => array_merge($dados, ['motor' => $motor])]);
@@ -530,6 +535,11 @@ class PedidoFichaService
 
     private function acompanhar(FichaPedido $p): void
     {
+        $vigia = (self::PRODUTOS[$p->produto] ?? null) === 'vigia';
+        if ($vigia && $p->status === FichaPedido::EM_PRODUCAO && filled($lido = data_get($p->dados, 'vigia_lido_em'))
+            && \Carbon\CarbonImmutable::parse((string) $lido)->gt(now()->subMinutes(self::MINUTOS_VIGIA))) {
+            return;
+        }
         $s = $this->motor->situacao($p);
         $jaEmConferencia = data_get($p->dados, 'motor.fiador_conferencia') !== null;
         $this->guardarAndamento($p, $s);
@@ -547,6 +557,12 @@ class PedidoFichaService
             $p->update(['dados' => array_merge((array) $p->dados, ['fiador_tardio_avisado' => true])]);
             $this->avisar($p->id, 'A matrícula do imóvel do fiador chegou depois do PDF. Baixe no pedido '.$p->protocolo_oficialdata
                 .' da OficialData (conta parceira) e mande ao comprador pelo e-mail do pedido.');
+        }
+        // Vigia acompanhando: um e-mail por aviso novo; semanas em produção não são pedido parado.
+        if ($vigia && $status === RelatorioPedido::STATUS_VIGIANDO && $p->status === FichaPedido::EM_PRODUCAO) {
+            $this->avisosDoVigia($p->fresh(), (array) ($s['vigia']['alertas'] ?? []));
+
+            return;
         }
         if ($p->status === FichaPedido::PRONTO) {
             // Devolução que sai depois do PDF: o visitante não acessa saldo.
@@ -613,6 +629,24 @@ class PedidoFichaService
         $servico = min(round($devolvido - $cartorio, 2), $relatorioLa);
 
         return round(min($p->valor, $cartorio + $servico * $relatorioAqui / $relatorioLa), 2);
+    }
+
+    /**
+     * Vigia: manda o e-mail de cada aviso que o comprador ainda não recebeu (pelo `id` do aviso, gravado antes
+     * do envio) e marca a leitura, que só volta depois de `MINUTOS_VIGIA`.
+     *
+     * @param  list<array<string, mixed>>  $alertas
+     */
+    private function avisosDoVigia(FichaPedido $p, array $alertas): void
+    {
+        $dados = (array) $p->dados;
+        $avisados = array_values((array) ($dados['vigia_avisados'] ?? []));
+        $novos = array_values(array_filter($alertas, fn ($a) => filled($a['id'] ?? null) && ! in_array($a['id'], $avisados, true)));
+        $p->update(['dados' => array_merge($dados, ['vigia_avisados' => array_values(array_merge($avisados, array_column($novos, 'id'))),
+            'vigia_lido_em' => now()->toIso8601String()])]);
+        foreach ($novos as $alerta) {
+            $this->destinatario($p)->notify(new VigiaAlertaFichaNotification($p, (array) $alerta));
+        }
     }
 
     /** Aviso único ao admin de pedido parado, sem mudar o que o comprador vê. */
@@ -707,6 +741,7 @@ class PedidoFichaService
             'locacao' => $this->dadosLocacao($dados),
             'documento' => $this->dadosDocumento($dados, $produto, $conta, $comSolicitante),
             'escritura' => $this->dadosKit($dados),
+            'vigia' => $this->dadosVigia($dados),
             default => $this->dadosR2($dados, $modo),
         };
     }
@@ -855,6 +890,29 @@ class PedidoFichaService
             'vendedores' => $vendedores,
             'iptu_prefeitura' => $texto('iptu_prefeitura') ?: null,
             'iptu_inscricao' => $texto('iptu_inscricao') ?: null,
+        ];
+    }
+
+    /**
+     * Vigia até a escritura: o imóvel, até 4 vendedores (nome e CPF ou CNPJ), a data da escritura e o celular
+     * do aviso (opcional; o WhatsApp sai do número da OficialData).
+     */
+    private function dadosVigia(array $dados): array
+    {
+        $texto = fn (string $chave) => trim((string) data_get($dados, $chave, ''));
+        $vendedores = [];
+        foreach (array_values((array) ($dados['vendedores'] ?? [])) as $i => $v) {
+            $vendedores[] = ['documento' => Documento::normalizar($texto("vendedores.{$i}.documento")), 'nome' => $texto("vendedores.{$i}.nome")];
+        }
+        $telefone = preg_replace('/\D/', '', $texto('aviso.telefone'));
+
+        return [
+            'modo' => 'vigia',
+            'imovel' => ['matricula' => $texto('imovel.matricula'), 'cartorio' => $texto('imovel.cartorio'),
+                'municipio' => $texto('imovel.municipio'), 'uf' => strtoupper($texto('imovel.uf'))],
+            'vendedores' => $vendedores,
+            'escritura_em' => $texto('escritura_em'),
+            'aviso' => ['telefone' => $telefone !== '' ? $telefone : null],
         ];
     }
 

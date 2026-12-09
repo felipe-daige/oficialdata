@@ -96,6 +96,8 @@ return [
     'ficha_posso_alugar' => env('FICHA_POSSO_ALUGAR', 'admin'),
     // Kit da escritura (modo escritura do R2 pela API): mesmo portão; `admin` até o 1º pedido pago do Felipe.
     'ficha_kit_escritura' => env('FICHA_KIT_ESCRITURA', 'admin'),
+    // Vigia até a escritura (modo vigia do R2 pela API): mesmo portão; `admin` até o 1º pedido pago do Felipe.
+    'ficha_vigia' => env('FICHA_VIGIA', 'admin'),
     // Freios contra robô no formulário público da Ficha (pedidos com Pix por dia, cotações por minuto).
     'ficha_teto_pedidos_dia' => (int) env('FICHA_TETO_PEDIDOS_DIA', 50),
     'ficha_teto_cotacoes_minuto' => (int) env('FICHA_TETO_COTACOES_MINUTO', 60),

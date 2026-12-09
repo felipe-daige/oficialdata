@@ -104,8 +104,8 @@ final class ProdutosFicha
                     'A matrícula conferida no início e na véspera da escritura',
                     'Um relatório final antes de assinar',
                 ],
-                'prazo' => 'Acompanha até a data da escritura.',
-                'disponivel' => false,
+                'prazo' => 'Acompanha até a data da escritura, por até 60 dias.',
+                'disponivel' => self::vigia(),
             ],
         ];
     }
@@ -154,6 +154,14 @@ final class ProdutosFicha
     public static function kitEscritura(): bool
     {
         $portao = config('app.ficha_kit_escritura', 'admin');
+
+        return $portao === 'todos' || ($portao === 'admin' && app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user()));
+    }
+
+    /** Vigia até a escritura: portão `app.ficha_vigia`, como o do kit. */
+    public static function vigia(): bool
+    {
+        $portao = config('app.ficha_vigia', 'admin');
 
         return $portao === 'todos' || ($portao === 'admin' && app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user()));
     }

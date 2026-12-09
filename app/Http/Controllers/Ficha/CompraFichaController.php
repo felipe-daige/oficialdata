@@ -38,6 +38,7 @@ class CompraFichaController extends Controller
         $bens = PedidoFichaService::PRODUTOS[$produto] === 'bens';
         $locacao = PedidoFichaService::PRODUTOS[$produto] === 'locacao';
         $escritura = PedidoFichaService::PRODUTOS[$produto] === 'escritura';
+        $vigia = PedidoFichaService::PRODUTOS[$produto] === 'vigia';
         $opcoes = $this->motor->opcoes();
         $conta = $this->conta();
         // Estimativa do recibo antes da cotação: preço de vitrine, desconto do plano, crédito e saldo.
@@ -50,6 +51,10 @@ class CompraFichaController extends Controller
             'escritura' => $escritura,
             // Kit: o mapa que o motor publica (por UF: acesa, o que vem e o que não vem agora).
             'mapaEscritura' => (array) ($opcoes['escritura_ufs'] ?? []),
+            // Vigia: estados acesos (matrícula, processos do TJ e protestos) e a janela da data da escritura.
+            'vigia' => $vigia,
+            'mapaVigia' => (array) ($opcoes['vigia_ufs'] ?? []),
+            'limitesVigia' => \App\Support\Relatorios\AgendaVigia::limites(),
             'preco' => \App\Support\Ficha\PrecosVitrine::todos()[$produto],
             'desconto' => $plano ? (int) ($plano->capability('margem_avulsa')['valor'] ?? 0) : 0,
             'credito' => (float) ($resumo['credito'] ?? 0),
@@ -59,6 +64,7 @@ class CompraFichaController extends Controller
             'descricao' => match (true) {
                 $locacao => 'Informe o inquilino e, se houver, o fiador, veja o preço e pague no Pix.',
                 $escritura => 'Escolha o estado, informe o imóvel e quem vende, veja o preço e pague no Pix.',
+                $vigia => 'Informe o imóvel, quem vende e a data da escritura, veja o preço e pague no Pix.',
                 default => 'Informe o imóvel e o vendedor, veja o preço e pague no Pix.',
             },
             'canonical' => MarcaFicha::url('/produtos/'.$produto),
@@ -71,6 +77,7 @@ class CompraFichaController extends Controller
                 $locacao => self::ACEITE_LOCACAO,
                 $this->anuncia($produto) => 'Sou o dono ou tenho autorização para anunciar este imóvel, e vou usar o relatório só para isso.',
                 $escritura => 'Tenho interesse real na compra deste imóvel e vou usar os documentos só para isso.',
+                $vigia => 'Tenho interesse real na compra deste imóvel e vou usar o acompanhamento só para isso.',
                 default => 'Tenho interesse real na compra deste imóvel e vou usar o relatório só para isso.',
             },
             'ufs' => ComposicaoEssencial::UFS,
@@ -508,6 +515,31 @@ class CompraFichaController extends Controller
                 'vendedores.max' => 'No máximo 4 vendedores por kit.',
                 'vendedores.*.uf.in' => 'Escolha o estado onde o vendedor mora.',
                 'required_with' => 'Para o IPTU, informe a cidade e a inscrição do carnê.',
+                'comprador.email.email' => 'Confira o seu e-mail.',
+                'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
+                'aceite_interesse.accepted' => 'Confirme o interesse na compra deste imóvel.',
+            ]);
+        }
+        if (PedidoFichaService::PRODUTOS[$produto] === 'vigia') {
+            // Estado aceso = o mapa que o motor publica (`vigia_ufs`); a janela da data o motor confere de novo.
+            $acesas = array_keys(array_filter((array) $this->motor->opcoes()['vigia_ufs'], fn ($u) => (bool) ($u['acesa'] ?? false)));
+
+            return $request->validate([
+                'imovel.matricula' => 'required|string|max:30',
+                'imovel.cartorio' => 'required|string|max:10',
+                'imovel.municipio' => 'required|string|max:100',
+                'imovel.uf' => ['required', Rule::in($acesas)],
+                'vendedores' => 'required|array|min:1|max:4',
+                'vendedores.*.documento' => 'required|string|max:20',
+                'vendedores.*.nome' => 'required|string|min:3|max:200',
+                'escritura_em' => 'required|date_format:Y-m-d',
+                'aviso.telefone' => 'nullable|string|max:20',
+            ] + $comum + ($pagar ? ['aceite_interesse' => 'accepted'] : []), [
+                'required' => 'Preencha todos os campos obrigatórios.',
+                'imovel.uf.in' => 'Escolha um estado aceso no mapa.',
+                'vendedores.max' => 'No máximo 4 vendedores por vigia.',
+                'escritura_em.required' => 'Informe a data da escritura.',
+                'escritura_em.date_format' => 'Informe a data da escritura.',
                 'comprador.email.email' => 'Confira o seu e-mail.',
                 'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
                 'aceite_interesse.accepted' => 'Confirme o interesse na compra deste imóvel.',

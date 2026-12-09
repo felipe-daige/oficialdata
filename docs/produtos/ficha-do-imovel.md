@@ -48,7 +48,9 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   aprovou, não pedido dele.
 - Área do cliente própria e simples, nunca o `/app` cheio da OficialData.
 - Vigia até a escritura lança em modo reserva (processos e protestos do vendedor + matrícula no
-  início e na véspera) se o monitor registral do ONR não puder ser contratado.
+  início e na véspera) se o monitor registral do ONR não puder ser contratado. 08/12/2026: modo reserva
+  confirmado ("sim"), o monitor fica como adicional futuro; avisos por e-mail e pelo WhatsApp da
+  OficialData "por hora", até a Ficha ter número próprio; vendedor extra R$ 19, até 4.
 - Os robôs do ONR que faltam (monitor registral, e-protocolo) são de outra frente.
 
 ## O que existe
@@ -78,6 +80,15 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   teto diário. Matrícula do fiador em conferência: o admin recebe um aviso, o pedido segue acompanhado
   até a OficialData conciliar e avisa de novo se o valor voltar (devolver pelo Asaas) ou se a matrícula
   chegar tarde (mandar ao comprador pelo e-mail). Portão em `todos` desde 07/12/2026. Nenhum pedido pago ainda.
+- [x] **Vigia até a escritura** (08/12/2026), R$ 49 + R$ 19 por vendedor a mais (até 4) + a matrícula do
+  início e a da véspera, só o cartório. Pedido pela API de relatórios (`modo=vigia`,
+  `docs/plataforma/api/relatorios.md`); o `MotorInterno` recusa. Formulário com o mapa (`vigia_ufs`), até 4
+  vendedores (nome e CPF ou CNPJ), data da escritura (de hoje + 3 a hoje + 60 dias) e celular opcional para o
+  WhatsApp. Sem 7 dias de folga entre o início e a véspera, o cartório não aceita a mesma matrícula de novo:
+  sai uma só. A área mostra "Vigiando até", a próxima consulta, as consultas (com o que não respondeu) e os
+  avisos; `ficha:conferir-pedidos` lê o vigia de 15 em 15 minutos (`MINUTOS_VIGIA`) e manda um e-mail por
+  aviso novo (`VigiaAlertaFichaNotification`, pelo `id`); vigiando não gera aviso de pedido parado. Portão
+  `FICHA_VIGIA` (`admin` até o 1º pedido pago do Felipe).
 - [x] **Kit da escritura** (07/12/2026), R$ 99 + cartório, R$ 29 por vendedor a mais (até 4): inteiro
   teor com fé pública, certidões de cada vendedor (CNDT, cível do TJ, cível federal, consulta nacional de
   protestos; no estado do imóvel e no de domicílio) e IPTU onde a prefeitura é atendida. Pedido pela API de
@@ -439,6 +450,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 08/12/2026: Vigia até a escritura construído atrás do portão `FICHA_VIGIA=admin`: rodadas semanais de processos e protestos, matrícula no início e na véspera, avisos por e-mail e WhatsApp da OficialData, relatório final.
 - [x] 08/12/2026: a área mostra todo relatório do catálogo (Felipe: "precisa deixar bem amostra esses kits, consultas, relatorios e tudo mais que formos desenvolvendo"): Posso alugar? e Kit da escritura (portão) entram, Vigia aparece "Em breve"; a lista fixa de três saiu.
 - [x] 07/12/2026: Kit da escritura construído atrás do portão `FICHA_KIT_ESCRITURA=admin`: mapa dos estados, até 4 vendedores, área com a lista dos documentos emitidos.
 - [x] 07/12/2026: Certidão de IPTU deixa o "Em breve" e entra à venda nos documentos avulsos, a R$ 7,90 fechado.
