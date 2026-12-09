@@ -12,6 +12,11 @@ tags: [provedor, consultei, contrato, veicular, credito]
 > barato (Sollos, robô próprio, base própria). Nenhuma chamada paga feita. O diretório fica como
 > referência caso um dia valha (ex.: CRLV-e, gravame, leilão). Credenciais seguem no `.env`, conta
 > com saldo R$ 0, então não há como gastar sem recarga.
+>
+> Até no veicular a AppConsultaAI cobra menos pelo mesmo produto (`../appconsultaai/catalogo.md`):
+> veículos por CPF/CNPJ R$ 14,80 (aqui 25,20), proprietário atual R$ 2,00 (8,00), base nacional
+> R$ 1,70 (BIN 11,70), gravame R$ 5,90 (14,40), Renajud/Renainf R$ 5,30 (15,30), histórico de
+> proprietários R$ 14,80 (24,90). A Sollos cobre crédito, cadastral e protesto mais barato.
 
 > **Catálogo e preços: [`catalogo.md`](catalogo.md).** O que cada consulta devolve:
 > [`respostas.md`](respostas.md). Ledger de chamadas pagas: [`smokes.md`](smokes.md).
