@@ -470,11 +470,11 @@ Idêntico ao da unificada, menos o parâmetro `uf`:
 | Resposta | a mesma projeção | a mesma projeção (delegada à unificada) |
 | Preço | R$0,33 / R$0,19 | R$0,33 / R$0,19 |
 
-⚠️ **Oito das dezessete UFs são SÓ CNPJ na origem** — AL, AM, AP, CE, DF, PB, RR e SC. A
+⚠️ **Sete das dezessete UFs são SÓ CNPJ na origem** — AM, AP, CE, DF, PB, RR e SC. A
 frase do `cpf_cnpj` em cada página é DERIVADA do `aceitaPessoa()` da fonte, nunca escrita na
 subclasse: prometer CPF numa UF que só atende PJ faria o integrador montar o pedido e descobrir pela
-recusa. BA, GO, MA, MS, MT, MG e RS aceitam os dois; SP desde 08/12/2026 e SE desde 09/12/2026
-(robô com login A1 da casa, aberta para CNPJ e CPF).
+recusa. BA, GO, MA, MS, MT, MG e RS aceitam os dois; SP desde 08/12/2026, SE e AL desde 09/12/2026
+(SE com login A1 da casa; AL com o hCaptcha resolvido na nossa aba, as duas abertas para CNPJ e CPF).
 
 ⚠️ **O filtro do portal de chamadas é por FONTE, não por endpoint.** O lote guarda
 `fontes_selecionadas = ['cnd_estadual']` e a UF vive dentro do alvo, então filtrar por
