@@ -198,6 +198,8 @@ it('certidões avulsas: a área lista os documentos à venda e cada um abre o pe
     $u = alfConta();
     $html = $this->actingAs($u)->get($this->h.'/app/certidoes')->assertOk()
         ->assertSee('Certidões e pesquisas')->assertSee('resumo-inteiro-teor')->assertSee('Diferença para a matrícula de consulta')->assertSee('Solicitar certidão')
+        // A gaveta do pedido: X com destino dito para leitor de tela, selo e corpo preenchidos pelo ficha-painel.js.
+        ->assertSee('data-painel-fechar', false)->assertSee('Fechar e voltar às certidões')->assertSee('data-painel-corpo', false)
         ->assertSee('href="'.$this->h.'/documentos/matricula/pedir"', false)
         ->assertSee('href="'.$this->h.'/documentos/inteiro-teor/pedir"', false)
         ->assertSee('href="'.$this->h.'/documentos/certidao-onus/pedir"', false)
@@ -216,7 +218,11 @@ it('abre o formulário da conta no painel com a cotação específica do documen
     $this->actingAs(alfConta())->get($this->h.'/documentos/certidao-onus/pedir?painel=1')
         ->assertOk()->assertSee('pedido-incorporado')->assertSee('id="ficha-form"', false)
         ->assertSee('/documentos/certidao-onus/cotar')->assertSee('js/ficha-certidao.js')
-        ->assertDontSee('aria-label="Qual documento"', false)->assertDontSee('class="a a-app"', false);
+        ->assertDontSee('aria-label="Qual documento"', false)->assertDontSee('class="a a-app"', false)
+        // O topo da gaveta já diz o nome do documento: o formulário não repete.
+        ->assertDontSee('<h2>Certidão de ônus e alienações</h2>', false);
+    // Fora da gaveta, a página inteira continua com o título.
+    $this->get($this->h.'/documentos/certidao-onus/pedir')->assertOk()->assertSee('<h2>Certidão de ônus e alienações</h2>', false);
 });
 
 it('certidões avulsas: pedidos, com ou sem pedido, levam a elas', function () {

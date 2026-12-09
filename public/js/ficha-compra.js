@@ -9,6 +9,9 @@
     var form = $('ficha-form');
     if (form) {
         const tipos = form.closest('.pedido-incorporado') && form.querySelector('.a-tipos');
+        // Na gaveta os tipos são pílulas que rolam de lado: a escolhida começa no meio.
+        const tipoAtual = tipos && tipos.querySelector('[aria-current]');
+        if (tipoAtual) tipos.scrollLeft = tipoAtual.offsetLeft - (tipos.clientWidth - tipoAtual.offsetWidth) / 2;
         if (tipos) tipos.addEventListener('click', function (event) {
             const link = event.target.closest('a');
             if (!link || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;

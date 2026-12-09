@@ -105,9 +105,7 @@
             </div>
         </div>
     @endif
-    <dialog class="pedido-painel" data-form-painel aria-labelledby="relatorio-titulo">
-        <header><button type="button" autofocus>Voltar aos relatórios</button><h2 id="relatorio-titulo"></h2></header>
-    </dialog>
+    @include('ficha.partials.gaveta', ['fechar' => 'Fechar e voltar aos relatórios'])
 @endsection
 
 @push('scripts')
