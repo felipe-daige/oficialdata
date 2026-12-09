@@ -167,15 +167,19 @@ export async function emitirNoPortalSe(page, p, { a1, gravarEmissao, login = aut
     await page.goto(ENTRADA_SE, { waitUntil: 'domcontentloaded', timeout: 40000 });
     const frame = await page.waitForFrame(f => f.url() === FRAME_SE, { timeout: 30000 });
     await frame.waitForSelector('form p-selectbutton button', { timeout: 15000 });
-    let achou = false;
-    for (const b of await frame.$$('form p-selectbutton button')) {
-      if ((await b.evaluate(e => e.textContent.trim())) === p.botao) {
-        if (!(await b.evaluate(e => e.getAttribute('aria-pressed') === 'true'))) await b.click();
-        achou = true;break;
-      }
+    // Clique cedo demais (antes do Angular ligar o botão) não seleciona nada: medido em 09/12/2026,
+    // o 1º pedido pelo atendente esperou 10 s por um campo que nunca veio. Repete até o campo aparecer.
+    const selecionado = () => frame.evaluate(botao => !!document.querySelector('input[name="cdPessoa"]')
+      && [...document.querySelectorAll('form p-selectbutton button')].some(b => b.textContent.trim() === botao && b.getAttribute('aria-pressed') === 'true'), p.botao);
+    for (let i = 0; i < 5 && !(await selecionado()); i++) {
+      const alvo = await frame.evaluateHandle(botao => [...document.querySelectorAll('form p-selectbutton button')].find(b => b.textContent.trim() === botao) ?? null, p.botao);
+      const botao = alvo.asElement();
+      if (!botao) throw Error('OPCAO_SE_AUSENTE');
+      if (!(await botao.evaluate(e => e.getAttribute('aria-pressed') === 'true'))) await botao.click();
+      const ate = Date.now() + 2500;
+      while (Date.now() < ate && !(await selecionado())) await dorme(200);
     }
-    if (!achou) throw Error('OPCAO_SE_AUSENTE');
-    await frame.waitForSelector('input[name="cdPessoa"]', { timeout: 10000 });
+    if (!(await selecionado())) throw Error('TIPO_SE_NAO_SELECIONADO');
     const input = await frame.$('input[name="cdPessoa"]');
     await input.click({ clickCount: 3 });await input.press('Backspace');await input.type(p.documento, { delay: 20 });await input.press('Tab');
     await frame.waitForFunction((doc, botao) => document.querySelector('input[name="cdPessoa"]')?.value.replace(/\D/g, '') === doc
