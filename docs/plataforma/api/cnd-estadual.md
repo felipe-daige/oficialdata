@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-10
+atualizado: 2026-12-07
 owner: OficialData
 tags: [api, cnd-estadual, caddi, manutencao]
 ---
@@ -216,8 +216,10 @@ divergência comercial concreta a resolver antes da abertura, sem mudar a regra 
 |---|---|---|---|
 | MG | Piloto; web já ofertável no escopo vigente |HTTPS administrativo + conta comum privada/PDF, falha/restrição locais|NovaAPI somenteadmin; aceiteCADDI, política semPDF e abertura conjunta pendentes|
 | RS | Piloto; web já ofertável no escopo vigente |Mesmo fluxo, ALTCHA local, baseCNPJ e ressalvasPDF|Mesmos bloqueios; taxa real de restrição e disponibilidade sustentada não medidas|
-| AP | Piloto de negativaCNPJ |Dois alvos/provider e conta comum/API, lote local100RPA+20API|Gate fechado, contaCADDI/capacidade agregada e outros desfechos pendentes|
-| PB | Piloto deREGULAR CNPJ semIEativa |3019 isolada, dois alvos reais, conta comum/API, lote local100+20|Gate fechado, só doisCNPJs autorizados, demais desfechos/capacidade pendentes|
+| AP | **Aberta 07/12/2026** (tela e `cnd-estadual-ap`) |Dois alvos/provider e conta comum/API, lote local100RPA+20API|Capacidade agregada e outros desfechos pendentes; falha estorna, sem revenda|
+| PB | **Aberta 08/12/2026** (tela e `cnd-estadual-pb`), qualquer CNPJ |3019 isolada, dois alvos reais, conta comum/API, lote local100+20|Demais desfechos/capacidade pendentes; desfecho fora da negativa estorna, sem revenda|
+| DF | **Aberta 08/12/2026** (tela e `cnd-estadual-df`), qualquer CNPJ |3020 no nó CJF, dois originais próprios, API privada|Contribuinte cadastrado no DF e demais desfechos não medidos; falha estorna|
+| AM | **Aberta 08/12/2026** (tela e `cnd-estadual-am`), qualquer CNPJ |3021 no nó CJF, HTML original e PDF derivado, API privada|Outros desfechos, CND completa e capacidade pendentes; falha estorna|
 | SP | Pendente para oferta autônoma |PDFs próprios/terceiro, recuperação regular após500, monitor passivo7amostras|Quatro autenticações humanas no dia observado; sem renovação autônoma ouSLA|
 | PE | Piloto técnico da negativa de dívida ativa |Dois alvosPortal, própriaGPF; textos iguais salvocontrole/instante|API ainda excluiPE; comparação com entrega histórica da revenda não disponível neste acervo e demais desfechos não medidos|
 

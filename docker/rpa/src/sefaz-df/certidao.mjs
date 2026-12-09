@@ -7,7 +7,7 @@ import { capturarDf, planoDf } from './ato.mjs';
 export async function pedirCertidaoDf(corpo) {
   let plano;
   try { plano = planoDf(corpo?.documento); }
-  catch { return { estado: 'FALHA', codigo: 'ALVO_DF_NAO_HOMOLOGADO', recuperavel: false }; }
+  catch { return { estado: 'FALHA', codigo: 'ALVO_DF_INVALIDO', recuperavel: false }; }
   const base = process.env.RPA_SEFAZ_DF_ATOS_DIR ?? '/estado/sefaz-df/atos';
   if (!isAbsolute(base)) return { estado: 'FALHA', codigo: 'SAIDA_DF_INVALIDA', recuperavel: false };
   await mkdir(base, { recursive: true, mode: 0o700 });

@@ -21,7 +21,9 @@ async function fixture(t) {
   return { guarda, comandos, evento, marcadores: () => marcadores };
 }
 test('DF restringe alvo tipo finalidade e desafio; plano não exporta token', () => {
-  assert.throws(() => planoDf('19131243000197'));
+  // Qualquer CNPJ desde 08/12/2026; formato inválido continua recusado antes de abrir o Chrome.
+  assert.equal(planoDf('19.131.243/0001-97').documento, '19131243000197');
+  assert.throws(() => planoDf('123'), /ALVO_DF_INVALIDO/);assert.throws(() => planoDf('00000000000000'), /ALVO_DF_INVALIDO/);
   const p = planoDf(DOC);assert.equal(p.gate_aberto, false);assert.equal(p.custo_solver, 0);
   assert.equal(conferirPedidoDf(corpo(DOC), p), true);
   assert.throws(() => conferirPedidoDf(corpo('44230464000160'), p));
