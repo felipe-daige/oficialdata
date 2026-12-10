@@ -119,6 +119,10 @@ html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 .fi-menu summary::-webkit-details-marker { display: none; }
 .fi-menu nav { position: absolute; z-index: 5; inset: 100% 0 auto; display: grid; padding: .5rem 1.25rem 1rem; background: var(--fi-papel); border-bottom: 1px solid var(--fi-pauta); }
 .fi-menu nav a { padding: .8rem 0; text-decoration: none; font-weight: 600; border-bottom: 1px solid var(--fi-pauta); }
+/* "Criar conta" do topo: cheio, do tamanho do Entrar. No celular sai do topo e vira o 1º item do menu. */
+.fi-botao.fi-botao--topo { margin: 0; min-height: 44px; padding: .5rem 1rem; font-size: .9375rem; white-space: nowrap; }
+.fi-menu nav a.fi-menu__criar { display: none; align-items: center; justify-content: center; min-height: 48px; margin: .5rem 0 .25rem; padding: .7rem 1rem; border: 0; border-radius: 10px; background: var(--fi-acao); color: var(--fi-acao-texto); font-weight: 800; }
+.fi-menu nav a.fi-menu__criar:hover { background: var(--fi-acao-hover); }
 
 /* Tema claro e escuro */
 .fi-tema { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--fi-pauta); border-radius: 6px; background: var(--fi-folha); color: var(--fi-titulo); font-size: 1.1rem; cursor: pointer; }
@@ -391,6 +395,11 @@ html[data-theme="dark"] .fi-exemplo::before { background: #22382D; }
 .fi-tela .fi-form > .fi-botao { margin-top: 1.75rem; }
 .fi-tela__ou { display: flex; align-items: center; gap: .9rem; margin: 1.75rem 0 1.1rem; color: var(--fi-tinta-suave); font-size: .875rem; }
 .fi-tela__ou::before, .fi-tela__ou::after { content: ""; flex: 1; border-top: 1px solid var(--fi-pauta); }
+/* "Continuar com Google": o botão é um iframe do Google; a caixa só reserva a altura dele para a tela não pular. */
+.fi-google { display: flex; flex-direction: column; gap: .75rem; margin-top: 1.5rem; }
+.fi-google__botao { display: flex; justify-content: center; min-height: 44px; }
+.fi-google__termos { margin: 0; color: var(--fi-tinta-suave); font-size: .875rem; line-height: 1.5; text-align: center; }
+.fi-google + .fi-tela__ou { margin-top: 1.25rem; }
 .fi-tela__ajuda { margin-top: 1.5rem; padding: .9rem 1rem; border-radius: 10px; background: var(--fi-neutro); color: var(--fi-tinta-suave); font-size: .9375rem; line-height: 1.5; }
 .fi-tela__pe { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; color: var(--fi-tinta-suave); font-size: .875rem; }
 .fi-senha { margin-top: 1.25rem; }
@@ -519,7 +528,8 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 @media (max-width: 560px) {
     .fi-topo__linha { min-height: 72px; gap: .5rem; }
     .fi-topo .fi-logo, .fi-tela__topo .fi-logo { height: 30px; }
-    .fi-topo .fi-marca__assina, .fi-topo__acoes > .fi-tema:not([hidden]), .fi-tela__site { display: none; }
+    .fi-topo .fi-marca__assina, .fi-topo__criar, .fi-tela__site { display: none; }
+    .fi-menu nav a.fi-menu__criar { display: flex; }
     .fi-botao.fi-botao--contorno { padding-inline: .8rem; }
     .fi-cta__modos .fi-icone { display: none; }
     .fi-cta__modos span { padding: 0; font-size: .875rem; }

@@ -80,6 +80,33 @@ class CompradorFicha
     }
 
     /**
+     * "Continuar com Google" sem conta: cria a conta da Ficha já com o e-mail confirmado (quem confirmou
+     * foi o Google, {@see GoogleFicha::verificar}). A senha fica aleatória: quem quiser senha usa
+     * "Esqueci minha senha". Devolve null se o e-mail já existe; quem chama decide se pode entrar nela.
+     *
+     * @param  array{nome: string, email: string}  $dados
+     */
+    public function cadastrarPeloGoogle(array $dados, ?string $ip, ?string $userAgent): ?User
+    {
+        $email = mb_strtolower(trim($dados['email']));
+        if (User::whereRaw('lower(email) = ?', [$email])->exists()) {
+            return null;
+        }
+
+        try {
+            return DB::transaction(function () use ($dados, $ip, $userAgent) {
+                $user = $this->criarConta($dados, $ip, $userAgent);
+                $user->forceFill(['email_verified_at' => now()])->save();
+                $this->contas->ensureForOwner($user);
+
+                return $user->fresh();
+            });
+        } catch (UniqueConstraintViolationException) {
+            return null;
+        }
+    }
+
+    /**
      * Cria a conta da Ficha, sem conta própria (`accounts`): quem compra a ganha em `garantir`, e quem
      * entra por convite de equipe vira membro da conta de quem convidou ({@see EquipeFicha::aceitar}).
      *

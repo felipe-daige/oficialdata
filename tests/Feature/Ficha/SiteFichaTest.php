@@ -12,6 +12,7 @@ use App\Support\Ficha\PrecosVitrine;
 use App\Support\Ficha\ProdutosFicha;
 use App\Support\Ficha\TopoFicha;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
 
@@ -282,13 +283,29 @@ it('as telas de conta ocupam a janela toda, sem o topo do site', function () {
     }
 });
 
-it('toda página tem o botão de tema, inclusive as telas de conta', function () {
+it('toda página tem UM botão de tema, no topo e não no menu, inclusive as telas de conta', function () {
     config(['app.ficha_compra' => true]);
-    foreach (['/' => 2, '/produtos/posso-comprar' => 2, '/documentos/matricula' => 2, '/entrar' => 1, '/criar-conta' => 1, '/senha' => 1] as $url => $botoes) {
+    foreach (['/', '/produtos/posso-comprar', '/documentos/matricula', '/entrar', '/criar-conta', '/senha'] as $url) {
         $html = $this->get(FICHA_HOST.$url)->assertOk()->getContent();
-        expect(substr_count($html, 'data-theme-toggle hidden'))->toBe($botoes)
+        expect(substr_count($html, 'data-theme-toggle hidden'))->toBe(1)
             ->and($html)->toContain('src="'.FICHA_HOST.'/js/theme.js?v=', "localStorage.getItem('oficialdata-theme')");
     }
+});
+
+it('topo: tema, Entrar e Criar conta para quem não entrou; no menu do celular, Criar conta vem primeiro', function () {
+    config(['app.ficha_compra' => true]);
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+    $acoes = Str::between($html, 'class="fi-topo__acoes"', '<details class="fi-menu">');
+    $menu = Str::between($html, '<details class="fi-menu">', '</details>');
+
+    expect($acoes)->toContain('data-theme-toggle', 'href="'.FICHA_HOST.'/entrar">Entrar</a>', 'class="fi-botao fi-botao--topo fi-topo__criar" href="'.FICHA_HOST.'/criar-conta">Criar conta</a>')
+        ->and(strpos($acoes, 'data-theme-toggle'))->toBeLessThan(strpos($acoes, '>Entrar</a>'))
+        ->and($menu)->not->toContain('data-theme-toggle')
+        ->and(strpos($menu, 'href="'.FICHA_HOST.'/criar-conta">Criar conta grátis</a>'))->toBeLessThan(strpos($menu, '#fichas'));
+
+    $cliente = User::factory()->create(['origem_cadastro' => 'ficha', 'email_verified_at' => now()]);
+    $logado = $this->actingAs($cliente)->get(FICHA_HOST.'/')->assertOk()->getContent();
+    expect($logado)->toContain('>Minha conta</a>')->not->toContain('fi-topo__criar')->not->toContain('fi-menu__criar');
 });
 
 it('o pedido de documento: formulário do imóvel ou da pessoa, e o em breve não existe', function () {

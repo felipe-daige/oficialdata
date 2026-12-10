@@ -306,6 +306,16 @@ Novas abas usam o mesmo contêiner. Cada tela organiza suas colunas dentro dele.
   motivo, como no PDF que o mesmo link baixa.
 - **Meu perfil** (`/app/perfil`): nome e sobrenome da própria pessoa, e-mail de acesso e link para trocar a senha. O nome no rodapé do menu (no topo no celular) abre o perfil e mostra embaixo o plano vigente do titular ou “Sem assinatura”. O menu mostra o saldo da conta mesmo quando zerado e discrimina o crédito do plano.
 - **Admin** (`/app/admin/pedidos`): mesma casca, item "Todos os pedidos" só para admin no papel ficha. Busca exata por número do pedido ou matrícula, contagens por situação dentro da busca e páginas de 25 pedidos.
+- **Continuar com Google** (10/12/2026, ideia de um amigo do Felipe: "muita gente nem preenche"): botão
+  oficial do Google (Google Identity Services) no topo de `/entrar` e `/criar-conta`, com "ou com e-mail"
+  embaixo (`ficha/partials/google.blade.php`). O token volta para a página e sai num POST normal para
+  `/entrar/google` com o CSRF nosso; `GoogleFicha::verificar` o confere no `tokeninfo` do Google (`aud` =
+  nosso client id, emissor Google, não vencido, **e-mail confirmado pelo Google**). Sem pacote novo na
+  imagem e sem chave secreta. E-mail novo vira conta da Ficha já confirmada
+  (`CompradorFicha::cadastrarPeloGoogle`, com aceite registrado como no cadastro; a frase "Ao continuar
+  com o Google, você aceita os termos" fica sob o botão); e-mail de conta da Ficha entra nela e a
+  confirma; conta da OficialData, bloqueada ou admin fora do papel ficha recebe a mesma recusa de token
+  ruim. Sem `FICHA_GOOGLE_CLIENT_ID` o botão some e a rota dá 404.
 
 ## Como ligar
 
@@ -326,6 +336,12 @@ A Ficha roda no contêiner próprio `app-ficha` (mesmo código e banco, outro PH
    `.env` (o webhook do Asaas, o scheduler e os e-mails rodam em app, worker e scheduler), depois
    `config:cache` e `route:cache` nos contêineres PHP e `queue:restart` conferindo o PID.
 6. Lançamento: `FICHA_INDEXAR=true` no `app-ficha`.
+7. Continuar com Google: cliente OAuth do tipo Web no Google Cloud (projeto "Ficha do Imovel", tela de
+   permissão Externa e **publicada**, sem logo para não cair em verificação, origem JavaScript
+   `https://fichadoimovel.com.br`). Só o ID do cliente entra: acrescentar
+   `FICHA_GOOGLE_CLIENT_ID=<id>.apps.googleusercontent.com` ao fim do `.env.ficha` com `>>` (mantém o
+   inode do bind de arquivo; editor que regrava troca o inode e o contêiner não vê), depois
+   `config:cache` como `www-data` no `app-ficha`. Conferir o botão em `/entrar`.
 
 🔴 **Nada de `asset()` nas views da Ficha.** O `.env` de produção tem
 `ASSET_URL=https://oficialdata.com.br`: todo `asset()` aponta para o domínio da OficialData, e a
@@ -477,6 +493,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 10/12/2026: "Continuar com Google" em Entrar e Criar conta (ver Área logada), desligado até o `FICHA_GOOGLE_CLIENT_ID` (Como ligar, passo 7). Topo do site: "Criar conta" ao lado do "Entrar" no computador e como primeiro item do menu no celular (no topo do celular não cabe com o tema); o botão claro/escuro fica no topo também no celular, ao lado do "Entrar", e saiu do menu (um controle só). Pedido do Felipe, 10/12. Conferido no Chrome sem tela, claro e escuro, 1440, 390 e 360 px.
 - [x] 10/12/2026: palco do topo maior (Felipe: "o mockup com animação ficou muito pequeno"). No computador o palco perdeu a sobra (abas mais perto, "PDF pronto" por cima do pé da folha), ficou mais largo (folha de 410 px) e só encolhe abaixo de ~690 px úteis: 92% no notebook 1366x768, 85% em 1280x600, nunca abaixo de 70%; em janela alta cresce (110% a partir de 760 px, 120% a partir de 860 px). Topo e faixa seguem cabendo de 1280x560 a 2560x1300.
 - [x] 10/12/2026: primeira dobra do início (Felipe: "o CTA e a barra Feito para devem caber na tela, notebook, desktop etc"). No computador, `.fi-dobra` envolve topo e faixa com a altura da janela menos o topo fixo (85 px, até 1000 px); o palco encolhe por zoom em degraus de altura (920/840/740/610 px) e o título pela altura. Medido no Chrome sem tela: cabe em 1024x650, 1280x600, 1366x625, 1536x730, 1440x780, 1920x950 e 2560x1300. Celular segue rolando, como no desenho aprovado.
 - [x] 10/12/2026: início com menos texto (Felipe: "geração TikTok"; desenho seção por seção no canvas, escolhas dele e, do Planos em diante, as minhas por delegação). Topo: as 4 folhas passam num palco animado só em CSS (Comprar, Vender, Alugar, Captar, 5,5 s cada; linha consultando e depois o achado, carimbo bate e o sinal da esquerda acende junto; `TopoFicha::folhas()`), com 3 sinais, botão e 3 selos com ícone; faixa "Feito para" com 5 públicos em imagem IA (`public/images/ficha/publicos/*.webp`, `TopoFicha::publicos()`). "O que você vai fazer?" vira 3 cartões com o que cada ficha confere em ícones (`EscolhaFicha` perdeu a `folha` e ganhou `confere`), deslizando no celular. Consultas avulsas em grade de ícones com nome curto (`DocumentosFichaPagina::ROTULOS`), abas no celular por rádio e `:has()`. Como funciona em 3 mini telas ("Pague no Pix ou no plano"), WhatsApp como selo Em breve. Imóvel e pessoas: trecho de matrícula inventado, seta "Explicada" e a ficha em 4 linhas. Planos em cartões com o bônus do crédito em selo limão. Perguntas: 6 com ícone e resposta desenhada (saíram "Quanto custa" e "WhatsApp", já respondidas na página). Fechamento com a chave sobre a ficha (`public/images/ficha/final.webp`). Movimento reduzido: tudo parado. Conferido no Chrome sem tela, claro e escuro, 1440 e 390 px, e com movimento reduzido.
