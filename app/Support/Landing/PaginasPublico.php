@@ -178,11 +178,7 @@ final class PaginasPublico
                 'catalogo' => [
                     'olho' => 'O que a imobiliária mais consulta',
                     'titulo' => 'Cartório, prefeitura e tribunais.',
-                    'grande' => ['nome' => 'Imóveis', 'sub' => 'Do registro de imóveis à prefeitura, sem ir ao balcão.', 'contagem' => 'assunto:imoveis', 'assunto' => 'imoveis', 'itens' => [
-                        'Imóveis por CPF ou CNPJ', 'Pesquisa no Brasil inteiro', 'Visualização da matrícula', 'Inteiro teor', 'Cadeia dominial',
-                        'Certidão de ônus', 'Vintenária', 'Propriedade', 'Negativa de penhor', 'Usucapião', 'Monitor da matrícula',
-                        'Protocolo de títulos', 'Débitos de IPTU', 'CAR do imóvel rural',
-                    ], 'logos' => ['onr', 'incra', 'prefeitura_sp']],
+                    'grande' => ['nome' => 'Imóveis', 'sub' => 'Do registro de imóveis à prefeitura, sem ir ao balcão.', 'contagem' => 'assunto:imoveis', 'assunto' => 'imoveis', 'parede' => ['onr', 'prefeitura_sp', 'spu', 'incra', 'bombeiros_sp', 'receita_federal']],
                     'blocos' => ['processos', 'dividas', 'certidoes', 'pessoas'],
                 ],
                 // Vitrine do cartório resumida (10/12/2026): as frentes de `ImoveisPublicos`, cada uma levando
@@ -343,8 +339,9 @@ final class PaginasPublico
             $grande['mais'] = 0;
         }
         // Parede de órgãos em três linhas: as colunas acompanham a quantidade (a de tribunais usa oito).
-        $grande['colunas'] = isset($grande['parede']) ? max(5, min(8, (int) ceil((count($grande['parede']) + ($grande['mais'] > 0 ? 1 : 0)) / 3))) : null;
-        $grande['logos'] = $comLogos($grande['logos'] ?? []);
+        // Parede curta (a de imóveis tem 6 órgãos) fica numa fileira só, sem sobrar placa sozinha.
+        $placas = count($grande['parede']) + ($grande['mais'] > 0 ? 1 : 0);
+        $grande['colunas'] = $placas <= 8 ? $placas : max(5, min(8, (int) ceil($placas / 3)));
 
         $pagina['catalogo']['grande'] = $grande;
         $pagina['catalogo']['blocos'] = array_map(function (string $chave) use ($contar, $comLogos) {

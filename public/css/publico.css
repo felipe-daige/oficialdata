@@ -126,8 +126,6 @@
 .publico .pub-pilha { display: flex; }
 .publico .pub-pilha > span { display: grid; place-items: center; width: 42px; height: 42px; padding: 6px; box-sizing: border-box; border-radius: 999px; background: #fff; box-shadow: 0 0 0 3px #122139; }
 .publico .pub-pilha > span + span { margin-left: -10px; }
-.publico .pub-itens { display: flex; flex-wrap: wrap; gap: 6px; }
-.publico .pub-itens span { padding: 6px 11px; border-radius: 999px; background: #17294a; border: 1px solid #2a4470; color: #dce6f5; font-size: 13px; font-weight: 600; }
 .publico .pub-bloco__rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; font-size: 15px; color: #9fb0c8; }
 .publico .pub-bloco__ver { color: #8fbcff; font-weight: 700; }
 .publico .pub-rolo { display: flex; align-items: center; gap: 18px; margin-top: 28px; }
