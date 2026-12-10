@@ -188,17 +188,12 @@
     <div class="pub-cartorio__grade">
       @foreach ($p['cartorio']['frentes'] as $frente)
         <a class="pub-frente" href="{{ $vitrineCartorio }}#{{ $frente['ancora'] }}" data-frente>
-          <span class="pub-frente__topo">
-            <span class="pub-frente__icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icone($frente['icone']) }}"/></svg></span>
-            <span class="pub-frente__rotulo">{{ $frente['rotulo'] }}</span>
-          </span>
-          <h3>{{ $frente['titulo'] }}</h3>
-          <ul>
-            @foreach ($frente['itens'] as $item)
-              <li data-frente-item><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icone('ok') }}"/></svg><span>{{ $item['nome'] }}</span>@if ($item['em_breve'])<em>Em breve</em>@endif</li>
-            @endforeach
-          </ul>
-          <span class="pub-frente__mais">{{ $frente['total'] > count($frente['itens']) ? '+'.($frente['total'] - count($frente['itens'])).' '.($frente['total'] - count($frente['itens']) === 1 ? 'pedido' : 'pedidos') : 'Ver o pedido' }} →</span>
+          <span class="pub-frente__icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icone($frente['icone']) }}"/></svg></span>
+          <div class="pub-frente__texto">
+            <h3>{{ $frente['rotulo'] }}</h3>
+            <span class="pub-frente__linha" data-frente-linha>{{ $frente['linha'] }}</span>
+          </div>
+          <span class="pub-frente__total" data-frente-total>{{ $frente['total'] }} {{ $frente['total'] === 1 ? 'pedido' : 'pedidos' }}</span>
         </a>
       @endforeach
     </div>

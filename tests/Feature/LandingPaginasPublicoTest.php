@@ -131,9 +131,15 @@ it('mostra em imobiliárias as frentes do cartório, cada uma levando ao detalhe
         ->and($frentes->length)->toBe(count($secoes));
     foreach ($secoes as $i => $secao) {
         $frente = $frentes->item($i);
+        $total = count($secao['itens']);
+        $linha = $xpath->query('.//*[@data-frente-linha]', $frente)->item(0);
+        // Enxuto (10/12/2026): ícone, nome, uma frase curta e a quantidade; sem lista de pedidos.
         expect($frente->getAttribute('href'))->toBe($vitrine.'#'.$secao['ancora'])
-            ->and(paginaPublicoTexto($frente))->toContain($secao['rotulo'], $secao['titulo'])
-            ->and($xpath->query('.//li[@data-frente-item]', $frente)->length)->toBe(min(3, count($secao['itens'])));
+            ->and($xpath->query('.//svg', $frente)->length)->toBeGreaterThan(0)
+            ->and(paginaPublicoTexto($xpath->query('.//h3', $frente)->item(0)))->toBe($secao['rotulo'])
+            ->and(mb_strlen(paginaPublicoTexto($linha)))->toBeGreaterThan(10)->toBeLessThan(60)
+            ->and(paginaPublicoTexto($xpath->query('.//*[@data-frente-total]', $frente)->item(0)))->toBe($total.' '.($total === 1 ? 'pedido' : 'pedidos'))
+            ->and($xpath->query('.//li', $frente)->length)->toBe(0);
     }
 
     $secao = $xpath->query('//section[@id="cartorio"]')->item(0);

@@ -70,6 +70,16 @@ final class PaginasPublico
         'vigiar' => 'sino', 'registrar' => 'enviar', 'prefeitura-rural' => 'local',
     ];
 
+    /** Uma frase curta por frente do cartório: o card mostra só ícone, nome, esta linha e a quantidade. */
+    private const LINHAS_CARTORIO = [
+        'descobrir' => 'Pelo CPF ou CNPJ do dono.',
+        'matricula' => 'Em minutos ou com fé pública.',
+        'certidoes' => 'Ônus, vintenária, propriedade e mais.',
+        'vigiar' => 'Aviso de penhora, hipoteca ou venda.',
+        'registrar' => 'Protocolo do título sem ir ao balcão.',
+        'prefeitura-rural' => 'IPTU, União e cadastro rural.',
+    ];
+
     /** Blocos menores reaproveitados entre as páginas. */
     private const BLOCOS = [
         'processos' => ['nome' => 'Processos', 'sub' => 'Busca nacional e por tribunal', 'contagem' => 'grupo:Pesquisa processual', 'assunto' => 'juridico', 'logos' => ['tjsp', 'tjmg', 'stj'], 'orgaos' => 'Tribunais estaduais, federais e superiores'],
@@ -180,7 +190,7 @@ final class PaginasPublico
                 'cartorio' => [
                     'olho' => 'Pedidos ao cartório',
                     'titulo' => 'O registro de imóveis inteiro, sem balcão.',
-                    'apoio' => 'Peça ao cartório certo, em qualquer estado. O valor do cartório é fixado por lei e você vê o total antes de pagar.',
+                    'apoio' => 'Qualquer estado. O total aparece antes de pagar.',
                     'acao' => 'Ver pedidos e preços',
                 ],
                 'dossie' => 'pronto para o comprador ou para o banco.',
@@ -360,23 +370,18 @@ final class PaginasPublico
     }
 
     /**
-     * As frentes da vitrine do cartório em formato curto: pergunta, os três primeiros pedidos e o total.
+     * As frentes da vitrine do cartório em formato curto: ícone, nome, uma frase e quantos pedidos.
      * Sem preço: a página por público não mostra preço avulso, e o do cartório muda por estado.
      *
-     * @return list<array{ancora: string, rotulo: string, titulo: string, icone: string, itens: list<array{nome: string, em_breve: bool}>, total: int}>
+     * @return list<array{ancora: string, rotulo: string, linha: string, icone: string, total: int}>
      */
     private static function frentesCartorio(): array
     {
         return array_map(fn (array $secao) => [
             'ancora' => $secao['ancora'],
             'rotulo' => $secao['rotulo'],
-            'titulo' => $secao['titulo'],
+            'linha' => self::LINHAS_CARTORIO[$secao['ancora']] ?? $secao['titulo'],
             'icone' => self::ICONES_CARTORIO[$secao['ancora']] ?? 'imovel',
-            'itens' => array_map(fn (array $item) => [
-                // "Pesquisa de matrículas por CPF/CNPJ (serviço de registro de imóveis)" cabe numa linha sem o parêntese.
-                'nome' => trim(preg_replace('/\s*\([^)]*\)\s*$/u', '', $item['nome'])),
-                'em_breve' => (bool) ($item['em_breve'] ?? false),
-            ], array_slice($secao['itens'], 0, 3)),
             'total' => count($secao['itens']),
         ], ImoveisPublicos::secoes());
     }
