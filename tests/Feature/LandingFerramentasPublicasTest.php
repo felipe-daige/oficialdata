@@ -37,7 +37,9 @@ it('oferece destinos públicos para as ferramentas da rotina', function () {
 
 it('recusa slugs desconhecidos sem prejudicar as páginas por profissão', function () {
     get('/solucoes/ferramenta-inexistente')->assertNotFound();
-    foreach (['advogados', 'contadores', 'imobiliarias'] as $slug) {
-        get('/solucoes/'.$slug)->assertOk();
+    get('/solucoes/contadores')->assertOk();
+    // Advocacia e imobiliárias viraram páginas por público (09/12/2026).
+    foreach (['advocacia', 'imobiliarias', 'credito-e-cobranca', 'empresas'] as $slug) {
+        get('/'.$slug)->assertOk();
     }
 });

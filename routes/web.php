@@ -52,9 +52,15 @@ Route::redirect('/solucoes', '/inicio', 301)->name('solucoes');
 Route::get('/solucoes/{ferramenta}', [LandingPageController::class, 'ferramenta'])
     ->whereIn('ferramenta', \App\Support\Landing\FerramentasPublicas::SLUGS)
     ->name('solucoes.ferramenta');
-Route::get('/solucoes/{ferramenta}', [LandingPageController::class, 'ferramenta'])
-    ->whereIn('ferramenta', \App\Support\Landing\FerramentasPublicas::SLUGS)
-    ->name('solucoes.ferramenta');
+
+// Páginas por público (09/12/2026): endereço curto na raiz, um molde só, restrito aos quatro slugs de
+// `PaginasPublico` para que qualquer outro caminho continue 404. As páginas antigas de advogados e
+// imobiliárias passam para as novas; a de contadores segue no ar, fora da vitrine.
+Route::redirect('/solucoes/advogados', '/advocacia', 301);
+Route::redirect('/solucoes/imobiliarias', '/imobiliarias', 301);
+Route::get('/{publico}', [LandingPageController::class, 'publico'])
+    ->whereIn('publico', \App\Support\Landing\PaginasPublico::SLUGS)
+    ->name('publico');
 
 // Páginas por vertical. O slug é restrito ao catálogo em `VerticaisSolucoes` para que
 // `/solucoes/qualquer-coisa` seja 404 de rota, e não uma view faltando descoberta em runtime.

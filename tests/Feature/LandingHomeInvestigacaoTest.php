@@ -143,7 +143,7 @@ it('explica em três passos e fala com quatro públicos', function () {
     $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
 
     $passos = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//section[@id="como-funciona"]//ol/li//h3')));
-    expect($passos)->toBe(['Digite o documento', 'Escolha o que consultar', 'Receba com a origem']);
+    expect($passos)->toBe(['Digite o documento', 'Marque o que quer saber', 'Receba com a origem']);
 
     // "Para quem" virou uma faixa logo abaixo do topo (Felipe, 09/12/2026, no molde da Meta Tech):
     // rótulo e quatro etiquetas com link, sem cards nem imagens.
@@ -158,14 +158,14 @@ it('explica em três passos e fala com quatro públicos', function () {
     $links = $xpath->query('.//*[@data-faixa-lista][not(@aria-hidden)]//a[@data-publico]', $faixa);
     $home = route('home');
     $esperado = [
-        ['Advocacia', route('solucoes.vertical', ['vertical' => 'advogados'])],
-        ['Imobiliárias', route('solucoes.vertical', ['vertical' => 'imobiliarias'])],
-        ['Crédito e cobrança', route('solucoes.ferramenta', ['ferramenta' => 'investigacao'])],
-        ['Bancos e fintechs', route('solucoes.ferramenta', ['ferramenta' => 'investigacao'])],
-        ['Empresas e consultorias', route('solucoes.ferramenta', ['ferramenta' => 'relatorios'])],
+        ['Advocacia', route('publico', ['publico' => 'advocacia'])],
+        ['Imobiliárias', route('publico', ['publico' => 'imobiliarias'])],
+        ['Crédito e cobrança', route('publico', ['publico' => 'credito-e-cobranca'])],
+        ['Bancos e fintechs', route('publico', ['publico' => 'credito-e-cobranca'])],
+        ['Empresas e consultorias', route('publico', ['publico' => 'empresas'])],
         ['Mercado automotivo', $home.'#cat-veiculos'],
-        ['Construtoras', $home.'#cat-imoveis'],
-        ['Licitações', $home.'#cat-empresas'],
+        ['Construtoras', route('publico', ['publico' => 'imobiliarias'])],
+        ['Licitações', route('publico', ['publico' => 'empresas'])],
     ];
     expect(array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($links)))->toBe($esperado);
     foreach ($xpath->query('.//*[@data-faixa-lista][@aria-hidden="true"]//a', $faixa) as $copia) {
@@ -207,20 +207,14 @@ it('anuncia investigação no título e no menu', function () {
 
     expect(homeInvestigacaoTexto($xpath->query('//title')->item(0)))->toContain('Investigação de pessoas, empresas e imóveis');
 
-    $categorias = ['pessoas', 'empresas', 'imoveis', 'veiculos', 'juridico', 'dividas'];
+    // Menu "Para quem" (09/12/2026): as quatro páginas por público; as categorias ficam no seletor da home.
     $menu = $xpath->query('//details[@id="solutions-menu"]')->item(0);
-    expect(homeInvestigacaoTexto($menu))->toContain('O que consultar', 'Para quem');
-    foreach ($categorias as $cat) {
-        $href = route('home').'#cat-'.$cat;
-        expect($xpath->query('.//a[@href="'.$href.'"]', $menu)->length)->toBe(1)
-            ->and($xpath->query('//*[@id="mobile-menu"]//a[@href="'.$href.'"]')->length)->toBe(1);
-    }
-    $verticais = array_map(
+    expect(homeInvestigacaoTexto($menu))->toContain('Para quem')->not->toContain('O que consultar', 'contadores');
+    $publicos = array_map(
         fn ($a) => $a->getAttribute('href'),
         iterator_to_array($xpath->query('.//*[@data-menu-para-quem]//a', $menu)),
     );
-    // Contabilidade desvinculada da vitrine (09/12/2026): o contador sai do menu "Para quem".
-    expect($verticais)->toBe(['/solucoes/advogados', '/solucoes/imobiliarias']);
+    expect($publicos)->toBe(array_map(fn ($s) => route('publico', ['publico' => $s]), \App\Support\Landing\PaginasPublico::SLUGS));
 });
 
 it('para o card da categoria abaixo do cabeçalho fixo ao vir do menu', function () {

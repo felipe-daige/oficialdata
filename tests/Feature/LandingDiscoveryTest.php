@@ -59,7 +59,7 @@ it('publica todo bloco JSON-LD com @context de schema.org', function (string $ur
         expect($schema)->toHaveKey('@context', 'https://schema.org')
             ->and(array_filter(array_keys($schema), fn ($k) => str_contains((string) $k, '<?php')))->toBeEmpty();
     }
-})->with(['/', '/sobre', '/precos', '/duvidas', '/solucoes/consultas', '/solucoes/advogados', '/conteudos', '/consulta']);
+})->with(['/', '/sobre', '/precos', '/duvidas', '/solucoes/consultas', '/advocacia', '/conteudos', '/consulta']);
 
 it('declara a grafia separada da marca como nome alternativo do site', function () {
     preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', get('/')->getContent(), $matches);

@@ -121,5 +121,5 @@ it('cada seção traz só produtos que existem no catálogo público, sem repeti
 it('o card de imóveis da home e a página de imobiliárias levam à página de imóveis e cartório', function () {
     $url = route('solucoes.ferramenta', ['ferramenta' => 'imoveis']);
     get('/')->assertOk()->assertSee('href="'.$url.'"', false);
-    get('/solucoes/imobiliarias')->assertOk()->assertSee('href="'.$url.'"', false);
+    get('/imobiliarias')->assertOk()->assertSee('href="'.$url.'"', false);
 });

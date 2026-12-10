@@ -38,91 +38,6 @@ it('mantém os capítulos fiscais na página de contadores', function () {
         ->assertSee('não apuração oficial nem garantia de aproveitamento', false);
 });
 
-it('mostra na página de advogados os preços que a cobrança realmente usa', function () {
-    // A landing lê a MESMA fonte da cobrança: número de vitrine divergindo da fatura é promessa
-    // quebrada na primeira conta. Valores propositalmente diferentes do default para provar que a
-    // página não tem número hardcoded na copy.
-    //
-    // 🔴 Desde 2026-10-31 o monitoramento é por PROCESSO/MÊS e o preço mora no CATÁLOGO de planos
-    // (`subscription_plans.capabilities`), não em `monitoramento_processos.preco.por_varredura`.
-    // Era aquele config que a página lia — um número só, que valia para o Escritório e que o
-    // Essencial desmentia em 67%. Mexer na capability e ver a página mudar é o que prova a ligação.
-    (new \Database\Seeders\SubscriptionPlanSeeder)->run();
-    foreach (['free' => 0.90, 'corporativo' => 0.45] as $codigo => $preco) {
-        $plano = \App\Models\SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
-        $plano->update(['capabilities' => array_replace((array) $plano->capabilities, [
-            'preco_mensal_processo' => $preco,
-            'processos_monitorados_inclusos' => $codigo === 'free' ? 0 : 7,
-        ])]);
-    }
-
-    config()->set('monitoramento_processos.vigilancia_parte.habilitada', true);
-    // A vigilância tem preço POR CADÊNCIA desde 2026-08-18: a manchete leva o piso (o número que
-    // responde "quanto custa começar") e a copy diz o teto, senão "a partir de" viraria armadilha.
-    config()->set('monitoramento_processos.vigilancia_parte.precos', [1 => 57.00, 30 => 9.00]);
-
-    get('/solucoes/advogados')
-        ->assertOk()
-        // Manchete: o preço de quem não tem plano.
-        ->assertSee("R$\u{A0}0,90", false)
-        // Piso da escada e cota inclusa, os dois vindos do catálogo.
-        ->assertSee("a partir de R$\u{A0}0,45 por processo no mês", false)
-        ->assertSee('processos já vêm inclusos no plano', false)
-        // A unidade antiga não pode voltar pela porta da copy.
-        ->assertDontSee('por verificação de processo', false)
-        ->assertSee("R$\u{A0}9,00", false)
-        ->assertSee("R$\u{A0}57,00", false)
-        ->assertSee('por parte vigiada / mês, por tribunal e grau', false);
-});
-
-it('esconde a vigilância da parte quando a venda está desligada', function () {
-    config()->set('monitoramento_processos.vigilancia_parte.habilitada', false);
-
-    get('/solucoes/advogados')
-        ->assertOk()
-        ->assertSee('por processo acompanhado / mês', false)
-        ->assertDontSee('por parte vigiada / mês, por tribunal e grau', false);
-});
-
-/**
- * 🔴 Reposicionada em 28/10/2026: a página abre pela ROTINA do escritório e trata o motor de dados
- * como o que a sustenta. O H1 era "Processos acompanhados. Escritório organizado." e o chip do hero
- * era "Busca por CPF ou CNPJ" — o teste acompanhou a troca. O que ele protege não mudou: a rotina
- * precisa aparecer antes, o contencioso inteiro precisa continuar descrito, e honorários segue
- * proibido porque não existe motor para ele.
- */
-it('descreve o contencioso na página de advogados sem prometer o que não existe', function () {
-    get('/solucoes/advogados')
-        ->assertOk()
-        ->assertSee('O escritório inteiro.', false)
-        ->assertSee('O dia do escritório cabe num sistema só.', false)
-        ->assertSee('Clientes, tarefas e chat da equipe')
-        ->assertSee('Busca processual por CPF ou CNPJ', false)
-        ->assertSee('A descoberta é caução, não uma segunda receita.', false)
-        ->assertSee('Agenda de prazos')
-        ->assertSee('Atualização de débito judicial')
-        ->assertSee('Custas processuais')
-        // Honorários tem slot desabilitado no produto e nenhum motor: docs/produtos/calculos/README.md.
-        ->assertDontSee('Cálculo de honorários', false);
-});
-
-it('vende imobiliária pelo dossiê da pessoa e pelo fluxo registral já operacional', function () {
-    get('/solucoes/imobiliarias')
-        ->assertOk()
-        ->assertSee('Due diligence do vendedor')
-        ->assertSee('Vendedor pessoa jurídica', false)
-        ->assertSee('Vendedor pessoa física', false)
-        ->assertSee('Fraude à execução é o achado que derruba o negócio.', false)
-        ->assertSee('Cartório e visualização da matrícula', false)
-        ->assertSee('Certidão de inteiro teor', false)
-        // O cliente lê "Registro de Imóveis", não o nome do fornecedor (ONR/RI Digital); e o aviso
-        // de IPTU fora do fluxo saiu quando o IPTU do imóvel entrou no ar (30/11/2026).
-        ->assertSee('Registro de Imóveis · preço confirmado por cartório', false)
-        ->assertDontSee('RI Digital', false)
-        ->assertDontSee('IPTU continua fora deste fluxo', false)
-        ->assertDontSee('não estão integrados', false);
-});
-
 it('liga o CTA de cada vertical à persona correspondente do cadastro', function () {
     foreach (VerticaisSolucoes::all() as $vertical) {
         get('/solucoes/'.$vertical['slug'])
@@ -146,17 +61,18 @@ function snapshotFontes(): array
     return App\Support\Landing\ResumoFontesPublicas::porGrupo();
 }
 
-it('publica o catálogo de fontes inteiro nas três páginas por profissão', function () {
+it('publica o catálogo de fontes inteiro na página de contadores', function () {
     $grupos = snapshotFontes();
     $vendaveis = collect($grupos)->flatMap(fn (array $g) => $g['nomes']);
 
     expect($vendaveis)->not->toBeEmpty();
 
-    foreach (['/solucoes/contadores', '/solucoes/advogados', '/solucoes/imobiliarias'] as $url) {
+    // Advocacia e imobiliárias viraram páginas por público em 09/12/2026 (LandingPaginasPublicoTest);
+    // a vertical que sobrou segue com o catálogo inteiro.
+    foreach (['/solucoes/contadores'] as $url) {
         $response = get($url)->assertOk();
 
-        // A seção é a MESMA nas três: filtrar por vertical esconderia o tamanho do catálogo,
-        // que é justamente o argumento. O que muda entre páginas é só a ordem dos grupos.
+        // Filtrar por vertical esconderia o tamanho do catálogo, que é justamente o argumento.
         foreach ($vendaveis as $nome) {
             $response->assertSee($nome, false);
         }
@@ -193,7 +109,7 @@ it('declara na página quantas fontes ainda estão em integração', function ()
 
     expect(App\Support\Landing\ResumoFontesPublicas::totalCatalogo())->toBe($totalCatalogo);
 
-    $response = get('/solucoes/advogados')
+    $response = get('/solucoes/contadores')
         ->assertOk()
         ->assertSee($totalCatalogo.' fontes mapeadas no catálogo', false)
         ->assertSee((string) $totalDisponivel, false);
@@ -209,7 +125,7 @@ it('marca as fontes que exigem finalidade declarada', function () {
         ->flatMap(fn (array $g) => $g['fontes'])
         ->where('sensivel', true);
 
-    $response = get('/solucoes/advogados')
+    $response = get('/solucoes/contadores')
         ->assertOk()
         // A nota de rodapé explica o selo e não depende de haver fonte sensível vendável agora.
         ->assertSee('trata dado pessoal e exige declaração de propósito antes da consulta', false);
@@ -225,7 +141,7 @@ it('abre o catálogo pelos grupos em destaque, sem quebrar a ordem', function ()
     // ambiente (env de fontes liberadas, breaker, `fonte_precos`), e um grupo sem nenhuma
     // disponível não é renderizado. O invariante que interessa é a ORDEM: nenhum grupo comum
     // pode aparecer antes de um grupo em destaque.
-    foreach (['/solucoes/contadores', '/solucoes/advogados', '/solucoes/imobiliarias'] as $url) {
+    foreach (['/solucoes/contadores'] as $url) {
         preg_match_all('/<div class="sol-fontes-row ([^"]*)"/', get($url)->assertOk()->getContent(), $m);
 
         expect($m[1])->not->toBeEmpty("nenhum grupo de fontes renderizado em $url");
