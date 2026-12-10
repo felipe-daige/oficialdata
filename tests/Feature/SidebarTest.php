@@ -451,7 +451,7 @@ it('abas fiscais respeitam módulos e dão uma entrada válida ao acesso restrit
 it('Investigação escolhe um destino liberado para o ator', function () {
     config(['busca_bens.publica' => false, 'busca_bens.acervo_publico' => false]);
     $user = User::factory()->trialAtivo()->create();
-    expect(sidebarDe($user))->not->toContain('href="/app/investigacao"', 'href="/app/bens"');
+    expect(sidebarDe($user))->not->toContain('href="/app/investigacao"')->not->toContain('href="/app/bens"');
 
     config(['busca_bens.acervo_publico' => true]);
     expect(sidebarDe($user))->toContain('href="/app/bens"')->not->toContain('href="/app/investigacao"');
