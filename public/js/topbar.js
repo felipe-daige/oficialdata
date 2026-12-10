@@ -183,7 +183,7 @@
        404. O id entra no último crumb porque "Lote" sozinho nomeia toda tela de resultado do
        produto. Gêmeo de Breadcrumb::trilhaDoLoteDeConsulta(). */
     function trilhaDoLoteDeConsulta(caminho) {
-        var id = caminho.replace(LOTE_DE_CONSULTA, '/app/consulta').split('/').filter(Boolean)[2];
+        var id = caminho.slice(LOTE_DE_CONSULTA.length).split('/').filter(Boolean)[0];
 
         return [
             { rotulo: 'Home', href: window.topbarHome || '/app/dashboard' },
@@ -224,7 +224,7 @@
         /* Resultado de consulta: nenhum prefixo do catálogo casa `/app/consulta/lote/{id}`
            (o painel é `/app/consultas`, a lista é `/app/consulta/historico`), e o fallback por
            segmentos entregava "Consulta › Lote", mudo e sem volta para a lista. */
-        if (caminho === LOTE_DE_CONSULTA || caminho.indexOf(LOTE_DE_CONSULTA + '/') === 0 || /^\/app\/consulta\/\d+$/.test(caminho)) {
+        if (caminho === LOTE_DE_CONSULTA || caminho.indexOf(LOTE_DE_CONSULTA + '/') === 0) {
             return trilhaDoLoteDeConsulta(caminho);
         }
 

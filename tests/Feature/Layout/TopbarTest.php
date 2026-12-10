@@ -53,12 +53,10 @@ it('a trilha do resultado de consulta volta pelo histórico e nomeia o lote', fu
     // `/app/consulta/lote/{id}` não casa destino nenhum do catálogo, e a humanização por
     // segmentos entregava "Consulta › Lote": muda sobre QUAL lote e sem volta para a lista —
     // que era o link "Histórico de consultas" no cabeçalho da view, removido em 2026-09-07.
-    foreach (['/app/consulta/lote/9', '/app/consulta/9'] as $rota) {
-        $trilha = Breadcrumb::trilha($rota);
-        expect(collect($trilha)->pluck('rotulo')->all())->toBe(['Home', 'Histórico', 'Lote 9']);
-        expect($trilha[1]['href'])->toBe('/app/consulta/historico');
-        expect($trilha[2]['href'])->toBeNull();
-    }
+    $trilha = Breadcrumb::trilha('/app/consulta/lote/9');
+    expect(collect($trilha)->pluck('rotulo')->all())->toBe(['Home', 'Histórico', 'Lote 9']);
+    expect($trilha[1]['href'])->toBe('/app/consulta/historico');
+    expect($trilha[2]['href'])->toBeNull();
 });
 
 it('não repete o grupo no rótulo da tela', function () {

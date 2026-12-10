@@ -127,8 +127,11 @@
             <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></x-slot:icon>
             Consultar
         </x-sidebar.item>
-        @if(\App\Support\BuscaBens::liberadaPara($__atorMenu))
-        <x-sidebar.item href="/app/investigacao" data-active-paths="/app/bens">
+        @php
+            $investigacaoLiberada = \App\Support\BuscaBens::liberadaPara($__atorMenu);
+        @endphp
+        @if($investigacaoLiberada || \App\Support\BuscaBens::acervoLiberadoPara($__atorMenu))
+        <x-sidebar.item :href="$investigacaoLiberada ? '/app/investigacao' : '/app/bens'" data-active-paths="/app/bens">
             <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 5a2 2 0 100 4 2 2 0 000-4zM5 15a2 2 0 100 4 2 2 0 000-4zm14 0a2 2 0 100 4 2 2 0 000-4zM11 8.5l-5 7m7-7l5 7M7 17h10"/></svg></x-slot:icon>
             Investigação
         </x-sidebar.item>
@@ -137,7 +140,7 @@
             <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zM14 3v5h5"/></svg></x-slot:icon>
             Relatórios
         </x-sidebar.item>
-        <x-sidebar.item href="/app/consulta/historico" data-active-paths="/app/consulta/lote,/app/consultas/vencimentos,/app/monitoramento" data-lotes-historico>
+        <x-sidebar.item href="/app/consulta/historico" data-active-paths="/app/consulta/lote,/app/consultas/vencimentos,/app/monitoramento">
             <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" d="M3 12a9 9 0 119 9m-9-9V6m0 6h6m3-5v5l3 2"/></svg></x-slot:icon>
             Histórico
         </x-sidebar.item>

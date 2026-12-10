@@ -448,10 +448,13 @@ it('abas fiscais respeitam módulos e dão uma entrada válida ao acesso restrit
     expect(\App\Support\AbasConta::para('notas'))->toBe([]);
 });
 
-it('Investigação some do menu quando a janela do canvas está fechada', function () {
-    config(['busca_bens.publica' => false]);
-    $sidebar = sidebarDe(User::factory()->trialAtivo()->create());
-    expect($sidebar)->not->toContain('href="/app/investigacao"');
+it('Investigação escolhe um destino liberado para o ator', function () {
+    config(['busca_bens.publica' => false, 'busca_bens.acervo_publico' => false]);
+    $user = User::factory()->trialAtivo()->create();
+    expect(sidebarDe($user))->not->toContain('href="/app/investigacao"', 'href="/app/bens"');
+
+    config(['busca_bens.acervo_publico' => true]);
+    expect(sidebarDe($user))->toContain('href="/app/bens"')->not->toContain('href="/app/investigacao"');
 
     config(['busca_bens.publica' => true]);
     foreach (['advogado', 'imobiliaria', 'contador'] as $visao) {
@@ -516,3 +519,19 @@ it('orienta o cliente nos favoritos fiscais e mantém o acesso administrativo', 
     $this->get('/app/notas', ['Accept' => 'text/event-stream'])->assertGone();
     $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/app/notas')->assertOk();
 });
+
+it('confere a identidade administrativa na sessão de impersonação fiscal', function (bool $admin) {
+    $ator = User::factory()->create(['is_admin' => $admin]);
+    $resposta = $this->actingAs(User::factory()->create(['is_admin' => false]))
+        ->withSession(['impersonator_id' => $ator->id])->get('/app/notas');
+    $admin ? $resposta->assertOk() : $resposta->assertRedirect('/app/dashboard');
+})->with([true, false]);
+
+it('exibe o aviso do redirecionamento fiscal na página e na resposta parcial', function (bool $spa) {
+    $this->actingAs(User::factory()->create());
+    $headers = $spa ? ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'text/html'] : [];
+    $this->get('/app/notas', $headers)->assertRedirect('/app/dashboard');
+    $this->get('/app/dashboard', $headers)->assertOk()->assertSee('window.showToast(', false)
+        ->assertSee('fiscal saiu da plataforma');
+    $this->get('/app/dashboard', $headers)->assertDontSee('fiscal saiu da plataforma');
+})->with([true, false]);

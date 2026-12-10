@@ -102,7 +102,7 @@ class Breadcrumb
         // "Consulta › Lote" — dois crumbs mudos, sem volta para a lista e sem dizer QUAL lote.
         // Aqui a trilha assume esse papel (2026-09-07), e o link "Histórico de consultas" que
         // abria o cabeçalho da view saiu junto: era a mesma volta, repetida um palmo abaixo.
-        if ($caminho === self::LOTE_DE_CONSULTA || str_starts_with($caminho, self::LOTE_DE_CONSULTA.'/') || preg_match('#^/app/consulta/[0-9]+$#', $caminho)) {
+        if ($caminho === self::LOTE_DE_CONSULTA || str_starts_with($caminho, self::LOTE_DE_CONSULTA.'/')) {
             return self::marcarAtual(self::trilhaDoLoteDeConsulta($caminho, $inicial));
         }
 
@@ -352,7 +352,7 @@ class Breadcrumb
      */
     private static function trilhaDoLoteDeConsulta(string $caminho, string $inicial): array
     {
-        $id = self::segmentos(str_replace(self::LOTE_DE_CONSULTA, '/app/consulta', $caminho))[2] ?? null;
+        $id = self::segmentos(substr($caminho, strlen(self::LOTE_DE_CONSULTA)))[0] ?? null;
 
         return [
             ['rotulo' => 'Home', 'href' => $inicial],

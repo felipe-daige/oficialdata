@@ -847,9 +847,6 @@ function setActiveLink(path) {
         return normalizedPath === normalizedHref || normalizedPath.startsWith(normalizedHref + '/');
     };
     const sidebarMatchLength = (link, currentPath) => {
-        if (link.hasAttribute('data-lotes-historico') && /^\/app\/consulta\/\d+(?:\/|$)/.test(currentPath)) {
-            return currentPath.length;
-        }
         const paths = [
             link.getAttribute('href'),
             ...(link.dataset.activePaths || '').split(',').map(value => value.trim()).filter(Boolean),
