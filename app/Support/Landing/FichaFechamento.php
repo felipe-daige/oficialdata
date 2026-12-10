@@ -127,13 +127,20 @@ final class FichaFechamento
             'documento' => $empresa ? 'CNPJ 00.000.000/0001-00' : 'CPF 000.000.000-00',
             'empresa' => $empresa,
             'consultado_em' => '10/12/2026, 14:32',
+            'pdf' => self::exemploPdfUrl($chave),
         ];
     }
 
-    public static function exemploPdfUrl(): ?string
+    /**
+     * PDF de exemplo da ficha (dados fictícios), um por fechamento, ou null sem o arquivo.
+     * Mora em `public/binary_files/`, que é bind-mount nos contêineres: `public/exemplos` não chegaria
+     * à produção. Os PDFs são gerados a partir de `para()`; a receita fica em
+     * `assets-privados/criativos/landing-home-2026-12/pdf-exemplo/`.
+     */
+    public static function exemploPdfUrl(string $chave): ?string
     {
-        $caminho = 'exemplos/relatorio-exemplo.pdf';
+        $caminho = "binary_files/exemplos/relatorio-exemplo-{$chave}.pdf";
 
-        return is_file(public_path($caminho)) ? asset($caminho) : null;
+        return isset(self::FICHAS[$chave]) && is_file(public_path($caminho)) ? asset($caminho) : null;
     }
 }

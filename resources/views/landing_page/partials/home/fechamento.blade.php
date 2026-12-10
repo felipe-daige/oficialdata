@@ -1,6 +1,6 @@
 @php
     $fechoIcones = \App\Support\Landing\PaginasPublico::ICONES;
-    $fechoPdf = \App\Support\Landing\FichaFechamento::exemploPdfUrl();
+    $fechoPdf = $ficha['pdf'] ?? null;
 @endphp
 <section class="fecho" id="fechamento" aria-labelledby="fecho-titulo" data-fechamento>
   <div class="wrap fecho__in">
@@ -62,7 +62,7 @@
       <ul class="fecho__garantias" role="list">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $fechoIcones['cartao'] }}"/></svg>Sem cartão</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $fechoIcones['dinheiro'] }}"/></svg>Paga só o que usar</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $fechoIcones['escudo'] }}"/></svg>Origem oficial<span class="fecho__garantia-longa"> em cada achado</span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $fechoIcones['escudo'] }}"/></svg><span>Origem oficial<span class="fecho__garantia-longa"> em cada achado</span></span></li>
       </ul>
     </div>
   </div>
