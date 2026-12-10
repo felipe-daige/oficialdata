@@ -1877,6 +1877,10 @@ class RpaClient
         if (str_starts_with($rota, '/sefaz-rr/')) {
             return (string) config('rpa.sefaz_rr.base_url', '');
         }
+        // RO (10/12/2026): sem esta linha o pedido ia ao nó principal e voltava 404 (ROTA_INEXISTENTE).
+        if (str_starts_with($rota, '/sefaz-ro/')) {
+            return (string) config('rpa.sefaz_ro.base_url', '');
+        }
         if (str_starts_with($rota, '/sefaz-se/')) {
             return (string) config('rpa.sefaz_se.base_url', '');
         }
