@@ -9,6 +9,8 @@ use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Services\Consultas\Persistencia\PersistenciaCnpj;
 use App\Services\SaldoService;
+use App\Support\EscopoConsulta;
+use App\Support\Uf;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 
@@ -640,7 +642,23 @@ class RetryConsultaService
             ->value('resultado_dados');
         $dadosResultado = is_array($dadosResultado) ? $dadosResultado : [];
         $matrizFilial = $dadosResultado['matriz_filial'] ?? null;
-        $contexto = (array) ($dadosResultado['_alvo_contexto'] ?? []);
+        $contexto = $this->comLugarDoLote($loteId, (array) ($dadosResultado['_alvo_contexto'] ?? []));
+
+        // 🔴 ONDE consultar escolhido pelo usuário vence o cadastro também na reconsulta
+        // (`EscopoConsulta`). Sem isto, o reteste automático da CND estadual do MT (lote 1535,
+        // 10/12/2026, MT bloqueado pelo anti-robô) saiu com a UF do cadastro e emitiu a certidão
+        // de SP no card do MT. Município do cadastro não acompanha uma UF escolhida diferente:
+        // "Campinas" no MT não é lugar nenhum (mesma regra do passo do cadastro no job).
+        $ufEscolhida = EscopoConsulta::foiEscolhido($contexto, 'uf') ? ($contexto['uf'] ?? null) : null;
+        $municipioEscolhido = EscopoConsulta::foiEscolhido($contexto, 'municipio') ? ($contexto['municipio'] ?? null) : null;
+        $lugar = function (?string $ufCadastro, ?string $municipioCadastro) use ($contexto, $ufEscolhida, $municipioEscolhido): array {
+            $uf = $ufEscolhida ?: ($ufCadastro ?: ($contexto['uf'] ?? null));
+            $municipio = $municipioEscolhido ?: (
+                $ufEscolhida && strtoupper((string) $ufCadastro) !== strtoupper((string) $ufEscolhida) ? null : $municipioCadastro
+            );
+
+            return ['uf' => $uf, 'municipio' => $municipio];
+        };
 
         // `municipio` pela mesma razão: sem o cadastro pra injetar o município autoritativo, as
         // fontes que resolvem endpoint POR CIDADE ficariam INDISPONÍVEIS só na reconsulta —
@@ -656,10 +674,9 @@ class RetryConsultaService
                 'tipo_pessoa' => $tipoPessoa,
                 'cpf' => $tipoPessoa === 'PF' ? $documento : null,
                 'cnpj' => $tipoPessoa === 'PJ' ? $documento : null,
-                // Cadastro tem precedência; o contexto do lote cobre o alvo PF, cuja UF de
-                // domicílio veio da ficha e não existe em `clientes.uf`.
-                'uf' => $c?->uf ?: ($contexto['uf'] ?? null),
-                'municipio' => $c?->municipio,
+                // Cadastro tem precedência sobre o contexto, menos no lugar ESCOLHIDO; o contexto
+                // cobre o alvo PF, cuja UF de domicílio veio da ficha e não existe em `clientes.uf`.
+                ...$lugar($c?->uf, $c?->municipio),
                 'crt' => null,
                 'matriz_filial' => $matrizFilial,
                 'razao_social' => $c?->razao_social ?? $c?->nome,
@@ -678,8 +695,7 @@ class RetryConsultaService
             'tipo_pessoa' => $tipoPessoa,
             'cpf' => $tipoPessoa === 'PF' ? $documento : null,
             'cnpj' => $tipoPessoa === 'PJ' ? $documento : null,
-            'uf' => $p?->uf ?: ($contexto['uf'] ?? null),
-            'municipio' => $p?->municipio,
+            ...$lugar($p?->uf, $p?->municipio),
             'crt' => $p?->crt,
             'matriz_filial' => $matrizFilial,
             'razao_social' => $p?->razao_social,
@@ -687,6 +703,31 @@ class RetryConsultaService
             'data_inicio_atividade' => $contexto['data_inicio_atividade']
                 ?? $p?->data_inicio_atividade?->format('Y-m-d'),
         ]);
+    }
+
+    /**
+     * A UF de um lote da CND estadual em várias UFs (`CndEstadualMultiUf`) é FIXA: cada lote do
+     * grupo é uma UF escolhida. Lote gravado antes de o contexto guardar a escolha
+     * (`EscopoConsulta::CHAVE_ESCOLHIDOS`) só tem a UF no `resultado_resumo`.
+     *
+     * @param  array<string, mixed>  $contexto
+     * @return array<string, mixed>
+     */
+    private function comLugarDoLote(int $loteId, array $contexto): array
+    {
+        $resumo = (array) (ConsultaLote::whereKey($loteId)->value('resultado_resumo') ?? []);
+        $uf = Uf::normalizar(is_string($resumo['cnd_multiuf']['uf'] ?? null) ? $resumo['cnd_multiuf']['uf'] : null);
+
+        if (! Uf::valida($uf)) {
+            return $contexto;
+        }
+
+        $contexto['uf'] = $uf;
+        $contexto[EscopoConsulta::CHAVE_ESCOLHIDOS] = array_values(array_unique(
+            [...(array) ($contexto[EscopoConsulta::CHAVE_ESCOLHIDOS] ?? []), 'uf'],
+        ));
+
+        return $contexto;
     }
 
     /**
