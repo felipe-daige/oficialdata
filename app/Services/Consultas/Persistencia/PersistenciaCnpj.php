@@ -164,10 +164,14 @@ class PersistenciaCnpj
             // `dadosPfDoContexto()`: o contexto é reinjetado como `dados_pf` na reconsulta, e chave
             // que não bate com a validação vira campo mudo.
             'placa', 'nome_busca', 'telefone', 'email',
+            // QUAIS campos de lugar o usuário escolheu (`EscopoConsulta`). Sem a lista, a
+            // reconsulta não distingue escolha de cadastro e o cadastro vencia: a CND estadual do
+            // MT voltou como SP no reteste (lote 1535, 10/12/2026).
+            \App\Support\EscopoConsulta::CHAVE_ESCOLHIDOS,
         ];
         $contexto = array_filter(
             array_intersect_key($alvo, array_flip($campos)),
-            fn ($valor) => $valor !== null && $valor !== '',
+            fn ($valor) => $valor !== null && $valor !== '' && $valor !== [],
         );
 
         // `==` (não `===`): compara par a par ignorando a ORDEM das chaves — o alvo enriquecido
