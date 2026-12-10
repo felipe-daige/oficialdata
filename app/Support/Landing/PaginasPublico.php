@@ -313,25 +313,14 @@ final class PaginasPublico
 
             return (int) ($tipo === 'grupo' ? ($porGrupo[$chave] ?? 0) : ($porAssunto[$chave] ?? 0)) ?: null;
         };
-        // Fundo e janela do símbolo vêm de config/orgaos.php, como no `x-logo-tribunal`: logo claro
-        // pede placa escura, e logo horizontal mostra só o símbolo.
-        $comLogos = fn (array $chaves) => array_values(array_filter(array_map(
-            fn (string $k) => ($url = self::logo($k)) ? [
-                'chave' => $k, 'url' => $url, 'nome' => self::nomeOrgao($k),
-                'fundo' => self::marca($k)['fundo'] ?? null,
-                'simbolo' => isset(self::marca($k)['simbolo_largura']) ? (int) self::marca($k)['simbolo_largura'] : null,
-            ] : null,
-            $chaves,
-        )));
-
         $grande = $pagina['catalogo']['grande'];
         $grande['numero'] = $contar($grande['contagem']);
         if (($grande['parede'] ?? null) === 'tribunais') {
-            $grande['parede'] = $comLogos(array_slice(self::TRIBUNAIS, 0, self::PAREDE));
+            $grande['parede'] = self::logos(array_slice(self::TRIBUNAIS, 0, self::PAREDE));
             $grande['mais'] = count(self::TRIBUNAIS) - count($grande['parede']);
             $grande['rodape'] = count(self::TRIBUNAIS).' tribunais estaduais, federais e superiores';
         } elseif (isset($grande['parede'])) {
-            $grande['parede'] = $comLogos($grande['parede']);
+            $grande['parede'] = self::logos($grande['parede']);
             $grande['mais'] = 0;
         }
         // Parede de órgãos em três linhas: as colunas acompanham a quantidade (a de tribunais usa oito).
@@ -340,10 +329,10 @@ final class PaginasPublico
         $grande['colunas'] = $placas <= 8 ? $placas : max(5, min(8, (int) ceil($placas / 3)));
 
         $pagina['catalogo']['grande'] = $grande;
-        $pagina['catalogo']['blocos'] = array_map(function (string $chave) use ($contar, $comLogos) {
+        $pagina['catalogo']['blocos'] = array_map(function (string $chave) use ($contar) {
             $bloco = self::BLOCOS[$chave];
             $bloco['numero'] = $contar($bloco['contagem']);
-            $bloco['logos'] = $comLogos($bloco['logos']);
+            $bloco['logos'] = self::logos($bloco['logos']);
 
             return $bloco;
         }, $pagina['catalogo']['blocos']);
@@ -354,7 +343,7 @@ final class PaginasPublico
             'Posso testar o plano '.$plano.'?',
             'Sim. Crie a conta e peça '.(int) config('trial.validade_dias').' dias do plano '.$plano.'. A liberação é manual, depois que o pedido é aprovado, e não inclui bônus de saldo.',
         ];
-        $pagina['catalogo']['rolo'] = $comLogos(array_keys(self::ROLO));
+        $pagina['catalogo']['rolo'] = self::logos(array_keys(self::ROLO));
         if (isset($pagina['cartorio'])) {
             $pagina['cartorio']['frentes'] = self::frentesCartorio();
         }
@@ -385,6 +374,33 @@ final class PaginasPublico
         $marca = config('orgaos.tribunais.'.$chave) ?: config('orgaos.marcas.'.$chave);
 
         return is_array($marca) ? $marca : [];
+    }
+
+    /**
+     * Fundo e janela do símbolo seguem config/orgaos.php, como no x-logo-tribunal.
+     *
+     * @return list<array{chave: string, url: string, nome: string, fundo: ?string, simbolo: ?int}>
+     */
+    public static function logos(array $chaves): array
+    {
+        $logos = [];
+        foreach ($chaves as $chave) {
+            $url = self::logo($chave);
+            if ($url === null) {
+                continue;
+            }
+
+            $marca = self::marca($chave);
+            $logos[] = [
+                'chave' => $chave,
+                'url' => $url,
+                'nome' => self::nomeOrgao($chave),
+                'fundo' => $marca['fundo'] ?? null,
+                'simbolo' => isset($marca['simbolo_largura']) ? (int) $marca['simbolo_largura'] : null,
+            ];
+        }
+
+        return $logos;
     }
 
     /** Caminho público do logo do órgão (miniatura quando existe), ou null sem arquivo. */

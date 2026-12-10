@@ -2,6 +2,7 @@
 
 @include('landing_page.partials.home.topo')
 @include('landing_page.partials.home.para-quem')
+@include('landing_page.partials.home.fontes-oficiais')
 
 @include('landing_page.partials.home.consultas')
 @include('landing_page.partials.home.como-funciona')

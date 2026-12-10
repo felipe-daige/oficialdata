@@ -176,7 +176,7 @@ it('explica em três passos e fala com quatro públicos', function () {
         ['Construtoras', route('publico', ['publico' => 'imobiliarias'])],
         ['Licitações', route('publico', ['publico' => 'empresas'])],
     ];
-    expect(array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($links)))->toBe($esperado);
+    expect(array_map(fn ($a) => [homeInvestigacaoTexto($xpath->query('.//*[@data-publico-rotulo-desktop]', $a)->item(0) ?? $a), $a->getAttribute('href')], iterator_to_array($links)))->toBe($esperado);
     foreach ($xpath->query('.//*[@data-faixa-lista][@aria-hidden="true"]//a', $faixa) as $copia) {
         expect($copia->getAttribute('tabindex'))->toBe('-1');
     }
@@ -184,6 +184,20 @@ it('explica em três passos e fala com quatro públicos', function () {
         ->and($xpath->query('.//a[contains(@href, "contadores")]', $faixa)->length)->toBe(0)
         ->and($xpath->query('//section[@id="para-quem"]')->length)->toBe(0)
         ->and($xpath->query('//li[@class="publico"]')->length)->toBe(0);
+});
+
+it('mostra os quatro públicos principais e os logos oficiais logo depois da faixa', function () {
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+    $principais = $xpath->query('//*[@id="para-quem"]//li[@data-publico-principal]');
+    expect(array_map(
+        fn ($li) => homeInvestigacaoTexto($xpath->query('.//*[@data-publico-rotulo-celular]', $li)->item(0) ?? $li),
+        iterator_to_array($principais),
+    ))->toBe(['Advocacia', 'Imobiliárias', 'Crédito e cobrança', 'Empresas']);
+
+    $faixa = $xpath->query('//*[@id="para-quem"]/following-sibling::*[1][@data-fontes-oficiais]')->item(0);
+    expect($faixa)->not->toBeNull()
+        ->and(homeInvestigacaoTexto($faixa))->toContain('Direto da fonte oficial')
+        ->and($xpath->query('.//img[string-length(normalize-space(@alt)) > 0]', $faixa)->length)->toBeGreaterThanOrEqual(6);
 });
 
 it('fecha com API, seis perguntas e as duas saídas', function () {

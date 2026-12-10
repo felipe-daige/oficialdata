@@ -66,6 +66,14 @@
   .home-topo .rede__aviso { grid-column: 1 / -1; text-align: right; }
   .home-topo .rede__local { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
 }
+@media (max-width: 699px) {
+  .home-topo .home-topo__acoes { flex-direction: column; }
+  .home-topo .home-topo__acoes .home-cta { width: 100%; min-height: 52px; padding-inline: 12px; }
+  .home-topo .home-topo__cnpj { min-height: 44px; align-items: center; }
+  .home-topo .rede__lado .rede__card:nth-of-type(n+3) { display: none; }
+  .home-topo :is(.rede__categoria, .rede__fonte, .rede__doc, .rede__selo, .rede__resumo, .rede__aviso, .rede__titulo, .rede__local dt, .rede__local dd) { font-size: 14px; }
+  .home-topo .rede__card { overflow-wrap: anywhere; }
+}
 @media (max-width: 479px) {
   .home-topo .rede__icone { display: none; }
   .home-topo .rede__local { grid-template-columns: 1fr; }
@@ -343,7 +351,49 @@
   .home-live .faixa-publicos__janela { overflow-x: auto; scrollbar-width: none; }
   .home-live .faixa-publicos__lista[aria-hidden] { display: none; }
 }
-@media (max-width: 699px) { .home-live .faixa-publicos__rotulo { display: none; } }
+.home-live .faixa-publicos [data-publico-rotulo-celular] { display: none; }
+@media (max-width: 699px) {
+  .home-live .faixa-publicos {
+    height: auto;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px var(--home-margem, 24px);
+    gap: 8px;
+  }
+  .home-live .faixa-publicos__rotulo { display: block; height: auto; padding: 0; font-size: 14px; box-shadow: none; }
+  .home-live .faixa-publicos__rotulo br { display: none; }
+  .home-live .faixa-publicos__janela { overflow: visible; mask-image: none; }
+  .home-live .faixa-publicos__trilho { display: block; width: auto; animation: none; }
+  .home-live .faixa-publicos__lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+  .home-live .faixa-publicos__lista[aria-hidden],
+  .home-live .faixa-publicos__lista li:not([data-publico-principal]),
+  .home-live .faixa-publicos__lista li::after,
+  .home-live .faixa-publicos [data-publico-rotulo-desktop] { display: none; }
+  .home-live .faixa-publicos [data-publico-rotulo-celular] { display: inline; }
+  .home-live .faixa-publicos__lista a { width: 100%; gap: 6px; padding: 4px; font-size: 14px; white-space: normal; }
+}
+
+.home-live .fontes-oficiais { padding-block: 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.home-live .fontes-oficiais__in { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.home-live .fontes-oficiais h2 { color: var(--ink); font-size: 14px; font-weight: 700; }
+.home-live .fontes-oficiais__logos { display: flex; gap: 8px; }
+.home-live .fontes-oficiais__placa {
+  position: relative;
+  width: clamp(44px, 6.8vw, 56px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid #dce4ed;
+  border-radius: 11px;
+  background: var(--placa-fundo, #fff);
+}
+.home-live .fontes-oficiais__placa > img { position: absolute; inset: 7px; width: calc(100% - 14px); height: calc(100% - 14px); object-fit: contain; }
+.home-live .fontes-oficiais__janela { position: absolute; top: 7px; bottom: 7px; left: 50%; overflow: hidden; transform: translateX(-50%); }
+.home-live .fontes-oficiais__janela img { display: block; width: auto; max-width: none; height: 100%; }
+@media (max-width: 699px) {
+  .home-live .fontes-oficiais__in { display: grid; justify-content: stretch; gap: 8px; }
+  .home-live .fontes-oficiais__logos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; }
+  .home-live .fontes-oficiais__placa { width: min(100%, 56px); }
+}
 @keyframes faixa-letreiro { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
 .home-live :is(#como-funciona, #para-quem, #planos, #api, #duvidas) { scroll-margin-top: 80px; }
