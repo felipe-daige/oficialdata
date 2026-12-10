@@ -22,7 +22,7 @@ it('apresenta consulta e monitoramento com demonstração acessível na página 
         ->assertSee('data-home-topo', false)
         ->assertSee('Investigue antes', false)
         ->assertSee('O que você descobre')
-        ->assertSee('CPF, CNPJ ou matrícula', false)
+        ->assertSee('Também por matrícula do imóvel.', false)
         ->assertDontSee('data-home-orbita', false)
         ->assertDontSee('data-deck-toggle', false)
         ->assertDontSee('od-target-dossier', false)

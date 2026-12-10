@@ -746,7 +746,7 @@
                         @if($catalogoFontes)
                             <button type="button" data-abrir="modal-catalogo" data-filtro="" class="pricing-catalogo-link">Ver o catálogo com o preço de cada fonte ({{ count($catalogoFontes) }}) →</button>
                         @else
-                            <a href="{{ route('solucoes.vertical', ['vertical' => 'advogados']) }}#fontes">Ver como funciona a seleção de fontes →</a>
+                            <a href="{{ route('publico', ['publico' => 'advocacia']) }}#catalogo">Ver como funciona a seleção de fontes →</a>
                         @endif
                     </p>
                 </article>
@@ -764,7 +764,7 @@
                         <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Preço por processo, não por verificação: a cadência não muda a conta</span></li>
                         <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Cancelamento do acompanhamento pela plataforma</span></li>
                     </ul>
-                    <p class="pricing-product-lock"><a href="{{ route('solucoes.vertical', ['vertical' => 'advogados']) }}#monitoramento">Entender o monitoramento →</a></p>
+                    <p class="pricing-product-lock"><a href="{{ route('publico', ['publico' => 'advocacia']) }}#fases">Entender o monitoramento →</a></p>
                 </article>
 
                 <article class="pricing-product pricing-product--watch">
@@ -795,7 +795,7 @@
                         <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Valor confirmado antes do protocolo</span></li>
                         <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Sem pedido quando não é possível cotar</span></li>
                     </ul>
-                    <p class="pricing-product-lock"><a href="{{ route('solucoes.vertical', ['vertical' => 'imobiliarias']) }}#imovel">Ver o fluxo imobiliário →</a></p>
+                    <p class="pricing-product-lock"><a href="{{ route('publico', ['publico' => 'imobiliarias']) }}#fases">Ver o fluxo imobiliário →</a></p>
                 </article>
             </div>
 

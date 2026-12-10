@@ -10,6 +10,7 @@ use App\Services\PricingCatalogService;
 use App\Services\ValidacaoContabilService;
 use App\Support\Landing\DemonstracoesPublicas;
 use App\Support\Landing\HomeAoVivo;
+use App\Support\Landing\PaginasPublico;
 use App\Support\Landing\ResumoFontesPublicas;
 use App\Support\Landing\VerticaisSolucoes;
 use App\Support\Marca;
@@ -128,7 +129,33 @@ class LandingPageController extends Controller
     }
 
     /**
-     * Página pública de uma vertical (`/solucoes/contadores`, `/advogados`, `/imobiliarias`).
+     * Página por público (`/advocacia`, `/imobiliarias`, `/credito-e-cobranca`, `/empresas`): o mesmo
+     * molde da home, com o texto de `PaginasPublico` e os números do catálogo público de hoje.
+     */
+    public function publico(Request $request, string $publico)
+    {
+        $catalogoPublico = ResumoFontesPublicas::catalogoPublico();
+        $pagina = PaginasPublico::dados($publico, $catalogoPublico);
+        $planos = SubscriptionPlan::allActive();
+        $catalogo = ResumoFontesPublicas::catalogoComDestaques();
+
+        return $this->renderLanding($request, 'paginas.publico', [
+            'title' => $pagina['seo_title'],
+            'description' => $pagina['seo_description'],
+            'canonical' => Marca::url('/'.$publico),
+            'og_type' => 'website',
+            'og_title' => $pagina['og_title'],
+        ], [
+            'pagina' => $pagina,
+            'homeAoVivo' => HomeAoVivo::dados($catalogo, $planos),
+            'catalogoFontes' => $catalogo,
+            'catalogoFontesPj' => count(ResumoFontesPublicas::catalogoPublico('PJ')),
+            'catalogoFontesPf' => count(ResumoFontesPublicas::catalogoPublico('PF')),
+        ]);
+    }
+
+    /**
+     * Página pública de uma vertical (`/solucoes/contadores`; advogados e imobiliárias viraram páginas por público).
      *
      * O slug já chega restrito pela rota (`whereIn` sobre `VerticaisSolucoes::SLUGS`), então o
      * 404 aqui cobre só o caso de a constante e o catálogo divergirem.

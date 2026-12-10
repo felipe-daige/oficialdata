@@ -10,7 +10,8 @@
     Parâmetros: $atual — slug da vertical corrente, omitido da lista.
 --}}
 @php
-    $outras = collect(\App\Support\Landing\VerticaisSolucoes::all())
+    // Desde 09/12/2026 as outras portas são as páginas por público (`PaginasPublico`).
+    $outras = collect(\App\Support\Landing\PaginasPublico::all())
         ->reject(fn (array $v) => $v['slug'] === ($atual ?? null));
 @endphp
 
@@ -21,16 +22,16 @@
                 <span class="sol-kicker">Uma conta, mais de um papel</span>
                 <h2 class="sol-heading">O motor é o mesmo. A entrada é que muda.</h2>
             </div>
-            <p>Consulta, carteira de clientes, equipe, saldo em reais e alertas são a mesma base nas três operações. Trocar a visão da área logada não custa nada e não fecha porta nenhuma.</p>
+            <p>Consulta, carteira de clientes, equipe, saldo em reais e alertas são a mesma base em todas as operações. Trocar a visão da área logada não custa nada e não fecha porta nenhuma.</p>
         </header>
         <div class="sol-doors" data-sol-reveal>
             @foreach($outras as $outra)
-                <a href="{{ route('solucoes.vertical', $outra['slug']) }}" class="sol-door">
+                <a href="{{ route('publico', ['publico' => $outra['slug']]) }}" class="sol-door">
                     <span class="sol-door-tag">{{ $outra['nav'] }}</span>
-                    <h3>{{ $outra['card_titulo'] }}</h3>
-                    <p>{{ $outra['card_resumo'] }}</p>
+                    <h3>{{ $outra['titulo'] }} {{ $outra['destaque'] }}</h3>
+                    <p>{{ $outra['apoio'] }}</p>
                     <div class="sol-door-items">
-                        @foreach(array_slice($outra['card_itens'], 0, 3) as $item)
+                        @foreach(array_column($outra['fases'], 0) as $item)
                             <span class="sol-door-item">{{ $item }}</span>
                         @endforeach
                     </div>

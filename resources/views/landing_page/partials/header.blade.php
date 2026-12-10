@@ -247,26 +247,14 @@
     }
 </style>
 @php
-    // Home "Investigação" (09/12/2026): o menu leva às seis categorias da home e aos públicos,
-    // na ordem advogado, imobiliária, contador. As ferramentas moram no rodapé.
-    $categoriasHeader = [
-        'pessoas' => ['Pessoas', 'M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 20v-2a7 7 0 0 1 14 0v2Z'],
-        'empresas' => ['Empresas', 'M3 21h18M5 21V3h11v18m0-14h4v14M8 7h1m3 0h1m-5 4h1m3 0h1m-5 4h1m3 0h1'],
-        'imoveis' => ['Imóveis', 'm2 11 10-8 10 8M5 10v11h14V10M10 21v-7h4v7'],
-        'veiculos' => ['Veículos', 'm4 10 2-6h12l2 6M3 11l1-1h16l1 1v7H3Zm2 7v2m14-2v2M6 14h2m8 0h2'],
-        'juridico' => ['Jurídico', 'M12 3v17M5 21h14M3 7h18M6 8l-4 8h8L6 8Zm12 0-4 8h8l-4-8Z'],
-        'dividas' => ['Dívidas e restrições', 'M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6M9 16h3'],
-    ];
-    // Contabilidade desvinculada da vitrine (09/12/2026): o contador sai do "Para quem".
-    $ordemPublicos = ['advogados', 'imobiliarias'];
-    $verticaisHeader = collect(\App\Support\Landing\VerticaisSolucoes::all())
-        ->filter(fn ($v) => in_array($v['slug'], $ordemPublicos, true))
-        ->sortBy(fn ($v) => array_search($v['slug'], $ordemPublicos, true))->values();
+    // Menu "Para quem" (09/12/2026): as quatro páginas por público (`PaginasPublico`), Preços e API.
+    // As categorias da home ficam no seletor da própria home; o contador saiu da vitrine.
+    $publicosHeader = collect(\App\Support\Landing\PaginasPublico::all())->values();
 @endphp
 <header class="lp-header" @if($headerApi) data-public-header="api" @endif>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <nav class="flex justify-between items-center py-3.5">
-            <x-brand-lockup :href="$headerApi ? \App\Support\Marca::urlApi('/docs') : '/inicio'" size="md" tone="inverse" :tagline="$headerApi ? 'API' : null" />
+            <x-brand-lockup :href="$headerApi ? \App\Support\Marca::urlApi('/docs') : '/'" size="md" tone="inverse" :tagline="$headerApi ? 'API' : null" />
 
             <ul class="hidden lg:flex items-center gap-6">
                 @if($headerApi)
@@ -276,28 +264,26 @@
                 @else
                 <li>
                     <details class="lp-header-menu" id="solutions-menu">
-                        <summary class="lp-header-link {{ request()->is('solucoes*') ? 'lp-header-link--active' : '' }}">Soluções<svg class="lp-header-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg></summary>
-                        <div class="lp-header-dropdown" aria-label="O que consultar e para quem">
+                        <summary class="lp-header-link {{ request()->is(...\App\Support\Landing\PaginasPublico::SLUGS) ? 'lp-header-link--active' : '' }}">Para quem<svg class="lp-header-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg></summary>
+                        <div class="lp-header-dropdown" aria-label="Para quem é a OficialData">
                             <div>
-                                <p class="lp-header-group-title">O que consultar</p>
-                                <div class="lp-header-tools">
-                                    @foreach($categoriasHeader as $slugCat => [$nomeCat, $iconeCat])
-                                        <a href="{{ route('home') }}#cat-{{ $slugCat }}"><svg class="lp-header-solution-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $iconeCat }}"/></svg><strong>{{ $nomeCat }}</strong></a>
+                                <p class="lp-header-group-title">Para quem</p>
+                                <div class="lp-header-tools" data-menu-para-quem>
+                                    @foreach($publicosHeader as $publicoHeader)
+                                        <a href="{{ route('publico', ['publico' => $publicoHeader['slug']]) }}" @if(request()->is($publicoHeader['slug'])) aria-current="page" @endif><svg class="lp-header-solution-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $publicoHeader['icone'] }}"/></svg><strong>{{ $publicoHeader['nav'] }}</strong></a>
                                     @endforeach
                                 </div>
-                                <div class="lp-header-resources"><a href="/consulta">Consulta CNPJ grátis ↗</a><a href="/apis">APIs ↗</a></div>
                             </div>
-                            <div data-menu-para-quem>
-                                <p class="lp-header-group-title">Para quem</p>
-                                @foreach($verticaisHeader as $verticalHeader)
-                                    <a href="/solucoes/{{ $verticalHeader['slug'] }}"><strong>{{ $verticalHeader['nav'] }}</strong></a>
-                                @endforeach
+                            <div>
+                                <p class="lp-header-group-title">Sem cadastro</p>
+                                <a href="/consulta"><strong>Consulta CNPJ grátis</strong></a>
+                                <a href="{{ route('apis') }}"><strong>Catálogo de APIs</strong></a>
                             </div>
                         </div>
                     </details>
                 </li>
                 <li class="flex items-center"><a href="/precos" class="lp-header-link {{ request()->is('precos') ? 'lp-header-link--active' : '' }}">Preços</a></li>
-                <li class="flex items-center"><a href="/conteudos" class="lp-header-link {{ request()->is('conteudos*') ? 'lp-header-link--active' : '' }}">Conteúdos</a></li>
+                <li class="flex items-center"><a href="{{ route('apis') }}" class="lp-header-link {{ request()->is('apis*') ? 'lp-header-link--active' : '' }}">API</a></li>
                 @endif
                 <li class="flex items-center"><x-theme-toggle class="theme-toggle--inverse" /></li>
                 <li class="flex items-center" aria-hidden="true"><span class="select-none" style="color: rgba(255, 255, 255, 0.2);">|</span></li>
@@ -335,22 +321,13 @@
                     <a href="{{ \App\Support\Marca::url() }}" class="lp-header-mobile-link">Conhecer a plataforma</a>
                 @else
                 <div class="lp-header-mobile-grid">
-                    @foreach($categoriasHeader as $slugCat => [$nomeCat, $iconeCat])
-                        <a href="{{ route('home') }}#cat-{{ $slugCat }}" class="lp-header-mobile-tile"><svg class="lp-header-solution-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $iconeCat }}"/></svg><span>{{ $nomeCat }}</span></a>
+                    @foreach($publicosHeader as $publicoHeader)
+                        <a href="{{ route('publico', ['publico' => $publicoHeader['slug']]) }}" class="lp-header-mobile-tile" @if(request()->is($publicoHeader['slug'])) aria-current="page" @endif><svg class="lp-header-solution-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $publicoHeader['icone'] }}"/></svg><span>{{ $publicoHeader['nav'] }}</span></a>
                     @endforeach
                 </div>
-                <details class="lp-header-mobile-profiles" @if(request()->is('solucoes/contadores', 'solucoes/advogados', 'solucoes/imobiliarias')) open @endif>
-                    <summary class="lp-header-mobile-link">Para quem</summary>
-                    <div class="lp-header-mobile-profile-links">
-                        @foreach($verticaisHeader as $verticalHeader)
-                            <a href="/solucoes/{{ $verticalHeader['slug'] }}" class="lp-header-mobile-link" @if(request()->is('solucoes/'.$verticalHeader['slug'])) aria-current="page" @endif>{{ $verticalHeader['nav'] }}</a>
-                        @endforeach
-                    </div>
-                </details>
                 <a href="/consulta" class="lp-header-mobile-link lp-header-mobile-shortcut">Consulta CNPJ grátis<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" /></svg></a>
                 <div class="lp-header-mobile-links">
                     <a href="/precos" class="lp-header-mobile-link" @if(request()->is('precos')) aria-current="page" @endif>Preços</a>
-                    <a href="/conteudos" class="lp-header-mobile-link" @if(request()->is('conteudos*')) aria-current="page" @endif>Conteúdos</a>
                     <a href="/apis" class="lp-header-mobile-link" @if(request()->is('apis')) aria-current="page" @endif>APIs</a>
                 </div>
                 @endif

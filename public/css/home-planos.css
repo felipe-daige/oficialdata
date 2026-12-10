@@ -2,6 +2,8 @@
 .home-live .od-home-offers .sec__head { max-width: none; }
 .home-live .od-home-offers .sec__head h2 { text-wrap: wrap; }
 .home-live .od-home-offers .sec__head h2 span { white-space: nowrap; }
+/* No celular a frase inteira não cabe numa linha: sem a quebra, "todo dia." ficava cortado na borda. */
+@media (max-width: 560px) { .home-live .od-home-offers .sec__head h2 span { white-space: normal; } }
 @media (max-width: 480px) {
     .home-live .od-home-offers .sec__head h2 { font-size: clamp(1.25rem, 6.8vw, 1.875rem); }
 }

@@ -28,7 +28,7 @@ it('apresenta as seções da home de investigação na ordem', function () {
     expect($titulos)->toBe([
         'Investigue antes de decidir.',
         'O que você descobre',
-        'Como funciona',
+        'Do documento ao comprovante.',
         'Comece grátis. Assine quando consultar todo dia.',
         'Leve as consultas para o seu sistema.',
         'Perguntas frequentes',

@@ -117,7 +117,7 @@
             'cat' => 'juridico',
             'q' => 'Como funcionam as consultas jurídicas por CPF ou CNPJ?',
             'a' => 'Você escolhe no catálogo apenas as fontes necessárias para o caso, tribunais, sanções, certidões, cadastros e outras bases disponíveis, e informa um ou mais alvos. Cada fonte devolve seu próprio status, registros e evidências. Correspondências nominais e resultados de listas são sinais para revisão humana: a plataforma nunca transforma um nome parecido em conclusão automática.',
-            'link' => ['label' => 'Conhecer a operação para advogados', 'url' => route('solucoes.vertical', ['vertical' => 'advogados'])],
+            'link' => ['label' => 'Conhecer a operação para advogados', 'url' => route('publico', ['publico' => 'advocacia'])],
         ],
         [
             'cat' => 'juridico',
@@ -133,7 +133,7 @@
             'cat' => 'imobiliario',
             'q' => 'O que entra no dossiê para uma operação imobiliária?',
             'a' => 'A apuração começa pela pessoa, cadastro, regularidade, processos, sanções e certidões, e pode avançar para as fontes do imóvel, como dados rurais, bens da União, localização registral, visualização da matrícula e certidão de inteiro teor. A disponibilidade e o preço registral dependem do cartório e são confirmados antes do pedido.',
-            'link' => ['label' => 'Conhecer a operação para imobiliárias', 'url' => route('solucoes.vertical', ['vertical' => 'imobiliarias'])],
+            'link' => ['label' => 'Conhecer a operação para imobiliárias', 'url' => route('publico', ['publico' => 'imobiliarias'])],
         ],
         [
             'cat' => 'imobiliario',

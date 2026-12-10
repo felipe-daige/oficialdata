@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-09
+atualizado: 2026-12-10
 owner: OficialData
 tags: [landing, banners, capturas, home]
 ---
@@ -14,6 +14,8 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 `resources/views/landing_page/paginas/inicio.blade.php`:
 
+- [x] 10/12/2026 — **Páginas por público** (molde aprovado pelo Felipe em artifact, 09/12): `/advocacia`, `/imobiliarias`, `/credito-e-cobranca` e `/empresas`, um molde só (`paginas/publico.blade.php`) e o texto em `App\Support\Landing\PaginasPublico`. Ordem: topo que cabe na primeira tela com ficha de exemplo (dados fictícios, documento zerado) e faixa "Fontes oficiais"; três fases do caso (pergunta + resposta); catálogo escuro com bloco grande e quatro blocos que abrem o catálogo filtrado, parede de logos oficiais (`config/orgaos.php`, mesmo fundo e janela de símbolo do `x-logo-tribunal`) e faixa "E mais"; dossiê em PDF; "Como funciona"; planos da home; 3 perguntas do público + a do teste do plano; fechamento com título próprio. Números do catálogo sempre contados no catálogo público, nunca escritos à mão. `/solucoes/advogados` e `/solucoes/imobiliarias` respondem 301 para as novas (views antigas apagadas); `/solucoes/contadores` segue no ar fora da vitrine. Menu "Para quem · Preços · API" (sai "Conteúdos" do menu), rodapé, faixa de públicos da home, sitemap e `llms.txt` apontam para as quatro. Imobiliárias leva à vitrine do cartório (`/solucoes/imoveis`) até ela vir para dentro da página (próximo PR).
+- [x] 10/12/2026 — "Como funciona" da home vira três telas desenhadas do sistema (Felipe gostou no molde): digitar o documento, marcar o que quer saber ("de graça" no plano) e receber com a origem e o comprovante. A mesma peça nas páginas por público (`partials/home/como-funciona`).
 - [x] 09/12/2026 — Sai a faixa "Faça uma consulta agora" (Felipe). Dado que decidiu: nos últimos 45 dias, 31 de ~71 cadastros (44%) entraram por `/consulta/{cnpj}` vindos do Google, não pela busca da home. No lugar, o link "Consulte um CNPJ grátis, sem cadastro" no topo, para `/consulta`. `partials/home/busca` e a lógica dela em `home-ao-vivo.js` ficam sem uso, prontos para voltar.
 - [x] 09/12/2026 — Faixa de públicos vira letreiro escuro (versão A aprovada pelo Felipe no artifact): rótulo fixo à esquerda e 8 públicos passando em loop (Advocacia, Imobiliárias, Crédito e cobrança, Bancos e fintechs, Empresas e consultorias, Mercado automotivo, Construtoras, Licitações); para no hover/foco, parado com movimento reduzido; lista duplicada só para o loop (`aria-hidden`, `tabindex=-1`). **Contabilidade desvinculada da vitrine** (Felipe, 09/12): sai o "É contador?" da faixa, o contador do menu "Para quem" e o link "Contabilidade" do rodapé; `/solucoes/contadores` continua no ar, sem link na vitrine.
 - [x] 09/12/2026 — "Para quem precisa decidir" (4 cards com imagem) virou a faixa "Feita para quem precisa decidir" logo abaixo do topo, no molde da Meta Tech: 4 públicos com ícone e link (Advocacia, Imobiliárias, Crédito e cobrança, Empresas e consultorias) e "É contador? Área fiscal". Topo + faixa ocupam exatamente a primeira tela no desktop (o topo desconta 64 px da faixa); saiu o aviso "Role para ver". As imagens de `public/images/landing/home/para-quem/` ficaram sem uso na home.
@@ -73,6 +75,8 @@ usuário 1.
   conversar antes.**
 
 ## Log
+
+- 10/12/2026 — Quatro páginas por público no ar no molde de Advocacia; "Como funciona" em três telas na home; menu "Para quem".
 
 - 05/12/2026 — Página "Imóveis e cartório" e selo "Em breve" no catálogo público; link no card de imóveis da home e na página de imobiliárias.
 

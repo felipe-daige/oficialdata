@@ -2,14 +2,14 @@
     /**
      * llms.txt — resumo do produto para modelos de linguagem (convenção llmstxt.org).
      *
-     * As três verticais saem de VerticaisSolucoes (mesma fonte que rota, sitemap, header e o hub
-     * de /solucoes) e os números do teste saem de config/trial.php. Nada aqui é digitado à mão
+     * Os públicos saem de PaginasPublico (mesma fonte que rota, sitemap, menu e rodapé) e os números
+     * do teste saem de config/trial.php. Nada aqui é digitado à mão
      * duas vezes: este arquivo é lido por robô, e um dado desatualizado aqui vira resposta errada
      * de LLM sobre o produto, sem ninguém perceber.
      */
     $marca = \App\Support\Marca::nome();
     $base = \App\Support\Marca::url();
-    $verticais = \App\Support\Landing\VerticaisSolucoes::all();
+    $publicos = \App\Support\Landing\PaginasPublico::all();
     $trialSaldo = number_format(\App\Support\TrialOferta::maximo(), 0, ',', '.');
     $trialDias = (int) config('trial.validade_dias');
     // Escada 2026-10 (docs/comercial/precos-planos/escada-2026-10.md §5): preço e cota de cada
@@ -46,14 +46,12 @@
 - Conta nova é **gratuita, sem cartão, sem saldo e sem trial automático**. Após responder o formulário, o administrador pode aprovar **trial do plano {{ \App\Support\TrialOferta::plano() }} de {{ $trialDias }} dias**, com os benefícios desse plano. O prazo começa na aprovação; nenhum saldo é concedido.
 - Preço, disponibilidade e condições são apresentados antes da execução. Falhas operacionais elegíveis geram estorno conforme a fonte e os termos de uso; resultado negativo válido não equivale a falha.
 
-## Três operações na mesma plataforma
+## Para quem
 
-@foreach ($verticais as $v)
-### {{ $v['card_titulo'] }}, [{{ $base }}/solucoes/{{ $v['slug'] }}]({{ $base }}/solucoes/{{ $v['slug'] }})
+@foreach ($publicos as $v)
+### {{ $v['nav'] }}, [{{ $base }}/{{ $v['slug'] }}]({{ $base }}/{{ $v['slug'] }})
 
-{{ $v['card_resumo'] }}
-
-Recursos: {{ implode(' · ', $v['card_itens']) }}
+{{ $v['titulo'] }} {{ $v['destaque'] }} {{ $v['apoio'] }}
 
 @endforeach
 ## Ferramentas e disponibilidade
@@ -120,8 +118,8 @@ navegação, e sim execução de consultas autorizadas sob demanda. Fontes priva
 - [Consulta de CNPJ grátis]({{ $base }}/consulta): ferramenta pública sem login
 - [Catálogo de APIs]({{ $base }}/apis): origem, parâmetros e disponibilidade de integração por fonte
 - [Consultas]({{ $base }}/solucoes/consultas): consultas de pessoas, empresas e certidões
-@foreach ($verticais as $v)
-- [{{ $v['nav'] }}]({{ $base }}/solucoes/{{ $v['slug'] }}): {{ $v['card_titulo'] }}
+@foreach ($publicos as $v)
+- [{{ $v['nav'] }}]({{ $base }}/{{ $v['slug'] }}): {{ $v['seo_description'] }}
 @endforeach
 - [Preços]({{ $base }}/precos): planos, preço por consulta e como o saldo é debitado
 - [Dúvidas]({{ $base }}/duvidas): perguntas frequentes sobre EFD, SPED, consultas e segurança

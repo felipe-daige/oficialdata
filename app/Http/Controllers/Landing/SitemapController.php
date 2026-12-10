@@ -16,7 +16,7 @@ class SitemapController extends Controller
     {
         // v9: relatórios e datas das views próprias por ferramenta. O bump é obrigatório a cada mudança de saída —
         // sem ele o sitemap cacheado continuaria servindo a versão antiga por até uma hora.
-        $xml = Cache::remember('sitemap_xml_conteudos_v9', self::CACHE_TTL, fn () => $this->buildXml());
+        $xml = Cache::remember('sitemap_xml_conteudos_v10', self::CACHE_TTL, fn () => $this->buildXml());
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
@@ -63,9 +63,17 @@ class SitemapController extends Controller
             ['loc' => '/', 'priority' => '1.0', 'changefreq' => 'weekly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/inicio.blade.php')],
             ['loc' => '/sobre', 'priority' => '0.7', 'changefreq' => 'monthly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/sobre.blade.php')],
             ['loc' => '/apis', 'priority' => '0.8', 'changefreq' => 'weekly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/apis.blade.php')],
-            // Páginas por vertical. Prioridade acima do hub porque cada uma responde a uma
-            // intenção de busca própria ("sistema para escritório de advocacia"), enquanto o hub
-            // é navegação. A lista vem de VerticaisSolucoes para não divergir da rota.
+            // Páginas por público (09/12/2026): endereço curto, lista de PaginasPublico, a mesma da rota.
+            ...array_map(fn (string $slug) => [
+                'loc' => '/'.$slug,
+                'priority' => '0.9',
+                'changefreq' => 'monthly',
+                'lastmod' => max(
+                    $this->lastmodFor('views/landing_page/paginas/publico.blade.php'),
+                    $this->lastmodFor('../app/Support/Landing/PaginasPublico.php'),
+                ),
+            ], \App\Support\Landing\PaginasPublico::SLUGS),
+            // Vertical que segue no ar fora da vitrine (contadores). A lista vem de VerticaisSolucoes.
             ...array_map(fn (string $slug) => [
                 'loc' => '/solucoes/'.$slug,
                 'priority' => '0.9',
