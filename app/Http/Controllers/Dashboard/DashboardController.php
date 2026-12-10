@@ -122,9 +122,18 @@ class DashboardController extends Controller
             ? app(\App\Support\AccountContext::class)->actor()
             : $user;
         $visao = $visaoUser->visaoNavegacao();
+        if ($request->boolean('painel') && $visao === 'contador' && ! $visaoUser->is_admin) {
+            return redirect('/app/dashboard');
+        }
 
+        $avisos = [
+            'trialResumo' => $this->buildTrialResumo($user),
+            // Convite do bônus de qualificação: só o dono vê (cobrança é dele).
+            'bonusConvite' => (! app()->bound(\App\Support\AccountContext::class) || app(\App\Support\AccountContext::class)->isOwner())
+                && app(\App\Services\Comercial\BonusQualificacaoService::class)->elegivel($user->accountOwner()),
+        ];
         if (! $request->boolean('painel')) {
-            $data = ['visao' => $visao, 'destinosInicio' => \App\Support\PaletteRegistry::build($visaoUser)];
+            $data = $avisos + ['visao' => $visao, 'destinosInicio' => \App\Support\PaletteRegistry::build($visaoUser)];
 
             return $this->isAjaxRequest($request)
                 ? view($dashboardView, $data)
@@ -135,13 +144,9 @@ class DashboardController extends Controller
         // são da conta.
         // `atividadeRecente` saiu daqui em 2026-10-27: o bloco é adiado e busca as próprias
         // linhas em `/app/dashboard/atividade` quando chega perto da dobra.
-        $data = [
+        $data = $avisos + [
             'visao' => $visao,
             'isUsuarioNovo' => $this->dashboardDataService->isUsuarioNovo($userId),
-            'trialResumo' => $this->buildTrialResumo($user),
-            // Convite do bônus de qualificação: só o dono vê (cobrança é dele).
-            'bonusConvite' => (! app()->bound(\App\Support\AccountContext::class) || app(\App\Support\AccountContext::class)->isOwner())
-                && app(\App\Services\Comercial\BonusQualificacaoService::class)->elegivel($user->accountOwner()),
             'atalhos' => self::ATALHOS_POR_VISAO[$visao] ?? self::ATALHOS_POR_VISAO['contador'],
         ];
 

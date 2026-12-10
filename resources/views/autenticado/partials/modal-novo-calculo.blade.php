@@ -12,11 +12,6 @@
 <x-modal-painel id="modal-novo-calculo" titulo="Novo cálculo" subtitulo="Qual conta você quer fazer?"
                 largura="32rem" fechar="window.fecharNovoCalculo && window.fecharNovoCalculo()">
     <div class="space-y-2">
-        <a href="/app/calculos/regimes-tributarios" data-link
-           class="block rounded border border-gray-300 hover:border-gray-800 hover:bg-gray-50 px-3 py-3 transition-colors">
-            <span class="block text-base font-semibold text-gray-900">Simulador de regimes tributários</span>
-            <span class="block text-sm leading-relaxed text-gray-500 mt-1">Simulação anual de Simples, presumido e real.</span>
-        </a>
         {{-- A MESMA calculadora (atualização de débito) com duas portas em etapas — o nome que o
              advogado procura. O editor completo continua em /novo sem fluxo, como "modo avançado".
              Ver docs/produtos/calculos/assistente.md. --}}

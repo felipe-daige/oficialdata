@@ -1,3 +1,4 @@
+<x-abas-pagina familia="relatorios" atual="novo" :cabecalho="false" class="px-4 pt-4 sm:px-6" />
 {{-- /app/relatorios — R1, relatório de pessoa ou empresa. Controller: RelatoriosController.
      Spec: docs/produtos/relatorios/r1-pessoa-empresa.md §8. Cores de badge sempre inline (#hex). --}}
 <link rel="stylesheet" href="/css/relatorios.css?v={{ filemtime(public_path('css/relatorios.css')) }}">

@@ -30,33 +30,21 @@ class PaletteRegistry
             // entrada precisa existir aqui porque este catálogo é a fonte única dos DOIS
             // consumidores — o Ctrl+K e o `Breadcrumb`, que lê o rótulo via `build()`. Sem ela a
             // tela não aparece na paleta e a topbar não tem nome para o assistente.
-            ['label' => 'Clara · IA', 'href' => '/app/assistente', 'grupo' => 'Painel', 'keywords' => ['clara', 'assistente', 'ia', 'chat', 'pergunta', 'calcular custo', 'copiloto'], 'gate' => 'assistente'],
-            ['label' => 'Dashboard', 'href' => '/app/dashboard', 'grupo' => 'Painel', 'keywords' => ['inicio', 'home', 'painel']],
+            ['label' => 'Clara', 'href' => '/app/assistente', 'grupo' => 'Painel', 'keywords' => ['clara', 'assistente', 'ia', 'chat', 'pergunta', 'calcular custo', 'copiloto'], 'gate' => 'assistente'],
+            ['label' => 'Início', 'href' => '/app/dashboard', 'grupo' => 'Painel', 'keywords' => ['inicio', 'home', 'painel']],
             ['label' => 'Alertas', 'href' => '/app/alertas', 'grupo' => 'Painel', 'keywords' => ['avisos', 'notificacoes', 'prazos']],
             ['label' => 'Status dos serviços', 'href' => '/app/status', 'grupo' => 'Painel', 'keywords' => ['integracoes', 'disponibilidade']],
-            ['label' => 'Notas Fiscais: Listagem', 'href' => '/app/notas', 'grupo' => 'Fiscal', 'keywords' => ['nf', 'nfe', 'documentos']],
-            ['label' => 'Notas Fiscais: Dashboard', 'href' => '/app/notas/dashboard', 'grupo' => 'Fiscal', 'keywords' => ['graficos', 'cfop', 'tributario']],
-            ['label' => 'Catálogo (EFD)', 'href' => '/app/catalogo', 'grupo' => 'Fiscal', 'keywords' => ['itens', 'produtos', 'ncm']],
-            ['label' => 'Importar EFD', 'href' => '/app/importacao/efd', 'grupo' => 'Fiscal', 'keywords' => ['sped', 'upload', 'icms', 'pis', 'cofins']],
-            ['label' => 'Importar XML', 'href' => '/app/importacao/xml', 'grupo' => 'Fiscal', 'keywords' => ['nfe', 'upload', 'zip']],
-            ['label' => 'Histórico de importações', 'href' => '/app/importacao/historico', 'grupo' => 'Fiscal', 'keywords' => ['importacao', 'arquivos']],
             ['label' => 'Meus Arquivos', 'href' => '/app/arquivos', 'grupo' => 'Documentos', 'keywords' => ['upload', 'download', 'comprovantes', 'armazenamento', 'espaco']],
-            ['label' => 'Clearance: Dashboard', 'href' => '/app/clearance/dashboard', 'grupo' => 'Fiscal', 'keywords' => ['sefaz', 'kpi']],
-            ['label' => 'Clearance: Verificar Notas', 'href' => '/app/clearance/notas', 'grupo' => 'Fiscal', 'keywords' => ['validar', 'sefaz', 'situacao']],
-            ['label' => 'BI Fiscal', 'href' => '/app/bi/dashboard', 'grupo' => 'Fiscal', 'keywords' => ['business intelligence', 'graficos', 'saldo']],
-            ['label' => 'Catálogo de Itens (BI)', 'href' => '/app/bi/catalogo-itens', 'grupo' => 'Fiscal', 'keywords' => ['xml', 'efd', 'unificado', 'divergencia']],
-            ['label' => 'Cruzamentos', 'href' => '/app/bi/cruzamentos', 'grupo' => 'Fiscal', 'keywords' => ['fornecedor', 'irregular', 'certidão']],
-            ['label' => 'Resumo Fiscal', 'href' => '/app/resumo-fiscal', 'grupo' => 'Fiscal', 'keywords' => ['fechamento', 'apuracao', 'recolher']],
             // "Nova consulta" segue a virada do fluxo por alvo (ConsultaPorAlvo::entrada). O
             // catálogo continua sendo destino próprio: a tela antiga responde, e é ela que nomeia
             // a etapa de fontes na trilha do topo.
-            ['label' => 'Nova consulta', 'href' => \App\Support\ConsultaPorAlvo::entrada(), 'grupo' => 'Consultas', 'keywords' => ['cnpj', 'cpf', 'cnd', 'certidao', 'compliance', 'consultar', 'alvo']],
+            ['label' => 'Consultar', 'href' => \App\Support\ConsultaPorAlvo::entrada(), 'grupo' => 'Consultas', 'keywords' => ['cnpj', 'cpf', 'cnd', 'certidao', 'compliance', 'consultar', 'alvo']],
             ...(\App\Support\ConsultaPorAlvo::liberada()
                 ? [['label' => 'Catálogo de consultas', 'href' => '/app/consultas', 'grupo' => 'Consultas', 'keywords' => ['fontes', 'catalogo', 'preco', 'certidoes']]]
                 : []),
             ['label' => 'Mensagens', 'href' => '/app/mensagens', 'grupo' => 'Escritório', 'keywords' => ['chat', 'conversas', 'equipe', 'geral', 'colegas']],
             ['label' => 'Tarefas', 'href' => '/app/tarefas', 'grupo' => 'Escritório', 'keywords' => ['delegar', 'tarefas', 'equipe', 'conversas', 'responsavel', 'entrega', 'revisao']],
-            ['label' => 'Histórico de consultas', 'href' => '/app/consulta/historico', 'grupo' => 'Consultas', 'keywords' => ['lotes', 'resultados', 'comprovante', 'anteriores']],
+            ['label' => 'Histórico', 'href' => '/app/consulta/historico', 'grupo' => 'Consultas', 'keywords' => ['lotes', 'resultados', 'comprovante', 'anteriores']],
             // Telas próprias do registro de imóveis (09/12/2026), cada uma com a trava da sua tela.
             ['label' => 'Certidões do imóvel', 'href' => '/app/consultas/certidoes-imovel', 'grupo' => 'Consultas', 'keywords' => ['onus', 'vintenaria', 'propriedade', 'situacao juridica', 'transcricao', 'penhor', 'usucapiao', 'cartorio', 'registro de imoveis', 'matricula'], 'gate' => 'onr_certidoes'],
             ['label' => 'Monitor registral', 'href' => '/app/consultas/monitor-registral', 'grupo' => 'Consultas', 'keywords' => ['monitorar matricula', 'acompanhar imovel', 'penhora', 'hipoteca', 'venda', 'cartorio', 'matricula'], 'gate' => 'onr_monitor'],
@@ -72,7 +60,6 @@ class PaletteRegistry
             ...(\App\Support\Monitoramento\RenovacaoCertidao::liberada()
                 ? [['label' => 'Vencimentos de certidões', 'href' => '/app/consultas/vencimentos', 'grupo' => 'Consultas', 'keywords' => ['vencimento', 'validade', 'renovar', 'renovacao', 'certidao vencendo', 'certidoes vencidas']]]
                 : []),
-            ['label' => 'Score de Risco', 'href' => '/app/score-risco', 'grupo' => 'Fiscal', 'keywords' => ['risco', 'nota', 'rating']],
             ['label' => 'Relatórios de pessoa ou empresa', 'href' => '/app/relatorios', 'grupo' => 'Consultas', 'keywords' => ['relatorio', 'relatorios', 'dossie', 'due diligence', 'semaforo', 'risco', 'posso fazer negocio', 'pdf']],
             // O canvas responde "quem se liga a quem" — a pergunta é digitada como "sócio",
             // "grupo econômico" ou "laranja", quase nunca como "investigação".
@@ -87,7 +74,6 @@ class PaletteRegistry
             ['label' => 'Monitoramento por OAB', 'href' => '/app/oab', 'grupo' => 'Consultas', 'keywords' => ['oab', 'intimacao', 'intimacoes', 'djen', 'diario', 'carteira', 'advogado', 'publicacao']],
             // Listagem única + atalho direto para cada calculadora. O palette ignora
             // o modal de propósito: quem digita Ctrl+K já sabe onde quer chegar.
-            ['label' => 'Simulador de regimes tributários', 'href' => '/app/calculos/regimes-tributarios', 'grupo' => 'Consultas', 'keywords' => ['simples', 'presumido', 'real', 'tributario', 'regimes-tributarios', 'cbs', 'ibs']],
             ['label' => 'Cálculos', 'href' => '/app/calculos', 'grupo' => 'Consultas', 'keywords' => ['calculo judicial', 'calculadora', 'honorarios', 'correcao', 'juros', 'selic', 'tema810', 'advocacia', 'liquidacao', 'atualizar divida', 'custo', 'orcamento', 'salvos']],
             ['label' => 'Cumprimento de sentença', 'href' => '/app/atualizacao-judicial/novo?fluxo=sentenca', 'grupo' => 'Consultas', 'keywords' => ['calculo de sentenca', 'cumprimento', 'art 523', 'multa 10', 'execucao', 'condenacao', 'liquidacao', 'honorarios', 'juros', 'correcao']],
             ['label' => 'Atualizar um valor', 'href' => '/app/atualizacao-judicial/novo?fluxo=atualizacao', 'grupo' => 'Consultas', 'keywords' => ['atualizacao de debito', 'correcao monetaria', 'ipca', 'selic', 'atualizar divida', 'calculo judicial', 'tema810']],
@@ -105,7 +91,6 @@ class PaletteRegistry
             ['label' => 'Consumo e benefícios', 'href' => '/app/faixa-comercial', 'grupo' => 'Financeiro', 'keywords' => ['preco', 'desconto', 'extrato', 'faixa comercial', 'consumo']],
         ];
 
-        $itens[] = ['label' => 'Clearance: Buscar Notas', 'href' => '/app/clearance/buscar', 'grupo' => 'Fiscal', 'keywords' => ['chave', 'avulsa'], 'gate' => 'clearance_busca'];
         $itens[] = ['label' => 'Equipe', 'href' => '/app/perfil/equipe', 'grupo' => 'Conta', 'keywords' => ['membros', 'convite', 'papel', 'colaborador', 'assento', 'acessos', 'permissao'], 'gate' => 'equipe'];
         // Mesmo gate da aba: entra no catálogo também porque é dele que a topbar e a TRILHA
         // tiram o nome da tela — destino ausente aqui aparece na auditoria como caminho cru.
@@ -165,7 +150,6 @@ class PaletteRegistry
                 && \App\Support\AcessoApi::liberado(app(\App\Support\AccountContext::class)->account()),
             // Mesmo gate da rota, de cada ferramenta e do item da sidebar: ator real id 1.
             'assistente' => \App\Services\Assistente\AcessoAssistente::permitido(request()),
-            'clearance_busca' => (bool) config('clearance.busca_avulsa.habilitada'),
             // Mesmas travas das telas do registro de imóveis (o controller de cada uma responde 404 fora delas).
             'onr_certidoes' => \App\Services\Consultas\Cartorio\CertidaoRiTipoPedido::habilitadaPara($user),
             'onr_monitor' => \App\Services\Consultas\Cartorio\MonitorRegistral::habilitadaPara($user),

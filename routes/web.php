@@ -318,6 +318,7 @@ Route::middleware([
     // ver, e middleware registrado depois do abort nunca a veria. Grava em `terminate()`,
     // fora do tempo de resposta. Ver docs/plataforma/multiusuario.md.
     \App\Http\Middleware\RegistrarAtividadeConta::class,
+    \App\Http\Middleware\OcultarFiscal::class,
     \App\Http\Middleware\EnforceAccountAccess::class,
     \App\Http\Middleware\RequireCurrentTerms::class,
     // Trava de celular/e-mail confirmado (docs/plataforma/verificacao-celular.md). Depois dos

@@ -11,13 +11,6 @@
         @case('historico')
             @include('autenticado.partials._historico-consultas-perfil', ['historicoConsultasPerfil' => $perfilCnpj['historico'] ?? collect(), 'documentoPerfil' => $perfilCnpj['documento'] ?? '', 'historicoAberto' => true])
             @break
-        @case('fiscal')
-            @include('autenticado.perfis._relacionamento-fiscal', ['fiscalPerfil' => $perfilCnpj['fiscal'] ?? []])
-            @include('autenticado.partials._consolidado-fiscal')
-            @include('autenticado.perfis._principais-produtos', ['produtosPerfil' => $perfilCnpj['produtos'] ?? []])
-            @include('autenticado.perfis._principais-cfops', ['cfopsPerfil' => $perfilCnpj['cfops'] ?? []])
-            @include('autenticado.partials.notas-fiscais-card', ['notas' => $perfilCnpj['notas'], 'totalNotas' => $perfilCnpj['total_notas'], 'ajaxUrl' => $perfilCnpj['notas_ajax_url'], 'contexto' => $perfilCnpj['notas_contexto'], 'entityId' => $perfilCnpj['entity_id']])
-            @break
         @default
             @include('autenticado.perfis._executivo-resumo')
     @endswitch

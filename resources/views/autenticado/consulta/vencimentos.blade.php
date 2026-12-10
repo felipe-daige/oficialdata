@@ -1,3 +1,4 @@
+<x-abas-pagina familia="historico" atual="vencimentos" :cabecalho="false" class="px-4 pt-4 sm:px-6" />
 
 {{-- Aba Vencimentos: toda certidão já consultada, a mais recente por alvo e tipo (a tabela
      `certidoes` já guarda só ela), pelo vencimento. Liga/desliga a renovação automática.

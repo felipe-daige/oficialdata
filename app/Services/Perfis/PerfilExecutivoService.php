@@ -26,7 +26,7 @@ class PerfilExecutivoService
     {
         $tipo = $entidade instanceof Cliente ? 'cliente' : 'participante';
         $base = '/app/'.$tipo.'/'.$entidade->id;
-        $secao = in_array($request->query('secao'), ['cadastro', 'consultas', 'fiscal', 'historico'], true)
+        $secao = in_array($request->query('secao'), ['cadastro', 'consultas', 'historico'], true)
             ? $request->query('secao') : 'resumo';
         $userId = (int) $entidade->user_id;
         $documento = Documento::normalizar((string) $entidade->documento);
@@ -130,7 +130,6 @@ class PerfilExecutivoService
             'ultimas_consultas' => $linhas->take(4),
             'consultas' => $paginadas, 'filtros' => $filtros,
             'contagens' => ['todas' => $linhas->count(), 'atencao' => $linhas->where('atencao', true)->count(), 'comprovante' => $linhas->filter(fn ($l) => (bool) $l['comprovante'])->count()],
-            'movimentacao' => $secao === 'resumo' ? $this->movimentacao($entidade) : [],
             'origem' => $entidade instanceof Cliente ? $this->origemCliente($entidade) : null,
         ];
     }

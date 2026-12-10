@@ -1,3 +1,4 @@
+<x-abas-pagina familia="historico" atual="consultas" :cabecalho="false" class="px-4 pt-4 sm:px-6" />
 <style data-historico-compacto>
     #consultas-historico-container > div { padding-top: 16px; padding-bottom: 16px; }
     #consultas-historico-container .hc-pagina-topo { margin-bottom: 16px; }

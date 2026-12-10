@@ -1,3 +1,4 @@
+<x-abas-pagina familia="investigacao" atual="investigacoes" :cabecalho="false" class="px-4 pt-4 sm:px-6" />
 <link rel="stylesheet" href="{{ asset('css/placa-veiculo.css') }}?v={{ filemtime(public_path('css/placa-veiculo.css')) }}">
 @php
     /**

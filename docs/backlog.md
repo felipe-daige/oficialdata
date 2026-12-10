@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-09
+atualizado: 2026-12-10
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 10/12/2026 — [Navegação da plataforma](plataforma/sidebar.md) com Consultar e Histórico diretos, abas por assunto e retirada da área fiscal da navegação.
 - [x] 09/12/2026 — Troca manual de tema com revelação circular no [design system](plataforma/design-system/README.md).
 - [x] 09/12/2026 — Tema circular na [Ficha do Imóvel](produtos/ficha-do-imovel.md).
 - [x] 09/12/2026 — Vitrine da [Ficha do Imóvel](produtos/ficha-do-imovel.md) para corretor e imobiliária: escolha de ficha animada, consultas avulsas sem preço com página e mapa de cobertura, página de ficha direta.

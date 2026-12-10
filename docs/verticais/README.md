@@ -1,16 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-09-30
+atualizado: 2026-12-10
 owner: Claude
 tags: [verticais, icp, produto, kits]
 ---
 
 # Verticais — o mesmo motor, três empacotamentos
 
-> 🔴 **Ordem de comunicação (2026-09-30, decisão do Felipe, core do produto):** **advogado → imobiliária → contador.**
-> Vitrine, landing, copy, onboarding e prioridade de feature falam primeiro com o advogado, depois com a
-> imobiliária, por último com o contador. Nada da contabilidade é removido nem congelado: ela segue como
-> canal de entrada (o contador assina qualquer plano e paga o monitoramento por CNPJ por cima).
+> Desde 10/12/2026, consultas e investigação orientam a navegação de todos os perfis. A área fiscal está congelada. A consulta pública de CNPJ continua como canal de entrada.
 
 > **Um motor, três clientes.** A camada de consultas, o breaker, o estorno e a persistência são os
 > mesmos para todo mundo ([`../plataforma/camada-consultas/`](../plataforma/camada-consultas/README.md)).

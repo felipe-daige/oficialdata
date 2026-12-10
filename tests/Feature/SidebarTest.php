@@ -27,15 +27,6 @@ function sidebarDe(\App\Models\User $user, string $rota = '/app/dashboard'): str
     return sidebarHtml(actingAs($user)->get($rota)->assertOk()->getContent());
 }
 
-/** Tag fixa da seção; hidden controla o menu, nunca a rota. */
-function sidebarSectionTag(string $html, string $chave): string
-{
-    preg_match('/<div[^>]*data-visao-secao="'.$chave.'"[^>]*>/', $html, $matches);
-
-    return $matches[0] ?? '';
-}
-
-/** XPath sobre o recorte da sidebar: sem DOM, contar substring não diz DENTRO de qual grupo está. */
 function sidebarXPath(string $sidebar): DOMXPath
 {
     $dom = new DOMDocument;
@@ -44,24 +35,6 @@ function sidebarXPath(string $sidebar): DOMXPath
     return new DOMXPath($dom);
 }
 
-/** Destinos do submenu de um grupo do produto (`x-sidebar.grupo-produto`), na ordem. */
-function grupoProdutoHrefs(string $sidebar, string $familia): array
-{
-    $links = sidebarXPath($sidebar)->query('//*[@data-grupo-produto="'.$familia.'"]//a[@data-sidebar-group-item]');
-
-    return array_map(fn ($link) => $link->getAttribute('href'), iterator_to_array($links));
-}
-
-/**
- * Sidebar: Monitoramento voltou para a sidebar em 2026-11-26, como tela do grupo Consultas (a faixa
- * de abas sob a topbar saiu e o grupo flyout virou o caminho até cada tela do assunto).
- */
-it('Monitoramento é uma tela do grupo Consultas', function () {
-    $sidebar = sidebarDe(User::factory()->trialAtivo()->create());
-
-    expect(grupoProdutoHrefs($sidebar, 'consultas'))->toContain('/app/monitoramento');
-});
-
 it('sidebar leva direto às listagens e mantém o cadastro nos cabeçalhos', function () {
     $user = User::factory()->trialAtivo()->create();
 
@@ -69,7 +42,7 @@ it('sidebar leva direto às listagens e mantém o cadastro nos cabeçalhos', fun
 
     expect($html)
         ->toContain('href="/app/clientes" data-link data-sidebar-link')
-        ->toContain('href="/app/participantes" data-link data-sidebar-link')
+        ->not->toContain('href="/app/participantes" data-link data-sidebar-link')
         ->not->toContain('href="/app/cliente/novo"')
         ->not->toContain('href="/app/participante/novo"');
 
@@ -91,33 +64,6 @@ it('sidebar esconde Buscar Notas quando a busca avulsa está desabilitada', func
     $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
 
     expect($html)->not->toContain('/app/clearance/buscar');
-});
-
-it('sidebar mostra Buscar Notas quando a busca avulsa está habilitada', function () {
-    config()->set('clearance.busca_avulsa.habilitada', true);
-    $user = User::factory()->trialAtivo()->create();
-
-    $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
-
-    expect($html)->toContain('\\/app\\/clearance\\/buscar');
-});
-
-it('Consultas é grupo com as telas do assunto', function () {
-    $sidebar = sidebarDe(User::factory()->trialAtivo()->create());
-    $hrefs = grupoProdutoHrefs($sidebar, 'consultas');
-
-    expect($sidebar)->toContain('popovertarget="sidebar-grupo-consultas"')
-        ->not->toContain('data-sidebar-atalho');
-    expect($hrefs[0])->toBe('/app/consultas')
-        ->and($hrefs)->toContain('/app/consulta/historico')->toContain('/app/monitoramento');
-});
-
-it('gatilho do grupo nasce ativo na tela do assunto', function () {
-    $sidebar = sidebarDe(User::factory()->trialAtivo()->create(), '/app/consulta/historico');
-    $gatilho = sidebarXPath($sidebar)->query('//*[@data-grupo-produto="consultas"]//*[@data-sidebar-group-trigger]')->item(0);
-
-    expect($gatilho)->not->toBeNull()
-        ->and($gatilho->getAttribute('class'))->toContain('sidebar__group-trigger--active');
 });
 
 it('AbasConta::caminhosAtivos dá prefixos de detalhe', function () {
@@ -165,124 +111,6 @@ it('sidebar traz os elementos de scroll fade no nav', function () {
         ->toContain('sidebar__nav-fade--bottom');
 });
 
-it('Fiscal tem quatro grupos na visão contador', function () {
-    $sidebar = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'contador']]));
-
-    expect(array_column(\App\Support\AbasConta::para('fiscal'), 'label'))
-        ->toBe(['Notas', 'Importação', 'Clearance', 'Inteligência']);
-    expect(grupoProdutoHrefs($sidebar, 'notas'))->toBe(['/app/notas', '/app/notas/dashboard', '/app/catalogo'])
-        ->and(grupoProdutoHrefs($sidebar, 'importacao'))->toBe(['/app/importacao/efd', '/app/importacao/xml', '/app/importacao/historico'])
-        ->and(grupoProdutoHrefs($sidebar, 'clearance'))->toContain('/app/clearance/notas')
-        ->and(grupoProdutoHrefs($sidebar, 'inteligencia'))->toContain('/app/resumo-fiscal');
-});
-
-/**
- * Refatoração 2026-07-28 (docs/plataforma/sidebar.md): a sidebar não cabia na tela — 1037px de nav
- * contra 533px visíveis num 1440x800, com CONSULTAS (o destino mais usado) abaixo da dobra nas
- * DUAS visões. Os testes abaixo cravam a estrutura que resolveu isso.
- */
-it('CONTENCIOSO morreu e o painel de consulta aparece uma única vez na sidebar', function () {
-    $advogado = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]);
-    $contador = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'contador']]);
-
-    foreach ([$advogado, $contador] as $user) {
-        $sidebar = sidebarDe($user);
-
-        expect($sidebar)->not->toContain('CONTENCIOSO')
-            // era duplicação de rótulo, não de destino: as duas seções apontavam pro mesmo href
-            ->and(substr_count($sidebar, 'href="/app/consultas"'))->toBe(1);
-    }
-});
-
-it('Processos é grupo e absorve Acervo, Vigilância e Prazos', function () {
-    $sidebar = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]));
-
-    expect(grupoProdutoHrefs($sidebar, 'processos'))
-        ->toBe(['/app/processos', '/app/processos/acervo', '/app/vigilancia', '/app/prazos'])
-        ->and(substr_count($sidebar, 'href="/app/prazos"'))->toBe(1)
-        ->and(substr_count($sidebar, 'href="/app/vigilancia"'))->toBe(1);
-    $soltos = sidebarXPath($sidebar)->query('//a[@data-sidebar-link and (@href="/app/oab" or @href="/app/calculos")]');
-    expect($soltos->length)->toBe(2);
-});
-
-it('Cálculos e OAB são exclusivos do menu de advogado', function () {
-    foreach (['advogado', 'contador', 'imobiliaria'] as $visao) {
-        $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]);
-        $sidebar = sidebarDe($user);
-        expect(str_contains(sidebarSectionTag($sidebar, 'direito'), 'hidden'))->toBe($visao !== 'advogado');
-        expect($sidebar)->toContain('href="/app/calculos"')->toContain('href="/app/oab"')
-            ->toContain('data-active-paths="/app/atualizacao-judicial,/app/custo-processo,/app/calculo-judicial"');
-    }
-});
-
-it('menu tem grupos discretos e mantém destinos da conta no rodapé', function () {
-    $sidebar = sidebarDe(User::factory()->trialAtivo()->create());
-    $nav = substr($sidebar, strpos($sidebar, '<nav'), strpos($sidebar, '</nav>') - strpos($sidebar, '<nav'));
-    expect($nav)->toContain('sidebar__block-heading')->toContain('Organização')->not->toContain('href="/app/status"')
-        ->not->toContain('href="/app/apis"')->not->toContain('href="/app/minha-empresa"')
-        ->not->toContain('href="/app/bens"');
-    // A API saiu do rodapé em 18/10/2026: vive no portal próprio (PortalApi), fora da sidebar.
-    foreach (['/app/status', '/app/minha-empresa'] as $rota) {
-        expect(substr($sidebar, strpos($sidebar, 'sidebar__user-menu')))->toContain('href="'.$rota.'"');
-    }
-});
-
-it('visões escondem seções de outros verticais sem remover destinos do DOM', function () {
-    foreach (['advogado', 'imobiliaria', 'contador'] as $visao) {
-        $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]);
-        $sidebar = sidebarDe($user);
-        expect($sidebar)->not->toContain('sidebar__section--collapsible')
-            ->toContain('href="/app/notas"')->toContain('href="/app/processos"');
-        $destinos = array_column(\App\Support\PaletteRegistry::build($user), 'href');
-        expect($destinos)->toContain('/app/participantes', '/app/importacao/efd', '/app/processos/acervo');
-        foreach (User::secoesAbertasPara($visao) as $chave => $visivel) {
-            $tag = sidebarSectionTag($sidebar, $chave);
-            expect($tag)->not->toBe('');
-            expect(str_contains($tag, 'hidden'))->toBe(! $visivel);
-        }
-    }
-});
-
-it('mostra só a visão atual e abre opções pela engrenagem fora do nav', function () {
-    $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]);
-    $sidebar = sidebarDe($user);
-    expect(substr_count($sidebar, 'data-vision-current'))->toBe(1)
-        ->and($sidebar)->toContain('data-vision-toggle aria-expanded="false"')
-        ->toContain('data-sidebar-visao hidden')
-        ->toContain('data-visao="advogado"')->toContain('data-visao="imobiliaria"')->toContain('data-visao="contador"');
-    expect(strpos($sidebar, 'data-vision-current'))->toBeLessThan(strpos($sidebar, 'sidebar__nav-wrap'));
-});
-
-it('prioriza advogado antes de contador no seletor de visão', function () {
-    $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]);
-    $sidebar = sidebarDe($user);
-
-    $faixaIni = strpos($sidebar, 'sidebar__vision-popover');
-    $faixa = substr($sidebar, $faixaIni, strpos($sidebar, '</form>', $faixaIni) - $faixaIni);
-
-    expect(strpos($faixa, 'data-visao="advogado"'))
-        ->toBeLessThan(strpos($faixa, 'data-visao="contador"'));
-});
-
-it('a visão ativa é a única marcada, e o bloco antigo do menu do usuário sumiu', function () {
-    foreach (['contador', 'advogado', 'imobiliaria'] as $visao) {
-        $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]);
-        $sidebar = sidebarDe($user);
-
-        $faixaIni = strpos($sidebar, 'sidebar__vision-popover');
-        $faixa = substr($sidebar, $faixaIni, strpos($sidebar, '</form>', $faixaIni) - $faixaIni);
-        $ativo = substr($faixa, strpos($faixa, 'data-visao="'.$visao.'"'), 200);
-
-        expect($ativo)->toContain('aria-pressed="true"')
-            ->not->toContain('sidebar__visao-btn');
-
-        // Dois controles pro mesmo estado divergem: o rodapé não pode ter uma segunda cópia.
-        $rodape = substr($sidebar, strpos($sidebar, 'sidebar__user-menu'));
-        expect($rodape)->not->toContain('>Visão<')
-            ->not->toContain('name="visao"');
-    }
-});
-
 it('salvar visão por AJAX devolve quais seções ficam abertas', function () {
     $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'contador']]);
 
@@ -298,33 +126,6 @@ it('salvar visão por AJAX devolve quais seções ficam abertas', function () {
     actingAs($user)->postJson('/app/visao', ['visao' => 'contador'])
         ->assertOk()
         ->assertJson(['secoes' => ['fiscal' => true, 'direito' => false]]);
-});
-
-/**
- * A troca precisa ser instantânea: esperar o POST voltar pra marcar o chip fazia a faixa parecer
- * travada. O JS pinta no clique lendo `data-secoes` do próprio chip — se o atributo sumir do
- * blade, a troca volta a depender do roundtrip em silêncio.
- */
-it('cada chip carrega o empacotamento da sua visão, pra troca não esperar o POST', function () {
-    $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'contador']]);
-    $sidebar = sidebarDe($user);
-
-    $faixaIni = strpos($sidebar, 'sidebar__vision-popover');
-    $faixa = substr($sidebar, $faixaIni, strpos($sidebar, '</form>', $faixaIni) - $faixaIni);
-
-    foreach (User::VISOES as $visao) {
-        $chip = substr($faixa, strpos($faixa, 'data-visao="'.$visao.'"'));
-        $chip = substr($chip, 0, strpos($chip, '</button>'));
-
-        // Mesma fonte da resposta AJAX (User::secoesAbertasPara): o JS não guarda cópia da regra.
-        expect($chip)->toContain(e(json_encode(User::secoesAbertasPara($visao))));
-    }
-
-    // O que o chip promete tem de ser o que o POST confirma — divergir aqui pinta a seção
-    // errada por um instante e depois corrige, que é pior que a lentidão original.
-    actingAs($user)->postJson('/app/visao', ['visao' => 'advogado'])
-        ->assertOk()
-        ->assertJson(['secoes' => User::secoesAbertasPara('advogado')]);
 });
 
 it('Alertas não vive mais na sidebar: o sino é da topbar', function () {
@@ -345,26 +146,6 @@ it('Arquivos encerra o menu principal e Status fica no rodapé', function () {
     $sidebar = sidebarDe(User::factory()->trialAtivo()->create());
     expect(strpos($sidebar, 'href="/app/arquivos"'))->toBeLessThan(strpos($sidebar, '</nav>'))
         ->and(strpos($sidebar, 'href="/app/status"'))->toBeGreaterThan(strpos($sidebar, '</nav>'));
-});
-
-it('rota fiscal permanece acessível sem revelar FISCAL ao advogado', function () {
-    $advogado = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]);
-
-    $sidebar = sidebarDe($advogado, '/app/clearance/dashboard');
-    $secao = sidebarSectionTag($sidebar, 'fiscal');
-
-    // `data-auto-open` entrega o controle pro setActiveLink: fecha quando o ativo sair daqui.
-    expect($secao)->toContain('hidden')->not->toContain('data-auto-open');
-});
-
-it('rota processual permanece acessível sem revelar DIREITO fora da visão', function () {
-    foreach (['contador', 'imobiliaria'] as $visao) {
-        $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]);
-        $sidebar = sidebarDe($user, '/app/processos/acervo');
-        $secao = sidebarSectionTag($sidebar, 'direito');
-
-        expect($secao)->toContain('hidden')->not->toContain('data-auto-open');
-    }
 });
 
 it('Inteligência Fiscal conserva seus cinco destinos na navegação interna', function () {
@@ -526,39 +307,6 @@ it('renderiza a sidebar como pegada + painel e preserva o controle do drawer mob
         ->not->toContain('sidebar-collapsed');
 });
 
-/**
- * No rail o chip ativo mostra ÍCONE, não a inicial: em 40px úteis "Advogado" vira "Adv…" e um
- * "A" solto não diz nada a quem abriu o produto hoje. Um ícone por visão, e nenhum no header
- * (lá o rótulo cabe por extenso).
- */
-it('dá um ícone a cada visão na faixa da sidebar, e nenhum no header', function () {
-    $user = User::factory()->trialAtivo()->create();
-
-    // O seletor no header só existe no painel (`?painel=1`); `/app/dashboard` é o Início desde 12/10/2026.
-    $html = actingAs($user)->get('/app/dashboard?painel=1')->assertOk()->getContent();
-    $sidebar = sidebarHtml($html);
-
-    // 3 visões = 3 ícones dentro do <aside>.
-    expect(substr_count($sidebar, 'data-vision-current'))->toBe(1)
-        ->and($sidebar)->not->toContain('data-inicial');
-
-    // O seletor do header é o MESMO componente e não pode herdar o ícone.
-    $header = substr($html, strpos($html, '</aside>'));
-    expect($header)->toContain('visao-chip')
-        ->not->toContain('sidebar__visao-icone');
-});
-
-/**
- * No rail o título da seção some por opacidade e sobraria um vão de 24px — e, na seção
- * `<details>`, um chevron sozinho sem dizer de quê. A sigla ocupa esse vão. `short` existe
- * porque as 3 primeiras letras nem sempre servem: "PAINEL" viraria "PAI".
- */
-/**
- * O rail NÃO representa a seção (2026-08-16). Passou por sigla de 3 letras (PNL/CNS/DIR/FIS/CAD)
- * e por ícone sólido de 15px; as duas saíram porque precisavam entrar e sair de cena durante a
- * mudança de largura, e isso lia como um segundo movimento disputando com o painel. Quem orienta
- * no rail é a coluna de ícones dos ITENS.
- */
 it('não representa a seção no rail — nem sigla, nem ícone', function () {
     $user = User::factory()->trialAtivo()->create();
 
@@ -690,23 +438,6 @@ it('a ficha do cliente leva aos participantes dele', function () {
     actingAs($user)->get('/app/participantes?cliente='.$cliente->id)->assertOk();
 });
 
-it('mostra exatamente os destinos diários de cada visão na ordem', function () {
-    config(['busca_bens.publica' => true, 'busca_bens.acervo_publico' => true, 'relatorios.liberado_para' => 'todos']);
-    // Link direto = href; grupo flyout = alvo do popover (o gatilho é botão, não navega).
-    $topo = ['/app/dashboard', '/app/assistente', 'sidebar-grupo-consultas', '/app/investigacao', 'sidebar-grupo-relatorios'];
-    $organizacao = ['/app/mensagens', '/app/tarefas', '/app/perfil/equipe', '/app/clientes', '/app/participantes', '/app/arquivos'];
-    $esperados = [
-        'advogado' => [...$topo, '/app/bens', 'sidebar-grupo-processos', '/app/oab', '/app/calculos', ...$organizacao],
-        'imobiliaria' => [...$topo, '/app/bens', 'sidebar-grupo-processos', ...$organizacao],
-        'contador' => [...$topo, 'sidebar-grupo-notas-fiscais', 'sidebar-grupo-importacao', 'sidebar-grupo-clearance', 'sidebar-grupo-inteligencia', ...$organizacao],
-    ];
-    foreach ($esperados as $visao => $destinos) {
-        $html = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]));
-        $alvos = sidebarXPath($html)->query('//nav//*[((self::a and @data-sidebar-link) or @data-sidebar-group-trigger) and not(ancestor::*[@hidden])]');
-        expect(array_map(fn ($n) => $n->getAttribute('href') ?: $n->getAttribute('popovertarget'), iterator_to_array($alvos)))->toBe($destinos);
-    }
-});
-
 it('abas fiscais respeitam módulos e dão uma entrada válida ao acesso restrito', function () {
     $contexto = Mockery::mock(\App\Support\AccountContext::class);
     $contexto->shouldReceive('permits')->andReturnUsing(fn ($modulo) => $modulo === 'consultas');
@@ -715,17 +446,6 @@ it('abas fiscais respeitam módulos e dão uma entrada válida ao acesso restrit
         ['id' => 'inteligencia', 'label' => 'Inteligência', 'href' => '/app/score-risco'],
     ]);
     expect(\App\Support\AbasConta::para('notas'))->toBe([]);
-});
-
-/** A faixa de abas sob a topbar saiu em 2026-11-26: as telas do assunto ficam no grupo da sidebar. */
-it('telas do produto não têm mais faixa de abas', function () {
-    config(['relatorios.liberado_para' => 'todos']);
-    $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'contador']]);
-    foreach (['/app/consultas', '/app/consulta/historico', '/app/processos', '/app/prazos', '/app/notas', '/app/clearance/dashboard', '/app/relatorios/historico'] as $rota) {
-        foreach ([[], ['X-Requested-With' => 'XMLHttpRequest']] as $cabecalhos) {
-            expect(actingAs($user)->get($rota, $cabecalhos)->assertOk()->getContent())->not->toContain('data-abas-produto');
-        }
-    }
 });
 
 it('Investigação some do menu quando a janela do canvas está fechada', function () {
@@ -737,24 +457,6 @@ it('Investigação some do menu quando a janela do canvas está fechada', functi
     foreach (['advogado', 'imobiliaria', 'contador'] as $visao) {
         $sidebar = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]));
         expect($sidebar)->toContain('href="/app/investigacao"');
-    }
-});
-
-it('Bens aparece só para advogado e imobiliária, e só com o acervo aberto ao ator', function () {
-    config(['busca_bens.publica' => true, 'busca_bens.acervo_publico' => false]);
-    $fechado = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'advogado']]));
-    expect($fechado)->not->toContain('href="/app/bens"');
-
-    // Admin enxerga o acervo com a janela pública fechada — o item segue o mesmo gate.
-    $admin = sidebarDe(User::factory()->trialAtivo()->create(['is_admin' => true, 'dashboard_prefs' => ['visao' => 'advogado']]));
-    expect($admin)->toMatch('#<[^>]+data-sidebar-visoes="advogado imobiliaria"[^>]*>\s*<a[^>]+href="/app/bens"#');
-
-    config(['busca_bens.acervo_publico' => true]);
-    foreach (['advogado' => false, 'imobiliaria' => false, 'contador' => true] as $visao => $escondido) {
-        $sidebar = sidebarDe(User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]));
-        preg_match('#<div([^>]*)data-sidebar-visoes="advogado imobiliaria"([^>]*)>\s*<a[^>]+href="/app/bens"#', $sidebar, $m);
-        expect($m)->not->toBeEmpty()
-            ->and(str_contains($m[1].$m[2], 'hidden'))->toBe($escondido);
     }
 });
 
@@ -781,4 +483,34 @@ it('sem Popover API os grupos viram lista aberta e o JS não usa :popover-open s
         $antes = substr($js, max(0, $pos - 400), 400);
         expect($antes)->toContain('suportaPopover');
     }
+});
+
+it('mostra as mesmas ferramentas diárias em todas as visões', function (string $visao) {
+    config(['busca_bens.publica' => true]);
+    $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]);
+    $sidebar = sidebarDe($user);
+    $links = sidebarXPath($sidebar)->query('//nav//a[@data-sidebar-link]');
+    expect(array_map(fn ($link) => $link->getAttribute('href'), iterator_to_array($links)))->toBe([
+        '/app/dashboard', '/app/consultas', '/app/investigacao', '/app/relatorios', '/app/consulta/historico',
+        '/app/assistente', '/app/processos', '/app/oab', '/app/calculos', '/app/tarefas',
+        '/app/mensagens', '/app/clientes', '/app/arquivos', '/app/perfil/equipe',
+    ]);
+    expect($sidebar)->not->toContain('data-sidebar-visao', 'data-grupo-produto');
+})->with(['advogado', 'contador', 'imobiliaria']);
+
+it('reúne monitoramento e acervos em abas nas listagens', function () {
+    config(['busca_bens.publica' => true, 'busca_bens.acervo_publico' => true]);
+    $this->actingAs(User::factory()->trialAtivo()->create());
+    foreach (['/app/consulta/historico' => '/app/monitoramento', '/app/investigacao' => '/app/bens',
+        '/app/processos' => '/app/processos/acervo', '/app/clientes' => '/app/participantes'] as $rota => $aba) {
+        $this->get($rota, ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()
+            ->assertSee('data-abas-faixa', false)->assertSee('href="'.$aba.'" data-link data-no-active', false);
+    }
+});
+
+it('orienta o cliente nos favoritos fiscais e mantém o acesso administrativo', function () {
+    $this->actingAs(User::factory()->create());
+    $this->get('/app/notas')->assertRedirect('/app/dashboard')->assertSessionHas('aviso_fiscal');
+    $this->getJson('/app/notas')->assertGone();
+    $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/app/notas')->assertOk();
 });
