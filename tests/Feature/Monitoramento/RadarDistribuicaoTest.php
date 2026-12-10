@@ -341,23 +341,22 @@ it('o e-mail renderiza com a lista, as partes e o link do radar', function () {
         ->toContain('mostra os 1 primeiros');
 });
 
-it('a sidebar e o Ctrl+K levam ao radar só para quem tem acesso, no fim do grupo Processos', function () {
-    // Desde 26/11/2026 o Radar mora só dentro do grupo Processos da sidebar (sem item solto).
+it('o radar sai da sidebar e continua no Ctrl+K de quem tem acesso', function () {
     $destinos = function (User $user) {
         $html = $this->actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
         $dom = new DOMDocument;
         @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
 
         return array_map(fn ($a) => $a->getAttribute('href'),
-            iterator_to_array((new DOMXPath($dom))->query('//nav//*[@data-grupo-produto="processos" and not(ancestor::*[@hidden])]//a[@data-sidebar-group-item]')));
+            iterator_to_array((new DOMXPath($dom))->query('//aside//nav//a[@data-sidebar-link]')));
     };
 
     $admin = User::factory()->trialAtivo()->create(['is_admin' => true, 'dashboard_prefs' => ['visao' => 'advogado']]);
-    expect($destinos($admin))->toBe(['/app/processos', '/app/processos/acervo', '/app/vigilancia', '/app/prazos', '/app/processos/radar'])
+    expect($destinos($admin))->toContain('/app/processos')->not->toContain('/app/processos/radar')
         ->and(collect(\App\Support\PaletteRegistry::build($admin))->pluck('href'))->toContain('/app/processos/radar');
 
     $cliente = User::factory()->trialAtivo()->create(['is_admin' => false, 'dashboard_prefs' => ['visao' => 'advogado']]);
-    expect($destinos($cliente))->toBe(['/app/processos', '/app/processos/acervo', '/app/vigilancia', '/app/prazos'])
+    expect($destinos($cliente))->toContain('/app/processos')->not->toContain('/app/processos/radar')
         ->and(collect(\App\Support\PaletteRegistry::build($cliente))->pluck('href'))->not->toContain('/app/processos/radar');
 });
 

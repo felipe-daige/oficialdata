@@ -97,7 +97,7 @@ try {
         await page.locator('.rel-hero [data-rel-inicial]').click();
         await settled();
         assert.equal(new URL(page.url()).pathname, '/app/relatorios/historico');
-        assert.equal(await page.locator('.sidebar [data-grupo-produto="relatorios"] [data-sidebar-group-item][aria-current="page"]').textContent().then(s => s.trim()), 'Histórico');
+        assert.equal(await page.locator('[data-abas-faixa] [aria-current="page"]').textContent().then(s => s.trim()), 'Histórico');
         assert.equal(await page.locator('#rel-hist-busca').isVisible(), true);
         assert.equal(await page.locator('.rel-tabela a').filter({ hasText: 'Baixar PDF' }).count(), 1);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'Histórico transbordou');

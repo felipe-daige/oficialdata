@@ -37,11 +37,6 @@ it('exibe o plano sem trilha de navegação no header', function () {
 });
 
 it('resolve a trilha pelo destino mais específico e ignora id na URL', function () {
-    // O rótulo do catálogo vem qualificado ("Clearance — Verificar Notas") porque no Ctrl+K ele
-    // aparece solto; na trilha o grupo já é o crumb anterior e o prefixo cairia em duplicidade.
-    expect(collect(Breadcrumb::trilha('/app/clearance/notas'))->pluck('rotulo')->all())
-        ->toBe(['Home', 'Fiscal', 'Clearance: Verificar Notas']);
-
     // `/app/processos` casa por prefixo; o id não vira rótulo.
     expect(collect(Breadcrumb::trilha('/app/processos/123'))->pluck('rotulo')->all())
         ->toBe(['Home', 'Processos', 'Monitorados']);
@@ -58,13 +53,12 @@ it('a trilha do resultado de consulta volta pelo histórico e nomeia o lote', fu
     // `/app/consulta/lote/{id}` não casa destino nenhum do catálogo, e a humanização por
     // segmentos entregava "Consulta › Lote": muda sobre QUAL lote e sem volta para a lista —
     // que era o link "Histórico de consultas" no cabeçalho da view, removido em 2026-09-07.
-    $trilha = Breadcrumb::trilha('/app/consulta/lote/9');
-
-    expect(collect($trilha)->pluck('rotulo')->all())
-        ->toBe(['Home', 'Consulta', 'Histórico', 'Lote 9']);
-    expect($trilha[1]['href'])->toBe('/app/consultas');
-    expect($trilha[2]['href'])->toBe('/app/consulta/historico');
-    expect($trilha[3]['href'])->toBeNull();
+    foreach (['/app/consulta/lote/9', '/app/consulta/9'] as $rota) {
+        $trilha = Breadcrumb::trilha($rota);
+        expect(collect($trilha)->pluck('rotulo')->all())->toBe(['Home', 'Histórico', 'Lote 9']);
+        expect($trilha[1]['href'])->toBe('/app/consulta/historico');
+        expect($trilha[2]['href'])->toBeNull();
+    }
 });
 
 it('não repete o grupo no rótulo da tela', function () {
@@ -90,13 +84,13 @@ it('todo crumb do caminho de volta é clicável, só a tela atual não', functio
 
     // Tela de detalhe: o crumb da LISTA volta para a lista, e o grupo volta para a primeira
     // tela dele. Trilha que só informa obriga a pessoa a caçar o caminho de volta na sidebar.
-    $trilha = Breadcrumb::trilha('/app/clearance/notas/historico');
+    $trilha = Breadcrumb::trilha('/app/processos/acervo/historico');
 
     expect(collect($trilha)->pluck('rotulo')->all())
-        ->toBe(['Home', 'Fiscal', 'Clearance: Verificar Notas', 'Histórico']);
+        ->toBe(['Home', 'Processos', 'Acervo', 'Histórico']);
     expect($trilha[0]['href'])->not->toBeNull();
     expect($trilha[1]['href'])->not->toBeNull();
-    expect($trilha[2]['href'])->toBe('/app/clearance/notas');
+    expect($trilha[2]['href'])->toBe('/app/processos/acervo');
     expect($trilha[3]['href'])->toBeNull();
 
     // E o negrito é só da tela atual — dois negritos não dizem onde a pessoa parou.

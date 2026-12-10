@@ -1,7 +1,6 @@
 @php
     $perfilCnpj = $perfilCnpj ?? [];
     $isCpf = (bool) ($perfilCnpj['is_cpf'] ?? false);
-    $fiscalPerfil = $perfilCnpj['fiscal'] ?? null;
 @endphp
 
 <div class="space-y-4 sm:space-y-6 min-w-0" data-cockpit-profile-flow data-perfil-cnpj-flow>
