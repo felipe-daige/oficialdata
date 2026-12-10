@@ -35,17 +35,6 @@ it('descobre referência e catálogo pelo sitemap e pelo resumo textual', functi
         ->assertSee('nenhum saldo é concedido', false);
 });
 
-it('mantém a identidade do editor e o link institucional nos artigos', function () {
-    $response = get('/conteudos/checklist-de-revisao-da-efd-antes-da-entrega')->assertOk()
-        ->assertSee('href="/sobre"', false);
-    preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $response->getContent(), $matches);
-    $schemas = collect($matches[1])->map(fn ($json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
-    $article = $schemas->firstWhere('@type', 'Article');
-    expect($article['publisher']['@id'])->toBe(Marca::url('/#organization'))
-        ->and($article['author']['url'])->toBe(Marca::url('/sobre'))
-        ->and($schemas->where('@type', 'Organization'))->toHaveCount(1);
-});
-
 // Blade 12 tem a diretiva @context: a string '@context' dentro de {!! json_encode(...) !!} virava
 // código PHP como CHAVE do JSON, que continuava decodificando — só o @context sumia, e com ele
 // todo o JSON-LD do site deixava de valer para o Google. Nas views a chave se escreve '@@context'.
@@ -59,7 +48,7 @@ it('publica todo bloco JSON-LD com @context de schema.org', function (string $ur
         expect($schema)->toHaveKey('@context', 'https://schema.org')
             ->and(array_filter(array_keys($schema), fn ($k) => str_contains((string) $k, '<?php')))->toBeEmpty();
     }
-})->with(['/', '/sobre', '/precos', '/duvidas', '/solucoes/consultas', '/advocacia', '/conteudos', '/consulta']);
+})->with(['/', '/sobre', '/precos', '/solucoes/imoveis', '/advocacia', '/imobiliarias', '/consulta']);
 
 it('declara a grafia separada da marca como nome alternativo do site', function () {
     preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', get('/')->getContent(), $matches);
@@ -70,6 +59,7 @@ it('declara a grafia separada da marca como nome alternativo do site', function 
     get('/sobre')->assertSee('também aparece escrito como Oficial Data');
 });
 
+// Só a vitrine do cartório tem página própria desde 10/12/2026.
 it('mantém catálogo público, sitemap, resumo para IAs e schema em acordo', function (string $slug) {
     $produto = \App\Support\Landing\FerramentasPublicas::all()[$slug];
     $url = Marca::url('/solucoes/'.$slug);
@@ -80,12 +70,13 @@ it('mantém catálogo público, sitemap, resumo para IAs e schema em acordo', fu
     $schemas = collect($matches[1])->map(fn ($json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
     expect($schemas->firstWhere('@type', 'Service')['description'])->toContain($produto['nota'])
         ->and($schemas->firstWhere('@type', 'SoftwareApplication')['featureList'])->toContain($produto['nome'].': '.$produto['resumo'].' '.$produto['nota']);
-})->with(\App\Support\Landing\FerramentasPublicas::SLUGS);
+})->with(['imoveis']);
 
 it('explica o acesso restrito dos novos relatórios e as tarefas já entregues', function () {
-    get('/solucoes/relatorios')->assertOk()->assertSee('restritos ao administrador')->assertSee('sem contratação geral');
-    get('/solucoes/escritorio')->assertOk()->assertSee('Tarefas e revisão')->assertSee('Chat e conversas da equipe');
-    get('/')->assertOk()->assertDontSee('Expansão planejada: tarefas')->assertSee('href="'.route('solucoes.ferramenta', ['ferramenta' => 'relatorios']).'"', false);
+    // As páginas de relatórios e de escritório viraram 301 (10/12/2026); o aviso segue no resumo para IAs.
+    get('/llms.txt')->assertOk()->assertSee('restritos ao administrador')->assertSee('sem contratação geral')
+        ->assertSee('Tarefas, revisão de entregas, conversas e chat interno da equipe já estão implementados');
+    get('/')->assertOk()->assertDontSee('Expansão planejada: tarefas');
 });
 
 it('oferece atalhos de equipe e filtra relatórios pela autorização do ator', function (bool $admin) {
@@ -103,14 +94,3 @@ it('oferece atalhos de equipe e filtra relatórios pela autorização do ator', 
         expect($html)->not->toContain('href="/app/relatorios"');
     }
 })->with([true, false]);
-
-it('liga a ferramenta de relatórios à página própria de relatórios', function () {
-    $url = route('solucoes.ferramenta', ['ferramenta' => 'relatorios']);
-    $home = get('/')->assertOk()->getContent();
-    $dom = new DOMDocument;
-    @$dom->loadHTML('<?xml encoding="UTF-8">'.$home);
-    $xpath = new DOMXPath($dom);
-    // Desde 09/12/2026 a home não tem a seção de ferramentas: o link mora no rodapé.
-    expect($xpath->query('//footer//a[@href="'.$url.'"]')->length)->toBe(1);
-    get('/solucoes/relatorios')->assertOk()->assertSee('PRÉVIA ILUSTRATIVA')->assertSee('ainda não estão liberados para contratação geral');
-});

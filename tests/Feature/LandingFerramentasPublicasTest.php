@@ -5,34 +5,50 @@ use App\Support\Marca;
 
 use function Pest\Laravel\get;
 
-it('abre cada ferramenta sem login com canonical e recursos acessíveis', function (string $slug) {
-    $produto = FerramentasPublicas::all()[$slug];
-    $response = get('/solucoes/'.$slug)->assertOk()
-        ->assertSee(Marca::url('/solucoes/'.$slug), false)
-        ->assertSee(match ($slug) {
-            'consultas' => 'Decida com mais segurança.',
-            'monitoramento' => 'O contexto acompanha.',
-            default => $produto['titulo'],
-        })
-        ->assertSee(route('signup'), false);
+// Desde 10/12/2026 a vitrine do cartório é a única página de ferramenta no ar; as outras sete passam
+// para a página por público mais próxima.
+it('abre a vitrine do cartório sem login com canonical e as seções', function () {
+    $produto = FerramentasPublicas::all()['imoveis'];
+    $response = get('/solucoes/imoveis')->assertOk()
+        ->assertSee(Marca::url('/solucoes/imoveis'), false)
+        ->assertSee($produto['titulo'])
+        ->assertSee(route('signup'), false)
+        ->assertDontSee('Continue explorando a plataforma');
 
     foreach ($produto['opcoes'] as [$ancora, $rotulo]) {
         $response->assertSee('id="'.$ancora.'"', false)->assertSee($rotulo);
     }
-})->with(FerramentasPublicas::SLUGS);
+});
 
-it('oferece destinos públicos para as ferramentas da rotina', function () {
+it('passa cada ferramenta antiga para a página mais próxima', function (string $slug, string $destino) {
+    get('/solucoes/'.$slug)->assertStatus(301)->assertRedirect($destino);
+})->with([
+    ['consultas', '/'],
+    ['investigacao', '/'],
+    ['relatorios', '/'],
+    ['calculadoras', '/advocacia'],
+    ['monitoramento', '/advocacia'],
+    ['escritorio', '/advocacia'],
+    ['fiscal', '/solucoes/contadores'],
+]);
+
+it('cobre com 301 toda ferramenta do catálogo que não tem mais página', function () {
+    foreach (array_diff(FerramentasPublicas::SLUGS, ['imoveis']) as $slug) {
+        expect(get('/solucoes/'.$slug)->getStatusCode())->toBe(301, $slug);
+    }
+});
+
+it('liga só a vitrine do cartório no rodapé e no sitemap', function () {
     $home = get('/')->assertOk();
     $sitemap = get('/sitemap.xml')->assertOk();
 
-    foreach (FerramentasPublicas::all() as $slug => $produto) {
-        $url = route('solucoes.ferramenta', ['ferramenta' => $slug]);
-        $home->assertSee($url, false);
-        $sitemap->assertSee(Marca::url('/solucoes/'.$slug), false);
-    }
+    $home->assertSee(route('solucoes.ferramenta', ['ferramenta' => 'imoveis']), false);
+    $sitemap->assertSee(Marca::url('/solucoes/imoveis').'</loc>', false);
 
-    // Home "Investigação" (09/12/2026): as ferramentas saíram da vitrine e moram no rodapé.
-    $home->assertDontSee('Ferramentas para o dia a dia');
+    foreach (array_diff(FerramentasPublicas::SLUGS, ['imoveis']) as $slug) {
+        $home->assertDontSee('/solucoes/'.$slug.'"', false);
+        $sitemap->assertDontSee(Marca::url('/solucoes/'.$slug).'</loc>', false);
+    }
 });
 
 it('recusa slugs desconhecidos sem prejudicar as páginas por profissão', function () {

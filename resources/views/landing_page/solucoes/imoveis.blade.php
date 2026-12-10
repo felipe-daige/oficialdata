@@ -37,7 +37,7 @@
     <section class="od-product-hero">
         <div class="od-shell od-product-hero__grid">
             <div>
-                <a class="od-flow-hero__more" href="{{ url('/inicio') }}">← Página inicial</a>
+                <a class="od-flow-hero__more" href="{{ url('/') }}">← Página inicial</a>
                 <p class="od-flow-hero__eyebrow">{{ $produto['nome'] }}</p>
                 <h1>{{ $produto['titulo'] }}</h1>
                 <p class="od-product-lead">{{ $produto['resumo'] }}</p>
@@ -88,12 +88,6 @@
             </div>
         </section>
     </div>
-    <section class="od-section od-section--muted">
-        <div class="od-shell">
-            <h2 class="od-product-heading">Continue explorando a plataforma</h2>
-            @include('landing_page.partials.ferramentas-cards', ['exceto' => $slug])
-        </div>
-    </section>
 </div>
 
 @include('landing_page.partials.modal-catalogo', [

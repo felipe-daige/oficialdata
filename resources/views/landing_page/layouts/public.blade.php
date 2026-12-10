@@ -16,7 +16,6 @@
             in_array(($initialView ?? ''), ['paginas.inicio', 'paginas.publico'], true) => 'home-ao-vivo',
             str_starts_with(($initialView ?? ''), 'solucoes.') => 'solucoes',
             ($initialView ?? '') === 'paginas.precos' => 'precos',
-            str_starts_with(($initialView ?? ''), 'blog.') => 'conteudos',
             ($initialView ?? '') === 'auth.login' => 'login',
             ($initialView ?? '') === 'auth.criar-conta' => 'criar-conta',
             ($initialView ?? '') === 'auth.agendar' => 'agendar',

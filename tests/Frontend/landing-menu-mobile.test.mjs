@@ -86,8 +86,8 @@ try {
                 await menu.locator('[data-theme-toggle]').click();
                 await menu.locator('.lp-header-mobile-scroll').evaluate(e => e.scrollTop = 0);
                 await page.screenshot({path: `${out}${width}-${theme}-open.png`});
-                await menu.locator('summary').click();
-                assert.equal(await menu.getByText('Para advogados', {exact: true}).isVisible(), true);
+                // Desde 10/12/2026 o menu mobile lista as quatro páginas por público, sem o bloco de perfis.
+                assert.equal(await menu.getByText('Advocacia', {exact: true}).isVisible(), true);
                 await menu.locator('.lp-header-mobile-scroll').evaluate(e => e.scrollTop = e.scrollHeight);
                 assert.deepEqual(await box(cta), ctaBox);
                 await page.screenshot({path: `${out}${width}-${theme}-profiles.png`});
@@ -98,11 +98,11 @@ try {
                 assert.equal(await burger.evaluate(e => e === document.activeElement), true);
                 assert.ok(Math.abs(await page.evaluate(() => scrollY) - scrollBefore) < 2);
                 await burger.click();
-                await menu.getByText('Consultas', {exact: true}).click();
-                await page.waitForURL('**/solucoes/consultas');
+                await menu.getByText('Advocacia', {exact: true}).click();
+                await page.waitForURL('**/advocacia');
                 assert.equal(await page.locator('#mobile-menu').isVisible(), false);
                 await page.locator('#mobile-menu-btn').click();
-                assert.equal(await page.locator('.lp-header-mobile-tile[aria-current="page"]').innerText(), 'Consultas');
+                assert.equal(await page.locator('.lp-header-mobile-tile[aria-current="page"]').innerText(), 'Advocacia');
                 await page.setViewportSize({width: 1440, height: 900});
                 assert.equal(await page.locator('#mobile-menu-btn').getAttribute('aria-expanded'), 'false');
                 assert.equal(await page.evaluate(() => document.body.classList.contains('overflow-hidden')), false);

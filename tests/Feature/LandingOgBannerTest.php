@@ -16,7 +16,7 @@ it('publica o banner horizontal nos metadados sociais da landing', function () {
         ->and($dimensions[1])->toBe(1260)
         ->and($dimensions['mime'])->toBe('image/png');
 
-    foreach (['/', '/conteudos'] as $uri) {
+    foreach (['/', '/advocacia'] as $uri) {
         get($uri)
             ->assertOk()
             ->assertSee('property="og:image" content="'.$publicUrl.'"', false)

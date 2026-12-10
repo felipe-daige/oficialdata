@@ -150,6 +150,6 @@
             </article>
         @endforeach
 
-        <a class="consultas-home__catalogo descobre__catalogo" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'consultas']) }}#catalogo" data-abrir="modal-catalogo" aria-haspopup="dialog">Ver o catálogo completo <span aria-hidden="true">→</span></a>
+        <a class="consultas-home__catalogo descobre__catalogo" href="#modal-catalogo" data-abrir="modal-catalogo" aria-haspopup="dialog">Ver o catálogo completo <span aria-hidden="true">→</span></a>
     </div>
 </section>

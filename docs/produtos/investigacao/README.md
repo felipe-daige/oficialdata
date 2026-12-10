@@ -118,7 +118,7 @@ por isso a F1 saiu sem provedor novo, sem migration de dados e sem um segundo ca
 
 ## Página pública de Investigação
 
-- [x] `/solucoes/investigacao` tem view própria (`resources/views/landing_page/solucoes/investigacao.blade.php`), ligada por `LandingPageController::ferramenta`; o menu Soluções continua vindo de `FerramentasPublicas`.
+- [x] ~~`/solucoes/investigacao` tem view própria (`resources/views/landing_page/solucoes/investigacao.blade.php`)~~ Desde 10/12/2026 a URL redireciona (301) para a home, que é a vitrine da investigação; a view foi apagada.
 - [x] Mapa demonstrativo de cinco nós: empresa → sócia (QSA), empresa → telefone cadastral, telefone → titular, sócia → possível filho e CPF do titular → apontamento de imóvel. Telefone e parentesco convergem pelo mesmo CPF retornado no exemplo, nunca só pelo nome; identidade da sócia explicitamente conferida antes do aprofundamento. Bases privadas são indícios e o apontamento ONR não confirma propriedade. Painéis próprios para telefone, família, imóvel, sociedade e nota manual.
 - [x] Seleção por radios nativos funciona por teclado/toque e sem JavaScript. CSS isolado em `.od-investigacao`, na partial `_investigacao-estilos`; mapa reorganizado verticalmente no celular, mantendo texto a partir de 14 px.
 - [x] Vídeo comercial próprio, desktop/mobile, vem de `DemonstracoesPublicas`, com controles e sem autoplay. Não é o master histórico de setembro descrito ao fim deste README. Dados do exemplo e do vídeo são fictícios.

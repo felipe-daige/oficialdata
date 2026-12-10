@@ -8,7 +8,6 @@ use App\Models\LandingLead;
 use App\Models\SubscriptionPlan;
 use App\Services\PricingCatalogService;
 use App\Services\ValidacaoContabilService;
-use App\Support\Landing\DemonstracoesPublicas;
 use App\Support\Landing\HomeAoVivo;
 use App\Support\Landing\PaginasPublico;
 use App\Support\Landing\ResumoFontesPublicas;
@@ -40,7 +39,6 @@ class LandingPageController extends Controller
             'og_title' => 'Investigue antes de decidir. OficialData',
         ], [
             'verticais' => VerticaisSolucoes::all(),
-            'demonstracoes' => DemonstracoesPublicas::all(),
             'planosLanding' => $planos,
             'homeAoVivo' => HomeAoVivo::dados($catalogo, $planos),
             'totalFontes' => ResumoFontesPublicas::totalCatalogo(),
@@ -66,66 +64,26 @@ class LandingPageController extends Controller
         ]);
     }
 
+    /**
+     * Vitrine do cartório (`/solucoes/imoveis`), a única página de ferramenta que segue no ar desde 10/12/2026;
+     * as outras sete viraram 301 em `routes/web.php`.
+     */
     public function ferramenta(Request $request, string $ferramenta)
     {
         $produto = \App\Support\Landing\FerramentasPublicas::all()[$ferramenta] ?? abort(404);
 
-        if ($ferramenta === 'consultas') {
-            return $this->renderLanding($request, 'solucoes.consultas', [
-                'title' => 'Consultas de CPF, CNPJ e bens | OficialData',
-                'description' => 'Consulte dados cadastrais, certidões, processos e bens. Escolha as fontes, confira o preço e receba resultados, comprovantes e relatório em PDF.',
-                'canonical' => Marca::url('/solucoes/consultas'),
-            ], [
-                'produto' => $produto,
-                'demo' => DemonstracoesPublicas::all()['consultas'],
-                'catalogoFontes' => ResumoFontesPublicas::catalogoComDestaques(),
-                'catalogoFontesPj' => count(ResumoFontesPublicas::catalogoPublico('PJ')),
-                'catalogoFontesPf' => count(ResumoFontesPublicas::catalogoPublico('PF')),
-                'planosLanding' => SubscriptionPlan::allActive(),
-            ]);
-        }
-
-        if ($ferramenta === 'investigacao') {
-            return $this->renderLanding($request, 'solucoes.investigacao', [
-                'title' => 'Investigação de CPF e CNPJ: vínculos e bens | OficialData',
-                'description' => $produto['resumo'],
-                'canonical' => Marca::url('/solucoes/investigacao'),
-            ], ['produto' => $produto, 'demo' => DemonstracoesPublicas::all()['investigacao']]);
-        }
-
-        if ($ferramenta === 'imoveis') {
-            return $this->renderLanding($request, 'solucoes.imoveis', [
-                'title' => 'Matrícula, certidões e registro de imóveis online | OficialData',
-                'description' => $produto['resumo'],
-                'canonical' => Marca::url('/solucoes/imoveis'),
-            ], [
-                'produto' => $produto,
-                'slug' => $ferramenta,
-                'secoes' => \App\Support\Landing\ImoveisPublicos::secoes(),
-                'catalogoFontes' => ResumoFontesPublicas::catalogoPublico(),
-                'catalogoFontesPj' => count(ResumoFontesPublicas::catalogoPublico('PJ')),
-                'catalogoFontesPf' => count(ResumoFontesPublicas::catalogoPublico('PF')),
-            ]);
-        }
-
-        if ($ferramenta === 'monitoramento') {
-            return $this->renderLanding($request, 'solucoes.processos', [
-                'title' => 'Monitoramento processual por CPF, CNPJ e OAB | OficialData',
-                'description' => 'Busque processos por CPF, CNPJ, OAB ou número. Acompanhe movimentações, vigie novas ações e organize histórico, publicações e agenda nos tribunais cobertos.',
-                'canonical' => Marca::url('/solucoes/monitoramento'),
-            ], ['produto' => $produto, 'demo' => DemonstracoesPublicas::all()['processos']]);
-        }
-
-        return $this->renderLanding($request, $ferramenta === 'relatorios' ? 'solucoes.relatorios' : 'solucoes.ferramenta', [
-            'title' => match ($ferramenta) {
-                'calculadoras' => 'Cálculos judiciais e processuais com PDF | OficialData',
-                'escritorio' => 'Organização do escritório de advocacia e equipe | OficialData',
-                'relatorios' => 'Relatórios de CPF, CNPJ e processos | OficialData',
-                default => $produto['nome'].', OficialData',
-            },
+        return $this->renderLanding($request, 'solucoes.imoveis', [
+            'title' => 'Matrícula, certidões e registro de imóveis online | OficialData',
             'description' => $produto['resumo'],
-            'canonical' => Marca::url('/solucoes/'.$ferramenta),
-        ], ['produto' => $produto, 'slug' => $ferramenta]);
+            'canonical' => Marca::url('/solucoes/imoveis'),
+        ], [
+            'produto' => $produto,
+            'slug' => $ferramenta,
+            'secoes' => \App\Support\Landing\ImoveisPublicos::secoes(),
+            'catalogoFontes' => ResumoFontesPublicas::catalogoPublico(),
+            'catalogoFontesPj' => count(ResumoFontesPublicas::catalogoPublico('PJ')),
+            'catalogoFontesPf' => count(ResumoFontesPublicas::catalogoPublico('PF')),
+        ]);
     }
 
     /**
@@ -177,27 +135,6 @@ class LandingPageController extends Controller
         ], [
             'vertical' => $meta,
             'fontesPorGrupo' => ResumoFontesPublicas::porGrupo(),
-            'totalFontes' => ResumoFontesPublicas::totalCatalogo(),
-        ]);
-    }
-
-    public function duvidas(Request $request, PricingCatalogService $pricingCatalogService)
-    {
-        return $this->renderLanding($request, 'paginas.duvidas', [
-            'title' => 'Dúvidas Frequentes | OficialData',
-            'description' => 'Respostas sobre consultas, monitoramento, SPED, processos, certidões, preços em reais e segurança dos dados na OficialData.',
-            'canonical' => Marca::url().'/duvidas',
-            'og_type' => 'website',
-            'og_title' => 'Perguntas frequentes | OficialData',
-        ], [
-            // As respostas citam preço, fontes e disponibilidade de módulo: puxamos do catálogo
-            // para o FAQ não virar uma segunda fonte de verdade que envelhece sozinha.
-            'pricingData' => $pricingCatalogService->getLandingPricingData(),
-            'clearancePricing' => [
-                'batch_basic' => (ValidacaoContabilService::custoUnitarioPorTier('basico')),
-                'search' => (ClearanceController::CLEARANCE_NFE_AVULSA_CUSTO),
-                'search_enabled' => (bool) config('clearance.busca_avulsa.habilitada'),
-            ],
             'totalFontes' => ResumoFontesPublicas::totalCatalogo(),
         ]);
     }

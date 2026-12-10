@@ -57,12 +57,20 @@
 ## Ferramentas e disponibilidade
 
 @foreach (\App\Support\Landing\FerramentasPublicas::all() as $slugFerramenta => $ferramenta)
-### [{{ $ferramenta['nome'] }}]({{ $base }}/solucoes/{{ $slugFerramenta }})
+@if ($slugFerramenta === 'imoveis')
+### [{{ $ferramenta['nome'] }}]({{ $base }}/solucoes/imoveis)
+@else
+### {{ $ferramenta['nome'] }}
+@endif
 
 {{ $ferramenta['resumo'] }}
 
 @foreach ($ferramenta['opcoes'] as [$ancora, $rotulo, $titulo, $texto])
-- [{{ $rotulo }}]({{ $base }}/solucoes/{{ $slugFerramenta }}#{{ $ancora }}): {{ $texto }}
+@if ($slugFerramenta === 'imoveis')
+- [{{ $rotulo }}]({{ $base }}/solucoes/imoveis#{{ $ancora }}): {{ $texto }}
+@else
+- {{ $rotulo }}: {{ $texto }}
+@endif
 @endforeach
 
 Condições: {{ $ferramenta['nota'] }}
@@ -117,14 +125,11 @@ navegação, e sim execução de consultas autorizadas sob demanda. Fontes priva
 - [Sobre a plataforma]({{ $base }}/sobre): identificação institucional e funcionamento
 - [Consulta de CNPJ grátis]({{ $base }}/consulta): ferramenta pública sem login
 - [Catálogo de APIs]({{ $base }}/apis): origem, parâmetros e disponibilidade de integração por fonte
-- [Consultas]({{ $base }}/solucoes/consultas): consultas de pessoas, empresas e certidões
 @foreach ($publicos as $v)
 - [{{ $v['nav'] }}]({{ $base }}/{{ $v['slug'] }}): {{ $v['seo_description'] }}
 @endforeach
 - [Preços]({{ $base }}/precos): planos, preço por consulta e como o saldo é debitado
-- [Dúvidas]({{ $base }}/duvidas): perguntas frequentes sobre EFD, SPED, consultas e segurança
-- [Central de Conteúdo Fiscal]({{ $base }}/conteudos): guias e análises técnicas
-- [Conteúdos sobre EFD]({{ $base }}/conteudos/efd): trilha editorial de EFD para contadores
+- [Imóveis e cartório]({{ $base }}/solucoes/imoveis): matrícula, certidões e pedidos ao registro de imóveis
 - [Criar conta grátis]({{ $base }}/cadastro)
 - [Contato comercial]({{ $base }}/agendar)
 - [Termos de uso]({{ $base }}/termos)

@@ -94,7 +94,8 @@ test('home, dúvidas e a tela de planos logada não falam em ordinária com a fl
     $user = usuarioNoPlano('profissional');
     $texto = fn (string $html) => preg_replace('/\s+/', ' ', strip_tags(preg_replace('#<(script|style)[^>]*>.*?</\1>#s', '', $html)));
 
-    foreach (['/', '/duvidas'] as $url) {
+    // /duvidas virou as perguntas da home (10/12/2026); /precos fica no lugar dela.
+    foreach (['/', '/precos'] as $url) {
         $html = $texto($this->get($url)->assertOk()->getContent());
         expect(preg_match('/ordin[aá]ri/iu', $html))->toBe(0, $url)
             ->and(str_contains($html, 'cota mensal'))->toBeFalse($url);
