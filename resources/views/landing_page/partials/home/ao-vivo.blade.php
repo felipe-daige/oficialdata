@@ -21,5 +21,6 @@
 </div></section>
 @include('landing_page.partials.home.fechamento', ['ficha' => \App\Support\Landing\FichaFechamento::para('home')])
 
+@include('landing_page.partials.home.barra-fixa')
 @include('landing_page.partials.modal-catalogo', ['id' => 'modal-catalogo', 'fontes' => $catalogoFontes, 'totalPj' => $catalogoFontesPj, 'totalPf' => $catalogoFontesPf, 'semPreco' => true])
 </div>

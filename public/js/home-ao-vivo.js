@@ -192,6 +192,40 @@
             planos.setAttribute('data-pronto', '');
         }
 
+        const barraFixa = home.querySelector('[data-barra-fixa]');
+        if (barraFixa && 'IntersectionObserver' in window) {
+            const celular = window.matchMedia('(max-width: 699px)');
+            const secaoTopo = home.querySelector('#topo');
+            const fechamento = home.querySelector('[data-fechamento]');
+            const rodape = document.querySelector('footer.od-home-footer');
+            const cookies = document.getElementById('cookie-consent-banner');
+            const bloqueios = [secaoTopo, fechamento, rodape].filter(Boolean);
+            const naTela = elemento => {
+                const {top, bottom} = elemento.getBoundingClientRect();
+                return top < window.innerHeight && bottom > 0;
+            };
+
+            function atualizarBarra() {
+                const avisoFechado = !cookies || cookies.classList.contains('hidden');
+                const visivel = celular.matches && avisoFechado && !bloqueios.some(naTela);
+                barraFixa.hidden = !visivel;
+                document.documentElement.toggleAttribute('data-barra-fixa', visivel);
+            }
+
+            const observer = new IntersectionObserver(atualizarBarra);
+            bloqueios.forEach(elemento => observer.observe(elemento));
+            const avisoObserver = new MutationObserver(atualizarBarra);
+            if (cookies) avisoObserver.observe(cookies, {attributes: true, attributeFilter: ['class']});
+            on(celular, 'change', atualizarBarra);
+            controller.signal.addEventListener('abort', () => {
+                observer.disconnect();
+                avisoObserver.disconnect();
+                barraFixa.hidden = true;
+                document.documentElement.removeAttribute('data-barra-fixa');
+            }, {once: true});
+            atualizarBarra();
+        }
+
         const cat=home.querySelector('[data-cat2]'), json=home.querySelector('#catalogo-dados');
         if(cat&&json){
             const sources=JSON.parse(json.textContent), norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();

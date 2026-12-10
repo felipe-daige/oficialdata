@@ -302,3 +302,12 @@ it('mostra o cartão do catálogo no padrão da plataforma', function () {
         ->and($xpath->query('.//p[contains(@class, "od-cat-card__desc")]', $card)->length)->toBe(1)
         ->and($xpath->query('.//*[contains(@class, "od-cat-card__docs")]', $card)->length)->toBe(1);
 });
+
+it('entrega a barra fixa oculta até o JavaScript verificar a rolagem', function () {
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+    $barra = $xpath->query('//*[@data-barra-fixa][@hidden]')->item(0);
+
+    expect($barra)->not->toBeNull()
+        ->and($xpath->query('.//a[normalize-space(.)="Começar grátis"]', $barra)->item(0)?->getAttribute('href'))->toBe(route('signup'))
+        ->and($xpath->query('.//a[@aria-label="Falar com especialista no WhatsApp"]', $barra)->item(0)?->getAttribute('href'))->toBe(config('support.comercial_whatsapp_url'));
+});

@@ -199,3 +199,10 @@ it('publica as quatro páginas no sitemap no lugar das antigas', function () {
     expect($xml)->not->toContain('/solucoes/advogados</loc>', '/solucoes/imobiliarias</loc>')
         ->toContain('/solucoes/contadores</loc>');
 });
+
+it('mantém a persona do cadastro na barra fixa oculta em advocacia', function () {
+    $xpath = paginaPublicoXpath($this->get('/advocacia')->assertOk()->getContent());
+    $link = $xpath->query('//*[@data-barra-fixa][@hidden]//a[normalize-space(.)="Começar grátis"]')->item(0);
+
+    expect($link?->getAttribute('href'))->toBe(route('signup', ['persona' => 'advogado']));
+});
