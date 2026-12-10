@@ -10,6 +10,7 @@ use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\PaginaFicha;
 use App\Support\Ficha\PrecosVitrine;
 use App\Support\Ficha\ProdutosFicha;
+use App\Support\Ficha\TopoFicha;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -19,10 +20,11 @@ const FICHA_HOST = 'https://fichadoimovel.com.br';
 it('início: marca, topo, escolha de ficha, consultas, como funciona, diferenciais, planos e dúvidas', function () {
     config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
     $r = $this->get(FICHA_HOST.'/')->assertOk()
-        ->assertSeeTextInOrder(['Antes de captar, vender ou alugar,', 'puxe a ficha', 'Puxar uma ficha', 'Ver como funciona', 'Criar a conta é grátis.',
+        ->assertSeeTextInOrder(['Antes de captar, vender ou alugar,', 'puxe a ficha', 'Puxar uma ficha', 'Ver como funciona',
+            'Feito para', 'Quem fecha negócio de imóvel.',
             'O que você vai fazer?', 'Vou comprar ou vender', 'Vou captar um imóvel', 'Vou alugar',
-            'Precisa só de um documento?', 'Da matrícula ao PDF, em três passos.', 'Pelo WhatsApp: em desenvolvimento',
-            'Imóvel e pessoas no mesmo pedido.', 'Perguntas frequentes', 'Antes da chave,'])
+            'Precisa só de um documento?', 'Da matrícula ao PDF, em 3 passos.', 'Em breve: peça pela foto no WhatsApp',
+            'Imóvel e pessoas no mesmo pedido.', 'Perguntas frequentes', 'Antes da chave,', 'Conta grátis'])
         ->assertSee('Ficha do Imóvel')->assertSee('Um produto OficialData')
         ->assertSee('href="'.FICHA_HOST.'/criar-conta"', false)
         ->assertSee('href="#fichas">Puxar uma ficha', false)->assertDontSeeText('Começar grátis')
@@ -34,7 +36,7 @@ it('início: marca, topo, escolha de ficha, consultas, como funciona, diferencia
     }
     $html = $r->getContent();
     expect($html)->not->toContain('—')->not->toContain('score')->not->toContain('fichas grátis')
-        ->and(substr_count($html, 'name="ficha-escolha"'))->toBe(count(EscolhaFicha::opcoes()))
+        ->and(substr_count($html, 'class="fi-cartao"'))->toBe(count(array_filter(EscolhaFicha::opcoes(), fn ($o) => $o['grupo'] === 'antes')))
         ->and(preg_replace('#<section[^>]*id="planos".*?</section>#s', '', $html))->not->toContain('R$');
 });
 
@@ -76,11 +78,11 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
         ->assertSeeTextInOrder(['Antes de captar, vender ou alugar,', 'O que você vai fazer?', 'Precisa só de um documento?', 'Pesquisa qualificada', 'Certidão de IPTU', 'Da matrícula ao PDF', 'Faz ficha toda semana?'])
         ->assertDontSee('@include', false)
         ->assertSee('id="planos"', false)
-        ->assertSeeInOrder(['>Entrada<', 'R$ 99', 'R$ 129', '10% de desconto', '1 usuário',
-            '>Corretor<', 'R$ 149', 'R$ 199', '15% de desconto', '>Imobiliária<', 'R$ 349', 'R$ 499', '20% de desconto', '3 usuários',
-            '>Rede<', 'R$ 799', 'R$ 1.199', '25% de desconto', '10 usuários'], false)
+        ->assertSeeInOrder(['>Entrada<', 'R$ 99', '+R$ 30', 'R$ 129', '10% de desconto', '1 usuário',
+            '>Corretor<', 'R$ 149', '+R$ 50', 'R$ 199', '15% de desconto', '>Imobiliária<', 'R$ 349', '+R$ 150', 'R$ 499', '20% de desconto', '3 usuários',
+            '>Rede<', 'R$ 799', '+R$ 400', 'R$ 1.199', '25% de desconto', '10 usuários'], false)
         ->assertSee('href="'.FICHA_HOST.'/planos?plano=ficha_corretor"', false)
-        ->assertSee('A taxa do cartório é sempre à parte');
+        ->assertSeeTextInOrder(['Faz ficha toda semana? Assine.', 'Sem fidelidade', 'Crédito acumula', 'Cartório à parte']);
 
     config(['app.ficha_compra' => false]);
     $this->get(FICHA_HOST.'/')->assertOk()->assertDontSee('id="planos"', false)->assertDontSee('R$ 799')
@@ -403,14 +405,15 @@ it('posso-alugar aberto ao admin da Ficha e, com o portão em todos, a qualquer 
     config(['app.ficha_posso_alugar' => 'todos']);
     $this->get(FICHA_HOST.'/produtos/posso-alugar/pedir')->assertOk();
     expect(PrecosVitrine::todos()['posso-alugar'])->toMatchArray(['base' => 29.0, 'fiador' => 39.0]);
-    $this->get(FICHA_HOST.'/')->assertOk()->assertSee('value="posso-alugar"', false);
+    $this->get(FICHA_HOST.'/')->assertOk()->assertSee('href="'.FICHA_HOST.'/produtos/posso-alugar/pedir"', false);
 });
 
 it('ficha fechada aparece em breve na escolha, sem pedir', function () {
     config(['app.ficha_compra' => true, 'app.ficha_kit_escritura' => 'admin']);
     $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
-    expect(preg_match('#data-painel="kit-da-escritura".*?</article>#s', $html, $m))->toBe(1)
-        ->and($m[0])->toContain('Em breve')->not->toContain('/pedir');
+    expect(preg_match('#<a href="[^"]*/produtos/kit-da-escritura">.*?</a>#s', $html, $m))->toBe(1)
+        ->and($m[0])->toContain('Em breve')
+        ->and($html)->not->toContain('/produtos/kit-da-escritura/pedir');
 });
 
 it('faixa final: "ficha" no desenho da logo, com o texto para leitor de tela', function () {
@@ -440,66 +443,91 @@ it('consultas avulsas do início: cada uma com o seu ícone, sem repetir', funct
         if (! (DocumentosFicha::buscar($slug)['disponivel'] ?? false)) {
             continue;
         }
-        expect($secao[0])->toMatch('#href="'.preg_quote(FICHA_HOST.'/documentos/'.$slug, '#').'"><i class="fi-catalogo__icone">#');
+        expect($secao[0])->toMatch('#href="'.preg_quote(FICHA_HOST.'/documentos/'.$slug, '#').'" title="[^"]+"><span class="fi-catalogo__icone">#')
+            ->toContain('<strong>'.e(DocumentosFichaPagina::ROTULOS[$slug]).'</strong>');
     }
-    expect(substr_count($secao[0], 'class="fi-catalogo__icone"'))->toBe(substr_count($secao[0], 'fi-catalogo__seta'));
 });
 
-it('cada opção da escolha acende só o seu painel, sem JavaScript', function () {
+it('topo: as 4 folhas passam no palco em CSS, com os sinais e a faixa dos públicos', function () {
+    config(['app.ficha_compra' => true]);
+    $html = $this->get(FICHA_HOST.'/')->assertOk()
+        ->assertSeeTextInOrder(['Sem trava', 'Atenção', 'Alerta', 'Comprar', 'Vender', 'Alugar', 'Captar', 'PDF pronto', 'Direto do cartório', 'estados', 'Pix, sem mensalidade'])
+        ->getContent();
+    preg_match('#<section class="fi-abre".*?</section>#s', $html, $topo);
+    expect(substr_count($topo[0], 'class="fi-palco__folha"'))->toBe(count(TopoFicha::folhas()))
+        ->and($topo[0])->toContain('<div class="fi-palco" aria-hidden="true">')->not->toContain('R$');
+    foreach (TopoFicha::folhas() as $folha) {
+        expect($topo[0])->toContain(e($folha['titulo']))->toContain('fi-palco__carimbo fi-tom--'.$folha['tom']);
+        foreach ($folha['linhas'] as [$tom, $nome, $achado]) {
+            expect(EscolhaFicha::ICONE_TOM)->toHaveKey($tom)->and($topo[0])->toContain('<em>'.e($achado).'</em>');
+        }
+    }
+    // O realce do sinal da esquerda segue a ordem das cores das folhas (fi-realce-* no CSS).
+    expect(array_column(TopoFicha::folhas(), 'tom'))->toBe(['amarelo', 'verde', 'vermelho', 'amarelo']);
+    foreach (TopoFicha::publicos() as $publico) {
+        expect($html)->toContain(FICHA_HOST.'/images/ficha/publicos/'.$publico['imagem'].'.webp')->toContain(e($publico['nome']))
+            ->and(file_exists(public_path('images/ficha/publicos/'.$publico['imagem'].'.webp')))->toBeTrue();
+    }
+});
+
+it('topo: movimento só sem pedido de movimento reduzido, com atraso negativo para não acender tudo junto', function () {
     $css = file_get_contents(public_path('css/ficha.css'));
-    foreach (array_keys(EscolhaFicha::opcoes()) as $slug) {
-        expect($css)->toContain('.fi-escolha:has(input[value="'.$slug.'"]:checked) [data-painel="'.$slug.'"]');
-    }
-    expect($css)->toContain('prefers-reduced-motion')->not->toContain('[data-painel="'.EscolhaFicha::BENS.'"]');
+    preg_match('#@media \(prefers-reduced-motion: no-preference\) \{\n    \.fi-palco__folha \+ \.fi-palco__folha.*?\n\}#s', $css, $anima);
+    expect($anima)->not->toBeEmpty()
+        ->and($anima[0])->toContain('animation: fi-folha 22s infinite both; animation-delay: calc(var(--i) * 5.5s - 22s)')
+        ->toContain('fi-realce-amarelo')->toContain('fi-aba')
+        ->and($css)->toContain('.fi-palco__folha + .fi-palco__folha { visibility: hidden; }')
+        ->and(TopoFicha::SEGUNDOS * count(TopoFicha::folhas()))->toBe(22.0);
 });
 
-it('escolha: dois grupos pelo andamento do negócio, em breve sem pedir e bens por CPF como link', function () {
+it('escolha: cartões com o que cada ficha confere, depois do sinal em linha e bens por CPF como link', function () {
     config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos', 'app.ficha_kit_escritura' => 'admin', 'app.ficha_vigia' => 'admin']);
     $html = $this->get(FICHA_HOST.'/')->assertOk()
-        ->assertSeeTextInOrder(['Antes do negócio', 'Vou comprar ou vender', 'Vou captar um imóvel', 'Vou alugar',
-            'Depois do sinal', 'Vou acompanhar até assinar', 'Vou para a escritura', 'Quais imóveis essa pessoa tem?'])
+        ->assertSeeTextInOrder(['Vou comprar ou vender', 'Posso comprar?', 'Matrícula', 'Vendedor', 'Processos', 'IPTU',
+            'Vou captar um imóvel', 'Pronto para anunciar', 'Dono', 'Ônus', 'Vou alugar', 'Posso alugar?', 'Inquilino', 'Crédito', 'Fiador',
+            'Depois do sinal', 'Vigia até a escritura', 'Kit da escritura', 'Quais imóveis essa pessoa tem?'])
         ->assertSee('href="'.FICHA_HOST.'/produtos/imoveis-da-pessoa"', false)
-        ->assertDontSee('value="imoveis-da-pessoa"', false)
         ->getContent();
-
-    // Só a primeira opção vem marcada; aberta pede, fechada só leva à página.
-    expect(preg_match_all('#name="ficha-escolha" value="[^"]+"\s+checked#', $html))->toBe(1)
-        ->and($html)->toMatch('#value="posso-comprar"\s+checked#');
     foreach (['posso-comprar', 'pronto-para-anunciar', 'posso-alugar'] as $slug) {
         expect($html)->toContain(FICHA_HOST.'/produtos/'.$slug.'/pedir');
     }
     foreach (['vigia-ate-a-escritura', 'kit-da-escritura'] as $slug) {
-        preg_match('#data-painel="'.$slug.'".*?</article>#s', $html, $m);
-        expect($m[0])->toContain('Em breve')->not->toContain('/pedir');
+        expect($html)->not->toContain(FICHA_HOST.'/produtos/'.$slug.'/pedir');
+    }
+    foreach (EscolhaFicha::opcoes() as $o) {
+        expect(count($o['confere']))->toBe($o['grupo'] === 'antes' ? 4 : 0);
     }
 });
 
-it('escolha: cada painel mostra a folha do PDF com carimbo, achados e o que fazer', function () {
-    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
-    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
-
-    foreach (EscolhaFicha::opcoes() as $slug => $o) {
-        preg_match('#data-painel="'.$slug.'".*?</article>#s', $html, $m);
-        $folha = $o['folha'];
-        expect($m[0])->toContain('class="fi-carimbo fi-tom--'.$folha['tom'].'"')
-            ->toContain(e($folha['carimbo']))->toContain(e($folha['caixa'][1]))->toContain('Exemplo ilustrativo');
-        foreach ($folha['linhas'] as [$tom, $titulo, $texto, $achado]) {
-            expect($m[0])->toContain('<em>'.e($achado).'</em>')->and(EscolhaFicha::ICONE_TOM)->toHaveKey($tom);
-        }
-    }
-
-    // Os três sinais aparecem nas fichas de antes do negócio, um em cada.
-    $tons = array_map(fn ($o) => $o['folha']['tom'], array_filter(EscolhaFicha::opcoes(), fn ($o) => $o['grupo'] === 'antes'));
-    expect(array_values($tons))->toEqualCanonicalizing(['verde', 'amarelo', 'vermelho']);
-});
-
-it('escolha: a folha só anima quando aparece e respeita o movimento reduzido', function () {
-    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+it('documentos: abas só no celular, por rádio e :has(), sem a frase de cada consulta', function () {
+    $html = $this->get(FICHA_HOST.'/')->assertOk()
+        ->assertSeeTextInOrder(['Preço antes do Pix', 'Assinante paga menos', 'Matrícula', 'Pesquisas', 'Registro e IPTU'])->getContent();
+    preg_match('#<section[^>]*id="documentos".*?</section>#s', $html, $secao);
+    expect(substr_count($secao[0], 'name="fi-catalogo"'))->toBe(count(DocumentosFichaPagina::GRUPOS))
+        ->and($secao[0])->not->toContain(e(DocumentosFichaPagina::de('matricula')['curto']));
     $css = file_get_contents(public_path('css/ficha.css'));
-    expect($html)->toContain('data-escolha')->toContain("classList.replace('fi-escolha--espera', 'fi-escolha--anima')")
-        ->toContain('prefers-reduced-motion: reduce')
-        ->and($css)->toContain('@media (prefers-reduced-motion: no-preference) {')
-        ->toContain('.fi-escolha--anima .fi-folha .fi-carimbo');
+    foreach (array_keys(array_values(DocumentosFichaPagina::GRUPOS)) as $k) {
+        expect($css)->toContain('.fi-catalogo:has(input[value="'.$k.'"]:checked) [data-grupo="'.$k.'"]');
+    }
+});
+
+it('como funciona, matrícula explicada, perguntas e fechamento com menos texto', function () {
+    config(['app.ficha_compra' => true]);
+    $html = $this->get(FICHA_HOST.'/')->assertOk()
+        ->assertSeeTextInOrder(['Escolha a ficha', 'Pague no Pix ou no plano', 'Assinante usa o crédito do mês', 'Receba o PDF',
+            'R.4/17.902', 'Explicada', 'Dono atual', 'Confere', 'Hipoteca de 2015', 'Cancelada', 'Ônus hoje', 'Nenhum', 'Vendedor', 'Nada consta',
+            'Exemplo ilustrativo, com dados inventados.',
+            'O que vem numa ficha?', 'Preciso do número da matrícula?', 'Quanto tempo leva?', 'De onde vêm os dados?',
+            'A ficha substitui um advogado?', 'Posso mandar para o meu cliente?',
+            'Conta grátis', 'Cadastro sem cartão', 'Sem compromisso'])
+        ->assertDontSeeText('Quanto custa e como pago?')->assertDontSeeText('Dá para pedir pelo WhatsApp?')
+        ->assertDontSeeText('Verde nada que atrapalhe')
+        ->assertSee('href="'.FICHA_HOST.'/criar-conta"', false)
+        ->getContent();
+    preg_match('#<section[^>]*id="perguntas".*?</section>#s', $html, $perguntas);
+    expect(substr_count($perguntas[0], '<details'))->toBe(6)
+        ->and($html)->toContain(FICHA_HOST.'/images/ficha/final.webp')
+        ->and(file_exists(public_path('images/ficha/final.webp')))->toBeTrue();
 });
 
 it('formulário mostra inquilino, aluguel, aceite e fiador opcional', function () {
