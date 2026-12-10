@@ -76,6 +76,8 @@ usuário 1.
 
 ## Log
 
+- 10/12/2026 — Bloco "Imóveis" do catálogo em Imobiliárias sem os 14 chips de pedidos (repetiam "Pedidos ao cartório"): no lugar, parede com 6 órgãos (ONR, Prefeitura de SP, SPU, Incra, Bombeiros SP, Receita), numa fileira só.
+
 - 10/12/2026 — "Pedidos ao cartório" enxuto (Felipe): cada card só com ícone, nome, uma frase e a quantidade; no celular, linhas.
 
 - 10/12/2026 — Imobiliárias ganha "Pedidos ao cartório": as 6 frentes da vitrine do cartório (`ImoveisPublicos`), sem preço, cada card levando ao detalhe em `/solucoes/imoveis#frente`; substitui o link do catálogo.

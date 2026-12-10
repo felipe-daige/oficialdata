@@ -102,35 +102,20 @@
             <span class="pub-bloco__num"><span data-contagem="{{ $grande['contagem'] }}">{{ $grande['numero'] }}</span><small>consultas</small></span>
           @endif
         </span>
-        @if (! empty($grande['parede']))
-          <span class="pub-parede" style="--parede-colunas: {{ $grande['colunas'] }}">
-            @foreach ($grande['parede'] as $logo)
-              <span class="pub-placa" @if ($logo['fundo']) style="--placa-fundo: {{ $logo['fundo'] }}" @endif>
-                @if ($logo['simbolo'])
-                  <span class="pub-placa__janela" style="aspect-ratio: {{ $logo['simbolo'] }} / 32"><img src="{{ $logo['url'] }}" alt="" loading="lazy" decoding="async"></span>
-                @else
-                  <img src="{{ $logo['url'] }}" alt="" loading="lazy" decoding="async">
-                @endif
-              </span>
-            @endforeach
-            @if (($grande['mais'] ?? 0) > 0)
-              <span class="pub-placa pub-placa--mais">+{{ $grande['mais'] }}</span>
-            @endif
-          </span>
-        @else
-          @if ($grande['logos'] !== [])
-            <span class="pub-pilha">
-              @foreach ($grande['logos'] as $logo)
-                <span><img src="{{ $logo['url'] }}" alt="" loading="lazy" decoding="async"></span>
-              @endforeach
+        <span class="pub-parede" style="--parede-colunas: {{ $grande['colunas'] }}">
+          @foreach ($grande['parede'] as $logo)
+            <span class="pub-placa" @if ($logo['fundo']) style="--placa-fundo: {{ $logo['fundo'] }}" @endif>
+              @if ($logo['simbolo'])
+                <span class="pub-placa__janela" style="aspect-ratio: {{ $logo['simbolo'] }} / 32"><img src="{{ $logo['url'] }}" alt="" loading="lazy" decoding="async"></span>
+              @else
+                <img src="{{ $logo['url'] }}" alt="" loading="lazy" decoding="async">
+              @endif
             </span>
+          @endforeach
+          @if (($grande['mais'] ?? 0) > 0)
+            <span class="pub-placa pub-placa--mais">+{{ $grande['mais'] }}</span>
           @endif
-          <span class="pub-itens">
-            @foreach ($grande['itens'] ?? [] as $item)
-              <span>{{ $item }}</span>
-            @endforeach
-          </span>
-        @endif
+        </span>
         <span class="pub-bloco__rodape"><span>{{ $grande['rodape'] ?? '' }}</span><span class="pub-bloco__ver">Ver consultas →</span></span>
       </button>
 

@@ -147,6 +147,15 @@ it('mostra em imobiliárias as frentes do cartório, cada uma levando ao detalhe
     expect(paginaPublicoTexto($secao))->not->toContain('R$')
         ->and($xpath->query('.//a[@href="'.$vitrine.'"]', $secao)->length)->toBe(1)
         ->and($html)->not->toContain('pub-cat__extra');
+
+    // O bloco "Imóveis" do catálogo não repete os pedidos em chips: a seção do cartório já os mostra.
+    $grande = $xpath->query('//section[@id="catalogo"]//*[@data-bloco-grande]')->item(0);
+    expect(paginaPublicoTexto($xpath->query('.//*[contains(@class, "pub-bloco__nome")]', $grande)->item(0)))->toBe('Imóveis')
+        ->and($xpath->query('.//*[contains(@class, "pub-itens")]', $grande)->length)->toBe(0)
+        ->and(paginaPublicoTexto($grande))->not->toContain('Vintenária')
+        // No lugar dos chips, a parede com os órgãos de onde vêm as consultas de imóveis.
+        ->and($xpath->query('.//*[contains(@class, "pub-parede")]//img', $grande)->length)->toBeGreaterThanOrEqual(6)
+        ->and($xpath->query('.//*[contains(@class, "pub-parede")]//img[contains(@src, "onr")]', $grande)->length)->toBe(1);
 });
 
 it('mostra as frentes do cartório só em imobiliárias', function (string $url) {
