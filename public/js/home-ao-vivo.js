@@ -4,6 +4,41 @@
     let dispose = () => {};
     const money = value => new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'}).format(value);
     const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function ligarAbas(abas, selecionar, on) {
+        let atual = Math.max(0, abas.findIndex(aba => aba.getAttribute('aria-selected') === 'true'));
+
+        function marcar(indice) {
+            atual = indice;
+            abas.forEach((aba, i) => {
+                aba.setAttribute('aria-selected', String(i === indice));
+                aba.tabIndex = i === indice ? 0 : -1;
+            });
+        }
+
+        function abrir(indice) {
+            marcar(indice);
+            selecionar(indice);
+        }
+
+        abas.forEach((aba, i) => {
+            on(aba, 'click', () => abrir(i));
+            on(aba, 'keydown', evento => {
+                const destino = {
+                    ArrowLeft: (i - 1 + abas.length) % abas.length,
+                    ArrowRight: (i + 1) % abas.length,
+                    Home: 0,
+                    End: abas.length - 1,
+                }[evento.key];
+                if (destino === undefined) return;
+                evento.preventDefault();
+                abrir(destino);
+                abas[destino].focus({preventScroll: true});
+            });
+        });
+
+        return {marcar, abrir, atual: () => atual};
+    }
+
     function init() {
         const home = document.querySelector('[data-home-live]');
         if (!home) { dispose(); return; }
@@ -86,6 +121,51 @@
                 controller.signal.addEventListener('abort',()=>{io.disconnect();clearInterval(timer);},{once:true});
             }
         }
+        const comoFunciona = home.querySelector('[data-como-funciona]');
+        if (comoFunciona && 'IntersectionObserver' in window) {
+            const lista = comoFunciona.querySelector('ol');
+            const telas = [...lista.querySelectorAll('[data-tela]')];
+            const abas = [...comoFunciona.querySelectorAll('[role="tab"]')];
+            const celular = window.matchMedia('(max-width: 699px)');
+            const reduz = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const seletor = ligarAbas(abas, indice => {
+                atualizarPaineis(indice);
+                telas[indice].scrollIntoView({inline: 'start', block: 'nearest', behavior: reduz.matches ? 'auto' : 'smooth'});
+            }, on);
+
+            function atualizarPaineis(indice) {
+                telas.forEach((tela, i) => {
+                    if (celular.matches) {
+                        tela.setAttribute('role', 'tabpanel');
+                        tela.setAttribute('aria-labelledby', abas[i].id);
+                        tela.setAttribute('aria-hidden', String(i !== indice));
+                    } else {
+                        tela.removeAttribute('role');
+                        tela.removeAttribute('aria-labelledby');
+                        tela.removeAttribute('aria-hidden');
+                    }
+                });
+            }
+
+            const observer = new IntersectionObserver(entradas => {
+                if (!celular.matches) return;
+                const visivel = entradas.find(entrada => entrada.intersectionRatio >= .6);
+                if (!visivel) return;
+                const indice = telas.indexOf(visivel.target);
+                seletor.marcar(indice);
+                atualizarPaineis(indice);
+            }, {root: lista, threshold: .6});
+            telas.forEach(tela => observer.observe(tela));
+            on(comoFunciona.querySelector('.como-funciona__proximo'), 'click', () => seletor.abrir((seletor.atual() + 1) % telas.length));
+            on(celular, 'change', () => atualizarPaineis(seletor.atual()));
+            controller.signal.addEventListener('abort', () => {
+                observer.disconnect();
+                comoFunciona.removeAttribute('data-pronto');
+            }, {once: true});
+            comoFunciona.setAttribute('data-pronto', '');
+            atualizarPaineis(seletor.atual());
+        }
+
         const cat=home.querySelector('[data-cat2]'), json=home.querySelector('#catalogo-dados');
         if(cat&&json){
             const sources=JSON.parse(json.textContent), norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();

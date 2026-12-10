@@ -147,6 +147,13 @@ it('explica em três passos e fala com quatro públicos', function () {
     $passos = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//section[@id="como-funciona"]//ol/li//h3')));
     expect($passos)->toBe(['Digite o documento', 'Marque o que quer saber', 'Receba com a origem']);
 
+    $abas = $xpath->query('//section[@id="como-funciona"]//*[@role="tablist"]/*[@role="tab"]');
+    expect(array_map(homeInvestigacaoTexto(...), iterator_to_array($abas)))->toBe(['1 Digite', '2 Marque', '3 Receba']);
+    foreach ($abas as $aba) {
+        $id = $aba->getAttribute('aria-controls');
+        expect($xpath->query('//section[@id="como-funciona"]//ol/li[@id="'.$id.'"][not(@hidden)]')->length)->toBe(1);
+    }
+
     // "Para quem" virou uma faixa logo abaixo do topo (Felipe, 09/12/2026, no molde da Meta Tech):
     // rótulo e quatro etiquetas com link, sem cards nem imagens.
     $topo = $xpath->query('//section[@id="topo"]')->item(0);
