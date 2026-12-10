@@ -505,14 +505,15 @@ test('empresa monitorada mostra badge MONITORADA', function () {
     $response->assertDontSee('Monitorar minha empresa');
 });
 
-test('dashboard renderiza secao fiscal e card de notas', function () {
+test('dashboard mostra o histórico de consultas sem os cards fiscais', function () {
     empresaPropria($this->user);
 
     $response = $this->get('/app/minha-empresa');
 
     $response->assertOk();
-    $response->assertSee('Notas Fiscais');   // card de notas sempre presente
-    $response->assertSee('Movimentação Fiscal'); // header do panorama (mesmo vazio)
+    $response->assertSee('data-perfil-card="historico"', false);
+    $response->assertDontSee('data-perfil-card="notas"', false);
+    $response->assertDontSee('data-perfil-card="relacionamento"', false);
 });
 
 test('sem consulta mostra CTA de primeira consulta e usa /painel', function () {

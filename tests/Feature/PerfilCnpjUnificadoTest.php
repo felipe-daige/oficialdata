@@ -24,10 +24,6 @@ function assertFluxoPerfilCnpj(string $html): void
         'cadastro',
         'score',
         'certidoes',
-        'relacionamento',
-        'produtos',
-        'cfops',
-        'notas',
         'historico',
     ];
 
@@ -47,7 +43,7 @@ function assertFluxoPerfilCnpj(string $html): void
         ->toContain('data-perfil-acoes-superiores')
         ->toContain('data-perfil-alertas-retratil')
         ->toContain('data-perfil-alertas-preview')
-        ->toContain('data-notas-por-pagina="10"')
+        ->not->toContain('data-perfil-card="notas"')
         ->toContain('Registro Jurídico e Econômico')
         ->toContain('Atividades Econômicas (CNAE)')
         ->toContain('Quadro Societário (QSA)')

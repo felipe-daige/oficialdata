@@ -24,7 +24,7 @@ pest()->beforeEach(fn () => config()->set('plataforma.fiscal_oculto', false))->i
     'Feature/Calculos/SimuladorRegimesTributariosTest.php', 'Feature/ScoreFiscalViewTest.php',
     'Feature/RiskScoreExportTest.php', 'Feature/DefinirClienteXmlTest.php', 'Feature/ExcluirImportacaoXmlTest.php',
     'Feature/Arquivos/ArquivosImportadosTest.php', 'Feature/Entitlements/EntitlementsResiduais*',
-    'Feature/Entitlements/GatingRotasMvpTest.php',
+    'Feature/Entitlements/GatingRotasMvpTest.php', 'Feature/Consultas/ComprovanteRotasTest.php',
     'Feature/ExportarBotaoUnicoTest.php', 'Feature/FiltrosAutomaticosTest.php', 'Feature/Historicos*ViewTest.php',
     'Feature/Identidade/PapelNasPortasTest.php', 'Feature/Identidade/PortasDeEntradaTest.php',
     'Feature/SchemaDriftSmokeTest.php', 'Feature/StatusCarregandoPadraoTest.php',
