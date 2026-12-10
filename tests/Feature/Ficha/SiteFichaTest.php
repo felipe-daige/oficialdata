@@ -6,6 +6,7 @@ use App\Services\Relatorios\ComposicaoBens;
 use App\Support\Ficha\DocumentosFicha;
 use App\Support\Ficha\DocumentosFichaPagina;
 use App\Support\Ficha\EscolhaFicha;
+use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\PaginaFicha;
 use App\Support\Ficha\PrecosVitrine;
 use App\Support\Ficha\ProdutosFicha;
@@ -35,6 +36,26 @@ it('início: marca, topo, escolha de ficha, consultas, como funciona, diferencia
     expect($html)->not->toContain('—')->not->toContain('score')->not->toContain('fichas grátis')
         ->and(substr_count($html, 'name="ficha-escolha"'))->toBe(count(EscolhaFicha::opcoes()))
         ->and(preg_replace('#<section[^>]*id="planos".*?</section>#s', '', $html))->not->toContain('R$');
+});
+
+it('o nome da página é o do controlador, não o de um laço da view', function () {
+    // Laço com `$titulo` na view vazava para o layout: o início virou "Protestos" e cada ficha, o último passo do exemplo.
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos', 'app.ficha_kit_escritura' => 'todos', 'app.ficha_vigia' => 'todos']);
+    $esperado = ['/' => MarcaFicha::NOME.': o imóvel e quem assina, conferidos antes do negócio'];
+    foreach (ProdutosFicha::todos() as $p) {
+        $esperado['/produtos/'.$p['slug']] = $p['nome'].' | '.MarcaFicha::NOME;
+    }
+    foreach (array_merge(...array_values(DocumentosFichaPagina::GRUPOS)) as $slug) {
+        if ($d = DocumentosFicha::buscar($slug)) {
+            $esperado['/documentos/'.$slug] = $d['nome'].' | '.MarcaFicha::NOME;
+        }
+    }
+    foreach ($esperado as $url => $titulo) {
+        $this->get(FICHA_HOST.$url)->assertOk()
+            ->assertSee('<title>'.e($titulo).'</title>', false)
+            ->assertSee('<meta property="og:title" content="'.e($titulo).'">', false)
+            ->assertSee('<meta property="og:image:alt" content="'.e(MarcaFicha::NOME.': '.MarcaFicha::CHAMADA).'">', false);
+    }
 });
 
 it('cada produto tem página e slug desconhecido dá 404', function () {

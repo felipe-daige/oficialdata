@@ -9,8 +9,8 @@
                 <p class="fi-carimbo fi-tom--{{ $e['tom'] }}"><strong>{{ $e['carimbo'] }}</strong>{{ $e['data'] }}</p>
             </div>
             <ul class="fi-exemplo__itens">
-                @foreach ($e['linhas'] as [$tom, $titulo, $texto, $selo])
-                    <li class="fi-tom--{{ $tom }}">@include('ficha.partials.icone', ['nome' => $icones[$tom]])<span><strong>{{ $titulo }}</strong>{{ $texto }}</span>@if ($selo !== '')<em>{{ $selo }}</em>@endif</li>
+                @foreach ($e['linhas'] as [$tom, $linhaTitulo, $linhaTexto, $selo])
+                    <li class="fi-tom--{{ $tom }}">@include('ficha.partials.icone', ['nome' => $icones[$tom]])<span><strong>{{ $linhaTitulo }}</strong>{{ $linhaTexto }}</span>@if ($selo !== '')<em>{{ $selo }}</em>@endif</li>
                 @endforeach
             </ul>
             <p class="fi-exemplo__caixa fi-tom--{{ $e['caixa'][0] }}"><strong>{{ $e['caixa'][1] }}</strong>{{ $e['caixa'][2] }}</p>
