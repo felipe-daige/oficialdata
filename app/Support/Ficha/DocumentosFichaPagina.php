@@ -41,6 +41,15 @@ final class DocumentosFichaPagina
         'protocolo-eletronico' => 'Registro da escritura', 'monitor-registral' => 'Monitor da matrícula', 'certidao-iptu' => 'Certidão de IPTU',
     ];
 
+    /** Prazo curto de cada consulta, no cartão da conta (/app/certidoes). O prazo inteiro fica no resumo. */
+    public const PRAZOS = [
+        'matricula' => 'Minutos', 'inteiro-teor' => 'Até 4 h úteis', 'certidao-onus' => 'Até 5 dias úteis',
+        'certidao-propriedade' => 'Até 5 dias úteis', 'outras-certidoes' => 'Até 5 dias úteis',
+        'pesquisa-previa' => 'Minutos', 'pesquisa-nacional' => 'Minutos', 'pesquisa-qualificada' => 'Até 5 dias úteis',
+        'quem-foi-dono' => 'Orçamento em 3 dias', 'protocolo-eletronico' => 'Dias úteis', 'monitor-registral' => '30 dias',
+        'certidao-iptu' => 'Minutos',
+    ];
+
     private const RI = 'Cartório de registro de imóveis, pelo sistema oficial dos cartórios.';
 
     private const MATRICULA = ['O número da matrícula', 'O número e a cidade do cartório'];

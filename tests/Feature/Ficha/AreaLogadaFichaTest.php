@@ -69,7 +69,7 @@ it('o Pix pendente vira a faixa do topo da lista, com o prazo', function () {
     $u = alfConta();
     alfPedido($u, FichaPedido::AGUARDANDO_PAGAMENTO);
 
-    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('a-urgente', false)->assertSee('Falta um Pix de R$ 133,51')->assertSee('Aguardando pagamento')
+    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('a-pendente', false)->assertSee('Falta um Pix de R$ 133,51')->assertSee('>Pagar<', false)
         ->assertSee('Vale até amanhã')->assertSee('data-aberto="false"', false)->assertSee('<span aria-hidden="true">1</span>', false);
 });
 
@@ -91,8 +91,10 @@ it('marcar o que já foi pedido fica guardado no pedido, e só vale para ficha p
 });
 
 it('sem pedidos, a área oferece as três fichas com o preço', function () {
-    $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()->assertSee('O que você quer verificar?')
-        ->assertSee('href="'.$this->h.'/produtos/posso-comprar/pedir"', false)->assertSee('R$ 129 + cartório')
+    // Os cartões do início (10/12/2026): o que a ficha confere em ícones, o preço e Pedir.
+    $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()->assertSee('Meus pedidos')->assertSee('O que você vai verificar?')
+        ->assertSee('href="'.$this->h.'/produtos/posso-comprar/pedir"', false)->assertSee('<strong>R$ 129</strong><span>+ cartório</span>', false)
+        ->assertSeeInOrder(['Vou comprar ou vender', 'Matrícula', 'Vendedor', 'Processos', 'IPTU'])
         ->assertDontSee('Acompanhar pedidos');
 });
 
@@ -116,7 +118,7 @@ it('Plano e crédito diz o que o crédito ainda paga e liga cada ficha da régua
         'description' => 'Relatório · 111.444.777-35', 'source_type' => RelatorioPedido::class, 'source_id' => $r->id]);
 
     $this->actingAs($u)->get($this->h.'/app/plano')->assertOk()
-        ->assertSeeInOrder(['Crédito do plano</h2>', 'R$ 89,35', 'Saldo da conta</h2>', 'R$ 40,00'], false)->assertSee('<mark>1 Pronto para anunciar</mark>', false)
+        ->assertSeeInOrder(['Crédito</h2>', 'R$ 89,35', 'Saldo da conta</h2>', 'R$ 40,00'], false)->assertSee('<strong>1×</strong><em>Pronto para anunciar</em>', false)
         ->assertSee('data-mov="'.$debito->id.'"', false)->assertSee('Matrícula 48213, Campinas, SP')
         ->assertSee('- R$ 109,65')->assertSee('- R$ 23,86')->assertSee('+ R$ 199,00')->assertSee('O mês começou com R$ 199,00.')
         ->assertDontSee('111.444.777-35')->assertSee('Ver os planos');
@@ -197,7 +199,8 @@ it('com a certidão de IPTU negativa, o item do IPTU sai da lista da tela, como 
 it('certidões avulsas: a área lista os documentos à venda e cada um abre o pedido com a conta', function () {
     $u = alfConta();
     $html = $this->actingAs($u)->get($this->h.'/app/certidoes')->assertOk()
-        ->assertSee('Certidões e pesquisas')->assertSee('resumo-inteiro-teor')->assertSee('Diferença para a matrícula de consulta')->assertSee('Solicitar certidão')
+        ->assertSee('Certidões e pesquisas')->assertSee('resumo-inteiro-teor')->assertSee('Com fé pública')->assertSee('Solicitar certidão')
+        ->assertSee('Do imóvel · ')->assertSee('Por CPF ou CNPJ · ')
         // A gaveta do pedido: X com destino dito para leitor de tela, selo e corpo preenchidos pelo ficha-painel.js.
         ->assertSee('data-painel-fechar', false)->assertSee('Fechar e voltar às certidões')->assertSee('data-painel-corpo', false)
         ->assertSee('href="'.$this->h.'/documentos/matricula/pedir"', false)
@@ -206,7 +209,7 @@ it('certidões avulsas: a área lista os documentos à venda e cada um abre o pe
         ->assertSee('href="'.$this->h.'/documentos/outras-certidoes/pedir"', false)
         ->assertSee('Certidão de ônus e alienações')->assertSee('+ cartório')
         // A certidão de IPTU é da prefeitura: preço fechado, sem cartório.
-        ->assertSee('href="'.$this->h.'/documentos/certidao-iptu/pedir"', false)->assertSee('R$ 7,90, sem taxa de cartório')
+        ->assertSee('href="'.$this->h.'/documentos/certidao-iptu/pedir"', false)->assertSee('Sem taxa de cartório. A prefeitura não cobra.')
         ->getContent();
     // O item do menu acende nesta tela e no formulário do documento, que logado fica na área.
     $aceso = '#href="'.preg_quote($this->h, '#').'/app/certidoes"\s+aria-current="page"#';
@@ -227,10 +230,10 @@ it('abre o formulário da conta no painel com a cotação específica do documen
 
 it('certidões avulsas: pedidos, com ou sem pedido, levam a elas', function () {
     $u = alfConta();
-    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('O que você quer verificar?')
-        ->assertSee('href="'.$this->h.'/app/certidoes"', false)->assertSee('Pedir certidão');
+    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('O que você vai verificar?')
+        ->assertSee('id="a-avulsas-titulo">Certidões avulsas</p>', false)->assertSee('href="'.$this->h.'/documentos/matricula/pedir"', false);
     alfPedido($u);
-    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('Pedir certidão');
+    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('id="a-avulsas-titulo">Certidões avulsas</p>', false);
 });
 
 it('certidões avulsas: sem login vai a entrar, e com a venda desligada não existe', function () {
@@ -249,7 +252,7 @@ it('oferece criar relatório em painel mesmo quando a conta já tem pedidos', fu
     $u = alfConta();
     alfPedido($u);
     $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()
-        ->assertSee('Criar relatório')->assertSee('data-relatorio', false)->assertSee('Acompanhar pedidos')->assertSee('Ver histórico completo');
+        ->assertSee('Pedir outra ficha')->assertSee('data-relatorio', false)->assertSee('Meus pedidos')->assertSee('Histórico completo');
     $this->get($this->h.'/produtos/posso-comprar/pedir?painel=1')->assertOk()
         ->assertSee('pedido-incorporado')->assertDontSee('class="a a-app"', false);
 });
@@ -416,4 +419,28 @@ it('vigia fora dos estados do monitor não oferece o monitor', function () {
     $p->update(['dados' => $d]);
 
     $this->actingAs($u)->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertDontSee('Incluir o monitor do cartório');
+});
+
+/* Área com menos texto (10/12/2026). */
+
+it('histórico agrupa por mês, com abas da situação e o valor de cada pedido', function () {
+    $u = alfConta();
+    alfPedido($u);
+    alfPedido($u, FichaPedido::AGUARDANDO_PAGAMENTO);
+    $meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    $mes = $meses[(int) now()->timezone('America/Sao_Paulo')->format('n') - 1].' de '.now()->timezone('America/Sao_Paulo')->format('Y');
+
+    $this->actingAs($u)->get($this->h.'/app/historico')->assertOk()
+        ->assertSee('<h2>'.$mes.' <span data-conta>2 pedidos</span></h2>', false)
+        ->assertSee('<strong class="a-hist__valor">R$ 133,51</strong>', false)
+        ->assertSee('data-aba="todos"', false)->assertSee('data-aba="espera"', false)->assertSee('Falta pagar')
+        ->assertSee('id="a-hist-busca"', false);
+});
+
+it('sem plano, a tela do plano mostra os planos para assinar ali mesmo', function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    $this->actingAs(alfConta())->get($this->h.'/app/plano')->assertOk()
+        ->assertSee('Sem plano')->assertSee('Você paga cada ficha no pedido.')
+        ->assertSeeInOrder(['>Entrada<', 'R$ 99', '+R$ 30', 'R$ 129', '>Corretor<', 'R$ 149', '+R$ 50', 'R$ 199'], false)
+        ->assertSee('href="'.$this->h.'/planos?plano=ficha_corretor"', false)->assertDontSee('Ver os planos');
 });

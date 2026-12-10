@@ -25,22 +25,36 @@
     if (fichario) {
         fichario.dataset.caminho = location.pathname;
         fichario.querySelectorAll('[data-js]').forEach(function (e) { e.hidden = false; });
-        var busca = document.getElementById('a-busca'), meus = false;
+        var busca = document.getElementById('a-busca'), meus = false, aba = 'todos';
         var seg = fichario.querySelectorAll('[data-meus]');
+        var abas = fichario.querySelectorAll('[data-aba]');
+        // Busca, "só os meus" e a aba da situação juntos. A faixa do Pix pendente fica em qualquer aba.
         var filtrar = function () {
-            var q = (busca.value || '').trim().toLowerCase(), algum = false;
+            var q = (busca.value || '').trim().toLowerCase(), algum = false, todos = 0;
             fichario.querySelectorAll('.a-lista li[data-busca]').forEach(function (e) {
                 var ok = (!meus || e.dataset.meu === '1') && (!q || e.dataset.busca.indexOf(q) !== -1);
                 e.hidden = !ok;
-                if (ok) algum = true;
             });
             fichario.querySelectorAll('[data-grupo]').forEach(function (g) {
-                var n = g.querySelectorAll('li:not([hidden])').length;
-                g.hidden = n === 0;
-                g.querySelector('[data-conta]').textContent = n;
+                var n = g.querySelectorAll('li:not([hidden])').length, chave = g.dataset.grupo;
+                var conta = g.querySelector('[data-conta]'), naAba = fichario.querySelector('[data-aba-conta="' + chave + '"]');
+                if (conta) conta.textContent = n;
+                if (naAba) naAba.textContent = n;
+                if (chave !== 'espera') todos += n;
+                g.hidden = n === 0 || (aba !== 'todos' && chave !== 'espera' && chave !== aba);
+                if (!g.hidden) algum = true;
             });
+            var conta = fichario.querySelector('[data-aba-conta="todos"]');
+            if (conta) conta.textContent = todos;
             fichario.querySelector('.a-nada').hidden = algum;
         };
+        abas.forEach(function (b) {
+            b.addEventListener('click', function () {
+                aba = b.dataset.aba;
+                abas.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+                filtrar();
+            });
+        });
         var escolher = function (valor) {
             meus = valor;
             seg.forEach(function (b) { b.setAttribute('aria-pressed', String((b.dataset.meus === '1') === meus)); });
@@ -48,7 +62,7 @@
         };
         busca.addEventListener('input', filtrar);
         seg.forEach(function (b) { b.addEventListener('click', function () { escolher(b.dataset.meus === '1'); }); });
-        fichario.querySelector('[data-limpar]').addEventListener('click', function () { busca.value = ''; escolher(false); busca.focus(); });
+        fichario.querySelector('[data-limpar]').addEventListener('click', function () { busca.value = ''; aba = 'todos'; abas.forEach(function (o) { o.setAttribute('aria-pressed', String(o.dataset.aba === 'todos')); }); escolher(false); busca.focus(); });
 
         var listaUrl = fichario.querySelector('.a-voltar').pathname;
         var tituloLista = document.title;
@@ -110,6 +124,36 @@
     }
     ligarFicha();
 
+    // Histórico: busca e abas da situação na página aberta; o mês some quando nada dele sobra.
+    var historico = document.getElementById('a-historico');
+    if (historico) {
+        document.querySelectorAll('[data-js]').forEach(function (e) { e.hidden = false; });
+        var hBusca = document.getElementById('a-hist-busca'), hAba = 'todos';
+        var hAbas = historico.querySelectorAll('[data-aba]');
+        var hFiltrar = function () {
+            var q = hBusca ? (hBusca.value || '').trim().toLowerCase() : '', algum = false;
+            historico.querySelectorAll('li[data-busca]').forEach(function (e) {
+                e.hidden = !((hAba === 'todos' || e.dataset.grupo === hAba) && (!q || e.dataset.busca.indexOf(q) !== -1));
+            });
+            historico.querySelectorAll('[data-mes]').forEach(function (m) {
+                var n = m.querySelectorAll('li:not([hidden])').length;
+                m.hidden = n === 0;
+                m.querySelector('[data-conta]').textContent = n + (n === 1 ? ' pedido' : ' pedidos');
+                if (n) algum = true;
+            });
+            var nada = historico.querySelector('.a-nada');
+            if (nada) nada.hidden = algum;
+        };
+        if (hBusca) hBusca.addEventListener('input', hFiltrar);
+        hAbas.forEach(function (b) {
+            b.addEventListener('click', function () {
+                hAba = b.dataset.aba;
+                hAbas.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+                hFiltrar();
+            });
+        });
+    }
+
     // Régua do crédito: um pedaço por ficha; o clique destaca a linha dela no extrato.
     var regua = document.querySelector('.a-regua__barra');
     if (regua) {
@@ -117,10 +161,10 @@
             b.addEventListener('click', function () {
                 var ligar = b.getAttribute('aria-pressed') !== 'true';
                 regua.querySelectorAll('button[data-mov]').forEach(function (o) { o.setAttribute('aria-pressed', 'false'); });
-                document.querySelectorAll('.a-tabela tr[data-mov]').forEach(function (tr) { tr.dataset.sel = 'false'; });
+                document.querySelectorAll('.a-extrato li[data-mov]').forEach(function (tr) { tr.dataset.sel = 'false'; });
                 if (!ligar) return;
                 b.setAttribute('aria-pressed', 'true');
-                var tr = document.querySelector('.a-tabela tr[data-mov="' + b.dataset.mov + '"]');
+                var tr = document.querySelector('.a-extrato li[data-mov="' + b.dataset.mov + '"]');
                 if (tr) { tr.dataset.sel = 'true'; tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
             });
         });

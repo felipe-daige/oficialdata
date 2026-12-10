@@ -242,7 +242,7 @@ class AreaFichaController extends Controller
         }
 
         // Os pedidos da conta: com equipe, o dono e os colegas veem todos, com quem pediu.
-        return $this->tela('ficha.area.pedidos', ['titulo' => 'Relatórios e certidões | '.MarcaFicha::NOME] + app(AreaFicha::class)->telaPedidos($user));
+        return $this->tela('ficha.area.pedidos', ['titulo' => 'Meus pedidos | '.MarcaFicha::NOME] + app(AreaFicha::class)->telaPedidos($user));
     }
 
     public function historico(AreaFicha $area): Response
