@@ -33,6 +33,23 @@ final class AssuntosCatalogo
     ];
 
     /**
+     * Chip de "Explore por assunto" (chave de `advocacia.grupos`) que a tela inicial pré-marca ao
+     * abrir Consultas por um assunto. Empresas e Veículos não têm chip próprio: Empresas lê pelo
+     * documento, e Veículos abre a entrada da placa.
+     */
+    private const CHIP_NO_CATALOGO = [
+        'pessoas' => 'pessoa_fisica',
+        'imoveis' => 'imoveis_registro',
+        'juridico' => 'judicial',
+        'dividas' => 'passivo',
+    ];
+
+    public static function chipNoCatalogo(?string $assunto): ?string
+    {
+        return self::CHIP_NO_CATALOGO[(string) $assunto] ?? null;
+    }
+
+    /**
      * @param  array{chave:string, grupo:string, tipos_pessoa:list<string>}  $fonte
      * @return list<string>
      */

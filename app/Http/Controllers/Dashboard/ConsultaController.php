@@ -1517,8 +1517,12 @@ class ConsultaController extends Controller
             ->whereIn('status', ['ativo', 'pausado'])
             ->get(['participante_id', 'cliente_id', 'grupo_id', 'plano_id']);
 
+        // `?assunto=` da tela inicial: pré-marca o chip do assunto, se ele existe neste catálogo.
+        $chipInicial = \App\Support\Landing\AssuntosCatalogo::chipNoCatalogo(is_string($request->query('assunto')) ? $request->query('assunto') : null);
+
         $data = [
             'gruposFontes' => $gruposFontes,
+            'grupoInicial' => $chipInicial !== null && isset($gruposFontes[$chipInicial]) ? $chipInicial : '',
             'mostrarRoadmap' => $mostrarRoadmap,
             'totalRoadmap' => $totalRoadmap,
             'kits' => $catalogo->kits((int) $user->id),

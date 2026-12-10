@@ -29,21 +29,8 @@ class HistoricoConsultaPresenter
         // 🔴 O status da COLUNA é o desfecho por fonte, não `consulta_lotes.status`. Aquele campo
         // vale CONCLUIDO em todo fechamento — inclusive no lote que estornou tudo por não ter
         // entregue nada — então "Finalizado" ali só quer dizer "o batch terminou".
-        $status = match ($desfecho['codigo']) {
-            DesfechoLoteResolver::FINALIZADO => ['label' => 'Finalizado', 'hex' => '#047857'],
-            DesfechoLoteResolver::PARCIAL => ['label' => 'Parcial', 'hex' => '#b45309'],
-            DesfechoLoteResolver::ERRO => ['label' => 'Erro', 'hex' => '#b45309'],
-            DesfechoLoteResolver::PROCESSANDO => ['label' => 'Processando', 'hex' => '#b45309'],
-            default => ['label' => 'Pendente', 'hex' => '#9ca3af'],
-        };
-
-        // 🔴 Documento pago e ainda em fila na origem (inteiro teor, certidão por e-mail): o lote
-        // fecha na etapa 1 e o desfecho conta a fonte como entregue, então a linha dizia
-        // "Finalizado · Concluída às 11h35" com o cartório ainda emitindo (lote 888, 2026-10-08).
         $previsaoEmissao = $this->previsaoEmEmissao($lote);
-        if ($previsaoEmissao !== false) {
-            $status = ['label' => 'Em emissão', 'hex' => '#b45309'];
-        }
+        $status = $this->selo($desfecho['codigo'], $previsaoEmissao);
 
         $alvosDosResultados = $lote->relationLoaded('resultados')
             ? $lote->resultados->map(function ($resultado) {
@@ -378,6 +365,36 @@ class HistoricoConsultaPresenter
     }
 
     /** Previsão da origem: false quando nada está em emissão, null sem prazo informado. */
+    /**
+     * Selo de status do lote, o mesmo da coluna Status do histórico (a tela inicial também usa).
+     * Para o "Em emissão" aparecer, o lote precisa vir com `resultados.resultado_dados` carregado.
+     *
+     * @return array{label: string, hex: string}
+     */
+    public function seloDoLote(ConsultaLote $lote, ?array $contagemFontes = null): array
+    {
+        return $this->selo($this->desfecho->paraLote($lote, $contagemFontes)['codigo'], $this->previsaoEmEmissao($lote));
+    }
+
+    /** @return array{label: string, hex: string} */
+    private function selo(string $codigo, string|false|null $previsaoEmissao): array
+    {
+        // 🔴 Documento pago e ainda em fila na origem (inteiro teor, certidão por e-mail): o lote
+        // fecha na etapa 1 e o desfecho conta a fonte como entregue, então a linha dizia
+        // "Finalizado · Concluída às 11h35" com o cartório ainda emitindo (lote 888, 2026-10-08).
+        if ($previsaoEmissao !== false) {
+            return ['label' => 'Em emissão', 'hex' => '#b45309'];
+        }
+
+        return match ($codigo) {
+            DesfechoLoteResolver::FINALIZADO => ['label' => 'Finalizado', 'hex' => '#047857'],
+            DesfechoLoteResolver::PARCIAL => ['label' => 'Parcial', 'hex' => '#b45309'],
+            DesfechoLoteResolver::ERRO => ['label' => 'Erro', 'hex' => '#b45309'],
+            DesfechoLoteResolver::PROCESSANDO => ['label' => 'Processando', 'hex' => '#b45309'],
+            default => ['label' => 'Pendente', 'hex' => '#9ca3af'],
+        };
+    }
+
     private function previsaoEmEmissao(ConsultaLote $lote): string|false|null
     {
         if (! $lote->relationLoaded('resultados')) {

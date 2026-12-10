@@ -384,7 +384,7 @@ class DashboardDataService
      * vinculado. Duas ou mais fontes viram "primeira +N" — o detalhe completo é da tela do lote,
      * não de uma linha de 1 texto truncado.
      */
-    private function descreverConsulta(ConsultaLote $lote): string
+    public function descreverConsulta(ConsultaLote $lote): string
     {
         $fontes = is_array($lote->fontes_selecionadas)
             ? array_values(array_filter($lote->fontes_selecionadas, fn ($chave) => is_string($chave) && $chave !== ''))

@@ -383,7 +383,7 @@ it('bloqueia também as subrotas do dashboard quando o painel não foi liberado'
         'entrou_em' => now(),
     ]);
 
-    $this->actingAs($member)->getJson(route('app.dashboard.dados'))->assertForbidden();
+    $this->actingAs($member)->getJson(route('app.dashboard.busca'))->assertForbidden();
 });
 
 it('aplica somente leitura e reserva cobrança exclusivamente ao owner', function () {
