@@ -280,6 +280,13 @@ document.addEventListener('DOMContentLoaded', () => {
         // apelido o fallback busca `/js/cadastro.js` e recebe 404 — e nesse caminho o init do
         // formulário de cadastro não roda.
         cadastro: '/js/criar-conta.js',
+        // Páginas por público (`PaginasPublico::SLUGS`) e /sobre: sem JS próprio, usam o
+        // home-ao-vivo.js do layout. Sem isto o fallback pede `/js/{pagina}.js` e leva 404.
+        advocacia: null,
+        imobiliarias: null,
+        creditoECobranca: null,
+        empresas: null,
+        sobre: null,
         consultaLote: null,
         bi: null, // Script carregado como tag externa na view — nao tentar recarregar no SPA
         notas: null, // Código inline na view

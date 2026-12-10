@@ -76,6 +76,8 @@ usuário 1.
 
 ## Log
 
+- 10/12/2026 — As quatro páginas por público e /sobre deixaram de pedir `/js/{pagina}.js` (404) ao SPA; vale depois do `npm run build`.
+
 - 10/12/2026 — Quatro páginas por público no ar no molde de Advocacia; "Como funciona" em três telas na home; menu "Para quem".
 
 - 05/12/2026 — Página "Imóveis e cartório" e selo "Em breve" no catálogo público; link no card de imóveis da home e na página de imobiliárias.
