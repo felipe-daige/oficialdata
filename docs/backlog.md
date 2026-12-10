@@ -18,7 +18,7 @@ tags: [backlog]
 - [ ] 09/12/2026 — Ficha: score de crédito do vendedor no Posso comprar? (o R2 consulta dívida ativa, CADIN e protestos, mas não score).
 - [x] 09/12/2026 — [Home "Investigação"](produtos/landing.md): produto único, topo na primeira tela, 6 categorias, planos enxutos e sem preço por consulta.
 - [ ] 09/12/2026 — Planos simplificados (escada + Investigação em uma família só, 3 ou 4 planos) depois da [home "Investigação"](produtos/landing.md).
-- [ ] 09/12/2026 — Simplificar o site público (Felipe): ✅ páginas por público e menu (10/12); ✅ blog, `/duvidas`, `/inicio` e sete páginas de ferramenta por 301 (10/12); falta decidir se a vitrine do cartório (`/solucoes/imoveis`) entra compacta em `/imobiliarias`; manter a consulta grátis de CNPJ ([landing](produtos/landing.md)).
+- [ ] 09/12/2026 — Simplificar o site público (Felipe): ✅ páginas por público e menu (10/12); ✅ blog, `/duvidas`, `/inicio` e sete páginas de ferramenta por 301 (10/12); vitrine do cartório resumida em `/imobiliarias` (10/12, prévia para o Felipe; o detalhe segue em `/solucoes/imoveis`); manter a consulta grátis de CNPJ ([landing](produtos/landing.md)).
 - [ ] 09/12/2026 — Imagem de compartilhamento (OG) da home com o slogan novo "Investigue antes de decidir." ([landing](produtos/landing.md)).
 - [ ] 09/12/2026 — Captação de leads só de empresas (base pública do CNPJ), produto próprio fora da home.
 - [ ] 09/12/2026 — Decidir se /precos, /consulta e /solucoes/* também escondem o preço por consulta, como a [home](produtos/landing.md).
