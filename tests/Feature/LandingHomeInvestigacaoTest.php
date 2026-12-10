@@ -237,6 +237,8 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
     }
     expect(homeInvestigacaoTexto($xpath->query('.//*[contains(@class, "fecho__garantias")]', $fecho)->item(0)))
         ->toBe('Sem cartão Paga só o que usar Origem oficial em cada achado');
+    // O complemento escondido no celular fica dentro do mesmo texto: no computador, sem espaço dobrado.
+    expect($xpath->query('.//*[contains(@class, "fecho__garantias")]/li/span[contains(@class, "fecho__garantia-longa")]', $fecho)->length)->toBe(0);
 
     $links = array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($xpath->query('.//*[contains(@class, "fecho__acoes")]//a', $fecho)));
     expect(homeInvestigacaoTexto($xpath->query('.//h2', $fecho)->item(0)))->toBe('Antes de fechar negócio, investigue.')
@@ -248,7 +250,8 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
         ->and($html)->not->toContain('O que ainda está em desenvolvimento?');
 
     $pdf = $xpath->query('.//a[normalize-space(.)="Ver exemplo do PDF"]', $fecho)->item(0);
-    expect($pdf?->getAttribute('href'))->toBe(\App\Support\Landing\FichaFechamento::exemploPdfUrl());
+    expect($pdf?->getAttribute('href'))->toBe(\App\Support\Landing\FichaFechamento::exemploPdfUrl('home'))->not->toBeNull()
+        ->and($pdf->getAttribute('target'))->toBe('_blank');
 });
 
 it('anuncia investigação no título e no menu', function () {

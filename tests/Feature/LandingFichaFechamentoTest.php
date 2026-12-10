@@ -38,17 +38,29 @@ it('recusa chave desconhecida', function () {
 it('só oferece o PDF de exemplo quando o arquivo existe', function () {
     $publico = public_path();
     $temporario = sys_get_temp_dir().'/ficha-fechamento-'.Str::uuid();
-    File::ensureDirectoryExists($temporario.'/exemplos');
+    File::ensureDirectoryExists($temporario.'/binary_files/exemplos');
     app()->usePublicPath($temporario);
 
     try {
-        expect(FichaFechamento::exemploPdfUrl())->toBeNull();
+        expect(FichaFechamento::exemploPdfUrl('home'))->toBeNull()
+            ->and(FichaFechamento::para('home')['pdf'])->toBeNull();
 
-        File::put($temporario.'/exemplos/relatorio-exemplo.pdf', '%PDF-1.4');
-        expect(FichaFechamento::exemploPdfUrl())->toBe(asset('exemplos/relatorio-exemplo.pdf'));
+        File::put($temporario.'/binary_files/exemplos/relatorio-exemplo-home.pdf', '%PDF-1.4');
+        expect(FichaFechamento::exemploPdfUrl('home'))->toBe(asset('binary_files/exemplos/relatorio-exemplo-home.pdf'))
+            ->and(FichaFechamento::exemploPdfUrl('advocacia'))->toBeNull();
     } finally {
         app()->usePublicPath($publico);
         File::deleteDirectory($temporario);
+    }
+});
+
+it('tem o PDF de exemplo de cada fechamento, com a pessoa da ficha', function () {
+    // Os PDFs moram em public/binary_files (bind-mount dos contêineres); public/exemplos não chega à produção.
+    foreach (['home', 'advocacia', 'imobiliarias', 'credito-e-cobranca', 'empresas'] as $chave) {
+        $arquivo = public_path("binary_files/exemplos/relatorio-exemplo-{$chave}.pdf");
+        expect(is_file($arquivo))->toBeTrue("falta o PDF de {$chave}")
+            ->and(file_get_contents($arquivo, length: 5))->toBe('%PDF-')
+            ->and(FichaFechamento::para($chave)['pdf'])->toBe(asset("binary_files/exemplos/relatorio-exemplo-{$chave}.pdf"));
     }
 });
 
