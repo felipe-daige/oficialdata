@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { conferirCarrinho, creditosDaListagem, lerCarrinho, linhaDoPedido } from '../src/onr/ridigital/cadeia-carrinho.js';
+import { abrirCarrinho, conferirCarrinho, creditosDaListagem, filtroDaListagem, lerCarrinho, linhaDoPedido } from '../src/onr/ridigital/cadeia-carrinho.js';
 
 const P = 'P26110644881D';
 const linha = (status, { p = P, ctl = 3, botao = true } = {}) => `<tr class="list"><td><a href="javascript:fncDetalhes(&quot;46881016&quot;)"></a></td><td>${p}</td><td>20261118-1-120055-5928753-23</td><td>18/11/2026</td><td>${status}</td><td>${botao ? `<a id="Grid__ctl${ctl}_bt_gerarPagamento" href="javascript:__doPostBack('Grid$_ctl${ctl}$bt_gerarPagamento','')">Gerar Pagamento</a>` : ''}</td><td>-</td></tr>`;
@@ -56,4 +56,56 @@ test('o botão é da linha do pedido, nunca da vizinha', () => {
 test('créditos da listagem', () => {
   assert.equal(creditosDaListagem(lista('')), 124.31);
   assert.equal(creditosDaListagem('<p></p>'), null);
+});
+
+/** Campo "Protocolo P:" como a listagem o traz (HTML salvo em 07/12/2026, antes e depois de um filtro). */
+const campoFiltro = (valor = '') => `<input name="txtNumero" type="text"${valor ? ` value="${valor}"` : ''} id="txtNumero" class="form-control" style="width:180px;">`;
+
+test('filtro guardado na sessão: lido do campo txtNumero', () => {
+  assert.equal(filtroDaListagem(campoFiltro()), '');
+  assert.equal(filtroDaListagem(campoFiltro('P26120236602D')), 'P26120236602D');
+  assert.equal(filtroDaListagem(campoFiltro(' p26120219149d ')), 'P26120219149D');
+  assert.equal(filtroDaListagem('<p>sem campo</p>'), '');
+});
+
+/**
+ * Portal falso da listagem de certidões: a página padrão reabre com o filtro da sessão (outro protocolo,
+ * uma linha só), e o Filtrar mostra o que `filtrada` disser. Sem clique em Gerar Pagamento aqui.
+ */
+const portalDaListagem = ({ sessao = 'P26120236602D', filtrada }) => {
+  const rastro = { operacoes: [] };
+  let html = lista(campoFiltro(sessao) + linha('Respondido', { p: sessao, botao: false }));
+  const campo = { value: sessao };
+  return {
+    rastro,
+    page: {
+      goto: async (url) => { rastro.operacoes.push(`goto:${url}`); },
+      url: () => 'https://ridigital.org.br/CertidaoDigital/lstPedidos.aspx',
+      content: async () => html,
+      $: async (seletor) => {
+        if (seletor === '#txtNumero') {
+          return { evaluate: async (f) => f(campo), type: async (t) => { campo.value += t; rastro.operacoes.push(`digitar:${t}`); } };
+        }
+        if (seletor === '#btnFiltrar') return { click: async () => { rastro.operacoes.push('filtrar'); html = filtrada(campo.value); } };
+        throw new Error(`seletor inesperado: ${seletor}`);
+      },
+      waitForResponse: async () => ({ ok: () => true, status: () => 200 }),
+      waitForNavigation: async () => ({ ok: () => true, status: () => 200 }),
+      evaluate: async () => { throw new Error('nenhum clique na página nesta leitura'); },
+    },
+  };
+};
+
+test('pedido 181: a listagem padrão traz o filtro de outro protocolo; o robô filtra pelo dele', async () => {
+  const { page, rastro } = portalDaListagem({
+    filtrada: (valor) => lista(campoFiltro(valor) + linha('Informar valor dos emolumentos', { botao: false })),
+  });
+  const r = await abrirCarrinho(page, { protocolo: P, matricula: '1000' });
+  assert.deepEqual(r, { estado: 'AGUARDANDO_CARTORIO', status: 'Informar valor dos emolumentos' });
+  assert.deepEqual(rastro.operacoes.slice(1), [`digitar:${P}`, 'filtrar']);
+});
+
+test('filtro que não pegou é falha de layout, nunca "0 linhas"', async () => {
+  const { page } = portalDaListagem({ filtrada: () => lista(campoFiltro('P26120236602D')) });
+  await assert.rejects(abrirCarrinho(page, { protocolo: P, matricula: '1000' }), /LAYOUT_DESCONHECIDO.*filtro por protocolo/);
 });

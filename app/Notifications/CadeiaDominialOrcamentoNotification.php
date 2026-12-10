@@ -58,9 +58,8 @@ class CadeiaDominialOrcamentoNotification extends Notification implements Should
                 : 'O cartório informou o valor da sua certidão de cadeia dominial.'),
             '',
             '*Imóvel:* '.$imovel,
-            '*Emolumento do cartório:* '.self::reais((float) ($o['emolumento'] ?? 0)),
-            '*Taxa de serviço:* '.self::reais((float) ($o['taxa'] ?? 0)),
-            '*Total:* '.self::reais((float) ($o['total'] ?? 0)),
+            // Mensagem ao cliente dá o preço total, sem decompor a nossa taxa (Felipe, 08/12/2026).
+            '*Total:* '.self::reais((float) ($o['total'] ?? 0)).', já com o emolumento do cartório',
             '*Aprove até:* '.$vence,
             '',
             'Nada é cobrado antes da sua aprovação. Para aprovar ou cancelar:',
@@ -80,8 +79,7 @@ class CadeiaDominialOrcamentoNotification extends Notification implements Should
             ->subject($assunto.' · Certidão de cadeia dominial')
             ->greeting($this->tipo === 'lembrete' ? 'O prazo para aprovar acaba amanhã.' : 'O cartório informou o valor.')
             ->line('Imóvel: '.$imovel.'.')
-            ->line('Emolumento do cartório: '.self::reais((float) ($o['emolumento'] ?? 0)).'. Taxa de serviço: '
-                .self::reais((float) ($o['taxa'] ?? 0)).'. **Total: '.self::reais((float) ($o['total'] ?? 0)).'**.')
+            ->line('**Total: '.self::reais((float) ($o['total'] ?? 0)).'**, já com o emolumento do cartório.')
             ->line('Aprove até '.$vence.'. Depois disso o cartório cancela o pedido e é preciso pedir de novo.')
             ->action('Aprovar ou cancelar', $this->link())
             ->line('Nada é cobrado antes da sua aprovação. A certidão sai em até 5 dias úteis depois do pagamento ao cartório.');

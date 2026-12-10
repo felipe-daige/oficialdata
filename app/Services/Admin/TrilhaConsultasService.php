@@ -11,6 +11,7 @@ use App\Support\Api\ChavesDaFonte;
 use App\Support\Documento;
 use App\Support\NomeFonte;
 use App\Support\Trilha\CodigoDesfecho;
+use App\Support\Trilha\TrilhaCadeiaDominial;
 use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -59,10 +60,10 @@ class TrilhaConsultasService
         OR coalesce(l.origem, '') IN ('monitoramento_auto', 'renovacao_certidao'))";
 
     /** Da entrega para a falha — a ordem em que o cabeçalho do lote lê os desfechos. */
-    private const ORDEM_DESFECHO = ['em_emissao', 'sucesso', 'nao_encontrado', 'parcial', 'indeterminado', 'sem_emissao', 'erro_participante', 'retry', 'fatal'];
+    private const ORDEM_DESFECHO = ['em_orcamento', 'em_emissao', 'sucesso', 'nao_encontrado', 'parcial', 'indeterminado', 'sem_emissao', 'cancelado', 'erro_participante', 'retry', 'fatal'];
 
     /** Desfechos em que a origem respondeu sobre o alvo (contagem da busca nacional). */
-    private const RESPONDEU = ['sucesso', 'nao_encontrado', 'indeterminado', 'parcial', 'em_emissao'];
+    private const RESPONDEU = ['sucesso', 'nao_encontrado', 'indeterminado', 'parcial', 'em_emissao', 'em_orcamento'];
 
     /** Resultado de parte (região/tribunal) que NÃO entregou — ver `parcial` em `montarBase()`. */
     private const PARTES_SEM_ENTREGA = ['nao_emitida', 'ilegivel'];
@@ -113,6 +114,9 @@ class TrilhaConsultasService
                 l.status,
                 EXISTS (SELECT 1 FROM certidao_pedidos cp WHERE cp.consulta_lote_id = l.id
                     AND cp.estado IN ('solicitada', 'processando', 'disponivel', 'cert_protocolando')) AS aguardando_emissao,
+                (SELECT cp.estado FROM certidao_pedidos cp WHERE cp.consulta_lote_id = l.id
+                    AND cp.tipo = '".\App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::CHAVE."'
+                    ORDER BY cp.id DESC LIMIT 1) AS cadeia_estado,
                 l.origem,
                 l.resultado_resumo->>'modo' AS resumo_modo,
                 l.resultado_resumo->>'tier' AS resumo_tier,
@@ -323,7 +327,7 @@ class TrilhaConsultasService
             {$base}{$recorte}
             ORDER BY r.consultado_em DESC NULLS LAST, r.id DESC, f.chave", $bind);
 
-        $linhas = collect($registros)->map(fn ($r) => $this->montarLinha($r));
+        $linhas = TrilhaCadeiaDominial::detalhar(collect($registros)->map(fn ($r) => $this->montarLinha($r)));
 
         return $this->atribuirCusto($linhas);
     }
@@ -496,8 +500,9 @@ class TrilhaConsultasService
             'user_nome' => $r->user_nome,
             'user_email' => $r->user_email,
             'status' => $r->status,
-            'status_label' => ((bool) $r->aguardando_emissao || ($desfechos['em_emissao'] ?? 0) > 0)
-                ? 'Aguardando emissão' : $r->status,
+            // Cadeia dominial: o lote nasce concluído e o estado é do pedido (orçamento, aprovação, pagamento).
+            'status_label' => TrilhaCadeiaDominial::rotulo($r->cadeia_estado ?? null)
+                ?? (((bool) $r->aguardando_emissao || ($desfechos['em_emissao'] ?? 0) > 0) ? 'Aguardando emissão' : $r->status),
             'origem' => $r->origem,
             'tela' => $this->telaDe($r),
             // O que foi pedido, quando tem nome: o produto (busca nacional) ou a única fonte do
@@ -1170,6 +1175,9 @@ class TrilhaConsultasService
 
         $filtro = implode(' AND ', $where);
         $catalogo = $this->catalogoSql();
+        $cadeia = \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::CHAVE;
+        $cadeiaPrevios = "'".implode("', '", \App\Services\Consultas\Cartorio\OrcamentoCadeiaDominial::PREVIOS)."'";
+        $cadeiaCancelado = \App\Services\Consultas\Cartorio\OrcamentoCadeiaDominial::CANCELADO;
 
         // O pedido persiste a chave comercial; a linha pode usar a chave do caminho direto.
         $fonteComercial = 'CASE f.chave';
@@ -1242,6 +1250,10 @@ class TrilhaConsultasService
                     -- CHAMADA, e a trilha lia como se falasse da certidão. Fonte com partes
                     -- (`regioes` no bloco) em que alguma não entregou vira desfecho `parcial`.
                     CASE
+                        -- Cadeia dominial antes da emissão: orçamento do cartório, aprovação e pagamento
+                        -- são do PEDIDO (o lote nasce concluído). Sem isto a linha dizia 'sucesso'.
+                        WHEN f.chave = '{$cadeia}' AND pedido.estado IN ({$cadeiaPrevios}) THEN '".TrilhaCadeiaDominial::EM_ORCAMENTO."'
+                        WHEN f.chave = '{$cadeia}' AND pedido.estado = '{$cadeiaCancelado}' THEN '".TrilhaCadeiaDominial::CANCELADO."'
                         -- O lote fecha no protocolo; sucesso só depois da entrega do documento.
                         WHEN pedido.estado IN ('solicitada', 'processando', 'disponivel', 'cert_protocolando')
                           OR (pedido.id IS NULL AND upper(r.resultado_dados->f.chave->>'status_consulta') = 'EM_EMISSAO')
@@ -1385,6 +1397,8 @@ class TrilhaConsultasService
             // da própria fonte (`_fontes_erro.mensagem`, gravada desde 2026-10-15, ou do bloco);
             // a coluna do alvo só vale quando ele tem UMA falha — senão, nada em vez de errado.
             'error_message' => $r->tem_erro ? $this->mensagemDaFonte($r) : null,
+            // Andamento de pedido em várias etapas (hoje: cadeia dominial), por `TrilhaCadeiaDominial::detalhar`.
+            'detalhe' => null,
         ];
     }
 
