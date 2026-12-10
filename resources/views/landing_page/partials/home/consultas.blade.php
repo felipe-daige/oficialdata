@@ -48,16 +48,6 @@
             ]],
         ],
         [
-            'id' => 'cat-veiculos', 'titulo' => 'Veículos', 'alvo' => 'um veículo',
-            'frase' => 'Os veículos de alguém e a situação de cada um.',
-            'icone' => 'm4 10 2-6h12l2 6M3 11l1-1h16l1 1v7H3Zm2 7v2m14-2v2M6 14h2m8 0h2',
-            'exemplos' => ['historico_veicular' => 'Veículos por CPF ou CNPJ'],
-            'destaques' => ['Placa e chassi', 'Marca e modelo', 'Valor na FIPE', 'Renajud', 'Gravame', 'Roubo e furto'],
-            'exemplo' => ['Placa ABC1D23', 'Hatch 2021', 'Consulta pela placa ou pelo documento', [
-                ['Tabela FIPE', 'R$ 68.900,00', 'n'], ['Renajud', 'Nada consta', 'ok'], ['Gravame', 'Ativo', 'w'], ['Roubo e furto', 'Nada consta', 'ok'],
-            ]],
-        ],
-        [
             'id' => 'cat-juridico', 'titulo' => 'Jurídico', 'alvo' => 'processos',
             'frase' => 'Processos e certidões nos tribunais.',
             'icone' => 'M12 3v17M5 21h14M3 7h18M6 8l-4 8h8L6 8Zm12 0-4 8h8l-4-8Z',
@@ -82,6 +72,16 @@
             ],
             'exemplo' => ['Maria A. Souza', 'CPF 000.000.000-00', 'Cartórios, PGFN, CADIN e cadastros do governo', [
                 ['Protestos', 'R$ 4.380,00', 'w'], ['Dívida ativa', 'Nada consta', 'ok'], ['CADIN', 'Nada consta', 'ok'], ['Sanções', 'Nada consta', 'ok'],
+            ]],
+        ],
+        [
+            'id' => 'cat-veiculos', 'titulo' => 'Veículos', 'alvo' => 'um veículo',
+            'frase' => 'Os veículos de alguém e a situação de cada um.',
+            'icone' => 'm4 10 2-6h12l2 6M3 11l1-1h16l1 1v7H3Zm2 7v2m14-2v2M6 14h2m8 0h2',
+            'exemplos' => ['historico_veicular' => 'Veículos por CPF ou CNPJ'],
+            'destaques' => ['Placa e chassi', 'Marca e modelo', 'Valor na FIPE', 'Renajud', 'Gravame', 'Roubo e furto'],
+            'exemplo' => ['Placa ABC1D23', 'Hatch 2021', 'Consulta pela placa ou pelo documento', [
+                ['Tabela FIPE', 'R$ 68.900,00', 'n'], ['Renajud', 'Nada consta', 'ok'], ['Gravame', 'Ativo', 'w'], ['Roubo e furto', 'Nada consta', 'ok'],
             ]],
         ],
     ];
@@ -113,42 +113,44 @@
             @endforeach
         </div>
 
-        @foreach ($assuntos as $i => $assunto)
-            @php([$exTitulo, $exSub, $exRodape, $exLinhas] = $assunto['exemplo'])
-            <article class="descobre__painel" id="{{ $assunto['id'] }}" role="tabpanel" aria-labelledby="aba-{{ $assunto['id'] }}" data-descobre-painel @if ($i > 0) data-inativo @endif>
-                <div class="descobre__texto">
-                    <h3>{{ $assunto['titulo'] }}</h3>
-                    <p class="descobre__frase">{{ $assunto['frase'] }}</p>
-                    <ul class="descobre__chips">
-                        @foreach ($assunto['itens'] as $item)
-                            <li>{{ $item }}</li>
-                        @endforeach
-                    </ul>
-                    <div class="descobre__acoes">
-                        @php($chaveAssunto = substr($assunto['id'], 4))
-                        @php($totalAssunto = $contagensAssunto[$chaveAssunto] ?? 0)
-                        <button type="button" class="btn descobre__cta" data-abrir="modal-catalogo" data-cat-abrir-assunto="{{ $chaveAssunto }}" aria-haspopup="dialog">{{ $totalAssunto === 1 ? 'Ver 1 consulta' : 'Ver as '.$totalAssunto.' consultas' }} <span aria-hidden="true">→</span></button>
-                        @isset($assunto['link'])
-                            <a class="descobre__link" href="{{ route($assunto['link'][1], $assunto['link'][2]) }}">{{ $assunto['link'][0] }}</a>
-                        @endisset
-                    </div>
-                </div>
-                <div class="descobre__exemplo" data-descobre-exemplo>
-                    <div class="descobre__carga" aria-hidden="true"><i></i></div>
-                    <div class="descobre__ex-cab">
-                        <span class="descobre__ex-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $assunto['icone'] }}" /></svg></span>
-                        <div><p class="descobre__ex-titulo">{{ $exTitulo }}</p><p class="descobre__ex-sub">{{ $exSub }}</p></div>
-                        <span class="descobre__ex-selo">Exemplo</span>
-                    </div>
-                    @foreach ($exLinhas as $j => [$rotulo, $valor, $tom])
-                        <div class="descobre__linha" data-descobre-linha style="--atraso: {{ number_format(0.45 + $j * 0.2, 2, '.', '') }}s">
-                            <span>{{ $rotulo }}</span><strong class="descobre__valor descobre__valor--{{ $tom }}">{{ $valor }}</strong>
+        <div class="descobre__paineis" data-descobre-paineis>
+            @foreach ($assuntos as $i => $assunto)
+                @php([$exTitulo, $exSub, $exRodape, $exLinhas] = $assunto['exemplo'])
+                <article class="descobre__painel" id="{{ $assunto['id'] }}" role="tabpanel" aria-labelledby="aba-{{ $assunto['id'] }}" data-descobre-painel @if ($i > 0) data-inativo @endif>
+                    <div class="descobre__texto">
+                        <h3>{{ $assunto['titulo'] }}</h3>
+                        <p class="descobre__frase">{{ $assunto['frase'] }}</p>
+                        <ul class="descobre__chips">
+                            @foreach ($assunto['itens'] as $item)
+                                <li>{{ $item }}</li>
+                            @endforeach
+                        </ul>
+                        <div class="descobre__acoes">
+                            @php($chaveAssunto = substr($assunto['id'], 4))
+                            @php($totalAssunto = $contagensAssunto[$chaveAssunto] ?? 0)
+                            <button type="button" class="btn descobre__cta" data-abrir="modal-catalogo" data-cat-abrir-assunto="{{ $chaveAssunto }}" aria-haspopup="dialog">{{ $totalAssunto === 1 ? 'Ver 1 consulta' : 'Ver as '.$totalAssunto.' consultas' }} <span aria-hidden="true">→</span></button>
+                            @isset($assunto['link'])
+                                <a class="descobre__link" href="{{ route($assunto['link'][1], $assunto['link'][2]) }}">{{ $assunto['link'][0] }}</a>
+                            @endisset
                         </div>
-                    @endforeach
-                    <p class="descobre__ex-rodape">{{ $exRodape }}</p>
-                </div>
-            </article>
-        @endforeach
+                    </div>
+                    <div class="descobre__exemplo" data-descobre-exemplo>
+                        <div class="descobre__carga" aria-hidden="true"><i></i></div>
+                        <div class="descobre__ex-cab">
+                            <span class="descobre__ex-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ $assunto['icone'] }}" /></svg></span>
+                            <div><p class="descobre__ex-titulo">{{ $exTitulo }}</p><p class="descobre__ex-sub">{{ $exSub }}</p></div>
+                            <span class="descobre__ex-selo">Exemplo</span>
+                        </div>
+                        @foreach ($exLinhas as $j => [$rotulo, $valor, $tom])
+                            <div class="descobre__linha" data-descobre-linha style="--atraso: {{ number_format(0.45 + $j * 0.2, 2, '.', '') }}s">
+                                <span>{{ $rotulo }}</span><strong class="descobre__valor descobre__valor--{{ $tom }}">{{ $valor }}</strong>
+                            </div>
+                        @endforeach
+                        <p class="descobre__ex-rodape">{{ $exRodape }}</p>
+                    </div>
+                </article>
+            @endforeach
+        </div>
 
         <a class="consultas-home__catalogo descobre__catalogo" href="#modal-catalogo" data-abrir="modal-catalogo" aria-haspopup="dialog">Ver o catálogo completo <span aria-hidden="true">→</span></a>
     </div>

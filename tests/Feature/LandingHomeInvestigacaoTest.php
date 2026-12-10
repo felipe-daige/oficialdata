@@ -64,9 +64,11 @@ it('mostra as seis categorias como seletor, com duas linhas de etiquetas e um ex
 
     $abas = $xpath->query('//section[@id="descobre"]//*[@role="tablist"]//button[@role="tab"]');
     expect(array_map(homeInvestigacaoTexto(...), iterator_to_array($abas)))
-        ->toBe(['Pessoas', 'Empresas', 'Imóveis', 'Veículos', 'Jurídico', 'Dívidas e restrições']);
+        ->toBe(['Pessoas', 'Empresas', 'Imóveis', 'Jurídico', 'Dívidas e restrições', 'Veículos']);
 
-    $ids = ['cat-pessoas', 'cat-empresas', 'cat-imoveis', 'cat-veiculos', 'cat-juridico', 'cat-dividas'];
+    $ids = ['cat-pessoas', 'cat-empresas', 'cat-imoveis', 'cat-juridico', 'cat-dividas', 'cat-veiculos'];
+    $paineis = $xpath->query('//section[@id="descobre"]//*[@data-descobre-paineis]/*[@role="tabpanel"]');
+    expect(array_map(fn ($painel) => $painel->getAttribute('id'), iterator_to_array($paineis)))->toBe($ids);
     foreach ($ids as $k => $id) {
         $aba = $abas->item($k);
         $painel = $xpath->query('//section[@id="descobre"]//*[@role="tabpanel"][@id="'.$id.'"]')->item(0);

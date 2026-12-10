@@ -46,21 +46,28 @@
             });
         }
         // "O que você descobre" (09/12/2026): seletor no estilo stories. Passa sozinho a cada 5 s
-        // enquanto a seção está na tela e ninguém tocou numa aba; com movimento reduzido, não gira.
+        // enquanto as abas estão na tela e ninguém tocou numa aba; com movimento reduzido, não gira.
         const descobre=home.querySelector('[data-descobre]');
         if(descobre){
             const abas=[...descobre.querySelectorAll('[data-descobre-aba]')], paineis=[...descobre.querySelectorAll('[data-descobre-painel]')];
-            const reduz=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            let atual=0, tocou=reduz, timer=null;
+            const reduz=window.matchMedia('(prefers-reduced-motion: reduce)');
+            let atual=0, tocou=false, abasVisiveis=false, timer=null;
             const mostrar=(i,foco)=>{
                 atual=i;
                 abas.forEach((a,k)=>{a.setAttribute('aria-selected',String(k===i));a.tabIndex=k===i?0:-1;a.classList.remove('is-girando');});
-                paineis.forEach((p,k)=>{p.toggleAttribute('data-inativo',k!==i);p.hidden=k!==i;});
-                if(!tocou){void abas[i].offsetWidth;abas[i].classList.add('is-girando');}
+                paineis.forEach((p,k)=>{p.toggleAttribute('data-inativo',k!==i);p.inert=k!==i;});
+                if(timer!==null){void abas[i].offsetWidth;abas[i].classList.add('is-girando');}
                 if(foco)abas[i].focus();
             };
-            const parar=()=>{tocou=true;clearInterval(timer);timer=null;abas.forEach(a=>a.classList.remove('is-girando'));};
-            const girar=liga=>{clearInterval(timer);timer=null;if(liga&&!tocou){timer=setInterval(()=>mostrar((atual+1)%abas.length),5000);mostrar(atual);}};
+            const girar=()=>{
+                clearInterval(timer);
+                timer=null;
+                if(abasVisiveis&&!tocou&&!reduz.matches){
+                    timer=setInterval(()=>mostrar((atual+1)%abas.length),5000);
+                }
+                mostrar(atual);
+            };
+            const parar=()=>{tocou=true;girar();};
             abas.forEach((a,i)=>{
                 on(a,'click',()=>{parar();mostrar(i);});
                 on(a,'keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1,Home:-atual,End:abas.length-1-atual}[e.key];if(d!==undefined){e.preventDefault();parar();mostrar((atual+d+abas.length)%abas.length,true);}});
@@ -70,8 +77,13 @@
             descobre.setAttribute('data-pronto','');
             mostrar(0);porHash();
             if('IntersectionObserver' in window){
-                const io=new IntersectionObserver(([e])=>girar(e.isIntersecting),{threshold:.35});
-                io.observe(descobre);controller.signal.addEventListener('abort',()=>{io.disconnect();clearInterval(timer);},{once:true});
+                const io=new IntersectionObserver(([e])=>{
+                    abasVisiveis=e.intersectionRatio>=.6;
+                    girar();
+                },{threshold:.6});
+                io.observe(descobre.querySelector('.descobre__abas'));
+                on(reduz,'change',girar);
+                controller.signal.addEventListener('abort',()=>{io.disconnect();clearInterval(timer);},{once:true});
             }
         }
         const cat=home.querySelector('[data-cat2]'), json=home.querySelector('#catalogo-dados');
