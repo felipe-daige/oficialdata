@@ -78,7 +78,7 @@ it('sem primeiro depósito ou com o portão desligado recusa sem criar nada', fu
 });
 
 it('orçamento grava valor, taxa, versão e vence 2 dias depois do orcado_em', function () {
-    $t = Carbon::parse('2026-11-23 17:10:17');
+    $t = now()->subHour()->startOfSecond();
     $p = cadeiaOrcada(cadeiaDono(), 153.96, $t);
     $o = $p->correlacao['orcamento'];
 
@@ -183,4 +183,46 @@ it('expirar só encerra orçamento vencido e não aprovado', function () {
     $vencido = cadeiaOrcada(cadeiaDono(), em: now()->subDays(3));
     $s->expirar($vencido);
     expect($vencido->fresh()->estado)->toBe('cancelado');
+});
+
+// Lote #1269 (Limeira, 06/12/2026, o primeiro pedido real): nascia `processando` e a expiração de 20 min o
+// fechava como `erro`, com o pedido vivo esperando o cartório.
+it('o lote nasce concluído, com a marca da fonte, e a expiração de lotes travados não o toca', function () {
+    $p = app(OrcamentoCadeiaDominial::class)->solicitar(cadeiaDono(), cadeiaAlvo());
+    $lote = ConsultaLote::findOrFail($p->consulta_lote_id);
+    expect($lote->status)->toBe(ConsultaLote::STATUS_CONCLUIDO)->and($lote->processado_em)->not->toBeNull()
+        ->and($lote->resultados()->first()->resultado_dados['_fontes_meta']['registradores_cadeia_dominial']['status'])->toBe('sucesso');
+
+    $this->travel(2)->hours();
+    $this->artisan('consultas:expirar-travados')->assertSuccessful();
+    expect($lote->fresh()->status)->toBe(ConsultaLote::STATUS_CONCLUIDO)->and($lote->fresh()->error_code)->toBeNull();
+});
+
+// Pedido #181: o robô levou dias para achar o pedido. Orçamento lido tarde não nasce vencido.
+it('orçamento lido com atraso ganha 24 h, sem passar do cancelamento da ONR', function () {
+    $this->freezeTime();
+    $tarde = cadeiaOrcada(cadeiaDono(), 153.96, now()->subHours(50));
+    expect(Carbon::parse($tarde->correlacao['orcamento']['vence_em'])->equalTo(now()->subHours(50)->addDays(3)->subHours(2)->startOfSecond()))->toBeTrue();
+
+    $ontem = cadeiaOrcada(cadeiaDono(), 153.96, now()->subDay());
+    expect(Carbon::parse($ontem->correlacao['orcamento']['vence_em'])->diffInMinutes(now()->addDay()))->toBeLessThan(1);
+
+    $velho = cadeiaOrcada(cadeiaDono(), 153.96, now()->subDays(4));
+    expect(Carbon::parse($velho->correlacao['orcamento']['vence_em'])->isPast())->toBeTrue();
+});
+
+it('a trilha do admin mostra a cadeia em orçamento, com o valor e o prazo', function () {
+    $p = cadeiaOrcada(cadeiaDono(), 153.96);
+    $trilha = app(\App\Services\Admin\TrilhaConsultasService::class);
+    $linha = $trilha->linhasDosLotes([], [$p->consulta_lote_id])->first();
+    $cabecalho = $trilha->lotes(['lote' => $p->consulta_lote_id])->first();
+
+    expect($linha)->not->toBeNull()
+        ->and($linha->fonte_chave)->toBe('registradores_cadeia_dominial')
+        ->and($linha->status)->toBe('em_orcamento')
+        ->and($linha->detalhe)->toContain('P26110644881D')->toContain(\App\Support\Dinheiro::brl(153.96))->toContain('aprovar até')
+        ->and($cabecalho->status_label)->toBe('Orçamento recebido, aguarda aprovação');
+
+    app(OrcamentoCadeiaDominial::class)->expirar($p->fresh(), 'O cartório cancelou o pedido. Nada foi cobrado.');
+    expect($trilha->linhasDosLotes([], [$p->consulta_lote_id])->first()->status)->toBe('cancelado');
 });
