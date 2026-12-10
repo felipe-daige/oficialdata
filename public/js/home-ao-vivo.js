@@ -166,6 +166,32 @@
             atualizarPaineis(seletor.atual());
         }
 
+        const planos = home.querySelector('[data-home-planos]');
+        const abasPlanos = planos ? [...planos.querySelectorAll('[data-planos-seletor] [role="tab"]')] : [];
+        if (abasPlanos.length) {
+            const paineis = abasPlanos.map(aba => document.getElementById(aba.getAttribute('aria-controls')));
+            const celular = window.matchMedia('(max-width: 699px)');
+            const seletor = ligarAbas(abasPlanos, mostrarPlano, on);
+
+            function mostrarPlano(indice) {
+                paineis.forEach((painel, i) => {
+                    painel.toggleAttribute('data-inativo', i !== indice);
+                    if (celular.matches) {
+                        painel.setAttribute('role', 'tabpanel');
+                        painel.setAttribute('aria-labelledby', abasPlanos[i].id);
+                    } else {
+                        painel.removeAttribute('role');
+                        painel.removeAttribute('aria-labelledby');
+                    }
+                });
+            }
+
+            on(celular, 'change', () => mostrarPlano(seletor.atual()));
+            controller.signal.addEventListener('abort', () => planos.removeAttribute('data-pronto'), {once: true});
+            mostrarPlano(seletor.atual());
+            planos.setAttribute('data-pronto', '');
+        }
+
         const cat=home.querySelector('[data-cat2]'), json=home.querySelector('#catalogo-dados');
         if(cat&&json){
             const sources=JSON.parse(json.textContent), norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
