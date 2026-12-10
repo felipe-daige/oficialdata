@@ -1,6 +1,8 @@
 @extends('ficha.layout', ['area' => 'pedidos'])
 @php
     use App\Support\Ficha\MarcaFicha;
+    // Meus pedidos (desenho de 10/12/2026): o Pix pendente em faixa limão, os grupos em abas com contagem, uma
+    // linha por pedido (ícone, matrícula e cidade, e a situação à direita) e o pedido aberto ao lado.
     $grupos = ['producao' => 'Em produção', 'prontas' => 'Prontos', 'encerradas' => 'Encerrados'];
     $porGrupo = collect($cartoes)->groupBy('grupo');
     $busca = fn (array $c) => mb_strtolower($c['titulo'].' '.$c['cidade'].' '.$c['ficha'].' '.$c['quem'].' '.$c['id']);
@@ -9,56 +11,31 @@
 @section('conteudo')
     @if (session('status'))<p class="a-aviso" role="status">{{ session('status') }}</p>@endif
 
-    <header class="a-cab a-relatorios-cab">
-        <h1>{{ $cartoes === [] ? 'Relatórios e certidões' : 'Acompanhar pedidos' }}</h1>
+    <header class="a-cab a-cab--linha">
+        <h1>Meus pedidos</h1>
+        @if ($cartoes === [])
+            <p class="a-cab__nota">@include('ficha.partials.icone', ['nome' => 'info'])Pediu com outro e-mail? Entre com ele, ou abra o link da mensagem do pedido.</p>
+        @endif
     </header>
-    @if ($cartoes !== [])
-        <details class="a-criar-relatorio">
-            <summary class="a-btn">Criar relatório</summary>
-    @endif
-        <div class="a-vazio a-catalogo-relatorios">
-            <h2>O que você quer verificar?</h2>
-            <ul aria-label="Criar relatório">
-                {{-- A lista é o catálogo da Ficha (ProdutosFicha): relatório novo aparece aqui sozinho. --}}
-                @foreach (\App\Support\Ficha\ProdutosFicha::catalogoArea() as $r)
-                    <li>
-                        <a class="{{ $r['disponivel'] ? 'a-vazio__item' : 'a-vazio__item a-vazio__item--breve' }}" href="{{ $r['url'] }}" {!! $r['disponivel'] ? 'data-relatorio' : '' !!}>
-                            @include('ficha.partials.icone', ['nome' => $r['icone']])
-                            <span><strong>{{ $r['nome'] }}</strong><span>{{ $r['texto'] }}</span></span>
-                            <em>{{ $r['disponivel'] ? $r['preco'] : 'Em breve' }}</em>
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-            <p class="a-fina">Já sabe qual documento precisa? <a class="a-link" href="{{ MarcaFicha::url('/app/certidoes') }}">Pedir certidão avulsa</a>.</p>
-            @if ($cartoes === [])<p class="a-fina">Pediu com outro e-mail? Entre com ele, ou abra o link que chegou na mensagem do pedido.</p>@endif
-        </div>
-    @if ($cartoes !== [])
-        </details>
+
+    @if ($cartoes === [])
+        <section class="a-vitrine" aria-labelledby="a-vitrine-titulo">
+            <div class="a-vitrine__cab"><p class="a-rotulo">Fichas</p><h2 id="a-vitrine-titulo">O que você vai verificar?</h2></div>
+            @include('ficha.partials.area-catalogo')
+        </section>
+    @else
         <div class="a-fichario" id="a-fichario" data-aberto="{{ $aberto ? 'true' : 'false' }}">
             <div class="a-lista">
-                <div class="a-filtros-relatorios">
-                @if ($equipe)
-                    <div class="a-seg" role="group" aria-label="De quem" data-js hidden>
-                        <button type="button" aria-pressed="true" data-meus="0">Da equipe</button>
-                        <button type="button" aria-pressed="false" data-meus="1">Só os meus</button>
-                    </div>
-                @endif
-                <label class="a-busca" data-js hidden><span class="a-sr">Buscar pedido</span>@include('ficha.partials.icone', ['nome' => 'lupa'])<input id="a-busca" type="search" placeholder="{{ $equipe ? 'Matrícula, cidade ou quem pediu' : 'Matrícula ou cidade' }}" autocomplete="off"></label>
-                </div>
-
                 @if ($porGrupo->has('espera'))
-                    <section data-grupo>
-                        <h2>{{ $porGrupo['espera']->contains('estado', 'orcado') ? 'Pagamentos e aprovações' : 'Aguardando pagamento' }} <span data-conta>{{ $porGrupo['espera']->count() }}</span></h2>
-                        <ul class="a-pendencias">
+                    <section data-grupo="espera" aria-label="Esperando você">
+                        <span class="a-sr" data-conta>{{ $porGrupo['espera']->count() }}</span>
+                        <ul class="a-pendentes">
                             @foreach ($porGrupo['espera'] as $c)
                                 <li data-busca="{{ $busca($c) }}" data-meu="{{ $c['meu'] ? '1' : '0' }}">
-                                    <a class="a-urgente" href="{{ $c['url'] }}" data-item @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
-                                        <span><strong>{{ $c['titulo'] ?: $c['ficha'] }}</strong>
-                                            <span>{{ $c['cidade'] ? $c['cidade'].' · ' : '' }}{{ $c['data'] }}</span>
-                                            <span>{{ $c['ficha'] }} · {{ $c['nota'] }}. {{ $c['prazo'] ?? '' }}</span>
-                                        </span>
-                                        <span class="a-urgente__acao">{{ $c['estado'] === 'orcado' ? 'Ver orçamento' : 'Pagar' }}</span>
+                                    <a class="a-pendente" href="{{ $c['url'] }}" data-item @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
+                                        <span class="a-pendente__icone">@include('ficha.partials.icone', ['nome' => $c['estado'] === 'orcado' ? 'recibo' : 'dinheiro'])</span>
+                                        <span class="a-pendente__texto"><strong>{{ $c['nota'] }}</strong><span>{{ $c['titulo'] ?: $c['ficha'] }}@if ($c['cidade']) · {{ $c['cidade'] }}@endif. {{ $c['prazo'] ?? '' }}</span></span>
+                                        <span class="a-pendente__acao">{{ $c['estado'] === 'orcado' ? 'Ver orçamento' : 'Pagar' }}</span>
                                     </a>
                                 </li>
                             @endforeach
@@ -66,25 +43,37 @@
                     </section>
                 @endif
 
+                <div class="a-filtros-relatorios">
+                    <label class="a-busca" data-js hidden><span class="a-sr">Buscar pedido</span>@include('ficha.partials.icone', ['nome' => 'lupa'])<input id="a-busca" type="search" placeholder="{{ $equipe ? 'Matrícula, cidade ou quem pediu' : 'Matrícula ou cidade' }}" autocomplete="off"></label>
+                    <div class="a-abas" role="group" aria-label="Situação" data-js hidden>
+                        <button type="button" aria-pressed="true" data-aba="todos">Todos <span data-aba-conta="todos">{{ count($cartoes) - $porGrupo->get('espera', collect())->count() }}</span></button>
+                        @foreach ($grupos as $chave => $nome)
+                            @if ($porGrupo->has($chave))
+                                <button type="button" aria-pressed="false" data-aba="{{ $chave }}">{{ $nome }} <span data-aba-conta="{{ $chave }}">{{ $porGrupo[$chave]->count() }}</span></button>
+                            @endif
+                        @endforeach
+                    </div>
+                    @if ($equipe)
+                        <div class="a-seg" role="group" aria-label="De quem" data-js hidden>
+                            <button type="button" aria-pressed="true" data-meus="0">Da equipe</button>
+                            <button type="button" aria-pressed="false" data-meus="1">Só os meus</button>
+                        </div>
+                    @endif
+                </div>
+
                 @foreach ($grupos as $chave => $nome)
                     @if ($porGrupo->has($chave))
-                        <section data-grupo>
-                            <h2>{{ $nome }} <span data-conta>{{ $porGrupo[$chave]->count() }}</span></h2>
+                        <section data-grupo="{{ $chave }}">
+                            <h2 class="a-lista__grupo">{{ $nome }} <span data-conta>{{ $porGrupo[$chave]->count() }}</span></h2>
                             <ul>
                                 @foreach ($porGrupo[$chave] as $c)
                                     <li data-busca="{{ $busca($c) }}" data-meu="{{ $c['meu'] ? '1' : '0' }}">
                                         <a class="a-item" href="{{ $c['url'] }}" data-item @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
-                                            <span class="a-item__marca"><span class="a-selo a-tom-{{ $c['tom'] }} @if ($c['estado'] === 'pronto') a-selo--pronto @endif">{{ $c['selo'] }}</span></span>
-                                            <span class="a-item__texto">
-                                                <span class="a-item__linha"><strong>{{ $c['titulo'] }}</strong>@if ($c['cidade'])<span class="a-item__cidade">{{ $c['cidade'] }}</span>@endif</span>
-                                                <span class="a-item__tipo">{{ $c['ficha'] }}</span>
-                                                <span class="a-item__nota">@include('ficha.partials.icone', ['nome' => $c['icone']])<span>{{ $c['nota'] }}</span></span>
-                                            </span>
+                                            <span class="a-item__icone">@include('ficha.partials.icone', ['nome' => $c['icone']])</span>
+                                            <span class="a-item__texto"><strong>{{ $c['titulo'] ?: $c['ficha'] }}</strong><span>@if ($c['cidade']){{ $c['cidade'] }} · @endif{{ $c['ficha'] }}</span></span>
                                             <span class="a-item__lado">
-                                                <span>{{ $c['data'] }}</span>
-                                                @if ($equipe && ! $c['meu'] && $c['quem'])
-                                                    <span class="a-ini" title="{{ $c['quem'] }}"><span class="a-sr">Pedido por {{ $c['quem'] }}</span><span aria-hidden="true">{{ $c['iniciais'] }}</span></span>
-                                                @endif
+                                                <span class="a-selo a-tom-{{ $c['tom'] }} @if ($c['estado'] === 'pronto') a-selo--pronto @endif" title="{{ $c['nota'] }}">{{ $c['selo'] }}</span>
+                                                <span class="a-item__data">{{ $c['data'] }}@if ($equipe && ! $c['meu'] && $c['quem'])<span class="a-ini" title="{{ $c['quem'] }}"><span class="a-sr">Pedido por {{ $c['quem'] }}</span><span aria-hidden="true">{{ $c['iniciais'] }}</span></span>@endif</span>
                                             </span>
                                         </a>
                                     </li>
@@ -94,7 +83,7 @@
                     @endif
                 @endforeach
                 <p class="a-nada" hidden>Nenhum pedido com esse texto. <button type="button" class="a-link" data-limpar>Ver todos</button></p>
-                <a class="a-link a-historico-completo" href="{{ MarcaFicha::url('/app/historico') }}">Ver histórico completo</a>
+                <a class="a-link a-historico-completo" href="{{ MarcaFicha::url('/app/historico') }}">@include('ficha.partials.icone', ['nome' => 'historico'])Histórico completo</a>
             </div>
 
             <div class="a-detalhe" id="a-detalhe">
@@ -104,8 +93,13 @@
                 @endif
             </div>
         </div>
+
+        <details class="a-outra">
+            <summary>@include('ficha.partials.icone', ['nome' => 'mais'])Pedir outra ficha</summary>
+            @include('ficha.partials.area-catalogo')
+        </details>
     @endif
-    @include('ficha.partials.gaveta', ['fechar' => 'Fechar e voltar aos relatórios'])
+    @include('ficha.partials.gaveta', ['fechar' => 'Fechar e voltar aos pedidos'])
 @endsection
 
 @push('scripts')

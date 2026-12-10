@@ -87,6 +87,8 @@ class PlanoFichaController extends Controller
             'privado' => true,
             'p' => app(\App\Support\Ficha\AreaFicha::class)->plano($conta),
             'dono' => $this->assinaturas->dono($conta) ? null : $conta->accountOwner(),
+            // Sem plano, os planos aparecem na própria tela (10/12/2026), em vez de um link para o início.
+            'planos' => $this->assinaturas->planos(),
         ]);
     }
 

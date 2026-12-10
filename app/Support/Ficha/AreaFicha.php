@@ -65,6 +65,9 @@ class AreaFicha
         return FichaPedido::with(['autor', 'relatorio', 'pagamento'])->where('user_id', $user->accountOwner()->id)->latest('id')->limit(100)->get();
     }
 
+    /** Nome do mês na tela, sem depender do idioma do servidor. */
+    private const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
     /**
      * A tela de pedidos: a lista e a ficha aberta. Sem `$abertoId`, abre a que espera um Pix ou a
      * mais nova (no computador a ficha aparece ao lado; no celular, só a lista).
@@ -174,6 +177,9 @@ class AreaFicha
                 : ($cartorio !== '' ? $cartorio.'º Registro de Imóveis de '.$cidade : $cidade)))),
             'data' => $this->dia($p->created_at),
             'pedidoEm' => $p->created_at?->timezone(self::FUSO)->format('d/m/Y'),
+            // Histórico (10/12/2026): agrupado por mês, com o total do pedido na linha.
+            'mes' => $p->created_at ? self::MESES[(int) $p->created_at->timezone(self::FUSO)->format('n') - 1].' de '.$p->created_at->timezone(self::FUSO)->format('Y') : '',
+            'total' => self::brl((float) $p->valor),
             'meu' => $meu,
             'quem' => $autor ? (trim($autor->name.' '.$autor->sobrenome) ?: $autor->email) : null,
             'iniciais' => $this->iniciais($autor),

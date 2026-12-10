@@ -37,7 +37,14 @@
             @break
 
         @case('pronto')
-            <section>
+            {{-- Pronto (10/12/2026): o que fazer com o PDF vem primeiro; depois o que achamos, numa caixa da cor do
+                 resultado; e a lista de antes de assinar em caixas marcáveis (o porquê fica no PDF e no toque). --}}
+            <div class="a-ficha__acoes">
+                <a class="a-btn" href="{{ $c['pdf'] }}">@include('ficha.partials.icone', ['nome' => 'baixar'])Baixar o PDF</a>
+                <a class="a-btn a-btn--linha" href="{{ $c['pedirDeNovo'] }}">@include('ficha.partials.icone', ['nome' => 'historico'])Pedir de novo</a>
+                <p class="a-ficha__meta">@include('ficha.partials.icone', ['nome' => 'documento']){{ $c['paginas'] }}.@if ($c['ate']) Disponível até {{ $c['ate'] }}.@endif</p>
+            </div>
+            <section class="a-achados" data-tom="{{ $c['tom'] }}">
                 <p class="a-resumo">{{ $c['resumo'] }}</p>
                 @if ($c['motivos'] !== [])
                     <ul class="a-motivos">
@@ -49,20 +56,15 @@
                 @endif
             </section>
             @if ($c['fazer'] !== [])
-                <section>
-                    <h3>{{ $c['tituloFazer'] }}</h3>
-                    <ul class="a-fazer">
+                <section class="a-antes">
+                    <h3 class="a-rotulo">{{ $c['tituloFazer'] }}</h3>
+                    <ul class="a-fazer a-fazer--grade">
                         @foreach ($c['fazer'] as $i => [$o, $porque])
-                            <li><label><input type="checkbox" data-item="{{ $i }}" @checked(in_array($i, $c['feitos'], true))><span><strong>{{ $o }}</strong><span>{{ $porque }}</span></span></label></li>
+                            <li><label title="{{ $porque }}"><input type="checkbox" data-item="{{ $i }}" @checked(in_array($i, $c['feitos'], true))><span><strong>{{ $o }}</strong><span class="a-sr">{{ $porque }}</span></span></label></li>
                         @endforeach
                     </ul>
                 </section>
             @endif
-            <footer>
-                <a class="a-btn" href="{{ $c['pdf'] }}">@include('ficha.partials.icone', ['nome' => 'baixar'])Baixar o PDF</a>
-                <a class="a-btn a-btn--linha" href="{{ $c['pedirDeNovo'] }}">Pedir de novo</a>
-                <p>{{ $c['paginas'] }}.@if ($c['ate']) Disponível até {{ $c['ate'] }}.@endif</p>
-            </footer>
             @break
 
         @case('vigiando')

@@ -4,7 +4,7 @@
     use App\Support\Ficha\MarcaFicha;
     $m = app(AreaFicha::class)->menu(auth()->user());
     $itens = [
-        ['pedidos', '/app/relatorios', 'lista', 'Relatórios e certidões', 'Relatórios'],
+        ['pedidos', '/app/relatorios', 'lista', 'Meus pedidos', 'Pedidos'],
         ['documentos', '/app/certidoes', 'documento', 'Certidões avulsas', 'Certidões'],
         ['historico', '/app/historico', 'historico', 'Histórico de pedidos', 'Histórico'],
         ['plano', '/app/plano', 'cartao', 'Plano e crédito', 'Plano'],
