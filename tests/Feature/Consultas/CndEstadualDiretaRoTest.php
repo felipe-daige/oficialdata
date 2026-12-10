@@ -47,7 +47,8 @@ it('provider RO recusa documento inválido sem chamar o robô e não aceita reto
     expect($p->consultar('', ['documento' => '63112970000108', 'pedido_id' => (string) Str::uuid(), 'responsavel_api_id' => '1'])->status)->toBe('fatal');
     Http::assertNothingSent();
     expect($p->consultar('', ['documento' => '63112970000107', 'pedido_id' => (string) Str::uuid(), 'responsavel_api_id' => '1'])->status)->toBe('retry');
-    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/sefaz-ro/certidao') && $req['documento'] === '63112970000107');
+    // O host conta: sem o mapeamento em `RpaClient::baseUrlDe` o pedido ia ao nó principal (404 em produção, 10/12/2026).
+    Http::assertSent(fn ($req) => $req->url() === 'http://rpa-ro.test/sefaz-ro/certidao' && $req['documento'] === '63112970000107');
     $html = htmlRoReal();
     expect($p->conferirEntrega(['estado' => 'SUCESSO', 'formato_original' => 'HTML', 'pdf_tipo' => 'IMPRESSAO_DERIVADA',
         'html_base64' => base64_encode($html), 'html_sha256' => hash('sha256', $html),
