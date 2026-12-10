@@ -1590,6 +1590,23 @@
             campo.value = raiz.dataset.documentoInicial;
             campo.dispatchEvent(new Event('input', { bubbles: true }));
         }
+        // Texto que a busca da tela inicial não reconheceu: vai para o campo, como quem digitou.
+        if (raiz.dataset.buscaInicial && !campo.value) {
+            campo.value = raiz.dataset.buscaInicial;
+            campo.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        // Placa vinda da tela inicial: abre a entrada "Veículo · placa" pelo próprio chip, então a
+        // conta sem a fonte vê a mesma explicação de quem clica no chip trancado.
+        if (raiz.dataset.entradaInicial === 'placa') {
+            var chipPlaca = $('[data-entrada="placa"]');
+            if (chipPlaca) {
+                chipPlaca.click();
+                if (!chipPlaca.dataset.bloqueada && raiz.dataset.placaInicial) {
+                    $('#ca-entrada-valor').value = raiz.dataset.placaInicial;
+                    $('#ca-entrada-valor').dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            }
+        }
         if (raiz.dataset.filiaisInicial) filiais.abrir(raiz.dataset.filiaisInicial);
         // Matrícula digitada na porta pública (ConsultaPretendida): o modal de matrícula abre com
         // o número, associado à empresa própria, como quem clica no chip "Matrícula".

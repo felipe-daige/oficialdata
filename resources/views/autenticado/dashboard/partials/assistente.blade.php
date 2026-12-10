@@ -17,7 +17,7 @@
         <span>Clara · Assistente IA</span>
         <span class="inicio-assistente__selo" style="background-color:var(--ui-surface-raised)">{{ $assistenteSelo }}</span>
     </div>
-    <h1 id="inicio-assistente-titulo">{{ $assistenteLiberado ? 'O que você precisa resolver hoje?' : 'Uma pergunta. Mais clareza para decidir.' }}</h1>
+    <h2 id="inicio-assistente-titulo" class="inicio-assistente__titulo">{{ $assistenteLiberado ? 'O que você precisa resolver hoje?' : 'Uma pergunta. Mais clareza para decidir.' }}</h2>
     <p class="inicio-assistente__descricao">A Clara ajuda você a encontrar fontes, preparar consultas e acompanhar seu acervo. Conte o que precisa, com suas palavras.</p>
     @if($assistenteLiberado && $assistenteAtivo)
         <form method="POST" action="{{ route('app.assistente.iniciar') }}" class="inicio-assistente__form">

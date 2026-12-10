@@ -32,6 +32,9 @@
      data-documento-inicial="{{ $documentoInicial ?? '' }}"
      data-filiais-inicial="{{ $filiaisInicial ?? '' }}"
      data-matricula-inicial="{{ $matriculaInicial ?? '' }}"
+     data-entrada-inicial="{{ $entradaInicial ?? '' }}"
+     data-placa-inicial="{{ $placaInicial ?? '' }}"
+     data-busca-inicial="{{ $buscaInicial ?? '' }}"
      data-repasse="{{ $repasse ?? '' }}">
     <header class="ca-head">
         <div>

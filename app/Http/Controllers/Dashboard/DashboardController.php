@@ -14,7 +14,6 @@ use App\Services\AlertaCentralService;
 use App\Services\Clientes\MovimentoClienteUnificadoQuery;
 use App\Services\Consultas\PerfilConsultaHistoricoService;
 use App\Services\Consultas\ResultadoDetalhePresenter;
-use App\Services\Dashboard\DashboardDataService;
 use App\Services\NotaFiscalService;
 use App\Services\Perfis\PerfilExecutivoService;
 use App\Services\PricingCatalogService;
@@ -34,7 +33,6 @@ class DashboardController extends Controller
     use RespondeAjax;
 
     public function __construct(
-        protected DashboardDataService $dashboardDataService,
         protected NotaFiscalService $notaFiscalService,
         protected AlertaCentralService $alertaCentralService,
         protected PricingCatalogService $pricingCatalogService,
@@ -42,8 +40,6 @@ class DashboardController extends Controller
         protected PerfilConsultaHistoricoService $perfilConsultaHistorico,
         protected \App\Services\GuiaAlertaService $guiaAlertaService,
         protected \App\Services\Efd\ConsolidadoFiscalService $consolidadoFiscal,
-        protected \App\Services\Dashboard\PainelAdvogadoService $painelAdvogado,
-        protected \App\Services\Dashboard\PainelImobiliariaService $painelImobiliaria,
         protected PerfilExecutivoService $perfilExecutivo,
         protected \App\Services\Financeiro\ExtratoConsumoService $extratoConsumo = new \App\Services\Financeiro\ExtratoConsumoService,
         protected \App\Services\Financeiro\FaixaComercialService $faixaComercial = new \App\Services\Financeiro\FaixaComercialService,
@@ -63,43 +59,8 @@ class DashboardController extends Controller
 
     private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
 
-    /**
-     * Atalhos do painel POR VISÃO (rótulo => rota).
-     *
-     * Fixos, não configuráveis: o painel "Personalizar" saiu em 2026-08-12 (checkbox de card e de
-     * atalho, endpoint `/app/dashboard/prefs` e a whitelist de prefs junto). Ele resolvia com
-     * configuração o problema que a VISÃO resolve com default — e como cada visão agora traz o
-     * próprio conjunto, escolher a mão deixou de pagar o preço de existir.
-     */
-    public const ATALHOS_POR_VISAO = [
-        'contador' => [
-            'Nova consulta' => '/app/consultas',
-            'Importar EFD' => '/app/importacao/efd',
-            'Verificar notas' => '/app/clearance/notas',
-            'BI Fiscal' => '/app/bi/dashboard',
-        ],
-        'advogado' => [
-            'Monitorar processo' => '/app/processos',
-            'Prazos e audiências' => '/app/prazos',
-            'Vigilância de partes' => '/app/vigilancia',
-            'Cálculos judiciais' => '/app/calculos',
-        ],
-        'imobiliaria' => [
-            'Matrícula do imóvel' => '/app/consultas',
-            'Busca de bens' => '/app/bens',
-            'Certidões das partes' => '/app/consultas',
-            'Clientes' => '/app/clientes',
-        ],
-    ];
-
     public function dashboard(Request $request)
     {
-        $dashboardView = self::AUTH_VIEW_PREFIX.($request->boolean('painel') ? 'dashboard.painel' : 'dashboard.index');
-
-        if (! view()->exists($dashboardView)) {
-            abort(404);
-        }
-
         if (! Auth::check()) {
             if ($this->isAjaxRequest($request)) {
                 return response()->json([
@@ -112,116 +73,46 @@ class DashboardController extends Controller
             return redirect('/login');
         }
 
-        $user = Auth::user();
-        $userId = $user->id;
-
-        // Visão é preferência PESSOAL: lê do ATOR, não do owner. Dentro de /app o
-        // ResolveAccountContext troca `auth()->user()` pelo dono da conta, e usar isso aqui faria
-        // o painel de um colaborador seguir a escolha de outra pessoa. Mesma leitura da sidebar.
-        $visaoUser = app()->bound(\App\Support\AccountContext::class)
-            ? app(\App\Support\AccountContext::class)->actor()
-            : $user;
-        $visao = $visaoUser->visaoNavegacao();
-        if ($request->boolean('painel') && $visao === 'contador' && ! $visaoUser->is_admin) {
+        // O painel por visão (`?painel=1`) saiu na entrega 2 da navegação (10/12/2026): a tela
+        // inicial é uma só. Link antigo cai no Início.
+        if ($request->has('painel')) {
             return redirect('/app/dashboard');
         }
 
-        $avisos = [
+        $user = Auth::user();
+        // Permissões e gates são do ATOR: dentro de /app o ResolveAccountContext troca
+        // `auth()->user()` pelo dono da conta, e as linhas (consultas, relatórios) são da conta.
+        $ator = app()->bound(\App\Support\AccountContext::class)
+            ? app(\App\Support\AccountContext::class)->actor()
+            : $user;
+        $permitidos = array_column(\App\Support\PaletteRegistry::build($ator), 'href');
+        $inicio = app(\App\Services\Dashboard\InicioService::class);
+
+        $data = [
             'trialResumo' => $this->buildTrialResumo($user),
             // Convite do bônus de qualificação: só o dono vê (cobrança é dele).
             'bonusConvite' => (! app()->bound(\App\Support\AccountContext::class) || app(\App\Support\AccountContext::class)->isOwner())
                 && app(\App\Services\Comercial\BonusQualificacaoService::class)->elegivel($user->accountOwner()),
+            'podeConsultar' => in_array('/app/consultas', $permitidos, true),
+            'recentes' => $inicio->recentes($user, $permitidos),
+            'podeVerHistorico' => in_array('/app/consulta/historico', $permitidos, true),
+            'acompanhando' => $inicio->acompanhando($user, $permitidos),
+            'whatsappUrl' => (string) config('support.comercial_whatsapp_url'),
         ];
-        if (! $request->boolean('painel')) {
-            $data = $avisos + ['visao' => $visao, 'destinosInicio' => \App\Support\PaletteRegistry::build($visaoUser)];
+        $view = self::AUTH_VIEW_PREFIX.'dashboard.index';
 
-            return $this->isAjaxRequest($request)
-                ? view($dashboardView, $data)
-                : view(self::AUTH_LAYOUT_VIEW, ['initialView' => $dashboardView] + $data);
-        }
-
-        // Comum às três visões. Saldo, trial e atividade recente não são de nenhuma persona —
-        // são da conta.
-        // `atividadeRecente` saiu daqui em 2026-10-27: o bloco é adiado e busca as próprias
-        // linhas em `/app/dashboard/atividade` quando chega perto da dobra.
-        $data = $avisos + [
-            'visao' => $visao,
-            'isUsuarioNovo' => $this->dashboardDataService->isUsuarioNovo($userId),
-            'atalhos' => self::ATALHOS_POR_VISAO[$visao] ?? self::ATALHOS_POR_VISAO['contador'],
-        ];
-
-        // Cada visão monta o SEU painel e só ele: o cockpit fiscal é caro (dedup de notas,
-        // agregados por mês) e não pode rodar para quem abriu a tela do advogado.
-        $data += match ($visao) {
-            'advogado' => ['painel' => $this->painelAdvogado->montar($userId, $user)],
-            'imobiliaria' => ['painel' => $this->painelImobiliaria->montar($userId, $user)],
-            default => [
-                'cockpit' => $this->dashboardDataService->cockpit($userId, $user, null, 6),
-                'clientesOpcoes' => Cliente::where('user_id', $userId)
-                    ->where(function ($q) {
-                        $q->where('is_empresa_propria', false)->orWhereNull('is_empresa_propria');
-                    })
-                    ->orderByRaw("COALESCE(razao_social, nome, '') asc")
-                    ->get(['id', 'razao_social', 'nome'])
-                    ->map(fn ($c) => ['id' => $c->id, 'label' => $c->razao_social ?: ($c->nome ?: ('Cliente #'.$c->id))])
-                    ->all(),
-            ],
-        };
-
-        if ($this->isAjaxRequest($request)) {
-            return view($dashboardView, $data);
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, array_merge([
-            'initialView' => $dashboardView,
-        ], $data));
+        return $this->isAjaxRequest($request)
+            ? view($view, $data)
+            : view(self::AUTH_LAYOUT_VIEW, ['initialView' => $view] + $data);
     }
 
     /**
-     * Linhas da atividade recente, buscadas pelo bloco adiado quando ele chega perto da dobra.
-     *
-     * Devolve o MIOLO (`partials.atividade-lista`), nunca a página: o `x-bloco-adiado` injeta o
-     * HTML dentro da moldura que já está na tela, e um layout completo aqui aninharia header
-     * dentro do card. O bloco nasce abaixo da dobra nas três visões, então as consultas de
-     * `getAtividadeRecente()` deixaram de pesar no primeiro byte do painel (2026-10-27).
+     * Campo único da tela inicial: reconhece CPF, CNPJ, placa ou matrícula pelo formato e abre
+     * Consultas já preenchida (App\Support\BuscaInicio). Nunca recusa: o resto vai para o campo.
      */
-    public function atividade(Request $request)
+    public function buscar(Request $request)
     {
-        if (! Auth::check()) {
-            return $this->isAjaxRequest($request)
-                ? response()->json(['success' => false, 'redirect' => '/login'], 401)
-                : redirect('/login');
-        }
-
-        return response()
-            ->view('autenticado.dashboard.partials.atividade-lista', [
-                'atividadeRecente' => $this->dashboardDataService->getAtividadeRecente((int) Auth::id()),
-            ]);
-    }
-
-    /** JSON do cockpit (KPIs + triagem + tendência), filtrável por cliente/período. */
-    public function dados(Request $request)
-    {
-        if (! Auth::check()) {
-            return response()->json(['success' => false, 'redirect' => '/login'], 401);
-        }
-
-        $user = Auth::user();
-        $userId = (int) $user->id;
-
-        $clienteId = (int) $request->integer('cliente');
-        if ($clienteId > 0) {
-            $existe = Cliente::where('id', $clienteId)->where('user_id', $userId)->exists();
-            $clienteId = $existe ? $clienteId : null;
-        } else {
-            $clienteId = null;
-        }
-
-        $periodo = (int) $request->integer('periodo', 6);
-
-        return response()->json(
-            $this->dashboardDataService->cockpit($userId, $user, $clienteId, $periodo)
-        );
+        return redirect(\App\Support\BuscaInicio::destino(is_string($request->query('q')) ? $request->query('q') : ''));
     }
 
     /**
