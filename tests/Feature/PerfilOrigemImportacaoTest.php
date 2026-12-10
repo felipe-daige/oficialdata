@@ -10,8 +10,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-it('perfil do cliente oferece atalho para o resultado da importação de origem', function () {
-    $user = User::factory()->create();
+it('administrador pode abrir a importação de origem do cliente', function () {
+    $user = User::factory()->create(['is_admin' => true]);
     $cliente = Cliente::create([
         'user_id' => $user->id,
         'documento' => '12345678000195',
@@ -35,7 +35,7 @@ it('perfil do cliente oferece atalho para o resultado da importação de origem'
         ->assertSee("href=\"/app/importacao/efd/{$importacao->id}\"", false);
 });
 
-it('perfil do participante oferece o mesmo atalho na célula de origem', function () {
+it('participante informa a origem da importação ao cliente sem oferecer o atalho fiscal', function () {
     $user = User::factory()->create();
     $importacao = EfdImportacao::create([
         'user_id' => $user->id,
@@ -56,14 +56,14 @@ it('perfil do participante oferece o mesmo atalho na célula de origem', functio
         ->get("/app/participante/{$participante->id}")
         ->assertOk()
         ->assertSee('origem-participante.txt')
-        ->assertSee('Ver resultado da importação')
+        ->assertDontSee('Ver resultado da importação')
         ->assertSee('Resumo operacional')
         ->assertSee('Valor utilizado')
         ->assertSee('data-assinatura-ativa="false"', false)
         ->assertDontSee('Saldo disponível')
         ->assertDontSee('Adicionar Saldo')
         ->assertDontSee('>Estatísticas<', false)
-        ->assertSee("href=\"/app/importacao/efd/{$importacao->id}\"", false);
+        ->assertDontSee("href=\"/app/importacao/efd/{$importacao->id}\"", false);
 });
 
 it('perfil do participante mantém a assinatura ativa no mesmo fluxo vertical', function () {

@@ -11,7 +11,7 @@ uses(RefreshDatabase::class);
 // chega perto da dobra. docs/plataforma/carregamento.md
 
 it('manda a moldura da atividade com o bloco adiado, sem as linhas', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->create(['dashboard_prefs' => ['visao' => 'advogado']]);
 
     EfdImportacao::create([
         'user_id' => $user->id,
