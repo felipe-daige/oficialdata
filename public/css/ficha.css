@@ -985,27 +985,31 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
 
 /* Primeira dobra (Felipe, 10/12/2026): no computador, o topo e a faixa "Feito para" cabem juntos na janela,
    de notebook (1366x768, ~625 px úteis) a monitor grande. A dobra mede a janela menos o topo fixo (85 px),
-   até 1000 px; o palco encolhe por zoom e o título pela altura, em degraus. Se a janela for menor que
+   até 1000 px; o título encolhe pela altura e o palco, só abaixo de ~690 px úteis. Se a janela for menor que
    tudo isso, a dobra cresce em vez de sobrepor. No celular a página rola, como no desenho aprovado. */
 @media (min-width: 941px) {
     .fi-dobra { display: flex; flex-direction: column; min-height: calc(100vh - 85px); min-height: min(calc(100svh - 85px), 1000px); }
     .fi-dobra .fi-abre { flex: 1 0 auto; display: flex; align-items: center; }
-    .fi-dobra .fi-abre__grade { grid-template-columns: minmax(0, 1fr) auto; row-gap: clamp(.75rem, 2.4vh, 1.5rem); padding-block: clamp(.75rem, 3.5vh, 3.25rem); }
+    .fi-dobra .fi-abre__grade { grid-template-columns: minmax(0, 1fr) auto; row-gap: clamp(.75rem, 2.4vh, 1.5rem); padding-block: clamp(.5rem, 2.5vh, 3rem); }
     .fi-dobra .fi-abre h1 { font-size: clamp(2rem, min(1.2rem + 3vw, 6.4vh), 3.25rem); }
-    .fi-dobra .fi-palco { width: 460px; }
+    /* Palco sem sobra (10/12/2026, "o mockup ficou muito pequeno"): mais largo, abas mais perto e
+       "PDF pronto" por cima do pé da folha, no lugar da faixa vazia embaixo dela. */
+    .fi-dobra .fi-palco { width: 500px; gap: .9rem; padding: 1rem 1.25rem 1.5rem; }
+    .fi-dobra .fi-palco__pilha { width: 410px; }
+    .fi-dobra .fi-palco__pronto { left: 50%; bottom: .5rem; z-index: 2; translate: -50% 0; box-shadow: 0 8px 20px rgba(9, 37, 24, .25); }
     .fi-dobra .fi-para { flex: none; }
-}
-@media (min-width: 941px) and (max-height: 920px) { .fi-dobra .fi-palco { zoom: .9; } }
-@media (min-width: 941px) and (max-height: 840px) {
-    .fi-dobra .fi-palco { zoom: .8; }
-    .fi-dobra .fi-para__grade { padding-block: 1rem 1.1rem; }
+    .fi-dobra .fi-para__grade { padding-block: .9rem 1rem; }
     .fi-dobra .fi-para h2 { font-size: 1.2rem; }
-    .fi-dobra .fi-para__foto { width: 68px; height: 68px; }
+    .fi-dobra .fi-para__lista a { gap: .45rem; }
+    .fi-dobra .fi-para__foto { width: 64px; height: 64px; }
+    .fi-dobra .fi-para__lista strong { font-size: .875rem; }
 }
-@media (min-width: 941px) and (max-height: 740px) { .fi-dobra .fi-palco { zoom: .7; } }
-@media (min-width: 941px) and (max-height: 610px) { .fi-dobra .fi-palco { zoom: .62; } }
-@media (min-width: 941px) and (max-height: 660px) {
-    .fi-dobra .fi-para__grade { padding-block: .75rem .85rem; }
-    .fi-dobra .fi-para__lista a { gap: .4rem; }
-    .fi-dobra .fi-para__foto { width: 56px; height: 56px; }
-}
+/* Janela baixa: o palco perde só o necessário (tamanho cheio a partir de ~690 px úteis). */
+/* Janela alta: o palco cresce para ocupar a sobra. */
+@media (min-width: 941px) and (min-height: 760px) { .fi-dobra .fi-palco { zoom: 1.1; } }
+@media (min-width: 941px) and (min-height: 860px) { .fi-dobra .fi-palco { zoom: 1.2; } }
+@media (min-width: 941px) and (max-height: 690px) { .fi-dobra .fi-palco { zoom: .92; } }
+@media (min-width: 941px) and (max-height: 645px) { .fi-dobra .fi-abre__grade { padding-block: .5rem; } }
+@media (min-width: 941px) and (max-height: 615px) { .fi-dobra .fi-palco { zoom: .85; } }
+@media (min-width: 941px) and (max-height: 580px) { .fi-dobra .fi-palco { zoom: .78; } }
+@media (min-width: 941px) and (max-height: 545px) { .fi-dobra .fi-palco { zoom: .7; } }

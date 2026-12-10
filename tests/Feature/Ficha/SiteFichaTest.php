@@ -505,7 +505,10 @@ it('primeira dobra: no computador, topo e "Feito para" cabem juntos na janela', 
         ->and(preg_match('#<div class="fi-dobra">.*?<section class="fi-para".*?</section>\s*</div>#s', $html))->toBe(1);
     $css = file_get_contents(public_path('css/ficha.css'));
     expect($css)->toContain('min-height: min(calc(100svh - 85px), 1000px)')
-        ->toContain('@media (min-width: 941px) and (max-height: 610px) { .fi-dobra .fi-palco { zoom: .62; } }');
+        // O palco não encolhe abaixo de 78% (o "muito pequeno" de 10/12/2026) e cresce em janela alta.
+        ->toContain('@media (min-width: 941px) and (max-height: 580px) { .fi-dobra .fi-palco { zoom: .78; } }')
+        ->toContain('@media (min-width: 941px) and (min-height: 860px) { .fi-dobra .fi-palco { zoom: 1.2; } }')
+        ->not->toContain('zoom: .62');
 });
 
 it('documentos: abas só no celular, por rádio e :has(), sem a frase de cada consulta', function () {
