@@ -59,6 +59,7 @@ final class PaginasPublico
         'pessoa' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0',
         'ok' => 'm5 12 5 5 9-10',
         'escudo' => 'M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6Z',
+        'cartao' => 'M3 6h18v12H3ZM3 10h18M7 15h3',
         'busca' => 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4',
         'sino' => 'M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9Zm4 11a2 2 0 0 0 4 0',
         'enviar' => 'M12 15V3M7 8l5-5 5 5M5 21h14',
@@ -141,7 +142,6 @@ final class PaginasPublico
                     ['O resultado serve para juntar no processo?', 'Certidões e o inteiro teor da matrícula têm fé pública e saem em PDF. A visualização da matrícula e as pesquisas servem para localizar e decidir o próximo pedido.'],
                     ['Preciso declarar a finalidade?', 'Para telefone, endereço e renda, sim: a cada consulta, com registro de quem consultou. Os demais dados são públicos.'],
                 ],
-                'fecho' => 'Comece pelo próximo caso.',
             ],
             'imobiliarias' => [
                 'slug' => 'imobiliarias',
@@ -195,7 +195,6 @@ final class PaginasPublico
                     ['Quanto custa a certidão do cartório?', 'O valor do cartório é fixado por lei em cada estado. Você vê o total antes de pagar.'],
                     ['Serve para analisar inquilino e fiador?', 'Sim. Renda presumida, protestos e processos do CPF, com finalidade declarada a cada consulta.'],
                 ],
-                'fecho' => 'Comece pela próxima venda.',
             ],
             'credito-e-cobranca' => [
                 'slug' => 'credito-e-cobranca',
@@ -241,7 +240,6 @@ final class PaginasPublico
                     ['Dá para ver se ele tem bens?', 'Sim. Imóveis por CPF ou CNPJ, veículos, participação em empresas e valores a receber no Banco Central, cada achado com a origem.'],
                     ['Posso consultar muitos CPFs de uma vez?', 'Sim, em lote pela plataforma ou pela API, direto do seu sistema.'],
                 ],
-                'fecho' => 'Comece pela próxima cobrança.',
             ],
             'empresas' => [
                 'slug' => 'empresas',
@@ -287,7 +285,6 @@ final class PaginasPublico
                     ['Serve para due diligence e compliance?', 'Sim: cadastro, sócios, certidões, processos, protestos e listas de sanções nacionais e internacionais, cada item com a origem.'],
                     ['Consigo integrar ao meu sistema?', 'Sim, pela API: as mesmas consultas, chamadas pelo seu sistema.'],
                 ],
-                'fecho' => 'Comece pelo próximo fornecedor.',
             ],
         ];
     }
@@ -317,25 +314,14 @@ final class PaginasPublico
 
             return (int) ($tipo === 'grupo' ? ($porGrupo[$chave] ?? 0) : ($porAssunto[$chave] ?? 0)) ?: null;
         };
-        // Fundo e janela do símbolo vêm de config/orgaos.php, como no `x-logo-tribunal`: logo claro
-        // pede placa escura, e logo horizontal mostra só o símbolo.
-        $comLogos = fn (array $chaves) => array_values(array_filter(array_map(
-            fn (string $k) => ($url = self::logo($k)) ? [
-                'chave' => $k, 'url' => $url, 'nome' => self::nomeOrgao($k),
-                'fundo' => self::marca($k)['fundo'] ?? null,
-                'simbolo' => isset(self::marca($k)['simbolo_largura']) ? (int) self::marca($k)['simbolo_largura'] : null,
-            ] : null,
-            $chaves,
-        )));
-
         $grande = $pagina['catalogo']['grande'];
         $grande['numero'] = $contar($grande['contagem']);
         if (($grande['parede'] ?? null) === 'tribunais') {
-            $grande['parede'] = $comLogos(array_slice(self::TRIBUNAIS, 0, self::PAREDE));
+            $grande['parede'] = self::logos(array_slice(self::TRIBUNAIS, 0, self::PAREDE));
             $grande['mais'] = count(self::TRIBUNAIS) - count($grande['parede']);
             $grande['rodape'] = count(self::TRIBUNAIS).' tribunais estaduais, federais e superiores';
         } elseif (isset($grande['parede'])) {
-            $grande['parede'] = $comLogos($grande['parede']);
+            $grande['parede'] = self::logos($grande['parede']);
             $grande['mais'] = 0;
         }
         // Parede de órgãos em três linhas: as colunas acompanham a quantidade (a de tribunais usa oito).
@@ -344,10 +330,10 @@ final class PaginasPublico
         $grande['colunas'] = $placas <= 8 ? $placas : max(5, min(8, (int) ceil($placas / 3)));
 
         $pagina['catalogo']['grande'] = $grande;
-        $pagina['catalogo']['blocos'] = array_map(function (string $chave) use ($contar, $comLogos) {
+        $pagina['catalogo']['blocos'] = array_map(function (string $chave) use ($contar) {
             $bloco = self::BLOCOS[$chave];
             $bloco['numero'] = $contar($bloco['contagem']);
-            $bloco['logos'] = $comLogos($bloco['logos']);
+            $bloco['logos'] = self::logos($bloco['logos']);
 
             return $bloco;
         }, $pagina['catalogo']['blocos']);
@@ -358,7 +344,7 @@ final class PaginasPublico
             'Posso testar o plano '.$plano.'?',
             'Sim. Crie a conta e peça '.(int) config('trial.validade_dias').' dias do plano '.$plano.'. A liberação é manual, depois que o pedido é aprovado, e não inclui bônus de saldo.',
         ];
-        $pagina['catalogo']['rolo'] = $comLogos(array_keys(self::ROLO));
+        $pagina['catalogo']['rolo'] = self::logos(array_keys(self::ROLO));
         if (isset($pagina['cartorio'])) {
             $pagina['cartorio']['frentes'] = self::frentesCartorio();
         }
@@ -389,6 +375,33 @@ final class PaginasPublico
         $marca = config('orgaos.tribunais.'.$chave) ?: config('orgaos.marcas.'.$chave);
 
         return is_array($marca) ? $marca : [];
+    }
+
+    /**
+     * Fundo e janela do símbolo seguem config/orgaos.php, como no x-logo-tribunal.
+     *
+     * @return list<array{chave: string, url: string, nome: string, fundo: ?string, simbolo: ?int}>
+     */
+    public static function logos(array $chaves): array
+    {
+        $logos = [];
+        foreach ($chaves as $chave) {
+            $url = self::logo($chave);
+            if ($url === null) {
+                continue;
+            }
+
+            $marca = self::marca($chave);
+            $logos[] = [
+                'chave' => $chave,
+                'url' => $url,
+                'nome' => self::nomeOrgao($chave),
+                'fundo' => $marca['fundo'] ?? null,
+                'simbolo' => isset($marca['simbolo_largura']) ? (int) $marca['simbolo_largura'] : null,
+            ];
+        }
+
+        return $logos;
     }
 
     /** Caminho público do logo do órgão (miniatura quando existe), ou null sem arquivo. */

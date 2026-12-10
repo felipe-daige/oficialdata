@@ -29,10 +29,10 @@ function paginaPublicoTexto(?DOMNode $no): string
 }
 
 dataset('paginasPublico', [
-    'advocacia' => ['/advocacia', 'Ache os bens e os processos da parte contrária.', 'Para advocacia', 'Comece pelo próximo caso.'],
-    'imobiliárias' => ['/imobiliarias', 'Saiba quem está vendendo antes da escritura.', 'Para imobiliárias', 'Comece pela próxima venda.'],
-    'crédito e cobrança' => ['/credito-e-cobranca', 'Encontre o devedor e o que ele tem.', 'Para crédito e cobrança', 'Comece pela próxima cobrança.'],
-    'empresas' => ['/empresas', 'Conheça quem entra no seu negócio.', 'Para empresas e consultorias', 'Comece pelo próximo fornecedor.'],
+    'advocacia' => ['/advocacia', 'Ache os bens e os processos da parte contrária.', 'Para advocacia', 'Antes de entrar com a ação, investigue.'],
+    'imobiliárias' => ['/imobiliarias', 'Saiba quem está vendendo antes da escritura.', 'Para imobiliárias', 'Antes da escritura, investigue.'],
+    'crédito e cobrança' => ['/credito-e-cobranca', 'Encontre o devedor e o que ele tem.', 'Para crédito e cobrança', 'Antes de conceder crédito, investigue.'],
+    'empresas' => ['/empresas', 'Conheça quem entra no seu negócio.', 'Para empresas e consultorias', 'Antes de contratar, investigue.'],
 ]);
 
 it('abre cada público com título, duas saídas, a ficha de exemplo e as fontes', function (string $url, string $titulo, string $olho) {
@@ -107,7 +107,10 @@ it('explica como funciona em três telas e fecha com perguntas do público', fun
     // Três perguntas do público e a do teste do plano, a mesma oferta da home.
     expect($xpath->query('//section[@id="duvidas"]//details')->length)->toBe(4)
         ->and($xpath->query('//section[@id="planos"]')->length)->toBe(1)
-        ->and(paginaPublicoTexto($xpath->query('//*[@id="fecho-titulo"]')->item(0)))->toBe($fecho);
+        ->and(paginaPublicoTexto($xpath->query('//*[@id="fecho-titulo"]')->item(0)))->toBe($fecho)
+        ->and($xpath->query('//section[@data-fechamento]//*[@data-fecho-linha]')->length)->toBe(8)
+        ->and($xpath->query('//section[@data-fechamento]//a[normalize-space(.)="Começar grátis"]')->item(0)?->getAttribute('href'))
+        ->toBe($xpath->query('//section[@id="topo"]//a[normalize-space(.)="Começar grátis"]')->item(0)?->getAttribute('href'));
 })->with('paginasPublico');
 
 it('cadastra já no perfil do público quando ele existe', function () {
@@ -195,4 +198,11 @@ it('publica as quatro páginas no sitemap no lugar das antigas', function () {
     }
     expect($xml)->not->toContain('/solucoes/advogados</loc>', '/solucoes/imobiliarias</loc>')
         ->toContain('/solucoes/contadores</loc>');
+});
+
+it('mantém a persona do cadastro na barra fixa oculta em advocacia', function () {
+    $xpath = paginaPublicoXpath($this->get('/advocacia')->assertOk()->getContent());
+    $link = $xpath->query('//*[@data-barra-fixa][@hidden]//a[normalize-space(.)="Começar grátis"]')->item(0);
+
+    expect($link?->getAttribute('href'))->toBe(route('signup', ['persona' => 'advogado']));
 });

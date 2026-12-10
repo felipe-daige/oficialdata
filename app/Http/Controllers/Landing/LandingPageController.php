@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Dashboard\ClearanceController;
 use App\Models\LandingLead;
 use App\Models\SubscriptionPlan;
+use App\Services\Api\CatalogoApisProprias;
 use App\Services\PricingCatalogService;
 use App\Services\ValidacaoContabilService;
 use App\Support\Landing\HomeAoVivo;
@@ -25,7 +26,7 @@ class LandingPageController extends Controller
      */
     protected string $themeClass = 'theme-default';
 
-    public function inicio(Request $request)
+    public function inicio(Request $request, CatalogoApisProprias $catalogoApis)
     {
         // A home compara preços e cotas reais dos planos ativos; /precos aprofunda as condições.
         $planos = SubscriptionPlan::allActive();
@@ -40,6 +41,7 @@ class LandingPageController extends Controller
         ], [
             'verticais' => VerticaisSolucoes::all(),
             'planosLanding' => $planos,
+            'apisAbertas' => count($catalogoApis->abertasNaVitrine()),
             'homeAoVivo' => HomeAoVivo::dados($catalogo, $planos),
             'totalFontes' => ResumoFontesPublicas::totalCatalogo(),
             // Busca, contagens e modal da D2 compartilham o catálogo público e seus preços vivos.

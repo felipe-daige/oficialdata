@@ -497,25 +497,8 @@
 .home-live .sec--who .sec__head { margin-bottom: 24px; }
 .home-live .sec--faq { padding-block: 56px; }
 .home-live .sec--faq .sec__head { margin-bottom: 24px; }
-.home-live .od-fecho { position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 0%,#123463,#081a32 75%); color: #c1d0e5; padding-block: 80px 64px; }
-.home-live .od-fecho__in { position: relative; }
-.home-live .od-fecho__texto { position: relative; z-index: 1; }
-.home-live .od-fecho h2 { font-size: clamp(36px,4.4vw,62px); line-height: 1.08; letter-spacing: -.04em; color: #f4f8ff; }
-.home-live .od-fecho h2 span { color: #57b9ff; }
-.home-live .od-fecho__texto > p { margin-top: 22px; font-size: 20px; }
-.home-live .od-fecho .od-fecho__cta { margin-top: 32px; min-height: 56px; padding-inline: 32px; background: #1262de; color: #fff; border-color: #3b89f7; box-shadow: 0 8px 32px -16px #2684ff; font-size: 18px; }
-.home-live .od-fecho .od-fecho__cta:hover { background: #1a55ba; border-color: #8bbcff; }
-.home-live .od-fecho .od-fecho__cta:focus-visible { outline: 3px solid #b5d9ff; outline-offset: 5px; }
-.home-live .od-fecho__texto > .od-fecho__nota { font-size: 14px; margin-top: 18px; }
-.home-live .od-fecho__orbita { position: absolute; inset: -4% -5% 14%; border: 1px solid #245792; border-radius: 50%; transform: rotate(-3deg); opacity: .7; pointer-events: none; }
-.home-live .od-fecho__orbita i { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #4097ff; top: 15%; left: 15%; }
-.home-live .od-fecho__orbita i + i { top: 85%; left: 84%; }
-.home-live .od-fecho__pasta { position: absolute; width: 132px; height: 110px; right: -10px; top: -40px; transform: rotate(14deg); opacity: .65; pointer-events: none; }
 @media (min-width: 1024px) {
  .home-live .sec--faq > .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(24px, 4vw, 64px); }
- .home-live .od-fecho__texto { max-width: 60%; }
- .home-live .od-fecho__orbita { inset: 0 0 0 48%; }
- .home-live .od-fecho__pasta { width: clamp(132px, 15vw, 240px); height: auto; right: 14%; top: 50%; transform: translateY(-50%) rotate(14deg); }
 }
 @media (max-width: 1023px) {
  .home-live .od-tarefas__grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
@@ -538,10 +521,6 @@
  .home-live .sec--who { padding-block: 24px 16px; }
  .home-live .sec--prices { padding-block: 32px 40px; }
  .home-live .sec--faq { padding-block: 40px; }
- .home-live .od-fecho { padding-block: 80px 56px; }
- .home-live .od-fecho__texto > p { font-size: 18px; }
- .home-live .od-fecho__orbita { inset: 4% -40% 12%; }
- .home-live .od-fecho__pasta { width: 72px; height: 60px; top: -64px; right: 12px; opacity: .6; }
 }
 @media (max-width: 359px) {
  .home-live .od-tarefa { grid-template-columns: minmax(0,1fr) 72px; gap: 0 12px; }
@@ -574,4 +553,15 @@
  .home-live .od-cat-modal .od-cat-filtros { width: 100%; display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 5px; }
  .home-live .od-cat-modal .od-cat-filtros button { flex: none; padding: .4rem .6rem; gap: 4px; white-space: nowrap; }
  .home-live .od-cat-modal .od-cat-filtros button span { padding-inline: .3rem; }
+}
+
+@media (max-width: 699px) {
+  .home-live .consultas-home__catalogo,
+  .home-live .prices-foot .link,
+  .public-site:has(.home-live) .od-home-footer a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+  }
 }

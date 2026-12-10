@@ -4,6 +4,41 @@
     let dispose = () => {};
     const money = value => new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'}).format(value);
     const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function ligarAbas(abas, selecionar, on) {
+        let atual = Math.max(0, abas.findIndex(aba => aba.getAttribute('aria-selected') === 'true'));
+
+        function marcar(indice) {
+            atual = indice;
+            abas.forEach((aba, i) => {
+                aba.setAttribute('aria-selected', String(i === indice));
+                aba.tabIndex = i === indice ? 0 : -1;
+            });
+        }
+
+        function abrir(indice) {
+            marcar(indice);
+            selecionar(indice);
+        }
+
+        abas.forEach((aba, i) => {
+            on(aba, 'click', () => abrir(i));
+            on(aba, 'keydown', evento => {
+                const destino = {
+                    ArrowLeft: (i - 1 + abas.length) % abas.length,
+                    ArrowRight: (i + 1) % abas.length,
+                    Home: 0,
+                    End: abas.length - 1,
+                }[evento.key];
+                if (destino === undefined) return;
+                evento.preventDefault();
+                abrir(destino);
+                abas[destino].focus({preventScroll: true});
+            });
+        });
+
+        return {marcar, abrir, atual: () => atual};
+    }
+
     function init() {
         const home = document.querySelector('[data-home-live]');
         if (!home) { dispose(); return; }
@@ -46,21 +81,28 @@
             });
         }
         // "O que você descobre" (09/12/2026): seletor no estilo stories. Passa sozinho a cada 5 s
-        // enquanto a seção está na tela e ninguém tocou numa aba; com movimento reduzido, não gira.
+        // enquanto as abas estão na tela e ninguém tocou numa aba; com movimento reduzido, não gira.
         const descobre=home.querySelector('[data-descobre]');
         if(descobre){
             const abas=[...descobre.querySelectorAll('[data-descobre-aba]')], paineis=[...descobre.querySelectorAll('[data-descobre-painel]')];
-            const reduz=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            let atual=0, tocou=reduz, timer=null;
+            const reduz=window.matchMedia('(prefers-reduced-motion: reduce)');
+            let atual=0, tocou=false, abasVisiveis=false, timer=null;
             const mostrar=(i,foco)=>{
                 atual=i;
                 abas.forEach((a,k)=>{a.setAttribute('aria-selected',String(k===i));a.tabIndex=k===i?0:-1;a.classList.remove('is-girando');});
-                paineis.forEach((p,k)=>{p.toggleAttribute('data-inativo',k!==i);p.hidden=k!==i;});
-                if(!tocou){void abas[i].offsetWidth;abas[i].classList.add('is-girando');}
+                paineis.forEach((p,k)=>{p.toggleAttribute('data-inativo',k!==i);p.inert=k!==i;});
+                if(timer!==null){void abas[i].offsetWidth;abas[i].classList.add('is-girando');}
                 if(foco)abas[i].focus();
             };
-            const parar=()=>{tocou=true;clearInterval(timer);timer=null;abas.forEach(a=>a.classList.remove('is-girando'));};
-            const girar=liga=>{clearInterval(timer);timer=null;if(liga&&!tocou){timer=setInterval(()=>mostrar((atual+1)%abas.length),5000);mostrar(atual);}};
+            const girar=()=>{
+                clearInterval(timer);
+                timer=null;
+                if(abasVisiveis&&!tocou&&!reduz.matches){
+                    timer=setInterval(()=>mostrar((atual+1)%abas.length),5000);
+                }
+                mostrar(atual);
+            };
+            const parar=()=>{tocou=true;girar();};
             abas.forEach((a,i)=>{
                 on(a,'click',()=>{parar();mostrar(i);});
                 on(a,'keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1,Home:-atual,End:abas.length-1-atual}[e.key];if(d!==undefined){e.preventDefault();parar();mostrar((atual+d+abas.length)%abas.length,true);}});
@@ -70,10 +112,120 @@
             descobre.setAttribute('data-pronto','');
             mostrar(0);porHash();
             if('IntersectionObserver' in window){
-                const io=new IntersectionObserver(([e])=>girar(e.isIntersecting),{threshold:.35});
-                io.observe(descobre);controller.signal.addEventListener('abort',()=>{io.disconnect();clearInterval(timer);},{once:true});
+                const io=new IntersectionObserver(([e])=>{
+                    abasVisiveis=e.intersectionRatio>=.6;
+                    girar();
+                },{threshold:.6});
+                io.observe(descobre.querySelector('.descobre__abas'));
+                on(reduz,'change',girar);
+                controller.signal.addEventListener('abort',()=>{io.disconnect();clearInterval(timer);},{once:true});
             }
         }
+        const comoFunciona = home.querySelector('[data-como-funciona]');
+        if (comoFunciona && 'IntersectionObserver' in window) {
+            const lista = comoFunciona.querySelector('ol');
+            const telas = [...lista.querySelectorAll('[data-tela]')];
+            const abas = [...comoFunciona.querySelectorAll('[role="tab"]')];
+            const celular = window.matchMedia('(max-width: 699px)');
+            const reduz = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const seletor = ligarAbas(abas, indice => {
+                atualizarPaineis(indice);
+                telas[indice].scrollIntoView({inline: 'start', block: 'nearest', behavior: reduz.matches ? 'auto' : 'smooth'});
+            }, on);
+
+            function atualizarPaineis(indice) {
+                telas.forEach((tela, i) => {
+                    if (celular.matches) {
+                        tela.setAttribute('role', 'tabpanel');
+                        tela.setAttribute('aria-labelledby', abas[i].id);
+                        tela.setAttribute('aria-hidden', String(i !== indice));
+                    } else {
+                        tela.removeAttribute('role');
+                        tela.removeAttribute('aria-labelledby');
+                        tela.removeAttribute('aria-hidden');
+                    }
+                });
+            }
+
+            const observer = new IntersectionObserver(entradas => {
+                if (!celular.matches) return;
+                const visivel = entradas.find(entrada => entrada.intersectionRatio >= .6);
+                if (!visivel) return;
+                const indice = telas.indexOf(visivel.target);
+                seletor.marcar(indice);
+                atualizarPaineis(indice);
+            }, {root: lista, threshold: .6});
+            telas.forEach(tela => observer.observe(tela));
+            on(comoFunciona.querySelector('.como-funciona__proximo'), 'click', () => seletor.abrir((seletor.atual() + 1) % telas.length));
+            on(celular, 'change', () => atualizarPaineis(seletor.atual()));
+            controller.signal.addEventListener('abort', () => {
+                observer.disconnect();
+                comoFunciona.removeAttribute('data-pronto');
+            }, {once: true});
+            comoFunciona.setAttribute('data-pronto', '');
+            atualizarPaineis(seletor.atual());
+        }
+
+        const planos = home.querySelector('[data-home-planos]');
+        const abasPlanos = planos ? [...planos.querySelectorAll('[data-planos-seletor] [role="tab"]')] : [];
+        if (abasPlanos.length) {
+            const paineis = abasPlanos.map(aba => document.getElementById(aba.getAttribute('aria-controls')));
+            const celular = window.matchMedia('(max-width: 699px)');
+            const seletor = ligarAbas(abasPlanos, mostrarPlano, on);
+
+            function mostrarPlano(indice) {
+                paineis.forEach((painel, i) => {
+                    painel.toggleAttribute('data-inativo', i !== indice);
+                    if (celular.matches) {
+                        painel.setAttribute('role', 'tabpanel');
+                        painel.setAttribute('aria-labelledby', abasPlanos[i].id);
+                    } else {
+                        painel.removeAttribute('role');
+                        painel.removeAttribute('aria-labelledby');
+                    }
+                });
+            }
+
+            on(celular, 'change', () => mostrarPlano(seletor.atual()));
+            controller.signal.addEventListener('abort', () => planos.removeAttribute('data-pronto'), {once: true});
+            mostrarPlano(seletor.atual());
+            planos.setAttribute('data-pronto', '');
+        }
+
+        const barraFixa = home.querySelector('[data-barra-fixa]');
+        if (barraFixa && 'IntersectionObserver' in window) {
+            const celular = window.matchMedia('(max-width: 699px)');
+            const secaoTopo = home.querySelector('#topo');
+            const fechamento = home.querySelector('[data-fechamento]');
+            const rodape = document.querySelector('footer.od-home-footer');
+            const cookies = document.getElementById('cookie-consent-banner');
+            const bloqueios = [secaoTopo, fechamento, rodape].filter(Boolean);
+            const naTela = elemento => {
+                const {top, bottom} = elemento.getBoundingClientRect();
+                return top < window.innerHeight && bottom > 0;
+            };
+
+            function atualizarBarra() {
+                const avisoFechado = !cookies || cookies.classList.contains('hidden');
+                const visivel = celular.matches && avisoFechado && !bloqueios.some(naTela);
+                barraFixa.hidden = !visivel;
+                document.documentElement.toggleAttribute('data-barra-fixa', visivel);
+            }
+
+            const observer = new IntersectionObserver(atualizarBarra);
+            bloqueios.forEach(elemento => observer.observe(elemento));
+            const avisoObserver = new MutationObserver(atualizarBarra);
+            if (cookies) avisoObserver.observe(cookies, {attributes: true, attributeFilter: ['class']});
+            on(celular, 'change', atualizarBarra);
+            controller.signal.addEventListener('abort', () => {
+                observer.disconnect();
+                avisoObserver.disconnect();
+                barraFixa.hidden = true;
+                document.documentElement.removeAttribute('data-barra-fixa');
+            }, {once: true});
+            atualizarBarra();
+        }
+
         const cat=home.querySelector('[data-cat2]'), json=home.querySelector('#catalogo-dados');
         if(cat&&json){
             const sources=JSON.parse(json.textContent), norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();

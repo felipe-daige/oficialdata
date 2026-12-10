@@ -228,7 +228,8 @@
   </div>
 </div></section>
 
-@include('landing_page.partials.home.fechamento', ['fechoTitulo' => $p['fecho'], 'fechoCadastro' => $cadastro])
+@include('landing_page.partials.home.fechamento', ['ficha' => \App\Support\Landing\FichaFechamento::para($p['slug']), 'fechoCadastro' => $cadastro])
 
+@include('landing_page.partials.home.barra-fixa', ['fechoCadastro' => $cadastro])
 @include('landing_page.partials.modal-catalogo', ['id' => 'modal-catalogo', 'fontes' => $catalogoFontes, 'totalPj' => $catalogoFontesPj, 'totalPf' => $catalogoFontesPf, 'semPreco' => true])
 </div>

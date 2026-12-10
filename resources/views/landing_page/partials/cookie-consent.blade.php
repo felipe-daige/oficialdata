@@ -43,12 +43,14 @@
         .cookie-consent-panel { flex-wrap: wrap; gap: .625rem; }
         .cookie-consent-actions { width: 100%; }
     }
-    @media (max-width: 560px) {
-        .cookie-consent-mobile { padding: .5rem .5rem max(.5rem, env(safe-area-inset-bottom)); }
-        .cookie-consent-panel { padding: .625rem; gap: .5rem; }
+    @media (max-width: 699px) {
+        .cookie-consent-mobile { padding: 0 4px env(safe-area-inset-bottom); }
+        .cookie-consent-panel { padding: 4px 8px; gap: 4px; }
         .cookie-consent-copy { flex-basis: 100%; }
-        .cookie-consent-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; }
-        .cookie-consent-button { padding: .5rem .125rem; font-family: inherit; letter-spacing: normal; white-space: nowrap; }
+        .cookie-consent-copy p { font-size: 14px; line-height: 16px; }
+        .cookie-consent-copy a { white-space: normal; }
+        .cookie-consent-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+        .cookie-consent-button { min-height: 44px; padding: 4px; font-family: inherit; letter-spacing: normal; }
     }
     @media (prefers-reduced-motion: reduce) {
         .cookie-consent-button { transition: none; }

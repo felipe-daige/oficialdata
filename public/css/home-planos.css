@@ -57,3 +57,48 @@
     .home-live .od-home-offer__quota { min-height: 0; }
     .home-live .od-home-offer__price strong { font-size: 36px; }
 }
+
+.home-live .od-home-offers__seletor,
+.home-live .od-home-free .od-home-free__celular { display: none; }
+@media (max-width: 699px) {
+    .home-live .od-home-offers[data-pronto] .od-home-offers__seletor {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 12px;
+    }
+    .home-live .od-home-offers__seletor button {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 44px;
+        padding: 4px 2px;
+        border: 1px solid var(--line-strong);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .home-live .od-home-offers__seletor button[aria-selected="true"] {
+        border-color: #1d5fd6;
+        background: #1d5fd6;
+        color: #fff;
+    }
+    .home-live .od-home-offers[data-pronto] .od-home-offer[data-inativo] { display: none; }
+    .home-live .od-home-free { gap: 4px; margin-bottom: 12px; padding: 10px 12px; }
+    .home-live .od-home-free__desktop { display: none; }
+    .home-live .od-home-free .od-home-free__celular { display: block; font-size: 14px; }
+    .home-live .od-home-free .od-home-offer__cta {
+        align-self: flex-start;
+        justify-content: flex-start;
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        font-size: 14px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+    .home-live .od-home-free .od-home-offer__cta:hover { background: transparent; color: var(--brand); }
+}
