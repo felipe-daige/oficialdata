@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Api\CatalogoApisProprias;
 use App\Support\Landing\FichaFechamento;
 use App\Support\Landing\PaginasPublico;
 
@@ -34,4 +35,11 @@ it('recusa chave desconhecida', function () {
 
 it('só oferece o PDF de exemplo quando o arquivo existe', function () {
     expect(FichaFechamento::exemploPdfUrl())->toBeNull();
+});
+
+it('conta na home as mesmas APIs abertas da página de APIs', function () {
+    $abertas = count(app(CatalogoApisProprias::class)->abertasNaVitrine());
+
+    $this->get('/')->assertOk()->assertSee($abertas.' consultas prontas por API');
+    $this->get('/apis')->assertOk()->assertSee($abertas.' consultas já respondem por API.');
 });

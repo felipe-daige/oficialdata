@@ -181,8 +181,15 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
     $html = $this->get('/')->assertOk()->getContent();
     $xpath = homeInvestigacaoXpath($html);
 
-    expect(homeInvestigacaoTexto($xpath->query('//section[@id="api"]')->item(0)))->toContain('Leve as consultas para o seu sistema.')
-        ->and($xpath->query('//section[@id="api"]//a[@href="'.route('apis').'"]')->length)->toBe(1);
+    $api = $xpath->query('//section[@id="api"]')->item(0);
+    expect(homeInvestigacaoTexto($api))->toContain('Leve as consultas para o seu sistema.', 'cnd-estadual-sp')
+        ->and($xpath->query('.//a[@href="'.route('apis').'"]', $api)->length)->toBe(1)
+        ->and($xpath->query('.//a[@href="'.\App\Support\Marca::urlApi('/docs').'"][@target="_blank"][@rel="noopener"]', $api)->length)->toBe(1);
+    $codigo = $xpath->query('.//*[@data-api-codigo]//code/span', $api);
+    expect($codigo->length)->toBe(6);
+    foreach ($codigo as $linha) {
+        expect(mb_strlen($linha->textContent))->toBeLessThanOrEqual(34);
+    }
 
     $perguntas = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//section[@id="duvidas"]//details/summary')));
     expect($perguntas)->toBe([
