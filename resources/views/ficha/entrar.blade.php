@@ -14,9 +14,10 @@
             </p>
             <div class="fi-tela__corpo">
                 <h1>Entrar na sua conta</h1>
-                <p class="fi-tela__apoio">Use o e-mail e a senha que você cadastrou.</p>
+                <p class="fi-tela__apoio">{{ \App\Services\Ficha\GoogleFicha::ligado() ? 'Entre com o Google ou com o e-mail e a senha.' : 'Use o e-mail e a senha que você cadastrou.' }}</p>
                 @if (! empty($erroLink))<p class="fi-form__erro" role="alert">{{ $erroLink }}</p>@endif
                 @if (session('status'))<p class="fi-form__aviso" role="status">{{ session('status') }}</p>@endif
+                @include('ficha.partials.google')
                 <form class="fi-form" method="POST" action="{{ MarcaFicha::url('/entrar') }}">
                     @csrf
                     <label>E-mail<input type="email" name="email" value="{{ old('email') }}" autocomplete="email" placeholder="voce@exemplo.com.br" required></label>

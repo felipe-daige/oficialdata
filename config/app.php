@@ -102,6 +102,8 @@ return [
     'ficha_teto_pedidos_dia' => (int) env('FICHA_TETO_PEDIDOS_DIA', 50),
     'ficha_teto_cotacoes_minuto' => (int) env('FICHA_TETO_COTACOES_MINUTO', 60),
     'ficha_indexar' => (bool) env('FICHA_INDEXAR', false),
+    // "Continuar com Google" nas telas de conta: ID do cliente OAuth (Web) do Google Cloud. Vazio = sem botão.
+    'ficha_google_client_id' => env('FICHA_GOOGLE_CLIENT_ID', ''),
 
     /*
     |--------------------------------------------------------------------------

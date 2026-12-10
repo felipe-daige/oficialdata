@@ -60,6 +60,8 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     // (`/entrar/{nonce}`) e criam a senha (`/senha/{nonce}`). Liga com a venda (FICHA_COMPRA).
     Route::get('/entrar', [AreaFichaController::class, 'entrar'])->name('entrar');
     Route::post('/entrar', [AreaFichaController::class, 'entrarComSenha'])->middleware('throttle:10,1,ficha-login')->name('entrar.senha');
+    // "Continuar com Google" (10/12/2026): só existe com FICHA_GOOGLE_CLIENT_ID; o controller recusa sem ele.
+    Route::post('/entrar/google', [AreaFichaController::class, 'entrarComGoogle'])->middleware('throttle:10,1,ficha-google')->name('entrar.google');
     Route::get('/criar-conta', [AreaFichaController::class, 'criarConta'])->name('criar-conta');
     Route::post('/criar-conta', [AreaFichaController::class, 'cadastrar'])->middleware('throttle:5,10,ficha-criar-conta')->name('criar-conta.salvar');
     Route::get('/senha', [AreaFichaController::class, 'esqueci'])->name('senha');

@@ -15,6 +15,7 @@
             <div class="fi-tela__corpo">
                 <h1>Criar conta</h1>
                 <p class="fi-tela__apoio">Com a conta, você acompanha os pedidos, assina um plano e chama a sua equipe.</p>
+                @include('ficha.partials.google')
                 <form class="fi-form" method="POST" action="{{ MarcaFicha::url('/criar-conta') }}">
                     @csrf
                     <label>Nome ou razão social<input name="nome" value="{{ old('nome') }}" autocomplete="name" required></label>

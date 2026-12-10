@@ -65,19 +65,28 @@
                 <small class="fi-marca__assina">{{ MarcaFicha::ASSINATURA }}</small>
             </a>
             <nav class="fi-nav" aria-label="Principal">@include('ficha.partials.menu')</nav>
+            @php $fiLogado = config('app.ficha_compra') && app(\App\Services\Ficha\LoginFicha::class)->podeEntrar(auth()->user()); @endphp
+            {{-- Tema sempre ao lado do Entrar, no celular também (Felipe, 10/12/2026). "Criar conta" fica no topo
+                 no computador e, no celular, abre o menu (no topo não cabe junto com o tema e o Entrar). --}}
             <div class="fi-topo__acoes">
                 @include('ficha.partials.tema')
                 @if (config('app.ficha_compra'))
-                    @if (app(\App\Services\Ficha\LoginFicha::class)->podeEntrar(auth()->user()))
+                    @if ($fiLogado)
                         <a class="fi-botao fi-botao--contorno" href="{{ MarcaFicha::url('/app/relatorios') }}">Minha conta</a>
                     @else
                         <a class="fi-botao fi-botao--contorno" href="{{ MarcaFicha::url('/entrar') }}">Entrar</a>
+                        <a class="fi-botao fi-botao--topo fi-topo__criar" href="{{ MarcaFicha::url('/criar-conta') }}">Criar conta</a>
                     @endif
                 @endif
                 {{-- Menu do celular sem JavaScript. --}}
                 <details class="fi-menu">
                     <summary aria-label="Menu">@include('ficha.partials.icone', ['nome' => 'menu'])</summary>
-                    <nav aria-label="Menu">@include('ficha.partials.menu')@include('ficha.partials.tema')</nav>
+                    <nav aria-label="Menu">
+                        @if (config('app.ficha_compra') && ! $fiLogado)
+                            <a class="fi-menu__criar" href="{{ MarcaFicha::url('/criar-conta') }}">Criar conta grátis</a>
+                        @endif
+                        @include('ficha.partials.menu')
+                    </nav>
                 </details>
             </div>
         </div>

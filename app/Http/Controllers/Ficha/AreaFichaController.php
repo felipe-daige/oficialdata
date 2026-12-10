@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\FichaPedido;
 use App\Models\User;
 use App\Services\Ficha\CompradorFicha;
+use App\Services\Ficha\GoogleFicha;
 use App\Services\Ficha\LoginFicha;
 use App\Support\Ficha\AreaFicha;
 use App\Support\Ficha\MarcaFicha;
@@ -61,6 +62,41 @@ class AreaFichaController extends Controller
 
         return $voltar->withErrors(['email' => $resultado === 'freio' ? 'Muitas tentativas. Espere alguns minutos e tente de novo.' : 'E-mail ou senha incorretos.'])
             ->onlyInput('email');
+    }
+
+    /**
+     * "Continuar com Google": o botão do Google entrega o token na página, que o posta aqui com o CSRF
+     * nosso. E-mail novo vira conta da Ficha já confirmada; e-mail de conta da Ficha entra nela (o
+     * Google confirmou o e-mail, então também confirma a conta). Conta da OficialData, bloqueada ou
+     * admin fora do papel `ficha` recebe a mesma recusa de um token ruim: a tela não diz quem é cliente.
+     */
+    public function entrarComGoogle(Request $request, GoogleFicha $google, CompradorFicha $compradores): RedirectResponse
+    {
+        $this->exigir();
+        abort_unless(GoogleFicha::ligado(), 404);
+        $credencial = (string) $request->validate(['credential' => 'required|string|max:4096'])['credential'];
+        $recusa = redirect()->to(MarcaFicha::url('/entrar'))
+            ->withErrors(['google' => 'Não deu para entrar com o Google. Tente de novo ou use o e-mail e a senha.']);
+
+        $dados = $google->verificar($credencial);
+        if ($dados === null) {
+            return $recusa;
+        }
+
+        $user = User::whereRaw('lower(email) = ?', [$dados['email']])->first()
+            ?? $compradores->cadastrarPeloGoogle($dados, $request->ip(), $request->userAgent())
+            ?? User::whereRaw('lower(email) = ?', [$dados['email']])->first();
+        if (! $this->login->podeEntrar($user)) {
+            return $recusa;
+        }
+        if ($user->email_verified_at === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->to(MarcaFicha::url('/app/relatorios'));
     }
 
     public function criarConta(): Response
