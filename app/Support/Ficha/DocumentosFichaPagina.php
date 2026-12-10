@@ -25,6 +25,22 @@ final class DocumentosFichaPagina
         'protocolo-eletronico' => 'enviar', 'monitor-registral' => 'sino', 'certidao-iptu' => 'recibo',
     ];
 
+    /** Abas do catálogo no celular (nome curto e ícone de cada grupo). */
+    public const ABAS = [
+        'Matrícula e certidões' => ['Matrícula', 'documento'],
+        'Pesquisas de imóveis' => ['Pesquisas', 'lupa'],
+        'Registro, monitor e IPTU' => ['Registro e IPTU', 'relogio'],
+    ];
+
+    /** Nome curto de cada consulta no catálogo do início: cabe embaixo do ícone, no celular. O nome inteiro fica na página. */
+    public const ROTULOS = [
+        'matricula' => 'Matrícula', 'inteiro-teor' => 'Inteiro teor', 'certidao-onus' => 'Ônus e alienações',
+        'certidao-propriedade' => 'Propriedade', 'outras-certidoes' => 'Outras certidões',
+        'pesquisa-previa' => 'Pesquisa prévia', 'pesquisa-nacional' => 'Brasil inteiro', 'pesquisa-qualificada' => 'Pesquisa qualificada',
+        'quem-foi-dono' => 'Donos anteriores',
+        'protocolo-eletronico' => 'Registro da escritura', 'monitor-registral' => 'Monitor da matrícula', 'certidao-iptu' => 'Certidão de IPTU',
+    ];
+
     private const RI = 'Cartório de registro de imóveis, pelo sistema oficial dos cartórios.';
 
     private const MATRICULA = ['O número da matrícula', 'O número e a cidade do cartório'];
