@@ -554,3 +554,13 @@
  .home-live .od-cat-modal .od-cat-filtros button { flex: none; padding: .4rem .6rem; gap: 4px; white-space: nowrap; }
  .home-live .od-cat-modal .od-cat-filtros button span { padding-inline: .3rem; }
 }
+
+@media (max-width: 699px) {
+  .home-live .consultas-home__catalogo,
+  .home-live .prices-foot .link,
+  .public-site:has(.home-live) .od-home-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

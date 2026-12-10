@@ -3,6 +3,8 @@
 use App\Services\Api\CatalogoApisProprias;
 use App\Support\Landing\FichaFechamento;
 use App\Support\Landing\PaginasPublico;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 
 it('tem a ficha do fechamento da home e dos quatro públicos', function () {
     foreach (['home', ...PaginasPublico::SLUGS] as $chave) {
@@ -34,7 +36,20 @@ it('recusa chave desconhecida', function () {
 })->throws(InvalidArgumentException::class);
 
 it('só oferece o PDF de exemplo quando o arquivo existe', function () {
-    expect(FichaFechamento::exemploPdfUrl())->toBeNull();
+    $publico = public_path();
+    $temporario = sys_get_temp_dir().'/ficha-fechamento-'.Str::uuid();
+    File::ensureDirectoryExists($temporario.'/exemplos');
+    app()->usePublicPath($temporario);
+
+    try {
+        expect(FichaFechamento::exemploPdfUrl())->toBeNull();
+
+        File::put($temporario.'/exemplos/relatorio-exemplo.pdf', '%PDF-1.4');
+        expect(FichaFechamento::exemploPdfUrl())->toBe(asset('exemplos/relatorio-exemplo.pdf'));
+    } finally {
+        app()->usePublicPath($publico);
+        File::deleteDirectory($temporario);
+    }
 });
 
 it('conta na home as mesmas APIs abertas da página de APIs', function () {
