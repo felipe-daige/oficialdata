@@ -499,6 +499,15 @@ it('escolha: cartões com o que cada ficha confere, depois do sinal em linha e b
     }
 });
 
+it('primeira dobra: no computador, topo e "Feito para" cabem juntos na janela', function () {
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+    expect($html)->toMatch('#<div class="fi-dobra">\s*(\{\{.*?\}\}\s*)?<section class="fi-abre"#s')
+        ->and(preg_match('#<div class="fi-dobra">.*?<section class="fi-para".*?</section>\s*</div>#s', $html))->toBe(1);
+    $css = file_get_contents(public_path('css/ficha.css'));
+    expect($css)->toContain('min-height: min(calc(100svh - 85px), 1000px)')
+        ->toContain('@media (min-width: 941px) and (max-height: 610px) { .fi-dobra .fi-palco { zoom: .62; } }');
+});
+
 it('documentos: abas só no celular, por rádio e :has(), sem a frase de cada consulta', function () {
     $html = $this->get(FICHA_HOST.'/')->assertOk()
         ->assertSeeTextInOrder(['Preço antes do Pix', 'Assinante paga menos', 'Matrícula', 'Pesquisas', 'Registro e IPTU'])->getContent();
