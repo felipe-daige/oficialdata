@@ -955,6 +955,9 @@ $fontesPublicasValidadas = [
     // (Felipe, cobertura própria das UFs): smoke do mesmo dia no CNPJ da casa voltou negativa (nº 269601/26,
     // reemissão da vigente), OCR R$ 0,015. CNPJ e CPF.
     'cnd_estadual_direta_ma',
+    // RO: ABERTA em 09/12/2026 (Felipe). Robô próprio no nó CJF: captcha de imagem por OCR pago do 2Captcha
+    // (US$ 0,0055), um envio por pedido, HTML oficial + PDF de impressão. CNPJ e CPF. Antes saía pela revenda.
+    'cnd_estadual_direta_ro',
     // CND estadual do PR pelo portal CDW da SEFA-PR (31/10/2026): a melhor API de todas as UFs
     // (JSON, dedup por booleano, Positiva com endpoint próprio, 429 com x-ratelimit-reset) e o pior
     // captcha (reCAPTCHA Enterprise v3 por score, ~R$ 0,02 o token). 🔴 Exige SAÍDA RESIDENCIAL: do

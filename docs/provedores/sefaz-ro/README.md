@@ -1,13 +1,32 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-12-10
 owner: OficialData
 tags: [provedor, sefaz-ro, cnd-estadual, descoberta]
 ---
 
-# Secretaria de Estado de Finanças de Rondônia — CND estadual em descoberta
+# SEFIN-RO: CND estadual própria (robô com OCR pago), aberta em 10/12/2026
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
+
+## Estado vigente: 10/12/2026
+
+**Destravado em 09/12/2026, 14h12.** Chrome honesto no nó CJF **sem bloquear pedidos**, CNPJ da casa
+digitado só com dígitos, captcha de imagem lido pelo OCR pago do 2Captcha (ImageToText, US$ 0,0055) e um
+POST: negativa nº 20265599919863. A página **não tem widget de reCAPTCHA** (o script do Google carrega sem
+chave); os não-GET são o chat `sydleone` e o Google Analytics. A causa exata do `tipo=erro` de 03/11 não foi
+isolada (a guarda da época bloqueava esses pedidos auxiliares; o formato do documento também mudou).
+
+**Robô (`src/sefaz-ro/certidao.mjs`):** reserva por pedido antes de qualquer ato; um único envio; repetir o
+pedido devolve o resultado gravado; CNPJ (tipo 3) e CPF (tipo 2); OCR pago por pedido com teto mensal
+`RPA_SEFAZ_RO_TETO_USD_MES` (padrão US$ 3) no livro `/estado/sefaz-ro-api/autonomo-livro.jsonl`; HTML oficial
+(`original.html`) + PDF de impressão do Chrome. Rota `POST /sefaz-ro/certidao` no atendente estadual, porta
+3029 no nó CJF (`infra/oficialdata-sefaz-ro.service.in`, chave em `/etc/oficialdata-sefaz-ro.env`).
+
+**Laravel:** `SefazRoCertidaoProvider` (`sefaz_ro_certidao`), `CertidaoRoDocumento` (só negativa do próprio
+alvo), `CndEstadualDiretaRoFonte` (gate `cnd_estadual_direta_ro`), `RpaClient::sefazRoCertidao`. A conferência
+da impressão compara o texto sem espaços (o extrator separa letras e parte o CNPJ). A API `cnd-estadual-ro`
+deixa a revenda e passa à faixa própria.
 
 ## Retomada para sessão nova — 03/11/2026
 

@@ -180,6 +180,7 @@ class CaminhoDiretoResolver
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaCeFonte $estadualCe = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaCeFonte,
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaAlFonte $estadualAl = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaAlFonte,
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte $estadualSc = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte,
+        private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRoFonte $estadualRo = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRoFonte,
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRrFonte $estadualRr = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRrFonte,
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaSeFonte $estadualSe = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaSeFonte,
     ) {
@@ -225,6 +226,7 @@ class CaminhoDiretoResolver
                 // SP e SC abriram em 08-09/12/2026 e faltavam aqui (a lista da tela também não tinha SC).
                 'SP' => $this->estadualSp,
                 'SC' => $this->estadualSc,
+                'RO' => $this->estadualRo,
                 // SE abriu em 09/12/2026 (robô com login A1 da casa, CNPJ e CPF).
                 'SE' => $this->estadualSe,
                 'AL' => $this->estadualAl,
@@ -280,6 +282,7 @@ class CaminhoDiretoResolver
                 'CE' => $this->estadualCe,
                 'AL' => $this->estadualAl,
                 'SC' => $this->estadualSc,
+                'RO' => $this->estadualRo,
                 'RR' => $this->estadualRr,
                 'SE' => $this->estadualSe,
                 default => new \App\Services\Consultas\Fontes\CndEstadualApiIndisponivelFonte,
@@ -329,7 +332,7 @@ class CaminhoDiretoResolver
         //    InfoSimples, e fechá-lo de novo é a saída de emergência sem deploy. Uma UF por ramo de
         //    propósito: o par 1:1 de `CAMINHOS_DIRETOS` já é da de MG, e abrir exceção ali
         //    quebraria preço, card único, estorno e renovação (ver `CndEstadualDiretaPortalFonteBase`).
-        foreach ([$this->estadualGo, $this->estadualBa, $this->estadualMs, $this->estadualMt, $this->estadualMa, $this->estadualPr, $this->estadualAp, $this->estadualPe, $this->estadualSp, $this->estadualPb, $this->estadualDf, $this->estadualAm, $this->estadualCe, $this->estadualAl, $this->estadualSc, $this->estadualRr, $this->estadualSe] as $portal) {
+        foreach ([$this->estadualGo, $this->estadualBa, $this->estadualMs, $this->estadualMt, $this->estadualMa, $this->estadualPr, $this->estadualAp, $this->estadualPe, $this->estadualSp, $this->estadualPb, $this->estadualDf, $this->estadualAm, $this->estadualCe, $this->estadualAl, $this->estadualSc, $this->estadualRr, $this->estadualSe, $this->estadualRo] as $portal) {
             if ($fonte instanceof CndEstadualFonte && $portal->pronta() && $portal->aplicavelPara($alvo)) {
                 return $portal;
             }

@@ -833,6 +833,18 @@ class RpaClient
     }
 
     /** CE: intenção vinculada ao dono; recuperar lê somente arquivos locais do RPA. */
+    /** RO (09/12/2026): robô próprio no nó CJF; CNPJ ou CPF, um envio por pedido. */
+    public function sefazRoCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
+    {
+        if (trim((string) config('rpa.sefaz_ro.base_url', '')) === '') {
+            return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço RO não está configurado; nenhum pedido enviado.');
+        }
+
+        return $this->chamar('post', '/sefaz-ro/'.($recuperar ? 'recuperar' : 'certidao'),
+            ['documento' => $documento, 'pedido_id' => $pedidoId, 'responsavel_id' => $responsavel],
+            (int) config('rpa.sefaz_ro.timeout', 150));
+    }
+
     public function sefazCeCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
     {
         if (trim((string) config('rpa.sefaz_ce.base_url', '')) === '') {

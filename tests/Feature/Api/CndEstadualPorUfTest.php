@@ -26,8 +26,8 @@ uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
  * 5. slug repetido estoura — duas specs no mesmo slug apagam uma à outra em silêncio.
  */
 
-/** As dezessete UFs que o ramo de API do `CaminhoDiretoResolver` mapeia. Medido em 10/11/2026. */
-const UFS_COM_CAMINHO_PROPRIO = ['MG', 'RS', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'GO', 'MA', 'MS', 'MT', 'PB', 'RR', 'SC', 'SE', 'SP'];
+/** As UFs que o ramo de API do `CaminhoDiretoResolver` mapeia: dezessete em 10/11/2026; RO entrou em 09/12/2026. */
+const UFS_COM_CAMINHO_PROPRIO = ['MG', 'RS', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'GO', 'MA', 'MS', 'MT', 'PB', 'RR', 'SC', 'SE', 'SP', 'RO'];
 
 /**
  * As dez sem caminho nosso, ABERTAS pela revenda em 10/11/2026 (decisão do Felipe).
@@ -37,7 +37,8 @@ const UFS_COM_CAMINHO_PROPRIO = ['MG', 'RS', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF',
  * estão aqui mesmo tendo caminho ESCRITO — o do PR exige egresso residencial e o do PE emite
  * negativa de dívida ativa, que não serve para licitação; nenhum entra no ramo de API do resolver.
  */
-const UFS_REVENDA = ['AC', 'ES', 'PA', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RO', 'TO'];
+// RO saiu em 09/12/2026: passou a ter robô próprio (SEFIN-RO, OCR pago) e entrou nas próprias vendidas.
+const UFS_REVENDA = ['AC', 'ES', 'PA', 'PR', 'PE', 'PI', 'RJ', 'RN', 'TO'];
 
 /**
  * Das dez autorizadas, as SETE que a sondagem paga de 10/11/2026 aprovou — e que por isso estão em
@@ -47,7 +48,7 @@ const UFS_REVENDA = ['AC', 'ES', 'PA', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RO', 'TO']
  * `609`, PI `609` na chamada de uma etapa. Autorização não é prova, e um endpoint aberto que
  * devolve `602` para sempre é vender a recusa.
  */
-const UFS_REVENDA_EM_VENDA = ['AC', 'PA', 'PE', 'RJ', 'RN', 'RO', 'TO'];
+const UFS_REVENDA_EM_VENDA = ['AC', 'PA', 'PE', 'RJ', 'RN', 'TO'];
 
 /** As três autorizadas e reprovadas: card, sem endpoint. */
 const UFS_REVENDA_REPROVADAS = ['ES', 'PR', 'PI'];
@@ -62,7 +63,7 @@ const UFS_REVENDA_REPROVADAS = ['ES', 'PR', 'PI'];
  * No mesmo smoke MA devolveu `retry` (portal não responde ao formulário) e PR `403` de reputação de
  * egresso DEPOIS de comprar o token do reCAPTCHA: seguem fechadas por MEDIÇÃO, não por decisão.
  */
-const UFS_PROPRIAS_VENDIDAS = ['MG', 'RS', 'MT', 'GO', 'BA', 'MS', 'SP', 'AP', 'PB', 'DF', 'AM', 'CE', 'SC', 'RR', 'SE', 'MA', 'AL'];
+const UFS_PROPRIAS_VENDIDAS = ['MG', 'RS', 'MT', 'GO', 'BA', 'MS', 'SP', 'AP', 'PB', 'DF', 'AM', 'CE', 'SC', 'RR', 'SE', 'MA', 'AL', 'RO'];
 
 /** @return array<string, EspecificacaoCndEstadualPorUfBase> */
 function familiaPorUf(): array
