@@ -141,7 +141,6 @@ final class PaginasPublico
                     ['O resultado serve para juntar no processo?', 'Certidões e o inteiro teor da matrícula têm fé pública e saem em PDF. A visualização da matrícula e as pesquisas servem para localizar e decidir o próximo pedido.'],
                     ['Preciso declarar a finalidade?', 'Para telefone, endereço e renda, sim: a cada consulta, com registro de quem consultou. Os demais dados são públicos.'],
                 ],
-                'fecho' => 'Comece pelo próximo caso.',
             ],
             'imobiliarias' => [
                 'slug' => 'imobiliarias',
@@ -195,7 +194,6 @@ final class PaginasPublico
                     ['Quanto custa a certidão do cartório?', 'O valor do cartório é fixado por lei em cada estado. Você vê o total antes de pagar.'],
                     ['Serve para analisar inquilino e fiador?', 'Sim. Renda presumida, protestos e processos do CPF, com finalidade declarada a cada consulta.'],
                 ],
-                'fecho' => 'Comece pela próxima venda.',
             ],
             'credito-e-cobranca' => [
                 'slug' => 'credito-e-cobranca',
@@ -241,7 +239,6 @@ final class PaginasPublico
                     ['Dá para ver se ele tem bens?', 'Sim. Imóveis por CPF ou CNPJ, veículos, participação em empresas e valores a receber no Banco Central, cada achado com a origem.'],
                     ['Posso consultar muitos CPFs de uma vez?', 'Sim, em lote pela plataforma ou pela API, direto do seu sistema.'],
                 ],
-                'fecho' => 'Comece pela próxima cobrança.',
             ],
             'empresas' => [
                 'slug' => 'empresas',
@@ -287,7 +284,6 @@ final class PaginasPublico
                     ['Serve para due diligence e compliance?', 'Sim: cadastro, sócios, certidões, processos, protestos e listas de sanções nacionais e internacionais, cada item com a origem.'],
                     ['Consigo integrar ao meu sistema?', 'Sim, pela API: as mesmas consultas, chamadas pelo seu sistema.'],
                 ],
-                'fecho' => 'Comece pelo próximo fornecedor.',
             ],
         ];
     }

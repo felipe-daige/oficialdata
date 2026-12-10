@@ -194,9 +194,20 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
         'Posso testar o plano '.\App\Support\TrialOferta::plano().'?',
     ]);
 
-    $fecho = $xpath->query('//section[contains(@class, "od-fecho")]')->item(0);
+    $fecho = $xpath->query('//section[@data-fechamento]')->item(0);
+    expect($fecho)->not->toBeNull();
+    $linhas = $xpath->query('.//*[@data-fecho-linha]', $fecho);
+    expect($linhas->length)->toBe(8);
+    foreach ($linhas as $linha) {
+        expect(homeInvestigacaoTexto($linha))->toContain('Origem: ');
+    }
+
     $links = array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($xpath->query('.//a', $fecho)));
-    expect(homeInvestigacaoTexto($xpath->query('.//h2', $fecho)->item(0)))->toBe('Comece pela primeira consulta.')
+    expect(homeInvestigacaoTexto($xpath->query('.//h2', $fecho)->item(0)))->toBe('Antes de fechar negócio, investigue.')
+        ->and(homeInvestigacaoTexto($xpath->query('.//*[@data-fecho-ficha]', $fecho)->item(0)))
+        ->toContain('Maria A. Souza', '10/12/2026, 14:32', 'Patrimônio e vínculos', 'Pontos de atenção', 'Nada consta: dívida ativa, sanções e óbito')
+        ->not->toContain('Ver exemplo do PDF', 'órgãos consultados')
+        ->not->toMatch('/\d+\s+(achados|pontos de atenção)/u')
         ->and($links)->toBe([['Começar grátis', route('signup')], ['Falar com especialista', config('support.comercial_whatsapp_url')]])
         ->and($html)->not->toContain('O que ainda está em desenvolvimento?');
 });
