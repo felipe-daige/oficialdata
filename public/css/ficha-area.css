@@ -757,8 +757,8 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .a-planos-area__preco strong { font-size: 26px; line-height: 1; }
 .a-planos-area__preco span { color: var(--suave); font-size: 14px; }
 .a-planos-area__credito { display: grid; padding: 8px 10px; border-radius: 10px; background: var(--verde-f); color: var(--verde); }
-.a-planos-area__credito > span { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; }
-.a-planos-area__credito b { padding: 1px 8px; border-radius: 999px; background: var(--limao); color: #10422E; font-weight: 800; }
+.a-planos-area__credito > span { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 6px; font-size: 14px; font-weight: 700; }
+.a-planos-area__credito b { padding: 1px 8px; border-radius: 999px; background: var(--limao); color: #10422E; font-weight: 800; white-space: nowrap; }
 .a-planos-area__credito strong { font-size: 19px; }
 .a-planos-area ul { display: grid; gap: 5px; font-size: 14px; }
 .a-planos-area ul li { display: flex; align-items: center; gap: 7px; }
