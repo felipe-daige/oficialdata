@@ -177,7 +177,8 @@
     scroll-snap-type: x mandatory;
   }
   .home-live .como-funciona__tela { min-width: 0; padding: 14px; scroll-snap-align: start; }
-  .home-live .cf-mock { padding: 12px; }
+  .home-live .como-funciona[data-pronto] .como-funciona__telas { align-items: start; }
+  .home-live .cf-mock { padding: 12px; justify-content: flex-start; }
   .home-live .cf-campo { padding-inline: 8px 4px; gap: 4px; }
   .home-live .cf-campo__botao { padding-inline: 8px; }
   .home-live :is(.como-funciona__olho, .cf-rotulo, .cf-nota, .cf-gratis, .cf-total, .cf-res span, .cf-proc small, .cf-origem, .cf-pdf span) { font-size: 14px; }
@@ -213,9 +214,16 @@
 .home-live .home-api { background: #0b1526; color: #dce6f2; padding-block: 72px; }
 .home-live .home-api__in {
   display: grid;
-  grid-template: "texto codigo" auto "saida codigo" auto / repeat(2, minmax(0, 1fr));
-  align-content: center;
-  gap: 20px 56px;
+  grid-template: "texto" "codigo" "saida" / minmax(0, 1fr);
+  gap: 24px;
+}
+/* `repeat()` não vale no atalho grid-template com áreas: a regra inteira seria ignorada. */
+@media (min-width: 1100px) {
+  .home-live .home-api__in {
+    grid-template: "texto codigo" auto "saida codigo" auto / minmax(0, 1fr) minmax(0, 1fr);
+    align-content: center;
+    gap: 20px 56px;
+  }
 }
 .home-live .home-api__texto { grid-area: texto; align-self: end; }
 .home-live .home-api__saida { grid-area: saida; }
@@ -238,8 +246,9 @@
 .home-live .home-api__codigo code span { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 .home-live .home-api__codigo-rodape { margin-top: 18px; font-size: 14px; color: #b2c1d7; }
 @media (max-width: 699px) {
-  .home-live .home-api { padding-block: 48px; }
-  .home-live .home-api__in { grid-template: "texto" "codigo" "saida" / minmax(0, 1fr); }
+  .home-live .home-api { padding-block: 40px; }
+  .home-live .home-api__in { gap: 20px; }
+  .home-live .home-api__etiquetas { display: none; }
   .home-live .home-api__codigo { padding: 14px; }
   .home-live .home-api__acoes .btn { width: 100%; }
 }
@@ -446,7 +455,6 @@
 .home-live .fecho-linha svg { color: #64748b; font-size: 14px; }
 .home-live .fecho-linha strong { font-size: 15px; font-weight: 600; white-space: nowrap; }
 .home-live .fecho-linha__origem { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.home-live .fecho-linha:focus-visible { outline: 2px solid #1e4477; outline-offset: 2px; border-radius: 4px; }
 .home-live .fecho-atencao { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 0; }
 .home-live .fecho-atencao__ponto { width: 8px; height: 8px; border-radius: 50%; background: #b45309; }
 .home-live .fecho-atencao strong { font-size: 15px; font-weight: 600; }
@@ -457,8 +465,8 @@
 .home-live .fecho-ficha__rodape p svg { color: #3f7d5a; }
 .home-live .fecho-ficha__rodape a { min-height: 44px; color: #1e4477; text-decoration: underline; }
 @media (hover: hover) and (min-width: 1100px) {
-  .home-live .fecho-linha:is(:hover, :focus-within) { z-index: 1; }
-  .home-live .fecho-linha:is(:hover, :focus-within) .fecho-linha__origem {
+  .home-live .fecho-linha:hover { z-index: 1; }
+  .home-live .fecho-linha:hover .fecho-linha__origem {
     right: 0;
     bottom: 100%;
     width: max-content;
@@ -475,13 +483,19 @@
 }
 @media (max-width: 1099px) {
   .home-live .fecho__in { grid-template: "texto" "ficha" "saida" / minmax(0, 1fr); }
+  .home-live .fecho-ficha { box-shadow: 0 16px 32px rgba(0, 0, 0, .35); }
+  .home-live .fecho__saida { position: relative; z-index: 1; }
 }
 @media (max-width: 699px) {
   .home-live .fecho { padding-block: 48px; }
   .home-live .fecho__texto h2 { font-size: 32px; }
   .home-live .fecho__texto p { font-size: 16px; }
   .home-live .fecho__cta { width: 100%; min-height: 54px; }
-  .home-live .fecho-ficha { padding: 20px; display: grid; }
+  .home-live .fecho-ficha { padding: 16px; display: grid; }
+  .home-live .fecho-linha { padding-block: 9px; }
+  .home-live .fecho-ficha h3 { margin-top: 14px; }
+  .home-live .fecho__garantias { margin-top: 18px; padding-bottom: 0; border-bottom: 0; }
+  .home-live .fecho__garantia-longa { display: none; }
   .home-live .fecho-ficha__cab { display: contents; }
   .home-live .fecho-ficha { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 8px; }
   .home-live .fecho-ficha > :not(.fecho-ficha__cab),
@@ -535,5 +549,7 @@
 @media (max-width: 699px) {
   .home-live .descobre__link { display: inline-flex; align-items: center; min-height: 44px; }
   .home-live .descobre__linha { padding-inline: 12px; gap: 8px; }
+  .home-live .descobre__chips li:nth-child(n+7),
+  .home-live .descobre__linha[data-descobre-linha-extra] { display: none; }
   .public-site:has(.home-live) .lp-header a.brand-lockup { min-height: 44px; }
 }

@@ -7,7 +7,8 @@ const {chromium} = await import(process.env.PLAYWRIGHT_MODULE ?? '../../video/no
 const base = new URL(process.env.HOME_URL || 'https://oficialdata.com.br/');
 const saida = process.env.HOME_QA_OUT ?? new URL('../../assets-privados/criativos/landing-home-2026-12/celular-qa', import.meta.url).pathname;
 const PAGINAS = ['/', '/advocacia', '/imobiliarias', '/credito-e-cobranca', '/empresas'];
-const telas = [[320, 640], [390, 844], [1366, 657], [1440, 900]];
+// 768 e 1024 entraram na revisão do PR #356: a API quebrava só entre 700 e 1099 px e nenhuma tela daqui pegava.
+const telas = [[320, 640], [390, 844], [768, 1024], [1024, 768], [1366, 657], [1440, 900]];
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox']});
 const relatorio = [];
 const excecoesToque = [
@@ -207,7 +208,22 @@ async function testarPagina(caminho, width, height, theme) {
           assert.ok(a.x >= b.x + b.width || b.x >= a.x + a.width || a.y >= b.y + b.height || b.y >= a.y + a.height, 'Cards sobrepostos');
         }
       }
-      if (!celular) {
+      const api = await page.evaluate(() => {
+        const r = s => document.querySelector(s).getBoundingClientRect();
+        const [t, c, sa] = ['.home-api__texto', '.home-api__codigo', '.home-api__saida'].map(r);
+        const cruza = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        return {cruza: cruza(t, c) || cruza(t, sa) || cruza(c, sa)};
+      });
+      assert.equal(api.cruza, false, 'Blocos da seção da API sobrepostos');
+      if (width === 390) {
+        // Tetos medidos na revisão do PR #356 (10/12/2026): seções novas não podem crescer sem ninguém ver.
+        const tetos = {descobre: 1400, 'como-funciona': 780, planos: 980, api: 1060, fechamento: 1300};
+        for (const [id, teto] of Object.entries(tetos)) {
+          const altura = await page.locator(`#${id}`).evaluate(el => el.getBoundingClientRect().height);
+          assert.ok(altura <= teto, `#${id} com ${Math.round(altura)} px a 390 (teto ${teto})`);
+        }
+      }
+      if (width >= 1100) {
         const faixa = await page.locator('#para-quem').boundingBox();
         assert.ok(faixa.y + faixa.height <= height + 1, 'Topo e faixa passam da primeira tela');
       }

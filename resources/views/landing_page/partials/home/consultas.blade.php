@@ -142,7 +142,7 @@
                             <span class="descobre__ex-selo">Exemplo</span>
                         </div>
                         @foreach ($exLinhas as $j => [$rotulo, $valor, $tom])
-                            <div class="descobre__linha" data-descobre-linha style="--atraso: {{ number_format(0.45 + $j * 0.2, 2, '.', '') }}s">
+                            <div class="descobre__linha" data-descobre-linha @if ($j >= 3) data-descobre-linha-extra @endif style="--atraso: {{ number_format(0.45 + $j * 0.2, 2, '.', '') }}s">
                                 <span>{{ $rotulo }}</span><strong class="descobre__valor descobre__valor--{{ $tom }}">{{ $valor }}</strong>
                             </div>
                         @endforeach

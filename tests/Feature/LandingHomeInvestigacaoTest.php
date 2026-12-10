@@ -81,6 +81,8 @@ it('mostra as seis categorias como seletor, com duas linhas de etiquetas e um ex
         $exemplo = $xpath->query('.//*[@data-descobre-exemplo]', $painel)->item(0);
         expect(homeInvestigacaoTexto($exemplo))->toContain('Exemplo')
             ->and($xpath->query('.//*[@data-descobre-linha]', $exemplo)->length)->toBe(4)
+            // A 4ª linha some no celular, para o seletor não ficar mais alto que uma tela.
+            ->and($xpath->query('.//*[@data-descobre-linha-extra]', $exemplo)->length)->toBe(1)
             ->and($xpath->query('.//button[@data-abrir="modal-catalogo"][@data-cat-abrir-assunto]', $painel)->length)->toBe(1);
     }
 
@@ -229,8 +231,12 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
     $linhas = $xpath->query('.//*[@data-fecho-linha]', $fecho);
     expect($linhas->length)->toBe(8);
     foreach ($linhas as $linha) {
-        expect(homeInvestigacaoTexto($linha))->toContain('Origem: ');
+        // A linha não é clicável: sem parada de Tab; a origem vai no texto e o balão só no hover.
+        expect(homeInvestigacaoTexto($linha))->toContain('Origem: ')
+            ->and($linha->hasAttribute('tabindex'))->toBeFalse();
     }
+    expect(homeInvestigacaoTexto($xpath->query('.//*[contains(@class, "fecho__garantias")]', $fecho)->item(0)))
+        ->toBe('Sem cartão Paga só o que usar Origem oficial em cada achado');
 
     $links = array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($xpath->query('.//*[contains(@class, "fecho__acoes")]//a', $fecho)));
     expect(homeInvestigacaoTexto($xpath->query('.//h2', $fecho)->item(0)))->toBe('Antes de fechar negócio, investigue.')
@@ -313,4 +319,18 @@ it('entrega a barra fixa oculta até o JavaScript verificar a rolagem', function
     expect($barra)->not->toBeNull()
         ->and($xpath->query('.//a[normalize-space(.)="Começar grátis"]', $barra)->item(0)?->getAttribute('href'))->toBe(route('signup'))
         ->and($xpath->query('.//a[@aria-label="Falar com especialista no WhatsApp"]', $barra)->item(0)?->getAttribute('href'))->toBe(config('support.comercial_whatsapp_url'));
+});
+
+it('não usa repeat() no atalho grid-template com áreas, que o navegador descarta inteiro', function () {
+    // PR #356: `grid-template: "texto codigo" ... / repeat(2, ...)` era ignorado e a seção da API
+    // empilhava os blocos uns sobre os outros a partir de 700 px.
+    foreach (['home-topo', 'home-ao-vivo', 'home-planos', 'publico'] as $arquivo) {
+        $css = file_get_contents(public_path("css/{$arquivo}.css"));
+        preg_match_all('/grid-template\s*:[^;]*;/', $css, $declaracoes);
+        foreach ($declaracoes[0] as $declaracao) {
+            if (str_contains($declaracao, '"')) {
+                expect($declaracao)->not->toContain('repeat(');
+            }
+        }
+    }
 });
