@@ -16,7 +16,7 @@ class OcultarFiscal
 
         foreach ($prefixos as $prefixo) {
             if (! $ator?->is_admin && $request->is("app/$prefixo", "app/$prefixo/*")) {
-                abort_unless($request->isMethod('GET') && ! $request->expectsJson() && ! $request->ajax(), 410);
+                abort_unless($request->isMethod('GET') && $request->acceptsHtml() && ! $request->expectsJson(), 410);
 
                 return redirect($contexto?->rotaInicialDoProduto() ?? '/app/dashboard')
                     ->with('aviso_fiscal', 'A área fiscal saiu da plataforma. Se precisar dos seus dados, fale com o suporte.');

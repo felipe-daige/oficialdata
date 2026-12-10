@@ -512,5 +512,7 @@ it('orienta o cliente nos favoritos fiscais e mantém o acesso administrativo', 
     $this->actingAs(User::factory()->create());
     $this->get('/app/notas')->assertRedirect('/app/dashboard')->assertSessionHas('aviso_fiscal');
     $this->getJson('/app/notas')->assertGone();
+    $this->post('/app/importacao/xml/importar')->assertGone();
+    $this->get('/app/notas', ['Accept' => 'text/event-stream'])->assertGone();
     $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/app/notas')->assertOk();
 });

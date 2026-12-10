@@ -28,7 +28,7 @@ it('registra a página que o colaborador abriu, com o nome humano da tela', func
     expect($log)->not->toBeNull()
         ->and($log->detalhes['caminho'])->toBe('/app/dashboard')
         // O nome vem do catálogo do Ctrl+K (Breadcrumb), não de um mapa próprio.
-        ->and($log->detalhes['titulo'])->toContain('Dashboard');
+        ->and($log->detalhes['titulo'])->toBe('Início');
 });
 
 it('não registra prefetch do SPA como visita', function () {
