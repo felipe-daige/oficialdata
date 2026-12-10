@@ -825,6 +825,12 @@ return [
     ],
 
     // CE: somente manutenção; original HTML e impressão derivada, nenhum fallback.
+    // RO (09/12/2026): robô próprio no nó CJF.
+    'sefaz_ro' => [
+        'base_url' => env('RPA_SEFAZ_RO_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_RO_TIMEOUT', 150),
+    ],
+
     'sefaz_ce' => [
         'base_url' => env('RPA_SEFAZ_CE_BASE_URL', ''),
         'timeout' => (int) env('RPA_SEFAZ_CE_TIMEOUT', 150),

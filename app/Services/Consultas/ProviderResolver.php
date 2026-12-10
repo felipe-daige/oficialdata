@@ -332,6 +332,7 @@ class ProviderResolver
             'sefaz_df_certidao' => app(\App\Services\Consultas\Providers\SefazDfCertidaoProvider::class),
             'sefaz_am_certidao' => app(\App\Services\Consultas\Providers\SefazAmCertidaoProvider::class),
             'sefaz_ce_certidao' => app(\App\Services\Consultas\Providers\SefazCeCertidaoProvider::class),
+            'sefaz_ro_certidao' => app(\App\Services\Consultas\Providers\SefazRoCertidaoProvider::class),
             'sefaz_al_certidao' => app(\App\Services\Consultas\Providers\SefazAlCertidaoProvider::class),
             'sefaz_sc_certidao' => app(\App\Services\Consultas\Providers\SefazScCertidaoProvider::class),
             'sefaz_rr_certidao' => app(\App\Services\Consultas\Providers\SefazRrCertidaoProvider::class),
