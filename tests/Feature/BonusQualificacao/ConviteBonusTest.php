@@ -15,7 +15,7 @@ beforeEach(function () {
 });
 
 it('convida o dono elegível no dashboard e na topbar', function () {
-    $this->actingAs($this->dono)->get('/app/dashboard?painel=1')->assertOk()
+    $this->actingAs($this->dono)->get('/app/dashboard')->assertOk()
         ->assertSee('data-bonus-convite', false)
         ->assertSee('data-topbar-bonus', false);
 });
@@ -28,7 +28,7 @@ it('some depois do envio', function () {
         'disponibilidade' => ['seg_manha'],
     ]);
 
-    $this->actingAs($this->dono->fresh())->get('/app/dashboard?painel=1')->assertOk()
+    $this->actingAs($this->dono->fresh())->get('/app/dashboard')->assertOk()
         ->assertDontSee('data-bonus-convite', false)
         ->assertDontSee('data-topbar-bonus', false);
 });
@@ -36,7 +36,7 @@ it('some depois do envio', function () {
 it('não convida quem já teve trial', function () {
     $this->dono->forceFill(['trial_used' => true, 'trial_expires_at' => now()->subDay()])->save();
 
-    $this->actingAs($this->dono->fresh())->get('/app/dashboard?painel=1')->assertOk()
+    $this->actingAs($this->dono->fresh())->get('/app/dashboard')->assertOk()
         ->assertDontSee('data-bonus-convite', false)
         ->assertDontSee('data-topbar-bonus', false);
 });
@@ -44,7 +44,7 @@ it('não convida quem já teve trial', function () {
 it('topbar não convida quem tem saldo, o card continua', function () {
     $this->dono->forceFill(['credits' => 5])->save();
 
-    $this->actingAs($this->dono->fresh())->get('/app/dashboard?painel=1')->assertOk()
+    $this->actingAs($this->dono->fresh())->get('/app/dashboard')->assertOk()
         ->assertDontSee('data-topbar-bonus', false)
         ->assertSee('data-bonus-convite', false);
 });

@@ -1,3 +1,4 @@
+<x-abas-pagina familia="clientes" atual="participantes" :cabecalho="false" class="px-4 pt-4 sm:px-6" />
 {{-- Monitoramento - Lista de Participantes Importados --}}
 @php
     $visaoFiscal = auth()->user()->visaoNavegacao() === 'contador';
@@ -417,18 +418,18 @@
                                             @if(($filtros['importacao'] ?? null) || ($filtros['cliente'] ?? null) || ($filtros['origem'] ?? null) || ($filtros['busca'] ?? null) || ($filtros['regime'] ?? null) || ($filtros['situacao'] ?? null) || ($filtros['uf'] ?? null) || ($filtros['tipo_documento'] ?? null))
                                                 Nenhum participante corresponde aos filtros aplicados.
                                             @else
-                                                Importe participantes de um arquivo SPED para comecar.
+                                                Cadastre o primeiro participante para começar.
                                             @endif
                                         </p>
                                         <a
-                                            href="/app/importacao/efd"
+                                            href="/app/participante/novo"
                                             class="inline-flex items-center gap-2 px-4 py-2 rounded bg-gray-800 text-white text-sm font-medium transition hover:bg-gray-700"
                                             data-link
                                         >
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
                                             </svg>
-                                            Importar SPED
+                                            Cadastrar participante
                                         </a>
                                     </div>
                                 </td>

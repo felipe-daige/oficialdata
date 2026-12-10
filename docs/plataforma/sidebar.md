@@ -1,9 +1,16 @@
 ---
 status: concluido
-atualizado: 2026-11-26
+atualizado: 2026-12-10
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
+
+## Navegação do produto
+
+- [x] 10/12/2026 — Início, Consultar, Investigação, Relatórios, Histórico e Clara abrem diretamente. Jurídico reúne Processos, OAB e Cálculos. Escritório reúne Tarefas, Mensagens, Clientes, Arquivos e Equipe. As permissões do ator determinam os destinos visíveis.
+- Histórico reúne consultas, vencimentos e monitoramento de CNPJ. Investigação abre o acervo de bens. Processos, Relatórios e Clientes também têm abas próprias. Vigilância, Prazos e Radar seguem acessíveis pelo Ctrl+K conforme a permissão.
+- Endereços fiscais antigos orientam o cliente a falar com o suporte. Administradores podem abrir as rotas fiscais para recuperar dados. A preferência de visão continua gravada para serviços que a utilizam.
+- [x] 10/12/2026 — A configuração `plataforma.fiscal_oculto` controla a retirada das rotas. O aviso usa o toast do sistema inclusive no SPA. O acesso administrativo em impersonação preserva o modo de leitura.
 
 ## Console administrativo
 

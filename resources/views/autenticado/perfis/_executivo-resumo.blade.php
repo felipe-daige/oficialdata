@@ -47,13 +47,5 @@
             <li><div class="pe-timeline-ligne"><div>@if($fonte['data'])<time datetime="{{ $fonte['data']->toIso8601String() }}">{{ $fonte['data']->format('d/m/Y H:i') }}</time>@endif<strong>{{ $fonte['nome'] }}</strong></div>@if($fonte['retorno'])<a href="{{ $fonte['retorno'] }}" class="pe-lien" data-link>Ver retorno</a>@endif</div>@include('autenticado.perfis._executivo-resultado')</li>
         @endforeach</ol>@else<div class="pe-vide">Nenhuma consulta registrada.</div>@endif
     </section>
-    <section class="pe-carte" aria-labelledby="perfil-movimento-titulo">
-        <div class="pe-carte-entete"><h2 id="perfil-movimento-titulo">Movimentação fiscal</h2><div class="pe-legende"><span><i></i>Entradas</span><span><i class="pe-sortie"></i>Saídas</span></div></div>
-        @if(!empty($executivo['movimentacao']))
-            <div class="pe-graphique"><div class="pe-barres" role="img" aria-label="Movimentação mensal de entradas e saídas no período {{ $executivo['movimentacao']['periodo'] }}">
-                @foreach($executivo['movimentacao']['meses'] as $mes)<div class="pe-mois" title="{{ $mes['data'] }}: entradas {{ \App\Support\Dinheiro::brl($mes['entrada']) }}, saídas {{ \App\Support\Dinheiro::brl($mes['saida']) }}"><span style="height:{{ round($mes['entrada'] / $executivo['movimentacao']['maximo'] * 100, 2) }}%"></span><span style="height:{{ round($mes['saida'] / $executivo['movimentacao']['maximo'] * 100, 2) }}%"></span></div>@endforeach
-            </div><div class="pe-mois-labels" aria-hidden="true">@foreach($executivo['movimentacao']['meses'] as $mes)<span>{{ $mes['label'] }}</span>@endforeach</div><p class="pe-periode">{{ $executivo['movimentacao']['periodo'] }} · <a href="{{ $executivo['base'] }}?secao=fiscal" data-link>Ver movimentação</a></p>
-            <details class="pe-periode"><summary>Ver valores por mês</summary><div class="pe-valeurs-table"><table class="pe-table" style="display:table"><thead><tr><th scope="col">Mês</th><th scope="col">Entradas</th><th scope="col">Saídas</th></tr></thead><tbody>@foreach($executivo['movimentacao']['meses'] as $mes)<tr><td>{{ $mes['data'] }}</td><td>{{ \App\Support\Dinheiro::brl($mes['entrada']) }}</td><td>{{ \App\Support\Dinheiro::brl($mes['saida']) }}</td></tr>@endforeach</tbody></table></div></details></div>
-        @else<div class="pe-vide">Nenhuma movimentação fiscal disponível no acervo deste cadastro.</div>@endif
-    </section>
+
 </div>

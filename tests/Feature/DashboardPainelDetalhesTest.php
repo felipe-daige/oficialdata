@@ -179,7 +179,7 @@ it('nomeia a consulta avulsa pelas fontes em vez do literal Consulta', function 
 // ------------------------------------------------------------------ layout do cockpit
 
 it('põe o filtro logo acima do que ele filtra, com atalhos fora da região', function () {
-    $html = $this->actingAs(usuarioDaVisao('contador'))
+    $html = $this->actingAs(User::factory()->create(['is_admin' => true, 'dashboard_prefs' => ['visao' => 'contador']]))
         ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->getContent();
@@ -197,7 +197,7 @@ it('põe o filtro logo acima do que ele filtra, com atalhos fora da região', fu
 });
 
 it('mostra o aviso de base desatualizada como card do design system', function () {
-    $html = $this->actingAs(usuarioDaVisao('contador'))
+    $html = $this->actingAs(User::factory()->create(['is_admin' => true, 'dashboard_prefs' => ['visao' => 'contador']]))
         ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->getContent();

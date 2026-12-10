@@ -187,7 +187,6 @@
 
         return [
             { rotulo: 'Home', href: window.topbarHome || '/app/dashboard' },
-            { rotulo: 'Consulta', href: hrefDoGrupo('Consultas', caminho) },
             { rotulo: humanizar('historico'), href: hrefRegistrado('/app/consulta/historico') },
             { rotulo: /^\d+$/.test(id || '') ? 'Lote ' + id : 'Lote', href: null }
         ];

@@ -85,7 +85,7 @@ it('exibe a apresentação ao cliente sem abrir conversa e mantém os atalhos da
     $this->actingAs($user)->get('/app/assistente/conhecer')->assertOk()
         ->assertSee('independentemente do plano')->assertDontSee('data-assistente ', false);
     $this->get('/app/dashboard')->assertOk()->assertSee('Conhecer a Clara')
-        ->assertSee('Suas ferramentas')->assertSee('Ver painel')
+        ->assertSee('Suas ferramentas')->assertDontSee('Ver painel')
         ->assertDontSee('id="inicio-assistente-pedido"', false);
     expect(\App\Models\AssistenteConversa::count())->toBe($antes);
     Http::assertNothingSent();
@@ -257,7 +257,7 @@ it('oferece o destino no Ctrl+K só ao ator do piloto e sobrevive a contexto sem
     expect($noCtrlK($dono))->toBeTrue()
         // Mesmo catálogo alimenta o Ctrl+K e o `Breadcrumb`, que lê pelo `build()` gateado.
         ->and(collect(\App\Support\Breadcrumb::registro())->firstWhere('href', '/app/assistente')['label'])
-        ->toBe('Clara · IA');
+        ->toBe('Clara');
 
     $comAtor($outro, 'assistente-palette-outro');
     expect($noCtrlK($outro))->toBeFalse()

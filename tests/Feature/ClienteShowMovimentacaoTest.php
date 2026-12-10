@@ -35,7 +35,7 @@ it('perfil do cliente mostra detalhamento do score quando há consulta', functio
     $this->get("/app/cliente/{$cliente->id}?secao=cadastro")->assertOk()->assertSee('Score de risco');
 });
 
-it('view do cliente lista produtos e CFOPs', function () {
+it('perfil conserva o cliente sem mostrar os itens das notas no endereço fiscal antigo', function () {
     $this->seed(SubscriptionPlanSeeder::class);
 
     $user = User::factory()->create();
@@ -137,9 +137,8 @@ it('view do cliente lista produtos e CFOPs', function () {
         ->withHeader('X-Requested-With', 'XMLHttpRequest')
         ->get('/app/cliente/'.$clienteId.'?secao=fiscal');
 
-    // Produtos e CFOPs moram na aba Fiscal do perfil executivo.
     $response->assertOk()
-        ->assertSee('Principais Produtos')
-        ->assertSee('PRODUTO PRINCIPAL')
-        ->assertSee('1102');
+        ->assertSee('Empresa Teste SA')
+        ->assertDontSee('Principais Produtos')
+        ->assertDontSee('PRODUTO PRINCIPAL');
 });

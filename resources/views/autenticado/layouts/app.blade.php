@@ -131,6 +131,7 @@
             <!-- Main Content Area -->
             <main id="app" class="auth-ui flex-1">
                 @if(isset($initialView))
+                    @includeWhen(session()->has('aviso_fiscal'), 'autenticado.partials.aviso-fiscal')
                     @include($initialView)
                 @endif
             </main>

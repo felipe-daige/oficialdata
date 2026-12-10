@@ -20,8 +20,8 @@ function usuarioNaVisao(string $visao): User
     return User::factory()->create(['dashboard_prefs' => ['visao' => $visao]]);
 }
 
-it('monta o cockpit fiscal na visão contador', function () {
-    $this->actingAs(usuarioNaVisao('contador'))
+it('preserva o cockpit fiscal para administração', function () {
+    $this->actingAs(User::factory()->create(['is_admin' => true, 'dashboard_prefs' => ['visao' => 'contador']]))
         ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->assertViewHas('cockpit')
@@ -75,7 +75,7 @@ it('monta o painel de imóveis na visão imobiliária, sem o cockpit fiscal', fu
 it('troca o painel quando a visão muda pelo endpoint', function () {
     $user = usuarioNaVisao('contador');
 
-    $this->actingAs($user)->get('/app/dashboard?painel=1')->assertSee('id="dashboard-cockpit"', false);
+    $this->actingAs($user)->get('/app/dashboard?painel=1')->assertRedirect('/app/dashboard');
 
     $this->actingAs($user)
         ->postJson('/app/visao', ['visao' => 'advogado'])
@@ -93,7 +93,7 @@ it('troca o painel quando a visão muda pelo endpoint', function () {
 // partes", "Prazos e audiências") também são itens de MENU, e um assertDontSee no corpo inteiro
 // bateria na sidebar em vez de no card de atalhos.
 it('leva atalhos próprios de cada visão', function () {
-    $this->actingAs(usuarioNaVisao('contador'))->get('/app/dashboard?painel=1')
+    $this->actingAs(User::factory()->create(['is_admin' => true, 'dashboard_prefs' => ['visao' => 'contador']]))->get('/app/dashboard?painel=1')
         ->assertViewHas('atalhos', fn (array $a) => isset($a['Importar EFD']) && ! isset($a['Vigilância de partes']));
 
     $this->actingAs(usuarioNaVisao('advogado'))->get('/app/dashboard?painel=1')
@@ -103,17 +103,13 @@ it('leva atalhos próprios de cada visão', function () {
         ->assertViewHas('atalhos', fn (array $a) => isset($a['Busca de bens']) && ! isset($a['Importar EFD']));
 });
 
-it('mostra o seletor de visão no header, apontando pro mesmo endpoint da sidebar', function () {
+it('abre o painel sem seletor de visão', function () {
     $html = $this->actingAs(usuarioNaVisao('advogado'))
         ->get('/app/dashboard?painel=1')
         ->assertOk()
         ->getContent();
 
-    // Duas faixas na página (sidebar + header), um endpoint só: é o que impede os dois controles
-    // de divergirem.
-    expect(substr_count($html, 'data-sidebar-visao'))->toBe(2)
-        ->and($html)->toContain('data-visao-recarrega')
-        ->and(substr_count($html, route('app.visao.salvar')))->toBe(2);
+    expect($html)->not->toContain('data-sidebar-visao', 'data-visao-recarrega');
 });
 
 it('lista os pedidos de cartório e o vínculo do imóvel na visão imobiliária', function () {

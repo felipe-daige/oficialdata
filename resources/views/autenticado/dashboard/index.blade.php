@@ -4,7 +4,7 @@
     $grupos = [
         'consultas' => ['Nova consulta' => \App\Support\ConsultaPorAlvo::entrada(), 'Histórico' => '/app/consulta/historico'],
         'investigacao' => ['Abrir investigação' => '/app/investigacao', 'Busca de bens' => '/app/bens'],
-        'calculadoras' => ['Atualizar valor' => '/app/atualizacao-judicial/novo?fluxo=atualizacao', 'Cumprimento de sentença' => '/app/atualizacao-judicial/novo?fluxo=sentenca', 'Custas processuais' => '/app/custo-processo/novo', 'Simular regime tributário' => '/app/calculos/regimes-tributarios'],
+        'calculadoras' => ['Atualizar valor' => '/app/atualizacao-judicial/novo?fluxo=atualizacao', 'Cumprimento de sentença' => '/app/atualizacao-judicial/novo?fluxo=sentenca', 'Custas processuais' => '/app/custo-processo/novo'],
         'monitoramento' => ['Processos' => '/app/processos', 'Prazos e audiências' => '/app/prazos', 'Vigiar CPF/CNPJ' => '/app/vigilancia', 'OAB' => '/app/oab', 'CNPJs' => '/app/monitoramento'],
         'relatorios' => ['Relatórios de pessoa ou empresa' => '/app/relatorios'],
         'escritorio' => ['Mensagens da equipe' => '/app/mensagens', 'Tarefas e equipe' => '/app/tarefas', 'Conversas' => '/app/tarefas?aba=conversas', 'Clientes' => '/app/clientes', 'Arquivos' => '/app/arquivos', 'Equipe e acessos' => '/app/perfil/equipe'],
@@ -28,29 +28,6 @@
         }
         $grupos['relatorios']['Seus relatórios'] = '/app/relatorios/historico';
     }
-    // A visão organiza a rotina; os gates abaixo continuam decidindo o acesso real.
-    if ($visao === 'contador') {
-        unset($grupos['monitoramento']);
-        $grupos['consultas']['Monitorar CNPJs'] = '/app/monitoramento';
-        unset($grupos['investigacao']['Busca de bens']);
-        $grupos['calculadoras'] = ['Simular regime tributário' => '/app/calculos/regimes-tributarios'];
-        $grupos['fiscal'] = ['Importar EFD' => '/app/importacao/efd', 'Importar XML' => '/app/importacao/xml', 'Notas fiscais' => '/app/notas', 'Clearance' => '/app/clearance/notas', 'BI fiscal' => '/app/bi/dashboard'];
-        if (isset($grupos['relatorios'])) {
-            unset($grupos['relatorios']['Busca de bens'], $grupos['relatorios']['Inquilino'], $grupos['relatorios']['Compra de imóvel']);
-        }
-        $ordemGrupos = ['consultas', 'fiscal', 'investigacao', 'calculadoras', 'relatorios', 'escritorio'];
-    } elseif ($visao === 'imobiliaria') {
-        unset($grupos['monitoramento'], $grupos['calculadoras']);
-        if (isset($grupos['relatorios'])) {
-            $ordemRelatorios = ['Inquilino', 'Compra de imóvel', 'Essencial', 'Completo', 'Busca de bens', 'Seus relatórios'];
-            $grupos['relatorios'] = array_replace(array_intersect_key(array_fill_keys($ordemRelatorios, null), $grupos['relatorios']), $grupos['relatorios']);
-        }
-        $ordemGrupos = ['consultas', 'investigacao', 'relatorios', 'escritorio'];
-    } else {
-        unset($grupos['calculadoras']['Simular regime tributário'], $grupos['monitoramento']['CNPJs']);
-        $ordemGrupos = ['consultas', 'investigacao', 'calculadoras', 'monitoramento', 'relatorios', 'escritorio'];
-    }
-    $grupos = array_replace(array_intersect_key(array_fill_keys($ordemGrupos, []), $grupos), $grupos);
     foreach ($grupos as $slug => $links) {
         $grupos[$slug] = array_filter($links, fn ($url) => ($slug === 'relatorios' && in_array('/app/relatorios', $permitidos, true)) || in_array($url, $permitidos, true) || in_array(strtok($url, '?'), $permitidos, true));
     }
@@ -58,11 +35,10 @@
     $entradasGrupos = [
         'consultas' => \App\Support\ConsultaPorAlvo::entrada(),
         'investigacao' => '/app/investigacao',
-        'calculadoras' => $visao === 'contador' ? '/app/calculos/regimes-tributarios' : '/app/calculos',
+        'calculadoras' => '/app/calculos',
         'monitoramento' => '/app/processos',
         'relatorios' => '/app/relatorios',
         'escritorio' => '/app/tarefas',
-        'fiscal' => '/app/bi/dashboard',
     ];
     foreach ($grupos as $slug => $links) {
         if (! in_array($entradasGrupos[$slug], $permitidos, true)) {
@@ -147,10 +123,19 @@
 @media(prefers-reduced-motion:reduce){.inicio-rede__pulso.is-active{animation:none}.inicio-rede *{transition:none!important}.inicio-rede__titulo a:hover{transform:none}}
 </style>
 <div id="dashboard-shell" class="inicio-rede">
+        @if($bonusConvite ?? false)
+            @include('autenticado.dashboard.partials.bonus-convite')
+        @endif
+
+        @if(($trialResumo['is_active'] ?? false) || ($trialResumo['is_expired'] ?? false))
+            @include('autenticado.dashboard.partials.trial')
+        @endif
     @include('autenticado.dashboard.partials.assistente')
     <header class="inicio-rede__header">
         <div><h2 style="margin:0;font-size:20px;font-weight:600">Suas ferramentas</h2><p>Escolha uma ferramenta. Siga direto para o que precisa.</p></div>
+        @if($visao !== 'contador' || $atorInicio?->is_admin)
         <a href="{{ route('dashboard', ['painel' => 1]) }}" data-link data-no-active class="inicio-rede__painel">Ver painel ↗</a>
+        @endif
     </header>
     <nav class="inicio-rede__mapa" style="--rede-linhas: {{ $linhasRede }}" aria-label="Rede de ferramentas e atalhos">
         <svg class="inicio-rede__linhas" fill="none" aria-hidden="true"></svg>

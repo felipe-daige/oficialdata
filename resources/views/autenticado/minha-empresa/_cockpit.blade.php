@@ -41,7 +41,6 @@
         ],
         ['label' => 'Histórico', 'href' => '/app/minha-empresa/historico', 'icon' => 'history'],
     ];
-    $acoes[] = ['label' => 'Score de Risco', 'href' => '/app/score-risco?cliente_id='.$empresa->id, 'icon' => 'chart'];
     if ($ultimaConsulta) {
         $acoes[] = [
             'label' => 'Baixar Dossiê',

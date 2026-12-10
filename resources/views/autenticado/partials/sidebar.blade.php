@@ -1,14 +1,7 @@
 <div class="sidebar__overlay" id="sidebar-overlay"></div>
 
 @php
-    // Visão da navegação é preferência PESSOAL, então lê do ator — dentro de /app o
-    // ResolveAccountContext troca auth()->user() pelo OWNER, e usar isso aqui faria a
-    // escolha de um colaborador sumir (ou vazar para o menu de outra pessoa).
-    $__visaoUser = $actorUser ?? auth()->user();
-
-    // Visão filtra somente o menu; rotas e PaletteRegistry continuam independentes.
-    $__visaoAtual = $__visaoUser?->visaoNavegacao() ?? 'contador';
-    $__secoesVisiveis = \App\Models\User::secoesAbertasPara($__visaoAtual);
+    $__atorMenu = $actorUser ?? auth()->user();
 
     // Permissão de módulo da conta multiusuário: o que o EnforceAccountAccess bloqueia com 403
     // SOME do menu. Item visível que devolve erro é pior que item ausente — o membro fica
@@ -22,7 +15,7 @@
     // console a sidebar é o console; dentro do painel de marketing ela é aquele painel; no resto é
     // o menu do produto. Lido do ATOR e não do dono da conta, como a visão: quem está dirigindo
     // durante uma impersonação é quem decide o que o menu monta.
-    $__chapeu = $__visaoUser ? $__visaoUser->chapeuParaCaminho(request()->path()) : 'cliente';
+    $__chapeu = $__atorMenu ? $__atorMenu->chapeuParaCaminho(request()->path()) : 'cliente';
 
     // Saída do console e do painel de marketing. `rotaInicialDoProduto()` e não `rotaInicial()`:
     // para quem tem perfil de marketing a rota inicial É /app/marketing, e o botão devolveria a
@@ -32,18 +25,18 @@
 
 {{-- A faixa de VISÃO só existe no chapéu Cliente: advogado/contador/imobiliária empacotam o menu
      DO PRODUTO, e no console admin ou no painel de marketing não há o que elas reorganizem. --}}
-<x-sidebar.layout :visao="$__chapeu === 'cliente' ? $__visaoAtual : null">
+<x-sidebar.layout>
 {{-- O console não leva atalho para o chat da Clara (pedido de 18/11/2026): o admin vê o USO dela no grupo
      "Clara · uso"; conversar continua pela sidebar do produto e pelo Ctrl+K. --}}
 @if(in_array($__chapeu, ['admin', 'marketing'], true))
     {{-- Árvore canônica, filtrada pelas permissões do ator em qualquer tela do console. --}}
     @php
-        $__consoleGrupos = \App\Support\AdminNav::gruposPara($__visaoUser);
-        $__adminFilas = collect($__visaoUser?->is_admin ? app(\App\Services\Admin\FilaOperacionalService::class)->filas() : [])->keyBy('chave');
+        $__consoleGrupos = \App\Support\AdminNav::gruposPara($__atorMenu);
+        $__adminFilas = collect($__atorMenu?->is_admin ? app(\App\Services\Admin\FilaOperacionalService::class)->filas() : [])->keyBy('chave');
         $__adminContagens = $__adminFilas->map(fn ($f) => $f['quantidade'])->all();
         $__adminContagens['mensageria'] = isset($__consoleGrupos['mensageria']) ? \App\Models\WhatsappConversa::where('nao_lidas', '>', 0)->count() : 0;
         // Sessões do RPA que precisam de ação (painel /app/admin/sessoes). Cache curto: o painel lê arquivos e o vigia.
-        $__adminContagens['sessoes'] = $__visaoUser?->is_admin ? \Illuminate\Support\Facades\Cache::remember('admin:sessoes:acoes', 60, fn () => count(app(\App\Services\Rpa\PainelSessoes::class)->montar()['acoes'])) : 0;
+        $__adminContagens['sessoes'] = $__atorMenu?->is_admin ? \Illuminate\Support\Facades\Cache::remember('admin:sessoes:acoes', 60, fn () => count(app(\App\Services\Rpa\PainelSessoes::class)->montar()['acoes'])) : 0;
         $__adminGrupoAtivo = \App\Support\AdminNav::grupoDoCaminho(request()->path());
         $__adminIcones = [
             'marketing' => 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z',
@@ -118,7 +111,6 @@
         </x-sidebar.item>
     </x-sidebar.section>
 @else
-    {{-- Acessos diários + ferramentas do vertical + organização da carteira. --}}
     <div class="sidebar__primary">
         @if($__permite('painel'))
         <x-sidebar.item href="/app/dashboard">
@@ -130,68 +122,49 @@
             Início
         </x-sidebar.item>
         @endif
+        @if($__permite('consultas'))
+        <x-sidebar.item :href="\App\Support\ConsultaPorAlvo::entrada()" data-active-paths="/app/consulta,/app/consultas">
+            <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></x-slot:icon>
+            Consultar
+        </x-sidebar.item>
+        @php
+            $investigacaoLiberada = \App\Support\BuscaBens::liberadaPara($__atorMenu);
+        @endphp
+        @if($investigacaoLiberada || \App\Support\BuscaBens::acervoLiberadoPara($__atorMenu))
+        <x-sidebar.item :href="$investigacaoLiberada ? '/app/investigacao' : '/app/bens'" data-active-paths="/app/bens">
+            <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 5a2 2 0 100 4 2 2 0 000-4zM5 15a2 2 0 100 4 2 2 0 000-4zm14 0a2 2 0 100 4 2 2 0 000-4zM11 8.5l-5 7m7-7l5 7M7 17h10"/></svg></x-slot:icon>
+            Investigação
+        </x-sidebar.item>
+        @endif
+        <x-sidebar.item href="/app/relatorios" :pill="\App\Services\Relatorios\RelatorioPedidoService::liberadoPara($__atorMenu) ? null : 'Em breve'" pill-tom="breve">
+            <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zM14 3v5h5"/></svg></x-slot:icon>
+            Relatórios
+        </x-sidebar.item>
+        <x-sidebar.item href="/app/consulta/historico" data-active-paths="/app/consulta/lote,/app/consultas/vencimentos,/app/monitoramento">
+            <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" d="M3 12a9 9 0 119 9m-9-9V6m0 6h6m3-5v5l3 2"/></svg></x-slot:icon>
+            Histórico
+        </x-sidebar.item>
+        @endif
         @php
             $__assistenteLiberado = \App\Services\Assistente\AcessoAssistente::permitido(request());
         @endphp
         <x-sidebar.item :href="$__assistenteLiberado ? '/app/assistente' : '/app/assistente/conhecer'"
                         :pill="$__assistenteLiberado ? null : 'Em breve'" pill-tom="breve">
             <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 13.9 8 19.5 9.9 13.9 11.8 12 17.3 10.1 11.8 4.5 9.9 10.1 8zM18 15l.9 2.6 2.6.9-2.6.9L18 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg></x-slot:icon>
-            Clara · IA
+            Clara
         </x-sidebar.item>
-        @if($__permite('consultas'))
-        <x-sidebar.grupo-produto familia="consultas" titulo="Consultas">
-            <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg></x-slot:icon>
-        </x-sidebar.grupo-produto>
-        @endif
-        {{-- Investigação fica no topo comum, fora dos blocos de visão: advogado, imobiliária e
-             contador usam o canvas (Felipe, 2026-10-02). Mesmo gate da rota: módulo `consultas`
-             (ModuloRotas) + janela `BuscaBens::liberadaPara` do ator. --}}
-        @if($__permite('consultas') && \App\Support\BuscaBens::liberadaPara($__visaoUser))
-        <x-sidebar.item href="/app/investigacao">
-            <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 5a2 2 0 100 4 2 2 0 000-4zM5 15a2 2 0 100 4 2 2 0 000-4zm14 0a2 2 0 100 4 2 2 0 000-4zM11 8.5l-5 7m7-7l5 7M7 17h10"/></svg></x-slot:icon>
-            Investigação
-        </x-sidebar.item>
-        @endif
-        {{-- Relatórios (R1, 2026-10-07): topo comum, todas as visões. Quem ainda não pode pedir vê o
-             selo "Em breve" e a tela com os cards; o gate de verdade é o do controller. --}}
-        @if($__permite('consultas'))
-        @if(\App\Services\Relatorios\RelatorioPedidoService::liberadoPara($__visaoUser))
-        <x-sidebar.grupo-produto familia="relatorios" titulo="Relatórios">
-            <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zM14 3v5h5"/></svg></x-slot:icon>
-        </x-sidebar.grupo-produto>
-        @else
-        <x-sidebar.item href="/app/relatorios" pill="Em breve" pill-tom="breve">
-            <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V5a2 2 0 012-2zM14 3v5h5"/></svg></x-slot:icon>
-            Relatórios
-        </x-sidebar.item>
-        @endif
-        @endif
-        {{-- Bens = acervo do que as investigações localizaram (penhora, due diligence de imóvel,
-             fiador). Só advogado e imobiliária: para o contador é uso marginal e segue no Ctrl+K
-             (Felipe, 2026-10-02). Gate do acervo, não do canvas — enquanto a janela pública está
-             fechada só admin vê, e o item aparece sozinho quando ela abrir. --}}
-        @if($__permite('consultas') && \App\Support\BuscaBens::acervoLiberadoPara($__visaoUser))
-        <div data-sidebar-visoes="advogado imobiliaria" @if($__visaoAtual === 'contador') hidden @endif>
-            <x-sidebar.item href="/app/bens">
-                <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-5h4v5"/></svg></x-slot:icon>
-                Bens
-            </x-sidebar.item>
-        </div>
-        @endif
-
         @if($__permite('processos'))
-        <div class="sidebar__block" role="group" aria-label="Jurídico" data-sidebar-visoes="advogado imobiliaria" @if($__visaoAtual === 'contador') hidden @endif>
+        <div class="sidebar__block" role="group" aria-label="Jurídico">
             <div class="sidebar__block-heading">Jurídico</div>
-            {{-- Prazos, Vigilância e Radar moram só dentro do grupo (Felipe, 2026-11-26): soltos, apareciam duas vezes. --}}
-            <x-sidebar.grupo-produto familia="processos" titulo="Processos">
+            <x-sidebar.item href="/app/processos" data-active-paths="/app/vigilancia,/app/prazos">
                 <x-slot:icon>
                     <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
                     </svg>
                 </x-slot:icon>
-            </x-sidebar.grupo-produto>
-            <div data-visao-secao="direito" @if(! $__secoesVisiveis['direito']) hidden @endif>
-                <x-sidebar.item href="/app/oab" :pill="\App\Support\MonitoramentoOab::janelaPublica() ? null : 'Breve'" pill-tom="breve">
+            Processos
+        </x-sidebar.item>
+            <x-sidebar.item href="/app/oab" :pill="\App\Support\MonitoramentoOab::janelaPublica() ? null : 'Breve'" pill-tom="breve">
             <x-slot:icon>
                 <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h10M4 18h7m9-3l-3 3-2-2"></path>
@@ -199,7 +172,7 @@
             </x-slot:icon>
             OAB
         </x-sidebar.item>
-<x-sidebar.item href="/app/calculos"
+            <x-sidebar.item href="/app/calculos"
                         data-active-paths="/app/atualizacao-judicial,/app/custo-processo,/app/calculo-judicial">
             <x-slot:icon>
                 <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -208,51 +181,23 @@
             </x-slot:icon>
             Cálculos
         </x-sidebar.item>
-            </div>
         </div>
         @endif
-
-        @php
-            $__abasFiscais = \App\Support\AbasConta::para('fiscal');
-            $__iconesFiscais = [
-                'notas' => 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zm3 4h6m-6 4h6m-6 4h3',
-                'importacao' => 'M12 16V4m0 0L8 8m4-4l4 4M5 14v5h14v-5',
-                'clearance' => 'M7 3h7l4 4v14H7V3zm7 0v5h5M9.5 14l2 2 4-4',
-                'inteligencia' => 'M4 5v14h16M7 15l4-5 3 3 5-7',
-            ];
-        @endphp
-        @if($__abasFiscais !== [])
-        <div class="sidebar__block" role="group" aria-label="Fiscal" data-visao-secao="fiscal" @if(! $__secoesVisiveis['fiscal']) hidden @endif>
-            <div class="sidebar__block-heading">Fiscal</div>
-            @foreach($__abasFiscais as $__abaFiscal)
-                <x-sidebar.grupo-produto :familia="$__abaFiscal['id']" :titulo="$__abaFiscal['id'] === 'notas' ? 'Notas fiscais' : $__abaFiscal['label']">
-                    <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="{{ $__iconesFiscais[$__abaFiscal['id']] }}"/></svg></x-slot:icon>
-                </x-sidebar.grupo-produto>
-            @endforeach
-        </div>
-        @endif
-
         @if($__permite('clientes') || $__permite('documentos') || $__permite('tarefas') || $__gereConta)
-        <div class="sidebar__block" role="group" aria-label="Organização">
-            <div class="sidebar__block-heading">Organização</div>
-        @if($__permite('tarefas'))
-        <x-sidebar.item href="/app/mensagens">
-            <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9H13a8.5 8.5 0 0 1 8 8v.5Z"/></svg></x-slot:icon>
-            Mensagens
-        </x-sidebar.item>
+        <div class="sidebar__block" role="group" aria-label="Escritório">
+            <div class="sidebar__block-heading">Escritório</div>
+            @if($__permite('tarefas'))
         <x-sidebar.item href="/app/tarefas">
             <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m4 6 2 2 4-4m3 2h7M4 12l2 2 4-4m3 2h7M4 18l2 2 4-4m3 2h7"/></svg></x-slot:icon>
             Tarefas
         </x-sidebar.item>
-        @endif
-        @if($__gereConta)
-        <x-sidebar.item href="/app/perfil/equipe">
-            <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8m8-7.87a4 4 0 0 1 0 7.75"/></svg></x-slot:icon>
-            Equipe
+        <x-sidebar.item href="/app/mensagens">
+            <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9H13a8.5 8.5 0 0 1 8 8v.5Z"/></svg></x-slot:icon>
+            Mensagens
         </x-sidebar.item>
         @endif
             @if($__permite('clientes'))
-            <x-sidebar.item href="/app/clientes">
+        <x-sidebar.item href="/app/clientes" data-active-paths="/app/cliente,/app/participante,/app/participantes">
             <x-slot:icon>
                 <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 5h18v14H3V5zm6.5 5a2 2 0 11-4 0 2 2 0 014 0zM5 16c.4-1.7 1.2-2.5 2.5-2.5S9.6 14.3 10 16m3-7h5m-5 4h5"></path>
@@ -260,15 +205,9 @@
             </x-slot:icon>
             Clientes
         </x-sidebar.item>
-<x-sidebar.item href="/app/participantes" >
-            <x-slot:icon>
-                <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2a5 5 0 0110 0v2H7zm8-13a3 3 0 11-6 0 3 3 0 016 0zm6 1a2 2 0 11-4 0 2 2 0 014 0zM7 8a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-            </x-slot:icon>
-            Participantes
-        </x-sidebar.item>
-            @endif
+        @endif
             @if($__permite('documentos'))
-            <x-sidebar.item href="/app/arquivos">
+        <x-sidebar.item href="/app/arquivos">
             <x-slot:icon>
                 <svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path>
@@ -276,7 +215,13 @@
             </x-slot:icon>
             Arquivos
         </x-sidebar.item>
-            @endif
+        @endif
+            @if($__gereConta)
+        <x-sidebar.item href="/app/perfil/equipe">
+            <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8m8-7.87a4 4 0 0 1 0 7.75"/></svg></x-slot:icon>
+            Equipe
+        </x-sidebar.item>
+        @endif
         </div>
         @endif
     </div>
@@ -409,14 +354,14 @@
                         <span class="sidebar__item-label">Suporte</span>
                     </a>
 
-                    @if($__visaoUser?->podeAcessarMarketing())
+                    @if($__atorMenu?->podeAcessarMarketing())
                         <div class="sidebar__user-menu-divider"></div>
-                        <a href="{{ $__visaoUser->is_admin ? '/app/admin' : '/app/marketing' }}" data-link data-sidebar-user-link
+                        <a href="{{ $__atorMenu->is_admin ? '/app/admin' : '/app/marketing' }}" data-link data-sidebar-user-link
                            data-active-paths="/app/admin,/app/marketing,/app/whatsapp" class="sidebar__user-menu-item">
                             <svg class="sidebar__user-menu-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
                             </svg>
-                            <span class="sidebar__item-label">{{ $__visaoUser->is_admin ? 'Admin' : 'Console' }}</span>
+                            <span class="sidebar__item-label">{{ $__atorMenu->is_admin ? 'Admin' : 'Console' }}</span>
                         </a>
                     @endif
                     <div class="sidebar__user-menu-divider"></div>

@@ -334,12 +334,11 @@ it('view do Resumo Fiscal mostra tudo sem paywall pro plano pago', function () {
 });
 
 it('sidebar mantém links reais pro Free, sem cadeado no menu', function () {
-    // O cadeado saiu do menu em 01/10/2026 (sidebar por visão): o Free abre a tela e encontra o
-    // paywall nela (teste "telas dedicadas abrem em paywall" abaixo).
     $resp = actingAs(User::factory()->create())->get('/app/dashboard')->assertOk();
 
-    $resp->assertSee('href="/app/bi/catalogo-itens"', false);
-    $resp->assertSee('href="/app/bi/cruzamentos"', false);
+    $resp->assertSee('href="/app/consulta/historico"', false);
+    $resp->assertDontSee('href="/app/bi/catalogo-itens"', false);
+    $resp->assertDontSee('href="/app/bi/cruzamentos"', false);
     $resp->assertDontSee('data-lock-pill', false);
 });
 
@@ -347,7 +346,8 @@ it('sidebar sem cadeado pro plano pago', function () {
     $resp = actingAs(coberturaComPlano(User::factory()->create(), 'profissional'))
         ->get('/app/dashboard')->assertOk();
 
-    $resp->assertSee('href="/app/bi/catalogo-itens"', false);
+    $resp->assertSee('href="/app/consulta/historico"', false);
+    $resp->assertDontSee('href="/app/bi/catalogo-itens"', false);
     $resp->assertDontSee('data-lock-pill', false);
 });
 

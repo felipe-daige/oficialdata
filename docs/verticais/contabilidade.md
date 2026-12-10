@@ -1,9 +1,11 @@
 ---
-status: em-andamento
-atualizado: 2026-08-15
+status: congelado
+atualizado: 2026-12-10
 owner: Claude
 tags: [verticais, contabilidade, contador, fiscal]
 ---
+
+Em 10/12/2026, a navegação passou a priorizar consultas e investigação. Administradores mantêm acesso às rotas fiscais para atender pedidos de exportação.
 
 # Vertical Contabilidade
 

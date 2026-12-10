@@ -1,3 +1,4 @@
+<x-abas-pagina familia="relatorios" atual="historico" :cabecalho="false" class="px-4 pt-4 sm:px-6" />
 <link rel="stylesheet" href="/css/relatorios.css?v={{ filemtime(public_path('css/relatorios.css')) }}">
 
 <div id="relatorios-container">

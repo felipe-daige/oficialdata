@@ -34,7 +34,6 @@
                  autenticado/partials/topbar-acoes.blade.php), que existe em toda tela. --}}
             <div class="min-w-0 lg:shrink-0">
                 <p class="text-sm font-semibold text-gray-600 mb-1">Visão</p>
-                <x-visao-chips :atual="$visao" variante="header" recarrega />
             </div>
         </div>
 

@@ -1,3 +1,4 @@
+<x-abas-pagina familia="clientes" atual="clientes" :cabecalho="false" class="px-4 pt-4 sm:px-6" />
 {{-- Clientes - Autenticado --}}
 {{--
     🔴 ESTA TELA NÃO USA MAIS O COCKPIT (`x-cadastro-lista-layout`). O desenho canônico da lista é

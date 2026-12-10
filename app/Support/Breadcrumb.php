@@ -356,7 +356,6 @@ class Breadcrumb
 
         return [
             ['rotulo' => 'Home', 'href' => $inicial],
-            ['rotulo' => 'Consulta', 'href' => self::hrefDoGrupo('Consultas', $caminho)],
             ['rotulo' => self::humanizar('historico'), 'href' => self::hrefRegistrado('/app/consulta/historico')],
             ['rotulo' => $id !== null && ctype_digit($id) ? 'Lote '.$id : 'Lote', 'href' => null],
         ];

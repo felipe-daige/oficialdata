@@ -5,7 +5,6 @@ namespace App\Services\Perfis;
 use App\Models\Cliente;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
-use App\Services\Clientes\MovimentoClienteUnificadoQuery;
 use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Support\CertidaoBadge;
 use App\Support\DataBr;
@@ -14,7 +13,6 @@ use App\Support\HoraBr;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /** Leitura do perfil executivo. Não executa consultas externas nem modifica snapshots. */
@@ -26,7 +24,7 @@ class PerfilExecutivoService
     {
         $tipo = $entidade instanceof Cliente ? 'cliente' : 'participante';
         $base = '/app/'.$tipo.'/'.$entidade->id;
-        $secao = in_array($request->query('secao'), ['cadastro', 'consultas', 'fiscal', 'historico'], true)
+        $secao = in_array($request->query('secao'), ['cadastro', 'consultas', 'historico'], true)
             ? $request->query('secao') : 'resumo';
         $userId = (int) $entidade->user_id;
         $documento = Documento::normalizar((string) $entidade->documento);
@@ -130,7 +128,6 @@ class PerfilExecutivoService
             'ultimas_consultas' => $linhas->take(4),
             'consultas' => $paginadas, 'filtros' => $filtros,
             'contagens' => ['todas' => $linhas->count(), 'atencao' => $linhas->where('atencao', true)->count(), 'comprovante' => $linhas->filter(fn ($l) => (bool) $l['comprovante'])->count()],
-            'movimentacao' => $secao === 'resumo' ? $this->movimentacao($entidade) : [],
             'origem' => $entidade instanceof Cliente ? $this->origemCliente($entidade) : null,
         ];
     }
@@ -164,33 +161,6 @@ class PerfilExecutivoService
             'comprovante_rotulo' => $bloco['comprovante_rotulo'] ?? 'Ver comprovante',
             'retorno' => $retorno, 'marca' => $bloco['marca_institucional'] ?? null,
         ];
-    }
-
-    private function movimentacao(Model $entidade): array
-    {
-        $userId = (int) $entidade->user_id;
-        $base = $entidade instanceof Cliente
-            ? DB::query()->fromSub(MovimentoClienteUnificadoQuery::base($userId), 'mov')->where('cliente_id', $entidade->id)
-            : DB::table('efd_notas')->where('user_id', $userId)->where('participante_id', $entidade->id)
-                ->where('cancelada', false)->whereRaw(\App\Services\BiService::dedupParticipanteSql('efd_notas'));
-        // Mostra o período REAL do acervo, que frequentemente não é o ano corrente.
-        $ultima = (clone $base)->max('data_emissao');
-        if (! $ultima) {
-            return [];
-        }
-        $fim = DataBr::parse($ultima)->startOfMonth();
-        $inicio = $fim->copy()->subMonths(11);
-        $valores = $base->where('data_emissao', '>=', $inicio->toDateString())
-            ->selectRaw("to_char(data_emissao, 'YYYY-MM') as mes, tipo_operacao, SUM(valor_total) as valor")
-            ->groupByRaw("to_char(data_emissao, 'YYYY-MM'), tipo_operacao")->get();
-        $meses = [];
-        for ($i = 0; $i < 12; $i++) {
-            $mes = $inicio->copy()->addMonths($i);
-            $linhas = $valores->where('mes', $mes->format('Y-m'));
-            $meses[] = ['label' => $mes->locale('pt_BR')->translatedFormat('M'), 'data' => $mes->format('m/Y'), 'entrada' => (float) $linhas->where('tipo_operacao', 'entrada')->sum('valor'), 'saida' => (float) $linhas->where('tipo_operacao', 'saida')->sum('valor')];
-        }
-
-        return ['meses' => $meses, 'periodo' => $inicio->format('m/Y').' a '.$fim->format('m/Y'), 'maximo' => max(1, $valores->max('valor'))];
     }
 
     private function origemCliente(Cliente $cliente): ?array

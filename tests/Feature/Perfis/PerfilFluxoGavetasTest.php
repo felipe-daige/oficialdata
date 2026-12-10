@@ -87,7 +87,7 @@ test('fontes aparecem no resumo e cadastro completo tem pagina propria', functio
         ->assertOk()->assertSee('Registro Jurídico e Econômico')->assertSee('Ocultar detalhes');
 });
 
-test('notas e historico tambem abrem sob demanda, sem perder o id que o JS procura', function () {
+test('o perfil oculta as notas e mantém o histórico de consultas', function () {
     $user = User::factory()->create();
     $cliente = Cliente::create([
         'user_id' => $user->id,
@@ -99,9 +99,7 @@ test('notas e historico tambem abrem sob demanda, sem perder o id que o JS procu
 
     $fiscal = actingAs($user)->get('/app/cliente/'.$cliente->id.'?secao=fiscal')->assertOk()->getContent();
     $historico = actingAs($user)->get('/app/cliente/'.$cliente->id.'?secao=historico')->assertOk()->getContent();
-    expect($fiscal)
-        ->toContain('id="notas-fiscais-card"')
-        ->toContain('data-perfil-card="notas"');
+    expect($fiscal)->toContain('GAVETA DAS NOTAS LTDA')->not->toContain('id="notas-fiscais-card"');
     expect($historico)
         ->toContain('id="historico-consultas-perfil"')
         ->toContain('data-perfil-card="historico"');

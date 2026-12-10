@@ -324,6 +324,7 @@ Route::middleware([
     // termos: quem está com termo defasado resolve aquilo primeiro, e as rotas do reaceite passam.
     \App\Http\Middleware\ExigeVerificacaoContato::class,
     \App\Http\Middleware\ImpersonacaoReadOnly::class,
+    \App\Http\Middleware\OcultarFiscal::class,
 ])->group(function () {
     Route::post('/app/eventos-uso', \App\Http\Controllers\Dashboard\EventoUsoController::class)
         ->middleware('throttle:120,1,eventos-uso')->name('app.eventos-uso');
