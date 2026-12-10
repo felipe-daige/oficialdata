@@ -287,6 +287,10 @@ document.addEventListener('DOMContentLoaded', () => {
         creditoECobranca: null,
         empresas: null,
         sobre: null,
+        // /termos, /privacidade e /apis (e /apis/{chave}) também não têm JS próprio (10/12/2026).
+        termos: null,
+        privacidade: null,
+        apis: null,
         consultaLote: null,
         bi: null, // Script carregado como tag externa na view — nao tentar recarregar no SPA
         notas: null, // Código inline na view
