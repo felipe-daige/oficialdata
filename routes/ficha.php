@@ -19,8 +19,9 @@ if (! MarcaFicha::ativo()) {
 }
 
 Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
-    Route::get('/', [SiteFichaController::class, 'inicio'])->name('inicio');
-    Route::get('/produtos/{slug}', [SiteFichaController::class, 'produto'])->where('slug', '[a-z0-9-]+')->name('produto');
+    // Cliente logado não vê o marketing: vai para a área dele (`LogadoFicaNaPlataforma`, 10/12/2026). A compra segue aberta.
+    Route::get('/', [SiteFichaController::class, 'inicio'])->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class.':ficha')->name('inicio');
+    Route::get('/produtos/{slug}', [SiteFichaController::class, 'produto'])->where('slug', '[a-z0-9-]+')->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class.':ficha')->name('produto');
     // A lista de consultas avulsas virou seção do início (09/12/2026): o endereço antigo leva até ela.
     Route::get('/certidoes', fn () => redirect()->to(MarcaFicha::url('/').'#documentos', 301))->name('certidoes');
 
@@ -34,7 +35,7 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     // e-Protocolo: o título em PDF sobe antes da cotação, pela API de anexos da OficialData (09/12/2026).
     Route::post('/documentos/protocolo-eletronico/titulo', [CompraFichaController::class, 'tituloEProtocolo'])->middleware('throttle:10,1,ficha-titulo')
         ->name('documento.eprotocolo.titulo');
-    Route::get('/documentos/{documento}', [SiteFichaController::class, 'documento'])->where('documento', $documentos)->name('documento');
+    Route::get('/documentos/{documento}', [SiteFichaController::class, 'documento'])->where('documento', $documentos)->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class.':ficha')->name('documento');
     Route::get('/documentos/{documento}/pedir', [CompraFichaController::class, 'formularioDocumento'])->where('documento', $documentos)->name('documento.pedir');
     Route::post('/documentos/{documento}/cotar', [CompraFichaController::class, 'cotarDocumento'])->where('documento', $documentos)->middleware('throttle:20,1,ficha-cotar')->name('documento.cotar');
     Route::post('/documentos/{documento}/pagar', [CompraFichaController::class, 'pagarDocumento'])->where('documento', $documentos)->middleware('throttle:5,10,ficha-pagar')->name('documento.pagar');

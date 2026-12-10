@@ -303,8 +303,10 @@ it('topo: tema, Entrar e Criar conta para quem não entrou; no menu do celular, 
         ->and($menu)->not->toContain('data-theme-toggle')
         ->and(strpos($menu, 'href="'.FICHA_HOST.'/criar-conta">Criar conta grátis</a>'))->toBeLessThan(strpos($menu, '#fichas'));
 
+    // Logado, o início leva à área (`LogadoFicaNaPlataforma`); o topo de quem entrou aparece nos planos.
     $cliente = User::factory()->create(['origem_cadastro' => 'ficha', 'email_verified_at' => now()]);
-    $logado = $this->actingAs($cliente)->get(FICHA_HOST.'/')->assertOk()->getContent();
+    $this->actingAs($cliente)->get(FICHA_HOST.'/')->assertRedirect(FICHA_HOST.'/app/relatorios');
+    $logado = $this->actingAs($cliente)->get(FICHA_HOST.'/planos')->assertOk()->getContent();
     expect($logado)->toContain('>Minha conta</a>')->not->toContain('fi-topo__criar')->not->toContain('fi-menu__criar');
 });
 

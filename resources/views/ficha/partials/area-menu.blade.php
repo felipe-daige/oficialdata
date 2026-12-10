@@ -18,7 +18,7 @@
 @endphp
 <aside class="a-rail">
     <div class="a-rail__topo">
-        <a class="a-marca" href="{{ MarcaFicha::url('/') }}">
+        <a class="a-marca" href="{{ MarcaFicha::url('/app/relatorios') }}">
             @include('ficha.partials.logo')
             <small>{{ MarcaFicha::ASSINATURA }}</small>
         </a>
@@ -53,7 +53,7 @@
     </div>
 </aside>
 <header class="a-topo-cel">
-    <a class="a-marca" href="{{ MarcaFicha::url('/') }}">@include('ficha.partials.logo')</a>
+    <a class="a-marca" href="{{ MarcaFicha::url('/app/relatorios') }}">@include('ficha.partials.logo')</a>
     @if ($admin)<a class="a-icone" href="{{ MarcaFicha::url('/app/admin/pedidos') }}" aria-label="Todos os pedidos" title="Todos os pedidos">@include('ficha.partials.icone', ['nome' => 'escudo'])</a>@endif
     @include('ficha.partials.tema')
     <form class="a-sair" method="POST" action="{{ MarcaFicha::url('/app/sair') }}">@csrf<button class="a-icone" type="submit" aria-label="Sair" title="Sair">@include('ficha.partials.icone', ['nome' => 'sair'])</button></form>

@@ -43,9 +43,10 @@ require __DIR__.'/api_portal.php';
 // Ficha do Imóvel: host próprio, também antes das rotas genéricas (inerte sem FICHA_URL).
 require __DIR__.'/ficha.php';
 
-Route::get('/', [LandingPageController::class, 'inicio'])->name('home');
+// Cliente logado não vê o marketing: vai para a plataforma (`LogadoFicaNaPlataforma`, 10/12/2026).
+Route::get('/', [LandingPageController::class, 'inicio'])->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class)->name('home');
 
-Route::get('/sobre', [LandingPageController::class, 'sobre'])->name('sobre');
+Route::get('/sobre', [LandingPageController::class, 'sobre'])->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class)->name('sobre');
 
 // Site enxuto (10/12/2026): home, quatro páginas por público, preços e a vitrine do cartório. O resto
 // passa para a página mais próxima, sem perder backlink: /inicio, /solucoes e sete páginas de
@@ -72,6 +73,7 @@ Route::redirect('/blog/{qualquer}', '/', 301)->where('qualquer', '.*');
 // A vitrine do cartório é a única página de ferramenta que segue no ar.
 Route::get('/solucoes/{ferramenta}', [LandingPageController::class, 'ferramenta'])
     ->whereIn('ferramenta', ['imoveis'])
+    ->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class)
     ->name('solucoes.ferramenta');
 
 // Páginas por público (09/12/2026): endereço curto na raiz, um molde só, restrito aos quatro slugs de
@@ -81,14 +83,16 @@ Route::redirect('/solucoes/advogados', '/advocacia', 301);
 Route::redirect('/solucoes/imobiliarias', '/imobiliarias', 301);
 Route::get('/{publico}', [LandingPageController::class, 'publico'])
     ->whereIn('publico', \App\Support\Landing\PaginasPublico::SLUGS)
+    ->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class)
     ->name('publico');
 
 // Páginas por vertical. O slug é restrito ao catálogo em `VerticaisSolucoes` para que
 // `/solucoes/qualquer-coisa` seja 404 de rota, e não uma view faltando descoberta em runtime.
 Route::get('/solucoes/{vertical}', [LandingPageController::class, 'solucaoVertical'])
     ->whereIn('vertical', \App\Support\Landing\VerticaisSolucoes::SLUGS)
+    ->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class)
     ->name('solucoes.vertical');
-Route::get('/precos', [LandingPageController::class, 'precos'])->name('precos');
+Route::get('/precos', [LandingPageController::class, 'precos'])->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class)->name('precos');
 
 // Consulta pública — ferramenta aberta (sem login, sem saldo) sobre a mesma minhareceita.org que
 // serve a fonte `cadastro` do app. O resultado tem URL própria porque precisa ser compartilhável e

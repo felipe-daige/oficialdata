@@ -87,7 +87,7 @@
                     @endforeach
                 </ul>
             @else
-                <a class="a-btn" href="{{ MarcaFicha::url('/').'#planos' }}">Ver os planos</a>
+                <a class="a-btn" href="{{ MarcaFicha::url('/planos') }}">Ver os planos</a>
             @endif
         </section>
     @endif
@@ -100,7 +100,7 @@
         @if ($plano && ! $dono)
             <section class="a-plano-acoes">
                 @unless ($resumo['cancelando'])
-                    <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/').'#planos' }}">@include('ficha.partials.icone', ['nome' => 'cartao'])Trocar de plano</a>
+                    <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/planos') }}">@include('ficha.partials.icone', ['nome' => 'cartao'])Trocar de plano</a>
                     <details class="a-mais">
                         <summary>Cancelar a assinatura</summary>
                         <p>Nada mais é cobrado. O plano e o crédito seguem até {{ $data($resumo['renova_em']) ?? 'o fim do mês já pago' }}.</p>
