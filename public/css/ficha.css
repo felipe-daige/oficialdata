@@ -982,3 +982,30 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
     .fi-final .fi-botao--limao { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .fi-catalogo li a { transition: none; } }
+
+/* Primeira dobra (Felipe, 10/12/2026): no computador, o topo e a faixa "Feito para" cabem juntos na janela,
+   de notebook (1366x768, ~625 px úteis) a monitor grande. A dobra mede a janela menos o topo fixo (85 px),
+   até 1000 px; o palco encolhe por zoom e o título pela altura, em degraus. Se a janela for menor que
+   tudo isso, a dobra cresce em vez de sobrepor. No celular a página rola, como no desenho aprovado. */
+@media (min-width: 941px) {
+    .fi-dobra { display: flex; flex-direction: column; min-height: calc(100vh - 85px); min-height: min(calc(100svh - 85px), 1000px); }
+    .fi-dobra .fi-abre { flex: 1 0 auto; display: flex; align-items: center; }
+    .fi-dobra .fi-abre__grade { grid-template-columns: minmax(0, 1fr) auto; row-gap: clamp(.75rem, 2.4vh, 1.5rem); padding-block: clamp(.75rem, 3.5vh, 3.25rem); }
+    .fi-dobra .fi-abre h1 { font-size: clamp(2rem, min(1.2rem + 3vw, 6.4vh), 3.25rem); }
+    .fi-dobra .fi-palco { width: 460px; }
+    .fi-dobra .fi-para { flex: none; }
+}
+@media (min-width: 941px) and (max-height: 920px) { .fi-dobra .fi-palco { zoom: .9; } }
+@media (min-width: 941px) and (max-height: 840px) {
+    .fi-dobra .fi-palco { zoom: .8; }
+    .fi-dobra .fi-para__grade { padding-block: 1rem 1.1rem; }
+    .fi-dobra .fi-para h2 { font-size: 1.2rem; }
+    .fi-dobra .fi-para__foto { width: 68px; height: 68px; }
+}
+@media (min-width: 941px) and (max-height: 740px) { .fi-dobra .fi-palco { zoom: .7; } }
+@media (min-width: 941px) and (max-height: 610px) { .fi-dobra .fi-palco { zoom: .62; } }
+@media (min-width: 941px) and (max-height: 660px) {
+    .fi-dobra .fi-para__grade { padding-block: .75rem .85rem; }
+    .fi-dobra .fi-para__lista a { gap: .4rem; }
+    .fi-dobra .fi-para__foto { width: 56px; height: 56px; }
+}

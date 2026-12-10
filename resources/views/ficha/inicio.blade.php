@@ -15,6 +15,8 @@
 @endphp
 
 @section('conteudo')
+    {{-- Primeira dobra: no computador, topo e "Feito para" cabem juntos na janela (CSS em .fi-dobra). --}}
+    <div class="fi-dobra">
     {{-- Topo: as 4 folhas passam no palco (CSS puro, 5,5 s cada); com movimento reduzido fica a primeira, parada. --}}
     <section class="fi-abre" id="topo">
         <div class="fi-largura fi-abre__grade">
@@ -84,6 +86,7 @@
             </ul>
         </div>
     </section>
+    </div>
 
     {{-- As fichas em cartões: o que cada uma confere em ícones. A folha de exemplo ficou no topo. --}}
     <section class="fi-secao fi-escolhas" id="fichas" aria-labelledby="titulo-fichas">
