@@ -58,7 +58,8 @@ test('o valor equivalente mantém a compatibilidade dos planos legados', functio
         ->and(ValorAvulsoEquivalente::de([]))->toBe(0);
 });
 
-test('dúvidas e llms explicam a cota compartilhada e o trial manual', function () {
-    $this->get(route('duvidas'))->assertOk()->assertSee('consultas gratuitas por dia (incluindo certidões)')->assertSee('combinações de partes')->assertSee('aprovação');
+test('as perguntas da home e o llms explicam a cota compartilhada e o trial manual', function () {
+    // /duvidas virou as perguntas da home (10/12/2026).
+    $this->get('/')->assertOk()->assertSee('as consultas do dia são de graça, inclusive certidões')->assertSee('A liberação é manual');
     $this->get('/llms.txt')->assertOk()->assertSee('consultas gratuitas/dia')->assertSee('sem trial automático')->assertSee('7 dias');
 });

@@ -6,7 +6,7 @@ use App\Support\Marca;
 use function Pest\Laravel\get;
 
 it('redireciona o antigo hub para a página inicial', function () {
-    get('/solucoes')->assertStatus(301)->assertRedirect('/inicio');
+    get('/solucoes')->assertStatus(301)->assertRedirect('/');
 });
 
 it('responde 404 em vertical fora do catálogo', function () {

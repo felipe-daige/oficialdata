@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Landing;
 
 use App\Http\Controllers\Controller;
-use App\Support\Landing\BlogPostCatalog;
 use App\Support\Landing\VerticaisSolucoes;
 use App\Support\Marca;
 use Illuminate\Support\Facades\Cache;
@@ -14,9 +13,9 @@ class SitemapController extends Controller
 
     public function __invoke()
     {
-        // v9: relatórios e datas das views próprias por ferramenta. O bump é obrigatório a cada mudança de saída —
-        // sem ele o sitemap cacheado continuaria servindo a versão antiga por até uma hora.
-        $xml = Cache::remember('sitemap_xml_conteudos_v10', self::CACHE_TTL, fn () => $this->buildXml());
+        // v11 (10/12/2026): sem blog, sem /duvidas e só a vitrine do cartório entre as ferramentas. O bump é
+        // obrigatório a cada mudança de saída: sem ele o sitemap cacheado serviria a versão antiga por até uma hora.
+        $xml = Cache::remember('sitemap_xml_v11', self::CACHE_TTL, fn () => $this->buildXml());
 
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
@@ -56,10 +55,7 @@ class SitemapController extends Controller
 
     private function urls(): array
     {
-        $posts = BlogPostCatalog::all();
-        $blogIndexLastmod = $this->blogIndexLastmod($posts);
-
-        $urls = [
+        return [
             ['loc' => '/', 'priority' => '1.0', 'changefreq' => 'weekly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/inicio.blade.php')],
             ['loc' => '/sobre', 'priority' => '0.7', 'changefreq' => 'monthly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/sobre.blade.php')],
             ['loc' => '/apis', 'priority' => '0.8', 'changefreq' => 'weekly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/apis.blade.php')],
@@ -80,29 +76,21 @@ class SitemapController extends Controller
                 'changefreq' => 'monthly',
                 'lastmod' => $this->lastmodFor('views/landing_page/solucoes/'.$slug.'.blade.php'),
             ], VerticaisSolucoes::SLUGS),
-            ...array_map(fn (string $slug) => [
-                'loc' => '/solucoes/'.$slug,
+            // A vitrine do cartório é a única página de ferramenta no ar (as outras viraram 301 em 10/12/2026).
+            [
+                'loc' => '/solucoes/imoveis',
                 'priority' => '0.9',
                 'changefreq' => 'monthly',
                 'lastmod' => max(
-                    $this->lastmodFor('views/landing_page/solucoes/'.match ($slug) {
-                        'consultas' => 'consultas',
-                        'investigacao' => 'investigacao',
-                        'monitoramento' => 'processos',
-                        'relatorios' => 'relatorios',
-                        default => 'ferramenta',
-                    }.'.blade.php'),
-                    $this->lastmodFor('../app/Support/Landing/FerramentasPublicas.php'),
-                    $this->lastmodFor('../app/Http/Controllers/Landing/LandingPageController.php'),
+                    $this->lastmodFor('views/landing_page/solucoes/imoveis.blade.php'),
+                    $this->lastmodFor('../app/Support/Landing/ImoveisPublicos.php'),
                 ),
-            ], \App\Support\Landing\FerramentasPublicas::SLUGS),
+            ],
             ['loc' => '/precos', 'priority' => '0.8', 'changefreq' => 'monthly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/precos.blade.php')],
             // Só a página da ferramenta entra. As URLs de resultado (/consulta/{cnpj}) são
             // 60 milhões de endereços possíveis e ficam fora por construção: o buscador chega nelas
             // por link, e as que não existem já respondem `noindex` + 404.
             ['loc' => '/consulta', 'priority' => '0.9', 'changefreq' => 'weekly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/consulta.blade.php')],
-            ['loc' => '/conteudos', 'priority' => '0.8', 'changefreq' => 'weekly', 'lastmod' => $blogIndexLastmod],
-            ['loc' => '/duvidas', 'priority' => '0.7', 'changefreq' => 'monthly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/duvidas.blade.php')],
             ['loc' => '/cadastro', 'priority' => '0.7', 'changefreq' => 'monthly', 'lastmod' => $this->lastmodFor('views/landing_page/auth/cadastro.blade.php')],
             // /agendar é página de conversão indexável (tem canonical e `robots: index,follow`) e
             // estava fora do sitemap — o Google só chegava nela por link interno.
@@ -110,26 +98,6 @@ class SitemapController extends Controller
             ['loc' => '/termos', 'priority' => '0.3', 'changefreq' => 'yearly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/termos.blade.php')],
             ['loc' => '/privacidade', 'priority' => '0.3', 'changefreq' => 'yearly', 'lastmod' => $this->lastmodFor('views/landing_page/paginas/privacidade.blade.php')],
         ];
-
-        foreach (BlogPostCatalog::topics() as $topic) {
-            $urls[] = [
-                'loc' => '/conteudos/'.$topic['slug'],
-                'priority' => '0.8',
-                'changefreq' => 'weekly',
-                'lastmod' => $blogIndexLastmod,
-            ];
-        }
-
-        foreach ($posts as $post) {
-            $urls[] = [
-                'loc' => '/conteudos/'.$post['slug'],
-                'priority' => '0.7',
-                'changefreq' => 'monthly',
-                'lastmod' => $post['data'],
-            ];
-        }
-
-        return $urls;
     }
 
     private function buildXsl(): string
@@ -221,17 +189,5 @@ class SitemapController extends Controller
         $mtime = @filemtime($fullPath);
 
         return date('Y-m-d', $mtime ?: time());
-    }
-
-    private function blogIndexLastmod(array $posts): string
-    {
-        $latest = null;
-        foreach ($posts as $post) {
-            if ($latest === null || $post['data'] > $latest) {
-                $latest = $post['data'];
-            }
-        }
-
-        return $latest ?? date('Y-m-d');
     }
 }

@@ -17,7 +17,7 @@ it('apresenta consulta e monitoramento com demonstração acessível na página 
         ->toBeGreaterThanOrEqual(\App\Support\Landing\ResumoFontesPublicas::totalDisponivel());
 
     // Home "Investigação" (09/12/2026): topo com a rede de exemplo, sem órbita.
-    $this->get('/inicio')
+    $this->get('/')
         ->assertOk()
         ->assertSee('data-home-topo', false)
         ->assertSee('Investigue antes', false)
@@ -32,7 +32,7 @@ it('apresenta consulta e monitoramento com demonstração acessível na página 
 
 it('apresenta a camada operacional para contadores e advogados sem se vender como ERP genérico', function () {
     // Desde 09/12/2026 o bloco é a faixa "Feita para quem precisa decidir"; as ferramentas moram no rodapé.
-    $this->get('/inicio')
+    $this->get('/')
         ->assertOk()
         ->assertSeeText('Feita para quem precisa decidir')
         ->assertDontSee('É contador?')

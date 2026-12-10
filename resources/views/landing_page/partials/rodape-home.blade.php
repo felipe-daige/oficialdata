@@ -13,11 +13,10 @@
             @foreach(\App\Support\Landing\PaginasPublico::all() as $publicoRodape)
                 <a href="{{ route('publico', ['publico' => $publicoRodape['slug']]) }}">{{ $publicoRodape['nav'] }}</a>
             @endforeach
-            @foreach(\App\Support\Landing\FerramentasPublicas::all() as $slugFerramenta => $ferramenta)
-                <a href="{{ route('solucoes.ferramenta', ['ferramenta' => $slugFerramenta]) }}">{{ $ferramenta['nome'] }}</a>
-            @endforeach
+            <a href="{{ route('solucoes.ferramenta', ['ferramenta' => 'imoveis']) }}">Imóveis e cartório</a>
+            <a href="/consulta">Consulta CNPJ grátis</a>
+            <a href="{{ route('apis') }}">API</a>
             <a href="/precos">Preços</a>
-            <a href="/conteudos">Conteúdos</a>
             <a href="{{ route('agendar') }}">Falar com especialista</a>
         </nav>
         <div class="od-home-footer__legal">

@@ -26,7 +26,7 @@
 
             {{-- No mobile esta é a única marca da tela. --}}
             <div class="lg:hidden mb-8 flex justify-center">
-                <x-brand-lockup :href="$loginApi ? \App\Support\Marca::urlApi('/docs') : '/inicio'" size="md" :tagline="$loginApi ? 'API · Desenvolvedores' : null" />
+                <x-brand-lockup :href="$loginApi ? \App\Support\Marca::urlApi('/docs') : '/'" size="md" :tagline="$loginApi ? 'API · Desenvolvedores' : null" />
             </div>
 
             @if($loginApi)
@@ -165,7 +165,7 @@
                     <a href="{{ route('agendar') }}" class="login-text-link font-semibold" style="color: {{ $loginApi ? 'var(--accent)' : '#0b1f3a' }}">Fale com nosso time</a>
                 </p>
                 <p class="text-gray-500">
-                    <a href="{{ $loginApi ? \App\Support\Marca::urlApi('/docs') : '/inicio' }}" class="login-text-link font-semibold" style="color: {{ $loginApi ? 'var(--accent)' : '#0b1f3a' }}">{{ $loginApi ? 'Ver documentação da API' : 'Voltar ao site' }}</a>
+                    <a href="{{ $loginApi ? \App\Support\Marca::urlApi('/docs') : '/' }}" class="login-text-link font-semibold" style="color: {{ $loginApi ? 'var(--accent)' : '#0b1f3a' }}">{{ $loginApi ? 'Ver documentação da API' : 'Voltar ao site' }}</a>
                 </p>
             </div>
         </div>

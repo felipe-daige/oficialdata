@@ -47,7 +47,8 @@ it('estorno de consumo pago não entra no balde do bônus', function () {
 
 // Revisão final #1: nenhuma copy pública diz que a conta NASCE com saldo.
 it('o FAQ não diz que a conta nasce com saldo', function () {
-    $this->get('/duvidas')->assertOk()
+    // /duvidas virou as perguntas da home (10/12/2026).
+    $this->get('/')->assertOk()
         ->assertDontSee('nasce com', false);
 });
 

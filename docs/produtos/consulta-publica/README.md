@@ -32,7 +32,7 @@ estilo que não abria) +
 `resources/views/reports/consulta-cnpj-publica.blade.php` (PDF).
 
 Entradas: item **Consulta CNPJ** no header (desktop e mobile), formulários no bloco de consultas
-avulsas da home e no hero de `/solucoes/consultas`, e `/consulta` no `sitemap.xml`. Os formulários
+avulsas da home (o hero de `/solucoes/consultas` saiu em 10/12/2026: a URL redireciona para a home), atalho no rodapé e `/consulta` no `sitemap.xml`. Os formulários
 enviam `GET /consulta?cnpj=`, que valida e redireciona para a URL canônica do resultado.
 
 ## 2. A origem é a mesma do produto pago

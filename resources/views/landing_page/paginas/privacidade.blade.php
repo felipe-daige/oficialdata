@@ -15,7 +15,7 @@
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-900 mt-1">{{ \App\Support\DocumentoLegal::titulo(\App\Support\DocumentoLegal::PRIVACIDADE) }}</h1>
                 <p class="text-sm text-gray-500 mt-1">{{ \App\Support\DocumentoLegal::resumo(\App\Support\DocumentoLegal::PRIVACIDADE) }}</p>
                 <div class="mt-3 flex flex-wrap items-center gap-2 text-sm text-gray-500">
-                    <a href="{{ route('inicio') }}" class="hover:underline" style="color: var(--ui-action)">Início</a>
+                    <a href="{{ route('home') }}" class="hover:underline" style="color: var(--ui-action)">Início</a>
                     <span>/</span>
                     <span>Política de Privacidade</span>
                 </div>
@@ -33,7 +33,7 @@
                         <a href="{{ route('agendar') }}" class="bg-gray-800 text-white hover:bg-gray-700 rounded text-sm font-medium px-4 py-3 text-center">
                             Falar com especialista
                         </a>
-                        <a href="{{ route('inicio') }}" class="bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 rounded text-sm font-medium px-4 py-3 text-center">
+                        <a href="{{ route('home') }}" class="bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 rounded text-sm font-medium px-4 py-3 text-center">
                             Voltar ao início
                         </a>
                     </div>

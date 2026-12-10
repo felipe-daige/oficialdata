@@ -914,10 +914,10 @@ class AuthController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Logout realizado com sucesso',
-                'redirect' => '/inicio',
+                'redirect' => '/',
             ]);
         }
 
-        return redirect('/inicio');
+        return redirect('/');
     }
 }

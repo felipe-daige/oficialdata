@@ -80,7 +80,7 @@
             <a href="{{ route('signup') }}" class="od-button od-button--primary">Criar conta grátis</a>
             <a href="{{ $whatsAppUrl ?? config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener" class="od-button od-button--outline-dark">Falar no WhatsApp</a>
             <a href="{{ route('precos') }}" class="od-button od-button--outline-dark">Ver preços e catálogo</a>
-            <a href="{{ route('duvidas') }}" class="od-button od-button--outline-dark">Ler dúvidas frequentes</a>
+            <a href="{{ route('home') }}#duvidas" class="od-button od-button--outline-dark">Ler dúvidas frequentes</a>
         </div>
 
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--od-line)">

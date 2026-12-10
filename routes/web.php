@@ -30,7 +30,6 @@ use App\Http\Controllers\Dashboard\ParticipanteGrupoController;
 use App\Http\Controllers\Dashboard\ResumoFiscalController;
 use App\Http\Controllers\Dashboard\SupportController;
 use App\Http\Controllers\Dashboard\WhatsappController;
-use App\Http\Controllers\Landing\BlogController;
 use App\Http\Controllers\Landing\LandingPageController;
 use App\Http\Controllers\Landing\SitemapController;
 use App\Http\Controllers\SaldoController;
@@ -46,11 +45,33 @@ require __DIR__.'/ficha.php';
 
 Route::get('/', [LandingPageController::class, 'inicio'])->name('home');
 
-Route::get('/inicio', [LandingPageController::class, 'inicio'])->name('inicio');
 Route::get('/sobre', [LandingPageController::class, 'sobre'])->name('sobre');
-Route::redirect('/solucoes', '/inicio', 301)->name('solucoes');
+
+// Site enxuto (10/12/2026): home, quatro páginas por público, preços e a vitrine do cartório. O resto
+// passa para a página mais próxima, sem perder backlink: /inicio, /solucoes e sete páginas de
+// ferramenta, /duvidas (perguntas da home) e o blog inteiro (Conteúdos e os 24 posts).
+Route::redirect('/inicio', '/', 301);
+Route::redirect('/solucoes', '/', 301);
+foreach ([
+    'consultas' => '/',
+    'investigacao' => '/',
+    'relatorios' => '/',
+    'calculadoras' => '/advocacia',
+    'monitoramento' => '/advocacia',
+    'escritorio' => '/advocacia',
+    'fiscal' => '/solucoes/contadores',
+] as $ferramentaAntiga => $destino) {
+    Route::redirect('/solucoes/'.$ferramentaAntiga, $destino, 301);
+}
+Route::redirect('/duvidas', '/#duvidas', 301);
+Route::redirect('/conteudos', '/', 301);
+Route::redirect('/conteudos/{qualquer}', '/', 301)->where('qualquer', '.*');
+Route::redirect('/blog', '/', 301);
+Route::redirect('/blog/{qualquer}', '/', 301)->where('qualquer', '.*');
+
+// A vitrine do cartório é a única página de ferramenta que segue no ar.
 Route::get('/solucoes/{ferramenta}', [LandingPageController::class, 'ferramenta'])
-    ->whereIn('ferramenta', \App\Support\Landing\FerramentasPublicas::SLUGS)
+    ->whereIn('ferramenta', ['imoveis'])
     ->name('solucoes.ferramenta');
 
 // Páginas por público (09/12/2026): endereço curto na raiz, um molde só, restrito aos quatro slugs de
@@ -68,7 +89,6 @@ Route::get('/solucoes/{vertical}', [LandingPageController::class, 'solucaoVertic
     ->whereIn('vertical', \App\Support\Landing\VerticaisSolucoes::SLUGS)
     ->name('solucoes.vertical');
 Route::get('/precos', [LandingPageController::class, 'precos'])->name('precos');
-Route::get('/duvidas', [LandingPageController::class, 'duvidas'])->name('duvidas');
 
 // Consulta pública — ferramenta aberta (sem login, sem saldo) sobre a mesma minhareceita.org que
 // serve a fonte `cadastro` do app. O resultado tem URL própria porque precisa ser compartilhável e
@@ -130,19 +150,6 @@ Route::get('/apis', [\App\Http\Controllers\Landing\CatalogoApiController::class,
 Route::get('/apis/{chave}', [\App\Http\Controllers\Landing\CatalogoApiController::class, 'show'])
     ->where('chave', '[a-z0-9_-]+')
     ->name('apis.fonte');
-Route::get('/conteudos', [BlogController::class, 'index'])->name('conteudos');
-Route::get('/conteudos/{tema}', [BlogController::class, 'topic'])
-    ->whereIn('tema', ['efd', 'clearance', 'consultas', 'compliance', 'sped'])
-    ->name('conteudos.tema');
-Route::get('/conteudos/{slug}', [BlogController::class, 'show'])->name('conteudos.post');
-
-// Família legada: preserva backlinks e qualquer autoridade adquirida, sem competir no sitemap.
-Route::redirect('/blog', '/conteudos', 301)->name('blog');
-Route::redirect('/blog/efd', '/conteudos/efd', 301)->name('blog.efd');
-Route::get('/blog/tema/{tema}', fn (string $tema) => redirect('/conteudos/'.$tema, 301))
-    ->name('blog.tema');
-Route::get('/blog/{slug}', fn (string $slug) => redirect('/conteudos/'.$slug, 301))
-    ->name('blog.post');
 
 // Conferência pública de um PDF emitido: o destino do QR Code do rodapé. Fica na raiz e com nome
 // curto (`/v/`) porque o código é impresso no papel e alguém pode teclá-lo à mão. Sem auth de
