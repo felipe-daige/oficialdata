@@ -16,7 +16,6 @@ use App\Support\Landing\VerticaisSolucoes;
 use App\Support\Marca;
 use App\Support\Planos\MatrizPlanos;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 
 class LandingPageController extends Controller
@@ -201,8 +200,8 @@ class LandingPageController extends Controller
     }
 
     /**
-     * Renderiza uma view da landing page aplicando o tema padrão e redirecionando
-     * usuários autenticados para o dashboard.
+     * Renderiza uma view da landing page aplicando o tema padrão. Quem está logado nem chega aqui: as rotas
+     * de marketing levam `LogadoFicaNaPlataforma`, que o manda para a plataforma (10/12/2026).
      */
     private function renderLanding(Request $request, string $viewName, array $seo = [], array $viewData = [])
     {
@@ -210,18 +209,6 @@ class LandingPageController extends Controller
 
         if (! view()->exists($fullViewName)) {
             abort(404);
-        }
-
-        if (Auth::check()) {
-            if ($request->ajax()) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Você já está logado',
-                    'redirect' => '/app/dashboard',
-                ]);
-            }
-
-            return redirect('/app/dashboard');
         }
 
         if ($request->ajax()) {
