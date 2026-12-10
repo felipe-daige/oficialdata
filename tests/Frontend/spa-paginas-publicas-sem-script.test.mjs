@@ -30,7 +30,8 @@ const slugs = [...readFileSync(new URL('../../app/Support/Landing/PaginasPublico
     .matchAll(/'([^']+)'/g)].map(m => m[1]);
 assert.deepEqual(slugs, ['advocacia', 'imobiliarias', 'credito-e-cobranca', 'empresas']);
 
-for (const caminho of [...slugs.map(s => `/${s}`), '/sobre']) {
+// /termos, /privacidade e /apis (incluindo /apis/{chave}) também não têm JS próprio (10/12/2026).
+for (const caminho of [...slugs.map(s => `/${s}`), '/sobre', '/termos', '/privacidade', '/apis', '/apis/cnd_federal']) {
     assert.equal(contexto.obterInfoPagina(caminho).scriptPath, null, `${caminho} pede script que não existe`);
 }
 
