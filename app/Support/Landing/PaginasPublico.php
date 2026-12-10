@@ -59,6 +59,15 @@ final class PaginasPublico
         'pessoa' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0',
         'ok' => 'm5 12 5 5 9-10',
         'escudo' => 'M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6Z',
+        'busca' => 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4',
+        'sino' => 'M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9Zm4 11a2 2 0 0 0 4 0',
+        'enviar' => 'M12 15V3M7 8l5-5 5 5M5 21h14',
+    ];
+
+    /** Ícone de cada frente da vitrine do cartório (`ImoveisPublicos::secoes()`, pela âncora). */
+    private const ICONES_CARTORIO = [
+        'descobrir' => 'busca', 'matricula' => 'doc', 'certidoes' => 'escudo',
+        'vigiar' => 'sino', 'registrar' => 'enviar', 'prefeitura-rural' => 'local',
     ];
 
     /** Blocos menores reaproveitados entre as páginas. */
@@ -165,7 +174,14 @@ final class PaginasPublico
                         'Protocolo de títulos', 'Débitos de IPTU', 'CAR do imóvel rural',
                     ], 'logos' => ['onr', 'incra', 'prefeitura_sp']],
                     'blocos' => ['processos', 'dividas', 'certidoes', 'pessoas'],
-                    'extra' => ['rotulo' => 'Pedidos ao cartório, com o total antes de pagar', 'acao' => 'Ver os documentos do cartório', 'ferramenta' => 'imoveis'],
+                ],
+                // Vitrine do cartório resumida (10/12/2026): as frentes de `ImoveisPublicos`, cada uma levando
+                // ao detalhe com preço por estado em /solucoes/imoveis.
+                'cartorio' => [
+                    'olho' => 'Pedidos ao cartório',
+                    'titulo' => 'O registro de imóveis inteiro, sem balcão.',
+                    'apoio' => 'Peça ao cartório certo, em qualquer estado. O valor do cartório é fixado por lei e você vê o total antes de pagar.',
+                    'acao' => 'Ver pedidos e preços',
                 ],
                 'dossie' => 'pronto para o comprador ou para o banco.',
                 'faq' => [
@@ -336,8 +352,33 @@ final class PaginasPublico
             'Sim. Crie a conta e peça '.(int) config('trial.validade_dias').' dias do plano '.$plano.'. A liberação é manual, depois que o pedido é aprovado, e não inclui bônus de saldo.',
         ];
         $pagina['catalogo']['rolo'] = $comLogos(array_keys(self::ROLO));
+        if (isset($pagina['cartorio'])) {
+            $pagina['cartorio']['frentes'] = self::frentesCartorio();
+        }
 
         return $pagina;
+    }
+
+    /**
+     * As frentes da vitrine do cartório em formato curto: pergunta, os três primeiros pedidos e o total.
+     * Sem preço: a página por público não mostra preço avulso, e o do cartório muda por estado.
+     *
+     * @return list<array{ancora: string, rotulo: string, titulo: string, icone: string, itens: list<array{nome: string, em_breve: bool}>, total: int}>
+     */
+    private static function frentesCartorio(): array
+    {
+        return array_map(fn (array $secao) => [
+            'ancora' => $secao['ancora'],
+            'rotulo' => $secao['rotulo'],
+            'titulo' => $secao['titulo'],
+            'icone' => self::ICONES_CARTORIO[$secao['ancora']] ?? 'imovel',
+            'itens' => array_map(fn (array $item) => [
+                // "Pesquisa de matrículas por CPF/CNPJ (serviço de registro de imóveis)" cabe numa linha sem o parêntese.
+                'nome' => trim(preg_replace('/\s*\([^)]*\)\s*$/u', '', $item['nome'])),
+                'em_breve' => (bool) ($item['em_breve'] ?? false),
+            ], array_slice($secao['itens'], 0, 3)),
+            'total' => count($secao['itens']),
+        ], ImoveisPublicos::secoes());
     }
 
     /** @return array<string, mixed> */

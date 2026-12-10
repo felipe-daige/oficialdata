@@ -130,9 +130,6 @@
 .publico .pub-itens span { padding: 6px 11px; border-radius: 999px; background: #17294a; border: 1px solid #2a4470; color: #dce6f5; font-size: 13px; font-weight: 600; }
 .publico .pub-bloco__rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; font-size: 15px; color: #9fb0c8; }
 .publico .pub-bloco__ver { color: #8fbcff; font-weight: 700; }
-.publico .pub-cat__extra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 14px; padding: 16px 22px; border-radius: 16px; background: #122139; border: 1px solid #22375a; color: #dce6f5; font-size: 15px; text-decoration: none; }
-.publico .pub-cat__extra:hover { border-color: #3877bd; }
-.publico .pub-cat__extra strong { color: #8fbcff; }
 .publico .pub-rolo { display: flex; align-items: center; gap: 18px; margin-top: 28px; }
 .publico .pub-rolo__rotulo { flex: none; color: #7f95b5; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .publico .pub-rolo__janela { flex: 1; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
@@ -156,6 +153,37 @@
 }
 
 /* Dossiê em PDF. */
+/* Pedidos ao cartório (só em /imobiliarias, 10/12/2026): as frentes da vitrine do cartório, cada card leva ao
+   detalhe com preço por estado em /solucoes/imoveis. */
+.publico .pub-cartorio { padding: 88px 0; background: var(--surface); border-bottom: 1px solid var(--line); }
+.publico .pub-cartorio__cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 32px; margin-bottom: 36px; }
+.publico .pub-cartorio__cab > div { max-width: 660px; }
+.publico .pub-cartorio h2 { margin: 8px 0 12px; font-size: clamp(28px, 3vw, 40px); line-height: 1.12; letter-spacing: -.025em; }
+.publico .pub-cartorio__apoio { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.55; }
+.publico .pub-cartorio__todos { flex: none; }
+.publico .pub-cartorio__grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.publico .pub-frente { display: flex; flex-direction: column; min-width: 0; padding: 22px 22px 18px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); color: inherit; text-decoration: none; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.publico .pub-frente:hover { border-color: var(--brand); transform: translateY(-2px); box-shadow: 0 12px 28px -18px rgba(13, 28, 48, .5); }
+.publico .pub-frente:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.publico .pub-frente__topo { display: flex; align-items: center; gap: 10px; }
+.publico .pub-frente__icone { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); }
+.publico .pub-frente__icone svg { width: 18px; height: 18px; }
+.publico .pub-frente__rotulo { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--brand); }
+[data-theme="dark"] .publico .pub-frente__icone, [data-theme="dark"] .publico .pub-frente__rotulo, [data-theme="dark"] .publico .pub-frente__mais { color: #8fbcff; }
+.publico .pub-frente h3 { margin: 16px 0 14px; font-size: 20px; line-height: 1.25; letter-spacing: -.01em; }
+.publico .pub-frente ul { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+.publico .pub-frente li { display: flex; align-items: baseline; gap: 8px; color: var(--text); font-size: 15px; line-height: 1.35; }
+.publico .pub-frente li svg { flex: none; width: 14px; height: 14px; color: var(--ok); transform: translateY(2px); }
+.publico .pub-frente li em { flex: none; margin-left: auto; padding: 2px 9px; border-radius: 999px; background: var(--alerta-soft); color: var(--alerta); font-size: 13px; font-style: normal; font-weight: 700; }
+.publico .pub-frente__mais { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); color: var(--brand); font-size: 14px; font-weight: 700; }
+@media (max-width: 999px) { .publico .pub-cartorio__grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .publico .pub-cartorio { padding: 64px 0; }
+  .publico .pub-cartorio__grade { grid-template-columns: minmax(0, 1fr); }
+  .publico .pub-cartorio__todos { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .publico .pub-frente { transition: none; } .publico .pub-frente:hover { transform: none; } }
+
 .publico .pub-dossie { padding: 88px 0; }
 .publico .pub-dossie__in { display: flex; flex-wrap: wrap; align-items: center; gap: 48px; }
 .publico .pub-dossie__texto { flex: 1 1 420px; min-width: 0; }

@@ -76,6 +76,8 @@ usuário 1.
 
 ## Log
 
+- 10/12/2026 — Imobiliárias ganha "Pedidos ao cartório": as 6 frentes da vitrine do cartório (`ImoveisPublicos`), sem preço, cada card levando ao detalhe em `/solucoes/imoveis#frente`; substitui o link do catálogo.
+
 - 10/12/2026 — /termos, /privacidade e /apis também deixaram de pedir `/js/{pagina}.js` (404) ao SPA; vale depois do `npm run build`.
 
 - 10/12/2026 — Site enxuto: blog (Conteúdos e 24 posts), `/duvidas`, `/inicio`, `/solucoes` e sete páginas de ferramenta viraram 301 (home, `/#duvidas`, `/advocacia` ou `/solucoes/contadores`); só a vitrine do cartório (`/solucoes/imoveis`) segue no ar. Rodapé, sitemap e llms.txt acompanham.

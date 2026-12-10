@@ -120,6 +120,33 @@ it('cadastra já no perfil do público quando ele existe', function () {
         ->toBe(route('signup', ['persona' => 'imobiliaria']));
 });
 
+it('mostra em imobiliárias as frentes do cartório, cada uma levando ao detalhe', function () {
+    $html = $this->get('/imobiliarias')->assertOk()->getContent();
+    $xpath = paginaPublicoXpath($html);
+    $secoes = \App\Support\Landing\ImoveisPublicos::secoes();
+    $vitrine = route('solucoes.ferramenta', ['ferramenta' => 'imoveis']);
+    $frentes = $xpath->query('//section[@id="cartorio"]//a[@data-frente]');
+
+    expect(count($secoes))->toBeGreaterThan(3)
+        ->and($frentes->length)->toBe(count($secoes));
+    foreach ($secoes as $i => $secao) {
+        $frente = $frentes->item($i);
+        expect($frente->getAttribute('href'))->toBe($vitrine.'#'.$secao['ancora'])
+            ->and(paginaPublicoTexto($frente))->toContain($secao['rotulo'], $secao['titulo'])
+            ->and($xpath->query('.//li[@data-frente-item]', $frente)->length)->toBe(min(3, count($secao['itens'])));
+    }
+
+    $secao = $xpath->query('//section[@id="cartorio"]')->item(0);
+    // A página por público não mostra preço avulso; o preço por estado fica no detalhe.
+    expect(paginaPublicoTexto($secao))->not->toContain('R$')
+        ->and($xpath->query('.//a[@href="'.$vitrine.'"]', $secao)->length)->toBe(1)
+        ->and($html)->not->toContain('pub-cat__extra');
+});
+
+it('mostra as frentes do cartório só em imobiliárias', function (string $url) {
+    $this->get($url)->assertOk()->assertDontSee('id="cartorio"', false);
+})->with(['/advocacia', '/credito-e-cobranca', '/empresas']);
+
 it('responde 404 fora dos quatro públicos', function () {
     expect(PaginasPublico::SLUGS)->toBe(['advocacia', 'imobiliarias', 'credito-e-cobranca', 'empresas']);
     $this->get('/contabilidade')->assertNotFound();
