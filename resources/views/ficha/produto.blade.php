@@ -55,8 +55,8 @@
                 <h2 id="titulo-demo">Do sinal à escritura</h2>
                 <p class="fi-secao__apoio">Quinze dias de exemplo, com um aviso no meio do caminho.</p>
                 <ol class="fi-caminho fi-caminho--tempo">
-                    @foreach ($pagina['tempo'] as [$dia, $titulo, $texto, $tom])
-                        <li class="fi-tom--{{ $tom }}"><span class="fi-caminho__no">@include('ficha.partials.icone', ['nome' => $tom === 'amarelo' ? 'triangulo' : 'certo'])</span><span class="fi-datilo">{{ $dia }}</span><h3>{{ $titulo }}</h3><p>{{ $texto }}</p></li>
+                    @foreach ($pagina['tempo'] as [$dia, $passoTitulo, $passoTexto, $tom])
+                        <li class="fi-tom--{{ $tom }}"><span class="fi-caminho__no">@include('ficha.partials.icone', ['nome' => $tom === 'amarelo' ? 'triangulo' : 'certo'])</span><span class="fi-datilo">{{ $dia }}</span><h3>{{ $passoTitulo }}</h3><p>{{ $passoTexto }}</p></li>
                     @endforeach
                 </ol>
             @else
@@ -65,8 +65,8 @@
                 <div class="fi-traducao">
                     <div class="fi-par fi-par--topo"><p class="fi-par__doc fi-datilo"><span>{{ $pagina['demo']['cabecalho'][0] }}</span><span>{{ $pagina['demo']['cabecalho'][1] }}</span></p><p class="fi-par__titulo">{{ $pagina['demo']['direita'] }}</p></div>
                     <ul>
-                        @foreach ($pagina['demo']['linhas'] as [$doc, $tom, $titulo, $texto])
-                            <li class="fi-par"><p class="fi-par__doc fi-datilo">{!! PaginaFicha::documento($doc) !!}</p><div class="fi-par__nota fi-tom--{{ $tom }}"><span class="fi-par__icone">@include('ficha.partials.icone', ['nome' => $icones[$tom]])</span><div><h3>{{ $titulo }}</h3><p>{{ $texto }}</p></div></div></li>
+                        @foreach ($pagina['demo']['linhas'] as [$doc, $tom, $notaTitulo, $notaTexto])
+                            <li class="fi-par"><p class="fi-par__doc fi-datilo">{!! PaginaFicha::documento($doc) !!}</p><div class="fi-par__nota fi-tom--{{ $tom }}"><span class="fi-par__icone">@include('ficha.partials.icone', ['nome' => $icones[$tom]])</span><div><h3>{{ $notaTitulo }}</h3><p>{{ $notaTexto }}</p></div></div></li>
                         @endforeach
                     </ul>
                 </div>

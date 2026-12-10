@@ -131,8 +131,8 @@
                                                 <p class="fi-carimbo fi-tom--{{ $folha['tom'] }}"><strong>{{ $folha['carimbo'] }}</strong>{{ $folha['data'] }}</p>
                                             </div>
                                             <ul class="fi-folha__linhas">
-                                                @foreach ($folha['linhas'] as [$tom, $titulo, $texto, $achado])
-                                                    <li class="fi-tom--{{ $tom }}">@include('ficha.partials.icone', ['nome' => EscolhaFicha::ICONE_TOM[$tom]])<span><strong>{{ $titulo }}</strong><span class="fi-folha__texto">{{ $texto }}</span></span><em>{{ $achado }}</em></li>
+                                                @foreach ($folha['linhas'] as [$tom, $linhaTitulo, $linhaTexto, $achado])
+                                                    <li class="fi-tom--{{ $tom }}">@include('ficha.partials.icone', ['nome' => EscolhaFicha::ICONE_TOM[$tom]])<span><strong>{{ $linhaTitulo }}</strong><span class="fi-folha__texto">{{ $linhaTexto }}</span></span><em>{{ $achado }}</em></li>
                                                 @endforeach
                                             </ul>
                                             <p class="fi-folha__caixa fi-tom--{{ $folha['caixa'][0] }}"><strong>{{ $folha['caixa'][1] }}</strong>{{ $folha['caixa'][2] }}</p>

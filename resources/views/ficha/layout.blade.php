@@ -34,7 +34,7 @@
     <meta property="og:image" content="{{ MarcaFicha::url('images/ficha/compartilhar.png') }}?v={{ filemtime(public_path('images/ficha/compartilhar.png')) }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="{{ MarcaFicha::NOME }}: {{ MarcaFicha::LEMA }}">
+    <meta property="og:image:alt" content="{{ MarcaFicha::NOME }}: {{ MarcaFicha::CHAMADA }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="preload" href="{{ MarcaFicha::url('css/fonts/Manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
