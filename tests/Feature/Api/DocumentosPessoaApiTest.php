@@ -4,6 +4,7 @@ use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Api\DocumentosPessoaApi;
 use App\Services\Consultas\FonteRegistry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
@@ -99,4 +100,159 @@ it('o mapa publica o preço por estado e tipo, e null onde não vende', function
 
     catalogoPessoa(array_values(array_diff(chavesPessoaTodas(), ['cndt'])));
     expect(app(DocumentosPessoaApi::class)->mapa()['certidao-trabalhista']['SP'])->toBe(['PF' => null, 'PJ' => null]);
+});
+
+/* Rota: orçar, pedir, acompanhar e baixar. */
+
+/** @return array{0: App\Models\Account, 1: App\Models\User, 2: string} */
+function contaPessoaDoc(): array
+{
+    $owner = App\Models\User::factory()->create(['credits' => 0, 'name' => 'Parceira Fulana Beltrana']);
+    $conta = app(App\Services\Accounts\AccountService::class)->ensureForOwner($owner)->account;
+    liberarApiTeste($owner);
+    $conta->refresh();
+    $texto = app(App\Services\Api\TokenApiService::class)->emitir($conta, $owner, 'Ficha', ['consultas:todas'])['texto'];
+    config(['api.relatorios.contas' => [...config('api.relatorios.contas', []), $conta->id],
+        'api.relatorios.isentas' => [...config('api.relatorios.isentas', []), $conta->id]]);
+
+    return [$conta, $owner, $texto];
+}
+
+function hPessoaDoc(string $t): array
+{
+    return ['Authorization' => 'Bearer '.$t, 'Accept' => 'application/json'];
+}
+
+function corpoPessoaDoc(array $s = []): array
+{
+    return array_replace(['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'uf' => 'SP', 'nascimento' => '1980-05-10'], $s);
+}
+
+/** Lote de consulta de pessoa já aberto, com o que cada fonte deixou. */
+function lotePessoaDoc(App\Models\User $owner, string $doc, array $porChave, array $blocos, array $metas, string $status = App\Models\ConsultaLote::STATUS_CONCLUIDO): App\Models\ConsultaLote
+{
+    $lote = App\Models\ConsultaLote::create(['user_id' => $owner->id, 'status' => $status, 'total_participantes' => 1, 'creditos_cobrados' => 0,
+        'origem' => App\Models\ConsultaLote::ORIGEM_PARCEIRO, 'tab_id' => 'doc-ficha-'.random_int(1, 999999), 'fontes_selecionadas' => array_keys($porChave),
+        'resultado_resumo' => ['documento_parceiro' => ['referencia' => 'ficha-p', 'doc' => $doc, 'pessoa' => true, 'chaves' => array_keys($porChave),
+            'preco' => ['total' => round(array_sum($porChave), 2), 'por_chave' => $porChave]]]]);
+    $cliente = App\Models\Cliente::create(['user_id' => $owner->id, 'tipo_pessoa' => 'PF', 'documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'ativo' => true]);
+    App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'cliente_id' => $cliente->id, 'alvo_tipo' => 'cliente',
+        'resultado_dados' => $blocos + ['_fontes_meta' => $metas], 'status' => App\Models\ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now()]);
+
+    return $lote;
+}
+
+it('orça a consulta de pessoa pelo preço do Gratuito, sem cartório', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $this->postJson('/v1/orcamento/documento/certidao-trabalhista', corpoPessoaDoc(), hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.total', 4.9)->assertJsonPath('data.0.emolumento', 0.0)->assertJsonPath('data.0.piso', 1.0)
+        ->assertJsonPath('data.0.liberado', true)->assertJsonPath('data.0.motivo', null);
+    expect(App\Models\ConsultaLote::count())->toBe(0);
+});
+
+it('consulta sem fonte no ar para o tipo ou o estado não vende', function () {
+    catalogoPessoa(array_values(array_diff(chavesPessoaTodas(), ['cndt'])));
+    [, , $t] = contaPessoaDoc();
+    $this->postJson('/v1/orcamento/documento/certidao-trabalhista', corpoPessoaDoc(), hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.liberado', false)->assertJsonPath('data.0.motivo', 'Esta consulta não está disponível para este CPF ou CNPJ neste estado.');
+});
+
+it('CPF sem nascimento é recusado quando a consulta pede, antes do Pix', function () {
+    Bus::fake();
+    config(['advocacia.requisitos_pf.cndt' => ['birthdate']]);
+    [, , $t] = contaPessoaDoc();
+    $semData = corpoPessoaDoc(['nascimento' => null]);
+
+    $this->postJson('/v1/orcamento/documento/certidao-trabalhista', $semData, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.liberado', false)->assertJsonPath('data.0.motivo', 'Informe a data de nascimento.');
+    $this->postJson('/v1/documentos/certidao-trabalhista', $semData + ['referencia' => 'ficha-1', 'emolumento_max' => 0], hPessoaDoc($t))
+        ->assertStatus(422)->assertJsonPath('errors.0', 'Informe a data de nascimento.');
+    // CNPJ não tem nascimento: a mesma consulta segue.
+    $this->postJson('/v1/orcamento/documento/certidao-trabalhista', corpoPessoaDoc(['documento' => '11222333000181', 'nascimento' => null]), hPessoaDoc($t))
+        ->assertOk()->assertJsonPath('data.0.liberado', true);
+    expect(App\Models\ConsultaLote::count())->toBe(0);
+});
+
+it('pede: lote a R$ 0, sem débito, com as chaves, o nascimento e o preço por chave', function () {
+    Bus::fake();
+    [, $owner, $t] = contaPessoaDoc();
+    $protocolo = $this->postJson('/v1/documentos/certidao-trabalhista', corpoPessoaDoc(['referencia' => 'ficha-1', 'emolumento_max' => 0]), hPessoaDoc($t))
+        ->assertStatus(202)->assertJsonPath('header.price', 0.0)->assertJsonPath('data.0.status', 'processando')->json('data.0.protocolo');
+
+    $lote = App\Models\ConsultaLote::findOrFail((int) $protocolo);
+    expect($lote->origem)->toBe(App\Models\ConsultaLote::ORIGEM_PARCEIRO)->and((float) $lote->creditos_cobrados)->toBe(0.0)
+        ->and($lote->fontes_selecionadas)->toBe(['cndt'])
+        ->and(data_get($lote->resultado_resumo, 'documento_parceiro.pessoa'))->toBeTrue()
+        ->and(data_get($lote->resultado_resumo, 'documento_parceiro.doc'))->toBe('certidao-trabalhista')
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(4.9)
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.por_chave.cndt'))->toBe(4.9)
+        ->and(app(App\Services\SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
+    Bus::assertBatched(fn ($batch) => data_get($batch->jobs->first(), 'alvo.birthdate') === '1980-05-10'
+        && data_get($batch->jobs->first(), 'alvo.uf') === 'SP' && data_get($batch->jobs->first(), 'alvo.cpf') === '11144477735');
+});
+
+it('mesma referência devolve o mesmo protocolo', function () {
+    Bus::fake();
+    [, , $t] = contaPessoaDoc();
+    $corpo = corpoPessoaDoc(['referencia' => 'ficha-7', 'emolumento_max' => 0]);
+    $a = $this->postJson('/v1/documentos/protestos', $corpo, hPessoaDoc($t))->assertStatus(202)->json('data.0.protocolo');
+    $b = $this->postJson('/v1/documentos/protestos', $corpo, hPessoaDoc($t))->assertStatus(202)->json('data.0.protocolo');
+
+    expect($b)->toBe($a)->and(App\Models\ConsultaLote::count())->toBe(1);
+});
+
+it('processando enquanto o lote não fechou', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'certidao-trabalhista', ['cndt' => 4.9], [], [], App\Models\ConsultaLote::STATUS_PROCESSANDO);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'processando')->assertJsonPath('data.0.documento_url', null)->assertJsonPath('data.0.devolvido', 0.0);
+});
+
+it('pronto parcial devolve a parte que falhou e entrega o PDF do lote, sem a conta parceira', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'processos', ['tjmg_eproc_primeiro_grau' => 3.9, 'trf6_eproc_processos' => 3.9],
+        ['tjmg_eproc_primeiro_grau' => ['processos' => [], 'total' => 0]],
+        ['tjmg_eproc_primeiro_grau' => ['status' => 'sucesso'], 'trf6_eproc_processos' => ['status' => 'fatal', 'billable' => false]]);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 3.9)->assertJsonPath('data.0.em_conferencia', false)
+        ->assertJsonPath('data.0.documento_url', "/v1/documentos/{$lote->id}/arquivo");
+    $pdf = $this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($t))->assertOk()->streamedContent();
+    expect($pdf)->toStartWith('%PDF-');
+
+    $arquivo = tempnam(sys_get_temp_dir(), 'pessoa');
+    file_put_contents($arquivo, $pdf);
+    $texto = (string) shell_exec('pdftotext '.escapeshellarg($arquivo).' - 2>/dev/null');
+    expect($texto)->toContain('MARIA DA SILVA')->not->toContain('Parceira Fulana Beltrana');
+    // Gerado uma vez: a segunda leitura não refaz o PDF.
+    expect(data_get($lote->fresh()->resultado_resumo, 'documento_parceiro.arquivo'))->toBe("comprovantes/{$owner->id}/consulta-pessoa-{$lote->id}.pdf");
+});
+
+it('certidão única entrega a própria certidão', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $caminho = "comprovantes/{$owner->id}/cndt.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 cndt');
+    $lote = lotePessoaDoc($owner, 'certidao-trabalhista', ['cndt' => 4.9],
+        ['cndt' => ['comprovante_arquivo' => $caminho, 'status_consulta' => 'NEGATIVA']], ['cndt' => ['status' => 'sucesso']]);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0);
+    expect($this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($t))->assertOk()->streamedContent())->toBe('%PDF-1.4 cndt');
+});
+
+it('nada entregue devolve tudo, sem conferência e sem arquivo', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'processos', ['tjmg_eproc_primeiro_grau' => 3.9, 'trf6_eproc_processos' => 3.9], [],
+        ['tjmg_eproc_primeiro_grau' => ['status' => 'fatal'], 'trf6_eproc_processos' => ['status' => 'fatal']]);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.devolvido', 7.8)->assertJsonPath('data.0.em_conferencia', false)
+        ->assertJsonPath('data.0.motivo', 'As fontes não responderam. O valor volta inteiro.');
+    $this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($t))->assertNotFound();
+});
+
+it('slug fora da lista dá 404 na rota', function () {
+    [, , $t] = contaPessoaDoc();
+    $this->postJson('/v1/orcamento/documento/certidao-qualquer', corpoPessoaDoc(), hPessoaDoc($t))->assertNotFound();
+    $this->postJson('/v1/documentos/certidao-qualquer', corpoPessoaDoc(['referencia' => 'x', 'emolumento_max' => 0]), hPessoaDoc($t))->assertNotFound();
 });
