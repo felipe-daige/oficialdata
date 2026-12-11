@@ -80,8 +80,8 @@
                 <h2 id="titulo-para">Quem fecha negócio de imóvel.</h2>
             </div>
             <ul class="fi-para__lista">
-                @foreach (TopoFicha::publicos() as $k => $publico)
-                    <li><a href="{{ $publico['href'] }}"><span class="fi-para__foto" style="--k: {{ $k }}"><img src="{{ MarcaFicha::url('images/ficha/publicos/'.$publico['imagem'].'.webp') }}?v={{ filemtime(public_path('images/ficha/publicos/'.$publico['imagem'].'.webp')) }}" alt="" width="86" height="86" loading="lazy"></span><strong>{{ $publico['nome'] }}</strong></a></li>
+                @foreach (TopoFicha::publicos() as $publico)
+                    <li><a href="{{ $publico['href'] }}"><span class="fi-para__foto"><img src="{{ MarcaFicha::url('images/ficha/publicos/'.$publico['imagem'].'.webp') }}?v={{ filemtime(public_path('images/ficha/publicos/'.$publico['imagem'].'.webp')) }}" alt="" width="56" height="56" loading="lazy"></span><strong>{{ $publico['nome'] }}</strong></a></li>
                 @endforeach
             </ul>
         </div>
