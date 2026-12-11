@@ -116,8 +116,9 @@ class AreaFichaController extends Controller
         $dados = $request->validate([
             'nome' => 'required|string|min:3|max:120',
             'email' => 'required|email:rfc|max:190',
-            'password' => 'required|string|min:8|max:200|confirmed',
-            'aceite_termos' => 'accepted',
+            // Uma senha só (com Mostrar) e o aceite na frase sobre o botão: o cadastro registra o aceite
+            // dos documentos legais (CompradorFicha::criarConta), como no Google.
+            'password' => 'required|string|min:8|max:200',
         ], self::MENSAGENS);
         $email = mb_strtolower(trim($dados['email']));
 
