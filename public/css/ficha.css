@@ -157,12 +157,8 @@ html[data-theme="dark"] .fi-tema__lua, html:not([data-theme="dark"]) .fi-tema__s
 .fi-datilo { font-family: "Courier Prime", "Courier New", monospace; }
 .fi mark { padding: 2px 3px; background: var(--fi-limao); color: #092518; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
-/* Abertura: grade de planta sobre o verde escuro */
-.fi-hero {
-    color: var(--fi-hero-texto); background-color: var(--fi-hero); overflow-x: clip;
-    background-image: linear-gradient(rgba(250, 253, 250, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(250, 253, 250, .035) 1px, transparent 1px);
-    background-size: 48px 48px;
-}
+/* Faixa verde escura, lisa (o quadriculado saiu em 10/12/2026, revisão do Vinícius) */
+.fi-hero { color: var(--fi-hero-texto); background-color: var(--fi-hero); overflow-x: clip; }
 .fi-hero__grade { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(2rem, 4.5vw, 3.5rem); align-items: center; padding-block: clamp(2.5rem, 5vw, 4rem) clamp(3.25rem, 6.5vw, 5.5rem); }
 .fi-hero h1, .fi-hero h2 { color: inherit; }
 .fi-hero h1 { font-size: clamp(2.4rem, 1.3rem + 3.2vw, 3.75rem); line-height: 1.04; letter-spacing: -.028em; }
@@ -368,7 +364,7 @@ html[data-theme="dark"] .fi-exemplo::before { background: #22382D; }
 
 /* Entrar, criar conta e senha: janela inteira, com o lado escuro no computador */
 .fi-tela { --fi-lado: 600px; --fi-centro: 500px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 100vh; min-height: 100dvh; }
-.fi-tela__lado { display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: 2.5rem max(2.5rem, (100% - var(--fi-lado)) / 2); overflow: hidden; color: var(--fi-hero-texto); background-color: var(--fi-hero); background-image: linear-gradient(rgba(250, 253, 250, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(250, 253, 250, .035) 1px, transparent 1px); background-size: 48px 48px; }
+.fi-tela__lado { display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: 2.5rem max(2.5rem, (100% - var(--fi-lado)) / 2); overflow: hidden; color: var(--fi-hero-texto); background-color: var(--fi-hero); }
 .fi-tela__lado .fi-marca { align-self: flex-start; color: inherit; }
 .fi-tela__lado .fi-logo { height: 40px; }
 .fi-tela__lado h2 { color: inherit; font-size: clamp(2.2rem, 1.2rem + 1.7vw, 3.25rem); line-height: 1.08; }
@@ -914,7 +910,7 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
 
 /* Fechamento: a chave em cima da ficha (imagem IA, 10/12/2026), 3 selos e o botão. */
 .fi-final__grade { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-areas: "texto imagem"; gap: 2rem 4rem; align-items: center; padding-block: clamp(2.5rem, 5vw, 3.5rem); }
-.fi-final__imagem { grid-area: imagem; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 55%; border-radius: 20px; }
+.fi-final__imagem { grid-area: imagem; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 12%; border-radius: 20px; }
 .fi-final__texto { grid-area: texto; display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; }
 .fi-final h2 { font-size: clamp(1.9rem, 1.2rem + 2.4vw, 2.75rem); }
 .fi-final__selos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -936,7 +932,7 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
     .fi-traduz__par { order: 1; }
     .fi-traduz__lado .fi-etiquetas { order: 2; flex-direction: row; }
     .fi-final__grade { grid-template-columns: minmax(0, 1fr); grid-template-areas: "imagem" "texto"; gap: 1.25rem; padding-block: 1.5rem 2rem; }
-    .fi-final__imagem { aspect-ratio: auto; height: 210px; border-radius: 18px; }
+    .fi-final__imagem { aspect-ratio: auto; height: 210px; border-radius: 18px; object-position: 50% 40%; }
 }
 @media (max-width: 760px) {
     .fi-palco { padding: .9rem .9rem 4rem; gap: 1.1rem; }
