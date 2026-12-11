@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ConsentLog;
 use App\Models\FichaPedido;
 use App\Models\MercadoPagoPayment;
 use App\Models\User;
@@ -102,16 +103,19 @@ it('depois de 5 tentativas erradas, nem a senha certa entra por um tempo', funct
 });
 
 it('criar conta guarda a senha, não entra antes de confirmar o e-mail e manda o link', function () {
-    $r = $this->get($this->h.'/criar-conta')->assertOk()->assertSee('name="nome"', false)->assertSee('type="password"', false)->assertSee('name="aceite_termos"', false);
+    // Uma senha só, com Mostrar, e o aceite numa frase sobre o botão (revisão do Vinícius, 10/12/2026).
+    $r = $this->get($this->h.'/criar-conta')->assertOk()->assertSee('name="nome"', false)->assertSee('type="password"', false)
+        ->assertSee('Ao continuar, você aceita os')->assertSee('aria-controls="senha"', false)
+        ->assertDontSee('name="aceite_termos"', false)->assertDontSee('name="password_confirmation"', false);
     expect($r->getContent())->not->toContain('—');
 
-    $this->post($this->h.'/criar-conta', ['nome' => 'Carla Dias', 'email' => 'Carla@Exemplo.com', 'password' => 'segredo123',
-        'password_confirmation' => 'segredo123', 'aceite_termos' => '1'])
+    $this->post($this->h.'/criar-conta', ['nome' => 'Carla Dias', 'email' => 'Carla@Exemplo.com', 'password' => 'segredo123'])
         ->assertRedirect($this->h.'/entrar')->assertSessionHas('status', 'Enviamos um link para carla@exemplo.com. Abra o e-mail para confirmar a conta e entrar.');
 
     $u = User::where('email', 'carla@exemplo.com')->firstOrFail();
     expect($u->origem_cadastro)->toBe('ficha')->and($u->email_verified_at)->toBeNull()->and(Hash::check('segredo123', $u->password))->toBeTrue()
-        ->and($u->ownedAccount()->exists())->toBeTrue();
+        ->and($u->ownedAccount()->exists())->toBeTrue()
+        ->and($u->terms_accepted_at)->not->toBeNull()->and(ConsentLog::where('user_id', $u->id)->count())->toBeGreaterThan(0);
     $this->assertGuest();
 
     $url = areaUltimoLink('carla@exemplo.com', 'confirmar');
@@ -125,9 +129,9 @@ it('criar conta guarda a senha, não entra antes de confirmar o e-mail e manda o
     $this->post($this->h.'/entrar', ['email' => 'carla@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/app/relatorios');
 });
 
-it('criar conta exige nome, senha de 8 letras igual à confirmação e o aceite', function () {
-    $this->post($this->h.'/criar-conta', ['nome' => '', 'email' => 'x', 'password' => 'curta', 'password_confirmation' => 'outra'])
-        ->assertSessionHasErrors(['nome', 'email', 'password', 'aceite_termos']);
+it('criar conta exige nome, e-mail e senha de 8 letras, sem pedir a senha duas vezes nem marcar caixa', function () {
+    $this->post($this->h.'/criar-conta', ['nome' => '', 'email' => 'x', 'password' => 'curta'])
+        ->assertSessionHasErrors(['nome', 'email', 'password'])->assertSessionDoesntHaveErrors(['aceite_termos']);
     expect(User::where('origem_cadastro', 'ficha')->count())->toBe(0);
 });
 

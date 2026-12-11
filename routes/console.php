@@ -105,6 +105,8 @@ Schedule::command('integracoes:sincronizar')->everyFiveMinutes()->withoutOverlap
 Schedule::command('certidoes:verificar-pedidos')->everyThirtySeconds()->withoutOverlapping(10);
 // Cadeia dominial (BETA): pedido R$ 0, orçamento do cartório, prazo e quitação reagendada. Inerte com o portão fechado.
 Schedule::command('onr:conferir-orcamentos')->everyFifteenMinutes()->withoutOverlapping(10);
+// Pedido de cartório pago esperando crédito nosso no ONR: retoma, devolve no prazo e avisa o admin (EsperaCaixaOnr).
+Schedule::command('onr:retomar-espera-caixa')->everyFiveMinutes()->withoutOverlapping(10);
 // Pesquisa qualificada: retoma envio em dúvida, devolve envio que não começou. Roda com o portão fechado também.
 Schedule::command('onr:conferir-qualificadas')->everyTwoMinutes()->withoutOverlapping(10);
 // Certidões por tipo: mesma rede de segurança (envio em dúvida, envio que não começou, cotação sem resposta).

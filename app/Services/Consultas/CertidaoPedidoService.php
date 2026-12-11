@@ -1310,6 +1310,15 @@ class CertidaoPedidoService
         return true;
     }
 
+    /**
+     * Pedido que nunca chegou ao cartório (esperou crédito nosso no ONR e não saiu): falha com estorno e
+     * card terminal, pelo mesmo caminho de qualquer falha. Idempotente: o estorno confere o anterior.
+     */
+    public function devolverSemAto(CertidaoPedido $pedido, string $erro): void
+    {
+        $this->falhar($pedido, $erro);
+    }
+
     private function falhar(CertidaoPedido $pedido, string $erro): void
     {
         $pedido->update([

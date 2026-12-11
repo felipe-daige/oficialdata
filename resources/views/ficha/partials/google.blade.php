@@ -14,9 +14,8 @@
             <input type="hidden" name="credential" value="">
         </form>
         @error('google')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror
-        <p class="fi-google__termos">Ao continuar com o Google, você aceita os <a href="{{ MarcaFicha::urlOficialData('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ MarcaFicha::urlOficialData('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</p>
     </div>
-    <p class="fi-tela__ou"><span>ou com e-mail</span></p>
+    <p class="fi-tela__ou"><span>ou</span></p>
     @push('scripts')
         <script>
             window.fichaGoogle = function () {
@@ -31,10 +30,16 @@
                         form.submit();
                     }
                 });
-                google.accounts.id.renderButton(caixa, {
-                    theme: 'outline', size: 'large', shape: 'rectangular', text: 'continue_with',
-                    logo_alignment: 'center', locale: 'pt-BR', width: Math.min(400, caixa.clientWidth || 400)
-                });
+                // O botão do Google não lê o nosso CSS: no escuro ele vem preto, e redesenha quando o tema troca.
+                var raiz = document.documentElement, desenhar = function () {
+                    caixa.innerHTML = '';
+                    google.accounts.id.renderButton(caixa, {
+                        theme: raiz.dataset.theme === 'dark' ? 'filled_black' : 'outline', size: 'large', shape: 'rectangular',
+                        text: 'continue_with', logo_alignment: 'center', locale: 'pt-BR', width: Math.min(400, caixa.clientWidth || 400)
+                    });
+                };
+                desenhar();
+                new MutationObserver(desenhar).observe(raiz, { attributes: true, attributeFilter: ['data-theme'] });
             };
         </script>
         <script src="https://accounts.google.com/gsi/client" async onload="window.fichaGoogle()"></script>

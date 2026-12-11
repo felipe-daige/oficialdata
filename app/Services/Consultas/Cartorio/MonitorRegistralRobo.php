@@ -50,7 +50,7 @@ class MonitorRegistralRobo
         $ctx = (array) $p->alvo_contexto;
         $valor = round((float) ($ctx['cotacao']['valor'] ?? 0), 2);
         $chave = (string) $p->correlacao['chave_idempotencia'];
-        if (($motivo = app(CaixaOnr::class)->motivoSemCaixa($valor)) !== null) {
+        if (($motivo = CaixaOnr::recusar($valor, 'monitor registral')) !== null) {
             $this->recusar($p, 'caixa do ONR: '.$motivo);
 
             return;
