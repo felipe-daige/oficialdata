@@ -98,7 +98,8 @@ class MotorApi implements MotorRelatorios
         }
         $emolumento = round((float) $p['emolumento'], 2);
 
-        return ['nosso' => $nosso, 'emolumento' => $emolumento, 'total' => round($nosso + $emolumento, 2), 'liberado' => (bool) ($p['liberado'] ?? false)];
+        return ['nosso' => $nosso, 'emolumento' => $emolumento, 'total' => round($nosso + $emolumento, 2), 'liberado' => (bool) ($p['liberado'] ?? false),
+            'motivo' => isset($p['motivo']) ? (string) $p['motivo'] : null];
     }
 
     public function vende(array $pedido, array $preco): bool
@@ -304,6 +305,12 @@ class MotorApi implements MotorRelatorios
 
             return ['certidao/'.$c['chave'], ['uf' => $c['uf'], 'municipio' => $c['municipio'], 'cartorio' => $c['cartorio'], 'pedido_por' => $c['pedido_por'],
                 'campos' => (array) $c['campos'], 'finalidade' => $c['finalidade']] + array_filter(['solicitante' => $pedido['solicitante'] ?? null])];
+        }
+        if ($doc !== null && \App\Services\Api\DocumentosPessoaApi::ehPessoa($doc)) {
+            $p = (array) $pedido['pessoa'];
+
+            return ["documento/{$doc}", ['documento' => $p['documento'], 'nome' => $p['nome'], 'uf' => $pedido['uf']]
+                + array_filter(['nascimento' => $p['nascimento'] ?? null])];
         }
         if ($doc !== null) {
             return ["documento/{$doc}", isset($pedido['pessoa'])

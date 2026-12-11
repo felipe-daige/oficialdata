@@ -77,6 +77,7 @@ class PedidoFichaService
     public function cotar(array $dados, string $produto = 'posso-comprar', ?User $conta = null): array
     {
         $preco = $this->motor->orcar($conta?->accountOwner() ?? new User, $this->pedido($dados, $produto));
+        $this->recusaDaPessoa($produto, $preco);
         // Certidão por tipo: o cartório é cotado pelo robô e o preço chega por `cotacao()`.
         if ($preco['cotando'] ?? false) {
             return $preco;
@@ -118,6 +119,7 @@ class PedidoFichaService
         }
         // Antes da conta e do Pix: depois de pago, o cartório não devolve. O texto da trava fala da
         // conta OficialData e não vai para o público.
+        $this->recusaDaPessoa($produto, $preco);
         if (! $this->motor->vende($pedidoR2, $preco)) {
             throw new RuntimeException(self::RECUSA);
         }
@@ -888,6 +890,20 @@ class PedidoFichaService
                 'pessoa' => ['documento' => Documento::normalizar($texto('pessoa.documento')), 'nome' => $texto('pessoa.nome'),
                     'finalidade' => $texto('pessoa.finalidade')]];
         }
+        if ($doc['campos'] === 'consulta-pessoa') {
+            // Consulta avulsa de pessoa: a fonte do CPF pode pedir o nascimento; ele fica em `pessoa`, que a retenção apaga.
+            $documento = Documento::normalizar($texto('pessoa.documento'));
+            if (! Documento::valido($documento)) {
+                throw new RuntimeException('Confira o CPF ou CNPJ da pessoa.');
+            }
+            $cpf = strlen($documento) === 11;
+            if ($cpf && $texto('pessoa.nascimento') === '') {
+                throw new RuntimeException('Informe a data de nascimento.');
+            }
+
+            return ['tipo' => 'documento', 'documento' => $doc['slug'], 'uf' => strtoupper($texto('uf')),
+                'pessoa' => ['documento' => $documento, 'nome' => $texto('pessoa.nome')] + ($cpf ? ['nascimento' => $texto('pessoa.nascimento')] : [])];
+        }
         if ($doc['campos'] === 'pessoa') {
             return ['tipo' => 'documento', 'documento' => $doc['slug'], 'uf' => strtoupper($texto('uf')),
                 'pessoa' => ['documento' => Documento::normalizar($texto('pessoa.documento')), 'nome' => $texto('pessoa.nome'),
@@ -898,6 +914,19 @@ class PedidoFichaService
                 'municipio' => $texto('imovel.municipio'), 'uf' => strtoupper($texto('imovel.uf'))]];
 
         return $comSolicitante ? $pedido + ['solicitante' => $this->solicitante($dados, $conta)] : $pedido;
+    }
+
+    /**
+     * Consulta de pessoa recusada pela API: o motivo é escrito para o cliente (estado sem fonte para o tipo, nascimento
+     * que falta), ao contrário da trava do cartório, que fala da conta OficialData.
+     *
+     * @throws RuntimeException
+     */
+    private function recusaDaPessoa(string $produto, array $preco): void
+    {
+        if ((DocumentosFicha::doProduto($produto)['campos'] ?? null) === 'consulta-pessoa' && ! ($preco['liberado'] ?? false)) {
+            throw new RuntimeException(filled($preco['motivo'] ?? null) ? (string) $preco['motivo'] : self::RECUSA);
+        }
     }
 
     /** Quem pede: o dono da conta, se ela tem documento; senão o que veio no formulário (logado ou comprador). */
