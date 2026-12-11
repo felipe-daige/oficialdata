@@ -41,6 +41,10 @@ class ConferirEProtocolosCommand extends Command
 
                     return;
                 }
+                // Esperando crédito nosso no ONR não é envio perdido: quem cuida é `onr:retomar-espera-caixa`.
+                if (\App\Services\Consultas\Cartorio\EsperaCaixaOnr::aguardando($p)) {
+                    return;
+                }
                 $quando = $c['reconciliar_em'] ?? $c['confirmado_em'] ?? null;
                 if (! ($c['ep_conferencia_humana'] ?? false) && $quando !== null
                     && Carbon::parse($quando)->addMinutes(($c['ep_fase'] ?? '') === 'preparacao' ? 30 : 0)->isPast()) {

@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\PesquisaPreviaPedido;
+use App\Services\Consultas\Cartorio\EsperaCaixaOnr;
 use App\Services\Rpa\PesquisaPreviaService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -48,6 +49,19 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
     private const ESPERA_MINUTOS = 10;
 
     public function __construct(public int $pedidoId) {}
+
+    /** Prévia esperando crédito além do prazo: encerra sem tocar o portal e avisa. `true` se encerrou. */
+    public static function encerrarSeVencida(PesquisaPreviaPedido $pedido): bool
+    {
+        if (now()->lt(EsperaCaixaOnr::venceEmPrevia($pedido))) {
+            return false;
+        }
+        if (app(PesquisaPreviaService::class)->encerrar($pedido, 'SEM_SALDO', 'O crédito do ONR não cobriu o emolumento a tempo.')) {
+            app(EsperaCaixaOnr::class)->avisarPreviaDevolvida($pedido);
+        }
+
+        return true;
+    }
 
     /** @return list<object> */
     public function middleware(): array
@@ -171,6 +185,21 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
     {
         $pedido->increment('tentativas');
         $pedido->update(['erro' => ['codigo' => $codigo, 'mensagem' => $motivo]]);
+
+        // Sem crédito NOSSO no ONR (EsperaCaixaOnr, 11/12/2026): espera até o prazo, com aviso ao admin,
+        // em vez de parar calada depois de 8 voltas. Vencida, encerra sem tocar o portal (devolução pela
+        // entrega tardia ou pelo relatório).
+        if ($codigo === 'SEM_SALDO' && EsperaCaixaOnr::horas() > 0) {
+            if (self::encerrarSeVencida($pedido)) {
+                return;
+            }
+            if ((int) $pedido->tentativas === 1) {
+                app(EsperaCaixaOnr::class)->avisarEntrada();
+            }
+            self::dispatch($pedido->id)->onQueue('rpa')->delay(now()->addMinutes(EsperaCaixaOnr::RETENTAR_MINUTOS));
+
+            return;
+        }
 
         if ($pedido->tentativas >= self::TENTATIVAS_MAX) {
             Log::warning('Pesquisa Prévia parada: esperou demais para poder protocolar', [

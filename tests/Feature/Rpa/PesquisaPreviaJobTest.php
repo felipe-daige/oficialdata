@@ -201,3 +201,29 @@ it('pedido adiado por saldo passa a vez ao próximo da conta', function () {
         ->and($pedido->estado)->toBe(PesquisaPreviaPedido::ENFILEIRADO);
     Queue::assertPushed(ProcessarPesquisaPreviaRpaJob::class, fn ($job) => $job->pedidoId === $proximo->id);
 });
+
+// Falta de crédito NOSSO no ONR (Felipe, 11/12/2026): a prévia espera até 24 h, com aviso ao admin, em vez de
+// parar calada depois de 8 voltas; vencida, encerra sem tocar o portal (EsperaCaixaOnr).
+it('sem saldo no ONR a prévia espera além de 8 voltas, avisa o admin e encerra no prazo de 24 h', function () {
+    config()->set('rpa.onr.permitir_protocolo', true);
+    config()->set('rpa.onr.cobertura_por_uf.SP.valor', 12.19);
+    config()->set('rpa.onr.espera_caixa_horas', 24);
+    Queue::fake();
+    Http::fake(['rpa:3000/onr/pnb/saldo' => Http::response(['estado' => 'SUCESSO', 'saldo' => 1.00], 200)]);
+    $pedido = pedidoDeTeste(['valor_orcado' => 12.19, 'tentativas' => 9]);
+
+    (new ProcessarPesquisaPreviaRpaJob($pedido->id))->handle(app(PesquisaPreviaService::class));
+
+    expect($pedido->refresh()->estado)->toBe(PesquisaPreviaPedido::ENFILEIRADO)->and($pedido->erro['codigo'])->toBe('SEM_SALDO');
+    Queue::assertPushed(ProcessarPesquisaPreviaRpaJob::class, fn ($j) => $j->pedidoId === $pedido->id);
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), '/onr/pnb/criar'));
+
+    $novo = pedidoDeTeste(['valor_orcado' => 12.19, 'idempotency_key' => 'novo']);
+    (new ProcessarPesquisaPreviaRpaJob($novo->id))->handle(app(PesquisaPreviaService::class));
+    Queue::assertPushed(\App\Jobs\AvisarPortaAdminJob::class, fn ($j) => str_contains(serialize($j), 'pesquisa prévia'));
+
+    $this->travel(25)->hours();
+    (new ProcessarPesquisaPreviaRpaJob($pedido->id))->handle(app(PesquisaPreviaService::class));
+    expect($pedido->refresh()->estado)->toBe(PesquisaPreviaPedido::FALHA)->and($pedido->protocolo)->toBeNull();
+    Queue::assertPushed(\App\Jobs\AvisarPortaAdminJob::class, fn ($j) => str_contains(serialize($j), 'devolvida ao cliente'));
+});

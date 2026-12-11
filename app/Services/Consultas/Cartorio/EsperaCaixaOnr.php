@@ -4,6 +4,7 @@ namespace App\Services\Consultas\Cartorio;
 
 use App\Jobs\AvisarPortaAdminJob;
 use App\Models\CertidaoPedido;
+use App\Models\PesquisaPreviaPedido;
 use App\Services\Provedores\SaldoProvedorService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -54,9 +55,71 @@ class EsperaCaixaOnr
         return match ($chaveFonte) {
             'registradores_matricula', 'registradores_matricula_direta' => (bool) config('consultas.registradores.direta.protocolo.matricula', false),
             'registradores_certidao', 'registradores_certidao_direta' => (bool) config('consultas.registradores.direta.protocolo.certidao', false),
-            // Certidões por tipo (ônus, vintenária...): só existem pelo caminho próprio.
-            default => in_array($chaveFonte, CertidaoRiTipoPedido::tipos(), true),
+            // Pesquisa prévia (e a nacional, que abre um lote de prévia por estado): fila própria, ver
+            // ProcessarPesquisaPreviaRpaJob. Relatório de bens NÃO: monta o PDF sem esperar a prévia.
+            'pesquisa_previa_bens' => true,
+            // Produtos com envio próprio (certidões por tipo, qualificada, monitor, e-Protocolo).
+            default => self::enviavelDoTipo($chaveFonte) !== null,
         };
+    }
+
+    /**
+     * Produtos que confirmam e depois ENVIAM pelo robô (`enviar()` em `preparacao`): estado de envio, quem
+     * envia, quem devolve sem ato (`estornarSemAto`), onde está o valor e o nome que o admin lê.
+     *
+     * @return array{estado: string, fase: string, robo: class-string, pedidos: class-string, valor: string, nome: string}|null
+     */
+    public static function enviavelDoTipo(string $tipo): ?array
+    {
+        if (in_array($tipo, CertidaoRiTipoPedido::tipos(), true)) {
+            return ['estado' => CertidaoRiTipoPedido::ENVIANDO, 'fase' => 'ctipo_fase', 'robo' => CertidaoRiTipoRobo::class,
+                'pedidos' => CertidaoRiTipoPedido::class, 'valor' => 'cotacao.emolumento',
+                'nome' => (string) (\App\Support\Onr\CertidoesRiTipo::produto($tipo)['nome'] ?? 'certidão do imóvel')];
+        }
+
+        return match ($tipo) {
+            PesquisaQualificada::TIPO => ['estado' => PesquisaQualificada::ENVIANDO, 'fase' => 'qualif_fase', 'robo' => PesquisaQualificadaRobo::class,
+                'pedidos' => PesquisaQualificada::class, 'valor' => 'cotacao.total', 'nome' => 'pesquisa qualificada'],
+            MonitorRegistral::TIPO => ['estado' => MonitorRegistral::ENVIANDO, 'fase' => 'mr_fase', 'robo' => MonitorRegistralRobo::class,
+                'pedidos' => MonitorRegistral::class, 'valor' => 'cotacao.valor', 'nome' => 'monitor registral'],
+            EProtocolo::TIPO => ['estado' => EProtocolo::ENVIANDO, 'fase' => 'ep_fase', 'robo' => EProtocoloRobo::class,
+                'pedidos' => EProtocolo::class, 'valor' => 'cotacao.valor', 'nome' => 'e-Protocolo'],
+            default => null,
+        };
+    }
+
+    /** O pedido de produto com envio que está em envio agora (e por isso pode esperar ou ser retomado). */
+    public static function enviavel(CertidaoPedido $p): ?array
+    {
+        $e = self::enviavelDoTipo((string) $p->tipo);
+
+        return $e !== null && $p->estado === $e['estado'] ? $e : null;
+    }
+
+    /**
+     * Para o `enviar()` dos produtos com envio, quando o caixa não cobre: espera (`true`) ou não espera,
+     * porque a espera está desligada ou venceu (`false`: quem chamou avisa a recusa e devolve).
+     */
+    public function esperarOuVencer(CertidaoPedido $p, float $valor): bool
+    {
+        $e = self::enviavelDoTipo((string) $p->tipo);
+        if ($e === null || ! self::cobre((string) $p->tipo)) {
+            return false;
+        }
+        if ($this->esperar($p, $e['nome'], $valor)) {
+            return true;
+        }
+        $this->encerrar($p, 'vencida');
+
+        return false;
+    }
+
+    /** Crédito voltou e o ato vai sair: fecha a espera (reabre com o prazo original se o portal recusar). */
+    public function retomando(CertidaoPedido $p): void
+    {
+        if (self::aguardando($p)) {
+            $this->encerrar($p, 'retomado');
+        }
     }
 
     public static function aguardando(CertidaoPedido $p): bool
@@ -103,13 +166,35 @@ class EsperaCaixaOnr
 
         if ($novo) {
             Log::warning('Cartório: pedido pago esperando crédito no ONR', ['pedido' => $p->id, 'produto' => $produto, 'emolumento' => $emolumento]);
-            if (Cache::add('onr:espera-caixa:aviso-entrada', 1, now()->addMinutes(self::AVISO_ENTRADA_MINUTOS))) {
-                $this->avisarResumo('URGENTE: crédito do ONR não cobre pedido de cartório já pago pelo cliente.');
-                Cache::put('onr:espera-caixa:aviso-periodico', 1, now()->addHours(self::AVISO_PERIODICO_HORAS));
-            }
+            $this->avisarEntrada();
         }
 
         return now()->lt(self::venceEm($p));
+    }
+
+    /** "Começou a faltar": resumo de tudo que espera, no máximo um a cada meia hora. */
+    public function avisarEntrada(): void
+    {
+        if (Cache::add('onr:espera-caixa:aviso-entrada', 1, now()->addMinutes(self::AVISO_ENTRADA_MINUTOS))) {
+            $this->avisarResumo('URGENTE: crédito do ONR não cobre pedido de cartório já pago pelo cliente.');
+            Cache::put('onr:espera-caixa:aviso-periodico', 1, now()->addHours(self::AVISO_PERIODICO_HORAS));
+        }
+    }
+
+    /**
+     * Pesquisas prévias esperando crédito: na fila da conta, sem tocar o portal, recusadas por saldo
+     * (`ProcessarPesquisaPreviaRpaJob`). Vivem em `pesquisa_previa_pedidos`, não em `certidao_pedidos`.
+     */
+    public function previasEsperando()
+    {
+        return PesquisaPreviaPedido::query()
+            ->where('estado', PesquisaPreviaPedido::ENFILEIRADO)->whereNull('protocolo')
+            ->where('erro->codigo', 'SEM_SALDO')->orderBy('id')->get();
+    }
+
+    public static function venceEmPrevia(PesquisaPreviaPedido $p): Carbon
+    {
+        return Carbon::parse($p->created_at)->addHours(max(1, self::horas()));
     }
 
     /** Fim da espera: o ato saiu, ou o pedido foi encerrado. A história fica no pedido. */
@@ -143,18 +228,31 @@ class EsperaCaixaOnr
     public function lembrarSePerto(CertidaoPedido $p): void
     {
         $vence = self::venceEm($p);
-        if ($vence === null || now()->lt($vence->copy()->subHours(self::LEMBRETE_ANTES_HORAS))
-            || ! Cache::add('onr:espera-caixa:lembrete:'.$p->id, 1, now()->addHours(self::horas() + 1))) {
+        if ($vence !== null) {
+            $this->lembrar('cp:'.$p->id, "#{$p->id} ({$this->produto($p)})", (float) ($p->correlacao[self::CHAVE]['emolumento'] ?? 0), $vence);
+        }
+    }
+
+    public function lembrarPreviaSePerto(PesquisaPreviaPedido $p): void
+    {
+        $this->lembrar('pp:'.$p->id, "P{$p->id} (pesquisa prévia {$p->uf})", (float) ($p->valor_orcado ?? 0), self::venceEmPrevia($p));
+    }
+
+    private function lembrar(string $chave, string $rotulo, float $valor, Carbon $vence): void
+    {
+        if (now()->lt($vence->copy()->subHours(self::LEMBRETE_ANTES_HORAS))
+            || ! Cache::add('onr:espera-caixa:lembrete:'.$chave, 1, now()->addHours(self::horas() + 1))) {
             return;
         }
-        $this->admin("URGENTE: pedido de cartório #{$p->id} ({$this->produto($p)}) devolve ao cliente às {$this->hora($vence)} "
-            .'se o crédito do ONR não cobrir o emolumento de '.$this->reais((float) ($p->correlacao[self::CHAVE]['emolumento'] ?? 0)).'.');
+        $this->admin("URGENTE: pedido de cartório {$rotulo} devolve ao cliente às {$this->hora($vence)} "
+            .'se o crédito do ONR não cobrir o emolumento de '.$this->reais($valor).'.');
     }
 
     /** Enquanto alguém espera, o admin ouve de novo a cada 3 h (o varredor chama a cada 15 min). */
     public function lembrarPeriodico(): void
     {
-        if ($this->pendentes()->isEmpty() || ! Cache::add('onr:espera-caixa:aviso-periodico', 1, now()->addHours(self::AVISO_PERIODICO_HORAS))) {
+        if (($this->pendentes()->isEmpty() && $this->previasEsperando()->isEmpty())
+            || ! Cache::add('onr:espera-caixa:aviso-periodico', 1, now()->addHours(self::AVISO_PERIODICO_HORAS))) {
             return;
         }
         $this->avisarResumo('Lembrete: pedidos de cartório pagos seguem esperando crédito no ONR.');
@@ -166,20 +264,27 @@ class EsperaCaixaOnr
             .($motivo ?? 'o crédito do ONR não cobriu o emolumento em '.self::horas().' h').'.');
     }
 
+    public function avisarPreviaDevolvida(PesquisaPreviaPedido $p): void
+    {
+        $this->admin("Pesquisa prévia P{$p->id} ({$p->uf}) devolvida ao cliente: o crédito do ONR não cobriu o emolumento em ".self::horas().' h.');
+    }
+
     private function avisarResumo(string $titulo): void
     {
-        $pendentes = $this->pendentes();
-        if ($pendentes->isEmpty()) {
+        $itens = $this->pendentes()->map(fn (CertidaoPedido $p) => ['rotulo' => "#{$p->id} {$this->produto($p)}",
+            'valor' => (float) ($p->correlacao[self::CHAVE]['emolumento'] ?? 0), 'vence' => self::venceEm($p)])
+            ->concat($this->previasEsperando()->map(fn (PesquisaPreviaPedido $p) => ['rotulo' => "P{$p->id} pesquisa prévia {$p->uf}",
+                'valor' => (float) ($p->valor_orcado ?? 0), 'vence' => self::venceEmPrevia($p)]));
+        if ($itens->isEmpty()) {
             return;
         }
-        $soma = $pendentes->sum(fn (CertidaoPedido $p) => (float) ($p->correlacao[self::CHAVE]['emolumento'] ?? 0));
-        $primeiro = $pendentes->map(fn (CertidaoPedido $p) => self::venceEm($p))->filter()->min();
+        $soma = $itens->sum('valor');
+        $primeiro = $itens->pluck('vence')->filter()->min();
         $situacao = app(SaldoProvedorService::class)->situacao(SaldoProvedorService::RIDIGITAL);
         $credito = isset($situacao['saldo']) ? $this->reais((float) $situacao['saldo']) : 'não lido';
-        $linhas = $pendentes->take(10)->map(fn (CertidaoPedido $p) => "#{$p->id} {$this->produto($p)}: "
-            .$this->reais((float) ($p->correlacao[self::CHAVE]['emolumento'] ?? 0)))->implode("\n");
+        $linhas = $itens->take(10)->map(fn (array $i) => $i['rotulo'].': '.$this->reais($i['valor']))->implode("\n");
 
-        $this->admin($titulo."\n\n".$pendentes->count().' pedido(s), emolumento somado '.$this->reais($soma).'. Crédito no ONR: '.$credito.".\n"
+        $this->admin($titulo."\n\n".$itens->count().' pedido(s), emolumento somado '.$this->reais($soma).'. Crédito no ONR: '.$credito.".\n"
             .$linhas."\n\nComprar créditos até ".($primeiro ? $this->hora($primeiro) : '?').'. O robô tenta de novo a cada '
             .self::RETENTAR_MINUTOS.' min; no prazo, devolve ao cliente.');
     }

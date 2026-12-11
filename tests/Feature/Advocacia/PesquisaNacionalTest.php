@@ -118,7 +118,8 @@ it('recusa sem cobrar nem abrir pedido', function (Closure $ajuste) {
 
         return $d;
     }],
-    'caixa do ONR não cobre' => [function ($u, $d) {
+    'caixa do ONR não cobre, com a espera desligada' => [function ($u, $d) {
+        config(['rpa.onr.espera_caixa_horas' => 0]);
         $caixa = Mockery::mock(CaixaOnr::class);
         $caixa->shouldReceive('motivoSemCaixa')->andReturn(CaixaOnr::MENSAGEM);
         app()->instance(CaixaOnr::class, $caixa);
@@ -126,6 +127,18 @@ it('recusa sem cobrar nem abrir pedido', function (Closure $ajuste) {
         return $d;
     }],
 ]);
+
+// Falta de crédito NOSSO no ONR (Felipe, 11/12/2026): cada estado vira uma pesquisa prévia, que espera o
+// crédito até 24 h (EsperaCaixaOnr). A nacional não recusa mais na confirmação.
+it('sem crédito nosso no ONR a nacional é confirmada e os estados esperam na fila das prévias', function () {
+    $caixa = Mockery::mock(CaixaOnr::class);
+    $caixa->shouldReceive('motivoSemCaixa')->andReturn(CaixaOnr::MENSAGEM);
+    app()->instance(CaixaOnr::class, $caixa);
+    $u = pnDono();
+
+    $p = app(N::class)->confirmar($u, pnDados($u));
+    expect($p->exists)->toBeTrue()->and(pnDebitos($u))->toBeLessThan(0);
+});
 
 it('conferência devolve só o estado sem pagamento provado, uma vez, e fecha quando todos terminam', function () {
     $u = pnDono();

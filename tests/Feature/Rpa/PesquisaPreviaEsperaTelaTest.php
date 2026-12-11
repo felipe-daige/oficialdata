@@ -176,11 +176,11 @@ it('estourou a espera sem nada protocolado: falha estornável', function () {
     [$loteId, $participanteId, $userId] = montarLoteParticipante();
     $user = User::find($userId);
 
-    // Já tentou e foi recusado (saldo do ONR): não está só esperando a vez.
+    // Já tentou e foi recusado (portal em manutenção): não está só esperando a vez.
     $pedido = pedidoDoAlvo($user, $participanteId, [
         'estado' => PesquisaPreviaPedido::ENFILEIRADO,
         'tentativas' => 1,
-        'erro' => ['codigo' => 'SEM_SALDO', 'mensagem' => 'sem saldo'],
+        'erro' => ['codigo' => 'FONTE_EM_MANUTENCAO', 'mensagem' => 'em manutenção'],
     ]);
 
     rodarLote($loteId, $participanteId, $userId);
@@ -191,6 +191,26 @@ it('estourou a espera sem nada protocolado: falha estornável', function () {
 
     // Devolveu ao cliente, saiu da fila: senão o pedido reserva caixa e ainda pode ser pago.
     expect($pedido->refresh()->estado)->toBe(PesquisaPreviaPedido::FALHA);
+});
+
+/**
+ * Sem crédito NOSSO no ONR (Felipe, 11/12/2026): a prévia espera até 24 h, então estourar a espera de tela é
+ * acompanhamento, não devolução (EsperaCaixaOnr). Com a espera desligada, devolve como antes.
+ */
+it('estourou a espera com a prévia esperando crédito nosso no ONR: acompanhamento, sem estorno', function () {
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    $user = User::find($userId);
+    $pedido = pedidoDoAlvo($user, $participanteId, [
+        'estado' => PesquisaPreviaPedido::ENFILEIRADO,
+        'tentativas' => 3,
+        'erro' => ['codigo' => 'SEM_SALDO', 'mensagem' => 'sem saldo'],
+    ]);
+
+    rodarLote($loteId, $participanteId, $userId);
+
+    expect(blocoDoLote($loteId)['status_consulta'] ?? null)->toBe('EM_EMISSAO')
+        ->and((float) Cache::get("consulta_estorno:{$loteId}:participante:{$participanteId}", 0))->toBe(0.0)
+        ->and($pedido->refresh()->estado)->toBe(PesquisaPreviaPedido::ENFILEIRADO);
 });
 
 /**

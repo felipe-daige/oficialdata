@@ -97,15 +97,24 @@ class PesquisaQualificadaRobo
         $total = round((float) ($ctx['cotacao']['total'] ?? 0), 2);
         $chave = (string) $p->correlacao['chave_idempotencia'];
 
-        if (($motivo = CaixaOnr::recusar($total, 'pesquisa qualificada')) !== null) {
-            $this->recusar($p, 'caixa do ONR: '.$motivo);
+        if (($motivo = app(CaixaOnr::class)->motivoSemCaixa($total)) !== null) {
+            // Sem crédito nosso: o pedido pago espera (EsperaCaixaOnr, 11/12/2026); com a espera desligada, recusa.
+            if (! app(EsperaCaixaOnr::class)->esperarOuVencer($p, $total)) {
+                CaixaOnr::avisarRecusa($total, 'pesquisa qualificada');
+                $this->recusar($p, 'caixa do ONR: '.$motivo);
+            }
 
             return;
         }
         $preparo = $this->rpa->riCePreparar($this->imovel($p));
-        if (($preparo['estado'] ?? '') !== 'SUCESSO' || ($preparo['pedido_permitido'] ?? false) !== true
-            || (int) round((float) ($preparo['total'] ?? 0) * 100) !== (int) round($total * 100)
-            || (float) ($preparo['saldo'] ?? -1) < $total) {
+        $preparoOk = ($preparo['estado'] ?? '') === 'SUCESSO' && ($preparo['pedido_permitido'] ?? false) === true
+            && (int) round((float) ($preparo['total'] ?? 0) * 100) === (int) round($total * 100);
+        // O portal leu o nosso crédito abaixo do total: espera em vez de recusar.
+        if ($preparoOk && is_numeric($preparo['saldo'] ?? null) && (float) $preparo['saldo'] < $total
+            && app(EsperaCaixaOnr::class)->esperarOuVencer($p, $total)) {
+            return;
+        }
+        if (! $preparoOk || (float) ($preparo['saldo'] ?? -1) < $total) {
             $this->recusar($p, 'preparo do envio: '.($preparo['estado'] ?? 'sem resposta').' · total '.($preparo['total'] ?? '?')
                 .' x cotado '.$total.' · saldo '.($preparo['saldo'] ?? '?').(($preparo['pedido_permitido'] ?? false) !== true ? ' · portão do robô fechado' : ''));
 
@@ -119,6 +128,7 @@ class PesquisaQualificadaRobo
 
             return;
         }
+        app(EsperaCaixaOnr::class)->retomando($p);
         // Durável ANTES do único HTTP que pode debitar; quem chegar depois desta linha não pede.
         $seguir = DB::transaction(function () use ($p) {
             $t = CertidaoPedido::whereKey($p->id)->lockForUpdate()->first();

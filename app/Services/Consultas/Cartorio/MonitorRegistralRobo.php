@@ -50,11 +50,16 @@ class MonitorRegistralRobo
         $ctx = (array) $p->alvo_contexto;
         $valor = round((float) ($ctx['cotacao']['valor'] ?? 0), 2);
         $chave = (string) $p->correlacao['chave_idempotencia'];
-        if (($motivo = CaixaOnr::recusar($valor, 'monitor registral')) !== null) {
-            $this->recusar($p, 'caixa do ONR: '.$motivo);
+        if (($motivo = app(CaixaOnr::class)->motivoSemCaixa($valor)) !== null) {
+            // Sem crédito nosso: o pedido pago espera (EsperaCaixaOnr, 11/12/2026); com a espera desligada, recusa.
+            if (! app(EsperaCaixaOnr::class)->esperarOuVencer($p, $valor)) {
+                CaixaOnr::avisarRecusa($valor, 'monitor registral');
+                $this->recusar($p, 'caixa do ONR: '.$motivo);
+            }
 
             return;
         }
+        app(EsperaCaixaOnr::class)->retomando($p);
         // Durável ANTES do único HTTP que pode debitar; quem chegar depois desta linha não pede.
         $seguir = DB::transaction(function () use ($p) {
             $t = CertidaoPedido::whereKey($p->id)->lockForUpdate()->first();

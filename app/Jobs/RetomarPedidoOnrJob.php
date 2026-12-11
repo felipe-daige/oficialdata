@@ -5,8 +5,6 @@ namespace App\Jobs;
 use App\Models\CertidaoPedido;
 use App\Services\Consultas\Cartorio\CaixaOnr;
 use App\Services\Consultas\Cartorio\CertidaoOnrPedidoService;
-use App\Services\Consultas\Cartorio\CertidaoRiTipoPedido;
-use App\Services\Consultas\Cartorio\CertidaoRiTipoRobo;
 use App\Services\Consultas\Cartorio\EsperaCaixaOnr;
 use App\Services\Consultas\Cartorio\MatriculaOnrPedidoService;
 use App\Services\Consultas\CertidaoPedidoService;
@@ -47,8 +45,8 @@ class RetomarPedidoOnrJob implements ShouldQueue
         if (! $p || $p->estado === CertidaoPedido::FALHOU || ! EsperaCaixaOnr::aguardando($p)) {
             return;
         }
-        if (self::ehCertidaoPorTipo($p)) {
-            $this->retomarPorTipo($p, $espera, $caixa);
+        if (($enviavel = EsperaCaixaOnr::enviavel($p)) !== null) {
+            $this->retomarEnviavel($p, $enviavel, $espera, $caixa);
 
             return;
         }
@@ -99,29 +97,29 @@ class RetomarPedidoOnrJob implements ShouldQueue
         // Sem protocolo: ato ambíguo, que a reconciliação do próprio serviço confere e ativa.
     }
 
-    public static function ehCertidaoPorTipo(CertidaoPedido $p): bool
+    /**
+     * Produto com envio (certidão por tipo, qualificada, monitor, e-Protocolo): o próprio `enviar()` confere
+     * o caixa, faz o ato ou reabre a espera; vencida, devolve sem ato pelo serviço do produto.
+     *
+     * @param  array{estado: string, fase: string, robo: class-string, pedidos: class-string, valor: string, nome: string}  $e
+     */
+    private function retomarEnviavel(CertidaoPedido $p, array $e, EsperaCaixaOnr $espera, CaixaOnr $caixa): void
     {
-        return in_array((string) $p->tipo, CertidaoRiTipoPedido::tipos(), true) && $p->estado === CertidaoRiTipoPedido::ENVIANDO;
-    }
-
-    /** Certidão por tipo: o próprio `enviar()` confere o caixa, faz o ato ou reabre a espera. */
-    private function retomarPorTipo(CertidaoPedido $p, EsperaCaixaOnr $espera, CaixaOnr $caixa): void
-    {
-        $emolumento = (float) ($p->alvo_contexto['cotacao']['emolumento'] ?? 0);
+        $valor = (float) data_get($p->alvo_contexto, $e['valor'], 0);
         if (now()->gte(EsperaCaixaOnr::venceEm($p))) {
             $espera->encerrar($p, 'vencida');
-            if (app(CertidaoRiTipoPedido::class)->estornarSemAto($p, 'o crédito do ONR não cobriu a tempo')) {
+            if (app($e['pedidos'])->estornarSemAto($p, 'o crédito do ONR não cobriu a tempo')) {
                 $espera->avisarDevolvido($p);
             }
 
             return;
         }
-        if ($caixa->motivoSemCaixa($emolumento) !== null) {
-            $espera->esperar($p, (string) ($p->correlacao[EsperaCaixaOnr::CHAVE]['produto'] ?? $p->tipo), $emolumento);
+        if ($caixa->motivoSemCaixa($valor) !== null) {
+            $espera->esperar($p, $e['nome'], $valor);
 
             return;
         }
-        app(CertidaoRiTipoRobo::class)->enviar($p);
+        app($e['robo'])->enviar($p);
     }
 
     public static function servico(CertidaoPedido $p): MatriculaOnrPedidoService|CertidaoOnrPedidoService|null
