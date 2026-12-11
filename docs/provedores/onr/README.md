@@ -142,6 +142,25 @@ continuam aplicáveis. A emissão pelo cartório segue seu prazo em horas úteis
   `NAO_AUTORIZADO` antes de qualquer passo. Provado em produção: token real sem autorização é
   recusado nas 4 rotas; autorização do lote 989 passa o portão e para em `PEDIDO_INVALIDO` (R$ 0).
 
+## Sem crédito nosso no ONR: espera, não recusa (10/12/2026)
+
+Decisão do Felipe (10/12/2026), que substitui a recusa antes do clique de 25/09/2026 (`CaixaOnr`) nos
+produtos de matrícula: o cliente compra e paga normalmente, o pedido fica de pé e o card diz só que foi
+recebido. Contrato em `EsperaCaixaOnr` (`rpa.onr.espera_caixa_horas`, 24 h; 0 volta à recusa).
+
+- [x] Visualização de matrícula, certidão de inteiro teor e certidões por tipo (ônus, vintenária...):
+  falta de caixa (leitura do `CaixaOnr`, preparo com saldo abaixo do emolumento, `SEM_SALDO`/`CREDITO_INDISPONIVEL`
+  do robô antes do ato) deixa a intenção em `aguardando_caixa`, fora das conciliações e da etapa 2.
+  O lote fecha "em emissão" com o valor retido.
+- [x] `onr:retomar-espera-caixa` a cada 5 min → `RetomarPedidoOnrJob` (vez a cada 15 min): leitura grátis
+  do caixa; cobriu, o ato sai pelo mesmo `executar()`/`enviar()` e o protocolo entra na etapa 2. Recusa
+  por saldo de novo reabre a MESMA espera (prazo original). Passadas 24 h, falha com estorno.
+- [x] Avisos ao admin (WhatsApp, `AvisarPortaAdminJob`): resumo ao começar (no máximo 1 a cada 30 min),
+  lembrete a cada 3 h enquanto houver espera, 2 h antes de cada devolução e na devolução.
+- [x] Produtos que ainda recusam (pesquisa prévia, nacional, qualificada, monitor, e-Protocolo,
+  relatórios): a recusa agora avisa o admin (`CaixaOnr::recusar`, 1 por produto a cada 30 min).
+- [ ] Fase 2: espera também nesses produtos.
+
 ## Gasto no caixa sem cliente — vigia de 20/10/2026
 
 - [x] `onr:vigiar-caixa` a cada 10 min (`VigiaCaixaOnr`): saldo lido no portal (`SaldoOnr::noPortal`,
@@ -580,6 +599,7 @@ têm a mesma proteção.
 - 2026-12-01 — [x] Pesquisa qualificada (`/CE/`): o "Prosseguir" do CPF/CNPJ é o ato pago, sem tela de confirmação; passos 1 a 3 são R$ 0, com total por cartório; reCAPTCHA v2 no passo 4; "nada consta" na hora. Lido no código público, R$ 0. [Detalhe](f4-f5-multi-uf-e-qualificada.md#como-o-formulário-cobra-medido-em-01122026-r-0-sem-login)
 - 2026-11-26 — [x] Certidão de inteiro teor verdadeira retida como "documento provisório": pedido #164 (1º RI de Valinhos/SP, 8,9 MB, 6 páginas "Microsoft: Print To PDF"). O cartório emitiu às 11h44 BRT, o robô achou a prova (`com_prova: true`), mas `App\Support\Pdf\TextoPdf::de()` usava `preg_match_all` lazy sobre o arquivo inteiro, que estourou o `pcre.backtrack_limit` e devolveu `false`: nenhum stream inflado, código "ausente". Ficou 15 min baixando a cada ~50 s, até `certidoes:entregar-manual --sem-codigo` às 12h03 (código `A3K6Q-…` confirmado no validador do ONR antes). Varredura trocada por `strpos`; teste `tests/Unit/Support/TextoPdfPdfGrandeTest.php`.
 - 2026-11-24 — [x] PDF da Pesquisa Prévia lista no máximo 300 matrículas (`ComprovanteArquivador::PESQUISA_PREVIA_LINHAS_PDF`) e avisa o total. Tela e PDF do lote também escrevem as primeiras 300 (`ResultadoDetalhePresenter::PREVIA_LINHAS_EXIBIDAS`) e a lista inteira sai na planilha (`?planilha=1` na rota de comprovante); bloco e API seguem completos. Lote #1174 (SABESP/SP, 1.810 matrículas): dompdf estourou 256 MB (fatal, fora do `catch`), a entrega tardia matou worker 9 vezes (3 em cada) e o card ficou em "Em andamento" com o ONR já respondido. Medido: 200 linhas 64 MB, 400 linhas 110 MB, 800 estoura.
+- 2026-12-10 — [x] Sem crédito nosso no ONR, matrícula, inteiro teor e certidões por tipo esperam até 24 h em vez de recusar, com aviso ao admin; recusas restantes também avisam. [Seção](#sem-crédito-nosso-no-onr-espera-não-recusa-10122026)
 - 2026-12-10 — [ ] Cadeia dominial, 1º pedido real (#181, Limeira): carrinho cego por filtro da sessão, lote em `erro` aos 20 min, ausente da trilha do admin e aviso com a taxa separada; corrigidos em PR, robô depende da release do `rpa-onr`. [Log](cadeia-dominial.md#log).
 - 2026-11-24 — [x] Cadeia dominial (tipo 18, BETA) NO AR para todos: robô `rpa-20261124-onr-a-amd64`, portões ligados, provas R$ 0; quitação real ainda não homologada (1º cliente). [Desenho e log](cadeia-dominial.md).
 - 2026-11-21 — [x] Visualização: > 7 caracteres = CNM no ONR (medido); matrícula normalizada para o robô e 8+ dígitos recusados na entrada (`MatriculaVm`).

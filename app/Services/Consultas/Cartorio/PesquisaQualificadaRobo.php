@@ -97,7 +97,7 @@ class PesquisaQualificadaRobo
         $total = round((float) ($ctx['cotacao']['total'] ?? 0), 2);
         $chave = (string) $p->correlacao['chave_idempotencia'];
 
-        if (($motivo = app(CaixaOnr::class)->motivoSemCaixa($total)) !== null) {
+        if (($motivo = CaixaOnr::recusar($total, 'pesquisa qualificada')) !== null) {
             $this->recusar($p, 'caixa do ONR: '.$motivo);
 
             return;

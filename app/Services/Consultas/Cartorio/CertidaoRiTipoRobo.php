@@ -108,7 +108,11 @@ class CertidaoRiTipoRobo
         $chave = (string) $p->correlacao['chave_idempotencia'];
 
         if (($motivo = app(CaixaOnr::class)->motivoSemCaixa($emolumento)) !== null) {
-            $this->recusar($p, 'caixa do ONR: '.$motivo);
+            // Sem crédito nosso: o pedido pago espera (EsperaCaixaOnr, 10/12/2026); com a espera desligada, recusa.
+            if (! $this->esperarCaixa($p, $emolumento)) {
+                CaixaOnr::avisarRecusa($emolumento, (string) (CertidoesRiTipo::produto((string) $p->tipo)['nome'] ?? 'certidão do imóvel'));
+                $this->recusar($p, 'caixa do ONR: '.$motivo);
+            }
 
             return;
         }
@@ -117,14 +121,22 @@ class CertidaoRiTipoRobo
         if (($p->fresh()->correlacao['ctipo_fase'] ?? '') !== 'preparacao') {
             return;
         }
-        if (($preparo['estado'] ?? '') !== 'SUCESSO' || ($preparo['pedido_permitido'] ?? false) !== true || ($preparo['modo'] ?? '') !== 'tabelado'
-            || (int) round((float) ($preparo['emolumento'] ?? 0) * 100) !== (int) round($emolumento * 100)
-            || (float) ($preparo['saldo'] ?? -1) < $emolumento) {
+        $preparoOk = ($preparo['estado'] ?? '') === 'SUCESSO' && ($preparo['pedido_permitido'] ?? false) === true && ($preparo['modo'] ?? '') === 'tabelado'
+            && (int) round((float) ($preparo['emolumento'] ?? 0) * 100) === (int) round($emolumento * 100);
+        // O portal leu o nosso crédito abaixo do emolumento: espera em vez de recusar.
+        if ($preparoOk && is_numeric($preparo['saldo'] ?? null) && (float) $preparo['saldo'] < $emolumento && $this->esperarCaixa($p, $emolumento)) {
+            return;
+        }
+        if (! $preparoOk || (float) ($preparo['saldo'] ?? -1) < $emolumento) {
             $this->recusar($p, 'preparo do envio: '.($preparo['estado'] ?? 'sem resposta').' · modo '.($preparo['modo'] ?? '?')
                 .' · emolumento '.($preparo['emolumento'] ?? '?').' x cotado '.$emolumento.' · saldo '.($preparo['saldo'] ?? '?')
                 .(($preparo['pedido_permitido'] ?? false) !== true ? ' · portão do robô fechado' : ''));
 
             return;
+        }
+        // Crédito voltou: a espera acaba aqui; se o portal recusar por saldo, ela reabre com o prazo original.
+        if (EsperaCaixaOnr::aguardando($p)) {
+            app(EsperaCaixaOnr::class)->encerrar($p, 'retomado');
         }
         // Durável ANTES do único HTTP que pode debitar; quem chegar depois desta linha não pede.
         $seguir = DB::transaction(function () use ($p) {
@@ -271,6 +283,21 @@ class CertidaoRiTipoRobo
         if ($seDuvida !== null) {
             $this->avisar($p, $seDuvida, $estado !== '' ? $estado : 'sem resposta');
         }
+
+        return false;
+    }
+
+    /** `false` quando não espera: espera desligada ou prazo vencido (quem chamou recusa e devolve). */
+    private function esperarCaixa(CertidaoPedido $p, float $emolumento): bool
+    {
+        if (! EsperaCaixaOnr::cobre((string) $p->tipo)) {
+            return false;
+        }
+        $nome = (string) (CertidoesRiTipo::produto((string) $p->tipo)['nome'] ?? 'certidão do imóvel');
+        if (app(EsperaCaixaOnr::class)->esperar($p, $nome, $emolumento)) {
+            return true;
+        }
+        app(EsperaCaixaOnr::class)->encerrar($p, 'vencida');
 
         return false;
     }

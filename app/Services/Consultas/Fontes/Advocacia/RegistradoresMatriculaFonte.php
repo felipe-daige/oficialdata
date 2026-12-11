@@ -589,6 +589,12 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
     {
         $numero = trim((string) ($data['numero_pedido'] ?? ''));
 
+        // Pedido pago esperando crédito nosso no ONR (EsperaCaixaOnr): ainda sem protocolo, mas com
+        // intenção gravada, que o robô retoma. Não é pedido cego.
+        if ($numero === '' && ($data['_aguardando_caixa'] ?? false) === true && isset($data['_pedido_vm_id'])) {
+            return ['aguardando_caixa' => true, '_pedido_vm_id' => (int) $data['_pedido_vm_id']];
+        }
+
         // Sem protocolo não há etapa 2 possível — e, pior, não haveria como saber se o emolumento
         // foi pago. Devolver vazio faz o motor tratar como falha em vez de abrir pedido cego.
         return $numero === '' ? [] : ['numero_pedido' => $numero];
@@ -652,6 +658,10 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
     {
         $protocolo = trim((string) ($raw['data'][0]['numero_pedido'] ?? ''));
 
+        if ($status === 'sucesso' && $protocolo === '' && ($raw['data'][0]['_aguardando_caixa'] ?? false) === true) {
+            return [$this->chave() => self::blocoAguardandoCaixa('A matrícula')];
+        }
+
         if ($status !== 'sucesso' || $protocolo === '') {
             return parent::normalizar($raw, $status);
         }
@@ -665,6 +675,22 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
                 .'Não é preciso pedir de novo: um segundo pedido da mesma matrícula é recusado pelo '
                 .'cartório. Se a entrega falhar, o valor volta integralmente para o seu saldo.',
         ]];
+    }
+
+    /**
+     * Pedido pago esperando crédito nosso no ONR. O cliente não lê sobre o nosso crédito (decisão de
+     * 25/09/2026, mantida em 10/12): só que o pedido foi recebido e que o valor volta se não sair.
+     */
+    public static function blocoAguardandoCaixa(string $documento): array
+    {
+        return [
+            'status_consulta' => 'EM_EMISSAO',
+            'identificadores' => [],
+            'consultado_em' => now()->toIso8601String(),
+            'mensagem' => 'Pedido recebido e na fila do cartório. '.$documento.' aparece aqui assim que '
+                .'o cartório liberar o documento. Não é preciso pedir de novo. Se a entrega falhar, o valor '
+                .'volta integralmente para o seu saldo.',
+        ];
     }
 
     protected function mapearSucesso(array $data): array
@@ -759,12 +785,15 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
             return $this->motivoBloqueio($vigente);
         }
 
-        // Caixa do ONR abaixo do emolumento cotado: recusa antes de cobrar (decisão de 2026-09-25).
+        // Caixa do ONR abaixo do emolumento cotado: o pedido espera o crédito (10/12/2026, EsperaCaixaOnr).
+        // Com a espera desligada, recusa antes de cobrar (decisão de 2026-09-25).
+        if (\App\Services\Consultas\Cartorio\EsperaCaixaOnr::cobre($this->chave())) {
+            return null;
+        }
         // A cotação vem do cache de 7 dias aquecido pela tela; `null` (sem cotação) não bloqueia.
         $emolumento = $this->contextoPedido($alvo)['preco']['emolumento'] ?? null;
 
-        return app(\App\Services\Consultas\Cartorio\CaixaOnr::class)
-            ->motivoSemCaixa($emolumento === null ? null : (float) $emolumento);
+        return \App\Services\Consultas\Cartorio\CaixaOnr::recusar($emolumento === null ? null : (float) $emolumento, 'visualização de matrícula');
     }
 
     /** Pedido vigente deste imóvel na nossa conta PJ, ou `null` se a venda está livre. */

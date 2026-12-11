@@ -132,7 +132,7 @@ class PesquisaNacional
         sort($ufs);
         $total = self::total($precos, $ufs);
         $emolumentos = round(array_sum(array_map(fn ($uf) => (float) config('rpa.onr.cobertura_por_uf.'.$uf.'.valor', 0), $ufs)), 2);
-        $motivo = app(CaixaOnr::class)->motivoSemCaixa($emolumentos);
+        $motivo = CaixaOnr::recusar($emolumentos, 'pesquisa nacional de bens');
         $this->exigir($motivo === null, (string) $motivo);
         $nome = trim((string) ($dados['nome'] ?? ''));
         $nome = $nome !== '' ? Str::limit($nome, 150, '') : null;
