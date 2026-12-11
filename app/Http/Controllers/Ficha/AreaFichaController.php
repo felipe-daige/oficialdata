@@ -40,7 +40,7 @@ class AreaFichaController extends Controller
             return redirect()->to(MarcaFicha::url('/app/relatorios'));
         }
 
-        return $this->tela('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME]);
+        return $this->telaComGoogle('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME]);
     }
 
     public function entrarComSenha(Request $request): RedirectResponse
@@ -106,7 +106,7 @@ class AreaFichaController extends Controller
             return redirect()->to(MarcaFicha::url('/app/relatorios'));
         }
 
-        return $this->tela('ficha.criar-conta', ['titulo' => 'Criar conta | '.MarcaFicha::NOME]);
+        return $this->telaComGoogle('ficha.criar-conta', ['titulo' => 'Criar conta | '.MarcaFicha::NOME]);
     }
 
     /** A resposta é a mesma com e-mail novo ou que já existe: a tela não diz quem tem conta. */
@@ -214,7 +214,7 @@ class AreaFichaController extends Controller
 
     private function linkInvalido(): Response
     {
-        return $this->tela('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME,
+        return $this->telaComGoogle('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME,
             'erroLink' => 'Este link já foi usado ou venceu. Entre com o seu e-mail e a senha: se o e-mail ainda não estiver confirmado, enviamos outro link.']);
     }
 
@@ -359,6 +359,19 @@ class AreaFichaController extends Controller
         $resposta = response()->view($view, $dados + ['descricao' => 'Área do cliente da Ficha do Imóvel.', 'canonical' => MarcaFicha::url('/'), 'privado' => true]);
         $resposta->headers->set('Cache-Control', 'no-store, private');
         $resposta->headers->set('Referrer-Policy', 'no-referrer');
+
+        return $resposta;
+    }
+
+    /**
+     * Telas com o botão do Google. Com `no-referrer` o navegador não diz ao Google de que site vem o
+     * pedido e ele recusa ("origin is not allowed"). `strict-origin-when-cross-origin` manda para
+     * fora só a origem, nunca o caminho: o link vencido de `linkInvalido` não vaza.
+     */
+    private function telaComGoogle(string $view, array $dados): Response
+    {
+        $resposta = $this->tela($view, $dados);
+        $resposta->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
         return $resposta;
     }
