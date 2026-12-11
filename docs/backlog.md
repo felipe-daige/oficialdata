@@ -2384,3 +2384,4 @@ tags: [backlog]
 
 - [x] 10/12/2026: início da Ficha do Imóvel com menos texto, seção por seção (palco animado, públicos em imagem, cartões, ícones, mini telas); detalhe em [Ficha](produtos/ficha-do-imovel.md).
 - [x] 10/12/2026: área do cliente da Ficha (Meus pedidos, pedido aberto, Plano, Histórico, Certidões) no mesmo visual do início; detalhe em [Ficha](produtos/ficha-do-imovel.md).
+- [x] 11/12/2026: Ficha: cada ficha diz o que confere no CPF/CNPJ, na página do produto e nos cartões (entrega 1 da ficha da pessoa); detalhe em [Ficha](produtos/ficha-do-imovel.md).

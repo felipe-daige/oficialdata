@@ -628,7 +628,7 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-cpf summary:focus-visible { outline: 2px solid var(--fi-carimbo); outline-offset: 2px; border-radius: 6px; }
 .fi-cpf__corpo { padding: 0 0 .75rem; }
 .fi-cpf__quem { margin: .5rem 0 .25rem; font-size: .875rem; font-weight: 700; color: var(--fi-tinta); }
-.fi-cpf__itens { margin: 0; padding-left: 1.1rem; font-size: .875rem; line-height: 1.5; color: var(--fi-tinta-suave); overflow-wrap: anywhere; }
+.fi-cpf__itens { margin: 0; padding-left: 1.1rem; list-style: disc; font-size: .875rem; line-height: 1.5; color: var(--fi-tinta-suave); overflow-wrap: anywhere; }
 .fi-cpf__corpo .fi-cpf__nota { margin-top: .6rem; }
 .fi-maos { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; }
 .fi-maos > div:first-child { flex: 1 1 26rem; min-width: 0; }
