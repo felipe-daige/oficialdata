@@ -54,8 +54,6 @@ class UsoContas
             'investigacoes' => 'Investigações criadas',
             'relatorio_pedidos' => 'Relatórios pedidos',
             'matricula_leituras' => 'Leituras de matrícula pedidas',
-            'efd_importacoes' => 'Importações EFD',
-            'xml_importacoes' => 'Importações XML',
             'calculos_atualizacao' => 'Cálculos de atualização salvos',
             'calculos_custo_processo' => 'Cálculos de custo salvos',
         ] as $tabela => $rotulo) {

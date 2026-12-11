@@ -7,14 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Alerta;
 use App\Models\Cliente;
 use App\Models\ConsultaResultado;
-use App\Models\EfdImportacao;
 use App\Models\Participante;
 use App\Models\SaldoTransacao;
 use App\Services\AlertaCentralService;
-use App\Services\Clientes\MovimentoClienteUnificadoQuery;
 use App\Services\Consultas\PerfilConsultaHistoricoService;
 use App\Services\Consultas\ResultadoDetalhePresenter;
-use App\Services\NotaFiscalService;
 use App\Services\Perfis\PerfilExecutivoService;
 use App\Services\PricingCatalogService;
 use App\Support\AccountContext;
@@ -33,13 +30,11 @@ class DashboardController extends Controller
     use RespondeAjax;
 
     public function __construct(
-        protected NotaFiscalService $notaFiscalService,
         protected AlertaCentralService $alertaCentralService,
         protected PricingCatalogService $pricingCatalogService,
         protected ResultadoDetalhePresenter $detalhePresenter,
         protected PerfilConsultaHistoricoService $perfilConsultaHistorico,
         protected \App\Services\GuiaAlertaService $guiaAlertaService,
-        protected \App\Services\Efd\ConsolidadoFiscalService $consolidadoFiscal,
         protected PerfilExecutivoService $perfilExecutivo,
         protected \App\Services\Financeiro\ExtratoConsumoService $extratoConsumo = new \App\Services\Financeiro\ExtratoConsumoService,
         protected \App\Services\Financeiro\FaixaComercialService $faixaComercial = new \App\Services\Financeiro\FaixaComercialService,
@@ -228,7 +223,6 @@ class DashboardController extends Controller
         $regime = trim($request->string('regime')->toString());
         $situacao = trim($request->string('situacao')->toString());
         $uf = trim($request->string('uf')->toString());
-        $importacao = trim($request->string('importacao')->toString());
 
         // Regularidade / status de consulta — derivados da última consulta do
         // participante de mesmo documento (whitelist; valor inválido é ignorado).
@@ -238,8 +232,7 @@ class DashboardController extends Controller
         $stValida = ['nunca', 'desatualizada', 'recente'];
         $statusConsulta = in_array($request->string('status_consulta')->toString(), $stValida, true)
             ? $request->string('status_consulta')->toString() : null;
-        $ordem = in_array($request->get('ordem'), ['movimentacao', 'nome', 'recentes'], true)
-            ? $request->get('ordem') : 'recentes';
+        $ordem = $request->get('ordem') === 'nome' ? 'nome' : 'recentes';
 
         // Mapa documento(normalizado) → regularidade / última consulta, para os dois
         // filtros acima. Só monta quando algum deles é usado.
@@ -248,11 +241,7 @@ class DashboardController extends Controller
             ? $resumoService->mapaRegularidadeCliente($userId)
             : ['consultados' => [], 'porRegularidade' => [], 'ultimaPorDoc' => []];
 
-        $baseQuery = Cliente::where('user_id', $userId)
-            ->when($importacao !== '', fn ($query) => $query->whereIn(
-                'id',
-                EfdImportacao::where('user_id', $userId)->where('id', $importacao)->select('cliente_id')
-            ));
+        $baseQuery = Cliente::where('user_id', $userId);
 
         $clientes = (clone $baseQuery)
             ->withCount('participantes')
@@ -270,47 +259,17 @@ class DashboardController extends Controller
             ->when($regularidade !== null || $statusConsulta !== null, fn ($query) => $resumoService
                 ->aplicarFiltroRegularidadeCliente($query, $regularidade, $statusConsulta, $mapaRegularidade));
 
-        // Notas unificadas EFD+XML por empresa, DEDUPLICADAS por chave de acesso: a mesma
-        // nota costuma existir nas duas origens (importada por XML e depois via SPED, ou
-        // vice-versa) — em prod 10/10 notas XML eram duplicatas do EFD. EFD (fiscal, não
-        // cancelada) vence; XML só entra quando a chave não está no EFD do usuário.
-        // Fonte única de movimentação por cliente (EFD fiscal + XML dedup por chave, EFD vence).
-        $notasUnificadas = fn () => MovimentoClienteUnificadoQuery::base($userId);
-
         // Busca depois dos filtros (o fallback aproximado olha o resultado filtrado) e antes
         // da ordem da tela: com nome digitado, o melhor casamento vem primeiro. O filtro antigo
         // fazia `documento LIKE '%%'` quando a busca era texto — casava todo mundo.
         $clientes = BuscaAlvos::filtrarLista($clientes, $busca, BuscaAlvos::COLUNAS_LISTA_CLIENTE);
 
-        // Últimos cadastrados primeiro; movimentação permanece como ordenação opcional.
-        // O ID desempata cadastros criados no mesmo instante.
-        match ($ordem) {
-            'nome' => $clientes = $clientes->orderByRaw("COALESCE(razao_social, nome, '') asc"),
-            'recentes' => $clientes = $clientes->orderBy('created_at', 'desc')->orderBy('clientes.id', 'desc'),
-            default => $clientes = $clientes
-                ->leftJoinSub(
-                    \Illuminate\Support\Facades\DB::query()->fromSub($notasUnificadas(), 'n')
-                        ->groupBy('cliente_id')
-                        ->selectRaw('cliente_id, SUM(valor_total) as valor'),
-                    'mov', 'mov.cliente_id', '=', 'clientes.id'
-                )
-                // select() zera as colunas do withCount lá de cima — re-aplica depois.
-                ->select('clientes.*')
-                ->withCount('participantes')
-                ->orderByRaw('COALESCE(mov.valor, 0) desc')
-                ->orderByRaw("COALESCE(razao_social, nome, '') asc"),
-        };
+        // Últimos cadastrados primeiro. O ID desempata cadastros criados no mesmo instante.
+        $clientes = $ordem === 'nome'
+            ? $clientes->orderByRaw("COALESCE(razao_social, nome, '') asc")
+            : $clientes->orderBy('created_at', 'desc')->orderBy('clientes.id', 'desc');
 
         $clientes = $clientes->paginate(20)->withQueryString();
-
-        // Movimentação por empresa (entradas × saídas + última emissão) — só das
-        // empresas da página (1 query agregada sobre o union deduplicado).
-        $movPorCliente = \Illuminate\Support\Facades\DB::query()->fromSub($notasUnificadas(), 'n')
-            ->whereIn('cliente_id', $clientes->getCollection()->pluck('id'))
-            ->groupBy('cliente_id', 'tipo_operacao')
-            ->selectRaw('cliente_id, tipo_operacao, COUNT(*) as qtd, SUM(valor_total) as valor, MAX(data_emissao) as ultima')
-            ->get()
-            ->groupBy('cliente_id');
 
         $agora = Carbon::now();
         $documentosClientes = $clientes->getCollection()
@@ -352,17 +311,7 @@ class DashboardController extends Controller
             ->get()->groupBy('alvo_documento');
         $resumoConsultas = app(\App\Services\Cadastros\ConsultaResumo::class);
 
-        $clientes->getCollection()->transform(function (Cliente $cliente) use ($agora, $participantesPorDocumento, $ultimosResultadosClientes, $ultimosResultadosPorClienteId, $movPorCliente, $certidoesPorDocumento, $resumoConsultas) {
-            $mov = $movPorCliente->get($cliente->id, collect());
-            $entrada = $mov->firstWhere('tipo_operacao', 'entrada');
-            $saida = $mov->firstWhere('tipo_operacao', 'saida');
-            $ultimaNota = $mov->max('ultima');
-            $cliente->setAttribute('mov_valor', (float) ($entrada->valor ?? 0) + (float) ($saida->valor ?? 0));
-            $cliente->setAttribute('mov_qtd', (int) ($entrada->qtd ?? 0) + (int) ($saida->qtd ?? 0));
-            $cliente->setAttribute('mov_entradas', (float) ($entrada->valor ?? 0));
-            $cliente->setAttribute('mov_saidas', (float) ($saida->valor ?? 0));
-            $cliente->setAttribute('mov_ultima_nota', $ultimaNota ? Carbon::parse($ultimaNota)->format('m/Y') : null);
-
+        $clientes->getCollection()->transform(function (Cliente $cliente) use ($agora, $participantesPorDocumento, $ultimosResultadosClientes, $ultimosResultadosPorClienteId, $certidoesPorDocumento, $resumoConsultas) {
             $documento = Documento::normalizar((string) $cliente->documento);
             $participante = $participantesPorDocumento->get($documento);
             $resultados = collect($participante ? $ultimosResultadosClientes->get($participante->id, collect())->all() : [])
@@ -417,11 +366,6 @@ class DashboardController extends Controller
             ->orderBy('uf')
             ->pluck('uf');
 
-        $importacoes = EfdImportacao::where('user_id', $userId)
-            ->where('status', 'concluido')
-            ->orderByDesc('created_at')
-            ->get(['id', 'filename', 'tipo_efd', 'created_at']);
-
         // Dropdown do modal de dossiê em lote: lista leve, mesmo shape do filtro do BI.
         $clientesDossie = Cliente::where('user_id', $userId)
             ->where('ativo', true)
@@ -438,7 +382,6 @@ class DashboardController extends Controller
             'totalPJ' => $totalPJ,
             'totalPF' => $totalPF,
             'ufs' => $ufs,
-            'importacoes' => $importacoes,
             'filtros' => [
                 'status' => $status,
                 'tipo' => strtoupper($tipo),
@@ -446,7 +389,6 @@ class DashboardController extends Controller
                 'regime' => $regime,
                 'situacao' => $situacao,
                 'uf' => strtoupper($uf),
-                'importacao' => $importacao,
                 'regularidade' => $regularidade,
                 'status_consulta' => $statusConsulta,
                 'ordem' => $ordem,
@@ -479,7 +421,6 @@ class DashboardController extends Controller
             ->where('cliente_id', $cliente->id)
             ->when($tipoDocumento === 'CPF', fn ($query) => $query->somenteCpf())
             ->when($tipoDocumento === 'CNPJ', fn ($query) => $query->somenteCnpj())
-            ->withCount('efdNotas')
             ->orderByRaw("COALESCE(razao_social, nome_fantasia, documento, '') asc")
             ->paginate(5)
             ->withQueryString();
@@ -531,29 +472,11 @@ class DashboardController extends Controller
         // dizia "Participantes (1)" e a lista abria vazia quando o único vínculo era a própria empresa.
         $cliente->loadCount(['participantes' => fn ($query) => $query->where('user_id', Auth::id())->excludingEmpresaPropria()]);
 
-        // A faixa de KPIs saiu do perfil, mas a paginação de notas continua no fluxo cadastral.
-        $notasFiscais = $this->notaFiscalService->listarUnificadas(
-            (int) Auth::id(),
-            ['cliente_id' => $cliente->id],
-            10,
-            1,
-            "/app/cliente/{$id}/notas"
-        );
-        $totalNotas = $notasFiscais->total();
-
         $showView = self::AUTH_VIEW_PREFIX.'clientes.show';
 
         $viewData = [
             'cliente' => $cliente,
-            'notasAjaxUrl' => "/app/cliente/{$id}/notas",
-            'notasContexto' => 'cliente',
-            'notasEntityId' => $cliente->id,
             'historicoConsultasPerfil' => $this->perfilConsultaHistorico->paraCliente($cliente),
-            // Consolidado fiscal ACUMULADO (todas as importações EFD deste cliente):
-            // resumo tributário por CFOP/CST/alíquota — a visão que o varejo (NFC-e, sem
-            // detalhe por item) precisa.
-            'consolidadoFiscal' => $this->consolidadoFiscal
-                ->porCliente($cliente->id, (int) Auth::id()),
         ];
 
         $viewData['planos'] = \App\Models\MonitoramentoPlano::ativos();
@@ -585,8 +508,6 @@ class DashboardController extends Controller
         $certidoesConsulta = $ultimaConsultaCliente
             ? $this->detalhePresenter->certidoes($ultimaConsultaCliente)
             : [];
-        $fiscalResumo = app(\App\Services\Consultas\ClienteFiscalResumoService::class)
-            ->paraClientes((int) Auth::id(), [$cliente->id], true)[$cliente->id] ?? null;
         $alertasPerfil = Alerta::doUsuario((int) Auth::id())
             ->ativos()
             ->where('cliente_id', $cliente->id)
@@ -618,13 +539,6 @@ class DashboardController extends Controller
             'fontes_consulta' => $fontesConsulta,
             'certidoes_consulta' => $certidoesConsulta,
             'ultima_consulta' => $ultimaConsultaCliente,
-            'fiscal' => $fiscalResumo,
-            'produtos' => $fiscalResumo['top_produtos'] ?? [],
-            'cfops' => $fiscalResumo['top_cfops'] ?? [],
-            'notas' => $notasFiscais,
-            'total_notas' => $totalNotas,
-            'notas_ajax_url' => "/app/cliente/{$id}/notas",
-            'notas_contexto' => 'cliente',
             'entity_id' => $cliente->id,
             'historico' => $viewData['historicoConsultasPerfil'],
             'documento' => $cliente->documento,
@@ -654,7 +568,6 @@ class DashboardController extends Controller
                     ],
                     'stats' => [
                         'total_participantes' => $cliente->participantes_count,
-                        'total_notas' => $totalNotas,
                     ],
                 ]);
             }
@@ -718,38 +631,6 @@ class DashboardController extends Controller
                 ->download($arquivo),
             $request
         );
-    }
-
-    /**
-     * Notas fiscais unificadas do cliente (AJAX pagination).
-     */
-    public function clienteNotas(Request $request, int $id)
-    {
-        if (! Auth::check()) {
-            return response('Nao autenticado', 401);
-        }
-
-        $userId = (int) Auth::id();
-        $cliente = Cliente::where('id', $id)
-            ->where('user_id', $userId)
-            ->firstOrFail();
-
-        $page = max(1, (int) $request->get('page', 1));
-        $notas = $this->notaFiscalService->listarUnificadas(
-            $userId,
-            ['cliente_id' => $cliente->id],
-            10,
-            $page,
-            "/app/cliente/{$id}/notas"
-        );
-
-        return view('autenticado.partials.notas-fiscais-card', [
-            'notas' => $notas,
-            'totalNotas' => $notas->total(),
-            'ajaxUrl' => "/app/cliente/{$id}/notas",
-            'contexto' => 'cliente',
-            'entityId' => $cliente->id,
-        ]);
     }
 
     public function perfil(Request $request)

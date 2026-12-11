@@ -7,11 +7,7 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Dashboard\AccountTeamController;
 use App\Http\Controllers\Dashboard\ArquivoController;
 use App\Http\Controllers\Dashboard\AtualizacaoJudicialController;
-use App\Http\Controllers\Dashboard\BiController;
 use App\Http\Controllers\Dashboard\CalculosController;
-use App\Http\Controllers\Dashboard\CatalogoController;
-use App\Http\Controllers\Dashboard\ClearanceComprovanteController;
-use App\Http\Controllers\Dashboard\ClearanceController;
 use App\Http\Controllers\Dashboard\ClienteController;
 use App\Http\Controllers\Dashboard\ConsultaComplementoController;
 use App\Http\Controllers\Dashboard\ConsultaComprovanteController;
@@ -20,14 +16,10 @@ use App\Http\Controllers\Dashboard\ConsultaFichaJucespController;
 use App\Http\Controllers\Dashboard\ConsultaPaginasController;
 use App\Http\Controllers\Dashboard\CustoProcessoController;
 use App\Http\Controllers\Dashboard\DashboardController;
-use App\Http\Controllers\Dashboard\DashboardNotasFiscaisController;
-use App\Http\Controllers\Dashboard\EfdImportacaoController;
 use App\Http\Controllers\Dashboard\MinhaEmpresaController;
 use App\Http\Controllers\Dashboard\MonitoramentoController;
-use App\Http\Controllers\Dashboard\NotaFiscalController;
 use App\Http\Controllers\Dashboard\ParticipanteController;
 use App\Http\Controllers\Dashboard\ParticipanteGrupoController;
-use App\Http\Controllers\Dashboard\ResumoFiscalController;
 use App\Http\Controllers\Dashboard\SupportController;
 use App\Http\Controllers\Dashboard\WhatsappController;
 use App\Http\Controllers\Landing\LandingPageController;
@@ -193,15 +185,6 @@ Route::get('/llms.txt', function () {
     ]);
 })->name('llms');
 
-Route::get('/clearance/{any?}', function ($any = '') {
-    $path = trim((string) $any, '/');
-
-    if ($path === '') {
-        return redirect('/app/clearance/dashboard', 301);
-    }
-
-    return redirect('/app/clearance/'.$path, 301);
-})->where('any', '.*');
 
 // ⚠️ O 3º argumento do `throttle` (o prefixo) NÃO é enfeite: sem ele, `ThrottleRequests`
 // monta a chave como sha1(dominio|IP) — SEM a rota — e TODAS as rotas com `throttle:N,M`
@@ -328,7 +311,7 @@ Route::middleware([
     // termos: quem está com termo defasado resolve aquilo primeiro, e as rotas do reaceite passam.
     \App\Http\Middleware\ExigeVerificacaoContato::class,
     \App\Http\Middleware\ImpersonacaoReadOnly::class,
-    \App\Http\Middleware\OcultarFiscal::class,
+    \App\Http\Middleware\AvisoFiscalNoSpa::class,
 ])->group(function () {
     Route::post('/app/eventos-uso', \App\Http\Controllers\Dashboard\EventoUsoController::class)
         ->middleware('throttle:120,1,eventos-uso')->name('app.eventos-uso');
@@ -362,6 +345,16 @@ Route::middleware([
 
     Route::get('/app/dashboard', [DashboardController::class, 'dashboard'])->name('dashboard');
     Route::get('/app/inicio/busca', [DashboardController::class, 'buscar'])->name('app.dashboard.busca');
+    // A área fiscal (notas, importação SPED/XML, clearance, BI, catálogo, resumo fiscal, score de risco e
+    // simulador de regimes) foi apagada em 10/12/2026. Endereço antigo volta ao Início com o aviso.
+    Route::get('app/{area}/{resto?}', fn () => redirect('/app/dashboard')
+        ->with('aviso_fiscal', 'A área fiscal saiu da plataforma. Se precisar dos seus dados, fale com o suporte.'))
+        ->where(['area' => 'notas|importacao|clearance|bi|catalogo|resumo-fiscal|score-risco|score-fiscal|risk', 'resto' => '.*'])
+        ->name('app.fiscal.saiu');
+    Route::get('app/calculos/{regime}', fn () => redirect('/app/dashboard')
+        ->with('aviso_fiscal', 'A área fiscal saiu da plataforma. Se precisar dos seus dados, fale com o suporte.'))
+        ->where('regime', 'regimes-tributarios|calculadora-joao')
+        ->name('app.fiscal.saiu.regimes');
     // Miolo da atividade recente, buscado pelo `x-bloco-adiado` do painel perto da dobra.
     // MINHA CONTA — Perfil · Equipe · Privacidade · Notificações moram sob /app/perfil, e a
     // troca entre elas é a faixa de abas (`x-abas-pagina` + `App\Support\AbasConta`), não quatro
@@ -511,9 +504,6 @@ Route::middleware([
     // as portas de criação (modal "Novo cálculo" e cartões da listagem) são as mesmas URLs /novo.
     Route::post('/app/calculos/rascunho', \App\Http\Controllers\Dashboard\RascunhoCalculoController::class)->name('app.calculos.rascunho');
     Route::get('/app/calculos', [CalculosController::class, 'index'])->name('app.calculos.index');
-    Route::get('/app/calculos/regimes-tributarios', [CalculosController::class, 'regimesTributarios'])->name('app.calculos.regimes-tributarios');
-    Route::redirect('/app/calculos/calculadora-joao', '/app/calculos/regimes-tributarios');
-    Route::redirect('/calculos/calculadora-joao', '/app/calculos/regimes-tributarios');
 
     // Atualização de débito judicial / honorários — docs/produtos/calculos/atualizacao-judicial.md.
     // Sem gate de entitlement e sem débito de saldo: não há provedor pago
@@ -676,7 +666,6 @@ Route::middleware([
     Route::get('/app/cliente/{id}/editar', [ClienteController::class, 'edit'])->name('app.cliente.edit');
     Route::put('/app/cliente/{id}', [ClienteController::class, 'update'])->name('app.cliente.update');
     Route::delete('/app/cliente/{id}', [ClienteController::class, 'destroy'])->name('app.cliente.destroy');
-    Route::get('/app/cliente/{id}/notas', [DashboardController::class, 'clienteNotas'])->name('app.cliente.notas');
     Route::get('/app/cliente/{id}/participantes', [DashboardController::class, 'clienteParticipantes'])->name('app.cliente.participantes');
     Route::get('/app/cliente/{id}/dossie', [DashboardController::class, 'clienteDossiePdf'])->name('app.cliente.dossie');
     Route::get('/app/cliente/{id}', [DashboardController::class, 'clienteDetalhes'])->name('app.cliente.detalhes');
@@ -692,7 +681,6 @@ Route::middleware([
         Route::post('/participantes/exportar-xlsx', [ParticipanteController::class, 'exportarXlsx'])->middleware(RequiresEntitlement::class.':export,excel')->name('participantes.exportar-xlsx');
         Route::post('/participantes/exportar-csv', [ParticipanteController::class, 'exportarCsv'])->middleware(RequiresEntitlement::class.':export,csv')->name('participantes.exportar-csv');
         Route::post('/participantes/associar-grupo', [ParticipanteGrupoController::class, 'associar'])->name('participantes.associar-grupo');
-        Route::get('/participantes/por-importacao/{id}', [ParticipanteController::class, 'porImportacao'])->name('participantes.por-importacao');
         Route::post('/participantes/por-ids', [ParticipanteController::class, 'porIds'])->name('participantes.por-ids');
 
         // Novo participante
@@ -701,8 +689,6 @@ Route::middleware([
         Route::post('/participante/novo', [ParticipanteController::class, 'store'])->name('participante.novo.store');
 
         // Participante individual
-        Route::get('/participante/nota-fiscal/{id}', [ParticipanteController::class, 'notaFiscalDetalhes'])->name('participante.nota-fiscal');
-        Route::get('/participante/{id}/notas', [ParticipanteController::class, 'notas'])->name('participante.notas');
         Route::get('/participante/{id}/dossie', [ParticipanteController::class, 'dossiePdf'])
             ->middleware(\App\Http\Middleware\RequiresEntitlement::class.':export')
             ->name('participante.dossie');
@@ -740,7 +726,6 @@ Route::middleware([
         // Acoes
         Route::post('/adicionar-cnpj', [MonitoramentoController::class, 'adicionarCnpj'])->name('adicionar-cnpj');
 
-        Route::get('/importacao/stream/{id}', [EfdImportacaoController::class, 'streamImportacao'])->name('importacao.stream');
 
         // Freio de consumo do auto-monitor (§6.2) — o contador define o teto de gasto por ciclo
         Route::post('/limite-consumo', [MonitoramentoController::class, 'definirLimiteConsumo'])->name('limite-consumo');
@@ -769,182 +754,6 @@ Route::middleware([
         Route::put('/grupos/{id}', [ParticipanteGrupoController::class, 'update'])->name('grupos.editar');
         Route::delete('/grupos/{id}', [ParticipanteGrupoController::class, 'destroy'])->name('grupos.excluir');
 
-    });
-
-    // Importação (EFD e XML)
-    Route::prefix('app/importacao')->name('app.importacao.')->group(function () {
-        // EFD (SPED Fiscal/Contribuições)
-        Route::get('/efd', [EfdImportacaoController::class, 'index'])->name('efd');
-        Route::post('/efd/importar-txt', [EfdImportacaoController::class, 'upload'])->name('efd.importar-txt');
-        Route::get('/efd/progresso/stream', [EfdImportacaoController::class, 'streamProgresso'])->name('efd.progresso.stream');
-        Route::get('/efd/notas', [EfdImportacaoController::class, 'notasPorIds'])->name('efd.notas.por-ids');
-        Route::get('/efd/notas-participante', [EfdImportacaoController::class, 'notasPorParticipante'])->name('efd.notas.por-participante');
-        Route::get('/efd/{id}', [EfdImportacaoController::class, 'show'])->name('efd.detalhes');
-        Route::get('/efd/{id}/exportar', [EfdImportacaoController::class, 'exportar'])->middleware(RequiresEntitlement::class.':export,csv')->name('efd.exportar');
-        Route::get('/efd/{id}/preview-exclusao', [EfdImportacaoController::class, 'previewExclusao'])->name('efd.preview-exclusao');
-        Route::delete('/efd/{id}', [EfdImportacaoController::class, 'destroy'])->name('efd.destroy');
-
-        // Histórico unificado
-        Route::get('/historico', [EfdImportacaoController::class, 'historico'])->name('historico');
-
-        // XML (NF-e, NFS-e, CT-e)
-        Route::get('/xml', [\App\Http\Controllers\Dashboard\XmlImportacaoController::class, 'index'])->name('xml');
-        Route::get('/xml/{id}', [\App\Http\Controllers\Dashboard\XmlImportacaoController::class, 'show'])->name('xml.detalhes');
-        Route::get('/xml/{id}/preview-exclusao', [\App\Http\Controllers\Dashboard\XmlImportacaoController::class, 'previewExclusao'])->name('xml.preview-exclusao');
-        Route::delete('/xml/{id}', [\App\Http\Controllers\Dashboard\XmlImportacaoController::class, 'destroy'])->name('xml.destroy');
-        Route::post('/xml/{id}/definir-cliente', [\App\Http\Controllers\Dashboard\XmlImportacaoController::class, 'definirCliente'])->name('xml.definir-cliente');
-        Route::post('/xml/{id}/definir-cliente-documento', [\App\Http\Controllers\Dashboard\XmlImportacaoController::class, 'definirClientePorDocumento'])->name('xml.definir-cliente-documento');
-        Route::post('/xml/validar', [\App\Http\Controllers\Dashboard\XmlImportacaoController::class, 'validar'])->name('xml.validar');
-        Route::post('/xml/importar', [\App\Http\Controllers\Dashboard\XmlImportacaoController::class, 'importar'])->name('xml.importar');
-        Route::get('/xml/progresso/stream', [\App\Http\Controllers\Dashboard\XmlImportacaoController::class, 'streamProgresso'])->name('xml.progresso.stream');
-        Route::get('/xml/importacao/{id}/participantes', [\App\Http\Controllers\Dashboard\XmlImportacaoController::class, 'getParticipantes'])->name('xml.importacao.participantes');
-        Route::post('/xml/importacao/{id}/salvar-cnpjs', [\App\Http\Controllers\Dashboard\XmlImportacaoController::class, 'salvarCnpjsNovos'])->name('xml.importacao.salvar-cnpjs');
-    });
-
-    // Notas Fiscais (listagem unificada EFD + XML)
-    Route::get('app/notas', [NotaFiscalController::class, 'index'])->name('app.notas.index');
-    Route::get('app/notas/{origem}/{id}', [NotaFiscalController::class, 'detalhes'])
-        ->name('app.notas.detalhes')
-        ->where('origem', 'efd|xml');
-
-    // Dashboard de Notas Fiscais
-    Route::get('app/notas/dashboard', [DashboardNotasFiscaisController::class, 'index'])->name('app.notas.dashboard');
-    Route::get('app/notas/dashboard/visao-geral', [DashboardNotasFiscaisController::class, 'visaoGeral'])->name('app.notas.dashboard.visao-geral');
-    Route::get('app/notas/dashboard/cfop', [DashboardNotasFiscaisController::class, 'cfop'])->name('app.notas.dashboard.cfop');
-    Route::get('app/notas/dashboard/participantes', [DashboardNotasFiscaisController::class, 'participantes'])->name('app.notas.dashboard.participantes');
-    Route::get('app/notas/dashboard/tributario', [DashboardNotasFiscaisController::class, 'tributario'])->name('app.notas.dashboard.tributario');
-    Route::get('app/notas/dashboard/alertas', [DashboardNotasFiscaisController::class, 'alertas'])->name('app.notas.dashboard.alertas');
-    Route::get('app/notas/dashboard/compliance', [DashboardNotasFiscaisController::class, 'compliance'])->name('app.notas.dashboard.compliance');
-    Route::get('app/notas/dashboard/exportar-pdf', [DashboardNotasFiscaisController::class, 'exportarPdf'])
-        ->middleware(RequiresEntitlement::class.':export')->name('app.notas.dashboard.exportar-pdf');
-    Route::get('app/notas/dashboard/exportar-xlsx', [DashboardNotasFiscaisController::class, 'exportarXlsx'])
-        ->middleware(RequiresEntitlement::class.':export,excel')->name('app.notas.dashboard.exportar-xlsx');
-    Route::get('app/notas/dashboard/exportar-csv-zip', [DashboardNotasFiscaisController::class, 'exportarCsvZip'])
-        ->middleware(RequiresEntitlement::class.':export,csv')->name('app.notas.dashboard.exportar-csv-zip');
-
-    // Painel Fiscal por Competência
-    Route::get('app/resumo-fiscal', [ResumoFiscalController::class, 'index'])->name('app.resumo-fiscal');
-    Route::get('app/resumo-fiscal/competencias', [ResumoFiscalController::class, 'competencias'])->name('app.resumo-fiscal.competencias');
-    Route::get('app/resumo-fiscal/resumo-executivo', [ResumoFiscalController::class, 'resumoExecutivo'])->name('app.resumo-fiscal.resumo-executivo');
-    Route::get('app/resumo-fiscal/a-recolher', [ResumoFiscalController::class, 'aRecolher'])->name('app.resumo-fiscal.a-recolher');
-    Route::get('app/resumo-fiscal/exportar', [ResumoFiscalController::class, 'exportar'])
-        ->middleware(RequiresEntitlement::class.':export,csv')->name('app.resumo-fiscal.exportar');
-    Route::get('app/resumo-fiscal/exportar-pdf', [ResumoFiscalController::class, 'exportarPdf'])
-        ->middleware(RequiresEntitlement::class.':export')->name('app.resumo-fiscal.exportar-pdf');
-    Route::get('app/resumo-fiscal/exportar-xlsx', [ResumoFiscalController::class, 'exportarXlsx'])
-        ->middleware(RequiresEntitlement::class.':export,excel')->name('app.resumo-fiscal.exportar-xlsx');
-    Route::get('app/resumo-fiscal/apuracao-icms', [ResumoFiscalController::class, 'apuracaoIcms'])->middleware(RequiresEntitlement::class.':bi_completo')->name('app.resumo-fiscal.apuracao-icms');
-    Route::get('app/resumo-fiscal/apuracao-pis-cofins', [ResumoFiscalController::class, 'apuracaoPisCofins'])->middleware(RequiresEntitlement::class.':bi_completo')->name('app.resumo-fiscal.apuracao-pis-cofins');
-    Route::get('app/resumo-fiscal/retencoes', [ResumoFiscalController::class, 'retencoesFonte'])->middleware(RequiresEntitlement::class.':bi_completo')->name('app.resumo-fiscal.retencoes');
-    Route::get('app/resumo-fiscal/cruzamentos', [ResumoFiscalController::class, 'cruzamentos'])->middleware(RequiresEntitlement::class.':bi_completo')->name('app.resumo-fiscal.cruzamentos');
-    Route::get('app/resumo-fiscal/alertas', [ResumoFiscalController::class, 'alertasFiscais'])->middleware(RequiresEntitlement::class.':bi_completo')->name('app.resumo-fiscal.alertas');
-
-    // BI Fiscal
-    Route::get('app/bi/dashboard', [BiController::class, 'index'])->name('app.bi.index');
-    Route::prefix('app/bi')->name('app.bi.')->group(function () {
-        Route::get('/faturamento', [BiController::class, 'faturamento'])->name('faturamento');
-        Route::get('/compras', [BiController::class, 'compras'])->name('compras');
-        Route::get('/tributos', [BiController::class, 'tributos'])->middleware(RequiresEntitlement::class.':bi_completo')->name('tributos');
-        Route::get('/resumo', [BiController::class, 'resumo'])->name('resumo');
-        Route::get('/efd', [BiController::class, 'efd'])->name('efd');
-        Route::get('/participantes', [BiController::class, 'participantes'])->name('participantes');
-        Route::get('/participantes/{id}/ficha', [BiController::class, 'fichaParticipante'])->name('participantes.ficha');
-        Route::get('/riscos', [BiController::class, 'riscos'])->middleware(RequiresEntitlement::class.':bi_completo')->name('riscos');
-        Route::get('/tributario-efd', [BiController::class, 'tributarioEfd'])->middleware(RequiresEntitlement::class.':bi_completo')->name('tributario-efd');
-        Route::get('/apuracao-notas', [BiController::class, 'apuracaoNotas'])->middleware(RequiresEntitlement::class.':bi_completo')->name('apuracao-notas');
-        Route::get('/cfop', [BiController::class, 'cfop'])->middleware(RequiresEntitlement::class.':bi_completo')->name('cfop');
-        Route::get('/exportar', [BiController::class, 'exportar'])
-            ->middleware(RequiresEntitlement::class.':export,csv')->name('exportar');
-        Route::get('/exportar-xlsx', [BiController::class, 'exportarXlsx'])
-            ->middleware(RequiresEntitlement::class.':export,excel')->name('exportar-xlsx');
-        Route::get('/exportar-pdf', [BiController::class, 'exportarPdf'])
-            ->middleware(RequiresEntitlement::class.':export')->name('exportar-pdf');
-        Route::get('/exportar-csv-zip', [BiController::class, 'exportarCsvZip'])
-            ->middleware(RequiresEntitlement::class.':export,csv')->name('exportar-csv-zip');
-        Route::get('/catalogo-itens', [\App\Http\Controllers\Dashboard\BiCatalogoItensController::class, 'index'])->name('catalogo-itens');
-        Route::get('/catalogo-itens/exportar', [\App\Http\Controllers\Dashboard\BiCatalogoItensController::class, 'exportarCsv'])
-            ->middleware(RequiresEntitlement::class.':export,csv')->name('catalogo-itens.exportar');
-        Route::get('/catalogo-itens/exportar-pdf', [\App\Http\Controllers\Dashboard\BiCatalogoItensController::class, 'exportarPdf'])
-            ->middleware(RequiresEntitlement::class.':export')->name('catalogo-itens.exportar-pdf');
-        Route::get('/catalogo-itens/exportar-xlsx', [\App\Http\Controllers\Dashboard\BiCatalogoItensController::class, 'exportarXlsx'])
-            ->middleware(RequiresEntitlement::class.':export,excel')->name('catalogo-itens.exportar-xlsx');
-        Route::post('/catalogo-itens/alerta/descartar', [\App\Http\Controllers\Dashboard\BiCatalogoItensController::class, 'descartarAlerta'])->middleware(RequiresEntitlement::class.':bi_completo')->name('catalogo-itens.descartar');
-        Route::post('/catalogo-itens/alerta/restaurar', [\App\Http\Controllers\Dashboard\BiCatalogoItensController::class, 'restaurarAlerta'])->middleware(RequiresEntitlement::class.':bi_completo')->name('catalogo-itens.restaurar');
-        Route::get('/cruzamentos', [\App\Http\Controllers\Dashboard\BiCruzamentosController::class, 'index'])->name('cruzamentos');
-        Route::get('/cruzamentos/exportar-pdf', [\App\Http\Controllers\Dashboard\BiCruzamentosController::class, 'exportarPdf'])
-            ->middleware([RequiresEntitlement::class.':bi_completo', RequiresEntitlement::class.':export'])->name('cruzamentos.exportar-pdf');
-        Route::get('/cruzamentos/fornecedor/{participante}/notas', [\App\Http\Controllers\Dashboard\BiCruzamentosController::class, 'fornecedorNotas'])->whereNumber('participante')->name('cruzamentos.fornecedor-notas');
-    });
-
-    // Score de Risco por eixos (13/11/2026; antes "Score Fiscal") — alimentado pelos scores persistidos a cada lote
-    Route::get('app/score-risco', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'index'])->name('app.risk.index');
-    Route::get('app/score-risco/exportar-pdf', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'exportarPdf'])
-        ->middleware(RequiresEntitlement::class.':export')->name('app.risk.exportar-pdf');
-    Route::get('app/score-risco/exportar-xlsx', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'exportarXlsx'])
-        ->middleware(RequiresEntitlement::class.':export,excel')->name('app.risk.exportar-xlsx');
-    Route::get('app/score-risco/exportar-csv', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'exportarCsv'])
-        ->middleware(RequiresEntitlement::class.':export,csv')->name('app.risk.exportar-csv');
-    Route::get('app/score-risco/participante/{id}', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'show'])->whereNumber('id')->name('app.risk.show');
-    Route::get('app/score-risco/participante/{id}/detalhe', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'detalheParticipante'])->whereNumber('id')->name('app.risk.detalhe');
-    Route::get('app/score-risco/cliente/{id}/detalhe', [\App\Http\Controllers\Dashboard\RiskScoreController::class, 'detalheCliente'])->whereNumber('id')->name('app.risk.cliente-detalhe');
-
-    // Redirects legados: /app/score-fiscal/* (até 13/11/2026) e /app/risk/* -> /app/score-risco/*, com a query.
-    Route::get('app/score-fiscal/{any?}', fn (\Illuminate\Http\Request $request, $any = '') => redirect(
-        rtrim("/app/score-risco/{$any}", '/').($request->getQueryString() ? '?'.$request->getQueryString() : ''),
-        301
-    ))->where('any', '.*');
-    Route::get('app/risk/{any?}', fn ($any = '') => redirect("/app/score-risco/{$any}"))->where('any', '.*');
-
-    // Clearance DF-e
-    Route::prefix('app/clearance')->name('app.clearance.')->group(function () {
-        Route::redirect('/', '/app/clearance/dashboard', 301);
-        Route::get('/dashboard', [ClearanceController::class, 'index'])->name('dashboard');
-        Route::get('/dashboard/exportar-pdf', [ClearanceController::class, 'exportarDashboardPdf'])
-            ->middleware(RequiresEntitlement::class.':export')->name('dashboard.exportar-pdf');
-        Route::get('/dashboard/exportar-xlsx', [ClearanceController::class, 'exportarDashboardXlsx'])
-            ->middleware(RequiresEntitlement::class.':export,excel')->name('dashboard.exportar-xlsx');
-        Route::get('/dashboard/exportar-csv-zip', [ClearanceController::class, 'exportarDashboardCsvZip'])
-            ->middleware(RequiresEntitlement::class.':export,csv')->name('dashboard.exportar-csv-zip');
-        Route::get('/notas', [ClearanceController::class, 'notas'])->name('notas');
-        Route::get('/notas/historico', [ClearanceController::class, 'historicoNotas'])->name('notas.historico');
-        Route::get('/notas/todos-ids', [ClearanceController::class, 'todosIds'])->name('todos-ids');
-        Route::post('/notas/validar', [ClearanceController::class, 'validarNotas'])
-            ->middleware(RequiresEntitlement::class.':clearance_lote')->name('validar');
-        Route::get('/notas/resultado/{consultaLoteId}', [ClearanceController::class, 'resultadoNotas'])->name('notas.resultado');
-        Route::get('/notas/resultado/{consultaLoteId}/pdf', [ClearanceController::class, 'resultadoPdf'])
-            ->middleware(RequiresEntitlement::class.':export')->name('notas.resultado-pdf');
-        Route::get('/notas/resultado/{consultaLoteId}/xlsx', [ClearanceController::class, 'resultadoXlsx'])
-            ->middleware(RequiresEntitlement::class.':export,excel')->name('notas.resultado-xlsx');
-        Route::get('/buscar', [ClearanceController::class, 'buscarNfe'])->name('buscar');
-        Route::get('/buscar/historico', [ClearanceController::class, 'historicoBusca'])->name('buscar.historico');
-        Route::post('/buscar/precheck', [ClearanceController::class, 'buscarPrecheck'])->name('buscar.precheck');
-        Route::post('/buscar/classificar-partes', [ClearanceController::class, 'classificarPartesBusca'])->name('buscar.classificar-partes');
-        Route::post('/buscar/consultar', [ClearanceController::class, 'consultarNfe'])->name('buscar.consultar');
-        Route::get('/lote/{consultaLoteId}', [ClearanceController::class, 'resultadoUltimaConsulta'])
-            ->whereNumber('consultaLoteId')->name('buscar.resultado');
-        Route::get('/lote/{consultaLoteId}/pdf', [ClearanceController::class, 'buscaResultadoPdf'])
-            ->whereNumber('consultaLoteId')
-            ->middleware(RequiresEntitlement::class.':export')->name('buscar.resultado-pdf');
-        Route::get('/lote/{consultaLoteId}/xlsx', [ClearanceController::class, 'buscaResultadoXlsx'])
-            ->whereNumber('consultaLoteId')
-            ->middleware(RequiresEntitlement::class.':export,excel')->name('buscar.resultado-xlsx');
-        Route::get('/lote/{consultaLoteId}/csv', [ClearanceController::class, 'buscaResultadoCsv'])
-            ->whereNumber('consultaLoteId')
-            ->middleware(RequiresEntitlement::class.':export,csv')->name('buscar.resultado-csv');
-        // Compatibilidade para favoritos, abas e links enviados antes da URL canônica `/lote/{id}`.
-        Route::get('/buscar/resultado/{consultaLoteId}/{formato?}', [ClearanceController::class, 'redirecionarResultadoBuscaLegado'])
-            ->whereNumber('consultaLoteId')->whereIn('formato', ['pdf', 'xlsx', 'csv'])->name('buscar.resultado-legado');
-        Route::get('/buscar/resultado-local/{token}', [ClearanceController::class, 'resultadoBuscaLocal'])->name('buscar.resultado-local');
-        Route::post('/importacao/{id}/validar', [ClearanceController::class, 'validarImportacao'])
-            ->middleware(RequiresEntitlement::class.':clearance_lote')->name('validar-importacao');
-        Route::post('/calcular-custo', [ClearanceController::class, 'calcularCusto'])->name('calcular-custo');
-        Route::get('/nota/{id}', [ClearanceController::class, 'notaDetalhes'])->name('nota');
-        Route::get('/alertas', [ClearanceController::class, 'alertas'])->name('alertas');
-        Route::get('/comprovante/{tipo}/{id}/{arquivo}', ClearanceComprovanteController::class)
-            ->whereIn('tipo', ['nfe', 'cte'])
-            ->whereNumber('id')
-            ->whereIn('arquivo', ['html', 'xml', 'site_receipt'])
-            ->name('comprovante');
     });
 
     // Monitoramento de movimentações processuais — docs/produtos/monitoramento-processos/README.md
@@ -1372,17 +1181,6 @@ Route::middleware([
 
     Route::get('app/apis/{slug}', [\App\Http\Controllers\Dashboard\ApiMarketplaceController::class, 'show'])
         ->where('slug', '[a-z0-9-]+')->name('app.apis.doc');
-
-    // Catálogo de Produtos/Serviços
-    Route::get('app/catalogo', [CatalogoController::class, 'index'])->name('app.catalogo.index');
-    Route::get('app/catalogo/exportar-pdf', [CatalogoController::class, 'exportarPdf'])
-        ->middleware(RequiresEntitlement::class.':export')->name('app.catalogo.exportar-pdf');
-    Route::get('app/catalogo/exportar-xlsx', [CatalogoController::class, 'exportarXlsx'])
-        ->middleware(RequiresEntitlement::class.':export,excel')->name('app.catalogo.exportar-xlsx');
-    Route::get('app/catalogo/exportar-csv-zip', [CatalogoController::class, 'exportarCsvZip'])
-        ->middleware(RequiresEntitlement::class.':export,csv')->name('app.catalogo.exportar-csv-zip');
-    Route::get('app/catalogo/historico/{codItem}', [CatalogoController::class, 'historico'])
-        ->where('codItem', '.*')->name('app.catalogo.historico');
 
     // Suporte
     Route::get('/app/suporte', [SupportController::class, 'index'])->name('app.suporte.index');

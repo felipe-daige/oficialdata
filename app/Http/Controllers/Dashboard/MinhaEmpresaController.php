@@ -24,7 +24,6 @@ class MinhaEmpresaController extends Controller
     public function __construct(
         protected RiskScoreService $riskScoreService,
         protected ResultadoDetalhePresenter $detalhePresenter,
-        protected \App\Services\Efd\ConsolidadoFiscalService $consolidadoFiscal,
     ) {}
 
     /**
@@ -58,20 +57,7 @@ class MinhaEmpresaController extends Controller
         // (ex.: CND Federal com código de retry esgotado) — o usuário pagou, precisa saber.
         $alertas = $this->gerarAlertas($certidoes, $score, $dadosConsulta['_fontes_erro'] ?? []);
 
-        // Contagens para KPIs. Notas = base unificada XML+EFD (deduplicada), não só XML.
         $totalParticipantes = Participante::where('user_id', $user->id)->count();
-        $totalNotas = app(\App\Services\NotaFiscalService::class)
-            ->listarUnificadas((int) $user->id, [], 1, 1)
-            ->total();
-
-        // Panorama fiscal (movimentação + contrapartes/negociantes) da empresa própria,
-        // mesmo shape do card de cliente. Null quando não há movimento no acervo EFD.
-        $fiscalResumo = app(\App\Services\Consultas\ClienteFiscalResumoService::class)
-            ->paraClientes((int) $user->id, [$empresa->id], true)[$empresa->id] ?? null;
-
-        // Notas recentes (base unificada XML+EFD) vinculadas ao CNPJ próprio, paginação AJAX.
-        $notasFiscais = app(\App\Services\NotaFiscalService::class)
-            ->listarUnificadas((int) $user->id, ['cliente_id' => $empresa->id], 10, 1, '/app/cliente/'.$empresa->id.'/notas');
 
         // Assinatura de monitoramento contínuo da empresa própria (alvo Cliente).
         $monitoramento = \App\Models\MonitoramentoAssinatura::where('user_id', $user->id)
@@ -87,9 +73,6 @@ class MinhaEmpresaController extends Controller
 
         $data = [
             'empresa' => $empresa,
-            // Consolidado fiscal acumulado (C190/D190 de todas as importações EFD da empresa).
-            'consolidadoFiscal' => $this->consolidadoFiscal
-                ->porCliente((int) $empresa->id, (int) $user->id),
             'participante' => null,
             'score' => $score,
             'scoreDetalhamento' => $scoreDetalhamento,
@@ -110,10 +93,6 @@ class MinhaEmpresaController extends Controller
                 : [],
             'alertas' => $alertas,
             'totalParticipantes' => $totalParticipantes,
-            'totalNotas' => $totalNotas,
-            'fiscalResumo' => $fiscalResumo,
-            'notasFiscais' => $notasFiscais,
-            'notasAjaxUrl' => '/app/cliente/'.$empresa->id.'/notas',
             'monitoramento' => $monitoramento,
             'certificado' => app(CertificadoDigitalService::class)->status($empresa),
         ];

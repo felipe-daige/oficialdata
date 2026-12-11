@@ -40,19 +40,12 @@ class DossieXlsxBuilder
         $this->sheetResumo($xlsx, $dados, $dono);
         $docNum = Documento::normalizar((string) $dono->documento);
         $this->sheetCertidoes($xlsx, $dados['consulta'] ?? ['tem' => false], strlen($docNum) === 11);
-        $this->sheetCompetencia($xlsx, $dados['movimentacao']['por_competencia'] ?? []);
-        $this->sheetQtdValor($xlsx, 'CFOP', 'Movimentação por CFOP', 'cfop', $dados['movimentacao']['por_cfop'] ?? []);
-        $this->sheetQtdValor($xlsx, 'CST', 'Movimentação por CST (ICMS)', 'cst', $dados['movimentacao']['por_cst'] ?? []);
-        $this->sheetTopProdutos($xlsx, $dados['top_produtos'] ?? []);
-        $this->sheetTopCfops($xlsx, $dados['top_cfops'] ?? []);
 
         $xlsx->fechar();
     }
 
     private function sheetResumo(XlsxReport $xlsx, array $dados, object $dono): void
     {
-        $k = $dados['movimentacao']['kpis'];
-        $imp = $dados['movimentacao']['impostos'];
         $score = $dados['score'] ?? [];
         $classificacao = $score['classificacao'] ?? null;
         $inconclusivo = $classificacao === 'inconclusivo';
@@ -72,7 +65,7 @@ class DossieXlsxBuilder
 
         $xlsx->addSheet('Resumo')
             ->larguras(30, 44)
-            ->tituloMarca(ReportTheme::brandName().', Dossiê Fiscal')
+            ->tituloMarca(ReportTheme::brandName().', Dossiê')
             ->subtitulo(($dono->razao_social ?: '-').' · Gerado em '.($dados['gerado_em'] ?? ''))
             ->header(['Indicador', 'Valor'])
             ->linhaKV('Razão social', (string) ($dono->razao_social ?: '-'))
@@ -93,19 +86,6 @@ class DossieXlsxBuilder
                 $linhaEixo['rotulo'].(! empty($linhaEixo['motivos']) ? ' - '.implode(' · ', array_slice($linhaEixo['motivos'], 0, 3)) : ''),
             );
         }
-
-        $xlsx
-            ->linhaKV('Total de notas', (int) $k['total_notas'], XlsxReport::FMT_INT)
-            ->linhaKV('Valor movimentado', (float) $k['valor_movimentado'], XlsxReport::FMT_BRL)
-            ->linhaKV('Entradas: quantidade', (int) $k['entradas_qtd'], XlsxReport::FMT_INT)
-            ->linhaKV('Entradas: valor', (float) $k['entradas_valor'], XlsxReport::FMT_BRL)
-            ->linhaKV('Saídas: quantidade', (int) $k['saidas_qtd'], XlsxReport::FMT_INT)
-            ->linhaKV('Saídas: valor', (float) $k['saidas_valor'], XlsxReport::FMT_BRL)
-            ->linhaKV('Período movimentado', ($k['periodo_inicio'] ?? '-').' a '.($k['periodo_fim'] ?? '-'))
-            ->linhaKV('ICMS (EFD)', (float) $imp['icms'], XlsxReport::FMT_BRL)
-            ->linhaKV('PIS (EFD)', (float) $imp['pis'], XlsxReport::FMT_BRL)
-            ->linhaKV('COFINS (EFD)', (float) $imp['cofins'], XlsxReport::FMT_BRL)
-            ->linhaKV('Alíquota ICMS média', (float) $imp['aliquota_icms_media'], XlsxReport::FMT_PCT);
     }
 
     /** Certidões/fontes da última consulta — mesma tabularização do XLSX da consulta. */
@@ -136,94 +116,4 @@ class DossieXlsxBuilder
         }
     }
 
-    private function sheetCompetencia(XlsxReport $xlsx, array $comp): void
-    {
-        $xlsx->addSheet('Por Competência')
-            ->larguras(12, 15, 15)
-            ->tituloMarca('Movimentação por competência (EFD)')
-            ->header(['Competência', 'Entradas', 'Saídas']);
-
-        if ($comp === []) {
-            $xlsx->vazio('Sem movimentação EFD registrada.');
-
-            return;
-        }
-
-        $fmt = [1 => XlsxReport::FMT_BRL, 2 => XlsxReport::FMT_BRL];
-        $totEntrada = 0.0;
-        $totSaida = 0.0;
-        foreach ($comp as $c) {
-            $xlsx->linha([$c['competencia'], (float) $c['entrada'], (float) $c['saida']], [], $fmt);
-            $totEntrada += (float) $c['entrada'];
-            $totSaida += (float) $c['saida'];
-        }
-        $xlsx->totais(['Total', $totEntrada, $totSaida], $fmt);
-    }
-
-    /** Aba genérica [chave, qtd, valor] para por_cfop / por_cst. */
-    private function sheetQtdValor(XlsxReport $xlsx, string $aba, string $titulo, string $campo, array $linhas): void
-    {
-        $xlsx->addSheet($aba)
-            ->larguras(10, 10, 16)
-            ->tituloMarca($titulo)
-            ->header([$aba, 'Qtd', 'Valor']);
-
-        if ($linhas === []) {
-            $xlsx->vazio('Sem itens EFD.');
-
-            return;
-        }
-
-        foreach ($linhas as $l) {
-            $xlsx->linha(
-                [(string) ($l[$campo] ?: '-'), (int) $l['qtd'], (float) $l['valor']],
-                [],
-                [1 => XlsxReport::FMT_INT, 2 => XlsxReport::FMT_BRL]
-            );
-        }
-    }
-
-    private function sheetTopProdutos(XlsxReport $xlsx, array $produtos): void
-    {
-        $xlsx->addSheet('Top Produtos')
-            ->larguras(12, 48, 16, 10)
-            ->tituloMarca('Principais produtos')
-            ->header(['Código', 'Descrição', 'Valor', 'Qtd']);
-
-        if ($produtos === []) {
-            $xlsx->vazio('Sem produtos no acervo.');
-
-            return;
-        }
-
-        foreach ($produtos as $p) {
-            $xlsx->linha(
-                [(string) ($p['cod_item'] ?? '-'), (string) ($p['descricao'] ?? '-'), (float) ($p['valor'] ?? 0), (float) ($p['qtd'] ?? 0)],
-                [],
-                [2 => XlsxReport::FMT_BRL, 3 => XlsxReport::FMT_NUM]
-            );
-        }
-    }
-
-    private function sheetTopCfops(XlsxReport $xlsx, array $cfops): void
-    {
-        $xlsx->addSheet('Top CFOPs')
-            ->larguras(8, 48, 16, 10)
-            ->tituloMarca('CFOPs detalhados')
-            ->header(['CFOP', 'Descrição', 'Valor', 'Qtd']);
-
-        if ($cfops === []) {
-            $xlsx->vazio('Sem CFOPs no acervo.');
-
-            return;
-        }
-
-        foreach ($cfops as $c) {
-            $xlsx->linha(
-                [(string) ($c['cfop'] ?? '-'), (string) ($c['descricao'] ?? ''), (float) ($c['valor'] ?? 0), (int) ($c['qtd'] ?? 0)],
-                [],
-                [2 => XlsxReport::FMT_BRL, 3 => XlsxReport::FMT_INT]
-            );
-        }
-    }
 }

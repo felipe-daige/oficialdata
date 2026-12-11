@@ -15,22 +15,6 @@ pest()->extend(Tests\TestCase::class)
  // ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
     ->in('Feature');
 
-// Exercitam as funcionalidades fiscais preservadas para exportação e atendimento.
-pest()->beforeEach(fn () => config()->set('plataforma.fiscal_oculto', false))->in(
-    'Feature/Bi', 'Feature/Catalogo', 'Feature/Clearance', 'Feature/Efd',
-    'Feature/BiCatalogo*', 'Feature/Catalogo*Test.php', 'Feature/Clearance*Test.php',
-    'Feature/DashboardNotas*', 'Feature/Efd*Test.php', 'Feature/Importacao*Test.php',
-    'Feature/Nota*Test.php', 'Feature/ResumoFiscal*', 'Feature/XmlImportar*',
-    'Feature/Calculos/SimuladorRegimesTributariosTest.php', 'Feature/ScoreFiscalViewTest.php',
-    'Feature/RiskScoreExportTest.php', 'Feature/DefinirClienteXmlTest.php', 'Feature/ExcluirImportacaoXmlTest.php',
-    'Feature/Arquivos/ArquivosImportadosTest.php', 'Feature/Entitlements/EntitlementsResiduais*',
-    'Feature/Entitlements/GatingRotasMvpTest.php', 'Feature/Consultas/ComprovanteRotasTest.php',
-    'Feature/ExportarBotaoUnicoTest.php', 'Feature/FiltrosAutomaticosTest.php', 'Feature/Historicos*ViewTest.php',
-    'Feature/Identidade/PapelNasPortasTest.php', 'Feature/Identidade/PortasDeEntradaTest.php',
-    'Feature/SchemaDriftSmokeTest.php', 'Feature/StatusCarregandoPadraoTest.php',
-    'Feature/ValidacaoBuscarNfeTest.php', 'Feature/ValidacaoContabilF6Test.php',
-);
-
 // `consultas.fontes_pausadas` é toggle OPERACIONAL (o .env de prod, lido também pelo container de
 // teste, pode ter fontes pausadas na origem). Nenhum teste deve herdar isso: baseline = nada
 // pausado. O teste específico do gate de pausa sobrescreve dentro do corpo (roda após o beforeEach).

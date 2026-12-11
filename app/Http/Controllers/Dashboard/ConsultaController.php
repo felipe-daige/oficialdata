@@ -266,60 +266,13 @@ class ConsultaController extends Controller
             }
         }
 
-        // Resumo de movimentação (papel/valor/qtd) — 1 query, serve relação, valor,
-        // qtd e ordenação por valor/qtd. Só busca quando algum deles é usado.
-        // Default 'valor': quem mais movimenta é quem mais importa consultar.
-        $ordenar = $validated['ordenar'] ?? 'valor';
-        $precisaResumo = ! empty($validated['relacao'])
-            || (! empty($validated['valor_op']) && ($validated['valor'] ?? null) !== null)
-            || (! empty($validated['qtd_op']) && ($validated['qtd'] ?? null) !== null)
-            || in_array($ordenar, ['valor', 'qtd'], true);
+        // Relação fiscal, valor e quantidade de notas saíram com a área fiscal (10/12/2026): os
+        // parâmetros ainda chegam de telas abertas e são ignorados; `valor`/`qtd` ordenam por nome.
+        $ordenar = $validated['ordenar'] ?? 'razao';
 
-        $resumo = $precisaResumo
-            ? app(\App\Services\Consultas\ParticipanteFiscalResumoService::class)->resumoMovimentacao($user->id)
-            : [];
-
-        // Filtro por relação fiscal. Semântica inclusiva: "fornecedor" abrange quem
-        // também é cliente ('ambos'); idem "cliente".
-        if (! empty($validated['relacao'])) {
-            if ($validated['relacao'] === 'sem_movimentacao') {
-                $query->whereNotIn('id', array_keys($resumo));
-            } else {
-                $alvo = match ($validated['relacao']) {
-                    'fornecedor' => ['fornecedor', 'ambos'],
-                    'cliente' => ['cliente', 'ambos'],
-                    default => ['ambos'],
-                };
-                $query->whereIn('id', array_keys(array_filter(
-                    $resumo,
-                    fn (array $r) => in_array($r['papel'], $alvo, true)
-                )));
-            }
-        }
-
-        // Papel declarado — coluna, O(1). Não confundir com `relacao`, que é derivada das notas.
+        // Papel declarado — coluna, O(1).
         if (! empty($validated['papel'])) {
             $query->where('papel', $validated['papel']);
-        }
-
-        // Filtro por valor movimentado (R$). Só participantes COM movimentação.
-        if (! empty($validated['valor_op']) && ($validated['valor'] ?? null) !== null) {
-            $valor = (float) $validated['valor'];
-            $op = $validated['valor_op'];
-            $query->whereIn('id', array_keys(array_filter(
-                $resumo,
-                fn (array $r) => $op === 'min' ? $r['valor'] >= $valor : $r['valor'] <= $valor
-            )));
-        }
-
-        // Filtro por quantidade de notas — mesma semântica do valor.
-        if (! empty($validated['qtd_op']) && ($validated['qtd'] ?? null) !== null) {
-            $qtd = (int) $validated['qtd'];
-            $op = $validated['qtd_op'];
-            $query->whereIn('id', array_keys(array_filter(
-                $resumo,
-                fn (array $r) => $op === 'min' ? $r['qtd'] >= $qtd : $r['qtd'] <= $qtd
-            )));
         }
 
         // Filtro por busca (documento, razão social, nome fantasia, município). Fica DEPOIS dos
@@ -346,9 +299,7 @@ class ConsultaController extends Controller
              count(*) filter (where '.Documento::sqlEhCpf('documento').') as cpfs'
         )->first();
 
-        // Ordenação. Com busca digitada, a relevância do casamento vem PRIMEIRO: o padrão é
-        // ordenar por valor movimentado, e assim quem digitava o nome exato de um fornecedor
-        // pequeno via ele fora da primeira página — na prática, "não achou".
+        // Ordenação. Com busca digitada, a relevância do casamento vem PRIMEIRO.
         if (! empty($busca) && $buscaAproximada) {
             BuscaAlvos::ordenarPorAproximacao($query, $busca, self::COLUNAS_BUSCA_PARTICIPANTE);
         } elseif (! empty($busca)) {
@@ -357,21 +308,6 @@ class ConsultaController extends Controller
 
         if ($ordenar === 'ultima_consulta') {
             $query->orderByRaw('ultima_consulta_em ASC NULLS FIRST')->orderBy('razao_social');
-        } elseif (in_array($ordenar, ['valor', 'qtd'], true)) {
-            // Ordena pela ordem dos ids do resumo (desc). Ids vêm só do banco
-            // (chaves do resumo), sem input do usuário — sem risco de injeção.
-            $ordenados = collect($resumo)
-                ->sortByDesc(fn (array $r) => $r[$ordenar])
-                ->keys()
-                ->values();
-            if ($ordenados->isNotEmpty()) {
-                $idsCsv = $ordenados->implode(',');
-                $query->orderByRaw("CASE WHEN id IN ({$idsCsv}) THEN 0 ELSE 1 END")
-                    ->orderByRaw("array_position(ARRAY[{$idsCsv}]::bigint[], id)")
-                    ->orderBy('razao_social');
-            } else {
-                $query->orderBy('razao_social');
-            }
         } else {
             $query->orderBy('razao_social');
         }
@@ -386,9 +322,6 @@ class ConsultaController extends Controller
             ->get()
             ->unique('participante_id')
             ->keyBy('participante_id');
-
-        $fiscalResumos = app(\App\Services\Consultas\ParticipanteFiscalResumoService::class)
-            ->paraParticipantes($user->id, $participanteIds);
 
         // Score canônico (participante_scores) — mesma fonte do filtro "regularidade",
         // da ficha e dos alertas. dados_consultados é o MERGE das consultas (parcial
@@ -535,10 +468,7 @@ class ConsultaController extends Controller
                     'created_at_formatado' => $participante->created_at?->format('d/m/Y') ?? '-',
                     'cliente' => $this->vinculoClienteAlvo($participante->cliente, $user),
                     'grupos' => $participante->grupos,
-                    'fiscal_resumo' => $this->formatarFiscalResumoLista(
-                        $fiscalResumos[$participante->id] ?? null,
-                        trim((string) ($user->empresa ?? '')) ?: trim((string) ($user->name ?? '')) ?: null,
-                    ),
+                    'fiscal_resumo' => null,
                 ];
             })->values(),
             'pagination' => [

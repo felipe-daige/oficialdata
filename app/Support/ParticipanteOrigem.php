@@ -2,14 +2,13 @@
 
 namespace App\Support;
 
-use App\Models\EfdNota;
 use App\Models\Participante;
 
 /**
  * Fonte única da origem exibível do participante.
  *
- * O n8n não preenche `origem_tipo` nos participantes extraídos do SPED. Por isso os vínculos
- * com as importações vencem o campo legado; `null` nunca significa cadastro manual.
+ * Os vínculos com as importações (SPED/XML, apagadas com a área fiscal em 10/12/2026) vencem
+ * o campo legado; `null` nunca significa cadastro manual.
  */
 final class ParticipanteOrigem
 {
@@ -21,70 +20,23 @@ final class ParticipanteOrigem
         $tipo = strtoupper(trim((string) $participante->origem_tipo));
         $arquivoRef = trim((string) data_get($participante->origem_ref, 'arquivo')) ?: null;
 
+        // Participante criado por importação SPED ou XML (área fiscal apagada em 10/12/2026): a
+        // origem continua dita, mas sem link, porque a importação não existe mais.
         if ($participante->importacao_efd_id || str_starts_with($tipo, 'SPED')) {
-            $importacao = $participante->importacaoEfd;
-            if ($importacao && (int) $importacao->user_id !== (int) $participante->user_id) {
-                $importacao = null;
-            }
-            $tipoEfd = $importacao?->tipo_efd;
-
-            $origem = match (true) {
-                $tipoEfd === 'EFD PIS/COFINS', $tipo === 'SPED_EFD_CONTRIB' => [
-                    'label' => 'EFD PIS/COFINS',
-                    'hex' => '#7c3aed',
-                ],
-                $tipoEfd === 'EFD ICMS/IPI', $tipo === 'SPED_EFD_FISCAL' => [
-                    'label' => 'EFD ICMS/IPI',
-                    'hex' => '#4338ca',
-                ],
+            return match ($tipo) {
+                'SPED_EFD_CONTRIB' => ['label' => 'EFD PIS/COFINS', 'hex' => '#7c3aed'],
+                'SPED_EFD_FISCAL' => ['label' => 'EFD ICMS/IPI', 'hex' => '#4338ca'],
                 default => ['label' => 'EFD', 'hex' => '#4338ca'],
-            };
-
-            return $origem + [
-                'arquivo' => trim((string) $importacao?->filename) ?: $arquivoRef,
-                'url' => $importacao ? route('app.importacao.efd.detalhes', $importacao->id, false) : null,
-            ];
+            } + ['arquivo' => $arquivoRef, 'url' => null];
         }
 
         if ($participante->importacao_xml_id) {
-            $importacao = $participante->importacaoXml;
-            if ($importacao && (int) $importacao->user_id !== (int) $participante->user_id) {
-                $importacao = null;
-            }
-
             return [
-                'label' => self::labelXml($tipo ?: strtoupper((string) $importacao?->tipo_documento)),
+                'label' => self::labelXml($tipo),
                 'hex' => self::hexXml($tipo),
-                'arquivo' => trim((string) $importacao?->filename) ?: $arquivoRef,
-                'url' => $importacao ? route('app.importacao.xml.detalhes', $importacao->id, false) : null,
+                'arquivo' => $arquivoRef,
+                'url' => null,
             ];
-        }
-
-        // Acervos antigos podem ter a nota ligada ao participante sem copiar a importação para
-        // participantes.importacao_efd_id. A nota ainda é evidência suficiente de origem EFD.
-        if ($tipo === '') {
-            $notaEfd = EfdNota::where('user_id', $participante->user_id)
-                ->where('participante_id', $participante->id)
-                ->with('importacao:id,tipo_efd,filename')
-                ->orderByDesc('id')
-                ->first(['id', 'importacao_id']);
-
-            if ($notaEfd) {
-                $tipoEfd = $notaEfd->importacao?->tipo_efd;
-
-                return [
-                    'label' => match ($tipoEfd) {
-                        'EFD PIS/COFINS' => 'EFD PIS/COFINS',
-                        'EFD ICMS/IPI' => 'EFD ICMS/IPI',
-                        default => 'EFD (SPED importado)',
-                    },
-                    'hex' => $tipoEfd === 'EFD PIS/COFINS' ? '#7c3aed' : '#4338ca',
-                    'arquivo' => trim((string) $notaEfd->importacao?->filename) ?: $arquivoRef,
-                    'url' => $notaEfd->importacao
-                        ? route('app.importacao.efd.detalhes', $notaEfd->importacao->id, false)
-                        : null,
-                ];
-            }
         }
 
         // Alvo guardado a partir do canvas de investigação: a origem é a DILIGÊNCIA, e o badge

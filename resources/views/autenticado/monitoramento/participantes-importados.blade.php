@@ -1,7 +1,6 @@
 <x-abas-pagina familia="clientes" atual="participantes" :cabecalho="false" class="px-4 pt-4 sm:px-6" />
 {{-- Monitoramento - Lista de Participantes Importados --}}
 @php
-    $visaoFiscal = auth()->user()->visaoNavegacao() === 'contador';
     $currentListUrl = $currentListUrl ?? request()->getRequestUri();
 @endphp
 {{--
@@ -32,7 +31,7 @@
         {{-- Sem `bg-white rounded border`: a moldura agora é do `<section>`. --}}
         <form id="form-filtros" data-filtros-auto method="GET" action="/app/participantes" data-mobile-filters data-mobile-filters-native>
             @php
-                $avancadosPartKeys = ['tipo_documento', 'uf', 'monitorado', 'regime', 'relacao', 'papel', 'origem', 'cliente', 'importacao'];
+                $avancadosPartKeys = ['tipo_documento', 'uf', 'monitorado', 'regime', 'papel', 'origem', 'cliente'];
                 $avancadosPartAtivos = collect($avancadosPartKeys)->filter(fn ($k) => ! empty($filtros[$k] ?? null))->count();
                 // Mesma regra da lista de clientes: conta todo filtro que segura a lista, menos
                 // `ordem`, que ordena sem esconder ninguém.
@@ -128,7 +127,6 @@
                 <div>
                     <label class="text-sm font-semibold text-gray-500 mb-1 block">Ordenar por</label>
                     <select name="ordem" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                        <option value="movimentacao" {{ ($filtros['ordem'] ?? 'recentes') === 'movimentacao' ? 'selected' : '' }}>Maior movimentação</option>
                         <option value="recentes" {{ ($filtros['ordem'] ?? '') === 'recentes' ? 'selected' : '' }}>Últimos cadastrados</option>
                         <option value="nome" {{ ($filtros['ordem'] ?? '') === 'nome' ? 'selected' : '' }}>Nome (A–Z)</option>
                     </select>
@@ -185,16 +183,6 @@
                     </select>
                 </div>
                 <div>
-                    <label class="text-sm font-semibold text-gray-500 mb-1 block">Relação fiscal</label>
-                    <select name="relacao" id="filtro-relacao" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                        <option value="">Todas</option>
-                        <option value="fornecedor" {{ ($filtros['relacao'] ?? '') == 'fornecedor' ? 'selected' : '' }}>Fornecedor</option>
-                        <option value="cliente" {{ ($filtros['relacao'] ?? '') == 'cliente' ? 'selected' : '' }}>Cliente</option>
-                        <option value="ambos" {{ ($filtros['relacao'] ?? '') == 'ambos' ? 'selected' : '' }}>Fornecedor e cliente</option>
-                        <option value="sem_movimentacao" {{ ($filtros['relacao'] ?? '') == 'sem_movimentacao' ? 'selected' : '' }}>Sem movimentação</option>
-                    </select>
-                </div>
-                <div>
                     <label class="text-sm font-semibold text-gray-500 mb-1 block">Papel</label>
                     <select name="papel" id="filtro-papel" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                         <option value="">Todos</option>
@@ -223,17 +211,6 @@
                         @foreach($clientes ?? [] as $cli)
                             <option value="{{ $cli->id }}" {{ ($filtros['cliente'] ?? '') == $cli->id ? 'selected' : '' }}>
                                 {{ $cli->razao_social }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label class="text-sm font-semibold text-gray-500 mb-1 block">Importação</label>
-                    <select name="importacao" id="filtro-importacao" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                        <option value="">Todas as importações</option>
-                        @foreach($importacoes ?? [] as $imp)
-                            <option value="{{ $imp->id }}" {{ ($filtros['importacao'] ?? '') == $imp->id ? 'selected' : '' }}>
-                                {{ $imp->filename ?? 'Importacao #' . $imp->id }} - {{ $imp->created_at?->format('d/m/Y H:i') ?? '-' }}
                             </option>
                         @endforeach
                     </select>
@@ -328,7 +305,7 @@
         {{-- Lista de Participantes --}}
         <div id="participantes-list-view">
             <div class="overflow-x-auto">
-                <x-cadastros.tabela identidade="Participante" :fiscal="$visaoFiscal" contexto="Origem" tbody-id="participantes-tbody">
+                <x-cadastros.tabela identidade="Participante" :fiscal="false" contexto="Origem" tbody-id="participantes-tbody">
     <x-slot:selecao><input type="checkbox" id="select-all" aria-label="Selecionar todos os participantes" class="w-4 h-4 rounded border-gray-300 text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"></x-slot:selecao>
 
                         @forelse($participantes ?? [] as $part)
@@ -351,53 +328,17 @@
                                     <x-cadastros.identidade :nome="$part->razao_social" :documento="$part->cnpj_formatado" :url="$participanteUrl" :tipo="$isCpf ? 'PF' : 'PJ'">
                                         @if($part->papel)<span>{{ $part->papel_participante_label }}</span>@endif
                                         @if($part->assinatura_label)<span>{{ $part->assinatura_label }}</span>@endif
-                                        @if($visaoFiscal && $part->relacao_badge_label)<span>{{ $part->relacao_badge_label }}</span>@endif
+                                        
                                         @if($part->cliente)<span>Cliente: {{ $part->cliente->razao_social ?? $part->cliente->nome }}</span>@endif
                                     </x-cadastros.identidade>
                                     @if($isCpf)<div class="text-sm text-gray-500 mt-1">Cadastro bloqueado para seleção em lote</div>@endif
                                 </td>
-                                @if($visaoFiscal)
-                                <td class="px-3 py-3 text-right align-middle">
-                                    @if(($part->mov_qtd ?? 0) > 0)
-                                        <div class="text-sm font-semibold text-gray-900 whitespace-nowrap" title="Valor total movimentado nas notas EFD (entradas + saídas, todas as empresas)">
-                                            R$&nbsp;{{ number_format($part->mov_valor, 2, ',', '.') }}
-                                        </div>
-                                        <div class="text-sm text-gray-500 mt-0.5 whitespace-nowrap">
-                                            {{ number_format($part->mov_qtd, 0, ',', '.') }} {{ $part->mov_qtd === 1 ? 'nota' : 'notas' }}
-                                        </div>
-                                    @else
-                                        <span class="text-sm text-gray-500">Sem movimentação</span>
-                                    @endif
-                                </td>
-                                <td class="hidden lg:table-cell px-3 py-3 text-center text-sm text-gray-700">
-                                    <x-regime-tributario :valor="$part->regime_tributario" :nota="$part->regime_tributario_nota" />
-                                </td>
-                                @else
+                                
                                 <td data-label="Contato" class="px-3 py-3 align-top"><x-cadastros.contato :registro="$part" /></td>
                                 <td data-label="Localização" class="px-3 py-3 text-sm text-gray-600 align-top">{{ collect([$part->municipio, $part->uf])->filter()->implode(' / ') ?: 'Não informada' }}</td>
-                                @endif
+                                
                                 <td data-label="Consultas" class="px-3 py-3 align-top"><x-cadastros.consultas :registro="$part" /></td>
-                                @if($visaoFiscal)
-                                <td class="px-3 py-3 text-center">
-                                    <div class="min-w-0 flex flex-col items-center px-1">
-                                        @if($part->origem_url)
-                                            {{-- Origem que tem para onde voltar (a investigação de onde o alvo foi guardado) vira link. --}}
-                                            <a href="{{ $part->origem_url }}" data-link
-                                               title="{{ $part->origem_arquivo ? 'Investigação: '.$part->origem_arquivo : 'Abrir a investigação' }}"
-                                               class="inline-flex max-w-full items-center justify-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $part->origem_hex }}">
-                                                {{ $part->origem_label }}
-                                            </a>
-                                        @else
-                                            <span class="inline-flex max-w-full items-center justify-center whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $part->origem_hex }}">
-                                                {{ $part->origem_label }}
-                                            </span>
-                                        @endif
-                                        <div class="text-sm text-gray-500 mt-1 leading-tight text-center" title="Base: {{ $part->created_at?->format('d/m/Y') ?? '-' }}">
-                                            Base: {{ $part->created_at?->format('d/m/Y') ?? '-' }}
-                                        </div>
-                                    </div>
-                                </td>
-                                @endif
+                                
                                 <td class="px-3 py-3 text-right align-middle">
                                     <x-acoes-menu trigger="kebab">
                                         <x-acoes-item href="/app/participante/{{ $part->id }}?return_to={{ urlencode(request()->fullUrl()) }}" data-link>Ver cadastro</x-acoes-item>
@@ -408,7 +349,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ $visaoFiscal ? 7 : 6 }}" class="px-6 py-12 text-center">
+                                <td colspan="6" class="px-6 py-12 text-center">
                                     <div class="flex flex-col items-center">
                                         <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>

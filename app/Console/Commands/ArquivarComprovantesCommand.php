@@ -5,8 +5,6 @@ namespace App\Console\Commands;
 use App\Models\Certidao;
 use App\Models\CertidaoPedido;
 use App\Models\ConsultaResultado;
-use App\Models\CteConsulta;
-use App\Models\NfeConsulta;
 use App\Services\Consultas\ComprovanteArquivador;
 use Illuminate\Console\Command;
 
@@ -40,8 +38,6 @@ class ArquivarComprovantesCommand extends Command
         $this->dryRun = (bool) $this->option('dry-run');
 
         $this->processarResultadosCnpj($arquivador);
-        $this->processarSnapshots(NfeConsulta::class, $arquivador);
-        $this->processarSnapshots(CteConsulta::class, $arquivador);
 
         $this->line('Arquivados: '.$this->arquivados);
         $this->line('Pulados-expirados: '.$this->expirados);
@@ -114,58 +110,6 @@ class ArquivarComprovantesCommand extends Command
             if ($alterado && ! $this->dryRun) {
                 $resultado->resultado_dados = $dados;
                 $resultado->save();
-            }
-        }
-    }
-
-    /** @param class-string<NfeConsulta|CteConsulta> $model */
-    private function processarSnapshots(string $model, ComprovanteArquivador $arquivador): void
-    {
-        if ($this->atingiuLimite()) {
-            return;
-        }
-
-        foreach ($model::query()->lazyById() as $snapshot) {
-            if ($this->atingiuLimite()) {
-                return;
-            }
-
-            $payload = is_array($snapshot->payload) ? $snapshot->payload : [];
-            $arquivos = (array) ($payload['comprovantes_arquivos'] ?? []);
-            $alterado = false;
-
-            foreach ([
-                'html' => $snapshot->url_html,
-                'xml' => $snapshot->url_xml,
-                'site_receipt' => $snapshot->url_site_receipt,
-            ] as $tipo => $url) {
-                if ($this->atingiuLimite()) {
-                    break;
-                }
-                if (! empty($arquivos[$tipo]) || ! is_string($url) || trim($url) === '') {
-                    continue;
-                }
-
-                $arquivo = $this->arquivarSeVivo(
-                    $url,
-                    (int) $snapshot->user_id,
-                    $arquivador,
-                    ComprovanteArquivador::rotuloDocumento(
-                        $model === CteConsulta::class ? 'CTE' : 'NFE',
-                        (string) $snapshot->chave_acesso,
-                        $tipo,
-                    ),
-                );
-                if ($arquivo !== null) {
-                    $arquivos[$tipo] = $arquivo['path'];
-                    $alterado = true;
-                }
-            }
-
-            if ($alterado && ! $this->dryRun) {
-                $payload['comprovantes_arquivos'] = $arquivos;
-                $snapshot->payload = $payload;
-                $snapshot->save();
             }
         }
     }

@@ -24,7 +24,6 @@ use Illuminate\Support\Facades\DB;
  *   2. Cross-cadastro por CNPJ — IM já conhecida DESSE CNPJ em qualquer outro cadastro do
  *      usuário (outro cliente/participante). O número da IM é do CNPJ, não do registro; então
  *      reaproveita entre a empresa-própria (cujo EFD 0000 traz a IM), clientes e participantes.
- *   3. Acervo XML (`xml_notas.emit_im`/`dest_im` do CNPJ) — custo zero, do que já importamos.
  *
  * Todas GRÁTIS. Sem null → só quando o número ainda é desconhecido em TODAS as fontes locais.
  *
@@ -62,12 +61,6 @@ class InscricaoMunicipalResolver
             return $doCadastro;
         }
 
-        // 3. Acervo XML — IM do emitente/destinatário desse CNPJ já importado.
-        if ($doXml = $this->doAcervoXml($cnpj, $userId)) {
-            $this->persistir($alvoTipo, $alvoId, $doXml);
-
-            return $doXml;
-        }
 
         // Desconhecido nas fontes locais: a CND degrada p/ INDISPONIVEL. O número pode entrar
         // depois por colheita da CND, EFD 0000, cadastro manual ou CCM SP comprado à parte.
@@ -111,27 +104,6 @@ class InscricaoMunicipalResolver
         $im = $alvoTipo === 'cliente'
             ? Cliente::whereKey($alvoId)->value('inscricao_municipal')
             : Participante::whereKey($alvoId)->value('inscricao_municipal');
-
-        $im = trim((string) $im);
-
-        return $im !== '' ? $im : null;
-    }
-
-    private function doAcervoXml(string $cnpj, int $userId): ?string
-    {
-        $im = DB::table('xml_notas')
-            ->where('user_id', $userId)
-            ->where('emit_documento', $cnpj)
-            ->whereNotNull('emit_im')->where('emit_im', '!=', '')
-            ->value('emit_im');
-
-        if (! $im) {
-            $im = DB::table('xml_notas')
-                ->where('user_id', $userId)
-                ->where('dest_documento', $cnpj)
-                ->whereNotNull('dest_im')->where('dest_im', '!=', '')
-                ->value('dest_im');
-        }
 
         $im = trim((string) $im);
 

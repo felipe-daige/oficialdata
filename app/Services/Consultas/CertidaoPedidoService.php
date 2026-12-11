@@ -1733,39 +1733,30 @@ class CertidaoPedidoService
 
     /**
      * Contexto de negócio pro aviso: razão social, se o alvo é Cliente ou Participante (e, sendo
-     * participante, de qual cliente é contraparte) e a movimentação (12m + total) com ele — das
-     * fontes canônicas (MovimentoClienteUnificadoQuery / ParticipanteMovimentacaoService). Tudo
-     * best-effort: qualquer falha devolve o que montou (o aviso nunca depende disto).
+     * participante, de qual cliente é contraparte). A movimentação em notas saiu com a área fiscal
+     * (10/12/2026). Tudo best-effort: qualquer falha devolve o que montou (o aviso nunca depende disto).
      *
      * @return array<string,mixed>
      */
     private function contextoDoAlvo(CertidaoPedido $pedido): array
     {
         try {
-            $desde12m = now()->subMonths(12)->format('Y-m-d');
-
             if ($pedido->alvo_tipo === 'cliente' && $pedido->cliente) {
                 $c = $pedido->cliente;
-                $id = (int) $c->id;
 
                 return [
                     'razao_social' => $c->razao_social ?: $c->nome,
                     'tipo_label' => 'Cliente',
-                    'mov_12m' => \App\Services\Clientes\MovimentoClienteUnificadoQuery::totalCliente($pedido->user_id, $id, $desde12m),
-                    'mov_total' => \App\Services\Clientes\MovimentoClienteUnificadoQuery::totalCliente($pedido->user_id, $id),
                 ];
             }
 
             if ($pedido->alvo_tipo === 'participante' && $pedido->participante) {
                 $p = $pedido->participante;
                 $dono = $p->cliente?->razao_social ?: $p->cliente?->nome;
-                $svc = app(\App\Services\Participantes\ParticipanteMovimentacaoService::class);
 
                 return [
                     'razao_social' => $p->razao_social ?: $p->nome_fantasia,
                     'tipo_label' => $dono ? 'Participante · contraparte de '.$dono : 'Participante',
-                    'mov_12m' => $svc->totalEmJanela($p, $desde12m),
-                    'mov_total' => $svc->totalEmJanela($p),
                 ];
             }
         } catch (\Throwable $e) {

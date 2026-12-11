@@ -19,7 +19,6 @@
     `#acoes-lote` (a classe `hidden` é o toggle), `#clientes-list-view`, `#clientes-error-region`.
 --}}
 @php
-    $visaoFiscal = auth()->user()->visaoNavegacao() === 'contador';
 @endphp
 
 <div id="clientes-container" data-spa-init="initClientes" class="min-h-screen bg-gray-100">
@@ -39,7 +38,7 @@
                  envolvendo busca E painel para o Enter submeter com o painel fechado. --}}
             <form id="form-filtros-clientes" data-filtros-auto method="GET" action="/app/clientes" data-mobile-filters data-mobile-filters-native>
                 @php
-                    $avancadosCliKeys = ['tipo', 'uf', 'regime', 'status', 'importacao'];
+                    $avancadosCliKeys = ['tipo', 'uf', 'regime', 'status'];
                     $avancadosCliAtivos = collect($avancadosCliKeys)->filter(fn ($k) => ! empty($filtros[$k] ?? null))->count();
                     // Contagem do botão: TODO filtro que está segurando a lista, básico ou
                     // avançado. `ordem` fica de fora — ordenar não esconde linha nenhuma, e
@@ -143,7 +142,6 @@
                         <div>
                             <label class="text-sm font-semibold text-gray-500 mb-1 block">Ordenar por</label>
                             <select name="ordem" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                                <option value="movimentacao" {{ ($filtros['ordem'] ?? 'recentes') === 'movimentacao' ? 'selected' : '' }}>Maior movimentação</option>
                                 <option value="recentes" {{ ($filtros['ordem'] ?? '') === 'recentes' ? 'selected' : '' }}>Últimos cadastrados</option>
                                 <option value="nome" {{ ($filtros['ordem'] ?? '') === 'nome' ? 'selected' : '' }}>Nome (A–Z)</option>
                             </select>
@@ -197,15 +195,6 @@
                                 <option value="">Todos</option>
                                 <option value="ativos" {{ ($filtros['status'] ?? '') === 'ativos' ? 'selected' : '' }}>Ativos</option>
                                 <option value="inativos" {{ ($filtros['status'] ?? '') === 'inativos' ? 'selected' : '' }}>Inativos</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="text-sm font-semibold text-gray-500 mb-1 block">Importação</label>
-                            <select name="importacao" class="w-full border border-gray-300 rounded text-sm py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                                <option value="">Todas</option>
-                                @foreach($importacoes ?? [] as $imp)
-                                    <option value="{{ $imp->id }}" {{ (string)($filtros['importacao'] ?? '') === (string)$imp->id ? 'selected' : '' }}>{{ $imp->filename }} · {{ $imp->tipo_efd }} · {{ $imp->created_at?->format('d/m/Y') }}</option>
-                                @endforeach
                             </select>
                         </div>
                     </div>
@@ -289,7 +278,7 @@
 
             <div id="clientes-list-view">
                 <div class="overflow-x-auto">
-                        <x-cadastros.tabela identidade="Cliente" :fiscal="$visaoFiscal" contexto="Participantes" tbody-id="clientes-tbody">
+                        <x-cadastros.tabela identidade="Cliente" :fiscal="false" contexto="Participantes" tbody-id="clientes-tbody">
     <x-slot:selecao><input type="checkbox" id="select-all-clientes" aria-label="Selecionar todos os clientes" class="w-4 h-4 rounded border-gray-300 text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"></x-slot:selecao>
 
                                 @forelse($clientes as $cliente)
@@ -304,39 +293,14 @@
                                                 @if($cliente->is_empresa_propria)<span class="rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: #047857">Empresa Própria</span>@endif
                                             </x-cadastros.identidade>
                                         </td>
-                                        @if($visaoFiscal)
-                                        <td class="px-3 py-3 text-right align-middle">
-                                            @if(($cliente->mov_qtd ?? 0) > 0)
-                                                <div class="text-sm font-semibold text-gray-900 whitespace-nowrap" title="Valor total movimentado nas notas desta empresa (EFD + XML, sem duplicar a mesma nota; entradas + saídas)">
-                                                    R$&nbsp;{{ number_format($cliente->mov_valor, 2, ',', '.') }}
-                                                </div>
-                                                <div class="text-sm mt-0.5 whitespace-nowrap">
-                                                    <span style="color:#2563eb" title="Entradas (compras)">↓ {{ number_format($cliente->mov_entradas, 0, ',', '.') }}</span>
-                                                    <span class="text-gray-300 mx-0.5">·</span>
-                                                    <span style="color:var(--ui-tint-green-text)" title="Saídas (vendas)">↑ {{ number_format($cliente->mov_saidas, 0, ',', '.') }}</span>
-                                                </div>
-                                                <div class="text-sm text-gray-500 mt-0.5 whitespace-nowrap">
-                                                    {{ number_format($cliente->mov_qtd, 0, ',', '.') }} {{ $cliente->mov_qtd === 1 ? 'nota' : 'notas' }}@if($cliente->mov_ultima_nota) · até {{ $cliente->mov_ultima_nota }}@endif
-                                                </div>
-                                            @else
-                                                <span class="text-sm text-gray-500">Sem notas fiscais</span>
-                                            @endif
-                                        </td>
-                                        <td class="hidden lg:table-cell px-3 py-3 text-center text-sm text-gray-700">
-                                            <x-regime-tributario :valor="$cliente->regime_tributario" :nota="$cliente->regime_tributario_nota" />
-                                        </td>
-                                        @else
+                                        
                                         <td data-label="Contato" class="px-3 py-3 align-top"><x-cadastros.contato :registro="$cliente" /></td>
                                         <td data-label="Localização" class="px-3 py-3 text-sm text-gray-600 align-top">
                                             {{ collect([$cliente->municipio, $cliente->uf])->filter()->implode(' / ') ?: 'Não informada' }}
                                         </td>
-                                        @endif
+                                        
                                         <td data-label="Consultas" class="px-3 py-3 align-top"><x-cadastros.consultas :registro="$cliente" /></td>
-                                        @if($visaoFiscal)
-                                        <td data-label="Participantes" class="px-3 py-3 text-center text-sm text-gray-700">
-                                            {{ number_format($cliente->participantes_count ?? 0, 0, ',', '.') }}
-                                        </td>
-                                        @endif
+                                        
                                         <td class="px-3 py-3 text-right align-middle">
                                             <x-acoes-menu trigger="kebab">
                                                 <x-acoes-item href="/app/cliente/{{ $cliente->id }}" data-link>Ver cadastro</x-acoes-item>
@@ -352,7 +316,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="{{ $visaoFiscal ? 7 : 6 }}" class="px-6 py-12 text-center">
+                                        <td colspan="6" class="px-6 py-12 text-center">
                                             <div class="flex flex-col items-center">
                                                 <svg class="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>

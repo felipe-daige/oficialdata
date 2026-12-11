@@ -98,22 +98,6 @@ class Participante extends Model
     }
 
     /**
-     * Importação EFD que criou este participante (opcional).
-     */
-    public function importacaoEfd(): BelongsTo
-    {
-        return $this->belongsTo(EfdImportacao::class, 'importacao_efd_id');
-    }
-
-    /**
-     * Importação XML que criou este participante (opcional).
-     */
-    public function importacaoXml(): BelongsTo
-    {
-        return $this->belongsTo(XmlImportacao::class, 'importacao_xml_id');
-    }
-
-    /**
      * Assinaturas de monitoramento do participante.
      */
     public function assinaturas(): HasMany
@@ -136,43 +120,6 @@ class Participante extends Model
     {
         return $this->belongsToMany(ParticipanteGrupo::class, 'participantes_grupos_pivot', 'participante_id', 'participantes_grupo_id')
             ->withTimestamps();
-    }
-
-    /**
-     * Notas XML onde o participante é o emitente.
-     */
-    public function notasXmlComoEmitente(): HasMany
-    {
-        return $this->hasMany(XmlNota::class, 'emit_participante_id');
-    }
-
-    /**
-     * Notas XML onde o participante é o destinatário.
-     */
-    public function notasXmlComoDestinatario(): HasMany
-    {
-        return $this->hasMany(XmlNota::class, 'dest_participante_id');
-    }
-
-    /**
-     * Notas EFD onde o participante é o emitente.
-     */
-    public function notasEfdComoEmitente(): HasMany
-    {
-        return $this->hasMany(EfdNota::class, 'emit_participante_id');
-    }
-
-    /**
-     * Notas EFD onde o participante é o destinatário.
-     */
-    public function notasEfdComoDestinatario(): HasMany
-    {
-        return $this->hasMany(EfdNota::class, 'dest_participante_id');
-    }
-
-    public function efdNotas(): HasMany
-    {
-        return $this->hasMany(EfdNota::class, 'participante_id');
     }
 
     /**

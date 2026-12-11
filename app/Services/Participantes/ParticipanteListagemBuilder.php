@@ -21,17 +21,11 @@ final class ParticipanteListagemBuilder
         'indeterminada' => 'Indeterminada',
     ];
 
-    private const RELACAO_LABEL = [
-        'fornecedor' => 'Fornecedor',
-        'cliente' => 'Cliente',
-        'ambos' => 'Ambos',
-    ];
-
     public function __construct(private ParticipanteFiscalResumoService $resumo) {}
 
     /**
      * @param  array<int,int|string>  $ids  participantes selecionados (filtrados por user_id)
-     * @return array{participantes:array<int,array<string,mixed>>,total:int,total_movimentado:float,gerado_em:string}|null
+     * @return array{participantes:array<int,array<string,mixed>>,total:int,gerado_em:string}|null
      */
     public function montar(int $userId, array $ids): ?array
     {
@@ -50,30 +44,17 @@ final class ParticipanteListagemBuilder
             return null;
         }
 
-        // Fonte única: papel + valor + qtd por participante (dedup P1 escopado).
-        $resumoMov = $this->resumo->resumoMovimentacao($userId);
         // Fonte única de regularidade (CertidaoBadge por trás).
         $regularidadeMap = $this->resumo->regularidadePorParticipante($userId);
 
-        $linhas = $participantes->map(function (Participante $p) use ($resumoMov, $regularidadeMap) {
-            $mov = $resumoMov[$p->id] ?? null;
+        $linhas = $participantes->map(function (Participante $p) use ($regularidadeMap) {
             $classe = $regularidadeMap[$p->id] ?? null;
-            // Chave `papel` do resumo é a RELAÇÃO fiscal derivada das notas (fornecedor/cliente/
-            // ambos) — nada a ver com a coluna `papel` do Model (papel DECLARADO na carteira,
-            // F2). Renomeado pra `relacao`/`relacao_classe` aqui para não recriar em export a
-            // mesma colisão de nome que `relacao_badge_*` já corrigiu na tela.
-            $relacao = $mov['papel'] ?? null;
-
             return [
                 'nome' => $p->razao_social ?: '-',
                 'documento' => $p->documento_formatado,
                 'uf' => $p->uf ?: '-',
                 'situacao' => $p->situacao_cadastral ?: '-',
                 'regime' => $p->regime_tributario ?: '-',
-                'relacao' => $relacao ? (self::RELACAO_LABEL[$relacao] ?? ucfirst($relacao)) : 'Sem movimentação',
-                'relacao_classe' => $relacao ?? 'sem_movimentacao',
-                'movimentado' => (float) ($mov['valor'] ?? 0),
-                'notas' => (int) ($mov['qtd'] ?? 0),
                 // CPF não é consultável como PJ → não é "não consultado", é pessoa física.
                 'regularidade' => $classe
                     ? (self::REGULARIDADE_LABEL[$classe] ?? ucfirst($classe))
@@ -86,7 +67,6 @@ final class ParticipanteListagemBuilder
         return [
             'participantes' => $linhas,
             'total' => count($linhas),
-            'total_movimentado' => (float) collect($linhas)->sum('movimentado'),
             'gerado_em' => HoraBr::agora(),
         ];
     }

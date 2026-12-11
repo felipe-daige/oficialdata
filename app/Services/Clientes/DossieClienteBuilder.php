@@ -16,7 +16,6 @@ use App\Support\HoraBr;
 final class DossieClienteBuilder
 {
     public function __construct(
-        private ClienteMovimentacaoService $movimentacao,
         private ResultadoDetalhePresenter $presenter,
         private RiskScoreService $risk,
     ) {}
@@ -52,14 +51,6 @@ final class DossieClienteBuilder
             'consultado_em' => $ultima?->consultado_em ? \App\Support\HoraBr::de($ultima->consultado_em) : null,
         ];
 
-        $movimentacao = [
-            'kpis' => $this->movimentacao->kpis($c),
-            'por_competencia' => $this->movimentacao->porCompetencia($c),
-            'por_cfop' => $this->movimentacao->porCfop($c),
-            'por_cst' => $this->movimentacao->porCst($c),
-            'impostos' => $this->movimentacao->impostos($c),
-        ];
-
         // Score de Risco por eixos: CNPJ e CPF (13/11/2026).
         $score = $ultima ? $ultima->calcularScore() : ['scores' => [], 'eixos' => [], 'cobertura' => [], 'a_favor' => [], 'score_total' => null, 'classificacao' => 'nao_avaliado'];
         $score['detalhamento'] = $this->risk->detalharParaAtor($score['eixos'] ?: null);
@@ -69,11 +60,6 @@ final class DossieClienteBuilder
             'gerado_em' => HoraBr::agora(),
             'consulta' => $consulta,
             'score' => $score,
-            'movimentacao' => $movimentacao,
-            // Source-agnostic (EFD + XML dedup por chave) via ClienteMovimentacaoService — um
-            // cliente só-XML enxerga produtos/CFOPs em vez de painel vazio.
-            'top_produtos' => $this->movimentacao->topProdutos($c, 10),
-            'top_cfops' => $this->movimentacao->topCfops($c, 10),
         ];
     }
 }

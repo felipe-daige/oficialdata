@@ -42,14 +42,7 @@ class BackfillPapelParticipantes extends Command
         $linhas = DB::select('
             SELECT p.id,
                    EXISTS (SELECT 1 FROM processos pr WHERE pr.participante_id = p.id) AS tem_processo,
-                   (
-                       EXISTS (SELECT 1 FROM efd_notas n WHERE n.participante_id = p.id)
-                       OR EXISTS (
-                           SELECT 1 FROM xml_notas x
-                            WHERE x.emit_participante_id = p.id
-                               OR x.dest_participante_id = p.id
-                       )
-                   ) AS tem_nota
+                   false AS tem_nota
               FROM participantes p
              WHERE p.papel IS NULL
                AND (?::bigint IS NULL OR p.user_id = ?)

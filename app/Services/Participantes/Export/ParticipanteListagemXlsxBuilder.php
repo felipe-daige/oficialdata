@@ -21,16 +21,8 @@ final class ParticipanteListagemXlsxBuilder
         'cpf' => ReportTheme::OUTRO, // CPF: neutro-escuro, não "sem dado"
     ];
 
-    /** Relação fiscal — tinta neutra (informativo, não é juízo de risco). Igual ao PDF. */
-    private const RELACAO_HEX = [
-        'fornecedor' => '#1d4ed8',
-        'cliente' => '#047857',
-        'ambos' => '#7c3aed',
-        'sem_movimentacao' => ReportTheme::NEUTRO,
-    ];
-
     /**
-     * @param  array{participantes:array<int,array<string,mixed>>,total:int,total_movimentado:float,gerado_em:string}  $dados
+     * @param  array{participantes:array<int,array<string,mixed>>,total:int,gerado_em:string}  $dados
      */
     public function gerarArquivo(array $dados, string $path): void
     {
@@ -39,10 +31,10 @@ final class ParticipanteListagemXlsxBuilder
         $xlsx = XlsxReport::paraArquivo($path);
 
         $xlsx->addSheet('Participantes')
-            ->larguras(38, 20, 6, 16, 20, 14, 10, 18, 16, 14)
+            ->larguras(38, 20, 6, 16, 20, 16, 14)
             ->tituloMarca(ReportTheme::brandName().', Participantes')
             ->subtitulo('Gerado em '.$dados['gerado_em'].' · '.$total.' '.($total === 1 ? 'participante' : 'participantes'))
-            ->header(['Participante', 'Documento', 'UF', 'Situação', 'Regime', 'Relação fiscal', 'Notas', 'Movimentado', 'Regularidade', 'Últ. consulta']);
+            ->header(['Participante', 'Documento', 'UF', 'Situação', 'Regime', 'Regularidade', 'Últ. consulta']);
 
         foreach ($dados['participantes'] as $p) {
             $xlsx->linha(
@@ -52,30 +44,18 @@ final class ParticipanteListagemXlsxBuilder
                     $p['uf'],
                     $p['situacao'],
                     $p['regime'],
-                    $p['relacao'],
-                    (int) $p['notas'],
-                    (float) $p['movimentado'],
                     $p['regularidade'],
                     $p['ultima_consulta'] ?? '',
                 ],
-                [
-                    5 => self::RELACAO_HEX[$p['relacao_classe']] ?? ReportTheme::NEUTRO,
-                    8 => self::REG_HEX[$p['regularidade_classe']] ?? ReportTheme::NEUTRO,
-                ],
-                [6 => XlsxReport::FMT_INT, 7 => XlsxReport::FMT_BRL],
+                [5 => self::REG_HEX[$p['regularidade_classe']] ?? ReportTheme::NEUTRO],
             );
         }
-
-        $xlsx->totais(
-            ['Total', '', '', '', '', '', '', (float) $dados['total_movimentado'], '', ''],
-            [7 => XlsxReport::FMT_BRL],
-        );
 
         $xlsx->fechar();
     }
 
     /**
-     * @param  array{participantes:array<int,array<string,mixed>>,total:int,total_movimentado:float,gerado_em:string}  $dados
+     * @param  array{participantes:array<int,array<string,mixed>>,total:int,gerado_em:string}  $dados
      */
     public function download(array $dados, string $filename): BinaryFileResponse
     {

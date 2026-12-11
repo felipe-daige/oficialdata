@@ -180,36 +180,6 @@ class AdminArmazenamentoService
             }
         }
 
-        if ($ids !== []) {
-            $efds = DB::table('efd_importacoes')
-                ->whereIn('user_id', $ids)
-                ->select('user_id')
-                ->selectRaw('COUNT(*) AS total_arquivos')
-                ->selectRaw("COALESCE(SUM(FLOOR(LENGTH(COALESCE(arquivo_base64, '')) * 3 / 4)), 0) AS total_bytes")
-                ->groupBy('user_id')
-                ->get();
-
-            foreach ($efds as $efd) {
-                $userId = (int) $efd->user_id;
-                $uso[$userId]['importacoes_bytes'] += (int) $efd->total_bytes;
-                $uso[$userId]['importacoes_total'] += (int) $efd->total_arquivos;
-            }
-
-            $xmls = DB::table('xml_importacoes')
-                ->whereIn('user_id', $ids)
-                ->select('user_id')
-                ->selectRaw('COUNT(*) AS total_arquivos')
-                ->selectRaw('COALESCE(SUM(tamanho_total_bytes), 0) AS total_bytes')
-                ->groupBy('user_id')
-                ->get();
-
-            foreach ($xmls as $xml) {
-                $userId = (int) $xml->user_id;
-                $uso[$userId]['importacoes_bytes'] += (int) $xml->total_bytes;
-                $uso[$userId]['importacoes_total'] += (int) $xml->total_arquivos;
-            }
-        }
-
         $contas = $usuarios->map(function (User $usuario) use ($uso) {
             $metricas = $uso[(int) $usuario->id];
             $usado = (int) $metricas['uploads_bytes']
