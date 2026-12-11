@@ -90,6 +90,12 @@ it('marcar o que já foi pedido fica guardado no pedido, e só vale para ficha p
     $this->postJson($this->h.'/pedidos/'.$outro->token.'/feito', ['item' => 0, 'feito' => true])->assertNotFound();
 });
 
+it('em Meus pedidos, cada cartão de ficha tem o que conferimos no CPF/CNPJ recolhido', function () {
+    $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()
+        ->assertSee('<details class="fi-cpf"', false)->assertSee(\App\Support\Ficha\ConsultasPessoaFicha::RESUMO)
+        ->assertSee('Score de crédito e renda presumida');
+});
+
 it('sem pedidos, a área oferece as três fichas com o preço', function () {
     // Os cartões do início (10/12/2026): o que a ficha confere em ícones, o preço e Pedir.
     $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()->assertSee('Meus pedidos')->assertSee('O que você vai verificar?')

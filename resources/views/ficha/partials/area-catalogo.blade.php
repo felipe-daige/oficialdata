@@ -32,6 +32,7 @@
                             <li>@include('ficha.partials.icone', ['nome' => $icone]){{ $rotulo }}</li>
                         @endforeach
                     </ul>
+                    @include('ficha.partials.consultas-pessoa', ['slug' => $r['slug'], 'compacto' => true])
                     <div class="a-cartao__pe">
                         @if ($r['disponivel'])
                             <p class="a-cartao__preco"><strong>{{ $valor }}</strong><span>{{ $apoio }}</span></p>

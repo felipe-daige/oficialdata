@@ -296,6 +296,12 @@ it('página da ficha: o que conferimos no CPF ou CNPJ, por pessoa, com a nota, m
     $this->get(FICHA_HOST.'/produtos/posso-alugar')->assertOk()->assertSeeText('O fiador, se houver');
 });
 
+it('cartões do início: o que conferimos no CPF/CNPJ fica recolhido em cada ficha de antes do negócio', function () {
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+    expect(substr_count($html, '<details class="fi-cpf"'))->toBe(count(array_filter(EscolhaFicha::opcoes(), fn ($o) => $o['grupo'] === 'antes')))
+        ->and($html)->toContain(\App\Support\Ficha\ConsultasPessoaFicha::RESUMO)->toContain('Dívida com a União e CADIN');
+});
+
 it('a página não promete o que o pedido da Ficha não entrega', function () {
     config(['app.ficha_compra' => true]);
     foreach (ProdutosFicha::todos() as $p) {
