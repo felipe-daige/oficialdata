@@ -104,6 +104,7 @@
                                     <li>@include('ficha.partials.icone', ['nome' => $iconeConfere]){{ $rotuloConfere }}</li>
                                 @endforeach
                             </ul>
+                            @include('ficha.partials.consultas-pessoa', ['slug' => $slug, 'compacto' => true])
                             @if ($venda && $p['disponivel'])
                                 <a class="fi-botao fi-cartao__botao" href="{{ MarcaFicha::url('/produtos/'.$slug.'/pedir') }}">Pedir esta ficha @include('ficha.partials.icone', ['nome' => 'seta'])</a>
                             @else
