@@ -96,10 +96,9 @@ it('não anuncia R$ 0 na vitrine para o que tem emolumento', function () {
         ->toBeGreaterThan(0.0);
 });
 
-it('segue com consumo gratuito, então monitoramento, dossiê e clearance continuam de graça', function () {
+it('segue com consumo gratuito, então monitoramento e dossiê continuam de graça', function () {
     expect(app(EntitlementService::class)->consumoGratuito($this->dono))->toBeTrue()
-        ->and(app(\App\Services\Investigacao\DossiePedidoService::class)->precoPara($this->dono))->toBe(0.0)
-        ->and(\App\Services\ValidacaoContabilService::custoUnitarioPorTier('basico', $this->dono))->toBe(0.0);
+        ->and(app(\App\Services\Investigacao\DossiePedidoService::class)->precoPara($this->dono))->toBe(0.0);
 });
 
 it('dá ao acordo o nome negociado, e não o rótulo genérico do plano', function () {

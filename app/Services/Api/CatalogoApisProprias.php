@@ -306,6 +306,24 @@ class CatalogoApisProprias
         return array_filter($this->todas(), fn (EspecificacaoApi $spec) => $spec->chaveFonte() === null || \App\Support\EsferaFonte::publicavel($spec->chaveFonte()));
     }
 
+    /** Slugs com endpoint ABERTO, indexados pela chave de fonte do motor. @return array<string, string> */
+    public function abertasNaVitrine(): array
+    {
+        $abertos = [];
+        $publicas = $this->publicas();
+
+        // 🔴 A spec CANÔNICA da chave (ver `CatalogoApisProprias::canonicas()`): a `cnd_estadual`
+        // tem dezessete endpoints por UF desde 10/11/2026, e a vitrine precisa mandar o visitante
+        // à unificada — a que aceita qualquer UF por parâmetro —, não à última UF do laço.
+        foreach ($this->canonicas() as $chave => $spec) {
+            if ($spec->integravel() && isset($publicas[$spec->slug()])) {
+                $abertos[$chave] = $spec->slug();
+            }
+        }
+
+        return $abertos;
+    }
+
     public function porSlug(string $slug): ?EspecificacaoApi
     {
         return $this->todas()[$slug] ?? null;

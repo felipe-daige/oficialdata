@@ -1,11 +1,15 @@
 ---
 status: concluido
-atualizado: 2026-11-13
+atualizado: 2026-12-10
 owner: OficialData
 tags: [produtos, score-risco]
 ---
 
 # Score de Risco (antes "Score Fiscal")
+
+> **10/12/2026:** as telas `/app/score-risco` saíram com a área fiscal. O score segue calculado
+> (`participante_scores`) e aparece nos perfis, dossiês e alertas de certidão.
+
 
 ## Score de Risco por eixos — 13/11/2026
 

@@ -10,7 +10,7 @@ use function Pest\Laravel\actingAs;
 
 uses(RefreshDatabase::class);
 
-it('exibe origem derivada, movimentacao e strip de certidoes na listagem de participantes', function () {
+it('exibe o strip de certidoes na listagem de participantes, sem movimentacao fiscal', function () {
     $user = User::factory()->create();
 
     Participante::create([
@@ -28,9 +28,8 @@ it('exibe origem derivada, movimentacao e strip de certidoes na listagem de part
     $response
         ->assertOk()
         ->assertSee('Participantes')
-        ->assertSee('EFD PIS/COFINS')
-        ->assertSee('Movimentação')
-        ->assertSeeInOrder(['Sem movimentação', 'Sem consulta realizada']);
+        ->assertSee('Sem consulta realizada')
+        ->assertDontSee('Sem movimentação');
 });
 
 it('propaga return_to nos acessos a ficha do participante na listagem filtrada', function () {

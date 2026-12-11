@@ -204,19 +204,64 @@ it('recusa antes do ato devolve o valor e não pede', function (Closure $ajuste)
     'robô com portão fechado' => [function ($t, $robo) {
         $robo->respostas['riCertidaoTipoPreparar'] = ctrPreparo(mais: ['pedido_permitido' => false]);
     }],
-    'saldo do ONR não cobre' => [function ($t, $robo) {
-        $robo->respostas['riCertidaoTipoPreparar'] = ctrPreparo(mais: ['saldo' => 5.0]);
-    }],
     'preparo do envio falha' => [function ($t, $robo) {
         $robo->respostas['riCertidaoTipoPreparar'] = ['estado' => 'FALHA'];
-    }],
-    'caixa do ONR' => [function () {
-        app()->instance(CaixaOnr::class, Mockery::mock(CaixaOnr::class, ['motivoSemCaixa' => 'sem caixa']));
     }],
     'sem autorização de ato pago' => [function ($t) {
         File::put($t->autorizacoes.'/negar', '');
     }],
 ]);
+
+// Falta de crédito NOSSO no ONR (Felipe, 10/12/2026): o pedido pago espera até 24 h, sem ato e sem estorno,
+// fora do "envio perdido"; com a espera desligada, a recusa de antes (EsperaCaixaOnr).
+it('sem crédito nosso no ONR o envio espera, sem ato nem estorno; com a espera desligada, recusa', function (Closure $ajuste) {
+    $robo = ctrRobo([]);
+    $ajuste($robo);
+    $p = ctrConfirmado($u = ctrDono());
+    app(CertidaoRiTipoRobo::class)->enviar($p);
+
+    expect($robo->chamadas['riCertidaoTipoPedido'] ?? [])->toHaveCount(0)
+        ->and($p->fresh()->estado)->toBe(T::ENVIANDO)
+        ->and(\App\Services\Consultas\Cartorio\EsperaCaixaOnr::aguardando($p->fresh()))->toBeTrue()
+        ->and(ctrRefunds($u))->toBe(0);
+    $this->travel(40)->minutes();
+    $this->artisan('onr:conferir-certidoes-tipo')->assertSuccessful();
+    expect($p->fresh()->estado)->toBe(T::ENVIANDO)->and(ctrRefunds($u))->toBe(0);
+
+    config(['rpa.onr.espera_caixa_horas' => 0]);
+    $q = ctrConfirmado($u2 = ctrDono());
+    app(CertidaoRiTipoRobo::class)->enviar($q);
+    expect($q->fresh()->estado)->toBe(CertidaoPedido::FALHOU)->and(ctrRefunds($u2))->toBe(1);
+})->with([
+    'saldo do ONR não cobre' => [function ($robo) {
+        $robo->respostas['riCertidaoTipoPreparar'] = ctrPreparo(mais: ['saldo' => 5.0]);
+    }],
+    'caixa do ONR' => [function () {
+        app()->instance(CaixaOnr::class, Mockery::mock(CaixaOnr::class, ['motivoSemCaixa' => 'sem caixa']));
+    }],
+]);
+
+it('a retomada envia quando o crédito volta e devolve passado o prazo', function () {
+    $robo = ctrRobo(['riCertidaoTipoPedido' => ['estado' => 'PROTOCOLADO', 'protocolo' => 'P26121012345D', 'saldo_depois' => 142.43]]);
+    app()->instance(CaixaOnr::class, Mockery::mock(CaixaOnr::class, ['motivoSemCaixa' => 'sem caixa']));
+    $p = ctrConfirmado(ctrDono());
+    app(CertidaoRiTipoRobo::class)->enviar($p);
+    $q = ctrConfirmado($u2 = ctrDono());
+    app(CertidaoRiTipoRobo::class)->enviar($q);
+
+    app()->instance(CaixaOnr::class, Mockery::mock(CaixaOnr::class, ['motivoSemCaixa' => null]));
+    app(\App\Jobs\RetomarPedidoOnrJob::class, ['pedidoId' => $p->id])->handle(app(\App\Services\Consultas\Cartorio\EsperaCaixaOnr::class),
+        app(CaixaOnr::class), app(\App\Services\Consultas\CertidaoPedidoService::class));
+    expect($robo->chamadas['riCertidaoTipoPedido'])->toHaveCount(1)
+        ->and(\App\Services\Consultas\Cartorio\EsperaCaixaOnr::aguardando($p->fresh()))->toBeFalse();
+
+    app()->instance(CaixaOnr::class, Mockery::mock(CaixaOnr::class, ['motivoSemCaixa' => 'sem caixa']));
+    $this->travel(25)->hours();
+    app(\App\Jobs\RetomarPedidoOnrJob::class, ['pedidoId' => $q->id])->handle(app(\App\Services\Consultas\Cartorio\EsperaCaixaOnr::class),
+        app(CaixaOnr::class), app(\App\Services\Consultas\CertidaoPedidoService::class));
+    expect($q->fresh()->estado)->toBe(CertidaoPedido::FALHOU)->and(ctrRefunds($u2))->toBe(1)
+        ->and($robo->chamadas['riCertidaoTipoPedido'])->toHaveCount(1);
+});
 
 it('desfecho do robô que prova "sem ato" estorna uma vez', function (string $estado) {
     ctrRobo(['riCertidaoTipoPedido' => ['estado' => $estado]]);

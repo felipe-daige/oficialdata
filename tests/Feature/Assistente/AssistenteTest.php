@@ -85,7 +85,7 @@ it('exibe a apresentação ao cliente sem abrir conversa e mantém os atalhos da
     $this->actingAs($user)->get('/app/assistente/conhecer')->assertOk()
         ->assertSee('independentemente do plano')->assertDontSee('data-assistente ', false);
     $this->get('/app/dashboard')->assertOk()->assertSee('Conhecer a Clara')
-        ->assertSee('Suas ferramentas')->assertDontSee('Ver painel')
+        ->assertSee('Quem você quer investigar?')->assertDontSee('Ver painel')
         ->assertDontSee('id="inicio-assistente-pedido"', false);
     expect(\App\Models\AssistenteConversa::count())->toBe($antes);
     Http::assertNothingSent();

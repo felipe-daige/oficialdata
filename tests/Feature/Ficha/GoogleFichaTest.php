@@ -44,17 +44,27 @@ it('sem client id não há botão e a rota não existe para ninguém', function 
     $this->post($this->h.'/entrar/google', ['credential' => 'x'])->assertNotFound();
 });
 
-it('com client id, Entrar e Criar conta mostram o botão, o aviso dos termos e o e-mail embaixo, sem travessão', function () {
+it('com client id, Entrar e Criar conta mostram o botão, uma frase dos termos e o e-mail embaixo, sem travessão', function () {
     foreach (['/entrar', '/criar-conta'] as $tela) {
         $r = $this->get($this->h.$tela)->assertOk()
             ->assertSee('data-client-id="'.GOOGLE_FICHA_CLIENT.'"', false)
             ->assertSee('https://accounts.google.com/gsi/client', false)
             ->assertSee('action="'.$this->h.'/entrar/google"', false)
-            ->assertSee('Ao continuar com o Google, você aceita os')
-            ->assertSee('ou com e-mail')
+            ->assertSee('Ao continuar, você aceita os')
+            ->assertSee('<span>ou</span>', false)
             ->assertSee('name="email"', false);
-        expect($r->getContent())->not->toContain('—');
+        expect($r->getContent())->not->toContain('—')->and(substr_count($r->getContent(), 'você aceita os'))->toBe(1);
     }
+});
+
+it('Entrar e Criar conta dizem ao Google só de que site vem o pedido; o link com assinatura segue sem Referer', function () {
+    // Com `no-referrer` o Google não sabe a origem e recusa o botão ("origin is not allowed").
+    foreach (['/entrar', '/criar-conta', '/entrar/'.str_repeat('a', 40)] as $tela) {
+        $this->get($this->h.$tela)->assertOk()
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertSee('data-client-id="'.GOOGLE_FICHA_CLIENT.'"', false);
+    }
+    $this->get($this->h.'/senha/'.str_repeat('a', 40))->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
 });
 
 it('e-mail novo vira conta da Ficha já confirmada, com conta própria e aceite registrado, e entra', function () {

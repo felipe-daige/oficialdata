@@ -150,7 +150,8 @@ final class ConsultaPretendida
         };
     }
 
-    private static function documentoAceito(string $documento): bool
+    /** CPF ou CNPJ (inclusive alfanumérico) com dígito verificador fechando. */
+    public static function documentoAceito(string $documento): bool
     {
         return match (strlen($documento)) {
             11 => Cpf::valido($documento),

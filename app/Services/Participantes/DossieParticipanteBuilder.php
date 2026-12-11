@@ -5,7 +5,6 @@ namespace App\Services\Participantes;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Models\ParticipanteScore;
-use App\Services\Consultas\Fiscal\TopMovimentacaoQuery;
 use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\RiskScoreService;
 use App\Support\HoraBr;
@@ -17,9 +16,7 @@ use App\Support\HoraBr;
 final class DossieParticipanteBuilder
 {
     public function __construct(
-        private ParticipanteMovimentacaoService $movimentacao,
         private ResultadoDetalhePresenter $presenter,
-        private TopMovimentacaoQuery $top,
         private RiskScoreService $risk,
     ) {}
 
@@ -54,14 +51,6 @@ final class DossieParticipanteBuilder
             'consultado_em' => $ultima?->consultado_em ? \App\Support\HoraBr::de($ultima->consultado_em) : null,
         ];
 
-        $movimentacao = [
-            'kpis' => $this->movimentacao->kpis($p),
-            'por_competencia' => $this->movimentacao->porCompetencia($p),
-            'por_cfop' => $this->movimentacao->porCfop($p),
-            'por_cst' => $this->movimentacao->porCst($p),
-            'impostos' => $this->movimentacao->impostos($p),
-        ];
-
         // Score de Risco por eixos: CNPJ e CPF (13/11/2026).
         $score = $ultima ? $ultima->calcularScore() : ['scores' => [], 'eixos' => [], 'cobertura' => [], 'a_favor' => [], 'score_total' => null, 'classificacao' => 'nao_avaliado'];
         $score['detalhamento'] = $this->risk->detalharParaAtor($score['eixos'] ?: null);
@@ -71,9 +60,6 @@ final class DossieParticipanteBuilder
             'gerado_em' => HoraBr::agora(),
             'consulta' => $consulta,
             'score' => $score,
-            'movimentacao' => $movimentacao,
-            'top_produtos' => $this->top->produtos($p->user_id, 'participante_id', [$p->id], 10)[$p->id] ?? [],
-            'top_cfops' => $this->top->cfops($p->user_id, 'participante_id', [$p->id], 10)[$p->id] ?? [],
         ];
     }
 }

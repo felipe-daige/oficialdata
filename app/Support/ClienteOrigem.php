@@ -3,10 +3,8 @@
 namespace App\Support;
 
 use App\Models\Cliente;
-use App\Models\EfdImportacao;
-use App\Models\XmlImportacao;
 
-/** Resolve a primeira importação vinculada ao cadastro do cliente para exibição no perfil. */
+/** Rótulo da origem do cadastro do cliente para exibição no perfil. */
 final class ClienteOrigem
 {
     /**
@@ -33,65 +31,17 @@ final class ClienteOrigem
             return self::semImportacao('Manual', '#6b7280');
         }
 
-        $efd = EfdImportacao::query()
-            ->where('user_id', $cliente->user_id)
-            ->where('cliente_id', $cliente->id)
-            ->oldest('created_at')
-            ->oldest('id')
-            ->first(['id', 'user_id', 'cliente_id', 'tipo_efd', 'filename', 'created_at']);
-
-        $xml = XmlImportacao::query()
-            ->where('user_id', $cliente->user_id)
-            ->where('cliente_id', $cliente->id)
-            ->oldest('created_at')
-            ->oldest('id')
-            ->first(['id', 'user_id', 'cliente_id', 'tipo_documento', 'filename', 'created_at']);
-
+        // Importação SPED/XML: a área fiscal saiu em 10/12/2026 e o vínculo com a importação
+        // não existe mais. O rótulo da origem fica, sem link.
         if (str_starts_with($tipo, 'SPED') || str_starts_with($tipo, 'EFD')) {
-            return $efd ? self::efd($efd) : self::semImportacao('EFD', '#4338ca');
+            return self::semImportacao('EFD', '#4338ca');
         }
 
         if (in_array($tipo, ['XML', 'NFE', 'NFSE', 'CTE'], true)) {
-            return $xml ? self::xml($xml) : self::semImportacao(self::labelXml($tipo), self::hexXml($tipo));
-        }
-
-        if ($efd && $xml) {
-            return $efd->created_at->lte($xml->created_at) ? self::efd($efd) : self::xml($xml);
-        }
-
-        if ($efd) {
-            return self::efd($efd);
-        }
-
-        if ($xml) {
-            return self::xml($xml);
+            return self::semImportacao(self::labelXml($tipo), self::hexXml($tipo));
         }
 
         return self::semImportacao('Manual', '#6b7280');
-    }
-
-    /** @return array{label: string, hex: string, arquivo: ?string, url: ?string} */
-    private static function efd(EfdImportacao $importacao): array
-    {
-        return [
-            'label' => $importacao->tipo_efd ?: 'EFD',
-            'hex' => $importacao->tipo_efd === 'EFD PIS/COFINS' ? '#7c3aed' : '#4338ca',
-            'arquivo' => trim((string) $importacao->filename) ?: null,
-            'url' => route('app.importacao.efd.detalhes', $importacao->id, false),
-        ];
-    }
-
-    /** @return array{label: string, hex: string, arquivo: ?string, url: ?string} */
-    private static function xml(XmlImportacao $importacao): array
-    {
-        $tipo = strtoupper((string) $importacao->tipo_documento);
-
-        return [
-            'label' => self::labelXml($tipo),
-            'hex' => self::hexXml($tipo),
-            'arquivo' => trim((string) $importacao->filename) ?: null,
-            'url' => route('app.importacao.xml.detalhes', $importacao->id, false),
-        ];
     }
 
     private static function labelXml(string $tipo): string

@@ -1,10 +1,8 @@
 <?php
 
 use App\Models\AccountSubscription;
-use App\Models\EfdImportacao;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
-use App\Models\XmlImportacao;
 use App\Services\Admin\AdminArmazenamentoService;
 use App\Services\Arquivos\ArquivoUsuarioService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -57,26 +55,6 @@ it('soma as origens por conta e mantém paridade com meus arquivos', function ()
     Storage::disk('local')->put("arquivos/{$outro->id}/2026/07/01K/outro.pdf", str_repeat('O', 500));
     Storage::disk('local')->put('arquivos/999999/2026/07/01Z/orfao.pdf', str_repeat('X', 7));
 
-    EfdImportacao::create([
-        'user_id' => $alvo->id,
-        'tipo_efd' => 'EFD ICMS/IPI',
-        'filename' => 'efd.txt',
-        'arquivo_base64' => base64_encode(str_repeat('E', 30)),
-        'status' => 'concluido',
-        'iniciado_em' => now(),
-    ]);
-    XmlImportacao::create([
-        'user_id' => $alvo->id,
-        'tipo_documento' => 'NFE',
-        'filename' => 'xml.zip',
-        'modo_envio' => 'zip',
-        'total_arquivos' => 1,
-        'total_xmls' => 1,
-        'tamanho_total_bytes' => 40,
-        'status' => 'concluido',
-        'iniciado_em' => now(),
-    ]);
-
     $painel = app(AdminArmazenamentoService::class)->painel(['q' => 'Empresa Medida']);
     $conta = $painel['contas']->sole();
     $resumoUsuario = app(ArquivoUsuarioService::class)->resumo($alvo);
@@ -84,12 +62,12 @@ it('soma as origens por conta e mantém paridade com meus arquivos', function ()
     expect($conta['usuario']->id)->toBe($alvo->id)
         ->and($conta['uploads_bytes'])->toBe(10)
         ->and($conta['comprovantes_bytes'])->toBe(20)
-        ->and($conta['importacoes_bytes'])->toBe(70)
-        ->and($conta['usado_bytes'])->toBe(100)
+        ->and($conta['importacoes_bytes'])->toBe(0)
+        ->and($conta['usado_bytes'])->toBe(30)
         ->and($conta['usado_bytes'])->toBe($resumoUsuario['usado_bytes'])
         ->and($conta['uploads_total'])->toBe(1)
         ->and($conta['comprovantes_total'])->toBe(1)
-        ->and($conta['importacoes_total'])->toBe(2)
+        ->and($conta['importacoes_total'])->toBe(0)
         ->and($painel['resumo']['nao_atribuido_bytes'])->toBe(7);
 
     $this->actingAs($admin)

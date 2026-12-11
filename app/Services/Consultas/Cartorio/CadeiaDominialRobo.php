@@ -26,6 +26,9 @@ class CadeiaDominialRobo
 
     public const MAX_TENTATIVAS_QUITAR = 8;
 
+    /** Leituras seguidas do carrinho sem achar o pedido (a cada 30 min) antes de avisar o admin. */
+    public const AVISO_CARRINHO_DESCONHECIDO = 4;
+
     /** Acima da soma dos timeouts (autorização + 360 s do robô): reserva mais velha = processo morto. */
     public const RESERVA_MINUTOS = 20;
 
@@ -73,8 +76,24 @@ class CadeiaDominialRobo
             $this->avisar($p->fresh(), 'orcado');
         } elseif ($estado === 'CANCELADO') {
             $this->orcamento->expirar($p, 'O cartório cancelou o pedido. Nada foi cobrado.');
-        } elseif ($estado === 'DESCONHECIDO') {
-            Log::warning('Cadeia dominial: carrinho em estado desconhecido', ['pedido' => $p->id, 'status' => $r['status'] ?? null]);
+        } elseif ($estado === 'AGUARDANDO_CARTORIO') {
+            $this->marcar($p, ['carrinho_sem_leitura' => 0]);
+        } else {
+            $this->leituraSemPedido($p, $estado, (string) ($r['status'] ?? $r['motivo'] ?? $r['codigo'] ?? ''));
+        }
+    }
+
+    /**
+     * Carrinho que não acha o pedido nunca fica em silêncio: o #181 (Limeira, 08 a 10/12/2026) passou 126
+     * leituras em "0 linhas", só no log, com o orçamento do cartório esperando. Avisa o admin uma vez.
+     */
+    private function leituraSemPedido(CertidaoPedido $p, string $estado, string $status): void
+    {
+        Log::warning('Cadeia dominial: carrinho sem leitura do pedido', ['pedido' => $p->id, 'estado' => $estado, 'status' => $status]);
+        $vezes = $this->contar($p, 'carrinho_sem_leitura');
+        if ($vezes === self::AVISO_CARRINHO_DESCONHECIDO) {
+            $this->admin("Cadeia dominial #{$p->id}: {$vezes} leituras seguidas do carrinho sem achar o pedido "
+                .($p->correlacao['numero_pedido'] ?? '')." ({$estado} {$status}). Conferir no RI Digital se o cartório já orçou.");
         }
     }
 
@@ -149,7 +168,7 @@ class CadeiaDominialRobo
         match (true) {
             $estado === 'QUITADO' => $this->orcamento->registrarQuitacao($p, $r) || $this->orfa($p, $r),
             $estado === 'RECUSADO_SEM_ATO' => $this->devolver($p, (string) ($r['motivo'] ?? 'carrinho divergente')),
-            $estado === 'NAO_PRONTO' && ($r['motivo'] ?? null) === 'CREDITOS_INSUFICIENTES' => $this->devolver($p, 'créditos ONR insuficientes: comprar créditos'),
+            $estado === 'NAO_PRONTO' && ($r['motivo'] ?? null) === 'CREDITOS_INSUFICIENTES' => $this->creditosCurtos($p, $tentativas, $r),
             in_array($estado, ['NAO_PRONTO', 'NAO_AUTORIZADO', 'PROTOCOLO_DESLIGADO'], true) || $semAto => $this->reagendar($p, $tentativas, $estado.' '.($r['motivo'] ?? '')),
             default => $this->humano($p, $r, 'quitação'),
         };
@@ -197,10 +216,30 @@ class CadeiaDominialRobo
         $this->admin("Cadeia dominial #{$p->id}: quitação NÃO feita ({$motivo}). Valor devolvido ao cliente, nada pago ao cartório.");
     }
 
-    private function reagendar(CertidaoPedido $p, int $tentativas, string $motivo): void
+    /**
+     * Créditos ONR abaixo do emolumento: o cliente já aprovou e pagou, então o pedido ESPERA a recarga até o
+     * prazo do orçamento (fila, não recusa) e o admin é avisado uma vez. Antes devolvia na hora e o cliente
+     * perdia o orçamento do cartório.
+     */
+    private function creditosCurtos(CertidaoPedido $p, int $tentativas, array $r): void
+    {
+        $c = (array) $p->fresh()->correlacao;
+        if (! ($c['creditos_curtos_avisado'] ?? false)) {
+            $this->marcar($p, ['creditos_curtos_avisado' => true]);
+            $vence = isset($c['orcamento']['vence_em'])
+                ? Carbon::parse($c['orcamento']['vence_em'])->timezone('America/Sao_Paulo')->format('d/m H:i') : '?';
+            $this->admin("URGENTE: cadeia dominial #{$p->id} aprovada e paga pelo cliente, mas os créditos ONR (R$ "
+                .number_format((float) ($r['creditos_antes'] ?? 0), 2, ',', '.').') não cobrem o emolumento de R$ '
+                .number_format((float) ($c['orcamento']['emolumento'] ?? 0), 2, ',', '.')
+                .". Comprar créditos até {$vence}: o robô tenta de novo a cada 15 min; no prazo, devolve ao cliente.");
+        }
+        $this->reagendar($p, $tentativas, 'CREDITOS_INSUFICIENTES', semTeto: true);
+    }
+
+    private function reagendar(CertidaoPedido $p, int $tentativas, string $motivo, bool $semTeto = false): void
     {
         $vence = $p->correlacao['orcamento']['vence_em'] ?? null;
-        if ($tentativas >= self::MAX_TENTATIVAS_QUITAR || ($vence !== null && now()->gte(Carbon::parse($vence)))) {
+        if ((! $semTeto && $tentativas >= self::MAX_TENTATIVAS_QUITAR) || ($vence !== null && now()->gte(Carbon::parse($vence)))) {
             $this->devolver($p, "sem quitar até o prazo ({$motivo})");
 
             return;

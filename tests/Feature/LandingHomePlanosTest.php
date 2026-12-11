@@ -34,8 +34,15 @@ it('mostra gratuito e três planos por consultas por dia', function () {
     $codigos = array_map(fn ($c) => $c->getAttribute('data-home-plano'), iterator_to_array($cards));
     expect($codigos)->toBe(['essencial', 'profissional', 'escritorio']);
 
-    foreach ($cards as $card) {
+    $abas = $xpath->query('.//*[@data-planos-seletor][@role="tablist"]/*[@role="tab"]', $secao);
+    expect($abas->length)->toBe(3);
+
+    foreach ($cards as $indice => $card) {
         $codigo = $card->getAttribute('data-home-plano');
+        expect($card->hasAttribute('hidden'))->toBeFalse()
+            ->and($card->getAttribute('id'))->toBe('plano-'.$codigo)
+            ->and($abas->item($indice)->getAttribute('aria-controls'))->toBe('plano-'.$codigo)
+            ->and($abas->item($indice)->getAttribute('aria-selected'))->toBe($codigo === 'profissional' ? 'true' : 'false');
         $plano = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
         $texto = preg_replace('/\s+/u', ' ', $card->textContent);
         expect($texto)->toContain(preg_replace('/\s+/u', ' ', Dinheiro::brl($plano->preco_mensal_centavos / 100)), 'consultas de graça', 'Além da cota', 'Cartórios e fontes de terceiros à parte')

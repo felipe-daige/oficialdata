@@ -5,12 +5,17 @@
     $check = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
     $marcadas = [['Imóveis', true], ['Processos', true], ['Veículos', true], ['Protestos', false]];
 @endphp
-<section class="como-funciona" id="como-funciona" aria-labelledby="como-funciona-titulo">
+<section class="como-funciona" id="como-funciona" data-como-funciona aria-labelledby="como-funciona-titulo">
   <div class="wrap">
     <p class="como-funciona__olho">Como funciona</p>
     <h2 id="como-funciona-titulo">Do documento ao comprovante.</h2>
+    <div class="como-funciona__passos" role="tablist" aria-label="Passos">
+      @foreach (['Digite', 'Marque', 'Receba'] as $passo)
+        <button type="button" id="como-aba-{{ $loop->iteration }}" role="tab" aria-controls="como-tela-{{ $loop->iteration }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}" tabindex="{{ $loop->first ? '0' : '-1' }}">{{ $loop->iteration }} {{ $passo }}</button>
+      @endforeach
+    </div>
     <ol class="como-funciona__telas">
-      <li class="como-funciona__tela" data-tela>
+      <li class="como-funciona__tela" id="como-tela-1" data-tela>
         <div class="como-funciona__cab"><span class="como-funciona__n" aria-hidden="true">1</span><h3>Digite o documento</h3></div>
         <div class="cf-mock" role="img" aria-label="Campo com um CPF digitado e o botão Consultar. Também vale a matrícula do imóvel.">
           <span class="cf-rotulo">CPF ou CNPJ</span>
@@ -18,7 +23,7 @@
           <span class="cf-nota">Também por matrícula do imóvel.</span>
         </div>
       </li>
-      <li class="como-funciona__tela" data-tela>
+      <li class="como-funciona__tela" id="como-tela-2" data-tela>
         <div class="como-funciona__cab"><span class="como-funciona__n" aria-hidden="true">2</span><h3>Marque o que quer saber</h3></div>
         <div class="cf-mock" role="img" aria-label="Imóveis, processos e veículos marcados, cada um de graça no plano: três consultas, zero reais.">
           @foreach ($marcadas as [$rotulo, $marcada])
@@ -31,7 +36,7 @@
           <span class="cf-total">{!! $check !!} 3 consultas · R$ 0,00 no plano</span>
         </div>
       </li>
-      <li class="como-funciona__tela" data-tela>
+      <li class="como-funciona__tela" id="como-tela-3" data-tela>
         <div class="como-funciona__cab"><span class="como-funciona__n" aria-hidden="true">3</span><h3>Receba com a origem</h3></div>
         <div class="cf-mock" role="img" aria-label="Processo encontrado com a origem no TJSP e o comprovante em PDF para baixar.">
           <span class="cf-res"><strong>Processos</strong><span>7 encontrados</span></span>
@@ -44,5 +49,6 @@
         </div>
       </li>
     </ol>
+    <button type="button" class="como-funciona__proximo">Próximo passo <span aria-hidden="true">→</span></button>
   </div>
 </section>

@@ -1,6 +1,5 @@
 @php
     $pricingData = $pricingData ?? [];
-    $clearancePricing = $clearancePricing ?? ['batch_basic' => 1.00, 'search' => 1.00, 'search_enabled' => false, 'full_enabled' => false];
     $minimumDeposit = (float) ($pricingData['minimum_deposit'] ?? 100);
 
     // Bônus de qualificação (2026-09-30): o cadastro não concede trial. Teto = formulário +
@@ -378,23 +377,9 @@
     .pricing-catalogo-link:hover { text-decoration: underline; }
 
 
-    .pricing-documents { display: grid; grid-template-columns: minmax(0,.8fr) repeat(2,minmax(0,1fr)); gap: 1rem; align-items: stretch; }
-    .pricing-documents-intro { display: flex; flex-direction: column; justify-content: space-between; border-radius: 1rem; padding: 1.5rem; color: #fff; background: #0b1424; }
-    .pricing-documents-intro p { margin-top: .8rem; font-size: 0.875rem; line-height: 1.65; color: rgba(255,255,255,.64); }
-    .pricing-document-code { margin-top: 2rem; font-family: var(--font-sans); font-size: 0.875rem; letter-spacing: .14em; text-transform: uppercase; color: #fde68a; }
-    .pricing-document-card { display: flex; flex-direction: column; border: 1px solid var(--pricing-line); border-radius: 1rem; padding: 1.45rem; background: var(--public-surface, #fff); }
-    .pricing-document-top { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
-    .pricing-document-top span:first-child { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--public-muted, #526175); }
     .pricing-availability { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .3rem .5rem; font-size: 0.875rem; font-weight: 750; text-transform: uppercase; color: var(--public-success, #047857); background: var(--public-soft, #ecfdf5); }
     .pricing-availability::before { content: ''; width: .38rem; height: .38rem; border-radius: 50%; background: currentColor; }
     .pricing-availability--limited { color: #92400e; background: var(--public-soft, #fffbeb); }
-    .pricing-document-card h3 { margin-top: 1.15rem; font-family: var(--font-sans); font-size: 1.5rem; font-weight: 650; color: var(--pricing-ink); }
-    .pricing-document-price { margin-top: .55rem; font-family: var(--font-sans); font-size: 2rem; font-weight: 650; line-height: 1; color: var(--pricing-ink); }
-    .pricing-document-price span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 650; color: var(--public-muted, #526175); }
-    .pricing-document-card p { margin-top: .8rem; font-size: 0.875rem; line-height: 1.6; color: var(--public-muted, #526175); }
-    .pricing-document-card ul { display: grid; gap: .55rem; margin: 1rem 0 0; padding: 1rem 0 0; border-top: 1px dashed var(--public-border, #dce2ea); list-style: none; }
-    .pricing-document-card li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; font-size: 0.875rem; line-height: 1.4; color: var(--public-muted, #344054); }
-    .pricing-document-card li::before { content: '✓'; color: var(--public-success, #047857); font-weight: 800; }
 
     .pricing-wallet { position: relative; background: var(--pricing-paper); }
     .pricing-wallet-grid { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); gap: clamp(2rem, 7vw, 6rem); align-items: center; }
@@ -446,8 +431,6 @@
         .pricing-section-head { display: grid; }
         .pricing-cycle { justify-self: start; }
         .pricing-sources { grid-template-columns: 1fr; }
-        .pricing-documents { grid-template-columns: 1fr 1fr; }
-        .pricing-documents-intro { grid-column: 1 / -1; }
         .pricing-matrix-all ul { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 680px) {
@@ -489,8 +472,6 @@
         .pricing-product { min-height: auto; padding: 1.25rem; }
         .pricing-kits-grid { grid-template-columns: 1fr; }
         .pricing-product-lock { margin-top: 1rem; }
-        .pricing-documents { grid-template-columns: 1fr; }
-        .pricing-documents-intro { grid-column: auto; }
         .pricing-faq-answer { padding-left: 1.1rem; }
         .pricing-final-actions { display: grid; grid-template-columns: 1fr; }
         .pricing-final-actions > * { width: 100%; }
@@ -845,44 +826,6 @@
                     @endif
                 </div>
             @endif
-        </div>
-    </section>
-
-    <section id="clearance" class="pricing-section pricing-section--soft" aria-labelledby="clearance-title">
-        <div class="pricing-shell">
-            <header class="pricing-section-head">
-                <div>
-                    <span class="pricing-kicker">04: Documentos fiscais</span>
-                    <h2 id="clearance-title" class="pricing-heading">Clearance para conferir o documento, não só o CNPJ.</h2>
-                    <p class="pricing-lead">Valide NF-e e CT-e do acervo ou consulte uma chave diretamente na SEFAZ. Mesma consulta oficial, mesmo preço por documento, muda só por onde você entra.</p>
-                </div>
-            </header>
-            <div class="pricing-documents">
-                <div class="pricing-documents-intro">
-                    <div>
-                        <span class="pricing-kicker pricing-kicker--light">Declared × official</span>
-                        <p>O Clearance cruza o que foi declarado nas importações com o snapshot oficial do documento e centraliza os sinais de divergência.</p>
-                    </div>
-                    <span class="pricing-document-code">NF-e 55/65 · CT-e 57</span>
-                </div>
-                <article class="pricing-document-card">
-                    <div class="pricing-document-top"><span>Acervo OficialData</span><span class="pricing-availability">Operacional</span></div>
-                    <h3>Clearance do acervo</h3>
-                    <p class="pricing-document-price">R$&nbsp;{{ number_format($clearancePricing['batch_basic'], 2, ',', '.') }} <span>/ documento</span></p>
-                    <p>Para notas que já chegaram por SPED ou XML e precisam de conferência operacional.</p>
-                    <ul><li>Status e snapshot SEFAZ</li><li>Validação contábil local</li><li>Processamento individual ou em lote</li></ul>
-                </article>
-                <article class="pricing-document-card">
-                    <div class="pricing-document-top">
-                        <span>Chave de acesso</span>
-                        <span class="pricing-availability {{ empty($clearancePricing['search_enabled']) ? 'pricing-availability--limited' : '' }}">{{ !empty($clearancePricing['search_enabled']) ? 'Operacional' : 'Disponibilidade controlada' }}</span>
-                    </div>
-                    <h3>Busca avulsa</h3>
-                    <p class="pricing-document-price">R$&nbsp;{{ number_format($clearancePricing['search'], 2, ',', '.') }} <span>/ documento</span></p>
-                    <p>Consulta direta pela chave, sem precisar importar o documento antes.</p>
-                    <ul><li>NF-e, NFC-e e CT-e</li><li>Consulta oficial por chave</li><li>Reconsulta somente com confirmação</li></ul>
-                </article>
-            </div>
         </div>
     </section>
 

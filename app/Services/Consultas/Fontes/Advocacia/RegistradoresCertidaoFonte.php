@@ -471,6 +471,12 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
         // liste os pedidos de certidão para reencontrá-lo: `matric/lista` não cobre `certid/*` e o
         // `certid/download` exige o número. Devolver vazio faz o motor tratar como falha em vez de
         // abrir um pedido cego que nunca seria resgatado.
+        // Exceção: pedido pago esperando crédito nosso no ONR (EsperaCaixaOnr) tem intenção gravada, que
+        // o robô retoma; não é pedido cego.
+        if ($numero === '' && ($data['_aguardando_caixa'] ?? false) === true && isset($data['_pedido_certidao_id'])) {
+            return ['aguardando_caixa' => true, '_pedido_certidao_id' => (int) $data['_pedido_certidao_id']];
+        }
+
         return $numero === '' ? [] : ['numero_pedido' => $numero];
     }
 
@@ -676,6 +682,10 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
             return parent::normalizar($raw, $status);
         }
 
+        if ($protocolo === '' && ($data['_aguardando_caixa'] ?? false) === true) {
+            return [$this->chave() => RegistradoresMatriculaFonte::blocoAguardandoCaixa('A certidão')];
+        }
+
         // 🔴 `sucesso` SEM protocolo: delegar ao pai aqui reproduzia exatamente o defeito que este
         // override existe para impedir — ele carimba `SUCESSO` e preenche `comprovante` com o
         // `site_receipt`, que nesta etapa é o recibo da CHAMADA. O card diria "Consulta concluída"
@@ -820,12 +830,15 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
             return $this->motivoBloqueio($vigente);
         }
 
-        // Caixa do ONR abaixo do emolumento cotado: recusa antes de cobrar (decisão de 2026-09-25).
+        // Caixa do ONR abaixo do emolumento cotado: o pedido espera o crédito (10/12/2026, EsperaCaixaOnr).
+        // Com a espera desligada, recusa antes de cobrar (decisão de 2026-09-25).
+        if (\App\Services\Consultas\Cartorio\EsperaCaixaOnr::cobre($this->chave())) {
+            return null;
+        }
         // A cotação vem do cache de 7 dias aquecido pela tela; `null` (sem cotação) não bloqueia.
         $emolumento = $this->contextoPedido($alvo)['preco']['emolumento'] ?? null;
 
-        return app(\App\Services\Consultas\Cartorio\CaixaOnr::class)
-            ->motivoSemCaixa($emolumento === null ? null : (float) $emolumento);
+        return \App\Services\Consultas\Cartorio\CaixaOnr::recusar($emolumento === null ? null : (float) $emolumento, 'certidão de inteiro teor');
     }
 
     private function pedidoVigente(array $alvo): ?\App\Models\CartorioDocumentoPedido

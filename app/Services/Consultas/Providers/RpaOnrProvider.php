@@ -150,8 +150,11 @@ class RpaOnrProvider implements ConsultaProvider, ProviderReconferivel
                     // tela não devolve este: ele sai quando os pedidos à frente terminarem, e o card
                     // vira acompanhamento. Sem isto, quatro UFs pedidas juntas faziam a última
                     // estourar os 180 s só por esperar as outras, e voltar como erro.
+                    // Esperando crédito NOSSO no ONR também é só esperar a vez (EsperaCaixaOnr, 11/12/2026):
+                    // o card vira acompanhamento e a entrega tardia devolve no prazo de 24 h. Pedido de
+                    // relatório (`consulta_lote`) fica de fora: o relatório monta o PDF sem esperar a prévia.
                     'na_fila' => $pedido->estado === PesquisaPreviaPedido::ENFILEIRADO
-                        && (int) $pedido->tentativas === 0,
+                        && ((int) $pedido->tentativas === 0 || self::esperandoCaixa($pedido)),
                     'pago_em' => $pedido->pago_em?->toIso8601String(),
                     'criado_em' => $pedido->created_at?->toIso8601String(),
                     'valor_orcado' => (float) ($pedido->valor_orcado ?? 0),
@@ -168,6 +171,14 @@ class RpaOnrProvider implements ConsultaProvider, ProviderReconferivel
      * A mensagem é do CLIENTE e não leva o protocolo que bloqueou: ele pode ser de outra conta, e
      * dizer o número contaria a um cliente que outro pesquisou o mesmo documento.
      */
+    public static function esperandoCaixa(PesquisaPreviaPedido $pedido): bool
+    {
+        return $pedido->estado === PesquisaPreviaPedido::ENFILEIRADO && $pedido->protocolo === null
+            && (((array) ($pedido->erro ?? []))['codigo'] ?? null) === 'SEM_SALDO'
+            && $pedido->referencia_tipo !== 'consulta_lote'
+            && \App\Services\Consultas\Cartorio\EsperaCaixaOnr::horas() > 0;
+    }
+
     private function falha(PesquisaPreviaPedido $pedido): RespostaProvider
     {
         $codigo = (string) (((array) ($pedido->erro ?? []))['codigo'] ?? '');

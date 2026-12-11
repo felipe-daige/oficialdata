@@ -204,6 +204,10 @@ class EntregaPesquisaPrevia
     /** Protocolado há mais tempo que o prazo de devolução configurado. */
     private function venceu(PesquisaPreviaPedido $pedido): bool
     {
+        // Esperando crédito nosso no ONR: o prazo é o da espera (24 h), não o de uma resposta atrasada.
+        if (\App\Services\Consultas\Providers\RpaOnrProvider::esperandoCaixa($pedido)) {
+            return \App\Services\Consultas\Cartorio\EsperaCaixaOnr::venceEmPrevia($pedido)->isPast();
+        }
         $prazo = max(1, (int) config('rpa.onr.prazo_devolucao_minutos', 60));
         $desde = $pedido->pago_em ?? $pedido->created_at;
 

@@ -9,7 +9,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
-use App\Models\EfdNota;
 use App\Models\Investigacao;
 use App\Models\MonitoramentoAssinatura;
 use App\Models\MonitoramentoPlano;
@@ -17,8 +16,6 @@ use App\Models\Participante;
 use App\Models\ParticipanteGrupo;
 use App\Models\ParticipanteScore;
 use App\Models\SaldoTransacao;
-use App\Models\XmlNota;
-use App\Services\Clientes\MovimentoClienteUnificadoQuery;
 use App\Services\ConsultaReportService;
 use App\Services\Consultas\DesfechoLoteResolver;
 use App\Services\Consultas\DocumentosNomeados;
@@ -266,60 +263,13 @@ class ConsultaController extends Controller
             }
         }
 
-        // Resumo de movimentação (papel/valor/qtd) — 1 query, serve relação, valor,
-        // qtd e ordenação por valor/qtd. Só busca quando algum deles é usado.
-        // Default 'valor': quem mais movimenta é quem mais importa consultar.
-        $ordenar = $validated['ordenar'] ?? 'valor';
-        $precisaResumo = ! empty($validated['relacao'])
-            || (! empty($validated['valor_op']) && ($validated['valor'] ?? null) !== null)
-            || (! empty($validated['qtd_op']) && ($validated['qtd'] ?? null) !== null)
-            || in_array($ordenar, ['valor', 'qtd'], true);
+        // Relação fiscal, valor e quantidade de notas saíram com a área fiscal (10/12/2026): os
+        // parâmetros ainda chegam de telas abertas e são ignorados; `valor`/`qtd` ordenam por nome.
+        $ordenar = $validated['ordenar'] ?? 'razao';
 
-        $resumo = $precisaResumo
-            ? app(\App\Services\Consultas\ParticipanteFiscalResumoService::class)->resumoMovimentacao($user->id)
-            : [];
-
-        // Filtro por relação fiscal. Semântica inclusiva: "fornecedor" abrange quem
-        // também é cliente ('ambos'); idem "cliente".
-        if (! empty($validated['relacao'])) {
-            if ($validated['relacao'] === 'sem_movimentacao') {
-                $query->whereNotIn('id', array_keys($resumo));
-            } else {
-                $alvo = match ($validated['relacao']) {
-                    'fornecedor' => ['fornecedor', 'ambos'],
-                    'cliente' => ['cliente', 'ambos'],
-                    default => ['ambos'],
-                };
-                $query->whereIn('id', array_keys(array_filter(
-                    $resumo,
-                    fn (array $r) => in_array($r['papel'], $alvo, true)
-                )));
-            }
-        }
-
-        // Papel declarado — coluna, O(1). Não confundir com `relacao`, que é derivada das notas.
+        // Papel declarado — coluna, O(1).
         if (! empty($validated['papel'])) {
             $query->where('papel', $validated['papel']);
-        }
-
-        // Filtro por valor movimentado (R$). Só participantes COM movimentação.
-        if (! empty($validated['valor_op']) && ($validated['valor'] ?? null) !== null) {
-            $valor = (float) $validated['valor'];
-            $op = $validated['valor_op'];
-            $query->whereIn('id', array_keys(array_filter(
-                $resumo,
-                fn (array $r) => $op === 'min' ? $r['valor'] >= $valor : $r['valor'] <= $valor
-            )));
-        }
-
-        // Filtro por quantidade de notas — mesma semântica do valor.
-        if (! empty($validated['qtd_op']) && ($validated['qtd'] ?? null) !== null) {
-            $qtd = (int) $validated['qtd'];
-            $op = $validated['qtd_op'];
-            $query->whereIn('id', array_keys(array_filter(
-                $resumo,
-                fn (array $r) => $op === 'min' ? $r['qtd'] >= $qtd : $r['qtd'] <= $qtd
-            )));
         }
 
         // Filtro por busca (documento, razão social, nome fantasia, município). Fica DEPOIS dos
@@ -346,9 +296,7 @@ class ConsultaController extends Controller
              count(*) filter (where '.Documento::sqlEhCpf('documento').') as cpfs'
         )->first();
 
-        // Ordenação. Com busca digitada, a relevância do casamento vem PRIMEIRO: o padrão é
-        // ordenar por valor movimentado, e assim quem digitava o nome exato de um fornecedor
-        // pequeno via ele fora da primeira página — na prática, "não achou".
+        // Ordenação. Com busca digitada, a relevância do casamento vem PRIMEIRO.
         if (! empty($busca) && $buscaAproximada) {
             BuscaAlvos::ordenarPorAproximacao($query, $busca, self::COLUNAS_BUSCA_PARTICIPANTE);
         } elseif (! empty($busca)) {
@@ -357,21 +305,6 @@ class ConsultaController extends Controller
 
         if ($ordenar === 'ultima_consulta') {
             $query->orderByRaw('ultima_consulta_em ASC NULLS FIRST')->orderBy('razao_social');
-        } elseif (in_array($ordenar, ['valor', 'qtd'], true)) {
-            // Ordena pela ordem dos ids do resumo (desc). Ids vêm só do banco
-            // (chaves do resumo), sem input do usuário — sem risco de injeção.
-            $ordenados = collect($resumo)
-                ->sortByDesc(fn (array $r) => $r[$ordenar])
-                ->keys()
-                ->values();
-            if ($ordenados->isNotEmpty()) {
-                $idsCsv = $ordenados->implode(',');
-                $query->orderByRaw("CASE WHEN id IN ({$idsCsv}) THEN 0 ELSE 1 END")
-                    ->orderByRaw("array_position(ARRAY[{$idsCsv}]::bigint[], id)")
-                    ->orderBy('razao_social');
-            } else {
-                $query->orderBy('razao_social');
-            }
         } else {
             $query->orderBy('razao_social');
         }
@@ -387,9 +320,6 @@ class ConsultaController extends Controller
             ->unique('participante_id')
             ->keyBy('participante_id');
 
-        $fiscalResumos = app(\App\Services\Consultas\ParticipanteFiscalResumoService::class)
-            ->paraParticipantes($user->id, $participanteIds);
-
         // Score canônico (participante_scores) — mesma fonte do filtro "regularidade",
         // da ficha e dos alertas. dados_consultados é o MERGE das consultas (parcial
         // não apaga certidão anterior), diferente do último ConsultaResultado.
@@ -402,7 +332,7 @@ class ConsultaController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $participantes->getCollection()->map(function ($participante) use ($ultimosResultados, $agora, $fiscalResumos, $scoresPorParticipante, $permitirCpf, $user) {
+            'data' => $participantes->getCollection()->map(function ($participante) use ($ultimosResultados, $agora, $scoresPorParticipante, $permitirCpf, $user) {
                 $ultimoResultado = $ultimosResultados->get($participante->id);
                 $score = $scoresPorParticipante->get($participante->id);
                 $alerta = $this->buildParticipanteAlertData($score, $ultimoResultado, $agora);
@@ -535,10 +465,7 @@ class ConsultaController extends Controller
                     'created_at_formatado' => $participante->created_at?->format('d/m/Y') ?? '-',
                     'cliente' => $this->vinculoClienteAlvo($participante->cliente, $user),
                     'grupos' => $participante->grupos,
-                    'fiscal_resumo' => $this->formatarFiscalResumoLista(
-                        $fiscalResumos[$participante->id] ?? null,
-                        trim((string) ($user->empresa ?? '')) ?: trim((string) ($user->name ?? '')) ?: null,
-                    ),
+                    'fiscal_resumo' => null,
                 ];
             })->values(),
             'pagination' => [
@@ -1517,8 +1444,12 @@ class ConsultaController extends Controller
             ->whereIn('status', ['ativo', 'pausado'])
             ->get(['participante_id', 'cliente_id', 'grupo_id', 'plano_id']);
 
+        // `?assunto=` da tela inicial: pré-marca o chip do assunto, se ele existe neste catálogo.
+        $chipInicial = \App\Support\Landing\AssuntosCatalogo::chipNoCatalogo(is_string($request->query('assunto')) ? $request->query('assunto') : null);
+
         $data = [
             'gruposFontes' => $gruposFontes,
+            'grupoInicial' => $chipInicial !== null && isset($gruposFontes[$chipInicial]) ? $chipInicial : '',
             'mostrarRoadmap' => $mostrarRoadmap,
             'totalRoadmap' => $totalRoadmap,
             'kits' => $catalogo->kits((int) $user->id),
@@ -1745,8 +1676,9 @@ class ConsultaController extends Controller
         // Caixa do ONR abaixo do emolumento: a tela recusa ANTES do clique, com a mesma frase do
         // gate do servidor (`CaixaOnr`). `bloqueado` é o que faz o JS travar o botão — sem ele o
         // aviso seria só mais uma linha âmbar ao lado de um botão que continua clicável.
-        $semCaixa = app(\App\Services\Consultas\Cartorio\CaixaOnr::class)
-            ->motivoSemCaixa(isset($detalhe['emolumento']) ? (float) $detalhe['emolumento'] : null);
+        // Produto que espera o crédito (10/12/2026, EsperaCaixaOnr) não trava o botão.
+        $semCaixa = \App\Services\Consultas\Cartorio\EsperaCaixaOnr::cobre($chaveFonte) ? null
+            : \App\Services\Consultas\Cartorio\CaixaOnr::recusar(isset($detalhe['emolumento']) ? (float) $detalhe['emolumento'] : null, $ehCertidao ? 'certidão de inteiro teor' : 'visualização de matrícula');
 
         if ($semCaixa !== null) {
             return response()->json([
@@ -2784,13 +2716,11 @@ class ConsultaController extends Controller
 
         if ($participante) {
             // F4 — promover participante existente a Cliente (só sob pedido explícito). A invariante
-            // roda nos triggers ao inserir o cliente: participante SÓ cadastro consolida (a linha
-            // vira cliente); participante COM movimento (efd_notas/xml_notas) sobrevive e o vínculo é
-            // carimbado em efd_notas.contraparte_cliente_id. docs/plataforma/camada-consultas/criar-alvo-avulso.md F4.
+            // roda nos triggers ao inserir o cliente e consolida o participante no cliente.
+            // docs/plataforma/camada-consultas/criar-alvo-avulso.md F4.
             if ($associacao === VinculoParticipante::NOVO_CLIENTE) {
                 // Promover participante EXISTENTE a Cliente é reclassificação de dado já cadastrado
                 // (a PF entrou pelo fluxo de criação, que já exigiu finalidade) — não re-pede finalidade.
-                $tinhaMovimento = $this->participanteTemMovimento($participante->id);
                 $nome = trim((string) ($validated['nome'] ?? '')) ?: (trim((string) $participante->razao_social) ?: null);
 
                 $novoCliente = $this->criarClienteAlvo($user, $tipoPessoa, $documento, $nome, $finalidade, $investigacao);
@@ -2803,10 +2733,8 @@ class ConsultaController extends Controller
                     'documento' => $documento,
                     'tipo_pessoa' => $tipoPessoa,
                     'nome' => $nome,
-                    'consolidado' => ! $tinhaMovimento,
-                    'mensagem' => $tinhaMovimento
-                        ? 'Cadastrado como Cliente. O participante foi mantido porque tem movimento (notas); o vínculo de cliente foi adicionado.'
-                        : 'Cadastrado como Cliente. Sem notas vinculadas, o participante foi consolidado no cliente.',
+                    'consolidado' => true,
+                    'mensagem' => 'Cadastrado como Cliente. O participante foi consolidado no cliente.',
                 ]);
             }
 
@@ -3125,14 +3053,6 @@ class ConsultaController extends Controller
         ]);
     }
 
-    /** Participante tem movimento real (nota fiscal vinculada)? Espelha a regra da invariante. */
-    private function participanteTemMovimento(int $participanteId): bool
-    {
-        return EfdNota::where('participante_id', $participanteId)->exists()
-            || XmlNota::where('emit_participante_id', $participanteId)->exists()
-            || XmlNota::where('dest_participante_id', $participanteId)->exists();
-    }
-
     /**
      * F5 — Guarda LGPD na criação de alvo PF: cadastrar uma pessoa física é tratamento de DADO
      * PESSOAL, então exige declaração de finalidade (mesma trava das fontes sensíveis). PJ (dado
@@ -3205,12 +3125,11 @@ class ConsultaController extends Controller
         // alerta (SET NULL) — qualquer uso desses torna o desfazer uma perda silenciosa.
         $usado = ConsultaResultado::where('participante_id', $p->id)->exists()
             || MonitoramentoAssinatura::where('participante_id', $p->id)->exists()
-            || $this->participanteTemMovimento($p->id)
             || collect(['processos', 'vigilancias_parte', 'participantes_grupos_pivot', 'consulta_lote_participantes',
                 'certidoes', 'certidao_pedidos', 'bens_encontrados', 'alertas'])
                 ->contains(fn (string $tabela) => \Illuminate\Support\Facades\DB::table($tabela)->where('participante_id', $p->id)->exists());
         if ($usado) {
-            return response()->json(['success' => false, 'error' => 'Não dá para desfazer: esta pessoa já tem consultas, notas ou monitoramento. Você pode editar a ficha.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return response()->json(['success' => false, 'error' => 'Não dá para desfazer: esta pessoa já tem consultas ou monitoramento. Você pode editar a ficha.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $p->delete();
@@ -5310,15 +5229,9 @@ class ConsultaController extends Controller
         $scorePorClienteId = $scoresAlvo->whereNotNull('cliente_id')->keyBy('cliente_id');
         $scorePorParticipanteId = $scoresAlvo->whereNotNull('participante_id')->keyBy('participante_id');
 
-        // Movimento PRÓPRIO do cliente = notas que ELE possui (o ledger dele foi importado),
-        // independente da fonte: EFD (fiscal) + XML deduplicado por chave (EFD vence). Fonte única
-        // compartilhada com a grade /app/clientes e o panorama. Antes só somava efd_notas.cliente_id,
-        // então um cliente só-XML dizia "sem movimentação" mesmo com o XML todo importado.
-        $movPorCliente = MovimentoClienteUnificadoQuery::agregadoPorCliente($user->id, $clientes->pluck('id')->all());
-
         return response()->json([
             'success' => true,
-            'data' => $clientes->map(function ($c) use ($participantesEquivalentes, $ultimosResultados, $agora, $scorePorClienteId, $scorePorParticipanteId, $movPorCliente) {
+            'data' => $clientes->map(function ($c) use ($participantesEquivalentes, $ultimosResultados, $agora, $scorePorClienteId, $scorePorParticipanteId) {
                 $participanteEquivalente = $participantesEquivalentes->get($c->documento);
                 $ultimoResultado = $participanteEquivalente
                     ? $ultimosResultados->get($participanteEquivalente->id)
@@ -5332,22 +5245,9 @@ class ConsultaController extends Controller
                     ->first();
                 $alerta = $this->buildParticipanteAlertData($score, $ultimoResultado, $agora);
 
-                // Movimento próprio do cliente (EFD + XML deduplicado) — evita o falso "sem
-                // movimentação". Contagem por DOCUMENTO (deduplicado), valor total em R$.
-                $mov = $movPorCliente[$c->id] ?? null;
-                $qtdDocs = $mov ? ($mov['qtd_entrada'] + $mov['qtd_saida']) : 0;
-                $fiscalResumo = $qtdDocs > 0
-                    ? [
-                        'papel' => 'escrituracao',
-                        'papel_label' => 'Movimentação',
-                        'empresa_label' => number_format($qtdDocs, 0, ',', '.').' '.($qtdDocs === 1 ? 'nota' : 'notas'),
-                        'total_formatado' => Dinheiro::brl($mov['comprado'] + $mov['vendido']),
-                    ]
-                    : null;
-
                 return [
                     'id' => $c->id,
-                    'fiscal_resumo' => $fiscalResumo,
+                    'fiscal_resumo' => null,
                     'razao_social' => $c->razao_social ?? $c->nome,
                     'nome' => $c->nome,
                     'nome_fantasia' => $c->nome_fantasia,
@@ -5729,12 +5629,12 @@ class ConsultaController extends Controller
             return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
         }
 
-        // Lotes de clearance (plano_id null SEM fontes_selecionadas) não pertencem à consulta de
-        // CNPJ — o resultado vive em nfe_consultas/cte_consultas, não em consulta_resultados. Sem
-        // isto, esta tela fica "verificando" pra sempre. Redireciona pra tela de resultado do
-        // clearance. Lote AVULSO por fontes (advocacia) tem plano_id null mas É desta tela.
+        // Lotes de clearance (plano_id null SEM fontes_selecionadas) eram da área fiscal, apagada
+        // em 10/12/2026: o resultado não existe mais. Lote AVULSO por fontes tem plano_id null mas
+        // É desta tela.
         if ($lote->plano_id === null && ! $lote->ehAvulsoPorFontes()) {
-            return redirect()->route('app.clearance.notas.resultado', ['consultaLoteId' => $lote->id]);
+            return redirect('/app/dashboard')
+                ->with('aviso_fiscal', 'A área fiscal saiu da plataforma. Se precisar dos seus dados, fale com o suporte.');
         }
 
         $statusLote = ConsultaLote::normalizeStatus($lote->status);
@@ -6545,13 +6445,6 @@ class ConsultaController extends Controller
             ->orderBy('id')
             ->get();
 
-        $participanteIds = $resultados->pluck('participante_id')->filter()->unique()->values()->all();
-        $clienteIds = $resultados->pluck('cliente_id')->filter()->unique()->values()->all();
-        $fiscalResumos = app(\App\Services\Consultas\ParticipanteFiscalResumoService::class)
-            ->paraParticipantes($lote->user_id, $participanteIds, comCfops: true, comProdutos: true, comNotas: true);
-        $clienteResumos = app(\App\Services\Consultas\ClienteFiscalResumoService::class)
-            ->paraClientes($lote->user_id, $clienteIds);
-
         // Fontes de regularidade que o plano deste lote inclui. Usado p/ marcar como "Falhou"
         // a certidão pedida mas que não retornou (code retry/fatal da InfoSimples → chave ausente)
         // em vez de exibi-la como "—" (indistinguível de fora do plano). No lote avulso as
@@ -6560,7 +6453,7 @@ class ConsultaController extends Controller
             ? $detalhePresenter->esperadasDoPlano((array) $lote->fontes_selecionadas)
             : $detalhePresenter->esperadasDoPlano($lote->plano?->consultas_incluidas);
 
-        return $resultados->map(function (ConsultaResultado $resultado) use ($parecerService, $detalhePresenter, $fiscalResumos, $clienteResumos, $esperadasCert, $lote) {
+        return $resultados->map(function (ConsultaResultado $resultado) use ($parecerService, $detalhePresenter, $esperadasCert, $lote) {
             // A seleção pertence ao lote; cada alvo pode ter fontes excluídas. No resultado,
             // só pedimos placeholders para tentativas com erro, nunca para fontes não consultadas.
             // O presenter continua aceitando o catálogo completo nas telas de seleção.
@@ -6616,15 +6509,6 @@ class ConsultaController extends Controller
                 ?: ($cadastroPf['nome'] ?? ($resultado->getDado('nome_fantasia') ?: ($contexto['nome'] ?? null))))));
             $uf = $participante?->uf ?: ($cliente?->uf ?: ($enderecoConsulta['uf'] ?? ($contexto['uf'] ?? null)));
 
-            $fiscalResumo = $resultado->participante_id
-                ? ($fiscalResumos[$resultado->participante_id] ?? null)
-                : ($resultado->cliente_id ? ($clienteResumos[$resultado->cliente_id] ?? null) : null);
-
-            if ($fiscalResumo !== null && $resultado->participante_id && $participante) {
-                $fiscalResumo['credito_reforma'] = app(\App\Services\Reforma\CreditoReformaCardService::class)
-                    ->montar($lote->user_id, $participante, $fiscalResumo, $resultado->resultado_dados ?? []);
-            }
-
             $score = $participante?->score;
 
             return [
@@ -6662,7 +6546,7 @@ class ConsultaController extends Controller
                     $detalhePresenter->blocos($resultado, $esperadasDoAlvo), $lote, $resultado, $participante, $cliente,
                 ),
                 'resumo_texto' => $resultado->isSucesso() ? $detalhePresenter->resumoTextual($resultado) : null,
-                'fiscal_resumo' => $fiscalResumo,
+                'fiscal_resumo' => null,
                 'score_total' => $score?->score_total,
                 'score_label' => $score?->classificacao_label,
                 'score_hex' => match ($score?->classificacao) {
@@ -6778,44 +6662,6 @@ class ConsultaController extends Controller
     private function formatarDocumentoConsulta(?string $documento): ?string
     {
         return \App\Support\Documento::formatar($documento);
-    }
-
-    /**
-     * Versão compacta do resumo fiscal pra lista da Nova Consulta (chip + valor).
-     *
-     * @param  array<string, mixed>|null  $resumo
-     * @return array<string, mixed>|null
-     */
-    private function formatarFiscalResumoLista(?array $resumo, ?string $rotuloFallback = null): ?array
-    {
-        if ($resumo === null) {
-            return null;
-        }
-
-        $papelLabel = match ($resumo['papel']) {
-            'fornecedor' => 'Fornecedor',
-            'cliente' => 'Cliente',
-            default => 'Fornecedor e cliente',
-        };
-
-        // Empresa sem nome no cadastro cai no rótulo de quem consulta (a empresa própria é o
-        // próprio usuário) em vez de virar um travessão solto ao lado do valor movimentado.
-        $empresaLabel = $resumo['empresas_count'] === 1
-            ? (string) ($resumo['relacionamentos'][0]['empresa_nome'] ?? '')
-            : $resumo['empresas_count'].' empresas';
-        if ($empresaLabel === '' || $empresaLabel === '-') {
-            $empresaLabel = $rotuloFallback ?: '-';
-        }
-
-        $total = $resumo['total_comprado'] + $resumo['total_vendido'];
-
-        return [
-            'papel' => $resumo['papel'],
-            'papel_label' => $papelLabel,
-            'empresa_label' => $empresaLabel,
-            'total_movimentado' => round($total, 2),
-            'total_formatado' => 'R$ '.number_format($total, 2, ',', '.'),
-        ];
     }
 
     private function normalizeConsultaLoteRegularidadeBadge(mixed $valor, bool $aplicarIndeterminado = false): array

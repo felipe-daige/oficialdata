@@ -735,7 +735,7 @@
                          exatamente o que o usuário procura antes de saber o nome da fonte. O id
                          `consulta-filtro-grupo` sobrevive num hidden: continua sendo o valor que o
                          JS lê e o que o teste de view asserta. --}}
-                    <input type="hidden" id="consulta-filtro-grupo" value="">
+                    <input type="hidden" id="consulta-filtro-grupo" value="{{ $grupoInicial ?? '' }}">
                     @unless($fluxoPorAlvo ?? false)
                     @include('autenticado.consulta.partials._catalogo-categorias', ['tituloCategorias' => 'Categoria'])
                     @endunless

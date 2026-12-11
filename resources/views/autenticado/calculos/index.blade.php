@@ -118,7 +118,7 @@
             <div class="min-w-0">
                 <h1 class="text-xl sm:text-2xl font-bold text-white">Cálculos</h1>
                 <p class="text-sm mt-0.5" style="color: #bfd4ec">
-                    Cálculos judiciais com memória e exportação. Simulação de regimes tributários para comparar cenários.
+                    Cálculos judiciais com memória e exportação.
                 </p>
             </div>
             {{-- O modal continua sendo a porta a partir de qualquer ponto da tela (e do Ctrl+K).
@@ -208,7 +208,7 @@
                         {{ $tipo === null ? 'Nenhum cálculo salvo ainda.' : 'Nenhum cálculo deste tipo.' }}
                     </p>
                     <p class="text-sm text-gray-500 mt-1 max-w-md mx-auto">
-                        Cálculos judiciais aparecem aqui automaticamente, desde o rascunho. A simulação de regimes tributários fica apenas na tela da calculadora.
+                        Cálculos judiciais aparecem aqui automaticamente, desde o rascunho.
                     </p>
                 @endif
             </div>

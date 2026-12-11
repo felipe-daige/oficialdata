@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-11-20
+atualizado: 2026-12-10
 owner: OficialData
 tags: [plataforma, camada-consultas, retry-pendentes]
 ---
@@ -204,5 +204,6 @@ seguinte (`CestaConsulta::situacao().refazer`). Testes: `tests/Feature/Consultas
 
 ## Log de progresso
 
+- 2026-12-10 — Lugar ESCOLHIDO vence o cadastro na reconsulta e no reteste automático (`RetryConsultaService::resolverAlvo`). O contexto do alvo passou a gravar `_escopo_escolhido`, e lote da CND em várias UFs fixa a UF pelo `resultado_resumo.cnd_multiuf.uf`. Motivo: lote #1535, CND do MT bloqueada pelo anti-robô voltou no reteste com a UF do cadastro e entregou a certidão de SP no card do MT. Teste: `ReconsultaUfEscolhidaTest`.
 - 2026-11-20 — "Tentar novamente" para falha `fatal` já estornada: modal com preço e lote novo na tela do lote, "Tentar de novo" no cartão da Clara (seção acima). Motivo: lote #1155 (CNDT mal lida do nosso lado) só tinha a tela de seleção como saída.
 - 2026-09-29 — modal "Reconsultar fontes com falha" (`lote.blade.php`) passou a ser LAZY: abre com spinner e busca corpo/rodapé em `GET /app/consulta/lote/{id}/retry/pendentes?html=1` (partials `_retry-corpo`, `_retry-rodape`, `_retry-carregando`). Card redesenhado: alvo com nome/documento formatado (sem "()" vazio), fonte a fonte com preço ou "Sem custo", inelegíveis agrupados em "Fora desta reconsulta", rodapé Custo · Saldo atual · Saldo depois.

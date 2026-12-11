@@ -230,7 +230,6 @@
     <script>window.adminBuscaUrl = @json(($actorUser ?? auth()->user())?->is_admin ? '/app/admin/busca' : null);</script>
     <script src="{{ asset('js/admin-console.js') }}?v={{ filemtime(public_path('js/admin-console.js')) }}"></script>
     <script src="{{ asset('js/error-inline.js') }}?v={{ filemtime(public_path('js/error-inline.js')) }}"></script>
-    <script src="{{ asset('js/nota-catalogo.js') }}?v={{ filemtime(public_path('js/nota-catalogo.js')) }}"></script>
     <script src="{{ asset('js/mobile-filters.js') }}?v={{ is_file(public_path('js/mobile-filters.js')) ? filemtime(public_path('js/mobile-filters.js')) : 1 }}"></script>
     <link rel="stylesheet" href="{{ asset('css/filtros-auto.css') }}?v={{ filemtime(public_path('css/filtros-auto.css')) }}">
     <script src="{{ asset('js/filtros-auto.js') }}?v={{ filemtime(public_path('js/filtros-auto.js')) }}"></script>

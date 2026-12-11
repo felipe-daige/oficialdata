@@ -101,7 +101,6 @@ it('entrega presets distintos por papel para a tela de equipe', function () {
             'documentos' => true,
             'consultas' => true,
             'processos' => true,
-            'relatorios' => false,
             'tarefas' => true,
         ])
         ->and($presets['leitura'])->toBe([
@@ -110,7 +109,6 @@ it('entrega presets distintos por papel para a tela de equipe', function () {
             'documentos' => true,
             'consultas' => false,
             'processos' => true,
-            'relatorios' => true,
             'tarefas' => true,
         ]);
 
@@ -383,7 +381,7 @@ it('bloqueia também as subrotas do dashboard quando o painel não foi liberado'
         'entrou_em' => now(),
     ]);
 
-    $this->actingAs($member)->getJson(route('app.dashboard.dados'))->assertForbidden();
+    $this->actingAs($member)->getJson(route('app.dashboard.busca'))->assertForbidden();
 });
 
 it('aplica somente leitura e reserva cobrança exclusivamente ao owner', function () {

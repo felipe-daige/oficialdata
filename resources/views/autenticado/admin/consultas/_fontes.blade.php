@@ -46,6 +46,9 @@
                 @if($linha->error_message)
                     <div class="text-sm text-gray-500 mt-0.5">{{ $linha->error_message }}</div>
                 @endif
+                @if($linha->detalhe ?? null)
+                    <div class="text-sm text-gray-500 mt-0.5" data-trilha-detalhe>{{ $linha->detalhe }}</div>
+                @endif
                 {{-- Com mais de uma chamada no ledger, a coluna Código já diz quantas: dois números
                      diferentes para a mesma coisa (4 tentativas, 6 chamadas) confundiam. --}}
                 @if($linha->tentativas && ! $linha->chamadas_rotulos)

@@ -41,11 +41,6 @@
             'valor' => \App\Support\Dinheiro::brl($estatisticas['valor_utilizado_reais'] ?? 0),
             'sub' => 'Neste participante',
         ],
-        [
-            'label' => 'Notas Fiscais',
-            'valor' => number_format($totalNotasFiscais ?? 0, 0, ',', '.'),
-            'sub' => 'Documentos vinculados',
-        ],
     ];
 @endphp
 <x-perfil.layout

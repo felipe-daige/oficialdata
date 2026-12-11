@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-it('o bloco reusavel conserva consultas e inclui EFD apenas no perfil fiscal com acervo', function (string $visao, bool $comNotas) {
+it('o bloco reusavel conserva consultas e não traz seção fiscal em nenhuma visão', function (string $visao) {
     $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => $visao]]);
     $this->actingAs($user);
     $p = Participante::create(['cliente_id' => donoTeste($user->id), 'user_id' => $user->id, 'documento' => '07863768000138', 'razao_social' => 'ACME BLOCO LTDA', 'uf' => 'SP', 'crt' => '3']);
@@ -26,9 +26,6 @@ it('o bloco reusavel conserva consultas e inclui EFD apenas no perfil fiscal com
         'resultado_dados' => ['razao_social' => 'ACME BLOCO LTDA', 'situacao_cadastral' => 'ATIVA', 'cnd_federal' => ['status' => 'NEGATIVA']],
         'consultado_em' => now(),
     ]);
-    if ($comNotas) {
-        criarNotaEfd($user, $p, 'saida', '2026-01-10', 500);
-    }
 
     $dados = app(DossieParticipanteBuilder::class)->montar($p);
     $html = view('reports.dossie._bloco', $dados)->render();
@@ -36,14 +33,5 @@ it('o bloco reusavel conserva consultas e inclui EFD apenas no perfil fiscal com
     expect($html)->toContain('ACME BLOCO LTDA')
         ->and($html)->toContain('Score de Risco')
         ->and($html)->toContain('Detalhamento');
-    if ($visao === 'contador' && $comNotas) {
-        expect($html)->toContain('Movimentações')->toContain('Infográficos')->toContain('EFD');
-    } else {
-        expect($html)->not->toContain('Movimentações')->not->toContain('Infográficos')->not->toContain('EFD')->not->toContain('Impostos');
-    }
-})->with([
-    'contador com acervo' => ['contador', true],
-    'contador sem acervo' => ['contador', false],
-    'advogado com acervo' => ['advogado', true],
-    'imobiliária com acervo' => ['imobiliaria', true],
-]);
+    expect($html)->not->toContain('Movimentações')->not->toContain('Infográficos')->not->toContain('EFD')->not->toContain('Impostos');
+})->with(['contador', 'advogado', 'imobiliaria']);

@@ -23,7 +23,7 @@
                     @error('email')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror
                     <button class="fi-botao fi-botao--cheio" type="submit">Receber o link</button>
                 </form>
-                <p class="fi-tela__ajuda"><a class="fi-link" href="{{ MarcaFicha::url('/entrar') }}">Voltar para entrar</a></p>
+                <p class="fi-tela__troca"><a class="fi-link" href="{{ MarcaFicha::url('/entrar') }}">Voltar para entrar</a></p>
             </div>
             <p class="fi-tela__pe"><a href="{{ MarcaFicha::urlOficialData('/termos') }}" target="_blank" rel="noopener">Termos de uso</a><a href="{{ MarcaFicha::urlOficialData('/privacidade') }}" target="_blank" rel="noopener">Privacidade</a><span>{{ MarcaFicha::ASSINATURA }}</span></p>
         </div>

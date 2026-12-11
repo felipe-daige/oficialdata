@@ -54,18 +54,18 @@ it('deduplica a mesma página dentro da janela curta', function () {
 });
 
 it('registra a tentativa barrada pelo gate de módulo', function () {
-    // Sem o módulo `documentos`, /app/notas devolve 403 — e é justamente esse evento que o
+    // Sem o módulo `documentos`, /app/arquivos devolve 403 — e é justamente esse evento que o
     // gestor precisa enxergar para decidir liberar (ou não) o acesso.
     [, $colaborador] = contaComColaborador(['painel' => true]);
 
-    $this->actingAs($colaborador)->get('/app/notas')->assertForbidden();
+    $this->actingAs($colaborador)->get('/app/arquivos')->assertForbidden();
 
     $log = AccountActivityLog::where('acao', TrilhaConta::NEGADO)
         ->where('actor_user_id', $colaborador->id)
         ->first();
 
     expect($log)->not->toBeNull()
-        ->and($log->detalhes['caminho'])->toBe('/app/notas')
+        ->and($log->detalhes['caminho'])->toBe('/app/arquivos')
         ->and($log->detalhes['status'])->toBe(403);
 });
 
@@ -110,7 +110,7 @@ it('filtra a trilha por pessoa e por grupo', function () {
     [$owner, $colaborador, $membro] = contaComColaborador();
 
     $this->actingAs($colaborador)->get('/app/dashboard');
-    $this->actingAs($colaborador)->get('/app/notas')->assertForbidden();
+    $this->actingAs($colaborador)->get('/app/arquivos')->assertForbidden();
 
     $this->actingAs($owner)
         ->get('/app/perfil/equipe/membro/'.$membro->id.'?grupo='.TrilhaConta::GRUPO_NAVEGACAO)
@@ -141,7 +141,7 @@ it('exporta a trilha em CSV com os mesmos filtros da tela', function () {
     [$owner, $colaborador] = contaComColaborador();
 
     $this->actingAs($colaborador)->get('/app/dashboard');
-    $this->actingAs($colaborador)->get('/app/notas')->assertForbidden();
+    $this->actingAs($colaborador)->get('/app/arquivos')->assertForbidden();
 
     $resposta = $this->actingAs($owner)->get('/app/perfil/equipe/atividade/exportar/csv?janela=30');
     $resposta->assertOk()
@@ -157,7 +157,7 @@ it('exporta a trilha em CSV com os mesmos filtros da tela', function () {
         // `fputcsv` do PHP põe aspas em campo com espaço — o cabeçalho sai `"Data e hora";Pessoa`.
         ->and($csv)->toContain('"Data e hora";Pessoa')
         // O arquivo leva o dado TÉCNICO que a tela resume numa frase.
-        ->and($csv)->toContain('/app/notas')
+        ->and($csv)->toContain('/app/arquivos')
         ->and($csv)->toContain('403');
 });
 

@@ -423,7 +423,7 @@ const lerPedidos = async (page, etapa) => {
  * comportamento do filtro no portal real não. O `log.info` de `listar` registra `via` e os tempos para a
  * primeira leitura ao vivo medir.
  */
-const filtrarPorNumero = async (page, protocolo, relogio) => {
+export const filtrarPorNumero = async (page, protocolo, relogio) => {
   const campo = await page.$('#txtNumero');
   const botao = await page.$('#btnFiltrar');
   if (!campo || !botao) {

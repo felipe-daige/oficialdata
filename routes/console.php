@@ -82,7 +82,6 @@ Schedule::command('provedores:fechar-pos-pago')->dailyAt('09:10')->timezone('Ame
 // semana passada na segunda às 8h05, comparada com a anterior. Ver `ResumoOperacao`.
 Schedule::command('resumo:operacao diario --enviar')->dailyAt('08:00')->timezone('America/Sao_Paulo')->withoutOverlapping();
 Schedule::command('resumo:operacao semanal --enviar')->weeklyOn(1, '08:05')->timezone('America/Sao_Paulo')->withoutOverlapping();
-Schedule::command('importacao:expirar-travadas')->everyMinute();
 // 🔴 `withoutOverlapping()` SEM argumento trava por 1440 min. A trava mora no banco (cache
 // driver `database`) e o processo que morre — worker reciclado, container reiniciado, OOM — a
 // deixa para trás: o comando some do agendador por 24 h e ninguém é avisado. Aconteceu em
@@ -106,6 +105,8 @@ Schedule::command('integracoes:sincronizar')->everyFiveMinutes()->withoutOverlap
 Schedule::command('certidoes:verificar-pedidos')->everyThirtySeconds()->withoutOverlapping(10);
 // Cadeia dominial (BETA): pedido R$ 0, orçamento do cartório, prazo e quitação reagendada. Inerte com o portão fechado.
 Schedule::command('onr:conferir-orcamentos')->everyFifteenMinutes()->withoutOverlapping(10);
+// Pedido de cartório pago esperando crédito nosso no ONR: retoma, devolve no prazo e avisa o admin (EsperaCaixaOnr).
+Schedule::command('onr:retomar-espera-caixa')->everyFiveMinutes()->withoutOverlapping(10);
 // Pesquisa qualificada: retoma envio em dúvida, devolve envio que não começou. Roda com o portão fechado também.
 Schedule::command('onr:conferir-qualificadas')->everyTwoMinutes()->withoutOverlapping(10);
 // Certidões por tipo: mesma rede de segurança (envio em dúvida, envio que não começou, cotação sem resposta).

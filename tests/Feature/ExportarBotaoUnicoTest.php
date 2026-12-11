@@ -26,10 +26,7 @@ beforeEach(function () {
 dataset('telas de export', [
     'clientes' => ['/app/clientes', 'modal-exportar-clientes'],
     'participantes' => ['/app/participantes', 'modal-exportar-participantes'],
-    'resumo fiscal' => ['/app/resumo-fiscal', 'modal-exportar-rf'],
     'alertas' => ['/app/alertas', 'modal-exportar-alertas'],
-    'bi fiscal' => ['/app/bi/dashboard', 'modal-exportar-bi'],
-    'catálogo de itens' => ['/app/bi/catalogo-itens', 'modal-exportar-catalogo'],
 ]);
 
 it('renderiza o botão único Gerar relatório e o modal de formato', function (string $url, string $modalId) {
@@ -71,13 +68,6 @@ it('explica a diferença entre XLSX e CSV', function () {
     expect($html)->toContain('abre em qualquer sistema');
 });
 
-it('BI: o CSV é ZIP, então não promete "uma tabela só"', function () {
-    $html = $this->actingAs($this->user)->get('/app/bi/dashboard')->getContent();
-
-    expect($html)->toContain('Um arquivo .csv por seção, empacotados num .zip.');
-    expect($html)->not->toContain('Texto puro, uma tabela só');
-});
-
 it('clientes e participantes expõem a função de ids da seleção e o overlay', function () {
     $clientes = $this->actingAs($this->user)->get('/app/clientes')->getContent();
     expect($clientes)->toContain('window.exportClientesIds');
@@ -88,17 +78,6 @@ it('clientes e participantes expõem a função de ids da seleção e o overlay'
     expect($participantes)->toContain('window.exportParticipantesIds');
     expect($participantes)->toContain('download-overlay-participantes');
     expect($participantes)->toContain('/app/participantes/exportar-csv');
-});
-
-it('BI encadeia o PDF no modal de escopo (não baixa direto)', function () {
-    $html = $this->actingAs($this->user)->get('/app/bi/dashboard')->getContent();
-
-    // A opção PDF abre o 2º modal; o modal de escopo continua existindo intacto.
-    expect($html)->toContain('modal-export-bi-pdf');
-    expect($html)->toContain('export-pdf-dossies');
-    // XLSX/CSV do BI seguem baixando direto.
-    expect($html)->toContain('/app/bi/exportar-xlsx');
-    expect($html)->toContain('/app/bi/exportar-csv-zip');
 });
 
 it('POST de export anexa o cookie bi_download para o overlay fechar', function () {

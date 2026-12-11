@@ -1,5 +1,3 @@
-@php $fmt = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.'); $imp = $movimentacao['impostos']; @endphp
-
 @php
     $detalhadosDossie = \App\Support\Reports\QuadroFontesPdf::de(
         $consulta['blocos'] ?? [],
@@ -16,34 +14,6 @@
                 <div class="comprovante" style="margin:-6px 0 12px 14px;"><a href="{{ $bloco['comprovante_url'] }}">Baixar comprovante (PDF)</a></div>
             @endif
         @endforeach
-    </div>
-</div>
-@endif
-
-@if($comFiscalDossie)
-<div class="secao">
-    <div class="secao-header">Detalhamento: Impostos (EFD)</div>
-    @include('reports.partials._kpi-strip', ['itens' => [
-        ['label' => 'ICMS', 'valor' => $fmt($imp['icms'])],
-        ['label' => 'PIS', 'valor' => $fmt($imp['pis'])],
-        ['label' => 'COFINS', 'valor' => $fmt($imp['cofins'])],
-        ['label' => 'Alíq. ICMS média', 'valor' => number_format($imp['aliquota_icms_media'], 2, ',', '.').'%'],
-    ]])
-</div>
-
-<div class="secao">
-    <div class="secao-header">Detalhamento: Por CST (ICMS)</div>
-    <div class="secao-body">
-        <table class="tab">
-            <thead><tr><th>CST</th><th class="right">Qtd</th><th class="right">Valor</th></tr></thead>
-            <tbody>
-            @forelse($movimentacao['por_cst'] as $c)
-                <tr><td class="mono">{{ $c['cst'] ?: '-' }}</td><td class="right">{{ $c['qtd'] }}</td><td class="right">{{ $fmt($c['valor']) }}</td></tr>
-            @empty
-                <tr><td colspan="3" style="color:#475569;">Sem itens EFD.</td></tr>
-            @endforelse
-            </tbody>
-        </table>
     </div>
 </div>
 @endif

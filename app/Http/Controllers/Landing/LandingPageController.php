@@ -3,19 +3,16 @@
 namespace App\Http\Controllers\Landing;
 
 use App\Http\Controllers\Controller;
-use App\Http\Controllers\Dashboard\ClearanceController;
 use App\Models\LandingLead;
 use App\Models\SubscriptionPlan;
+use App\Services\Api\CatalogoApisProprias;
 use App\Services\PricingCatalogService;
-use App\Services\ValidacaoContabilService;
 use App\Support\Landing\HomeAoVivo;
 use App\Support\Landing\PaginasPublico;
 use App\Support\Landing\ResumoFontesPublicas;
-use App\Support\Landing\VerticaisSolucoes;
 use App\Support\Marca;
 use App\Support\Planos\MatrizPlanos;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 
 class LandingPageController extends Controller
@@ -25,7 +22,7 @@ class LandingPageController extends Controller
      */
     protected string $themeClass = 'theme-default';
 
-    public function inicio(Request $request)
+    public function inicio(Request $request, CatalogoApisProprias $catalogoApis)
     {
         // A home compara preços e cotas reais dos planos ativos; /precos aprofunda as condições.
         $planos = SubscriptionPlan::allActive();
@@ -38,8 +35,8 @@ class LandingPageController extends Controller
             'og_type' => 'website',
             'og_title' => 'Investigue antes de decidir. OficialData',
         ], [
-            'verticais' => VerticaisSolucoes::all(),
             'planosLanding' => $planos,
+            'apisAbertas' => count($catalogoApis->abertasNaVitrine()),
             'homeAoVivo' => HomeAoVivo::dados($catalogo, $planos),
             'totalFontes' => ResumoFontesPublicas::totalCatalogo(),
             // Busca, contagens e modal da D2 compartilham o catálogo público e seus preços vivos.
@@ -60,7 +57,6 @@ class LandingPageController extends Controller
                 'description' => 'Conheça a OficialData: consultas, investigação, processos, cálculos, relatórios e organização de escritórios. Recursos, disponibilidade, preços e contato.',
                 'canonical' => Marca::url('/sobre'),
             ],
-            'verticais' => VerticaisSolucoes::all(),
         ]);
     }
 
@@ -112,33 +108,6 @@ class LandingPageController extends Controller
         ]);
     }
 
-    /**
-     * Página pública de uma vertical (`/solucoes/contadores`; advogados e imobiliárias viraram páginas por público).
-     *
-     * O slug já chega restrito pela rota (`whereIn` sobre `VerticaisSolucoes::SLUGS`), então o
-     * 404 aqui cobre só o caso de a constante e o catálogo divergirem.
-     */
-    public function solucaoVertical(Request $request, string $vertical)
-    {
-        $meta = VerticaisSolucoes::find($vertical);
-
-        if ($meta === null) {
-            abort(404);
-        }
-
-        return $this->renderLanding($request, 'solucoes.'.$vertical, [
-            'title' => $meta['seo_title'],
-            'description' => $meta['seo_description'],
-            'canonical' => Marca::url().'/solucoes/'.$vertical,
-            'og_type' => 'website',
-            'og_title' => $meta['og_title'],
-        ], [
-            'vertical' => $meta,
-            'fontesPorGrupo' => ResumoFontesPublicas::porGrupo(),
-            'totalFontes' => ResumoFontesPublicas::totalCatalogo(),
-        ]);
-    }
-
     public function precos(Request $request, PricingCatalogService $pricingCatalogService)
     {
         $planos = SubscriptionPlan::allActive();
@@ -159,12 +128,6 @@ class LandingPageController extends Controller
             'matrizJuridica' => MatrizPlanos::daCategoria(MatrizPlanos::colunas($planos), 'juridico'),
             'matrizGrupos' => MatrizPlanos::grupos(),
             'matrizInclusoEmTodos' => MatrizPlanos::inclusoEmTodos(),
-            'clearancePricing' => [
-                'batch_basic' => (ValidacaoContabilService::custoUnitarioPorTier('basico')),
-                'search' => (ClearanceController::CLEARANCE_NFE_AVULSA_CUSTO),
-                'search_enabled' => (bool) config('clearance.busca_avulsa.habilitada'),
-                'full_enabled' => (bool) config('clearance.full.habilitado'),
-            ],
         ]);
     }
 
@@ -199,8 +162,8 @@ class LandingPageController extends Controller
     }
 
     /**
-     * Renderiza uma view da landing page aplicando o tema padrão e redirecionando
-     * usuários autenticados para o dashboard.
+     * Renderiza uma view da landing page aplicando o tema padrão. Quem está logado nem chega aqui: as rotas
+     * de marketing levam `LogadoFicaNaPlataforma`, que o manda para a plataforma (10/12/2026).
      */
     private function renderLanding(Request $request, string $viewName, array $seo = [], array $viewData = [])
     {
@@ -208,18 +171,6 @@ class LandingPageController extends Controller
 
         if (! view()->exists($fullViewName)) {
             abort(404);
-        }
-
-        if (Auth::check()) {
-            if ($request->ajax()) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Você já está logado',
-                    'redirect' => '/app/dashboard',
-                ]);
-            }
-
-            return redirect('/app/dashboard');
         }
 
         if ($request->ajax()) {

@@ -371,6 +371,10 @@ return [
         // (`ConsultaController::streamProgresso`) e o worker do motor fica PRESO durante toda a
         // espera. Subir isto sem mexer nos dois troca a tela de espera por uma tela que congela.
         'espera_tela_segundos' => (int) env('RPA_ONR_ESPERA_TELA', 180),
+        // Falta de crédito NOSSO no ONR não recusa venda nem devolve na hora (Felipe, 10/12/2026): o
+        // pedido pago espera até isto, o robô retoma a cada 15 min e o admin é avisado. Vencido, devolve.
+        // 0 desliga a espera e volta à recusa antes do clique (`CaixaOnr`, decisão de 25/09/2026).
+        'espera_caixa_horas' => (int) env('RPA_ONR_ESPERA_CAIXA_HORAS', 24),
         'espera_intervalo_segundos' => (int) env('RPA_ONR_ESPERA_INTERVALO', 3),
 
         // Quanto o Laravel espera o robô BAIXAR o resultado de um pedido já pago. Próprio, e maior

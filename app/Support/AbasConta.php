@@ -28,15 +28,10 @@ class AbasConta
         return match ($familia) {
             self::FINANCEIRO => 'Assinatura e saldo',
             'processos' => 'Processos',
-            'fiscal' => 'Fiscal',
             'historico' => 'Histórico',
             'investigacao' => 'Investigação',
             'clientes' => 'Clientes',
             'relatorios' => 'Relatórios',
-            'notas' => 'Notas fiscais',
-            'importacao' => 'Importação',
-            'clearance' => 'Clearance',
-            'inteligencia' => 'Inteligência fiscal',
             default => 'Minha conta',
         };
     }
@@ -46,7 +41,7 @@ class AbasConta
     {
         return match ($familia) {
             self::FINANCEIRO => self::financeiro(),
-            'processos', 'fiscal', 'historico', 'investigacao', 'clientes', 'relatorios', 'notas', 'importacao', 'clearance', 'inteligencia' => self::produto($familia),
+            'processos', 'historico', 'investigacao', 'clientes', 'relatorios' => self::produto($familia),
             default => self::conta(),
         };
     }
@@ -101,8 +96,6 @@ class AbasConta
         return match ($familia) {
             'consultas' => ['nova' => '/app/consulta,/app/consultas'],
             'relatorios' => ['novo' => '/app/relatorios'],
-            'clearance' => ['dashboard' => '/app/clearance'],
-            'inteligencia' => ['dashboard' => '/app/bi'],
             default => [],
         };
     }
@@ -134,34 +127,6 @@ class AbasConta
             'relatorios' => [
                 ['novo', 'Novo relatório', '/app/relatorios'],
                 ...(\App\Services\Relatorios\RelatorioPedidoService::liberadoPara($ator) ? [['historico', 'Histórico', '/app/relatorios/historico']] : []),
-            ],
-            'fiscal' => [
-                ['notas', 'Notas', self::permiteDestino('/app/notas') ? '/app/notas' : '/app/catalogo'],
-                ['importacao', 'Importação', '/app/importacao/efd'],
-                ['clearance', 'Clearance', '/app/clearance/dashboard'],
-                ['inteligencia', 'Inteligência', self::permiteDestino('/app/bi/dashboard') ? '/app/bi/dashboard' : '/app/score-risco'],
-            ],
-            'notas' => [
-                ['listagem', 'Listagem', '/app/notas'],
-                ['dashboard', 'Dashboard', '/app/notas/dashboard'],
-                ['catalogo', 'Catálogo', '/app/catalogo'],
-            ],
-            'importacao' => [
-                ['efd', 'EFD', '/app/importacao/efd'],
-                ['xml', 'XML', '/app/importacao/xml'],
-                ['historico', 'Histórico', '/app/importacao/historico'],
-            ],
-            'clearance' => [
-                ['dashboard', 'Dashboard', '/app/clearance/dashboard'],
-                ['notas', 'Verificar notas', '/app/clearance/notas'],
-                ...(config('clearance.busca_avulsa.habilitada') ? [['buscar', 'Buscar notas', '/app/clearance/buscar']] : []),
-            ],
-            'inteligencia' => [
-                ['dashboard', 'Dashboard BI', '/app/bi/dashboard'],
-                ['score', 'Score de Risco', '/app/score-risco'],
-                ['catalogo', 'Catálogo de itens', '/app/bi/catalogo-itens'],
-                ['cruzamentos', 'Cruzamentos', '/app/bi/cruzamentos'],
-                ['resumo', 'Resumo Fiscal', '/app/resumo-fiscal'],
             ],
         };
 

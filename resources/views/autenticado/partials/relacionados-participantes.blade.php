@@ -71,9 +71,6 @@
                                 <a href="/app/participante/{{ $participante->id }}" data-link class="block break-words text-base font-semibold text-gray-900 hover:text-gray-600 hover:underline">
                                     {{ $participante->razao_social ?? $participante->nome_fantasia ?? '-' }}
                                 </a>
-                                <p class="mt-1 text-sm text-gray-500 tabular-nums">
-                                    {{ number_format($participante->efd_notas_count ?? 0, 0, ',', '.') }} nota(s) vinculada(s)
-                                </p>
                             </td>
                             <td class="px-4 py-4 align-top text-base text-gray-700 font-mono break-words" data-label="Documento">{{ $participante->cnpj_formatado }}</td>
                             <td class="px-4 py-4 align-top" data-label="Situação">

@@ -78,9 +78,9 @@
             'sub' => 'Disponível para consultas',
         ],
         [
-            'label' => 'Base Fiscal',
+            'label' => 'Participantes',
             'valor' => number_format($totalParticipantes, 0, ',', '.'),
-            'sub' => number_format($totalNotas, 0, ',', '.').' notas registradas',
+            'sub' => 'na sua carteira',
         ],
     ];
 @endphp

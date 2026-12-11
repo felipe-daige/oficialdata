@@ -82,7 +82,7 @@ class ArquivoController extends Controller
         $resumo = $this->arquivos->resumo($user, $todos);
         $busca = trim((string) $request->query('q', ''));
         $origem = (string) $request->query('origem', 'todos');
-        if (! in_array($origem, ['todos', 'upload', 'comprovante', 'importacao'], true)) {
+        if (! in_array($origem, ['todos', 'upload', 'comprovante'], true)) {
             $origem = 'todos';
         }
 
@@ -190,9 +190,6 @@ class ArquivoController extends Controller
         abort_if($item === null, 404, 'Arquivo não encontrado.');
         abort_unless($item['baixavel'], 404, 'O arquivo original desta importação não é retido pelo OficialData.');
 
-        if ($item['origem'] === 'importacao') {
-            return $this->arquivos->downloadImportacaoEfd($request->user(), $item);
-        }
         if (\App\Services\Consultas\Cartorio\DocumentoSemRequerente::aceitaFonte((string) ($item['fonte'] ?? ''))) {
             return $this->semRequerente($item, false);
         }

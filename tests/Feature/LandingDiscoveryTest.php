@@ -78,19 +78,3 @@ it('explica o acesso restrito dos novos relatórios e as tarefas já entregues',
         ->assertSee('Tarefas, revisão de entregas, conversas e chat interno da equipe já estão implementados');
     get('/')->assertOk()->assertDontSee('Expansão planejada: tarefas');
 });
-
-it('oferece atalhos de equipe e filtra relatórios pela autorização do ator', function (bool $admin) {
-    $user = new \App\Models\User;
-    $user->is_admin = $admin;
-    \Illuminate\Support\Facades\Auth::setUser($user);
-    config(['relatorios.liberado_para' => 'admin']);
-    $html = view('autenticado.dashboard.index', ['visao' => 'advogado', 'destinosInicio' => [
-        ['href' => '/app/relatorios'], ['href' => '/app/mensagens'], ['href' => '/app/tarefas'],
-    ]])->render();
-    expect($html)->toContain('Mensagens da equipe', 'Tarefas e equipe');
-    if ($admin) {
-        expect($html)->toContain('href="/app/relatorios"');
-    } else {
-        expect($html)->not->toContain('href="/app/relatorios"');
-    }
-})->with([true, false]);

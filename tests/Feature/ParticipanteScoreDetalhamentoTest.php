@@ -149,20 +149,17 @@ it('perfil consolida certidões anteriores quando a consulta mais recente é ape
         ->assertSee('href="https://example.com/sintegra-215.pdf"', false);
 });
 
-it('perfil de CPF mostra origem EFD real e o Score de Risco comum, sem o selo antigo de crédito', function () {
+it('perfil de CPF mostra a origem EFD e o Score de Risco comum, sem o selo antigo de crédito', function () {
     $user = User::factory()->create();
-    $importacao = \App\Models\EfdImportacao::create([
-        'user_id' => $user->id,
-        'tipo_efd' => 'EFD PIS/COFINS',
-        'filename' => 'SPED-CONTRIBUICOES-01-2024.txt',
-    ]);
+    // A importação em si saiu com a área fiscal (10/12/2026); o participante guarda só a origem.
     $part = Participante::create([
         'cliente_id' => donoTeste($user->id),
         'user_id' => $user->id,
         'documento' => '12345678901',
         'razao_social' => 'PESSOA DO SPED',
-        'importacao_efd_id' => $importacao->id,
-        'origem_tipo' => null,
+        'importacao_efd_id' => 999,
+        'origem_tipo' => 'SPED_EFD_CONTRIB',
+        'origem_ref' => ['arquivo' => 'SPED-CONTRIBUICOES-01-2024.txt'],
         'latitude' => -15.0,
         'longitude' => -47.0,
     ]);

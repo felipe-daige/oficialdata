@@ -2,6 +2,7 @@
 
 @include('landing_page.partials.home.topo')
 @include('landing_page.partials.home.para-quem')
+@include('landing_page.partials.home.fontes-oficiais')
 
 @include('landing_page.partials.home.consultas')
 @include('landing_page.partials.home.como-funciona')
@@ -18,7 +19,8 @@
     <details><summary>Posso testar o plano {{ \App\Support\TrialOferta::plano() }}?</summary><p>Sim. Crie a conta e responda o formulário para solicitar {{ (int) config('trial.validade_dias') }} dias do plano {{ \App\Support\TrialOferta::plano() }}. A liberação é manual e não inclui bônus de saldo.</p></details>
   </div>
 </div></section>
-@include('landing_page.partials.home.fechamento')
+@include('landing_page.partials.home.fechamento', ['ficha' => \App\Support\Landing\FichaFechamento::para('home')])
 
+@include('landing_page.partials.home.barra-fixa')
 @include('landing_page.partials.modal-catalogo', ['id' => 'modal-catalogo', 'fontes' => $catalogoFontes, 'totalPj' => $catalogoFontesPj, 'totalPf' => $catalogoFontesPf, 'semPreco' => true])
 </div>

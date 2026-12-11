@@ -1,6 +1,6 @@
 {{-- Dossiê do CLIENTE. Reusa o bloco do dossiê: o cliente é passado no slot `participante`
      (Cliente expõe razao_social/situacao_cadastral/documento/uf, lidos pelos partials).
-     $score/$movimentacao/$consulta vêm do payload e ficam no escopo, herdados pelo bloco. --}}
+     $score/$consulta vêm do payload e ficam no escopo, herdados pelo bloco. --}}
 @extends('reports.layout')
 
 @section('titulo', 'Dossiê, '.($cliente->razao_social ?: $cliente->documento))

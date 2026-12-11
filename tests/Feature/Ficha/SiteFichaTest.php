@@ -146,6 +146,28 @@ it('carrega CSS, fonte e tema do próprio host, mesmo com ASSET_URL da OficialDa
         ->not->toContain('oficialdata.com.br/js/');
 });
 
+it('as telas de conta mostram a imagem grande no lado escuro, no lugar do exemplo de pedidos', function () {
+    config(['app.ficha_compra' => true]);
+    $versao = filemtime(public_path('images/ficha/conta.webp'));
+
+    foreach (['/entrar', '/criar-conta'] as $tela) {
+        $this->get(FICHA_HOST.$tela)->assertOk()
+            ->assertSee('Seus pedidos e suas fichas, num lugar só.')
+            ->assertSee('src="'.FICHA_HOST.'/images/ficha/conta.webp?v='.$versao.'"', false)
+            ->assertDontSee('Exemplo da lista de pedidos');
+    }
+});
+
+it('as imagens do início levam a versão do arquivo no endereço, porque o servidor guarda imagem por 1 ano', function () {
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+
+    foreach (array_column(TopoFicha::publicos(), 'imagem') as $imagem) {
+        $arquivo = 'images/ficha/publicos/'.$imagem.'.webp';
+        expect($html)->toContain('src="'.FICHA_HOST.'/'.$arquivo.'?v='.filemtime(public_path($arquivo)).'"');
+    }
+    expect($html)->toContain('src="'.FICHA_HOST.'/images/ficha/final.webp?v='.filemtime(public_path('images/ficha/final.webp')).'"');
+});
+
 it('usa ícone próprio, e não o favicon da OficialData', function () {
     // O símbolo do logo: "fi" com o telhado no quadrado limão.
     $this->get(FICHA_HOST.'/')->assertSee('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,', false)
@@ -303,8 +325,10 @@ it('topo: tema, Entrar e Criar conta para quem não entrou; no menu do celular, 
         ->and($menu)->not->toContain('data-theme-toggle')
         ->and(strpos($menu, 'href="'.FICHA_HOST.'/criar-conta">Criar conta grátis</a>'))->toBeLessThan(strpos($menu, '#fichas'));
 
+    // Logado, o início leva à área (`LogadoFicaNaPlataforma`); o topo de quem entrou aparece nos planos.
     $cliente = User::factory()->create(['origem_cadastro' => 'ficha', 'email_verified_at' => now()]);
-    $logado = $this->actingAs($cliente)->get(FICHA_HOST.'/')->assertOk()->getContent();
+    $this->actingAs($cliente)->get(FICHA_HOST.'/')->assertRedirect(FICHA_HOST.'/app/relatorios');
+    $logado = $this->actingAs($cliente)->get(FICHA_HOST.'/planos')->assertOk()->getContent();
     expect($logado)->toContain('>Minha conta</a>')->not->toContain('fi-topo__criar')->not->toContain('fi-menu__criar');
 });
 

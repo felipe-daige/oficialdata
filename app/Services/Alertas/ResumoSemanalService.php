@@ -5,14 +5,10 @@ namespace App\Services\Alertas;
 use App\Models\Alerta;
 use App\Models\Certidao;
 use App\Models\ConsultaLote;
-use App\Models\CteConsulta;
-use App\Models\EfdImportacao;
-use App\Models\NfeConsulta;
 use App\Models\PesquisaPreviaPedido;
 use App\Models\Processo;
 use App\Models\ProcessoMovimentacao;
 use App\Models\User;
-use App\Models\XmlImportacao;
 use App\Support\Alertas\CatalogoAlertas;
 use Carbon\CarbonInterface;
 
@@ -44,8 +40,6 @@ class ResumoSemanalService
     private const PLACAR = [
         'contador' => [
             'CNPJs consultados' => 'consultas',
-            'Documentos na SEFAZ' => 'clearance',
-            'Importações' => 'importacoes',
         ],
         'advogado' => [
             'Consultas realizadas' => 'consultas',
@@ -66,7 +60,7 @@ class ResumoSemanalService
      *   por_severidade: array{alta:int, media:int, baixa:int},
      *   destaques: array<int, array{titulo:string, severidade:string, valor_risco:float, id:int}>,
      *   placar: array<string, int>,
-     *   consultas: int, clearance: int, importacoes: int,
+     *   consultas: int,
      *   vazio: bool
      * }
      */
@@ -132,11 +126,8 @@ class ResumoSemanalService
             'por_severidade' => $porSeveridade,
             'destaques' => $destaques,
             'placar' => $placar,
-            // Chaves antigas mantidas para quem já as lê (dry-run do comando, testes de render).
-            // Fora do contador elas ficam em 0 porque nem sequer são consultadas.
+            // Chave antiga mantida para quem já a lê (dry-run do comando, testes de render).
             'consultas' => $contagens['consultas'] ?? 0,
-            'clearance' => $contagens['clearance'] ?? 0,
-            'importacoes' => $contagens['importacoes'] ?? 0,
             // Período sem alerta DA ÁREA e sem atividade DA ÁREA não vira e-mail. Antes o teste de
             // vazio olhava clearance e importações mesmo para quem nunca importa nada — o piso era
             // fiscal, então advogado e imobiliária caíam sempre no lado "tem coisa".
@@ -160,16 +151,6 @@ class ResumoSemanalService
                 'consultas' => (int) ConsultaLote::where('user_id', $user->id)
                     ->whereBetween('created_at', $janela)
                     ->sum('total_participantes'),
-
-                'clearance' => NfeConsulta::where('user_id', $user->id)
-                    ->whereBetween('consultado_em', $janela)->count()
-                    + CteConsulta::where('user_id', $user->id)
-                        ->whereBetween('consultado_em', $janela)->count(),
-
-                'importacoes' => EfdImportacao::where('user_id', $user->id)
-                    ->whereBetween('created_at', $janela)->count()
-                    + XmlImportacao::where('user_id', $user->id)
-                        ->whereBetween('created_at', $janela)->count(),
 
                 // A movimentação não tem `user_id` — ela pende do processo. `detectada_em` é
                 // quando NÓS a captamos, não a data do ato: é isso que o resumo da semana conta.

@@ -218,20 +218,41 @@ it('recusa antes do ato devolve o valor e não pede', function (Closure $ajuste)
     'robô com portão fechado' => [function ($t, $robo) {
         $robo->respostas['riCePreparar'] = pqrPreparo(mais: ['pedido_permitido' => false]);
     }],
-    'saldo do ONR não cobre' => [function ($t, $robo) {
-        $robo->respostas['riCePreparar'] = pqrPreparo(mais: ['saldo' => 5.0]);
-    }],
     'preparo do envio falha' => [function ($t, $robo) {
         $robo->respostas['riCePreparar'] = ['estado' => 'FALHA'];
     }],
     'captcha não resolvido' => [function ($t) {
         $t->captcha = null;
     }],
-    'caixa do ONR' => [function () {
-        app()->instance(CaixaOnr::class, Mockery::mock(CaixaOnr::class, ['motivoSemCaixa' => 'sem caixa']));
-    }],
     'sem autorização de ato pago' => [function ($t) {
         File::put($t->autorizacoes.'/negar', '');
+    }],
+]);
+
+// Falta de crédito NOSSO no ONR (Felipe, 11/12/2026): o envio espera até 24 h, sem ato nem estorno, fora do
+// "envio perdido"; com a espera desligada, a recusa de antes (EsperaCaixaOnr).
+it('sem crédito nosso no ONR o envio espera, sem ato nem estorno; com a espera desligada, recusa', function (Closure $ajuste) {
+    $robo = pqrRobo([]);
+    $ajuste($robo);
+    $p = pqrConfirmado($u = pqrDono());
+    app(PesquisaQualificadaRobo::class)->enviar($p);
+
+    expect($robo->chamadas['riCePedido'])->toHaveCount(0)->and($p->fresh()->estado)->toBe(Q::ENVIANDO)
+        ->and(\App\Services\Consultas\Cartorio\EsperaCaixaOnr::aguardando($p->fresh()))->toBeTrue()->and(pqrRefunds($u))->toBe(0);
+    $this->travel(40)->minutes();
+    $this->artisan('onr:conferir-qualificadas')->assertSuccessful();
+    expect($p->fresh()->estado)->toBe(Q::ENVIANDO)->and(pqrRefunds($u))->toBe(0);
+
+    config(['rpa.onr.espera_caixa_horas' => 0]);
+    $q = pqrConfirmado($u2 = pqrDono());
+    app(PesquisaQualificadaRobo::class)->enviar($q);
+    expect($q->fresh()->estado)->toBe(CertidaoPedido::FALHOU)->and(pqrRefunds($u2))->toBe(1);
+})->with([
+    'saldo do ONR não cobre' => [function ($robo) {
+        $robo->respostas['riCePreparar'] = pqrPreparo(mais: ['saldo' => 5.0]);
+    }],
+    'caixa do ONR' => [function () {
+        app()->instance(CaixaOnr::class, Mockery::mock(CaixaOnr::class, ['motivoSemCaixa' => 'sem caixa']));
     }],
 ]);
 

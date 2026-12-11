@@ -77,12 +77,9 @@ it('admin edita limites e capabilities e persiste no catálogo', function () {
         'rollover_cap_multiplicador' => 1.5,
         'ordem' => 2,
         'is_active' => '1',
-        'cap_bi' => 'completo',
         'cap_export' => ['csv', 'excel'],
         'cap_pdf_executivo' => '1',
         'cap_api_tokens' => '1',
-        'cap_clearance_lote' => '1',
-        'cap_clearance_full' => '0',
         'cap_score_historico' => '1',
         'cap_retencao_meses' => '',
         'cap_frequencia_minima_dias' => 15,
@@ -101,7 +98,6 @@ it('admin edita limites e capabilities e persiste no catálogo', function () {
     expect((float) $ess->rollover_cap_multiplicador)->toBe(1.5);
     expect($ess->capability('pdf_executivo'))->toBeTrue();
     expect($ess->capability('api_tokens'))->toBeTrue();
-    expect($ess->capability('clearance_full'))->toBeFalse();
     expect($ess->capability('export'))->toBe(['csv', 'excel']);
     expect($ess->capability('retencao_meses'))->toBeNull();
     expect($ess->capability('frequencia_minima_dias'))->toBe(15);
@@ -137,8 +133,8 @@ it('valida profundidade e bi inválidos', function () {
         'saldo_incluso_reais' => 2, 'faixa_slug' => 'base',
         'frequencia_padrao_dias' => 30, 'profundidade_auto_monitor' => 'inexistente',
         'assentos_inclusos' => 1, 'rollover_cap_multiplicador' => 1, 'ordem' => 2,
-        'cap_bi' => 'errado', 'cap_frequencia_minima_dias' => 30,
-    ])->assertSessionHasErrors(['profundidade_auto_monitor', 'cap_bi']);
+        'cap_frequencia_minima_dias' => 30,
+    ])->assertSessionHasErrors(['profundidade_auto_monitor']);
 });
 
 it('desmarcar is_active desativa o plano', function () {
@@ -151,7 +147,7 @@ it('desmarcar is_active desativa o plano', function () {
         'faixa_slug' => $ess->faixa_slug, 'frequencia_padrao_dias' => 30,
         'profundidade_auto_monitor' => 'licitacao', 'assentos_inclusos' => 1,
         'rollover_cap_multiplicador' => 1, 'ordem' => 2,
-        'cap_bi' => 'completo', 'cap_frequencia_minima_dias' => 30,
+        'cap_frequencia_minima_dias' => 30,
         // is_active omitido → false
     ])->assertRedirect();
 
@@ -174,7 +170,7 @@ it('mudar capability reflete no gate de entitlements de um usuário Free', funct
         'limite_cnpjs_monitorados' => 1, 'frequencia_padrao_dias' => 30,
         'profundidade_auto_monitor' => 'cadastral', 'assentos_inclusos' => 1,
         'rollover_cap_multiplicador' => 1, 'ordem' => 1, 'is_active' => '1',
-        'cap_bi' => 'basico', 'cap_pdf_executivo' => '1', 'cap_clearance_lote' => '1',
+        'cap_pdf_executivo' => '1',
         'cap_agenda_ics' => '1', 'cap_frequencia_minima_dias' => 30,
     ])->assertRedirect();
 
@@ -190,7 +186,7 @@ it('admin edita o desconto do tier e o EntitlementService passa a aplicá-lo', f
         'saldo_incluso_reais' => 45, 'faixa_slug' => 'x', 'frequencia_padrao_dias' => 1,
         'profundidade_auto_monitor' => 'due_diligence', 'assentos_inclusos' => 2,
         'rollover_cap_multiplicador' => 1, 'ordem' => 3, 'is_active' => '1',
-        'cap_bi' => 'completo', 'cap_frequencia_minima_dias' => 1,
+        'cap_frequencia_minima_dias' => 1,
         'cap_desconto_pct' => 20,
     ])->assertRedirect();
 
@@ -206,7 +202,7 @@ it('recusa desconto de tier acima do teto de 50%', function () {
         'saldo_incluso_reais' => 45, 'faixa_slug' => 'x', 'frequencia_padrao_dias' => 1,
         'profundidade_auto_monitor' => 'due_diligence', 'assentos_inclusos' => 2,
         'rollover_cap_multiplicador' => 1, 'ordem' => 3, 'is_active' => '1',
-        'cap_bi' => 'completo', 'cap_frequencia_minima_dias' => 1,
+        'cap_frequencia_minima_dias' => 1,
         'cap_desconto_pct' => 90,
     ])->assertSessionHasErrors(['cap_desconto_pct']);
 
@@ -234,7 +230,6 @@ it('a edição do plano reflete no EntitlementService', function () {
         'rollover_cap_multiplicador' => $prof->rollover_cap_multiplicador,
         'ordem' => $prof->ordem,
         'is_active' => '1',
-        'cap_bi' => 'completo',
         'cap_frequencia_minima_dias' => 15,
     ])->assertRedirect();
 

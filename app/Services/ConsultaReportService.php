@@ -4,10 +4,7 @@ namespace App\Services;
 
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
-use App\Services\Consultas\ClienteFiscalResumoService;
-use App\Services\Consultas\ParticipanteFiscalResumoService;
 use App\Services\Consultas\ResultadoDetalhePresenter;
-use App\Services\Reforma\CreditoReformaCardService;
 use App\Support\Documento;
 use App\Support\HoraBr;
 use Illuminate\Support\Collection;
@@ -188,31 +185,13 @@ class ConsultaReportService
             ->with(['participante', 'participante.score', 'cliente'])
             ->get();
 
-        $participanteIds = $resultados->pluck('participante_id')->filter()->unique()->values()->all();
-        $clienteIds = $resultados->pluck('cliente_id')->filter()->unique()->values()->all();
-
-        $fiscalResumos = $comFiscal ? app(ParticipanteFiscalResumoService::class)
-            ->paraParticipantes($lote->user_id, $participanteIds, comCfops: true, comProdutos: true, comNotas: true) : [];
-        $clienteResumos = $comFiscal ? app(ClienteFiscalResumoService::class)
-            ->paraClientes($lote->user_id, $clienteIds) : [];
-        $creditoService = app(CreditoReformaCardService::class);
-
-        return $resultados->map(function (ConsultaResultado $resultado) use ($esperadasCert, $fiscalResumos, $clienteResumos, $creditoService, $lote) {
+        return $resultados->map(function (ConsultaResultado $resultado) use ($esperadasCert, $lote) {
             $alvo = $resultado->participante ?? $resultado->cliente;
             // Alvo avulso nunca vinculado a Participante/Cliente (digitado, resolvido só na
             // hora): documento/nome vêm do `_alvo_contexto` gravado no próprio resultado.
             $contexto = $alvo === null ? $resultado->alvoContexto() : [];
             $dados = $resultado->resultado_dados ?? [];
             $documento = $alvo?->documento ?: $contexto['documento'];
-
-            $fiscalResumo = $resultado->participante_id
-                ? ($fiscalResumos[$resultado->participante_id] ?? null)
-                : ($resultado->cliente_id ? ($clienteResumos[$resultado->cliente_id] ?? null) : null);
-
-            if ($fiscalResumo !== null && $resultado->participante_id && $resultado->participante) {
-                $fiscalResumo['credito_reforma'] = $creditoService
-                    ->montar($lote->user_id, $resultado->participante, $fiscalResumo, $dados);
-            }
 
             // CPF (pessoa física) não tem "regime tributário" — o campo é PJ-only por natureza,
             // não uma consulta que faltou fazer. `situacao_cadastral`/`razao_social` continuam
@@ -257,7 +236,8 @@ class ConsultaReportService
                 // Mesmos blocos, organizados para leitura: uma linha por fonte, destaque no topo.
                 'quadro' => \App\Support\Reports\QuadroFontesPdf::de($blocos, fn (string $chave) => $this->temaDaFonte($chave)),
                 'qsa' => $dados['qsa'] ?? null,
-                'fiscal_resumo' => $fiscalResumo,
+                // A movimentação em notas saiu com a área fiscal (10/12/2026).
+                'fiscal_resumo' => null,
                 'score_total' => $scoreData['score_total'],
                 'classificacao' => $scoreData['classificacao'],
                 'score_detalhamento' => $this->riskScoreService->detalharParaAtor($scoreData['eixos'] ?: null),

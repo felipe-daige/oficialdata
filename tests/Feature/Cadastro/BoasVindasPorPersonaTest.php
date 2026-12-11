@@ -22,8 +22,6 @@ function corpoBoasVindas(?string $persona): string
 it('manda o roteiro do advogado para quem declarou advogado, sem SPED', function () {
     $html = corpoBoasVindas('advogado');
 
-    // 🔴 `SPED` sozinho não serve de asserção: o parágrafo aberto do fim CITA SPED de propósito,
-    // para todas as personas. Quem não pode trazer SPED é o PASSO e o atalho.
     expect($html)->toContain('pela sua OAB')
         ->toContain('/app/processos')
         ->toContain('/app/prazos')
@@ -40,12 +38,15 @@ it('manda o roteiro da imobiliária com matrícula, sem SPED', function () {
         ->not->toContain('/app/importacao/efd');
 });
 
-it('o contador continua recebendo SPED, clearance e BI', function () {
+// A área fiscal saiu em 10/12/2026: o contador recebe o roteiro de certidões, sem SPED.
+it('o contador recebe certidões e monitoramento, sem SPED, clearance nem BI', function () {
     $html = corpoBoasVindas('contador');
 
-    expect($html)->toContain('Importe um SPED')
-        ->toContain('/app/importacao/efd')
-        ->toContain('/app/clearance/buscar');
+    expect($html)->toContain('Tire as certidões do cliente')
+        ->toContain('/app/consulta/historico')
+        ->not->toContain('SPED')
+        ->not->toContain('/app/importacao/efd')
+        ->not->toContain('/app/clearance');
 });
 
 it('persona ausente cai no roteiro genérico, que não presume vertical', function () {

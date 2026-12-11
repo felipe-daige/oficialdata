@@ -155,8 +155,6 @@ class ResumoSemanalNotification extends Notification implements ShouldQueue
         ));
         $mail->line(Blocos::placar($r['placar'] ?? [
             'CNPJs consultados' => $r['consultas'],
-            'Documentos na SEFAZ' => $r['clearance'],
-            'Importações' => $r['importacoes'],
         ]));
 
         return $mail

@@ -1,5 +1,4 @@
 @php
-    $k = $movimentacao['kpis'];
     $fmt = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.');
     $docNum = preg_replace('/\D/', '', (string) $participante->documento);
     $isCpf = strlen($docNum) === 11;
@@ -42,7 +41,6 @@
                 <table class="doc-ident-kv">
                     <tr><td class="k">Score de risco</td><td class="v" style="color: {{ $scoreHex }};">{{ $scoreNaoAvaliado ? 'Não avaliado' : ($scoreInconclusivo ? $classificacaoLabel : $score['score_total'].' · '.$classificacaoLabel) }}</td></tr>
                     <tr><td class="k">Última consulta</td><td class="v">{{ ($consulta['consultado_em'] ?? null) ?: 'sem registro' }}</td></tr>
-                    @if($comFiscalDossie)<tr><td class="k">Movimentado</td><td class="v">{{ $fmt($k['valor_movimentado']) }} · {{ $k['total_notas'] }} notas</td></tr>@endif
                 </table>
             </td>
         </tr>
@@ -88,16 +86,3 @@
         </tr></table>
     </div>
 </div>
-
-@if($comFiscalDossie)
-<div class="secao">
-    <div class="secao-header">Movimentações (resumo)</div>
-    @include('reports.partials._kpi-strip', ['compacto' => true, 'itens' => [
-        ['label' => 'Total Notas', 'valor' => $k['total_notas']],
-        ['label' => 'Valor Movimentado', 'valor' => $fmt($k['valor_movimentado'])],
-        ['label' => 'Entradas', 'valor' => $k['entradas_qtd'].' · '.$fmt($k['entradas_valor'])],
-        ['label' => 'Saídas', 'valor' => $k['saidas_qtd'].' · '.$fmt($k['saidas_valor'])],
-        ['label' => 'Período', 'valor' => ($k['periodo_inicio'] ?? '-').' a '.($k['periodo_fim'] ?? '-')],
-    ]])
-</div>
-@endif
