@@ -256,3 +256,22 @@ it('slug fora da lista dá 404 na rota', function () {
     $this->postJson('/v1/orcamento/documento/certidao-qualquer', corpoPessoaDoc(), hPessoaDoc($t))->assertNotFound();
     $this->postJson('/v1/documentos/certidao-qualquer', corpoPessoaDoc(['referencia' => 'x', 'emolumento_max' => 0]), hPessoaDoc($t))->assertNotFound();
 });
+
+it('opcoes publica o preço de cada consulta de pessoa por estado e tipo', function () {
+    catalogoPessoa(array_values(array_diff(chavesPessoaTodas(), ['cnd_federal'])));
+    [, , $t] = contaPessoaDoc();
+    $this->getJson('/v1/relatorios/opcoes', hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.consultas_pessoa.certidao-trabalhista.SP.PF', 4.9)
+        ->assertJsonPath('data.0.consultas_pessoa.debitos-federais.SP.PJ', null)
+        ->assertJsonPath('data.0.consultas_pessoa.protestos.MG.PJ', 4.9);
+});
+
+it('opcoes não cai se o mapa das consultas de pessoa falhar', function () {
+    $pessoa = Mockery::mock(DocumentosPessoaApi::class);
+    $pessoa->shouldReceive('mapa')->andThrow(new RuntimeException('catálogo fora'));
+    app()->instance(DocumentosPessoaApi::class, $pessoa);
+    [, , $t] = contaPessoaDoc();
+
+    $this->getJson('/v1/relatorios/opcoes', hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.consultas_pessoa', [])->assertJsonStructure(['data' => [['cidades_iptu', 'escritura_ufs']]]);
+});
