@@ -57,6 +57,16 @@ it('com client id, Entrar e Criar conta mostram o botão, uma frase dos termos e
     }
 });
 
+it('Entrar e Criar conta dizem ao Google só de que site vem o pedido; o link com assinatura segue sem Referer', function () {
+    // Com `no-referrer` o Google não sabe a origem e recusa o botão ("origin is not allowed").
+    foreach (['/entrar', '/criar-conta', '/entrar/'.str_repeat('a', 40)] as $tela) {
+        $this->get($this->h.$tela)->assertOk()
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertSee('data-client-id="'.GOOGLE_FICHA_CLIENT.'"', false);
+    }
+    $this->get($this->h.'/senha/'.str_repeat('a', 40))->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
+});
+
 it('e-mail novo vira conta da Ficha já confirmada, com conta própria e aceite registrado, e entra', function () {
     googleFichaFake(googleFichaToken());
 
