@@ -1,4 +1,4 @@
-{{-- Lado escuro das telas de conta (só no computador): o que a pessoa encontra depois de entrar. --}}
+{{-- Lado escuro das telas de conta (só no computador): título forte e uma imagem grande. --}}
 @php use App\Support\Ficha\MarcaFicha; @endphp
 <aside class="fi-tela__lado">
     <a class="fi-marca" href="{{ MarcaFicha::url('/') }}" aria-label="{{ MarcaFicha::NOME }}, início">
@@ -8,16 +8,8 @@
     <div>
         <h2>Seus pedidos e suas fichas, num lugar só.</h2>
         <p class="fi-hero__apoio">Acompanhe cada pedido, baixe o PDF quando ficar pronto e use o crédito do seu plano.</p>
-        <figure class="fi-exemplo" aria-label="Exemplo da lista de pedidos">
-            <div class="fi-exemplo__folha">
-                <figcaption class="fi-exemplo__topo"><strong>Meus pedidos</strong><span>Exemplo</span></figcaption>
-                <ul class="fi-tela__pedidos">
-                    <li class="fi-tom--verde"><span><strong>Posso comprar?</strong>Matrícula 48.213, São Paulo</span><em>Pronta</em></li>
-                    <li class="fi-tom--info"><span><strong>Quais imóveis essa pessoa tem?</strong>Busca em SP e MG</span><em>Em produção</em></li>
-                    <li class="fi-tom--amarelo"><span><strong>Pronto para anunciar</strong>Matrícula 17.902, Belo Horizonte</span><em>Aguardando Pix</em></li>
-                </ul>
-            </div>
-        </figure>
+        {{-- Imagem grande no lugar do exemplo de pedidos (revisão do Vinícius, 10/12/2026: "imagem forte"). --}}
+        <img class="fi-tela__imagem" src="{{ MarcaFicha::url('images/ficha/conta.webp') }}?v={{ filemtime(public_path('images/ficha/conta.webp')) }}" alt="" width="440" height="440">
     </div>
     <p>CNPJ {{ \App\Support\Marca::cnpj() }}</p>
 </aside>

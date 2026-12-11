@@ -146,6 +146,18 @@ it('carrega CSS, fonte e tema do próprio host, mesmo com ASSET_URL da OficialDa
         ->not->toContain('oficialdata.com.br/js/');
 });
 
+it('as telas de conta mostram a imagem grande no lado escuro, no lugar do exemplo de pedidos', function () {
+    config(['app.ficha_compra' => true]);
+    $versao = filemtime(public_path('images/ficha/conta.webp'));
+
+    foreach (['/entrar', '/criar-conta'] as $tela) {
+        $this->get(FICHA_HOST.$tela)->assertOk()
+            ->assertSee('Seus pedidos e suas fichas, num lugar só.')
+            ->assertSee('src="'.FICHA_HOST.'/images/ficha/conta.webp?v='.$versao.'"', false)
+            ->assertDontSee('Exemplo da lista de pedidos');
+    }
+});
+
 it('usa ícone próprio, e não o favicon da OficialData', function () {
     // O símbolo do logo: "fi" com o telhado no quadrado limão.
     $this->get(FICHA_HOST.'/')->assertSee('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,', false)

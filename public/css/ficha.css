@@ -369,12 +369,7 @@ html[data-theme="dark"] .fi-exemplo::before { background: #22382D; }
 .fi-tela__lado .fi-logo { height: 40px; }
 .fi-tela__lado h2 { color: inherit; font-size: clamp(2.2rem, 1.2rem + 1.7vw, 3.25rem); line-height: 1.08; }
 .fi-tela__lado > p { color: #9FB3A6; font-size: .875rem; }
-.fi-tela__lado .fi-exemplo { margin-top: 2rem; }
-.fi-tela__pedidos { list-style: none; margin: 0; padding: 0; }
-.fi-tela__pedidos li { display: flex; align-items: center; gap: .9rem; padding: 1rem 1.25rem; }
-.fi-tela__pedidos li + li { border-top: 1px solid var(--fi-pauta); }
-.fi-tela__pedidos span { flex: 1; min-width: 0; color: var(--fi-tinta-suave); font-size: .875rem; line-height: 1.5; }
-.fi-tela__pedidos strong { display: block; color: var(--fi-tinta); font-size: 1rem; }
+.fi-tela__imagem { display: block; width: min(100%, 440px, 42vh); height: auto; aspect-ratio: 1; margin-top: 2rem; border-radius: 24px; object-fit: cover; }
 .fi-tela__centro { display: flex; flex-direction: column; padding: 1.75rem max(2rem, (100% - var(--fi-centro)) / 2); }
 .fi-tela__topo { display: flex; align-items: center; gap: 1rem; }
 .fi-tela__topo .fi-marca { display: none; }
@@ -1007,7 +1002,10 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
     .fi-dobra .fi-para__grade { padding-block: .9rem 1rem; }
     .fi-dobra .fi-para h2 { font-size: 1.2rem; }
     .fi-dobra .fi-para__lista a { gap: .45rem; }
-    .fi-dobra .fi-para__foto { width: 64px; height: 64px; }
+    /* Feito para em cartão no computador (revisão do Vinícius, 10/12/2026): imagem quadrada e maior. */
+    .fi-dobra .fi-para__foto { width: 116px; height: 116px; }
+    .fi-dobra .fi-para__foto::before { border-radius: 24px; }
+    .fi-dobra .fi-para__foto img { border-radius: 21px; }
     .fi-dobra .fi-para__lista strong { font-size: .875rem; }
 }
 /* Janela baixa: o palco perde só o necessário (tamanho cheio a partir de ~690 px úteis). */
