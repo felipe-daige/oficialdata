@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-29
+atualizado: 2026-12-11
 owner: OficialData
 tags: [produtos, consulta-publica, landing, seo, aquisicao]
 ---
@@ -253,6 +253,8 @@ duas frentes, nenhuma delas nesta view:
 
 - **2026-11-29**: Página e modal do catálogo passam a seguir o tema escuro. Antes os cartões ficavam brancos (cor inline) com o resto do site escuro, e o que não tinha cor própria herdava o texto claro do tema: a tabela "Forma de tributação por ano" ficava branco sobre branco (contraste 1,19). Agora a página vive em `.od-consulta`, e um `<style>` no fim da view troca, só sob `[data-theme="dark"]`, cada cor inline pelo token do tema (seletor pelo valor, `[style*="color:#111827;"]`). Cor nova em `style=` dentro da página precisa de linha nesse mapa. O modal (`partials/modal-catalogo`, também usado em `/precos`) ganhou as mesmas cores escuras da vitrine da home, no próprio parcial para não depender de build. Selo "principal" do CNAE foi de 4,25 para acima de 4,5 no claro. Varredura de contraste nos dois temas, desktop e celular: zero textos abaixo de 4,5.
 
+- **2026-12-11** — Pedido LGPD oculta na hora, só nas páginas públicas, e vale para as filiais (raiz do CNPJ); admin desfaz e oculta em lote os pedidos por e-mail.
+
 - **2026-11-20** — Matrícula no mesmo campo: "matrícula 12345", "mat. 12.345" ou CNM de 16 dígitos vira prévia `/consultar` (visualização e inteiro teor, preço a partir de, aviso de depósito) e, depois do cadastro/login, `/app/consultas?matricula=` abre o modal "Consultar matrícula" com o número. Ver seção 11.
 
 - **2026-11-20** — Consulta pretendida: CPF digitado na home vai por POST para `/consultar` (prévia de fontes e preços, CPF mascarado, nada na URL, nenhuma origem chamada) e o documento fica na sessão até o cadastro/login, que abrem `/app/consultas?documento=`. O dossiê CNPJ também guarda o documento. Ver seção 11.
@@ -309,8 +311,13 @@ Visitante humano não passa pelo orçamento; página já em cache também não.
 🔴 **Não trocar o orçamento por "confiar no User-Agent".** O UA é texto livre; sem a verificação por
 DNS, qualquer um fura o limite por IP escrevendo "Googlebot".
 
-**Canal LGPD:** o formulário é anônimo, então **pedido pendente não esconde nada** — só o aceite do
-operador. O pedido só aceita um sócio PF que está na página daquele CNPJ. Aceito, o nome sai da
+**Canal LGPD (política de 11/12/2026, Felipe):** quem pede **sai na hora**, só das páginas
+públicas (este CNPJ e as filiais da mesma raiz, HTML e exports); a área logada e a API seguem com o
+dado. Motivo: recusar gerava reclamação e risco de denúncia, e a página pública é só aquisição. O
+operador pode **desfazer** em `/app/admin/remocoes-lgpd`, e pedido que chega por e-mail para várias
+empresas entra pelo bloco "Ocultar em vários CNPJs" (cola a lista; a matriz basta). O texto abaixo
+descreve a regra antiga (até 11/12/2026), em que o formulário só registrava e o
+operador aceitava. O pedido só aceita um sócio PF que está na página daquele CNPJ. Aceito, o nome sai da
 página e dos exports, e a página diz "N sócio(s) oculto(s) a pedido do titular" em vez de fingir
 quadro completo. O corte casa por nome canônico dentro do CNPJ — a página não tem CPF para casar.
 Prazo legal de resposta: 15 dias (a tela do admin marca o vencido); a resposta sai por e-mail.

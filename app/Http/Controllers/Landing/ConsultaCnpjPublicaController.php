@@ -114,10 +114,10 @@ class ConsultaCnpjPublicaController extends Controller
     }
 
     /**
-     * Pedido LGPD (art. 18) de quem aparece como sócio pessoa física nesta página. Anônimo — quem
-     * pede não tem conta —, então o pedido só registra; quem esconde é o operador, ao aceitar em
-     * `/app/admin/remocoes-lgpd`. A lista oferece só os sócios PF DESTE CNPJ: pedido para nome que
-     * não está no quadro não tem o que remover.
+     * Pedido LGPD (art. 18) de quem aparece como sócio pessoa física nesta página. Desde 11/12/2026
+     * o nome sai na hora desta página e das filiais (só das páginas públicas); o operador pode
+     * desfazer em `/app/admin/remocoes-lgpd`. A lista oferece só os sócios PF DESTE CNPJ: pedido
+     * para nome que não está no quadro não tem o que remover.
      */
     public function remocao(Request $request, string $cnpj)
     {
@@ -136,6 +136,13 @@ class ConsultaCnpjPublicaController extends Controller
 
     public function solicitarRemocao(Request $request, string $cnpj, RemocaoSocioPublico $remocoes)
     {
+        // Reenvio de quem já saiu (o nome não está mais na lista da página): confirma de novo
+        // em vez de acusar "não é sócio deste CNPJ".
+        $pedido = is_string($request->input('socio')) ? \App\Services\Rfb\NomeCanonico::normalizar($request->input('socio')) : '';
+        if ($pedido !== '' && in_array($pedido, $remocoes->ocultos($cnpj), true)) {
+            return redirect()->route('consulta.remocao', ['cnpj' => $cnpj])->with('remocao_enviada', true);
+        }
+
         $socios = $this->sociosPessoaFisica($cnpj);
         $dados = $request->validate([
             'socio' => ['required', 'string', Rule::in($socios)],
