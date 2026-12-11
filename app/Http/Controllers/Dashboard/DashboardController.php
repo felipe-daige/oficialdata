@@ -111,55 +111,6 @@ class DashboardController extends Controller
     }
 
     /**
-     * Troca a visão da navegação (contador / advogado / imobiliária).
-     *
-     * Grava em `dashboard_prefs['visao']` — a coluna jsonb já existia, então não houve migration.
-     * `array_replace_recursive` e não atribuição: contas antigas ainda carregam as chaves órfãs do
-     * Personalizar (`cards`, `atalhos_fixos`) e sobrescrever o jsonb inteiro as apagaria de forma
-     * silenciosa numa troca de visão.
-     *
-     * Preferência do ATOR, não do owner: em conta com equipe, a visão escolhida
-     * por um colaborador não deve mudar o menu de quem ele acompanha.
-     *
-     * Desde 2026-08-12 ela decide também QUAL PAINEL o /app/dashboard monta, não só quais seções
-     * do menu nascem abertas. Continua empacotamento, nunca permissão — as rotas das três visões
-     * seguem acessíveis por URL e pelo Ctrl+K em qualquer uma delas.
-     */
-    public function salvarVisao(Request $request)
-    {
-        if (! Auth::check()) {
-            return response()->json(['success' => false, 'redirect' => '/login'], 401);
-        }
-
-        $validated = $request->validate([
-            'visao' => ['required', 'string', Rule::in(\App\Models\User::VISOES)],
-        ]);
-
-        $user = app()->bound(\App\Support\AccountContext::class)
-            ? app(\App\Support\AccountContext::class)->actor()
-            : Auth::user();
-
-        $user->dashboard_prefs = array_replace_recursive(
-            $user->dashboard_prefs ?? [],
-            ['visao' => $validated['visao']],
-        );
-        $user->save();
-
-        if ($this->isAjaxRequest($request) || $request->wantsJson()) {
-            // `secoes` diz quais blocos ficam ABERTOS na visão nova. Vai no corpo em vez de o
-            // layout.js repetir VISOES_SEM_FISCAL/VISOES_SEM_DIREITO: a regra de empacotamento
-            // mora no User e uma cópia no JS divergiria na primeira visão acrescentada.
-            return response()->json([
-                'success' => true,
-                'visao' => $user->visaoNavegacao(),
-                'secoes' => \App\Models\User::secoesAbertasPara($user->visaoNavegacao()),
-            ]);
-        }
-
-        return back();
-    }
-
-    /**
      * Verifica se a requisição é AJAX de forma compatível com Laravel 11 e 12
      */
     private function renderAutenticado(Request $request, string $viewName)

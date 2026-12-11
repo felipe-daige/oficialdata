@@ -560,7 +560,6 @@ Route::middleware([
 
     // Visão da navegação (contador / advogado / completa). Só empacota o menu —
     // nunca gate de compra. Ver docs/produtos/calculos/atualizacao-judicial.md.
-    Route::post('/app/visao', [DashboardController::class, 'salvarVisao'])->name('app.visao.salvar');
 
     // Tour guiado: marca "já viu" no ATOR (abertura automática só na 1ª visita).
     // docs/plataforma/tour-guiado.md

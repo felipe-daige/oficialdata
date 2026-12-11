@@ -88,21 +88,13 @@ it('sidebar traz os elementos de scroll fade no nav', function () {
         ->toContain('sidebar__nav-fade--bottom');
 });
 
-it('salvar visão por AJAX devolve quais seções ficam abertas', function () {
-    $user = User::factory()->trialAtivo()->create(['dashboard_prefs' => ['visao' => 'contador']]);
+it('a troca de visão saiu: o POST antigo não existe mais', function () {
+    $user = User::factory()->trialAtivo()->create();
 
-    // O JS aplica `secoes` sem reload; a regra de empacotamento fica no User, não numa cópia lá.
-    actingAs($user)->postJson('/app/visao', ['visao' => 'advogado'])
-        ->assertOk()
-        ->assertJson(['success' => true, 'visao' => 'advogado', 'secoes' => ['fiscal' => false, 'direito' => true]]);
-
-    actingAs($user)->postJson('/app/visao', ['visao' => 'imobiliaria'])
-        ->assertOk()
-        ->assertJson(['secoes' => ['fiscal' => false, 'direito' => false]]);
-
-    actingAs($user)->postJson('/app/visao', ['visao' => 'contador'])
-        ->assertOk()
-        ->assertJson(['secoes' => ['fiscal' => true, 'direito' => false]]);
+    $status = actingAs($user)->postJson('/app/visao', ['visao' => 'advogado'])->getStatusCode();
+    expect($status)->toBeIn([404, 405]);
+    expect(view()->exists('components.visao-chips'))->toBeFalse()
+        ->and(view()->exists('components.sidebar.visao'))->toBeFalse();
 });
 
 it('Alertas não vive mais na sidebar: o sino é da topbar', function () {
