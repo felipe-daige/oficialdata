@@ -145,9 +145,10 @@ class ConsultaReportService
     /**
      * Gera PDF a partir dos resultados do lote.
      */
-    public function gerarPdf(ConsultaLote $lote, ?string $presetSlug = null): \Barryvdh\DomPDF\PDF
+    public function gerarPdf(ConsultaLote $lote, ?string $presetSlug = null, array $sobrepor = []): \Barryvdh\DomPDF\PDF
     {
-        $dados = $this->dadosRelatorio($lote, $presetSlug);
+        // `$sobrepor` troca chaves do relatório: a consulta de pessoa da Ficha sai com a marca no lugar da conta parceira.
+        $dados = array_merge($this->dadosRelatorio($lote, $presetSlug), $sobrepor);
         $dados['comprovantesAnexos'] = app(\App\Services\Consultas\ComprovantesPdf::class)->anexos($lote);
         $imagens = app(\App\Services\Mapas\ImagensLocalizacaoComprovante::class);
         $dados['detalhes'] = $dados['detalhes']->map(function (array $detalhe) use ($imagens, $dados): array {

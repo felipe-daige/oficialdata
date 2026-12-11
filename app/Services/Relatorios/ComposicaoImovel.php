@@ -232,13 +232,20 @@ class ComposicaoImovel
             return $civel;
         }
 
-        return array_values(array_filter($civel, function (string $chave) {
-            $exigidos = array_merge((array) config("advocacia.requisitos_alvo.{$chave}", []), (array) config("advocacia.requisitos_pf.{$chave}", []));
-            $grupos = (array) config("advocacia.requisitos_pf_alternativos.{$chave}", []);
+        return array_values(array_filter($civel, fn (string $chave) => self::saiComNomeENascimento($chave)));
+    }
 
-            return array_diff($exigidos, self::DADOS_VENDEDOR_KIT) === []
-                && ($grupos === [] || collect($grupos)->contains(fn ($g) => array_diff((array) $g, self::DADOS_VENDEDOR_KIT) === []));
-        }));
+    /**
+     * A fonte emite para CPF só com o nome e a data de nascimento (`DADOS_VENDEDOR_KIT`)? É o que a Ficha
+     * pergunta da pessoa: o kit e as consultas avulsas de pessoa (`DocumentosPessoaApi`) só pedem a fonte assim.
+     */
+    public static function saiComNomeENascimento(string $chave): bool
+    {
+        $exigidos = array_merge((array) config("advocacia.requisitos_alvo.{$chave}", []), (array) config("advocacia.requisitos_pf.{$chave}", []));
+        $grupos = (array) config("advocacia.requisitos_pf_alternativos.{$chave}", []);
+
+        return array_diff($exigidos, self::DADOS_VENDEDOR_KIT) === []
+            && ($grupos === [] || collect($grupos)->contains(fn ($g) => array_diff((array) $g, self::DADOS_VENDEDOR_KIT) === []));
     }
 
     private function nucleoVendedor(string $tipoPessoa): array

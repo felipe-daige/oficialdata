@@ -94,16 +94,19 @@ class RelatoriosApiController extends Controller
     }
 
     /**
-     * O que o parceiro precisa para montar o formulário dele: cidades com IPTU, preço por estado e o
-     * mapa do kit da escritura (por UF: acesa, o que vem e o que não vem agora).
+     * O que o parceiro precisa para montar o formulário dele: cidades com IPTU, preço por estado, o
+     * mapa do kit da escritura (por UF: acesa, o que vem e o que não vem agora) e o das consultas de pessoa.
      */
-    public function opcoes(Request $request, ComposicaoBens $bens, ComposicaoImovel $imovel): JsonResponse
+    public function opcoes(Request $request, ComposicaoBens $bens, ComposicaoImovel $imovel, \App\Services\Api\DocumentosPessoaApi $pessoa): JsonResponse
     {
         return $this->porta($request) ?? RespostaApi::sucessoSemCobranca([[
             'cidades_iptu' => CndImovelMunicipalFonte::opcoesPrefeitura(),
             'precos_por_uf' => $bens->precosPorUf($this->conta()->owner),
             'escritura_ufs' => $imovel->mapaEscritura(),
             'vigia_ufs' => $imovel->mapaVigia(),
+            // Consultas avulsas de pessoa: preço por estado e tipo (PF/PJ); null onde não vende. Se o mapa falhar, sai vazio
+            // (a Ficha mostra "em breve"): as opções de IPTU, kit e vigia não podem cair junto.
+            'consultas_pessoa' => rescue(fn () => $pessoa->mapa(), [], report: true),
         ]], $request);
     }
 

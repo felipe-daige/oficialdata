@@ -1,0 +1,280 @@
+<?php
+
+namespace App\Services\Api;
+
+use App\Models\Account;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\ConsultaReportService;
+use App\Services\Relatorios\AlvoRelatorio;
+use App\Services\Relatorios\ComposicaoEssencial;
+use App\Services\Relatorios\ComposicaoImovel;
+use App\Services\Relatorios\LeitorResultados;
+use App\Services\Relatorios\LoteRelatorio;
+use App\Support\Documento;
+use App\Support\Marca;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+
+/**
+ * Consultas avulsas de pessoa para parceiro isento (Ficha do Imóvel, 11/12/2026): certidão trabalhista, cível do
+ * TJ, Justiça Federal, protestos, débitos federais e processos, pela mesma rota dos documentos do ONR
+ * (`/v1/documentos/{doc}`). Contrato em docs/plataforma/api/relatorios.md ("Consultas avulsas de pessoa").
+ *
+ * As chaves de cada consulta saem da composição do R1 (`ComposicaoEssencial`) para o tipo de pessoa e o estado,
+ * só as que estão no ar e aceitam o tipo; no CPF, só a fonte que emite com nome e nascimento, que é o que a Ficha
+ * pergunta. Preço = o do Gratuito de cada chave, somado (Felipe, 11/12/2026), sem cartório.
+ */
+class DocumentosPessoaApi
+{
+    /** Os slugs da rota, na ordem do catálogo da Ficha. */
+    public const DOCS = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'processos'];
+
+    /** As que entregam a própria certidão da origem quando só uma fonte respondeu; as outras, o PDF do lote. */
+    private const CERTIDOES = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'debitos-federais'];
+
+    private const FINALIDADE = 'Consulta avulsa da pessoa para negócio imobiliário';
+
+    private const INDISPONIVEL = 'Esta consulta não está disponível para este CPF ou CNPJ neste estado.';
+
+    private const SEM_NASCIMENTO = 'Informe a data de nascimento.';
+
+    public function __construct(
+        private ComposicaoEssencial $essencial,
+        private CatalogoFontesAvulsas $catalogo,
+        private AlvoRelatorio $alvos,
+        private LoteRelatorio $lotes,
+        private LeitorResultados $leitor,
+    ) {}
+
+    /**
+     * @return array{taxa: float, execucao: float, nosso: float, emolumento: float, total: float, desconto_sobre: float, piso: float, liberado: bool, motivo: ?string}
+     *
+     * @throws RuntimeException documento inválido
+     */
+    public function orcar(Account $conta, string $doc, array $dados): array
+    {
+        [$documento, $tipo, , $uf, $nascimento] = $this->pessoa($dados);
+        $chaves = $this->chaves($doc, $tipo, $uf);
+        $motivo = $this->motivo($chaves, $tipo, $nascimento);
+
+        return array_diff_key($this->preco($chaves), ['por_chave' => true]) + ['liberado' => $motivo === null, 'motivo' => $motivo];
+    }
+
+    /**
+     * Abre (ou devolve o que a mesma referência já abriu) o lote a R$ 0, como `DocumentosApi::pedir`: o parceiro
+     * cobrou do cliente dele antes, e o teto do dia e o lock são os mesmos dos relatórios.
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function pedir(Account $conta, string $doc, array $dados, string $referencia): ConsultaLote
+    {
+        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $doc, $dados, $referencia) {
+            if (($existente = DocumentosApi::daReferencia($conta, $referencia)) !== null) {
+                return $existente;
+            }
+            [$documento, $tipo, $nome, $uf, $nascimento] = $this->pessoa($dados);
+            $chaves = $this->chaves($doc, $tipo, $uf);
+            if (($motivo = $this->motivo($chaves, $tipo, $nascimento)) !== null) {
+                throw new RuntimeException($motivo);
+            }
+            $preco = $this->preco($chaves);
+            $ref = $this->alvos->resolver($conta->owner, $documento, $tipo, $nome !== '' ? $nome : null, self::FINALIDADE);
+            $alvo = ['user_id' => (int) $conta->owner_user_id, 'birthdate' => $tipo === 'PF' ? $nascimento : '']
+                + DocumentosApi::alvoPessoa($ref, $documento, $tipo, $nome, $uf);
+
+            return $this->lotes->abrirLote((int) $conta->owner_user_id, $tipo, self::FINALIDADE, $alvo, $chaves, 'doc-'.$referencia,
+                ConsultaLote::ORIGEM_PARCEIRO,
+                ['documento_parceiro' => ['referencia' => $referencia, 'doc' => $doc, 'pessoa' => true, 'chaves' => $chaves,
+                    'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total', 'por_chave']))]],
+                log: ['documento' => $doc, 'referencia' => $referencia]);
+        });
+    }
+
+    /**
+     * No formato de `DocumentosApi::situacao`. Fechado o lote, cada fonte que não respondeu volta pelo preço dela
+     * (`devolvido`); nenhuma = falhou, tudo de volta. Sem cartório, não há conferência.
+     *
+     * @return array{status: string, motivo: ?string, em_conferencia: bool, devolvido: float, preco: float, prazo: ?string, arquivo: ?string, fonte: ?string, orcamento: null}
+     */
+    public function situacao(ConsultaLote $lote): array
+    {
+        $dp = (array) data_get($lote->resultado_resumo, 'documento_parceiro', []);
+        $porChave = array_map('floatval', (array) data_get($dp, 'preco.por_chave', []));
+        $preco = round((float) data_get($dp, 'preco.total', 0), 2);
+        $saida = ['status' => 'processando', 'motivo' => null, 'em_conferencia' => false, 'devolvido' => 0.0, 'preco' => $preco,
+            'prazo' => null, 'arquivo' => null, 'fonte' => null, 'orcamento' => null];
+        $fechado = in_array($lote->status, [ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_ERRO, ConsultaLote::STATUS_FINALIZADO], true)
+            && $this->lotes->fechados([$lote->id]);
+        if (! $fechado) {
+            return $saida;
+        }
+        $dados = (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
+        $entregues = array_values(array_filter(array_keys($porChave), fn (string $c) => ! in_array($this->leitor->situacao($dados, $c),
+            [LeitorResultados::NAO_RESPONDEU, LeitorResultados::NAO_CONSULTADA], true)));
+        if ($entregues === []) {
+            return array_merge($saida, ['status' => 'falhou', 'devolvido' => $preco, 'motivo' => 'As fontes não responderam. O valor volta inteiro.']);
+        }
+        $devolvido = round(array_sum(array_diff_key($porChave, array_flip($entregues))), 2);
+        $arquivo = $this->arquivo($lote, $dp, $dados, $entregues);
+        if ($arquivo === null) {
+            return $saida;
+        }
+
+        return array_merge($saida, ['status' => 'pronto', 'devolvido' => $devolvido, 'arquivo' => $arquivo,
+            'fonte' => count($entregues) === 1 ? $entregues[0] : null]);
+    }
+
+    public static function ehPessoa(string $doc): bool
+    {
+        return in_array($doc, self::DOCS, true);
+    }
+
+    /**
+     * O que o lote roda para esta pessoa neste estado. Vazio = não vende.
+     *
+     * @return list<string>
+     */
+    public function chaves(string $doc, string $tipoPessoa, string $uf): array
+    {
+        $uf = strtoupper($uf);
+        $candidatas = match ($doc) {
+            'certidao-trabalhista' => ['cndt'],
+            'certidao-civel-tj' => (array) ($this->essencial->certidoesTj($uf, $tipoPessoa)['civel'] ?? []),
+            'certidao-justica-federal' => ['certidao_trf'],
+            // Cadeia de reserva do R1: a primeira no ar entra.
+            'protestos' => array_slice($this->filtrar((array) config('relatorios.composicao.protestos', []), $tipoPessoa), 0, 1),
+            'debitos-federais' => ['cnd_federal'],
+            'processos' => [...$this->essencial->processosDaUf($uf, $tipoPessoa), ...$this->essencial->processosFederais($uf, $tipoPessoa)],
+            default => [],
+        };
+
+        return $this->filtrar($candidatas, $tipoPessoa);
+    }
+
+    /**
+     * Preço do Gratuito somado. O desconto do plano do parceiro (`desconto_sobre`) nunca desce do custo (`piso`).
+     *
+     * @param  list<string>  $chaves
+     * @return array{taxa: float, execucao: float, nosso: float, emolumento: float, total: float, desconto_sobre: float, piso: float, por_chave: array<string, float>}
+     */
+    public function preco(array $chaves): array
+    {
+        $porChave = [];
+        foreach ($chaves as $c) {
+            $porChave[$c] = round($this->catalogo->precoGratuitoDe($c), 2);
+        }
+        $total = round(array_sum($porChave), 2);
+        $piso = round(array_sum(array_map(fn (string $c) => $this->catalogo->custoDe($c), $chaves)), 2);
+
+        return ['taxa' => $total, 'execucao' => 0.0, 'nosso' => $total, 'emolumento' => 0.0, 'total' => $total,
+            'desconto_sobre' => $total, 'piso' => min($piso, $total), 'por_chave' => $porChave];
+    }
+
+    /**
+     * Para `GET /v1/relatorios/opcoes`: o preço de cada consulta por estado e tipo; `null` onde não vende.
+     *
+     * @return array<string, array<string, array{PF: ?float, PJ: ?float}>>
+     */
+    public function mapa(): array
+    {
+        $saida = [];
+        foreach (self::DOCS as $doc) {
+            foreach (ComposicaoEssencial::UFS as $uf) {
+                foreach (['PF', 'PJ'] as $tipo) {
+                    $chaves = $this->chaves($doc, $tipo, $uf);
+                    $saida[$doc][$uf][$tipo] = $chaves === [] ? null : $this->preco($chaves)['total'];
+                }
+            }
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Certidão com uma fonte só: a da origem. O resto: o PDF do lote, gerado uma vez, com a marca no lugar da
+     * conta parceira (o cliente da Ficha não conhece a conta 161). Falha ao gerar = segue processando, tenta de novo.
+     *
+     * @param  list<string>  $entregues
+     */
+    private function arquivo(ConsultaLote $lote, array $dp, array $dados, array $entregues): ?string
+    {
+        $disco = Storage::disk('local');
+        if (in_array((string) ($dp['doc'] ?? ''), self::CERTIDOES, true) && count($entregues) === 1) {
+            $origem = $this->leitor->comprovante($dados, $entregues[0]);
+            if ($origem !== null && str_starts_with($origem, "comprovantes/{$lote->user_id}/") && ! str_contains($origem, '..') && $disco->exists($origem)) {
+                return $origem;
+            }
+        }
+        $caminho = "comprovantes/{$lote->user_id}/consulta-pessoa-{$lote->id}.pdf";
+        if ($disco->exists($caminho)) {
+            return $caminho;
+        }
+        try {
+            $disco->put($caminho, app(ConsultaReportService::class)->gerarPdf($lote, null, ['emitente' => Marca::nome()])->output());
+        } catch (\Throwable $e) {
+            Log::warning('consulta de pessoa: PDF do lote não saiu', ['lote' => $lote->id, 'erro' => $e->getMessage()]);
+
+            return null;
+        }
+        $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->fresh()->resultado_resumo, ['documento_parceiro' => ['arquivo' => $caminho]])]);
+
+        return $caminho;
+    }
+
+    /**
+     * @return array{0: string, 1: string, 2: string, 3: string, 4: string} documento, tipo, nome, UF e nascimento (AAAA-MM-DD ou vazio)
+     *
+     * @throws RuntimeException
+     */
+    private function pessoa(array $dados): array
+    {
+        $documento = Documento::normalizar((string) ($dados['documento'] ?? ''));
+        if (! Documento::valido($documento)) {
+            throw new RuntimeException('Confira o CPF ou CNPJ.');
+        }
+
+        return [$documento, strlen($documento) === 11 ? 'PF' : 'PJ', trim((string) ($dados['nome'] ?? '')),
+            strtoupper(trim((string) ($dados['uf'] ?? ''))), trim((string) ($dados['nascimento'] ?? ''))];
+    }
+
+    /** @param  list<string>  $chaves */
+    private function motivo(array $chaves, string $tipo, string $nascimento): ?string
+    {
+        if ($chaves === []) {
+            return self::INDISPONIVEL;
+        }
+
+        return $tipo === 'PF' && $nascimento === '' && collect($chaves)->contains(fn (string $c) => self::pedeNascimento($c)) ? self::SEM_NASCIMENTO : null;
+    }
+
+    /** No CPF, a fonte só sai com a data de nascimento? (já se sabe que sai com nome e nascimento: `filtrar`) */
+    private static function pedeNascimento(string $chave): bool
+    {
+        $exigidos = array_merge((array) config("advocacia.requisitos_alvo.{$chave}", []), (array) config("advocacia.requisitos_pf.{$chave}", []));
+        if (in_array('birthdate', $exigidos, true)) {
+            return true;
+        }
+        $grupos = (array) config("advocacia.requisitos_pf_alternativos.{$chave}", []);
+
+        return $grupos !== [] && ! collect($grupos)->contains(fn ($g) => array_diff((array) $g, ['nome']) === []);
+    }
+
+    /**
+     * No ar, aceita o tipo e, no CPF, emite com nome e nascimento.
+     *
+     * @param  list<string>  $chaves
+     * @return list<string>
+     */
+    private function filtrar(array $chaves, string $tipoPessoa): array
+    {
+        $noAr = $this->catalogo->chavesDisponiveis();
+
+        return array_values(array_filter(array_unique($chaves), fn (string $c) => in_array($c, $noAr, true)
+            && $this->catalogo->aceitaTipo($c, $tipoPessoa)
+            && ($tipoPessoa !== 'PF' || ComposicaoImovel::saiComNomeENascimento($c))));
+    }
+}
