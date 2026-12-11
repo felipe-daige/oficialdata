@@ -162,5 +162,4 @@ class PerfilExecutivoService
             'retorno' => $retorno, 'marca' => $bloco['marca_institucional'] ?? null,
         ];
     }
-
 }

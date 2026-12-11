@@ -1,11 +1,16 @@
 ---
-status: concluido
-atualizado: 2026-08-31
+status: congelado
+atualizado: 2026-12-10
 owner: —
 tags: [produtos, importacao-xml]
 ---
 
 # Importação de XML
+
+> 🔴 **Área apagada em 10/12/2026** (reforma da navegação, entrega 3): rotas, telas, código e tabelas
+> saíram da plataforma. Este documento ficou como registro histórico; não descreve nada que exista.
+> Dump dos dados no servidor: `/root/backup-fiscal-20261210/fiscal.dump`.
+
 
 > **Status:** NF-e no Laravel entregue — `/app/importacao/xml` usa a view operacional, o controller salva os XMLs no storage compartilhado e despacha `ProcessarXmlImportacaoJob`, que usa `NfeXmlParser` + `XmlNotaImporter` para persistir `xml_notas` e `xml_notas_itens`. A task de vínculo **Cliente × Participante da contraparte** está **fechada (2026-06-11)**: revisão Claude + TDD focado concluídos, suíte XML **60 verdes**, e o risco de sobrescrita do `cliente_id` resolvido (fill-only — commit `72c3810`).
 > **✅ Lote multi-cliente — CONSTRUÍDO (2026-06-11), não mergeado/pushado** (branch `feat/xml-decidir-depois-auto-cliente`, 114 testes XML verdes). ZIP/avulso com NF-e de **clientes diferentes** resolve o dono por-nota; header "Vários (N)" derivado; atribuição por grupo no detalhe. O **modo forçado** (escolher 1 cliente) também trata lote misto: o cliente vira âncora, as demais notas resolvem no auto, header honra o escolhido (Vários só com >1 dono real) e notas de empresas não cadastradas viram alerta + card de grupos. Specs: [`../../_arquivo/superpowers/specs/2026-06-11-importacao-xml-lote-multi-cliente-design.md`](../../_arquivo/superpowers/specs/2026-06-11-importacao-xml-lote-multi-cliente-design.md) · [`../../_arquivo/superpowers/specs/2026-06-11-xml-modo-forcado-lote-misto-design.md`](../../_arquivo/superpowers/specs/2026-06-11-xml-modo-forcado-lote-misto-design.md). Falta: e2e manual + push. CT-e e NFS-e continuam adiados até sample/decisão de produto.

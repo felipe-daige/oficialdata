@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Cliente;
-use App\Models\ConsultaLote;
 use App\Models\MonitoramentoConsulta;
 use App\Models\RelatorioPedido;
 use App\Models\User;

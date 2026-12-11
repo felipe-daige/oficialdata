@@ -103,4 +103,3 @@ it('o estorno de uma consulta paga pelo assento devolve a cota dele', function (
     expect(SaldoTransacao::where('type', 'consulta_refund')->value('actor_user_id'))->toBe($colaborador->id)
         ->and(app(CotaMembroService::class)->consumido($membro->fresh()))->toBe(0.0);
 });
-

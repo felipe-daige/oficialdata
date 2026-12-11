@@ -59,14 +59,15 @@ it('nega editor e escrita de conversa alheia, encerrada e usuário sem acesso', 
     $this->actingAs($cliente)->postJson('/app/assistente/calculos/preparar', ['conversa_id' => $this->conversaCalculadora->id, 'calculadora' => 'custo'])->assertForbidden();
 });
 
-it('reabre rascunho tributário e mantém respostas jurídicas ao corrigir uma data', function () {
+it('mantém respostas jurídicas ao corrigir uma data e recusa a calculadora tributária', function () {
     $s = app(CalculadorasAssistente::class);
     $s->preparar($this->conversaCalculadora, ['calculadora' => 'atualizacao', 'dados_json' => '{"valor_cents":100000,"data_base":"2025-01-01"}']);
     $s->preparar($this->conversaCalculadora, ['calculadora' => 'atualizacao', 'dados_json' => '{"data_base":"2025-02-01"}']);
     $r = $s->ler($this->conversaCalculadora, 'atualizacao')['estado']['dados']['respostas_assistente']['respostas'];
     expect($r)->toMatchArray(['valor_cents' => 100000, 'data_base' => '2025-02-01']);
+    // O simulador de regimes tributários saiu com a área fiscal (10/12/2026).
     $this->actingAs($this->adminCalculadora)->postJson('/app/assistente/calculos/preparar',
-        ['conversa_id' => $this->conversaCalculadora->id, 'calculadora' => 'tributario'])->assertOk()->assertJsonPath('calculadora', 'tributario');
+        ['conversa_id' => $this->conversaCalculadora->id, 'calculadora' => 'tributario'])->assertUnprocessable();
     $this->getJson('/app/assistente/calculos/'.$this->conversaCalculadora->id.'/inexistente')->assertNotFound();
     Http::assertNothingSent();
 });

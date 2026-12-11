@@ -278,7 +278,7 @@
 
             <div id="clientes-list-view">
                 <div class="overflow-x-auto">
-                        <x-cadastros.tabela identidade="Cliente" :fiscal="false" contexto="Participantes" tbody-id="clientes-tbody">
+                        <x-cadastros.tabela identidade="Cliente" contexto="Participantes" tbody-id="clientes-tbody">
     <x-slot:selecao><input type="checkbox" id="select-all-clientes" aria-label="Selecionar todos os clientes" class="w-4 h-4 rounded border-gray-300 text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"></x-slot:selecao>
 
                                 @forelse($clientes as $cliente)

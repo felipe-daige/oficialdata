@@ -1,9 +1,7 @@
 <?php
 
-use App\Models\Cliente;
 use App\Models\ConsultaLote;
 use App\Models\MonitoramentoPlano;
-use App\Models\Participante;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;

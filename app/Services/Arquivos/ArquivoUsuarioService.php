@@ -499,7 +499,6 @@ class ArquivoUsuarioService
 
         $mapa = $this->comOrigensDeCertidao($user, $mapa);
 
-
         return $mapa;
     }
 

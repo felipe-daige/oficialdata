@@ -252,4 +252,3 @@ it('sidebar sem cadeado pro plano pago', function () {
     $resp->assertDontSee('href="/app/bi/catalogo-itens"', false);
     $resp->assertDontSee('data-lock-pill', false);
 });
-

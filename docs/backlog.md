@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 10/12/2026 — Área fiscal apagada (EFD, XML, Clearance, BI, catálogo, resumo fiscal, telas de score, simulador de regimes): código, rotas, telas e tabelas; dump em `/root/backup-fiscal-20261210/fiscal.dump`; ver [schema](plataforma/schema.md#área-fiscal-apagada-em-10122026).
 - [x] 10/12/2026 — [Navegação da plataforma](plataforma/sidebar.md) com Consultar e Histórico diretos, abas por assunto e retirada da área fiscal da navegação.
 - [x] 09/12/2026 — Troca manual de tema com revelação circular no [design system](plataforma/design-system/README.md).
 - [x] 09/12/2026 — Tema circular na [Ficha do Imóvel](produtos/ficha-do-imovel.md).

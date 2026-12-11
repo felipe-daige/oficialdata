@@ -7,7 +7,6 @@ use App\Models\Participante;
 use App\Models\User;
 use App\Services\Participantes\DossieParticipanteBuilder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -144,4 +143,3 @@ it('dossiê PDF de CPF consultado mostra as fontes e não põe nota em score sem
     expect($html)->toContain('<div class="cp-selo-v">Sem apontamentos</div>')
         ->and($html)->toMatch('/<div class="cp-selo-r">No que foi consultado · \d de \d eixos/');
 });
-

@@ -181,5 +181,4 @@ class PerfilConsultaHistoricoService
             default => ['label' => 'Pendente', 'hex' => '#6b7280'],
         };
     }
-
 }

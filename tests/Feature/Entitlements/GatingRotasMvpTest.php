@@ -6,8 +6,6 @@ use App\Models\User;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
-use function Pest\Laravel\actingAs;
-
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
@@ -40,4 +38,3 @@ function comPlano(User $user, string $codigo): User
 // ---- Clearance em lote (clearance_lote) ----
 
 // ---- Export (export) ----
-

@@ -56,7 +56,7 @@ final class FerramentasPublicas
             'calculadoras' => [
                 'nome' => 'Calculadoras',
                 'titulo' => 'Cálculos judiciais e processuais com memória de cálculo.',
-                'resumo' => 'Atualize valores, prepare o cumprimento de sentença, estime custas processuais e compare regimes tributários com assistentes em etapas.',
+                'resumo' => 'Atualize valores, prepare o cumprimento de sentença e estime custas processuais com assistentes em etapas.',
                 'icone' => '<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8M8 11h2m4 0h2M8 15h2m4 0h2M8 19h2m4 0h2"/>',
                 'nota' => 'Você define as premissas do caso e revisa o resultado. Atualização, cumprimento de sentença e custas processuais têm finalidades distintas; os totais não são somados automaticamente.',
                 'etapas' => ['Escolha a pergunta do seu caso', 'Informe valores, datas e premissas', 'Revise o resultado e suas premissas'],

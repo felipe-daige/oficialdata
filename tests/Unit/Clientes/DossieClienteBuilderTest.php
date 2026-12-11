@@ -98,4 +98,3 @@ it('com consulta de sucesso inclui blocos e detalhamento avaliado', function () 
     expect(array_keys($d['score']['detalhamento']))->toEqualCanonicalizing(\App\Services\Risco\Eixo::TODOS);
     expect($d['score']['detalhamento']['cadastral']['avaliado'])->toBeTrue();
 });
-

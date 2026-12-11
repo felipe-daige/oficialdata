@@ -7,7 +7,6 @@ use App\Services\Consultas\ParticipanteFiscalResumoService;
 use App\Support\Documento;
 use App\Support\HoraBr;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Monta o panorama tabular ("de uma folha") da carteira de clientes para o PDF de listagem.
@@ -81,5 +80,4 @@ final class ClienteListagemBuilder
             'gerado_em' => HoraBr::agora(),
         ];
     }
-
 }

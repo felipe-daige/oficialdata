@@ -363,4 +363,3 @@ it('o banco dá papel padrão a quem nasce sem declaração', function () {
     expect(Participante::where('documento', '97551165000193')->firstOrFail()->papel)
         ->toBe(PapelParticipante::PADRAO);
 });
-

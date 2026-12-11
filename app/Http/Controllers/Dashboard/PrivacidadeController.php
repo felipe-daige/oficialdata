@@ -265,8 +265,6 @@ class PrivacidadeController extends Controller
             'kpis' => [
                 ['label' => 'Clientes', 'valor' => number_format($titularidade['clientes'], 0, ',', '.')],
                 ['label' => 'Participantes', 'valor' => number_format($titularidade['participantes'], 0, ',', '.')],
-                ['label' => 'Importações EFD', 'valor' => number_format($titularidade['importacoes_efd'], 0, ',', '.')],
-                ['label' => 'Importações XML', 'valor' => number_format($titularidade['importacoes_xml'], 0, ',', '.')],
                 ['label' => 'Consultas', 'valor' => number_format($titularidade['consultas_lotes'], 0, ',', '.')],
             ],
             // Sobre os identificadores do documento, não sobre a hora de emissão: reemitir o

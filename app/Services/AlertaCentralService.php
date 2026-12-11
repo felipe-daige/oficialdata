@@ -11,10 +11,8 @@ use App\Notifications\AlertaImediatoNotification;
 use App\Support\Alertas\CatalogoAlertas;
 use App\Support\Documento;
 use Carbon\Carbon;
-use Carbon\CarbonPeriod;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class AlertaCentralService

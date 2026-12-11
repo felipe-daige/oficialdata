@@ -181,7 +181,6 @@ Route::get('/llms.txt', function () {
     ]);
 })->name('llms');
 
-
 // ⚠️ O 3º argumento do `throttle` (o prefixo) NÃO é enfeite: sem ele, `ThrottleRequests`
 // monta a chave como sha1(dominio|IP) — SEM a rota — e TODAS as rotas com `throttle:N,M`
 // compartilham UM balde por IP. Na prática o visitante estourava o cadastro só de navegar:
@@ -721,7 +720,6 @@ Route::middleware([
 
         // Acoes
         Route::post('/adicionar-cnpj', [MonitoramentoController::class, 'adicionarCnpj'])->name('adicionar-cnpj');
-
 
         // Freio de consumo do auto-monitor (§6.2) — o contador define o teto de gasto por ciclo
         Route::post('/limite-consumo', [MonitoramentoController::class, 'definirLimiteConsumo'])->name('limite-consumo');

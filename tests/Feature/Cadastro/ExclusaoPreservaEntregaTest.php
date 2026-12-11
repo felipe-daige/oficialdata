@@ -177,4 +177,3 @@ it('arquiva os processos da pasta ao excluir o cliente', function () {
 
     expect(Processo::comArquivados()->find($processo->id)->arquivado_em)->not->toBeNull();
 });
-

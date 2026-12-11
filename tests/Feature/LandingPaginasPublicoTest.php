@@ -173,7 +173,8 @@ it('responde 404 fora dos quatro públicos', function () {
 it('leva as páginas antigas de advogados e imobiliárias às novas', function () {
     $this->get('/solucoes/advogados')->assertStatus(301)->assertRedirect('/advocacia');
     $this->get('/solucoes/imobiliarias')->assertStatus(301)->assertRedirect('/imobiliarias');
-    $this->get('/solucoes/contadores')->assertOk();
+    // A página de contadores saiu com a área fiscal (10/12/2026).
+    $this->get('/solucoes/contadores')->assertStatus(301)->assertRedirect('/');
 });
 
 it('leva o menu, o rodapé e a faixa da home às quatro páginas', function () {
@@ -196,8 +197,9 @@ it('publica as quatro páginas no sitemap no lugar das antigas', function () {
     foreach (PaginasPublico::SLUGS as $slug) {
         expect($xml)->toContain('<loc>'.Marca::url('/'.$slug).'</loc>');
     }
-    expect($xml)->not->toContain('/solucoes/advogados</loc>', '/solucoes/imobiliarias</loc>')
-        ->toContain('/solucoes/contadores</loc>');
+    expect($xml)->not->toContain('/solucoes/advogados</loc>')
+        ->not->toContain('/solucoes/imobiliarias</loc>')
+        ->not->toContain('/solucoes/contadores</loc>');
 });
 
 it('mantém a persona do cadastro na barra fixa oculta em advocacia', function () {

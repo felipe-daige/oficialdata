@@ -131,4 +131,3 @@ it('score inclui detalhamento por eixo (label+avaliado)', function () {
     expect($d['score']['detalhamento']['cadastral']['avaliado'])->toBeTrue();
     expect($d['score']['detalhamento']['cadastral']['label'])->toBe('Cadastral');
 });
-

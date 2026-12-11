@@ -1,9 +1,7 @@
 <?php
 
 use App\Models\User;
-use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -32,4 +30,3 @@ it('perfil do cliente mostra detalhamento do score quando há consulta', functio
     $this->actingAs($user)->get("/app/cliente/{$cliente->id}")->assertOk()->assertSee('Situação cadastral');
     $this->get("/app/cliente/{$cliente->id}?secao=cadastro")->assertOk()->assertSee('Score de risco');
 });
-

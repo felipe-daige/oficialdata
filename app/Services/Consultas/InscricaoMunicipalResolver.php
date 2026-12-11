@@ -6,7 +6,6 @@ use App\Models\Cliente;
 use App\Models\Participante;
 use App\Support\Cnpj;
 use App\Support\Documento;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Resolve a inscrição municipal (IM) de um CNPJ e a PERSISTE no perfil.
@@ -60,7 +59,6 @@ class InscricaoMunicipalResolver
 
             return $doCadastro;
         }
-
 
         // Desconhecido nas fontes locais: a CND degrada p/ INDISPONIVEL. O número pode entrar
         // depois por colheita da CND, EFD 0000, cadastro manual ou CCM SP comprado à parte.

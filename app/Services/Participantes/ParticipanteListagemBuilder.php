@@ -49,6 +49,7 @@ final class ParticipanteListagemBuilder
 
         $linhas = $participantes->map(function (Participante $p) use ($regularidadeMap) {
             $classe = $regularidadeMap[$p->id] ?? null;
+
             return [
                 'nome' => $p->razao_social ?: '-',
                 'documento' => $p->documento_formatado,

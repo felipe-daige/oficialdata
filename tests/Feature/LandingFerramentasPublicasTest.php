@@ -29,7 +29,7 @@ it('passa cada ferramenta antiga para a página mais próxima', function (string
     ['calculadoras', '/advocacia'],
     ['monitoramento', '/advocacia'],
     ['escritorio', '/advocacia'],
-    ['fiscal', '/solucoes/contadores'],
+    ['fiscal', '/'],
 ]);
 
 it('cobre com 301 toda ferramenta do catálogo que não tem mais página', function () {
@@ -53,7 +53,7 @@ it('liga só a vitrine do cartório no rodapé e no sitemap', function () {
 
 it('recusa slugs desconhecidos sem prejudicar as páginas por profissão', function () {
     get('/solucoes/ferramenta-inexistente')->assertNotFound();
-    get('/solucoes/contadores')->assertOk();
+    get('/solucoes/contadores')->assertStatus(301)->assertRedirect('/');
     // Advocacia e imobiliárias viraram páginas por público (09/12/2026).
     foreach (['advocacia', 'imobiliarias', 'credito-e-cobranca', 'empresas'] as $slug) {
         get('/'.$slug)->assertOk();

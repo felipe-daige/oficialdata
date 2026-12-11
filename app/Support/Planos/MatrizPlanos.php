@@ -345,10 +345,8 @@ class MatrizPlanos
                 ['reunioes', 'Reuniões com o nosso time', null],
             ],
             'Análise e relatórios' => [
-                ['bi', 'BI', null],
                 ['export', 'Exportação', null],
                 ['score_historico', 'Histórico de score de risco', null],
-                ['clearance_full', 'Clearance completo (tributo item a item)', null],
                 ['pdf_executivo', 'PDF executivo', null],
             ],
             'Operação' => [
@@ -371,7 +369,6 @@ class MatrizPlanos
         return [
             'Clientes e participantes sem limite de cadastro',
             'Cálculos judiciais',
-            'Clearance em lote',
             'PDF executivo e dossiê de CNPJ',
             'Comece sem pagar: o Gratuito cobra só o que você usar',
         ];
@@ -391,7 +388,6 @@ class MatrizPlanos
     public static function colunas(Collection $planos, ?string $planoAtualCodigo = null): array
     {
         $exportMap = ['csv' => 'CSV', 'excel' => 'Excel', 'api' => 'API'];
-        $biMap = ['basico' => 'Básico', 'completo' => 'Completo'];
 
         $colunas = [];
 
@@ -470,10 +466,8 @@ class MatrizPlanos
                     // ilimitado em todo plano pago — inclusive o `enterprise` do trial.
                     'calculos' => $isFree ? '2 por mês' : 'Ilimitados',
                     'reunioes' => (bool) ($caps['reunioes'] ?? false) ? 'Ilimitadas' : false,
-                    'bi' => $biMap[$caps['bi'] ?? 'basico'] ?? 'Básico',
                     'export' => $exportList !== '' ? $exportList : false,
                     'score_historico' => (bool) ($caps['score_historico'] ?? false),
-                    'clearance_full' => (bool) ($caps['clearance_full'] ?? false),
                     'pdf_executivo' => in_array($codigo, \App\Providers\AppServiceProvider::TIERS_COM_MARCA_DAGUA, true)
                         ? 'Com marca d’água'
                         : 'Sem marca d’água',

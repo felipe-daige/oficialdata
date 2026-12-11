@@ -187,4 +187,3 @@ it('arquivo local ausente redireciona para a URL original da certidão', functio
         ->get(route('app.consulta.comprovante', [$resultado, 'cnd_federal']))
         ->assertRedirect($original);
 });
-

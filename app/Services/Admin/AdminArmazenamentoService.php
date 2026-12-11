@@ -7,7 +7,6 @@ use App\Services\Arquivos\ArquivoUsuarioService;
 use App\Services\Entitlements\EntitlementService;
 use App\Support\Documento;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 

@@ -18,4 +18,3 @@ it('serve o helper de status de carregamento no layout autenticado', function ()
         ->assertOk()
         ->assertSee('js/status-carregando.js', false);
 });
-

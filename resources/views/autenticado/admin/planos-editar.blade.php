@@ -202,14 +202,6 @@
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                            <label class="{{ $lblInput }}">BI</label>
-                            <select name="cap_bi" class="{{ $inputCls }}">
-                                @foreach(['basico' => 'Básico', 'completo' => 'Completo'] as $v => $lbl)
-                                    <option value="{{ $v }}" {{ old('cap_bi', $caps['bi'] ?? 'basico') === $v ? 'selected' : '' }}>{{ $lbl }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div>
                             <label class="{{ $lblInput }}">Freq. mínima do monitor (dias)</label>
                             <input type="number" min="1" name="cap_frequencia_minima_dias" value="{{ old('cap_frequencia_minima_dias', $caps['frequencia_minima_dias'] ?? 30) }}" class="{{ $inputCls }}">
                         </div>
@@ -297,8 +289,6 @@
                         @foreach([
                             'cap_pdf_executivo' => ['pdf_executivo', 'PDF executivo', 'Header rico no relatório'],
                             'cap_api_tokens' => ['api_tokens', 'Tokens de API', 'Emitir, usar e gerenciar integrações'],
-                            'cap_clearance_lote' => ['clearance_lote', 'Clearance em lote', 'Validar notas em massa'],
-                            'cap_clearance_full' => ['clearance_full', 'Clearance completo', 'Tributos item-a-item (cert. A1)'],
                             'cap_score_historico' => ['score_historico', 'Histórico de score', 'Série temporal do risco'],
                             'cap_agenda_ics' => ['agenda_ics', 'Agenda no calendário', 'Publicar prazos via feed .ics'],
                         ] as $field => [$capKey, $label, $hint])

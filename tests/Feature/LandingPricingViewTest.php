@@ -36,7 +36,6 @@ it('apresenta planos, kits de consulta e clearance com os catálogos atuais', fu
         // 2026-10 (task-8): o bullet de armazenamento saiu do CARD (lista enxuta de benefícios);
         // o número de 5 GB segue visível na matriz comparativa completa.
         ->assertSee('5 GB')
-        ->assertSee('Validação')
         ->assertSee('Licitação')
         ->assertSee('Compliance')
         // O preço do kit vem de `resumoKit`, não da escada morta de `monitoramento_planos`.
@@ -44,12 +43,8 @@ it('apresenta planos, kits de consulta e clearance com os catálogos atuais', fu
         // A seção antiga não pode voltar: ela anunciava R$ 3/4/5 por CNPJ.
         ->assertDontSee('A profundidade certa para cada decisão')
         ->assertDontSee('Consultas por CNPJ')
-        // Clearance tem preço ÚNICO por documento desde 2026-07-13: os dois cards são pontos de
-        // entrada (acervo × chave), não tiers. Não existe mais "Básico" (que implicava um "Full").
-        ->assertSee('Clearance do acervo')
-        ->assertSee('Busca avulsa')
-        ->assertDontSee('Clearance Básico')
-        ->assertSee('mesmo preço por documento');
+        // A área fiscal (Clearance incluso) saiu em 10/12/2026.
+        ->assertDontSee('Clearance');
 
     expect(collect(app(PricingCatalogService::class)->getComplianceSources())->pluck('status')->unique()->all())
         ->toBe(['ativo']);

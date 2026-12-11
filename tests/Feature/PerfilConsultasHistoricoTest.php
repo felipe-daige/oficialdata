@@ -1,13 +1,7 @@
 <?php
 
 use App\Models\Cliente;
-use App\Models\ConsultaLote;
-use App\Models\ConsultaResultado;
-use App\Models\CteConsulta;
-use App\Models\Participante;
-use App\Models\ParticipanteScore;
 use App\Models\User;
-use App\Services\Consultas\FecharLoteService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -55,4 +49,3 @@ it('pagina o histórico unificado em grupos de cinco consultas', function () {
         ->assertSee('Exibindo 6–7 de 7')
         ->assertSee('Anterior');
 });
-

@@ -305,7 +305,7 @@
         {{-- Lista de Participantes --}}
         <div id="participantes-list-view">
             <div class="overflow-x-auto">
-                <x-cadastros.tabela identidade="Participante" :fiscal="false" contexto="Origem" tbody-id="participantes-tbody">
+                <x-cadastros.tabela identidade="Participante" contexto="Origem" tbody-id="participantes-tbody">
     <x-slot:selecao><input type="checkbox" id="select-all" aria-label="Selecionar todos os participantes" class="w-4 h-4 rounded border-gray-300 text-gray-700 focus:ring-1 focus:ring-gray-400 focus:border-gray-400"></x-slot:selecao>
 
                         @forelse($participantes ?? [] as $part)

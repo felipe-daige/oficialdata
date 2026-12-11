@@ -101,7 +101,6 @@ it('entrega presets distintos por papel para a tela de equipe', function () {
             'documentos' => true,
             'consultas' => true,
             'processos' => true,
-            'relatorios' => false,
             'tarefas' => true,
         ])
         ->and($presets['leitura'])->toBe([
@@ -110,7 +109,6 @@ it('entrega presets distintos por papel para a tela de equipe', function () {
             'documentos' => true,
             'consultas' => false,
             'processos' => true,
-            'relatorios' => true,
             'tarefas' => true,
         ]);
 

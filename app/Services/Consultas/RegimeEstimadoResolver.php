@@ -2,7 +2,6 @@
 
 namespace App\Services\Consultas;
 
-
 /**
  * Estima o regime tributário quando a RFB não publica (regime "Não informado" após o
  * cadastro e o fallback pela matriz). O valor estimado NUNCA se passa por dado oficial:
@@ -106,5 +105,4 @@ class RegimeEstimadoResolver
 
         return isset($principal['codigo']) ? (string) $principal['codigo'] : null;
     }
-
 }

@@ -115,5 +115,4 @@ class DossieXlsxBuilder
             );
         }
     }
-
 }
