@@ -341,12 +341,6 @@
                         </a>
                     @endif
 
-                    {{-- A Visão da navegação saiu daqui em 2026-08-08: virou faixa segmentada fixa
-                         abaixo da logo (x-sidebar.visao). Ela reorganiza o menu inteiro, então
-                         cobrar "expandir o menu do usuário" para trocar era o inverso do que a
-                         frequência de uso pede. Não recriar o bloco aqui — dois controles pro
-                         mesmo estado voltam a divergir. docs/plataforma/sidebar.md --}}
-
                     <a href="/app/suporte" data-link data-sidebar-user-link class="sidebar__user-menu-item">
                         <svg class="sidebar__user-menu-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 13v-2a8 8 0 0116 0v2M4 13h3v6H6a2 2 0 01-2-2v-4zm16 0h-3v6h1a2 2 0 002-2v-4zm-3 6c0 1.1-.9 2-2 2h-3"></path>

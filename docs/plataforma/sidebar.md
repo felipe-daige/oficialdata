@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-10
+atualizado: 2026-12-11
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
@@ -9,7 +9,8 @@ tags: [plataforma, sidebar]
 
 - [x] 10/12/2026 — Início, Consultar, Investigação, Relatórios, Histórico e Clara abrem diretamente. Jurídico reúne Processos, OAB e Cálculos. Escritório reúne Tarefas, Mensagens, Clientes, Arquivos e Equipe. As permissões do ator determinam os destinos visíveis.
 - Histórico reúne consultas, vencimentos e monitoramento de CNPJ. Investigação abre o acervo de bens. Processos, Relatórios e Clientes também têm abas próprias. Vigilância, Prazos e Radar seguem acessíveis pelo Ctrl+K conforme a permissão.
-- A preferência de visão continua gravada para serviços que a utilizam (relatório e resumo semanal).
+- A preferência de visão continua gravada para serviços que a utilizam (relatório, alertas, score, resumo semanal e portal da API), lida por `User::visaoNavegacao()`.
+- [x] 11/12/2026 — Troca de visão apagada do código: `POST /app/visao`, `salvarVisao`, `x-visao-chips`, `x-sidebar.visao`, `User::secoesAbertasPara`/`*Colapsado` e o JS do popover. As seções abaixo que descrevem a faixa de visão são história.
 - [x] 10/12/2026 — Área fiscal apagada (entrega 3): endereço fiscal antigo (`/app/notas`, `importacao`, `clearance`, `bi`, `catalogo`, `resumo-fiscal`, `score-risco`, simulador de regimes) cai na rota `app.fiscal.saiu`, que leva ao Início com o aviso; `AvisoFiscalNoSpa` mostra o toast também na navegação SPA. Vale para cliente e admin. Saíram as famílias de abas fiscais, `x-sidebar.grupo-produto` e o módulo de equipe `relatorios`.
 
 ## Console administrativo
