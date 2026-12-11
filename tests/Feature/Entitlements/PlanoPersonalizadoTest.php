@@ -9,7 +9,6 @@ use App\Services\Investigacao\DossiePedidoService;
 use App\Services\Monitoramento\PrecoMonitoramento;
 use App\Services\Monitoramento\VigilanciaPartes;
 use App\Services\SaldoService;
-use App\Services\ValidacaoContabilService;
 use Database\Seeders\PlanoPersonalizadoSeeder;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -143,12 +142,10 @@ test('a cortesia para no emolumento: repasse de cartório sai ao custo, com marg
         ->toMatchArray(['precos' => ['cadastro' => 0.0, 'registradores_matricula' => 23.56], 'total' => 23.56]);
 });
 
-test('Clearance dossiê e monitoramentos respeitam o consumo incluso', function () {
+test('dossiê e monitoramentos respeitam o consumo incluso', function () {
     ($this->conceder)();
     $user = $this->clientePlano->fresh();
-    expect(ValidacaoContabilService::custoUnitarioPorTier('basico', $user))->toBe(0.0)
-        ->and(ValidacaoContabilService::custoUnitarioPorTier('full', $user))->toBe(0.0)
-        ->and(app(DossiePedidoService::class)->precoPara($user))->toBe(0.0)
+    expect(app(DossiePedidoService::class)->precoPara($user))->toBe(0.0)
         ->and(app(PrecoMonitoramento::class)->porVarreduraDe($user, 'tjsp_primeiro_grau'))->toBe(0.0)
         ->and(array_unique(array_values(app(VigilanciaPartes::class)->precos($user))))->toBe([0.0]);
 });
@@ -170,8 +167,7 @@ test('início futuro término e cancelamento não liberam consultas', function (
 test('outros usuários preservam o preço e personalizado não entra no checkout', function () {
     ($this->conceder)();
     $outro = User::factory()->create();
-    expect(app(CatalogoFontesAvulsas::class)->precoDe('protestos', [], $outro->id))->toBeGreaterThan(0.0)
-        ->and(ValidacaoContabilService::custoUnitarioPorTier('basico', $outro))->toBe(1.0);
+    expect(app(CatalogoFontesAvulsas::class)->precoDe('protestos', [], $outro->id))->toBeGreaterThan(0.0);
     $this->planoPrivado->update(['is_active' => true]);
     expect(SubscriptionPlan::allActive()->contains('codigo', 'personalizado'))->toBeFalse();
     expect(fn () => app(\App\Actions\Asaas\CriarAssinaturaAsaas::class)->execute($outro, 'personalizado', 'mensal', '24971563792'))

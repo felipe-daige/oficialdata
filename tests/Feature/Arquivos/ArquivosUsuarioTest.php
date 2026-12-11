@@ -101,7 +101,7 @@ it('não permite baixar arquivo de outra conta mesmo com identificador válido',
  * Free, e ele não tinha como fazer nada a respeito. A trilha continua de pé pela LÁPIDE — só a
  * importação segue fora, porque ela é linha de banco e se exclui na tela dela.
  */
-it('exclui upload e comprovante; importação continua fora desta tela', function () {
+it('exclui upload e comprovante', function () {
     $user = User::factory()->create();
     $upload = "arquivos/{$user->id}/2026/07/01ABC/apagar.pdf";
     $comprovante = "comprovantes/{$user->id}/2026/07/01DEF.pdf";
@@ -326,30 +326,6 @@ it('linka comprovante ao histórico de origem quando existe referência', functi
         'resultado_dados' => ['cnd_federal' => ['comprovante_arquivo' => $pathConsulta]],
     ]);
 
-    // Comprovante de clearance (busca avulsa) → resultado da busca.
-    $loteAvulsa = \App\Models\ConsultaLote::create([
-        'user_id' => $user->id,
-        'status' => \App\Models\ConsultaLote::STATUS_FINALIZADO,
-        'total_participantes' => 1,
-        'creditos_cobrados' => 5,
-        'tab_id' => 'tab-avulsa',
-        'resultado_resumo' => ['fluxo_origem' => 'avulsa'],
-    ]);
-    $chave = str_repeat('3524', 11);
-    $pathClearance = "comprovantes/{$user->id}/2026/07/NF-e {$chave} - espelho__01JHIST2.html";
-    Storage::disk('local')->put($pathClearance, '<html></html>');
-    \App\Models\NfeConsulta::create([
-        'user_id' => $user->id,
-        'chave_acesso' => $chave,
-        'tipo_documento' => 'NFE',
-        'status' => 'AUTORIZADA',
-        'consulta_lote_id' => $loteAvulsa->id,
-        'emit_cnpj' => '46970030000202',
-        'emit_nome' => 'Transportadora Emitente SA',
-        'consultado_em' => now(),
-        'payload' => ['comprovantes_arquivos' => ['html' => $pathClearance]],
-    ]);
-
     // Comprovante órfão → sem link.
     Storage::disk('local')->put("comprovantes/{$user->id}/2026/07/01JORFAO.html", '<html></html>');
 
@@ -363,12 +339,6 @@ it('linka comprovante ao histórico de origem quando existe referência', functi
         ->and($arquivos[$pathConsulta]['origem_ref'])->toBe('Consulta #'.$lote->id.' · '.config('consultas.fonte_nome.cnd_federal'))
         ->and($arquivos[$pathConsulta]['dono_documento'])->toBe('04.252.011/0001-10')
         ->and($arquivos[$pathConsulta]['dono_nome'])->toBe('Empresa Alvo Ltda')
-        ->and($arquivos[$pathClearance]['historico_url'])
-        ->toContain(route('app.clearance.buscar.resultado', $loteAvulsa->id))
-        ->and($arquivos[$pathClearance]['historico_url'])->toContain('chave_acesso='.$chave)
-        ->and($arquivos[$pathClearance]['dono_documento'])->toBe('46.970.030/0002-02')
-        ->and($arquivos[$pathClearance]['dono_nome'])->toBe('Transportadora Emitente SA')
-        ->and($arquivos[$pathClearance]['origem_ref'])->toContain('Clearance')
         ->and($arquivos["comprovantes/{$user->id}/2026/07/01JORFAO.html"]['historico_url'])->toBeNull()
         ->and($arquivos["comprovantes/{$user->id}/2026/07/01JORFAO.html"]['origem_ref'])->toBeNull()
         ->and($arquivos["comprovantes/{$user->id}/2026/07/01JORFAO.html"]['dono_documento'])->toBeNull();
@@ -381,8 +351,7 @@ it('linka comprovante ao histórico de origem quando existe referência', functi
         ->assertSee('Consulta #'.$lote->id.' · '.config('consultas.fonte_nome.cnd_federal'), false)
         // Órfão não fica mudo: a tela diz que a consulta que gerou o arquivo não existe mais.
         ->assertSee('Origem não localizada')
-        ->assertSee('Empresa Alvo Ltda')
-        ->assertSee('46.970.030/0002-02');
+        ->assertSee('Empresa Alvo Ltda');
 });
 
 it('excluir um comprovante NÃO leva os vizinhos do mesmo mês', function () {

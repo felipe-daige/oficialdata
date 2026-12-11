@@ -1,81 +1,38 @@
 <?php
 
 use App\Models\Cliente;
-use App\Models\EfdImportacao;
 use App\Models\User;
-use App\Models\XmlImportacao;
 use App\Support\ClienteOrigem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-it('aponta para o resultado da primeira importação EFD vinculada ao cliente', function () {
+// As importações SPED/XML saíram com a área fiscal (10/12/2026): a origem continua rotulada,
+// mas sem link, porque o resultado da importação não existe mais.
+it('rotula a origem SPED e XML sem link e mantém cadastro manual', function () {
     $user = User::factory()->create();
-    $cliente = Cliente::create([
-        'user_id' => $user->id,
-        'documento' => '12345678000195',
-        'tipo_pessoa' => 'PJ',
-        'razao_social' => 'Cliente EFD',
-    ]);
-    $importacao = EfdImportacao::create([
-        'user_id' => $user->id,
-        'cliente_id' => $cliente->id,
-        'tipo_efd' => 'EFD ICMS/IPI',
-        'filename' => 'sped-fiscal.txt',
+    $novo = fn (string $doc, ?string $origem) => Cliente::create([
+        'user_id' => $user->id, 'documento' => $doc, 'tipo_pessoa' => 'PJ',
+        'razao_social' => 'Cliente '.$doc, 'origem_tipo' => $origem,
     ]);
 
-    expect(ClienteOrigem::dados($cliente))->toMatchArray([
-        'label' => 'EFD ICMS/IPI',
-        'arquivo' => 'sped-fiscal.txt',
-        'url' => "/app/importacao/efd/{$importacao->id}",
-    ]);
-});
-
-it('aponta para o resultado XML e mantém cadastro manual sem link', function () {
-    $user = User::factory()->create();
-    $clienteXml = Cliente::create([
-        'user_id' => $user->id,
-        'documento' => '12345678000196',
-        'tipo_pessoa' => 'PJ',
-        'razao_social' => 'Cliente XML',
-        'origem_tipo' => 'NFE',
-    ]);
-    $importacao = XmlImportacao::create([
-        'user_id' => $user->id,
-        'cliente_id' => $clienteXml->id,
-        'tipo_documento' => 'NFE',
-        'filename' => 'lote-nfe.zip',
-    ]);
-    $manual = Cliente::create([
-        'user_id' => $user->id,
-        'documento' => '12345678000197',
-        'tipo_pessoa' => 'PJ',
-        'razao_social' => 'Cliente Manual',
-        'origem_tipo' => 'MANUAL',
-    ]);
-
-    expect(ClienteOrigem::dados($clienteXml))->toMatchArray([
-        'label' => 'XML NF-e',
-        'arquivo' => 'lote-nfe.zip',
-        'url' => "/app/importacao/xml/{$importacao->id}",
-    ])->and(ClienteOrigem::dados($manual))->toMatchArray([
-        'label' => 'Manual',
-        'url' => null,
-    ]);
+    expect(ClienteOrigem::dados($novo('12345678000195', 'SPED_EFD_FISCAL')))->toMatchArray(['label' => 'EFD', 'url' => null])
+        ->and(ClienteOrigem::dados($novo('12345678000196', 'NFE')))->toMatchArray(['label' => 'XML NF-e', 'url' => null])
+        ->and(ClienteOrigem::dados($novo('12345678000197', 'MANUAL')))->toMatchArray(['label' => 'Manual', 'url' => null]);
 });
 
 it('a empresa própria é identificada pela flag, não por uma string que ninguém grava', function () {
     $user = User::factory()->create();
 
     // `EnsureEmpresaPropriaExists` cria a empresa própria setando apenas `is_empresa_propria`;
-    // nunca escreve `origem_tipo = 'PROPRIO'`. A única entidade cujo dono é conhecido por
-    // definição aparecia como origem indefinida — ver docs/plataforma/identidade/README.md §F5.
+    // nunca escreve `origem_tipo = 'PROPRIO'`. Ver docs/plataforma/identidade/README.md §F5.
     $empresa = Cliente::create([
         'user_id' => $user->id,
         'tipo_pessoa' => 'PJ',
         'documento' => '63112970000107',
         'razao_social' => 'Minha empresa',
         'is_empresa_propria' => true,
+        'origem_tipo' => 'SPED_EFD_FISCAL',
     ]);
 
     expect(ClienteOrigem::dados($empresa))->toMatchArray([
@@ -83,29 +40,4 @@ it('a empresa própria é identificada pela flag, não por uma string que ningu�
         'arquivo' => null,
         'url' => null,
     ]);
-});
-
-it('a flag vence a importação vinculada — a empresa própria escritura, e continua sendo própria', function () {
-    $user = User::factory()->create();
-
-    $empresa = Cliente::create([
-        'user_id' => $user->id,
-        'tipo_pessoa' => 'PJ',
-        'documento' => '63112970000107',
-        'razao_social' => 'Minha empresa',
-        'is_empresa_propria' => true,
-    ]);
-
-    // O caso comum: é a própria empresa que tem SPED importado. A origem do CADASTRO continua
-    // sendo "própria" — a importação não a transformou em cliente da carteira.
-    EfdImportacao::create([
-        'user_id' => $user->id,
-        'cliente_id' => $empresa->id,
-        'tipo_efd' => 'EFD ICMS/IPI',
-        'filename' => 'sped.txt',
-        'status' => 'concluido',
-        'iniciado_em' => now(),
-    ]);
-
-    expect(ClienteOrigem::dados($empresa)['label'])->toBe('Empresa própria');
 });

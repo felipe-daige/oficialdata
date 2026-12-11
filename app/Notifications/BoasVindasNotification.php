@@ -67,7 +67,7 @@ class BoasVindasNotification extends Notification implements ShouldQueue
             ->line(
                 'A plataforma não é só consulta de documento: tem acompanhamento de processo, '
                 .'agenda de prazos e audiências, vigilância de parte, matrícula de imóvel, '
-                .'levantamento de bens, importação de SPED e API para integrar no seu sistema.'
+                .'levantamento de bens e API para integrar no seu sistema.'
             )
             ->line(Blocos::aviso(
                 'Responda este e-mail com duas coisas',

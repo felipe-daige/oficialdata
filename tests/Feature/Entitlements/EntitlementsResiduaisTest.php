@@ -60,30 +60,6 @@ it('permitsExportFormat respeita a lista de formatos do plano', function () {
     expect($svc->permitsExportFormat($trial, 'excel'))->toBeTrue();
 });
 
-it('Essencial exporta XLSX', function () {
-    actingAs(residuaisComPlano(User::factory()->create(), 'essencial'))
-        ->get('/app/bi/exportar-xlsx')
-        ->assertStatus(200);
-});
-
-it('Essencial NÃO é barrado no export CSV do BI', function () {
-    $status = actingAs(residuaisComPlano(User::factory()->create(), 'essencial'))
-        ->get('/app/bi/exportar')->getStatusCode();
-    expect($status)->not->toBe(403);
-});
-
-it('Profissional (export=[csv,excel]) NÃO é barrado no export XLSX', function () {
-    $status = actingAs(residuaisComPlano(User::factory()->create(), 'profissional'))
-        ->get('/app/bi/exportar-xlsx')->getStatusCode();
-    expect($status)->not->toBe(403);
-});
-
-it('trial ativo NÃO é barrado no export XLSX', function () {
-    $status = actingAs(residuaisTrialAtivo(User::factory()->create()))
-        ->get('/app/bi/exportar-xlsx')->getStatusCode();
-    expect($status)->not->toBe(403);
-});
-
 // ---- BI completo (abas analíticas) ----
 
 it('permits(bi_completo) é falso no Free e verdadeiro nos pagos', function () {
@@ -94,55 +70,6 @@ it('permits(bi_completo) é falso no Free e verdadeiro nos pagos', function () {
         ->and($svc->permits(residuaisComPlano(User::factory()->create(), 'essencial'), 'bi_completo'))->toBeTrue()
         ->and($svc->permits(residuaisComPlano(User::factory()->create(), 'profissional'), 'bi_completo'))->toBeTrue()
         ->and($svc->permits(residuaisTrialAtivo(User::factory()->create()), 'bi_completo'))->toBeTrue();
-});
-
-it('Free puro recebe 403 nas abas analíticas do BI', function (string $rota) {
-    actingAs(User::factory()->create())->get($rota)->assertStatus(403);
-})->with([
-    '/app/bi/tributos',
-    '/app/bi/riscos',
-    '/app/bi/tributario-efd',
-    '/app/bi/apuracao-notas',
-    '/app/bi/cfop',
-]);
-
-it('Free puro vê paywall (não 403) nas telas dedicadas gateadas', function (string $rota) {
-    actingAs(User::factory()->create())->get($rota)
-        ->assertOk()
-        ->assertSee('BI completo', false)
-        ->assertSee('/app/planos', false);
-})->with([
-    '/app/bi/catalogo-itens',
-    '/app/bi/cruzamentos',
-]);
-
-it('Free puro NÃO é barrado nas abas básicas do BI', function (string $rota) {
-    $status = actingAs(User::factory()->create())->get($rota)->status();
-    expect($status)->not->toBe(403);
-})->with([
-    '/app/bi/dashboard',
-    '/app/bi/faturamento',
-    '/app/bi/compras',
-    '/app/bi/efd',
-    '/app/bi/participantes',
-]);
-
-it('Profissional NÃO é barrado nas abas analíticas do BI', function () {
-    $status = actingAs(residuaisComPlano(User::factory()->create(), 'profissional'))
-        ->get('/app/bi/cfop')->status();
-    expect($status)->not->toBe(403);
-});
-
-it('Essencial NÃO é barrado nas abas analíticas do BI', function () {
-    $status = actingAs(residuaisComPlano(User::factory()->create(), 'essencial'))
-        ->get('/app/bi/cfop')->status();
-    expect($status)->not->toBe(403);
-});
-
-it('trial ativo NÃO é barrado nas abas analíticas do BI', function () {
-    $status = actingAs(residuaisTrialAtivo(User::factory()->create()))
-        ->get('/app/bi/cfop')->status();
-    expect($status)->not->toBe(403);
 });
 
 // ---- Retenção de histórico (Free = 6 meses) ----

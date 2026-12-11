@@ -185,7 +185,7 @@ class ConsultaReportService
             ->with(['participante', 'participante.score', 'cliente'])
             ->get();
 
-        return $resultados->map(function (ConsultaResultado $resultado) use ($esperadasCert) {
+        return $resultados->map(function (ConsultaResultado $resultado) use ($esperadasCert, $lote) {
             $alvo = $resultado->participante ?? $resultado->cliente;
             // Alvo avulso nunca vinculado a Participante/Cliente (digitado, resolvido só na
             // hora): documento/nome vêm do `_alvo_contexto` gravado no próprio resultado.

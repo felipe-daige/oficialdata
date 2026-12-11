@@ -1,7 +1,5 @@
 <?php
 
-use App\Models\EfdImportacao;
-use App\Models\EfdNota;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -15,16 +13,6 @@ beforeEach(function () {
         'documento' => '11222333000181', 'tipo_pessoa' => 'PJ', 'uf' => 'SP',
         'situacao_cadastral' => 'ATIVA', 'regime_tributario' => 'Simples Nacional',
         'is_empresa_propria' => false, 'ativo' => true, 'created_at' => now(), 'updated_at' => now(),
-    ]);
-    $imp = EfdImportacao::create([
-        'user_id' => $this->user->id, 'cliente_id' => $this->clienteId,
-        'tipo_efd' => 'EFD ICMS/IPI', 'filename' => 'f.txt', 'status' => 'concluido', 'iniciado_em' => now(),
-    ]);
-    EfdNota::create([
-        'user_id' => $this->user->id, 'cliente_id' => $this->clienteId, 'importacao_id' => $imp->id,
-        'numero' => 1, 'serie' => '1', 'data_emissao' => '2024-03-10', 'valor_total' => 2000,
-        'valor_desconto' => 0, 'cancelada' => false, 'chave_acesso' => str_pad('A', 44, '0'),
-        'modelo' => '55', 'tipo_operacao' => 'saida', 'origem_arquivo' => 'fiscal',
     ]);
 });
 
@@ -81,8 +69,7 @@ it('baixa o CSV da carteira selecionada (BOM + ";")', function () {
     $csv = $resp->streamedContent();
     expect($csv)->toStartWith("\xEF\xBB\xBF");
     expect($csv)->toContain('ACME LISTAGEM LTDA');
-    expect($csv)->toContain('2.000,00');   // movimentado pt-BR
-    expect($csv)->toContain('Total');
+    expect($csv)->not->toContain('Movimentado');
 });
 
 it('planilhas exigem ids', function () {

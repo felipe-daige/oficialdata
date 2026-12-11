@@ -18,7 +18,6 @@ it('ficha mantém o dossiê e oculta o bloco fiscal', function () {
         'latitude' => -23.5,
         'longitude' => -46.6,
     ]);
-    criarNotaEfd($user, $p, 'saida', '2026-01-10', 500);
 
     $this->actingAs($user)->get("/app/participante/{$p->id}?secao=fiscal")
         ->assertOk()

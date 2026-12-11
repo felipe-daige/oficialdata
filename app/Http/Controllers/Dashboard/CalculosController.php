@@ -62,11 +62,6 @@ class CalculosController extends Controller
         ]);
     }
 
-    public function regimesTributarios(Request $request)
-    {
-        return $this->render($request, 'regimes-tributarios');
-    }
-
     /**
      * Contrato do SPA (resources/js/spa.js): navegação AJAX recebe só a partial;
      * hit direto na URL recebe o layout completo com a partial em `initialView`.

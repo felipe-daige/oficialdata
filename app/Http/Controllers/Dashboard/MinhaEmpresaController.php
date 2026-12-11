@@ -113,11 +113,6 @@ class MinhaEmpresaController extends Controller
             'fontes_consulta' => $data['fontesConsulta'],
             'certidoes_consulta' => $data['certidoesConsulta'],
             'ultima_consulta' => $ultimaConsulta,
-            'fiscal' => $fiscalResumo,
-            'notas' => $notasFiscais,
-            'total_notas' => $notasFiscais->total(),
-            'notas_ajax_url' => '/app/cliente/'.$empresa->id.'/notas',
-            'notas_contexto' => 'cliente',
             'entity_id' => $empresa->id,
             'historico' => app(\App\Services\Consultas\PerfilConsultaHistoricoService::class)
                 ->paraCliente($empresa),

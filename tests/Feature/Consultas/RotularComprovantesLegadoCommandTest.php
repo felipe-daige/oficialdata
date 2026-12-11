@@ -3,7 +3,6 @@
 use App\Models\Cliente;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
-use App\Models\NfeConsulta;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -52,30 +51,6 @@ it('renomeia comprovante legado de consulta com rótulo e atualiza o JSONB', fun
     expect(basename($novo))->toBe('CND Federal 04252011000110__01JLEGADOULID.html');
     Storage::disk('local')->assertExists($novo);
     Storage::disk('local')->assertMissing($legado);
-});
-
-it('renomeia comprovante legado de snapshot NF-e e atualiza o payload', function () {
-    $user = User::factory()->create();
-    $chave = str_repeat('3524', 11);
-    $legado = "comprovantes/{$user->id}/2026/07/01JSNAPULID.html";
-    Storage::disk('local')->put($legado, '<html></html>');
-
-    $snapshot = NfeConsulta::create([
-        'user_id' => $user->id,
-        'chave_acesso' => $chave,
-        'tipo_documento' => 'NFE',
-        'status' => 'AUTORIZADA',
-        'consultado_em' => now(),
-        'payload' => ['comprovantes_arquivos' => ['html' => $legado]],
-    ]);
-
-    $this->artisan('comprovantes:rotular-legado', ['--user' => $user->id])
-        ->expectsOutput('Renomeados: 1')
-        ->assertSuccessful();
-
-    $novo = data_get($snapshot->fresh()->payload, 'comprovantes_arquivos.html');
-    expect(basename($novo))->toBe("NF-e {$chave} - espelho__01JSNAPULID.html");
-    Storage::disk('local')->assertExists($novo);
 });
 
 it('ignora arquivos já rotulados, de outros usuários e respeita dry-run', function () {

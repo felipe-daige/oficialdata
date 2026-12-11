@@ -1,9 +1,7 @@
 <?php
 
-use App\Models\Cliente;
-use App\Models\EfdImportacao;
-use App\Models\EfdNota;
 use App\Models\Participante;
+use App\Models\ParticipanteScore;
 use App\Models\User;
 use App\Notifications\AlertaDigestNotification;
 use App\Notifications\AlertaImediatoNotification;
@@ -17,79 +15,41 @@ beforeEach(function () {
     $this->service = app(AlertaCentralService::class);
 });
 
-/** Cria um participante irregular COM nota EFD (o que o detector exige). */
-function participanteIrregularComNota(User $user, Cliente $cliente, EfdImportacao $imp, string $doc, string $razao): Participante
+/**
+ * Participante com CND Estadual positiva: gera exatamente um alerta `certidao_positiva` (alta).
+ * Até 10/12/2026 o cenário usava participante irregular com nota EFD; a área fiscal saiu.
+ */
+function participanteComCertidaoPositiva(User $user, string $doc, string $razao): Participante
 {
     $p = Participante::create([
         'cliente_id' => donoTeste($user->id),
         'user_id' => $user->id,
         'documento' => $doc,
         'razao_social' => $razao,
-        'situacao_cadastral' => 'CANCELADA',
-    ]);
-
-    EfdNota::create([
-        'user_id' => $user->id,
-        'cliente_id' => $cliente->id,
-        'importacao_id' => $imp->id,
-        'participante_id' => $p->id,
-        'numero' => random_int(1000, 999999),
-        'serie' => '1',
-        'modelo' => '55',
-        'data_emissao' => '2026-01-15',
-        'tipo_operacao' => 'entrada',
-        'valor_total' => 500.00,
-    ]);
-
-    return $p;
-}
-
-function cenarioBase(): array
-{
-    $user = User::factory()->create(['alertas_operacionais' => true, 'alertas_monitoramento' => true]);
-    $cliente = Cliente::create([
-        'user_id' => $user->id, 'documento' => '11111111000191',
-        'razao_social' => 'Minha Empresa', 'nome' => 'Minha Empresa', 'is_empresa_propria' => true,
-    ]);
-    // periodo_inicio/fim cobrindo a janela de 12 meses mata o detector de gap de
-    // importação (senão ele injeta um alerta media que contamina a contagem).
-    $imp = EfdImportacao::create([
-        'user_id' => $user->id, 'cliente_id' => $cliente->id,
-        'tipo_efd' => 'EFD ICMS/IPI', 'status' => 'concluido',
-        'periodo_inicio' => now()->subMonths(11)->startOfMonth()->toDateString(),
-        'periodo_fim' => now()->startOfMonth()->toDateString(),
-    ]);
-
-    return [$user, $cliente, $imp];
-}
-
-/** Participante ATIVA com consulta vencida + nota → gera SÓ consulta_vencida (1 alerta media). */
-function participanteConsultaVencida(User $user, Cliente $cliente, EfdImportacao $imp): Participante
-{
-    $p = Participante::create([
-        'cliente_id' => donoTeste($user->id),
-        'user_id' => $user->id,
-        'documento' => '55443322000122',
-        'razao_social' => 'Ativa Atrasada',
         'situacao_cadastral' => 'ATIVA',
-        'ultima_consulta_em' => now()->subMonths(6),
     ]);
 
-    EfdNota::create([
-        'user_id' => $user->id, 'cliente_id' => $cliente->id, 'importacao_id' => $imp->id,
-        'participante_id' => $p->id, 'numero' => random_int(1000, 999999), 'serie' => '1',
-        'modelo' => '55', 'data_emissao' => '2026-01-15', 'tipo_operacao' => 'entrada', 'valor_total' => 500.00,
+    ParticipanteScore::create([
+        'user_id' => $user->id, 'participante_id' => $p->id,
+        'score_cadastral' => 0, 'score_cnd_federal' => 0, 'score_cnd_estadual' => 70,
+        'score_fgts' => 0, 'score_trabalhista' => 0, 'score_total' => 15, 'classificacao' => 'alto',
+        'dados_consultados' => ['cnd_estadual' => ['status' => 'Positiva']],
     ]);
 
     return $p;
+}
+
+function cenarioBase(): User
+{
+    return User::factory()->create(['alertas_operacionais' => true, 'alertas_monitoramento' => true]);
 }
 
 it('recalcular com VÁRIOS alertas alta manda 1 digest, não N imediatos', function () {
-    [$user, $cliente, $imp] = cenarioBase();
+    $user = cenarioBase();
 
-    participanteIrregularComNota($user, $cliente, $imp, '99887766000155', 'Irregular Um');
-    participanteIrregularComNota($user, $cliente, $imp, '88776655000144', 'Irregular Dois');
-    participanteIrregularComNota($user, $cliente, $imp, '77665544000133', 'Irregular Tres');
+    participanteComCertidaoPositiva($user, '99887766000155', 'Positiva Um');
+    participanteComCertidaoPositiva($user, '88776655000144', 'Positiva Dois');
+    participanteComCertidaoPositiva($user, '77665544000133', 'Positiva Tres');
 
     $this->service->recalcular($user->id);
 
@@ -98,10 +58,9 @@ it('recalcular com VÁRIOS alertas alta manda 1 digest, não N imediatos', funct
 });
 
 it('recalcular com UM único alerta manda o imediato rico, não digest', function () {
-    [$user, $cliente, $imp] = cenarioBase();
+    $user = cenarioBase();
 
-    // ATIVA com consulta vencida = exatamente 1 alerta (media), sem os 2 do irregular.
-    participanteConsultaVencida($user, $cliente, $imp);
+    participanteComCertidaoPositiva($user, '55443322000122', 'Positiva Unica');
 
     $this->service->recalcular($user->id);
 
@@ -110,10 +69,10 @@ it('recalcular com UM único alerta manda o imediato rico, não digest', functio
 });
 
 it('re-executar recalcular não reenvia (notificado_em já marcado)', function () {
-    [$user, $cliente, $imp] = cenarioBase();
+    $user = cenarioBase();
 
-    participanteIrregularComNota($user, $cliente, $imp, '99887766000155', 'Irregular Um');
-    participanteIrregularComNota($user, $cliente, $imp, '88776655000144', 'Irregular Dois');
+    participanteComCertidaoPositiva($user, '99887766000155', 'Positiva Um');
+    participanteComCertidaoPositiva($user, '88776655000144', 'Positiva Dois');
 
     $this->service->recalcular($user->id);
     $this->service->recalcular($user->id); // 2ª varredura: nada novo
@@ -122,11 +81,11 @@ it('re-executar recalcular não reenvia (notificado_em já marcado)', function (
 });
 
 it('toggle operacional desligado não manda digest', function () {
-    [$user, $cliente, $imp] = cenarioBase();
+    $user = cenarioBase();
     $user->update(['alertas_operacionais' => false]);
 
-    participanteIrregularComNota($user, $cliente, $imp, '99887766000155', 'Irregular Um');
-    participanteIrregularComNota($user, $cliente, $imp, '88776655000144', 'Irregular Dois');
+    participanteComCertidaoPositiva($user, '99887766000155', 'Positiva Um');
+    participanteComCertidaoPositiva($user, '88776655000144', 'Positiva Dois');
 
     $this->service->recalcular($user->id);
 
