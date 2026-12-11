@@ -10,23 +10,32 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Fonte única do corte LGPD na consulta pública: quais sócios de um CNPJ saem da página e dos
- * exports porque o titular pediu e um humano aceitou.
+ * exports porque o titular pediu.
  *
- * O corte casa por NOME CANÔNICO dentro do mesmo CNPJ — a página não tem CPF (nem mascarado) para
- * casar, e o nome é exatamente o dado que o titular quer tirar do ar. Pedido pendente não esconde
- * nada: quem decide é o operador, porque o formulário é anônimo e qualquer um pode preenchê-lo.
+ * Política de 11/12/2026 (Felipe): quem pede sai NA HORA, só das páginas públicas. A área logada
+ * e a API seguem com o dado (legítimo interesse, cliente identificado). Recusar gerava reclamação
+ * e denúncia; esconder o nome de uma página de visita não custa nada ao produto.
+ *
+ * O corte casa por NOME CANÔNICO dentro da mesma RAIZ de CNPJ (8 primeiros caracteres): o pedido
+ * feito na matriz vale para as filiais, que repetem o mesmo quadro societário. A página não tem
+ * CPF (nem mascarado) para casar, e o nome é exatamente o dado que o titular quer tirar do ar.
+ * Só `aceita` esconde; o operador ainda pode desfazer em `/app/admin/remocoes-lgpd`.
  */
 class RemocaoSocioPublico
 {
     private const CACHE_HORAS = 24;
 
-    /** @return list<string> nomes canônicos ocultos neste CNPJ */
+    public const RESPOSTA_AUTOMATICA = 'Ocultado na hora, pelo formulário da página pública.';
+
+    /** @return list<string> nomes canônicos ocultos neste CNPJ (e nas outras unidades da mesma raiz) */
     public function ocultos(string $cnpj): array
     {
-        return Cache::remember($this->chave($cnpj), now()->addHours(self::CACHE_HORAS), function () use ($cnpj) {
+        $raiz = self::raiz($cnpj);
+
+        return Cache::remember($this->chave($cnpj), now()->addHours(self::CACHE_HORAS), function () use ($raiz) {
             try {
                 return ConsultaPublicaRemocao::query()
-                    ->where('cnpj', $cnpj)
+                    ->where('cnpj', 'like', $raiz.'%')
                     ->where('status', ConsultaPublicaRemocao::ACEITA)
                     ->pluck('nome_canonico')
                     ->unique()
@@ -79,19 +88,29 @@ class RemocaoSocioPublico
         $nomeCanonico = NomeCanonico::normalizar($dados['socio']);
         $email = mb_strtolower(trim($dados['solicitante_email']));
 
+        // Pedido aberto (pendente antigo ou já aceito) do mesmo e-mail para o mesmo sócio é
+        // CORREÇÃO, não pedido novo. Recusado não reabre: o reenvio vira pedido novo.
         $pedido = ConsultaPublicaRemocao::query()
             ->where('cnpj', $cnpj)
             ->where('nome_canonico', $nomeCanonico)
             ->where('solicitante_email', $email)
-            ->where('status', ConsultaPublicaRemocao::PENDENTE)
+            ->whereIn('status', [ConsultaPublicaRemocao::PENDENTE, ConsultaPublicaRemocao::ACEITA])
             ->oldest('id')
             ->first()
             ?? new ConsultaPublicaRemocao([
                 'cnpj' => $cnpj,
                 'nome_canonico' => $nomeCanonico,
                 'solicitante_email' => $email,
-                'status' => ConsultaPublicaRemocao::PENDENTE,
             ]);
+
+        if ($pedido->status !== ConsultaPublicaRemocao::ACEITA) {
+            $pedido->fill([
+                'status' => ConsultaPublicaRemocao::ACEITA,
+                'resposta' => self::RESPOSTA_AUTOMATICA,
+                'decidido_por' => null,
+                'decidido_em' => now(),
+            ]);
+        }
 
         $pedido->fill([
             'nome_socio' => $dados['socio'],
@@ -103,7 +122,50 @@ class RemocaoSocioPublico
             'user_agent' => $userAgent === null ? null : mb_substr($userAgent, 0, 500),
         ])->save();
 
+        Cache::forget($this->chave($cnpj));
+
         return $pedido;
+    }
+
+    /**
+     * Pedido que chega por e-mail para várias empresas de uma vez (ex.: sócio em 50 CNPJs). Cria
+     * um registro aceito por CNPJ, pulando o que já está oculto na mesma raiz.
+     *
+     * @param  list<string>  $cnpjs  só dígitos/letras, 14 caracteres
+     * @return array{criados:int, ja_ocultos:int}
+     */
+    public function ocultarEmLote(string $nomeSocio, array $cnpjs, string $solicitanteNome, string $email, string $relacao, ?string $nota, User $operador): array
+    {
+        $nomeCanonico = NomeCanonico::normalizar($nomeSocio);
+        $email = mb_strtolower(trim($email));
+        $criados = 0;
+        $jaOcultos = 0;
+
+        foreach (array_values(array_unique($cnpjs)) as $cnpj) {
+            if (in_array($nomeCanonico, $this->ocultos($cnpj), true)) {
+                $jaOcultos++;
+
+                continue;
+            }
+
+            ConsultaPublicaRemocao::create([
+                'cnpj' => $cnpj,
+                'nome_socio' => mb_strtoupper(trim($nomeSocio)),
+                'nome_canonico' => $nomeCanonico,
+                'solicitante_nome' => $solicitanteNome,
+                'solicitante_email' => $email,
+                'relacao' => $relacao,
+                'mensagem' => 'Pedido por e-mail, ocultado em lote pelo admin.',
+                'status' => ConsultaPublicaRemocao::ACEITA,
+                'resposta' => $nota,
+                'decidido_por' => $operador->id,
+                'decidido_em' => now(),
+            ]);
+            Cache::forget($this->chave($cnpj));
+            $criados++;
+        }
+
+        return ['criados' => $criados, 'ja_ocultos' => $jaOcultos];
     }
 
     public function decidir(ConsultaPublicaRemocao $pedido, bool $aceitar, User $operador, ?string $resposta = null): void
@@ -118,8 +180,13 @@ class RemocaoSocioPublico
         Cache::forget($this->chave($pedido->cnpj));
     }
 
+    public static function raiz(string $cnpj): string
+    {
+        return mb_substr(mb_strtoupper(preg_replace('/[^0-9A-Za-z]/', '', $cnpj)), 0, 8);
+    }
+
     private function chave(string $cnpj): string
     {
-        return 'consulta-publica:remocoes-lgpd:'.$cnpj;
+        return 'consulta-publica:remocoes-lgpd:raiz:'.self::raiz($cnpj);
     }
 }

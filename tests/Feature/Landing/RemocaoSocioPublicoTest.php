@@ -13,8 +13,8 @@ uses(RefreshDatabase::class);
  * indexável e o sitemap de empresas a oferece ao buscador — o nome de um sócio pessoa física passa
  * a aparecer no Google, e o titular precisa de uma porta para pedir que saia.
  *
- * Protege: pedido pendente não esconde nada (só a decisão humana esconde); pedido aceito some da
- * página E do export; o pedido só aceita sócio que existe naquele CNPJ; e só admin decide.
+ * Protege (política de 11/12/2026): o pedido esconde NA HORA, da página, do export e das filiais;
+ * o pedido só aceita sócio que existe naquele CNPJ; só admin desfaz; pedido por e-mail entra em lote.
  */
 const CNPJ_REMOCAO = '11222333000181';
 
@@ -65,17 +65,23 @@ it('mostra so os socios pessoa fisica daquele cnpj no formulario, sem indexar', 
         ->assertSee('noindex', false);
 });
 
-it('registra o pedido como pendente e nao esconde nada ainda', function () {
+it('oculta o socio na hora ao enviar o pedido', function () {
+    $this->get('/consulta/'.CNPJ_REMOCAO)->assertSee('MARIA DA SILVA SOUZA');
+
     $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido())
         ->assertRedirect()
         ->assertSessionHas('remocao_enviada');
 
     $pedido = ConsultaPublicaRemocao::sole();
-    expect($pedido->status)->toBe('pendente')
+    expect($pedido->status)->toBe('aceita')
+        ->and($pedido->decidido_por)->toBeNull()
+        ->and($pedido->decidido_em)->not->toBeNull()
         ->and($pedido->cnpj)->toBe(CNPJ_REMOCAO)
         ->and($pedido->nome_socio)->toBe('MARIA DA SILVA SOUZA');
 
-    $this->get('/consulta/'.CNPJ_REMOCAO)->assertSee('MARIA DA SILVA SOUZA');
+    // A confirmação é a mensagem de sessão do redirect: lida na próxima página.
+    $this->get('/consulta/'.CNPJ_REMOCAO.'/remocao')->assertSee('Pronto, o nome saiu da página');
+    $this->get('/consulta/'.CNPJ_REMOCAO)->assertDontSee('MARIA DA SILVA SOUZA')->assertSee('JOÃO PEREIRA LIMA');
 });
 
 it('recusa pedido para quem nao e socio pessoa fisica daquele cnpj', function (array $campos) {
@@ -90,14 +96,13 @@ it('recusa pedido para quem nao e socio pessoa fisica daquele cnpj', function (a
     'email invalido' => [['solicitante_email' => 'nao-e-email']],
 ]);
 
-it('esconde o socio da pagina e do export depois de aceito', function () {
+it('esconde o socio da pagina, do export e das filiais da mesma raiz', function () {
     $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido());
-    $admin = User::factory()->create(['is_admin' => true]);
 
-    $this->actingAs($admin)
-        ->post('/app/admin/remocoes-lgpd/'.ConsultaPublicaRemocao::sole()->id.'/aceitar')
-        ->assertRedirect();
-    auth()->logout();
+    // Filial (mesma raiz 11222333): o pedido feito na matriz vale para ela.
+    $this->get('/consulta/11222333000262')->assertOk()
+        ->assertDontSee('MARIA DA SILVA SOUZA')
+        ->assertSee('JOÃO PEREIRA LIMA');
 
     $this->get('/consulta/'.CNPJ_REMOCAO)->assertOk()
         ->assertDontSee('MARIA DA SILVA SOUZA')
@@ -108,12 +113,13 @@ it('esconde o socio da pagina e do export depois de aceito', function () {
     expect($json)->not->toContain('MARIA DA SILVA SOUZA')->and($json)->toContain('JOÃO PEREIRA LIMA');
 });
 
-it('mantem o socio visivel quando o pedido e recusado', function () {
+it('admin desfaz e o socio volta a aparecer', function () {
     $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido());
+    $this->get('/consulta/'.CNPJ_REMOCAO)->assertDontSee('MARIA DA SILVA SOUZA');
     $admin = User::factory()->create(['is_admin' => true]);
 
     $this->actingAs($admin)
-        ->post('/app/admin/remocoes-lgpd/'.ConsultaPublicaRemocao::sole()->id.'/recusar', ['resposta' => 'Titular não confirmou a identidade.'])
+        ->post('/app/admin/remocoes-lgpd/'.ConsultaPublicaRemocao::sole()->id.'/recusar', ['resposta' => 'Pedido feito por terceiro, abuso.'])
         ->assertRedirect();
 
     expect(ConsultaPublicaRemocao::sole()->status)->toBe('recusada');
@@ -127,12 +133,13 @@ it('so admin ve e decide os pedidos', function () {
     $id = ConsultaPublicaRemocao::sole()->id;
 
     $this->actingAs($comum)->get('/app/admin/remocoes-lgpd')->assertForbidden();
-    $this->actingAs($comum)->post('/app/admin/remocoes-lgpd/'.$id.'/aceitar')->assertForbidden();
+    $this->actingAs($comum)->post('/app/admin/remocoes-lgpd/'.$id.'/recusar')->assertForbidden();
+    $this->actingAs($comum)->post('/app/admin/remocoes-lgpd/lote', ['nome_socio' => 'X'])->assertForbidden();
 
-    expect(ConsultaPublicaRemocao::sole()->status)->toBe('pendente');
+    expect(ConsultaPublicaRemocao::sole()->status)->toBe('aceita');
 });
 
-it('lista os pedidos pendentes para o admin', function () {
+it('lista os pedidos para o admin', function () {
     $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido());
     $admin = User::factory()->create(['is_admin' => true]);
 
@@ -148,15 +155,15 @@ it('reenvio do mesmo solicitante para o mesmo socio atualiza o pedido pendente e
     $primeiro = ConsultaPublicaRemocao::sole();
     $this->travel(30)->seconds();
 
+    // O nome já saiu da lista do formulário: o reenvio confirma de novo, sem erro e sem duplicar.
     $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido([
         'solicitante_email' => ' Maria@Exemplo.com.br ',
         'relacao' => 'representante',
         'mensagem' => null,
-    ]))->assertRedirect()->assertSessionHas('remocao_enviada');
+    ]))->assertRedirect()->assertSessionHas('remocao_enviada')->assertSessionHasNoErrors();
 
     $pedido = ConsultaPublicaRemocao::sole();
     expect($pedido->id)->toBe($primeiro->id)
-        ->and($pedido->relacao)->toBe('representante')
         ->and($pedido->mensagem)->toBe('Por favor, removam.')
         ->and($pedido->created_at->equalTo($primeiro->created_at))->toBeTrue();
 });
@@ -166,7 +173,8 @@ it('pedidos de solicitantes diferentes ou para socios diferentes continuam separ
     $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido(['solicitante_email' => 'outra@exemplo.com.br']));
     $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido(['socio' => 'JOÃO PEREIRA LIMA']));
 
-    expect(ConsultaPublicaRemocao::count())->toBe(3);
+    // O segundo pedido para a MARIA chega depois de ela já ter saído: não cria outro registro.
+    expect(ConsultaPublicaRemocao::count())->toBe(2);
 });
 
 it('reenvio depois de recusado abre pedido novo e nao reabre o decidido', function () {
@@ -178,5 +186,32 @@ it('reenvio depois de recusado abre pedido novo e nao reabre o decidido', functi
     $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido());
 
     expect(ConsultaPublicaRemocao::where('status', 'recusada')->count())->toBe(1)
-        ->and(ConsultaPublicaRemocao::where('status', 'pendente')->count())->toBe(1);
+        ->and(ConsultaPublicaRemocao::where('status', 'aceita')->count())->toBe(1);
+    $this->get('/consulta/'.CNPJ_REMOCAO)->assertDontSee('MARIA DA SILVA SOUZA');
+});
+
+it('admin oculta em lote o pedido que chega por e-mail para varias empresas', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $lista = "Empresas:\n11.222.333/0001-81 Empresa Exemplo Ltda\n99888777000100 Outra Ltda\n11.222.333/0001-81 repetida";
+
+    $this->actingAs($admin)->post('/app/admin/remocoes-lgpd/lote', [
+        'nome_socio' => 'Maria da Silva Souza',
+        'cnpjs' => $lista,
+        'solicitante_nome' => 'Maria da Silva Souza',
+        'solicitante_email' => 'maria@exemplo.com.br',
+        'relacao' => 'titular',
+    ])->assertRedirect()->assertSessionHas('sucesso');
+
+    expect(ConsultaPublicaRemocao::where('status', 'aceita')->pluck('cnpj')->sort()->values()->all())
+        ->toBe(['11222333000181', '99888777000100']);
+
+    // Repetir o lote não duplica.
+    $this->actingAs($admin)->post('/app/admin/remocoes-lgpd/lote', [
+        'nome_socio' => 'MARIA DA SILVA SOUZA', 'cnpjs' => '11222333000181',
+        'solicitante_nome' => 'Maria', 'solicitante_email' => 'maria@exemplo.com.br', 'relacao' => 'titular',
+    ]);
+    expect(ConsultaPublicaRemocao::count())->toBe(2);
+    auth()->logout();
+
+    $this->get('/consulta/11222333000262')->assertDontSee('MARIA DA SILVA SOUZA');
 });

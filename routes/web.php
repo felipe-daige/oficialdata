@@ -1406,6 +1406,7 @@ Route::middleware([
             Route::get('/', [\App\Http\Controllers\Dashboard\AdminRemocoesLgpdController::class, 'index'])->name('index');
             Route::post('/{id}/aceitar', [\App\Http\Controllers\Dashboard\AdminRemocoesLgpdController::class, 'aceitar'])->name('aceitar')->where('id', '[0-9]+');
             Route::post('/{id}/recusar', [\App\Http\Controllers\Dashboard\AdminRemocoesLgpdController::class, 'recusar'])->name('recusar')->where('id', '[0-9]+');
+            Route::post('/lote', [\App\Http\Controllers\Dashboard\AdminRemocoesLgpdController::class, 'ocultarLote'])->name('lote');
         });
 
     // Painel admin — quarentena das certidões por e-mail (fase 4 advocacia, somente operador)
