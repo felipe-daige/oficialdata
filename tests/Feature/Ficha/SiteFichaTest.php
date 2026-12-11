@@ -286,6 +286,16 @@ it('página da ficha: o que vem, tenha em mãos e prazo, sem preço e sem traves
     }
 });
 
+it('página da ficha: o que conferimos no CPF ou CNPJ, por pessoa, com a nota, mesmo com o portão fechado', function () {
+    config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'admin', 'app.ficha_kit_escritura' => 'admin']);
+    $this->get(FICHA_HOST.'/produtos/posso-comprar')->assertOk()
+        ->assertSeeTextInOrder(['O que vem na ficha', 'No CPF ou CNPJ, conferimos', 'O vendedor', 'Dívida com a União e CADIN',
+            'Donos dos últimos 5 anos, até 2', \App\Support\Ficha\ConsultasPessoaFicha::NOTA]);
+    $this->get(FICHA_HOST.'/produtos/kit-da-escritura')->assertOk()
+        ->assertSeeText('No CPF ou CNPJ, conferimos')->assertSeeText('Débitos com a Receita Federal, se for empresa');
+    $this->get(FICHA_HOST.'/produtos/posso-alugar')->assertOk()->assertSeeText('O fiador, se houver');
+});
+
 it('a página não promete o que o pedido da Ficha não entrega', function () {
     config(['app.ficha_compra' => true]);
     foreach (ProdutosFicha::todos() as $p) {

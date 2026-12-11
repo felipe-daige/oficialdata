@@ -612,6 +612,11 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-vem--lista { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .9rem; }
 .fi-vem--lista li { display: flex; gap: .65rem; align-items: flex-start; padding: 1rem 1.1rem; background: var(--fi-folha); border: 1px solid var(--fi-pauta); border-radius: 12px; }
 .fi-vem--lista svg, .fi-maos__lista svg { flex: none; width: 20px; height: 20px; margin-top: 3px; color: var(--fi-carimbo); }
+/* O que a ficha confere no CPF/CNPJ (partials/consultas-pessoa): um bloco por pessoa, e a nota da fonte fora do ar. */
+.fi-cpf__grupo + .fi-cpf__grupo { margin-top: 2rem; }
+.fi-cpf__grupo h3 { margin: 1.5rem 0 0; font-size: 1rem; font-weight: 700; color: var(--fi-titulo); }
+.fi-cpf__grupo .fi-vem--lista { margin-top: .9rem; border-bottom: 0; }
+.fi-cpf__nota { margin: 1.5rem 0 0; font-size: .875rem; color: var(--fi-tinta-suave); }
 .fi-maos { display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start; }
 .fi-maos > div:first-child { flex: 1 1 26rem; min-width: 0; }
 .fi-maos__lista { list-style: none; margin: 1.25rem 0 0; padding: 0; display: grid; gap: .7rem; }
