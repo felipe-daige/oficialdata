@@ -81,7 +81,7 @@
             </div>
             <ul class="fi-para__lista">
                 @foreach (TopoFicha::publicos() as $k => $publico)
-                    <li><a href="{{ $publico['href'] }}"><span class="fi-para__foto" style="--k: {{ $k }}"><img src="{{ MarcaFicha::url('images/ficha/publicos/'.$publico['imagem'].'.webp') }}" alt="" width="86" height="86" loading="lazy"></span><strong>{{ $publico['nome'] }}</strong></a></li>
+                    <li><a href="{{ $publico['href'] }}"><span class="fi-para__foto" style="--k: {{ $k }}"><img src="{{ MarcaFicha::url('images/ficha/publicos/'.$publico['imagem'].'.webp') }}?v={{ filemtime(public_path('images/ficha/publicos/'.$publico['imagem'].'.webp')) }}" alt="" width="86" height="86" loading="lazy"></span><strong>{{ $publico['nome'] }}</strong></a></li>
                 @endforeach
             </ul>
         </div>
@@ -325,7 +325,7 @@
 
     <section class="fi-hero fi-final" aria-labelledby="titulo-final">
         <div class="fi-largura fi-final__grade">
-            <img class="fi-final__imagem" src="{{ MarcaFicha::url('images/ficha/final.webp') }}" alt="" width="400" height="300" loading="lazy">
+            <img class="fi-final__imagem" src="{{ MarcaFicha::url('images/ficha/final.webp') }}?v={{ filemtime(public_path('images/ficha/final.webp')) }}" alt="" width="400" height="300" loading="lazy">
             <div class="fi-final__texto">
                 <h2 id="titulo-final">Antes da chave, a <span class="fi-final__palavra"><span class="fi-sr">ficha</span>@include('ficha.partials.logo-palavra')</span>.</h2>
                 @if ($venda)
