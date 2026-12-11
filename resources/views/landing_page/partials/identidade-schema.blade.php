@@ -15,8 +15,7 @@
     'areaServed' => ['@type' => 'Country', 'name' => 'Brasil'],
     'knowsAbout' => [
         'Consultas em fontes oficiais', 'Monitoramento de CNPJ e CPF', 'Monitoramento processual',
-        'Certidões', 'Due diligence', 'SPED', 'EFD ICMS/IPI', 'EFD PIS/COFINS',
-        'BI fiscal', 'Reforma tributária', 'Matrícula de imóveis',
+        'Certidões', 'Due diligence', 'Matrícula de imóveis',
         'Investigação de CPF e CNPJ', 'Cálculos judiciais e processuais', 'Relatórios e dossiês',
         'Organização do escritório de advocacia', 'Tarefas e revisão de entregas', 'Chat da equipe',
     ],

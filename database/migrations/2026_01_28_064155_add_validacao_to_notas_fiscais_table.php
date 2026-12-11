@@ -12,13 +12,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('notas_fiscais', function (Blueprint $table) {
-            // JSONB field for storing validation results from VCI (Validacao Contabil Inteligente)
-            $table->jsonb('validacao')->nullable()->after('payload');
-        });
-
-        // Create partial index for querying validated notes (PostgreSQL)
-        DB::statement('CREATE INDEX idx_notas_fiscais_validadas ON notas_fiscais (id) WHERE validacao IS NOT NULL');
+        // Área fiscal apagada em 10/12/2026: esta migration criava/alterava tabela fiscal e virou
+        // vazia para o histórico de `migrations` da produção continuar batendo. Dados em backup.
     }
 
     /**
@@ -26,10 +21,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        DB::statement('DROP INDEX IF EXISTS idx_notas_fiscais_validadas');
-
-        Schema::table('notas_fiscais', function (Blueprint $table) {
-            $table->dropColumn('validacao');
-        });
+        // Área fiscal apagada em 10/12/2026: esta migration criava/alterava tabela fiscal e virou
+        // vazia para o histórico de `migrations` da produção continuar batendo. Dados em backup.
     }
 };

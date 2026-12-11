@@ -52,7 +52,7 @@ foreach ([
     'calculadoras' => '/advocacia',
     'monitoramento' => '/advocacia',
     'escritorio' => '/advocacia',
-    'fiscal' => '/solucoes/contadores',
+    'fiscal' => '/',
 ] as $ferramentaAntiga => $destino) {
     Route::redirect('/solucoes/'.$ferramentaAntiga, $destino, 301);
 }
@@ -70,7 +70,7 @@ Route::get('/solucoes/{ferramenta}', [LandingPageController::class, 'ferramenta'
 
 // Páginas por público (09/12/2026): endereço curto na raiz, um molde só, restrito aos quatro slugs de
 // `PaginasPublico` para que qualquer outro caminho continue 404. As páginas antigas de advogados e
-// imobiliárias passam para as novas; a de contadores segue no ar, fora da vitrine.
+// imobiliárias passam para as novas.
 Route::redirect('/solucoes/advogados', '/advocacia', 301);
 Route::redirect('/solucoes/imobiliarias', '/imobiliarias', 301);
 Route::get('/{publico}', [LandingPageController::class, 'publico'])
@@ -78,12 +78,8 @@ Route::get('/{publico}', [LandingPageController::class, 'publico'])
     ->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class)
     ->name('publico');
 
-// Páginas por vertical. O slug é restrito ao catálogo em `VerticaisSolucoes` para que
-// `/solucoes/qualquer-coisa` seja 404 de rota, e não uma view faltando descoberta em runtime.
-Route::get('/solucoes/{vertical}', [LandingPageController::class, 'solucaoVertical'])
-    ->whereIn('vertical', \App\Support\Landing\VerticaisSolucoes::SLUGS)
-    ->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class)
-    ->name('solucoes.vertical');
+// A página de contadores vendia a área fiscal, apagada em 10/12/2026.
+Route::redirect('/solucoes/contadores', '/', 301);
 Route::get('/precos', [LandingPageController::class, 'precos'])->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class)->name('precos');
 
 // Consulta pública — ferramenta aberta (sem login, sem saldo) sobre a mesma minhareceita.org que

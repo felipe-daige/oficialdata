@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Landing;
 
 use App\Http\Controllers\Controller;
-use App\Support\Landing\VerticaisSolucoes;
 use App\Support\Marca;
 use Illuminate\Support\Facades\Cache;
 
@@ -69,13 +68,6 @@ class SitemapController extends Controller
                     $this->lastmodFor('../app/Support/Landing/PaginasPublico.php'),
                 ),
             ], \App\Support\Landing\PaginasPublico::SLUGS),
-            // Vertical que segue no ar fora da vitrine (contadores). A lista vem de VerticaisSolucoes.
-            ...array_map(fn (string $slug) => [
-                'loc' => '/solucoes/'.$slug,
-                'priority' => '0.9',
-                'changefreq' => 'monthly',
-                'lastmod' => $this->lastmodFor('views/landing_page/solucoes/'.$slug.'.blade.php'),
-            ], VerticaisSolucoes::SLUGS),
             // A vitrine do cartório é a única página de ferramenta no ar (as outras viraram 301 em 10/12/2026).
             [
                 'loc' => '/solucoes/imoveis',

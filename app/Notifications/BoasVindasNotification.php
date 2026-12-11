@@ -103,8 +103,8 @@ class BoasVindasNotification extends Notification implements ShouldQueue
             ],
             'contador' => [
                 ['Consulte um CNPJ', 'Um cliente ou fornecedor. Sai o Score de Risco com certidões, situação cadastral e regime tributário.'],
-                ['Importe um SPED (EFD) ou XML', 'O BI Fiscal abre com faturamento, carga tributária e as divergências entre o que foi apurado e o que foi escriturado.'],
-                ['Confira as notas na SEFAZ e ligue o monitoramento', 'O Clearance compara o que foi declarado com o que a SEFAZ tem, e seus CNPJs críticos passam a ser reconsultados sozinhos.'],
+                ['Tire as certidões do cliente', 'Federal, estadual, municipal, FGTS e CNDT no mesmo pedido, com o PDF guardado em Arquivos.'],
+                ['Ligue o monitoramento', 'Os CNPJs críticos da carteira passam a ser reconsultados sozinhos, e o vencimento de certidão chega como aviso.'],
             ],
             'empresa' => [
                 ['Veja a regularidade da sua própria empresa', 'Em Consultas. Certidões federais, estadual, municipal, FGTS e CNDT no mesmo lote, é o pacote que licitação pede.'],
@@ -125,7 +125,7 @@ class BoasVindasNotification extends Notification implements ShouldQueue
         $links = match ((string) ($notifiable->persona ?? '')) {
             'advogado' => [['Processos', '/app/processos'], ['Consultas', '/app/consultas'], ['Investigação', '/app/investigacao'], ['Prazos', '/app/prazos']],
             'imobiliaria' => [['Consultas e matrículas', '/app/consultas'], ['Processos', '/app/processos'], ['Prazos', '/app/prazos']],
-            'contador' => [['Consultas', '/app/consultas'], ['Importar SPED', '/app/importacao/efd'], ['Clearance', '/app/clearance/buscar'], ['BI Fiscal', '/app/bi/dashboard']],
+            'contador' => [['Consultas', '/app/consultas'], ['Histórico', '/app/consulta/historico'], ['Clientes', '/app/clientes']],
             'empresa' => [['Consultas', '/app/consultas'], ['Processos', '/app/processos'], ['Investigação', '/app/investigacao']],
             default => [['Consultas', '/app/consultas'], ['Processos', '/app/processos'], ['Investigação', '/app/investigacao']],
         };

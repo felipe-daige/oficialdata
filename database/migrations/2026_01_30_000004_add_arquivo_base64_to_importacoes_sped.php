@@ -11,9 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('efd_importacoes', function (Blueprint $table) {
-            $table->text('arquivo_base64')->nullable()->after('filename');
-        });
+        // Área fiscal apagada em 10/12/2026: esta migration criava/alterava tabela fiscal e virou
+        // vazia para o histórico de `migrations` da produção continuar batendo. Dados em backup.
     }
 
     /**
@@ -21,8 +20,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('efd_importacoes', function (Blueprint $table) {
-            $table->dropColumn('arquivo_base64');
-        });
+        // Área fiscal apagada em 10/12/2026: esta migration criava/alterava tabela fiscal e virou
+        // vazia para o histórico de `migrations` da produção continuar batendo. Dados em backup.
     }
 };

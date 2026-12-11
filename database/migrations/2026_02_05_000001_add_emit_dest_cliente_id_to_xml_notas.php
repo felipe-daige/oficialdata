@@ -9,41 +9,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('xml_notas', function (Blueprint $table) {
-            $table->foreignId('emit_cliente_id')
-                ->nullable()
-                ->after('emit_participante_id')
-                ->constrained('clientes')
-                ->nullOnDelete();
-
-            $table->foreignId('dest_cliente_id')
-                ->nullable()
-                ->after('dest_participante_id')
-                ->constrained('clientes')
-                ->nullOnDelete();
-        });
-
-        // Backfill from participantes.cliente_id
-        DB::statement('
-            UPDATE xml_notas SET emit_cliente_id = p.cliente_id
-            FROM participantes p
-            WHERE xml_notas.emit_participante_id = p.id
-              AND p.cliente_id IS NOT NULL
-        ');
-
-        DB::statement('
-            UPDATE xml_notas SET dest_cliente_id = p.cliente_id
-            FROM participantes p
-            WHERE xml_notas.dest_participante_id = p.id
-              AND p.cliente_id IS NOT NULL
-        ');
+        // Área fiscal apagada em 10/12/2026: esta migration criava/alterava tabela fiscal e virou
+        // vazia para o histórico de `migrations` da produção continuar batendo. Dados em backup.
     }
 
     public function down(): void
     {
-        Schema::table('xml_notas', function (Blueprint $table) {
-            $table->dropConstrainedForeignId('emit_cliente_id');
-            $table->dropConstrainedForeignId('dest_cliente_id');
-        });
+        // Área fiscal apagada em 10/12/2026: esta migration criava/alterava tabela fiscal e virou
+        // vazia para o histórico de `migrations` da produção continuar batendo. Dados em backup.
     }
 };

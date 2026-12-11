@@ -2,7 +2,6 @@
 @php
     $comFiscal = $comFiscal ?? true;
     $ehCpf = $d['is_cpf'] ?? false;
-    $fiscal = $d['fiscal_resumo'] ?? null;
 @endphp
 {{-- O primeiro documento segue o alcance da pesquisa na mesma folha; os demais abrem folha própria. --}}
 <div style="page-break-before: {{ ($primeiro ?? false) ? 'auto' : 'always' }};">
@@ -111,72 +110,6 @@
         {{-- Parecer: resumoTextual() já lê os blocos com badge de QUALQUER fonte consultada
              (fiscal, judicial, imobiliária) — vale pras três verticais. --}}
 
-        {{-- Panorama fiscal — só no modelo com bloco fiscal (contador): advogado/imobiliária
-             nunca têm acervo EFD desse CNPJ, e a seção só serviria pra dizer "sem movimentação". --}}
-        @if($comFiscal && !empty($fiscal))
-            @include('reports.consulta-lote._movimentacao', ['fiscal' => $fiscal])
-
-            @if(!empty($fiscal['credito_reforma']))
-                @include('reports.consulta-lote._credito-reforma', ['cr' => $fiscal['credito_reforma'], 'base' => (float) ($fiscal['total_comprado'] ?? 0)])
-            @endif
-
-            @include('reports.consulta-lote._lista', [
-                'titulo' => 'Top produtos',
-                'cabecalho' => ['Descrição', 'Valor', 'Qtd'], 'aligns' => ['left', 'right', 'right'],
-                'linhas' => collect($fiscal['top_produtos'] ?? [])->take(10)->map(fn ($p) => [
-                    $p['descricao'] ?? $p['cod_item'] ?? '-',
-                    'R$ '.number_format((float) ($p['valor'] ?? 0), 2, ',', '.'),
-                    (string) (int) ($p['qtd'] ?? 0),
-                ])->all(),
-                'vazio' => 'Sem produtos no acervo.',
-            ])
-
-            @include('reports.consulta-lote._lista', [
-                'titulo' => 'Top CFOPs',
-                'cabecalho' => ['CFOP', 'Descrição', 'Valor', 'Qtd'], 'aligns' => ['left', 'left', 'right', 'right'],
-                'linhas' => collect($fiscal['top_cfops'] ?? [])->take(10)->map(fn ($c) => [
-                    (string) ($c['cfop'] ?? '-'),
-                    $c['descricao'] ?? '',
-                    'R$ '.number_format((float) ($c['valor'] ?? 0), 2, ',', '.'),
-                    (string) (int) ($c['qtd'] ?? 0),
-                ])->all(),
-                'vazio' => 'Sem CFOPs no acervo.',
-            ])
-
-            @include('reports.consulta-lote._lista', [
-                'titulo' => 'Top notas, entradas',
-                'cabecalho' => ['Nota', 'CFOP', 'Data', 'Valor'], 'aligns' => ['left', 'left', 'left', 'right'],
-                'linhas' => collect($fiscal['top_notas_entrada'] ?? [])->take(10)->map(fn ($n) => [
-                    ($n['numero'] ?? '-').(!empty($n['serie']) ? '/'.$n['serie'] : ''),
-                    (string) ($n['cfop'] ?? '-'),
-                    $n['data'] ? \Carbon\Carbon::parse($n['data'])->format('d/m/Y') : '-',
-                    'R$ '.number_format((float) ($n['valor'] ?? 0), 2, ',', '.'),
-                ])->all(),
-                'vazio' => 'Sem entradas.',
-            ])
-
-            @include('reports.consulta-lote._lista', [
-                'titulo' => 'Top notas, saídas',
-                'cabecalho' => ['Nota', 'CFOP', 'Data', 'Valor'], 'aligns' => ['left', 'left', 'left', 'right'],
-                'linhas' => collect($fiscal['top_notas_saida'] ?? [])->take(10)->map(fn ($n) => [
-                    ($n['numero'] ?? '-').(!empty($n['serie']) ? '/'.$n['serie'] : ''),
-                    (string) ($n['cfop'] ?? '-'),
-                    $n['data'] ? \Carbon\Carbon::parse($n['data'])->format('d/m/Y') : '-',
-                    'R$ '.number_format((float) ($n['valor'] ?? 0), 2, ',', '.'),
-                ])->all(),
-                'vazio' => 'Sem saídas.',
-            ])
-
-            @include('reports.consulta-lote._lista', [
-                'titulo' => $fiscal['relacionamentos_titulo'] ?? 'Por empresa',
-                'cabecalho' => ['Empresa', 'Papel', 'Valor'], 'aligns' => ['left', 'left', 'right'],
-                'linhas' => collect($fiscal['relacionamentos'] ?? [])->take(10)->map(fn ($r) => [
-                    $r['nome'] ?? $r['empresa_nome'] ?? '-',
-                    ucfirst((string) ($r['papel'] ?? '-')),
-                    'R$ '.number_format((float) ($r['valor_entrada'] ?? 0) + (float) ($r['valor_saida'] ?? 0), 2, ',', '.'),
-                ])->all(),
-                'vazio' => 'Sem contrapartes.',
-            ])
-        @endif
+        
     @endif
 </div>

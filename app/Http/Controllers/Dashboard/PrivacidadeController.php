@@ -7,11 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Models\ConsentLog;
 use App\Models\ConsultaLote;
-use App\Models\EfdImportacao;
 use App\Models\Participante;
 use App\Models\SaldoTransacao;
 use App\Models\User;
-use App\Models\XmlImportacao;
 use App\Services\Lgpd\ConsentLogService;
 use App\Support\CsvExport;
 use App\Support\PdfReport;
@@ -427,8 +425,6 @@ class PrivacidadeController extends Controller
         return [
             'clientes' => Cliente::where('user_id', $userId)->count(),
             'participantes' => Participante::where('user_id', $userId)->count(),
-            'importacoes_efd' => EfdImportacao::where('user_id', $userId)->count(),
-            'importacoes_xml' => XmlImportacao::where('user_id', $userId)->count(),
             'consultas_lotes' => ConsultaLote::where('user_id', $userId)->count(),
         ];
     }

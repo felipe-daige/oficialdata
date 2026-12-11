@@ -78,19 +78,13 @@ Condições: {{ $ferramenta['nota'] }}
 @endforeach
 ## Capacidades técnicas
 
-- **Escrituração fiscal**: importação de EFD ICMS/IPI (blocos C, D, E, H) e EFD Contribuições
-  (blocos A, M, F), notas, itens, apuração de ICMS e PIS/COFINS, retenções na fonte e inventário.
-- **Importação de XML**: NF-e, NFS-e e CT-e, com acervo próprio e cruzamento contra o declarado no SPED.
-- **Clearance de documentos fiscais**: conferência de documentos importados, conforme a modalidade disponível. A busca avulsa por chave tem disponibilidade própria; confira [Preços]({{ $base }}/precos) antes de considerar essa funcionalidade disponível.
 - **Consulta e monitoramento de CNPJ**: situação cadastral, regime tributário, Simples Nacional,
   CND federal/estadual/municipal, CRF do FGTS, CNDT e SINTEGRA.
-- **Score de risco fiscal** por CNPJ, derivado das consultas efetivamente executadas.
+- **Score de risco** por CNPJ, derivado das consultas efetivamente executadas.
 - **Monitoramento processual**: descoberta de processos por CPF/CNPJ, acompanhamento de
   movimentações, agenda de prazos com feed `.ics` assinável e cálculo de atualização de débito judicial.
 - **Certidões e due diligence**: certidões judiciais, protestos, sanções e consulta de matrícula de
   imóvel, com controle de validade e re-emissão.
-- **BI fiscal**: cruzamento apuração × notas, ranking de participantes, análise por CFOP, catálogo
-  de itens e fechamento mensal.
 
 ## Busca, acompanhamento e vigilância de processos
 
