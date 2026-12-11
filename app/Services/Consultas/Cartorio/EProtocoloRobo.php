@@ -59,7 +59,7 @@ class EProtocoloRobo
         }
         $valor = round((float) ($p->alvo_contexto['cotacao']['valor'] ?? 0), 2);
         $chave = (string) $p->correlacao['chave_idempotencia'];
-        if (($motivo = app(CaixaOnr::class)->motivoSemCaixa($valor)) !== null) {
+        if (($motivo = CaixaOnr::recusar($valor, 'e-Protocolo')) !== null) {
             $this->recusar($p, 'caixa do ONR: '.$motivo);
 
             return;

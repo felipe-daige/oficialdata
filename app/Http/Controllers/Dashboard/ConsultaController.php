@@ -1749,8 +1749,9 @@ class ConsultaController extends Controller
         // Caixa do ONR abaixo do emolumento: a tela recusa ANTES do clique, com a mesma frase do
         // gate do servidor (`CaixaOnr`). `bloqueado` é o que faz o JS travar o botão — sem ele o
         // aviso seria só mais uma linha âmbar ao lado de um botão que continua clicável.
-        $semCaixa = app(\App\Services\Consultas\Cartorio\CaixaOnr::class)
-            ->motivoSemCaixa(isset($detalhe['emolumento']) ? (float) $detalhe['emolumento'] : null);
+        // Produto que espera o crédito (10/12/2026, EsperaCaixaOnr) não trava o botão.
+        $semCaixa = \App\Services\Consultas\Cartorio\EsperaCaixaOnr::cobre($chaveFonte) ? null
+            : \App\Services\Consultas\Cartorio\CaixaOnr::recusar(isset($detalhe['emolumento']) ? (float) $detalhe['emolumento'] : null, $ehCertidao ? 'certidão de inteiro teor' : 'visualização de matrícula');
 
         if ($semCaixa !== null) {
             return response()->json([
