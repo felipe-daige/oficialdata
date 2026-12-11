@@ -45,7 +45,7 @@
         <button type="button" class="assistente__anteriores" data-anteriores hidden>Carregar mensagens anteriores</button>
         <div class="assistente__intro" data-intro @if(! empty($mensagens)) hidden @endif>
             <h2 class="assistente__intro-titulo">Sou a Clara. Como posso ajudar?</h2>
-            <p>Posso consultar seu acervo, apontar quais processos se movimentaram nos últimos dias e preparar cálculos de atualização, cumprimento de sentença, custo de processo e regimes tributários. Para salvar um cálculo, você revisa a memória e confirma.</p>
+            <p>Posso consultar seu acervo, apontar quais processos se movimentaram nos últimos dias e preparar cálculos de atualização, cumprimento de sentença e custo de processo. Para salvar um cálculo, você revisa a memória e confirma.</p>
             <p>Também consulto fontes oficiais daqui mesmo: diga o que quer e sobre quem; se faltar CPF/CNPJ, placa, matrícula ou outro dado, eu pergunto. Você vê o preço e confirma antes de qualquer cobrança. Contratação de monitoramento continua na tela própria.</p>
             {{-- Aviso de tratamento (LGPD): quem processa o texto e quem pode ler. Dito ANTES do 1º envio, não só na política. --}}
             <p class="assistente__privacidade" data-aviso-ia>Suas mensagens são enviadas à OpenAI só para gerar a resposta e não são usadas para treinar modelos. A conversa fica guardada na sua conta; a equipe da OficialData pode lê-la para corrigir erros, e cada leitura fica registrada. Não envie senhas nem dados de saúde.</p>

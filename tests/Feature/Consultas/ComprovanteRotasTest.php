@@ -2,7 +2,6 @@
 
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
-use App\Models\NfeConsulta;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -187,25 +186,4 @@ it('arquivo local ausente redireciona para a URL original da certidão', functio
     $this->actingAs($dono)
         ->get(route('app.consulta.comprovante', [$resultado, 'cnd_federal']))
         ->assertRedirect($original);
-});
-
-it('serve comprovante DF-e apenas ao dono', function () {
-    $dono = User::factory()->create();
-    $intruso = User::factory()->create();
-    $path = "comprovantes/{$dono->id}/2026/07/nfe.pdf";
-    Storage::disk('local')->put($path, '%PDF');
-    $snapshot = NfeConsulta::create([
-        'user_id' => $dono->id,
-        'chave_acesso' => str_repeat('1', 44),
-        'tipo_documento' => 'NFE',
-        'status' => 'AUTORIZADA',
-        'url_html' => 'https://origem.example/nfe.html',
-        'payload' => ['comprovantes_arquivos' => ['html' => $path]],
-    ]);
-    $url = route('app.clearance.comprovante', ['nfe', $snapshot->id, 'html']);
-
-    $this->actingAs($dono)->get($url)
-        ->assertOk()
-        ->assertDownload("comprovante-nfe-{$snapshot->id}-html.pdf");
-    $this->actingAs($intruso)->get($url)->assertNotFound();
 });

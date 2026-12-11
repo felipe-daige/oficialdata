@@ -85,9 +85,6 @@
         <link rel="stylesheet" href="{{ asset('css/home-topo.css') }}?v={{ filemtime(public_path('css/home-topo.css')) }}">
         <link rel="stylesheet" href="{{ asset('css/home-planos.css') }}?v={{ filemtime(public_path('css/home-planos.css')) }}">
     @endif
-    @if(($initialView ?? '') === 'paginas.inicio')
-        <script src="{{ asset('js/regimes-tributarios.js') }}?v={{ filemtime(public_path('js/regimes-tributarios.js')) }}" defer></script>
-    @endif
     @if(($initialView ?? '') === 'paginas.publico')
         <link rel="stylesheet" href="{{ asset('css/publico.css') }}?v={{ filemtime(public_path('css/publico.css')) }}">
     @endif

@@ -82,7 +82,6 @@ Schedule::command('provedores:fechar-pos-pago')->dailyAt('09:10')->timezone('Ame
 // semana passada na segunda às 8h05, comparada com a anterior. Ver `ResumoOperacao`.
 Schedule::command('resumo:operacao diario --enviar')->dailyAt('08:00')->timezone('America/Sao_Paulo')->withoutOverlapping();
 Schedule::command('resumo:operacao semanal --enviar')->weeklyOn(1, '08:05')->timezone('America/Sao_Paulo')->withoutOverlapping();
-Schedule::command('importacao:expirar-travadas')->everyMinute();
 // 🔴 `withoutOverlapping()` SEM argumento trava por 1440 min. A trava mora no banco (cache
 // driver `database`) e o processo que morre — worker reciclado, container reiniciado, OOM — a
 // deixa para trás: o comando some do agendador por 24 h e ninguém é avisado. Aconteceu em

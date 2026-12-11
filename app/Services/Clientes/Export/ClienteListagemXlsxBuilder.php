@@ -23,7 +23,7 @@ final class ClienteListagemXlsxBuilder
     ];
 
     /**
-     * @param  array{clientes:array<int,array<string,mixed>>,total:int,total_movimentado:float,gerado_em:string}  $dados
+     * @param  array{clientes:array<int,array<string,mixed>>,total:int,gerado_em:string}  $dados
      */
     public function gerarArquivo(array $dados, string $path): void
     {
@@ -32,10 +32,10 @@ final class ClienteListagemXlsxBuilder
         $xlsx = XlsxReport::paraArquivo($path);
 
         $xlsx->addSheet('Clientes')
-            ->larguras(38, 20, 8, 6, 16, 20, 18, 16, 14)
+            ->larguras(38, 20, 8, 6, 16, 20, 16, 14)
             ->tituloMarca(ReportTheme::brandName().', Carteira de Clientes')
             ->subtitulo('Gerado em '.$dados['gerado_em'].' · '.$total.' '.($total === 1 ? 'cliente' : 'clientes'))
-            ->header(['Cliente', 'Documento', 'Tipo', 'UF', 'Situação', 'Regime', 'Movimentado', 'Regularidade', 'Últ. consulta']);
+            ->header(['Cliente', 'Documento', 'Tipo', 'UF', 'Situação', 'Regime', 'Regularidade', 'Últ. consulta']);
 
         foreach ($dados['clientes'] as $c) {
             $xlsx->linha(
@@ -46,25 +46,18 @@ final class ClienteListagemXlsxBuilder
                     $c['uf'],
                     $c['situacao'],
                     $c['regime'],
-                    (float) $c['movimentado'],
                     $c['regularidade'],
                     $c['ultima_consulta'] ?? '',
                 ],
-                [7 => self::REG_HEX[$c['regularidade_classe']] ?? ReportTheme::NEUTRO],
-                [6 => XlsxReport::FMT_BRL],
+                [6 => self::REG_HEX[$c['regularidade_classe']] ?? ReportTheme::NEUTRO],
             );
         }
-
-        $xlsx->totais(
-            ['Total', '', '', '', '', '', (float) $dados['total_movimentado'], '', ''],
-            [6 => XlsxReport::FMT_BRL],
-        );
 
         $xlsx->fechar();
     }
 
     /**
-     * @param  array{clientes:array<int,array<string,mixed>>,total:int,total_movimentado:float,gerado_em:string}  $dados
+     * @param  array{clientes:array<int,array<string,mixed>>,total:int,gerado_em:string}  $dados
      */
     public function download(array $dados, string $filename): BinaryFileResponse
     {

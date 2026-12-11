@@ -90,9 +90,6 @@
             'ocultarComprovantes' => false, 'mesaEditorial' => true, 'cabecalho' => [],
             'renovacao' => $renovacao ?? [],
         ])
-        @if(!empty($resultado['fiscal_resumo']))
-            @include('autenticado.consulta.partials.relacionamento-fiscal', ['fiscal' => $resultado['fiscal_resumo']])
-        @endif
     </div>
     @if(($exibirStatusResultado ?? true) && !empty($resultado['colaboracao_resultado_id']) && isset($accountContext) && $accountContext->permits('tarefas'))
         <details class="consulta-ficha__apoio"><summary>Organizar este alvo com a equipe</summary><x-colaboracao-acoes tipo="resultado" :id="$resultado['colaboracao_resultado_id']" /></details>

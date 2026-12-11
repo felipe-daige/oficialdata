@@ -66,7 +66,7 @@
                 @foreach([
                     'Dimensionar saldo e assinatura para o seu volume de consultas.',
                     'Saber se a fonte que você precisa está no catálogo, e quanto custa a chamada.',
-                    'Entender SPED, monitoramento processual, clearance e compliance na sua rotina.',
+                    'Entender investigação, monitoramento processual e compliance na sua rotina.',
                 ] as $motivo)
                     <li style="display: flex; gap: 12px; color: var(--od-ink); font-size: 16px; line-height: 1.6">
                         <span aria-hidden="true" style="flex-shrink: 0; color: var(--od-success); font-weight: 700">→</span>

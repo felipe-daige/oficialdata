@@ -15,7 +15,6 @@ it('lista usuários com contagens derivadas e busca', function () {
     User::factory()->create(['name' => 'Beta', 'email' => 'beta@x.com']);
 
     DB::table('consulta_lotes')->insert(['user_id' => $a->id, 'status' => 'finalizado', 'total_participantes' => 1, 'creditos_cobrados' => 1, 'tab_id' => 't', 'created_at' => now(), 'updated_at' => now()]);
-    DB::table('efd_importacoes')->insert(['user_id' => $a->id, 'tipo_efd' => 'EFD ICMS/IPI', 'filename' => 'f', 'status' => 'concluido', 'iniciado_em' => now(), 'created_at' => now(), 'updated_at' => now()]);
 
     $svc = app(AdminUsuariosService::class);
 
@@ -23,7 +22,6 @@ it('lista usuários com contagens derivadas e busca', function () {
     expect($todos->total())->toBe(2);
     $alpha = collect($todos->items())->firstWhere('id', $a->id);
     expect((int) $alpha->qtd_consultas)->toBe(1);
-    expect((int) $alpha->qtd_importacoes)->toBe(1);
 
     $busca = $svc->lista(['q' => 'AlphaCorp'], 20, 1);
     expect($busca->total())->toBe(1);
@@ -69,30 +67,6 @@ it('detalhe consolida conta, financeiro e uso do usuário', function () {
         'created_at' => now(),
         'updated_at' => now(),
     ]);
-    DB::table('efd_importacoes')->insert([
-        'user_id' => $u->id,
-        'tipo_efd' => 'EFD ICMS/IPI',
-        'filename' => 'efd.txt',
-        'status' => 'erro',
-        'iniciado_em' => now(),
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-    DB::table('xml_importacoes')->insert([
-        'user_id' => $u->id,
-        'tipo_documento' => 'NFE',
-        'filename' => 'nota.xml',
-        'status' => 'concluido',
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-    DB::table('nfe_consultas')->insert([
-        'user_id' => $u->id,
-        'chave_acesso' => str_repeat('1', 44),
-        'status' => 'autorizada',
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
     DB::table('credit_transactions')->insert([
         ['user_id' => $u->id, 'amount' => 30, 'balance_after' => 55, 'type' => 'purchase', 'description' => 'compra', 'created_at' => now(), 'updated_at' => now()],
         ['user_id' => $u->id, 'amount' => -5, 'balance_after' => 50, 'type' => 'consulta_lote', 'description' => 'uso', 'created_at' => now(), 'updated_at' => now()],
@@ -117,8 +91,6 @@ it('detalhe consolida conta, financeiro e uso do usuário', function () {
     expect($detalhe['uso']['clientes_total'])->toBe(1);
     expect($detalhe['uso']['participantes_total'])->toBe(1);
     expect($detalhe['uso']['consultas_por_status']['concluido'])->toBe(1);
-    expect($detalhe['uso']['importacoes_por_status'])->toMatchArray(['concluido' => 1, 'erro' => 1]);
-    expect($detalhe['uso']['clearance_por_status']['autorizada'])->toBe(1);
 });
 
 it('ultimaSessao retorna a sessão mais recente do usuário', function () {

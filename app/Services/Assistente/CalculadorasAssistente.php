@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 class CalculadorasAssistente
 {
     public const TIPOS = ['atualizacao' => 'Atualizar um valor', 'sentenca' => 'Cumprimento de sentença',
-        'custo' => 'Custo de processo', 'tributario' => 'Regimes tributários'];
+        'custo' => 'Custo de processo'];
 
     public function ler(AssistenteConversa $conversa, string $tipo): array
     {
@@ -64,7 +64,6 @@ class CalculadorasAssistente
             // Lista fechada: a IA não escolhe dono, id salvo, revisão ou destino de execução.
             $campos = match ($tipo) {
                 'custo' => ['titulo', 'duracao_meses', 'dias_uteis_mes', 'semanas_mes', 'itens'],
-                'tributario' => ['ativ', 'ano', 'fat', 'luc', 'folha', 'comp', 'aloc', 'cbs', 'ibs', 'enc', 'cpp4', 'fSocioPJ', 'fExt', 'fGrupo', 'fDeb', 'fVed', 'fFin', 'fLExt', 'fBen'],
                 default => ['valor_cents', 'data_base', 'data_calculo', 'indice', 'juros', 'data_juros', 'juros_taxa_mensal', 'pagamento', 'quantidade_parcelas', 'primeiro_vencimento', 'vencimentos', 'personalizar_vencimentos', 'reu', 'verbas', 'sentenca_fixou', 'virada_legal', 'intimado_523', 'data_intimacao', 'sucumbencia', 'sucumbencia_pct', 'sucumbencia_fixo_cents', 'custas_base_523'],
             };
             $dados = array_intersect_key($dados, array_flip($campos));

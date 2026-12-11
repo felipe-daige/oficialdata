@@ -8,7 +8,7 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 // Cliente logado não vê o marketing: fica na plataforma (Felipe, 10/12/2026).
 
-const LFP_MARKETING_OFICIALDATA = ['/', '/sobre', '/precos', '/advocacia', '/imobiliarias', '/credito-e-cobranca', '/empresas', '/solucoes/imoveis', '/solucoes/contadores'];
+const LFP_MARKETING_OFICIALDATA = ['/', '/sobre', '/precos', '/advocacia', '/imobiliarias', '/credito-e-cobranca', '/empresas', '/solucoes/imoveis'];
 const LFP_FICHA = 'https://fichadoimovel.com.br';
 
 it('visitante vê as páginas de marketing da OficialData', function () {

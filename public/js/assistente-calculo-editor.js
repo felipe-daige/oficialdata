@@ -93,7 +93,6 @@
     // A implementação oficial de Downloads é compartilhada com o app, sem carregar o SPA.
     document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('[data-acao="salvar"]').forEach(b => { b.textContent = 'Confirmar e salvar'; });
-        if (config.tipo === 'tributario') status('Simulação: o preenchimento fica na conversa; não salva na lista de cálculos nem exporta.');
     });
     window.addEventListener('pagehide', () => { temaObserver.disconnect(); if (alterado) guardar().catch(() => {}); });
 })();

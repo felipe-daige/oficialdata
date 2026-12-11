@@ -2,8 +2,6 @@
 
 use App\Models\Alerta;
 use App\Models\Cliente;
-use App\Models\EfdImportacao;
-use App\Models\EfdNota;
 use App\Models\Participante;
 use App\Models\User;
 use App\Services\AlertaCentralService;
@@ -21,69 +19,6 @@ beforeEach(function () {
 afterEach(function () {
     Alerta::where('user_id', $this->user->id)->delete();
     $this->user->forceDelete();
-});
-
-it('recalcular cria alertas de notas duplicadas', function () {
-    $cliente = Cliente::create([
-        'user_id' => $this->user->id,
-        'documento' => '11222333000181',
-        'razao_social' => 'Teste Ltda',
-        'is_empresa_propria' => true,
-    ]);
-
-    $importacao = EfdImportacao::create([
-        'user_id' => $this->user->id,
-        'cliente_id' => $cliente->id,
-        'tipo_efd' => 'EFD ICMS/IPI',
-        'status' => 'concluido',
-    ]);
-
-    $participante = Participante::create([
-        'cliente_id' => donoTeste($this->user->id),
-        'user_id' => $this->user->id,
-        'documento' => '12345678000190',
-        'razao_social' => 'Fornecedor Teste',
-    ]);
-
-    // Criar 2 notas duplicadas (mesmo numero, serie, participante, modelo)
-    EfdNota::create([
-        'user_id' => $this->user->id,
-        'cliente_id' => $cliente->id,
-        'importacao_id' => $importacao->id,
-        'participante_id' => $participante->id,
-        'numero' => 1234,
-        'serie' => '1',
-        'modelo' => '55',
-        'data_emissao' => '2026-01-15',
-        'tipo_operacao' => 'entrada',
-        'valor_total' => 1000.00,
-    ]);
-
-    EfdNota::create([
-        'user_id' => $this->user->id,
-        'cliente_id' => $cliente->id,
-        'importacao_id' => $importacao->id,
-        'participante_id' => $participante->id,
-        'numero' => 1234,
-        'serie' => '1',
-        'modelo' => '55',
-        'data_emissao' => '2026-01-16',
-        'tipo_operacao' => 'entrada',
-        'valor_total' => 1000.00,
-    ]);
-
-    $resultado = $this->service->recalcular($this->user->id);
-
-    expect($resultado['novos'])->toBeGreaterThan(0);
-
-    $alerta = Alerta::where('user_id', $this->user->id)
-        ->where('tipo', 'notas_duplicadas')
-        ->first();
-
-    expect($alerta)->not->toBeNull();
-    expect($alerta->severidade)->toBe('alta');
-    expect($alerta->categoria)->toBe('notas_fiscais');
-    expect($alerta->status)->toBe('ativo');
 });
 
 it('hash evita alertas duplicados ao recalcular duas vezes', function () {
@@ -139,101 +74,6 @@ it('preserva status manual ao recalcular', function () {
 
     $alerta->refresh();
     expect($alerta->status)->toBe('ignorado');
-});
-
-it('compliance detector encontra participantes com situacao irregular', function () {
-    $cliente = Cliente::create([
-        'user_id' => $this->user->id,
-        'documento' => '22333444000199',
-        'razao_social' => 'Teste Ltda',
-        'is_empresa_propria' => true,
-    ]);
-
-    $importacao = EfdImportacao::create([
-        'user_id' => $this->user->id,
-        'cliente_id' => $cliente->id,
-        'tipo_efd' => 'EFD ICMS/IPI',
-        'status' => 'concluido',
-    ]);
-
-    $participante = Participante::create([
-        'cliente_id' => donoTeste($this->user->id),
-        'user_id' => $this->user->id,
-        'documento' => '99887766000155',
-        'razao_social' => 'Empresa Irregular',
-        'situacao_cadastral' => 'CANCELADA',
-    ]);
-
-    EfdNota::create([
-        'user_id' => $this->user->id,
-        'cliente_id' => $cliente->id,
-        'importacao_id' => $importacao->id,
-        'participante_id' => $participante->id,
-        'numero' => 9999,
-        'serie' => '1',
-        'modelo' => '55',
-        'data_emissao' => '2026-01-15',
-        'tipo_operacao' => 'entrada',
-        'valor_total' => 500.00,
-    ]);
-
-    $this->service->recalcular($this->user->id);
-
-    $alerta = Alerta::where('user_id', $this->user->id)
-        ->where('tipo', 'situacao_irregular')
-        ->first();
-
-    expect($alerta)->not->toBeNull();
-    expect($alerta->severidade)->toBe('alta');
-    expect($alerta->categoria)->toBe('compliance');
-    expect($alerta->participante_id)->toBe($participante->id);
-});
-
-it('não cria alertas de compliance para participante com CPF (não consultável)', function () {
-    $cliente = Cliente::create([
-        'user_id' => $this->user->id,
-        'documento' => '22333444000199',
-        'razao_social' => 'Teste Ltda',
-        'is_empresa_propria' => true,
-    ]);
-
-    $importacao = EfdImportacao::create([
-        'user_id' => $this->user->id,
-        'cliente_id' => $cliente->id,
-        'tipo_efd' => 'EFD ICMS/IPI',
-        'status' => 'concluido',
-    ]);
-
-    // Participante pessoa física (CPF, 11 dígitos) irregular e nunca consultado.
-    $pf = Participante::create([
-        'user_id' => $this->user->id,
-        'cliente_id' => $cliente->id,
-        'documento' => '12345678901',
-        'razao_social' => 'Pessoa Fisica',
-        'situacao_cadastral' => 'CANCELADA',
-    ]);
-
-    EfdNota::create([
-        'user_id' => $this->user->id,
-        'cliente_id' => $cliente->id,
-        'importacao_id' => $importacao->id,
-        'participante_id' => $pf->id,
-        'numero' => 4242,
-        'serie' => '1',
-        'modelo' => '55',
-        'data_emissao' => '2026-01-15',
-        'tipo_operacao' => 'entrada',
-        'valor_total' => 500.00,
-    ]);
-
-    $this->service->recalcular($this->user->id);
-
-    $alertasCompliance = Alerta::where('user_id', $this->user->id)
-        ->where('categoria', 'compliance')
-        ->where('participante_id', $pf->id)
-        ->count();
-
-    expect($alertasCompliance)->toBe(0);
 });
 
 it('marcar status atualiza timestamps', function () {

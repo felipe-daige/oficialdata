@@ -100,8 +100,8 @@ it('mantém a mesma grade-base e a mesma ordem das colunas nas duas listagens', 
     $user = User::factory()->trialAtivo()->create();
 
     $casos = [
-        ['/app/clientes', 'clientes-list-view', ['Cliente', 'Movimentação', 'Regime', 'Consultas', 'Participantes', 'Ações']],
-        ['/app/participantes', 'participantes-list-view', ['Participante', 'Movimentação', 'Regime', 'Consultas', 'Origem', 'Ações']],
+        ['/app/clientes', 'clientes-list-view', ['Cliente', 'Contato', 'Localização', 'Consultas', 'Ações']],
+        ['/app/participantes', 'participantes-list-view', ['Participante', 'Contato', 'Localização', 'Consultas', 'Ações']],
     ];
 
     foreach ($casos as [$url, $listViewId, $esperados]) {

@@ -167,8 +167,8 @@ it('mostra as cotas por tier e nenhum selo de ao custo na vitrine', function () 
         expect($html)->toContain($certidoes);
     }
 
-    // Clearance em lote é de todos desde 2026-08-17: entra na faixa, uma vez, não seis.
-    expect(substr_count($html, 'Clearance em lote'))->toBe(1);
+    // Clearance saiu com a área fiscal (10/12/2026).
+    expect($html)->not->toContain('Clearance');
 });
 
 it('expõe o armazenamento incluído em cada tier', function () {
@@ -264,7 +264,7 @@ it('deriva os valores da matriz das capabilities do plano', function () {
     // "Ilimitada" saiu por causa do CDC art. 37: "ilimitado" só junto de OAB nesta vitrine.
     expect($colunas['profissional']['valores']['retencao'])->toBe('Sem prazo')
         ->and($colunas['profissional']['valores']['frequencia'])->toBe('Diária')
-        ->and($colunas['profissional']['valores']['bi'])->toBe('Completo');
+        ->and($colunas['profissional']['valores'])->not->toHaveKey('bi');
 
     // Escada 2026-10: `api_tokens` saiu do Essencial — token, webhook e endpoints /v1 agora exigem
     // assinatura ativa a partir do Pro.

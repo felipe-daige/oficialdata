@@ -7,7 +7,6 @@ use App\Services\Consultas\ParticipanteFiscalResumoService;
 use App\Support\Documento;
 use App\Support\HoraBr;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Monta o panorama tabular ("de uma folha") da carteira de clientes para o PDF de listagem.
@@ -27,7 +26,7 @@ final class ClienteListagemBuilder
 
     /**
      * @param  array<int,int|string>  $ids  clientes selecionados (filtrados por user_id)
-     * @return array{clientes:array<int,array<string,mixed>>,total:int,total_movimentado:float,gerado_em:string}|null
+     * @return array{clientes:array<int,array<string,mixed>>,total:int,gerado_em:string}|null
      */
     public function montar(int $userId, array $ids): ?array
     {
@@ -45,16 +44,6 @@ final class ClienteListagemBuilder
             return null;
         }
 
-        // Volume movimentado por cliente — EFD (fiscal, não cancelada) + XML deduplicado por
-        // chave (EFD vence). Mesma regra da grade para o número não divergir da tela.
-        $movPorCliente = DB::query()
-            ->fromSub($this->notasUnificadas($userId), 'n')
-            ->whereIn('cliente_id', $clientes->pluck('id'))
-            ->groupBy('cliente_id')
-            ->selectRaw('cliente_id, SUM(valor_total) as valor, MAX(data_emissao) as ultima')
-            ->get()
-            ->keyBy('cliente_id');
-
         // Regularidade + última consulta pela fonte única (documento normalizado).
         $mapa = $this->resumo->mapaRegularidadeCliente($userId);
         $docParaClasse = [];
@@ -64,9 +53,8 @@ final class ClienteListagemBuilder
             }
         }
 
-        $linhas = $clientes->map(function (Cliente $c) use ($movPorCliente, $mapa, $docParaClasse) {
+        $linhas = $clientes->map(function (Cliente $c) use ($mapa, $docParaClasse) {
             $doc = Documento::normalizar((string) $c->documento);
-            $mov = $movPorCliente->get($c->id);
             $ultimaConsulta = $mapa['ultimaPorDoc'][$doc] ?? null;
             $classe = $docParaClasse[$doc] ?? null;
 
@@ -77,8 +65,6 @@ final class ClienteListagemBuilder
                 'uf' => $c->uf ?: '-',
                 'situacao' => $c->situacao_cadastral ?: '-',
                 'regime' => $c->regime_tributario ?: '-',
-                'movimentado' => (float) ($mov->valor ?? 0),
-                'ultima_nota' => $mov?->ultima ? Carbon::parse($mov->ultima)->format('m/Y') : null,
                 // CPF não é consultável como PJ → não é "não consultado", é pessoa física.
                 'regularidade' => $classe
                     ? (self::REGULARIDADE_LABEL[$classe] ?? ucfirst($classe))
@@ -91,14 +77,7 @@ final class ClienteListagemBuilder
         return [
             'clientes' => $linhas,
             'total' => count($linhas),
-            'total_movimentado' => (float) collect($linhas)->sum('movimentado'),
             'gerado_em' => HoraBr::agora(),
         ];
-    }
-
-    /** União EFD(fiscal, não cancelada) + XML (chave ausente no EFD) — fonte única da grade. */
-    private function notasUnificadas(int $userId): \Illuminate\Database\Query\Builder
-    {
-        return MovimentoClienteUnificadoQuery::base($userId);
     }
 }

@@ -21,7 +21,7 @@
     bloco (a mesma armadilha do contrato do spa.js).
 
     Uso:
-        <x-bloco-adiado url="{{ route('app.bi.grafico-faturamento') }}" forma="grafico" />
+        <x-bloco-adiado url="{{ route('app.processos.index') }}" forma="lista" />
 
     Evento ao terminar: `motion:carregado` (borbulha), para a tela ligar o que depender do DOM
     novo — ApexCharts, Leaflet, tudo que mede o próprio container.

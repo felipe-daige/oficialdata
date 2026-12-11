@@ -3,8 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Models\ConsultaResultado;
-use App\Models\CteConsulta;
-use App\Models\NfeConsulta;
 use App\Services\Consultas\ComprovanteArquivador;
 use Illuminate\Console\Command;
 
@@ -37,8 +35,6 @@ class RotularComprovantesLegadoCommand extends Command
         $this->userId = $this->option('user') !== null ? (int) $this->option('user') : null;
 
         $this->processarResultadosCnpj($arquivador);
-        $this->processarSnapshots(NfeConsulta::class, $arquivador);
-        $this->processarSnapshots(CteConsulta::class, $arquivador);
 
         if ($this->dryRun) {
             $this->line('Renomeáveis (dry-run): '.$this->renomeaveisDryRun);
@@ -85,47 +81,6 @@ class RotularComprovantesLegadoCommand extends Command
             if ($alterado) {
                 $resultado->resultado_dados = $dados;
                 $resultado->save();
-            }
-        }
-    }
-
-    /** @param class-string<NfeConsulta|CteConsulta> $model */
-    private function processarSnapshots(string $model, ComprovanteArquivador $arquivador): void
-    {
-        $query = $model::query()->whereNotNull('payload');
-        if ($this->userId !== null) {
-            $query->where('user_id', $this->userId);
-        }
-
-        foreach ($query->lazyById() as $snapshot) {
-            $payload = is_array($snapshot->payload) ? $snapshot->payload : [];
-            $arquivos = (array) ($payload['comprovantes_arquivos'] ?? []);
-            $alterado = false;
-
-            foreach ($arquivos as $tipo => $path) {
-                if (! is_string($path) || $path === '') {
-                    continue;
-                }
-
-                $novoPath = $this->renomear(
-                    $arquivador,
-                    $path,
-                    ComprovanteArquivador::rotuloDocumento(
-                        $model === CteConsulta::class ? 'CTE' : 'NFE',
-                        (string) $snapshot->chave_acesso,
-                        (string) $tipo,
-                    ),
-                );
-                if ($novoPath !== null) {
-                    $arquivos[$tipo] = $novoPath;
-                    $alterado = true;
-                }
-            }
-
-            if ($alterado) {
-                $payload['comprovantes_arquivos'] = $arquivos;
-                $snapshot->payload = $payload;
-                $snapshot->save();
             }
         }
     }

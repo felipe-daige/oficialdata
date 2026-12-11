@@ -128,7 +128,7 @@ class PerfilExecutivoService
             'ultimas_consultas' => $linhas->take(4),
             'consultas' => $paginadas, 'filtros' => $filtros,
             'contagens' => ['todas' => $linhas->count(), 'atencao' => $linhas->where('atencao', true)->count(), 'comprovante' => $linhas->filter(fn ($l) => (bool) $l['comprovante'])->count()],
-            'origem' => $entidade instanceof Cliente ? $this->origemCliente($entidade) : null,
+            'origem' => null,
         ];
     }
 
@@ -161,16 +161,5 @@ class PerfilExecutivoService
             'comprovante_rotulo' => $bloco['comprovante_rotulo'] ?? 'Ver comprovante',
             'retorno' => $retorno, 'marca' => $bloco['marca_institucional'] ?? null,
         ];
-    }
-
-    private function origemCliente(Cliente $cliente): ?array
-    {
-        $efd = \App\Models\EfdImportacao::where('user_id', $cliente->user_id)->where('cliente_id', $cliente->id)->oldest()->first(['id', 'filename']);
-        if ($efd) {
-            return ['arquivo' => $efd->filename, 'url' => route('app.importacao.efd.detalhes', $efd->id, false)];
-        }
-        $xml = \App\Models\XmlImportacao::where('user_id', $cliente->user_id)->where('cliente_id', $cliente->id)->oldest()->first(['id', 'filename']);
-
-        return $xml ? ['arquivo' => $xml->filename, 'url' => route('app.importacao.xml.detalhes', $xml->id, false)] : null;
     }
 }

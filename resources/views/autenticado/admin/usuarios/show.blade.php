@@ -33,16 +33,12 @@
     };
     $tipoLabel = [
         'consulta' => 'Consulta',
-        'importacao_efd' => 'Importação EFD',
-        'importacao_xml' => 'Importação XML',
         'credito' => 'Saldo adicionado',
         'pagamento' => 'Pagamento',
         'monitoramento' => 'Monitoramento',
     ];
     $tipoCor = [
         'consulta' => '#1d4ed8',
-        'importacao_efd' => '#4338ca',
-        'importacao_xml' => '#0f766e',
         'credito' => '#047857',
         'pagamento' => '#b45309',
         'monitoramento' => '#7c3aed',
@@ -173,7 +169,6 @@
                     : ['Consumo total', $fmtR((($financeiro['creditos_consumidos'] ?? $kpis['creditos_consumidos']))), 'débitos de saldo', '#b45309'],
                 ['Plano', $planoAtual, $assinatura ? 'assinatura ativa' : 'sem assinatura ativa', '#334155'],
                 ['Consultas', $fmtN($kpis['qtd_consultas']), $fmtN($uso['consultas_30d'] ?? 0).' nos últimos 30 dias', '#1d4ed8'],
-                ['Importações', $fmtN($kpis['qtd_importacoes']), $fmtN($uso['importacoes_30d'] ?? 0).' nos últimos 30 dias', '#4338ca'],
                 ['Participantes', $fmtN($uso['participantes_total'] ?? 0), $fmtN($uso['monitoramentos_ativos'] ?? 0).' monitorado(s)', '#0f766e'],
                 ['Última sessão', $sessao ? $quandoSessao($sessao->last_activity) : '-', $sessao->ip_address ?? 'sem sessão registrada', '#334155'],
             ] as [$label, $valor, $sub, $cor])
@@ -210,7 +205,7 @@
                         <h2 class="text-lg font-semibold text-gray-900">Uso do produto</h2>
                         <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">30 dias + total</span>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-gray-200">
+                    <div class="grid grid-cols-1 divide-y divide-gray-200">
                         <div class="p-4">
                             <p class="text-sm font-semibold text-gray-600">Consultas CNPJ</p>
                             <p class="text-lg font-bold text-gray-900">{{ $fmtN($kpis['qtd_consultas']) }}</p>
@@ -220,30 +215,6 @@
                                     <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:{{ $statusCor($status) }}">{{ $statusLabel[$status] ?? $status }} · {{ $fmtN($total) }}</span>
                                 @empty
                                     <span class="text-sm text-gray-500">Sem consultas.</span>
-                                @endforelse
-                            </div>
-                        </div>
-                        <div class="p-4">
-                            <p class="text-sm font-semibold text-gray-600">Documentos</p>
-                            <p class="text-lg font-bold text-gray-900">{{ $fmtN(($uso['efd_notas'] ?? 0) + ($uso['xml_notas'] ?? 0)) }}</p>
-                            <p class="text-sm text-gray-500">{{ $fmtN($uso['efd_notas'] ?? 0) }} EFD · {{ $fmtN($uso['xml_notas'] ?? 0) }} XML</p>
-                            <div class="mt-2 flex flex-wrap gap-1">
-                                @forelse($uso['importacoes_por_status'] ?? [] as $status => $total)
-                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:{{ $statusCor($status) }}">{{ $statusLabel[$status] ?? $status }} · {{ $fmtN($total) }}</span>
-                                @empty
-                                    <span class="text-sm text-gray-500">Sem importações.</span>
-                                @endforelse
-                            </div>
-                        </div>
-                        <div class="p-4">
-                            <p class="text-sm font-semibold text-gray-600">Clearance DF-e</p>
-                            <p class="text-lg font-bold text-gray-900">{{ $fmtN(array_sum($uso['clearance_por_status'] ?? [])) }}</p>
-                            <p class="text-sm text-gray-500">{{ $fmtN($uso['clearance_30d'] ?? 0) }} nos últimos 30 dias</p>
-                            <div class="mt-2 flex flex-wrap gap-1">
-                                @forelse($uso['clearance_por_status'] ?? [] as $status => $total)
-                                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:{{ $statusCor($status) }}">{{ $statusLabel[$status] ?? $status }} · {{ $fmtN($total) }}</span>
-                                @empty
-                                    <span class="text-sm text-gray-500">Sem verificações.</span>
                                 @endforelse
                             </div>
                         </div>

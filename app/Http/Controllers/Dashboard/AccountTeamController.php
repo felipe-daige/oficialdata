@@ -650,10 +650,9 @@ class AccountTeamController extends Controller
         return [
             'painel' => 'Painel e alertas',
             'clientes' => 'Clientes e participantes',
-            'documentos' => 'Documentos, importações e Clearance',
+            'documentos' => 'Arquivos',
             'consultas' => 'Consultas, score e monitoramento',
             'processos' => 'Processos, prazos e cálculos judiciais',
-            'relatorios' => 'BI, catálogo e relatórios',
             'tarefas' => 'Tarefas e conversas da equipe',
         ];
     }

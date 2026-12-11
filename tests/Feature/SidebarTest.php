@@ -57,32 +57,9 @@ it('sidebar leva direto às listagens e mantém o cadastro nos cabeçalhos', fun
         ->assertSee('Novo Participante');
 });
 
-it('sidebar esconde Buscar Notas quando a busca avulsa está desabilitada', function () {
-    config()->set('clearance.busca_avulsa.habilitada', false);
-    $user = User::factory()->trialAtivo()->create();
-
-    $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
-
-    expect($html)->not->toContain('/app/clearance/buscar');
-});
-
 it('AbasConta::caminhosAtivos dá prefixos de detalhe', function () {
     expect(\App\Support\AbasConta::caminhosAtivos('consultas')['nova'])->toBe('/app/consulta,/app/consultas')
-        ->and(\App\Support\AbasConta::caminhosAtivos('clearance')['dashboard'])->toBe('/app/clearance')
-        ->and(\App\Support\AbasConta::caminhosAtivos('inteligencia')['dashboard'])->toBe('/app/bi')
         ->and(\App\Support\AbasConta::caminhosAtivos('conta'))->toBe([]);
-});
-
-it('grupo com um filho vira link direto e sem filho some', function () {
-    $contexto = Mockery::mock(\App\Support\AccountContext::class);
-    $contexto->shouldReceive('permits')->andReturnUsing(fn ($modulo) => $modulo === 'consultas');
-    app()->instance(\App\Support\AccountContext::class, $contexto);
-
-    $um = \Illuminate\Support\Facades\Blade::render('<x-sidebar.grupo-produto familia="inteligencia" titulo="Inteligência" />');
-    $nenhum = \Illuminate\Support\Facades\Blade::render('<x-sidebar.grupo-produto familia="notas" titulo="Notas fiscais" />');
-
-    expect($um)->not->toContain('popover="auto"')->toContain('href="/app/score-risco"')->toContain('data-sidebar-link')
-        ->and(trim($nenhum))->toBe('');
 });
 
 it('esconde o pill quando pill-until já passou', function () {
@@ -148,12 +125,6 @@ it('Arquivos encerra o menu principal e Status fica no rodapé', function () {
         ->and(strpos($sidebar, 'href="/app/status"'))->toBeGreaterThan(strpos($sidebar, '</nav>'));
 });
 
-it('Inteligência Fiscal conserva seus cinco destinos na navegação interna', function () {
-    expect(array_column(\App\Support\AbasConta::para('inteligencia'), 'href'))->toBe([
-        '/app/bi/dashboard', '/app/score-risco', '/app/bi/catalogo-itens', '/app/bi/cruzamentos', '/app/resumo-fiscal',
-    ]);
-});
-
 /**
  * A faixa da marca é logo + nome, e só (2026-08-16). O subtítulo "Gestão integrada" saiu: era a
  * segunda linha que obrigava a faixa a ter piso de 64px para absorver a quebra, e no rail não
@@ -171,19 +142,19 @@ it('marca mostra o nome da plataforma sem subtítulo e sem literal fiscal', func
         ->not->toContain('Painel Fiscal');
 });
 
-it('group-item carrega o cadeado do gate bi_completo pra dentro do submenu', function () {
+it('group-item carrega o cadeado do gate pra dentro do submenu', function () {
     $comLock = \Illuminate\Support\Facades\Blade::render(
-        '<x-sidebar.group-item href="/app/bi/cruzamentos" pill="Novo" pill-until="2999-01-01" :lock="true">Cruzamentos</x-sidebar.group-item>'
+        '<x-sidebar.group-item href="/app/relatorios" pill="Novo" pill-until="2999-01-01" :lock="true">Relatórios</x-sidebar.group-item>'
     );
     $semLock = \Illuminate\Support\Facades\Blade::render(
-        '<x-sidebar.group-item href="/app/bi/cruzamentos" pill="Novo" pill-until="2999-01-01" :lock="false">Cruzamentos</x-sidebar.group-item>'
+        '<x-sidebar.group-item href="/app/relatorios" pill="Novo" pill-until="2999-01-01" :lock="false">Relatórios</x-sidebar.group-item>'
     );
 
     // Cadeado vence o pill (mesma regra do x-sidebar.item) e o link continua real: a tela
     // abre em paywall, não vira botão morto.
     expect($comLock)->toContain('data-lock-pill')
         ->not->toContain('Novo')
-        ->and($comLock)->toContain('href="/app/bi/cruzamentos"')
+        ->and($comLock)->toContain('href="/app/relatorios"')
         ->and($semLock)->toContain('Novo')
         ->not->toContain('data-lock-pill');
 });
@@ -438,16 +409,6 @@ it('a ficha do cliente leva aos participantes dele', function () {
     actingAs($user)->get('/app/participantes?cliente='.$cliente->id)->assertOk();
 });
 
-it('abas fiscais respeitam módulos e dão uma entrada válida ao acesso restrito', function () {
-    $contexto = Mockery::mock(\App\Support\AccountContext::class);
-    $contexto->shouldReceive('permits')->andReturnUsing(fn ($modulo) => $modulo === 'consultas');
-    app()->instance(\App\Support\AccountContext::class, $contexto);
-    expect(\App\Support\AbasConta::para('fiscal'))->toBe([
-        ['id' => 'inteligencia', 'label' => 'Inteligência', 'href' => '/app/score-risco'],
-    ]);
-    expect(\App\Support\AbasConta::para('notas'))->toBe([]);
-});
-
 it('Investigação escolhe um destino liberado para o ator', function () {
     config(['busca_bens.publica' => false, 'busca_bens.acervo_publico' => false]);
     $user = User::factory()->trialAtivo()->create();
@@ -511,21 +472,17 @@ it('reúne monitoramento e acervos em abas nas listagens', function () {
     }
 });
 
-it('orienta o cliente nos favoritos fiscais e mantém o acesso administrativo', function () {
-    $this->actingAs(User::factory()->create());
-    $this->get('/app/notas')->assertRedirect('/app/dashboard')->assertSessionHas('aviso_fiscal');
-    $this->getJson('/app/notas')->assertGone();
-    $this->post('/app/importacao/xml/importar')->assertGone();
-    $this->get('/app/notas', ['Accept' => 'text/event-stream'])->assertGone();
-    $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/app/notas')->assertOk();
+// A área fiscal foi apagada em 10/12/2026: favorito antigo leva ao Início com o aviso, para
+// cliente e admin; escrita em endereço fiscal não existe mais.
+it('orienta quem abre um endereço fiscal antigo', function () {
+    foreach ([User::factory()->create(), User::factory()->create(['is_admin' => true])] as $user) {
+        $this->actingAs($user);
+        foreach (['/app/notas', '/app/importacao/efd', '/app/clearance/dashboard', '/app/bi/dashboard', '/app/catalogo', '/app/resumo-fiscal', '/app/score-risco', '/app/calculos/regimes-tributarios'] as $url) {
+            $this->get($url)->assertRedirect('/app/dashboard')->assertSessionHas('aviso_fiscal');
+        }
+    }
+    $this->post('/app/importacao/xml/importar')->assertStatus(405);
 });
-
-it('confere a identidade administrativa na sessão de impersonação fiscal', function (bool $admin) {
-    $ator = User::factory()->create(['is_admin' => $admin]);
-    $resposta = $this->actingAs(User::factory()->create(['is_admin' => false]))
-        ->withSession(['impersonator_id' => $ator->id])->get('/app/notas');
-    $admin ? $resposta->assertOk() : $resposta->assertRedirect('/app/dashboard');
-})->with([true, false]);
 
 it('exibe o aviso do redirecionamento fiscal na página e na resposta parcial', function (bool $spa) {
     $this->actingAs(User::factory()->create());

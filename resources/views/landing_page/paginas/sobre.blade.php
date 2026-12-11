@@ -46,17 +46,16 @@
     <header>
         <p>Conheça a plataforma</p>
         <h1>O que é a OficialData?</h1>
-        <p class="od-about-lead">A OficialData é uma plataforma brasileira para consultas de CPF e CNPJ, investigação, monitoramento processual, cálculos judiciais e relatórios. Ajuda advogados, contadores e imobiliárias a organizar clientes, tarefas, conversas da equipe, documentos, processos e alertas no mesmo sistema.</p>
+        <p class="od-about-lead">A OficialData é uma plataforma brasileira para consultas de CPF e CNPJ, investigação, monitoramento processual, cálculos judiciais e relatórios. Ajuda advogados, imobiliárias e quem investiga a organizar clientes, tarefas, conversas da equipe, documentos, processos e alertas no mesmo sistema.</p>
         <p>O nome também aparece escrito como Oficial Data. Até agosto de 2026, a plataforma se chamava FiscalDock, e o endereço antigo redireciona para oficialdata.com.br.</p>
         <p>É uma plataforma privada e independente. Não é um órgão público e não representa a Receita Federal, tribunais ou cartórios. Os resultados dependem da cobertura e da disponibilidade de cada fonte consultada.</p>
         <nav aria-label="Nesta página"><a href="#para-quem">Para quem serve</a> · <a href="#como-funciona">Como funciona</a> · <a href="#ferramentas">Ferramentas</a> · <a href="#precos">Preços</a> · <a href="#fontes">Fontes e limites</a> · <a href="#contato">Contato</a></nav>
     </header>
     <section id="para-quem">
         <h2>Para quem a OficialData serve?</h2>
-        @foreach ($verticais as $vertical)
-            <h3><a href="{{ \App\Support\Marca::url('/solucoes/'.$vertical['slug']) }}">{{ $vertical['card_titulo'] }}</a></h3>
-            <p>{{ $vertical['card_resumo'] }}</p>
-            <p>{{ implode(' · ', $vertical['card_itens']) }}.</p>
+        @foreach (\App\Support\Landing\PaginasPublico::all() as $pagina)
+            <h3><a href="{{ \App\Support\Marca::url('/'.$pagina['slug']) }}">{{ $pagina['nav'] }}</a></h3>
+            <p>{{ $pagina['seo_description'] }}</p>
         @endforeach
     </section>
     <section id="como-funciona">

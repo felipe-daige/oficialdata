@@ -116,14 +116,9 @@ test('empresa própria cliente e participante usam o mesmo fluxo de cards e aç�
         assertFluxoPerfilCnpj($html);
     }
 
-    $this->actingAs($user)
-        ->get('/app/cliente/'.$cliente->id.'/notas')
-        ->assertOk()
-        ->assertSee('data-notas-por-pagina="10"', false);
-    $this->actingAs($user)
-        ->get('/app/participante/'.$participante->id.'/notas')
-        ->assertOk()
-        ->assertSee('data-notas-por-pagina="10"', false);
+    // As listas de notas do perfil saíram com a área fiscal (10/12/2026).
+    $this->actingAs($user)->get('/app/cliente/'.$cliente->id.'/notas')->assertNotFound();
+    $this->actingAs($user)->get('/app/participante/'.$participante->id.'/notas')->assertNotFound();
 
     expect($empresa->exists)->toBeTrue();
 });

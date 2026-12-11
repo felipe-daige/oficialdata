@@ -121,9 +121,6 @@ class CorrigirDocumentoAlvoPf
                 ['participante_scores', 'participante_id'],
                 ['processos', 'participante_id'],
                 ['vigilancias_parte', 'participante_id'],
-                ['efd_notas', 'participante_id'],
-                ['xml_notas', 'emit_participante_id'],
-                ['xml_notas', 'dest_participante_id'],
             ]
             : [
                 ['alertas', 'cliente_id'],
@@ -145,21 +142,6 @@ class CorrigirDocumentoAlvoPf
                 ['priv_cpf_operacoes', 'cliente_id'],
                 ['priv_cpf_relacionamentos', 'cliente_id'],
                 ['priv_docs', 'cliente_id'],
-                ['efd_importacoes', 'cliente_id'],
-                ['efd_apuracoes_contribuicoes', 'cliente_id'],
-                ['efd_apuracoes_icms', 'cliente_id'],
-                ['efd_catalogo_historico', 'cliente_id'],
-                ['efd_catalogo_itens', 'cliente_id'],
-                ['efd_estoque', 'cliente_id'],
-                ['efd_notas', 'cliente_id'],
-                ['efd_notas', 'contraparte_cliente_id'],
-                ['efd_retencoes_fonte', 'cliente_id'],
-                ['xml_importacoes', 'cliente_id'],
-                ['xml_notas', 'cliente_id'],
-                ['xml_notas', 'emit_cliente_id'],
-                ['xml_notas', 'dest_cliente_id'],
-                ['nfe_consultas', 'cliente_id'],
-                ['cte_consultas', 'cliente_id'],
             ];
 
         foreach ($referencias as [$tabela, $coluna]) {

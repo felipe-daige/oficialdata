@@ -19,7 +19,6 @@
 
 @section('meta')
     <div>{{ $total }} {{ $total === 1 ? 'cliente' : 'clientes' }}</div>
-    <div>{{ $fmtRs($total_movimentado) }} movimentado</div>
 @endsection
 
 @section('rodape_hash', \App\Support\PdfReport::hashDocumento(auth()->id(), 'clientes-listagem', $total))
@@ -35,13 +34,13 @@
 @section('conteudo')
     @include('reports.partials._sintese', [
         'tituloSintese' => 'Carteira de clientes',
-        'fonteSintese' => 'Cadastro da conta, acervo fiscal e consultas armazenadas',
+        'fonteSintese' => 'Cadastro da conta e consultas armazenadas',
         'dataSintese' => $gerado_em,
-        'indicadoresSintese' => [['label' => 'Valor movimentado', 'valor' => $fmtRs($total_movimentado)], ['label' => 'Registros', 'valor' => $total]],
+        'indicadoresSintese' => [['label' => 'Registros', 'valor' => $total]],
         'textoSintese' => 'Regularidade e última consulta permanecem discriminadas por documento.',
         'apontamentosSintese' => [],
         'pendenciasSintese' => [],
-        'detalhesSintese' => 'cadastro, movimentação e regularidade na listagem',
+        'detalhesSintese' => 'cadastro e regularidade na listagem',
     ])
 
 
@@ -54,10 +53,9 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th style="width:35%;">Cliente e documento</th>
-                        <th style="width:25%;">Cadastro</th>
-                        <th style="width:20%;">Movimentação</th>
-                        <th style="width:20%;">Regularidade</th>
+                        <th style="width:40%;">Cliente e documento</th>
+                        <th style="width:35%;">Cadastro</th>
+                        <th style="width:25%;">Regularidade</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -78,23 +76,15 @@
                                 <div class="small muted">Regime</div>
                                 <span class="badge" style="background-color:{{ ReportTheme::regimeHex($regime) }};">{{ $regime }}</span>
                             </td>
-                            <td><div>{{ $fmtRs($c['movimentado']) }}</div></td>
                             <td><span class="badge" style="background-color:{{ $regHex[$c['regularidade_classe']] ?? ReportTheme::NEUTRO }};">{{ $c['regularidade'] }}</span>
                                 <div class="small muted">Últ. consulta</div><div>{{ $c['ultima_consulta'] ?? '-' }}</div>
                             </td>
                         </tr>
                     @endforeach
                 </tbody>
-                <tfoot>
-                    <tr>
-                        <td colspan="2" class="right" style="border-top:1.5px solid #1f2937; font-weight:bold;">Total movimentado</td>
-                        <td colspan="2" style="border-top:1.5px solid #1f2937; font-weight:bold;">{{ $fmtRs($total_movimentado) }}</td>
-                    </tr>
-                </tfoot>
             </table>
             <p class="muted small" style="margin-top:6px;">
-                Movimentado = soma das notas (EFD fiscal + XML, deduplicadas por chave). Regularidade e última
-                consulta refletem a consulta de CNPJ mais recente do documento. Panorama complementar ao dossiê individual.
+                Regularidade e última consulta refletem a consulta de CNPJ mais recente do documento. Panorama complementar ao dossiê individual.
             </p>
         </div>
     </div>
