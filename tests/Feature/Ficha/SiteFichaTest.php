@@ -146,6 +146,18 @@ it('carrega CSS, fonte e tema do próprio host, mesmo com ASSET_URL da OficialDa
         ->not->toContain('oficialdata.com.br/js/');
 });
 
+it('as telas de conta mostram a imagem grande no lado escuro, no lugar do exemplo de pedidos', function () {
+    config(['app.ficha_compra' => true]);
+    $versao = filemtime(public_path('images/ficha/conta.webp'));
+
+    foreach (['/entrar', '/criar-conta'] as $tela) {
+        $this->get(FICHA_HOST.$tela)->assertOk()
+            ->assertSee('Seus pedidos e suas fichas, num lugar só.')
+            ->assertSee('src="'.FICHA_HOST.'/images/ficha/conta.webp?v='.$versao.'"', false)
+            ->assertDontSee('Exemplo da lista de pedidos');
+    }
+});
+
 it('as imagens do início levam a versão do arquivo no endereço, porque o servidor guarda imagem por 1 ano', function () {
     $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
 
