@@ -18,6 +18,13 @@ uses(RefreshDatabase::class);
 
 const FICHA_HOST = 'https://fichadoimovel.com.br';
 
+/** As consultas de pessoa à venda nos 27 estados: no ambiente de teste a API não publica preço para elas. */
+function fichaPessoaTodasAVenda(): void
+{
+    $ufs = array_fill_keys(array_keys(App\Support\Ficha\CoberturaFicha::GRADE), ['PF' => 4.9, 'PJ' => 4.9]);
+    app()->instance('ficha.consultas_pessoa', array_fill_keys(DocumentosFichaPagina::GRUPOS['Consultas da pessoa'], $ufs));
+}
+
 it('início: marca, topo, escolha de ficha, consultas, como funciona, diferenciais, planos e dúvidas', function () {
     config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
     $r = $this->get(FICHA_HOST.'/')->assertOk()
@@ -44,6 +51,7 @@ it('início: marca, topo, escolha de ficha, consultas, como funciona, diferencia
 it('o nome da página é o do controlador, não o de um laço da view', function () {
     // Laço com `$titulo` na view vazava para o layout: o início virou "Protestos" e cada ficha, o último passo do exemplo.
     config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos', 'app.ficha_kit_escritura' => 'todos', 'app.ficha_vigia' => 'todos']);
+    fichaPessoaTodasAVenda();
     $esperado = ['/' => MarcaFicha::NOME.': o imóvel e quem assina, conferidos antes do negócio'];
     foreach (ProdutosFicha::todos() as $p) {
         $esperado['/produtos/'.$p['slug']] = $p['nome'].' | '.MarcaFicha::NOME;
@@ -110,10 +118,11 @@ it('as antigas páginas de consultas e de planos levam à seção do início', f
     $this->get(FICHA_HOST.'/planos?plano=ficha_corretor')->assertOk();
 });
 
-it('consultas avulsas no início: 3 grupos, cada uma leva à sua página, sem preço', function () {
+it('consultas avulsas no início: 4 grupos, cada uma leva à sua página, sem preço', function () {
     config(['app.ficha_compra' => true]);
+    fichaPessoaTodasAVenda();
     $r = $this->get(FICHA_HOST.'/')->assertOk()
-        ->assertSeeTextInOrder(['Matrícula e certidões', 'Pesquisas de imóveis', 'Registro, monitor e IPTU']);
+        ->assertSeeTextInOrder(['Matrícula e certidões', 'Pesquisas de imóveis', 'Registro, monitor e IPTU', 'Consultas da pessoa']);
     foreach (DocumentosFicha::todos() as $d) {
         $r->assertSee('href="'.FICHA_HOST.'/documentos/'.$d['slug'].'"', false);
     }
@@ -494,6 +503,7 @@ it('consultas avulsas do início: cada uma com o seu ícone, sem repetir', funct
         expect($icones)->toContain("'".$nome."' =>");
     }
 
+    fichaPessoaTodasAVenda();
     $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
     preg_match('#<section[^>]*id="documentos".*?</section>#s', $html, $secao);
     foreach ($slugs as $slug) {
@@ -708,6 +718,7 @@ it('página do vigia só oferece estado aceso no mapa do vigia', function () {
 
 it('cada consulta avulsa tem página com usos, exemplo, cobertura e pedido', function () {
     config(['app.ficha_compra' => true]);
+    fichaPessoaTodasAVenda();
     foreach (DocumentosFicha::todos() as $d) {
         $html = $this->get(FICHA_HOST.'/documentos/'.$d['slug'])->assertOk()
             ->assertSee('<h1>'.$d['nome'].'</h1>', false)

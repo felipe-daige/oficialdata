@@ -37,6 +37,14 @@ final class DocumentosFicha
             ['outras-certidoes', 'Outras certidões do imóvel', 'Vintenária, pacto antenupcial, convenção de condomínio e as demais do registro de imóveis.', 'certidao', 'certidao', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
             // Da prefeitura, não do cartório (07/12/2026): R$ 7,90 fechado, em `api.relatorios.preco_certidao_iptu`.
             ['certidao-iptu', 'Certidão de IPTU', 'Se o imóvel tem IPTU em atraso. A prefeitura emite, nas cidades atendidas.', 'certidao-iptu', 'iptu', null, 'Costuma sair em minutos.'],
+            // Consultas avulsas de pessoa (11/12/2026): sem cartório, preço por estado e tipo de pessoa em `consultas_pessoa`
+            // das opções da API (`precoPessoa`). Sem preço em lugar nenhum, some do catálogo (`vende`).
+            ['certidao-trabalhista', 'Certidão trabalhista', 'Se a pessoa tem dívida reconhecida na Justiça do Trabalho. A certidão é do Tribunal Superior do Trabalho.', 'certidao-trabalhista', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
+            ['certidao-civel-tj', 'Certidão cível do Tribunal de Justiça', 'Se há ação cível contra a pessoa no Tribunal de Justiça do estado, como cobrança ou execução.', 'certidao-civel-tj', 'consulta-pessoa', null, 'Costuma sair em minutos; em alguns estados, em algumas horas.'],
+            ['certidao-justica-federal', 'Certidão da Justiça Federal', 'Se há ação contra a pessoa na Justiça Federal, como execução fiscal da União.', 'certidao-justica-federal', 'consulta-pessoa', null, 'Costuma sair em minutos; em algumas regiões, em algumas horas.'],
+            ['protestos', 'Protestos em cartório', 'Se a pessoa tem título protestado nos cartórios de protesto do Brasil.', 'protestos', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
+            ['debitos-federais', 'Débitos com a Receita Federal', 'Se a pessoa tem débito com a Receita Federal ou dívida ativa da União.', 'debitos-federais', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
+            ['processos', 'Processos da pessoa', 'Os processos em que o CPF ou CNPJ aparece no Tribunal de Justiça do estado e na Justiça Federal.', 'processos', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
         ];
 
         return array_map(fn (array $l) => [
@@ -53,7 +61,7 @@ final class DocumentosFicha
                 default => $l[5] !== null ? (float) config('planos.onr.taxas.'.$l[5]) : null,
             },
             // Sem cartório, o preço não leva "+ cartório" em lugar nenhum.
-            'cartorio' => $l[4] !== 'iptu',
+            'cartorio' => ! in_array($l[4], ['iptu', 'consulta-pessoa'], true),
             'disponivel' => $l[3] !== null,
             'prazo' => $l[6],
             'tipos' => $l[4] === 'certidao' ? self::tiposDe($l[0]) : [],
@@ -86,6 +94,45 @@ final class DocumentosFicha
         }
 
         return null;
+    }
+
+    /**
+     * À venda para quem olha agora: a consulta de pessoa só com preço em algum estado. `disponivel` é fixo (rotas e
+     * pedidos já pagos dependem dele); este, não, e é ele que a vitrine e a compra perguntam.
+     */
+    public static function vende(?array $doc): bool
+    {
+        return $doc !== null && $doc['disponivel'] && ($doc['campos'] !== 'consulta-pessoa' || self::aPartirDe($doc['slug']) !== null);
+    }
+
+    /** @return array<string, array{PF: ?float, PJ: ?float}> preço por estado e tipo, das opções da API (uma leitura por requisição) */
+    public static function precosPessoa(string $slug): array
+    {
+        return (array) (app('ficha.consultas_pessoa')[$slug] ?? []);
+    }
+
+    public static function precoPessoa(string $slug, string $uf, string $tipo): ?float
+    {
+        $v = self::precosPessoa($slug)[strtoupper($uf)][$tipo] ?? null;
+
+        return is_numeric($v) ? round((float) $v, 2) : null;
+    }
+
+    /** O menor preço da consulta de pessoa em qualquer estado e tipo; null = não vende. */
+    public static function aPartirDe(string $slug): ?float
+    {
+        $valores = array_filter(array_merge(...array_map(fn ($u) => array_values((array) $u), array_values(self::precosPessoa($slug)))), 'is_numeric');
+
+        return $valores === [] ? null : round((float) min($valores), 2);
+    }
+
+    /** @return list<string> os estados onde a consulta de pessoa vende para algum tipo, em ordem */
+    public static function ufsPessoa(string $slug): array
+    {
+        $ufs = array_keys(array_filter(self::precosPessoa($slug), fn ($u) => array_filter((array) $u, 'is_numeric') !== []));
+        sort($ufs);
+
+        return array_values(array_map('strval', $ufs));
     }
 
     /** O documento À VENDA de um `ficha_pedidos.produto`; o em breve não se pede. */

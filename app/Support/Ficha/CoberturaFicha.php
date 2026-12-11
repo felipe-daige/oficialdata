@@ -53,7 +53,9 @@ final class CoberturaFicha
             'certidao-iptu' => self::iptu(),
             'outras-certidoes' => self::cotacao('Cada tipo depende do cartório. A cotação mostra se ele emite e o valor antes de você pagar.'),
             'quem-foi-dono' => self::cotacao('O cartório informa se atende e o valor antes de você aprovar.'),
-            default => throw new \InvalidArgumentException("Consulta sem cobertura: {$slug}"),
+            default => (DocumentosFicha::buscar($slug)['campos'] ?? null) === 'consulta-pessoa'
+                ? self::mapa(DocumentosFicha::ufsPessoa($slug), [], 'Você escolhe o estado no pedido. O preço aparece antes do Pix.')
+                : throw new \InvalidArgumentException("Consulta sem cobertura: {$slug}"),
         };
     }
 

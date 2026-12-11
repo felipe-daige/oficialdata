@@ -14,6 +14,8 @@ final class DocumentosFichaPagina
         'Matrícula e certidões' => ['matricula', 'inteiro-teor', 'certidao-onus', 'certidao-propriedade', 'outras-certidoes'],
         'Pesquisas de imóveis' => ['pesquisa-previa', 'pesquisa-nacional', 'pesquisa-qualificada', 'quem-foi-dono'],
         'Registro, monitor e IPTU' => ['protocolo-eletronico', 'monitor-registral', 'certidao-iptu'],
+        // Consultas avulsas de pessoa (11/12/2026): só aparecem as que têm preço nas opções da API (`DocumentosFicha::vende`).
+        'Consultas da pessoa' => ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'processos'],
     ];
 
     /** Um ícone por consulta no catálogo do início (nomes de `ficha.partials.icone`), sem repetir. */
@@ -23,6 +25,8 @@ final class DocumentosFichaPagina
         'pesquisa-previa' => 'lupa-lista', 'pesquisa-nacional' => 'mapa', 'pesquisa-qualificada' => 'escudo',
         'quem-foi-dono' => 'historico',
         'protocolo-eletronico' => 'enviar', 'monitor-registral' => 'sino', 'certidao-iptu' => 'recibo',
+        'certidao-trabalhista' => 'predio', 'certidao-civel-tj' => 'balanca', 'certidao-justica-federal' => 'livro',
+        'protestos' => 'alerta', 'debitos-federais' => 'dinheiro', 'processos' => 'lista',
     ];
 
     /** Abas do catálogo no celular (nome curto e ícone de cada grupo). */
@@ -30,6 +34,7 @@ final class DocumentosFichaPagina
         'Matrícula e certidões' => ['Matrícula', 'documento'],
         'Pesquisas de imóveis' => ['Pesquisas', 'lupa'],
         'Registro, monitor e IPTU' => ['Registro e IPTU', 'relogio'],
+        'Consultas da pessoa' => ['Pessoa', 'perfil'],
     ];
 
     /** Nome curto de cada consulta no catálogo do início: cabe embaixo do ícone, no celular. O nome inteiro fica na página. */
@@ -39,6 +44,8 @@ final class DocumentosFichaPagina
         'pesquisa-previa' => 'Pesquisa prévia', 'pesquisa-nacional' => 'Brasil inteiro', 'pesquisa-qualificada' => 'Pesquisa qualificada',
         'quem-foi-dono' => 'Donos anteriores',
         'protocolo-eletronico' => 'Registro da escritura', 'monitor-registral' => 'Monitor da matrícula', 'certidao-iptu' => 'Certidão de IPTU',
+        'certidao-trabalhista' => 'Trabalhista', 'certidao-civel-tj' => 'Certidão cível', 'certidao-justica-federal' => 'Justiça Federal',
+        'protestos' => 'Protestos', 'debitos-federais' => 'Débitos federais', 'processos' => 'Processos',
     ];
 
     /** Prazo curto de cada consulta, no cartão da conta (/app/certidoes). O prazo inteiro fica no resumo. */
@@ -48,6 +55,8 @@ final class DocumentosFichaPagina
         'pesquisa-previa' => 'Minutos', 'pesquisa-nacional' => 'Minutos', 'pesquisa-qualificada' => 'Até 5 dias úteis',
         'quem-foi-dono' => 'Orçamento em 3 dias', 'protocolo-eletronico' => 'Dias úteis', 'monitor-registral' => '30 dias',
         'certidao-iptu' => 'Minutos',
+        'certidao-trabalhista' => 'Minutos', 'certidao-civel-tj' => 'Minutos a horas', 'certidao-justica-federal' => 'Minutos a horas',
+        'protestos' => 'Minutos', 'debitos-federais' => 'Minutos', 'processos' => 'Minutos',
     ];
 
     private const RI = 'Cartório de registro de imóveis, pelo sistema oficial dos cartórios.';
@@ -57,6 +66,13 @@ final class DocumentosFichaPagina
     private const PESSOA = ['O CPF ou CNPJ da pessoa', 'O estado da busca'];
 
     private const ESCRITURA = 'Para a escritura, o tabelião costuma aceitar certidão emitida há até 30 dias.';
+
+    /** O que a consulta de pessoa pede no formulário. */
+    private const DA_PESSOA = ['Nome e CPF ou CNPJ da pessoa', 'A data de nascimento, se for pessoa física', 'O estado da consulta'];
+
+    private const TRAZ_VENDEDOR = 'a matrícula explicada e a situação do vendedor.';
+
+    private const CPF_EXEMPLO = 'CPF ***.482.117-**';
 
     /**
      * @return array{grupo: string, curto: string, entrega: string, recebe: list<string>, exemplo: list<array{0: string, 1: string}>, usos: list<string>, precisa: list<string>, fonte: string, validade: ?string, ficha: ?string, traz: ?string, nota: ?string}
@@ -169,6 +185,57 @@ final class DocumentosFichaPagina
                 'exemplo' => [['Inscrição', '012.345.678-9'], ['Situação', 'Sem débito'], ['Emitida por', 'Prefeitura de Sorocaba']],
                 'usos' => ['Conferir dívida de IPTU antes de comprar.', 'Levar ao tabelião, que costuma pedir na escritura.', 'Cobrar o vendedor antes de assinar.'],
                 'precisa' => ['A cidade do imóvel', 'A inscrição do imóvel, como no carnê'], 'fonte' => 'Prefeitura da cidade do imóvel.',
+            ],
+            'certidao-trabalhista' => [
+                'curto' => 'Dívida reconhecida na Justiça do Trabalho.',
+                'entrega' => 'A certidão em PDF',
+                'recebe' => ['A certidão do Tribunal Superior do Trabalho', 'Negativa ou positiva, para pessoa ou empresa'],
+                'exemplo' => [['Pessoa', self::CPF_EXEMPLO], ['Certidão', 'Negativa'], ['Emitida em', '11/12/2026'], ['Validade', '180 dias']],
+                'usos' => ['Conferir o vendedor antes do sinal.', 'Levar ao tabelião junto com as outras certidões.', 'Avaliar um inquilino ou um fiador.'],
+                'precisa' => self::DA_PESSOA, 'fonte' => 'Tribunal Superior do Trabalho, pelo site oficial.', 'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
+            ],
+            'certidao-civel-tj' => [
+                'curto' => 'Ação cível no Tribunal de Justiça do estado.',
+                'entrega' => 'A certidão em PDF',
+                'recebe' => ['A certidão do Tribunal de Justiça do estado escolhido', 'Cobranças, execuções e outras ações cíveis'],
+                'exemplo' => [['Tribunal', 'Tribunal de Justiça de Minas Gerais'], ['Pessoa', self::CPF_EXEMPLO], ['Resultado', 'Nada consta']],
+                'usos' => ['Saber se o vendedor responde a cobrança ou execução.', 'Juntar à documentação da escritura.', 'Avaliar um inquilino ou um fiador.'],
+                'precisa' => self::DA_PESSOA, 'fonte' => 'Tribunal de Justiça do estado escolhido, pelo site oficial.', 'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
+            ],
+            'certidao-justica-federal' => [
+                'curto' => 'Ação na Justiça Federal, como execução fiscal.',
+                'entrega' => 'A certidão em PDF',
+                'recebe' => ['A certidão da Justiça Federal da região', 'Ações contra a pessoa, inclusive da União'],
+                'exemplo' => [['Região', 'Tribunal Regional Federal da 6ª Região'], ['Pessoa', self::CPF_EXEMPLO], ['Resultado', 'Nada consta']],
+                'usos' => ['Ver se há execução fiscal da União contra o vendedor.', 'Juntar à documentação da escritura.', 'Conferir uma empresa antes do contrato.'],
+                'precisa' => self::DA_PESSOA, 'fonte' => 'Tribunal Regional Federal da região do estado escolhido, pelo site oficial.', 'ficha' => 'posso-comprar',
+                'traz' => self::TRAZ_VENDEDOR,
+            ],
+            'protestos' => [
+                'curto' => 'Título protestado em cartório.',
+                'entrega' => 'O resultado em PDF',
+                'recebe' => ['Os protestos encontrados, com cartório e data', 'Nada consta, quando não há protesto'],
+                'exemplo' => [['Pessoa', self::CPF_EXEMPLO], ['Protestos', '1 título'], ['Cartório', 'Tabelionato de Protesto de Campinas'], ['Protestado em', 'Março de 2025']],
+                'usos' => ['Ver se a pessoa tem dívida protestada antes do negócio.', 'Avaliar um inquilino ou um fiador.', 'Conferir uma empresa antes do contrato.'],
+                'precisa' => self::DA_PESSOA, 'fonte' => 'Cartórios de protesto do Brasil.', 'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
+            ],
+            'debitos-federais' => [
+                'curto' => 'Débito com a Receita Federal ou dívida ativa da União.',
+                'entrega' => 'A certidão em PDF',
+                'recebe' => ['A certidão de débitos federais', 'Receita Federal e dívida ativa da União'],
+                'exemplo' => [['Empresa', 'CNPJ 12.345.678/0001-**'], ['Certidão', 'Negativa'], ['Abrange', 'Receita Federal e dívida ativa da União']],
+                'usos' => ['Conferir se o vendedor deve à União.', 'Juntar à documentação da escritura.', 'Conferir uma empresa antes do contrato.'],
+                'precisa' => self::DA_PESSOA, 'fonte' => 'Receita Federal e Procuradoria-Geral da Fazenda Nacional, pelo site oficial.', 'ficha' => 'posso-comprar',
+                'traz' => self::TRAZ_VENDEDOR,
+            ],
+            'processos' => [
+                'curto' => 'Processos no Tribunal de Justiça e na Justiça Federal.',
+                'entrega' => 'O resultado em PDF',
+                'recebe' => ['A lista de processos, com número e tribunal', 'Tribunal de Justiça do estado e Justiça Federal da região'],
+                'exemplo' => [['Tribunal de Justiça de Minas Gerais', '2 processos'], ['Justiça Federal da 6ª Região', 'Nada encontrado'], ['Último processo', 'Execução de título, 2024']],
+                'usos' => ['Ver se o vendedor responde a processo que pode atingir o imóvel.', 'Conhecer o histórico de uma pessoa antes do contrato.', 'Avaliar um inquilino ou um fiador.'],
+                'precisa' => self::DA_PESSOA, 'fonte' => 'Tribunal de Justiça do estado e Justiça Federal da região, pelos sites oficiais.', 'ficha' => 'posso-comprar',
+                'traz' => self::TRAZ_VENDEDOR,
             ],
         ];
     }

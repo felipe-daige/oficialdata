@@ -986,7 +986,8 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
         .fi-catalogo__grupo + .fi-catalogo__grupo { margin-top: 0; }
         .fi-catalogo:has(input[value="0"]:checked) [data-grupo="0"],
         .fi-catalogo:has(input[value="1"]:checked) [data-grupo="1"],
-        .fi-catalogo:has(input[value="2"]:checked) [data-grupo="2"] { display: block; }
+        .fi-catalogo:has(input[value="2"]:checked) [data-grupo="2"],
+        .fi-catalogo:has(input[value="3"]:checked) [data-grupo="3"] { display: block; }
     }
     .fi-passos { grid-template-columns: minmax(0, 1fr); gap: .9rem; }
     .fi-passos li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: .9rem; align-items: center; }
