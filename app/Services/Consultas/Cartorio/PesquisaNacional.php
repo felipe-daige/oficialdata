@@ -132,8 +132,11 @@ class PesquisaNacional
         sort($ufs);
         $total = self::total($precos, $ufs);
         $emolumentos = round(array_sum(array_map(fn ($uf) => (float) config('rpa.onr.cobertura_por_uf.'.$uf.'.valor', 0), $ufs)), 2);
-        $motivo = CaixaOnr::recusar($emolumentos, 'pesquisa nacional de bens');
-        $this->exigir($motivo === null, (string) $motivo);
+        // Cada estado vira uma pesquisa prévia, que espera o crédito nosso (EsperaCaixaOnr, 11/12/2026).
+        if (! EsperaCaixaOnr::cobre('pesquisa_previa_bens')) {
+            $motivo = CaixaOnr::recusar($emolumentos, 'pesquisa nacional de bens');
+            $this->exigir($motivo === null, (string) $motivo);
+        }
         $nome = trim((string) ($dados['nome'] ?? ''));
         $nome = $nome !== '' ? Str::limit($nome, 150, '') : null;
 

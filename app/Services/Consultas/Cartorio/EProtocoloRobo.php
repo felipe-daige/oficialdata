@@ -59,8 +59,12 @@ class EProtocoloRobo
         }
         $valor = round((float) ($p->alvo_contexto['cotacao']['valor'] ?? 0), 2);
         $chave = (string) $p->correlacao['chave_idempotencia'];
-        if (($motivo = CaixaOnr::recusar($valor, 'e-Protocolo')) !== null) {
-            $this->recusar($p, 'caixa do ONR: '.$motivo);
+        if (($motivo = app(CaixaOnr::class)->motivoSemCaixa($valor)) !== null) {
+            // Sem crédito nosso: o pedido pago espera (EsperaCaixaOnr, 11/12/2026); com a espera desligada, recusa.
+            if (! app(EsperaCaixaOnr::class)->esperarOuVencer($p, $valor)) {
+                CaixaOnr::avisarRecusa($valor, 'e-Protocolo');
+                $this->recusar($p, 'caixa do ONR: '.$motivo);
+            }
 
             return;
         }
@@ -70,6 +74,7 @@ class EProtocoloRobo
 
             return;
         }
+        app(EsperaCaixaOnr::class)->retomando($p);
         $seguir = DB::transaction(function () use ($p) {
             $t = CertidaoPedido::whereKey($p->id)->lockForUpdate()->first();
             if ($t === null || $t->estado !== EProtocolo::ENVIANDO || ($t->correlacao['ep_fase'] ?? '') !== 'preparacao') {

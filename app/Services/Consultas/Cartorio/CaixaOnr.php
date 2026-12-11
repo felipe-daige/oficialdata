@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\Log;
  * que deve falar com o suporte — nada de saldo, depósito ou fila, que são assunto nosso. A fila de
  * crédito (`FilaCreditoService`) continua existindo por baixo para o que escapar deste gate.
  *
- * 🔴 Desde 10/12/2026 (Felipe) a matrícula, o inteiro teor e as certidões por tipo NÃO recusam mais:
- * esperam o crédito ({@see EsperaCaixaOnr}). A recusa vale só para os produtos que ainda não sabem
- * esperar, e avisa o admin ({@see self::recusar()}).
+ * 🔴 Desde 10-11/12/2026 (Felipe) os produtos do ONR NÃO recusam mais: esperam o crédito
+ * ({@see EsperaCaixaOnr}). A recusa vale com a espera desligada e no relatório de bens, e avisa o admin
+ * ({@see self::recusar()}).
  *
  * Lê primeiro o saldo DERIVADO (último marco conferido − gasto do ledger), que é grátis e
  * instantâneo e libera a imensa maioria das vendas sem tocar no portal.
