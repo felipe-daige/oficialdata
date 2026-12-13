@@ -537,6 +537,14 @@ return [
         'intervalo_consulta_segundos' => 15,
     ],
 
+    // Consultas avulsas de pessoa (Ficha do Imóvel): preço fechado por consulta, no lugar da soma do Gratuito.
+    // Processos é a busca nacional (Felipe, 13/12/2026): R$ 4,90 por busca, rateado entre os tribunais.
+    'consultas_pessoa' => [
+        'preco_fixo' => [
+            'processos' => (float) env('API_PESSOA_PRECO_PROCESSOS', 4.90),
+        ],
+    ],
+
     'busca_nacional' => [
         'preco_avulso' => (float) env('API_BUSCA_NACIONAL_PRECO_AVULSO', 3.90),
         'preco_assinante' => (float) env('API_BUSCA_NACIONAL_PRECO_ASSINANTE', 2.90),

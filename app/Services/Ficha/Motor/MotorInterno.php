@@ -105,6 +105,7 @@ class MotorInterno implements MotorRelatorios
         return ['cidades_iptu' => CndImovelMunicipalFonte::opcoesPrefeitura(), 'precos_por_uf' => app(ComposicaoBens::class)->precosPorUf(new User),
             'escritura_ufs' => app(\App\Services\Relatorios\ComposicaoImovel::class)->mapaEscritura(),
             'vigia_ufs' => app(\App\Services\Relatorios\ComposicaoImovel::class)->mapaVigia(),
-            'consultas_pessoa' => rescue(fn () => app(\App\Services\Api\DocumentosPessoaApi::class)->mapa(), [], report: false)];
+            'consultas_pessoa' => rescue(fn () => app(\App\Services\Api\DocumentosPessoaApi::class)->mapa(), [], report: false),
+            'consultas_pessoa_tribunais' => rescue(fn () => app(\App\Services\Api\DocumentosPessoaApi::class)->tribunaisNacional(), [], report: false)];
     }
 }

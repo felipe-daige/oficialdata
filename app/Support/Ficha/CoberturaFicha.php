@@ -53,6 +53,9 @@ final class CoberturaFicha
             'certidao-iptu' => self::iptu(),
             'outras-certidoes' => self::cotacao('Cada tipo depende do cartório. A cotação mostra se ele emite e o valor antes de você pagar.'),
             'quem-foi-dono' => self::cotacao('O cartório informa se atende e o valor antes de você aprovar.'),
+            // Processos é a busca nacional: o mapa acende onde há tribunal na lista, e a lista vem logo abaixo.
+            \App\Services\Api\DocumentosPessoaApi::NACIONAL => self::mapa(array_values(array_unique(array_column((array) (DocumentosFicha::tribunaisNacional()['linhas'] ?? []), 'uf'))) ?: DocumentosFicha::ufsPessoa($slug), [],
+                'Busca em todo o Brasil, nos tribunais da lista abaixo.'),
             default => (DocumentosFicha::buscar($slug)['campos'] ?? null) === 'consulta-pessoa'
                 ? self::mapa(DocumentosFicha::ufsPessoa($slug), [], 'Você escolhe o estado no pedido. O preço aparece antes do Pix.')
                 : throw new \InvalidArgumentException("Consulta sem cobertura: {$slug}"),

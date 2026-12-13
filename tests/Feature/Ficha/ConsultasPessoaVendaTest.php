@@ -12,11 +12,11 @@ const PESSOA_HOST = 'https://fichadoimovel.com.br';
 
 const CONSULTAS_PESSOA = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'processos'];
 
-function opcoesPessoaFicha(array $mapa): void
+function opcoesPessoaFicha(array $mapa, array $tribunais = []): void
 {
     $motor = Mockery::mock(MotorRelatorios::class);
     $motor->shouldReceive('opcoes')->andReturn(['cidades_iptu' => [], 'precos_por_uf' => [], 'escritura_ufs' => [], 'vigia_ufs' => [],
-        'consultas_pessoa' => $mapa]);
+        'consultas_pessoa' => $mapa, 'consultas_pessoa_tribunais' => $tribunais]);
     app()->instance(MotorRelatorios::class, $motor);
     // O preço é lido uma vez por requisição: o teste que troca as opções no meio começa outra.
     app()->forgetScopedInstances();
@@ -74,8 +74,16 @@ it('o início mostra numa aba própria só as consultas de pessoa que vendem', f
     expect(substr_count($semPessoa[0], 'name="fi-catalogo"'))->toBe(3)->and($semPessoa[0])->not->toContain('Consultas da pessoa');
 });
 
-it('processos: a Justiça Federal só nos estados em que ela é consultada, dito no texto', function () {
-    opcoesPessoaFicha(['processos' => ['MG' => ['PF' => 7.8, 'PJ' => 7.8], 'SP' => ['PF' => 3.9, 'PJ' => 3.9]]]);
-    $html = $this->get(PESSOA_HOST.'/documentos/processos')->assertOk()->assertSee('no PR, SC, RS e MG, na Justiça Federal')->getContent();
-    expect($html)->not->toContain('do estado e na Justiça Federal')->not->toContain('Processos no Tribunal de Justiça e na Justiça Federal.');
+it('processos: busca nacional, com o prazo, o aviso da primeira página e a lista de tribunais', function () {
+    opcoesPessoaFicha(['processos' => array_fill_keys(['SP', 'RS', 'AC'], ['PF' => 4.9, 'PJ' => 4.9])], ['PF' => 1, 'PJ' => 2, 'linhas' => [
+        ['uf' => 'SP', 'estado' => 'São Paulo', 'tribunal' => 'TJSP', 'pf' => true, 'pj' => true],
+        ['uf' => 'RS', 'estado' => 'Rio Grande do Sul', 'tribunal' => 'TRF4', 'pf' => false, 'pj' => true],
+    ]]);
+    $html = $this->get(PESSOA_HOST.'/documentos/processos')->assertOk()
+        ->assertSee('em todo o Brasil')->assertSee('Costuma sair em cerca de meia hora.')
+        ->assertSee('a primeira página de resultados de cada tribunal')
+        ->assertSee('Tribunais pesquisados')->assertSee('1 tribunal para pessoa física e 2 para empresa')
+        ->assertSee('São Paulo')->assertSee('TJSP')->assertSee('TRF4 (só empresa)')
+        ->assertDontSee('Você escolhe o estado no pedido')->assertDontSee('O estado da consulta')->getContent();
+    expect($html)->not->toContain('no PR, SC, RS e MG')->not->toContain('—');
 });

@@ -7,6 +7,7 @@ use App\Models\CertidaoPedido;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Api\BuscaNacional\CoberturaBuscaNacional;
 use App\Services\ConsultaReportService;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Relatorios\AlvoRelatorio;
@@ -31,6 +32,10 @@ use RuntimeException;
  * As chaves de cada consulta saem da composição do R1 (`ComposicaoEssencial`) para o tipo de pessoa e o estado,
  * só as que estão no ar e aceitam o tipo; no CPF, só a fonte que emite com nome e nascimento, que é o que a Ficha
  * pergunta. Preço = o do Gratuito de cada chave, somado (Felipe, 11/12/2026), sem cartório.
+ *
+ * Processos é a busca nacional (Felipe, 13/12/2026): os tribunais da busca processual nacional da API
+ * (`EspecificacaoBuscaProcessualNacional::fontesPara`), sem estado, por preço fechado (`api.consultas_pessoa.preco_fixo`)
+ * rateado entre eles, em fatias encadeadas na fila da busca nacional (não cabe num job só).
  */
 class DocumentosPessoaApi
 {
@@ -48,6 +53,12 @@ class DocumentosPessoaApi
     private const INDISPONIVEL = 'Esta consulta não está disponível para este CPF ou CNPJ neste estado.';
 
     private const SEM_NASCIMENTO = 'Informe a data de nascimento.';
+
+    /** A consulta que é a busca nacional: sem estado, em fatias, preço fechado. */
+    public const NACIONAL = 'processos';
+
+    /** @var array<string, list<string>> fontes da busca nacional por tipo de pessoa (a composição custa ~0,5 s) */
+    private array $nacional = [];
 
     public function __construct(
         private ComposicaoEssencial $essencial,
@@ -68,7 +79,7 @@ class DocumentosPessoaApi
         $chaves = $this->chaves($doc, $tipo, $uf);
         $motivo = $this->motivo($chaves, $tipo, $nascimento);
 
-        return array_diff_key($this->preco($chaves), ['por_chave' => true]) + ['liberado' => $motivo === null, 'motivo' => $motivo];
+        return array_diff_key($this->preco($chaves, $doc), ['por_chave' => true]) + ['liberado' => $motivo === null, 'motivo' => $motivo];
     }
 
     /**
@@ -91,13 +102,18 @@ class DocumentosPessoaApi
             if (($motivo = $this->motivo($chaves, $tipo, $nascimento)) !== null) {
                 throw new RuntimeException($motivo);
             }
-            $preco = $this->preco($chaves);
+            $preco = $this->preco($chaves, $doc);
             $cotado = is_numeric($dados['preco_cotado'] ?? null) ? round((float) $dados['preco_cotado'], 2) : null;
             $semFonte = $cotado === null ? 0.0 : max(0.0, round($cotado - $preco['total'], 2));
             $preco['total'] = round($preco['total'] + $semFonte, 2);
             $ref = $this->alvos->resolver($conta->owner, $documento, $tipo, $nome !== '' ? $nome : null, self::FINALIDADE);
             $alvo = ['user_id' => (int) $conta->owner_user_id, 'birthdate' => $tipo === 'PF' ? $nascimento : '']
                 + DocumentosApi::alvoPessoa($ref, $documento, $tipo, $nome, $uf);
+            $nacional = $doc === self::NACIONAL;
+            if ($nacional) {
+                // Como a busca nacional da API: cada tribunal arquivaria um PDF que ninguém vê; o PDF é o do lote.
+                $alvo['documento_oficial'] = false;
+            }
 
             return $this->lotes->abrirLote((int) $conta->owner_user_id, $tipo, self::FINALIDADE, $alvo, $chaves, 'doc-'.$referencia,
                 ConsultaLote::ORIGEM_PARCEIRO,
@@ -105,7 +121,8 @@ class DocumentosPessoaApi
                     + (($dados['marca'] ?? null) === MarcaPdf::FICHA ? ['marca' => MarcaPdf::FICHA, 'ficha_pedido' => (int) preg_replace('/\D/', '', $referencia)] : [])
                     + [
                         'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total', 'por_chave'])) + ['sem_fonte' => $semFonte]]],
-                log: ['documento' => $doc, 'referencia' => $referencia]);
+                log: ['documento' => $doc, 'referencia' => $referencia],
+                fatiado: $nacional, fila: $nacional ? (string) config('api.busca_nacional.fila', 'api-busca') : null);
         });
     }
 
@@ -166,7 +183,7 @@ class DocumentosPessoaApi
             // Felipe, 13/12/2026: só a consulta com datas (R$ 1,80 medido), preço único; o resumo não entra nem de reserva.
             'protestos' => ['protestos'],
             'debitos-federais' => ['cnd_federal'],
-            'processos' => [...$this->essencial->processosDaUf($uf, $tipoPessoa), ...$this->essencial->processosFederais($uf, $tipoPessoa)],
+            self::NACIONAL => $this->nacional[$tipoPessoa] ??= app(EspecificacaoBuscaProcessualNacional::class)->fontesPara($tipoPessoa, 0),
             default => [],
         };
 
@@ -174,16 +191,28 @@ class DocumentosPessoaApi
     }
 
     /**
-     * Preço do Gratuito somado. O desconto do plano do parceiro (`desconto_sobre`) nunca desce do custo (`piso`).
+     * Preço do Gratuito somado, ou o preço fechado da consulta (`api.consultas_pessoa.preco_fixo`) rateado entre as
+     * fontes, para devolver a parte de quem falhar. O desconto do plano do parceiro (`desconto_sobre`) nunca desce
+     * do custo (`piso`).
      *
      * @param  list<string>  $chaves
      * @return array{taxa: float, execucao: float, nosso: float, emolumento: float, total: float, desconto_sobre: float, piso: float, por_chave: array<string, float>}
      */
-    public function preco(array $chaves): array
+    public function preco(array $chaves, ?string $doc = null): array
     {
+        $fixo = $doc === null ? null : config("api.consultas_pessoa.preco_fixo.{$doc}");
         $porChave = [];
-        foreach ($chaves as $c) {
-            $porChave[$c] = round($this->catalogo->precoGratuitoDe($c), 2);
+        if (is_numeric($fixo) && $chaves !== []) {
+            $parte = floor((float) $fixo / count($chaves) * 100) / 100;
+            foreach ($chaves as $c) {
+                $porChave[$c] = $parte;
+            }
+            // O centavo que o rateio não fecha vai na última fonte: a soma é sempre o preço fechado.
+            $porChave[array_key_last($porChave)] = round((float) $fixo - $parte * (count($chaves) - 1), 2);
+        } else {
+            foreach ($chaves as $c) {
+                $porChave[$c] = round($this->catalogo->precoGratuitoDe($c), 2);
+            }
         }
         $total = round(array_sum($porChave), 2);
         $piso = round(array_sum(array_map(fn (string $c) => $this->catalogo->custoDe($c), $chaves)), 2);
@@ -204,7 +233,7 @@ class DocumentosPessoaApi
             foreach (ComposicaoEssencial::UFS as $uf) {
                 foreach (['PF', 'PJ'] as $tipo) {
                     $chaves = $this->chaves($doc, $tipo, $uf);
-                    $saida[$doc][$uf][$tipo] = $chaves === [] ? null : $this->preco($chaves)['total'];
+                    $saida[$doc][$uf][$tipo] = $chaves === [] ? null : $this->preco($chaves, $doc)['total'];
                 }
             }
         }
@@ -287,6 +316,27 @@ class DocumentosPessoaApi
 
             return [$caminho, false];
         }) ?: [null, false];
+    }
+
+    /**
+     * Para `GET /v1/relatorios/opcoes`: os tribunais da busca nacional, para a página da consulta de processos. As
+     * contagens por tipo de pessoa e uma linha por estado e tribunal (fora da busca não entra).
+     *
+     * @return array{PF: int, PJ: int, linhas: list<array{uf: string, estado: string, tribunal: string, pf: bool, pj: bool}>}
+     */
+    public function tribunaisNacional(): array
+    {
+        $cobertura = app(CoberturaBuscaNacional::class)->montar();
+        $linhas = [];
+        foreach ((array) ($cobertura['linhas'] ?? []) as $l) {
+            if (! empty($l['fora']) || (empty($l['PF']) && empty($l['PJ']))) {
+                continue;
+            }
+            $linhas[] = ['uf' => (string) $l['uf'], 'estado' => (string) $l['estado'], 'tribunal' => (string) $l['tribunal'],
+                'pf' => ! empty($l['PF']), 'pj' => ! empty($l['PJ'])];
+        }
+
+        return ['PF' => (int) data_get($cobertura, 'tipos.PF.tribunais', 0), 'PJ' => (int) data_get($cobertura, 'tipos.PJ.tribunais', 0), 'linhas' => $linhas];
     }
 
     /**

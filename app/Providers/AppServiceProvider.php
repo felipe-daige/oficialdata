@@ -36,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
             ? $app->make(\App\Services\Ficha\Motor\MotorApi::class) : $app->make(\App\Services\Ficha\Motor\MotorInterno::class));
         // Ficha: o preço das consultas de pessoa (`consultas_pessoa` das opções), lido uma vez por requisição ou job.
         $this->app->scoped('ficha.consultas_pessoa', fn ($app) => (array) ($app->make(\App\Services\Ficha\Motor\MotorRelatorios::class)->opcoes()['consultas_pessoa'] ?? []));
+        // E os tribunais da busca nacional, para a página da consulta de processos.
+        $this->app->scoped('ficha.consultas_pessoa_tribunais', fn ($app) => (array) ($app->make(\App\Services\Ficha\Motor\MotorRelatorios::class)->opcoes()['consultas_pessoa_tribunais'] ?? []));
 
         // Rede de último recurso: classe de fonte apagada com o processo de pé vira FonteAusente
         // em vez de derrubar o registro inteiro (23/11/2026, 18 min de consultas em erro).

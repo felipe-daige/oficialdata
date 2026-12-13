@@ -1134,3 +1134,23 @@ it('consulta de pessoa: paga, envia com a referência, entrega e devolve a parte
         ->and(round(app(SaldoService::class)->getBalance($p->user->fresh()) - $antes, 2))->toEqual(2.0);
     $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk();
 });
+
+it('consulta de pessoa: processos é a busca nacional, sem estado no pedido', function () {
+    pessoaFichaOrcamento();
+    app()->instance('ficha.consultas_pessoa', ['certidao-trabalhista' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]],
+        'processos' => array_fill_keys(App\Services\Relatorios\ComposicaoEssencial::UFS, ['PF' => 4.9, 'PJ' => 4.9])]);
+    $semUf = fn (array $d) => array_diff_key($d, ['uf' => 1]);
+
+    // O formulário não pergunta o estado; o recibo diz que o preço é fechado.
+    $pedir = $this->get('https://fichadoimovel.com.br/documentos/processos/pedir')->assertOk()->assertDontSee('name="uf"', false)->getContent();
+    $recibo = json_decode(html_entity_decode((string) preg_replace('/.*data-recibo="([^"]*)".*/s', '$1', $pedir)), true);
+    expect($recibo['notaFechada'])->toBe('Preço fechado. A busca é em todo o Brasil.');
+    $this->get('https://fichadoimovel.com.br/documentos/certidao-trabalhista/pedir')->assertOk()->assertSee('name="uf"', false);
+
+    $this->postJson('https://fichadoimovel.com.br/documentos/processos/cotar', $semUf(pessoaFichaDados()))->assertOk();
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/processos') && ! isset($r['uf']) && $r['nascimento'] === '1980-05-10');
+    $this->postJson('https://fichadoimovel.com.br/documentos/certidao-trabalhista/cotar', $semUf(pessoaFichaDados()))->assertStatus(422);
+
+    $p = app(PedidoFichaService::class)->criar($semUf(pessoaFichaDados()), '10.0.0.1', 'teste', 'documento-processos');
+    expect($p->dados['uf'])->toBe('')->and($p->descricao())->toBe('Busca nacional de processos');
+});
