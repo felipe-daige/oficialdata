@@ -275,3 +275,84 @@ it('opcoes não cai se o mapa das consultas de pessoa falhar', function () {
     $this->getJson('/v1/relatorios/opcoes', hPessoaDoc($t))->assertOk()
         ->assertJsonPath('data.0.consultas_pessoa', [])->assertJsonStructure(['data' => [['cidades_iptu', 'escritura_ufs']]]);
 });
+
+/* Revisão final (13/12/2026): o que o motor da OficialData devolve não conta como entregue. */
+
+it('certidão em duas etapas que falhou não conta como entregue: devolve e não entrega o recibo da etapa 1', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $recibo = "comprovantes/{$owner->id}/recibo-trf.pdf";
+    Storage::disk('local')->put($recibo, '%PDF-1.4 recibo');
+    // O bloco que `CertidaoPedidoService::falhar()` grava: etapa 1 foi `sucesso`, o pedido morreu depois.
+    $lote = lotePessoaDoc($owner, 'certidao-justica-federal', ['certidao_trf' => 4.9],
+        ['certidao_trf' => ['status_consulta' => 'INDISPONIVEL', 'comprovante_arquivo' => $recibo, 'mensagem' => 'O pedido não foi concluído e o valor já voltou integralmente para o seu saldo.']],
+        ['certidao_trf' => ['status' => 'sucesso']]);
+    App\Models\CertidaoPedido::create(['user_id' => $owner->id, 'consulta_lote_id' => $lote->id, 'tipo' => 'certidao_trf', 'estado' => App\Models\CertidaoPedido::FALHOU,
+        'alvo_tipo' => 'cliente', 'alvo_documento' => '11144477735', 'erro' => 'prazo vencido', 'concluido_em' => now()]);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.devolvido', 4.9)->assertJsonPath('data.0.documento_url', null);
+});
+
+it('recusa da origem (CJF), autorização pendente e fonte no livro de erros contam como não entregues', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'processos', ['tjmg_eproc_primeiro_grau' => 3.9, 'trf6_eproc_processos' => 3.9, 'certidao_trf' => 3.9, 'cndt' => 3.9],
+        ['tjmg_eproc_primeiro_grau' => ['processos' => [], 'total' => 0],
+            'trf6_eproc_processos' => ['status' => 'AUTORIZACAO_PENDENTE', 'mensagem' => 'Autorize uma vez o acesso'],
+            'certidao_trf' => ['status' => 'INDETERMINADO', 'status_consulta' => 'INDISPONIVEL', 'mensagem' => 'Não foi possível gerar a certidão.'],
+            'cndt' => ['status' => 'INDETERMINADO', 'mensagem' => 'parcial']],
+        ['tjmg_eproc_primeiro_grau' => ['status' => 'sucesso'], 'trf6_eproc_processos' => ['status' => 'sucesso'], 'certidao_trf' => ['status' => 'sucesso'],
+            'cndt' => ['status' => 'sucesso']]);
+    $r = App\Models\ConsultaResultado::where('consulta_lote_id', $lote->id)->firstOrFail();
+    $r->update(['resultado_dados' => array_merge((array) $r->resultado_dados, ['_fontes_erro' => ['cndt' => ['origem' => 'integracao', 'status' => 'retry']]])]);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 11.7);
+});
+
+it('fonte que saiu do ar entre o orçamento e o pedido volta no devolvido', function () {
+    Bus::fake();
+    [, $owner, $t] = contaPessoaDoc();
+    $protocolo = $this->postJson('/v1/documentos/certidao-trabalhista', corpoPessoaDoc(['referencia' => 'ficha-cot', 'emolumento_max' => 0, 'preco_cotado' => 9.8]), hPessoaDoc($t))
+        ->assertStatus(202)->json('data.0.protocolo');
+    $lote = App\Models\ConsultaLote::findOrFail((int) $protocolo);
+    $lote->update(['status' => App\Models\ConsultaLote::STATUS_CONCLUIDO]);
+    $cliente = App\Models\Cliente::firstOrCreate(['user_id' => $owner->id, 'documento' => '11144477735'], ['tipo_pessoa' => 'PF', 'nome' => 'MARIA DA SILVA', 'ativo' => true]);
+    $caminho = "comprovantes/{$owner->id}/cndt-cot.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 cndt');
+    App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'cliente_id' => $cliente->id, 'alvo_tipo' => 'cliente', 'status' => App\Models\ConsultaResultado::STATUS_SUCESSO,
+        'consultado_em' => now(), 'resultado_dados' => ['cndt' => ['comprovante_arquivo' => $caminho, 'status_consulta' => 'NEGATIVA'], '_fontes_meta' => ['cndt' => ['status' => 'sucesso']]]]);
+
+    // Cotado 9,80 (duas fontes); o lote abriu só com a de 4,90: a outra metade volta.
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.preco', 9.8)->assertJsonPath('data.0.devolvido', 4.9);
+});
+
+it('PDF do lote que não sai depois de 3 tentativas encerra com tudo devolvido', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'processos', ['tjmg_eproc_primeiro_grau' => 3.9], ['tjmg_eproc_primeiro_grau' => ['processos' => [], 'total' => 0]],
+        ['tjmg_eproc_primeiro_grau' => ['status' => 'sucesso']]);
+    $this->mock(App\Services\ConsultaReportService::class)->shouldReceive('gerarPdf')->times(3)->andThrow(new RuntimeException('dompdf sem memória'));
+
+    foreach ([1, 2, 3] as $vez) {
+        $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'processando');
+    }
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.devolvido', 3.9);
+});
+
+it('certidão única cujo arquivo da origem não é PDF entrega o PDF do lote', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $caminho = "comprovantes/{$owner->id}/cndt.html";
+    Storage::disk('local')->put($caminho, '<html>cndt</html>');
+    $lote = lotePessoaDoc($owner, 'certidao-trabalhista', ['cndt' => 4.9],
+        ['cndt' => ['comprovante_arquivo' => $caminho, 'status_consulta' => 'NEGATIVA']], ['cndt' => ['status' => 'sucesso']]);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto');
+    expect($this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($t))->assertOk()->streamedContent())->toStartWith('%PDF-');
+});
+
+it('pedido de pessoa sem emolumento_max é aceito, como o guia diz', function () {
+    Bus::fake();
+    [, , $t] = contaPessoaDoc();
+    $this->postJson('/v1/documentos/certidao-trabalhista', corpoPessoaDoc(['referencia' => 'ficha-sem-emol']), hPessoaDoc($t))->assertStatus(202);
+});
