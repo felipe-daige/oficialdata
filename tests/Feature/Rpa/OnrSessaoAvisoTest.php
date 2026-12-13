@@ -29,13 +29,16 @@ beforeEach(function () {
     app(\App\Services\Rpa\SaldoOnr::class)->esquecer();
 });
 
-function osaRpa(array $sessao, array $manter = []): void
+function osaRpa(array $sessao, array $manter = [], ?array $abrir = null): Mockery\MockInterface
 {
     $rpa = Mockery::mock(RpaClient::class)->makePartial();
     $rpa->shouldReceive('configurado')->andReturn(true);
     $rpa->shouldReceive('sessao')->andReturn(['estado' => 'SUCESSO', 'sessao' => $sessao]);
     $rpa->shouldReceive('manterSessao')->andReturn($manter);
+    $rpa->shouldReceive('abrirSessao')->andReturn($abrir ?? ['estado' => 'FALHA', 'codigo' => 'DESCONHECIDO']);
     app()->instance(RpaClient::class, $rpa);
+
+    return $rpa;
 }
 
 it('saldo que não dá para ler espera como saldo ilegível, sem aviso de recarga', function () {
@@ -79,4 +82,27 @@ it('sem nó do ONR configurado não há sessão a cobrar', function () {
 
     $this->artisan('rpa:sessao-manter')->assertSuccessful();
     Queue::assertNotPushed(AvisarPortaAdminJob::class);
+});
+
+// 13/12/2026: o ONR aceita pedido pago com e-mail+senha e o robô virou para esse modo: sem sessão, ele
+// reloga sozinho (no máximo um login a cada 30 min); no modo certificado continua sendo humano.
+it('no modo e-mail, sessão sumida é reaberta sozinha, sem aviso de queda', function () {
+    $rpa = osaRpa(['existe' => false, 'modo' => 'senha'], abrir: ['estado' => 'SUCESSO', 'conta' => 'conta-x']);
+
+    $this->artisan('rpa:sessao-manter')->assertSuccessful();
+
+    $rpa->shouldHaveReceived('abrirSessao')->once();
+    Queue::assertNotPushed(AvisarPortaAdminJob::class, fn ($j) => str_contains($j->texto, 'caiu'));
+});
+
+it('relogin por e-mail que falha avisa a queda; no modo certificado nem tenta', function () {
+    $rpa = osaRpa(['existe' => false, 'modo' => 'senha']);
+    $this->artisan('rpa:sessao-manter')->assertSuccessful();
+    $rpa->shouldHaveReceived('abrirSessao')->once();
+    Queue::assertPushed(AvisarPortaAdminJob::class, fn ($j) => str_contains($j->texto, 'sessão do ONR caiu'));
+
+    \Illuminate\Support\Facades\Cache::flush();
+    $cert = osaRpa(['existe' => false, 'modo' => 'certificado']);
+    $this->artisan('rpa:sessao-manter')->assertSuccessful();
+    $cert->shouldNotHaveReceived('abrirSessao');
 });

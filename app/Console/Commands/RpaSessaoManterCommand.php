@@ -6,6 +6,7 @@ use App\Services\Rpa\EstadoLeitura;
 use App\Services\Rpa\JuntasSessaoVigia;
 use App\Services\Rpa\RpaClient;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -38,6 +39,9 @@ class RpaSessaoManterCommand extends Command
             return self::FAILURE;
         }
         if (($situacao['sessao']['existe'] ?? false) !== true) {
+            if ($this->relogar($rpa, $situacao)) {
+                return self::SUCCESS;
+            }
             app(JuntasSessaoVigia::class)->registrarManutencao('onr', null);
             app(\App\Services\Rpa\OnrSessaoAviso::class)->caiu();
             $this->comment('Sem sessão importada, nada a manter.');
@@ -60,6 +64,9 @@ class RpaSessaoManterCommand extends Command
         }
 
         $expirada = ($r['codigo'] ?? null) === 'SESSAO_EXPIRADA';
+        if ($expirada && $this->relogar($rpa, $situacao)) {
+            return self::SUCCESS;
+        }
         app(JuntasSessaoVigia::class)->registrarManutencao('onr', $expirada ? 'CAIU' : 'INDEFINIDO');
         if ($expirada) {
             app(\App\Services\Rpa\OnrSessaoAviso::class)->caiu();
@@ -72,5 +79,28 @@ class RpaSessaoManterCommand extends Command
             : 'Falha técnica na manutenção ('.($r['codigo'] ?? '?').'); confira o RPA e a origem antes de pedir login.');
 
         return self::FAILURE;
+    }
+
+    /**
+     * Relogin automático (13/12/2026): no modo `senha` o robô entra sozinho com o e-mail e a senha da PJ,
+     * e o ONR aceita pedido pago nesse login. Um login a cada 30 min no máximo: login é a parte que pode
+     * pedir captcha, e repetir em laço não resolve. No modo `certificado` não tenta (o Web PKI é humano).
+     */
+    private function relogar(RpaClient $rpa, array $situacao): bool
+    {
+        if (($situacao['sessao']['modo'] ?? null) !== 'senha' || ! Cache::add('onr:sessao:relogin', 1, now()->addMinutes(30))) {
+            return false;
+        }
+        $r = $rpa->abrirSessao();
+        if (EstadoLeitura::de($r['estado'] ?? null) !== EstadoLeitura::SUCESSO) {
+            Log::warning('ONR: relogin automático por e-mail falhou', ['codigo' => $r['codigo'] ?? null]);
+
+            return false;
+        }
+        app(JuntasSessaoVigia::class)->registrarManutencao('onr', 'VIVO');
+        app(\App\Services\Rpa\OnrSessaoAviso::class)->voltou();
+        $this->info('Sessão do ONR reaberta por e-mail e senha.');
+
+        return true;
     }
 }
