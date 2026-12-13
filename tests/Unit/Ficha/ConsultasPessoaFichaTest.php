@@ -151,10 +151,17 @@ it('cada item é o que a composição real consulta, e avisa quando não vale pa
     expect($erros)->toBe([]);
 });
 
-it('não promete o protesto pela consulta resumida, que a Sollos desligou em 11/11/2026', function () {
-    // ComposicaoImovel::donoAnterior ainda pede protestos_resumo; quando passar para a cadeia de
-    // relatorios.composicao.protestos, o anunciar e os donos anteriores voltam a prometer protesto.
+it('donos anteriores e o anunciar conferem protestos com datas, nunca o resumo', function () {
+    // Felipe, 13/12/2026: protesto só com datas (R$ 1,80 medido); o resumo saiu da Sollos em 11/11/2026.
+    app()->instance(CatalogoFontesAvulsas::class, cpfCatalogoTudoNoAr());
+    $composicao = app(ComposicaoImovel::class);
+    expect($composicao->donoAnterior('PF', 'MG'))->toContain('protestos')->not->toContain('protestos_resumo');
     expect(json_encode(ConsultasPessoaFicha::todas()))->not->toContain('protestos_resumo');
+
+    $itens = fn (string $slug, string $quem) => array_merge(...array_map(fn (array $i) => (array) $i['fontes'],
+        collect(ConsultasPessoaFicha::de($slug))->firstWhere('quem', $quem)['itens']));
+    expect($itens('posso-comprar', 'Donos dos últimos 5 anos, até 2'))->toContain('protestos')
+        ->and($itens('pronto-para-anunciar', 'O dono'))->toContain('protestos');
 });
 
 it('o Posso comprar? não promete o estado do domicílio, que o pedido da Ficha não pergunta', function () {

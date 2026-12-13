@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): protesto só com datas nas consultas de pessoa, nos donos anteriores e no Pronto para anunciar.
 - [x] 13/12/2026 — [ONR](provedores/onr/README.md#prazos-de-retorno-e-expediente--13122026) com prazos por serviço publicados nas telas e na documentação da API.
 
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): marca autorizada no PDF das consultas de pessoa e devolução integral após três falhas de geração ou gravação.

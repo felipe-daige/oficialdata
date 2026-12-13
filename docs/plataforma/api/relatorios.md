@@ -290,7 +290,7 @@ Seis consultas de um CPF ou CNPJ, vendidas avulsas pela Ficha, pela mesma rota d
 | `certidao-trabalhista` | `cndt` | a certidão |
 | `certidao-civel-tj` | a cível do TJ do estado (`ComposicaoEssencial::certidoesTj`) | a certidão (o PDF do lote se o estado tiver mais de uma) |
 | `certidao-justica-federal` | `certidao_trf` | a certidão |
-| `protestos` | a primeira no ar de `relatorios.composicao.protestos` | o PDF do lote |
+| `protestos` | só `protestos` (com datas, R$ 1,80 de custo medido); sem ela no ar, não vende | o PDF do lote |
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
 | `processos` | os processos do TJ do estado + os da Justiça Federal da região (só PR, SC, RS e MG, `relatorios.trf_processos`), por documento | o PDF do lote |
 
@@ -330,6 +330,7 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
 
 ## Log
 
+- 2026-12-13: protestos da consulta de pessoa só com datas (Felipe): preço único que já paga a consulta com datas; o resumo não entra nem de reserva.
 - 2026-12-13: marca da Ficha restrita às contas autorizadas, com conferência do PDF pelo emissor e uma tentativa de gravação por vez.
 
 - 2026-12-13: consultas de pessoa: certidão em duas etapas que falhou, autorização pendente e fonte no livro de erros contam como não entregues (devolvem); `preco_cotado` devolve a fonte que saiu do ar antes do pedido; PDF do lote com 3 tentativas; arquivo da origem só se for PDF; `emolumento_max` opcional. Revisão final da entrega 2.

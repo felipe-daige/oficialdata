@@ -163,8 +163,8 @@ class DocumentosPessoaApi
             'certidao-trabalhista' => ['cndt'],
             'certidao-civel-tj' => (array) ($this->essencial->certidoesTj($uf, $tipoPessoa)['civel'] ?? []),
             'certidao-justica-federal' => ['certidao_trf'],
-            // Cadeia de reserva do R1: a primeira no ar entra.
-            'protestos' => array_slice($this->filtrar((array) config('relatorios.composicao.protestos', []), $tipoPessoa), 0, 1),
+            // Felipe, 13/12/2026: só a consulta com datas (R$ 1,80 medido), preço único; o resumo não entra nem de reserva.
+            'protestos' => ['protestos'],
             'debitos-federais' => ['cnd_federal'],
             'processos' => [...$this->essencial->processosDaUf($uf, $tipoPessoa), ...$this->essencial->processosFederais($uf, $tipoPessoa)],
             default => [],

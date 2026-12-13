@@ -66,10 +66,13 @@ it('cada consulta monta as chaves do estado e do tipo', function () {
         ->and(DocumentosPessoaApi::ehPessoa('matricula'))->toBeFalse();
 });
 
-it('protestos é a primeira candidata no ar', function () {
-    catalogoPessoa(array_values(array_diff(chavesPessoaTodas(), ['protestos'])));
+it('protestos é só a consulta com datas: preço único, e sem ela no ar não vende', function () {
+    // Felipe, 13/12/2026: o resumo (sem datas) não entra nem de reserva; o preço já paga a consulta com datas.
+    catalogoPessoa(null);
+    expect(app(DocumentosPessoaApi::class)->chaves('protestos', 'PF', 'SP'))->toBe(['protestos']);
 
-    expect(app(DocumentosPessoaApi::class)->chaves('protestos', 'PF', 'SP'))->toBe([((array) config('relatorios.composicao.protestos'))[1]]);
+    catalogoPessoa(array_values(array_diff(chavesPessoaTodas(), ['protestos'])));
+    expect(app(DocumentosPessoaApi::class)->chaves('protestos', 'PF', 'SP'))->toBe([]);
 });
 
 it('cível do TJ no CPF só entra quando sai com nome e nascimento', function () {

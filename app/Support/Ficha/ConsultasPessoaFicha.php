@@ -48,9 +48,9 @@ final class ConsultasPessoaFicha
                     ['Débitos com a Receita Federal e com o estado', ['cnd_federal', 'cnd_estadual']],
                     ['Sanções do governo e listas internacionais', ['ceis', 'cnep', 'improbidade', 'ofac_sancoes', 'onu_sancoes']],
                 ]),
-                // Sem protesto: donoAnterior pede protestos_resumo, desligado na Sollos desde 11/11/2026.
                 $grupo('Donos dos últimos 5 anos, até 2', [
                     [$processos, ['tj_processos', 'trf_processos']],
+                    ['Protestos em cartório', ['protestos']],
                 ]),
             ],
             'kit-da-escritura' => [
@@ -77,9 +77,9 @@ final class ConsultasPessoaFicha
                 ]),
             ],
             'pronto-para-anunciar' => [
-                // Sem protesto pelo mesmo motivo dos donos anteriores do Posso comprar?.
                 $grupo('O dono', [
                     [$processos, ['tj_processos', 'trf_processos']],
+                    ['Protestos em cartório', ['protestos']],
                 ]),
             ],
             'imoveis-da-pessoa' => [

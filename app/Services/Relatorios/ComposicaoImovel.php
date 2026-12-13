@@ -254,8 +254,9 @@ class ComposicaoImovel
     }
 
     /**
-     * Dono anterior: só processos (TJ da UF do imóvel + TRF) e protesto resumido. O objetivo é
-     * achar ação que já existia na data da transmissão.
+     * Dono anterior: só processos (TJ da UF do imóvel + TRF) e protestos com datas. O objetivo é
+     * achar ação que já existia na data da transmissão. O resumo (sem datas) saiu em 13/12/2026
+     * (Felipe): a Sollos o desligou em 11/11 e a referência de preço já paga a consulta com datas.
      *
      * @return list<string>
      */
@@ -264,7 +265,7 @@ class ComposicaoImovel
         return $this->filtrar(array_merge(
             $this->essencial->processosDaUf($ufImovel, $tipoPessoa),
             $this->essencial->processosFederais($ufImovel, $tipoPessoa),
-            ['protestos_resumo'],
+            ['protestos'],
         ), $tipoPessoa);
     }
 
