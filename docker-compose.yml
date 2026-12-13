@@ -1033,7 +1033,11 @@ services:
       RPA_PROXY_ATIVO: "false"
       RPA_A1_PFX: ${RPA_A1_PFX:-/dados/app/private/certificados/sistema/fdd-63112970000107.pfx}
       RPA_A1_SENHA: ${CONSULTAS_A1_SENHA:-}
-      RPA_ONR_MODO: certificado
+      # E-mail e senha da PJ desde 13/12/2026: o ONR passou a aceitar pedido pago nesse login (prévia #59,
+      # PB261200054888), e o certificado exige o Lacuna Web PKI, que o robô não tem. O robô reloga sozinho.
+      RPA_ONR_MODO: senha
+      CONSULTAS_REGISTRADORES_LOGIN: ${CONSULTAS_REGISTRADORES_PJ_LOGIN:-}
+      CONSULTAS_REGISTRADORES_SENHA: ${CONSULTAS_REGISTRADORES_PJ_SENHA:-}
       RPA_ONR_CONTA: pj-a1
       RPA_ONR_CERT_TIMEOUT_MS: ${RPA_ONR_CERT_TIMEOUT_MS:-45000}
       RPA_ONR_SESSAO_TTL_MIN: ${RPA_ONR_SESSAO_TTL_MIN:-240}
