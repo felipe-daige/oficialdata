@@ -3984,7 +3984,7 @@ return [
                 .'registro de imóveis do estado escolhido, urbano ou rural. É a busca inversa: '
                 .'encontra o imóvel a partir da pessoa. Resultado é INDÍCIO de titularidade, diz que o documento consta '
                 .'na matrícula, não a que título. Uma UF por pedido; alcança registros a partir de '
-                .'01/01/1976 (antes é transcrição).',
+                .'01/01/1976 (antes é transcrição). '.\App\Support\RegistroImoveisApresentacao::PRAZO_PREVIA,
             'especificidades' => [
                 [
                     // Rótulo sem número: a contagem sai do snapshot medido e a vitrine a injeta no
@@ -4019,7 +4019,7 @@ return [
             // IM…" truncava e não dizia nada. O que identifica a consulta são os dois primeiros.
             'documentos_label' => 'Matrícula + cartório',
             'descricao' => 'Conteúdo da matrícula (proprietário, ônus, penhoras, área e cadeia de atos) em PDF '
-                .'do cartório. Vale para imóvel urbano ou rural.',
+                .'do cartório. Vale para imóvel urbano ou rural. '.\App\Support\RegistroImoveisApresentacao::PRAZO_VISUALIZACAO,
             // Ordem importa: o preço de repasse ("a partir de R$ 31,00") ocupa a esquerda do rodapé
             // e sobra UM chip. O primeiro é o que impede de comprar — sem o número da matrícula não
             // há consulta. O resto vai para o "+N" (tooltip) e para a tela do resultado.
@@ -4105,10 +4105,7 @@ return [
                     // 4 h úteis para o inteiro teor por matrícula e 5 dias úteis para outros tipos
                     // do MESMO cartório. Aqui, sem cartório escolhido, não existe número honesto —
                     // o real aparece na tela do pedido, ao lado do preço, antes de pagar.
-                    'texto' => 'O cartório emite sob demanda: o pedido é protocolado na hora e a '
-                        .'certidão costuma ficar pronta em até 4 horas úteis. O prazo é publicado '
-                        .'por cada cartório e aparece junto do preço quando você informa a '
-                        .'serventia. Você é avisado quando o documento sair.',
+                    'texto' => \App\Support\RegistroImoveisApresentacao::PRAZO_CERTIDAO.' Consulte o prazo indicado para a serventia na cotação. Você é avisado quando o documento sair.',
                 ],
                 [
                     'rotulo' => 'Exige matrícula',

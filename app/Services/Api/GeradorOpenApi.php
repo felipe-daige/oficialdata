@@ -4,6 +4,7 @@ namespace App\Services\Api;
 
 use App\Services\Api\Contracts\EspecificacaoApi;
 use App\Support\Marca;
+use App\Support\RegistroImoveisApresentacao;
 
 /**
  * OpenAPI 3.1 gerado do {@see CatalogoApisProprias} — nunca escrito à mão.
@@ -360,8 +361,11 @@ class GeradorOpenApi
     {
         $limites = $spec->limites();
 
-        $descricao = ['🔴 **Este endpoint COBRA.** Responde `202` com protocolo; o resultado sai em '
-            .'`GET /v1/consultas/{protocolo}`.'];
+        $chave = $spec->chaveFonte();
+        $descricao = $chave !== null && RegistroImoveisApresentacao::fonte($chave)
+            ? $spec->descricao()
+            : ['🔴 **Este endpoint COBRA.** Responde `202` com protocolo; o resultado sai em '
+                .'`GET /v1/consultas/{protocolo}`.'];
 
         if (($limites['latencia_p50_s'] ?? null) !== null) {
             $descricao[] = 'Latência medida: p50 '.$limites['latencia_p50_s'].'s'

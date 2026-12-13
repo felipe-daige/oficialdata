@@ -6,6 +6,7 @@ use App\Services\Api\Contracts\EspecificacaoRotaPropria;
 use App\Services\Consultas\Cartorio\EProtocolo;
 use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Consultas\PrecoOnr;
+use App\Support\RegistroImoveisApresentacao;
 
 /**
  * e-Protocolo do RI Digital pela API pública (07/12/2026): apresenta um título (escritura, contrato, ordem judicial) ao
@@ -75,6 +76,7 @@ class EspecificacaoProtocoloEletronico extends EspecificacaoRiDigital implements
             'Quatro passos: `POST /v1/anexos` sobe o título em PDF e devolve o código `anexo`; `POST /v1/orcamento/protocolo-eletronico` '
                 .'abre a cotação da prenotação, sem cobrar; `POST /v1/consultas/protocolo-eletronico` com `pedido` e `versao` confirma e debita uma '
                 .'vez; `GET /v1/consultas/protocolo-eletronico/{pedido}` mostra o preço, o protocolo e a situação no cartório.',
+            RegistroImoveisApresentacao::PRAZO_PROTOCOLO.' Acompanhe a situação pelo GET do pedido após o envio eletrônico.',
             'Responder a uma exigência e pagar as custas do registro não passam pela API: a situação avisa quando isso acontece e a nossa '
                 .'equipe fala com você. Atende os cartórios destes estados: '.implode(', ', EProtocolo::UFS).'.',
         ];

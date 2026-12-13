@@ -5,6 +5,14 @@ namespace App\Support;
 /** Apresentação comercial; não altera contratos, provas ou identidade interna da origem. */
 final class RegistroImoveisApresentacao
 {
+    public const PRAZO_PREVIA = 'A busca é automática e pode responder no fim de semana, conforme a disponibilidade das bases dos cartórios.';
+
+    public const PRAZO_VISUALIZACAO = 'A imagem pode ser entregue no fim de semana, quando estiver disponível na base do cartório.';
+
+    public const PRAZO_CERTIDAO = 'A emissão segue o prazo em dias ou horas úteis da serventia. Fins de semana e feriados sem expediente ficam fora da contagem.';
+
+    public const PRAZO_PROTOCOLO = 'A análise e os atos do cartório seguem os prazos úteis da serventia.';
+
     public static function fonte(string $chave): bool
     {
         return config('orgaos.por_fonte.'.$chave) === 'onr';

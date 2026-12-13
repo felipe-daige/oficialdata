@@ -1,11 +1,33 @@
 ---
 status: em-andamento
-atualizado: 2026-12-10
+atualizado: 2026-12-13
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
 # ONR — fontes e integrações
+
+## Prazos de retorno e expediente — 13/12/2026
+
+- [x] **Pesquisa Prévia por UF e Nacional** consultam automaticamente as bases integradas e podem
+  concluir no fim de semana. Cada UF da Nacional tem seu próprio andamento. No GET da Prévia, um
+  `200` com zero registros pode ser um resultado válido. Confira `provisorio` e `cobertura`.
+- [x] **Visualização de Matrícula** pode entregar a imagem fora do expediente, conforme a
+  disponibilidade no cartório. A API processa em fila e entrega o PDF no acompanhamento.
+- [x] **Pesquisa Qualificada** devolve ausência de ocorrência de forma automática na origem.
+  Quando há ocorrência, a resposta da serventia pode levar até 5 dias úteis.
+- [x] **Inteiro teor e certidões por tipo** seguem o prazo em dias ou horas úteis da serventia.
+  Fins de semana e feriados sem expediente ficam fora da contagem. O prazo informado na cotação,
+  quando disponível, orienta a previsão. **Cadeia dominial** tem prazo de orçamento e de emissão,
+  com a emissão contada após o pagamento. **e-Protocolo** segue os prazos úteis dos atos do cartório.
+  **Monitor Registral** dura 30 dias corridos ou até a primeira ocorrência.
+- Fontes oficiais: [Termos do RI Digital](https://www.ridigital.org.br/Auth/frmTermosAcessoUnico.aspx),
+  [manual de integração dos cartórios](https://ridigital.org.br/Downloads/Manualintegracaocartorios.pdf#page=22)
+  e [manual da Pesquisa Qualificada](https://ridigital.org.br/Downloads/SAEC_PesquisaQualificada.pdf#page=17).
+
+Log 13/12/2026 — Prazos publicados na referência de cada API do Registro de Imóveis, no OpenAPI,
+nos guias e nas telas de consulta. Retorno dominical já registrado em produção para uma Prévia
+no ES, conferido sem novo ato no [ledger](smokes.md#2026-12-13--pesquisa-prévia-concluída-no-domingo).
 
 ## Freio das certidões por tipo e da qualificada conta só os travados — 07/12/2026
 

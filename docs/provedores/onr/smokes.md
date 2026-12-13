@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-07
+atualizado: 2026-12-13
 owner: OficialData
 tags: [provedor, evidencias, onr]
 ---
@@ -1712,3 +1712,11 @@ total R$ 10,52, `billable` false. Pedido não feito. Créditos do ONR seguiram R
 Autorizado pelo Felipe. Navegador do `rpa-onr`, `indisponibilidade.onr.org.br/home/validar`, código inventado `ABCDE12345`. O clique na caixa
 do reCAPTCHA Enterprise abriu desafio de imagens; 15 grades enviadas ao 2Captcha (`GridTask`, 3x3 dinâmica e 4x4), respostas aplicadas, e o
 Google serviu desafio novo a cada "Confirmar", sem token. Nenhuma chamada à CNIB saiu (sem token o formulário nem envia). Custo só do solver.
+
+## 2026-12-13 — Pesquisa Prévia concluída no domingo
+
+Conferência em leitura do histórico de produção. A Prévia via API no ES, pedida no sábado,
+teve pagamento registrado no domingo às 15h00min42s BRT e resposta registrada às 15h01min27s.
+A origem registrou 75 cartórios consultados, zero ocorrências, zero indisponibilidades e
+nenhuma resposta pendente. O GET da API retornou HTTP 200 às 15h16min28s com o resultado final.
+A conferência teve custo R$ 0 e não abriu novo pedido.
