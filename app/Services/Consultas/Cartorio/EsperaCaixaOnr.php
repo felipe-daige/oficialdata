@@ -185,11 +185,11 @@ class EsperaCaixaOnr
      * Pesquisas prévias esperando crédito: na fila da conta, sem tocar o portal, recusadas por saldo
      * (`ProcessarPesquisaPreviaRpaJob`). Vivem em `pesquisa_previa_pedidos`, não em `certidao_pedidos`.
      */
-    public function previasEsperando()
+    public function previasEsperando(bool $comSaldoIlegivel = false)
     {
         return PesquisaPreviaPedido::query()
             ->where('estado', PesquisaPreviaPedido::ENFILEIRADO)->whereNull('protocolo')
-            ->where('erro->codigo', 'SEM_SALDO')->orderBy('id')->get();
+            ->whereIn('erro->codigo', $comSaldoIlegivel ? ['SEM_SALDO', 'SALDO_ILEGIVEL'] : ['SEM_SALDO'])->orderBy('id')->get();
     }
 
     public static function venceEmPrevia(PesquisaPreviaPedido $p): Carbon
@@ -264,9 +264,10 @@ class EsperaCaixaOnr
             .($motivo ?? 'o crédito do ONR não cobriu o emolumento em '.self::horas().' h').'.');
     }
 
-    public function avisarPreviaDevolvida(PesquisaPreviaPedido $p): void
+    public function avisarPreviaDevolvida(PesquisaPreviaPedido $p, ?string $motivo = null): void
     {
-        $this->admin("Pesquisa prévia P{$p->id} ({$p->uf}) devolvida ao cliente: o crédito do ONR não cobriu o emolumento em ".self::horas().' h.');
+        $this->admin("Pesquisa prévia P{$p->id} ({$p->uf}) devolvida ao cliente: "
+            .($motivo ?? 'o crédito do ONR não cobriu o emolumento').' em '.self::horas().' h.');
     }
 
     private function avisarResumo(string $titulo): void

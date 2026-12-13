@@ -126,7 +126,15 @@ class PesquisaPreviaService
         $valor = (float) ($pedido->valor_orcado ?? 0);
         $disponivel = $this->saldo->disponivel($pedido->conta, $pedido);
 
-        if ($disponivel === null || $disponivel < $valor) {
+        // Saldo que não deu para LER (sessão do ONR caída, portal fora) não é falta de crédito: até
+        // 13/12/2026 virava SEM_SALDO e disparava "recarregue o ONR" com R$ 255 na conta e a sessão morta.
+        if ($disponivel === null) {
+            return [
+                'pode' => false, 'codigo' => 'SALDO_ILEGIVEL',
+                'motivo' => 'Não foi possível ler o saldo do ONR (sessão caída ou portal fora do ar).',
+            ];
+        }
+        if ($disponivel < $valor) {
             return [
                 'pode' => false, 'codigo' => 'SEM_SALDO',
                 'motivo' => 'Saldo pré-pago do ONR insuficiente para o emolumento deste pedido.',

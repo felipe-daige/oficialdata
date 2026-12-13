@@ -39,6 +39,7 @@ class RpaSessaoManterCommand extends Command
         }
         if (($situacao['sessao']['existe'] ?? false) !== true) {
             app(JuntasSessaoVigia::class)->registrarManutencao('onr', null);
+            app(\App\Services\Rpa\OnrSessaoAviso::class)->caiu();
             $this->comment('Sem sessão importada, nada a manter.');
 
             return self::SUCCESS;
@@ -50,6 +51,9 @@ class RpaSessaoManterCommand extends Command
             $expira = strtotime((string) ($r['sessao']['expiraEm'] ?? '')) ?: 0;
             $viva = ($r['semSessao'] ?? false) !== true && ($r['sessao']['viva'] ?? true) !== false && $expira > now()->timestamp;
             app(JuntasSessaoVigia::class)->registrarManutencao('onr', $viva ? 'VIVO' : 'INDEFINIDO');
+            if ($viva) {
+                app(\App\Services\Rpa\OnrSessaoAviso::class)->voltou();
+            }
             $this->info('Sessão mantida. Vence em: '.($r['sessao']['expiraEm'] ?? '?'));
 
             return self::SUCCESS;
@@ -57,6 +61,9 @@ class RpaSessaoManterCommand extends Command
 
         $expirada = ($r['codigo'] ?? null) === 'SESSAO_EXPIRADA';
         app(JuntasSessaoVigia::class)->registrarManutencao('onr', $expirada ? 'CAIU' : 'INDEFINIDO');
+        if ($expirada) {
+            app(\App\Services\Rpa\OnrSessaoAviso::class)->caiu();
+        }
         Log::warning('Manutenção do RI Digital não concluiu', [
             'codigo' => $r['codigo'] ?? null,
         ]);
