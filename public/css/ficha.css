@@ -364,12 +364,16 @@ html[data-theme="dark"] .fi-exemplo::before { background: #22382D; }
 
 /* Entrar, criar conta e senha: janela inteira, com o lado escuro no computador */
 .fi-tela { --fi-lado: 560px; --fi-centro: 400px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 100vh; min-height: 100dvh; }
-.fi-tela__lado { display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; padding: 2.5rem max(2.5rem, (100% - var(--fi-lado)) / 2); overflow: hidden; color: var(--fi-hero-texto); background-color: var(--fi-hero); }
+.fi-tela__lado { display: flex; flex-direction: column; gap: 2.25rem; padding: 2.5rem max(2.5rem, (100% - var(--fi-lado)) / 2) 0; overflow: hidden; color: var(--fi-hero-texto); background-color: var(--fi-hero); }
 .fi-tela__lado .fi-marca { align-self: flex-start; color: inherit; }
 .fi-tela__lado .fi-logo { height: 40px; }
 .fi-tela__lado h2 { color: inherit; font-size: clamp(2rem, 1.2rem + 1.3vw, 2.75rem); line-height: 1.1; letter-spacing: -.02em; }
-.fi-tela__lado > p { color: #9FB3A6; font-size: .875rem; }
-.fi-tela__imagem { display: block; width: min(100%, 440px, 42vh); height: auto; aspect-ratio: 1; margin-top: 2rem; border-radius: 24px; object-fit: cover; }
+.fi-tela__cnpj { margin: .75rem 0 0; color: #9FB3A6; font-size: .8125rem; }
+/* A ficha desenhada sobe da base do lado escuro (13/12/2026): o palco ocupa o que sobra e a folha passa da borda de baixo. */
+.fi-tela__palco { position: relative; flex: 1; min-height: 320px; margin: 0 2rem 0 1.5rem; }
+.fi-tela__palco .fi-pilha { left: 0; right: 0; height: min(600px, calc(100% + 52px)); }
+/* Logo abaixo da última linha da folha, sem passar da borda de baixo quando a janela é baixa. */
+.fi-tela__palco .fi-pilha__pronto { left: -20px; bottom: auto; top: min(352px, calc(100% - 122px)); }
 .fi-tela__centro { display: flex; flex-direction: column; padding: 1.75rem max(2rem, (100% - var(--fi-centro)) / 2); }
 .fi-tela__topo { display: flex; align-items: center; gap: 1rem; }
 .fi-tela__topo .fi-marca { display: none; }
@@ -926,11 +930,33 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
 .fi-duvidas--icones .fi-duvidas__resposta p.fi-duvidas__apoio { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .875rem; }
 .fi-duvidas--icones .fi-duvidas__resposta p.fi-duvidas__alerta { display: flex; align-items: center; gap: .5rem; color: var(--tom); font-weight: 700; }
 
-/* Fechamento: a chave em cima da ficha (imagem IA, 10/12/2026), 3 selos e o botão. */
-.fi-final__grade { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-areas: "texto imagem"; gap: 2rem 4rem; align-items: center; padding-block: clamp(2.5rem, 5vw, 3.5rem); }
-/* A imagem é quadrada com a chave e a folha inteiras: nunca recortar (13/12/2026, o corte 4:3 comia o selo e a base). No celular a faixa larga mostra a imagem inteira no centro e o limão do fundo preenche os lados. */
-.fi-final__imagem { grid-area: imagem; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 20px; background-color: #E0E25F; }
-.fi-final__texto { grid-area: texto; display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; }
+/* Fechamento: 3 selos e o botão à esquerda; à direita a ficha "Sem trava" desenhada sobe da base do bloco
+   (13/12/2026, no lugar da chave 3D, que destoava da página feita de fichas desenhadas). */
+.fi-final { overflow: clip; }
+.fi-final__grade { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 4rem; min-height: 460px; }
+.fi-final__texto { align-self: center; display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; padding-block: 4rem; }
+.fi-final__palco { position: relative; }
+
+/* A ficha da pilha (ficha.partials.folha-pilha): presa na base de um palco em position: relative, passa 60 px da
+   borda de baixo, que quem inclui corta. Cores do tema, como a folha do topo; as duas de trás e o selo, fixas. */
+.fi-pilha { position: absolute; left: 14px; right: 14px; bottom: -60px; height: 440px; --fi-pilha-lado: 1.7rem; }
+.fi-pilha__tras, .fi-pilha__folha { position: absolute; inset: 0; border-radius: 16px 16px 0 0; }
+.fi-pilha__tras--2 { background: #2B5A43; transform: rotate(7deg) translate(26px, 14px); }
+.fi-pilha__tras--1 { background: var(--fi-carimbo-fundo); transform: rotate(3.5deg) translate(12px, 6px); }
+.fi-pilha__folha { padding: 1.4rem var(--fi-pilha-lado); background: var(--fi-folha); color: var(--fi-tinta); box-shadow: 0 40px 80px rgba(0, 0, 0, .45); transform: rotate(-2.5deg); }
+.fi-pilha__cab { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 1.1rem; padding-bottom: .75rem; border-bottom: 3px solid var(--fi-titulo); margin-inline: calc(-1 * var(--fi-pilha-lado)); padding-inline: var(--fi-pilha-lado); font-size: .9375rem; }
+.fi-pilha__cab strong { color: var(--fi-titulo); }
+.fi-pilha__cab span { color: var(--fi-tinta-suave); font-size: .8125rem; font-weight: 800; letter-spacing: .08em; }
+.fi-pilha__titulo { margin: 0; color: var(--fi-titulo); font-size: 1.75rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
+.fi-pilha__meta { margin: .3rem 0 .9rem; color: var(--fi-tinta-suave); font-size: .9375rem; }
+.fi-pilha ul { list-style: none; margin: 0; padding: 0; }
+.fi-pilha li { display: flex; align-items: center; gap: .7rem; padding: .72rem 0; border-top: 1px solid var(--fi-pauta); }
+.fi-pilha li .fi-icone { color: var(--tom); }
+.fi-pilha li strong { font-size: 1.0625rem; }
+.fi-pilha li em { margin-left: auto; padding: .3rem .75rem; border-radius: 8px; background: var(--tom-fundo); color: var(--tom); font-size: .875rem; font-style: normal; font-weight: 700; white-space: nowrap; }
+.fi-pilha__carimbo { position: absolute; top: 28px; right: -14px; margin: 0; padding: .35rem .85rem; border: 3px solid var(--tom); border-radius: 8px; background: color-mix(in srgb, var(--tom-fundo) 94%, transparent); color: var(--tom); font-size: .8125rem; font-weight: 700; line-height: 1.2; text-align: center; transform: rotate(-9deg); }
+.fi-pilha__carimbo strong { display: block; font-size: 1.375rem; letter-spacing: .06em; text-transform: uppercase; }
+.fi-pilha__pronto { position: absolute; left: -34px; bottom: 70px; margin: 0; display: flex; align-items: center; gap: .5rem; padding: .75rem 1.15rem; border-radius: 999px; background: var(--fi-limao); color: #10291D; font-weight: 800; box-shadow: 0 14px 30px rgba(0, 0, 0, .35); }
 .fi-final h2 { font-size: clamp(1.9rem, 1.2rem + 2.4vw, 2.75rem); }
 .fi-final__selos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
 .fi-final__selos li { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .8rem; border: 1px solid rgba(226, 236, 110, .35); border-radius: 999px; color: var(--fi-hero-texto); font-size: .875rem; font-weight: 700; }
@@ -950,8 +976,12 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
     .fi-traduz__lado h2 { order: 0; }
     .fi-traduz__par { order: 1; }
     .fi-traduz__lado .fi-etiquetas { order: 2; flex-direction: row; }
-    .fi-final__grade { grid-template-columns: minmax(0, 1fr); grid-template-areas: "imagem" "texto"; gap: 1.25rem; padding-block: 1.5rem 2rem; }
-    .fi-final__imagem { aspect-ratio: auto; height: 220px; border-radius: 18px; }
+    .fi-final__grade { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; }
+    .fi-final__texto { padding-block: 2.5rem 1.5rem; }
+    .fi-final__palco { height: 300px; }
+    .fi-final .fi-pilha { left: 28px; right: 8px; height: 340px; --fi-pilha-lado: 1.2rem; }
+    .fi-final .fi-pilha__carimbo { top: -34px; right: -4px; transform: rotate(-7deg) scale(.8); transform-origin: right top; }
+    .fi-final .fi-pilha__pronto { left: -18px; bottom: 62px; }
 }
 @media (max-width: 760px) {
     .fi-palco { padding: .9rem .9rem 4rem; gap: 1.1rem; }
