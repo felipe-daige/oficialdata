@@ -1071,6 +1071,11 @@ it('consulta de pessoa: o formulário pede nome, documento, nascimento e só os 
         ->assertDontSee('name="pessoa[finalidade]"', false)->assertDontSee('name="imovel[matricula]"', false)
         ->assertSee('&quot;semCartorio&quot;:true', false)->getContent();
     expect($html)->not->toContain('—');
+    // O recibo sem cartório era só do IPTU: a nota e o destino do pedido vêm do formulário, não "prefeitura".
+    $recibo = json_decode(html_entity_decode((string) preg_replace('/.*data-recibo="([^"]*)".*/s', '$1', $html)), true);
+    expect($recibo['notaFechada'])->toBe('O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.')
+        ->and($recibo['destinoPedido'])->toBe('a consulta começa');
+    expect(file_get_contents(public_path('js/ficha-compra.js')))->toContain('r.notaFechada')->toContain('r.destinoPedido');
     // Sem preço, nem formulário nem cotação.
     $this->get('https://fichadoimovel.com.br/documentos/protestos/pedir')->assertNotFound();
     $this->postJson('https://fichadoimovel.com.br/documentos/protestos/cotar', pessoaFichaDados())->assertNotFound();

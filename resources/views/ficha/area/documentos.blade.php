@@ -4,10 +4,16 @@
 @extends('ficha.layout', ['area' => 'documentos'])
 @php
     use App\Support\Ficha\AreaFicha;
+    use App\Support\Ficha\DocumentosFicha;
     use App\Support\Ficha\DocumentosFichaPagina;
     use App\Support\Ficha\MarcaFicha;
-    [$porPessoa, $doImovel] = collect($documentos)->partition(fn (array $d) => in_array($d['campos'], ['pessoa', 'nacional', 'qualificada'], true));
-    $grupos = array_values(array_filter([['imovel', 'Do imóvel', 'casa', $doImovel], ['pessoa', 'Por CPF ou CNPJ', 'lupa', $porPessoa]], fn (array $g) => $g[3]->isNotEmpty()));
+    // Consultas avulsas de pessoa (11/12/2026): aba própria; o preço depende do estado e do tipo, então vai "a partir de".
+    [$consultas, $resto] = collect($documentos)->partition(fn (array $d) => $d['campos'] === 'consulta-pessoa');
+    [$porPessoa, $doImovel] = $resto->partition(fn (array $d) => in_array($d['campos'], ['pessoa', 'nacional', 'qualificada'], true));
+    $grupos = array_values(array_filter([['imovel', 'Do imóvel', 'casa', $doImovel], ['pessoa', 'Por CPF ou CNPJ', 'lupa', $porPessoa],
+        ['consulta', 'Consultas da pessoa', 'perfil', $consultas->values()]], fn (array $g) => $g[3]->isNotEmpty()));
+    // ?aba= abre numa aba pedida (o "Ver todas" das consultas da pessoa); aba que não existe cai na primeira.
+    $abaInicial = in_array(request()->query('aba'), array_column($grupos, 0), true) ? request()->query('aba') : ($grupos[0][0] ?? null);
 @endphp
 
 @section('conteudo')
@@ -18,7 +24,7 @@
                 <fieldset class="a-docs-abas">
                     <legend class="a-sr">Grupo de documentos</legend>
                     @foreach ($grupos as [$chave, $nome, $icone, $lista])
-                        <label><input type="radio" name="a-docs-grupo" value="{{ $chave }}" @checked($loop->first)><span>@include('ficha.partials.icone', ['nome' => $icone]){{ $nome }} · {{ $lista->count() }}</span></label>
+                        <label><input type="radio" name="a-docs-grupo" value="{{ $chave }}" @checked($chave === $abaInicial)><span>@include('ficha.partials.icone', ['nome' => $icone]){{ $nome }} · {{ $lista->count() }}</span></label>
                     @endforeach
                 </fieldset>
             @endif
@@ -49,11 +55,15 @@
                                             </ul>
                                             <dl class="a-doc-condicoes">
                                                 <div><dt>@include('ficha.partials.icone', ['nome' => 'relogio'])Prazo</dt><dd>{{ $d['prazo'] }}</dd></div>
-                                                @if ($d['taxa'] !== null)
+                                                @if ($d['campos'] === 'consulta-pessoa')
+                                                    <div><dt>@include('ficha.partials.icone', ['nome' => 'recibo'])Valor</dt><dd>a partir de {{ AreaFicha::brl((float) DocumentosFicha::aPartirDe($d['slug'])) }}</dd></div>
+                                                @elseif ($d['taxa'] !== null)
                                                     <div><dt>@include('ficha.partials.icone', ['nome' => 'recibo'])Valor</dt><dd>{{ AreaFicha::brl((float) $d['taxa']) }}{{ $d['cartorio'] ? ' + cartório' : '' }}</dd></div>
                                                 @endif
                                             </dl>
-                                            @if ($d['taxa'] !== null)
+                                            @if ($d['campos'] === 'consulta-pessoa')
+                                                <p class="a-doc-nota">Sem taxa de cartório. O preço muda com o estado e com o tipo de pessoa. O total, com o desconto do seu plano, aparece antes de pagar.</p>
+                                            @elseif ($d['taxa'] !== null)
                                                 <p class="a-doc-nota">
                                                     @if (! $d['cartorio'])
                                                         Sem taxa de cartório. A prefeitura não cobra.
@@ -66,7 +76,12 @@
                                                     @endif
                                                 </p>
                                             @endif
-                                            <button type="button" class="a-btn a-btn--cheio" data-solicitar>{{ str_starts_with($d['slug'], 'pesquisa') ? 'Solicitar pesquisa' : ($d['slug'] === 'inteiro-teor' || str_starts_with($d['slug'], 'certidao') ? 'Solicitar certidão' : 'Solicitar documento') }}</button>
+                                            <button type="button" class="a-btn a-btn--cheio" data-solicitar>{{ match (true) {
+                                                str_starts_with($d['slug'], 'pesquisa') => 'Solicitar pesquisa',
+                                                in_array($d['slug'], ['protestos', 'processos'], true) => 'Solicitar consulta',
+                                                $d['slug'] === 'inteiro-teor' || str_starts_with($d['slug'], 'certidao') || $d['slug'] === 'debitos-federais' => 'Solicitar certidão',
+                                                default => 'Solicitar documento',
+                                            } }}</button>
                                         </section>
                                     </template>
                                 </li>

@@ -25,7 +25,10 @@
         'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo, 'rotulo' => 'Documento', 'pedir' => 'Pedir o documento', 'multiUf' => $nacional,
         'campoUf' => $pessoa || $qualificada || $consultaPessoa ? 'uf' : ($certidao ? 'certidao[uf]' : ($monitor ? 'monitor[uf]' : ($eprotocolo ? 'eprotocolo[uf]' : 'imovel[uf]'))), 'semEstimativa' => $certidao || $qualificada || $monitor || $eprotocolo || $orcamento,
         'orcamento' => $orcamento, 'textoCartorio' => $orcamento ? 'O cartório informa o valor' : ($qualificada ? 'Cotado nos cartórios escolhidos' : null),
-        'rotuloCartorio' => $qualificada ? 'Valor dos cartórios' : null, 'semCartorio' => $iptu || $consultaPessoa];
+        'rotuloCartorio' => $qualificada ? 'Valor dos cartórios' : null, 'semCartorio' => $iptu || $consultaPessoa,
+        // Sem cartório, o texto padrão do recibo fala da prefeitura (IPTU); a consulta da pessoa diz o dela.
+        'notaFechada' => $consultaPessoa ? 'O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.' : null,
+        'destinoPedido' => $consultaPessoa ? 'a consulta começa' : null];
     $pagar = $orcamento ? '/documentos/'.$doc['slug'].'/orcamento' : '/documentos/'.$doc['slug'].'/pagar';
     // A navegação mostra a mesma família: os documentos da matrícula ou as certidões por tipo.
     $familia = fn (array $d) => match ($d['campos']) { 'certidao' => 'certidao', 'consulta-pessoa' => 'pessoa', default => 'imovel' };
