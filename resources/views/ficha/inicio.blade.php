@@ -325,7 +325,7 @@
 
     <section class="fi-hero fi-final" aria-labelledby="titulo-final">
         <div class="fi-largura fi-final__grade">
-            <img class="fi-final__imagem" src="{{ MarcaFicha::url('images/ficha/final.webp') }}?v={{ filemtime(public_path('images/ficha/final.webp')) }}" alt="" width="400" height="300" loading="lazy">
+            <img class="fi-final__imagem" src="{{ MarcaFicha::url('images/ficha/final.webp') }}?v={{ filemtime(public_path('images/ficha/final.webp')) }}" alt="" width="400" height="400" loading="lazy">
             <div class="fi-final__texto">
                 <h2 id="titulo-final">Antes da chave, a <span class="fi-final__palavra"><span class="fi-sr">ficha</span>@include('ficha.partials.logo-palavra')</span>.</h2>
                 @if ($venda)
