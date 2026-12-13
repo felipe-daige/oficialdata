@@ -42,7 +42,6 @@
                             <a class="a-btn" href="{{ $r['url'] }}" data-relatorio><span class="a-sr">@include('ficha.partials.icone', ['nome' => $r['icone']])<strong>{{ $r['nome'] }}</strong><span>{{ $r['texto'] }}</span></span>Pedir @include('ficha.partials.icone', ['nome' => 'seta'])</a>
                         @else
                             <p class="a-cartao__preco"><span class="a-breve">Em breve</span></p>
-                            <a class="a-link" href="{{ $r['url'] }}">Ver a ficha</a>
                         @endif
                     </div>
                 </div>
@@ -54,12 +53,12 @@
             <p class="a-rotulo a-rotulo--suave">Depois do sinal</p>
             <ul class="a-depois__lista">
                 @foreach ($depois as $r)
-                    <li><a href="{{ $r['url'] }}" @if ($r['disponivel']) data-relatorio @endif>@include('ficha.partials.icone', ['nome' => $r['icone']])<strong>{{ $r['nome'] }}</strong>@if ($r['disponivel'])<span class="a-depois__preco">{{ $r['preco'] }}</span>@else<span class="a-breve">Em breve</span>@endif</a></li>
+                    <li><a @if ($r['disponivel']) href="{{ $r['url'] }}" data-relatorio @else aria-disabled="true" @endif>@include('ficha.partials.icone', ['nome' => $r['icone']])<strong>{{ $r['nome'] }}</strong>@if ($r['disponivel'])<span class="a-depois__preco">{{ $r['preco'] }}</span>@else<span class="a-breve">Em breve</span>@endif</a></li>
                 @endforeach
             </ul>
         @endif
         @if ($bens)
-            <a class="a-depois__bens" href="{{ $bens['url'] }}" @if ($bens['disponivel']) data-relatorio @endif>
+            <a class="a-depois__bens" @if ($bens['disponivel']) href="{{ $bens['url'] }}" data-relatorio @else aria-disabled="true" @endif>
                 <span class="a-depois__icone">@include('ficha.partials.icone', ['nome' => 'lupa'])</span>
                 <span><strong>{{ $bens['nome'] }}</strong><span>{{ $bens['disponivel'] ? $bens['preco'] : 'Em breve' }}</span></span>
                 @include('ficha.partials.icone', ['nome' => 'seta'])
@@ -71,7 +70,7 @@
             <div class="a-avulsas__cab"><p class="a-rotulo" id="a-avulsas-titulo">Certidões avulsas</p><a class="a-link" href="{{ MarcaFicha::url('/app/certidoes') }}">Ver todas</a></div>
             <ul>
                 @foreach ($avulsas as $slug)
-                    <li><a href="{{ MarcaFicha::url('/documentos/'.$slug.'/pedir') }}" data-relatorio><span class="a-avulsas__icone">@include('ficha.partials.icone', ['nome' => DocumentosFichaPagina::ICONES[$slug]])</span><strong>{{ DocumentosFichaPagina::ROTULOS[$slug] }}</strong></a></li>
+                    <li><a href="{{ MarcaFicha::url('/app/certidoes/'.$slug.'/pedir') }}" data-relatorio><span class="a-avulsas__icone">@include('ficha.partials.icone', ['nome' => DocumentosFichaPagina::ICONES[$slug]])</span><strong>{{ DocumentosFichaPagina::ROTULOS[$slug] }}</strong></a></li>
                 @endforeach
             </ul>
         </section>
@@ -81,7 +80,7 @@
             <div class="a-avulsas__cab"><p class="a-rotulo" id="a-pessoa-titulo">Consultas da pessoa</p><a class="a-link" href="{{ MarcaFicha::url('/app/certidoes?aba=consulta') }}">Ver todas</a></div>
             <ul>
                 @foreach ($daPessoa as $slug)
-                    <li><a href="{{ MarcaFicha::url('/documentos/'.$slug.'/pedir') }}" data-relatorio><span class="a-avulsas__icone">@include('ficha.partials.icone', ['nome' => DocumentosFichaPagina::ICONES[$slug]])</span><strong>{{ DocumentosFichaPagina::ROTULOS[$slug] }}</strong></a></li>
+                    <li><a href="{{ MarcaFicha::url('/app/certidoes/'.$slug.'/pedir') }}" data-relatorio><span class="a-avulsas__icone">@include('ficha.partials.icone', ['nome' => DocumentosFichaPagina::ICONES[$slug]])</span><strong>{{ DocumentosFichaPagina::ROTULOS[$slug] }}</strong></a></li>
                 @endforeach
             </ul>
         </section>

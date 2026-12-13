@@ -353,11 +353,12 @@ it('topo: tema, Entrar e Criar conta para quem não entrou; no menu do celular, 
         ->and($menu)->not->toContain('data-theme-toggle')
         ->and(strpos($menu, 'href="'.FICHA_HOST.'/criar-conta">Criar conta grátis</a>'))->toBeLessThan(strpos($menu, '#fichas'));
 
-    // Logado, o início leva à área (`LogadoFicaNaPlataforma`); o topo de quem entrou aparece nos planos.
+    // Logado só vê a área (`FichaLogadoSoNaArea`, 13/12/2026): o início e os planos do site levam para dentro dela.
     $cliente = User::factory()->create(['origem_cadastro' => 'ficha', 'email_verified_at' => now()]);
     $this->actingAs($cliente)->get(FICHA_HOST.'/')->assertRedirect(FICHA_HOST.'/app/relatorios');
-    $logado = $this->actingAs($cliente)->get(FICHA_HOST.'/planos')->assertOk()->getContent();
-    expect($logado)->toContain('>Minha conta</a>')->not->toContain('fi-topo__criar')->not->toContain('fi-menu__criar');
+    $this->actingAs($cliente)->get(FICHA_HOST.'/planos')->assertRedirect(FICHA_HOST.'/app/planos');
+    $logado = $this->actingAs($cliente)->get(FICHA_HOST.'/app/planos')->assertOk()->getContent();
+    expect($logado)->toContain('class="a a-app"')->not->toContain('fi-topo')->not->toContain('fi-rodape');
 });
 
 it('o pedido de documento: formulário do imóvel ou da pessoa, e o em breve não existe', function () {
@@ -467,8 +468,8 @@ it('posso-alugar fechado: pedir dá 404 e a vitrine segue Em breve', function ()
 it('posso-alugar aberto ao admin da Ficha e, com o portão em todos, a qualquer visitante', function () {
     config(['app.papel' => 'ficha', 'app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'admin']);
     $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
-    $this->actingAs($admin)->get(FICHA_HOST.'/produtos/posso-alugar/pedir')->assertOk();
-    $this->actingAs($admin)->get(FICHA_HOST.'/produtos/posso-alugar')->assertOk()->assertDontSee('Esta ficha ainda não pode ser pedida')->assertSee('Pedir esta ficha');
+    $this->actingAs($admin)->get(FICHA_HOST.'/app/relatorios/posso-alugar/pedir')->assertOk();
+    $this->actingAs($admin)->get(FICHA_HOST.'/produtos/posso-alugar')->assertRedirect(FICHA_HOST.'/app/relatorios');
 
     auth()->logout();
     config(['app.ficha_posso_alugar' => 'todos']);
@@ -674,7 +675,7 @@ it('admin vê o mapa do kit com SP aceso e MS em breve', function () {
     kitMapaSite();
     $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
 
-    $html = $this->actingAs($admin)->get(FICHA_HOST.'/produtos/kit-da-escritura/pedir')->assertOk()
+    $html = $this->actingAs($admin)->get(FICHA_HOST.'/app/relatorios/kit-da-escritura/pedir')->assertOk()
         ->assertSee('name="vendedores[0][nome]"', false)->assertSee('name="vendedores[0][uf]"', false)->assertDontSee('name="vendedor[nome]"', false)
         ->assertSee('name="imovel[uf]"', false)->assertSee('Outro vendedor')->assertSee('cônjuge')
         ->assertSee('Consulta nacional de protestos')->getContent();

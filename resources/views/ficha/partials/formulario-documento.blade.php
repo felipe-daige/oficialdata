@@ -7,7 +7,7 @@
             @unless ($painel)
             <nav class="a-tipos" aria-label="Qual documento">
                 @foreach ($aVenda as $d)
-                    <a href="{{ MarcaFicha::url('/documentos/'.$d['slug'].'/pedir') }}" @if ($d['slug'] === $doc['slug']) aria-current="page" @endif><strong>{{ $d['nome'] }}</strong><span>{{ $d['prazo'] }}</span></a>
+                    <a href="{{ MarcaFicha::url(($conta ? '/app/certidoes/' : '/documentos/').$d['slug'].'/pedir') }}" @if ($d['slug'] === $doc['slug']) aria-current="page" @endif><strong>{{ $d['nome'] }}</strong><span>{{ $d['prazo'] }}</span></a>
                 @endforeach
             </nav>
             @endunless

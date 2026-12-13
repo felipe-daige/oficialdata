@@ -259,7 +259,7 @@ it('Meus pedidos exige login e mostra só os pedidos da conta', function () {
 
     $this->get($this->h.'/app/relatorios')->assertRedirect($this->h.'/entrar');
     $r = $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('Matrícula 111')->assertSee('Posso comprar?')->assertDontSee('Matrícula 999')
-        ->assertSee('href="'.$this->h.'/pedidos/'.$meu->token.'"', false)->assertSee('noindex,nofollow', false);
+        ->assertSee('href="'.$this->h.'/app/pedidos/'.$meu->token.'"', false)->assertSee('noindex,nofollow', false);
     expect($r->headers->get('Cache-Control'))->toContain('no-store')->and($r->getContent())->not->toContain('—');
 });
 
@@ -309,7 +309,7 @@ it('documento pronto mostra Baixar, sem semáforo nem lista de antes de assinar'
         ->assertSee('Matrícula do imóvel')->assertSee('Matrícula 777')->assertSee('2º Registro de Imóveis de Campinas, SP')
         ->assertSee('Baixar o PDF')->assertSee('O documento do cartório está pronto.')
         ->assertDontSee('Antes de assinar')->assertDontSee('Nenhum impedimento')
-        ->assertSee('href="'.$this->h.'/documentos/matricula/pedir?uf=SP"', false);
+        ->assertSee('href="'.$this->h.'/app/certidoes/matricula/pedir?uf=SP"', false);
     $this->get($this->h.'/pedidos/'.$p->token.'/documento')->assertOk();
 });
 
@@ -332,7 +332,7 @@ it('certidão por tipo aberta mostra o nome da certidão, a matrícula e o cart�
 
     $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('Certidão vintenária')->assertSee('Matrícula 019.097')
         ->assertSee('1º Registro de Imóveis de São Paulo, SP')->assertSee('Pedido ao cartório');
-    expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['pedirDeNovo'])->toBe($this->h.'/documentos/outras-certidoes/pedir?uf=SP')
+    expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['pedirDeNovo'])->toBe($this->h.'/app/certidoes/outras-certidoes/pedir?uf=SP')
         ->and($p->descricao())->toBe('Certidão vintenária, matrícula 019.097, São Paulo, SP');
 });
 
@@ -344,6 +344,6 @@ it('pesquisa qualificada aberta mostra a cidade e quantos cartórios foram pedid
 
     $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('Pesquisa qualificada')->assertSee('Pesquisa em São Paulo, SP')
         ->assertSee('2 cartórios de registro de imóveis de São Paulo, SP');
-    expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['pedirDeNovo'])->toBe($this->h.'/documentos/pesquisa-qualificada/pedir?uf=SP')
+    expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['pedirDeNovo'])->toBe($this->h.'/app/certidoes/pesquisa-qualificada/pedir?uf=SP')
         ->and($p->descricao())->toBe('Pesquisa qualificada em São Paulo, SP, 2 cartórios');
 });

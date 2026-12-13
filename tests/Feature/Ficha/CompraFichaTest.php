@@ -227,8 +227,10 @@ it('portão admin esconde o kit de quem não é admin', function () {
     expect(App\Support\Ficha\PrecosVitrine::todos())->not->toHaveKey('kit-da-escritura');
 
     $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
-    $this->actingAs($admin)->get($this->h.'/produtos/kit-da-escritura')->assertOk()
-        ->assertDontSee('Esta ficha ainda não pode ser pedida')->assertSee('Pedir esta ficha');
+    // Logado, nem o admin vê o site (13/12/2026): confere o kit pelo pedido na área.
+    $this->actingAs($admin)->get($this->h.'/produtos/kit-da-escritura')->assertRedirect($this->h.'/app/relatorios');
+    $this->get($this->h.'/app/relatorios/kit-da-escritura/pedir')->assertOk()
+        ->assertSee('name="vendedores[0][nome]"', false);
     expect(App\Support\Ficha\PrecosVitrine::todos()['kit-da-escritura'])->toMatchArray(['base' => 99.0, 'extra' => 29.0]);
 });
 
@@ -259,7 +261,7 @@ it('portão admin esconde o vigia de quem não é admin', function () {
     expect(App\Support\Ficha\PrecosVitrine::todos())->not->toHaveKey('vigia-ate-a-escritura');
 
     $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
-    $html = $this->actingAs($admin)->get($this->h.'/produtos/vigia-ate-a-escritura/pedir')->assertOk()
+    $html = $this->actingAs($admin)->get($this->h.'/app/relatorios/vigia-ate-a-escritura/pedir')->assertOk()
         ->assertSee('name="escritura_em"', false)->assertSee('name="aviso[telefone]"', false)->assertSee('data-kit-mais', false)
         ->assertSee('WhatsApp da OficialData')->assertSee('data-mapa-uf="MG"', false)->getContent();
     expect($html)->not->toContain('—')->and($html)->toMatch('/data-mapa-uf="MG"[^>]*data-acesa="1"/');

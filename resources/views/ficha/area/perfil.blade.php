@@ -27,7 +27,7 @@
         <section class="a-painel-conta a-acesso">
             <h2>Acesso à conta</h2>
             <dl><dt>E-mail de acesso</dt><dd>{{ $user->email }}</dd></dl>
-            <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/senha') }}">Trocar senha</a>
+            <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/app/senha') }}">Trocar senha</a>
         </section>
     </div>
 @endsection
