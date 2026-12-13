@@ -44,7 +44,7 @@
             @endunless
             <nav class="a-tipos" aria-label="Qual ficha">
                 @foreach ($tipos as [$s, $nome, $texto])
-                    <a href="{{ MarcaFicha::url('/produtos/'.$s.'/pedir') }}{{ $painel ? '?painel=1' : '' }}" @if ($s === $slug) aria-current="page" @endif><strong>{{ $nome }}</strong><span>{{ $texto }}</span></a>
+                    <a href="{{ MarcaFicha::url(($conta ? '/app/relatorios/' : '/produtos/').$s.'/pedir') }}{{ $painel ? '?painel=1' : '' }}" @if ($s === $slug) aria-current="page" @endif><strong>{{ $nome }}</strong><span>{{ $texto }}</span></a>
                 @endforeach
             </nav>
 

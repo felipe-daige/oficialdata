@@ -55,13 +55,15 @@ describe('Ficha do Imóvel', function () {
         Notification::fake();
     });
 
-    it('cliente logado da Ficha vai para a área dele; a compra segue aberta', function () {
+    it('cliente logado da Ficha vai para a área dele; a compra segue, dentro da área', function () {
         $u = User::factory()->create(['origem_cadastro' => 'ficha']);
 
-        foreach (['/', '/produtos/posso-comprar', '/documentos/matricula', '/?ficha=posso-comprar'] as $url) {
+        foreach (['/', '/produtos/posso-comprar', '/?ficha=posso-comprar'] as $url) {
             $this->actingAs($u)->get(LFP_FICHA.$url)->assertRedirect(LFP_FICHA.'/app/relatorios');
         }
-        $this->actingAs($u)->get(LFP_FICHA.'/produtos/posso-comprar/pedir')->assertOk();
+        $this->actingAs($u)->get(LFP_FICHA.'/documentos/matricula')->assertRedirect(LFP_FICHA.'/app/certidoes');
+        $this->actingAs($u)->get(LFP_FICHA.'/produtos/posso-comprar/pedir')->assertRedirect(LFP_FICHA.'/app/relatorios/posso-comprar/pedir');
+        $this->actingAs($u)->get(LFP_FICHA.'/app/relatorios/posso-comprar/pedir')->assertOk();
     });
 
     it('visitante vê o início da Ficha, e /planos sem plano escolhido leva à seção do início', function () {
@@ -69,11 +71,12 @@ describe('Ficha do Imóvel', function () {
         $this->get(LFP_FICHA.'/planos')->assertRedirect(LFP_FICHA.'/#planos');
     });
 
-    it('logado, /planos lista os planos ali mesmo, sem passar pelo início', function () {
+    it('logado, /planos leva aos planos dentro da área, sem passar pelo início', function () {
         $u = User::factory()->create(['origem_cadastro' => 'ficha']);
         (new Database\Seeders\SubscriptionPlanSeeder)->run();
 
-        $this->actingAs($u)->get(LFP_FICHA.'/planos')->assertOk()->assertSee('data-plano="ficha_corretor"', false);
+        $this->actingAs($u)->get(LFP_FICHA.'/planos')->assertRedirect(LFP_FICHA.'/app/planos');
+        $this->actingAs($u)->get(LFP_FICHA.'/app/planos')->assertOk()->assertSee('data-plano="ficha_corretor"', false);
     });
 
     it('a área não aponta mais para o início: marca e planos ficam dentro dela', function () {
@@ -84,12 +87,12 @@ describe('Ficha do Imóvel', function () {
         expect($html)->not->toMatch('#<a [^>]*href="'.preg_quote(LFP_FICHA, '#').'/(\#planos)?"#');
     });
 
-    it('admin da Ficha segue vendo o site, para conferir produto atrás do portão', function () {
+    it('admin da Ficha também não vê o site: vai para a área (Felipe, 13/12/2026)', function () {
         config(['app.papel' => 'ficha']);
         $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
 
-        $this->actingAs($admin)->get(LFP_FICHA.'/')->assertOk();
-        $this->actingAs($admin)->get(LFP_FICHA.'/produtos/posso-comprar')->assertOk();
+        $this->actingAs($admin)->get(LFP_FICHA.'/')->assertRedirect(LFP_FICHA.'/app/relatorios');
+        $this->actingAs($admin)->get(LFP_FICHA.'/produtos/posso-comprar')->assertRedirect(LFP_FICHA.'/app/relatorios');
     });
 
     it('conta da OficialData que cai no host da Ficha segue vendo a página', function () {

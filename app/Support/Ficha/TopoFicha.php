@@ -34,6 +34,24 @@ final class TopoFicha
     }
 
     /**
+     * A folha verde ("Sem trava") parada, desenhada no fechamento do início e no lado das telas de conta
+     * (`ficha.partials.folha-pilha`, 13/12/2026, no lugar das imagens 3D). A mesma do palco, para os dados
+     * não divergirem.
+     *
+     * @return array{aba: string, titulo: string, meta: string, tom: string, carimbo: string, linhas: list<array{0: string, 1: string, 2: string}>}
+     */
+    public static function folhaSemTrava(): array
+    {
+        foreach (self::folhas() as $folha) {
+            if ($folha['tom'] === 'verde') {
+                return $folha;
+            }
+        }
+
+        throw new \LogicException('O palco perdeu a folha verde.');
+    }
+
+    /**
      * @return list<array{imagem: string, nome: string, href: string}>
      */
     public static function publicos(): array

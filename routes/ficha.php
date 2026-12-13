@@ -5,6 +5,7 @@ use App\Http\Controllers\Ficha\CompraFichaController;
 use App\Http\Controllers\Ficha\EquipeFichaController;
 use App\Http\Controllers\Ficha\PlanoFichaController;
 use App\Http\Controllers\Ficha\SiteFichaController;
+use App\Http\Middleware\FichaLogadoSoNaArea;
 use App\Support\Ficha\MarcaFicha;
 use Illuminate\Support\Facades\Route;
 
@@ -18,10 +19,11 @@ if (! MarcaFicha::ativo()) {
     return;
 }
 
-Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
-    // Cliente logado não vê o marketing: vai para a área dele (`LogadoFicaNaPlataforma`, 10/12/2026). A compra segue aberta.
-    Route::get('/', [SiteFichaController::class, 'inicio'])->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class.':ficha')->name('inicio');
-    Route::get('/produtos/{slug}', [SiteFichaController::class, 'produto'])->where('slug', '[a-z0-9-]+')->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class.':ficha')->name('produto');
+Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNaArea::class)->group(function () {
+    // Logado só vê a área `/app` (Felipe, 13/12/2026): cada página do site tem par lá dentro, e o desvio
+    // de um para o outro é do `FichaLogadoSoNaArea`, pelo nome da rota. Rota sem par passa direto.
+    Route::get('/', [SiteFichaController::class, 'inicio'])->name('inicio');
+    Route::get('/produtos/{slug}', [SiteFichaController::class, 'produto'])->where('slug', '[a-z0-9-]+')->name('produto');
     // A lista de consultas avulsas virou seção do início (09/12/2026): o endereço antigo leva até ela.
     Route::get('/certidoes', fn () => redirect()->to(MarcaFicha::url('/').'#documentos', 301))->name('certidoes');
 
@@ -35,7 +37,7 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     // e-Protocolo: o título em PDF sobe antes da cotação, pela API de anexos da OficialData (09/12/2026).
     Route::post('/documentos/protocolo-eletronico/titulo', [CompraFichaController::class, 'tituloEProtocolo'])->middleware('throttle:10,1,ficha-titulo')
         ->name('documento.eprotocolo.titulo');
-    Route::get('/documentos/{documento}', [SiteFichaController::class, 'documento'])->where('documento', $documentos)->middleware(\App\Http\Middleware\LogadoFicaNaPlataforma::class.':ficha')->name('documento');
+    Route::get('/documentos/{documento}', [SiteFichaController::class, 'documento'])->where('documento', $documentos)->name('documento');
     Route::get('/documentos/{documento}/pedir', [CompraFichaController::class, 'formularioDocumento'])->where('documento', $documentos)->name('documento.pedir');
     Route::post('/documentos/{documento}/cotar', [CompraFichaController::class, 'cotarDocumento'])->where('documento', $documentos)->middleware('throttle:20,1,ficha-cotar')->name('documento.cotar');
     Route::post('/documentos/{documento}/pagar', [CompraFichaController::class, 'pagarDocumento'])->where('documento', $documentos)->middleware('throttle:5,10,ficha-pagar')->name('documento.pagar');
@@ -93,6 +95,12 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::post('/app/equipe/membros/{membro}/remover', [EquipeFichaController::class, 'remover'])->whereNumber('membro')->name('conta.equipe.membro.remover');
     Route::get('/convite/{token}', [EquipeFichaController::class, 'convite'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1,ficha-convite')->name('convite');
     Route::post('/convite/{token}', [EquipeFichaController::class, 'aceitar'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1,ficha-convite-aceitar')->name('convite.aceitar');
+    // Pares na área das telas do site que o logado usa: mesmo controller, menu da área (13/12/2026).
+    Route::get('/app/relatorios/{produto}/pedir', [CompraFichaController::class, 'formulario'])->where('produto', $vendaveis)->name('conta.pedir');
+    Route::get('/app/certidoes/{documento}/pedir', [CompraFichaController::class, 'formularioDocumento'])->where('documento', $documentos)->name('conta.documento.pedir');
+    Route::get('/app/planos', [PlanoFichaController::class, 'planos'])->name('conta.planos');
+    Route::get('/app/pedidos/{token}', [CompraFichaController::class, 'pedido'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,ficha-pedido')->name('conta.pedido');
+    Route::get('/app/senha', [AreaFichaController::class, 'esqueci'])->name('conta.senha');
     Route::get('/app', fn () => redirect()->route('ficha.conta.pedidos'))->name('app');
     foreach ([
         '/app/pedidos' => 'pedidos',

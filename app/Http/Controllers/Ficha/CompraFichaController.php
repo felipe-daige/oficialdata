@@ -177,7 +177,7 @@ class CompraFichaController extends Controller
             return response()->json(['erro' => $e->getMessage()], 422);
         }
 
-        return response()->json(['url' => MarcaFicha::url('/pedidos/'.$pedido->token)]);
+        return response()->json(['url' => MarcaFicha::url(($conta ? '/app' : '').'/pedidos/'.$pedido->token)]);
     }
 
     /** O "Aprovar e pagar" do orçamento da cadeia. Quem tem o link do pedido aprova; o dinheiro sai só no Pix ou no saldo. */
@@ -293,7 +293,7 @@ class CompraFichaController extends Controller
             return response()->json(['erro' => $e->getMessage()], 422);
         }
 
-        return response()->json(['url' => MarcaFicha::url('/pedidos/'.$pedido->token)]);
+        return response()->json(['url' => MarcaFicha::url(($conta ? '/app' : '').'/pedidos/'.$pedido->token)]);
     }
 
     public function pedido(string $token): Response

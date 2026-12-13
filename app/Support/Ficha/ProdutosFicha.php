@@ -118,10 +118,11 @@ final class ProdutosFicha
      */
     /**
      * Os relatórios como a área logada e o pedido os oferecem, na ordem do catálogo: o disponível
-     * leva ao pedido com o preço de vitrine; o resto aparece "Em breve" e leva à página do produto.
+     * leva ao pedido na área com o preço de vitrine; o resto aparece "Em breve", sem link (logado não
+     * vê a página do produto no site, 13/12/2026).
      * Produto novo entra aqui sozinho ao ganhar a linha em `todos()`.
      *
-     * @return list<array{slug: string, nome: string, curto: string, icone: string, texto: string, disponivel: bool, url: string, preco: ?string}>
+     * @return list<array{slug: string, nome: string, curto: string, icone: string, texto: string, disponivel: bool, url: ?string, preco: ?string}>
      */
     public static function catalogoArea(): array
     {
@@ -139,7 +140,7 @@ final class ProdutosFicha
                 'slug' => $p['slug'], 'nome' => $p['nome'], 'curto' => $p['curto'], 'icone' => $p['icone'],
                 'texto' => PaginaFicha::de($p['slug'])['resumo_card'] ?? $p['pergunta'],
                 'disponivel' => $p['disponivel'],
-                'url' => MarcaFicha::url('/produtos/'.$p['slug'].($p['disponivel'] ? '/pedir' : '')),
+                'url' => $p['disponivel'] ? MarcaFicha::url('/app/relatorios/'.$p['slug'].'/pedir') : null,
                 'preco' => $p['disponivel'] && $base !== null ? PrecosVitrine::brl((float) $base).$mais : null,
             ];
         }, self::todos());
