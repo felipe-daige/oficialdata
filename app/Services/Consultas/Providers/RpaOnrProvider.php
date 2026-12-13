@@ -174,7 +174,7 @@ class RpaOnrProvider implements ConsultaProvider, ProviderReconferivel
     public static function esperandoCaixa(PesquisaPreviaPedido $pedido): bool
     {
         return $pedido->estado === PesquisaPreviaPedido::ENFILEIRADO && $pedido->protocolo === null
-            && (((array) ($pedido->erro ?? []))['codigo'] ?? null) === 'SEM_SALDO'
+            && in_array((((array) ($pedido->erro ?? []))['codigo'] ?? null), ['SEM_SALDO', 'SALDO_ILEGIVEL'], true)
             && $pedido->referencia_tipo !== 'consulta_lote'
             && \App\Services\Consultas\Cartorio\EsperaCaixaOnr::horas() > 0;
     }

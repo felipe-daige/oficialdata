@@ -36,8 +36,11 @@ class RetomarEsperaCaixaOnrCommand extends Command
         });
         // Pesquisas prévias esperando crédito: o job delas se reagenda sozinho, mas é descartado quando
         // esbarra na trava da conta (`dontRelease`). Aqui: lembrete, prazo e redespacho de segurança.
-        $espera->previasEsperando()->each(function (PesquisaPreviaPedido $p) use ($espera) {
-            $espera->lembrarPreviaSePerto($p);
+        // Saldo ilegível (sessão do ONR caída) entra aqui para o prazo e o redespacho, sem lembrete de crédito.
+        $espera->previasEsperando(comSaldoIlegivel: true)->each(function (PesquisaPreviaPedido $p) use ($espera) {
+            if (($p->erro['codigo'] ?? null) === 'SEM_SALDO') {
+                $espera->lembrarPreviaSePerto($p);
+            }
             if (ProcessarPesquisaPreviaRpaJob::encerrarSeVencida($p)) {
                 return;
             }
