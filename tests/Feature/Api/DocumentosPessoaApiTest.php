@@ -356,3 +356,30 @@ it('pedido de pessoa sem emolumento_max é aceito, como o guia diz', function ()
     [, , $t] = contaPessoaDoc();
     $this->postJson('/v1/documentos/certidao-trabalhista', corpoPessoaDoc(['referencia' => 'ficha-sem-emol']), hPessoaDoc($t))->assertStatus(202);
 });
+
+/* Marca da Ficha (Felipe, 13/12/2026): o PDF que vai ao cliente da Ficha sai com a marca dela. */
+
+it('pedido com marca ficha guarda a marca e o número do pedido da Ficha', function () {
+    Bus::fake();
+    [, , $t] = contaPessoaDoc();
+    $protocolo = $this->postJson('/v1/documentos/certidao-trabalhista', corpoPessoaDoc(['referencia' => 'ficha-77', 'marca' => 'ficha']), hPessoaDoc($t))
+        ->assertStatus(202)->json('data.0.protocolo');
+    $dp = data_get(App\Models\ConsultaLote::findOrFail((int) $protocolo)->resultado_resumo, 'documento_parceiro');
+    expect($dp['marca'])->toBe('ficha')->and($dp['ficha_pedido'])->toBe(77);
+    $this->postJson('/v1/documentos/certidao-trabalhista', corpoPessoaDoc(['referencia' => 'ficha-78', 'marca' => 'outra']), hPessoaDoc($t))->assertStatus(422);
+});
+
+it('PDF do lote com marca ficha: nome da Ficha, número do pedido dela, sem capa e sem score da OficialData', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'processos', ['tjmg_eproc_primeiro_grau' => 3.9], ['tjmg_eproc_primeiro_grau' => ['processos' => [], 'total' => 0]],
+        ['tjmg_eproc_primeiro_grau' => ['status' => 'sucesso']]);
+    $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->resultado_resumo, ['documento_parceiro' => ['marca' => 'ficha', 'ficha_pedido' => 77]])]);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto');
+    $arquivo = tempnam(sys_get_temp_dir(), 'pessoa');
+    file_put_contents($arquivo, $this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($t))->assertOk()->streamedContent());
+    $texto = (string) shell_exec('pdftotext '.escapeshellarg($arquivo).' - 2>/dev/null');
+    expect($texto)->toContain('Ficha do Imóvel')->toContain('Consulta da pessoa · Pedido #77')->toContain('MARIA DA SILVA')
+        ->not->toContain('Relatório de consulta ·')->not->toContain('Consultas e monitoramento')->not->toContain('Score de risco')
+        ->not->toContain('Responsável pela emissão: OficialData');
+});

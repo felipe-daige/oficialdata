@@ -47,7 +47,7 @@
             // 531px; 100 é o número conservador, porque errar para MAIS linhas só custa área útil,
             // enquanto errar para menos sobrepõe a ressalva ao texto.
             $linhasNota = $nota === '' ? 0 : (int) ceil(mb_strlen(strip_tags($nota)) / 85);
-            $textoIdentificacaoRodape = \App\Support\Marca::nome().' · Emitido por '
+            $textoIdentificacaoRodape = (($marcaPdf ?? null)?->nome ?? \App\Support\Marca::nome()).' · Emitido por '
                 .trim($__env->yieldContent('rodape_emissor', \App\Support\PdfReport::emissor()))
                 .($conferenciaHash !== '' ? ' · Doc '.$conferenciaHash : '');
             $linhasIdentificacaoRodape = max(1, (int) ceil(mb_strlen($textoIdentificacaoRodape) / 85));

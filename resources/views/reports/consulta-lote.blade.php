@@ -1,11 +1,13 @@
 @extends('reports.layout')
 
-@section('titulo', 'Relatório de consulta · #'.$lote->id)
+{{-- Consulta de pessoa vendida pela Ficha do Imóvel (13/12/2026): a marca dela, o número do pedido dela e sem a capa da OficialData. --}}
+@section('titulo', ($marcaPdf ?? null)?->ficha ? 'Consulta da pessoa · Pedido #'.($marcaPdf->pedido ?? $lote->id) : 'Relatório de consulta · #'.$lote->id)
 @section('rodape_hash', \App\Support\PdfReport::hashDocumento('lote', $lote->id, optional($lote->updated_at)->timestamp))
 @section('rodape_doc_tipo', 'lote')
 
 {{-- Capa de parecer (2026-10-07), a mesma do R1. Substituiu a capa textual e o cabeçalho
      próprio (`_cabecalho`, lockup antigo em mono): o miolo usa o cabeçalho padrão do layout. --}}
+@unless(($marcaPdf ?? null)?->ficha)
 @section('capa')
     @php
         $alvosCapa = collect($resultados ?? []);
@@ -43,6 +45,7 @@
         'conferenciaUrl' => \App\Support\Documento\Conferencia::url('lote', \App\Support\PdfReport::hashDocumento('lote', $lote->id, optional($lote->updated_at)->timestamp)),
     ])
 @endsection
+@endunless
 
 @section('meta')
     @php $unicoMeta = collect($resultados ?? [])->count() === 1 ? collect($resultados)->first() : null; @endphp

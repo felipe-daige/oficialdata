@@ -311,7 +311,8 @@ class MotorApi implements MotorRelatorios
         if ($doc !== null && \App\Services\Api\DocumentosPessoaApi::ehPessoa($doc)) {
             $p = (array) $pedido['pessoa'];
 
-            return ["documento/{$doc}", ['documento' => $p['documento'], 'nome' => $p['nome'], 'uf' => $pedido['uf']]
+            // `marca: ficha`: o PDF do lote sai com a marca e o número do pedido da Ficha.
+            return ["documento/{$doc}", ['documento' => $p['documento'], 'nome' => $p['nome'], 'uf' => $pedido['uf'], 'marca' => 'ficha']
                 + array_filter(['nascimento' => $p['nascimento'] ?? null, 'preco_cotado' => $pedido['cotado'] ?? null], fn ($v) => $v !== null && $v !== '')];
         }
         if ($doc !== null) {

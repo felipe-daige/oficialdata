@@ -470,7 +470,9 @@ class DocumentosApiController extends Controller
         if (DocumentosPessoaApi::ehPessoa($doc)) {
             // Consultas avulsas de pessoa (11/12/2026): o nascimento é pedido só quando a fonte do CPF exige (o orçamento diz).
             // Sem cartório: `emolumento_max` é opcional; `preco_cotado` é o total do orçamento que o parceiro cobrou.
-            $comum = $pedido ? ['emolumento_max' => ['nullable', 'numeric', 'min:0'], 'preco_cotado' => ['nullable', 'numeric', 'min:0', 'max:10000']] + $comum : [];
+            // `marca: ficha`: o PDF do lote sai com a marca da Ficha do Imóvel e o número do pedido dela.
+            $comum = $pedido ? ['emolumento_max' => ['nullable', 'numeric', 'min:0'], 'preco_cotado' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+                'marca' => ['sometimes', Rule::in([\App\Support\Reports\MarcaPdf::FICHA])]] + $comum : [];
 
             return $request->validate($comum + [
                 'documento' => ['required', 'string', 'max:20'],

@@ -15,7 +15,9 @@ use App\Services\Relatorios\ComposicaoImovel;
 use App\Services\Relatorios\LeitorResultados;
 use App\Services\Relatorios\LoteRelatorio;
 use App\Support\Documento;
+use App\Support\Ficha\MarcaFicha;
 use App\Support\Marca;
+use App\Support\Reports\MarcaPdf;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -99,8 +101,10 @@ class DocumentosPessoaApi
 
             return $this->lotes->abrirLote((int) $conta->owner_user_id, $tipo, self::FINALIDADE, $alvo, $chaves, 'doc-'.$referencia,
                 ConsultaLote::ORIGEM_PARCEIRO,
-                ['documento_parceiro' => ['referencia' => $referencia, 'doc' => $doc, 'pessoa' => true, 'chaves' => $chaves,
-                    'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total', 'por_chave'])) + ['sem_fonte' => $semFonte]]],
+                ['documento_parceiro' => ['referencia' => $referencia, 'doc' => $doc, 'pessoa' => true, 'chaves' => $chaves]
+                    + (($dados['marca'] ?? null) === MarcaPdf::FICHA ? ['marca' => MarcaPdf::FICHA, 'ficha_pedido' => (int) preg_replace('/\D/', '', $referencia)] : [])
+                    + [
+                        'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total', 'por_chave'])) + ['sem_fonte' => $semFonte]]],
                 log: ['documento' => $doc, 'referencia' => $referencia]);
         });
     }
@@ -252,7 +256,11 @@ class DocumentosPessoaApi
         $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->fresh()->resultado_resumo,
             ['documento_parceiro' => ['pdf_tentativas' => (int) ($dp['pdf_tentativas'] ?? 0) + 1]])]);
         try {
-            $disco->put($caminho, app(ConsultaReportService::class)->gerarPdf($lote, null, ['emitente' => Marca::nome()])->output());
+            // Pedido da Ficha: a marca dela no cabeçalho, no rodapé e no número do pedido (como nos relatórios).
+            $sobrepor = ($dp['marca'] ?? null) === MarcaPdf::FICHA
+                ? ['emitente' => MarcaFicha::NOME, 'marcaPdf' => MarcaPdf::ficha((int) ($dp['ficha_pedido'] ?? 0) ?: null)]
+                : ['emitente' => Marca::nome()];
+            $disco->put($caminho, app(ConsultaReportService::class)->gerarPdf($lote, null, $sobrepor)->output());
         } catch (\Throwable $e) {
             Log::warning('consulta de pessoa: PDF do lote não saiu', ['lote' => $lote->id, 'erro' => $e->getMessage()]);
 

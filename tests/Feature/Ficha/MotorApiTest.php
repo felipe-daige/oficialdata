@@ -1123,7 +1123,7 @@ it('consulta de pessoa: paga, envia com a referência, entrega e devolve a parte
         ->and($p->descricao())->toBe('Consulta em SP');
     // O total cotado vai junto: fonte que sair do ar até o pedido volta no `devolvido` da API.
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/certidao-trabalhista') && $r['referencia'] === 'ficha-'.$p->id
-        && $r['nascimento'] === '1980-05-10' && (float) $r['emolumento_max'] === 0.0 && (float) ($r['preco_cotado'] ?? -1) === 4.9);
+        && $r['nascimento'] === '1980-05-10' && (float) $r['emolumento_max'] === 0.0 && (float) ($r['preco_cotado'] ?? -1) === 4.9 && ($r['marca'] ?? null) === 'ficha');
 
     // O Pix abaixo do mínimo do Asaas deixa a sobra no saldo: conta só o que a devolução somou.
     $antes = app(SaldoService::class)->getBalance($p->user->fresh());
