@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-11
+atualizado: 2026-12-13
 owner: OficialData
 tags: [produtos, consulta-publica, landing, seo, aquisicao]
 ---
@@ -252,6 +252,8 @@ duas frentes, nenhuma delas nesta view:
 ## Log de progresso
 
 - **2026-11-29**: Página e modal do catálogo passam a seguir o tema escuro. Antes os cartões ficavam brancos (cor inline) com o resto do site escuro, e o que não tinha cor própria herdava o texto claro do tema: a tabela "Forma de tributação por ano" ficava branco sobre branco (contraste 1,19). Agora a página vive em `.od-consulta`, e um `<style>` no fim da view troca, só sob `[data-theme="dark"]`, cada cor inline pelo token do tema (seletor pelo valor, `[style*="color:#111827;"]`). Cor nova em `style=` dentro da página precisa de linha nesse mapa. O modal (`partials/modal-catalogo`, também usado em `/precos`) ganhou as mesmas cores escuras da vitrine da home, no próprio parcial para não depender de build. Selo "principal" do CNAE foi de 4,25 para acima de 4,5 no claro. Varredura de contraste nos dois temas, desktop e celular: zero textos abaixo de 4,5.
+
+- **2026-12-13** — Firma individual e MEI: quando a razão social ou o nome fantasia contém o nome oculto (palavra por palavra), a página mostra "Nome oculto a pedido do titular", título incluído.
 
 - **2026-12-11** — Pedido LGPD oculta na hora, só nas páginas públicas, e vale para as filiais (raiz do CNPJ); admin desfaz e oculta em lote os pedidos por e-mail.
 
