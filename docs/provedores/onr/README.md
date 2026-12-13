@@ -1,11 +1,33 @@
 ---
 status: em-andamento
-atualizado: 2026-12-10
+atualizado: 2026-12-13
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
 # ONR — fontes e integrações
+
+## Prazos de retorno e expediente — 13/12/2026
+
+- [x] **Pesquisa Prévia por UF e Nacional** consultam automaticamente as bases integradas e podem
+  concluir no fim de semana. Cada UF da Nacional tem seu próprio andamento. No GET da Prévia, um
+  `200` com zero registros pode ser um resultado válido. Confira `provisorio` e `cobertura`.
+- [x] **Visualização de Matrícula** pode entregar a imagem fora do expediente, conforme a
+  disponibilidade no cartório. A API processa em fila e entrega o PDF no acompanhamento.
+- [x] **Pesquisa Qualificada** devolve ausência de ocorrência de forma automática na origem.
+  Quando há ocorrência, a resposta da serventia pode levar até 5 dias úteis.
+- [x] **Inteiro teor e certidões por tipo** seguem o prazo em dias ou horas úteis da serventia.
+  Fins de semana e feriados sem expediente ficam fora da contagem. O prazo informado na cotação,
+  quando disponível, orienta a previsão. **Cadeia dominial** tem prazo de orçamento e de emissão,
+  com a emissão contada após o pagamento. **e-Protocolo** segue os prazos úteis dos atos do cartório.
+  **Monitor Registral** dura 30 dias corridos ou até a primeira ocorrência.
+- Fontes oficiais: [Termos do RI Digital](https://www.ridigital.org.br/Auth/frmTermosAcessoUnico.aspx),
+  [manual de integração dos cartórios](https://ridigital.org.br/Downloads/Manualintegracaocartorios.pdf#page=22)
+  e [manual da Pesquisa Qualificada](https://ridigital.org.br/Downloads/SAEC_PesquisaQualificada.pdf#page=17).
+
+Log 13/12/2026 — Prazos publicados na referência de cada API do Registro de Imóveis, no OpenAPI,
+nos guias e nas telas de consulta. Retorno dominical já registrado em produção para uma Prévia
+no ES, conferido sem novo ato no [ledger](smokes.md#2026-12-13--pesquisa-prévia-concluída-no-domingo).
 
 ## Freio das certidões por tipo e da qualificada conta só os travados — 07/12/2026
 
@@ -605,6 +627,7 @@ têm a mesma proteção.
 - 2026-12-01 — [x] Pesquisa qualificada (`/CE/`): o "Prosseguir" do CPF/CNPJ é o ato pago, sem tela de confirmação; passos 1 a 3 são R$ 0, com total por cartório; reCAPTCHA v2 no passo 4; "nada consta" na hora. Lido no código público, R$ 0. [Detalhe](f4-f5-multi-uf-e-qualificada.md#como-o-formulário-cobra-medido-em-01122026-r-0-sem-login)
 - 2026-11-26 — [x] Certidão de inteiro teor verdadeira retida como "documento provisório": pedido #164 (1º RI de Valinhos/SP, 8,9 MB, 6 páginas "Microsoft: Print To PDF"). O cartório emitiu às 11h44 BRT, o robô achou a prova (`com_prova: true`), mas `App\Support\Pdf\TextoPdf::de()` usava `preg_match_all` lazy sobre o arquivo inteiro, que estourou o `pcre.backtrack_limit` e devolveu `false`: nenhum stream inflado, código "ausente". Ficou 15 min baixando a cada ~50 s, até `certidoes:entregar-manual --sem-codigo` às 12h03 (código `A3K6Q-…` confirmado no validador do ONR antes). Varredura trocada por `strpos`; teste `tests/Unit/Support/TextoPdfPdfGrandeTest.php`.
 - 2026-11-24 — [x] PDF da Pesquisa Prévia lista no máximo 300 matrículas (`ComprovanteArquivador::PESQUISA_PREVIA_LINHAS_PDF`) e avisa o total. Tela e PDF do lote também escrevem as primeiras 300 (`ResultadoDetalhePresenter::PREVIA_LINHAS_EXIBIDAS`) e a lista inteira sai na planilha (`?planilha=1` na rota de comprovante); bloco e API seguem completos. Lote #1174 (SABESP/SP, 1.810 matrículas): dompdf estourou 256 MB (fatal, fora do `catch`), a entrega tardia matou worker 9 vezes (3 em cada) e o card ficou em "Em andamento" com o ONR já respondido. Medido: 200 linhas 64 MB, 400 linhas 110 MB, 800 estoura.
+- 2026-12-13 — [x] Sessão do ONR caiu em 10/12 às 20:01 (login humano por e-CNPJ/Web PKI; o robô não religa sozinho) e o WhatsApp só dizia "recarregue o ONR": a prévia lia saldo ilegível como falta de crédito. Agora saldo ilegível é `SALDO_ILEGIVEL` (espera 24 h, sem aviso de recarga) e a queda da sessão vai ao WhatsApp do admin com o passo para religar, a cada 3 h, mais o aviso de volta (`OnrSessaoAviso`).
 - 2026-12-11 — [x] Fase 2 da espera por crédito: pesquisa prévia, nacional, qualificada, monitor e e-Protocolo esperam até 24 h em vez de recusar; relatório de bens segue recusando com aviso. [Seção](#sem-crédito-nosso-no-onr-espera-não-recusa-10122026)
 - 2026-12-10 — [x] Sem crédito nosso no ONR, matrícula, inteiro teor e certidões por tipo esperam até 24 h em vez de recusar, com aviso ao admin; recusas restantes também avisam. [Seção](#sem-crédito-nosso-no-onr-espera-não-recusa-10122026)
 - 2026-12-10 — [ ] Cadeia dominial, 1º pedido real (#181, Limeira): carrinho cego por filtro da sessão, lote em `erro` aos 20 min, ausente da trilha do admin e aviso com a taxa separada; corrigidos em PR, robô depende da release do `rpa-onr`. [Log](cadeia-dominial.md#log).

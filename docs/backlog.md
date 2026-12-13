@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 13/12/2026 — [ONR](provedores/onr/README.md#prazos-de-retorno-e-expediente--13122026) com prazos por serviço publicados nas telas e na documentação da API.
+
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): marca autorizada no PDF das consultas de pessoa e devolução integral após três falhas de geração ou gravação.
 - [x] 11/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): seis consultas avulsas de pessoa (trabalhista, cível do TJ, Justiça Federal, protestos, débitos federais, processos) por CPF/CNPJ, com API própria na OficialData ([relatórios](plataforma/api/relatorios.md)).
 - [x] 10/12/2026 — Área fiscal apagada (EFD, XML, Clearance, BI, catálogo, resumo fiscal, telas de score, simulador de regimes): código, rotas, telas e tabelas; dump em `/root/backup-fiscal-20261210/fiscal.dump`; ver [schema](plataforma/schema.md#área-fiscal-apagada-em-10122026).

@@ -64,8 +64,8 @@
             <p id="ce-alcance" class="ca-sub"></p>
             <fieldset id="ce-servicos" class="ce-servicos" hidden>
                 <legend>Qual serviço você quer solicitar?</legend>
-                <label class="ce-servico"><input type="radio" name="servico" value="registradores_matricula">{!! $iconeImovel('visualizacao') !!}<span><strong>Visualização da matrícula</strong><span class="ca-sub">Imagem para consulta e leitura, sem valor de certidão.</span></span></label>
-                <label class="ce-servico"><input type="radio" name="servico" value="registradores_certidao">{!! $iconeImovel('inteiro_teor') !!}<span><strong>Certidão de inteiro teor</strong><span class="ca-sub">Documento com fé pública, emitido pelo cartório. A emissão pode levar horas úteis.</span></span></label>
+                <label class="ce-servico"><input type="radio" name="servico" value="registradores_matricula">{!! $iconeImovel('visualizacao') !!}<span><strong>Visualização da matrícula</strong><span class="ca-sub">Imagem para consulta e leitura, sem valor de certidão. {{ \App\Support\RegistroImoveisApresentacao::PRAZO_VISUALIZACAO }}</span></span></label>
+                <label class="ce-servico"><input type="radio" name="servico" value="registradores_certidao">{!! $iconeImovel('inteiro_teor') !!}<span><strong>Certidão de inteiro teor</strong><span class="ca-sub">Documento com fé pública. {{ \App\Support\RegistroImoveisApresentacao::PRAZO_CERTIDAO }}</span></span></label>
                 @if($cadeiaNoModal)
                     <label class="ce-servico"><input type="radio" name="servico" value="registradores_cadeia_dominial">{!! $iconeImovel('cadeia') !!}<span><strong>Certidão de cadeia dominial <small class="ce-beta">Beta</small></strong><span class="ca-sub">Sequência de proprietários do imóvel, certificada pelo cartório. O cartório informa o valor e você aprova antes de qualquer cobrança.</span></span></label>
                 @endif

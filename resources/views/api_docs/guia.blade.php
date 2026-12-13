@@ -72,7 +72,7 @@
           <h4>Pesquisa Prévia de Bens</h4>
           <p>Busca reversa: em quais matrículas este CPF/CNPJ aparece, numa UF. Encontra o imóvel a partir da pessoa.</p>
           <dl class="link-meta">
-            <div><dt>Tempo</dt><dd>~72 s</dd></div>
+            <div><dt>Retorno</dt><dd>Automático</dd></div>
             <div><dt>Preço</dt><dd>R$ {{ number_format(min($ufs), 2, ',', '.') }} a R$ {{ number_format(max($ufs), 2, ',', '.') }}</dd></div>
             <div><dt>Entrega</dt><dd>Dados + comprovante</dd></div>
           </dl>
@@ -82,7 +82,7 @@
           <h4>Visualização de Matrícula</h4>
           <p>O conteúdo da matrícula: titular, ônus, penhoras, cadeia de atos. Sem fé pública.</p>
           <dl class="link-meta">
-            <div><dt>Tempo</dt><dd>minutos</dd></div>
+            <div><dt>Retorno</dt><dd>Conforme a disponibilidade da imagem</dd></div>
             <div><dt>Preço</dt><dd>~R$ {{ number_format($precoMatricula, 2, ',', '.') }}</dd></div>
             <div><dt>Entrega</dt><dd>PDF</dd></div>
           </dl>
@@ -92,12 +92,22 @@
           <h4>Certidão de Inteiro Teor</h4>
           <p>O mesmo conteúdo, assinado pelo oficial do registro. Oponível a terceiros.</p>
           <dl class="link-meta">
-            <div><dt>Tempo</dt><dd>~4 h úteis</dd></div>
+            <div><dt>Prazo</dt><dd>Expediente da serventia</dd></div>
             <div><dt>Preço</dt><dd>~R$ {{ number_format($precoCertidao, 2, ',', '.') }}</dd></div>
             <div><dt>Entrega</dt><dd>PDF com fé pública</dd></div>
           </dl>
         </article>
       </div>
+
+      <h3>Prazos dos serviços de registro de imóveis</h3>
+      <ul>
+        <li><strong>Pesquisa Prévia por UF e Nacional.</strong> {{ \App\Support\RegistroImoveisApresentacao::PRAZO_PREVIA }} No pedido nacional, os estados podem concluir em momentos diferentes.</li>
+        <li><strong>Visualização de Matrícula.</strong> {{ \App\Support\RegistroImoveisApresentacao::PRAZO_VISUALIZACAO }}</li>
+        <li><strong>Pesquisa Qualificada.</strong> Sem ocorrência, o resultado é automático na origem. Com ocorrência, cada cartório tem até {{ \App\Services\Consultas\Cartorio\PesquisaQualificada::PRAZO_DIAS_UTEIS }} dias úteis para responder.</li>
+        <li><strong>Inteiro teor e outras certidões.</strong> {{ \App\Support\RegistroImoveisApresentacao::PRAZO_CERTIDAO }} O orçamento e a previsão do pedido orientam o acompanhamento. Na cadeia dominial, o cartório primeiro prepara o orçamento e o prazo de emissão começa após o pagamento.</li>
+        <li><strong>Monitor Registral.</strong> Acompanha a matrícula por 30 dias corridos, incluindo fins de semana e feriados, ou até a primeira ocorrência.</li>
+        <li><strong>Protocolo eletrônico.</strong> {{ \App\Support\RegistroImoveisApresentacao::PRAZO_PROTOCOLO }}</li>
+      </ul>
 
       <div class="note note--accent">
         <span class="note-label">Qual das duas últimas pedir</span>
@@ -397,10 +407,9 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         <div class="note note--danger">
           <span class="note-label">Não pare no primeiro 202 com estado em_emissao</span>
           <p>
-            A certidão de inteiro teor <em>sempre</em> passa por esse estado, o cartório leva cerca
-            de 4 horas úteis (expediente 9h–16h, seg–sex). O <code>200</code> com o documento chega
-            depois. Quem trata <code>em_emissao</code> como desfecho final paga a certidão e nunca a
-            recebe.
+            O estado <code>em_emissao</code> indica que o PDF está pendente. Na certidão de inteiro
+            teor, use <code>previsao_entrega_em</code> como estimativa e acompanhe o mesmo protocolo.
+            O <code>200</code> com <code>documento_url</code> sinaliza que o PDF está disponível.
           </p>
           <p>
             Guarde <code>numero_pedido</code> do seu lado assim que ele aparecer. É o protocolo no

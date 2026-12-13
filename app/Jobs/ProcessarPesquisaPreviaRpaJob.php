@@ -56,8 +56,10 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
         if (now()->lt(EsperaCaixaOnr::venceEmPrevia($pedido))) {
             return false;
         }
-        if (app(PesquisaPreviaService::class)->encerrar($pedido, 'SEM_SALDO', 'O crédito do ONR não cobriu o emolumento a tempo.')) {
-            app(EsperaCaixaOnr::class)->avisarPreviaDevolvida($pedido);
+        $ilegivel = (((array) ($pedido->erro ?? []))['codigo'] ?? null) === 'SALDO_ILEGIVEL';
+        $motivo = $ilegivel ? 'a sessão do ONR não voltou a tempo' : 'o crédito do ONR não cobriu o emolumento a tempo';
+        if (app(PesquisaPreviaService::class)->encerrar($pedido, $ilegivel ? 'SALDO_ILEGIVEL' : 'SEM_SALDO', ucfirst($motivo).'.')) {
+            app(EsperaCaixaOnr::class)->avisarPreviaDevolvida($pedido, $motivo);
         }
 
         return true;
@@ -189,11 +191,13 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
         // Sem crédito NOSSO no ONR (EsperaCaixaOnr, 11/12/2026): espera até o prazo, com aviso ao admin,
         // em vez de parar calada depois de 8 voltas. Vencida, encerra sem tocar o portal (devolução pela
         // entrega tardia ou pelo relatório).
-        if ($codigo === 'SEM_SALDO' && EsperaCaixaOnr::horas() > 0) {
+        // Saldo ilegível (sessão do ONR caída) espera do mesmo jeito, mas sem aviso de recarga: quem avisa
+        // a queda é o `rpa:sessao-manter` (OnrSessaoAviso).
+        if (in_array($codigo, ['SEM_SALDO', 'SALDO_ILEGIVEL'], true) && EsperaCaixaOnr::horas() > 0) {
             if (self::encerrarSeVencida($pedido)) {
                 return;
             }
-            if ((int) $pedido->tentativas === 1) {
+            if ($codigo === 'SEM_SALDO' && (int) $pedido->tentativas === 1) {
                 app(EsperaCaixaOnr::class)->avisarEntrada();
             }
             self::dispatch($pedido->id)->onQueue('rpa')->delay(now()->addMinutes(EsperaCaixaOnr::RETENTAR_MINUTOS));

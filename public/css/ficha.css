@@ -928,7 +928,8 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
 
 /* Fechamento: a chave em cima da ficha (imagem IA, 10/12/2026), 3 selos e o botão. */
 .fi-final__grade { display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-areas: "texto imagem"; gap: 2rem 4rem; align-items: center; padding-block: clamp(2.5rem, 5vw, 3.5rem); }
-.fi-final__imagem { grid-area: imagem; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 12%; border-radius: 20px; }
+/* A imagem é quadrada com a chave e a folha inteiras: nunca recortar (13/12/2026, o corte 4:3 comia o selo e a base). No celular a faixa larga mostra a imagem inteira no centro e o limão do fundo preenche os lados. */
+.fi-final__imagem { grid-area: imagem; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 20px; background-color: #E0E25F; }
 .fi-final__texto { grid-area: texto; display: flex; flex-direction: column; align-items: flex-start; gap: 1.5rem; }
 .fi-final h2 { font-size: clamp(1.9rem, 1.2rem + 2.4vw, 2.75rem); }
 .fi-final__selos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -950,7 +951,7 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
     .fi-traduz__par { order: 1; }
     .fi-traduz__lado .fi-etiquetas { order: 2; flex-direction: row; }
     .fi-final__grade { grid-template-columns: minmax(0, 1fr); grid-template-areas: "imagem" "texto"; gap: 1.25rem; padding-block: 1.5rem 2rem; }
-    .fi-final__imagem { aspect-ratio: auto; height: 210px; border-radius: 18px; object-position: 50% 40%; }
+    .fi-final__imagem { aspect-ratio: auto; height: 220px; border-radius: 18px; }
 }
 @media (max-width: 760px) {
     .fi-palco { padding: .9rem .9rem 4rem; gap: 1.1rem; }
