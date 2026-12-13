@@ -215,3 +215,20 @@ it('admin oculta em lote o pedido que chega por e-mail para varias empresas', fu
 
     $this->get('/consulta/11222333000262')->assertDontSee('MARIA DA SILVA SOUZA');
 });
+
+it('firma individual: a razao social com o nome do titular tambem sai', function () {
+    ConsultaPublicaRemocao::create([
+        'cnpj' => '99888777000100', 'nome_socio' => 'MARIA DA SILVA SOUZA', 'nome_canonico' => 'MARIA DA SILVA SOUZA',
+        'solicitante_nome' => 'Maria', 'solicitante_email' => 'maria@exemplo.com.br', 'relacao' => 'titular',
+        'status' => 'aceita', 'decidido_em' => now(),
+    ]);
+    $remocoes = app(\App\Services\Publico\RemocaoSocioPublico::class);
+
+    $mei = $remocoes->aplicar(['cnpj' => '99888777000100', 'razao_social' => 'MARIA DA SILVA SOUZA 12345678900', 'nome_fantasia' => 'Maria da Silva Souza - ME', 'qsa' => []]);
+    expect($mei['razao_social'])->toBe(\App\Services\Publico\RemocaoSocioPublico::NOME_OCULTO)
+        ->and($mei['nome_fantasia'])->toBe(\App\Services\Publico\RemocaoSocioPublico::NOME_OCULTO);
+
+    // Só casa o nome inteiro, palavra por palavra.
+    $outra = $remocoes->aplicar(['cnpj' => '99888777000100', 'razao_social' => 'MARIA DA SILVA SOUZACAR LTDA', 'qsa' => []]);
+    expect($outra['razao_social'])->toBe('MARIA DA SILVA SOUZACAR LTDA');
+});

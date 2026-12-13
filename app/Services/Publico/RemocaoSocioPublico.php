@@ -27,6 +27,9 @@ class RemocaoSocioPublico
 
     public const RESPOSTA_AUTOMATICA = 'Ocultado na hora, pelo formulário da página pública.';
 
+    /** Texto no lugar da razão social/nome fantasia que É o nome do titular (firma individual, MEI). */
+    public const NOME_OCULTO = 'Nome oculto a pedido do titular';
+
     /** @return list<string> nomes canônicos ocultos neste CNPJ (e nas outras unidades da mesma raiz) */
     public function ocultos(string $cnpj): array
     {
@@ -73,7 +76,33 @@ class RemocaoSocioPublico
         ));
         $dados['socios_ocultos'] = $antes - count($dados['qsa']);
 
+        // Firma individual e MEI têm o nome do titular na razão social (e às vezes na fantasia):
+        // tirar só do quadro deixava o nome no título da página.
+        foreach (['razao_social', 'nome_fantasia'] as $campo) {
+            $valor = $dados[$campo] ?? null;
+            if (is_string($valor) && $valor !== '' && $this->contemAlgum($valor, $ocultos)) {
+                $dados[$campo] = self::NOME_OCULTO;
+                $dados['nome_empresa_oculto'] = true;
+            }
+        }
+
         return $dados;
+    }
+
+    /** O texto contém algum dos nomes, palavra por palavra (não casa pedaço de palavra)? */
+    private function contemAlgum(string $texto, array $nomesCanonicos): bool
+    {
+        $palavras = fn (string $t) => ' '.implode(' ', preg_split('/[^A-Z0-9]+/', NomeCanonico::normalizar($t), -1, PREG_SPLIT_NO_EMPTY)).' ';
+        $alvo = $palavras($texto);
+
+        foreach ($nomesCanonicos as $nome) {
+            $agulha = $palavras($nome);
+            if (trim($agulha) !== '' && str_contains($alvo, $agulha)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
