@@ -155,15 +155,19 @@ it('carrega CSS, fonte e tema do próprio host, mesmo com ASSET_URL da OficialDa
         ->not->toContain('oficialdata.com.br/js/');
 });
 
-it('as telas de conta mostram a imagem grande no lado escuro, no lugar do exemplo de pedidos', function () {
+it('as telas de conta mostram a ficha desenhada no lado escuro, sem imagem', function () {
     config(['app.ficha_compra' => true]);
-    $versao = filemtime(public_path('images/ficha/conta.webp'));
+    $folha = TopoFicha::folhaSemTrava();
 
     foreach (['/entrar', '/criar-conta'] as $tela) {
-        $this->get(FICHA_HOST.$tela)->assertOk()
+        $html = $this->get(FICHA_HOST.$tela)->assertOk()
             ->assertSee('Seus pedidos e suas fichas, num lugar só.')
-            ->assertSee('src="'.FICHA_HOST.'/images/ficha/conta.webp?v='.$versao.'"', false)
-            ->assertDontSee('Exemplo da lista de pedidos');
+            ->assertDontSee('Exemplo da lista de pedidos')
+            ->getContent();
+        preg_match('#<aside class="fi-tela__lado">.*?</aside>#s', $html, $lado);
+        expect($lado[0])->toContain('class="fi-pilha" aria-hidden="true"')
+            ->toContain($folha['titulo'])->toContain($folha['meta'])->toContain('Sem trava')->toContain('PDF pronto')
+            ->not->toContain('<img');
     }
 });
 
@@ -174,7 +178,6 @@ it('as imagens do início levam a versão do arquivo no endereço, porque o serv
         $arquivo = 'images/ficha/publicos/'.$imagem.'.webp';
         expect($html)->toContain('src="'.FICHA_HOST.'/'.$arquivo.'?v='.filemtime(public_path($arquivo)).'"');
     }
-    expect($html)->toContain('src="'.FICHA_HOST.'/images/ficha/final.webp?v='.filemtime(public_path('images/ficha/final.webp')).'"');
 });
 
 it('usa ícone próprio, e não o favicon da OficialData', function () {
@@ -604,9 +607,14 @@ it('como funciona, matrícula explicada, perguntas e fechamento com menos texto'
         ->assertSee('href="'.FICHA_HOST.'/criar-conta"', false)
         ->getContent();
     preg_match('#<section[^>]*id="perguntas".*?</section>#s', $html, $perguntas);
-    expect(substr_count($perguntas[0], '<details'))->toBe(6)
-        ->and($html)->toContain(FICHA_HOST.'/images/ficha/final.webp')
-        ->and(file_exists(public_path('images/ficha/final.webp')))->toBeTrue();
+    expect(substr_count($perguntas[0], '<details'))->toBe(6);
+    // Fechamento: a ficha "Sem trava" desenhada sobe da base do bloco escuro, no lugar da imagem 3D (13/12/2026).
+    preg_match('#<section class="fi-hero fi-final".*?</section>#s', $html, $fechamento);
+    expect($fechamento[0])->toContain('class="fi-pilha" aria-hidden="true"')->toContain('Sem trava')
+        ->not->toContain('<img')
+        ->and($html)->not->toContain('images/ficha/final.webp')
+        ->and(file_exists(public_path('images/ficha/final.webp')))->toBeFalse()
+        ->and(file_exists(public_path('images/ficha/conta.webp')))->toBeFalse();
 });
 
 it('formulário mostra inquilino, aluguel, aceite e fiador opcional', function () {
