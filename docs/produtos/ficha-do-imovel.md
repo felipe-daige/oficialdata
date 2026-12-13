@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-10
+atualizado: 2026-12-13
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
@@ -493,6 +493,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 13/12/2026: imagens cortadas (Felipe: "bugadas"). Fechamento do início: `final.webp` é quadrada e o CSS a recortava em 4:3 no computador e em 210 px de altura no celular, comendo o selo e a base da folha; agora fica quadrada no computador e, na faixa do celular, inteira no centro com o limão do fundo preenchendo os lados (`object-fit: contain`). Telas de conta: a própria `conta.webp` tinha saído do gerador com a pasta cortada na base; refeita no gpt-image-2 médio com o mesmo estilo e o objeto inteiro com margem (original e prompt em `assets-privados/criativos/ficha-visual-2026-12/v2/`). Conferido no Chrome sem tela, claro e escuro, 390, 768, 1366, 1440 e 1920 px.
 - [x] 11/12/2026: telas de conta e "Feito para" refeitas (Felipe: "a view de criar conta e login tá ruim"; "a animação chama muita atenção"). Criar conta: só nome, e-mail e senha com Mostrar; saíram "Repita a senha" e a caixa de aceite, o aceite é a frase sobre o botão e o cadastro segue registrando os documentos legais (`CompradorFicha::criarConta`). Entrar: título curto, link "Criar conta grátis" em linha, ajuda do pedido sem conta em uma linha. As duas: coluna de 400 px (a largura máxima do botão do Google), campos de 48 px, uma frase só dos termos para o Google e o e-mail; o botão do Google segue o tema (preto no escuro, redesenha ao trocar) e o iframe dele ganhou `color-scheme: light` para não pintar moldura branca. "Feito para": sem o anel colorido girando; imagem de 56 px com cantos arredondados, borda fina e o nome ao lado (2 colunas no celular). Conferido no Chrome sem tela, claro e escuro, 1440 e 390 px.
 - [x] 11/12/2026: botão do Google recusado ("The given origin is not allowed for the given client ID") com a origem já cadastrada no console. Causa nossa: `/entrar` e `/criar-conta` saíam com `Referrer-Policy: no-referrer` (helper `tela()` do `AreaFichaController`), e sem Referer o Google não sabe de que site vem o pedido do botão (`gsi/button` 400). Essas duas telas, e o link vencido que mostra Entrar, passam a `strict-origin-when-cross-origin` (para fora vai só a origem, nunca o caminho); os links com assinatura válidos seguem `no-referrer`. Provado no Chrome sem tela trocando só o cabeçalho: `no-referrer` 400, o novo 200.
 - [x] 10/12/2026: Plano e crédito no celular: a etiqueta "+R$ 150" do card de plano quebrava em duas linhas; agora fica inteira e desce para baixo de "Crédito" quando falta espaço. Conferido no ar (render da área com o PR #357) em 360, 390 e 1440 px, claro e escuro.
