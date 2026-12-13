@@ -56,7 +56,7 @@ final class DocumentosFichaPagina
         'quem-foi-dono' => 'Orçamento em 3 dias', 'protocolo-eletronico' => 'Dias úteis', 'monitor-registral' => '30 dias',
         'certidao-iptu' => 'Minutos',
         'certidao-trabalhista' => 'Minutos', 'certidao-civel-tj' => 'Minutos a horas', 'certidao-justica-federal' => 'Minutos a horas',
-        'protestos' => 'Minutos', 'debitos-federais' => 'Minutos', 'processos' => 'Minutos',
+        'protestos' => 'Minutos', 'debitos-federais' => 'Minutos', 'processos' => 'Cerca de 30 min',
     ];
 
     private const RI = 'Cartório de registro de imóveis, pelo sistema oficial dos cartórios.';
@@ -69,6 +69,9 @@ final class DocumentosFichaPagina
 
     /** O que a consulta de pessoa pede no formulário. */
     private const DA_PESSOA = ['Nome e CPF ou CNPJ da pessoa', 'A data de nascimento, se for pessoa física', 'O estado da consulta'];
+
+    /** Processos é a busca nacional: sem estado. */
+    private const DA_PESSOA_NACIONAL = ['Nome e CPF ou CNPJ da pessoa', 'A data de nascimento, se for pessoa física'];
 
     private const TRAZ_VENDEDOR = 'a matrícula explicada e a situação do vendedor.';
 
@@ -229,12 +232,12 @@ final class DocumentosFichaPagina
                 'traz' => self::TRAZ_VENDEDOR,
             ],
             'processos' => [
-                'curto' => 'Processos no Tribunal de Justiça e, no '.DocumentosFicha::ufsJusticaFederal().', na Justiça Federal.',
+                'curto' => 'Processos em todo o Brasil, nos tribunais que pesquisam por CPF ou CNPJ.',
                 'entrega' => 'O resultado em PDF',
-                'recebe' => ['A lista de processos, com número e tribunal', 'Tribunal de Justiça do estado e, no '.DocumentosFicha::ufsJusticaFederal().', Justiça Federal da região'],
+                'recebe' => ['A lista de processos, com número e tribunal', 'Busca em todo o Brasil, na Justiça Estadual, Federal e do Trabalho', 'No PDF, a primeira página de resultados de cada tribunal'],
                 'exemplo' => [['Tribunal de Justiça de Minas Gerais', '2 processos'], ['Justiça Federal da 6ª Região', 'Nada encontrado'], ['Último processo', 'Execução de título, 2024']],
                 'usos' => ['Ver se o vendedor responde a processo que pode atingir o imóvel.', 'Conhecer o histórico de uma pessoa antes do contrato.', 'Avaliar um inquilino ou um fiador.'],
-                'precisa' => self::DA_PESSOA, 'fonte' => 'Tribunal de Justiça do estado e, no '.DocumentosFicha::ufsJusticaFederal().', Justiça Federal da região, pelos sites oficiais.', 'ficha' => 'posso-comprar',
+                'precisa' => self::DA_PESSOA_NACIONAL, 'fonte' => 'Os tribunais de todo o Brasil que pesquisam por CPF ou CNPJ, pelos sites oficiais. A lista está abaixo.', 'ficha' => 'posso-comprar',
                 'traz' => self::TRAZ_VENDEDOR,
             ],
         ];

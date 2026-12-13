@@ -50,14 +50,10 @@ beforeEach(function () {
 });
 
 it('cada consulta monta as chaves do estado e do tipo', function () {
+    // Processos é a busca nacional (13/12/2026): o teste dela fica abaixo, com as fontes da busca.
     $api = app(DocumentosPessoaApi::class);
-    $mg = $api->chaves('processos', 'PF', 'MG');
 
-    expect($mg)->toContain(...array_values(array_intersect((array) config('relatorios.tj.MG.processos'), $mg)))
-        ->and(array_intersect((array) config('relatorios.trf_processos.MG'), $mg))->not->toBeEmpty()
-        ->and(array_intersect((array) config('relatorios.tj.MG.processos'), $mg))->not->toBeEmpty()
-        ->and(array_intersect(array_merge(...array_values((array) config('relatorios.trf_processos'))), $api->chaves('processos', 'PF', 'SP')))->toBe([])
-        ->and($api->chaves('certidao-trabalhista', 'PJ', 'SP'))->toBe(['cndt'])
+    expect($api->chaves('certidao-trabalhista', 'PJ', 'SP'))->toBe(['cndt'])
         ->and($api->chaves('certidao-justica-federal', 'PF', 'SP'))->toBe(['certidao_trf'])
         ->and($api->chaves('protestos', 'PF', 'SP'))->toBe(['protestos'])
         ->and($api->chaves('debitos-federais', 'PJ', 'SP'))->toBe(['cnd_federal'])
@@ -444,4 +440,74 @@ it('PDF do lote com marca ficha: nome da Ficha, número do pedido dela, sem capa
         ->toContain('/v/rel-')
         ->not->toContain('Relatório de consulta ·')->not->toContain('Consultas e monitoramento')->not->toContain('Score de risco')
         ->not->toContain('Responsável pela emissão: OficialData');
+});
+
+/* Processos = busca nacional (Felipe, 13/12/2026): os tribunais da busca processual nacional, sem estado, R$ 4,90 fechado. */
+
+const NACIONAL_PESSOA = ['tjsp_esaj_primeiro_grau', 'tjmg_eproc_primeiro_grau', 'tjrj_eproc_primeiro_grau', 'trf4_processos_primeiro_grau'];
+
+function nacionalPessoa(array $fontes = NACIONAL_PESSOA): void
+{
+    $spec = Mockery::mock(App\Services\Api\EspecificacaoBuscaProcessualNacional::class)->makePartial();
+    $spec->shouldReceive('fontesPara')->andReturn($fontes);
+    app()->instance(App\Services\Api\EspecificacaoBuscaProcessualNacional::class, $spec);
+}
+
+it('processos é a busca nacional: as mesmas fontes em qualquer estado e sem estado', function () {
+    nacionalPessoa();
+    $api = app(DocumentosPessoaApi::class);
+
+    expect($api->chaves('processos', 'PJ', 'SP'))->toBe(NACIONAL_PESSOA)
+        ->and($api->chaves('processos', 'PJ', 'AC'))->toBe(NACIONAL_PESSOA)
+        ->and($api->chaves('processos', 'PJ', ''))->toBe(NACIONAL_PESSOA);
+});
+
+it('processos tem preço fechado de R$ 4,90, rateado entre os tribunais para devolver o que falhar', function () {
+    nacionalPessoa();
+    $p = app(DocumentosPessoaApi::class)->preco(NACIONAL_PESSOA, 'processos');
+
+    expect($p['total'])->toBe(4.9)->and($p['desconto_sobre'])->toBe(4.9)->and($p['piso'])->toBe(4.0)
+        ->and(round(array_sum($p['por_chave']), 2))->toBe(4.9)->and(array_keys($p['por_chave']))->toBe(NACIONAL_PESSOA)
+        ->and(min($p['por_chave']))->toBeGreaterThan(1.2);
+    expect(app(DocumentosPessoaApi::class)->mapa()['processos']['AC'])->toBe(['PF' => 4.9, 'PJ' => 4.9]);
+});
+
+it('pedido de processos não pede estado e roda em fatias encadeadas na fila da busca nacional', function () {
+    Bus::fake();
+    nacionalPessoa();
+    [, , $t] = contaPessoaDoc();
+    $this->postJson('/v1/orcamento/documento/processos', array_diff_key(corpoPessoaDoc(['documento' => '11222333000181']), ['uf' => 1]), hPessoaDoc($t))
+        ->assertOk()->assertJsonPath('data.0.total', 4.9);
+    $protocolo = $this->postJson('/v1/documentos/processos', array_diff_key(corpoPessoaDoc(['documento' => '11222333000181', 'referencia' => 'ficha-nac']), ['uf' => 1]), hPessoaDoc($t))
+        ->assertStatus(202)->json('data.0.protocolo');
+
+    $lote = App\Models\ConsultaLote::findOrFail((int) $protocolo);
+    expect((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(4.9)
+        ->and($fatias = (int) data_get($lote->resultado_resumo, 'cadeia_fatias'))->toBeGreaterThan(count(App\Services\Api\BuscaNacional\FatiasBuscaNacional::de(NACIONAL_PESSOA)) - 1);
+    Bus::assertBatched(fn ($batch) => $batch->queue() === config('api.busca_nacional.fila') && $batch->jobs->count() === 1
+        && is_array($batch->jobs->first()) && count($batch->jobs->first()) === $fatias
+        && array_diff(NACIONAL_PESSOA, collect($batch->jobs->first())->flatMap(fn ($j) => $j->somenteFontes)->all()) === []
+        && collect($batch->jobs->first())->every(fn ($j) => $j->fatia !== null && $j->alvo['documento_oficial'] === false));
+    // O lote fatiado ganha a janela da busca nacional, não os 20 minutos de um lote comum.
+    expect(app(App\Services\Consultas\DesfechoLoteResolver::class)->janelaMinutosDe($lote))->toBeGreaterThanOrEqual((int) config('api.busca_nacional.janela_lote_minutos'));
+    // As outras consultas seguem pedindo o estado.
+    $this->postJson('/v1/orcamento/documento/certidao-trabalhista', array_diff_key(corpoPessoaDoc(), ['uf' => 1]), hPessoaDoc($t))->assertStatus(422);
+});
+
+it('opcoes publica os tribunais da busca nacional para a página de processos', function () {
+    [, , $t] = contaPessoaDoc();
+    $cobertura = Mockery::mock(App\Services\Api\BuscaNacional\CoberturaBuscaNacional::class);
+    $cobertura->shouldReceive('montar')->andReturn(['tipos' => ['PF' => ['tribunais' => 2], 'PJ' => ['tribunais' => 3]], 'linhas' => [
+        ['uf' => 'SP', 'estado' => 'São Paulo', 'tribunal' => 'TJSP', 'esfera' => 'estadual', 'PJ' => '1º e 2º grau', 'PF' => '1º e 2º grau', 'fora' => false],
+        ['uf' => 'RS', 'estado' => 'Rio Grande do Sul', 'tribunal' => 'TRF4', 'esfera' => 'federal', 'PJ' => '1º grau', 'PF' => null, 'fora' => false],
+        ['uf' => 'PR', 'estado' => 'Paraná', 'tribunal' => 'TJPR', 'esfera' => 'estadual', 'PJ' => null, 'PF' => null, 'fora' => true],
+    ]]);
+    app()->instance(App\Services\Api\BuscaNacional\CoberturaBuscaNacional::class, $cobertura);
+
+    $this->getJson('/v1/relatorios/opcoes', hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.consultas_pessoa_tribunais.PF', 2)->assertJsonPath('data.0.consultas_pessoa_tribunais.PJ', 3)
+        ->assertJsonPath('data.0.consultas_pessoa_tribunais.linhas', [
+            ['uf' => 'SP', 'estado' => 'São Paulo', 'tribunal' => 'TJSP', 'pf' => true, 'pj' => true],
+            ['uf' => 'RS', 'estado' => 'Rio Grande do Sul', 'tribunal' => 'TRF4', 'pf' => false, 'pj' => true],
+        ]);
 });

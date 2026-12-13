@@ -590,6 +590,16 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-doc__ficha small { color: var(--fi-limao); font-size: .75rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .fi-doc__ficha strong { font-size: clamp(1.2rem, 2.2vw, 1.5rem); line-height: 1.3; }
 
+/* Tribunais da busca nacional (consulta de processos, 13/12/2026): linha inteira abaixo do texto e do mapa. */
+.fi-doc__tribunais { flex: 1 1 100%; min-width: 0; padding: 1.5rem; background: var(--fi-folha); border: 1px solid var(--fi-pauta); border-radius: 16px; }
+.fi-doc__tribunais h3 { margin: 0; font-size: 1rem; color: var(--fi-titulo); }
+.fi-doc__tribunais > p { margin: .4rem 0 1rem; color: var(--fi-tinta-suave); font-size: .9375rem; }
+.fi-doc__tribunais dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); column-gap: 2rem; }
+.fi-doc__tribunais dl div { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--fi-pauta); font-size: .9375rem; }
+.fi-doc__tribunais dt { color: var(--fi-tinta-suave); }
+.fi-doc__tribunais dd { margin: 0; color: var(--fi-titulo); font-weight: 600; }
+@media (max-width: 480px) { .fi-doc__tribunais dl div { grid-template-columns: minmax(0, 1fr); gap: .15rem; } }
+
 /* Mapa de cobertura: uma casa por UF numa grade 6x9 (CoberturaFicha::GRADE). */
 .fi-mapa { flex: 1 1 20rem; min-width: 0; display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; background: var(--fi-folha); border: 1px solid var(--fi-pauta); border-radius: 16px; }
 .fi-mapa__titulo { margin: 0; display: flex; flex-direction: column; }

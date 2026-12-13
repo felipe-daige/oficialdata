@@ -248,7 +248,7 @@ class MotorApi implements MotorRelatorios
 
     public function opcoes(): array
     {
-        $vazio = ['cidades_iptu' => [], 'precos_por_uf' => [], 'escritura_ufs' => [], 'vigia_ufs' => [], 'consultas_pessoa' => []];
+        $vazio = ['cidades_iptu' => [], 'precos_por_uf' => [], 'escritura_ufs' => [], 'vigia_ufs' => [], 'consultas_pessoa' => [], 'consultas_pessoa_tribunais' => []];
         $opcoes = Cache::get('ficha-motor-opcoes');
         if ($opcoes === null) {
             try {
@@ -312,8 +312,9 @@ class MotorApi implements MotorRelatorios
             $p = (array) $pedido['pessoa'];
 
             // `marca: ficha`: o PDF do lote sai com a marca e o número do pedido da Ficha.
-            return ["documento/{$doc}", ['documento' => $p['documento'], 'nome' => $p['nome'], 'uf' => $pedido['uf'], 'marca' => 'ficha']
-                + array_filter(['nascimento' => $p['nascimento'] ?? null, 'preco_cotado' => $pedido['cotado'] ?? null], fn ($v) => $v !== null && $v !== '')];
+            // Processos é a busca nacional: sem estado.
+            return ["documento/{$doc}", ['documento' => $p['documento'], 'nome' => $p['nome'], 'marca' => 'ficha']
+                + array_filter(['uf' => $pedido['uf'] ?? null, 'nascimento' => $p['nascimento'] ?? null, 'preco_cotado' => $pedido['cotado'] ?? null], fn ($v) => $v !== null && $v !== '')];
         }
         if ($doc !== null) {
             return ["documento/{$doc}", isset($pedido['pessoa'])

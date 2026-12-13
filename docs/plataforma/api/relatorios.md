@@ -292,7 +292,7 @@ Seis consultas de um CPF ou CNPJ, vendidas avulsas pela Ficha, pela mesma rota d
 | `certidao-justica-federal` | `certidao_trf` | a certidão |
 | `protestos` | só `protestos` (com datas, R$ 1,80 de custo medido); sem ela no ar, não vende | o PDF do lote |
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
-| `processos` | os processos do TJ do estado + os da Justiça Federal da região (só PR, SC, RS e MG, `relatorios.trf_processos`), por documento | o PDF do lote |
+| `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes | o PDF do lote |
 
 | Rota | O que faz | Cobra |
 |---|---|---|
@@ -330,6 +330,7 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
 
 ## Log
 
+- 2026-12-13: `processos` virou a busca nacional (Felipe): mesmas fontes da `busca-processual-nacional`, sem estado, R$ 4,90 fechado rateado por fonte (a que falha volta), lote em fatias encadeadas na fila `api.busca_nacional.fila` (`LoteRelatorio::abrirLote(fatiado: true)`, `cadeia_fatias` dá ao lote a janela da busca nacional no `DesfechoLoteResolver`). `opcoes` publica `consultas_pessoa_tribunais` (contagem PF/PJ e uma linha por estado e tribunal, de `CoberturaBuscaNacional`). Medido em 20 buscas nacionais (30 dias): mediana 25 min, 90% até 36 min, máximo 84.
 - 2026-12-13: protestos da consulta de pessoa só com datas (Felipe): preço único que já paga a consulta com datas; o resumo não entra nem de reserva.
 - 2026-12-13: marca da Ficha restrita às contas autorizadas, com conferência do PDF pelo emissor e uma tentativa de gravação por vez.
 

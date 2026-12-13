@@ -44,6 +44,23 @@
                 </div>
             </div>
             @include('ficha.partials.mapa-cobertura', ['cobertura' => $cobertura])
+            @if ($doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL && ($tribunais = \App\Support\Ficha\DocumentosFicha::tribunaisNacional()) && ! empty($tribunais['linhas']))
+                {{-- Busca nacional (13/12/2026): os tribunais que a consulta pesquisa, das opções da API. --}}
+                @php
+                    $pf = (int) ($tribunais['PF'] ?? 0);
+                    $pj = (int) ($tribunais['PJ'] ?? 0);
+                    $porEstado = collect($tribunais['linhas'])->groupBy('estado')->sortKeys();
+                @endphp
+                <div class="fi-doc__tribunais">
+                    <h3>Tribunais pesquisados</h3>
+                    <p>{{ $pf }} {{ $pf === 1 ? 'tribunal' : 'tribunais' }} para pessoa física e {{ $pj }} para empresa. O PDF traz a primeira página de resultados de cada tribunal.</p>
+                    <dl>
+                        @foreach ($porEstado as $estado => $linhas)
+                            <div><dt>{{ $estado }}</dt><dd>{{ $linhas->map(fn ($l) => $l['tribunal'].(! $l['pf'] ? ' (só empresa)' : (! $l['pj'] ? ' (só pessoa física)' : '')))->implode(', ') }}</dd></div>
+                        @endforeach
+                    </dl>
+                </div>
+            @endif
         </div>
     </section>
 

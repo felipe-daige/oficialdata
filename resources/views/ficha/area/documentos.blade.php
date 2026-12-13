@@ -62,7 +62,7 @@
                                                 @endif
                                             </dl>
                                             @if ($d['campos'] === 'consulta-pessoa')
-                                                <p class="a-doc-nota">Sem taxa de cartório. O preço muda com o estado e com o tipo de pessoa. O total, com o desconto do seu plano, aparece antes de pagar.</p>
+                                                <p class="a-doc-nota">Sem taxa de cartório. {{ $d['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? 'Preço fechado, busca em todo o Brasil.' : 'O preço muda com o estado e com o tipo de pessoa.' }} O total, com o desconto do seu plano, aparece antes de pagar.</p>
                                             @elseif ($d['taxa'] !== null)
                                                 <p class="a-doc-nota">
                                                     @if (! $d['cartorio'])

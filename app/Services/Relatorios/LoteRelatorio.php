@@ -11,6 +11,7 @@ use App\Models\ConsultaResultado;
 use App\Models\PesquisaPreviaPedido;
 use App\Models\RelatorioPedido;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Api\BuscaNacional\FatiasBuscaNacional;
 use App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz;
 use App\Services\Consultas\Aplicabilidade\Modo;
 use App\Services\Consultas\FecharLoteService;
@@ -57,7 +58,8 @@ class LoteRelatorio
      * @param  array<string, mixed>  $log
      */
     public function abrirLote(int $userId, string $tipoPessoa, ?string $finalidade, array $alvo, array $fontes, string $tabId, string $origem,
-        array $resumo = [], bool $referenciaNoAlvo = false, ?callable $antesDoJob = null, ?string $nomeBatch = null, array $log = []): ConsultaLote
+        array $resumo = [], bool $referenciaNoAlvo = false, ?callable $antesDoJob = null, ?string $nomeBatch = null, array $log = [],
+        bool $fatiado = false, ?string $fila = null): ConsultaLote
     {
         $matriz = $this->matriz->montar($fontes, [$alvo], Modo::OFERTA);
         $aplicaveis = $matriz->fontesDe($alvo);
@@ -118,10 +120,30 @@ class LoteRelatorio
         );
 
         $loteId = $lote->id;
-        Bus::batch([$job])
+        $jobs = [$job];
+        if ($fatiado) {
+            // Busca nacional (consulta de processos da Ficha): uma cadeia de jobs, um por sistema, como em
+            // `ExecutarLoteAvulsoService` (`FatiasBuscaNacional`): num job só, o teto de 900 s estoura. A janela do
+            // lote (`cadeia_fatias`) cresce com as fatias, para o vigia não fechá-lo no meio.
+            $cadeia = [];
+            foreach (FatiasBuscaNacional::de((array) $job->somenteFontes) as $i => $fatia) {
+                $parte = clone $job;
+                $parte->somenteFontes = $fatia;
+                $parte->precosVenda = array_intersect_key((array) $job->precosVenda, array_flip($fatia));
+                $parte->fatia = $i;
+                $parte->maxExceptions = 3;
+                $cadeia[] = $parte;
+            }
+            $jobs = [$cadeia];
+            $lote->update(['resultado_resumo' => array_merge((array) $lote->resultado_resumo, ['cadeia_fatias' => count($cadeia)])]);
+        }
+        $pendente = Bus::batch($jobs)
             ->name(($nomeBatch ?? $tabId).'-'.$loteId)
-            ->then(fn () => app(FecharLoteService::class)->fechar($loteId, resumo: ['engine' => 'laravel', 'modo' => $origem]))
-            ->dispatch();
+            ->then(fn () => app(FecharLoteService::class)->fechar($loteId, resumo: ['engine' => 'laravel', 'modo' => $origem]));
+        if ($fila !== null) {
+            $pendente->onQueue($fila);
+        }
+        $pendente->dispatch();
 
         Log::info('relatorio: lote aberto', $log + ['lote' => $loteId, 'origem' => $origem, 'fontes' => $aplicaveis]);
 
