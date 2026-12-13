@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-12-13
 owner: OficialData
 tags: [provedor, catalogo, onr]
 ---
@@ -8,6 +8,10 @@ tags: [provedor, catalogo, onr]
 # ONR — catálogo operacional
 
 [Visão geral](README.md) · [Todas as origens](../origens.md)
+
+Os [prazos por serviço](README.md#prazos-de-retorno-e-expediente--13122026) distinguem resposta
+automática, acompanhamento em fila e emissão pelo cartório. Confira o prazo da cotação e o estado
+do pedido antes de tratar a resposta da API como entrega.
 
 **Estado vigente — 19/10/2026:** inteiro teor próprio funcionando de ponta a ponta no sistema
 e na API, disponível para todos os usuários elegíveis de cada canal, incluindo José. Na API,

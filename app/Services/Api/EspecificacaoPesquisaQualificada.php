@@ -71,8 +71,9 @@ class EspecificacaoPesquisaQualificada extends EspecificacaoRiDigital implements
             'Três passos: `POST /v1/orcamento/pesquisa-qualificada` abre a cotação dos cartórios, sem cobrar; `POST /v1/consultas/pesquisa-qualificada` '
                 .'com `pedido` e `versao` confirma e debita uma vez; `GET /v1/consultas/pesquisa-qualificada/{pedido}` mostra o preço, o protocolo '
                 .'e a situação das respostas.',
-            'Quando nada consta, a resposta é imediata. Com ocorrência, cada cartório responde em até '.PesquisaQualificada::PRAZO_DIAS_UTEIS
-                .' dias úteis, e a nossa equipe envia o resultado quando todos responderem.',
+            'Sem ocorrência, o resultado é automático na origem. Quando há ocorrência, cada cartório tem até '.PesquisaQualificada::PRAZO_DIAS_UTEIS
+                .' dias úteis para responder. Fins de semana e feriados sem expediente ficam fora da contagem. '
+                .'Nossa equipe envia o resultado quando todos os cartórios responderem.',
         ];
     }
 

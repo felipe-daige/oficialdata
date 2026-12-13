@@ -61,7 +61,7 @@ class EspecificacaoRegistradoresCadeiaDominial extends EspecificacaoRiDigital im
                 .'3 dias úteis. O pedido é gratuito; você vê emolumento, taxa e total e só então aprova. Sem aprovação, '
                 .'nada é cobrado e o pedido vence.',
             'Depois da aprovação pagamos o cartório, e a certidão sai em até '.RegistradoresCadeiaDominialFonte::PRAZO_DIAS_UTEIS
-                .' dias úteis. É BETA: o fluxo está completo, mas o volume ainda é pequeno.',
+                .' dias úteis a partir do pagamento ao cartório. Fins de semana e feriados sem expediente ficam fora da contagem.',
         ];
     }
 

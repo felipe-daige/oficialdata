@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-10
+atualizado: 2026-12-13
 owner: OficialData
 tags: [backlog]
 ---
+
+- [x] 13/12/2026 — [ONR](provedores/onr/README.md#prazos-de-retorno-e-expediente--13122026) com prazos por serviço publicados nas telas e na documentação da API.
 
 - [x] 10/12/2026 — Área fiscal apagada (EFD, XML, Clearance, BI, catálogo, resumo fiscal, telas de score, simulador de regimes): código, rotas, telas e tabelas; dump em `/root/backup-fiscal-20261210/fiscal.dump`; ver [schema](plataforma/schema.md#área-fiscal-apagada-em-10122026).
 - [x] 10/12/2026 — [Navegação da plataforma](plataforma/sidebar.md) com Consultar e Histórico diretos, abas por assunto e retirada da área fiscal da navegação.

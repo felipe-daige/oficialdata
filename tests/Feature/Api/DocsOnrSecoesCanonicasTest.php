@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Api\CatalogoApisProprias;
+use App\Services\Api\EspecificacaoCertidaoRiTipo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -59,5 +60,33 @@ it('o aviso "Antes de integrar" usa as linhas de Detalhes: título numa coluna, 
         expect(substr_count($aviso, 'class="epd-linha"'))
             ->toBeGreaterThan(0)
             ->toBe(substr_count($aviso, 'class="epd-titulo"'));
+    }
+});
+
+it('publica o regime de prazo nas páginas do ONR e nas operações do OpenAPI', function () {
+    foreach (['previa_nacional', 'qualificada', 'certidoes_tipo', 'monitor', 'eprotocolo'] as $produto) {
+        config([
+            "consultas.registradores.{$produto}.habilitado" => true,
+            "consultas.registradores.{$produto}.somente_admin" => false,
+        ]);
+    }
+    config(['consultas.registradores.certidoes_tipo.fechadas' => [], 'consultas.registradores.cadeia_dominial.habilitado' => true]);
+
+    $prazos = [
+        'pesquisa-previa-bens' => 'pode responder no fim de semana',
+        'pesquisa-previa-nacional' => 'Cada estado pode concluir em um momento diferente',
+        'visualizacao-matricula' => 'A imagem pode ser entregue no fim de semana',
+        'certidao-inteiro-teor' => 'dias ou horas úteis da serventia',
+        'pesquisa-qualificada' => 'Fins de semana e feriados sem expediente ficam fora da contagem',
+        'certidao-cadeia-dominial' => 'dias úteis a partir do pagamento ao cartório',
+        'monitor-registral' => '30 dias corridos',
+        'protocolo-eletronico' => 'prazos úteis da serventia',
+    ] + array_fill_keys(array_keys(EspecificacaoCertidaoRiTipo::TIPOS), 'dias ou horas úteis da serventia');
+
+    $paths = $this->getJson('https://api.oficialdata.com.br/openapi.json')->assertOk()->json('paths');
+
+    foreach ($prazos as $slug => $prazo) {
+        $this->get('https://api.oficialdata.com.br/docs/'.$slug)->assertOk()->assertSeeText($prazo);
+        expect($paths['/v1/consultas/'.$slug]['post']['description'])->toContain($prazo);
     }
 });
