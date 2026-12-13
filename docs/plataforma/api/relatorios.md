@@ -20,7 +20,7 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
   Ficha do Imóvel). O cartório sai do caixa da OficialData no ONR.
 - `API_RELATORIOS_ISENTAS_TETO_DIA` (padrão 500): reais de cartório por dia de São Paulo, por conta
   isenta. Sem débito não há saldo que limite um token vazado; este é o limite. Pedido que falhou conta.
-- `API_RELATORIOS_MARCA_FICHA`: contas que podem pedir o PDF com `marca: ficha`.
+- `API_RELATORIOS_MARCA_FICHA`: contas que podem pedir PDFs de relatórios e consultas avulsas de pessoa com `marca: ficha`.
 
 ## Rotas
 
@@ -316,14 +316,21 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
   volta no `devolvido` (`preco.sem_fonte`); `preco` passa a ser o cotado.
 - Arquivo: a certidão da origem quando a consulta é certidão e só uma fonte respondeu; senão o PDF do lote
   (`ConsultaReportService::gerarPdf`), gerado na primeira leitura em `comprovantes/{user}/consulta-pessoa-{id}.pdf`, com
-  a marca em "Responsável pela emissão" no lugar da conta parceira. Arquivo da origem que não é PDF cai no PDF do lote.
-  O PDF que não sai em 3 leituras (`TENTATIVAS_PDF`, contadas antes de gerar) encerra em `falhou`, tudo de volta.
+  a marca em "Responsável pela emissão" no lugar da conta parceira. Arquivo da origem em outro formato cai no PDF do lote.
+  O pedido aceita `marca: ficha` para contas em `API_RELATORIOS_MARCA_FICHA` (outra conta recebe `422`). Nessas
+  consultas, o PDF do lote mostra a marca da Ficha do Imóvel e o número do pedido da referência enviada pela Ficha,
+  sem a capa e o score da OficialData. O QR aponta para a conferência da API emissora. O PDF da origem é entregue
+  como recebido. Pedidos sem `marca` usam a marca da OficialData.
+  A geração e a gravação do PDF contam como uma tentativa. Leituras concorrentes aguardam a tentativa em curso.
+  Depois de três tentativas malsucedidas, a consulta encerra em `falhou` com devolução integral.
 - O nascimento vai no alvo do lote (`birthdate`) e fica em `consulta_resultados` da conta parceira, como no kit da
   escritura; a retenção da Ficha não alcança esse lado.
 - `GET /v1/relatorios/opcoes` publica `consultas_pessoa`: `{doc: {UF: {PF: preço|null, PJ: preço|null}}}`. `null` = não
   vende ali; a Ficha esconde a consulta que não tem preço em lugar nenhum.
 
 ## Log
+
+- 2026-12-13: marca da Ficha restrita às contas autorizadas, com conferência do PDF pelo emissor e uma tentativa de gravação por vez.
 
 - 2026-12-13: consultas de pessoa: certidão em duas etapas que falhou, autorização pendente e fonte no livro de erros contam como não entregues (devolvem); `preco_cotado` devolve a fonte que saiu do ar antes do pedido; PDF do lote com 3 tentativas; arquivo da origem só se for PDF; `emolumento_max` opcional. Revisão final da entrega 2.
 - 2026-12-11: consultas avulsas de pessoa (`certidao-trabalhista`, `certidao-civel-tj`, `certidao-justica-federal`, `protestos`, `debitos-federais`, `processos`) em `/v1/orcamento/documento/{doc}` e `/v1/documentos/{doc}`, preço do Gratuito somado, devolução por fonte e `consultas_pessoa` em `opcoes`. Nenhum pedido real ainda.

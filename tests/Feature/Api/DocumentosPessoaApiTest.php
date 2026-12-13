@@ -224,7 +224,9 @@ it('pronto parcial devolve a parte que falhou e entrega o PDF do lote, sem a con
     $arquivo = tempnam(sys_get_temp_dir(), 'pessoa');
     file_put_contents($arquivo, $pdf);
     $texto = (string) shell_exec('pdftotext '.escapeshellarg($arquivo).' - 2>/dev/null');
-    expect($texto)->toContain('MARIA DA SILVA')->not->toContain('Parceira Fulana Beltrana');
+    unlink($arquivo);
+    expect($texto)->toContain('MARIA DA SILVA')->toContain('OficialData')->toContain('/v/lote-')
+        ->not->toContain('Ficha do Imóvel')->not->toContain('Parceira Fulana Beltrana');
     // Gerado uma vez: a segunda leitura não refaz o PDF.
     expect(data_get($lote->fresh()->resultado_resumo, 'documento_parceiro.arquivo'))->toBe("comprovantes/{$owner->id}/consulta-pessoa-{$lote->id}.pdf");
 });
@@ -340,6 +342,46 @@ it('PDF do lote que não sai depois de 3 tentativas encerra com tudo devolvido',
         ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.devolvido', 3.9);
 });
 
+it('leitura concorrente aguarda a terceira tentativa de montar o PDF', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'processos', ['tjmg_eproc_primeiro_grau' => 3.9], ['tjmg_eproc_primeiro_grau' => ['processos' => [], 'total' => 0]],
+        ['tjmg_eproc_primeiro_grau' => ['status' => 'sucesso']]);
+    $resumo = $lote->resultado_resumo;
+    data_set($resumo, 'documento_parceiro.pdf_tentativas', 2);
+    $lote->update(['resultado_resumo' => $resumo]);
+
+    $pdf = Mockery::mock(Barryvdh\DomPDF\PDF::class);
+    $pdf->shouldReceive('output')->once()->andReturn('%PDF-1.4 consulta');
+    $this->mock(App\Services\ConsultaReportService::class)->shouldReceive('gerarPdf')->once()
+        ->andReturnUsing(function () use ($lote, $pdf) {
+            expect(app(DocumentosPessoaApi::class)->situacao($lote->fresh()))
+                ->toMatchArray(['status' => 'processando', 'devolvido' => 0.0]);
+
+            return $pdf;
+        });
+
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto');
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto');
+    expect(data_get($lote->fresh()->resultado_resumo, 'documento_parceiro.pdf_tentativas'))->toBe(3);
+});
+
+it('falha ao gravar o PDF conta como tentativa, sem anunciar arquivo pronto', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'processos', ['tjmg_eproc_primeiro_grau' => 3.9], ['tjmg_eproc_primeiro_grau' => ['processos' => [], 'total' => 0]],
+        ['tjmg_eproc_primeiro_grau' => ['status' => 'sucesso']]);
+    $pdf = Mockery::mock(Barryvdh\DomPDF\PDF::class);
+    $pdf->shouldReceive('output')->once()->andReturn('%PDF-1.4 consulta');
+    $this->mock(App\Services\ConsultaReportService::class)->shouldReceive('gerarPdf')->once()->andReturn($pdf);
+    $disco = Mockery::mock(Illuminate\Filesystem\FilesystemAdapter::class);
+    $disco->shouldReceive('put')->with("comprovantes/{$owner->id}/consulta-pessoa-{$lote->id}.pdf", '%PDF-1.4 consulta')->once()->andReturnFalse();
+    Storage::shouldReceive('disk')->with('local')->andReturn($disco);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'processando')->assertJsonPath('data.0.documento_url', null);
+    expect(data_get($lote->fresh()->resultado_resumo, 'documento_parceiro.pdf_tentativas'))->toBe(1)
+        ->and(data_get($lote->fresh()->resultado_resumo, 'documento_parceiro.arquivo'))->toBeNull();
+});
+
 it('certidão única cujo arquivo da origem não é PDF entrega o PDF do lote', function () {
     [, $owner, $t] = contaPessoaDoc();
     $caminho = "comprovantes/{$owner->id}/cndt.html";
@@ -359,14 +401,29 @@ it('pedido de pessoa sem emolumento_max é aceito, como o guia diz', function ()
 
 /* Marca da Ficha (Felipe, 13/12/2026): o PDF que vai ao cliente da Ficha sai com a marca dela. */
 
-it('pedido com marca ficha guarda a marca e o número do pedido da Ficha', function () {
+it('pedido com marca ficha guarda a marca e o número do pedido da Ficha para conta autorizada', function () {
     Bus::fake();
-    [, , $t] = contaPessoaDoc();
+    [$conta, , $t] = contaPessoaDoc();
+    config(['api.relatorios.marca_ficha' => [$conta->id]]);
     $protocolo = $this->postJson('/v1/documentos/certidao-trabalhista', corpoPessoaDoc(['referencia' => 'ficha-77', 'marca' => 'ficha']), hPessoaDoc($t))
         ->assertStatus(202)->json('data.0.protocolo');
     $dp = data_get(App\Models\ConsultaLote::findOrFail((int) $protocolo)->resultado_resumo, 'documento_parceiro');
     expect($dp['marca'])->toBe('ficha')->and($dp['ficha_pedido'])->toBe(77);
     $this->postJson('/v1/documentos/certidao-trabalhista', corpoPessoaDoc(['referencia' => 'ficha-78', 'marca' => 'outra']), hPessoaDoc($t))->assertStatus(422);
+});
+
+it('parceiro isento sem autorização de marca só pode pedir com a marca padrão', function () {
+    Bus::fake();
+    [, , $t] = contaPessoaDoc();
+    config(['api.relatorios.marca_ficha' => []]);
+
+    $corpo = corpoPessoaDoc(['referencia' => 'ficha-77']);
+    $this->postJson('/v1/documentos/protestos', $corpo + ['marca' => 'ficha'], hPessoaDoc($t))->assertStatus(422);
+    expect(App\Models\ConsultaLote::count())->toBe(0);
+
+    $protocolo = $this->postJson('/v1/documentos/protestos', $corpo, hPessoaDoc($t))->assertStatus(202)->json('data.0.protocolo');
+    $lote = App\Models\ConsultaLote::findOrFail((int) $protocolo);
+    expect(data_get($lote->resultado_resumo, 'documento_parceiro.marca'))->toBeNull();
 });
 
 it('PDF do lote com marca ficha: nome da Ficha, número do pedido dela, sem capa e sem score da OficialData', function () {
@@ -379,7 +436,9 @@ it('PDF do lote com marca ficha: nome da Ficha, número do pedido dela, sem capa
     $arquivo = tempnam(sys_get_temp_dir(), 'pessoa');
     file_put_contents($arquivo, $this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($t))->assertOk()->streamedContent());
     $texto = (string) shell_exec('pdftotext '.escapeshellarg($arquivo).' - 2>/dev/null');
+    unlink($arquivo);
     expect($texto)->toContain('Ficha do Imóvel')->toContain('Consulta da pessoa · Pedido #77')->toContain('MARIA DA SILVA')
+        ->toContain('/v/rel-')
         ->not->toContain('Relatório de consulta ·')->not->toContain('Consultas e monitoramento')->not->toContain('Score de risco')
         ->not->toContain('Responsável pela emissão: OficialData');
 });

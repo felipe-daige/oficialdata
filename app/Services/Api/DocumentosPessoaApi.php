@@ -134,11 +134,10 @@ class DocumentosPessoaApi
             return array_merge($saida, ['status' => 'falhou', 'devolvido' => $preco, 'motivo' => 'As fontes não responderam. O valor volta inteiro.']);
         }
         $devolvido = round(array_sum(array_diff_key($porChave, array_flip($entregues))) + (float) data_get($dp, 'preco.sem_fonte', 0), 2);
-        // O PDF do lote que não sai em 3 tentativas (memória, tempo) encerra: o cliente não recebe nada, volta tudo.
-        if ((int) ($dp['pdf_tentativas'] ?? 0) >= self::TENTATIVAS_PDF && ! isset($dp['arquivo'])) {
+        [$arquivo, $tentativasEsgotadas] = $this->arquivo($lote, $dp, $dados, $entregues);
+        if ($tentativasEsgotadas) {
             return array_merge($saida, ['status' => 'falhou', 'devolvido' => $preco, 'motivo' => 'Não conseguimos montar o PDF. O valor volta inteiro.']);
         }
-        $arquivo = $this->arquivo($lote, $dp, $dados, $entregues);
         if ($arquivo === null) {
             return $saida;
         }
@@ -233,42 +232,61 @@ class DocumentosPessoaApi
     }
 
     /**
-     * Certidão com uma fonte só: a da origem, se for PDF. O resto: o PDF do lote, gerado uma vez, com a marca no
-     * lugar da conta parceira (o cliente da Ficha não conhece a conta 161). Falha ao gerar = segue processando e
-     * tenta de novo, até `TENTATIVAS_PDF` (a tentativa conta antes de gerar: o tempo esgotado também conta).
+     * Entrega a certidão da origem em PDF ou monta o PDF do lote. Uma leitura por vez pode tentar
+     * montá-lo, inclusive na terceira tentativa, para que outra leitura aguarde a gravação.
      *
      * @param  list<string>  $entregues
+     * @return array{0: ?string, 1: bool} Caminho do arquivo e se as tentativas acabaram.
      */
-    private function arquivo(ConsultaLote $lote, array $dp, array $dados, array $entregues): ?string
+    private function arquivo(ConsultaLote $lote, array $dp, array $dados, array $entregues): array
     {
         $disco = Storage::disk('local');
         if (in_array((string) ($dp['doc'] ?? ''), self::CERTIDOES, true) && count($entregues) === 1) {
             $origem = $this->leitor->comprovante($dados, $entregues[0]);
             if ($origem !== null && str_starts_with($origem, "comprovantes/{$lote->user_id}/") && ! str_contains($origem, '..') && $disco->exists($origem)
                 && str_starts_with((string) $disco->get($origem), '%PDF-')) {
-                return $origem;
+                return [$origem, false];
             }
         }
         $caminho = "comprovantes/{$lote->user_id}/consulta-pessoa-{$lote->id}.pdf";
-        if ($disco->exists($caminho)) {
-            return $caminho;
+        if (($dp['arquivo'] ?? null) === $caminho && $disco->exists($caminho)) {
+            return [$caminho, false];
         }
-        $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->fresh()->resultado_resumo,
-            ['documento_parceiro' => ['pdf_tentativas' => (int) ($dp['pdf_tentativas'] ?? 0) + 1]])]);
-        try {
-            // Pedido da Ficha: a marca dela no cabeçalho, no rodapé e no número do pedido (como nos relatórios).
-            $sobrepor = ($dp['marca'] ?? null) === MarcaPdf::FICHA
-                ? ['emitente' => MarcaFicha::NOME, 'marcaPdf' => MarcaPdf::ficha((int) ($dp['ficha_pedido'] ?? 0) ?: null)]
-                : ['emitente' => Marca::nome()];
-            $disco->put($caminho, app(ConsultaReportService::class)->gerarPdf($lote, null, $sobrepor)->output());
-        } catch (\Throwable $e) {
-            Log::warning('consulta de pessoa: PDF do lote não saiu', ['lote' => $lote->id, 'erro' => $e->getMessage()]);
 
-            return null;
-        }
-        $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->fresh()->resultado_resumo, ['documento_parceiro' => ['arquivo' => $caminho]])]);
+        return Cache::lock('consulta-pessoa-pdf:'.$lote->id, 300)->get(function () use ($lote, $caminho, $disco) {
+            $resumo = (array) $lote->refresh()->resultado_resumo;
+            $dp = $resumo['documento_parceiro'];
+            if (($dp['arquivo'] ?? null) === $caminho && $disco->exists($caminho)) {
+                return [$caminho, false];
+            }
 
-        return $caminho;
+            $tentativas = (int) ($dp['pdf_tentativas'] ?? 0);
+            if ($tentativas >= self::TENTATIVAS_PDF) {
+                return [null, true];
+            }
+            data_set($resumo, 'documento_parceiro.pdf_tentativas', $tentativas + 1);
+            $lote->update(['resultado_resumo' => $resumo]);
+
+            try {
+                $sobrepor = ($dp['marca'] ?? null) === MarcaPdf::FICHA
+                    ? ['emitente' => MarcaFicha::NOME, 'marcaPdf' => MarcaPdf::ficha((int) ($dp['ficha_pedido'] ?? 0) ?: null)]
+                    : ['emitente' => Marca::nome()];
+                $pdf = app(ConsultaReportService::class)->gerarPdf($lote, null, $sobrepor)->output();
+                if (! $disco->put($caminho, $pdf)) {
+                    throw new RuntimeException('Não foi possível gravar o PDF no disco.');
+                }
+            } catch (\Throwable $e) {
+                Log::warning('consulta de pessoa: PDF do lote não saiu', ['lote' => $lote->id, 'erro' => $e->getMessage()]);
+
+                return [null, false];
+            }
+
+            $resumo = (array) $lote->refresh()->resultado_resumo;
+            data_set($resumo, 'documento_parceiro.arquivo', $caminho);
+            $lote->update(['resultado_resumo' => $resumo]);
+
+            return [$caminho, false];
+        }) ?: [null, false];
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Services\Api\DocumentosPessoaApi;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Support\Api\RespostaApi;
+use App\Support\Reports\MarcaPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -49,12 +50,16 @@ class DocumentosApiController extends Controller
             return $negado;
         }
         $dados = $this->validar($request, $doc, true);
+        $conta = $this->conta();
+        if (isset($dados['marca']) && ! in_array((int) $conta->id, (array) config('api.relatorios.marca_ficha', []), true)) {
+            return RespostaApi::erroTransporte(422, 'Marca não liberada.', ['Esta conta não pode pedir o documento com esta marca.'], $request);
+        }
 
         try {
             // Consulta de pessoa: sem cartório, `emolumento_max` é opcional e ignorado.
             $lote = DocumentosPessoaApi::ehPessoa($doc)
-                ? $this->pessoa->pedir($this->conta(), $doc, $dados, (string) $dados['referencia'])
-                : $this->documentos->pedir($this->conta(), $doc, $dados, (string) $dados['referencia'], (float) $dados['emolumento_max']);
+                ? $this->pessoa->pedir($conta, $doc, $dados, (string) $dados['referencia'])
+                : $this->documentos->pedir($conta, $doc, $dados, (string) $dados['referencia'], (float) $dados['emolumento_max']);
         } catch (RuntimeException $e) {
             return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
         }
@@ -471,8 +476,13 @@ class DocumentosApiController extends Controller
             // Consultas avulsas de pessoa (11/12/2026): o nascimento é pedido só quando a fonte do CPF exige (o orçamento diz).
             // Sem cartório: `emolumento_max` é opcional; `preco_cotado` é o total do orçamento que o parceiro cobrou.
             // `marca: ficha`: o PDF do lote sai com a marca da Ficha do Imóvel e o número do pedido dela.
-            $comum = $pedido ? ['emolumento_max' => ['nullable', 'numeric', 'min:0'], 'preco_cotado' => ['nullable', 'numeric', 'min:0', 'max:10000'],
-                'marca' => ['sometimes', Rule::in([\App\Support\Reports\MarcaPdf::FICHA])]] + $comum : [];
+            if ($pedido) {
+                $comum = [
+                    'emolumento_max' => ['nullable', 'numeric', 'min:0'],
+                    'preco_cotado' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+                    'marca' => ['sometimes', Rule::in([MarcaPdf::FICHA])],
+                ] + $comum;
+            }
 
             return $request->validate($comum + [
                 'documento' => ['required', 'string', 'max:20'],
