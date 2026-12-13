@@ -90,6 +90,12 @@ it('marcar o que já foi pedido fica guardado no pedido, e só vale para ficha p
     $this->postJson($this->h.'/pedidos/'.$outro->token.'/feito', ['item' => 0, 'feito' => true])->assertNotFound();
 });
 
+it('em Meus pedidos, cada cartão de ficha tem o que conferimos no CPF/CNPJ recolhido', function () {
+    $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()
+        ->assertSee('<details class="fi-cpf"', false)->assertSee(\App\Support\Ficha\ConsultasPessoaFicha::RESUMO)
+        ->assertSee('Renda presumida, se for pessoa física');
+});
+
 it('sem pedidos, a área oferece as três fichas com o preço', function () {
     // Os cartões do início (10/12/2026): o que a ficha confere em ícones, o preço e Pedir.
     $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()->assertSee('Meus pedidos')->assertSee('O que você vai verificar?')
@@ -443,4 +449,33 @@ it('sem plano, a tela do plano mostra os planos para assinar ali mesmo', functio
         ->assertSee('Sem plano')->assertSee('Você paga cada ficha no pedido.')
         ->assertSeeInOrder(['>Entrada<', 'R$ 99', '+R$ 30', 'R$ 129', '>Corretor<', 'R$ 149', '+R$ 50', 'R$ 199'], false)
         ->assertSee('href="'.$this->h.'/planos?plano=ficha_corretor"', false)->assertDontSee('Ver os planos');
+});
+
+/* Consultas avulsas de pessoa na área (entrega 2 da ficha da pessoa): só as que têm preço nas opções da API. */
+
+it('certidões: as consultas da pessoa à venda numa aba própria, com o preço a partir de', function () {
+    app()->instance('ficha.consultas_pessoa', ['protestos' => ['SP' => ['PF' => 9.9, 'PJ' => 12.9]], 'processos' => ['SP' => ['PF' => null, 'PJ' => null]]]);
+    $html = $this->actingAs(alfConta())->get($this->h.'/app/certidoes')->assertOk()
+        ->assertSee('Do imóvel · ')->assertSee('Por CPF ou CNPJ · ')->assertSee('Consultas da pessoa · 1')
+        ->assertSee('href="'.$this->h.'/documentos/protestos/pedir"', false)->assertDontSee('/documentos/processos/pedir', false)
+        ->assertSee('a partir de R$ 9,90')->assertSee('Solicitar consulta')
+        ->assertSee('Sem taxa de cartório. O preço muda com o estado e com o tipo de pessoa.')->getContent();
+    expect($html)->not->toContain('—');
+    $css = file_get_contents(public_path('css/ficha-area.css'));
+    expect($css)->toContain('.a-docs-tela:has(input[value="consulta"]:checked) [data-docs-grupo="consulta"]');
+    // Sem pedido, abre na primeira aba; o "Ver todas" das consultas da pessoa abre na aba delas.
+    expect($html)->toMatch('#value="imovel"\s+checked#')->not->toMatch('#value="consulta"\s+checked#');
+    $this->actingAs(alfConta(['email' => 'outra@exemplo.com']))->get($this->h.'/app/certidoes?aba=consulta')->assertOk()
+        ->assertSee('value="consulta" checked', false)->assertDontSee('value="imovel" checked', false);
+});
+
+it('relatórios: seção das consultas da pessoa com as que vendem; sem nenhuma, a seção some', function () {
+    app()->instance('ficha.consultas_pessoa', ['protestos' => ['SP' => ['PF' => 9.9, 'PJ' => 9.9]]]);
+    $u = alfConta();
+    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()
+        ->assertSee('id="a-pessoa-titulo">Consultas da pessoa</p>', false)->assertSee('href="'.$this->h.'/app/certidoes?aba=consulta"', false)
+        ->assertSee('href="'.$this->h.'/documentos/protestos/pedir"', false)->assertDontSee('/documentos/processos/pedir', false);
+
+    app()->instance('ficha.consultas_pessoa', []);
+    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertDontSee('id="a-pessoa-titulo"', false);
 });

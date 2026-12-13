@@ -273,7 +273,7 @@ class AreaFichaController extends Controller
         }
 
         return $this->tela('ficha.area.documentos', ['titulo' => 'Certidões e pesquisas | '.MarcaFicha::NOME,
-            'documentos' => array_values(array_filter(\App\Support\Ficha\DocumentosFicha::todos(), fn (array $d) => $d['disponivel']))]);
+            'documentos' => array_values(array_filter(\App\Support\Ficha\DocumentosFicha::todos(), fn (array $d) => \App\Support\Ficha\DocumentosFicha::vende($d)))]);
     }
 
     public function perfil(): Response

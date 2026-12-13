@@ -797,7 +797,8 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 @supports selector(:has(*)) {
     .a-docs-tela:has(.a-docs-abas) .a-docs-grupo { display: none; }
     .a-docs-tela:has(input[value="imovel"]:checked) [data-docs-grupo="imovel"],
-    .a-docs-tela:has(input[value="pessoa"]:checked) [data-docs-grupo="pessoa"] { display: block; }
+    .a-docs-tela:has(input[value="pessoa"]:checked) [data-docs-grupo="pessoa"],
+    .a-docs-tela:has(input[value="consulta"]:checked) [data-docs-grupo="consulta"] { display: block; }
 }
 .a .a-docs-tela .a-docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 12px; }
 .a .a-doc-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; height: 100%; padding: 14px; border: 1px solid var(--pauta); border-radius: 16px; background: var(--folha); color: var(--tinta); text-decoration: none; }
@@ -853,6 +854,9 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
     .a-planos-area { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .a .a-docs-tela .a-docs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .a .a-doc-tile { align-items: center; text-align: center; }
-    .a-docs-abas { max-width: 100%; overflow-x: auto; }
+    /* Três abas não cabem numa pílula de 390 px: viram colunas iguais, o texto quebra e o ícone sai. min-width: o fieldset não encolhe sozinho. */
+    .a-docs-abas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; min-width: 0; border-radius: 16px; }
+    .a-docs-abas span { justify-content: center; min-height: 44px; padding: 6px 8px; border-radius: 12px; line-height: 1.25; text-align: center; white-space: normal; }
+    .a-docs-abas span .fi-icone { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .a .a-avulsas li a { transition: none; } }

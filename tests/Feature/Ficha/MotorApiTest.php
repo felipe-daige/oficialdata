@@ -1046,3 +1046,91 @@ it('kit pede ao motor modo escritura com os vendedores', function () {
     Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/relatorios/relatorio-imovel' && $r['modo'] === 'escritura' && count($r['vendedores']) === 2);
     expect(app(App\Services\Ficha\Motor\MotorRelatorios::class)->opcoes()['escritura_ufs']['RJ']['acesa'])->toBeTrue();
 });
+
+/* Consultas avulsas de pessoa (entrega 2 da ficha da pessoa): a pessoa e o estado; preço das opções; devolução por fonte. */
+
+function pessoaFichaDados(array $s = []): array
+{
+    return array_replace_recursive(['pessoa' => ['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1980-05-10'], 'uf' => 'SP',
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+function pessoaFichaOrcamento(array $orcamento = []): void
+{
+    app()->instance('ficha.consultas_pessoa', ['certidao-trabalhista' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]], 'processos' => ['MG' => ['PF' => 7.8, 'PJ' => 7.8]]]);
+    motorApi(['orcamento' => $orcamento + ['taxa' => 4.9, 'execucao' => 0.0, 'nosso' => 4.9, 'emolumento' => 0.0, 'total' => 4.9, 'desconto_sobre' => 4.9,
+        'piso' => 0.4, 'liberado' => true, 'motivo' => null],
+        'status' => ['protocolo' => '900', 'status' => 'processando', 'motivo' => null, 'devolvido' => 0, 'preco' => 4.9, 'em_conferencia' => false, 'prazo' => null, 'documento_url' => null]]);
+}
+
+it('consulta de pessoa: o formulário pede nome, documento, nascimento e só os estados que vendem', function () {
+    pessoaFichaOrcamento();
+    $html = $this->get('https://fichadoimovel.com.br/documentos/certidao-trabalhista/pedir')->assertOk()
+        ->assertSee('name="pessoa[nome]"', false)->assertSee('name="pessoa[documento]"', false)->assertSee('name="pessoa[nascimento]"', false)
+        ->assertSee('>SP</option>', false)->assertDontSee('>MG</option>', false)
+        ->assertDontSee('name="pessoa[finalidade]"', false)->assertDontSee('name="imovel[matricula]"', false)
+        ->assertSee('&quot;semCartorio&quot;:true', false)->getContent();
+    expect($html)->not->toContain('—');
+    // O recibo sem cartório era só do IPTU: a nota e o destino do pedido vêm do formulário, não "prefeitura".
+    $recibo = json_decode(html_entity_decode((string) preg_replace('/.*data-recibo="([^"]*)".*/s', '$1', $html)), true);
+    expect($recibo['notaFechada'])->toBe('O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.')
+        ->and($recibo['destinoPedido'])->toBe('a consulta começa');
+    expect(file_get_contents(public_path('js/ficha-compra.js')))->toContain('r.notaFechada')->toContain('r.destinoPedido');
+    // Sem preço, nem formulário nem cotação.
+    $this->get('https://fichadoimovel.com.br/documentos/protestos/pedir')->assertNotFound();
+    $this->postJson('https://fichadoimovel.com.br/documentos/protestos/cotar', pessoaFichaDados())->assertNotFound();
+});
+
+it('consulta de pessoa: cota com a pessoa, o estado e o nascimento, sem cartório e sem finalidade', function () {
+    pessoaFichaOrcamento();
+    $this->postJson('https://fichadoimovel.com.br/documentos/certidao-trabalhista/cotar', pessoaFichaDados())->assertOk()
+        ->assertJson(['nosso' => 'R$ 4,90', 'cartorio' => 'R$ 0,00', 'total' => 'R$ 4,90']);
+
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/certidao-trabalhista') && $r['documento'] === '11144477735'
+        && $r['nome'] === 'MARIA DA SILVA' && $r['uf'] === 'SP' && $r['nascimento'] === '1980-05-10' && ! isset($r['finalidade']));
+});
+
+it('consulta de pessoa: CPF sem nascimento e estado que não vende recusam sem chamar a API; CNPJ segue sem a data', function () {
+    pessoaFichaOrcamento();
+    $h = 'https://fichadoimovel.com.br/documentos/certidao-trabalhista/cotar';
+
+    $this->postJson($h, pessoaFichaDados(['pessoa' => ['nascimento' => '']]))->assertStatus(422)->assertJson(['erro' => 'Informe a data de nascimento.']);
+    $this->postJson($h, pessoaFichaDados(['uf' => 'MG']))->assertStatus(422);
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/v1/orcamento/'));
+
+    $this->postJson($h, pessoaFichaDados(['pessoa' => ['documento' => '11.222.333/0001-81', 'nascimento' => '']]))->assertOk();
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/certidao-trabalhista') && $r['documento'] === '11222333000181'
+        && ! isset($r['nascimento']));
+});
+
+it('consulta de pessoa: o motivo da API aparece na cotação', function () {
+    pessoaFichaOrcamento(['liberado' => false, 'motivo' => 'Esta consulta não está disponível para este CPF ou CNPJ neste estado.']);
+
+    $this->postJson('https://fichadoimovel.com.br/documentos/certidao-trabalhista/cotar', pessoaFichaDados())->assertStatus(422)
+        ->assertJson(['erro' => 'Esta consulta não está disponível para este CPF ou CNPJ neste estado.']);
+});
+
+it('consulta de pessoa: paga, envia com a referência, entrega e devolve a parte que não respondeu', function () {
+    pessoaFichaOrcamento();
+    $p = app(PedidoFichaService::class)->criar(pessoaFichaDados(), '10.0.0.1', 'teste', 'documento-certidao-trabalhista');
+    motorPagar($p);
+    $p->refresh();
+
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->protocolo_oficialdata)->toBe(900)->and($p->valor)->toBe(4.9)
+        ->and((float) $p->emolumento)->toBe(0.0)->and($p->dados['uf'])->toBe('SP')
+        // A pessoa, com o nascimento, fica em `pessoa`, que a retenção apaga.
+        ->and($p->dados['pessoa'])->toEqual(['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1980-05-10'])
+        ->and($p->descricao())->toBe('Consulta em SP');
+    // O total cotado vai junto: fonte que sair do ar até o pedido volta no `devolvido` da API.
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/certidao-trabalhista') && $r['referencia'] === 'ficha-'.$p->id
+        && $r['nascimento'] === '1980-05-10' && (float) $r['emolumento_max'] === 0.0 && (float) ($r['preco_cotado'] ?? -1) === 4.9 && ($r['marca'] ?? null) === 'ficha');
+
+    // O Pix abaixo do mínimo do Asaas deixa a sobra no saldo: conta só o que a devolução somou.
+    $antes = app(SaldoService::class)->getBalance($p->user->fresh());
+    motorApi(['status' => ['status' => 'pronto', 'devolvido' => 2.0, 'documento_url' => '/v1/documentos/900/arquivo'] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::PRONTO)->and(Storage::disk('local')->get($p->arquivo_path))->toBe('%PDF-1.4 documento')
+        ->and(round(app(SaldoService::class)->getBalance($p->user->fresh()) - $antes, 2))->toEqual(2.0);
+    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk();
+});

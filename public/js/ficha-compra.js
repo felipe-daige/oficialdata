@@ -70,7 +70,7 @@
                     fechado.push(['Falta no Pix', brl(Math.max(0, r.base - doCred - doSal)), true]);
                 }
                 pintar(fechado);
-                nota.textContent = 'Preço fechado. A prefeitura não cobra taxa.';
+                nota.textContent = r.notaFechada || 'Preço fechado. A prefeitura não cobra taxa.';
                 return;
             }
             // Busca de bens e pesquisa prévia no Brasil inteiro: os estados marcados.
@@ -151,7 +151,7 @@
                 pintar(l);
                 posCotacao(true);
                 pagar.textContent = p.pix ? 'Gerar o Pix de ' + p.pix : (r.pedir || 'Pedir a ficha');
-                var oPedido = r.semCartorio ? 'o pedido vai à prefeitura' : r.rotulo ? 'o pedido vai ao cartório' : 'a ficha começa';
+                var oPedido = r.destinoPedido || (r.semCartorio ? 'o pedido vai à prefeitura' : r.rotulo ? 'o pedido vai ao cartório' : 'a ficha começa');
                 nota.textContent = !p.pix ? 'Sem Pix: ' + oPedido + ' agora.'
                     : p.minimo ? 'O Pix mínimo é ' + p.pix + '. O que sobrar fica no saldo da conta.' : oPedido.charAt(0).toUpperCase() + oPedido.slice(1) + ' quando o Pix cair.';
                 form.querySelector('[data-pos-cotacao] input').focus({ preventScroll: true });

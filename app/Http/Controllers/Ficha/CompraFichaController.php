@@ -92,6 +92,7 @@ class CompraFichaController extends Controller
     {
         $this->exigirCompra();
         $doc = DocumentosFicha::doProduto(DocumentosFicha::PREFIXO.$documento) ?? abort(404);
+        abort_unless(DocumentosFicha::vende($doc), 404);
         $conta = $this->conta();
         $resumo = $conta ? app(\App\Services\Ficha\AssinaturaFicha::class)->resumo($conta) : null;
         $plano = $resumo && $resumo['ativa'] ? $resumo['plano'] : null;
@@ -352,7 +353,11 @@ class CompraFichaController extends Controller
         // Relatório com portão fechado (Posso alugar?): nem formulário, nem cotação, nem Pix.
         abort_if($produto !== null && ! $produto['disponivel'], 404);
 
-        return $produto ?? DocumentosFicha::doProduto($slug) ?? abort(404);
+        $doc = $produto === null ? DocumentosFicha::doProduto($slug) : null;
+        // Consulta de pessoa sem preço nas opções: não cota nem gera Pix.
+        abort_if($doc !== null && ! DocumentosFicha::vende($doc), 404);
+
+        return $produto ?? $doc ?? abort(404);
     }
 
     /**
@@ -476,6 +481,15 @@ class CompraFichaController extends Controller
                 'solicitante.documento' => 'nullable|string|max:20',
                 'solicitante.nome' => 'nullable|string|max:200',
             ] + $comum, $mensagens + ['monitor.uf.in' => 'O monitor atende só os estados da lista.', 'cotacao.required' => 'Veja o valor exato antes de pedir.']);
+        }
+        if ($doc !== null && $doc['campos'] === 'consulta-pessoa') {
+            return $request->validate([
+                'pessoa.documento' => 'required|string|max:20',
+                'pessoa.nome' => 'required|string|min:3|max:200',
+                'pessoa.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+                'uf' => ['required', Rule::in(DocumentosFicha::ufsPessoa($doc['slug']))],
+            ] + $comum, $mensagens + ['uf.required' => 'Escolha o estado.', 'uf.in' => 'Esta consulta não atende esse estado.',
+                'pessoa.nascimento.date_format' => 'Confira a data de nascimento.', 'pessoa.nascimento.before' => 'Confira a data de nascimento.']);
         }
         if ($doc !== null && $doc['campos'] === 'iptu') {
             return $request->validate([

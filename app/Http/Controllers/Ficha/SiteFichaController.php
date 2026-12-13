@@ -85,7 +85,7 @@ class SiteFichaController extends Controller
     public function documento(string $documento): View
     {
         $doc = DocumentosFicha::buscar($documento);
-        abort_if($doc === null || ! $doc['disponivel'], 404);
+        abort_unless(DocumentosFicha::vende($doc), 404);
         $pagina = DocumentosFichaPagina::de($documento);
         $ficha = $pagina['ficha'] !== null ? ProdutosFicha::buscar($pagina['ficha']) : null;
 

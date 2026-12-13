@@ -211,6 +211,14 @@
     topo.addEventListener('pointerup', soltar);
     topo.addEventListener('pointercancel', soltar);
 
-    if (detalhe && links.length) selecionar(links.find(link => link.dataset.resumo === 'resumo-inteiro-teor') || links[0]);
+    // Aberta noutra aba (?aba=), o resumo começa no primeiro item dela; na do imóvel, no inteiro teor.
+    const abaAberta = document.querySelector('input[name="a-docs-grupo"]:checked');
+    const daAba = abaAberta && abaAberta.value !== 'imovel' ? document.querySelector('[data-docs-grupo="' + abaAberta.value + '"] .a-docs a') : null;
+    if (detalhe && links.length) selecionar(daAba || links.find(link => link.dataset.resumo === 'resumo-inteiro-teor') || links[0]);
+    // Troca de aba (computador): o resumo ao lado passa ao primeiro item da aba escolhida.
+    document.querySelectorAll('input[name="a-docs-grupo"]').forEach(aba => aba.addEventListener('change', () => {
+        const primeiro = document.querySelector('[data-docs-grupo="' + aba.value + '"] .a-docs a');
+        if (detalhe && desktop.matches && primeiro) selecionar(primeiro);
+    }));
     sincronizar();
 })();

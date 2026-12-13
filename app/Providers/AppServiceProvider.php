@@ -34,6 +34,8 @@ class AppServiceProvider extends ServiceProvider
         // no padrão, pelo motor deste processo. Resolvido a cada uso: o papel é config.
         $this->app->bind(\App\Services\Ficha\Motor\MotorRelatorios::class, fn ($app) => config('app.papel') === 'ficha'
             ? $app->make(\App\Services\Ficha\Motor\MotorApi::class) : $app->make(\App\Services\Ficha\Motor\MotorInterno::class));
+        // Ficha: o preço das consultas de pessoa (`consultas_pessoa` das opções), lido uma vez por requisição ou job.
+        $this->app->scoped('ficha.consultas_pessoa', fn ($app) => (array) ($app->make(\App\Services\Ficha\Motor\MotorRelatorios::class)->opcoes()['consultas_pessoa'] ?? []));
 
         // Rede de último recurso: classe de fonte apagada com o processo de pé vira FonteAusente
         // em vez de derrubar o registro inteiro (23/11/2026, 18 min de consultas em erro).

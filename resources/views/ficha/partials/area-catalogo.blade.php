@@ -18,6 +18,8 @@
     // "R$ 129 + cartório" vira o número grande e o que vem depois dele.
     $preco = fn (?string $p) => preg_match('/^(R\$\s?[\d.,]+)\s*(.*)$/u', (string) $p, $m) ? [$m[1], $m[2]] : [(string) $p, ''];
     $avulsas = array_filter(['matricula', 'inteiro-teor', 'certidao-onus', 'pesquisa-previa', 'pesquisa-nacional', 'certidao-iptu'], fn (string $s) => (DocumentosFicha::buscar($s)['disponivel'] ?? false));
+    // Consultas avulsas de pessoa (11/12/2026): só as que têm preço nas opções da API.
+    $daPessoa = array_values(array_filter(DocumentosFichaPagina::GRUPOS['Consultas da pessoa'], fn (string $s) => DocumentosFicha::vende(DocumentosFicha::buscar($s))));
 @endphp
 <div class="a-catalogo">
     <ul class="a-cartoes" aria-label="Fichas">
@@ -32,6 +34,7 @@
                             <li>@include('ficha.partials.icone', ['nome' => $icone]){{ $rotulo }}</li>
                         @endforeach
                     </ul>
+                    @include('ficha.partials.consultas-pessoa', ['slug' => $r['slug'], 'compacto' => true])
                     <div class="a-cartao__pe">
                         @if ($r['disponivel'])
                             <p class="a-cartao__preco"><strong>{{ $valor }}</strong><span>{{ $apoio }}</span></p>
@@ -68,6 +71,16 @@
             <div class="a-avulsas__cab"><p class="a-rotulo" id="a-avulsas-titulo">Certidões avulsas</p><a class="a-link" href="{{ MarcaFicha::url('/app/certidoes') }}">Ver todas</a></div>
             <ul>
                 @foreach ($avulsas as $slug)
+                    <li><a href="{{ MarcaFicha::url('/documentos/'.$slug.'/pedir') }}" data-relatorio><span class="a-avulsas__icone">@include('ficha.partials.icone', ['nome' => DocumentosFichaPagina::ICONES[$slug]])</span><strong>{{ DocumentosFichaPagina::ROTULOS[$slug] }}</strong></a></li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+    @if ($daPessoa !== [])
+        <section class="a-avulsas" aria-labelledby="a-pessoa-titulo">
+            <div class="a-avulsas__cab"><p class="a-rotulo" id="a-pessoa-titulo">Consultas da pessoa</p><a class="a-link" href="{{ MarcaFicha::url('/app/certidoes?aba=consulta') }}">Ver todas</a></div>
+            <ul>
+                @foreach ($daPessoa as $slug)
                     <li><a href="{{ MarcaFicha::url('/documentos/'.$slug.'/pedir') }}" data-relatorio><span class="a-avulsas__icone">@include('ficha.partials.icone', ['nome' => DocumentosFichaPagina::ICONES[$slug]])</span><strong>{{ DocumentosFichaPagina::ROTULOS[$slug] }}</strong></a></li>
                 @endforeach
             </ul>

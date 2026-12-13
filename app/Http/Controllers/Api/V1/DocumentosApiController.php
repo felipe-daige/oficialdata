@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\ConsultaLote;
 use App\Services\Api\DocumentosApi;
+use App\Services\Api\DocumentosPessoaApi;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Support\Api\RespostaApi;
+use App\Support\Reports\MarcaPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class DocumentosApiController extends Controller
 {
-    public function __construct(private DocumentosApi $documentos) {}
+    public function __construct(private DocumentosApi $documentos, private DocumentosPessoaApi $pessoa) {}
 
     public function orcar(Request $request, string $doc): JsonResponse
     {
@@ -33,7 +35,10 @@ class DocumentosApiController extends Controller
         $dados = $this->validar($request, $doc, false);
 
         try {
-            return RespostaApi::sucessoSemCobranca([$this->documentos->orcar($this->conta(), $doc, $dados)], $request);
+            $orcamento = DocumentosPessoaApi::ehPessoa($doc)
+                ? $this->pessoa->orcar($this->conta(), $doc, $dados) : $this->documentos->orcar($this->conta(), $doc, $dados);
+
+            return RespostaApi::sucessoSemCobranca([$orcamento], $request);
         } catch (RuntimeException $e) {
             return RespostaApi::erroTransporte(422, 'Orçamento recusado.', [$e->getMessage()], $request);
         }
@@ -45,9 +50,16 @@ class DocumentosApiController extends Controller
             return $negado;
         }
         $dados = $this->validar($request, $doc, true);
+        $conta = $this->conta();
+        if (isset($dados['marca']) && ! in_array((int) $conta->id, (array) config('api.relatorios.marca_ficha', []), true)) {
+            return RespostaApi::erroTransporte(422, 'Marca não liberada.', ['Esta conta não pode pedir o documento com esta marca.'], $request);
+        }
 
         try {
-            $lote = $this->documentos->pedir($this->conta(), $doc, $dados, (string) $dados['referencia'], (float) $dados['emolumento_max']);
+            // Consulta de pessoa: sem cartório, `emolumento_max` é opcional e ignorado.
+            $lote = DocumentosPessoaApi::ehPessoa($doc)
+                ? $this->pessoa->pedir($conta, $doc, $dados, (string) $dados['referencia'])
+                : $this->documentos->pedir($conta, $doc, $dados, (string) $dados['referencia'], (float) $dados['emolumento_max']);
         } catch (RuntimeException $e) {
             return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
         }
@@ -460,6 +472,25 @@ class DocumentosApiController extends Controller
     private function validar(Request $request, string $doc, bool $pedido): array
     {
         $comum = $pedido ? ['referencia' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'], 'emolumento_max' => ['required', 'numeric', 'min:0']] : [];
+        if (DocumentosPessoaApi::ehPessoa($doc)) {
+            // Consultas avulsas de pessoa (11/12/2026): o nascimento é pedido só quando a fonte do CPF exige (o orçamento diz).
+            // Sem cartório: `emolumento_max` é opcional; `preco_cotado` é o total do orçamento que o parceiro cobrou.
+            // `marca: ficha`: o PDF do lote sai com a marca da Ficha do Imóvel e o número do pedido dela.
+            if ($pedido) {
+                $comum = [
+                    'emolumento_max' => ['nullable', 'numeric', 'min:0'],
+                    'preco_cotado' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+                    'marca' => ['sometimes', Rule::in([MarcaPdf::FICHA])],
+                ] + $comum;
+            }
+
+            return $request->validate($comum + [
+                'documento' => ['required', 'string', 'max:20'],
+                'nome' => ['required', 'string', 'min:3', 'max:200'],
+                'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+                'nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+            ]);
+        }
         if ($doc === 'certidao-iptu') {
             // A cidade é uma da lista de `/v1/relatorios/opcoes` (`cidades_iptu`); o proprietário vai junto porque
             // algumas prefeituras só acham o imóvel pelo par inscrição + CPF ou CNPJ do dono.

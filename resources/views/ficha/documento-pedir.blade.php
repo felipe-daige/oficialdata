@@ -18,15 +18,21 @@
     $eprotocolo = $doc['campos'] === 'eprotocolo';
     // Certidão de IPTU: da prefeitura, preço fechado, sem linha de cartório no recibo.
     $iptu = $doc['campos'] === 'iptu';
+    // Consulta avulsa de pessoa: sem cartório; o preço depende do estado e do tipo de pessoa (a cotação diz).
+    $consultaPessoa = $doc['campos'] === 'consulta-pessoa';
     // Certidão por tipo e pesquisa qualificada: sem estimativa do cartório (o robô cota os cartórios escolhidos).
     $recibo = ['base' => $estimativa['base'], 'ufs' => $estimativa['ufs'], 'execucao' => $estimativa['execucao'], 'desconto' => $desconto, 'bens' => false,
         'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo, 'rotulo' => 'Documento', 'pedir' => 'Pedir o documento', 'multiUf' => $nacional,
-        'campoUf' => $pessoa || $qualificada ? 'uf' : ($certidao ? 'certidao[uf]' : ($monitor ? 'monitor[uf]' : ($eprotocolo ? 'eprotocolo[uf]' : 'imovel[uf]'))), 'semEstimativa' => $certidao || $qualificada || $monitor || $eprotocolo || $orcamento,
+        'campoUf' => $pessoa || $qualificada || $consultaPessoa ? 'uf' : ($certidao ? 'certidao[uf]' : ($monitor ? 'monitor[uf]' : ($eprotocolo ? 'eprotocolo[uf]' : 'imovel[uf]'))), 'semEstimativa' => $certidao || $qualificada || $monitor || $eprotocolo || $orcamento,
         'orcamento' => $orcamento, 'textoCartorio' => $orcamento ? 'O cartório informa o valor' : ($qualificada ? 'Cotado nos cartórios escolhidos' : null),
-        'rotuloCartorio' => $qualificada ? 'Valor dos cartórios' : null, 'semCartorio' => $iptu];
+        'rotuloCartorio' => $qualificada ? 'Valor dos cartórios' : null, 'semCartorio' => $iptu || $consultaPessoa,
+        // Sem cartório, o texto padrão do recibo fala da prefeitura (IPTU); a consulta da pessoa diz o dela.
+        'notaFechada' => $consultaPessoa ? 'O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.' : null,
+        'destinoPedido' => $consultaPessoa ? 'a consulta começa' : null];
     $pagar = $orcamento ? '/documentos/'.$doc['slug'].'/orcamento' : '/documentos/'.$doc['slug'].'/pagar';
     // A navegação mostra a mesma família: os documentos da matrícula ou as certidões por tipo.
-    $aVenda = array_filter(DocumentosFicha::todos(), fn ($d) => $d['disponivel'] && ($d['campos'] === 'certidao') === $certidao);
+    $familia = fn (array $d) => match ($d['campos']) { 'certidao' => 'certidao', 'consulta-pessoa' => 'pessoa', default => 'imovel' };
+    $aVenda = array_filter(DocumentosFicha::todos(), fn ($d) => DocumentosFicha::vende($d) && $familia($d) === $familia($doc));
 @endphp
 
 @section('conteudo')

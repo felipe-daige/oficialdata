@@ -91,6 +91,8 @@
         </div>
     </section>
 
+    @include('ficha.partials.consultas-pessoa', ['slug' => $produto['slug']])
+
     @if ($pagina['semaforo'] ?? false)
         <section class="fi-secao fi-secao--folha" aria-labelledby="titulo-regra">
             <div class="fi-largura">

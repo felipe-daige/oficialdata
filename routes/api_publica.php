@@ -260,8 +260,10 @@ Route::prefix('v1')
             // Pesquisa prévia no Brasil inteiro (09/12/2026): um protocolo, um lote de prévia por estado.
             Route::post('/orcamento/documento/pesquisa-nacional', 'orcarNacional')->name('nacional.orcar');
             Route::post('/documentos/pesquisa-nacional', 'pedirNacional')->name('nacional.pedir');
-            Route::post('/orcamento/documento/{doc}', 'orcar')->where('doc', 'pesquisa-previa|matricula|inteiro-teor|certidao-iptu')->name('orcar');
-            Route::post('/documentos/{doc}', 'pedir')->where('doc', 'pesquisa-previa|matricula|inteiro-teor|certidao-iptu')->name('pedir');
+            // Consultas avulsas de pessoa (11/12/2026): trabalhista, cível do TJ, Justiça Federal, protestos, débitos federais e processos.
+            $docs = 'pesquisa-previa|matricula|inteiro-teor|certidao-iptu|'.implode('|', \App\Services\Api\DocumentosPessoaApi::DOCS);
+            Route::post('/orcamento/documento/{doc}', 'orcar')->where('doc', $docs)->name('orcar');
+            Route::post('/documentos/{doc}', 'pedir')->where('doc', $docs)->name('pedir');
             // Certidões por tipo do RI Digital (F2): cotação assíncrona no robô, depois o pedido.
             $tipos = implode('|', \App\Services\Consultas\Cartorio\CertidaoRiTipoPedido::tipos());
             Route::post('/orcamento/certidao/{chave}', 'cotarCertidao')->where('chave', $tipos)->name('certidao.cotar');

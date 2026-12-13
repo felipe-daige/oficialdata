@@ -98,7 +98,10 @@ class MotorApi implements MotorRelatorios
         }
         $emolumento = round((float) $p['emolumento'], 2);
 
-        return ['nosso' => $nosso, 'emolumento' => $emolumento, 'total' => round($nosso + $emolumento, 2), 'liberado' => (bool) ($p['liberado'] ?? false)];
+        return ['nosso' => $nosso, 'emolumento' => $emolumento, 'total' => round($nosso + $emolumento, 2), 'liberado' => (bool) ($p['liberado'] ?? false),
+            'motivo' => isset($p['motivo']) ? (string) $p['motivo'] : null,
+            // O total da API, antes do desconto do plano: a consulta da pessoa o manda de volta no pedido.
+            'cotado' => isset($p['total']) ? round((float) $p['total'], 2) : null];
     }
 
     public function vende(array $pedido, array $preco): bool
@@ -245,7 +248,7 @@ class MotorApi implements MotorRelatorios
 
     public function opcoes(): array
     {
-        $vazio = ['cidades_iptu' => [], 'precos_por_uf' => [], 'escritura_ufs' => [], 'vigia_ufs' => []];
+        $vazio = ['cidades_iptu' => [], 'precos_por_uf' => [], 'escritura_ufs' => [], 'vigia_ufs' => [], 'consultas_pessoa' => []];
         $opcoes = Cache::get('ficha-motor-opcoes');
         if ($opcoes === null) {
             try {
@@ -304,6 +307,13 @@ class MotorApi implements MotorRelatorios
 
             return ['certidao/'.$c['chave'], ['uf' => $c['uf'], 'municipio' => $c['municipio'], 'cartorio' => $c['cartorio'], 'pedido_por' => $c['pedido_por'],
                 'campos' => (array) $c['campos'], 'finalidade' => $c['finalidade']] + array_filter(['solicitante' => $pedido['solicitante'] ?? null])];
+        }
+        if ($doc !== null && \App\Services\Api\DocumentosPessoaApi::ehPessoa($doc)) {
+            $p = (array) $pedido['pessoa'];
+
+            // `marca: ficha`: o PDF do lote sai com a marca e o número do pedido da Ficha.
+            return ["documento/{$doc}", ['documento' => $p['documento'], 'nome' => $p['nome'], 'uf' => $pedido['uf'], 'marca' => 'ficha']
+                + array_filter(['nascimento' => $p['nascimento'] ?? null, 'preco_cotado' => $pedido['cotado'] ?? null], fn ($v) => $v !== null && $v !== '')];
         }
         if ($doc !== null) {
             return ["documento/{$doc}", isset($pedido['pessoa'])

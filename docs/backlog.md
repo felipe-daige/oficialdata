@@ -5,8 +5,11 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): protesto só com datas nas consultas de pessoa, nos donos anteriores e no Pronto para anunciar.
 - [x] 13/12/2026 — [ONR](provedores/onr/README.md#prazos-de-retorno-e-expediente--13122026) com prazos por serviço publicados nas telas e na documentação da API.
 
+- [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): marca autorizada no PDF das consultas de pessoa e devolução integral após três falhas de geração ou gravação.
+- [x] 11/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): seis consultas avulsas de pessoa (trabalhista, cível do TJ, Justiça Federal, protestos, débitos federais, processos) por CPF/CNPJ, com API própria na OficialData ([relatórios](plataforma/api/relatorios.md)).
 - [x] 10/12/2026 — Área fiscal apagada (EFD, XML, Clearance, BI, catálogo, resumo fiscal, telas de score, simulador de regimes): código, rotas, telas e tabelas; dump em `/root/backup-fiscal-20261210/fiscal.dump`; ver [schema](plataforma/schema.md#área-fiscal-apagada-em-10122026).
 - [x] 10/12/2026 — [Navegação da plataforma](plataforma/sidebar.md) com Consultar e Histórico diretos, abas por assunto e retirada da área fiscal da navegação.
 - [x] 09/12/2026 — Troca manual de tema com revelação circular no [design system](plataforma/design-system/README.md).
@@ -2386,3 +2389,4 @@ tags: [backlog]
 
 - [x] 10/12/2026: início da Ficha do Imóvel com menos texto, seção por seção (palco animado, públicos em imagem, cartões, ícones, mini telas); detalhe em [Ficha](produtos/ficha-do-imovel.md).
 - [x] 10/12/2026: área do cliente da Ficha (Meus pedidos, pedido aberto, Plano, Histórico, Certidões) no mesmo visual do início; detalhe em [Ficha](produtos/ficha-do-imovel.md).
+- [x] 11/12/2026: Ficha: cada ficha diz o que confere no CPF/CNPJ, na página do produto e nos cartões (entrega 1 da ficha da pessoa); detalhe em [Ficha](produtos/ficha-do-imovel.md).

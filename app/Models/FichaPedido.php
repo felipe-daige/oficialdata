@@ -64,6 +64,9 @@ class FichaPedido extends Model
         if (($d['tipo'] ?? null) === 'documento' && isset($d['iptu'])) {
             return trim('IPTU, inscrição '.($d['iptu']['inscricao'] ?? '').', '.($d['iptu']['municipio'] ?? '').', '.($d['iptu']['uf'] ?? ''), ', ');
         }
+        if (($d['tipo'] ?? null) === 'documento' && isset($d['pessoa']) && (\App\Support\Ficha\DocumentosFicha::buscar((string) ($d['documento'] ?? ''))['campos'] ?? null) === 'consulta-pessoa') {
+            return 'Consulta em '.($d['uf'] ?? '');
+        }
         if (($d['tipo'] ?? null) === 'documento' && isset($d['pessoa'])) {
             return 'Pesquisa em '.($d['uf'] ?? '');
         }

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-09
+atualizado: 2026-12-13
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -20,7 +20,7 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
   Ficha do Imóvel). O cartório sai do caixa da OficialData no ONR.
 - `API_RELATORIOS_ISENTAS_TETO_DIA` (padrão 500): reais de cartório por dia de São Paulo, por conta
   isenta. Sem débito não há saldo que limite um token vazado; este é o limite. Pedido que falhou conta.
-- `API_RELATORIOS_MARCA_FICHA`: contas que podem pedir o PDF com `marca: ficha`.
+- `API_RELATORIOS_MARCA_FICHA`: contas que podem pedir PDFs de relatórios e consultas avulsas de pessoa com `marca: ficha`.
 
 ## Rotas
 
@@ -280,7 +280,61 @@ junto com a pesquisa nacional da tela (`PesquisaNacional::habilitadaPara`).
   saiu (tudo de volta, a taxa junto). Estado em conferência não volta. `devolvido_cartorio` diz quanto do devolvido é
   cartório, que o parceiro devolve inteiro (sem a proporção do desconto do plano).
 
+### Consultas avulsas de pessoa (11/12/2026)
+
+Seis consultas de um CPF ou CNPJ, vendidas avulsas pela Ficha, pela mesma rota dos documentos. Código:
+`DocumentosPessoaApi` (chaves, preço, situação) e `ComposicaoImovel::saiComNomeENascimento`.
+
+| `{doc}` | Fontes, por tipo de pessoa e estado | Entrega |
+|---|---|---|
+| `certidao-trabalhista` | `cndt` | a certidão |
+| `certidao-civel-tj` | a cível do TJ do estado (`ComposicaoEssencial::certidoesTj`) | a certidão (o PDF do lote se o estado tiver mais de uma) |
+| `certidao-justica-federal` | `certidao_trf` | a certidão |
+| `protestos` | só `protestos` (com datas, R$ 1,80 de custo medido); sem ela no ar, não vende | o PDF do lote |
+| `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
+| `processos` | os processos do TJ do estado + os da Justiça Federal da região (só PR, SC, RS e MG, `relatorios.trf_processos`), por documento | o PDF do lote |
+
+| Rota | O que faz | Cobra |
+|---|---|---|
+| `POST /v1/orcamento/documento/{doc}` | preço do Gratuito somado nas fontes (`total`), `emolumento` 0, `piso` = custo das fontes, `liberado` e `motivo` | não |
+| `POST /v1/documentos/{doc}` | abre o lote: `referencia` (até 32), `emolumento_max` (opcional, ignorado), `preco_cotado` (opcional: o `total` do orçamento); `202` com `protocolo` | não (conta isenta) |
+
+Corpo: `documento`, `nome` (3 a 200), `uf` (das 27) e `nascimento` (`AAAA-MM-DD`, opcional). Só entra fonte no ar, que
+aceita o tipo e, no CPF, que emite com nome e nascimento (o que a Ficha pergunta). `liberado: false` com
+`Esta consulta não está disponível para este CPF ou CNPJ neste estado.` quando não sobra fonte, e com
+`Informe a data de nascimento.` quando a fonte do CPF exige e o corpo não trouxe; o pedido recusa (`422`) pelos mesmos
+motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
+
+- Lote a R$ 0 na conta parceira, alvo com `birthdate` do corpo, `documento_parceiro.pessoa = true` e o preço por fonte
+  (`preco.por_chave`). Mesma idempotência por `referencia` e o mesmo lock dos documentos.
+- Situação: `processando` até o lote fechar; `pronto` quando alguma fonte entregou, com `devolvido` = o preço das que não
+  entregaram; `falhou` quando nenhuma entregou (tudo de volta). Não entregou = o que o motor devolveria na tela: sem
+  bloco ou não consultada (`LeitorResultados::situacao`), no livro de erros (`_fontes_erro`), `CertidaoPedido` do lote em
+  `falhou` (prazo vencido, recusa da origem como a do CJF), bloco `INDISPONIVEL` ou `AUTORIZACAO_PENDENTE`. Sem
+  cartório, nunca `em_conferencia`.
+- `preco_cotado`: fonte que saiu do ar entre o orçamento e o pedido não entra no lote, e a diferença para o total cotado
+  volta no `devolvido` (`preco.sem_fonte`); `preco` passa a ser o cotado.
+- Arquivo: a certidão da origem quando a consulta é certidão e só uma fonte respondeu; senão o PDF do lote
+  (`ConsultaReportService::gerarPdf`), gerado na primeira leitura em `comprovantes/{user}/consulta-pessoa-{id}.pdf`, com
+  a marca em "Responsável pela emissão" no lugar da conta parceira. Arquivo da origem em outro formato cai no PDF do lote.
+  O pedido aceita `marca: ficha` para contas em `API_RELATORIOS_MARCA_FICHA` (outra conta recebe `422`). Nessas
+  consultas, o PDF do lote mostra a marca da Ficha do Imóvel e o número do pedido da referência enviada pela Ficha,
+  sem a capa e o score da OficialData. O QR aponta para a conferência da API emissora. O PDF da origem é entregue
+  como recebido. Pedidos sem `marca` usam a marca da OficialData.
+  A geração e a gravação do PDF contam como uma tentativa. Leituras concorrentes aguardam a tentativa em curso.
+  Depois de três tentativas malsucedidas, a consulta encerra em `falhou` com devolução integral.
+- O nascimento vai no alvo do lote (`birthdate`) e fica em `consulta_resultados` da conta parceira, como no kit da
+  escritura; a retenção da Ficha não alcança esse lado.
+- `GET /v1/relatorios/opcoes` publica `consultas_pessoa`: `{doc: {UF: {PF: preço|null, PJ: preço|null}}}`. `null` = não
+  vende ali; a Ficha esconde a consulta que não tem preço em lugar nenhum.
+
 ## Log
+
+- 2026-12-13: protestos da consulta de pessoa só com datas (Felipe): preço único que já paga a consulta com datas; o resumo não entra nem de reserva.
+- 2026-12-13: marca da Ficha restrita às contas autorizadas, com conferência do PDF pelo emissor e uma tentativa de gravação por vez.
+
+- 2026-12-13: consultas de pessoa: certidão em duas etapas que falhou, autorização pendente e fonte no livro de erros contam como não entregues (devolvem); `preco_cotado` devolve a fonte que saiu do ar antes do pedido; PDF do lote com 3 tentativas; arquivo da origem só se for PDF; `emolumento_max` opcional. Revisão final da entrega 2.
+- 2026-12-11: consultas avulsas de pessoa (`certidao-trabalhista`, `certidao-civel-tj`, `certidao-justica-federal`, `protestos`, `debitos-federais`, `processos`) em `/v1/orcamento/documento/{doc}` e `/v1/documentos/{doc}`, preço do Gratuito somado, devolução por fonte e `consultas_pessoa` em `opcoes`. Nenhum pedido real ainda.
 
 - 2026-12-09: e-Protocolo para parceiro isento (`/v1/orcamento/documento/protocolo-eletronico`, `/v1/documentos/protocolo-eletronico`), título por `/v1/anexos`, status `protocolado` e `concluido` com `protocolo_cartorio`; estorno de parceiro não credita saldo.
 - 2026-12-09: monitor registral para parceiro isento (`/v1/orcamento/documento/monitor-registral`, `/v1/documentos/monitor-registral`), status `monitorando` e `concluido` com o bloco `monitor`; estorno de parceiro não credita saldo.

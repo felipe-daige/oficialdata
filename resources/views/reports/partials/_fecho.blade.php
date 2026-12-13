@@ -5,7 +5,7 @@
 
      Quiet zone de 4 módulos é exigência da norma do QR, e o lado precisa de área física: com
      menos de 1px por módulo nenhum celular lê. --}}
-<table class="pdf-autenticidade" style="width:100%; margin-top:18px; page-break-inside:avoid; background-color:#061122; background-image:url('{{ \App\Support\Reports\ParecerPdf::gradeDataUri() }}'); background-repeat:repeat;">
+<table class="pdf-autenticidade" style="width:100%; margin-top:18px; page-break-inside:avoid; @if(($marcaPdf ?? null)?->ficha) background-color:{{ $marcaPdf->caixa }};@else background-color:#061122; background-image:url('{{ \App\Support\Reports\ParecerPdf::gradeDataUri() }}'); background-repeat:repeat;@endif">
     <tr>
         <td style="width:92px; padding:14px 0 14px 14px; vertical-align:middle;">
             <img src="{{ \App\Support\QrCode::pngDataUri($conferenciaUrl, 4, 4) }}" alt="" width="78" height="78" style="background-color:#ffffff;">

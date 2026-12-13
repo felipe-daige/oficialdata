@@ -76,6 +76,7 @@ class DocumentosApi
         private PesquisaQualificada $qualificada,
         private MonitorRegistral $monitor,
         private EProtocolo $eprotocolo,
+        private DocumentosPessoaApi $pessoa,
     ) {}
 
     /**
@@ -798,6 +799,10 @@ class DocumentosApi
      */
     public function situacao(ConsultaLote $lote): array
     {
+        // Consulta avulsa de pessoa: várias fontes num lote, com devolução por fonte.
+        if (data_get($lote->resultado_resumo, 'documento_parceiro.pessoa') === true) {
+            return $this->pessoa->situacao($lote);
+        }
         $chave = (string) (data_get($lote->resultado_resumo, 'documento_parceiro.chave') ?? ((array) $lote->fontes_selecionadas)[0] ?? '');
         $preco = round((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total', 0), 2);
         $chaves = $chave === '' ? [] : ChavesDaFonte::de($chave);
@@ -935,7 +940,7 @@ class DocumentosApi
         return ! (($meta['billable'] ?? null) === false && ($meta['status'] ?? null) === 'fatal');
     }
 
-    private function daReferencia(Account $conta, string $referencia): ?ConsultaLote
+    public static function daReferencia(Account $conta, string $referencia): ?ConsultaLote
     {
         return ConsultaLote::where('user_id', (int) $conta->owner_user_id)->where('origem', ConsultaLote::ORIGEM_PARCEIRO)
             ->where('tab_id', 'doc-'.$referencia)->first();
@@ -947,7 +952,7 @@ class DocumentosApi
      * @param  array{tipo: string, id: int}  $ref
      * @return array<string, mixed>
      */
-    private function alvoPessoa(array $ref, string $documento, string $tipoPessoa, string $nome, string $uf): array
+    public static function alvoPessoa(array $ref, string $documento, string $tipoPessoa, string $nome, string $uf): array
     {
         $pf = $tipoPessoa === 'PF';
 

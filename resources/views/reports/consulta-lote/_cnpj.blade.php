@@ -92,7 +92,7 @@
 
         {{-- Score de Risco por eixos (13/11/2026): lê o catálogo inteiro, CNPJ e CPF, nas três
              verticais — por isso não depende mais do preset fiscal. --}}
-        @if(!empty($d['score_detalhamento']))
+        @if(!empty($d['score_detalhamento']) && ! ($marcaPdf ?? null)?->ficha)
             @php($rotuloScoreLote = app(\App\Services\RiskScoreService::class)->getLabelClassificacao($d['classificacao'] ?? 'nao_avaliado'))
             <div class="secao">
                 <div class="secao-header">Score de risco
