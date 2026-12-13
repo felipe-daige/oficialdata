@@ -3,10 +3,12 @@
 namespace App\Services\Api;
 
 use App\Models\Account;
+use App\Models\CertidaoPedido;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\ConsultaReportService;
+use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Relatorios\AlvoRelatorio;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\ComposicaoImovel;
@@ -38,6 +40,9 @@ class DocumentosPessoaApi
 
     private const FINALIDADE = 'Consulta avulsa da pessoa para negócio imobiliário';
 
+    /** Tentativas de montar o PDF do lote antes de encerrar com tudo devolvido. */
+    public const TENTATIVAS_PDF = 3;
+
     private const INDISPONIVEL = 'Esta consulta não está disponível para este CPF ou CNPJ neste estado.';
 
     private const SEM_NASCIMENTO = 'Informe a data de nascimento.';
@@ -66,7 +71,10 @@ class DocumentosPessoaApi
 
     /**
      * Abre (ou devolve o que a mesma referência já abriu) o lote a R$ 0, como `DocumentosApi::pedir`: o parceiro
-     * cobrou do cliente dele antes, e o teto do dia e o lock são os mesmos dos relatórios.
+     * cobrou do cliente dele antes, e o lock é o mesmo dos relatórios.
+     *
+     * `preco_cotado` (opcional) é o total do orçamento que o parceiro cobrou: fonte que saiu do ar entre o orçamento
+     * e o pedido não entra no lote, e a diferença volta no `devolvido` (`sem_fonte`), em vez de ficar com o parceiro.
      *
      * @throws RuntimeException mensagem pronta para o parceiro
      */
@@ -82,6 +90,9 @@ class DocumentosPessoaApi
                 throw new RuntimeException($motivo);
             }
             $preco = $this->preco($chaves);
+            $cotado = is_numeric($dados['preco_cotado'] ?? null) ? round((float) $dados['preco_cotado'], 2) : null;
+            $semFonte = $cotado === null ? 0.0 : max(0.0, round($cotado - $preco['total'], 2));
+            $preco['total'] = round($preco['total'] + $semFonte, 2);
             $ref = $this->alvos->resolver($conta->owner, $documento, $tipo, $nome !== '' ? $nome : null, self::FINALIDADE);
             $alvo = ['user_id' => (int) $conta->owner_user_id, 'birthdate' => $tipo === 'PF' ? $nascimento : '']
                 + DocumentosApi::alvoPessoa($ref, $documento, $tipo, $nome, $uf);
@@ -89,7 +100,7 @@ class DocumentosPessoaApi
             return $this->lotes->abrirLote((int) $conta->owner_user_id, $tipo, self::FINALIDADE, $alvo, $chaves, 'doc-'.$referencia,
                 ConsultaLote::ORIGEM_PARCEIRO,
                 ['documento_parceiro' => ['referencia' => $referencia, 'doc' => $doc, 'pessoa' => true, 'chaves' => $chaves,
-                    'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total', 'por_chave']))]],
+                    'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total', 'por_chave'])) + ['sem_fonte' => $semFonte]]],
                 log: ['documento' => $doc, 'referencia' => $referencia]);
         });
     }
@@ -113,12 +124,16 @@ class DocumentosPessoaApi
             return $saida;
         }
         $dados = (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
-        $entregues = array_values(array_filter(array_keys($porChave), fn (string $c) => ! in_array($this->leitor->situacao($dados, $c),
-            [LeitorResultados::NAO_RESPONDEU, LeitorResultados::NAO_CONSULTADA], true)));
+        $falhas = CertidaoPedido::where('consulta_lote_id', $lote->id)->where('estado', CertidaoPedido::FALHOU)->pluck('tipo')->all();
+        $entregues = array_values(array_filter(array_keys($porChave), fn (string $c) => $this->entregue($dados, $c, $falhas)));
         if ($entregues === []) {
             return array_merge($saida, ['status' => 'falhou', 'devolvido' => $preco, 'motivo' => 'As fontes não responderam. O valor volta inteiro.']);
         }
-        $devolvido = round(array_sum(array_diff_key($porChave, array_flip($entregues))), 2);
+        $devolvido = round(array_sum(array_diff_key($porChave, array_flip($entregues))) + (float) data_get($dp, 'preco.sem_fonte', 0), 2);
+        // O PDF do lote que não sai em 3 tentativas (memória, tempo) encerra: o cliente não recebe nada, volta tudo.
+        if ((int) ($dp['pdf_tentativas'] ?? 0) >= self::TENTATIVAS_PDF && ! isset($dp['arquivo'])) {
+            return array_merge($saida, ['status' => 'falhou', 'devolvido' => $preco, 'motivo' => 'Não conseguimos montar o PDF. O valor volta inteiro.']);
+        }
         $arquivo = $this->arquivo($lote, $dp, $dados, $entregues);
         if ($arquivo === null) {
             return $saida;
@@ -195,8 +210,28 @@ class DocumentosPessoaApi
     }
 
     /**
-     * Certidão com uma fonte só: a da origem. O resto: o PDF do lote, gerado uma vez, com a marca no lugar da
-     * conta parceira (o cliente da Ficha não conhece a conta 161). Falha ao gerar = segue processando, tenta de novo.
+     * A fonte entregou? Não, quando o motor da OficialData a devolveria a um cliente da tela: sem bloco, no livro de
+     * erros (`_fontes_erro`), pedido de duas etapas que falhou (prazo vencido, recusa da origem), bloco
+     * `INDISPONIVEL` (o que `CertidaoPedidoService` grava nesses casos) ou autorização pendente (falha nossa).
+     *
+     * @param  list<string>  $falhas  tipos dos `CertidaoPedido` que falharam neste lote
+     */
+    private function entregue(array $dados, string $chave, array $falhas): bool
+    {
+        $possiveis = array_filter([$chave, CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? null]);
+        if (in_array($this->leitor->situacao($dados, $chave), [LeitorResultados::NAO_RESPONDEU, LeitorResultados::NAO_CONSULTADA], true)
+            || $this->leitor->erroDe($dados, $chave) !== null || array_intersect($possiveis, $falhas) !== []) {
+            return false;
+        }
+        $bloco = (array) $this->leitor->bloco($dados, $chave);
+
+        return ($bloco['status_consulta'] ?? null) !== 'INDISPONIVEL' && ($bloco['status'] ?? null) !== 'AUTORIZACAO_PENDENTE';
+    }
+
+    /**
+     * Certidão com uma fonte só: a da origem, se for PDF. O resto: o PDF do lote, gerado uma vez, com a marca no
+     * lugar da conta parceira (o cliente da Ficha não conhece a conta 161). Falha ao gerar = segue processando e
+     * tenta de novo, até `TENTATIVAS_PDF` (a tentativa conta antes de gerar: o tempo esgotado também conta).
      *
      * @param  list<string>  $entregues
      */
@@ -205,7 +240,8 @@ class DocumentosPessoaApi
         $disco = Storage::disk('local');
         if (in_array((string) ($dp['doc'] ?? ''), self::CERTIDOES, true) && count($entregues) === 1) {
             $origem = $this->leitor->comprovante($dados, $entregues[0]);
-            if ($origem !== null && str_starts_with($origem, "comprovantes/{$lote->user_id}/") && ! str_contains($origem, '..') && $disco->exists($origem)) {
+            if ($origem !== null && str_starts_with($origem, "comprovantes/{$lote->user_id}/") && ! str_contains($origem, '..') && $disco->exists($origem)
+                && str_starts_with((string) $disco->get($origem), '%PDF-')) {
                 return $origem;
             }
         }
@@ -213,6 +249,8 @@ class DocumentosPessoaApi
         if ($disco->exists($caminho)) {
             return $caminho;
         }
+        $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->fresh()->resultado_resumo,
+            ['documento_parceiro' => ['pdf_tentativas' => (int) ($dp['pdf_tentativas'] ?? 0) + 1]])]);
         try {
             $disco->put($caminho, app(ConsultaReportService::class)->gerarPdf($lote, null, ['emitente' => Marca::nome()])->output());
         } catch (\Throwable $e) {

@@ -51,7 +51,7 @@ class DocumentosApiController extends Controller
         $dados = $this->validar($request, $doc, true);
 
         try {
-            // Consulta de pessoa: sem cartório, `emolumento_max` é aceito e ignorado.
+            // Consulta de pessoa: sem cartório, `emolumento_max` é opcional e ignorado.
             $lote = DocumentosPessoaApi::ehPessoa($doc)
                 ? $this->pessoa->pedir($this->conta(), $doc, $dados, (string) $dados['referencia'])
                 : $this->documentos->pedir($this->conta(), $doc, $dados, (string) $dados['referencia'], (float) $dados['emolumento_max']);
@@ -469,6 +469,9 @@ class DocumentosApiController extends Controller
         $comum = $pedido ? ['referencia' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'], 'emolumento_max' => ['required', 'numeric', 'min:0']] : [];
         if (DocumentosPessoaApi::ehPessoa($doc)) {
             // Consultas avulsas de pessoa (11/12/2026): o nascimento é pedido só quando a fonte do CPF exige (o orçamento diz).
+            // Sem cartório: `emolumento_max` é opcional; `preco_cotado` é o total do orçamento que o parceiro cobrou.
+            $comum = $pedido ? ['emolumento_max' => ['nullable', 'numeric', 'min:0'], 'preco_cotado' => ['nullable', 'numeric', 'min:0', 'max:10000']] + $comum : [];
+
             return $request->validate($comum + [
                 'documento' => ['required', 'string', 'max:20'],
                 'nome' => ['required', 'string', 'min:3', 'max:200'],

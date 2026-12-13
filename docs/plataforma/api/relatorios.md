@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-11
+atualizado: 2026-12-13
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -292,12 +292,12 @@ Seis consultas de um CPF ou CNPJ, vendidas avulsas pela Ficha, pela mesma rota d
 | `certidao-justica-federal` | `certidao_trf` | a certidão |
 | `protestos` | a primeira no ar de `relatorios.composicao.protestos` | o PDF do lote |
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
-| `processos` | os processos do TJ do estado + os da Justiça Federal da região, por documento | o PDF do lote |
+| `processos` | os processos do TJ do estado + os da Justiça Federal da região (só PR, SC, RS e MG, `relatorios.trf_processos`), por documento | o PDF do lote |
 
 | Rota | O que faz | Cobra |
 |---|---|---|
 | `POST /v1/orcamento/documento/{doc}` | preço do Gratuito somado nas fontes (`total`), `emolumento` 0, `piso` = custo das fontes, `liberado` e `motivo` | não |
-| `POST /v1/documentos/{doc}` | abre o lote: `referencia` (até 32), `emolumento_max` (aceito e ignorado); `202` com `protocolo` | não (conta isenta) |
+| `POST /v1/documentos/{doc}` | abre o lote: `referencia` (até 32), `emolumento_max` (opcional, ignorado), `preco_cotado` (opcional: o `total` do orçamento); `202` com `protocolo` | não (conta isenta) |
 
 Corpo: `documento`, `nome` (3 a 200), `uf` (das 27) e `nascimento` (`AAAA-MM-DD`, opcional). Só entra fonte no ar, que
 aceita o tipo e, no CPF, que emite com nome e nascimento (o que a Ficha pergunta). `liberado: false` com
@@ -307,17 +307,25 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
 
 - Lote a R$ 0 na conta parceira, alvo com `birthdate` do corpo, `documento_parceiro.pessoa = true` e o preço por fonte
   (`preco.por_chave`). Mesma idempotência por `referencia` e o mesmo lock dos documentos.
-- Situação: `processando` até o lote fechar; `pronto` quando alguma fonte respondeu, com `devolvido` = o preço das que não
-  responderam (`LeitorResultados::situacao`: não respondeu ou não consultada); `falhou` quando nenhuma respondeu (tudo
-  de volta). Sem cartório, nunca `em_conferencia`.
+- Situação: `processando` até o lote fechar; `pronto` quando alguma fonte entregou, com `devolvido` = o preço das que não
+  entregaram; `falhou` quando nenhuma entregou (tudo de volta). Não entregou = o que o motor devolveria na tela: sem
+  bloco ou não consultada (`LeitorResultados::situacao`), no livro de erros (`_fontes_erro`), `CertidaoPedido` do lote em
+  `falhou` (prazo vencido, recusa da origem como a do CJF), bloco `INDISPONIVEL` ou `AUTORIZACAO_PENDENTE`. Sem
+  cartório, nunca `em_conferencia`.
+- `preco_cotado`: fonte que saiu do ar entre o orçamento e o pedido não entra no lote, e a diferença para o total cotado
+  volta no `devolvido` (`preco.sem_fonte`); `preco` passa a ser o cotado.
 - Arquivo: a certidão da origem quando a consulta é certidão e só uma fonte respondeu; senão o PDF do lote
   (`ConsultaReportService::gerarPdf`), gerado na primeira leitura em `comprovantes/{user}/consulta-pessoa-{id}.pdf`, com
-  a marca em "Responsável pela emissão" no lugar da conta parceira.
+  a marca em "Responsável pela emissão" no lugar da conta parceira. Arquivo da origem que não é PDF cai no PDF do lote.
+  O PDF que não sai em 3 leituras (`TENTATIVAS_PDF`, contadas antes de gerar) encerra em `falhou`, tudo de volta.
+- O nascimento vai no alvo do lote (`birthdate`) e fica em `consulta_resultados` da conta parceira, como no kit da
+  escritura; a retenção da Ficha não alcança esse lado.
 - `GET /v1/relatorios/opcoes` publica `consultas_pessoa`: `{doc: {UF: {PF: preço|null, PJ: preço|null}}}`. `null` = não
   vende ali; a Ficha esconde a consulta que não tem preço em lugar nenhum.
 
 ## Log
 
+- 2026-12-13: consultas de pessoa: certidão em duas etapas que falhou, autorização pendente e fonte no livro de erros contam como não entregues (devolvem); `preco_cotado` devolve a fonte que saiu do ar antes do pedido; PDF do lote com 3 tentativas; arquivo da origem só se for PDF; `emolumento_max` opcional. Revisão final da entrega 2.
 - 2026-12-11: consultas avulsas de pessoa (`certidao-trabalhista`, `certidao-civel-tj`, `certidao-justica-federal`, `protestos`, `debitos-federais`, `processos`) em `/v1/orcamento/documento/{doc}` e `/v1/documentos/{doc}`, preço do Gratuito somado, devolução por fonte e `consultas_pessoa` em `opcoes`. Nenhum pedido real ainda.
 
 - 2026-12-09: e-Protocolo para parceiro isento (`/v1/orcamento/documento/protocolo-eletronico`, `/v1/documentos/protocolo-eletronico`), título por `/v1/anexos`, status `protocolado` e `concluido` com `protocolo_cartorio`; estorno de parceiro não credita saldo.
