@@ -120,6 +120,10 @@ class PedidoFichaService
         // Antes da conta e do Pix: depois de pago, o cartório não devolve. O texto da trava fala da
         // conta OficialData e não vai para o público.
         $this->recusaDaPessoa($produto, $preco);
+        // Consulta de pessoa: o total que a API cotou vai no pedido; fonte que sair do ar até lá volta no `devolvido`.
+        if ((DocumentosFicha::doProduto($produto)['campos'] ?? null) === 'consulta-pessoa' && isset($preco['cotado'])) {
+            $pedidoR2['cotado'] = $preco['cotado'];
+        }
         if (! $this->motor->vende($pedidoR2, $preco)) {
             throw new RuntimeException(self::RECUSA);
         }

@@ -44,7 +44,7 @@ final class DocumentosFicha
             ['certidao-justica-federal', 'Certidão da Justiça Federal', 'Se há ação contra a pessoa na Justiça Federal, como execução fiscal da União.', 'certidao-justica-federal', 'consulta-pessoa', null, 'Costuma sair em minutos; em algumas regiões, em algumas horas.'],
             ['protestos', 'Protestos em cartório', 'Se a pessoa tem título protestado nos cartórios de protesto do Brasil.', 'protestos', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
             ['debitos-federais', 'Débitos com a Receita Federal', 'Se a pessoa tem débito com a Receita Federal ou dívida ativa da União.', 'debitos-federais', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
-            ['processos', 'Processos da pessoa', 'Os processos em que o CPF ou CNPJ aparece no Tribunal de Justiça do estado e na Justiça Federal.', 'processos', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
+            ['processos', 'Processos da pessoa', 'Os processos em que o CPF ou CNPJ aparece no Tribunal de Justiça do estado e, no '.self::ufsJusticaFederal().', na Justiça Federal.', 'processos', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
         ];
 
         return array_map(fn (array $l) => [
@@ -100,6 +100,18 @@ final class DocumentosFicha
      * À venda para quem olha agora: a consulta de pessoa só com preço em algum estado. `disponivel` é fixo (rotas e
      * pedidos já pagos dependem dele); este, não, e é ele que a vitrine e a compra perguntam.
      */
+    /**
+     * Os estados em que a consulta de processos também vai à Justiça Federal (`relatorios.trf_processos`), em
+     * texto: "PR, SC, RS e MG". Nos outros, só o Tribunal de Justiça.
+     */
+    public static function ufsJusticaFederal(): string
+    {
+        $ufs = array_keys((array) config('relatorios.trf_processos', []));
+        $ultima = array_pop($ufs);
+
+        return $ufs === [] ? (string) $ultima : implode(', ', $ufs).' e '.$ultima;
+    }
+
     public static function vende(?array $doc): bool
     {
         return $doc !== null && $doc['disponivel'] && ($doc['campos'] !== 'consulta-pessoa' || self::aPartirDe($doc['slug']) !== null);

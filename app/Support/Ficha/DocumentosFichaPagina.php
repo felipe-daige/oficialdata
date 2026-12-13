@@ -229,12 +229,12 @@ final class DocumentosFichaPagina
                 'traz' => self::TRAZ_VENDEDOR,
             ],
             'processos' => [
-                'curto' => 'Processos no Tribunal de Justiça e na Justiça Federal.',
+                'curto' => 'Processos no Tribunal de Justiça e, no '.DocumentosFicha::ufsJusticaFederal().', na Justiça Federal.',
                 'entrega' => 'O resultado em PDF',
-                'recebe' => ['A lista de processos, com número e tribunal', 'Tribunal de Justiça do estado e Justiça Federal da região'],
+                'recebe' => ['A lista de processos, com número e tribunal', 'Tribunal de Justiça do estado e, no '.DocumentosFicha::ufsJusticaFederal().', Justiça Federal da região'],
                 'exemplo' => [['Tribunal de Justiça de Minas Gerais', '2 processos'], ['Justiça Federal da 6ª Região', 'Nada encontrado'], ['Último processo', 'Execução de título, 2024']],
                 'usos' => ['Ver se o vendedor responde a processo que pode atingir o imóvel.', 'Conhecer o histórico de uma pessoa antes do contrato.', 'Avaliar um inquilino ou um fiador.'],
-                'precisa' => self::DA_PESSOA, 'fonte' => 'Tribunal de Justiça do estado e Justiça Federal da região, pelos sites oficiais.', 'ficha' => 'posso-comprar',
+                'precisa' => self::DA_PESSOA, 'fonte' => 'Tribunal de Justiça do estado e, no '.DocumentosFicha::ufsJusticaFederal().', Justiça Federal da região, pelos sites oficiais.', 'ficha' => 'posso-comprar',
                 'traz' => self::TRAZ_VENDEDOR,
             ],
         ];

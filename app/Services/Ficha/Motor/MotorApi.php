@@ -99,7 +99,9 @@ class MotorApi implements MotorRelatorios
         $emolumento = round((float) $p['emolumento'], 2);
 
         return ['nosso' => $nosso, 'emolumento' => $emolumento, 'total' => round($nosso + $emolumento, 2), 'liberado' => (bool) ($p['liberado'] ?? false),
-            'motivo' => isset($p['motivo']) ? (string) $p['motivo'] : null];
+            'motivo' => isset($p['motivo']) ? (string) $p['motivo'] : null,
+            // O total da API, antes do desconto do plano: a consulta da pessoa o manda de volta no pedido.
+            'cotado' => isset($p['total']) ? round((float) $p['total'], 2) : null];
     }
 
     public function vende(array $pedido, array $preco): bool
@@ -310,7 +312,7 @@ class MotorApi implements MotorRelatorios
             $p = (array) $pedido['pessoa'];
 
             return ["documento/{$doc}", ['documento' => $p['documento'], 'nome' => $p['nome'], 'uf' => $pedido['uf']]
-                + array_filter(['nascimento' => $p['nascimento'] ?? null])];
+                + array_filter(['nascimento' => $p['nascimento'] ?? null, 'preco_cotado' => $pedido['cotado'] ?? null], fn ($v) => $v !== null && $v !== '')];
         }
         if ($doc !== null) {
             return ["documento/{$doc}", isset($pedido['pessoa'])

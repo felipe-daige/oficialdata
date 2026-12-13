@@ -73,3 +73,9 @@ it('o início mostra numa aba própria só as consultas de pessoa que vendem', f
     preg_match('#<section[^>]*id="documentos".*?</section>#s', $this->get(PESSOA_HOST.'/')->assertOk()->getContent(), $semPessoa);
     expect(substr_count($semPessoa[0], 'name="fi-catalogo"'))->toBe(3)->and($semPessoa[0])->not->toContain('Consultas da pessoa');
 });
+
+it('processos: a Justiça Federal só nos estados em que ela é consultada, dito no texto', function () {
+    opcoesPessoaFicha(['processos' => ['MG' => ['PF' => 7.8, 'PJ' => 7.8], 'SP' => ['PF' => 3.9, 'PJ' => 3.9]]]);
+    $html = $this->get(PESSOA_HOST.'/documentos/processos')->assertOk()->assertSee('no PR, SC, RS e MG, na Justiça Federal')->getContent();
+    expect($html)->not->toContain('do estado e na Justiça Federal')->not->toContain('Processos no Tribunal de Justiça e na Justiça Federal.');
+});
