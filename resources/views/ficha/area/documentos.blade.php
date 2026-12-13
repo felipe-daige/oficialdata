@@ -37,7 +37,7 @@
                             @foreach ($lista as $d)
                                 @php($ic = DocumentosFichaPagina::ICONES[$d['slug']] ?? $icone)
                                 <li>
-                                    <a data-resumo="resumo-{{ $d['slug'] }}" class="a-doc-tile" href="{{ MarcaFicha::url('/documentos/'.$d['slug'].'/pedir') }}">
+                                    <a data-resumo="resumo-{{ $d['slug'] }}" class="a-doc-tile" href="{{ MarcaFicha::url('/app/certidoes/'.$d['slug'].'/pedir') }}">
                                         <span class="a-doc-tile__icone">@include('ficha.partials.icone', ['nome' => $ic])</span>
                                         <strong>{{ $d['nome'] }}</strong>
                                         <span class="a-doc-tile__prazo">@include('ficha.partials.icone', ['nome' => 'relogio']){{ DocumentosFichaPagina::PRAZOS[$d['slug']] ?? $d['prazo'] }}</span>

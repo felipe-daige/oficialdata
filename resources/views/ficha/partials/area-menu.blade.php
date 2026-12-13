@@ -13,7 +13,7 @@
     ];
     // Admin só existe na instalação própria da Ficha (papel ficha): os pedidos de todas as contas.
     $admin = app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user());
-    $nova = MarcaFicha::url('/produtos/posso-comprar/pedir');
+    $nova = MarcaFicha::url('/app/relatorios/posso-comprar/pedir');
     $esperando = $m['esperando'] > 0 ? ($m['esperando'] === 1 ? '1 pedido esperando o Pix' : $m['esperando'].' pedidos esperando o Pix') : null;
 @endphp
 <aside class="a-rail">

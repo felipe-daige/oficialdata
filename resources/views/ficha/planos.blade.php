@@ -1,4 +1,5 @@
-@extends('ficha.layout')
+{{-- Logado, a tela é da área (/app/planos, 13/12/2026); visitante, do site. --}}
+@extends('ficha.layout', $conta ? ['area' => 'plano'] : [])
 @php
     use App\Support\Ficha\MarcaFicha;
     $atual = ($resumo['ativa'] ?? false) && ! ($resumo['cancelando'] ?? false) ? $resumo['plano']?->codigo : null;

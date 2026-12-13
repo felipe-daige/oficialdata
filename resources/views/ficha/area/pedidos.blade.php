@@ -32,7 +32,7 @@
                         <ul class="a-pendentes">
                             @foreach ($porGrupo['espera'] as $c)
                                 <li data-busca="{{ $busca($c) }}" data-meu="{{ $c['meu'] ? '1' : '0' }}">
-                                    <a class="a-pendente" href="{{ $c['url'] }}" data-item @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
+                                    <a class="a-pendente" href="{{ $c['link'] }}" data-item @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
                                         <span class="a-pendente__icone">@include('ficha.partials.icone', ['nome' => $c['estado'] === 'orcado' ? 'recibo' : 'dinheiro'])</span>
                                         <span class="a-pendente__texto"><strong>{{ $c['nota'] }}</strong><span>{{ $c['titulo'] ?: $c['ficha'] }}@if ($c['cidade']) · {{ $c['cidade'] }}@endif. {{ $c['prazo'] ?? '' }}</span></span>
                                         <span class="a-pendente__acao">{{ $c['estado'] === 'orcado' ? 'Ver orçamento' : 'Pagar' }}</span>
@@ -68,7 +68,7 @@
                             <ul>
                                 @foreach ($porGrupo[$chave] as $c)
                                     <li data-busca="{{ $busca($c) }}" data-meu="{{ $c['meu'] ? '1' : '0' }}">
-                                        <a class="a-item" href="{{ $c['url'] }}" data-item @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
+                                        <a class="a-item" href="{{ $c['link'] }}" data-item @if ($sel && $sel['id'] === $c['id']) aria-current="true" @endif>
                                             <span class="a-item__icone">@include('ficha.partials.icone', ['nome' => $c['icone']])</span>
                                             <span class="a-item__texto"><strong>{{ $c['titulo'] ?: $c['ficha'] }}</strong><span>@if ($c['cidade']){{ $c['cidade'] }} · @endif{{ $c['ficha'] }}</span></span>
                                             <span class="a-item__lado">

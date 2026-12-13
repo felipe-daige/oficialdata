@@ -30,7 +30,7 @@
                     <ul>
                         @foreach ($lista as $pedido)
                             <li data-grupo="{{ $pedido['grupo'] }}" data-busca="{{ mb_strtolower($pedido['titulo'].' '.$pedido['cidade'].' '.$pedido['ficha'].' '.$pedido['id']) }}">
-                                <a class="a-hist" href="{{ $pedido['url'] }}">
+                                <a class="a-hist" href="{{ $pedido['link'] }}">
                                     <span class="a-item__icone">@include('ficha.partials.icone', ['nome' => $pedido['icone']])</span>
                                     <span class="a-item__texto"><strong>{{ $pedido['titulo'] ?: $pedido['ficha'] }}</strong><span>@if ($pedido['cidade']){{ $pedido['cidade'] }} · @endif{{ $pedido['ficha'] }}</span></span>
                                     <span class="a-hist__selo"><span class="a-selo a-tom-{{ $pedido['tom'] }}" title="{{ $pedido['nota'] }}">{{ $pedido['selo'] }}</span></span>

@@ -1,6 +1,8 @@
 @extends('ficha.layout', ['telaCheia' => true])
 @php
     use App\Support\Ficha\MarcaFicha;
+    // Logado (trocar a senha pelo perfil), a tela leva de volta à conta, nunca ao site (13/12/2026).
+    $fiLogado = app(\App\Services\Ficha\LoginFicha::class)->podeEntrar(auth()->user());
 @endphp
 
 @section('conteudo')
@@ -8,8 +10,12 @@
         @include('ficha.partials.lado-conta')
         <div class="fi-tela__centro">
             <p class="fi-tela__topo">
-                <a class="fi-marca" href="{{ MarcaFicha::url('/') }}" aria-label="{{ MarcaFicha::NOME }}, início">@include('ficha.partials.logo')</a>
-                <a class="fi-tela__voltar" href="{{ MarcaFicha::url('/') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])<span>Voltar<span class="fi-tela__site"> ao site</span></span></a>
+                <a class="fi-marca" href="{{ MarcaFicha::url($fiLogado ? '/app/relatorios' : '/') }}" aria-label="{{ MarcaFicha::NOME }}, {{ $fiLogado ? 'minha conta' : 'início' }}">@include('ficha.partials.logo')</a>
+                @if ($fiLogado)
+                    <a class="fi-tela__voltar" href="{{ MarcaFicha::url('/app/perfil') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])<span>Voltar<span class="fi-tela__site"> ao perfil</span></span></a>
+                @else
+                    <a class="fi-tela__voltar" href="{{ MarcaFicha::url('/') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])<span>Voltar<span class="fi-tela__site"> ao site</span></span></a>
+                @endif
                 @include('ficha.partials.tema')
             </p>
             <div class="fi-tela__corpo">

@@ -146,7 +146,9 @@ class AreaFicha
         $c = [
             'id' => $p->id,
             'token' => $p->token,
+            // `url` é a base do JSON do pedido (situação, feito) e do link do e-mail; `link` é a tela na área.
             'url' => MarcaFicha::url('/pedidos/'.$p->token),
+            'link' => MarcaFicha::url('/app/pedidos/'.$p->token),
             'status' => $p->status,
             'estado' => $estado,
             'grupo' => match ($estado) {
@@ -183,7 +185,7 @@ class AreaFicha
             'meu' => $meu,
             'quem' => $autor ? (trim($autor->name.' '.$autor->sobrenome) ?: $autor->email) : null,
             'iniciais' => $this->iniciais($autor),
-            'pedirDeNovo' => MarcaFicha::url(($doc !== null ? '/documentos/'.$doc['slug'] : '/produtos/'.$produto).'/pedir'.($bens ? '' : ($uf !== '' ? '?uf='.$uf : ''))),
+            'pedirDeNovo' => MarcaFicha::url(($doc !== null ? '/app/certidoes/'.$doc['slug'] : '/app/relatorios/'.$produto).'/pedir'.($bens ? '' : ($uf !== '' ? '?uf='.$uf : ''))),
             'valores' => $this->valores($p),
             'tom' => 'info',
             'selo' => '',
@@ -661,7 +663,7 @@ class AreaFicha
         if ($mon !== null) {
             $m = (array) data_get($mon->dados, 'motor.monitor', []);
 
-            return ['incluir' => false, 'url' => MarcaFicha::url('/pedidos/'.$mon->token), 'situacao' => match (true) {
+            return ['incluir' => false, 'url' => MarcaFicha::url('/app/pedidos/'.$mon->token), 'situacao' => match (true) {
                 $mon->status === FichaPedido::AGUARDANDO_PAGAMENTO => 'Esperando o Pix',
                 $mon->status === FichaPedido::EM_PRODUCAO && filled($m['protocolo_onr'] ?? null) => 'Acompanhando até '.($m['termino'] ?? 'o fim do período'),
                 $mon->status === FichaPedido::EM_PRODUCAO => 'Ativando no cartório',
@@ -673,7 +675,7 @@ class AreaFicha
             return null;
         }
 
-        return ['incluir' => true, 'url' => MarcaFicha::url('/documentos/monitor-registral/pedir?'.http_build_query([
+        return ['incluir' => true, 'url' => MarcaFicha::url('/app/certidoes/monitor-registral/pedir?'.http_build_query([
             'uf' => strtoupper((string) $imovel['uf']), 'municipio' => (string) ($imovel['municipio'] ?? ''), 'cartorio' => (string) ($imovel['cartorio'] ?? ''),
             'matricula' => (string) ($imovel['matricula'] ?? ''), 'vigia' => $p->token]))];
     }

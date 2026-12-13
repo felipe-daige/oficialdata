@@ -1,8 +1,12 @@
 {{-- Lado escuro das telas de conta (só no computador): título forte e a ficha desenhada subindo da base
      (13/12/2026, no lugar da imagem 3D da pasta). --}}
-@php use App\Support\Ficha\MarcaFicha; @endphp
+@php
+    use App\Support\Ficha\MarcaFicha;
+    // Logado (trocar a senha, convite), a marca leva à área: o site ele não vê (13/12/2026).
+    $fiLogado = app(\App\Services\Ficha\LoginFicha::class)->podeEntrar(auth()->user());
+@endphp
 <aside class="fi-tela__lado">
-    <a class="fi-marca" href="{{ MarcaFicha::url('/') }}" aria-label="{{ MarcaFicha::NOME }}, início">
+    <a class="fi-marca" href="{{ MarcaFicha::url($fiLogado ? '/app/relatorios' : '/') }}" aria-label="{{ MarcaFicha::NOME }}, {{ $fiLogado ? 'minha conta' : 'início' }}">
         @include('ficha.partials.logo')
         <small class="fi-marca__assina">{{ MarcaFicha::ASSINATURA }}</small>
     </a>

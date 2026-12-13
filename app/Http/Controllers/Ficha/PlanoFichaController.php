@@ -29,7 +29,7 @@ class PlanoFichaController extends Controller
         $this->exigir();
         $conta = $this->conta();
         // Os planos são uma seção do início (09/12/2026); esta tela é o passo de assinar o plano escolhido.
-        // Quem está logado não vê o início (`LogadoFicaNaPlataforma`, 10/12/2026): para ele, a tela lista todos.
+        // Logado, a tela é /app/planos (`FichaLogadoSoNaArea`, 13/12/2026) e lista todos.
         if (! $request->filled('plano') && $conta === null) {
             return redirect()->to(MarcaFicha::url('/').'#planos');
         }
