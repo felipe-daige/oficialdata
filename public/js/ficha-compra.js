@@ -22,6 +22,19 @@
         var linhas = $('recibo-linhas'), situacao = $('recibo-situacao'), nota = $('recibo-nota');
         var r = JSON.parse(form.dataset.recibo || '{}');
         var cotado = false;
+        var relogioRecibo;
+        var esperando = function (sim) {
+            clearTimeout(relogioRecibo);
+            if (sim) {
+                relogioRecibo = setTimeout(function () {
+                    linhas.setAttribute('aria-busy', 'true');
+                    situacao.textContent = 'Calculando';
+                }, 150);
+            } else {
+                linhas.removeAttribute('aria-busy');
+                situacao.textContent = cotado ? 'Valor exato' : 'Estimativa';
+            }
+        };
         var mostrarErro = function (texto) { erro.textContent = texto || ''; erro.hidden = !texto; if (texto) erro.scrollIntoView({ block: 'center' }); };
         var pintar = function (lista) {
             linhas.textContent = '';
@@ -151,11 +164,14 @@
         cotar.addEventListener('click', function () {
             if (!camposValidos()) return;
             var botao = this;
+            var notaEstimativa = nota.textContent;
+            var notaCalculando = 'O cartório escolhido está calculando o valor. Leva alguns segundos.';
+            esperando(true);
             enviar(form.dataset.cotar, botao, r.semCartorio ? 'Conferindo...' : 'Consultando o cartório...').then(function (p) {
                 if (!p.cotando) return p;
                 botao.disabled = true;
                 botao.textContent = 'Consultando o cartório...';
-                nota.textContent = 'O cartório escolhido está calculando o valor. Leva alguns segundos.';
+                nota.textContent = notaCalculando;
                 return esperar(p.url, 60).finally(function () { botao.disabled = false; botao.textContent = 'Ver o valor exato'; });
             }).then(function (p) {
                 var campoCotacao = form.querySelector('[name="cotacao"]');
@@ -175,7 +191,10 @@
                 nota.textContent = !p.pix ? 'Sem Pix: ' + oPedido + ' agora.'
                     : p.minimo ? 'O Pix mínimo é ' + p.pix + '. O que sobrar fica no saldo da conta.' : oPedido.charAt(0).toUpperCase() + oPedido.slice(1) + ' quando o Pix cair.';
                 form.querySelector('[data-pos-cotacao] input').focus({ preventScroll: true });
-            }).catch(function (e) { mostrarErro(e.message); });
+            }).catch(function (e) {
+                if (nota.textContent === notaCalculando) nota.textContent = notaEstimativa;
+                mostrarErro(e.message);
+            }).finally(function () { esperando(false); });
         });
         // Mudou o imóvel, a pessoa ou os estados: o valor exato deixa de valer e volta a estimativa.
         form.addEventListener('input', function (e) {

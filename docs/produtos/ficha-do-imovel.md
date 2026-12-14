@@ -278,12 +278,20 @@ CSS em `public/css/ficha-area.css`, JS em `public/js/ficha-area.js`. O que cada 
 O layout centraliza o conteúdo de todas as abas em até 72 rem, com 16 px de margem lateral no celular.
 Novas abas usam o mesmo contêiner. Cada tela organiza suas colunas dentro dele.
 
+**Carregamento e velocidade (14/12/2026).** Os desenhos ficam em
+`ficha/partials/esqueletos.blade.php`. Uma página nova usa o formulário genérico até ganhar seu
+template e uma entrada em `qual()` de `ficha-esqueleto.js`. O `<h1>` de cada desenho de página
+deve coincidir com o da página real, como verifica `EsqueletoFichaTest`. O atributo
+`data-sem-esqueleto` desliga o efeito no link ou grupo. A pré-busca fica em
+`ficha/partials/pre-busca.blade.php` e começa só no clique na área logada. As fontes têm `?v=1`.
+
 - **Relatórios e certidões** (`/app/relatorios`): fichário, lista à esquerda e ficha aberta à direita. Pix pendente é a
   faixa limão do topo (a única coisa limão da lista); depois Em produção, Prontas e Encerradas. Busca e
   "Só os meus" (só aparece com pedido de colega) filtram no navegador.
-- **Ficha aberta = `/pedidos/{token}`**, o mesmo link do e-mail. Quem é da conta do pedido vê dentro da
-  área, com a lista; os outros veem a mesma ficha sem o menu (`ficha/pedido.blade.php`), com o convite
-  para criar a senha. Clicar na lista troca só a ficha (busca a página e troca `#a-detalhe`).
+- **Ficha aberta (`/app/relatorios/{token}`):** quem é da conta do pedido vê a ficha dentro da área,
+  com a lista. O link do e-mail em `/pedidos/{token}` leva o cliente logado à área. O visitante vê a
+  ficha do site (`ficha/pedido.blade.php`) com o convite para criar a senha. Clicar na lista busca a
+  página e troca só o conteúdo de `#a-detalhe`.
 - **Ficha pronta:** carimbo pela cor do `semaforo` do relatório (busca de bens: faixa do
   `TermometroBens`), motivos = `achados.semaforo.gatilhos`, e a lista de antes de assinar =
   `MontarRelatorioImovel::checklist()`, a mesma do PDF: o item do IPTU sai com a certidão negativa
@@ -508,6 +516,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 ## Log
 
 - [x] 14/12/2026: cotação, pagamento e assinatura apontam o primeiro campo inválido. Aluguel a partir de R$ 100, nascimento a partir de 1900 e sugestão de domínio de e-mail com confirmação pelo usuário. A digitação preserva as letras do CNPJ e o ponto decimal do aluguel. Os campos aninhados também exibem mensagens em português. A revisão visual em claro e escuro, no computador e no celular, fica para depois do deploy.
+- [x] 14/12/2026: tela de carregamento na área logada (desenho cinza da página de destino depois de 150 ms, título e menu na hora, aviso aos 10 s), na ficha aberta, no recibo da cotação e na gaveta. Pré-busca de páginas, troca com esmaecer, fonte em cache de 1 ano e início adiando as seções fora da tela.
+
 - [x] 14/12/2026. PR 3 com captura opcional do primeiro toque, painel de campanhas e lista de Pix vencidos.
 
 - [x] 14/12/2026. PR 2 com lista e detalhe de Clientes, ações auditadas, link no alerta de pedido e correção de Vendas.
