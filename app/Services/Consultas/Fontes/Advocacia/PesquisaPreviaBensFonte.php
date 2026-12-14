@@ -222,8 +222,12 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
     /** Caixa do ONR abaixo do emolumento da UF: recusa antes de cobrar (decisão de 2026-09-25). */
     public function motivoVendaBloqueada(array $alvo): ?string
     {
-        return app(\App\Services\Consultas\Cartorio\CaixaOnr::class)
-            ->motivoSemCaixa($this->emolumentoDe((string) ($alvo['uf'] ?? '')) ?: null);
+        // Sem crédito nosso a prévia espera na fila da conta (EsperaCaixaOnr, 11/12/2026); com a espera desligada, recusa.
+        if (\App\Services\Consultas\Cartorio\EsperaCaixaOnr::cobre($this->chave())) {
+            return null;
+        }
+
+        return \App\Services\Consultas\Cartorio\CaixaOnr::recusar($this->emolumentoDe((string) ($alvo['uf'] ?? '')) ?: null, 'pesquisa prévia de bens');
     }
 
     private function emolumentoDe(string $uf): float

@@ -23,14 +23,28 @@ final class DocumentosFicha
         $linhas = [
             ['matricula', 'Matrícula do imóvel', 'O conteúdo da matrícula, para ler. Não tem fé pública.', 'matricula', 'imovel', 'registradores_matricula', 'Costuma sair em minutos.'],
             ['inteiro-teor', 'Certidão de inteiro teor', 'A matrícula completa, com fé pública. É a que o cartório de notas pede na escritura.', 'inteiro-teor', 'imovel', 'registradores_certidao', 'Até 4 horas úteis, conforme o cartório.'],
+            // Brasil inteiro (09/12/2026): a mesma prévia em vários estados num pedido, a taxa uma vez e o cartório de cada estado.
+            ['pesquisa-nacional', 'Pesquisa prévia no Brasil inteiro', 'Em quais cartórios de vários estados o CPF ou CNPJ aparece, num pedido só. É indício: só a matrícula confirma quem é o dono.', 'pesquisa-nacional', 'nacional', 'pesquisa_previa_bens', 'Cada estado costuma sair em minutos; alguns levam mais.'],
             ['pesquisa-previa', 'Pesquisa prévia de imóveis', 'Em quais cartórios de um estado o CPF ou CNPJ aparece. É indício: só a matrícula confirma quem é o dono.', 'pesquisa-previa', 'pessoa', 'pesquisa_previa_bens', 'Costuma sair em minutos.'],
             ['certidao-onus', 'Certidão de ônus e alienações', 'Se o imóvel tem penhora, hipoteca ou outra garantia registrada.', 'certidao', 'certidao', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
             ['certidao-propriedade', 'Certidão de propriedade', 'Se uma pessoa tem ou não imóvel registrado no cartório.', 'certidao', 'certidao', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
+            // e-Protocolo (09/12/2026): o título sobe pela API de anexos, a prenotação é cotada no robô e o pedido acompanha o cartório.
+            ['protocolo-eletronico', 'Registro da escritura no cartório', 'Envia a escritura ou o contrato para o cartório de imóveis registrar e acompanha até o registro ou a exigência.', 'eprotocolo', 'eprotocolo', 'registradores_cadeia_dominial', 'A prenotação sai em minutos; o cartório analisa o título em dias úteis.'],
+            // Monitor registral (09/12/2026): cotação no robô como a certidão; sem PDF, acompanha a matrícula e avisa por e-mail.
+            ['monitor-registral', 'Monitor da matrícula', 'Acompanha a matrícula por 30 dias e avisa por e-mail se o cartório registrar penhora, hipoteca, venda ou outro ato.', 'monitor', 'monitor', 'registradores_certidao', 'Acompanha por 30 dias e avisa por e-mail se a matrícula mudar.'],
             ['quem-foi-dono', 'Quem foi dono antes', 'A lista de donos do imóvel ao longo dos anos. O cartório informa o valor e você aprova antes de pagar.', 'cadeia', 'cadeia', 'registradores_cadeia_dominial', 'O cartório informa o valor em até 3 dias úteis.'],
             ['pesquisa-qualificada', 'Pesquisa qualificada', 'Confirma, nos cartórios que você escolher, os imóveis registrados em nome da pessoa.', 'qualificada', 'qualificada', null, 'Os cartórios respondem em até 5 dias úteis.'],
             ['outras-certidoes', 'Outras certidões do imóvel', 'Vintenária, pacto antenupcial, convenção de condomínio e as demais do registro de imóveis.', 'certidao', 'certidao', 'registradores_certidao', 'Até 5 dias úteis, conforme o cartório.'],
             // Da prefeitura, não do cartório (07/12/2026): R$ 7,90 fechado, em `api.relatorios.preco_certidao_iptu`.
             ['certidao-iptu', 'Certidão de IPTU', 'Se o imóvel tem IPTU em atraso. A prefeitura emite, nas cidades atendidas.', 'certidao-iptu', 'iptu', null, 'Costuma sair em minutos.'],
+            // Consultas avulsas de pessoa (11/12/2026): sem cartório, preço por estado e tipo de pessoa em `consultas_pessoa`
+            // das opções da API (`precoPessoa`). Sem preço em lugar nenhum, some do catálogo (`vende`).
+            ['certidao-trabalhista', 'Certidão trabalhista', 'Se a pessoa tem dívida reconhecida na Justiça do Trabalho. A certidão é do Tribunal Superior do Trabalho.', 'certidao-trabalhista', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
+            ['certidao-civel-tj', 'Certidão cível do Tribunal de Justiça', 'Se há ação cível contra a pessoa no Tribunal de Justiça do estado, como cobrança ou execução.', 'certidao-civel-tj', 'consulta-pessoa', null, 'Costuma sair em minutos; em alguns estados, em algumas horas.'],
+            ['certidao-justica-federal', 'Certidão da Justiça Federal', 'Se há ação contra a pessoa na Justiça Federal, como execução fiscal da União.', 'certidao-justica-federal', 'consulta-pessoa', null, 'Costuma sair em minutos; em algumas regiões, em algumas horas.'],
+            ['protestos', 'Protestos em cartório', 'Se a pessoa tem título protestado nos cartórios de protesto do Brasil.', 'protestos', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
+            ['debitos-federais', 'Débitos com a Receita Federal', 'Se a pessoa tem débito com a Receita Federal ou dívida ativa da União.', 'debitos-federais', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
+            ['processos', 'Processos da pessoa', 'Os processos em que o CPF ou CNPJ aparece, em todo o Brasil, nos tribunais que pesquisam por CPF ou CNPJ.', 'processos', 'consulta-pessoa', null, 'Costuma sair em cerca de meia hora.'],
         ];
 
         return array_map(fn (array $l) => [
@@ -47,7 +61,7 @@ final class DocumentosFicha
                 default => $l[5] !== null ? (float) config('planos.onr.taxas.'.$l[5]) : null,
             },
             // Sem cartório, o preço não leva "+ cartório" em lugar nenhum.
-            'cartorio' => $l[4] !== 'iptu',
+            'cartorio' => ! in_array($l[4], ['iptu', 'consulta-pessoa'], true),
             'disponivel' => $l[3] !== null,
             'prazo' => $l[6],
             'tipos' => $l[4] === 'certidao' ? self::tiposDe($l[0]) : [],
@@ -80,6 +94,56 @@ final class DocumentosFicha
         }
 
         return null;
+    }
+
+    /**
+     * À venda para quem olha agora: a consulta de pessoa só com preço em algum estado. `disponivel` é fixo (rotas e
+     * pedidos já pagos dependem dele); este, não, e é ele que a vitrine e a compra perguntam.
+     */
+    /**
+     * Os tribunais da busca nacional (a consulta de processos), das opções da API: contagem por tipo de pessoa e uma
+     * linha por estado e tribunal. Vazio quando a API não publicou.
+     *
+     * @return array{PF?: int, PJ?: int, linhas?: list<array{uf: string, estado: string, tribunal: string, pf: bool, pj: bool}>}
+     */
+    public static function tribunaisNacional(): array
+    {
+        return (array) app('ficha.consultas_pessoa_tribunais');
+    }
+
+    public static function vende(?array $doc): bool
+    {
+        return $doc !== null && $doc['disponivel'] && ($doc['campos'] !== 'consulta-pessoa' || self::aPartirDe($doc['slug']) !== null);
+    }
+
+    /** @return array<string, array{PF: ?float, PJ: ?float}> preço por estado e tipo, das opções da API (uma leitura por requisição) */
+    public static function precosPessoa(string $slug): array
+    {
+        return (array) (app('ficha.consultas_pessoa')[$slug] ?? []);
+    }
+
+    public static function precoPessoa(string $slug, string $uf, string $tipo): ?float
+    {
+        $v = self::precosPessoa($slug)[strtoupper($uf)][$tipo] ?? null;
+
+        return is_numeric($v) ? round((float) $v, 2) : null;
+    }
+
+    /** O menor preço da consulta de pessoa em qualquer estado e tipo; null = não vende. */
+    public static function aPartirDe(string $slug): ?float
+    {
+        $valores = array_filter(array_merge(...array_map(fn ($u) => array_values((array) $u), array_values(self::precosPessoa($slug)))), 'is_numeric');
+
+        return $valores === [] ? null : round((float) min($valores), 2);
+    }
+
+    /** @return list<string> os estados onde a consulta de pessoa vende para algum tipo, em ordem */
+    public static function ufsPessoa(string $slug): array
+    {
+        $ufs = array_keys(array_filter(self::precosPessoa($slug), fn ($u) => array_filter((array) $u, 'is_numeric') !== []));
+        sort($ufs);
+
+        return array_values(array_map('strval', $ufs));
     }
 
     /** O documento À VENDA de um `ficha_pedidos.produto`; o em breve não se pede. */

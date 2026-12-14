@@ -7,7 +7,6 @@ use App\Services\Arquivos\ArquivoUsuarioService;
 use App\Services\Entitlements\EntitlementService;
 use App\Support\Documento;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -177,36 +176,6 @@ class AdminArmazenamentoService
 
                 $uso[$userId]["{$chave}_bytes"] += $bytes;
                 $uso[$userId]["{$chave}_total"]++;
-            }
-        }
-
-        if ($ids !== []) {
-            $efds = DB::table('efd_importacoes')
-                ->whereIn('user_id', $ids)
-                ->select('user_id')
-                ->selectRaw('COUNT(*) AS total_arquivos')
-                ->selectRaw("COALESCE(SUM(FLOOR(LENGTH(COALESCE(arquivo_base64, '')) * 3 / 4)), 0) AS total_bytes")
-                ->groupBy('user_id')
-                ->get();
-
-            foreach ($efds as $efd) {
-                $userId = (int) $efd->user_id;
-                $uso[$userId]['importacoes_bytes'] += (int) $efd->total_bytes;
-                $uso[$userId]['importacoes_total'] += (int) $efd->total_arquivos;
-            }
-
-            $xmls = DB::table('xml_importacoes')
-                ->whereIn('user_id', $ids)
-                ->select('user_id')
-                ->selectRaw('COUNT(*) AS total_arquivos')
-                ->selectRaw('COALESCE(SUM(tamanho_total_bytes), 0) AS total_bytes')
-                ->groupBy('user_id')
-                ->get();
-
-            foreach ($xmls as $xml) {
-                $userId = (int) $xml->user_id;
-                $uso[$userId]['importacoes_bytes'] += (int) $xml->total_bytes;
-                $uso[$userId]['importacoes_total'] += (int) $xml->total_arquivos;
             }
         }
 

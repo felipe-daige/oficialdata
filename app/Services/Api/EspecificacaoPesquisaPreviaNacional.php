@@ -5,6 +5,7 @@ namespace App\Services\Api;
 use App\Services\Api\Contracts\EspecificacaoRotaPropria;
 use App\Services\Consultas\Cartorio\PesquisaNacional;
 use App\Support\Consultas\MargemOnrResolver;
+use App\Support\RegistroImoveisApresentacao;
 
 /**
  * Pesquisa Prévia NACIONAL pela API pública (05/12/2026): o mesmo CPF ou CNPJ em vários estados num pedido só.
@@ -65,6 +66,7 @@ class EspecificacaoPesquisaPreviaNacional extends EspecificacaoRiDigital impleme
         return [
             'A Pesquisa Prévia de Bens varre um estado por pedido. Esta faz a mesma busca nos estados que você escolher, ou em '
                 .'todos os que têm valor de cartório conhecido, e devolve as matrículas encontradas estado por estado.',
+            RegistroImoveisApresentacao::PRAZO_PREVIA.' Cada estado pode concluir em um momento diferente.',
             'Três passos: `POST /v1/orcamento/pesquisa-previa-nacional` mostra a taxa, o valor de cada estado e o total, sem cobrar; '
                 .'`POST /v1/consultas/pesquisa-previa-nacional` com a `versao` do orçamento faz o pedido e debita uma vez; '
                 .'`GET /v1/consultas/pesquisa-previa-nacional/{pedido}` mostra o andamento e o protocolo de cada estado.',

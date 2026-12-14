@@ -1324,3 +1324,28 @@ as duas**. Não repetir a frase "64 min de silêncio bastam" como se fosse mecan
 
 - 06/12/2026 — SIDEB: reconexão ao Chrome dedicado antes da emissão quando o transporte cai. Teste local cobre perda de conexão e ato anterior pendente. Monitor de autonomia parado desde 23/11; login atual não comprovado.
 - 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.
+- 07/12/2026, 18h59 — Certidão Única do alvo do lote 1268 com login humano por certificado no Chrome
+  `:95` (VNC só para o IP do operador, fechado depois). Origem respondeu `resultado=Positiva`
+  ("débitos vinculados ao documento pesquisado"), sem PDF a baixar; R$ 0. O robô esperava PDF e
+  devolveu `RESULTADO_INDETERMINADO_SEM_REPETICAO`, deixando `ato-a-conferir.json`; conferido à mão
+  e arquivado na pasta do ato. "Ver Débitos" exige procuração (MGP). Sessão das 14h20 caiu antes
+  das 18h54, como o teto de 1 h previa. Corrigido no robô: positiva vira `estado: POSITIVA`.
+- 08/12/2026, 09h10 — Relogin automático no SIDEB pelo e-CNPJ: cópia de teste de
+  `ferramentas/govbr-relogar-certificado.mjs` com entrada `.../EmitirECND`, Chrome `:95` com a
+  sessão caída (sonda `AGUARDANDO_HUMANO`). Certificado escolhido pela política managed, hCaptcha
+  por GridTask do 2Captcha: 2 rodadas, R$ 0,04, ~46 s; sonda seguinte `FORMULARIO_AUTENTICADO`.
+  Sem emissão. Autorizado pelo Felipe.
+- 08/12/2026, 09h37 — Primeira emissão por CPF no SIDEB (caso de cliente do lote 1289, pedido do
+  Felipe), feita à mão no Chrome `:95` com a sessão do relogin automático das 09h10, um clique, R$ 0.
+  Formulário oferece `CNPJ Base` e `CPF` (campo `#cpf`, 11 dígitos). Resultado `Negativa`, PDF
+  original baixado pelo link `BaixarCertidao` (`tipoCertidao=Negativa`). Diferença medida: no PDF de
+  CPF a data sai em dia/mês (`08/12/2026 09:37:19`, igual ao `dataHora` da URL); no de CNPJ (02/11)
+  saía em mês/dia. Suporte a CPF na fonte fica para depois, com essa data conferida.
+- 08/12/2026, 10h22 — Primeira emissão pelo caminho novo (#278 no ar): pedido ao atendente 3018 com a
+  sessão caída; o serviço relogou sozinho (livro `/estado/govbr-manter`, grupo `sefaz-sp`, 2 rodadas,
+  R$ 0,04) e emitiu a negativa do CNPJ da casa em 77 s (nº 2509446744984, sha256 `e32298e1…`). O
+  Laravel recusou o PDF: a data agora sai em dia/mês (`08/12/2026 10:23:23`, igual ao link); em 02/11
+  saía em mês/dia. Leitor passa a aceitar os dois formatos quando casam com o instante do link.
+- 08/12/2026, 14h51 — Primeiro pedido por CPF ao atendente 3018 (release `397ade6b`, CPF do dono)
+  voltou `PEDIDO_INVALIDO` na fronteira, antes de qualquer ato: o registro de pedidos aceitava só 14
+  dígitos. Nada emitido, R$ 0. Conserto: CPF passa na fronteira só para SP.

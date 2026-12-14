@@ -3,7 +3,6 @@
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\Comercial\BonusQualificacaoService;
-use App\Services\Entitlements\EntitlementService;
 use App\Support\AcessoApi;
 use App\Support\Api\FaixaPrecoApi;
 use App\Support\Consultas\PrecoOnr;
@@ -41,27 +40,26 @@ function pedidoDeTrialIntegrador(): array
     return [$dono->fresh(), $admin, $q];
 }
 
-it('aprova o trial de integrador: 15 dias do plano Integrador', function () {
+// 07/12/2026 (Felipe): o Integrador saiu da venda e o teste dele saiu da concessão. Quem já tinha o
+// trial segue com ele até vencer (o leitor de `trial_source` continua aceitando o valor antigo).
+it('o trial de integrador saiu da concessão', function () {
     [$dono, $admin, $q] = pedidoDeTrialIntegrador();
 
-    app(BonusQualificacaoService::class)->concluir($q, $admin, 0, null, TrialOferta::MANUAL_INTEGRADOR);
-    $dono->refresh();
-
-    expect($dono->trial_source)->toBe(TrialOferta::MANUAL_INTEGRADOR)
-        ->and($dono->hasActiveTrial())->toBeTrue()
-        ->and(round($dono->trial_started_at->diffInDays($dono->trial_expires_at)))->toBe(15.0)
-        ->and(app(EntitlementService::class)->planFor($dono)->nome)->toBe('Integrador (trial)')
-        ->and(EscadaPlanos::caps($dono)['categoria'] ?? null)->toBe(SubscriptionPlan::CATEGORIA_INTEGRADOR)
-        ->and(EscadaPlanos::codigo($dono))->toBe('integrador');
+    expect(array_keys(TrialOferta::concessiveis()))->toBe([TrialOferta::MANUAL_COMERCIAL])
+        ->and(fn () => app(BonusQualificacaoService::class)->concluir($q, $admin, 0, null, TrialOferta::MANUAL_INTEGRADOR))
+        ->toThrow(\App\Services\Comercial\BonusQualificacaoRecusado::class)
+        ->and($dono->fresh()->trial_source)->toBeNull();
 });
 
-it('o trial de integrador compra a taxa de cartório e o preço de assinante da API, e abre a porta', function () {
+it('o trial de integrador já concedido segue com a taxa de cartório e o preço de assinante, e abre a porta', function () {
     // CNDT pelo robô próprio, como em produção: o default do código é a revenda.
     config(['consultas.cndt_provider' => 'rpa_cndt']);
     [$dono, $admin, $q] = pedidoDeTrialIntegrador();
     $antes = FaixaPrecoApi::de('cndt', $dono->id);
 
-    app(BonusQualificacaoService::class)->concluir($q, $admin, 0, null, TrialOferta::MANUAL_INTEGRADOR);
+    // Concedido antes de 07/12/2026: gravado direto, como estava no banco.
+    $dono->forceFill(['trial_used' => true, 'trial_started_at' => now(), 'trial_expires_at' => now()->addDays(15),
+        'trial_source' => TrialOferta::MANUAL_INTEGRADOR])->save();
     $dono->refresh();
 
     expect(PrecoOnr::condicao('registradores_certidao', ['canal' => 'api', 'user_id' => $dono->id])['taxa'] ?? null)

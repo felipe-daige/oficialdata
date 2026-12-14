@@ -1,40 +1,12 @@
--- Invariável de identidade OficialData, ESCOPADA POR MOVIMENTO:
+-- Invariável de identidade OficialData:
 --
---   Participante que é APENAS cadastro (nenhuma nota vinculada) e duplica um cliente do mesmo
---   usuário é consolidado no cliente — cliente prevalece. Era o caso da HIDRATOP: a mesma
---   empresa aparecia duas vezes nas telas sem nunca ter movimentado nada.
+--   Participante que duplica um cliente do mesmo usuário é consolidado no cliente — cliente
+--   prevalece. Era o caso da HIDRATOP: a mesma empresa aparecia duas vezes nas telas.
 --
---   Participante COM movimento sobrevive, mesmo duplicando um cliente. Dois clientes do mesmo
---   usuário que negociam entre si aparecem um nas notas do outro, e isso é fato fiscal, não
---   duplicidade de cadastro. Nesses casos `efd_notas` carrega os DOIS vínculos: `participante_id`
---   (lido por todas as superfícies analíticas) e `contraparte_cliente_id` (marca aditiva de que
---   a contraparte também é cliente).
+--   Até 10/12/2026 o participante com nota fiscal vinculada sobrevivia (movimento real). A área
+--   fiscal foi apagada nesse dia, e com ela as tabelas de notas: a regra de movimento saiu.
 --
--- Este script é idempotente: consolida colisões preexistentes e repara notas que perderam o
--- participante_id na primeira versão da invariável (que apagava participante com movimento).
-
-ALTER TABLE efd_notas
-    ADD COLUMN IF NOT EXISTS contraparte_cliente_id BIGINT NULL;
-
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM pg_constraint
-        WHERE conname = 'efd_notas_contraparte_cliente_id_foreign'
-          AND conrelid = 'efd_notas'::regclass
-    ) THEN
-        ALTER TABLE efd_notas
-            ADD CONSTRAINT efd_notas_contraparte_cliente_id_foreign
-            FOREIGN KEY (contraparte_cliente_id)
-            REFERENCES clientes(id)
-            ON DELETE SET NULL;
-    END IF;
-END
-$$;
-
-CREATE INDEX IF NOT EXISTS efd_notas_contraparte_cliente_id_index
-    ON efd_notas (contraparte_cliente_id);
+-- Este script é idempotente: consolida colisões preexistentes.
 
 CREATE OR REPLACE FUNCTION oficialdata_documento_normalizado(valor TEXT)
 RETURNS TEXT
@@ -108,25 +80,6 @@ BEGIN
     END IF;
 
     PERFORM oficialdata_travar_identidade(v_user_cliente, v_doc_cliente);
-
-    -- REGRA DE MOVIMENTO: só consolida (= apaga) participante que é DUPLICATA DE CADASTRO.
-    -- Participante com nota vinculada representa movimento real — dois clientes do mesmo
-    -- usuário que negociam entre si aparecem um nas notas do outro, e isso é legítimo.
-    -- Apagá-lo zerava efd_notas.participante_id e movia o vínculo pra contraparte_cliente_id,
-    -- coluna que NENHUMA superfície analítica lê (BiService::getFichaParticipante e o
-    -- dedupParticipanteSql filtram por participante_id): o movimento sumia das telas de
-    -- participante sem erro nenhum. Nesse caso apenas CARIMBA o vínculo de cliente e mantém
-    -- o participante vivo.
-    IF EXISTS (SELECT 1 FROM efd_notas WHERE participante_id = p_participante_id)
-       OR EXISTS (SELECT 1 FROM xml_notas WHERE emit_participante_id = p_participante_id)
-       OR EXISTS (SELECT 1 FROM xml_notas WHERE dest_participante_id = p_participante_id) THEN
-        UPDATE efd_notas
-           SET contraparte_cliente_id = p_cliente_id
-         WHERE participante_id = p_participante_id
-           AND contraparte_cliente_id IS DISTINCT FROM p_cliente_id;
-
-        RETURN;
-    END IF;
 
     -- Quando os dois alvos foram consultados no mesmo lote, preserva uma linha única e
     -- mescla o JSON; os campos do resultado mais recente vencem.
@@ -369,23 +322,6 @@ BEGIN
            cliente_id = p_cliente_id
      WHERE participante_id = p_participante_id;
 
-    -- Em EFD, cliente_id é o dono da escrituração; a contraparte administrada usa coluna
-    -- própria. Em XML já existem colunas separadas por lado.
-    UPDATE efd_notas
-       SET participante_id = NULL,
-           contraparte_cliente_id = p_cliente_id
-     WHERE participante_id = p_participante_id;
-
-    UPDATE xml_notas
-       SET emit_participante_id = NULL,
-           emit_cliente_id = p_cliente_id
-     WHERE emit_participante_id = p_participante_id;
-
-    UPDATE xml_notas
-       SET dest_participante_id = NULL,
-           dest_cliente_id = p_cliente_id
-     WHERE dest_participante_id = p_participante_id;
-
     -- Pivôs que só aceitam Participante deixam de ser a fonte do alvo. O histórico de
     -- consulta permanece em consulta_resultados.cliente_id.
     DELETE FROM consulta_lote_participantes
@@ -393,36 +329,6 @@ BEGIN
 
     DELETE FROM participantes_grupos_pivot
      WHERE participante_id = p_participante_id;
-
-    UPDATE efd_importacoes AS importacao
-       SET participante_ids = COALESCE((
-           SELECT jsonb_agg(item)
-             FROM jsonb_array_elements(importacao.participante_ids) AS item
-            WHERE item <> to_jsonb(p_participante_id)
-              AND item <> to_jsonb(p_participante_id::TEXT)
-       ), '[]'::jsonb)
-     WHERE jsonb_typeof(importacao.participante_ids) = 'array'
-       AND EXISTS (
-           SELECT 1
-             FROM jsonb_array_elements(importacao.participante_ids) AS item
-            WHERE item = to_jsonb(p_participante_id)
-               OR item = to_jsonb(p_participante_id::TEXT)
-       );
-
-    UPDATE xml_importacoes AS importacao
-       SET participante_ids = COALESCE((
-           SELECT jsonb_agg(item)
-             FROM jsonb_array_elements(importacao.participante_ids) AS item
-            WHERE item <> to_jsonb(p_participante_id)
-              AND item <> to_jsonb(p_participante_id::TEXT)
-       ), '[]'::jsonb)
-     WHERE jsonb_typeof(importacao.participante_ids) = 'array'
-       AND EXISTS (
-           SELECT 1
-             FROM jsonb_array_elements(importacao.participante_ids) AS item
-            WHERE item = to_jsonb(p_participante_id)
-               OR item = to_jsonb(p_participante_id::TEXT)
-       );
 
     -- O número da IM pertence ao CNPJ, não ao registro, e é resolvido UMA vez (caro/estável).
     -- Antes de descartar o participante, preserva a inscrição municipal já resolvida no cliente
@@ -544,43 +450,3 @@ BEGIN
     END LOOP;
 END
 $$;
-
--- ---------------------------------------------------------------------------------------------
--- REPARO: notas cuja contraparte perdeu o participante_id numa consolidação anterior.
---
--- A primeira versão desta invariável apagava TODO participante que duplicasse um cliente,
--- inclusive os que tinham movimento, movendo o vínculo da nota para contraparte_cliente_id.
--- Como nenhuma superfície analítica lê essa coluna, o movimento sumia das telas de participante.
--- Este bloco recria a contraparte a partir do cadastro do cliente e devolve o participante_id,
--- preservando contraparte_cliente_id como marca aditiva. Idempotente.
--- ---------------------------------------------------------------------------------------------
-INSERT INTO participantes (user_id, documento, razao_social, uf, municipio, created_at, updated_at)
-SELECT DISTINCT
-       c.user_id,
-       oficialdata_documento_normalizado(c.documento),
-       c.razao_social,
-       c.uf,
-       c.municipio,
-       NOW(),
-       NOW()
-  FROM efd_notas n
-  JOIN clientes c ON c.id = n.contraparte_cliente_id
- WHERE n.participante_id IS NULL
-   AND oficialdata_documento_normalizado(c.documento) <> ''
-   AND NOT EXISTS (
-       SELECT 1
-         FROM participantes p
-        WHERE p.user_id = c.user_id
-          AND oficialdata_documento_normalizado(p.documento)
-              = oficialdata_documento_normalizado(c.documento)
-   );
-
-UPDATE efd_notas AS n
-   SET participante_id = p.id
-  FROM clientes AS c
-  JOIN participantes AS p
-    ON p.user_id = c.user_id
-   AND oficialdata_documento_normalizado(p.documento)
-       = oficialdata_documento_normalizado(c.documento)
- WHERE n.contraparte_cliente_id = c.id
-   AND n.participante_id IS NULL;

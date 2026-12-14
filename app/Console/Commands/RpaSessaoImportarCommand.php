@@ -76,6 +76,7 @@ class RpaSessaoImportarCommand extends Command
         }
 
         $this->info('Sessão importada e CONFERIDA contra o portal.');
+        app(\App\Services\Rpa\OnrSessaoAviso::class)->voltou();
         $this->line('Vence em: '.($r['sessao']['expiraEm'] ?? '?').' (janela rolante de 4 h)');
         $this->line('A batida `rpa:sessao-manter` roda a cada 90 min e mantém viva sem novo login.');
 

@@ -22,7 +22,7 @@ final class PrecosVitrine
      * Posso alugar?: `base` é o inquilino pessoa física; com fiador soma `fiador` e a matrícula do imóvel
      * dele (`ufs`). Só aparece com o portão da vitrine aberto para quem olha.
      *
-     * @return array<string, array{base: float, fiador?: float, ufs: array<string, array{taxa: float, busca: float}>}> slug => preço
+     * @return array<string, array{base: float, fiador?: float, extra?: float, ufs: array<string, array{taxa: float, busca: float}>}> slug => preço
      */
     public static function todos(): array
     {
@@ -33,7 +33,14 @@ final class PrecosVitrine
             'pronto-para-anunciar' => ['base' => (float) config('relatorios.imovel.precos.anunciar'), 'ufs' => $matricula],
             'imoveis-da-pessoa' => ['base' => (float) config('relatorios.bens.precos.base'), 'ufs' => self::buscaPorUf()],
         ] + (ProdutosFicha::possoAlugar() ? ['posso-alugar' => ['base' => (float) config('relatorios.inquilino.precos.PF'),
-            'fiador' => (float) config('relatorios.inquilino.precos.fiador'), 'ufs' => $matricula]] : []);
+            'fiador' => (float) config('relatorios.inquilino.precos.fiador'), 'ufs' => $matricula]] : [])
+            // Kit da escritura: o cartório é o da certidão de inteiro teor; `extra` por vendedor a mais.
+            + (ProdutosFicha::kitEscritura() ? ['kit-da-escritura' => ['base' => (float) config('relatorios.imovel.precos.escritura'),
+                'extra' => (float) config('relatorios.imovel.precos.vendedor_extra'), 'ufs' => self::cartorioPorUf('certidao')]] : [])
+            // Vigia: a matrícula do início e a da véspera, então o cartório vai em dobro na estimativa.
+            + (ProdutosFicha::vigia() ? ['vigia-ate-a-escritura' => ['base' => (float) config('relatorios.imovel.precos.vigia'),
+                'extra' => (float) config('relatorios.imovel.precos.vigia_vendedor_extra'),
+                'ufs' => array_map(fn (array $u) => array_map(fn ($v) => round((float) $v * 2, 2), $u), $matricula)]] : []);
     }
 
     /**
@@ -45,7 +52,7 @@ final class PrecosVitrine
      */
     public static function documento(array $doc): array
     {
-        if ($doc['campos'] === 'pessoa') {
+        if (in_array($doc['campos'], ['pessoa', 'nacional'], true)) {
             $ufs = [];
             foreach ((array) config('rpa.onr.cobertura_por_uf', []) as $uf => $dados) {
                 if (($v = (float) ($dados['valor'] ?? 0)) > 0) {
@@ -56,9 +63,13 @@ final class PrecosVitrine
 
             return ['base' => (float) $doc['taxa'], 'execucao' => 0.0, 'ufs' => $ufs];
         }
+        // Consulta de pessoa: sem cartório; o menor preço em qualquer estado, das opções da API.
+        if ($doc['campos'] === 'consulta-pessoa') {
+            return ['base' => DocumentosFicha::aPartirDe($doc['slug']) ?? 0.0, 'execucao' => 0.0, 'ufs' => []];
+        }
         // Certidão por tipo e pesquisa qualificada: sem execução (como a tela da OficialData) e o cartório só na
         // cotação do robô. IPTU: preço fechado, sem cartório.
-        if (in_array($doc['campos'], ['certidao', 'qualificada', 'iptu'], true)) {
+        if (in_array($doc['campos'], ['certidao', 'qualificada', 'iptu', 'monitor', 'eprotocolo'], true)) {
             return ['base' => (float) $doc['taxa'], 'execucao' => 0.0, 'ufs' => []];
         }
 

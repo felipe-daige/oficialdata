@@ -3,8 +3,10 @@
      comercial (`reports.proposta-comercial`, com `$parte`). Dados de `GuiaApisPdf::dados()`. --}}
 @php
     // Mesmas funções nas duas casas do corpo: o guia sozinho e a Parte 2 da proposta comercial.
-    $reais = fn ($valor) => 'R$ '.number_format((float) $valor, 2, ',', '.');
-    $reaisCurto = fn ($valor) => fmod((float) $valor, 1.0) === 0.0 ? 'R$ '.number_format((float) $valor, 0, ',', '.') : $reais($valor);
+    // Espaço inseparável: o dompdf quebrava "desde R$" numa linha e "4,90" na outra (08/12/2026).
+    $reais = fn ($valor) => "R\$\u{00A0}".number_format((float) $valor, 2, ',', '.');
+    $desde = fn ($valor) => "desde\u{00A0}".$reais($valor);
+    $reaisCurto = fn ($valor) => fmod((float) $valor, 1.0) === 0.0 ? "R\$\u{00A0}".number_format((float) $valor, 0, ',', '.') : $reais($valor);
     $temCadeia = isset($servicos['registradores_cadeia_dominial']);
     $ufsAtendidas = count(array_filter($cobertura, fn ($c) => $c['previa'] !== null || $c['matricula'] !== null || $c['certidao'] !== null));
     // Placa do órgão sem logo (multi-origem: Fazendas estaduais, prefeituras): iniciais do nome.
@@ -23,7 +25,7 @@
 
     <h2 class="g-h2">De onde vêm os dados</h2>
     <div class="g-regua"></div>
-    <p class="g-p">Cada consulta vai direto ao órgão responsável. Estes são os {{ count($orgaos) }} órgãos e tribunais atendidos hoje pela API.</p>
+    <p class="g-p">Cada consulta vai direto ao órgão responsável: {{ count($orgaos) }} órgãos e tribunais, além de {{ $prefeituras }} prefeituras.</p>
     <table class="a-origens">
         @foreach(array_chunk($orgaos, 10) as $linha)
             <tr>
@@ -60,70 +62,92 @@
     </div>
 
     @if($comPrecos)
-    {{-- Preço e contratação. --}}
+    {{-- Preço por uso: página própria da tabela regressiva (Felipe, 08/12/2026). Sem mensalidade;
+         a seção "Como contratar" saiu: repetia a regra e sobrava sozinha numa página. --}}
     <div class="g-secao" style="page-break-before:always;">
-        <h2 class="g-h2" id="guia-precos">Quanto custa</h2>
+        <h2 class="g-h2" id="guia-volume">Desconto por volume</h2>
         <div class="g-regua"></div>
-        <p class="g-p">Cada consulta tem um preço fixo por pedido. No registro de imóveis, o preço é a taxa do serviço mais o emolumento do cartório.</p>
+        <p class="g-p">Preço por uso, sem mensalidade: a equipe libera a API na sua conta e você paga só o que usar, com saldo pré-pago. Quanto mais a conta usa no mês, menor o preço do que passa de cada faixa. A contagem soma toda a conta, recomeça no dia 1º e o que já foi cobrado não muda de preço.</p>
 
+        @php
+            $dc = $volumeConsultas['divisas'];
+            $escalonadas = array_values(array_filter($faixas, fn ($f) => $f['atacado'] < $f['avulso'] - 0.004));
+            $fixas = array_values(array_filter($faixas, fn ($f) => $f['atacado'] >= $f['avulso'] - 0.004));
+        @endphp
         <table class="g-taxas a-faixas">
             <thead><tr>
-                <th style="width:46%;"><div class="p" style="font-size:10.5pt;">Preço por consulta</div><div class="m">a maioria das APIs está na primeira linha</div></th>
-                <th style="width:18%;"><div class="p">Avulso</div><div class="m">sem mensalidade</div></th>
-                <th class="ofer" style="width:18%;"><div class="p">Integrador</div><div class="m">{{ $reaisCurto($integrador['mensal']) }} por mês</div></th>
+                <th style="width:34%;"><div class="p" style="font-size:10.5pt;">Consultas pela API</div><div class="m">chamadas no mês</div></th>
+                <th style="width:16%;"><div class="p">Padrão</div><div class="m">1 a {{ number_format($dc['padrao'], 0, ',', '.') }}</div></th>
+                <th style="width:16%;"><div class="p">Volume</div><div class="m">{{ number_format($dc['padrao'] + 1, 0, ',', '.') }} a {{ number_format($dc['volume'], 0, ',', '.') }}</div></th>
+                <th class="ofer" style="width:16%;"><div class="p">Atacado</div><div class="m">a partir de {{ number_format($dc['volume'] + 1, 0, ',', '.') }}</div></th>
                 <th style="width:18%;"><div class="p" style="font-size:10.5pt;">APIs</div><div class="m">neste preço</div></th>
             </tr></thead>
             <tbody>
-                @foreach($faixas as $faixa)
+                @foreach($escalonadas as $faixa)
                     <tr>
-                        <td><span class="semi">{{ $loop->first ? 'Preço padrão' : 'Preço próprio' }}</span>@if(! $loop->first)<div class="d">{{ implode(', ', array_slice($faixa['nomes'], 0, 2)) }}{{ count($faixa['nomes']) > 2 ? ' e mais '.(count($faixa['nomes']) - 2) : '' }}</div>@endif</td>
+                        <td><span class="semi">Consultas de {{ $reais($faixa['avulso']) }}</span></td>
                         <td>{{ $reais($faixa['avulso']) }}</td>
-                        <td class="ofer">{{ $reais($faixa['assinante']) }}</td>
+                        <td>{{ $reais($faixa['volume']) }}</td>
+                        <td class="ofer">{{ $reais($faixa['atacado']) }}</td>
                         <td class="qt">{{ $faixa['total'] }}</td>
                     </tr>
                 @endforeach
-                {{-- Só o que paga emolumento: a área do imóvel também tem a certidão de IPTU (preço fixo,
-                     já contada na faixa acima), e com ela o "desde" saía R$ 0,33 para o cartório (30/11/2026). --}}
-                @php $cart = array_filter($secoes['imoveis_registro']['apis'] ?? [], fn ($a) => $a['emolumento']); @endphp
-                @if($cart !== [])
-                    <tr>
-                        <td><span class="semi">Registro de imóveis</span><div class="d">taxa do serviço, mais o emolumento do cartório</div></td>
-                        <td>desde {{ $reais(min(array_column($cart, 'avulso'))) }}</td>
-                        <td class="ofer">desde {{ $reais(min(array_filter(array_column($cart, 'assinante'), 'is_numeric'))) }}</td>
-                        <td class="qt">{{ count($cart) }}</td>
-                    </tr>
-                @endif
+                {{-- O registro de imóveis sai da tabela de baixo, por tipo de serviço (08/12/2026): a linha
+                     "desde" aqui repetia o mesmo preço e empurrava a página. --}}
             </tbody>
         </table>
 
-        <table class="g-fixo" style="margin-top:10px;"><tr>
-            <td style="background-color:#eef6f1; border-right:8px solid #ffffff;">
-                <div class="t" style="color:#165b3a;">O que é fixo</div>
-                O preço de cada consulta, a taxa de cartório e a mensalidade do Integrador. Os valores deste guia são exatos.
-            </td>
-            <td style="background-color:#fdf5e6;">
-                <div class="t" style="color:#9a5b00;">O que varia</div>
-                Só o emolumento do registro de imóveis: cada cartório cobra o seu, pela tabela do estado. O orçamento mostra o valor exato.
-            </td>
-        </tr></table>
-        <p class="g-nota">Os pedidos usam saldo pré-pago; a mensalidade do Integrador não vira saldo. Contas com plano da plataforma ou acordo próprio veem a sua condição no orçamento.</p>
+        @php $dv = $volume['divisas']; @endphp
+        <table class="g-taxas a-faixas" style="margin-top:10px;">
+            <thead><tr>
+                <th style="width:34%;"><div class="p" style="font-size:10.5pt;">Taxa de cartório, por tipo</div><div class="m">atos no mês, plataforma e API somadas</div></th>
+                <th style="width:16%;"><div class="p">Padrão</div><div class="m">1 a {{ $dv['padrao'] }}</div></th>
+                <th style="width:16%;"><div class="p">Volume</div><div class="m">{{ $dv['padrao'] + 1 }} a {{ $dv['volume'] }}</div></th>
+                <th class="ofer" style="width:16%;"><div class="p">Atacado</div><div class="m">a partir de {{ $dv['volume'] + 1 }}</div></th>
+                <th style="width:18%;"><div class="p" style="font-size:10.5pt;">Mais</div><div class="m">por pedido</div></th>
+            </tr></thead>
+            <tbody>
+                @foreach($volume['linhas'] as $linha)
+                    <tr>
+                        <td><span class="semi">{{ $linha['nome'] }}</span>@if($linha['resumo'] !== '')<div class="d">{{ $linha['resumo'] }}</div>@endif</td>
+                        <td>{{ $reais($linha['padrao']) }}</td>
+                        <td>{{ $reais($linha['volume']) }}</td>
+                        <td class="ofer">{{ $reais($linha['atacado']) }}</td>
+                        <td class="qt">emolumento</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
 
-        <div style="page-break-inside:avoid;">
-        <h2 class="g-h2" style="margin-top:14px;">Como contratar</h2>
-        <div class="g-regua"></div>
-        <table class="g-opcoes"><tr>
-            <td style="border-right:8px solid #ffffff;">
-                <div class="t">Avulso</div>
-                <div class="v">Sem mensalidade</div>
-                <div class="x">Paga o preço avulso de cada consulta. A equipe libera a API na sua conta e você recarrega o saldo quando precisar.</div>
-            </td>
-            <td class="dest">
-                <div class="t">Integrador</div>
-                <div class="v">{{ $reaisCurto($integrador['mensal']) }} por mês</div>
-                <div class="x">Preço reduzido em todas as consultas e taxa de cartório até {{ $integrador['desconto_minimo'] }}% menor. Compensa para quem consulta todo dia.</div>
-            </td>
-        </tr></table>
-        </div>
+        {{-- Exemplos lado a lado e "fixo / varia" numa linha: a página inteira cabe numa folha. --}}
+        <table class="g-taxas a-exemplos" style="margin-top:10px;">
+            <thead><tr>
+                <th style="width:22%;"><div class="p" style="font-size:10.5pt;">Quanto sai no mês</div><div class="m">matrículas, só a taxa</div></th>
+                <th style="width:14%;"><div class="p">Total</div></th>
+                <th style="width:13%; border-right:8px solid #ffffff;"><div class="p">Média</div></th>
+                <th style="width:24%;"><div class="p" style="font-size:10.5pt;">&nbsp;</div><div class="m">consultas de {{ $reais($volumeConsultas['base_033']['padrao']) }}</div></th>
+                <th style="width:14%;"><div class="p">Total</div></th>
+                <th style="width:13%;"><div class="p">Média</div></th>
+            </tr></thead>
+            <tbody>
+                @foreach($exemplosVolume['cartorio'] as $k => $cart)
+                    @php $cons = $exemplosVolume['consultas'][$k]; @endphp
+                    <tr>
+                        <td>{{ $cart['rotulo'] }}</td>
+                        <td>{{ $reais($cart['total']) }}</td>
+                        <td style="border-right:8px solid #ffffff;">{{ $reais($cart['media']) }}</td>
+                        <td>{{ $cons['rotulo'] }}</td>
+                        <td>{{ $reais($cons['total']) }}</td>
+                        <td>{{ $reais($cons['media']) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+
+        <p class="g-nota" style="margin-top:10px;"><b style="color:#165b3a;">O que é fixo:</b> o preço de cada consulta e a taxa de cartório em cada faixa; os valores deste guia são exatos. <b style="color:#9a5b00;">O que varia:</b> só o emolumento do registro de imóveis, que cada cartório cobra pela tabela do estado; o orçamento mostra o valor exato e a faixa da conta. Plano da plataforma ou acordo próprio também aparecem no orçamento.</p>
+        @if($fixas !== [])
+            <p class="g-nota"><b>Fora das faixas, com preço fixo:</b> @foreach($fixas as $f){{ implode(', ', $f['nomes']) }}, {{ $reais($f['avulso']) }} por consulta{{ $loop->last ? '.' : '; ' }}@endforeach</p>
+        @endif
     </div>
     @endif
 
@@ -131,7 +155,7 @@
     <div class="g-secao" style="page-break-before:always;">
         <h2 class="g-h2" id="guia-catalogo">Todas as consultas</h2>
         <div class="g-regua"></div>
-        <p class="g-p">Por área e por órgão. Embaixo de cada consulta, o endereço dela na API: <span class="g-code">POST /v1/consultas/</span> seguido do código cinza.@if($comPrecos) O preço comum da área vem no topo; a consulta só mostra preço quando é diferente: primeiro o avulso e, em verde, o do Integrador.@endif</p>
+        <p class="g-p">Por área e por órgão. Embaixo de cada consulta, o endereço dela na API: <span class="g-code">POST /v1/consultas/</span> seguido do código cinza.@if($comPrecos) O preço comum da área vem no topo; a consulta só mostra preço quando é diferente: primeiro o da faixa Padrão e, em verde, o do Atacado.@endif</p>
         <p class="g-nota" style="margin:-2px 0 10px;">Na documentação, as consultas abertas mais recentemente aparecem como beta: funcionam em produção, com cobrança normal, e podem ganhar campos novos na resposta.</p>
 
         <table class="a-mapa" style="margin-bottom:18px;">
@@ -160,9 +184,9 @@
                     <td class="c">{{ count($secao['apis']) }} {{ $plural(count($secao['apis']), 'consulta', 'consultas') }}, {{ count($secao['grupos']) }} {{ $plural(count($secao['grupos']), 'origem', 'origens') }}</td>
                 </tr></table>
                 @if($comPrecos && $secao['padrao'])
-                    <div class="a-area-preco">Preço de cada consulta: <span class="v">{{ $reais($secao['padrao']['avulso']) }}</span> avulso, <span class="i">{{ $reais($secao['padrao']['assinante']) }}</span> no Integrador{{ $foraDoPadrao ? '; a consulta com preço próprio mostra o dela' : '' }}.</div>
+                    <div class="a-area-preco">Preço de cada consulta: <span class="v">{{ $reais($secao['padrao']['avulso']) }}</span> na faixa Padrão, <span class="i">{{ $reais($secao['padrao']['atacado']) }}</span> no Atacado{{ $foraDoPadrao ? '; a consulta com preço próprio mostra o dela' : '' }}.</div>
                 @elseif($comPrecos && $cart)
-                    <div class="a-area-preco">Taxa do serviço, <span class="v">avulso</span> e <span class="i">no Integrador</span>, mais o emolumento do cartório, que varia por cartório e estado.</div>
+                    <div class="a-area-preco">Taxa do serviço, da faixa <span class="v">Padrão</span> ao <span class="i">Atacado</span>, mais o emolumento do cartório, que varia por cartório e estado.</div>
                 @endif
                 <table class="a-cat">
                     @foreach($inteira ? $secao['grupos'] : array_slice($secao['grupos'], 0, 1) as $g)

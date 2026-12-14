@@ -31,8 +31,6 @@ class AdminUsuariosService
             ->selectRaw(
                 'users.*,
              (select count(*) from consulta_lotes cl where cl.user_id = users.id) as qtd_consultas,
-             ((select count(*) from efd_importacoes ei where ei.user_id = users.id)
-              + (select count(*) from xml_importacoes xi where xi.user_id = users.id)) as qtd_importacoes,
              (select max(last_activity) from sessions se where se.user_id = users.id) as ultima_atividade_ts,
              (select sp.nome from account_subscriptions s join subscription_plans sp on sp.id = s.subscription_plan_id
                 where s.user_id = users.id and s.status = \'ativa\' limit 1) as plano_nome,
@@ -139,14 +137,12 @@ class AdminUsuariosService
     }
 
     /**
-     * @return array{qtd_consultas:int,qtd_importacoes:int,creditos_consumidos:float,total_pago:float}
+     * @return array{qtd_consultas:int,creditos_consumidos:float,total_pago:float}
      */
     public function kpis(int $userId): array
     {
         return [
             'qtd_consultas' => DB::table('consulta_lotes')->where('user_id', $userId)->count(),
-            'qtd_importacoes' => DB::table('efd_importacoes')->where('user_id', $userId)->count()
-                + DB::table('xml_importacoes')->where('user_id', $userId)->count(),
             'creditos_consumidos' => abs((float) DB::table('credit_transactions')->where('user_id', $userId)->where('amount', '<', 0)->sum('amount')),
             'total_pago' => (float) DB::table('mercado_pago_payments')->where('user_id', $userId)->where('status', 'approved')->sum('valor'),
         ];
@@ -186,14 +182,6 @@ class AdminUsuariosService
         $desde30 = now()->subDays(30)->toDateTimeString();
 
         $consultasPorStatus = $this->contagemPorStatus('consulta_lotes', $userId);
-        $importacoesPorStatus = $this->somarContagens(
-            $this->contagemPorStatus('efd_importacoes', $userId),
-            $this->contagemPorStatus('xml_importacoes', $userId),
-        );
-        $clearancePorStatus = $this->somarContagens(
-            $this->contagemPorStatus('nfe_consultas', $userId),
-            $this->contagemPorStatus('cte_consultas', $userId),
-        );
 
         $ultimaCompra = DB::table('mercado_pago_payments')
             ->where('user_id', $userId)
@@ -242,15 +230,7 @@ class AdminUsuariosService
                 'participantes_total' => DB::table('participantes')->where('user_id', $userId)->count(),
                 'monitoramentos_ativos' => DB::table('monitoramento_assinaturas')->where('user_id', $userId)->where('status', 'ativo')->count(),
                 'consultas_30d' => $this->contarDesde('consulta_lotes', $userId, $desde30),
-                'importacoes_30d' => $this->contarDesde('efd_importacoes', $userId, $desde30)
-                    + $this->contarDesde('xml_importacoes', $userId, $desde30),
-                'clearance_30d' => $this->contarDesde('nfe_consultas', $userId, $desde30)
-                    + $this->contarDesde('cte_consultas', $userId, $desde30),
                 'consultas_por_status' => $consultasPorStatus,
-                'importacoes_por_status' => $importacoesPorStatus,
-                'clearance_por_status' => $clearancePorStatus,
-                'efd_notas' => DB::table('efd_notas')->where('user_id', $userId)->count(),
-                'xml_notas' => DB::table('xml_notas')->where('user_id', $userId)->count(),
             ],
         ];
     }
@@ -265,10 +245,6 @@ class AdminUsuariosService
         $lim = max(1, min(200, $limit));
         $sql = "
             SELECT 'consulta' AS tipo, created_at AS data, ('Consulta de '||total_participantes||' CNPJ(s)') AS titulo, status AS detalhe FROM consulta_lotes WHERE user_id = :u
-            UNION ALL
-            SELECT 'importacao_efd', created_at, ('Importação EFD '||coalesce(tipo_efd,'')), status FROM efd_importacoes WHERE user_id = :u
-            UNION ALL
-            SELECT 'importacao_xml', created_at, 'Importação XML', status FROM xml_importacoes WHERE user_id = :u
             UNION ALL
             SELECT 'credito', created_at, (type||' '||amount::text), coalesce(description,'') FROM credit_transactions WHERE user_id = :u
             UNION ALL
@@ -322,25 +298,6 @@ class AdminUsuariosService
             ->where('user_id', $userId)
             ->where('created_at', '>=', $desde)
             ->count();
-    }
-
-    /**
-     * @param  array<string, int>  ...$contagens
-     * @return array<string, int>
-     */
-    private function somarContagens(array ...$contagens): array
-    {
-        $resultado = [];
-
-        foreach ($contagens as $grupo) {
-            foreach ($grupo as $status => $total) {
-                $resultado[$status] = ($resultado[$status] ?? 0) + (int) $total;
-            }
-        }
-
-        ksort($resultado);
-
-        return $resultado;
     }
 
     /** Status do bônus de qualificação da conta, para a ficha do usuário. */

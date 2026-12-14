@@ -126,3 +126,7 @@ separado da prova funcional20h52. Ledger de21h44 e arquivos anteriores permanece
 ## 03/11,22h40 — consolidação sem novo ato
 
 Escopo concluído: dois CNPJs negativos, original HTML/PDF derivado, equivalência negativa e recuperação API privada; sem repetir emissão. Capacidade/outros desfechos e abertura conjunta pendentes. Gates fechados.
+
+- 09/12/2026, ~09h — Emissão pelo caminho completo (provider com `pedido_id` e `responsavel_api_id`
+  como o job injeta, CNPJ da casa), release `16d4fcf8b59bb709`: negativa em 19 s, válida até
+  08/01/2027, PDF arquivado pelo responsável. R$ 0.

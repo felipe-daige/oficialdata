@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\ConsultaLote;
 use App\Services\Api\DocumentosApi;
+use App\Services\Api\DocumentosPessoaApi;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Support\Api\RespostaApi;
+use App\Support\Reports\MarcaPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class DocumentosApiController extends Controller
 {
-    public function __construct(private DocumentosApi $documentos) {}
+    public function __construct(private DocumentosApi $documentos, private DocumentosPessoaApi $pessoa) {}
 
     public function orcar(Request $request, string $doc): JsonResponse
     {
@@ -33,7 +35,10 @@ class DocumentosApiController extends Controller
         $dados = $this->validar($request, $doc, false);
 
         try {
-            return RespostaApi::sucessoSemCobranca([$this->documentos->orcar($this->conta(), $doc, $dados)], $request);
+            $orcamento = DocumentosPessoaApi::ehPessoa($doc)
+                ? $this->pessoa->orcar($this->conta(), $doc, $dados) : $this->documentos->orcar($this->conta(), $doc, $dados);
+
+            return RespostaApi::sucessoSemCobranca([$orcamento], $request);
         } catch (RuntimeException $e) {
             return RespostaApi::erroTransporte(422, 'Orçamento recusado.', [$e->getMessage()], $request);
         }
@@ -45,15 +50,68 @@ class DocumentosApiController extends Controller
             return $negado;
         }
         $dados = $this->validar($request, $doc, true);
+        $conta = $this->conta();
+        if (isset($dados['marca']) && ! in_array((int) $conta->id, (array) config('api.relatorios.marca_ficha', []), true)) {
+            return RespostaApi::erroTransporte(422, 'Marca não liberada.', ['Esta conta não pode pedir o documento com esta marca.'], $request);
+        }
 
         try {
-            $lote = $this->documentos->pedir($this->conta(), $doc, $dados, (string) $dados['referencia'], (float) $dados['emolumento_max']);
+            // Consulta de pessoa: sem cartório, `emolumento_max` é opcional e ignorado.
+            $lote = DocumentosPessoaApi::ehPessoa($doc)
+                ? $this->pessoa->pedir($conta, $doc, $dados, (string) $dados['referencia'])
+                : $this->documentos->pedir($conta, $doc, $dados, (string) $dados['referencia'], (float) $dados['emolumento_max']);
         } catch (RuntimeException $e) {
             return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
         }
 
         return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [$this->projetar($lote)],
             billable: false, price: 0.0, request: $request), $request);
+    }
+
+    /** Pesquisa prévia no Brasil inteiro: o preço sai na hora, como o da prévia de um estado. */
+    public function orcarNacional(Request $request): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarNacional($request, false);
+
+        try {
+            return RespostaApi::sucessoSemCobranca([$this->documentos->orcarNacional($this->conta(), $dados)], $request);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Orçamento recusado.', [$e->getMessage()], $request);
+        }
+    }
+
+    public function pedirNacional(Request $request): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarNacional($request, true);
+
+        try {
+            $lote = $this->documentos->pedirNacional($this->conta(), $dados, (string) $dados['referencia'], (float) $dados['emolumento_max']);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
+        }
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [$this->projetar($lote)],
+            billable: false, price: 0.0, request: $request), $request);
+    }
+
+    /** @return array<string, mixed> */
+    private function validarNacional(Request $request, bool $pedido): array
+    {
+        $comum = $pedido ? ['referencia' => ['required', 'string', 'max:28', 'regex:/^[A-Za-z0-9._-]+$/'], 'emolumento_max' => ['required', 'numeric', 'min:0']] : [];
+
+        return $request->validate($comum + [
+            'documento' => ['required', 'string', 'max:20'],
+            'nome' => ['nullable', 'string', 'max:200'],
+            'finalidade' => ['required', 'string', 'max:2000'],
+            'ufs' => ['required', 'array', 'min:1', 'max:27'],
+            'ufs.*' => ['string', 'size:2'],
+        ]);
     }
 
     public function acompanhar(Request $request, string $protocolo): JsonResponse
@@ -184,6 +242,123 @@ class DocumentosApiController extends Controller
     }
 
     /** Pesquisa qualificada (F4): abre a cotação dos cartórios, R$ 0. */
+    public function cotarMonitor(Request $request): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarMonitor($request, false);
+
+        try {
+            $p = $this->documentos->cotarMonitor($this->conta(), $dados);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Cotação recusada.', [$e->getMessage()], $request);
+        }
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Cotação aberta.', data: [['cotacao' => $p->id, 'status' => 'cotando']],
+            billable: false, price: 0.0, request: $request), $request);
+    }
+
+    public function pedirMonitor(Request $request): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarMonitor($request, true);
+
+        try {
+            $r = $this->documentos->pedirMonitor($this->conta(), $dados, (string) $dados['referencia'], (float) $dados['emolumento_max'],
+                isset($dados['cotacao']) ? (int) $dados['cotacao'] : null);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
+        }
+        $data = $r['lote'] !== null ? $this->projetar($r['lote']) : ['protocolo' => null, 'referencia' => $dados['referencia'], 'status' => 'cotando'];
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [$data], billable: false, price: 0.0, request: $request), $request);
+    }
+
+    /** @return array<string, mixed> */
+    private function validarMonitor(Request $request, bool $pedido): array
+    {
+        $comum = $pedido ? ['referencia' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'], 'emolumento_max' => ['required', 'numeric', 'min:0'],
+            'cotacao' => ['nullable', 'integer', 'min:1']] : [];
+
+        return $request->validate($comum + [
+            'uf' => ['required', 'string', 'size:2'],
+            'municipio' => ['required', 'string', 'max:100'],
+            'cartorio' => ['required', 'integer', 'min:1'],
+            'matricula' => ['required', 'string', 'max:20'],
+            'solicitante' => ['nullable', 'array'],
+            'solicitante.documento' => ['nullable', 'string', 'max:20'],
+            'solicitante.nome' => ['nullable', 'string', 'max:200'],
+        ]);
+    }
+
+    public function cotarEProtocolo(Request $request): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarEProtocolo($request, false);
+
+        try {
+            $p = $this->documentos->cotarEProtocolo($this->conta(), $dados);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Cotação recusada.', [$e->getMessage()], $request);
+        }
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Cotação aberta.', data: [['cotacao' => $p->id, 'status' => 'cotando']],
+            billable: false, price: 0.0, request: $request), $request);
+    }
+
+    public function pedirEProtocolo(Request $request): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validarEProtocolo($request, true);
+
+        try {
+            $r = $this->documentos->pedirEProtocolo($this->conta(), $dados, (string) $dados['referencia'], (float) $dados['emolumento_max'],
+                isset($dados['cotacao']) ? (int) $dados['cotacao'] : null);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
+        }
+        $data = $r['lote'] !== null ? $this->projetar($r['lote']) : ['protocolo' => null, 'referencia' => $dados['referencia'], 'status' => 'cotando'];
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [$data], billable: false, price: 0.0, request: $request), $request);
+    }
+
+    /** @return array<string, mixed> */
+    private function validarEProtocolo(Request $request, bool $pedido): array
+    {
+        $comum = $pedido ? ['referencia' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'], 'emolumento_max' => ['required', 'numeric', 'min:0'],
+            'cotacao' => ['nullable', 'integer', 'min:1']] : [];
+
+        return $request->validate($comum + [
+            'uf' => ['required', 'string', 'size:2'],
+            'municipio' => ['required', 'string', 'max:120'],
+            'cartorio' => ['required', 'integer', 'min:1'],
+            'servico' => ['required', 'string', 'max:2'],
+            'tipo_documento' => ['required', 'string', 'max:3'],
+            'data_titulo' => ['required', 'string', 'max:10'],
+            'livro' => ['nullable', 'string', 'max:20'],
+            'folhas' => ['nullable', 'string', 'max:20'],
+            'titulo' => ['required', 'uuid'],
+            'outorgantes' => ['nullable', 'array', 'max:20'],
+            'outorgantes.*.documento' => ['required', 'string', 'max:20'],
+            'outorgantes.*.nome' => ['required', 'string', 'max:150'],
+            'outorgados' => ['nullable', 'array', 'max:20'],
+            'outorgados.*.documento' => ['required', 'string', 'max:20'],
+            'outorgados.*.nome' => ['required', 'string', 'max:150'],
+            'tabeliao' => ['nullable', 'array'],
+            'tabeliao.*' => ['nullable', 'string', 'max:100'],
+            'solicitante' => ['nullable', 'array'],
+            'solicitante.documento' => ['nullable', 'string', 'max:20'],
+            'solicitante.nome' => ['nullable', 'string', 'max:200'],
+        ]);
+    }
+
     public function cotarQualificada(Request $request): JsonResponse
     {
         if (($negado = $this->porta($request)) !== null) {
@@ -267,12 +442,18 @@ class DocumentosApiController extends Controller
             'motivo' => $s['motivo'],
             // Sem débito do lado de cá: é quanto o parceiro devolve ao cliente dele.
             'devolvido' => $s['devolvido'],
+            // A parte do devolvido que é cartório (volta inteira, sem a proporção do desconto do plano); nula quando não se separa.
+            'devolvido_cartorio' => $s['devolvido_cartorio'] ?? null,
             'preco' => $s['preco'],
             'em_conferencia' => $s['em_conferencia'],
             'prazo' => $s['prazo'],
             'documento_url' => $s['status'] === 'pronto' ? "/v1/documentos/{$lote->id}/arquivo" : null,
             // Cadeia dominial orçada: o valor que o cliente do parceiro aprova.
             'orcamento' => $s['orcamento'] ?? null,
+            // Monitor registral: o protocolo, o período e, no fim, o motivo (`ocorrencia` ou `prazo`).
+            'monitor' => $s['monitor'] ?? null,
+            // e-Protocolo: o protocolo no cartório e a situação (`andamento`, `exigencia`, `pagamento`, `devolvido`, `registrado`, `cancelado`).
+            'protocolo_cartorio' => $s['protocolo'] ?? null,
         ];
     }
 
@@ -291,6 +472,26 @@ class DocumentosApiController extends Controller
     private function validar(Request $request, string $doc, bool $pedido): array
     {
         $comum = $pedido ? ['referencia' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'], 'emolumento_max' => ['required', 'numeric', 'min:0']] : [];
+        if (DocumentosPessoaApi::ehPessoa($doc)) {
+            // Consultas avulsas de pessoa (11/12/2026): o nascimento é pedido só quando a fonte do CPF exige (o orçamento diz).
+            // Sem cartório: `emolumento_max` é opcional; `preco_cotado` é o total do orçamento que o parceiro cobrou.
+            // `marca: ficha`: o PDF do lote sai com a marca da Ficha do Imóvel e o número do pedido dela.
+            if ($pedido) {
+                $comum = [
+                    'emolumento_max' => ['nullable', 'numeric', 'min:0'],
+                    'preco_cotado' => ['nullable', 'numeric', 'min:0', 'max:10000'],
+                    'marca' => ['sometimes', Rule::in([MarcaPdf::FICHA])],
+                ] + $comum;
+            }
+
+            return $request->validate($comum + [
+                'documento' => ['required', 'string', 'max:20'],
+                'nome' => ['required', 'string', 'min:3', 'max:200'],
+                // Processos é a busca nacional: o estado não muda nada.
+                'uf' => [$doc === DocumentosPessoaApi::NACIONAL ? 'nullable' : 'required', Rule::in(ComposicaoEssencial::UFS)],
+                'nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+            ]);
+        }
         if ($doc === 'certidao-iptu') {
             // A cidade é uma da lista de `/v1/relatorios/opcoes` (`cidades_iptu`); o proprietário vai junto porque
             // algumas prefeituras só acham o imóvel pelo par inscrição + CPF ou CNPJ do dono.

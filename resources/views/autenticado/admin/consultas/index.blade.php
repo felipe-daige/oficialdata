@@ -11,7 +11,8 @@
             'nao_encontrado', 'indeterminado', 'sem_emissao' => ['#1d4ed8', '#eff6ff'],
             // A chamada deu certo, mas nem todas as partes (TRFs) emitiram — ver `partes` na linha.
             'parcial' => ['#b45309', '#fffbeb'],
-            'em_emissao' => ['var(--ui-tint-amber-text)', 'var(--ui-tint-amber-bg)'],
+            'em_emissao', 'em_orcamento' => ['var(--ui-tint-amber-text)', 'var(--ui-tint-amber-bg)'],
+            'cancelado' => ['#1d4ed8', '#eff6ff'],
             'erro_participante' => ['#b45309', '#fffbeb'],
             'retry' => ['#b45309', '#fffbeb'],
             'fatal' => ['#dc2626', '#fef2f2'],
@@ -20,6 +21,9 @@
     };
     $_rotulo = [
         'em_emissao' => 'Aguardando emissão',
+        // Cadeia dominial antes da emissão: orçamento do cartório, aprovação ou pagamento (detalhe na linha).
+        'em_orcamento' => 'Em orçamento',
+        'cancelado' => 'cancelado',
         'sucesso' => 'sucesso',
         'nao_encontrado' => 'nada consta',
         'indeterminado' => 'indeterminado',

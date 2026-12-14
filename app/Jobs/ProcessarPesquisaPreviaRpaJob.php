@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\PesquisaPreviaPedido;
+use App\Services\Consultas\Cartorio\EsperaCaixaOnr;
 use App\Services\Rpa\PesquisaPreviaService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -48,6 +49,21 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
     private const ESPERA_MINUTOS = 10;
 
     public function __construct(public int $pedidoId) {}
+
+    /** Prévia esperando crédito além do prazo: encerra sem tocar o portal e avisa. `true` se encerrou. */
+    public static function encerrarSeVencida(PesquisaPreviaPedido $pedido): bool
+    {
+        if (now()->lt(EsperaCaixaOnr::venceEmPrevia($pedido))) {
+            return false;
+        }
+        $ilegivel = (((array) ($pedido->erro ?? []))['codigo'] ?? null) === 'SALDO_ILEGIVEL';
+        $motivo = $ilegivel ? 'a sessão do ONR não voltou a tempo' : 'o crédito do ONR não cobriu o emolumento a tempo';
+        if (app(PesquisaPreviaService::class)->encerrar($pedido, $ilegivel ? 'SALDO_ILEGIVEL' : 'SEM_SALDO', ucfirst($motivo).'.')) {
+            app(EsperaCaixaOnr::class)->avisarPreviaDevolvida($pedido, $motivo);
+        }
+
+        return true;
+    }
 
     /** @return list<object> */
     public function middleware(): array
@@ -171,6 +187,23 @@ class ProcessarPesquisaPreviaRpaJob implements ShouldQueue
     {
         $pedido->increment('tentativas');
         $pedido->update(['erro' => ['codigo' => $codigo, 'mensagem' => $motivo]]);
+
+        // Sem crédito NOSSO no ONR (EsperaCaixaOnr, 11/12/2026): espera até o prazo, com aviso ao admin,
+        // em vez de parar calada depois de 8 voltas. Vencida, encerra sem tocar o portal (devolução pela
+        // entrega tardia ou pelo relatório).
+        // Saldo ilegível (sessão do ONR caída) espera do mesmo jeito, mas sem aviso de recarga: quem avisa
+        // a queda é o `rpa:sessao-manter` (OnrSessaoAviso).
+        if (in_array($codigo, ['SEM_SALDO', 'SALDO_ILEGIVEL'], true) && EsperaCaixaOnr::horas() > 0) {
+            if (self::encerrarSeVencida($pedido)) {
+                return;
+            }
+            if ($codigo === 'SEM_SALDO' && (int) $pedido->tentativas === 1) {
+                app(EsperaCaixaOnr::class)->avisarEntrada();
+            }
+            self::dispatch($pedido->id)->onQueue('rpa')->delay(now()->addMinutes(EsperaCaixaOnr::RETENTAR_MINUTOS));
+
+            return;
+        }
 
         if ($pedido->tentativas >= self::TENTATIVAS_MAX) {
             Log::warning('Pesquisa Prévia parada: esperou demais para poder protocolar', [

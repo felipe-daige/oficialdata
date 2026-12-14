@@ -3,7 +3,7 @@
     <a href="{{ route('app.consulta.nova') }}" data-link>Voltar ao catálogo</a>
     <h1>Certidão de cadeia dominial <span style="display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:13px;font-weight:600;line-height:22px;background-color:var(--ui-tint-action-bg);color:var(--ui-tint-action-text);border:1px solid var(--ui-tint-action-border)">Beta</span></h1>
     <p>A sequência de proprietários do imóvel, certificada pelo cartório. O pedido é gratuito: o cartório informa o valor, em geral em até 3 dias úteis, e você aprova antes de qualquer cobrança.</p>
-    <p class="tjgo-muted">Depois da aprovação pagamos o cartório e a certidão sai em até {{ \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::PRAZO_DIAS_UTEIS }} dias úteis. Se o cartório não oferecer este tipo, o pedido é encerrado sem cobrança.</p>
+    <p class="tjgo-muted">Depois da aprovação pagamos o cartório e a certidão sai em até {{ \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::PRAZO_DIAS_UTEIS }} dias úteis após o pagamento. Fins de semana e feriados sem expediente ficam fora da contagem. Se o cartório não oferecer este tipo, o pedido é encerrado sem cobrança.</p>
     @if(session('status'))<div class="tjgo-box" role="status">{{ session('status') }}</div>@endif
     @if($errors->any())<div class="tjgo-box" role="alert" style="border-color:var(--ui-tint-red-text)">{{ $errors->first() }}</div>@endif
     @if($podeAgir)

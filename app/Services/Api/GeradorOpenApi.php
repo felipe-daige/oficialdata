@@ -4,6 +4,7 @@ namespace App\Services\Api;
 
 use App\Services\Api\Contracts\EspecificacaoApi;
 use App\Support\Marca;
+use App\Support\RegistroImoveisApresentacao;
 
 /**
  * OpenAPI 3.1 gerado do {@see CatalogoApisProprias} — nunca escrito à mão.
@@ -261,14 +262,13 @@ class GeradorOpenApi
         // Leitura da matrícula por IA (docs/plataforma/api/leitura-matricula.md): opcional, à parte,
         // sobre o PDF já entregue. Preço lido do config para a doc nunca divergir da cobrança.
         $avulso = number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.');
-        $assinante = number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.');
         $paths['/v1/consultas/{protocolo}/leitura'] = [
             'post' => [
                 'tags' => ['Token'],
                 'summary' => 'Ler a matrícula com IA (opcional, cobra à parte)',
                 'description' => 'Lê o PDF de Visualização de Matrícula ou Certidão de Inteiro Teor JÁ entregue pelo '
                     .'protocolo e devolve imóvel, dono atual, cadeia de donos, ônus e alertas em JSON. Não fala com o '
-                    ."cartório de novo. Cobra R\$ {$avulso} por documento (R\$ {$assinante} no plano Integrador); pedir "
+                    ."cartório de novo. Cobra R\$ {$avulso} por documento, preço fixo; pedir "
                     .'de novo o mesmo documento devolve a mesma leitura sem cobrar. Sem corpo.'
                     ."\n\nResponde `202` e leva de 15 a 75 s: acompanhe pelo GET no mesmo endereço. Documento ilegível "
                     .'(`611`) ou falha nossa (`615`) devolvem o valor ao saldo. A leitura é automatizada e não '
@@ -361,8 +361,11 @@ class GeradorOpenApi
     {
         $limites = $spec->limites();
 
-        $descricao = ['🔴 **Este endpoint COBRA.** Responde `202` com protocolo; o resultado sai em '
-            .'`GET /v1/consultas/{protocolo}`.'];
+        $chave = $spec->chaveFonte();
+        $descricao = $chave !== null && RegistroImoveisApresentacao::fonte($chave)
+            ? $spec->descricao()
+            : ['🔴 **Este endpoint COBRA.** Responde `202` com protocolo; o resultado sai em '
+                .'`GET /v1/consultas/{protocolo}`.'];
 
         if (($limites['latencia_p50_s'] ?? null) !== null) {
             $descricao[] = 'Latência medida: p50 '.$limites['latencia_p50_s'].'s'
@@ -629,6 +632,17 @@ class GeradorOpenApi
                             'motivo' => ['type' => ['string', 'null'], 'enum' => [...JustificativaOrcamento::MOTIVOS, null]],
                             'justificativa' => ['type' => ['string', 'null'], 'description' => 'Texto para exibição. Integre pelo slug motivo, pois o texto pode evoluir.'],
                             'piso_minimo_aplicado' => ['type' => 'boolean', 'description' => 'O mínimo do canal elevou o preço ou foi cobrado na parte de serviço ao custo. A cota coberta remove esse piso.'],
+                        ],
+                    ],
+                    'volume_mensal' => [
+                        'type' => ['object', 'null'],
+                        'description' => 'Desconto por volume no mês: quantos pedidos pagos a conta já fez neste mês (contados desde o dia 1º, horário de Brasília), em qual faixa está o próximo e em que número começa a faixa seguinte. O preço acima já é o da faixa. null quando a consulta tem preço fixo, fora das faixas. Fotografia: orçar não conta.',
+                        'required' => ['contador', 'no_mes', 'faixa', 'proxima_faixa_em'],
+                        'properties' => [
+                            'contador' => ['type' => 'string', 'enum' => ['cartorio', 'consultas'], 'description' => 'cartorio = atos de cartório (plataforma e API somadas); consultas = chamadas das demais APIs.'],
+                            'no_mes' => ['type' => 'integer', 'minimum' => 0],
+                            'faixa' => ['type' => 'string', 'enum' => ['padrao', 'volume', 'atacado']],
+                            'proxima_faixa_em' => ['type' => ['integer', 'null'], 'description' => 'Número do pedido em que a faixa seguinte começa; null na faixa Atacado.'],
                         ],
                     ],
                     'cota' => [

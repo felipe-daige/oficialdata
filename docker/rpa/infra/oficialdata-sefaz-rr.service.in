@@ -1,0 +1,17 @@
+[Unit]
+Description=CND RR propria - OCR 2Captcha autonomo com teto mensal (aberta 09/12/2026)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+# RPA_SEFAZ_RR_OCR_CHAVE (chave do 2Captcha) vem do arquivo root:600, nunca da linha de comando.
+EnvironmentFile=/etc/oficialdata-sefaz-rr.env
+ExecStart=/usr/bin/docker exec -u www-data -e DISPLAY=:99 -e RPA_ESTADUAIS_UFS=RR -e RPA_ESTADUAIS_PORTA=3025 -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-rr-api/atendente -e RPA_SEFAZ_RR_ATOS_DIR=/estado/sefaz-rr-api/atos -e RPA_SEFAZ_RR_EMITIR=true -e RPA_SEFAZ_RR_AUTONOMO=1 -e RPA_SEFAZ_RR_TETO_USD_MES=3 -e RPA_SEFAZ_RR_OCR_CHAVE -e RPA_ESTADUAIS_REVISAO=@REVISAO@ oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/servidor.mjs
+ExecStop=/usr/bin/docker exec -u www-data -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-rr-api/atendente oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/parar.mjs
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=150
+
+[Install]
+WantedBy=multi-user.target

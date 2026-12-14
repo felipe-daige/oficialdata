@@ -234,3 +234,25 @@ it('a tela lista o monitoramento com o andamento', function () {
     $this->actingAs($u)->getJson('/app/consultas/monitor-registral/cartorios/sc')->assertOk()->assertJsonPath('uf', 'SC');
     $this->actingAs($u)->getJson('/app/consultas/monitor-registral/cartorios/ac')->assertStatus(422);
 });
+
+// Falta de crédito NOSSO no ONR (Felipe, 11/12/2026): o envio espera, a varredura não devolve, e a retomada
+// envia quando o crédito volta (EsperaCaixaOnr).
+it('sem crédito nosso no ONR o envio espera e a retomada envia quando o crédito volta', function () {
+    $robo = mrRobo(['riMrPedido' => ['estado' => 'PROTOCOLADO', 'protocolo' => 'MR0012345']]);
+    $u = mrDono();
+    $p = mrCotado($u);
+    app(M::class)->confirmar($p, $u, $p->correlacao['versao']);
+    app()->instance(CaixaOnr::class, Mockery::mock(CaixaOnr::class, ['motivoSemCaixa' => 'sem caixa']));
+    app(MonitorRegistralRobo::class)->enviar($p->fresh());
+
+    expect($robo->chamadas['riMrPedido'])->toHaveCount(0)->and($p->fresh()->estado)->toBe(M::ENVIANDO)
+        ->and(\App\Services\Consultas\Cartorio\EsperaCaixaOnr::aguardando($p->fresh()))->toBeTrue()->and(mrDevolvido($u))->toBe(0.0);
+    $this->travel(40)->minutes();
+    $this->artisan('onr:conferir-monitores')->assertSuccessful();
+    Queue::assertNotPushed(AndarMonitorRegistralJob::class, fn ($j) => $j->passo === 'reconciliar');
+
+    app()->instance(CaixaOnr::class, Mockery::mock(CaixaOnr::class, ['motivoSemCaixa' => null]));
+    app(\App\Jobs\RetomarPedidoOnrJob::class, ['pedidoId' => $p->id])->handle(app(\App\Services\Consultas\Cartorio\EsperaCaixaOnr::class),
+        app(CaixaOnr::class), app(\App\Services\Consultas\CertidaoPedidoService::class));
+    expect($robo->chamadas['riMrPedido'])->toHaveCount(1)->and($p->fresh()->estado)->toBe(M::ATIVO)->and(mrDevolvido($u))->toBe(0.0);
+});

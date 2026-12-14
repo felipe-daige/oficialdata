@@ -40,6 +40,16 @@ Resultado: tela (`fontes_publicas_liberadas`) e API `avcb-imovel-sp` abertas (PR
 | 1305 | RUA ALFREDO PUJOL, 930, São Paulo | `200`, `SUCESSO`: AVCB 830671, AVCB Vigente, Residencial (A - 1) | R$ 0 (cota da conta); captcha R$ 0,01 |
 | 1306 | RUA QUE NAO EXISTE XYZ, 1, São Paulo | `601`, `billable: false`: logradouro não localizado, valor devolvido | R$ 0 |
 
+## 2026-12-07: licença por faixa pelo endpoint, depois do deploy (d4ff9334)
+
+`POST /v1/consultas/avcb-imovel-sp` com a conta da casa (conta 1), token temporário só com o escopo
+`consultas:avcb-imovel-sp` (id 66), apagado ao fim. Sem token: `401`. Caso real da conta 165: a busca
+exata por 1086 responde "Nenhum registro" no Via Fácil.
+
+| Protocolo | Endereço | Desfecho | Cobrança |
+|---|---|---|---|
+| 1325 | AVENIDA DOUTOR LINO DE MORAES LEME, 1086, São Paulo | `200`, `SUCESSO`: AVCB 769422, AVCB Vigente, Serviço profissional (D - 1), endereço 1082 complemento 1090; mensagem "Licença registrada no nº 1082 (complemento: 1090), que abrange o nº 1086." | R$ 0 (cota da conta); captcha R$ 0,03 (3 tentativas de OCR) |
+
 ## Novas medições
 
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência

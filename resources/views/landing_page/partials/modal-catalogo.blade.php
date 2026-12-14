@@ -14,12 +14,14 @@
      em qual delas está o que ele procura. Aqui a mesma lista filtra: cada fonte aparece uma vez
      e declara quais documentos aceita — o que também tira 41 cartões duplicados do HTML.
 
-     Parâmetros: $id, $fontes (catálogo completo), $totalPj, $totalPf. --}}
+     Parâmetros: $id, $fontes (catálogo completo), $totalPj, $totalPf e $semPreco (opcional; a
+     home usa true desde 09/12/2026: preço avulso de fonte pública assusta quem ainda não assinou). --}}
+@php($semPreco = $semPreco ?? false)
 <dialog id="{{ $id }}" class="od-cat-modal" aria-labelledby="{{ $id }}-titulo">
     <header class="od-cat-modal__head">
         <div>
             <h2 id="{{ $id }}-titulo">Consultas disponíveis no catálogo</h2>
-            <p>Fontes oficiais que a plataforma consulta por você, com preço por consulta.</p>
+            <p>Fontes oficiais que a plataforma consulta por você{{ $semPreco ? '.' : ', com preço por consulta.' }}</p>
         </div>
         <button type="button" class="od-cat-modal__close" data-fechar="{{ $id }}" aria-label="Fechar">&times;</button>
     </header>
@@ -31,11 +33,17 @@
         'fontes' => $fontes,
         'totalPj' => $totalPj,
         'totalPf' => $totalPf,
+        'semPreco' => $semPreco,
     ])
 
     <footer class="od-cat-modal__foot">
-        Preço por consulta, cobrado do saldo. Clicar em qualquer fonte leva ao cadastro, 
-        a consulta paga acontece dentro da plataforma, com comprovante arquivado.
+        @if($semPreco)
+            <strong>Nos planos, as consultas do dia são de graça, inclusive certidões.</strong>
+            <span class="od-cat-modal__foot-resto">Cartórios e fontes de terceiros têm preço próprio, informado antes da consulta. Clicar em qualquer fonte leva ao cadastro.</span>
+        @else
+            Preço por consulta, cobrado do saldo. Clicar em qualquer fonte leva ao cadastro, 
+            a consulta paga acontece dentro da plataforma, com comprovante arquivado.
+        @endif
     </footer>
 </dialog>
 
@@ -80,9 +88,21 @@
         border: 0; background: transparent; font-size: 1.75rem; line-height: 1;
         color: #6b7280; cursor: pointer; padding: 0 .25rem;
     }
+    .od-cat-modal__foot strong { font-weight: 600; }
     .od-cat-modal__foot {
         padding: .9rem 1.5rem; border-top: 1px solid #e5e7eb;
         font-size: 0.875rem; color: #6b7280; background: #f9fafb; border-radius: 0 0 14px 14px;
+    }
+
+    /* Celular: o catálogo é a lista. Cabeçalho e rodapé encolhem para a lista ter espaço. */
+    @media (max-width: 620px) {
+        .od-cat-modal { max-height: 92vh; }
+        .od-cat-modal__head { padding: 1rem; }
+        .od-cat-modal__head p { display: none; }
+        .od-cat-modal .od-cat-tools { padding: .75rem 1rem; }
+        .od-cat-modal .od-cat-vitrine__lista { padding: 1rem; }
+        .od-cat-modal__foot { padding: .6rem 1rem; font-size: 13px; }
+        .od-cat-modal__foot-resto { display: none; }
     }
 
     /* ── Tema escuro ──
@@ -114,7 +134,12 @@
     [data-theme="dark"] .od-cat-modal .od-cat-card:hover,
     [data-theme="dark"] .od-cat-modal .od-cat-card:focus-visible { border-color: var(--ui-action); box-shadow: none; }
     [data-theme="dark"] .od-cat-modal .od-cat-card__preco { color: #a9cdf7; }
+    [data-theme="dark"] .od-cat-modal .od-cat-card__nome { color: var(--ui-text); }
+    [data-theme="dark"] .od-cat-modal .od-cat-card__docs { color: var(--ui-text-soft); }
+    [data-theme="dark"] .od-cat-modal .od-cat-card__marca,
+    [data-theme="dark"] .od-cat-modal .od-cat-card__rodape { border-color: var(--ui-border); }
     [data-theme="dark"] .od-cat-modal .od-cat-card p,
+    [data-theme="dark"] .od-cat-modal .od-cat-card__categoria,
     [data-theme="dark"] .od-cat-modal .od-cat-contador,
     [data-theme="dark"] .od-cat-modal .od-cat-vazio { color: var(--ui-text-muted); }
     [data-theme="dark"] .od-cat-modal .od-cat-card__tag--alerta { background: #3a2e1a; color: #f1d18b; }
@@ -165,7 +190,7 @@
                 var abrir = evento.target.closest('[data-abrir="modal-catalogo"]');
                 if (abrir) {
                     evento.preventDefault();
-                    atual.abrir(abrir.dataset.filtro || '');
+                    atual.abrir(abrir.dataset.catAbrirAssunto || abrir.dataset.filtro || '');
                     return;
                 }
 

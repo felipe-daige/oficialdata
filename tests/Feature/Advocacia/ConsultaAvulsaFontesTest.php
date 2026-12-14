@@ -1019,25 +1019,12 @@ it('painel de consulta é o mesmo destino nas duas personas, sem seção CONTENC
     }
 });
 
-it('visão advogado esconde a seção FISCAL e contador a mostra', function () {
-    // Desde 26/11/2026 a seção é um bloco de grupos (`sidebar__block`), não mais <details>: a visão
-    // decide se ela NASCE escondida (`hidden`). Antes testava o `open` do <details>.
-    $tagFiscal = function (string $html): string {
-        $pos = strpos($html, 'data-visao-secao="fiscal"');
-        expect($pos)->not->toBeFalse();
-        $ini = strrpos(substr($html, 0, $pos), '<div');
-
-        return substr($html, $ini, strpos($html, '>', $pos) - $ini + 1);
-    };
-
-    $advogado = User::factory()->create(['persona' => 'advogado']);
-    $html = $this->actingAs($advogado)->get('/app/consultas')->assertOk()->getContent();
-    expect($tagFiscal($html))->toMatch('/\shidden[\s>]/');
-
-    $contador = User::factory()->create(['persona' => 'contador']);
-    $html = $this->actingAs($contador)->get('/app/consultas')->assertOk()->getContent();
-    expect($tagFiscal($html))->not->toMatch('/\shidden[\s>]/');
-});
+it('omite a área fiscal da navegação nas três visões', function ($visao) {
+    $user = User::factory()->create(['dashboard_prefs' => ['visao' => $visao]]);
+    $this->actingAs($user)->get('/app/consultas')->assertOk()
+        ->assertDontSee('data-visao-secao="fiscal"', false)
+        ->assertDontSee('href="/app/notas"', false);
+})->with(['contador', 'advogado', 'imobiliaria']);
 
 it('showLote de avulso CONCLUIDO com fontes falhas nao estoura 500 (regressao lote 260)', function () {
     // Bug real de prod: modal de retry renderizava server-side com $lote->plano->nome (null em

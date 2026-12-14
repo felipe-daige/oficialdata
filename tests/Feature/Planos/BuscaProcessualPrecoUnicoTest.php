@@ -67,13 +67,13 @@ function contaBuscaUnica(string $codigo): App\Models\User
     return $user->fresh();
 }
 
-function parceiroBuscaUnica(): App\Models\User
+function topoBuscaUnica(): App\Models\User
 {
     $user = contaBuscaUnica('free');
     (new Database\Seeders\PlanoPersonalizadoSeeder)->run();
     $user->subscription()->update([
         'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', 'personalizado')->value('id'),
-        'acordo_personalizado' => json_encode(App\Support\Consultas\AcordoComercial::condicoesDaOferta('parceiro_brasil_salomao')),
+        'acordo_personalizado' => json_encode(App\Support\Consultas\AcordoComercial::condicoesDaOferta('empresarial')),
     ]);
 
     return $user->fresh();
@@ -98,19 +98,20 @@ test('gratuito tem piso de R$ 1,00 por busca, não por tribunal', function () {
         ->and(precoBuscaUnica($free, TRIBUNAIS_BUSCA_UNICA)['total'])->toBe(1.25);
 });
 
-test('comercial fica no piso de custo da busca', function () {
-    expect(precoBuscaUnica(contaBuscaUnica('corporativo'), array_slice(TRIBUNAIS_BUSCA_UNICA, 0, 3))['total'])->toBe(0.33);
+test('comercial paga o excedente da cota diária uma vez pela busca, não por tribunal', function () {
+    // Cota diária (08/12/2026): busca fora da cota = R$ 0,50, acima do piso de custo (antes R$ 0,33).
+    expect(precoBuscaUnica(contaBuscaUnica('corporativo'), array_slice(TRIBUNAIS_BUSCA_UNICA, 0, 3))['total'])->toBe(0.5);
 });
 
 test('topo paga uma margem por busca, não uma por tribunal', function () {
-    $topo = parceiroBuscaUnica();
+    $topo = topoBuscaUnica();
 
     expect(precoBuscaUnica($topo, array_slice(TRIBUNAIS_BUSCA_UNICA, 0, 3))['total'])->toBe(0.33)
         ->and(precoBuscaUnica($topo, TRIBUNAIS_BUSCA_UNICA)['total'])->toBe(0.48);
 });
 
 test('o rateio fecha no total e nenhum tribunal sai de graça', function () {
-    foreach ([contaBuscaUnica('free'), contaBuscaUnica('corporativo'), parceiroBuscaUnica()] as $user) {
+    foreach ([contaBuscaUnica('free'), contaBuscaUnica('corporativo'), topoBuscaUnica()] as $user) {
         foreach ([['tjsp_esaj_primeiro_grau'], array_slice(TRIBUNAIS_BUSCA_UNICA, 0, 3), TRIBUNAIS_BUSCA_UNICA] as $chaves) {
             $r = precoBuscaUnica($user, $chaves);
 

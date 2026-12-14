@@ -77,7 +77,8 @@ it('a documentação do portal mantém referência guia e contratos dentro do lo
     $this->get('https://api.oficialdata.com.br/documentacao')->assertOk()
         ->assertSee('href="https://api.oficialdata.com.br/documentacao/guia"', false)
         ->assertSee('href="https://api.oficialdata.com.br/documentacao/visualizacao-matricula"', false)
-        ->assertSee('Assinante');
+        // Desde 07/12/2026 o índice mostra a escada de volume (Padrão e Atacado), não o assinante.
+        ->assertSee('Atacado')->assertDontSee('Assinante');
     $this->get('https://api.oficialdata.com.br/documentacao/nao-existe')->assertNotFound();
     // Documentação pública e API Bearer continuam independentes da sessão do painel.
     $this->get('https://api.oficialdata.com.br/docs')->assertOk()->assertDontSee('portal-sidebar', false);
@@ -419,7 +420,8 @@ it('header do portal mostra saldo e cota do dono e avatar do membro', function (
     $header = $xpath->query('//header[@data-layout-header]')->item(0);
     expect($header)->not->toBeNull();
     $texto = $header->textContent;
-    expect($texto)->toContain('123,45')->toContain('Plano Trial')->toContain('320/320');
+    // O trial empresta o Escritório desde 09/12/2026: 75 consultas por dia.
+    expect($texto)->toContain('123,45')->toContain('Plano Trial')->toContain('75/75');
     expect($xpath->query('.//*[contains(@class,"avatar-usuario")]', $header)->item(0)->textContent)->toBe('MS');
     expect($xpath->query('.//a[contains(@class,"topbar__recarregar")]', $header)->length)->toBe(0);
 });
@@ -470,14 +472,17 @@ it('chamadas contam somente pedidos da conta e conciliam estornos no total e na 
  * `cndt.md` dizia "aberta desde 16/10" e o código seguia `somenteAdmin()`. A regra testada não era
  * sobre a CNDT: é que a página de catálogo de uma API SEM porta ao cliente não publica os exemplos
  * executáveis (`data-aba-codigo="node"`), porque exemplo de chamada que devolve 404 é convite ao
- * erro. O exemplo passou para `cnd-estadual-sp`, uma das quinze UFs de gate fechado; e a CNDT entra
+ * erro. O exemplo passou para `cnd-estadual-ma` (SP abriu em 08/12/2026; desde 09/12 o teste fecha o gate do MA na própria configuração); e a CNDT entra
  * pelo lado oposto, provando que a página de uma API ABERTA publica os exemplos.
  */
 it('filtros inválidos não provocam consulta externa e o portal não publica exemplo de porta fechada', function () {
+    // Exemplo de porta fechada: fecha o gate do MA só aqui (MA abriu em 09/12/2026), sem depender do config.
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff((array) config('advocacia.fontes_publicas_liberadas'), ['cnd_estadual_direta_ma'])));
+    app()->forgetInstance(\App\Services\Api\CatalogoApisProprias::class);
     $dono = donoPortalApi();
     $this->actingAs($dono)->getJson('https://api.oficialdata.com.br/chamadas?protocolo=errado')->assertUnprocessable();
 
-    $this->get('https://api.oficialdata.com.br/documentacao/cnd-estadual-sp')->assertOk()
+    $this->get('https://api.oficialdata.com.br/documentacao/cnd-estadual-ma')->assertOk()
         ->assertDontSee('data-aba-codigo="node"', false);
     $this->get('https://api.oficialdata.com.br/documentacao/cndt')->assertOk()
         ->assertSee('data-aba-codigo="node"', false);

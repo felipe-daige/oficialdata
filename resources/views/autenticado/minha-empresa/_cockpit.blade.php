@@ -41,7 +41,6 @@
         ],
         ['label' => 'Histórico', 'href' => '/app/minha-empresa/historico', 'icon' => 'history'],
     ];
-    $acoes[] = ['label' => 'Score de Risco', 'href' => '/app/score-risco?cliente_id='.$empresa->id, 'icon' => 'chart'];
     if ($ultimaConsulta) {
         $acoes[] = [
             'label' => 'Baixar Dossiê',
@@ -79,9 +78,9 @@
             'sub' => 'Disponível para consultas',
         ],
         [
-            'label' => 'Base Fiscal',
+            'label' => 'Participantes',
             'valor' => number_format($totalParticipantes, 0, ',', '.'),
-            'sub' => number_format($totalNotas, 0, ',', '.').' notas registradas',
+            'sub' => 'na sua carteira',
         ],
     ];
 @endphp

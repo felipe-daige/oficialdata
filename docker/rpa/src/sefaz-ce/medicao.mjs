@@ -5,9 +5,15 @@ const ORIGEM = new URL(ENTRADA_CE).origin;
 export const CONSULTA_CE = ORIGEM + '/certidaonegativa/consultar';
 const PDF = ORIGEM + '/certidaonegativa/consultarPdf';
 const CAMPOS_PDF = ['tipoDevedor', 'codigoDevedor', 'numCertificado', 'devedor', 'dataRetorno', 'hora', 'razaoSocial', 'dataRetornoValidade'];
+function cnpjValidoCe(cnpj) {
+  if (!/^\d{14}$/.test(cnpj) || /^(\d)\1{13}$/.test(cnpj)) return false;
+  const dv = n => { let s = 0, p = n - 7;for (let i = 0; i < n; i++) { s += Number(cnpj[i]) * p--;if (p < 2) p = 9; } const r = s % 11;return r < 2 ? 0 : 11 - r; };
+  return dv(12) === Number(cnpj[12]) && dv(13) === Number(cnpj[13]);
+}
+/** Piloto de 2 CNPJs até 09/12/2026; desde então qualquer CNPJ numérico válido (só CNPJ: tipoDevedor=2). */
 export function planoCe(documento) {
   const doc = String(documento ?? '').replace(/[.\/-]/g, '');
-  if (!['63112970000107', '44230464000160'].includes(doc)) throw Error('ALVO_CE_NAO_AUTORIZADO');
+  if (!cnpjValidoCe(doc)) throw Error('ALVO_CE_NAO_AUTORIZADO');
   return { uf: 'CE', documento: doc, maximo_posts: 1, maximo_downloads: 1, solver_pago: false, gate_aberto: false };
 }
 export function conferirPedidoCe(corpo, plano) {

@@ -99,7 +99,7 @@ class SaldoOnr
                 ->orWhere(fn ($q) => $q
                     ->where('estado', PesquisaPreviaPedido::ENFILEIRADO)
                     ->where('id', '<', $pedido->id)
-                    ->whereRaw("coalesce(erro->>'codigo', '') <> 'SEM_SALDO'")))
+                    ->whereRaw("coalesce(erro->>'codigo', '') not in ('SEM_SALDO', 'SALDO_ILEGIVEL')")))
             ->sum('valor_orcado');
     }
 

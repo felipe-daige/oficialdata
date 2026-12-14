@@ -46,6 +46,10 @@ class ConferirQualificadasCommand extends Command
                     return;
                 }
                 if (($c['qualif_fase'] ?? '') === 'preparacao') {
+                    // Esperando crédito nosso no ONR não é envio perdido: quem cuida é `onr:retomar-espera-caixa`.
+                    if (\App\Services\Consultas\Cartorio\EsperaCaixaOnr::aguardando($p)) {
+                        return;
+                    }
                     if (Carbon::parse($c['confirmado_em'])->lte(now()->subMinutes(self::ENVIO_PERDIDO_MIN))) {
                         $robo->envioPerdido($p);
                     }

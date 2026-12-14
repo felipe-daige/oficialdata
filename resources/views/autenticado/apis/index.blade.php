@@ -265,7 +265,7 @@
                                     </p>
                                     <p class="text-sm text-gray-500 leading-tight mt-0.5">
                                             @if ($d['previsto'] !== null)
-                                                {{ "previsto · assinante R$\u{00A0}".number_format($d['previsto']['assinante'], 2, ',', '.').($d['previsto']['emolumento'] ? ' + emolumento' : '').' · ' }}
+                                                {{ 'previsto'.($d['previsto']['escada'] !== null ? " · até R$\u{00A0}".number_format($d['previsto']['atacado'], 2, ',', '.').' por volume' : '').($d['previsto']['emolumento'] ? ' + emolumento' : '').' · ' }}
                                             @elseif ($d['precoDesde'])
                                                 a partir de ·
                                             @endif

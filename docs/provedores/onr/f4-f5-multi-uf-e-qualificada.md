@@ -346,6 +346,15 @@ inexistente). Sistema: `onr:conferir-qualificadas` lê a situação 1 h depois d
 mudança; "Disponível" e "Sem ocorrências" encerram. Ler a resposta de cada cartório segue com a equipe até o primeiro pedido real
 mostrar a tela de "Visualizar Resposta".
 
+### API pública (08/12/2026)
+
+Aberta junto com a tela (`consultas.registradores.qualificada.habilitado` e não `somente_admin`): `POST /v1/orcamento/pesquisa-qualificada`
+(`cpf_cnpj`, `imovel_uf`, `imovel_municipio`, `cartorios`), `POST /v1/consultas/pesquisa-qualificada` (`pedido` + `versao`) e
+`GET /v1/consultas/pesquisa-qualificada/{pedido}`. A cotação nasce `correlacao.canal = api`, com preço do canal API e o canal no
+`qualif_escopo` (a cotação da tela não volta ao orçamento da API); o lote do pedido é `api`. Status: `cotando`, `cotada`, `vencida`,
+`enviando`, `aguardando` (situação da listagem) e `respondida` (`disponivel` ou `sem_ocorrencias`). A resposta de cada cartório
+continua com a equipe, como na tela.
+
 ### O maquinário que já existe para copiar (não reinventar)
 
 | Peça | Onde | O que resolve |

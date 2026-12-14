@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ConsentLog;
 use App\Models\FichaPedido;
 use App\Models\MercadoPagoPayment;
 use App\Models\User;
@@ -102,16 +103,19 @@ it('depois de 5 tentativas erradas, nem a senha certa entra por um tempo', funct
 });
 
 it('criar conta guarda a senha, não entra antes de confirmar o e-mail e manda o link', function () {
-    $r = $this->get($this->h.'/criar-conta')->assertOk()->assertSee('name="nome"', false)->assertSee('type="password"', false)->assertSee('name="aceite_termos"', false);
+    // Uma senha só, com Mostrar, e o aceite numa frase sobre o botão (revisão do Vinícius, 10/12/2026).
+    $r = $this->get($this->h.'/criar-conta')->assertOk()->assertSee('name="nome"', false)->assertSee('type="password"', false)
+        ->assertSee('Ao continuar, você aceita os')->assertSee('aria-controls="senha"', false)
+        ->assertDontSee('name="aceite_termos"', false)->assertDontSee('name="password_confirmation"', false);
     expect($r->getContent())->not->toContain('—');
 
-    $this->post($this->h.'/criar-conta', ['nome' => 'Carla Dias', 'email' => 'Carla@Exemplo.com', 'password' => 'segredo123',
-        'password_confirmation' => 'segredo123', 'aceite_termos' => '1'])
+    $this->post($this->h.'/criar-conta', ['nome' => 'Carla Dias', 'email' => 'Carla@Exemplo.com', 'password' => 'segredo123'])
         ->assertRedirect($this->h.'/entrar')->assertSessionHas('status', 'Enviamos um link para carla@exemplo.com. Abra o e-mail para confirmar a conta e entrar.');
 
     $u = User::where('email', 'carla@exemplo.com')->firstOrFail();
     expect($u->origem_cadastro)->toBe('ficha')->and($u->email_verified_at)->toBeNull()->and(Hash::check('segredo123', $u->password))->toBeTrue()
-        ->and($u->ownedAccount()->exists())->toBeTrue();
+        ->and($u->ownedAccount()->exists())->toBeTrue()
+        ->and($u->terms_accepted_at)->not->toBeNull()->and(ConsentLog::where('user_id', $u->id)->count())->toBeGreaterThan(0);
     $this->assertGuest();
 
     $url = areaUltimoLink('carla@exemplo.com', 'confirmar');
@@ -125,9 +129,9 @@ it('criar conta guarda a senha, não entra antes de confirmar o e-mail e manda o
     $this->post($this->h.'/entrar', ['email' => 'carla@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/app/relatorios');
 });
 
-it('criar conta exige nome, senha de 8 letras igual à confirmação e o aceite', function () {
-    $this->post($this->h.'/criar-conta', ['nome' => '', 'email' => 'x', 'password' => 'curta', 'password_confirmation' => 'outra'])
-        ->assertSessionHasErrors(['nome', 'email', 'password', 'aceite_termos']);
+it('criar conta exige nome, e-mail e senha de 8 letras, sem pedir a senha duas vezes nem marcar caixa', function () {
+    $this->post($this->h.'/criar-conta', ['nome' => '', 'email' => 'x', 'password' => 'curta'])
+        ->assertSessionHasErrors(['nome', 'email', 'password'])->assertSessionDoesntHaveErrors(['aceite_termos']);
     expect(User::where('origem_cadastro', 'ficha')->count())->toBe(0);
 });
 
@@ -241,13 +245,13 @@ it('entrar na área não cria cadastro de empresa própria com o documento digit
     expect(App\Models\Cliente::where('user_id', $u->id)->count())->toBe(0);
 });
 
-it('quem já entrou e abre entrar ou criar conta vai direto para Meus pedidos', function () {
+it('quem já entrou e abre entrar ou criar conta vai direto para Meus relatórios', function () {
     $this->actingAs(areaConta());
     $this->get($this->h.'/entrar')->assertRedirect($this->h.'/app/relatorios');
     $this->get($this->h.'/criar-conta')->assertRedirect($this->h.'/app/relatorios');
 });
 
-it('Meus pedidos exige login e mostra só os pedidos da conta', function () {
+it('Meus relatórios exige login e mostra só os pedidos da conta', function () {
     $u = areaConta();
     $outro = User::factory()->create(['origem_cadastro' => 'ficha']);
     $meu = areaPedido($u, '111');
@@ -255,7 +259,7 @@ it('Meus pedidos exige login e mostra só os pedidos da conta', function () {
 
     $this->get($this->h.'/app/relatorios')->assertRedirect($this->h.'/entrar');
     $r = $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('Matrícula 111')->assertSee('Posso comprar?')->assertDontSee('Matrícula 999')
-        ->assertSee('href="'.$this->h.'/pedidos/'.$meu->token.'"', false)->assertSee('noindex,nofollow', false);
+        ->assertSee('href="'.$this->h.'/app/relatorios/'.$meu->token.'"', false)->assertSee('noindex,nofollow', false);
     expect($r->headers->get('Cache-Control'))->toContain('no-store')->and($r->getContent())->not->toContain('—');
 });
 
@@ -305,7 +309,7 @@ it('documento pronto mostra Baixar, sem semáforo nem lista de antes de assinar'
         ->assertSee('Matrícula do imóvel')->assertSee('Matrícula 777')->assertSee('2º Registro de Imóveis de Campinas, SP')
         ->assertSee('Baixar o PDF')->assertSee('O documento do cartório está pronto.')
         ->assertDontSee('Antes de assinar')->assertDontSee('Nenhum impedimento')
-        ->assertSee('href="'.$this->h.'/documentos/matricula/pedir?uf=SP"', false);
+        ->assertSee('href="'.$this->h.'/app/certidoes/matricula/pedir?uf=SP"', false);
     $this->get($this->h.'/pedidos/'.$p->token.'/documento')->assertOk();
 });
 
@@ -328,7 +332,7 @@ it('certidão por tipo aberta mostra o nome da certidão, a matrícula e o cart�
 
     $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('Certidão vintenária')->assertSee('Matrícula 019.097')
         ->assertSee('1º Registro de Imóveis de São Paulo, SP')->assertSee('Pedido ao cartório');
-    expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['pedirDeNovo'])->toBe($this->h.'/documentos/outras-certidoes/pedir?uf=SP')
+    expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['pedirDeNovo'])->toBe($this->h.'/app/certidoes/outras-certidoes/pedir?uf=SP')
         ->and($p->descricao())->toBe('Certidão vintenária, matrícula 019.097, São Paulo, SP');
 });
 
@@ -340,6 +344,6 @@ it('pesquisa qualificada aberta mostra a cidade e quantos cartórios foram pedid
 
     $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('Pesquisa qualificada')->assertSee('Pesquisa em São Paulo, SP')
         ->assertSee('2 cartórios de registro de imóveis de São Paulo, SP');
-    expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['pedirDeNovo'])->toBe($this->h.'/documentos/pesquisa-qualificada/pedir?uf=SP')
+    expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['pedirDeNovo'])->toBe($this->h.'/app/certidoes/pesquisa-qualificada/pedir?uf=SP')
         ->and($p->descricao())->toBe('Pesquisa qualificada em São Paulo, SP, 2 cartórios');
 });

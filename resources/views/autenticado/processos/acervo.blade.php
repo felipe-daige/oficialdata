@@ -1,3 +1,4 @@
+<x-abas-pagina familia="processos" atual="acervo" :cabecalho="false" class="px-4 pt-4 sm:px-6" />
 <link rel="stylesheet" href="{{ asset('css/processos-acervo.css') }}?v={{ filemtime(public_path('css/processos-acervo.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/acervo-hibrido.css') }}?v={{ filemtime(public_path('css/acervo-hibrido.css')) }}">
 @php

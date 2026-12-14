@@ -72,7 +72,7 @@
           <h4>Pesquisa Prévia de Bens</h4>
           <p>Busca reversa: em quais matrículas este CPF/CNPJ aparece, numa UF. Encontra o imóvel a partir da pessoa.</p>
           <dl class="link-meta">
-            <div><dt>Tempo</dt><dd>~72 s</dd></div>
+            <div><dt>Retorno</dt><dd>Automático</dd></div>
             <div><dt>Preço</dt><dd>R$ {{ number_format(min($ufs), 2, ',', '.') }} a R$ {{ number_format(max($ufs), 2, ',', '.') }}</dd></div>
             <div><dt>Entrega</dt><dd>Dados + comprovante</dd></div>
           </dl>
@@ -82,7 +82,7 @@
           <h4>Visualização de Matrícula</h4>
           <p>O conteúdo da matrícula: titular, ônus, penhoras, cadeia de atos. Sem fé pública.</p>
           <dl class="link-meta">
-            <div><dt>Tempo</dt><dd>minutos</dd></div>
+            <div><dt>Retorno</dt><dd>Conforme a disponibilidade da imagem</dd></div>
             <div><dt>Preço</dt><dd>~R$ {{ number_format($precoMatricula, 2, ',', '.') }}</dd></div>
             <div><dt>Entrega</dt><dd>PDF</dd></div>
           </dl>
@@ -92,12 +92,22 @@
           <h4>Certidão de Inteiro Teor</h4>
           <p>O mesmo conteúdo, assinado pelo oficial do registro. Oponível a terceiros.</p>
           <dl class="link-meta">
-            <div><dt>Tempo</dt><dd>~4 h úteis</dd></div>
+            <div><dt>Prazo</dt><dd>Expediente da serventia</dd></div>
             <div><dt>Preço</dt><dd>~R$ {{ number_format($precoCertidao, 2, ',', '.') }}</dd></div>
             <div><dt>Entrega</dt><dd>PDF com fé pública</dd></div>
           </dl>
         </article>
       </div>
+
+      <h3>Prazos dos serviços de registro de imóveis</h3>
+      <ul>
+        <li><strong>Pesquisa Prévia por UF e Nacional.</strong> {{ \App\Support\RegistroImoveisApresentacao::PRAZO_PREVIA }} No pedido nacional, os estados podem concluir em momentos diferentes.</li>
+        <li><strong>Visualização de Matrícula.</strong> {{ \App\Support\RegistroImoveisApresentacao::PRAZO_VISUALIZACAO }}</li>
+        <li><strong>Pesquisa Qualificada.</strong> Sem ocorrência, o resultado é automático na origem. Com ocorrência, cada cartório tem até {{ \App\Services\Consultas\Cartorio\PesquisaQualificada::PRAZO_DIAS_UTEIS }} dias úteis para responder.</li>
+        <li><strong>Inteiro teor e outras certidões.</strong> {{ \App\Support\RegistroImoveisApresentacao::PRAZO_CERTIDAO }} O orçamento e a previsão do pedido orientam o acompanhamento. Na cadeia dominial, o cartório primeiro prepara o orçamento e o prazo de emissão começa após o pagamento.</li>
+        <li><strong>Monitor Registral.</strong> Acompanha a matrícula por 30 dias corridos, incluindo fins de semana e feriados, ou até a primeira ocorrência.</li>
+        <li><strong>Protocolo eletrônico.</strong> {{ \App\Support\RegistroImoveisApresentacao::PRAZO_PROTOCOLO }}</li>
+      </ul>
 
       <div class="note note--accent">
         <span class="note-label">Qual das duas últimas pedir</span>
@@ -187,7 +197,7 @@ curl {{ $base }}/v1/token \
   <span class="c-key">"header"</span>: { <span class="c-key">"billable"</span>: false, <span class="c-key">"price"</span>: 0.0, <span class="c-key">"api_version"</span>: <span class="c-str">"v1"</span>,
                <span class="c-key">"request_id"</span>: <span class="c-str">"9f2c…"</span> },
   <span class="c-key">"data"</span>: [{
-    <span class="c-key">"conta"</span>: <span class="c-str">"Parceiro Integrador LTDA"</span>,
+    <span class="c-key">"conta"</span>: <span class="c-str">"Parceiro Exemplo LTDA"</span>,
     <span class="c-key">"escopos"</span>: [<span class="c-str">"consultas:pesquisa-previa-bens"</span>, …],
     <span class="c-key">"expira_em"</span>: <span class="c-str">"2027-09-01T00:00:00-03:00"</span>
   }]
@@ -397,10 +407,9 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         <div class="note note--danger">
           <span class="note-label">Não pare no primeiro 202 com estado em_emissao</span>
           <p>
-            A certidão de inteiro teor <em>sempre</em> passa por esse estado, o cartório leva cerca
-            de 4 horas úteis (expediente 9h–16h, seg–sex). O <code>200</code> com o documento chega
-            depois. Quem trata <code>em_emissao</code> como desfecho final paga a certidão e nunca a
-            recebe.
+            O estado <code>em_emissao</code> indica que o PDF está pendente. Na certidão de inteiro
+            teor, use <code>previsao_entrega_em</code> como estimativa e acompanhe o mesmo protocolo.
+            O <code>200</code> com <code>documento_url</code> sinaliza que o PDF está disponível.
           </p>
           <p>
             Guarde <code>numero_pedido</code> do seu lado assim que ele aparecer. É o protocolo no
@@ -452,8 +461,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
         </p>
         <p>
           <strong>Cobra à parte:</strong> R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}
-          por documento, ou R$ {{ number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.') }}
-          no plano Integrador. Pedir de novo o mesmo documento não cobra outra vez.
+          por documento, preço fixo. Pedir de novo o mesmo documento não cobra outra vez.
         </p>
 <pre><code>curl -X POST {{ $base }}/v1/consultas/4713/leitura \
   -H <span class="c-str">"Authorization: Bearer od_SEU_TOKEN"</span></code></pre>
@@ -531,14 +539,27 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
     <section id="precos">
       <h2>Preços</h2>
       <p>
-        Fora da cota, a taxa é fixa por pedido: R$ {{ number_format($taxasOnr['pesquisa_previa_bens'], 2, ',', '.') }}
-        na Pesquisa Prévia, R$ {{ number_format($taxasOnr['registradores_matricula'], 2, ',', '.') }}
-        na Visualização e R$ {{ number_format($taxasOnr['registradores_certidao'], 2, ',', '.') }} no Inteiro Teor.
+        Sem mensalidade, com <strong>desconto por volume no mês</strong>: a taxa de cada pedido depende da
+        posição dele entre os atos de cartório da conta no mês (plataforma e API somadas). Só o que passa
+        de cada faixa fica mais barato, e a contagem recomeça no dia 1º, horário de Brasília. A regra
+        completa, com as consultas comuns, está em <a href="{{ $urlPrecos }}">Preços e desconto por volume</a>.
+      </p>
+      <div class="tw">
+        <table>
+          <thead><tr><th>Taxa por pedido</th><th class="num">Padrão<br><small>1º ao {{ $escadaCartorio['divisas']['padrao'] }}º</small></th><th class="num">Volume<br><small>{{ $escadaCartorio['divisas']['padrao'] + 1 }}º ao {{ $escadaCartorio['divisas']['volume'] }}º</small></th><th class="num">Atacado<br><small>a partir do {{ $escadaCartorio['divisas']['volume'] + 1 }}º</small></th></tr></thead>
+          <tbody>
+            @foreach ($escadaCartorio['linhas'] as $linha)
+              <tr><td>{{ $linha['nome'] }}@if ($linha['resumo'] !== '')<br><small>{{ $linha['resumo'] }}</small>@endif</td><td class="num">R$ {{ number_format($linha['padrao'], 2, ',', '.') }}</td><td class="num">R$ {{ number_format($linha['volume'], 2, ',', '.') }}</td><td class="num">R$ {{ number_format($linha['atacado'], 2, ',', '.') }}</td></tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
+      <p>
         Some o emolumento e o custo de execução aplicável. Pedidos de cartório <strong>não consomem a cota</strong>
-        do plano: com assinatura, paga-se o emolumento mais a taxa do seu plano, sem custo de execução, 
-        {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}
-        (pesquisa prévia, visualização e inteiro teor). Não há faixas de volume.
-        Acordos vigentes podem alterar o orçamento da conta. Orçamento e acompanhamento não cobram novamente.
+        do plano: com assinatura, paga-se o emolumento mais a menor entre a taxa do seu plano e a da faixa,
+        sem custo de execução ({{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }}).
+        Acordos vigentes podem alterar o orçamento da conta. Orçamento e acompanhamento não cobram novamente,
+        e o orçamento devolve <code>volume_mensal</code> com a faixa da conta.
         O emolumento é fixado por lei estadual, e é por isso que a mesma consulta custa 16× mais no
         Rio de Janeiro que em São Paulo.
       </p>
@@ -550,7 +571,7 @@ curl <span class="c-str">"{{ $base }}/v1/cartorios?uf=RJ&amp;municipio=niteroi"<
           <tbody>
             <tr><td>Visualização de Matrícula</td><td class="num">R$ {{ number_format($precoMatricula, 2, ',', '.') }}</td><td>Tabela do cartório</td></tr>
             <tr><td>Certidão de Inteiro Teor</td><td class="num">R$ {{ number_format($precoCertidao, 2, ',', '.') }}</td><td>Tabela do cartório</td></tr>
-            <tr><td>Leitura por IA (opcional, por documento)</td><td class="num">R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}</td><td>R$ {{ number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.') }} no plano Integrador</td></tr>
+            <tr><td>Leitura por IA (opcional, por documento)</td><td class="num">R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}</td><td>Preço fixo, fora das faixas</td></tr>
           </tbody>
         </table>
       </div>

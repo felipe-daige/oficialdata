@@ -88,7 +88,7 @@ test('só a célula que a reserva GRAVOU no ledger aparece no medidor', function
     $user = assinanteComContaFranquia('essencial');
     $plano = $user->subscription->plan;
     // Escada de ordinárias (09/10/2026): a certidão sai do balde único das consultas.
-    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 1])]);
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 1, 'consultas_inclusas_dia' => 1])]);
     $user = $user->fresh();
 
     // Certidão pesa 1 SEMPRE (`EixoFranquia::unidades()` não depende do custo do provedor — só a

@@ -11,6 +11,8 @@ class JustificativaOrcamento
     public const MOTIVOS = [
         'coberto_pela_cota', 'fonte_gratuita', 'cortesia', 'cobranca_avulsa',
         'preco_negociado', 'preco_ao_custo', 'somente_emolumentos', 'taxa_na_cota', 'emolumentos_e_servico',
+        // Desconto por volume no mês (07/12/2026): a taxa de cartório da faixa da conta.
+        'faixa_volume',
     ];
 
     public const STATUS_COTA = [
@@ -49,6 +51,7 @@ class JustificativaOrcamento
             'taxa_do_plano' => 'Aplica-se a taxa de cartório do seu plano, com a execução por nossa conta; somam-se os emolumentos do cartório. O pedido não consome a cota.',
             'taxa_integrador' => 'Aplica-se a taxa de cartório do plano Integrador; somam-se os emolumentos do cartório.',
             'emolumentos_e_servico' => 'O valor inclui os emolumentos do cartório e a cobrança pelo serviço.',
+            'faixa_volume' => 'Aplica-se a taxa de cartório da sua faixa de volume no mês; somam-se os emolumentos do cartório. Quanto mais atos no mês, menor a taxa do que passa de cada faixa.',
             default => 'Aplica-se o preço avulso desta consulta na API.',
         };
 

@@ -60,14 +60,6 @@ let _sidebarLinkClickHandler = null;
 let _sidebarSummaryClickHandler = null;
 let _sidebarFocoHandlers = null;
 let _sidebarNavScrollHandler = null;
-// Um par de handlers POR formulário de visão — o seletor vive em duas posições (faixa da sidebar
-// e header do dashboard) e um par único só conseguia desvincular o primeiro.
-let _visaoFormsVinculados = [];
-// Último chip de visão clicado. O `submit` sabe QUAL botão foi só por `e.submitter` (Safari
-// < 15.4 não tem) ou por `:focus` — e o Safari não foca <button> no clique. Sem este registro,
-// nesses casos o handler desistia e caía no POST nativo: a troca virava um reload de página
-// inteira, que é justamente o "demora pra carregar" que a interceptação existe pra evitar.
-let _sidebarVisaoUltimoClique = null;
 let _sidebarGroupHandlers = [];
 let _sidebarUserHandler = null;
 let _mobileMenuLinkHandler = null;
@@ -80,7 +72,6 @@ const _dropdownCloseTimers = new WeakMap();
 const DROPDOWN_DELAY_MS = 100;
 
 function initLayout() {
-    initVisaoPopover();
     initSidebarFlyouts();
     // Mobile menu toggle
     const mobileMenuBtn = document.getElementById('mobile-menu-btn');
@@ -353,109 +344,6 @@ function initLayout() {
         sidebar.addEventListener('click', _sidebarSummaryClickHandler);
     }
 
-    // Faixa de visão (contador/advogado/imobiliária): troca sem recarregar. O <form> continua
-    // real — sem JS ele posta e a página volta com o menu já reorganizado. Aqui a gente só
-    // evita perder a tela aberta (filtros, scroll, resultado de consulta) numa preferência que
-    // mexe apenas em qual seção nasce aberta. docs/plataforma/sidebar.md
-    //
-    // querySelectorALL e não querySelector: desde 2026-08-12 o mesmo seletor aparece em duas
-    // posições (faixa da sidebar + header do dashboard, ambos `x-visao-chips`). Vincular só o
-    // primeiro deixaria o outro caindo no POST nativo — que funciona, mas recarrega a página
-    // inteira e desfaz justamente o que este handler existe para preservar.
-    _visaoFormsVinculados.forEach(({ form, submit, click }) => {
-        form.removeEventListener('submit', submit);
-        form.removeEventListener('click', click);
-    });
-    _visaoFormsVinculados = [];
-
-    document.querySelectorAll('[data-sidebar-visao]').forEach((visaoForm) => {
-        const onClick = function (e) {
-            const alvo = e.target.closest ? e.target.closest('button[data-visao]') : null;
-            _sidebarVisaoUltimoClique = alvo && visaoForm.contains(alvo) ? alvo : null;
-        };
-        visaoForm.addEventListener('click', onClick);
-
-        const onSubmit = function (e) {
-            const botao =
-                e.submitter ||
-                visaoForm.querySelector('button[name="visao"]:focus') ||
-                (_sidebarVisaoUltimoClique && visaoForm.contains(_sidebarVisaoUltimoClique)
-                    ? _sidebarVisaoUltimoClique
-                    : null);
-            if (!botao) return; // origem do submit desconhecida: deixa o POST nativo acontecer
-            _sidebarVisaoUltimoClique = null; // consumido: submit posterior não herda este chip
-
-            e.preventDefault();
-
-            const escolhida = botao.value;
-            if (visaoForm.dataset.saving) return;
-            if (botao.getAttribute('aria-pressed') === 'true') { fecharVisaoPopover(true); return; }
-            visaoForm.dataset.saving = 'true';
-            const erro = visaoForm.querySelector('[data-vision-error]');
-            if (erro) erro.textContent = '';
-
-            // Chip ativo ANTES de pintar: se o POST falhar, a faixa volta pro que o servidor
-            // ainda tem gravado em vez de ficar mentindo até o reload.
-            const anterior = visaoForm.querySelector('[data-visao][aria-pressed="true"]');
-
-            // Esta tela é montada pela visão (o dashboard é), então repintar o menu não basta:
-            // o conteúdo tem de ser buscado de novo. Lido ANTES do fetch porque a re-navegação
-            // troca o nó do formulário.
-            const recarregar = visaoForm.hasAttribute('data-visao-recarrega')
-                || window.location.pathname.replace(/\/$/, '') === '/app/dashboard';
-
-            // Pinta na hora, sem esperar o roundtrip. Antes o chip e as seções só mudavam
-            // quando o POST voltava: um clique numa preferência de MENU ficava com cara de
-            // travada, porque a troca custava boot do Laravel + save + rede (relatado em
-            // 2026-08-11). O empacotamento não vem de uma cópia de VISOES_SEM_* aqui — vem do
-            // `data-secoes` que o blade estampa em cada chip (User::secoesAbertasPara), a mesma
-            // fonte que a resposta do POST usa.
-            const otimista = lerSecoesDoChip(botao);
-            aplicarVisao(escolhida, otimista);
-
-            const dados = new FormData(visaoForm);
-            dados.set('visao', escolhida);
-
-            fetch(visaoForm.action, {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-                body: dados,
-                credentials: 'same-origin',
-            })
-                .then((r) => (r.ok ? r.json() : Promise.reject(r)))
-                .then((json) => {
-                    if (!json || !json.success) return Promise.reject(json);
-
-                    // Reconcilia só quando o servidor discorda do que já foi pintado (ou quando
-                    // o chip veio de um blade antigo, sem `data-secoes`). Reaplicar sempre
-                    // fecharia uma seção que o usuário abriu à mão durante o voo.
-                    fecharVisaoPopover(true);
-                    const efetiva = json.visao || escolhida;
-                    if (efetiva !== escolhida || !Object.keys(otimista).length) {
-                        aplicarVisao(efetiva, json.secoes || {});
-                    }
-
-                    // Recarregar somente depois da confirmação do save, para que o
-                    // servidor renderize a visão já persistida.
-                    if (recarregar) {
-                        // A visão também muda o HTML da rede e da sidebar. Buscar a página
-                        // inteira evita snapshots/prefetch de outra visão no SPA.
-                        window.location.reload();
-                    }
-                })
-                // Falha: desfaz o otimismo e permite tentar novamente sem perder a tela.
-                .catch(() => {
-                    if (anterior) aplicarVisao(anterior.value, lerSecoesDoChip(anterior));
-                    if (erro) erro.textContent = 'Não foi possível salvar. Tente novamente.';
-                    else window.showToast?.('Não foi possível salvar a visão.', 'error');
-                })
-                .finally(() => { delete visaoForm.dataset.saving; });
-        };
-
-        visaoForm.addEventListener('submit', onSubmit);
-        _visaoFormsVinculados.push({ form: visaoForm, submit: onSubmit, click: onClick });
-    });
-
     // Scroll fade do nav — pista visual de que a navegação rola
     const navWrap = document.querySelector('.sidebar__nav-wrap');
     const navScroller = navWrap ? navWrap.querySelector('.sidebar__nav') : null;
@@ -705,56 +593,6 @@ function updateActiveLink() {
     // idêntica aqui, que já divergia (sem aria-current, sem expansão do grupo pai): o menu
     // ficava num estado diferente conforme você chegasse por reload ou por link interno.
     setActiveLink(window.location.pathname);
-}
-
-// Empacotamento da visão como o servidor mandou no chip (`data-secoes`, de
-// User::secoesAbertasPara). Chip de blade antigo/cacheado não tem o atributo: devolve `{}`, e
-// quem chama cai de volta em aplicar o `secoes` da resposta do POST.
-function lerSecoesDoChip(botao) {
-    try {
-        return JSON.parse(botao.getAttribute('data-secoes') || '{}') || {};
-    } catch (_) {
-        return {};
-    }
-}
-
-// Aplica a visão sem reload: marca a opção ativa e oculta seções fora da visão. `secoes` vem sempre
-// do servidor — no clique via `data-secoes` do chip, na confirmação via corpo do POST. Quem
-// decide o empacotamento é o User::secoesAbertasPara, não uma cópia da lista aqui.
-function aplicarVisao(visao, secoes) {
-    submenusAbertos().forEach(menu => menu.hidePopover());
-    document.querySelectorAll('[data-sidebar-visao] [data-visao]').forEach((btn) => {
-        const ativa = btn.getAttribute('data-visao') === visao;
-        // 🔴 O chip tem DUAS variantes e cada uma tem a sua classe de ativo: `sidebar__visao-btn`
-        // na faixa da sidebar, `visao-chip` no header do dashboard (x-visao-chips variante
-        // "header"). Enquanto só a primeira era alternada aqui, clicar no seletor do DASHBOARD
-        // não movia a pílula azul — e no celular, onde a sidebar é gaveta e esse é o único
-        // seletor à vista, a troca parecia simplesmente não funcionar até o painel voltar do
-        // servidor. O `aria-pressed` já ia certo, então nem o leitor de tela batia com a tela.
-        btn.classList.toggle('sidebar__visao-btn--ativa', ativa && btn.classList.contains('sidebar__visao-btn'));
-        btn.classList.toggle('visao-chip--ativa', ativa && btn.classList.contains('visao-chip'));
-        btn.setAttribute('aria-pressed', ativa ? 'true' : 'false');
-    });
-
-    document.querySelectorAll('[data-vision-current]').forEach((chip) => {
-        const opcao = document.querySelector('.sidebar__vision-popover [data-visao="' + visao + '"]');
-        if (!opcao) return;
-        chip.querySelector('[data-vision-label]').textContent = opcao.dataset.visionLabel;
-        chip.querySelector('path').setAttribute('d', opcao.querySelector('path').getAttribute('d'));
-        chip.title = 'Visão ' + opcao.dataset.visionLabel;
-    });
-    document.querySelectorAll('[data-sidebar-visoes]').forEach((item) => {
-        item.hidden = !item.dataset.sidebarVisoes.split(' ').includes(visao);
-    });
-    Object.keys(secoes).forEach((chave) => {
-        const secao = document.querySelector('[data-visao-secao="' + chave + '"]');
-        if (secao) secao.hidden = !secoes[chave];
-    });
-
-    // Abrir/fechar <details> muda o scrollHeight sem gerar scroll — sem isto os fades do nav
-    // mentem sobre haver conteúdo fora da vista.
-    const nav = document.querySelector('.sidebar__nav');
-    if (nav) nav.dispatchEvent(new Event('scroll'));
 }
 
 // ── <details> da sidebar: aberto pela ROTA × aberto pelo USUÁRIO ────────────────────────
@@ -1094,56 +932,6 @@ document.addEventListener('keydown', (event) => {
 });
 
 
-function fecharVisaoPopover(devolverFoco = false) {
-    const controle = document.querySelector('.sidebar__vision-control');
-    const menu = controle?.querySelector('[data-sidebar-visao]');
-    if (!menu || menu.hidden) return;
-    menu.hidden = true;
-    controle.querySelector('[data-vision-toggle]').setAttribute('aria-expanded', 'false');
-    const sidebar = controle.closest('.sidebar');
-    if (!sidebar.querySelector('.sidebar__user-panel[open]')) sidebar.classList.remove('sidebar--conta');
-    if (devolverFoco) controle.querySelector('[data-vision-toggle]').focus({ preventScroll: true });
-}
-
-let limparVisaoPopover;
-function initVisaoPopover() {
-    limparVisaoPopover?.();
-    const controle = document.querySelector('.sidebar__vision-control');
-    if (!controle) return;
-    const gatilho = controle.querySelector('[data-vision-toggle]');
-    const menu = controle.querySelector('[data-sidebar-visao]');
-    const alternar = () => {
-        if (!menu.hidden) return fecharVisaoPopover(true);
-        menu.hidden = false;
-        gatilho.setAttribute('aria-expanded', 'true');
-        controle.closest('.sidebar').classList.add('sidebar--conta');
-        menu.querySelector('[aria-pressed="true"]')?.focus();
-    };
-    const fora = (e) => { if (!controle.contains(e.target)) fecharVisaoPopover(); };
-    const teclado = (e) => { if (e.key === 'Escape') fecharVisaoPopover(true); };
-    const foco = (e) => {
-        // Clique/toque pode tirar o foco sem anunciar um novo alvo (relatedTarget=null).
-        // Fechar aqui remove o botão antes do click/submit. Nesse caso o handler de
-        // clique fora decide; Tab para um elemento externo continua fechando o menu.
-        if (e.relatedTarget && !controle.contains(e.relatedTarget)) fecharVisaoPopover();
-    };
-    gatilho.addEventListener('click', alternar);
-    document.addEventListener('click', fora);
-    document.addEventListener('keydown', teclado);
-    controle.addEventListener('focusout', foco);
-    const limpar = () => {
-        fecharVisaoPopover();
-        gatilho.removeEventListener('click', alternar);
-        document.removeEventListener('click', fora);
-        document.removeEventListener('keydown', teclado);
-        controle.removeEventListener('focusout', foco);
-    };
-    limparVisaoPopover = limpar;
-    window._cleanupFunctions = window._cleanupFunctions || {};
-    window._cleanupFunctions.sidebarVisao = limpar;
-}
-
-
 // Popover API: Safari/iOS < 17, Chrome < 114 e Firefox < 125 não têm. Lá `:popover-open` em seletor
 // é SyntaxError e derrubaria o handler inteiro, então todo acesso aos submenus abertos passa por
 // aqui. O CSS (`@supports not selector(:popover-open)`) mostra os submenus como lista aberta.
@@ -1173,7 +961,7 @@ function initSidebarFlyouts() {
             const aberto = e.newState === 'open';
             menu.closest('[data-sidebar-group]').querySelector('[data-sidebar-group-trigger]').setAttribute('aria-expanded', String(aberto));
             const outroAberto = submenusAbertos(sidebar).some(outro => outro !== menu);
-            sidebar.classList.toggle('sidebar--conta', aberto || outroAberto || !!sidebar.querySelector('.sidebar__user-panel[open]') || !!sidebar.querySelector('.sidebar__vision-popover:not([hidden])'));
+            sidebar.classList.toggle('sidebar--conta', aberto || outroAberto || !!sidebar.querySelector('.sidebar__user-panel[open]'));
             if (aberto) posicionar(menu);
         };
         menu.addEventListener('toggle', toggle);

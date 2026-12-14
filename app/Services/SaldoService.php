@@ -498,7 +498,7 @@ class SaldoService
      * Bônus de qualificação (docs/produtos/bonus-qualificacao.md): saldo promocional com relógio
      * PRÓPRIO. Usa o balde `trial_credits_*` — consumido antes do pago, devolvido no estorno,
      * expirado pelo `trial:expirar-saldo` — mas nunca toca `trial_used`/`trial_expires_at`: esses
-     * ligam o Corporativo via `User::hasActiveTrial()`, e o bônus é só dinheiro.
+     * ligam o plano do trial via `User::hasActiveTrial()`, e o bônus é só dinheiro.
      *
      * Cada concessão empurra a validade do balde inteiro para agora + `validade_dias`.
      */

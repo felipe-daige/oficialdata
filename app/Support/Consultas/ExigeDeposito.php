@@ -68,7 +68,7 @@ final class ExigeDeposito
         // do valor da consulta é dinheiro real, então a trava não tem o que proteger e a fonte abre.
         // A trava segue para quem tem saldo sem nunca ter depositado (trial legado, bônus, crédito
         // manual): é esse saldo que não pode virar emolumento pago pela nossa conta PJ.
-        // 🔴 Fora de trial: o trial manual dá a cota do Comercial com saldo R$ 0, e ali a fonte sairia
+        // 🔴 Fora de trial: o trial manual dá a cota do plano do trial com saldo R$ 0, e ali a fonte sairia
         // pela cota, sem Pix nenhum (achado do code review de 20/11). O Gratuito não tem cota.
         if ((float) $dono->credits <= 0 && ! $dono->hasActiveTrial()) {
             return false;

@@ -185,3 +185,8 @@ RestriçãoMG/RS é resultado cobrado semPDF no teste do canal; falha técnica d
 estorna e não cria repetição/pendência emissora. ContratoCADDI precisa distinguir esses
 desfechos antes de cobrar por documento. Gate/oferta vigente preservados,nenhuma liberação
 pública por esta homologação;abertura conjunta continua pendente.
+
+- 09/12/2026, ~08h — Emissão pelo caminho completo do sistema (provider, CNPJ da casa) logo após a
+  abertura (#308): a 1ª tentativa ficou 52 s e falhou sem motivo (exceção dentro do robô; a reserva ficou
+  `RESERVADO`); rodando o robô à parte emitiu em 16 s, e a 2ª pelo provider saiu negativa (válida até
+  07/02/2027). R$ 0.

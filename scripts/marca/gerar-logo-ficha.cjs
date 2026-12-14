@@ -4,7 +4,8 @@
 //   npm install fontkit@2
 //   curl -L -o Bricolage.ttf "https://github.com/google/fonts/raw/main/ofl/bricolagegrotesque/BricolageGrotesque%5Bopsz,wdth,wght%5D.ttf"
 // Uso: NODE_PATH=<pasta>/node_modules node scripts/marca/gerar-logo-ficha.cjs Bricolage.ttf <saida>
-// Depois: o miolo de ficha-logo.svg vai para resources/views/ficha/partials/logo.blade.php e os mestres para public/binary_files/logo/.
+// Depois: o miolo de ficha-logo.svg vai para resources/views/ficha/partials/logo.blade.php (o grupo do "ficha" em
+// logo-ficha-grupo.blade.php, que a faixa final do início também usa) e os mestres para public/binary_files/logo/.
 // Reproduz a geometria do canvas: marca-texto limão com padding 2/14/8 px sobre 58 px,
 // raios 4/16/6/14 px, rotação -1,5°, pingo do ı trocado por telhado (0,3em x 0,2em,
 // topo a 0,15em da linha de ascendente), "do imóvel" a 30/58 do tamanho, 12 px de vão.

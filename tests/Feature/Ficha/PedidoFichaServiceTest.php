@@ -205,7 +205,7 @@ it('conta da OficialData segue achando o cliente do Asaas pelo CPF', function ()
 });
 
 it('produto que não se vende pela Ficha é recusado no serviço', function () {
-    expect(fn () => app(PedidoFichaService::class)->cotar(fichaDados(), 'vigia-ate-a-escritura'))->toThrow(RuntimeException::class);
+    expect(fn () => app(PedidoFichaService::class)->cotar(fichaDados(), 'leilao-do-imovel'))->toThrow(RuntimeException::class);
 });
 
 function fichaDadosBens(array $s = []): array
@@ -494,4 +494,81 @@ it('no papel oficialdata o Posso alugar? recusa antes do Pix', function () {
     expect(fn () => app(PedidoFichaService::class)->criar($dados, null, null, 'posso-alugar'))->toThrow(RuntimeException::class, 'Este relatório ainda não está à venda.');
     Http::assertNotSent(fn ($r) => str_contains($r->url(), '/v3/payments'));
     expect(FichaPedido::count())->toBe(0);
+});
+
+/* Vigia até a escritura: a cotação leva a data e o celular; o acompanhamento manda um e-mail por aviso novo. */
+
+it('cotação do vigia leva ao motor o imóvel, os vendedores, a data e o celular', function () {
+    $motor = Mockery::mock(App\Services\Ficha\Motor\MotorRelatorios::class);
+    $motor->shouldReceive('orcar')->once()->with(Mockery::any(), Mockery::on(fn ($p) => $p === [
+        'modo' => 'vigia',
+        'imovel' => ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'Belo Horizonte', 'uf' => 'MG'],
+        'vendedores' => [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA'], ['documento' => '52998224725', 'nome' => 'JOSE DA SILVA']],
+        'escritura_em' => '2026-12-28',
+        'aviso' => ['telefone' => '67999844366'],
+    ]))->andReturn(['nosso' => 68.0, 'emolumento' => 60.0, 'total' => 128.0]);
+    app()->instance(App\Services\Ficha\Motor\MotorRelatorios::class, $motor);
+
+    $c = app(PedidoFichaService::class)->cotar(['imovel' => ['matricula' => ' 48213 ', 'cartorio' => '4', 'municipio' => 'Belo Horizonte', 'uf' => 'mg'],
+        'vendedores' => [['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA'], ['documento' => '529.982.247-25', 'nome' => 'JOSE DA SILVA']],
+        'escritura_em' => '2026-12-28', 'aviso' => ['telefone' => '(67) 99984-4366'], 'comprador' => ['nome' => 'x']], 'vigia-ate-a-escritura');
+
+    expect($c['total'])->toBe(128.0);
+});
+
+function vigiaFichaPedido(User $u): FichaPedido
+{
+    return FichaPedido::create(['token' => Illuminate\Support\Str::random(40), 'produto' => 'vigia-ate-a-escritura', 'user_id' => $u->id, 'autor_user_id' => $u->id,
+        'status' => FichaPedido::EM_PRODUCAO, 'dados' => ['modo' => 'vigia', 'imovel' => ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'Belo Horizonte', 'uf' => 'MG'],
+            'vendedores' => [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA']], 'escritura_em' => '2027-01-29'],
+        'valor' => 109.0, 'emolumento' => 60.0, 'protocolo_oficialdata' => 777, 'pago_em' => now()->subDays(20)]);
+}
+
+function vigiaFichaMotor(array &$alertas): void
+{
+    $motor = Mockery::mock(App\Services\Ficha\Motor\MotorRelatorios::class);
+    $motor->shouldReceive('situacao')->andReturnUsing(function () use (&$alertas) {
+        return ['status' => 'vigiando', 'motivo' => null, 'em_conferencia' => false, 'fiador_conferencia' => false, 'fiador_tardio' => false,
+            'devolvido' => 0.0, 'preco' => 109.0, 'devolvido_cartorio' => 0.0, 'etapa' => 'vigia', 'resultado' => null, 'orcamento' => null,
+            'vigia' => ['escritura_em' => '2027-01-29', 'proxima_rodada' => '2026-12-22T13:00:00+00:00', 'rodadas' => [], 'alertas' => $alertas]];
+    });
+    app()->instance(App\Services\Ficha\Motor\MotorRelatorios::class, $motor);
+}
+
+it('vigiando: aviso novo manda um e-mail, repetido nenhum, e semanas vigiando não avisam o admin', function () {
+    $u = User::factory()->create(['origem_cadastro' => 'ficha']);
+    $p = vigiaFichaPedido($u);
+    $alertas = [['id' => 'a1', 'tipo' => 'processo', 'vendedor' => 'MARIA DA SILVA', 'texto' => 'MARIA DA SILVA: processo que não aparecia na primeira consulta.', 'data' => '2026-12-15T13:05:00+00:00']];
+    vigiaFichaMotor($alertas);
+
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->travel(16)->minutes();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    Notification::assertSentToTimes($u, App\Notifications\Ficha\VigiaAlertaFichaNotification::class, 1);
+    Notification::assertNotSentTo($this->admin, PedidoFichaAtencaoAdmin::class);
+    expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)
+        ->and(data_get($p->fresh()->dados, 'vigia_avisados'))->toBe(['a1'])
+        ->and(data_get($p->fresh()->dados, 'motor.vigia.escritura_em'))->toBe('2027-01-29');
+
+    $alertas[] = ['id' => 'a2', 'tipo' => 'protesto', 'vendedor' => 'MARIA DA SILVA', 'texto' => 'MARIA DA SILVA: protesto que não aparecia na primeira consulta.', 'data' => '2026-12-22T13:05:00+00:00'];
+    $this->travel(16)->minutes();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    Notification::assertSentToTimes($u, App\Notifications\Ficha\VigiaAlertaFichaNotification::class, 2);
+});
+
+it('vigiando é lido de 15 em 15 minutos, não a cada minuto', function () {
+    $u = User::factory()->create(['origem_cadastro' => 'ficha']);
+    vigiaFichaPedido($u);
+    $alertas = [];
+    $motor = Mockery::mock(App\Services\Ficha\Motor\MotorRelatorios::class);
+    $motor->shouldReceive('situacao')->twice()->andReturn(['status' => 'vigiando', 'motivo' => null, 'em_conferencia' => false, 'devolvido' => 0.0,
+        'preco' => 109.0, 'devolvido_cartorio' => 0.0, 'etapa' => 'vigia', 'resultado' => null, 'orcamento' => null, 'vigia' => ['alertas' => []]]);
+    app()->instance(App\Services\Ficha\Motor\MotorRelatorios::class, $motor);
+
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->travel(5)->minutes();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->travel(11)->minutes();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
 });

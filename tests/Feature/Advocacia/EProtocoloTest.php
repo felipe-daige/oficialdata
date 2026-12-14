@@ -312,3 +312,40 @@ it('o vigia despacha o acompanhamento só quando vence, e nunca para pedido ence
     $this->artisan('onr:conferir-eprotocolos')->assertSuccessful();
     Queue::assertNotPushed(AndarEProtocoloJob::class);
 });
+
+// Falta de crédito NOSSO no ONR (Felipe, 11/12/2026): o envio espera, a varredura não devolve, a retomada
+// envia quando o crédito volta, e passadas 24 h devolve (EsperaCaixaOnr).
+it('sem crédito nosso no ONR o envio espera; a retomada envia quando o crédito volta ou devolve no prazo', function () {
+    $robo = epRobo(['riEpPedido' => ['estado' => 'PROTOCOLADO', 'protocolo' => 'EP12345678']]);
+    app()->instance(CaixaOnr::class, Mockery::mock(CaixaOnr::class, ['motivoSemCaixa' => 'sem caixa']));
+    $u = epDono();
+    $p = epCotado($u);
+    app(E::class)->confirmar($p, $u, $p->correlacao['versao']);
+    app(EProtocoloRobo::class)->enviar($p->fresh());
+
+    expect($robo->chamadas['riEpPedido'])->toHaveCount(0)->and($p->fresh()->estado)->toBe(E::ENVIANDO)
+        ->and(\App\Services\Consultas\Cartorio\EsperaCaixaOnr::aguardando($p->fresh()))->toBeTrue()->and(epDevolvido($u))->toBe(0.0);
+    $this->travel(40)->minutes();
+    $this->artisan('onr:conferir-eprotocolos')->assertSuccessful();
+    expect($p->fresh()->estado)->toBe(E::ENVIANDO)->and(epDevolvido($u))->toBe(0.0);
+
+    app()->instance(CaixaOnr::class, Mockery::mock(CaixaOnr::class, ['motivoSemCaixa' => null]));
+    app(\App\Jobs\RetomarPedidoOnrJob::class, ['pedidoId' => $p->id])->handle(app(\App\Services\Consultas\Cartorio\EsperaCaixaOnr::class),
+        app(CaixaOnr::class), app(\App\Services\Consultas\CertidaoPedidoService::class));
+    expect($robo->chamadas['riEpPedido'])->toHaveCount(1)->and($p->fresh()->estado)->toBe(E::PROTOCOLADO);
+});
+
+it('e-Protocolo esperando crédito além de 24 h devolve tudo sem ato', function () {
+    $robo = epRobo([]);
+    app()->instance(CaixaOnr::class, Mockery::mock(CaixaOnr::class, ['motivoSemCaixa' => 'sem caixa']));
+    $u = epDono();
+    $p = epCotado($u);
+    app(E::class)->confirmar($p, $u, $p->correlacao['versao']);
+    app(EProtocoloRobo::class)->enviar($p->fresh());
+
+    $this->travel(25)->hours();
+    app(\App\Jobs\RetomarPedidoOnrJob::class, ['pedidoId' => $p->id])->handle(app(\App\Services\Consultas\Cartorio\EsperaCaixaOnr::class),
+        app(CaixaOnr::class), app(\App\Services\Consultas\CertidaoPedidoService::class));
+    expect($p->fresh()->estado)->toBe(CertidaoPedido::FALHOU)->and(epDevolvido($u))->toBe((float) $p->alvo_contexto['preco']['total'])
+        ->and($robo->chamadas['riEpPedido'])->toHaveCount(0);
+});

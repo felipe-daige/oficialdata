@@ -1,11 +1,16 @@
 ---
-status: concluido
-atualizado: 2026-10-14
+status: congelado
+atualizado: 2026-12-10
 owner: Codex
 tags: [produtos, notas-fiscais]
 ---
 
 # Detalhe de notas fiscais
+
+> 🔴 **Área apagada em 10/12/2026** (reforma da navegação, entrega 3): rotas, telas, código e tabelas
+> saíram da plataforma. Este documento ficou como registro histórico; não descreve nada que exista.
+> Dump dos dados no servidor: `/root/backup-fiscal-20261210/fiscal.dump`.
+
 
 ## Leitura dos PDFs — 14/10/2026
 

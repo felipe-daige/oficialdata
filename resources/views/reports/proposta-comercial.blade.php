@@ -30,7 +30,7 @@
         'nome' => 'Consultas oficiais na tela e no seu sistema',
         'documento' => null,
         'selo' => $comBrasilSalomao
-            ? ['rotulo' => 'BRASIL SALOMÃO · PARCERIA', 'valor' => $reais($economiaParceria['mensal']).'/mês a menos', 'resumo' => 'Plano Parceiro de '.$reais($parceiro['mensalidade']).' frente ao Empresarial de '.$reais($empresarial['mensalidade']).'.']
+            ? ['rotulo' => 'BRASIL SALOMÃO · PARCERIA', 'valor' => $reais($economiaParceria['mensal']).'/mês a menos', 'resumo' => 'Plano Parceiro de '.$reais($parceiro['mensalidade']).' frente ao Comercial de '.$reais($comercial['mensal']).'.']
             : ['rotulo' => 'PLATAFORMA E API', 'valor' => $totalApis.' APIs', 'resumo' => 'Planos para a tela e consultas oficiais por integração'],
         'meta' => array_filter([
             'Data' => $hoje,

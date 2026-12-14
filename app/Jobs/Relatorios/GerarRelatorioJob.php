@@ -66,7 +66,7 @@ class GerarRelatorioJob implements ShouldQueue
 
             return;
         }
-        if ($pedido === null || ! in_array($pedido->status, [RelatorioPedido::STATUS_FILA, RelatorioPedido::STATUS_PROCESSANDO], true)) {
+        if ($pedido === null || ! in_array($pedido->status, [RelatorioPedido::STATUS_FILA, RelatorioPedido::STATUS_PROCESSANDO, RelatorioPedido::STATUS_VIGIANDO], true)) {
             return;
         }
 
@@ -102,6 +102,13 @@ class GerarRelatorioJob implements ShouldQueue
     {
         $pedido = RelatorioPedido::find($this->pedidoId);
         if ($pedido === null || ! $pedido->aberto()) {
+            return;
+        }
+        // Vigia: a base e as rodadas já foram entregues; uma rodada que falha volta na próxima passada
+        // do `relatorios:vigiar`. Devolver tudo aqui apagaria semanas de acompanhamento.
+        if ($pedido->status === RelatorioPedido::STATUS_VIGIANDO) {
+            Log::warning('relatorio: rodada do vigia falhou', ['pedido' => $pedido->id, 'erro' => $e->getMessage()]);
+
             return;
         }
 

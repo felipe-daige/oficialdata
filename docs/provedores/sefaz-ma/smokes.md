@@ -167,3 +167,6 @@ O gate `cnd_estadual_direta_ma` continua comentado, agora por **medição e não
 pela InfoSimples na tela e `POST /v1/consultas/cnd-estadual-ma` segue `somenteAdmin`. O que falta é
 entender por que o formulário não responde (o portal é JSF, e a cadeia incompleta do certificado da
 origem já exigiu tratamento próprio) — não falta permissão.
+- 09/12/2026, 12h45 — `cnd-estadual:smoke-direta MA --cnpj=<casa> --confirmo` pelo worker: negativa
+  nº 269601/26 (reemissão da vigente, emissão 31/10/2026, validade 29/01/2027), OCR R$ 0,015. O `retry`
+  de 10/11 (portal sem resposta ao formulário) não se repetiu. Gate aberto em seguida.

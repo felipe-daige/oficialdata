@@ -47,7 +47,7 @@ export async function capturarPb(page, documento, { marcarClique, marcarPost,
 export async function pedirCertidaoPb(corpo) {
   let plano;
   try { plano = planoPb(corpo?.documento); }
-  catch { return { estado: 'FALHA', codigo: 'ALVO_NAO_HOMOLOGADO', recuperavel: false }; }
+  catch { return { estado: 'FALHA', codigo: 'ALVO_PB_INVALIDO', recuperavel: false }; }
   const base = process.env.RPA_SEFAZ_PB_ATOS_DIR ?? '/estado/sefaz-pb/atos';
   if (!isAbsolute(base)) return { estado: 'FALHA', codigo: 'SAIDA_INVALIDA', recuperavel: false };
   await mkdir(base, { recursive: true, mode: 0o700 });

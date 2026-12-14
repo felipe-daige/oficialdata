@@ -37,9 +37,7 @@ class EstimarRegimeIndefinido extends Command
         foreach ($alvos as $alvo) {
             $tipo = $alvo instanceof Participante ? 'participante' : 'cliente';
 
-            $vendas12m = $alvo instanceof Participante
-                ? $resolver->vendas12mParaUsuario($alvo->user_id, $alvo->id)
-                : null;
+            $vendas12m = null;
 
             [$regime, $base] = $resolver->estimar(
                 naturezaJuridica: (string) $alvo->natureza_juridica,

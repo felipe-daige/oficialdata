@@ -1,6 +1,6 @@
 ---
-status: em-andamento
-atualizado: 2026-11-05
+status: concluido
+atualizado: 2026-12-09
 owner: OficialData
 tags: [provedor, sefaz-se, cnd-estadual, descoberta]
 ---
@@ -272,3 +272,19 @@ Provas: `assets-privados/sefaz-sp-entrada-se-job-20261105-2035`,225artefatos, ma
 `fa3aeb5bf3104a048bc6fc8f04a98cf97d7bbb5dd2e30a9e9bf0121d7b9a877a`.
 38testesNode/10arquivos (36SE+2SP) passaram. Nenhuma emissão nova, solver, proxy ou gasto externo.
 Gates públicos fechados, abertura conjunta, perfisSP/PE e demais pendências preservados.
+
+
+## 2026-12-09 — robô novo, terceiro provado e abertura
+
+Custo externo total R$ 0 (sem captcha; só login A1). Evidências em
+`assets-privados/rpa-se-autonomia-20261105/sefaz-se-api/teste-cpf-20261209b/` (teste decisivo).
+
+| Hora (SP) | Caminho | Alvo | Resultado |
+|---|---|---|---|
+| 12h06 | autenticador do piloto antigo + script | CPF do dono | falhou no login (leitura de corpo da resposta de token), sem emissão; 1 GET mTLS |
+| 12h07 | login enxuto + formulário CPF (script, contêiner SE) | CPF do dono | **201, nº 795055/2026**, autenticação 20261209OKCSWS, PDF 285 KB, 40 s. Portal emite para documento diferente do logado |
+| 12h29 | `RpaClient` → `rpa-cjf:3028` (release ff096856) | CNPJ da casa | `SE_FALHOU_SEM_PDF`: clique no tipo cedo demais, campo não apareceu; sem POST |
+| 12h33 | idem (release df844c70) | CNPJ da casa | `SE_FALHOU_SEM_PDF`: máscara engoliu a 1ª tecla, Confirmar desabilitado; sem POST |
+| 12h36 | idem (release 332ad3d3) | CNPJ da casa | **SUCESSO, nº 795128/2026**, `SIC_CertidaoNegativaPNCNaoCad`, 33 s; provider novo conferiu NEGATIVA, validade 08/01/2027 |
+| 12h37 | idem | CPF do dono | **SUCESSO, nº 795131/2026**, `SIC_CertidaoNegativaPFNaoCad`, 24 s; provider conferiu NEGATIVA, `tipo_consulta=cpf` |
+

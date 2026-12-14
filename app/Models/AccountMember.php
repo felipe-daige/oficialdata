@@ -22,7 +22,7 @@ class AccountMember extends Model
         self::PAPEL_LEITURA,
     ];
 
-    public const MODULOS = ['painel', 'clientes', 'documentos', 'consultas', 'processos', 'relatorios', 'tarefas'];
+    public const MODULOS = ['painel', 'clientes', 'documentos', 'consultas', 'processos', 'tarefas'];
 
     protected $fillable = [
         'account_id', 'user_id', 'papel', 'permissoes', 'convidado_por', 'entrou_em',
@@ -114,7 +114,6 @@ class AccountMember extends Model
                 'documentos' => true,
                 'consultas' => true,
                 'processos' => true,
-                'relatorios' => false,
                 'tarefas' => true,
             ],
             default => [
@@ -123,7 +122,6 @@ class AccountMember extends Model
                 'documentos' => true,
                 'consultas' => false,
                 'processos' => true,
-                'relatorios' => true,
                 'tarefas' => true,
             ],
         };

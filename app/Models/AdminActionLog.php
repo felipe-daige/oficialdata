@@ -22,6 +22,8 @@ class AdminActionLog extends Model
     {
         return match ($this->acao) {
             'creditar' => 'Saldo adicionado',
+            'nfse_emitida' => 'Nota fiscal emitida',
+            'nfse_cancelada' => 'Nota fiscal cancelada',
             'debitar' => 'Saldo debitado',
             'dispensar_primeiro_deposito_fontes' => 'Primeiro depósito dispensado para consultas',
             'exigir_primeiro_deposito_fontes' => 'Primeiro depósito exigido para consultas',

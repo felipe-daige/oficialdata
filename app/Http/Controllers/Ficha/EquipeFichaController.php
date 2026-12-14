@@ -95,9 +95,10 @@ class EquipeFichaController extends Controller
             return $this->conviteInvalido();
         }
         $novo = $this->equipe->convidado($convite) === null;
-        $dados = $request->validate($novo ? ['nome' => 'required|string|min:3|max:120', 'password' => 'required|string|min:8|max:200|confirmed', 'aceite_termos' => 'accepted'] : [], [
+        $dados = $request->validate($novo ? ['nome' => 'required|string|min:3|max:120|regex:/\pL/u', 'password' => 'required|string|min:8|max:200|confirmed', 'aceite_termos' => 'accepted'] : [], [
             'nome.required' => 'Informe o seu nome.',
             'nome.min' => 'Informe o seu nome.',
+            'nome.regex' => 'Escreva o nome com letras, não o número do documento.',
             'password.required' => 'Crie uma senha.',
             'password.min' => 'A senha precisa ter pelo menos 8 caracteres.',
             'password.confirmed' => 'As duas senhas não são iguais.',

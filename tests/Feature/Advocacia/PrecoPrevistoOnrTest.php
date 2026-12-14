@@ -69,10 +69,10 @@ it('os quatro restantes seguem a família: prévia nacional, monitor, protocolo 
         // e-Protocolo: a prenotação aparece na confirmação, antes de pagar; as custas do registro vêm depois.
         ->and(str_replace("\u{00A0}", ' ', $epr['texto']))->toContain('prenotação do cartório, que você vê antes de pagar')
         ->and($cnib['texto'])->not->toContain('cartório informa');
-    expect(P::paraApi('pesquisa_previa_nacional'))->toBe(['avulso' => 29.9, 'assinante' => 2.9, 'emolumento' => true])
-        ->and(P::paraApi('registradores_monitor_registral'))->toBe(['avulso' => 39.9, 'assinante' => 4.9, 'emolumento' => true])
-        ->and(P::paraApi('registradores_eprotocolo'))->toBe(['avulso' => 59.9, 'assinante' => 7.9, 'emolumento' => true])
-        ->and(P::paraApi('cnib_indisponibilidade'))->toBe(['avulso' => 0.33, 'assinante' => 0.19, 'emolumento' => false]);
+    expect(\Illuminate\Support\Arr::only(P::paraApi('pesquisa_previa_nacional'), ['avulso', 'atacado', 'emolumento']))->toBe(['avulso' => 29.9, 'atacado' => 4.9, 'emolumento' => true])
+        ->and(\Illuminate\Support\Arr::only(P::paraApi('registradores_monitor_registral'), ['avulso', 'atacado', 'emolumento']))->toBe(['avulso' => 39.9, 'atacado' => 7.9, 'emolumento' => true])
+        ->and(\Illuminate\Support\Arr::only(P::paraApi('registradores_eprotocolo'), ['avulso', 'atacado', 'emolumento']))->toBe(['avulso' => 59.9, 'atacado' => 11.9, 'emolumento' => true])
+        ->and(\Illuminate\Support\Arr::only(P::paraApi('cnib_indisponibilidade'), ['avulso', 'atacado', 'emolumento']))->toBe(['avulso' => 0.33, 'atacado' => 0.19, 'emolumento' => false]);
 });
 
 it('o texto deixa claro que o valor do cartório vem depois do pedido', function () {
@@ -115,14 +115,14 @@ it('certidão por tipo aberta: card com a taxa e o botão para a tela, sem carri
     expect($html)->toContain(route('app.consulta.certidoes-imovel'))->toContain('Ver preço e pedir');
 });
 
-it('na API, o "em breve" publica o par avulso e Integrador mais o emolumento, marcado como previsto', function () {
+it('na API, o "em breve" publica do Padrão ao Atacado mais o emolumento, marcado como previsto', function () {
     $q = app(CatalogoApisProprias::class)->porSlug('pesquisa-qualificada');
     $o = app(CatalogoApisProprias::class)->porSlug('certidao-onus-reais');
     expect(PrecoVitrineApi::de($q))->toBeNull()
-        ->and(PrecoVitrineApi::previsto($q))->toBe(['avulso' => 29.9, 'assinante' => 2.9, 'emolumento' => true, 'previsto' => true])
-        ->and(PrecoVitrineApi::previsto($o))->toBe(['avulso' => 39.9, 'assinante' => 4.9, 'emolumento' => true, 'previsto' => true])
-        ->and(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('monitor-registral')))->toBe(['avulso' => 39.9, 'assinante' => 4.9, 'emolumento' => true, 'previsto' => true])
-        ->and(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('indisponibilidade-de-bens')))->toBe(['avulso' => 0.33, 'assinante' => 0.19, 'emolumento' => false, 'previsto' => true])
+        ->and(\Illuminate\Support\Arr::only(PrecoVitrineApi::previsto($q), ['avulso', 'atacado', 'emolumento', 'previsto']))->toBe(['avulso' => 29.9, 'atacado' => 4.9, 'emolumento' => true, 'previsto' => true])
+        ->and(\Illuminate\Support\Arr::only(PrecoVitrineApi::previsto($o), ['avulso', 'atacado', 'emolumento', 'previsto']))->toBe(['avulso' => 39.9, 'atacado' => 7.9, 'emolumento' => true, 'previsto' => true])
+        ->and(\Illuminate\Support\Arr::only(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('monitor-registral')), ['avulso', 'atacado', 'emolumento', 'previsto']))->toBe(['avulso' => 39.9, 'atacado' => 7.9, 'emolumento' => true, 'previsto' => true])
+        ->and(\Illuminate\Support\Arr::only(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('indisponibilidade-de-bens')), ['avulso', 'atacado', 'emolumento', 'previsto']))->toBe(['avulso' => 0.33, 'atacado' => 0.19, 'emolumento' => false, 'previsto' => true])
         ->and(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('pesquisa-previa-bens')))->toBeNull();
 });
 
@@ -133,7 +133,7 @@ it('a documentação pública mostra o preço previsto sem travessão', function
 
 it('a lista logada de APIs mostra o preço previsto', function () {
     $logado = str_replace("\u{00A0}", ' ', $this->actingAs(ppDono())->get('/app/apis')->assertOk()->getContent());
-    expect($logado)->toContain('previsto · assinante R$ 2,90 + emolumento')
+    expect($logado)->toContain('previsto · até R$ 4,90 por volume + emolumento')->not->toContain('assinante')
         // Preço previsto não repete o "a partir de" do preço real.
         ->not->toContain('+ emolumento · a partir de');
 });
@@ -141,12 +141,12 @@ it('a lista logada de APIs mostra o preço previsto', function () {
 it('API fechada fora do cartório: previsto pela mesma faixa da aberta', function () {
     $tj = app(CatalogoApisProprias::class)->porSlug('certidao-tjrj-civel');
     expect($tj->integravel())->toBeFalse()
-        ->and(PrecoVitrineApi::previsto($tj))->toBe(['avulso' => 0.33, 'assinante' => 0.19, 'emolumento' => false, 'previsto' => true]);
+        ->and(\Illuminate\Support\Arr::only(PrecoVitrineApi::previsto($tj), ['avulso', 'atacado', 'emolumento', 'previsto']))->toBe(['avulso' => 0.33, 'atacado' => 0.19, 'emolumento' => false, 'previsto' => true]);
 });
 
 it('sem preço previsto quando a faixa não cobre o custo do provedor', function () {
     $es = app(CatalogoApisProprias::class)->porSlug('cnd-estadual-es');
-    expect(PrecoVitrineApi::previsto($es))->toBe(['avulso' => 0.66, 'assinante' => 0.39, 'emolumento' => false, 'previsto' => true]);
+    expect(\Illuminate\Support\Arr::only(PrecoVitrineApi::previsto($es), ['avulso', 'atacado', 'emolumento', 'previsto']))->toBe(['avulso' => 0.66, 'atacado' => 0.39, 'emolumento' => false, 'previsto' => true]);
     config(['advocacia.custo_provedor.cnd_estadual' => 5.0]);
     expect(PrecoVitrineApi::previsto($es))->toBeNull()
         // Investigativa: a faixa de revenda não cobre o custo de hoje, então nem nasce com preço.
@@ -155,8 +155,9 @@ it('sem preço previsto quando a faixa não cobre o custo do provedor', function
 
 it('previsto não vale para API aberta nem para spec sem fonte', function () {
     // Busca nacional (sem chave de fonte): o preço próprio dela (Felipe, 02/12/2026: card "Beta").
+    // Preço fixo desde 07/12/2026: fora das faixas de volume, sem escada.
     expect(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('busca-processual-nacional')))
-        ->toBe(['avulso' => 3.9, 'assinante' => 2.9, 'emolumento' => false, 'previsto' => true])
+        ->toBe(['avulso' => 3.9, 'atacado' => 3.9, 'escada' => null, 'contador' => null, 'divisas' => null, 'emolumento' => false, 'previsto' => true])
         ->and(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('cndt')))->toBeNull()
         ->and(app(CatalogoApisProprias::class)->porSlug('certidao-tjrj-civel')->precos())->toBe(['RJ' => null]);
 });

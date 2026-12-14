@@ -46,17 +46,16 @@
     <header>
         <p>Conheça a plataforma</p>
         <h1>O que é a OficialData?</h1>
-        <p class="od-about-lead">A OficialData é uma plataforma brasileira para consultas de CPF e CNPJ, investigação, monitoramento processual, cálculos judiciais e relatórios. Ajuda advogados, contadores e imobiliárias a organizar clientes, tarefas, conversas da equipe, documentos, processos e alertas no mesmo sistema.</p>
+        <p class="od-about-lead">A OficialData é uma plataforma brasileira para consultas de CPF e CNPJ, investigação, monitoramento processual, cálculos judiciais e relatórios. Ajuda advogados, imobiliárias e quem investiga a organizar clientes, tarefas, conversas da equipe, documentos, processos e alertas no mesmo sistema.</p>
         <p>O nome também aparece escrito como Oficial Data. Até agosto de 2026, a plataforma se chamava FiscalDock, e o endereço antigo redireciona para oficialdata.com.br.</p>
         <p>É uma plataforma privada e independente. Não é um órgão público e não representa a Receita Federal, tribunais ou cartórios. Os resultados dependem da cobertura e da disponibilidade de cada fonte consultada.</p>
         <nav aria-label="Nesta página"><a href="#para-quem">Para quem serve</a> · <a href="#como-funciona">Como funciona</a> · <a href="#ferramentas">Ferramentas</a> · <a href="#precos">Preços</a> · <a href="#fontes">Fontes e limites</a> · <a href="#contato">Contato</a></nav>
     </header>
     <section id="para-quem">
         <h2>Para quem a OficialData serve?</h2>
-        @foreach ($verticais as $vertical)
-            <h3><a href="{{ \App\Support\Marca::url('/solucoes/'.$vertical['slug']) }}">{{ $vertical['card_titulo'] }}</a></h3>
-            <p>{{ $vertical['card_resumo'] }}</p>
-            <p>{{ implode(' · ', $vertical['card_itens']) }}.</p>
+        @foreach (\App\Support\Landing\PaginasPublico::all() as $pagina)
+            <h3><a href="{{ \App\Support\Marca::url('/'.$pagina['slug']) }}">{{ $pagina['nav'] }}</a></h3>
+            <p>{{ $pagina['seo_description'] }}</p>
         @endforeach
     </section>
     <section id="como-funciona">
@@ -67,7 +66,11 @@
     <section id="ferramentas">
         <h2>O que posso fazer na OficialData?</h2>
         @foreach(\App\Support\Landing\FerramentasPublicas::all() as $slugFerramenta => $ferramenta)
-            <h3><a href="/solucoes/{{ $slugFerramenta }}">{{ $ferramenta['nome'] }}</a></h3>
+            @if($slugFerramenta === 'imoveis')
+                <h3><a href="{{ route('solucoes.ferramenta', ['ferramenta' => 'imoveis']) }}">{{ $ferramenta['nome'] }}</a></h3>
+            @else
+                <h3>{{ $ferramenta['nome'] }}</h3>
+            @endif
             <p>{{ $ferramenta['resumo'] }}</p>
             <p>{{ $ferramenta['nota'] }}</p>
         @endforeach
@@ -86,7 +89,7 @@
         <h2>De onde vêm os dados e quais são os limites?</h2>
         <p>As consultas utilizam fontes como Receita Federal, PGFN, SEFAZ, prefeituras, tribunais e cartórios, diretamente ou por provedores de integração. O catálogo informa a origem e a disponibilidade de cada consulta; estar no catálogo não significa estar disponível para todos os alvos, localidades ou planos.</p>
         <p>Uma consulta retrata o que a origem informou naquele momento. Ausência de ocorrência não garante ausência de risco. Correspondências por nome exigem conferência humana e os resultados apoiam, sem substituir, a análise profissional.</p>
-        <p>Confira os <a href="/termos" target="_blank" rel="noopener">termos de uso</a>, a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a> e as <a href="/duvidas">dúvidas frequentes</a>.</p>
+        <p>Confira os <a href="/termos" target="_blank" rel="noopener">termos de uso</a>, a <a href="/privacidade" target="_blank" rel="noopener">política de privacidade</a> e as <a href="/#duvidas">dúvidas frequentes</a>.</p>
     </section>
     <section id="contato">
         <h2>Onde encontrar informações oficiais sobre a plataforma?</h2>
@@ -94,7 +97,6 @@
             <li>Site da marca: <a href="{{ \App\Support\Marca::url('/') }}">{{ \App\Support\Marca::dominio() }}</a>.</li>
             <li>Contato: <a href="mailto:{{ \App\Support\Marca::emailContato() }}">{{ \App\Support\Marca::emailContato() }}</a>.</li>
             <li><a href="/agendar">Converse com a equipe</a> sobre a operação do seu escritório.</li>
-            <li><a href="/conteudos">Central de Conteúdo Fiscal</a>: guias de consultas, SPED, EFD e compliance.</li>
         </ul>
     </section>
 </article>

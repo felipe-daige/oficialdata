@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Services\Api;
+
+use App\Models\IntegracaoStatus;
+use App\Services\Admin\TemposFontesService;
+use App\Services\Consultas\StatusIntegracoesService;
+use App\Support\MensagemPublica;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
+
+class SaudeRelatoriosApi
+{
+    public function __construct(
+        private FontesRelatoriosParceiro $composicao,
+        private StatusIntegracoesService $integracoes,
+        private TemposFontesService $tempos,
+    ) {}
+
+    public function ler(): array
+    {
+        return Cache::remember('api:relatorios:saude:v1', 60, $this->montar(...));
+    }
+
+    private function montar(): array
+    {
+        $agora = CarbonImmutable::now('UTC');
+        $composicao = $this->composicao->produtos();
+        $chaves = array_values(array_unique(array_merge(...array_column($composicao, 'fontes'))));
+        $integracoes = $this->integracoes->listar($chaves)->whereIn('chave', $chaves)->keyBy('chave');
+        $estados = $integracoes->pluck('status', 'chave')->all();
+        $medidas = $this->tempos->ultimas24h($chaves, $agora);
+        $produtos = [];
+        foreach ($composicao as $chave => $produto) {
+            $produtos[] = ['chave' => $chave] + $this->situacao($produto, $estados) + $produto;
+        }
+        $fontes = $integracoes->sortKeys()->map(function (IntegracaoStatus $linha) use ($medidas) {
+            $medida = $medidas[$linha->chave] ?? ['total' => 0, 'ok' => 0, 'falhas' => 0, 'tempo_mediano_s' => null];
+
+            return [
+                'chave' => $linha->chave,
+                'nome' => $this->texto($linha->nome),
+                'status' => $linha->status,
+                'mensagem' => $this->texto($linha->mensagem),
+                'desde' => $linha->detectado_em?->toIso8601ZuluString(),
+                'previsao' => $linha->previsao_disponibilidade_em?->toDateString(),
+                'ultimas_24h' => $medidas === null ? null : array_intersect_key($medida, array_flip(['total', 'ok', 'falhas'])),
+                'tempo_mediano_s' => $medida['tempo_mediano_s'],
+            ];
+        })->values()->all();
+
+        return ['gerado_em' => $agora->toIso8601ZuluString(), 'produtos' => $produtos, 'fontes' => $fontes];
+    }
+
+    private function texto(?string $texto): ?string
+    {
+        return $texto === null ? null : MensagemPublica::neutralizar(preg_replace('/[ \t]*—[ \t]*/u', ', ', $texto));
+    }
+
+    /**
+     * `fora` quando uma trava cai para PF e para PJ; trava de um tipo só (a CND federal do vendedor PJ
+     * no kit) deixa o produto `degradado` e diz em `fora_para` para quem ele não sai.
+     *
+     * @return array{status: string, fora_para: list<string>}
+     */
+    private function situacao(array $produto, array $estados): array
+    {
+        $caidas = fn (array $chaves) => array_filter($chaves, fn (string $chave) => in_array($estados[$chave] ?? null,
+            [IntegracaoStatus::STATUS_FORA, IntegracaoStatus::STATUS_MANUTENCAO], true));
+        $foraPara = array_keys(array_filter($produto['essenciais_por_pessoa'], fn (array $chaves) => $caidas($chaves) !== []));
+        if ($foraPara !== [] && count($foraPara) === count($produto['essenciais_por_pessoa'])) {
+            return ['status' => IntegracaoStatus::STATUS_FORA, 'fora_para' => $foraPara];
+        }
+        foreach ($produto['fontes'] as $chave) {
+            if (($estados[$chave] ?? null) !== IntegracaoStatus::STATUS_OPERACIONAL) {
+                return ['status' => IntegracaoStatus::STATUS_DEGRADADO, 'fora_para' => $foraPara];
+            }
+        }
+
+        return ['status' => IntegracaoStatus::STATUS_OPERACIONAL, 'fora_para' => $foraPara];
+    }
+}

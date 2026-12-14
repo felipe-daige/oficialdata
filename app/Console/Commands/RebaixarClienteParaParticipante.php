@@ -43,19 +43,7 @@ class RebaixarClienteParaParticipante extends Command
      */
     private const LASTRO_CARTEIRA = [
         ['participantes', 'cliente_id'],
-        ['efd_importacoes', 'cliente_id'],
-        ['xml_importacoes', 'cliente_id'],
-        ['efd_notas', 'cliente_id'],
-        ['xml_notas', 'cliente_id'],
-        ['efd_catalogo_itens', 'cliente_id'],
-        ['efd_catalogo_historico', 'cliente_id'],
-        ['efd_apuracoes_contribuicoes', 'cliente_id'],
-        ['efd_apuracoes_icms', 'cliente_id'],
-        ['efd_retencoes_fonte', 'cliente_id'],
-        ['efd_estoque', 'cliente_id'],
         ['certificados_digitais', 'cliente_id'],
-        ['nfe_consultas', 'cliente_id'],
-        ['cte_consultas', 'cliente_id'],
         // Sensível: nominal no bloqueio, nunca diluído num "e mais N tabelas".
         ['priv_docs', 'cliente_id'],
         ['priv_cpf_cadastro', 'cliente_id'],

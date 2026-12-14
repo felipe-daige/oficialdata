@@ -504,3 +504,95 @@ mais uma palavra errada de propósito (grátis). Inscrições de anúncios da Ca
 Alvo `certidao-iptu-maua`, nada persistido, sem saldo; captcha dentro do teto de R$ 0,20 autorizado para Mauá.
 
 - `12.147.002`: **Negativa** nº 20489/2026, validade 01/03/2027, 9,1 s.
+
+## 2026-12-07: situação fiscal do imóvel, Prescon (Itapecerica da Serra), pelo driver
+
+`PresconSituacaoProvider` carregado da worktree em `/tmp` do app-1, sem lote e sem cobrança, R$ 0
+(sem captcha). TLS estrito com o intermediário do `CadeiaIncompleta`.
+
+- `22212.22.73.0001.00.000`: `sucesso`, IPTU 2026 em aberto (406 - IPTU, R$ 13.627,38), dívida ativa
+  "Não existem débitos pendentes", 0,8 s.
+- `23431.54.17.0001.00.000`: `nao_encontrado` ("O Nº da Inscrição Imobiliária está incorreta"), 0,4 s.
+
+## 2026-12-07: situação fiscal do imóvel pelo caminho completo, em produção (7204492f)
+
+Fonte `situacao_fiscal_imovel` → `ProviderResolver` (`prefeitura_situacao`) → driver `prescon`,
+sem lote, R$ 0. Depois do #266 (intermediário TLS versionado; antes dele, `ConnectionException`).
+
+- `22212.22.73.0001.00.000`: `SUCESSO`, "Com débitos em aberto", IPTU R$ 13.627,38, dívida ativa R$ 0,00, 1,4 s.
+- `23431.54.17.0001.00.000`: `NAO_ENCONTRADO`, 0,5 s.
+
+Resultado: tela e API `situacao-fiscal-imovel` abertas.
+
+## 2026-12-08: situação fiscal do imóvel pela tela e pelo endpoint, depois do deploy (34f3f6cb)
+
+Conta da casa (usuário 1, plano Comercial: R$ 0 na cota), R$ 0 de origem. Sessão de navegador e
+token (`consultas:situacao-fiscal-imovel`) temporários, apagados ao fim.
+
+| Canal | Lote/protocolo | Entrada | Desfecho |
+|---|---|---|---|
+| Tela | 1331 | Itapecerica, `22212.22.73.0001.00.000` | "Com débitos em aberto", IPTU R$ 13.627,38, dívida ativa R$ 0,00, 1,5 s; card conferido claro/escuro, desktop/celular |
+| API | 1332 | a mesma | `SUCESSO`, mesmos valores, 0,9 s |
+| API | 1333 | `23431.54.17.0001.00.000` | `NAO_ENCONTRADO`, 0,5 s |
+| API | - | `sp:sao-paulo` | `602` antes de cobrar: "ainda não é consultada nesta cidade" |
+| API | 1334 | `abc` | `NAO_ENCONTRADO` sem tocar a origem, mas gastou 1 da cota |
+| API | - | sem token | `401` |
+
+O 1334 virou correção: inscrição fora do formato passa a ser recusada antes de cobrar
+(`recusaDefinitiva`). No mesmo PR: "Exercício" com acento no card, e o exemplo público da API
+trocou esta inscrição real por uma fictícia.
+
+## 2026-12-08: situação fiscal depois do #272 (4136d546)
+
+Conta da casa, R$ 0 de origem; token e sessão temporários apagados ao fim.
+
+- API: `abc` e `2221222730001` → `602` antes de cobrar ("tem 18 dígitos"); sem inscrição e sem
+  cidade → `602` com o campo que falta; nenhuma das quatro gastou cota.
+- API 1335: cidade `SP:ITAPECERICA-DA-SERRA` e inscrição só em dígitos → `SUCESSO`, mesmos valores
+  (o leitor novo da página 3 lê a página real); o contexto do alvo guardou cidade e inscrição.
+- Tela 1336 e "Consultar novamente": volta com a fonte marcada, a cidade e a inscrição preenchidas.
+
+## 2026-12-08: dívida ativa real em Itapecerica, pelo driver
+
+Inscrição `23453.34.77.0313.00.000` (imóvel da Caixa, anúncio público de leilão), sem lote, R$ 0:
+`sucesso` em 1,2 s, IPTU 2026 em aberto R$ 13.714,74 e dívida ativa 2025 R$ 15.482,05 e 2024
+R$ 1.829,93 (coluna "Total"; conferida contra principal + correção + multa + juros + honorários).
+Primeira dívida ativa vista na origem; página guardada higienizada como fixture.
+
+## 2026-12-08: SP, links de extrato na recusa por débito
+
+SQL `073.021.0210-4` (edital de leilão judicial já usado em 28/11), robô de SP com o Chrome da
+produção: 1 captcha do formulário e 2 da F5 (2Captcha, ~R$ 0,03). Recusa por débito, como em 28/11.
+Os links "extrato de débitos" e "Dívida Ativa" da recusa levam ao login do SenhaWeb: sem login não
+há valores.
+
+## 2026-12-08: situação fiscal do imóvel em São Paulo, pelo endpoint (b4a53da6)
+
+Conta da casa (cota), token temporário `consultas:situacao-fiscal-imovel` apagado ao fim. Robô da
+certidão anônima, 2Captcha (~R$ 0,05 por consulta; o custo não entra em `provedor_custos`, lacuna
+que vem da certidão de SP).
+
+| Protocolo | SQL | Desfecho | Tempo |
+|---|---|---|---|
+| - | `001.071.0393-2` (dígito errado) | `602` antes de cobrar | - |
+| 1340 | `073.021.0210-4` (edital de leilão judicial) | `SUCESSO`, "Com débitos em aberto", totais `null`, `valores_debitos` com o aviso | 37 s |
+| 1341 | `001.071.0393-1` (anúncio público) | `SUCESSO`, "Sem débitos em aberto", R$ 0,00 | 69 s |
+
+Contexto do alvo com cidade e inscrição; nenhum PDF guardado pela situação. Card conferido claro e
+escuro, computador e celular (lote 1340).
+
+## 2026-12-08: Boa Vista/RR, SAATRI (IPTU do exercício), sondagem
+
+`https://boavista.saatri.com.br/Imobiliario/EmitirIptu` (prefeitura 42), sem login: formulário
+`frm_EmitirIptu` com `Pstr_CpfCnpj` (obrigatório em Boa Vista), `Pstr_InscricaoImobiliaria` (máscara
+`99.99.999.9999.999.9`, 15 dígitos), `__RequestVerificationToken` e reCAPTCHA v2 (sitekey na
+página). POST simples, sem navegador: o reCAPTCHA saiu no 2Captcha em 47 s (~R$ 0,01).
+
+- Par público: inscrição `01.13.011.0129.001.0` (imóvel da Caixa à venda, Nova Cidade) + CNPJ da
+  Caixa → `hdn_Mensagem` = "Registro não localizado. Imóvel não localizado para o CPF/CNPJ … com a
+  Inscrição imobiliária …". O cadastro do imóvel retomado segue em nome de outra pessoa.
+- A resposta com imóvel achado é a tabela de PARCELAS do IPTU do ano (`Parcela`, `Vencimento`,
+  `Vl. Original`, `Desconto`, `Acréscimo`, `Vl. Atualizado`): IPTU do exercício, sem dívida ativa.
+  Certidão de débitos e o resto ficam atrás de login.
+
+Sem um par inscrição + CPF/CNPJ do dono não há como provar o caminho; não montado.

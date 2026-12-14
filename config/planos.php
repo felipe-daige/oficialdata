@@ -1,5 +1,19 @@
 <?php
 
+// Desconto por VOLUME no cartório (Felipe, 07/12/2026), no lugar do plano Integrador: taxa por ato,
+// marginal, pela posição do ato no mês da conta inteira (tela e API somadas, mês de São Paulo).
+// Padrão 1 a 10, Volume 11 a 50, Atacado 51 em diante. A Padrão É o preço cheio de hoje
+// (`onr.taxas` lê daqui: um número só). Cadeia = 1,5× o inteiro teor em cada faixa.
+// Contador: `App\Services\Consultas\VolumeMensal`. Spec: docs/superpowers/specs/2026-12-07-faixas-volume-cartorio-design.md.
+$faixasVolumeCartorio = [
+    'divisas' => ['padrao' => 10, 'volume' => 50],
+    'taxas' => [
+        'padrao' => ['pesquisa_previa_bens' => 29.90, 'registradores_matricula' => 29.90, 'registradores_certidao' => 39.90, 'registradores_cadeia_dominial' => 59.90],
+        'volume' => ['pesquisa_previa_bens' => 14.90, 'registradores_matricula' => 14.90, 'registradores_certidao' => 19.90, 'registradores_cadeia_dominial' => 29.90],
+        'atacado' => ['pesquisa_previa_bens' => 4.90, 'registradores_matricula' => 4.90, 'registradores_certidao' => 7.90, 'registradores_cadeia_dominial' => 11.90],
+    ],
+];
+
 return [
     // ONR: desconto apenas na taxa de serviço; emolumento e execução não usam cotas.
     // Reajuste de 2026-10-14 (15/20/25 → 30/30/40), ainda abaixo do varejo: pesquisa prévia R$ 99,90
@@ -14,7 +28,9 @@ return [
     // fixo; o orçamento real de Taquaritinga (R$ 153,96) + 59,90 dá R$ 213,86. Ela NÃO entra em
     // `PrecoOnr::FONTES` (textos e cotação das três seguem iguais); ver `PrecoOnr::FONTES_COM_TAXA`.
     'onr' => [
-        'taxas' => ['pesquisa_previa_bens' => 29.90, 'registradores_matricula' => 29.90, 'registradores_certidao' => 39.90, 'registradores_cadeia_dominial' => 59.90],
+        // Faixa Padrão das faixas de volume (07/12/2026): o preço cheio, na tela e na API.
+        'taxas' => $faixasVolumeCartorio['taxas']['padrao'],
+        'faixas_volume' => $faixasVolumeCartorio,
         // Taxa por degrau da escada, tela e API, SEMPRE — o cartório é extraordinário desde
         // 31/10/2026 e não gasta cota ({@see \App\Support\Planos\EscadaPlanos::cartorioNaCota}).
         // Vale o maior degrau cuja cota o plano alcança (`EscadaPlanos::degrauCartorio`). Soma-se o
@@ -248,6 +264,7 @@ return [
         'cnd_municipal',
         // Certidão de IPTU do imóvel (29/11/2026): robôs próprios, custo de captcha até R$ 0,04.
         'cnd_imovel_municipal',
+        'situacao_fiscal_imovel',
         'crf_fgts',
         'cndt',
         'ccc_ie',
@@ -280,12 +297,44 @@ return [
         'corporativo' => ['consultas' => 320, 'partes' => 5, 'processos' => 100, 'essencial' => 1, 'completo' => 0, 'desconto' => 80],
     ],
 
+    // Cota DIÁRIA de consultas (Felipe, 08/12/2026; contrato em
+    // docs/plataforma/camada-consultas/cota-diaria.md). Os quatro planos da escada vendem "N
+    // consultas por dia" no lugar da cota mensal de `escada.*.consultas`: dentro da cota R$ 0, fora
+    // `excedente` na tela (na API vale a faixa do canal), revenda pelo preço do Gratuito (sem
+    // `margem_avulsa`) e cartório com a taxa do degrau, com atos diários sem taxa no Escritório e no
+    // Comercial. Mudar número aqui exige `db:seed --class=SubscriptionPlanSeeder --force`.
+    // Conta com acordo personalizado ou Parceiro segue a cota MENSAL que contratou.
+    'cota_diaria' => [
+        // R$ por consulta da cota além do dia, na tela. Nunca acima do preço do Gratuito da fonte.
+        'excedente' => 0.50,
+        // Pior caso (cota cheia 30 dias a R$ 0,04 + cartório a R$ 0,05 o ato) medido em 08/12/2026:
+        // lucro de R$ 29,65 · 62,65 · 157,95 · 287,15 por mês depois de 15% de impostos e taxas.
+        'escada' => [
+            'essencial' => ['consultas_dia' => 10, 'cartorio_dia' => 0],
+            'profissional' => ['consultas_dia' => 25, 'cartorio_dia' => 0],
+            'escritorio' => ['consultas_dia' => 75, 'cartorio_dia' => 3],
+            'corporativo' => ['consultas_dia' => 175, 'cartorio_dia' => 8],
+        ],
+        // Mensalidade do Comercial com a cota diária (era R$ 899): lida pelo seeder.
+        'mensal_corporativo' => 59900,
+        // Vigia `planos:vigiar-cota-diaria`: avisa (não bloqueia) a conta que passa disso no dia.
+        'alarme' => ['unidades_caras_dia' => 50, 'dias_cota_cheia' => 5],
+        // Degrau de cartório PRÓPRIO do Comercial (até aqui ele herdava o do Escritório). Fica fora de
+        // `onr.taxas_por_degrau` de propósito: lá ele valeria também com a flag desligada.
+        // `EscadaPlanos::taxasPorDegrau()` junta os dois.
+        'taxas_cartorio_corporativo' => ['pesquisa_previa_bens' => 1.90, 'registradores_matricula' => 1.90, 'registradores_certidao' => 2.90, 'registradores_cadeia_dominial' => 4.90],
+    ],
+
     // Planos INVESTIGATIVOS (2026-10-14, spec docs/superpowers/specs/2026-10-14-planos-investigativos-design.md):
     // para quem só quer CPF. Base = Gratuito + estas cotas. `localizacao` null = ilimitada, com `teto_dia`.
+    // Lógica diária (08/12/2026, fase 2 da cota diária): `localizacao_dia` zera à meia-noite de São
+    // Paulo; eram 50 e 100 por mês (`localizacao`, que segue lida para plano mensal). O Ilimitado já era
+    // diário (uso justo `teto_dia`) e não muda. Crédito segue mensal: cada consulta tem custo de
+    // provedor, a localização não (mensalidade fixa da ponte). Os códigos ficam; só o nome mudou.
     'investigativos' => [
-        'investigacao_50' => ['nome' => 'Investigação 50', 'mensal' => 4900, 'localizacao' => 50, 'teto_dia' => null, 'credito' => 3, 'assentos' => 1, 'desconto' => 15, 'ordem' => 10],
-        'investigacao_100' => ['nome' => 'Investigação 100', 'mensal' => 9900, 'localizacao' => 100, 'teto_dia' => null, 'credito' => 5, 'assentos' => 2, 'desconto' => 30, 'ordem' => 11],
-        'investigacao_ilimitado' => ['nome' => 'Investigação Ilimitado', 'mensal' => 19900, 'localizacao' => null, 'teto_dia' => 50, 'credito' => 10, 'assentos' => 3, 'desconto' => 50, 'ordem' => 12],
+        'investigacao_50' => ['nome' => 'Investigação 5', 'mensal' => 4900, 'localizacao' => null, 'localizacao_dia' => 5, 'teto_dia' => null, 'credito' => 3, 'assentos' => 1, 'desconto' => 15, 'ordem' => 10],
+        'investigacao_100' => ['nome' => 'Investigação 15', 'mensal' => 9900, 'localizacao' => null, 'localizacao_dia' => 15, 'teto_dia' => null, 'credito' => 5, 'assentos' => 2, 'desconto' => 30, 'ordem' => 11],
+        'investigacao_ilimitado' => ['nome' => 'Investigação Ilimitado', 'mensal' => 19900, 'localizacao' => null, 'localizacao_dia' => null, 'teto_dia' => 50, 'credito' => 10, 'assentos' => 3, 'desconto' => 50, 'ordem' => 12],
     ],
     // As 5 fontes Skynet: a cota de localização dos investigativos.
     'fontes_localizacao' => ['investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular'],
@@ -293,6 +342,11 @@ return [
     // Planos INTEGRADORES (Felipe, 2026-10-30): quem revende cartório, não quem usa a tela. Base =
     // Gratuito, sem cota ordinária — o que o plano vende é a TAXA de atacado do cartório, válida na
     // tela e na API, somada ao emolumento, com a execução por nossa conta.
+    //
+    // 🔴 FORA DA VENDA desde 07/12/2026 (Felipe): a mensalidade ficava menor que o desconto que ela
+    // liberava a partir de poucos atos. No lugar entrou o desconto por volume no mês
+    // (`onr.faixas_volume` e `api.faixas_volume`). O plano fica inativo no catálogo e esta config
+    // segue só para a assinatura existente (conta 140), até a fase 2 apagar o código.
     //
     // Novas assinaturas: R$ 197/mês, sem crédito de volta. Taxas iguais às do Escritório e
     // inferiores às do Profissional (4/5/7). Cartório não consome cota em nenhum dos planos.

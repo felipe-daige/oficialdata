@@ -18,7 +18,8 @@
         <p style="margin-top:.75rem;color:rgba(255,255,255,.8);">
             A página deste CNPJ mostra o quadro societário que a Receita Federal publica como dado aberto.
             Se o seu nome aparece como sócio e você não quer que ele seja exibido aqui, faça o pedido abaixo.
-            Ele vale só para esta plataforma: o dado continua público na Receita Federal.
+            O nome sai na hora das páginas públicas desta plataforma (este CNPJ e as filiais). O dado continua
+            público na Receita Federal.
         </p>
     </div>
 </section>
@@ -27,10 +28,10 @@
     <div style="max-width:44rem;margin:0 auto;padding:2rem 1rem;">
         @if(session('remocao_enviada'))
             <div role="status" style="border:1px solid #a7f3d0;border-left:4px solid #047857;border-radius:10px;background:var(--ui-surface);padding:1rem 1.25rem;margin-bottom:1.5rem;">
-                <p style="font-weight:700;color:var(--ui-tint-green-text);">Recebemos o seu pedido.</p>
+                <p style="font-weight:700;color:var(--ui-tint-green-text);">Pronto, o nome saiu da página.</p>
                 <p style="margin-top:.35rem;font-size:.9375rem;color:var(--ui-text-soft);">
-                    Vamos analisar e responder no e-mail informado em até 15 dias, como prevê a LGPD. Enquanto isso,
-                    o nome continua na página: ele só sai depois que confirmarmos o pedido.
+                    O nome não aparece mais na página pública deste CNPJ nem nas das filiais, inclusive nos arquivos
+                    para baixar. Buscadores como o Google podem levar alguns dias para atualizar a cópia deles.
                 </p>
             </div>
         @endif
@@ -94,11 +95,11 @@
 
                 <button type="submit"
                         style="justify-self:start;border:1px solid #1e4fa0;border-radius:8px;background:#1e4fa0;padding:.7rem 1.3rem;font-size:.9375rem;font-weight:700;color:#fff;cursor:pointer;">
-                    Enviar pedido
+                    Remover meu nome
                 </button>
 
                 <p style="font-size:.875rem;color:var(--ui-text-muted);">
-                    Usamos o seu nome e e-mail só para analisar e responder a este pedido. Detalhes na
+                    Usamos o seu nome e e-mail só para registrar este pedido e falar com você sobre ele. Detalhes na
                     <a href="{{ route('privacidade') }}" style="color:var(--ui-action);text-decoration:underline;">política de privacidade</a>.
                 </p>
             </form>

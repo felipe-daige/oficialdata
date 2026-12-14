@@ -1,11 +1,16 @@
 ---
-status: concluido
-atualizado: 2026-11-14
+status: congelado
+atualizado: 2026-12-10
 owner: OficialData
 tags: [produtos, importacao-efd, sped, motor]
 ---
 
 # Importação EFD (SPED)
+
+> 🔴 **Área apagada em 10/12/2026** (reforma da navegação, entrega 3): rotas, telas, código e tabelas
+> saíram da plataforma. Este documento ficou como registro histórico; não descreve nada que exista.
+> Dump dos dados no servidor: `/root/backup-fiscal-20261210/fiscal.dump`.
+
 
 ## Filtros do histórico EFD/XML — 14/11/2026
 

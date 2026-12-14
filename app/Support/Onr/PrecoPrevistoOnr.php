@@ -49,6 +49,26 @@ final class PrecoPrevistoOnr
     ];
 
     /**
+     * Família da taxa de uma fonte do cartório: a própria, nas quatro com taxa nas tabelas
+     * ({@see PrecoOnr::FONTES_COM_TAXA}); a mãe, nas demais do ONR. `null` = não é cartório, ou é
+     * consulta comum (CNIB). Fonte única das tabelas públicas por tipo (08/12/2026).
+     */
+    public static function familiaDe(string $chave): ?string
+    {
+        if (in_array($chave, PrecoOnr::FONTES_COM_TAXA, true)) {
+            return $chave;
+        }
+
+        return self::TAXA_DE[$chave][0] ?? null;
+    }
+
+    /** Certidão por tipo do RI Digital (ônus, vintenária, usucapião...): a tabela pública as conta juntas. */
+    public static function ehCertidaoPorTipo(string $chave): bool
+    {
+        return str_starts_with((string) (self::TAXA_DE[$chave][1] ?? ''), 'certidao_');
+    }
+
+    /**
      * `taxa` é o NOSSO preço (o que o card mostra); `cartorio` diz se há valor de cartório por cima, que
      * só se conhece depois do pedido. `a_partir_de` soma o menor valor medido, quando há medição.
      * `$aberta` = já à venda pela tela própria: o texto não promete o que ainda não existe.
@@ -121,10 +141,9 @@ final class PrecoPrevistoOnr
     }
 
     /**
-     * Taxa da requisição na API: avulso e assinante Integrador. Cartório com o emolumento à parte; a
-     * consulta comum (CNIB) na faixa de caminho próprio.
-     *
-     * @return array{avulso: float, assinante: float, emolumento: bool}|null
+     * Escada de volume da requisição na API (07/12/2026): cartório pela família da taxa, com o
+     * emolumento à parte; a consulta comum (CNIB) na escada das consultas de caminho nosso.
+     * Mesmo formato de {@see \App\Support\Api\PrecoVitrineApi::de()}.
      */
     public static function paraApi(string $chave): ?array
     {
@@ -133,13 +152,9 @@ final class PrecoPrevistoOnr
         }
         $taxaDe = self::TAXA_DE[$chave][0];
         if ($taxaDe === null) {
-            return ['avulso' => (float) config('api.faixa_propria_avulsa', 0.33), 'assinante' => (float) config('api.faixa_propria', 0.19), 'emolumento' => false];
-        }
-        $assinante = config("planos.integradores.integrador.taxas.{$taxaDe}");
-        if (! is_numeric($assinante) || PrecoOnr::taxaAvulsaApi($taxaDe) <= 0) {
-            return null;
+            return \App\Support\Api\PrecoVitrineApi::daConsulta(\App\Support\Api\FaixaPrecoApi::escadaDaBase('base_033'));
         }
 
-        return ['avulso' => PrecoOnr::taxaAvulsaApi($taxaDe), 'assinante' => (float) $assinante, 'emolumento' => true];
+        return \App\Support\Api\PrecoVitrineApi::doCartorio($taxaDe);
     }
 }

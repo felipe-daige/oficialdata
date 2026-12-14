@@ -951,9 +951,13 @@ $fontesPublicasValidadas = [
     // comprado, ~R$ 0,015/ato, dentro da regra de 31/10 que autoriza pagar solucionador quando o
     // ato sai abaixo dos ~R$ 0,24 da revenda. Gate fechado: a EMISSÃO não foi medida, e a virada é
     // conjunta com as demais CND estaduais. docs/provedores/sefaz-ma/certidao-debitos.md
-    // 🔴 SMOKE DE 10/11/2026 FALHOU (ato real, CNPJ da casa, R$ 0): `retry` em 10,09 s — "O portal da
-    // SEFAZ-MA não respondeu ao formulário da certidão". Segue fechada por MEDIÇÃO, não por decisão.
-    // 'cnd_estadual_direta_ma',
+    // SMOKE DE 10/11/2026 FALHOU (`retry`, portal não respondeu ao formulário). ABERTA em 09/12/2026
+    // (Felipe, cobertura própria das UFs): smoke do mesmo dia no CNPJ da casa voltou negativa (nº 269601/26,
+    // reemissão da vigente), OCR R$ 0,015. CNPJ e CPF.
+    'cnd_estadual_direta_ma',
+    // RO: ABERTA em 09/12/2026 (Felipe). Robô próprio no nó CJF: captcha de imagem por OCR pago do 2Captcha
+    // (US$ 0,0055), um envio por pedido, HTML oficial + PDF de impressão. CNPJ e CPF. Antes saía pela revenda.
+    'cnd_estadual_direta_ro',
     // CND estadual do PR pelo portal CDW da SEFA-PR (31/10/2026): a melhor API de todas as UFs
     // (JSON, dedup por booleano, Positiva com endpoint próprio, 429 com x-ratelimit-reset) e o pior
     // captcha (reCAPTCHA Enterprise v3 por score, ~R$ 0,02 o token). 🔴 Exige SAÍDA RESIDENCIAL: do
@@ -964,18 +968,50 @@ $fontesPublicasValidadas = [
     // datacenter é reprovada ANTES da certidão, e os R$ 0,02 do token de reCAPTCHA foram gastos à toa.
     // Confirma a exigência de saída residencial; repetir do mesmo IP só queima token.
     // 'cnd_estadual_direta_pr',
-    // AP: Chromium/ATF, PDF negativo original conferido; implantação e demais desfechos pendentes.
-    // docs/provedores/sefaz-ap/README.md. Abertura das novas UFs continua conjunta.
-    // 'cnd_estadual_direta_ap',
+    // AP: ABERTA em 07/12/2026 por ordem do Felipe, com a InfoSimples sem saldo desde 02/12 (as UFs
+    // da revenda falhavam e estornavam). PDF negativo original conferido em 02/11, qualquer CNPJ,
+    // atendente `rpa:3018`; o `pronta()` também exige `rpa.sefaz_ap.base_url`, e o gate abre a API
+    // `cnd-estadual-ap` junto. Volume sustentado não medido. docs/provedores/sefaz-ap/README.md
+    'cnd_estadual_direta_ap',
     // PE: negativa de dívida ativa, inválida para licitação; só CNPJ próprio medido.
     // Provider/rota preparados; sessão contínua/terceiros pendentes. Abertura conjunta.
     // 'cnd_estadual_direta_pe',
-    // SP: original SFP/PGE e datas pareadas com a origem; implantação/terceiros/TTL pendentes.
-    // docs/provedores/sefaz-sp/README.md. Abertura conjunta, gate fechado.
-    // 'cnd_estadual_direta_sp',
-    // PB: ponte própria/PDFs dos dois alvos/fila/API medidos; capacidade e abertura pendentes.
-    // docs/provedores/sefaz-pb/README.md. Abertura conjunta, gate fechado.
-    // 'cnd_estadual_direta_pb',
+    // SP: SIDEB próprio ABERTO (Felipe, 08/12/2026), CNPJ e CPF. Relogin automático no gov.br pelo
+    // e-CNPJ + 2Captcha quando a sessão (teto de 1 h) cai; negativa e positiva conferidas com a origem.
+    // Fechar = comentar a linha (route:cache). docs/provedores/sefaz-sp/README.md
+    'cnd_estadual_direta_sp',
+    // PB, DF e AM: ABERTAS em 08/12/2026 por ordem do Felipe, com a InfoSimples sem saldo. Até aqui
+    // aceitavam só os dois CNPJs do piloto (casa e Brasil Salomão), no Laravel e no robô; a trava saiu
+    // das três camadas. O parser de cada uma só aceita negativa do PRÓPRIO alvo: outro desfecho
+    // (positiva, cadastro na UF, formulário novo) vira `retry` sem veredito e com estorno. Só CNPJ.
+    // `pronta()` exige `rpa.sefaz_<uf>.base_url` (PB `rpa:3019`, DF `rpa-cjf:3020`, AM
+    // `rpa-cjf:3021`), e o gate abre a API `cnd-estadual-<uf>` junto. Volume sustentado não medido.
+    // docs/provedores/sefaz-pb/README.md · sefaz-df/README.md · sefaz-am/README.md
+    'cnd_estadual_direta_pb',
+    'cnd_estadual_direta_df',
+    'cnd_estadual_direta_am',
+    // CE: ABERTA em 09/12/2026 (Felipe, cobertura própria das UFs). Negativa CADINE com reCAPTCHA nativo
+    // (sem solver pago), provada em 03/11; a trava dos 2 CNPJs do piloto saiu do robô e do Laravel.
+    // Só CNPJ. `pronta()` exige `rpa.sefaz_ce.base_url` (`rpa-cjf:3023`). docs/provedores/sefaz-ce/README.md
+    'cnd_estadual_direta_ce',
+    // SC: ABERTA em 09/12/2026 (Felipe). reCAPTCHA resolvido por GridTask do 2Captcha em modo autônomo
+    // (autorização por pedido, teto mensal no atendente, ~US$ 0,006 por emissão medido às 10h06); trava
+    // do piloto removida. Só CNPJ. `pronta()` exige `rpa.sefaz_sc.base_url`. docs/provedores/sefaz-sc/README.md
+    'cnd_estadual_direta_sc',
+    // RR: ABERTA em 09/12/2026 (Felipe). Captcha de imagem lido por OCR pago do 2Captcha (ImageToText,
+    // US$ 0,0055 medido), autorização por pedido com teto mensal no atendente; trava do piloto removida e
+    // razão social do alvo enviada quando o portal não preenche. Só CNPJ. docs/provedores/sefaz-rr/README.md
+    'cnd_estadual_direta_rr',
+    // SE: ABERTA em 09/12/2026 (Felipe). Robô entra no portal com o A1 da casa e emite para qualquer CNPJ
+    // ou CPF (medido: CPF do dono emitido logado com o nosso CNPJ). Sem captcha, R$ 0. A trava do piloto
+    // (só o CNPJ da casa) saiu do robô e do Laravel. `pronta()` exige `rpa.sefaz_se.base_url`
+    // (`rpa-cjf:3028`). docs/provedores/sefaz-se/README.md
+    'cnd_estadual_direta_se',
+    // AL: ABERTA em 09/12/2026 (Felipe). hCaptcha resolvido na nossa aba com clique apontado pelo 2Captcha
+    // (CoordinatesTask, ~US$ 0,006 cada), giro grátis do enunciado antes de pagar, até 4 tarefas e 3 sessões
+    // por pedido, autorização por pedido com teto mensal no atendente; trava do piloto removida. CNPJ e CPF.
+    // `pronta()` exige `rpa.sefaz_al.base_url` (`rpa-cjf:3027`). docs/provedores/sefaz-al/README.md
+    'cnd_estadual_direta_al',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md
@@ -989,6 +1025,9 @@ $fontesPublicasValidadas = [
     // ALFREDO PUJOL, 930 (AVCB 830671 vigente, R$ 0,01) e rua inexistente (estorno, R$ 0).
     // docs/provedores/bombeiros-sp/smokes.md
     'avcb_imovel',
+    // Situação fiscal do imóvel (07/12/2026), provada em produção pelo caminho completo da fonte:
+    // Itapecerica da Serra, IPTU 2026 em aberto e inscrição inválida, R$ 0. docs/provedores/prefeituras/smokes.md
+    'situacao_fiscal_imovel',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é
@@ -1956,6 +1995,8 @@ return [
         // `consultas.cnd_imovel_municipal.municipios`), nunca digitada — cidade fora da cobertura
         // não chega a ser cobrada. A inscrição é a do carnê, no formato de cada prefeitura.
         'cnd_imovel_municipal' => ['imovel_prefeitura', 'inscricao_imobiliaria'],
+        // Situação fiscal do imóvel: mesma entrada da certidão, cobertura própria (07/12/2026).
+        'situacao_fiscal_imovel' => ['imovel_prefeitura', 'inscricao_imobiliaria'],
         // AVCB do imóvel: o endereço é DIGITADO, nunca o da Receita (o cadastro reescreve
         // `logradouro`/`municipio` com a sede). Cidade fora de SP cai em `foraDeCobertura`.
         'avcb_imovel' => ['imovel_logradouro', 'imovel_numero', 'imovel_cidade'],
@@ -2604,6 +2645,7 @@ return [
         'cnd_municipal_direta' => 'municipal',
         'cnd_estadual_direta_mg' => 'estadual',
         'cnd_imovel_municipal' => 'municipal',
+        'situacao_fiscal_imovel' => 'municipal',
 
         // Societária e licenças. Junta Comercial é órgão ESTADUAL (executa o registro do comércio
         // sob supervisão federal do DREI); vigilância sanitária e bombeiros também são estaduais.
@@ -3942,7 +3984,7 @@ return [
                 .'registro de imóveis do estado escolhido, urbano ou rural. É a busca inversa: '
                 .'encontra o imóvel a partir da pessoa. Resultado é INDÍCIO de titularidade, diz que o documento consta '
                 .'na matrícula, não a que título. Uma UF por pedido; alcança registros a partir de '
-                .'01/01/1976 (antes é transcrição).',
+                .'01/01/1976 (antes é transcrição). '.\App\Support\RegistroImoveisApresentacao::PRAZO_PREVIA,
             'especificidades' => [
                 [
                     // Rótulo sem número: a contagem sai do snapshot medido e a vitrine a injeta no
@@ -3977,7 +4019,7 @@ return [
             // IM…" truncava e não dizia nada. O que identifica a consulta são os dois primeiros.
             'documentos_label' => 'Matrícula + cartório',
             'descricao' => 'Conteúdo da matrícula (proprietário, ônus, penhoras, área e cadeia de atos) em PDF '
-                .'do cartório. Vale para imóvel urbano ou rural.',
+                .'do cartório. Vale para imóvel urbano ou rural. '.\App\Support\RegistroImoveisApresentacao::PRAZO_VISUALIZACAO,
             // Ordem importa: o preço de repasse ("a partir de R$ 31,00") ocupa a esquerda do rodapé
             // e sobra UM chip. O primeiro é o que impede de comprar — sem o número da matrícula não
             // há consulta. O resto vai para o "+N" (tooltip) e para a tela do resultado.
@@ -4063,10 +4105,7 @@ return [
                     // 4 h úteis para o inteiro teor por matrícula e 5 dias úteis para outros tipos
                     // do MESMO cartório. Aqui, sem cartório escolhido, não existe número honesto —
                     // o real aparece na tela do pedido, ao lado do preço, antes de pagar.
-                    'texto' => 'O cartório emite sob demanda: o pedido é protocolado na hora e a '
-                        .'certidão costuma ficar pronta em até 4 horas úteis. O prazo é publicado '
-                        .'por cada cartório e aparece junto do preço quando você informa a '
-                        .'serventia. Você é avisado quando o documento sair.',
+                    'texto' => \App\Support\RegistroImoveisApresentacao::PRAZO_CERTIDAO.' Consulte o prazo indicado para a serventia na cotação. Você é avisado quando o documento sair.',
                 ],
                 [
                     'rotulo' => 'Exige matrícula',
@@ -4283,6 +4322,13 @@ return [
             'documentos_label' => 'CPF/CNPJ + imóvel',
             'descricao' => 'Certidão de débitos de IPTU do imóvel, emitida pela prefeitura pela inscrição imobiliária.',
             'especificidades' => [['rotulo' => 'Exige inscrição', 'peso' => 3, 'texto' => 'Exige a inscrição imobiliária do carnê do IPTU; as cidades atendidas estão na lista do campo.']],
+        ],
+        // Irmã SEM fé pública da linha acima (07/12/2026): o que está em aberto, sem documento.
+        'situacao_fiscal_imovel' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'CPF/CNPJ + imóvel',
+            'descricao' => 'IPTU do ano em aberto e débitos em dívida ativa do imóvel, pela inscrição imobiliária.',
+            'especificidades' => [['rotulo' => 'Não é certidão', 'peso' => 3, 'texto' => 'Mostra o que está em aberto na prefeitura, sem número, validade ou fé pública. Para o documento, use a certidão de débitos do imóvel. Exige a inscrição do carnê do IPTU; as cidades atendidas estão na lista do campo.']],
         ],
 
         // F9 — dados societários da JUCESP: somente catálogo até confirmar contrato/login.
@@ -7226,6 +7272,7 @@ return [
         // municipal da pessoa. Sem esta linha a etapa `imoveis` a põe na categoria `simples`
         // (R$ 2,99). Origem gratuita; custo nosso ~R$ 0,01 de captcha.
         'cnd_imovel_municipal' => 4.90,
+        'situacao_fiscal_imovel' => 2.99,
         // TJES: mesmo preço único das demais certidões de tribunal (decisão de 2026-09-18).
         'certidao_tjes' => 1.00,
         'certidao_tjes_civel_2g' => 1.00,
@@ -7775,6 +7822,8 @@ return [
         // 2Captcha (formulário e desafio da F5, ~R$ 0,02); BH = 2 tokens reCAPTCHA no CapSolver
         // (emissão e autenticação, ~R$ 0,04); Tributos Web = 1 imagem no CapSolver.
         'cnd_imovel_municipal' => 0.04,
+        // Situação fiscal do imóvel: Prescon sem captcha, R$ 0 de origem.
+        'situacao_fiscal_imovel' => 0.00,
         'certidao_tjgo_civel_1g_pf' => 0.03,
         'certidao_tjgo_criminal_1g_pf' => 0.03,
 
@@ -9557,6 +9606,7 @@ return [
         'onr_mapa_registro' => 'cartorio do imovel registro de imoveis rural fazenda',
         'pref_sp_valor_referencia' => 'itbi valor venal imovel prefeitura sao paulo transmissao',
         'cnd_imovel_municipal' => 'iptu certidao negativa debitos imovel prefeitura inscricao imobiliaria carne',
+        'situacao_fiscal_imovel' => 'iptu em aberto divida ativa debitos imovel prefeitura situacao fiscal inscricao imobiliaria carne',
         'spu_dados_imoveis' => 'terreno de marinha uniao foro laudemio praia imovel publico',
         'spu_certidao_imoveis' => 'terreno de marinha uniao foro laudemio certidao imovel publico',
 
@@ -9976,6 +10026,8 @@ return [
                 'pref_sp_valor_referencia',
                 // Certidão de débitos de IPTU do imóvel, pela inscrição, nas cidades da lista.
                 'cnd_imovel_municipal',
+                // Situação fiscal do imóvel (sem fé pública), mesma entrada, cobertura própria.
+                'situacao_fiscal_imovel',
                 // AVCB pelo endereço digitado do imóvel (SP). A do CNPJ segue em licenças.
                 'avcb_imovel',
                 // Entra pelo MESMO SQL do `pref_sp_valor_referencia` — o campo já existe na tela.

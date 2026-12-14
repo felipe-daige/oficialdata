@@ -146,3 +146,25 @@ Não repete prova assistida nem consome outro limite. Correção preparada; auto
 pendente. Evidências127Node da rodada no pacote
 `assets-privados/sefaz-sp-dedicado-se-certificado-20261105`, manifestoSHA256
 `cf791a64d77f6f36f6bf38bfd70bde07c4220b03b457a608326eac855f22d8f1`.
+- 09/12/2026, 10h04–10h06 — CNPJ da casa, release temporária no `rpa-cjf`: 1ª tentativa
+  `SC_ATO_INDETERMINADO_CONFERIR_CHECKPOINT` (GridTask criada, consulta ao 2Captcha ilegível, sem POST);
+  2ª, com o leitor tolerante, negativa nova emitida (`emissao_nova: true`), 1 tarefa, US$ 0,006, 30 s.
+- 09/12/2026, 10h42 — Primeiro pedido pelo atendente 3024 (release `508ba903`, autônomo): GridTask 4×4
+  classificada (US$ 0,006), reCAPTCHA respondeu "Tente novamente" e o resolvedor parou na 1ª recusa, sem
+  POST. Correção: com rodada autorizada sobrando (máx. 2), lê o desafio novo. 10h44, autônomo com a correção
+  em release temporária: negativa nova em 24 s, 1 tarefa. Total SC no dia: 4 tarefas, US$ 0,024.
+- 09/12/2026, ~11h — Segundo pedido pelo atendente (release `f52261dc`): GridTask classificada, mas
+  `IMAGEM_SC_MUDOU_SEM_RESPOSTA` (foto da grade tirada com ladrilhos carregando), sem POST. Correção:
+  espera imagens prontas e duas fotos iguais; se mudar, pede outro desafio e usa a 2ª rodada. Achado junto:
+  o resolver da TELA não tinha SC (nem RR/SE) na lista de UFs próprias e o da chave `cnd_estadual_propria`
+  não tinha SP/SC; só a API roteava SC ao robô.
+- 09/12/2026, 12h04–12h13 — Grade por imagem com a assinatura de desafio: 2 falhas novas (grade dinâmica
+  sem estabilizar; erro técnico). Modo token (`RPA_SEFAZ_SC_CAPTCHA=token`, RecaptchaV2TaskProxyless,
+  US$ 0,0155 cada): 12h07 sucesso (82 s); 12h09 clique sem POST (consulta indeterminada, sem envio);
+  com `grecaptcha.getResponse` respondendo o token e o reenvio do evento Buscar: 12h12 sucesso (20 s) e
+  12h13 sucesso (95 s). Total SC no dia ~US$ 0,12.
+- 09/12/2026, 12h34–12h38 — Pelo atendente (release `daa07ae2`, token): o clique não postou e o plano B
+  `__doPostBack` mandou o formulário inteiro; a Fazenda devolveu a página completa com a lista de CNDs já
+  emitidas e o robô, que lê só a atualização parcial, parou em `DELTA_SC_INVALIDO` (sem emissão). Plano B
+  trocado por clique via JavaScript e, por último, `PageRequestManager._doPostBack` (parcial). Release
+  temporária: 2 negativas novas (68 s e 15 s).

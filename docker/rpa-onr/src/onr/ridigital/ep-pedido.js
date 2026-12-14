@@ -21,7 +21,8 @@ import { prazoVm } from './vm-prazo.js';
  * (a casa, pré-preenchido), nota fiscal (dados do login) e o tabelionato (escritura pública). O campo de matrícula está
  * escondido nesta versão.
  *
- * 🔴 Páginas 2 a 4 (anexar, confirmação com a prenotação, protocolo) NUNCA foram vistas: só um título real as mostra
+ * 🔴 A página 4 (o que vem depois do clique pago) NUNCA foi vista. A 2 (anexar) e a 3 (confirmação, `frm_contrato_taxa.aspx`)
+ * foram vistas em 08/12/2026 em provas R$ 0, e o robô segue o que elas mostraram. Só um protocolo real mostra o resto
  * (Felipe, 04/12/2026: "robô direto, se der algum problema nós consertamos"). Por isso cada uma é DETECTADA com guarda:
  * elemento esperado ausente = `layout(...)` com a tela guardada, ANTES de qualquer clique que pague. O único clique pago é
  * o "Concluir/Confirmar" da confirmação, atrás de portão + autorização + intenção durável, como os outros atos.
@@ -130,21 +131,59 @@ export function validarAlvoEP(a) {
 export function acharEnvioEP(html) {
   const h = String(html ?? '');
   const script = h.match(/['"]uploadScript['"]\s*:\s*['"]([^'"]+)['"]/)?.[1] ?? null;
-  const campo = h.match(/onUploadComplete['"]?\s*:\s*function\s*\([^)]*\)\s*\{[\s\S]{0,400}?getElementById\(\s*['"]([\w$:]+)['"]\s*\)\.value\s*=\s*data/)?.[1]
+  // 08/12/2026, página real: `.value += data` (o campo junta anexos por vírgula), ~750 caracteres depois do início do bloco,
+  // e antes dele um `.value = "0"` no caminho de erro, que não é o campo de sucesso.
+  const campo = h.match(/onUploadComplete['"]?\s*:\s*function\s*\([^)]*\)\s*\{[\s\S]{0,1500}?getElementById\(\s*['"]([\w$:]+)['"]\s*\)\.value\s*\+?=\s*data\b/)?.[1]
     ?? h.match(/onUploadComplete[\s\S]{0,400}?\$\(\s*['"]#([\w$:-]+)['"]\s*\)\.val\(\s*data\s*\)/)?.[1] ?? null;
   return script && campo ? { script, campo } : null;
 }
 
-/** Confirmação: o maior valor em R$ da tela (a prenotação) e o botão que paga, conferidos. Formato não medido. */
+/**
+ * O botão que sai da página 2. A tela real (08/12/2026) tem o submit "Avançar" do formulário E um "Prosseguir" type=button
+ * no modal de boleto, escondido: entre os que se parecem com "avançar", vale o submit. Mais de um candidato = nulo (para).
+ */
+export function botaoAvancarEP(html) {
+  const h = String(html ?? '').replace(/<script\b[\s\S]*?<\/script>/gi, ' ');
+  const botoes = [...h.matchAll(/<input\b[^>]*>/gi)].map(([b]) => ({
+    id: b.match(/\bid="([\w$:]+)"/)?.[1] ?? null,
+    tipo: (b.match(/\btype="(\w+)"/i)?.[1] ?? '').toLowerCase(),
+    rotulo: (b.match(/\bvalue="([^"]*)"/)?.[1] ?? '').trim(),
+  })).filter((b) => b.id && /^(Prosseguir|Avançar|Continuar|Próximo)/i.test(b.rotulo));
+  const submits = botoes.filter((b) => b.tipo === 'submit');
+  const candidatos = submits.length > 0 ? submits : botoes;
+  return candidatos.length === 1 ? candidatos[0].id : null;
+}
+
+/**
+ * Página 2 depois do postback que registra o anexo (6ª prova, 08/12/2026): a grade mostra "N item(ns) novo(s)" e aparece um
+ * "Prosseguir" submit, que leva à confirmação. Sem item registrado, nulo: o robô não sai da página 2 sem título.
+ */
+export function prosseguirComAnexoEP(html) {
+  const h = String(html ?? '').replace(/<script\b[\s\S]*?<\/script>/gi, ' ');
+  if (!/id="lblTotalArquivos"[^>]*>\s*[1-9]\d*\s+ite(?:m|ns)\b/i.test(h)) return null;
+  const botao = [...h.matchAll(/<input\b[^>]*>/gi)].map(([b]) => b)
+    .filter((b) => /\btype="submit"/i.test(b) && /\bvalue="\s*Prosseguir\s*"/i.test(b));
+  return botao.length === 1 ? (botao[0].match(/\bid="([\w$:]+)"/)?.[1] ?? null) : null;
+}
+
+/** Créditos do ONR que não cobrem a prenotação: o ONR avisa num alerta no "Prosseguir" da página 1 (07/12/2026). */
+const SEM_SALDO = /saldo insuficiente/i;
+
+/**
+ * Confirmação (`frm_contrato_taxa.aspx`, medida em 08/12/2026): o valor é o `lblValorTotal` (prenotação + ISS), NUNCA "o maior R$
+ * da tela", porque o saldo de créditos aparece na mesma página e é maior. O botão que paga é o "Prosseguir" (ou um "Concluir/
+ * Confirmar/Finalizar"), único entre os submits. Qualquer peça ausente = tela não reconhecida, sem clique.
+ */
 export function lerConfirmacaoEP(html) {
-  const h = String(html ?? '');
-  const t = texto(h);
-  const botao = [...h.matchAll(/<input\b[^>]*type="(?:submit|button)"[^>]*>/gi)].map((m) => m[0])
-    .find((b) => /value="\s*(Concluir|Confirmar|Finalizar)[^"]*"/i.test(b) && !/Cancelar|Voltar/i.test(b));
-  const id = botao?.match(/\bid="([\w$:]+)"/)?.[1] ?? null;
-  const valores = [...t.matchAll(/R\$\s*([\d.]+,\d{2})/g)].map((m) => reais(`R$ ${m[1]}`)).filter(Number.isFinite);
-  if (!/confirm/i.test(t) || !id || valores.length === 0) throw layout('confirmação do e-Protocolo não reconhecida');
-  return { valor: Math.max(...valores), botao: id };
+  const h = String(html ?? '').replace(/<script\b[\s\S]*?<\/script>/gi, ' ');
+  const naTaxa = /frm_contrato_taxa\.aspx/i.test(h) && /Confirme abaixo as informa/i.test(h);
+  const total = h.match(/id="lblValorTotal"[^>]*>\s*(R\$\s*[\d.]+,\d{2})\s*</i)?.[1];
+  const valor = total ? reais(total) : NaN;
+  const botoes = [...h.matchAll(/<input\b[^>]*>/gi)].map(([b]) => b)
+    .filter((b) => /\btype="submit"/i.test(b) && /\bvalue="\s*(Prosseguir|Concluir|Confirmar|Finalizar)[^"]*"/i.test(b));
+  const id = botoes.length === 1 ? (botoes[0].match(/\bid="([\w$:]+)"/)?.[1] ?? null) : null;
+  if (!naTaxa || !id || !Number.isFinite(valor) || !(valor > 0)) throw layout('confirmação do e-Protocolo não reconhecida');
+  return { valor, botao: id };
 }
 
 /** Protocolo/número da prenotação na tela depois do clique pago, só quando inequívoco. */
@@ -187,7 +226,7 @@ export async function enviarTituloEP(page, envio, anexo, { diretorioBase = '/dad
  * R$ 0: preenche a página 1, passa pelo envio do título e para na confirmação, lendo a prenotação. Passar da página 1
  * já cria o protocolo em rascunho no ONR (sem custo): por isso só roda com título e partes reais do cliente.
  */
-export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 'sem-chave', soPagina1 = false, telefone = null } = {}) {
+export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 'sem-chave', soPagina1 = false, telefone = null, pausaMs = 500 } = {}) {
   const v = validarAlvoEP(alvo);
   const token = String(alvo?.captcha_token ?? '');
   if (!v || token.length < 20) return { estado: 'PEDIDO_INVALIDO' };
@@ -210,10 +249,12 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
     await page.evaluate(([comarca, ufId]) => { document.querySelector('#dpdcomarca').value = comarca; window.MontaComboCartorio(comarca, ufId); },
       [cidades[0], UFS_CERTIDAO[v.uf][0]]);
     let cartorios = [];
-    for (let i = 0; i < 20 && cartorios.length === 0; i++) {
-      await new Promise((ok) => setTimeout(ok, 500));
+    for (let i = 0; i < 40 && cartorios.length === 0; i++) {
+      await new Promise((ok) => setTimeout(ok, pausaMs));
       cartorios = await page.$$eval('#dpd_cartorios option', (os) => os.map((o) => [o.value, o.textContent.trim()]).filter(([x]) => x)).catch(() => []);
     }
+    // 08/12/2026: lista vazia é o ONR lento (a prova seguinte passou no mesmo cartório), não "cartório não recebe".
+    if (cartorios.length === 0) throw new FalhaRpa(CODIGO.TIMEOUT, 'a lista de cartórios do e-Protocolo não carregou', { recuperavel: true });
     const alvoCartorio = cartorios.filter(([, nome]) => Number(nome.match(/^(\d{1,2})\s*[º°]/)?.[1]) === v.cartorio);
     if (alvoCartorio.length !== 1) return { estado: 'CARTORIO_INDISPONIVEL' };
     const r1 = await page.evaluate((d) => {
@@ -226,13 +267,6 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
       for (const p of d.outorgados) { $('#txtCPFOutorgado').val(p.documento); $('#txtNomeOutorgado').val(p.nome); window.AddOutorgado(); }
       const apresentante = document.querySelector('#rbApresentanteUsuario');
       if (apresentante) apresentante.click(); else faltou.push('#rbApresentanteUsuario');
-      // O apresentante vem do cadastro, menos o telefone: copiado só quando a página o deixa vazio.
-      if (d.fone) {
-        for (const [sel, valor] of [['#txt_ddd', d.fone.ddd], ['#txt_telefone', d.fone.numero]]) {
-          const e = document.querySelector(sel);
-          if (!e) faltou.push(sel); else if (!e.value) pos(sel, valor);
-        }
-      }
       const nf = document.querySelector('input[name="opcoes-nota-fiscal"][value="carrega-login"]');
       if (nf) nf.click(); else faltou.push('nota fiscal');
       if (d.tabeliao) {
@@ -244,10 +278,29 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
     }, { cartorio: alvoCartorio[0][0], servico: v.servico, tipo: v.tipo_documento, data: v.data_titulo, livro: v.livro, folhas: v.folhas,
       outorgantes: v.outorgantes.map((p) => ({ documento: mascara(p.documento), nome: p.nome })),
       outorgados: v.outorgados.map((p) => ({ documento: mascara(p.documento), nome: p.nome })),
-      tabeliao: v.tabeliao ? { ...v.tabeliao, ufId: String(UFS_CERTIDAO[v.tabeliao.uf][0]) } : null, fone });
+      tabeliao: v.tabeliao ? { ...v.tabeliao, ufId: String(UFS_CERTIDAO[v.tabeliao.uf][0]) } : null });
     if (r1.faltou.length) throw layout(`página 1 do e-Protocolo sem: ${r1.faltou.join(', ')}`);
     if ((r1.outorgantes.match(/\|/g) ?? []).length !== v.outorgantes.length || (r1.outorgados.match(/\|/g) ?? []).length !== v.outorgados.length) {
       return { estado: 'DADOS_RECUSADOS', mensagem: avisos.join(' · ').slice(0, 200) || 'partes recusadas pela página' };
+    }
+    // O apresentante vem do cadastro, menos o telefone. `dadosApresentante` (o clique no "próprio usuário") preenche os campos
+    // DEPOIS do clique e apagava o telefone posto junto (prova da API, 07/12/2026): espera o e-mail aparecer, põe o telefone se
+    // estiver vazio e confere que ficou.
+    if (fone) {
+      for (let i = 0; i < 10; i++) {
+        const email = await page.$$eval('#txt_email', (es) => es.map((e) => e.value).filter(Boolean)).catch(() => []);
+        if (email.length) break;
+        await new Promise((ok) => setTimeout(ok, 500));
+      }
+      await new Promise((ok) => setTimeout(ok, 500));
+      const ficou = await page.evaluate((f) => {
+        for (const [sel, valor] of [['#txt_ddd', f.ddd], ['#txt_telefone', f.numero]]) {
+          const e = document.querySelector(sel);
+          if (e && !e.value) { e.value = valor; e.dispatchEvent(new Event('change', { bubbles: true })); }
+        }
+        return { ddd: document.querySelector('#txt_ddd')?.value ?? '', numero: document.querySelector('#txt_telefone')?.value ?? '' };
+      }, fone);
+      if (!ficou?.ddd || !ficou?.numero) throw layout('página 1 do e-Protocolo não guardou o telefone do apresentante');
     }
     // Medição R$ 0: a página 1 preenchida e conferida, SEM o "Prosseguir" (que cria o rascunho no ONR).
     if (soPagina1) return { estado: 'PAGINA1_OK', cartorio: alvoCartorio[0][1], outorgantes: r1.outorgantes, outorgados: r1.outorgados };
@@ -258,16 +311,29 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
       await guardar(chave, 'pagina1', html, avisos);
       return { estado: 'DADOS_RECUSADOS', mensagem: avisos.join(' · ').slice(0, 200) || 'o ONR não aceitou os dados da página 1' };
     }
+    const semSaldo = avisos.find((a) => SEM_SALDO.test(a));
+    if (semSaldo) {
+      await guardar(chave, 'pagina1', html, avisos);
+      throw new FalhaRpa(CODIGO.DESCONHECIDO, `SALDO_INSUFICIENTE: o ONR pediu mais créditos antes da página 2 (${semSaldo.slice(0, 200)})`);
+    }
     // Página 2: o envio do título. A partir daqui o rascunho existe no ONR (sem custo).
     const envio = acharEnvioEP(html);
     if (!envio) { await guardar(chave, 'pagina2', html, avisos); throw layout('página 2 do e-Protocolo sem o envio do título'); }
     const id = await enviar(page, envio, v.anexo);
     await page.evaluate(([campo, valor]) => { const e = document.getElementById(campo) ?? document.getElementsByName(campo)[0]; if (e) e.value = valor; }, [envio.campo, id]);
-    const avancar = await page.$$eval('input[type=submit], input[type=button], button', (bs) => bs.map((b) => [b.id, (b.value || b.textContent || '').trim()])
-      .filter(([bid, rotulo]) => bid && /^(Prosseguir|Avançar|Continuar|Próximo)/i.test(rotulo)).map(([bid]) => bid));
-    if (avancar.length !== 1) { await guardar(chave, 'pagina2', html, avisos); throw layout('página 2 do e-Protocolo sem um único botão de avançar'); }
-    await comNavegacao(page, () => page.click(`#${avancar[0]}`), 60000);
+    const avancar = botaoAvancarEP(html);
+    if (!avancar) { await guardar(chave, 'pagina2', html, avisos); throw layout('página 2 do e-Protocolo sem um único botão de avançar'); }
+    // O "Avançar" fica num <span style="display: none">: o site o aciona por script depois do envio
+    // (`$("#btnConfirmar").trigger("click")`), e clique de mouse em elemento escondido falha. Mesmo caminho do site.
+    await comNavegacao(page, () => page.evaluate(({ botao }) => { const b = document.getElementById(botao); if (!b) return false; b.click(); return true; }, { botao: avancar }), 60000);
     html = await page.content();
+    // Esse "Avançar" só registra o anexo: a página 2 volta com a grade e o "Prosseguir" visível que leva à confirmação.
+    // Sem a grade, segue para a leitura da confirmação, que guarda a tela e para se não for ela.
+    const prosseguir = prosseguirComAnexoEP(html);
+    if (prosseguir) {
+      await comNavegacao(page, () => page.click(`#${prosseguir}`), 60000);
+      html = await page.content();
+    }
     let conf;
     try { conf = lerConfirmacaoEP(html); } catch (e) { await guardar(chave, 'pagina3', html, avisos); throw e; }
     await guardar(chave, 'confirmacao', html, avisos);
@@ -280,7 +346,19 @@ export async function prepararEP(page, alvo, { enviar = enviarTituloEP, chave = 
 /** O clique pago na confirmação que o `prepararEP` deixou na tela. Depois dele, toda dúvida é AMBIGUO. */
 export async function protocolarEP(page, alvo, cotacao, { registrar = async () => {} } = {}) {
   const rotulo = await page.$eval(`#${cotacao.botao}`, (el) => (el.value || el.textContent || '').trim()).catch(() => null);
-  if (!/^(Concluir|Confirmar|Finalizar)/i.test(rotulo ?? '')) throw antes('a tela não é a confirmação do e-Protocolo');
+  if (!/\/eProtocolo\/frm_contrato_taxa\.aspx/i.test(page.url()) || !/^(Prosseguir|Concluir|Confirmar|Finalizar)/i.test(rotulo ?? '')) {
+    throw antes('a tela não é a confirmação do e-Protocolo');
+  }
+  // "Deseja a certidão do inteiro teor do registro?" vem marcado "Sim" e o cartório a cobra depois, à parte: só com pedido expresso.
+  const escolha = alvo?.inteiro_teor === true ? '1' : '2';
+  const ficou = await page.evaluate(({ valor }) => {
+    const s = document.querySelector('#dpdCertIntTeor');
+    if (!s) return null;
+    s.value = valor;
+    s.dispatchEvent(new Event('change', { bubbles: true }));
+    return s.value;
+  }, { valor: escolha });
+  if (ficou !== null && ficou !== escolha) throw antes('não deu para escolher a certidão de inteiro teor');
   await comNavegacao(page, () => page.click(`#${cotacao.botao}`), 90000);
   const html = await page.content();
   const protocolo = lerProtocoloEP(html);
@@ -297,7 +375,7 @@ export async function executarPedidoEP(alvo, d) {
   if (!CHAVE.test(chave) || !v || !Number.isFinite(autorizado) || !(autorizado > 0)) return { estado: 'PEDIDO_INVALIDO' };
   const limite = Number.isFinite(d.valorMaximo) ? Math.min(autorizado, d.valorMaximo) : autorizado;
   const identidade = sha([v.uf, semCapital(v.municipio), v.cartorio, v.servico, v.tipo_documento, v.data_titulo, v.anexo.sha256,
-    v.outorgantes, v.outorgados]);
+    v.outorgantes, v.outorgados, alvo?.inteiro_teor === true]);
   const existente = await d.ler(chave);
   if (existente) {
     if (existente.identidade !== identidade) return { estado: 'CHAVE_DIVERGENTE' };

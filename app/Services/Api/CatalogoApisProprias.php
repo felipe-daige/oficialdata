@@ -107,6 +107,8 @@ class CatalogoApisProprias
         EspecificacaoCetesbAreasContaminadas::class,
         // AVCB pelo endereço do imóvel (07/12/2026): fechada até a prova real.
         EspecificacaoAvcbImovel::class,
+        // Situação fiscal do imóvel (07/12/2026): fechada até a prova real.
+        EspecificacaoSituacaoFiscalImovel::class,
         EspecificacaoSiamProcessos::class,
 
         // Rural: SICAR lido por nós (2026-10-20). `integravel()` de cada uma segue o provider da
@@ -302,6 +304,24 @@ class CatalogoApisProprias
     public function publicas(): array
     {
         return array_filter($this->todas(), fn (EspecificacaoApi $spec) => $spec->chaveFonte() === null || \App\Support\EsferaFonte::publicavel($spec->chaveFonte()));
+    }
+
+    /** Slugs com endpoint ABERTO, indexados pela chave de fonte do motor. @return array<string, string> */
+    public function abertasNaVitrine(): array
+    {
+        $abertos = [];
+        $publicas = $this->publicas();
+
+        // 🔴 A spec CANÔNICA da chave (ver `CatalogoApisProprias::canonicas()`): a `cnd_estadual`
+        // tem dezessete endpoints por UF desde 10/11/2026, e a vitrine precisa mandar o visitante
+        // à unificada — a que aceita qualquer UF por parâmetro —, não à última UF do laço.
+        foreach ($this->canonicas() as $chave => $spec) {
+            if ($spec->integravel() && isset($publicas[$spec->slug()])) {
+                $abertos[$chave] = $spec->slug();
+            }
+        }
+
+        return $abertos;
     }
 
     public function porSlug(string $slug): ?EspecificacaoApi

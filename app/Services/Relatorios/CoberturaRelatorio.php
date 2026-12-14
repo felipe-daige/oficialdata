@@ -78,6 +78,8 @@ class CoberturaRelatorio
         }
         $resultados = ConsultaResultado::whereIn('consulta_lote_id', $pedido->todosLotes())->with(['participante', 'cliente'])->get();
         $leitor = app(LeitorResultados::class);
+        // Kit da escritura: certidão que respondeu mas não entrou na pasta (`documento|fonte`) não foi entregue.
+        $semPdf = (array) data_get($pedido->composicao, 'sem_pdf', []);
         $blocos = [];
         foreach ($promessa['blocos'] as $bloco) {
             $situacoes = [];
@@ -88,7 +90,7 @@ class CoberturaRelatorio
                     continue;
                 }
                 foreach ($bloco['fontes'] as $fonte) {
-                    $situacoes[] = $leitor->situacao((array) $resultado->resultado_dados, $fonte);
+                    $situacoes[] = in_array($doc.'|'.$fonte, $semPdf, true) ? 'sem_pdf' : $leitor->situacao((array) $resultado->resultado_dados, $fonte);
                 }
             }
             $entregue = array_intersect($situacoes, [LeitorResultados::NEGATIVA, LeitorResultados::POSITIVA]) !== [];

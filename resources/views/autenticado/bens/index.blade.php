@@ -1,3 +1,4 @@
+<x-abas-pagina familia="investigacao" atual="bens" :cabecalho="false" class="px-4 pt-4 sm:px-6" />
 @php
     /**
      * Acervo patrimonial da conta.

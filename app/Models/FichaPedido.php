@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /** Compra avulsa da Ficha do Imóvel (docs/produtos/ficha-do-imovel.md). */
 class FichaPedido extends Model
@@ -31,12 +33,33 @@ class FichaPedido extends Model
     /** Pago e parado: uma pessoa decide, inclusive a devolução do Pix. Nada volta sozinho. */
     public const ATENCAO = 'atencao';
 
+    public const MOTIVO_PIX_TARDIO = 'Pago depois de expirar';
+
+    /** O webhook marca pago_em também quando um Pix tardio fica no saldo sem abrir o pedido. */
+    public function scopeVendas(Builder $consulta): Builder
+    {
+        return $consulta->whereNotNull('pago_em')->where('status', '!=', self::EXPIRADO)
+            ->where(fn (Builder $q) => $q->whereNull('motivo_atencao')->orWhere('motivo_atencao', 'not like', self::MOTIVO_PIX_TARDIO.'%'));
+    }
+
     protected $fillable = ['token', 'produto', 'user_id', 'autor_user_id', 'status', 'dados', 'valor', 'emolumento', 'pagamento_id',
         'relatorio_pedido_id', 'protocolo_oficialdata', 'arquivo_path', 'pdf_expira_em', 'devolvido', 'motivo_atencao', 'pago_em', 'avisado_pronto_em', 'alertado_em'];
 
     protected function casts(): array
     {
         return ['protocolo_oficialdata' => 'integer', 'pdf_expira_em' => 'datetime', 'devolvido' => 'float', 'dados' => 'array', 'valor' => 'float', 'emolumento' => 'float', 'pago_em' => 'datetime', 'avisado_pronto_em' => 'datetime', 'alertado_em' => 'datetime'];
+    }
+
+    /** Mescla a partir da linha atual para preservar dados gravados em paralelo, como a resolução do admin. */
+    public function alterarDados(callable $alterar): void
+    {
+        DB::transaction(function () use ($alterar) {
+            $atual = self::whereKey($this->id)->lockForUpdate()->firstOrFail();
+            $dados = $alterar((array) $atual->dados);
+            $atual->update(['dados' => $dados]);
+            $this->dados = $dados;
+            $this->syncOriginalAttribute('dados');
+        });
     }
 
     /** Como o pedido aparece para o comprador, sem dado pessoal de terceiro. */
@@ -63,6 +86,9 @@ class FichaPedido extends Model
         }
         if (($d['tipo'] ?? null) === 'documento' && isset($d['iptu'])) {
             return trim('IPTU, inscrição '.($d['iptu']['inscricao'] ?? '').', '.($d['iptu']['municipio'] ?? '').', '.($d['iptu']['uf'] ?? ''), ', ');
+        }
+        if (($d['tipo'] ?? null) === 'documento' && isset($d['pessoa']) && (\App\Support\Ficha\DocumentosFicha::buscar((string) ($d['documento'] ?? ''))['campos'] ?? null) === 'consulta-pessoa') {
+            return ($d['documento'] ?? null) === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? 'Busca nacional de processos' : 'Consulta em '.($d['uf'] ?? '');
         }
         if (($d['tipo'] ?? null) === 'documento' && isset($d['pessoa'])) {
             return 'Pesquisa em '.($d['uf'] ?? '');

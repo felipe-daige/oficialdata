@@ -47,7 +47,6 @@ class AssistenteCalculosController extends Controller
         $interno->query->replace(['fluxo' => $tipo]);
         $view = match ($tipo) {
             'custo' => app(CustoProcessoController::class)->create($interno),
-            'tributario' => app(CalculosController::class)->regimesTributarios($interno),
             default => app()->call([app(AtualizacaoJudicialController::class), 'create'], ['request' => $interno]),
         };
 

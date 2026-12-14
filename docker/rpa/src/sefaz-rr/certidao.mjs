@@ -1,6 +1,6 @@
 /** RR: job nativo nominal; após reserva existente só recupera, nunca reemite. */
 import { readFile, readdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { get } from 'node:https';
 import { abrirRr, gravarRr, registrarRr, lerCapturaRr, existeRr, shaRr } from './arquivos.mjs';
 import { conferirIntencaoRr, recuperarEntregaRr } from './entrega.mjs';
@@ -27,7 +27,7 @@ export async function baixarRr(url, cookie) {
     });q.on('timeout', () => q.destroy(Error('DOWNLOAD_RR_TEMPO')));q.on('error', reject);
   });
 }
-export function criarAtendimentoRr({ base, token, emitir = false, autorizacao, comChrome, ocr,
+export function criarAtendimentoRr({ base, token, emitir = false, autorizacao: autorizacaoBase, comChrome, ocr,
   preparar = prepararRr, confirmar = confirmarRr, vigiar = vigiarRr, baixar = baixarRr, limiteMs = 30000 } = {}) {
   async function finalizar(dir, p, recuperacao) {
     const privado = registrarRr(dir, token);
@@ -75,11 +75,13 @@ export function criarAtendimentoRr({ base, token, emitir = false, autorizacao, c
     let p, dir, soltar, liberar, privado, etapa = 'RESERVA';
     try { p = conferirIntencaoRr(corpo); } catch { return falha('INTENCAO_RR_INVALIDA'); }
     try { await abrirRr(base, p);return recuperar(p); } catch (e) { if (e.code !== 'ENOENT') return falha('INTENCAO_RR_CONFLITANTE'); }
+    // Autorização fixa (piloto) ou por pedido (autônomo, com teto mensal): a função devolve null sem orçamento.
+    const autorizacao = typeof autorizacaoBase === 'function' ? await autorizacaoBase(p) : autorizacaoBase;
     const ocrAutorizado = autorizacao?.solver_pago === false && ocr?.pago !== true
       || autorizacao?.solver_pago === true && autorizacao.fornecedor === '2captcha' && autorizacao.max_tarefas === 1
         && ocr?.pago === true && ocr.fornecedor === '2captcha' && ocr.limite === 1;
     if (!emitir || !autorizacao || ['pedido_id', 'responsavel_id', 'documento'].some(k => p[k] !== autorizacao[k])
-      || autorizacao.max_emissoes !== 1 || !ocrAutorizado || autorizacao.nome !== 'F. D. D. SERVICOS LTDA' || typeof ocr !== 'function') return falha('RR_SEM_AUTORIZACAO_NOMINAL_OU_OCR');
+      || autorizacao.max_emissoes !== 1 || !ocrAutorizado || typeof ocr !== 'function') return falha('RR_SEM_AUTORIZACAO_NOMINAL_OU_OCR');
     try {
       ({ dir } = await abrirRr(base, p, true));soltar = await trava(join(dir, 'operacao.lock'));liberar = await trava(join(base, 'navegador.lock'));
       privado = registrarRr(dir, token);await gravarRr(dir, 'autorizacao.json', JSON.stringify(autorizacao));
@@ -87,14 +89,14 @@ export function criarAtendimentoRr({ base, token, emitir = false, autorizacao, c
         const g = await vigiar(page, { documento: p.documento, privado, emitir: true, reterEmissao: true,
           reservar: d => gravarRr(dir, d.evento === EVENTOS_RR.dialogo ? 'emissao.json' : 'evento-' + d.evento.replace(/[^A-Za-z0-9]/g, '_') + '-' + d.numero + '.json', JSON.stringify({ ...d, ...p })) });
         try {
-          etapa = 'FORMULARIO';const img = await preparar(page, p.documento, autorizacao.nome, g);
+          etapa = 'FORMULARIO';const img = await preparar(page, p.documento, p.nome ?? autorizacao.nome ?? null, g);
           etapa = 'OCR';await privado('CAPTCHA_IMAGEM', { imagem_base64: img.bytes.toString('base64'), imagem_sha256: shaRr(img.bytes) });
           const r = await ocr(img.bytes, privado);await privado('CAPTCHA_OCR', r);
           if (r.estado !== 'LEITURA_AUTOMATICA' || !/^[a-z]{3,10}$/.test(r.texto) || r.imagem_sha256 !== shaRr(img.bytes)) return falha('RR_OCR_SEM_CONSENSO_SEM_CONFIRMACAO');
           if (shaRr(Buffer.from(await img.imagem.screenshot())) !== r.imagem_sha256) return falha('RR_IMAGEM_ALTERADA_SEM_CONFIRMACAO');
           await gravarRr(dir, 'captcha.json', JSON.stringify({ estado: r.estado, motor: r.motor, imagem_sha256: r.imagem_sha256,
             duracao_ms: r.duracao_ms, custo_externo_reais: r.custo_externo_reais, custo_usd: r.custo_usd ?? null }));
-          etapa = 'CONFIRMAR';await confirmar(page, r.texto);await g.drenar();
+          etapa = 'CONFIRMAR';await confirmar(page, r.texto, p.documento);await g.drenar();
           // O XHR GeneXus é síncrono: reter sua resposta pode bloquear o comando
           // click até o timeout CDP, mesmo após EMISSAO_RETORNO já estar durável.
           // A evidência do guarda conclui o ato; nunca clicar novamente.
@@ -111,17 +113,47 @@ export function criarAtendimentoRr({ base, token, emitir = false, autorizacao, c
   } };
 }
 let atendimento;
+/**
+ * Modo autônomo (09/12/2026): cada pedido ganha a própria autorização (1 emissão, 1 OCR pago do 2Captcha)
+ * enquanto o livro do mês couber no teto `RPA_SEFAZ_RR_TETO_USD_MES` (padrão US$ 3). Reserva de pior caso
+ * por pedido (US$ 0,01; o OCR medido custou US$ 0,0055), gravada antes do gasto.
+ */
+export function criarAutorizacaoAutonomaRr({ livro, tetoUsd = 3, reservaUsd = 0.01, agora = () => Date.now(), ler = readFile, anexar }) {
+  return async p => {
+    const mes = new Date(agora() - 3 * 3600000).toISOString().slice(0, 7);
+    const linhas = (await ler(livro, 'utf8').catch(() => '')).split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return {}; } });
+    const gasto = linhas.filter(l => l.mes === mes).reduce((t, l) => t + (Number(l.reserva_usd) || 0), 0);
+    if (gasto + reservaUsd > tetoUsd + 1e-9) return null;
+    await anexar(livro, JSON.stringify({ mes, ts: new Date(agora()).toISOString(), pedido_id: p.pedido_id, reserva_usd: reservaUsd }) + '\n');
+    return { pedido_id: p.pedido_id, responsavel_id: p.responsavel_id, documento: p.documento,
+      max_emissoes: 1, solver_pago: true, fornecedor: '2captcha', max_tarefas: 1 };
+  };
+}
 async function atual() {
   if (!atendimento) {
     const [{ config }, { comChromeHonesto }] = await Promise.all([import('../config.js'), import('../navegador-honesto.js')]);
-    const autorizacao = process.env.RPA_SEFAZ_RR_AUTORIZACAO ? JSON.parse(await readFile(process.env.RPA_SEFAZ_RR_AUTORIZACAO, 'utf8')) : null;
-    let motor, modelo;const inclinacao = process.env.RPA_SEFAZ_RR_INCLINACAO_DIR ? async bytes => {
-      modelo ??= (await import('./inclinacao.mjs')).criarInclinacaoRr({ diretorio: process.env.RPA_SEFAZ_RR_INCLINACAO_DIR });return (await modelo)(bytes);
-    } : null;
-    const ocr = process.env.RPA_SEFAZ_RR_OCR_DIR ? async bytes => {
-      motor ??= (await import('./captcha.mjs')).criarOcrRr({ diretorio: process.env.RPA_SEFAZ_RR_OCR_DIR, inclinacao });return (await motor)(bytes);
-    } : null;
-    atendimento = criarAtendimentoRr({ base: process.env.RPA_SEFAZ_RR_ATOS_DIR ?? '/estado/sefaz-rr-api/atos', token: config.token,
+    const base = process.env.RPA_SEFAZ_RR_ATOS_DIR ?? '/estado/sefaz-rr-api/atos';
+    const chave = process.env.RPA_SEFAZ_RR_OCR_CHAVE;
+    const autonomo = process.env.RPA_SEFAZ_RR_AUTONOMO === '1' && typeof chave === 'string' && chave.length >= 16;
+    let autorizacao = process.env.RPA_SEFAZ_RR_AUTORIZACAO ? JSON.parse(await readFile(process.env.RPA_SEFAZ_RR_AUTORIZACAO, 'utf8')) : null;
+    let ocr;
+    if (autonomo) {
+      const { appendFile } = await import('node:fs/promises');
+      autorizacao = criarAutorizacaoAutonomaRr({ livro: join(dirname(base), 'autonomo-livro.jsonl'),
+        tetoUsd: Number(process.env.RPA_SEFAZ_RR_TETO_USD_MES) || 3, anexar: appendFile });
+      // OCR pago de uso único: uma instância nova por pedido.
+      const { criarOcrPagoRr } = await import('./ocr-pago.mjs');
+      ocr = async (bytes, registrar) => criarOcrPagoRr({ chave, autorizado: true })(bytes, registrar);
+      ocr.pago = true;ocr.fornecedor = '2captcha';ocr.limite = 1;
+    } else {
+      let motor, modelo;const inclinacao = process.env.RPA_SEFAZ_RR_INCLINACAO_DIR ? async bytes => {
+        modelo ??= (await import('./inclinacao.mjs')).criarInclinacaoRr({ diretorio: process.env.RPA_SEFAZ_RR_INCLINACAO_DIR });return (await modelo)(bytes);
+      } : null;
+      ocr = process.env.RPA_SEFAZ_RR_OCR_DIR ? async bytes => {
+        motor ??= (await import('./captcha.mjs')).criarOcrRr({ diretorio: process.env.RPA_SEFAZ_RR_OCR_DIR, inclinacao });return (await motor)(bytes);
+      } : null;
+    }
+    atendimento = criarAtendimentoRr({ base, token: config.token,
       emitir: process.env.RPA_SEFAZ_RR_EMITIR === 'true', autorizacao, ocr, comChrome: comChromeHonesto });
   }return atendimento;
 }

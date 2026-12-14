@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { acharEnvioEP, executarPedidoEP, lerConfirmacaoEP, lerProtocoloEP, prepararEP, validarAlvoEP, URL_CADASTRO_ONR, telefoneDaConta } from '../src/onr/ridigital/ep-pedido.js';
+import { acharEnvioEP, botaoAvancarEP, executarPedidoEP, prosseguirComAnexoEP, lerConfirmacaoEP, lerProtocoloEP, prepararEP, protocolarEP, validarAlvoEP, URL_CADASTRO_ONR, telefoneDaConta } from '../src/onr/ridigital/ep-pedido.js';
 
 const CHAVE = '00000000-0000-4000-8000-0000000000e1';
 const ANEXO = { arquivo: 'anexos-onr/7/0b6f2c1e-4c3a-4f7e-9a2b-1c2d3e4f5a6b.pdf', sha256: 'a'.repeat(64) };
@@ -37,12 +37,129 @@ test('página 2: acha o script de envio e o campo que recebe o id na configuraç
   assert.equal(acharEnvioEP('<p>sem envio</p>'), null);
 });
 
-test('confirmação: maior valor em R$ e o botão de concluir; sem botão ou sem valor, para', () => {
-  const html = `<h2>Confirmação</h2><p>Valor da prenotação: R$ 45,30</p><p>Taxa: R$ 1,20</p>
-    <input type="submit" id="btnVoltar" value="Voltar" /><input type="submit" id="btnConcluir" value="Concluir Pedido" />`;
-  assert.deepEqual(lerConfirmacaoEP(html), { valor: 45.3, botao: 'btnConcluir' });
-  assert.throws(() => lerConfirmacaoEP('<h2>Confirmação</h2><p>R$ 45,30</p><input type="submit" id="v" value="Voltar" />'), /confirmação/);
-  assert.throws(() => lerConfirmacaoEP('<h2>Confirmação</h2><input type="submit" id="c" value="Concluir" />'), /confirmação/);
+// 08/12/2026: a página 2 REAL, vista pela 1ª vez na 4ª prova R$ 0 (pedido 195). O id do arquivo entra com `+=` (o campo junta
+// vários anexos separados por vírgula) e a tela tem DOIS "avançar": o submit do formulário e o "Prosseguir" do modal de boleto.
+const PAGINA2_REAL = `<script>
+        $('#file_upload').uploadifive({
+            'uploadScript': '../FlashUpload/Uploadify.aspx',
+            'fileType': tiposPermitidos,
+            'onUploadComplete': function (file, data) {
+
+                if (data.search("erro=") > -1) {
+                    $("#file_upload").uploadifive('cancel', '*');
+                    alert('Não foi possível importar o arquivo, tente novamente. Caso o problema persista, entre em contato com o ONR.');
+                    document.getElementById("hidIDAnexo").value = "0";
+                    return false;
+                }
+
+                for (var i = 0; i < arrayFiles.length; i++) {
+                    if (file.name == arrayFiles[i].name) {
+                        arrayFiles[i].idAnexo = data;
+                    }
+                }
+
+                if (document.getElementById("hidIDAnexo").value !== '') {
+                    document.getElementById("hidIDAnexo").value += ',';
+                }
+
+                document.getElementById("hidIDAnexo").value += data;
+            },
+        });
+        var modelo = "<input type='submit' value='submit' />";
+</script>
+<div id="divBoleto"><input type="button" name="prosseguirBoleto" value="   Prosseguir   " id="prosseguirBoleto" class="button_generic_form"></div>
+<input name="hidIDAnexo" type="hidden" id="hidIDAnexo">
+<input type="submit" name="btnCancelar" value=" Cancelar " onclick="return confirm('Tem certeza?');" id="btnCancelar" class="button_generic_form">
+<span id="spConfirmar" style="display: none;"><input type="submit" name="btnConfirmar" value=" Avançar " id="btnConfirmar" class="button_generic_form"></span>`;
+
+// 08/12/2026 (6ª prova): o "Avançar" escondido é o postback que REGISTRA o anexo. A página 2 volta com a grade e um "Prosseguir"
+// visível, que é o que leva à confirmação.
+const PAGINA2_COM_ANEXO = `<script>var modelo = "<input type='submit' value='submit' />";</script>
+<div id="pnlGrid"><table id="Grid"><tr class="titulo"><td>Descrição</td><td>Assinatura ICP-Brasil</td><td>Extrato</td><td>Excluir</td></tr>
+<tr class="clsLinhaListPedidos1"><td>titulo</td><td>NÃO</td><td></td><td><input type="image" name="Grid:_ctl2:btnExcluir" id="Grid__ctl2_btnExcluir" src="../images/excluir.gif"></td></tr></table>
+<span id="lblTotalArquivos">1 item novo</span></div>
+<div id="divBoleto"><input type="button" name="prosseguirBoleto" value="   Prosseguir   " id="prosseguirBoleto" class="button_generic_form"></div>
+<input type="submit" name="btnCancelar" value=" Cancelar " onclick="return confirm('Tem certeza?');" id="btnCancelar" class="botaoOutlined">
+<input type="submit" name="btnProsseguir" value="  Prosseguir  " id="btnProsseguir" class="button_generic_form">
+<span id="spConfirmar" style="display: none;"><input type="submit" name="btnConfirmar" value=" Avançar " id="btnConfirmar" class="button_generic_form"></span>`;
+
+test('página 2 com o anexo registrado: segue pelo "Prosseguir" do formulário; sem item na grade, nulo', () => {
+  assert.equal(prosseguirComAnexoEP(PAGINA2_COM_ANEXO), 'btnProsseguir');
+  assert.equal(prosseguirComAnexoEP(PAGINA2_COM_ANEXO.replace('1 item novo', '')), null);
+  assert.equal(prosseguirComAnexoEP(PAGINA2_REAL), null);
+});
+
+test('página 2 real: acha o envio com `+=` e o campo certo, não o "= 0" do caminho de erro', () => {
+  assert.deepEqual(acharEnvioEP(PAGINA2_REAL), { script: '../FlashUpload/Uploadify.aspx', campo: 'hidIDAnexo' });
+});
+
+test('página 2 real: avança pelo submit do formulário, não pelo "Prosseguir" do boleto; ambíguo devolve nulo', () => {
+  assert.equal(botaoAvancarEP(PAGINA2_REAL), 'btnConfirmar');
+  assert.equal(botaoAvancarEP('<input type="button" id="b1" value="Prosseguir">'), 'b1');
+  assert.equal(botaoAvancarEP('<input type="submit" id="a" value="Avançar"><input type="submit" id="b" value="Prosseguir">'), null);
+  assert.equal(botaoAvancarEP('<p>nada</p>'), null);
+});
+
+// 08/12/2026 (8ª prova, pedido 199): a confirmação REAL, `frm_contrato_taxa.aspx`. O saldo de créditos aparece na mesma tela e é
+// MAIOR que a prenotação: "o maior R$ da tela" leria R$ 317,86. O botão que paga é "Prosseguir", e o inteiro teor vem marcado "Sim".
+const CONFIRMACAO_REAL = `<form name="Form1" method="post" action="./frm_contrato_taxa.aspx?cod=17090833&amp;r=" id="Form1">
+<p>Créditos RI Digital</p><span>R$ 317,86</span><p>Você possui R$ <b>317,86</b> de Crédito.</p>
+<h1 class="title mb-4">Novo Contrato</h1><h2 class="title5">Confirme abaixo as informações de pagamento e as condições de remessa</h2>
+<tr id="rowTaxaPrenotacao"><td>Emolumentos do Cartório<span id="lblTipoTaxa"> (prenotação)</span> + ISS :</td><td><span id="lblTaxaPrenotacao">R$ 65,14</span></td></tr>
+<tr style="display:none"><td>ISS:</td><td><span id="lblTaxaISS">R$ 2,55</span></td></tr>
+<tr id="trValorTotal"><td><b>Valor Total:</b></td><td><b><span id="lblValorTotal">R$ 65,14</span></b></td></tr>
+<select name="dpdCertIntTeor" id="dpdCertIntTeor"><option value="0">Selecione...</option><option selected="selected" value="1">Sim</option><option value="2">Não</option></select>
+<input type="submit" name="btnCancelar" value=" Cancelar " onclick="return confirm('Tem certeza?');" id="btnCancelar">
+<input type="submit" name="btnProsseguir" value="  Prosseguir  " onclick="desabilitarBotoes(document.Form1, true); __doPostBack('btnProsseguir','');" id="btnProsseguir">
+</form>`;
+
+test('confirmação real: o "Valor Total" (não o saldo de créditos, maior) e o "Prosseguir"; sem total ou sem botão único, para', () => {
+  assert.deepEqual(lerConfirmacaoEP(CONFIRMACAO_REAL), { valor: 65.14, botao: 'btnProsseguir' });
+  assert.throws(() => lerConfirmacaoEP(CONFIRMACAO_REAL.replace(/<tr id="trValorTotal">.*?<\/tr>/, '')), /confirmação/);
+  assert.throws(() => lerConfirmacaoEP(CONFIRMACAO_REAL.replace(/<input type="submit" name="btnProsseguir"[^>]*>/, '')), /confirmação/);
+  assert.throws(() => lerConfirmacaoEP(CONFIRMACAO_REAL.replace('</form>', '<input type="submit" id="outro" value="Concluir"></form>')), /confirmação/);
+  // A página 2 de novo (com "Prosseguir") não é confirmação.
+  assert.throws(() => lerConfirmacaoEP(PAGINA2_COM_ANEXO), /confirmação/);
+});
+
+function paginaConfirmacao({ url = 'https://ridigital.org.br/eProtocolo/frm_contrato_taxa.aspx?cod=17090833&r=', rotulo = 'Prosseguir', comSelect = true } = {}) {
+  const ch = { click: [], inteiroTeor: null };
+  return {
+    ch,
+    url: () => url,
+    $eval: async () => rotulo,
+    evaluate: async (_fn, arg) => { if (arg && 'valor' in arg) { if (!comSelect) return null; ch.inteiroTeor = arg.valor; return arg.valor; } return undefined; },
+    waitForNavigation: async () => null,
+    click: async (sel) => { ch.click.push(sel); },
+    content: async () => '<p>Seu pedido foi realizado. Protocolo: EP12345678</p>',
+  };
+}
+
+test('clique pago: só na confirmação real, inteiro teor "Não" salvo pedido expresso, e só então o "Prosseguir"', async () => {
+  const p = paginaConfirmacao();
+  const registrados = [];
+  const r = await protocolarEP(p, { chave_idempotencia: 'k'.repeat(32) }, { botao: 'btnProsseguir', valor: 65.14 }, { registrar: async (x) => registrados.push(x) });
+  assert.equal(p.ch.inteiroTeor, '2');
+  assert.deepEqual(p.ch.click, ['#btnProsseguir']);
+  assert.equal(r.protocolo, 'EP12345678');
+  const comCertidao = paginaConfirmacao();
+  await protocolarEP(comCertidao, { chave_idempotencia: 'k'.repeat(32), inteiro_teor: true }, { botao: 'btnProsseguir', valor: 65.14 });
+  assert.equal(comCertidao.ch.inteiroTeor, '1');
+  // Fora da tela de taxa, ou botão de outro rótulo: recusa ANTES de clicar.
+  for (const errada of [paginaConfirmacao({ url: 'https://ridigital.org.br/eProtocolo/frm_cadastro_contrato_upload.aspx?idc=1' }), paginaConfirmacao({ rotulo: 'Cancelar' })]) {
+    await assert.rejects(protocolarEP(errada, { chave_idempotencia: 'k'.repeat(32) }, { botao: 'btnProsseguir', valor: 65.14 }), (e) => e.antesDoClique === true);
+    assert.deepEqual(errada.ch.click, []);
+  }
+});
+
+// 08/12/2026 (7ª prova, pedido 198): a lista de cartórios do ONR demorou e veio vazia; o robô respondeu "este cartório não recebe
+// protocolo eletrônico" para o 1º RI de Florianópolis, que recebe (a prova seguinte passou). Lista vazia é lentidão, não recusa.
+test('preparo: lista de cartórios vazia é falha recuperável, não "cartório indisponível"', async () => {
+  await assert.rejects(prepararEP(paginaEP({ cartorios: [] }), escritura(), { pausaMs: 1 }), (e) => {
+    assert.equal(e.codigo, 'TIMEOUT');
+    assert.equal(e.recuperavel, true);
+    return true;
+  });
 });
 
 test('protocolo só quando inequívoco', () => {
@@ -50,28 +167,40 @@ test('protocolo só quando inequívoco', () => {
   assert.equal(lerProtocoloEP('<p>Protocolo Eletrônico de Título</p>'), null);
 });
 
-function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], cartorios = [['1861', '01º'], ['1862', '02º']], aceita = true } = {}) {
+function paginaEP({ comarcas = [['0', ''], ['5', 'FLORIANÓPOLIS - CAPITAL']], cartorios = [['1861', '01º'], ['1862', '02º']], aceita = true, telefoneApagado = false,
+  dialogo = null } = {}) {
   const telas = [
-    `<script>$('#file_upload').uploadifive({ 'uploadScript': '../FlashUpload/X.aspx', 'onUploadComplete': function (file, data) { document.getElementById('hidIDAnexo').value = data; } });</script>`,
-    '<h2>Confirmação</h2><p>Prenotação R$ 45,30</p><input type="submit" id="btnConcluir" value="Concluir" />',
+    PAGINA2_REAL,
+    PAGINA2_COM_ANEXO,
+    CONFIRMACAO_REAL,
   ];
-  const chamadas = { click: [], valores: null };
+  const chamadas = { click: [], cliqueScript: [], valores: null };
   let url = 'about:blank';
   return {
     chamadas,
-    on: () => {}, off: () => {},
+    on: (_ev, fn) => { chamadas.aoDialogo = fn; }, off: () => {},
     goto: async (u) => { url = u; },
     url: () => url,
     waitForNavigation: async () => { url = 'https://ridigital.org.br/eProtocolo/proxima.aspx'; return null; },
     $$eval: async (sel) => (sel === '#dpdcomarca option' ? comarcas : sel === '#dpd_cartorios option' ? cartorios : [['btnProsseguir2', 'Prosseguir']].map(([i]) => i)),
     evaluate: async (_fn, arg) => {
+      // Telefone do apresentante, posto DEPOIS de a página preencher o resto: devolve o que ficou nos campos.
+      if (arg && typeof arg === 'object' && 'ddd' in arg && 'numero' in arg) {
+        chamadas.fone = arg;
+        return telefoneApagado ? { ddd: '', numero: '' } : { ddd: arg.ddd, numero: arg.numero };
+      }
+      // Clique por script no botão escondido, como o próprio site faz depois do envio.
+      if (arg && typeof arg === 'object' && 'botao' in arg) { chamadas.cliqueScript.push(arg.botao); return true; }
       if (arg && typeof arg === 'object' && !Array.isArray(arg) && 'cartorio' in arg) {
         chamadas.valores = arg;
         return { faltou: [], outorgantes: arg.outorgantes.map((p) => `CPF;${p.documento};${p.nome};|`).join(''), outorgados: aceita ? arg.outorgados.map(() => 'x|').join('') : '' };
       }
       return undefined;
     },
-    click: async (sel) => { chamadas.click.push(sel); },
+    click: async (sel) => {
+      chamadas.click.push(sel);
+      if (dialogo && sel === '#bt_prosseguir') { url = 'https://ridigital.org.br/eProtocolo/listagem_contratos.aspx'; await chamadas.aoDialogo?.({ message: () => dialogo, dismiss: async () => {} }); }
+    },
     content: async () => telas.shift() ?? '<p>?</p>',
   };
 }
@@ -81,16 +210,31 @@ test('preparo: página 1 preenchida pelo catálogo, título enviado e parada na 
   const envios = [];
   const r = await prepararEP(p, escritura(), { enviar: async (_page, envio, anexo) => { envios.push({ envio, anexo }); return '987654'; } });
   assert.equal(r.estado, 'SUCESSO');
-  assert.equal(r.valor, 45.3);
-  assert.equal(r.botao, 'btnConcluir');
+  assert.equal(r.valor, 65.14);
+  assert.equal(r.botao, 'btnProsseguir');
   assert.equal(p.chamadas.valores.cartorio, '1861');
   assert.equal(p.chamadas.valores.tabeliao.ufId, '24');
-  assert.deepEqual(envios[0].envio, { script: '../FlashUpload/X.aspx', campo: 'hidIDAnexo' });
-  assert.deepEqual(p.chamadas.click, ['#bt_prosseguir', '#btnProsseguir2']);
+  assert.deepEqual(envios[0].envio, { script: '../FlashUpload/Uploadify.aspx', campo: 'hidIDAnexo' });
+  // 08/12/2026 (5ª prova): o "Avançar" mora num <span style="display: none"> e o clique de mouse falha ("Node is either not clickable");
+  // o site o aciona por script (`$("#btnConfirmar").trigger("click")`), e o robô faz o mesmo.
+  assert.deepEqual(p.chamadas.click, ['#bt_prosseguir', '#btnProsseguir']);
+  assert.deepEqual(p.chamadas.cliqueScript, ['btnConfirmar']);
   assert.equal((await prepararEP(paginaEP(), alvo({ municipio: 'Lages' }))).estado, 'CIDADE_INDISPONIVEL');
   assert.equal((await prepararEP(paginaEP(), alvo({ cartorio: 7 }))).estado, 'CARTORIO_INDISPONIVEL');
   assert.equal((await prepararEP(paginaEP({ aceita: false }), escritura())).estado, 'DADOS_RECUSADOS');
   assert.equal((await prepararEP(paginaEP(), alvo({ captcha_token: '' }))).estado, 'PEDIDO_INVALIDO');
+});
+
+// 07/12/2026: sem créditos que cubram a prenotação, o ONR avisa no "Prosseguir" da página 1 e volta para a listagem.
+test('preparo: saldo insuficiente no ONR vira falha nomeada, antes de qualquer envio de título', async () => {
+  const p = paginaEP({ dialogo: 'Não foi possível continuar, saldo insuficiente! É necessário comprar mais R$ 47,28 de créditos para prosseguir!' });
+  const envios = [];
+  await assert.rejects(prepararEP(p, escritura(), { enviar: async () => { envios.push(1); return '1'; } }), (e) => {
+    assert.match(e.message, /^SALDO_INSUFICIENTE: .*R\$ 47,28/);
+    assert.equal(e.recuperavel, false);
+    return true;
+  });
+  assert.equal(envios.length, 0);
 });
 
 function deps(mais = {}) {
@@ -115,6 +259,7 @@ test('pedido: um clique por chave, portão e valor antes da reserva, dúvida dep
   assert.equal((await executarPedidoEP(alvo(), d)).estado, 'JA_EXISTE');
   assert.equal(d.log.protocolar, 1);
   assert.equal((await executarPedidoEP(alvo({ data_titulo: '02/12/2026' }), d)).estado, 'CHAVE_DIVERGENTE');
+  assert.equal((await executarPedidoEP(alvo({ inteiro_teor: true }), d)).estado, 'CHAVE_DIVERGENTE');
   for (const [mais, estado] of [[{ permitir: false }, 'PROTOCOLO_DESLIGADO'], [{ valorMaximo: 10 }, 'COTACAO_DIVERGENTE'], [{ teto: 20 }, 'ACIMA_DO_TETO'],
     [{ preparar: async () => ({ estado: 'DADOS_RECUSADOS' }) }, 'NAO_ENVIADO']]) {
     const x = deps(mais);
@@ -139,7 +284,15 @@ test('preparo: o telefone do cadastro da conta vai para o apresentante', async (
   const p = paginaEP();
   const r = await prepararEP(p, escritura(), { enviar: async () => '987654', telefone: async () => ({ ddd: '67', numero: '999990000' }) });
   assert.equal(r.estado, 'SUCESSO');
-  assert.deepEqual(p.chamadas.valores.fone, { ddd: '67', numero: '999990000' });
+  assert.deepEqual(p.chamadas.fone, { ddd: '67', numero: '999990000' });
+  assert.equal(p.chamadas.valores.fone, undefined);
+});
+
+test('preparo: telefone que a página apaga de novo para antes do "Prosseguir" (07/12/2026, prova da API)', async () => {
+  const p = paginaEP({ telefoneApagado: true });
+  await assert.rejects(prepararEP(p, escritura(), { enviar: async () => '987654', telefone: async () => ({ ddd: '67', numero: '999990000' }) }),
+    /telefone/);
+  assert.deepEqual(p.chamadas.click, []);
 });
 
 test('preparo: cadastro da conta sem telefone recusa antes do "Prosseguir", sem rascunho', async () => {

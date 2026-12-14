@@ -31,7 +31,8 @@ function textoDaProposta(bool $brasilSalomao = false): string
 it('traz os planos da vitrine e deixa o Integrador fora dos planos jurídicos', function () {
     $dados = app(PropostaComercialPdf::class)->dados();
 
-    expect(array_column($dados['investigativos'], 'nome'))->toBe(['Investigação 50', 'Investigação 100', 'Investigação Ilimitado'])
+    // Nomes pela cota diária de localização desde 08/12/2026 (eram 50 e 100 por mês).
+    expect(array_column($dados['investigativos'], 'nome'))->toBe(['Investigação 5', 'Investigação 15', 'Investigação Ilimitado'])
         ->and(array_column($dados['juridicos'], 'codigo'))->toContain('essencial', 'profissional', 'escritorio')
         ->and(array_column($dados['juridicos'], 'codigo'))->not->toContain('integrador')
         ->and(array_column($dados['investigativos'], 'codigo'))->not->toContain('integrador');
@@ -45,9 +46,10 @@ it('informa usuários e armazenamento de todos os planos e o ilimitado das ofert
     expect($geral)->toHaveCount(9)
         ->and($geral->get('Gratuito')['arquivos'])->toBe('250 MB')
         ->and($geral->get('Empresarial'))->toBe(['nome' => 'Empresarial', 'usuarios' => 'Ilimitados', 'arquivos' => 'Ilimitado'])
-        ->and($parceria)->toHaveCount(11)
-        ->and($parceria->get('Parceiro, Brasil Salomão')['arquivos'])->toBe('Ilimitado')
-        ->and($parceria->get('Escritório Especial, Brasil Salomão')['arquivos'])->toBe($geral->get('Escritório')['arquivos']);
+        // Parceiro = Comercial com desconto (09/12/2026): os limites do Comercial, sem o Escritório Especial.
+        ->and($parceria)->toHaveCount(10)
+        ->and($parceria->get('Parceiro, Brasil Salomão')['arquivos'])->toBe($geral->get('Comercial')['arquivos'])
+        ->and($parceria->has('Escritório Especial, Brasil Salomão'))->toBeFalse();
 });
 
 /** A edição geral vai a qualquer cliente: as condições do Brasil Salomão não podem vazar nela. */
@@ -62,7 +64,7 @@ it('mostra a parceria só na edição Brasil Salomão', function () {
  */
 it('diz que o cartório é extraordinário e publica a taxa do degrau', function () {
     expect(textoDaProposta())->toContain(App\Support\Consultas\PrecoOnr::textoTaxasNaCota())
-        ->toContain('não consomem a cota do plano')
+        ->toContain('não consomem a cota de consultas')
         ->not->toContain('gastam a cota ordinária')
         ->not->toContain('também gastam a cota');
 });

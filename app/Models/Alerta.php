@@ -67,11 +67,6 @@ class Alerta extends Model
         return $this->belongsTo(Participante::class);
     }
 
-    public function importacao(): BelongsTo
-    {
-        return $this->belongsTo(EfdImportacao::class, 'importacao_id');
-    }
-
     public function auditorias(): HasMany
     {
         return $this->hasMany(AlertaAuditoria::class)->orderByDesc('created_at');

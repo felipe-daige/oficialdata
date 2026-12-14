@@ -22,6 +22,8 @@ final class ProdutosFicha
         return [
             [
                 'slug' => 'posso-comprar',
+                'curto' => 'Antes de dar o sinal',
+                'icone' => 'casa',
                 'nome' => 'Posso comprar?',
                 'pergunta' => 'Este imóvel e este vendedor são seguros para fechar negócio?',
                 'recebe' => [
@@ -35,19 +37,23 @@ final class ProdutosFicha
             ],
             [
                 'slug' => 'kit-da-escritura',
+                'curto' => 'Documentos para o tabelião',
+                'icone' => 'pasta',
                 'nome' => 'Kit da escritura',
                 'pergunta' => 'Quais documentos o cartório vai pedir, já emitidos?',
                 'recebe' => [
                     'Certidão de inteiro teor da matrícula, com fé pública',
-                    'Certidão de ônus, onde o estado oferece',
-                    'Certidões do vendedor pedidas na escritura',
+                    'Certidões do vendedor: trabalhista, cível estadual e federal, protestos',
+                    'Conferência de que quem vende é o dono da matrícula',
                     'Certidão de IPTU, nas cidades atendidas',
                 ],
-                'prazo' => 'As certidões do cartório têm prazo publicado de até 5 dias úteis.',
-                'disponivel' => false,
+                'prazo' => 'A certidão de inteiro teor sai em até 1 dia útil na maioria dos cartórios.',
+                'disponivel' => self::kitEscritura(),
             ],
             [
                 'slug' => 'posso-alugar',
+                'curto' => 'Inquilino e fiador',
+                'icone' => 'perfil',
                 'nome' => 'Posso alugar?',
                 'pergunta' => 'O inquilino é confiável e o fiador tem mesmo um imóvel?',
                 'recebe' => [
@@ -60,6 +66,8 @@ final class ProdutosFicha
             ],
             [
                 'slug' => 'pronto-para-anunciar',
+                'curto' => 'Antes de pôr à venda',
+                'icone' => 'chave',
                 'nome' => 'Pronto para anunciar',
                 'pergunta' => 'O imóvel tem algo que trave a venda?',
                 'recebe' => [
@@ -72,6 +80,8 @@ final class ProdutosFicha
             ],
             [
                 'slug' => 'imoveis-da-pessoa',
+                'curto' => 'Por CPF ou CNPJ',
+                'icone' => 'lupa',
                 'nome' => 'Quais imóveis essa pessoa tem?',
                 'pergunta' => 'Onde o CPF ou CNPJ dessa pessoa aparece em cartórios e cadastros de bens?',
                 'recebe' => [
@@ -85,15 +95,19 @@ final class ProdutosFicha
             ],
             [
                 'slug' => 'vigia-ate-a-escritura',
+                'curto' => 'Do sinal à escritura',
+                'icone' => 'relogio',
                 'nome' => 'Vigia até a escritura',
                 'pergunta' => 'E se aparecer um problema antes de eu assinar?',
                 'recebe' => [
                     'Aviso por e-mail e WhatsApp se surgir processo ou protesto contra o vendedor',
                     'A matrícula conferida no início e na véspera da escritura',
                     'Um relatório final antes de assinar',
+                    // Opcional, pago à parte pelo preço do avulso (Felipe, 09/12/2026); incluído pela área depois do pagamento.
+                    'Opcional: o monitor do cartório, que avisa se a matrícula mudar (R$ 39,90 + cartório)',
                 ],
-                'prazo' => 'Acompanha até a data da escritura.',
-                'disponivel' => false,
+                'prazo' => 'Acompanha até a data da escritura, por até 60 dias.',
+                'disponivel' => self::vigia(),
             ],
         ];
     }
@@ -102,9 +116,55 @@ final class ProdutosFicha
      * Portão da vitrine do Posso alugar? (`app.ficha_posso_alugar`): `todos` abre; `admin` mostra só ao
      * admin logado na Ficha, para o Felipe testar antes. A venda em si é gateada pela API da OficialData.
      */
+    /**
+     * Os relatórios como a área logada e o pedido os oferecem, na ordem do catálogo: o disponível
+     * leva ao pedido na área com o preço de vitrine; o resto aparece "Em breve", sem link (logado não
+     * vê a página do produto no site, 13/12/2026).
+     * Produto novo entra aqui sozinho ao ganhar a linha em `todos()`.
+     *
+     * @return list<array{slug: string, nome: string, curto: string, icone: string, texto: string, disponivel: bool, url: ?string, preco: ?string}>
+     */
+    public static function catalogoArea(): array
+    {
+        $precos = PrecosVitrine::todos();
+
+        return array_map(function (array $p) use ($precos) {
+            $base = $precos[$p['slug']]['base'] ?? null;
+            $mais = match (\App\Services\Ficha\PedidoFichaService::modoDe($p['slug'])) {
+                'bens' => ' + por estado',
+                'locacao' => ' sem fiador',
+                default => ' + cartório',
+            };
+
+            return [
+                'slug' => $p['slug'], 'nome' => $p['nome'], 'curto' => $p['curto'], 'icone' => $p['icone'],
+                'texto' => PaginaFicha::de($p['slug'])['resumo_card'] ?? $p['pergunta'],
+                'disponivel' => $p['disponivel'],
+                'url' => $p['disponivel'] ? MarcaFicha::url('/app/relatorios/'.$p['slug'].'/pedir') : null,
+                'preco' => $p['disponivel'] && $base !== null ? PrecosVitrine::brl((float) $base).$mais : null,
+            ];
+        }, self::todos());
+    }
+
     public static function possoAlugar(): bool
     {
         $portao = config('app.ficha_posso_alugar', 'admin');
+
+        return $portao === 'todos' || ($portao === 'admin' && app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user()));
+    }
+
+    /** Kit da escritura: portão `app.ficha_kit_escritura`, como o do Posso alugar?. */
+    public static function kitEscritura(): bool
+    {
+        $portao = config('app.ficha_kit_escritura', 'admin');
+
+        return $portao === 'todos' || ($portao === 'admin' && app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user()));
+    }
+
+    /** Vigia até a escritura: portão `app.ficha_vigia`, como o do kit. */
+    public static function vigia(): bool
+    {
+        $portao = config('app.ficha_vigia', 'admin');
 
         return $portao === 'todos' || ($portao === 'admin' && app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user()));
     }

@@ -23,7 +23,7 @@ class ComposicaoVarreduraJudicial
      *
      * @param  list<string>  $fora
      */
-    public function paraPessoa(string $tipoPessoa, int $userId, array $fora = []): array
+    public function paraPessoa(string $tipoPessoa, int $userId, array $fora = [], bool $todasReservas = false): array
     {
         $tipoPessoa = strtoupper($tipoPessoa);
         if (! in_array($tipoPessoa, ['PF', 'PJ'], true)) {
@@ -100,8 +100,8 @@ class ComposicaoVarreduraJudicial
 
                 return $linha;
             },
-            array_filter($incluidas, function (array $l) use ($graus) {
-                if (! $l['reserva']) {
+            array_filter($incluidas, function (array $l) use ($graus, $todasReservas) {
+                if (! $l['reserva'] || $todasReservas) {
                     return true;
                 }
                 foreach ($l['tribunais'] as $segmento) {

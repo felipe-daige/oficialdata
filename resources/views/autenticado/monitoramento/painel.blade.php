@@ -1,3 +1,4 @@
+<x-abas-pagina familia="historico" atual="monitoramento" :cabecalho="false" class="px-4 pt-4 sm:px-6" />
 {{-- Painel de Monitoramento (`/app/monitoramento` desde 2026-08-17) — a tela do produto.
 
      Abre por "Precisa de você": piora no último ciclo, certidão a vencer, monitorado pausado.
