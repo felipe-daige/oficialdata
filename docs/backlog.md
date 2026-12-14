@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): no início público, abrir o CPF/CNPJ de um cartão não estica os outros.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): sem “Expandir todos” em Meus relatórios; abrir o CPF/CNPJ de um cartão não estica os outros.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md): máscaras e validação dos campos dos formulários antes de cotar, pagar e assinar.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log) abre os detalhes de CPF/CNPJ de todos os cartões em Meus relatórios.

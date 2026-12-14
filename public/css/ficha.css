@@ -825,6 +825,8 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
 /* "O que você vai fazer?": cartões com o que cada ficha confere; no celular deslizam para o lado. */
 .fi-escolhas { background: color-mix(in srgb, var(--fi-faixa) 35%, var(--fi-papel)); }
 .fi-cartoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1.75rem; }
+/* Fechados, os cartões têm a mesma altura; aberto o CPF/CNPJ de um, só ele cresce (a linha esticava os vizinhos). */
+.fi-cartoes:has(.fi-cpf[open]) { align-items: start; }
 .fi-cartao { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--fi-pauta); border-radius: 18px; background: var(--fi-folha); }
 .fi-cartao__cab { display: flex; align-items: center; gap: .75rem; padding: 1rem 1.1rem; background: var(--fi-faixa); color: var(--fi-titulo); font-size: 1.0625rem; font-weight: 800; line-height: 1.2; }
 .fi-cartao__icone { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 14px; background: #10422E; color: var(--fi-limao); }
