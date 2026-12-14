@@ -259,7 +259,7 @@ it('Meus relatórios exige login e mostra só os pedidos da conta', function () 
 
     $this->get($this->h.'/app/relatorios')->assertRedirect($this->h.'/entrar');
     $r = $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('Matrícula 111')->assertSee('Posso comprar?')->assertDontSee('Matrícula 999')
-        ->assertSee('href="'.$this->h.'/app/pedidos/'.$meu->token.'"', false)->assertSee('noindex,nofollow', false);
+        ->assertSee('href="'.$this->h.'/app/relatorios/'.$meu->token.'"', false)->assertSee('noindex,nofollow', false);
     expect($r->headers->get('Cache-Control'))->toContain('no-store')->and($r->getContent())->not->toContain('—');
 });
 
