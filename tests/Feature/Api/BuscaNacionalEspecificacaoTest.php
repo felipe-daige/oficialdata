@@ -48,7 +48,7 @@ it('o Projudi do TJPR fica fora da busca por padrão', function () {
 it('fonte fora da busca não entra no plano, e o resto mantém a ordem da composição', function () {
     config(['api.busca_nacional.fontes_fora' => ['tjpr_projudi_primeiro_grau', 'tjba_projudi_primeiro_grau']]);
     $composicao = Mockery::mock(ComposicaoVarreduraJudicial::class);
-    $composicao->shouldReceive('paraPessoa')->with('PJ', 7, Mockery::any())->andReturn(['fontes' => [
+    $composicao->shouldReceive('paraPessoa')->with('PJ', 7, Mockery::any(), false)->andReturn(['fontes' => [
         'tjsp_esaj_primeiro_grau', 'tjpr_projudi_primeiro_grau', 'tjmg_eproc_primeiro_grau', 'tjba_projudi_primeiro_grau',
     ], 'pendencias' => []]);
     app()->instance(ComposicaoVarreduraJudicial::class, $composicao);
