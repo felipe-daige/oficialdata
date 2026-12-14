@@ -92,8 +92,10 @@ it('marcar o que já foi pedido fica guardado no pedido, e só vale para ficha p
 
 it('em Meus relatórios, cada cartão de ficha tem o que conferimos no CPF/CNPJ recolhido', function () {
     $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()
+        ->assertSee('Expandir todos os detalhes de CPF/CNPJ')
+        ->assertSee('aria-controls="a-cartoes-fichas"', false)
         ->assertSee('<details class="fi-cpf"', false)->assertSee(\App\Support\Ficha\ConsultasPessoaFicha::RESUMO)
-        ->assertSee('Renda presumida, se for pessoa física');
+        ->assertSeeInOrder(['O vendedor', 'Donos dos últimos 5 anos', 'O inquilino', 'Renda presumida, se for pessoa física', 'O fiador, se houver', 'O dono']);
 });
 
 it('sem pedidos, a área oferece as três fichas com o preço', function () {
