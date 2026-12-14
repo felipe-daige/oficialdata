@@ -518,6 +518,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 14/12/2026. Meus relatórios: saiu o “Expandir todos” (pedido do Felipe). Abrir “O que conferimos no CPF/CNPJ” num cartão não estica mais os vizinhos: a grade esticava a linha inteira, e com um aberto os cartões passam a ter a própria altura (`.a-cartoes:has(.fi-cpf[open])`).
+
 - [x] 14/12/2026. Em Meus relatórios, “Expandir todos” abre o texto de “O que conferimos no CPF/CNPJ” em todos os cartões. No celular, os cartões se empilham para leitura em sequência. Cada cartão também abre individualmente.
 
 - [x] 14/12/2026: tela de carregamento na área logada (desenho cinza da página de destino depois de 150 ms, título e menu na hora, aviso aos 10 s), na ficha aberta, no recibo da cotação e na gaveta. Pré-busca de páginas, troca com esmaecer, fonte em cache de 1 ano e início adiando as seções fora da tela.

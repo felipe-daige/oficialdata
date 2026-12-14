@@ -22,10 +22,7 @@
     $daPessoa = array_values(array_filter(DocumentosFichaPagina::GRUPOS['Consultas da pessoa'], fn (string $s) => DocumentosFicha::vende(DocumentosFicha::buscar($s))));
 @endphp
 <div class="a-catalogo">
-    @if ($antes->isNotEmpty())
-        <button type="button" class="a-link a-cpf-expansao" aria-controls="a-cartoes-fichas" aria-expanded="false" aria-label="Expandir todos os detalhes de CPF/CNPJ" hidden>Expandir todos</button>
-    @endif
-    <ul class="a-cartoes" id="a-cartoes-fichas" aria-label="Fichas">
+    <ul class="a-cartoes" aria-label="Fichas">
         @foreach ($antes as $r)
             @php([$valor, $apoio] = $preco($r['preco']))
             <li class="a-cartao">

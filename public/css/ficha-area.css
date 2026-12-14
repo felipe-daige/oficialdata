@@ -584,10 +584,11 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .a-vitrine { display: grid; gap: 16px; }
 .a-vitrine__cab h2 { margin-top: 4px; font-size: 22px; }
 .a-catalogo { display: grid; gap: 20px; }
-.a-cpf-expansao { justify-self: end; min-height: 44px; }
 /* Itens de grade encolhem: a fileira de cartões que desliza no celular não pode alargar a página. */
 .a-vitrine, .a-vitrine > *, .a-catalogo > *, .a-outra { min-width: 0; }
 .a-cartoes { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 16px; }
+/* Fechados, os cartões têm a mesma altura; aberto o CPF/CNPJ de um, só ele cresce (a linha esticava os vizinhos). */
+.a-cartoes:has(.fi-cpf[open]) { align-items: start; }
 .a-cartao { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--pauta); border-radius: 18px; background: var(--folha); }
 .a-cartao__cab { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--faixa); color: var(--titulo); font-size: 16px; font-weight: 800; line-height: 1.25; }
 .a-cartao__icone { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 13px; background: var(--rail); color: var(--limao); }
@@ -801,7 +802,6 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
     .a-cartoes { display: flex; gap: 12px; margin-inline: -16px; padding: 2px 16px 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
     .a-cartoes::-webkit-scrollbar { display: none; }
     .a-cartao { flex: 0 0 min(300px, 84%); scroll-snap-align: start; }
-    .a-cartoes[data-cpf-lista] { display: grid; grid-template-columns: minmax(0, 1fr); margin-inline: 0; padding: 0; overflow: visible; }
     .a-depois { flex-direction: column; align-items: stretch; }
     .a .a-depois__bens { margin-left: 0; }
     .a-avulsas ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
