@@ -443,6 +443,28 @@ it('kit pronto traz a lista de documentos sem caminho de arquivo', function () {
         ->and($resultado['paginas'])->toBe(9);
 });
 
+it('GET /v1/relatorios/{protocolo} do Posso comprar? traz resultado.pessoas e resultado.processos_onus; do kit, não', function () {
+    [, , $t] = contaRelatorios();
+    $id = (int) $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(), hRelatorios($t))->assertStatus(202)->json('data.0.protocolo');
+    $p = RelatorioPedido::find($id);
+    $pessoas = [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'tipo_pessoa' => 'PF', 'papel' => 'vendedor', 'origem' => 'informado', 'vinculo' => null,
+        'consultada' => true, 'motivo' => null, 'fontes' => [['chave' => 'cndt', 'rotulo' => 'CNDT', 'grupo' => 'trabalhista', 'situacao' => 'negativa', 'status_texto' => 'Nada consta']],
+        'processos' => []],
+        ['documento' => '52998224725', 'nome' => 'PEDRO LIMA', 'tipo_pessoa' => 'PF', 'papel' => 'co_dono', 'origem' => 'matricula', 'vinculo' => '50% do imóvel',
+            'consultada' => true, 'motivo' => null, 'fontes' => [], 'processos' => []]];
+    $processos = [['numero' => '00012345620198120001', 'tribunal' => '8.12', 'consultado' => true, 'motivo' => null, 'classe' => 'Execução', 'situacao' => 'arquivado',
+        'valor' => 1000.0, 'partes' => ['BANCO X'], 'ultima_movimentacao' => ['data' => '2026-11-02', 'texto' => 'Arquivado'], 'ato' => 'Av.5', 'tipo_onus' => 'penhora', 'credor' => 'BANCO X']];
+    $p->update(['status' => RelatorioPedido::STATUS_PRONTO, 'arquivo_path' => 'arquivos/1/relatorio-imovel-1.pdf', 'semaforo' => 'vermelho', 'paginas' => 7,
+        'achados' => ['semaforo' => ['cor' => 'vermelho', 'gatilhos' => []], 'pessoas' => $pessoas, 'processos_onus' => $processos]]);
+
+    $resultado = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0.resultado');
+    expect($resultado['pessoas'])->toEqual($pessoas)->and($resultado['processos_onus'])->toEqual($processos);
+
+    $p->update(['composicao' => array_replace_recursive((array) $p->composicao, ['opcoes' => ['modo' => 'escritura']])]);
+    $kit = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0.resultado');
+    expect($kit)->not->toHaveKey('pessoas')->not->toHaveKey('processos_onus');
+});
+
 /* Vigia até a escritura pela API (modo=vigia do relatório do imóvel). Cartório e catálogo falsos. */
 
 function vigiaApi(): void

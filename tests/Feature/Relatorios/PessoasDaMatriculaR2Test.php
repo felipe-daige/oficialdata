@@ -210,3 +210,124 @@ it('leitura do acervo sem versao_esquema é relida sem cobrar; releitura que fal
     app()->instance(LeituraMatricula::class, $leitor);
     expect(app(LeituraMatriculaService::class)->atualizarEsquema($nova)->id)->toBe($nova->id);
 });
+
+// ── Montagem: semáforo, PDF e achados ─────────────────────────────────────────────────────────
+
+if (! function_exists('pmMontagem')) {
+    /** Pedido na montagem com leitura concluída; o semáforo R1 fica vermelho para quem tem a fonte `marcador_vermelho`. */
+    function pmMontagem(User $dono, array $leitura, array $comp): RelatorioPedido
+    {
+        $r1 = Mockery::mock(App\Services\Relatorios\Semaforo::class)->makePartial();
+        $r1->shouldReceive('avaliar')->andReturnUsing(fn (array $linhas) => in_array('marcador_vermelho', array_column($linhas, 'chave'), true)
+            ? ['cor' => 'vermelho', 'gatilhos' => [], 'texto' => null] : ['cor' => 'verde', 'gatilhos' => [], 'texto' => null]);
+        app()->instance(App\Services\Relatorios\Semaforo::class, $r1);
+
+        $acervo = r2Acervo($dono);
+        $linha = MatriculaLeitura::create(['account_id' => app(App\Services\Accounts\AccountService::class)->ensureForOwner($dono)->account_id,
+            'user_id' => $dono->id, 'arquivo_path' => LeituraMatriculaService::documentoDoResultado($acervo)['path'], 'arquivo_sha256' => str_repeat('c', 64),
+            'status' => 'concluida', 'origem' => 'relatorio', 'leitura' => $leitura, 'alertas' => []]);
+        $vendedores = [['documento' => R2_CPF, 'nome' => 'MARIA DA SILVA']];
+
+        return RelatorioPedido::create(['user_id' => $dono->id, 'tipo' => 'imovel', 'documento' => R2_CPF, 'tipo_pessoa' => 'PF', 'finalidade' => 'x', 'nome_informado' => 'MARIA DA SILVA',
+            'status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa' => RelatorioPedido::ETAPA_MONTAGEM, 'preco_cobrado' => 129,
+            'composicao' => array_replace(['leitura_id' => $linha->id, 'documento' => ['path' => $linha->arquivo_path],
+                'conferencia' => (new App\Services\Relatorios\ConferenciaVendedor)->conferir($vendedores, $leitura['proprietarios_atuais']),
+                'pessoas' => [pmVendedor()],
+                'pessoas_fora' => [], 'processos_onus' => [], 'processos_onus_status' => 'pronto',
+                'opcoes' => ['imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'], 'vendedores' => $vendedores]], $comp)]);
+    }
+
+    function pmVendedor(): array
+    {
+        return ['papel' => 'vendedor', 'origem' => 'informado', 'indice' => 0, 'documento' => R2_CPF, 'nome' => 'MARIA DA SILVA', 'tipo_pessoa' => 'PF',
+            'fontes' => ['MS' => ['cnd_federal']], 'lotes' => []];
+    }
+
+    function pmCoDono(array $fontes = ['cnd_federal']): array
+    {
+        return ['papel' => 'co_dono', 'origem' => 'matricula', 'vinculo' => '50% do imóvel', 'ato' => 'R.4', 'documento' => R2_CPF2, 'nome' => 'PEDRO LIMA',
+            'tipo_pessoa' => 'PF', 'fontes' => ['MS' => $fontes], 'lotes' => []];
+    }
+}
+
+it('co-dono e cônjuge consultados entram no semáforo como vendedores; vermelho de um deixa o relatório vermelho', function () {
+    $leitura = pmLeitura();
+    $pedido = pmMontagem($this->dono, $leitura, ['pessoas' => [pmVendedor(), pmCoDono(['marcador_vermelho']),
+        ['papel' => 'conjuge', 'origem' => 'matricula', 'vinculo' => 'cônjuge de MARIA DA SILVA', 'ato' => 'R.4', 'documento' => PM_CPF3, 'nome' => 'JOAO PRADO',
+            'tipo_pessoa' => 'PF', 'fontes' => ['MS' => ['cnd_federal']], 'lotes' => []]]]);
+
+    $dados = app(App\Services\Relatorios\MontarRelatorioImovel::class)->dados($pedido);
+    $textos = array_column($dados['semaforo']['gatilhos'], 'texto');
+
+    expect($dados['semaforo']['cor'])->toBe('vermelho')
+        ->and($textos)->toContain('Outro dono PEDRO LIMA: alto risco nas certidões e processos.')
+        ->and($textos)->toContain('PEDRO LIMA consta como dono na matrícula e não foi informado como vendedor. Consultamos as certidões e os processos dele mesmo assim.')
+        ->and(collect($dados['achadosMatricula'])->pluck('papel')->all())->toBe(['co_dono', 'conjuge'])
+        ->and($dados['vendedores'])->toHaveCount(1)
+        ->and($dados['donos'])->toBe([]);
+});
+
+it('PDF mostra "Achado na matrícula", o vínculo e quem ficou de fora com o motivo em palavras', function () {
+    $pedido = pmMontagem($this->dono, pmLeitura(), [
+        'pessoas' => [pmVendedor(), pmCoDono()],
+        'pessoas_fora' => [
+            ['nome' => 'JOAO PRADO', 'documento' => PM_CPF3, 'papel' => 'conjuge', 'vinculo' => 'cônjuge de MARIA DA SILVA', 'motivo' => 'separacao_de_bens'],
+            ['nome' => 'ANA COSTA', 'documento' => null, 'papel' => 'co_dono', 'vinculo' => 'também é dono', 'motivo' => 'sem_documento'],
+            ['nome' => 'LUIS COSTA', 'documento' => R2_CNPJ, 'papel' => 'co_dono', 'vinculo' => 'também é dono', 'motivo' => 'acima_do_limite'],
+        ]]);
+
+    $html = view('reports.relatorio.imovel', app(App\Services\Relatorios\MontarRelatorioImovel::class)->dados($pedido) + ['coberturaEntrega' => []])->render();
+
+    expect($html)->toContain('Achado na matrícula')->toContain('50% do imóvel')->toContain('PEDRO LIMA')
+        ->toContain('Casamento com separação de bens: pode não precisar assinar')
+        ->toContain('CPF ou CNPJ ilegível na matrícula')
+        ->toContain('Acima do limite de 3 pessoas por pedido')
+        ->toContain('Consultamos as certidões e os processos dele')
+        ->not->toContain('Inclua como vendedor')
+        ->not->toContain('—');
+});
+
+it('penhora com processo arquivado continua vermelha e o texto manda pedir a baixa no cartório', function () {
+    $leitura = pmLeitura(['onus_vigentes' => pmPenhora()]);
+    $pedido = pmMontagem($this->dono, $leitura, ['processos_onus' => [
+        ['numero' => '00012345620198120001', 'tribunal' => '8.12', 'consultado' => true, 'motivo' => null, 'classe' => 'Execução de Título Extrajudicial',
+            'situacao' => 'arquivado', 'valor' => 15000.5, 'partes' => ['BANCO X', 'MARIA DA SILVA'],
+            'ultima_movimentacao' => ['data' => '2026-11-02', 'texto' => 'Arquivado Definitivamente'], 'ato' => 'Av.5', 'tipo_onus' => 'penhora', 'credor' => 'BANCO X'],
+    ]]);
+
+    $dados = app(App\Services\Relatorios\MontarRelatorioImovel::class)->dados($pedido);
+    $textos = array_column($dados['semaforo']['gatilhos'], 'texto');
+    $html = view('reports.relatorio.imovel', $dados + ['coberturaEntrega' => []])->render();
+
+    expect($dados['semaforo']['cor'])->toBe('vermelho')
+        ->and($textos)->toContain('O processo 0001234-56.2019.8.12.0001 terminou, mas a penhora continua registrada na matrícula. Peça a baixa no cartório antes da escritura.')
+        ->and($textos)->not->toContain('Penhora em vigor (Av.5).')
+        ->and($html)->toContain('Processos dos ônus')->toContain('TJMS')->toContain('Arquivado')->toContain('Arquivado Definitivamente');
+});
+
+it('achados.pessoas e achados.processos_onus saem no formato do contrato e nunca levam path de arquivo', function () {
+    $processo = ['numero' => '00012345620198120001', 'tribunal' => '8.12', 'consultado' => false, 'motivo' => 'sem_resposta', 'classe' => null, 'situacao' => null,
+        'valor' => null, 'partes' => [], 'ultima_movimentacao' => null, 'ato' => 'Av.5', 'tipo_onus' => 'penhora', 'credor' => 'BANCO X'];
+    $pedido = pmMontagem($this->dono, pmLeitura(['onus_vigentes' => pmPenhora()]), [
+        'pessoas' => [pmVendedor(), pmCoDono()],
+        'pessoas_fora' => [['nome' => 'JOAO PRADO', 'documento' => PM_CPF3, 'papel' => 'conjuge', 'vinculo' => 'cônjuge de MARIA DA SILVA', 'motivo' => 'separacao_de_bens']],
+        'donos_sem_documento' => [['nome' => 'ANTIGO DONO', 'ato' => 'R.2', 'data' => '10/03/2023']],
+        'processos_onus' => [$processo],
+    ]);
+
+    app(App\Services\Relatorios\MontarRelatorioImovel::class)->gerar($pedido);
+    $achados = (array) $pedido->fresh()->achados;
+    $pessoas = collect($achados['pessoas']);
+
+    // jsonb não guarda a ordem das chaves: compara o conjunto.
+    $chaves = fn (array $a) => collect(array_keys($a))->sort()->values()->all();
+    expect($pessoas->map($chaves)->unique()->values()->all())
+        ->toBe([$chaves(array_flip(['documento', 'nome', 'tipo_pessoa', 'papel', 'origem', 'vinculo', 'consultada', 'motivo', 'fontes', 'processos']))])
+        ->and($pessoas->map(fn ($p) => [$p['papel'], $p['origem'], $p['consultada'], $p['motivo']])->all())->toBe([
+            ['vendedor', 'informado', true, null], ['co_dono', 'matricula', true, null],
+            ['conjuge', 'matricula', false, 'separacao_de_bens'], ['dono_anterior', 'matricula', false, 'sem_documento'],
+        ])
+        ->and($chaves($pessoas->first()['fontes'][0]))->toBe($chaves(array_flip(['chave', 'rotulo', 'grupo', 'situacao', 'status_texto'])))
+        ->and($achados['processos_onus'])->toEqual([$processo])
+        ->and(json_encode($achados))->not->toContain('path')->not->toContain('comprovante');
+});

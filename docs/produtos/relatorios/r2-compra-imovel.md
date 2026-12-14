@@ -185,14 +185,18 @@ Itens que nenhuma fonte entrega, com uma linha de "por quê":
 **Vermelho** se qualquer um:
 - vendedor `nao_confere` com o dono atual da matrícula;
 - ônus em vigor do tipo penhora, arresto, sequestro, indisponibilidade, ou cláusula de
-  inalienabilidade;
+  inalienabilidade; penhora cujo processo está arquivado continua vermelha, com o texto "O processo
+  {numero} terminou, mas a penhora continua registrada na matrícula. Peça a baixa no cartório antes da
+  escritura." (14/12/2026);
 - seção prefeitura com tombamento ou desapropriação;
-- algum vendedor com semáforo vermelho do R1 (regras do `Semaforo` existente).
+- algum vendedor com semáforo vermelho do R1 (regras do `Semaforo` existente); desde 14/12/2026 o
+  co-dono e o cônjuge achados na matrícula entram aqui do mesmo jeito ("Outro dono X" / "Cônjuge X").
 
 **Amarelo** se qualquer um (e nenhum vermelho):
 - hipoteca, alienação fiduciária ou usufruto em vigor (quitáveis/negociáveis, mas condicionam a
   venda);
-- vendedor `nao_verificavel`, ou proprietário atual não informado como vendedor;
+- vendedor `nao_verificavel`, ou proprietário atual não informado como vendedor (no Posso comprar?, o
+  texto diz que ele foi consultado mesmo assim);
 - dono anterior com ação distribuída antes da transmissão (§4.5);
 - área contaminada, melhoramento viário, imóvel notificado;
 - certidão de IPTU positiva ou recusada por débito (a dívida acompanha o imóvel), ou inscrição do

@@ -40,6 +40,21 @@ final class PessoasDaMatricula
         return ['pessoas' => $pessoas, 'fora' => $fora, 'processos' => $processos, 'processos_fora' => $processosFora];
     }
 
+    /** O motivo de quem (ou de qual processo) ficou de fora, em palavras, para o PDF e a tela. */
+    public static function motivoTexto(?string $motivo): string
+    {
+        return match ($motivo) {
+            'sem_documento' => 'CPF ou CNPJ ilegível na matrícula',
+            'acima_do_limite' => 'Acima do limite de '.(int) config('relatorios.imovel.pessoas_matricula_max', 3).' pessoas por pedido',
+            'separacao_de_bens' => 'Casamento com separação de bens: pode não precisar assinar',
+            'numero_antigo' => 'Número anterior ao padrão nacional: confira no tribunal',
+            'tribunal_nao_atendido' => 'Tribunal sem consulta automática: confira no tribunal',
+            'processo_acima_do_limite' => 'Acima do limite de '.(int) config('relatorios.imovel.processos_onus_max', 5).' processos por pedido',
+            'sem_resposta' => 'O tribunal não respondeu: confira no tribunal',
+            default => (string) $motivo,
+        };
+    }
+
     /** true = comunhão (parcial ou universal) ou regime não escrito; false = separação de bens. */
     public static function consultaConjuge(?string $regime): bool
     {
