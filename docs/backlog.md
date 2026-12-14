@@ -89,6 +89,10 @@ tags: [backlog]
 - [x] 2026-12-02 — Preço previsto nos cards em breve e nas APIs fechadas ([API](plataforma/api/README.md), [ONR](provedores/onr/produtos-novos.md)); monitor registral, e-protocolo, prévia nacional e CNIB aguardam preço do Felipe.
 - [x] 2026-12-01 — Integrador a R$ 197/mês para novas assinaturas, com preservação das recorrências ([pagamentos](produtos/payments.md)).
 - [ ] 2026-12-01: [Ficha do Imóvel](produtos/ficha-do-imovel.md): site próprio de imóveis no ar desligado (marca, produtos, certidões); compra avulsa, assinatura (4 planos) e equipe do plano (02/12) prontas e desligadas; faltam produtos novos e lançamento.
+
+- [x] 2026-12-01 — [API pública](plataforma/api/README.md) com exemplo de POST e acompanhamento gratuito do eproc TJSP por GET.
+- [ ] 2026-12-01: [Ficha do Imóvel](produtos/ficha-do-imovel.md): site próprio de imóveis no ar desligado (marca, produtos, certidões); compra avulsa do "Posso comprar?" pronta e desligada; faltam área do cliente, produtos novos, pacote e lançamento.
+
 - [ ] 2026-11-30: [ONR](provedores/onr/produtos-novos.md): 19 produtos do ONR em breve (card e doc da API, sem endpoint). Falta: taxa, preparo no robô e ato provado de cada um.
 - [x] 2026-11-27: Guia das APIs (todas as APIs abertas, com preço) e Proposta da API atualizada ([registro](plataforma/api/README.md)).
 - [x] 26/11/2026 — Analytics executivo reúne MRR auditado, assinaturas pagantes e comparação dos últimos 7, 30 ou 90 dias completos com o intervalo anterior.
