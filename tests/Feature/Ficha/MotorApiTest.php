@@ -1164,3 +1164,17 @@ it('e-protocolo recusa data futura antes de cotar', function (string $campo) {
 
     Http::assertNothingSent();
 })->with(['data_titulo', 'tabeliao.data_lavratura']);
+
+it('certidão recusa data futura em português antes de cotar', function () {
+    $amanha = now('America/Sao_Paulo')->addDay()->toDateString();
+    $dados = ['certidao' => ['uf' => 'SP', 'municipio' => 'São Paulo', 'cartorio' => '1', 'pedido_por' => '4',
+        'campos' => ['matricula' => '019.097', 'data' => $amanha, 'data_casamento' => $amanha], 'finalidade' => '2']];
+
+    $this->postJson('https://fichadoimovel.com.br/documentos/certidao-onus/cotar', $dados)->assertUnprocessable()
+        ->assertJson(['errors' => [
+            'certidao.campos.data' => ['Confira a data.'],
+            'certidao.campos.data_casamento' => ['Confira a data do casamento.'],
+        ]]);
+
+    Http::assertNothingSent();
+});
