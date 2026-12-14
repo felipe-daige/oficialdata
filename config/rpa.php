@@ -829,6 +829,12 @@ return [
     ],
 
     // CE: somente manutenção; original HTML e impressão derivada, nenhum fallback.
+    // TO (10/12/2026): robô próprio no nó CJF. O token do reCAPTCHA leva até ~1 min; teto de 300 s.
+    'sefaz_to' => [
+        'base_url' => env('RPA_SEFAZ_TO_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_TO_TIMEOUT', 300),
+    ],
+
     // RO (09/12/2026): robô próprio no nó CJF.
     'sefaz_ro' => [
         'base_url' => env('RPA_SEFAZ_RO_BASE_URL', ''),
