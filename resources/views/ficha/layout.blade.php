@@ -65,6 +65,7 @@
         <main class="a-main" id="conteudo">
             <div class="a-tela">@yield('conteudo')</div>
         </main>
+        @include('ficha.partials.esqueletos')
     </div>
     @else
     {{-- Telas de conta (entrar, criar conta, senha) ocupam a janela toda, sem topo nem rodapé. --}}
@@ -140,6 +141,9 @@
     @endif
     @if (in_array($area ?? null, ['relatorios', 'documentos'], true))
         <script src="{{ MarcaFicha::url('js/ficha-fundo-painel.js') }}?v={{ filemtime(public_path('js/ficha-fundo-painel.js')) }}" defer></script>
+    @endif
+    @if (($area ?? null) && ! ($painel ?? false))
+        <script src="{{ MarcaFicha::url('js/ficha-esqueleto.js') }}?v={{ filemtime(public_path('js/ficha-esqueleto.js')) }}" defer></script>
     @endif
     @stack('scripts')
 </body>
