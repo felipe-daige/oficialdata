@@ -5,7 +5,7 @@ namespace App\Services\Ficha;
 use App\Models\FichaPedido;
 use App\Models\User;
 use App\Support\Cadastro\OrigemUtm;
-use Carbon\CarbonImmutable;
+use App\Support\Ficha\PeriodoAdminFicha;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -21,7 +21,7 @@ class AdminOrigemFicha
 
     public function relatorio(string $periodo, bool $soSemCompra): array
     {
-        [$inicio, $fim] = $this->janela($periodo);
+        [$inicio, $fim] = array_map(fn ($data) => $data->utc(), PeriodoAdminFicha::janela($periodo));
         $origemPedido = $this->origemPedido();
         $pedidos = FichaPedido::query()->join('users as titular', 'titular.id', '=', 'ficha_pedidos.user_id')
             ->where('titular.origem_cadastro', CompradorFicha::ORIGEM);
@@ -59,21 +59,6 @@ class AdminOrigemFicha
             ->appends(['periodo' => $periodo] + ($soSemCompra ? ['sem_compra' => 1] : []));
 
         return compact('periodo', 'soSemCompra', 'campanhas', 'desistiram');
-    }
-
-    private function janela(string $periodo): array
-    {
-        $hoje = CarbonImmutable::now(AdminPedidosFicha::FUSO)->startOfDay();
-        $inicio = match ($periodo) {
-            'hoje' => $hoje,
-            '7' => $hoje->subDays(6),
-            'mes' => $hoje->startOfMonth(),
-            'mes-passado' => $hoje->startOfMonth()->subMonth(),
-            default => $hoje->subDays(29),
-        };
-        $fim = $periodo === 'mes-passado' ? $hoje->startOfMonth() : $hoje->addDay();
-
-        return [$inicio->utc(), $fim->utc()];
     }
 
     private function origemPedido(): string
