@@ -77,7 +77,8 @@ class ConferenciaVendedor
         }
 
         // Dono atual com documento válido que ninguém informou como vendedor (cônjuge, condômino):
-        // vira alerta e sugestão — não entra sozinho, porque muda o preço.
+        // vira alerta. No Posso comprar? ele é consultado mesmo assim (`PessoasDaMatricula`, 14/12/2026);
+        // nos outros modos, segue só o alerta.
         $naoInformados = [];
         foreach ($donos as $i => $d) {
             if (! isset($casados[$i]) && $d['documento'] !== null) {

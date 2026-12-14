@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-08
+atualizado: 2026-12-14
 owner: Felipe
 tags: [produtos, relatorios, imovel, matricula, due-diligence]
 ---
@@ -54,7 +54,7 @@ Fecha com semáforo por regra (§6) e leitura escrita (`LeituraRelatorio`, padr�
 |---|---|
 | Relatório (1 vendedor, até 2 donos anteriores, bloco da prefeitura quando houver) | **R$ 129,00** |
 | Emolumento da matrícula | **repasse do valor cotado** (`CotacaoRiDigital`), mostrado antes de pagar |
-| Vendedor extra (cônjuge, segundo condômino, PJ + sócio) | R$ 29,00 cada, máx. 3 extras |
+| Pessoas a mais (vendedor digitado, ou co-dono e cônjuge achados na matrícula) | incluídas, até 3 (desde 14/12/2026; antes R$ 29,00 cada) |
 | Matrícula já no acervo da conta | **sem emolumento** (reusa o documento, §4.1) |
 
 - A leitura da matrícula (R$ 14,90 avulsa) está **incluída**: o serviço é chamado com
@@ -113,8 +113,12 @@ Comparar cada vendedor informado com `proprietarios_atuais` da leitura:
 
 Resultados: `confere` · `nao_confere` · `nao_verificavel` (leitura sem documento nem nome legível).
 Proprietário atual com CPF/CNPJ válido que **não** foi informado como vendedor (ex.: cônjuge,
-condômino) vira alerta e sugestão "inclua como vendedor" — não é adicionado sozinho, porque muda o
-preço.
+condômino) vira alerta. Desde 14/12/2026, no modo `compra`, ele **é consultado** com o pacote do
+vendedor (`PessoasDaMatricula`), junto do cônjuge em comunhão escrito na qualificação do dono, até 3
+pessoas a mais por pedido somando os vendedores digitados; quem passa do teto, não tem CPF/CNPJ válido
+ou é casado com separação de bens fica de fora com o motivo. O processo de penhora, arresto, sequestro,
+indisponibilidade ou ação averbada é lido uma vez pelo número (até 5, `ProcessoDoOnus`). Os modos
+`anunciar`, `escritura` e `vigia` seguem só com o alerta.
 
 ### 4.4 Vendedores (etapa 3, em paralelo com 4.5 e 4.6)
 
@@ -270,6 +274,7 @@ Seguir o mapa `GerarRelatorioJob::ESTRATEGIAS` (já tem `bens` e `inquilino`): a
 
 ## Log
 
+- 14/12/2026: Posso comprar? consulta o co-dono e o cônjuge que a leitura acha na matrícula (até 3 pessoas a mais, incluídas no R$ 129; o R$ 29 por vendedor extra saiu do modo `compra` e ficou no kit) e lê o processo de cada ônus judicial pelo número, sem monitorar. Leitura do acervo do esquema antigo é relida sem cobrar.
 - 08/12/2026: modo `vigia` (Vigia até a escritura, vendido pela Ficha): R$ 49 + R$ 19 por vendedor extra + a matrícula do início e a da véspera; base no pipeline do R2, rodadas semanais de processos e protestos, véspera com matrícula comparada pelos atos e PDF final. Contrato em `docs/plataforma/api/relatorios.md`.
 - 07/12/2026: modo `escritura` (Kit da escritura, vendido pela Ficha do Imóvel): R$ 99 + R$ 29 por
   vendedor extra + inteiro teor (sem acervo), certidões do vendedor (cível do TJ, Justiça Federal, CNDT,

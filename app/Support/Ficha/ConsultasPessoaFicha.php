@@ -36,18 +36,21 @@ final class ConsultasPessoaFicha
         ];
         $processos = 'Processos no Tribunal de Justiça e na Justiça Federal, nos estados atendidos';
         $civel = 'Certidão cível do Tribunal de Justiça, nos estados atendidos';
+        $vendedor = [
+            [$processos, ['tj_processos', 'trf_processos']],
+            ['Protestos em cartório', ['protestos']],
+            ['Dívida com a União e CADIN', ['pgfn_devedores', 'cadin_nacional']],
+            ['Certidões trabalhista e da Justiça Federal', ['cndt', 'certidao_trf']],
+            [$civel, ['tj_certidao_civel']],
+            ['Débitos com a Receita Federal e com o estado', ['cnd_federal', 'cnd_estadual']],
+            ['Sanções do governo e listas internacionais', ['ceis', 'cnep', 'improbidade', 'ofac_sancoes', 'onu_sancoes']],
+        ];
 
         return [
             'posso-comprar' => [
-                $grupo('O vendedor', [
-                    [$processos, ['tj_processos', 'trf_processos']],
-                    ['Protestos em cartório', ['protestos']],
-                    ['Dívida com a União e CADIN', ['pgfn_devedores', 'cadin_nacional']],
-                    ['Certidões trabalhista e da Justiça Federal', ['cndt', 'certidao_trf']],
-                    [$civel, ['tj_certidao_civel']],
-                    ['Débitos com a Receita Federal e com o estado', ['cnd_federal', 'cnd_estadual']],
-                    ['Sanções do governo e listas internacionais', ['ceis', 'cnep', 'improbidade', 'ofac_sancoes', 'onu_sancoes']],
-                ]),
+                $grupo('O vendedor', $vendedor),
+                // Co-dono e cônjuge em comunhão que a leitura acha (14/12/2026): o mesmo pacote do vendedor.
+                $grupo('Outros donos e o cônjuge que a matrícula mostrar, até 3', $vendedor),
                 $grupo('Donos dos últimos 5 anos, até 2', [
                     [$processos, ['tj_processos', 'trf_processos']],
                     ['Protestos em cartório', ['protestos']],

@@ -368,6 +368,14 @@ class ComposicaoImovel
         foreach ($vendedores as $v) {
             $todas = array_merge($todas, ...array_values($this->pessoa($modo, $v['tipo_pessoa'], $ufImovel, $v['uf'] ?? null) ?: [[]]));
         }
+        // Posso comprar?: co-dono e cônjuge que a matrícula mostrar, no pior caso, até o teto somado aos
+        // vendedores digitados (`relatorios.imovel.pessoas_matricula_max`).
+        if ($modo === 'compra') {
+            $vagas = max(0, (int) config('relatorios.imovel.pessoas_matricula_max', 3) - (count($vendedores) - 1));
+            for ($i = 0; $i < $vagas; $i++) {
+                $todas = array_merge($todas, ...array_values($this->pessoa('compra', 'PF', $ufImovel) ?: [[]]));
+            }
+        }
         // Pronto para anunciar e Kit da escritura não consultam donos anteriores.
         $max = in_array($modo, ['anunciar', 'escritura'], true) ? 0 : (int) config('relatorios.imovel.donos_anteriores_max', 2);
         for ($i = 0; $i < $max; $i++) {

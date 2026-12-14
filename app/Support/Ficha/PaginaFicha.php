@@ -34,7 +34,7 @@ final class PaginaFicha
                 'verbo' => 'Conferir',
                 'acao' => 'Conferir este imóvel',
                 'rotulo_uf' => 'Estado do imóvel',
-                'nota_base' => '1 vendedor e até 2 donos anteriores',
+                'nota_base' => '1 vendedor, os outros donos e o cônjuge que a matrícula mostrar, e até 2 donos anteriores',
                 'em_maos' => 'o número da matrícula e do cartório; nome e CPF ou CNPJ de quem vende; data de nascimento, se for pessoa física.',
                 'passo1' => 'Informe o imóvel e quem vende',
                 'passo4' => 'Com o sinal, os motivos e a lista do que pedir ao vendedor.',

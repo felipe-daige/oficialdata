@@ -6,7 +6,6 @@
     $imovelLiberado = \App\Services\Relatorios\PedidoRelatorioImovel::liberadoPara($atorImovel);
     $brlImovel = fn (float $v) => 'R$ '.number_format($v, 2, ',', '.');
     $precoImovel = (float) config('relatorios.imovel.precos.base', 129);
-    $extraImovel = (float) config('relatorios.imovel.precos.vendedor_extra', 29);
 @endphp
 @if(($parte ?? 'card') === 'card')
 <section class="rel-card rel-produto" aria-labelledby="rel-imovel-titulo">
@@ -14,7 +13,7 @@
     <div class="rel-produto__identidade"><span class="rel-produto-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></span><div><h3 class="rel-card__nome" id="rel-imovel-titulo">Compra de imóvel</h3><p class="rel-card__descricao">Analise a matrícula, o vendedor e os riscos da compra.</p><div class="rel-produto__inclui"><span class="rel-produto__rotulo">Inclui</span><span class="rel-produto__item">1 imóvel</span><span class="rel-produto__item">1 vendedor</span><span class="rel-produto__item">Leitura da matrícula por IA</span></div>@unless($imovelLiberado)<span class="rel-selo" style="background-color:#e5e7eb;color:#374151">Em breve</span>@endunless</div></div>
     <div class="rel-produto__oferta">
 <div class="rel-card__preco">@include('autenticado.relatorios._preco', ['precoOriginal' => $precoImovel])<span>por relatório + taxa do cartório</span></div>
-<dl class="rel-produto__adicionais"><div><dt>Vendedor adicional</dt><dd>+ {{ $brlImovel($extraImovel) }}</dd></div></dl>
+<dl class="rel-produto__adicionais"><div><dt>Pessoas a mais</dt><dd>Até 3, sem custo</dd></div></dl>
 </div>
 <div class="rel-card__rodape">
 
@@ -68,7 +67,7 @@
             </div>
         @endif
 
-        <div class="rel-passo"><div><h3>Vendedores</h3><p>Quem assina a venda. Cônjuge, condômino ou sócio que assina também entra ({{ $brlImovel($extraImovel) }} cada).</p></div></div>
+        <div class="rel-passo"><div><h3>Vendedores</h3><p>Quem assina a venda. Cônjuge, condômino ou sócio que assina também entra. Até 3 pessoas a mais, informadas por você ou achadas na matrícula, sem custo a mais.</p></div></div>
         <div id="rel-imovel-vendedores" class="rel-col"></div>
         <div><button type="button" class="rel-btn rel-btn--secundario" id="rel-imovel-add">+ vendedor</button></div>
 

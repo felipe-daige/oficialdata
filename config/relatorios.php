@@ -128,6 +128,8 @@ return [
         'pessoas_matricula_max' => 3,
         'processos_onus_max' => 5,
         'processos_onus_timeout_min' => 20,
+        // Custo de origem de um processo lido pelo número, no pior caso, para o piso do preço.
+        'custo_processo_onus' => 0.30,
         'donos_anteriores_anos' => 5,
         'donos_anteriores_max' => 2,
         // Teto da espera pelo PDF da visualização (sai em minutos; o portal às vezes demora).
