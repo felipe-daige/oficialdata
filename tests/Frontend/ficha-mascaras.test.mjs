@@ -183,3 +183,16 @@ test('ignora campos vazios em detalhes fechados e abre os ancestrais do primeiro
     assert.equal(externo.open, true);
     assert.equal(documento.reportado, true);
 });
+
+test('sugere só os domínios da lista e preserva o nome da caixa', () => {
+    for (const [valor, esperado] of [
+        ['ana@gmail.con', 'ana@gmail.com'],
+        ['ana@hotmial.com', 'ana@hotmail.com'],
+        ['ana@uol.com', 'ana@uol.com.br'],
+        ['Ana@Outlok.COM', 'Ana@outlook.com'],
+        ['ana@gmail.com', null],
+        ['ana@empresa.com.br', null],
+        ['@gmail.con', null],
+        ['ana@empresa@gmail.con', null],
+    ]) assert.equal(mascaras.sugestaoEmail(valor), esperado, valor);
+});

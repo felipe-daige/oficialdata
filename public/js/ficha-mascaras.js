@@ -10,6 +10,50 @@
         [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2],
     ];
 
+    const dominios = new Map([
+        ['gmail.con', 'gmail.com'], ['gmail.co', 'gmail.com'], ['gmial.com', 'gmail.com'],
+        ['gamil.com', 'gmail.com'], ['gmal.com', 'gmail.com'], ['hotmail.con', 'hotmail.com'],
+        ['hotmal.com', 'hotmail.com'], ['hotmial.com', 'hotmail.com'], ['hotmil.com', 'hotmail.com'],
+        ['outlook.con', 'outlook.com'], ['outlok.com', 'outlook.com'], ['yahoo.con', 'yahoo.com'],
+        ['yahoo.com.b', 'yahoo.com.br'], ['icloud.con', 'icloud.com'], ['bol.com', 'bol.com.br'],
+        ['uol.com', 'uol.com.br'],
+    ]);
+    const sugestoes = new WeakMap();
+
+    function sugestaoEmail(valor) {
+        const partes = /^([^@\s]+)@([^@\s]+)$/.exec(valor);
+        const dominio = partes && dominios.get(partes[2].toLowerCase());
+        return dominio ? partes[1] + '@' + dominio : null;
+    }
+
+    function atualizarSugestao(campo, final) {
+        const atual = sugestoes.get(campo);
+        if (atual?.valor === campo.value) return;
+        atual?.aviso.remove();
+        sugestoes.delete(campo);
+
+        const sugerido = final && sugestaoEmail(campo.value);
+        const rotulo = sugerido && campo.closest('label');
+        if (!rotulo) return;
+
+        const aviso = document.createElement('p');
+        aviso.className = 'fi-sugestao';
+        aviso.setAttribute('role', 'status');
+
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.textContent = sugerido;
+        botao.addEventListener('click', () => {
+            campo.value = sugerido;
+            campo.dispatchEvent(new Event('input', { bubbles: true }));
+            campo.focus();
+        });
+
+        aviso.append('Você quis dizer ', botao, '?');
+        rotulo.after(aviso);
+        sugestoes.set(campo, { valor: campo.value, aviso });
+    }
+
     function digitoVerificador(soma) {
         const resto = soma % 11;
         return resto < 2 ? 0 : 11 - resto;
@@ -205,7 +249,11 @@
         document.addEventListener(tipo, evento => {
             const campo = evento.target;
             if (evento.isComposing) return;
-            if (campo.matches?.(campos)) aplicar(campo, tipo !== 'input');
+            if (campo.matches?.(campos)) {
+                const final = tipo !== 'input';
+                aplicar(campo, final);
+                if (campo.dataset.mascara === 'email') atualizarSugestao(campo, final);
+            }
             if (campo.name === 'password') {
                 campo.form?.querySelectorAll('[data-confirma="password"]').forEach(confirmacao => aplicar(confirmacao));
             }
@@ -226,7 +274,7 @@
         }).observe(document.body, { childList: true, subtree: true });
     }
 
-    window.FichaMascaras = { formatar, erro, normalizarDocumento, documentoValido, aplicar, iniciar, validar };
+    window.FichaMascaras = { formatar, erro, normalizarDocumento, documentoValido, aplicar, iniciar, validar, sugestaoEmail };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarPagina);
     else iniciarPagina();
 })();
