@@ -103,7 +103,12 @@
         var enviar = function (url, botao, ocupado) {
             var rotulo = botao.textContent;
             botao.disabled = true; botao.textContent = ocupado; mostrarErro('');
-            return fetch(url, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } })
+            const dados = new FormData(form);
+            // Uma nova cotação pode esconder dados de pagamento que a pessoa já digitou.
+            if (url === form.dataset.cotar) {
+                form.querySelectorAll('[data-pos-cotacao] [name]').forEach(campo => dados.delete(campo.name));
+            }
+            return fetch(url, { method: 'POST', body: dados, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } })
                 .then(function (x) { return x.json().catch(function () { return {}; }).then(function (j) { return { ok: x.ok, status: x.status, j: j }; }); })
                 .then(function (x) {
                     if (x.ok) return x.j;

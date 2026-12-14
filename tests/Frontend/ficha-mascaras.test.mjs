@@ -196,3 +196,64 @@ test('sugere só os domínios da lista e preserva o nome da caixa', () => {
         ['ana@empresa@gmail.con', null],
     ]) assert.equal(mascaras.sugestaoEmail(valor), esperado, valor);
 });
+
+test('refazer a cotação preserva os dados da etapa de pagamento e só os envia ao pagar', async () => {
+    const solicitante = { name: 'solicitante[documento]', value: '', focus() {} };
+    const imovel = { name: 'imovel[matricula]', value: '555' };
+    const painel = { hidden: true };
+    const ouvintes = {};
+    const form = {
+        dataset: { cotar: '/cotar', pagar: '/pagar', recibo: '{"base":129,"desconto":0,"ufs":{}}' },
+        entradas: () => [imovel, solicitante].map(({ name, value }) => [name, value]),
+        closest: () => null,
+        querySelector: seletor => seletor === '[data-pos-cotacao] input' ? solicitante : null,
+        querySelectorAll(seletor) {
+            if (seletor === '[data-pos-cotacao] [name]') return [solicitante];
+            if (seletor === '[data-pos-cotacao]') return [painel];
+            return [];
+        },
+        addEventListener: (tipo, callback) => { ouvintes[tipo] = callback; },
+    };
+    const cotar = { addEventListener: (tipo, callback) => { ouvintes[tipo] = callback; } };
+    const pagar = {};
+    const elementos = {
+        'ficha-form': form, 'ficha-cotar': cotar, 'ficha-pagar': pagar,
+        'ficha-erro': { scrollIntoView() {} }, 'recibo-linhas': { appendChild() {} },
+        'recibo-situacao': {}, 'recibo-nota': {},
+    };
+    const requisicoes = [];
+    vm.runInNewContext(fs.readFileSync(new URL('../../public/js/ficha-compra.js', import.meta.url), 'utf8'), {
+        document: {
+            getElementById: id => elementos[id],
+            querySelector: () => null,
+            createElement: () => ({ dataset: {}, appendChild() {} }),
+        },
+        window: { location: { assign() {} } },
+        FormData: class extends Map {
+            constructor(formulario) { super(formulario.entradas()); }
+        },
+        fetch: async (url, { body }) => {
+            requisicoes.push([url, Object.fromEntries(body)]);
+            return { ok: true, json: async () => ({ total: 'R$ 129,00', url: '/pedido' }) };
+        },
+    });
+
+    ouvintes.click.call(cotar);
+    await new Promise(setImmediate);
+    solicitante.value = '111.444.777-36';
+    ouvintes.input({ target: imovel });
+    assert.equal(painel.hidden, true);
+    ouvintes.click.call(cotar);
+    await new Promise(setImmediate);
+    assert.equal(solicitante.value, '111.444.777-36');
+    assert.equal(painel.hidden, false);
+
+    solicitante.value = '111.444.777-35';
+    ouvintes.submit({ preventDefault() {} });
+    await new Promise(setImmediate);
+    assert.deepEqual(requisicoes, [
+        ['/cotar', { 'imovel[matricula]': '555' }],
+        ['/cotar', { 'imovel[matricula]': '555' }],
+        ['/pagar', { 'imovel[matricula]': '555', 'solicitante[documento]': '111.444.777-35' }],
+    ]);
+});
