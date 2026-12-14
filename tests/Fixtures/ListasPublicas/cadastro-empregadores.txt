@@ -1,0 +1,38 @@
+Cadastro de Empregadores que tenham submetido trabalhadores a condições análogas à escravidão
+(Portaria Interministerial MTE/MDHC/MIR nº 18 de 13/09/2024)
+
+
+
+
+                                                               Atualização periódica de 6 de outubro de 2026. Cadastro atualizado em 07/12/2026.
+           I- PUBLICAÇÃO DO CADASTRO DE EMPREGADORES PREVISTA NO ARTIGO 2º, CAPUT, DA PORTARIA INTERMINISTERIAL MTE/MDHC/MIR Nº 18, DE 13 DE SETEMBRO DE 2024
+       Ano da                                                                                                                                                                      Decisão          Inclusão no
+                                                                                                                                                   Trabalhadores
+ ID     ação     UF                Empregador                      CNPJ/CPF                                Estabelecimento                                          CNAE       administrativa de    Cadastro de
+                                                                                                                                                     envolvidos
+        fiscal                                                                                                                                                                   procedência       Empregadores
+                        11.222.333 FULANO EXEMPLO TESTADO
+  1     2024     SP                                            11.222.333/0001-81     ROD. DO EXEMPLO, KM 100, CENTRO, CIDADE FICTÍCIA/SP               2          4399-1/03      15/05/2025        06/10/2025
+                                    DA FICCAO 
+
+  2     2024     MT      44.555.666 BELTRANO DE TESTES         44.555.666/0001-02                MT 999, ZONA RURAL, NENHURES/MT                        2          2391-5/03      08/10/2024        09/04/2025
+
+
+
+ 15                       CICRANO JUDICIAL (*1)                 123.456.789-09                                                                              5                                           04/11/2025
+
+
+
+                                                                                         SÍTIO DO EXEMPLO, ROD. BR-000, KM 1, ZONA RURAL,       
+ 34     2024     GO       DEOLINDO PERIODO UNICO                987.654.321-00                                                                              4          0111-3/02      03/11/2025        06/04/2026
+                                                                                                           INVENTADA/GO  
+                                                                                                                                                                                                       05/04/2024 a
+                       EXEMPLO INDUSTRIA E COMERCIO D
+ 35     2023     PR                                            77.888.999/0004-40              CHÁCARA DO TESTE, CIDADE DO TESTE/PR                         24         1063-5/00      19/02/2025       10/05/2024,
+                                ALIMENTOS LTDA
+                                                                                                                                                                                                        09/04/2025
+
+ 36     2024     MG   FICTICIA HABITACIONAL TESTE LTDA         55.666.777/0001-08               RUA UM, 1100, BAIRRO DOIS, TRES/MG                          2          3811-4/00      09/04/2025        06/10/2025
+
+                                                                                                                        Página 1 de 40
+(*1) Incluído no Cadastro em cumprimento à sentença proferida no processo judicial APC 0000820-69.2024.5.08.0118 _ TRT 8ª Região

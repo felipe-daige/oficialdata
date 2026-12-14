@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, evidencias, onu]
 ---
@@ -22,3 +22,9 @@ não autoriza afirmar que o serviço nunca foi testado.
 
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
+
+## 2026-12-07: carga real da base própria, R$ 0
+
+`listas:sync` com download real da origem aberta para um schema descartável do banco de teste
+da worktree (`smoke_listas`, apagado no fim). Nenhuma chamada à InfoSimples, nenhum custo.
+3.744 linhas (registros + apelidos), 2,2 MB, 3 s, lista de 06/12/2026. Nada ligado em produção. [Detalhe](../../plataforma/camada-consultas/listas-publicas.md).

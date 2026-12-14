@@ -2,11 +2,14 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Fontes\Concerns\UsaListaPublicaLocal;
 use App\Services\Consultas\Fontes\FonteListaInfoSimples;
 
 /** Busca nominal nas listas de sanções da OFAC. */
 class OfacSancoesFonte extends FonteListaInfoSimples
 {
+    use UsaListaPublicaLocal;
+
     public function chave(): string
     {
         return 'ofac_sancoes';
@@ -15,11 +18,6 @@ class OfacSancoesFonte extends FonteListaInfoSimples
     public function slug(): string
     {
         return 'ofac/sancoes';
-    }
-
-    public function pronta(): bool
-    {
-        return parent::pronta() && $this->validadaParaPublico();
     }
 
     public function aceitaPessoa(): array

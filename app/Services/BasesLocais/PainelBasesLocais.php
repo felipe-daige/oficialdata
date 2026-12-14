@@ -60,9 +60,51 @@ class PainelBasesLocais
             'view' => 'cnpj_indexavel',
             'comando' => 'rfb:cnpj-indexavel-sync',
         ],
+        // Listas públicas: um ledger para as quatro, separadas pelo prefixo da tabela, como o
+        // `rfb_carga`. docs/plataforma/camada-consultas/listas-publicas.md
+        'lista_ofac' => [
+            'rotulo' => 'Sanções OFAC (EUA)',
+            'descricao' => 'SDN List do Tesouro dos EUA, alimenta a fonte "Sanções OFAC".',
+            'ledger' => 'lista_publica_carga',
+            'versao' => 'versao',
+            'prefixo' => 'lista_ofac_c',
+            'view' => 'lista_ofac',
+            'comando' => 'listas:sync',
+            'argumentos' => ['lista' => ['ofac']],
+        ],
+        'lista_onu' => [
+            'rotulo' => 'Sanções ONU',
+            'descricao' => 'Lista consolidada do Conselho de Segurança, alimenta a fonte "Sanções ONU".',
+            'ledger' => 'lista_publica_carga',
+            'versao' => 'versao',
+            'prefixo' => 'lista_onu_c',
+            'view' => 'lista_onu',
+            'comando' => 'listas:sync',
+            'argumentos' => ['lista' => ['onu']],
+        ],
+        'lista_icij' => [
+            'rotulo' => 'Offshore Leaks (ICIJ)',
+            'descricao' => 'Panama, Paradise e Pandora Papers, alimenta a fonte "Offshore Leaks".',
+            'ledger' => 'lista_publica_carga',
+            'versao' => 'versao',
+            'prefixo' => 'lista_icij_c',
+            'view' => 'lista_icij',
+            'comando' => 'listas:sync',
+            'argumentos' => ['lista' => ['icij']],
+        ],
+        'lista_mte_escravo' => [
+            'rotulo' => 'Lista suja do trabalho escravo (MTE)',
+            'descricao' => 'Cadastro de Empregadores do MTE, alimenta a fonte "Trabalho escravo".',
+            'ledger' => 'lista_publica_carga',
+            'versao' => 'versao',
+            'prefixo' => 'lista_mte_escravo_c',
+            'view' => 'lista_mte_escravo',
+            'comando' => 'listas:sync',
+            'argumentos' => ['lista' => ['mte_escravo']],
+        ],
     ];
 
-    /** @return array<string,string> */
+    /** @return array<string,mixed> */
     public function definicao(string $base): array
     {
         return self::BASES[$base] ?? throw new NotFoundHttpException("Base desconhecida: {$base}");
@@ -123,6 +165,10 @@ class PainelBasesLocais
             return DevedoresPgfn::posicao($versao) ?? $versao;
         }
 
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $versao, $m)) {
+            return "{$m[3]}/{$m[2]}/{$m[1]}";
+        }
+
         return preg_match('/^(\d{4})-(\d{2})$/', $versao, $m) ? "{$m[2]}/{$m[1]}" : $versao;
     }
 
@@ -132,6 +178,11 @@ class PainelBasesLocais
      */
     public function versaoNaOrigem(string $base): ?string
     {
+        // Lista pública: a versão só se sabe baixando o arquivo, e é isso que a carga diária faz.
+        if (str_starts_with($base, 'lista_')) {
+            return null;
+        }
+
         return Cache::remember("bases-locais:origem:{$base}", 3600, function () use ($base) {
             try {
                 return $base === 'pgfn'
@@ -146,7 +197,10 @@ class PainelBasesLocais
     /** @return \Illuminate\Support\Collection<int, object> */
     private function historico(string $base)
     {
-        return $this->ledger($base)->orderByDesc('id')->limit(5)->get()->map(function ($c) {
+        $coluna = $this->definicao($base)['versao'];
+
+        return $this->ledger($base)->orderByDesc('id')->limit(5)->get()->map(function ($c) use ($base, $coluna) {
+            $c->versao_rotulo = $this->rotuloVersao($base, $c->{$coluna} ?? null);
             $c->iniciada_em = $c->iniciada_em ? CarbonImmutable::parse($c->iniciada_em)->setTimezone('America/Sao_Paulo') : null;
             $c->terminada_em = $c->terminada_em ? CarbonImmutable::parse($c->terminada_em)->setTimezone('America/Sao_Paulo') : null;
             $c->minutos = $c->iniciada_em && $c->terminada_em ? (int) round($c->iniciada_em->diffInSeconds($c->terminada_em) / 60) : null;
@@ -160,8 +214,9 @@ class PainelBasesLocais
         $def = $this->definicao($base);
         $query = DB::connection('rfb')->table($def['ledger']);
 
-        // `rfb_carga` é compartilhado por sócios e contatos: o que separa as duas é o nome do snapshot.
-        if ($def['ledger'] === 'rfb_carga') {
+        // `rfb_carga` (sócios e contatos) e `lista_publica_carga` (as quatro listas) são compartilhados:
+        // o que separa as bases é o nome do snapshot.
+        if (in_array($def['ledger'], ['rfb_carga', 'lista_publica_carga'], true)) {
             $query->where('tabela', 'like', $def['prefixo'].'%');
         }
 

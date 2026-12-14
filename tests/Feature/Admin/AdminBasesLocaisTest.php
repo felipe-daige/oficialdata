@@ -148,3 +148,36 @@ it('o scheduler atende o pedido UMA vez, com o comando e a opção certos, e gua
         ->and($pedidos->ultimaSaida('rfb_socios')['saida'])->toContain('2026-09 publicada')
         ->and($pedidos->ultimaSaida('rfb_socios')['codigo'])->toBe(0);
 });
+
+it('lista pública: o pedido chama o comando compartilhado com o nome da lista', function () {
+    $pedidos = app(PedidosCarga::class);
+    Cache::forget('bases-locais:pedido:lista_ofac');
+    $pedidos->pedir('lista_ofac', true, $this->admin->id);
+
+    $chamadas = [];
+    $pedidos->atender(function (string $comando, array $opcoes) use (&$chamadas) {
+        $chamadas[] = [$comando, $opcoes];
+
+        return [0, 'ofac: 18.950 linhas.'];
+    });
+
+    expect($chamadas)->toBe([['listas:sync', ['lista' => ['ofac'], '--forcar' => true]]]);
+});
+
+it('lista pública publicada aparece com a data da versão e o tamanho em MB', function () {
+    $db = DB::connection('rfb');
+    $db->statement('create table lista_onu_c7 (x int)');
+    $db->statement('create view lista_onu as select * from lista_onu_c7');
+    $db->table('lista_publica_carga')->insert([
+        'lista' => 'onu', 'tabela' => 'lista_onu_c7', 'versao' => '2026-12-05', 'hash' => str_repeat('a', 64),
+        'iniciada_em' => now()->subMinutes(3), 'terminada_em' => now()->subMinutes(2), 'bytes' => 2000000, 'linhas' => 1234,
+    ]);
+
+    $this->actingAs($this->admin)->get('/app/admin/bases-locais')
+        ->assertOk()
+        ->assertSee('Sanções ONU')
+        ->assertSee('05/12/2026')
+        ->assertSee('1.234')
+        ->assertSee('MB')
+        ->assertSee('Lista suja do trabalho escravo (MTE)');
+});

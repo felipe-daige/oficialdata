@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, catalogo, mte]
 ---
@@ -18,7 +18,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 |---|---|---|---|---|---|
 | [mte_certidao_debitos](../../../app/Services/Consultas/Fontes/Advocacia/MteCertidaoDebitosFonte.php) | `infosimples` | Terceiro | sim | sim / sim | → `mte_certidao_debitos_direta` (condicional ao alvo/config) |
 | [mte_certidao_debitos_direta](../../../app/Services/Consultas/Fontes/Advocacia/MteCertidaoDebitosDiretaFonte.php) | `mte_sit` | Próprio | sim | fora da vitrine / fora da vitrine | Executa `mte_certidao_debitos` (condicional) |
-| [sit_trabalho_escravo](../../../app/Services/Consultas/Fontes/Advocacia/SitTrabalhoEscravoFonte.php) | `infosimples` | Terceiro | sim | sim / sim | — |
+| [sit_trabalho_escravo](../../../app/Services/Consultas/Fontes/Advocacia/SitTrabalhoEscravoFonte.php) | `infosimples` ou `listas_publicas` (`CONSULTAS_SIT_TRABALHO_ESCRAVO_PROVIDER`) | Terceiro ou base própria | sim | sim / sim | — |
 
 ## Evidência e regras compartilhadas
 

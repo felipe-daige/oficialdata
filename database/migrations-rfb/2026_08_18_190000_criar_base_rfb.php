@@ -98,10 +98,35 @@ return new class extends Migration
             $t->index(['doc', 'nome'], 'ix_pgfn_evento_doc_nome');
             $t->index(['trimestre', 'tipo']);
         });
+
+        $this->upListasPublicas();
+    }
+
+    /**
+     * Ledger das listas públicas (OFAC, ONU, ICIJ, lista suja do MTE). Como na PGFN, o dado vive
+     * numa tabela por carga (`lista_<lista>_c<id>`, criada pela `SincronizacaoListasPublicas`)
+     * publicada pela view `lista_<lista>`; aqui fica só o que acumula. `hash` dos arquivos baixados
+     * evita recarregar o que não mudou. Ver docs/plataforma/camada-consultas/listas-publicas.md.
+     */
+    public function upListasPublicas(): void
+    {
+        Schema::connection('rfb')->create('lista_publica_carga', function (Blueprint $t) {
+            $t->id();
+            $t->string('lista', 20)->index();
+            $t->string('tabela', 63);
+            $t->string('versao', 20)->nullable();
+            $t->char('hash', 64)->nullable();
+            $t->timestampTz('iniciada_em');
+            $t->timestampTz('terminada_em')->nullable();
+            $t->unsignedBigInteger('bytes')->default(0);
+            $t->unsignedBigInteger('linhas')->default(0);
+            $t->text('erro')->nullable();
+        });
     }
 
     public function down(): void
     {
+        Schema::connection('rfb')->dropIfExists('lista_publica_carga');
         Schema::connection('rfb')->dropIfExists('pgfn_inscricao_evento');
         Schema::connection('rfb')->dropIfExists('pgfn_carga');
         Schema::connection('rfb')->dropIfExists('rfb_socio_evento');

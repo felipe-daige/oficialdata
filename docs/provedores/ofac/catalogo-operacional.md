@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, catalogo, ofac]
 ---
@@ -16,7 +16,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
-| [ofac_sancoes](../../../app/Services/Consultas/Fontes/Advocacia/OfacSancoesFonte.php) | `infosimples` | Terceiro | sim | sim / sim | — |
+| [ofac_sancoes](../../../app/Services/Consultas/Fontes/Advocacia/OfacSancoesFonte.php) | `infosimples` ou `listas_publicas` (`CONSULTAS_OFAC_SANCOES_PROVIDER`) | Terceiro ou base própria | sim | sim / sim | — |
 
 ## Evidência e regras compartilhadas
 

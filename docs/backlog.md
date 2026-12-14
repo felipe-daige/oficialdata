@@ -2406,6 +2406,7 @@ tags: [backlog]
 
 - [x] 2026-12-07 — /app/relatorios abre o formulário de criação em painel e recebe os links antigos de /app/pedidos.
 
+- [ ] 2026-12-07: OFAC, ONU, ICIJ e lista suja do MTE em base própria (`listas:sync`, provider `listas_publicas`, R$ 0): código, carga real e testes prontos; falta DDL do ledger no `rfb`, primeira carga e `.env` das quatro (ICIJ liberado pelo Felipe em 08/12) ([listas-publicas](plataforma/camada-consultas/listas-publicas.md)).
 - [ ] 2026-12-07 — Fase 2 do desconto por volume: decidir a conta 140 (Caio, Integrador R$ 97), liberar a API dela à mão se seguir, e apagar o código do plano Integrador (`docs/plataforma/api/README.md`, 07/12/2026).
 
 - [x] 10/12/2026: início da Ficha do Imóvel com menos texto, seção por seção (palco animado, públicos em imagem, cartões, ícones, mini telas); detalhe em [Ficha](produtos/ficha-do-imovel.md).

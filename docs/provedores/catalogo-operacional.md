@@ -57,7 +57,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `ibama_debitos` | [ibama](ibama/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `ibama_embargos` | [ibama](ibama/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `ibama_regularidade` | [ibama](ibama/catalogo-operacional.md) | `infosimples` | PF, PJ |
-| `icij_offshore_leaks` | [icij](icij/catalogo-operacional.md) | `infosimples` | PF, PJ |
+| `icij_offshore_leaks` | [icij](icij/catalogo-operacional.md) | `infosimples` (ou `listas_publicas` por `.env`, 07/12/2026) | PF, PJ |
 | `sigef_detalhes_parcela` | [incra](incra/catalogo-operacional.md) | `rpa_sigef_detalhes` | PF, PJ |
 | `sigef_parcelas` | [incra](incra/catalogo-operacional.md) | `rpa_sigef_parcelas` | PF, PJ |
 | `sncr_ccir` | [incra](incra/catalogo-operacional.md) | `infosimples` | PF, PJ |
@@ -85,8 +85,8 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `certidao_mpt_direta` | [mpt](mpt/catalogo-operacional.md) | `mpt_certidoes` | fora da vitrine |
 | `mte_certidao_debitos` | [mte](mte/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `mte_certidao_debitos_direta` | [mte](mte/catalogo-operacional.md) | `mte_sit` | fora da vitrine |
-| `sit_trabalho_escravo` | [mte](mte/catalogo-operacional.md) | `infosimples` | PF, PJ |
-| `ofac_sancoes` | [ofac](ofac/catalogo-operacional.md) | `infosimples` | PF, PJ |
+| `sit_trabalho_escravo` | [mte](mte/catalogo-operacional.md) | `infosimples` (ou `listas_publicas` por `.env`, 07/12/2026) | PF, PJ |
+| `ofac_sancoes` | [ofac](ofac/catalogo-operacional.md) | `infosimples` (ou `listas_publicas` por `.env`, 07/12/2026) | PF, PJ |
 | `analise_fiscal` | [oficialdata](oficialdata/catalogo-operacional.md) | `derivado` | fora da vitrine |
 | `onr_mapa_registro` | [onr](onr/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `pesquisa_previa_bens` | [onr](onr/catalogo-operacional.md) | `rpa_onr` | PF, PJ |
@@ -94,7 +94,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `registradores_certidao_direta` | [onr](onr/catalogo-operacional.md) | `rpa_ridigital_certidao` | fora da vitrine |
 | `registradores_cadeia_dominial` | [onr](onr/cadeia-dominial.md) | `rpa_ridigital_certidao` | PF, PJ; sob orçamento, BETA, no ar 24/11/2026 |
 | `registradores_matricula` | [onr](onr/catalogo-operacional.md) | `infosimples` | PF, PJ |
-| `onu_sancoes` | [onu](onu/catalogo-operacional.md) | `infosimples` | PF, PJ |
+| `onu_sancoes` | [onu](onu/catalogo-operacional.md) | `infosimples` (ou `listas_publicas` por `.env`, 07/12/2026) | PF, PJ |
 | `pge_sp_cndt` | [pge-sp](pge-sp/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `pge_sp_divida_ativa` | [pge-sp](pge-sp/catalogo-operacional.md) | `pge_sp` | PF, PJ |
 | `pgfn_devedores` | [pgfn](pgfn/catalogo-operacional.md) | `pgfn_dados_abertos` | PF, PJ |

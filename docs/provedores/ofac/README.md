@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, origem, ofac]
 ---
@@ -23,6 +23,11 @@ concluir quem executa a consulta.
 
 Providers declarados no registry: `infosimples`.
 
+**Base própria (`listas_publicas`, 07/12/2026):** `ofac_sancoes` também roda sobre o arquivo aberto da
+origem carregado no banco `rfb` por `listas:sync`, R$ 0, com o envelope da revenda. Troca por
+`.env` (`CONSULTAS_OFAC_SANCOES_PROVIDER=listas_publicas`), reversível; padrão segue `infosimples`. Estado: pronta para ligar.
+Contrato, carga e busca: [listas públicas](../../plataforma/camada-consultas/listas-publicas.md).
+
 Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
 estão no catálogo operacional. Nenhuma homologação foi inventada por esta organização.
 
@@ -34,4 +39,5 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 
 ## Log
 
+- 2026-12-07: Caminho próprio `listas_publicas` para `ofac_sancoes` (código, carga real em schema descartável, testes); padrão segue `infosimples`.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.

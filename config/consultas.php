@@ -3247,6 +3247,14 @@ return [
     // Reversível sem deploy. docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md §8.
     'pgfn_devedores_provider' => env('CONSULTAS_PGFN_DEVEDORES_PROVIDER', 'infosimples'),
 
+    // OFAC, ONU, ICIJ e lista suja do MTE: `infosimples` (revenda, default) ou `listas_publicas`
+    // (listas abertas carregadas no banco `rfb` por `listas:sync`, R$ 0). Reversível sem deploy.
+    // docs/plataforma/camada-consultas/listas-publicas.md
+    'ofac_sancoes_provider' => env('CONSULTAS_OFAC_SANCOES_PROVIDER', 'infosimples'),
+    'onu_sancoes_provider' => env('CONSULTAS_ONU_SANCOES_PROVIDER', 'infosimples'),
+    'icij_offshore_leaks_provider' => env('CONSULTAS_ICIJ_OFFSHORE_LEAKS_PROVIDER', 'infosimples'),
+    'sit_trabalho_escravo_provider' => env('CONSULTAS_SIT_TRABALHO_ESCRAVO_PROVIDER', 'infosimples'),
+
     // Troca STAGED das 3 fontes do TCU: qual provider cada uma usa. `infosimples` (default) é a
     // revenda atual; `tcu_certidoes` é o webservice público SEM AUTENTICAÇÃO do TCU
     // (`docs/plataforma/camada-consultas/fontes-sancao-caminho-proprio.md`). Grátis, sem captcha,
