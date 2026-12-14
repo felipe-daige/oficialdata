@@ -79,9 +79,56 @@ it('cônjuge em comunhão ou sem regime escrito entra; em separação fica fora 
         ->and($separados['fora'])->toHaveCount(1)
         ->and($separados['fora'][0])->toMatchArray(['nome' => 'JOAO PRADO', 'documento' => $joao, 'papel' => 'conjuge', 'motivo' => 'separacao_de_bens']);
 
-    expect(PessoasDaMatricula::consultaConjuge('SEPARAÇÃO OBRIGATÓRIA'))->toBeFalse()
+    expect(PessoasDaMatricula::consultaConjuge('SEPARAÇÃO OBRIGATÓRIA'))->toBeTrue()
         ->and(PessoasDaMatricula::consultaConjuge(''))->toBeTrue();
 });
+
+it('separação obrigatória e legal consultam o cônjuge; convencional e total não', function (?string $regime, bool $consulta) {
+    expect(PessoasDaMatricula::consultaConjuge($regime))->toBe($consulta);
+})->with([
+    'obrigatória' => ['separação obrigatória de bens', true],
+    'legal' => ['separação legal de bens', true],
+    'total' => ['separação total de bens', false],
+    'convencional' => ['separação convencional de bens', false],
+    'absoluta' => ['separação absoluta de bens', false],
+    'sem regime' => [null, true],
+]);
+
+it('modo fiador não consulta o cônjuge de outro dono', function () {
+    $joao = pmCpf('529982247');
+    $ana = pmCpf('111444777');
+    $pedro = pmCpf('123456789');
+    $lucia = pmCpf('987654321');
+    $donos = [
+        pmDono('JOAO FIADOR', $joao, ['fracao' => '50%', 'conjuge' => ['nome' => 'ANA FIADOR', 'documento' => $ana, 'documento_ilegivel' => false], 'regime_bens' => 'comunhão parcial de bens']),
+        pmDono('PEDRO IRMAO', $pedro, ['fracao' => '50%', 'conjuge' => ['nome' => 'LUCIA IRMAO', 'documento' => $lucia, 'documento_ilegivel' => false], 'regime_bens' => 'comunhão parcial de bens']),
+    ];
+    $informados = [['documento' => $joao, 'nome' => 'JOAO FIADOR']];
+
+    $fiador = (new PessoasDaMatricula)->planejar(['proprietarios_atuais' => $donos, 'onus_vigentes' => []], $informados, 'fiador');
+    $compra = pmPlano($donos, $informados);
+
+    expect(array_column($fiador['pessoas'], 'documento'))->toBe([$pedro, $ana])
+        ->and(array_column($fiador['fora'], 'documento'))->toBe([])
+        ->and(array_column($compra['pessoas'], 'documento'))->toBe([$pedro, $ana, $lucia]);
+});
+
+it('outorgaConjugal diz se o cônjuge precisa assinar', function (array $dono, ?string $esperado) {
+    expect(PessoasDaMatricula::outorgaConjugal($dono))->toBe($esperado);
+})->with([
+    'casado em comunhão parcial' => [['estado_civil' => 'casado', 'regime_bens' => 'comunhão parcial de bens'], 'exigida'],
+    'casado em separação total' => [['estado_civil' => 'casado', 'regime_bens' => 'separação total de bens'], 'dispensada'],
+    'casado em separação obrigatória' => [['estado_civil' => 'casada', 'regime_bens' => 'separação obrigatória de bens'], 'exigida'],
+    'só o regime escrito' => [['estado_civil' => null, 'regime_bens' => 'comunhão universal de bens'], 'exigida'],
+    'só o cônjuge escrito' => [['estado_civil' => null, 'conjuge' => ['nome' => 'ANA', 'documento' => null]], 'exigida'],
+    'casado sem regime' => [['estado_civil' => 'casado'], 'exigida'],
+    'solteiro' => [['estado_civil' => 'solteiro'], null],
+    'viúva' => [['estado_civil' => 'viúva'], null],
+    'divorciado' => [['estado_civil' => 'divorciado'], null],
+    'separada judicialmente' => [['estado_civil' => 'separada judicialmente'], null],
+    'união estável' => [['estado_civil' => 'convivente em união estável'], null],
+    'nada escrito' => [[], null],
+]);
 
 it('cônjuge que também é proprietário vira um co_dono só, com vínculo "cônjuge de"', function () {
     $maria = pmCpf('529982247');
