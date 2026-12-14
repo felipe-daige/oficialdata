@@ -81,7 +81,7 @@
             </div>
             <ul class="fi-para__lista">
                 @foreach (TopoFicha::publicos() as $publico)
-                    <li><a href="{{ $publico['href'] }}"><span class="fi-para__foto"><img src="{{ MarcaFicha::url('images/ficha/publicos/'.$publico['imagem'].'.webp') }}?v={{ filemtime(public_path('images/ficha/publicos/'.$publico['imagem'].'.webp')) }}" alt="" width="56" height="56" loading="lazy"></span><strong>{{ $publico['nome'] }}</strong></a></li>
+                    <li><a href="{{ $publico['href'] }}"><span class="fi-para__foto"><img src="{{ MarcaFicha::url('images/ficha/publicos/'.$publico['imagem'].'.webp') }}?v={{ filemtime(public_path('images/ficha/publicos/'.$publico['imagem'].'.webp')) }}" alt="" width="56" height="56" loading="lazy" decoding="async"></span><strong>{{ $publico['nome'] }}</strong></a></li>
                 @endforeach
             </ul>
         </div>
@@ -130,7 +130,7 @@
         </div>
     </section>
 
-    <section class="fi-secao fi-secao--menta" id="documentos" aria-labelledby="titulo-documentos">
+    <section class="fi-adiar fi-secao fi-secao--menta" id="documentos" aria-labelledby="titulo-documentos">
         <div class="fi-largura">
             <div class="fi-secao__cab">
                 <div>
@@ -147,7 +147,7 @@
     </section>
 
     {{-- Como funciona: cada passo é um desenho da tela, com título curto e uma linha. --}}
-    <section class="fi-secao" id="como" aria-labelledby="titulo-como">
+    <section class="fi-adiar fi-secao" id="como" aria-labelledby="titulo-como">
         <div class="fi-largura">
             <div class="fi-secao__cab">
                 <div>
@@ -193,7 +193,7 @@
     </section>
 
     {{-- Mostra em vez de dizer: o texto do cartório, difícil de ler, e a ficha que explica. Dados inventados. --}}
-    <section class="fi-secao fi-secao--folha" aria-labelledby="titulo-diferenca">
+    <section class="fi-adiar fi-secao fi-secao--folha" aria-labelledby="titulo-diferenca">
         <div class="fi-largura fi-traduz">
             <div class="fi-traduz__lado">
                 <h2 id="titulo-diferenca">Imóvel e pessoas no mesmo pedido.</h2>
@@ -227,7 +227,7 @@
     </section>
 
     @if ($venda && $planos->isNotEmpty())
-        <section class="fi-secao fi-secao--menta" id="planos" aria-labelledby="titulo-planos">
+        <section class="fi-adiar fi-secao fi-secao--menta" id="planos" aria-labelledby="titulo-planos">
             <div class="fi-largura">
                 <div class="fi-secao__cab">
                     <h2 id="titulo-planos">Faz ficha toda semana? Assine.</h2>
@@ -261,7 +261,7 @@
     @endif
 
     {{-- Seis perguntas, cada uma com ícone e resposta desenhada. "Quanto custa" e "WhatsApp" já estão na página. --}}
-    <section class="fi-secao" id="perguntas" aria-labelledby="titulo-duvidas">
+    <section class="fi-adiar fi-secao" id="perguntas" aria-labelledby="titulo-duvidas">
         <div class="fi-largura fi-duas">
             <h2 id="titulo-duvidas">Perguntas frequentes</h2>
             <div class="fi-duvidas fi-duvidas--icones">
@@ -324,7 +324,7 @@
         </div>
     </section>
 
-    <section class="fi-hero fi-final" aria-labelledby="titulo-final">
+    <section class="fi-hero fi-final fi-adiar" aria-labelledby="titulo-final">
         <div class="fi-largura fi-final__grade">
             <div class="fi-final__texto">
                 <h2 id="titulo-final">Antes da chave, a <span class="fi-final__palavra"><span class="fi-sr">ficha</span>@include('ficha.partials.logo-palavra')</span>.</h2>

@@ -37,7 +37,7 @@
     <meta property="og:image:alt" content="{{ MarcaFicha::NOME }}: {{ MarcaFicha::CHAMADA }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="preload" href="{{ MarcaFicha::url('css/fonts/Manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ MarcaFicha::url('css/fonts/Manrope-latin.woff2') }}?v=1" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha.css') }}?v={{ filemtime(public_path('css/ficha.css')) }}">
     @if (($area ?? null) || ($adminAba ?? null) || ($estiloArea ?? false))
         <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha-area.css') }}?v={{ filemtime(public_path('css/ficha-area.css')) }}">
@@ -46,6 +46,9 @@
         <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha-admin.css') }}?v={{ filemtime(public_path('css/ficha-admin.css')) }}">
         <script src="{{ MarcaFicha::url('js/ficha-admin.js') }}?v={{ filemtime(public_path('js/ficha-admin.js')) }}" defer></script>
     @endisset
+    @unless ($painel ?? false)
+        @include('ficha.partials.pre-busca')
+    @endunless
 </head>
 <body class="fi">
     <a class="fi-pular" href="#conteudo">Pular para o conteúdo</a>

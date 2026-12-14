@@ -150,7 +150,7 @@ it('carrega CSS, fonte e tema do próprio host, mesmo com ASSET_URL da OficialDa
     $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
 
     expect($html)->toContain('href="https://fichadoimovel.com.br/css/ficha.css?v=')
-        ->toContain('href="https://fichadoimovel.com.br/css/fonts/Manrope-latin.woff2"')
+        ->toContain('href="https://fichadoimovel.com.br/css/fonts/Manrope-latin.woff2?v=1"')
         ->not->toContain('oficialdata.com.br/css/')
         ->not->toContain('oficialdata.com.br/js/');
 });
@@ -610,7 +610,7 @@ it('como funciona, matrícula explicada, perguntas e fechamento com menos texto'
     preg_match('#<section[^>]*id="perguntas".*?</section>#s', $html, $perguntas);
     expect(substr_count($perguntas[0], '<details'))->toBe(6);
     // Fechamento: a ficha "Sem trava" desenhada sobe da base do bloco escuro, no lugar da imagem 3D (13/12/2026).
-    preg_match('#<section class="fi-hero fi-final".*?</section>#s', $html, $fechamento);
+    preg_match('#<section class="fi-hero fi-final(?: [^"]*)?".*?</section>#s', $html, $fechamento);
     expect($fechamento[0])->toContain('class="fi-pilha" aria-hidden="true"')->toContain('Sem trava')
         ->not->toContain('<img')
         ->and($html)->not->toContain('images/ficha/final.webp')
