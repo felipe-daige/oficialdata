@@ -622,20 +622,20 @@
     }
 }
 
-.a-origem-periodo,
+.a-admin-periodo,
 .a-origem-filtro {
     display: flex;
     flex-wrap: wrap;
     gap: 8px 12px;
 }
-.a-origem-periodo {
+.a-admin-periodo {
     align-items: end;
 }
-.a-origem-periodo .a-campo {
+.a-admin-periodo .a-campo {
     width: auto;
     min-width: 138px;
 }
-.a-origem-periodo button {
+.a-admin-periodo button {
     min-height: 52px;
 }
 .a-origem-filtro {
@@ -677,5 +677,106 @@
     }
     .a-origem-desistiram tr td:nth-child(2) {
         grid-column: 1 / -1;
+    }
+}
+
+.a-dinheiro-legenda,
+.a-sistema-cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+.a-dinheiro-legenda {
+    margin-block: 12px;
+    font-size: 14px;
+}
+.a-dinheiro-legenda span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.a-dinheiro-legenda i {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+.a-dinheiro-nosso {
+    background: #23734A;
+}
+.a-dinheiro-cartorio {
+    background: #AD7518;
+}
+.a-dinheiro-negativo {
+    background: #A3354A;
+}
+[data-theme="dark"] .a-dinheiro-nosso {
+    background: #79D69E;
+}
+[data-theme="dark"] .a-dinheiro-cartorio {
+    background: #EDB858;
+}
+[data-theme="dark"] .a-dinheiro-negativo {
+    background: #F08B9C;
+}
+.a-dinheiro-barras,
+.a-sistema-lista {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.a-dinheiro-barras li {
+    display: grid;
+    grid-template-columns: 3em minmax(0, 1fr) minmax(0, 9.5em);
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+.a-dinheiro-barras strong {
+    text-align: end;
+}
+.a-dinheiro-barra {
+    display: flex;
+    overflow: hidden;
+    height: 12px;
+    border: 1px solid var(--pauta);
+    border-radius: 5px;
+    background: var(--faixa);
+}
+.a-sistema-cab {
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+.a-sistema-lista .a-fina {
+    margin-top: 8px;
+}
+.a-sistema-erro {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--faixa);
+}
+.a-sistema-portoes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 12px;
+}
+.a-sistema-portoes > div {
+    border-top: 1px solid var(--pauta);
+    padding-top: 8px;
+}
+.a-sistema-portoes dt {
+    color: var(--suave);
+    font-size: 14px;
+}
+.a-sistema-portoes dd {
+    font-weight: 700;
+}
+@media (max-width: 480px) {
+    .a-dinheiro-barras li {
+        grid-template-columns: 3em minmax(0, 1fr) minmax(0, 7.5em);
+        gap: 6px;
     }
 }

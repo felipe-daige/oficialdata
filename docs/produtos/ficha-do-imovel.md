@@ -339,6 +339,11 @@ deve coincidir com o da página real, como verifica `EsqueletoFichaTest`. O atri
 - O painel agrupa pela fonte e campanha. Para pedidos sem atribuição própria, lê a do titular. **Contas** usa a data do cadastro. **Pix gerados** usa a criação da cobrança. **Pix pagos** conta as cobranças desse grupo creditadas. **Receita estimada** usa a data de pagamento dos pedidos vendidos e desconta emolumento e devolução. As janelas são de São Paulo.
 - **Desistiram** lista pedidos expirados cujo Pix foi gerado no período e segue sem crédito. O filtro considera compras válidas do titular com pedido criado depois, mesmo fora do período exibido. O botão copia o e-mail.
 
+- [x] PR 4, **Dinheiro** (`/app/admin/dinheiro`). Recebido soma `mercado_pago_payments.valor` pela data de `credited_at`: Pix avulsos ligados a um pedido e cobranças Asaas do tipo `subscription` cujo `pacote` é um dos planos da Ficha, sempre de contas da Ficha. A confirmação do plano grava `credited_at` na primeira aprovação. Cobranças históricas sem a data ficam fora. O crédito concedido e o valor dos pedidos pagos com saldo ficam fora do caixa recebido.
+- **Cartório** soma os emolumentos das vendas pela data de pagamento. **Devolvido** soma as transações `relatorio_refund` cuja origem é um pedido da Ficha, pela data do lançamento. O líquido é estimado e a tabela por produto usa apenas a receita em Pix atribuível aos pedidos. O saldo atual separa dinheiro e crédito de plano. Períodos e barras diárias seguem São Paulo.
+- **Sistema** (`/app/admin/sistema`) verifica a API pelo `GET /v1/token` gratuito, o arquivo de batimento de `saude:batimento-scheduler`, os jobs pendentes e as falhas das últimas 24 h, a configuração de recebimento do Asaas e os portões do produto. Cada resultado é cacheado por 60 s. A chamada HTTP e a consulta da fila têm teto de 3 s.
+- `ficha:resumo-admin` roda às 08:00 de São Paulo na agenda da Ficha. Envia a venda, os Pix gerados e creditados e os cadastros de ontem com o total atual de **Precisa de você** e link ao admin. Sem vendas, contas novas ou itens na fila, não envia.
+
 ## Como ligar
 
 A Ficha roda no contêiner próprio `app-ficha` (mesmo código e banco, outro PHP-FPM e nginx). O
@@ -517,6 +522,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 - [x] 14/12/2026: cotação, pagamento e assinatura apontam o primeiro campo inválido. Aluguel a partir de R$ 100, nascimento a partir de 1900 e sugestão de domínio de e-mail com confirmação pelo usuário. A digitação preserva as letras do CNPJ e o ponto decimal do aluguel. Os campos aninhados também exibem mensagens em português. A revisão visual em claro e escuro, no computador e no celular, fica para depois do deploy.
 - [x] 14/12/2026: tela de carregamento na área logada (desenho cinza da página de destino depois de 150 ms, título e menu na hora, aviso aos 10 s), na ficha aberta, no recibo da cotação e na gaveta. Pré-busca de páginas, troca com esmaecer, fonte em cache de 1 ano e início adiando as seções fora da tela.
+- [x] 14/12/2026. Admin da Ficha ganhou Dinheiro, Sistema e o resumo diário às 08:00 de São Paulo.
 
 - [x] 14/12/2026. PR 3 com captura opcional do primeiro toque, painel de campanhas e lista de Pix vencidos.
 

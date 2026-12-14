@@ -9,7 +9,7 @@
 @section('conteudo')
     <header class="a-cab">
         <h1>Origem</h1>
-        <form class="a-origem-periodo" method="get" action="{{ route('ficha.admin.origem') }}">
+        <form class="a-admin-periodo" method="get" action="{{ route('ficha.admin.origem') }}">
             @if ($soSemCompra)<input type="hidden" name="sem_compra" value="1">@endif
             <label class="a-campo">Período
                 <select name="periodo">

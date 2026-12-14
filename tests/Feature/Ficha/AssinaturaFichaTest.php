@@ -182,7 +182,11 @@ it('mensalidade paga ativa o plano, dá o crédito e manda o e-mail com a marca 
     Http::fake(['*/v3/subscriptions/sub_novo' => Http::response(['id' => 'sub_novo', 'value' => 149, 'cycle' => 'MONTHLY',
         'externalReference' => "user:{$u->id}|plano:ficha_corretor|ciclo:mensal"])]);
 
-    app(ProcessarCobrancaAsaas::class)->execute('pay_sub');
+    $pagamento = app(ProcessarCobrancaAsaas::class)->execute('pay_sub');
+    $creditadoEm = $pagamento->credited_at;
+    expect($creditadoEm)->not->toBeNull();
+    $this->travel(1)->minute();
+    expect(app(ProcessarCobrancaAsaas::class)->execute('pay_sub')->credited_at->equalTo($creditadoEm))->toBeTrue();
 
     $sub = AccountSubscription::where('user_id', $u->id)->firstOrFail();
     expect($sub->status)->toBe(AccountSubscription::STATUS_ATIVA)->and($sub->plan->codigo)->toBe('ficha_corretor')
