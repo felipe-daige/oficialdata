@@ -1,6 +1,6 @@
 ---
-status: em-andamento
-atualizado: 2026-12-07
+status: concluido
+atualizado: 2026-12-14
 owner: OficialData
 tags: [plataforma, camada-consultas, sancao, ofac, onu, icij, mte, base-propria]
 ---
@@ -101,6 +101,10 @@ gate do token da InfoSimples pela lista carregada.
 
 ## Ligar em produção
 
+**Ligado em 14/12/2026** (PR #267): os quatro passos abaixo foram feitos e as quatro fontes
+respondem por `listas_publicas`, `pronta()` verdadeira no worker. Voltar à revenda = trocar o valor
+no `.env` para `infosimples`, `config:cache` e `queue:restart`.
+
 Depois do merge e do `puxar`:
 
 1. DDL do ledger à mão no `rfb` (a migration foi editada): `create table if not exists
@@ -112,6 +116,10 @@ Depois do merge e do `puxar`:
 
 ## Log
 
+- 2026-12-14: Ligado em produção. DDL do ledger no `rfb`, carga das quatro (OFAC 39.855 linhas, versão
+  10/12, 18 s; ONU 3.760, 13/12, 3 s; ICIJ 1.611.680, 07/12, 142 s; MTE 505, 10/12, 2 s), buscas de
+  conferência (Maduro na OFAC com nota 100, nome comum sem acusação, nome listado na ONU, Mossack
+  Fonseca no ICIJ com a atribuição ODbL, CNPJ do PDF no MTE) e `.env` das quatro.
 - 2026-12-08: Felipe decide ligar o ICIJ também; atribuição da licença em cada resultado.
 - 2026-12-07: Código, carga e testes. Carga real das quatro listas num schema descartável do
   banco de teste: números acima. Nada ligado em produção.
