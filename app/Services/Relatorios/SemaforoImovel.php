@@ -2,6 +2,7 @@
 
 namespace App\Services\Relatorios;
 
+use App\Models\Processo;
 use App\Models\RelatorioPedido;
 use App\Services\Cartorio\LeituraMatricula;
 
@@ -34,7 +35,9 @@ class SemaforoImovel
      *   recusados?: int,
      *   onus_vigentes?: list<array<string,mixed>>,
      *   conferencia?: array{vendedores: list<array<string,mixed>>, nao_informados: list<array<string,mixed>>},
-     *   vendedores_cor?: list<array{nome: string, cor: string}>,
+     *   vendedores_cor?: list<array{nome: string, cor: string, papel?: string}>,
+     *   consultados_matricula?: list<string>,
+     *   processos_onus?: list<array<string,mixed>>,
      *   donos_acao_anterior?: list<array{nome: string}>,
      *   prefeitura?: list<array{chave: string, rotulo?: string, situacao: string}>,
      *   sem_resposta?: list<string>,
@@ -54,14 +57,27 @@ class SemaforoImovel
                 $g[] = [$a, 'Não foi possível conferir o vendedor '.($vend['nome'] ?: 'informado').' com a matrícula.'];
             }
         }
+        $consultados = (array) ($f['consultados_matricula'] ?? []);
         foreach ((array) data_get($f, 'conferencia.nao_informados', []) as $dono) {
-            $g[] = [$a, ($dono['nome'] ?: 'Um proprietário atual').' consta como dono na matrícula e não foi informado como vendedor.'];
+            $g[] = [$a, ($dono['nome'] ?: 'Um proprietário atual').' consta como dono na matrícula e não foi informado como vendedor.'
+                .(in_array($dono['documento'] ?? null, $consultados, true) ? ' Consultamos as certidões e os processos dele mesmo assim.' : '')];
+        }
+
+        // Processo do ônus lido pelo número: arquivado não tira a cor (a constrição segue na matrícula até a baixa).
+        $arquivados = [];
+        foreach ((array) ($f['processos_onus'] ?? []) as $p) {
+            if (($p['situacao'] ?? null) === 'arquivado' && ($p['consultado'] ?? false) === true) {
+                $arquivados[(string) $p['numero']] = true;
+            }
         }
 
         foreach ((array) ($f['onus_vigentes'] ?? []) as $o) {
             $tipo = (string) ($o['tipo'] ?? '');
             $nome = LeituraMatricula::TIPOS_ONUS[$tipo] ?? $tipo;
-            if (in_array($tipo, self::ONUS_VERMELHO, true)) {
+            $numero = preg_replace('/\D/', '', (string) ($o['processo'] ?? '')) ?? '';
+            if ($tipo === 'penhora' && $numero !== '' && isset($arquivados[$numero])) {
+                $g[] = [$v, 'O processo '.(Processo::formatarNumero($numero) ?? $numero).' terminou, mas a penhora continua registrada na matrícula. Peça a baixa no cartório antes da escritura.'];
+            } elseif (in_array($tipo, self::ONUS_VERMELHO, true)) {
                 $g[] = [$v, "{$nome} em vigor (".($o['ato'] ?? '-').').'];
             } elseif (in_array($tipo, self::ONUS_AMARELO, true)) {
                 $g[] = [$a, "{$nome} em vigor (".($o['ato'] ?? '-').'): condiciona a venda.'];
@@ -89,7 +105,12 @@ class SemaforoImovel
 
         foreach ((array) ($f['vendedores_cor'] ?? []) as $vc) {
             if (in_array($vc['cor'] ?? null, [$v, $a], true)) {
-                $g[] = [$vc['cor'], 'Vendedor '.$vc['nome'].': '.($vc['cor'] === $v ? 'alto risco' : 'pontos de atenção').' nas certidões e processos.'];
+                $quem = match ($vc['papel'] ?? 'vendedor') {
+                    'co_dono' => 'Outro dono',
+                    'conjuge' => 'Cônjuge',
+                    default => 'Vendedor',
+                };
+                $g[] = [$vc['cor'], $quem.' '.$vc['nome'].': '.($vc['cor'] === $v ? 'alto risco' : 'pontos de atenção').' nas certidões e processos.'];
             }
         }
 

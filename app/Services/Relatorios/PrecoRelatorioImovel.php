@@ -7,7 +7,8 @@ use App\Services\Entitlements\EntitlementService;
 use App\Support\Consultas\AcordoComercial;
 
 /**
- * Preço do R2 (§2): R$ 129 + R$ 29 por vendedor extra no Gratuito, mais o emolumento COTADO da
+ * Preço do R2 (§2): R$ 129 no Gratuito, com até 3 pessoas a mais incluídas (vendedores digitados ou
+ * co-dono e cônjuge achados na matrícula, Felipe 14/12/2026), mais o emolumento COTADO da
  * matrícula como repasse. O desconto do plano (mesma regra e piso do R1) vale só na parte nossa;
  * 🔴 emolumento nunca tem desconto nem cortesia — é dinheiro de cartório pago pela nossa conta PJ.
  * A leitura da matrícula (R$ 14,90 avulsa) está incluída.
@@ -31,10 +32,15 @@ class PrecoRelatorioImovel
             'anunciar' => round((float) config('relatorios.imovel.precos.anunciar', 59.00), 2),
             // Kit da escritura (Felipe, 07/12/2026): R$ 99 + R$ 29 por vendedor extra, mais o cartório.
             'escritura' => round((float) config('relatorios.imovel.precos.escritura', 99.00) + $extras, 2),
-            default => round((float) config('relatorios.imovel.precos.base', 129.00) + $extras, 2),
+            // Posso comprar? (Felipe, 14/12/2026): as pessoas a mais entram no preço, até o teto.
+            default => round((float) config('relatorios.imovel.precos.base', 129.00), 2),
         };
         // O vigia roda as fontes do vendedor em cada rodada: o piso conta todas.
         $custo = round(CustoRelatorio::somar($this->composicao->todasDoPedido($vendedores ?: [['tipo_pessoa' => 'PF']], $ufImovel, $comPrefeitura, $modo)) * max(1, $rodadas), 2);
+        // Processos dos ônus lidos pelo número: o pior caso entra no piso (a fonte muda com o tribunal).
+        if ($modo === 'compra') {
+            $custo = round($custo + (int) config('relatorios.imovel.processos_onus_max', 5) * (float) config('relatorios.imovel.custo_processo_onus', 0.30), 2);
+        }
 
         $regra = 'tabela';
         $descontoPct = null;

@@ -62,6 +62,8 @@ function cpfComposicoes(): array
     return [
         'posso-comprar' => ['ufs' => $todos, 'grupos' => [
             'O vendedor' => fn ($t, $uf) => $plano($imovel->pessoa('compra', $t, $uf)),
+            // Co-dono e cônjuge achados na matrícula: a mesma composição do vendedor, só na UF do imóvel.
+            'Outros donos e o cônjuge que a matrícula mostrar, até 3' => fn ($t, $uf) => $plano($imovel->pessoa('compra', $t, $uf)),
             'Donos dos últimos 5 anos, até 2' => fn ($t, $uf) => $imovel->donoAnterior($t, $uf),
         ]],
         'kit-da-escritura' => ['ufs' => array_values(array_filter($todos, fn ($uf) => $imovel->escrituraAcesa($uf))), 'grupos' => [

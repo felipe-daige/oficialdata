@@ -709,16 +709,47 @@ it('anunciar: o dono leva só processos e não há consulta de donos anteriores'
         ->and(collect(data_get($pedido->fresh()->composicao, 'pessoas'))->pluck('papel')->unique()->values()->all())->toBe(['vendedor']);
 });
 
-it('anunciar custa R$ 59 mais o cartório, sem extra por dono; compra segue R$ 129 mais R$ 29 por vendedor', function () {
+it('anunciar custa R$ 59 mais o cartório, sem extra por dono', function () {
     $user = User::factory()->create();
     $precos = app(App\Services\Relatorios\PrecoRelatorioImovel::class);
 
     $anunciar = $precos->precificar($user, [['tipo_pessoa' => 'PF'], ['tipo_pessoa' => 'PF']], 'MS', false, 44.10, 'anunciar');
-    $compra = $precos->precificar($user, [['tipo_pessoa' => 'PF'], ['tipo_pessoa' => 'PF']], 'MS', false, 44.10);
 
-    expect($anunciar['nosso'])->toBe(59.0)->and($anunciar['total'])->toBe(103.1)
-        ->and($compra['bruto'])->toBe(158.0);
+    expect($anunciar['nosso'])->toBe(59.0)->and($anunciar['total'])->toBe(103.1);
 });
+
+it('Posso comprar? com 4 vendedores custa o preço base; o kit ainda cobra 3 x R$ 29', function () {
+    $user = User::factory()->create();
+    $precos = app(App\Services\Relatorios\PrecoRelatorioImovel::class);
+    $quatro = array_fill(0, 4, ['tipo_pessoa' => 'PF']);
+
+    expect($precos->precificar($user, $quatro, 'MS', false, 0.0, 'compra')['bruto'])->toBe(129.0)
+        ->and($precos->precificar($user, $quatro, 'MS', false, 0.0, 'escritura')['bruto'])->toBe(99.0 + 3 * 29.0);
+});
+
+it('o piso do Posso comprar? soma o pior caso: 3 pessoas achadas e 5 processos', function () {
+    r2Catalogo(['cnd_federal', 'cndt', 'tjmg_eproc_primeiro_grau', 'trf6_eproc_processos', 'protestos_resumo']);
+    config()->set('relatorios.imovel.custo_processo_onus', 0.30);
+    $c = app(ComposicaoImovel::class);
+    $vendedor = array_merge(...array_values($c->pessoa('compra', 'PF', 'MG')));
+    $base = array_merge($vendedor, $c->donoAnterior('PF', 'MG'), $c->donoAnterior('PF', 'MG'));
+
+    // 1 vendedor: cabem 3 achados. 4 vendedores: nenhum, o teto já foi pelos digitados.
+    expect($c->todasDoPedido([['tipo_pessoa' => 'PF']], 'MG', false))->toBe(array_merge($vendedor, $vendedor, $vendedor, $vendedor, $c->donoAnterior('PF', 'MG'), $c->donoAnterior('PF', 'MG')))
+        ->and(count($c->todasDoPedido(array_fill(0, 4, ['tipo_pessoa' => 'PF']), 'MG', false)))->toBe(4 * count($vendedor) + 2 * count($c->donoAnterior('PF', 'MG')));
+
+    $user = User::factory()->create();
+    $precos = app(App\Services\Relatorios\PrecoRelatorioImovel::class);
+    $sem = CustoRelatorioSomar(array_merge($base, $vendedor, $vendedor, $vendedor));
+    expect($precos->precificar($user, [['tipo_pessoa' => 'PF']], 'MG', false, 0.0)['custo_estimado'])->toBeGreaterThanOrEqual(round($sem + 5 * 0.30, 2));
+});
+
+if (! function_exists('CustoRelatorioSomar')) {
+    function CustoRelatorioSomar(array $fontes): float
+    {
+        return App\Services\Relatorios\CustoRelatorio::somar($fontes);
+    }
+}
 
 it('o custo estimado do anunciar não conta donos anteriores', function () {
     r2Catalogo(['cnd_federal', 'tjmg_eproc_primeiro_grau', 'trf6_eproc_processos']);

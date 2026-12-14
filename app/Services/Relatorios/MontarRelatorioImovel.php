@@ -96,7 +96,8 @@ class MontarRelatorioImovel
             'status' => RelatorioPedido::STATUS_PRONTO,
             'semaforo' => $dados['semaforo']['cor'],
             'achados' => ['semaforo' => $dados['semaforo'], 'conferencia' => $dados['conferencia'], 'leitura_id' => $dados['leituraModel']?->id,
-                'iptu_negativa' => $dados['iptuNegativa']],
+                'iptu_negativa' => $dados['iptuNegativa'], 'pessoas' => $dados['pessoasAchados'],
+                'processos_onus' => array_map(fn ($p) => array_diff_key($p, ['motivo_texto' => true, 'tribunal_sigla' => true, 'numero_formatado' => true]), $dados['processosOnus'])],
             'leitura_ia' => $dados['leituraTexto']['texto'],
             'arquivo_path' => $path,
             'hash_doc' => $dados['hashDoc'],
@@ -120,6 +121,8 @@ class MontarRelatorioImovel
         $lida = $leitura?->concluida() ? (array) $leitura->leitura : null;
 
         $vendedores = [];
+        // Co-dono e cônjuge que a leitura achou (Posso comprar?, 14/12/2026): avaliados como vendedor.
+        $achadosMatricula = [];
         $donos = [];
         $semResposta = [];
         foreach ((array) ($comp['pessoas'] ?? []) as $p) {
@@ -132,9 +135,13 @@ class MontarRelatorioImovel
                 }
             }
             $pessoa = $p + ['linhas' => $linhas, 'processos' => $processos];
-            if (($p['papel'] ?? '') === 'vendedor') {
+            if (in_array($p['papel'] ?? '', ['vendedor', 'co_dono', 'conjuge'], true)) {
                 $pessoa['semaforo'] = $this->semaforoR1->avaliar(array_values($linhas));
-                $vendedores[] = $pessoa;
+                if (($p['papel'] ?? '') === 'vendedor') {
+                    $vendedores[] = $pessoa;
+                } else {
+                    $achadosMatricula[] = $pessoa;
+                }
             } else {
                 $pessoa['acao_anterior'] = array_values(array_filter($processos, fn ($x) => $x['anterior_transmissao'] === true));
                 $donos[] = $pessoa;
@@ -168,7 +175,10 @@ class MontarRelatorioImovel
             'onus_vigentes' => (array) ($lida['onus_vigentes'] ?? []),
             'alertas_leitura' => $lida !== null ? (array) ($leitura->alertas ?? []) : [],
             'conferencia' => (array) ($comp['conferencia'] ?? []),
-            'vendedores_cor' => array_map(fn ($v) => ['nome' => $v['nome'] ?: $v['documento'], 'cor' => $v['semaforo']['cor']], $vendedores),
+            'vendedores_cor' => array_map(fn ($v) => ['nome' => $v['nome'] ?: $v['documento'], 'cor' => $v['semaforo']['cor'], 'papel' => $v['papel']],
+                [...$vendedores, ...$achadosMatricula]),
+            'consultados_matricula' => array_column($achadosMatricula, 'documento'),
+            'processos_onus' => (array) ($comp['processos_onus'] ?? []),
             'donos_acao_anterior' => array_values(array_map(fn ($d) => ['nome' => $d['nome'] ?: $d['documento']], array_filter($donos, fn ($d) => $d['acao_anterior'] !== []))),
             'prefeitura' => $prefeitura,
             'sem_resposta' => array_values(array_unique($semResposta)),
@@ -195,6 +205,10 @@ class MontarRelatorioImovel
             'visualizacao' => $leitura ? \App\Http\Controllers\Dashboard\MatriculaLeituraController::ehVisualizacao($leitura) : true,
             'conferencia' => (array) ($comp['conferencia'] ?? []),
             'vendedores' => $vendedores,
+            'achadosMatricula' => $achadosMatricula,
+            'pessoasFora' => array_map(fn ($f) => $f + ['motivo_texto' => PessoasDaMatricula::motivoTexto($f['motivo'] ?? null)], (array) ($comp['pessoas_fora'] ?? [])),
+            'processosOnus' => self::processosOnus((array) ($comp['processos_onus'] ?? [])),
+            'pessoasAchados' => self::pessoasAchados($vendedores, $achadosMatricula, $donos, (array) ($comp['pessoas_fora'] ?? []), (array) ($comp['donos_sem_documento'] ?? [])),
             'donos' => $donos,
             'donosSemDocumento' => (array) ($comp['donos_sem_documento'] ?? []),
             'prefeitura' => $prefeitura,
@@ -266,6 +280,72 @@ class MontarRelatorioImovel
         }
 
         return $saida;
+    }
+
+    /**
+     * Processos dos ônus para o PDF: sem a marca interna `pendente`, com sigla do tribunal, número com
+     * máscara e o motivo em palavras.
+     *
+     * @param  list<array<string,mixed>>  $processos
+     * @return list<array<string,mixed>>
+     */
+    private static function processosOnus(array $processos): array
+    {
+        return array_values(array_map(function (array $p) {
+            unset($p['pendente']);
+            $tribunal = (string) ($p['tribunal'] ?? '');
+
+            return $p + [
+                'tribunal_sigla' => $tribunal !== '' ? \App\Support\Monitoramento\TribunalCnj::sigla($tribunal) : null,
+                'numero_formatado' => \App\Models\Processo::formatarNumero((string) ($p['numero'] ?? '')) ?? (string) ($p['numero'] ?? ''),
+                'motivo_texto' => ($p['motivo'] ?? null) === null ? null
+                    : PessoasDaMatricula::motivoTexto($p['motivo'] === 'acima_do_limite' ? 'processo_acima_do_limite' : $p['motivo']),
+            ];
+        }, $processos));
+    }
+
+    /**
+     * Quem o relatório olhou e quem ficou de fora, no contrato de `achados.pessoas` (tela da Ficha e API).
+     * Só o que o cliente lê: nada de lote, caminho de arquivo ou dado bruto da origem.
+     *
+     * @return list<array{documento: ?string, nome: string, tipo_pessoa: ?string, papel: string, origem: string, vinculo: ?string, consultada: bool, motivo: ?string, fontes: list<array<string,mixed>>, processos: list<array<string,mixed>>}>
+     */
+    private static function pessoasAchados(array $vendedores, array $achados, array $donos, array $fora, array $donosSemDocumento): array
+    {
+        $consultada = fn (array $p, string $origem, ?string $vinculo) => [
+            'documento' => $p['documento'] ?? null,
+            'nome' => (string) ($p['nome'] ?? ''),
+            'tipo_pessoa' => $p['tipo_pessoa'] ?? null,
+            'papel' => (string) $p['papel'],
+            'origem' => $origem,
+            'vinculo' => $vinculo,
+            'consultada' => true,
+            'motivo' => null,
+            'fontes' => array_values(array_map(fn ($l) => ['chave' => $l['chave'], 'rotulo' => $l['rotulo'], 'grupo' => $l['grupo'],
+                'situacao' => $l['situacao'], 'status_texto' => $l['status_texto']], (array) ($p['linhas'] ?? []))),
+            'processos' => array_values(array_map(fn ($x) => ['tribunal' => $x['tribunal'], 'numero' => $x['numero'], 'classe' => $x['classe'],
+                'distribuicao' => $x['distribuicao']], (array) ($p['processos'] ?? []))),
+        ];
+        $deFora = fn (array $p, string $papel, ?string $vinculo, ?string $motivo) => [
+            'documento' => $p['documento'] ?? null,
+            'nome' => (string) ($p['nome'] ?? ''),
+            'tipo_pessoa' => isset($p['documento']) ? (strlen((string) $p['documento']) === 11 ? 'PF' : 'PJ') : null,
+            'papel' => $papel,
+            'origem' => 'matricula',
+            'vinculo' => $vinculo,
+            'consultada' => false,
+            'motivo' => $motivo,
+            'fontes' => [],
+            'processos' => [],
+        ];
+
+        return [
+            ...array_map(fn ($p) => $consultada($p, 'informado', null), $vendedores),
+            ...array_map(fn ($p) => $consultada($p, 'matricula', $p['vinculo'] ?? null), $achados),
+            ...array_map(fn ($p) => $consultada($p, 'matricula', filled($p['data_transmissao'] ?? null) ? 'transmitiu em '.$p['data_transmissao'] : null), $donos),
+            ...array_map(fn ($p) => $deFora($p, (string) ($p['papel'] ?? 'co_dono'), $p['vinculo'] ?? null, $p['motivo'] ?? null), $fora),
+            ...array_map(fn ($p) => $deFora($p + ['documento' => null], 'dono_anterior', filled($p['data'] ?? null) ? 'transmitiu em '.$p['data'] : null, 'sem_documento'), $donosSemDocumento),
+        ];
     }
 
     /**

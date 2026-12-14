@@ -30,7 +30,7 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
 | `GET /v1/relatorios/opcoes` | cidades com IPTU, preço por estado da busca de bens e `escritura_ufs` (mapa do kit da escritura) | não |
 | `POST /v1/orcamento/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | `nosso`, `emolumento`, `total`, `desconto_sobre`, `piso`, `liberado`, `motivo` | não |
 | `POST /v1/relatorios/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | abre o relatório, `202` com o protocolo | sim, menos a conta isenta |
-| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `devolvido_cartorio`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no kit da escritura, `documentos[]` sem `semaforo`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
+| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `devolvido_cartorio`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no Posso comprar? (`modo=compra`) também `pessoas[]` e `processos_onus[]`, ver abaixo; no kit da escritura, `documentos[]` sem `semaforo`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
 | `GET /v1/relatorios/{protocolo}/documento` | o PDF arquivado | não |
 
 Imóvel: `modo` (`compra`, `anunciar` ou `escritura`), `imovel{matricula,cartorio,municipio,uf}`,
@@ -361,8 +361,26 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
 - `GET /v1/relatorios/opcoes` publica `consultas_pessoa`: `{doc: {UF: {PF: preço|null, PJ: preço|null}}}`. `null` = não
   vende ali; a Ficha esconde a consulta que não tem preço em lugar nenhum.
 
+### Posso comprar?: pessoas e processos achados na matrícula (14/12/2026)
+
+Só em `modo=compra`, com o relatório pronto e montado a partir de 14/12/2026 (antes disso as chaves não vêm):
+
+- `resultado.pessoas[]`: `documento`, `nome`, `tipo_pessoa`, `papel` (`vendedor`, `co_dono`, `conjuge`,
+  `dono_anterior`), `origem` (`informado` ou `matricula`), `vinculo` (ex.: `50% do imóvel`,
+  `cônjuge de MARIA DA SILVA`), `consultada`, `motivo` (quem ficou de fora: `sem_documento`,
+  `acima_do_limite`, `separacao_de_bens`), `fontes[]{chave,rotulo,grupo,situacao,status_texto}` e
+  `processos[]{tribunal,numero,classe,distribuicao}`. Co-dono e cônjuge em comunhão entram no preço, até 3
+  pessoas a mais somando os vendedores informados.
+- `resultado.processos_onus[]`: o processo de cada penhora, arresto, sequestro, indisponibilidade ou ação
+  averbada, lido uma vez pelo número: `numero` (20 dígitos), `tribunal` (código CNJ, ex.: `8.12`),
+  `consultado`, `motivo` (`numero_antigo`, `tribunal_nao_atendido`, `acima_do_limite`, `sem_resposta`),
+  `classe`, `situacao` (`em_andamento`, `suspenso`, `arquivado`, lida da movimentação mais recente: o
+  tribunal não informa), `valor`, `partes[]`, `ultima_movimentacao{data,texto}`, `ato`, `tipo_onus`,
+  `credor`. Até 5 por pedido.
+
 ## Log
 
+- 2026-12-14: Posso comprar? consulta o co-dono e o cônjuge que a leitura acha na matrícula e lê o processo de cada ônus judicial; `resultado.pessoas[]` e `resultado.processos_onus[]` no `GET /v1/relatorios/{protocolo}`. O R$ 29 por vendedor extra saiu do `modo=compra` (o kit segue cobrando).
 - 14/12/2026. Contrato de saúde dos relatórios e documentos do parceiro em `GET /v1/relatorios/saude`.
 
 - 2026-12-13: `processos` virou a busca nacional (Felipe): mesmas fontes da `busca-processual-nacional`, sem estado, R$ 4,90 fechado rateado por fonte (a que falha volta), lote em fatias encadeadas na fila `api.busca_nacional.fila` (`LoteRelatorio::abrirLote(fatiado: true)`, `cadeia_fatias` dá ao lote a janela da busca nacional no `DesfechoLoteResolver`). `opcoes` publica `consultas_pessoa_tribunais` (contagem PF/PJ e uma linha por estado e tribunal, de `CoberturaBuscaNacional`). Medido em 20 buscas nacionais (30 dias): mediana 25 min, 90% até 36 min, máximo 84.

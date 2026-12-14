@@ -2,12 +2,14 @@
 
 namespace App\Services\Relatorios;
 
+use App\Jobs\Relatorios\ConsultarProcessosOnusJob;
 use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\ConsultaResultado;
 use App\Models\MatriculaLeitura;
 use App\Models\RelatorioPedido;
 use App\Models\User;
 use App\Services\Cartorio\LeituraMatriculaService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -180,24 +182,39 @@ class ExecutarRelatorioImovel
         }
 
         $leitura = ! empty($comp['leitura_id']) ? MatriculaLeitura::find($comp['leitura_id']) : null;
-        $dadosLeitura = $leitura?->concluida() ? (array) $leitura->leitura : [];
         $vendedores = (array) ($opcoes['vendedores'] ?? []);
         $imovel = (array) ($opcoes['imovel'] ?? []);
         $uf = (string) $imovel['uf'];
+        $modo = (string) ($opcoes['modo'] ?? 'compra');
+
+        // Só o Posso comprar? consulta quem a matrícula mostra (co-dono, cônjuge) e lê o processo da
+        // penhora. Leitura do acervo de antes do cônjuge é relida, sem cobrar de novo.
+        $plano = null;
+        if ($modo === 'compra' && $leitura?->concluida()) {
+            $leitura = app(LeituraMatriculaService::class)->atualizarEsquema($leitura, isset($comp['referencia_parceiro']));
+            $plano = app(PessoasDaMatricula::class)->planejar((array) $leitura->leitura, $vendedores);
+        }
+        $dadosLeitura = $leitura?->concluida() ? (array) $leitura->leitura : [];
 
         $conf = $this->conferencia->conferir($vendedores, (array) ($dadosLeitura['proprietarios_atuais'] ?? []));
-        $modo = (string) ($opcoes['modo'] ?? 'compra');
+        // Quem já é consultado como vendedor, co-dono ou cônjuge não entra de novo como dono anterior.
+        $jaConsultados = array_merge(array_column($vendedores, 'documento'), array_column((array) ($plano['pessoas'] ?? []), 'documento'));
         // Pronto para anunciar, o kit e o vigia não consultam donos anteriores (o kit já abriu as pessoas).
         $donos = in_array($modo, ['anunciar', 'escritura', 'vigia'], true) ? ['consultar' => [], 'sem_documento' => []]
-            : $this->composicao->donosAnteriores($dadosLeitura, array_column($vendedores, 'documento'));
+            : $this->composicao->donosAnteriores($dadosLeitura, $jaConsultados);
 
         if ($modo !== 'escritura') {
-            $this->abrirPessoas($pedido, $modo, $donos);
+            $this->abrirPessoas($pedido, $modo, $donos, $plano);
         }
 
         $comp = (array) $pedido->fresh()->composicao;
         $comp['conferencia'] = $conf;
         $pedido->update(['composicao' => $comp]);
+
+        // Depois da última gravação da composição aqui: o job grava nela também.
+        if (($comp['processos_onus_status'] ?? null) === 'pendente') {
+            ConsultarProcessosOnusJob::dispatch($pedido->id);
+        }
 
         $this->avancar($pedido, RelatorioPedido::ETAPA_PROCESSOS);
     }
@@ -206,9 +223,13 @@ class ExecutarRelatorioImovel
      * Abre os lotes das pessoas (vendedores e donos anteriores) e o da prefeitura, e grava no pedido.
      * No R2 roda depois da leitura (os donos anteriores saem dela); no kit, junto do inteiro teor.
      *
+     * Com o plano da matrícula (só no Posso comprar?), abre também o co-dono e o cônjuge, com a
+     * composição de vendedor e só na UF do imóvel, e grava quem ficou de fora e os processos dos ônus.
+     *
      * @param  array{consultar: list<array<string,mixed>>, sem_documento: list<array<string,mixed>>}  $donos
+     * @param  array{pessoas: list<array<string,mixed>>, fora: list<array<string,mixed>>, processos: list<array<string,mixed>>, processos_fora: list<array<string,mixed>>}|null  $plano
      */
-    private function abrirPessoas(RelatorioPedido $pedido, string $modo, array $donos): void
+    private function abrirPessoas(RelatorioPedido $pedido, string $modo, array $donos, ?array $plano = null): void
     {
         $opcoes = (array) data_get($pedido->composicao, 'opcoes', []);
         $vendedores = (array) ($opcoes['vendedores'] ?? []);
@@ -222,7 +243,17 @@ class ExecutarRelatorioImovel
                 $lotes[] = $this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $v, (string) $ufLote), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id;
                 $pedido->refresh();
             }
-            $pessoas[] = ['papel' => 'vendedor', 'indice' => $i, 'documento' => $v['documento'], 'nome' => $v['nome'], 'tipo_pessoa' => $v['tipo_pessoa'], 'fontes' => $mapa, 'lotes' => $lotes];
+            $pessoas[] = ['papel' => 'vendedor', 'origem' => 'informado', 'indice' => $i, 'documento' => $v['documento'], 'nome' => $v['nome'], 'tipo_pessoa' => $v['tipo_pessoa'], 'fontes' => $mapa, 'lotes' => $lotes];
+        }
+        foreach ((array) ($plano['pessoas'] ?? []) as $p) {
+            $mapa = $this->composicao->pessoa('compra', $p['tipo_pessoa'], $uf);
+            $lotes = [];
+            foreach ($mapa as $ufLote => $fontes) {
+                $lotes[] = $this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $p, (string) $ufLote), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id;
+                $pedido->refresh();
+            }
+            $pessoas[] = ['papel' => $p['papel'], 'origem' => 'matricula', 'vinculo' => $p['vinculo'], 'ato' => $p['ato'], 'documento' => $p['documento'],
+                'nome' => $p['nome'], 'tipo_pessoa' => $p['tipo_pessoa'], 'fontes' => $mapa, 'lotes' => $lotes];
         }
         foreach ($donos['consultar'] as $d) {
             $fontes = $this->composicao->donoAnterior($d['tipo_pessoa'], $uf);
@@ -254,6 +285,17 @@ class ExecutarRelatorioImovel
         $comp['donos_sem_documento'] = $donos['sem_documento'];
         $comp['pessoas'] = $pessoas;
         $comp['prefeitura_lotes'] = $prefeitura;
+        if ($plano !== null) {
+            $vazio = ['tribunal' => null, 'consultado' => false, 'motivo' => null, 'classe' => null, 'situacao' => null, 'valor' => null,
+                'partes' => [], 'ultima_movimentacao' => null];
+            $pendentes = array_map(fn ($p) => ['numero' => $p['numero'], 'tribunal' => \App\Models\Processo::tribunalDoNumero($p['numero'])] + $vazio
+                + ['ato' => $p['ato'], 'tipo_onus' => $p['tipo_onus'], 'credor' => $p['credor'], 'pendente' => true], $plano['processos']);
+            $fora = array_map(fn ($p) => ['numero' => $p['numero'], 'motivo' => $p['motivo']] + $vazio
+                + ['ato' => $p['ato'], 'tipo_onus' => $p['tipo_onus'], 'credor' => null], $plano['processos_fora']);
+            $comp['pessoas_fora'] = $plano['fora'];
+            $comp['processos_onus'] = array_merge($pendentes, $fora);
+            $comp['processos_onus_status'] = $pendentes === [] ? 'pronto' : 'pendente';
+        }
         $pedido->update(['composicao' => $comp]);
     }
 
@@ -261,12 +303,38 @@ class ExecutarRelatorioImovel
 
     private function esperarPessoas(RelatorioPedido $pedido): void
     {
-        if (! $this->lotes->fechados($pedido->lotesDa(RelatorioPedido::ETAPA_PROCESSOS))) {
+        $processosPendentes = data_get($pedido->composicao, 'processos_onus_status') === 'pendente';
+        $teto = max(1, (int) config('relatorios.imovel.processos_onus_timeout_min', 20));
+        if ($processosPendentes && ($pedido->etapa_iniciada_em?->lt(now()->subMinutes($teto)) ?? false)) {
+            $this->fecharProcessosSemResposta($pedido);
+            $pedido->refresh();
+            $processosPendentes = false;
+        }
+
+        if ($processosPendentes || ! $this->lotes->fechados($pedido->lotesDa(RelatorioPedido::ETAPA_PROCESSOS))) {
             $this->esperar($pedido);
 
             return;
         }
         $this->avancar($pedido, RelatorioPedido::ETAPA_MONTAGEM);
+    }
+
+    /** O job dos processos não terminou no teto: o que faltou sai como sem resposta e o relatório segue. */
+    private function fecharProcessosSemResposta(RelatorioPedido $pedido): void
+    {
+        DB::transaction(function () use ($pedido) {
+            $linha = RelatorioPedido::whereKey($pedido->id)->lockForUpdate()->first();
+            $comp = (array) $linha->composicao;
+            foreach ((array) ($comp['processos_onus'] ?? []) as $i => $item) {
+                if (! empty($item['pendente'])) {
+                    unset($item['pendente']);
+                    $comp['processos_onus'][$i] = ['consultado' => false, 'motivo' => 'sem_resposta'] + $item;
+                }
+            }
+            $comp['processos_onus_status'] = 'pronto';
+            $linha->update(['composicao' => $comp]);
+        });
+        Log::warning('relatorio imovel: processos dos ônus sem resposta no teto', ['pedido' => $pedido->id]);
     }
 
     /** Kit: passou o teto de espera do inteiro teor (`relatorios.imovel.escritura.timeout_documento_horas`). */

@@ -80,6 +80,55 @@ it('esquema válido vira leitura concluída com dono, cadeia e medição', funct
         && data_get($req->data(), 'generationConfig.temperature') === 0.1);
 });
 
+it('cônjuge na qualificação do dono sai com nome, CPF, estado civil e regime', function () {
+    $dono = ['nome' => 'MARIA DA SILVA', 'documento' => '529.982.247-25', 'fracao' => '100%', 'ato' => 'R.4',
+        'estado_civil' => 'casada', 'regime_bens' => 'comunhão parcial de bens',
+        'conjuge' => ['nome' => 'JOAO PRADO', 'documento' => '111.444.777-35', 'trecho' => 'casada com JOAO PRADO, CPF 111.444.777-35, sob o regime da comunhão parcial de bens'],
+        'trecho' => 'R.4/12.345 MARIA DA SILVA, CPF 529.982.247-25, casada com JOAO PRADO'];
+    Http::fake(['*' => Http::response(leituraMatResposta(leituraMatValida(['proprietarios_atuais' => [$dono]])))]);
+
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+    $p = $saida['leitura']['proprietarios_atuais'][0];
+
+    expect($saida['recusados'])->toBe(0)
+        ->and($p['estado_civil'])->toBe('casada')
+        ->and($p['regime_bens'])->toBe('comunhão parcial de bens')
+        ->and($p['conjuge']['nome'])->toBe('JOAO PRADO')
+        ->and($p['conjuge']['documento'])->toBe('11144477735')
+        ->and($p['conjuge']['documento_ilegivel'])->toBeFalse()
+        ->and($p['conjuge'])->not->toHaveKey('trecho')
+        ->and($saida['leitura']['versao_esquema'])->toBe(LeituraMatricula::VERSAO_ESQUEMA);
+});
+
+it('cônjuge com nome fora do trecho cai e conta em recusados; CPF inválido vira ilegível', function () {
+    $inventado = ['nome' => 'MARIA DA SILVA', 'documento' => '529.982.247-25', 'ato' => 'R.4', 'estado_civil' => 'casada',
+        'conjuge' => ['nome' => 'PEDRO ALVES', 'trecho' => 'casada com JOAO PRADO'],
+        'trecho' => 'R.4/12.345 MARIA DA SILVA, CPF 529.982.247-25, casada com JOAO PRADO'];
+    $cpfRuim = ['nome' => 'ANA COSTA', 'ato' => 'R.4', 'estado_civil' => 'casada',
+        'conjuge' => ['nome' => 'LUIS COSTA', 'documento' => '111.444.777-00', 'trecho' => 'casada com LUIS COSTA, CPF 111.444.777-00'],
+        'trecho' => 'R.4/12.345 ANA COSTA, casada com LUIS COSTA'];
+    Http::fake(['*' => Http::response(leituraMatResposta(leituraMatValida(['proprietarios_atuais' => [$inventado, $cpfRuim]])))]);
+
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+    [$a, $b] = $saida['leitura']['proprietarios_atuais'];
+
+    expect($a['conjuge'])->toBeNull()
+        ->and($b['conjuge']['nome'])->toBe('LUIS COSTA')
+        ->and($b['conjuge']['documento'])->toBeNull()
+        ->and($b['conjuge']['documento_ilegivel'])->toBeTrue()
+        ->and($saida['recusados'])->toBeGreaterThanOrEqual(2);
+});
+
+it('dono sem cônjuge escrito sai com conjuge null, sem inventar', function () {
+    Http::fake(['*' => Http::response(leituraMatResposta(leituraMatValida()))]);
+
+    $p = app(LeituraMatricula::class)->ler(leituraMatArquivo())['leitura']['proprietarios_atuais'][0];
+
+    expect($p['estado_civil'])->toBeNull()
+        ->and($p['regime_bens'])->toBeNull()
+        ->and($p['conjuge'])->toBeNull();
+});
+
 it('item de cadeia ou ônus sem ato não entra', function () {
     $dados = leituraMatValida([
         'onus_vigentes' => [
