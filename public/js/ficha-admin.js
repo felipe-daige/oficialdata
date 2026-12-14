@@ -20,7 +20,7 @@ if (navigator.clipboard) {
                 await navigator.clipboard.writeText(botao.dataset.copiar);
                 retorno.textContent = 'Copiado';
             } catch {
-                retorno.textContent = 'Selecione o protocolo para copiar.';
+                retorno.textContent = 'Selecione o texto para copiar.';
             }
         });
     });

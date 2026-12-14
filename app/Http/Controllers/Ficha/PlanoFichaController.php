@@ -8,6 +8,7 @@ use App\Services\Ficha\AssinaturaFicha;
 use App\Services\Ficha\CompradorFicha;
 use App\Services\Ficha\LoginFicha;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\OrigemFicha;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,7 +32,10 @@ class PlanoFichaController extends Controller
         // Os planos são uma seção do início (09/12/2026); esta tela é o passo de assinar o plano escolhido.
         // Logado, a tela é /app/planos (`FichaLogadoSoNaArea`, 13/12/2026) e lista todos.
         if (! $request->filled('plano') && $conta === null) {
-            return redirect()->to(MarcaFicha::url('/').'#planos');
+            $origem = OrigemFicha::parametros($request->query());
+            $destino = $origem === [] ? MarcaFicha::url('/') : route('ficha.inicio', $origem);
+
+            return redirect()->to($destino.'#planos');
         }
 
         return $this->tela('ficha.planos', [
@@ -61,7 +65,7 @@ class PlanoFichaController extends Controller
         ]);
 
         try {
-            $user = $conta ?? $compradores->garantir($dados['comprador'], $request->ip(), $request->userAgent());
+            $user = $conta ?? $compradores->garantir($dados['comprador'], $request->ip(), $request->userAgent(), OrigemFicha::doFormulario($request->input('origem_utm')));
 
             return response()->json(['url' => $this->assinaturas->assinar($user, $plano)]);
         } catch (RuntimeException $e) {

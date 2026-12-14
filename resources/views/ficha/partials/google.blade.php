@@ -10,6 +10,7 @@
     <div class="fi-google">
         <div class="fi-google__botao" data-client-id="{{ GoogleFicha::clientId() }}"></div>
         <form class="fi-google__form" method="POST" action="{{ MarcaFicha::url('/entrar/google') }}" hidden>
+                @include('ficha.partials.origem-campo')
             @csrf
             <input type="hidden" name="credential" value="">
         </form>

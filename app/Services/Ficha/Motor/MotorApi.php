@@ -325,7 +325,7 @@ class MotorApi implements MotorRelatorios
         return match ($pedido['tipo'] ?? null) {
             'bens' => ['relatorio-bens', array_diff_key(FormatoBens::de($pedido), ['tipo' => 1, 'tipo_pessoa' => 1])],
             'locacao' => ['relatorio-inquilino', FormatoLocacao::de($pedido)],
-            default => ['relatorio-imovel', $pedido],
+            default => ['relatorio-imovel', array_diff_key($pedido, ['origem' => true])],
         };
     }
 
