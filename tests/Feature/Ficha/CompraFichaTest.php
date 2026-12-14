@@ -281,3 +281,71 @@ it('formulário do vigia recusa estado apagado, data ausente e mais de 4 vendedo
     $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', vigiaCorpoFicha(['vendedores' => $cinco]))->assertStatus(422)->assertJsonValidationErrors('vendedores');
     $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', vigiaCorpoFicha())->assertOk()->assertJsonPath('total', 'R$ 109,00');
 });
+
+it('recusa o que a máscara recusa, antes de chamar o serviço', function (string $acao, string $campo, string $valor) {
+    $this->mock(PedidoFichaService::class, function ($mock) {
+        $mock->shouldNotReceive('cotar');
+        $mock->shouldNotReceive('criar');
+    });
+
+    $corpo = compraCorpo();
+    data_set($corpo, $campo, $valor);
+    $this->postJson($this->h.'/produtos/posso-comprar/'.$acao, $corpo)
+        ->assertUnprocessable()->assertJsonValidationErrors($campo);
+})->with([
+    ['cotar', 'vendedor.documento', '11144477736'],
+    ['pagar', 'comprador.documento', '52998224726'],
+    ['cotar', 'vendedor.nome', '111.444.777-35'],
+    ['cotar', 'imovel.cartorio', '2º'],
+    ['cotar', 'imovel.cartorio', '0'],
+    ['cotar', 'imovel.matricula', 'não sei'],
+    ['cotar', 'imovel.matricula', '000'],
+    ['cotar', 'vendedor.nascimento', '0197-05-01'],
+]);
+
+it('kit recusa vendedor com CPF errado', function () {
+    config(['app.ficha_kit_escritura' => 'todos']);
+    kitMapa();
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('cotar');
+
+    $corpo = kitCorpo();
+    data_set($corpo, 'vendedores.0.documento', '11144477736');
+    $this->postJson($this->h.'/produtos/kit-da-escritura/cotar', $corpo)
+        ->assertUnprocessable()->assertJsonValidationErrors('vendedores.0.documento');
+});
+
+it('vigia recusa telefone sem DDD válido', function () {
+    config(['app.ficha_vigia' => 'todos']);
+    vigiaMapaFicha();
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('cotar');
+
+    $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', vigiaCorpoFicha(['aviso' => ['telefone' => '(20) 91234-5678']]))
+        ->assertUnprocessable()->assertJsonValidationErrors('aviso.telefone');
+});
+
+it('posso-alugar recusa aluguel abaixo de 100', function () {
+    config(['app.ficha_posso_alugar' => 'todos']);
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('cotar');
+
+    $this->postJson($this->h.'/produtos/posso-alugar/cotar', [
+        'pessoa' => ['documento' => '52998224725', 'nome' => 'PEDRO INQUILINO'],
+        'uf' => 'MS',
+        'aluguel' => '50',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['aluguel' => 'Informe o aluguel mensal em reais, por exemplo 2.500.']);
+});
+
+it('aceita documento com pontuação e CNPJ com letra', function (string $cnpj) {
+    $this->mock(PedidoFichaService::class, function ($mock) {
+        $mock->shouldReceive('cotar')->once()->andReturn(['nosso' => 129.0, 'emolumento' => 1.0, 'total' => 130.0]);
+        $mock->shouldReceive('criar')->once()->andReturn(compraPedido());
+    });
+    $corpo = compraCorpo([
+        'vendedor' => ['documento' => $cnpj, 'nascimento' => ''],
+        'comprador' => ['documento' => '529.982.247-25'],
+    ]);
+
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', $corpo)
+        ->assertOk()->assertJsonMissingValidationErrors(['vendedor.documento', 'comprador.documento']);
+    $this->postJson($this->h.'/produtos/posso-comprar/pagar', $corpo)
+        ->assertOk()->assertJsonMissingValidationErrors(['vendedor.documento', 'comprador.documento']);
+})->with(['00.000.000/E08G-12', '00.000.000/ABC1-47']);

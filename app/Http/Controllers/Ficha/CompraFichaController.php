@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Ficha;
 
 use App\Http\Controllers\Controller;
 use App\Models\FichaPedido;
+use App\Rules\CpfValido;
+use App\Rules\DocumentoValido;
+use App\Rules\TelefoneBr;
 use App\Services\Ficha\Motor\MotorRelatorios;
 use App\Services\Ficha\PedidoFichaService;
 use App\Services\Relatorios\ComposicaoEssencial;
+use App\Support\Documento;
 use App\Support\Ficha\AreaFicha;
 use App\Support\Ficha\DocumentosFicha;
 use App\Support\Ficha\MarcaFicha;
@@ -27,6 +31,22 @@ class CompraFichaController extends Controller
 {
     /** A declaração do Posso alugar?: a análise de crédito do inquilino só com a autorização dele (LGPD). */
     public const ACEITE_LOCACAO = 'O inquilino autorizou esta análise para fins de locação.';
+
+    private const MENSAGENS_CAMPOS = [
+        '*.nome.regex' => 'Escreva o nome com letras, não o número do documento.',
+        '*.cartorio.regex' => 'Informe só o número do cartório, como 2.',
+        '*.cartorio.not_regex' => 'Informe só o número do cartório, como 2.',
+        '*.matricula.regex' => 'Informe o número da matrícula.',
+        '*.nascimento.after_or_equal' => 'Confira a data de nascimento.',
+        'certidao.campos.conjuge1_nome.regex' => 'Escreva o nome com letras, não o número do documento.',
+        'certidao.campos.conjuge2_nome.regex' => 'Escreva o nome com letras, não o número do documento.',
+        'certidao.campos.condominio.regex' => 'Escreva o nome com letras, não o número do documento.',
+        'certidao.campos.safra.regex' => 'Informe a safra como 2025/2026.',
+        'eprotocolo.data_titulo.date_format' => 'Confira a data do título.',
+        'eprotocolo.data_titulo.before_or_equal' => 'Confira a data do título.',
+        'eprotocolo.tabeliao.data_lavratura.date_format' => 'Confira a data da lavratura.',
+        'eprotocolo.tabeliao.data_lavratura.before_or_equal' => 'Confira a data da lavratura.',
+    ];
 
     public function __construct(private PedidoFichaService $pedidos, private MotorRelatorios $motor) {}
 
@@ -366,12 +386,13 @@ class CompraFichaController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function nascimentoDosVendedores(Request $request): array
+    private function nascimentoDosVendedores(Request $request, array $nascimento): array
     {
         $regras = [];
         foreach (array_keys((array) $request->input('vendedores', [])) as $i) {
-            if (strlen((string) preg_replace('/\D/', '', (string) $request->input("vendedores.{$i}.documento"))) === 11) {
-                $regras["vendedores.{$i}.nascimento"] = ['required', 'date_format:Y-m-d', 'before:today'];
+            $documento = $request->input("vendedores.{$i}.documento");
+            if (is_string($documento) && Documento::ehCpf($documento)) {
+                $regras["vendedores.{$i}.nascimento"] = ['required', ...$nascimento];
             }
         }
 
@@ -418,11 +439,13 @@ class CompraFichaController extends Controller
     /** @return array<string, mixed> */
     private function validar(Request $request, bool $pagar, string $produto, bool $visitante = true): array
     {
+        $hoje = now('America/Sao_Paulo')->toDateString();
+        $nascimento = ['date_format:Y-m-d', "before:{$hoje}", 'after_or_equal:1900-01-01'];
         $comprador = $pagar && $visitante ? [
-            'comprador.nome' => 'required|string|min:3|max:120',
+            'comprador.nome' => 'required|string|min:3|max:120|regex:/\pL/u',
             'comprador.email' => 'required|email:rfc|max:190',
-            'comprador.documento' => 'required|string|max:20',
-            'comprador.telefone' => 'nullable|string|max:20',
+            'comprador.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+            'comprador.telefone' => ['nullable', 'string', 'max:20', new TelefoneBr],
         ] : [];
         $comum = $comprador + ($pagar ? ['aceite_termos' => 'accepted'] : []);
         $mensagens = ['required' => 'Preencha todos os campos obrigatórios.', 'comprador.email.email' => 'Confira o seu e-mail.',
@@ -436,12 +459,23 @@ class CompraFichaController extends Controller
                 'certidao.pedido_por' => 'required|string|max:4',
                 'certidao.campos' => 'nullable|array',
                 'certidao.campos.*' => 'nullable|string|max:300',
+                'certidao.campos.documento' => ['bail', 'nullable', 'string', new DocumentoValido],
+                'certidao.campos.conjuge1_cpf' => ['bail', 'nullable', 'string', new CpfValido],
+                'certidao.campos.conjuge2_cpf' => ['bail', 'nullable', 'string', new CpfValido],
+                'certidao.campos.nome' => 'nullable|string|regex:/\pL/u',
+                'certidao.campos.conjuge1_nome' => 'nullable|string|regex:/\pL/u',
+                'certidao.campos.conjuge2_nome' => 'nullable|string|regex:/\pL/u',
+                'certidao.campos.condominio' => 'nullable|string|regex:/\pL/u',
+                'certidao.campos.matricula' => 'nullable|string|max:20|regex:/[1-9]/',
+                'certidao.campos.safra' => ['nullable', 'string', 'regex:/^\d{4}\/\d{4}$/D'],
+                'certidao.campos.data' => "nullable|date_format:Y-m-d|before_or_equal:{$hoje}",
+                'certidao.campos.data_casamento' => "nullable|date_format:Y-m-d|before_or_equal:{$hoje}",
                 'certidao.finalidade' => ['nullable', Rule::in(['1', '2', '3', '4', '5'])],
                 // A cotação que o cliente viu: o pedido usa o preço dela.
                 'cotacao' => [$pagar ? 'required' : 'nullable', 'integer', 'min:1'],
-                'solicitante.documento' => 'nullable|string|max:20',
-                'solicitante.nome' => 'nullable|string|max:200',
-            ] + $comum, $mensagens + ['certidao.uf.in' => 'Escolha o estado do cartório.', 'cotacao.required' => 'Veja o valor exato antes de pedir.']);
+                'solicitante.documento' => ['bail', 'nullable', 'string', 'max:20', new DocumentoValido],
+                'solicitante.nome' => 'nullable|string|max:200|regex:/\pL/u',
+            ] + $comum, $mensagens + ['certidao.uf.in' => 'Escolha o estado do cartório.', 'cotacao.required' => 'Veja o valor exato antes de pedir.'] + self::MENSAGENS_CAMPOS);
         }
         if ($doc !== null && $doc['campos'] === 'eprotocolo') {
             return $request->validate([
@@ -450,62 +484,63 @@ class CompraFichaController extends Controller
                 'eprotocolo.cartorio' => 'required|integer|min:1',
                 'eprotocolo.servico' => ['required', Rule::in(array_keys(\App\Services\Consultas\Cartorio\EProtocolo::SERVICOS))],
                 'eprotocolo.tipo_documento' => ['required', Rule::in(array_keys(\App\Services\Consultas\Cartorio\EProtocolo::TIPOS_DOC))],
-                'eprotocolo.data_titulo' => 'required|string|max:10',
+                'eprotocolo.data_titulo' => "required|date_format:Y-m-d|before_or_equal:{$hoje}",
                 'eprotocolo.livro' => 'nullable|string|max:20',
                 'eprotocolo.folhas' => 'nullable|string|max:20',
                 'eprotocolo.titulo' => 'required|uuid',
                 'eprotocolo.outorgantes' => 'nullable|array|max:20',
-                'eprotocolo.outorgantes.*.nome' => 'nullable|string|max:150',
-                'eprotocolo.outorgantes.*.documento' => 'nullable|string|max:20',
+                'eprotocolo.outorgantes.*.nome' => 'nullable|string|max:150|regex:/\pL/u',
+                'eprotocolo.outorgantes.*.documento' => ['bail', 'nullable', 'string', 'max:20', new DocumentoValido],
                 'eprotocolo.outorgados' => 'nullable|array|max:20',
-                'eprotocolo.outorgados.*.nome' => 'nullable|string|max:150',
-                'eprotocolo.outorgados.*.documento' => 'nullable|string|max:20',
+                'eprotocolo.outorgados.*.nome' => 'nullable|string|max:150|regex:/\pL/u',
+                'eprotocolo.outorgados.*.documento' => ['bail', 'nullable', 'string', 'max:20', new DocumentoValido],
                 'eprotocolo.tabeliao' => 'nullable|array',
                 'eprotocolo.tabeliao.*' => 'nullable|string|max:100',
+                'eprotocolo.tabeliao.data_lavratura' => "nullable|date_format:Y-m-d|before_or_equal:{$hoje}",
                 'cotacao' => [$pagar ? 'required' : 'nullable', 'integer', 'min:1'],
-                'solicitante.documento' => 'nullable|string|max:20',
-                'solicitante.nome' => 'nullable|string|max:200',
+                'solicitante.documento' => ['bail', 'nullable', 'string', 'max:20', new DocumentoValido],
+                'solicitante.nome' => 'nullable|string|max:200|regex:/\pL/u',
             ] + $comum, $mensagens + ['eprotocolo.uf.in' => 'O protocolo eletrônico atende só os estados da lista.',
-                'eprotocolo.titulo.required' => 'Envie o título em PDF.', 'cotacao.required' => 'Veja o valor exato antes de pedir.']);
+                'eprotocolo.titulo.required' => 'Envie o título em PDF.', 'cotacao.required' => 'Veja o valor exato antes de pedir.'] + self::MENSAGENS_CAMPOS);
         }
         if ($doc !== null && $doc['campos'] === 'monitor') {
             return $request->validate([
                 'monitor.uf' => ['required', Rule::in(\App\Services\Consultas\Cartorio\MonitorRegistral::UFS)],
                 'monitor.municipio' => 'required|string|max:100',
                 'monitor.cartorio' => 'required|integer|min:1',
-                'monitor.matricula' => 'required|string|max:20',
+                'monitor.matricula' => 'required|string|max:20|regex:/[1-9]/',
                 // O vigia de onde o monitor foi pedido (o código do pedido dele).
                 'vigia' => 'nullable|string|max:64',
                 // A cotação que o cliente viu: o pedido usa o preço dela.
                 'cotacao' => [$pagar ? 'required' : 'nullable', 'integer', 'min:1'],
-                'solicitante.documento' => 'nullable|string|max:20',
-                'solicitante.nome' => 'nullable|string|max:200',
-            ] + $comum, $mensagens + ['monitor.uf.in' => 'O monitor atende só os estados da lista.', 'cotacao.required' => 'Veja o valor exato antes de pedir.']);
+                'solicitante.documento' => ['bail', 'nullable', 'string', 'max:20', new DocumentoValido],
+                'solicitante.nome' => 'nullable|string|max:200|regex:/\pL/u',
+            ] + $comum, $mensagens + ['monitor.uf.in' => 'O monitor atende só os estados da lista.', 'cotacao.required' => 'Veja o valor exato antes de pedir.'] + self::MENSAGENS_CAMPOS);
         }
         if ($doc !== null && $doc['campos'] === 'consulta-pessoa') {
             return $request->validate([
-                'pessoa.documento' => 'required|string|max:20',
-                'pessoa.nome' => 'required|string|min:3|max:200',
-                'pessoa.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+                'pessoa.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+                'pessoa.nome' => 'required|string|min:3|max:200|regex:/\pL/u',
+                'pessoa.nascimento' => ['nullable', ...$nascimento],
                 // Processos é a busca nacional: sem estado.
                 'uf' => $doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? ['nullable'] : ['required', Rule::in(DocumentosFicha::ufsPessoa($doc['slug']))],
             ] + $comum, $mensagens + ['uf.required' => 'Escolha o estado.', 'uf.in' => 'Esta consulta não atende esse estado.',
-                'pessoa.nascimento.date_format' => 'Confira a data de nascimento.', 'pessoa.nascimento.before' => 'Confira a data de nascimento.']);
+                'pessoa.nascimento.date_format' => 'Confira a data de nascimento.', 'pessoa.nascimento.before' => 'Confira a data de nascimento.'] + self::MENSAGENS_CAMPOS);
         }
         if ($doc !== null && $doc['campos'] === 'iptu') {
             return $request->validate([
                 'iptu.prefeitura' => ['required', Rule::in(array_column($this->motor->opcoes()['cidades_iptu'], 'valor'))],
                 'iptu.inscricao' => 'required|string|max:40',
-                'proprietario.documento' => 'required|string|max:20',
-                'proprietario.nome' => 'nullable|string|max:200',
-            ] + $comum, $mensagens + ['iptu.prefeitura.in' => 'Escolha a cidade do imóvel na lista.']);
+                'proprietario.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+                'proprietario.nome' => 'nullable|string|max:200|regex:/\pL/u',
+            ] + $comum, $mensagens + ['iptu.prefeitura.in' => 'Escolha a cidade do imóvel na lista.'] + self::MENSAGENS_CAMPOS);
         }
         if ($doc !== null && $doc['campos'] === 'qualificada') {
             $min = (int) config('advocacia.sensivel.finalidade_min', 10);
 
             return $request->validate([
-                'pessoa.documento' => 'required|string|max:20',
-                'pessoa.nome' => 'required|string|min:3|max:200',
+                'pessoa.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+                'pessoa.nome' => 'required|string|min:3|max:200|regex:/\pL/u',
                 'pessoa.finalidade' => "required|string|min:{$min}|max:500",
                 'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
                 'qualificada.municipio' => 'required|string|max:100',
@@ -515,36 +550,36 @@ class CompraFichaController extends Controller
                 'cotacao' => [$pagar ? 'required' : 'nullable', 'integer', 'min:1'],
             ] + $comum, $mensagens + ['uf.required' => 'Escolha o estado.', 'qualificada.cartorios.required' => 'Escolha ao menos um cartório.',
                 'qualificada.cartorios.max' => 'Escolha até 30 cartórios.', 'pessoa.finalidade.min' => "Conte em pelo menos {$min} letras para que é a pesquisa.",
-                'cotacao.required' => 'Veja o valor exato antes de pedir.']);
+                'cotacao.required' => 'Veja o valor exato antes de pedir.'] + self::MENSAGENS_CAMPOS);
         }
         if ($doc !== null) {
             $min = (int) config('advocacia.sensivel.finalidade_min', 10);
 
             return $request->validate(($doc['campos'] === 'nacional' ? [
-                'pessoa.documento' => 'required|string|max:20',
-                'pessoa.nome' => 'required|string|min:3|max:200',
+                'pessoa.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+                'pessoa.nome' => 'required|string|min:3|max:200|regex:/\pL/u',
                 'pessoa.finalidade' => "required|string|min:{$min}|max:500",
                 'ufs' => 'required|array|min:1|max:27',
                 'ufs.*' => [Rule::in(ComposicaoEssencial::UFS)],
             ] : ($doc['campos'] === 'pessoa' ? [
-                'pessoa.documento' => 'required|string|max:20',
-                'pessoa.nome' => 'required|string|min:3|max:200',
+                'pessoa.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+                'pessoa.nome' => 'required|string|min:3|max:200|regex:/\pL/u',
                 'pessoa.finalidade' => "required|string|min:{$min}|max:500",
                 'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
             ] : [
-                'imovel.matricula' => 'required|string|max:30',
-                'imovel.cartorio' => 'required|string|max:10',
+                'imovel.matricula' => 'required|string|max:30|regex:/[1-9]/',
+                'imovel.cartorio' => 'required|string|regex:/^\d{1,3}$/D|not_regex:/^0+$/D',
                 'imovel.municipio' => 'required|string|max:100',
                 'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
-                'solicitante.documento' => 'nullable|string|max:20',
-                'solicitante.nome' => 'nullable|string|max:200',
+                'solicitante.documento' => ['bail', 'nullable', 'string', 'max:20', new DocumentoValido],
+                'solicitante.nome' => 'nullable|string|max:200|regex:/\pL/u',
             ])) + $comum, $mensagens + [
                 'uf.required' => 'Escolha o estado.',
                 'ufs.required' => 'Marque pelo menos um estado.',
                 'ufs.*.in' => 'Marque estados da lista.',
                 'imovel.uf.in' => 'Escolha o estado do imóvel.',
                 'pessoa.finalidade.min' => "Conte em pelo menos {$min} letras para que você vai usar a pesquisa.",
-            ]);
+            ] + self::MENSAGENS_CAMPOS);
         }
         if (PedidoFichaService::PRODUTOS[$produto] === 'locacao') {
             // Fiador opcional: com o CPF ou CNPJ dele, o resto do fiador passa a ser obrigatório.
@@ -556,16 +591,16 @@ class CompraFichaController extends Controller
             }
 
             return $request->validate([
-                'pessoa.documento' => 'required|string|max:20',
-                'pessoa.nome' => 'required|string|min:3|max:200',
+                'pessoa.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+                'pessoa.nome' => 'required|string|min:3|max:200|regex:/\pL/u',
                 'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
-                'aluguel' => 'required|numeric|min:1|max:1000000',
+                'aluguel' => 'required|numeric|min:100|max:1000000',
                 // Qualquer campo do fiador preenchido exige o documento: sem ele, o pedido sairia sem o fiador.
-                'fiador.documento' => 'nullable|required_with:fiador.nome,fiador.nascimento,fiador.imovel.matricula,fiador.imovel.cartorio,fiador.imovel.municipio,fiador.imovel.uf|string|max:20',
-                'fiador.nome' => "nullable|{$comFiador}|string|min:3|max:200",
-                'fiador.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
-                'fiador.imovel.matricula' => "nullable|{$comFiador}|string|max:30",
-                'fiador.imovel.cartorio' => "nullable|{$comFiador}|string|max:10",
+                'fiador.documento' => ['bail', 'nullable', 'required_with:fiador.nome,fiador.nascimento,fiador.imovel.matricula,fiador.imovel.cartorio,fiador.imovel.municipio,fiador.imovel.uf', 'string', 'max:20', new DocumentoValido],
+                'fiador.nome' => ['nullable', $comFiador, 'string', 'min:3', 'max:200', 'regex:/\pL/u'],
+                'fiador.nascimento' => ['nullable', ...$nascimento],
+                'fiador.imovel.matricula' => ['nullable', $comFiador, 'string', 'max:30', 'regex:/[1-9]/'],
+                'fiador.imovel.cartorio' => ['nullable', $comFiador, 'string', 'regex:/^\d{1,3}$/D', 'not_regex:/^0+$/D'],
                 'fiador.imovel.municipio' => "nullable|{$comFiador}|string|max:100",
                 'fiador.imovel.uf' => ['nullable', $comFiador, Rule::in(ComposicaoEssencial::UFS)],
             ] + $comum + ($pagar ? ['aceite_interesse' => 'accepted'] : []), [
@@ -574,30 +609,31 @@ class CompraFichaController extends Controller
                 'fiador.documento.required_with' => 'Informe o CPF ou CNPJ do fiador, ou deixe os campos dele em branco.',
                 'uf.in' => 'Escolha o estado do imóvel alugado.',
                 'aluguel.numeric' => 'Informe o aluguel só com números.',
-                'aluguel.min' => 'Informe o valor do aluguel.',
+                'aluguel.min' => 'Informe o aluguel mensal em reais, por exemplo 2.500.',
+                'aluguel.max' => 'Confira o aluguel: o valor passou de R$ 1.000.000.',
                 'fiador.imovel.uf.in' => 'Escolha o estado do imóvel do fiador.',
                 'comprador.email.email' => 'Confira o seu e-mail.',
                 'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
                 'aceite_interesse.accepted' => 'Confirme que o inquilino autorizou a análise.',
-            ]);
+            ] + self::MENSAGENS_CAMPOS);
         }
         if (PedidoFichaService::PRODUTOS[$produto] === 'escritura') {
             // Estado aceso = o mapa que o motor publica (`escritura_ufs`); o resto o motor recusa de novo.
             $acesas = array_keys(array_filter((array) $this->motor->opcoes()['escritura_ufs'], fn ($u) => (bool) ($u['acesa'] ?? false)));
 
             return $request->validate([
-                'imovel.matricula' => 'required|string|max:30',
-                'imovel.cartorio' => 'required|string|max:10',
+                'imovel.matricula' => 'required|string|max:30|regex:/[1-9]/',
+                'imovel.cartorio' => 'required|string|regex:/^\d{1,3}$/D|not_regex:/^0+$/D',
                 'imovel.municipio' => 'required|string|max:100',
                 'imovel.uf' => ['required', Rule::in($acesas)],
                 'iptu_prefeitura' => ['nullable', 'string', 'max:60', 'required_with:iptu_inscricao', Rule::in(array_column($this->motor->opcoes()['cidades_iptu'], 'valor'))],
                 'iptu_inscricao' => 'nullable|string|max:40|required_with:iptu_prefeitura',
                 'vendedores' => 'required|array|min:1|max:4',
-                'vendedores.*.documento' => 'required|string|max:20',
-                'vendedores.*.nome' => 'required|string|min:3|max:200',
-                'vendedores.*.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+                'vendedores.*.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+                'vendedores.*.nome' => 'required|string|min:3|max:200|regex:/\pL/u',
+                'vendedores.*.nascimento' => ['nullable', ...$nascimento],
                 'vendedores.*.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
-            ] + $this->nascimentoDosVendedores($request) + $comum + ($pagar ? ['aceite_interesse' => 'accepted'] : []), [
+            ] + $this->nascimentoDosVendedores($request, $nascimento) + $comum + ($pagar ? ['aceite_interesse' => 'accepted'] : []), [
                 'vendedores.*.nascimento.required' => 'Informe a data de nascimento de cada vendedor.',
                 'required' => 'Preencha todos os campos obrigatórios.',
                 'imovel.uf.in' => 'Escolha um estado aceso no mapa.',
@@ -607,22 +643,22 @@ class CompraFichaController extends Controller
                 'comprador.email.email' => 'Confira o seu e-mail.',
                 'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
                 'aceite_interesse.accepted' => 'Confirme o interesse na compra deste imóvel.',
-            ]);
+            ] + self::MENSAGENS_CAMPOS);
         }
         if (PedidoFichaService::PRODUTOS[$produto] === 'vigia') {
             // Estado aceso = o mapa que o motor publica (`vigia_ufs`); a janela da data o motor confere de novo.
             $acesas = array_keys(array_filter((array) $this->motor->opcoes()['vigia_ufs'], fn ($u) => (bool) ($u['acesa'] ?? false)));
 
             return $request->validate([
-                'imovel.matricula' => 'required|string|max:30',
-                'imovel.cartorio' => 'required|string|max:10',
+                'imovel.matricula' => 'required|string|max:30|regex:/[1-9]/',
+                'imovel.cartorio' => 'required|string|regex:/^\d{1,3}$/D|not_regex:/^0+$/D',
                 'imovel.municipio' => 'required|string|max:100',
                 'imovel.uf' => ['required', Rule::in($acesas)],
                 'vendedores' => 'required|array|min:1|max:4',
-                'vendedores.*.documento' => 'required|string|max:20',
-                'vendedores.*.nome' => 'required|string|min:3|max:200',
+                'vendedores.*.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+                'vendedores.*.nome' => 'required|string|min:3|max:200|regex:/\pL/u',
                 'escritura_em' => 'required|date_format:Y-m-d',
-                'aviso.telefone' => 'nullable|string|max:20',
+                'aviso.telefone' => ['nullable', 'string', 'max:20', new TelefoneBr],
             ] + $comum + ($pagar ? ['aceite_interesse' => 'accepted'] : []), [
                 'required' => 'Preencha todos os campos obrigatórios.',
                 'imovel.uf.in' => 'Escolha um estado aceso no mapa.',
@@ -632,14 +668,14 @@ class CompraFichaController extends Controller
                 'comprador.email.email' => 'Confira o seu e-mail.',
                 'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
                 'aceite_interesse.accepted' => 'Confirme o interesse na compra deste imóvel.',
-            ]);
+            ] + self::MENSAGENS_CAMPOS);
         }
         if (PedidoFichaService::PRODUTOS[$produto] === 'bens') {
             $min = (int) config('advocacia.sensivel.finalidade_min', 10);
 
             return $request->validate([
-                'pessoa.documento' => 'required|string|max:20',
-                'pessoa.nome' => 'required|string|min:3|max:200',
+                'pessoa.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+                'pessoa.nome' => 'required|string|min:3|max:200|regex:/\pL/u',
                 'pessoa.finalidade' => "required|string|min:{$min}|max:500",
                 'ufs' => 'required|array|min:1|max:27',
                 'ufs.*' => ['required', Rule::in(ComposicaoEssencial::UFS)],
@@ -649,22 +685,22 @@ class CompraFichaController extends Controller
                 'pessoa.finalidade.min' => "Conte em pelo menos {$min} letras para que você vai usar a busca.",
                 'comprador.email.email' => 'Confira o seu e-mail.',
                 'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
-            ]);
+            ] + self::MENSAGENS_CAMPOS);
         }
 
         return $request->validate([
-            'imovel.matricula' => 'required|string|max:30',
-            'imovel.cartorio' => 'required|string|max:10',
+            'imovel.matricula' => 'required|string|max:30|regex:/[1-9]/',
+            'imovel.cartorio' => 'required|string|regex:/^\d{1,3}$/D|not_regex:/^0+$/D',
             'imovel.municipio' => 'required|string|max:100',
             'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
             'iptu_prefeitura' => ['nullable', 'string', 'max:60', 'required_with:iptu_inscricao', Rule::in(array_column($this->motor->opcoes()['cidades_iptu'], 'valor'))],
             'iptu_inscricao' => 'nullable|string|max:40|required_with:iptu_prefeitura',
-            'vendedor.documento' => 'required|string|max:20',
-            'vendedor.nome' => 'required|string|min:3|max:200',
+            'vendedor.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+            'vendedor.nome' => 'required|string|min:3|max:200|regex:/\pL/u',
             // O R2 para e pede a data quando a Receita não a confirma, e o comprador sem login não tem
             // onde responder: para pessoa física ela vem no pedido.
-            'vendedor.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today',
-                Rule::requiredIf(fn () => strlen((string) preg_replace('/\D/', '', (string) $request->input('vendedor.documento'))) === 11)],
+            'vendedor.nascimento' => ['nullable', ...$nascimento,
+                Rule::requiredIf(fn () => is_string($documento = $request->input('vendedor.documento')) && Documento::ehCpf($documento))],
         ] + $comum + ($pagar ? ['aceite_interesse' => 'accepted'] : []), [
             'required' => 'Preencha todos os campos obrigatórios.',
             'comprador.email.email' => 'Confira o seu e-mail.',
@@ -675,6 +711,6 @@ class CompraFichaController extends Controller
             'aceite_interesse.accepted' => $this->anuncia($produto)
                 ? 'Confirme que você é o dono ou tem autorização para anunciar este imóvel.'
                 : 'Confirme o interesse na compra deste imóvel.',
-        ]);
+        ] + self::MENSAGENS_CAMPOS);
     }
 }
