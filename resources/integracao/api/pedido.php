@@ -64,6 +64,7 @@ return function (string $pedidoId, string $token, ?array $dados = null): array {
             $pedido['protocolo'] = (string) $protocolo;
             $salvar($pedido);
         }
+
         // code 202: chame após intervalo_consulta_segundos; será GET. HTTP 200 exige ler code.
         return ['protocolo' => $pedido['protocolo'], 'resposta' => $corpo];
     } finally {

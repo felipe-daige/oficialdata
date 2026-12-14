@@ -97,5 +97,8 @@ it('detalhe do lote mostra Indeterminada em ambar e o motivo, sem vermelho', fun
         ->assertSee('Indeterminada')
         ->assertSee('Inscrição no CNPJ 72.983.711/0001-34 Inapta - Omissão de declarações, emissão de certidão não permitida.');
 
-    expect($response->getContent())->toContain('background-color: #b45309');
+    // Desde o mosaico de leitura, a cor vem do estado do card (`EstadoFonteConsulta`), não de hex
+    // inline: Indeterminada é `atencao` (âmbar), nunca `irregular` (vermelho).
+    expect($response->getContent())->toContain('data-fonte-chave="cnd_federal" data-estado-fonte="atencao"')
+        ->not->toContain('data-fonte-chave="cnd_federal" data-estado-fonte="irregular"');
 });

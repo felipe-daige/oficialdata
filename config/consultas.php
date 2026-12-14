@@ -1238,6 +1238,11 @@ return [
             'max_fichas' => (int) env('TJMT_CONSULTA_MAX_FICHAS', 60),
             // Skip + Take ≤ ~10.000 na origem: 166 × 60 = 9.960 (Skip 9941 já volta vazio).
             'paginas_maximas' => (int) env('TJMT_CONSULTA_PAGINAS_MAXIMAS', 166),
+            // Consulta de um grau (01/12/2026): a origem não filtra grau, então cada página do grau lê
+            // esta janela de páginas de 60 e fica com os itens dele. 10 × 60 = 600 itens, ~4 s de relação:
+            // no CNPJ do BB as 8 primeiras páginas da origem são só do 2º grau (medido em 02/12/2026), e
+            // uma janela de 5 entregaria a página 1 do 1º grau vazia.
+            'janela_por_grau' => (int) env('TJMT_CONSULTA_JANELA_POR_GRAU', 10),
             'pausa_ms' => (int) env('TJMT_CONSULTA_PAUSA_MS', 100),
             // Ligada em 2026-10-15 após a prova com a OAB 20607/MT (três grafias, um advogado só,
             // nenhuma outra UF). Desligar sem deploy: TJMT_CONSULTA_BUSCA_POR_OAB=false.
@@ -1499,6 +1504,15 @@ return [
              */
             'abrir_fichas' => filter_var(env('PROJUDI_TJGO_ABRIR_FICHAS', true), FILTER_VALIDATE_BOOL),
             'max_fichas' => (int) env('PROJUDI_TJGO_MAX_FICHAS', 15),
+            /*
+             * Consulta de UM grau (03/12/2026): páginas da relação (15 cada) lidas por página do grau, com a
+             * ficha de todas as linhas pela rota pública por número (R$ 0: 17 fichas em 3,1 s). A lista sai pelo
+             * residencial, 35 KB por página. 10 = 150 processos por consulta.
+             */
+            'janela_por_grau' => (int) env('PROJUDI_TJGO_JANELA_POR_GRAU', 10),
+            // Teto de fichas que a rota pública não abriu e vão pelo residencial (127 a 287 KB cada, proxy a
+            // ~R$ 38/GB): 8 ≈ R$ 0,06. Acima disso a linha sai sem grau, contada no resultado.
+            'fichas_residenciais_por_janela' => (int) env('PROJUDI_TJGO_FICHAS_RESIDENCIAIS', 8),
             /*
              * Fichas abertas AO MESMO TEMPO, cada uma numa sessão própria (faixa). O TJGO leva
              * ~2,6 s para começar a responder cada pedido: em fila, 15 fichas + 15 "Responsáveis"
@@ -2400,7 +2414,7 @@ return [
         // docs/provedores/spu/spu-dados-imoveis.md.
         'pge_sp' => [
             'base_url' => env('PGE_SP_BASE_URL', 'https://www.dividaativa.pge.sp.gov.br'),
-            'timeout' => (int) env('PGE_SP_TIMEOUT', 60),
+            'timeout' => (int) env('PGE_SP_TIMEOUT', 20),
             'tentativas_captcha' => (int) env('PGE_SP_TENTATIVAS_CAPTCHA', 2),
             // O que UM token de reCAPTCHA v2 custa do nosso caixa, em R$ (vai para `provedor_custos`).
             'custo_captcha' => (float) env('PGE_SP_CUSTO_CAPTCHA', 0.02),
@@ -2878,10 +2892,46 @@ return [
         // Pesquisa qualificada (F2, docs/provedores/onr/f4-f5-multi-uf-e-qualificada.md). Tudo fechado por
         // padrão: a tela só abre com `habilitado`, só para admin enquanto `somente_admin`, e o modo vigiado
         // limita os pedidos pagos em voo (-1 = sem limite). O robô tem portão próprio (`RPA_ONR_CE_PERMITIR`).
+        // Certidões por tipo do RI Digital (ônus, vintenária, transcrição etc.), F2a: só o modo tabelado.
+        // docs/provedores/onr/produtos-novos.md. Fechado por padrão; o robô tem `RPA_ONR_CERTIDAO_TIPOS_PERMITIR`.
+        'certidoes_tipo' => [
+            'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_HABILITADO', false),
+            'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_SOMENTE_ADMIN', true),
+            // Envios pagos ainda sem protocolo ao mesmo tempo; a emissão no cartório não conta. -1 = sem limite.
+            'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_LIMITE', 10),
+            // Desde 07/12/2026 o limite conta só os TRAVADOS: sem protocolo há mais que isto, ou em
+            // conferência humana. A fila normal do robô (minutos por pedido) não segura vaga.
+            'travado_minutos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_TRAVADO_MINUTOS', 30),
+            'validade_cotacao_minutos' => 60,
+            // Trava POR PRODUTO dentro da família aberta: chave aqui fica "Em breve", fora da tela e sem
+            // cotação. Quesitos e negativa de penhor (03/12/2026) nascem fechadas até o OK do Felipe;
+            // abrir = linha vazia (ou sem elas) no `.env` + `config:cache` + workers.
+            'fechadas' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+                'CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_FECHADAS',
+                'registradores_certidao_quesitos,registradores_certidao_negativa_penhor,registradores_certidao_usucapiao'))))),
+        ],
+        // e-Protocolo (RI Digital): tela própria, fechado por padrão; o robô tem `RPA_ONR_EP_PERMITIR`.
+        'eprotocolo' => [
+            'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_EPROTOCOLO_HABILITADO', false),
+            'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_EPROTOCOLO_SOMENTE_ADMIN', true),
+        ],
+        // Monitor registral (RI Digital): tela própria, fechado por padrão; o robô tem `RPA_ONR_MR_PERMITIR`.
+        'monitor' => [
+            'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_MONITOR_HABILITADO', false),
+            'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_MONITOR_SOMENTE_ADMIN', true),
+        ],
+        // Pesquisa prévia NACIONAL (F4): vários estados num pedido, tela própria. Fechada por padrão.
+        // docs/provedores/onr/f4-f5-multi-uf-e-qualificada.md
+        'previa_nacional' => [
+            'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_PREVIA_NACIONAL_HABILITADO', false),
+            'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_PREVIA_NACIONAL_SOMENTE_ADMIN', true),
+        ],
         'qualificada' => [
             'habilitado' => (bool) env('CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO', false),
             'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_QUALIFICADA_SOMENTE_ADMIN', true),
-            'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_QUALIFICADA_LIMITE', 1),
+            // Envios pagos ainda sem protocolo ao mesmo tempo; o protocolado não conta. -1 = sem limite.
+            'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_QUALIFICADA_LIMITE', 10),
+            'travado_minutos' => (int) env('CONSULTAS_REGISTRADORES_QUALIFICADA_TRAVADO_MINUTOS', 30),
             'validade_cotacao_minutos' => 60,
         ],
         'direta' => [
@@ -3326,6 +3376,8 @@ return [
     // Mapa chave => motivo curto (compõe "⏳ {Fonte}: {motivo}"). Só afeta UX; não muda execução.
     'fontes_lentas' => [
         'ibama_autuacoes' => 'o site do IBAMA está lento/instável e pode levar até ~1 minuto',
+        'tjgo_projudi_processos_primeiro_grau' => 'a consulta do TJGO abre a ficha de cada processo e pode levar alguns minutos em partes com muitos processos',
+        'tjgo_projudi_processos_segundo_grau' => 'a consulta do TJGO abre a ficha de cada processo e pode levar alguns minutos em partes com muitos processos',
         'ibama_debitos' => 'o site do IBAMA responde devagar (~25s)',
         'ibama_embargos' => 'o site do IBAMA responde devagar (~30s)',
         // eproc: a busca por parte abre até 25 FICHAS, uma a uma e com fôlego entre elas — é o
@@ -3587,6 +3639,7 @@ return [
         'cetesb_areas_contaminadas' => 'ambiental',
         'cnd_municipal_direta' => 'certidoes_estaduais',
         'cnd_imovel_municipal' => 'imoveis',
+        'situacao_fiscal_imovel' => 'imoveis',
         'cnd_estadual_direta_mg' => 'certidoes_estaduais',
         'geosampa_melhoramento_viario' => 'imoveis',
         'geosampa_tombamento' => 'imoveis',
@@ -3640,6 +3693,8 @@ return [
         'jucesp_nire_socio_direta' => 'cadastrais',
         'anvisa_empresa' => 'cadastrais',
         'pm_sp_licenca_bombeiros' => 'cadastrais',
+        // Etapa do IMÓVEL: não depende do cadastro, o endereço é digitado (como a CND da obra).
+        'avcb_imovel' => 'imoveis',
         'sivisa_sp' => 'cadastrais',
         'car_demonstrativo' => 'cadastrais',
         'onr_mapa_registro' => 'cadastrais',
@@ -3734,7 +3789,7 @@ return [
         'cnd_federal_direta' => 'CND Federal (Receita/PGFN)',
         'cndt' => 'CNDT (débitos trabalhistas)',
         'crf_fgts' => 'CRF FGTS (Caixa)',
-        'cnd_estadual' => 'CND Estadual: InfoSimples',
+        'cnd_estadual' => 'CND Estadual',
         'cnd_estadual_propria' => 'CND Estadual: própria',
         'cnd_municipal' => 'CND Municipal',
         'sintegra' => 'SINTEGRA',
@@ -3896,6 +3951,22 @@ return [
         'credito_score_pj' => 'Score de crédito e risco: CNPJ',
         'cadastro_quod' => 'Cadastro em bureau de crédito (Quod)',
         'renda_presumida' => 'Renda presumida e classe econômica',
+        // AppConsultaAi (21/11/2026), fora de venda: nome dado em 06/12/2026 para a tela nunca
+        // mostrar a chave nem o fornecedor quando abrirem.
+        'serasa' => 'Score e restrições de crédito (Serasa)',
+        'veicular_base_nacional' => 'Veículo pela placa: dados e restrições',
+        'veicular_buskar_total' => 'Veículo pela placa: dossiê completo',
+        'veicular_recall' => 'Veículo pela placa: recall do fabricante',
+        'veicular_fipe' => 'Veículo pela placa: Tabela FIPE',
+        'veicular_proprietario_atual' => 'Veículo pela placa: proprietário atual',
+        'veicular_agregados' => 'Veículo pela placa: ficha técnica',
+        'veicular_sinistro' => 'Veículo pela placa: sinistro',
+        'veicular_renajud' => 'Veículo pela placa: restrições judiciais (RENAJUD)',
+        'veicular_renainf' => 'Veículo pela placa: infrações (RENAINF)',
+        'veicular_gravame' => 'Veículo pela placa: gravame',
+        'veicular_endereco_telefone_placa' => 'Veículo pela placa: endereço e telefone do proprietário',
+        'veicular_roubo_furto' => 'Veículo pela placa: roubo e furto',
+        'veicular_leilao_score' => 'Veículo pela placa: leilão e score',
         // "Nacional" no rótulo é o alcance, que é a decisão de compra — e o que separa esta
         // da `ConsultaVeicularEstadual`, que entra por PLACA e é outro produto.
         'historico_veicular' => 'Veículos por CPF/CNPJ: Nacional',
@@ -3930,6 +4001,7 @@ return [
         // comprador qual fornecedor respondeu o pedido dele, que é informação nossa, não dele.
         'cnd_municipal_direta' => 'CND Municipal',
         'cnd_imovel_municipal' => 'Certidão de débitos do imóvel (IPTU)',
+        'situacao_fiscal_imovel' => 'Situação fiscal do imóvel (IPTU em aberto e dívida ativa)',
         // Mesmo nome da `cnd_estadual`, pelo mesmo motivo do par municipal: é o MESMO produto, e
         // o rótulo aparece na barra de progresso e no histórico. Dizer "(SEFAZ direta)" ali contaria
         // ao comprador qual caminho respondeu o pedido dele — informação nossa, não dele.
@@ -3966,6 +4038,9 @@ return [
         // tela de escolha. Sem esta entrada o `fonte_nome` caía no fallback e a modal de busca
         // por documento mostrava o slug cru `tjrj_eproc_processos`.
         'tjrj_eproc_processos' => 'TJRJ / eproc: Processos por parte',
+        // Só o motor a usa (por número, acervo `0…` anterior ao eproc), mas o nome aparece no
+        // detalhe do processo e no histórico: sem ele a tela humanizava a chave.
+        'tjrj_dcp_processos' => 'TJRJ / DCP: Processo por número (1º grau)',
         /*
          * As quatro e-SAJ que ENTRAM na vitrine (as gêmeas do TJSP ficam fora — ver
          * `$fontesPesquisaProcessual` em `config/advocacia.php`). Sem rótulo aqui, `fonte_nome`
@@ -4068,7 +4143,8 @@ return [
         'tjpe_pje_processos' => 'TJPE/PJe: Processos por parte (Pernambuco)',
         // As federais dizem a REGIÃO e o alcance: "TRF1" sozinho não diz a um advogado de Goiás
         // que o tribunal dele está incluído.
-        'trf1_pje_processos' => 'TRF1/PJe: Processos na Justiça Federal (13 estados e DF)',
+        'trf1_pje_primeiro_grau' => 'TRF1/PJe: Processos do 1º grau na Justiça Federal (13 estados e DF)',
+        'trf1_pje_segundo_grau' => 'TRF1/PJe: Processos do 2º grau na Justiça Federal (13 estados e DF)',
         'trf6_pje_processos' => 'TRF6/PJe: Processos na Justiça Federal (Minas Gerais)',
         // O rótulo diz o SISTEMA porque as duas fontes leem o mesmo tribunal: a do eproc é a que
         // responde pelo acervo de verdade (1º grau, medido), e a do PJe é a que ela substituiu.
@@ -4082,6 +4158,8 @@ return [
         'trf4_processos_primeiro_grau' => 'TRF4: Processos do 1º grau na Justiça Federal (PR, RS e SC)',
         'trf4_processos_segundo_grau' => 'TRF4: Processos do 2º grau (Tribunal Regional Federal da 4ª Região)',
         'tjsp_eproc_distribuicao' => 'TJSP / eproc: Processos do 1º e 2º grau (desde jul/2025)',
+        'tjsp_eproc_distribuicao_primeiro_grau' => 'TJSP / eproc: Processos novos do 1º grau, pelo nome (desde jul/2025)',
+        'tjsp_eproc_distribuicao_segundo_grau' => 'TJSP / eproc: Processos novos do 2º grau, pelo nome (desde jul/2025)',
         'tjsp_eproc_primeiro_grau' => 'TJSP / eproc: Processos do 1º grau por CPF/CNPJ (São Paulo)',
         'tjsp_eproc_segundo_grau' => 'TJSP / eproc: Processos do 2º grau por CPF/CNPJ (São Paulo)',
         // O sistema identifica o acervo mesmo quando há uma única fonte do tribunal.
@@ -4093,7 +4171,11 @@ return [
         // Busca ÚNICA pros dois graus — a origem não marca instância por linha, então o rótulo
         // não diz "1º grau" como os irmãos acima.
         'tjgo_projudi_processos' => 'TJGO: Processos (Goiás)',
+        'tjgo_projudi_processos_primeiro_grau' => 'TJGO: Processos do 1º grau (Goiás)',
+        'tjgo_projudi_processos_segundo_grau' => 'TJGO: Processos do 2º grau (Goiás)',
         'tjmt_processos' => 'TJMT: Processos (Mato Grosso)',
+        'tjmt_processos_primeiro_grau' => 'TJMT: Processos do 1º grau (Mato Grosso)',
+        'tjmt_processos_segundo_grau' => 'TJMT: Processos do 2º grau (Mato Grosso)',
         'tjrs_eproc_primeiro_grau' => 'TJRS / eproc: Processos do 1º grau (Rio Grande do Sul)',
         'tjsc_eproc_primeiro_grau' => 'TJSC / eproc: Processos do 1º grau (Santa Catarina)',
         'tjmg_eproc_segundo_grau' => 'TJMG / eproc: Processos do 2º grau (Minas Gerais)',
@@ -4205,6 +4287,7 @@ return [
         'jucesp_nire_socio_direta' => 'JUCESP: Empresas do sócio (busca inversa)',
         'anvisa_empresa' => 'ANVISA: Autorização de Funcionamento (AFE)',
         'pm_sp_licenca_bombeiros' => 'Bombeiros SP: AVCB/CLCB do endereço',
+        'avcb_imovel' => 'Bombeiros SP: AVCB/CLCB do imóvel',
         'sivisa_sp' => 'SIVISA-SP: Licença sanitária estadual',
         'car_demonstrativo' => 'CAR: Demonstrativo (Reserva Legal e APP)',
         // O nome diz a ENTRADA, não só a saída: a fonte só aceita `car` e CAR é Cadastro
@@ -4504,6 +4587,22 @@ return [
      * - Guarapari roda versão antiga (`/tb/`, `execobj=ServicoCertidaoNegativaContrib`) e precisa
      *   de medição própria antes de entrar.
      */
+    /*
+     * Situação fiscal do imóvel (07/12/2026): IPTU em aberto e dívida ativa pela inscrição, SEM fé
+     * pública. Mapa próprio, porque a cobertura difere da certidão. Linha nova = cidade provada.
+     */
+    'situacao_fiscal_imovel' => [
+        'municipios' => [
+            // Prescon (Oracle APEX), sem captcha; provado em 07/12/2026 pelo driver.
+            'sp:itapecerica-da-serra' => ['nome' => 'Itapecerica da Serra', 'uf' => 'SP', 'sistema' => 'prescon', 'app' => '1679',
+                'base_url' => env('PRESCON_ITAPECERICA_BASE_URL', 'https://itapecericadaserra.presconinformatica.com.br/ords/pmis/')],
+            // São Paulo (08/12/2026): o mesmo robô e formulário anônimo da certidão de IPTU; diz SE há
+            // débito, não quanto (os extratos pedem login). Pausa junto com a certidão de SP.
+            'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima',
+                'base_url' => 'https://duc.prefeitura.sp.gov.br/certidoes', 'ativo' => (bool) env('CND_IMOVEL_SP_ATIVO', true)],
+        ],
+    ],
+
     'cnd_imovel_municipal' => [
         'municipios' => [
             'es:vila-velha' => ['nome' => 'Vila Velha', 'uf' => 'ES', 'sistema' => 'tributos_web', 'base_url' => env('TRIBUTOS_WEB_VILA_VELHA', 'https://tributacao.vilavelha.es.gov.br/tbw')],
@@ -5132,6 +5231,7 @@ return [
         // Igual ao preço da tela (`advocacia.precos`, 26/11/2026): é o que o retry cobra quando o lote
         // não gravou o preço por alvo. Este valor sozinho NÃO define o preço da vitrine.
         'cnd_imovel_municipal' => (float) env('CONSULTA_CREDITOS_CND_IMOVEL_MUNICIPAL', 4.90),
+        'situacao_fiscal_imovel' => (float) env('CONSULTA_CREDITOS_SITUACAO_FISCAL_IMOVEL', 2.99),
         // Origem GRATUITA e SEM custo nosso por chamada (não há captcha nem provedor): o
         // certificado A1 já está pago e o portal do CDT não cobra. O preço acompanha a
         // `cnd_estadual` porque para quem compra é a MESMA certidão — só muda por onde ela sai.
@@ -5239,7 +5339,8 @@ return [
         'tjmg_pje_processos' => (float) env('CONSULTA_CREDITOS_TJMG_PJE_PROCESSOS', 1.00),
         'tjma_pje_processos' => (float) env('CONSULTA_CREDITOS_TJMA_PJE_PROCESSOS', 1.00),
         'tjpe_pje_processos' => (float) env('CONSULTA_CREDITOS_TJPE_PJE_PROCESSOS', 1.00),
-        'trf1_pje_processos' => (float) env('CONSULTA_CREDITOS_TRF1_PJE_PROCESSOS', 1.00),
+        'trf1_pje_primeiro_grau' => (float) env('CONSULTA_CREDITOS_TRF1_PJE_PROCESSOS', 1.00),
+        'trf1_pje_segundo_grau' => (float) env('CONSULTA_CREDITOS_TRF1_PJE_PROCESSOS', 1.00),
         'trf6_pje_processos' => (float) env('CONSULTA_CREDITOS_TRF6_PJE_PROCESSOS', 1.00),
         'datajud_historico' => (float) env('CONSULTA_CREDITOS_DATAJUD_HISTORICO', 1.00),
         // Verticais São Paulo F7–F10: stub R$ 1,00, salvo `header.price` confirmado em smoke.
@@ -5269,6 +5370,7 @@ return [
         'jucesp_nire_socio' => (float) env('CONSULTA_CREDITOS_JUCESP_NIRE_SOCIO', 1.00),
         'anvisa_empresa' => (float) env('CONSULTA_CREDITOS_ANVISA_EMPRESA', 1.00),
         'pm_sp_licenca_bombeiros' => (float) env('CONSULTA_CREDITOS_PM_SP_LICENCA_BOMBEIROS', 1.00),
+        'avcb_imovel' => (float) env('CONSULTA_CREDITOS_PM_SP_LICENCA_BOMBEIROS', 1.00),
         'sivisa_sp' => (float) env('CONSULTA_CREDITOS_SIVISA_SP', 1.00),
         'car_demonstrativo' => (float) env('CONSULTA_CREDITOS_CAR_DEMONSTRATIVO', 1.00),
         'onr_mapa_registro' => (float) env('CONSULTA_CREDITOS_ONR_MAPA_REGISTRO', 1.00),
@@ -5589,6 +5691,10 @@ return [
              * grau é `retry` exatamente por ser aleatória.
              */
             'por_fonte' => [
+                // No caminho próprio a pendência já agenda a próxima consulta à PGE-SP.
+                ...(env('CONSULTAS_PGE_SP_DIVIDA_ATIVA_PROVIDER', 'pge_sp') === 'pge_sp'
+                    ? ['pge_sp_divida_ativa' => 0]
+                    : []),
                 'certidao_tjrs_inelegibilidade_criminal' => (int) env('CONSULTAS_AUTO_RETRY_TJRS_2G', 3),
                 'certidao_tjrs_inelegibilidade_civel' => (int) env('CONSULTAS_AUTO_RETRY_TJRS_2G', 3),
                 'tjpr_projudi_primeiro_grau' => (int) env('CONSULTAS_AUTO_RETRY_PROJUDI', 3),

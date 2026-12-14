@@ -2,8 +2,6 @@
 
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
-use App\Models\EfdImportacao;
-use App\Models\EfdNota;
 use App\Models\MonitoramentoPlano;
 use App\Models\Participante;
 use App\Models\User;
@@ -20,7 +18,7 @@ function dossiePlano(): MonitoramentoPlano
         ?? MonitoramentoPlano::firstOrFail();
 }
 
-// Lote com 1 participante COM acervo EFD (movimentação + itens + C190) → fiscal_resumo cheio.
+// Lote com 1 participante consultado (o acervo EFD que este helper montava saiu com a área fiscal).
 function dossieLoteComAcervo(User $user): array
 {
     $cliente = DB::table('clientes')->insertGetId([
@@ -31,27 +29,6 @@ function dossieLoteComAcervo(User $user): array
         'user_id' => $user->id, 'cliente_id' => $cliente, 'documento' => '11111111000111',
         'razao_social' => 'FORNECEDOR ACERVO', 'uf' => 'SP', 'crt' => '3',
     ]);
-    $imp = EfdImportacao::create(['user_id' => $user->id, 'cliente_id' => $cliente, 'tipo_efd' => 'EFD ICMS/IPI', 'filename' => 'f.txt', 'status' => 'concluido', 'iniciado_em' => now()]);
-
-    $nota = EfdNota::create([
-        'user_id' => $user->id, 'cliente_id' => $cliente, 'participante_id' => $part->id,
-        'importacao_id' => $imp->id, 'numero' => '555', 'serie' => '1', 'modelo' => '55',
-        'origem_arquivo' => 'fiscal', 'tipo_operacao' => 'entrada', 'valor_total' => 1000,
-        'valor_desconto' => 0, 'cancelada' => false, 'data_emissao' => '2024-05-01',
-    ]);
-    DB::table('efd_notas_itens')->insert([
-        'efd_nota_id' => $nota->id, 'user_id' => $user->id, 'numero_item' => 1,
-        'codigo_item' => 'AGUA', 'descricao' => 'AGUA MINERAL', 'quantidade' => 1,
-        'unidade_medida' => 'UN', 'valor_unitario' => 1000, 'valor_total' => 1000,
-        'cfop' => 1102, 'cst_icms' => '00', 'aliquota_icms' => 18, 'created_at' => now(), 'updated_at' => now(),
-    ]);
-    DB::table('efd_notas_consolidados')->insert([
-        'efd_nota_id' => $nota->id, 'user_id' => $user->id, 'cfop' => 1102, 'cst_icms' => '00',
-        'aliquota_icms' => 18, 'valor_operacao' => 1000, 'valor_bc_icms' => 1000, 'valor_icms' => 180,
-        'valor_bc_icms_st' => 0, 'valor_icms_st' => 0, 'valor_reducao_bc' => 0, 'valor_ipi' => 0,
-        'created_at' => now(), 'updated_at' => now(),
-    ]);
-
     $lote = ConsultaLote::create([
         'user_id' => $user->id, 'plano_id' => dossiePlano()->id, 'status' => ConsultaLote::STATUS_FINALIZADO,
         'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'tab-dos-'.uniqid(), 'processado_em' => now(),
@@ -67,17 +44,15 @@ function dossieLoteComAcervo(User $user): array
     return [$lote, $part];
 }
 
-it('PDF do dossiê: render sem exceção + seções de panorama presentes', function () {
+it('PDF do dossiê: render sem exceção e sem seções fiscais', function () {
     $user = User::factory()->create();
     [$lote] = dossieLoteComAcervo($user);
 
     $html = view('reports.consulta-lote', app(ConsultaReportService::class)->dadosRelatorio($lote))->render();
 
-    expect($html)->toContain('Movimentação')
-        ->toContain('Top CFOPs')
-        ->toContain('Top produtos')
-        ->toContain('AGUA MINERAL')   // produto do acervo
-        ->toContain('1102');          // CFOP
+    expect($html)->toContain('FORNECEDOR ACERVO')
+        ->not->toContain('Top CFOPs')
+        ->not->toContain('Top produtos');
 
     // dompdf gera bytes sem exceção (pega CSS/HTML que o dompdf rejeita)
     expect(app(ConsultaReportService::class)->gerarPdf($lote)->output())->not->toBeEmpty();
@@ -104,22 +79,6 @@ function pdfDetLoteSemAcervo(User $user): ConsultaLote
 
     return $lote;
 }
-
-it('PDF do dossiê: crédito IBS/CBS com passo a passo (valores batem com o service)', function () {
-    $user = User::factory()->create();
-    [$lote, $part] = dossieLoteComAcervo($user);
-
-    $html = view('reports.consulta-lote', app(ConsultaReportService::class)->dadosRelatorio($lote))->render();
-
-    expect($html)->toContain('Crédito tributário')
-        ->toContain('Crédito potencial')
-        ->toContain('Base');
-
-    // paridade: usa o MESMO credito_reforma que o PDF renderizou (via getDetalhes)
-    $cr = app(ConsultaReportService::class)->getDetalhes($lote)->first()['fiscal_resumo']['credito_reforma'];
-    $potencial = number_format($cr['fornecedor']['credito_potencial'], 2, ',', '.');
-    expect($html)->toContain($potencial);
-});
 
 it('lote PDF: getDetalhes traz score_detalhamento por CNPJ e _cnpj renderiza categorias', function () {
     $user = User::factory()->create();
@@ -156,12 +115,9 @@ it('relatório acompanha automaticamente a visão ativa e mantém os resultados 
 
     expect($dados['preset']->slug)->toBe($visao);
     expect($html)->toContain('FORNECEDOR ACERVO')->toContain('ATIVA');
-    if ($visao === 'contador') {
-        expect($html)->toContain('AGUA MINERAL')->toContain('Movimentação fiscal');
-    } else {
-        expect($dados['detalhes']->first()['fiscal_resumo'])->toBeNull();
-        expect($html)->not->toContain('AGUA MINERAL')->not->toContain('Movimentação fiscal')->not->toContain('EFD');
-    }
+    // Nenhuma visão traz mais o bloco fiscal (área apagada em 10/12/2026).
+    expect($dados['detalhes']->first()['fiscal_resumo'])->toBeNull();
+    expect($html)->not->toContain('Movimentação fiscal')->not->toContain('EFD');
 })->with(['contador', 'advogado', 'imobiliaria']);
 
 it('PDF do dossiê: certidão PEDIDA pelo plano mas sem retorno consta "Não consultada"; plano que nunca a incluiu não a menciona', function () {
@@ -302,28 +258,6 @@ it('dadosRelatorio inclui emitente = razão da empresa própria, com fallback', 
         'total_participantes' => 0, 'creditos_cobrados' => 0, 'tab_id' => 'tab-emi2-'.uniqid(), 'processado_em' => now(),
     ]);
     expect(app(ConsultaReportService::class)->dadosRelatorio($lote2)['emitente'])->toBe('Sem Empresa');
-});
-
-it('preset advogado/imobiliária omite o bloco fiscal (EFD); contador mantém', function () {
-    $user = User::factory()->create();
-    [$lote] = dossieLoteComAcervo($user);
-    $service = app(ConsultaReportService::class);
-
-    $htmlContador = view('reports.consulta-lote', $service->dadosRelatorio($lote, 'contador'))->render();
-    expect($htmlContador)->toContain('Movimentação fiscal')->toContain('Top produtos')->toContain('AGUA MINERAL');
-
-    foreach (['advogado', 'imobiliaria'] as $slug) {
-        $html = view('reports.consulta-lote', $service->dadosRelatorio($lote, $slug))->render();
-        expect($html)
-            ->not->toContain('Movimentação fiscal')
-            ->not->toContain('Top produtos')
-            ->not->toContain('AGUA MINERAL')
-            ->not->toContain('Sem movimentação no acervo fiscal (EFD)');
-    }
-
-    // preset inválido/nulo cai no default (contador) — nunca quebra nem esconde por engano
-    $htmlDefault = view('reports.consulta-lote', $service->dadosRelatorio($lote, 'slug-invalido'))->render();
-    expect($htmlDefault)->toContain('Movimentação fiscal');
 });
 
 it('lote à la carte (advocacia): "não consultada" só pra fonte que o cliente comprou, nunca certidão fiscal fantasma', function () {

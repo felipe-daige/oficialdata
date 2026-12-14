@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-27
+atualizado: 2026-12-06
 owner: OficialData
 tags: [produtos, assistente, ia, beta]
 ---
@@ -17,6 +17,8 @@ tags: [produtos, assistente, ia, beta]
 A Clara em `/app/assistente` ajuda o operador a consultar dados locais da própria conta e a preparar atualização de valor, cumprimento de sentença, custo de processo e simulação tributária em cartões na conversa. Desde 21/11/2026 está **aberta a toda pessoa autenticada**, dona ou membro, cada uma com as próprias conversas; impersonação nunca conversa. O gate (`AcessoAssistente::permitidoPara`) é conferido nas operações, no job e em cada ferramenta; `assistente.aberto_para_todos = false` volta ao piloto (admin na própria conta + contas liberadas na ficha) sem deploy. Entre 13/11 e 21/11 era só admin; de 18/11 a 21/11, mais a lista de piloto. A apresentação `/app/assistente/conhecer` é visível a usuários autenticados e não abre conversa nem chama IA.
 
 ## Estado atual
+
+- [x] 06/12/2026 — Na localização de pessoa sem CPF, a ficha pede o nome civil em texto livre e entrega só a busca do CPF no chat após confirmação.
 
 - [x] 13/11/2026 — Quatro calculadoras em cartões inline, com editor ampliável, rascunho por tipo na conversa, preenchimento por campos ou mensagem e confirmação antes de salvar. [Contrato](#cálculos-em-cartões--13112026).
 
@@ -315,7 +317,7 @@ Prévia de custo usa o mesmo request e motor da calculadora existente. A confirm
 
 ## Cálculos em cartões — 13/11/2026
 
-- `preparar_calculo` escolhe `atualizacao`, `sentenca`, `custo` ou `tributario`; `escolher` mostra quatro opções. Só campos explicitamente informados entram em `dados_json`. Alterações parciais preservam os demais campos; listas recebidas substituem a lista inteira. Honorários avulsos continuam sem calculadora própria.
+- `preparar_calculo` escolhe `atualizacao`, `sentenca` ou `custo` (o `tributario` saiu com o simulador de regimes em 10/12/2026); `escolher` mostra quatro opções. Só campos explicitamente informados entram em `dados_json`. Alterações parciais preservam os demais campos; listas recebidas substituem a lista inteira. Honorários avulsos continuam sem calculadora própria.
 - `CalculadorasAssistente` reutiliza os editores oficiais por documento interno autenticado (`calculo-editor.blade.php`), com CSS do app, tema sincronizado e Downloads compartilhado. Nenhum motor, índice, regra legal ou export foi duplicado. `Ampliar cálculo` dá espaço no desktop e ocupa a tela no celular; `Voltar à conversa` e Escape retornam sem recriar o editor.
 - Há **um rascunho de cada tipo por conversa**. `assistente_mensagens`, papel `ferramenta`, texto `calculadora:<tipo>`, guarda snapshots append-only no `payload`; não aparecem como bolhas e não entram no histórico enviado ao modelo. A revisão é o id da última mensagem, conferido sob lock da conversa; aba antiga recebe 409 e oferece carregar a versão atual. Tetos de 40 KB por snapshot e throttle 120/min. O modelo recebe somente quais tipos estão abertos, mais recente primeiro.
 - Rotas: `POST /app/assistente/calculos/preparar`, `GET/POST /app/assistente/calculos/{conversa}/{tipo}`. Todas conferem piloto e titularidade do ator; conversa encerrada/arquivada recusa operações. Navegador guarda o rascunho antes de enviar mensagem e bloqueia os campos enquanto a IA trabalha.

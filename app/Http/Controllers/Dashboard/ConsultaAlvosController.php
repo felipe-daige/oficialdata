@@ -42,10 +42,16 @@ class ConsultaAlvosController extends Controller
             'matriculaInicial' => \App\Support\Publico\ConsultaPretendida::normalizarMatricula(
                 is_string($request->query('matricula')) ? $request->query('matricula') : ''
             ) ?? '',
+            // Busca da tela inicial (App\Support\BuscaInicio): placa abre a entrada "Veículo · placa"
+            // com o valor (o chip trancado continua explicando a trava para quem não tem a fonte);
+            // texto não reconhecido vai para o campo de busca, onde a própria tela valida.
+            'entradaInicial' => $request->query('entrada') === 'placa' ? 'placa' : '',
+            'placaInicial' => is_string($request->query('placa')) ? mb_substr(strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $request->query('placa')) ?? ''), 0, 8) : '',
+            'buscaInicial' => is_string($request->query('busca')) ? mb_substr(trim($request->query('busca')), 0, 120) : '',
             // `?filiais=CNPJ`: abre a lista de matriz e filiais (ficha do cliente, resultado da consulta).
             'filiaisInicial' => \App\Support\Documento::normalizar(is_string($request->query('filiais')) ? mb_substr($request->query('filiais'), 0, 20) : ''),
             'repasse' => http_build_query(collect($request->query())
-                ->except(['documento', 'matricula', 'alvo', 'fluxo', 'clientes', 'participantes', 'filiais'])
+                ->except(['documento', 'matricula', 'alvo', 'fluxo', 'clientes', 'participantes', 'filiais', 'entrada', 'placa', 'busca'])
                 ->filter(fn ($v) => is_string($v) && $v !== '')
                 ->all()),
             // Chips de entrada que a conta ainda não pode usar. O chip continua VISÍVEL para todos

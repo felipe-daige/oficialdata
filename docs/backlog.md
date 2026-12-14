@@ -1,12 +1,94 @@
 ---
 status: em-andamento
-atualizado: 2026-12-01
+atualizado: 2026-12-14
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): aluguel digitado com ponto de milhar não vira mais centavos.
+- [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): no início público, abrir o CPF/CNPJ de um cartão não estica os outros.
+- [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): sem “Expandir todos” em Meus relatórios; abrir o CPF/CNPJ de um cartão não estica os outros.
+- [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md): máscaras e validação dos campos dos formulários antes de cotar, pagar e assinar.
+- [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log) abre os detalhes de CPF/CNPJ de todos os cartões em Meus relatórios.
+- [x] 14/12/2026. Tela Fontes no [admin da Ficha](produtos/ficha-do-imovel.md#admin) (PR 5b).
+- [ ] 14/12/2026. [Ficha](produtos/ficha-do-imovel.md#admin): marcar "instável" ou esconder na vitrine o produto com fonte essencial fora; aviso ao admin na hora em que um produto cai (decisão do Felipe).
+- [x] 14/12/2026. [Admin da Ficha](produtos/ficha-do-imovel.md#admin) com Hoje, Pedidos, Clientes, Origem, Dinheiro, Sistema e resumo diário.
+- [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): logado (admin também) só vê a área `/app`; pedir, planos, pedido e trocar senha ganharam par dentro dela.
+- [x] 14/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): pedido aberto em `/app/relatorios/{token}` (era `/app/pedidos/{token}`, que redireciona).
+- [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): menu com o nome da rota, Meus relatórios (`/app/relatorios`) e Meus pedidos (`/app/pedidos`, era o histórico).
+- [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): processos da pessoa em busca nacional, R$ 4,90 fechado, com a lista de tribunais.
+- [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): protesto só com datas nas consultas de pessoa, nos donos anteriores e no Pronto para anunciar.
+- [x] 13/12/2026 — [ONR](provedores/onr/README.md#prazos-de-retorno-e-expediente--13122026) com prazos por serviço publicados nas telas e na documentação da API.
+
+- [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): marca autorizada no PDF das consultas de pessoa e devolução integral após três falhas de geração ou gravação.
+- [x] 11/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): seis consultas avulsas de pessoa (trabalhista, cível do TJ, Justiça Federal, protestos, débitos federais, processos) por CPF/CNPJ, com API própria na OficialData ([relatórios](plataforma/api/relatorios.md)).
+- [x] 10/12/2026 — Área fiscal apagada (EFD, XML, Clearance, BI, catálogo, resumo fiscal, telas de score, simulador de regimes): código, rotas, telas e tabelas; dump em `/root/backup-fiscal-20261210/fiscal.dump`; ver [schema](plataforma/schema.md#área-fiscal-apagada-em-10122026).
+- [x] 10/12/2026 — [Navegação da plataforma](plataforma/sidebar.md) com Consultar e Histórico diretos, abas por assunto e retirada da área fiscal da navegação.
+- [x] 09/12/2026 — Troca manual de tema com revelação circular no [design system](plataforma/design-system/README.md).
+- [x] 09/12/2026 — Tema circular na [Ficha do Imóvel](produtos/ficha-do-imovel.md).
+- [x] 09/12/2026 — Vitrine da [Ficha do Imóvel](produtos/ficha-do-imovel.md) para corretor e imobiliária: escolha de ficha animada, consultas avulsas sem preço com página e mapa de cobertura, página de ficha direta.
+- [x] 09/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): "O que você vai fazer?" mostra a folha do PDF com um sinal por ficha; em breve visíveis, bens por CPF como link.
+- [x] 09/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): consultas avulsas do início com um ícone por documento.
+- [x] 09/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): slogan "puxe a ficha" e botão "Puxar uma ficha" no topo e no fim do início.
+- [ ] 09/12/2026 — Ficha: link para baixar uma ficha de exemplo em PDF abaixo da folha do início (falta gerar o PDF).
+- [ ] 09/12/2026 — Ficha: pedido pela foto da matrícula ou do RG no WhatsApp (a página diz "em desenvolvimento").
+- [ ] 09/12/2026 — Ficha: PDF com a marca da imobiliária nos planos (a página diz "Em breve").
+- [ ] 09/12/2026 — Ficha: teste grátis, falta definir o que inclui (hoje a página diz só "Criar a conta é grátis").
+- [ ] 09/12/2026 — Ficha: score de crédito do vendedor no Posso comprar? (o R2 consulta dívida ativa, CADIN e protestos, mas não score).
+- [x] 09/12/2026 — [Home "Investigação"](produtos/landing.md): produto único, topo na primeira tela, 6 categorias, planos enxutos e sem preço por consulta.
+- [ ] 09/12/2026 — Planos simplificados (escada + Investigação em uma família só, 3 ou 4 planos) depois da [home "Investigação"](produtos/landing.md).
+- [ ] 09/12/2026 — Simplificar o site público (Felipe): ✅ páginas por público e menu (10/12); ✅ blog, `/duvidas`, `/inicio` e sete páginas de ferramenta por 301 (10/12); vitrine do cartório resumida em `/imobiliarias` (10/12, prévia para o Felipe; o detalhe segue em `/solucoes/imoveis`); manter a consulta grátis de CNPJ ([landing](produtos/landing.md)).
+- [ ] 09/12/2026 — Imagem de compartilhamento (OG) da home com o slogan novo "Investigue antes de decidir." ([landing](produtos/landing.md)).
+- [ ] 09/12/2026 — Captação de leads só de empresas (base pública do CNPJ), produto próprio fora da home.
+- [ ] 09/12/2026 — Decidir se /precos, /consulta e /solucoes/* também escondem o preço por consulta, como a [home](produtos/landing.md).
+
+- [ ] 08/12/2026 — [Notas fiscais](produtos/admin/notas-fiscais.md) sob pedido no console; próximos passos possíveis: envio da nota ao cliente e emissão automática (decisão do Felipe), regime confirmado com o contador.
+- [x] 08/12/2026 — [Cota diária de consultas](plataforma/camada-consultas/cota-diaria.md) nos planos da escada, ligada em produção em 08/12/2026.
+- [x] 08/12/2026 — Fase 2 da [cota diária](plataforma/camada-consultas/cota-diaria.md): sem flag, Investigação 5/15 por dia.
+- [x] 09/12/2026 — [Busca nacional fora da cota diária](plataforma/camada-consultas/cota-diaria.md), pelo preço dela; Parceiro = Comercial diário a R$ 509 e PDF Brasil Salomão reescrito.
+
+- [x] 07/12/2026 — [Analytics do admin](produtos/admin/README.md) com receita e lucro bruto do dia por origem.
+- [x] 07/12/2026 — [Relatórios da Ficha](produtos/ficha-do-imovel.md) priorizam o acompanhamento para contas com pedidos.
+- [x] 07/12/2026 — Catálogo autenticado da [Ficha do Imóvel](produtos/ficha-do-imovel.md) orienta a escolha de certidões e pesquisas.
+- [x] 07/12/2026 — Área autenticada da [Ficha do Imóvel](produtos/ficha-do-imovel.md) em `/app/*`, incluindo `/app/certidoes`.
+- [x] 07/12/2026 — Pesquisa prévia em vários estados do mesmo CPF/CNPJ deixa de ser barrada como duplicata, e quem espera a vez na fila do ONR vira acompanhamento em vez de erro ([ONR](provedores/onr/README.md#pesquisa-prévia-em-vários-estados-do-mesmo-documento--07122026)).
+- [x] 06/12/2026 — Busca por nome na [Clara](produtos/assistente-ia/README.md) com ficha exclusiva para localizar o CPF.
+- [ ] 06/12/2026 — [R4 com fiador](produtos/relatorios/r4-inquilino.md#fiador-opcional--06122026) na tela, só admin (PR A); falta 1 pedido real pago do Felipe, depois API e Ficha do Imóvel (PR B).
+- [x] 05/12/2026 — Margens de desktop ajustadas nas duas primeiras seções da [home](produtos/landing.md).
+- [x] 05/12/2026 — “Você poderá consultar” abre as seções da [home](produtos/landing.md), e “Assine quando a rotina pedir.” fica em uma linha.
+- [x] 05/12/2026 — “Faça sua consulta” e o catálogo foram movidos para depois de “Ferramentas para o dia a dia”, com as seções da [home](produtos/landing.md) ocupando a largura disponível.
+- [x] 05/12/2026 — Formulário e catálogo de consultas reunidos na [home](produtos/landing.md), com três cards de fontes e botão de preços em destaque.
+- [x] 04/12/2026 — "Para quem" da [home](produtos/landing.md) em seis grupos com imagem gerada por IA.
+- [x] 04/12/2026 — Consultas da [home](produtos/landing.md) em cards estáticos de cor única, tudo visível sem clique.
+- [x] 04/12/2026 — Consultas da [home](produtos/landing.md) em índice de assuntos + painel (desktop) e acordeão (celular), monocromático.
+- [x] 04/12/2026 — Card de [certidões judiciais na home](produtos/landing.md) com exemplos estaduais, federais e trabalhistas.
+- [x] 04/12/2026 — Seis cards de consulta na [home OficialData](produtos/landing.md), incluindo veículos por placa e busca nacional processual.
+- [x] 04/12/2026 — Landings com seleção de consultas mais curta e contraste reforçado.
+- [x] 04/12/2026 — Polimento de textos, superfícies e listas dos cards nas duas landings.
+- [x] 04/12/2026 — Refinados proporções, espaçamentos e textos dos cards das duas landings.
+- [x] 04/12/2026 — Cards de consultas e fichas em uma coluna nas duas landings.
+- [x] 04/12/2026 — Landings OficialData e Ficha do Imóvel reorganizadas por consulta e público.
+- [x] 03/12/2026 — Sidebar e acesso ao perfil pelo nome e plano da conta na [Ficha do Imóvel](produtos/ficha-do-imovel.md).
+- [x] 03/12/2026 — Largura e margens compartilhadas nas telas autenticadas da [Ficha do Imóvel](produtos/ficha-do-imovel.md).
+- [x] 03/12/2026 — Busca e filtros no admin, Meu perfil e saldo no menu da [Ficha do Imóvel](produtos/ficha-do-imovel.md).
+- [x] 03/12/2026 — Layout de Pedidos e Plano e crédito na [Ficha do Imóvel](produtos/ficha-do-imovel.md).
+- [x] 02/12/2026 — Duas réplicas por padrão na [fila da API](plataforma/api/README.md).
+- [x] 2026-12-02 — Taxa por família nos 4 do RI Digital que faltavam e card com a nossa taxa + "cartório após o pedido" ([ONR](provedores/onr/produtos-novos.md)); destaque da documentação abre por IPTU e busca nacional (Beta no desenho).
+- [x] 2026-12-04: e-Protocolo (robô + tela própria), página 1 provada ao vivo a R$ 0, páginas 2 a 4 detectadas com guarda até o 1º título real; fechado ([ONR](provedores/onr/produtos-novos.md)).
+- [x] 2026-12-04: monitor registral (robô + tela própria), preparo provado ao vivo em SC/SP/MG a R$ 0, fechado até o OK do Felipe ([ONR](provedores/onr/produtos-novos.md)).
+- [x] 2026-12-03: certidão para fins de usucapião com os documentos do cliente (dez caixas de anexo, robô envia ao ONR), provada até o preço e fechada ([ONR](provedores/onr/produtos-novos.md)).
+- [x] 2026-12-03: pesquisa prévia nacional (F4) em tela própria, fechada: taxa uma vez + emolumento de cada estado, débito discriminado, um lote por estado e devolução por estado com prova ([F4](provedores/onr/f4-f5-multi-uf-e-qualificada.md)).
+- [x] 2026-12-03: visualização de matrícula só sai do ONR por 24 h: o robô entrega a cópia inteira já guardada e, vencido o prazo sem cópia, responde `EXPIRADO` (falha definitiva com estorno) em vez de tentar para sempre ([ONR](provedores/onr/README.md)).
+- [x] 2026-12-03: certidão por quesitos e negativa de penhor no robô e no sistema, provadas até o preço (R$ 0), fechadas pela trava por produto até o OK do Felipe ([ONR](provedores/onr/produtos-novos.md)).
+- [x] 2026-12-03: visualização de matrícula grande (6,8 MB) chegava cortada: o robô do ONR baixa o PDF pelo Node em fluxo e recusa PDF sem `%%EOF` (imagem `onr-c`, pedido #167; [diagnóstico](provedores/onr/smokes.md)).
+- [x] 2026-12-03: PDPJ ao lado da própria no TJMG, TJRJ, TJCE e TJAL, medido em R$ 0 ([registro](provedores/tjmg/README.md#log)).
+- [x] 2026-12-02 — Preço previsto nos cards em breve e nas APIs fechadas ([API](plataforma/api/README.md), [ONR](provedores/onr/produtos-novos.md)); monitor registral, e-protocolo, prévia nacional e CNIB aguardam preço do Felipe.
+- [x] 2026-12-01 — Integrador a R$ 197/mês para novas assinaturas, com preservação das recorrências ([pagamentos](produtos/payments.md)).
+- [ ] 2026-12-01: [Ficha do Imóvel](produtos/ficha-do-imovel.md): site próprio de imóveis no ar desligado (marca, produtos, certidões); compra avulsa, assinatura (4 planos) e equipe do plano (02/12) prontas e desligadas; faltam produtos novos e lançamento.
+
 - [x] 2026-12-01 — [API pública](plataforma/api/README.md) com exemplo de POST e acompanhamento gratuito do eproc TJSP por GET.
 - [ ] 2026-12-01: [Ficha do Imóvel](produtos/ficha-do-imovel.md): site próprio de imóveis no ar desligado (marca, produtos, certidões); compra avulsa do "Posso comprar?" pronta e desligada; faltam área do cliente, produtos novos, pacote e lançamento.
+
 - [ ] 2026-11-30: [ONR](provedores/onr/produtos-novos.md): 19 produtos do ONR em breve (card e doc da API, sem endpoint). Falta: taxa, preparo no robô e ato provado de cada um.
 - [x] 2026-11-27: Guia das APIs (todas as APIs abertas, com preço) e Proposta da API atualizada ([registro](plataforma/api/README.md)).
 - [x] 26/11/2026 — Analytics executivo reúne MRR auditado, assinaturas pagantes e comparação dos últimos 7, 30 ou 90 dias completos com o intervalo anterior.
@@ -30,11 +112,13 @@ tags: [backlog]
 - [x] 2026-11-24: PDF da Pesquisa Prévia com milhares de matrículas estourava 256 MB no dompdf e derrubava os workers (lote 1174); tabela limitada a 300 linhas com aviso do total ([registro](provedores/onr/README.md#log)).
 - [ ] 2026-11-24: Instagram lote 01: próximo post é o 08; faltam legendas, refazer o 12 e conferir promessas já no ar; peças da Aivra aguardam aprovação ([registro](comercial/criativos/instagram/lote-2026-11.md)).
 - [x] 2026-11-24: lote cobrado que não cria NENHUMA linha em `consulta_resultados` volta inteiro no fechamento (`FecharLoteService::nemComecou`), e o job à la carte que chegar depois não roda (`ProcessarConsultaJob::loteExpirouSemComecar`); teste `EstornoLoteQueNaoComecouTest`. Sem retroativo: o lote 1167 (R$ 69,58) fica como está por decisão do Felipe. Falta o lote com VÁRIOS alvos em que só um não começou; registro na [campanha da busca nacional](plataforma/api/busca-processual-nacional.md).
+- [x] 2026-12-08: SIDEB SP fonte própria ABERTA para CNPJ e CPF (relogin automático e-CNPJ + 2Captcha, veredito Positiva, PDF com data dia/mês) ([registro](provedores/sefaz-sp/README.md)).
 - [x] 2026-11-23: CND estadual SP própria desligada (nó `rpa-sp-autonomia` sem `--init` travado por 242 zumbis desde 19/11; timers `sp-monitor-dedicado` e `sefaz-sp-manter` desabilitados); revenda segue vendendo; retomada no [registro](provedores/sefaz-sp/README.md#para-retomar).
 - [x] 2026-11-23: TJSP 1º grau saía INDETERMINADO para todo vazio desde 11/11 (Colégio Recursal consultado com campos do 1º grau); corrigido, e abertas as APIs `processos-tjsp-primeiro-grau`, `processos-tjam-primeiro-grau` e `areas-contaminadas-sp` ([registro](provedores/tjsp/README.md)).
 - [x] 2026-11-24: TJSP 2º grau por número: inexistente saía `retry` (ausência escrita no mesmo campo das recusas); corrigido e API `processos-tjsp-segundo-grau` aberta ([registro](provedores/tjsp/README.md)).
-- [ ] 2026-12-01: eproc TJSP por CPF/CNPJ (consulta avançada pública): fonte e API separadas por grau (`tjsp_eproc_primeiro_grau`/`_segundo_grau`), abertas; falta apagar a combinada no deploy seguinte ([registro](provedores/tjsp/README.md)).
-- [ ] 2026-12-01: eproc TJSP 1º grau recusava agente de navegador (CNJ e lista de distribuição) e a coleta revertia o dia; corrigido, falta recoletar 18/10 a 01/12 ([registro](produtos/monitoramento-processos/eproc-distribuicao-tjsp.md)).
+- [x] 2026-12-03: consultas separadas por grau no sistema todo (Felipe): eproc SP, TRF1, TJMT, PDPJ (8 tribunais de card), índice de distribuição e [TJGO](provedores/tjgo/projudi.md#consulta-por-grau--03122026) no ar e provados; TRF1 2º grau respondia 403 na última medição e o modal de busca fica na combinada (Felipe, 03/12) ([TRF1](provedores/trf1/README.md)).
+- [ ] 2026-12-01: eproc TJSP por CPF/CNPJ (consulta avançada pública): fonte e API separadas por grau (`tjsp_eproc_primeiro_grau`/`_segundo_grau`), abertas e provadas em produção ([registro](provedores/tjsp/README.md)).
+- [x] 2026-12-01: eproc TJSP 1º grau recusava agente de navegador (CNJ e lista de distribuição) e a coleta revertia o dia; corrigido e recoletado em 03/12 ([registro](produtos/monitoramento-processos/eproc-distribuicao-tjsp.md)).
 - [x] 2026-11-24: TJSP por número com a porta do eproc fechada virava "não localizado" falso; agora é `retry` sem cobrar ([registro](provedores/tjsp/README.md)).
 - [ ] 2026-11-24: bateria ampla: 92 falhas em 6.564; 69 já falham no commit `21248805` (só as de dinheiro foram lidas: `LoteReservaFranquia` e `FranquiaConsumo` testam a cota separada extinta em 14/10; `TelefoneDireto` e `FonteDesconhecida` testam guarda antiga), 20 corrigidas (`EgressoSemSaldoTest` gravava no banco de teste; sobras da troca de travessões), 2 são da cadeia dominial em BETA (provider `rpa_ridigital_certidao` sem faixa de preço e `DocsCategoriasTest`) e `CustoProvedorAmarradoAoLoteTest` falhou uma vez e não repetiu. Falta triar as demais.
 - [ ] 2026-11-24: estorno de lote com VÁRIOS alvos em que só um alvo nunca começou (nenhuma linha dele em `consulta_resultados`): o `nemComecou` cobre o lote inteiro, não o alvo; 0 casos em 25 lotes multi-alvo de 60 dias, adiado pelo Felipe ([registro](plataforma/api/README.md)).
@@ -1008,6 +1092,12 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 07/12/2026 — Certidões avulsas da Ficha com seleção e detalhe lado a lado no desktop.
+
+- 07/12/2026 — Ficha do Imóvel: histórico paginado dos pedidos da conta.
+
+- [x] 05/12/2026 — Ficha do Imóvel · redesign do catálogo da home.
+
 - [x] 01/12/2026 — Encerramento do Guia das APIs revisado nas versões com e sem preço.
 
 - [x] 01/12/2026 — Guia das APIs com preço disponível para gerar e baixar em Materiais comerciais.
@@ -1500,7 +1590,7 @@ tags: [backlog]
 - [ ] 2026-09-24 — Juntas ES/MG: login gov.br + encadeamento + keep-alive + alerta NO AR (sessões vivas); falta gateway que pague a guia (DUA/DAE por QR Pix — decisão: Asaas, conta PJ a abrir pelo dono), robô de pedido e 1º pedido pago ([junta comercial](provedores/jucer/junta-comercial-ro.md) · [payments](produtos/payments.md)).
 - [ ] 2026-09-10 — ES/JUCEES reabriu: `simplifica.es.gov.br` respondia `drop` ao IP alemão e devolve `200` do host de São Paulo. Medição de borda — exercer o fluxo real antes de prometer a UTAM ([junta comercial](provedores/jucer/junta-comercial-ro.md)).
 
-- [ ] 2026-09-09 — Pós-migração: auditoria confirmou coleta/backup; restabelecer sysstat e logrotate, revisar slices, reconciliar timezone host/PostgreSQL e comprovar SMTP ([observabilidade](operacao/observabilidade.md)).
+- [ ] 2026-09-09 — Pós-migração: auditoria confirmou coleta/backup; restabelecer sysstat (logrotate voltou em 03/12/2026, `scripts/telemetria/logrotate-oficialdata`), revisar slices, reconciliar timezone host/PostgreSQL e comprovar SMTP ([observabilidade](operacao/observabilidade.md)).
 
 - [x] 2026-09-06 — Remover a última seleção na etapa 2 de [Consultas](produtos/consulta-cnpj/README.md) limpa os documentos e retorna ao catálogo, sem marcações residuais.
 
@@ -1630,6 +1720,8 @@ tags: [backlog]
 
 | Data | Entrega | Doc |
 |---|---|---|
+| 2026-12-14 | Esqueletos de carregamento, pré-busca e desempenho da Ficha do Imóvel | [Ficha do Imóvel](produtos/ficha-do-imovel.md) |
+| 2026-12-10 | Home e páginas por público no celular, vitrine da API e fechamento com ficha de investigação | [Landing](produtos/landing.md) |
 | 2026-09-12 | **Fonte sem origem nomeável passou a exigir liberação por CONTA.** As cinco do agregador do Telegram só rodam na conta que a operação habilitou na ficha do admin (`accounts.fontes_sensiveis_liberadas`, motivo na trilha, membros herdam); as demais contas veem o card e não conseguem marcar. 🔴 O critério é a **origem**, não a natureza do dado: `certidao_tjmg_criminal`, `antecedentes_pf` e `mandado_prisao` são igualmente sensíveis, seguem exigindo finalidade e continuam abertos a todos — vêm da InfoSimples, com contrato. A primeira versão usou UMA lista para os dois controles, e tirar uma fonte do gate apagava junto a exigência de finalidade dela. Duas portas travadas: o catálogo e a API (`403` antes de resolver o alvo — o escopo sensível É emissível, então um `Bearer` chegava ao motor sem passar pelo catálogo; medido `202` com lote aberto). Sem ator resolvível o gate NÃO barra, senão o worker recusaria fonte de lote já cobrado | [produtos/admin](produtos/admin/README.md) |
 | 2026-09-12 | **A conta PJ do RI Digital existe — e o código da virada nasceu desligado.** Autenticada com o e-CNPJ `F D D SERVICOS LTDA:63112970000107`, o MESMO `.pfx` que já servia gov.br e JUCESP (nada comprado). Não virou: a PJ está com R$ 0 e a conta pessoal, de terceiro, ainda tem R$ 97,74. Entraram inertes o login por certificado no container, os hosts do ONR na política do Chrome, a identidade da conta em UM lugar (eram 5 cópias de `contaId(config.onr.login)`) e saldo/cache **por conta** — a chave seca `rpa:onr:saldo` deixava 60 s do saldo da conta velha respondendo por sessão da nova, tempo de sobra para o gate liberar pedido pago contra dinheiro inexistente. 🔴 Corrigido junto: certificado configurado e ilegível **caía calado na conta de e-mail+senha** (contas diferentes, caixas diferentes) — agora PARA, fonte INDISPONÍVEL, sem cobrar. Saldos conferidos no dia: RI Digital R$ 97,74 (estimava 81,30) e InfoSimples R$ 88,64 (estimava **0,92** — recarga nunca registrada, alerta de caixa baixo tocando sobre número errado desde 22/08) | [plataforma/rpa](provedores/onr/onr-ridigital.md) |
 | 2026-09-06 | **Trava por tipo de documento na etapa 1 de `/app/consultas`**: seleção que só alcança CPF apaga e desabilita os cards (consulta e kit) que só rodam em CNPJ, e vice-versa — com rótulo `Só CNPJ` no card e escape de um clique (`também vou consultar CNPJ`) para o lote misto, que é o caso para o qual a matriz por par nasceu. A trava é da TELA; quem não cobra o par impossível continua sendo `Matriz::INCOMPATIVEL_TIPO` | [plataforma/camada-consultas](plataforma/camada-consultas/aplicabilidade-por-alvo.md) |
@@ -2282,5 +2374,36 @@ tags: [backlog]
 - 26/11/2026 — Despesas do admin incluem VPS, domínio e conciliação diária Sollos.
 - [ ] 2026-11-26 — IPTU do imóvel no ar em 29/11 (BH e Vila Velha: vitrine, R2, cota do plano); faltam a prova que abre a API por cidade, SP por serviço próprio, Cariacica e Rio (provedores/prefeituras/README.md).
 - [ ] 2026-11-27: IPTU próprio fase 2: provas reais de SP (positiva, SQL inexistente; roda o Felipe) e BH (autenticação TIPO6, positiva, índice com letra), rebuild do rpa e abertura por cidade (provedores/prefeituras/README.md).
-- [ ] 2026-12-01: Certidões do RI por tipo (14 produtos do ONR): robô pronto com portão fechado (preparo provado a R$ 0); falta lado Laravel, leitura do orçamento/quitação dos tipos de orçamento e a decisão do Felipe sobre teste pago (provedores/onr/produtos-novos.md).
+- [ ] 2026-12-01: Certidões do RI por tipo (11 produtos do ONR): robô no ar (PR #99) e sistema do modo tabelado pronto com portão fechado; falta modo orçamento (pedido real ao cartório com OK), PDF do validador nesses tipos, API, card e a decisão do Felipe sobre teste pago (provedores/onr/produtos-novos.md).
 - [ ] 2026-12-01: Pesquisa qualificada do ONR: robô NO AR (PR #81) e sistema pronto com portão fechado (F2); falta o 1º pedido real com OK do Felipe, depois a leitura das respostas, a API e o card (provedores/onr/f4-f5-multi-uf-e-qualificada.md).
+
+- 05/12/2026 — Landing da Ficha do Imóvel com consultas e públicos ilustrados.
+
+- 05/12/2026 — Catálogo de relatórios e consultas avulsas abre a landing da Ficha do Imóvel.
+
+- 05/12/2026 — CTA de pedido restaurado na abertura da Ficha do Imóvel.
+
+- 05/12/2026 — Restaurada a abertura original da Ficha antes do catálogo.
+
+- 06/12/2026 — PGE-SP Dívida Ativa: removidas repetições imediatas no caminho próprio após o incidente do lote 1268.
+
+- Certidão Única SIDEB — busca por PGE-SP e elegibilidade do piloto alinhadas; pendente emissão pela vitrine em dia útil.
+
+- 06/12/2026 — SIDEB: reconexão ao Chrome dedicado antes da emissão quando o transporte cai. Teste local cobre perda de conexão e ato anterior pendente. Monitor de autonomia parado desde 23/11; login atual não comprovado.
+- 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.
+- 06/12/2026 — PGE-SP Dívida Ativa: ids JSF do gatilho e do "Consultar" lidos da página (portal renumerou; causa do lote 1268). Provado com captcha real e lote reprocessado (Positiva, 7 CDAs).
+
+- [x] 2026-12-07 — Certidões avulsas em duas colunas no desktop e com atalhos por grupo no celular.
+- [x] 2026-12-07 — Pedido de certidão no painel lateral da conta, em tela cheia no celular.
+
+- [x] 2026-12-07 — Clique no fundo fecha o painel de certidões e o detalhe em Pedidos.
+
+- [x] 2026-12-07 — Relatórios e certidões reúne a busca, o filtro de equipe e os documentos por situação em /app/pedidos.
+
+- [x] 2026-12-07 — /app/relatorios abre o formulário de criação em painel e recebe os links antigos de /app/pedidos.
+
+- [ ] 2026-12-07 — Fase 2 do desconto por volume: decidir a conta 140 (Caio, Integrador R$ 97), liberar a API dela à mão se seguir, e apagar o código do plano Integrador (`docs/plataforma/api/README.md`, 07/12/2026).
+
+- [x] 10/12/2026: início da Ficha do Imóvel com menos texto, seção por seção (palco animado, públicos em imagem, cartões, ícones, mini telas); detalhe em [Ficha](produtos/ficha-do-imovel.md).
+- [x] 10/12/2026: área do cliente da Ficha (Meus pedidos, pedido aberto, Plano, Histórico, Certidões) no mesmo visual do início; detalhe em [Ficha](produtos/ficha-do-imovel.md).
+- [x] 11/12/2026: Ficha: cada ficha diz o que confere no CPF/CNPJ, na página do produto e nos cartões (entrega 1 da ficha da pessoa); detalhe em [Ficha](produtos/ficha-do-imovel.md).

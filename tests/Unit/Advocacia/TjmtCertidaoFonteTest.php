@@ -126,7 +126,7 @@ it('custo vem da tabela de preços com R$ 1,00 de padrão', function () {
 it('as ressalvas que mudam a leitura viajam no chip, com o complemento da lacuna', function () {
     expect(\App\Support\RessalvaDeLeitura::itens('certidao_tjmt_civel'))->toBe([[
         'texto' => 'Só processos cíveis em andamento em que a pessoa é ré: arquivados e ações em que ela é autora não entram.',
-        'complemento' => 'tjmt_processos',
+        'complemento' => 'tjmt_processos_primeiro_grau',
     ]])
         ->and(\App\Support\RessalvaDeLeitura::de('certidao_tjmt_criminal_2g'))->toBe(['Só o 2º grau do TJMT, nos últimos 20 anos.']);
 });

@@ -82,6 +82,11 @@ it('o bloqueio por UF sai do CATÁLOGO, e não de um if por fonte', function () 
     //
     // O gate lê o catálogo, então fonte nova que declare o bloqueio nasce coberta — a promessa da
     // tela e o comportamento passam a ter UMA fonte só.
+    //
+    // Desde 30/09/2026 (lote #815) o TJAL não bloqueia mais: certidão estadual vale para empresa de
+    // qualquer UF, e o escopo virou aviso. O bloqueio é ligado aqui, no catálogo, para medir que é
+    // ELE quem manda; o fim do teste prova o lado de quem não declara (o config real).
+    config()->set('advocacia.catalogo_fontes.certidao_tjal_civel.uf_escopo_bloqueia', true);
     $fonte = app(FonteRegistry::class)->get('certidao_tjal_civel');
 
     $base = [
@@ -96,4 +101,8 @@ it('o bloqueio por UF sai do CATÁLOGO, e não de um if por fonte', function () 
         ->and($fonte->aplicavelPara($base))->toBeFalse()
         // E o alvo do estado certo continua passando.
         ->and($fonte->aplicavelPara($base + ['uf' => 'AL']))->toBeTrue();
+
+    // Sem o bloqueio declarado, a UF é só aviso: empresa do Acre consulta o TJAL.
+    config()->set('advocacia.catalogo_fontes.certidao_tjal_civel.uf_escopo_bloqueia', false);
+    expect($fonte->aplicavelPara($base + ['uf' => 'AC']))->toBeTrue();
 });

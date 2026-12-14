@@ -170,7 +170,7 @@ it('desfazer recusa participante que ja tem consulta propria', function () {
     resultadoTitular($user, ['participante_id' => $p->id], ['cadastro_pf' => ['ok' => true]]);
 
     $this->actingAs($user)->postJson("/app/consulta/resultado/{$r->id}/desfazer-titular", ['participante_id' => $p->id])
-        ->assertStatus(422)->assertJsonPath('error', 'Não dá para desfazer: esta pessoa já tem consultas, notas ou monitoramento. Você pode editar a ficha.');
+        ->assertStatus(422)->assertJsonPath('error', 'Não dá para desfazer: esta pessoa já tem consultas ou monitoramento. Você pode editar a ficha.');
 });
 
 it('a tela mostra guardada como com desfazer e o email sem seletor', function () {

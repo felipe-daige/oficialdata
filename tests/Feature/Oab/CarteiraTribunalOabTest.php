@@ -72,7 +72,9 @@ it('estado sem busca por OAB não consulta nada e aparece como "só intimações
 
 it('não repete a consulta quando o provider já coletou todas as páginas da carteira', function () {
     config(['advocacia.fontes_publicas_liberadas' => ['tjba_projudi_primeiro_grau'],
-        'consultas.providers.tjba_projudi.habilitado' => true, 'services.twocaptcha.key' => 'teste']);
+        'consultas.providers.tjba_projudi.habilitado' => true, 'services.twocaptcha.key' => 'teste',
+        // Projudi da BA sai pela residencial; o phpunit a trava desligada (05/12/2026). Provider dublado.
+        'rpa.proxy_residencial.ativo' => true]);
     $fonte = new App\Services\Consultas\Fontes\Advocacia\TjbaProjudiPrimeiroGrauFonte;
     app()->instance(App\Services\Consultas\FonteRegistry::class, new App\Services\Consultas\FonteRegistry([$fonte]));
     $provider = Mockery::mock(App\Services\Consultas\Contracts\ConsultaProvider::class);
@@ -88,7 +90,9 @@ it('não repete a consulta quando o provider já coletou todas as páginas da ca
 
 it('não conclui a carteira quando o Projudi retorna retry', function () {
     config(['advocacia.fontes_publicas_liberadas' => ['tjba_projudi_primeiro_grau'],
-        'consultas.providers.tjba_projudi.habilitado' => true, 'services.twocaptcha.key' => 'teste']);
+        'consultas.providers.tjba_projudi.habilitado' => true, 'services.twocaptcha.key' => 'teste',
+        // Projudi da BA sai pela residencial; o phpunit a trava desligada (05/12/2026). Provider dublado.
+        'rpa.proxy_residencial.ativo' => true]);
     $fonte = new App\Services\Consultas\Fontes\Advocacia\TjbaProjudiPrimeiroGrauFonte;
     app()->instance(App\Services\Consultas\FonteRegistry::class, new App\Services\Consultas\FonteRegistry([$fonte]));
     $provider = Mockery::mock(App\Services\Consultas\Contracts\ConsultaProvider::class);
@@ -104,7 +108,9 @@ it('não conclui a carteira quando o Projudi retorna retry', function () {
 
 it('rejeita carteira Projudi inconsistente antes de gravar vínculos', function (array $dados) {
     config(['advocacia.fontes_publicas_liberadas' => ['tjba_projudi_primeiro_grau'],
-        'consultas.providers.tjba_projudi.habilitado' => true, 'services.twocaptcha.key' => 'teste']);
+        'consultas.providers.tjba_projudi.habilitado' => true, 'services.twocaptcha.key' => 'teste',
+        // Projudi da BA sai pela residencial; o phpunit a trava desligada (05/12/2026). Provider dublado.
+        'rpa.proxy_residencial.ativo' => true]);
     $fonte = new App\Services\Consultas\Fontes\Advocacia\TjbaProjudiPrimeiroGrauFonte;
     app()->instance(App\Services\Consultas\FonteRegistry::class, new App\Services\Consultas\FonteRegistry([$fonte]));
     $provider = Mockery::mock(App\Services\Consultas\Contracts\ConsultaProvider::class);

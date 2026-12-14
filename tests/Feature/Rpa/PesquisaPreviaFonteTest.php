@@ -37,20 +37,18 @@ beforeEach(function () {
 });
 
 /**
- * Sem `user_id` no alvo (chamada sem contexto de comprador), a margem cai no piso conservador do
- * "demais" tier (25%, `MargemOnrResolver::PADRAO_PCT`) — mesma fórmula do repasse de cartório desde
- * 2026-08-21: `emolumento × (1 + margem%)`, arredondada ao centavo (sem degrau de arredondamento
- * por cima desde 2026-08-21).
+ * Sem `user_id` no alvo (chamada sem contexto de comprador), vale a tabela do Gratuito: emolumento
+ * da UF + taxa da tela da pesquisa prévia (`PrecoOnr`).
  */
 it('o preço acompanha o emolumento da UF — não existe preço único nesta fonte', function () {
     $fonte = new PesquisaPreviaBensFonte;
 
-    // 7,62 × 1,25 = 9,525 → 9,53.
-    expect($fonte->precoPara(['uf' => 'SP']))->toBe(37.62)
-        // 122,39 × 1,25 = 152,9875 → 152,99.
-        ->and($fonte->precoPara(['uf' => 'RJ']))->toBe(152.39)
+    // Cartório é extraordinário desde 31/10/2026: emolumento + taxa da tela do Gratuito, R$ 29,90
+    // desde 25/11/2026 (era R$ 30). SP 7,62 + 29,90; RJ 122,39 + 29,90.
+    expect($fonte->precoPara(['uf' => 'SP']))->toBe(37.52)
+        ->and($fonte->precoPara(['uf' => 'RJ']))->toBe(152.29)
         // Piso REAL para a vitrine: a UF mais barata medida, nunca um número inventado.
-        ->and($fonte->precoReferencia())->toBe(37.62);
+        ->and($fonte->precoReferencia())->toBe(37.52);
 });
 
 /** Usuário com plano caro paga margem menor sobre o MESMO emolumento. */
@@ -252,8 +250,9 @@ it('o parâmetro publicado pela spec vira campo de alvo de verdade', function ()
     // o TEXTO de LGPD do cadastro de PF nova. O defeito de 2026-09-03 era publicá-la como o
     // *integer* da declaração ao cartório — esse é `imovel_finalidade`, e é o que estas duas
     // asserções guardam: tipo string, e fora dos campos de alvo.
-    $finalidade = collect($spec->parametros())->firstWhere('nome', 'finalidade');
-    expect($finalidade['tipo'])->toBe('string')
+    // Desde 09/11/2026 o texto de LGPD (`finalidade`) não existe mais na API: só o código ao
+    // cartório é publicado, e ele nunca vira o `finalidade` do cadastro.
+    expect($publicados)->not->toContain('finalidade')
         ->and(App\Support\Api\CamposDeAlvo::nomes($spec))->not->toContain('finalidade');
 
     $request = Illuminate\Http\Request::create('/v1/consultas/pesquisa-previa-bens', 'POST', [

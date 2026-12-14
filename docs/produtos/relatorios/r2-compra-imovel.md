@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-28
+atualizado: 2026-12-08
 owner: Felipe
 tags: [produtos, relatorios, imovel, matricula, due-diligence]
 ---
@@ -270,6 +270,12 @@ Seguir o mapa `GerarRelatorioJob::ESTRATEGIAS` (já tem `bens` e `inquilino`): a
 
 ## Log
 
+- 08/12/2026: modo `vigia` (Vigia até a escritura, vendido pela Ficha): R$ 49 + R$ 19 por vendedor extra + a matrícula do início e a da véspera; base no pipeline do R2, rodadas semanais de processos e protestos, véspera com matrícula comparada pelos atos e PDF final. Contrato em `docs/plataforma/api/relatorios.md`.
+- 07/12/2026: modo `escritura` (Kit da escritura, vendido pela Ficha do Imóvel): R$ 99 + R$ 29 por
+  vendedor extra + inteiro teor (sem acervo), certidões do vendedor (cível do TJ, Justiça Federal, CNDT,
+  protestos) abertas no início, espera do cartório até 72 h, leitura por IA só para conferir vendedor ×
+  proprietário, PDF próprio (`MontarRelatorioEscritura`, capa-checklist + anexos sem requerente). Mapa
+  de UFs em `ComposicaoImovel::mapaEscritura`. Contrato na API: docs/plataforma/api/relatorios.md.
 - 28/11/2026: certidão de IPTU no R2. Campos opcionais de cidade (lista das abertas) e inscrição;
   sem acréscimo no preço; lote da prefeitura com a `cnd_imovel_municipal`; PDF anexo; débito ou
   recusa por débito e inscrição não encontrada pintam amarelo; o item do checklist sai só com

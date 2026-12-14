@@ -1,0 +1,278 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Account;
+use App\Models\RelatorioPedido;
+use App\Services\Api\RelatoriosApi;
+use App\Services\Api\SaudeRelatoriosApi;
+use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
+use App\Services\Relatorios\ComposicaoBens;
+use App\Services\Relatorios\ComposicaoEssencial;
+use App\Services\Relatorios\ComposicaoImovel;
+use App\Services\Relatorios\ExecutarFiadorLocacao;
+use App\Support\Api\EscoposApi;
+use App\Support\Api\RespostaApi;
+use App\Support\Reports\MarcaPdf;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * `/v1/relatorios` e `/v1/orcamento/relatorio-*`: contrato em docs/plataforma/api/relatorios.md.
+ *
+ * Fora do catálogo de APIs de propósito: só conta listada em `api.relatorios.contas` entra, uma a uma.
+ */
+class RelatoriosApiController extends Controller
+{
+    public function __construct(private RelatoriosApi $relatorios, private EscoposApi $escopos) {}
+
+    public function orcar(Request $request, string $tipo): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validar($request, $tipo, false);
+
+        try {
+            return RespostaApi::sucessoSemCobranca([$this->relatorios->orcar($this->conta(), $tipo, $dados)], $request);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Orçamento recusado.', [$e->getMessage()], $request);
+        }
+    }
+
+    public function pedir(Request $request, string $tipo): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $this->validar($request, $tipo, true);
+        $marca = $dados['marca'] ?? null;
+        if ($marca !== null && ! in_array((int) $this->conta()->id, (array) config('api.relatorios.marca_ficha', []), true)) {
+            return RespostaApi::erroTransporte(422, 'Marca não liberada.', ['Esta conta não pode pedir o relatório com esta marca.'], $request);
+        }
+
+        try {
+            $p = $this->relatorios->pedir($this->conta(), $tipo, $dados, (string) $dados['referencia'], $marca, isset($dados['emolumento_max']) ? (float) $dados['emolumento_max'] : null);
+        } catch (RuntimeException $e) {
+            return in_array($e->getMessage(), ['saldo_insuficiente', 'falha_debito'], true)
+                ? RespostaApi::erroTransporte(402, 'Saldo insuficiente.', [], $request)
+                : RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
+        }
+        $cobrou = $p->wasRecentlyCreated && ! $p->isento();
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [self::projetar($p)],
+            billable: $cobrou, price: $cobrou ? (float) $p->preco_cobrado : 0.0, request: $request), $request);
+    }
+
+    public function acompanhar(Request $request, string $protocolo): JsonResponse
+    {
+        $p = $this->porta($request) ?? $this->doProtocolo($protocolo);
+
+        return match (true) {
+            $p instanceof JsonResponse => $p,
+            $p === null => $this->naoEncontrado($request),
+            default => RespostaApi::sucessoSemCobranca([self::projetar($p)], $request),
+        };
+    }
+
+    public function documento(Request $request, string $protocolo): Response
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $p = $this->doProtocolo($protocolo);
+        if ($p === null || ! $p->pronto() || ! Storage::disk('local')->exists((string) $p->arquivo_path)) {
+            return $this->naoEncontrado($request);
+        }
+
+        return Storage::disk('local')->response($p->arquivo_path, "relatorio-{$p->id}.pdf", ['Content-Type' => 'application/pdf']);
+    }
+
+    /**
+     * O que o parceiro precisa para montar o formulário dele: cidades com IPTU, preço por estado, o
+     * mapa do kit da escritura (por UF: acesa, o que vem e o que não vem agora) e o das consultas de pessoa.
+     */
+    public function opcoes(Request $request, ComposicaoBens $bens, ComposicaoImovel $imovel, \App\Services\Api\DocumentosPessoaApi $pessoa): JsonResponse
+    {
+        return $this->porta($request) ?? RespostaApi::sucessoSemCobranca([[
+            'cidades_iptu' => CndImovelMunicipalFonte::opcoesPrefeitura(),
+            'precos_por_uf' => $bens->precosPorUf($this->conta()->owner),
+            'escritura_ufs' => $imovel->mapaEscritura(),
+            'vigia_ufs' => $imovel->mapaVigia(),
+            // Consultas avulsas de pessoa: preço por estado e tipo (PF/PJ); null onde não vende. Se o mapa falhar, sai vazio
+            // (a Ficha mostra "em breve"): as opções de IPTU, kit e vigia não podem cair junto.
+            'consultas_pessoa' => rescue(fn () => $pessoa->mapa(), [], report: true),
+            'consultas_pessoa_tribunais' => rescue(fn () => $pessoa->tribunaisNacional(), [], report: true),
+        ]], $request);
+    }
+
+    public function saude(Request $request, SaudeRelatoriosApi $saude): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+
+        $dados = $saude->ler();
+        // Snapshot único com data como objeto, conforme o contrato da rota de saúde.
+        $envelope = RespostaApi::envelope(200, 'OK', [$dados], request: $request);
+        $envelope['data'] = $dados;
+
+        return RespostaApi::json(200, $envelope, $request, ['Cache-Control' => 'private, no-store']);
+    }
+
+    /** @return array<string, mixed> */
+    private static function projetar(RelatorioPedido $p): array
+    {
+        return [
+            'protocolo' => (string) $p->id,
+            'referencia' => data_get($p->composicao, 'referencia_parceiro'),
+            'status' => $p->status,
+            'etapa' => $p->etapa,
+            'motivo' => $p->erro,
+            'preco' => round((float) $p->preco_cobrado, 2),
+            // Quanto do preço voltou; na conta isenta, quanto voltaria. É a base da devolução do parceiro.
+            'devolvido' => $p->devolvido(),
+            // A parte do devolvido que é cartório: volta inteira ao cliente do parceiro, sem a proporção do desconto.
+            'devolvido_cartorio' => $p->devolvidoCartorio(),
+            'em_conferencia' => $p->estornado_em === null && data_get($p->composicao, 'estorno_reconciliacao') !== null,
+            // R4 entregue com a matrícula do fiador em conferência; depois, se ela chegou tarde (fica no pedido daqui).
+            'fiador_em_conferencia' => data_get($p->composicao, 'fiador.estado') === ExecutarFiadorLocacao::ESTADO_CONFERENCIA
+                && data_get($p->composicao, 'fiador.reconciliado_em') === null,
+            'fiador_documento_tardio' => data_get($p->composicao, 'fiador.reconciliacao') === 'documento_entregue',
+            'documento_url' => $p->pronto() ? "/v1/relatorios/{$p->id}/documento" : null,
+            // Vigia até a escritura: a agenda e os avisos em todo status (o vigia fica `vigiando` por semanas).
+            'vigia' => data_get($p->composicao, 'opcoes.modo') === 'vigia' ? self::vigia($p) : null,
+            'documento_expira_em' => data_get($p->composicao, 'retencao.expira_em'),
+            // O que o PDF concluiu, para o parceiro mostrar sem abrir o PDF. Os motivos podem citar
+            // pelo nome as pessoas que o próprio parceiro informou.
+            // R4: o parecer do inquilino, o do fiador e a sugestão de garantia que junta os dois.
+            'resultado' => $p->pronto() ? array_filter([
+                'semaforo' => $p->semaforo,
+                'rotulo' => $p->tipo === 'inquilino' ? data_get($p->achados, 'parecer.rotulo') : null,
+                'gatilhos' => self::gatilhos(data_get($p->achados, $p->tipo === 'inquilino' ? 'parecer.gatilhos' : 'semaforo.gatilhos', [])),
+                'fiador' => $p->tipo === 'inquilino' && data_get($p->achados, 'fiador') !== null ? [
+                    'cor' => data_get($p->achados, 'fiador.cor'),
+                    'rotulo' => data_get($p->achados, 'fiador.rotulo'),
+                    'gatilhos' => self::gatilhos(data_get($p->achados, 'fiador.gatilhos', [])),
+                ] : null,
+                'garantia' => $p->tipo === 'inquilino' ? data_get($p->achados, 'garantia') : null,
+                'termometro' => data_get($p->achados, 'termometro'),
+                'iptu_negativa' => data_get($p->achados, 'iptu_negativa'),
+                // Kit da escritura: o checklist da capa. O caminho do arquivo no disco nunca sai daqui.
+                'documentos' => data_get($p->composicao, 'opcoes.modo') === 'escritura'
+                    ? array_values(array_map(fn ($d) => array_diff_key((array) $d, ['path' => true]), (array) data_get($p->achados, 'documentos', []))) : null,
+                'paginas' => $p->paginas,
+            ], fn ($v) => $v !== null) : null,
+        ];
+    }
+
+    /** O vigia sem a base nem os vistos (que guardam número de processo por vendedor): só agenda, rodadas e avisos. */
+    private static function vigia(RelatorioPedido $p): array
+    {
+        $v = (array) data_get($p->composicao, 'vigia', []);
+
+        return [
+            'escritura_em' => $v['escritura_em'] ?? data_get($p->composicao, 'opcoes.escritura_em'),
+            'vespera_em' => $v['vespera_em'] ?? null,
+            'proxima_rodada' => $v['proxima_rodada'] ?? null,
+            'matricula_vespera' => (bool) data_get($p->composicao, 'opcoes.matricula_vespera', false),
+            'matricula_vespera_situacao' => data_get($v, 'matricula.situacao'),
+            'encerrado_em' => $v['encerrado_em'] ?? null,
+            'rodadas' => array_map(fn (array $r) => ['data' => $r['data'] ?? null, 'situacao' => $r['situacao'] ?? null,
+                'nao_conferidas' => array_values((array) ($r['nao_conferidas'] ?? []))], array_values((array) ($v['rodadas'] ?? []))),
+            'alertas' => array_map(fn (array $a) => ['id' => $a['id'] ?? null, 'tipo' => $a['tipo'] ?? null, 'vendedor' => $a['vendedor'] ?? null,
+                'texto' => $a['texto'] ?? null, 'data' => $a['data'] ?? null], array_values((array) ($v['alertas'] ?? []))),
+        ];
+    }
+
+    /** @return list<array{cor: ?string, texto: string}> */
+    private static function gatilhos(mixed $gatilhos): array
+    {
+        return array_values(array_map(fn ($g) => ['cor' => $g['cor'] ?? null, 'texto' => (string) ($g['texto'] ?? '')], (array) $gatilhos));
+    }
+
+    private function porta(Request $request): ?JsonResponse
+    {
+        $conta = $this->conta();
+        $token = $conta->currentAccessToken();
+
+        return $conta->owner !== null && in_array((int) $conta->id, (array) config('api.relatorios.contas', []), true)
+            && $token !== null && $token->can($this->escopos->todas())
+            ? null : RespostaApi::erroTransporte(403, 'Relatórios não liberados.', ['Esta conta não tem acesso aos relatórios pela API.'], $request);
+    }
+
+    private function conta(): Account
+    {
+        return Auth::guard('sanctum')->user();
+    }
+
+    /** Só pedido aberto por esta API: a conta parceira também pode ter relatório feito na tela. */
+    private function doProtocolo(string $protocolo): ?RelatorioPedido
+    {
+        return RelatorioPedido::whereKey((int) $protocolo)->where('user_id', (int) $this->conta()->owner_user_id)
+            ->whereNotNull('composicao->referencia_parceiro')->first();
+    }
+
+    private function naoEncontrado(Request $request): JsonResponse
+    {
+        return RespostaApi::erroTransporte(404, 'Protocolo ou documento não encontrado.', [], $request);
+    }
+
+    /** @return array<string, mixed> */
+    private function validar(Request $request, string $tipo, bool $pedido): array
+    {
+        $comum = $pedido ? ['referencia' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9._-]+$/'], 'marca' => ['sometimes', Rule::in([MarcaPdf::FICHA])],
+            'emolumento_max' => ['sometimes', 'numeric', 'min:0']] : [];
+
+        if ($tipo === 'inquilino') {
+            return $request->validate($comum + [
+                'documento' => ['required', 'string', 'max:20'],
+                'nome' => ['nullable', 'string', 'max:200'],
+                'uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+                'aluguel' => ['required', 'numeric', 'min:1', 'max:1000000'],
+                'aceite' => $pedido ? ['accepted'] : ['sometimes'],
+                'finalidade' => ['nullable', 'string', 'min:'.(int) config('advocacia.sensivel.finalidade_min', 10), 'max:500'],
+                'fiador' => ['nullable', 'array'],
+                'fiador.documento' => ['nullable', 'string', 'max:20'],
+                'fiador.nome' => ['required_with:fiador.documento', 'nullable', 'string', 'min:3', 'max:200'],
+                'fiador.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+                'fiador.imovel.matricula' => ['required_with:fiador.documento', 'nullable', 'string', 'max:40'],
+                'fiador.imovel.cartorio' => ['required_with:fiador.documento', 'nullable', 'string', 'max:10'],
+                'fiador.imovel.municipio' => ['required_with:fiador.documento', 'nullable', 'string', 'max:120'],
+                'fiador.imovel.uf' => ['required_with:fiador.documento', 'nullable', Rule::in(ComposicaoEssencial::UFS)],
+            ]);
+        }
+
+        return $request->validate($comum + ($tipo === 'bens' ? [
+            'documento' => ['required', 'string', 'max:20'],
+            'nome' => ['required', 'string', 'min:3', 'max:200'],
+            'finalidade' => ['required', 'string', 'min:'.(int) config('advocacia.sensivel.finalidade_min', 10), 'max:500'],
+            'ufs' => ['required', 'array', 'min:1', 'max:27'],
+            'ufs.*' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+        ] : [
+            'modo' => ['required', Rule::in(ComposicaoImovel::MODOS)],
+            'imovel.matricula' => ['required', 'string', 'max:30'],
+            'imovel.cartorio' => ['required', 'string', 'max:10'],
+            'imovel.municipio' => ['required', 'string', 'max:100'],
+            'imovel.uf' => ['required', Rule::in(ComposicaoEssencial::UFS)],
+            'vendedores' => ['required', 'array', 'min:1', 'max:4'],
+            'vendedores.*.documento' => ['required', 'string', 'max:20'],
+            'vendedores.*.nome' => ['required', 'string', 'min:3', 'max:200'],
+            'vendedores.*.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+            // Kit da escritura: UF do domicílio, quando difere da do imóvel (certidão cível do TJ de lá).
+            'vendedores.*.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
+            'iptu_prefeitura' => ['nullable', 'string', 'max:60'],
+            'iptu_inscricao' => ['nullable', 'string', 'max:40'],
+            // Vigia até a escritura: a data (AAAA-MM-DD, janela conferida no domínio) e o celular do aviso.
+            'escritura_em' => ['required_if:modo,vigia', 'nullable', 'date_format:Y-m-d'],
+            'aviso' => ['nullable', 'array'],
+            'aviso.telefone' => ['nullable', 'string', 'max:20'],
+        ]));
+    }
+}

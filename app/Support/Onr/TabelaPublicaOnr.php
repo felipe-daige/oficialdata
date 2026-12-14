@@ -518,6 +518,26 @@ final class TabelaPublicaOnr
     ];
 
     /**
+     * Valores publicados por UF (só os números; cálculo, inativo e sem valor ficam de fora).
+     *
+     * @return array<string, float>
+     */
+    public static function valores(string $servico): array
+    {
+        return array_filter((array) (self::SERVICOS[$servico]['ufs'] ?? []), 'is_float');
+    }
+
+    /**
+     * UFs em que o cartório informa o valor depois do pedido.
+     *
+     * @return list<string>
+     */
+    public static function orcadosDepois(string $servico): array
+    {
+        return array_keys((array) (self::SERVICOS[$servico]['ufs'] ?? []), self::CALCULO, true);
+    }
+
+    /**
      * Frases prontas para a doc. Null quando o serviço não está no levantamento.
      *
      * @return list<string>|null

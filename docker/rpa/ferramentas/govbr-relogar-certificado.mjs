@@ -67,23 +67,36 @@ const EVIDENCIA = '/estado/govbr-manter/relogin';
 
 export const RELOGAVEIS = Object.freeze(Object.keys(ENTRADAS));
 
+/**
+ * Resposta do 2Captcha que não é JSON (página de erro HTML, medida em 07/12/2026 no relogin do CCC e do JUCEMG): vira
+ * `ERROR_RESPOSTA_INVALIDA`, que a rodada trata como "não resolveu" e pede outro desafio, em vez do erro de leitura cru
+ * derrubar o login inteiro.
+ */
+const lerResposta = async (resposta) => {
+  try { return await resposta.json(); } catch { throw new Error(`2captcha ERROR_RESPOSTA_INVALIDA (HTTP ${resposta?.status ?? '?'})`); }
+};
+
+/** Falha do solver que pede outro desafio em vez de encerrar o relogin. */
+export const solverPodeTentarDeNovo = (erro) => /UNSOLVABLE|RESPOSTA_INVALIDA/.test(String(erro?.message ?? ''));
+
 /** O 2Captcha só CLASSIFICA a grade: devolve os índices 1..9 a clicar. Não recebe credencial,
  *  não vê o certificado e não toca no token — quem clica é a aba. */
 export const classificar = async (chave2c, gradeB64, instrucao, referenciaB64, buscar = fetch) => {
   const task = { type: 'GridTask', body: gradeB64, rows: 3, columns: 3, comment: instrucao };
   if (referenciaB64) task.imgInstructions = referenciaB64;
-  const r = await (await buscar('https://api.2captcha.com/createTask', {
+  const r = await lerResposta(await buscar('https://api.2captcha.com/createTask', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ clientKey: chave2c, task }), signal: AbortSignal.timeout(30000),
-  })).json();
+  }));
   if (r.errorId) throw new Error(`2captcha createTask ${r.errorCode}`);
   const limite = Date.now() + 90000;
   while (Date.now() < limite) {
     await dormir(2000);
-    const s = await (await buscar('https://api.2captcha.com/getTaskResult', {
+    // Uma consulta ilegível no meio da espera não perde a tarefa já paga: a próxima consulta tenta de novo.
+    const s = await lerResposta(await buscar('https://api.2captcha.com/getTaskResult', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ clientKey: chave2c, taskId: r.taskId }), signal: AbortSignal.timeout(30000),
-    })).json();
+    })).catch((e) => (solverPodeTentarDeNovo(e) ? { status: 'processing' } : Promise.reject(e)));
     if (s.errorId) throw new Error(`2captcha ${s.errorCode}`);
     if (s.status === 'ready') return (s.solution?.click ?? []).map(Number).filter((n) => n >= 1 && n <= 9);
   }
@@ -235,8 +248,15 @@ const entrarPeloCertificadoUmaVez = async ({
         // morto estoura o teto. Isso é o desfecho FELIZ — sai do laço e lê onde a aba parou.
         // Esperar os 9 ladrilhos PINTADOS (decode), como em src/jucer/desafio.js.
         await f.avaliar(`(async()=>{for(let k=0;k<50;k++){const t=[...document.querySelectorAll(".task-image")];const u=t.map(e=>(getComputedStyle(e.querySelector(".image")||e).backgroundImage.match(/url\\("?([^")]+)"?\\)/)||[])[1]);if(t.length===9&&u.every(x=>x&&/^https?:/.test(x))){await Promise.all(u.map(x=>{const i=new Image();i.src=x;return i.decode().catch(()=>0)}));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return true}await new Promise(r=>setTimeout(r,300))}return false})()`);
-        const geo = await f.avaliar(`(()=>{const R=e=>{if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};return {instrucao:(document.querySelector(".prompt-text")||{}).innerText||"",grade:R(document.querySelector(".task-grid")),ref:R(document.querySelector(".challenge-example .image-wrapper")),tiles:[...document.querySelectorAll(".task-image")].map(R),avancar:R(document.querySelector(".button-submit")),novo:R(document.querySelector(".refresh.button,.refresh")),assin:[...document.querySelectorAll(".task-image .image")].map(e=>(getComputedStyle(e).backgroundImage.match(/imgs\\.hcaptcha\\.com\\/([\\w-]{8,})/)||[])[1]||"").join("|")}})()`);
-        if (!geo?.grade || geo.tiles?.length !== 9) { resultado.motivo = `desafio de formato inesperado (${geo?.tiles?.length ?? 0} ladrilhos)`; await guardar('formato', await print()); return resultado; }
+        // Elemento presente mas sem tamanho (a grade recarregando depois de "outro desafio") é nulo, não um retângulo de
+        // largura 0, que derrubava o print ("Cannot take screenshot with 0 width", PDPJ em 07/12/2026). Relê até ~5 s.
+        const lerGeo = () => f.avaliar(`(()=>{const R=e=>{if(!e)return null;const r=e.getBoundingClientRect();if(!(r.width>=1&&r.height>=1))return null;return {x:r.x,y:r.y,w:r.width,h:r.height}};return {instrucao:(document.querySelector(".prompt-text")||{}).innerText||"",grade:R(document.querySelector(".task-grid")),ref:R(document.querySelector(".challenge-example .image-wrapper")),tiles:[...document.querySelectorAll(".task-image")].map(R),avancar:R(document.querySelector(".button-submit")),novo:R(document.querySelector(".refresh.button,.refresh")),assin:[...document.querySelectorAll(".task-image .image")].map(e=>(getComputedStyle(e).backgroundImage.match(/imgs\\.hcaptcha\\.com\\/([\\w-]{8,})/)||[])[1]||"").join("|")}})()`);
+        let geo = await lerGeo();
+        for (let k = 0; k < 10 && !(geo?.grade && geo.tiles?.length === 9 && geo.tiles.every(Boolean)); k++) {
+          await dormir(500);
+          geo = await lerGeo();
+        }
+        if (!geo?.grade || geo.tiles?.length !== 9 || !geo.tiles.every(Boolean)) { resultado.motivo = `desafio de formato inesperado (${geo?.tiles?.length ?? 0} ladrilhos)`; await guardar('formato', await print()); return resultado; }
         if (geo.assin === assinaturaAnterior) { resultado.motivo = 'rodada não avançou'; await guardar('parado', await print()); return resultado; }
         assinaturaAnterior = geo.assin;
         resultado.rodadas = rodada;
@@ -252,8 +272,8 @@ const entrarPeloCertificadoUmaVez = async ({
         // 1ª rodada): pede outro desafio pelo botão de recarregar do hCaptcha e segue para a próxima rodada.
         let cliques;
         try { cliques = await classificarGrade(chave2c, grade, geo.instrucao.trim(), ref); } catch (e) {
-          if (!/UNSOLVABLE/.test(e.message) || !geo.novo) throw e;
-          log(`rodada ${rodada}: solver não resolveu; pedindo outro desafio`);
+          if (!solverPodeTentarDeNovo(e) || !geo.novo) throw e;
+          log(`rodada ${rodada}: solver não resolveu (${e.message}); pedindo outro desafio`);
           await clicar(off.x + geo.novo.x + geo.novo.w / 2, off.y + geo.novo.y + geo.novo.h / 2);
           await dormir(2500);
           continue;
@@ -307,8 +327,14 @@ const entrarPeloCertificadoUmaVez = async ({
 // Mês civil de São Paulo (UTC−3 fixo desde o fim do horário de verão, 2019): o teto vira no dia 1º.
 const mesSp = (ms) => new Date(ms - 3 * 3600000).toISOString().slice(0, 7);
 
-/** Teto MENSAL de gasto (Felipe, 18/11/2026: R$ 15/mês; antes R$ 2 no total desde que ligou). */
-export const freioRelogin = (livro, agora, { tetoBrl = 15, intervaloMin = 30, porDia = 6, reservaBrl = MAXIMO_RODADAS * CUSTO_RODADA_BRL, grupo = null } = {}) => {
+/**
+ * Teto MENSAL de gasto, UM SÓ para todos os relogins (PDPJ, TJTO, MTE, SIGEF, certidões eproc...). Felipe, 07/12/2026:
+ * R$ 40/mês (novembro gastou R$ 14,96 dos R$ 15 de 18/11/2026; antes, R$ 2 no total desde que ligou).
+ * `RPA_RELOGIN_TETO_BRL` no processo ainda sobrepõe.
+ */
+export const TETO_MENSAL_BRL = 40;
+
+export const freioRelogin = (livro, agora, { tetoBrl = TETO_MENSAL_BRL, intervaloMin = 30, porDia = 6, reservaBrl = MAXIMO_RODADAS * CUSTO_RODADA_BRL, grupo = null } = {}) => {
   const mes = mesSp(agora);
   const gasto = livro.filter((l) => mesSp(Date.parse(l.ts)) === mes).reduce((s, l) => s + (Number(l.custoBrl) || 0), 0);
   // O gasto é um só para todos; ritmo e limite diário contam por navegador (`grupo`), porque cada
@@ -322,7 +348,7 @@ export const freioRelogin = (livro, agora, { tetoBrl = 15, intervaloMin = 30, po
 };
 
 /** Relogin com freio e livro, pronto para o keep-alive: `(page, rotulo) => resultado`. */
-export const criarReloginComFreio = ({ dir, chave2c, grupo = null, tetoBrl = Number(process.env.RPA_RELOGIN_TETO_BRL) || 15, agora = () => Date.now(), entrar = entrarPeloCertificado }) => {
+export const criarReloginComFreio = ({ dir, chave2c, grupo = null, tetoBrl = Number(process.env.RPA_RELOGIN_TETO_BRL) || TETO_MENSAL_BRL, agora = () => Date.now(), entrar = entrarPeloCertificado }) => {
   const arquivo = `${dir}/relogin-livro.jsonl`;
   const lerLivro = async () => (await readFile(arquivo, 'utf8').catch(() => '')).split('\n').filter(Boolean).map((l) => JSON.parse(l));
   const anotar = (linha) => appendFile(arquivo, `${JSON.stringify({ ts: new Date(agora()).toISOString(), ...linha })}\n`);

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-14
+atualizado: 2026-12-03
 owner: Felipe
 tags: [plataforma, camada-consultas, saude-fontes, monitoramento, rpa]
 ---
@@ -200,6 +200,7 @@ Decisão do Felipe: teste que custa centavos pode rodar, **só à mão**; autom�
 
 ## Log
 
+- 2026-12-03: alvo que deixa de cobrir uma fonte (mapa do canário mudou) não a prende mais em `fora`: o VIVO de quem a cobre a devolve (`PortaDeVenda::registrar(..., cobertura:)`). Achado no TRF1, cujo canário do 2º grau derrubou o 1º.
 - 2026-11-14 — **`PortaDeVenda`: VIVO só reabre o que o PRÓPRIO alvo derrubou** (alvo gravado em
   `saude:porta:alvo:{fonte}`; queda anterior à marca reabre como antes). Causa medida do flap do
   GeoSampa: o alvo "lote compartilhado" cobre os 9 slugs e passa a cada 6 h, reabrindo as 3 camadas

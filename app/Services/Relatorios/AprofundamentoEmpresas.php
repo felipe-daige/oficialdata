@@ -7,7 +7,6 @@ use App\Models\RelatorioPedido;
 use App\Models\User;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Entitlements\EntitlementService;
-use App\Services\SaldoService;
 use App\Support\Consultas\AcordoComercial;
 use App\Support\Documento;
 use Illuminate\Support\Facades\DB;
@@ -154,10 +153,7 @@ class AprofundamentoEmpresas
             }
             $qtd = (int) data_get($comp, 'opcoes.aprofundar_empresas', 0);
             $valor = round(max(0, $qtd - $encontradas) * (float) data_get($comp, 'preco.aprofundamento.unitario', 0), 2);
-            if ($valor > 0) {
-                app(SaldoService::class)->add(User::findOrFail($linha->user_id), $valor,
-                    type: RelatorioPedidoService::TIPO_ESTORNO, description: 'Estorno de empresas não encontradas: relatório #'.$linha->id, source: $linha);
-            }
+            RelatorioPedidoService::devolver($linha, $valor, 'Estorno de empresas não encontradas: relatório #'.$linha->id);
             $comp['estornos_parciais']['empresas'] = $valor;
             $linha->update(['composicao' => $comp]);
         });

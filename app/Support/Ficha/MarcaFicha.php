@@ -20,6 +20,12 @@ final class MarcaFicha
 
     public const FRASE = 'A ficha completa: dono, dívidas e documentos.';
 
+    /** Slogan (Felipe, 05/12/2026; era "Informação que aproxima"): sob o logo no topo e no rodapé e na faixa final do início. */
+    public const LEMA = 'Antes da chave, a ficha.';
+
+    /** A chamada do topo do início e da imagem de compartilhamento (09/12/2026). */
+    public const CHAMADA = 'Antes de captar, vender ou alugar, puxe a ficha.';
+
     /** Assinatura do rodapé. A marca é associada à OficialData, não escondida (Felipe, 01/12/2026). */
     public const ASSINATURA = 'Um produto OficialData';
 
@@ -38,6 +44,20 @@ final class MarcaFicha
         }
 
         return preg_replace('/^www\./i', '', $host) ?? $host;
+    }
+
+    /**
+     * Site da OficialData, dona da marca: termos, privacidade e "Conheça a OficialData" moram lá. No
+     * contêiner da Ficha o APP_URL é o domínio da Ficha, então `Marca::url()` apontava para cá e dava 404
+     * (inclusive no "Li e aceito os termos" do pagamento). Fixo como o `DOMINIO` acima.
+     */
+    public const SITE_OFICIALDATA = 'https://oficialdata.com.br';
+
+    public static function urlOficialData(string $path = ''): string
+    {
+        $path = ltrim($path, '/');
+
+        return $path === '' ? self::SITE_OFICIALDATA : self::SITE_OFICIALDATA.'/'.$path;
     }
 
     /** URL pública, sempre sem `www.` e sem barra no fim. Vazio quando desligada. */

@@ -24,22 +24,19 @@ final class CndEstadualAdministrativa
      *
      * @var list<string>
      */
-    public const UFS_COM_CAMINHO = ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'PB', 'DF', 'AM', 'CE', 'RR'];
+    public const UFS_COM_CAMINHO = ['MG', 'RS', 'GO', 'BA', 'MS', 'MT', 'MA', 'AP', 'PB', 'DF', 'AM', 'CE', 'RR', 'SP', 'SC', 'SE', 'AL', 'RO'];
 
     /**
      * Documento já obtido na origem, emissão autônoma ainda não fechada — e o que falta em cada um.
      *
      * Não é "disponível" (o gate recusa) nem "não existe" (o caminho está medido). O mapa mostra a
-     * diferença porque ela é a fila de trabalho: são as 4 UFs mais perto de entrar.
+     * diferença porque ela é a fila de trabalho: são as UFs mais perto de entrar (SP, SC e AL saíram daqui em 08-09/12/2026, abertas).
      *
      * @var array<string, string>
      */
     public const UFS_EM_HOMOLOGACAO = [
         // Nota vazia = o mapa mostra o ESTADO e nada mais; a UF segue em homologação.
         'PE' => '',
-        'SP' => 'Depende de resolver a autonomia da sessão.',
-        'AL' => 'Documento obtido; emissão pendente.',
-        'SC' => 'Documento obtido; emissão pendente.',
     ];
 
     public static function ator(): ?User
@@ -101,12 +98,12 @@ final class CndEstadualAdministrativa
             'sefaz_ba_dscre' => filled(config('consultas.providers.sefaz_ba.formulario_url')),
             'sefaz_mt_cnd' => filled(config('consultas.providers.sefaz_mt.formulario_url')),
             'sefaz_ms_pndfis', 'sefaz_ma_cnd' => self::ocrConfigurado($origem->provider() === 'sefaz_ms_pndfis' ? 'MS' : 'MA'),
-            'sefaz_ap_certidao', 'sefaz_pb_certidao', 'sefaz_df_certidao', 'sefaz_am_certidao', 'sefaz_ce_certidao' => filled(config('rpa.sefaz_'.substr($origem->provider(), 6, 2).'.base_url')) && filled(config('rpa.token')),
+            'sefaz_ap_certidao', 'sefaz_pb_certidao', 'sefaz_df_certidao', 'sefaz_am_certidao', 'sefaz_ce_certidao', 'sefaz_ro_certidao' => filled(config('rpa.sefaz_'.substr($origem->provider(), 6, 2).'.base_url')) && filled(config('rpa.token')),
             // RR: a tarefa paga nominal foi consumida. Só um runtime local explicitamente
             // provisionado para o piloto pode habilitar novos pedidos; URL/token não bastam.
             'sefaz_rr_certidao' => $origem instanceof \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRrFonte
                 && $origem->prontaParaPilotoAdministrativo(),
-            // PE: equivalência; SP: autonomia; AL/SC: emissão pelo job ainda pendente.
+            // PE: equivalência. SP, SC e AL abriram (gate), não passam por aqui.
             default => false,
         };
     }

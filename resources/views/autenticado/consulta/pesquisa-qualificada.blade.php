@@ -15,7 +15,7 @@
      data-url-cotar="{{ route('app.consulta.pesquisa-qualificada.cotar') }}">
     <a href="{{ route('app.consulta.nova') }}" data-link>Voltar ao catálogo</a>
     <h1>Pesquisa qualificada de imóveis</h1>
-    <p>Confirma, nos cartórios escolhidos, os imóveis em que o CPF ou CNPJ tem direito registrado. Cada cartório responde em até {{ \App\Services\Consultas\Cartorio\PesquisaQualificada::PRAZO_DIAS_UTEIS }} dias úteis.</p>
+    <p>Confirma, nos cartórios escolhidos, os imóveis em que o CPF ou CNPJ tem direito registrado. Sem ocorrência, a resposta é automática na origem. Se houver ocorrência, cada cartório tem até {{ \App\Services\Consultas\Cartorio\PesquisaQualificada::PRAZO_DIAS_UTEIS }} dias úteis para responder.</p>
     <p class="tjgo-muted">O preço de cada cartório vem do ONR na hora. Nada é cobrado até você confirmar.</p>
     @if(session('status'))<div class="tjgo-box" role="status">{{ session('status') }}</div>@endif
 

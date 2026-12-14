@@ -51,7 +51,8 @@ it('sem_organizado_vira_indeterminado', function () {
 
 it('exige_deposito_bloqueia', function () {
     config()->set('advocacia.fontes_exigem_deposito', ['serasa']);
-    $user = User::factory()->create();
+    // Saldo sem depósito: conta com R$ 0 paga no Pix da primeira consulta e não trava (20/11/2026).
+    $user = User::factory()->create(['credits' => 10]);
     $fonte = new SerasaFonte;
     $alvo = ['documento' => '11144477735', 'user_id' => $user->id];
 

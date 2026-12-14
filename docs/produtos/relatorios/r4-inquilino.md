@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-13
+atualizado: 2026-12-06
 owner: Felipe
 tags: [produtos, relatorios, inquilino, locacao, credito, imobiliaria, design]
 ---
@@ -26,6 +26,61 @@ Log: 13/10/2026 — Lançamento autorizado e ativado; validação e evidências 
 - [x] Blocos curtos permanecem juntos quando cabem numa página; tabelas extensas continuam paginadas. Badges alinhados e crédito com destaque verde somente para negativa confirmada. Ônus usam rótulos capitalizados e coluna ampliada.
 
 Log: 13/10/2026 — Correções solicitadas pelo usuário aplicadas transversalmente; testes, revisão visual e evidências no README do produto.
+
+## Fiador opcional — 06/12/2026
+
+Produto "Posso alugar?". Na tela da OficialData (PR A) e pela API `relatorio-inquilino`
+([contrato](../../plataforma/api/relatorios.md)), que a Ficha do Imóvel usa sem custo (conta isenta). Admin e a
+conta isenta passam pelo portão do fiador antes do público.
+
+- **Preço:** R$ 39 a mais no Gratuito (`relatorios.inquilino.precos.fiador`), com o desconto do plano e
+  piso no custo das fontes do fiador, **mais o emolumento** da matrícula do imóvel dele, cotado antes
+  de pagar e mostrado à parte ("Cartório do fiador"). O emolumento não leva desconto nem cortesia. A
+  leitura da matrícula por IA está dentro dos R$ 39.
+- **Portão:** `relatorios.inquilino.fiador.liberado_para` (`admin` padrão, ou `todos`;
+  env `RELATORIOS_INQUILINO_FIADOR_LIBERADO_PARA`). Fechado, o bloco some da tela e o pedido com
+  fiador é recusado sem cobrar: "O relatório com fiador ainda não está à venda."
+- **Entrada:** CPF/CNPJ (não pode ser o inquilino), nome, nascimento opcional, e o imóvel do fiador:
+  matrícula, número do cartório, município e UF. `FiadorLocacao::normalizar` grava em
+  `composicao.opcoes.fiador` com o emolumento cobrado. Mesmo bloqueio da matrícula avulsa
+  (primeiro depósito, cotação, duplicata da conta PJ) e recusa sem cobrar quando a matrícula está
+  fora do catálogo (pausa ou breaker): "A matrícula do cartório está fora do ar agora.
+- **Execução** (`ExecutarFiadorLocacao`): abre a visualização da matrícula (lotes
+  `fiador_matricula`) e as consultas da pessoa (lotes `fiador`), fora das `ETAPAS`, então nada do
+  fiador entra nos dados do inquilino. A pessoa do fiador leva a identificação (Quod), que o preço
+  já cobrava. Estados em `composicao.fiador`:
+  `documento → leitura → pronto | sem_matricula | conferencia`. A montagem espera o fiador até
+  `relatorios.inquilino.fiador.timeout_documento_min` (60 min) e segue sem ele depois disso.
+- **Estornos:** matrícula não entregue e sem prova de pagamento devolve emolumento + leitura;
+  matrícula que nunca saiu daqui (excluída na abertura do lote ou carimbada fora do ar) conta como
+  não paga. Pagamento incerto fica **em conferência**, sem devolver; leitura que falha devolve só
+  a leitura. A leitura devolvida segue o desconto do plano (R$ 14,90 × nosso ÷ bruto). Falha total
+  devolve tudo, menos o emolumento que pode ter sido pago.
+- **Saída da conferência:** `relatorios:reconciliar-cartorio` (a cada 5 min, só evidência local)
+  cobre o R4. Fiador em conferência num R4 entregue: não pagamento comprovado devolve matrícula e
+  leitura; matrícula que chega depois fica para baixar no pedido ("Baixar matrícula do cartório") e
+  devolve a leitura, que não foi feita. R4 que falhou com o emolumento em conferência segue a regra
+  do R2. Reembolso manual comprovado (`registrarReembolso`) ainda é só do R2.
+- **Parecer do fiador** (`ParecerFiador`, regra, sem IA): vermelho quando ele não consta como dono,
+  com penhora, indisponibilidade ou impenhorabilidade em vigor, óbito do titular, venda depois de
+  constrição ou pessoa vermelha; amarelo com hipoteca/alienação fiduciária, usufruto, cônjuge ou
+  outro dono que precisa assinar a fiança, leitura não concluída, matrícula ausente ou pessoa
+  amarela; ônus sem regra própria (ação averbada, servidão, cláusulas, "outro") é amarelo. O fiador
+  é conferido na matrícula pelo nome que a base dá ao CPF/CNPJ dele, nunca só pelo digitado, e a
+  situação cadastral da base entra no parecer da pessoa. A pessoa do fiador passa pelo mesmo `ParecerLocacao` do inquilino, com os textos no
+  papel de fiador.
+- **Sugestão de garantia** (`SugestaoGarantia`): uma frase pela combinação dos dois pareceres.
+  Copy entrou com o merge do PR A (06/12/2026).
+- **Aviso do cônjuge** (`ParecerFiador::AVISO_CONJUGE`, Felipe 06/12/2026): fiador PF leva no PDF a
+  linha fixa da autorização do cônjuge (CC art. 1.647, III), porque a base não diz o estado civil.
+  Não muda a cor do parecer; PJ não leva.
+- **PDF:** seção "Fiador" com imóvel, donos, ônus, quem precisa assinar e a pessoa em forma curta,
+  caixa "Sugestão de garantia" sob o parecer, matrícula anexa ao fim **sem o requerente**. Sem
+  telefone, e-mail, endereço ou profissão do fiador. `achados.fiador` e `achados.garantia` só
+  existem com fiador; o `semaforo` do pedido continua o do inquilino.
+- **Tela:** bloco "Fiador (opcional)" recolhido no formulário do inquilino; mexer no fiador refaz o
+  orçamento e trava o pagamento até o preço novo voltar. Evidências claro/escuro, 1440 e 390 px em
+  `assets-privados/r4-fiador-20261205/` (local).
 
 ## PDF editorial — 13/10/2026
 
@@ -89,7 +144,9 @@ Uma versão. `relatorio_pedidos.tipo = 'inquilino'`.
 | Fontes | `cadastro_quod` → `cadastro_pf` (com o nascimento do Quod) | `cadastro` (RFB, grátis) + `cadastro_quod` |
 | Entrega | nome oficial, situação do CPF, nascimento, óbito | razão social, situação, abertura, capital, QSA |
 
-CPF sem data confirmável: mesmo fluxo `aguardando_dados` do R1. CPF/CNPJ inexistente: estorno total.
+CPF sem data confirmável: mesmo fluxo `aguardando_dados` do R1, menos no pedido de parceiro pela API
+(`composicao.referencia_parceiro`): ele não tem tela para responder, então segue sem a data confirmada.
+CPF/CNPJ inexistente: estorno total.
 
 ### 4.2 Crédito e restrições (etapa 2)
 
@@ -223,9 +280,8 @@ verdes).
 ## 12. Fora de escopo
 
 - Monitoramento do inquilino durante o contrato (adicional futuro: avisar negativação/despejo novo).
-- Consulta de fiador como segundo alvo do mesmo pedido (futuro: "+ fiador" por preço extra).
 - SCR Bacen (exige autorização formal do titular — decisão pendente).
-- Landing pública e API `/v1`.
+- Landing pública.
 
 ## 13. Estado da implementação (2026-10-08)
 
@@ -257,7 +313,11 @@ pronto depois do restart). Suíte de Relatórios: 145 testes / 588 asserções.
 
 ## Log
 
+- 2026-12-06 — API `relatorio-inquilino` com fiador; PDF do R4 com a marca e o número da Ficha.
+- 2026-12-06: "Posso alugar?" na Ficha do Imóvel pela API (portão `FICHA_POSSO_ALUGAR`); pedido de parceiro sem a data de nascimento confirmada segue em vez de esperar.
+- 2026-12-06 — aviso fixo da autorização do cônjuge no PDF do fiador PF.
 - 2026-10-07 — spec escrita para execução, depois das fontes de crédito da Sollos.
+- 2026-12-06 — fiador opcional na tela (PR A, só admin): matrícula + leitura, parecer próprio, sugestão de garantia e matrícula anexa; ver "Fiador opcional".
 
 - [x] 2026-10-08 — PDF no padrão do Essencial: capa navy com selo específico, Inter, seções numeradas, tabelas, documento formatado, conferência e paginação via ParecerPdf. Testes e revisão visual multipágina aprovados; novas gerações, sem modificar PDFs já arquivados.
 - 2026-10-08 — R4 construído (só admin): composição, preço, parecer, detector, PDF e tela; smoke real #4 (MS, R$ 2.500) = Aprovar com garantia em ~2,4 min; decisões no §5.1.

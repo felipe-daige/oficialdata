@@ -224,10 +224,20 @@ class AdminAnalistaController extends Controller
         return ParecerUso::whereIn('decisao', [ParecerUso::APROVADO, ParecerUso::EDITADO])->where('decidido_em', '>=', $inicio)->count();
     }
 
+    /**
+     * Contas que contam no orçamento de campanha. O crédito do plano da Ficha do Imóvel usa o mesmo
+     * balde (não paga cartório), mas é mensalidade paga, não orçamento de marketing.
+     */
+    private function contasDeCampanha(): \Illuminate\Database\Eloquent\Builder
+    {
+        return User::query()->where(fn ($q) => $q->whereNull('origem_cadastro')
+            ->orWhere('origem_cadastro', '<>', \App\Services\Ficha\CompradorFicha::ORIGEM));
+    }
+
     /** Orçamento gasto: tudo o que já foi concedido, histórico, que nunca diminui. */
     private function creditoConcedido(): float
     {
-        return round((float) User::sum('credito_campanha_concedido'), 2);
+        return round((float) $this->contasDeCampanha()->sum('credito_campanha_concedido'), 2);
     }
 
     /**
@@ -264,7 +274,7 @@ class AdminAnalistaController extends Controller
     /** Crédito de campanha ainda em aberto (não gasto, não expirado) na base inteira. */
     private function creditoEmAberto(): float
     {
-        return round((float) User::sum('credito_campanha_restante'), 2);
+        return round((float) $this->contasDeCampanha()->sum('credito_campanha_restante'), 2);
     }
 
     /** @return array<string,string> */

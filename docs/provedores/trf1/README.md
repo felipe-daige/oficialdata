@@ -1,11 +1,31 @@
 ---
 status: em-andamento
-atualizado: 2026-11-13
+atualizado: 2026-12-03
 owner: OficialData
 tags: [judicial, tribunal, trf1, pje]
 ---
 
 # TRF1 — memória de cobertura
+
+## Separado por grau — 02/12/2026
+
+- [x] Decisão do Felipe (01/12/2026): consultas sempre separadas em 1º e 2º grau, cada uma cobrada. Fontes
+  `trf1_pje_primeiro_grau` e `trf1_pje_segundo_grau`, APIs `processos-trf1-primeiro-grau` e `-segundo-grau`, na
+  tela, na busca nacional e na API. `trf1_pje_processos` / `processos-trf1` saíram do registro; a classe é apagada
+  no deploy seguinte.
+- [x] Cada fonte lê só o seu grau, por documento (com o orçamento de buscas inteiro) e por número. O recurso que
+  mantém o número é lido no monitoramento pela fonte irmã do outro grau (`acompanharOutroGrau`).
+- [x] Medido com o código da branch, CNPJ de controle: 1º grau 157 processos em 0,4 s. O 2º grau não respondeu, e o
+  código em produção também não (período pendente; GET direto ao `pje2g-consultapublica` devolveu 403). Separado, o
+  2º grau sai `retry`, sem cobrar.
+- [x] 03/12/2026: 2º grau **fora da venda** (decisão do Felipe), em `advocacia.fontes_em_manutencao`. O host segue `403` ao
+  nosso servidor (GET direto) e a consulta do provider voltou `retry`, R$ 0. Sai da vitrine, do modal de busca e da busca
+  nacional, onde o PDPJ de reserva (`pdpj_processos_trf1_g2`) cobre o grau; a API responde `602`, sem cobrar. O 1º grau segue.
+- [x] 03/12/2026, 12h: remedido pelo nosso servidor. 1º grau `200` na API; 2º grau `403` com página de desafio do Cloudflare ("Just a moment..."), na raiz e na API. Não contornar; segue em manutenção.
+- [ ] Remedir o 2º grau quando houver sinal de volta; com `200`, tirar a linha da manutenção. A saída residencial não foi testada.
+- [x] 03/12/2026: o **1º grau também estava fora** desde 30/11: o canário do 2º grau (`http_trf1_2g`, 403) cobria as duas
+  fontes por grau. Cada alvo passa a cobrir só o seu grau (`slugs`), e a `PortaDeVenda` devolve a fonte derrubada por um
+  alvo que deixou de cobri-la no VIVO de quem a cobre. O 1º grau volta sozinho na primeira rodada verde depois do deploy.
 
 ## A SPA consome uma API JSON pública, sem captcha — 13/11/2026
 

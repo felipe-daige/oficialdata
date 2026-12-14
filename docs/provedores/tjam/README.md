@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-18
+atualizado: 2026-12-02
 owner: OficialData
 tags: [judicial, tribunal, tjam]
 ---
@@ -49,7 +49,7 @@ com o movimento **"Processo transferido para o PROJUDI"**; o auto administrativo
 2º — **o limite não é de pessoa física, é do acervo migrado, e vale igual para PJ.**
 
 A origem não era o eixo certo: por número o portal abre auto migrado, por documento não. A nota
-âmbar "Base parcial do tribunal" continua correta no card; o que muda é a explicação do limite.
+âmbar "Base parcial" (era "Base parcial do tribunal" até 06/12/2026, encurtado para caber no card) continua correta no card; o que muda é a explicação do limite.
 
 🟢 **Fechado pelo lado CNPJ e pelo lado "existe outra base?" em 07/11/2026, R$ 0,00.** Três
 medições: (1) dos **15 cadernos** varridos em `consultasaj.tjam.jus.br` só `cpopg` e `cposgcr`
@@ -154,6 +154,7 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 
 ## Log
 
+- 2026-12-02 — PDPJ vendido por grau na tela: `pdpj_processos_tjam_g1` e `_g2` (a origem não filtra grau; a relação é varrida até 2.000 e ficam os do grau). A combinada `pdpj_processos_tjam` saiu da vitrine e segue na busca nacional, numa chamada. [CNJ](../cnj/README.md#2026-12-02--pdpj-vendido-por-grau-na-vitrine).
 - 2026-11-16 — Ambiente gráfico conferido no container de execução; GPU não exposta e SwiftShader forçado. Validação em máquina com GPU pendente, sem nova consulta externa.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 

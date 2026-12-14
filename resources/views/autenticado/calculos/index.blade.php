@@ -33,12 +33,6 @@
     // vazia (ou quase) não pode depender de o usuário descobrir que o botão da faixa abre um seletor.
     $calculadoras = [
         [
-            'rotulo' => 'Simulador de regimes tributários',
-            'nota' => 'Compare Simples, presumido e real em uma simulação anual.',
-            'href' => '/app/calculos/regimes-tributarios',
-            'icone' => '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2m4 0h2M8 15h2m4 0h2"/>',
-        ],
-        [
             'rotulo' => 'Cumprimento de sentença',
             'nota' => 'Condenação com correção, juros, multa e honorários do art. 523.',
             'href' => '/app/atualizacao-judicial/novo?fluxo=sentenca',
@@ -124,7 +118,7 @@
             <div class="min-w-0">
                 <h1 class="text-xl sm:text-2xl font-bold text-white">Cálculos</h1>
                 <p class="text-sm mt-0.5" style="color: #bfd4ec">
-                    Cálculos judiciais com memória e exportação. Simulação de regimes tributários para comparar cenários.
+                    Cálculos judiciais com memória e exportação.
                 </p>
             </div>
             {{-- O modal continua sendo a porta a partir de qualquer ponto da tela (e do Ctrl+K).
@@ -214,7 +208,7 @@
                         {{ $tipo === null ? 'Nenhum cálculo salvo ainda.' : 'Nenhum cálculo deste tipo.' }}
                     </p>
                     <p class="text-sm text-gray-500 mt-1 max-w-md mx-auto">
-                        Cálculos judiciais aparecem aqui automaticamente, desde o rascunho. A simulação de regimes tributários fica apenas na tela da calculadora.
+                        Cálculos judiciais aparecem aqui automaticamente, desde o rascunho.
                     </p>
                 @endif
             </div>

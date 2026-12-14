@@ -62,12 +62,22 @@ class ReconciliacaoRelatorioImovel
         });
     }
 
+    /** Lotes que pediram a matrícula: a do imóvel no R2, a do imóvel do fiador no R4. */
+    private function lotesCartorio(RelatorioPedido $pedido): ?array
+    {
+        return match ($pedido->tipo) {
+            'imovel' => $pedido->lotesDa(RelatorioPedido::ETAPA_IDENTIFICACAO),
+            'inquilino' => $pedido->lotesDa(ExecutarFiadorLocacao::LOTES_MATRICULA),
+            default => null,
+        };
+    }
+
     public function documento(RelatorioPedido $pedido): ?array
     {
-        if ($pedido->tipo !== 'imovel') {
+        if (($lotes = $this->lotesCartorio($pedido)) === null) {
             return null;
         }
-        $resultados = ConsultaResultado::whereIn('consulta_lote_id', $pedido->lotesDa(RelatorioPedido::ETAPA_IDENTIFICACAO))
+        $resultados = ConsultaResultado::whereIn('consulta_lote_id', $lotes)
             ->whereHas('lote', fn ($q) => $q->where('user_id', $pedido->user_id))->latest('id')->get();
         foreach ($resultados as $resultado) {
             $doc = LeituraMatriculaService::documentoDoResultado($resultado);
@@ -87,7 +97,8 @@ class ReconciliacaoRelatorioImovel
         return DB::transaction(function () use ($pedido) {
             $linha = RelatorioPedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
             $comp = (array) $linha->composicao;
-            if ($linha->tipo === 'imovel' && $linha->estornado_em !== null && isset($comp['estorno_reconciliacao'])
+            $cartorio = in_array($linha->tipo, ['imovel', 'inquilino'], true);
+            if ($cartorio && $linha->estornado_em !== null && isset($comp['estorno_reconciliacao'])
                 && ! isset($comp['documento_tardio']) && ($doc = $this->documento($linha)) !== null) {
                 $comp['documento_tardio'] = $doc;
                 $comp['cartorio_reconciliacao'] = 'documento_apos_estorno';
@@ -96,7 +107,7 @@ class ReconciliacaoRelatorioImovel
 
                 return 'documento_apos_estorno';
             }
-            if ($linha->tipo !== 'imovel' || ! isset($comp['estorno_reconciliacao'])
+            if (! $cartorio || ! isset($comp['estorno_reconciliacao'])
                 || $linha->estornado_em !== null || isset($comp['cartorio_reconciliado_em'])) {
                 return 'sem_pendencia';
             }
@@ -114,7 +125,7 @@ class ReconciliacaoRelatorioImovel
                 // Não retoma consultas de vendedores nem recobra o serviço automaticamente.
                 $comp['documento_tardio'] = $doc;
                 $comp['cartorio_reconciliacao'] = 'documento_entregue';
-                if (data_get($comp, 'preco.emolumento') !== null) {
+                if (data_get($comp, 'preco.emolumento', data_get($comp, 'preco.emolumentos')) !== null) {
                     $comp['cartorio_reconciliado_em'] = now()->toIso8601String();
                 } else {
                     $comp['cartorio_reconciliacao'] = 'intervencao';
@@ -126,7 +137,7 @@ class ReconciliacaoRelatorioImovel
 
                 return 'documento_entregue';
             }
-            $intervencao = CertidaoPedido::whereIn('consulta_lote_id', $linha->lotesDa(RelatorioPedido::ETAPA_IDENTIFICACAO))
+            $intervencao = CertidaoPedido::whereIn('consulta_lote_id', $this->lotesCartorio($linha) ?? [])
                 ->where('tipo', 'registradores_matricula')->where('estado', CertidaoPedido::FALHOU)->exists();
             $comp['cartorio_reconciliacao'] = $intervencao ? 'intervencao' : 'aguardando_evidencia';
             $linha->update(['composicao' => $comp]);

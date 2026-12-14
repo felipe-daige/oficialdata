@@ -67,7 +67,7 @@ final class CatalogoFontesPdf
         uksort($grupos, fn ($a, $b) => ($ordem[$a] ?? 99) <=> ($ordem[$b] ?? 99));
         $fontes = array_merge(...array_column(array_values($grupos), 'fontes'));
         $integracoes = array_values(array_filter($apis, fn ($api) => $api['integravel']));
-        $mt = array_values(array_filter($fontes, fn ($f) => $f['disponivel'] && ($f['chave'] === 'tjmt_processos' || str_starts_with($f['chave'], 'certidao_tjmt_'))));
+        $mt = array_values(array_filter($fontes, fn ($f) => $f['disponivel'] && (str_starts_with($f['chave'], 'tjmt_processos') || str_starts_with($f['chave'], 'certidao_tjmt_'))));
 
         return [
             'destinatario' => $destinatario, 'data' => now()->format('d/m/Y'),

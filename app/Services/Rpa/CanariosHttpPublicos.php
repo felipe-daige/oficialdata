@@ -16,6 +16,21 @@ class CanariosHttpPublicos
 {
     public const INTERVALO_MINUTOS = 360;
 
+    /** Reteste de alvo em falha. */
+    public const RETESTE_MINUTOS = 10;
+
+    /**
+     * Reteste do DataJud: a API do CNJ responde 429 por fila cheia (docs/provedores/cnj/README.md). Com
+     * dezenas de índices fora, insistir de 10 em 10 min eram 2 a 3 mil chamadas por dia (03/12/2026).
+     */
+    public const RETESTE_DATAJUD_MINUTOS = 60;
+
+    /** Os índices do DataJud são uma origem só: avisam juntos (`JuntasSessaoVigia`). */
+    public static function ehDataJud(string $alvo): bool
+    {
+        return str_starts_with($alvo, 'http_datajud_');
+    }
+
     /** @return array<string, array<string, mixed>> contrato de cada entrada/camada, sem segredos */
     public static function catalogo(): array
     {
@@ -80,6 +95,9 @@ class CanariosHttpPublicos
         foreach ([1 => 'primeiro', 2 => 'segundo'] as $grau => $nome) {
             $alvos['http_trf1_'.$grau.'g'] = ['rotulo' => 'TRF1 · API da consulta pública '.$grau.'º grau',
                 'provider' => 'trf1_pje', 'config' => 'consultas.providers.trf1_pje.url_'.$nome.'_grau',
+                // Um host por grau: o canário de um grau só responde pela fonte dele (03/12/2026). Sem isto
+                // o 2º grau bloqueado tirou da venda o 1º, que funcionava, de 30/11 a 03/12.
+                'slugs' => ['trf1-pje/'.$nome.'-grau'],
                 'habilitado_config' => 'consultas.providers.trf1_pje.habilitado',
                 'caminho' => '/consultapublica/api/v1/processos', 'ipv4' => true, 'tipo' => 'json',
                 'query' => ['page' => 0, 'size' => 1, 'numeroProcesso' => '0000000-00.0000.4.01.0000'],

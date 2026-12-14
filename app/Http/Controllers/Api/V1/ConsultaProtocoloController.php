@@ -312,8 +312,10 @@ class ConsultaProtocoloController extends Controller
         $payload = $this->payloadDoResultado($bloco, $chaveFonte, $protocolo);
         $estadoDaFonte = strtoupper(trim((string) ($payload[$chaveFonte]['status_consulta'] ?? $payload['status_consulta'] ?? '')));
 
-        if ($estadoDaFonte === 'EM_EMISSAO') {
-            return $this->responderEmEmissao($request, $payload, $preco, $protocolo, $chaveFonte, $estornado);
+        // `ENVIANDO` (certidões por tipo, 05/12/2026): pago e a caminho do cartório, ainda sem protocolo. Em andamento,
+        // como a emissão: sem isto o bloco saía `200` de concluído, sem documento.
+        if (in_array($estadoDaFonte, ['EM_EMISSAO', 'ENVIANDO'], true)) {
+            return $this->responderEmEmissao($request, $payload, $preco, $protocolo, $chaveFonte, $estornado, $estadoDaFonte === 'ENVIANDO');
         }
 
         if ($estadoDaFonte === 'INDISPONIVEL') {
@@ -355,7 +357,7 @@ class ConsultaProtocoloController extends Controller
      *
      * @param  array<string, mixed>  $payload
      */
-    private function responderEmEmissao(Request $request, array $payload, float $preco, string $protocolo, string $chaveFonte, bool $estornado = false): JsonResponse
+    private function responderEmEmissao(Request $request, array $payload, float $preco, string $protocolo, string $chaveFonte, bool $estornado = false, bool $enviando = false): JsonResponse
     {
         $previsao = $this->texto($payload, 'previsao_entrega_em');
         // A spec CANÔNICA da chave, nunca a primeira do catálogo: dezessete endpoints por UF
@@ -365,10 +367,11 @@ class ConsultaProtocoloController extends Controller
 
         return RespostaApi::json(202, RespostaApi::envelope(
             code: 202,
-            codeMessage: 'Documento em emissão pela origem.',
+            codeMessage: $enviando ? 'Pedido sendo enviado à origem.' : 'Documento em emissão pela origem.',
             data: [array_filter([
                 'protocolo' => $protocolo,
-                'estado' => 'em_emissao',
+                'estado' => $enviando ? 'enviando' : 'em_emissao',
+                'status_consulta' => $enviando ? 'ENVIANDO' : 'EM_EMISSAO',
                 // O protocolo NA ORIGEM, que é outro número e é o que o cartório pede no balcão.
                 'numero_pedido' => $this->texto($payload, 'identificadores.numero_pedido'),
                 'previsao_entrega_em' => $previsao,

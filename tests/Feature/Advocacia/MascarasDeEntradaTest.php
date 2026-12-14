@@ -47,7 +47,9 @@ function camposDeclarados(): array
  * letra no número), então qualquer filtro mutilaria documento válido de alguém.
  */
 it('todo campo de parâmetro declara máscara, controle ou tipo — nenhum é texto livre', function () {
-    $livrePorDesenho = ['rg'];
+    // `inscricao_imobiliaria` (28/11/2026): cada prefeitura tem o seu formato e a fonte normaliza
+    // por sistema; a cidade já vem de lista, e a inscrição vai como no carnê.
+    $livrePorDesenho = ['rg', 'inscricao_imobiliaria'];
 
     foreach (camposDeclarados() as $chave => $atributos) {
         if (in_array($chave, $livrePorDesenho, true)) {

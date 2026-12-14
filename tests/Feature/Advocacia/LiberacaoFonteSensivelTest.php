@@ -7,6 +7,12 @@ use App\Services\Admin\AdminAcaoService;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Support\FonteSensivel;
 
+beforeEach(function () {
+    // Skynet e robôs prontos como em produção: o phpunit trava os dois desligados (05/12/2026).
+    ligarSkynetTeste();
+    ligarRpaTeste();
+});
+
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 /**

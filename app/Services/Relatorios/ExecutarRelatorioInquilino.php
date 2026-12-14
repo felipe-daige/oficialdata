@@ -9,6 +9,9 @@ use App\Services\Consultas\FonteRegistry;
 /**
  * Estratégia R4 depois da identificação: crédito e certidões → processos (SEMPRE, §4.3) → montagem.
  * Estado no pedido, nunca no job: cada passo se re-agenda sem segurar worker.
+ *
+ * Fiador (05/12/2026): nasce junto das certidões e corre em paralelo; a montagem espera por ele
+ * até o teto ({@see ExecutarFiadorLocacao}). Pedido sem fiador não muda.
  */
 class ExecutarRelatorioInquilino
 {
@@ -18,6 +21,7 @@ class ExecutarRelatorioInquilino
         private AlvoRelatorio $alvos,
         private LeitorResultados $leitor,
         private FonteRegistry $registry,
+        private ExecutarFiadorLocacao $fiador,
     ) {}
 
     public function executar(RelatorioPedido $pedido): void
@@ -41,6 +45,7 @@ class ExecutarRelatorioInquilino
             foreach ($comp['principal'] as $uf => $fontes) {
                 $this->lotes->abrir($pedido, $this->alvos->montar($pedido, (string) $uf), $fontes, RelatorioPedido::ETAPA_PRINCIPAL);
             }
+            $this->fiador->iniciar($pedido->refresh());
             $this->esperar($pedido);
 
             return;
@@ -74,7 +79,7 @@ class ExecutarRelatorioInquilino
             foreach ($mapa as $uf => $fontes) {
                 $this->lotes->abrir($pedido, $this->alvos->montar($pedido, (string) $uf), $fontes, RelatorioPedido::ETAPA_PROCESSOS);
             }
-            $mapa === [] ? $this->avancar($pedido, RelatorioPedido::ETAPA_MONTAGEM) : $this->esperar($pedido);
+            $mapa === [] ? $this->paraMontagem($pedido) : $this->esperar($pedido);
 
             return;
         }
@@ -96,6 +101,17 @@ class ExecutarRelatorioInquilino
             }
         }
         if (! $this->lotes->fechados($pedido->lotesDa('expansao'))) {
+            $this->esperar($pedido);
+
+            return;
+        }
+        $this->paraMontagem($pedido);
+    }
+
+    /** A montagem espera o fiador (estado final e pessoa pronta, ou o teto). */
+    private function paraMontagem(RelatorioPedido $pedido): void
+    {
+        if (! $this->fiador->avancar($pedido)) {
             $this->esperar($pedido);
 
             return;

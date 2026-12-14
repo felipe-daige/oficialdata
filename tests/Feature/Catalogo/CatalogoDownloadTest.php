@@ -154,5 +154,5 @@ it('mantém busca, catálogo e filtros com a mesma altura', function () {
     // ela. Trocar de volta para `items-center` fica vermelho aqui.
     // Só a asserção positiva: `items-center` aparece em dezenas de outros blocos da mesma página,
     // e proibi-lo globalmente quebraria por causa de marcação que não tem nada a ver com esta linha.
-    expect($html)->toContain('<div class="flex items-stretch gap-2">');
+    expect($html)->toContain('<div class="catalogo-busca-acoes flex items-stretch gap-2">');
 });

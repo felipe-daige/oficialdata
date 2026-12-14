@@ -117,6 +117,8 @@ it('chave sem fonte registrada não ganha origem', function () {
 });
 
 it('o card de fornecedor externo leva o selo no topo e o MESMO texto no rodapé', function () {
+    // PGFN pela base própria dos dados abertos, como em produção; o phpunit força a revenda.
+    config(['consultas.pgfn_devedores_provider' => 'pgfn_dados_abertos']);
     $html = $this->actingAs(User::factory()->create())->get('/app/consultas')->assertOk()->getContent();
 
     $card = function (string $chave) use ($html): string {

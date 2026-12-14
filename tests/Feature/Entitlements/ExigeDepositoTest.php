@@ -192,5 +192,8 @@ it('a lista de produção mora no nível raiz de config/advocacia.php', function
     $config = require config_path('advocacia.php');
 
     expect($config['fontes_exigem_deposito'] ?? null)
-        ->toBe(['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial', 'registradores_pesquisa_qualificada']);
+        ->toBe(['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial', 'registradores_pesquisa_qualificada',
+            'registradores_certidao_onus', 'registradores_certidao_vintenaria', 'registradores_certidao_transcricao', 'registradores_documento_arquivado',
+            'registradores_certidao_propriedade', 'registradores_certidao_pacto', 'registradores_certidao_condominio', 'registradores_certidao_livro3_garantias',
+            'registradores_certidao_livro3_auxiliar', 'registradores_certidao_situacao_juridica', 'registradores_certidao_agronegocio']);
 });

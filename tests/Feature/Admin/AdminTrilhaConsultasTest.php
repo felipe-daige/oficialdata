@@ -163,7 +163,7 @@ it('mostra a fonte, o código e o usuário dono da consulta', function () {
         ->assertSee('Trilha de consultas')
         ->assertSee('CND Federal (Receita/PGFN)')
         ->assertSee('200')
-        ->assertSee('CND Estadual: InfoSimples')
+        ->assertSee('CND Estadual')
         ->assertSee('620')
         ->assertSee(User::find($this->clienteUserId)->email);
 });
@@ -869,7 +869,7 @@ it('mostra o pedido fechado com as fontes dentro', function () {
         ->assertSee('#'.$this->loteId)
         ->assertSee('2 fontes')
         ->assertSee('CND Federal (Receita/PGFN)')
-        ->assertSee('CND Estadual: InfoSimples')
+        ->assertSee('CND Estadual')
         ->assertSee('data-aberto="0"', false);
 });
 

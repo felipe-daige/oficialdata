@@ -6,7 +6,6 @@ use App\Models\ConsultaResultado;
 use App\Models\MatriculaLeitura;
 use App\Models\RelatorioPedido;
 use App\Models\User;
-use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
 use App\Services\Relatorios\ComposicaoImovel;
@@ -27,69 +26,7 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
  * catálogo, fonte de matrícula, leitor de IA e lotes são falsos.
  */
 
-// CPF 529.982.247-25 e 111.444.777-35 e CNPJ 11.222.333/0001-81 têm DV válido.
-const R2_CPF = '52998224725';
-const R2_CPF2 = '11144477735';
-const R2_CNPJ = '11222333000181';
-
-if (! function_exists('r2Catalogo')) {
-    function r2Catalogo(?array $disponiveis = null): void
-    {
-        $disponiveis ??= ['cnd_federal', 'cndt', 'certidao_trf', 'protestos_resumo', 'pgfn_devedores', 'ceis', 'tjsp_esaj_primeiro_grau',
-            'geosampa_tombamento', 'geosampa_desapropriacao', 'geosampa_melhoramento_viario', 'geosampa_areas_contaminadas',
-            'geosampa_imovel_notificado', 'pref_sp_valor_referencia', 'pref_sp_multas_unai'];
-        $cat = Mockery::mock(App\Services\Advocacia\CatalogoFontesAvulsas::class);
-        $cat->shouldReceive('chavesDisponiveis')->andReturn($disponiveis);
-        $cat->shouldReceive('aceitaTipo')->andReturn(true);
-        $cat->shouldReceive('fonteDe')->andReturn(null);
-        app()->instance(App\Services\Advocacia\CatalogoFontesAvulsas::class, $cat);
-    }
-
-    /** Resultado com a matrícula arquivada no disco do dono (acervo). */
-    function r2Acervo(User $dono): ConsultaResultado
-    {
-        $path = "comprovantes/{$dono->id}/2026/10/Registradores Matricula 555__".uniqid().'.pdf';
-        Storage::disk('local')->put($path, '%PDF-1.4 matrícula '.uniqid());
-        $lote = ConsultaLote::create(['user_id' => $dono->id, 'status' => ConsultaLote::STATUS_FINALIZADO, 'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'r2-'.uniqid()]);
-
-        return ConsultaResultado::create([
-            'consulta_lote_id' => $lote->id,
-            'status' => ConsultaResultado::STATUS_SUCESSO,
-            'resultado_dados' => ['registradores_matricula' => ['status_consulta' => 'SUCESSO', 'comprovante_arquivo' => $path,
-                'matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS']],
-            'consultado_em' => now(),
-        ]);
-    }
-
-    function r2Leitor(string $status, ?array $leitura = null): void
-    {
-        $leitor = Mockery::mock(LeituraMatricula::class)->makePartial();
-        $leitor->shouldReceive('ler')->andReturn(['status' => $status, 'leitura' => $leitura, 'recusados' => 0,
-            'motivo' => $status === 'concluida' ? null : 'Ilegível.', 'medicao' => ['modelo' => 't', 'tokens_entrada' => 1, 'tokens_saida' => 1, 'custo_reais' => 0.01, 'segundos' => 1]]);
-        app()->instance(LeituraMatricula::class, $leitor);
-    }
-
-    /** Lotes falsos: criam o registro e não chamam o motor. */
-    function r2Lotes(): void
-    {
-        $lotes = Mockery::mock(LoteRelatorio::class);
-        $lotes->shouldReceive('abrir')->andReturnUsing(function (RelatorioPedido $pedido, array $alvo, array $fontes, string $etapa) {
-            $lote = ConsultaLote::create(['user_id' => $pedido->user_id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'r2-l-'.uniqid(), 'fontes_selecionadas' => $fontes]);
-            $l = (array) $pedido->lotes;
-            $l[$etapa][] = $lote->id;
-            $pedido->update(['lotes' => $l]);
-
-            return $lote;
-        });
-        $lotes->shouldReceive('fechados')->andReturn(true);
-        app()->instance(LoteRelatorio::class, $lotes);
-    }
-
-    function r2Dados(array $sobrepor = []): array
-    {
-        return array_replace(['vendedores' => [['documento' => R2_CPF, 'nome' => 'MARIA DA SILVA']], 'aceite' => 1], $sobrepor);
-    }
-}
+require_once __DIR__.'/../../Support/RelatorioImovelHelpers.php';
 
 beforeEach(function () {
     Storage::fake('local');
@@ -670,6 +607,20 @@ it('certidão de IPTU negativa sai do checklist e entra como anexo', function ()
         ->and(collect($dados['prefeitura'])->firstWhere('chave', 'cnd_imovel_municipal')['situacao'])->toBe('negativa')
         ->and($dados['iptu_documento']['path'] ?? null)->toBe($pdf);
 });
+
+it('o relatório pronto guarda se a certidão de IPTU veio negativa, para a tela da Ficha usar a mesma lista do PDF', function (array $bloco, bool $negativa) {
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = r2PedidoComPrefeitura($dono, ['cnd_imovel_municipal'], [
+        'cnd_imovel_municipal' => $bloco + ['municipio' => 'Belo Horizonte', 'uf' => 'MG'],
+        '_fontes_meta' => ['cnd_imovel_municipal' => ['status' => 'sucesso']],
+    ], ['iptu' => ['prefeitura' => 'mg:belo-horizonte', 'inscricao' => '122085 005 0018']]);
+    app(MontarRelatorioImovel::class)->gerar($pedido);
+
+    expect($pedido->fresh()->status)->toBe('pronto')->and($pedido->fresh()->achados['iptu_negativa'])->toBe($negativa);
+})->with([
+    'negativa' => [['status' => 'Negativa', 'emitida' => true], true],
+    'positiva' => [['status' => 'Positiva', 'emitida' => true], false],
+]);
 
 it('certidão de IPTU positiva ou inscrição não encontrada mantêm o item e pintam amarelo', function (array $bloco, string $situacao) {
     $dono = User::factory()->create(['is_admin' => true]);

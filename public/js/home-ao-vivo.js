@@ -4,139 +4,247 @@
     let dispose = () => {};
     const money = value => new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'}).format(value);
     const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function ligarAbas(abas, selecionar, on) {
+        let atual = Math.max(0, abas.findIndex(aba => aba.getAttribute('aria-selected') === 'true'));
+
+        function marcar(indice) {
+            atual = indice;
+            abas.forEach((aba, i) => {
+                aba.setAttribute('aria-selected', String(i === indice));
+                aba.tabIndex = i === indice ? 0 : -1;
+            });
+        }
+
+        function abrir(indice) {
+            marcar(indice);
+            selecionar(indice);
+        }
+
+        abas.forEach((aba, i) => {
+            on(aba, 'click', () => abrir(i));
+            on(aba, 'keydown', evento => {
+                const destino = {
+                    ArrowLeft: (i - 1 + abas.length) % abas.length,
+                    ArrowRight: (i + 1) % abas.length,
+                    Home: 0,
+                    End: abas.length - 1,
+                }[evento.key];
+                if (destino === undefined) return;
+                evento.preventDefault();
+                abrir(destino);
+                abas[destino].focus({preventScroll: true});
+            });
+        });
+
+        return {marcar, abrir, atual: () => atual};
+    }
+
     function init() {
         const home = document.querySelector('[data-home-live]');
         if (!home) { dispose(); return; }
         if (home.dataset.liveReady) return;
         dispose();
         home.dataset.liveReady = '1';
-        const controller = new AbortController(), cleanups = [];
+        const controller = new AbortController();
         const on = (el, event, fn, opts = {}) => el.addEventListener(event, fn, {...opts, signal: controller.signal});
-        dispose = () => {controller.abort(); cleanups.forEach(f => f()); delete home.dataset.liveReady;};
-        // Local journey: automatic cycle pauses while the visitor interacts.
-        // Without JavaScript, the three anchor destinations remain readable in order.
-        const demo = home.querySelector('[data-demonstracao]');
-        if (demo) {
-            const tabs = [...demo.querySelectorAll('[data-demo-aba]')];
-            const panels = [...demo.querySelectorAll('[data-demo-etapa]')];
-            const playback = demo.querySelector('[data-demo-pausar]');
-            const motion = matchMedia('(prefers-reduced-motion: reduce)');
-            const duration = 4000;
-            let selected = '1', elapsed = 0, lastTick = 0, frame = 0;
-            let visible = false, paused = false, motionOverride = false;
-            let transition;
-            demo.dataset.demoReady = '1';
-            demo.querySelector('.od-demo__abas').setAttribute('role', 'tablist');
-            const canRun = () => !paused && (!motion.matches || motionOverride)
-                && visible && !document.hidden
-                && (!demo.contains(document.activeElement) || document.activeElement === playback)
-                && !demo.querySelector('[data-busca] input').value.trim();
-            const tick = time => {
-                if (!canRun()) { syncPlayback(); return; }
-                if (lastTick) elapsed += time - lastTick;
-                lastTick = time;
-                if (elapsed >= duration) {
-                    select(tabs[(tabs.findIndex(tab => tab.dataset.demoAba === selected) + 1) % tabs.length].dataset.demoAba);
-                    return;
-                }
-                tabs.find(tab => tab.dataset.demoAba === selected).style.setProperty('--demo-progress', elapsed / duration);
-                frame = requestAnimationFrame(tick);
-            };
-            const syncPlayback = () => {
-                cancelAnimationFrame(frame);
-                frame = 0;
-                lastTick = 0;
-                const stopped = paused || (motion.matches && !motionOverride);
-                playback.hidden = false;
-                playback.setAttribute('aria-pressed', String(stopped));
-                playback.querySelector('span').textContent = stopped ? 'Reproduzir sequência' : 'Pausar sequência';
-                playback.querySelector('[data-demo-simbolo]').setAttribute('d', stopped ? 'M6 3l10 7-10 7z' : 'M5 4h3v12H5zm7 0h3v12h-3z');
-                demo.dataset.demoPlayback = canRun() ? 'playing' : 'paused';
-                if (canRun()) frame = requestAnimationFrame(tick);
-            };
-            const select = (key, focus = false, animate = true) => {
-                selected = key;
-                elapsed = 0;
-                lastTick = 0;
-                transition?.cancel();
-                tabs.forEach(tab => {
-                    const active = tab.dataset.demoAba === key;
-                    tab.style.setProperty('--demo-progress', '0');
-                    tab.setAttribute('aria-selected', String(active));
-                    tab.tabIndex = active ? 0 : -1;
-                    if (active && focus) tab.focus({preventScroll: true});
-                });
-                panels.forEach(panel => {
-                    const inactive = panel.dataset.demoEtapa !== key;
-                    panel.hidden = inactive;
-                    panel.inert = inactive;
-                    panel.setAttribute('aria-hidden', String(inactive));
-                });
-                if (animate && !motion.matches) {
-                    transition = panels.find(panel => panel.dataset.demoEtapa === key).animate(
-                        [{opacity: .5, transform: 'translateY(6px)'}, {opacity: 1, transform: 'translateY(0)'}],
-                        {duration: 280, easing: 'ease-out'}
-                    );
-                }
-                syncPlayback();
-            };
-            tabs.forEach((tab, index) => {
-                tab.setAttribute('role', 'tab');
-                tab.setAttribute('aria-controls', panels[index].id);
-                panels[index].setAttribute('role', 'tabpanel');
-                panels[index].setAttribute('aria-labelledby', tab.id);
-                panels[index].tabIndex = 0;
-                on(tab, 'click', event => { event.preventDefault(); select(tab.dataset.demoAba); });
-                on(tab, 'keydown', event => {
-                    let next;
-                    if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
-                    if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
-                    if (event.key === 'Home') next = 0;
-                    if (event.key === 'End') next = tabs.length - 1;
-                    if (next === undefined) return;
-                    event.preventDefault(); select(tabs[next].dataset.demoAba, true);
-                });
-            });
-            demo.querySelectorAll('[data-demo-proxima]').forEach(link => on(link, 'click', event => {
-                event.preventDefault(); select(link.dataset.demoProxima, true);
-            }));
-            const fromHash = () => {
-                const panel = panels.find(panel => '#' + panel.id === location.hash);
-                if (panel || location.hash === '#consultar') select(panel?.dataset.demoEtapa || '1');
-            };
-            on(playback, 'click', () => {
-                if (motion.matches && !motionOverride) { motionOverride = true; paused = false; }
-                else paused = !paused;
-                syncPlayback();
-            });
-            on(demo, 'focusin', syncPlayback);
-            on(demo, 'focusout', () => queueMicrotask(syncPlayback));
-            on(demo, 'input', syncPlayback);
-            on(document, 'visibilitychange', syncPlayback);
-            on(motion, 'change', () => { motionOverride = false; transition?.cancel(); syncPlayback(); });
-            const observer = new IntersectionObserver(([entry]) => {
-                visible = entry.isIntersecting && entry.intersectionRatio >= .15;
-                syncPlayback();
-            }, {threshold: [0, .15]});
-            observer.observe(demo.querySelector('.od-demo__jornada'));
-            cleanups.push(() => { observer.disconnect(); cancelAnimationFrame(frame); transition?.cancel(); });
-            select('1', false, false); fromHash(); on(window, 'hashchange', fromHash);
+        dispose = () => {controller.abort(); delete home.dataset.liveReady;};
+        // "Para quem": a deriva lenta das imagens só roda com a seção na tela (o CSS a deixa pausada
+        // sem [data-anima]); o observer cai junto com os listeners no dispose.
+        const publicos=home.querySelector('[data-publicos]');
+        if(publicos&&'IntersectionObserver' in window){
+            const io=new IntersectionObserver(([e])=>publicos.toggleAttribute('data-anima',e.isIntersecting));
+            io.observe(publicos);controller.signal.addEventListener('abort',()=>io.disconnect(),{once:true});
         }
+        // Perguntas frequentes (09/12/2026): altura animada ao abrir e fechar o <details>, com a
+        // resposta entrando de leve. Movimento reduzido: o abrir nativo, sem animação.
+        if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'animate' in Element.prototype){
+            home.querySelectorAll('.faq details').forEach(item=>{
+                const resumo=item.querySelector('summary'), corpo=item.querySelector('summary + *');
+                if(!resumo||!corpo)return;
+                const animar=(de,para,depois)=>{
+                    item.dataset.animando='1';
+                    const a=item.animate({height:[de+'px',para+'px']},{duration:320,easing:'cubic-bezier(.2,.7,.2,1)'});
+                    a.onfinish=a.oncancel=()=>{delete item.dataset.animando;depois();};
+                };
+                on(resumo,'click',e=>{
+                    e.preventDefault();
+                    if(item.dataset.animando)return;
+                    const de=item.offsetHeight;
+                    if(!item.open){
+                        item.open=true;
+                        animar(de,item.offsetHeight,()=>{});
+                        corpo.animate([{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:280,delay:60,easing:'ease-out',fill:'backwards'});
+                    }else{
+                        animar(de,resumo.offsetHeight+(item.offsetHeight-item.clientHeight),()=>{item.open=false;});
+                    }
+                });
+            });
+        }
+        // "O que você descobre" (09/12/2026): seletor no estilo stories. Passa sozinho a cada 5 s
+        // enquanto as abas estão na tela e ninguém tocou numa aba; com movimento reduzido, não gira.
+        const descobre=home.querySelector('[data-descobre]');
+        if(descobre){
+            const abas=[...descobre.querySelectorAll('[data-descobre-aba]')], paineis=[...descobre.querySelectorAll('[data-descobre-painel]')];
+            const reduz=window.matchMedia('(prefers-reduced-motion: reduce)');
+            let atual=0, tocou=false, abasVisiveis=false, timer=null;
+            const mostrar=(i,foco)=>{
+                atual=i;
+                abas.forEach((a,k)=>{a.setAttribute('aria-selected',String(k===i));a.tabIndex=k===i?0:-1;a.classList.remove('is-girando');});
+                paineis.forEach((p,k)=>{p.toggleAttribute('data-inativo',k!==i);p.inert=k!==i;});
+                if(timer!==null){void abas[i].offsetWidth;abas[i].classList.add('is-girando');}
+                if(foco)abas[i].focus();
+            };
+            const girar=()=>{
+                clearInterval(timer);
+                timer=null;
+                if(abasVisiveis&&!tocou&&!reduz.matches){
+                    timer=setInterval(()=>mostrar((atual+1)%abas.length),5000);
+                }
+                mostrar(atual);
+            };
+            const parar=()=>{tocou=true;girar();};
+            abas.forEach((a,i)=>{
+                on(a,'click',()=>{parar();mostrar(i);});
+                on(a,'keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1,Home:-atual,End:abas.length-1-atual}[e.key];if(d!==undefined){e.preventDefault();parar();mostrar((atual+d+abas.length)%abas.length,true);}});
+            });
+            const porHash=()=>{const i=paineis.findIndex(p=>'#'+p.id===location.hash);if(i>=0){parar();mostrar(i);requestAnimationFrame(()=>descobre.scrollIntoView({block:'start'}));}};
+            on(window,'hashchange',porHash);
+            descobre.setAttribute('data-pronto','');
+            mostrar(0);porHash();
+            if('IntersectionObserver' in window){
+                const io=new IntersectionObserver(([e])=>{
+                    abasVisiveis=e.intersectionRatio>=.6;
+                    girar();
+                },{threshold:.6});
+                io.observe(descobre.querySelector('.descobre__abas'));
+                on(reduz,'change',girar);
+                controller.signal.addEventListener('abort',()=>{io.disconnect();clearInterval(timer);},{once:true});
+            }
+        }
+        const comoFunciona = home.querySelector('[data-como-funciona]');
+        if (comoFunciona && 'IntersectionObserver' in window) {
+            const lista = comoFunciona.querySelector('ol');
+            const telas = [...lista.querySelectorAll('[data-tela]')];
+            const abas = [...comoFunciona.querySelectorAll('[role="tab"]')];
+            const celular = window.matchMedia('(max-width: 699px)');
+            const reduz = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const seletor = ligarAbas(abas, indice => {
+                atualizarPaineis(indice);
+                telas[indice].scrollIntoView({inline: 'start', block: 'nearest', behavior: reduz.matches ? 'auto' : 'smooth'});
+            }, on);
+
+            function atualizarPaineis(indice) {
+                telas.forEach((tela, i) => {
+                    if (celular.matches) {
+                        tela.setAttribute('role', 'tabpanel');
+                        tela.setAttribute('aria-labelledby', abas[i].id);
+                        tela.setAttribute('aria-hidden', String(i !== indice));
+                    } else {
+                        tela.removeAttribute('role');
+                        tela.removeAttribute('aria-labelledby');
+                        tela.removeAttribute('aria-hidden');
+                    }
+                });
+            }
+
+            const observer = new IntersectionObserver(entradas => {
+                if (!celular.matches) return;
+                const visivel = entradas.find(entrada => entrada.intersectionRatio >= .6);
+                if (!visivel) return;
+                const indice = telas.indexOf(visivel.target);
+                seletor.marcar(indice);
+                atualizarPaineis(indice);
+            }, {root: lista, threshold: .6});
+            telas.forEach(tela => observer.observe(tela));
+            on(comoFunciona.querySelector('.como-funciona__proximo'), 'click', () => seletor.abrir((seletor.atual() + 1) % telas.length));
+            on(celular, 'change', () => atualizarPaineis(seletor.atual()));
+            controller.signal.addEventListener('abort', () => {
+                observer.disconnect();
+                comoFunciona.removeAttribute('data-pronto');
+            }, {once: true});
+            comoFunciona.setAttribute('data-pronto', '');
+            atualizarPaineis(seletor.atual());
+        }
+
+        const planos = home.querySelector('[data-home-planos]');
+        const abasPlanos = planos ? [...planos.querySelectorAll('[data-planos-seletor] [role="tab"]')] : [];
+        if (abasPlanos.length) {
+            const paineis = abasPlanos.map(aba => document.getElementById(aba.getAttribute('aria-controls')));
+            const celular = window.matchMedia('(max-width: 699px)');
+            const seletor = ligarAbas(abasPlanos, mostrarPlano, on);
+
+            function mostrarPlano(indice) {
+                paineis.forEach((painel, i) => {
+                    painel.toggleAttribute('data-inativo', i !== indice);
+                    if (celular.matches) {
+                        painel.setAttribute('role', 'tabpanel');
+                        painel.setAttribute('aria-labelledby', abasPlanos[i].id);
+                    } else {
+                        painel.removeAttribute('role');
+                        painel.removeAttribute('aria-labelledby');
+                    }
+                });
+            }
+
+            on(celular, 'change', () => mostrarPlano(seletor.atual()));
+            controller.signal.addEventListener('abort', () => planos.removeAttribute('data-pronto'), {once: true});
+            mostrarPlano(seletor.atual());
+            planos.setAttribute('data-pronto', '');
+        }
+
+        const barraFixa = home.querySelector('[data-barra-fixa]');
+        if (barraFixa && 'IntersectionObserver' in window) {
+            const celular = window.matchMedia('(max-width: 699px)');
+            const secaoTopo = home.querySelector('#topo');
+            const fechamento = home.querySelector('[data-fechamento]');
+            const rodape = document.querySelector('footer.od-home-footer');
+            const cookies = document.getElementById('cookie-consent-banner');
+            const bloqueios = [secaoTopo, fechamento, rodape].filter(Boolean);
+            const naTela = elemento => {
+                const {top, bottom} = elemento.getBoundingClientRect();
+                return top < window.innerHeight && bottom > 0;
+            };
+
+            function atualizarBarra() {
+                const avisoFechado = !cookies || cookies.classList.contains('hidden');
+                const visivel = celular.matches && avisoFechado && !bloqueios.some(naTela);
+                barraFixa.hidden = !visivel;
+                document.documentElement.toggleAttribute('data-barra-fixa', visivel);
+            }
+
+            const observer = new IntersectionObserver(atualizarBarra);
+            bloqueios.forEach(elemento => observer.observe(elemento));
+            const avisoObserver = new MutationObserver(atualizarBarra);
+            if (cookies) avisoObserver.observe(cookies, {attributes: true, attributeFilter: ['class']});
+            on(celular, 'change', atualizarBarra);
+            controller.signal.addEventListener('abort', () => {
+                observer.disconnect();
+                avisoObserver.disconnect();
+                barraFixa.hidden = true;
+                document.documentElement.removeAttribute('data-barra-fixa');
+            }, {once: true});
+            atualizarBarra();
+        }
+
         const cat=home.querySelector('[data-cat2]'), json=home.querySelector('#catalogo-dados');
         if(cat&&json){
             const sources=JSON.parse(json.textContent), norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
             sources.forEach(f=>f.key=norm(`${f.n} ${f.o} ${f.g}`));
-            const input=cat.querySelector('input'), results=cat.querySelector('[data-cat2-res]');
+            const input=cat.querySelector('input'), results=cat.querySelector('[data-cat2-res]'), destaques=cat.querySelector('[data-cat2-destaques]');
             const search=()=>{
-                const q=norm(input.value.trim());results.hidden=q.length<2;if(q.length<2)return;
+                const q=norm(input.value.trim());results.hidden=q.length<2;destaques.hidden=!results.hidden;if(results.hidden)return;
                 const found=sources.filter(f=>q.split(/\s+/).every(t=>f.key.includes(t)));
                 results.innerHTML=found.length?`<div class="cat2__res-topo"><span><strong>${found.length}</strong> fontes encontradas</span><button type="button" class="link" data-abrir="modal-catalogo">Ver no catálogo completo</button></div>${found.slice(0,6).map(f=>`<div class="cat2__item"><strong>${escape(f.n)}</strong><small>${escape(f.o||f.g)} · ${escape(f.d)}</small><span>${f.p===0?'Grátis':(f.a?'a partir de ':'')+escape(money(f.p))}</span></div>`).join('')}`:'<p class="cat2__vazio">Nenhuma fonte com esse termo. Tente o nome do órgão ou o assunto.</p>';
             };
-            on(input,'input',search);cat.querySelectorAll('[data-termo]').forEach(b=>on(b,'click',()=>{input.value=b.dataset.termo;search();input.focus({preventScroll:true});}));
+            on(input,'input',search);
+            // "Para quem": o público sem página própria leva à busca do catálogo já filtrada. O
+            // href (#fontes-home) faz a rolagem; sem foco no campo para não abrir o teclado no celular.
+            home.querySelectorAll('[data-termo-catalogo]').forEach(l=>on(l,'click',()=>{input.value=l.dataset.termoCatalogo;search();}));
             search();
         }
-        // `document`, não `home`: a cópia do hero (partials/home/orbita) fica FORA de
-        // [data-home-live], e com escopo em `home` ela ficava sem máscara, sem selo e sem submit.
+        // Campo de busca (`partials/home/busca`): sem uso na home desde 09/12/2026, quando a faixa
+        // "Faça uma consulta agora" saiu. Fica pronto para voltar: detecta CNPJ, CPF, matrícula,
+        // processo e OAB e manda cada um ao fluxo certo. `document`, não `home`, porque já morou fora.
         document.querySelectorAll('form[data-busca]').forEach(form=>{
             const input=form.querySelector('input'), badge=form.querySelector('.search__badge'),hint=form.querySelector('.search__hint'),button=form.querySelector('button');
             const cpf=d=>{if(/^(\d)\1+$/.test(d))return false;for(let n=9;n<11;n++){let s=0;for(let i=0;i<n;i++)s+=+d[i]*(n+1-i);if((s*10%11)%10!==+d[n])return false;}return true;};

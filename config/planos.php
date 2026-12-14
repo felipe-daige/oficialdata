@@ -1,5 +1,19 @@
 <?php
 
+// Desconto por VOLUME no cartório (Felipe, 07/12/2026), no lugar do plano Integrador: taxa por ato,
+// marginal, pela posição do ato no mês da conta inteira (tela e API somadas, mês de São Paulo).
+// Padrão 1 a 10, Volume 11 a 50, Atacado 51 em diante. A Padrão É o preço cheio de hoje
+// (`onr.taxas` lê daqui: um número só). Cadeia = 1,5× o inteiro teor em cada faixa.
+// Contador: `App\Services\Consultas\VolumeMensal`. Spec: docs/superpowers/specs/2026-12-07-faixas-volume-cartorio-design.md.
+$faixasVolumeCartorio = [
+    'divisas' => ['padrao' => 10, 'volume' => 50],
+    'taxas' => [
+        'padrao' => ['pesquisa_previa_bens' => 29.90, 'registradores_matricula' => 29.90, 'registradores_certidao' => 39.90, 'registradores_cadeia_dominial' => 59.90],
+        'volume' => ['pesquisa_previa_bens' => 14.90, 'registradores_matricula' => 14.90, 'registradores_certidao' => 19.90, 'registradores_cadeia_dominial' => 29.90],
+        'atacado' => ['pesquisa_previa_bens' => 4.90, 'registradores_matricula' => 4.90, 'registradores_certidao' => 7.90, 'registradores_cadeia_dominial' => 11.90],
+    ],
+];
+
 return [
     // ONR: desconto apenas na taxa de serviço; emolumento e execução não usam cotas.
     // Reajuste de 2026-10-14 (15/20/25 → 30/30/40), ainda abaixo do varejo: pesquisa prévia R$ 99,90
@@ -14,7 +28,9 @@ return [
     // fixo; o orçamento real de Taquaritinga (R$ 153,96) + 59,90 dá R$ 213,86. Ela NÃO entra em
     // `PrecoOnr::FONTES` (textos e cotação das três seguem iguais); ver `PrecoOnr::FONTES_COM_TAXA`.
     'onr' => [
-        'taxas' => ['pesquisa_previa_bens' => 29.90, 'registradores_matricula' => 29.90, 'registradores_certidao' => 39.90, 'registradores_cadeia_dominial' => 59.90],
+        // Faixa Padrão das faixas de volume (07/12/2026): o preço cheio, na tela e na API.
+        'taxas' => $faixasVolumeCartorio['taxas']['padrao'],
+        'faixas_volume' => $faixasVolumeCartorio,
         // Taxa por degrau da escada, tela e API, SEMPRE — o cartório é extraordinário desde
         // 31/10/2026 e não gasta cota ({@see \App\Support\Planos\EscadaPlanos::cartorioNaCota}).
         // Vale o maior degrau cuja cota o plano alcança (`EscadaPlanos::degrauCartorio`). Soma-se o
@@ -30,7 +46,7 @@ return [
             'profissional' => ['pesquisa_previa_bens' => 4.0, 'registradores_matricula' => 5.0, 'registradores_certidao' => 7.0, 'registradores_cadeia_dominial' => 9.90],
             // 31/10/2026 (Felipe): o Escritório em diante passa a ter a MESMA taxa do Integrador —
             // 2/2/3 → 2,90/3,90/4,90. Os dois são o piso da escada e empatam de propósito; o que
-            // diferencia o Integrador é a mensalidade de R$ 97, a API aberta pelo plano e a
+            // diferencia o Integrador é a mensalidade de R$ 197, a API aberta pelo plano e a
             // ausência de cota. Não há crédito de volta.
             'escritorio' => ['pesquisa_previa_bens' => 2.90, 'registradores_matricula' => 3.90, 'registradores_certidao' => 4.90, 'registradores_cadeia_dominial' => 7.90],
         ],
@@ -224,11 +240,18 @@ return [
         'trf4_processos_primeiro_grau',
         'trf4_processos_segundo_grau',
         'tjsp_eproc_distribuicao',
+        'tjsp_eproc_distribuicao_primeiro_grau',
+        'tjsp_eproc_distribuicao_segundo_grau',
         'tjpr_projudi_primeiro_grau',
         'tjpr_projudi_segundo_grau',
         'tjgo_projudi_processos',
+        'tjgo_projudi_processos_primeiro_grau',
+        'tjgo_projudi_processos_segundo_grau',
         'tjmt_processos',
-        'trf1_pje_processos',
+        'tjmt_processos_primeiro_grau',
+        'tjmt_processos_segundo_grau',
+        'trf1_pje_primeiro_grau',
+        'trf1_pje_segundo_grau',
         'tjdft_pje_primeiro_grau',
         'tjdft_pje_segundo_grau',
         'sefaz_mg_protesto',
@@ -241,11 +264,13 @@ return [
         'cnd_municipal',
         // Certidão de IPTU do imóvel (29/11/2026): robôs próprios, custo de captcha até R$ 0,04.
         'cnd_imovel_municipal',
+        'situacao_fiscal_imovel',
         'crf_fgts',
         'cndt',
         'ccc_ie',
         'jucesp_nire_socio',
         'pm_sp_licenca_bombeiros',
+        'avcb_imovel',
     ],
     'custo_max_ordinaria' => 0.10,
     'reserva_ordinaria' => 0.05,
@@ -272,12 +297,44 @@ return [
         'corporativo' => ['consultas' => 320, 'partes' => 5, 'processos' => 100, 'essencial' => 1, 'completo' => 0, 'desconto' => 80],
     ],
 
+    // Cota DIÁRIA de consultas (Felipe, 08/12/2026; contrato em
+    // docs/plataforma/camada-consultas/cota-diaria.md). Os quatro planos da escada vendem "N
+    // consultas por dia" no lugar da cota mensal de `escada.*.consultas`: dentro da cota R$ 0, fora
+    // `excedente` na tela (na API vale a faixa do canal), revenda pelo preço do Gratuito (sem
+    // `margem_avulsa`) e cartório com a taxa do degrau, com atos diários sem taxa no Escritório e no
+    // Comercial. Mudar número aqui exige `db:seed --class=SubscriptionPlanSeeder --force`.
+    // Conta com acordo personalizado ou Parceiro segue a cota MENSAL que contratou.
+    'cota_diaria' => [
+        // R$ por consulta da cota além do dia, na tela. Nunca acima do preço do Gratuito da fonte.
+        'excedente' => 0.50,
+        // Pior caso (cota cheia 30 dias a R$ 0,04 + cartório a R$ 0,05 o ato) medido em 08/12/2026:
+        // lucro de R$ 29,65 · 62,65 · 157,95 · 287,15 por mês depois de 15% de impostos e taxas.
+        'escada' => [
+            'essencial' => ['consultas_dia' => 10, 'cartorio_dia' => 0],
+            'profissional' => ['consultas_dia' => 25, 'cartorio_dia' => 0],
+            'escritorio' => ['consultas_dia' => 75, 'cartorio_dia' => 3],
+            'corporativo' => ['consultas_dia' => 175, 'cartorio_dia' => 8],
+        ],
+        // Mensalidade do Comercial com a cota diária (era R$ 899): lida pelo seeder.
+        'mensal_corporativo' => 59900,
+        // Vigia `planos:vigiar-cota-diaria`: avisa (não bloqueia) a conta que passa disso no dia.
+        'alarme' => ['unidades_caras_dia' => 50, 'dias_cota_cheia' => 5],
+        // Degrau de cartório PRÓPRIO do Comercial (até aqui ele herdava o do Escritório). Fica fora de
+        // `onr.taxas_por_degrau` de propósito: lá ele valeria também com a flag desligada.
+        // `EscadaPlanos::taxasPorDegrau()` junta os dois.
+        'taxas_cartorio_corporativo' => ['pesquisa_previa_bens' => 1.90, 'registradores_matricula' => 1.90, 'registradores_certidao' => 2.90, 'registradores_cadeia_dominial' => 4.90],
+    ],
+
     // Planos INVESTIGATIVOS (2026-10-14, spec docs/superpowers/specs/2026-10-14-planos-investigativos-design.md):
     // para quem só quer CPF. Base = Gratuito + estas cotas. `localizacao` null = ilimitada, com `teto_dia`.
+    // Lógica diária (08/12/2026, fase 2 da cota diária): `localizacao_dia` zera à meia-noite de São
+    // Paulo; eram 50 e 100 por mês (`localizacao`, que segue lida para plano mensal). O Ilimitado já era
+    // diário (uso justo `teto_dia`) e não muda. Crédito segue mensal: cada consulta tem custo de
+    // provedor, a localização não (mensalidade fixa da ponte). Os códigos ficam; só o nome mudou.
     'investigativos' => [
-        'investigacao_50' => ['nome' => 'Investigação 50', 'mensal' => 4900, 'localizacao' => 50, 'teto_dia' => null, 'credito' => 3, 'assentos' => 1, 'desconto' => 15, 'ordem' => 10],
-        'investigacao_100' => ['nome' => 'Investigação 100', 'mensal' => 9900, 'localizacao' => 100, 'teto_dia' => null, 'credito' => 5, 'assentos' => 2, 'desconto' => 30, 'ordem' => 11],
-        'investigacao_ilimitado' => ['nome' => 'Investigação Ilimitado', 'mensal' => 19900, 'localizacao' => null, 'teto_dia' => 50, 'credito' => 10, 'assentos' => 3, 'desconto' => 50, 'ordem' => 12],
+        'investigacao_50' => ['nome' => 'Investigação 5', 'mensal' => 4900, 'localizacao' => null, 'localizacao_dia' => 5, 'teto_dia' => null, 'credito' => 3, 'assentos' => 1, 'desconto' => 15, 'ordem' => 10],
+        'investigacao_100' => ['nome' => 'Investigação 15', 'mensal' => 9900, 'localizacao' => null, 'localizacao_dia' => 15, 'teto_dia' => null, 'credito' => 5, 'assentos' => 2, 'desconto' => 30, 'ordem' => 11],
+        'investigacao_ilimitado' => ['nome' => 'Investigação Ilimitado', 'mensal' => 19900, 'localizacao' => null, 'localizacao_dia' => null, 'teto_dia' => 50, 'credito' => 10, 'assentos' => 3, 'desconto' => 50, 'ordem' => 12],
     ],
     // As 5 fontes Skynet: a cota de localização dos investigativos.
     'fontes_localizacao' => ['investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular'],
@@ -286,7 +343,12 @@ return [
     // Gratuito, sem cota ordinária — o que o plano vende é a TAXA de atacado do cartório, válida na
     // tela e na API, somada ao emolumento, com a execução por nossa conta.
     //
-    // Desde 31/10/2026: R$ 97/mês, sem crédito de volta. Taxas iguais às do Escritório e
+    // 🔴 FORA DA VENDA desde 07/12/2026 (Felipe): a mensalidade ficava menor que o desconto que ela
+    // liberava a partir de poucos atos. No lugar entrou o desconto por volume no mês
+    // (`onr.faixas_volume` e `api.faixas_volume`). O plano fica inativo no catálogo e esta config
+    // segue só para a assinatura existente (conta 140), até a fase 2 apagar o código.
+    //
+    // Novas assinaturas: R$ 197/mês, sem crédito de volta. Taxas iguais às do Escritório e
     // inferiores às do Profissional (4/5/7). Cartório não consome cota em nenhum dos planos.
     // O avulso da API é a âncora: desde 25/11/2026 (Felipe) é a taxa da tela do Gratuito,
     // 29,90/29,90/39,90 (`PrecoOnr::taxaAvulsaApi`; era `api.onr_taxas`, 9,90/14,90/19,90). Descontos de
@@ -294,10 +356,20 @@ return [
     // anuncia o menor, 86% (Felipe aceitou em 25/11/2026 em vez de baixar a matrícula para 3,80).
     'integradores' => [
         'integrador' => [
-            // 31/10/2026 (Felipe): R$ 129 → R$ 97 para apresentar dois dígitos frente ao Escritório
-            // de R$ 297. Sem crédito de volta; `rollover` = 0 porque não há saldo incluso.
-            'nome' => 'Integrador', 'mensal' => 9700, 'rollover' => 0, 'assentos' => 1, 'ordem' => 20,
+            // As recorrências existentes conservam o preço contratado no Asaas.
+            'nome' => 'Integrador', 'mensal' => 19700, 'rollover' => 0, 'assentos' => 1, 'ordem' => 20,
             'taxas' => ['pesquisa_previa_bens' => 2.90, 'registradores_matricula' => 3.90, 'registradores_certidao' => 4.90, 'registradores_cadeia_dominial' => 7.90],
         ],
+    ],
+
+    // Ficha do Imóvel (Felipe, 02/12/2026): a mensalidade compra crédito em reais (`credito`, maior
+    // que a mensalidade) que paga só a parte nossa dos pedidos; o cartório sai do Pix ou do saldo
+    // depositado. O desconto vale em todo pedido do assinante. Sobra de um ciclo passa para o
+    // seguinte e a de antes disso vence (rollover 1x). Valores em centavos e reais, como os outros.
+    'ficha' => [
+        'ficha_entrada' => ['nome' => 'Entrada', 'ordem' => 201, 'mensal' => 9900, 'credito' => 129, 'assentos' => 1, 'desconto' => 10],
+        'ficha_corretor' => ['nome' => 'Corretor', 'ordem' => 202, 'mensal' => 14900, 'credito' => 199, 'assentos' => 1, 'desconto' => 15],
+        'ficha_imobiliaria' => ['nome' => 'Imobiliária', 'ordem' => 203, 'mensal' => 34900, 'credito' => 499, 'assentos' => 3, 'desconto' => 20],
+        'ficha_rede' => ['nome' => 'Rede', 'ordem' => 204, 'mensal' => 79900, 'credito' => 1199, 'assentos' => 10, 'desconto' => 25],
     ],
 ];

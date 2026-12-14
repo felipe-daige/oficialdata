@@ -51,10 +51,13 @@ function ligarFontesProcessuais(): void
     config([
         'consultas.infosimples_ativo' => true,
         'consultas.providers.infosimples.token' => 'token-de-teste',
-        'advocacia.fontes_publicas_liberadas' => array_unique(array_merge(
+        // Os outros acervos do TJSP (índice da distribuição e eproc por CPF/CNPJ, 01-02/12/2026) ficam de
+        // fora: estes testes contam as chamadas do acervo principal, e a vigilância soma os outros.
+        'advocacia.fontes_publicas_liberadas' => array_values(array_diff(array_unique(array_merge(
             (array) config('advocacia.fontes_publicas_liberadas', []),
             ['tjsp_primeiro_grau', 'tjsp_segundo_grau'],
-        )),
+        )), ['tjsp_eproc_distribuicao', 'tjsp_eproc_distribuicao_primeiro_grau', 'tjsp_eproc_distribuicao_segundo_grau',
+            'tjsp_eproc_primeiro_grau', 'tjsp_eproc_segundo_grau'])),
     ]);
 }
 
@@ -1645,13 +1648,14 @@ test('fonte de duas etapas paga o CICLO medido, nunca uma etapa so', function ()
         ->toBe(App\Support\Consultas\CustoFonte::de('certidao_tjsp'))->toBe(0.28);
 });
 
-test('plano da escada paga a tabela com o desconto do degrau, nao o custo', function () {
-    // O repasse é benefício do topo. O Escritório (R$ 297) tem 50% sobre o preço do Gratuito.
+test('plano da escada paga a revenda pelo preco do Gratuito, nao o custo', function () {
+    // Cota diária (08/12/2026): fonte de revenda fora da cota sai pelo preço do Gratuito, sem o
+    // desconto do plano. O repasse continua benefício do topo.
     $user = usuarioNoPlano('escritorio');
     $catalogo = app(App\Services\Advocacia\CatalogoFontesAvulsas::class);
 
     expect($catalogo->precoDe('sintegra', [], $user->id))
-        ->toBe(round($catalogo->precoGratuitoDe('sintegra') * 0.50, 2))
+        ->toBe($catalogo->precoGratuitoDe('sintegra'))
         ->toBeGreaterThan((float) App\Support\Consultas\CustoFonte::de('sintegra'));
 });
 

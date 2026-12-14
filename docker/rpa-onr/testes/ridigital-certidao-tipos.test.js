@@ -59,11 +59,44 @@ test('PJ por nome exige o postback do tipo de pessoa antes dos campos', () => {
   assert.deepEqual(PARES['1/6'].postback, { evento: 'PorTipoPessoa$ddlTipoPessoa', campo: 'PorTipoPessoa:ddlTipoPessoa', quando: { tipo_pessoa: 'PJ' } });
 });
 
-test('só o que chegou à confirmação ao vivo em 01/12 pode ser pedido pago', () => {
+test('só o que chegou à confirmação ao vivo pode ser pedido pago', () => {
   const medidos = Object.entries(PARES).filter(([, p]) => p.medido).map(([k]) => k).sort();
-  assert.deepEqual(medidos, Object.keys(PARES).sort()); // as 20 chegaram ao preço ao vivo em 01/12
-  assert.equal(medidos.length, 20);
+  const novos = ['13/4', '13/5', '13/11', '14/6', '14/11'];
+  // 20 chegaram ao preço ao vivo em 01/12; quesitos e penhor, em 03/12 (Florianópolis e Palmas)
+  assert.deepEqual(medidos, Object.keys(PARES).sort());
+  assert.equal(medidos.length, 26); // + usucapião, com anexo de teste, em 03/12
+  assert.ok(novos.every((k) => PARES[k]?.medido === true));
   assert.ok(Object.keys(PARES).every((k) => ROTULO_TIPO[k.split('/')[0]]));
+});
+
+test('quesitos: matrícula, transcrição e registro levam as perguntas às Observações da tela', () => {
+  const q = 'Há hipoteca ou penhora vigente sobre o imóvel?';
+  assert.equal(ROTULO_TIPO[13], 'POR QUESITOS');
+  assert.deepEqual(camposDoPortal(validarAlvoTipo(alvo('13', '4', { matricula: '19.097', quesitos: q }))),
+    { hdnTags: '19097', 'PorMatriculaComComplemento:txtObservacao': q });
+  assert.deepEqual(camposDoPortal(validarAlvoTipo(alvo('13', '5', { transcricao: '1234', quesitos: q }))),
+    { 'PorTranscricaoComComplemento:txtTranscricao': '1234', 'PorTranscricaoComComplemento:txtObservacao': q });
+  assert.deepEqual(camposDoPortal(validarAlvoTipo(alvo('13', '11', { registro: '55', quesitos: q }))),
+    { 'PorRegistro:txtRegistro': '55', 'PorRegistro:txtObservacao': q });
+  assert.equal(PARES['13/4'].aceitaCnm, true);
+});
+
+test('quesitos sem pergunta, curtos demais, longos demais ou com marcação são recusados', () => {
+  assert.equal(validarAlvoTipo(alvo('13', '4', { matricula: '19097' })), null);
+  assert.equal(validarAlvoTipo(alvo('13', '4', { matricula: '19097', quesitos: 'ônus?' })), null);
+  assert.equal(validarAlvoTipo(alvo('13', '4', { matricula: '19097', quesitos: 'a'.repeat(1501) })), null);
+  assert.equal(validarAlvoTipo(alvo('13', '4', { matricula: '19097', quesitos: 'Existe <b>ônus</b> no imóvel?' })), null);
+  assert.equal(validarAlvoTipo(alvo('6', '4', { matricula: '19097', quesitos: 'Existe ônus no imóvel?' })), null);
+  const v = validarAlvoTipo(alvo('13', '4', { matricula: '19097', quesitos: '  Existe ônus?\r\nE ações reais?  ' }));
+  assert.equal(v.campos.quesitos, 'Existe ônus?\nE ações reais?');
+});
+
+test('negativa de penhor: por nome com CPF e por registro do Livro 3', () => {
+  assert.equal(ROTULO_TIPO[14], 'NEGATIVA DE PENHOR');
+  assert.deepEqual(camposDoPortal(validarAlvoTipo(alvo('14', '6', { nome: 'Fulano de Tal', documento: '529.982.247-25' }))),
+    { 'PorTipoPessoaGarantia:ddlTipoPessoa': '1', 'PorTipoPessoaGarantia:txtNome': 'FULANO DE TAL', 'PorTipoPessoaGarantia:txtCpf': '529.982.247-25' });
+  assert.equal(validarAlvoTipo(alvo('14', '6', { nome: 'Empresa', documento: '63112970000107' })), null);
+  assert.deepEqual(camposDoPortal(validarAlvoTipo(alvo('14', '11', { registro: '77' }))), { 'PorRegistro:txtRegistro': '77' });
 });
 
 test('identidade ignora máscara e muda com o que muda o pedido', () => {
@@ -404,4 +437,34 @@ test('número com letra ou barra não vira outro número; data impossível e saf
   assert.equal(validarAlvoTipo(alvo('5', '7', { registro: '1234', data_casamento: '31/02/2020' })), null);
   assert.equal(validarAlvoTipo(alvo('5', '7', { registro: '1234', data_casamento: '2015-05-20' })).campos.data_casamento, '20/05/2015');
   assert.equal(validarAlvoTipo(alvo('22', '15', { documento: '52998224725', nome: 'FULANO', produto: 'Arroz', safra: '2025/2027' })), null);
+});
+
+const anexoUsu = (sha = 'a'.repeat(64)) => ({ requerimento: { arquivo: 'anexos-onr/7/0b6f2c1e-4c3a-4f7e-9a2b-1c2d3e4f5a6b.pdf', sha256: sha } });
+
+test('usucapião: só com anexos válidos, e a identidade segue o conteúdo, não o caminho', () => {
+  assert.equal(ROTULO_TIPO[16], 'USUCAPIAO');
+  const ok = validarAlvoTipo(alvo('16', '13', { anexos: anexoUsu() }));
+  assert.ok(ok);
+  assert.deepEqual(camposDoPortal(ok), {});
+  assert.equal(validarAlvoTipo(alvo('16', '13', {})), null);
+  assert.equal(validarAlvoTipo(alvo('16', '13', { anexos: { outro: anexoUsu().requerimento } })), null);
+  assert.equal(validarAlvoTipo(alvo('16', '13', { anexos: anexoUsu(), matricula: '1' })), null);
+  assert.notEqual(identidadeTipo(ok), identidadeTipo(validarAlvoTipo(alvo('16', '13', { anexos: anexoUsu('b'.repeat(64)) }))));
+});
+
+test('preparo da usucapião envia os anexos antes e leva os ids aos campos da tela', async () => {
+  const usu = { ...alvo('16', '13', { anexos: anexoUsu() }), uf: 'SC', municipio: 'Florianópolis' };
+  const p = pagina({ url: 'https://ridigital.org.br/CertidaoDigital/Formulario.aspx', html: fixture('16-13'), campos: {}, cns: null, cartorio: '01º - FLORIANÓPOLIS' });
+  p.cookies = async () => [{ name: 'ASP.NET_SessionId', value: 'abc' }];
+  const enviados = [];
+  const r = await prepararCertidaoTipo(p, usu, { enviar: async (anexos, op) => { enviados.push({ anexos, op }); return { 'PorFinsDeUsucapiao:idRequerimento': '115440261' }; } });
+  assert.equal(r.estado, 'SUCESSO');
+  assert.equal(r.modo, 'tabelado');
+  assert.equal(r.emolumento, 105.59);
+  assert.deepEqual(Object.keys(enviados[0].anexos), ['requerimento']);
+  assert.equal(enviados[0].op.cookie, 'ASP.NET_SessionId=abc');
+  const arg = p.chamadas.evaluate.at(-1);
+  assert.deepEqual(arg.alvo.campos, { 'PorFinsDeUsucapiao:idRequerimento': '115440261' });
+  assert.equal(arg.alvo.tela, 'PorFinsDeUsucapiao');
+  assert.equal(arg.alvo.rotuloPedidoPor, 'Para Fins de Usucapião');
 });

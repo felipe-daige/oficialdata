@@ -201,12 +201,22 @@ class ReconciliacaoPesquisaPrevia
                 continue;
             }
 
-            // ⚠️ A listagem não devolve a UF do pedido campo a campo. Sem ela, o critério é o
-            // documento dentro da janela curta — deliberadamente CONSERVADOR: recusar um segundo
-            // pedido legítimo em outra UF custa uma venda; deixar passar custa o emolumento, que
-            // não volta. Quem quiser a outra UF hoje reconsulta depois da janela, e a mensagem diz
-            // isso em vez de sumir com o card.
-            return $this->resumo($linha) + ['protocolo' => $this->texto($linha['protocolo'] ?? null)];
+            $protocolo = $this->texto($linha['protocolo'] ?? null);
+
+            // ⚠️ A listagem não devolve a UF do pedido. Quando o protocolo é NOSSO, a UF está na
+            // nossa linha, e pedido de outra UF não é duplicata: é a busca em vários estados.
+            // 🔴 Até 07/12/2026 o critério era só o documento, e a 1ª UF de um CNPJ barrava todas
+            // as outras por 5 dias (Caio, lotes 1262-1264; Marvin, pedidos 44-50).
+            // Protocolo que não é nosso segue CONSERVADOR: é o caso caro que a trava existe para
+            // pegar (linha sumida, pedido por outro caminho), e a UF dele é desconhecida.
+            $ufNossa = $protocolo === null ? null
+                : PesquisaPreviaPedido::where('protocolo', $protocolo)->value('uf');
+
+            if ($ufNossa !== null && strtoupper((string) $ufNossa) !== $uf) {
+                continue;
+            }
+
+            return $this->resumo($linha) + ['protocolo' => $protocolo];
         }
 
         return null;

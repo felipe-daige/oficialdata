@@ -129,12 +129,14 @@ test('o 0% de margem ONR fica exclusivo do topo (D6)', function () {
     expect($onr)->toBe([25, 25, 15, 10, 5, 0]);
 });
 
-test('fontes_inclusas desceu para o 1.200 e o topo nao a declara', function () {
+test('a escada de ordinárias zera fontes_inclusas e a lista antiga mora no legado dos acordos', function () {
     $mil200 = SubscriptionPlan::where('codigo', 'corporativo')->firstOrFail();
     $topo = SubscriptionPlan::where('codigo', 'enterprise')->firstOrFail();
 
-    expect($mil200->capability('fontes_inclusas'))->toContain('participacao_societaria')
-        ->and($mil200->capability('fontes_inclusas'))->toContain('cnd_federal')
+    // Desde a escada de 09-12/10/2026 a gratuidade do plano é a cota de ordinárias, não lista de
+    // fontes (`EscadaPlanos::capabilities`); a lista antiga só vale para acordo legado.
+    expect($mil200->capability('fontes_inclusas'))->toBe([])
+        ->and(config('planos.legado_acordos.fontes_inclusas'))->toContain('participacao_societaria', 'cnd_federal')
         // 🔴 O topo não declara a capability: a gratuidade dele vem da CORTESIA, não de lista.
         // `fontesInclusas()` exige custo ZERO, e fonte InfoSimples custa mais — listá-las seria
         // código morto aparentando entregar a gratuidade.

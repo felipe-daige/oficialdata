@@ -27,6 +27,11 @@ it('certidão sem campo tipo deriva status de conseguiu_emitir (CNDT/Estadual)',
 
 it('CND Estadual: cobertura por UF (aplicavelPara) + INDISPONIVEL fora da cobertura', function () {
     config()->set('consultas.cnd_estadual.ufs_cobertas', ['SP', 'RJ']);
+    // Este teste mede só a COBERTURA: SP também exige login gov.br e só atende em dia útil, das
+    // 6h às 21h. Credencial falsa e uma terça às 10h tiram os dois gates do caminho.
+    config()->set('consultas.govbr.login_cpf', '00000000191');
+    config()->set('consultas.govbr.login_senha', 'teste');
+    $this->travelTo(\Carbon\Carbon::parse('2026-12-01 10:00', 'America/Sao_Paulo'));
     $f = new CndEstadualFonte;
 
     expect($f->aplicavelPara(['uf' => 'SP']))->toBeTrue();

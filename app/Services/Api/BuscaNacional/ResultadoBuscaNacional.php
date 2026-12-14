@@ -5,6 +5,7 @@ namespace App\Services\Api\BuscaNacional;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Services\Consultas\Fontes\Advocacia\CeatDigitalTrtDiretaFonte;
+use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use App\Support\Documento;
 use App\Support\Monitoramento\TribunalCnj;
 use App\Support\Uf;
@@ -147,6 +148,26 @@ class ResultadoBuscaNacional
                 $naoListados[$t['fonte']] = $faltam;
             }
         }
+        // PDPJ ao lado da própria (TJMG): a base nacional conta de novo o que a própria já contou. Só soma o
+        // que passar dos listados do tribunal e do não listado das outras fontes dele.
+        foreach ($pesquisas as $t) {
+            if (! isset($naoListados[$t['fonte']]) || ! $this->pdpjAoLado((string) $t['fonte'])) {
+                continue;
+            }
+            $sigla = (string) ($t['tribunal'] ?? $t['fonte']);
+            $jaContados = count(array_filter($processos, fn (array $p): bool => $p['sigla'] === $sigla));
+            foreach ($pesquisas as $outra) {
+                if ($outra['fonte'] !== $t['fonte'] && (string) ($outra['tribunal'] ?? $outra['fonte']) === $sigla) {
+                    $jaContados += $naoListados[$outra['fonte']] ?? 0;
+                }
+            }
+            $faltam = (int) $t['total_registros'] - $jaContados;
+            if ($faltam > 0) {
+                $naoListados[$t['fonte']] = $faltam;
+            } else {
+                unset($naoListados[$t['fonte']]);
+            }
+        }
         // O STJ lista o processo do TJ com a classe e o gabinete DELE: só vale sem o detalhe da origem, e dito.
         foreach ($deOutro as [$chave, $sigla, $r]) {
             if ($processos[$chave]['classe'] === null && $processos[$chave]['orgao'] === null) {
@@ -159,6 +180,14 @@ class ResultadoBuscaNacional
         }
 
         return [$processos, $naoListados];
+    }
+
+    private function pdpjAoLado(string $chave): bool
+    {
+        return in_array($chave, array_map(
+            fn (string $s): string => PdpjProcessosFonte::PREFIXO.$s,
+            (array) config('advocacia.pdpj_ao_lado_da_propria', []),
+        ), true);
     }
 
     /**

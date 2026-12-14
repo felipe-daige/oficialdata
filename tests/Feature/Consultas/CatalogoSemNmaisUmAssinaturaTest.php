@@ -30,6 +30,9 @@ function consultasDeAssinatura(callable $acao): int
 it('🔴 o catálogo inteiro resolve a assinatura do comprador poucas vezes, não uma por fonte', function () {
     $user = usuarioNoPlano('profissional');
     app()->forgetScopedInstances();
+    // A tela que lista o catálogo é `GET /app/consultas`, que reaproveita conta e plano por request
+    // (`LeituraProcessos`, 03/12/2026). Fora dela (POST de orçamento) a leitura é refeita de propósito.
+    app()->instance('request', Illuminate\Http\Request::create('/app/consultas', 'GET'));
 
     $n = consultasDeAssinatura(fn () => app(CatalogoFontesAvulsas::class)->grupos(null, $user->id));
 
@@ -60,4 +63,17 @@ it('o memo vale só dentro do request ou do job: assinatura que muda é lida de 
     app()->forgetScopedInstances();
 
     expect(AcordoComercial::piso('fonte_inexistente_teste', 0.5, $user->id))->toBe(0.5);
+});
+
+it('🔴 fora da tela GET o catálogo também lê o plano poucas vezes', function () {
+    // POST de orçamento, Clara, vitrine e jobs chamam `grupos()` fora do `GET /app/consultas`, onde o
+    // memo por request não vale. Antes de `LeituraProcessos::durante()`: 35 leituras de assinatura
+    // por chamada (06/12/2026). A cobrança SEGUINTE continua relendo: o memo morre com a chamada.
+    $user = usuarioNoPlano('profissional');
+    app()->forgetScopedInstances();
+    app()->instance('request', Illuminate\Http\Request::create('/app/consultas/orcamento', 'POST'));
+
+    $n = consultasDeAssinatura(fn () => app(CatalogoFontesAvulsas::class)->grupos(null, $user->id));
+
+    expect($n)->toBeLessThanOrEqual(5);
 });

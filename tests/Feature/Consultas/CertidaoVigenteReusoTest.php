@@ -151,3 +151,21 @@ it('não cruza alvo_tipo', function () {
         new CndFederalDiretaFonte, '63112970000107', $this->usuario->id, 'participante', $this->arquivador,
     ))->toBeNull();
 });
+
+/**
+ * 🔴 Guarda do caso Caio (07/12/2026): a trava da pesquisa prévia olhava só o documento e a 1ª UF
+ * barrava as outras. O reuso tem o mesmo formato (usuário + documento + tipo): para uma fonte que
+ * serve vários territórios na MESMA chave (a CND estadual unificada recebe a UF por parâmetro), ele
+ * entregaria a certidão de MG a quem pediu a de RS. Só fonte federal, sem parâmetro territorial,
+ * pode entrar no reuso; o resto é ignorado mesmo que alguém o ponha na lista.
+ */
+it('nunca reaproveita certidão de fonte que muda por território, mesmo listada', function () {
+    config()->set('consultas.reaproveitar_vigente', [
+        'cnd_estadual' => ['chaves' => ['cnd_estadual'], 'margem_dias' => 30],
+    ]);
+    certidaoNoAcervo($this->usuario->id, ['tipo' => 'cnd_estadual']);
+
+    expect((new CertidaoVigenteReuso)->bloco(
+        new \App\Services\Consultas\Fontes\CndEstadualFonte, '63112970000107', $this->usuario->id, 'participante', $this->arquivador,
+    ))->toBeNull();
+});

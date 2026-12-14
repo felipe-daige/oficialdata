@@ -3,7 +3,6 @@
 use App\Models\SubscriptionPlan;
 use App\Services\Consultas\StatusIntegracoesService;
 use App\Support\Dinheiro;
-use App\Support\Landing\ResumoFontesPublicas;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -12,34 +11,31 @@ uses(RefreshDatabase::class);
 
 beforeEach(fn () => Http::preventStrayRequests());
 
-it('apresenta a órbita com cadastro, mesa e catálogo real', function () {
+it('apresenta as seções da home de investigação na ordem', function () {
+    // Home "Investigação" (09/12/2026): topo, seis categorias, consulta, como funciona, públicos,
+    // planos, API, perguntas e fechamento. Saíram órbita, ferramentas, demonstração e catálogo aberto.
     (new SubscriptionPlanSeeder)->run();
     $html = $this->get('/')->assertOk()->getContent();
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
     $xpath = new DOMXPath($dom);
-    expect($xpath->query('//*[@data-home-orbita]//button[@data-nome]')->length)->toBe(6)
-        ->and($xpath->query('//*[@data-home-orbita]//a[@id="cta"]')->item(0)->getAttribute('href'))->toBe(route('signup'))
-        ->and($xpath->query('//*[@data-home-orbita]//*[@id="pausar"]')->length)->toBe(0)
-        ->and($xpath->query('//section[@id="duvidas"]//details')->length)->toBe(5)
-        ->and($xpath->query('//*[@data-demo-aba]')->length)->toBe(3)
-        ->and($xpath->query('//*[@data-demo-etapa]')->length)->toBe(3)
-        ->and($xpath->query('//*[@data-demo-panel]')->length)->toBe(0)
-        ->and($xpath->query('//form[@method="GET"]//input[@name="cnpj"]')->length)->toBe(1);
-    $catalogo = array_column(ResumoFontesPublicas::catalogoPublico(), null, 'chave');
-    expect($html)->toContain('id="consultar"', 'id="modal-catalogo"', 'mesa-analise-', 'comprovante')
-        ->toContain('Sua próxima análise', 'começa aqui.', 'Consultas pagas têm preço informado antes da contratação.')
-        ->not->toContain('Conceito visual', 'data-live-achados', 'home-ao-vivo-motion')
-        ->and($xpath->query('//*[@class="who__item"]/h3')->item(0)->textContent)->toBe('Advocacia')
-        ->and($xpath->query('//*[@class="who__item"]/h3')->item(1)->textContent)->toBe('Imobiliárias')
-        ->and($xpath->query('//*[@class="who__item"]/h3')->item(2)->textContent)->toBe('Contabilidade');
-    $dados = json_decode($xpath->query('//*[@id="catalogo-dados"]')->item(0)->textContent, true);
-    expect($dados)->toHaveCount(count($catalogo));
-    foreach (['consultas', 'investigacao', 'monitoramento', 'calculadoras', 'relatorios', 'escritorio', 'fiscal'] as $ferramenta) {
-        expect($html)->toContain(route('solucoes.ferramenta', ['ferramenta' => $ferramenta]));
+
+    $titulos = [];
+    foreach ($xpath->query('//*[@data-home-live]/section') as $secao) {
+        $titulo = $xpath->query('.//h1|.//h2', $secao)->item(0);
+        $titulos[] = trim(preg_replace('/\s+/u', ' ', $titulo->textContent));
     }
-    expect($xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " od-fecho ")]//a')->length)->toBe(1)
-        ->and($xpath->query('//*[@data-demo-etapa="1"]//form')->length)->toBe(1);
+    expect($titulos)->toBe([
+        'Investigue antes de decidir.',
+        'O que você descobre',
+        'Do documento ao comprovante.',
+        'Comece grátis. Assine quando consultar todo dia.',
+        'Leve as consultas para o seu sistema.',
+        'Perguntas frequentes',
+        'Comece pela primeira consulta.',
+    ]);
+    expect($html)->toContain('id="modal-catalogo"')
+        ->not->toContain('data-home-orbita', 'id="ferramentas"', 'id="demo-consultar"', 'id="catalogo-dados"', 'data-planos-abas');
 });
 
 it('publica nome, preço, cota e destino do plano do banco', function () {
@@ -50,7 +46,7 @@ it('publica nome, preço, cota e destino do plano do banco', function () {
         'capabilities' => ['consultas_inclusas_mes' => 31],
     ]);
     $this->get('/')->assertOk()->assertSee('Plano de teste')->assertSee(Dinheiro::brl(123.45), false)
-        ->assertSee('data-cota-mensal="31"', false)
+        ->assertSee('<strong>31</strong><span>/mês</span>', false)
         ->assertSee(route('signup', ['plano' => 'profissional']), false);
 });
 

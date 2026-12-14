@@ -67,7 +67,7 @@
                 <h2 class="bnp-h2">Por estado</h2>
                 <button type="button" class="bnr-botao" data-bnr-limpar hidden>Ver todos</button>
             </div>
-            <svg class="bnr-brasil" viewBox="0 0 {{ $desenho['largura'] }} {{ $desenho['altura'] }}" role="group" aria-label="Mapa do Brasil com o total de processos por estado">
+            <svg class="bnr-brasil" width="{{ $desenho['largura'] }}" height="{{ $desenho['altura'] }}" viewBox="0 0 {{ $desenho['largura'] }} {{ $desenho['altura'] }}" role="group" aria-label="Mapa do Brasil com o total de processos por estado">
                 @foreach ($desenho['ufs'] as $uf => $e)
                     <path d="{{ $e['d'] }}" data-tom="{{ MapaBrasil::tom($r['ufs'][$uf]['n'], $maior) }}" data-bnr-uf="{{ $uf }}" role="button" tabindex="0" aria-pressed="false" aria-label="{{ $rotuloUf($uf, $r['ufs'][$uf]) }}"></path>
                 @endforeach

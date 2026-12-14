@@ -6,7 +6,6 @@
     $badgeOrigem = [
         'upload' => ['Upload', '#1e4679'],
         'comprovante' => ['Sistema', '#047857'],
-        'importacao' => ['Importação', '#7c3aed'],
         'relatorio' => ['Relatório', '#1e4679'],
     ];
 @endphp
@@ -60,7 +59,7 @@
                             @if($quotaIlimitada)
                                 Seu plano não possui limite de armazenamento.
                             @else
-                                {{ $resumoArquivos['disponivel_formatado'] }} disponíveis para novos uploads e importações.
+                                {{ $resumoArquivos['disponivel_formatado'] }} disponíveis para novos uploads.
                             @endif
                         </p>
                     </div>
@@ -99,7 +98,7 @@
                 @endunless
             </div>
 
-            <div class="grid grid-cols-4 border-t border-gray-200 divide-x divide-gray-200">
+            <div class="grid grid-cols-3 border-t border-gray-200 divide-x divide-gray-200">
                 <div class="px-3 py-3 sm:px-5">
                     <p class="text-sm text-gray-500">Total</p>
                     <p class="text-base font-bold text-gray-900 mt-0.5">{{ number_format($resumoArquivos['total_arquivos'], 0, ',', '.') }}</p>
@@ -111,10 +110,6 @@
                 <div class="px-3 py-3 sm:px-5">
                     <p class="text-sm text-gray-500">Comprovantes</p>
                     <p class="text-base font-bold text-gray-900 mt-0.5">{{ number_format($resumoArquivos['total_comprovantes'], 0, ',', '.') }}</p>
-                </div>
-                <div class="px-3 py-3 sm:px-5">
-                    <p class="text-sm text-gray-500">Importados</p>
-                    <p class="text-base font-bold text-gray-900 mt-0.5">{{ number_format($resumoArquivos['total_importados'] ?? 0, 0, ',', '.') }}</p>
                 </div>
             </div>
         </div>
@@ -155,7 +150,6 @@
                             <option value="todos" @selected($origemArquivos === 'todos')>Todos os arquivos</option>
                             <option value="upload" @selected($origemArquivos === 'upload')>Enviados por mim</option>
                             <option value="comprovante" @selected($origemArquivos === 'comprovante')>Comprovantes</option>
-                            <option value="importacao" @selected($origemArquivos === 'importacao')>Importados (EFD/XML)</option>
                         </select>
                         <button type="submit" class="rounded px-4 py-2 text-sm font-semibold text-white" style="background-color: #374151">Filtrar</button>
                         <a href="{{ route('app.arquivos.index') }}" class="rounded border border-gray-300 px-4 py-2 text-sm text-gray-700 text-center">Limpar</a>
@@ -439,7 +433,7 @@
         </div>
 
         <div class="rounded border border-gray-300 bg-white px-4 py-3 text-sm text-gray-500 leading-relaxed">
-            <strong class="text-gray-700">O que aparece aqui?</strong> Uploads manuais, comprovantes preservados pelo sistema e os arquivos das suas importações EFD/XML, o peso de todos conta no armazenamento do plano. O SPED original das importações EFD pode ser baixado; lotes XML guardam só as notas extraídas (o arquivo bruto não é retido). Certificados digitais permanecem protegidos na área da Empresa.
+            <strong class="text-gray-700">O que aparece aqui?</strong> Uploads manuais e comprovantes preservados pelo sistema; o peso de todos conta no armazenamento do plano. Certificados digitais permanecem protegidos na área da Empresa.
         </div>
     </div>
 

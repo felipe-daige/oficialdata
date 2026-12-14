@@ -102,22 +102,33 @@ it('recusa formato desconhecido e PDF assinado sem apagar o original ou deixar t
     expect(app(MatriculaCopiaLeitura::class)->gerar($path))->toBeNull();
 });
 
-it('na interface o padrão entrega o original e a opção explícita entrega a cópia sem alterar o acervo', function () {
+/** Bytes de uma entrega em arquivo temporário (`deleteFileAfterSend` só apaga quando envia). */
+function bytesDaEntregaCopia($resposta): string
+{
+    $tmp = $resposta->baseResponse->getFile()->getPathname();
+    try {
+        return (string) file_get_contents($tmp);
+    } finally {
+        @unlink($tmp);
+    }
+}
+
+it('na interface toda entrega sai sem o requerente, e a opção explícita tira também a tarja, sem alterar o acervo', function () {
+    // Desde 30/11/2026 (PR #65) o PDF de cartório nunca sai com o requerente: o padrão deixou de
+    // ser o original e virou a cópia `copia-sem-requerente`; a tarja é opção sobre ela.
     [$owner, , , $resultado, $path] = resultadoCopiaMatricula();
     $original = Storage::disk('local')->get($path);
     $url = route('app.consulta.comprovante', [$resultado, 'registradores_matricula']);
-    $this->actingAs($owner)->get($url)->assertOk()->assertStreamedContent($original);
-    $this->get($url.'?remover_tarja_consulta=0')->assertOk()->assertStreamedContent($original);
-    $r = $this->get($url.'?remover_tarja_consulta=1')->assertOk()
-        ->assertHeader('Content-Type', 'application/pdf')->assertHeader('X-Documento-Versao', 'copia-leitura');
-    $tmp = $r->baseResponse->getFile()->getPathname();
-    try {
-        expect(file_get_contents($tmp))->not->toBe($original)
-            ->and(Storage::disk('local')->get($path))->toBe($original)
-            ->and(Storage::disk('local')->allFiles())->toHaveCount(1);
-    } finally {
-        unlink($tmp);
-    }
+    $padrao = bytesDaEntregaCopia($this->actingAs($owner)->get($url)->assertOk()
+        ->assertHeader('X-Documento-Versao', 'copia-sem-requerente'));
+    bytesDaEntregaCopia($this->get($url.'?remover_tarja_consulta=0')->assertOk()
+        ->assertHeader('X-Documento-Versao', 'copia-sem-requerente'));
+    $semTarja = bytesDaEntregaCopia($this->get($url.'?remover_tarja_consulta=1')->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf')->assertHeader('X-Documento-Versao', 'copia-sem-requerente'));
+    expect($semTarja)->not->toBe($original)
+        ->and($semTarja)->not->toBe($padrao)
+        ->and(Storage::disk('local')->get($path))->toBe($original)
+        ->and(Storage::disk('local')->allFiles())->toHaveCount(1);
     $this->actingAs(User::factory()->create())->get($url.'?remover_tarja_consulta=1')->assertNotFound();
     Http::assertNothingSent();
 });
@@ -127,10 +138,10 @@ it('a API aceita true no download e preserva autenticação, isolamento, origina
     $original = Storage::disk('local')->get($path);
     $transacoes = DB::table('credit_transactions')->count();
     $url = "/v1/consultas/{$lote->id}/documento";
-    $this->withHeader('Authorization', 'Bearer '.$token)->get($url)->assertOk()->assertStreamedContent($original);
-    $r = $this->get($url.'?remover_tarja_consulta=true')->assertOk()
-        ->assertHeader('X-Documento-Versao', 'copia-leitura');
-    unlink($r->baseResponse->getFile()->getPathname());
+    bytesDaEntregaCopia($this->withHeader('Authorization', 'Bearer '.$token)->get($url)->assertOk()
+        ->assertHeader('X-Documento-Versao', 'copia-sem-requerente'));
+    bytesDaEntregaCopia($this->get($url.'?remover_tarja_consulta=true')->assertOk()
+        ->assertHeader('X-Documento-Versao', 'copia-sem-requerente'));
     expect(Storage::disk('local')->get($path))->toBe($original)
         ->and(DB::table('credit_transactions')->count())->toBe($transacoes);
     $this->getJson($url.'?remover_tarja_consulta=banana')->assertStatus(422);
@@ -160,13 +171,13 @@ it('não trata certidão de inteiro teor nem permite usar a opção para buscar 
     Http::assertNothingSent();
 });
 
-it('a API responde erro claro para tarja desconhecida e o original continua disponível', function () {
+it('a API responde erro claro para tarja desconhecida e a entrega sem requerente continua disponível', function () {
     [, $token, $lote, , $path] = resultadoCopiaMatricula();
     Storage::disk('local')->put($path, \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>Modelo desconhecido</p>')->output());
     $url = "/v1/consultas/{$lote->id}/documento";
     $this->withHeader('Authorization', 'Bearer '.$token)->getJson($url.'?remover_tarja_consulta=1')
         ->assertStatus(422)->assertJsonPath('code_message', MatriculaCopiaLeitura::ERRO);
-    $this->get($url)->assertOk()->assertStreamedContent(Storage::disk('local')->get($path));
+    bytesDaEntregaCopia($this->get($url)->assertOk()->assertHeader('X-Documento-Versao', 'copia-sem-requerente'));
 });
 
 it('só oferece a opção na interface para o PDF local de visualização e a documenta no OpenAPI', function () {

@@ -16,10 +16,12 @@ it('sinaliza dados ausentes e inválidos sem exigir CNPJ ou OAB opcionais', func
 });
 
 it('mostra o aviso nos dois headers e permite completar os dados pelo perfil', function () {
-    $usuario = User::factory()->create(['sobrenome' => '', 'telefone' => '55199980929', 'cpf' => null]);
+    // Celular válido: sem ele a conta para antes, em `/app/verificar-contato` (`ExigeVerificacaoContato`),
+    // e o perfil nem abre. O aviso do perfil cobre o que sobra.
+    $usuario = User::factory()->create(['sobrenome' => '', 'telefone' => '11912345678', 'cpf' => null]);
     $html = $this->actingAs($usuario)->get('/app/perfil')->assertOk()->getContent();
     expect(substr_count($html, 'data-aviso-cadastro'))->toBe(2)
-        ->and($html)->toContain('Completar dados', 'Sobrenome, Telefone com DDD, CPF', 'completar=1');
+        ->and($html)->toContain('Completar dados', 'Sobrenome, CPF', 'completar=1');
 
     $this->patchJson('/app/perfil', ['name' => 'Maria', 'sobrenome' => 'Silva', 'telefone' => '11912345678', 'cpf' => '12345678909'], ['X-Requested-With' => 'XMLHttpRequest'])
         ->assertOk()->assertJsonPath('pendencias_cadastro', []);
@@ -29,8 +31,8 @@ it('mostra o aviso nos dois headers e permite completar os dados pelo perfil', f
 });
 
 it('preserva pendências após uma correção parcial e recusa telefone inválido', function () {
-    $usuario = User::factory()->create(['cpf' => null, 'telefone' => '']);
-    $this->actingAs($usuario)->patchJson('/app/perfil', ['name' => 'Maria', 'telefone' => '11912345678'], ['X-Requested-With' => 'XMLHttpRequest'])
+    $usuario = User::factory()->create(['cpf' => null, 'telefone' => '11912345678']);
+    $this->actingAs($usuario)->patchJson('/app/perfil', ['name' => 'Maria', 'telefone' => '11987654321'], ['X-Requested-With' => 'XMLHttpRequest'])
         ->assertOk()->assertJsonPath('pendencias_cadastro.cpf', 'CPF');
     $this->patchJson('/app/perfil', ['name' => 'Maria', 'telefone' => '55199980929'])
         ->assertUnprocessable()->assertJsonValidationErrors('telefone');

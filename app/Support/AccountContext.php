@@ -19,8 +19,7 @@ class AccountContext
         'painel' => ['label' => 'Dashboard', 'href' => '/app/dashboard'],
         'consultas' => ['label' => 'Consulta avulsa', 'href' => '/app/consultas'],
         'processos' => ['label' => 'Monitoramento processual', 'href' => '/app/processos'],
-        'documentos' => ['label' => 'Notas fiscais', 'href' => '/app/notas'],
-        'relatorios' => ['label' => 'BI Fiscal', 'href' => '/app/bi/dashboard'],
+        'documentos' => ['label' => 'Arquivos', 'href' => '/app/arquivos'],
         'tarefas' => ['label' => 'Tarefas e equipe', 'href' => '/app/tarefas'],
         'clientes' => ['label' => 'Clientes', 'href' => '/app/clientes'],
     ];

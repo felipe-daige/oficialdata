@@ -37,6 +37,10 @@ function corpusChamada(string $nome, array $args = []): array
 }
 
 beforeEach(function () {
+    // Skynet, robôs e revendas prontos como em produção: o phpunit os trava desligados (05/12/2026).
+    ligarSkynetTeste();
+    ligarRpaTeste();
+    ligarRevendasTeste();
     config(['cache.default' => 'array', 'services.openai.key' => 'fake-test-key',
         'services.openai.base_url' => 'https://api.openai.com/v1', 'services.openai.tentativas' => 1]);
     Http::preventStrayRequests();

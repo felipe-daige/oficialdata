@@ -53,6 +53,11 @@ class RpaPesquisaPreviaEntregarCommand extends Command
         $despachados = 0;
 
         foreach ($pares as [$pedido, $linha]) {
+            // Encerrado sem tocar o portal e já devolvido: nada mais vai chegar, nada a buscar.
+            if ($pedido->estado === PesquisaPreviaPedido::FALHA && $this->devolvida($linha)) {
+                continue;
+            }
+
             // Card já estornado: o resultado ainda é entregue se chegar, mas sem martelar a origem —
             // uma busca a cada `entrega_pos_devolucao_intervalo_minutos`, não a cada minuto.
             if ($this->devolvida($linha) && $pedido->conferido_em !== null
@@ -103,6 +108,10 @@ class RpaPesquisaPreviaEntregarCommand extends Command
         $pedidos = PesquisaPreviaPedido::query()
             ->whereKey($linhas->map(fn (ConsultaResultado $l) => (int) $l->resultado_dados['pesquisa_previa_bens']['pedido_id'])->all())
             ->whereIn('estado', [
+                // Card em acompanhamento com o pedido esperando a vez na fila da conta, ou encerrado
+                // sem ir ao portal depois disso (duplicata): a entrega devolve no prazo / na hora.
+                PesquisaPreviaPedido::ENFILEIRADO,
+                PesquisaPreviaPedido::FALHA,
                 PesquisaPreviaPedido::CRIADO,
                 PesquisaPreviaPedido::PAGO,
                 PesquisaPreviaPedido::RESPONDIDO,

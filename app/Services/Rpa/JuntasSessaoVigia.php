@@ -83,8 +83,23 @@ class JuntasSessaoVigia
     /** Keep-alive roda a cada 5 min; 20 sem relato = ele parou. */
     public const SILENCIO_MINUTOS = 20;
 
+    /**
+     * Alvos que o keep-alive deixou de manter DE PROPÓSITO (06/12/2026): JUCEES e JUCESE não estão à venda e dependem de
+     * login humano diário (decisão do Felipe: paradas até alguém querer vender); o `ccc` virou o atendente do `rpa-1`,
+     * que reabre a própria sessão e é vigiado por `ccc_atendente`. Ficam no catálogo para o histórico e saem da
+     * vigilância: o silêncio deles não é queda nem gera lembrete. JUCEMG saiu em 07/12/2026 (Felipe): sem fonte à venda,
+     * e o relogin dela gastava o teto mensal dos relogins que as fontes vendidas usam.
+     */
+    public const FORA_DA_VIGILANCIA = ['jucees', 'jucese', 'jucemg', 'ccc'];
+
     /** Falha técnica persistente pede intervenção, sem afirmar que a sessão expirou. */
     public const FALHA_MINUTOS = 20;
+
+    /** O DataJud é retestado de hora em hora: 2 h são três leituras seguidas com falha. */
+    public const FALHA_DATAJUD_MINUTOS = 120;
+
+    /** Queda do DataJud como um todo: `motivos` (motivo => quando avisou) e `alvos` que passaram por ela. */
+    private const INCIDENTE_DATAJUD = 'rpa:juntas:incidente-datajud';
 
     /** Lembrete dos canários públicos (`http_*`). */
     public const LEMBRETE_MINUTOS = 360;
@@ -227,6 +242,9 @@ class JuntasSessaoVigia
         try {
             $fontesPublicas = CanariosHttpPublicos::fontesPorAlvo(app(\App\Services\Consultas\FonteRegistry::class));
             foreach (self::catalogo() as $junta => $_) {
+                if (in_array($junta, self::FORA_DA_VIGILANCIA, true)) {
+                    continue;
+                }
                 if (str_starts_with($junta, 'http_') && (! config('rpa.canario.ativo', true) || ($fontesPublicas[$junta] ?? []) === [])) {
                     continue; // provider próprio deixou de ser selecionado; isto não é recuperação.
                 }
@@ -242,8 +260,12 @@ class JuntasSessaoVigia
                 $desde = strtotime($relato['falha_desde'] ?? $relato['em'] ?? '') ?: 0;
                 $estado = $relato['estado'] ?? 'INDEFINIDO';
                 $publico = str_starts_with($junta, 'http_');
+                $datajud = CanariosHttpPublicos::ehDataJud($junta);
                 $silencioMinutos = $publico ? CanariosHttpPublicos::INTERVALO_MINUTOS + self::SILENCIO_MINUTOS : match ($junta) {
                     'onr' => 80, // manutenção horária
+                    // Saldo lido de hora em hora (`rpa:saldo-solver`); quem acusa o processo parado é o batimento de 2 h.
+                    // Com os 20 min padrão o painel ficava em "problema" uns 40 min de cada hora (07/12/2026).
+                    'solver_2captcha' => 130,
                     'eproc_tjsp', 'eproc_tjsc', 'eproc_tjms' => 35, // manutenção a cada 20 min
                     default => self::SILENCIO_MINUTOS,
                 };
@@ -253,14 +275,15 @@ class JuntasSessaoVigia
                     $publico && $estado === 'CONFIGURACAO_INVALIDA' => 'configuracao_publica',
                     $publico && now()->timestamp - $em >= $silencioMinutos * 60 => 'silencio_canario',
                     $publico && $estado === 'INICIANDO' => null, // inscrição não é medição com falha.
-                    $publico && $estado !== 'VIVO' && now()->timestamp - $desde >= self::FALHA_MINUTOS * 60 => 'falha_publica',
+                    $publico && $estado !== 'VIVO' && now()->timestamp - $desde >= ($datajud ? self::FALHA_DATAJUD_MINUTOS : self::FALHA_MINUTOS) * 60 => 'falha_publica',
                     $estado === 'PROCESSO_PARADO' => 'processo_parado',
                     $estado === 'ACESSO_RECUSADO' => 'acesso_recusado',
                     str_starts_with($estado, 'CERTIFICADO_') => strtolower($estado),
                     now()->timestamp - $em >= $silencioMinutos * 60 => 'silencio',
                     $estado === 'CAIU' => 'caiu',
                     $estado === 'SEM_CHROME' => 'sem_chrome',
-                    $estado !== 'VIVO' && now()->timestamp - $desde >= self::FALHA_MINUTOS * 60 => 'falha_tecnica',
+                    // Público tem o próprio prazo, acima: não cai aqui antes dele.
+                    ! $publico && $estado !== 'VIVO' && now()->timestamp - $desde >= self::FALHA_MINUTOS * 60 => 'falha_tecnica',
                     default => null,
                 };
                 $sinaisVenda[$junta] = $motivo ?? ($estado !== 'VIVO' ? 'aguardando_sinal_positivo' : null);
@@ -270,13 +293,24 @@ class JuntasSessaoVigia
                 }
                 if ($motivo === null) {
                     if ($avisar && $estado === 'VIVO' && Cache::has("rpa:juntas:incidente:{$junta}")) {
-                        $avisos['recuperou'][] = $junta;
+                        if ($datajud) {
+                            $this->encerrarIncidente($junta); // o estado é do índice; o aviso é da família
+                        } else {
+                            $avisos['recuperou'][] = $junta;
+                        }
                     }
 
                     continue;
                 }
                 $problemas[$junta] = $motivo;
                 $incidente = Cache::get("rpa:juntas:incidente:{$junta}", []);
+                if ($datajud) {
+                    if ($avisar && ($incidente['motivo'] ?? null) !== $motivo) {
+                        $this->abrirIncidente($junta, $motivo, $desdes[$junta]);
+                    }
+
+                    continue;
+                }
                 if ($avisar && (($incidente['motivo'] ?? null) !== $motivo
                     || now()->timestamp - ($incidente['em'] ?? 0) >= (str_starts_with($junta, 'http_') ? self::LEMBRETE_MINUTOS : self::LEMBRETE_SESSAO_MINUTOS) * 60)) {
                     $avisos[$motivo][] = $junta;
@@ -288,29 +322,85 @@ class JuntasSessaoVigia
             foreach ($avisos as $motivo => $juntas) {
                 if ($this->avisar($juntas, $motivo)) {
                     foreach ($juntas as $junta) {
-                        $incidente = (array) Cache::get("rpa:juntas:incidente:{$junta}", []);
-                        if ($motivo === 'recuperou') {
-                            $desde = $incidente['desde'] ?? null;
-                            Cache::forever("rpa:juntas:ultima_queda:{$junta}", [
-                                'desde' => $desde,
-                                'ate' => now()->toIso8601String(),
-                                'motivo' => $incidente['motivo'] ?? 'desconhecido',
-                                'minutos' => $desde !== null ? (int) round((now()->timestamp - (strtotime($desde) ?: now()->timestamp)) / 60) : null,
-                            ]);
-                            Cache::forget("rpa:juntas:incidente:{$junta}");
-                        } else {
-                            // Troca de motivo no mesmo episódio (silêncio → processo parado) conserva o início.
-                            Cache::forever("rpa:juntas:incidente:{$junta}", ['motivo' => $motivo, 'em' => now()->timestamp,
-                                'desde' => $incidente['desde'] ?? $desdes[$junta] ?? null]);
-                        }
+                        $motivo === 'recuperou' ? $this->encerrarIncidente($junta) : $this->abrirIncidente($junta, $motivo, $desdes[$junta] ?? null);
                     }
                 }
+            }
+            if ($avisar) {
+                $this->avisarDataJud($problemas);
             }
         } finally {
             $lock?->release();
         }
 
         return $problemas;
+    }
+
+    /** Troca de motivo no mesmo episódio (silêncio → processo parado) conserva o início. */
+    private function abrirIncidente(string $alvo, string $motivo, ?string $desde): void
+    {
+        $incidente = (array) Cache::get("rpa:juntas:incidente:{$alvo}", []);
+        Cache::forever("rpa:juntas:incidente:{$alvo}", ['motivo' => $motivo, 'em' => now()->timestamp, 'desde' => $incidente['desde'] ?? $desde]);
+    }
+
+    private function encerrarIncidente(string $alvo): void
+    {
+        $incidente = (array) Cache::get("rpa:juntas:incidente:{$alvo}", []);
+        $desde = $incidente['desde'] ?? null;
+        Cache::forever("rpa:juntas:ultima_queda:{$alvo}", [
+            'desde' => $desde,
+            'ate' => now()->toIso8601String(),
+            'motivo' => $incidente['motivo'] ?? 'desconhecido',
+            'minutos' => $desde !== null ? (int) round((now()->timestamp - (strtotime($desde) ?: now()->timestamp)) / 60) : null,
+        ]);
+        Cache::forget("rpa:juntas:incidente:{$alvo}");
+    }
+
+    /**
+     * Um aviso por queda do DataJud, não por tribunal: os índices caem e voltam em horas diferentes, e
+     * cada virada era uma mensagem (140 a 180 por dia, medido no log de 13/11 a 03/12/2026). Cada índice
+     * guarda o próprio incidente para o painel. Motivo novo (chave recusada, contrato mudado) avisa na
+     * hora; o lembrete é diário; a volta só sai quando nenhum índice tem incidente aberto, e só um VIVO
+     * fecha incidente.
+     *
+     * @param  array<string, string>  $problemas  alvo => motivo
+     */
+    private function avisarDataJud(array $problemas): void
+    {
+        $porMotivo = [];
+        foreach ($problemas as $alvo => $motivo) {
+            if (CanariosHttpPublicos::ehDataJud($alvo)) {
+                $porMotivo[$motivo][] = $alvo;
+            }
+        }
+        $abertos = [];
+        foreach (array_filter(array_keys(CanariosHttpPublicos::catalogo()), CanariosHttpPublicos::ehDataJud(...)) as $alvo) {
+            if (($incidente = Cache::get("rpa:juntas:incidente:{$alvo}")) !== null) {
+                $abertos[$incidente['motivo'] ?? ''] = true;
+            }
+        }
+        $antes = (array) Cache::get(self::INCIDENTE_DATAJUD, []);
+        if ($abertos === []) {
+            if ($antes !== [] && $this->avisar($antes['alvos'], 'recuperou')) {
+                Cache::forget(self::INCIDENTE_DATAJUD);
+            }
+
+            return;
+        }
+        // Motivo que não existe mais em índice nenhum sai da conta: se voltar, avisa de novo.
+        $avisados = array_intersect_key($antes['motivos'] ?? [], $abertos);
+        $alvos = $antes['alvos'] ?? [];
+        foreach ($porMotivo as $motivo => $lista) {
+            if (now()->timestamp - ($avisados[$motivo] ?? 0) >= self::LEMBRETE_SESSAO_MINUTOS * 60 && $this->avisar($lista, $motivo)) {
+                $avisados[$motivo] = now()->timestamp;
+            }
+            $alvos = array_values(array_unique([...$alvos, ...$lista]));
+        }
+        // Sem aviso entregue não há o que encerrar: a recuperação só sai de queda que alguém soube.
+        $depois = $avisados === [] ? [] : ['motivos' => $avisados, 'alvos' => $alvos];
+        if ($depois !== $antes) {
+            $depois === [] ? Cache::forget(self::INCIDENTE_DATAJUD) : Cache::forever(self::INCIDENTE_DATAJUD, $depois);
+        }
     }
 
     /**
@@ -390,8 +480,9 @@ class JuntasSessaoVigia
         if (in_array('mte_certidao_debitos_direta', $liberadas, true)) {
             $mapa['mte_certidao_debitos'] = ['mte', 'mte_atendente'];
         }
-        // CCC não tem revenda nem caminho condicionado pela lista de fontes públicas.
-        $mapa['ccc_ie'] = ['ccc', 'ccc_atendente'];
+        // CCC não tem revenda nem caminho condicionado pela lista de fontes públicas. Só o atendente (06/12/2026): o
+        // sinal `ccc` do keep-alive não existe mais e, mudo, deixava a fonte fora com o atendente funcionando.
+        $mapa['ccc_ie'] = ['ccc_atendente'];
         foreach (['sigef_parcelas' => 'sigef', 'sigef_detalhes_parcela' => 'sigef.detalhes'] as $fonte => $cfg) {
             if (config($cfg.'.provider') === ($fonte === 'sigef_parcelas' ? 'rpa_sigef_parcelas' : 'rpa_sigef_detalhes')
                 && config($cfg.'.habilitado', false)) {

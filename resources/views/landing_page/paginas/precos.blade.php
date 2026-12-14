@@ -1,6 +1,5 @@
 @php
     $pricingData = $pricingData ?? [];
-    $clearancePricing = $clearancePricing ?? ['batch_basic' => 1.00, 'search' => 1.00, 'search_enabled' => false, 'full_enabled' => false];
     $minimumDeposit = (float) ($pricingData['minimum_deposit'] ?? 100);
 
     // Bônus de qualificação (2026-09-30): o cadastro não concede trial. Teto = formulário +
@@ -378,23 +377,9 @@
     .pricing-catalogo-link:hover { text-decoration: underline; }
 
 
-    .pricing-documents { display: grid; grid-template-columns: minmax(0,.8fr) repeat(2,minmax(0,1fr)); gap: 1rem; align-items: stretch; }
-    .pricing-documents-intro { display: flex; flex-direction: column; justify-content: space-between; border-radius: 1rem; padding: 1.5rem; color: #fff; background: #0b1424; }
-    .pricing-documents-intro p { margin-top: .8rem; font-size: 0.875rem; line-height: 1.65; color: rgba(255,255,255,.64); }
-    .pricing-document-code { margin-top: 2rem; font-family: var(--font-sans); font-size: 0.875rem; letter-spacing: .14em; text-transform: uppercase; color: #fde68a; }
-    .pricing-document-card { display: flex; flex-direction: column; border: 1px solid var(--pricing-line); border-radius: 1rem; padding: 1.45rem; background: var(--public-surface, #fff); }
-    .pricing-document-top { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
-    .pricing-document-top span:first-child { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--public-muted, #526175); }
     .pricing-availability { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .3rem .5rem; font-size: 0.875rem; font-weight: 750; text-transform: uppercase; color: var(--public-success, #047857); background: var(--public-soft, #ecfdf5); }
     .pricing-availability::before { content: ''; width: .38rem; height: .38rem; border-radius: 50%; background: currentColor; }
     .pricing-availability--limited { color: #92400e; background: var(--public-soft, #fffbeb); }
-    .pricing-document-card h3 { margin-top: 1.15rem; font-family: var(--font-sans); font-size: 1.5rem; font-weight: 650; color: var(--pricing-ink); }
-    .pricing-document-price { margin-top: .55rem; font-family: var(--font-sans); font-size: 2rem; font-weight: 650; line-height: 1; color: var(--pricing-ink); }
-    .pricing-document-price span { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 650; color: var(--public-muted, #526175); }
-    .pricing-document-card p { margin-top: .8rem; font-size: 0.875rem; line-height: 1.6; color: var(--public-muted, #526175); }
-    .pricing-document-card ul { display: grid; gap: .55rem; margin: 1rem 0 0; padding: 1rem 0 0; border-top: 1px dashed var(--public-border, #dce2ea); list-style: none; }
-    .pricing-document-card li { display: grid; grid-template-columns: auto 1fr; gap: .5rem; font-size: 0.875rem; line-height: 1.4; color: var(--public-muted, #344054); }
-    .pricing-document-card li::before { content: '✓'; color: var(--public-success, #047857); font-weight: 800; }
 
     .pricing-wallet { position: relative; background: var(--pricing-paper); }
     .pricing-wallet-grid { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr); gap: clamp(2rem, 7vw, 6rem); align-items: center; }
@@ -446,8 +431,6 @@
         .pricing-section-head { display: grid; }
         .pricing-cycle { justify-self: start; }
         .pricing-sources { grid-template-columns: 1fr; }
-        .pricing-documents { grid-template-columns: 1fr 1fr; }
-        .pricing-documents-intro { grid-column: 1 / -1; }
         .pricing-matrix-all ul { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 680px) {
@@ -489,8 +472,6 @@
         .pricing-product { min-height: auto; padding: 1.25rem; }
         .pricing-kits-grid { grid-template-columns: 1fr; }
         .pricing-product-lock { margin-top: 1rem; }
-        .pricing-documents { grid-template-columns: 1fr; }
-        .pricing-documents-intro { grid-column: auto; }
         .pricing-faq-answer { padding-left: 1.1rem; }
         .pricing-final-actions { display: grid; grid-template-columns: 1fr; }
         .pricing-final-actions > * { width: 100%; }
@@ -516,7 +497,7 @@
                 @endif
                 <p class="pricing-hero-trust">Comece grátis. Sem cartão. Cancele quando quiser, sem fidelidade no mensal.</p>
                 <p class="pricing-hero-copy">
-                    Consultas ordinárias usam a cota do plano. Após o limite, você continua pelo saldo. Extraordinárias têm cobrança à parte, com preço antes de confirmar.
+                    Cada plano tem uma cota de consultas por dia, que renova à meia-noite. Após o limite, você continua pelo saldo, com o preço antes de confirmar.
                 </p>
                 <div class="pricing-hero-actions">
                     <a href="#planos" class="btn-cta">Comparar planos <span aria-hidden="true">↓</span></a>
@@ -549,7 +530,7 @@
         <div class="pricing-shell pricing-paths-grid">
             <article class="pricing-path">
                 <span class="pricing-path-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h7"/></svg></span>
-                <div><h2>Plano para a rotina</h2><p>Monitoramento pela OAB, consultas ordinárias com certidões, monitoramento semanal de partes, usuários e armazenamento.</p></div>
+                <div><h2>Plano para a rotina</h2><p>Monitoramento pela OAB, consultas por dia com certidões, monitoramento semanal de partes, usuários e armazenamento.</p></div>
             </article>
             <article class="pricing-path">
                 <span class="pricing-path-icon"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-2.2 0-4 .9-4 2s1.8 2 4 2 4 .9 4 2-1.8 2-4 2m0-8V6m0 10v2M5 5h14v14H5z"/></svg></span>
@@ -576,7 +557,7 @@
                 </div>
             </header>
 
-            <div class="od-public-plans__intro"><span>Consultas e certidões na mesma cota</span><span>Desconto nas consultas extras</span><span>Preço antes de confirmar</span></div>
+            <div class="od-public-plans__intro"><span>Consultas e certidões na mesma cota do dia</span><span>R$ {{ number_format((float) config('planos.cota_diaria.excedente', 0.5), 2, ',', '.') }} por consulta além da cota</span><span>Preço antes de confirmar</span></div>
             <x-planos.vitrine :colunas="$matrizColunas" ciclo="publico" cta="components.planos.cta-publico" />
             <x-planos.regras-consultas :compacto="true" class="od-public-plans__rules" />
             <p class="pricing-plans-note"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.3 3.9L2.8 17a2 2 0 001.7 3h15a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><span>Partes: cliente × tribunal × grau, com verificação semanal nos destinos elegíveis. Relatórios incluídos: uma UF, sem adicionais.</span></p>
@@ -746,7 +727,7 @@
                         @if($catalogoFontes)
                             <button type="button" data-abrir="modal-catalogo" data-filtro="" class="pricing-catalogo-link">Ver o catálogo com o preço de cada fonte ({{ count($catalogoFontes) }}) →</button>
                         @else
-                            <a href="{{ route('solucoes.vertical', ['vertical' => 'advogados']) }}#fontes">Ver como funciona a seleção de fontes →</a>
+                            <a href="{{ route('publico', ['publico' => 'advocacia']) }}#catalogo">Ver como funciona a seleção de fontes →</a>
                         @endif
                     </p>
                 </article>
@@ -764,7 +745,7 @@
                         <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Preço por processo, não por verificação: a cadência não muda a conta</span></li>
                         <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Cancelamento do acompanhamento pela plataforma</span></li>
                     </ul>
-                    <p class="pricing-product-lock"><a href="{{ route('solucoes.vertical', ['vertical' => 'advogados']) }}#monitoramento">Entender o monitoramento →</a></p>
+                    <p class="pricing-product-lock"><a href="{{ route('publico', ['publico' => 'advocacia']) }}#fases">Entender o monitoramento →</a></p>
                 </article>
 
                 <article class="pricing-product pricing-product--watch">
@@ -795,7 +776,7 @@
                         <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Valor confirmado antes do protocolo</span></li>
                         <li><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3" d="M5 13l4 4L19 7"/></svg><span>Sem pedido quando não é possível cotar</span></li>
                     </ul>
-                    <p class="pricing-product-lock"><a href="{{ route('solucoes.vertical', ['vertical' => 'imobiliarias']) }}#imovel">Ver o fluxo imobiliário →</a></p>
+                    <p class="pricing-product-lock"><a href="{{ route('publico', ['publico' => 'imobiliarias']) }}#fases">Ver o fluxo imobiliário →</a></p>
                 </article>
             </div>
 
@@ -848,44 +829,6 @@
         </div>
     </section>
 
-    <section id="clearance" class="pricing-section pricing-section--soft" aria-labelledby="clearance-title">
-        <div class="pricing-shell">
-            <header class="pricing-section-head">
-                <div>
-                    <span class="pricing-kicker">04: Documentos fiscais</span>
-                    <h2 id="clearance-title" class="pricing-heading">Clearance para conferir o documento, não só o CNPJ.</h2>
-                    <p class="pricing-lead">Valide NF-e e CT-e do acervo ou consulte uma chave diretamente na SEFAZ. Mesma consulta oficial, mesmo preço por documento, muda só por onde você entra.</p>
-                </div>
-            </header>
-            <div class="pricing-documents">
-                <div class="pricing-documents-intro">
-                    <div>
-                        <span class="pricing-kicker pricing-kicker--light">Declared × official</span>
-                        <p>O Clearance cruza o que foi declarado nas importações com o snapshot oficial do documento e centraliza os sinais de divergência.</p>
-                    </div>
-                    <span class="pricing-document-code">NF-e 55/65 · CT-e 57</span>
-                </div>
-                <article class="pricing-document-card">
-                    <div class="pricing-document-top"><span>Acervo OficialData</span><span class="pricing-availability">Operacional</span></div>
-                    <h3>Clearance do acervo</h3>
-                    <p class="pricing-document-price">R$&nbsp;{{ number_format($clearancePricing['batch_basic'], 2, ',', '.') }} <span>/ documento</span></p>
-                    <p>Para notas que já chegaram por SPED ou XML e precisam de conferência operacional.</p>
-                    <ul><li>Status e snapshot SEFAZ</li><li>Validação contábil local</li><li>Processamento individual ou em lote</li></ul>
-                </article>
-                <article class="pricing-document-card">
-                    <div class="pricing-document-top">
-                        <span>Chave de acesso</span>
-                        <span class="pricing-availability {{ empty($clearancePricing['search_enabled']) ? 'pricing-availability--limited' : '' }}">{{ !empty($clearancePricing['search_enabled']) ? 'Operacional' : 'Disponibilidade controlada' }}</span>
-                    </div>
-                    <h3>Busca avulsa</h3>
-                    <p class="pricing-document-price">R$&nbsp;{{ number_format($clearancePricing['search'], 2, ',', '.') }} <span>/ documento</span></p>
-                    <p>Consulta direta pela chave, sem precisar importar o documento antes.</p>
-                    <ul><li>NF-e, NFC-e e CT-e</li><li>Consulta oficial por chave</li><li>Reconsulta somente com confirmação</li></ul>
-                </article>
-            </div>
-        </div>
-    </section>
-
     <section id="saldo-avulso" class="pricing-section pricing-wallet" aria-labelledby="saldo-title">
         <div class="pricing-shell pricing-wallet-grid">
             <div>
@@ -928,11 +871,11 @@
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">02</span><span class="pricing-faq-question">Preciso assinar um plano para fazer consultas?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
-                    <div class="pricing-faq-answer">Não. Você pode permanecer no Gratuito e usar saldo avulso. Os planos pagos fazem sentido para quem acompanha processos todo mês: trazem o monitoramento pela OAB, cota mensal de certidões, consultas e processos de terceiros, e mais usuários.</div>
+                    <div class="pricing-faq-answer">Não. Você pode permanecer no Gratuito e usar saldo avulso. Os planos pagos fazem sentido para quem acompanha processos todo mês: trazem o monitoramento pela OAB, cota diária de consultas e certidões, processos de terceiros, e mais usuários.</div>
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">03</span><span class="pricing-faq-question">O saldo expira?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
-                    <div class="pricing-faq-answer">O saldo comprado separadamente não expira. O trial dura {{ $trialDays }} dias desde a aprovação. Certidões usam a mesma cota de ordinárias; as demais cotas seguem o plano.</div>
+                    <div class="pricing-faq-answer">O saldo comprado separadamente não expira. O trial dura {{ $trialDays }} dias desde a aprovação. Certidões usam a mesma cota de consultas do dia; as demais cotas seguem o plano.</div>
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">04</span><span class="pricing-faq-question">Qual é a vantagem do ciclo anual?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>

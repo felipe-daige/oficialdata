@@ -59,13 +59,14 @@ test('freio: intervalo e limite diário contam por navegador; o gasto é um só'
   assert.equal(freioRelogin(caro, T0, { grupo: 'b', tetoBrl: 2 }).motivo, 'TETO_DE_GASTO');
 });
 
-test('freio: teto padrão é R$ 15 por mês civil de São Paulo, e vira no dia 1º', () => {
+test('freio: teto padrão é R$ 40 por mês civil de São Paulo (Felipe, 07/12/2026; era 15), e vira no dia 1º', () => {
   const doMes = (ts, custoBrl) => ({ ts, fase: 'inicio', grupo: 'x', custoBrl });
-  const novembro = [doMes('2026-11-02T12:00:00Z', 14.9)];
+  const novembro = [doMes('2026-11-02T12:00:00Z', 39.9)];
   assert.equal(freioRelogin(novembro, T0, { grupo: 'a' }).motivo, 'TETO_DE_GASTO');
-  assert.equal(freioRelogin([doMes('2026-11-02T12:00:00Z', 10)], T0, { grupo: 'a' }).pode, true);
+  // O gasto de novembro (R$ 14,96) não trava mais.
+  assert.equal(freioRelogin([doMes('2026-11-02T12:00:00Z', 14.96)], T0, { grupo: 'a' }).pode, true);
   // 31/10 às 23h de SP ainda é outubro; 01/12 às 00h30 de SP já é outro mês.
-  assert.equal(freioRelogin([doMes('2026-11-01T02:00:00Z', 14.9)], T0, { grupo: 'a' }).pode, true);
+  assert.equal(freioRelogin([doMes('2026-11-01T02:00:00Z', 39.9)], T0, { grupo: 'a' }).pode, true);
   assert.equal(freioRelogin(novembro, Date.parse('2026-12-01T03:30:00Z'), { grupo: 'a' }).pode, true);
   assert.equal(freioRelogin(novembro, Date.parse('2026-12-01T02:30:00Z'), { grupo: 'a' }).motivo, 'TETO_DE_GASTO');
 });

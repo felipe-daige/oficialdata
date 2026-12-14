@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-12-01
+atualizado: 2026-12-04
 owner: OficialData
 tags: [rpa, onr, pesquisa-previa, busca-de-bens, multi-uf, pesquisa-qualificada]
 ---
@@ -119,6 +119,38 @@ matriz de aplicabilidade já pensa por par, o escopo também pode.
 - ✅ **Trava anti-duplicata contra a origem** (F3). É o pré-requisito: sem ela, N estados de uma vez
   multiplicam por N o risco de pagar duas vezes.
 - ✅ **Painel de cobertura** com UF, cartórios, indisponíveis e emolumento, autossuficiente.
+
+### Construída em 03/12/2026: tela própria, portão fechado
+
+Decisão do Felipe: tela nova própria (não o Relatório de Bens). Desenho: **A feito no servidor**, um pedido
+nacional que abre um lote a R$ 0 por estado (`ConsultaLote::ORIGEM_PREVIA_NACIONAL`) pelo motor da prévia de
+um estado, com o débito e a devolução no pedido de cima, como o relatório de bens já fazia.
+
+- `App\Services\Consultas\Cartorio\PesquisaNacional`: linha em `certidao_pedidos` com `tipo`
+  `pesquisa_previa_nacional` e estados `nac_processando`/`nac_concluida` (fora da varredura de certidões).
+  Preço = taxa da prévia **uma vez** (família, Felipe 02/12) + o emolumento de cada estado (com o acréscimo do
+  plano sobre ele). Débito **discriminado**: uma linha da taxa e uma por estado, antes de qualquer pedido.
+  Duplo clique: a `chave` da tela devolve o mesmo pedido. Recusa sem cobrar: preço mudou (`versao`), estado sem
+  emolumento medido, nenhum estado, documento inválido, sem saldo próprio para o emolumento, caixa do ONR
+  (`CaixaOnr`) sem a soma dos emolumentos, primeiro depósito (`ExigeDeposito`).
+- Devolução por estado só com prova de que nada foi pago (`PreviaDoLote::semPagamento`, a mesma regra que o
+  relatório de bens passou a usar); a taxa volta só se nenhum estado foi pesquisado. Estado sem lote: a
+  conferência abre; passados 30 min, devolve. `onr:conferir-nacionais` a cada 5 min (ignora o portão).
+- Tela `/app/consultas/pesquisa-nacional`: estados por nome com o valor de cada um, "Marcar todos" e
+  "Desmarcar todos", total (taxa + cartórios) no botão, aceite obrigatório e andamento por estado com o link
+  do resultado. Sem e-mail por estado (`AvisoConsultaConcluidaService`).
+- Portão: `CONSULTAS_REGISTRADORES_PREVIA_NACIONAL_HABILITADO` (padrão `false`, tela 404) e `..._SOMENTE_ADMIN`
+  (padrão `true`). O card do catálogo segue "Em breve": ao abrir, ligar o card à tela (como as certidões por tipo).
+- Testes: `tests/Feature/Advocacia/PesquisaNacionalTest.php` (14). Nenhum ato pago para construir.
+- **API pública (05/12/2026):** `EspecificacaoPesquisaPreviaNacional` (rotas próprias, abre com a tela) e
+  `Api\V1\PesquisaNacionalApiController`. `POST /v1/orcamento/pesquisa-previa-nacional` (`ufs` opcional; sem ele,
+  todos com valor) devolve taxa, valor por estado, total e `versao`, R$ 0. `POST /v1/consultas/pesquisa-previa-nacional`
+  (`cpf_cnpj`, `nome` obrigatório para CPF, `ufs`, `versao`) chama `confirmar(..., canal api)`: preço do canal API
+  (`precos($dono, 'api')`), marca `correlacao.canal`, chave nova por chamada (o retry fica com `api.idempotencia`).
+  Saldo curto `402`, versão velha ou estado sem valor `409`. `GET /v1/consultas/pesquisa-previa-nacional/{pedido}`
+  (`202` processando, `200` concluída) lista cada estado com `situacao`, `protocolo` (o lote) e `consultar_em`; o
+  resultado do estado sai pelo GET comum da prévia. Pedido da tela não aparece na API. Sem webhook (os lotes são
+  `previa_nacional`). Testes: `tests/Feature/Api/PesquisaNacionalApiTest.php` (9).
 
 ### Invariantes da F4
 
@@ -247,8 +279,12 @@ preço e a saída não é PDF com validador. Código: `PesquisaQualificada` (est
 `$tries = 1`), os comandos `onr:conferir-qualificadas` e `onr:resolver-qualificada`, `PesquisaQualificadaController` e a tela `/app/consultas/pesquisa-qualificada`.
 
 - **Portões** (`consultas.registradores.qualificada`): `CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO`
-  (padrão `false`: tela e rotas 404), `..._SOMENTE_ADMIN` (padrão `true`), `..._LIMITE` (padrão 1 pedido
-  pago em voo; −1 sem limite). O robô segue com `RPA_ONR_CE_PERMITIR`. Exige 1º depósito.
+  (padrão `false`: tela e rotas 404), `..._SOMENTE_ADMIN` (padrão `true`), `..._LIMITE` (padrão 10 envios pagos
+  ainda sem protocolo; o protocolado, que espera os cartórios, não conta; −1 sem limite; 04/12/2026, a mesma regra
+  das certidões por tipo). O robô segue com `RPA_ONR_CE_PERMITIR`. Exige 1º depósito.
+- **Card do catálogo** (04/12/2026): `RegistradoresPesquisaQualificadaFonte` é só a porta da vitrine
+  (`aplicavelPara()` = false). Fechada ou só de admin, "Em breve"; aberta para quem pode, o card leva à tela, com
+  a taxa e "cartório à parte".
 - **Estados** em `certidao_pedidos` (tipo `registradores_pesquisa_qualificada`), todos fora do sweep:
   `qualif_cotando` → `qualif_cotada` (preço com versão, vale 60 min) → `qualif_enviando` →
   `qualif_aguarda` (protocolo; cartórios em até 5 dias úteis). Saídas sem cobrança: `qualif_cancelada` e
@@ -277,9 +313,17 @@ preço e a saída não é PDF com validador. Código: `PesquisaQualificada` (est
   --protocolo=N` (achou) ou `--sem-ato` (nada foi enviado, devolve o valor). A equipe recebe e-mail e Telegram
   de cada tentativa, protocolo, recusa e dúvida.
 - **Rotas `/onr/ce/*` fora do disjuntor da pesquisa prévia** (`ROTAS_ONR_FORA_DO_DISJUNTOR`).
-- **Runbook da F3:** `..._LIMITE` conta o pedido em `qualif_aguarda`, que ainda não tem saída: com limite 1, o
-  2º pedido só passa aumentando o limite. Não trocar `rpa.onr.base_url` com pedido em `qualif_enviando`
-  (o `AUSENTE` viria do nó errado).
+- **Runbook:** não trocar `rpa.onr.base_url` nem recriar o `rpa-onr` com pedido em `qualif_enviando` (o
+  `AUSENTE` viria do nó errado). `qualif_aguarda` ainda não tem saída automática: a leitura das respostas por
+  cartório (`ListagemPesquisasCE`) nunca foi medida, e nos primeiros pedidos a equipe lê no portal e entrega à mão
+  (decisão de 01/12/2026: o cliente é o teste).
+- **Abertura a todos (Felipe, 04/12/2026: "pode abrir a porta da pesquisa qualificada"):** depois do deploy,
+  `CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO=true` e `..._SOMENTE_ADMIN=false` no `.env` (com `config:cache`
+  e `queue:restart` conferindo o PID), e `RPA_ONR_CE_PERMITIR=true` no `.env` com o `rpa-onr` recriado sem pedido
+  em voo. A API e o card "Em breve" da API seguem fechados.
+- **Ficha do Imóvel (F4 da Ficha, 04/12/2026):** vendida pela loja da Ficha, pela API de documentos do parceiro isento
+  (`pedirCotacaoParceiro`, `confirmarParceiro`; docs/plataforma/api/relatorios.md). Sem débito na conta parceira e
+  sem crédito no estorno; o pedido protocolado fica `processando` até existir a leitura das respostas.
 - **Menores anotados na revisão:** ordem de trava `pedirCotacao` (usuário, pedido) x `confirmar` (pedido,
   usuário); conta ONR não congelada no pedido; `SESSAO_EXPIRADA` e `RPA_NAO_CONFIGURADO` no pedido vão pela
   dúvida em vez de estorno na hora; na tela, uma falha de leitura encerra o acompanhamento, e uma cotação
@@ -287,6 +331,29 @@ preço e a saída não é PDF com validador. Código: `PesquisaQualificada` (est
 - **Falta (F3 em diante):** o 1º pedido real com OK do Felipe (abrir `HABILITADO` com `SOMENTE_ADMIN`, e
   `RPA_ONR_CE_PERMITIR=true` no nó só para ele); depois medir `ListagemPesquisasCE` e construir a leitura das
   respostas por cartório; a API e o card da vitrine (hoje "Em breve") vêm na abertura (F4).
+
+### Acompanhamento depois do envio (07/12/2026)
+
+Medido a R$ 0 com a sessão própria e nenhuma pesquisa paga nossa: `CE/DefaultCE.aspx` cai na "Listagem de pedidos Pesquisa
+Qualificada" (`CE/ListagemPesquisasCE.aspx`), tabela `Grid` com Visualizar Resposta, Protocolo, Data, CPF/CNPJ, Nome, Status, Valor
+Total e Documentos Fiscais; filtro pelo número em `txtNumero` + `btnFiltrar2`. Situações (ajuda da própria tela): Não enviado,
+Processando, Sem ocorrências, Com respostas (parte dos cartórios respondeu) e Disponível (todos responderam). Pelo manual público
+(`Downloads/SAEC_PesquisaQualificada.pdf`), os cartórios têm até 5 dias úteis e a resposta de cada um abre em "Visualizar Resposta".
+
+Robô `ce-listagem.js` (`listarCE`, `POST /onr/ce/listagem`, imagem `rpa-20261207-onr-j-amd64`, provado ao vivo com protocolo
+inexistente). Sistema: `onr:conferir-qualificadas` lê a situação 1 h depois do envio e a cada 3 h
+(`PesquisaQualificada::ACOMPANHAR_A_CADA_HORAS`); `atualizarStatus` grava a situação, troca o rótulo da tela e avisa a equipe a cada
+mudança; "Disponível" e "Sem ocorrências" encerram. Ler a resposta de cada cartório segue com a equipe até o primeiro pedido real
+mostrar a tela de "Visualizar Resposta".
+
+### API pública (08/12/2026)
+
+Aberta junto com a tela (`consultas.registradores.qualificada.habilitado` e não `somente_admin`): `POST /v1/orcamento/pesquisa-qualificada`
+(`cpf_cnpj`, `imovel_uf`, `imovel_municipio`, `cartorios`), `POST /v1/consultas/pesquisa-qualificada` (`pedido` + `versao`) e
+`GET /v1/consultas/pesquisa-qualificada/{pedido}`. A cotação nasce `correlacao.canal = api`, com preço do canal API e o canal no
+`qualif_escopo` (a cotação da tela não volta ao orçamento da API); o lote do pedido é `api`. Status: `cotando`, `cotada`, `vencida`,
+`enviando`, `aguardando` (situação da listagem) e `respondida` (`disponivel` ou `sem_ocorrencias`). A resposta de cada cartório
+continua com a equipe, como na tela.
 
 ### O maquinário que já existe para copiar (não reinventar)
 

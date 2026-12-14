@@ -30,6 +30,9 @@ beforeEach(function () {
 });
 
 it('distingue trial com piso de um real da assinatura Corporativo ao custo', function () {
+    // Trial empresta os RECURSOS do Corporativo; preço de custo e R$ 0 são da assinatura paga
+    // (TrialCorporativoTest). A investigativa segura o piso de R$ 1,00; o CRF, cuja tabela ficou
+    // abaixo de um real, cobra a tabela, nunca o custo.
     // Esta prova mede preço avulso, fora das gratuidades explícitas do plano.
     $plano = SubscriptionPlan::where('codigo', 'enterprise')->first();
     $caps = $plano->capabilities;
@@ -45,8 +48,18 @@ it('distingue trial com piso de um real da assinatura Corporativo ao custo', fun
         foreach ([[], ['canal' => 'api']] as $alvo) {
             $catalogo = app(CatalogoFontesAvulsas::class);
             $precos = $catalogo->precificar(['investigativa_cpf', 'crf_fgts'], $this->donoAcordo->id, $alvo);
-            expect($precos['precos']['investigativa_cpf'])->toBe($trial ? 1.0 : 0.0)
-                ->and($precos['precos']['crf_fgts'])->toBe($trial ? 1.0 : round(CustoFonte::de('crf_fgts'), 2));
+            if (! $trial && $alvo !== []) {
+                // Na API o canal vence o tier na fonte publicada como API: a investigativa paga a faixa
+                // (comPisoDaApi, 08/11/2026). O CRF não é API própria e segue ao custo.
+                $faixa = \App\Support\Api\FaixaPrecoApi::precoDe('investigativa_cpf', false, $this->donoAcordo->id, $alvo);
+                expect($precos['precos'])->toMatchArray(['investigativa_cpf' => $faixa, 'crf_fgts' => round(CustoFonte::de('crf_fgts'), 2)]);
+
+                continue;
+            }
+            expect($precos['precos']['investigativa_cpf'])->toBe($trial ? 1.0 : 0.0);
+            $trial
+                ? expect($precos['precos']['crf_fgts'])->toBeGreaterThan(round(CustoFonte::de('crf_fgts'), 2))
+                : expect($precos['precos']['crf_fgts'])->toBe(round(CustoFonte::de('crf_fgts'), 2));
         }
         expect(app(CatalogoFontesAvulsas::class)->precoDe('cadastro', [], $this->donoAcordo->id))->toBe(0.0);
     }
@@ -60,10 +73,12 @@ it('admin salva acordo misto e preços coincidem na vitrine, orçamento e API', 
         'participacao_societaria' => ['modo' => 'fixo', 'valor' => 2.0],
     ];
     $this->actingAs($this->adminAcordo)->post($this->urlAcordo, $this->payloadAcordo)->assertSessionHasNoErrors();
-    foreach ([[], ['canal' => 'api']] as $alvo) {
-        $precos = app(CatalogoFontesAvulsas::class)->precificar(['crf_fgts', 'investigativa_cpf', 'protestos'], $this->donoAcordo->id, $alvo);
-        expect($precos['precos'])->toMatchArray(['crf_fgts' => round(CustoFonte::de('crf_fgts'), 2), 'investigativa_cpf' => 0.55, 'protestos' => 0.0]);
-    }
+    $precos = app(CatalogoFontesAvulsas::class)->precificar(['crf_fgts', 'investigativa_cpf', 'protestos'], $this->donoAcordo->id);
+    expect($precos['precos'])->toMatchArray(['crf_fgts' => round(CustoFonte::de('crf_fgts'), 2), 'investigativa_cpf' => 0.55, 'protestos' => 0.0]);
+    // Na API, valor negociado abaixo da faixa do canal sobe até ela: a faixa é piso do acordo
+    // (CatalogoFontesAvulsas::comPisoDaApi, 08/11/2026). Investigativa é revenda: R$ 0,66.
+    $api = app(CatalogoFontesAvulsas::class)->precificar(['investigativa_cpf'], $this->donoAcordo->id, ['canal' => 'api']);
+    expect($api['precos']['investigativa_cpf'])->toBe(max(0.55, \App\Support\Api\FaixaPrecoApi::precoDe('investigativa_cpf', false, $this->donoAcordo->id, ['canal' => 'api'])));
     $fontes = collect(app(CatalogoFontesAvulsas::class)->grupos(null, $this->donoAcordo->id))->pluck('fontes')->flatten(1)->keyBy('chave');
     expect($fontes['investigativa_cpf']['preco'])->toBe(0.55);
     expect($fontes['participacao_societaria']['preco'])->toBe(2.0)
@@ -139,13 +154,15 @@ it('preserva cortesia legada já concedida e usa tabela quando custo é desconhe
     expect(app(CatalogoFontesAvulsas::class)->precificar(['crf_fgts'], $this->donoAcordo->id)['total'])->toBe(0.4); // Sem custo conhecido, conserva a tabela da fonte.
 });
 
-it('repassa cotação real de cartório sem margem também na API do acordo ao custo', function () {
+it('repassa cotação real de cartório sem margem no acordo ao custo; a API soma só o piso da chamada', function () {
+    // Decisão do Felipe (06/12/2026): na API o acordo ao custo MANTÉM o piso de R$ 0,30 por chamada
+    // (`api.preco_consulta`). A tela repassa o custo puro; a API, custo + piso.
     $this->actingAs($this->adminAcordo)->post($this->urlAcordo, $this->payloadAcordo)->assertSessionHasNoErrors();
     $this->mock(\App\Services\Consultas\Cartorio\CotacaoRiDigital::class)->shouldReceive('emolumento')->andReturn(23.08);
     $alvo = ['documento' => '19131243000197', 'imovel_matricula' => '21916', 'imovel_cartorio' => '1', 'imovel_municipio' => 'Taquaritinga', 'imovel_uf' => 'SP'];
-    foreach ([null, 'api'] as $canal) {
+    foreach ([[null, 23.56], ['api', 23.86]] as [$canal, $esperado]) {
         $preco = app(CatalogoFontesAvulsas::class)->precificar(['registradores_matricula'], $this->donoAcordo->id, $alvo + ['canal' => $canal]);
-        expect($preco['total'])->toBe(23.56);
+        expect($preco['total'])->toBe($esperado);
     }
 });
 

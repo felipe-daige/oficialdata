@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-23
+atualizado: 2026-12-03
 owner: OficialData
 tags: [provedor, origem, cnj]
 ---
@@ -41,6 +41,7 @@ Providers declarados no registry: `cnj_improbidade`, `datajud`, `infosimples`.
 
 ## Log
 
+- 2026-12-03 — Regra da reserva num lugar só (`PdpjProcessosFonte::cabeComoReserva`), lida pelo modal "Buscar processos" e pela busca nacional; no TJMG a combinada entra ao lado da própria ([motivo](../tjmg/README.md#log)).
 - 2026-11-23 — 🔴 **PDPJ: `503` em massa desde 18/11 às 23h** (busca por documento, `/api/v2/processos`). Registros dos atendentes: 18–19/11 0 de 466 pesquisas com `503`; 21/11 75%; 22/11 82% e nenhum `200` (só `404` = nada encontrado, legítimo). O `503` é JSON da APLICAÇÃO do CNJ ("Serviço indisponível, tente novamente mais tarde", com `correlationId`), depois de aceitar o Bearer, e aparece nas DUAS sessões (`:90` e reserva); a sonda já falhava antes das rajadas das buscas. Começou logo depois da maior rajada nossa (456 pesquisas em 3 h em 18/11, inclusive INSS com dezenas de milhares de linhas). Felipe: não está instável para todo mundo. Hipótese em aberto: limite por usuário ou por IP. Feito (R$ 0, TDD em `docker/rpa/testes/pdpj-atendente.test.mjs`): `503` com corpo da aplicação conta como sessão VIVA (`cnj: instavel` no status), 1 pedido por sonda em vez de até 3, sonda a cada 5 min (era 2), status.json regravado a cada 1 min sem nova sonda (o Laravel e o vigia dão o atendente por morto acima de 300 s), e cada busca com `5xx` registra mensagem e `correlationId`. Antes: até ~4 mil pedidos/dia só de sonda nas duas sessões; e com 3 `503` a instância parava de atender por 2 min. Duas instâncias relançadas pelo `pdpj-atendente.sh`, sessões preservadas.
 
 - 2026-10-08 — SEEU: normalização defensiva e corte local do resumo explícito, sem liberar gates/roteamento nem consumir InfoSimples. Homologação GO bloqueada; investigação/contrato em [TJGO](../tjgo/projudi.md#ampliacao-gratuita--contratos-e-limites-verificados-em-08102026), provas em [smokes](smokes.md#2026-10-08--seeu-revisao-gratuita-no-recorte-go).
@@ -180,6 +181,19 @@ Validação16/10/2026: oito casos falharam antes da correção (resultado ausent
 Log16/10/2026: testes reproduziram falso negativo em resposta parcial/objeto; guardas corrigidas. Renovação PDPJ e integração comercial permanecem pendentes.
 
 
+## Canário DataJud: ritmo e aviso — 03/12/2026 (substitui os prazos abaixo)
+
+Medido no log de 13/11 a 03/12/2026: 2 a 3 mil chamadas por dia, a maioria `429` ou sem resposta, e 140 a 180
+avisos por dia só do DataJud, porque cada índice cai e volta numa hora diferente.
+
+- [x] Reteste de falha de 10 min para **60 min** (`RETESTE_DATAJUD_MINUTOS`); saudável segue a cada 6 h.
+- [x] Falha confirmada com **2 h** sem resposta boa (três leituras), não 20 min.
+- [x] **Um aviso por queda** do DataJud inteiro, lembrete diário, e a volta só quando nenhum índice tem
+  incidente aberto. Motivo novo (chave recusada, contrato mudado) avisa na hora. Cada índice guarda o próprio
+  incidente para o painel (`JuntasSessaoVigia::avisarDataJud`).
+- O comando continua saindo com código 1 enquanto houver alvo fora: é o sinal dele, não defeito.
+- Não testado em 03/12 se o `429` ainda é fila cheia no CNJ (leitura de 06/11, acima).
+
 ## Canário DataJud por índice — 16/10/2026
 
 - [x] 58 alvos independentes derivados de `TribunalCnj::siglas()`, o mesmo mapa utilizado pelo provider para transformar segmento CNJ em índice. Não é nova promessa de cobertura: o canário detecta falha de cada índice esperado, inclusive endpoint não acessível. POST `_search` com `size=0/query.match_none={}`, sem CNJ, pessoa ou resultado processual. Exige lista real vazia, total0/eq, `timed_out=false`, shards falhos0 e nenhum `error`. Timeout segue a configuração do provider, limitado a5–45s, com leitura de stream limitada; não busca chave nova automaticamente. Sucesso de TJAP/TJMT não encerra incidente TJSP ou outro índice.
@@ -250,6 +264,32 @@ o portal entra em nome da empresa. Medido de dentro da aba logada, sem PII no re
   provocando a busca do próprio portal. `pdpj-medir-es.mjs` devolve `401` por isso.
 - Ferramentas: `docker/rpa/ferramentas/pdpj-sonda-documento.mjs` e `pdpj-sonda-filtros.mjs` (cada
   execução pede um "Permitir" no VNC do `:90`).
+
+## 2026-12-02 — PDPJ vendido por grau na vitrine
+
+Felipe, 01/12/2026: consultas sempre separadas em 1º e 2º grau, cada uma cobrada. Os 8 tribunais de
+card com dois graus (TJES, TJPI, TJRS, TJAM, TJPR, TJMSP, TJMMG, TJMRS,
+`PdpjProcessosFonte::VITRINE_POR_GRAU`) passam a vender `pdpj_processos_<trib>_g1` e `_g2`, as mesmas
+variantes que já existiam para a reserva. STJ e TSE ficam como estão (grau 3).
+
+- O PDPJ não filtra grau: a variante varre a relação do tribunal até `pagina_maxima` (20 × 100) e
+  fica com os processos com tramitação no grau. O card vendido traz **todos** os achados (a reserva
+  segue mostrando 100 e contando todos); acima de 2.000 a lista é declarada parcial. Sem compra de páginas.
+- `reserva()` passou a ser só "tribunal sem card": a variante por grau de tribunal de card é card.
+  `reservasPorGrau()` segue só com as reservas, então `ReservaPdpj` não troca fonte própria por elas.
+- **Busca nacional continua com a combinada**, uma chamada por tribunal: o preço da busca é fixo e
+  separar dobraria a carga na sessão gov.br. A combinada saiu da vitrine e entra em
+  `advocacia.fontes_internas_busca_nacional`, que `CatalogoFontesAvulsas` conta como disponível (como
+  as reservas). As por grau ficam em `varredura_judicial.pendencias` com o motivo.
+- Marca: TJMs por grau usam `cnj`, como as combinadas deles.
+- 03/12/2026: o modal "Buscar processos" (tudo marcado por padrão) passou a listar a combinada **e** as por grau do mesmo
+  tribunal (PDPJ e TJMT) desde o #117. `ProcessosController::fontesDeBusca()` tira as por grau quando a combinada está na lista.
+  Nenhum lote saiu com as chaves por grau entre o deploy e a correção.
+- 03/12/2026: o mesmo modal oferecia o **PDPJ de reserva** ao lado da fonte própria do tribunal, inteiro e por grau,
+  tudo marcado (desde 18/11). Lote 1175 (25/11, conta 595): TJMG próprio nos dois graus e três PDPJ do TJMG, R$ 1,25.
+  `fontesDeBusca()` aplica a regra da busca nacional: reserva só onde nenhuma própria cobre, e só no grau que falta.
+
+Smoke R$ 0 em produção, código atual (a varredura por grau já existia): [ledger](smokes.md#2026-12-02--pdpj-por-grau-no-tjes).
 
 ## PDPJ: fonte por tribunal — 18/11/2026
 

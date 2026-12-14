@@ -1019,27 +1019,12 @@ it('painel de consulta é o mesmo destino nas duas personas, sem seção CONTENC
     }
 });
 
-it('visão advogado recebe a seção FISCAL colapsada e contador expandida', function () {
-    // A asserção antiga era `sidebar__section--collapsible` presente/ausente na página. Ficou
-    // falsa duas vezes: DIREITO passou a ser sempre <details> (2026-07-28) e FISCAL também
-    // (2026-08-08, para a faixa de visão do topo alternar só o `open`). O que a visão decide é
-    // qual seção NASCE ABERTA — é isso que se testa aqui.
-    $tagFiscal = function (string $html): string {
-        $pos = strpos($html, 'data-visao-secao="fiscal"');
-        expect($pos)->not->toBeFalse();
-        $ini = strrpos(substr($html, 0, $pos), '<details');
-
-        return substr($html, $ini, $pos - $ini);
-    };
-
-    $advogado = User::factory()->create(['persona' => 'advogado']);
-    $html = $this->actingAs($advogado)->get('/app/consultas')->assertOk()->getContent();
-    expect($tagFiscal($html))->not->toMatch('/\sopen[\s>]/');
-
-    $contador = User::factory()->create(['persona' => 'contador']);
-    $html = $this->actingAs($contador)->get('/app/consultas')->assertOk()->getContent();
-    expect($tagFiscal($html))->toMatch('/\sopen[\s>]/');
-});
+it('omite a área fiscal da navegação nas três visões', function ($visao) {
+    $user = User::factory()->create(['dashboard_prefs' => ['visao' => $visao]]);
+    $this->actingAs($user)->get('/app/consultas')->assertOk()
+        ->assertDontSee('data-visao-secao="fiscal"', false)
+        ->assertDontSee('href="/app/notas"', false);
+})->with(['contador', 'advogado', 'imobiliaria']);
 
 it('showLote de avulso CONCLUIDO com fontes falhas nao estoura 500 (regressao lote 260)', function () {
     // Bug real de prod: modal de retry renderizava server-side com $lote->plano->nome (null em

@@ -212,6 +212,45 @@ it('o próprio pedido em curso não conta como duplicata de si mesmo', function 
     expect(app(PesquisaPreviaService::class)->podeProtocolar($pedido)['pode'])->toBeTrue();
 });
 
+it('pedido nosso de OUTRA UF não bloqueia o mesmo documento', function () {
+    // 🔴 Caio (lotes 1262-1264, 04/12/2026) e Marvin (pedidos 44-50, 07/12/2026): BA passou e SE,
+    // SP e RJ do mesmo CNPJ foram recusados pelo protocolo da BA. A listagem não traz a UF, mas o
+    // protocolo é nosso: a UF dele está na nossa linha.
+    $user = User::factory()->create();
+    PesquisaPreviaPedido::create([
+        'user_id' => $user->id, 'documento' => '44227304873', 'uf' => 'BA',
+        'finalidade' => 2, 'estado' => PesquisaPreviaPedido::RESPONDIDO,
+        'protocolo' => 'PB260800060888', 'valor_orcado' => 39.58, 'conta' => 'principal', 'tentativas' => 1,
+    ]);
+
+    rpaComListagem([linhaOrigem(['status' => 'Respondido'])]);
+
+    expect(app(ReconciliacaoPesquisaPrevia::class)->duplicataNaOrigem('44227304873', 'SE'))->toBeNull();
+});
+
+it('pedido nosso da MESMA UF continua bloqueando', function () {
+    $user = User::factory()->create();
+    PesquisaPreviaPedido::create([
+        'user_id' => $user->id, 'documento' => '44227304873', 'uf' => 'SP',
+        'finalidade' => 2, 'estado' => PesquisaPreviaPedido::PAGO,
+        'protocolo' => 'PB260800060888', 'valor_orcado' => 7.62, 'conta' => 'principal', 'tentativas' => 1,
+    ]);
+
+    rpaComListagem([linhaOrigem(['status' => 'Processando'])]);
+
+    $bloqueio = app(ReconciliacaoPesquisaPrevia::class)->duplicataNaOrigem('44227304873', 'SP');
+
+    expect($bloqueio)->not->toBeNull()
+        ->and($bloqueio['protocolo'])->toBe('PB260800060888');
+});
+
+it('protocolo que não é nosso bloqueia qualquer UF, porque a UF dele é desconhecida', function () {
+    // O caso caro que a trava protege: linha nossa sumida ou pedido feito por outro caminho.
+    rpaComListagem([linhaOrigem(['status' => 'Respondido'])]);
+
+    expect(app(ReconciliacaoPesquisaPrevia::class)->duplicataNaOrigem('44227304873', 'SE'))->not->toBeNull();
+});
+
 it('pedido cancelado na origem não bloqueia um pedido novo', function () {
     // Bloquear por pedido morto seria recusar venda legítima — o outro jeito de errar.
     rpaComListagem([linhaOrigem(['status' => 'Cancelado'])]);

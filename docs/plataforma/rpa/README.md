@@ -693,7 +693,10 @@ Detalhe de cada um, com URL e campos medidos, em [`onr-ridigital.md`](../../prov
       Inclui a **trava anti-duplicata** (`podeProtocolar` → `DUPLICATA_NA_ORIGEM`): antes de
       protocolar, pergunta à listagem se já existe pedido vivo para o mesmo documento na janela de
       `rpa.onr.janela_duplicata_dias` (5). A idempotência antiga era só local e não cobria a nossa
-      linha ter sumido.
+      linha ter sumido. **Desde 07/12/2026 a trava olha a UF**: a listagem não traz a UF, mas
+      protocolo que é nosso tem a UF em `pesquisa_previa_pedidos`, e pedido nosso de outra UF não
+      bloqueia (antes a 1ª UF de um CNPJ barrava as outras por 5 dias). Protocolo que não é nosso
+      segue bloqueando qualquer UF. Duplicata real encerra o pedido na hora (`FALHA`), sem espera.
       🔴 **Órfão não é adotado automaticamente.** `pesquisa_previa_pedidos.user_id` é NOT NULL, e
       escolher o dono por eliminação poria um débito na conta de quem não pediu: vira
       `PesquisaPreviaOrfaAdmin` (e-mail + Telegram) e a decisão é humana. O que É casado sozinho é o

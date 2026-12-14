@@ -1,0 +1,19 @@
+# Rotação dos registros do Laravel. Cópia instalada: /etc/logrotate.d/oficialdata (root:root 644).
+# Instalar: install -o root -g root -m 644 scripts/telemetria/logrotate-oficialdata /etc/logrotate.d/oficialdata
+#
+# copytruncate: php-fpm e workers mantêm o arquivo aberto; sem ele, seguiriam escrevendo no antigo.
+# 190 dias: este arquivo também é o registro de acesso (IP, rota, hora), e o Marco Civil (art. 15)
+# pede 6 meses. `su`: a pasta é do www-data, e o logrotate recusa pasta gravável por grupo sem isto.
+/var/www/html/storage/logs/laravel.log
+/var/www/html/storage/logs-ficha/laravel.log
+{
+    su www-data www-data
+    daily
+    rotate 190
+    maxsize 200M
+    copytruncate
+    compress
+    delaycompress
+    missingok
+    notifempty
+}

@@ -7,9 +7,11 @@ uses(RefreshDatabase::class);
 dataset('paginas que prometem o trial', [
     'cadastro' => '/cadastro',
     'soluções' => '/solucoes',
-    'advogados' => '/solucoes/advogados',
     'contadores' => '/solucoes/contadores',
-    'imobiliárias' => '/solucoes/imobiliarias',
+    'advocacia' => '/advocacia',
+    'imobiliárias' => '/imobiliarias',
+    'crédito e cobrança' => '/credito-e-cobranca',
+    'empresas' => '/empresas',
     'preços' => '/precos',
 ]);
 

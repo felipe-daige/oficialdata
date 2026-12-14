@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\DossiePedido;
 use App\Services\Investigacao\DossieExport;
 use App\Services\Investigacao\DossiePacote;
+use App\Support\LimiteMemoria;
 use App\Support\PdfReport;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -50,7 +51,7 @@ class GerarDossieInvestigacaoJob implements ShouldQueue
             return;
         }
 
-        @ini_set('memory_limit', '768M');
+        LimiteMemoria::garantir('768M');
 
         $pedido->update(['status' => DossiePedido::STATUS_PROCESSANDO, 'iniciado_em' => now()]);
 

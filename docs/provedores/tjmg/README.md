@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-01
+atualizado: 2026-12-03
 owner: OficialData
 tags: [judicial, tribunal, tjmg]
 ---
@@ -80,6 +80,7 @@ Eproc 1º/2º e certidões RUPE têm caminhos distintos. Documentos antigos que 
 
 ## Log
 
+- 2026-12-03 — **PDPJ combinada ao lado do eproc** no modal "Buscar processos" e na busca nacional (`advocacia.pdpj_ao_lado_da_propria`, aprovado pelo Felipe). O lote 1175 (24/11) achou 2 processos pela PDPJ e nenhum pelo eproc dos dois graus; `tjmg_pje_processos` só abre por número, então o PJe não migrado não é descoberto por CPF/CNPJ pela fonte própria. O #135 tinha tirado a PDPJ do modal e reabriu a lacuna; corrigido aqui. As `_g1`/`_g2` seguem fora. No total da busca nacional, a PDPJ só soma o que passar do que o tribunal já contou (`ResultadoBuscaNacional`).
 - 2026-12-01 — `certidao_tjmg_criminal` passa do preço de investigação (R$ 9,90) ao das certidões (R$ 4,90 no Gratuito, com o desconto do plano), decisão do Felipe. Segue sensível: a finalidade declarada continua exigida. Na API já tinha o preço da cível desde 09/11. Teste: `AjustesPreco20261201Test`.
 
 - [x] 2026-11-11 — Certidão TJMG na API: doc pública e recusa na porta diziam que `municipio` só resolvia as 298 sedes, falso desde 2026-08-28 (mapa de 853 municípios). `municipio` virou o caminho recomendado e `comarca_id` o atalho opcional; decidido NÃO publicar lista nem endpoint de comarcas (id interno do RUPE não vira contrato). No lugar, o `/v1/orcamento` das duas certidões devolve `alvo.comarca` e `alvo.comarca_id` deduzidos, para conferir de graça antes de protocolar. Motivo: dúvida do integrador da LM Corretora. Sem consulta externa.

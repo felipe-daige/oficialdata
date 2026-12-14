@@ -320,3 +320,17 @@ nome ou número de processo registrado.
 Ligadas na mesma data (`config:cache` em app, scheduler e 7 workers; workers com PID novo). Pelo `PdpjProvider`
 depois de ligar: controle `sucesso` (114 / 2.875 / 1.515 / 1.097) e nosso CNPJ `nao_encontrado` nos quatro.
 Busca nacional: **62 tribunais** (CNPJ 101 pesquisas, CPF 91), 27 UFs.
+
+## 2026-12-02 — PDPJ por grau no TJES
+
+R$ 0. Produção (código de antes do PR, que já varria por grau para a reserva), sessão gov.br viva,
+`pagina_maxima` 2 só no smoke para não pesar na sessão.
+
+| Slug | Alvo | Status | Mostrados | Total do grau | Parcial | Tempo |
+|---|---|---|---|---|---|---|
+| `pdpj/processos/tjes/g1` | CNPJ do INSS (controle) | sucesso | 100 | 200 (todos com tramitação no 1º) | sim (teto do smoke) | 2,0 s |
+| `pdpj/processos/tjes/g2` | CNPJ do INSS (controle) | sucesso | 16 | 16 | sim (teto do smoke) | 1,6 s |
+| `pdpj/processos/tjes/g1` | CNPJ da casa | nao_encontrado | 0 | 0 | não | 0,2 s |
+| `pdpj/processos/tjes/g2` | CNPJ da casa | nao_encontrado | 0 | 0 | não | 0,2 s |
+
+Com o PR, o card vendido do 1º grau traz os 200 em vez de 100 (a reserva continua em 100).

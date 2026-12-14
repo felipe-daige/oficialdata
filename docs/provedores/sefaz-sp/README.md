@@ -1,11 +1,11 @@
 ---
-status: congelado
-atualizado: 2026-11-23
+status: em-andamento
+atualizado: 2026-12-08
 owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
 
-# SEFAZ-SP: revenda no ar; caminho próprio DESLIGADO em 23/11 (gate fechado)
+# SEFAZ-SP: caminho próprio (SIDEB) ABERTO em 08/12/2026 para CNPJ e CPF
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
@@ -2430,3 +2430,75 @@ Não houve nova solicitação de login, uso de certificado, perfil novo ou trans
 **Autonomia24/7 permanece bloqueada**, sem alternativa autônoma oficial já comprovada.
 Log04/11 — mecanismos oficiais do realm e upstream distinguidos; bloqueio agora é concessão/
 renovação do clienteSIDEB, não mera ausência de navegador. Perfis preservados/gates fechados.
+
+- 2026-12-06 — Certidão Única SIDEB localizada no catálogo por PGE-SP na chave estadual existente. Piloto limitado aos dois CNPJs medidos. Suíte local com 10 testes aprovados, sem nova emissão externa.
+
+- 06/12/2026 — SIDEB: reconexão ao Chrome dedicado antes da emissão quando o transporte cai. Teste local cobre perda de conexão e ato anterior pendente. Monitor de autonomia parado desde 23/11; login atual não comprovado.
+- 06/12/2026 — Inclusão individual autorizada no piloto SIDEB para o alvo do lote 1268. Após preparar o navegador, o serviço informou AGUARDANDO_HUMANO. Nenhuma emissão iniciada.
+
+## 06/12/2026: emissor SIDEB preparado para a Certidão Única do lote 1268
+
+Sem emissão, sem login e sem tocar o SIDEB (domingo, fora da janela).
+
+| Peça | Estado |
+|---|---|
+| Atendente 3018 (`oficialdata-sefaz-estaduais.service`) | release `8853a29f-b84222ecb314` (snapshot da `main` com #213/#214/#215 e manifesto SHA256 conferido); unit anterior guardada em `.bak-20261206-16dee0cb-a834f7617ce8`; testes Node SP/PE/estaduais 203/203 |
+| Trava `oficialdata-sp-operacao.lock` | era de 02/11, sem processo dono (o atendente antigo morreu no restart do `rpa-1` em 21/11); removida |
+| Chrome SP | perfil `sefaz-sp-isolado-20261102`, display `:95`, CDP `127.0.0.1:9346`, aba em branco; `Singleton*` antigos removidos |
+| `POST /sefaz-sp/preparar` | `CONEXAO_EXISTENTE`; gate continua fechado |
+| PE / AP | PE segue `AGUARDANDO_HUMANO` (Chrome de PE não roda desde 21/11); AP usa Chrome descartável |
+
+**Falta, em dia útil 06h–21h:** login humano no gov.br por VNC no `:95` (x11vnc + DNAT/DOCKER-USER
+para o IP do operador, como em `ferramentas/login-humano-vnc.sh`), conferir o SIDEB autenticado e
+emitir a Certidão Única do alvo do lote 1268. Rollback: restaurar a unit `.bak`, `daemon-reload`,
+reiniciar só o atendente.
+
+### 07/12/2026: Certidão Única consultada, resultado positiva
+
+Login humano por certificado no `:95`. A consulta saiu às 18h59 (a sessão das 14h20 já tinha
+caído pelo teto de 1 h) e o SIDEB respondeu `CertidaoEmitida?...&resultado=Positiva`: com débito
+vinculado ele não emite certidão nem oferece "Baixar eCND", e "Ver Débitos" só abre com procuração
+(MGP). O robô tratava qualquer retorno sem "Certidão emitida com sucesso" como indeterminado e
+travava SP com `ato-a-conferir.json`.
+
+Desde então `capturarSp` reconhece a positiva quando URL (`resultado`, `cnpj` = base do alvo,
+`dataHora`) e texto da origem concordam, e o serviço devolve `estado: POSITIVA`,
+`certidao_emitida: false`, `motivo_origem: DEBITOS_VINCULADOS`, sem PDF e sem `idConsultaPGE`;
+o marcador sai e o pedido fica `CONCLUIDO`. O Laravel (`SefazSpCertidaoProvider`) ainda só
+entende `SUCESSO` com PDF negativo: `POSITIVA` cai em `retry` sem veredito. Gate segue fechado.
+
+### 08/12/2026: relogin automático e fonte própria pronta (gate fechado)
+
+O teste de relogin pelo e-CNPJ com o desafio classificado pelo 2Captcha passou no SIDEB (2 rodadas,
+R$ 0,04, ~46 s; [smokes](smokes.md)). Com isso:
+
+| Peça | O que faz |
+|---|---|
+| `src/sefaz-sp/relogin.mjs` | Abre `EmitirECND` numa aba própria, espera o Login Único e chama `criarReloginComFreio` (grupo `sefaz-sp`, livro e teto mensal compartilhados em `/estado/govbr-manter`). Sessão viva não gasta. Endpoint CDP lido do `/json/version` local (o Chrome de porta fixa não grava `DevToolsActivePort`) |
+| `servico.mjs` | Pedido que encontra a sessão caída (antes do marcador do ato) reloga uma vez e emite na mesma aba. Login recusado devolve `RELOGIN_FALHOU` sem marcador. Fora de dias úteis 06h–21h devolve `FORA_DO_HORARIO_ORIGEM` sem conectar |
+| `ato.mjs` | Fim do piloto de 3 CNPJs: qualquer CNPJ numérico com DV válido |
+| Laravel | `SefazSpCertidaoProvider` aceita CNPJ válido, transforma `POSITIVA` em veredito Positiva (sem PDF, R$ 0 de origem), repete `FORA_DO_HORARIO_ORIGEM`/`RELOGIN_FALHOU` e registra aviso no log quando o relogin falha; `RpaClient` deixa `POSITIVA` passar na rota SP |
+
+Produção precisa, no atendente 3018: `RPA_RELOGIN_AUTOMATICO=1`, `TWOCAPTCHA_KEY`,
+`RPA_SEFAZ_SP_RELOGIN_MODULO` e `RPA_SEFAZ_SP_CDP_MODULO` (caminhos em `ferramentas/` da release).
+Sem qualquer uma o serviço continua esperando o humano. Abrir para clientes = gate
+`cnd_estadual_direta_sp` + `RPA_SEFAZ_SP_BASE_URL`, depois de uma emissão real pelo caminho novo.
+
+Emissão real pelo caminho novo em 08/12/2026, 10h22: relogin automático e negativa em 77 s. O PDF
+mudou o formato da data para dia/mês; `CertidaoSpDocumento` aceita dia/mês ou mês/dia, desde que o
+instante case com o `dataEmissao` do link ([smokes](smokes.md)).
+
+**Aberto para clientes em 08/12/2026** (Felipe): gate `cnd_estadual_direta_sp` descomentado e
+`RPA_SEFAZ_SP_BASE_URL=http://rpa:3018` (já no `.env`). Endpoint `cnd-estadual-sp` na faixa própria.
+Só CNPJ; CPF de SP continua pela revenda. Fechar: comentar o gate, `route:cache` e reciclar workers.
+
+**CPF pela fonte própria (08/12/2026, PR seguinte):** o formulário tem `tipoDocumento=CPF` e o campo
+`#cpf` (11 dígitos), que só fica visível depois da troca do tipo. O robô escolhe o tipo pelo DV
+(`planoSp`), digita os 11 dígitos e confere a positiva pelo parâmetro `cnpj` da URL, que leva o CPF
+inteiro. O PDF imprime `CPF: 000.000.000-00` e a data em dia/mês. O `numeroDocumento` do link de
+download para CPF foi suposto igual ao CPF inteiro; confirmado na emissão do CPF do dono às 14h55.
+
+**Aviso ao admin (09/12/2026):** `AvisarFalhaSefazSpAdminJob` manda WhatsApp ao número administrativo
+(`trial.aviso_admin_whatsapp`) quando o relogin falha, o atendente não responde ou aparece trava de
+ato a conferir, no máximo um aviso por motivo por hora. `sefaz-sp:vigiar` roda de hora em hora
+(07h–21h) e só lê `GET /sefaz-sp/estado`: sessão caída é normal e não avisa.

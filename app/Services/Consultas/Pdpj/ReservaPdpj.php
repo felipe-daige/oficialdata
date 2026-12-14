@@ -16,7 +16,7 @@ use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
  * caminho antigo segue igual.
  *
  * Grau: própria de 1º e 2º grau → reserva inteira; de um grau só → a variante `_gN`, que existe só
- * para os tribunais de reserva (nos de card, como TJPR, a variante não existe e a troca não ocorre).
+ * para os tribunais de reserva (nos de card, como TJPR, a variante por grau é card vendido, não reserva, e a troca não ocorre).
  */
 class ReservaPdpj
 {

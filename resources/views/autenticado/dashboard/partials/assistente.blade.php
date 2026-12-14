@@ -13,11 +13,11 @@
 <link rel="stylesheet" href="{{ asset('css/inicio-assistente.css') }}?v={{ filemtime(public_path('css/inicio-assistente.css')) }}">
 <section class="inicio-assistente {{ ! $assistenteLiberado || ! $assistenteAtivo ? 'inicio-assistente--previa' : '' }}" aria-labelledby="inicio-assistente-titulo" data-inicio-assistente>
     <div class="inicio-assistente__identidade">
-        <svg class="inicio-assistente__marca" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5 13.9 8 19.5 9.9 13.9 11.8 12 17.3 10.1 11.8 4.5 9.9 10.1 8zM18 15l.9 2.6 2.6.9-2.6.9L18 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>
+        <svg class="inicio-assistente__marca" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5 13.9 8 19.5 9.9 13.9 11.8 12 17.3 10.1 11.8 4.5 9.9 10.1 8zM18 15l.9 2.6 2.6.9-2.6.9L18 22l-.9-2.6-2.6-.9 2.6-.9z"/></svg>
         <span>Clara · Assistente IA</span>
         <span class="inicio-assistente__selo" style="background-color:var(--ui-surface-raised)">{{ $assistenteSelo }}</span>
     </div>
-    <h1 id="inicio-assistente-titulo">{{ $assistenteLiberado ? 'O que você precisa resolver hoje?' : 'Uma pergunta. Mais clareza para decidir.' }}</h1>
+    <h2 id="inicio-assistente-titulo" class="inicio-assistente__titulo">{{ $assistenteLiberado ? 'O que você precisa resolver hoje?' : 'Uma pergunta. Mais clareza para decidir.' }}</h2>
     <p class="inicio-assistente__descricao">A Clara ajuda você a encontrar fontes, preparar consultas e acompanhar seu acervo. Conte o que precisa, com suas palavras.</p>
     @if($assistenteLiberado && $assistenteAtivo)
         <form method="POST" action="{{ route('app.assistente.iniciar') }}" class="inicio-assistente__form">

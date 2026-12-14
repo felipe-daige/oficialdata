@@ -91,8 +91,14 @@ class CertidaoOnrPedidoService
             return $this->resposta('fatal', 'A emissão de inteiro teor está em validação interna. Nenhum pedido foi enviado.');
         }
         $emolumento = (float) ($params['preco']['emolumento'] ?? 0);
-        if ($emolumento <= 0 || ($motivo = $this->caixa->motivoSemCaixa($emolumento)) !== null) {
-            return $this->resposta('fatal', $motivo ?? 'Cotação do emolumento ausente. Nenhum ato foi enviado.');
+        if ($emolumento <= 0) {
+            return $this->resposta('fatal', 'Cotação do emolumento ausente. Nenhum ato foi enviado.');
+        }
+        // Sem crédito nosso no ONR: o pedido espera (10/12/2026) ou, com a espera desligada, é recusado
+        // antes de cobrar (25/09/2026). Ver EsperaCaixaOnr.
+        $semCaixa = $this->caixa->motivoSemCaixa($emolumento);
+        if ($semCaixa !== null && ! EsperaCaixaOnr::cobre(self::TIPO)) {
+            return $this->resposta('fatal', $semCaixa);
         }
         [$pedido, $novo] = DB::transaction(function () use ($params, $escopo, $lote) {
             DB::select('select pg_advisory_xact_lock(hashtext(?))', ['certidao:onr:limite']);
@@ -126,6 +132,21 @@ class CertidaoOnrPedidoService
         if (! $novo) {
             return $this->doPedido($pedido);
         }
+        if ($semCaixa !== null) {
+            return $this->esperarCaixa($pedido, $emolumento);
+        }
+
+        return $this->executar($pedido);
+    }
+
+    /**
+     * O ato: preparo, autorização e envio, com o que a intenção guardou. Chamado pelo `pedir()` na
+     * hora e pelo `RetomarPedidoOnrJob` quando o pedido esperava crédito no ONR.
+     */
+    public function executar(CertidaoPedido $pedido): RespostaProvider
+    {
+        $params = (array) $pedido->alvo_contexto;
+        $emolumento = (float) ($params['preco']['emolumento'] ?? 0);
         $imovel = array_intersect_key($params, array_flip(['uf', 'municipio', 'cartorio', 'matricula']));
         try {
             $preparo = $this->rpa->riCertidaoPreparar($imovel);
@@ -134,15 +155,25 @@ class CertidaoOnrPedidoService
 
             return $this->recusarAntesDoAto($pedido, 'Não foi possível preparar a emissão. Nenhum pedido foi enviado.');
         }
-        if (($preparo['estado'] ?? '') !== 'SUCESSO'
-            || ($preparo['pedido_permitido'] ?? false) !== true
-            || round((float) ($preparo['emolumento'] ?? 0), 2) !== round($emolumento, 2)
+        $preparoOk = ($preparo['estado'] ?? '') === 'SUCESSO' && ($preparo['pedido_permitido'] ?? false) === true
+            && round((float) ($preparo['emolumento'] ?? 0), 2) === round($emolumento, 2)
+            && preg_match('/^\d{6}$/D', (string) ($preparo['cns'] ?? '')) === 1;
+        // O portal leu o nosso crédito abaixo do emolumento: falta de caixa, não defeito do pedido.
+        $semCredito = (is_numeric($preparo['saldo'] ?? null) && (float) $preparo['saldo'] < $emolumento)
+            || (array_key_exists('credito_disponivel', $preparo) && $preparo['credito_disponivel'] !== true);
+        if ($preparoOk && $semCredito && EsperaCaixaOnr::cobre(self::TIPO)) {
+            return $this->esperarCaixa($pedido, $emolumento);
+        }
+        if (! $preparoOk
             || (float) ($preparo['saldo'] ?? -1) < $emolumento
-            || ($preparo['credito_disponivel'] ?? false) !== true
-            || ! preg_match('/^\d{6}$/D', (string) ($preparo['cns'] ?? ''))) {
+            || ($preparo['credito_disponivel'] ?? false) !== true) {
             return $this->recusarAntesDoAto($pedido, ImovelDivergenteOnr::motivo($preparo)
                 ?? 'A preparação ou a cotação do ONR não foi confirmada. Nenhum pedido foi enviado.',
                 $this->resumoPreparo($preparo, $emolumento));
+        }
+        // Crédito voltou: a espera acaba aqui; se o portal recusar por saldo, ela reabre com o prazo original.
+        if (EsperaCaixaOnr::aguardando($pedido)) {
+            app(EsperaCaixaOnr::class)->encerrar($pedido, 'retomado');
         }
         // Sem autorização da produção o robô recusa o ato — ver AutorizacaoAtoPago (20/10/2026).
         if (! app(AutorizacaoAtoPago::class)->autorizar('certidao', (string) $pedido->correlacao['chave_idempotencia'], $pedido->consulta_lote_id, $emolumento)) {
@@ -171,6 +202,9 @@ class CertidaoOnrPedidoService
 
             return $this->doPedido($pedido);
         }
+        if (in_array($r['estado'] ?? '', ['SEM_SALDO', 'CREDITO_INDISPONIVEL'], true) && EsperaCaixaOnr::cobre(self::TIPO)) {
+            return $this->esperarCaixa($pedido, $emolumento);
+        }
         if (in_array($r['estado'] ?? '', self::ANTES_DO_ATO, true)) {
             return $this->recusarAntesDoAto($pedido, 'O ONR recusou o pedido antes do ato: '.$r['estado'], (string) $r['estado']);
         }
@@ -186,7 +220,8 @@ class CertidaoOnrPedidoService
             || ($pedido->correlacao['numero_pedido'] ?? '') !== $protocolo || ! isset($pedido->correlacao['certidao_escopo'])) {
             throw new \LogicException('Intenção de certidão pertence a outro pedido.');
         }
-        if ($pedido->estado === self::PREPARANDO) {
+        // Esperando crédito no ONR ainda não há ato: fica fora da etapa 2 até o protocolo sair.
+        if ($pedido->estado === self::PREPARANDO && ! EsperaCaixaOnr::aguardando($pedido)) {
             $pedido->update(['estado' => CertidaoPedido::SOLICITADA, 'proxima_verificacao_em' => now()->addSeconds(30)]);
             \App\Jobs\VerificarCertidaoPedidoJob::dispatch($pedido->id)->delay($pedido->proxima_verificacao_em);
         }
@@ -296,6 +331,9 @@ class CertidaoOnrPedidoService
 
     private function doPedido(CertidaoPedido $p): RespostaProvider
     {
+        if ($p->estado !== CertidaoPedido::FALHOU && EsperaCaixaOnr::aguardando($p)) {
+            return self::respostaAguardando($p);
+        }
         if ($protocolo = $p->correlacao['numero_pedido'] ?? null) {
             return new RespostaProvider('sucesso', 200, ['data' => [['numero_pedido' => $protocolo, '_pedido_certidao_id' => $p->id]]],
                 billable: false, price: 0.0, origemRespondeu: true);
@@ -305,6 +343,32 @@ class CertidaoOnrPedidoService
         }
 
         return $this->resposta('retry', 'A resposta do pedido não foi confirmada. A intenção gravada será conferida; o ato não será repetido.');
+    }
+
+    /**
+     * Sem crédito nosso para o emolumento: o pedido fica de pé, pago, e o robô retoma depois. Fora das
+     * conciliações enquanto espera (não houve ato). Vencido o prazo, falha sem ato (quem chamou devolve).
+     */
+    private function esperarCaixa(CertidaoPedido $p, float $emolumento): RespostaProvider
+    {
+        $c = (array) $p->correlacao;
+        $c['certidao_fase'] = 'aguardando_caixa';
+        $c['certidao_reconciliar_em'] = null;
+        $p->update(['correlacao' => $c, 'proxima_verificacao_em' => null]);
+        if (! app(EsperaCaixaOnr::class)->esperar($p, 'certidão de inteiro teor', $emolumento)) {
+            app(EsperaCaixaOnr::class)->encerrar($p, 'vencida');
+
+            return $this->recusarAntesDoAto($p, \App\Jobs\RetomarPedidoOnrJob::DEVOLUCAO, 'ESPERA_CAIXA_VENCIDA');
+        }
+
+        return self::respostaAguardando($p);
+    }
+
+    /** Etapa 1 "aceita" sem protocolo: o lote fecha em emissão, com o valor retido. */
+    public static function respostaAguardando(CertidaoPedido $p): RespostaProvider
+    {
+        return new RespostaProvider('sucesso', 202, ['data' => [['numero_pedido' => '', '_pedido_certidao_id' => $p->id,
+            '_aguardando_caixa' => true]]], billable: false, price: 0.0, origemRespondeu: true);
     }
 
     private function recusarAntesDoAto(CertidaoPedido $p, string $motivo, ?string $detalhe = null): RespostaProvider

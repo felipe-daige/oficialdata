@@ -43,7 +43,8 @@ final class FranquiaConsumo
 
         if ($user === null) {
             return [
-                'consultas' => self::eixo(0, null),
+                'consultas' => self::eixo(0, null) + ['diaria' => false],
+                'cartorio' => self::eixo(0, null),
                 'certidoes' => self::eixo(0, null),
                 'protesto_divida' => self::eixo(0, null),
                 'localizacao' => self::eixo(0, null),
@@ -58,13 +59,23 @@ final class FranquiaConsumo
         $dono = $user->accountOwner();
         $conta = $dono->ownedAccount;
         $inicio = self::inicioDoCiclo($dono);
+        // Cota DIÁRIA (08/12/2026): o medidor conta o dia de São Paulo, o mesmo da cobrança
+        // ({@see \App\Services\Consultas\FranquiaCota::janelaDiaria}).
+        $porDia = $ent->consultasInclusasDia($user);
+        $cota = app(\App\Services\Consultas\FranquiaCota::class);
 
         return [
-            'consultas' => self::eixo(
-                // Sem conta não há ledger para somar — e o limite continua valendo, então o eixo
-                // aparece zerado em vez de sumir da tela.
-                $conta === null ? 0 : $servico->consultasUsadas($conta->id, $inicio),
-                $ent->consultasInclusasMes($user),
+            'consultas' => ($porDia !== null
+                ? self::eixo($conta === null ? 0 : $cota->usado($conta->id, \App\Support\Consultas\EixoFranquia::CONSULTAS, \App\Services\Consultas\FranquiaCota::inicioDoDia()), $porDia)
+                : self::eixo(
+                    // Sem conta não há ledger para somar — e o limite continua valendo, então o eixo
+                    // aparece zerado em vez de sumir da tela.
+                    $conta === null ? 0 : $servico->consultasUsadas($conta->id, $inicio),
+                    $ent->consultasInclusasMes($user),
+                )) + ['diaria' => $porDia !== null],
+            'cartorio' => self::eixo(
+                $conta === null ? 0 : $cota->usado($conta->id, \App\Support\Consultas\EixoFranquia::CARTORIO, \App\Services\Consultas\FranquiaCota::inicioDoDia()),
+                $ent->cartorioInclusoDia($user) ?: null,
             ),
             'certidoes' => self::eixo(
                 $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::CERTIDOES, $inicio),
@@ -75,12 +86,13 @@ final class FranquiaConsumo
                 $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::PROTESTO_DIVIDA, $inicio),
                 $ent->protestoDividaInclusoMes($user),
             ),
-            // Planos investigativos (2026-10-14). No Ilimitado o medidor é o DIA (uso justo).
-            'localizacao' => $ent->localizacaoIlimitada($user)
+            // Planos investigativos (2026-10-14). No Ilimitado e nos de cota diária (08/12/2026) o
+            // medidor é o DIA de São Paulo.
+            'localizacao' => $ent->localizacaoIlimitada($user) || $ent->localizacaoInclusasDia($user) !== null
                 ? self::eixo(
                     $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::LOCALIZACAO, \App\Services\Consultas\FranquiaCota::inicioDoDia()),
-                    $ent->localizacaoTetoDia($user),
-                )
+                    $ent->localizacaoIlimitada($user) ? $ent->localizacaoTetoDia($user) : $ent->localizacaoInclusasDia($user),
+                ) + ['diaria' => true]
                 : self::eixo(
                     $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::LOCALIZACAO, $inicio),
                     $ent->localizacaoInclusasMes($user),

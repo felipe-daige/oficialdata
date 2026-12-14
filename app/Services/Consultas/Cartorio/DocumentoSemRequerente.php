@@ -67,7 +67,10 @@ class DocumentoSemRequerente
         return in_array($fonte, ['registradores_matricula', 'registradores_matricula_direta',
             'registradores_certidao', 'registradores_certidao_direta',
             // Cadeia dominial: mesmo cartório e mesma regra (Felipe, 30/11/2026: sempre tirar).
-            'registradores_cadeia_dominial'], true);
+            'registradores_cadeia_dominial'], true)
+            // Certidões por tipo: a mesma Certidão Digital do inteiro teor. Sem a linha "SOLICITADO POR:"
+            // o script entrega a cópia sem mudança, então estender não tem como falhar a entrega.
+            || array_key_exists($fonte, \App\Support\Onr\CertidoesRiTipo::PRODUTOS);
     }
 
     public function gerar(string $original): ?string

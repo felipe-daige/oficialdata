@@ -1,11 +1,64 @@
 ---
 status: em-andamento
-atualizado: 2026-12-01
+atualizado: 2026-12-13
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
 # ONR — fontes e integrações
+
+## Prazos de retorno e expediente — 13/12/2026
+
+- [x] **Pesquisa Prévia por UF e Nacional** consultam automaticamente as bases integradas e podem
+  concluir no fim de semana. Cada UF da Nacional tem seu próprio andamento. No GET da Prévia, um
+  `200` com zero registros pode ser um resultado válido. Confira `provisorio` e `cobertura`.
+- [x] **Visualização de Matrícula** pode entregar a imagem fora do expediente, conforme a
+  disponibilidade no cartório. A API processa em fila e entrega o PDF no acompanhamento.
+- [x] **Pesquisa Qualificada** devolve ausência de ocorrência de forma automática na origem.
+  Quando há ocorrência, a resposta da serventia pode levar até 5 dias úteis.
+- [x] **Inteiro teor e certidões por tipo** seguem o prazo em dias ou horas úteis da serventia.
+  Fins de semana e feriados sem expediente ficam fora da contagem. O prazo informado na cotação,
+  quando disponível, orienta a previsão. **Cadeia dominial** tem prazo de orçamento e de emissão,
+  com a emissão contada após o pagamento. **e-Protocolo** segue os prazos úteis dos atos do cartório.
+  **Monitor Registral** dura 30 dias corridos ou até a primeira ocorrência.
+- Fontes oficiais: [Termos do RI Digital](https://www.ridigital.org.br/Auth/frmTermosAcessoUnico.aspx),
+  [manual de integração dos cartórios](https://ridigital.org.br/Downloads/Manualintegracaocartorios.pdf#page=22)
+  e [manual da Pesquisa Qualificada](https://ridigital.org.br/Downloads/SAEC_PesquisaQualificada.pdf#page=17).
+
+Log 13/12/2026 — Prazos publicados na referência de cada API do Registro de Imóveis, no OpenAPI,
+nos guias e nas telas de consulta. Retorno dominical já registrado em produção para uma Prévia
+no ES, conferido sem novo ato no [ledger](smokes.md#2026-12-13--pesquisa-prévia-concluída-no-domingo).
+
+## Freio das certidões por tipo e da qualificada conta só os travados — 07/12/2026
+
+- [x] Decisão do Felipe: o limite de envios pagos sem protocolo (`limite_pedidos`, 10) conta só o envio
+  TRAVADO (sem protocolo há mais de `travado_minutos`, 30, ou em conferência humana), não a fila normal
+  do robô. Antes, uma rajada de 11 pedidos recusava o 11º sem defeito nenhum. `App\Support\Consultas\FreioEnvioOnr`;
+  testes `FreioEnvioOnrTest` e `PesquisaQualificadaTest`.
+
+## Pesquisa prévia em vários estados do mesmo documento — 07/12/2026
+
+- [x] Caso real: Caio (conta 681, API) pediu BA, SE, SP e RJ do mesmo CNPJ em 03/12 e 04/12; a BA
+  saiu e as outras três voltaram como erro (`202`, "refaça a busca") depois de 180 s. Marvin (620)
+  repetiu o padrão em 07/12 (pedidos 44 a 50): em cada CNPJ, a 1ª UF passava e as seguintes caíam.
+  Em 03/12 o motivo foi `SEM_SALDO` do caixa ONR (já resolvido); em 04/12 e 07/12, `DUPLICATA_NA_ORIGEM`
+  citando o protocolo da 1ª UF.
+- [x] Causa: `ReconciliacaoPesquisaPrevia::duplicataNaOrigem` comparava só o documento (a listagem do
+  PNB não traz a UF). Agora o protocolo da listagem é casado com `pesquisa_previa_pedidos`: nosso e de
+  outra UF não bloqueia; nosso da mesma UF ou que não é nosso continua bloqueando.
+- [x] Duplicata real não espera mais: o job encerra o pedido (`FALHA`, `PesquisaPreviaService::encerrar`)
+  e o provider responde `fatal` na hora, com o motivo e sem o protocolo alheio, e estorno.
+- [x] Fila da conta: pedido recusado por saldo ou duplicata passa a vez ao próximo (antes só a
+  varredura de 1 min o acordava). Recusa geral (trava, manutenção) não passa.
+- [x] Sem teto para quem espera a vez: pedido `enfileirado` que nunca rodou (`tentativas = 0`) não é
+  devolvido aos 180 s; o card vira acompanhamento (`na_fila`), a entrega tardia entrega quando sair ou,
+  vencido `prazo_devolucao_minutos` (60), tira da fila e devolve. Pedido que já tentou e foi recusado
+  segue devolvido na hora. A prévia nacional usa o mesmo motor e a mesma trava, então também deixa
+  de perder estados; a entrega tardia não manda mais e-mail por estado da nacional, do relatório nem
+  de parceiro (mesma regra de `AvisoConsultaConcluidaService`).
+- [x] Prova em produção, 07/12/2026: R$ 0, `duplicataNaOrigem` libera SE/SP/RJ do Caio e RS/MG do Marvin,
+  e segue barrando a UF do próprio protocolo; pago, SP + ES + RR do CNPJ da casa pela API, os três
+  respondidos (R$ 24,68, [smokes](smokes.md#2026-12-07-pesquisa-prévia-em-três-estados-do-mesmo-cnpj-pela-api-r-2468)).
 
 ## Produtos novos "Em breve" — 30/11/2026
 
@@ -110,6 +163,31 @@ continuam aplicáveis. A emissão pelo cartório segue seu prazo em horas úteis
 - [x] Robô `rpa-20261020-onr-zd-amd64`: sem o arquivo, outra rota, vencido ou acima do valor →
   `NAO_AUTORIZADO` antes de qualquer passo. Provado em produção: token real sem autorização é
   recusado nas 4 rotas; autorização do lote 989 passa o portão e para em `PEDIDO_INVALIDO` (R$ 0).
+
+## Sem crédito nosso no ONR: espera, não recusa (10/12/2026)
+
+Decisão do Felipe (10/12/2026), que substitui a recusa antes do clique de 25/09/2026 (`CaixaOnr`) nos
+produtos de matrícula: o cliente compra e paga normalmente, o pedido fica de pé e o card diz só que foi
+recebido. Contrato em `EsperaCaixaOnr` (`rpa.onr.espera_caixa_horas`, 24 h; 0 volta à recusa).
+
+- [x] Visualização de matrícula, certidão de inteiro teor e certidões por tipo (ônus, vintenária...):
+  falta de caixa (leitura do `CaixaOnr`, preparo com saldo abaixo do emolumento, `SEM_SALDO`/`CREDITO_INDISPONIVEL`
+  do robô antes do ato) deixa a intenção em `aguardando_caixa`, fora das conciliações e da etapa 2.
+  O lote fecha "em emissão" com o valor retido.
+- [x] `onr:retomar-espera-caixa` a cada 5 min → `RetomarPedidoOnrJob` (vez a cada 15 min): leitura grátis
+  do caixa; cobriu, o ato sai pelo mesmo `executar()`/`enviar()` e o protocolo entra na etapa 2. Recusa
+  por saldo de novo reabre a MESMA espera (prazo original). Passadas 24 h, falha com estorno.
+- [x] Avisos ao admin (WhatsApp, `AvisarPortaAdminJob`): resumo ao começar (no máximo 1 a cada 30 min),
+  lembrete a cada 3 h enquanto houver espera, 2 h antes de cada devolução e na devolução.
+- [x] Fase 2 (11/12/2026): pesquisa qualificada, monitor registral e e-Protocolo esperam no `enviar()`
+  como as certidões por tipo (cadastro comum em `EsperaCaixaOnr::enviavelDoTipo`); os varredores deles
+  não tratam a espera como envio perdido. Pesquisa prévia: `SEM_SALDO` espera até 24 h (antes, 8 voltas
+  de 10 min e parava calada), conta como "na fila" para a tela virar acompanhamento, e a entrega tardia
+  só devolve no prazo da espera; o varredor lembra, encerra e redespacha (o job dela é descartado na
+  trava da conta). A nacional herda da prévia: não recusa mais na confirmação.
+- [x] Relatório de bens segue recusando, com aviso ao admin: ele monta o PDF sem esperar a prévia, e
+  uma prévia paga depois ficaria fora do documento. A prévia de relatório (`consulta_lote`) agora tem fim
+  em 24 h (antes ficava na fila para sempre depois de 8 voltas).
 
 ## Gasto no caixa sem cliente — vigia de 20/10/2026
 
@@ -399,8 +477,16 @@ ausência ou leitura transitória conserva o pedido em emissão. `POST /onr/vm/d
 `protocolo` e `anexo_id`; na VM, o identificador é o `idpedido` da ação `btnPDF`, confirmado
 contra o protocolo. `Doc. Fiscais` é recibo. Não se escolhe documento pela ordem da tela.
 O PDF deve ter carimbo `SOLICITADO POR:` ou `Visualização disponibilizada pelo RI Digital`,
-cabeçalho PDF e sha256. Node arquiva imediatamente em `/dados/app/private/rpa/ridigital/vm/`;
+cabeçalho PDF, `%%EOF` no fim e sha256. Node arquiva imediatamente em `/dados/app/private/rpa/ridigital/vm/`;
 Laravel confere bytes, hash e prova novamente antes da entrega pelo motor existente.
+O PDF sai do VMPDF por `fetch` do **Node**, em fluxo, com o cookie da sessão (imagem `onr-c`, 03/12/2026).
+Nunca por `fetch` dentro da página: o array de bytes pelo CDP cortava arquivo acima de ~3 MB ou estourava o
+`protocolTimeout`, e o pedido #167 (6,8 MB) ficou um dia sem entrega. [Diagnóstico R$ 0](smokes.md#2026-12-03-visualização-de-68-mb-cortada-pelo-robô-r-0).
+🔴 **O PDF da visualização só sai do portal por 24 h depois de pronto** ("A matrícula ficará disponível por 24 horas após a
+conclusão do pedido"; depois, alert "O prazo para visualização expirou em ..."). Por isso o robô usa PRIMEIRO a cópia
+guardada mais recente que esteja inteira, com o hash do nome e o carimbo (`copia_guardada: true`, sem clicar), e só depois
+baixa. Vencido o prazo sem cópia, a rota devolve `EXPIRADO` na hora (antes o alert sem quem o atendesse travava a página
+até o `protocolTimeout`) e o provider transforma isso em falha definitiva, com estorno. Imagem `onr-e`, 03/12/2026.
 
 Retenção da origem: Felipe informou em 09/10/2026 que os PDFs somem do histórico do ONR
 após 120 dias. O arquivo privado deve ser preservado no primeiro download, sem depender
@@ -532,12 +618,20 @@ têm a mesma proteção.
 
 ## Log
 
-- 2026-12-01 — [x] Robô das certidões por tipo (ônus, vintenária, transcrição, documento arquivado, propriedade, pacto, condomínio, Livro 3, situação jurídica, agronegócio): `/onr/certidao-tipo/{preparar,pedido,orcamento,estado}`, 20 combinações provadas ao vivo a R$ 0, pedido atrás de `RPA_ONR_CERTIDAO_TIPOS_PERMITIR`; imagem `rpa-20261201-onr-b-amd64`. Falta o lado Laravel. [Medição e rotas](produtos-novos.md)
+- 2026-12-06 — [x] O lote dos produtos das telas próprias (11 certidões por tipo, quesitos, penhor, usucapião, pesquisa qualificada, nacional, monitor, e-Protocolo) abria VAZIO: o pedido grava o bloco sob a própria chave e ela não estava na `ResultadoDetalhePresenter::ORDEM`. Agora têm card (mesmo da cadeia dominial, protocolo do pedido, matrícula e cartório do monitor) e sigla neutra na fita. Nenhum pedido pago tinha passado por elas. Guarda: `TodaFonteRenderizavelTest`.
+
+- 2026-12-01 — [x] Sistema das certidões por tipo (F2a): tela `/app/consultas/certidoes-imovel`, preço do cartório ao vivo, débito único, pedido pago uma vez e entrega pela conferência do inteiro teor; só modo tabelado; portão `CONSULTAS_REGISTRADORES_CERTIDOES_TIPO_HABILITADO` fechado. [Sistema](produtos-novos.md)
+- 2026-12-01 — [x] Robô das certidões por tipo (NO AR 19:07, PR #99) (ônus, vintenária, transcrição, documento arquivado, propriedade, pacto, condomínio, Livro 3, situação jurídica, agronegócio): `/onr/certidao-tipo/{preparar,pedido,orcamento,estado}`, 20 combinações provadas ao vivo a R$ 0, pedido atrás de `RPA_ONR_CERTIDAO_TIPOS_PERMITIR`; imagem `rpa-20261201-onr-b-amd64`. Falta o lado Laravel. [Medição e rotas](produtos-novos.md)
 - 2026-12-01 — [x] Sistema da pesquisa qualificada (F2) NO AR desde 01/12 13:55 (PR #90, `9e85cb65`), portão fechado: cotação real pelo Laravel R$ 0 (SP 1+2 R$ 15,24 em 18,7 s; Sorocaba 1 R$ 7,62; saldo ONR R$ 222,40 intacto), pedido `PROTOCOLO_DESLIGADO`, estado `AUSENTE`, varredura agendada a cada 2 min, tela conferida em claro/escuro, computador e celular. Tela `/app/consultas/pesquisa-qualificada` com cotação ao vivo, débito único, envio pago uma vez por chave e reconciliação sem repetir; portão `CONSULTAS_REGISTRADORES_QUALIFICADA_HABILITADO` fechado. Falta o 1º pedido real com OK. [Sistema](f4-f5-multi-uf-e-qualificada.md#sistema-f2-01122026-tela-própria-portão-fechado)
 - 2026-12-01 — [x] Robô da pesquisa qualificada (`/onr/ce/medir`, `/preparar`, `/pedido`, `/estado`, imagem `rpa-20261201-onr-a-amd64`, NO AR desde 01/12 12:43, PR #81; no nó trocado: cotação SP 1+2 R$ 15,24, pedido `PROTOCOLO_DESLIGADO`, saldo R$ 222,40, `/onr/pnb/saldo` ok): cotação R$ 0 provada ao vivo em SP e MS, pedido pago atrás de `RPA_ONR_CE_PERMITIR` e `AutorizacaoAtoPago`. Falta: lado Laravel (F2) e o 1º pedido real com OK. [Rotas](f4-f5-multi-uf-e-qualificada.md)
 - 2026-12-01 — [x] Pesquisa qualificada (`/CE/`): o "Prosseguir" do CPF/CNPJ é o ato pago, sem tela de confirmação; passos 1 a 3 são R$ 0, com total por cartório; reCAPTCHA v2 no passo 4; "nada consta" na hora. Lido no código público, R$ 0. [Detalhe](f4-f5-multi-uf-e-qualificada.md#como-o-formulário-cobra-medido-em-01122026-r-0-sem-login)
 - 2026-11-26 — [x] Certidão de inteiro teor verdadeira retida como "documento provisório": pedido #164 (1º RI de Valinhos/SP, 8,9 MB, 6 páginas "Microsoft: Print To PDF"). O cartório emitiu às 11h44 BRT, o robô achou a prova (`com_prova: true`), mas `App\Support\Pdf\TextoPdf::de()` usava `preg_match_all` lazy sobre o arquivo inteiro, que estourou o `pcre.backtrack_limit` e devolveu `false`: nenhum stream inflado, código "ausente". Ficou 15 min baixando a cada ~50 s, até `certidoes:entregar-manual --sem-codigo` às 12h03 (código `A3K6Q-…` confirmado no validador do ONR antes). Varredura trocada por `strpos`; teste `tests/Unit/Support/TextoPdfPdfGrandeTest.php`.
 - 2026-11-24 — [x] PDF da Pesquisa Prévia lista no máximo 300 matrículas (`ComprovanteArquivador::PESQUISA_PREVIA_LINHAS_PDF`) e avisa o total. Tela e PDF do lote também escrevem as primeiras 300 (`ResultadoDetalhePresenter::PREVIA_LINHAS_EXIBIDAS`) e a lista inteira sai na planilha (`?planilha=1` na rota de comprovante); bloco e API seguem completos. Lote #1174 (SABESP/SP, 1.810 matrículas): dompdf estourou 256 MB (fatal, fora do `catch`), a entrega tardia matou worker 9 vezes (3 em cada) e o card ficou em "Em andamento" com o ONR já respondido. Medido: 200 linhas 64 MB, 400 linhas 110 MB, 800 estoura.
+- 2026-12-13 — [x] **Login por e-mail e senha agora protocola**: o Felipe entrou só com e-mail+senha da PJ e a prévia #59 foi paga (PB261200054888); em agosto o PNB recusava `incluir_pedido_pago` com `EmailSenha`. O `rpa-onr` virou para `RPA_ONR_MODO=senha` com `CONSULTAS_REGISTRADORES_PJ_LOGIN/SENHA` (compose), e o `rpa:sessao-manter` reloga sozinho quando a sessão some (no máximo 1 login a cada 30 min; falha avisa a queda). O `#SignInButton` (certificado) depende do Lacuna Web PKI e nunca funcionou no robô; o comentário do `config.js` do robô fica para a próxima imagem.
+- 2026-12-13 — [x] Sessão do ONR caiu em 10/12 às 20:01 (login humano por e-CNPJ/Web PKI; o robô não religa sozinho) e o WhatsApp só dizia "recarregue o ONR": a prévia lia saldo ilegível como falta de crédito. Agora saldo ilegível é `SALDO_ILEGIVEL` (espera 24 h, sem aviso de recarga) e a queda da sessão vai ao WhatsApp do admin com o passo para religar, a cada 3 h, mais o aviso de volta (`OnrSessaoAviso`).
+- 2026-12-11 — [x] Fase 2 da espera por crédito: pesquisa prévia, nacional, qualificada, monitor e e-Protocolo esperam até 24 h em vez de recusar; relatório de bens segue recusando com aviso. [Seção](#sem-crédito-nosso-no-onr-espera-não-recusa-10122026)
+- 2026-12-10 — [x] Sem crédito nosso no ONR, matrícula, inteiro teor e certidões por tipo esperam até 24 h em vez de recusar, com aviso ao admin; recusas restantes também avisam. [Seção](#sem-crédito-nosso-no-onr-espera-não-recusa-10122026)
+- 2026-12-10 — [ ] Cadeia dominial, 1º pedido real (#181, Limeira): carrinho cego por filtro da sessão, lote em `erro` aos 20 min, ausente da trilha do admin e aviso com a taxa separada; corrigidos em PR, robô depende da release do `rpa-onr`. [Log](cadeia-dominial.md#log).
 - 2026-11-24 — [x] Cadeia dominial (tipo 18, BETA) NO AR para todos: robô `rpa-20261124-onr-a-amd64`, portões ligados, provas R$ 0; quitação real ainda não homologada (1º cliente). [Desenho e log](cadeia-dominial.md).
 - 2026-11-21 — [x] Visualização: > 7 caracteres = CNM no ONR (medido); matrícula normalizada para o robô e 8+ dígitos recusados na entrada (`MatriculaVm`).
 - 2026-11-21 — [x] Robô `onr-zg` lê o motivo da recusa da origem (`alert` solto); #1151 = "CNM inválido!", explicado ao cliente.

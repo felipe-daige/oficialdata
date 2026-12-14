@@ -4,6 +4,7 @@ namespace App\Services\Api;
 
 use App\Services\Api\Contracts\EspecificacaoApi;
 use App\Services\Consultas\FonteRegistry;
+use App\Support\RegistroImoveisApresentacao;
 
 /**
  * Pesquisa Prévia de Bens (ONR) — a PRIMEIRA API própria, e por enquanto a única.
@@ -51,7 +52,9 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
     {
         return [
             'Busca matrículas em que um CPF ou CNPJ aparece nos cartórios de registro de imóveis do estado escolhido.',
-            'A pesquisa roda em segundo plano: o POST devolve um protocolo e o GET busca o resultado por ele. Acompanhar não cobra de novo.',
+            RegistroImoveisApresentacao::PRAZO_PREVIA,
+            'O POST retorna `202` com o protocolo. Acompanhe pelo GET do mesmo protocolo, sem nova cobrança. '
+                .'No `200`, confira `total_registros`, `provisorio` e `cobertura` para distinguir achados, ausência de registros e respostas ainda pendentes.',
             'Achar o documento em uma matrícula não confirma propriedade atual. O resultado também diz quais cartórios responderam e quais têm acervo incompleto.',
         ];
     }
@@ -274,7 +277,6 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     '`imovel_finalidade` informa o motivo ao cartório. O padrão `2` significa investigação jurídica sobre o imóvel e sua titularidade. O valor `3` só se aplica quando o solicitante é titular de direito real sobre o imóvel.',
-                    '`finalidade` é outro campo: um texto com o motivo da pesquisa, exigido para cadastrar um CPF novo. Ele não substitui `imovel_finalidade`.',
                 ],
             ],
             [

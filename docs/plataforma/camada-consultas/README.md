@@ -1,9 +1,19 @@
 ---
 status: em-andamento
-atualizado: 2026-11-30
+atualizado: 2026-12-08
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
+
+## Cota diária de consultas — 08/12/2026
+
+A escada ganha cota de consultas POR DIA (10/25/75/175), excedente de R$ 0,50 na tela, revenda pelo
+preço do Gratuito e atos de cartório sem taxa no Escritório (3) e no Comercial (8). No ar desde
+08/12/2026; a flag que a escondia saiu do código no mesmo dia. Investigação 5 e 15 localizações por
+dia (Ilimitado sem mudança). Contrato e grade: [cota-diaria.md](cota-diaria.md).
+
+Log: 08/12/2026: implementado atrás da flag, com vigia `planos:vigiar-cota-diaria`; fase 2 tirou a
+flag e os textos mensais e pôs o Investigação na cota diária.
 
 ## Dompdf que falha deixa o worker sem `pcre.jit` — 30/11/2026
 
@@ -311,6 +321,8 @@ Preço de custo desconhecido usa tabela. Cenprot Nacional e RI Digital exigem o 
 A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_consultas_gratuito` (5 alvos). Primeira compra confirmada, plano não gratuito ou administrador removem o limite, conforme o serviço existente. Seleções com fontes pagas seguem a cobrança normal e não usam essa cota.
 
 ## Log de progresso
+
+- 2026-12-06 — **Vermelhos do PR #204 consertados no código** (decisões do Felipe de 06/12): breaker exige preço de venda 0 para o insumo gratuito (e-SAJ volta a sair de venda), título da CND estadual sem o fornecedor, 36 fontes registradas ganham card e sigla (14 AppConsultaAi fora de venda com card genérico, 18 das telas próprias do RI, TJAL eproc, carteiras TJBA), `dados_receita.tambem_leem` com a CEAT do TRT2, rebaixar cliente leva `whatsapp_conversas`, chips de cobertura com até 20 caracteres e "Não é certidão" na frente, `CatalogoFontesAvulsas::grupos()` lê o plano uma vez por chamada em qualquer rota (`LeituraProcessos::durante`, 198 para 71 queries fora do `GET /app/consultas`).
 
 - 2026-11-23 — **Fonte apagada não derruba mais todas** (`Fontes\FonteAusente::registrarRede()` no `AppServiceProvider::register()`, `FonteRegistry::ausentes()`): autoloader de último recurso, só no namespace das fontes, troca a classe que sumiu por uma `FonteAusente` que o registro descarta; a chave cai no caminho "sem fonte" (falha interna, valor devolvido). Motivo: 3 classes apagadas com workers de pé quebraram a montagem do registro e todas as consultas falharam por 18 min (lote 1167 de cliente, R$ 69,58). Teste `tests/Feature/Consultas/FonteAusenteNoRegistroTest.php` (vermelho com o erro exato de produção). Regra no `CLAUDE.md`: remover fonte = tirar do registro + `queue:restart` antes de apagar a classe.
 - 2026-11-22 — **Escrita perdida no `resultado_dados` corrigida** (regra 14): `PersistenciaCnpj` (`gravar`, `marcarErroFonte`, `gravarContextoAlvo`, `gravarFontesExcluidas`, `incrementarTentativaFonte`) e `CapturarTelaOrigemJob` leem a linha com `FOR UPDATE` dentro de transação. Achado na campanha da busca nacional (1 de 10 buscas perdeu um tribunal). Testes: `EscritaConcorrenteResultadoTest` (5 escritores) e `ComprovanteComTelaDaOrigemTest`, vermelhos antes da trava. Outros escritores da linha seguem sem trava: `docs/backlog.md`.

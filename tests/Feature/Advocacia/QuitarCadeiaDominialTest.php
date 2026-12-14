@@ -115,18 +115,63 @@ it('QUITADO: solicitada, custo ridigital do emolumento e conferência agendada',
         ->and(estornos($p))->toBe(0);
 });
 
-it('RECUSADO_SEM_ATO e créditos curtos devolvem uma vez, e nada repete', function () {
-    foreach ([['estado' => 'RECUSADO_SEM_ATO', 'motivo' => 'VALOR_DIVERGENTE'], ['estado' => 'NAO_PRONTO', 'motivo' => 'CREDITOS_INSUFICIENTES']] as $r) {
-        $u = quitarDono();
-        $p = quitarPedido($u);
-        $this->rpa->shouldReceive('riCadeiaQuitar')->once()->andReturn($r);
-        $robo = app(CadeiaDominialRobo::class);
-        $robo->quitar($p);
+it('RECUSADO_SEM_ATO devolve uma vez, e nada repete', function () {
+    $u = quitarDono();
+    $p = quitarPedido($u);
+    $this->rpa->shouldReceive('riCadeiaQuitar')->once()->andReturn(['estado' => 'RECUSADO_SEM_ATO', 'motivo' => 'VALOR_DIVERGENTE']);
+    $robo = app(CadeiaDominialRobo::class);
+    $robo->quitar($p);
+    $robo->quitar($p->fresh());
+    expect(estornos($p))->toBe(1)->and($p->fresh()->estado)->toBe('cancelado')
+        ->and(round((float) $u->fresh()->credits, 2))->toBe(500.0);
+    Queue::assertPushed(AvisarPortaAdminJob::class, 1);
+});
+
+// Fila, não recusa: o cliente já aprovou e pagou; créditos ONR curtos esperam a recarga até o prazo.
+it('créditos ONR curtos esperam a recarga, avisam o admin uma vez e só devolvem no prazo', function () {
+    $u = quitarDono();
+    $p = quitarPedido($u);
+    $this->rpa->shouldReceive('riCadeiaQuitar')->times(CadeiaDominialRobo::MAX_TENTATIVAS_QUITAR + 1)
+        ->andReturn(['estado' => 'NAO_PRONTO', 'motivo' => 'CREDITOS_INSUFICIENTES', 'creditos_antes' => 100.0]);
+    $robo = app(CadeiaDominialRobo::class);
+    foreach (range(1, CadeiaDominialRobo::MAX_TENTATIVAS_QUITAR + 1) as $_) {
         $robo->quitar($p->fresh());
-        expect(estornos($p))->toBe(1)->and($p->fresh()->estado)->toBe('cancelado')
-            ->and(round((float) $u->fresh()->credits, 2))->toBe(500.0);
     }
-    Queue::assertPushed(AvisarPortaAdminJob::class, 2);
+    expect($p->fresh()->estado)->toBe('quitando')->and(estornos($p))->toBe(0)
+        ->and($p->fresh()->correlacao['quitar_ultimo_motivo'])->toBe('CREDITOS_INSUFICIENTES');
+    Queue::assertPushed(AvisarPortaAdminJob::class, fn ($j) => str_contains($j->texto, 'Comprar créditos'));
+    Queue::assertPushed(AvisarPortaAdminJob::class, 1);
+
+    $c = $p->fresh()->correlacao;
+    $c['orcamento']['vence_em'] = now()->subMinute()->toIso8601String();
+    $p->update(['correlacao' => $c]);
+    $this->rpa->shouldReceive('riCadeiaQuitar')->once()->andReturn(['estado' => 'NAO_PRONTO', 'motivo' => 'CREDITOS_INSUFICIENTES', 'creditos_antes' => 100.0]);
+    $robo->quitar($p->fresh());
+    expect($p->fresh()->estado)->toBe('cancelado')->and(estornos($p))->toBe(1);
+});
+
+// Pedido #181: 126 leituras em "0 linhas", só no log. Agora o admin sabe na 4ª.
+it('carrinho que não acha o pedido avisa o admin uma vez; o cartório ainda orçando zera a conta', function () {
+    $p = quitarPedido(quitarDono(), 'protocolado');
+    $this->rpa->shouldReceive('riCadeiaCarrinho')->andReturn(['estado' => 'DESCONHECIDO', 'status' => '0 linhas']);
+    $robo = app(CadeiaDominialRobo::class);
+    foreach (range(1, CadeiaDominialRobo::AVISO_CARRINHO_DESCONHECIDO + 2) as $_) {
+        $robo->conferirCarrinho($p->fresh());
+    }
+    Queue::assertPushed(AvisarPortaAdminJob::class, 1);
+    Queue::assertPushed(AvisarPortaAdminJob::class, fn ($j) => str_contains($j->texto, 'P26110644881D'));
+    expect($p->fresh()->estado)->toBe('orcamento');
+});
+
+it('o aviso de orçamento ao cliente dá o total, sem separar a nossa taxa', function () {
+    $u = quitarDono();
+    $p = quitarPedido($u, 'orcado');
+    $n = new CadeiaDominialOrcamentoNotification($p->id, 'orcado');
+    $whats = $n->toWhatsapp($u)->texto;
+    $mail = implode("\n", $n->toMail($u)->introLines);
+    $total = CadeiaDominialOrcamentoNotification::reais((float) $p->correlacao['orcamento']['total']);
+    expect($whats)->toContain($total)->not->toContain('Taxa')->not->toContain('taxa')
+        ->and($mail)->toContain($total)->not->toContain('Taxa')->not->toContain('taxa');
 });
 
 it('AMBIGUO, FALHA HTTP ou exceção: conferência humana, sem estorno e sem repetir', function () {
@@ -229,4 +274,17 @@ it('I2: portão ligado com cache de rotas sem a tela não derruba o catálogo', 
     $u = quitarDono();
     $card = collect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos(null, $u->id))->pluck('fontes')->flatten(1)->keyBy('chave')['registradores_cadeia_dominial'];
     expect($card['orcamento_disponivel'])->toBeFalse()->and($card['orcamento_url'])->toBeNull();
+});
+
+// Desconto por volume no mês (07/12/2026): a cadeia aprovada ocupa uma posição e o estorno sem ato a libera.
+it('volume: aprovar registra a posição e o estorno sem ato a libera', function () {
+    $u = quitarDono();
+    $p = quitarPedido($u);
+    $linha = \App\Models\FranquiaConsumoRegistro::find($p->correlacao['volume_registro_id'] ?? 0);
+    expect($linha?->eixo)->toBe(\App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO);
+
+    $this->rpa->shouldReceive('riCadeiaQuitar')->once()->andReturn(['estado' => 'RECUSADO_SEM_ATO', 'motivo' => 'VALOR_DIVERGENTE']);
+    app(CadeiaDominialRobo::class)->quitar($p);
+
+    expect($linha->fresh()->estornado_em)->not->toBeNull();
 });

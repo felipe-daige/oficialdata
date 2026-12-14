@@ -1,7 +1,7 @@
 @once
 <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}?v={{ filemtime(public_path('css/sidebar.css')) }}">
 @endonce
-@props(['visao' => null, 'brandHref' => null, 'tagline' => null])
+@props(['brandHref' => null, 'tagline' => null])
 
 @php
     // A logo aponta para o painel, que é módulo `painel`. Num acesso sem esse módulo ela virava
@@ -75,10 +75,6 @@
                 </div>
             @endunless
         @endauth
-
-        @if($visao)
-            <x-sidebar.visao :atual="$visao" />
-        @endif
 
         <div class="sidebar__nav-wrap">
             <div class="sidebar__nav-fade sidebar__nav-fade--top" aria-hidden="true"></div>

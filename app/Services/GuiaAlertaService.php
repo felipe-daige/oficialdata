@@ -126,46 +126,6 @@ class GuiaAlertaService
                     'metodologia' => 'Fonte: participantes.situacao_cadastral (Receita Federal, atualizada pelo monitoramento). Gatilho: situação NÃO pertence a {\'02\', \'ATIVA\'}, ex.: Baixada, Inapta, Suspensa (o código "02" da Receita é ATIVA e não dispara). No "fornecedor_irregular", cruza com notas EFD e soma o valor em risco = entradas fiscais, deduplicando a mesma NF-e entre ICMS/IPI e PIS/COFINS e excluindo canceladas.',
                 ],
             ],
-            [
-                'tipos' => ['notas_duplicadas'],
-                'guia' => [
-                    'texto_o_que_e' => 'Há duas ou mais notas registradas com exatamente a mesma numeração, série, modelo e participante. Normalmente indica notas importadas em duplicidade ou duplo input no ERP.',
-                    'texto_acao' => 'Confira a listagem abaixo no seu ERP/Contábil, cancele e apague o registro excedente para os livros refletirem a realidade, e gere novo SPED.',
-                    'cta_text' => '',
-                    'cta_url' => null,
-                    'metodologia' => 'Fonte: efd_notas do usuário. Gatilho: duas ou mais notas com a mesma combinação de numeração + série + modelo + participante. A contagem exibida é o número de notas excedentes (duplicatas além da primeira).',
-                ],
-            ],
-            [
-                'tipos' => ['notas_valor_zerado', 'notas_sem_itens', 'cfops_inconsistentes', 'participantes_sem_cnpj'],
-                'guia' => [
-                    'texto_o_que_e' => 'Existem notas importadas com inconsistências (sem valor, sem itens, ou CFOP de entrada/saída cruzado). Isso impede escriturações corretas e pode gerar passivos.',
-                    'texto_acao' => 'Acesse os dados da(s) nota(s) afetada(s) no seu ERP. Revise se os itens foram integrados corretamente e se os CFOPs estão de acordo com o padrão SEFAZ.',
-                    'cta_text' => '',
-                    'cta_url' => null,
-                    'metodologia' => 'Fonte: efd_notas e efd_notas_itens. Gatilho: nota com valor total zerado, sem itens vinculados, com CFOP incoerente com o tipo de operação (entrada/saída cruzados) ou participante sem CNPJ válido. A contagem é o total de notas afetadas.',
-                ],
-            ],
-            [
-                'tipos' => ['gap_importacao', 'gap_temporal'],
-                'guia' => [
-                    'texto_o_que_e' => 'Detectamos meses sem escrituração EFD importada num período onde seria esperado ter arquivos fiscais, possível obrigação acessória não entregue.',
-                    'texto_acao' => 'Faça o upload do(s) arquivo(s) SPED (EFD ICMS/IPI ou Contribuições) dos meses indicados abaixo dentro da plataforma.',
-                    'cta_text' => 'Ir para Importações SPED',
-                    'cta_url' => '/app/importacao/efd',
-                    'metodologia' => 'Fonte: efd_importacoes concluídas, contadas por COMPETÊNCIA (periodo_inicio/periodo_fim), não pela data de upload. Janela: últimos 12 meses. Gatilho: mês da janela sem nenhuma EFD (ICMS/IPI ou Contribuições). Lista os meses faltantes.',
-                ],
-            ],
-            [
-                'tipos' => ['pis_cofins_incompleto'],
-                'guia' => [
-                    'texto_o_que_e' => 'Um volume alto de itens (PIS/COFINS) veio sem detalhamento de impostos ou sem as alíquotas base no arquivo exportado.',
-                    'texto_acao' => 'Provável erro no cadastro de produtos ou no mapeamento Tributário/NCM do ERP fiscal. Revise o cadastro e gere novo SPED.',
-                    'cta_text' => '',
-                    'cta_url' => null,
-                    'metodologia' => 'Fonte: itens de EFD Contribuições. Gatilho: proporção elevada de itens sem detalhamento de imposto ou sem alíquota base. Indica cadastro de produto ou mapeamento tributário/NCM incompleto no ERP de origem.',
-                ],
-            ],
         ];
     }
 }

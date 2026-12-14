@@ -24,10 +24,6 @@ function assertFluxoPerfilCnpj(string $html): void
         'cadastro',
         'score',
         'certidoes',
-        'relacionamento',
-        'produtos',
-        'cfops',
-        'notas',
         'historico',
     ];
 
@@ -47,7 +43,7 @@ function assertFluxoPerfilCnpj(string $html): void
         ->toContain('data-perfil-acoes-superiores')
         ->toContain('data-perfil-alertas-retratil')
         ->toContain('data-perfil-alertas-preview')
-        ->toContain('data-notas-por-pagina="10"')
+        ->not->toContain('data-perfil-card="notas"')
         ->toContain('Registro Jurídico e Econômico')
         ->toContain('Atividades Econômicas (CNAE)')
         ->toContain('Quadro Societário (QSA)')
@@ -120,14 +116,9 @@ test('empresa própria cliente e participante usam o mesmo fluxo de cards e aç�
         assertFluxoPerfilCnpj($html);
     }
 
-    $this->actingAs($user)
-        ->get('/app/cliente/'.$cliente->id.'/notas')
-        ->assertOk()
-        ->assertSee('data-notas-por-pagina="10"', false);
-    $this->actingAs($user)
-        ->get('/app/participante/'.$participante->id.'/notas')
-        ->assertOk()
-        ->assertSee('data-notas-por-pagina="10"', false);
+    // As listas de notas do perfil saíram com a área fiscal (10/12/2026).
+    $this->actingAs($user)->get('/app/cliente/'.$cliente->id.'/notas')->assertNotFound();
+    $this->actingAs($user)->get('/app/participante/'.$participante->id.'/notas')->assertNotFound();
 
     expect($empresa->exists)->toBeTrue();
 });
@@ -225,7 +216,9 @@ test('participante CPF mantém a sequência com estados não aplicáveis', funct
     $html = $this->actingAs($user)
         ->get('/app/participante/'.$participante->id.'?secao=cadastro')
         ->assertOk()
-        ->assertSee('Risco de crédito')
+        // CPF usa o Score de risco comum; o selo antigo "Risco de crédito" saiu.
+        ->assertSee('Score de risco')
+        ->assertDontSee('Risco de crédito')
         ->assertSee('Registro jurídico e econômico não se aplica a pessoa física.')
         ->assertDontSee('/app/consultas?participantes='.$participante->id, false)
         ->getContent();

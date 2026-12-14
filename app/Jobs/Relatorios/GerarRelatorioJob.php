@@ -66,7 +66,7 @@ class GerarRelatorioJob implements ShouldQueue
 
             return;
         }
-        if ($pedido === null || ! in_array($pedido->status, [RelatorioPedido::STATUS_FILA, RelatorioPedido::STATUS_PROCESSANDO], true)) {
+        if ($pedido === null || ! in_array($pedido->status, [RelatorioPedido::STATUS_FILA, RelatorioPedido::STATUS_PROCESSANDO, RelatorioPedido::STATUS_VIGIANDO], true)) {
             return;
         }
 
@@ -102,6 +102,13 @@ class GerarRelatorioJob implements ShouldQueue
     {
         $pedido = RelatorioPedido::find($this->pedidoId);
         if ($pedido === null || ! $pedido->aberto()) {
+            return;
+        }
+        // Vigia: a base e as rodadas já foram entregues; uma rodada que falha volta na próxima passada
+        // do `relatorios:vigiar`. Devolver tudo aqui apagaria semanas de acompanhamento.
+        if ($pedido->status === RelatorioPedido::STATUS_VIGIANDO) {
+            Log::warning('relatorio: rodada do vigia falhou', ['pedido' => $pedido->id, 'erro' => $e->getMessage()]);
+
             return;
         }
 
@@ -303,6 +310,17 @@ class GerarRelatorioJob implements ShouldQueue
             $ident['nascimento_confirmado'] = false;
             $ident['uf'] = $ident['uf_privada'] ?? null;
             $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL, ['dados_identificacao' => $ident]);
+
+            return;
+        }
+
+        // Pedido de parceiro pela API (o R4 da Ficha): não há tela para responder, e parar prenderia o
+        // pedido pago. Segue com a identificação marcada como não confirmada, como a busca de bens.
+        if (data_get($pedido->composicao, 'referencia_parceiro') !== null) {
+            $ufs = $pedido->ufs ?: array_filter([$ident['uf_privada'] ?? null]);
+            $ident['uf'] = $ufs[0] ?? null;
+            $ident['nascimento_confirmado'] = false;
+            $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL, ['dados_identificacao' => $ident, 'ufs' => array_values($ufs)]);
 
             return;
         }

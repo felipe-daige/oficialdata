@@ -124,11 +124,14 @@ return [
     | alvo e pergunta `aplicavelPara()`. Fonte nova que passe a depender e não seja declarada
     | quebra o teste. Quem já está em `fontes` acima não se repete aqui.
     |
-    | 45 entradas medidas em 2026-11-06: 36 dependem só da razão social, 9 só da UF.
+    | 45 entradas medidas em 2026-11-06: 36 dependem só da razão social, 9 só da UF. A CEAT do TRT2
+    | (razão social) entrou em 06/12/2026.
     |
     */
     'tambem_leem' => [
         'ccc_ie' => ['uf'],
+        // CEAT do TRT2 pela estratégia própria (`CeatDiretaProvider`): a busca é pelo NOME.
+        'ceat_trt_nacional_trt2' => ['razao_social'],
         'certidao_mpsp_civel' => ['razao_social'],
         'certidao_mpsp_criminal' => ['razao_social'],
         'certidao_mpt' => ['uf'],
@@ -217,6 +220,12 @@ return [
         'busca_cpf_por_nome',
         'registradores_matricula',
         'registradores_certidao',
+        // 07/12/2026 (Felipe): AVCB pelo endereço DIGITADO do imóvel. Mesmo caso das duas acima: o
+        // assunto é o imóvel, o card cadastral descrevia a empresa do usuário (lote 1310). Não lê
+        // campo do cadastro (lê `imovel_*`), então não está em `fontes` nem em `tambem_leem`.
+        'avcb_imovel',
+        // Situação fiscal do imóvel (07/12/2026): endereçada pela inscrição, o assunto é o imóvel.
+        'situacao_fiscal_imovel',
     ],
 
 ];

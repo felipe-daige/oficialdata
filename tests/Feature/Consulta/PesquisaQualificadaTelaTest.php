@@ -150,3 +150,18 @@ it('a lista diz em que pé está cada pedido', function () {
     $this->actingAs($u)->get(route('app.consulta.pesquisa-qualificada'))->assertOk()
         ->assertSee('Aguardando os cartórios')->assertSee('123456')->assertSee('529.982.247-25');
 });
+
+it('aberta a todos, o card do catálogo leva à tela; fechada ou só de admin, segue em breve', function () {
+    $u = pqtDono();
+    $card = fn () => collect(app(App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos(null, $u->id))
+        ->flatMap(fn ($g) => $g['fontes'])->keyBy('chave')['registradores_pesquisa_qualificada'] ?? null;
+
+    $aberto = $card();
+    expect($aberto)->not->toBeNull()->and($aberto['estado'])->toBe('orcamento')
+        ->and($aberto['orcamento_url'])->toBe(route('app.consulta.pesquisa-qualificada'))->and($aberto['selecionavel'])->toBeFalse();
+
+    config(['consultas.registradores.qualificada.somente_admin' => true]);
+    expect($card()['estado'])->toBe('em_breve')->and($card()['orcamento_url'])->toBeNull();
+    config(['consultas.registradores.qualificada.somente_admin' => false, 'consultas.registradores.qualificada.habilitado' => false]);
+    expect($card()['estado'])->toBe('em_breve');
+});

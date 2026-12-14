@@ -144,7 +144,7 @@ O link não pôde ser aberto nesta sessão; a descrição das telas e as decisõ
 
 | Peça existente | Constatação e consequência |
 |---|---|
-| `User::visaoNavegacao()` e `DashboardController::salvarVisao()` | Preferência do ator em `dashboard_prefs['visao']`; validação usa `User::VISOES`. Reaproveitar, preservando as três visões profissionais. |
+| `User::visaoNavegacao()` (o `salvarVisao()` saiu em 11/12/2026; o portal grava por `PortalApi::escolher`) | Preferência do ator em `dashboard_prefs['visao']`; validação usa `User::VISOES`. Reaproveitar, preservando as três visões profissionais. |
 | `AccountContext::rotaInicial*()` e `AuthController::login()` | Login usa destino pretendido e fallback por módulos. Entrada API precisa participar do cálculo sem quebrar convites, senha inicial, termos e marketing. |
 | `GET /app/apis` | Hoje é catálogo, servido por `ApiMarketplaceController`; confirmado em `artisan route:list` no container principal. |
 | `GET /app/apis/tokens` | Gestão do dono liberado; emissão, revogação e revelação com senha já existem. |

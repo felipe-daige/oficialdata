@@ -2,6 +2,8 @@
 
 use App\Support\Ficha\ProdutosFicha;
 
+uses(Tests\TestCase::class);
+
 it('tem os seis produtos na ordem da spec', function () {
     expect(array_column(ProdutosFicha::todos(), 'slug'))->toBe([
         'posso-comprar', 'kit-da-escritura', 'posso-alugar', 'pronto-para-anunciar', 'imoveis-da-pessoa', 'vigia-ate-a-escritura',
@@ -30,7 +32,7 @@ it('busca por slug e devolve null para desconhecido', function () {
 
 it('tem quatro certidões avulsas', function () {
     expect(array_column(ProdutosFicha::certidoes(), 'nome'))->toBe([
-        'Matrícula do imóvel', 'Certidão de inteiro teor', 'Quem foi dono antes', 'Certidão de IPTU',
+        'Matrícula do imóvel', 'Certidão de inteiro teor', 'Pesquisa prévia de imóveis', 'Quem foi dono antes',
     ]);
 });
 

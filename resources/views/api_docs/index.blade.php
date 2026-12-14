@@ -79,7 +79,7 @@
                 <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/consultas/{fonte}</code>: executa e debita. Responde <strong>202</strong> com protocolo.</li>
                 <li><code class="font-mono bg-gray-100 rounded px-1">GET /{{ $versao }}/consultas/{protocolo}</code>: o resultado. Não cobra e não chama a origem de novo.</li>
                 <li><code class="font-mono bg-gray-100 rounded px-1">GET /{{ $versao }}/consultas/{protocolo}/documento</code>: o arquivo, quando a fonte emite um.</li>
-                <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/consultas/{protocolo}/leitura</code>: opcional, só matrícula e inteiro teor: a IA lê o PDF e devolve os dados em JSON. Cobra à parte (R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}; R$ {{ number_format((float) config('api.leitura_matricula.preco_assinante', 1.90), 2, ',', '.') }} no Integrador); acompanhe por <code class="font-mono bg-gray-100 rounded px-1">GET</code> no mesmo endereço.</li>
+                <li><code class="font-mono bg-gray-100 rounded px-1">POST /{{ $versao }}/consultas/{protocolo}/leitura</code>: opcional, só matrícula e inteiro teor: a IA lê o PDF e devolve os dados em JSON. Cobra à parte (R$ {{ number_format((float) config('api.leitura_matricula.preco_avulso', 2.90), 2, ',', '.') }}, preço fixo); acompanhe por <code class="font-mono bg-gray-100 rounded px-1">GET</code> no mesmo endereço.</li>
             </ol>
             <p class="text-sm text-gray-600 leading-relaxed mt-2">
                 Basta enviar o token e os dados no passo 2. Cada POST inicia uma nova consulta,
@@ -171,12 +171,12 @@ while True:
             <h2>Categorias</h2>
             <div class="api-ref-categorias">
                 <button type="button" data-api-categoria="" aria-pressed="true">
-                    <svg class="api-ref-categoria-icone" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ \App\Support\IconeCategoria::de('') }}"/></svg>
+                    <svg class="api-ref-categoria-icone" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ \App\Support\IconeCategoria::de('') }}"/></svg>
                     Todas <span>{{ count($specs) }}</span>
                 </button>
                 @foreach ($secoes as $chaveSecao => $secao)
                     <button type="button" data-api-categoria="{{ $chaveSecao }}" aria-pressed="false">
-                        <svg class="api-ref-categoria-icone" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $secao['icone'] }}"/></svg>
+                        <svg class="api-ref-categoria-icone" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $secao['icone'] }}"/></svg>
                         {{ $secao['label'] }} <span>{{ count($secao['specs']) }}</span>
                     </button>
                 @endforeach
@@ -205,29 +205,39 @@ while True:
                 <h2 class="api-ref-secao-titulo text-base font-semibold text-gray-900 mb-1.5">
                     {{-- Placa na cor da categoria com ícone branco, como em consultas: o ícone
                          solto na cor (navy, vinho) sumia no tema escuro. --}}
-                    <span class="api-ref-secao-placa" style="background-color: {{ $secao['cor'] }}"><svg class="api-ref-categoria-icone" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $secao['icone'] }}"/></svg></span>
+                    <span class="api-ref-secao-placa" style="background-color: {{ $secao['cor'] }}"><svg class="api-ref-categoria-icone" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $secao['icone'] }}"/></svg></span>
                     {{ $secao['label'] }} <span class="text-gray-500">({{ count($secao['specs']) }})</span>
                 </h2>
 
                 @if ($emDestaque)
                     <p class="text-sm text-gray-600 leading-relaxed max-w-3xl mb-2">
-                        Registro de imóveis de ponta a ponta: localize os imóveis de um CPF ou CNPJ,
-                        leia a matrícula e peça a certidão com fé pública. E mais: a certidão de IPTU do
-                        imóvel e a busca nacional de processos.
+                        Registro de imóveis de ponta a ponta: encontre os imóveis de um CPF ou CNPJ, no estado ou
+                        no Brasil inteiro, e confirme nos cartórios; leia a matrícula e peça a certidão com fé
+                        pública; acompanhe a matrícula e protocole escrituras e contratos no cartório. E mais: a
+                        certidão de IPTU do imóvel e a busca nacional de processos.
                     </p>
                 @endif
 
+                {{-- Subgrupos só no destaque da documentação (`CategoriaApi::SUBGRUPOS_DESTAQUE`, 09/12/2026); as demais
+                     seções são um bloco só, sem título. O filtro esconde o subgrupo que ficar sem card. --}}
+                @foreach (($secao['subgrupos'] ?? []) ?: ['' => $secao['specs']] as $rotuloBloco => $specsBloco)
+                <div class="api-ref-subgrupo" data-api-subgrupo>
+                @if ($rotuloBloco !== '')
+                    <h3 class="api-ref-subgrupo-titulo">{{ $rotuloBloco }}</h3>
+                @endif
                 <div class="api-ref-grade">
-                    @foreach ($secao['specs'] as $slug => $spec)
+                    @foreach ($specsBloco as $slug => $spec)
                         @php
                             $aberta = $spec->integravel();
-                            // Avulso e assinante lado a lado; no cartório, a TAXA da requisição
-                            // (o emolumento é do cartório e sai no orçamento). 11/11/2026.
+                            // Do Padrão ao Atacado da escada de volume do mês (07/12/2026); no cartório,
+                            // a TAXA da requisição (o emolumento é do cartório e sai no orçamento).
                             $par = \App\Support\Api\PrecoVitrineApi::de($spec);
                             // 🔴 O teto só é exibido sem `$par`. `precos()` precifica UF por UF
                             // (a pesquisa prévia, 27 UFs, levava ~2,6 s) — calculá-lo sempre
                             // deixava a página em ~5 s para descartar o número (16/11/2026).
                             $teto = $par === null ? $tetoDe($spec) : null;
+                            // Fechada: o preço que valeria se abrisse hoje, rotulado como previsto (02/12/2026).
+                            $previsto = $par === null && ! $aberta ? \App\Support\Api\PrecoVitrineApi::previsto($spec) : null;
                             /*
                              * Procedência pela chave de fonte da spec — peça compartilhada com
                              * `/apis`, para um provider novo entrar classificado nos dois
@@ -252,9 +262,9 @@ while True:
                                  disputava a linha com os dois preços e caía para baixo no celular.
                                  Fechada ganha o "Em desenvolvimento", na primeira linha do card, e
                                  substitui a antiga seção "Contrato publicado, porta fechada". --}}
-                            @if (! $aberta)
+                            @if (! $aberta && ! in_array($slug, \App\Support\Api\CategoriaApi::SELO_BETA_FECHADA, true))
                                 <span class="api-ref-selo-dev" data-od-tip="Contrato publicado. A rota responde 404 até abrir.">Em desenvolvimento</span>
-                            @elseif ($spec->estado() === \App\Services\Api\Contracts\EspecificacaoApi::BETA)
+                            @elseif (! $aberta || $spec->estado() === \App\Services\Api\Contracts\EspecificacaoApi::BETA)
                                 <span class="api-ref-beta">Beta</span>
                             @endif
                             {{-- Marca oficial do órgão (brasão/logo, 12/11/2026); sem marca, a placa
@@ -303,9 +313,24 @@ while True:
                                 <p class="text-sm text-gray-900 tabular-nums leading-tight">
                                     @if ($par !== null)
                                         <span class="api-ref-preco">
-                                            <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Avulso</span> {{ $moeda($par['avulso']) }}</span>
-                                            <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Assinante</span> <strong>{{ $moeda($par['assinante']) }}</strong></span>
+                                            <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Padrão</span> {{ $moeda($par['avulso']) }}</span>
+                                            @if ($par['escada'] !== null)
+                                                <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Atacado</span> <strong>{{ $moeda($par['atacado']) }}</strong></span>
+                                            @endif
                                             @if ($par['emolumento'])
+                                                <span class="api-ref-preco__nota">+ emolumento do cartório</span>
+                                            @endif
+                                        </span>
+                                    @elseif ($previsto !== null)
+                                        <span class="api-ref-preco">
+                                            @unless (in_array($slug, \App\Support\Api\CategoriaApi::SELO_BETA_FECHADA, true))
+                                                <span class="api-ref-preco__nota">{{ $previsto['emolumento'] ? 'Preço previsto, a partir de' : 'Preço previsto' }}</span>
+                                            @endunless
+                                            <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Padrão</span> {{ $moeda($previsto['avulso']) }}</span>
+                                            @if ($previsto['escada'] !== null)
+                                                <span class="api-ref-preco__linha"><span class="api-ref-preco__rotulo">Atacado</span> <strong>{{ $moeda($previsto['atacado']) }}</strong></span>
+                                            @endif
+                                            @if ($previsto['emolumento'])
                                                 <span class="api-ref-preco__nota">+ emolumento do cartório</span>
                                             @endif
                                         </span>
@@ -320,14 +345,19 @@ while True:
                         </a>
                     @endforeach
                 </div>
+                </div>
+                @endforeach
             </section>
     @endforeach
         </div>
     </div>
 
     <p class="text-sm text-gray-500 mt-3 max-w-3xl leading-relaxed">
-        <strong>Avulso</strong> é o preço por requisição sem assinatura; <strong>Assinante</strong> é o do
-        plano Integrador, e vale também durante o período de teste. Acordos vigentes prevalecem.
+        Sem mensalidade, com desconto por volume no mês: <strong>Padrão</strong> é o preço do começo do
+        mês e <strong>Atacado</strong>, o da faixa mais barata. Só o que passa de cada faixa fica mais
+        barato, e a contagem recomeça no dia 1º. A regra completa está em
+        <a href="{{ \App\Support\Marca::urlApi('/precos-por-volume') }}" class="underline">Preços e desconto por volume</a>.
+        Acordos vigentes prevalecem.
         Nas APIs de cartório o valor é a nossa taxa por requisição: o emolumento do cartório é
         cobrado à parte, pelo valor da UF do alvo, que varia. O número que vale é sempre o do
         <code class="font-mono bg-gray-200 rounded px-1">POST /{{ $versao }}/orcamento/{fonte}</code>,

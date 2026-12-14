@@ -132,7 +132,7 @@ class EspecificacaoCertidaoTribunalPorLinha extends EspecificacaoApiBase impleme
         ]];
 
         if (! $this->aceita('PF')) {
-            return array_merge($parametros, $this->parametrosDaReceita());
+            return $this->comDocumentoOficial(array_merge($parametros, $this->parametrosDaReceita()));
         }
 
         $requisitos = $this->requisitosPf();
@@ -162,12 +162,12 @@ class EspecificacaoCertidaoTribunalPorLinha extends EspecificacaoApiBase impleme
             }
         }
 
-        return array_merge($parametros, $this->parametrosDaReceita());
+        return $this->comDocumentoOficial(array_merge($parametros, $this->parametrosDaReceita()));
     }
 
     public function camposResposta(): array
     {
-        return [
+        return $this->comDocumentoUrl([
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Negativa`, `Positiva`, `Em andamento` ou `Indeterminada`, lido do documento emitido.'],
             // Anulável: o normalizado do TRF3 e do TRF6 traz só `status` (prova de 22/11/2026).
             ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => '`true` somente quando a certidão emitida é negativa; `false` quando positiva ou em análise. Alguns tribunais só declaram o `status`: aí vem `null`, e quem decide é o `status`.', 'nulo' => true],
@@ -175,7 +175,7 @@ class EspecificacaoCertidaoTribunalPorLinha extends EspecificacaoApiBase impleme
             ['caminho' => 'emissao_data', 'tipo' => 'date', 'descricao' => 'Data de emissão, em ISO-8601.', 'nulo' => true],
             ['caminho' => 'data_validade', 'tipo' => 'date', 'descricao' => 'Validade declarada pelo tribunal, em ISO-8601.', 'nulo' => true],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela e para laudo, quando o tribunal a fornece.', 'nulo' => true],
-        ];
+        ]);
     }
 
     public function exemploRequisicao(): array

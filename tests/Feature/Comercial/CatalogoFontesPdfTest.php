@@ -26,7 +26,9 @@ it('separa disponibilidade na plataforma de endpoint API e exclui preços e font
     $spec->shouldReceive('integravel')->andReturnTrue();
     $spec->shouldReceive('estado')->andReturn('beta');
     $apis = Mockery::mock(CatalogoApisProprias::class);
-    $apis->shouldReceive('publicas')->andReturn([$spec]);
+    // `publicas()` é indexado pelo slug; `canonicas()` pela chave da fonte (10/11/2026).
+    $apis->shouldReceive('publicas')->andReturn(['cndt' => $spec]);
+    $apis->shouldReceive('canonicas')->andReturn(['cndt' => $spec]);
     $registry = Mockery::mock(FonteRegistry::class);
     $registry->shouldReceive('get')->andReturnNull();
     $servico = new CatalogoFontesPdf($catalogo, $apis, $registry);

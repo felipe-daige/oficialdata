@@ -52,3 +52,25 @@ it('SC sem nó dono ou intenção não envia consulta nem usa fallback', functio
         ->and($p->consultar('', ['documento' => '63112970000107', 'pedido_id' => (string) Str::uuid(), 'responsavel_api_id' => '42'])->status)->toBe('retry');
     Http::assertNothingSent();
 });
+
+it('SC aceita qualquer CNPJ válido desde 09/12/2026 e recusa DV inválido sem chamar o robô', function () {
+    expect(App\Services\Consultas\Providers\SefazScCertidaoProvider::documentoAceito('19131243000197'))->toBeTrue()
+        ->and(App\Services\Consultas\Providers\SefazScCertidaoProvider::documentoAceito('19131243000198'))->toBeFalse()
+        ->and((new App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte)->aplicavelPara(['uf' => 'SC', 'documento' => '19131243000197']))->toBeTrue()
+        ->and((new App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte)->aplicavelPara(['uf' => 'SC', 'documento' => '12345678909']))->toBeFalse();
+    Illuminate\Support\Facades\Http::fake();
+    expect(app(App\Services\Consultas\Providers\SefazScCertidaoProvider::class)->consultar('', ['documento' => '19131243000198',
+        'pedido_id' => (string) Illuminate\Support\Str::uuid(), 'responsavel_api_id' => '1'])->status)->toBe('fatal');
+    Illuminate\Support\Facades\Http::assertNothingSent();
+});
+
+it('na tela (não só na API) o SC aberto sai pelo robô próprio', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', [App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte::GATE]);
+    config()->set('rpa.sefaz_sc.base_url', 'http://rpa-cjf:3024');
+    $r = app(App\Services\Consultas\CaminhoDiretoResolver::class);
+    $alvo = ['uf' => 'SC', 'documento' => '19131243000197', 'cnpj' => '19131243000197'];
+    expect($r->efetiva(new App\Services\Consultas\Fontes\CndEstadualFonte, $alvo))->toBeInstanceOf(App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte::class);
+    config()->set('advocacia.fontes_publicas_liberadas', []);
+    expect(app(App\Services\Consultas\CaminhoDiretoResolver::class)->efetiva(new App\Services\Consultas\Fontes\CndEstadualFonte, $alvo))
+        ->toBeInstanceOf(App\Services\Consultas\Fontes\CndEstadualFonte::class);
+});

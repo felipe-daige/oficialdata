@@ -100,6 +100,12 @@ class CriarAssinaturaAsaas
         if ($plan === null || in_array($plan->codigo, ['free', SubscriptionPlan::CODIGO_PERSONALIZADO], true)) {
             throw new RuntimeException('Plano não assinável.');
         }
+        // Cada marca assina só os próprios planos: a conta da Ficha não vê a OficialData e o crédito
+        // da Ficha não é o saldo incluso dos planos de lá.
+        $ficha = $plan->categoria() === SubscriptionPlan::CATEGORIA_FICHA;
+        if ($ficha !== ($user->origem_cadastro === \App\Services\Ficha\CompradorFicha::ORIGEM)) {
+            throw new RuntimeException('Plano não assinável.');
+        }
 
         $centavos = $plan->precoCentavos($ciclo);
         if ($centavos <= 0) {
@@ -109,7 +115,7 @@ class CriarAssinaturaAsaas
         return [
             'value' => round($centavos / 100, 2),
             'cycle' => $ciclo === 'anual' ? 'YEARLY' : 'MONTHLY',
-            'description' => "OficialData {$plan->nome} ({$ciclo})",
+            'description' => ($ficha ? \App\Support\Ficha\MarcaFicha::NOME : 'OficialData')." {$plan->nome} ({$ciclo})",
             'externalReference' => ReferenciaAssinatura::montar($user->id, $plan->codigo, $ciclo),
         ];
     }

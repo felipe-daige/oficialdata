@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Storage;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    // Sem isto a rota esquecida no fake vai ao TRT de verdade: o teste passava em São Paulo e falhava no CI.
+    Http::preventStrayRequests();
     Storage::fake('local');
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'tok');
@@ -55,6 +57,7 @@ it('liberada: o job troca para o TRT23, grava Negativa e arquiva o PDF', functio
     );
     $base = 'pje.trt23.jus.br/pje-certidoes-api/api';
     Http::fake([
+        "{$base}/propriedades" => Http::response(['tipoDeCaptcha' => 'INTERNO']),
         "{$base}/captcha/solucao" => Http::response('', 200, ['PJe-Captcha-Token-Acesso' => 'tok-acesso']),
         "{$base}/captcha" => Http::response(['token' => 'tok-desafio', 'imagem' => base64_encode('jpeg')]),
         "{$base}/certidoes/trabalhistas/emissao" => Http::response(['codigo' => 81367725861], 201),

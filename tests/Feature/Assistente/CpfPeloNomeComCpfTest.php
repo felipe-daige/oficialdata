@@ -49,6 +49,9 @@ function cpcRoteiro(array $falas): array
 }
 
 beforeEach(function () {
+    // Skynet e robôs prontos como em produção: o phpunit trava os dois desligados (05/12/2026).
+    ligarSkynetTeste();
+    ligarRpaTeste();
     config(['cache.default' => 'array']);
     $this->seed(ConsultaPerguntaSeeder::class);
 });

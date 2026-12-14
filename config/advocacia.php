@@ -453,7 +453,10 @@ $fontesPublicasValidadas = [
     'trf4_processos_primeiro_grau',
     'trf4_processos_segundo_grau',
     // TJSP eproc pelo índice da lista de distribuição (2026-10-02). Ver docs/produtos/monitoramento-processos/eproc-distribuicao-tjsp.md
-    'tjsp_eproc_distribuicao',
+    // Por grau desde 02/12/2026; a combinada `tjsp_eproc_distribuicao` saiu da liberação (registrada só
+    // para os resultados antigos abrirem) e a vigilância lê o índice do grau dela.
+    'tjsp_eproc_distribuicao_primeiro_grau',
+    'tjsp_eproc_distribuicao_segundo_grau',
     /*
      * TJPR pela consulta pública do Projudi — 2026-09-21. DESCOBRE por CPF/CNPJ nos dois graus.
      * reCAPTCHA Enterprise por SCORE → SÓ pela saída residencial BR, e o pool queima sob volume.
@@ -469,23 +472,30 @@ $fontesPublicasValidadas = [
      * via residencial — mesma trava do TJPR, sem canário/breaker próprio ainda: `pronta()` some
      * sozinha se a residencial cair, mas não há disjuntor automático por taxa de recusa. Medido em
      * produção: Banco do Brasil, 15 processos reais na página 1 de 1.945. Ver
-     * docs/provedores/tjgo/projudi.md.
+     * docs/provedores/tjgo/projudi.md. Desde 03/12/2026 a combinada é só o motor interno
+     * (monitoramento, vigilância, OAB, relatórios, busca nacional); a venda é por grau.
      */
     'tjgo_projudi_processos',
+    'tjgo_projudi_processos_primeiro_grau',
+    'tjgo_projudi_processos_segundo_grau',
     /*
      * TJMT pela Consulta Processual unificada — 2026-10-15. Descobre por CPF/CNPJ nos dois graus
      * (PJe, Apolo, Projudi), lê por número para o monitoramento. JSON público, sem captcha.
      * Prova técnica em docs/provedores/tjmt/smokes.md. Vende só a admin enquanto estiver em
-     * `fontes_janela_admin`.
+     * `fontes_janela_admin`. Desde 01/12/2026 a combinada é só o motor interno (monitoramento,
+     * vigilância, carteira OAB); a venda é por grau, nas duas linhas seguintes.
      */
     'tjmt_processos',
+    'tjmt_processos_primeiro_grau',
+    'tjmt_processos_segundo_grau',
     /*
      * TRF1 pela consulta pública do PJe 1.x — 2026-10-16. Descobre por CPF/CNPJ nos dois graus com
      * partição por data de autuação (teto de 30 por busca), lê por número (os dois graus) para o
      * monitoramento. Sem captcha. Prova técnica e validação pela plataforma em
      * docs/provedores/trf1/smokes.md. Vende só a admin enquanto estiver em `fontes_janela_admin`.
      */
-    'trf1_pje_processos',
+    'trf1_pje_primeiro_grau',
+    'trf1_pje_segundo_grau',
     /*
      * TJMT — certidões online do SEC, 2026-10-15: cível e criminal de 1º e 2º grau e as duas para
      * fins eleitorais, PF, grátis na origem. Prova técnica com as seis emitidas e conferidas em
@@ -578,7 +588,7 @@ $fontesPublicasValidadas = [
     // — classes, provider e rota do RPA. A consulta pública do PJe entrega no máximo 30 processos
     // por documento, os mais ANTIGOS, sem paginar e sem avisar que cortou. Liberar chave sem classe
     // registrada publica card órfão: o cliente escolhe e a consulta não roda.
-    // O TRF1 VOLTOU em 2026-10-16 por outro caminho (Trf1PjeProcessosFonte, partição por data).
+    // O TRF1 VOLTOU em 2026-10-16 por outro caminho (`Trf1PjeProvider`, partição por data; por grau desde 01/12/2026).
     // O TJMG VOLTOU em 2026-10-23 só por NÚMERO (TjmgPjeProcessosFonte), para o monitoramento ler o
     // `5…` que não migrou para o eproc. Liberada para o motor, FORA da vitrine (sem busca por
     // documento, que é a chave do card). Ver docs/provedores/tjmg/pje.md.
@@ -669,6 +679,8 @@ $fontesPublicasValidadas = [
     'pdpj_processos_trf5',
     'pdpj_processos_trf6',
     ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservasPorGrau(),
+    // Cards por grau dos tribunais de vitrine (02/12/2026).
+    ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::vitrinePorGrau(),
     // DataJud/CNJ: LIBERADA para o motor usar, mas fora da vitrine — ver a nota em
     // `$fontesPesquisaProcessual`. É complemento de histórico por número, não card de prateleira.
     'datajud_historico',
@@ -939,9 +951,13 @@ $fontesPublicasValidadas = [
     // comprado, ~R$ 0,015/ato, dentro da regra de 31/10 que autoriza pagar solucionador quando o
     // ato sai abaixo dos ~R$ 0,24 da revenda. Gate fechado: a EMISSÃO não foi medida, e a virada é
     // conjunta com as demais CND estaduais. docs/provedores/sefaz-ma/certidao-debitos.md
-    // 🔴 SMOKE DE 10/11/2026 FALHOU (ato real, CNPJ da casa, R$ 0): `retry` em 10,09 s — "O portal da
-    // SEFAZ-MA não respondeu ao formulário da certidão". Segue fechada por MEDIÇÃO, não por decisão.
-    // 'cnd_estadual_direta_ma',
+    // SMOKE DE 10/11/2026 FALHOU (`retry`, portal não respondeu ao formulário). ABERTA em 09/12/2026
+    // (Felipe, cobertura própria das UFs): smoke do mesmo dia no CNPJ da casa voltou negativa (nº 269601/26,
+    // reemissão da vigente), OCR R$ 0,015. CNPJ e CPF.
+    'cnd_estadual_direta_ma',
+    // RO: ABERTA em 09/12/2026 (Felipe). Robô próprio no nó CJF: captcha de imagem por OCR pago do 2Captcha
+    // (US$ 0,0055), um envio por pedido, HTML oficial + PDF de impressão. CNPJ e CPF. Antes saía pela revenda.
+    'cnd_estadual_direta_ro',
     // CND estadual do PR pelo portal CDW da SEFA-PR (31/10/2026): a melhor API de todas as UFs
     // (JSON, dedup por booleano, Positiva com endpoint próprio, 429 com x-ratelimit-reset) e o pior
     // captcha (reCAPTCHA Enterprise v3 por score, ~R$ 0,02 o token). 🔴 Exige SAÍDA RESIDENCIAL: do
@@ -952,18 +968,50 @@ $fontesPublicasValidadas = [
     // datacenter é reprovada ANTES da certidão, e os R$ 0,02 do token de reCAPTCHA foram gastos à toa.
     // Confirma a exigência de saída residencial; repetir do mesmo IP só queima token.
     // 'cnd_estadual_direta_pr',
-    // AP: Chromium/ATF, PDF negativo original conferido; implantação e demais desfechos pendentes.
-    // docs/provedores/sefaz-ap/README.md. Abertura das novas UFs continua conjunta.
-    // 'cnd_estadual_direta_ap',
+    // AP: ABERTA em 07/12/2026 por ordem do Felipe, com a InfoSimples sem saldo desde 02/12 (as UFs
+    // da revenda falhavam e estornavam). PDF negativo original conferido em 02/11, qualquer CNPJ,
+    // atendente `rpa:3018`; o `pronta()` também exige `rpa.sefaz_ap.base_url`, e o gate abre a API
+    // `cnd-estadual-ap` junto. Volume sustentado não medido. docs/provedores/sefaz-ap/README.md
+    'cnd_estadual_direta_ap',
     // PE: negativa de dívida ativa, inválida para licitação; só CNPJ próprio medido.
     // Provider/rota preparados; sessão contínua/terceiros pendentes. Abertura conjunta.
     // 'cnd_estadual_direta_pe',
-    // SP: original SFP/PGE e datas pareadas com a origem; implantação/terceiros/TTL pendentes.
-    // docs/provedores/sefaz-sp/README.md. Abertura conjunta, gate fechado.
-    // 'cnd_estadual_direta_sp',
-    // PB: ponte própria/PDFs dos dois alvos/fila/API medidos; capacidade e abertura pendentes.
-    // docs/provedores/sefaz-pb/README.md. Abertura conjunta, gate fechado.
-    // 'cnd_estadual_direta_pb',
+    // SP: SIDEB próprio ABERTO (Felipe, 08/12/2026), CNPJ e CPF. Relogin automático no gov.br pelo
+    // e-CNPJ + 2Captcha quando a sessão (teto de 1 h) cai; negativa e positiva conferidas com a origem.
+    // Fechar = comentar a linha (route:cache). docs/provedores/sefaz-sp/README.md
+    'cnd_estadual_direta_sp',
+    // PB, DF e AM: ABERTAS em 08/12/2026 por ordem do Felipe, com a InfoSimples sem saldo. Até aqui
+    // aceitavam só os dois CNPJs do piloto (casa e Brasil Salomão), no Laravel e no robô; a trava saiu
+    // das três camadas. O parser de cada uma só aceita negativa do PRÓPRIO alvo: outro desfecho
+    // (positiva, cadastro na UF, formulário novo) vira `retry` sem veredito e com estorno. Só CNPJ.
+    // `pronta()` exige `rpa.sefaz_<uf>.base_url` (PB `rpa:3019`, DF `rpa-cjf:3020`, AM
+    // `rpa-cjf:3021`), e o gate abre a API `cnd-estadual-<uf>` junto. Volume sustentado não medido.
+    // docs/provedores/sefaz-pb/README.md · sefaz-df/README.md · sefaz-am/README.md
+    'cnd_estadual_direta_pb',
+    'cnd_estadual_direta_df',
+    'cnd_estadual_direta_am',
+    // CE: ABERTA em 09/12/2026 (Felipe, cobertura própria das UFs). Negativa CADINE com reCAPTCHA nativo
+    // (sem solver pago), provada em 03/11; a trava dos 2 CNPJs do piloto saiu do robô e do Laravel.
+    // Só CNPJ. `pronta()` exige `rpa.sefaz_ce.base_url` (`rpa-cjf:3023`). docs/provedores/sefaz-ce/README.md
+    'cnd_estadual_direta_ce',
+    // SC: ABERTA em 09/12/2026 (Felipe). reCAPTCHA resolvido por GridTask do 2Captcha em modo autônomo
+    // (autorização por pedido, teto mensal no atendente, ~US$ 0,006 por emissão medido às 10h06); trava
+    // do piloto removida. Só CNPJ. `pronta()` exige `rpa.sefaz_sc.base_url`. docs/provedores/sefaz-sc/README.md
+    'cnd_estadual_direta_sc',
+    // RR: ABERTA em 09/12/2026 (Felipe). Captcha de imagem lido por OCR pago do 2Captcha (ImageToText,
+    // US$ 0,0055 medido), autorização por pedido com teto mensal no atendente; trava do piloto removida e
+    // razão social do alvo enviada quando o portal não preenche. Só CNPJ. docs/provedores/sefaz-rr/README.md
+    'cnd_estadual_direta_rr',
+    // SE: ABERTA em 09/12/2026 (Felipe). Robô entra no portal com o A1 da casa e emite para qualquer CNPJ
+    // ou CPF (medido: CPF do dono emitido logado com o nosso CNPJ). Sem captcha, R$ 0. A trava do piloto
+    // (só o CNPJ da casa) saiu do robô e do Laravel. `pronta()` exige `rpa.sefaz_se.base_url`
+    // (`rpa-cjf:3028`). docs/provedores/sefaz-se/README.md
+    'cnd_estadual_direta_se',
+    // AL: ABERTA em 09/12/2026 (Felipe). hCaptcha resolvido na nossa aba com clique apontado pelo 2Captcha
+    // (CoordinatesTask, ~US$ 0,006 cada), giro grátis do enunciado antes de pagar, até 4 tarefas e 3 sessões
+    // por pedido, autorização por pedido com teto mensal no atendente; trava do piloto removida. CNPJ e CPF.
+    // `pronta()` exige `rpa.sefaz_al.base_url` (`rpa-cjf:3027`). docs/provedores/sefaz-al/README.md
+    'cnd_estadual_direta_al',
     // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
     // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
     // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md
@@ -973,6 +1021,13 @@ $fontesPublicasValidadas = [
     // (nº 273801/2026) e Belo Horizonte (regular, índice com letra, positiva e autenticação).
     // docs/provedores/prefeituras/smokes.md
     'cnd_imovel_municipal',
+    // AVCB pelo endereço DIGITADO do imóvel (07/12/2026), provado pelo driver em produção: RUA
+    // ALFREDO PUJOL, 930 (AVCB 830671 vigente, R$ 0,01) e rua inexistente (estorno, R$ 0).
+    // docs/provedores/bombeiros-sp/smokes.md
+    'avcb_imovel',
+    // Situação fiscal do imóvel (07/12/2026), provada em produção pelo caminho completo da fonte:
+    // Itapecerica da Serra, IPTU 2026 em aberto e inscrição inválida, R$ 0. docs/provedores/prefeituras/smokes.md
+    'situacao_fiscal_imovel',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é
@@ -1188,21 +1243,18 @@ $fontesPesquisaProcessual = [
     'tjrr_projudi_primeiro_grau',
     'tjpa_processos_primeiro_grau',
     // PDPJ/CNJ por tribunal (18/11/2026): ES, PI e RS sem busca por documento própria; AM e PR com a própria fora da varredura.
-    'pdpj_processos_tjes',
-    'pdpj_processos_tjpi',
-    'pdpj_processos_tjrs',
-    'pdpj_processos_tjam',
-    'pdpj_processos_tjpr',
+    // Por grau desde 02/12/2026 (consultas sempre separadas): os 8 tribunais de dois graus vendem
+    // `_g1`/`_g2`; a combinada saiu da vitrine e segue na busca nacional (`fontes_internas_busca_nacional`).
+    ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::vitrinePorGrau(),
     'pdpj_processos_stj',
     // PDPJ (21/11/2026): TSE e os três TJMs, pela tramitação como o STJ.
     'pdpj_processos_tse',
-    'pdpj_processos_tjmsp',
-    'pdpj_processos_tjmmg',
-    'pdpj_processos_tjmrs',
     'trf4_processos_primeiro_grau',
     'trf4_processos_segundo_grau',
     // ✅ TJSP eproc pelo nome da parte (2026-10-02): processos NOVOS do eproc do TJSP, pela lista pública de distribuição.
-    'tjsp_eproc_distribuicao',
+    // Por grau desde 02/12/2026 (consultas sempre separadas).
+    'tjsp_eproc_distribuicao_primeiro_grau',
+    'tjsp_eproc_distribuicao_segundo_grau',
     // ✅ TJPR Projudi (2026-09-21) — descoberta por CPF/CNPJ nos dois graus; disponibilidade diária
     // governada pelo canário/breaker (só vende com pool BR saudável). Ver $fontesPublicasValidadas.
     'tjpr_projudi_primeiro_grau',
@@ -1210,7 +1262,9 @@ $fontesPesquisaProcessual = [
     // ✅ TJGO Projudi (2026-09-22) — descoberta por CPF/CNPJ, busca única pros dois graus (a
     // origem não distingue instância por linha, por isso não há card separado de 2º grau aqui).
     // Turnstile via residencial, sem canário próprio ainda. Ver TjgoProjudiProcessosFonte.
-    'tjgo_projudi_processos',
+    // Por grau desde 03/12/2026: o grau sai da ficha, aberta em todas as linhas da janela.
+    'tjgo_projudi_processos_primeiro_grau',
+    'tjgo_projudi_processos_segundo_grau',
     // ✅ TJDFT pelo PJe 2.x (2026-09-19) — o primeiro card processual do Distrito Federal, e a
     // quarta das cinco praças do Brasil Salomão a ganhar pesquisa processual (falta a BA, barrada
     // por Tencent TCaptcha no PJe 1.x). Entra pelo critério de sempre: acervo que não existe no
@@ -1235,11 +1289,14 @@ $fontesPesquisaProcessual = [
     // ✅ TJMT (2026-10-15) — o portal voltou com a Consulta Processual unificada (PJe 1º/2º,
     // Apolo, Projudi), JSON público sem captcha. Card único para os dois graus. Classe:
     // `TjmtProcessosFonte`. Liberação em `fontes_publicas_liberadas` + `fontes_janela_admin`.
-    'tjmt_processos',
+    // Por grau desde 01/12/2026 (consultas sempre separadas): a combinada saiu da vitrine.
+    'tjmt_processos_primeiro_grau',
+    'tjmt_processos_segundo_grau',
     // ✅ TRF1 (2026-10-16) — consulta pública do PJe 1.x, 1º e 2º grau, sem captcha. Teto de 30 por
     // busca contornado por partição da data de autuação (`Trf1PjeProvider`). Card único. Liberação
     // em `fontes_publicas_liberadas` + `fontes_janela_admin`.
-    'trf1_pje_processos',
+    'trf1_pje_primeiro_grau',
+    'trf1_pje_segundo_grau',
 ];
 
 // Fontes cujo ramo PF foi EXERCIDO contra a origem, com pedido real e documento na mão. Vive em
@@ -1436,6 +1493,9 @@ return [
          */
         'paginas_por_execucao_por_fonte' => [
             'tjgo_projudi_processos' => (int) env('TJGO_PAGINAS_POR_EXECUCAO', 5),
+            // Cada página de um grau lê 10 páginas da relação: até ~2,5 min.
+            'tjgo_projudi_processos_primeiro_grau' => 2,
+            'tjgo_projudi_processos_segundo_grau' => 2,
         ],
     ],
 
@@ -1514,6 +1574,29 @@ return [
 
     // As fontes validadas acima ficam públicas por decisão de produto. O CSV permite acrescentar
     // outras depois; todas as demais permanecem registradas e visíveis como manutenção.
+    /*
+     * Fontes sem card que a busca nacional usa (02/12/2026). O tribunal responde os dois graus numa
+     * chamada e o preço da busca nacional é fixo: separar ali não traz receita e dobraria a carga na
+     * origem. Na tela e na API a venda é por grau. `CatalogoFontesAvulsas::grupos(comReservas: true)`
+     * as conta como disponíveis, como as reservas do PDPJ.
+     */
+    'fontes_internas_busca_nacional' => [
+        'tjmt_processos',
+        'tjgo_projudi_processos',
+        ...array_map(fn (string $s) => \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::PREFIXO.$s, \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::VITRINE_POR_GRAU),
+    ],
+
+    /*
+     * Tribunal em que a fonte própria por CPF/CNPJ não lê todo o acervo (03/12/2026): a PDPJ combinada entra
+     * AO LADO dela no modal "Buscar processos" e na busca nacional, nunca as `_g1`/`_g2`. TJMG: o eproc não tem
+     * o PJe que ainda não migrou, e o PJe próprio só abre por número (lote 1175: PDPJ 2 processos, eproc 0).
+     * Medidos em 03/12/2026, R$ 0: TJRJ (o próprio por documento é só o eproc; 13 de 15 processos só na PDPJ,
+     * todos de fora do eproc), TJCE (PJe do 2º grau só por número; 4 agravos só na PDPJ) e TJAL (eproc próprio fechado
+     * por 403; juizados já migrados só na PDPJ).
+     * Regra em `PdpjProcessosFonte::cabeComoReserva()`.
+     */
+    'pdpj_ao_lado_da_propria' => ['tjmg', 'tjrj', 'tjce', 'tjal'],
+
     'fontes_publicas_liberadas' => array_values(array_unique(array_merge(
         $fontesPublicasValidadas,
         $fontesPublicasAdicionais,
@@ -1912,6 +1995,11 @@ return [
         // `consultas.cnd_imovel_municipal.municipios`), nunca digitada — cidade fora da cobertura
         // não chega a ser cobrada. A inscrição é a do carnê, no formato de cada prefeitura.
         'cnd_imovel_municipal' => ['imovel_prefeitura', 'inscricao_imobiliaria'],
+        // Situação fiscal do imóvel: mesma entrada da certidão, cobertura própria (07/12/2026).
+        'situacao_fiscal_imovel' => ['imovel_prefeitura', 'inscricao_imobiliaria'],
+        // AVCB do imóvel: o endereço é DIGITADO, nunca o da Receita (o cadastro reescreve
+        // `logradouro`/`municipio` com a sede). Cidade fora de SP cai em `foraDeCobertura`.
+        'avcb_imovel' => ['imovel_logradouro', 'imovel_numero', 'imovel_cidade'],
         // A SVMA emite a certidão ambiental sobre o IMÓVEL: o SP156 exige IPTU ou matrícula no
         // requerimento, e é por eles que o endereço é identificado. Sem o SQL o pedido é recusado
         // no balcão — depois de o cliente já ter pago a taxa da prefeitura.
@@ -2017,6 +2105,9 @@ return [
         'sql' => 'SQL do imóvel',
         'imovel_prefeitura' => 'Cidade do imóvel',
         'inscricao_imobiliaria' => 'Inscrição imobiliária (carnê do IPTU)',
+        'imovel_logradouro' => 'Logradouro do imóvel',
+        'imovel_numero' => 'Número do imóvel',
+        'imovel_cidade' => 'Município do imóvel (SP)',
         'cno' => 'CNO da obra',
         'afericao' => 'Aferição da obra',
         'cib' => 'CIB do imóvel rural',
@@ -2231,7 +2322,10 @@ return [
         'certidao_tjmt_eleitoral_1g' => 'estadual',
         'certidao_tjmt_eleitoral_2g' => 'estadual',
         'tjmt_processos' => 'estadual',
-        'trf1_pje_processos' => 'federal',
+        'tjmt_processos_primeiro_grau' => 'estadual',
+        'tjmt_processos_segundo_grau' => 'estadual',
+        'trf1_pje_primeiro_grau' => 'federal',
+        'trf1_pje_segundo_grau' => 'federal',
         // Assumiu o card do TJMG em 2026-09-03; mesma esfera, mesmo tribunal.
         'tjmg_pje_processos' => 'estadual',
         // As leituras diretas do e-SAJ. Mesma esfera das gêmeas pagas (`tjsp_primeiro_grau` já
@@ -2328,6 +2422,8 @@ return [
         'tjpr_projudi_primeiro_grau' => 'estadual',
         'tjpr_projudi_segundo_grau' => 'estadual',
         'tjgo_projudi_processos' => 'estadual',
+        'tjgo_projudi_processos_primeiro_grau' => 'estadual',
+        'tjgo_projudi_processos_segundo_grau' => 'estadual',
         'tjrj_eproc_primeiro_grau' => 'estadual',
         'tjrj_eproc_segundo_grau' => 'estadual',
         // O TJDFT é Justiça ESTADUAL (segmento `8` do CNJ), apesar do nome e do orçamento federal
@@ -2345,6 +2441,8 @@ return [
         'tjto_eproc_segundo_grau' => 'estadual',
         'trf4_processos_primeiro_grau' => 'federal',
         'tjsp_eproc_distribuicao' => 'estadual',
+        'tjsp_eproc_distribuicao_primeiro_grau' => 'estadual',
+        'tjsp_eproc_distribuicao_segundo_grau' => 'estadual',
         'trf4_processos_segundo_grau' => 'federal',
         'trf5_pje_segundo_grau' => 'federal',
         'trf5_pje_primeiro_grau' => 'federal',
@@ -2547,6 +2645,7 @@ return [
         'cnd_municipal_direta' => 'municipal',
         'cnd_estadual_direta_mg' => 'estadual',
         'cnd_imovel_municipal' => 'municipal',
+        'situacao_fiscal_imovel' => 'municipal',
 
         // Societária e licenças. Junta Comercial é órgão ESTADUAL (executa o registro do comércio
         // sob supervisão federal do DREI); vigilância sanitária e bombeiros também são estaduais.
@@ -2557,6 +2656,7 @@ return [
         'jucesp_nire_socio' => 'estadual',
         'anvisa_empresa' => 'federal',
         'pm_sp_licenca_bombeiros' => 'estadual',
+        'avcb_imovel' => 'estadual',
         'sivisa_sp' => 'estadual',
     ],
 
@@ -2657,7 +2757,11 @@ return [
      */
     // Bureau de crédito (2026-10-07): mesmo critério do protesto — dinheiro de terceiro sai da nossa
     // conta e o dado é sensível.
-    'fontes_exigem_deposito' => ['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial', 'registradores_pesquisa_qualificada'],
+    'fontes_exigem_deposito' => ['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial', 'registradores_pesquisa_qualificada',
+        // Certidões por tipo do RI Digital (01/12/2026): emolumento da nossa conta PJ, como as irmãs.
+        'registradores_certidao_onus', 'registradores_certidao_vintenaria', 'registradores_certidao_transcricao', 'registradores_documento_arquivado',
+        'registradores_certidao_propriedade', 'registradores_certidao_pacto', 'registradores_certidao_condominio', 'registradores_certidao_livro3_garantias',
+        'registradores_certidao_livro3_auxiliar', 'registradores_certidao_situacao_juridica', 'registradores_certidao_agronegocio'],
 
     // Dispensa operacional explícita por conta e fonte; não concede saldo nem muda preços.
     // Nelson (conta 88): autorizado em 16/10/2026 para iniciar a integração sem mensalidade.
@@ -2690,6 +2794,11 @@ return [
      * de cobrar.
      */
     'fontes_em_manutencao' => [
+        // TRF1 2º grau, Felipe 03/12/2026: o host da consulta pública responde 403 ao nosso servidor (medido
+        // até 03/12/2026) e a consulta volta `retry`, sem cobrar e sem entregar. O 1º grau segue. Na busca nacional
+        // o PDPJ de reserva (`pdpj_processos_trf1_g2`) cobre o grau. Voltar: tirar a linha quando o host
+        // responder 200 ao nosso servidor (docs/provedores/trf1/README.md).
+        'trf1_pje_segundo_grau',
         // Decisão do Felipe, 2026-09-02. As duas são Direct Data: o provedor não devolve preço na
         // resposta, então o custo delas não é MEDIDO como o das InfoSimples — vem do contrato,
         // digitado à mão (R$ 1,80 e R$ 1,44 em `custo_provedor_tabela`). Vender com margem, ou ao
@@ -2939,58 +3048,58 @@ return [
         'certidao_tjes_civel_2g' => [
             'descricao' => 'Certidão Negativa CÍVEL do TJES na 2ª instância (Tribunal). Complementa a de 1ª instância, que não alcança o Tribunal. PF e PJ.',
             'uf_escopo' => ['ES'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Só negativa · 2º grau', 'peso' => 4, 'texto' => 'A negativa de 1ª instância não cobre o Tribunal, nem o contrário. O 2º grau do ES não tem a opção "todas": cível e criminal são duas emissões. Recusa por homonímia não é positiva, devolvemos o valor. Validade de 30 dias. PF exige o nome da mãe.']],
+            'especificidades' => [['rotulo' => 'Só negativa, 2º grau', 'peso' => 4, 'texto' => 'A negativa de 1ª instância não cobre o Tribunal, nem o contrário. O 2º grau do ES não tem a opção "todas": cível e criminal são duas emissões. Recusa por homonímia não é positiva, devolvemos o valor. Validade de 30 dias. PF exige o nome da mãe.']],
         ],
         'certidao_tjes_criminal_2g' => [
             'descricao' => 'Certidão Negativa CRIMINAL do TJES na 2ª instância (Tribunal). Não cobre execução penal (SEEU) nem o 1º grau. PF e PJ.',
             'uf_escopo' => ['ES'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Só negativa · 2º grau', 'peso' => 4, 'texto' => 'Cobertura criminal do estado exige esta chave MAIS a de 1ª instância; execução penal do SEEU fica fora das duas. Recusa de emissão, inclusive por homonímia, não é positiva, devolvemos o valor. Validade de 30 dias. PF exige o nome da mãe.']],
+            'especificidades' => [['rotulo' => 'Só negativa, 2º grau', 'peso' => 4, 'texto' => 'Cobertura criminal do estado exige esta chave MAIS a de 1ª instância; execução penal do SEEU fica fora das duas. Recusa de emissão, inclusive por homonímia, não é positiva, devolvemos o valor. Validade de 30 dias. PF exige o nome da mãe.']],
         ],
 
         'certidao_tjto_civel_1g' => [
             'descricao' => 'Certidão Cível do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_criminal_1g' => [
             'descricao' => 'Certidão Criminal do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_falencia_1g' => [
             'descricao' => 'Certidão Falência e Recuperações do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_execucao_fiscal_1g' => [
             'descricao' => 'Certidão Execuções Fiscais do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_geral_1g' => [
             'descricao' => 'Certidão Geral do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_tutela_curatela_1g' => [
             'descricao' => 'Certidão Tutela e Curatela do TJTO, 1º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_civel_2g' => [
             'descricao' => 'Certidão Cível do TJTO, 2º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_criminal_2g' => [
             'descricao' => 'Certidão Criminal do TJTO, 2º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'certidao_tjto_geral_2g' => [
             'descricao' => 'Certidão Geral do TJTO, 2º grau: PDF oficial automático sobre eproc/polo passivo. Exige documento e nome reais.',
             'uf_escopo' => ['TO'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Somente emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
+            'especificidades' => [['rotulo' => 'Emissão automática', 'peso' => 4, 'texto' => 'Não cobre SPROC, SEEU, SICAP, PROJUDI nem segredo/sigilo. Encaminhamento manual não determina veredito: não criamos pedido, devolvemos o valor. Vigência oficial de 60 dias. Custas PJ seguem o tribunal; pagamento e análise manual não estão homologados.']],
         ],
         'tjba_carteira_cnpj' => [
             'descricao' => 'Descoberta adicional por CNPJ na certidão cível de primeiro grau: polos ativo/passivo, sem movimentos. Não representa carteira integral do TJBA.',
@@ -3016,24 +3125,27 @@ return [
          * um de 2012 da MESMA vara pelo e-SAJ: a leitura por número cobre os dois, a descoberta por
          * documento só o e-SAJ.
          */
+        // TJAM e TJCE: a cobertura parcial pesa PESO_REQUISITO, abaixo do "Não é certidão" (decisão de
+        // 06/12/2026). Com peso 5 ela tomava a única vaga do card e o aviso de que a pesquisa não é
+        // certidão ia para o "+N".
         'tjam_esaj_primeiro_grau' => [
             'descricao' => 'Processos do 1º grau do Amazonas no e-SAJ, por CPF/CNPJ. Esta base responde pela origem 0001 (Fórum de Manaus); o tribunal mantém acervo em outro sistema, que esta busca não alcança.',
             'uf_escopo' => ['AM'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Base parcial do tribunal', 'peso' => 5, 'nivel' => 'atencao',
+            'especificidades' => [['rotulo' => 'Base parcial', 'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO, 'nivel' => 'atencao',
                 'texto' => 'Medido em 02/11/2026: processos de origem 1000 e de comarcas do interior não estão nesta base, e não há fonte PJe do TJAM, numa amostra de 300 publicações recentes do tribunal, apenas 9,3% caem na origem coberta. Nada consta aqui NÃO é prova de ausência no Amazonas.',
                 'leitura' => 'Relação do acervo e-SAJ do Fórum de Manaus; o restante do tribunal não é coberto por esta fonte.']],
         ],
         'tjam_esaj_segundo_grau' => [
             'descricao' => 'Processos do 2º grau do Amazonas no e-SAJ, por CPF/CNPJ.',
             'uf_escopo' => ['AM'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Base parcial do tribunal', 'peso' => 5, 'nivel' => 'atencao',
+            'especificidades' => [['rotulo' => 'Base parcial', 'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO, 'nivel' => 'atencao',
                 'texto' => 'A restrição de base medida no 1º grau em 02/11/2026 recomenda a mesma cautela aqui: nada consta não é prova de ausência no tribunal enquanto o outro acervo do TJAM não tiver fonte própria.',
                 'leitura' => 'Relação do acervo e-SAJ de segundo grau; outros sistemas do tribunal não entram.']],
         ],
         'tjce_esaj_primeiro_grau' => [
             'descricao' => 'Processos do 1º grau do Ceará no e-SAJ, por CPF/CNPJ. O tribunal mantém um segundo acervo no PJe, lido por número mas fora da busca por documento.',
             'uf_escopo' => ['CE'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Sem o acervo do PJe', 'peso' => 5, 'nivel' => 'atencao',
+            'especificidades' => [['rotulo' => 'Sem o acervo do PJe', 'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO, 'nivel' => 'atencao',
                 'texto' => 'Medido em 02/11/2026: processo de 2026 na 1ª Vara Cível de Fortaleza foi localizado pelo PJe e um de 2012 da mesma vara pelo e-SAJ. A leitura por número cobre os dois sistemas; esta busca por documento cobre só o e-SAJ, então processo novo da capital pode não aparecer. Nada consta aqui não é prova de ausência no Ceará.',
                 'leitura' => 'Relação do acervo e-SAJ de primeiro grau; o acervo do PJe do Ceará não entra nesta busca.']],
         ],
@@ -3096,7 +3208,7 @@ return [
         'tjpa_processos_primeiro_grau' => [
             'descricao' => 'Processos da Consulta Unificada do TJPA por CPF/CNPJ ou número, com partes, classe, vara e valor da causa.',
             'uf_escopo' => ['PA'], 'tipos_pessoa' => ['PF', 'PJ'],
-            'especificidades' => [['rotulo' => 'Lista parcial por documento', 'peso' => 4,
+            'especificidades' => [['rotulo' => 'Lista parcial', 'peso' => 4,
                 'texto' => 'Por CPF/CNPJ a consulta pública entrega 10 processos por passagem; o total do acervo é informado no resultado. Por número, a ficha vem completa. Processos em segredo de justiça não aparecem.',
                 'leitura' => 'Relação de processos públicos da Consulta Unificada do Pará; por documento, os primeiros 10 com o total declarado.']],
         ],
@@ -3170,6 +3282,19 @@ return [
                 'texto' => 'Busca na base nacional do CNJ (PDPJ), filtrada por este tribunal: lista os processos do CPF ou do CNPJ com classe, assunto, órgão, partes, advogados e o último ato. A trilha completa de movimentos não vem por aqui. Processos em segredo de justiça não aparecem.',
                 'leitura' => 'Relação de processos do tribunal na base do PDPJ para o documento informado, com o último ato de cada um.']],
         ],
+        // Cards por grau do PDPJ (02/12/2026): a origem não filtra grau, a relação é varrida até 2.000.
+        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(fn (string $s, int $g) => [
+            'descricao' => 'Processos do '.(str_starts_with(\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::TRIBUNAIS[$s][0], '8.')
+                ? 'Tribunal de Justiça '.\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::TRIBUNAIS[$s][1] : \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::TRIBUNAIS[$s][1])
+                .' ('.strtoupper($s).") com tramitação no {$g}º grau, em que o CPF ou o CNPJ figura como parte, pela base nacional do CNJ (PDPJ).",
+            'uf_escopo' => [['tjes' => 'ES', 'tjpi' => 'PI', 'tjrs' => 'RS', 'tjam' => 'AM', 'tjpr' => 'PR', 'tjmsp' => 'SP', 'tjmmg' => 'MG', 'tjmrs' => 'RS'][$s]],
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'especificidades' => [['rotulo' => 'Só o último ato', 'peso' => 4,
+                'texto' => 'Busca na base nacional do CNJ (PDPJ), filtrada por este tribunal: lista os processos do CPF ou do CNPJ com classe, assunto, órgão, partes, advogados e o último ato. A trilha completa de movimentos não vem por aqui. Processos em segredo de justiça não aparecem.',
+                'leitura' => 'Relação de processos do tribunal na base do PDPJ para o documento informado, com o último ato de cada um.'],
+                ['rotulo' => 'Um grau por consulta', 'peso' => 3,
+                    'texto' => "O CNJ lista os dois graus juntos: a relação do tribunal é lida até 2.000 processos e ficam os com tramitação no {$g}º grau. O ".($g === 1 ? 2 : 1).'º grau é outra consulta. Acima de 2.000 processos a lista é declarada parcial.']],
+        ], vitrine: true),
         'tjpe_pje_segundo_grau' => [
             'descricao' => 'Processos do PJe de 2º grau de Pernambuco por CPF/CNPJ ou número.',
             'uf_escopo' => ['PE'], 'tipos_pessoa' => ['PF', 'PJ'],
@@ -3207,14 +3332,14 @@ return [
         'tjrn_pje_primeiro_grau' => [
             'descricao' => 'Processos do PJe de 1º grau do Rio Grande do Norte por CNPJ ou número.',
             'uf_escopo' => ['RN'], 'tipos_pessoa' => ['PJ'],
-            'especificidades' => [['rotulo' => 'Até 2.000 por consulta', 'peso' => 3,
+            'especificidades' => [['rotulo' => 'Até 2.000 processos', 'peso' => 3,
                 'texto' => 'A consulta pública devolve até 2.000 processos por pesquisa e o tribunal limita o ritmo de acesso, então a busca faz uma pesquisa só. Acima disso, a lista sai marcada como incompleta. Sigilosos não aparecem.',
                 'leitura' => 'Relação de processos públicos do PJe de primeiro grau do Rio Grande do Norte; acima de 2.000, lista incompleta.']],
         ],
         'tjrn_pje_segundo_grau' => [
             'descricao' => 'Processos do PJe de 2º grau do Rio Grande do Norte por CNPJ ou número.',
             'uf_escopo' => ['RN'], 'tipos_pessoa' => ['PJ'],
-            'especificidades' => [['rotulo' => 'Até 2.000 por consulta', 'peso' => 3,
+            'especificidades' => [['rotulo' => 'Até 2.000 processos', 'peso' => 3,
                 'texto' => 'A consulta pública devolve até 2.000 processos por pesquisa e o tribunal limita o ritmo de acesso, então a busca faz uma pesquisa só. Acima disso, a lista sai marcada como incompleta. Sigilosos não aparecem.',
                 'leitura' => 'Relação de processos públicos do PJe de segundo grau do Rio Grande do Norte; acima de 2.000, lista incompleta.']],
         ],
@@ -3804,6 +3929,18 @@ return [
                     .'ocupação e da área, então a ausência de licença não é, por si, irregularidade.',
             ]],
         ],
+        // Irmã pelo endereço DIGITADO do imóvel (07/12/2026): a de cima lê a sede do CNPJ.
+        'avcb_imovel' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'AVCB/CLCB do Corpo de Bombeiros pelo endereço do imóvel.',
+            'especificidades' => [[
+                'rotulo' => 'Endereço do imóvel',
+                'peso' => 3,
+                'texto' => 'Informe logradouro, número e município do imóvel, em qualquer cidade do '
+                    .'estado de São Paulo. A licença é do imóvel: a exigência de AVCB depende da '
+                    .'ocupação e da área, então a ausência de licença não é, por si, irregularidade.',
+            ]],
+        ],
         'sivisa_sp' => [
             'tipos_pessoa' => ['PF', 'PJ'],
             'descricao' => 'Licença sanitária estadual de São Paulo (SIVISA): situação e validade da '
@@ -3847,7 +3984,7 @@ return [
                 .'registro de imóveis do estado escolhido, urbano ou rural. É a busca inversa: '
                 .'encontra o imóvel a partir da pessoa. Resultado é INDÍCIO de titularidade, diz que o documento consta '
                 .'na matrícula, não a que título. Uma UF por pedido; alcança registros a partir de '
-                .'01/01/1976 (antes é transcrição).',
+                .'01/01/1976 (antes é transcrição). '.\App\Support\RegistroImoveisApresentacao::PRAZO_PREVIA,
             'especificidades' => [
                 [
                     // Rótulo sem número: a contagem sai do snapshot medido e a vitrine a injeta no
@@ -3882,7 +4019,7 @@ return [
             // IM…" truncava e não dizia nada. O que identifica a consulta são os dois primeiros.
             'documentos_label' => 'Matrícula + cartório',
             'descricao' => 'Conteúdo da matrícula (proprietário, ônus, penhoras, área e cadeia de atos) em PDF '
-                .'do cartório. Vale para imóvel urbano ou rural.',
+                .'do cartório. Vale para imóvel urbano ou rural. '.\App\Support\RegistroImoveisApresentacao::PRAZO_VISUALIZACAO,
             // Ordem importa: o preço de repasse ("a partir de R$ 31,00") ocupa a esquerda do rodapé
             // e sobra UM chip. O primeiro é o que impede de comprar — sem o número da matrícula não
             // há consulta. O resto vai para o "+N" (tooltip) e para a tela do resultado.
@@ -3968,10 +4105,7 @@ return [
                     // 4 h úteis para o inteiro teor por matrícula e 5 dias úteis para outros tipos
                     // do MESMO cartório. Aqui, sem cartório escolhido, não existe número honesto —
                     // o real aparece na tela do pedido, ao lado do preço, antes de pagar.
-                    'texto' => 'O cartório emite sob demanda: o pedido é protocolado na hora e a '
-                        .'certidão costuma ficar pronta em até 4 horas úteis. O prazo é publicado '
-                        .'por cada cartório e aparece junto do preço quando você informa a '
-                        .'serventia. Você é avisado quando o documento sair.',
+                    'texto' => \App\Support\RegistroImoveisApresentacao::PRAZO_CERTIDAO.' Consulte o prazo indicado para a serventia na cotação. Você é avisado quando o documento sair.',
                 ],
                 [
                     'rotulo' => 'Exige matrícula',
@@ -4188,6 +4322,13 @@ return [
             'documentos_label' => 'CPF/CNPJ + imóvel',
             'descricao' => 'Certidão de débitos de IPTU do imóvel, emitida pela prefeitura pela inscrição imobiliária.',
             'especificidades' => [['rotulo' => 'Exige inscrição', 'peso' => 3, 'texto' => 'Exige a inscrição imobiliária do carnê do IPTU; as cidades atendidas estão na lista do campo.']],
+        ],
+        // Irmã SEM fé pública da linha acima (07/12/2026): o que está em aberto, sem documento.
+        'situacao_fiscal_imovel' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'documentos_label' => 'CPF/CNPJ + imóvel',
+            'descricao' => 'IPTU do ano em aberto e débitos em dívida ativa do imóvel, pela inscrição imobiliária.',
+            'especificidades' => [['rotulo' => 'Não é certidão', 'peso' => 3, 'texto' => 'Mostra o que está em aberto na prefeitura, sem número, validade ou fé pública. Para o documento, use a certidão de débitos do imóvel. Exige a inscrição do carnê do IPTU; as cidades atendidas estão na lista do campo.']],
         ],
 
         // F9 — dados societários da JUCESP: somente catálogo até confirmar contrato/login.
@@ -4664,7 +4805,7 @@ return [
             'descricao' => 'Processos da Justiça Federal do Rio de Janeiro (1º grau, eproc) em que o CNPJ figura como parte.',
             'uf_escopo' => ['RJ'], 'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
-                'rotulo' => 'CNPJ exato; entes públicos podem faltar',
+                'rotulo' => 'Só CNPJ exato',
                 // Abaixo do "Não é certidão" (4), que é o primeiro chip de toda fonte processual.
                 'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO,
                 'nivel' => 'atencao',
@@ -4678,7 +4819,7 @@ return [
             'descricao' => 'Processos da Justiça Federal do Espírito Santo (1º grau, eproc) em que o CNPJ figura como parte.',
             'uf_escopo' => ['ES'], 'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
-                'rotulo' => 'CNPJ exato; entes públicos podem faltar',
+                'rotulo' => 'Só CNPJ exato',
                 // Abaixo do "Não é certidão" (4), que é o primeiro chip de toda fonte processual.
                 'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO,
                 'nivel' => 'atencao',
@@ -4692,7 +4833,7 @@ return [
             'descricao' => 'Processos do TRF2 (2º grau, eproc: recursos de RJ e ES) em que o CNPJ figura como parte.',
             'uf_escopo' => ['RJ', 'ES'], 'tipos_pessoa' => ['PJ'],
             'especificidades' => [[
-                'rotulo' => 'CNPJ exato; entes públicos podem faltar',
+                'rotulo' => 'Só CNPJ exato',
                 // Abaixo do "Não é certidão" (4), que é o primeiro chip de toda fonte processual.
                 'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO,
                 'nivel' => 'atencao',
@@ -4707,8 +4848,9 @@ return [
                 .'figura como parte. O tribunal mantém em outro sistema o acervo anterior ao eproc, '
                 .'que esta busca por documento não alcança.',
             'especificidades' => [[
-                'rotulo' => 'Sem o acervo anterior ao eproc',
-                'peso' => 5,
+                'rotulo' => 'Sem acervo pré-eproc',
+                // Abaixo do "Não é certidão" (decisão de 06/12/2026): no card cabe UM chip.
+                'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO,
                 'nivel' => 'atencao',
                 'texto' => 'Medido em 02/11/2026: o sistema antigo do TJRJ (processos numerados `0…`, '
                     .'inclusive de anos como 2008) responde quando já se tem o número do processo, mas '
@@ -4722,8 +4864,9 @@ return [
             'descricao' => 'Processos do 2º grau do TJRJ no acervo eletrônico (eproc) em que o CPF/CNPJ '
                 .'figura como parte.',
             'especificidades' => [[
-                'rotulo' => 'Sem o acervo anterior ao eproc',
-                'peso' => 5,
+                'rotulo' => 'Sem acervo pré-eproc',
+                // Abaixo do "Não é certidão" (decisão de 06/12/2026): no card cabe UM chip.
+                'peso' => \App\Services\Advocacia\CatalogoFontesAvulsas::PESO_REQUISITO,
                 'nivel' => 'atencao',
                 'texto' => 'A mesma ressalva do 1º grau vale aqui: o acervo do Rio anterior ao eproc não '
                     .'é pesquisável por CPF/CNPJ. Em 02/11/2026 a busca por CPF neste grau voltou vazia '
@@ -4947,7 +5090,7 @@ return [
                 .'se há processos com potencial de gerar inelegibilidade, no PJe e no eproc.',
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
-                'rotulo' => 'MG · só pessoa física',
+                'rotulo' => 'MG, só PF',
                 'peso' => 3,
                 'texto' => 'É a certidão que o candidato junta ao registro de candidatura. O TRF6 só a '
                     .'oferece para CPF. Cobre os dois sistemas do tribunal (PJe e eproc); a certidão '
@@ -5042,7 +5185,7 @@ return [
                 'rotulo' => 'Andamento, como réu',
                 'peso' => 4,
                 'leitura' => 'Só processos cíveis em andamento em que a pessoa é ré: arquivados e ações em que ela é autora não entram.',
-                'complemento' => 'tjmt_processos',
+                'complemento' => 'tjmt_processos_primeiro_grau',
                 'texto' => 'A busca do TJMT de 1º grau cobre só processos cíveis EM ANDAMENTO em que a pessoa é RÉ (Justiça Comum e Juizados). Arquivados e ações em que ela é autora não entram. Se constarem processos, o TJMT não emite a certidão online e pede um pedido pago na Central de Distribuição.',
             ], [
                 'rotulo' => 'Pede o nascimento',
@@ -5059,7 +5202,7 @@ return [
                 'rotulo' => 'Andamento, como réu',
                 'peso' => 4,
                 'leitura' => 'Só processos criminais em andamento em que a pessoa é ré: arquivados não entram.',
-                'complemento' => 'tjmt_processos',
+                'complemento' => 'tjmt_processos_primeiro_grau',
                 'texto' => 'A busca do TJMT de 1º grau cobre só processos criminais EM ANDAMENTO em que a pessoa é RÉ, incluindo a Justiça Militar. Arquivados não entram. Se constarem processos, o TJMT não emite a certidão online e pede um pedido pago na Central de Distribuição.',
             ], [
                 'rotulo' => 'Pede o nascimento',
@@ -5145,8 +5288,59 @@ return [
                     .'os 9.960 mais recentes. Processos em segredo de justiça não são detalhados.',
             ]],
         ],
-        'trf1_pje_processos' => [
-            'descricao' => 'Processos em que o consultado é parte na Justiça Federal da 1ª Região (TRF1), PJe, 1º e 2º grau.',
+        'tjmt_processos_primeiro_grau' => [
+            'descricao' => 'Processos em que o consultado é parte no TJMT, 1º grau: PJe, Apolo e Projudi.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['MT'],
+            'especificidades' => [[
+                'rotulo' => 'Até 9.960 processos',
+                'peso' => 3,
+                'texto' => 'Lista ativos e arquivados, do mais movimentado recentemente para o mais antigo. Para '
+                    .'partes com mais de 9.960 processos no TJMT, somando os dois graus, a consulta pública do tribunal alcança só '
+                    .'os 9.960 mais recentes. Processos em segredo de justiça não são detalhados.',
+            ], [
+                'rotulo' => 'Um grau por consulta',
+                'peso' => 3,
+                'texto' => 'O TJMT lista os dois graus juntos. Cada página desta consulta lê os 600 processos mais '
+                    .'recentes da relação do tribunal e mostra os do 1º grau; as próximas páginas podem ser carregadas.',
+            ]],
+        ],
+        'tjmt_processos_segundo_grau' => [
+            'descricao' => 'Processos em que o consultado é parte no TJMT, 2º grau (PJe): recursos e ações originárias.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['MT'],
+            'especificidades' => [[
+                'rotulo' => 'Até 9.960 processos',
+                'peso' => 3,
+                'texto' => 'Lista ativos e arquivados, do mais movimentado recentemente para o mais antigo. Para '
+                    .'partes com mais de 9.960 processos no TJMT, somando os dois graus, a consulta pública do tribunal alcança só '
+                    .'os 9.960 mais recentes. Processos em segredo de justiça não são detalhados.',
+            ], [
+                'rotulo' => 'Um grau por consulta',
+                'peso' => 3,
+                'texto' => 'O TJMT lista os dois graus juntos. Cada página desta consulta lê os 600 processos mais '
+                    .'recentes da relação do tribunal e mostra os do 2º grau; as próximas páginas podem ser carregadas.',
+            ]],
+        ],
+        'trf1_pje_primeiro_grau' => [
+            'descricao' => 'Processos em que o consultado é parte na Justiça Federal da 1ª Região (TRF1), PJe, 1º grau.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['AC', 'AM', 'AP', 'BA', 'DF', 'GO', 'MA', 'MT', 'PA', 'PI', 'RO', 'RR', 'TO'],
+            'especificidades' => [[
+                'rotulo' => 'Só o PJe',
+                'peso' => 3,
+                'texto' => 'Cobre os processos eletrônicos do PJe do TRF1, nos dois graus. Autos físicos antigos, '
+                    .'que só existem no sistema processual legado, ficam de fora.',
+            ], [
+                'rotulo' => 'Partes muito grandes',
+                'peso' => 3,
+                'texto' => 'O tribunal mostra no máximo 30 processos por busca. A consulta divide o período de '
+                    .'autuação para passar desse limite; quando ainda assim algum período não cabe, o resultado '
+                    .'diz quais períodos ficaram sem verificar.',
+            ]],
+        ],
+        'trf1_pje_segundo_grau' => [
+            'descricao' => 'Processos em que o consultado é parte na Justiça Federal da 1ª Região (TRF1), PJe, 2º grau.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'uf_escopo' => ['AC', 'AM', 'AP', 'BA', 'DF', 'GO', 'MA', 'MT', 'PA', 'PI', 'RO', 'RR', 'TO'],
             'especificidades' => [[
@@ -5221,7 +5415,7 @@ return [
             'uf_escopo' => ['SP', 'MS'],
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [[
-                'rotulo' => 'SP e MS · só criminal',
+                'rotulo' => 'SP e MS, só criminal',
                 'peso' => 3,
                 'texto' => 'Feitos criminais distribuídos contra o consultado na Justiça Federal de São '
                     .'Paulo e Mato Grosso do Sul, pessoa física ou jurídica. É certidão de distribuição, '
@@ -5235,7 +5429,7 @@ return [
             'uf_escopo' => ['SP', 'MS'],
             'tipos_pessoa' => ['PF'],
             'especificidades' => [[
-                'rotulo' => 'SP e MS · só pessoa física',
+                'rotulo' => 'SP e MS, só PF',
                 'peso' => 3,
                 'texto' => 'É a certidão que o candidato junta ao registro de candidatura. O TRF3 só a '
                     .'emite para CPF. A certidão eleitoral unificada da Justiça Federal (regiões 1 a 5) '
@@ -7001,7 +7195,7 @@ return [
             // quando a chave entrar em `ADVOCACIA_FONTES_PF_LIBERADAS` — até lá a vitrine mostra
             // como em manutenção para pessoa física, em vez de esconder.
             'tipos_pessoa' => ['PF', 'PJ'],
-            'descricao' => 'Certidão de débitos estaduais na SEFAZ da UF do consultado.',
+            'descricao' => 'Certidão de débitos estaduais na SEFAZ da UF do consultado. Em SP, o piloto da Certidão Única SEFAZ/PGE-SP (SIDEB) abrange débitos tributários inscritos e não inscritos e débitos não tributários inscritos em dívida ativa.',
         ],
         'cnd_municipal' => [
             // PF planejada, com cobertura MENOR que a de PJ: só os municípios cujo contrato traz
@@ -7078,6 +7272,7 @@ return [
         // municipal da pessoa. Sem esta linha a etapa `imoveis` a põe na categoria `simples`
         // (R$ 2,99). Origem gratuita; custo nosso ~R$ 0,01 de captcha.
         'cnd_imovel_municipal' => 4.90,
+        'situacao_fiscal_imovel' => 2.99,
         // TJES: mesmo preço único das demais certidões de tribunal (decisão de 2026-09-18).
         'certidao_tjes' => 1.00,
         'certidao_tjes_civel_2g' => 1.00,
@@ -7627,6 +7822,8 @@ return [
         // 2Captcha (formulário e desafio da F5, ~R$ 0,02); BH = 2 tokens reCAPTCHA no CapSolver
         // (emissão e autenticação, ~R$ 0,04); Tributos Web = 1 imagem no CapSolver.
         'cnd_imovel_municipal' => 0.04,
+        // Situação fiscal do imóvel: Prescon sem captcha, R$ 0 de origem.
+        'situacao_fiscal_imovel' => 0.00,
         'certidao_tjgo_civel_1g_pf' => 0.03,
         'certidao_tjgo_criminal_1g_pf' => 0.03,
 
@@ -7717,9 +7914,12 @@ return [
         'tjpr_projudi_primeiro_grau' => 0.06,
         'tjpr_projudi_segundo_grau' => 0.06,
         'tjgo_projudi_processos' => 0.06,
+        'tjgo_projudi_processos_primeiro_grau' => 0.06,
+        'tjgo_projudi_processos_segundo_grau' => 0.06,
         'pge_sp_divida_ativa' => 0.06,
         'pref_sp_cadin' => 0.06,
         'pm_sp_licenca_bombeiros' => 0.06,
+        'avcb_imovel' => 0.06,
         'cndt' => 0.06,
     ],
 
@@ -8102,7 +8302,15 @@ return [
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
         ],
         // TRF1/PJe
-        'trf1_pje_processos' => [
+        'trf1_pje_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 49)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'trf1_pje_segundo_grau' => [
             'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
@@ -8160,6 +8368,22 @@ return [
         ],
         // TJSP eproc pelo índice da lista de distribuição (2026-10-02) — mesma escada da família.
         'tjsp_eproc_distribuicao' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 49)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'tjsp_eproc_distribuicao_primeiro_grau' => [
+            'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
+            'corporativo' => 0.20,  // Escritório (R$ 1.200)
+            'escritorio' => 0.30,   // Equipe (R$ 799)
+            'profissional' => 0.50, // Pro (R$ 299)
+            'essencial' => 0.60,    // Essencial (R$ 49)
+            // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        'tjsp_eproc_distribuicao_segundo_grau' => [
             'enterprise' => 0.00,   // Corporativo (R$ 3.000) — incluso, e no PREJUÍZO do captcha
             'corporativo' => 0.20,  // Escritório (R$ 1.200)
             'escritorio' => 0.30,   // Equipe (R$ 799)
@@ -8324,9 +8548,37 @@ return [
             'profissional' => 0.50,
             'essencial' => 0.60,
         ],
+        'tjgo_projudi_processos_primeiro_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjgo_projudi_processos_segundo_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
         // TJMT pela Consulta Processual unificada (2026-10-15) — a mesma escada da pesquisa
         // processual dos demais tribunais ("o mesmo preço dos demais").
         'tjmt_processos' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjmt_processos_primeiro_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjmt_processos_segundo_grau' => [
             'enterprise' => 0.00,
             'corporativo' => 0.20,
             'escritorio' => 0.30,
@@ -9354,6 +9606,7 @@ return [
         'onr_mapa_registro' => 'cartorio do imovel registro de imoveis rural fazenda',
         'pref_sp_valor_referencia' => 'itbi valor venal imovel prefeitura sao paulo transmissao',
         'cnd_imovel_municipal' => 'iptu certidao negativa debitos imovel prefeitura inscricao imobiliaria carne',
+        'situacao_fiscal_imovel' => 'iptu em aberto divida ativa debitos imovel prefeitura situacao fiscal inscricao imobiliaria carne',
         'spu_dados_imoveis' => 'terreno de marinha uniao foro laudemio praia imovel publico',
         'spu_certidao_imoveis' => 'terreno de marinha uniao foro laudemio certidao imovel publico',
 
@@ -9433,7 +9686,7 @@ return [
         'geosampa_tca' => 'termo compromisso ambiental tca svma plantio compensacao corte arvore supressao vegetacao sao paulo geosampa',
         'geosampa_vegetacao_significativa' => 'vegetacao significativa arvore supressao corte restricao obra svma lote sao paulo geosampa',
         'cnd_obra' => 'certidao obra cno cadastro nacional de obras inss previdenciaria construcao habite-se matricula cei regularidade fiscal receita federal',
-        'cnd_estadual' => 'certidao negativa sefaz estadual icms regularidade estadual debito estadual',
+        'cnd_estadual' => 'pge-sp sefaz-sp sideb certidao unica divida ativa certidao negativa sefaz estadual icms regularidade estadual debito estadual',
         'cnd_municipal' => 'certidao negativa prefeitura iss municipal regularidade municipal debito municipal',
         'crf_fgts' => 'fgts caixa regularidade fundo de garantia crf certidao',
         'sintegra' => 'inscricao estadual icms cadastro de contribuinte',
@@ -9449,6 +9702,7 @@ return [
         'participacao_societaria' => 'socio quadro societario qsa empresas do socio participacao',
         'anvisa_empresa' => 'afe autorizacao de funcionamento vigilancia sanitaria anvisa alvara',
         'pm_sp_licenca_bombeiros' => 'avcb clcb bombeiros incendio vistoria alvara do corpo de bombeiros',
+        'avcb_imovel' => 'avcb clcb bombeiros incendio vistoria alvara do corpo de bombeiros imovel endereco predio condominio',
         'sivisa_sp' => 'vigilancia sanitaria licenca sanitaria alvara sanitario sao paulo',
         'inpi_marcas_titular' => 'marca registrada propriedade industrial patente inpi',
 
@@ -9492,9 +9746,12 @@ return [
         'tjms_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica mato grosso do sul segunda instancia',
         'tjse_eproc_primeiro_grau' => 'processo judicial eproc tribunal de justica sergipe primeira instancia',
         'trf4_processos_primeiro_grau' => 'processo judicial justica federal acao trf4 parana rio grande do sul santa catarina primeira instancia',
-        'trf1_pje_processos' => 'processo judicial justica federal acao trf1 mato grosso goias bahia distrito federal brasilia para maranhao piaui tocantins amazonas acre amapa rondonia roraima cuiaba goiania salvador belem sao luis teresina manaus',
+        'trf1_pje_primeiro_grau' => 'processo judicial justica federal acao trf1 mato grosso goias bahia distrito federal brasilia para maranhao piaui tocantins amazonas acre amapa rondonia roraima cuiaba goiania salvador belem sao luis teresina manaus primeira instancia',
+        'trf1_pje_segundo_grau' => 'processo judicial justica federal acao trf1 mato grosso goias bahia distrito federal brasilia para maranhao piaui tocantins amazonas acre amapa rondonia roraima cuiaba goiania salvador belem sao luis teresina manaus segunda instancia recurso apelacao agravo',
         'trf4_processos_segundo_grau' => 'processo judicial justica federal recurso apelacao agravo trf4 segunda instancia',
         'tjsp_eproc_distribuicao' => 'processo judicial eproc tribunal de justica sao paulo processo novo distribuicao',
+        'tjsp_eproc_distribuicao_primeiro_grau' => 'processo judicial eproc tribunal de justica sao paulo processo novo distribuicao primeira instancia primeiro grau',
+        'tjsp_eproc_distribuicao_segundo_grau' => 'processo judicial eproc tribunal de justica sao paulo processo novo distribuicao segunda instancia segundo grau recurso',
         'tjpr_projudi_primeiro_grau' => 'processo judicial projudi acao tribunal de justica parana primeira instancia',
         'tjpr_projudi_segundo_grau' => 'processo judicial recurso apelacao agravo projudi tribunal de justica parana segunda instancia',
         'trf2_processos' => 'processo judicial justica federal acao rio de janeiro espirito santo',
@@ -9572,6 +9829,8 @@ return [
         'trf4_processos_primeiro_grau' => 'pr rs sc parana rio grande do sul santa catarina curitiba porto alegre florianopolis justica federal processo',
         'trf4_processos_segundo_grau' => 'pr rs sc justica federal trf4 recurso apelacao agravo segunda instancia',
         'tjsp_eproc_distribuicao' => 'sp sao paulo eproc processo novo distribuido',
+        'tjsp_eproc_distribuicao_primeiro_grau' => 'sp sao paulo eproc processo novo distribuido primeiro grau',
+        'tjsp_eproc_distribuicao_segundo_grau' => 'sp sao paulo eproc processo novo distribuido segundo grau',
         'tjpr_projudi_primeiro_grau' => 'pr parana curitiba processo judicial projudi acao',
         'tjpr_projudi_segundo_grau' => 'pr parana processo judicial recurso apelacao agravo projudi segunda instancia',
         'certidao_tjms' => 'ms mato grosso do sul processo civel certidao',
@@ -9767,6 +10026,10 @@ return [
                 'pref_sp_valor_referencia',
                 // Certidão de débitos de IPTU do imóvel, pela inscrição, nas cidades da lista.
                 'cnd_imovel_municipal',
+                // Situação fiscal do imóvel (sem fé pública), mesma entrada, cobertura própria.
+                'situacao_fiscal_imovel',
+                // AVCB pelo endereço digitado do imóvel (SP). A do CNPJ segue em licenças.
+                'avcb_imovel',
                 // Entra pelo MESMO SQL do `pref_sp_valor_referencia` — o campo já existe na tela.
                 // Fica aqui, e não no grupo `ambiental`, porque a pergunta é sobre o IMÓVEL (o lote
                 // é atingido?), não sobre quem o consulta.

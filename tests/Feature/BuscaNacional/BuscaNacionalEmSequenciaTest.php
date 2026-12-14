@@ -129,6 +129,8 @@ it('🔴 o total de vários CNPJs é o que será debitado: cortesia, depois cota
     config(['api.busca_nacional.cortesia' => $conta->id.':2', 'api.busca_nacional.preco_avulso' => 3.90]);
     $franquia = Mockery::mock(App\Services\Consultas\FranquiaCota::class)->makePartial();
     $franquia->shouldReceive('restante')->andReturn(1);
+    // Cota MENSAL: na diária a busca não gasta cota desde 09/12/2026.
+    $franquia->shouldReceive('buscaUsaCota')->andReturn(true);
     app()->instance(App\Services\Consultas\FranquiaCota::class, $franquia);
 
     expect(PrecoBuscaNacional::totalPara($dono, 1))->toBe(0.0)

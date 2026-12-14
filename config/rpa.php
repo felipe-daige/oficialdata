@@ -371,6 +371,10 @@ return [
         // (`ConsultaController::streamProgresso`) e o worker do motor fica PRESO durante toda a
         // espera. Subir isto sem mexer nos dois troca a tela de espera por uma tela que congela.
         'espera_tela_segundos' => (int) env('RPA_ONR_ESPERA_TELA', 180),
+        // Falta de crédito NOSSO no ONR não recusa venda nem devolve na hora (Felipe, 10/12/2026): o
+        // pedido pago espera até isto, o robô retoma a cada 15 min e o admin é avisado. Vencido, devolve.
+        // 0 desliga a espera e volta à recusa antes do clique (`CaixaOnr`, decisão de 25/09/2026).
+        'espera_caixa_horas' => (int) env('RPA_ONR_ESPERA_CAIXA_HORAS', 24),
         'espera_intervalo_segundos' => (int) env('RPA_ONR_ESPERA_INTERVALO', 3),
 
         // Quanto o Laravel espera o robô BAIXAR o resultado de um pedido já pago. Próprio, e maior
@@ -802,7 +806,8 @@ return [
     // AL: manutenção e entrega de original medido; URL vazia não usa outro nó.
     'sefaz_al' => [
         'base_url' => env('RPA_SEFAZ_AL_BASE_URL', ''),
-        'timeout' => (int) env('RPA_SEFAZ_AL_TIMEOUT', 150),
+        // Até 3 sessões de captcha por pedido (~90 s cada, a última começa até 150 s): 280 s cobre.
+        'timeout' => (int) env('RPA_SEFAZ_AL_TIMEOUT', 280),
     ],
     // SC: emissão pelo job assistida; autonomia do captcha ainda pendente.
     'sefaz_sc' => [
@@ -824,6 +829,12 @@ return [
     ],
 
     // CE: somente manutenção; original HTML e impressão derivada, nenhum fallback.
+    // RO (09/12/2026): robô próprio no nó CJF.
+    'sefaz_ro' => [
+        'base_url' => env('RPA_SEFAZ_RO_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_RO_TIMEOUT', 150),
+    ],
+
     'sefaz_ce' => [
         'base_url' => env('RPA_SEFAZ_CE_BASE_URL', ''),
         'timeout' => (int) env('RPA_SEFAZ_CE_TIMEOUT', 150),
@@ -874,6 +885,14 @@ return [
 
         // Mora no nó do CJF (`rpa-cjf`, imagem delta com `src/trf6/`). Vazio = `base_url` normal.
         'base_url' => env('RPA_TRF6_BASE_URL', 'http://rpa-cjf:3000'),
+    ],
+
+    // Nó que atende um pedido por vez e recusa o segundo com `*_OCUPADO` ANTES de agir: o `RpaClient`
+    // espera a vez e repete (`RpaClient::CODIGOS_OCUPADO`), em vez de devolver erro ao cliente
+    // (07/12/2026). A espera soma ao timeout da chamada: 90 s + 180 s do TJES cabe nos 300 s do worker.
+    'ocupado' => [
+        'espera_maxima_segundos' => (int) env('RPA_OCUPADO_ESPERA_MAXIMA_SEGUNDOS', 90),
+        'intervalo_ms' => (int) env('RPA_OCUPADO_INTERVALO_MS', 3000),
     ],
 
     'tjes' => [

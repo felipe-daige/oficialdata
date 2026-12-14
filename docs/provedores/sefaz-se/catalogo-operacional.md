@@ -1,13 +1,18 @@
 ---
-status: em-andamento
-atualizado: 2026-11-05
+status: concluido
+atualizado: 2026-12-09
 owner: OficialData
-tags: [provedor, sefaz-se, cnd-estadual, descoberta]
+tags: [provedor, sefaz-se, cnd-estadual, robo-proprio]
 ---
 
 # SE — catálogo operacional
 
 [Contrato](README.md) · [Ledger](smokes.md)
+
+09/12/2026 — **aberta para CNPJ e CPF.** Robô próprio no nó CJF (porta 3028), login com o A1 da
+casa, sem captcha, R$ 0. Provas: CPF do dono 795055/2026 (teste decisivo de terceiro), CNPJ da casa
+795128/2026 e CPF do dono 795131/2026 pelo caminho do sistema. As entradas de 05/11 abaixo são do
+piloto antigo, cujo código saiu do repositório.
 
 05/11,20h35 — recuperação real pelojob/API25 comum comprovada:401→A1→contexto204/refresh200→
 report719570/arquivo/download200; isolamento404/replay/ledger e datas conferidos. Emissão nova721856/
@@ -42,7 +47,7 @@ fechados; expiração/report/noite/restart autenticado/capacidade/equivalência 
 
 | Chave | Origem institucional | Executor vigente | Caminho próprio |
 |---|---|---|---|
-| cnd_estadual,uf=SE | SEFAZ-SE/ServiçosOnline/SicEmissao | InfoSimples,slug sefaz/se/certidao-debitos conforme configuração | Original719570/2026 e API20 porrecuperação preservados. Autenticador integrado/A1 emChrome novo→contexto204/refreshPOST200→formulário próprio comprovados15h49, zero nova emissão. init aplicado somenteexecutorSE/zeroórfãos. Nova emissão721856/API21 e recuperação719570/API22 após401/A1/report comprovadas; noite/reinício completo autenticado, capacidade/equivalência histórica/terceiro pendentes. FamíliaPJnãoinscrita/30dias sem ampliarPGE. Gates fechados/emitirfalse no runtime padrão |
+| cnd_estadual,uf=SE | SEFAZ-SE/ServiçosOnline/SicEmissao | `sefaz_se_certidao` (robô próprio, `rpa-cjf:3028`) | Aberta 09/12/2026, CNPJ e CPF; gate `cnd_estadual_direta_se`; login A1 da casa, emite para qualquer documento. Modelos vistos: PJ não inscrita e PF, ambos negativos. Positiva, contribuinte com IE e recusa ainda não vistos |
 
 WrapperSharePoint não é o contrato do emissor. Não altera fonte vendida ou abertura conjunta;
 sem fallback pago. HTTP200/login não homologa emissão.

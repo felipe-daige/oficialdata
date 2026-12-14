@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-13
+atualizado: 2026-12-02
 owner: OficialData
 tags: [judicial, trf1, pje, smokes]
 ---
@@ -217,3 +217,10 @@ Método (13/11/2026, autorização do Felipe): parte PF de processo publicado no
 ## 2026-11-13 — teto de 300 por dia: classe não divide o INSS (R$ 0,00)
 
 Cinco GETs na API pública (CNPJ do INSS, dia 12/01/2026, egresso de produção): data com hora → `400` (`LocalDate`); 1º grau dia inteiro 300/88 s; só Juizado Especial Cível 300/90 s; só Procedimento Comum Cível 32/90 s; 2º grau dia inteiro 300/10 s; só Apelação Cível 63/9 s. `classeJudicial` casa por trecho, sem diferenciar maiúscula. Divisão por classe descartada (README, seção de 13/11). Sem alvo pessoal, solver ou cobrança.
+
+## 2026-12-02: separado por grau (R$ 0)
+
+CNPJ de controle `03467321000199`, `somente_relacao`. Branch `claude/grau-tjmt-trf1`: `trf1-pje/primeiro-grau` 157
+processos, 1 busca, 0,4 s; `trf1-pje/segundo-grau` `retry` em 9,1 s ("não respondeu a nenhuma janela"). Código em
+produção (`trf1-pje/processos`) no mesmo minuto: 157 no 1º grau e o 2º grau inteiro pendente. GET direto ao
+`pje2g-consultapublica.trf1.jus.br/consultapublica/api/v1/processos`: 403.

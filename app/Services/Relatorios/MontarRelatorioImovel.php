@@ -47,6 +47,16 @@ class MontarRelatorioImovel
         private LeituraRelatorio $leitura,
     ) {}
 
+    /**
+     * A lista do PDF e da tela da Ficha. O item do IPTU só sai com a certidão de IPTU negativa em mãos.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    public static function checklist(string $modo, bool $iptuNegativa): array
+    {
+        return array_values(array_filter($modo === 'anunciar' ? self::CHECKLIST_ANUNCIAR : self::CHECKLIST, fn ($item) => ! ($iptuNegativa && str_contains($item[0], 'IPTU'))));
+    }
+
     public function gerar(RelatorioPedido $pedido): void
     {
         $inicioMedicao = MedicaoRelatorio::iniciar();
@@ -85,7 +95,8 @@ class MontarRelatorioImovel
         $pedido->update([
             'status' => RelatorioPedido::STATUS_PRONTO,
             'semaforo' => $dados['semaforo']['cor'],
-            'achados' => ['semaforo' => $dados['semaforo'], 'conferencia' => $dados['conferencia'], 'leitura_id' => $dados['leituraModel']?->id],
+            'achados' => ['semaforo' => $dados['semaforo'], 'conferencia' => $dados['conferencia'], 'leitura_id' => $dados['leituraModel']?->id,
+                'iptu_negativa' => $dados['iptuNegativa']],
             'leitura_ia' => $dados['leituraTexto']['texto'],
             'arquivo_path' => $path,
             'hash_doc' => $dados['hashDoc'],
@@ -166,11 +177,10 @@ class MontarRelatorioImovel
         $semaforo['rotulo'] = SemaforoImovel::rotulo($semaforo['cor']);
 
         $imovel = (array) ($opcoes['imovel'] ?? []);
-        // O item do IPTU só sai do checklist com a certidão de IPTU negativa em mãos. O bloco de São
-        // Paulo (GeoSampa e valor de referência) NÃO emite IPTU: até 28/11/2026 ele tirava o item.
+        // O bloco de São Paulo (GeoSampa e valor de referência) NÃO emite IPTU: até 28/11/2026 ele
+        // tirava o item do checklist.
         $iptuNegativa = collect($prefeitura)->contains(fn ($p) => $p['chave'] === 'cnd_imovel_municipal' && $p['situacao'] === LeitorResultados::NEGATIVA);
         $modo = (string) ($opcoes['modo'] ?? 'compra');
-        $checklist = array_values(array_filter($modo === 'anunciar' ? self::CHECKLIST_ANUNCIAR : self::CHECKLIST, fn ($item) => ! ($iptuNegativa && str_contains($item[0], 'IPTU'))));
 
         $dados = [
             'comCapa' => false,
@@ -191,7 +201,8 @@ class MontarRelatorioImovel
             'iptu_documento' => $iptuDocumento,
             'prefeituraSolicitada' => ! empty($opcoes['prefeitura']) || ! empty($opcoes['iptu']),
             'municipioImovel' => $imovel['municipio'] ?? '',
-            'checklist' => $checklist,
+            'checklist' => self::checklist($modo, $iptuNegativa),
+            'iptuNegativa' => $iptuNegativa,
             'semaforo' => $semaforo,
             'semResposta' => array_values(array_unique($semResposta)),
             'preco' => (array) ($comp['preco'] ?? []),

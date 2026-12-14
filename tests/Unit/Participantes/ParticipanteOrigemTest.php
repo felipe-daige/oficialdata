@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\EfdImportacao;
 use App\Models\Participante;
 use App\Models\User;
 use App\Support\ParticipanteOrigem;
@@ -8,19 +7,17 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-it('deriva EFD PIS COFINS e arquivo pelo vínculo mesmo com origem_tipo nula', function () {
+// A importação saiu com a área fiscal (10/12/2026): a origem segue rotulada pelo campo
+// declarado e pelo arquivo guardado no participante, sem link.
+it('rotula a origem EFD pelo tipo declarado e o arquivo guardado, sem link', function () {
     $user = User::factory()->create();
-    $importacao = EfdImportacao::create([
-        'user_id' => $user->id,
-        'tipo_efd' => 'EFD PIS/COFINS',
-        'filename' => 'sped-contribuicoes.txt',
-    ]);
     $participante = Participante::create([
         'cliente_id' => donoTeste($user->id),
         'user_id' => $user->id,
         'documento' => '12345678901',
-        'importacao_efd_id' => $importacao->id,
-        'origem_tipo' => null,
+        'importacao_efd_id' => 999,
+        'origem_tipo' => 'SPED_EFD_CONTRIB',
+        'origem_ref' => ['arquivo' => 'sped-contribuicoes.txt'],
     ]);
 
     expect(ParticipanteOrigem::dados($participante))
@@ -28,7 +25,7 @@ it('deriva EFD PIS COFINS e arquivo pelo vínculo mesmo com origem_tipo nula', f
             'label' => 'EFD PIS/COFINS',
             'hex' => '#7c3aed',
             'arquivo' => 'sped-contribuicoes.txt',
-            'url' => "/app/importacao/efd/{$importacao->id}",
+            'url' => null,
         ]);
 });
 

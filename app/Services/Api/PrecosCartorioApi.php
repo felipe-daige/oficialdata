@@ -2,14 +2,16 @@
 
 namespace App\Services\Api;
 
-use App\Models\SubscriptionPlan;
 use App\Services\Consultas\Cartorio\EmolumentosOnr;
+use App\Services\Consultas\VolumeMensal;
+use App\Support\Consultas\EixoFranquia;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\DataBr;
+use App\Support\Onr\PrecoPrevistoOnr;
 
 /**
- * Preços do registro de imóveis na API, lidos pelo Guia das APIs ({@see GuiaApisPdf}): o comparativo
- * avulso × Integrador × Escritório e o "desde" por UF de cada documento. Nasceu dentro da proposta da
+ * Preços do registro de imóveis na API, lidos pelo Guia das APIs ({@see GuiaApisPdf}) e pela página de
+ * preços: a escada de volume por família (com o Escritório ao lado) e o "desde" por UF de cada documento. Nasceu dentro da proposta da
  * API em PDF (14/10/2026), que saiu em 28/11/2026 quando o guia virou a Parte 2 da proposta comercial
  * canônica; os planos agora são da `Comercial\PropostaComercialPdf`.
  *
@@ -19,60 +21,97 @@ use App\Support\DataBr;
 final class PrecosCartorioApi
 {
     /**
-     * Avulso × Integrador × Escritório, e em quantos pedidos por mês a assinatura se paga.
+     * A escada de volume do cartório por família (Felipe, 07/12/2026), com o Escritório ao lado: a
+     * tabela que guia, PDF e página de preços publicam. Substitui o comparativo com o Integrador.
      *
-     * 🔴 Pedido do Felipe em 31/10/2026: a proposta mostrava "Desde R$ 24,93" — emolumento somado à
-     * taxa — e o número ASSUSTAVA, porque o leitor não sabia que a maior parte dele é repasse ao
-     * cartório fixado por lei. A ênfase passa para o que NÓS cobramos, e o emolumento fica dito à
-     * parte. Esta seção existe para responder "por que assinar": a mesma taxa do Escritório (R$ 297)
-     * por R$ 97, e o ponto em que a mensalidade se paga sozinha.
-     *
-     * O equilíbrio é `mensalidade / (taxa avulsa − taxa do plano)`, arredondado para cima: abaixo
-     * dele o avulso é mais barato, e dizer o contrário seria vender mal. Derivado da config.
-     *
-     * @return array{mensal: float, escritorio_mensal: float, economia_mensal_escritorio: float, desconto_mensal_escritorio: int, desconto_minimo: int, desconto_maximo: int, linhas: list<array{chave: string, nome: string, avulso: float, plano: float, escritorio: float, desconto_percentual: int, equilibrio: ?int}>}
+     * @return array{divisas: array{padrao: int, volume: int}, linhas: list<array{chave: string, nome: string, padrao: float, volume: float, atacado: float, escritorio: float}>}
      */
-    public function comparativo(): array
-    {
-        $mensal = (float) config('planos.integradores.integrador.mensal', 0) / 100;
-        $nomes = [
-            'pesquisa_previa_bens' => 'Pesquisa Prévia',
-            'registradores_matricula' => 'Visualização de Matrícula',
-            'registradores_certidao' => 'Certidão de Inteiro Teor',
-        ];
+    public const NOMES_FAMILIA = [
+        'pesquisa_previa_bens' => 'Pesquisa Prévia',
+        'registradores_matricula' => 'Visualização de Matrícula',
+        'registradores_certidao' => 'Certidão de Inteiro Teor',
+        PrecoOnr::CADEIA => 'Cadeia Dominial',
+    ];
 
+    public function escadaCartorio(): array
+    {
         $linhas = [];
-        foreach ($nomes as $chave => $nome) {
-            $avulso = \App\Support\Consultas\PrecoOnr::taxaAvulsaApi($chave);
-            $plano = (float) config("planos.integradores.integrador.taxas.{$chave}", 0);
-            $economia = $avulso - $plano;
+        foreach (self::NOMES_FAMILIA as $chave => $nome) {
             $linhas[] = [
                 'chave' => $chave,
                 'nome' => $nome,
-                'avulso' => $avulso,
-                'plano' => $plano,
+                'padrao' => (float) PrecoOnr::taxaDaFaixa($chave, 'padrao'),
+                'volume' => (float) PrecoOnr::taxaDaFaixa($chave, 'volume'),
+                'atacado' => (float) PrecoOnr::taxaDaFaixa($chave, 'atacado'),
                 'escritorio' => (float) config("planos.onr.taxas_por_degrau.escritorio.{$chave}", 0),
-                'desconto_percentual' => $avulso > 0 ? (int) floor(max(0, $economia) / $avulso * 100) : 0,
-                'equilibrio' => $economia > 0 && $mensal > 0 ? (int) ceil($mensal / $economia) : null,
             ];
         }
 
-        // O preço do Escritório vem do BANCO, não da config: é lá que o admin ajusta plano
-        // (`/app/admin/planos`), e a proposta não pode anunciar um valor que a vitrine desmente.
-        $escritorio = (float) (SubscriptionPlan::where('codigo', 'escritorio')
-            ->value('preco_mensal_centavos') ?? 0) / 100;
+        return ['divisas' => VolumeMensal::divisas(EixoFranquia::VOLUME_CARTORIO), 'linhas' => $linhas];
+    }
 
-        $descontos = array_column($linhas, 'desconto_percentual');
+    /**
+     * As três linhas públicas da taxa de cartório, por tipo de serviço (Felipe, 08/12/2026): as 22
+     * APIs do ONR têm só três escadas. Cada linha diz quais APIs abertas segue, pela família que
+     * cobra ({@see PrecoPrevistoOnr::familiaDe}). Fonte única do guia em PDF, da página
+     * `/precos-por-volume`, do guia web e da tabela de preços em PDF.
+     */
+    public const TIPOS = [
+        'pesquisas' => ['nome' => 'Pesquisas e visualização', 'familias' => ['pesquisa_previa_bens', 'registradores_matricula']],
+        'certidoes' => ['nome' => 'Certidões', 'familias' => ['registradores_certidao']],
+        'cadeia' => ['nome' => 'Cadeia dominial e protocolo', 'familias' => [PrecoOnr::CADEIA]],
+    ];
 
-        return [
-            'mensal' => $mensal,
-            'escritorio_mensal' => $escritorio,
-            'economia_mensal_escritorio' => max(0, round($escritorio - $mensal, 2)),
-            'desconto_mensal_escritorio' => $escritorio > 0 ? (int) floor(max(0, $escritorio - $mensal) / $escritorio * 100) : 0,
-            'desconto_minimo' => min($descontos),
-            'desconto_maximo' => max($descontos),
-            'linhas' => $linhas,
-        ];
+    /**
+     * @return array{divisas: array{padrao: int, volume: int}, linhas: list<array{chave: string, nome: string, padrao: float, volume: float, atacado: float, slugs: list<string>, resumo: string}>}
+     */
+    public function linhasPorTipo(): array
+    {
+        $porFamilia = [];
+        foreach (app(CatalogoApisProprias::class)->publicas() as $spec) {
+            $chave = (string) $spec->chaveFonte();
+            $familia = $spec->integravel() ? PrecoPrevistoOnr::familiaDe($chave) : null;
+            if ($familia !== null) {
+                $porFamilia[$familia][] = ['slug' => $spec->slug(), 'nome' => $spec->nome(), 'por_tipo' => PrecoPrevistoOnr::ehCertidaoPorTipo($chave)];
+            }
+        }
+
+        $escada = fn (string $f): array => array_map(fn ($faixa) => (float) PrecoOnr::taxaDaFaixa($f, $faixa), ['padrao' => 'padrao', 'volume' => 'volume', 'atacado' => 'atacado']);
+        $linhas = [];
+        foreach (self::TIPOS as $chave => $tipo) {
+            // Família com preço diferente das irmãs vira linha própria: a tabela nunca esconde preço.
+            $grupos = count(array_unique(array_map(fn ($f) => serialize($escada($f)), $tipo['familias']))) === 1
+                ? [[$chave, $tipo['nome'], $tipo['familias']]]
+                : array_map(fn ($f) => [$f, self::NOMES_FAMILIA[$f], [$f]], $tipo['familias']);
+            foreach ($grupos as [$id, $nome, $familias]) {
+                $apis = array_merge(...array_map(fn ($f) => $porFamilia[$f] ?? [], $familias));
+                $nomes = array_column(array_filter($apis, fn ($a) => ! $a['por_tipo']), 'nome');
+                $porTipo = count(array_filter($apis, fn ($a) => $a['por_tipo']));
+                if ($porTipo > 0) {
+                    $nomes[] = $porTipo.($porTipo === 1 ? ' certidão por tipo' : ' certidões por tipo');
+                }
+                $linhas[] = ['chave' => $id, 'nome' => $nome] + $escada($familias[0])
+                    + ['slugs' => array_column($apis, 'slug'), 'resumo' => self::juntar($nomes)];
+            }
+        }
+
+        return ['divisas' => VolumeMensal::divisas(EixoFranquia::VOLUME_CARTORIO), 'linhas' => $linhas];
+    }
+
+    /** "A, B e C". */
+    private static function juntar(array $nomes): string
+    {
+        $ultimo = array_pop($nomes);
+
+        return $nomes === [] ? (string) $ultimo : implode(', ', $nomes).' e '.$ultimo;
+    }
+
+    /** Taxa total no mês para N atos de uma família, marginal pela escada. */
+    public function totalNoMes(string $chave, int $atos): float
+    {
+        $linha = collect($this->escadaCartorio()['linhas'])->firstWhere('chave', $chave);
+
+        return VolumeMensal::totalNoMes(EixoFranquia::VOLUME_CARTORIO, ['padrao' => $linha['padrao'], 'volume' => $linha['volume'], 'atacado' => $linha['atacado']], $atos);
     }
 
     /**

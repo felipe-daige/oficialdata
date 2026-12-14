@@ -114,11 +114,11 @@ test('🔴 trial (topo SEM assinatura) nao tem franquia e mantem o piso de R$ 1'
 });
 
 test('plano SEM franquia declarada nao ganha cortesia por omissao', function () {
-    // O Comercial (`corporativo`) entrou na escada: 80% sobre o Gratuito, com piso no custo. Sem a
-    // cota declarada ele paga isso, nunca R$ 0,00 por ausência de capability.
+    // Sem cota nenhuma declarada (nem do mês, nem do dia), o Comercial paga, nunca R$ 0,00 por
+    // ausência de capability: os 80% do plano sobre o Gratuito, com piso no custo.
     $user = usuarioNoPlano('corporativo');
     $plano = $user->subscription->plan;
-    $plano->update(['capabilities' => array_diff_key((array) $plano->capabilities, ['consultas_inclusas_mes' => 1])]);
+    $plano->update(['capabilities' => array_diff_key((array) $plano->capabilities, array_flip(['consultas_inclusas_mes', 'consultas_inclusas_dia', 'cartorio_inclusos_dia', 'excedente_cota']))]);
     Account::create(['owner_user_id' => $user->id, 'nome' => 'Conta']);
     $catalogo = app(CatalogoFontesAvulsas::class);
 

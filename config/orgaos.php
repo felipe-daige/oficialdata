@@ -843,6 +843,8 @@ return [
         'tjpb_pje_primeiro_grau' => 'tjpb',
         'trf4_processos_primeiro_grau' => 'trf4',
         'tjsp_eproc_distribuicao' => 'tjsp',
+        'tjsp_eproc_distribuicao_primeiro_grau' => 'tjsp',
+        'tjsp_eproc_distribuicao_segundo_grau' => 'tjsp',
         'tjsp_eproc_primeiro_grau' => 'tjsp',
         'tjsp_eproc_segundo_grau' => 'tjsp',
         'trf4_processos_segundo_grau' => 'trf4',
@@ -851,6 +853,8 @@ return [
         'certidao_tjmg_civel' => 'tjmg',
         'certidao_tjmg_criminal' => 'tjmg',
         'tjgo_projudi_processos' => 'tjgo',
+        'tjgo_projudi_processos_primeiro_grau' => 'tjgo',
+        'tjgo_projudi_processos_segundo_grau' => 'tjgo',
         'certidao_tjmt_civel' => 'tjmt',
         'certidao_tjmt_criminal' => 'tjmt',
         'certidao_tjmt_civel_2g' => 'tjmt',
@@ -858,7 +862,10 @@ return [
         'certidao_tjmt_eleitoral_1g' => 'tjmt',
         'certidao_tjmt_eleitoral_2g' => 'tjmt',
         'tjmt_processos' => 'tjmt',
-        'trf1_pje_processos' => 'trf1',
+        'tjmt_processos_primeiro_grau' => 'tjmt',
+        'tjmt_processos_segundo_grau' => 'tjmt',
+        'trf1_pje_primeiro_grau' => 'trf1',
+        'trf1_pje_segundo_grau' => 'trf1',
         'sefaz_mg_protesto' => 'sefaz_mg',
         // IEF é autarquia do SISEMA, o mesmo sistema do SIAM — a marca é a da SEMAD, como lá.
         'certidao_florestal_mg' => 'semad',
@@ -1103,7 +1110,8 @@ return [
         'pdpj_processos_trf4' => 'trf4',
         'pdpj_processos_trf5' => 'trf5',
         'pdpj_processos_trf6' => 'trf6',
-        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(fn (string $s) => $s),
+        // Justiça Militar estadual (`9.`) usa a marca do CNJ, como as combinadas dos TJMs acima.
+        ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::porGrau(fn (string $s) => str_starts_with(\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::TRIBUNAIS[$s][0], '9.') ? 'cnj' : $s),
         'tjms_eproc_primeiro_grau' => 'tjms',
         'tjms_eproc_segundo_grau' => 'tjms',
         'tjse_eproc_primeiro_grau' => 'tjse',
@@ -1182,6 +1190,7 @@ return [
         'jucesp_nire_socio_direta' => 'jucesp',
         'anvisa_empresa' => 'anvisa',
         'pm_sp_licenca_bombeiros' => 'bombeiros_sp',
+        'avcb_imovel' => 'bombeiros_sp',
 
         // Auditoria de 28/11/2026 (Guia das APIs): fontes de tribunal que o catálogo e a API
         // mostravam SEM logo, embora a marca do tribunal já morasse aqui. `LogosFontesTest` trava.

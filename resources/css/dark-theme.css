@@ -261,18 +261,18 @@ html[data-theme="dark"] body {
    os dois casos e apagava a placa pro cinza escuro do card, tornando ilegível qualquer marca de
    tinta escura (ex. CNJ) — carve-out aqui, não lá embaixo, porque senão a especificidade empata
    e quem decide é a ordem de declaração. */
-[data-theme="dark"] .auth-ui :is([style*="background-color: #ffffff" i], [style*="background-color:#ffffff" i], [style*="background: #fff" i], [style*="background:#fff" i]):not(.fonte-opt-logo):not(.fonte-opt-logo img):not(.inv-acao-logo) { background-color: var(--ui-surface) !important; }
-[data-theme="dark"] .auth-ui :is([style*="background-color: #f9fafb" i], [style*="background-color:#f9fafb" i], [style*="background-color: #f8fafc" i], [style*="background-color:#f8fafc" i], [style*="background-color: #f7fafd" i], [style*="background-color:#f7fafd" i]) { background-color: var(--ui-surface-muted) !important; }
-[data-theme="dark"] .auth-ui :is([style*="background-color: #f3f4f6" i], [style*="background-color:#f3f4f6" i]) { background-color: var(--ui-canvas) !important; }
-[data-theme="dark"] .auth-ui :is([style*="background-color: #e5e7eb" i], [style*="background-color:#e5e7eb" i], [style*="background-color: #d1d5db" i], [style*="background-color:#d1d5db" i]) { background-color: var(--ui-surface-strong) !important; }
-[data-theme="dark"] .auth-ui :is([style*="background-color: #fffbeb" i], [style*="background-color:#fffbeb" i], [style*="background-color: #fef3c7" i]) { background-color: #2d2414 !important; }
-[data-theme="dark"] .auth-ui :is([style*="background-color: #fef2f2" i], [style*="background-color:#fef2f2" i]) { background-color: #30191f !important; }
-[data-theme="dark"] .auth-ui :is([style*="background-color: #ecfdf5" i], [style*="background-color:#ecfdf5" i], [style*="background-color: #f0fdf4" i], [style*="background-color:#f0fdf4" i], [style*="background-color: #dcfce7" i], [style*="background-color: #d1fae5" i], [style*="background-color:#d1fae5" i]) { background-color: #142a23 !important; }
-[data-theme="dark"] .auth-ui :is([style*="background-color: #eff6ff" i], [style*="background-color:#eff6ff" i], [style*="background-color: #dbeafe" i], [style*="background-color:#dbeafe" i], [style*="background-color: #f5f9fd" i], [style*="background-color: #eaf1fa" i], [style*="background-color:#eaf1fa" i]) { background-color: #14243b !important; }
+[data-tema-escuro] .auth-ui :is([style*="background-color: #ffffff" i], [style*="background-color:#ffffff" i], [style*="background: #fff" i], [style*="background:#fff" i]):not(.fonte-opt-logo):not(.fonte-opt-logo img):not(.inv-acao-logo) { background-color: var(--ui-surface) !important; }
+[data-tema-escuro] .auth-ui :is([style*="background-color: #f9fafb" i], [style*="background-color:#f9fafb" i], [style*="background-color: #f8fafc" i], [style*="background-color:#f8fafc" i], [style*="background-color: #f7fafd" i], [style*="background-color:#f7fafd" i]) { background-color: var(--ui-surface-muted) !important; }
+[data-tema-escuro] .auth-ui :is([style*="background-color: #f3f4f6" i], [style*="background-color:#f3f4f6" i]) { background-color: var(--ui-canvas) !important; }
+[data-tema-escuro] .auth-ui :is([style*="background-color: #e5e7eb" i], [style*="background-color:#e5e7eb" i], [style*="background-color: #d1d5db" i], [style*="background-color:#d1d5db" i]) { background-color: var(--ui-surface-strong) !important; }
+[data-tema-escuro] .auth-ui :is([style*="background-color: #fffbeb" i], [style*="background-color:#fffbeb" i], [style*="background-color: #fef3c7" i]) { background-color: #2d2414 !important; }
+[data-tema-escuro] .auth-ui :is([style*="background-color: #fef2f2" i], [style*="background-color:#fef2f2" i]) { background-color: #30191f !important; }
+[data-tema-escuro] .auth-ui :is([style*="background-color: #ecfdf5" i], [style*="background-color:#ecfdf5" i], [style*="background-color: #f0fdf4" i], [style*="background-color:#f0fdf4" i], [style*="background-color: #dcfce7" i], [style*="background-color: #d1fae5" i], [style*="background-color:#d1fae5" i]) { background-color: #142a23 !important; }
+[data-tema-escuro] .auth-ui :is([style*="background-color: #eff6ff" i], [style*="background-color:#eff6ff" i], [style*="background-color: #dbeafe" i], [style*="background-color:#dbeafe" i], [style*="background-color: #f5f9fd" i], [style*="background-color: #eaf1fa" i], [style*="background-color:#eaf1fa" i]) { background-color: #14243b !important; }
 /* Chip "onde se vigia" (vigilancia.blade.php, estático e o gêmeo montado por JS): cor entra em
    `border: 1px solid #HEX` (shorthand), que o catcher de `border-color:` acima não pega. */
-[data-theme="dark"] .auth-ui :is([style*="border: 1px solid #c7dbf0" i], [style*="border:1px solid #c7dbf0" i]) { border-color: #315680 !important; }
-[data-theme="dark"] .auth-ui :is([style*="border: 1px solid #fde68a" i], [style*="border:1px solid #fde68a" i], [style*="border-top: 1px solid #fde68a" i], [style*="border-top:1px solid #fde68a" i]) { border-color: #665128 !important; }
+[data-tema-escuro] .auth-ui :is([style*="border: 1px solid #c7dbf0" i], [style*="border:1px solid #c7dbf0" i]) { border-color: #315680 !important; }
+[data-tema-escuro] .auth-ui :is([style*="border: 1px solid #fde68a" i], [style*="border:1px solid #fde68a" i], [style*="border-top: 1px solid #fde68a" i], [style*="border-top:1px solid #fde68a" i]) { border-color: #665128 !important; }
 /* 🔴 Achado 2026-09-03: `[style*="color: #HEX"]` é substring puro — "background-COLOR: #HEX"
    contém "color: #HEX" como sufixo, então todo catcher de TEXTO abaixo também disparava em
    badge sólido que usa o mesmo hex como FUNDO (ex. AUTORIZADAS/CANCELADAS/DENEGADAS em
@@ -285,35 +285,35 @@ html[data-theme="dark"] body {
 
    Sufixo "1º/2º grau" do chip de tribunal (x-faixa-cobertura): tom mais fraco de propósito pra
    não competir com a sigla, mas #4a6f9e sobre o tint escuro quase some. */
-[data-theme="dark"] .auth-ui :is([style*="color: #4a6f9e" i], [style*="color:#4a6f9e" i]):not([style*="background-color: #4a6f9e" i]):not([style*="background-color:#4a6f9e" i]) { color: var(--ui-text-muted) !important; }
-[data-theme="dark"] .auth-ui :is([style*="background-color: #eef2ff" i], [style*="background-color:#eef2ff" i]) { background-color: #24203c !important; }
-[data-theme="dark"] .auth-ui :is([style*="color: #111827" i], [style*="color:#111827" i], [style*="color: #0f172a" i], [style*="color:#0f172a" i], [style*="color: #374151" i], [style*="color:#374151" i], [style*="color: #4b5563" i], [style*="color:#4b5563" i]):not([style*="background-color: #111827" i]):not([style*="background-color:#111827" i]):not([style*="background-color: #0f172a" i]):not([style*="background-color:#0f172a" i]):not([style*="background-color: #374151" i]):not([style*="background-color:#374151" i]):not([style*="background-color: #4b5563" i]):not([style*="background-color:#4b5563" i]) { color: var(--ui-text) !important; }
-[data-theme="dark"] .auth-ui :is([style*="color: #0b1f3a" i], [style*="color:#0b1f3a" i]):not([style*="background-color: #0b1f3a" i]):not([style*="background-color:#0b1f3a" i]) { color: #93c5fd !important; }
-[data-theme="dark"] .auth-ui :is([style*="color: #6b7280" i], [style*="color:#6b7280" i], [style*="color: #64748b" i], [style*="color:#64748b" i], [style*="color: #536071" i], [style*="color:#536071" i]):not([style*="background-color: #6b7280" i]):not([style*="background-color:#6b7280" i]):not([style*="background-color: #64748b" i]):not([style*="background-color:#64748b" i]):not([style*="background-color: #536071" i]):not([style*="background-color:#536071" i]) { color: var(--ui-text-muted) !important; }
-[data-theme="dark"] .auth-ui :is([style*="color: #9ca3af" i], [style*="color:#9ca3af" i]):not([style*="background-color: #9ca3af" i]):not([style*="background-color:#9ca3af" i]) { color: var(--ui-text-faint) !important; }
+[data-tema-escuro] .auth-ui :is([style*="color: #4a6f9e" i], [style*="color:#4a6f9e" i]):not([style*="background-color: #4a6f9e" i]):not([style*="background-color:#4a6f9e" i]) { color: var(--ui-text-muted) !important; }
+[data-tema-escuro] .auth-ui :is([style*="background-color: #eef2ff" i], [style*="background-color:#eef2ff" i]) { background-color: #24203c !important; }
+[data-tema-escuro] .auth-ui :is([style*="color: #111827" i], [style*="color:#111827" i], [style*="color: #0f172a" i], [style*="color:#0f172a" i], [style*="color: #374151" i], [style*="color:#374151" i], [style*="color: #4b5563" i], [style*="color:#4b5563" i]):not([style*="background-color: #111827" i]):not([style*="background-color:#111827" i]):not([style*="background-color: #0f172a" i]):not([style*="background-color:#0f172a" i]):not([style*="background-color: #374151" i]):not([style*="background-color:#374151" i]):not([style*="background-color: #4b5563" i]):not([style*="background-color:#4b5563" i]) { color: var(--ui-text) !important; }
+[data-tema-escuro] .auth-ui :is([style*="color: #0b1f3a" i], [style*="color:#0b1f3a" i]):not([style*="background-color: #0b1f3a" i]):not([style*="background-color:#0b1f3a" i]) { color: #93c5fd !important; }
+[data-tema-escuro] .auth-ui :is([style*="color: #6b7280" i], [style*="color:#6b7280" i], [style*="color: #64748b" i], [style*="color:#64748b" i], [style*="color: #536071" i], [style*="color:#536071" i]):not([style*="background-color: #6b7280" i]):not([style*="background-color:#6b7280" i]):not([style*="background-color: #64748b" i]):not([style*="background-color:#64748b" i]):not([style*="background-color: #536071" i]):not([style*="background-color:#536071" i]) { color: var(--ui-text-muted) !important; }
+[data-tema-escuro] .auth-ui :is([style*="color: #9ca3af" i], [style*="color:#9ca3af" i]):not([style*="background-color: #9ca3af" i]):not([style*="background-color:#9ca3af" i]) { color: var(--ui-text-faint) !important; }
 /* `background-color:#9ca3af` inline (badge "Ativo"/"Não consultado" em clientes/index.blade.php,
    texto branco fixo) nunca tinha catcher de FUNDO — mesma cor clara do light mode inteira no
    dark, e com o texto branco recuperado pela exclusão acima o contraste ainda ficava só 2.5:1.
    Mesmo tom de saída que `bg-gray-400` já usa (linha ~146) pra manter os dois consistentes. */
-[data-theme="dark"] .auth-ui :is([style*="background-color: #9ca3af" i], [style*="background-color:#9ca3af" i]) { background-color: #53647a !important; }
-[data-theme="dark"] .auth-ui :is([style*="color: #b45309" i], [style*="color:#b45309" i], [style*="color: #92400e" i], [style*="color:#92400e" i], [style*="color: #78350f" i]):not([style*="background-color: #b45309" i]):not([style*="background-color:#b45309" i]):not([style*="background-color: #92400e" i]):not([style*="background-color:#92400e" i]):not([style*="background-color: #78350f" i]):not([style*="background-color:#78350f" i]) { color: #f6c768 !important; }
-[data-theme="dark"] .auth-ui :is([style*="color: #047857" i], [style*="color:#047857" i], [style*="color: #065f46" i], [style*="color:#065f46" i], [style*="color: #166534" i]):not([style*="background-color: #047857" i]):not([style*="background-color:#047857" i]):not([style*="background-color: #065f46" i]):not([style*="background-color:#065f46" i]):not([style*="background-color: #166534" i]):not([style*="background-color:#166534" i]) { color: #6ee7b7 !important; }
-[data-theme="dark"] .auth-ui :is([style*="color: #b91c1c" i], [style*="color:#b91c1c" i], [style*="color: #dc2626" i], [style*="color:#dc2626" i], [style*="color: #991b1b" i]):not([style*="background-color: #b91c1c" i]):not([style*="background-color:#b91c1c" i]):not([style*="background-color: #dc2626" i]):not([style*="background-color:#dc2626" i]):not([style*="background-color: #991b1b" i]):not([style*="background-color:#991b1b" i]) { color: #fca5a5 !important; }
-[data-theme="dark"] .auth-ui :is([style*="color: #1e4679" i], [style*="color:#1e4679" i], [style*="color: #1d4ed8" i], [style*="color:#1d4ed8" i], [style*="color: #2563eb" i]):not([style*="background-color: #1e4679" i]):not([style*="background-color:#1e4679" i]):not([style*="background-color: #1d4ed8" i]):not([style*="background-color:#1d4ed8" i]):not([style*="background-color: #2563eb" i]):not([style*="background-color:#2563eb" i]) { color: #93c5fd !important; }
-[data-theme="dark"] .auth-ui :is([style*="border-color: #e5e7eb" i], [style*="border-color:#e5e7eb" i], [style*="border-color: #d1d5db" i], [style*="border-color:#d1d5db" i]) { border-color: var(--ui-border-soft) !important; }
+[data-tema-escuro] .auth-ui :is([style*="background-color: #9ca3af" i], [style*="background-color:#9ca3af" i]) { background-color: #53647a !important; }
+[data-tema-escuro] .auth-ui :is([style*="color: #b45309" i], [style*="color:#b45309" i], [style*="color: #92400e" i], [style*="color:#92400e" i], [style*="color: #78350f" i]):not([style*="background-color: #b45309" i]):not([style*="background-color:#b45309" i]):not([style*="background-color: #92400e" i]):not([style*="background-color:#92400e" i]):not([style*="background-color: #78350f" i]):not([style*="background-color:#78350f" i]) { color: #f6c768 !important; }
+[data-tema-escuro] .auth-ui :is([style*="color: #047857" i], [style*="color:#047857" i], [style*="color: #065f46" i], [style*="color:#065f46" i], [style*="color: #166534" i]):not([style*="background-color: #047857" i]):not([style*="background-color:#047857" i]):not([style*="background-color: #065f46" i]):not([style*="background-color:#065f46" i]):not([style*="background-color: #166534" i]):not([style*="background-color:#166534" i]) { color: #6ee7b7 !important; }
+[data-tema-escuro] .auth-ui :is([style*="color: #b91c1c" i], [style*="color:#b91c1c" i], [style*="color: #dc2626" i], [style*="color:#dc2626" i], [style*="color: #991b1b" i]):not([style*="background-color: #b91c1c" i]):not([style*="background-color:#b91c1c" i]):not([style*="background-color: #dc2626" i]):not([style*="background-color:#dc2626" i]):not([style*="background-color: #991b1b" i]):not([style*="background-color:#991b1b" i]) { color: #fca5a5 !important; }
+[data-tema-escuro] .auth-ui :is([style*="color: #1e4679" i], [style*="color:#1e4679" i], [style*="color: #1d4ed8" i], [style*="color:#1d4ed8" i], [style*="color: #2563eb" i]):not([style*="background-color: #1e4679" i]):not([style*="background-color:#1e4679" i]):not([style*="background-color: #1d4ed8" i]):not([style*="background-color:#1d4ed8" i]):not([style*="background-color: #2563eb" i]):not([style*="background-color:#2563eb" i]) { color: #93c5fd !important; }
+[data-tema-escuro] .auth-ui :is([style*="border-color: #e5e7eb" i], [style*="border-color:#e5e7eb" i], [style*="border-color: #d1d5db" i], [style*="border-color:#d1d5db" i]) { border-color: var(--ui-border-soft) !important; }
 /* Badges de estado inline (catálogo de fontes, chips ativos por JS): par bg/borda pastel que o
    catcher acima (cinza) não cobre — cada cor semântica pega a borda do MESMO par que já pinta o
    fundo dela logo acima (verde/âmbar/azul/vermelho/roxo). */
-[data-theme="dark"] .auth-ui :is([style*="border-color: #a7f3d0" i], [style*="border-color:#a7f3d0" i], [style*="border-color: #bbf7d0" i], [style*="border-color:#bbf7d0" i]) { border-color: #2f6655 !important; }
-[data-theme="dark"] .auth-ui :is([style*="border-color: #fde68a" i], [style*="border-color:#fde68a" i], [style*="border-color: #fcd34d" i], [style*="border-color:#fcd34d" i]) { border-color: #665128 !important; }
-[data-theme="dark"] .auth-ui :is([style*="border-color: #93c5fd" i], [style*="border-color:#93c5fd" i], [style*="border-color: #bfdbfe" i], [style*="border-color:#bfdbfe" i], [style*="border-color: #dbeafe" i], [style*="border-color:#dbeafe" i]) { border-color: #315680 !important; }
-[data-theme="dark"] .auth-ui :is([style*="border-color: #fca5a5" i], [style*="border-color:#fca5a5" i], [style*="border-color: #fecaca" i], [style*="border-color:#fecaca" i]) { border-color: #71313d !important; }
-[data-theme="dark"] .auth-ui :is([style*="border-color: #c7d2fe" i], [style*="border-color:#c7d2fe" i], [style*="border-color: #a5b4fc" i], [style*="border-color:#a5b4fc" i]) { border-color: #3d3660 !important; }
+[data-tema-escuro] .auth-ui :is([style*="border-color: #a7f3d0" i], [style*="border-color:#a7f3d0" i], [style*="border-color: #bbf7d0" i], [style*="border-color:#bbf7d0" i]) { border-color: #2f6655 !important; }
+[data-tema-escuro] .auth-ui :is([style*="border-color: #fde68a" i], [style*="border-color:#fde68a" i], [style*="border-color: #fcd34d" i], [style*="border-color:#fcd34d" i]) { border-color: #665128 !important; }
+[data-tema-escuro] .auth-ui :is([style*="border-color: #93c5fd" i], [style*="border-color:#93c5fd" i], [style*="border-color: #bfdbfe" i], [style*="border-color:#bfdbfe" i], [style*="border-color: #dbeafe" i], [style*="border-color:#dbeafe" i]) { border-color: #315680 !important; }
+[data-tema-escuro] .auth-ui :is([style*="border-color: #fca5a5" i], [style*="border-color:#fca5a5" i], [style*="border-color: #fecaca" i], [style*="border-color:#fecaca" i]) { border-color: #71313d !important; }
+[data-tema-escuro] .auth-ui :is([style*="border-color: #c7d2fe" i], [style*="border-color:#c7d2fe" i], [style*="border-color: #a5b4fc" i], [style*="border-color:#a5b4fc" i]) { border-color: #3d3660 !important; }
 /* Ações claras sobre faixas azuis continuam claras: são parte da hierarquia, não cards. */
-[data-theme="dark"] .auth-ui [style*="background-color: #ffffff" i][style*="color: #1e4679" i],
-[data-theme="dark"] .auth-ui [style*="background-color:#ffffff" i][style*="color:#1e4679" i] { background-color: #f8fafc !important; color: #1e4679 !important; }
-[data-theme="dark"] .auth-ui [style*="background-color: #facc15" i][style*="color: #0b1f3a" i],
-[data-theme="dark"] .auth-ui [style*="background-color:#facc15" i][style*="color:#0b1f3a" i] { color: #0b1f3a !important; }
+[data-tema-escuro] .auth-ui [style*="background-color: #ffffff" i][style*="color: #1e4679" i],
+[data-tema-escuro] .auth-ui [style*="background-color:#ffffff" i][style*="color:#1e4679" i] { background-color: #f8fafc !important; color: #1e4679 !important; }
+[data-tema-escuro] .auth-ui [style*="background-color: #facc15" i][style*="color: #0b1f3a" i],
+[data-tema-escuro] .auth-ui [style*="background-color:#facc15" i][style*="color:#0b1f3a" i] { color: #0b1f3a !important; }
 
 /* Componentes com pintura própria fora das utilities. */
 [data-theme="dark"] .brand-lockup__name,
@@ -324,7 +324,7 @@ html[data-theme="dark"] body {
 [data-theme="dark"] .visao-chip:hover { color: var(--ui-text); border-color: var(--ui-border-strong); }
 [data-theme="dark"] .visao-chip--ativa,
 [data-theme="dark"] .visao-chip--ativa:hover { background-color: var(--ui-action-solido); border-color: var(--ui-action-solido); color: #fff; }
-[data-theme="dark"] .auth-ui nav [aria-current="page"][style*="background-color:#ffffff" i] {
+[data-tema-escuro] .auth-ui nav [aria-current="page"][style*="background-color:#ffffff" i] {
     background-color: var(--ui-surface-raised) !important;
     border-color: var(--ui-border) !important;
     color: var(--ui-text) !important;
@@ -737,17 +737,17 @@ html[data-theme="dark"] body {
    (faixa do cabeçalho inclusive). No escuro `--ui-action` é claro porque também serve de TEXTO
    sobre superfície escura. O catcher troca só o papel de
    FUNDO; texto, borda e foco continuam no `--ui-action`. */
-[data-theme="dark"] .auth-ui :is([style*="background-color: var(--ui-action)"], [style*="background-color:var(--ui-action)"], [style*="background: var(--ui-action)"], [style*="background:var(--ui-action)"]) {
+[data-tema-escuro] .auth-ui :is([style*="background-color: var(--ui-action)"], [style*="background-color:var(--ui-action)"], [style*="background: var(--ui-action)"], [style*="background:var(--ui-action)"]) {
     background-color: var(--ui-action-solido) !important;
 }
 
 /* Texto secundário SOBRE a faixa (subtítulo e o link "Parar de monitorar"): `#bfd4ec` foi escolhido
    contra o navy #1e4679 do claro. No escuro a faixa usa `--ui-action-solido` e o subtítulo
    mantém uma tinta clara própria, independente da cor de ação textual. */
-[data-theme="dark"] .auth-ui :is([style*="color: #bfd4ec" i], [style*="color:#bfd4ec" i]) { color: #e8f0fa !important; }
+[data-tema-escuro] .auth-ui :is([style*="color: #bfd4ec" i], [style*="color:#bfd4ec" i]) { color: #e8f0fa !important; }
 
 /* Ação secundária sobre fundo pastel usa o par semântico do próprio pastel. */
-[data-theme="dark"] .auth-ui [style*="background-color: var(--ui-tint-action-bg)"][style*="color: var(--ui-action)"] {
+[data-tema-escuro] .auth-ui [style*="background-color: var(--ui-tint-action-bg)"][style*="color: var(--ui-action)"] {
     color: var(--ui-tint-action-text) !important;
     border-color: var(--ui-tint-action-border) !important;
 }

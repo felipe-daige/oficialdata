@@ -252,7 +252,7 @@
 .bnr-nota a { color:var(--ui-tint-action-text); font-weight:600; }
 
 /* Mapa: posições medidas com 1 a 6 dígitos. Abaixo de 700 px de área os números ficariam < 14 px: vira grade. */
-.bnr-brasil { display:none; width:100%; max-width:860px; margin:0 auto; font-size:15px; font-weight:600; }
+.bnr-brasil { display:none; width:100%; height:auto; max-width:860px; margin:0 auto; font-size:15px; font-weight:600; }
 .bnr-brasil path { stroke:var(--ui-border-strong); stroke-width:.8; cursor:pointer; }
 .bnr-brasil path:hover { stroke:var(--ui-text); stroke-width:1.6; }
 .bnr-brasil path:focus { outline:none; }

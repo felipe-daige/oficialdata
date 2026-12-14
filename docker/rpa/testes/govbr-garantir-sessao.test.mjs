@@ -72,3 +72,14 @@ test('seguirEm: tela que o detector lê como OUTRO pode seguir o login (SIGEF)',
     seguirLogin: async (pg) => { n++; pg.ir('https://sso.acesso.gov.br/login'); } });
   assert.equal(r.ok, true); assert.equal(r.relogou, true); assert.equal(n, 1);
 });
+
+test('relogin dentro da lease: sem navegador explícito, a própria página vai no lugar (CCC, 06/12/2026)', async () => {
+  // O CCC chama sem `nav` (a página da lease traz `alvos` e `sessaoDeIframe`); com `null` repassado, o relogin pelo
+  // certificado caía em "Cannot read properties of null (reading 'alvos')" ao ver o desafio.
+  const p = pagina({ 'https://portal.exemplo.gov.br/entrar': 'https://sso.acesso.gov.br/login' });
+  let recebido = 'nada';
+  const r = await garantirSessao(p, { alvo, ...rapido,
+    relogin: async (pg, _rotulo, nav) => { recebido = nav; pg.ir('https://portal.exemplo.gov.br/painel'); return { ok: true }; } });
+  assert.equal(r.ok, true);
+  assert.equal(recebido, p);
+});

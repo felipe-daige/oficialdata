@@ -13,7 +13,7 @@
 @include('reports.relatorio._editorial-fecho', ['hashEditorial' => $hashDoc])
 @endsection
 @section('rodape_identidade')
-{{ $pedido->tipo_pessoa === 'PF' ? 'CPF' : 'CNPJ' }} <x-documento-pdf :valor="$pedido->documento" /> · Pedido #{{ $pedido->id }}
+{{ $pedido->tipo_pessoa === 'PF' ? 'CPF' : 'CNPJ' }} <x-documento-pdf :valor="$pedido->documento" /> · Pedido #{{ ($marcaPdf ?? null)?->pedido ?? $pedido->id }}
 @endsection
 @section('conteudo')
 @php
@@ -41,7 +41,12 @@
             @endif
         @endforeach
     @endif
-    @if($parecer['sugestao'])<p><strong>{{ $parecer['sugestao'] }}</strong></p>@endif
+    @if($fiador !== null)
+        @if($garantia)
+        <h3>Sugestão de garantia</h3>
+        <p><strong>{{ $garantia }}</strong></p>
+        @endif
+    @elseif($parecer['sugestao'])<p><strong>{{ $parecer['sugestao'] }}</strong></p>@endif
 </div>
 
 @include('reports.relatorio._secao', ['numero' => ++$numeroSecao, 'titulo' => 'Capacidade de pagamento'])
@@ -59,6 +64,10 @@
 @else
 <p>Aluguel pretendido: <span class="valor-monetario">{{ $brl($aluguel) }}</span>.</p>
 <p>Para empresa não há renda presumida. Avalie faturamento pelos documentos contábeis e o capital social na identificação.</p>
+@endif
+
+@if($fiador !== null)
+@include('reports.relatorio._inquilino-fiador', ['numeroSecao' => ++$numeroSecao])
 @endif
 
 <div @if(count($credito['registros']) <= 3)class="grupo-curto"@endif>

@@ -54,9 +54,9 @@ function pergunta_nacional(string $chave, array $fontes): void
     ]);
 }
 
-function sem_entrega_pf(): \Illuminate\Support\Collection
+function sem_entrega_pf(array $atributos = []): \Illuminate\Support\Collection
 {
-    $user = \App\Models\User::factory()->create(['is_admin' => false]);
+    $user = \App\Models\User::factory()->create(['is_admin' => false] + $atributos);
     test()->actingAs($user);
 
     return collect(app(CatalogoPerguntas::class)->semEntrega('PF', $user->id));
@@ -106,7 +106,9 @@ it('conta sem o primeiro deposito recebe a frase do deposito, nunca "nenhuma fon
     // depósito tem de vencer — foi o caso real do usuário 659 em produção.
     config()->set('advocacia.fontes_exigem_deposito', ['protestos', 'protestos_resumo']);
     $this->seed(\Database\Seeders\ConsultaPerguntaSeeder::class);
-    $p = sem_entrega_pf()->firstWhere('chave', 'protestos');
+    // Saldo sem nunca ter depositado (trial legado, bônus): desde o Pix da primeira consulta
+    // (20/11/2026) a conta com saldo R$ 0 não trava, porque paga a consulta no próprio Pix.
+    $p = sem_entrega_pf(['credits' => 10])->firstWhere('chave', 'protestos');
 
     expect($p)->not->toBeNull('protestos deveria cair em semEntrega numa conta sem depósito')
         ->and($p->resposta)->toBe(\App\Support\Consultas\ExigeDeposito::MOTIVO)

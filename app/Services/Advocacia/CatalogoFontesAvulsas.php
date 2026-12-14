@@ -73,7 +73,9 @@ class CatalogoFontesAvulsas
                 // disponível, e o orçamento distribui a cota entre os alvos antes de cobrar.
                 // `User::find` pode vir nulo (id sem linha): sem comprador, sem margem — nunca erro.
                 // 🔴 `margemAvulsa()` lê o plano CONTRATADO: trial não compra a custo + margem.
-                $comprador = $this->acordosMemo[$id] === null ? \App\Models\User::find($userId) : null;
+                // Cota diária (08/12/2026): sem margem sobre a consulta — fora da cota, R$ 0,50 na
+                // cota e preço do Gratuito no resto (`precoDe`).
+                $comprador = $this->acordosMemo[$id] === null && $this->excedentePara($userId) === null ? \App\Models\User::find($userId) : null;
                 if ($comprador !== null) {
                     $margem = app(\App\Services\Entitlements\EntitlementService::class)->margemAvulsa($comprador);
                     if ($margem !== null) {
@@ -88,6 +90,13 @@ class CatalogoFontesAvulsas
         }
 
         $caps = $this->capsPara($userId);
+        // Consulta da cota DIÁRIA fora da cota (08/12/2026): excedente fixo. Fonte de localização
+        // fica fora da cota (`EixoFranquia::de`) e segue o preço de tabela.
+        $excedente = $this->excedentePara($userId);
+        if ($excedente !== null && ! isset($this->acordosMemo[$id]['fontes'][$chave])
+            && \App\Support\Consultas\EixoFranquia::de($chave, true, false, false, true) === \App\Support\Consultas\EixoFranquia::CONSULTAS) {
+            return ['modo' => 'cota_diaria', 'excedente' => $excedente];
+        }
         if (($caps['escada_ordinarias'] ?? false) && isset($caps['extraordinarias_margem_centavos'])
             && ! isset($this->acordosMemo[$id]['fontes'][$chave])
             && ! \App\Support\Consultas\AcordoComercial::ehRepasse($chave)) {
@@ -99,6 +108,17 @@ class CatalogoFontesAvulsas
 
     /** @var array<string, list<string>> Memo por tipo (TODOS|PF|PJ). */
     private array $chavesDisponiveisMemo = [];
+
+    private bool $somenteRegistro = false;
+
+    /** Cópia usada para enumerar dependências, incluindo as fontes que estão fora. */
+    public function paraComporDependencias(): self
+    {
+        $catalogo = clone $this;
+        $catalogo->somenteRegistro = true;
+
+        return $catalogo;
+    }
 
     /** @var array<string, bool> `cobreFonte()` da Vigilância por chave, nesta instância. */
     private array $vigilanciaCobreMemo = [];
@@ -164,6 +184,12 @@ class CatalogoFontesAvulsas
      */
     private function descontoPlanoPara(int $userId): float
     {
+        // Cota diária (08/12/2026): o plano não dá desconto percentual — fora da cota a revenda sai
+        // pelo preço do Gratuito.
+        if ($this->excedentePara($userId) !== null) {
+            return 0.0;
+        }
+
         return $this->descontoPlanoMemo[$userId] ??= (function () use ($userId): float {
             $user = \App\Models\User::find($userId);
 
@@ -171,6 +197,28 @@ class CatalogoFontesAvulsas
                 ? 0.0
                 : app(\App\Services\Entitlements\EntitlementService::class)->descontoPercentual($user);
         })();
+    }
+
+    /** @var array<int, float|null> Memo do excedente da cota diária por usuário. */
+    private array $excedenteMemo = [];
+
+    /**
+     * Excedente da cota DIÁRIA do comprador (R$ por consulta da cota além do dia, 08/12/2026), ou
+     * `null` quando ele não está num plano de cota diária. Acordo personalizado não tem: segue o acordo.
+     */
+    private function excedentePara(?int $userId): ?float
+    {
+        if ($userId === null) {
+            return null;
+        }
+        if (! array_key_exists($userId, $this->excedenteMemo)) {
+            $user = \App\Models\User::find($userId);
+            $this->excedenteMemo[$userId] = $user === null || \App\Support\Consultas\AcordoComercial::para($user) !== null
+                ? null
+                : app(\App\Services\Entitlements\EntitlementService::class)->excedenteCota($user);
+        }
+
+        return $this->excedenteMemo[$userId];
     }
 
     /** Overrides de preço/ativo por fonte (tabela fonte_precos), UMA query por instância. */
@@ -292,7 +340,7 @@ class CatalogoFontesAvulsas
         return $precos;
     }
 
-    private function publicadaNaApi(string $chave): bool
+    public function publicadaNaApi(string $chave): bool
     {
         self::$chavesApiMemo ??= array_values(array_filter(array_map(
             fn ($spec) => $spec->chaveFonte(),
@@ -513,6 +561,14 @@ class CatalogoFontesAvulsas
      */
     public function grupos(?string $tipoPessoa = null, ?int $userId = null, bool $comReservas = false): array
     {
+        // Conta e plano do comprador são perguntados uma vez por fonte: lidos UMA vez por chamada,
+        // em qualquer rota (fora do `GET /app/consultas` eram ~20 releituras, 06/12/2026).
+        return \App\Support\Monitoramento\LeituraProcessos::durante(fn () => $this->montarGrupos($tipoPessoa, $userId, $comReservas));
+    }
+
+    /** @return array<string, array{label: string, fontes: list<array<string, mixed>>}> */
+    private function montarGrupos(?string $tipoPessoa, ?int $userId, bool $comReservas): array
+    {
         $tipoPessoa = $tipoPessoa !== null ? strtoupper($tipoPessoa) : null;
         $descontoPlano = $userId !== null ? $this->descontoPlanoPara($userId) : 0.0;
         $fatorPlano = (100.0 - $descontoPlano) / 100;
@@ -527,6 +583,7 @@ class CatalogoFontesAvulsas
             ? $pricing->gratuitoCapStatus($usuario)
             : null;
         $out = [];
+        $condicoesOnr = [];
         foreach ((array) config('advocacia.grupos', []) as $chaveGrupo => $grupo) {
             $fontes = [];
             $chavesGrupo = (array) ($grupo['fontes'] ?? []);
@@ -535,6 +592,8 @@ class CatalogoFontesAvulsas
                     ...$chavesGrupo,
                     ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservas(),
                     ...\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::reservasPorGrau(),
+                    // Combinadas fora da vitrine que a busca nacional usa (TJMT, PDPJ de card), 02/12/2026.
+                    ...(array) config('advocacia.fontes_internas_busca_nacional', []),
                 ];
             }
             foreach ($chavesGrupo as $chave) {
@@ -546,6 +605,12 @@ class CatalogoFontesAvulsas
                 // Cadeia dominial (BETA) só aparece com o portão ligado: fechada, não é "em manutenção", não existe.
                 if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte && ! $fonte->pronta()) {
                     continue;
+                }
+                // Produtos da TELA PRÓPRIA (certidões por tipo, pesquisa qualificada, pesquisa nacional, monitor registral,
+                // e-Protocolo): "Em breve" para quem ainda não pode pedir (portão fechado ou piloto só de admin); para quem
+                // pode, o card leva à tela e nunca ao carrinho genérico. Sem usuário (vitrine pública) vale "aberto a todos".
+                if ($fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria && ! $fonte->habilitadaPara($usuario)) {
+                    $fonte = null;
                 }
                 if ($this->desativadaNoAdmin($chave)) {
                     continue;
@@ -588,15 +653,18 @@ class CatalogoFontesAvulsas
                 // diferentes. Ver `App\Support\FonteSensivel`.
                 $semLiberacao = ! \App\Support\FonteSensivel::liberada($chave);
                 $selecionavel = $pronta
-                    // Cadeia dominial: pronta para o PEDIDO por orçamento, nunca para o carrinho genérico.
+                    // Cadeia dominial e certidões por tipo: pedidas pela tela própria, nunca pelo carrinho genérico.
                     && ! $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte
+                    && ! $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria
                     && ! $emJanela
                     && ! $semLiberacao
                     && ($tipoPessoa === null || in_array($tipoPessoa, $tiposOperacionais, true));
                 $orcamento = ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoAssistidaFonte
                     // Cadeia: só com a tela no cache de rotas; portão ligado antes do `route:cache` não derruba a vitrine.
                     || ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte && $fonte->pronta()
-                        && \Illuminate\Support\Facades\Route::has('app.consulta.cadeia-dominial')))
+                        && \Illuminate\Support\Facades\Route::has('app.consulta.cadeia-dominial'))
+                    || ($fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria
+                        && \Illuminate\Support\Facades\Route::has($fonte->rotaDaTela())))
                     && ! $pausada && ! self::emManutencao($chave) && ! $emJanela && ! $semLiberacao;
                 $tiposEmManutencao = array_values(array_diff($tiposPlanejados, $tiposOperacionais));
                 $labelDocumentos = (string) ($meta['documentos_label']
@@ -657,7 +725,7 @@ class CatalogoFontesAvulsas
                 // grátis para TODO MUNDO (`cadastro`, minhareceita.org) e continua com o "Incluso"
                 // nu — ela não é benefício de plano nenhum, e riscar R$ 0,00 seria mentira.
                 $inclusoNoCard = $inclusaNoPlano || ($precoAnunciado <= 0.0 && $precoCheio > 0.0);
-                $eixo = \App\Support\Consultas\EixoFranquia::de($chave, $ordinarias, $investigativo, $cartorioNaCota);
+                $eixo = \App\Support\Consultas\EixoFranquia::de($chave, $ordinarias, $investigativo, $cartorioNaCota, \App\Support\Planos\EscadaPlanos::diaria($caps));
                 $pesoCota = \App\Support\Consultas\EixoFranquia::unidades($chave, $ordinarias, $investigativo);
                 // A vitrine informa a inclusão disponível; o preço avulso continua intacto para
                 // o orçamento alocar a cota entre todos os alvos. Repasse nunca sai de graça.
@@ -668,6 +736,8 @@ class CatalogoFontesAvulsas
                 $fontes[] = [
                     'chave' => $chave,
                     'ordinaria' => \App\Support\Planos\EscadaPlanos::ordinaria($chave),
+                    // Cota diária (08/12/2026): entra na cota do dia? Localização fica de fora.
+                    'na_cota_diaria' => \App\Support\Consultas\EixoFranquia::de($chave, true, false, false, true) === \App\Support\Consultas\EixoFranquia::CONSULTAS,
                     'incluso_na_cota' => $inclusoNaCota,
                     'incluso_no_plano' => $inclusoNoCard,
                     'cap_gratuito' => $precoAnunciado <= 0.0 && ! ($meta['solicita_orcamento'] ?? false) ? $capGratuito : null,
@@ -709,8 +779,11 @@ class CatalogoFontesAvulsas
                     'preco_sob_consulta' => (bool) ($meta['solicita_orcamento'] ?? false),
                     'beta' => (bool) ($meta['beta'] ?? false),
                     // Destino do "Solicitar orçamento": cada produto sob orçamento tem a sua tela.
-                    'orcamento_url' => $orcamento ? ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte
-                        ? route('app.consulta.cadeia-dominial') : route('app.consulta.tjgo-assistidas', ['fonte' => $chave])) : null,
+                    'orcamento_url' => $orcamento ? match (true) {
+                        $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte => route('app.consulta.cadeia-dominial'),
+                        $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria => route($fonte->rotaDaTela()),
+                        default => route('app.consulta.tjgo-assistidas', ['fonte' => $chave]),
+                    } : null,
                     'estado' => $estado = $orcamento ? 'orcamento' : $this->estadoDe($selecionavel, $pausada, $fonte !== null),
                     'estado_label' => self::ESTADO_LABEL[$estado],
                     'em_manutencao' => ! $pronta && ! $orcamento,
@@ -755,6 +828,26 @@ class CatalogoFontesAvulsas
                     // UFs em que o município deixa de ser escopo e vira obrigatório (`[]` = todas).
                     'municipio_obrigatorio' => \App\Support\EscopoConsulta::municipioObrigatorioEm($chave),
                 ];
+                // Nosso preço no card do RI Digital (Felipe, 02/12/2026): a TAXA, com o valor do cartório à
+                // parte e informado depois do pedido. Vale para o em breve e para a certidão por tipo aberta
+                // (que vai à tela própria, nunca ao carrinho). `preco` guarda o "a partir de" com o cartório.
+                if (! $selecionavel && ($fonte === null || $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria)
+                    && ($previsto = \App\Support\Onr\PrecoPrevistoOnr::paraVitrine($chave, $userId, $fonte !== null, $condicoesOnr)) !== null) {
+                    $fontes[array_key_last($fontes)] = [
+                        ...$fontes[array_key_last($fontes)],
+                        'preco' => $previsto['a_partir_de'],
+                        'preco_cheio' => $previsto['a_partir_de'],
+                        'preco_a_partir_de' => $previsto['cartorio'],
+                        'preco_sob_consulta' => false,
+                        'preco_previsto' => $previsto['texto'],
+                        'preco_taxa' => $previsto['taxa'],
+                        'preco_cartorio' => $previsto['cartorio'],
+                    ];
+                    // Aberta com preço: o selo não diz mais "Sob consulta" (o card já mostra a taxa).
+                    if ($estado === 'orcamento') {
+                        $fontes[array_key_last($fontes)]['estado_label'] = self::ESTADO_LABEL['disponivel'];
+                    }
+                }
             }
             if ($fontes !== []) {
                 $out[$chaveGrupo] = ['label' => (string) ($grupo['label'] ?? $chaveGrupo), 'fontes' => $fontes];
@@ -834,7 +927,8 @@ class CatalogoFontesAvulsas
         $total = 0;
         foreach ($this->grupos($tipoPessoa) as $grupo) {
             foreach ($grupo['fontes'] as $fonte) {
-                if ($this->registry->get((string) $fonte['chave']) === null) {
+                $classe = $this->registry->get((string) $fonte['chave']);
+                if ($classe === null || ($classe instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria && ! $classe->pronta())) {
                     $total++;
                 }
             }
@@ -950,6 +1044,18 @@ class CatalogoFontesAvulsas
             $alvo['user_id'] = $userId;
         }
         $regra = $this->regraComercial($chave, $userId);
+        // Cota diária, tela (08/12/2026): a consulta da cota fora dela sai pelo excedente fixo, nunca
+        // acima do preço do Gratuito. Fonte sensível guarda o piso. Pela API vale o canal (abaixo).
+        if ($regra['modo'] === 'cota_diaria' && ($alvo['canal'] ?? null) !== \App\Support\Consultas\MargemOnrResolver::CANAL_API) {
+            if ($this->gratuitaNaTabela($chave)) {
+                $condicao['motivo'] = 'fonte_gratuita';
+
+                return 0.0;
+            }
+            $condicao['motivo'] = 'excedente_cota';
+
+            return \App\Support\Consultas\AcordoComercial::piso($chave, min((float) $regra['excedente'], $this->precoGratuitoDe($chave)), $userId);
+        }
         if ($regra['modo'] === 'ordinarias' && $this->gratuitaNaTabela($chave)) {
             $condicao['motivo'] = 'fonte_gratuita';
 
@@ -1219,6 +1325,12 @@ class CatalogoFontesAvulsas
         // RFB que roda aqui dentro, custo marginal zero, então incluir é dar margem, não dinheiro.
         if ($this->inclusaNoPlano($chave, $userId)) {
             return 0.0;
+        }
+
+        // Plano de cota DIÁRIA (08/12/2026): o que não é da cota sai pelo preço do Gratuito — sem ao
+        // custo, sem preço fixo por plano, sem escada por fonte.
+        if ($this->excedentePara($userId) !== null) {
+            return $this->precoGratuitoDe($chave);
         }
 
         // Plano AO CUSTO (2026-09-02): o topo da escada paga o repasse da fonte, medido, em vez de
@@ -1655,6 +1767,12 @@ class CatalogoFontesAvulsas
     /** Chaves válidas para seleção avulsa (registradas + prontas). Memoizado por instância. */
     public function chavesDisponiveis(?string $tipoPessoa = null, ?int $userId = null): array
     {
+        if ($this->somenteRegistro) {
+            $chaves = array_keys($this->registry->todas());
+
+            return $tipoPessoa === null ? $chaves : array_values(array_filter($chaves, fn ($chave) => $this->aceitaTipo($chave, $tipoPessoa)));
+        }
+
         $ator = \App\Support\Consultas\CndEstadualAdministrativa::ator();
         $memo = ($tipoPessoa !== null ? strtoupper($tipoPessoa) : 'TODOS').'|'.($userId ?? 'publico')
             .'|'.($ator?->id ?? 'sem-ator').'|'.(int) ($ator?->is_admin ?? false);
@@ -2340,13 +2458,15 @@ class CatalogoFontesAvulsas
         }
         $grupo = [];
         $topo = true;
+        $diaria = true;
         foreach ($precos as $chave => $preco) {
             $modo = $this->regraComercial((string) $chave, $userId)['modo'];
-            if (! \App\Support\Consultas\BuscaProcessual::abrange((string) $chave) || ! in_array($modo, ['normal', 'custo_mais', 'ordinarias'], true)) {
+            if (! \App\Support\Consultas\BuscaProcessual::abrange((string) $chave) || ! in_array($modo, ['normal', 'custo_mais', 'ordinarias', 'cota_diaria'], true)) {
                 continue;
             }
             $grupo[$chave] = (float) $preco;
             $topo = $topo && $modo === 'ordinarias';
+            $diaria = $diaria && $modo === 'cota_diaria';
         }
         if ($grupo === []) {
             return $precos;
@@ -2354,9 +2474,10 @@ class CatalogoFontesAvulsas
 
         $soma = round(array_sum($grupo), 2);
         $piso = \App\Support\Consultas\BuscaProcessual::piso(array_keys($grupo));
-        $total = $topo ? $piso : max($soma, $piso, \App\Support\Consultas\AcordoComercial::semAssinaturaPaga($userId)
+        // Cota diária: a busca é UMA consulta — fora da cota, um excedente só (com o piso de custo).
+        $total = $diaria ? max((float) $this->excedentePara($userId), $piso) : ($topo ? $piso : max($soma, $piso, \App\Support\Consultas\AcordoComercial::semAssinaturaPaga($userId)
             ? (float) config('advocacia.busca_processual.piso_nao_assinante', 1.00)
-            : 0.0);
+            : 0.0));
         if (round($total, 2) === $soma) {
             return $precos;
         }

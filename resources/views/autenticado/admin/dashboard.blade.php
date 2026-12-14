@@ -262,8 +262,6 @@
                 <div class="grid grid-cols-2">
                     @foreach([
                         ['Consultas CNPJ', $fmtN($m['uso']['consultas']), 'lotes iniciados'],
-                        ['Importações', $fmtN($m['uso']['importacoes']), 'EFD + XML'],
-                        ['Clearance', $fmtN($m['uso']['clearance']), 'NF-e + CT-e'],
                         ['Monitoramentos', $fmtN($m['uso']['monitoramentos_ativos']), 'ativos agora'],
                     ] as [$rotulo, $valor, $detalhe])
                         <div @class([

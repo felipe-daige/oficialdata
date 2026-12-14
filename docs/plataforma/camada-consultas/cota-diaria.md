@@ -1,0 +1,114 @@
+---
+status: concluido
+atualizado: 2026-12-09
+owner: Felipe / Claude
+tags: [consultas, planos, cota, franquia, preco, cartorio]
+---
+
+# Cota diária de consultas
+
+Decisão do Felipe em 08/12/2026: a escada troca a cota mensal de fontes "ordinárias" por uma cota de
+consultas **por dia**, com excedente fixo. No ar desde 08/12/2026. Nasceu atrás da flag
+`planos.cota_diaria.ativa` (env `PLANOS_COTA_DIARIA`); a flag e os textos mensais da escada saíram
+do código no mesmo dia (PR da fase 2), então não há mais como "desligar": o plano é diário quando
+traz `consultas_inclusas_dia`.
+
+## Grade
+
+| Plano | Preço | Consultas por dia | Cartório sem taxa por dia | Taxa de cartório fora da cota (prévia / matrícula / inteiro teor) |
+|---|---|---|---|---|
+| Essencial | R$ 49 | 10 | 0 | 6 / 8 / 10 |
+| Profissional | R$ 109 | 25 | 0 | 4 / 5 / 7 |
+| Escritório | R$ 297 | 75 | 3 | 2,90 / 3,90 / 4,90 |
+| Comercial (`corporativo`) | **R$ 599** (era 899) | 175 | 8 | 1,90 / 1,90 / 2,90 (cadeia 4,90) |
+
+Gratuito sem cota (avulso de sempre). Empresarial sai da tabela: card "Sob consulta", acordo de cota
+**mensal** acima do Comercial (Felipe, 09/12/2026). Acordo personalizado segue na cota **mensal** do
+acordo, a não ser que grave a cota diária (`beneficios.consultas_inclusas_dia`, campo "Cota diária" do
+formulário). **Parceiro Brasil Salomão** (09/12/2026) = o Comercial diário com 15% de desconto, R$ 509:
+a oferta (`ofertas.parceiro_brasil_salomao.plano`) grava no acordo as condições do Comercial, cota
+diária incluída (`AcordoComercial::condicoesDaOferta`). Trial manual empresta o Escritório desde 09/12/2026: 75 por dia e 3 atos de cartório sem taxa (até então, o Comercial e seus 175).
+
+### Investigação (08/12/2026, fase 2)
+
+| Plano (`codigo`) | Preço | Localizações | Crédito | Desconto |
+|---|---|---|---|---|
+| Investigação 5 (`investigacao_50`) | R$ 49 | 5 por dia (era 50 por mês) | 3 por mês | 15% |
+| Investigação 15 (`investigacao_100`) | R$ 99 | 15 por dia (era 100 por mês) | 5 por mês | 30% |
+| Investigação Ilimitado (`investigacao_ilimitado`) | R$ 199 | uso justo de 50 por dia (sem mudança) | 10 por mês | 50% |
+
+`localizacao_inclusas_dia` no seeder (`planos.investigativos.*.localizacao_dia`). Além do dia, a
+localização sai pelo preço da fonte com o desconto do plano, como antes no fim do mês; o Ilimitado
+continua recusando além do uso justo. Crédito segue mensal: cada consulta de crédito tem custo real
+de provedor, ao contrário da localização (mensalidade fixa da ponte). Os códigos não mudaram.
+
+## Contrato
+
+- **Capabilities** (seeder): `consultas_inclusas_dia`, `cartorio_inclusos_dia`,
+  `excedente_cota` (0,50). `margem_avulsa` continua gravada: relatórios e Ficha a leem; a consulta a
+  ignora. Fonte: `config('planos.cota_diaria')` e `EscadaPlanos::oferta()`.
+- **Janela**: o dia de São Paulo (`FranquiaCota::inicioDoDia()`, meia-noite SP em UTC). Eixo
+  `consultas` usa o dia quando há `consultas_inclusas_dia`, e `localizacao` quando há
+  `localizacao_inclusas_dia`; eixo novo `cartorio`
+  (`EixoFranquia::CARTORIO`) cobre prévia, matrícula e inteiro teor, nunca a cadeia dominial.
+- **Fora da cota** (`CatalogoFontesAvulsas`, modo de regra `cota_diaria`): consulta da cota sai a
+  R$ 0,50 na tela, nunca acima do preço do Gratuito da fonte; fonte sensível guarda o piso de R$ 1;
+  busca processual de preço único conta como UMA consulta (`max(0,50, piso de custo)`). Revenda e o
+  resto saem pelo preço do Gratuito, sem desconto de plano. Pela API vale o canal de sempre.
+- **Localização fica fora da cota** (`planos.fontes_localizacao`): 10 por dia dariam 300 por mês no
+  plano de R$ 49, acima do Investigação Ilimitado e do teto da ponte.
+- **Cartório**: dentro da cota diária de cartório, `PrecoOnr::taxaNaCota()` = 0 (só o emolumento);
+  fora dela, a taxa do degrau (`EscadaPlanos::taxasPorDegrau()`, que acrescenta o degrau do
+  Comercial). A faixa de volume do cartório vale só pela API: na tela o desconto é o plano.
+- **Medidor**: `FranquiaConsumo::paraUsuario()` conta o dia e traz o eixo `cartorio`, o mesmo número
+  da cobrança.
+- **Contas de mês** (economia do plano, valor da unidade): `EscadaPlanos::cotaMensalEquivalente()` =
+  dia × 30, um teto. Por isso a economia anunciada é a de quem usa a cota todo dia, e a unidade
+  vale pouco: na busca nacional pela cota, R$ 49 ÷ 300 não cobre a reserva de R$ 0,95 dos outros
+  tribunais e o TJBA PJe ficava sem orçamento (`OrcamentoCustoConsulta`).
+- **Busca nacional fora da cota diária** (09/12/2026): `FranquiaCota::buscaUsaCota()` é falso na
+  cota diária, então a busca sai pelo preço dela (R$ 3,90 avulso, `api.busca_nacional`), na tela e
+  na API. Acordo de cota mensal continua gastando 1 unidade.
+- **Vitrine**: `MatrizPlanos` (card, matriz, resumo), `HomeAoVivo`, páginas de preço, dúvidas, llms,
+  tela de planos, catálogo ("Na cota" / "À parte"), modal de processos e proposta em PDF. Nenhum
+  texto da escada ao cliente fala em "ordinária" ou "extraordinária"; o medidor mensal de acordo
+  ainda fala.
+- **Vigia**: `planos:vigiar-cota-diaria`, 23:50 SP. Avisa o admin (e-mail e Telegram) quando a conta
+  passa de 50 consultas em fontes pagas (custo > R$ 0,01) no dia, ou bate a cota cheia 5 dias
+  seguidos (`planos.cota_diaria.alarme`). Só avisa.
+
+## Deploy de mudança na grade
+
+1. `scripts/deploy/puxar`.
+2. `config:cache` como `www-data` em app, worker e scheduler, e logo depois `queue:restart` com
+   conferência de PID nos workers (inclusive `worker-api` e `worker-assistente-*`).
+3. `php artisan db:seed --class=SubscriptionPlanSeeder --force`: grava as capabilities e os preços.
+4. Conferir `/precos`, a home e `/app/planos` em claro e escuro.
+5. A linha `PLANOS_COTA_DIARIA` do `.env` não é mais lida: apagar (no lugar, sem trocar o inode).
+
+Assinante do Comercial a R$ 899 continua pagando o que contratou até alguém migrar a assinatura no
+Asaas; o seeder muda o preço da tabela, não a cobrança recorrente. Na virada (08/12/2026) não havia
+nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do Asaas.
+
+## Pendências
+
+- [x] Ligar a flag (08/12/2026, pedido do Felipe).
+- [x] Seção Brasil Salomão da proposta em PDF: uma opção só, Parceiro x Comercial; o "Escritório
+      Especial" saiu (09/12/2026).
+- [x] Parceiro: Comercial diário com 15% de desconto, R$ 509. Empresarial fica "Sob consulta", acordo
+      de cota mensal (Felipe, 09/12/2026).
+- [x] Planos Investigação na mesma lógica (fase 2, 08/12/2026).
+- [x] Flag e textos mensais da escada removidos (fase 2, 08/12/2026).
+- [x] Busca nacional fora da cota diária, pelo preço dela (09/12/2026, decisão delegada pelo
+      Felipe).
+
+## Log
+
+- 08/12/2026: implementado atrás da flag (PR #295), desligado.
+- 08/12/2026: merge, deploy e flag ligada; seeder gravou 10/25/75/175 e o Comercial a R$ 599.
+  Vigia `planos:vigiar-cota-diaria` agendado às 23:50. Backup do `.env` e dos planos em `/root`.
+- 08/12/2026: fase 2: flag e ramos mensais da escada fora do código; Investigação 5/15 por dia
+  (Ilimitado sem mudança); testes antigos reescritos para a grade diária.
+- 09/12/2026: Parceiro = Comercial diário a R$ 509 (acordo grava a cota diária; formulário do acordo
+  ganhou "Cota diária"); PDF Brasil Salomão reescrito; busca nacional fora da cota diária.
+- 09/12/2026: trial manual passa do Comercial para o Escritório (75 por dia, 3 atos de cartório).

@@ -24,6 +24,7 @@ beforeEach(function () {
         'consultas.cepim_provider' => 'portal_transparencia', 'consultas.leniencia_provider' => 'portal_transparencia',
         'consultas.ceaf_provider' => 'portal_transparencia',
         'consultas.inpi_marcas_titular_provider' => 'inpi_pepi', 'consultas.sefaz_mg_protesto_provider' => 'siare_mg',
+        'consultas.improbidade_provider' => 'cnj_improbidade', 'consultas.bcb_valores_receber_provider' => 'bcb_svr',
         'consultas.providers.trf1_pje.habilitado' => true,
         'rpa.vigilancia.raiz_app' => Storage::disk('local')->path('raiz-app')]);
 });
@@ -103,7 +104,9 @@ it('todo alvo tem fonte real e cada camada geosampa tem identidade independente'
     // +8 com os formulários da leva 2 (TJRJ 4, TRF4 2, MPT 1, WebCidadão 1);
     // +15 na leva 3 (TJBA certidões 11, TJBA PJe 2, TJMT processos 1, PGE-SP 1);
     // -3 em 23/11/2026: TJMS cível, falência e inventários saíram do e-SAJ para o portal eproc.
-    expect(count($fontes))->toBe(90);
+    // 91 conferido em 05/12/2026, depois da separação por grau de 01/12 (TJMT processos: geral, 1º e 2º grau).
+    // +1 em 07/12/2026: `avcb_imovel`, irmã por endereço digitado, no mesmo alvo do Bombeiros SP.
+    expect(count($fontes))->toBe(92);
 });
 
 it('aprovação de outra camada não mascara falha ou silêncio do alvo', function () {
@@ -323,8 +326,9 @@ it('prazo de falha técnica começa com a primeira medição que falhou, após a
     $vigia->registrar(['http_datajud_tjsp' => ['estado' => 'INICIANDO']], false);
     $this->travel(40)->minutes();
     $vigia->registrar(['http_datajud_tjsp' => ['estado' => 'ERRO_REDE']], false);
-    expect($vigia->verificar(false))->not->toHaveKey('http_datajud_tjsp');
     $this->travel(21)->minutes();
+    expect($vigia->verificar(false))->not->toHaveKey('http_datajud_tjsp');
+    $this->travel(100)->minutes();
     expect($vigia->verificar(false))->toHaveKey('http_datajud_tjsp', 'falha_publica');
 });
 
@@ -332,7 +336,7 @@ it('reinscrição após cache limpo conserva falha comprovada e data da mediçã
     $vigia = app(JuntasSessaoVigia::class);
     $vigia->registrar(['http_datajud_tjsp' => ['estado' => 'ERRO_REDE']], false);
     $antes = Cache::get('rpa:juntas:estado:http_datajud_tjsp');
-    $this->travel(30)->minutes();
+    $this->travel(121)->minutes();
     Cache::flush();
     $vigia->registrar(['http_datajud_tjsp' => ['estado' => 'INICIANDO']], false);
     expect($vigia->verificar(false))->toHaveKey('http_datajud_tjsp', 'falha_publica');
@@ -492,7 +496,7 @@ it('portas de certidão: cada alvo conhece as fontes do seu portal', function ()
         ->and($mapa['http_saj_tjal'])->toHaveCount(3)->not->toContain('certidao_tjsp_civel_direta')
         ->and($mapa['http_stj_certidao'])->toBe(['certidao_stj_direta'])
         ->and($mapa['http_cnj_improbidade'])->toBe(['improbidade'])
-        ->and($mapa['http_bombeiros_sp'])->toBe(['pm_sp_licenca_bombeiros'])
+        ->and($mapa['http_bombeiros_sp'])->toBe(['pm_sp_licenca_bombeiros', 'avcb_imovel'])
         ->and($mapa['http_cadin_sp'])->toBe(['pref_sp_cadin'])
         ->and($mapa['http_tjrs_certidao'])->toHaveCount(11);
 });
@@ -605,7 +609,10 @@ it('API JSON vai à origem só com GET, sem CPF/CNPJ, e com os cabeçalhos do pr
 });
 
 it('APIs JSON: cada alvo conhece as fontes do seu portal e a consolidada do TCU fica de fora', function () {
-    config(['consultas.providers.tjba_saj.habilitado' => true, 'consultas.providers.tjmt_sec.habilitado' => true]);
+    config(['consultas.providers.tjba_saj.habilitado' => true, 'consultas.providers.tjmt_sec.habilitado' => true,
+        // As três certidões do TCU pelo portal próprio, como em produção.
+        'consultas.certidao_tcu_provider' => 'tcu_certidoes', 'consultas.tcu_cni_inidoneo_provider' => 'tcu_certidoes',
+        'consultas.tcu_cni_inabilitado_provider' => 'tcu_certidoes']);
     $mapa = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
 
     expect($mapa['http_tcu_certidoes'])->toHaveCount(5)->not->toContain('certidao_tcu')
@@ -702,15 +709,19 @@ it('leva 3: portas grátis aprovam o contrato medido e acusam mudança', functio
 ]);
 
 it('leva 3: cada alvo conhece as fontes do seu portal', function () {
-    config(['consultas.providers.tjba_pje.habilitado' => true, 'consultas.providers.tjmt_consulta.habilitado' => true]);
+    config(['consultas.providers.tjba_pje.habilitado' => true, 'consultas.providers.tjmt_consulta.habilitado' => true,
+        'consultas.providers.trf1_pje.habilitado' => true]);
     $mapa = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
 
     expect($mapa['http_tjba_certidoes'])->toHaveCount(11)->toContain('tjba_carteira_cnpj', 'certidao_tjba_civel')
         ->and($mapa['http_tjba_pje_1g'])->toBe(['tjba_pje_primeiro_grau'])
         // O 2º grau sai pela residencial (Egresso), e o canário mede do datacenter: ver o teste abaixo.
         ->and($mapa['http_tjba_pje_2g'])->toBe([])
-        ->and($mapa['http_tjmt_processos'])->toBe(['tjmt_processos'])
-        ->and($mapa['http_pge_sp'])->toBe(['pge_sp_divida_ativa']);
+        ->and($mapa['http_tjmt_processos'])->toBe(['tjmt_processos', 'tjmt_processos_primeiro_grau', 'tjmt_processos_segundo_grau'])
+        ->and($mapa['http_pge_sp'])->toBe(['pge_sp_divida_ativa'])
+        // Cada grau do TRF1 é um host: o canário de um grau não derruba o outro (03/12/2026).
+        ->and($mapa['http_trf1_1g'])->toBe(['trf1_pje_primeiro_grau'])
+        ->and($mapa['http_trf1_2g'])->toBe(['trf1_pje_segundo_grau']);
 });
 
 it('fonte que o produto não lê pela saída direta fica fora do canário de porta do datacenter', function () {
@@ -738,4 +749,118 @@ it('TJMT processos pergunta só pelo número zerado, sem documento', function ()
     expect(app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_tjmt_processos'])['estado'])->toBe('VIVO');
     Http::assertSent(fn ($r) => $r->method() === 'GET' && str_starts_with($r->url(), 'https://tjmt.example/consultaprocessual/ProcessosJudiciais/v2?')
         && $r['numeroUnico'] === '00000000000000000000' && (int) $r['Take'] === 1);
+});
+
+/** Índices do DataJud com este estado agora, sem avisar: só o `verificar()` do teste avisa. */
+function datajudRelata(array $estados): void
+{
+    app(JuntasSessaoVigia::class)->registrar(array_combine(array_map(fn ($t) => 'http_datajud_'.$t, array_keys($estados)),
+        array_map(fn ($e) => ['estado' => $e], $estados)), false);
+}
+
+it('DataJud em falha é retestado de hora em hora; os outros alvos seguem em dez minutos', function () {
+    config(['consultas.providers.datajud.api_key' => 'x']);
+    $medidos = [];
+    $mock = Mockery::mock(CanariosHttpPublicos::class);
+    $mock->shouldReceive('medir')->andReturnUsing(function ($s) use (&$medidos) {
+        $medidos[] = $s['provider'];
+
+        return ['estado' => 'BLOQUEADO', 'http' => 429];
+    });
+    app()->instance(CanariosHttpPublicos::class, $mock);
+    $rodar = fn () => $this->artisan('rpa:canario-publico --alvo=http_siam --alvo=http_datajud_tjsp --sem-aviso')->run();
+    $rodar();
+    $this->travel(11)->minutes();
+    $rodar();
+    expect(array_count_values($medidos))->toBe(['siam' => 2, 'datajud' => 1]);
+    $this->travel(50)->minutes();
+    $rodar();
+    expect(array_count_values($medidos))->toBe(['siam' => 3, 'datajud' => 2]);
+});
+
+it('DataJud fora avisa uma vez por queda, lembra uma vez por dia e só diz que voltou com todos de volta', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $vigia = app(JuntasSessaoVigia::class);
+    $avisos = fn () => Notification::sent($admin, JuntaSessaoCaiuAdmin::class)->map(fn ($n) => $n->motivo.':'.count($n->juntas))->all();
+
+    datajudRelata(['tjsp' => 'BLOQUEADO', 'tjmg' => 'VIVO', 'tjrj' => 'VIVO']);
+    $this->travel(121)->minutes();
+    $vigia->verificar();
+    expect($avisos())->toBe(['falha_publica:1']);
+
+    // Outros tribunais caem e voltam no meio da mesma queda: nenhum aviso, e o estado de cada um continua próprio.
+    datajudRelata(['tjmg' => 'ERRO_REDE', 'tjrj' => 'BLOQUEADO']);
+    $this->travel(121)->minutes();
+    $vigia->verificar();
+    datajudRelata(['tjsp' => 'VIVO']);
+    $vigia->verificar();
+    expect($avisos())->toBe(['falha_publica:1'])
+        ->and(Cache::has('rpa:juntas:incidente:http_datajud_tjsp'))->toBeFalse()
+        ->and(Cache::has('rpa:juntas:ultima_queda:http_datajud_tjsp'))->toBeTrue()
+        ->and(Cache::get('rpa:juntas:incidente:http_datajud_tjmg')['motivo'])->toBe('falha_publica');
+
+    $this->travel(23)->hours();
+    datajudRelata(['tjsp' => 'VIVO', 'tjmg' => 'ERRO_REDE', 'tjrj' => 'BLOQUEADO']);
+    $vigia->verificar();
+    $vigia->verificar();
+    expect($avisos())->toBe(['falha_publica:1', 'falha_publica:2']);
+
+    datajudRelata(['tjmg' => 'VIVO']);
+    $vigia->verificar();
+    expect($avisos())->toHaveCount(2);
+    datajudRelata(['tjrj' => 'VIVO']);
+    $vigia->verificar();
+    $vigia->verificar();
+    expect($avisos())->toHaveCount(3)->and($avisos()[2])->toStartWith('recuperou:');
+});
+
+it('chave recusada do DataJud avisa na hora, mesmo com a queda já avisada', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $vigia = app(JuntasSessaoVigia::class);
+    datajudRelata(['tjsp' => 'BLOQUEADO']);
+    $this->travel(121)->minutes();
+    $vigia->verificar();
+    datajudRelata(['tjmg' => 'AUTENTICACAO_RECUSADA']);
+    $vigia->verificar();
+    datajudRelata(['tjrj' => 'AUTENTICACAO_RECUSADA']);
+    $vigia->verificar();
+
+    expect(Notification::sent($admin, JuntaSessaoCaiuAdmin::class)->map(fn ($n) => $n->motivo)->all())->toBe(['falha_publica', 'autenticacao_publica']);
+});
+
+it('queda do DataJud não esconde nem atrasa o aviso dos outros canários', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $vigia = app(JuntasSessaoVigia::class);
+    datajudRelata(['tjsp' => 'BLOQUEADO']);
+    $this->travel(121)->minutes();
+    $vigia->verificar();
+    $vigia->registrar(['http_siam' => ['estado' => 'ERRO_REDE']], false);
+    $this->travel(21)->minutes();
+    $vigia->verificar();
+
+    expect(Notification::sent($admin, JuntaSessaoCaiuAdmin::class)->last()->juntas)->toBe(['http_siam']);
+});
+
+it('aviso do DataJud que não saiu tenta de novo, e canário desligado não vira recuperação', function () {
+    $vigia = app(JuntasSessaoVigia::class);
+    datajudRelata(['tjsp' => 'BLOQUEADO']);
+    $this->travel(121)->minutes();
+    $vigia->verificar(); // sem admin: nada saiu
+    $admin = User::factory()->create(['is_admin' => true]);
+    $vigia->verificar();
+    Notification::assertSentToTimes($admin, JuntaSessaoCaiuAdmin::class, 1);
+
+    config(['rpa.canario.ativo' => false]);
+    $vigia->verificar();
+    Notification::assertSentToTimes($admin, JuntaSessaoCaiuAdmin::class, 1);
+});
+
+it('a mensagem do DataJud conta os tribunais e diz o prazo certo, sem listar dezenas de nomes', function () {
+    $alvos = array_slice(array_values(array_filter(array_keys(CanariosHttpPublicos::catalogo()), fn ($id) => str_starts_with($id, 'http_datajud_'))), 0, 32);
+    $n = new JuntaSessaoCaiuAdmin($alvos, 'falha_publica');
+    $texto = json_encode([$n->toTelegram(new User), $n->toMail(new User)->subject], JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR).print_r($n->toTelegram(new User), true);
+
+    expect($n->toMail(new User)->subject)->toBe('[AÇÃO] falha_publica: DataJud · 32 tribunais')
+        ->and($texto)->toContain('pelo menos 2h')->not->toContain('20min');
+    expect((new JuntaSessaoCaiuAdmin(['http_datajud_tjsp'], 'falha_publica'))->toMail(new User)->subject)->toBe('[AÇÃO] falha_publica: DataJud · TJSP');
 });

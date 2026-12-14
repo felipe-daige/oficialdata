@@ -217,9 +217,13 @@ services:
       - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
       - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
       - ./docker/nginx/default.conf:/etc/nginx/sites-available/default:ro
-      - ./.env:/var/www/html/.env:ro
-      - app_storage:/var/www/html/storage
-      - ./storage/logs:/var/www/html/storage/logs
+      # 🔴 Instalação própria da Ficha (docs/produtos/ficha-do-imovel.md): configuração, arquivos e logs
+      # dela. Os padrões são os de hoje (os da OficialData), então nada muda até a virada, que põe no
+      # `.env` FICHA_ENV_ARQUIVO=./.env.ficha, FICHA_STORAGE=ficha_storage e FICHA_LOGS=./storage/logs-ficha
+      # e recria só este contêiner. Sem o arquivo `.env.ficha`, o Docker criaria uma PASTA no lugar.
+      - ${FICHA_ENV_ARQUIVO:-./.env}:/var/www/html/.env:ro
+      - ${FICHA_STORAGE:-app_storage}:/var/www/html/storage
+      - ${FICHA_LOGS:-./storage/logs}:/var/www/html/storage/logs
       - ./opcache-dev.ini:/usr/local/etc/php/conf.d/zz-opcache-dev.ini:ro
     environment:
       TZ: America/Sao_Paulo
@@ -248,6 +252,58 @@ services:
       - "traefik.http.middlewares.fi-www-to-nonwww.redirectregex.regex=^https://www\\.fichadoimovel\\.com\\.br(.*)"
       - "traefik.http.middlewares.fi-www-to-nonwww.redirectregex.replacement=https://fichadoimovel.com.br$$1"
       - "traefik.http.middlewares.fi-www-to-nonwww.redirectregex.permanent=true"
+
+  # Fila e agenda da instalação própria da Ficha (APP_PAPEL=ficha, banco `ficha`). Só sobem na virada,
+  # com o perfil: `docker compose --profile ficha up -d worker-ficha scheduler-ficha`. Montam `.env.ficha`
+  # direto, de propósito: subir um destes com a configuração da OficialData poria a fila dela para rodar.
+  worker-ficha:
+    image: felipedaige/oficialdata:app-20261123-nginx-amd64
+    restart: unless-stopped
+    user: "www-data"
+    profiles: [ficha]
+    command: php artisan queue:work --queue=default --verbose --tries=3 --timeout=300
+    networks:
+      - traefik-public
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /var/www/html/resources:/var/www/html/resources
+      - /var/www/html/routes:/var/www/html/routes
+      - /var/www/html/app:/var/www/html/app
+      - /var/www/html/config:/var/www/html/config
+      - /var/www/html/database:/var/www/html/database
+      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
+      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./.env.ficha:/var/www/html/.env:ro
+      - ficha_storage:/var/www/html/storage
+      - ./storage/logs-ficha:/var/www/html/storage/logs
+    environment:
+      TZ: America/Sao_Paulo
+      FICHA_URL: https://fichadoimovel.com.br
+
+  scheduler-ficha:
+    image: felipedaige/oficialdata:app-20261123-nginx-amd64
+    restart: unless-stopped
+    profiles: [ficha]
+    command: php artisan schedule:work
+    networks:
+      - traefik-public
+      - postgres-internal
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /var/www/html/resources:/var/www/html/resources
+      - /var/www/html/routes:/var/www/html/routes
+      - /var/www/html/app:/var/www/html/app
+      - /var/www/html/config:/var/www/html/config
+      - /var/www/html/database:/var/www/html/database
+      - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
+      - /var/www/html/bootstrap/app.php:/var/www/html/bootstrap/app.php:ro
+      - ./.env.ficha:/var/www/html/.env:ro
+      - ficha_storage:/var/www/html/storage
+      - ./storage/logs-ficha:/var/www/html/storage/logs
+    environment:
+      TZ: America/Sao_Paulo
+      FICHA_URL: https://fichadoimovel.com.br
 
   scheduler:
     image: felipedaige/oficialdata:app-20261123-nginx-amd64  # app-20261023-php8336 (PHP 8.3.36, PHP2Shell) + nginx 1.26.3-3+deb13u11 (nginx2root, CVE-2026-123007); receita docker/app/Dockerfile.nginx20261123 (2026-11-23)
@@ -387,20 +443,20 @@ services:
 
   # Worker SÓ da API pública (§9.3 de docs/plataforma/api/padrao-de-implementacao.md, 2026-10-14).
   #
-  # 🔴 Os 3 `worker` acima NÃO leem a fila `api`, e é esse o ponto: integrador com lote grande
-  # nunca entra na frente — nem ocupa o lugar — de quem clicou na tela. O preço do isolamento é que
-  # a API anda 1 consulta por vez; quem precisar de mais vazão sobe `--scale worker-api=N`, e o teto
-  # de consultas em andamento (`api.em_voo`) continua segurando o robô compartilhado.
+  # Duas réplicas consomem a fila api para atender outra consulta enquanto uma demora.
+  # Os workers da interface continuam em fila própria.
   #
   # `extends` herda imagem, usuário, mounts e ambiente do `worker` — mount novo lá vale aqui sem
   # copiar. Subir/recriar SEM tocar no `app` (restart do app derruba a sessão gov.br do eproc):
   #   docker compose --profile worker up -d --no-deps worker-api
-  # Código/config novo: `docker restart oficialdata-worker-api-1` (o `queue:restart` também pega).
+  # Código/config novo: `docker compose --profile worker restart worker-api` (o `queue:restart` também pega).
   # Fila sem worker não dá erro: o `api:sonda-fila` avisa quando um job passa de 10 min parado.
   worker-api:
     extends:
       service: worker
     command: php artisan queue:work --queue=api --verbose --tries=3 --timeout=600
+    deploy:
+      replicas: 2
     profiles:
       - worker
 
@@ -958,7 +1014,7 @@ services:
   # Subir/recriar só ele: `docker compose --profile rpa up -d --no-deps rpa-onr`.
   # docs/provedores/onr/pesquisa-previa-escala.md
   rpa-onr:
-    image: felipedaige/oficialdata:rpa-20261201-onr-b-amd64
+    image: felipedaige/oficialdata:rpa-20261210-onr-q-amd64
     restart: unless-stopped
     init: true
     mem_limit: 1g
@@ -977,7 +1033,11 @@ services:
       RPA_PROXY_ATIVO: "false"
       RPA_A1_PFX: ${RPA_A1_PFX:-/dados/app/private/certificados/sistema/fdd-63112970000107.pfx}
       RPA_A1_SENHA: ${CONSULTAS_A1_SENHA:-}
-      RPA_ONR_MODO: certificado
+      # E-mail e senha da PJ desde 13/12/2026: o ONR passou a aceitar pedido pago nesse login (prévia #59,
+      # PB261200054888), e o certificado exige o Lacuna Web PKI, que o robô não tem. O robô reloga sozinho.
+      RPA_ONR_MODO: senha
+      CONSULTAS_REGISTRADORES_LOGIN: ${CONSULTAS_REGISTRADORES_PJ_LOGIN:-}
+      CONSULTAS_REGISTRADORES_SENHA: ${CONSULTAS_REGISTRADORES_PJ_SENHA:-}
       RPA_ONR_CONTA: pj-a1
       RPA_ONR_CERT_TIMEOUT_MS: ${RPA_ONR_CERT_TIMEOUT_MS:-45000}
       RPA_ONR_SESSAO_TTL_MIN: ${RPA_ONR_SESSAO_TTL_MIN:-240}
@@ -993,6 +1053,10 @@ services:
       RPA_ONR_CE_PERMITIR: ${RPA_ONR_CE_PERMITIR:-false}
       # Certidões por tipo (ônus, vintenária etc.): pedido tabelado e de orçamento. Desligado; decisão do Felipe.
       RPA_ONR_CERTIDAO_TIPOS_PERMITIR: ${RPA_ONR_CERTIDAO_TIPOS_PERMITIR:-false}
+      # Monitor registral e e-Protocolo: pagar exige o portão E AutorizacaoAtoPago. Sem a linha aqui o robô
+      # nunca via o `.env` e o pedido parava antes do clique (04/12/2026).
+      RPA_ONR_MR_PERMITIR: ${RPA_ONR_MR_PERMITIR:-false}
+      RPA_ONR_EP_PERMITIR: ${RPA_ONR_EP_PERMITIR:-false}
       # 🔴🔴 Ato pago (certidão, visualização, pesquisa prévia) só com o arquivo de autorização que a
       # PRODUÇÃO grava em /dados/app/private/rpa/atos-autorizados (20/10/2026: testes pagaram R$ 177,04
       # só com o token). Fixo aqui, fora do `.env`; desligar é decisão do Felipe, nunca de agente.
@@ -1484,6 +1548,8 @@ volumes:
   rpa_tjes_estado:
   app_storage:
     external: true
+  # Arquivos da instalação própria da Ficha (PDFs baixados da OficialData, sessões, cache de view).
+  ficha_storage:
   rpa_estado:
   rpa_onr_estado:
   telegram_estado:

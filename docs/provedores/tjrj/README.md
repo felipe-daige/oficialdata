@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-12-03
 owner: OficialData
 tags: [judicial, tribunal, tjrj]
 ---
@@ -85,6 +85,7 @@ Não houve nova consulta externa nesta revisão; a disponibilidade atual não fo
 
 ## Log
 
+- 2026-12-03 — **PDPJ combinada ao lado do eproc** no modal "Buscar processos" e na busca nacional ([regra](../tjmg/README.md#log)). Medição R$ 0: um CNPJ já pesquisado em 23/11 deu 2 processos no eproc próprio (1º e 2º grau) e 15 na PDPJ; os 13 a mais têm número `0…`, de varas e câmaras, todos distribuídos até 2024 (antes da leitura própria). Pelo padrão do número parecem DCP e PJe, não conferido processo a processo; a fonte própria só abre o DCP, e por número.
 - 2026-11-01 — Contrato do recorte CNPJ eproc e referências às provas dos dois graus conferidos contra classes/censo local; incluídos como candidatos do kit ainda desabilitado, sem chamada externa.
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

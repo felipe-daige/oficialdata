@@ -30,10 +30,11 @@ it('usa a validade do trial do config (não hardcoda 30 dias)', function () {
     $user = User::factory()->create();
     actingAs($user);
 
-    $html = get('/app/saldo')->assertOk()->getContent();
+    // Desde o trial manual (13/10/2026) a validade aparece no pedido de trial, não no saldo.
+    $html = get('/app/ganhe-saldo')->assertOk()->getContent();
 
-    expect($html)->toContain('expira em 60 dias');
-    expect($html)->not->toContain('expira em 30 dias');
+    expect($html)->toContain('Solicite 60 dias do plano');
+    expect($html)->not->toContain('Solicite 30 dias do plano')->not->toContain('Solicite 7 dias do plano');
 });
 
 /**

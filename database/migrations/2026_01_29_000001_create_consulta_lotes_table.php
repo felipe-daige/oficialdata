@@ -202,6 +202,8 @@ return new class extends Migration
             $table->string('token', 40)->unique();
             $table->string('produto', 40);
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            // Quem pediu (dono, colega da equipe ou comprador avulso); `user_id` é a conta que paga.
+            $table->foreignId('autor_user_id')->nullable()->constrained('users')->nullOnDelete();
             // aguardando_pagamento · em_producao · pronto · atencao · expirado (Pix não pago em 24 h)
             $table->string('status', 24)->default('aguardando_pagamento');
             $table->jsonb('dados');
@@ -209,6 +211,12 @@ return new class extends Migration
             $table->decimal('emolumento', 10, 2)->default(0);
             $table->unsignedBigInteger('pagamento_id')->nullable()->unique();
             $table->foreignId('relatorio_pedido_id')->nullable()->constrained('relatorio_pedidos')->nullOnDelete();
+            // Papel ficha (banco próprio): o relatório mora na OficialData e aqui fica o protocolo da API,
+            // a cópia do PDF e quanto já voltou ao saldo do cliente.
+            $table->unsignedBigInteger('protocolo_oficialdata')->nullable();
+            $table->string('arquivo_path')->nullable();
+            $table->timestamp('pdf_expira_em')->nullable();
+            $table->decimal('devolvido', 10, 2)->default(0);
             $table->text('motivo_atencao')->nullable();
             $table->timestamp('pago_em')->nullable();
             $table->timestamp('avisado_pronto_em')->nullable();

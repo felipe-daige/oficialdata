@@ -57,6 +57,7 @@ class AdminAnalyticsService
         $mrr = $this->auditoria->mrr();
 
         return [
+            'hoje' => (new MargemDiariaService($this->auditoria))->apurar($fim->toImmutable()),
             'dias' => $dias,
             'agrupar' => $agrupar,
             'agrupamentos' => $agrupamentos,
@@ -196,10 +197,6 @@ class AdminAnalyticsService
             ],
             'uso' => [
                 'consultas' => DB::table('consulta_lotes')->when($desde, fn ($q) => $q->where('created_at', '>=', $desde))->count(),
-                'importacoes' => DB::table('efd_importacoes')->when($desde, fn ($q) => $q->where('created_at', '>=', $desde))->count()
-                    + DB::table('xml_importacoes')->when($desde, fn ($q) => $q->where('created_at', '>=', $desde))->count(),
-                'clearance' => DB::table('nfe_consultas')->when($desde, fn ($q) => $q->where('created_at', '>=', $desde))->count()
-                    + DB::table('cte_consultas')->when($desde, fn ($q) => $q->where('created_at', '>=', $desde))->count(),
                 'monitoramentos_ativos' => DB::table('monitoramento_assinaturas')->where('status', 'ativo')->count(),
             ],
         ];

@@ -24,8 +24,11 @@ class RelatorioPedido extends Model
 
     public const STATUS_FALHOU = 'falhou';
 
+    /** Vigia até a escritura: base feita, acompanhando o vendedor até a véspera (semanas, não minutos). */
+    public const STATUS_VIGIANDO = 'vigiando';
+
     /** Estados em que um novo pedido para o mesmo documento seria compra repetida. */
-    public const ABERTOS = [self::STATUS_FILA, self::STATUS_PROCESSANDO, self::STATUS_AGUARDANDO_DADOS];
+    public const ABERTOS = [self::STATUS_FILA, self::STATUS_PROCESSANDO, self::STATUS_AGUARDANDO_DADOS, self::STATUS_VIGIANDO];
 
     public const ETAPA_IDENTIFICACAO = 'identificacao';
 
@@ -34,6 +37,9 @@ class RelatorioPedido extends Model
     public const ETAPA_PROCESSOS = 'processos';
 
     public const ETAPA_MONTAGEM = 'montagem';
+
+    /** Vigia: rodadas semanais, véspera e relatório final ({@see \App\Services\Relatorios\VigiaImovel}). */
+    public const ETAPA_VIGIA = 'vigia';
 
     public const ETAPAS = [
         self::ETAPA_IDENTIFICACAO => 'Identificação',
@@ -60,6 +66,12 @@ class RelatorioPedido extends Model
         'inquilino' => [self::ETAPA_IDENTIFICACAO => 'Identificação', self::ETAPA_PRINCIPAL => 'Crédito e certidões', self::ETAPA_PROCESSOS => 'Processos', self::ETAPA_MONTAGEM => 'Montagem'],
         'imovel' => [self::ETAPA_IDENTIFICACAO => 'Matrícula', self::ETAPA_PRINCIPAL => 'Leitura', self::ETAPA_PROCESSOS => 'Vendedores e prefeitura', self::ETAPA_MONTAGEM => 'Montagem'],
     ];
+
+    /** Kit da escritura (imovel, modo escritura): o inteiro teor no cartório, a conferência e as certidões. */
+    /** Vigia até a escritura (imovel, modo vigia): até a base; depois a área lê a agenda do vigia. */
+    public const ETAPAS_VIGIA = [self::ETAPA_IDENTIFICACAO => 'Matrícula', self::ETAPA_PRINCIPAL => 'Leitura', self::ETAPA_PROCESSOS => 'Primeira consulta', self::ETAPA_MONTAGEM => 'Começo da vigia'];
+
+    public const ETAPAS_ESCRITURA = [self::ETAPA_IDENTIFICACAO => 'Cartório', self::ETAPA_PRINCIPAL => 'Conferência', self::ETAPA_PROCESSOS => 'Certidões do vendedor', self::ETAPA_MONTAGEM => 'Montagem'];
 
     public const SEMAFORO_VERDE = 'verde';
 
@@ -125,6 +137,12 @@ class RelatorioPedido extends Model
         foreach (array_keys(self::ETAPAS) as $etapa) {
             $ids = array_merge($ids, $this->lotesDa($etapa));
         }
+        // Vigia: as rodadas, a final e a matrícula da véspera (`vigia-*`) também são lotes do pedido.
+        foreach (array_keys((array) ($this->lotes ?? [])) as $etapa) {
+            if (str_starts_with((string) $etapa, 'vigia-')) {
+                $ids = array_merge($ids, $this->lotesDa((string) $etapa));
+            }
+        }
 
         return array_values(array_unique($ids));
     }
@@ -132,6 +150,13 @@ class RelatorioPedido extends Model
     /** @return array<string, string> */
     public function rotulosEtapas(): array
     {
+        if ($this->tipo === 'imovel' && data_get($this->composicao, 'opcoes.modo') === 'escritura') {
+            return self::ETAPAS_ESCRITURA;
+        }
+        if ($this->tipo === 'imovel' && data_get($this->composicao, 'opcoes.modo') === 'vigia') {
+            return self::ETAPAS_VIGIA;
+        }
+
         return self::ETAPAS_POR_TIPO[$this->tipo] ?? self::ETAPAS;
     }
 
@@ -158,5 +183,49 @@ class RelatorioPedido extends Model
     public function documentoFormatado(): string
     {
         return (string) (\App\Support\Documento::formatar((string) $this->documento) ?? $this->documento);
+    }
+
+    /**
+     * Aberto por conta isenta (a parceira da Ficha do Imóvel, decisão do Felipe em 03/12/2026): não
+     * debitou nada, então nenhum estorno credita a conta (`RelatorioPedidoService::devolver`).
+     * `preco_cobrado` guarda o preço que seria cobrado: é a base do que a parceira devolve ao
+     * cliente dela e do volume que a isenção custa.
+     */
+    public function isento(): bool
+    {
+        return (bool) data_get($this->composicao, 'isento', false);
+    }
+
+    /** Quanto do preço já voltou (na conta isenta, quanto voltaria). */
+    public function devolvido(): float
+    {
+        return $this->estornado_em !== null
+            ? round((float) $this->preco_cobrado, 2)
+            : round(array_sum((array) data_get($this->composicao, 'estornos_ufs', []))
+                + array_sum((array) data_get($this->composicao, 'estornos_parciais', [])), 2);
+    }
+
+    /**
+     * Quanto do devolvido é emolumento de cartório (repasse sem margem). O parceiro devolve essa parte
+     * inteira ao cliente dele; só o resto leva a proporção do desconto que ele deu (`PedidoFichaService`).
+     * Reembolso comprovado do cartório (R2) e a matrícula do fiador não entregue (R4, até o emolumento
+     * dela) são cartório; leitura, cobertura e demais estornos são serviço.
+     */
+    public function devolvidoCartorio(): float
+    {
+        $emolumento = (float) data_get($this->composicao, 'preco.emolumento', data_get($this->composicao, 'preco.emolumentos', 0));
+        if ($this->estornado_em !== null) {
+            return round(min($emolumento, (float) $this->preco_cobrado), 2);
+        }
+        $cartorio = 0.0;
+        foreach ((array) data_get($this->composicao, 'estornos_ufs', []) as $motivo => $valor) {
+            if (str_starts_with((string) $motivo, 'cartorio_reembolso_')) {
+                $cartorio += (float) $valor;
+            } elseif ($motivo === \App\Services\Relatorios\ExecutarFiadorLocacao::MOTIVO_MATRICULA) {
+                $cartorio += min((float) $valor, (float) data_get($this->composicao, 'opcoes.fiador.emolumento', 0));
+            }
+        }
+
+        return round(min($cartorio, $this->devolvido()), 2);
     }
 }

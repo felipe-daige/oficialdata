@@ -87,6 +87,12 @@ it('sem telefone do dono da conta recusa ANTES de cobrar e não grava nada', fun
     Bus::fake();
     [$lote, $p, $u] = loteSaoBernardoSemIm(['telefone' => '']);
 
+    // Dono sem celular já para na porta (`ExigeVerificacaoContato`, 409) antes de chegar aqui; a
+    // checagem do requerente segue valendo para o colaborador com celular cujo DONO não tem
+    // telefone. Tirar a porta isola essa segunda trava.
+    postarIm($lote, $p, $u)->assertStatus(409);
+    test()->withoutMiddleware(\App\Http\Middleware\ExigeVerificacaoContato::class);
+
     postarIm($lote, $p, $u)->assertStatus(422)->assertJsonFragment(['message' => 'CND Municipal de São Bernardo do Campo/SP exige os dados de quem pede a certidão. Complete no seu perfil: telefone.']);
 
     expect($p->fresh()->inscricao_municipal)->toBeNull();

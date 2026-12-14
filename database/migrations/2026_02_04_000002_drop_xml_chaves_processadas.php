@@ -1,8 +1,6 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -26,7 +24,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::dropIfExists('xml_chaves_processadas');
+        // Área fiscal apagada em 10/12/2026: esta migration criava/alterava tabela fiscal e virou
+        // vazia para o histórico de `migrations` da produção continuar batendo. Dados em backup.
     }
 
     /**
@@ -37,19 +36,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::create('xml_chaves_processadas', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->onDelete('cascade');
-            $table->string('chave_acesso', 44);
-            $table->string('tipo_documento', 10)->default('NFE');
-            $table->foreignId('importacao_xml_id')->nullable()->constrained('xml_importacoes')->nullOnDelete();
-            $table->foreignId('emit_participante_id')->nullable()->constrained('participantes')->nullOnDelete();
-            $table->foreignId('dest_participante_id')->nullable()->constrained('participantes')->nullOnDelete();
-            $table->timestamp('processado_em')->nullable();
-            $table->timestamps();
-
-            // Unique constraint para deduplicação
-            $table->unique(['user_id', 'chave_acesso']);
-        });
+        // Área fiscal apagada em 10/12/2026: esta migration criava/alterava tabela fiscal e virou
+        // vazia para o histórico de `migrations` da produção continuar batendo. Dados em backup.
     }
 };

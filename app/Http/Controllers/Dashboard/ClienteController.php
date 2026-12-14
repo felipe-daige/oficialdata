@@ -13,6 +13,7 @@ use App\Services\Entitlements\EntitlementService;
 use App\Support\BuscaAlvos;
 use App\Support\Documento;
 use App\Support\HoraBr;
+use App\Support\LimiteMemoria;
 use App\Support\VinculoParticipante;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,7 +44,6 @@ class ClienteController extends Controller
         $regime = trim($request->string('regime')->toString());
         $situacao = trim($request->string('situacao')->toString());
         $uf = strtoupper(trim($request->string('uf')->toString()));
-        $importacao = trim($request->string('importacao')->toString());
 
         $regValida = ['regular', 'irregular', 'indeterminada', 'nao_consultado'];
         $regularidade = in_array($request->string('regularidade')->toString(), $regValida, true)
@@ -59,10 +59,6 @@ class ClienteController extends Controller
 
         $query = Cliente::where('user_id', $user->id)
             ->where('is_empresa_propria', false)
-            ->when($importacao !== '', fn ($query) => $query->whereIn(
-                'id',
-                \App\Models\EfdImportacao::where('user_id', $user->id)->where('id', $importacao)->select('cliente_id')
-            ))
             ->when($status !== '', function ($query) use ($status) {
                 if ($status === 'ativos') {
                     $query->where('ativo', true);
@@ -699,7 +695,7 @@ class ClienteController extends Controller
         // Mesmo racional do BI com dossiês anexos (BiController::exportarPdf): dossiê
         // multiplica páginas/tabelas no dompdf (~6MB/dossiê de pico) e o render é
         // síncrono. Teto de 50 itens no builder mantém o pior caso sob esses limites.
-        ini_set('memory_limit', '1024M');
+        LimiteMemoria::garantir('1024M');
         set_time_limit(240);
 
         return \App\Support\PdfReport::render('reports.dossie.lote', $dados, 'portrait')
@@ -789,10 +785,9 @@ class ClienteController extends Controller
             return $this->listagemVaziaRedirect();
         }
 
-        $fmtRs = fn ($v) => number_format((float) $v, 2, ',', '.');
         $limpa = fn ($v) => ($v === null || $v === '-') ? '' : $v;
 
-        $colunas = ['Cliente', 'Documento', 'Tipo', 'UF', 'Situação', 'Regime', 'Movimentado (R$)', 'Regularidade', 'Últ. consulta'];
+        $colunas = ['Cliente', 'Documento', 'Tipo', 'UF', 'Situação', 'Regime', 'Regularidade', 'Últ. consulta'];
         $linhas = array_map(fn (array $c) => [
             $c['nome'],
             $c['documento'],
@@ -800,11 +795,9 @@ class ClienteController extends Controller
             $limpa($c['uf']),
             $limpa($c['situacao']),
             $limpa($c['regime']),
-            $fmtRs($c['movimentado']),
             $c['regularidade'],
             $limpa($c['ultima_consulta']),
         ], $dados['clientes']);
-        $linhas[] = ['Total', '', '', '', '', '', $fmtRs($dados['total_movimentado']), '', ''];
 
         return $this->comTokenDownload(
             \App\Support\CsvExport::download('clientes_'.now()->format('Ymd_Hi').'.csv', $colunas, $linhas),

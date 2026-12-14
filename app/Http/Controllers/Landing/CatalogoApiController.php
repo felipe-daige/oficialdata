@@ -32,24 +32,6 @@ class CatalogoApiController extends Controller
         private readonly CatalogoApisProprias $apisProprias,
     ) {}
 
-    /** Slugs com endpoint ABERTO, indexados pela chave de fonte do motor. @return array<string, string> */
-    private function endpointsAbertos(): array
-    {
-        $abertos = [];
-        $publicas = $this->apisProprias->publicas();
-
-        // 🔴 A spec CANÔNICA da chave (ver `CatalogoApisProprias::canonicas()`): a `cnd_estadual`
-        // tem dezessete endpoints por UF desde 10/11/2026, e esta página precisa mandar o visitante
-        // à unificada — a que aceita qualquer UF por parâmetro —, não à última UF do laço.
-        foreach ($this->apisProprias->canonicas() as $chave => $spec) {
-            if ($spec->integravel() && isset($publicas[$spec->slug()])) {
-                $abertos[$chave] = $spec->slug();
-            }
-        }
-
-        return $abertos;
-    }
-
     /** Índice: todas as fontes, agrupadas, com busca e filtro por esfera no cliente. */
     public function index(Request $request)
     {
@@ -68,7 +50,7 @@ class CatalogoApiController extends Controller
             'codigos' => $this->servico->codigos(),
             'codigosPermanentes' => $this->servico->codigosPermanentes(),
             'tipoPessoa' => $tipoPessoa,
-            'apisAbertas' => count($this->endpointsAbertos()),
+            'apisAbertas' => count($this->apisProprias->abertasNaVitrine()),
             'urlDocs' => \App\Support\Marca::urlApi('/docs'),
         ]);
     }
@@ -99,7 +81,7 @@ class CatalogoApiController extends Controller
             'codigosPermanentes' => $this->servico->codigosPermanentes(),
             // Slug da API desta fonte, quando ela JÁ responde. Null = porta fechada, e a página
             // continua dizendo "em construção" — para esta fonte isso segue verdade.
-            'slugApiAberta' => $this->endpointsAbertos()[(string) ($fonte['chave'] ?? '')] ?? null,
+            'slugApiAberta' => $this->apisProprias->abertasNaVitrine()[(string) ($fonte['chave'] ?? '')] ?? null,
             'urlDocs' => \App\Support\Marca::urlApi('/docs'),
         ]);
     }

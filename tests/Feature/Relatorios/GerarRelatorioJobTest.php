@@ -147,6 +147,18 @@ it('CPF sem data de nascimento vai para aguardando_dados sem cobrar de novo', fu
         ->and($pedido->estornado_em)->toBeNull();
 });
 
+it('pedido de parceiro pela API sem data de nascimento segue sem confirmar, porque ninguém responde a tela', function () {
+    $pedido = relJobPedido(['tipo_pessoa' => 'PF', 'tipo' => 'inquilino', 'ufs' => ['MS'], 'composicao' => ['referencia_parceiro' => 'ficha-7']]);
+    relJobLote($pedido, 'identificacao', ['investigativa_cpf' => ['nome' => 'FULANO DE TAL', 'status' => 'Positiva', 'enderecos' => []]]);
+
+    $pedido = relJobRodar($pedido);
+
+    expect($pedido->status)->not->toBe(RelatorioPedido::STATUS_AGUARDANDO_DADOS)
+        ->and($pedido->etapa)->toBe(RelatorioPedido::ETAPA_PRINCIPAL)
+        ->and($pedido->dados_identificacao['nascimento_confirmado'])->toBeFalse()
+        ->and($pedido->dados_identificacao['uf'])->toBe('MS');
+});
+
 it('CPF com data da base privada pede a confirmação da Receita', function () {
     $pedido = relJobPedido(['tipo_pessoa' => 'PF']);
     relJobLote($pedido, 'identificacao', ['investigativa_cpf' => ['nome' => 'FULANO', 'nascimento' => '07/08/1980', 'enderecos' => ['RUA X, 1 - CENTRO, CAMPO GRANDE-MS 79040040']]]);

@@ -1,0 +1,339 @@
+<?php
+
+use Database\Seeders\SubscriptionPlanSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+    (new SubscriptionPlanSeeder)->run();
+});
+
+function homeInvestigacaoXpath(string $html): DOMXPath
+{
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+
+    return new DOMXPath($dom);
+}
+
+function homeInvestigacaoTexto(?DOMNode $no): string
+{
+    return trim(preg_replace('/\s+/u', ' ', $no?->textContent ?? ''));
+}
+
+it('abre com investigação, duas saídas e a rede de exemplo', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+    $xpath = homeInvestigacaoXpath($html);
+
+    expect(homeInvestigacaoTexto($xpath->query('//section[@id="topo"]//h1')->item(0)))->toContain('Investigue antes de decidir.');
+
+    $comecar = $xpath->query('//section[@id="topo"]//a[contains(normalize-space(.), "Começar grátis")]')->item(0);
+    $especialista = $xpath->query('//section[@id="topo"]//a[contains(normalize-space(.), "Falar com especialista")]')->item(0);
+    expect($comecar?->getAttribute('href'))->toBe(route('signup'))
+        ->and($especialista?->getAttribute('href'))->toBe(config('support.comercial_whatsapp_url'))
+        ->and($especialista?->getAttribute('rel'))->toContain('noopener');
+
+    $tem = $xpath->query('//*[@data-rede-lado="tem"]//*[@data-rede-card]');
+    $pesa = $xpath->query('//*[@data-rede-lado="pesa"]//*[@data-rede-card]');
+    expect($tem->length)->toBe(4)->and($pesa->length)->toBe(4);
+
+    $categorias = fn ($lista) => array_map(
+        fn ($card) => homeInvestigacaoTexto($xpath->query('.//*[@data-rede-categoria]', $card)->item(0)),
+        iterator_to_array($lista),
+    );
+    expect($categorias($tem))->toBe(['Imóveis', 'Empresas', 'Veículos', 'Valores a receber'])
+        ->and($categorias($pesa))->toBe(['Processos', 'Protestos', 'Dívida ativa', 'Sanções']);
+
+    expect($xpath->query('//*[@data-rede][@role="img"][@aria-label]')->length)->toBe(1)
+        ->and($html)->toContain('000.000.000-00', 'Exemplo com dados fictícios', '12 achados', 'Viva')
+        ->toContain('(11) 9••••-4821', 'São Paulo, SP', 'Renda presumida', 'R$ 4 a 6 mil')
+        ->not->toContain('data-home-orbita', '529.982.247-25');
+});
+
+it('mostra as seis categorias como seletor, com duas linhas de etiquetas e um exemplo', function () {
+    // Seletor no estilo stories (Felipe, 09/12/2026): 6 abas; cada painel com 6 a 9 etiquetas
+    // (duas linhas) e um resultado de exemplo. Sem JS os seis painéis aparecem em sequência.
+    $html = $this->get('/')->assertOk()->getContent();
+    $xpath = homeInvestigacaoXpath($html);
+
+    expect(homeInvestigacaoTexto($xpath->query('//section[@id="descobre"]//h2')->item(0)))->toBe('O que você descobre')
+        ->and(homeInvestigacaoTexto($xpath->query('//section[@id="descobre"]//h2/following-sibling::p')->item(0)))->toBe('Escolha um assunto. Nos planos, as consultas do dia são de graça.');
+
+    $abas = $xpath->query('//section[@id="descobre"]//*[@role="tablist"]//button[@role="tab"]');
+    expect(array_map(homeInvestigacaoTexto(...), iterator_to_array($abas)))
+        ->toBe(['Pessoas', 'Empresas', 'Imóveis', 'Jurídico', 'Dívidas e restrições', 'Veículos']);
+
+    $ids = ['cat-pessoas', 'cat-empresas', 'cat-imoveis', 'cat-juridico', 'cat-dividas', 'cat-veiculos'];
+    $paineis = $xpath->query('//section[@id="descobre"]//*[@data-descobre-paineis]/*[@role="tabpanel"]');
+    expect(array_map(fn ($painel) => $painel->getAttribute('id'), iterator_to_array($paineis)))->toBe($ids);
+    foreach ($ids as $k => $id) {
+        $aba = $abas->item($k);
+        $painel = $xpath->query('//section[@id="descobre"]//*[@role="tabpanel"][@id="'.$id.'"]')->item(0);
+        expect($painel)->not->toBeNull()
+            ->and($aba->getAttribute('aria-controls'))->toBe($id)
+            ->and($aba->getAttribute('aria-selected'))->toBe($k === 0 ? 'true' : 'false')
+            ->and($painel->hasAttribute('data-inativo'))->toBe($k !== 0);
+        $chips = $xpath->query('.//ul[contains(@class, "descobre__chips")]/li', $painel);
+        expect($chips->length)->toBeGreaterThanOrEqual(6)->toBeLessThanOrEqual(9);
+        $exemplo = $xpath->query('.//*[@data-descobre-exemplo]', $painel)->item(0);
+        expect(homeInvestigacaoTexto($exemplo))->toContain('Exemplo')
+            ->and($xpath->query('.//*[@data-descobre-linha]', $exemplo)->length)->toBe(4)
+            // A 4ª linha some no celular, para o seletor não ficar mais alto que uma tela.
+            ->and($xpath->query('.//*[@data-descobre-linha-extra]', $exemplo)->length)->toBe(1)
+            ->and($xpath->query('.//button[@data-abrir="modal-catalogo"][@data-cat-abrir-assunto]', $painel)->length)->toBe(1);
+    }
+
+    $dividas = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//*[@id="cat-dividas"]//ul[contains(@class, "descobre__chips")]/li')));
+    expect($dividas)->toContain('Protestos', 'Dívida ativa da União', 'CADIN', 'Sanções');
+    expect($xpath->query('//*[@id="cat-imoveis"]//a[@href="'.route('solucoes.ferramenta', ['ferramenta' => 'imoveis']).'"]')->length)->toBe(1)
+        ->and($xpath->query('//section[@id="descobre"]//*[@data-abrir="modal-catalogo"][contains(normalize-space(.), "Ver o catálogo completo")]')->length)->toBe(1)
+        ->and($html)->not->toContain('529.982.247-25');
+});
+
+it('esconde o item cuja fonte saiu do catálogo', function () {
+    // O catálogo público é lido do cache (ResumoFontesPublicas::CACHE_KEY + '_cards'); semear o
+    // cache sem `ceis` é o mesmo que a fonte sair do catálogo.
+    $semCeis = array_values(array_filter(
+        \App\Support\Landing\ResumoFontesPublicas::catalogoPublico(),
+        fn (array $fonte) => $fonte['chave'] !== 'ceis',
+    ));
+    \Illuminate\Support\Facades\Cache::put('landing_resumo_fontes_v4_cards', $semCeis, 900);
+
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+    $chips = $xpath->query('//*[@id="cat-dividas"]//ul[contains(@class, "descobre__chips")]/li');
+    expect($chips->length)->toBe(7)
+        ->and(array_map(homeInvestigacaoTexto(...), iterator_to_array($chips)))->not->toContain('Sanções');
+});
+
+it('leva a consulta grátis de CNPJ por um link no topo, sem faixa de busca', function () {
+    // Felipe, 09/12/2026: a faixa "Faça uma consulta agora" saiu da home. O CNPJ grátis traz 44% dos
+    // cadastros, mas pelo Google direto em /consulta/{cnpj}; na home basta o link.
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+
+    expect($xpath->query('//section[@id="consulta-agora"]')->length)->toBe(0)
+        ->and($xpath->query('//*[@data-home-live]//form[@data-busca]')->length)->toBe(0)
+        ->and($xpath->query('//*[@data-exemplo]')->length)->toBe(0)
+        ->and($xpath->query('//*[@id="ferramentas"]')->length)->toBe(0)
+        ->and($xpath->query('//section[@id="topo"]//a[@href="'.route('consulta').'"][contains(normalize-space(.), "Consulte um CNPJ grátis")]')->length)->toBe(1);
+});
+
+it('não mostra preço por consulta na home e diz que nos planos é de graça', function () {
+    // Sócio, 09/12/2026: escritório se assusta ao ver fonte pública gratuita a R$ 5 avulso.
+    $html = $this->get('/')->assertOk()->getContent();
+    $xpath = homeInvestigacaoXpath($html);
+
+    $modal = $xpath->query('//dialog[@id="modal-catalogo"]')->item(0);
+    expect($modal)->not->toBeNull()
+        ->and($xpath->query('.//*[contains(@class, "od-cat-card__preco")][contains(., "R$")]', $modal)->length)->toBe(0)
+        ->and($xpath->query('.//*[contains(@class, "od-cat-card")]', $modal)->length)->toBeGreaterThan(0)
+        ->and(homeInvestigacaoTexto($modal))->not->toContain('com preço por consulta', 'cobrado do saldo')
+        ->toContain('as consultas do dia são de graça');
+
+    expect(homeInvestigacaoTexto($xpath->query('//section[@id="topo"]')->item(0)))->toContain('Nos planos, as consultas do dia são de graça')
+        ->and(homeInvestigacaoTexto($xpath->query('//section[@id="descobre"]')->item(0)))->toContain('as consultas do dia são de graça')
+        ->and(homeInvestigacaoTexto($xpath->query('//section[@id="descobre"]')->item(0)))->not->toContain('com preço');
+});
+
+it('mantém o preço por consulta no catálogo das outras páginas', function () {
+    $xpath = homeInvestigacaoXpath($this->get('/precos')->assertOk()->getContent());
+
+    expect($xpath->query('//dialog[@id="modal-catalogo"]//*[contains(@class, "od-cat-card__preco")][contains(., "R$")]')->length)->toBeGreaterThan(0);
+});
+
+it('explica em três passos e fala com quatro públicos', function () {
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+
+    $passos = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//section[@id="como-funciona"]//ol/li//h3')));
+    expect($passos)->toBe(['Digite o documento', 'Marque o que quer saber', 'Receba com a origem']);
+
+    $abas = $xpath->query('//section[@id="como-funciona"]//*[@role="tablist"]/*[@role="tab"]');
+    expect(array_map(homeInvestigacaoTexto(...), iterator_to_array($abas)))->toBe(['1 Digite', '2 Marque', '3 Receba']);
+    foreach ($abas as $aba) {
+        $id = $aba->getAttribute('aria-controls');
+        expect($xpath->query('//section[@id="como-funciona"]//ol/li[@id="'.$id.'"][not(@hidden)]')->length)->toBe(1);
+    }
+
+    // "Para quem" virou uma faixa logo abaixo do topo (Felipe, 09/12/2026, no molde da Meta Tech):
+    // rótulo e quatro etiquetas com link, sem cards nem imagens.
+    $topo = $xpath->query('//section[@id="topo"]')->item(0);
+    $faixa = $xpath->query('//*[@id="para-quem"][@data-faixa-publicos]')->item(0);
+    expect($faixa)->not->toBeNull()
+        ->and($faixa->nodeName)->not->toBe('section')
+        ->and($xpath->query('following-sibling::*[1][@id="para-quem"]', $topo)->length)->toBe(1)
+        ->and(homeInvestigacaoTexto($faixa))->toContain('Feita para quem precisa decidir');
+    // Letreiro (09/12/2026): oito públicos, sem contabilidade (Felipe desvinculou o contador da vitrine).
+    // A segunda cópia da lista existe só para o loop e fica fora do leitor de tela e do Tab.
+    $links = $xpath->query('.//*[@data-faixa-lista][not(@aria-hidden)]//a[@data-publico]', $faixa);
+    $home = route('home');
+    $esperado = [
+        ['Advocacia', route('publico', ['publico' => 'advocacia'])],
+        ['Imobiliárias', route('publico', ['publico' => 'imobiliarias'])],
+        ['Crédito e cobrança', route('publico', ['publico' => 'credito-e-cobranca'])],
+        ['Bancos e fintechs', route('publico', ['publico' => 'credito-e-cobranca'])],
+        ['Empresas e consultorias', route('publico', ['publico' => 'empresas'])],
+        ['Mercado automotivo', $home.'#cat-veiculos'],
+        ['Construtoras', route('publico', ['publico' => 'imobiliarias'])],
+        ['Licitações', route('publico', ['publico' => 'empresas'])],
+    ];
+    expect(array_map(fn ($a) => [homeInvestigacaoTexto($xpath->query('.//*[@data-publico-rotulo-desktop]', $a)->item(0) ?? $a), $a->getAttribute('href')], iterator_to_array($links)))->toBe($esperado);
+    foreach ($xpath->query('.//*[@data-faixa-lista][@aria-hidden="true"]//a', $faixa) as $copia) {
+        expect($copia->getAttribute('tabindex'))->toBe('-1');
+    }
+    expect(homeInvestigacaoTexto($faixa))->not->toContain('contador', 'Contabilidade')
+        ->and($xpath->query('.//a[contains(@href, "contadores")]', $faixa)->length)->toBe(0)
+        ->and($xpath->query('//section[@id="para-quem"]')->length)->toBe(0)
+        ->and($xpath->query('//li[@class="publico"]')->length)->toBe(0);
+});
+
+it('mostra os quatro públicos principais e os logos oficiais logo depois da faixa', function () {
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+    $principais = $xpath->query('//*[@id="para-quem"]//li[@data-publico-principal]');
+    expect(array_map(
+        fn ($li) => homeInvestigacaoTexto($xpath->query('.//*[@data-publico-rotulo-celular]', $li)->item(0) ?? $li),
+        iterator_to_array($principais),
+    ))->toBe(['Advocacia', 'Imobiliárias', 'Crédito e cobrança', 'Empresas']);
+
+    $faixa = $xpath->query('//*[@id="para-quem"]/following-sibling::*[1][@data-fontes-oficiais]')->item(0);
+    expect($faixa)->not->toBeNull()
+        ->and(homeInvestigacaoTexto($faixa))->toContain('Direto da fonte oficial')
+        ->and($xpath->query('.//img[string-length(normalize-space(@alt)) > 0]', $faixa)->length)->toBeGreaterThanOrEqual(6);
+});
+
+it('fecha com API, seis perguntas e as duas saídas', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+    $xpath = homeInvestigacaoXpath($html);
+
+    $api = $xpath->query('//section[@id="api"]')->item(0);
+    expect(homeInvestigacaoTexto($api))->toContain('Leve as consultas para o seu sistema.', 'cnd-estadual-sp')
+        ->and($xpath->query('.//a[@href="'.route('apis').'"]', $api)->length)->toBe(1)
+        ->and($xpath->query('.//a[@href="'.\App\Support\Marca::urlApi('/docs').'"][@target="_blank"][@rel="noopener"]', $api)->length)->toBe(1);
+    $codigo = $xpath->query('.//*[@data-api-codigo]//code/span', $api);
+    expect($codigo->length)->toBe(6);
+    foreach ($codigo as $linha) {
+        expect(mb_strlen($linha->textContent))->toBeLessThanOrEqual(34);
+    }
+
+    $perguntas = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//section[@id="duvidas"]//details/summary')));
+    expect($perguntas)->toBe([
+        'Preciso ser advogado para usar?',
+        'Como eu pago?',
+        'De onde vêm os dados?',
+        'Posso consultar qualquer pessoa?',
+        'Tem API?',
+        'Posso testar o plano '.\App\Support\TrialOferta::plano().'?',
+    ]);
+
+    $fecho = $xpath->query('//section[@data-fechamento]')->item(0);
+    expect($fecho)->not->toBeNull();
+    $linhas = $xpath->query('.//*[@data-fecho-linha]', $fecho);
+    expect($linhas->length)->toBe(8);
+    foreach ($linhas as $linha) {
+        // A linha não é clicável: sem parada de Tab; a origem vai no texto e o balão só no hover.
+        expect(homeInvestigacaoTexto($linha))->toContain('Origem: ')
+            ->and($linha->hasAttribute('tabindex'))->toBeFalse();
+    }
+    expect(homeInvestigacaoTexto($xpath->query('.//*[contains(@class, "fecho__garantias")]', $fecho)->item(0)))
+        ->toBe('Sem cartão Paga só o que usar Origem oficial em cada achado');
+    // O complemento escondido no celular fica dentro do mesmo texto: no computador, sem espaço dobrado.
+    expect($xpath->query('.//*[contains(@class, "fecho__garantias")]/li/span[contains(@class, "fecho__garantia-longa")]', $fecho)->length)->toBe(0);
+
+    $links = array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($xpath->query('.//*[contains(@class, "fecho__acoes")]//a', $fecho)));
+    expect(homeInvestigacaoTexto($xpath->query('.//h2', $fecho)->item(0)))->toBe('Antes de fechar negócio, investigue.')
+        ->and(homeInvestigacaoTexto($xpath->query('.//*[@data-fecho-ficha]', $fecho)->item(0)))
+        ->toContain('Maria A. Souza', '10/12/2026, 14:32', 'Patrimônio e vínculos', 'Pontos de atenção', 'Nada consta: dívida ativa, sanções e óbito')
+        ->not->toContain('órgãos consultados')
+        ->not->toMatch('/\d+\s+(achados|pontos de atenção)/u')
+        ->and($links)->toBe([['Começar grátis', route('signup')], ['Falar com especialista', config('support.comercial_whatsapp_url')]])
+        ->and($html)->not->toContain('O que ainda está em desenvolvimento?');
+
+    $pdf = $xpath->query('.//a[normalize-space(.)="Ver exemplo do PDF"]', $fecho)->item(0);
+    expect($pdf?->getAttribute('href'))->toBe(\App\Support\Landing\FichaFechamento::exemploPdfUrl('home'))->not->toBeNull()
+        ->and($pdf->getAttribute('target'))->toBe('_blank');
+});
+
+it('anuncia investigação no título e no menu', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+    $xpath = homeInvestigacaoXpath($html);
+
+    expect(homeInvestigacaoTexto($xpath->query('//title')->item(0)))->toContain('Investigação de pessoas, empresas e imóveis');
+
+    // Menu "Para quem" (09/12/2026): as quatro páginas por público; as categorias ficam no seletor da home.
+    $menu = $xpath->query('//details[@id="solutions-menu"]')->item(0);
+    expect(homeInvestigacaoTexto($menu))->toContain('Para quem')->not->toContain('O que consultar', 'contadores');
+    $publicos = array_map(
+        fn ($a) => $a->getAttribute('href'),
+        iterator_to_array($xpath->query('.//*[@data-menu-para-quem]//a', $menu)),
+    );
+    expect($publicos)->toBe(array_map(fn ($s) => route('publico', ['publico' => $s]), \App\Support\Landing\PaginasPublico::SLUGS));
+});
+
+it('para o card da categoria abaixo do cabeçalho fixo ao vir do menu', function () {
+    // O menu leva a /#cat-*; sem margem de rolagem o título do card some sob o cabeçalho (72 px).
+    $css = file_get_contents(public_path('css/home-topo.css'));
+    expect($css)->toMatch('/\.descobre__painel\s*\{[^}]*scroll-margin-top:\s*(8[0-9]|9[0-9]|1[0-9]{2})px/');
+});
+
+it('filtra o catálogo por assunto e os botões do seletor abrem o catálogo já filtrado', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+    $xpath = homeInvestigacaoXpath($html);
+    $contagens = \App\Support\Landing\AssuntosCatalogo::contagens(\App\Support\Landing\ResumoFontesPublicas::catalogoPublico());
+
+    $modal = $xpath->query('//dialog[@id="modal-catalogo"]')->item(0);
+    $pilulas = $xpath->query('.//button[@data-cat-assunto]', $modal);
+    expect(array_map(fn ($b) => $b->getAttribute('data-cat-assunto'), iterator_to_array($pilulas)))
+        ->toBe(['', 'pessoas', 'empresas', 'imoveis', 'veiculos', 'juridico', 'dividas'])
+        ->and($xpath->query('.//*[@data-cat-filtro]', $modal)->length)->toBe(0);
+    foreach ($pilulas as $pilula) {
+        $assunto = $pilula->getAttribute('data-cat-assunto');
+        if ($assunto !== '') {
+            expect(homeInvestigacaoTexto($xpath->query('.//span', $pilula)->item(0)))->toBe((string) $contagens[$assunto]);
+        }
+    }
+
+    $matricula = $xpath->query('.//a[contains(@class, "od-cat-card")][contains(@href, "fonte=registradores_matricula")]', $modal)->item(0);
+    expect(explode(' ', $matricula->getAttribute('data-assunto')))->toContain('imoveis');
+
+    $mapa = ['cat-pessoas' => 'pessoas', 'cat-empresas' => 'empresas', 'cat-imoveis' => 'imoveis', 'cat-veiculos' => 'veiculos', 'cat-juridico' => 'juridico', 'cat-dividas' => 'dividas'];
+    foreach ($mapa as $painel => $assunto) {
+        $botao = $xpath->query('//*[@id="'.$painel.'"]//button[@data-abrir="modal-catalogo"]')->item(0);
+        expect($botao->getAttribute('data-cat-abrir-assunto'))->toBe($assunto)
+            ->and(homeInvestigacaoTexto($botao))->toContain($contagens[$assunto] === 1 ? 'Ver 1 consulta' : 'Ver as '.$contagens[$assunto].' consultas');
+    }
+});
+
+it('mostra o cartão do catálogo no padrão da plataforma', function () {
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+    $card = $xpath->query('//dialog[@id="modal-catalogo"]//a[contains(@class, "od-cat-card")][contains(@href, "fonte=registradores_matricula")]')->item(0);
+
+    expect($xpath->query('.//*[contains(@class, "od-cat-card__marca")]', $card)->length)->toBe(1)
+        ->and(homeInvestigacaoTexto($xpath->query('.//*[contains(@class, "od-cat-card__categoria")]', $card)->item(0)))->toBe('Registro de imóveis')
+        ->and($xpath->query('.//h3[contains(@class, "od-cat-card__nome")]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//p[contains(@class, "od-cat-card__desc")]', $card)->length)->toBe(1)
+        ->and($xpath->query('.//*[contains(@class, "od-cat-card__docs")]', $card)->length)->toBe(1);
+});
+
+it('entrega a barra fixa oculta até o JavaScript verificar a rolagem', function () {
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+    $barra = $xpath->query('//*[@data-barra-fixa][@hidden]')->item(0);
+
+    expect($barra)->not->toBeNull()
+        ->and($xpath->query('.//a[normalize-space(.)="Começar grátis"]', $barra)->item(0)?->getAttribute('href'))->toBe(route('signup'))
+        ->and($xpath->query('.//a[@aria-label="Falar com especialista no WhatsApp"]', $barra)->item(0)?->getAttribute('href'))->toBe(config('support.comercial_whatsapp_url'));
+});
+
+it('não usa repeat() no atalho grid-template com áreas, que o navegador descarta inteiro', function () {
+    // PR #356: `grid-template: "texto codigo" ... / repeat(2, ...)` era ignorado e a seção da API
+    // empilhava os blocos uns sobre os outros a partir de 700 px.
+    foreach (['home-topo', 'home-ao-vivo', 'home-planos', 'publico'] as $arquivo) {
+        $css = file_get_contents(public_path("css/{$arquivo}.css"));
+        preg_match_all('/grid-template\s*:[^;]*;/', $css, $declaracoes);
+        foreach ($declaracoes[0] as $declaracao) {
+            if (str_contains($declaracao, '"')) {
+                expect($declaracao)->not->toContain('repeat(');
+            }
+        }
+    }
+});

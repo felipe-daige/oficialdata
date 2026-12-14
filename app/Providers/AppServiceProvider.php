@@ -30,6 +30,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Ficha do Imóvel: no papel `ficha` (banco próprio) os relatórios saem pela API da OficialData;
+        // no padrão, pelo motor deste processo. Resolvido a cada uso: o papel é config.
+        $this->app->bind(\App\Services\Ficha\Motor\MotorRelatorios::class, fn ($app) => config('app.papel') === 'ficha'
+            ? $app->make(\App\Services\Ficha\Motor\MotorApi::class) : $app->make(\App\Services\Ficha\Motor\MotorInterno::class));
+        // Ficha: o preço das consultas de pessoa (`consultas_pessoa` das opções), lido uma vez por requisição ou job.
+        $this->app->scoped('ficha.consultas_pessoa', fn ($app) => (array) ($app->make(\App\Services\Ficha\Motor\MotorRelatorios::class)->opcoes()['consultas_pessoa'] ?? []));
+        // E os tribunais da busca nacional, para a página da consulta de processos.
+        $this->app->scoped('ficha.consultas_pessoa_tribunais', fn ($app) => (array) ($app->make(\App\Services\Ficha\Motor\MotorRelatorios::class)->opcoes()['consultas_pessoa_tribunais'] ?? []));
+
         // Rede de último recurso: classe de fonte apagada com o processo de pé vira FonteAusente
         // em vez de derrubar o registro inteiro (23/11/2026, 18 min de consultas em erro).
         \App\Services\Consultas\Fontes\FonteAusente::registrarRede();
@@ -54,6 +63,9 @@ class AppServiceProvider extends ServiceProvider
         // receberiam objetos diferentes e todo gasto entraria no ledger sem origem — justamente o
         // eixo que separa o custo da VENDA do custo da varredura horária.
         $this->app->singleton(\App\Services\Provedores\RegistroCustoProvedor::class);
+        // Contagem do volume do mês memorizada só dentro da requisição/job: `scoped`, nunca
+        // `singleton`, senão o worker longo cobraria pela posição de horas atrás.
+        $this->app->scoped(\App\Services\Consultas\VolumeMensal::class);
 
         // ── Memos de request (todos medidos em 2026-08-29, abrindo o canvas da investigação 20,
         // 135 nós). Nenhum guarda dado de usuário: os três leem configuração ou estado global, e é
@@ -270,6 +282,8 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\JucespNireSocioDiretaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\AnvisaEmpresaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\PmSpLicencaBombeirosFonte,
+            // Irmã pelo endereço DIGITADO do imóvel (PF e PJ), mesmo provider `bombeiros_sp`.
+            new \App\Services\Consultas\Fontes\Advocacia\AvcbImovelFonte,
             // Vigilância sanitária estadual (sem credencial, mas exige município do cadastro).
             new \App\Services\Consultas\Fontes\Advocacia\SivisaSpFonte,
             // Imóvel: registro, ambiental e patrimônio da União (contratos da doc pública 2026-07-30).
@@ -284,6 +298,21 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoDiretaFonte,
             // Cadeia dominial (BETA): pedido por orçamento, fora do carrinho genérico.
             new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte,
+            // Certidões por tipo do RI Digital (01/12/2026): uma instância por produto, pela tela própria.
+            ...array_map(fn (string $chave) => new \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte($chave),
+                array_keys(\App\Support\Onr\CertidoesRiTipo::PRODUTOS)),
+            // Pesquisa qualificada: só a porta da vitrine para a tela própria (04/12/2026).
+            new \App\Services\Consultas\Fontes\Advocacia\RegistradoresPesquisaQualificadaFonte,
+            // Pesquisa nacional, monitor registral e e-Protocolo: só a porta da vitrine para as telas próprias (04/12/2026).
+            new \App\Services\Consultas\Fontes\Advocacia\PortaTelaPropriaFonte('pesquisa_previa_nacional', 'previa_nacional',
+                'app.consulta.pesquisa-nacional', fn ($u) => \App\Services\Consultas\Cartorio\PesquisaNacional::habilitadaPara($u),
+                'A pesquisa nacional é pedida pela tela própria, com o valor de cada estado antes da cobrança.'),
+            new \App\Services\Consultas\Fontes\Advocacia\PortaTelaPropriaFonte('registradores_monitor_registral', 'monitor',
+                'app.consulta.monitor-registral', fn ($u) => \App\Services\Consultas\Cartorio\MonitorRegistral::habilitadaPara($u),
+                'O monitor registral é pedido pela tela própria, com o valor do cartório antes da cobrança.'),
+            new \App\Services\Consultas\Fontes\Advocacia\PortaTelaPropriaFonte('registradores_eprotocolo', 'eprotocolo',
+                'app.consulta.eprotocolo', fn ($u) => \App\Services\Consultas\Cartorio\EProtocolo::habilitadaPara($u),
+                'O protocolo eletrônico é pedido pela tela própria, com a prenotação antes da cobrança.'),
             new \App\Services\Consultas\Fontes\Advocacia\SpuDadosImoveisFonte,
             new \App\Services\Consultas\Fontes\Advocacia\SpuCertidaoImoveisFonte,
             // Pessoa física: cadastro/situação cadastral + quitação eleitoral. As duas fontes
@@ -382,6 +411,8 @@ class AppServiceProvider extends ServiceProvider
             // Certidão de débitos do IMÓVEL (IPTU) pela inscrição, no Tributos Web da prefeitura.
             // Desligada até a primeira emissão real (`advocacia.fontes_publicas_liberadas`).
             new \App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte,
+            // Irmã sem fé pública: IPTU em aberto e dívida ativa pela inscrição (07/12/2026).
+            new \App\Services\Consultas\Fontes\Advocacia\SituacaoFiscalImovelFonte,
             // CND estadual de MG emitida DIRETO no CDT da SEFAZ-MG, com certificado A1 por mTLS.
             // Caminho de EXECUÇÃO da `cnd_estadual`, não produto novo — quem escolhe é a UF do
             // alvo, no ProcessarConsultaJob. Instanciada e exercida antes de entrar nesta lista
@@ -651,12 +682,21 @@ class AppServiceProvider extends ServiceProvider
             // TJGO — Projudi "de fábrica", busca ÚNICA (1º e 2º grau juntos). Turnstile via
             // residencial. Ver docs/provedores/tjgo/projudi.md.
             new \App\Services\Consultas\Fontes\Advocacia\TjgoProjudiProcessosFonte,
+            // TJGO por grau (03/12/2026): fontes de VENDA, depois da combinada, que segue a do roteador.
+            new \App\Services\Consultas\Fontes\Advocacia\TjgoProjudiPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjgoProjudiSegundoGrauFonte,
             // TJMT — Consulta Processual unificada (PJe 1º/2º, Apolo, Projudi), busca única, JSON
             // público sem captcha (2026-10-15). Ver docs/provedores/tjmt/consulta-processual.md.
             new \App\Services\Consultas\Fontes\Advocacia\TjmtProcessosFonte,
+            // TJMT por grau (01/12/2026): fontes de VENDA, registradas depois da combinada, que segue
+            // sendo a do roteador (monitoramento, vigilância, carteira OAB).
+            new \App\Services\Consultas\Fontes\Advocacia\TjmtProcessosPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjmtProcessosSegundoGrauFonte,
             // TRF1 — API JSON da consulta pública do PJe 2.x (1º e 2º grau), sem captcha, partição por
             // data de autuação contra o teto de 300 (13/11/2026). Ver docs/provedores/trf1/README.md.
-            new \App\Services\Consultas\Fontes\Advocacia\Trf1PjeProcessosFonte,
+            // TRF1 por grau (01/12/2026); a combinada (os dois juntos) saiu do registro e a classe foi apagada em 02/12.
+            new \App\Services\Consultas\Fontes\Advocacia\Trf1PjePrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\Trf1PjeSegundoGrauFonte,
             // TJMG — PJe 1.x só por número, 1º grau (2026-10-23): o `5…` que ainda não migrou para o
             // eproc. DEPOIS do eproc do TJMG, que segue dono do destino sem número (preço e cobertura).
             // Ver docs/provedores/tjmg/pje.md.
@@ -781,9 +821,12 @@ class AppServiceProvider extends ServiceProvider
             // TJSP eproc pelo índice da Lista de Distribuição (2026-10-02) — busca por NOME no banco,
             // R$ 0. DEPOIS das e-SAJ do TJSP: sem número, o destino segue com elas.
             new \App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoFonte,
+            // Por grau (02/12/2026): as de venda e as da vigilância; a combinada acima fica fora da
+            // liberação, só para os resultados antigos abrirem.
+            new \App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoPrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoSegundoGrauFonte,
             // TJSP eproc por CPF/CNPJ pela consulta avançada pública (01/12/2026): uma fonte por grau, só
-            // documento, nunca disputa número com o e-SAJ. `TjspEprocProcessosFonte` (os dois graus juntos)
-            // saiu do registro e é apagada no deploy seguinte.
+            // documento, nunca disputa número com o e-SAJ.
             new \App\Services\Consultas\Fontes\Advocacia\TjspEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjspEprocSegundoGrauFonte,
 

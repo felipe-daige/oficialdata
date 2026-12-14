@@ -95,7 +95,7 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
 
     public function parametros(): array
     {
-        return [
+        return $this->comDocumentoOficial([
             [
                 'nome' => 'cpf_cnpj',
                 'tipo' => 'string',
@@ -118,12 +118,12 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
                 'descricao' => 'UF do município. Desambigua os homônimos, que em nome de cidade brasileira são a regra.',
                 'exemplo' => 'MG',
             ],
-        ];
+        ], 'o PDF da certidão emitido pela prefeitura');
     }
 
     public function camposResposta(): array
     {
-        return [
+        return $this->comDocumentoUrl([
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => 'Veredito lido do documento emitido: negativa, positiva com efeito de negativa, ou positiva.'],
             ['caminho' => 'tipo_documento', 'tipo' => 'string', 'descricao' => 'O que a prefeitura de fato emitiu. Nem toda origem emite "negativa", algumas só têm "positiva com efeitos de negativa".'],
             ['caminho' => 'contribuinte', 'tipo' => 'string', 'descricao' => 'Nome do contribuinte como consta no cadastro municipal. Pode divergir do seu, confira antes de arquivar.', 'nulo' => true],
@@ -136,7 +136,7 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
             ['caminho' => 'municipio', 'tipo' => 'string', 'descricao' => 'Município que emitiu.'],
             ['caminho' => 'uf', 'tipo' => 'string(2)', 'descricao' => 'UF do município emissor.'],
             ['caminho' => 'consultado_em', 'tipo' => 'datetime', 'descricao' => 'Quando nós consultamos a origem, em ISO-8601.'],
-        ];
+        ]);
     }
 
     public function exemploRequisicao(): array

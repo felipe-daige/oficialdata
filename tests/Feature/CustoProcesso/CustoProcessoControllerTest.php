@@ -6,6 +6,10 @@ use App\Models\ItemCustoProcesso;
 use App\Models\User;
 use App\Services\CustoProcesso\CatalogoCustoProcesso;
 use App\Services\CustoProcesso\MotorCustoProcesso;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+
+// Sem trait de banco, os processos do paralelo dividem o mesmo banco e um apaga as linhas do outro.
+uses(DatabaseTransactions::class);
 
 /**
  * Cálculo de Custo de Processo — telas, persistência e escopo de conta.

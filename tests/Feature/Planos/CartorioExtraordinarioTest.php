@@ -40,12 +40,17 @@ function usuarioExtraordinario(string $codigo): User
     return $user->fresh();
 }
 
-test('cartório não gasta cota de plano nenhum', function (string $codigo) {
+test('cartório não gasta a cota de consultas de plano nenhum', function (string $codigo, bool $cotaDeCartorio) {
     (new SubscriptionPlanSeeder)->run();
     $caps = EscadaPlanos::caps(usuarioExtraordinario($codigo));
 
-    expect(EscadaPlanos::cartorioNaCota($caps))->toBeFalse();
-})->with(['essencial', 'profissional', 'escritorio', 'corporativo']);
+    // Escritório e Comercial têm cota DIÁRIA de cartório (08/12/2026), num eixo próprio: nunca o de consultas.
+    expect(EscadaPlanos::cartorioNaCota($caps))->toBe($cotaDeCartorio);
+    foreach (PrecoOnr::FONTES as $fonte) {
+        expect(EixoFranquia::de($fonte, true, false, EscadaPlanos::cartorioNaCota($caps), EscadaPlanos::diaria($caps)))
+            ->not->toBe(EixoFranquia::CONSULTAS);
+    }
+})->with([['essencial', false], ['profissional', false], ['escritorio', true], ['corporativo', true]]);
 
 /**
  * 🔴 `null`, não apenas "diferente de CONSULTAS": sair do eixo de consultas e cair em OUTRO eixo
@@ -53,7 +58,8 @@ test('cartório não gasta cota de plano nenhum', function (string $codigo) {
  */
 test('ONR não entra em eixo de cota nenhum, nas três formas de plano', function () {
     (new SubscriptionPlanSeeder)->run();
-    $caps = EscadaPlanos::caps(usuarioExtraordinario('escritorio'));
+    // Profissional: sem cota diária de cartório (Escritório e Comercial têm eixo próprio, acima).
+    $caps = EscadaPlanos::caps(usuarioExtraordinario('profissional'));
     expect($caps['escada_ordinarias'] ?? false)->toBeTrue()
         ->and((int) ($caps['consultas_inclusas_mes'] ?? 0))->toBeGreaterThan(0);
 
@@ -144,6 +150,10 @@ test('Escritório e Integrador têm exatamente a mesma taxa', function () {
  */
 test('a conta do José não tem mais preço negociado', function () {
     (new SubscriptionPlanSeeder)->run();
+    // O `TestCase` zera os mapas por conta; aqui vale a config de produção, lida do arquivo.
+    $producao = (require base_path('config/planos.php'))['onr'];
+    config()->set('planos.onr.taxas_por_conta', $producao['taxas_por_conta']);
+    config()->set('planos.onr.cota_sem_taxa_contas', $producao['cota_sem_taxa_contas']);
     $user = usuarioExtraordinario('escritorio');
     // Query builder porque `id` não é fillable.
     \App\Models\Account::whereKey($user->accountOwner()->ownedAccount()->first()->id)->update(['id' => 86]);
@@ -156,7 +166,8 @@ test('a conta do José não tem mais preço negociado', function () {
 });
 
 test('a única promessa por conta escrita na config é a da 101', function () {
-    expect(array_keys((array) config('planos.onr.taxas_por_conta')))->toEqualCanonicalizing([101]);
+    // Lida do arquivo: o `TestCase` zera o mapa para nenhuma conta de teste herdar a promessa.
+    expect(array_keys((array) (require base_path('config/planos.php'))['onr']['taxas_por_conta']))->toEqualCanonicalizing([101]);
 });
 
 // Felipe, 25/11/2026: o Gratuito paga pela API o mesmo da tela (antes, a tabela `api.onr_taxas`).

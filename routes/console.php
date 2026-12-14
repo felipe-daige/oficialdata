@@ -3,6 +3,13 @@
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 
+// Instalação independente da Ficha do Imóvel: só a agenda dela, nada do que vem abaixo.
+if (config('app.papel') === 'ficha') {
+    require __DIR__.'/console_ficha.php';
+
+    return;
+}
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
@@ -34,6 +41,8 @@ Schedule::command('vigilancia:orientar 584 --enviar')->dailyAt('07:00')->timezon
     ->withoutOverlapping(10);
 
 Schedule::command('alertas:recalcular')->dailyAt('06:00');
+// CND estadual SP pelo SIDEB próprio (09/12/2026): atendente fora do ar ou travado avisa o admin. Só lê o estado.
+Schedule::command('sefaz-sp:vigiar')->hourlyAt(7)->between('07:00', '21:00')->timezone('America/Sao_Paulo')->withoutOverlapping(10);
 // Ledger opt-in: somente intenções individuais já vencidas; não consulta origem.
 Schedule::command('processos:despachar-avisos')->everyMinute()->withoutOverlapping(2);
 Schedule::command('ficha:conferir-pedidos')->everyMinute()->withoutOverlapping(5);
@@ -73,7 +82,6 @@ Schedule::command('provedores:fechar-pos-pago')->dailyAt('09:10')->timezone('Ame
 // semana passada na segunda às 8h05, comparada com a anterior. Ver `ResumoOperacao`.
 Schedule::command('resumo:operacao diario --enviar')->dailyAt('08:00')->timezone('America/Sao_Paulo')->withoutOverlapping();
 Schedule::command('resumo:operacao semanal --enviar')->weeklyOn(1, '08:05')->timezone('America/Sao_Paulo')->withoutOverlapping();
-Schedule::command('importacao:expirar-travadas')->everyMinute();
 // 🔴 `withoutOverlapping()` SEM argumento trava por 1440 min. A trava mora no banco (cache
 // driver `database`) e o processo que morre — worker reciclado, container reiniciado, OOM — a
 // deixa para trás: o comando some do agendador por 24 h e ninguém é avisado. Aconteceu em
@@ -97,10 +105,19 @@ Schedule::command('integracoes:sincronizar')->everyFiveMinutes()->withoutOverlap
 Schedule::command('certidoes:verificar-pedidos')->everyThirtySeconds()->withoutOverlapping(10);
 // Cadeia dominial (BETA): pedido R$ 0, orçamento do cartório, prazo e quitação reagendada. Inerte com o portão fechado.
 Schedule::command('onr:conferir-orcamentos')->everyFifteenMinutes()->withoutOverlapping(10);
+// Pedido de cartório pago esperando crédito nosso no ONR: retoma, devolve no prazo e avisa o admin (EsperaCaixaOnr).
+Schedule::command('onr:retomar-espera-caixa')->everyFiveMinutes()->withoutOverlapping(10);
 // Pesquisa qualificada: retoma envio em dúvida, devolve envio que não começou. Roda com o portão fechado também.
 Schedule::command('onr:conferir-qualificadas')->everyTwoMinutes()->withoutOverlapping(10);
+// Certidões por tipo: mesma rede de segurança (envio em dúvida, envio que não começou, cotação sem resposta).
+Schedule::command('onr:conferir-certidoes-tipo')->everyTwoMinutes()->withoutOverlapping(10);
+Schedule::command('onr:conferir-nacionais')->everyFiveMinutes()->withoutOverlapping(15);
+Schedule::command('onr:conferir-monitores')->everyFiveMinutes()->withoutOverlapping(30);
+Schedule::command('onr:conferir-eprotocolos')->everyFiveMinutes()->withoutOverlapping(30);
 Schedule::command('relatorios:reconciliar-cartorio')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:compensar-cobertura')->everyFiveMinutes()->withoutOverlapping(10);
+// Vigia até a escritura: rodadas semanais, véspera e relatório final (o job faz; isto só acorda).
+Schedule::command('relatorios:vigiar')->hourly()->withoutOverlapping(30);
 Schedule::command('relatorios:retencao --registrar --excluir-vencidos')->dailyAt('03:30')->timezone('America/Sao_Paulo')->withoutOverlapping(30);
 
 // Reteste das consultas penduradas por indisponibilidade da origem (docs/plataforma/camada-consultas/saude-fontes.md).
@@ -374,6 +391,8 @@ Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->without
 // API é parar em silêncio: o cliente faz polling num protocolo que ninguém processa. Avisa admin por
 // e-mail + Telegram quando um job passa de `api.sonda.idade_maxima_minutos` esperando; 1 aviso/hora.
 Schedule::command('api:sonda-fila')->everyFiveMinutes()->withoutOverlapping();
+// Cota diária (08/12/2026): fim do dia de São Paulo, quando o uso do dia já está fechado. Só avisa.
+Schedule::command('planos:vigiar-cota-diaria')->dailyAt('23:50')->timezone('America/Sao_Paulo')->withoutOverlapping();
 // Vigia do gasto do assistente (tetos por faixa, dia comercial em SP): acusa conta acima do teto.
 Schedule::command('assistente:vigiar-gasto')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('pdpj:vigiar-recusa')->everyFifteenMinutes()->withoutOverlapping(5);

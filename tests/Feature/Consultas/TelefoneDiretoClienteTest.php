@@ -129,7 +129,8 @@ it('API e consultas combinadas conservam contrato existente sem cadastro automat
 it('fechamento preserva marcador, settle estorno e somente depois associa titular', function () {
     \Illuminate\Support\Facades\Bus::fake();
     \Illuminate\Support\Facades\Notification::fake();
-    $r = telefoneDiretoResultado();
+    // Lote ainda aberto: fechar um lote já `concluido` não estorna de novo (guarda de estorno duplo).
+    $r = telefoneDiretoResultado([], ['status' => ConsultaLote::STATUS_PROCESSANDO]);
     $original = $r->cliente_id;
     \Illuminate\Support\Facades\Cache::put('consulta_estorno:'.$r->consulta_lote_id.':cliente:'.$original, 0.5);
     $webhook = Mockery::mock(\App\Services\Api\WebhookApiService::class);

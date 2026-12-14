@@ -1310,6 +1310,15 @@ class CertidaoPedidoService
         return true;
     }
 
+    /**
+     * Pedido que nunca chegou ao cartório (esperou crédito nosso no ONR e não saiu): falha com estorno e
+     * card terminal, pelo mesmo caminho de qualquer falha. Idempotente: o estorno confere o anterior.
+     */
+    public function devolverSemAto(CertidaoPedido $pedido, string $erro): void
+    {
+        $this->falhar($pedido, $erro);
+    }
+
     private function falhar(CertidaoPedido $pedido, string $erro): void
     {
         $pedido->update([
@@ -1414,6 +1423,13 @@ class CertidaoPedidoService
         // inofensivo. Fica ANTES do corte por `$valor <= 0` logo abaixo, que é exatamente o caso
         // que a cota cobre.
         $this->liberarCotaDaFranquia($pedido);
+
+        // Lote a R$ 0 (relatório e documento de parceiro isento, `precosVenda` zerado): a célula não
+        // cobrou nada, e o `preco.total` guardado é o do cartório. Creditá-lo seria dinheiro que ninguém
+        // pagou; quem devolve é o pedido de cima (o relatório, ou o parceiro ao cliente dele).
+        if (in_array(ConsultaLote::whereKey($pedido->consulta_lote_id)->value('origem'), [ConsultaLote::ORIGEM_RELATORIO, ConsultaLote::ORIGEM_PARCEIRO], true)) {
+            return;
+        }
 
         // Repasse de cartório (matrícula/certidão de inteiro teor) congela o preço REAL cobrado em
         // `alvo_contexto.preco.total` — emolumento do cartório específico + margem do TIER de quem
@@ -1726,39 +1742,30 @@ class CertidaoPedidoService
 
     /**
      * Contexto de negócio pro aviso: razão social, se o alvo é Cliente ou Participante (e, sendo
-     * participante, de qual cliente é contraparte) e a movimentação (12m + total) com ele — das
-     * fontes canônicas (MovimentoClienteUnificadoQuery / ParticipanteMovimentacaoService). Tudo
-     * best-effort: qualquer falha devolve o que montou (o aviso nunca depende disto).
+     * participante, de qual cliente é contraparte). A movimentação em notas saiu com a área fiscal
+     * (10/12/2026). Tudo best-effort: qualquer falha devolve o que montou (o aviso nunca depende disto).
      *
      * @return array<string,mixed>
      */
     private function contextoDoAlvo(CertidaoPedido $pedido): array
     {
         try {
-            $desde12m = now()->subMonths(12)->format('Y-m-d');
-
             if ($pedido->alvo_tipo === 'cliente' && $pedido->cliente) {
                 $c = $pedido->cliente;
-                $id = (int) $c->id;
 
                 return [
                     'razao_social' => $c->razao_social ?: $c->nome,
                     'tipo_label' => 'Cliente',
-                    'mov_12m' => \App\Services\Clientes\MovimentoClienteUnificadoQuery::totalCliente($pedido->user_id, $id, $desde12m),
-                    'mov_total' => \App\Services\Clientes\MovimentoClienteUnificadoQuery::totalCliente($pedido->user_id, $id),
                 ];
             }
 
             if ($pedido->alvo_tipo === 'participante' && $pedido->participante) {
                 $p = $pedido->participante;
                 $dono = $p->cliente?->razao_social ?: $p->cliente?->nome;
-                $svc = app(\App\Services\Participantes\ParticipanteMovimentacaoService::class);
 
                 return [
                     'razao_social' => $p->razao_social ?: $p->nome_fantasia,
                     'tipo_label' => $dono ? 'Participante · contraparte de '.$dono : 'Participante',
-                    'mov_12m' => $svc->totalEmJanela($p, $desde12m),
-                    'mov_total' => $svc->totalEmJanela($p),
                 ];
             }
         } catch (\Throwable $e) {

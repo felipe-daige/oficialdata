@@ -178,7 +178,6 @@
                         {{-- Uso --}}
                         <td class="admin-user-card__usage px-3 py-2.5 text-right text-sm text-gray-600" data-label="Uso">
                             <span class="block">{{ $fmtN($u->qtd_consultas) }} <span class="text-gray-500">consultas</span></span>
-                            <span class="block text-sm text-gray-500">{{ $fmtN($u->qtd_importacoes) }} importações</span>
                         </td>
                         {{-- Ações --}}
                         <td class="admin-user-card__actions px-3 py-2.5 text-right" data-label="Ações">

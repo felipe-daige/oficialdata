@@ -87,11 +87,60 @@ it('PDF sem prazo registrado não inventa data', function () {
     Storage::disk('local')->put('arquivos/1/a.pdf', '%PDF');
     $p = retencaoPedido(FichaPedido::PRONTO, now());
     retencaoRelatorio($p, 'arquivos/1/a.pdf', null);
-    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk()->assertSee('Baixar o PDF')->assertDontSee('até');
+    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk()->assertSee('Baixar o PDF')->assertDontSee('Disponível até');
 });
 
 it('o e-mail de pronto avisa o prazo', function () {
     $p = retencaoPedido(FichaPedido::PRONTO, now());
 
     expect((new RelatorioFichaProntoNotification($p))->toMail($p->user)->viewData['texto'])->toContain('6 meses')->not->toContain('—');
+});
+
+it('na certidão por tipo apaga os campos, que podem ter CPF e nome de terceiros, e guarda o cartório', function () {
+    $p = retencaoPedido(FichaPedido::PRONTO, now()->subMonths(7), ['produto' => 'documento-certidao-propriedade',
+        'dados' => ['tipo' => 'documento', 'documento' => 'certidao-propriedade', 'certidao' => ['chave' => 'registradores_certidao_propriedade', 'uf' => 'SP',
+            'municipio' => 'São Paulo', 'cartorio' => 1, 'pedido_por' => '6', 'campos' => ['tipo_pessoa' => 'PF', 'nome' => 'MARIA', 'documento' => '11144477735']]]]);
+
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+
+    $d = $p->fresh()->dados;
+    expect($d['certidao'])->not->toHaveKey('campos')->and($d['certidao']['cartorio'])->toBe(1)->and($d['certidao']['chave'])->toBe('registradores_certidao_propriedade');
+});
+
+it('retenção apaga pessoa e fiador depois de 6 meses', function () {
+    $p = retencaoPedido(FichaPedido::PRONTO, now()->subMonths(7));
+    $p->update(['produto' => 'posso-alugar', 'dados' => ['tipo' => 'locacao', 'uf' => 'MS', 'aluguel' => 2500.0, 'aceite' => true,
+        'pessoa' => ['documento' => '52998224725', 'nome' => 'PEDRO INQUILINO', 'finalidade' => 'locação'],
+        'fiador' => ['documento' => '11144477735', 'nome' => 'JOAO FIADOR', 'nascimento' => '1970-01-01', 'imovel' => ['matricula' => '555', 'uf' => 'MS']],
+        'motor' => ['resultado' => ['semaforo' => 'amarelo', 'gatilhos' => [['texto' => 'PEDRO INQUILINO: 1 protesto']],
+            'fiador' => ['cor' => 'verde', 'gatilhos' => [['texto' => 'JOAO FIADOR também é dono']]]]]]]);
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful()->expectsOutputToContain('1 pedido');
+
+    $cru = (string) json_encode($p->fresh()->getAttributes());
+    expect($cru)->not->toContain('52998224725')->not->toContain('PEDRO')->not->toContain('11144477735')->not->toContain('JOAO')->not->toContain('1970')
+        ->and($p->fresh()->dados['uf'])->toBe('MS')->and($p->fresh()->dados['motor']['resultado']['semaforo'])->toBe('amarelo')
+        ->and($p->fresh()->dados['motor']['resultado']['fiador']['cor'])->toBe('verde');
+});
+
+it('na certidão de IPTU apaga o dono do imóvel e guarda a inscrição e a cidade', function () {
+    $p = retencaoPedido(FichaPedido::PRONTO, now()->subMonths(7));
+    $p->update(['produto' => 'documento-certidao-iptu', 'dados' => ['tipo' => 'documento', 'documento' => 'certidao-iptu',
+        'iptu' => ['prefeitura' => 'es:vila-velha', 'inscricao' => '01.02', 'municipio' => 'Vila Velha', 'uf' => 'ES'],
+        'proprietario' => ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA']]]);
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+
+    $p->refresh();
+    expect((string) json_encode($p->getAttributes()))->not->toContain('11144477735')->not->toContain('MARIA')
+        ->and($p->dados['iptu']['inscricao'])->toBe('01.02')->and($p->descricao())->toBe('IPTU, inscrição 01.02, Vila Velha, ES');
+});
+
+it('no kit da escritura apaga os vendedores e a lista de documentos, que cita os nomes', function () {
+    $p = retencaoPedido(FichaPedido::PRONTO, now()->subMonthsNoOverflow(7), ['produto' => 'kit-da-escritura']);
+    $p->update(['dados' => array_merge((array) $p->dados, ['modo' => 'escritura', 'motor' => ['etapa' => 'montagem', 'resultado' => ['paginas' => 9,
+        'documentos' => [['chave' => 'cndt', 'documento' => 'Certidão trabalhista (CNDT)', 'pessoa' => 'MARIA DA SILVA', 'emitida' => true]]]]])]);
+
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful()->expectsOutputToContain('1 pedido');
+    $p->refresh();
+    expect((string) json_encode($p->getAttributes()))->not->toContain('MARIA')
+        ->and($p->dados['motor']['resultado']['paginas'])->toBe(9);
 });

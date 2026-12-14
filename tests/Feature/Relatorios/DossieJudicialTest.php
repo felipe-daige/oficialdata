@@ -365,8 +365,13 @@ test('fonte que nao e certidao judicial nunca entra no dossie', function () {
         'certidao_tjsp_civel', 'certidao_florestal_mg', 'certidao_obito']]);
 
     // A asserção só vale se as chaves ESTIVEREM vendíveis: senão passaria por ausência no catálogo.
+    // A florestal precisa do valor da DAE (env de produção) para ficar vendível; ela basta como
+    // prova. O óbito depende do CRC habilitado e da tabela de emolumentos, fora do `app-test`, e
+    // segue só nas asserções negativas.
+    config(['advocacia.florestal_mg.dae_ufemg' => 1, 'advocacia.florestal_mg.ufemg_valor' => 5.0]);
+    $this->actingAs($this->admin);
     $disponiveis = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->chavesDisponiveis('PF', $this->admin->id);
-    expect($disponiveis)->toContain('certidao_florestal_mg')->toContain('certidao_obito');
+    expect($disponiveis)->toContain('certidao_florestal_mg');
 
     $chaves = collect(app(DossieJudicial::class)->catalogo('PF', $this->admin->id))->pluck('chave');
     expect($chaves)->not->toContain('certidao_florestal_mg')->not->toContain('certidao_obito')->not->toContain('certidao_tcu');

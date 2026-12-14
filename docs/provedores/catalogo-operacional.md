@@ -23,6 +23,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `anvisa_empresa` | [anvisa](anvisa/catalogo-operacional.md) | `infosimples` | PJ |
 | `bcb_valores_receber` | [banco-central](banco-central/catalogo-operacional.md) | `bcb_svr` | PF, PJ |
 | `pm_sp_licenca_bombeiros` | [bombeiros-sp](bombeiros-sp/catalogo-operacional.md) | `bombeiros_sp` | PJ |
+| `avcb_imovel` | [bombeiros-sp](bombeiros-sp/catalogo-operacional.md) | `bombeiros_sp` | PF, PJ |
 | `cade_processos` | [cade](cade/catalogo-operacional.md) | `infosimples` | fora da vitrine |
 | `crf_fgts` | [caixa](caixa/catalogo-operacional.md) | `rpa_crf_fgts` | PF, PJ |
 | `carf_processo` | [carf](carf/catalogo-operacional.md) | `infosimples` | PF, PJ |
@@ -117,6 +118,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `cnd_municipal` | [prefeituras](prefeituras/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `cnd_municipal_direta` | [prefeituras](prefeituras/catalogo-operacional.md) | `webcidadao` | fora da vitrine |
 | `cnd_imovel_municipal` | [prefeituras](prefeituras/catalogo-operacional.md) | `prefeitura_imovel` | vitrine (Registro de imóveis) |
+| `situacao_fiscal_imovel` | [prefeituras](prefeituras/prescon.md) | `prefeitura_situacao` (`prescon`) | vitrine (Registro de imóveis), PF e PJ |
 | `cadastro` | [receita-federal](receita-federal/catalogo-operacional.md) | `minhareceita` | PJ |
 | `cadastro_pf` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF |
 | `cafir_imovel` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF, PJ |
@@ -195,7 +197,9 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `certidao_tjdft_falencia` | [tjdft](tjdft/catalogo-operacional.md) | `tjdft_certidoes` | PJ |
 | `tjdft_pje_primeiro_grau` | [tjdft](tjdft/catalogo-operacional.md) | `pje_consulta_publica` | PF, PJ |
 | `tjdft_pje_segundo_grau` | [tjdft](tjdft/catalogo-operacional.md) | `pje_consulta_publica` | PF, PJ |
-| `tjgo_projudi_processos` | [tjgo](tjgo/catalogo-operacional.md) | `projudi_tjgo` | PF, PJ |
+| `tjgo_projudi_processos` | [tjgo](tjgo/catalogo-operacional.md) | `projudi_tjgo` | PF, PJ (motor interno, fora da vitrine) |
+| `tjgo_projudi_processos_primeiro_grau` | [tjgo](tjgo/catalogo-operacional.md) | `projudi_tjgo` | PF, PJ |
+| `tjgo_projudi_processos_segundo_grau` | [tjgo](tjgo/catalogo-operacional.md) | `projudi_tjgo` | PF, PJ |
 | `certidao_tjmg_civel` | [tjmg](tjmg/catalogo-operacional.md) | `rpa_tjmg` | PF, PJ |
 | `certidao_tjmg_criminal` | [tjmg](tjmg/catalogo-operacional.md) | `rpa_tjmg` | PF, PJ |
 | `tjmg_eproc_primeiro_grau` | [tjmg](tjmg/catalogo-operacional.md) | `eproc` | PF, PJ |
@@ -218,7 +222,9 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `certidao_tjmt_criminal_2g` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_sec` | PF |
 | `certidao_tjmt_eleitoral_1g` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_sec` | PF |
 | `certidao_tjmt_eleitoral_2g` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_sec` | PF |
-| `tjmt_processos` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_consulta` | PF, PJ |
+| `tjmt_processos` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_consulta` | PF, PJ (motor interno, fora da vitrine) |
+| `tjmt_processos_primeiro_grau` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_consulta` | PF, PJ |
+| `tjmt_processos_segundo_grau` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_consulta` | PF, PJ |
 | `tjpr_projudi_primeiro_grau` | [tjpr](tjpr/catalogo-operacional.md) | `projudi` | PF, PJ |
 | `tjpr_projudi_segundo_grau` | [tjpr](tjpr/catalogo-operacional.md) | `projudi` | PF, PJ |
 | `tjpr_eproc_primeiro_grau` | [tjpr](tjpr/catalogo-operacional.md) | `eproc` | PF e PJ |
@@ -268,7 +274,9 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `certidao_tjsp_falencias_direta` | [tjsp](tjsp/catalogo-operacional.md) | `saj_certidoes` | fora da vitrine |
 | `certidao_tjsp_inventarios` | [tjsp](tjsp/catalogo-operacional.md) | `infosimples` | PF |
 | `certidao_tjsp_inventarios_direta` | [tjsp](tjsp/catalogo-operacional.md) | `saj_certidoes` | fora da vitrine |
-| `tjsp_eproc_distribuicao` | [tjsp](tjsp/catalogo-operacional.md) | `eproc_distribuicao` | PF, PJ |
+| `tjsp_eproc_distribuicao` | [tjsp](tjsp/catalogo-operacional.md) | `eproc_distribuicao` | fora da liberação (02/12/2026) |
+| `tjsp_eproc_distribuicao_primeiro_grau` | [tjsp](tjsp/catalogo-operacional.md) | `eproc_distribuicao` | PF, PJ |
+| `tjsp_eproc_distribuicao_segundo_grau` | [tjsp](tjsp/catalogo-operacional.md) | `eproc_distribuicao` | PF, PJ |
 | `tjsp_eproc_primeiro_grau` | [tjsp](tjsp/catalogo-operacional.md) | `tjsp_eproc` | PF, PJ |
 | `tjsp_eproc_segundo_grau` | [tjsp](tjsp/catalogo-operacional.md) | `tjsp_eproc` | PF, PJ |
 | `tjsp_esaj_primeiro_grau` | [tjsp](tjsp/catalogo-operacional.md) | `esaj` | PF, PJ |
@@ -287,7 +295,8 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `certidao_tjto_civel_2g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF, PJ |
 | `certidao_tjto_criminal_2g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF, PJ |
 | `certidao_tjto_geral_2g` | [tjto](tjto/catalogo-operacional.md) | `tjto_certidoes` | PF, PJ |
-| `trf1_pje_processos` | [trf1](trf1/catalogo-operacional.md) | `trf1_pje` | PF, PJ |
+| `trf1_pje_primeiro_grau` | [trf1](trf1/catalogo-operacional.md) | `trf1_pje` | PF, PJ |
+| `trf1_pje_segundo_grau` | [trf1](trf1/catalogo-operacional.md) | `trf1_pje` | PF, PJ |
 | `trf2_processos` | [trf2](trf2/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_trf3` | [trf3](trf3/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_trf3_criminal` | [trf3](trf3/catalogo-operacional.md) | `rpa_trf3` | PF, PJ |

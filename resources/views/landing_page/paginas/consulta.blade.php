@@ -466,7 +466,7 @@
                 @endif
 
                 {{-- Canal LGPD do titular: a página é indexável, então o nome do sócio pessoa física
-                     aparece no buscador. O corte só acontece depois que o operador aceita o pedido. --}}
+                     aparece no buscador. O corte é na hora, ao enviar o pedido (11/12/2026). --}}
                 <p style="margin-top:.9rem;font-size:.875rem;color:#6b7280;">
                     @if(($dados['socios_ocultos'] ?? 0) > 0)
                         {{ $dados['socios_ocultos'] }} {{ $dados['socios_ocultos'] === 1 ? 'sócio oculto' : 'sócios ocultos' }} a pedido do titular (LGPD).

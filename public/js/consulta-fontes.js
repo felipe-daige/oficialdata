@@ -313,7 +313,8 @@
         // município a cada F5 era o custo; o cartório vai por ORDINAL e errar ali custa emolumento.
         var CAMPOS_RASCUNHO = ['imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf',
             'municipio', 'uf', 'comarca', 'municipio_sede', 'uf_sede', 'nire', 'cno', 'car', 'cib',
-            'nirf', 'codigo_imovel', 'sql', 'parcela_codigo', 'imovel_prefeitura', 'inscricao_imobiliaria'];
+            'nirf', 'codigo_imovel', 'sql', 'parcela_codigo', 'imovel_prefeitura', 'inscricao_imobiliaria',
+            'imovel_logradouro', 'imovel_numero', 'imovel_cidade'];
         var RASCUNHO_DADOS_TTL = 24 * 60 * 60 * 1000;
 
         function guardarDadosDoPiloto() {
@@ -3392,7 +3393,7 @@
             }
             if (barraInfo) {
                 var valor = document.createElement('strong');
-                valor.textContent = (confirmado || viaPix) ? 'Total ' + brl(cotacaoPiloto.total)
+                valor.textContent = (confirmado || viaPix || cotacaoPiloto.semSaldo) ? 'Total ' + brl(cotacaoPiloto.total)
                     : (cotacaoPiloto.estado === 'pendente' ? 'Conferindo valor…' : 'Valor ainda não confirmado');
                 var apoio = document.createElement('span');
                 apoio.textContent = contagem + (contagem === 1 ? ' fonte' : ' fontes') + ' · '
@@ -3747,6 +3748,8 @@
                     cotacaoPiloto = {
                         estado: !valorValido ? 'erro' : (data.saldo_suficiente && !data.preco_estimado ? 'confirmada' : 'bloqueada'),
                         total: valorValido ? Number(data.custo_total_reais) : null,
+                        // Sem saldo o total aparece assim mesmo (Luan, 08/12/2026): conferir não cobra.
+                        semSaldo: valorValido && !data.saldo_suficiente && !data.preco_estimado,
                         // Para a confirmação: saldo e quantos alvos cada fonte atende de fato.
                         saldo: data.saldo_disponivel_reais != null ? Number(data.saldo_disponivel_reais) : null,
                         fontesResumo: data.fontes_resumo || [],
@@ -3755,7 +3758,8 @@
                         mensagem: !valorValido ? 'Não foi possível confirmar o valor. Tente novamente.'
                             : (!data.saldo_suficiente && data.pix_primeira_consulta_reais != null
                                 ? mensagemPixPrimeiraConsulta(Number(data.pix_primeira_consulta_reais), Number(data.custo_total_reais), Number(data.saldo_disponivel_reais || 0))
-                            : !data.saldo_suficiente ? 'Saldo insuficiente. Adicione saldo antes de consultar.'
+                            : !data.saldo_suficiente ? 'Faltam ' + brl(Math.max(0, Number(data.custo_total_reais) - Math.max(0, Number(data.saldo_disponivel_reais) || 0)))
+                                + ' de saldo. Adicione saldo para consultar.'
                                 : (data.preco_estimado ? 'Complete os dados para confirmar o valor da consulta.' : ''))
                     };
                     atualizarAcaoPiloto();

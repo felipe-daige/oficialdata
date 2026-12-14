@@ -15,7 +15,8 @@ sozinha não determina venda.
 
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
-| [trf1_pje_processos](../../../app/Services/Consultas/Fontes/Advocacia/Trf1PjeProcessosFonte.php) | `trf1_pje` | Próprio (PJe 1.x, HTTP, sem captcha) | sim | sim / sim (Consulta Processual) | — |
+| [trf1_pje_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/Trf1PjePrimeiroGrauFonte.php) | `trf1_pje` | Próprio (PJe 1.x, HTTP, sem captcha) | sim | sim / sim (Consulta Processual) | — |
+| [trf1_pje_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/Trf1PjeSegundoGrauFonte.php) | `trf1_pje` | Próprio (PJe 1.x, HTTP, sem captcha) | sim | sim / sim (Consulta Processual) | — |
 
 ## Evidência e regras compartilhadas
 

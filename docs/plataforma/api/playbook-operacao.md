@@ -106,7 +106,7 @@ Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
 | "O cartório recusou: …" | Recusa do ONR provada sem ato (formulário de volta + saldo intacto) | Motivo é real (matrícula inexistente, município etc.) |
 | Polling eterno em `202` | Fila `api` parada ou cartório lento | `docker top oficialdata-worker-api-1`; `api:sonda-fila`; matrícula leva ~3 min |
 | `402` | Saldo do cliente | Recarga; nada foi cobrado |
-| `429` | 60 req/min por token, 120 por conta, 5 em andamento por conta, 15 no total | Respeitar `Retry-After`; seguir `intervalo_consulta_segundos` do último 202 (ONR: 10 s) |
+| `429` | 60 req/min por token, 120 por conta | Respeitar `Retry-After`; seguir `intervalo_consulta_segundos` do último 202 (ONR: 10 s). Acima de 5 em andamento por conta ou 15 no total não há `429` desde 07/12/2026: a consulta é aceita e espera a vez |
 
 ## 4. Dinheiro — as invariantes da conciliação
 

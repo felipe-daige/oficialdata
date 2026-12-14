@@ -77,6 +77,14 @@ return [
     'api_url' => env('API_URL', ''),
 
     /*
+    | O que esta instalação é: `oficialdata` (padrão) ou `ficha` (a Ficha do Imóvel com banco, fila e
+    | agenda próprios, que só fala com a OficialData pela API). docs/produtos/ficha-do-imovel.md.
+    */
+    'papel' => env('APP_PAPEL', 'oficialdata'),
+    // No papel `ficha`: a API da OficialData que faz os relatórios e o token da conta parceira.
+    'ficha_motor' => ['url' => env('OFICIALDATA_API_URL', 'https://oficialdata.com.br'), 'token' => env('OFICIALDATA_API_TOKEN', '')],
+
+    /*
     | Ficha do Imóvel: marca própria de imóveis no mesmo app (docs/produtos/ficha-do-imovel.md).
     | Vazio = desligada: nenhuma rota da Ficha existe e o RestringeHostFicha fica inerte.
     | FICHA_INDEXAR liga o index dos buscadores só no lançamento.
@@ -84,10 +92,18 @@ return [
     'ficha_url' => env('FICHA_URL', ''),
     // Venda separada da vitrine: liga o site sem abrir a compra (docs/produtos/ficha-do-imovel.md).
     'ficha_compra' => (bool) env('FICHA_COMPRA', false),
+    // Posso alugar? (R4 com fiador pela API): `admin` = só o admin logado na Ficha vê e pede; `todos` abre a vitrine.
+    'ficha_posso_alugar' => env('FICHA_POSSO_ALUGAR', 'admin'),
+    // Kit da escritura (modo escritura do R2 pela API): mesmo portão; `admin` até o 1º pedido pago do Felipe.
+    'ficha_kit_escritura' => env('FICHA_KIT_ESCRITURA', 'admin'),
+    // Vigia até a escritura (modo vigia do R2 pela API): mesmo portão; `admin` até o 1º pedido pago do Felipe.
+    'ficha_vigia' => env('FICHA_VIGIA', 'admin'),
     // Freios contra robô no formulário público da Ficha (pedidos com Pix por dia, cotações por minuto).
     'ficha_teto_pedidos_dia' => (int) env('FICHA_TETO_PEDIDOS_DIA', 50),
     'ficha_teto_cotacoes_minuto' => (int) env('FICHA_TETO_COTACOES_MINUTO', 60),
     'ficha_indexar' => (bool) env('FICHA_INDEXAR', false),
+    // "Continuar com Google" nas telas de conta: ID do cliente OAuth (Web) do Google Cloud. Vazio = sem botão.
+    'ficha_google_client_id' => env('FICHA_GOOGLE_CLIENT_ID', ''),
 
     /*
     |--------------------------------------------------------------------------

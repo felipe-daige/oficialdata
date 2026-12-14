@@ -68,6 +68,14 @@ class ProcessarConsultaJob implements ShouldQueue
 
     public int $posicaoFila = 0;
 
+    /**
+     * API acima do teto da conta (`api.em_voo`, 07/12/2026): o lote foi aceito NA ESPERA e só roda
+     * quando a conta tiver vez (`VagaApiConta::tomar`). Fora do construtor pelo mesmo motivo acima.
+     */
+    public bool $esperaVagaApi = false;
+
+    public int $posicaoEsperaApi = 0;
+
     public function __construct(
         public int $loteId,
         public string $alvoTipo,   // 'participante' | 'cliente'
@@ -150,6 +158,12 @@ class ProcessarConsultaJob implements ShouldQueue
             return $this->filaSigefAte;
         }
 
+        // Quem espera a vez da conta na API: cada volta à fila não é tentativa; o prazo é a janela do
+        // lote, que cresce com a posição (`DesfechoLoteResolver::janelaMinutosDe`).
+        if ($this->esperaVagaApi) {
+            return now()->addMinutes(\App\Services\Consultas\DesfechoLoteResolver::janelaEsperaApi($this->posicaoEsperaApi))->toImmutable();
+        }
+
         // Fatia da busca nacional: cada reentrega barrada pela trava conta uma tentativa, e estourar as
         // três falhava a fatia e CANCELAVA o resto da busca com a execução original viva (lote 1170).
         // O limite vira a janela da busca; exceção de verdade segue com teto em `maxExceptions`. Lido
@@ -158,6 +172,12 @@ class ProcessarConsultaJob implements ShouldQueue
             // Quem espera a vez ganha uma janela por busca na frente: o prazo é contado na fila.
             ? now()->addMinutes(max(1, (int) config('api.busca_nacional.janela_lote_minutos', 90)) * ($this->posicaoFila + 1))->toImmutable()
             : null;
+    }
+
+    /** Lote da API na espera e a conta ainda sem vez? Quem toma a vaga a marca (`VagaApiConta::tomar`). */
+    private function aguardaVagaApi(): bool
+    {
+        return $this->esperaVagaApi && ! app(\App\Services\Api\VagaApiConta::class)->tomar($this->loteId);
     }
 
     /** A busca anterior da mesma conta ainda está aberta? Lote apagado ou fechado libera a vez. */
@@ -231,7 +251,7 @@ class ProcessarConsultaJob implements ShouldQueue
         $middleware = [
             // Busca nacional esperando a anterior da conta: volta à fila sem ocupar worker. Antes da
             // trava (quem espera não está executando) e no MESMO elo, que é o `[0]` que os testes rodam.
-            fn (self $job, \Closure $next) => $job->aguardaBuscaAnterior() ? $job->release(60) : $job->semExecucaoEmDobro(function () use ($job, $next) {
+            fn (self $job, \Closure $next) => $job->aguardaBuscaAnterior() ? $job->release(60) : ($job->aguardaVagaApi() ? $job->release(\App\Services\Api\VagaApiConta::RELEASE_SEGUNDOS) : $job->semExecucaoEmDobro(function () use ($job, $next) {
                 $custo = app(\App\Services\Provedores\RegistroCustoProvedor::class);
                 $custo->contexto('consulta', $job->loteId, $job->accountIdDoLote());
 
@@ -240,7 +260,7 @@ class ProcessarConsultaJob implements ShouldQueue
                 } finally {
                     $custo->esquecerContexto();
                 }
-            }),
+            })),
         ];
 
         if ($this->usaSigefProprio()) {
@@ -2195,16 +2215,33 @@ class ProcessarConsultaJob implements ShouldQueue
             }
         }
 
+        // Nada protocolado: o dinheiro volta, então o pedido sai da fila junto. Se ele chegou à origem
+        // neste último instante, vale o estado real, e não a devolução.
+        // 🔴 Pedido só ESPERANDO A VEZ (`na_fila`) não é devolvido: a fila é o desenho, não a falha.
+        // Ele vira acompanhamento e a entrega tardia o entrega (ou devolve, vencido o prazo).
+        if ($resp->status === 'retry' && ($resp->raw['tocou_origem'] ?? false) !== true
+            && ($resp->raw['na_fila'] ?? false) !== true) {
+            $resp = $provider->desistir($resp->raw) ?? $resp;
+
+            if ($resp->status !== 'retry') {
+                return $resp;
+            }
+        }
+
         return $this->degradarParaAcompanhamento($fonte, $resp);
     }
 
     /**
-     * Teto estourado: decide entre entregar depois (pedido pago na origem) e devolver o dinheiro
-     * (nada protocolado). A diferença é `tocou_origem`, que o provider grava no `raw`.
+     * Teto estourado: decide entre entregar depois (pedido pago na origem, ou só esperando a vez
+     * na fila da conta) e devolver o dinheiro (nada protocolado e nada mais por vir). A diferença é
+     * `tocou_origem` / `na_fila`, que o provider grava no `raw`.
      */
     private function degradarParaAcompanhamento(Fonte $fonte, RespostaProvider $resp): RespostaProvider
     {
-        if (($resp->raw['tocou_origem'] ?? false) !== true) {
+        $pago = ($resp->raw['tocou_origem'] ?? false) === true;
+        $naFila = ! $pago && ($resp->raw['na_fila'] ?? false) === true;
+
+        if (! $pago && ! $naFila) {
             return $resp; // `retry` = falha estornável; ver ResultadoFonte::ehFalhaEstornavel
         }
 
@@ -2221,6 +2258,7 @@ class ProcessarConsultaJob implements ShouldQueue
             'lote' => $this->loteId,
             'protocolo' => $resp->raw['protocolo'] ?? null,
             'pedido' => $resp->raw['pedido_id'] ?? null,
+            'na_fila' => $naFila,
         ]);
 
         return new RespostaProvider(
@@ -2238,9 +2276,9 @@ class ProcessarConsultaJob implements ShouldQueue
             $resp->mensagem,
             // O emolumento JÁ saiu do nosso saldo no portal: a consulta é faturada mesmo sem o
             // resultado em mãos. Marcar `billable: false` aqui apagaria da saúde/consumo um ato
-            // que custou dinheiro de verdade.
-            billable: true,
-            price: (float) ($resp->raw['valor_orcado'] ?? 0),
+            // que custou dinheiro de verdade. Na fila, ainda não saiu nada.
+            billable: $pago,
+            price: $pago ? (float) ($resp->raw['valor_orcado'] ?? 0) : 0.0,
         );
     }
 
@@ -2316,12 +2354,12 @@ class ProcessarConsultaJob implements ShouldQueue
         // Mesma intenção de negócio conserva UUID entre entregas duplicadas do job/cache perdido.
         // O documento fica fora do UUID: mudar o alvo no mesmo pedido deve conflitar no RPA.
         if ($fonte instanceof \App\Services\Consultas\Fontes\CndEstadualApiFonte
-            || in_array($fonte->provider(), ['sefaz_ap_certidao', 'sefaz_sp_certidao', 'sefaz_pe_certidao', 'sefaz_pb_certidao', 'sefaz_am_certidao', 'sefaz_ce_certidao', 'sefaz_al_certidao', 'sefaz_sc_certidao', 'sefaz_rr_certidao', 'sefaz_se_certidao'], true)) {
+            || in_array($fonte->provider(), ['sefaz_ap_certidao', 'sefaz_sp_certidao', 'sefaz_pe_certidao', 'sefaz_pb_certidao', 'sefaz_am_certidao', 'sefaz_ce_certidao', 'sefaz_al_certidao', 'sefaz_sc_certidao', 'sefaz_rr_certidao', 'sefaz_se_certidao', 'sefaz_ro_certidao'], true)) {
             $params['pedido_id'] = (string) \Ramsey\Uuid\Uuid::uuid5(\Ramsey\Uuid\Uuid::NAMESPACE_URL,
                 "oficialdata:estadual:{$this->userId}:{$this->loteId}:{$this->alvoTipo}:{$this->alvoId}:".$fonte->provider(),
             );
         }
-        if (in_array($fonte->provider(), ['sefaz_am_certidao', 'sefaz_ce_certidao', 'sefaz_al_certidao', 'sefaz_sc_certidao', 'sefaz_rr_certidao', 'sefaz_se_certidao'], true)
+        if (in_array($fonte->provider(), ['sefaz_ro_certidao', 'sefaz_am_certidao', 'sefaz_ce_certidao', 'sefaz_al_certidao', 'sefaz_sc_certidao', 'sefaz_rr_certidao', 'sefaz_se_certidao'], true)
             || $fonte instanceof \App\Services\Consultas\Fontes\CndEstadualApiFonte && $fonte->provider() === 'sefaz_ms_pndfis') {
             $params['responsavel_api_id'] = (string) $this->userId;
         }

@@ -606,7 +606,8 @@ it('o atalho vai aos dados que faltam e depois a confirmacao, sem enviar sozinho
     expect($semCallback)->not->toContain('enviarConsulta(');
 
     // Reavaliado a cada mudança do botão (cotação nova, janela fechada).
-    expect($js)->toContain("if (recotar) recotar.hidden = cotacaoPiloto.estado !== 'erro';\n            seguirAtalho(pendencias, bloqueio);");
+    // O Pix da primeira consulta (20/11/2026) entrou entre as duas linhas; o atalho segue no fim.
+    expect($js)->toMatch("/if \\(recotar\\) recotar\\.hidden = cotacaoPiloto\\.estado !== 'erro';\\n(?:(?!\\n        \\}\\n).)*?\\n            seguirAtalho\\(pendencias, bloqueio\\);\\n        \\}/s");
 });
 
 it('redireciona o endereço antigo preservando os parâmetros', function () {
@@ -642,3 +643,14 @@ it('sem alvo válido sempre retorna para a etapa de alvos', function (string $qu
         ->get('/app/consultas?fluxo=alvos'.$query)
         ->assertRedirect('/app/consultas');
 })->with(['sem seleção' => '', 'referência inexistente' => '&alvo=cliente:999999999']);
+
+it('sem saldo, a barra do fluxo por alvo mostra o total e quanto falta, não "valor ainda não confirmado"', function () {
+    // Luan, 08/12/2026: sem saldo a tela não mostrava o preço. Conferir não cobra; o total precisa aparecer.
+    $js = file_get_contents(public_path('js/consulta-fontes.js'));
+
+    expect($js)
+        ->toContain('semSaldo: valorValido && !data.saldo_suficiente && !data.preco_estimado')
+        ->toContain("(confirmado || viaPix || cotacaoPiloto.semSaldo) ? 'Total ' + brl(cotacaoPiloto.total)")
+        ->toContain("'Faltam ' + brl(")
+        ->not->toContain("'Saldo insuficiente. Adicione saldo antes de consultar.'");
+});

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Notifications\Channels\TelegramChannel;
+use App\Services\Rpa\CanariosHttpPublicos;
 use App\Services\Rpa\JuntasSessaoVigia;
 use App\Services\Rpa\PainelSessoes;
 use App\Support\Mail\Blocos;
@@ -31,8 +32,17 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
         return ['mail', TelegramChannel::class];
     }
 
+    /** Aviso da família DataJud: todos os alvos são índices dele. */
+    private function soDataJud(): bool
+    {
+        return $this->juntas !== [] && array_filter($this->juntas, fn (string $j) => ! CanariosHttpPublicos::ehDataJud($j)) === [];
+    }
+
     private function nomes(): string
     {
+        if (count($this->juntas) > 5 && $this->soDataJud()) {
+            return 'DataJud · '.count($this->juntas).' tribunais';
+        }
         $nomes = array_map(fn (string $j) => JuntasSessaoVigia::catalogo()[$j] ?? strtoupper($j), $this->juntas);
 
         return $nomes === [] ? 'juntas' : implode(', ', $nomes);
@@ -40,6 +50,12 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
 
     private function abertura(): string
     {
+        if ($this->soDataJud() && $this->motivo === 'falha_publica') {
+            return 'A API pública do DataJud (CNJ) está sem responder há pelo menos '.intdiv(JuntasSessaoVigia::FALHA_DATAJUD_MINUTOS, 60).'h nestes tribunais. '
+                .'O 429 costuma ser fila cheia no CNJ, não bloqueio nosso. Afeta só o histórico complementar do processo, sem cobrança. '
+                .'É um aviso por queda, com lembrete diário, e outro quando todos voltarem.';
+        }
+
         return match ($this->motivo) {
             'contrato_publico' => 'Uma entrada ou camada pública respondeu fora do contrato esperado. Confira campos, schema e endpoint; isto não comprova ausência de dados nem falha da consulta completa.',
             'autenticacao_publica' => 'A origem de dados públicos recusou autenticação (401, ou 403 da API DataJud). Confira a APIKey ou mudança de acesso. Não é resultado negativo; nenhum login humano foi tentado.',

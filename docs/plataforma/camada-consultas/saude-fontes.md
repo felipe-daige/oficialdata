@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-12-06
 owner: Felipe
 tags: [plataforma, camada-consultas, saude-fontes]
 ---
@@ -565,9 +565,11 @@ entregues em qualquer ordem. Disponibilidade vem primeiro porque não toca dinhe
 - 🔴 **O INSUMO GRATUITO atravessa o breaker (2026-09-16).** Fonte de provedor gratuito **e** R$ 0
   para o cliente (`FonteRegistry::insumoGratuito()`) sai do corte de `fontesDe()`. O breaker é um
   disjuntor de DINHEIRO — não queimar chamada paga numa origem morta —, e onde não há chamada paga o
-  custo de tentar é o tempo de uma requisição. O critério é o CUSTO, não o provedor:
-  `participacao_societaria` sai do nosso dump da RFB e mesmo assim custa R$ 1,00, então continua
-  sujeita. **A PAUSA por env segue valendo para todas**: breaker é suspeita automática feita para ser
+  custo de tentar é o tempo de uma requisição. O critério é o PREÇO, não o provedor: custo da fonte
+  (`custoCreditos()`) **e** preço de venda do catálogo (`CatalogoFontesAvulsas::precoDe`, desde
+  2026-12-06) em zero. Só o custo não bastava: desde que o preço saiu da fonte para o catálogo, o
+  e-SAJ (provedor grátis, R$ 3,90 no Gratuito) dava custo 0 e atravessava o breaker vendido; o
+  canário do tribunal também não o tirava de venda. **A PAUSA por env segue valendo para todas**: breaker é suspeita automática feita para ser
   desmentida por uma chamada, pausa é um humano mandando não chamar.
 - 🔴 **Linha fechada À MÃO vale como pausa (2026-10-20).** `fora`/`manutencao` com `origem=manual`
   (`FonteSaudeService::fechadaAMao`) entra em `FonteRegistry::bloqueioHumano()` junto da pausa por

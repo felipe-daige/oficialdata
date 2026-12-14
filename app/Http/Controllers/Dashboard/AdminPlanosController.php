@@ -85,13 +85,10 @@ class AdminPlanosController extends Controller
             'ordem' => ['required', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
             // Capabilities
-            'cap_bi' => ['required', 'in:basico,completo'],
             'cap_export' => ['nullable', 'array'],
             'cap_export.*' => ['in:'.implode(',', self::EXPORT_FORMATS)],
             'cap_pdf_executivo' => ['nullable', 'boolean'],
             'cap_api_tokens' => ['nullable', 'boolean'],
-            'cap_clearance_lote' => ['nullable', 'boolean'],
-            'cap_clearance_full' => ['nullable', 'boolean'],
             'cap_score_historico' => ['nullable', 'boolean'],
             'cap_retencao_meses' => ['nullable', 'integer', 'min:1'],
             'cap_frequencia_minima_dias' => ['required', 'integer', 'min:1'],
@@ -140,12 +137,9 @@ class AdminPlanosController extends Controller
         // Preserva capabilities futuras/desconhecidas quando o formulário edita só
         // este subconjunto. Evita que uma edição comercial apague um entitlement novo.
         $capabilities = array_merge($plano->capabilities ?? [], [
-            'bi' => $dados['cap_bi'],
             'export' => $export,
             'pdf_executivo' => (bool) ($dados['cap_pdf_executivo'] ?? false),
             'api_tokens' => (bool) ($dados['cap_api_tokens'] ?? false),
-            'clearance_lote' => (bool) ($dados['cap_clearance_lote'] ?? false),
-            'clearance_full' => (bool) ($dados['cap_clearance_full'] ?? false),
             'score_historico' => (bool) ($dados['cap_score_historico'] ?? false),
             // retenção: vazio = ilimitado (null), espelha o seeder.
             'retencao_meses' => $dados['cap_retencao_meses'] ?? null,

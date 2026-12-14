@@ -116,14 +116,18 @@ it('assinante com cota sobrando orça o cartório como a venda cobra', function 
     // 2 → 2,90, que empata com o Integrador de propósito. Emolumento de MS: R$ 16,90.
     'Essencial: emolumento + R$ 6' => ['essencial', 22.90],
     'Profissional: emolumento + R$ 4' => ['profissional', 20.90],
-    'Escritório: emolumento + R$ 2,90' => ['escritorio', 19.80],
+    // Cota diária (08/12/2026): o Escritório tem 3 atos de cartório por dia sem taxa, também na API.
+    'Escritório: só o emolumento, na cota de cartório do dia' => ['escritorio', 16.90],
 ]);
 
-/** Plano do teste sem cota: o preço volta a ser emolumento + taxa fixa do canal. */
+/**
+ * Plano do teste sem cota: o preço volta a ser emolumento + taxa fixa do canal. Zera a cota do dia
+ * também (08/12/2026): é dela que sai o degrau do cartório.
+ */
 function zerarCotaOrcamento(User $owner): void
 {
     $plano = $owner->fresh()->subscription->plan;
-    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 0])]);
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 0, 'consultas_inclusas_dia' => 0, 'cartorio_inclusos_dia' => 0])]);
 }
 
 it('não devolve o documento inteiro na resposta', function () {

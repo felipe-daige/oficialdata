@@ -2,9 +2,6 @@
 
 namespace App\Services\Consultas;
 
-use App\Models\EfdNota;
-use App\Services\BiService;
-
 /**
  * Estima o regime tributário quando a RFB não publica (regime "Não informado" após o
  * cadastro e o fallback pela matriz). O valor estimado NUNCA se passa por dado oficial:
@@ -41,15 +38,11 @@ class RegimeEstimadoResolver
             return $dados;
         }
 
-        $vendas12m = $alvoTipo === 'participante'
-            ? $this->vendas12mParaUsuario($userId, $alvoId)
-            : null;
-
         [$regime, $base] = $this->estimar(
             naturezaJuridica: (string) ($dados['natureza_juridica'] ?? ''),
             cnaePrincipal: $this->cnaePrincipal($dados['cnaes'] ?? null),
             dataExclusaoSimples: $dados['data_exclusao_simples'] ?? null,
-            vendas12m: $vendas12m,
+            vendas12m: null,
         );
 
         $dados['regime_tributario'] = $regime;
@@ -111,30 +104,5 @@ class RegimeEstimadoResolver
         $principal = collect($cnaes)->firstWhere('principal', true) ?? ($cnaes[0] ?? null);
 
         return isset($principal['codigo']) ? (string) $principal['codigo'] : null;
-    }
-
-    /**
-     * Piso de faturamento do participante: o que ele VENDEU pro usuário (entradas do usuário)
-     * nos últimos 12 meses, na regra canônica de dedup do BI. Saídas ficam de fora (são
-     * compras do participante, não receita dele).
-     */
-    public function vendas12mParaUsuario(int $userId, int $participanteId): ?float
-    {
-        try {
-            $valor = EfdNota::query()
-                ->where('user_id', $userId)
-                ->where('participante_id', $participanteId)
-                ->where('tipo_operacao', 'entrada')
-                ->where('cancelada', false)
-                ->whereRaw(BiService::dedupParticipanteSql('efd_notas'))
-                ->where('data_emissao', '>=', now()->subMonths(12))
-                ->sum('valor_total');
-
-            return (float) $valor;
-        } catch (\Throwable $e) {
-            report($e);
-
-            return null; // sem EFD não derruba a estimativa — cai no default
-        }
     }
 }

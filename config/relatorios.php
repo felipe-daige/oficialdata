@@ -48,7 +48,15 @@ return [
     */
     'inquilino' => [
         'liberado_para' => env('RELATORIOS_INQUILINO_LIBERADO_PARA', 'admin'),
-        'precos' => ['PF' => 29.00, 'PJ' => 39.00, 'uf_extra' => 9.90],
+        'precos' => ['PF' => 29.00, 'PJ' => 39.00, 'uf_extra' => 9.90,
+            // Fiador (05/12/2026): R$ 39 no Gratuito, mais o emolumento cotado da matrícula do imóvel dele.
+            'fiador' => (float) env('RELATORIOS_INQUILINO_FIADOR_PRECO', 39.00)],
+        // Fiador opcional, com o imóvel conferido na matrícula. `admin` no lançamento; `todos` abre a
+        // tela, a API e o "Posso alugar?" da Ficha. Teto que o relatório espera pela matrícula dele.
+        'fiador' => [
+            'liberado_para' => env('RELATORIOS_INQUILINO_FIADOR_LIBERADO_PARA', 'admin'),
+            'timeout_documento_min' => (int) env('RELATORIOS_INQUILINO_FIADOR_TIMEOUT_MIN', 60),
+        ],
         'renda_minima_multiplo' => 3,
         'aluguel_max' => 1000000,
         'finalidade_padrao' => 'Análise cadastral e de crédito para locação de imóvel',
@@ -85,6 +93,33 @@ return [
             'vendedor_extra' => (float) env('RELATORIOS_IMOVEL_VENDEDOR_EXTRA', 29.00),
             // "Pronto para anunciar": versão leve, sem extra por dono (Felipe, 01/12/2026).
             'anunciar' => (float) env('RELATORIOS_IMOVEL_ANUNCIAR_PRECO', 59.00),
+            // Kit da escritura (Felipe, 07/12/2026): R$ 99 + cartório; vendedor extra pelo `vendedor_extra`.
+            'escritura' => (float) env('RELATORIOS_IMOVEL_ESCRITURA_PRECO', 99.00),
+            // Vigia até a escritura (Felipe, 07 e 08/12/2026): R$ 49 + R$ 19 por vendedor extra + a matrícula
+            // do início e a da véspera, só o cartório.
+            'vigia' => (float) env('RELATORIOS_IMOVEL_VIGIA_PRECO', 49.00),
+            'vigia_vendedor_extra' => (float) env('RELATORIOS_IMOVEL_VIGIA_VENDEDOR_EXTRA', 19.00),
+        ],
+        // Vigia: data da escritura de hoje + `dias_min` a hoje + `dias_max` (São Paulo); rodada a cada
+        // `intervalo_dias`, pulada se cair a menos de `folga_vespera_dias` da véspera (que já faz a final);
+        // véspera = último dia útil antes da escritura, às `hora_vespera`; rodada com fonte fora repete no
+        // dia seguinte até `repeticoes_falha` vezes.
+        'vigia' => [
+            'dias_min' => 3,
+            'dias_max' => 60,
+            'intervalo_dias' => 7,
+            'folga_vespera_dias' => 3,
+            'hora_vespera' => 7,
+            'repeticoes_falha' => 2,
+        ],
+        // Kit da escritura: o inteiro teor leva ~4 h úteis no portal. Enquanto estiver em emissão, o
+        // pedido espera até este teto antes de ir para a conferência.
+        'escritura' => [
+            'timeout_documento_horas' => (int) env('RELATORIOS_IMOVEL_ESCRITURA_TIMEOUT_HORAS', 72),
+            // Ônus no kit: desligado até existir devolução do emolumento do ônus por ato (ônus recusado
+            // sem pagar, custo pago fora do teto da compensação e conferência). Sem esta chave, o kit
+            // passaria a vender o ônus sozinho no dia em que o catálogo o liberasse.
+            'onus' => false,
         ],
         'vendedores_extra_max' => 3,
         'donos_anteriores_anos' => 5,
@@ -92,6 +127,10 @@ return [
         // Teto da espera pelo PDF da visualização (sai em minutos; o portal às vezes demora).
         'timeout_documento_min' => (int) env('RELATORIOS_IMOVEL_TIMEOUT_DOCUMENTO_MIN', 60),
         'finalidade_padrao' => 'Análise para compra de imóvel (due diligence imobiliária)',
+        // Modo `anunciar`: quem pede é o dono (ou autorizado), não um comprador.
+        'finalidade_anunciar' => 'Análise para anunciar imóvel à venda',
+        'finalidade_escritura' => 'Documentos para a escritura de compra e venda de imóvel',
+        'finalidade_vigia' => 'Acompanhamento do vendedor até a escritura de compra e venda de imóvel',
         // Certidões que a escritura e o banco pedem do vendedor e que a composição do R1 Essencial
         // só traz para PJ: estadual (dívida ativa do estado alcança a venda, CTN art. 185),
         // criminal federal e CEAT do TRT da UF do imóvel. Rodam no lote da UF do imóvel.

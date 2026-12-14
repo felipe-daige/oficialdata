@@ -59,9 +59,11 @@ it('a spec é BETA, fica no catálogo e a doc não cita Idempotency-Key', functi
 
 // Vitrine da API: taxa própria da cadeia (26/11/2026), + emolumento. Antes devolvia `null`
 // (a chave caía em `FaixaPrecoApi`, que recusa o provider do RI Digital).
-it('vitrine mostra a taxa avulsa e a do Integrador da cadeia', function () {
+it('vitrine mostra a escada de volume da cadeia', function () {
     $spec = app(CatalogoApisProprias::class)->porSlug('certidao-cadeia-dominial');
-    expect(\App\Support\Api\PrecoVitrineApi::de($spec))->toBe(['avulso' => 59.90, 'assinante' => 7.90, 'emolumento' => true]);
+    $par = \App\Support\Api\PrecoVitrineApi::de($spec);
+    expect($par['escada'])->toBe(['padrao' => 59.90, 'volume' => 29.90, 'atacado' => 11.90])
+        ->and($par['contador'])->toBe('cartorio')->and($par['emolumento'])->toBeTrue();
 });
 
 it('conta comum habilitada pede com 202 e price 0; sem escopo 403', function () {

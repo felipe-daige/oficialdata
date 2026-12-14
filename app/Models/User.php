@@ -301,27 +301,17 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     /**
-     * Visões em que a seção FISCAL nasce COLAPSADA. Imobiliária entra pelo mesmo motivo do
-     * advogado: quem intermedeia compra e venda não consome EFD/XML/Clearance/BI. Continua sendo
-     * empacotamento — colapsar não é esconder, e nenhuma rota vira gate de compra.
+     * Visões sem bloco fiscal nos presets de relatório (`RelatorioPresetRegistry`). O menu não
+     * usa mais visão desde 10/12/2026, e a área fiscal saiu em 11/12/2026.
      *
      * @var array<int,string>
      */
     public const VISOES_SEM_FISCAL = ['advogado', 'imobiliaria'];
 
     /**
-     * Visões em que a seção DIREITO nasce recolhida. Contador prioriza o fluxo fiscal; imobiliária
-     * prioriza as operações transversais de consulta. Advogado abre o bloco processual de saída.
-     * Continua sendo empacotamento, nunca permissão.
-     *
-     * @var array<int,string>
-     */
-    public const VISOES_SEM_DIREITO = ['contador', 'imobiliaria'];
-
-    /**
-     * Visão efetiva do menu. Guardada em `dashboard_prefs['visao']` (coluna jsonb
-     * que já existe — nenhuma migration nem ALTER em `users` foi necessária) e,
-     * quando ausente, derivada da persona: quem já usa o produto não vê diferença.
+     * Vertical do ator: `dashboard_prefs['visao']` quando gravada (contas antigas e o portal da
+     * API), senão a persona. O menu não depende dela desde 10/12/2026 e a troca de visão saiu em
+     * 11/12/2026; seguem usando-a alertas, score, resumo semanal, presets de relatório e o portal.
      */
     public function visaoNavegacao(): string
     {
@@ -336,39 +326,6 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         return in_array($this->persona, self::VISOES, true) ? $this->persona : 'contador';
-    }
-
-    /**
-     * A seção FISCAL nasce colapsada nesta visão? Nome antigo (`veContencioso`) descrevia o único
-     * caso que existia; com a imobiliária a pergunta passou a ser sobre o FISCAL, não sobre
-     * contencioso.
-     */
-    public function fiscalColapsado(): bool
-    {
-        return ! self::secoesAbertasPara($this->visaoNavegacao())['fiscal'];
-    }
-
-    /** A seção DIREITO nasce colapsada nesta visão? */
-    public function direitoColapsado(): bool
-    {
-        return ! self::secoesAbertasPara($this->visaoNavegacao())['direito'];
-    }
-
-    /**
-     * Quais seções da sidebar nascem ABERTAS numa visão. **Único lugar que nega os mapas
-     * `VISOES_SEM_*`** — consumido pelos dois métodos acima, pela resposta AJAX de
-     * `salvarVisao` e pelo `data-secoes` de cada chip da faixa (o JS pinta a troca na hora,
-     * sem esperar o POST voltar). Repetir essa negação em qualquer um dos três divergiria na
-     * primeira visão acrescentada.
-     *
-     * @return array<string,bool>
-     */
-    public static function secoesAbertasPara(string $visao): array
-    {
-        return [
-            'fiscal' => ! in_array($visao, self::VISOES_SEM_FISCAL, true),
-            'direito' => ! in_array($visao, self::VISOES_SEM_DIREITO, true),
-        ];
     }
 
     /*

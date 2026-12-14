@@ -85,12 +85,13 @@ it('aplica o cockpit vertical aos formulários e perfis de clientes e participan
     foreach (['/app/cliente/'.$cliente->id, '/app/participante/'.$participante->id] as $url) {
         $html = actingAs($user)->get($url)->assertOk()->getContent();
 
+        // Os perfis saíram do cockpit para o perfil executivo (`x-perfil.layout`, 18/10/2026); o
+        // cockpit ficou só nos formulários.
         expect($html)
-            ->toContain('data-cockpit-layout="stack"')
-            ->toContain('data-cockpit-identidade')
+            ->toContain('data-perfil-executivo')
+            ->toContain('data-perfil-tipo')
             ->toContain('data-perfil-manchete')
-            ->toContain('data-cockpit-profile-flow')
-            ->toContain('data-cockpit-dados')
+            ->not->toContain('data-cockpit-layout')
             ->not->toContain('perfil-grid');
     }
 });
@@ -99,8 +100,8 @@ it('mantém a mesma grade-base e a mesma ordem das colunas nas duas listagens', 
     $user = User::factory()->trialAtivo()->create();
 
     $casos = [
-        ['/app/clientes', 'clientes-list-view', ['Cliente', 'Movimentação', 'Regime', 'Consultas', 'Participantes', 'Ações']],
-        ['/app/participantes', 'participantes-list-view', ['Participante', 'Movimentação', 'Regime', 'Consultas', 'Origem', 'Ações']],
+        ['/app/clientes', 'clientes-list-view', ['Cliente', 'Contato', 'Localização', 'Consultas', 'Ações']],
+        ['/app/participantes', 'participantes-list-view', ['Participante', 'Contato', 'Localização', 'Consultas', 'Ações']],
     ];
 
     foreach ($casos as [$url, $listViewId, $esperados]) {

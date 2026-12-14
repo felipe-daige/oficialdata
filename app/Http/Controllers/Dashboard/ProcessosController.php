@@ -16,6 +16,7 @@ use App\Services\Monitoramento\ParteDoProcesso;
 use App\Services\Monitoramento\PrecoMonitoramento;
 use App\Services\Monitoramento\TribunalRouter;
 use App\Services\SaldoService;
+use App\Support\LimiteMemoria;
 use App\Support\Monitoramento\RecenciaMovimentacao;
 use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Http\Request;
@@ -1653,7 +1654,7 @@ class ProcessosController extends Controller
         $recorte = $this->recorteDoRelatorio($request);
 
         // Um lote de 40 processos com trilha cheia é o pior caso medido do dompdf neste repo.
-        ini_set('memory_limit', '1024M');
+        LimiteMemoria::garantir('1024M');
         set_time_limit(240);
 
         // Uma query para os 40, fora do `map`: por processo seriam 40 varreduras sequenciais de
@@ -2328,12 +2329,42 @@ class ProcessosController extends Controller
 
         $out = [];
         $ordem = [];
+        $disponiveis = $this->catalogo->chavesDisponiveis(userId: Auth::id());
 
-        foreach ($this->catalogo->chavesDisponiveis(userId: Auth::id()) as $chave) {
+        // Tribunal cuja combinada (os dois graus numa chamada) está na lista não entra de novo pelas
+        // consultas por grau: o modal nasce com tudo marcado e a busca rodaria as três (02/12/2026).
+        $combinadas = array_filter(
+            (array) config('advocacia.fontes_internas_busca_nacional', []),
+            fn (string $c) => isset($vendaveis[$c]) && in_array($c, $disponiveis, true),
+        );
+
+        // PDPJ de reserva: só onde nenhuma fonte própria cobre o tribunal, a mesma regra da busca nacional
+        // (`ComposicaoVarreduraJudicial`). Sem cobertura própria, a reserva inteira; com a própria em um grau
+        // só, a do grau que falta. O modal oferecia a reserva ao lado da própria, com a combinada e as duas por
+        // grau, tudo marcado: o lote 1175 (25/11/2026) pagou o TJMG próprio e três PDPJ do mesmo tribunal.
+        // 🔴 Ali a combinada NÃO era repetida: achou 2 processos que o eproc não tem. O TJMG recebe as duas
+        // (`advocacia.pdpj_ao_lado_da_propria`, regra em `PdpjProcessosFonte::cabeComoReserva`).
+        $proprios = [];
+        foreach ($disponiveis as $chave) {
+            $fonte = $vendaveis[$chave] ?? null;
+            if ($fonte !== null && ! ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte && $fonte->reserva())) {
+                foreach ($fonte->tribunaisAtendidos() as $segmento) {
+                    $proprios[$segmento] = array_merge($proprios[$segmento] ?? [], array_map('intval', $fonte->grausAtendidos()));
+                }
+            }
+        }
+
+        foreach ($disponiveis as $chave) {
             $fonte = $vendaveis[$chave] ?? null;
 
-            if ($fonte === null) {
+            if ($fonte === null || \Illuminate\Support\Str::startsWith($chave, array_map(fn (string $c) => $c.'_', $combinadas))) {
                 continue;
+            }
+
+            if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte && $fonte->reserva()) {
+                if (! $fonte->cabeComoReserva($proprios[$fonte->segmento()] ?? null)) {
+                    continue;
+                }
             }
 
             $ordem[$chave] = [

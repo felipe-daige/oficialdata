@@ -57,6 +57,10 @@ it('problema fica visível sem interação e os grupos nascem recolhidos', funct
     // Este teste isola um incidente persistido. Os gates do catálogo têm cobertura própria
     // abaixo e, no ambiente real, acrescentam fontes legitimamente em manutenção ao resumo.
     config()->set('advocacia.grupos', []);
+    // As camadas do mapa ONR entram em manutenção pelo próprio interruptor (`onr_mapa.ativo`, que
+    // nasce desligado no phpunit, e o seeder já as gravou assim); ficam fora deste incidente.
+    config()->set('onr_mapa.observacoes.onr_mapa', []);
+    IntegracaoStatus::where('chave', 'like', 'onr_mapa_%')->delete();
     IntegracaoStatus::where('chave', 'cnd_federal')
         ->update(['status' => IntegracaoStatus::STATUS_FORA, 'origem' => IntegracaoStatus::ORIGEM_AUTO]);
 
@@ -142,6 +146,8 @@ it('fonte futura do catálogo aparece na aba de desenvolvimento mesmo sem linha 
 });
 
 it('mostra previsão futura e omite previsão vazia ou vencida', function () {
+    // Relógio fixo: com datas absolutas a previsão "futura" venceu em 15/09/2026 e o teste caiu.
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-09-01 10:00:00', 'America/Sao_Paulo'));
     IntegracaoStatus::where('chave', 'anvisa_empresa')->update([
         'previsao_disponibilidade_em' => '2026-09-15',
     ]);

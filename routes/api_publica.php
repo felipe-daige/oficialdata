@@ -106,6 +106,70 @@ Route::prefix('v1')
                 ->where('protocolo', '[0-9]+')->middleware("api.escopo:{$slugCadeia}")->name('consultas.cadeia.cancelar');
         }
 
+        // Pesquisa Prévia NACIONAL (05/12/2026): orçamento na hora, pedido com a versão e acompanhamento do pedido.
+        $nacional = $catalogoRotas->porSlug(\App\Http\Controllers\Api\V1\PesquisaNacionalApiController::SLUG);
+        if ($nacional !== null && $catalogoRotas->roteavel($nacional)) {
+            $slugNac = $nacional->slug();
+            $ctrlNac = \App\Http\Controllers\Api\V1\PesquisaNacionalApiController::class;
+            Route::post("/orcamento/{$slugNac}", [$ctrlNac, 'orcar'])->middleware("api.escopo:{$slugNac}")->name("orcamento.{$slugNac}");
+            Route::post("/consultas/{$slugNac}", [$ctrlNac, 'pedir'])
+                ->middleware(["api.escopo:{$slugNac}", 'api.idempotencia'])->name("consultas.{$slugNac}");
+            Route::get("/consultas/{$slugNac}/{id}", [$ctrlNac, 'ver'])
+                ->where('id', '[0-9]+')->middleware("api.escopo:{$slugNac}")->name("consultas.{$slugNac}.ver");
+        }
+
+        // Monitor Registral (06/12/2026): cotação no robô (R$ 0), pedido com a versão e um GET do pedido até o fim.
+        $monitor = $catalogoRotas->porSlug(\App\Http\Controllers\Api\V1\MonitorRegistralApiController::SLUG);
+        if ($monitor !== null && $catalogoRotas->roteavel($monitor)) {
+            $slugMr = $monitor->slug();
+            $ctrlMr = \App\Http\Controllers\Api\V1\MonitorRegistralApiController::class;
+            Route::post("/orcamento/{$slugMr}", [$ctrlMr, 'orcar'])->middleware("api.escopo:{$slugMr}")->name("orcamento.{$slugMr}");
+            Route::post("/consultas/{$slugMr}", [$ctrlMr, 'pedir'])->middleware("api.escopo:{$slugMr}")->name("consultas.{$slugMr}");
+            Route::get("/consultas/{$slugMr}/{id}", [$ctrlMr, 'ver'])
+                ->where('id', '[0-9]+')->middleware("api.escopo:{$slugMr}")->name("consultas.{$slugMr}.ver");
+        }
+
+        // Certidões por tipo do RI Digital (05/12/2026): cotação no robô (R$ 0), leitura da cotação e pedido com a versão.
+        $certidoesTipo = array_filter($catalogoRotas->todas(),
+            fn ($spec) => $spec instanceof \App\Services\Api\EspecificacaoCertidaoRiTipo && $catalogoRotas->roteavel($spec));
+        foreach ($certidoesTipo as $slugCert => $specCert) {
+            Route::post("/orcamento/{$slugCert}", [\App\Http\Controllers\Api\V1\CertidoesRiTipoApiController::class, 'cotar'])
+                ->defaults('slug', $slugCert)->middleware("api.escopo:{$slugCert}")->name("orcamento.{$slugCert}");
+            Route::post("/consultas/{$slugCert}", [\App\Http\Controllers\Api\V1\CertidoesRiTipoApiController::class, 'pedir'])
+                ->defaults('slug', $slugCert)->middleware("api.escopo:{$slugCert}")->name("consultas.{$slugCert}");
+        }
+        if ($certidoesTipo !== []) {
+            // O escopo é o da certidão da cotação, conferido no controller.
+            Route::get('/orcamento/cotacoes/{id}', [\App\Http\Controllers\Api\V1\CertidoesRiTipoApiController::class, 'cotacao'])
+                ->where('id', '[0-9]+')->name('orcamento.certidoes-tipo.cotacao');
+        }
+        // Pesquisa qualificada (08/12/2026): cotação dos cartórios no robô (R$ 0), pedido com a versão e um GET até as respostas.
+        $qualif = $catalogoRotas->porSlug(\App\Http\Controllers\Api\V1\PesquisaQualificadaApiController::SLUG);
+        if ($qualif !== null && $catalogoRotas->roteavel($qualif)) {
+            $slugQ = $qualif->slug();
+            $ctrlQ = \App\Http\Controllers\Api\V1\PesquisaQualificadaApiController::class;
+            Route::post("/orcamento/{$slugQ}", [$ctrlQ, 'orcar'])->middleware("api.escopo:{$slugQ}")->name("orcamento.{$slugQ}");
+            Route::post("/consultas/{$slugQ}", [$ctrlQ, 'pedir'])->middleware("api.escopo:{$slugQ}")->name("consultas.{$slugQ}");
+            Route::get("/consultas/{$slugQ}/{id}", [$ctrlQ, 'ver'])
+                ->where('id', '[0-9]+')->middleware("api.escopo:{$slugQ}")->name("consultas.{$slugQ}.ver");
+        }
+        // e-Protocolo (07/12/2026): título em `POST /v1/anexos`, cotação no robô (R$ 0), pedido com a versão e um GET até o fim.
+        $eprot = $catalogoRotas->porSlug(\App\Http\Controllers\Api\V1\EProtocoloApiController::SLUG);
+        $eprotAberto = $eprot !== null && $catalogoRotas->roteavel($eprot);
+        if ($eprotAberto) {
+            $slugEp = $eprot->slug();
+            $ctrlEp = \App\Http\Controllers\Api\V1\EProtocoloApiController::class;
+            Route::post("/orcamento/{$slugEp}", [$ctrlEp, 'orcar'])->middleware("api.escopo:{$slugEp}")->name("orcamento.{$slugEp}");
+            Route::post("/consultas/{$slugEp}", [$ctrlEp, 'pedir'])->middleware("api.escopo:{$slugEp}")->name("consultas.{$slugEp}");
+            Route::get("/consultas/{$slugEp}/{id}", [$ctrlEp, 'ver'])
+                ->where('id', '[0-9]+')->middleware("api.escopo:{$slugEp}")->name("consultas.{$slugEp}.ver");
+        }
+        if (isset($certidoesTipo[\App\Http\Controllers\Api\V1\AnexosApiController::SLUG]) || $eprotAberto) {
+            // Documentos da usucapião e título do e-Protocolo: sobem antes da cotação e voltam um código (R$ 0). O escopo é
+            // conferido no controller (vale o de qualquer API aberta que recebe documento).
+            Route::post('/anexos', [\App\Http\Controllers\Api\V1\AnexosApiController::class, 'guardar'])->name('anexos');
+        }
+
         foreach ($integraveis as $slugApi) {
             Route::post("/orcamento/{$slugApi}", OrcamentoController::class)
                 ->middleware("api.escopo:{$slugApi}")
@@ -171,4 +235,49 @@ Route::prefix('v1')
         Route::get('/consultas/{protocolo}/leitura', [\App\Http\Controllers\Api\V1\LeituraMatriculaApiController::class, 'acompanhar'])
             ->where('protocolo', '[0-9]+')
             ->name('consultas.leitura');
+
+        /*
+        | Relatórios prontos (docs/plataforma/api/relatorios.md), só para as contas de
+        | `api.relatorios.contas`. Sem `api.escopo`: não são do catálogo, e o controller exige conta
+        | listada e token de todas as APIs. A idempotência é a `referencia` do parceiro, gravada no pedido.
+        */
+        Route::controller(\App\Http\Controllers\Api\V1\RelatoriosApiController::class)->name('relatorios.')->group(function () {
+            Route::post('/orcamento/relatorio-{tipo}', 'orcar')->where('tipo', 'imovel|bens|inquilino')->name('orcar');
+            Route::get('/relatorios/opcoes', 'opcoes')->name('opcoes');
+            Route::get('/relatorios/saude', 'saude')->name('saude');
+            Route::post('/relatorios/relatorio-{tipo}', 'pedir')->where('tipo', 'imovel|bens|inquilino')->name('pedir');
+            Route::get('/relatorios/{protocolo}', 'acompanhar')->where('protocolo', '[0-9]+')->name('acompanhar');
+            Route::get('/relatorios/{protocolo}/documento', 'documento')->where('protocolo', '[0-9]+')->name('documento');
+        });
+        // Documentos do ONR avulsos, só para parceiro isento (mesmo doc, seção "Documentos").
+        Route::controller(\App\Http\Controllers\Api\V1\DocumentosApiController::class)->name('documentos.')->group(function () {
+            // Certidão de IPTU (07/12/2026): prefeitura, não cartório; preço fechado em `api.relatorios.preco_certidao_iptu`.
+            // e-Protocolo (09/12/2026): o título sobe em /v1/anexos; prenotação cotada no robô e a situação no cartório.
+            Route::post('/orcamento/documento/protocolo-eletronico', 'cotarEProtocolo')->name('eprotocolo.cotar');
+            Route::post('/documentos/protocolo-eletronico', 'pedirEProtocolo')->name('eprotocolo.pedir');
+            // Monitor registral (09/12/2026): cotação no robô, como as certidões, e acompanhamento sem arquivo.
+            Route::post('/orcamento/documento/monitor-registral', 'cotarMonitor')->name('monitor.cotar');
+            Route::post('/documentos/monitor-registral', 'pedirMonitor')->name('monitor.pedir');
+            // Pesquisa prévia no Brasil inteiro (09/12/2026): um protocolo, um lote de prévia por estado.
+            Route::post('/orcamento/documento/pesquisa-nacional', 'orcarNacional')->name('nacional.orcar');
+            Route::post('/documentos/pesquisa-nacional', 'pedirNacional')->name('nacional.pedir');
+            // Consultas avulsas de pessoa (11/12/2026): trabalhista, cível do TJ, Justiça Federal, protestos, débitos federais e processos.
+            $docs = 'pesquisa-previa|matricula|inteiro-teor|certidao-iptu|'.implode('|', \App\Services\Api\DocumentosPessoaApi::DOCS);
+            Route::post('/orcamento/documento/{doc}', 'orcar')->where('doc', $docs)->name('orcar');
+            Route::post('/documentos/{doc}', 'pedir')->where('doc', $docs)->name('pedir');
+            // Certidões por tipo do RI Digital (F2): cotação assíncrona no robô, depois o pedido.
+            $tipos = implode('|', \App\Services\Consultas\Cartorio\CertidaoRiTipoPedido::tipos());
+            Route::post('/orcamento/certidao/{chave}', 'cotarCertidao')->where('chave', $tipos)->name('certidao.cotar');
+            Route::get('/orcamento/certidao/cotacoes/{id}', 'cotacaoCertidao')->where('id', '[0-9]+')->name('certidao.cotacao');
+            Route::post('/documentos/certidao/{chave}', 'pedirCertidao')->where('chave', $tipos)->name('certidao.pedir');
+            // Pesquisa qualificada (F4): cotação dos cartórios no robô, lida pela mesma rota de cotações, depois o pedido.
+            // `/orcamento/{slug}` é do catálogo público da API (o card da qualificada lá é "em breve"): fora dele.
+            Route::post('/orcamento/documento/pesquisa-qualificada', 'cotarQualificada')->name('qualificada.cotar');
+            Route::post('/documentos/pesquisa-qualificada', 'pedirQualificada')->name('qualificada.pedir');
+            // Cadeia dominial (F3): orçamento do cartório e aprovação.
+            Route::post('/documentos/cadeia', 'pedirCadeia')->name('cadeia.pedir');
+            Route::post('/documentos/{protocolo}/aprovar', 'aprovar')->where('protocolo', '[0-9]+')->name('cadeia.aprovar');
+            Route::get('/documentos/{protocolo}', 'acompanhar')->where('protocolo', '[0-9]+')->name('acompanhar');
+            Route::get('/documentos/{protocolo}/arquivo', 'arquivo')->where('protocolo', '[0-9]+')->name('arquivo');
+        });
     });

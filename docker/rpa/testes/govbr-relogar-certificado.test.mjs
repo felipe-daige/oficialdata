@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { vistoriar, classificar, relogar, RELOGAVEIS } from '../ferramentas/govbr-relogar-certificado.mjs';
+import { vistoriar, classificar, relogar, RELOGAVEIS, solverPodeTentarDeNovo } from '../ferramentas/govbr-relogar-certificado.mjs';
 
 test('vistoria recusa antes de qualquer gasto e diz exatamente o que falta', () => {
   assert.deepEqual(vistoriar({ alvo: 'jucees', perfil: '/p', chave2c: 'k' }),
@@ -77,10 +77,35 @@ test('nenhum caminho usa a API HTTP /json/*: ela é 404 em Chrome sem a porta de
 test('a leitura do desafio (geo) é JavaScript válido', async () => {
   const { readFile } = await import('node:fs/promises');
   const fonte = await readFile(new URL('../ferramentas/govbr-relogar-certificado.mjs', import.meta.url), 'utf8');
-  const m = fonte.match(/const geo = await f\.avaliar\(`([\s\S]*?)`\);/);
+  const m = fonte.match(GEO);
   assert.ok(m, 'expressão geo não encontrada');
   const js = (0, eval)('`' + m[1] + '`');
   assert.doesNotThrow(() => new Function(js));
+});
+
+const GEO = /const lerGeo = \(\) => f\.avaliar\(`([\s\S]*?)`\);/;
+
+// 07/12/2026: depois de pedir outro desafio, o relogin do PDPJ fotografou a grade ainda recarregando e caiu em
+// "Cannot take screenshot with 0 width". Elemento presente mas sem tamanho é "ainda não apareceu", não um retângulo.
+test('a leitura do desafio devolve nulo para elemento ainda sem tamanho, e o retângulo quando já tem', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const fonte = await readFile(new URL('../ferramentas/govbr-relogar-certificado.mjs', import.meta.url), 'utf8');
+  const js = (0, eval)('`' + fonte.match(GEO)[1] + '`');
+  const caixa = (w, h = w) => ({ getBoundingClientRect: () => ({ x: 1, y: 2, width: w, height: h }), innerText: 'barcos' });
+  const ler = (gradeW, refW) => {
+    const doc = {
+      querySelector: (sel) => ({ '.prompt-text': caixa(10), '.task-grid': caixa(gradeW), '.challenge-example .image-wrapper': caixa(refW),
+        '.button-submit': caixa(20), '.refresh.button,.refresh': caixa(20) })[sel] ?? null,
+      querySelectorAll: (sel) => (sel === '.task-image' ? Array.from({ length: 9 }, () => caixa(50)) : []),
+    };
+    return new Function('document', 'getComputedStyle', `return ${js}`)(doc, () => ({ backgroundImage: '' }));
+  };
+  const recarregando = ler(0, 0);
+  assert.equal(recarregando.grade, null);
+  assert.equal(recarregando.ref, null);
+  const pronta = ler(300, 100);
+  assert.deepEqual(pronta.grade, { x: 1, y: 2, w: 300, h: 300 });
+  assert.equal(pronta.tiles.length, 9);
 });
 
 test('captcha recusado pelo gov.br: nova volta com as rodadas que sobraram, sem estourar a reserva', async () => {
@@ -100,4 +125,35 @@ test('outro erro não repete a volta', async () => {
   let n = 0;
   const r = await entrarPeloCertificado({ entrarUmaVez: async () => { n++; return { ok: false, rodadas: 1, custoEstimadoBrl: 0.02, motivo: 'gov.br não liberou' }; } });
   assert.equal(n, 1); assert.equal(r.ok, false);
+});
+
+// 07/12/2026: o 2Captcha devolveu uma página HTML no meio do relogin do CCC e do JUCEMG ("Unexpected token '<'"), e o
+// erro de leitura derrubava o login inteiro em vez de só pedir outro desafio.
+const html = { status: 502, json: async () => { throw new SyntaxError('Unexpected token \'<\', "<!DOCTYPE "... is not valid JSON'); } };
+
+test('solver: página no lugar da resposta ao criar a tarefa vira falha recuperável, não erro de leitura', async () => {
+  const buscar = async () => html;
+  await assert.rejects(classificar('CHAVE', 'G', 'barcos', null, buscar), (e) => {
+    assert.match(e.message, /RESPOSTA_INVALIDA/);
+    assert.match(e.message, /HTTP 502/);
+    assert.equal(solverPodeTentarDeNovo(e), true);
+    return true;
+  });
+});
+
+test('solver: página no meio da espera não perde a tarefa já paga; a consulta seguinte responde', async () => {
+  let consultas = 0;
+  const buscar = async (url) => {
+    if (/createTask/.test(url)) return { json: async () => ({ taskId: 7 }) };
+    consultas++;
+    return consultas === 1 ? html : { json: async () => ({ status: 'ready', solution: { click: [2, 4] } }) };
+  };
+  assert.deepEqual(await classificar('CHAVE', 'G', 'barcos', null, buscar), [2, 4]);
+  assert.equal(consultas, 2);
+});
+
+test('solver: só "não resolveu" e resposta inválida pedem outro desafio; o resto encerra', () => {
+  assert.equal(solverPodeTentarDeNovo(new Error('2captcha ERROR_CAPTCHA_UNSOLVABLE')), true);
+  assert.equal(solverPodeTentarDeNovo(new Error('2captcha createTask ERROR_ZERO_BALANCE')), false);
+  assert.equal(solverPodeTentarDeNovo(new Error('2captcha sem resposta em 90 s')), false);
 });

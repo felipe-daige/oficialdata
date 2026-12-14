@@ -149,7 +149,8 @@ it('diferencia documento ausente, excluido, em emissao e local acessivel sem exe
     Storage::fake('local');
     $user = User::factory()->create();
     $path = 'comprovantes/'.$user->id.'/matricula.pdf';
-    Storage::disk('local')->put($path, '%PDF-fake');
+    // PDF de verdade: a entrega de cartório sai sem o requerente (30/11/2026) e precisa abrir o arquivo.
+    Storage::disk('local')->put($path, \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>Matrícula de teste</p>')->output());
     foreach (['ausente' => [], 'excluido' => ['comprovante_excluido_em' => now()->toIso8601String(), 'comprovante_arquivo' => $path],
         'emissao' => ['status_consulta' => 'EM_EMISSAO'], 'disponivel' => ['comprovante_arquivo' => $path]] as $numero => $bloco) {
         $r = especificaResultado($user, $numero);
@@ -162,7 +163,9 @@ it('diferencia documento ausente, excluido, em emissao e local acessivel sem exe
         ->and($porNumero['emissao']['estado'])->toContain('emissão')
         ->and($porNumero['disponivel']['documento_url'])->toContain('/comprovante/registradores_matricula')
         ->and($porNumero['excluido']['documento_url'])->toBeNull();
-    $this->actingAs($user)->get($porNumero['disponivel']['documento_url'])->assertOk();
+    $entrega = $this->actingAs($user)->get($porNumero['disponivel']['documento_url'])->assertOk()
+        ->assertHeader('X-Documento-Versao', 'copia-sem-requerente');
+    @unlink($entrega->baseResponse->getFile()->getPathname());
     expect(ConsultaLote::count())->toBe(4);
 });
 

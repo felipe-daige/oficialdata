@@ -96,6 +96,10 @@
         }
         var brl = function (v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
         var esc = contexto.esc;
+        // Links do atalho do imóvel levam a outra tela: fecha a janela antes, para a navegação do SPA não deixá-la aberta.
+        raiz.querySelectorAll('[data-ce-sair]').forEach(function (link) {
+            link.addEventListener('click', function () { if (modal.open) modal.close(); });
+        });
         function chaveCampo() { return tipo === 'imovel' ? 'imovel_matricula' : tipo === 'placa' ? 'placa' : 'telefone'; }
         var validacao = window.prepararValidacaoConsultaModal(form, function (el) {
             var valor = el.value.trim();
@@ -236,8 +240,8 @@
             // Matrícula sempre pede escolha explícita antes de revelar o acervo.
             $('ce-servicos').hidden = tipo !== 'imovel';
             form.querySelectorAll('[name=servico]').forEach(function (el) { el.checked = false; });
-            $('ce-titulo').textContent = tipo === 'imovel' ? 'Consultar matrícula' : nomes[fonte];
-            $('ce-alcance').textContent = tipo === 'imovel' ? 'Escolha o documento e depois informe ou selecione uma matrícula da conta.' : tipo === 'placa' ? 'Confirmação de dados veiculares em base privada. Não comprova propriedade nem oferece um dossiê completo.' : 'Informações sobre o titular associado ao número em base privada, sujeitas a conferência.';
+            $('ce-titulo').textContent = tipo === 'imovel' ? 'Consultas do imóvel' : nomes[fonte];
+            $('ce-alcance').textContent = tipo === 'imovel' ? 'Escolha o documento pela matrícula ou outra consulta do imóvel, mais abaixo.' : tipo === 'placa' ? 'Confirmação de dados veiculares em base privada. Não comprova propriedade nem oferece um dossiê completo.' : 'Informações sobre o titular associado ao número em base privada, sujeitas a conferência.';
             $('ce-valor-label').textContent = tipo === 'imovel' ? 'Número da matrícula ou CNM' : tipo === 'placa' ? 'Placa do veículo' : 'Telefone ou celular com DDD';
             $('ce-valor').value = d.imovel_matricula || d.telefone || d.placa || '';
             window.CamposConsulta.aplicarMascaraEntrada($('ce-valor'), tipo === 'imovel' ? 'imovel_matricula' : tipo === 'placa' ? 'placa' : 'telefone');
@@ -371,6 +375,34 @@
                     return;
                 }
                 acao.onclick = null;
+                // Sem saldo, o valor aparece assim mesmo, com quanto falta (Luan, 08/12/2026: "não exibe
+                // o valor"). Conferir não cobra; quem não tem saldo precisa do preço para decidir depositar.
+                if (r.success && r.saldo_suficiente === false && !r.preco_estimado && Number.isFinite(Number(r.custo_total_reais))) {
+                    var totalSem = Number(r.custo_total_reais), saldoSem = Math.max(0, Number(r.saldo_disponivel_reais) || 0);
+                    var falta = Math.max(0, totalSem - saldoSem), minimo = Number(r.recarga_minima_reais) || 0;
+                    $('ce-revisao').innerHTML = '<strong>' + esc(nomes[fonte]) + ' · ' + esc(brl(totalSem)) + '</strong>'
+                        + '<div>' + esc(Object.values(d).filter(Boolean).join(' · ')) + '</div>'
+                        + '<div>Saldo da conta: ' + esc(brl(saldoSem)) + '</div>'
+                        + '<div><strong>Faltam ' + esc(brl(falta)) + '</strong></div>'
+                        + (minimo > falta ? '<div>A recarga mínima é de ' + esc(brl(minimo)) + '.</div>' : '')
+                        + (tipo === 'imovel' ? '<p class="ca-sub">Inclui taxas e emolumentos cotados para este cartório.</p>' : '');
+                    $('ce-revisao').hidden = false;
+                    if (r.pode_recarregar === false) {
+                        status('O saldo da conta não cobre este pedido. Peça ao responsável pela conta para adicionar saldo.', true);
+                        acao.textContent = 'Conferir valor novamente';
+                    } else {
+                        status('Adicione saldo e confira o valor de novo para solicitar.', true);
+                        acao.textContent = 'Adicionar saldo';
+                        acao.onclick = function (ev) {
+                            ev.preventDefault(); acao.onclick = null;
+                            // Nova aba: o modal e os dados preenchidos continuam aqui para conferir de novo.
+                            window.open('/app/saldo', '_blank', 'noopener');
+                            acao.textContent = 'Conferir valor novamente';
+                        };
+                    }
+                    $('ce-revisao').scrollIntoView({ block: 'end', behavior: 'instant' });
+                    return;
+                }
                 if (!r.success || !r.cotacao_token || r.cap_gratuito && r.cap_gratuito.bloqueado) {
                     status(mensagem(r, r.saldo_suficiente === false ? 'Saldo insuficiente. Adicione saldo e confira o valor novamente.' : r.preco_estimado ? 'Não há preço definitivo para confirmar. Complete os dados do cartório.' : 'Não foi possível confirmar esta consulta. Confira os dados e tente novamente.'), true); return;
                 }

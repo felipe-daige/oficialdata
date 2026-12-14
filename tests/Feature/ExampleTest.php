@@ -16,36 +16,30 @@ it('apresenta consulta e monitoramento com demonstração acessível na página 
         ->toBe(array_sum(array_column($grupos, 'total')))
         ->toBeGreaterThanOrEqual(\App\Support\Landing\ResumoFontesPublicas::totalDisponivel());
 
-    $this->get('/inicio')
+    // Home "Investigação" (09/12/2026): topo com a rede de exemplo, sem órbita.
+    $this->get('/')
         ->assertOk()
-        ->assertSee('Consulte uma vez.', false)
-        ->assertSee('Acompanhe o que muda.', false)
-        ->assertSee('300+ fontes no catálogo')
-        ->assertSee('CPF e CNPJ')
-        ->assertSee('Movimentação nova')
-        ->assertDontSee('grupos de informação')
-        ->assertDontSee('operações em uma plataforma')
-        ->assertSee('data-home-orbita', false)
-        ->assertSee('Do resultado ao dossiê.')
-        ->assertSee('Sua análise')
+        ->assertSee('data-home-topo', false)
+        ->assertSee('Investigue antes', false)
+        ->assertSee('O que você descobre')
+        ->assertSee('Também por matrícula do imóvel.', false)
+        ->assertDontSee('data-home-orbita', false)
         ->assertDontSee('data-deck-toggle', false)
-        ->assertSee('Certidão perto de vencer')
-        ->assertSee('Nova ação contra a parte')
         ->assertDontSee('od-target-dossier', false)
         ->assertDontSee('Motivos do alerta', false);
 
 });
 
 it('apresenta a camada operacional para contadores e advogados sem se vender como ERP genérico', function () {
-    $this->get('/inicio')
+    // Desde 09/12/2026 o bloco é a faixa "Feita para quem precisa decidir"; as ferramentas moram no rodapé.
+    $this->get('/')
         ->assertOk()
-        ->assertSee('Uma conta para a rotina inteira.')
-        ->assertSee('Contabilidade')
+        ->assertSeeText('Feita para quem precisa decidir')
+        ->assertDontSee('É contador?')
+        ->assertDontSee('>Contabilidade</a>', false)
         ->assertSee('Advocacia')
         ->assertSee('Rotina do escritório')
-        ->assertSee('Clientes, tarefas, conversas da equipe, agenda e arquivos.')
         ->assertSee('Relatórios e dossiês')
         ->assertSee('Preciso ser advogado para usar?')
-        ->assertDontSee('ERP completo')
-        ->assertSee('Em desenvolvimento');
+        ->assertDontSee('ERP completo');
 });

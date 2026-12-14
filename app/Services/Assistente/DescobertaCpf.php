@@ -62,7 +62,7 @@ class DescobertaCpf
         }
         $nome = CpfParcial::nomeEscrito((string) ($args['nome'] ?? ''), $textoDaPessoa);
         if ($nome === '') {
-            return $base + ['estado' => 'falta_nome', ...($mascara !== null ? ['mascara' => CpfParcial::formatada($mascara)] : []),
+            return $base + ['estado' => 'falta_nome', ...($cpfInformado !== null ? ['cpf_informado' => $cpfInformado] : []), ...($mascara !== null ? ['mascara' => CpfParcial::formatada($mascara)] : []),
                 'orientacao' => 'Falta o nome civil completo, escrito pela pessoa. Peça só isso, em uma frase.'];
         }
         $oferta = $this->descoberta->opcoes($dono)['PF'];

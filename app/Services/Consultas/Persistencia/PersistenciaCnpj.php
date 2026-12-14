@@ -125,6 +125,13 @@ class PersistenciaCnpj
             // Endereço do imóvel (AVCB da PM-SP): vem do cadastro no lote, então sem gravar aqui a
             // reconsulta da fonte cairia em INDISPONÍVEL.
             'logradouro', 'numero_endereco',
+            // Endereço DIGITADO do imóvel (`avcb_imovel`): sem gravar aqui, o reteste de um captcha
+            // recusado rodaria sem endereço e cairia em INDISPONÍVEL.
+            'imovel_logradouro', 'imovel_numero', 'imovel_cidade',
+            // Cidade (chave da lista) e inscrição do IPTU: certidão de IPTU e situação fiscal do
+            // imóvel. Fora daqui até 08/12/2026, o "Consultar novamente" voltava sem os dois e a nova
+            // tentativa depois de a prefeitura cair rodava sem inscrição (INDISPONÍVEL).
+            'imovel_prefeitura', 'inscricao_imobiliaria',
             // Identificadores de IMÓVEL. Ficaram de fora até 2026-08-21, quando o lote #354
             // (`registradores_matricula`, `605` de timeout) mostrou o preço: o resultado guardava
             // só `documento/nome/uf` do alvo, então "Pode pedir de novo quando quiser" significava
@@ -157,10 +164,14 @@ class PersistenciaCnpj
             // `dadosPfDoContexto()`: o contexto é reinjetado como `dados_pf` na reconsulta, e chave
             // que não bate com a validação vira campo mudo.
             'placa', 'nome_busca', 'telefone', 'email',
+            // QUAIS campos de lugar o usuário escolheu (`EscopoConsulta`). Sem a lista, a
+            // reconsulta não distingue escolha de cadastro e o cadastro vencia: a CND estadual do
+            // MT voltou como SP no reteste (lote 1535, 10/12/2026).
+            \App\Support\EscopoConsulta::CHAVE_ESCOLHIDOS,
         ];
         $contexto = array_filter(
             array_intersect_key($alvo, array_flip($campos)),
-            fn ($valor) => $valor !== null && $valor !== '',
+            fn ($valor) => $valor !== null && $valor !== '' && $valor !== [],
         );
 
         // `==` (não `===`): compara par a par ignorando a ORDEM das chaves — o alvo enriquecido

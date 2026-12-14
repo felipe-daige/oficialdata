@@ -16,7 +16,9 @@ não veredito de venda, saúde externa ou homologação. Preço/seleção: `Cata
 
 | Fonte / implementação | Provider | Tipo | `pronta()` | Graus declarados | Número / documento / OAB declarados |
 |---|---|---|---|---|---|
-| [tjgo_projudi_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjgoProjudiProcessosFonte.php) | `projudi_tjgo` | Processos / descoberta | sim | 1, 2 | sim / sim / sim (inscrição completa) |
+| [tjgo_projudi_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjgoProjudiProcessosFonte.php) | `projudi_tjgo` | Processos / descoberta | sim (fora da vitrine desde 03/12/2026) | 1, 2 | sim / sim / sim (inscrição completa) |
+| [tjgo_projudi_processos_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjgoProjudiPrimeiroGrauFonte.php) | `projudi_tjgo` | Processos / descoberta, 1º grau | sim | 1 | sim / sim / não |
+| [tjgo_projudi_processos_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjgoProjudiSegundoGrauFonte.php) | `projudi_tjgo` | Processos / descoberta, 2º grau | sim | 2 | sim / sim / não |
 
 ## Verificação externa em 08/10/2026
 

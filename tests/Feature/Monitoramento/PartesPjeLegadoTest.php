@@ -43,8 +43,8 @@ test('partes do PJe aparecem no acervo e na ficha com o tribunal e o sistema cor
     'TJMG' => ['50034961920258130460', 'tjmg_pje_processos', 'TJMG', 1, 'https://pje-consulta-publica.tjmg.jus.br/pje/ConsultaPublica/listView.seam'],
     'TJCE 1º' => ['30363764920248060001', 'tjce_pje_primeiro_grau', 'TJCE', 1, 'https://pje-consulta.tjce.jus.br/pje1grau/ConsultaPublica/listView.seam'],
     'TJCE 2º' => ['30363764920248060001', 'tjce_pje_segundo_grau', 'TJCE', 2, 'https://pje-consulta.tjce.jus.br/pje2grau/ConsultaPublica/listView.seam'],
-    'TRF1 1º' => ['10000000120264013600', 'trf1_pje_processos', 'TRF1', 1, 'https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/listView.seam'],
-    'TRF1 2º' => ['10000000120264013600', 'trf1_pje_processos', 'TRF1', 2, 'https://pje2g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/listView.seam'],
+    'TRF1 1º' => ['10000000120264013600', 'trf1_pje_primeiro_grau', 'TRF1', 1, 'https://pje1g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/listView.seam'],
+    'TRF1 2º' => ['10000000120264013600', 'trf1_pje_segundo_grau', 'TRF1', 2, 'https://pje2g-consultapublica.trf1.jus.br/consultapublica/ConsultaPublica/listView.seam'],
 ]);
 
 test('PJe com litisconsortes separa nomes e associa advogados sem criar partes ficticias', function () {

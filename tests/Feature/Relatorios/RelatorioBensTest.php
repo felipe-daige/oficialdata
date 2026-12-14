@@ -8,6 +8,12 @@ use App\Services\Relatorios\TermometroBens;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
+beforeEach(function () {
+    // O preço por UF sai da pesquisa prévia pronta (robô ligado), como em produção; o phpunit trava
+    // a camada de robôs desligada desde 05/12/2026.
+    ligarRpaTeste();
+});
+
 it('busca imóveis de outra conta sem transmitir identificadores ou notas privadas', function () {
     $user = User::factory()->create();
     BemEncontrado::create([

@@ -22,4 +22,13 @@ interface ProviderReconferivel
      * @return RespostaProvider|null null quando não há o que reconferir (payload sem correlação)
      */
     public function reconferir(array $raw): ?RespostaProvider;
+
+    /**
+     * O motor vai devolver o dinheiro: o pedido que ainda não tocou a origem sai da fila, para não
+     * reservar caixa nem ser pago depois da devolução.
+     *
+     * @param  array<string,mixed>  $raw
+     * @return RespostaProvider|null null = retirado; resposta = não dava mais, e este é o estado real
+     */
+    public function desistir(array $raw): ?RespostaProvider;
 }

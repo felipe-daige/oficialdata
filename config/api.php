@@ -1,5 +1,17 @@
 <?php
 
+// Desconto por VOLUME nas demais APIs (Felipe, 07/12/2026), no lugar do degrau "assinante" do
+// Integrador: preço por chamada, marginal, pela posição no mês da conta (só canal API, mês de São
+// Paulo). Padrão 1 a 500, Volume 501 a 2.000, Atacado 2.001 em diante: as três primeiras divisas da
+// InfoSimples, que cobra do mesmo jeito. `base_033` = fonte de caminho nosso, `base_066` = revenda;
+// a classificação é interna ({@see \App\Support\Api\FaixaPrecoApi}) e a doc pública chama as duas
+// de "consultas de R$ 0,33" e "consultas de R$ 0,66". A Padrão É o avulso de hoje.
+$faixasVolumeApi = [
+    'divisas' => ['padrao' => 500, 'volume' => 2000],
+    'base_033' => ['padrao' => (float) env('API_FAIXA_PROPRIA_AVULSA', 0.33), 'volume' => 0.25, 'atacado' => 0.19],
+    'base_066' => ['padrao' => (float) env('API_PRECO_REVENDA_AVULSA', 0.66), 'volume' => 0.52, 'atacado' => 0.39],
+];
+
 /*
 |--------------------------------------------------------------------------
 | API pública — porta de entrada
@@ -143,8 +155,9 @@ return [
     | dois. Com +70% a versão com data iria a R$ 7,63, perto dos R$ 8,10 do concorrente, e o
     | argumento de "metade do preço" morreria junto.
     */
-    'faixa_propria_avulsa' => (float) env('API_FAIXA_PROPRIA_AVULSA', 0.33),
-    'preco_revenda_avulsa' => (float) env('API_PRECO_REVENDA_AVULSA', 0.66),
+    'faixa_propria_avulsa' => $faixasVolumeApi['base_033']['padrao'],
+    'preco_revenda_avulsa' => $faixasVolumeApi['base_066']['padrao'],
+    'faixas_volume' => $faixasVolumeApi,
 
     /*
     | Faixa de REVENDA: a chamada sai por provedor que fatura por chamada. R$ 0,39 líquido de
@@ -196,7 +209,7 @@ return [
         'sefaz_rs_csf', 'sefaz_mt_cnd', 'sefaz_go_certidao', 'sefaz_ba_dscre',
         'sefaz_al_certidao', 'sefaz_am_certidao', 'sefaz_ap_certidao', 'sefaz_ce_certidao',
         'sefaz_df_certidao', 'sefaz_pb_certidao', 'sefaz_pe_certidao', 'sefaz_rr_certidao',
-        'sefaz_sc_certidao', 'sefaz_se_certidao', 'sefaz_sp_certidao',
+        'sefaz_sc_certidao', 'sefaz_se_certidao', 'sefaz_sp_certidao', 'sefaz_ro_certidao',
         'webcidadao', 'pgfn_dados_abertos', 'bcb_svr', 'ceat_direta',
         // Certidão de IPTU do imóvel: robôs próprios por sistema municipal (28/11/2026).
         'prefeitura_imovel',
@@ -213,6 +226,11 @@ return [
         // ou HTTP nosso. Custo nosso de nó, proxy residencial (TJES, TJGO) ou captcha (TJGO), sem
         // revenda: CJF, TJES, TRF3, TJDFT (API pública do NUCER), TJGO, TJRS e TJTO.
         'rpa_cjf', 'rpa_tjes', 'rpa_trf3', 'tjdft_certidoes', 'tjgo_certidoes', 'tjrs_certidoes', 'tjto_certidoes',
+        // AVCB do imóvel (07/12/2026): Via Fácil da PM-SP lido por HTTP nosso, custo só do captcha
+        // de imagem (R$ 0,01 medido). Origem pública, sem revenda.
+        'bombeiros_sp',
+        // Situação fiscal do imóvel (07/12/2026): portal da prefeitura lido por HTTP nosso, R$ 0.
+        'prefeitura_situacao',
     ],
 
     /*
@@ -434,10 +452,9 @@ return [
     | Na conta 79 (Gratuito), o acordo em modo "normal" mudou 313 preços (CND de R$ 4,90 para
     | R$ 0,40) e foi revertido. Ver `App\Support\AcessoApi::emPiloto()`.
     */
+    // 07/12/2026: piloto esvaziado junto com a saída do Integrador da venda (desconto por volume no
+    // lugar). A única entrada (NSIGHTS, conta 79, até 07/11) já estava vencida.
     'piloto_contas' => [
-        // NSIGHTS — o acesso já vem do depósito (R$ 1.000); a entrada só segurava a taxa até
-        // 07/11, prazo VENCIDO: hoje paga a tabela do canal, sem mexer em nada.
-        79 => '2026-11-07',
         // José Vitor (conta 86) — piloto de 14 dias após a 1ª consulta paga (2026-10-14), RETIRADO
         // em 2026-11-10 (Felipe): cancelou a assinatura e voltou à tabela do Gratuito. O formato
         // `['dias_apos_uso' => N, 'ate_maximo' => 'AAAA-MM-DD']` segue aceito ({@see AcessoApi::piloto()}).
@@ -475,6 +492,10 @@ return [
     | cartório viram pedido no robô compartilhado com a tela (~50/hora por conta ONR). Sem teto, um
     | lote de 300 alvos enfileira 6 horas de robô na frente do advogado que clicou depois. Passou do
     | teto: `429` com `Retry-After`, nada cobrado, e a mesma `Idempotency-Key` volta a valer.
+    |
+    | 🔴 Desde 07/12/2026 o teto NÃO recusa (decisão do Felipe): passou dele, a consulta é aceita e
+    | cobrada e o lote espera a vez da conta (`App\Services\Api\VagaApiConta`); quem espera volta ao fim
+    | da fila, então os outros clientes seguem passando na frente.
     |
     | `janela_minutos`: lote mais velho que isto não conta — travado não pode prender a conta para
     | sempre (os da API fecham em minutos: pesquisa prévia ~2, matrícula ~5).
@@ -514,6 +535,14 @@ return [
         'preco_avulso' => (float) env('API_LEITURA_MATRICULA_PRECO_AVULSO', 2.90),
         'preco_assinante' => (float) env('API_LEITURA_MATRICULA_PRECO_ASSINANTE', 1.90),
         'intervalo_consulta_segundos' => 15,
+    ],
+
+    // Consultas avulsas de pessoa (Ficha do Imóvel): preço fechado por consulta, no lugar da soma do Gratuito.
+    // Processos é a busca nacional (Felipe, 13/12/2026): R$ 4,90 por busca, rateado entre os tribunais.
+    'consultas_pessoa' => [
+        'preco_fixo' => [
+            'processos' => (float) env('API_PESSOA_PRECO_PROCESSOS', 4.90),
+        ],
     ],
 
     'busca_nacional' => [
@@ -650,6 +679,21 @@ return [
         | capturar um POST válido pode reenviá-lo para sempre.
         */
         'header_timestamp' => 'X-OficialData-Timestamp',
+    ],
+
+    /*
+    | Relatórios pela API (docs/plataforma/api/relatorios.md). Listas de `account_id`, vazias = fechado.
+    | `isentas`: não pagam nada, nem o cartório (Felipe, 03/12/2026, só para a Ficha do Imóvel). O
+    | cartório sai do nosso caixa, então `isentas_teto_dia` limita o emolumento por dia de São Paulo.
+    */
+    'relatorios' => [
+        'contas' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_CONTAS', ''))))),
+        'isentas' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_ISENTAS', ''))))),
+        'marca_ficha' => array_values(array_filter(array_map('intval', explode(',', (string) env('API_RELATORIOS_MARCA_FICHA', ''))))),
+        'isentas_teto_dia' => (float) env('API_RELATORIOS_ISENTAS_TETO_DIA', 500),
+        // Certidão de IPTU avulsa pela API de documentos (a Ficha do Imóvel), Felipe, 07/12/2026: R$ 7,90
+        // fechado, sem desconto de plano. A prefeitura não cobra; o custo nosso é o captcha (até R$ 0,04).
+        'preco_certidao_iptu' => 7.90,
     ],
 
 ];

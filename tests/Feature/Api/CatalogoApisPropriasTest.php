@@ -49,10 +49,15 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
                 expect($registry->get($chaveMulti))->not->toBeNull();
             }
         } elseif ($spec instanceof \App\Services\Api\EspecificacaoOnrEmBreve) {
-            // "Em breve" sem integração (30/11/2026, pedido do Felipe): a fonte ainda não existe, e por
-            // isso a porta TEM de estar fechada, inclusive para admin. Nasceu a fonte, sai desta base.
-            expect($registry->get((string) $spec->chaveFonte()))->toBeNull();
+            // "Em breve" na API (30/11/2026, pedido do Felipe): a porta TEM de estar fechada, inclusive para
+            // admin. Ou a fonte não existe, ou é produto da TELA PRÓPRIA (certidões por tipo, pesquisa qualificada,
+            // nacional, monitor, e-Protocolo; `FonteDaTelaPropria`): abrir a tela não pode abrir a API.
+            $fonte = $registry->get((string) $spec->chaveFonte());
+            expect($fonte === null || $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria)->toBeTrue($slug);
+            $portoes = ['certidoes_tipo', 'qualificada', 'previa_nacional', 'monitor', 'eprotocolo'];
+            config(collect($portoes)->flatMap(fn ($p) => ["consultas.registradores.$p.habilitado" => true, "consultas.registradores.$p.somente_admin" => false])->all());
             expect(app(CatalogoApisProprias::class)->roteavel($spec))->toBeFalse();
+            config(collect($portoes)->flatMap(fn ($p) => ["consultas.registradores.$p.habilitado" => false, "consultas.registradores.$p.somente_admin" => true])->all());
         } else {
             expect($registry->get((string) $spec->chaveFonte()))->not->toBeNull();
         }
@@ -122,6 +127,33 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
     // A cadeia dominial abre por flag (`CONSULTAS_REGISTRADORES_CADEIA_DOMINIAL_HABILITADO`), ligada
     // no `.env` de produção. O app-test a herdava dele e o CI não: o teste só passava aqui.
     config(['consultas.registradores.cadeia_dominial.habilitado' => true]);
+    // Certidões por tipo do RI Digital: API aberta junto com a tela, abertas a todos em produção desde 05/12/2026.
+    config(['consultas.registradores.certidoes_tipo.habilitado' => true, 'consultas.registradores.certidoes_tipo.somente_admin' => false,
+        'consultas.registradores.certidoes_tipo.fechadas' => []]);
+    // Pesquisa nacional: API aberta junto com a tela (05/12/2026).
+    config(['consultas.registradores.previa_nacional.habilitado' => true, 'consultas.registradores.previa_nacional.somente_admin' => false]);
+    // CND estadual AP (07/12/2026): o `pronta()` exige o endereço do atendente, que o `.env` de
+    // produção tem e o CI não.
+    config(['rpa.sefaz_ap.base_url' => 'http://rpa:3018']);
+    // PB, DF e AM (08/12/2026): idem, atendentes 3019 no rpa e 3020/3021 no nó CJF.
+    config(['rpa.sefaz_pb.base_url' => 'http://rpa:3019', 'rpa.sefaz_df.base_url' => 'http://rpa-cjf:3020',
+        'rpa.sefaz_am.base_url' => 'http://rpa-cjf:3021']);
+    // CE (09/12/2026): atendente 3023 no nó CJF.
+    config(['rpa.sefaz_ce.base_url' => 'http://rpa-cjf:3023']);
+    // SC (09/12/2026): atendente 3024 no nó CJF.
+    config(['rpa.sefaz_sc.base_url' => 'http://rpa-cjf:3024']);
+    // RR (09/12/2026): atendente 3025 no nó CJF.
+    config(['rpa.sefaz_rr.base_url' => 'http://rpa-cjf:3025']);
+    // SE (09/12/2026): atendente 3028 no nó CJF.
+    config(['rpa.sefaz_se.base_url' => 'http://rpa-cjf:3028']);
+    // AL (09/12/2026): atendente 3027 no nó CJF.
+    config(['rpa.sefaz_al.base_url' => 'http://rpa-cjf:3027']);
+    // Monitor registral: API aberta junto com a tela (06/12/2026).
+    config(['consultas.registradores.monitor.habilitado' => true, 'consultas.registradores.monitor.somente_admin' => false]);
+    // e-Protocolo: API aberta junto com a tela (07/12/2026).
+    config(['consultas.registradores.eprotocolo.habilitado' => true, 'consultas.registradores.eprotocolo.somente_admin' => false]);
+    // Pesquisa qualificada: API aberta junto com a tela (08/12/2026).
+    config(['consultas.registradores.qualificada.habilitado' => true, 'consultas.registradores.qualificada.somente_admin' => false]);
 
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
@@ -135,6 +167,14 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         // Cadeia dominial (ONR), aberta em 24/11/2026 (PR #26) sem entrar nesta lista: o teste
         // falhava na main desde então. Conferido em 29/11/2026.
         'certidao-cadeia-dominial',
+        // Pesquisa qualificada (08/12/2026): cotação dos cartórios no robô, pedido com a versão e a situação das respostas pelo GET.
+        'pesquisa-qualificada',
+        // Monitor registral (06/12/2026): cotação no robô, pedido com a versão e um GET do pedido até o fim.
+        'monitor-registral',
+        // e-Protocolo (07/12/2026): título em /v1/anexos, prenotação cotada no robô e a situação no cartório pelo GET do pedido.
+        'protocolo-eletronico',
+        // Pesquisa prévia nacional (05/12/2026): orçamento na hora, um lote da prévia por estado.
+        'pesquisa-previa-nacional',
         // Abertas em 2026-11-09, cada uma com smoke pago autorizado no alvo próprio e desfecho
         // registrado no ledger do provedor. A CND estadual é a UNIFICADA (UF por parâmetro) e
         // atende MG e RS — a cobertura é derivada do resolver, não escrita.
@@ -152,20 +192,34 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'certidao-iptu',
         // A UNIFICADA: a UF é parâmetro, a cobertura é derivada do resolver (MG e RS).
         'cnd-estadual',
-        // Caminho NOSSO, faixa própria R$ 0,33 / R$ 0,19. As outras 11 UFs de caminho próprio
+        // Caminho NOSSO, faixa própria R$ 0,33 / R$ 0,19. As outras 7 UFs de caminho próprio
         // existem, respondem 404 ao cliente e aparecem na asserção de `somenteAdmin()` abaixo.
         'cnd-estadual-mg',
         'cnd-estadual-rs',
-        // 🔴 BA, GO e MS abriram na NOITE de 10/11/2026, e a ordem aqui é a do registro no catálogo,
-        // não a de abertura. Cada uma teve ato real ANTES do gate, no CNPJ da casa e R$ 0 de origem:
-        // BA negativa 20265672231 (2,68 s), GO negativa 77624428 e MS negativa 210059/2026 — esta
-        // última uma REEMISSÃO da vigente (`reemissao_vigente`, emissão 07/10), que é como o PNDFIS
-        // responde. No mesmo smoke MA devolveu `retry` e PR `403` de reputação de egresso DEPOIS de
-        // comprar o token: as duas seguem fechadas por MEDIÇÃO, e é por isso que não estão nesta lista.
+        // Abaixo, as de caminho próprio abertas depois, na ordem do catálogo (alfabética por UF):
+        // AP em 07/12/2026 (PDF próprio de 02/11, atendente de pé) e PB, DF e AM em 08/12/2026, sem a
+        // trava dos dois CNPJs do piloto, todas por ordem do Felipe com a revenda sem saldo; volume
+        // sustentado não medido. BA, GO e MS abriram na NOITE de 10/11/2026, cada uma com ato real
+        // ANTES do gate, no CNPJ da casa e R$ 0 de origem: BA negativa 20265672231 (2,68 s), GO
+        // negativa 77624428 e MS negativa 210059/2026 — esta última uma REEMISSÃO da vigente
+        // (`reemissao_vigente`, emissão 07/10), que é como o PNDFIS responde. No mesmo smoke MA
+        // devolveu `retry` e PR `403` de reputação de egresso DEPOIS de comprar o token: as duas seguem
+        // fechadas por MEDIÇÃO, e é por isso que não estão nesta lista.
+        'cnd-estadual-al',
+        'cnd-estadual-am',
+        'cnd-estadual-ap',
         'cnd-estadual-ba',
+        'cnd-estadual-ce',
+        'cnd-estadual-df',
         'cnd-estadual-go',
+        'cnd-estadual-ma',
         'cnd-estadual-ms',
         'cnd-estadual-mt',
+        'cnd-estadual-pb',
+        'cnd-estadual-rr',
+        'cnd-estadual-sc',
+        'cnd-estadual-se',
+        'cnd-estadual-sp',
         // 🔴 SETE das dez UFs sem caminho nosso, pela REVENDA e na faixa de revenda (R$ 0,66 /
         // R$ 0,39). O Felipe autorizou as DEZ em 10/11/2026; a sondagem paga do mesmo dia reprovou
         // três, e elas ficaram de fora — ES (`615`, API do provedor pausada), PR (`609`) e PI
@@ -181,11 +235,16 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'cnd-estadual-to',
         // 23/11/2026: por nome, com resultado (Shell, 6 áreas) e sem, R$ 0 (DataGEO).
         'areas-contaminadas-sp',
+        // 07/12/2026: AVCB pelo endereço do imóvel, provado R$ 0,01 (Alfredo Pujol 930 vigente; rua inexistente estorna).
+        'avcb-imovel-sp',
+        // 07/12/2026: situação fiscal do imóvel em Itapecerica, provada R$ 0 (IPTU em aberto; inscrição inválida).
+        'situacao-fiscal-imovel',
         // Abertas em 21/11/2026 pela medição de produção (60 dias) + smoke R$ 0 no CNPJ da casa.
         'siam-processos-mg',
         'car-imovel',
         'car-demonstrativo',
-        'processos-tjgo',
+        'processos-tjgo-primeiro-grau',
+        'processos-tjgo-segundo-grau',
         // 23/11/2026, depois da correção do Colégio Recursal no 1º grau (as "indeterminadas" eram
         // isso): Petrobras com processo, CNPJ da casa vazio.
         'processos-tjsp-primeiro-grau',
@@ -217,6 +276,11 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         // 21/11/2026: 27 consultas de 7 clientes em 60 dias, 100%, base local (R$ 0 de origem).
         'participacao-societaria',
         'devedores-pgfn',
+        // Certidões por tipo do RI Digital (05/12/2026): orçamento é cotação R$ 0 no robô, o pedido confirma pela regra da
+        // tela. Ordem do registro no catálogo. A de usucapião leva os documentos por `POST /v1/anexos` (05/12/2026).
+        'certidao-onus-reais', 'certidao-vintenaria', 'certidao-transcricao', 'certidao-documento-arquivado', 'certidao-propriedade',
+        'certidao-pacto-antenupcial', 'certidao-convencao-condominio', 'certidao-livro3-garantias', 'certidao-livro3-auxiliar',
+        'certidao-agronegocio', 'certidao-por-quesitos', 'certidao-negativa-penhor', 'certidao-situacao-juridica', 'certidao-usucapiao',
         // Da TABELA (`config/api_tribunais.php`), depois das classes, na ordem das linhas. Cada uma
         // provada em 21/11/2026 com processo (empresa grande) e sem (CNPJ da casa).
         'processos-tjac-segundo-grau',
@@ -257,10 +321,12 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'processos-trf3-primeiro-grau',
         'processos-trf3-segundo-grau',
         'processos-trf5-segundo-grau',
-        'processos-trf1',
+        'processos-trf1-primeiro-grau',
+        'processos-trf1-segundo-grau',
         'processos-trf4-primeiro-grau',
         'processos-trf4-segundo-grau',
-        'processos-tjmt',
+        'processos-tjmt-primeiro-grau',
+        'processos-tjmt-segundo-grau',
         'processos-tjrr-primeiro-grau',
         // Certidões da TABELA (`api_tribunais.certidoes`), na ordem das linhas: PDF emitido no CNPJ da
         // casa (ou no CPF do dono, nas só PF) em 21-22/11/2026, negativa, com o documento impresso.
@@ -371,10 +437,13 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
     // Teste interno (2026-10-16): rota existe, cliente toma 404 (`CatalogoApisProprias::abertaPara`).
     // 🔴 O exemplo de `somenteAdmin()` era a `cndt`, que abriu em 10/11/2026. Agora é uma UF da
     // família da CND estadual cujo gate está fechado: a rota existe para admin provar o ato, e o
-    // cliente toma 404. SP é o caso mais caro de errar — maior volume do catálogo.
+    // cliente toma 404. SP era o exemplo até abrir em 08/12/2026, depois MA, que abriu em 09/12: o gate
+    // do MA é fechado aqui mesmo, para o exemplo não depender do que está aberto.
     expect(app(CatalogoApisProprias::class)->porSlug('certidao-inteiro-teor')->somenteAdmin())->toBeFalse()
-        ->and(app(CatalogoApisProprias::class)->porSlug('cndt')->somenteAdmin())->toBeFalse()
-        ->and(app(CatalogoApisProprias::class)->porSlug('cnd-estadual-sp')->somenteAdmin())->toBeTrue();
+        ->and(app(CatalogoApisProprias::class)->porSlug('cndt')->somenteAdmin())->toBeFalse();
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff((array) config('advocacia.fontes_publicas_liberadas'), ['cnd_estadual_direta_ma'])));
+    app()->forgetInstance(CatalogoApisProprias::class);
+    expect(app(CatalogoApisProprias::class)->porSlug('cnd-estadual-ma')->somenteAdmin())->toBeTrue();
     expect(app(EspecificacaoPesquisaPreviaBens::class)->integravel())->toBeTrue();
 });
 
@@ -619,7 +688,7 @@ it('tjsp 1o grau, tjam 1o grau e areas contaminadas abriram em 23/11; tjsp 2o gr
 
 it('linhas da tabela abertas em 22/11 respondem 401 e as reprovadas na prova seguem 404', function () {
     foreach ([
-        'processos-tjrj-primeiro-grau', 'processos-tjdft-primeiro-grau', 'processos-trf1',
+        'processos-tjrj-primeiro-grau', 'processos-tjdft-primeiro-grau', 'processos-trf1-primeiro-grau', 'processos-trf1-segundo-grau',
         'processos-trf2-rj-primeiro-grau', 'processos-tjrr-primeiro-grau',
         'processos-tjam-segundo-grau', 'processos-tjpr-segundo-grau', 'processos-tjap-segundo-grau',
     ] as $slug) {

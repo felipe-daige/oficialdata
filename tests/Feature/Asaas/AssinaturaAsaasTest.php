@@ -196,6 +196,25 @@ it('1ª cobrança paga assina a conta, concede o 1º mês como compra e é idemp
         ->and($pagamento->account_subscription_id)->toBe($sub->id);
 });
 
+it('preserva a primeira fatura e a renovação do Integrador pelo valor contratado', function (string $ciclo, string $cycle, float $valor) {
+    $user = User::factory()->create();
+    Http::fake([
+        '*/v3/subscriptions/sub_1' => Http::response([
+            'externalReference' => referenciaAsaas($user, 'integrador', $ciclo),
+            'value' => $valor, 'cycle' => $cycle,
+        ]),
+        '*/v3/payments/pay_1' => Http::response(cobrancaAsaas(['value' => $valor])),
+        '*/v3/payments/pay_2' => Http::response(cobrancaAsaas(['id' => 'pay_2', 'value' => $valor])),
+    ]);
+
+    foreach (['pay_1', 'pay_2'] as $id) {
+        webhookAsaas(['event' => 'PAYMENT_RECEIVED', 'payment' => ['id' => $id]])->assertOk();
+        expect((float) MercadoPagoPayment::where('mp_payment_id', $id)->sole()->valor)->toBe($valor);
+    }
+
+    expect($user->subscription()->sole()->plan->codigo)->toBe('integrador');
+})->with([['mensal', 'MONTHLY', 97.0], ['anual', 'YEARLY', 1164.0]]);
+
 it('não assina quando o valor pago diverge do preço do plano', function () {
     $user = User::factory()->create();
     Http::fake([

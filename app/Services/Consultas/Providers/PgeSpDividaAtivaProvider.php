@@ -77,15 +77,28 @@ class PgeSpDividaAtivaProvider implements ConsultaProvider
         $gasto = 0.0;
 
         try {
-            $formulario = $cliente->get($pagina)->body();
+            $respostaFormulario = $cliente->get($pagina);
         } catch (\Throwable $e) {
             return $this->falha('A Dívida Ativa de SP não respondeu: '.$e->getMessage(), $gasto);
         }
 
+        if (! $respostaFormulario->successful()) {
+            return $this->falha("A Dívida Ativa de SP não abriu o formulário (HTTP {$respostaFormulario->status()}).", $gasto);
+        }
+
+        $formulario = $respostaFormulario->body();
         $acao = $this->acao($formulario, $base);
         $estado = $this->viewState($formulario);
 
-        if ($acao === null || $estado === null || preg_match('/data-sitekey="([^"]+)"/', $formulario, $sitekey) !== 1) {
+        // Os `j_idNN` do JSF são gerados pela página e mudam a cada versão dela: em 06/12/2026 o
+        // gatilho da troca de tipo passou de `j_id89` para `j_id72` e o "Consultar" de `j_id117`
+        // para `j_id100`. Com o id antigo o JSF não reconhece o clique e devolve o próprio
+        // formulário (HTTP 200, "formato não reconhecido", captcha comprado à toa). Lidos do HTML.
+        $gatilhoTipo = $this->idJsf($formulario, '/\'('.preg_quote(self::FORM, '/').':decLblTipoConsulta:j_id\d+)\'/');
+        $botaoConsultar = $this->idJsf($formulario, '/name="('.preg_quote(self::FORM, '/').':j_id\d+)" value="Consultar"/');
+
+        if ($acao === null || $estado === null || $gatilhoTipo === null || $botaoConsultar === null
+            || preg_match('/data-sitekey="([^"]+)"/', $formulario, $sitekey) !== 1) {
             return $this->falha('O formulário da Dívida Ativa de SP veio num formato não reconhecido.', $gasto);
         }
 
@@ -98,7 +111,7 @@ class PgeSpDividaAtivaProvider implements ConsultaProvider
                 self::FORM.':modalDadosCartorioOpenedState' => '',
                 'javax.faces.ViewState' => $estado,
                 self::FORM.':decLblTipoConsulta:opcoesPesquisa' => $tipo,
-                self::FORM.':decLblTipoConsulta:j_id89' => self::FORM.':decLblTipoConsulta:j_id89',
+                $gatilhoTipo => $gatilhoTipo,
                 'ajaxSingle' => self::FORM.':decLblTipoConsulta:opcoesPesquisa',
             ])->body();
         } catch (\Throwable $e) {
@@ -130,7 +143,7 @@ class PgeSpDividaAtivaProvider implements ConsultaProvider
             try {
                 $resposta = $cliente->asForm()->post($acao, $comuns + [
                     'g-recaptcha-response' => $token,
-                    self::FORM.':j_id117' => 'Consultar',
+                    $botaoConsultar => 'Consultar',
                     'javax.faces.ViewState' => $estado,
                 ]);
             } catch (\Throwable $e) {
@@ -404,6 +417,11 @@ class PgeSpDividaAtivaProvider implements ConsultaProvider
             : null;
     }
 
+    private function idJsf(string $html, string $padrao): ?string
+    {
+        return preg_match($padrao, $html, $m) === 1 ? $m[1] : null;
+    }
+
     private function viewState(string $html): ?string
     {
         return preg_match('/name="javax\.faces\.ViewState"[^>]*value="([^"]*)"/', $html, $m) === 1 ? $m[1] : null;
@@ -442,7 +460,7 @@ class PgeSpDividaAtivaProvider implements ConsultaProvider
 
     private function cliente(CookieJar $jar, string $pagina): PendingRequest
     {
-        return Http::timeout((int) config('consultas.providers.pge_sp.timeout', 60))
+        return Http::timeout((int) config('consultas.providers.pge_sp.timeout', 20))
             ->withHeaders([
                 // UA de navegador: sem ele o WAF da origem já respondeu 451 (2026-10-01).
                 'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36',

@@ -288,6 +288,9 @@ it('a UF escolhida destrava a fonte que só roda naquele estado', function () {
     Bus::fake();
     Http::fake();
     config()->set('advocacia.fontes_publicas_liberadas', ['jucesp_completa']);
+    // A JUCESP só fica pronta com login gov.br; credencial falsa, a fila é fake.
+    config()->set('consultas.govbr.login_cpf', '52998224725');
+    config()->set('consultas.govbr.login_senha', 'senha-de-teste');
     [$user, $pid] = alvoComCadastro('MS');
 
     $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [

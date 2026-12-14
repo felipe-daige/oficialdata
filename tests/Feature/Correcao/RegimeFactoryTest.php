@@ -10,7 +10,11 @@ use App\Services\Correcao\Regime\RegimeTaxaLegal;
 use App\Services\Correcao\Regime\RegimeTema810;
 use App\Services\Correcao\SidraClient;
 use Carbon\Carbon;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
+
+// Sem trait de banco, os processos do paralelo dividem o mesmo banco e um apaga as linhas do outro.
+uses(DatabaseTransactions::class);
 
 // Sem RefreshDatabase na suíte (ver tests/Pest.php): a unique
 // (indice, mes_referencia) colidiria na 2ª rodada, e o array cache do

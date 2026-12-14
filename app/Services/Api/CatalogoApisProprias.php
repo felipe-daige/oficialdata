@@ -46,12 +46,9 @@ class CatalogoApisProprias
         EspecificacaoRegistradoresMatricula::class,
         EspecificacaoRegistradoresCertidao::class,
         EspecificacaoRegistradoresCadeiaDominial::class,
-        // RI Digital em breve (30/11/2026): card e documentação, sem endpoint. Ver `EspecificacaoOnrEmBreve`.
+        // RI Digital além das três (30/11/2026): em breve é card e documentação, sem endpoint (`EspecificacaoOnrEmBreve`).
+        // A nacional (05/12/2026), o monitor (06/12/2026) e o e-Protocolo (07/12/2026) já têm rotas próprias.
         EspecificacaoPesquisaQualificada::class,
-        EspecificacaoCertidaoOnusReais::class,
-        EspecificacaoCertidaoVintenaria::class,
-        EspecificacaoCertidaoTranscricao::class,
-        EspecificacaoCertidaoDocumentoArquivado::class,
         EspecificacaoMonitorRegistral::class,
         EspecificacaoProtocoloEletronico::class,
         EspecificacaoPesquisaPreviaNacional::class,
@@ -108,6 +105,10 @@ class CatalogoApisProprias
         // Ambiental: leitura estruturada de portal público, sem documento emitido.
         EspecificacaoCetesbLicenciamento::class,
         EspecificacaoCetesbAreasContaminadas::class,
+        // AVCB pelo endereço do imóvel (07/12/2026): fechada até a prova real.
+        EspecificacaoAvcbImovel::class,
+        // Situação fiscal do imóvel (07/12/2026): fechada até a prova real.
+        EspecificacaoSituacaoFiscalImovel::class,
         EspecificacaoSiamProcessos::class,
 
         // Rural: SICAR lido por nós (2026-10-20). `integravel()` de cada uma segue o provider da
@@ -117,7 +118,8 @@ class CatalogoApisProprias
 
         // Processual: leitura direta do e-SAJ público, sem provedor. Uma por tribunal E por grau —
         // acervos distintos, com smoke próprio (ver `EspecificacaoEsajProcessos`).
-        EspecificacaoProcessosTjgo::class,
+        EspecificacaoProcessosTjgoPrimeiroGrau::class,
+        EspecificacaoProcessosTjgoSegundoGrau::class,
         EspecificacaoProcessosTjspPrimeiroGrau::class,
         EspecificacaoProcessosTjspSegundoGrau::class,
         // eproc do TJSP por CPF/CNPJ, uma por grau (01/12/2026): o número continua nas duas de cima.
@@ -219,9 +221,9 @@ class CatalogoApisProprias
             yield [$classe, app($classe)];
         }
 
-        // Certidões do RI Digital em breve, uma por linha da tabela da classe (30/11/2026).
-        foreach (array_keys(EspecificacaoOnrCertidaoEmBreve::TIPOS) as $slug) {
-            yield [EspecificacaoOnrCertidaoEmBreve::class." ({$slug})", app(EspecificacaoOnrCertidaoEmBreve::class)->comTipo($slug)];
+        // Certidões por tipo do RI Digital (05/12/2026): uma spec por certidão, aberta junto com a tela.
+        foreach (array_keys(EspecificacaoCertidaoRiTipo::TIPOS) as $slug) {
+            yield [EspecificacaoCertidaoRiTipo::class." ({$slug})", app(EspecificacaoCertidaoRiTipo::class)->comTipo($slug)];
         }
 
         $linhas = array_merge(
@@ -302,6 +304,24 @@ class CatalogoApisProprias
     public function publicas(): array
     {
         return array_filter($this->todas(), fn (EspecificacaoApi $spec) => $spec->chaveFonte() === null || \App\Support\EsferaFonte::publicavel($spec->chaveFonte()));
+    }
+
+    /** Slugs com endpoint ABERTO, indexados pela chave de fonte do motor. @return array<string, string> */
+    public function abertasNaVitrine(): array
+    {
+        $abertos = [];
+        $publicas = $this->publicas();
+
+        // 🔴 A spec CANÔNICA da chave (ver `CatalogoApisProprias::canonicas()`): a `cnd_estadual`
+        // tem dezessete endpoints por UF desde 10/11/2026, e a vitrine precisa mandar o visitante
+        // à unificada — a que aceita qualquer UF por parâmetro —, não à última UF do laço.
+        foreach ($this->canonicas() as $chave => $spec) {
+            if ($spec->integravel() && isset($publicas[$spec->slug()])) {
+                $abertos[$chave] = $spec->slug();
+            }
+        }
+
+        return $abertos;
     }
 
     public function porSlug(string $slug): ?EspecificacaoApi

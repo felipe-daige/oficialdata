@@ -176,13 +176,13 @@ it('familia avulsa exige chave e slug na linha', function () {
 
 it('familia avulsa usa os campos da linha e diz os dois graus quando a fonte atende os dois', function () {
     config(['api_tribunais.processos' => [linhaTribunal([
-        'familia' => 'avulsa', 'tribunal' => 'trf1', 'grau' => 1, 'uf' => 'DF', 'estado' => 'da 1ª Região',
-        'chave_fonte' => 'trf1_pje_processos', 'slug' => 'processos-trf1-primeiro-grau',
+        'familia' => 'avulsa', 'tribunal' => 'tjmt', 'grau' => 1, 'uf' => 'MT', 'estado' => 'de Mato Grosso',
+        'chave_fonte' => 'tjmt_processos', 'slug' => 'processos-tjmt-primeiro-grau',
         'campos' => [['caminho' => 'registros[].instancia', 'tipo' => 'string', 'descricao' => 'Grau do processo.']],
     ])]]);
-    $spec = app(CatalogoApisProprias::class)->porSlug('processos-trf1-primeiro-grau');
+    $spec = app(CatalogoApisProprias::class)->porSlug('processos-tjmt-primeiro-grau');
 
-    expect($spec->chaveFonte())->toBe('trf1_pje_processos')
+    expect($spec->chaveFonte())->toBe('tjmt_processos')
         ->and(collect($spec->camposResposta())->pluck('caminho')->all())->toBe(['registros[].instancia'])
-        ->and($spec->nome())->toBe('Processos judiciais: TRF1 (1º e 2º grau)');
+        ->and($spec->nome())->toBe('Processos judiciais: TJMT (1º e 2º grau)');
 });

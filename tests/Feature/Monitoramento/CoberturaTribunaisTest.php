@@ -39,6 +39,7 @@ test('orcamento processual aplica a cota sem reservar nem executar consulta', fu
         $plan = $user->subscription->plan;
         $caps = $plan->capabilities;
         $caps['consultas_inclusas_mes'] = 0;
+        $caps['consultas_inclusas_dia'] = 0;
         $plan->update(['capabilities' => $caps]);
     }
     \App\Models\Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta teste']);
@@ -56,7 +57,7 @@ test('orcamento processual aplica a cota sem reservar nem executar consulta', fu
     } else {
         expect((float) $r->json('custo_total_reais'))->toBeGreaterThan(0);
     }
-    $this->get('/app/processos')->assertOk()->assertSee('ordinárias disponíveis');
+    $this->get('/app/processos')->assertOk()->assertSee($disponivel ? 'consultas disponíveis' : 'disponíveis');
     \Illuminate\Support\Facades\Http::assertNothingSent();
 })->with(['disponível' => true, 'esgotada' => false]);
 

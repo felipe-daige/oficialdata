@@ -132,40 +132,34 @@ it('perfil consolida certidões anteriores quando a consulta mais recente é ape
     expect($scorePersistido->dados_consultados['consultas_realizadas'])
         ->toContain('cnd_federal', 'cnd_estadual', 'cnd_municipal', 'crf_fgts', 'cndt', 'sintegra');
 
+    // Perfil executivo (18/10/2026): as certidões moram na aba Consultas, uma linha por fonte com a
+    // situação e "Ver retorno"; código de controle e IE ficam no retorno aberto.
     $this->actingAs($user)
-        ->get("/app/participante/{$part->id}")
+        ->get("/app/participante/{$part->id}?secao=consultas")
         ->assertOk()
-        ->assertSee('Certidões e Cadastros Fiscais')
-        ->assertSee('FED-215')
-        ->assertSee('EST-215')
-        ->assertSee('FGTS-215')
-        ->assertSee('CNDT-215')
+        ->assertSee('Todas as consultas')
         ->assertSee('CND Federal')
         ->assertSee('CND Estadual')
         ->assertSee('CND Municipal')
         ->assertSee('CRF FGTS (Caixa)')
         ->assertSee('CNDT (débitos trabalhistas)')
-        ->assertSee('Certidões e Cadastros Fiscais')
         ->assertSee('SINTEGRA')
-        ->assertSee('28.736.034-2')
+        ->assertSee('Ver retorno')
         ->assertSee('Ver comprovante')
         ->assertSee('href="https://example.com/sintegra-215.pdf"', false);
 });
 
-it('perfil de CPF mostra origem EFD real e o Score de Risco comum, sem o selo antigo de crédito', function () {
+it('perfil de CPF mostra a origem EFD e o Score de Risco comum, sem o selo antigo de crédito', function () {
     $user = User::factory()->create();
-    $importacao = \App\Models\EfdImportacao::create([
-        'user_id' => $user->id,
-        'tipo_efd' => 'EFD PIS/COFINS',
-        'filename' => 'SPED-CONTRIBUICOES-01-2024.txt',
-    ]);
+    // A importação em si saiu com a área fiscal (10/12/2026); o participante guarda só a origem.
     $part = Participante::create([
         'cliente_id' => donoTeste($user->id),
         'user_id' => $user->id,
         'documento' => '12345678901',
         'razao_social' => 'PESSOA DO SPED',
-        'importacao_efd_id' => $importacao->id,
-        'origem_tipo' => null,
+        'importacao_efd_id' => 999,
+        'origem_tipo' => 'SPED_EFD_CONTRIB',
+        'origem_ref' => ['arquivo' => 'SPED-CONTRIBUICOES-01-2024.txt'],
         'latitude' => -15.0,
         'longitude' => -47.0,
     ]);

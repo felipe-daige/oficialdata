@@ -14,6 +14,8 @@ beforeEach(function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['certidao_tjrj_civel', 'certidao_tjrj_falencia',
         'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria']);
     config()->set('advocacia.fontes_pf_liberadas', []);
+    // A fonte só fica pronta com chave do 2Captcha; o CI não tem nenhuma.
+    config()->set('services.twocaptcha.key', 'chave-de-teste');
     config()->set('advocacia.tjrj.comarcas', ['Petrópolis' => 398, 'Volta Redonda' => 405]);
     config()->set('advocacia.tjrj.comarca_por_municipio', ['RIO DE JANEIRO' => 'Capital']);
 });

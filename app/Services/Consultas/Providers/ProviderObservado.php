@@ -140,6 +140,14 @@ final class ProviderObservado implements \App\Services\Consultas\Contracts\Provi
             : null;
     }
 
+    /** Mesmo repasse do `reconferir`, pelo mesmo motivo. */
+    public function desistir(array $raw): ?RespostaProvider
+    {
+        return $this->interno instanceof \App\Services\Consultas\Contracts\ProviderReconferivel
+            ? $this->interno->desistir($raw)
+            : null;
+    }
+
     /**
      * Documento do alvo, usado só para deduplicar votos por alvo distinto (o serviço hasheia antes
      * de guardar). Sem documento nos params — caso de fonte endereçada por número de processo ou

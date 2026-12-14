@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Cache;
  */
 final class ResumoFontesPublicas
 {
-    private const CACHE_KEY = 'landing_resumo_fontes_v3';
+    private const CACHE_KEY = 'landing_resumo_fontes_v4';
 
     private const CACHE_TTL = 900;
 
@@ -250,6 +250,9 @@ final class ResumoFontesPublicas
                         )),
                         'grupo' => (string) $grupo['label'],
                         'sensivel' => (bool) ($fonte['sensivel'] ?? false),
+                        // Ainda não se compra (sem integração, ou produto da tela própria fechado ao público):
+                        // o card mostra "Em breve" em vez de prometer o que a conta nova não encontra (04/12/2026).
+                        'em_breve' => ($fonte['estado'] ?? null) === 'em_breve',
                     ];
                 }
             }
