@@ -111,7 +111,9 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/app/relatorios/{produto}/pedir', [CompraFichaController::class, 'formulario'])->where('produto', $vendaveis)->name('conta.pedir');
     Route::get('/app/certidoes/{documento}/pedir', [CompraFichaController::class, 'formularioDocumento'])->where('documento', $documentos)->name('conta.documento.pedir');
     Route::get('/app/planos', [PlanoFichaController::class, 'planos'])->name('conta.planos');
-    Route::get('/app/pedidos/{token}', [CompraFichaController::class, 'pedido'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,ficha-pedido')->name('conta.pedido');
+    // O pedido aberto é desenhado dentro de Meus relatórios, então mora sob a rota dela (13/12/2026; era `/app/pedidos/{token}`).
+    Route::get('/app/relatorios/{token}', [CompraFichaController::class, 'pedido'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,ficha-pedido')->name('conta.pedido');
+    Route::get('/app/pedidos/{token}', fn (string $token) => redirect()->to(MarcaFicha::url('/app/relatorios/'.$token).(request()->getQueryString() !== null ? '?'.request()->getQueryString() : ''), 301))->where('token', '[A-Za-z0-9]{40}');
     Route::get('/app/senha', [AreaFichaController::class, 'esqueci'])->name('conta.senha');
     Route::get('/app', fn () => redirect()->route('ficha.conta.relatorios'))->name('app');
     Route::get('/conta/admin/pedidos', fn () => redirect()->route('ficha.admin.pedidos', request()->query(), 301));
