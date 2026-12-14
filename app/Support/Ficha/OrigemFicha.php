@@ -26,6 +26,11 @@ final class OrigemFicha
         return self::doFormulario(json_encode($origem)) ?? [];
     }
 
+    public static function consulta(array $parametros): string
+    {
+        return $parametros === [] ? '' : '?'.http_build_query($parametros);
+    }
+
     /** O marcador cadastral do Google convive com as chaves de atribuição. */
     public static function primeiroToque(array $atual, ?array $origem): ?array
     {

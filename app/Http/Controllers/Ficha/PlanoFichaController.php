@@ -32,10 +32,9 @@ class PlanoFichaController extends Controller
         // Os planos são uma seção do início (09/12/2026); esta tela é o passo de assinar o plano escolhido.
         // Logado, a tela é /app/planos (`FichaLogadoSoNaArea`, 13/12/2026) e lista todos.
         if (! $request->filled('plano') && $conta === null) {
-            $origem = OrigemFicha::parametros($request->query());
-            $destino = $origem === [] ? MarcaFicha::url('/') : route('ficha.inicio', $origem);
+            $origem = OrigemFicha::consulta(OrigemFicha::parametros($request->query()));
 
-            return redirect()->to($destino.'#planos');
+            return redirect()->to(MarcaFicha::url('/').$origem.'#planos');
         }
 
         return $this->tela('ficha.planos', [

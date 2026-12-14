@@ -31,10 +31,9 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/produtos/{slug}', [SiteFichaController::class, 'produto'])->where('slug', '[a-z0-9-]+')->name('produto');
     // A lista de consultas avulsas virou seção do início (09/12/2026): o endereço antigo leva até ela.
     Route::get('/certidoes', function () {
-        $origem = OrigemFicha::parametros(request()->query());
-        $destino = $origem === [] ? MarcaFicha::url('/') : route('ficha.inicio', $origem);
+        $origem = OrigemFicha::consulta(OrigemFicha::parametros(request()->query()));
 
-        return redirect()->to($destino.'#documentos', 301);
+        return redirect()->to(MarcaFicha::url('/').$origem.'#documentos', 301);
     })->name('certidoes');
 
     // Compra avulsa, atrás de FICHA_COMPRA. O pedido já pago segue acessível.

@@ -37,9 +37,9 @@ class SiteFichaController extends Controller
                 && is_string($uf) && array_key_exists($uf, self::UFS);
 
             // Com o estado escolhido, vai direto ao pedido; sem ele (ou com a venda desligada), à página.
-            $consulta = http_build_query(($pedir ? ['uf' => $uf] : []) + OrigemFicha::parametros($request->query()));
+            $consulta = OrigemFicha::consulta(($pedir ? ['uf' => $uf] : []) + OrigemFicha::parametros($request->query()));
 
-            return redirect()->to(MarcaFicha::url('/produtos/'.$ficha.($pedir ? '/pedir' : '').($consulta !== '' ? '?'.$consulta : '')));
+            return redirect()->to(MarcaFicha::url('/produtos/'.$ficha.($pedir ? '/pedir' : '').$consulta));
         }
 
         return view('ficha.inicio', [
