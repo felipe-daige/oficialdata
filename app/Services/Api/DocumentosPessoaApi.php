@@ -173,7 +173,7 @@ class DocumentosPessoaApi
      *
      * @return list<string>
      */
-    public function chaves(string $doc, string $tipoPessoa, string $uf): array
+    public function chaves(string $doc, string $tipoPessoa, string $uf, ?array $fontesNacionais = null): array
     {
         $uf = strtoupper($uf);
         $candidatas = match ($doc) {
@@ -183,7 +183,7 @@ class DocumentosPessoaApi
             // Felipe, 13/12/2026: só a consulta com datas (R$ 1,80 medido), preço único; o resumo não entra nem de reserva.
             'protestos' => ['protestos'],
             'debitos-federais' => ['cnd_federal'],
-            self::NACIONAL => $this->nacional[$tipoPessoa] ??= app(EspecificacaoBuscaProcessualNacional::class)->fontesPara($tipoPessoa, 0),
+            self::NACIONAL => $fontesNacionais ?? ($this->nacional[$tipoPessoa] ??= app(EspecificacaoBuscaProcessualNacional::class)->fontesPara($tipoPessoa, 0)),
             default => [],
         };
 
