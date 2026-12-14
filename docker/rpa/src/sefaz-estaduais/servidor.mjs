@@ -5,10 +5,10 @@ import { pathToFileURL } from 'node:url';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { criarRegistroPedidos } from './pedidos.mjs';
 
-export function criarServidorEstadual({ token, ap, sp, pe, pb, df, am, recuperarAm, ce, recuperarCe, al, recuperarAl, sc, recuperarSc, rr, recuperarRr, se, recuperarSe, ro, recuperarRo, fila = async (_a, _b, f) => f(), revisao = 'desconhecida',
+export function criarServidorEstadual({ token, ap, sp, pe, pb, df, am, recuperarAm, ce, recuperarCe, al, recuperarAl, sc, recuperarSc, rr, recuperarRr, se, recuperarSe, ro, recuperarRo, to, recuperarTo, fila = async (_a, _b, f) => f(), revisao = 'desconhecida',
   registrar = async (_uf, _corpo, executar) => executar(), ufs = ['AP', 'SP', 'PE', 'PB'] }) {
   if (typeof token !== 'string' || token.length < 16) throw Error('TOKEN_INTERNO_AUSENTE');
-  if (!Array.isArray(ufs) || !ufs.length || ufs.some(uf => !['AP', 'SP', 'PE', 'PB', 'DF', 'AM', 'CE', 'AL', 'SC', 'RR', 'SE', 'RO'].includes(uf)))
+  if (!Array.isArray(ufs) || !ufs.length || ufs.some(uf => !['AP', 'SP', 'PE', 'PB', 'DF', 'AM', 'CE', 'AL', 'SC', 'RR', 'SE', 'RO', 'TO'].includes(uf)))
     throw Error('ESCOPO_ESTADUAL_INVALIDO');
   const rotas = {
     'GET /estado': async () => ({ versao: 1, revisao, gate_aberto: false,
@@ -45,6 +45,8 @@ export function criarServidorEstadual({ token, ap, sp, pe, pb, df, am, recuperar
   if (recuperarRr) rotas['POST /sefaz-rr/recuperar'] = async corpo => recuperarRr(corpo);
   if (ro) rotas['POST /sefaz-ro/certidao'] = async corpo => fila('sefaz-ro', 'sefaz-ro-certidao', () => ro(corpo));
   if (recuperarRo) rotas['POST /sefaz-ro/recuperar'] = async corpo => recuperarRo(corpo);
+  if (to) rotas['POST /sefaz-to/certidao'] = async corpo => fila('sefaz-to', 'sefaz-to-certidao', () => to(corpo));
+  if (recuperarTo) rotas['POST /sefaz-to/recuperar'] = async corpo => recuperarTo(corpo);
   if (se) rotas['POST /sefaz-se/certidao'] = async corpo => fila('sefaz-se', 'sefaz-se-certidao', () => se(corpo));
   if (recuperarSe) rotas['POST /sefaz-se/recuperar'] = async corpo => recuperarSe(corpo);
   for (const key of Object.keys(rotas)) {
@@ -61,6 +63,7 @@ export function criarServidorEstadual({ token, ap, sp, pe, pb, df, am, recuperar
     ...(ufs.includes('SE') && se ? { se: { estado: 'LOGIN_A1_POR_PEDIDO', funcional: 'EMISSAO_AUTONOMA' } } : {}),
     ...(ufs.includes('RR') && rr ? { rr: { estado: 'SEM_SESSAO', funcional: 'EMISSAO_AUTONOMA_EM_VALIDACAO' } } : {}),
     ...(ufs.includes('RO') && ro ? { ro: { estado: 'SEM_SESSAO', funcional: 'EMISSAO_AUTONOMA' } } : {}),
+    ...(ufs.includes('TO') && to ? { to: { estado: 'SEM_SESSAO', funcional: 'EMISSAO_AUTONOMA' } } : {}),
     ...(ufs.includes('SC') && sc ? { sc: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
     ...(ufs.includes('AL') && al ? { al: { estado: 'SEM_SESSAO', funcional: 'EMISSAO_AUTONOMA' } } : {}),
     ...(ufs.includes('CE') && ce ? { ce: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}) });
@@ -100,8 +103,8 @@ export function criarServidorEstadual({ token, ap, sp, pe, pb, df, am, recuperar
 
 export async function iniciar() {
   const ufs = (process.env.RPA_ESTADUAIS_UFS ?? 'AP,SP,PE,PB').split(',');
-  if (!ufs.length || ufs.some(uf => !['AP', 'SP', 'PE', 'PB', 'DF', 'AM', 'CE', 'AL', 'SC', 'RR', 'SE', 'RO'].includes(uf))) throw Error('ESCOPO_ESTADUAL_INVALIDO');
-  const [{ config }, { emFila }, { pedirCertidao }, { servicoSp }, { servicoPe }, { pedirCertidaoPb }, { pedirCertidaoDf }, { pedirCertidaoAm, recuperarCertidaoAm }, { pedirCertidaoCe, recuperarCertidaoCe }, { pedirCertidaoAl, recuperarCertidaoAl }, { pedirCertidaoSc, recuperarCertidaoSc }, { pedirCertidaoRr, recuperarCertidaoRr }, { pedirCertidaoSe, recuperarCertidaoSe }, { pedirCertidaoRo, recuperarCertidaoRo }] = await Promise.all([
+  if (!ufs.length || ufs.some(uf => !['AP', 'SP', 'PE', 'PB', 'DF', 'AM', 'CE', 'AL', 'SC', 'RR', 'SE', 'RO', 'TO'].includes(uf))) throw Error('ESCOPO_ESTADUAL_INVALIDO');
+  const [{ config }, { emFila }, { pedirCertidao }, { servicoSp }, { servicoPe }, { pedirCertidaoPb }, { pedirCertidaoDf }, { pedirCertidaoAm, recuperarCertidaoAm }, { pedirCertidaoCe, recuperarCertidaoCe }, { pedirCertidaoAl, recuperarCertidaoAl }, { pedirCertidaoSc, recuperarCertidaoSc }, { pedirCertidaoRr, recuperarCertidaoRr }, { pedirCertidaoSe, recuperarCertidaoSe }, { pedirCertidaoRo, recuperarCertidaoRo }, { pedirCertidaoTo, recuperarCertidaoTo }] = await Promise.all([
     import('../config.js'), import('../fila.js'), ufs.includes('AP') ? import('../sefaz-ap/certidao.mjs') : {},
     ufs.includes('SP') ? import('../sefaz-sp/servico.mjs') : {}, ufs.includes('PE') ? import('../sefaz-pe/servico.mjs') : {},
     ufs.includes('PB') ? import('../sefaz-pb/certidao.mjs') : {},
@@ -113,13 +116,14 @@ export async function iniciar() {
     ufs.includes('RR') ? import('../sefaz-rr/certidao.mjs') : {},
     ufs.includes('SE') ? import('../sefaz-se/certidao.mjs') : {},
     ufs.includes('RO') ? import('../sefaz-ro/certidao.mjs') : {},
+    ufs.includes('TO') ? import('../sefaz-to/certidao.mjs') : {},
   ]);
   const porta = Number(process.env.RPA_ESTADUAIS_PORTA ?? 3018);
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535 || porta === 3000) throw Error('PORTA_INVALIDA');
   const diretorio = process.env.RPA_ESTADUAIS_ESTADO_DIR ?? '/estado/sefaz-estaduais';
   const servidor = criarServidorEstadual({ token: config.token, ap: pedirCertidao,
     sp: servicoSp, pe: servicoPe, pb: pedirCertidaoPb, df: pedirCertidaoDf, am: pedirCertidaoAm, recuperarAm: recuperarCertidaoAm,
-    ce: pedirCertidaoCe, recuperarCe: recuperarCertidaoCe, al: pedirCertidaoAl, recuperarAl: recuperarCertidaoAl, sc: pedirCertidaoSc, recuperarSc: recuperarCertidaoSc, rr: pedirCertidaoRr, recuperarRr: recuperarCertidaoRr, se: pedirCertidaoSe, recuperarSe: recuperarCertidaoSe, ro: pedirCertidaoRo, recuperarRo: recuperarCertidaoRo,
+    ce: pedirCertidaoCe, recuperarCe: recuperarCertidaoCe, al: pedirCertidaoAl, recuperarAl: recuperarCertidaoAl, sc: pedirCertidaoSc, recuperarSc: recuperarCertidaoSc, rr: pedirCertidaoRr, recuperarRr: recuperarCertidaoRr, se: pedirCertidaoSe, recuperarSe: recuperarCertidaoSe, ro: pedirCertidaoRo, recuperarRo: recuperarCertidaoRo, to: pedirCertidaoTo, recuperarTo: recuperarCertidaoTo,
     fila: emFila, revisao: process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida',
     registrar: criarRegistroPedidos(`${diretorio}/pedidos`), ufs });
   servidor.requestTimeout = 180000;

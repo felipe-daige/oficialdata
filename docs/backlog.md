@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 14/12/2026. [CND estadual TO própria](provedores/sefaz-to/README.md): código no ar e inerte; falta release do robô no nó CJF, emissão de conferência e `RPA_SEFAZ_TO_BASE_URL`.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): aluguel digitado com ponto de milhar não vira mais centavos.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): no início público, abrir o CPF/CNPJ de um cartão não estica os outros.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): sem “Expandir todos” em Meus relatórios; abrir o CPF/CNPJ de um cartão não estica os outros.
@@ -50,6 +51,9 @@ tags: [backlog]
 - [x] 07/12/2026 — [Analytics do admin](produtos/admin/README.md) com receita e lucro bruto do dia por origem.
 - [x] 07/12/2026 — [Relatórios da Ficha](produtos/ficha-do-imovel.md) priorizam o acompanhamento para contas com pedidos.
 - [x] 07/12/2026 — Catálogo autenticado da [Ficha do Imóvel](produtos/ficha-do-imovel.md) orienta a escolha de certidões e pesquisas.
+
+- [ ] 07/12/2026 — [Escolher consultas antes dos alvos](produtos/consulta-cnpj/plano-consultas-antes-dos-alvos.md) e mover os atalhos para Fontes. Plano registrado para implementação.
+
 - [x] 07/12/2026 — Área autenticada da [Ficha do Imóvel](produtos/ficha-do-imovel.md) em `/app/*`, incluindo `/app/certidoes`.
 - [x] 07/12/2026 — Pesquisa prévia em vários estados do mesmo CPF/CNPJ deixa de ser barrada como duplicata, e quem espera a vez na fila do ONR vira acompanhamento em vez de erro ([ONR](provedores/onr/README.md#pesquisa-prévia-em-vários-estados-do-mesmo-documento--07122026)).
 - [x] 06/12/2026 — Busca por nome na [Clara](produtos/assistente-ia/README.md) com ficha exclusiva para localizar o CPF.
@@ -85,6 +89,10 @@ tags: [backlog]
 - [x] 2026-12-02 — Preço previsto nos cards em breve e nas APIs fechadas ([API](plataforma/api/README.md), [ONR](provedores/onr/produtos-novos.md)); monitor registral, e-protocolo, prévia nacional e CNIB aguardam preço do Felipe.
 - [x] 2026-12-01 — Integrador a R$ 197/mês para novas assinaturas, com preservação das recorrências ([pagamentos](produtos/payments.md)).
 - [ ] 2026-12-01: [Ficha do Imóvel](produtos/ficha-do-imovel.md): site próprio de imóveis no ar desligado (marca, produtos, certidões); compra avulsa, assinatura (4 planos) e equipe do plano (02/12) prontas e desligadas; faltam produtos novos e lançamento.
+
+- [x] 2026-12-01 — [API pública](plataforma/api/README.md) com exemplo de POST e acompanhamento gratuito do eproc TJSP por GET.
+- [ ] 2026-12-01: [Ficha do Imóvel](produtos/ficha-do-imovel.md): site próprio de imóveis no ar desligado (marca, produtos, certidões); compra avulsa do "Posso comprar?" pronta e desligada; faltam área do cliente, produtos novos, pacote e lançamento.
+
 - [ ] 2026-11-30: [ONR](provedores/onr/produtos-novos.md): 19 produtos do ONR em breve (card e doc da API, sem endpoint). Falta: taxa, preparo no robô e ato provado de cada um.
 - [x] 2026-11-27: Guia das APIs (todas as APIs abertas, com preço) e Proposta da API atualizada ([registro](plataforma/api/README.md)).
 - [x] 26/11/2026 — Analytics executivo reúne MRR auditado, assinaturas pagantes e comparação dos últimos 7, 30 ou 90 dias completos com o intervalo anterior.

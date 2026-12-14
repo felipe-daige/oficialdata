@@ -768,3 +768,21 @@ limitação por ausência do original histórico continuam conforme contrato exi
 Somente negativaDA/inválida licitação, sem ampliação paraCRF ou nova descoberta paga.
 Não paralisou outras validações; MS completou entrega privada e SP sonda real. GastoR$0.
 Provas em `assets-privados/sefaz-estaduais-consolidacao1745-20261103/pe-passivo.json`.
+
+## 10/12/2026 — login de máquina e formulário novo, sem PDF (backend 500)
+
+Sessão Claude, OK do Felipe para o clique de autorização. Chrome do SP (perfil isolado, CDP 9346).
+
+| Etapa | Resultado |
+|---|---|
+| Home → "Login com gov.br" → login pelo e-CNPJ | passou; 0 rodadas na 1ª vez, 4 rodadas (R$ 0,08) na 2ª |
+| Tela gov.br "Autorização para compartilhamento de Dados Pessoais, e-Fisco - Sefaz PE" | **Autorizar** clicado uma vez (OK do Felipe) |
+| Serviço | Certidões e Cadastro → **Certidão de Regularidade Fiscal** (`frm_psfz_cert_regularidade_fiscal`, v13): CNPJ (2), CPF (3), IE (1) |
+| Pesquisar | abre modal "Verificação" com **Cloudflare Turnstile invisível** (`action=emitir_certidao_negativa`); o Chrome real libera "Prosseguir" sozinho em 11 a 15 s, sem solver |
+| Prosseguir | `POST /lowcode/faas/run/IntegracaoSefazCertidao` `{execute: certidaoRegularidadeFiscal, data: {tp, nuDoc, tokenBso}}` → HTTP 200 com `response.status 500 "Erro interno do Servidor"` |
+
+Quatro tentativas no CNPJ da casa e uma no CPF do dono, entre 05h55 e 06h10, todas com o mesmo 500.
+Nada emitido, R$ 0 de emissão. Hipóteses em aberto: serviço da SEFAZ fora nesse horário, token do
+Turnstile recusado no servidor ou identidade do login por e-CNPJ. Próximo passo: repetir uma vez em
+horário comercial.
+
