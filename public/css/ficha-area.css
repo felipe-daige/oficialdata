@@ -388,18 +388,13 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
     padding: clamp(18px, 3.4vw, 28px); transition: opacity .2s ease, visibility .2s;
 }
 .pedido-painel__form[data-pronto] .pedido-painel__esqueleto { opacity: 0; visibility: hidden; }
-.pedido-painel__esqueleto span {
-    display: block; height: 14px; border-radius: 8px;
-    background: linear-gradient(100deg, var(--pauta) 30%, var(--faixa) 50%, var(--pauta) 70%) 0 0 / 300% 100%;
-    opacity: .7; animation: esqueleto-brilho 1.4s linear infinite;
-}
+.pedido-painel__esqueleto span { display: block; height: 14px; border-radius: 8px; }
 .pedido-painel__esqueleto .e-titulo { width: 46%; height: 22px; margin-bottom: 6px; }
 .pedido-painel__esqueleto .e-linha { width: 92%; }
 .pedido-painel__esqueleto .e-linha-curta { width: 64%; margin-bottom: 14px; }
 .pedido-painel__esqueleto .e-rotulo { width: 34%; height: 12px; margin-top: 6px; }
 .pedido-painel__esqueleto .e-campo { height: 52px; border-radius: 10px; }
 .pedido-painel__esqueleto .e-caixa { height: 168px; margin-top: 14px; border-radius: 12px; }
-@keyframes esqueleto-brilho { to { background-position: -150% 0; } }
 .pedido-painel__demora {
     position: absolute; inset: auto 28px 28px; display: none; margin: 0; padding: 16px 18px;
     border: 1px solid var(--pauta); border-radius: 12px; background: var(--folha); color: var(--tinta); font-size: 15px;
@@ -464,7 +459,7 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
     .pedido-painel, .pedido-painel[open], .pedido-painel[data-saindo], .pedido-painel::backdrop,
-    .pedido-painel__selo, .pedido-painel__passo, .pedido-painel__esqueleto span, .a-doc-detalhe .a-doc-resumo {
+    .pedido-painel__selo, .pedido-painel__passo, .a-doc-detalhe .a-doc-resumo {
         animation: none !important; transition: none !important;
     }
     .pedido-painel__form iframe { transition: none; }
@@ -829,3 +824,91 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
     .a-docs-abas span .fi-icone { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .a .a-avulsas li a { transition: none; } }
+
+/* Carregamento da área, com as mesmas caixas das páginas de destino. */
+.a {
+    --esq-base: color-mix(in srgb, var(--pauta) 75%, var(--folha));
+    --esq-luz: color-mix(in srgb, var(--pauta) 25%, var(--folha));
+}
+.esq { display: block; border-radius: 8px; }
+#recibo-linhas[aria-busy="true"] :is(dt, dd) { color: transparent; border-radius: 6px; }
+.esq, .pedido-painel__esqueleto span, #recibo-linhas[aria-busy="true"] :is(dt, dd) {
+    background-color: var(--pauta);
+    background-image: linear-gradient(100deg, var(--esq-base) 30%, var(--esq-luz) 50%, var(--esq-base) 70%);
+    background-size: 300% 100%;
+    animation: esq-brilho 1.4s linear infinite;
+}
+@keyframes esq-brilho { to { background-position: -150% 0; } }
+.esq-linha { height: 14px; }
+.esq-rot { width: 120px; max-width: 100%; height: 12px; }
+.esq-tit { width: 55%; height: 22px; }
+.esq-ico { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+.esq-btn { height: 46px; border-radius: 10px; }
+.esq-selo { width: 96px; max-width: 100%; height: 26px; border-radius: 99px; }
+.esq-chip { height: 34px; border-radius: 9px; }
+.esq-metade { width: 50%; }
+.esq-media { width: 65%; }
+.esq-longa { width: 85%; }
+.esq-pilha, .a .esq-pilha { display: grid; gap: 8px; min-width: 0; }
+.esq-abas { gap: 8px; }
+:is(.a-historico, .a-filtros-relatorios) > .esq-abas { min-height: 46px; align-items: center; }
+.esq-abas > .esq-selo { flex: 0 1 96px; }
+.a .a-docs-abas .esq-selo { width: 155px; min-height: 38px; }
+.a .a-cab .a-busca.esq { width: 100%; }
+.esq-pagina .a-item__texto, .esq-pagina .a-item__lado { gap: 6px; }
+.esq-pagina .a-item .esq-ico, .esq-pagina .a-hist .esq-ico { width: 40px; height: 40px; }
+.esq-pagina .a-hist .a-item__texto { gap: 12px; }
+.esq-pagina .a-hist__selo { height: 24px; }
+.esq-pagina .a-item__lado .esq-selo { width: 84px; }
+.esq-ficha header > .esq-pilha, .a-saldo-cartao > .esq-pilha { flex: 1; }
+.a .esq-ficha .a-ficha__aba { width: 140px; min-height: 26px; }
+.esq-ficha .a-ficha__acoes .esq-btn { width: min(41%, 170px); }
+.esq-ficha .a-ficha__meta { width: 50%; }
+.esq-pagina .a-voltar.esq { display: none; }
+.esq-carimbo { width: 108px; height: 58px; flex: none; transform: rotate(-4deg); }
+.esq-mes { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; min-height: 43px; }
+.esq-data { width: 64px; }
+.a .esq-pagina .a-doc-tile { min-height: 146px; justify-content: center; }
+.esq-emblema { width: 56px; height: 56px; }
+.esq-condicoes { display: grid; }
+.esq-condicoes .esq-chip { height: 64px; }
+.esq-pagina .a-doc-resumo .esq-btn { width: 100%; }
+.esq-plano-faixa { --esq-base: #1E3A2B; --esq-luz: #2B4F3B; }
+.esq-plano-faixa .a-plano-hero__principal { min-height: 61px; align-content: center; }
+.esq-pagina .a-planos-area > li { min-height: 276px; }
+.esq-pagina .a-planos-area .esq-btn { margin-top: auto; }
+.esq-plano-faixa .esq-abas { padding: 0; border-radius: 0; background: none; overflow: visible; }
+.esq-plano-faixa .esq { background-color: #1E3A2B; }
+.esq-plano-credito { height: 58px; border-radius: 10px; }
+@media (max-width: 760px) {
+    .esq-plano-faixa .a-plano-hero__principal { min-height: 88px; }
+    .esq-plano-faixa .esq-selo { width: 132px; height: 34px; }
+}
+.esq-formulario { display: grid; gap: 8px; max-width: 42rem; }
+.esq-formulario .esq-tit { width: 46%; margin-bottom: 6px; }
+.esq-formulario .esq-rot { width: 34%; margin-top: 6px; }
+.esq-formulario .esq-btn { height: 52px; }
+.esq-formulario-caixa { height: 168px; margin-top: 14px; border-radius: 12px; }
+.esq-demora a { text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 999px) {
+    .esq-pagina .a-doc-detalhe { display: none; }
+}
+/* .esq liga display:block; devolve o que a página de verdade esconde, senão a linha cresce. */
+@media (max-width: 1120px) {
+    .esq-pagina .a-hist__data { display: none; }
+}
+@media (max-width: 760px) {
+    .a .esq-cab-docs { border: 0; padding: 0; }
+    .a .esq-cab-docs .esq-selo { min-height: 44px; }
+    .esq-pagina .a-voltar.esq { display: block; width: 110px; }
+    .esq-pagina .a-hist__seta { display: none; }
+    .esq-plano-faixa .esq-abas { display: grid; justify-items: start; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .esq, .pedido-painel__esqueleto span, #recibo-linhas[aria-busy="true"] :is(dt, dd) { animation: none; }
+}
+
+.a-rail { view-transition-name: ficha-menu; }
+.a-topo-cel { view-transition-name: ficha-topo; }
+.a-nav-cel { view-transition-name: ficha-barra; }
