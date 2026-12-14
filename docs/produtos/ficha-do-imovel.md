@@ -342,6 +342,8 @@ deve coincidir com o da página real, como verifica `EsqueletoFichaTest`. O atri
 - **Sistema** (`/app/admin/sistema`) verifica a API pelo `GET /v1/token` gratuito, o arquivo de batimento de `saude:batimento-scheduler`, os jobs pendentes e as falhas das últimas 24 h, a configuração de recebimento do Asaas e os portões do produto. Cada resultado é cacheado por 60 s. A chamada HTTP e a consulta da fila têm teto de 3 s.
 - `ficha:resumo-admin` roda às 08:00 de São Paulo na agenda da Ficha. Envia a venda, os Pix gerados e creditados e os cadastros de ontem com o total atual de **Precisa de você** e link ao admin. Sem vendas, contas novas ou itens na fila, não envia.
 
+- [x] PR 5a. A OficialData publica a [saúde dos relatórios e documentos do parceiro](../plataforma/api/relatorios.md#saúde-das-fontes). A tela Fontes depende da publicação da rota.
+
 ## Como ligar
 
 A Ficha roda no contêiner próprio `app-ficha` (mesmo código e banco, outro PHP-FPM e nginx). O
@@ -517,6 +519,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- [x] 14/12/2026. PR 5a implementa a leitura de saúde das fontes na API da OficialData.
 
 - [x] 14/12/2026: tela de carregamento na área logada (desenho cinza da página de destino depois de 150 ms, título e menu na hora, aviso aos 10 s), na ficha aberta, no recibo da cotação e na gaveta. Pré-busca de páginas, troca com esmaecer, fonte em cache de 1 ano e início adiando as seções fora da tela.
 - [x] 14/12/2026. Admin da Ficha ganhou Dinheiro, Sistema e o resumo diário às 08:00 de São Paulo.

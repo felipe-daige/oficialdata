@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 14/12/2026. Tela Fontes no [admin da Ficha](produtos/ficha-do-imovel.md#admin) após a publicação do endpoint de saúde na OficialData (PR 5b).
 - [x] 14/12/2026. [Admin da Ficha](produtos/ficha-do-imovel.md#admin) com Hoje, Pedidos, Clientes, Origem, Dinheiro, Sistema e resumo diário.
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): logado (admin também) só vê a área `/app`; pedir, planos, pedido e trocar senha ganharam par dentro dela.
 - [x] 14/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): pedido aberto em `/app/relatorios/{token}` (era `/app/pedidos/{token}`, que redireciona).
