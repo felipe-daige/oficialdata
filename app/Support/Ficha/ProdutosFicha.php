@@ -58,7 +58,7 @@ final class ProdutosFicha
                 'pergunta' => 'O inquilino é confiável e o fiador tem mesmo um imóvel?',
                 'recebe' => [
                     'Processos, protestos e crédito do inquilino',
-                    'Com fiador: a matrícula do imóvel dele, conferida no cartório',
+                    'Com fiador: a matrícula do imóvel dele e quem precisa assinar a fiança',
                     'Uma sugestão de garantia para o contrato',
                 ],
                 'prazo' => 'Costuma sair em minutos. A matrícula do fiador depende do cartório.',

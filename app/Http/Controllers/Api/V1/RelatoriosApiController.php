@@ -160,7 +160,11 @@ class RelatoriosApiController extends Controller
                     'cor' => data_get($p->achados, 'fiador.cor'),
                     'rotulo' => data_get($p->achados, 'fiador.rotulo'),
                     'gatilhos' => self::gatilhos(data_get($p->achados, 'fiador.gatilhos', [])),
-                ] : null,
+                ] + array_filter([
+                    // Cônjuge, outros donos e processos dos ônus (14/12/2026); relatório antigo não traz as chaves.
+                    'pessoas' => data_get($p->achados, 'fiador.pessoas'),
+                    'processos_onus' => data_get($p->achados, 'fiador.processos_onus'),
+                ], fn ($v) => $v !== null) : null,
                 'garantia' => $p->tipo === 'inquilino' ? data_get($p->achados, 'garantia') : null,
                 'termometro' => data_get($p->achados, 'termometro'),
                 'iptu_negativa' => data_get($p->achados, 'iptu_negativa'),

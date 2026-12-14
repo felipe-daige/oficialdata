@@ -343,7 +343,13 @@ class MontarRelatorioInquilino
             'leitura_concluida' => $lida !== null,
             'conferencia' => $conferencia,
             'donos' => array_values(array_filter(array_map(fn ($d) => trim((string) ($d['nome'] ?? '')), (array) ($lida['proprietarios_atuais'] ?? [])))),
-            'assinam' => array_values(array_filter(array_map(fn ($d) => trim((string) ($d['nome'] ?? '')), (array) ($conferencia['nao_informados'] ?? [])))),
+            // O cônjuge que também é dono assina a fiança: sai da linha "só a parte do fiador responde".
+            'outros_donos' => array_values(array_filter(array_map(fn ($d) => trim((string) ($d['nome'] ?? '')), array_filter((array) ($conferencia['nao_informados'] ?? []),
+                fn ($d) => ! (($outorga['situacao'] ?? null) === 'exigida' && (
+                    (($outorga['conjuge_documento'] ?? null) !== null && ($d['documento'] ?? null) === $outorga['conjuge_documento'])
+                    || (filled($outorga['conjuge_nome'] ?? null) && ConferenciaVendedor::normalizarNome((string) ($d['nome'] ?? '')) === ConferenciaVendedor::normalizarNome((string) $outorga['conjuge_nome']))
+                )))))),
+            'conjuge_nome' => $outorga['conjuge_nome'] ?? null,
             'onus' => array_map(fn ($o) => ['tipo' => LeituraMatricula::TIPOS_ONUS[$o['tipo'] ?? ''] ?? (string) ($o['tipo'] ?? ''), 'ato' => (string) ($o['ato'] ?? '-')], $onus),
             'parecer' => $parecer + ['hex' => Semaforo::hex($parecer['cor'])],
             'outorga' => $outorga['situacao'] ?? null,

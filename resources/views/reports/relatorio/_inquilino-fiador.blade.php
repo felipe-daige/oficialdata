@@ -23,11 +23,23 @@
 <table class="table"><tbody>
 <tr><td>Matrícula</td><td>Matrícula {{ $im['matricula'] ?? '-' }} · {{ $im['cartorio'] ?? '-' }}º Registro de Imóveis · {{ $im['municipio'] ?? '-' }}/{{ $im['uf'] ?? '-' }}</td></tr>
 <tr><td>Donos atuais</td><td>{{ $f['donos'] !== [] ? implode(', ', $f['donos']) : ($f['leitura_concluida'] ? 'A leitura não identificou o dono atual' : 'Sem leitura da matrícula') }}</td></tr>
-@if($f['assinam'] !== [])<tr><td>Precisa assinar a fiança</td><td>{{ implode(', ', $f['assinam']) }}, também dono do imóvel</td></tr>@endif
+@if($f['outros_donos'] !== [])<tr><td>Outros donos</td><td>{{ implode(', ', $f['outros_donos']) }}: só a parte do fiador responde pela dívida</td></tr>@endif
+@if($f['outorga'] === 'exigida')<tr><td>Assinatura do cônjuge</td><td>Precisa assinar a fiança: {{ $f['conjuge_nome'] ?: 'o cônjuge do fiador' }} (Súmula 332 do STJ)</td></tr>
+@elseif($f['outorga'] === 'dispensada')<tr><td>Assinatura do cônjuge</td><td>Casamento com separação convencional de bens: a fiança pode dispensar a assinatura do cônjuge</td></tr>@endif
 <tr><td>Ônus em vigor</td><td>@if($f['onus'] !== []){{ implode('; ', array_map(fn ($o) => $o['tipo'].' ('.$o['ato'].')', $f['onus'])) }}@elseif($f['leitura_concluida'])Nenhum na leitura da matrícula @else Sem leitura da matrícula @endif</td></tr>
 </tbody></table>
-@if($f['tipo_pessoa'] === 'PF')<p class="nota">{{ \App\Services\Relatorios\ParecerFiador::AVISO_CONJUGE }}</p>@endif
+@if($f['tipo_pessoa'] === 'PF' && $f['outorga'] === null)<p class="nota">{{ \App\Services\Relatorios\ParecerFiador::AVISO_CONJUGE }}</p>@endif
 @if($f['documento_path'])<p class="nota">Leitura automática da matrícula, sem fé pública: a matrícula vai anexa ao fim deste relatório. Só a certidão de inteiro teor tem fé pública.</p>@endif
+
+@if($f['achados'] !== [] || $f['pessoas_fora'] !== [])
+<h3>Cônjuge e outros donos</h3>
+@include('reports.relatorio._pessoas-achadas', ['achados' => $f['achados'], 'fora' => $f['pessoas_fora'], 'tagNome' => 'h4',
+    'nota' => 'O cônjuge do fiador e os outros donos que a matrícula mostra, consultados em certidões e processos no estado do imóvel.'])
+@endif
+@if($f['processos_onus'] !== [])
+<h3>Processos dos ônus</h3>
+@include('reports.relatorio._processos-onus', ['processosOnus' => $f['processos_onus']])
+@endif
 
 <h3>Crédito, dívidas e processos do fiador</h3>
 <table class="table"><tbody>

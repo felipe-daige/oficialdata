@@ -61,7 +61,7 @@
                 </section>
                 <details class="a-bloco a-bloco--fecha" id="ficha-fiador">
                     <summary><h2>Fiador (opcional)</h2><span>+ {{ PrecosVitrine::brl($preco['fiador']) }} e a taxa do cartório</span></summary>
-                    <p>Conferimos o fiador como o inquilino e lemos a matrícula do imóvel que ele oferece como garantia.</p>
+                    <p>Conferimos o fiador como o inquilino e lemos a matrícula do imóvel que ele oferece como garantia. Se ele for casado, dizemos se o cônjuge precisa assinar a fiança, e consultamos o cônjuge e os outros donos do imóvel.</p>
                     <div class="a-grade">
                         <label class="a-campo">Nome completo<input name="fiador[nome]" data-mascara="nome" autocomplete="off"></label>
                         <label class="a-campo">CPF ou CNPJ<input name="fiador[documento]" data-mascara="documento" autocomplete="off"></label>

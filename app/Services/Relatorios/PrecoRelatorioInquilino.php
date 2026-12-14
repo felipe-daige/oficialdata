@@ -32,6 +32,11 @@ class PrecoRelatorioInquilino
         $custo = CustoRelatorio::somar($this->composicao->todasDoPedido($tipoPessoa, $ufs ?: ['SP']), paginar: true);
         if ($fiador !== null) {
             $custo = round($custo + CustoRelatorio::somar($this->composicao->todasDoPedido($fiador['tipo_pessoa'], [$fiador['imovel']['uf']]), paginar: true), 2);
+            // Pior caso de quem a matrícula do imóvel do fiador mostra (cônjuge, outros donos) e dos processos
+            // dos ônus (14/12/2026): incluído no preço, entra só no custo estimado, como no Posso comprar?.
+            $pessoa = array_merge(...array_values(app(ComposicaoImovel::class)->pessoa('compra', 'PF', (string) $fiador['imovel']['uf']) ?: [[]]));
+            $custo = round($custo + CustoRelatorio::somar($pessoa) * max(0, (int) config('relatorios.imovel.pessoas_matricula_max', 3))
+                + max(0, (int) config('relatorios.imovel.processos_onus_max', 5)) * (float) config('relatorios.imovel.custo_processo_onus', 0.30), 2);
         }
         $emolumento = $fiador !== null ? round(max(0.0, $emolumento), 2) : 0.0;
 

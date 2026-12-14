@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-06
+atualizado: 2026-12-14
 owner: Felipe
 tags: [produtos, relatorios, inquilino, locacao, credito, imobiliaria, design]
 ---
@@ -63,18 +63,28 @@ conta isenta passam pelo portão do fiador antes do público.
   do R2. Reembolso manual comprovado (`registrarReembolso`) ainda é só do R2.
 - **Parecer do fiador** (`ParecerFiador`, regra, sem IA): vermelho quando ele não consta como dono,
   com penhora, indisponibilidade ou impenhorabilidade em vigor, óbito do titular, venda depois de
-  constrição ou pessoa vermelha; amarelo com hipoteca/alienação fiduciária, usufruto, cônjuge ou
-  outro dono que precisa assinar a fiança, leitura não concluída, matrícula ausente ou pessoa
-  amarela; ônus sem regra própria (ação averbada, servidão, cláusulas, "outro") é amarelo. O fiador
+  constrição ou pessoa vermelha; amarelo com hipoteca/alienação fiduciária, usufruto, fiador casado
+  (o cônjuge precisa assinar a fiança), outro dono (só a parte do fiador responde pela dívida; ele não
+  assina a fiança), leitura não concluída, matrícula ausente ou pessoa amarela; ônus sem regra própria (ação averbada, servidão, cláusulas, "outro") é amarelo. O fiador
   é conferido na matrícula pelo nome que a base dá ao CPF/CNPJ dele, nunca só pelo digitado, e a
   situação cadastral da base entra no parecer da pessoa. A pessoa do fiador passa pelo mesmo `ParecerLocacao` do inquilino, com os textos no
   papel de fiador.
 - **Sugestão de garantia** (`SugestaoGarantia`): uma frase pela combinação dos dois pareceres.
   Copy entrou com o merge do PR A (06/12/2026).
 - **Aviso do cônjuge** (`ParecerFiador::AVISO_CONJUGE`, Felipe 06/12/2026): fiador PF leva no PDF a
-  linha fixa da autorização do cônjuge (CC art. 1.647, III), porque a base não diz o estado civil.
-  Não muda a cor do parecer; PJ não leva.
-- **PDF:** seção "Fiador" com imóvel, donos, ônus, quem precisa assinar e a pessoa em forma curta,
+  linha fixa da autorização do cônjuge (CC art. 1.647, III) quando a matrícula não diz o estado civil
+  dele. Não muda a cor do parecer; PJ não leva.
+- **Pessoas da matrícula (14/12/2026):** a leitura v2 traz a qualificação do fiador. Casado fora da
+  separação convencional (a obrigatória também exige): gatilho amarelo "O fiador é casado com X: o
+  cônjuge precisa assinar a fiança junto, senão a garantia não vale (Súmula 332 do STJ)" e linha
+  "Assinatura do cônjuge" no PDF, no lugar do aviso fixo. O cônjuge (comunhão ou obrigatória) e os outros
+  donos, até 3, são consultados com o pacote do vendedor do R2 (lotes `fiador_pessoas`), e o semáforo do
+  R1 deles vira ressalva amarela, nunca vermelha. O processo de cada ônus judicial é lido pelo número
+  (`fiador.processos_onus`, teto de 20 min); penhora de processo arquivado segue vermelha e pede a baixa.
+  Incluído no preço (R$ 39); o custo estimado soma o pior caso. `achados.fiador.pessoas[]` e
+  `achados.fiador.processos_onus[]` no formato do R2. Desenho: `docs/superpowers/specs/2026-12-14-pessoas-fiador-design.md` (local).
+- **PDF:** seção "Fiador" com imóvel, donos, outros donos, assinatura do cônjuge, ônus, "Cônjuge e
+  outros donos", "Processos dos ônus" e a pessoa em forma curta,
   caixa "Sugestão de garantia" sob o parecer, matrícula anexa ao fim **sem o requerente**. Sem
   telefone, e-mail, endereço ou profissão do fiador. `achados.fiador` e `achados.garantia` só
   existem com fiador; o `semaforo` do pedido continua o do inquilino.
@@ -312,6 +322,8 @@ remontado no worker novo (pedidos 1–3, sem chamada); R3 conferido ao vivo pelo
 pronto depois do restart). Suíte de Relatórios: 145 testes / 588 asserções.
 
 ## Log
+
+- 2026-12-14: fiador lê a qualificação na matrícula (cônjuge precisa assinar a fiança, Súmula 332 do STJ), consulta o cônjuge e os outros donos e lê o processo da penhora; outro dono deixa de "precisar assinar"; API `resultado.fiador.pessoas[]` e `processos_onus[]`.
 
 - 2026-12-06 — API `relatorio-inquilino` com fiador; PDF do R4 com a marca e o número da Ficha.
 - 2026-12-06: "Posso alugar?" na Ficha do Imóvel pela API (portão `FICHA_POSSO_ALUGAR`); pedido de parceiro sem a data de nascimento confirmada segue em vez de esperar.

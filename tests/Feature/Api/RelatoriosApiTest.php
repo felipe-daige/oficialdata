@@ -280,6 +280,25 @@ it('resultado do inquilino traz parecer, fiador e garantia', function () {
     ]);
 });
 
+it('resultado do inquilino traz fiador.pessoas e fiador.processos_onus quando o fiador os planejou', function () {
+    r4Api();
+    [, , $t] = contaRelatorios();
+    $id = (int) $this->postJson('/v1/relatorios/relatorio-inquilino', corpoInquilino(), hRelatorios($t))->json('data.0.protocolo');
+    $pessoas = [['documento' => '12345678909', 'nome' => 'PEDRO IRMAO', 'tipo_pessoa' => 'PF', 'papel' => 'co_dono', 'origem' => 'matricula', 'vinculo' => '50% do imóvel',
+        'consultada' => true, 'motivo' => null, 'fontes' => [['chave' => 'protestos', 'rotulo' => 'Protestos', 'grupo' => 'protesto', 'situacao' => 'negativa', 'status_texto' => null]], 'processos' => []]];
+    $processos = [['numero' => '00012345620198120001', 'tribunal' => '8.12', 'consultado' => true, 'motivo' => null, 'classe' => 'Execução', 'situacao' => 'arquivado',
+        'valor' => null, 'partes' => [], 'ultima_movimentacao' => null, 'ato' => 'Av.5', 'tipo_onus' => 'penhora', 'credor' => 'BANCO X']];
+    RelatorioPedido::find($id)->update(['status' => RelatorioPedido::STATUS_PRONTO, 'arquivo_path' => 'relatorios/1/r4.pdf', 'semaforo' => 'verde', 'paginas' => 12, 'achados' => [
+        'parecer' => ['cor' => 'verde', 'rotulo' => 'Aprovar', 'gatilhos' => []], 'aluguel' => 2500,
+        'fiador' => ['cor' => 'amarelo', 'rotulo' => 'Fiador com ressalvas', 'gatilhos' => [], 'pessoas' => $pessoas, 'processos_onus' => $processos],
+        'garantia' => 'x',
+    ]]);
+
+    $fiador = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0.resultado.fiador');
+
+    expect($fiador['pessoas'])->toEqual($pessoas)->and($fiador['processos_onus'])->toEqual($processos);
+});
+
 it('status do inquilino avisa a matrícula do fiador em conferência e, depois, a que chegou tarde', function () {
     r4Api();
     [, , $t] = contaRelatorios();
