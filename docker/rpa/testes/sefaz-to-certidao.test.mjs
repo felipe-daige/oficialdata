@@ -63,6 +63,17 @@ async function fixture(t, opts = {}) {
 const pedido = { documento: '63112970000107', pedido_id: ID, responsavel_id: '1' };
 const confirmar = f => f.cliques.filter(c => c === '#BUTTON3').length;
 
+test('sessão CDP aberta antes de navegar: depois do Confirmar o attach falha e o PDF ainda sai (14/12/2026)', async t => {
+  const x = await fixture(t);
+  const alvo = x.f.page.target();
+  x.f.page.target = () => ({ createCDPSession: async () => {
+    if (x.f.cliques.includes('#BUTTON3')) throw Error('Protocol error (Target.attachToTarget): Session with given id not found.');
+    return alvo.createCDPSession();
+  } });
+  const r = await x.a.consultar(pedido);
+  assert.equal(r.estado, 'SUCESSO');assert.equal(r.certidao_numero, '8802095');assert.equal(confirmar(x.f), 1);
+});
+
 test('emissão TO: um Confirmar, PDF original da origem; repetir só recupera', async t => {
   const x = await fixture(t);
   const r = await x.a.consultar(pedido);
