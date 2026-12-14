@@ -10,7 +10,7 @@ uses(RefreshDatabase::class);
 it('mostra banner de trial no dashboard e widget na sidebar para usuário em trial', function () {
     $user = User::factory()->trialAtivo(40)->create();
 
-    $html = actingAs($user)->get('/app/dashboard?painel=1')->assertOk()->getContent();
+    $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
 
     // banner do dashboard
     expect($html)->toContain('data-trial-banner');
@@ -23,7 +23,7 @@ it('mostra banner de trial no dashboard e widget na sidebar para usuário em tri
 it('não mostra banner nem widget de trial para usuário fora do trial', function () {
     $user = User::factory()->create(['trial_used' => false]);
 
-    $html = actingAs($user)->get('/app/dashboard?painel=1')->assertOk()->getContent();
+    $html = actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
 
     expect($html)->not->toContain('data-trial-banner');
     expect($html)->not->toContain('data-trial-widget');

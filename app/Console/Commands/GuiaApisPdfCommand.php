@@ -19,8 +19,18 @@ final class GuiaApisPdfCommand extends Command
         $comPrecos = ! $this->option('sem-precos');
         $saida = trim((string) $this->option('saida'));
         if ($saida === '') {
-            $saida = storage_path('app/propostas-api/'.GuiaApisPdf::arquivo($comPrecos));
-        } elseif (! str_starts_with($saida, '/')) {
+            // Sem destino, sai o PAR do dia (08/12/2026): com e sem preço listando as mesmas APIs.
+            foreach ([true, false] as $versao) {
+                $pdf = $servico->render($versao);
+                $destino = storage_path('app/propostas-api/'.GuiaApisPdf::arquivo($versao));
+                File::ensureDirectoryExists(dirname($destino));
+                File::put($destino, $pdf);
+                $this->info('PDF: '.$destino);
+            }
+
+            return self::SUCCESS;
+        }
+        if (! str_starts_with($saida, '/')) {
             $saida = base_path($saida);
         }
 

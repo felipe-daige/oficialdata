@@ -2,24 +2,34 @@
 
 namespace App\Services\Consultas\Providers;
 
+use App\Jobs\AvisarFalhaSefazSpAdminJob;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Pdf\TextoPdf;
 use App\Services\Consultas\SefazSp\CertidaoSpDocumento;
 use App\Services\Rpa\RpaClient;
 use App\Support\Documento;
+use Illuminate\Support\Facades\Log;
 
-/** Piloto SIDEB com alvos autorizados; sem CPF/CPEN ou fallback até medição. */
+/**
+ * SIDEB (Certidão Única SFP/PGE-SP) pelo robô próprio. Desde 08/12/2026 o robô reloga sozinho no
+ * gov.br pelo e-CNPJ quando a sessão caiu, então o piloto de 3 CNPJs acabou: qualquer CNPJ numérico
+ * válido e, no mesmo dia, CPF (primeira emissão por CPF medida às 09h37). Sem fallback pago.
+ */
 class SefazSpCertidaoProvider implements ConsultaProvider
 {
-    public const CNPJS_PILOTO = ['63112970000107', '44230464000160'];
-
     public function __construct(private ?RpaClient $rpa = null) {}
 
+    /** CNPJ numérico (o SIDEB recebe a base de 8 dígitos) ou CPF, com DV válido. */
     public static function documentoAutorizado(string $documento): bool
     {
-        return in_array($documento, self::CNPJS_PILOTO, true)
-            || hash('sha256', $documento) === 'dd4f748a94ea83796adfc55680b09076e92b3282dbf437590bfe055564f93d46';
+        return preg_match('/^(\d{11}|\d{14})$/', $documento) === 1 && Documento::valido($documento);
+    }
+
+    /** O que o SIDEB recebe e devolve no link: base de 8 dígitos do CNPJ ou o CPF inteiro. */
+    public static function base(string $documento): string
+    {
+        return strlen($documento) === 11 ? $documento : substr($documento, 0, 8);
     }
 
     public function nome(): string
@@ -30,12 +40,33 @@ class SefazSpCertidaoProvider implements ConsultaProvider
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $documento = Documento::normalizar((string) ($params['documento'] ?? '')) ?? '';
-        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! self::documentoAutorizado($documento)) {
-            return $this->falha('fatal', 'O piloto SP aceita somente os CNPJs autorizados; demais alvos e desfechos não estão homologados.');
+        if (! self::documentoAutorizado($documento)) {
+            return $this->falha('fatal', 'A certidão de SP pelo SIDEB precisa de CNPJ ou CPF válido.');
         }
 
         $r = ($this->rpa ??= app(RpaClient::class))->sefazSpCertidao($documento, $params['pedido_id'] ?? null);
         $respondeu = isset($r['origem_respondeu']) ? (bool) $r['origem_respondeu'] : null;
+        $codigo = (string) ($r['codigo'] ?? '');
+
+        if (($r['estado'] ?? '') === 'POSITIVA') {
+            return $this->positiva($documento, $r);
+        }
+        if ($codigo === 'FORA_DO_HORARIO_ORIGEM') {
+            return $this->falha('retry', 'O SIDEB atende em dias úteis, das 6h às 21h. A consulta será refeita no horário da origem.', false);
+        }
+        if ($codigo === 'RELOGIN_FALHOU') {
+            // Sem login, toda CND de SP para até alguém olhar: log + WhatsApp do admin (1 por hora).
+            Log::warning('SefazSp: relogin automático do gov.br falhou', ['motivo' => $r['motivo'] ?? null, 'rodadas' => $r['rodadas'] ?? null]);
+            AvisarFalhaSefazSpAdminJob::avisar('RELOGIN_FALHOU', isset($r['motivo']) ? (string) $r['motivo'] : null);
+
+            return $this->falha('retry', 'Não conseguimos entrar no portal da Fazenda de SP agora. A consulta será refeita.', false);
+        }
+        if ($codigo === 'RPA_INALCANCAVEL') {
+            AvisarFalhaSefazSpAdminJob::avisar('INALCANCAVEL');
+        }
+        if (in_array($codigo, ['CONFERIR_ATO_ANTERIOR', 'RESULTADO_INDETERMINADO_SEM_REPETICAO'], true)) {
+            AvisarFalhaSefazSpAdminJob::avisar('TRAVA', $codigo);
+        }
         $pdf = base64_decode((string) ($r['pdf_base64'] ?? ''), true);
         if (($r['estado'] ?? '') !== 'SUCESSO' || ! is_string($pdf) || ! str_starts_with($pdf, '%PDF-')
             || strlen($pdf) > 5 * 1024 * 1024 || ! is_string($r['sha256'] ?? null)
@@ -49,8 +80,31 @@ class SefazSpCertidaoProvider implements ConsultaProvider
         }
 
         return new RespostaProvider('sucesso', 200, $dados + [
-            'tipo_consulta' => 'cnpj', 'certidao_pdf_base64' => base64_encode($pdf),
+            'tipo_consulta' => strlen($documento) === 11 ? 'cpf' : 'cnpj', 'certidao_pdf_base64' => base64_encode($pdf),
             'certidao_pdf_sha256' => hash('sha256', $pdf),
+        ], billable: false, price: 0.0, origemRespondeu: true);
+    }
+
+    /**
+     * Com débito vinculado o SIDEB não emite: devolve `resultado=Positiva` e não há PDF. O robô só
+     * diz POSITIVA quando URL (resultado, CNPJ base, data) e texto da origem concordam.
+     */
+    private function positiva(string $documento, array $r): RespostaProvider
+    {
+        $base = self::base($documento);
+        $data = (string) ($r['data_consulta_origem'] ?? '');
+        if (($r['documento_base_origem'] ?? null) !== $base || ($r['certidao_emitida'] ?? null) !== false
+            || ! preg_match('/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/', $data)) {
+            return $this->falha('retry', 'SP respondeu sem certidão, mas o retorno não confere com o alvo. Nenhum veredito foi atribuído.', true);
+        }
+
+        return new RespostaProvider('sucesso', 200, [
+            'documento' => $documento, 'documento_base' => $base, 'tipo_consulta' => strlen($documento) === 11 ? 'cpf' : 'cnpj',
+            'situacao' => 'POSITIVA', 'resultado_conferido_com_origem' => true,
+            'data_consulta_origem' => $data,
+            'escopo' => 'tributos_estaduais_e_divida_ativa', 'abrange_matriz_filiais' => true,
+            'observacao_origem' => 'O SIDEB não emitiu a certidão negativa: há débitos tributários estaduais ou de dívida ativa vinculados ao '
+                .(strlen($documento) === 11 ? 'CPF' : 'CNPJ').'. A lista só abre para o titular, representante ou procurador.',
         ], billable: false, price: 0.0, origemRespondeu: true);
     }
 

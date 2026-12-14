@@ -45,7 +45,6 @@ class ParticipanteGrupoController extends Controller
 
         $participantes = $grupo->participantes()
             ->where('participantes.user_id', $userId)
-            ->withCount('efdNotas')
             ->orderByRaw("COALESCE(participantes.razao_social, participantes.nome_fantasia, participantes.documento, '') asc")
             ->paginate(5)
             ->withQueryString();

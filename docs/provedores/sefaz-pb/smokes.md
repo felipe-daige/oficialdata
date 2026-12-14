@@ -115,3 +115,6 @@ RestriçãoMG/RS é resultado cobrado semPDF no teste do canal; falha técnica d
 estorna e não cria repetição/pendência emissora. ContratoCADDI precisa distinguir esses
 desfechos antes de cobrar por documento. Gate/oferta vigente preservados,nenhuma liberação
 pública por esta homologação;abertura conjunta continua pendente.
+
+- 09/12/2026, ~08h — Emissão pelo caminho completo (provider, CNPJ da casa) logo após a abertura (#308),
+  release `16d4fcf8-b59bb7095212`: negativa em 9 s, válida até 07/02/2027. R$ 0.

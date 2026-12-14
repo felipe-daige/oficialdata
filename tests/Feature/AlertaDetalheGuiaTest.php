@@ -122,8 +122,8 @@ it('reabrir alerta resolvido limpa resolvido_em e registra reaberto', function (
 it('a listagem anexa o cta do guia em cada alerta', function () {
     Alerta::create([
         'user_id' => $this->user->id,
-        'tipo' => 'gap_importacao',
-        'categoria' => 'importacao',
+        'tipo' => 'nunca_consultado',
+        'categoria' => 'compliance',
         'severidade' => 'media',
         'titulo' => 't',
         'descricao' => 'd',
@@ -136,20 +136,19 @@ it('a listagem anexa o cta do guia em cada alerta', function () {
 
     $item = collect($alertas->items())->first();
 
-    expect($item->guia['cta_url'])->toBe('/app/importacao/efd');
-    expect($item->guia['cta_text'])->toBe('Ir para Importações SPED');
+    expect($item->guia['cta_url'])->toBe('/app/participantes');
 });
 
 it('detalhe exibe o motivo quando o alerta foi ignorado com nota', function () {
     $alerta = Alerta::create([
         'user_id' => $this->user->id,
-        'tipo' => 'gap_importacao',
-        'categoria' => 'importacao',
+        'tipo' => 'certidao_vencendo',
+        'categoria' => 'compliance',
         'severidade' => 'media',
-        'titulo' => '2 meses sem importação',
+        'titulo' => 'Certidão vencendo',
         'descricao' => 'desc',
         'status' => 'ignorado',
-        'notas' => 'Cliente entrou no Simples, sem EFD nesses meses',
+        'notas' => 'Cliente já renovou por fora',
         'hash' => hash('sha256', 'gap'.uniqid('', true)),
     ]);
 
@@ -157,5 +156,5 @@ it('detalhe exibe o motivo quando o alerta foi ignorado com nota', function () {
         ->get('/app/alertas/'.$alerta->id)
         ->assertOk()
         ->assertSee('Motivo:')
-        ->assertSee('Cliente entrou no Simples, sem EFD nesses meses');
+        ->assertSee('Cliente já renovou por fora');
 });

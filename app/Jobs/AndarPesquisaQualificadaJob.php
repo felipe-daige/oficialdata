@@ -42,6 +42,7 @@ class AndarPesquisaQualificadaJob implements ShouldQueue
             'cotar' => $robo->cotar($p),
             'enviar' => $robo->enviar($p),
             'reconciliar' => $robo->reconciliar($p),
+            'acompanhar' => $robo->acompanhar($p),
         };
     }
 

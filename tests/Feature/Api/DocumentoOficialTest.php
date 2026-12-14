@@ -114,3 +114,52 @@ it('nao mexe no bloco quando o documento foi comprado', function () {
 
     expect(FaixaPrecoApi::semDocumento($bloco, descartar: false))->toBe([$bloco, []]);
 });
+
+/*
+ * 🔴 O parâmetro que decide se há PDF tem de estar na DOC de toda API em que ele decide (07/12/2026).
+ * Até então só as 27 da CND estadual por UF o publicavam: IPTU, CNDT, CND estadual unificada, CND
+ * municipal, TJMG e TRF6 arquivavam só com `documento_oficial`, mas a página não o citava. Um cliente
+ * de IPTU consultou sete vezes, recebeu sete certidões emitidas e nenhum PDF, e repetiu a consulta
+ * achando que não tinha resposta. Contrato em vez de lista: o grupo sai da fonte, então API nova de
+ * certidão da origem já nasce cobrada por este teste.
+ */
+it('toda API cuja fonte entrega o documento da origem publica documento_oficial e documento_url', function () {
+    $registro = app(FonteRegistry::class);
+    $doGrupo = [];
+    $faltando = [];
+
+    foreach (app(\App\Services\Api\CatalogoApisProprias::class)->todas() as $spec) {
+        $chave = $spec->chaveFonte();
+        if ($chave === null || ! $registro->get($chave) instanceof \App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem) {
+            continue;
+        }
+
+        $doGrupo[] = $spec->slug();
+        if (! in_array('documento_oficial', array_column($spec->parametros(), 'nome'), true)) {
+            $faltando[] = "{$spec->slug()}: parâmetro documento_oficial";
+        }
+        if (! in_array('documento_url', array_column($spec->camposResposta(), 'caminho'), true)) {
+            $faltando[] = "{$spec->slug()}: campo documento_url";
+        }
+    }
+
+    expect($doGrupo)->toContain('certidao-iptu', 'cndt', 'cnd-estadual', 'cnd-municipal-direta', 'certidao-tjmg-civel')
+        ->and($faltando)->toBe([]);
+});
+
+it('API fora do grupo do documento da origem não publica documento_oficial', function () {
+    $registro = app(FonteRegistry::class);
+    $indevidos = [];
+
+    foreach (app(\App\Services\Api\CatalogoApisProprias::class)->todas() as $spec) {
+        $chave = $spec->chaveFonte();
+        if ($chave !== null && $registro->get($chave) instanceof \App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem) {
+            continue;
+        }
+        if (in_array('documento_oficial', array_column($spec->parametros(), 'nome'), true)) {
+            $indevidos[] = $spec->slug();
+        }
+    }
+
+    expect($indevidos)->toBe([]);
+});

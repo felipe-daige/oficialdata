@@ -18,6 +18,7 @@
     const tema = () => {
         const escuro = parent.document.documentElement.dataset.theme === 'dark';
         document.documentElement.dataset.theme = escuro ? 'dark' : 'light';
+        document.documentElement.toggleAttribute('data-tema-escuro', escuro); // ver resources/css/dark-theme.css
         document.documentElement.style.colorScheme = escuro ? 'dark' : 'light';
     };
     tema();
@@ -92,7 +93,6 @@
     // A implementação oficial de Downloads é compartilhada com o app, sem carregar o SPA.
     document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('[data-acao="salvar"]').forEach(b => { b.textContent = 'Confirmar e salvar'; });
-        if (config.tipo === 'tributario') status('Simulação: o preenchimento fica na conversa; não salva na lista de cálculos nem exporta.');
     });
     window.addEventListener('pagehide', () => { temaObserver.disconnect(); if (alterado) guardar().catch(() => {}); });
 })();

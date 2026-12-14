@@ -1,8 +1,6 @@
 <?php
 
 use App\Models\Cliente;
-use App\Models\EfdImportacao;
-use App\Models\EfdNota;
 use App\Models\Participante;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -244,36 +242,9 @@ it('F4: promove participante SÓ cadastro a Cliente (consolida)', function () {
     $res = resolverAlvo($user, ['documento' => DOC_CNPJ_A, 'associacao' => 'novo_cliente']);
 
     $res->assertOk()->assertJson(['status' => 'criado', 'tipo' => 'cliente', 'consolidado' => true]);
-    // Sem notas, o participante consolida no cliente (a invariante apaga a linha de participante).
+    // O participante consolida no cliente (a invariante apaga a linha de participante).
     expect(Participante::where('documento', DOC_CNPJ_A)->count())->toBe(0);
     expect(Cliente::where('user_id', $user->id)->where('documento', DOC_CNPJ_A)->count())->toBe(1);
-});
-
-it('F4: promove participante COM movimento — sobrevive e carimba contraparte', function () {
-    $user = User::factory()->create();
-    $dono = Cliente::create([
-        'user_id' => $user->id, 'documento' => DOC_CNPJ_B, 'tipo_pessoa' => 'PJ',
-        'is_empresa_propria' => true, 'nome' => 'Dono da Escrituração', 'ativo' => true,
-    ]);
-    $p = Participante::create([
-        'cliente_id' => donoTeste($user->id),
-        'user_id' => $user->id, 'documento' => DOC_CNPJ_A,
-        'tipo_documento' => 'PJ', 'razao_social' => 'Contraparte',
-    ]);
-    $imp = EfdImportacao::create(['user_id' => $user->id, 'tipo_efd' => 'EFD ICMS/IPI']);
-    $nota = EfdNota::create([
-        'user_id' => $user->id, 'cliente_id' => $dono->id, 'participante_id' => $p->id,
-        'importacao_id' => $imp->id, 'modelo' => '55', 'numero' => 1,
-        'tipo_operacao' => 'entrada', 'valor_total' => 100,
-    ]);
-
-    $res = resolverAlvo($user, ['documento' => DOC_CNPJ_A, 'associacao' => 'novo_cliente']);
-
-    $res->assertOk()->assertJson(['status' => 'criado', 'tipo' => 'cliente', 'consolidado' => false]);
-    // Participante com movimento sobrevive; o vínculo de cliente é carimbado na nota.
-    expect(Participante::whereKey($p->id)->exists())->toBeTrue();
-    $novoCli = Cliente::where('user_id', $user->id)->where('documento', DOC_CNPJ_A)->first();
-    expect($nota->fresh()->contraparte_cliente_id)->toBe($novoCli->id);
 });
 
 /**

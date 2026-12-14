@@ -142,3 +142,9 @@ Nove casos locaisRO aprovados. PilotoChromium com HTTP apenasloopback comprovou 
 eGET200/ExtraInfo comSec-Fetch, sem SEFAZ/solver/emissão. Isso valida instrumentação, não a
 causa ou entrega funcionalRO. R$0 adicional, gatesfechados/provider/API não implementados.
 Provas privadas: `assets-privados/sefaz-estaduais-observacao1955-20261103/ro/`.
+- 09/12/2026, 14h12 — Chrome honesto no `rpa-cjf`, sem bloqueio de pedidos, CNPJ da casa, OCR 2Captcha
+  US$ 0,0055: negativa nº 20265599919863, controle 599919863, resultado HTML. (Uma tentativa anterior
+  esperava eu ler o captcha à mão; foi barrada pelas permissões e não enviou nada.)
+- 10/12/2026, 05h48–05h49 — Módulo novo `certidao.mjs` (release temporária, autônomo): 1ª `ERR_TIMED_OUT` ao
+  abrir o formulário (sem ato); 2ª negativa nº 20265599920079 em 14 s, replay devolveu o gravado sem reemitir.
+  HTML e PDF dessa emissão viraram fixture (`tests/Fixtures/SefazRo/`).

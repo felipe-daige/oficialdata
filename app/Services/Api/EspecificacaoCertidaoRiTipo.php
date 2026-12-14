@@ -7,6 +7,7 @@ use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte as Fo
 use App\Support\Onr\AnexosOnr;
 use App\Support\Onr\CertidoesRiTipo;
 use App\Support\Onr\TabelaPublicaOnr;
+use App\Support\RegistroImoveisApresentacao;
 
 /**
  * Certidões por tipo do RI Digital pela API pública (05/12/2026), uma instância por certidão ({@see comTipo()}).
@@ -232,6 +233,7 @@ class EspecificacaoCertidaoRiTipo extends EspecificacaoRiDigital implements Espe
             'O preço é cotado no cartório antes de qualquer cobrança: `POST /v1/orcamento/'.$this->slug().'` abre a cotação sem custo, '
                 .'`GET /v1/orcamento/cotacoes/{cotacao}` traz o valor em cerca de um minuto, e `POST /v1/consultas/'.$this->slug()
                 .'` com `cotacao` e `versao` faz o pedido e debita uma vez.',
+            RegistroImoveisApresentacao::PRAZO_CERTIDAO.' Consulte `orcamento.prazo` antes de confirmar.',
             'Formas de pedir, com os campos de `campos`: '.implode(' ', $formas),
             $this->pedeAnexos() ? self::comoAnexar() : null,
         ]));
@@ -351,7 +353,8 @@ class EspecificacaoCertidaoRiTipo extends EspecificacaoRiDigital implements Espe
                     $faixa,
                     $orcados !== [] ? 'Onde o cartório só calcula o valor depois do pedido ('.implode(', ', $orcados).'), ainda não '
                         .'atendemos: a cotação termina sem preço e nada é cobrado.' : null,
-                    'A certidão chega em até '.Fonte::PRAZO_DIAS_UTEIS.' dias úteis depois do protocolo no cartório.',
+                    'O prazo começa com o protocolo no cartório. Quando a origem não informa o prazo, a cotação usa '
+                        .'a referência de até '.Fonte::PRAZO_DIAS_UTEIS.' dias úteis.',
                 ])),
             ],
             [

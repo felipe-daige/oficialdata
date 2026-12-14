@@ -25,7 +25,6 @@ class RebaseLedgerReaisCommand extends Command
         'credit_transactions' => ['amount', 'balance_after'],
         'consulta_lotes' => ['creditos_cobrados'],
         'monitoramento_consultas' => ['creditos_cobrados'],
-        'efd_importacoes' => ['creditos_cobrados'],
         'mercado_pago_payments' => ['creditos'],
         'recarga_automaticas' => ['creditos', 'limite_creditos'],
         'account_subscriptions' => ['creditos_inclusos_saldo', 'limite_consumo_automatico'],

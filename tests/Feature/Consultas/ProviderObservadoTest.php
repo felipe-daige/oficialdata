@@ -188,7 +188,6 @@ it('TODA entrada do provedor é observada — nenhuma feature paga fica cega', f
     $classes = [
         \App\Services\Monitoramento\VarreduraProcessos::class,
         \App\Services\Monitoramento\VigilanciaPartes::class,
-        \App\Services\Clearance\Sefaz\DocumentoConsultaService::class,
     ];
 
     foreach ($classes as $classe) {

@@ -6,16 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\FichaPedido;
 use App\Models\User;
 use App\Services\Ficha\CompradorFicha;
+use App\Services\Ficha\GoogleFicha;
 use App\Services\Ficha\LoginFicha;
 use App\Support\Ficha\AreaFicha;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\OrigemFicha;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Área logada da Ficha: entrar com e-mail e senha, criar conta, criar a senha, sair e "Meus pedidos". Liga com a venda. */
+/** Área logada da Ficha: entrar com e-mail e senha, criar conta, criar a senha, sair, "Meus relatórios" e "Meus pedidos". Liga com a venda. */
 class AreaFichaController extends Controller
 {
     private const RESPOSTA_SENHA = 'Se este e-mail tiver conta na Ficha do Imóvel, enviamos um link para criar a senha. Confira a caixa de entrada e o spam.';
@@ -25,6 +27,7 @@ class AreaFichaController extends Controller
         'required' => 'Preencha todos os campos.',
         'email' => 'Confira o seu e-mail.',
         'nome.min' => 'Informe o seu nome.',
+        'nome.regex' => 'Escreva o nome com letras, não o número do documento.',
         'password.min' => 'A senha precisa ter pelo menos 8 caracteres.',
         'password.confirmed' => 'As duas senhas não são iguais.',
         'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
@@ -39,7 +42,7 @@ class AreaFichaController extends Controller
             return redirect()->to(MarcaFicha::url('/app/relatorios'));
         }
 
-        return $this->tela('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME]);
+        return $this->telaComGoogle('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME]);
     }
 
     public function entrarComSenha(Request $request): RedirectResponse
@@ -63,6 +66,41 @@ class AreaFichaController extends Controller
             ->onlyInput('email');
     }
 
+    /**
+     * "Continuar com Google": o botão do Google entrega o token na página, que o posta aqui com o CSRF
+     * nosso. E-mail novo vira conta da Ficha já confirmada; e-mail de conta da Ficha entra nela (o
+     * Google confirmou o e-mail, então também confirma a conta). Conta da OficialData, bloqueada ou
+     * admin fora do papel `ficha` recebe a mesma recusa de um token ruim: a tela não diz quem é cliente.
+     */
+    public function entrarComGoogle(Request $request, GoogleFicha $google, CompradorFicha $compradores): RedirectResponse
+    {
+        $this->exigir();
+        abort_unless(GoogleFicha::ligado(), 404);
+        $credencial = (string) $request->validate(['credential' => 'required|string|max:4096'])['credential'];
+        $recusa = redirect()->to(MarcaFicha::url('/entrar'))
+            ->withErrors(['google' => 'Não deu para entrar com o Google. Tente de novo ou use o e-mail e a senha.']);
+
+        $dados = $google->verificar($credencial);
+        if ($dados === null) {
+            return $recusa;
+        }
+
+        $user = User::whereRaw('lower(email) = ?', [$dados['email']])->first()
+            ?? $compradores->cadastrarPeloGoogle($dados, $request->ip(), $request->userAgent(), OrigemFicha::doFormulario($request->input('origem_utm')))
+            ?? User::whereRaw('lower(email) = ?', [$dados['email']])->first();
+        if (! $this->login->podeEntrar($user)) {
+            return $recusa;
+        }
+        if ($user->email_verified_at === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->to(MarcaFicha::url('/app/relatorios'));
+    }
+
     public function criarConta(): Response
     {
         $this->exigir();
@@ -70,7 +108,7 @@ class AreaFichaController extends Controller
             return redirect()->to(MarcaFicha::url('/app/relatorios'));
         }
 
-        return $this->tela('ficha.criar-conta', ['titulo' => 'Criar conta | '.MarcaFicha::NOME]);
+        return $this->telaComGoogle('ficha.criar-conta', ['titulo' => 'Criar conta | '.MarcaFicha::NOME]);
     }
 
     /** A resposta é a mesma com e-mail novo ou que já existe: a tela não diz quem tem conta. */
@@ -78,14 +116,15 @@ class AreaFichaController extends Controller
     {
         $this->exigir();
         $dados = $request->validate([
-            'nome' => 'required|string|min:3|max:120',
+            'nome' => 'required|string|min:3|max:120|regex:/\pL/u',
             'email' => 'required|email:rfc|max:190',
-            'password' => 'required|string|min:8|max:200|confirmed',
-            'aceite_termos' => 'accepted',
+            // Uma senha só (com Mostrar) e o aceite na frase sobre o botão: o cadastro registra o aceite
+            // dos documentos legais (CompradorFicha::criarConta), como no Google.
+            'password' => 'required|string|min:8|max:200',
         ], self::MENSAGENS);
         $email = mb_strtolower(trim($dados['email']));
 
-        $user = $compradores->cadastrar(['nome' => $dados['nome'], 'email' => $email], $dados['password'], $request->ip(), $request->userAgent());
+        $user = $compradores->cadastrar(['nome' => $dados['nome'], 'email' => $email], $dados['password'], $request->ip(), $request->userAgent(), OrigemFicha::doFormulario($request->input('origem_utm')));
         if ($user !== null) {
             $this->login->enviar($user, LoginFicha::CONFIRMAR);
         } else {
@@ -177,7 +216,7 @@ class AreaFichaController extends Controller
 
     private function linkInvalido(): Response
     {
-        return $this->tela('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME,
+        return $this->telaComGoogle('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME,
             'erroLink' => 'Este link já foi usado ou venceu. Entre com o seu e-mail e a senha: se o e-mail ainda não estiver confirmado, enviamos outro link.']);
     }
 
@@ -197,7 +236,8 @@ class AreaFichaController extends Controller
         return redirect()->to(MarcaFicha::url('/'));
     }
 
-    public function pedidos(): Response
+    /** Meus relatórios (`/app/relatorios`): acompanhar cada pedido e ler o resultado ao lado. */
+    public function relatorios(): Response
     {
         $this->exigir();
         $user = Auth::user();
@@ -206,10 +246,11 @@ class AreaFichaController extends Controller
         }
 
         // Os pedidos da conta: com equipe, o dono e os colegas veem todos, com quem pediu.
-        return $this->tela('ficha.area.pedidos', ['titulo' => 'Relatórios e certidões | '.MarcaFicha::NOME] + app(AreaFicha::class)->telaPedidos($user));
+        return $this->tela('ficha.area.relatorios', ['titulo' => 'Meus relatórios | '.MarcaFicha::NOME] + app(AreaFicha::class)->telaPedidos($user));
     }
 
-    public function historico(AreaFicha $area): Response
+    /** Meus pedidos (`/app/pedidos`; era o "Histórico de pedidos" em `/app/historico` até 13/12/2026): por mês, com o valor. */
+    public function pedidos(AreaFicha $area): Response
     {
         $this->exigir();
         $user = Auth::user();
@@ -223,7 +264,7 @@ class AreaFichaController extends Controller
             ->simplePaginate(20)
             ->through(fn (FichaPedido $pedido) => $area->cartao($pedido, $user));
 
-        return $this->tela('ficha.area.historico', ['titulo' => 'Histórico de pedidos | '.MarcaFicha::NOME, 'pedidos' => $pedidos]);
+        return $this->tela('ficha.area.pedidos', ['titulo' => 'Meus pedidos | '.MarcaFicha::NOME, 'pedidos' => $pedidos]);
     }
 
     /** Certidões avulsas: os documentos à venda, cada um levando ao pedido que já conhece a conta. */
@@ -236,7 +277,7 @@ class AreaFichaController extends Controller
         }
 
         return $this->tela('ficha.area.documentos', ['titulo' => 'Certidões e pesquisas | '.MarcaFicha::NOME,
-            'documentos' => array_values(array_filter(\App\Support\Ficha\DocumentosFicha::todos(), fn (array $d) => $d['disponivel']))]);
+            'documentos' => array_values(array_filter(\App\Support\Ficha\DocumentosFicha::todos(), fn (array $d) => \App\Support\Ficha\DocumentosFicha::vende($d)))]);
     }
 
     public function perfil(): Response
@@ -259,10 +300,12 @@ class AreaFichaController extends Controller
         }
 
         $dados = $request->validate([
-            'nome' => 'required|string|max:120',
-            'sobrenome' => 'nullable|string|max:120',
+            'nome' => 'required|string|max:120|regex:/\pL/u',
+            'sobrenome' => 'nullable|string|max:120|regex:/\pL/u',
         ], [
             'nome.required' => 'Informe o seu nome.',
+            'nome.regex' => 'Escreva o nome com letras, não o número do documento.',
+            'sobrenome.regex' => 'Escreva o nome com letras, não o número do documento.',
             'string' => 'Informe um texto válido.',
             'max' => 'Use até 120 caracteres.',
         ]);
@@ -274,43 +317,6 @@ class AreaFichaController extends Controller
     }
 
     /** Admin da Ficha (só na instalação independente): os pedidos de todos, com quem pediu e o que pede atenção. */
-    public function todosPedidos(Request $request): Response
-    {
-        $this->exigir();
-        $user = Auth::user();
-        if (! $this->login->podeEntrar($user)) {
-            return redirect()->to(MarcaFicha::url('/entrar'));
-        }
-        abort_unless($this->login->admin($user), 404);
-
-        $termo = $request->query('busca');
-        $busca = is_string($termo) ? mb_substr(trim($termo), 0, 120) : '';
-        $situacao = $request->query('situacao');
-        $situacao = is_string($situacao) && isset(FichaPedido::ROTULOS[$situacao]) ? $situacao : '';
-        $consulta = FichaPedido::query();
-        if ($busca !== '') {
-            $consulta->where(function ($query) use ($busca) {
-                $query->where('dados->imovel->matricula', $busca);
-                if (filter_var($busca, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false) {
-                    $query->orWhere('id', (int) $busca);
-                }
-            });
-        }
-
-        $contagens = (clone $consulta)->groupBy('status')->selectRaw('status, count(*) as total')->pluck('total', 'status');
-        if ($situacao !== '') {
-            $consulta->where('status', $situacao);
-        }
-
-        return $this->tela('ficha.conta-admin-pedidos', [
-            'titulo' => 'Todos os pedidos | '.MarcaFicha::NOME,
-            'busca' => $busca,
-            'situacao' => $situacao,
-            'contagens' => $contagens,
-            'pedidos' => $consulta->with(['user:id,email', 'autor:id,email'])->latest('id')->paginate(25)->appends(array_filter(['busca' => $busca, 'situacao' => $situacao], fn ($v) => $v !== '')),
-        ]);
-    }
-
     private function exigir(): void
     {
         abort_unless((bool) config('app.ficha_compra'), 404);
@@ -322,6 +328,19 @@ class AreaFichaController extends Controller
         $resposta = response()->view($view, $dados + ['descricao' => 'Área do cliente da Ficha do Imóvel.', 'canonical' => MarcaFicha::url('/'), 'privado' => true]);
         $resposta->headers->set('Cache-Control', 'no-store, private');
         $resposta->headers->set('Referrer-Policy', 'no-referrer');
+
+        return $resposta;
+    }
+
+    /**
+     * Telas com o botão do Google. Com `no-referrer` o navegador não diz ao Google de que site vem o
+     * pedido e ele recusa ("origin is not allowed"). `strict-origin-when-cross-origin` manda para
+     * fora só a origem, nunca o caminho: o link vencido de `linkInvalido` não vaza.
+     */
+    private function telaComGoogle(string $view, array $dados): Response
+    {
+        $resposta = $this->tela($view, $dados);
+        $resposta->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
         return $resposta;
     }

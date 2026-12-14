@@ -98,14 +98,23 @@ class PesquisaQualificadaRobo
         $chave = (string) $p->correlacao['chave_idempotencia'];
 
         if (($motivo = app(CaixaOnr::class)->motivoSemCaixa($total)) !== null) {
-            $this->recusar($p, 'caixa do ONR: '.$motivo);
+            // Sem crédito nosso: o pedido pago espera (EsperaCaixaOnr, 11/12/2026); com a espera desligada, recusa.
+            if (! app(EsperaCaixaOnr::class)->esperarOuVencer($p, $total)) {
+                CaixaOnr::avisarRecusa($total, 'pesquisa qualificada');
+                $this->recusar($p, 'caixa do ONR: '.$motivo);
+            }
 
             return;
         }
         $preparo = $this->rpa->riCePreparar($this->imovel($p));
-        if (($preparo['estado'] ?? '') !== 'SUCESSO' || ($preparo['pedido_permitido'] ?? false) !== true
-            || (int) round((float) ($preparo['total'] ?? 0) * 100) !== (int) round($total * 100)
-            || (float) ($preparo['saldo'] ?? -1) < $total) {
+        $preparoOk = ($preparo['estado'] ?? '') === 'SUCESSO' && ($preparo['pedido_permitido'] ?? false) === true
+            && (int) round((float) ($preparo['total'] ?? 0) * 100) === (int) round($total * 100);
+        // O portal leu o nosso crédito abaixo do total: espera em vez de recusar.
+        if ($preparoOk && is_numeric($preparo['saldo'] ?? null) && (float) $preparo['saldo'] < $total
+            && app(EsperaCaixaOnr::class)->esperarOuVencer($p, $total)) {
+            return;
+        }
+        if (! $preparoOk || (float) ($preparo['saldo'] ?? -1) < $total) {
             $this->recusar($p, 'preparo do envio: '.($preparo['estado'] ?? 'sem resposta').' · total '.($preparo['total'] ?? '?')
                 .' x cotado '.$total.' · saldo '.($preparo['saldo'] ?? '?').(($preparo['pedido_permitido'] ?? false) !== true ? ' · portão do robô fechado' : ''));
 
@@ -119,6 +128,7 @@ class PesquisaQualificadaRobo
 
             return;
         }
+        app(EsperaCaixaOnr::class)->retomando($p);
         // Durável ANTES do único HTTP que pode debitar; quem chegar depois desta linha não pede.
         $seguir = DB::transaction(function () use ($p) {
             $t = CertidaoPedido::whereKey($p->id)->lockForUpdate()->first();
@@ -156,6 +166,31 @@ class PesquisaQualificadaRobo
     }
 
     /** Só LÊ a intenção durável do nó: nunca pede de novo. Quem chama é a varredura `onr:conferir-qualificadas`. */
+    /** R$ 0: a situação da pesquisa na listagem do ONR. Falha ou linha ausente só reagendam; nada muda. */
+    public function acompanhar(CertidaoPedido $pedido): void
+    {
+        $p = $pedido->fresh();
+        $protocolo = (string) ($p?->correlacao['numero_pedido'] ?? '');
+        if ($p === null || $p->estado !== PesquisaQualificada::AGUARDA || $protocolo === '' || ($p->correlacao['qualif_final'] ?? false)) {
+            return;
+        }
+        $r = $this->rpa->riCeListagem($protocolo);
+        if (($r['estado'] ?? '') !== 'SUCESSO') {
+            $p->update(['proxima_verificacao_em' => now()->addHour()]);
+
+            return;
+        }
+        $linha = collect((array) ($r['pedidos'] ?? []))->first(fn ($l) => (string) ($l['protocolo'] ?? '') === $protocolo);
+        if ($linha === null) {
+            $p->update(['proxima_verificacao_em' => now()->addHours(PesquisaQualificada::ACOMPANHAR_A_CADA_HORAS)]);
+
+            return;
+        }
+        if ($this->pedidos->atualizarStatus($p, (array) $linha)) {
+            $this->avisar($p->fresh(), 'situacao', (string) ($linha['status'] ?? ''));
+        }
+    }
+
     public function reconciliar(CertidaoPedido $pedido): void
     {
         Cache::forget(self::chaveVarredura($pedido->id));

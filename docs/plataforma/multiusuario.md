@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-12
+atualizado: 2026-12-11
 owner: OficialData
 tags: [plataforma, multiusuario]
 ---
@@ -80,7 +80,8 @@ Na tela de equipe, a troca do papel aplica imediatamente seu preset de módulos.
 todos os módulos e somente o dono pode conceder esse papel; Operador e Leitura partem dos presets
 canônicos de `AccountMember::permissoesPadrao()` e continuam personalizáveis pelo gestor.
 
-Permissões de módulo: painel, clientes, documentos, consultas, **processos** e relatórios. Cobrança e
+Permissões de módulo: painel, clientes, documentos (Arquivos), consultas e **processos**. O módulo
+`relatorios` saiu com a área fiscal em 10/12/2026 (só gateava BI e catálogo). Cobrança e
 equipe têm regras próprias e não podem ser liberadas por uma flag genérica.
 
 `processos` cobre a seção DIREITO (processos, prazos, vigilância, cálculos judiciais), que rodava
@@ -134,9 +135,7 @@ Regra dura: **o que o `EnforceAccountAccess` bloqueia some do menu.** Item visí
 pior que item ausente — o membro fica batendo numa porta que nunca abre e não descobre o motivo.
 
 - Sidebar (`resources/views/autenticado/partials/sidebar.blade.php`) gateia por módulo e a seção
-  inteira desaparece quando fica vazia. Casos que não são "um módulo por seção": `/app/catalogo` é
-  `relatorios` apesar de morar no grupo de notas, e `/app/score-risco` responde por `app.risk.*`,
-  que é `consultas`. `/app/minha-empresa` exige gestão da conta; o bloco Financeiro e o widget de
+  inteira desaparece quando fica vazia. `/app/minha-empresa` exige gestão da conta; o bloco Financeiro e o widget de
   trial são só do dono.
 - A logo e o sino de alertas apontavam fixo para `/app/dashboard` (módulo `painel`) — viravam 403 no
   primeiro clique de quem acabou de aceitar convite. Hoje a logo usa `AccountContext::rotaInicial()`

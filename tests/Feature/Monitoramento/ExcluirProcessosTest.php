@@ -5,7 +5,6 @@ use App\Models\ProcessoMovimentacao;
 use App\Models\User;
 use App\Services\Consultas\Fontes\Advocacia\TjbaProjudiPrimeiroGrauFonte;
 use App\Services\Consultas\Persistencia\PersistenciaProcessos;
-use App\Services\Dashboard\PainelAdvogadoService;
 use App\Services\Monitoramento\AgendaPrazos;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -110,7 +109,7 @@ it('processo arquivado pela exclusao do cadastro continua voltando pela busca', 
     expect(Processo::find($processo->id))->not->toBeNull();
 });
 
-it('prazo de processo excluido sai da agenda e do painel', function () {
+it('prazo de processo excluido sai da agenda', function () {
     $processo = processoExcluivel($this->user->id, '00112610720248050001');
     ProcessoMovimentacao::create([
         'processo_id' => $processo->id,
@@ -122,13 +121,11 @@ it('prazo de processo excluido sai da agenda e do painel', function () {
         'prazo_inicio_em' => now()->addDays(5)->toDateString(),
         'detectada_em' => now(),
     ]);
-    expect(app(AgendaPrazos::class)->montar($this->user->id))->toHaveCount(1)
-        ->and(app(PainelAdvogadoService::class)->montar($this->user->id, $this->user)['movimentacoes'])->toHaveCount(1);
+    expect(app(AgendaPrazos::class)->montar($this->user->id))->toHaveCount(1);
 
     $this->actingAs($this->user)->postJson('/app/processos/excluir', ['ids' => [$processo->id]])->assertOk();
 
-    expect(app(AgendaPrazos::class)->montar($this->user->id))->toHaveCount(0)
-        ->and(app(PainelAdvogadoService::class)->montar($this->user->id, $this->user)['movimentacoes'])->toBe([]);
+    expect(app(AgendaPrazos::class)->montar($this->user->id))->toHaveCount(0);
 });
 
 it('acervo por cliente nao conta processo excluido', function () {

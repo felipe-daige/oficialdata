@@ -1,0 +1,263 @@
+<html lang="pt-br" xmlns:htmldb="http://htmldb.oracle.com">
+<head>
+<meta http-equiv="x-ua-compatible" content="IE=edge" />
+<title>CONSULTA DEBITOS</title>
+
+<!-- [if IE]><link rel="stylesheet" href="/i/26.2.0/themes/theme_16/ie.css" type="text/css" /><![endif]-->
+<link rel="stylesheet" href="/i/26.2.0/libraries/oraclejet/20.1.4/css/libs/oj/20.1.4/redwood/oj-redwood-notag-min.css?v=26.2.0" type="text/css" />
+<link rel="stylesheet" href="/i/26.2.0/app_ui/css/Core.min.css?v=26.2.0" type="text/css" />
+<link rel="stylesheet" href="/i/26.2.0/app_ui/css/Theme-Standard.min.css?v=26.2.0" type="text/css" />
+<link rel="stylesheet" href="/i/26.2.0/libraries/apex-utility-css/26.2.5/util-base.min.css?v=26.2.0" type="text/css" />
+<link rel="stylesheet" href="/i/26.2.0/app_ui/css/WebComponents.min.css?v=26.2.0" type="text/css" />
+
+<link rel="stylesheet" href="/i/26.2.0/legacy_ui/css/5.0.min.css?v=26.2.0" type="text/css" />
+
+
+
+
+<style nonce="sQY3G_1UJrTQEe1ARGRLTQ" >
+.pesquisa{
+
+cursor: pointer;
+
+}
+
+.checkallparc{
+
+    text-align: center;
+
+
+}
+
+.divArrend {
+    height: auto;
+    width: 813px;
+    border-Radius: 22px;
+    border: thick solid #6a6a73;
+    padding: 30px;
+    BORDER-BOTTOM-WIDTH: 2PX;
+    BORDER-LEFT-WIDTH: 1PX;
+    BORDER-RIGHT-WIDTH: 2PX;
+    BORDER-TOP-WIDTH: 1PX;
+    BORDER-STYLE: DASHED;
+    background: radial-gradient(#0f4377ab, transparent);
+}
+
+.divArrend h1{
+    margin: 0px;
+    padding: 0px;
+    font-family: 'Roboto';
+    font-weight: 100;
+    font-size: 30px;
+    color: black;
+    text-align: left;
+}
+
+.divArrend h1 span{
+    margin: 0px;
+    padding: 0px;
+    font-family: 'Roboto';
+    font-weight: 100;
+    font-size: 30px;
+    text-align: left;
+}
+
+.divArrend h2{
+    margin: 0px;
+    padding: 0px;
+    font-family: 'Roboto';
+    font-weight: 100;
+    font-size: 20px;
+    color: black;
+    text-align: left;
+}
+
+.divArrend h2 span{
+    margin: 0px;
+    padding: 0px;
+    font-family: 'Roboto';
+    font-weight: 100;
+    font-size: 20px;
+    text-align: left;
+}
+
+.divArrend h3{
+    margin: 0px;
+    padding: 0px;
+    font-family: 'Roboto';
+    font-weight: 100;
+    font-size: 15px;
+    color: black;
+    text-align: left;
+}
+
+.divArrend h3 span{
+    margin: 0px;
+    padding: 0px;
+    font-family: 'Roboto';
+    font-weight: 100;
+    font-size: 15px;
+    text-align: left;
+}
+</style>
+
+
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ">
+var apex_img_dir = "\u002Fi\u002F26.2.0\u002F";
+var apex = {env: {APP_USER: "32374",APP_ID: "1679",APP_PAGE_ID: "25",APP_SESSION: "13750531616823",APP_FILES: "r\u002Fwksitapecerica\u002F1679\u002Ffiles\u002Fstatic\u002Fv1Y\u002F",WORKSPACE_FILES: "r\u002Fwksitapecerica\u002Ffiles\u002Fstatic\u002Fv1Y\u002F",APEX_VERSION: "26.2.0",APEX_BASE_VERSION: "26.2",COMPATIBILITY_MODE: 4.1,NONCE: "sQY3G_1UJrTQEe1ARGRLTQ",IS_RUNTIME: true},
+libVersions:{cropperJs:"2.2.0",domPurify:"3.4.14",fontapex:"2.5.1",fullcalendar:"6.1.21",hammer:"2.0.8",jquery:"3.7.1",jqueryUi:"1.14.1",maplibre:"6.7.0",mapboxGlRtlText:"0.4.0",markedJs:"18.0.11",prismJs:"1.30.0",oraclejet:"20.1.4",turndown:"7.2.4",utilityCss:"26.2.5",monacoEditor:"0.56.0",lessJs:"4.8.1"}};document.querySelectorAll(".js-hidden").forEach( el => {   el.style.display = "none";   el.classList.remove("js-hidden");});
+</script>
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ" src="/i/26.2.0/libraries/apex/minified/desktop_all.min.js?v=26.2.0"></script>
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ" src="wwv_flow.js_messages?p_app_id=1679&p_lang=pt-br&p_version=26.2.0-12862259282&p_nls_settings=eyJudW1lcmljQ2hhcmFjdGVycyI6IiwuIiwiY3VycmVuY3kiOiJSJCIsImlzb0N1cnJlbmN5IjoiQlJBWklMIiwiZHVhbEN1cnJlbmN5IjoiQ3IkIn0"></script>
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ" src="wwv_flow.js_dialogs?p_app_id=1679&p_version=26.2.0-12862259282"></script>
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ" src="/i/26.2.0/libraries/apex/minified/legacy_pre18.min.js?v=26.2.0"></script>
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ" src="/i/26.2.0/libraries/apex/minified/legacy_18.min.js?v=26.2.0"></script>
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ" src="/i/26.2.0/libraries/jquery-migrate/3.6.0/jquery-migrate.min.js?v=26.2.0"></script>
+
+
+
+
+
+
+
+
+<link rel="stylesheet" href="/i/26.2.0/themes/theme_16/theme_4_0.css" type="text/css" />
+<link rel="stylesheet" href="i/css/apex_4_1.min.css" type="text/css" />
+<link rel="stylesheet" type="text/css" href="/pkgcidadao/css/estilo.css" />
+<style>
+  .button-default span {font-size:13px !important;}
+  .optional {font-size:13px !important;}
+</style>
+<script>
+  function protegercodigo() {
+    if (event.button==2||event.button==3) {
+      oncontextmenu='return false';
+      alert('Acesso negado!');
+    }
+  }
+  document.onmousedown=protegercodigo
+  document.oncontextmenu = new Function("return false;")
+</script>
+
+</head>
+<body ><form role="none" action="wwv_flow.accept?p_context=1679:25:13750531616823" method="post" name="wwv_flow" id="wwvFlowForm" data-oj-binding-provider="none" novalidate >
+<input type="hidden" name="p_flow_id" value="1679" id="pFlowId" /><input type="hidden" name="p_flow_step_id" value="25" id="pFlowStepId" /><input type="hidden" name="p_instance" value="100000000000000001" id="pInstance" /><input type="hidden" name="p_page_submission_id" value="MjE0Njc5MzkxOTk5MzU0OTIxMTA2MTY0NjM3NTY4Njc3MTM0MTAz&#x2F;YDNAkxB1Fdj5JvgcWU246binngkJypOQDtDsQlPhxUroN0iad7rBO_VK-_S2o3aZdM5q_cnxGLgqWhzO3fYDWA" id="pPageSubmissionId" /><input type="hidden" name="p_request" value="" id="pRequest" /><input type="hidden" name="p_reload_on_submit" value="A" id="pReloadOnSubmit" /><input type="hidden" value="1679&#x3A;25&#x3A;13750531616823" id="pContext" /><input type="hidden" value="214679391999354921106164637568677134103" id="pSalt" /><div class="topo">
+  <center>
+    <h1>cidadão online</h1>
+    <h2>ITAPECERICA</h2>
+  </center>
+</div>
+<div class="t16NavigationBar"><!-- span class="t16NavigationBar">(22212.22.73.0001.00.000)</span --> | <a href="apex_authentication.logout&#x3F;p_app_id&#x3D;1679&#x26;p_session_id&#x3D;13750531616823" class="t16NavigationBar">(22212.22.73.0001.00.000) | Log-out</a></div>
+<span id="APEX_SUCCESS_MESSAGE" data-template-id="15839963567582672394_S" class="apex-page-success u-hidden"></span><span id="APEX_ERROR_MESSAGE" data-template-id="15839963567582672394_E" class="apex-page-error u-hidden"></span>
+<center>
+  <div class="conteudo">
+    <script>
+  function queryCep(pCep, functionCallback) {
+    var url = '//webservice.giap.com.br/Cep';
+    $.ajax({
+      dataType: 'jsonp',
+      data: {'cep': pCep},
+      success: functionCallback,
+      url: url + '/cepServlet'
+    });
+  }
+</script><input type="hidden" name="P0_TIP_INSCRICAO" id="P0_TIP_INSCRICAO" data-type="VARCHAR2" value="I"><input type="hidden" name="P0_CUNI_REF_CHAVE_ORIGEM" id="P0_CUNI_REF_CHAVE_ORIGEM" data-type="VARCHAR2" value="22212.22.73.0001.00.000"><input type="hidden" name="P0_TIP_CANAL_CIDADAO" id="P0_TIP_CANAL_CIDADAO" data-type="VARCHAR2" value=""><input type="hidden" data-for="P0_TIP_CANAL_CIDADAO" value="Ws87a78KCplTPi1pyLNjbGTANKWg7uSC7fk06cRtwb0wEFWPaifbqvySivpJPLPvbD97CF2sIQIA67vqHYs6yA"><input type="hidden" name="P0_ACESSO_ITBI" id="P0_ACESSO_ITBI" data-type="VARCHAR2" value="N"><input type="hidden" name="P0_ID_USUA_ITBI" id="P0_ID_USUA_ITBI" data-type="VARCHAR2" value=""><input type="hidden" name="P0_DOC" id="P0_DOC" data-type="VARCHAR2" value=""><div class="borderless-region" id="R778559415230221549" >
+  <div class="bl-top">
+    <div class="bl-title">&nbsp;</div>
+    <div class="bl-buttons"></div>
+  </div>
+  <div class="bl-body"><table  id="apex_layout_778559415230221549" border="0" class="formlayout"  role="presentation"><tr><td  align="left" valign="middle"><label for="P25_INSCRICAO" id="P25_INSCRICAO_LABEL" tabindex="999"><span class="optional">Inscrição</span></label><br><input type="text"  id="P25_INSCRICAO" name="P25_INSCRICAO" class="text_field&#x20;apex-item-text" READONLY value="22212.22.73.0001.00.000" size="20" maxlength="4000" data-trim-spaces="NONE" data-enter-submit="false" data-is-page-item-type="true"  /></td></tr><tr><td  align="left" valign="middle"><label for="P25_NOME_CONTRIBUINTE" id="P25_NOME_CONTRIBUINTE_LABEL" tabindex="999"><span class="optional">Nome Contribuinte</span></label><br><input type="text"  id="P25_NOME_CONTRIBUINTE" name="P25_NOME_CONTRIBUINTE" class="text_field&#x20;apex-item-text" readonly style="width: 730px;" value="PROPRIETARIO EXEMPLO" size="30" maxlength="4000" data-trim-spaces="NONE" data-enter-submit="false" data-is-page-item-type="true"  /></td></tr></table><table  id="apex_layout_778559415230221549" border="0" class="formlayout"  role="presentation"><tr><td  align="left" valign="middle"><label for="P25_DSP_DES_LOGR" id="P25_DSP_DES_LOGR_LABEL" tabindex="999"><span class="optional">Endereço de Entrega</span></label><br><input type="text"  id="P25_DSP_DES_LOGR" name="P25_DSP_DES_LOGR" class="text_field&#x20;apex-item-text" readonly style="width: 730px;" value="RUA EXEMPLO nº 100 CENTRO CEP 00000-000 ITAPECERICA DA SERRA SP" size="90" maxlength="4000" data-trim-spaces="NONE" data-enter-submit="false" data-is-page-item-type="true"  /><input type="hidden" name="P25_SESSAO" id="P25_SESSAO" data-type="VARCHAR2" value="100000000000000001"><input type="hidden" name="P25_CAMP_ID" id="P25_CAMP_ID" data-type="VARCHAR2" value=""><input type="hidden" name="P25_DATA_VENCTO" id="P25_DATA_VENCTO" data-type="VARCHAR2" value="08/12/26"><input type="hidden" name="P25_CONCEDER_DESCONTO" id="P25_CONCEDER_DESCONTO" data-type="VARCHAR2" value=""><input type="hidden" name="P25_ACOR_ID" id="P25_ACOR_ID" data-type="VARCHAR2" value=""></td></tr></table></div>
+</div><div class="borderless-region" id="R778561400090221558" >
+  <div class="bl-top">
+    <div class="bl-title"><b>Débito(s) </b></div>
+    <div class="bl-buttons"></div>
+  </div>
+  <div class="bl-body"><div id="R778561400090221558_ir" class="a-IRR-container "><div id="R778561400090221558_worksheet_region" class="a-IRR"><div id="R778561400090221558_single_row_view" class="a-IRR-singleRowView"></div><div id="R778561400090221558_full_view" class="a-IRR-fullView"><div id="R778561400090221558_column_search_drop" class="a-IRR-colSearch"></div><div id="R778561400090221558_content" class="a-IRR-content "><div id="R778561400090221558_dialog_js" class="a-IRR-dialogBody u-DisplayNone"></div><input type="hidden" id="R778561400090221558_worksheet_id" value="778561621154221560" />
+<input type="hidden" id="R778561400090221558_app_user" value="32374" />
+<input type="hidden" id="R778561400090221558_report_id" value="778562807555221567" />
+<input type="hidden" id="R778561400090221558_editable_report" value="" />
+<input type="hidden" id="R778561400090221558_view_mode" value="REPORT" />
+<input type="hidden" id="R778561400090221558_row_select" value="15" />
+<style nonce="sQY3G_1UJrTQEe1ARGRLTQ" id="R778561400090221558_worksheet_css">
+</style>
+<div role="region" aria-label="View&#x20;de&#x20;gr&#xE1;fico" id="R778561400090221558_chart" class="a-IRR-chartView"></div><div role="region" aria-label="View&#x20;Agrupar&#x20;por" id="R778561400090221558_group_by" class="a-IRR-groupByView"></div><div role="region" aria-label="View&#x20;de&#x20;tabela&#x20;din&#xE2;mica" id="R778561400090221558_pivot" class="a-IRR-pivotView"></div><div role="region" aria-label="View&#x20;de&#x20;dados" id="R778561400090221558_data_panel" class="a-IRR-reportView"><div class="a-IRR-tableContainer"><table aria-label="D&#xE9;bito&#x28;s&#x29;&#x20;,&#x20;Relat&#xF3;rio&#x20;&#x3D;&#x20;Padr&#xE3;o&#x20;Prim&#xE1;rio,&#x20;View&#x20;&#x3D;&#x20;Relat&#xF3;rio" data-protected="&#x2F;4wuewMT1Klf0NJJoaVwrMX-hC5EwDru8BaNLj-Qk9vNtS6u_z5XMM3F8aCGbiAgo8Z7Gu8IPE1KDfAdSSVEWKA" data-submittable="&#x2F;RaMadbmWo52xjCUZcAz3N9-z4H3ALYD01JuctDsMq5zCex3Ix4V518WkGi4J5FvSHesE3-j8M6Vc_w4BQQJZHA" class="a-IRR-table" id="778561621154221560">
+<tr><th class="a-IRR-header u-tC" id="SELECIONA" ><span class="a-IRR-headerLabel">Selecione</span></th><th class="a-IRR-header u-tC" id="EXER_ANO_BASE" ><a aria-haspopup="dialog" class="a-IRR-headerLink" data-column="778613390365161250" href="#">Exercício</a></th><th class="a-IRR-header u-tC" id="LANC_NUM_LANCTO" ><a aria-haspopup="dialog" class="a-IRR-headerLink" data-column="778616923096206777" href="#">Aviso</a></th><th class="a-IRR-header u-tL" id="LANT_NOM_LANCTO" ><a aria-haspopup="dialog" class="a-IRR-headerLink" data-column="778561917191221565" href="#">Descrição</a></th><th class="a-IRR-header u-tC" id="VALOR_PRINCIPAL" ><a aria-haspopup="dialog" class="a-IRR-headerLink" data-column="778562211755221566" href="#">Valor Principal</a></th><th class="a-IRR-header u-tC" id="CORRECAO" ><a aria-haspopup="dialog" class="a-IRR-headerLink" data-column="778562298048221566" href="#">Correcao</a></th><th class="a-IRR-header u-tC" id="MULTA" ><a aria-haspopup="dialog" class="a-IRR-headerLink" data-column="778562417639221566" href="#">Multa</a></th><th class="a-IRR-header u-tC" id="JUROS" ><a aria-haspopup="dialog" class="a-IRR-headerLink" data-column="778562493515221566" href="#">Juros</a></th><th class="a-IRR-header u-tC" id="HONORARIOS" ><a aria-haspopup="dialog" class="a-IRR-headerLink" data-column="778562620841221566" href="#">Honorarios</a></th><th class="a-IRR-header u-tC" id="TOTAL" ><a aria-haspopup="dialog" class="a-IRR-headerLink" data-column="778562705108221566" href="#">Total</a></th><th class="a-IRR-header u-tC" id="FASE" ><a aria-haspopup="dialog" class="a-IRR-headerLink" data-column="779022101113383790" href="#">Fase</a></th></tr><tr    ><td class=" u-tC" headers="SELECIONA" ><input type="checkbox" name="f01" value="7980348"  /></td><td class=" u-tC" headers="EXER_ANO_BASE" ><span class="pesquisa" lanc_id=7980348>2025</span></td><td class=" u-tL" headers="LANC_NUM_LANCTO" ><span class="pesquisa" lanc_id=7980348>66794</span></td><td class=" u-tL" headers="LANT_NOM_LANCTO" ><span class="pesquisa" lanc_id=7980348>406 - IPTU</span></td><td class=" u-tR" headers="VALOR_PRINCIPAL" >11.116,17</td><td class=" u-tR" headers="CORRECAO" >420,39</td><td class=" u-tR" headers="MULTA" >576,81</td><td class=" u-tR" headers="JUROS" >1.961,22</td><td class=" u-tR" headers="HONORARIOS" >1.407,46</td><td class=" u-tR" headers="TOTAL" >15.482,05</td><td class=" u-tL" headers="FASE" >Divida Ativa</td></tr><tr    ><td class=" u-tC" headers="SELECIONA" ><input type="checkbox" name="f01" value="7685832"  /></td><td class=" u-tC" headers="EXER_ANO_BASE" ><span class="pesquisa" lanc_id=7685832>2024</span></td><td class=" u-tL" headers="LANC_NUM_LANCTO" ><span class="pesquisa" lanc_id=7685832>18066</span></td><td class=" u-tL" headers="LANT_NOM_LANCTO" ><span class="pesquisa" lanc_id=7685832>406 - IPTU</span></td><td class=" u-tR" headers="VALOR_PRINCIPAL" >1.177,75</td><td class=" u-tR" headers="CORRECAO" >101,92</td><td class=" u-tR" headers="MULTA" >63,98</td><td class=" u-tR" headers="JUROS" >319,92</td><td class=" u-tR" headers="HONORARIOS" >166,36</td><td class=" u-tR" headers="TOTAL" >1.829,93</td><td class=" u-tL" headers="FASE" >Divida Ativa</td></tr></table></div><div role="region" aria-label="Pagina&#xE7;&#xE3;o" class="a-IRR-paginationWrap a-IRR-paginationWrap--bottom"></div></div></div></div></div><div role="dialog" aria-label="A&#xE7;&#xF5;es&#x20;da&#x20;Coluna" aria-modal="true" class="a-IRR-sortWidget u-DisplayNone" id="R778561400090221558_sort_widget"><h1 class="u-vh" aria-roledescription="T&#xED;tulo&#x20;da&#x20;caixa&#x20;de&#x20;Di&#xE1;logo&#x20;visualmente&#x20;oculto">Ações da Coluna</h1><ul role="toolbar" class="a-IRR-sortWidget-actions" id="R778561400090221558_sort_widget_actions"><li role="none" class="a-IRR-sortWidget-actions-item" id="R778561400090221558_sort_widget_action_up"><button class="a-Button a-IRR-button a-IRR-sortWidget-button" type="button" title="Classificar&#x20;por&#x20;Ordem&#x20;Crescente" aria-label="Classificar&#x20;por&#x20;Ordem&#x20;Crescente" data-option="up"><span aria-hidden="true" class="a-Icon icon-irr-sort-asc"></span></button></li><li role="none" class="a-IRR-sortWidget-actions-item" id="R778561400090221558_sort_widget_action_down"><button class="a-Button a-IRR-button a-IRR-sortWidget-button" type="button" title="Classificar&#x20;por&#x20;Ordem&#x20;Decrescente" aria-label="Classificar&#x20;por&#x20;Ordem&#x20;Decrescente" data-option="down"><span aria-hidden="true" class="a-Icon icon-irr-sort-desc"></span></button></li><li role="none" class="a-IRR-sortWidget-actions-item" id="R778561400090221558_sort_widget_action_hide"><button class="a-Button a-IRR-button a-IRR-sortWidget-button" type="button" title="Ocultar&#x20;Coluna" aria-label="Ocultar&#x20;Coluna" data-option="hide"><span aria-hidden="true" class="a-Icon icon-irr-remove-col"></span></button></li><li role="none" class="a-IRR-sortWidget-actions-item" id="R778561400090221558_sort_widget_action_break"><button class="a-Button a-IRR-button a-IRR-sortWidget-button" type="button" title="Quebra&#x20;de&#x20;Controle" aria-label="Quebra&#x20;de&#x20;Controle" data-option="break"><span aria-hidden="true" class="a-Icon icon-irr-control-break"></span></button></li><li role="none" class="a-IRR-sortWidget-actions-item" id="R778561400090221558_sort_widget_action_help"><button class="a-Button a-IRR-button a-IRR-sortWidget-button" type="button" title="Ajuda" aria-label="Ajuda" data-option="help" aria-pressed="false"><span aria-hidden="true" class="a-Icon icon-irr-help"></span></button></li><li role="none" class="a-IRR-sortWidget-actions-item" id="R778561400090221558_sort_widget_action_computation"><button class="a-Button a-IRR-button a-IRR-sortWidget-button" type="button" title="Calcular" aria-label="Calcular" data-option="computation"><span aria-hidden="true" class="a-Icon icon-irr-calculator"></span></button></li></ul><div role="region" aria-label="Ajuda" class="a-IRR-sortWidget-help" id="R778561400090221558_sort_widget_help"></div><div role="search" class="a-IRR-sortWidget-search" id="R778561400090221558_sort_widget_search"><label for="R778561400090221558_sort_widget_search_field"><span aria-hidden="true" class="a-IRR-sortWidget-searchLabel"></span><span class="u-vh">Pesquisar</span></label><input id="R778561400090221558_sort_widget_search_field" class="a-IRR-sortWidget-searchField" type="text" placeholder="Filtrar..." /><div role="group" aria-label="Filtrar&#x20;sugest&#xF5;es" class="a-IRR-sortWidget-rows" id="R778561400090221558_sort_widget_rows"></div></div></div></div><input type="hidden" name="P25_EXER_ANO_BASE" id="P25_EXER_ANO_BASE" data-type="VARCHAR2" value=""><input type="hidden" name="P25_LANT_TIP_LANCTO" id="P25_LANT_TIP_LANCTO" data-type="VARCHAR2" value=""><input type="hidden" name="P25_LANC_NUM_LANCTO" id="P25_LANC_NUM_LANCTO" data-type="VARCHAR2" value=""><input type="hidden" name="P25_PARC_NUM_GUIA" id="P25_PARC_NUM_GUIA" data-type="VARCHAR2" value=""><table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%"><tr><td align="left"> <input type="button" value="Imprimir" onclick="apex.submit({request:'IMPRIMIR'});" id="B778565193403221580" class="" /> <input type="button" value="Voltar" onclick="apex.navigation.redirect('apex_authentication.logout?p_app_id=1679\u0026p_session_id=13750531616823');" id="B778565005897221579" class="" /></td></tr></table></div>
+</div>
+<div class="clear"></div><div class="borderless-region" id="R778637119533532366" >
+  <div class="bl-top">
+    <div class="bl-title">&nbsp;</div>
+    <div class="bl-buttons"></div>
+  </div>
+  <div class="bl-body"><input type="hidden" name="P25_ID_LANCTO" id="P25_ID_LANCTO" data-type="VARCHAR2" value=""><input type="hidden" name="P25_PARC_ID" id="P25_PARC_ID" data-type="VARCHAR2" value=""><table  id="apex_layout_778637119533532366" border="0" class="formlayout"  role="presentation"><tr><td  align="right"><label for="P25_AVISO" id="P25_AVISO_LABEL" tabindex="999"><span class="optional"></span></label></td><td  align="left" valign="middle"><span id="P25_AVISO"  class="display_only&#x20;apex-item-display-only" style="color:red;font-weight:bold"  data-escape="true"></span></td></tr></table></div>
+</div>   
+  </div>
+</center><table border="0" cellpadding="0" cellspacing="0" summary="" id="t16PageFooter" width="100%">
+<tr>
+<td class="t16UserPrompt"><br /></td>
+<td class="t16Copyright"><!-- Copyright --><span class="t16Customize"></span></td>
+</tr>
+</table>
+<br class="t16Break"/>
+
+<input type="hidden" id="pPageFormRegionChecksums" value="&#x5B;&#x5D;">
+<input type="hidden" id="pPageItemsRowVersion" value="" /><input type="hidden" id="pPageItemsProtected" value="UDBfVElQX0NBTkFMX0NJREFEQU8&#x2F;ocYiJFBuzLmPeRxSOOh9n-j7ZuycypnxTwFX6AijS4sM0HbYjlEcaLsB8_m-aKGJdi3LVyZ7LMSCBk0J4CL_Qw" /></form> 
+
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ">
+apex.da.initDaEventList = function(){
+apex.da.gEventList = 
+[{"triggeringElementType":"JQUERY_SELECTOR","triggeringElement":"input[type=checkbox][name=f01]","triggeringConditionType":"JAVASCRIPT_EXPRESSION","triggeringConditionExpression":function(){ return (
+this.triggeringElement.checked
+);},"bindType":"live","executionType":"IMMEDIATE","bindEventType":"click","anyActionsFireOnInit":false,"actionList":[{"eventResult":false,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"ITEM","affectedElements":"P25_ID_LANCTO","javascriptFunction":apex.da.executeJavaScriptCode,"settings":{"javascriptCode":function(){
+$s("P25_ID_LANCTO", $(this.triggeringElement).val());
+}},"action":"NATIVE_JAVASCRIPT_CODE"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"ITEM","affectedElements":"P25_ID_LANCTO","javascriptFunction":apex.da.executeJavaScriptCode,"settings":{"javascriptCode":function(){
+$s("P25_ID_LANCTO", $(this.triggeringElement).val());
+}},"action":"NATIVE_JAVASCRIPT_CODE"},{"eventResult":false,"executeOnPageInit":false,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"X","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToSubmit":"#P25_ID_LANCTO,#F615_CUNI","suppressChangeEvent":false,"showProcessing":false,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"X","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToSubmit":"#P25_ID_LANCTO,#P615_CUNI","suppressChangeEvent":false,"showProcessing":false,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"},{"eventResult":false,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"REGION","affectedRegionId":"R778563807616221571","affectedRegionId":"R778563807616221571","javascriptFunction":apex.da.refresh,"settings":{"maintainPagination":false},"action":"NATIVE_REFRESH"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"REGION","affectedRegionId":"R778563807616221571","affectedRegionId":"R778563807616221571","javascriptFunction":apex.da.refresh,"settings":{"maintainPagination":false},"action":"NATIVE_REFRESH"}]},{"triggeringElementType":"JQUERY_SELECTOR","triggeringElement":"input[type=checkbox][name=f02]","triggeringConditionType":"JAVASCRIPT_EXPRESSION","triggeringConditionExpression":function(){ return (
+this.triggeringElement.checked
+);},"bindType":"live","executionType":"IMMEDIATE","bindEventType":"click","anyActionsFireOnInit":false,"actionList":[{"eventResult":false,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"ITEM","affectedElements":"P25_PARC_ID","javascriptFunction":apex.da.executeJavaScriptCode,"settings":{"javascriptCode":function(){
+$s("P25_PARC_ID", $(this.triggeringElement).val());
+}},"action":"NATIVE_JAVASCRIPT_CODE"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"ITEM","affectedElements":"P25_PARC_ID","javascriptFunction":apex.da.executeJavaScriptCode,"settings":{"javascriptCode":function(){
+$s("P25_PARC_ID", $(this.triggeringElement).val());
+}},"action":"NATIVE_JAVASCRIPT_CODE"},{"eventResult":false,"executeOnPageInit":false,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"X","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToSubmit":"#P25_PARC_ID","suppressChangeEvent":false,"showProcessing":false,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"X","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToSubmit":"#P25_ID_LANCTO,#F615_CUNI,#P25_PARC_ID","suppressChangeEvent":false,"showProcessing":false,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"},{"eventResult":false,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"REGION","affectedRegionId":"R778561400090221558","affectedRegionId":"R778561400090221558","javascriptFunction":apex.da.refresh,"settings":{"maintainPagination":false},"action":"NATIVE_REFRESH"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"REGION","affectedRegionId":"R778561400090221558","affectedRegionId":"R778561400090221558","javascriptFunction":apex.da.refresh,"settings":{"maintainPagination":false},"action":"NATIVE_REFRESH"}]},{"triggeringElementType":"JQUERY_SELECTOR","triggeringElement":".pesquisa","bindType":"live","executionType":"IMMEDIATE","bindEventType":"click","anyActionsFireOnInit":false,"actionList":[{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"ITEM","affectedElements":"P25_ID_LANCTO","javascriptFunction":apex.da.executeJavaScriptCode,"settings":{"javascriptCode":function(){
+$s("P25_ID_LANCTO",$(this.triggeringElement).attr('lanc_id'));
+}},"action":"NATIVE_JAVASCRIPT_CODE"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"REGION","affectedRegionId":"R778563807616221571","affectedRegionId":"R778563807616221571","javascriptFunction":apex.da.refresh,"settings":{"maintainPagination":false},"action":"NATIVE_REFRESH"}]},{"triggeringElementType":"ITEM","triggeringElement":"P25_ID_LANCTO","bindType":"live","executionType":"IMMEDIATE","bindEventType":"change","anyActionsFireOnInit":true,"actionList":[{"eventResult":true,"executeOnPageInit":true,"stopExecutionOnError":true,"waitForResult":true,"affectedElementsType":"ITEM","affectedElements":"P25_AVISO","ajaxIdentifier":"X","javascriptFunction":apex.da.setValue,"settings":{"setType":"SQL_STATEMENT","itemsToSubmit":"#P25_ID_LANCTO","suppressChangeEvent":false,"isSync":true},"action":"NATIVE_SET_VALUE"}]},{"triggeringElementType":"JQUERY_SELECTOR","triggeringElement":".checkall","bindType":"live","executionType":"IMMEDIATE","bindEventType":"click","anyActionsFireOnInit":false,"actionList":[{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"X","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToSubmit":"#F615_CUNI","suppressChangeEvent":false,"showProcessing":false,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"X","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToReturn":"#P25_VLR_TOTAL,#P25_TOT_PARCELAS","suppressChangeEvent":false,"showProcessing":true,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"REGION","affectedRegionId":"R778561400090221558","affectedRegionId":"R778561400090221558","javascriptFunction":apex.da.refresh,"settings":{"maintainPagination":false},"action":"NATIVE_REFRESH"}]},{"triggeringElementType":"JQUERY_SELECTOR","triggeringElement":".checkallparc","triggeringConditionType":"JAVASCRIPT_EXPRESSION","triggeringConditionExpression":function(){ return (
+this.triggeringElement.checked
+);},"bindType":"live","executionType":"IMMEDIATE","bindEventType":"click","anyActionsFireOnInit":false,"actionList":[{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"X","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToSubmit":"#P25_ID_LANCTO,#P615_CUNI","suppressChangeEvent":false,"showProcessing":false,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"X","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToReturn":"#P25_VLR_TOTAL,#P25_TOT_PARCELAS","suppressChangeEvent":false,"showProcessing":true,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"REGION","affectedRegionId":"R778563807616221571","affectedRegionId":"R778563807616221571","javascriptFunction":apex.da.refresh,"settings":{"maintainPagination":false},"action":"NATIVE_REFRESH"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"REGION","affectedRegionId":"R778561400090221558","affectedRegionId":"R778561400090221558","javascriptFunction":apex.da.refresh,"settings":{"maintainPagination":false},"action":"NATIVE_REFRESH"}]},{"triggeringElementType":"JQUERY_SELECTOR","triggeringElement":"input[type=checkbox][name=f01]","bindType":"live","executionType":"IMMEDIATE","bindEventType":"click","anyActionsFireOnInit":true,"actionList":[{"eventResult":true,"executeOnPageInit":true,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"X","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToSubmit":"#P25_VLR_TOTAL,#P25_TOT_PARCELAS","itemsToReturn":"#P25_VLR_TOTAL,#P25_TOT_PARCELAS","suppressChangeEvent":false,"showProcessing":true,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"}]},{"triggeringElementType":"JQUERY_SELECTOR","triggeringElement":"input[type=checkbox][name=f02]","bindType":"live","executionType":"IMMEDIATE","bindEventType":"click","anyActionsFireOnInit":false,"actionList":[{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"X","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToSubmit":"#P25_VLR_TOTAL,#P25_TOT_PARCELAS","itemsToReturn":"#P25_VLR_TOTAL,#P25_TOT_PARCELAS","suppressChangeEvent":false,"showProcessing":true,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"}]}];
+}
+</script>
+
+
+
+
+
+
+
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ" src="/i/26.2.0/libraries/apex/minified/widget.interactiveReport.min.js?v=26.2.0"></script>
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ" src="/i/26.2.0/libraries/apex/minified/widget.iconList.min.js?v=26.2.0"></script>
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ" src="/i/26.2.0/libraries/apex/minified/item.Colorpicker.min.js?v=26.2.0"></script>
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ" src="/i/26.2.0/libraries/oraclejet/20.1.4/js/libs/require/require.js?v=26.2.0"></script>
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ" src="/i/26.2.0/libraries/apex/minified/requirejs.jetConfig.min.js?v=26.2.0"></script>
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ" src="/i/26.2.0/libraries/apex/minified/jetCommonBundle.min.js?v=26.2.0"></script>
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ" src="/i/26.2.0/libraries/apex/minified/chartBundle.min.js?v=26.2.0"></script>
+<script nonce="sQY3G_1UJrTQEe1ARGRLTQ">
+apex.session.initTimeouts(300,{"idle_time_ms":3599000,"life_time_ms":28799000,"max_idle_time_ms":3600000},'f?p=1679:1::::25::','f?p=1679:1::::25::');
+apex.jQuery( function() {
+apex.page.init( this, function() {
+try {
+(function(){apex.jQuery('#R778561400090221558_ir').interactiveReport({"regionId":"R778561400090221558","aiEnabled":false,"keyPhrasePrefixes":["filtrar","procurar","classificar","ordenar","mostrar","ocultar","dinamizar","quebrar","redefinir","remover"],"toolbar":false,"currentRowsPerPage":15,"maxRowCount":"100000","pivot":false,"helpLink":"wwv_flow_utilities.show_ir_help?p_app_id=1679\u0026p_worksheet_id=778561621154221560\u0026p_lang=pt-br","subscription":false,"pagination":false,"pageItems":"#P25_INSCRICAO","fixedHeader":"NONE","actionsMenuStructure":"LEGACY","lazyLoading":false,"sessionState":{"regionId":778561400090221558,"headerMap":{}},"ajaxIdentifier":"X"});})();
+} catch(e) {apex.debug.error(e)};
+apex.item.waitForDelayLoadItems().done(function() {
+try {
+(function(){apex.da.initDaEventList();
+apex.da.init();})();
+
+
+} finally {
+apex.event.trigger(apex.gPageContext$,'apexreadyend');
+};
+});
+});
+});apex.pwa.cleanup( { serviceWorkerPath:'\u002Fords\u002Fpmis\u002Fr\u002Fwksitapecerica\u002Ff567\u002Fsw.js?v=26.2.0-12862259282\u0026lang=pt-br' } );
+</script>
+
+</body>
+</html>

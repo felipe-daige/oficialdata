@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\SaldoService;
 use App\Support\AccountContext;
 use App\Support\Consultas\ExigeDeposito;
+use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\Documento;
 use App\Support\PapelParticipante;
@@ -42,7 +43,7 @@ class PesquisaQualificada
     public const TIPO = 'registradores_pesquisa_qualificada';
 
     /** Decisão de 01/12/2026: a mesma taxa da pesquisa prévia, uma vez por pedido. */
-    private const TAXA_DE = 'pesquisa_previa_bens';
+    public const TAXA_DE = 'pesquisa_previa_bens';
 
     public const COTANDO = 'qualif_cotando';
 
@@ -58,6 +59,9 @@ class PesquisaQualificada
 
     /** Prazo que o portal declara para o cartório com ocorrência responder. */
     public const PRAZO_DIAS_UTEIS = 5;
+
+    /** Intervalo entre leituras da listagem do ONR depois do envio (07/12/2026). */
+    public const ACOMPANHAR_A_CADA_HORAS = 3;
 
     private const MAX_CARTORIOS = 30;
 
@@ -120,19 +124,25 @@ class PesquisaQualificada
         return null;
     }
 
-    /** @param  array{documento?: mixed, uf?: mixed, municipio?: mixed, cartorios?: mixed}  $dados */
-    public function pedirCotacao(User $ator, array $dados): CertidaoPedido
+    /**
+     * `canal = api` (API pública, 08/12/2026): preço do canal API e lote de origem `api`. O canal entra no escopo: a
+     * cotação da tela não é devolvida ao orçamento da API (o GET da API só enxerga os pedidos dela), e vice-versa.
+     *
+     * @param  array{documento?: mixed, uf?: mixed, municipio?: mixed, cartorios?: mixed}  $dados
+     */
+    public function pedirCotacao(User $ator, array $dados, ?string $canal = null): CertidaoPedido
     {
         $this->exigir(self::habilitadaPara($ator), 'A pesquisa qualificada ainda não está disponível.');
+        $canal = $canal === MargemOnrResolver::CANAL_API ? $canal : null;
         $dono = $ator->accountOwner();
         [$documento, $uf, $municipio, $pedidos] = $this->validados($dono, $dados);
 
-        $escopo = hash('sha256', json_encode([$dono->id, $documento, $uf, Str::slug($municipio), $pedidos]));
+        $escopo = hash('sha256', json_encode(array_merge([$dono->id, $documento, $uf, Str::slug($municipio), $pedidos], $canal ? [$canal] : [])));
         // Participante nunca nasce órfão: o dono padrão é a empresa própria (docs/plataforma/identidade).
         $empresa = app(GarantirEmpresaPropria::class)->execute($dono);
         $this->exigir($empresa !== null, 'Cadastre o CPF ou CNPJ da sua empresa antes de pedir a pesquisa.');
 
-        return DB::transaction(function () use ($ator, $dono, $documento, $uf, $municipio, $pedidos, $escopo, $empresa) {
+        return DB::transaction(function () use ($ator, $dono, $documento, $uf, $municipio, $pedidos, $escopo, $empresa, $canal) {
             User::whereKey($dono->id)->lockForUpdate()->firstOrFail();
             $mesmos = CertidaoPedido::where('user_id', $dono->id)->where('tipo', self::TIPO)
                 ->where('correlacao->qualif_escopo', $escopo)->lockForUpdate()->get();
@@ -168,8 +178,8 @@ class PesquisaQualificada
                 'alvo_tipo' => 'participante', 'alvo_documento' => $documento, 'tipo' => self::TIPO,
                 'entrega' => CertidaoPedido::ENTREGA_PROTOCOLO, 'estado' => self::COTANDO, 'tentativas' => 0,
                 'alvo_contexto' => ['uf' => $uf, 'municipio' => $municipio, 'cartorios' => $pedidos, 'finalidade' => '2'],
-                'correlacao' => ['qualif_escopo' => $escopo, 'chave_idempotencia' => (string) Str::uuid(),
-                    'solicitado_por' => $ator->id],
+                'correlacao' => array_filter(['qualif_escopo' => $escopo, 'chave_idempotencia' => (string) Str::uuid(),
+                    'solicitado_por' => $ator->id, 'canal' => $canal], fn ($v) => $v !== null),
                 'solicitado_em' => now(),
             ]);
             DB::afterCommit(fn () => \App\Jobs\AndarPesquisaQualificadaJob::dispatch($novo->id, 'cotar'));
@@ -232,7 +242,9 @@ class PesquisaQualificada
             $this->exigir(hash_equals((string) ($c['versao'] ?? ''), $versao), 'O preço mudou. Confira o valor atualizado antes de confirmar.');
             $this->exigir(! $this->vencida($p), 'O preço venceu. Peça de novo para ver o valor atualizado.');
             $limite = (int) config('consultas.registradores.qualificada.limite_pedidos', 10);
-            $emVoo = CertidaoPedido::where('tipo', self::TIPO)->where('estado', self::ENVIANDO)->count();
+            // Só os TRAVADOS contam (07/12/2026): fila normal do robô não é pane.
+            $emVoo = \App\Support\Consultas\FreioEnvioOnr::travados([self::TIPO], self::ENVIANDO, 'qualif_conferencia_humana',
+                (int) config('consultas.registradores.qualificada.travado_minutos', 30));
             $this->exigir($limite < 0 || $emVoo < $limite, 'A pesquisa qualificada está temporariamente indisponível. Nada foi cobrado.');
             $ctx = (array) $p->alvo_contexto;
             $emolumento = round((float) $ctx['preco']['emolumento'], 2);
@@ -320,8 +332,9 @@ class PesquisaQualificada
             $ctx['cotacao'] = ['total' => $total, 'cartorios' => $porOrdinal->map(fn ($c) => [
                 'numero' => (int) $c['numero'], 'nome' => (string) ($c['nome'] ?? ''), 'total' => round((float) ($c['total'] ?? 0), 2),
             ])->values()->all()];
-            // Parceiro isento: o preço do Gratuito (user 0), nunca o plano da conta parceira.
-            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $total, 0.0, ['user_id' => isset($p->correlacao['parceiro']) ? 0 : $p->user_id]);
+            // Parceiro isento: o preço do Gratuito (user 0), nunca o plano da conta parceira. API pública: o preço do canal.
+            $ctx['preco'] = PrecoOnr::detalhar(self::TAXA_DE, $total, 0.0, ['user_id' => isset($p->correlacao['parceiro']) ? 0 : $p->user_id]
+                + (self::doCanalApi($p) ? ['canal' => MargemOnrResolver::CANAL_API] : []));
             $ctx['cotada_em'] = now()->toIso8601String();
             $c = (array) $p->correlacao;
             $c['versao'] = (string) Str::uuid();
@@ -358,7 +371,9 @@ class PesquisaQualificada
             // Freio, não fila: conta só o envio pago ainda SEM protocolo. O protocolado espera os cartórios por até
             // 5 dias úteis e não segura vaga (mesma regra das certidões por tipo, 03/12/2026).
             $limite = (int) config('consultas.registradores.qualificada.limite_pedidos', 10);
-            $emVoo = CertidaoPedido::where('tipo', self::TIPO)->where('estado', self::ENVIANDO)->count();
+            // Só os TRAVADOS contam (07/12/2026): fila normal do robô não é pane.
+            $emVoo = \App\Support\Consultas\FreioEnvioOnr::travados([self::TIPO], self::ENVIANDO, 'qualif_conferencia_humana',
+                (int) config('consultas.registradores.qualificada.travado_minutos', 30));
             $this->exigir($limite < 0 || $emVoo < $limite, 'A pesquisa qualificada está temporariamente indisponível. Nada foi cobrado.');
 
             $ctx = (array) $p->alvo_contexto;
@@ -373,10 +388,14 @@ class PesquisaQualificada
                 'user_id' => $dono->id, 'cliente_id' => $p->cliente_id, 'plano_id' => null,
                 // Já concluído: o `consultas:expirar-travados` fecharia (e estornaria) lote em processamento.
                 'status' => ConsultaLote::STATUS_CONCLUIDO, 'processado_em' => now(), 'total_participantes' => 1,
-                'creditos_cobrados' => $total, 'tab_id' => (string) Str::uuid(), 'fontes_selecionadas' => [self::TIPO], 'origem' => 'web',
+                'creditos_cobrados' => $total, 'tab_id' => (string) Str::uuid(), 'fontes_selecionadas' => [self::TIPO],
+                'origem' => self::doCanalApi($p) ? 'api' : 'web',
             ]);
             $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', 'Pesquisa qualificada #'.$p->id, $lote,
                 parcelaSemCortesia: $emolumento), 'Não foi possível debitar o saldo.');
+            // Volume do mês (07/12/2026): o ato pago ocupa uma posição no contador do cartório.
+            $c['volume_registro_id'] = app(\App\Services\Consultas\VolumeMensal::class)
+                ->registrar($dono, \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, self::TIPO, 'pedido:'.$p->id, (int) $lote->id);
             ConsultaResultado::create([
                 'consulta_lote_id' => $lote->id, 'participante_id' => $p->participante_id, 'cliente_id' => $p->cliente_id,
                 'alvo_tipo' => 'participante', 'alvo_documento' => $p->alvo_documento,
@@ -425,6 +444,8 @@ class PesquisaQualificada
             if ($total > 0 && ! $ja && $p->user && ! isset($c['parceiro'])) {
                 app(SaldoService::class)->add($p->user, $total, 'consulta_refund', 'Pesquisa qualificada #'.$p->id.' não enviada ao ONR', $p);
             }
+            // Volume do mês (07/12/2026): o ato devolvido libera a posição.
+            app(\App\Services\Consultas\FranquiaCota::class)->estornarRegistro($c['volume_registro_id'] ?? null);
             $c['qualif_estornado'] = true;
             $c['qualif_motivo'] = Str::limit($motivo, 300);
             $c['reconciliar_em'] = null;
@@ -473,7 +494,7 @@ class PesquisaQualificada
                 $c['qualif_custo_registrado'] = true;
             }
             $c['reconciliar_em'] = null;
-            $p->update(['estado' => self::AGUARDA, 'correlacao' => $c, 'erro' => null]);
+            $p->update(['estado' => self::AGUARDA, 'correlacao' => $c, 'erro' => null, 'proxima_verificacao_em' => now()->addHour()]);
             $this->atualizarCard($p, 'EM_EMISSAO', 'Pedido feito no ONR, protocolo '.$protocolo.'. Os cartórios respondem em até '
                 .self::PRAZO_DIAS_UTEIS.' dias úteis.');
         });
@@ -542,6 +563,63 @@ class PesquisaQualificada
     }
 
     /** Em que pé está o pedido, como o cliente lê. */
+    /**
+     * Uma linha da listagem do ONR para o protocolo (situações da ajuda da tela, 07/12/2026). Grava a situação, agenda a
+     * próxima leitura e encerra o acompanhamento quando todos os cartórios responderam ou nenhum achou ocorrência. Ler a
+     * resposta de cada cartório segue com a equipe ("Visualizar Resposta" ainda não visto com pedido real).
+     *
+     * @param  array{status?: mixed, resposta?: mixed}  $linha
+     * @return bool `true` quando a situação mudou
+     */
+    public function atualizarStatus(CertidaoPedido $pedido, array $linha): bool
+    {
+        return DB::transaction(function () use ($pedido, $linha) {
+            $p = $this->travar($pedido);
+            $c = (array) $p->correlacao;
+            if ($p->estado !== self::AGUARDA || ($c['qualif_final'] ?? false)) {
+                return false;
+            }
+            $status = Str::limit(trim((string) preg_replace('/\s+/u', ' ', (string) ($linha['status'] ?? ''))), 60, '');
+            $mudou = $status !== '' && $status !== ($c['status_onr'] ?? null);
+            if ($status !== '') {
+                $c['status_onr'] = $status;
+            }
+            $c['status_em'] = now()->toIso8601String();
+            $c['qualif_resposta'] = (bool) ($linha['resposta'] ?? false);
+            $final = in_array(self::situacao($status), ['disponivel', 'sem_ocorrencias'], true);
+            if ($final) {
+                $c['qualif_final'] = true;
+            }
+            $p->update(['correlacao' => $c, 'proxima_verificacao_em' => $final ? null : now()->addHours(self::ACOMPANHAR_A_CADA_HORAS),
+                'concluido_em' => $final ? now() : $p->concluido_em]);
+            if ($mudou) {
+                $this->atualizarCard($p, $final ? 'CONCLUIDO' : 'EM_EMISSAO', match (self::situacao($status)) {
+                    'disponivel' => 'Todos os cartórios responderam. A equipe confere as respostas e envia o resultado.',
+                    'sem_ocorrencias' => 'Nenhum cartório encontrou ocorrência para este CPF ou CNPJ.',
+                    'com_respostas' => 'Parte dos cartórios já respondeu; os outros têm até '.self::PRAZO_DIAS_UTEIS.' dias úteis.',
+                    default => 'Os cartórios estão buscando. Respondem em até '.self::PRAZO_DIAS_UTEIS.' dias úteis.',
+                });
+            }
+
+            return $mudou;
+        });
+    }
+
+    /** A situação do ONR em poucas famílias: `processando`, `com_respostas`, `disponivel`, `sem_ocorrencias`, `nao_enviado` ou `andamento`. */
+    public static function situacao(?string $status): string
+    {
+        $s = mb_strtolower((string) $status);
+
+        return match (true) {
+            str_contains($s, 'sem ocorr') => 'sem_ocorrencias',
+            str_contains($s, 'com resposta') => 'com_respostas',
+            str_contains($s, 'dispon') => 'disponivel',
+            str_contains($s, 'process') => 'processando',
+            str_contains($s, 'não enviado') || str_contains($s, 'nao enviado') => 'nao_enviado',
+            default => 'andamento',
+        };
+    }
+
     public static function rotulo(CertidaoPedido $p): string
     {
         $c = (array) $p->correlacao;
@@ -551,19 +629,36 @@ class PesquisaQualificada
             $p->estado === self::COTADA => 'Aguardando sua confirmação',
             $p->estado === self::ENVIANDO && ($c['qualif_conferencia_humana'] ?? false) => 'Envio em conferência pela equipe',
             $p->estado === self::ENVIANDO => 'Enviando ao ONR',
-            $p->estado === self::AGUARDA => 'Aguardando os cartórios',
+            $p->estado === self::AGUARDA => match (self::situacao($c['status_onr'] ?? null)) {
+                'processando' => 'Os cartórios estão buscando',
+                'com_respostas' => 'Parte dos cartórios respondeu',
+                'disponivel' => 'Todos os cartórios responderam',
+                'sem_ocorrencias' => 'Nenhum cartório encontrou ocorrência',
+                default => 'Aguardando os cartórios',
+            },
             $p->estado === self::CANCELADA => 'Cancelado sem cobrança',
             ($c['qualif_estornado'] ?? false) => 'Não enviado, valor devolvido',
             default => 'Não foi possível cotar, nada cobrado',
         };
     }
 
+    /** Pedido aberto pela API pública (`correlacao.canal = api`). */
+    public static function doCanalApi(CertidaoPedido $p): bool
+    {
+        return ($p->correlacao['canal'] ?? null) === MargemOnrResolver::CANAL_API;
+    }
+
+    /** Minutos em que a cotação vale para ser confirmada. */
+    public static function validadeMinutos(): int
+    {
+        return (int) config('consultas.registradores.qualificada.validade_cotacao_minutos', 60);
+    }
+
     public function vencida(CertidaoPedido $p): bool
     {
         $em = ((array) $p->alvo_contexto)['cotada_em'] ?? null;
 
-        return $em === null || Carbon::parse($em)
-            ->addMinutes((int) config('consultas.registradores.qualificada.validade_cotacao_minutos', 60))->isPast();
+        return $em === null || Carbon::parse($em)->addMinutes(self::validadeMinutos())->isPast();
     }
 
     private function atualizarCard(CertidaoPedido $p, string $status, string $mensagem): void

@@ -3,9 +3,10 @@
         <div class="mb-4 sm:mb-6" data-admin-intro>
             <h1 class="sr-only" data-admin-title>Admin: Remoções LGPD</h1>
 <x-admin.ajuda>
-Pedidos de quem aparece como sócio pessoa física na página pública de um CNPJ. <strong>Aceitar</strong>
-                tira o nome da página e dos exports daquele CNPJ; o pedido pendente não esconde nada. A LGPD dá
-                <strong>15 dias</strong> para responder ao e-mail do pedido.
+Pedidos de quem aparece como sócio pessoa física na página pública de um CNPJ. Desde 11/12/2026 o
+                formulário <strong>oculta na hora</strong>: o nome sai da página e dos exports daquele CNPJ e das
+                filiais. Só as páginas públicas mudam; a área logada e a API seguem com o dado. Pedido que chega por
+                e-mail entra pelo bloco <strong>Ocultar em vários CNPJs</strong>.
 </x-admin.ajuda>
         </div>
 
@@ -20,7 +21,44 @@ Pedidos de quem aparece como sócio pessoa física na página pública de um CNP
 
         <div class="bg-white border border-gray-300 rounded overflow-hidden mb-6">
             <div class="px-4 py-2.5 border-b border-gray-200 bg-gray-50">
-                <h2 class="text-sm font-bold text-gray-700">Pendentes ({{ $pendentes->count() }})</h2>
+                <h2 class="text-sm font-bold text-gray-700">Ocultar em vários CNPJs (pedido por e-mail)</h2>
+            </div>
+            <form method="POST" action="{{ route('app.admin.remocoes-lgpd.lote') }}" class="p-4 grid gap-3 sm:grid-cols-2">
+                @csrf
+                <label class="text-sm text-gray-700">Nome do sócio, como na Receita
+                    <input type="text" name="nome_socio" required maxlength="200" value="{{ old('nome_socio') }}"
+                           class="mt-1 w-full border border-gray-300 rounded px-3 py-2 text-sm">
+                </label>
+                <label class="text-sm text-gray-700">Quem pediu
+                    <input type="text" name="solicitante_nome" required maxlength="200" value="{{ old('solicitante_nome') }}"
+                           class="mt-1 w-full border border-gray-300 rounded px-3 py-2 text-sm">
+                </label>
+                <label class="text-sm text-gray-700">E-mail de quem pediu
+                    <input type="email" name="solicitante_email" required maxlength="200" value="{{ old('solicitante_email') }}"
+                           class="mt-1 w-full border border-gray-300 rounded px-3 py-2 text-sm">
+                </label>
+                <label class="text-sm text-gray-700">Relação
+                    <select name="relacao" class="mt-1 w-full border border-gray-300 rounded px-3 py-2 text-sm">
+                        <option value="titular">O próprio titular</option>
+                        <option value="representante" @selected(old('relacao') === 'representante')>Representante</option>
+                    </select>
+                </label>
+                <label class="text-sm text-gray-700 sm:col-span-2">CNPJs (cole a lista; o texto em volta é ignorado; a matriz basta)
+                    <textarea name="cnpjs" required rows="5" class="mt-1 w-full border border-gray-300 rounded px-3 py-2 text-sm">{{ old('cnpjs') }}</textarea>
+                </label>
+                <label class="text-sm text-gray-700 sm:col-span-2">Nota (opcional)
+                    <input type="text" name="resposta" maxlength="2000" value="{{ old('resposta') }}"
+                           class="mt-1 w-full border border-gray-300 rounded px-3 py-2 text-sm">
+                </label>
+                <div class="sm:col-span-2">
+                    <button data-admin-button="primary" type="submit" class="text-sm">Ocultar nesses CNPJs</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="bg-white border border-gray-300 rounded overflow-hidden mb-6">
+            <div class="px-4 py-2.5 border-b border-gray-200 bg-gray-50">
+                <h2 class="text-sm font-bold text-gray-700">Pendentes de antes de 11/12/2026 ({{ $pendentes->count() }})</h2>
             </div>
 
             @if($pendentes->isEmpty())
@@ -66,7 +104,7 @@ Pedidos de quem aparece como sócio pessoa física na página pública de um CNP
                                                    class="w-56 border border-gray-300 rounded px-2 py-1 text-sm">
                                             <div class="flex gap-2">
                                                 <button data-admin-button="primary" formaction="/app/admin/remocoes-lgpd/{{ $p->id }}/aceitar"
-                                                        class="text-sm" >Aceitar</button>
+                                                        class="text-sm" >Ocultar</button>
                                                 <button data-admin-button="danger" formaction="/app/admin/remocoes-lgpd/{{ $p->id }}/recusar"
                                                         class="text-sm" >Recusar</button>
                                             </div>
@@ -83,21 +121,30 @@ Pedidos de quem aparece como sócio pessoa física na página pública de um CNP
         @if($decididos->isNotEmpty())
             <div class="bg-white border border-gray-300 rounded overflow-hidden">
                 <div class="px-4 py-2.5 border-b border-gray-200 bg-gray-50">
-                    <h2 class="text-sm font-bold text-gray-700">Decididos recentemente</h2>
+                    <h2 class="text-sm font-bold text-gray-700">Decididos ({{ $decididos->count() }} mais recentes)</h2>
                 </div>
                 <table class="w-full text-sm">
                     <tbody class="divide-y divide-gray-100">
                         @foreach($decididos as $d)
                             <tr>
-                                <td class="px-4 py-2">{{ $d->nome_socio }} · {{ \App\Support\Cnpj::formatar($d->cnpj) }}</td>
+                                <td class="px-4 py-2">{{ $d->nome_socio }} · {{ \App\Support\Cnpj::formatar($d->cnpj) }}
+                                    <span class="block text-gray-500">{{ $d->solicitante_email }}</span></td>
                                 <td class="px-4 py-2">
                                     <span class="px-2 py-0.5 rounded text-sm font-semibold text-white"
                                           style="background-color: {{ $d->status === 'aceita' ? '#047857' : '#6b7280' }}">
-                                        {{ $d->status === 'aceita' ? 'Aceito' : 'Recusado' }}
+                                        {{ $d->status === 'aceita' ? 'Oculto' : 'Visível' }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-2 text-gray-500">{{ $d->decisor?->name }} · {{ $d->decidido_em ? \App\Support\HoraBr::de($d->decidido_em) : '' }}</td>
+                                <td class="px-4 py-2 text-gray-500">{{ $d->decisor?->name ?? 'Automático' }} · {{ $d->decidido_em ? \App\Support\HoraBr::de($d->decidido_em) : '' }}</td>
                                 <td class="px-4 py-2 text-gray-500">{{ $d->resposta }}</td>
+                                <td class="px-4 py-2 text-right">
+                                    <form method="POST" action="/app/admin/remocoes-lgpd/{{ $d->id }}/{{ $d->status === 'aceita' ? 'recusar' : 'aceitar' }}">
+                                        @csrf
+                                        <button data-admin-button="{{ $d->status === 'aceita' ? 'secondary' : 'primary' }}" type="submit" class="text-sm">
+                                            {{ $d->status === 'aceita' ? 'Desfazer' : 'Ocultar' }}
+                                        </button>
+                                    </form>
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

@@ -141,8 +141,12 @@ class EspecificacaoAvcbImovel extends EspecificacaoApiBase
                 'paragrafos' => [
                     'A resposta é a licença que o Corpo de Bombeiros tem para o endereço. Quem precisa de '
                         .'AVCB depende da ocupação e da área do imóvel, que a consulta não alcança.',
-                    '`NAO_ENCONTRADO` significa que não há licença para aquele endereço na base, não que o '
-                        .'imóvel esteja irregular.',
+                    '`NAO_ENCONTRADO` significa que a consulta pública do Corpo de Bombeiros não mostra licença '
+                        .'vigente para aquele número, não que o imóvel esteja irregular nem que nunca teve licença: '
+                        .'a consulta lista licenças vigentes, e a vencida pode não aparecer. A mensagem cita as '
+                        .'licenças vigentes mais próximas do mesmo lado da via.',
+                    'Licença registrada com faixa de números (por exemplo "1082, complemento 1090") é encontrada '
+                        .'por qualquer número da faixa, e a mensagem diz em que número ela está registrada.',
                 ],
             ],
             [

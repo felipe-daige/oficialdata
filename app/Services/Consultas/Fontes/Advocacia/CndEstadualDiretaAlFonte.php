@@ -3,7 +3,9 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\FonteNaoIdempotente;
+use App\Services\Consultas\Providers\SefazAlCertidaoProvider;
 
+/** AL própria: aberta em 09/12/2026 para qualquer CNPJ ou CPF (até então só o CNPJ da casa). */
 class CndEstadualDiretaAlFonte extends CndEstadualDiretaPortalFonteBase implements FonteNaoIdempotente
 {
     public const UF = 'AL';
@@ -20,11 +22,6 @@ class CndEstadualDiretaAlFonte extends CndEstadualDiretaPortalFonteBase implemen
         return 'sefaz-al/certidao-debitos';
     }
 
-    public function aceitaPessoa(): array
-    {
-        return ['PJ'];
-    }
-
     public function pronta(): bool
     {
         return parent::pronta() && trim((string) config('rpa.sefaz_al.base_url', '')) !== '';
@@ -32,12 +29,12 @@ class CndEstadualDiretaAlFonte extends CndEstadualDiretaPortalFonteBase implemen
 
     public function aplicavelPara(array $alvo): bool
     {
-        return parent::aplicavelPara($alvo) && $this->documento($alvo) === '63112970000107';
+        return parent::aplicavelPara($alvo) && SefazAlCertidaoProvider::documentoAceito($this->documento($alvo));
     }
 
     public function motivoSemReteste(): string
     {
-        return 'AL exige conferência da intenção anterior; não repetimos desafio, validação ou emissão automaticamente.';
+        return 'AL não emitiu; o robô já repetiu o captcha no mesmo pedido e não reenviamos a emissão.';
     }
 
     public function normalizar(array $raw, string $status = 'sucesso'): array

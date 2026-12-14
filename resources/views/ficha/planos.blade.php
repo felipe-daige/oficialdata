@@ -1,4 +1,5 @@
-@extends('ficha.layout')
+{{-- Logado, a tela é da área (/app/planos, 13/12/2026); visitante, do site. --}}
+@extends('ficha.layout', $conta ? ['area' => 'plano'] : [])
 @php
     use App\Support\Ficha\MarcaFicha;
     $atual = ($resumo['ativa'] ?? false) && ! ($resumo['cancelando'] ?? false) ? $resumo['plano']?->codigo : null;
@@ -32,6 +33,7 @@
             @endif
 
             <form class="fi-form fi-plano__form" id="ficha-assinar" data-base="{{ MarcaFicha::url('/planos') }}" hidden novalidate>
+                @include('ficha.partials.origem-campo')
                 <h2 id="ficha-assinar-titulo">Assinar</h2>
                 @if ($conta)
                     <p class="fi-form__ajuda">A assinatura fica na conta {{ $conta->email }}.</p>
@@ -40,10 +42,10 @@
                     <fieldset>
                         <legend>Seus dados</legend>
                         <div class="fi-form__grade">
-                            <label>Nome ou razão social<input name="comprador[nome]" autocomplete="name" required></label>
-                            <label>E-mail<input type="email" name="comprador[email]" autocomplete="email" required></label>
-                            <label>CPF ou CNPJ<input name="comprador[documento]" required></label>
-                            <label>Celular (opcional)<input name="comprador[telefone]" autocomplete="tel"></label>
+                            <label>Nome ou razão social<input name="comprador[nome]" data-mascara="nome" minlength="3" maxlength="120" autocomplete="name" required></label>
+                            <label>E-mail<input type="email" name="comprador[email]" data-mascara="email" autocomplete="email" required></label>
+                            <label>CPF ou CNPJ<input name="comprador[documento]" data-mascara="documento" required></label>
+                            <label>Celular (opcional)<input type="tel" name="comprador[telefone]" data-mascara="telefone" autocomplete="tel"></label>
                         </div>
                     </fieldset>
                 @endif

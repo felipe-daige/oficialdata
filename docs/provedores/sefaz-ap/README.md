@@ -1,11 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, origem, sefaz-ap, cnd-estadual]
 ---
 
-# SEFAZ-AP — caminho próprio implantado, gate fechado
+# SEFAZ-AP — caminho próprio implantado, gate ABERTO (07/12/2026)
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
@@ -95,6 +95,10 @@ Sem ensaio de volume sustentado ou concorrência agregada. Guarda por UUID aplic
 
 ## Log
 
+- 2026-12-07 — **Gate ABERTO** (`cnd_estadual_direta_ap`) por ordem do Felipe, com a InfoSimples
+  sem saldo desde 02/12 e o AP falhando na revenda. Tela e API `cnd-estadual-ap` passam a sair
+  pelo atendente `rpa:3018` (conferido de pé, `GET /estado` 200). Qualquer CNPJ; CPF segue fora.
+  Sem fallback pago: falha estorna. Volume sustentado e outros desfechos continuam não medidos.
 - 2026-11-02 — Dois alvos autorizados emitiram negativos corretos/R$0; chegadas simultâneas
   e execução serial medidas. PDF terceiro no teste de identidade, sem ampliar CPF/IE/desfechos,
   abrir gates ou prometer volume sustentado.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-12-10
 owner: Claude
 tags: [plataforma, performance, spa, assets]
 ---
@@ -98,6 +98,9 @@ direto na produção, e um `.gz` velho serviria código antigo em silêncio.
 
 Testes: `tests/Feature/DashboardAtividadeAdiadaTest.php` (moldura sem as linhas, miolo sem
 `<html>`, conta alheia, visitante).
+
+**Saiu em 10/12/2026** junto com o painel (`?painel=1`): a tela inicial nova não tem bloco de
+atividade, e a rota, as duas views e o teste foram apagados. `x-bloco-adiado` segue disponível.
 
 ## Onde o nginx mora de verdade
 

@@ -60,7 +60,9 @@ function cotarCarJustificativa($teste, string $token, string $slug = 'car-imovel
 function ajustarCotaJustificativa(User $dono, int $limite, array $extras = []): void
 {
     $plano = $dono->fresh()->subscription->plan;
+    // Cota diária (08/12/2026): o limite que vale é o do dia; zero nos dois é "plano sem cota".
     $plano->update(['capabilities' => array_replace((array) $plano->capabilities, [
+        'consultas_inclusas_dia' => $limite,
         'consultas_inclusas_mes' => $limite,
     ], $extras)]);
 }
@@ -206,14 +208,30 @@ it('a cota prevalece sobre o acordo quando efetivamente aplicada', function () {
  * puro ao lado dela. Antes media 18,90 com cota e 26,90 sem, trocando o motivo.
  */
 it('explica a taxa do plano no cartório, sem consumir cota', function () {
+    // Profissional: o Escritório tem atos de cartório por dia sem taxa desde 08/12/2026 (abaixo).
+    [, $token] = contaJustificativa('profissional');
+    $this->withHeader('Authorization', 'Bearer '.$token)
+        ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
+        ->assertOk()
+        ->assertJsonPath('data.0.preco.total', 20.90)
+        ->assertJsonPath('data.0.preco.motivo', 'taxa_do_plano')
+        // 🔴 Zero: cartório não gasta cota.
+        ->assertJsonPath('data.0.cota.unidades_previstas', 0);
+    Http::assertNothingSent();
+});
+
+/** Cota diária (08/12/2026): o Escritório tem 3 atos de cartório por dia sem taxa, num eixo próprio. */
+it('explica o cartório da cota diária do Escritório: só o emolumento, eixo cartorio', function () {
     [, $token] = contaJustificativa('escritorio');
     $this->withHeader('Authorization', 'Bearer '.$token)
         ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
         ->assertOk()
-        ->assertJsonPath('data.0.preco.total', 19.80)
-        ->assertJsonPath('data.0.preco.motivo', 'taxa_do_plano')
-        // 🔴 Zero: cartório não gasta cota.
-        ->assertJsonPath('data.0.cota.unidades_previstas', 0);
+        ->assertJsonPath('data.0.preco.total', 16.90)
+        ->assertJsonPath('data.0.preco.motivo', 'somente_emolumentos')
+        ->assertJsonPath('data.0.cota.eixo', 'cartorio')
+        ->assertJsonPath('data.0.cota.limite', 3)
+        ->assertJsonPath('data.0.cota.unidades_previstas', 1)
+        ->assertJsonPath('data.0.cota.reservada', false);
     Http::assertNothingSent();
 });
 
@@ -224,9 +242,10 @@ it('sem plano, o cartório paga a tabela do canal', function () {
     $this->withHeader('Authorization', 'Bearer '.$token)
         ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
         ->assertOk()
-        // R$ 16,90 de emolumento + R$ 29,90 da tela: o Gratuito paga na API o mesmo da tela (25/11/2026).
+        // R$ 16,90 de emolumento + R$ 29,90 da tela: o Gratuito paga na API o mesmo da tela (25/11/2026),
+        // que desde 07/12/2026 é a faixa Padrão do volume do mês.
         ->assertJsonPath('data.0.preco.total', 46.80)
-        ->assertJsonPath('data.0.preco.motivo', 'emolumentos_e_servico');
+        ->assertJsonPath('data.0.preco.motivo', 'faixa_volume');
     Http::assertNothingSent();
 });
 
@@ -327,4 +346,43 @@ it('OpenAPI publica os motivos e a cota em todos os orçamentos', function () {
                 ->toBe('#/components/schemas/Orcamento');
         }
     }
+});
+
+// Desconto por volume no mês (07/12/2026): o orçamento devolve a faixa da conta em `volume_mensal`,
+// com o preço do PRÓXIMO ato, e não ocupa posição nenhuma.
+it('volume: o orçamento do cartório mostra a faixa e cobra a taxa dela', function () {
+    [$dono, $token] = contaJustificativa('free');
+    foreach (range(1, 49) as $i) {
+        app(\App\Services\Consultas\VolumeMensal::class)
+            ->registrar($dono, \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, 'registradores_matricula', "antes:{$i}", null);
+    }
+
+    $resposta = $this->withHeader('Authorization', 'Bearer '.$token)
+        ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
+        ->assertOk()
+        // R$ 16,90 de emolumento + R$ 14,90 da faixa Volume (50º ato do mês).
+        ->assertJsonPath('data.0.preco.total', 31.80)
+        ->assertJsonPath('data.0.preco.motivo', 'faixa_volume')
+        ->assertJsonPath('data.0.volume_mensal', ['contador' => 'cartorio', 'no_mes' => 49, 'faixa' => 'volume', 'proxima_faixa_em' => 51]);
+
+    expect((string) $resposta->json('data.0.preco.justificativa'))->toContain('faixa de volume');
+    Http::assertNothingSent();
+});
+
+it('volume: orçamentos repetidos não ocupam posição', function () {
+    [$dono, $token] = contaJustificativa('free');
+    foreach (range(1, 3) as $i) {
+        $this->withHeader('Authorization', 'Bearer '.$token)
+            ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
+            ->assertOk();
+    }
+
+    expect(\App\Models\FranquiaConsumoRegistro::whereIn('eixo', [\App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, \App\Support\Consultas\EixoFranquia::VOLUME_API])->count())->toBe(0);
+});
+
+it('volume: consulta comum mostra o contador das consultas', function () {
+    [, $token] = contaJustificativa('free');
+
+    cotarCarJustificativa($this, $token)
+        ->assertJsonPath('data.0.volume_mensal', ['contador' => 'consultas', 'no_mes' => 0, 'faixa' => 'padrao', 'proxima_faixa_em' => 501]);
 });

@@ -1,5 +1,5 @@
 /** Seletores medidos no Angular AL. A validação nativa ocorre na mesma página do desafio. */
-import { ENTRADA_AL } from './medicao.mjs';
+import { ENTRADA_AL, planoAl } from './medicao.mjs';
 import { resolverCaptchaAl } from './captcha.mjs';
 export async function prepararFormularioAl(page, p) {
   await page.goto(ENTRADA_AL, { waitUntil: 'networkidle2', timeout: 45000 });
@@ -9,9 +9,16 @@ export async function prepararFormularioAl(page, p) {
   await new Promise(r => setTimeout(r, 750));
   await page.click('#tipoInscricao .mat-select-trigger');
   await page.waitForSelector('mat-option');
-  await page.evaluate(() => { const e = [...document.querySelectorAll('mat-option')].find(e => e.textContent.trim() === 'CNPJ');if (!e) throw Error('CNPJ_AL_AUSENTE');e.click(); });
-  await page.type('#inscricao', p.documento, { delay: 35 });await page.click('label[for="tipoInscricao"]');
-  if (await page.$eval('#inscricao', e => e.value.replace(/[.\/-]/g, '')) !== p.documento) throw Error('PREENCHIMENTO_AL_DIVERGENTE');
+  const { tipo } = planoAl(p.documento);
+  await page.evaluate(t => { const e = [...document.querySelectorAll('mat-option')].find(e => e.textContent.trim() === t);if (!e) throw Error('TIPO_AL_AUSENTE');e.click(); }, tipo);
+  await page.waitForFunction(t => document.querySelector('#tipoInscricao')?.textContent.includes(t), { timeout: 5000 }, tipo);
+  // A máscara pode engolir a 1ª tecla se a digitação começa logo após o foco (medido no SE): confere e redigita.
+  const digitos = () => page.$eval('#inscricao', e => e.value.replace(/\D/g, ''));
+  for (let i = 0; i < 3 && (await digitos()) !== p.documento; i++) {
+    await page.click('#inscricao', { clickCount: 3 });await page.keyboard.press('Backspace');await new Promise(r => setTimeout(r, 300));
+    await page.type('#inscricao', p.documento, { delay: 40 });await page.click('label[for="tipoInscricao"]');await new Promise(r => setTimeout(r, 300));
+  }
+  if ((await digitos()) !== p.documento) throw Error('PREENCHIMENTO_AL_DIVERGENTE');
   await page.waitForFunction(() => [...document.querySelectorAll('iframe')].some(e => e.src.includes('frame=checkbox')), { timeout: 20000 });
 }
 export async function resolverDesafioAl(page, { classificar, registrar, limite }) {

@@ -4,6 +4,7 @@ namespace App\Services\Consultas;
 
 use App\Models\IntegracaoStatus;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Support\NomeFonte;
 use Illuminate\Support\Collection;
 
 /**
@@ -16,10 +17,13 @@ use Illuminate\Support\Collection;
  */
 final class StatusIntegracoesService
 {
-    public function __construct(private CatalogoFontesAvulsas $catalogo) {}
+    public function __construct(private CatalogoFontesAvulsas $catalogo, private FonteRegistry $registry) {}
 
-    /** @return Collection<int, IntegracaoStatus> */
-    public function listar(): Collection
+    /**
+     * @param  list<string>  $dependencias  Chaves de um produto fora da vitrine, inclusive antes da sincronização.
+     * @return Collection<int, IntegracaoStatus>
+     */
+    public function listar(array $dependencias = []): Collection
     {
         $linhas = IntegracaoStatus::aplicarPausaPorEnv(
             IntegracaoStatus::query()->orderBy('ordem')->with('atualizadoPor')->get()
@@ -85,6 +89,20 @@ final class StatusIntegracoesService
                 // listagem. O serviço é deliberadamente read-only.
                 $linha->syncOriginal();
             }
+        }
+
+        foreach (array_diff($dependencias, $porChave->keys()->all()) as $chave) {
+            // O sincronizador cadastra as fontes técnicas fora da vitrine. Antes disso,
+            // a leitura usa o mesmo gate do catálogo, sem gravar a linha transitória.
+            $status = match (true) {
+                $this->registry->indisponivel($chave) => IntegracaoStatus::STATUS_FORA,
+                $this->registry->get($chave)?->pronta() ?? false => IntegracaoStatus::STATUS_OPERACIONAL,
+                default => IntegracaoStatus::STATUS_MANUTENCAO,
+            };
+            $linhas->push(new IntegracaoStatus([
+                'chave' => $chave, 'nome' => NomeFonte::de($chave), 'grupo' => IntegracaoStatus::GRUPO_CONSULTAS,
+                'status' => $status, 'origem' => IntegracaoStatus::ORIGEM_AUTO,
+            ]));
         }
 
         return $linhas

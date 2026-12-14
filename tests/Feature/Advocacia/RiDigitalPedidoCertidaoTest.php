@@ -115,10 +115,29 @@ it('cotação, saldo, crédito, CNS ou portão do robô divergentes recusam ANTE
     Notification::assertSentTimes(PedidoProprioCertidaoAdmin::class, 1);
 })->with([
     'cotação divergente' => [['emolumento' => 60.00]],
-    'saldo abaixo do emolumento' => [['saldo' => 38.01]],
-    'créditos não cobrem' => [['credito_disponivel' => false]],
     'portão do robô desligado' => [['pedido_permitido' => false]],
     'CNS ilegível' => [['cns' => '']],
+]);
+
+// Falta de crédito NOSSO não é defeito do pedido (Felipe, 10/12/2026): espera até 24 h (EsperaCaixaOnr).
+// Com a espera desligada, a recusa antes do ato de antes.
+it('saldo ou créditos abaixo do emolumento esperam o crédito, sem ato; com a espera desligada, recusam', function (array $preparo) {
+    fakeCertidaoNo('PROTOCOLADO', $preparo);
+    $r = app(CertidaoOnrPedidoService::class)->pedir($this->alvo);
+    $pedido = CertidaoPedido::sole();
+    expect($r->status)->toBe('sucesso')->and($r->raw['data'][0]['_aguardando_caixa'])->toBeTrue()
+        ->and($pedido->estado)->toBe(CertidaoOnrPedidoService::PREPARANDO)
+        ->and($pedido->correlacao['certidao_fase'])->toBe('aguardando_caixa')
+        ->and(ProvedorCusto::count())->toBe(0);
+    Http::assertNotSent(fn ($req) => str_ends_with($req->url(), '/onr/certidao/pedido'));
+
+    $pedido->delete();
+    config(['rpa.onr.espera_caixa_horas' => 0]);
+    expect(app(CertidaoOnrPedidoService::class)->pedir($this->alvo)->status)->toBe('fatal')
+        ->and(CertidaoPedido::sole()->correlacao['certidao_fase'])->toBe('recusado_sem_ato');
+})->with([
+    'saldo abaixo do emolumento' => [['saldo' => 38.01]],
+    'créditos não cobrem' => [['credito_disponivel' => false]],
 ]);
 
 it('recusa do robô antes do ato vira fatal sem custo', function () {

@@ -1,10 +1,14 @@
 /** Entrega RR em manutenção. Nunca cria captcha/emissão; só recupera intenção previamente vinculada. */
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { cnpjValidoRr } from './medicao.mjs';
 export function conferirIntencaoRr(c) {
- if (c?.documento !== '63112970000107' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[45][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(c.pedido_id ?? '')
-  || !/^[1-9]\d{0,15}$/.test(String(c.responsavel_id ?? '')) || Object.keys(c).some(k => !['documento', 'pedido_id', 'responsavel_id'].includes(k))) throw Error('INTENCAO_RR_INVALIDA');
- return { documento: c.documento, pedido_id: c.pedido_id.toLowerCase(), responsavel_id: String(c.responsavel_id) };
+ // Qualquer CNPJ válido desde 09/12/2026; `nome` (razão social do alvo) opcional, usado se o portal não preencher.
+ const nome = c?.nome === undefined || c?.nome === null ? null : String(c.nome).replace(/\s+/g, ' ').trim();
+ if (!cnpjValidoRr(c?.documento) || !/^[a-f0-9]{8}-[a-f0-9]{4}-[45][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(c.pedido_id ?? '')
+  || !/^[1-9]\d{0,15}$/.test(String(c.responsavel_id ?? '')) || Object.keys(c).some(k => !['documento', 'pedido_id', 'responsavel_id', 'nome'].includes(k))
+  || (nome !== null && (nome.length > 150 || /[\u0000-\u001f<>]/.test(nome)))) throw Error('INTENCAO_RR_INVALIDA');
+ return { documento: c.documento, pedido_id: c.pedido_id.toLowerCase(), responsavel_id: String(c.responsavel_id), ...(nome ? { nome } : {}) };
 }
 export async function recuperarEntregaRr(base, corpo, { ler = readFile } = {}) {
  try {

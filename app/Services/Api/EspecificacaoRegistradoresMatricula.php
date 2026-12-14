@@ -2,6 +2,8 @@
 
 namespace App\Services\Api;
 
+use App\Support\RegistroImoveisApresentacao;
+
 /**
  * Visualização de matrícula no RI Digital do ONR — o conteúdo da matrícula: dono, ônus, penhoras,
  * área, cadeia de atos. **Sem fé pública**, e a doc diz isso em nota crítica: quem entrega
@@ -57,6 +59,7 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
             'Devolve o conteúdo da matrícula do imóvel no registro de imóveis: quem é o titular, os ônus '
                 .'e gravames averbados, penhoras, hipotecas, área, confrontações e a cadeia de atos. É o '
                 .'documento que responde "o que está registrado sobre este imóvel".',
+            RegistroImoveisApresentacao::PRAZO_VISUALIZACAO.' A consulta é automática na origem. Na API, acompanhe a fila pelo protocolo até o PDF ficar disponível.',
             '🔴 É fonte de DADO, não certidão. O PDF sai do sistema do cartório, mas NÃO tem fé pública '
                 .'nem validade declarada, não é oponível a terceiros e não serve para instruir processo '
                 .'ou fechar negócio. Serve para due diligence, análise e decisão. Quem tem fé pública é a '

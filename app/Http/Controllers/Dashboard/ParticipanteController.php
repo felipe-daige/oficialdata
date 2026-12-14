@@ -9,17 +9,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
-use App\Models\EfdImportacao;
-use App\Models\EfdNota;
 use App\Models\MonitoramentoAssinatura;
 use App\Models\MonitoramentoConsulta;
 use App\Models\MonitoramentoPlano;
 use App\Models\Participante;
-use App\Models\XmlNota;
 use App\Services\Consultas\PerfilConsultaHistoricoService;
 use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\Identidades\IdentidadeClienteParticipanteService;
-use App\Services\NotaFiscalService;
 use App\Services\ParecerFiscalService;
 use App\Services\Perfis\PerfilExecutivoService;
 use App\Services\SaldoService;
@@ -57,7 +53,6 @@ class ParticipanteController extends Controller
 
     public function __construct(
         protected SaldoService $saldoService,
-        protected NotaFiscalService $notaFiscalService,
         protected ResultadoDetalhePresenter $detalhePresenter,
         protected PerfilConsultaHistoricoService $perfilConsultaHistorico,
         protected IdentidadeClienteParticipanteService $identidades,
@@ -437,7 +432,6 @@ class ParticipanteController extends Controller
         $userId = (int) $user->id;
 
         // Filtros
-        $importacaoId = $request->get('importacao');
         $clienteId = $request->get('cliente');
         // Cliente de OUTRA conta é 404. Cliente da conta sem participantes não é erro: o filtro do
         // topo lista todo cliente ativo, e escolher um vazio precisa cair no estado vazio da lista.
@@ -453,18 +447,13 @@ class ParticipanteController extends Controller
         $uf = $request->get('uf');
         $tipoDocumento = strtoupper((string) $request->get('tipo_documento', ''));
 
-        // Relação fiscal (fornecedor/cliente/ambos/sem_movimentacao) — derivada das
-        // notas EFD. Whitelist: valor fora do conjunto é ignorado (form-submit, sem 422).
-        $relacaoValida = ['fornecedor', 'cliente', 'ambos', 'sem_movimentacao'];
-        $relacao = in_array($request->get('relacao'), $relacaoValida, true) ? $request->get('relacao') : null;
-
         // Filtros de consulta/risco (whitelist) — alinhados com /app/clientes.
         $stValida = ['nunca', 'desatualizada', 'recente'];
         $statusConsulta = in_array($request->get('status_consulta'), $stValida, true) ? $request->get('status_consulta') : null;
         $regValida = ['regular', 'irregular', 'indeterminada', 'nao_consultado'];
         $regularidade = in_array($request->get('regularidade'), $regValida, true) ? $request->get('regularidade') : null;
         $monitorado = in_array($request->get('monitorado'), ['sim', 'nao'], true) ? $request->get('monitorado') : null;
-        $ordem = in_array($request->get('ordem'), ['movimentacao', 'recentes', 'nome'], true) ? $request->get('ordem') : 'recentes';
+        $ordem = $request->get('ordem') === 'nome' ? 'nome' : 'recentes';
 
         // Papel DECLARADO (docs/plataforma/identidade/README.md §F2) — coluna, não derivação. Whitelist:
         // valor fora do conjunto é ignorado, igual aos outros filtros desta tela.
@@ -474,11 +463,6 @@ class ParticipanteController extends Controller
 
         $resumoService = app(\App\Services\Consultas\ParticipanteFiscalResumoService::class);
 
-        // Papel + valor + qtd de cada participante com movimentação (1 query) — serve o
-        // filtro de relação, o badge de papel E a coluna de movimentação por linha.
-        $resumoMov = $resumoService->resumoMovimentacao($userId);
-        $papeis = array_map(fn (array $r) => $r['papel'], $resumoMov);
-
         // Regularidade por participante (só quando o filtro é usado).
         $regularidadeMap = $regularidade !== null ? $resumoService->regularidadePorParticipante($userId) : [];
 
@@ -487,13 +471,11 @@ class ParticipanteController extends Controller
             ->excludingEmpresaPropria()
             ->with([
                 'cliente',
-                'importacaoEfd',
                 'assinaturas' => fn ($q) => $q
                     ->whereIn('status', ['ativo', 'pausado'])
                     ->orderByRaw("CASE WHEN status = 'ativo' THEN 0 ELSE 1 END")
                     ->orderBy('updated_at', 'desc'),
             ])
-            ->when($importacaoId, fn ($q) => $q->where('importacao_efd_id', $importacaoId))
             ->when($clienteId, fn ($q) => $q->where('cliente_id', $clienteId))
             ->when($origemTipo, fn ($q) => $this->aplicarFiltroOrigem($q, $origemTipo))
             ->when($regimeTributario, fn ($q) => $q->where('regime_tributario', 'ilike', $regimeTributario))
@@ -502,23 +484,6 @@ class ParticipanteController extends Controller
             ->when($tipoDocumento === 'CPF', fn ($q) => $q->somenteCpf())
             ->when($tipoDocumento === 'CNPJ', fn ($q) => $q->somenteCnpj())
             ->when($papelFiltro, fn ($q) => $q->where('papel', $papelFiltro))
-            ->when($relacao, function ($q) use ($relacao, $papeis) {
-                if ($relacao === 'sem_movimentacao') {
-                    // whereNotIn [] vira "1=1" (todos) — correto: ninguém tem movimentação.
-                    $q->whereNotIn('id', array_keys($papeis));
-                } else {
-                    $alvo = match ($relacao) {
-                        'fornecedor' => ['fornecedor', 'ambos'],
-                        'cliente' => ['cliente', 'ambos'],
-                        default => ['ambos'],
-                    };
-                    // whereIn [] vira "0=1" (nenhum) — correto quando não há match.
-                    $q->whereIn('id', array_keys(array_filter(
-                        $papeis,
-                        fn (string $papel) => in_array($papel, $alvo, true)
-                    )));
-                }
-            })
             ->when($statusConsulta, function ($q) use ($statusConsulta) {
                 $corte = Carbon::now()->subDays(30);
                 match ($statusConsulta) {
@@ -548,25 +513,9 @@ class ParticipanteController extends Controller
         $participantesQuery = BuscaAlvos::filtrarLista($participantesQuery, $busca, BuscaAlvos::COLUNAS_LISTA_PARTICIPANTE);
 
         // Mesma ordenação inicial de clientes: últimos cadastros primeiro.
-        // Movimentação permanece opcional e usa agregado via joinSub.
-        match ($ordem) {
-            'recentes' => $participantesQuery->orderBy('created_at', 'desc')->orderBy('participantes.id', 'desc'),
-            'nome' => $participantesQuery->orderByRaw('razao_social asc nulls last'),
-            default => $participantesQuery
-                ->leftJoinSub(
-                    DB::table('efd_notas')
-                        ->where('user_id', $userId)
-                        ->where('origem_arquivo', 'fiscal')
-                        ->where('cancelada', false)
-                        ->whereNotNull('participante_id')
-                        ->groupBy('participante_id')
-                        ->selectRaw('participante_id, SUM(valor_total) as valor'),
-                    'mov', 'mov.participante_id', '=', 'participantes.id'
-                )
-                ->select('participantes.*')
-                ->orderByRaw('COALESCE(mov.valor, 0) desc')
-                ->orderBy('participantes.created_at', 'desc'),
-        };
+        $ordem === 'nome'
+            ? $participantesQuery->orderByRaw('razao_social asc nulls last')
+            : $participantesQuery->orderBy('created_at', 'desc')->orderBy('participantes.id', 'desc');
 
         $participantes = $participantesQuery->paginate(20)->withQueryString();
         $agora = Carbon::now();
@@ -585,27 +534,12 @@ class ParticipanteController extends Controller
             ->get()->groupBy('alvo_documento');
         $resumoConsultas = app(\App\Services\Cadastros\ConsultaResumo::class);
 
-        $participantes->getCollection()->transform(function (Participante $participante) use ($agora, $ultimosResultados, $resumoMov, $certidoesPorDocumento, $resumoConsultas) {
-            $relacaoFiscal = $resumoMov[$participante->id]['papel'] ?? null;
-            $relacaoBadge = match ($relacaoFiscal) {
-                'fornecedor' => ['label' => 'Fornecedor', 'hex' => '#2563eb'],
-                'cliente' => ['label' => 'Cliente', 'hex' => '#7c3aed'],
-                'ambos' => ['label' => 'Fornecedor e cliente', 'hex' => '#0f766e'],
-                default => null,
-            };
-            // Renomeado de `papel_badge_*` em F2: `papel` virou COLUNA (papel na carteira) e os dois
-            // apareciam na mesma linha da mesma tabela significando coisas diferentes. Este aqui é
-            // relação fiscal derivada das notas — o `title` do badge já dizia isso.
-            $participante->setAttribute('relacao_badge_label', $relacaoBadge['label'] ?? null);
-            $participante->setAttribute('relacao_badge_hex', $relacaoBadge['hex'] ?? null);
+        $participantes->getCollection()->transform(function (Participante $participante) use ($agora, $ultimosResultados, $certidoesPorDocumento, $resumoConsultas) {
             // `papel_participante_*` (não `papel_label`/`papel_hex`): ParteOperacaoPresenter já
             // produz um `papel_hex` com outro significado (cliente vs participante, contrato do
-            // card DANFE) — nomear igual recriaria em menor escala a mesma colisão que
-            // `relacao_badge_*` corrigiu acima nesta função.
+            // card DANFE).
             $participante->setAttribute('papel_participante_label', \App\Support\PapelParticipante::rotulo($participante->papel));
             $participante->setAttribute('papel_participante_hex', \App\Support\PapelParticipante::hex($participante->papel));
-            $participante->setAttribute('mov_valor', (float) ($resumoMov[$participante->id]['valor'] ?? 0));
-            $participante->setAttribute('mov_qtd', (int) ($resumoMov[$participante->id]['qtd'] ?? 0));
 
             $origem = $this->origemBadge($participante);
             $participante->setAttribute('origem_label', $origem['label']);
@@ -671,12 +605,6 @@ class ParticipanteController extends Controller
         $totalIrregular = (clone $baseQuery)->whereIn('situacao_cadastral', ['BAIXADA', 'SUSPENSA', 'INAPTA'])->count();
         $totalSemConsulta = (clone $baseQuery)->whereNull('ultima_consulta_em')->count();
 
-        // Buscar importações SPED para o filtro
-        $importacoes = EfdImportacao::where('user_id', $userId)
-            ->where('status', 'concluido')
-            ->orderBy('created_at', 'desc')
-            ->get();
-
         // Buscar clientes para o filtro (excluindo empresa própria)
         $clientes = Cliente::where('user_id', $userId)
             ->where('ativo', true)
@@ -703,7 +631,6 @@ class ParticipanteController extends Controller
 
         $data = [
             'participantes' => $participantes,
-            'importacoes' => $importacoes,
             'clientes' => $clientes,
             'origens' => $origens,
             'ufs' => $ufs,
@@ -713,7 +640,6 @@ class ParticipanteController extends Controller
             'totalIrregular' => $totalIrregular,
             'totalSemConsulta' => $totalSemConsulta,
             'filtros' => [
-                'importacao' => $importacaoId,
                 'cliente' => $clienteId,
                 'origem' => $origemTipo,
                 'busca' => $busca,
@@ -722,7 +648,6 @@ class ParticipanteController extends Controller
                 'uf' => $uf,
                 'tipo_documento' => $tipoDocumento,
                 'papel' => $papelFiltro,
-                'relacao' => $relacao,
                 'status_consulta' => $statusConsulta,
                 'regularidade' => $regularidade,
                 'monitorado' => $monitorado,
@@ -753,7 +678,6 @@ class ParticipanteController extends Controller
         $query = Participante::where('user_id', $userId)
             ->excludingEmpresaPropria()
             ->somenteCnpj()
-            ->when($request->importacao, fn ($q, $v) => $q->where('importacao_efd_id', $v))
             ->when($request->cliente, fn ($q, $v) => $q->where('cliente_id', $v))
             ->when(in_array($request->origem, ['efd', 'xml', 'manual'], true), fn ($q) => $this->aplicarFiltroOrigem($q, $request->origem))
             ->when($request->regime, fn ($q, $v) => $q->where('regime_tributario', 'ilike', $v))
@@ -762,23 +686,6 @@ class ParticipanteController extends Controller
             ->when(strtoupper((string) $request->tipo_documento) === 'CPF', fn ($q) => $q->somenteCpf())
             ->when(strtoupper((string) $request->tipo_documento) === 'CNPJ', fn ($q) => $q->somenteCnpj())
             ->when(in_array($request->papel, \App\Support\PapelParticipante::valores(), true), fn ($q) => $q->where('papel', $request->papel))
-            ->when(in_array($request->relacao, ['fornecedor', 'cliente', 'ambos', 'sem_movimentacao'], true), function ($q) use ($request, $userId) {
-                $papeis = app(\App\Services\Consultas\ParticipanteFiscalResumoService::class)
-                    ->papelPorParticipante($userId);
-                if ($request->relacao === 'sem_movimentacao') {
-                    $q->whereNotIn('id', array_keys($papeis));
-                } else {
-                    $alvo = match ($request->relacao) {
-                        'fornecedor' => ['fornecedor', 'ambos'],
-                        'cliente' => ['cliente', 'ambos'],
-                        default => ['ambos'],
-                    };
-                    $q->whereIn('id', array_keys(array_filter(
-                        $papeis,
-                        fn (string $papel) => in_array($papel, $alvo, true)
-                    )));
-                }
-            })
             ->when(in_array($request->status_consulta, ['nunca', 'desatualizada', 'recente'], true), function ($q) use ($request) {
                 $corte = Carbon::now()->subDays(30);
                 match ($request->status_consulta) {
@@ -824,7 +731,6 @@ class ParticipanteController extends Controller
 
         $participante = Participante::where('id', $id)
             ->where('user_id', $userId)
-            ->with(['importacaoEfd', 'importacaoXml'])
             ->firstOrFail();
 
         // Carregar consultas do participante
@@ -840,16 +746,6 @@ class ParticipanteController extends Controller
             ->whereIn('status', ['ativo', 'pausado'])
             ->with('plano')
             ->first();
-
-        // Notas fiscais unificadas (EFD + XML) do participante
-        $notasFiscais = $this->notaFiscalService->listarUnificadas(
-            $userId,
-            ['participante_id' => $participante->id],
-            10,
-            1,
-            "/app/participante/{$id}/notas"
-        );
-        $totalNotasFiscais = $notasFiscais->total();
 
         // Carregar planos disponíveis
         $planos = MonitoramentoPlano::ativos();
@@ -916,11 +812,6 @@ class ParticipanteController extends Controller
             'assinaturaAtiva' => $assinaturaAtiva,
             'planos' => $planos,
             'estatisticas' => $estatisticas,
-            'notasFiscais' => $notasFiscais,
-            'totalNotasFiscais' => $totalNotasFiscais,
-            'notasAjaxUrl' => "/app/participante/{$id}/notas",
-            'notasContexto' => 'participante',
-            'notasEntityId' => $participante->id,
             'returnToUrl' => $returnToUrl,
             'ultimaConsulta' => $ultimaConsulta,
             'fontesConsulta' => $fontesConsulta,
@@ -931,18 +822,6 @@ class ParticipanteController extends Controller
                 : [],
             'origemParticipante' => ParticipanteOrigem::dados($participante),
         ];
-
-        $movimentacao = app(\App\Services\Participantes\ParticipanteMovimentacaoService::class)->kpisEResumoParaPreview($participante);
-
-        $resumoFiscal = app(\App\Services\Consultas\ParticipanteFiscalResumoService::class)
-            ->paraParticipantes(
-                $participante->user_id,
-                [$participante->id],
-                comCfops: true,
-                comProdutos: true,
-                comNotas: true,
-            );
-        $data['fiscalResumo'] = $resumoFiscal[$participante->id] ?? null;
 
         $scoreCalc = $ultimaConsulta?->calcularScore();
         // Score de Risco por eixos vale para CNPJ e CPF (13/11/2026).
@@ -981,13 +860,6 @@ class ParticipanteController extends Controller
             'fontes_consulta' => $fontesConsulta,
             'certidoes_consulta' => $certidoesConsulta,
             'ultima_consulta' => $ultimaConsulta,
-            'fiscal' => $data['fiscalResumo'],
-            'produtos' => $data['fiscalResumo']['top_produtos'] ?? [],
-            'cfops' => $data['fiscalResumo']['top_cfops'] ?? [],
-            'notas' => $notasFiscais,
-            'total_notas' => $totalNotasFiscais,
-            'notas_ajax_url' => "/app/participante/{$id}/notas",
-            'notas_contexto' => 'participante',
             'entity_id' => $participante->id,
             'historico' => $data['historicoConsultasPerfil'],
             'documento' => $participante->documento,
@@ -1006,93 +878,7 @@ class ParticipanteController extends Controller
     }
 
     /**
-     * Notas fiscais unificadas do participante (AJAX pagination).
-     */
-    public function notas(Request $request, int $id)
-    {
-        if (! Auth::check()) {
-            return response('Nao autenticado', 401);
-        }
-
-        $userId = (int) Auth::id();
-        $participante = Participante::where('id', $id)
-            ->where('user_id', $userId)
-            ->firstOrFail();
-
-        $page = max(1, (int) $request->get('page', 1));
-        $notas = $this->notaFiscalService->listarUnificadas(
-            $userId,
-            ['participante_id' => $participante->id],
-            10,
-            $page,
-            "/app/participante/{$id}/notas"
-        );
-
-        return view('autenticado.partials.notas-fiscais-card', [
-            'notas' => $notas,
-            'totalNotas' => $notas->total(),
-            'ajaxUrl' => "/app/participante/{$id}/notas",
-            'contexto' => 'participante',
-            'entityId' => $participante->id,
-        ]);
-    }
-
-    /**
-     * Detalhes de uma nota fiscal (retorna JSON).
-     */
-    public function notaFiscalDetalhes(Request $request, $id)
-    {
-        if (! Auth::check()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Usuário não autenticado.',
-            ], Response::HTTP_UNAUTHORIZED);
-        }
-
-        $userId = (int) Auth::id();
-
-        $nota = XmlNota::where('id', $id)
-            ->where('user_id', $userId)
-            ->first();
-
-        if (! $nota) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Nota fiscal não encontrada.',
-            ], Response::HTTP_NOT_FOUND);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => [
-                'nfe_id' => $nota->chave_acesso,
-                'tipo_documento' => $nota->tipo_documento,
-                'numero_nota' => $nota->numero_documento,
-                'serie' => $nota->serie,
-                'data_emissao' => $nota->data_emissao?->format('d/m/Y'),
-                'natureza_operacao' => $nota->natureza_operacao,
-                'valor_total' => number_format((float) $nota->valor_total, 2, ',', '.'),
-                'tipo_nota' => $nota->tipo_nota_descricao,
-                'finalidade' => $nota->finalidade_descricao,
-                'emit_cnpj' => $nota->emit_documento_formatado,
-                'emit_razao_social' => $nota->emit_razao_social,
-                'emit_uf' => $nota->emit_uf,
-                'dest_cnpj' => $nota->dest_documento_formatado,
-                'dest_razao_social' => $nota->dest_razao_social,
-                'dest_uf' => $nota->dest_uf,
-                'icms_valor' => number_format((float) ($nota->icms_valor ?? 0), 2, ',', '.'),
-                'icms_st_valor' => number_format((float) ($nota->icms_st_valor ?? 0), 2, ',', '.'),
-                'pis_valor' => number_format((float) ($nota->pis_valor ?? 0), 2, ',', '.'),
-                'cofins_valor' => number_format((float) ($nota->cofins_valor ?? 0), 2, ',', '.'),
-                'ipi_valor' => number_format((float) ($nota->ipi_valor ?? 0), 2, ',', '.'),
-                'tributos_total' => number_format((float) ($nota->tributos_total ?? 0), 2, ',', '.'),
-            ],
-        ]);
-    }
-
-    /**
      * Exclui um participante e seus registros associados (cascades do DB).
-     * Notas fiscais (xml_notas, efd_notas) ficam com participante_id = NULL.
      */
     public function destroy(Request $request, $id)
     {
@@ -1121,10 +907,6 @@ class ParticipanteController extends Controller
         $assinaturas = MonitoramentoAssinatura::where('participante_id', $participante->id)->count();
         $consultas = MonitoramentoConsulta::where('participante_id', $participante->id)->count();
         $scores = $participante->score()->exists() ? 1 : 0;
-        $notasXml = XmlNota::where('user_id', $userId)
-            ->where(fn ($q) => $q->where('emit_participante_id', $participante->id)
-                ->orWhere('dest_participante_id', $participante->id))
-            ->count();
         $consultaLoteResultados = ConsultaResultado::where('participante_id', $participante->id)->count();
 
         try {
@@ -1132,7 +914,7 @@ class ParticipanteController extends Controller
             $cnpj = $participante->documento;
 
             // DB cascades handle: assinaturas, consultas, scores, pivot grupos
-            // xml_notas/efd_notas e consulta_resultados: SET NULL on participante_id
+            // consulta_resultados: SET NULL on participante_id
             //
             // Arquivar e apagar são UM ato: `processos.participante_id` é `nullOnDelete`, então
             // se o delete estourar depois do arquivamento o acervo teria adormecido sozinho, sem
@@ -1161,7 +943,6 @@ class ParticipanteController extends Controller
                     'assinaturas' => $assinaturas,
                     'consultas' => $consultas,
                     'scores' => $scores,
-                    'notas_desvinculadas' => $notasXml,
                     // Já não são apagados: a consulta foi paga e a linha sobrevive órfã, legível
                     // por `alvo_documento`. Ver a migration de consulta_resultados.
                     'consulta_resultados_desvinculados' => $consultaLoteResultados,
@@ -1185,7 +966,6 @@ class ParticipanteController extends Controller
     /**
      * Bulk delete participantes.
      * DB cascades handle: assinaturas, consultas, scores, pivot grupos, consulta_lote_resultados.
-     * xml_notas/efd_notas: SET NULL on participante_id.
      */
     public function bulkExcluir(Request $request)
     {
@@ -1294,98 +1074,12 @@ class ParticipanteController extends Controller
         $query = Participante::whereIn('id', $ids)
             ->where('user_id', $user->id);
 
-        $importacaoId = $request->input('importacao_id');
-        if ($importacaoId) {
-            $query->orderByDesc(
-                EfdNota::selectRaw('COALESCE(SUM(valor_total), 0)')
-                    ->whereColumn('participante_id', 'participantes.id')
-                    ->where('importacao_id', $importacaoId)
-            );
-        } else {
-            $query->orderByDesc(
-                EfdNota::selectRaw('COALESCE(SUM(valor_total), 0)')
-                    ->whereColumn('participante_id', 'participantes.id')
-            )->orderBy('created_at', 'desc');
-        }
+        $query->orderBy('created_at', 'desc');
 
         $participantes = $query->paginate($perPage);
 
         return response()->json([
             'success' => true,
-            'participantes' => $participantes->map(function ($p) {
-                return [
-                    'id' => $p->id,
-                    'cnpj' => $p->documento,
-                    'razao_social' => $p->razao_social,
-                    'situacao_cadastral' => $p->situacao_cadastral,
-                    'regime_tributario' => $p->regime_tributario,
-                    'uf' => $p->uf,
-                ];
-            }),
-            'total' => $participantes->total(),
-            'per_page' => $participantes->perPage(),
-            'current_page' => $participantes->currentPage(),
-            'last_page' => $participantes->lastPage(),
-            'prev_page_url' => $participantes->previousPageUrl(),
-            'next_page_url' => $participantes->nextPageUrl(),
-        ]);
-    }
-
-    /**
-     * Retorna participantes de uma importação específica (JSON para AJAX).
-     */
-    public function porImportacao(Request $request, $importacaoId)
-    {
-        if (! Auth::check()) {
-            return response()->json([
-                'success' => false,
-                'error' => 'Usuário não autenticado.',
-            ], Response::HTTP_UNAUTHORIZED);
-        }
-
-        $user = Auth::user();
-
-        // Verificar se a importação pertence ao usuário
-        $importacao = EfdImportacao::where('id', $importacaoId)
-            ->where('user_id', $user->id)
-            ->first();
-
-        if (! $importacao) {
-            return response()->json([
-                'success' => false,
-                'error' => 'Importação não encontrada.',
-            ], Response::HTTP_NOT_FOUND);
-        }
-
-        // Buscar participantes dessa importação
-        $perPage = $request->input('per_page', 10);
-        $query = Participante::where('user_id', $user->id);
-
-        // Prioriza participante_ids salvo na EfdImportacao (caminho atual do n8n)
-        // Fallback para importacao_efd_id (campo legado)
-        if (! empty($importacao->participante_ids)) {
-            $query->whereIn('id', $importacao->participante_ids);
-        } else {
-            $query->where('importacao_efd_id', $importacaoId);
-        }
-
-        $participantes = $query->orderByDesc(
-            EfdNota::selectRaw('COALESCE(SUM(valor_total), 0)')
-                ->whereColumn('participante_id', 'participantes.id')
-                ->where('importacao_id', $importacaoId)
-        )->paginate($perPage);
-
-        return response()->json([
-            'success' => true,
-            'importacao' => [
-                'id' => $importacao->id,
-                'filename' => $importacao->filename,
-                'tipo_efd' => $importacao->tipo_efd,
-                'total_participantes' => $importacao->total_participantes,
-                'novos' => $importacao->novos,
-                'duplicados' => $importacao->duplicados,
-                'created_at' => $importacao->created_at->format('d/m/Y H:i'),
-            ],
             'participantes' => $participantes->map(function ($p) {
                 return [
                     'id' => $p->id,
@@ -1487,17 +1181,10 @@ class ParticipanteController extends Controller
 
         $teto = \App\Services\Clientes\DossieLoteBuilder::TETO_ITENS;
 
-        // Ordena por volume EFD desc — mesmo critério da listagem, e é o que decide
-        // quem entra quando a seleção passa do teto.
+        // Ordem alfabética decide quem entra quando a seleção passa do teto.
         $participantes = Participante::where('user_id', (int) $user->id)
             ->whereIn('id', $validated['ids'])
-            ->orderByDesc(
-                EfdNota::selectRaw('COALESCE(SUM(valor_total), 0)')
-                    ->whereColumn('participante_id', 'participantes.id')
-                    ->where('user_id', (int) $user->id)
-                    ->where('origem_arquivo', 'fiscal')
-                    ->where('cancelada', false)
-            )
+            ->orderByRaw("COALESCE(razao_social, nome_fantasia, documento, '') asc")
             ->limit($teto + 1)
             ->get();
 
@@ -1609,23 +1296,18 @@ class ParticipanteController extends Controller
             return $this->listagemVaziaRedirect();
         }
 
-        $fmtRs = fn ($v) => number_format((float) $v, 2, ',', '.');
         $limpa = fn ($v) => ($v === null || $v === '-') ? '' : $v;
 
-        $colunas = ['Participante', 'Documento', 'UF', 'Situação', 'Regime', 'Relação fiscal', 'Notas', 'Movimentado (R$)', 'Regularidade', 'Últ. consulta'];
+        $colunas = ['Participante', 'Documento', 'UF', 'Situação', 'Regime', 'Regularidade', 'Últ. consulta'];
         $linhas = array_map(fn (array $p) => [
             $p['nome'],
             $p['documento'],
             $limpa($p['uf']),
             $limpa($p['situacao']),
             $limpa($p['regime']),
-            $p['relacao'],
-            (int) $p['notas'],
-            $fmtRs($p['movimentado']),
             $p['regularidade'],
             $limpa($p['ultima_consulta']),
         ], $dados['participantes']);
-        $linhas[] = ['Total', '', '', '', '', '', '', $fmtRs($dados['total_movimentado']), '', ''];
 
         return $this->comTokenDownload(
             \App\Support\CsvExport::download('participantes_'.now()->format('Ymd_Hi').'.csv', $colunas, $linhas),

@@ -228,6 +228,76 @@ abstract class EspecificacaoApiBase implements EspecificacaoApi
         ];
     }
 
+    /**
+     * A fonte desta API entrega documento DA ORIGEM, que pela API só é arquivado com
+     * `documento_oficial` ({@see \App\Support\Api\FaixaPrecoApi::arquivaDocumento})?
+     *
+     * Pela fonte, nunca por lista de slugs: é o mesmo critério da taxa e do arquivamento, então a
+     * doc não tem como prometer PDF onde o servidor não arquiva, nem esconder o parâmetro onde ele
+     * decide.
+     */
+    protected function entregaDocumentoDaOrigem(): bool
+    {
+        $chave = $this->chaveFonte();
+
+        return $chave !== null
+            && app(\App\Services\Consultas\FonteRegistry::class)->get($chave)
+                instanceof \App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem;
+    }
+
+    /**
+     * Acrescenta `documento_oficial` aos parâmetros quando ele decide o PDF (07/12/2026).
+     *
+     * 🔴 Sem ele na página o cliente recebe o veredito e nunca o arquivo: um integrador de IPTU fez
+     * sete consultas, as sete emitidas, e nenhum PDF, porque só a CND estadual por UF citava o
+     * parâmetro. Guardado por `DocumentoOficialTest`, que varre o catálogo.
+     *
+     * @param  list<array<string, mixed>>  $parametros
+     * @return list<array<string, mixed>>
+     */
+    protected function comDocumentoOficial(array $parametros, string $documento = 'o PDF oficial emitido pela origem'): array
+    {
+        if (! $this->entregaDocumentoDaOrigem() || in_array('documento_oficial', array_column($parametros, 'nome'), true)) {
+            return $parametros;
+        }
+
+        $taxa = number_format(\App\Support\Api\FaixaPrecoApi::taxaDoDocumento((string) $this->chaveFonte()), 2, ',', '.');
+        $parametros[] = [
+            'nome' => 'documento_oficial',
+            'tipo' => 'boolean',
+            'obrigatorio' => false,
+            'descricao' => "Mande `true` para receber {$documento}: arquivamos o arquivo e a resposta traz "
+                ."`documento_url`. Soma R$ {$taxa} à consulta. Sem ele você recebe só o veredito lido, "
+                .'nenhum arquivo é guardado e, para ter o PDF depois, é preciso consultar de novo.',
+            'exemplo' => true,
+        ];
+
+        return $parametros;
+    }
+
+    /**
+     * Acrescenta `documento_url` aos campos de resposta quando a fonte entrega documento da origem.
+     *
+     * @param  list<array<string, mixed>>  $campos
+     * @return list<array<string, mixed>>
+     */
+    protected function comDocumentoUrl(array $campos): array
+    {
+        if (! $this->entregaDocumentoDaOrigem() || in_array('documento_url', array_column($campos, 'caminho'), true)) {
+            return $campos;
+        }
+
+        $campos[] = [
+            'caminho' => 'documento_url',
+            'tipo' => 'string (URL)',
+            'descricao' => 'O PDF oficial, no nosso arquivo: autentica com o mesmo Bearer e não expira. Só vem quando '
+                .'a consulta foi feita com `documento_oficial: true` e a origem emitiu o documento.',
+            'nulo' => true,
+        ];
+
+        return $campos;
+    }
+
     /** Nome do órgão quando `orgaos.por_fonte` não mapeia a fonte. */
     protected function nomeOrgao(): string
     {

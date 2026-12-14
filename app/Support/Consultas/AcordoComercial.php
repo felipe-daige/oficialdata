@@ -23,6 +23,9 @@ final class AcordoComercial
         if (! is_array($oferta)) {
             throw new \InvalidArgumentException('Oferta comercial desconhecida.');
         }
+        if (isset($oferta['plano'])) {
+            return self::condicoesDoPlano($oferta);
+        }
 
         return self::validar([
             'rotulo' => $oferta['rotulo'],
@@ -40,6 +43,30 @@ final class AcordoComercial
                 'relatorios_essencial_inclusos_mes' => $oferta['essencial'],
                 'relatorios_completo_inclusos_mes' => $oferta['completo'],
             ],
+        ]);
+    }
+
+    /**
+     * Oferta que é um plano vendável com outro preço (Parceiro Brasil Salomão = Comercial com 15% de
+     * desconto, 09/12/2026). O acordo grava as condições do plano, cota diária incluída: o acordo não
+     * herda cota diária sem gravá-la (`EntitlementService::planoDaAssinatura`), e gravada ela não muda
+     * quando o plano mudar. Cobrança `normal`: fora da cota vale a regra do próprio plano.
+     */
+    private static function condicoesDoPlano(array $oferta): array
+    {
+        $caps = SubscriptionPlan::where('codigo', $oferta['plano'])->first()?->capabilities;
+        if (! is_array($caps)) {
+            throw new \InvalidArgumentException('Plano da oferta não encontrado: '.$oferta['plano']);
+        }
+
+        return self::validar([
+            'rotulo' => $oferta['rotulo'],
+            'modo_consultas' => 'normal',
+            'cenprot_liberado' => true,
+            'beneficios' => array_intersect_key($caps, array_flip([
+                'escada_ordinarias', 'desconto_relatorios_pct', 'consultas_inclusas_dia', 'cartorio_inclusos_dia', 'excedente_cota',
+            ])),
+            'cotas' => array_intersect_key($caps, array_flip(self::COTAS)),
         ]);
     }
 
@@ -67,6 +94,10 @@ final class AcordoComercial
 
     public static function validar(array $dados): array
     {
+        // O formulário escreve o preço além da cota com vírgula ("0,50").
+        if (is_string($dados['beneficios']['excedente_cota'] ?? null)) {
+            $dados['beneficios']['excedente_cota'] = str_replace(',', '.', trim($dados['beneficios']['excedente_cota']));
+        }
         $regrasCotas = ['cotas' => ['sometimes', 'array:'.implode(',', self::COTAS)]];
         foreach (self::COTAS as $cota) {
             $regrasCotas['cotas.'.$cota] = ['nullable', 'integer', 'min:0', 'max:1000000'];
@@ -87,6 +118,10 @@ final class AcordoComercial
             'beneficios.escada_ordinarias' => ['nullable', 'boolean'],
             'beneficios.desconto_relatorios_pct' => ['nullable', 'integer', 'min:0', 'max:100'],
             'beneficios.extraordinarias_margem_centavos' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            // Cota DIÁRIA (09/12/2026): o acordo só a tem se a gravar. Vazio = acordo de cota mensal.
+            'beneficios.consultas_inclusas_dia' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'beneficios.cartorio_inclusos_dia' => ['nullable', 'integer', 'min:0', 'max:100000'],
+            'beneficios.excedente_cota' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'beneficios.api_tokens' => ['nullable', 'boolean'],
             'beneficios.clearance_full' => ['nullable', 'boolean'],
             'beneficios.score_historico' => ['nullable', 'boolean'],
@@ -100,10 +135,15 @@ final class AcordoComercial
             'fontes.*.valor' => ['nullable', 'numeric', 'min:0', 'max:9999999.99'],
         ]))->validate();
         $beneficios = [];
-        foreach (['assentos', 'armazenamento_mb', 'api_tokens', 'clearance_full', 'score_historico', 'agenda_ics', 'teto_paginas', 'escada_ordinarias', 'desconto_relatorios_pct', 'extraordinarias_margem_centavos'] as $chave) {
+        $inteiros = ['assentos', 'armazenamento_mb', 'teto_paginas', 'desconto_relatorios_pct', 'extraordinarias_margem_centavos', 'consultas_inclusas_dia', 'cartorio_inclusos_dia'];
+        foreach (['assentos', 'armazenamento_mb', 'api_tokens', 'clearance_full', 'score_historico', 'agenda_ics', 'teto_paginas', 'escada_ordinarias', 'desconto_relatorios_pct', 'extraordinarias_margem_centavos', 'consultas_inclusas_dia', 'cartorio_inclusos_dia', 'excedente_cota'] as $chave) {
             if (isset($dados['beneficios'][$chave]) && $dados['beneficios'][$chave] !== '') {
-                $beneficios[$chave] = in_array($chave, ['assentos', 'armazenamento_mb', 'teto_paginas', 'desconto_relatorios_pct', 'extraordinarias_margem_centavos'], true)
-                    ? (int) $dados['beneficios'][$chave] : (bool) $dados['beneficios'][$chave];
+                $valor = $dados['beneficios'][$chave];
+                $beneficios[$chave] = match (true) {
+                    $chave === 'excedente_cota' => round((float) $valor, 2),
+                    in_array($chave, $inteiros, true) => (int) $valor,
+                    default => (bool) $valor,
+                };
             }
         }
         $fontes = [];

@@ -13,7 +13,7 @@
                     @foreach (['nome' => ['Nome', $user->name], 'sobrenome' => ['Sobrenome', $user->sobrenome]] as $campo => [$rotulo, $valor])
                         <div class="a-campo">
                             <label for="perfil-{{ $campo }}">{{ $rotulo }}</label>
-                            <input id="perfil-{{ $campo }}" name="{{ $campo }}" type="text" maxlength="120"
+                            <input id="perfil-{{ $campo }}" name="{{ $campo }}" data-mascara="nome" type="text" maxlength="120"
                                    value="{{ is_string(old($campo, $valor)) ? old($campo, $valor) : '' }}"
                                    autocomplete="{{ $campo === 'nome' ? 'given-name' : 'family-name' }}"
                                    @required($campo === 'nome') @error($campo) aria-invalid="true" aria-describedby="erro-{{ $campo }}" @enderror>
@@ -27,7 +27,7 @@
         <section class="a-painel-conta a-acesso">
             <h2>Acesso à conta</h2>
             <dl><dt>E-mail de acesso</dt><dd>{{ $user->email }}</dd></dl>
-            <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/senha') }}">Trocar senha</a>
+            <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/app/senha') }}">Trocar senha</a>
         </section>
     </div>
 @endsection

@@ -28,6 +28,8 @@ function semMarcaPermitidas(): array
         // Certidão de IPTU do imóvel: sai de cada prefeitura (BH, Vila Velha, São Paulo...), o mesmo
         // caso da CND municipal: nenhum brasão serve para todas.
         'cnd_imovel_municipal',
+        // Situação fiscal do imóvel (07/12/2026): mesma multi-origem da linha acima, uma prefeitura por cidade.
+        'situacao_fiscal_imovel',
         // Agregador privado (Direct Data), não órgão. A marca de um DETRAN atribuiria ao órgão uma
         // consulta que não passa por ele.
         'historico_veicular',

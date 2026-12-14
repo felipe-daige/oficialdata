@@ -106,6 +106,11 @@ Custo ~R$ 0,02 por emissão.
 SP **não emite certidão positiva** pela internet: a recusa é a resposta. "SQL ascendente" é o
 lote de origem (antes de desdobro ou unificação).
 
+A tela de recusa tem dois links, "extrato de débitos" (`lnkExtratoDebito`) e "Dívida Ativa"
+(`lnkDividaAtiva`), ambos `__doPostBack`. Medido em 08/12/2026: os dois levam ao login do SenhaWeb
+(`senhawebsts.prefeitura.sp.gov.br`, com "Entrar com gov.br"). Sem login dá para saber SE há débito
+(a recusa), mas não os valores; valores só pelo DUC logado (`frm014`).
+
 ## Não medido
 
 - Se o cookie de confiança da F5 dura entre sessões (economizaria um captcha).
@@ -115,6 +120,22 @@ lote de origem (antes de desdobro ou unificação).
 As provas vivas de 28/11/2026 foram rodadas pelo agente a pedido explícito do Felipe; em 27/11 o
 classificador do Claude Code havia negado. Na dúvida, a prova viva é rodada pelo Felipe (`!` no
 terminal) ou pela própria aplicação.
+
+## Situação fiscal do imóvel (08/12/2026)
+
+A chave `situacao_fiscal_imovel` usa este mesmo robô para `sp:sao-paulo` (linha no mapa
+`consultas.situacao_fiscal_imovel.municipios`, sistema `sp_certidao_anonima`, mesmo
+`CND_IMOVEL_SP_ATIVO`). O driver `App\Services\Consultas\Providers\SpSituacaoProvider` chama o
+`SpCertidaoImovelProvider` e traduz:
+
+- certidão negativa → "Sem débitos em aberto", totais R$ 0,00;
+- recusa por débito → "Com débitos em aberto" SEM valores (`total_*` nulos, `valores_debitos` com o
+  aviso): os extratos da recusa pedem o SenhaWeb, e o DUC logado não serve SQL de terceiro;
+- certidão emitida com situação desconhecida → `retry` sem retentativa;
+- SQL com dígito errado → recusa antes de cobrar (`recusaDefinitiva`).
+
+O PDF da certidão não é entregue pela situação. Valores do imóvel de um cliente: caminho a testar é
+a delegação do SenhaWeb ([DUC](../prefeitura-sp/duc-prefeitura-sp.md) §3).
 
 ## Estado
 

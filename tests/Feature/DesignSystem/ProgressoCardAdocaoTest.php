@@ -17,39 +17,6 @@ it('consulta/lote usa a Rede Oficial aprovada', function () {
     expect($view)->not->toContain('background-color: #1f2937; width:');
 });
 
-it('as duas telas de resultado do clearance usam o cartao unico', function () {
-    foreach (['buscar-resultado', 'notas-resultado'] as $tela) {
-        $view = file_get_contents(resource_path('views/autenticado/clearance/'.$tela.'.blade.php'));
-
-        expect($view)->toContain('<x-progresso-card');
-        expect($view)->not->toContain('id="clearance-resultado-progresso"');
-        // O cronômetro é do cartão agora — a partial velha sai de cena.
-        expect($view)->not->toContain('partials.progresso-tempo');
-    }
-});
-
-it('as duas telas de detalhe de importacao usam o cartao unico', function () {
-    foreach ([['efd-detalhes', 'efd-progresso'], ['xml-detalhes', 'xml-progresso']] as [$tela, $prefixo]) {
-        $view = file_get_contents(resource_path('views/autenticado/importacao/'.$tela.'.blade.php'));
-
-        expect($view)->toContain('<x-progresso-card');
-        expect($view)->toContain('prefixo="'.$prefixo.'"');
-        expect($view)->not->toContain('id="'.$prefixo.'-bar"');
-        expect($view)->not->toContain('partials.progresso-tempo');
-    }
-});
-
-it('a tela de upload de XML usa o cartao unico, sem ids globais', function () {
-    $view = file_get_contents(resource_path('views/autenticado/importacao/xml.blade.php'));
-
-    expect($view)->toContain('<x-progresso-card');
-    // Ids sem prefixo são a razão de esta tela ter divergido mais que as outras: `barra-progresso`
-    // é global, e `progresso-mensagem` era dividido com consulta/nova.blade.php.
-    expect($view)->not->toContain('id="barra-progresso"');
-    expect($view)->not->toContain('id="progresso-icon"');
-    expect($view)->not->toContain('id="progresso-mensagem"');
-});
-
 it('o canvas da investigacao nao tem mais CSS de progresso proprio', function () {
     $view = file_get_contents(resource_path('views/autenticado/investigacao/canvas.blade.php'));
 

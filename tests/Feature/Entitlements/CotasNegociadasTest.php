@@ -15,7 +15,7 @@ beforeEach(function () {
     $this->dono = User::factory()->create(['credits' => 0]);
 });
 
-it('aplica cotas Empresarial e Parceiro por acordo sem alterar o Comercial', function ($oferta, $oabs) {
+it('aplica cotas do Empresarial por acordo sem alterar o Comercial', function ($oferta, $oabs) {
     app(AdminAcaoService::class)->atualizarAssinatura($this->admin, $this->dono,
         SubscriptionPlan::where('codigo', 'personalizado')->first(), [
             'status' => 'ativa', 'ciclo' => 'mensal', 'iniciada_em' => now(),
@@ -36,7 +36,8 @@ it('aplica cotas Empresarial e Parceiro por acordo sem alterar o Comercial', fun
     $sub = $dono->subscription;
     $sub->update(['acordo_personalizado' => array_replace($sub->acordo_personalizado, ['termina_em' => now()->subSecond()->toIso8601String()])]);
     expect($ent->consultasInclusasMes($dono->fresh()))->toBeNull();
-})->with([['empresarial', 15], ['parceiro_brasil_salomao', 15]]);
+    // O Parceiro saiu daqui em 09/12/2026: virou o Comercial da cota diária (`ParceiroComercialDiarioTest`).
+})->with([['empresarial', 15]]);
 
 it('zero remove o incluso e campo vazio herda o Comercial', function () {
     AccountSubscription::create([

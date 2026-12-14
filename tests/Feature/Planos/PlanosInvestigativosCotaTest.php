@@ -23,8 +23,10 @@ function contaInvestigativa(string $codigo): User
 test('os leitores devolvem as cotas do plano contratado', function () {
     $ent = app(EntitlementService::class);
 
+    // Cota diária desde 08/12/2026: 5 localizações por dia, nenhuma por mês.
     $u50 = contaInvestigativa('investigacao_50');
-    expect($ent->localizacaoInclusasMes($u50))->toBe(50)
+    expect($ent->localizacaoInclusasDia($u50))->toBe(5)
+        ->and($ent->localizacaoInclusasMes($u50))->toBeNull()
         ->and($ent->localizacaoIlimitada($u50))->toBeFalse()
         ->and($ent->localizacaoTetoDia($u50))->toBeNull()
         ->and($ent->creditoInclusasMes($u50))->toBe(3)
@@ -66,11 +68,11 @@ test('localização e crédito caem nos eixos próprios só no investigativo', f
         ->and(EixoFranquia::de('credito_score_pf', false))->toBeNull();
 });
 
-test('a cota de 50 cobre 50 localizações e 3 créditos, e não mais', function () {
+test('a cota do Investigação 5 cobre 5 localizações no dia e 3 créditos, e não mais', function () {
     $u = contaInvestigativa('investigacao_50');
     $cota = app(FranquiaCota::class);
     $celulas = [];
-    for ($i = 0; $i < 51; $i++) {
+    for ($i = 0; $i < 6; $i++) {
         $celulas[] = ['alvo' => 'cpf'.$i, 'fonte' => 'investigativa_cpf'];
     }
     for ($i = 0; $i < 4; $i++) {
@@ -78,7 +80,7 @@ test('a cota de 50 cobre 50 localizações e 3 créditos, e não mais', function
     }
     $alocado = $cota->alocar($u, $celulas);
 
-    expect(collect($alocado)->filter(fn ($v, $k) => str_ends_with($k, '|investigativa_cpf') && $v)->count())->toBe(50)
+    expect(collect($alocado)->filter(fn ($v, $k) => str_ends_with($k, '|investigativa_cpf') && $v)->count())->toBe(5)
         ->and(collect($alocado)->filter(fn ($v, $k) => str_ends_with($k, '|credito_score_pf') && $v)->count())->toBe(3)
         ->and($cota->usoJustoEsgotado($u))->toBeFalse();
 });
@@ -108,11 +110,11 @@ test('estornar uma reserva devolve a unidade', function () {
     $u = contaInvestigativa('investigacao_50');
     $cota = app(FranquiaCota::class);
     $id = $cota->reservarUma($u, 'titular_email', 'email:x');
-    expect($cota->restante($u, EixoFranquia::LOCALIZACAO))->toBe(49);
+    expect($cota->restante($u, EixoFranquia::LOCALIZACAO))->toBe(4);
 
     $cota->estornarRegistro($id);
     expect(FranquiaConsumoRegistro::find($id)->estornado_em)->not->toBeNull()
-        ->and($cota->restante($u, EixoFranquia::LOCALIZACAO))->toBe(50);
+        ->and($cota->restante($u, EixoFranquia::LOCALIZACAO))->toBe(5);
     $cota->estornarRegistro(null); // no-op
 });
 
@@ -120,7 +122,7 @@ test('o consumo mostra localização e crédito; no Ilimitado, o dia', function 
     $u = contaInvestigativa('investigacao_100');
     app(FranquiaCota::class)->reservarUma($u, 'investigativa_cpf', 'a');
     $f = FranquiaConsumo::paraUsuario($u->id);
-    expect($f['localizacao'])->toMatchArray(['usado' => 1, 'limite' => 100, 'dentro' => true])
+    expect($f['localizacao'])->toMatchArray(['usado' => 1, 'limite' => 15, 'dentro' => true, 'diaria' => true])
         ->and($f['credito'])->toMatchArray(['usado' => 0, 'limite' => 5]);
 
     $il = contaInvestigativa('investigacao_ilimitado');

@@ -19,6 +19,8 @@ LOGO_ESCURO = ler('ficha-logo-escuro.svg')
 SIMBOLO = ler('ficha-simbolo-limao.svg')
 SLOGAN = 'Antes da chave, a ficha.'
 SLOGAN_QUEBRA = 'Antes da chave,<br>a ficha.'
+# A chamada do início (MarcaFicha::CHAMADA, 09/12/2026) é a da prévia de link; "puxe a ficha" em limão.
+CHAMADA = 'Antes de captar, vender ou alugar, <span style="color:#E2EC6E">puxe a ficha</span>.'
 GRADE = ("background-color:#092518;background-image:linear-gradient(rgba(250,253,250,.04) 1px,transparent 1px),"
          "linear-gradient(90deg,rgba(250,253,250,.04) 1px,transparent 1px);")
 
@@ -47,14 +49,14 @@ FICHA = f'''<div style="position:relative;width:560px;height:600px;box-sizing:bo
 <div style="display:flex;flex-direction:column;gap:16px;padding:24px 26px 26px">
 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px">
 <div style="min-width:0"><p style="margin:0;font-size:30px;font-weight:800;line-height:1.2;letter-spacing:-.015em;color:#10422E">Posso comprar?</p>
-<p style="margin:4px 0 0;font-size:15px;line-height:1.45;color:#5E6963">Matrícula 48.213, 4º Registro de Imóveis de São Paulo</p></div>
-<p style="flex:none;margin:6px 4px 0 0;padding:6px 14px;border:4px double #8F5000;border-radius:8px;color:#8F5000;font-size:13px;font-weight:700;line-height:1.35;text-align:center;white-space:nowrap;transform:rotate(-7deg)"><strong style="display:block;font-size:24px;font-weight:800">Atenção</strong>conferida em 03/12/2026</p>
+<p style="margin:4px 0 0;font-size:15px;line-height:1.45;color:#5E6963">Matrícula 48.213 · 4º RI de São Paulo</p></div>
+<p style="flex:none;margin:6px 4px 0 0;padding:6px 14px;border:4px double #8F5000;border-radius:8px;color:#8F5000;font-size:13px;font-weight:700;line-height:1.35;text-align:center;white-space:nowrap;transform:rotate(-7deg)"><strong style="display:block;font-size:22px;font-weight:800;letter-spacing:.04em;text-transform:uppercase">Atenção</strong>03/12/2026</p>
 </div>
 <div>
-{linha(CHECK, 'Matrícula', 'Sem penhora, hipoteca ou indisponibilidade', 'Verde', '#DAF3E1', '#0E5F36')}
-{linha(ALERTA, 'Vendedor', '1 protesto de R$ 2.340, de março de 2025', 'Amarelo', '#FBEDD1', '#8F5000')}
-{linha(CHECK, 'Processos', 'Nenhum contra o vendedor no TJSP e no TRF3', 'Verde', '#DAF3E1', '#0E5F36')}
-{linha(CHECK, 'IPTU', 'Sem débito na prefeitura', 'Verde', '#DAF3E1', '#0E5F36')}
+{linha(CHECK, 'Matrícula', 'Sem penhora, hipoteca ou indisponibilidade', 'Sem ônus', '#DAF3E1', '#0E5F36')}
+{linha(ALERTA, 'Vendedor', '1 protesto, de março de 2025', '1 protesto', '#FBEDD1', '#8F5000')}
+{linha(CHECK, 'Processos', 'Nenhum contra o vendedor no TJSP e no TRF3', 'Nada consta', '#DAF3E1', '#0E5F36')}
+{linha(CHECK, 'IPTU', 'Sem débito na prefeitura', 'Em dia', '#DAF3E1', '#0E5F36')}
 </div>
 <p style="margin:0;padding:14px 16px;border-radius:8px;background:#FBEDD1;font-size:15px;line-height:1.5;color:#3E2A0C"><strong style="display:block;color:#8F5000">O que fazer antes do sinal</strong>Peça ao vendedor o comprovante de quitação do protesto, ou desconte o valor no preço.</p>
 </div></div></div>'''
@@ -76,11 +78,11 @@ def ficha_em(left, top, escala, giro):
 pecas = {}
 
 pecas['compartilhar.png'] = (1200, 630, f'''<div style="position:absolute;inset:0;{GRADE}background-size:48px 48px;color:#FAFDFA">
-<div style="position:absolute;top:64px;bottom:60px;left:76px;width:540px;display:flex;flex-direction:column;justify-content:space-between">
+<div style="position:absolute;top:64px;bottom:60px;left:76px;width:560px;display:flex;flex-direction:column;justify-content:space-between">
 {svg_tam(LOGO_ESCURO, 'display:block;width:266px;height:64px')}
 <div style="display:flex;flex-direction:column;gap:22px">
-<p style="margin:0;font-size:68px;font-weight:800;line-height:1.02;letter-spacing:-.03em">{SLOGAN}</p>
-<p style="margin:0;max-width:480px;font-size:23px;font-weight:600;line-height:1.4;color:#B8C9BD">Matrícula, dívidas e processos do vendedor e IPTU, em português simples.</p>
+<p style="margin:0;font-size:56px;font-weight:800;line-height:1.05;letter-spacing:-.03em">{CHAMADA}</p>
+<p style="margin:0;max-width:500px;font-size:23px;font-weight:600;line-height:1.4;color:#B8C9BD">Matrícula e quem assina, conferidos num PDF com sinal verde, amarelo ou vermelho.</p>
 </div>
 <p style="margin:0;font-size:24px;font-weight:800;color:#E2EC6E">fichadoimovel.com.br</p>
 </div>{ficha_em(676, 58, 0.86, -2.5)}</div>''')

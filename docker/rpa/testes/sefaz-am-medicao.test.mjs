@@ -20,7 +20,7 @@ async function fixture(t, erroDisco = false, corpo = null) {
 const pedido = id => ({ requestId: id, request: { url: ENTRADA_AM, method: 'POST', postData: corpo(plano.documento) } });
 test('AM confere campos nativos desmascarados e opção completa sem aceitar duplicados', () => {
   conferirPedidoAm(corpo(plano.documento), plano);
-  assert.throws(() => planoAm('123'));assert.throws(() => conferirPedidoAm(corpo('44230464000160'), plano));
+  assert.throws(() => planoAm('123'), /ALVO_AM_INVALIDO/);assert.equal(planoAm('19131243000197').documento, '19131243000197');assert.throws(() => conferirPedidoAm(corpo('44230464000160'), plano));
   assert.throws(() => conferirPedidoAm(corpo(plano.documento) + '&nrDocumento=' + plano.documento, plano));
   assert.throws(() => conferirPedidoAm(corpo(plano.documento), planoAm(plano.documento, true)));
   conferirPedidoAm(corpo(plano.documento) + '&csCompleto=S', planoAm(plano.documento, true));

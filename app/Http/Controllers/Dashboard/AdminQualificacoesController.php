@@ -98,7 +98,7 @@ class AdminQualificacoesController extends Controller
         $dados = $request->validate([
             'valor' => ['sometimes', 'numeric', 'in:0'],
             'observacao' => ['nullable', 'string', 'max:1000'],
-            'tipo' => ['sometimes', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Support\TrialOferta::manuais()))],
+            'tipo' => ['sometimes', 'string', \Illuminate\Validation\Rule::in(array_keys(\App\Support\TrialOferta::concessiveis()))],
         ]);
         $tipo = (string) ($dados['tipo'] ?? \App\Support\TrialOferta::MANUAL_COMERCIAL);
 

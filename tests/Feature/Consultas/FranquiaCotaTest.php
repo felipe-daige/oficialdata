@@ -26,6 +26,10 @@ function contaComCotasFranquiaCota(int $consultas, int $certidoes): User
     $plano = $user->subscription->plan;
     $plano->update(['capabilities' => array_merge((array) $plano->capabilities, [
         'escada_ordinarias' => false, // Fixtures de compatibilidade das cotas anteriores.
+        // Sem a cota diária do seeder (08/12/2026): este arquivo mede o balde MENSAL, que segue
+        // valendo para acordos e Parceiro.
+        'consultas_inclusas_dia' => 0,
+        'cartorio_inclusos_dia' => 0,
         'consultas_inclusas_mes' => $consultas,
         'certidoes_inclusas_mes' => $certidoes,
     ])]);

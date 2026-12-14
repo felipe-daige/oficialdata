@@ -34,9 +34,10 @@ dataset('planos de cobrança dos relatórios', [
     'Escritório' => ['escritorio', 50, 0, 0],
     'Comercial' => ['corporativo', 80, 1, 0],
     'Empresarial' => ['empresarial', 80, 1, 1],
-    'Parceiro' => ['parceiro_brasil_salomao', 80, 1, 1],
-    // Trial manual = Comercial (R$ 899) por 7 dias (Felipe, 2026-10-13): 1 Essencial, sem Completo.
-    'Trial Comercial' => ['trial_empresarial_admin', 80, 1, 0],
+    // Parceiro = Comercial da cota diária com desconto (09/12/2026): 1 Essencial, sem Completo.
+    'Parceiro' => ['parceiro_brasil_salomao', 80, 1, 0],
+    // Trial manual = Escritório por 7 dias (Felipe, 09/12/2026; era o Comercial): 50%, sem relatório incluso.
+    'Trial Escritório' => ['trial_empresarial_admin', 50, 0, 0],
 ]);
 
 test('orçamento, pedido e débito dos cinco relatórios seguem o plano da conta', function (string $codigo, int $desconto, int $essenciais, int $completos) {
@@ -120,12 +121,14 @@ test('orçamento, pedido e débito dos cinco relatórios seguem o plano da conta
     // Repasse integral; acordos explicitamente ao custo preservam a isenção da taxa.
     $bens = app(App\Services\Relatorios\PrecoRelatorioBens::class)->precificar($owner, 'PJ', ['SP']);
     // Taxa da prévia pelo degrau do plano (`planos.onr.taxas_por_degrau`, 09/11/2026): Essencial 6,
-    // Profissional 4, Escritório para cima 2,90 (o trial empresta o Comercial); sem plano, a tabela.
+    // Profissional 4, Escritório 2,90 e Comercial 1,90 (degrau próprio desde 08/12/2026; o trial empresta
+    // o Escritório desde 09/12/2026); sem plano, a tabela.
     $taxaPesquisa = match ($codigo) {
-        'empresarial', 'parceiro_brasil_salomao' => 0.0,
+        'empresarial' => 0.0,
         'essencial' => 6.0,
         'profissional' => 4.0,
-        'escritorio', 'corporativo', 'trial_empresarial_admin' => 2.9,
+        'escritorio', 'trial_empresarial_admin' => 2.9,
+        'corporativo', 'parceiro_brasil_salomao' => 1.9,
         default => 15.0,
     };
     expect($bens['base_total'])->toBe($desconto === 80 ? 11.77 : round(49 * (1 - $desconto / 100), 2))
@@ -144,37 +147,36 @@ function contaEscadaOrdinarias(string $codigo = 'corporativo'): User
     return $user->fresh();
 }
 
-function parceiroEscadaOrdinarias(): User
+/** Acordo de topo, de cota mensal: o Empresarial (o Parceiro virou o Comercial diário em 09/12/2026). */
+function topoEscadaOrdinarias(): User
 {
     $user = contaEscadaOrdinarias('free');
     (new PlanoPersonalizadoSeeder)->run();
     $user->subscription()->update([
         'subscription_plan_id' => SubscriptionPlan::where('codigo', 'personalizado')->value('id'),
-        'acordo_personalizado' => json_encode(AcordoComercial::condicoesDaOferta('parceiro_brasil_salomao')),
+        'acordo_personalizado' => json_encode(AcordoComercial::condicoesDaOferta('empresarial')),
     ]);
 
     return $user->fresh();
 }
 
-test('as ofertas de 699 e 1299 têm benefícios idênticos e superam o Comercial', function () {
-    $user = parceiroEscadaOrdinarias();
-    $parceiro = EscadaPlanos::caps($user);
-    $oferta = AcordoComercial::condicoesDaOferta('empresarial');
+test('a oferta Empresarial supera o Comercial nas cotas do mês', function () {
+    $user = topoEscadaOrdinarias();
+    $topo = EscadaPlanos::caps($user);
     $comercial = SubscriptionPlan::where('codigo', 'corporativo')->firstOrFail();
-    expect($parceiro['consultas_inclusas_mes'])->toBe(480)
-        ->and($parceiro['certidoes_inclusas_mes'])->toBe(0)
-        ->and($parceiro['partes_inclusas'])->toBe(10)
-        ->and($parceiro['oabs_monitoradas'])->toBe(15)
-        ->and($parceiro['relatorios_essencial_inclusos_mes'])->toBe(1)
-        ->and($parceiro['relatorios_completo_inclusos_mes'])->toBe(1)
-        ->and($oferta['cotas'])->toBe(AcordoComercial::condicoesDaOferta('parceiro_brasil_salomao')['cotas'])
+    expect($topo['consultas_inclusas_mes'])->toBe(480)
+        ->and($topo['certidoes_inclusas_mes'])->toBe(0)
+        ->and($topo['partes_inclusas'])->toBe(10)
+        ->and($topo['oabs_monitoradas'])->toBe(15)
+        ->and($topo['relatorios_essencial_inclusos_mes'])->toBe(1)
+        ->and($topo['relatorios_completo_inclusos_mes'])->toBe(1)
         ->and($comercial->capability('consultas_inclusas_mes'))->toBe(320)
         ->and($comercial->capability('partes_inclusas'))->toBe(5);
 });
 
 test('certidão e consulta ordinária gastam a mesma cota, uma unidade cada', function () {
     $user = contaEscadaOrdinarias('essencial');
-    $user->subscription->plan->update(['capabilities' => array_replace($user->subscription->plan->capabilities, ['consultas_inclusas_mes' => 2])]);
+    $user->subscription->plan->update(['capabilities' => array_replace($user->subscription->plan->capabilities, ['consultas_inclusas_mes' => 2, 'consultas_inclusas_dia' => 2])]);
     $user = $user->fresh();
     $celulas = [['alvo' => 'a', 'fonte' => 'certidao_stj'], ['alvo' => 'b', 'fonte' => 'cadastro'], ['alvo' => 'c', 'fonte' => 'certidao_stj'], ['alvo' => 'd', 'fonte' => 'cnd_federal']];
     $cota = app(FranquiaCota::class);
@@ -184,9 +186,9 @@ test('certidão e consulta ordinária gastam a mesma cota, uma unidade cada', fu
         ->and(FranquiaConsumoRegistro::where('eixo', 'consultas')->sum('unidades'))->toBe(2);
 });
 
-test('fontes futuras e caras não entram automaticamente na cota; cartório ONR entra do Escritório para cima', function () {
-    // Cartório ONR gasta a cota e sai só pelo emolumento dentro dela — ver CartorioNaCotaTest.
-    expect(EixoFranquia::de('registradores_matricula', true, cartorio: true))->toBe('consultas')
+test('fontes futuras e caras não entram automaticamente na cota; cartório ONR tem eixo próprio no Escritório e no Comercial', function () {
+    // Cota diária (08/12/2026): o cartório da cota tem eixo PRÓPRIO, não gasta consultas.
+    expect(EixoFranquia::de('registradores_matricula', true, cartorio: true))->toBe('cartorio')
         ->and(EixoFranquia::de('registradores_matricula', true))->toBeNull()
         ->and(EixoFranquia::de('cnd_federal', true))->toBeNull()
         ->and(EixoFranquia::de('fonte_futura', true))->toBeNull()
@@ -194,8 +196,8 @@ test('fontes futuras e caras não entram automaticamente na cota; cartório ONR 
         ->and(EixoFranquia::unidades('certidao_stj', true))->toBe(1);
 });
 
-test('extraordinária do Parceiro cobra custo mais dez centavos com gross-up', function () {
-    $user = parceiroEscadaOrdinarias();
+test('extraordinária do Empresarial cobra custo mais dez centavos com gross-up', function () {
+    $user = topoEscadaOrdinarias();
     $catalogo = app(CatalogoFontesAvulsas::class);
     expect($catalogo->precoDe('cnd_federal', [], $user->id))->toBe(0.48)
         ->and(EscadaPlanos::comImpostos(0.4))->toBe(0.48)
@@ -203,7 +205,7 @@ test('extraordinária do Parceiro cobra custo mais dez centavos com gross-up', f
 });
 
 test('acordo legado não migra para ordinárias sem concessão explícita', function () {
-    $user = parceiroEscadaOrdinarias();
+    $user = topoEscadaOrdinarias();
     $user->subscription()->update(['acordo_personalizado' => json_encode(['modo_consultas' => 'custo'])]);
     $caps = EscadaPlanos::caps($user->fresh());
     expect($caps['escada_ordinarias'])->toBeFalse()
@@ -230,7 +232,7 @@ test('cortesia de relatório é reservada pelo pedido e estorno total devolve a 
 });
 
 test('UF extra e custo acima do orçamento não recebem cortesia', function () {
-    $user = parceiroEscadaOrdinarias();
+    $user = topoEscadaOrdinarias();
     $cota = app(FranquiaRelatorios::class);
     expect($cota->cobre($user, 'essencial', 2, 0, 0, 1))->toBeFalse()
         ->and($cota->cobre($user, 'essencial', 1, 1, 0, 1))->toBeFalse()
@@ -239,7 +241,7 @@ test('UF extra e custo acima do orçamento não recebem cortesia', function () {
 });
 
 test('partes têm teto de custo por combinação e intervalo semanal', function () {
-    $user = parceiroEscadaOrdinarias();
+    $user = topoEscadaOrdinarias();
     $vigilancia = Mockery::mock(VigilanciaPartes::class)->makePartial();
     $vigilancia->shouldReceive('custoCombinacao')->with('8.26', 1, null)->andReturn(0.08);
     $vigilancia->shouldReceive('custoCombinacao')->with('8.26', 2, null)->andReturn(0.09);
@@ -262,7 +264,7 @@ test('formulário só registra pedido e enfileira aviso, sem liberar saldo ou tr
     Queue::assertPushed(AvisarPedidoTrialAdminJob::class, fn ($job) => $job->qualificacaoId === $pedido->id);
 });
 
-test('somente admin aprova sete dias do Comercial e a expiração remove as vantagens', function () {
+test('somente admin aprova sete dias do Escritório e a expiração remove as vantagens', function () {
     Queue::fake();
     $user = User::factory()->create(['email_verified_at' => now(), 'trial_used' => false]);
     $service = app(BonusQualificacaoService::class);
@@ -272,11 +274,11 @@ test('somente admin aprova sete dias do Comercial e a expiração remove as vant
     $user = $user->fresh();
     expect($user->trial_expires_at->diffInDays($user->trial_started_at, true))->toBe(7.0)
         ->and($user->hasActiveTrial())->toBeTrue()
-        ->and(EscadaPlanos::caps($user)['consultas_inclusas_mes'])->toBe(320)
-        ->and(app(EntitlementService::class)->oabsMonitoradasInclusas($user))->toBe(10)
-        ->and(app(EntitlementService::class)->planFor($user)->codigo)->toBe('corporativo')
-        ->and(app(EntitlementService::class)->planFor($user)->nome)->toBe('Comercial (trial)')
-        ->and(app(EntitlementService::class)->margemAvulsa($user))->toBe(['tipo' => 'desconto', 'valor' => 80.0])
+        ->and(app(EntitlementService::class)->consultasInclusasDia($user))->toBe(75)
+        ->and(app(EntitlementService::class)->oabsMonitoradasInclusas($user))->toBe(5)
+        ->and(app(EntitlementService::class)->planFor($user)->codigo)->toBe('escritorio')
+        ->and(app(EntitlementService::class)->planFor($user)->nome)->toBe('Escritório (trial)')
+        ->and(app(EntitlementService::class)->margemAvulsa($user))->toBe(['tipo' => 'desconto', 'valor' => 50.0])
         ->and((float) $user->trial_credits_granted)->toBe(0.0);
     $this->travelTo($user->trial_expires_at->copy()->addSecond());
     expect($user->fresh()->hasActiveTrial())->toBeFalse()
@@ -297,7 +299,7 @@ test('aviso de pedido usa o WhatsApp do admin e não duplica após confirmação
     $user = User::factory()->create(['email_verified_at' => now(), 'trial_used' => false]);
     $pedido = app(BonusQualificacaoService::class)->enviar($user, []);
     $whatsapp = Mockery::mock(EvolutionWhatsappService::class);
-    $whatsapp->shouldReceive('enviarTexto')->once()->with('5567999844366', Mockery::on(fn ($texto) => str_contains($texto, 'Novo pedido de trial do Comercial') && str_contains($texto, $user->email)))->andReturn(['key' => ['id' => 'teste']]);
+    $whatsapp->shouldReceive('enviarTexto')->once()->with('5567999844366', Mockery::on(fn ($texto) => str_contains($texto, 'Novo pedido de trial do Escritório') && str_contains($texto, $user->email)))->andReturn(['key' => ['id' => 'teste']]);
     $job = new AvisarPedidoTrialAdminJob($pedido->id);
     $job->handle($whatsapp);
     $job->handle($whatsapp);
@@ -317,21 +319,20 @@ test('aprovação não pode ser repetida nem conceder bônus de saldo', function
         ->and($user->fresh()->trial_expires_at->equalTo($expira))->toBeTrue();
 });
 
-test('trial aprovado também concede as cotas do Comercial a quem tem plano menor', function () {
+test('trial aprovado também concede as cotas do Escritório a quem tem plano menor', function () {
     Queue::fake();
     $user = contaEscadaOrdinarias('essencial');
     $user->forceFill(['email_verified_at' => now(), 'trial_used' => false])->save();
     $service = app(BonusQualificacaoService::class);
     $pedido = $service->enviar($user, []);
     $service->concluir($pedido, User::factory()->create(['is_admin' => true]));
-    expect(EscadaPlanos::caps($user->fresh())['consultas_inclusas_mes'])->toBe(320)
-        ->and(app(EntitlementService::class)->consultasInclusasMes($user->fresh()))->toBe(320);
+    expect(app(EntitlementService::class)->consultasInclusasDia($user->fresh()))->toBe(75);
     $this->travelTo($user->fresh()->trial_expires_at->copy()->addSecond());
-    expect(app(EntitlementService::class)->consultasInclusasMes($user->fresh()))->toBe(15);
+    expect(app(EntitlementService::class)->consultasInclusasDia($user->fresh()))->toBe(10);
 });
 
 test('verificação de parte mantém sete dias mesmo quando vira o ciclo', function () {
-    $user = parceiroEscadaOrdinarias();
+    $user = topoEscadaOrdinarias();
     $motor = Mockery::mock(VigilanciaPartes::class)->makePartial();
     $motor->shouldReceive('custoCombinacao')->andReturn(0.08);
     app()->instance(VigilanciaPartes::class, $motor);

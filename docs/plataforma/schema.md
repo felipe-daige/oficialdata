@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-01
+atualizado: 2026-12-10
 owner: Claude
 tags: [plataforma, schema, banco, referencia]
 ---
@@ -79,51 +79,23 @@ tags: [plataforma, schema, banco, referencia]
 | `monitoramento_assinaturas` | 0 | `MonitoramentoAssinatura` | Assinatura de monitoramento recorrente de CNPJ. `modo` (2026-10-14): `frequencia` (a cada `frequencia_dias`) ou `vencimento` (renovação de certidão: 1 fonte, agenda pela validade — ver [`../produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md`](../produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md)). `tentativas_desde` (timestamp, 2026-10-14): marco do contador de tentativas da renovação — reinicia ao ligar/religar e quando a validade avança, nunca na 2ª via da mesma certidão. ⚠️ Colunas `modo` e `tentativas_desde` aplicadas à mão em prod (ALTER), iguais à migration |
 | `comercial_parametros` | 2 | *(sem model)* | ⚠️ Chave-valor editável pelo admin, lido por `ComercialParametroService`. Controla `minimum_deposit`, `arredondamento_repasse_cartorio`, `custo_api_repasse_cartorio`. **Chave ausente cai no default do serviço** — a tabela ter 2 linhas não significa que só 2 parâmetros existem. 🔴 `margem_repasse_cartorio` (margem fixa em R$) saiu daqui em 2026-08-21 — virou `margem_onr_pct`, capability por `SubscriptionPlan` (tabela `subscription_plans.capabilities`), não parâmetro global |
 
-## EFD / SPED
+## Área fiscal (apagada em 10/12/2026)
 
-📘 [`../produtos/importacao-efd/`](../produtos/importacao-efd/README.md)
+As tabelas de EFD/SPED (`efd_importacoes`, `efd_notas`, `efd_notas_itens`, `efd_notas_consolidados`,
+`efd_catalogo_itens`, `efd_catalogo_historico`, `efd_apuracoes_icms`, `efd_apuracoes_contribuicoes`,
+`efd_retencoes_fonte`, `efd_divergencias`, `efd_estoque`), de XML (`xml_importacoes`, `xml_notas`,
+`xml_notas_itens`), do Clearance (`nfe_consultas`, `cte_consultas`,
+`clearance_divergencia_tratamentos`, `clearance_divergencia_tratamento_historicos`) e
+`catalogo_alerta_descartes` saíram com a área fiscal. As migrations que as criavam ficaram vazias
+(o histórico de `migrations` da produção continua batendo) e o dump de segurança está fora do repo,
+no servidor (`/root/backup-fiscal-20261210/fiscal.dump`).
 
-| Tabela | Linhas | Model | Nota |
-|---|---:|---|---|
-| `efd_importacoes` | 18 | `EfdImportacao` | `arquivo_base64` guarda o SPED bruto; `resumo_final` (jsonb) é a saída do builder. ⚠️ `cliente_id` é **CASCADE** desde 2026-09-07 (era SET NULL): é a raiz da árvore EFD e sobrevivia órfã declarando notas que o CASCADE de `efd_notas` já apagara |
-| `efd_notas` | 27.695 | `EfdNota` | `origem_arquivo` = `fiscal` \| `contribuicoes` |
-| `efd_notas_itens` | 34.346 | `EfdNotaItem` | |
-| `efd_notas_consolidados` | 20.550 | `EfdNotaConsolidado` | C190/D190 — o analítico por CST/CFOP/alíquota |
-| `efd_catalogo_itens` | 9.583 | `EfdCatalogoItem` | Registro 0200. UNIQUE `(cliente_id, cod_item)` — guarda só a versão mais recente |
-| `efd_catalogo_historico` | 3.239 | `EfdCatalogoHistorico` | Change-log por trigger. É ele que dá o período-fiel |
-| `efd_apuracoes_icms` | 21 | `EfdApuracaoIcms` | Bloco E |
-| `efd_apuracoes_contribuicoes` | 15 | `EfdApuracaoContribuicao` | Bloco M |
-| `efd_retencoes_fonte` | 255 | `EfdRetencaoFonte` | F600 |
-| `efd_divergencias` | 4 | `EfdDivergencia` | Computado × declarado |
-| `efd_estoque` | 0 | *(sem model)* | ⚠️ Bloco H — tabela criada, **handler não construído** |
-
-🔴 **Não existe `efd_participantes`.** O registro 0150 cai em `participantes`, a tabela
-compartilhada com o import XML e o cadastro manual.
-
-## Importação XML
-
-📘 [`../produtos/importacao-xml/`](../produtos/importacao-xml/README.md)
+Sobraram em `participantes` as colunas `importacao_efd_id` e `importacao_xml_id`, sem FK: só marcam
+a origem do cadastro.
 
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
-| `xml_importacoes` | 1 | `XmlImportacao` | |
-| `xml_notas` | 10 | `XmlNota` | ⚠️ **Não tem `situacao_sefaz`, `verificado_sefaz_em` nem `consulta_lote_id`** — o snapshot SEFAZ vive em `nfe_consultas`/`cte_consultas` |
-| `xml_notas_itens` | 20 | `XmlNotaItem` | Só NF-e. CT-e e NFS-e guardam item no `payload` |
-
-As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e filhas) são
-**schema-alvo**, não existem — ver `modelagem.md` naquele diretório.
-
-## Clearance DF-e
-
-📘 [`../produtos/clearance/`](../produtos/clearance/README.md)
-
-| Tabela | Linhas | Model | Nota |
-|---|---:|---|---|
-| `nfe_consultas` | 11 | `NfeConsulta` | Snapshot SEFAZ. `UNIQUE (user_id, chave_acesso)` ⇒ UPSERT, só a última verificação sobrevive |
-| `cte_consultas` | 4 | `CteConsulta` | Idem, para CT-e |
-| `certificados_digitais` | 0 | `CertificadoDigital` | Certificado A1 do cliente. Vazia — consulta roda sem cert, com CNPJ da contraparte mascarado |
-| `clearance_divergencia_tratamentos` | 0 | *(sem model)* | 🔴 **MORTA.** Existe só na migration: sem model, sem service, sem rota, sem uso. Não construir em cima sem antes conferir |
-| `clearance_divergencia_tratamento_historicos` | 0 | *(sem model)* | 🔴 **MORTA**, mesmo caso |
+| `certificados_digitais` | 0 | `CertificadoDigital` | Certificado A1 do cliente, usado pelos robôs (SEFAZ MG, juntas). Nasceu com o Clearance |
 
 ## Certidões
 
@@ -231,7 +203,6 @@ apenas no banco de teste; produção ainda sem delta/gates novos.
 |---|---:|---|---|
 | `alertas` | 813 | `Alerta` | |
 | `alerta_auditorias` | 63 | `AlertaAuditoria` | Trilha de quem viu/tratou o alerta |
-| `catalogo_alerta_descartes` | 0 | `CatalogoAlertaDescarte` | Descarte de alerta de catálogo |
 
 ## Conta, multiusuário e LGPD
 

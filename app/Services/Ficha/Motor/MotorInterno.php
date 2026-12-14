@@ -31,8 +31,8 @@ class MotorInterno implements MotorRelatorios
         if (($pedido['tipo'] ?? null) === 'documento') {
             throw new RuntimeException('Este documento ainda não está à venda.');
         }
-        // Posso alugar? só sai pela API de relatórios (papel ficha).
-        if (($pedido['tipo'] ?? null) === 'locacao') {
+        // Posso alugar?, o kit da escritura e o vigia só saem pela API de relatórios (papel ficha).
+        if (($pedido['tipo'] ?? null) === 'locacao' || in_array($pedido['modo'] ?? null, ['escritura', 'vigia'], true)) {
             throw new RuntimeException('Este relatório ainda não está à venda.');
         }
         if (($pedido['tipo'] ?? null) === 'bens') {
@@ -54,7 +54,7 @@ class MotorInterno implements MotorRelatorios
 
     public function vende(array $pedido, array $preco): bool
     {
-        if (in_array($pedido['tipo'] ?? null, ['documento', 'locacao'], true)) {
+        if (in_array($pedido['tipo'] ?? null, ['documento', 'locacao'], true) || in_array($pedido['modo'] ?? null, ['escritura', 'vigia'], true)) {
             return false;
         }
         // Sem o R2 liberado para todos, todo pedido pago bateria no 403 do `abrir`.
@@ -75,7 +75,7 @@ class MotorInterno implements MotorRelatorios
     {
         $relatorio = ($pedido->dados['tipo'] ?? null) === 'bens'
             ? $this->bens->abrir($pedido->user, $pedido->autor ?? $pedido->user, FormatoBens::de($pedido->dados))
-            : $this->imovel->abrir($pedido->user, $pedido->autor ?? $pedido->user, $pedido->dados);
+            : $this->imovel->abrir($pedido->user, $pedido->autor ?? $pedido->user, array_diff_key($pedido->dados, ['origem' => true]));
         if (! $relatorio->wasRecentlyCreated) {
             throw new RuntimeException(PedidoFichaService::JA_ABERTO);
         }
@@ -102,6 +102,10 @@ class MotorInterno implements MotorRelatorios
 
     public function opcoes(): array
     {
-        return ['cidades_iptu' => CndImovelMunicipalFonte::opcoesPrefeitura(), 'precos_por_uf' => app(ComposicaoBens::class)->precosPorUf(new User)];
+        return ['cidades_iptu' => CndImovelMunicipalFonte::opcoesPrefeitura(), 'precos_por_uf' => app(ComposicaoBens::class)->precosPorUf(new User),
+            'escritura_ufs' => app(\App\Services\Relatorios\ComposicaoImovel::class)->mapaEscritura(),
+            'vigia_ufs' => app(\App\Services\Relatorios\ComposicaoImovel::class)->mapaVigia(),
+            'consultas_pessoa' => rescue(fn () => app(\App\Services\Api\DocumentosPessoaApi::class)->mapa(), [], report: false),
+            'consultas_pessoa_tribunais' => rescue(fn () => app(\App\Services\Api\DocumentosPessoaApi::class)->tribunaisNacional(), [], report: false)];
     }
 }

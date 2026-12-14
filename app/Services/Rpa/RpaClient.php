@@ -97,6 +97,24 @@ class RpaClient
     ];
 
     /**
+     * 🔴 Recusa de "ocupado": o nó atende um pedido por vez e recusa o segundo ANTES de fazer
+     * qualquer coisa (sem navegar, sem captcha, sem custo). Não é falha: é fila. `chamar()` espera a
+     * vez e repete, até `rpa.ocupado.espera_maxima_segundos` (07/12/2026, depois do caso Caio: três
+     * certidões do TJES pedidas juntas faziam a terceira voltar como erro ao cliente).
+     *
+     * Robô novo que recuse por ocupado entra AQUI; o teste "todo código de ocupado que um robô
+     * devolve está na lista" varre `docker/` e fica vermelho se faltar.
+     */
+    public const CODIGOS_OCUPADO = [
+        'TJES_OCUPADO',
+        'WAF_OCUPADO',
+        'SIGEF_OCUPADO',
+        'SESSAO_OCUPADA',
+        'VISAO_SC_OCUPADA',
+        'OPERACAO_AL_OCUPADA',
+    ];
+
+    /**
      * Estados de MEIO de conversa que a rota devolve de propósito e o chamador sabe continuar.
      *
      * 🔴 Fora do `EstadoLeitura` porque não são leitura: não há veredito ainda. Sem esta lista o
@@ -110,6 +128,8 @@ class RpaClient
         // IPTU de SP (27/11/2026): as duas rotas devolvem o próximo captcha com a aba viva.
         '/sp-iptu/certidao' => ['CAPTCHA_PENDENTE'],
         '/sp-iptu/certidao/captcha' => ['CAPTCHA_PENDENTE'],
+        // SIDEB (08/12/2026): com débito vinculado a origem não emite; POSITIVA é desfecho conferido, sem PDF.
+        '/sefaz-sp/certidao' => ['POSITIVA'],
         // O ONR só deixa baixar a visualização por 24 h; vencido o prazo sem cópia guardada, é desfecho, não falha.
         '/onr/vm/documento' => ['EXPIRADO'],
         '/onr/vm/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'JA_EXISTE_NA_ORIGEM', 'AMBIGUO',
@@ -444,6 +464,12 @@ class RpaClient
     public function riCeEstado(string $chave): array
     {
         return $this->chamar('post', '/onr/ce/estado', ['chave_idempotencia' => $chave], 30);
+    }
+
+    /** Pesquisa qualificada depois do envio: a listagem do ONR filtrada pelo protocolo, R$ 0, só leitura. */
+    public function riCeListagem(?string $protocolo = null): array
+    {
+        return $this->chamar('post', '/onr/ce/listagem', ['protocolo' => $protocolo], 120);
     }
 
     /** Intenção durável do MESMO ato, por chave; não abre navegador nem faz pedido. */
@@ -807,6 +833,18 @@ class RpaClient
     }
 
     /** CE: intenção vinculada ao dono; recuperar lê somente arquivos locais do RPA. */
+    /** RO (09/12/2026): robô próprio no nó CJF; CNPJ ou CPF, um envio por pedido. */
+    public function sefazRoCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
+    {
+        if (trim((string) config('rpa.sefaz_ro.base_url', '')) === '') {
+            return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço RO não está configurado; nenhum pedido enviado.');
+        }
+
+        return $this->chamar('post', '/sefaz-ro/'.($recuperar ? 'recuperar' : 'certidao'),
+            ['documento' => $documento, 'pedido_id' => $pedidoId, 'responsavel_id' => $responsavel],
+            (int) config('rpa.sefaz_ro.timeout', 150));
+    }
+
     public function sefazCeCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
     {
         if (trim((string) config('rpa.sefaz_ce.base_url', '')) === '') {
@@ -843,14 +881,16 @@ class RpaClient
     }
 
     /** RR: entrega de original existente, intenção/dono; sem configuração não envia. */
-    public function sefazRrCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
+    public function sefazRrCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false, ?string $nome = null): array
     {
         if (trim((string) config('rpa.sefaz_rr.base_url', '')) === '') {
             return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço RR não está configurado; nenhum pedido enviado.');
         }
 
         return $this->chamar('post', '/sefaz-rr/'.($recuperar ? 'recuperar' : 'certidao'),
-            ['documento' => $documento, 'pedido_id' => $pedidoId, 'responsavel_id' => $responsavel],
+            // `nome`: razão social do alvo, usada só se o portal não preencher sozinho (09/12/2026).
+            ['documento' => $documento, 'pedido_id' => $pedidoId, 'responsavel_id' => $responsavel]
+                + ($recuperar || trim((string) $nome) === '' ? [] : ['nome' => mb_substr(trim((string) $nome), 0, 150)]),
             (int) config('rpa.sefaz_rr.timeout', 150));
     }
 
@@ -1740,15 +1780,29 @@ class RpaClient
             return $this->falha('RPA_NAO_CONFIGURADO', 'RPA_TOKEN ausente, o container recusaria a chamada.');
         }
 
-        try {
-            $resposta = $metodo === 'get'
-                ? $this->http($timeout, $rota)->get($rota)
-                : $this->http($timeout, $rota)->post($rota, $corpo);
-        } catch (\Throwable $e) {
-            // Conexão recusada é o container fora do ar — situação operacional, não resultado.
-            Log::warning('RPA inalcançável', ['rota' => $rota, 'erro' => $e->getMessage()]);
+        // Nó ocupado com outro pedido: espera a vez em vez de devolver erro (ver `CODIGOS_OCUPADO`).
+        $prazo = microtime(true) + max(0, (int) config('rpa.ocupado.espera_maxima_segundos', 90));
+        $intervaloMs = max(0, (int) config('rpa.ocupado.intervalo_ms', 3000));
 
-            return $this->falha('RPA_INALCANCAVEL', $e->getMessage());
+        while (true) {
+            try {
+                $resposta = $metodo === 'get'
+                    ? $this->http($timeout, $rota)->get($rota)
+                    : $this->http($timeout, $rota)->post($rota, $corpo);
+            } catch (\Throwable $e) {
+                // Conexão recusada é o container fora do ar — situação operacional, não resultado.
+                Log::warning('RPA inalcançável', ['rota' => $rota, 'erro' => $e->getMessage()]);
+
+                return $this->falha('RPA_INALCANCAVEL', $e->getMessage());
+            }
+
+            $ocupado = in_array(((array) $resposta->json())['codigo'] ?? null, self::CODIGOS_OCUPADO, true);
+
+            if (! $ocupado || microtime(true) >= $prazo) {
+                break;
+            }
+
+            usleep($intervaloMs * 1000);
         }
 
         $json = $resposta->json();
@@ -1822,6 +1876,10 @@ class RpaClient
         }
         if (str_starts_with($rota, '/sefaz-rr/')) {
             return (string) config('rpa.sefaz_rr.base_url', '');
+        }
+        // RO (10/12/2026): sem esta linha o pedido ia ao nó principal e voltava 404 (ROTA_INEXISTENTE).
+        if (str_starts_with($rota, '/sefaz-ro/')) {
+            return (string) config('rpa.sefaz_ro.base_url', '');
         }
         if (str_starts_with($rota, '/sefaz-se/')) {
             return (string) config('rpa.sefaz_se.base_url', '');

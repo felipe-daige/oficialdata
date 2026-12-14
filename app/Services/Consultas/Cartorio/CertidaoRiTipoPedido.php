@@ -197,7 +197,9 @@ class CertidaoRiTipoPedido
             $this->exigir(hash_equals((string) ($c['versao'] ?? ''), $versao), 'O preço mudou. Confira o valor atualizado antes de confirmar.');
             $this->exigir(! $this->vencida($p), 'O preço venceu. Peça de novo para ver o valor atualizado.');
             $limite = (int) config('consultas.registradores.certidoes_tipo.limite_pedidos', 10);
-            $emVoo = CertidaoPedido::whereIn('tipo', self::tipos())->where('estado', self::ENVIANDO)->count();
+            // Só os TRAVADOS contam (07/12/2026): fila normal do robô não é pane.
+            $emVoo = \App\Support\Consultas\FreioEnvioOnr::travados(self::tipos(), self::ENVIANDO, 'ctipo_conferencia_humana',
+                (int) config('consultas.registradores.certidoes_tipo.travado_minutos', 30));
             $this->exigir($limite < 0 || $emVoo < $limite, 'As certidões do imóvel estão temporariamente indisponíveis. Nada foi cobrado.');
             $ctx = (array) $p->alvo_contexto;
             $emolumento = round((float) $ctx['preco']['emolumento'], 2);
@@ -354,7 +356,9 @@ class CertidaoRiTipoPedido
             // humana). Com muitos em dúvida ao mesmo tempo o defeito é nosso ou do portal, e a venda para.
             // A emissão no cartório leva dias e não segura vaga (Felipe, 03/12/2026).
             $limite = (int) config('consultas.registradores.certidoes_tipo.limite_pedidos', 10);
-            $emVoo = CertidaoPedido::whereIn('tipo', self::tipos())->where('estado', self::ENVIANDO)->count();
+            // Só os TRAVADOS contam (07/12/2026): fila normal do robô não é pane.
+            $emVoo = \App\Support\Consultas\FreioEnvioOnr::travados(self::tipos(), self::ENVIANDO, 'ctipo_conferencia_humana',
+                (int) config('consultas.registradores.certidoes_tipo.travado_minutos', 30));
             $this->exigir($limite < 0 || $emVoo < $limite, 'As certidões do imóvel estão temporariamente indisponíveis. Nada foi cobrado.');
 
             $ctx = (array) $p->alvo_contexto;
@@ -374,6 +378,9 @@ class CertidaoRiTipoPedido
             ]);
             $this->exigir((bool) $saldo->debitar($dono, $total, 'consulta_lote', self::nome($p).' #'.$p->id, $lote,
                 parcelaSemCortesia: $emolumento), 'Não foi possível debitar o saldo.');
+            // Volume do mês (07/12/2026): o ato pago ocupa uma posição no contador do cartório.
+            $c['volume_registro_id'] = app(\App\Services\Consultas\VolumeMensal::class)
+                ->registrar($dono, \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, (string) $p->tipo, 'pedido:'.$p->id, (int) $lote->id);
             ConsultaResultado::create([
                 'consulta_lote_id' => $lote->id, 'cliente_id' => $p->cliente_id, 'participante_id' => $p->participante_id,
                 'alvo_tipo' => $p->alvo_tipo ?: 'cliente', 'alvo_documento' => $p->alvo_documento,
@@ -428,6 +435,8 @@ class CertidaoRiTipoPedido
             if ($total > 0 && ! $ja && $p->user && ! isset($c['parceiro'])) {
                 app(SaldoService::class)->add($p->user, $total, 'consulta_refund', self::nome($p).' #'.$p->id.' não enviada ao cartório', $p);
             }
+            // Volume do mês (07/12/2026): o ato devolvido libera a posição.
+            app(\App\Services\Consultas\FranquiaCota::class)->estornarRegistro($c['volume_registro_id'] ?? null);
             $c['ctipo_estornado'] = true;
             $c['ctipo_motivo'] = Str::limit($motivo, 300);
             $c['reconciliar_em'] = null;

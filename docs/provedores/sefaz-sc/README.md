@@ -5,7 +5,7 @@ owner: OficialData
 tags: [provedor, sefaz-sc, cnd-estadual, piloto]
 ---
 
-# SEF-SC — emissão nova pelo job comprovada com captcha assistido; autonomia pendente
+# SEF-SC — aberta em 09/12/2026: emissão autônoma com GridTask e teto mensal
 
 [Origens](../origens.md) · [Matriz das 27 UFs](../sefaz-estaduais/portais-uf.md)
 
@@ -250,3 +250,28 @@ uma autorização de1tarefa não pode cair no padrão de2rodadas e perder o resu
 de custo/interrupção. Teste local conserva `LIMITE_VISUAL_SEM_TOKEN`, gasto já registrado e
 zeroPOST/GET; replay não compra tarefa.15testes dojob aprovados. Nenhuma tarefa/emissão nova,
 nenhuma repetição da prova assistida; autonomiaSC e limite pago consumido preservados.
+
+## 09/12/2026 — autonomia e abertura
+
+Teste real no CNPJ da casa (orçamento de captcha aprovado pelo Felipe para SE/SC/RR/MA/AL): a 1ª
+tentativa criou a GridTask e caiu em `GRID_SC_SEM_REPETICAO` porque uma consulta ao 2Captcha veio
+ilegível (página de erro, o mesmo defeito corrigido no relogin em 07/12). Com o leitor tolerante, a 2ª
+emitiu sozinha: negativa nova, 1 tarefa, US$ 0,006, 30 s.
+
+- `classificador.mjs`: consulta ilegível no meio da espera não perde a tarefa já paga.
+- `certidao.mjs`: modo autônomo (`RPA_SEFAZ_SC_AUTONOMO=1`) dá a cada pedido a própria autorização
+  (até 2 tarefas e 2 POSTs) enquanto o livro do mês (`/estado/sefaz-sc-api/autonomo-livro.jsonl`)
+  couber no teto `RPA_SEFAZ_SC_TETO_USD_MES` (padrão US$ 5); a reserva conta o pior caso. Um
+  classificador por pedido: o limite de 2 tarefas não é mais global ao processo.
+- Trava dos CNPJs do piloto removida (`navegacao`, `medicao`, `entrega`, provider e fonte): qualquer
+  CNPJ numérico com DV válido. Gate `cnd_estadual_direta_sc` aberto.
+- Unit nova `infra/oficialdata-sefaz-sc.service.in` (porta 3024 no nó CJF), chave do 2Captcha em
+  `/etc/oficialdata-sefaz-sc.env` (root, 600).
+
+**Modo token (09/12/2026, padrão da unit):** a grade por imagem errava por variações do desafio (recusa,
+grade dinâmica, troca de imagem). Com `RPA_SEFAZ_SC_CAPTCHA=token` o robô pede ao 2Captcha o token do
+reCAPTCHA v2 (sitekey lida do iframe `anchor`, mesmo caminho da CEAT), preenche `g-recaptcha-response` e
+faz `grecaptcha.getResponse` devolver o token; se o clique no Buscar não gerar POST em 8 s, dispara o
+mesmo evento pelo WebForms (a guarda segue conferindo o corpo e aceita uma consulta). Custo medido
+US$ 0,0155 por emissão; a reserva do livro passa a US$ 0,02 nesse modo. A grade por imagem segue no
+código (comparação de desafio pela assinatura DOM, não por foto) para quando o token não servir.

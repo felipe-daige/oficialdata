@@ -1,11 +1,17 @@
 <?php
 
+use App\Http\Controllers\Ficha\AdminClientesFichaController;
+use App\Http\Controllers\Ficha\AdminFichaController;
+use App\Http\Controllers\Ficha\AdminNumerosFichaController;
 use App\Http\Controllers\Ficha\AreaFichaController;
 use App\Http\Controllers\Ficha\CompraFichaController;
 use App\Http\Controllers\Ficha\EquipeFichaController;
 use App\Http\Controllers\Ficha\PlanoFichaController;
 use App\Http\Controllers\Ficha\SiteFichaController;
+use App\Http\Middleware\AdminFicha;
+use App\Http\Middleware\FichaLogadoSoNaArea;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\OrigemFicha;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -18,10 +24,17 @@ if (! MarcaFicha::ativo()) {
     return;
 }
 
-Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
+Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNaArea::class)->group(function () {
+    // Logado só vê a área `/app` (Felipe, 13/12/2026): cada página do site tem par lá dentro, e o desvio
+    // de um para o outro é do `FichaLogadoSoNaArea`, pelo nome da rota. Rota sem par passa direto.
     Route::get('/', [SiteFichaController::class, 'inicio'])->name('inicio');
     Route::get('/produtos/{slug}', [SiteFichaController::class, 'produto'])->where('slug', '[a-z0-9-]+')->name('produto');
-    Route::get('/certidoes', [SiteFichaController::class, 'certidoes'])->name('certidoes');
+    // A lista de consultas avulsas virou seção do início (09/12/2026): o endereço antigo leva até ela.
+    Route::get('/certidoes', function () {
+        $origem = OrigemFicha::consulta(OrigemFicha::parametros(request()->query()));
+
+        return redirect()->to(MarcaFicha::url('/').$origem.'#documentos', 301);
+    })->name('certidoes');
 
     // Compra avulsa, atrás de FICHA_COMPRA. O pedido já pago segue acessível.
     $vendaveis = implode('|', array_keys(\App\Services\Ficha\PedidoFichaService::PRODUTOS));
@@ -30,6 +43,10 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::post('/produtos/{produto}/pagar', [CompraFichaController::class, 'pagar'])->where('produto', $vendaveis)->middleware('throttle:5,10,ficha-pagar')->name('pagar');
     // Documentos avulsos do ONR (pesquisa prévia, matrícula, inteiro teor), também atrás de FICHA_COMPRA.
     $documentos = implode('|', array_map(fn ($p) => substr($p, strlen(\App\Support\Ficha\DocumentosFicha::PREFIXO)), \App\Support\Ficha\DocumentosFicha::produtos()));
+    // e-Protocolo: o título em PDF sobe antes da cotação, pela API de anexos da OficialData (09/12/2026).
+    Route::post('/documentos/protocolo-eletronico/titulo', [CompraFichaController::class, 'tituloEProtocolo'])->middleware('throttle:10,1,ficha-titulo')
+        ->name('documento.eprotocolo.titulo');
+    Route::get('/documentos/{documento}', [SiteFichaController::class, 'documento'])->where('documento', $documentos)->name('documento');
     Route::get('/documentos/{documento}/pedir', [CompraFichaController::class, 'formularioDocumento'])->where('documento', $documentos)->name('documento.pedir');
     Route::post('/documentos/{documento}/cotar', [CompraFichaController::class, 'cotarDocumento'])->where('documento', $documentos)->middleware('throttle:20,1,ficha-cotar')->name('documento.cotar');
     Route::post('/documentos/{documento}/pagar', [CompraFichaController::class, 'pagarDocumento'])->where('documento', $documentos)->middleware('throttle:5,10,ficha-pagar')->name('documento.pagar');
@@ -55,6 +72,8 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     // (`/entrar/{nonce}`) e criam a senha (`/senha/{nonce}`). Liga com a venda (FICHA_COMPRA).
     Route::get('/entrar', [AreaFichaController::class, 'entrar'])->name('entrar');
     Route::post('/entrar', [AreaFichaController::class, 'entrarComSenha'])->middleware('throttle:10,1,ficha-login')->name('entrar.senha');
+    // "Continuar com Google" (10/12/2026): só existe com FICHA_GOOGLE_CLIENT_ID; o controller recusa sem ele.
+    Route::post('/entrar/google', [AreaFichaController::class, 'entrarComGoogle'])->middleware('throttle:10,1,ficha-google')->name('entrar.google');
     Route::get('/criar-conta', [AreaFichaController::class, 'criarConta'])->name('criar-conta');
     Route::post('/criar-conta', [AreaFichaController::class, 'cadastrar'])->middleware('throttle:5,10,ficha-criar-conta')->name('criar-conta.salvar');
     Route::get('/senha', [AreaFichaController::class, 'esqueci'])->name('senha');
@@ -64,13 +83,32 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::get('/entrar/{nonce}', [AreaFichaController::class, 'link'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.link');
     Route::post('/entrar/{nonce}', [AreaFichaController::class, 'confirmar'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.confirmar');
     Route::post('/app/sair', [AreaFichaController::class, 'sair'])->name('sair');
-    Route::get('/app/relatorios', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
-    Route::get('/app/historico', [AreaFichaController::class, 'historico'])->name('conta.historico');
+    // O nome no menu segue a rota (Felipe, 13/12/2026): "Meus relatórios" em `/app/relatorios` e "Meus pedidos"
+    // em `/app/pedidos` (era "Histórico de pedidos" em `/app/historico`, que agora redireciona).
+    Route::get('/app/relatorios', [AreaFichaController::class, 'relatorios'])->name('conta.relatorios');
+    Route::get('/app/pedidos', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
     // Certidões avulsas da ONR pedidas de dentro da conta: a lista; o pedido é o `documento.pedir`, com a conta.
     Route::get('/app/certidoes', [AreaFichaController::class, 'documentos'])->name('conta.documentos');
     Route::get('/app/perfil', [AreaFichaController::class, 'perfil'])->name('conta.perfil');
     Route::post('/app/perfil', [AreaFichaController::class, 'salvarPerfil'])->name('conta.perfil.salvar');
-    Route::get('/app/admin/pedidos', [AreaFichaController::class, 'todosPedidos'])->name('conta.admin.pedidos');
+    Route::prefix('/app/admin')->name('admin.')->middleware(AdminFicha::class)->group(function () {
+        Route::get('/', [AdminFichaController::class, 'hoje'])->name('hoje');
+        Route::get('/pedidos', [AdminFichaController::class, 'pedidos'])->name('pedidos');
+        Route::get('/pedidos/{pedido}', [AdminFichaController::class, 'pedido'])->whereNumber('pedido')->name('pedido');
+        Route::get('/pedidos/{pedido}/pdf', [AdminFichaController::class, 'pdf'])->whereNumber('pedido')->name('pedido.pdf');
+        Route::post('/pedidos/{pedido}/{acao}', [AdminFichaController::class, 'agir'])
+            ->whereNumber('pedido')->whereIn('acao', ['reenviar', 'conferir', 'devolver', 'aviso', 'resolver', 'nota'])
+            ->middleware('throttle:20,1,ficha-admin-pedidos')->name('pedido.acao');
+        Route::get('/clientes', [AdminClientesFichaController::class, 'clientes'])->name('clientes');
+        Route::get('/clientes/{user}', [AdminClientesFichaController::class, 'cliente'])->whereNumber('user')->name('cliente');
+        Route::post('/clientes/{user}/{acao}', [AdminClientesFichaController::class, 'agir'])
+            ->whereNumber('user')->whereIn('acao', ['credito', 'senha', 'bloquear', 'desbloquear', 'nota'])
+            ->middleware('throttle:20,1,ficha-admin-clientes')->name('cliente.acao');
+        Route::get('/origem', [AdminNumerosFichaController::class, 'origem'])->name('origem');
+        Route::get('/dinheiro', [AdminNumerosFichaController::class, 'dinheiro'])->name('dinheiro');
+        Route::get('/fontes', [AdminNumerosFichaController::class, 'fontes'])->name('fontes');
+        Route::get('/sistema', [AdminNumerosFichaController::class, 'sistema'])->name('sistema');
+    });
 
     // Assinatura mensal (crédito + desconto). Também atrás de FICHA_COMPRA.
     $planos = implode('|', \App\Services\Ficha\AssinaturaFicha::PLANOS);
@@ -85,16 +123,24 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->group(function () {
     Route::post('/app/equipe/membros/{membro}/remover', [EquipeFichaController::class, 'remover'])->whereNumber('membro')->name('conta.equipe.membro.remover');
     Route::get('/convite/{token}', [EquipeFichaController::class, 'convite'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1,ficha-convite')->name('convite');
     Route::post('/convite/{token}', [EquipeFichaController::class, 'aceitar'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1,ficha-convite-aceitar')->name('convite.aceitar');
-    Route::get('/app', fn () => redirect()->route('ficha.conta.pedidos'))->name('app');
+    // Pares na área das telas do site que o logado usa: mesmo controller, menu da área (13/12/2026).
+    Route::get('/app/relatorios/{produto}/pedir', [CompraFichaController::class, 'formulario'])->where('produto', $vendaveis)->name('conta.pedir');
+    Route::get('/app/certidoes/{documento}/pedir', [CompraFichaController::class, 'formularioDocumento'])->where('documento', $documentos)->name('conta.documento.pedir');
+    Route::get('/app/planos', [PlanoFichaController::class, 'planos'])->name('conta.planos');
+    // O pedido aberto é desenhado dentro de Meus relatórios, então mora sob a rota dela (13/12/2026; era `/app/pedidos/{token}`).
+    Route::get('/app/relatorios/{token}', [CompraFichaController::class, 'pedido'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,ficha-pedido')->name('conta.pedido');
+    Route::get('/app/pedidos/{token}', fn (string $token) => redirect()->to(MarcaFicha::url('/app/relatorios/'.$token).(request()->getQueryString() !== null ? '?'.request()->getQueryString() : ''), 301))->where('token', '[A-Za-z0-9]{40}');
+    Route::get('/app/senha', [AreaFichaController::class, 'esqueci'])->name('conta.senha');
+    Route::get('/app', fn () => redirect()->route('ficha.conta.relatorios'))->name('app');
+    Route::get('/conta/admin/pedidos', fn () => redirect()->route('ficha.admin.pedidos', request()->query(), 301));
     foreach ([
-        '/app/pedidos' => 'pedidos',
-        '/conta' => 'pedidos',
-        '/conta/pedidos' => 'pedidos',
+        '/app/historico' => 'pedidos',
+        '/conta' => 'relatorios',
+        '/conta/pedidos' => 'relatorios',
         '/conta/documentos' => 'documentos',
         '/conta/perfil' => 'perfil',
         '/conta/plano' => 'plano',
         '/conta/equipe' => 'equipe',
-        '/conta/admin/pedidos' => 'admin.pedidos',
     ] as $antigo => $destino) {
         Route::get($antigo, fn () => redirect()->route('ficha.conta.'.$destino, request()->query(), 301));
     }

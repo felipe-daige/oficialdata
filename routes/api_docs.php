@@ -41,6 +41,10 @@ Route::domain(Marca::dominioApi())->group(function () {
     */
     Route::get('/docs/precos.pdf', [DocsController::class, 'precosPdf'])->name('api.docs.precos-pdf');
     Route::get('/guia', [DocsController::class, 'guia'])->name('api.docs.guia');
+    // Preços e desconto por volume (07/12/2026). Na raiz, como `/guia`: `/docs/{slug}` casaria o nome.
+    // 🔴 Não é `/precos`: o site tem `/precos` (planos) numa rota SEM domínio, registrada antes, que
+    // venceria aqui também e serviria a página dos planos no host da API.
+    Route::get('/precos-por-volume', [DocsController::class, 'precos'])->name('api.docs.precos');
 
     Route::get('/docs/{slug}', [DocsController::class, 'show'])
         ->where('slug', '[a-z0-9-]+')

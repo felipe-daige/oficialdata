@@ -70,7 +70,7 @@ class EspecificacaoMonitorRegistral extends EspecificacaoRiDigital implements Es
     public function descricao(): array
     {
         return [
-            'O cartório acompanha a matrícula por 30 dias. Se entrar um registro ou uma averbação (penhora, hipoteca, venda), '
+            'O cartório acompanha a matrícula por 30 dias corridos, incluindo fins de semana e feriados. Se entrar um registro ou uma averbação (penhora, hipoteca, venda), '
                 .'o monitoramento encerra e avisa que houve mudança. Serve para proteger uma negociação entre a proposta e a escritura.',
             'Três passos: `POST /v1/orcamento/monitor-registral` abre a cotação no cartório, sem cobrar; '
                 .'`POST /v1/consultas/monitor-registral` com o `pedido` e a `versao` da cotação confirma e debita uma vez; '

@@ -66,7 +66,7 @@
                 @foreach([
                     'Dimensionar saldo e assinatura para o seu volume de consultas.',
                     'Saber se a fonte que você precisa está no catálogo, e quanto custa a chamada.',
-                    'Entender SPED, monitoramento processual, clearance e compliance na sua rotina.',
+                    'Entender investigação, monitoramento processual e compliance na sua rotina.',
                 ] as $motivo)
                     <li style="display: flex; gap: 12px; color: var(--od-ink); font-size: 16px; line-height: 1.6">
                         <span aria-hidden="true" style="flex-shrink: 0; color: var(--od-success); font-weight: 700">→</span>
@@ -80,7 +80,7 @@
             <a href="{{ route('signup') }}" class="od-button od-button--primary">Criar conta grátis</a>
             <a href="{{ $whatsAppUrl ?? config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener" class="od-button od-button--outline-dark">Falar no WhatsApp</a>
             <a href="{{ route('precos') }}" class="od-button od-button--outline-dark">Ver preços e catálogo</a>
-            <a href="{{ route('duvidas') }}" class="od-button od-button--outline-dark">Ler dúvidas frequentes</a>
+            <a href="{{ route('home') }}#duvidas" class="od-button od-button--outline-dark">Ler dúvidas frequentes</a>
         </div>
 
         <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--od-line)">

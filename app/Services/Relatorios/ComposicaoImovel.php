@@ -20,7 +20,36 @@ class ComposicaoImovel
      * `compra` = R2 "Posso comprar?"; `anunciar` = "Pronto para anunciar", a versão leve: o dono leva
      * só processos e não há donos anteriores (Felipe, 01/12/2026).
      */
-    public const MODOS = ['compra', 'anunciar'];
+    public const MODOS = ['compra', 'anunciar', 'escritura', 'vigia'];
+
+    /** Kit da escritura: documentos do imóvel (o ônus só quando o catálogo o libera). */
+    public const ESCRITURA_IMOVEL = ['registradores_certidao', 'registradores_certidao_onus'];
+
+    public const MATRICULA = 'registradores_matricula';
+
+    public const IPTU = 'cnd_imovel_municipal';
+
+    public const PROTESTOS_VIGIA = 'protestos';
+
+    /** Kit da escritura: o núcleo do vendedor além da certidão cível do TJ da UF. */
+    public const ESCRITURA_VENDEDOR = ['certidao_trf', 'cndt', 'protestos'];
+
+    public const ESCRITURA_VENDEDOR_PJ = 'cnd_federal';
+
+    /** O que o kit pede de cada vendedor, além do CPF: é o que a cível do TJ pode exigir para acender a UF. */
+    public const DADOS_VENDEDOR_KIT = ['nome', 'birthdate'];
+
+    /** O que o mapa do kit mostra por estado, na ordem da pasta. Texto lido pelo cliente. */
+    public const ROTULOS_ESCRITURA = [
+        'inteiro_teor' => 'Certidão de inteiro teor da matrícula',
+        'onus' => 'Certidão de ônus',
+        'tj' => 'Certidão cível do Tribunal de Justiça',
+        'trf' => 'Certidão da Justiça Federal',
+        'cndt' => 'Certidão trabalhista (CNDT)',
+        'protestos' => 'Consulta nacional de protestos',
+        'iptu' => 'Certidão de IPTU, nas cidades atendidas',
+        'pj' => 'Vendedor empresa',
+    ];
 
     public function __construct(private ComposicaoEssencial $essencial, private CatalogoFontesAvulsas $catalogo) {}
 
@@ -32,6 +61,12 @@ class ComposicaoImovel
      */
     public function pessoa(string $modo, string $tipoPessoa, string $ufImovel, ?string $ufDomicilio = null): array
     {
+        if ($modo === 'escritura') {
+            return $this->vendedorEscritura($tipoPessoa, $ufImovel, $ufDomicilio);
+        }
+        if ($modo === 'vigia') {
+            return $this->vendedorVigia($tipoPessoa, $ufImovel);
+        }
         if ($modo !== 'anunciar') {
             return $this->vendedor($tipoPessoa, $ufImovel, $ufDomicilio);
         }
@@ -67,8 +102,169 @@ class ComposicaoImovel
     }
 
     /**
-     * Dono anterior: só processos (TJ da UF do imóvel + TRF) e protesto resumido. O objetivo é
-     * achar ação que já existia na data da transmissão.
+     * Kit da escritura, vendedor: certidões (não busca de processos) que o tabelião pede. UF do imóvel:
+     * cível do TJ, Justiça Federal, CNDT e protestos (+ CND Federal se PJ). UF do domicílio, quando
+     * diferente e acesa no mapa: a cível do TJ de lá, sem custo extra.
+     *
+     * @return array<string, list<string>> UF => fontes
+     */
+    public function vendedorEscritura(string $tipoPessoa, string $ufImovel, ?string $ufDomicilio = null): array
+    {
+        $ufImovel = strtoupper($ufImovel);
+        $mapa = [$ufImovel => array_values(array_unique(array_merge(
+            $this->civelEscritura($ufImovel, $tipoPessoa),
+            $this->filtrar($this->nucleoVendedor($tipoPessoa), $tipoPessoa),
+        )))];
+        $ufDom = $ufDomicilio !== null ? strtoupper(trim($ufDomicilio)) : '';
+        if ($ufDom !== '' && $ufDom !== $ufImovel && in_array($ufDom, ComposicaoEssencial::UFS, true) && $this->escrituraAcesa($ufDom, $tipoPessoa)) {
+            $mapa[$ufDom] = $this->civelEscritura($ufDom, $tipoPessoa);
+        }
+
+        return array_filter($mapa);
+    }
+
+    /**
+     * Vigia até a escritura, vendedor: só o que pode mudar entre o sinal e a escritura e alcançar o imóvel.
+     * Processos por documento no TJ da UF do imóvel e na Justiça Federal da região, mais protestos.
+     * Roda na base e em toda rodada semanal: cada fonte a mais multiplica o custo pelas rodadas.
+     *
+     * @return array<string, list<string>> UF => fontes
+     */
+    public function vendedorVigia(string $tipoPessoa, string $ufImovel): array
+    {
+        $uf = strtoupper($ufImovel);
+
+        return array_filter([$uf => $this->filtrar(array_merge(
+            $this->essencial->processosDaUf($uf, $tipoPessoa),
+            $this->essencial->processosFederais($uf, $tipoPessoa),
+            [self::PROTESTOS_VIGIA],
+        ), $tipoPessoa)]);
+    }
+
+    /** O vigia sai nesta UF? Matrícula, ao menos um processo do TJ por documento e protestos. */
+    public function vigiaAcesa(string $uf): bool
+    {
+        $uf = strtoupper($uf);
+
+        return $this->filtrar([self::MATRICULA], 'PJ', aceitarQualquerTipo: true) !== []
+            && $this->filtrar($this->essencial->processosDaUf($uf, 'PF'), 'PF') !== []
+            && $this->filtrar([self::PROTESTOS_VIGIA], 'PF') !== [];
+    }
+
+    /** @return array<string, array{acesa: bool}> */
+    public function mapaVigia(): array
+    {
+        $saida = [];
+        foreach (ComposicaoEssencial::UFS as $uf) {
+            $saida[$uf] = ['acesa' => $this->vigiaAcesa($uf)];
+        }
+
+        return $saida;
+    }
+
+    /** @return list<string> documentos do imóvel no kit, já cortados pelo catálogo */
+    public function imovelEscritura(): array
+    {
+        $fontes = $this->filtrar(self::ESCRITURA_IMOVEL, 'PJ', aceitarQualquerTipo: true);
+
+        // O ônus só entra com a chave ligada (`relatorios.imovel.escritura.onus`).
+        return config('relatorios.imovel.escritura.onus') ? $fontes : array_values(array_diff($fontes, ['registradores_certidao_onus']));
+    }
+
+    /**
+     * O kit sai completo nesta UF? Inteiro teor, ao menos uma cível do TJ, Justiça Federal, CNDT e
+     * protestos (+ CND Federal para vendedor PJ). É o que acende o estado no mapa.
+     */
+    public function escrituraAcesa(string $uf, string $tipoPessoa = 'PF'): bool
+    {
+        $uf = strtoupper($uf);
+        if (! in_array('registradores_certidao', $this->imovelEscritura(), true)
+            || $this->civelEscritura($uf, $tipoPessoa) === []) {
+            return false;
+        }
+        $exigidas = $this->nucleoVendedor($tipoPessoa);
+
+        return count($this->filtrar($exigidas, $tipoPessoa)) === count($exigidas);
+    }
+
+    /**
+     * O mapa do kit: por UF, se acende e o que vem ou não vem agora. Lido da mesma composição que
+     * orça e executa, então o mapa nunca promete documento que o pedido não roda.
+     *
+     * @return array<string, array{acesa: bool, vem: list<string>, nao_vem_agora: list<string>}>
+     */
+    public function mapaEscritura(): array
+    {
+        $imovel = $this->imovelEscritura();
+        $federais = $this->filtrar(self::ESCRITURA_VENDEDOR, 'PF');
+        $ufsIptu = [];
+        if ($this->filtrar([self::IPTU], 'PJ', aceitarQualquerTipo: true) !== []) {
+            foreach (\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura() as $opcao) {
+                $ufsIptu[] = strtoupper((string) config('consultas.cnd_imovel_municipal.municipios.'.($opcao['valor'] ?? '').'.uf', ''));
+            }
+        }
+        $saida = [];
+        foreach (ComposicaoEssencial::UFS as $uf) {
+            $tem = [
+                'inteiro_teor' => in_array('registradores_certidao', $imovel, true),
+                'onus' => in_array('registradores_certidao_onus', $imovel, true),
+                'tj' => $this->civelEscritura($uf, 'PF') !== [],
+                'trf' => in_array('certidao_trf', $federais, true),
+                'cndt' => in_array('cndt', $federais, true),
+                'protestos' => in_array('protestos', $federais, true),
+                'iptu' => in_array($uf, $ufsIptu, true),
+                'pj' => $this->escrituraAcesa($uf, 'PJ'),
+            ];
+            $saida[$uf] = [
+                'acesa' => $this->escrituraAcesa($uf, 'PF'),
+                'vem' => array_values(array_intersect_key(self::ROTULOS_ESCRITURA, array_filter($tem))),
+                'nao_vem_agora' => array_values(array_intersect_key(self::ROTULOS_ESCRITURA, array_filter($tem, fn (bool $v) => ! $v))),
+            ];
+        }
+
+        return $saida;
+    }
+
+    /** @return list<string> */
+    /**
+     * Certidões cíveis do TJ da UF que saem com o que o kit pede do vendedor (nome, CPF e nascimento).
+     * A do TJSP, por exemplo, exige gênero e RG ou CIN: sem esses campos no pedido a origem recusa, e
+     * a recusa é cobrada. Fica fora, e o estado só acende quando o formulário pedir esses dados.
+     *
+     * @return list<string>
+     */
+    private function civelEscritura(string $uf, string $tipoPessoa): array
+    {
+        $civel = $this->essencial->certidoesTj($uf, $tipoPessoa)['civel'] ?? [];
+        if ($tipoPessoa !== 'PF') {
+            return $civel;
+        }
+
+        return array_values(array_filter($civel, fn (string $chave) => self::saiComNomeENascimento($chave)));
+    }
+
+    /**
+     * A fonte emite para CPF só com o nome e a data de nascimento (`DADOS_VENDEDOR_KIT`)? É o que a Ficha
+     * pergunta da pessoa: o kit e as consultas avulsas de pessoa (`DocumentosPessoaApi`) só pedem a fonte assim.
+     */
+    public static function saiComNomeENascimento(string $chave): bool
+    {
+        $exigidos = array_merge((array) config("advocacia.requisitos_alvo.{$chave}", []), (array) config("advocacia.requisitos_pf.{$chave}", []));
+        $grupos = (array) config("advocacia.requisitos_pf_alternativos.{$chave}", []);
+
+        return array_diff($exigidos, self::DADOS_VENDEDOR_KIT) === []
+            && ($grupos === [] || collect($grupos)->contains(fn ($g) => array_diff((array) $g, self::DADOS_VENDEDOR_KIT) === []));
+    }
+
+    private function nucleoVendedor(string $tipoPessoa): array
+    {
+        return array_merge(self::ESCRITURA_VENDEDOR, $tipoPessoa === 'PJ' ? [self::ESCRITURA_VENDEDOR_PJ] : []);
+    }
+
+    /**
+     * Dono anterior: só processos (TJ da UF do imóvel + TRF) e protestos com datas. O objetivo é
+     * achar ação que já existia na data da transmissão. O resumo (sem datas) saiu em 13/12/2026
+     * (Felipe): a Sollos o desligou em 11/11 e a referência de preço já paga a consulta com datas.
      *
      * @return list<string>
      */
@@ -77,7 +273,7 @@ class ComposicaoImovel
         return $this->filtrar(array_merge(
             $this->essencial->processosDaUf($ufImovel, $tipoPessoa),
             $this->essencial->processosFederais($ufImovel, $tipoPessoa),
-            ['protestos_resumo'],
+            ['protestos'],
         ), $tipoPessoa);
     }
 
@@ -107,7 +303,7 @@ class ComposicaoImovel
             return [];
         }
 
-        return $this->filtrar(['cnd_imovel_municipal'], 'PJ', aceitarQualquerTipo: true);
+        return $this->filtrar([self::IPTU], 'PJ', aceitarQualquerTipo: true);
     }
 
     public static function ehSaoPauloCapital(?string $municipio): bool
@@ -172,7 +368,8 @@ class ComposicaoImovel
         foreach ($vendedores as $v) {
             $todas = array_merge($todas, ...array_values($this->pessoa($modo, $v['tipo_pessoa'], $ufImovel, $v['uf'] ?? null) ?: [[]]));
         }
-        $max = $modo === 'anunciar' ? 0 : (int) config('relatorios.imovel.donos_anteriores_max', 2);
+        // Pronto para anunciar e Kit da escritura não consultam donos anteriores.
+        $max = in_array($modo, ['anunciar', 'escritura'], true) ? 0 : (int) config('relatorios.imovel.donos_anteriores_max', 2);
         for ($i = 0; $i < $max; $i++) {
             $todas = array_merge($todas, $this->donoAnterior('PF', $ufImovel));
         }

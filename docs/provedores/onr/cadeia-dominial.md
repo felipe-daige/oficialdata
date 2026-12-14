@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-30
+atualizado: 2026-12-10
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, certidao, cadeia-dominial, api, desenho]
 ---
@@ -234,7 +234,7 @@ declara), não as 4 h do inteiro teor.
   jobs `AndarCadeiaDominialJob`/`QuitarCadeiaDominialJob`, `onr:conferir-orcamentos` (15 min), API beta
   `certidao-cadeia-dominial` (orçamento, pedido, `/aprovar`, `/cancelar`), tela `/app/consultas/cadeia-dominial`
   e card com selo Beta. Gate Laravel: `CONSULTAS_REGISTRADORES_CADEIA_DOMINIAL_HABILITADO`.
-  Ajustes ao desenho: créditos ONR curtos devolvem; outro `NAO_PRONTO` (sessão, listagem) reagenda a cada
+  Ajustes ao desenho: créditos ONR curtos devolvem (desde 10/12/2026 esperam a recarga até o prazo, ver Log); outro `NAO_PRONTO` (sessão, listagem) reagenda a cada
   15 min até `vence_em`; timeout HTTP, exceção ou job morto na quitação = conferência humana; orçamento da
   API não chama robô (disponibilidade se prova no pedido R$ 0). 🔴 A tela depois de `btnConcluir` segue
   NÃO medida: o primeiro pagamento real provavelmente cai em conferência humana (`hFormaPagtoEscolhida=False`).
@@ -268,3 +268,21 @@ declara), não as 4 h do inteiro teor.
 - 30/11/2026 — O PDF da cadeia passa pela cópia sem o requerente na tela e na API (`DocumentoSemRequerente`), como a
   matrícula e o inteiro teor (decisão do Felipe: sempre tirar). Mesmos limites de lá: remove só a linha textual
   `SOLICITADO POR:`; sem ela os bytes saem intactos e a assinatura vale. Não há PDF real de cadeia para medir.
+- 10/12/2026 — Primeiro pedido real: #181 (Luan, conta 166, tela, 06/12; 1º RI de Limeira/SP, matrícula 12433,
+  protocolo `P26120219149D`). Quatro defeitos achados antes do orçamento, corrigidos no mesmo PR:
+  (1) **carrinho cego**: a listagem `lstPedidos.aspx` reabre com o último filtro da sessão (o inteiro teor filtra
+  pelo próprio protocolo) e é paginada; desde 08/12 03:45 cada leitura deu "0 linhas" (126 vezes, só no log).
+  `abrirCarrinho` agora filtra pelo protocolo (`filtrarPorNumero`, exportado de `listagem.js`) e confere o campo
+  `txtNumero` antes de ler; filtro que não pega é `LAYOUT_DESCONHECIDO`. Leitura sem o pedido 4 vezes seguidas
+  avisa o admin (`AVISO_CARRINHO_DESCONHECIDO`). (2) **lote em erro**: o lote nascia `processando` e a expiração
+  de 20 min o fechava como `erro` (`lote_expirado`); agora nasce `concluido`, como o do monitor registral, e o
+  estado é do pedido. (3) **invisível na trilha do admin**: sem `_fontes_meta`, a cadeia não tinha linha em
+  `/app/admin/consultas`; agora tem, com status `em_orcamento`/`cancelado`, rótulo do pedido no cabeçalho e o
+  detalhe (protocolo, orçamento, prazo, aprovação, pagamento) em `TrilhaCadeiaDominial`. (4) **aviso ao cliente**
+  separava a taxa do emolumento; agora dá só o total, "já com o emolumento do cartório" (regra de 08/12).
+  Mudanças de regra: créditos ONR curtos na quitação **não devolvem mais na hora**: o pedido espera a recarga até
+  `vence_em` (fila, não recusa), com um alerta URGENTE ao admin; orçamento lido com atraso ganha ao menos 24 h
+  para aprovar, nunca além de 3 dias do orçamento menos 2 h (`OrcamentoCadeiaDominial::vencimento`).
+  🔴 Segue valendo: a tela depois de `btnConcluir` nunca foi medida; o 1º pagamento real deve cair em
+  conferência humana. Robô na imagem só depois do merge e da release nova do `rpa-onr`.
+

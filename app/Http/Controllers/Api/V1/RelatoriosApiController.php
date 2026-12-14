@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\RelatorioPedido;
 use App\Services\Api\RelatoriosApi;
+use App\Services\Api\SaudeRelatoriosApi;
 use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
 use App\Services\Relatorios\ComposicaoBens;
 use App\Services\Relatorios\ComposicaoEssencial;
+use App\Services\Relatorios\ComposicaoImovel;
 use App\Services\Relatorios\ExecutarFiadorLocacao;
 use App\Support\Api\EscoposApi;
 use App\Support\Api\RespostaApi;
@@ -92,13 +94,36 @@ class RelatoriosApiController extends Controller
         return Storage::disk('local')->response($p->arquivo_path, "relatorio-{$p->id}.pdf", ['Content-Type' => 'application/pdf']);
     }
 
-    /** O que o parceiro precisa para montar o formulário dele: cidades com IPTU e preço por estado. */
-    public function opcoes(Request $request, ComposicaoBens $bens): JsonResponse
+    /**
+     * O que o parceiro precisa para montar o formulário dele: cidades com IPTU, preço por estado, o
+     * mapa do kit da escritura (por UF: acesa, o que vem e o que não vem agora) e o das consultas de pessoa.
+     */
+    public function opcoes(Request $request, ComposicaoBens $bens, ComposicaoImovel $imovel, \App\Services\Api\DocumentosPessoaApi $pessoa): JsonResponse
     {
         return $this->porta($request) ?? RespostaApi::sucessoSemCobranca([[
             'cidades_iptu' => CndImovelMunicipalFonte::opcoesPrefeitura(),
             'precos_por_uf' => $bens->precosPorUf($this->conta()->owner),
+            'escritura_ufs' => $imovel->mapaEscritura(),
+            'vigia_ufs' => $imovel->mapaVigia(),
+            // Consultas avulsas de pessoa: preço por estado e tipo (PF/PJ); null onde não vende. Se o mapa falhar, sai vazio
+            // (a Ficha mostra "em breve"): as opções de IPTU, kit e vigia não podem cair junto.
+            'consultas_pessoa' => rescue(fn () => $pessoa->mapa(), [], report: true),
+            'consultas_pessoa_tribunais' => rescue(fn () => $pessoa->tribunaisNacional(), [], report: true),
         ]], $request);
+    }
+
+    public function saude(Request $request, SaudeRelatoriosApi $saude): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+
+        $dados = $saude->ler();
+        // Snapshot único com data como objeto, conforme o contrato da rota de saúde.
+        $envelope = RespostaApi::envelope(200, 'OK', [$dados], request: $request);
+        $envelope['data'] = $dados;
+
+        return RespostaApi::json(200, $envelope, $request, ['Cache-Control' => 'private, no-store']);
     }
 
     /** @return array<string, mixed> */
@@ -121,6 +146,8 @@ class RelatoriosApiController extends Controller
                 && data_get($p->composicao, 'fiador.reconciliado_em') === null,
             'fiador_documento_tardio' => data_get($p->composicao, 'fiador.reconciliacao') === 'documento_entregue',
             'documento_url' => $p->pronto() ? "/v1/relatorios/{$p->id}/documento" : null,
+            // Vigia até a escritura: a agenda e os avisos em todo status (o vigia fica `vigiando` por semanas).
+            'vigia' => data_get($p->composicao, 'opcoes.modo') === 'vigia' ? self::vigia($p) : null,
             'documento_expira_em' => data_get($p->composicao, 'retencao.expira_em'),
             // O que o PDF concluiu, para o parceiro mostrar sem abrir o PDF. Os motivos podem citar
             // pelo nome as pessoas que o próprio parceiro informou.
@@ -137,8 +164,30 @@ class RelatoriosApiController extends Controller
                 'garantia' => $p->tipo === 'inquilino' ? data_get($p->achados, 'garantia') : null,
                 'termometro' => data_get($p->achados, 'termometro'),
                 'iptu_negativa' => data_get($p->achados, 'iptu_negativa'),
+                // Kit da escritura: o checklist da capa. O caminho do arquivo no disco nunca sai daqui.
+                'documentos' => data_get($p->composicao, 'opcoes.modo') === 'escritura'
+                    ? array_values(array_map(fn ($d) => array_diff_key((array) $d, ['path' => true]), (array) data_get($p->achados, 'documentos', []))) : null,
                 'paginas' => $p->paginas,
             ], fn ($v) => $v !== null) : null,
+        ];
+    }
+
+    /** O vigia sem a base nem os vistos (que guardam número de processo por vendedor): só agenda, rodadas e avisos. */
+    private static function vigia(RelatorioPedido $p): array
+    {
+        $v = (array) data_get($p->composicao, 'vigia', []);
+
+        return [
+            'escritura_em' => $v['escritura_em'] ?? data_get($p->composicao, 'opcoes.escritura_em'),
+            'vespera_em' => $v['vespera_em'] ?? null,
+            'proxima_rodada' => $v['proxima_rodada'] ?? null,
+            'matricula_vespera' => (bool) data_get($p->composicao, 'opcoes.matricula_vespera', false),
+            'matricula_vespera_situacao' => data_get($v, 'matricula.situacao'),
+            'encerrado_em' => $v['encerrado_em'] ?? null,
+            'rodadas' => array_map(fn (array $r) => ['data' => $r['data'] ?? null, 'situacao' => $r['situacao'] ?? null,
+                'nao_conferidas' => array_values((array) ($r['nao_conferidas'] ?? []))], array_values((array) ($v['rodadas'] ?? []))),
+            'alertas' => array_map(fn (array $a) => ['id' => $a['id'] ?? null, 'tipo' => $a['tipo'] ?? null, 'vendedor' => $a['vendedor'] ?? null,
+                'texto' => $a['texto'] ?? null, 'data' => $a['data'] ?? null], array_values((array) ($v['alertas'] ?? []))),
         ];
     }
 
@@ -207,7 +256,7 @@ class RelatoriosApiController extends Controller
             'ufs' => ['required', 'array', 'min:1', 'max:27'],
             'ufs.*' => ['required', Rule::in(ComposicaoEssencial::UFS)],
         ] : [
-            'modo' => ['required', Rule::in(['compra', 'anunciar'])],
+            'modo' => ['required', Rule::in(ComposicaoImovel::MODOS)],
             'imovel.matricula' => ['required', 'string', 'max:30'],
             'imovel.cartorio' => ['required', 'string', 'max:10'],
             'imovel.municipio' => ['required', 'string', 'max:100'],
@@ -216,8 +265,14 @@ class RelatoriosApiController extends Controller
             'vendedores.*.documento' => ['required', 'string', 'max:20'],
             'vendedores.*.nome' => ['required', 'string', 'min:3', 'max:200'],
             'vendedores.*.nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+            // Kit da escritura: UF do domicílio, quando difere da do imóvel (certidão cível do TJ de lá).
+            'vendedores.*.uf' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
             'iptu_prefeitura' => ['nullable', 'string', 'max:60'],
             'iptu_inscricao' => ['nullable', 'string', 'max:40'],
+            // Vigia até a escritura: a data (AAAA-MM-DD, janela conferida no domínio) e o celular do aviso.
+            'escritura_em' => ['required_if:modo,vigia', 'nullable', 'date_format:Y-m-d'],
+            'aviso' => ['nullable', 'array'],
+            'aviso.telefone' => ['nullable', 'string', 'max:20'],
         ]));
     }
 }

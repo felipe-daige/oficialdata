@@ -101,7 +101,7 @@ class LeituraMatriculaService
      *
      * @throws HttpException 403 (resultado de outra conta / gate) · 404 (sem documento) · 402 (sem saldo)
      */
-    public function pedir(User $ator, ?int $resultadoId, string $origem = 'resultado', ?string $arquivoPath = null): MatriculaLeitura
+    public function pedir(User $ator, ?int $resultadoId, string $origem = 'resultado', ?string $arquivoPath = null, bool $relatorioViaApi = false): MatriculaLeitura
     {
         abort_unless(in_array($origem, MatriculaLeitura::ORIGENS, true), 422);
         // O relatório (R2) chama por dentro, já pago; o gate de produto é do botão avulso. A API
@@ -185,7 +185,7 @@ class LeituraMatriculaService
 
         if ($origem === 'relatorio') {
             // O R2 espera o resultado dentro do próprio job.
-            $this->processar($leitura);
+            $this->processar($leitura, $relatorioViaApi);
 
             return $leitura->refresh();
         }
@@ -196,7 +196,7 @@ class LeituraMatriculaService
     }
 
     /** Executa a leitura (no job, ou direto para o R2) e estorna o que não entregou. */
-    public function processar(MatriculaLeitura $leitura): void
+    public function processar(MatriculaLeitura $leitura, bool $relatorioViaApi = false): void
     {
         $linha = DB::transaction(function () use ($leitura) {
             $linha = MatriculaLeitura::whereKey($leitura->id)->lockForUpdate()->first();
@@ -213,7 +213,12 @@ class LeituraMatriculaService
         }
 
         try {
-            $saida = $this->leitor->paraConta((int) $linha->account_id, $linha->origem === 'relatorio' ? 'relatorio_imovel' : 'leitura_matricula')
+            $origemCusto = match ($linha->origem) {
+                'relatorio' => $relatorioViaApi ? 'relatorio_imovel_api' : 'relatorio_imovel',
+                'api' => 'leitura_matricula_api',
+                default => 'leitura_matricula',
+            };
+            $saida = $this->leitor->paraConta((int) $linha->account_id, $origemCusto)
                 ->ler($linha->arquivo_path);
         } catch (\Throwable $e) {
             report($e);

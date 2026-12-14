@@ -1,8 +1,9 @@
 /** Entrega SC em manutenção. Nunca cria captcha/emissão; só recupera intenção previamente vinculada. */
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { cnpjValidoSc } from './medicao.mjs';
 export function conferirIntencaoSc(c) {
- if (c?.documento !== '63112970000107' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[45][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(c.pedido_id ?? '')
+ if (!cnpjValidoSc(c?.documento) || !/^[a-f0-9]{8}-[a-f0-9]{4}-[45][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(c.pedido_id ?? '')
   || !/^[1-9]\d{0,15}$/.test(String(c.responsavel_id ?? '')) || Object.keys(c).some(k => !['documento', 'pedido_id', 'responsavel_id'].includes(k))) throw Error('INTENCAO_SC_INVALIDA');
  return { documento: c.documento, pedido_id: c.pedido_id.toLowerCase(), responsavel_id: String(c.responsavel_id) };
 }

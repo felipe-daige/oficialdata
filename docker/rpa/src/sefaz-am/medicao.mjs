@@ -6,7 +6,8 @@ const ORIGEM = new URL(ENTRADA_AM).origin;
 
 export function planoAm(documento, completa = false) {
   const doc = String(documento ?? '').replace(/[.\/-]/g, '');
-  if (!['63112970000107', '44230464000160'].includes(doc) || typeof completa !== 'boolean') throw Error('ALVO_AM_NAO_AUTORIZADO');
+  // Qualquer CNPJ desde 08/12/2026; antes, só os dois do piloto.
+  if (!/^\d{14}$/.test(doc) || /^(\d)\1{13}$/.test(doc) || typeof completa !== 'boolean') throw Error('ALVO_AM_INVALIDO');
   return { documento: doc, completa, uf: 'AM', maximo_posts: 1, maximo_acionamentos_captcha: 1, solver_pago: false, gate_aberto: false };
 }
 export function conferirPedidoAm(corpo, plano) {

@@ -4,7 +4,6 @@
     $secao = $pe['secao'];
     $isCpf = (bool) ($perfil['is_cpf'] ?? false);
     $abas = ['resumo' => ['Visão geral', 'grafico'], 'cadastro' => ['Dados cadastrais', 'empresa'], 'consultas' => ['Consultas', 'documento']];
-    if (!empty($perfil['fiscal']) || ($perfil['total_notas'] ?? 0) > 0) $abas['fiscal'] = ['Movimentação fiscal', 'grafico'];
     $abas['historico'] = ['Histórico', 'relogio'];
 @endphp
 <link rel="stylesheet" href="{{ asset('css/perfil-executivo.css') }}?v={{ filemtime(public_path('css/perfil-executivo.css')) }}">

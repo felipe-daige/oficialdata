@@ -95,7 +95,7 @@ class EnforceAccountAccess
      * redirect do servidor (`resposta.redirected`, mesmo caminho dos 301 de /app/clearance e
      * /app/consulta/painel). Excluir AJAX aqui deixava o beco de pé justamente no clique — só
      * a URL digitada à mão escapava. A subrota de dados tem OUTRO nome de rota
-     * (`app.dashboard.dados`), então continua 403 sem depender disto.
+     * (`app.dashboard.busca`), então continua 403 sem depender disto.
      */
     private function isEntryPoint(Request $request, string $name): bool
     {

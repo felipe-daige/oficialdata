@@ -30,7 +30,9 @@ function assinanteComCotaSemSaldo(int $consultasInclusas): array
 {
     $user = usuarioNoPlano('essencial');
     $plano = $user->subscription->plan;
+    // Cota diária (08/12/2026): a cota do teste é a do DIA; a mensal acompanha para o zero valer.
     $plano->update(['capabilities' => array_merge((array) $plano->capabilities, [
+        'consultas_inclusas_dia' => $consultasInclusas,
         'consultas_inclusas_mes' => $consultasInclusas,
     ])]);
     Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta '.$user->id]);

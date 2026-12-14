@@ -1,13 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-12-07
+atualizado: 2026-12-14
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
 
 # Relatórios pela API
 
-Os relatórios prontos (R2 "Posso comprar?", R2 "Pronto para anunciar" e R3 "Busca de bens") para
+Os relatórios prontos (R2 "Posso comprar?", R2 "Pronto para anunciar", Kit da escritura e R3 "Busca de bens") para
 parceiro. Nasceu para a Ficha do Imóvel, que passa a ter banco e servidor próprios e só fala com a
 OficialData por aqui. Código: `RelatoriosApiController`, `RelatoriosApi`, `config/api.php` (`relatorios`).
 
@@ -20,20 +20,22 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
   Ficha do Imóvel). O cartório sai do caixa da OficialData no ONR.
 - `API_RELATORIOS_ISENTAS_TETO_DIA` (padrão 500): reais de cartório por dia de São Paulo, por conta
   isenta. Sem débito não há saldo que limite um token vazado; este é o limite. Pedido que falhou conta.
-- `API_RELATORIOS_MARCA_FICHA`: contas que podem pedir o PDF com `marca: ficha`.
+- `API_RELATORIOS_MARCA_FICHA`: contas que podem pedir PDFs de relatórios e consultas avulsas de pessoa com `marca: ficha`.
 
 ## Rotas
 
 | Rota | O que faz | Cobra |
 |---|---|---|
-| `GET /v1/relatorios/opcoes` | cidades com IPTU e preço por estado da busca de bens | não |
+| `GET /v1/relatorios/saude` | Saúde das fontes dos relatórios e documentos do parceiro | não |
+| `GET /v1/relatorios/opcoes` | cidades com IPTU, preço por estado da busca de bens e `escritura_ufs` (mapa do kit da escritura) | não |
 | `POST /v1/orcamento/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | `nosso`, `emolumento`, `total`, `desconto_sobre`, `piso`, `liberado`, `motivo` | não |
 | `POST /v1/relatorios/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | abre o relatório, `202` com o protocolo | sim, menos a conta isenta |
-| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `devolvido_cartorio`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
+| `GET /v1/relatorios/{protocolo}` | status, etapa, motivo, `devolvido`, `devolvido_cartorio`, `em_conferencia`, `documento_url` e, pronto, `resultado` (`semaforo`, `gatilhos[]{cor,texto}`, `termometro{faixa,contagens}`, `iptu_negativa`, `paginas`; no kit da escritura, `documentos[]` sem `semaforo`; no inquilino também `rotulo`, `fiador{cor,rotulo,gatilhos[]}` e `garantia`); no inquilino, `fiador_em_conferencia` (a matrícula do fiador ficou em conferência no cartório e o PDF saiu sem ela) e `fiador_documento_tardio` (ela chegou depois, e fica no pedido) | não |
 | `GET /v1/relatorios/{protocolo}/documento` | o PDF arquivado | não |
 
-Imóvel: `modo` (`compra` ou `anunciar`), `imovel{matricula,cartorio,municipio,uf}`,
-`vendedores[]{documento,nome,nascimento?}`, `iptu_prefeitura?`, `iptu_inscricao?`.
+Imóvel: `modo` (`compra`, `anunciar` ou `escritura`), `imovel{matricula,cartorio,municipio,uf}`,
+`vendedores[]{documento,nome,nascimento?,uf?}`, `iptu_prefeitura?`, `iptu_inscricao?`. `uf` do vendedor é o
+domicílio dele e só pesa no kit da escritura.
 Bens: `documento`, `nome`, `finalidade`, `ufs[]`.
 Inquilino (R4, "Posso alugar?"): `documento`, `nome?`, `uf`, `aluguel`, `aceite` (só no pedido), `finalidade?`
 (padrão `relatorios.inquilino.finalidade_padrao`) e `fiador?{documento,nome,nascimento?,imovel{matricula,cartorio,municipio,uf}}`.
@@ -46,6 +48,38 @@ O desconto do plano do parceiro vale só sobre `desconto_sobre` e nunca abaixo d
 
 Erros: `402` sem saldo, `403` conta fora da lista, `404` protocolo de outra conta ou sem PDF, `422`
 dado inválido, venda travada ou teto do dia.
+
+## Saúde das fontes
+
+`GET /v1/relatorios/saude` usa a mesma lista de contas e o mesmo Bearer `consultas:todas` dos relatórios.
+Retorna `401` sem token ou `403` para conta ou escopo sem acesso. A resposta tem `header.billable: false`,
+`header.price: 0.0`, `data_count: 1` e `data` como objeto, conforme este contrato. O snapshot tem cache interno
+de 60 segundos. A leitura usa configuração e registros locais, sem abrir lote, emitir documento, chamar origem ou robô.
+
+| Campo | Conteúdo |
+|---|---|
+| `data.gerado_em` | Data e hora da leitura em ISO 8601 UTC |
+| `data.produtos[]` | `chave`, `status`, `fora_para` (lista de `PF`/`PJ` para quem o produto não sai), lista de chaves `fontes`, subconjunto `essenciais` e `essenciais_por_pessoa` (`{PF: [...], PJ: [...]}`) |
+| `data.fontes[]` | `chave`, `nome`, `status`, `mensagem`, `desde` em UTC e `previsao` como data `AAAA-MM-DD`. Mensagem, detecção e previsão podem ser nulas. Inclui `ultimas_24h` e `tempo_mediano_s`. |
+
+A chave do produto é `relatorio-imovel:{modo}`, `relatorio-bens`, `relatorio-inquilino`, `documento:{doc}`
+ou `documento:certidao:{chave}` para certidões por tipo. `fontes` reúne as dependências da composição
+para PF, PJ e todas as UFs atendidas, incluindo candidatas de reserva e fontes temporariamente indisponíveis.
+O diagnóstico usa as chaves comerciais da OficialData.
+
+O status de cada fonte vem de `StatusIntegracoesService`, a mesma leitura de `/app/status`: `operacional`,
+`degradado`, `fora` ou `manutencao`. No produto, fonte essencial `fora` ou `manutencao` para PF e para PJ dá status `fora`; se ela só vale para um tipo (a CND federal do vendedor PJ no kit da escritura, o cadastro do CNPJ na busca de bens), o produto fica `degradado` e `fora_para` diz o tipo.
+Qualquer outra fonte fora do estado `operacional` degrada o produto. Fonte essencial já em `degradado`
+também degrada o produto. As dependências essenciais seguem as travas de emissão e devolução do pedido.
+A certidão cível exigida no Kit e a busca estadual do Vigia dependem da UF. Elas ficam na lista de fontes.
+Para CNPJ, a CND Federal é obrigatória no Kit e o cadastro na Receita é obrigatório na busca de bens. Para o inquilino, a composição inclui
+o fiador opcional e a lista de essenciais fica vazia.
+
+`ultimas_24h` traz `total`, `ok` e `falhas` de `fonte_chamadas`, com os mesmos critérios de
+`TemposFontesService`: exclui tentativas não aplicáveis, e `retry`, `fatal` e `excecao` contam como falha.
+`tempo_mediano_s` mede as chamadas respondidas nesse intervalo, em segundos. A mediana fica nula sem
+amostra respondida. Sem volume na janela as contagens são zero. Se a leitura das métricas passar de 200 ms,
+os dois campos chegam nulos e o status continua disponível.
 
 ## Regras que não podem cair
 
@@ -64,6 +98,63 @@ dado inválido, venda travada ou teto do dia.
   (a Ficha) pedem com fiador; as outras recebem `422` "O relatório com fiador ainda não está à venda.".
   O PDF do R4 com `marca` leva a marca e o número da Ficha, e o fiador em conferência fala do e-mail do
   pedido em vez de saldo.
+
+## Kit da escritura (07/12/2026)
+
+`modo=escritura` no relatório do imóvel: a pasta de documentos para levar ao tabelião, sem análise de
+risco. R$ 99 (`relatorios.imovel.precos.escritura`) + R$ 29 por vendedor extra (até 4) + o emolumento da
+certidão de inteiro teor, cotado pela `registradores_certidao`. O ônus fica fora mesmo liberado no catálogo
+enquanto `relatorios.imovel.escritura.onus` estiver `false`: falta devolver o emolumento do ônus por ato.
+Composição única em `ComposicaoImovel` (`vendedorEscritura`, `imovelEscritura`, `mapaEscritura`).
+
+- **`escritura_ufs`** em `opcoes`: por UF, `acesa`, `vem[]` e `nao_vem_agora[]` (rótulos prontos para a
+  tela). UF acesa é a que tem inteiro teor, a certidão cível do TJ, Justiça Federal, CNDT e protestos
+  disponíveis hoje; acende sozinha quando a cobertura chega. É de onde a Ficha desenha o mapa.
+  A cível do TJ só conta se sair com nome, CPF e nascimento do vendedor (`DADOS_VENDEDOR_KIT`): a do
+  TJSP exige gênero e RG ou CIN, e AL, RS, BA e GO pedem outros dados, então esses estados ficam
+  apagados até o pedido levar esses campos.
+- UF apagada: `422` "Ainda não emitimos o kit da escritura neste estado.". Vendedor CNPJ, enquanto a CND
+  federal não estiver disponível: `422` "Vendedor empresa ainda não entra no kit da escritura.".
+- Duplicata e caixa do ONR são as da certidão de inteiro teor (`motivoVendaBloqueada` da
+  `registradores_certidao`), no orçamento e no pedido.
+- Pronto: `resultado.documentos[]` com `chave`, `documento`, `orgao`, `pessoa`, `emissao`, `resultado`,
+  `emitida` e `orientacao` (onde pedir o que não saiu). O caminho do arquivo no disco nunca sai.
+  `emitida` só é verdadeiro com o PDF na pasta: certidão que respondeu mas cujo arquivo sumiu sai "Não
+  emitida" e o bloco dela é compensado (`composicao.sem_pdf`). Sem o inteiro teor na pasta (arquivo ou
+  cópia sem o requerente) não sai kit: o job tenta de novo e, na falha definitiva, devolve tudo.
+  A leitura da matrícula no kit não é cobrada, então leitura que falha não gera devolução.
+- Prazo: o inteiro teor leva horas úteis; enquanto está em emissão o kit espera, até 72 h
+  (`relatorios.imovel.escritura.timeout_documento_horas`). Depois, como no R2: cartório pago fica em
+  conferência (`em_conferencia`); recusa sem pagamento falha e devolve tudo.
+
+## Vigia até a escritura (08/12/2026)
+
+`modo=vigia` no relatório do imóvel: acompanha o vendedor até a data da escritura. R$ 49
+(`relatorios.imovel.precos.vigia`) + R$ 19 por vendedor extra (`vigia_vendedor_extra`, até 4) + a matrícula
+cotada duas vezes (início e véspera), só o cartório. Desenho: `ComposicaoImovel::vendedorVigia`,
+`AgendaVigia`, `VigiaImovel`, `MontarRelatorioVigia`.
+
+- Pedido: `escritura_em` (AAAA-MM-DD, obrigatório no vigia; de hoje + 3 a hoje + 60 dias em São Paulo,
+  senão `422` "A data da escritura precisa estar entre ...") e `aviso.telefone` opcional (WhatsApp do
+  número da OficialData; inválido vira nulo). UF apagada: `422` "Ainda não vigiamos imóveis neste estado.".
+  `vigia_ufs` em `opcoes`: por UF, `acesa` (matrícula, processos do TJ por documento e protestos).
+- Início: matrícula lida pela IA e a primeira consulta do vendedor (processos do TJ da UF do imóvel e da
+  Justiça Federal da região, protestos) viram a base; o pedido fica `status: vigiando`, etapa `vigia`.
+- Rodada semanal (`relatorios:vigiar`, de hora em hora): processo (número CNJ) ou protesto que não estava
+  em nenhuma consulta anterior vira aviso, com WhatsApp na hora quando há telefone. Fonte que não responde
+  sai em `nao_conferidas`, nunca como "nada novo", e a rodada repete no dia seguinte (até 2 vezes). Rodada
+  a menos de 3 dias da véspera é pulada.
+- Véspera (último dia útil antes da escritura, 7h de São Paulo): rodada final e matrícula de novo,
+  comparada pelos atos (ato novo vira aviso). O cartório recusa a mesma matrícula por 7 dias
+  (`consultas.registradores.janela_bloqueio_dias`): sem essa folga a matrícula da véspera não é pedida nem
+  cobrada. Bloqueada por outro pedido vigente, não entregue sem pagamento, ou mais barata no dia: o
+  emolumento (ou a diferença) volta, com motivo `cartorio_reembolso_vigia_*` (sai em `devolvido_cartorio`).
+- `GET /v1/relatorios/{protocolo}` traz `vigia` em todo status: `escritura_em`, `vespera_em`,
+  `proxima_rodada`, `matricula_vespera`, `matricula_vespera_situacao`, `encerrado_em`,
+  `rodadas[]{data, situacao, nao_conferidas}` e `alertas[]{id, tipo, vendedor, texto, data}`, sem CPF/CNPJ.
+  Pronto: o PDF final (linha do tempo, avisos, matrícula juntada sem o requerente).
+- Suporte: `php artisan relatorios:vigia {pedido} --cancelar` (antes da véspera: devolve a matrícula da
+  véspera e entrega o PDF do que houve) e `--escritura=AAAA-MM-DD` (até 60 dias do início).
 
 ## Documentos do ONR (03/12/2026)
 
@@ -162,8 +253,131 @@ do rol da cidade, até 30).
 - 🔴 **A resposta dos cartórios ainda não é lida pelo sistema** (nem na tela da OficialData): o pedido protocolado
   fica `processando`. Felipe, 04/12/2026: vende-se já e a entrega se decide no primeiro pedido real.
 
+### e-Protocolo (09/12/2026)
+
+O título em PDF sobe antes em `POST /v1/anexos` (o mesmo da API pública; o token `consultas:todas` do parceiro serve) e
+volta o código `anexo`. A prenotação é cotada no robô como as certidões por tipo.
+
+| Rota | O que faz | Cobra |
+|---|---|---|
+| `POST /v1/orcamento/documento/protocolo-eletronico` | abre a cotação, `202` com `cotacao` | não |
+| `GET /v1/orcamento/certidao/cotacoes/{id}` | a mesma leitura da F2 (prenotação no `emolumento`) | não |
+| `POST /v1/documentos/protocolo-eletronico` | confirma: `referencia`, `emolumento_max`, `cotacao` opcional | não (conta isenta) |
+
+Corpo: `uf` (`EProtocolo::UFS`), `municipio`, `cartorio`, `servico` (`1` registro, `2` exame e cálculo), `tipo_documento`,
+`data_titulo` (dd/mm/aaaa), `livro` e `folhas` opcionais, `titulo` (o código do anexo), `outorgantes[]` e `outorgados[]`
+(`documento`, `nome`), `tabeliao` na escritura pública, `solicitante` no pedido.
+
+- Preço do Gratuito: taxa da cadeia dominial, 59,90 (`EProtocolo::TAXA_DE`), + a prenotação, sem execução.
+- Acompanhamento: envio = `processando`; prenotado = `protocolado` com `protocolo_cartorio` (`protocolo_onr`, `situacao`:
+  `andamento`, `exigencia`, `pagamento`, `devolvido`; `status_cartorio`); `concluido` no registro ou no cancelamento
+  (`situacao` `registrado` ou `cancelado`). Não enviado = `falhou` com tudo de volta, sem crédito na conta parceira.
+- Responder exigência e pagar as custas do registro seguem fora da API: quem fala com o cliente é a equipe.
+
+### Monitor registral (09/12/2026)
+
+A mesma cotação assíncrona das certidões por tipo, para uma matrícula: o robô cota o período (30 dias) e o preço vale 60
+minutos. Não há arquivo: o acompanhamento diz quando o monitor está ativo e por que terminou.
+
+| Rota | O que faz | Cobra |
+|---|---|---|
+| `POST /v1/orcamento/documento/monitor-registral` | abre a cotação, `202` com `cotacao` | não |
+| `GET /v1/orcamento/certidao/cotacoes/{id}` | a mesma leitura da F2; `prazo` = o período ("de 09/12/2026 a 08/01/2027") | não |
+| `POST /v1/documentos/monitor-registral` | confirma: `referencia`, `emolumento_max`, `cotacao` opcional; `202` com `protocolo`, ou sem protocolo e `status: cotando` | não (conta isenta) |
+
+Corpo: `uf` (só os estados do mapa do monitor, `MonitorRegistral::UFS`), `municipio`, `cartorio` (ordinal do rol) e
+`matricula` (só números); `solicitante` (`documento`, `nome`) pode vir só no pedido.
+
+- Preço do Gratuito: taxa do inteiro teor, 39,90 (`MonitorRegistral::TAXA_DE`), + o cartório, sem execução. `piso` 19,90.
+- Acompanhamento: envio = `processando`; protocolo no ONR = `monitorando`, com `monitor` (`protocolo_onr`, `inicio`,
+  `termino`); fim = `concluido`, com `monitor.encerramento` `ocorrencia` (o cartório registrou um ato novo) ou `prazo`.
+  Não enviado ao cartório = `falhou` com tudo de volta, sem crédito na conta parceira (`estornarSemAto` de parceiro).
+
+### Pesquisa prévia no Brasil inteiro (09/12/2026)
+
+A prévia de um estado em vários estados num pedido, com a taxa uma vez. Preço na hora, como a prévia de um estado.
+
+| Rota | O que faz | Cobra |
+|---|---|---|
+| `POST /v1/orcamento/documento/pesquisa-nacional` | preço do Gratuito: `taxa` 29,90 uma vez + o cartório de cada estado (`emolumento` = soma), `estados[]` (`uf`, `valor`), `liberado` | não |
+| `POST /v1/documentos/pesquisa-nacional` | abre o protocolo: `referencia` (até 28), `emolumento_max` (a soma); `202` com `protocolo` | não (conta isenta) |
+
+Corpo: `documento`, `nome` opcional, `finalidade` e `ufs[]` (só estados com valor em `rpa.onr.cobertura_por_uf`). Fechada
+junto com a pesquisa nacional da tela (`PesquisaNacional::habilitadaPara`).
+
+- O protocolo é um lote a R$ 0 que junta um lote de prévia por estado, cada um aberto pela mesma porta da prévia de um
+  estado (`DocumentosApi::pedir`, referência `{referencia}-{UF}`). O teto do dia conta o cartório nos estados, não no
+  protocolo (`CartorioIsentoHoje` ignora o lote com `documento_parceiro.nacional`).
+- Situação: `processando` até o último estado; `pronto` quando algum saiu, com um PDF só (`pdfunite`, guardado em
+  `comprovantes/{user}/nacional-{id}.pdf`) e `devolvido` = o cartório dos estados que não saíram; `falhou` quando nenhum
+  saiu (tudo de volta, a taxa junto). Estado em conferência não volta. `devolvido_cartorio` diz quanto do devolvido é
+  cartório, que o parceiro devolve inteiro (sem a proporção do desconto do plano).
+
+### Consultas avulsas de pessoa (11/12/2026)
+
+Seis consultas de um CPF ou CNPJ, vendidas avulsas pela Ficha, pela mesma rota dos documentos. Código:
+`DocumentosPessoaApi` (chaves, preço, situação) e `ComposicaoImovel::saiComNomeENascimento`.
+
+| `{doc}` | Fontes, por tipo de pessoa e estado | Entrega |
+|---|---|---|
+| `certidao-trabalhista` | `cndt` | a certidão |
+| `certidao-civel-tj` | a cível do TJ do estado (`ComposicaoEssencial::certidoesTj`) | a certidão (o PDF do lote se o estado tiver mais de uma) |
+| `certidao-justica-federal` | `certidao_trf` | a certidão |
+| `protestos` | só `protestos` (com datas, R$ 1,80 de custo medido); sem ela no ar, não vende | o PDF do lote |
+| `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
+| `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes | o PDF do lote |
+
+| Rota | O que faz | Cobra |
+|---|---|---|
+| `POST /v1/orcamento/documento/{doc}` | preço do Gratuito somado nas fontes (`total`), `emolumento` 0, `piso` = custo das fontes, `liberado` e `motivo` | não |
+| `POST /v1/documentos/{doc}` | abre o lote: `referencia` (até 32), `emolumento_max` (opcional, ignorado), `preco_cotado` (opcional: o `total` do orçamento); `202` com `protocolo` | não (conta isenta) |
+
+Corpo: `documento`, `nome` (3 a 200), `uf` (das 27) e `nascimento` (`AAAA-MM-DD`, opcional). Só entra fonte no ar, que
+aceita o tipo e, no CPF, que emite com nome e nascimento (o que a Ficha pergunta). `liberado: false` com
+`Esta consulta não está disponível para este CPF ou CNPJ neste estado.` quando não sobra fonte, e com
+`Informe a data de nascimento.` quando a fonte do CPF exige e o corpo não trouxe; o pedido recusa (`422`) pelos mesmos
+motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
+
+- Lote a R$ 0 na conta parceira, alvo com `birthdate` do corpo, `documento_parceiro.pessoa = true` e o preço por fonte
+  (`preco.por_chave`). Mesma idempotência por `referencia` e o mesmo lock dos documentos.
+- Situação: `processando` até o lote fechar; `pronto` quando alguma fonte entregou, com `devolvido` = o preço das que não
+  entregaram; `falhou` quando nenhuma entregou (tudo de volta). Não entregou = o que o motor devolveria na tela: sem
+  bloco ou não consultada (`LeitorResultados::situacao`), no livro de erros (`_fontes_erro`), `CertidaoPedido` do lote em
+  `falhou` (prazo vencido, recusa da origem como a do CJF), bloco `INDISPONIVEL` ou `AUTORIZACAO_PENDENTE`. Sem
+  cartório, nunca `em_conferencia`.
+- `preco_cotado`: fonte que saiu do ar entre o orçamento e o pedido não entra no lote, e a diferença para o total cotado
+  volta no `devolvido` (`preco.sem_fonte`); `preco` passa a ser o cotado.
+- Arquivo: a certidão da origem quando a consulta é certidão e só uma fonte respondeu; senão o PDF do lote
+  (`ConsultaReportService::gerarPdf`), gerado na primeira leitura em `comprovantes/{user}/consulta-pessoa-{id}.pdf`, com
+  a marca em "Responsável pela emissão" no lugar da conta parceira. Arquivo da origem em outro formato cai no PDF do lote.
+  O pedido aceita `marca: ficha` para contas em `API_RELATORIOS_MARCA_FICHA` (outra conta recebe `422`). Nessas
+  consultas, o PDF do lote mostra a marca da Ficha do Imóvel e o número do pedido da referência enviada pela Ficha,
+  sem a capa e o score da OficialData. O QR aponta para a conferência da API emissora. O PDF da origem é entregue
+  como recebido. Pedidos sem `marca` usam a marca da OficialData.
+  A geração e a gravação do PDF contam como uma tentativa. Leituras concorrentes aguardam a tentativa em curso.
+  Depois de três tentativas malsucedidas, a consulta encerra em `falhou` com devolução integral.
+- O nascimento vai no alvo do lote (`birthdate`) e fica em `consulta_resultados` da conta parceira, como no kit da
+  escritura; a retenção da Ficha não alcança esse lado.
+- `GET /v1/relatorios/opcoes` publica `consultas_pessoa`: `{doc: {UF: {PF: preço|null, PJ: preço|null}}}`. `null` = não
+  vende ali; a Ficha esconde a consulta que não tem preço em lugar nenhum.
+
 ## Log
 
+- 14/12/2026. Contrato de saúde dos relatórios e documentos do parceiro em `GET /v1/relatorios/saude`.
+
+- 2026-12-13: `processos` virou a busca nacional (Felipe): mesmas fontes da `busca-processual-nacional`, sem estado, R$ 4,90 fechado rateado por fonte (a que falha volta), lote em fatias encadeadas na fila `api.busca_nacional.fila` (`LoteRelatorio::abrirLote(fatiado: true)`, `cadeia_fatias` dá ao lote a janela da busca nacional no `DesfechoLoteResolver`). `opcoes` publica `consultas_pessoa_tribunais` (contagem PF/PJ e uma linha por estado e tribunal, de `CoberturaBuscaNacional`). Medido em 20 buscas nacionais (30 dias): mediana 25 min, 90% até 36 min, máximo 84.
+- 2026-12-13: protestos da consulta de pessoa só com datas (Felipe): preço único que já paga a consulta com datas; o resumo não entra nem de reserva.
+- 2026-12-13: marca da Ficha restrita às contas autorizadas, com conferência do PDF pelo emissor e uma tentativa de gravação por vez.
+
+- 2026-12-13: consultas de pessoa: certidão em duas etapas que falhou, autorização pendente e fonte no livro de erros contam como não entregues (devolvem); `preco_cotado` devolve a fonte que saiu do ar antes do pedido; PDF do lote com 3 tentativas; arquivo da origem só se for PDF; `emolumento_max` opcional. Revisão final da entrega 2.
+- 2026-12-11: consultas avulsas de pessoa (`certidao-trabalhista`, `certidao-civel-tj`, `certidao-justica-federal`, `protestos`, `debitos-federais`, `processos`) em `/v1/orcamento/documento/{doc}` e `/v1/documentos/{doc}`, preço do Gratuito somado, devolução por fonte e `consultas_pessoa` em `opcoes`. Nenhum pedido real ainda.
+
+- 2026-12-09: e-Protocolo para parceiro isento (`/v1/orcamento/documento/protocolo-eletronico`, `/v1/documentos/protocolo-eletronico`), título por `/v1/anexos`, status `protocolado` e `concluido` com `protocolo_cartorio`; estorno de parceiro não credita saldo.
+- 2026-12-09: monitor registral para parceiro isento (`/v1/orcamento/documento/monitor-registral`, `/v1/documentos/monitor-registral`), status `monitorando` e `concluido` com o bloco `monitor`; estorno de parceiro não credita saldo.
+- 2026-12-09: pesquisa prévia no Brasil inteiro para parceiro isento (`/v1/orcamento/documento/pesquisa-nacional`, `/v1/documentos/pesquisa-nacional`), um protocolo que junta um lote de prévia por estado e um PDF só; `devolvido_cartorio` no acompanhamento dos documentos.
+- 2026-12-08: vigia até a escritura (`modo=vigia`, `escritura_em`, `aviso.telefone`, `vigia_ufs`, bloco `vigia` no status). Portão da Ficha `FICHA_VIGIA=admin`; nenhum pedido real ainda.
+- 2026-12-07: kit da escritura (`modo=escritura`, `vendedores[].uf`, `escritura_ufs` em `opcoes`,
+  `resultado.documentos`). Nenhum pedido real ainda: o primeiro pago é do Felipe.
 - 2026-12-07: `certidao-iptu` nos documentos, para a Ficha vender a certidão de IPTU avulsa a R$ 7,90.
 
 - 2026-12-07: `devolvido_cartorio` no status. A Ficha aplicava o desconto do plano também ao cartório

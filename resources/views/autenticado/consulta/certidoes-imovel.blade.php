@@ -14,8 +14,8 @@
      data-catalogo="{{ json_encode($catalogo, JSON_UNESCAPED_UNICODE) }}">
     <a href="{{ route('app.consulta.nova') }}" data-link>Voltar ao catálogo</a>
     <h1>Certidões do imóvel</h1>
-    <p>Ônus, vintenária, transcrição, documento arquivado, propriedade, pacto antenupcial, condomínio, Livro 3, situação jurídica e agronegócio, direto no cartório de registro de imóveis.</p>
-    <p class="tjgo-muted">O valor do cartório vem na hora. Nada é cobrado até você confirmar.</p>
+    <p>{{ \App\Support\RegistroImoveisApresentacao::PRAZO_CERTIDAO }} Confira o prazo na cotação antes de confirmar.</p>
+    <p class="tjgo-muted">O valor vem do cartório. Nada é cobrado até você confirmar.</p>
     @if(session('status'))<div class="tjgo-box" role="status">{{ session('status') }}</div>@endif
 
     @if($podeAgir)

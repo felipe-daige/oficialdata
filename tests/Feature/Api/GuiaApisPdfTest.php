@@ -64,12 +64,12 @@ it('lê o preço da configuração, sem número digitado', function () {
     // A cadeia dominial tem taxa própria desde 26/11/2026; a linha dela sai da mesma config.
     config()->set('consultas.registradores.cadeia_dominial.habilitado', true);
     config()->set('planos.onr.taxas', ['pesquisa_previa_bens' => 11.11, 'registradores_matricula' => 31.11, 'registradores_certidao' => 33.33, 'registradores_cadeia_dominial' => 44.44]);
-    config()->set('planos.integradores.integrador.taxas', ['pesquisa_previa_bens' => 1.11, 'registradores_matricula' => 3.33, 'registradores_certidao' => 3.34, 'registradores_cadeia_dominial' => 4.44]);
+    config()->set('planos.onr.faixas_volume.taxas.atacado', ['pesquisa_previa_bens' => 1.11, 'registradores_matricula' => 3.33, 'registradores_certidao' => 3.34, 'registradores_cadeia_dominial' => 4.44]);
 
     $dados = app(GuiaApisPdf::class)->dados();
 
     expect($dados['taxas'])->toBe(['pesquisa_previa_bens' => 11.11, 'registradores_matricula' => 31.11, 'registradores_certidao' => 33.33, 'registradores_cadeia_dominial' => 44.44])
-        ->and(array_column($dados['integrador']['linhas'], 'plano'))->toBe([1.11, 3.33, 3.34]);
+        ->and(array_column($dados['volume']['linhas'], 'atacado'))->toBe([1.11, 3.33, 3.34, 4.44]);
 
     expect(textoDoGuiaApis())->toContain('R$ 31,11')->toContain('R$ 3,33')->toContain('R$ 44,44')->toContain('R$ 4,44');
 });
@@ -79,8 +79,8 @@ it('diz o preço padrão da área uma vez e marca só o que foge dele', function
     $dados = app(GuiaApisPdf::class)->dados();
     $maior = collect($dados['secoes'])->sortByDesc(fn ($s) => count($s['apis']))->first();
 
-    // A maior área (certidões judiciais) é toda de caminho próprio: R$ 0,33 avulso, R$ 0,19 Integrador.
-    expect($maior['padrao'])->toBe(['avulso' => (float) config('api.faixa_propria_avulsa'), 'assinante' => (float) config('api.faixa_propria')]);
+    // A maior área (certidões judiciais) é toda de consultas de R$ 0,33: Padrão 0,33, Atacado 0,19.
+    expect($maior['padrao'])->toBe(['avulso' => (float) config('api.faixa_propria_avulsa'), 'atacado' => (float) config('api.faixas_volume.base_033.atacado')]);
 
     // Na área do imóvel, o cartório (emolumento) nunca é "padrão"; a certidão de IPTU, preço fixo,
     // é quem dá o padrão da área desde 29/11/2026.
@@ -94,7 +94,7 @@ it('diz o preço padrão da área uma vez e marca só o que foge dele', function
         ->and($precoFixo->every(fn ($a) => $a['no_padrao'] === true))->toBeTrue();
 
     foreach (CatalogoGuiaApis::faixas(CatalogoGuiaApis::secoes()) as $faixa) {
-        expect($faixa['avulso'])->toBeGreaterThan(0)->and($faixa['assinante'])->toBeGreaterThan(0);
+        expect($faixa['avulso'])->toBeGreaterThan(0)->and($faixa['atacado'])->toBeGreaterThan(0);
     }
 });
 
@@ -102,6 +102,11 @@ it('diz o preço padrão da área uma vez e marca só o que foge dele', function
  * Felipe, 25/11/2026: material repassável sem travessão e sem citar a execução do cartório, com o
  * que é fixo separado do que é estimativa.
  */
+it('o guia troca o Integrador pelo desconto por volume', function () {
+    expect(textoDoGuiaApis())->not->toContain('Integrador')->not->toContain('Assinante')
+        ->toContain('Padrão')->toContain('Volume')->toContain('Atacado')->toContain('Desconto por volume');
+});
+
 it('não usa travessão nem cita a execução, e separa fixo de estimativa', function () {
     $texto = textoDoGuiaApis();
 
@@ -155,15 +160,77 @@ it('recusa extensão que não seja PDF', function () {
         ->assertFailed();
 });
 
-/** O "desde" do registro de imóveis é a taxa de cartório: a certidão de IPTU tem a faixa dela. */
-it('o desde do registro de imóveis não usa o preço da certidão de IPTU', function () {
-    $apis = collect(app(GuiaApisPdf::class)->dados()['secoes']['imoveis_registro']['grupos'])->flatMap(fn ($g) => $g['apis']);
-    $cartorio = $apis->where('emolumento', true);
-    $reais = fn (float $v): string => 'R$ '.number_format($v, 2, ',', '.');
+/**
+ * A taxa do registro de imóveis sai só na tabela por tipo de serviço (08/12/2026); a linha "desde"
+ * da tabela de consultas repetia o preço e já saiu R$ 0,33 por causa da certidão de IPTU (30/11).
+ */
+it('o registro de imóveis aparece só na tabela por tipo, sem o preço da certidão de IPTU', function () {
+    $texto = textoDoGuiaApis();
 
-    expect($apis->contains(fn ($a) => str_starts_with($a['slug'], 'certidao-iptu')))->toBeTrue()
-        ->and($cartorio)->not->toBeEmpty()
-        ->and(textoDoGuiaApis())
-        ->toContain('mais o emolumento do cartório desde '.$reais($cartorio->min('avulso')))
-        ->toContain('desde '.$reais($cartorio->pluck('assinante')->filter(fn ($v) => is_numeric($v))->min()).' '.$cartorio->count());
+    expect($texto)->toContain('Taxa de cartório, por tipo')->toContain('Pesquisas e visualização')
+        ->not->toContain('desde R$ 0,33')->not->toContain('mais o emolumento do cartório desde');
+});
+
+/** HTML da view sem CSS: as asserções de layout olham a marcação, não o texto. */
+function htmlDoGuiaApis(bool $comPrecos = true): string
+{
+    return (string) preg_replace('#<(style|script)\b[^>]*>.*?</\1>#is', ' ', view('api_docs.guia-apis-pdf', app(GuiaApisPdf::class)->dados($comPrecos))->render());
+}
+
+/**
+ * Felipe, 08/12/2026: a tabela regressiva de preço por uso tem página própria no guia, com quanto
+ * sai no mês; o que tem preço fixo (protestos) fica fora das faixas, e não numa linha com o mesmo
+ * valor nas três colunas.
+ */
+it('a tabela regressiva tem página própria, com exemplos, e preço fixo fica fora das faixas', function () {
+    config(['api.precos_por_fonte' => ['protestos' => 4.49]]);
+    $texto = textoDoGuiaApis();
+
+    expect(htmlDoGuiaApis())->toMatch('/page-break-before:always;?"\s*>\s*<h2[^>]*id="guia-volume"/');
+    expect($texto)->toContain('Quanto sai no mês')->toContain('R$ 1.140,00')->toContain('R$ 2.060,00')
+        ->toContain('Consultas de R$ 0,33')->toContain('Consultas de R$ 0,66')
+        ->toContain('Fora das faixas')
+        ->not->toContain('R$ 4,49 R$ 4,49 R$ 4,49')
+        ->not->toContain('Cada pedido tem preço fixo')
+        ->not->toContain('Como contratar');
+});
+
+/** "desde R$" numa linha e "4,90" na outra (Felipe, 08/12/2026): o valor não quebra no meio. */
+it('valor em reais não quebra linha entre o R$ e o número', function () {
+    expect(htmlDoGuiaApis())->toContain("R$\u{00A0}")->not->toMatch('/R\$ [0-9]/')->not->toMatch('/desde R\$/');
+});
+
+/** O par entregue ao cliente e ao parceiro precisa ser o mesmo catálogo (Felipe, 08/12/2026). */
+it('com e sem preço listam as mesmas APIs, nos mesmos órgãos', function () {
+    $lista = fn (bool $p) => collect(app(GuiaApisPdf::class)->dados($p)['secoes'])
+        ->map(fn ($s) => collect($s['grupos'])->map(fn ($g) => [$g['nome'], array_column($g['apis'], 'slug')])->all())->all();
+
+    expect($lista(false))->toBe($lista(true));
+});
+
+/** Sem `--saida`, o comando grava o par do dia: a versão sem preço nunca fica de outro dia. */
+it('o comando sem saída grava o par com e sem preço', function () {
+    $com = storage_path('app/propostas-api/'.GuiaApisPdf::arquivo(true));
+    $sem = storage_path('app/propostas-api/'.GuiaApisPdf::arquivo(false));
+    @unlink($com);
+    @unlink($sem);
+
+    $this->artisan('api:guia-pdf')->assertSuccessful();
+
+    expect(file_get_contents($com))->toStartWith('%PDF')->and(file_get_contents($sem))->toStartWith('%PDF');
+    @unlink($com);
+    @unlink($sem);
+});
+
+/**
+ * Com brasão, as prefeituras do IPTU entravam uma a uma no mural da abertura e empurravam o resto
+ * para uma página quase vazia (08/12/2026). O mural fica com órgãos e tribunais; elas viram contagem.
+ */
+it('o mural da abertura conta as prefeituras numa frase, sem um brasão por cidade', function () {
+    $dados = app(GuiaApisPdf::class)->dados();
+    $siglas = array_column($dados['orgaos'], 'sigla');
+
+    expect(collect($siglas)->filter(fn ($s) => str_starts_with($s, 'Prefeitura de')))->toBeEmpty()
+        ->and($dados['prefeituras'])->toBeGreaterThan(1)
+        ->and(textoDoGuiaApis())->toContain('além de '.$dados['prefeituras'].' prefeituras');
 });

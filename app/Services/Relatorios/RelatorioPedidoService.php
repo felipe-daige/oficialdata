@@ -280,8 +280,13 @@ class RelatorioPedidoService
             if (! $isento && \App\Support\Consultas\ExigeDeposito::bloqueada('pesquisa_previa_bens', (int) $owner->id)) {
                 throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
             }
-            if (! in_array('pesquisa_previa_bens', app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->chavesDisponiveis(), true)
-                || ! app(\App\Services\Rpa\SaldoOnr::class)->comporta($preco['emolumentos'])) {
+            if (! in_array('pesquisa_previa_bens', app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->chavesDisponiveis(), true)) {
+                throw new \RuntimeException(\App\Services\Consultas\Cartorio\CaixaOnr::MENSAGEM);
+            }
+            // Relatório de bens segue recusando sem crédito nosso no ONR (monta o PDF sem esperar a prévia),
+            // mas o admin fica sabendo na hora (Felipe, 10/12/2026).
+            if (! app(\App\Services\Rpa\SaldoOnr::class)->comporta($preco['emolumentos'])) {
+                \App\Services\Consultas\Cartorio\CaixaOnr::avisarRecusa((float) $preco['emolumentos'], 'relatório de bens');
                 throw new \RuntimeException(\App\Services\Consultas\Cartorio\CaixaOnr::MENSAGEM);
             }
         }

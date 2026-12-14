@@ -21,8 +21,10 @@ class CartorioIsentoHoje
             ->where('created_at', '>=', $desde)->get(['id', 'composicao'])
             ->sum(fn (RelatorioPedido $p) => (float) (data_get($p->composicao, 'preco.emolumentos') ?? data_get($p->composicao, 'preco.emolumento') ?? 0));
 
+        // A pesquisa no Brasil inteiro (09/12/2026) é um protocolo que junta um lote por estado: o cartório conta nos estados.
         $documentos = ConsultaLote::where('user_id', $conta->owner_user_id)->where('origem', ConsultaLote::ORIGEM_PARCEIRO)
             ->where('created_at', '>=', $desde)->get(['id', 'resultado_resumo'])
+            ->reject(fn (ConsultaLote $l) => data_get($l->resultado_resumo, 'documento_parceiro.nacional') !== null)
             ->sum(fn (ConsultaLote $l) => (float) data_get($l->resultado_resumo, 'documento_parceiro.preco.emolumento', 0));
 
         return round($relatorios + $documentos, 2);

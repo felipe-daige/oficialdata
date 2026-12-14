@@ -22,12 +22,6 @@ it('consulta_vencida com participante aponta pra ficha do participante', functio
     expect($g['cta_url'])->toBe('/app/participante/42');
 });
 
-it('gap_importacao aponta pra importação EFD', function () {
-    $g = guiaDe(['tipo' => 'gap_importacao', 'participante_id' => null]);
-
-    expect($g['cta_url'])->toBe('/app/importacao/efd');
-});
-
 it('situacao_irregular com participante linka pra ficha (antes não tinha ação)', function () {
     $g = guiaDe(['tipo' => 'situacao_irregular', 'participante_id' => 7]);
 

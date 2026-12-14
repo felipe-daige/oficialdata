@@ -157,10 +157,15 @@ it('confirmar recusa sem debitar', function (Closure $ajuste) {
 
 // Felipe, 03/12/2026: "o sistema não pode travar por 1 pedido". A vaga é do envio ainda sem protocolo,
 // que leva minutos; a emissão no cartório, que leva dias, não segura ninguém.
-it('o modo vigiado conta só o envio sem protocolo: emissão não trava o próximo cliente', function () {
-    config(['consultas.registradores.certidoes_tipo.limite_pedidos' => 1]);
+it('o modo vigiado conta só o envio TRAVADO sem protocolo: emissão não trava o próximo cliente', function () {
+    config(['consultas.registradores.certidoes_tipo.limite_pedidos' => 1, 'consultas.registradores.certidoes_tipo.travado_minutos' => 30]);
     $u = ctDono();
     $a = ctConfirmado($u);
+    // Desde 07/12/2026 só envio parado conta (fila normal do robô não é pane): o de A parou há 31 min.
+    $c = (array) $a->fresh()->correlacao;
+    $c['confirmado_em'] = now()->subMinutes(31)->toIso8601String();
+    $a->fresh()->update(['correlacao' => $c]);
+    $a = $a->fresh();
     $b = ctCotada($u, ['cartorio' => 2]);
     expect(fn () => app(T::class)->confirmar($b, $u, $b->correlacao['versao']))->toThrow(ValidationException::class)
         ->and(ctDebitos($u))->toBe(-97.47);
@@ -269,4 +274,26 @@ it('aberta pela trava, a certidão por quesitos exige as perguntas e as leva ao 
     expect($p->tipo)->toBe('registradores_certidao_quesitos')
         ->and(app(\App\Services\Consultas\FonteRegistry::class)->get('registradores_certidao_quesitos')->pronta())->toBeTrue();
     $this->actingAs($u)->get('/app/consultas/certidoes-imovel')->assertOk()->assertSee('Certidão por quesitos');
+});
+
+// Desconto por volume no mês (07/12/2026): a certidão por tipo cobra a taxa do inteiro teor na faixa da
+// conta, ocupa uma posição no contador do cartório ao confirmar e a libera no estorno.
+it('volume: cota na faixa da conta, registra ao confirmar e libera no estorno', function () {
+    $u = ctDono();
+    $volume = app(\App\Services\Consultas\VolumeMensal::class);
+    foreach (range(1, 60) as $i) {
+        $volume->registrar($u, \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO, 'registradores_matricula', "antes:{$i}", null);
+    }
+
+    $p = ctConfirmado($u);
+    $linha = \App\Models\FranquiaConsumoRegistro::find($p->correlacao['volume_registro_id'] ?? 0);
+
+    // Na tela a faixa de volume não vale desde 08/12/2026 (só na API): taxa Padrão do inteiro teor.
+    expect($p->alvo_contexto['preco']['taxa_servico'])->toBe(39.9)
+        ->and($linha?->eixo)->toBe(\App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO)
+        ->and($linha?->fonte_chave)->toBe('registradores_certidao_onus')
+        ->and($linha?->consulta_lote_id)->toBe($p->consulta_lote_id);
+
+    app(T::class)->estornarSemAto($p, 'x');
+    expect($linha->fresh()->estornado_em)->not->toBeNull();
 });

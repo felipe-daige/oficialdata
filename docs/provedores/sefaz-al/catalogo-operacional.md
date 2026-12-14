@@ -1,13 +1,18 @@
 ---
-status: em-andamento
-atualizado: 2026-11-04
+status: concluido
+atualizado: 2026-12-09
 owner: OficialData
-tags: [provedor, sefaz-al, cnd-estadual, piloto]
+tags: [provedor, sefaz-al, cnd-estadual, robo-proprio]
 ---
 
 # AL — catálogo operacional
 
 [Contrato](README.md) · [Ledger](smokes.md)
+
+09/12/2026 — **aberta para CNPJ e CPF.** `cnd_estadual` com `uf=AL` sai pelo robô próprio
+`sefaz_al_certidao` (nó CJF, porta 3027) e pela API `cnd-estadual-al`. hCaptcha resolvido na nossa aba,
+~US$ 0,006 por rodada, até 4 rodadas por pedido; R$ 0 de emissão. Provas: CPF do dono pelo `RpaClient`
+e CNPJ da casa pelo provider em produção. A tabela e as notas abaixo são do piloto de 03 a 05/11.
 
 | Chave vendida | Origem | Executor vigente | Próprio em manutenção |
 |---|---|---|---|

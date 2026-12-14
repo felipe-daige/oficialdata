@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-12-13
 owner: OficialData
 tags: [plataforma, rpa, onr, ridigital, busca-de-bens]
 ---
@@ -100,12 +100,12 @@ por UF é obrigatório nos dois caminhos.
 | Serviço | URL | Natureza |
 |---|---|---|
 | **Acesso (login)** | `ridigital.org.br/Acesso.aspx` | **é aqui que se loga** — `ServicosOnline.aspx` redireciona para cá |
-| Pesquisa Prévia | `ridigital.org.br/PO/DefaultPO.aspx` | síncrono |
-| Listagem de pedidos PO | `ridigital.org.br/PO/ListagemPedidosPO.aspx` | **fonte de verdade da reconciliação** |
-| Pesquisa Qualificada | `ridigital.org.br/CE/DefaultCE.aspx` | assíncrono, até 5 dias úteis |
-| Visualização de Matrícula | `/VisualizarMatricula/ListagemPedidosVM.aspx` | já vendido via InfoSimples |
-| Certidão Digital | `/CertidaoDigital/lstPedidos.aspx` | idem |
-| e-Protocolo | `/eProtocolo/listagem_contratos.aspx` | fase posterior |
+| Pesquisa Prévia | `ridigital.org.br/PO/DefaultPO.aspx` | automática, inclusive no fim de semana |
+| Listagem de pedidos PO | `ridigital.org.br/PO/ListagemPedidosPO.aspx` | fonte de verdade da reconciliação |
+| Pesquisa Qualificada | `ridigital.org.br/CE/DefaultCE.aspx` | automática sem ocorrência, até 5 dias úteis com ocorrência |
+| Visualização de Matrícula | `/VisualizarMatricula/ListagemPedidosVM.aspx` | automática quando a imagem está disponível |
+| Certidão Digital | `/CertidaoDigital/lstPedidos.aspx` | emissão em dias ou horas úteis da serventia |
+| e-Protocolo | `/eProtocolo/listagem_contratos.aspx` | envio eletrônico e atos em prazo útil |
 | Tabela de taxas | `/ConsultaTaxas/frmConsultaTaxas.aspx` | preço só sai após postback |
 
 ### 2.1 Stack e autenticação (medido no HTML de `DefaultPO.aspx`)

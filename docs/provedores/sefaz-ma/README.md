@@ -132,3 +132,7 @@ tributos administrados pelaSEFAZ, sem presumir dívida ativaPGE. Provas noledger
 
 Log03/11 — monitor ativo com dimensões separadas; limites dos documentos/desfechos e
 contratos anteriores permanecem no [ledger](smokes.md). Gate fechado.
+
+- 09/12/2026 — CND estadual do MA ABERTA (Felipe, cobertura própria das UFs): smoke no CNPJ da casa voltou
+  negativa (reemissão da vigente), OCR R$ 0,015; gate `cnd_estadual_direta_ma` na lista liberada. Provider
+  HTTP do Laravel, sem robô nem porta. CNPJ e CPF. Ledger: [smokes](smokes.md).

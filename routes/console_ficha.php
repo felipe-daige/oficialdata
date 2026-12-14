@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('saude:batimento-scheduler')->everyMinute()->withoutOverlapping(2);
 Schedule::command('ficha:conferir-pedidos')->everyMinute()->withoutOverlapping(5);
 Schedule::command('ficha:apagar-dados-vencidos')->dailyAt('03:40')->timezone('America/Sao_Paulo')->withoutOverlapping(30);
+Schedule::command('ficha:resumo-admin')->dailyAt('08:00')->timezone(App\Services\Ficha\AdminPedidosFicha::FUSO)->withoutOverlapping(15);
 
 // Planos da Ficha: crédito do mês, crédito vencido, cobrança que o webhook perdeu e plano cancelado.
 Schedule::command('trial:expirar-saldo')->dailyAt('01:00');

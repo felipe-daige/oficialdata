@@ -29,11 +29,25 @@
         const label = next === 'dark' ? 'Ativar modo escuro' : 'Ativar modo claro';
 
         document.querySelectorAll('[data-theme-toggle]').forEach((button) => {
+            const action = button.querySelector('[data-theme-action]');
+            if (action) {
+                action.textContent = label;
+                button.hidden = false;
+            }
             button.setAttribute('aria-label', label);
             button.setAttribute('title', label);
             button.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
         });
     }
+
+    // `[data-tema-escuro]` (resources/css/dark-theme.css): atributo de presença só no escuro, que
+    // deixa o tema claro descartar de graça as regras de `[style*=]`. Espelha toda troca de
+    // `data-theme`, venha deste arquivo ou de quem mais a fizer.
+    function espelharEscuro() {
+        root.toggleAttribute('data-tema-escuro', root.dataset.theme === 'dark');
+    }
+    espelharEscuro();
+    new MutationObserver(espelharEscuro).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
     function applyTheme(theme, persist, announce) {
         const previous = root.dataset.theme;
@@ -54,14 +68,56 @@
         }
     }
 
-    function toggle() {
-        applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark', true, true);
+    let reveal = null;
+
+    function stopReveal() {
+        if (!reveal) return;
+        reveal.transition.skipTransition();
+        reveal = null;
+        delete root.dataset.themeReveal;
+    }
+
+    function applyImmediately(theme, persist) {
+        stopReveal();
+        applyTheme(theme, persist, true);
+    }
+
+    function nextTheme() {
+        return (reveal?.theme || root.dataset.theme) === 'dark' ? 'light' : 'dark';
+    }
+
+    function toggleFrom(button) {
+        const theme = nextTheme();
+        stopReveal();
+        if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            applyTheme(theme, true, true);
+            return;
+        }
+
+        const rect = button.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)));
+        root.style.setProperty('--theme-origin', `${x}px ${y}px`);
+        root.style.setProperty('--theme-radius', `${radius}px`);
+        root.dataset.themeReveal = '';
+
+        const transition = document.startViewTransition(() => {
+            if (reveal?.transition === transition) applyTheme(theme, true, true);
+        });
+        reveal = { transition, theme };
+        // ready rejeita quando uma segunda ação interrompe a captura.
+        transition.ready.catch(() => {});
+        transition.finished.then(() => {
+            if (reveal?.transition !== transition) return;
+            reveal = null;
+            delete root.dataset.themeReveal;
+        });
     }
 
     document.addEventListener('click', (event) => {
         const button = event.target.closest('[data-theme-toggle]');
-        if (!button) return;
-        toggle();
+        if (button) toggleFrom(button);
     });
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -80,19 +136,19 @@
     });
 
     systemTheme.addEventListener?.('change', () => {
-        if (!savedTheme()) applyTheme(resolvedTheme(), false, true);
+        if (!savedTheme()) applyImmediately(resolvedTheme(), false);
     });
 
     window.addEventListener('storage', (event) => {
-        if (event.key === STORAGE_KEY) applyTheme(resolvedTheme(), false, true);
+        if (event.key === STORAGE_KEY) applyImmediately(resolvedTheme(), false);
     });
 
     window.OficialDataTheme = {
         current: () => root.dataset.theme || resolvedTheme(),
         set: (theme) => {
-            if (theme === 'light' || theme === 'dark') applyTheme(theme, true, true);
+            if (theme === 'light' || theme === 'dark') applyImmediately(theme, true);
         },
-        toggle,
+        toggle: () => applyImmediately(nextTheme(), true),
     };
 
     updateControls(root.dataset.theme || resolvedTheme());

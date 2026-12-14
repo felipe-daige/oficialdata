@@ -50,7 +50,7 @@ class EntitlementService
                 ->with('plan')
                 ->first();
 
-        // Trial manual concede o Comercial (R$ 899) sem criar assinatura nem saldo mensal.
+        // Trial manual concede o plano de `trial.plano_manual_codigo` sem criar assinatura nem saldo.
         // Acordos personalizados vigentes conservam seus benefícios próprios.
         if ($user->hasActiveTrial()
             && ! ($subscription?->vigente() && $subscription->plan?->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO)) {
@@ -67,7 +67,7 @@ class EntitlementService
     }
 
     /**
-     * O plano que a conta PAGA, sem o Corporativo emprestado pelo trial.
+     * O plano que a conta PAGA, sem o plano emprestado pelo trial.
      *
      * Para toda condição que só se sustenta com a mensalidade entrando: preço de custo, margem ONR
      * zero, fonte inclusa e franquia (`capabilityDePreco`). Trials legados não são assinatura: recebem os
@@ -98,18 +98,18 @@ class EntitlementService
     }
 
     /**
-     * O trial manual é o Comercial (R$ 899) por 7 dias, sem nada a mais nem a menos (Felipe,
-     * 2026-10-13). Até então ele sobrepunha a oferta Empresarial (300 consultas, 15 OABs) e se
-     * apresentava com o código `enterprise`, herdando os preços por plano do antigo R$ 3.000.
-     * Mantém o código do plano-base para que cota, desconto acima da cota e preço por plano sejam
-     * exatamente os do Comercial; só o nome avisa que é trial. `trial_source` segue
-     * `trial_empresarial_admin` — identificador interno legado, gravado no banco.
+     * O trial manual é o plano de `trial.plano_manual_codigo` por 7 dias, sem nada a mais nem a
+     * menos: o Escritório desde 09/12/2026 (Felipe), o Comercial de 13/10 a 09/12/2026. Antes disso
+     * sobrepunha a oferta Empresarial e se apresentava como `enterprise`. Mantém o código do
+     * plano-base para que cota, desconto acima da cota e preço por plano sejam exatamente os dele;
+     * só o nome avisa que é trial. `trial_source` segue `trial_empresarial_admin`, identificador
+     * interno legado, gravado no banco.
      */
     private function planoTrialManual(?string $trialSource = null): SubscriptionPlan
     {
         // O plano emprestado depende do TIPO de trial (11/11/2026): Comercial ou Integrador.
         $codigo = \App\Support\TrialOferta::planoCodigoDe($trialSource)
-            ?? (string) config('trial.plano_manual_codigo', 'corporativo');
+            ?? (string) config('trial.plano_manual_codigo', 'escritorio');
         // Sem a linha no banco (ambiente sem planos semeados), a definição do seeder — o mesmo
         // recurso do ramo dos trials legados acima. Cair no Gratuito daria um trial sem cota.
         $base = $this->planoDoCatalogo($codigo)
@@ -122,9 +122,9 @@ class EntitlementService
     }
 
     /**
-     * Capability de preço e cota: plano contratado ou trial manual (Comercial) aprovado pelo admin.
+     * Capability de preço e cota: plano contratado ou o plano do trial manual aprovado pelo admin.
      * Preço de tabela com margem (`desconto_pct`, `preco_avulsa_infosimples`) segue em
-     * `capability()` e o trial usa o do Corporativo.
+     * `capability()`, e o trial usa o do plano que empresta.
      */
     private function capabilityDePreco(User $user, string $key, mixed $default = null): mixed
     {
@@ -154,6 +154,14 @@ class EntitlementService
                 $plano->capabilities ?? [],
                 $subscription->acordo_personalizado['beneficios'] ?? [],
             );
+            // 🔴 Cota DIÁRIA (08/12/2026) não é herdada do Comercial: o acordo vendeu cota MENSAL, e
+            // trocá-la por decisão unilateral mudaria o contrato. Só vale se o acordo a gravar. A linha
+            // `personalizado` não conta: o `PlanoPersonalizadoSeeder` a copia do Comercial.
+            foreach (['consultas_inclusas_dia', 'cartorio_inclusos_dia', 'excedente_cota'] as $diaria) {
+                if (! array_key_exists($diaria, (array) ($subscription->acordo_personalizado['beneficios'] ?? []))) {
+                    unset($capabilities[$diaria]);
+                }
+            }
             // Acordos legados só entram no novo pacote por concessão explícita.
             $capabilities['escada_ordinarias'] = (bool) ($subscription->acordo_personalizado['beneficios']['escada_ordinarias'] ?? false);
             // Cotas herdadas do enterprise antigo não são cláusulas negociadas: acompanham
@@ -208,7 +216,7 @@ class EntitlementService
     /**
      * Gate efetivo de acesso a um recurso pago.
      *
-     * Trial manual aprovado resolve o Comercial em planFor(); ao vencer, volta à
+     * Trial manual aprovado resolve o plano do trial em planFor(); ao vencer, volta à
      * assinatura vigente ou ao Gratuito. Não concede saldo promocional.
      * `export` não é booleana (é lista de formatos) → permitida se houver ≥1 formato.
      */
@@ -227,7 +235,7 @@ class EntitlementService
 
     /**
      * Gate fino de export por formato (`csv`, `excel`, `api`) — a lista da capability
-     * `export` do plano efetivo manda, incluindo o Corporativo durante o trial.
+     * `export` do plano efetivo manda, incluindo o plano do trial durante o trial.
      */
     public function permitsExportFormat(User $user, string $formato): bool
     {
@@ -280,7 +288,7 @@ class EntitlementService
      * vigilância e do InfoSimples avulsa. `PrecoMonitoramento::porVarreduraDe` não lê mais este
      * método.
      *
-     * Trial usa os preços e benefícios do Corporativo. Free = 0.
+     * Trial usa os preços e benefícios do plano que empresta. Free = 0.
      */
     public function descontoPercentual(User $user): float
     {
@@ -416,13 +424,48 @@ class EntitlementService
     }
 
     /**
+     * Consultas por DIA (meia-noite de São Paulo) do plano, ou `null` quando o plano não vende cota
+     * diária (08/12/2026). Mesmo plano da cota
+     * mensal (`capabilityDePreco`): contratado ou trial manual. Acordo personalizado não grava a
+     * capability e segue mensal.
+     */
+    public function consultasInclusasDia(User $user): ?int
+    {
+        return $this->cotaDiariaDe($user, 'consultas_inclusas_dia');
+    }
+
+    /** Atos de cartório por dia sem taxa (só emolumento), ou `null` sem cota diária de cartório. */
+    public function cartorioInclusoDia(User $user): ?int
+    {
+        return $this->cotaDiariaDe($user, 'cartorio_inclusos_dia');
+    }
+
+    /** Excedente fixo da cota diária, em R$, ou `null` sem cota diária. */
+    public function excedenteCota(User $user): ?float
+    {
+        if ($this->consultasInclusasDia($user) === null) {
+            return null;
+        }
+        $valor = $this->capabilityDePreco($user, 'excedente_cota');
+
+        return is_numeric($valor) && (float) $valor >= 0 ? (float) $valor : null;
+    }
+
+    private function cotaDiariaDe(User $user, string $chave): ?int
+    {
+        $valor = $this->capabilityDePreco($user, $chave);
+
+        return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
+    }
+
+    /**
      * Preço que o plano cobra ACIMA da cota (escada 2026-10), ou `null` sem regra.
      *
      * Tipos: `pct` (custo + %), `fixo` (custo + R$) e `desconto` (% de desconto sobre o preço do
      * Gratuito, com piso no custo). 🔴 Regra do Felipe (2026-10-05): a escada é PERCENTUAL sobre o
      * Gratuito, nunca valor fixo em reais — custo varia por fonte e R$ fixo não acompanha.
      *
-     * 🔴 Lê o plano CONTRATADO (`capabilityDePreco`), nunca o do trial: trial não é assinatura.
+     * Lê pelo `capabilityDePreco`: o plano contratado ou, em trial manual, o plano do trial.
      * Forma inválida (tipo desconhecido, valor não numérico, negativo ou desconto acima de 100)
      * vira `null` — o preço segue a regra antiga, nunca um chute.
      *
@@ -475,6 +518,14 @@ class EntitlementService
     public function localizacaoInclusasMes(User $user): ?int
     {
         $valor = $this->capabilityDePreco($user, 'localizacao_inclusas_mes');
+
+        return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
+    }
+
+    /** Localizações por DIA de São Paulo (Investigação 5 e 15, 08/12/2026), ou `null` sem cota diária. */
+    public function localizacaoInclusasDia(User $user): ?int
+    {
+        $valor = $this->capabilityDePreco($user, 'localizacao_inclusas_dia');
 
         return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
     }
