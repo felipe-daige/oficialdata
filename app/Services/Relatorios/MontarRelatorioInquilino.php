@@ -38,6 +38,8 @@ class MontarRelatorioInquilino
         private LeituraRelatorio $leitura,
         private ConferenciaVendedor $conferencia,
         private ParecerFiador $parecerFiador,
+        private MontarRelatorioImovel $imovel,
+        private Semaforo $semaforoR1,
     ) {}
 
     public function gerar(RelatorioPedido $pedido): void
@@ -67,7 +69,13 @@ class MontarRelatorioInquilino
             'status' => RelatorioPedido::STATUS_PRONTO,
             'semaforo' => $dados['parecer']['cor'],
             'achados' => ['parecer' => $dados['parecer'], 'aluguel' => $dados['aluguel']] + ($dados['fiador'] !== null ? [
-                'fiador' => array_intersect_key($dados['fiador']['parecer'], array_flip(['cor', 'rotulo', 'gatilhos'])),
+                'fiador' => array_intersect_key($dados['fiador']['parecer'], array_flip(['cor', 'rotulo', 'gatilhos']))
+                    // Cônjuge, outros donos e processos dos ônus (14/12/2026): só quando o fiador os planejou.
+                    + ($dados['fiador']['planejou'] ? [
+                        'pessoas' => $dados['fiador']['pessoas_achados'],
+                        'processos_onus' => array_map(fn ($p) => array_diff_key($p, ['motivo_texto' => true, 'tribunal_sigla' => true, 'numero_formatado' => true]),
+                            $dados['fiador']['processos_onus']),
+                    ] : []),
                 'garantia' => $dados['garantia'],
             ] : []),
             'leitura_ia' => $dados['leitura']['texto'],
@@ -288,7 +296,30 @@ class MontarRelatorioInquilino
             : null;
         $onus = $lida !== null ? (array) ($lida['onus_vigentes'] ?? []) : [];
 
+        // Quem a matrícula mostrou (cônjuge do fiador, outros donos), avaliado pelo semáforo do R1.
+        $achados = [];
+        foreach ((array) data_get($comp, 'fiador.pessoas', []) as $p) {
+            $res = GerarRelatorioJob::dadosDosLotes((array) ($p['lotes'] ?? []));
+            $linhasAchado = $this->imovel->linhas((array) ($p['fontes'] ?? []), $res);
+            $achados[] = $p + ['linhas' => $linhasAchado, 'processos' => $this->imovel->processos($linhasAchado, $res, null),
+                'semaforo' => $this->semaforoR1->avaliar(array_values($linhasAchado))];
+        }
+        $fora = (array) data_get($comp, 'fiador.pessoas_fora', []);
+        $processosOnus = MontarRelatorioImovel::processosOnus((array) data_get($comp, 'fiador.processos_onus', []));
+        // Outorga só para fiador PF: CNPJ não casa. A qualificação vem do fiador achado entre os donos.
+        $docFiador = preg_replace('/\D/', '', (string) $entrada['documento']);
+        $donoFiador = collect((array) ($lida['proprietarios_atuais'] ?? []))->first(fn ($d) => is_array($d) && preg_replace('/\D/', '', (string) ($d['documento'] ?? '')) === $docFiador);
+        $outorga = $tipoPessoa === 'PF' && is_array($donoFiador) ? [
+            'situacao' => PessoasDaMatricula::outorgaConjugal($donoFiador),
+            'conjuge_nome' => data_get($donoFiador, 'conjuge.nome'),
+            'conjuge_documento' => data_get($donoFiador, 'conjuge.documento'),
+        ] : null;
+
         $parecer = $this->parecerFiador->avaliar([
+            'outorga' => $outorga,
+            'proprietarios' => (array) ($lida['proprietarios_atuais'] ?? []),
+            'achados' => array_map(fn ($a) => ['nome' => $a['nome'] ?: $a['documento'], 'papel' => $a['papel'], 'cor' => $a['semaforo']['cor']], $achados),
+            'processos_onus' => (array) data_get($comp, 'fiador.processos_onus', []),
             'estado' => $estado,
             // Na Ficha não há saldo nem pedido para baixar a matrícula tardia: a equipe responde por e-mail.
             'ficha' => \App\Support\Reports\MarcaPdf::de($pedido)->ficha,
@@ -315,6 +346,12 @@ class MontarRelatorioInquilino
             'assinam' => array_values(array_filter(array_map(fn ($d) => trim((string) ($d['nome'] ?? '')), (array) ($conferencia['nao_informados'] ?? [])))),
             'onus' => array_map(fn ($o) => ['tipo' => LeituraMatricula::TIPOS_ONUS[$o['tipo'] ?? ''] ?? (string) ($o['tipo'] ?? ''), 'ato' => (string) ($o['ato'] ?? '-')], $onus),
             'parecer' => $parecer + ['hex' => Semaforo::hex($parecer['cor'])],
+            'outorga' => $outorga['situacao'] ?? null,
+            'planejou' => data_get($comp, 'fiador.pessoas_iniciado_em') !== null,
+            'achados' => $achados,
+            'pessoas_fora' => array_map(fn ($f) => $f + ['motivo_texto' => PessoasDaMatricula::motivoTexto($f['motivo'] ?? null)], $fora),
+            'processos_onus' => $processosOnus,
+            'pessoas_achados' => MontarRelatorioImovel::pessoasAchados([], $achados, [], $fora, []),
             'pessoa' => [
                 'credito' => $fatos['credito'],
                 'renda' => $fatos['renda'],

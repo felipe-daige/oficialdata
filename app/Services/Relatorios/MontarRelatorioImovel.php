@@ -240,7 +240,8 @@ class MontarRelatorioImovel
      * @param  array<string, list<string>>  $fontes  UF => chaves
      * @return array<string, array<string,mixed>>
      */
-    private function linhas(array $fontes, array $resultados): array
+    /** Também usado pelo fiador do R4 para quem a matrícula mostrou. */
+    public function linhas(array $fontes, array $resultados): array
     {
         $linhas = [];
         foreach ($fontes as $uf => $chaves) {
@@ -257,7 +258,7 @@ class MontarRelatorioImovel
     }
 
     /** Processos achados, marcando os distribuídos ANTES da transmissão (dono anterior, §4.5). */
-    private function processos(array $linhas, array $resultados, ?string $dataTransmissao): array
+    public function processos(array $linhas, array $resultados, ?string $dataTransmissao): array
     {
         $transmissao = LeituraMatricula::data($dataTransmissao);
         $saida = [];
@@ -289,7 +290,7 @@ class MontarRelatorioImovel
      * @param  list<array<string,mixed>>  $processos
      * @return list<array<string,mixed>>
      */
-    private static function processosOnus(array $processos): array
+    public static function processosOnus(array $processos): array
     {
         return array_values(array_map(function (array $p) {
             unset($p['pendente']);
@@ -310,7 +311,7 @@ class MontarRelatorioImovel
      *
      * @return list<array{documento: ?string, nome: string, tipo_pessoa: ?string, papel: string, origem: string, vinculo: ?string, consultada: bool, motivo: ?string, fontes: list<array<string,mixed>>, processos: list<array<string,mixed>>}>
      */
-    private static function pessoasAchados(array $vendedores, array $achados, array $donos, array $fora, array $donosSemDocumento): array
+    public static function pessoasAchados(array $vendedores, array $achados, array $donos, array $fora, array $donosSemDocumento): array
     {
         $consultada = fn (array $p, string $origem, ?string $vinculo) => [
             'documento' => $p['documento'] ?? null,
