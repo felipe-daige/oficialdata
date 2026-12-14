@@ -24,8 +24,11 @@ class RelatorioPedido extends Model
 
     public const STATUS_FALHOU = 'falhou';
 
+    /** Vigia até a escritura: base feita, acompanhando o vendedor até a véspera (semanas, não minutos). */
+    public const STATUS_VIGIANDO = 'vigiando';
+
     /** Estados em que um novo pedido para o mesmo documento seria compra repetida. */
-    public const ABERTOS = [self::STATUS_FILA, self::STATUS_PROCESSANDO, self::STATUS_AGUARDANDO_DADOS];
+    public const ABERTOS = [self::STATUS_FILA, self::STATUS_PROCESSANDO, self::STATUS_AGUARDANDO_DADOS, self::STATUS_VIGIANDO];
 
     public const ETAPA_IDENTIFICACAO = 'identificacao';
 
@@ -34,6 +37,9 @@ class RelatorioPedido extends Model
     public const ETAPA_PROCESSOS = 'processos';
 
     public const ETAPA_MONTAGEM = 'montagem';
+
+    /** Vigia: rodadas semanais, véspera e relatório final ({@see \App\Services\Relatorios\VigiaImovel}). */
+    public const ETAPA_VIGIA = 'vigia';
 
     public const ETAPAS = [
         self::ETAPA_IDENTIFICACAO => 'Identificação',
@@ -60,6 +66,12 @@ class RelatorioPedido extends Model
         'inquilino' => [self::ETAPA_IDENTIFICACAO => 'Identificação', self::ETAPA_PRINCIPAL => 'Crédito e certidões', self::ETAPA_PROCESSOS => 'Processos', self::ETAPA_MONTAGEM => 'Montagem'],
         'imovel' => [self::ETAPA_IDENTIFICACAO => 'Matrícula', self::ETAPA_PRINCIPAL => 'Leitura', self::ETAPA_PROCESSOS => 'Vendedores e prefeitura', self::ETAPA_MONTAGEM => 'Montagem'],
     ];
+
+    /** Kit da escritura (imovel, modo escritura): o inteiro teor no cartório, a conferência e as certidões. */
+    /** Vigia até a escritura (imovel, modo vigia): até a base; depois a área lê a agenda do vigia. */
+    public const ETAPAS_VIGIA = [self::ETAPA_IDENTIFICACAO => 'Matrícula', self::ETAPA_PRINCIPAL => 'Leitura', self::ETAPA_PROCESSOS => 'Primeira consulta', self::ETAPA_MONTAGEM => 'Começo da vigia'];
+
+    public const ETAPAS_ESCRITURA = [self::ETAPA_IDENTIFICACAO => 'Cartório', self::ETAPA_PRINCIPAL => 'Conferência', self::ETAPA_PROCESSOS => 'Certidões do vendedor', self::ETAPA_MONTAGEM => 'Montagem'];
 
     public const SEMAFORO_VERDE = 'verde';
 
@@ -125,6 +137,12 @@ class RelatorioPedido extends Model
         foreach (array_keys(self::ETAPAS) as $etapa) {
             $ids = array_merge($ids, $this->lotesDa($etapa));
         }
+        // Vigia: as rodadas, a final e a matrícula da véspera (`vigia-*`) também são lotes do pedido.
+        foreach (array_keys((array) ($this->lotes ?? [])) as $etapa) {
+            if (str_starts_with((string) $etapa, 'vigia-')) {
+                $ids = array_merge($ids, $this->lotesDa((string) $etapa));
+            }
+        }
 
         return array_values(array_unique($ids));
     }
@@ -132,6 +150,13 @@ class RelatorioPedido extends Model
     /** @return array<string, string> */
     public function rotulosEtapas(): array
     {
+        if ($this->tipo === 'imovel' && data_get($this->composicao, 'opcoes.modo') === 'escritura') {
+            return self::ETAPAS_ESCRITURA;
+        }
+        if ($this->tipo === 'imovel' && data_get($this->composicao, 'opcoes.modo') === 'vigia') {
+            return self::ETAPAS_VIGIA;
+        }
+
         return self::ETAPAS_POR_TIPO[$this->tipo] ?? self::ETAPAS;
     }
 

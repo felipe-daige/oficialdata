@@ -64,6 +64,15 @@ class EspecificacaoCertidaoIptuPorCidade extends EspecificacaoCertidaoIptu
         return [strtoupper((string) ($this->cidade()['uf'] ?? 'BR'))];
     }
 
+    /** Uma prefeitura só: o brasão dela, do acervo das CNDs (08/12/2026). Sem brasão, a placa. */
+    public function orgao(): array
+    {
+        $cidade = $this->cidade();
+        $marca = \App\Support\Consultas\MarcaCnd::municipio((string) ($cidade['uf'] ?? ''), (string) ($cidade['nome'] ?? ''));
+
+        return isset($marca['logo']) ? ['logo' => $marca['logo']] + parent::orgao() : parent::orgao();
+    }
+
     protected function nomeOrgao(): string
     {
         return 'Prefeitura de '.($this->cidade()['nome'] ?? $this->chave());

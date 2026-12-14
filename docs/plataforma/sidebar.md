@@ -1,9 +1,17 @@
 ---
 status: concluido
-atualizado: 2026-11-26
+atualizado: 2026-12-11
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
+
+## Navegação do produto
+
+- [x] 10/12/2026 — Início, Consultar, Investigação, Relatórios, Histórico e Clara abrem diretamente. Jurídico reúne Processos, OAB e Cálculos. Escritório reúne Tarefas, Mensagens, Clientes, Arquivos e Equipe. As permissões do ator determinam os destinos visíveis.
+- Histórico reúne consultas, vencimentos e monitoramento de CNPJ. Investigação abre o acervo de bens. Processos, Relatórios e Clientes também têm abas próprias. Vigilância, Prazos e Radar seguem acessíveis pelo Ctrl+K conforme a permissão.
+- A preferência de visão continua gravada para serviços que a utilizam (relatório, alertas, score, resumo semanal e portal da API), lida por `User::visaoNavegacao()`.
+- [x] 11/12/2026 — Troca de visão apagada do código: `POST /app/visao`, `salvarVisao`, `x-visao-chips`, `x-sidebar.visao`, `User::secoesAbertasPara`/`*Colapsado` e o JS do popover. As seções abaixo que descrevem a faixa de visão são história.
+- [x] 10/12/2026 — Área fiscal apagada (entrega 3): endereço fiscal antigo (`/app/notas`, `importacao`, `clearance`, `bi`, `catalogo`, `resumo-fiscal`, `score-risco`, simulador de regimes) cai na rota `app.fiscal.saiu`, que leva ao Início com o aviso; `AvisoFiscalNoSpa` mostra o toast também na navegação SPA. Vale para cliente e admin. Saíram as famílias de abas fiscais, `x-sidebar.grupo-produto` e o módulo de equipe `relatorios`.
 
 ## Console administrativo
 
@@ -134,6 +142,7 @@ Log 16/10/2026 — API ligada ao portal com login único; header móvel preserva
 
 - [x] Mensagens em Organização e Ctrl+K, com gate do módulo `tarefas`, para `/app/mensagens`.
 
+- [x] 10/12/2026 · **Tela inicial nova** (entrega 2 da navegação): "Quem você quer investigar?" com um campo só (`App\Support\BuscaInicio` reconhece CPF, CNPJ, placa e matrícula pelo formato; `GET /app/inicio/busca`, rota `app.dashboard.busca`), os seis assuntos da landing (abrem Consultas com `?assunto=`, que pré-marca o chip do catálogo por `AssuntosCatalogo::chipNoCatalogo`, ou `?entrada=placa`), "Continue de onde parou" (`InicioService::recentes`: consultas, investigações e relatórios da conta, gate pelos destinos do `PaletteRegistry`, selo do histórico), "Acompanhando" (só com processo monitorado ou OAB), Clara e WhatsApp comercial. O mapa em rede e o painel por visão saíram: `?painel=1` redireciona ao Início; views, `/app/dashboard/atividade` e `/app/dashboard/dados` apagados. `PainelAdvogadoService`, `PainelImobiliariaService` e o cockpit do `DashboardDataService` ficaram sem tela e saem na entrega 3.
 - [x] `/app/dashboard` abre um mapa limpo de ferramentas inspirado na landing, com links diretos filtrados pelo `PaletteRegistry::build` (gates e módulos da conta).
 - [x] A entrada não monta KPIs, atividade, trial ou gráficos. O painel anterior continua em `/app/dashboard?painel=1`, no link “Ver painel”. Fiscal aparece na visão contador; a visão pessoal continua na sidebar.
 

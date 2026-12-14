@@ -84,6 +84,7 @@ it('a doc pública abre por registro de imóveis e lista uma seção por categor
         ->and($html)->toContain('data-api-categoria="judicial"')
         ->toContain('data-api-categoria="processual"')
         ->toContain('Registro de imóveis de ponta a ponta')
+        ->toContain('Encontre os imóveis de uma pessoa')->toContain('data-api-subgrupo')
         ->not->toContain('Contrato publicado, porta fechada')
         ->not->toContain('>Destaques');
 });
@@ -111,18 +112,28 @@ it('o portal logado mostra as mesmas seções', function () {
         ->assertSee('data-api-categoria="judicial"', false);
 });
 
-it('o destaque da documentação tem só RI Digital, um card de IPTU e a busca nacional', function () {
+it('o destaque da documentação tem só RI Digital, um card de IPTU e a busca nacional, no caminho de uso', function () {
     $secoes = CategoriaApi::secoes(app(CatalogoApisProprias::class)->publicas(), vitrine: true);
     $destaque = $secoes['imoveis_registro'];
     $slugs = array_keys($destaque['specs']);
+    $sub = $destaque['subgrupos'];
 
+    // Subgrupos (Felipe, 09/12/2026): encontrar, ler e certificar, acompanhar e registrar, depois IPTU e processos e as demais
+    // certidões. Até 08/12 IPTU e busca nacional abriam o destaque (decisão de 02/12/2026).
     expect($destaque['label'])->toBe('Em destaque')
-        // IPTU e busca nacional abrem o destaque (Felipe, 02/12/2026), antes da cadeia do registro de imóveis.
-        ->and(array_slice($slugs, 0, 6))->toBe([
-            'certidao-iptu', 'busca-processual-nacional',
-            'pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor', 'certidao-cadeia-dominial',
-        ])
+        ->and(array_keys($sub))->toBe(['Encontre os imóveis de uma pessoa', 'Leia e certifique a matrícula', 'Acompanhe e registre',
+            'IPTU e processos', CategoriaApi::SUBGRUPO_RESTO])
+        ->and(array_keys($sub['Encontre os imóveis de uma pessoa']))->toBe(['pesquisa-previa-bens', 'pesquisa-previa-nacional', 'pesquisa-qualificada'])
+        ->and(array_keys($sub['Leia e certifique a matrícula']))->toBe(['visualizacao-matricula', 'certidao-inteiro-teor', 'certidao-cadeia-dominial'])
+        ->and(array_keys($sub['Acompanhe e registre']))->toBe(['monitor-registral', 'protocolo-eletronico'])
+        ->and(array_keys($sub['IPTU e processos']))->toBe(['certidao-iptu', 'busca-processual-nacional'])
+        // A lista plana é a soma dos subgrupos, na mesma ordem.
+        ->and($slugs)->toBe(array_merge(...array_map('array_keys', array_values($sub))))
         ->and(array_values(array_filter($slugs, fn ($s) => str_starts_with($s, 'certidao-iptu'))))->toBe(['certidao-iptu']);
+    // As demais certidões: abertas antes das fechadas, a CNIB (em breve) por último.
+    $resto = $sub[CategoriaApi::SUBGRUPO_RESTO];
+    expect(array_keys($resto))->toContain('certidao-onus-reais')
+        ->and(array_key_last($resto))->toBe('indisponibilidade-de-bens');
 
     foreach ($destaque['specs'] as $slug => $spec) {
         if (in_array($slug, ['certidao-iptu', 'busca-processual-nacional'], true)) {
@@ -130,6 +141,11 @@ it('o destaque da documentação tem só RI Digital, um card de IPTU e a busca n
         }
         expect(config('orgaos.por_fonte.'.$spec->chaveFonte()))->toBe('onr', $slug);
     }
+
+    // O AVCB do imóvel está no grupo de imóveis da tela, mas o destaque é curadoria (RI Digital,
+    // IPTU e busca): na documentação ele fica em licenças, ao lado do AVCB por CNPJ (07/12/2026).
+    expect($slugs)->not->toContain('avcb-imovel-sp')
+        ->and(array_keys($secoes['societaria_licencas']['specs'] ?? []))->toContain('avcb-imovel-sp');
 
     // Saíram do destaque, não da documentação: as cidades estão em outra seção, e a busca não se repete.
     expect(array_keys($secoes['fiscal']['specs']))->toContain('certidao-iptu-belo-horizonte')
@@ -154,6 +170,7 @@ it('busca processual nacional leva o selo Beta no card, sem abrir a porta (Felip
         // Só o desenho: a spec segue fechada e o filtro segue contando como em desenvolvimento.
         ->and($card[0])->toContain('data-api-estado="'.($spec->integravel() ? 'disponivel' : 'prevista').'"')
         // Com o preço dela, sem o rótulo "previsto" (o card se apresenta como Beta).
-        ->and(str_replace("\u{00A0}", ' ', $card[0]))->toContain('R$ 3,90')->toContain('R$ 2,90')
+        // Preço fixo desde 07/12/2026 (fora das faixas de volume): sai o segundo degrau de assinante.
+        ->and(str_replace("\u{00A0}", ' ', $card[0]))->toContain('R$ 3,90')->not->toContain('R$ 2,90')
         ->not->toContain('Preço a definir')->not->toContain('Preço previsto');
 });

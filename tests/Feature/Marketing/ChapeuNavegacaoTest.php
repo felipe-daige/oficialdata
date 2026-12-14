@@ -67,9 +67,9 @@ it('no painel de marketing a sidebar é só o painel de marketing', function () 
         ->and($html)->not->toContain('>Meus Arquivos<');
 });
 
-it('a faixa de visão só existe fora do console e do marketing', function () {
+it('produto, console e marketing dispensam a troca de visão', function () {
     expect(actingAs($this->admin)->get('/app/dashboard')->getContent())
-        ->toContain('aria-label="Visão da navegação"');
+        ->not->toContain('aria-label="Visão da navegação"');
 
     expect(actingAs($this->admin)->get('/app/admin')->getContent())
         ->not->toContain('aria-label="Visão da navegação"');

@@ -126,7 +126,7 @@ class EspecificacaoCndt extends EspecificacaoApiBase
 
     public function parametros(): array
     {
-        return [
+        return $this->comDocumentoOficial([
             [
                 'nome' => 'cpf_cnpj',
                 'tipo' => 'string',
@@ -135,7 +135,7 @@ class EspecificacaoCndt extends EspecificacaoApiBase
                     .'tipo de pessoa é deduzido pelo tamanho.',
                 'exemplo' => '19131243000197',
             ],
-        ];
+        ], 'o PDF da CNDT emitido pelo TST');
     }
 
     public function camposResposta(): array

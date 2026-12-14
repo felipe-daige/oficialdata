@@ -7,7 +7,8 @@ export const RELATORIO_DF = '/api/Report/token/CertidaoDoUsuario_PF_PJ/pdf';
 
 export function planoDf(documento) {
   const doc = String(documento ?? '').replace(/[.\/-]/g, '');
-  if (!['63112970000107', '44230464000160'].includes(doc)) throw Error('ALVO_DF_NAO_HOMOLOGADO');
+  // Qualquer CNPJ desde 08/12/2026; antes, só os dois do piloto.
+  if (!/^\d{14}$/.test(doc) || /^(\d)\1{13}$/.test(doc)) throw Error('ALVO_DF_INVALIDO');
   return { uf: 'DF', documento: doc, maximo_posts: 1, maximo_relatorios: 1, custo_solver: 0, gate_aberto: false };
 }
 

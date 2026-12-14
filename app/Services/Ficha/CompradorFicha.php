@@ -8,6 +8,7 @@ use App\Services\Accounts\AccountService;
 use App\Services\Lgpd\ConsentLogService;
 use App\Support\Documento;
 use App\Support\DocumentoLegal;
+use App\Support\Ficha\OrigemFicha;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -24,10 +25,12 @@ class CompradorFicha
 {
     public const ORIGEM = 'ficha';
 
+    public const CADASTRO_GOOGLE = 'google';
+
     public function __construct(private AccountService $contas, private ConsentLogService $consentimento) {}
 
     /** @param  array{nome: string, email: string, documento: string, telefone?: ?string}  $dados */
-    public function garantir(array $dados, ?string $ip, ?string $userAgent): User
+    public function garantir(array $dados, ?string $ip, ?string $userAgent, ?array $origem = null): User
     {
         $email = mb_strtolower(trim($dados['email']));
         $documento = Documento::normalizar($dados['documento']);
@@ -44,8 +47,8 @@ class CompradorFicha
             return $existente;
         }
 
-        return DB::transaction(function () use ($dados, $ip, $userAgent) {
-            $user = $this->criarConta($dados, $ip, $userAgent);
+        return DB::transaction(function () use ($dados, $ip, $userAgent, $origem) {
+            $user = $this->criarConta($dados, $ip, $userAgent, $origem);
             $this->contas->ensureForOwner($user);
 
             return $user->fresh();
@@ -59,7 +62,7 @@ class CompradorFicha
      *
      * @param  array{nome: string, email: string}  $dados
      */
-    public function cadastrar(array $dados, string $senha, ?string $ip, ?string $userAgent): ?User
+    public function cadastrar(array $dados, string $senha, ?string $ip, ?string $userAgent, ?array $origem = null): ?User
     {
         $email = mb_strtolower(trim($dados['email']));
         if (User::whereRaw('lower(email) = ?', [$email])->exists()) {
@@ -67,8 +70,8 @@ class CompradorFicha
         }
 
         try {
-            return DB::transaction(function () use ($dados, $senha, $ip, $userAgent) {
-                $user = $this->criarConta($dados, $ip, $userAgent);
+            return DB::transaction(function () use ($dados, $senha, $ip, $userAgent, $origem) {
+                $user = $this->criarConta($dados, $ip, $userAgent, $origem);
                 $user->forceFill(['password' => Hash::make($senha)])->save();
                 $this->contas->ensureForOwner($user);
 
@@ -80,17 +83,45 @@ class CompradorFicha
     }
 
     /**
+     * "Continuar com Google" sem conta: cria a conta da Ficha já com o e-mail confirmado (quem confirmou
+     * foi o Google, {@see GoogleFicha::verificar}). A senha fica aleatória: quem quiser senha usa
+     * "Esqueci minha senha". Devolve null se o e-mail já existe; quem chama decide se pode entrar nela.
+     *
+     * @param  array{nome: string, email: string}  $dados
+     */
+    public function cadastrarPeloGoogle(array $dados, ?string $ip, ?string $userAgent, ?array $origem = null): ?User
+    {
+        $email = mb_strtolower(trim($dados['email']));
+        if (User::whereRaw('lower(email) = ?', [$email])->exists()) {
+            return null;
+        }
+
+        try {
+            return DB::transaction(function () use ($dados, $ip, $userAgent, $origem) {
+                $origem = OrigemFicha::primeiroToque(['cadastro' => self::CADASTRO_GOOGLE], $origem);
+                $user = $this->criarConta($dados, $ip, $userAgent, $origem);
+                $user->forceFill(['email_verified_at' => now()])->save();
+                $this->contas->ensureForOwner($user);
+
+                return $user->fresh();
+            });
+        } catch (UniqueConstraintViolationException) {
+            return null;
+        }
+    }
+
+    /**
      * Cria a conta da Ficha, sem conta própria (`accounts`): quem compra a ganha em `garantir`, e quem
      * entra por convite de equipe vira membro da conta de quem convidou ({@see EquipeFicha::aceitar}).
      *
      * @param  array{nome: string, email: string, documento?: ?string, telefone?: ?string}  $dados
      */
-    public function criarConta(array $dados, ?string $ip, ?string $userAgent): User
+    public function criarConta(array $dados, ?string $ip, ?string $userAgent, ?array $origem = null): User
     {
         $email = mb_strtolower(trim($dados['email']));
         $documento = Documento::normalizar((string) ($dados['documento'] ?? ''));
 
-        return DB::transaction(function () use ($dados, $email, $documento, $ip, $userAgent) {
+        return DB::transaction(function () use ($dados, $email, $documento, $ip, $userAgent, $origem) {
             [$nome, $sobrenome] = array_pad(explode(' ', trim((string) preg_replace('/\s+/', ' ', $dados['nome'])), 2), 2, '');
 
             $user = User::create([
@@ -104,6 +135,7 @@ class CompradorFicha
                 'cpf' => $documento === '' || Documento::ehCnpj($documento) ? null : $documento,
                 'cnpj' => $documento !== '' && Documento::ehCnpj($documento) ? $documento : null,
                 'origem_cadastro' => self::ORIGEM,
+                'origem_utm' => $origem,
                 'terms_accepted_at' => now(),
                 ...collect(DocumentoLegal::slugs())
                     ->mapWithKeys(fn (string $slug) => [DocumentoLegal::colunaVersao($slug) => DocumentoLegal::versao($slug)])->all(),

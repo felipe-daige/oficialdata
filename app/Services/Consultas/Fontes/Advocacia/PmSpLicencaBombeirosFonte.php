@@ -165,9 +165,14 @@ class PmSpLicencaBombeirosFonte extends FonteDadosInfoSimples
     private function mensagemDe(array $data): string
     {
         $situacao = trim((string) ($data['situacao'] ?? ''));
-
-        return $situacao === ''
+        $frase = $situacao === ''
             ? 'A consulta não informou a situação da licença deste endereço.'
             : "Licença do Corpo de Bombeiros neste endereço: {$situacao}.";
+
+        // Licença achada por FAIXA (registrada em outro número da mesma fachada): a frase diz em qual
+        // número ela está, para ninguém ler o AVCB como emitido no número que foi pedido.
+        $abrangencia = trim((string) ($data['abrangencia'] ?? ''));
+
+        return $abrangencia === '' ? $frase : "{$frase} {$abrangencia}";
     }
 }

@@ -45,10 +45,10 @@ class FerramentasAssistente
         'monitoramento' => ['/app/monitoramento', 'Revisar monitoramento'],
         'clientes' => ['/app/clientes', 'Abrir clientes'],
         'relatorios' => ['/app/relatorios', 'Abrir relatórios'],
-        // Canal API (2026-11-12): catálogo logado, emissão de token (só conta liberada) e o plano Integrador.
+        // Canal API (2026-11-12): catálogo logado e emissão de token (só conta liberada). O plano
+        // Integrador saiu da venda em 07/12/2026: a Clara não oferece mais assiná-lo.
         'apis' => ['/app/apis', 'Abrir catálogo de APIs'],
         'apis_tokens' => ['/app/apis/tokens', 'Criar token da API'],
-        'planos_integrador' => ['/app/planos', 'Assinar Integrador'],
     ];
 
     /**
@@ -108,19 +108,13 @@ class FerramentasAssistente
         'investigacao' => [BuscaBens::class, 'liberadaPara'],
         'bens' => [BuscaBens::class, 'acervoLiberadoPara'],
         'relatorios' => [\App\Services\Relatorios\RelatorioPedidoService::class, 'liberadoPara'],
-        // Token só com a porta aberta; "assinar" só para quem ainda não assina o Integrador.
+        // Token só com a porta aberta.
         'apis_tokens' => [self::class, 'contaLiberadaParaApi'],
-        'planos_integrador' => [self::class, 'semPlanoIntegrador'],
     ];
 
     public static function contaLiberadaParaApi(User $dono): bool
     {
         return \App\Support\AcessoApi::liberado($dono->ownedAccount()->first());
-    }
-
-    public static function semPlanoIntegrador(User $dono): bool
-    {
-        return (\App\Support\Planos\EscadaPlanos::caps($dono)['categoria'] ?? null) !== \App\Models\SubscriptionPlan::CATEGORIA_INTEGRADOR;
     }
 
     /** `Request` é o caminho da tela; `ContextoTurno`, o do job (sem sessão, com a chave de confirmação emprestada). */
@@ -220,16 +214,17 @@ class FerramentasAssistente
         return mb_strlen($t) > 160 ? rtrim(mb_substr($t, 0, 157)).'…' : $t;
     }
 
-    /** Chaves de fonte cujo preço pela API é emolumento + TAXA (avulsa ou do plano Integrador). */
+    /** Chaves de fonte cujo preço pela API é emolumento + TAXA da faixa de volume do mês. */
     // A cadeia entrou em 26/11/2026: fora daqui ela caía em `FaixaPrecoApi`, que lança
     // LogicException para o provider do RI Digital (não é faixa, é taxa + emolumento).
     private const CHAVES_CARTORIO = \App\Support\Consultas\PrecoOnr::FONTES_COM_TAXA;
 
     /**
      * Canal API para o assistente: as APIs ABERTAS (canônicas por chave, para as 27 irmãs da CND
-     * estadual não virarem 27 linhas), preço avulso × Integrador × desta conta, e a situação de acesso
-     * da conta. Nada aqui vem da memória do modelo: `FaixaPrecoApi`, `PrecoOnr::taxaAvulsaApi`,
-     * `planos.integradores` e `PedidoAcessoApi::situacao` são as fontes. R$ 0, nenhuma origem tocada.
+     * estadual não virarem 27 linhas), as três faixas de volume (Padrão, Volume, Atacado) e o preço desta
+     * conta, e a situação de acesso com o volume do mês. Nada aqui vem da memória do modelo:
+     * `FaixaPrecoApi`, `PrecoOnr`, `VolumeMensal` e `PedidoAcessoApi::situacao` são as fontes. R$ 0,
+     * nenhuma origem tocada.
      */
     private function catalogoApis(array $args, User $dono, ?User $ator): array
     {
@@ -238,12 +233,16 @@ class FerramentasAssistente
         $catalogo = app(CatalogoApisProprias::class);
         $publico = app(CatalogoApiService::class);
         $publicas = $catalogo->publicas();
-        $integrador = (array) config('planos.integradores.integrador', []);
         $situacao = app(PedidoAcessoApi::class)->situacao($dono, $ator);
+        $volume = app(\App\Services\Consultas\VolumeMensal::class);
+        $noMes = fn (string $eixo): array => ['no_mes' => $n = $volume->noMes($dono, $eixo),
+            'faixa' => \App\Services\Consultas\VolumeMensal::faixa($eixo, $n + 1)];
         $comum = ['tipo' => 'catalogo_apis', 'apurado_em' => now()->toIso8601String(),
-            'conta' => [...$situacao, 'integrador' => ['nome' => (string) ($integrador['nome'] ?? 'Integrador'),
-                'mensal' => round(((int) ($integrador['mensal'] ?? 0)) / 100, 2), 'taxas' => (array) ($integrador['taxas'] ?? [])]],
-            'doc_url' => '/apis', 'tokens_url' => '/app/apis/tokens', 'planos_url' => '/app/planos'];
+            'conta' => [...$situacao, 'volume_mensal' => [
+                'cartorio' => $noMes(\App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO),
+                'consultas' => $noMes(\App\Support\Consultas\EixoFranquia::VOLUME_API),
+            ]],
+            'doc_url' => '/apis', 'precos_url' => \App\Support\Marca::urlApi('/precos-por-volume'), 'tokens_url' => '/app/apis/tokens'];
 
         // Abertas = integráveis e publicáveis; uma por chave de fonte (canônica). Spec sem chave entra sozinha.
         $abertas = [];
@@ -277,14 +276,19 @@ class FerramentasAssistente
                 'doc_url' => '/apis/'.(string) ($fonte['slug_publico'] ?? ($chave !== '' ? $chave : $spec->slug())),
                 'cartorio' => $cartorio];
             if ($cartorio) {
-                $out['preco_avulso'] = round(\App\Support\Consultas\PrecoOnr::taxaAvulsaApi($chave), 2);
-                $out['preco_integrador'] = round((float) config("planos.integradores.integrador.taxas.{$chave}", 0), 2);
-                $out['preco_conta'] = round((float) \App\Support\Consultas\PrecoOnr::condicao($chave, ['canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API, 'user_id' => $dono->id])['taxa'] ?? $out['preco_avulso'], 2);
+                $out['faixas'] = array_combine(\App\Services\Consultas\VolumeMensal::FAIXAS, array_map(
+                    fn (string $f) => round((float) \App\Support\Consultas\PrecoOnr::taxaDaFaixa($chave, $f), 2),
+                    \App\Services\Consultas\VolumeMensal::FAIXAS,
+                ));
+                $out['preco_conta'] = round((float) \App\Support\Consultas\PrecoOnr::condicao($chave, ['canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API, 'user_id' => $dono->id])['taxa'] ?? $out['faixas']['padrao'], 2);
             } else {
-                $out['preco_avulso'] = FaixaPrecoApi::precoDoDegrau($chave, false);
-                $out['preco_integrador'] = FaixaPrecoApi::precoDoDegrau($chave, true);
+                // O preço próprio da fonte (`api.precos_por_fonte`) só sobe: vale em todas as faixas.
+                $proprio = (float) config("api.precos_por_fonte.{$chave}", 0.0);
+                $out['faixas'] = array_map(fn (float $v) => round(max($v, $proprio), 2), FaixaPrecoApi::escada($chave));
                 $out['preco_conta'] = FaixaPrecoApi::precoDe($chave, false, $dono->id);
             }
+            $out['preco_avulso'] = $out['faixas']['padrao'];
+            $out['preco_atacado'] = $out['faixas']['atacado'];
             if (($variantes[$chave] ?? 0) > 1) {
                 $out['variantes_por_uf'] = $variantes[$chave];
             }
@@ -304,13 +308,14 @@ class FerramentasAssistente
                     'descricao' => self::descricaoCurta((string) ($p['descricao'] ?? ''))], $spec->parametros()),
                 'latencia_p50_s' => $limites['latencia_p50_s'] ?? null, 'latencia_p95_s' => $limites['latencia_p95_s'] ?? null,
                 'orgao' => (string) ($spec->orgao()['nome'] ?? ''),
-                'cartorio' => $l['cartorio'] ? ['taxa_avulsa' => $l['preco_avulso'], 'taxa_integrador' => $l['preco_integrador'],
+                'cartorio' => $l['cartorio'] ? ['taxa_avulsa' => $l['preco_avulso'], 'faixas' => $l['faixas'],
                     'nota' => 'mais o emolumento do cartório, que varia por UF e cartório'] : null];
 
             return [...$comum, 'api' => $api,
                 'observacao' => 'Nada foi consultado nem cobrado.',
-                'orientacao' => 'A TELA mostra parâmetros e preços. No texto: para que serve, avulso × Integrador numa frase '
-                    .'(cartório: emolumento + taxa), o preço desta conta se for diferente, e o próximo passo por conta.acesso: '
+                'orientacao' => 'A TELA mostra parâmetros e preços. No texto: para que serve, o preço numa frase (de '
+                    .'preco_avulso a preco_atacado conforme o volume do mês; cartório: emolumento + taxa), o preço desta conta '
+                    .'se for diferente, e o próximo passo por conta.acesso: '
                     .'liberada → criar token (abrir_tela apis_tokens); pendente → ofereça registrar o pedido (pedir_acesso_api); '
                     .'pedido_registrado → está com a operação; nao_responsavel → peça ao responsável pela conta. '
                     .'Documentação pública em doc_url. Não ofereça catalogo_fontes.'];
@@ -326,10 +331,11 @@ class FerramentasAssistente
 
         return [...$comum, 'grupos' => array_values($grupos), 'total' => count($abertas),
             'observacao' => 'Nada foi consultado nem cobrado.',
-            'orientacao' => 'Preços: avulso e no plano Integrador (R$ '.number_format($comum['conta']['integrador']['mensal'], 2, ',', '.')
-                .'/mês, sem cota: vende a taxa) e o desta conta em preco_conta. Cartório: emolumento + a taxa mostrada. '
-                .'A TELA mostra a tabela; no texto cite só as APIs que respondem ao pedido, com avulso × Integrador numa '
-                .'frase, e diga o próximo passo conforme conta.acesso: liberada → criar token (abrir_tela apis_tokens); '
+            'orientacao' => 'Preços: sem mensalidade, com desconto por volume no mês (faixas Padrão, Volume e Atacado; '
+                .'conta.volume_mensal diz onde a conta está) e o desta conta em preco_conta. Cartório: emolumento + a taxa '
+                .'mostrada. A regra completa está em precos_url. A TELA mostra a tabela; no texto cite só as APIs que '
+                .'respondem ao pedido, com o preço de preco_avulso a preco_atacado numa frase, e diga o próximo passo '
+                .'conforme conta.acesso: liberada → criar token (abrir_tela apis_tokens); '
                 .'pendente → ofereça registrar o pedido (pedir_acesso_api); pedido_registrado → está com a operação; '
                 .'nao_responsavel → peça ao responsável pela conta. Para detalhe de uma API chame de novo com slug. '
                 .'Doc pública em doc_url. Não ofereça catalogo_fontes.'];

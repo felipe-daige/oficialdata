@@ -265,6 +265,9 @@ Entregue e verde:
   (direta de MG e a genérica) e CND municipal (direta e a genérica) e na CNDT.
 - [x] **Parâmetro `documento_oficial`** nos dois controllers, no bloco decidido pelo SERVIDOR, com a
   taxa de R$ 0,10 e o gate de arquivamento em `ProcessarConsultaJob::consultarFonte`.
+- [x] **`documento_oficial` na DOC de toda API do grupo** (07/12/2026). Até ali só a CND estadual por
+  UF o publicava; as demais arquivavam só com ele e a página não o citava. Hoje sai da fonte
+  (`EspecificacaoApiBase::comDocumentoOficial`), guardado por `DocumentoOficialTest`.
 
 🔴 **O que falta está em [`handoff-2026-11-09-o-que-falta.md`](handoff-2026-11-09-o-que-falta.md)**, com o prazo de 10/11 prometido ao integrador.
 

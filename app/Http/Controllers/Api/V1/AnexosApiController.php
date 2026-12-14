@@ -24,15 +24,24 @@ class AnexosApiController extends Controller
 {
     public const SLUG = 'certidao-usucapiao';
 
+    /** APIs que recebem documento por aqui (07/12/2026: o título do e-Protocolo também). */
+    public const SLUGS = [self::SLUG, EProtocoloApiController::SLUG];
+
     public function __construct(private readonly CatalogoApisProprias $catalogo) {}
 
     public function guardar(Request $request): JsonResponse
     {
         /** @var Account $conta */
         $conta = Auth::guard('sanctum')->user();
-        $spec = $this->catalogo->porSlug(self::SLUG);
-        if ($spec === null || ! $this->catalogo->abertaPara($spec, $conta) || $conta->owner === null) {
+        $abertas = array_values(array_filter(self::SLUGS,
+            fn (string $slug) => ($spec = $this->catalogo->porSlug($slug)) !== null && $this->catalogo->abertaPara($spec, $conta)));
+        if ($abertas === [] || $conta->owner === null) {
             return RespostaApi::erroTransporte(404, 'Consulta ainda não integrável.', ['O envio de documentos ainda não está aberto pela API.'], $request);
+        }
+        $escopos = app(\App\Support\Api\EscoposApi::class);
+        if (array_filter($abertas, fn (string $slug) => $escopos->permite($conta->currentAccessToken(), $slug)) === []) {
+            return RespostaApi::erroTransporte(403, 'Escopo insuficiente.', ['Este token não tem o escopo de nenhuma API que recebe documentos ('
+                .implode(', ', array_map(fn ($s) => '`'.$escopos->paraSlug($s).'`', $abertas)).').'], $request);
         }
         $v = Validator::make($request->all(), ['arquivo' => ['required', 'file', 'max:'.(AnexosOnr::LIMITE_ARQUIVO_MB * 1024)]], [
             'arquivo.required' => 'Envie o documento no campo `arquivo` (multipart).',
@@ -52,7 +61,8 @@ class AnexosApiController extends Controller
             'anexo' => $guardado['token'],
             'nome' => $guardado['nome'],
             'tamanho' => $guardado['tamanho'],
-            'mensagem' => 'Documento guardado. Mande o código `anexo` em `campos.anexos`, na caixa do documento. Nada foi cobrado.',
+            'mensagem' => 'Documento guardado. Mande o código `anexo` no pedido: em `campos.anexos`, na caixa do documento (usucapião), ou em '
+                .'`titulo` (protocolo eletrônico). Nada foi cobrado.',
         ]], $request);
     }
 }

@@ -31,11 +31,6 @@ class CndEstadualDiretaPbFonte extends CndEstadualDiretaPortalFonteBase implemen
         return parent::pronta() && trim((string) config('rpa.sefaz_pb.base_url', '')) !== '';
     }
 
-    public function aplicavelPara(array $alvo): bool
-    {
-        return parent::aplicavelPara($alvo) && in_array($this->documento($alvo), ['63112970000107', '44230464000160'], true);
-    }
-
     public function motivoSemReteste(): string
     {
         return 'PB não entregou documento conferível; não repetimos a emissão. Confira o ato anterior e eventual captcha na origem. O valor desta consulta será devolvido.';

@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Ficha;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Rules\DocumentoValido;
+use App\Rules\TelefoneBr;
 use App\Services\Ficha\AssinaturaFicha;
 use App\Services\Ficha\CompradorFicha;
 use App\Services\Ficha\LoginFicha;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\OrigemFicha;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,10 +27,17 @@ class PlanoFichaController extends Controller
 {
     public function __construct(private AssinaturaFicha $assinaturas, private LoginFicha $login) {}
 
-    public function planos(): Response
+    public function planos(Request $request): Response
     {
         $this->exigir();
         $conta = $this->conta();
+        // Os planos são uma seção do início (09/12/2026); esta tela é o passo de assinar o plano escolhido.
+        // Logado, a tela é /app/planos (`FichaLogadoSoNaArea`, 13/12/2026) e lista todos.
+        if (! $request->filled('plano') && $conta === null) {
+            $origem = OrigemFicha::consulta(OrigemFicha::parametros($request->query()));
+
+            return redirect()->to(MarcaFicha::url('/').$origem.'#planos');
+        }
 
         return $this->tela('ficha.planos', [
             'titulo' => 'Planos | '.MarcaFicha::NOME,
@@ -45,18 +55,19 @@ class PlanoFichaController extends Controller
         $this->exigir();
         $conta = $this->conta();
         $dados = $request->validate(($conta === null ? [
-            'comprador.nome' => 'required|string|min:3|max:120',
+            'comprador.nome' => 'required|string|min:3|max:120|regex:/\pL/u',
             'comprador.email' => 'required|email:rfc|max:190',
-            'comprador.documento' => 'required|string|max:20',
-            'comprador.telefone' => 'nullable|string|max:20',
+            'comprador.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+            'comprador.telefone' => ['nullable', 'string', 'max:20', new TelefoneBr],
         ] : []) + ['aceite_termos' => 'accepted'], [
             'required' => 'Preencha todos os campos.',
             'comprador.email.email' => 'Confira o seu e-mail.',
+            'comprador.nome.regex' => 'Escreva o nome com letras, não o número do documento.',
             'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
         ]);
 
         try {
-            $user = $conta ?? $compradores->garantir($dados['comprador'], $request->ip(), $request->userAgent());
+            $user = $conta ?? $compradores->garantir($dados['comprador'], $request->ip(), $request->userAgent(), OrigemFicha::doFormulario($request->input('origem_utm')));
 
             return response()->json(['url' => $this->assinaturas->assinar($user, $plano)]);
         } catch (RuntimeException $e) {
@@ -83,6 +94,8 @@ class PlanoFichaController extends Controller
             'privado' => true,
             'p' => app(\App\Support\Ficha\AreaFicha::class)->plano($conta),
             'dono' => $this->assinaturas->dono($conta) ? null : $conta->accountOwner(),
+            // Sem plano, os planos aparecem na própria tela (10/12/2026), em vez de um link para o início.
+            'planos' => $this->assinaturas->planos(),
         ]);
     }
 

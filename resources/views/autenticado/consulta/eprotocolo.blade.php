@@ -17,7 +17,7 @@
      data-url-cotar="{{ route('app.consulta.eprotocolo.cotar') }}">
     <a href="{{ route('app.consulta.nova') }}" data-link>Voltar ao catálogo</a>
     <h1>Protocolo eletrônico</h1>
-    <p>Envie um título (escritura, instrumento particular, ordem judicial e outros) ao cartório de registro de imóveis, para registro ou só para exame e cálculo. O cartório prenota, analisa e pode pedir exigências ou o pagamento do registro: nós acompanhamos e avisamos.</p>
+    <p>Envie um título (escritura, instrumento particular, ordem judicial e outros) ao cartório de registro de imóveis, para registro ou só para exame e cálculo. O cartório prenota, analisa e pode pedir exigências ou o pagamento do registro: nós acompanhamos e avisamos. {{ \App\Support\RegistroImoveisApresentacao::PRAZO_PROTOCOLO }}</p>
     <p class="tjgo-muted">O valor da prenotação vem do ONR antes de você confirmar. Nada é cobrado até lá.</p>
     @if(session('status'))<div class="tjgo-box" role="status">{{ session('status') }}</div>@endif
 

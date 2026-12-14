@@ -34,6 +34,10 @@ class AppServiceProvider extends ServiceProvider
         // no padrão, pelo motor deste processo. Resolvido a cada uso: o papel é config.
         $this->app->bind(\App\Services\Ficha\Motor\MotorRelatorios::class, fn ($app) => config('app.papel') === 'ficha'
             ? $app->make(\App\Services\Ficha\Motor\MotorApi::class) : $app->make(\App\Services\Ficha\Motor\MotorInterno::class));
+        // Ficha: o preço das consultas de pessoa (`consultas_pessoa` das opções), lido uma vez por requisição ou job.
+        $this->app->scoped('ficha.consultas_pessoa', fn ($app) => (array) ($app->make(\App\Services\Ficha\Motor\MotorRelatorios::class)->opcoes()['consultas_pessoa'] ?? []));
+        // E os tribunais da busca nacional, para a página da consulta de processos.
+        $this->app->scoped('ficha.consultas_pessoa_tribunais', fn ($app) => (array) ($app->make(\App\Services\Ficha\Motor\MotorRelatorios::class)->opcoes()['consultas_pessoa_tribunais'] ?? []));
 
         // Rede de último recurso: classe de fonte apagada com o processo de pé vira FonteAusente
         // em vez de derrubar o registro inteiro (23/11/2026, 18 min de consultas em erro).
@@ -59,6 +63,9 @@ class AppServiceProvider extends ServiceProvider
         // receberiam objetos diferentes e todo gasto entraria no ledger sem origem — justamente o
         // eixo que separa o custo da VENDA do custo da varredura horária.
         $this->app->singleton(\App\Services\Provedores\RegistroCustoProvedor::class);
+        // Contagem do volume do mês memorizada só dentro da requisição/job: `scoped`, nunca
+        // `singleton`, senão o worker longo cobraria pela posição de horas atrás.
+        $this->app->scoped(\App\Services\Consultas\VolumeMensal::class);
 
         // ── Memos de request (todos medidos em 2026-08-29, abrindo o canvas da investigação 20,
         // 135 nós). Nenhum guarda dado de usuário: os três leem configuração ou estado global, e é
@@ -404,6 +411,8 @@ class AppServiceProvider extends ServiceProvider
             // Certidão de débitos do IMÓVEL (IPTU) pela inscrição, no Tributos Web da prefeitura.
             // Desligada até a primeira emissão real (`advocacia.fontes_publicas_liberadas`).
             new \App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte,
+            // Irmã sem fé pública: IPTU em aberto e dívida ativa pela inscrição (07/12/2026).
+            new \App\Services\Consultas\Fontes\Advocacia\SituacaoFiscalImovelFonte,
             // CND estadual de MG emitida DIRETO no CDT da SEFAZ-MG, com certificado A1 por mTLS.
             // Caminho de EXECUÇÃO da `cnd_estadual`, não produto novo — quem escolhe é a UF do
             // alvo, no ProcessarConsultaJob. Instanciada e exercida antes de entrar nesta lista

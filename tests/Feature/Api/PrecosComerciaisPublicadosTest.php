@@ -14,6 +14,8 @@ it('publica preço só para API com endpoint aberto', function () {
     config(['consultas.registradores.cadeia_dominial.habilitado' => true]);
     config(['consultas.registradores.previa_nacional.habilitado' => true, 'consultas.registradores.previa_nacional.somente_admin' => false]);
     config(['consultas.registradores.monitor.habilitado' => true, 'consultas.registradores.monitor.somente_admin' => false]);
+    config(['consultas.registradores.eprotocolo.habilitado' => true, 'consultas.registradores.eprotocolo.somente_admin' => false]);
+    config(['consultas.registradores.qualificada.habilitado' => true, 'consultas.registradores.qualificada.somente_admin' => false]);
     $catalogo = app(CatalogoApisProprias::class);
     $comPreco = [];
     foreach ($catalogo->todas() as $slug => $spec) {
@@ -29,6 +31,10 @@ it('publica preço só para API com endpoint aberto', function () {
     $integraveis = array_values(array_diff($integraveis, ['pesquisa-previa-nacional']));
     // Monitor registral (06/12/2026): o emolumento é cotado no cartório a cada pedido.
     $integraveis = array_values(array_diff($integraveis, ['monitor-registral']));
+    // e-Protocolo (07/12/2026): a prenotação é cotada no cartório a cada pedido.
+    $integraveis = array_values(array_diff($integraveis, ['protocolo-eletronico']));
+    // Pesquisa qualificada (08/12/2026): a soma dos cartórios é cotada a cada pedido.
+    $integraveis = array_values(array_diff($integraveis, ['pesquisa-qualificada']));
     // Certidões por tipo (05/12/2026): o mesmo motivo. O preço sai da cotação no cartório, antes do pedido.
     $integraveis = array_values(array_filter($integraveis,
         fn (string $slug) => ! $catalogo->porSlug($slug) instanceof \App\Services\Api\EspecificacaoCertidaoRiTipo));
@@ -59,7 +65,7 @@ it('linha em preparação no marketplace: preço previsto ou "Preço a definir",
         if ($previsto === null) {
             expect($linha->textContent)->toContain('Preço a definir')->not->toContain('R$');
         } else {
-            expect($linha->textContent)->toContain('previsto · assinante')->not->toContain('Preço a definir');
+            expect($linha->textContent)->toContain('previsto')->not->toContain('assinante')->not->toContain('Preço a definir');
         }
     }
 });

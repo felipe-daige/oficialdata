@@ -8,6 +8,7 @@ use App\Models\PesquisaPreviaPedido;
 use App\Services\Consultas\Cartorio\ExpedienteCartorio;
 use App\Support\NomeFonte;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -74,6 +75,45 @@ class TemposFontesService
             'falhas' => (int) $l->falhas,
             'falhas_media_ms' => $this->inteiro($l->falhas_media),
         ], $linhas);
+    }
+
+    /**
+     * A mesma leitura de chamadas, limitada ao conjunto de chaves e às últimas 24 h.
+     * Um timeout deixa o snapshot de saúde disponível sem os indicadores.
+     *
+     * @param  list<string>  $chaves
+     * @return array<string, array{total: int, ok: int, falhas: int, tempo_mediano_s: ?float}>|null
+     */
+    public function ultimas24h(array $chaves, CarbonImmutable $agora): ?array
+    {
+        try {
+            return DB::transaction(function () use ($chaves, $agora) {
+                $timeout = DB::selectOne("select current_setting('statement_timeout') as valor")->valor;
+                DB::statement("set local statement_timeout = '200ms'");
+                $respondeu = "(status is null or status not in ('".implode("','", self::SEM_RESPOSTA)."'))";
+                $linhas = DB::table('fonte_chamadas')->whereIn('fonte_chave', $chaves)
+                    ->whereBetween('created_at', [$agora->subDay(), $agora])
+                    ->whereRaw("status is distinct from 'nao_aplicavel'")
+                    ->select('fonte_chave')
+                    ->selectRaw("count(*) as total, count(*) filter (where {$respondeu}) as ok")
+                    ->selectRaw("percentile_cont(0.5) within group (order by duracao_ms) filter (where {$respondeu}) as mediana")
+                    ->groupBy('fonte_chave')->get();
+                DB::selectOne("select set_config('statement_timeout', ?, true)", [$timeout]);
+
+                return $linhas->mapWithKeys(fn (object $linha) => [$linha->fonte_chave => [
+                    'total' => (int) $linha->total,
+                    'ok' => (int) $linha->ok,
+                    'falhas' => (int) $linha->total - (int) $linha->ok,
+                    'tempo_mediano_s' => $linha->mediana !== null ? round($linha->mediana / 1000, 3) : null,
+                ]])->all();
+            });
+        } catch (QueryException $e) {
+            if ((string) $e->getCode() !== '57014') {
+                throw $e;
+            }
+
+            return null;
+        }
     }
 
     /**

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-24
+atualizado: 2026-12-09
 owner: OficialData
 tags: [judicial, tribunal, tjms]
 ---
@@ -136,6 +136,7 @@ e executar regressões; gates permanecem fechados. Provas e custos no ledger.
 
 ## Log
 
+- 2026-12-09: certidão cível voltou à cota diária. Sem revenda por baixo desde 23/11, a base eproc do TJMS passou a declarar `protocoloDiretoConfigurado()`; antes, `CustoFonte` lia a linha antiga de `custo_provedor_ciclo.certidao_tjms` (R$ 0,44) e o assinante via "À parte" e pagava R$ 4,90, enquanto falências e inventários ficavam na cota.
 - 2026-11-24 — API `certidao-tjms-civel` aberta; teto diário de 50 pedidos ao portal eproc; aviso do solicitante no card e na API (decisões do Felipe). A linha usa a chave do caminho próprio (`certidao_tjms_direta`), que a matriz recusava como "indisponível": corrigido para as 10 linhas nessa situação ([API](../../plataforma/api/README.md)).
 - 2026-10-12 — Certidões eproc: login gov.br do portal TJMS falha na origem (`/login` → "Erro na autenticação", sem redirect ao gov.br), em HTTP e no Chrome confiável. Fonte bloqueada até a origem autenticar.
 

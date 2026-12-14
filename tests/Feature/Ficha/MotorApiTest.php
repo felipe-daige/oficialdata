@@ -77,6 +77,9 @@ beforeEach(function () {
         return match (true) {
             str_ends_with($u, '/v1/documentos/cadeia') => Http::response($m['pedir_cadeia'][1], $m['pedir_cadeia'][0]),
             str_ends_with($u, '/v1/orcamento/documento/pesquisa-qualificada') => Http::response(motorResposta(['cotacao' => 78, 'status' => 'cotando'], 202), 202),
+            str_ends_with($u, '/v1/orcamento/documento/monitor-registral') => Http::response(motorResposta(['cotacao' => 77, 'status' => 'cotando'], 202), 202),
+            str_ends_with($u, '/v1/orcamento/documento/protocolo-eletronico') => Http::response(motorResposta(['cotacao' => 79, 'status' => 'cotando'], 202), 202),
+            str_ends_with($u, '/v1/anexos') => Http::response(motorResposta(['anexo' => '0b6f2c1e-6a4d-4c1b-9d7e-2f3a4b5c6d7e', 'nome' => 'titulo.pdf'])),
             str_ends_with($u, '/v1/documentos/pesquisa-qualificada') => Http::response($m['pedir_cert'][1], $m['pedir_cert'][0]),
             str_ends_with($u, '/v1/documentos/900/aprovar') => Http::response($m['aprovar'][1], $m['aprovar'][0]),
             str_contains($u, '/v1/orcamento/certidao/cotacoes/') => Http::response(motorResposta($m['cotacao'])),
@@ -86,7 +89,8 @@ beforeEach(function () {
             str_contains($u, '/v1/documentos/900') => Http::response(motorResposta($m['status'])),
             str_contains($u, '/v1/documentos/') => Http::response($m['pedir'][1], $m['pedir'][0]),
             str_contains($u, '/v1/orcamento/') => Http::response(motorResposta($m['orcamento'])),
-            str_ends_with($u, '/v1/relatorios/opcoes') => Http::response(motorResposta(['cidades_iptu' => [['valor' => 'bh', 'rotulo' => 'Belo Horizonte']], 'precos_por_uf' => ['SP' => 37.52]])),
+            str_ends_with($u, '/v1/relatorios/opcoes') => Http::response(motorResposta(['cidades_iptu' => [['valor' => 'bh', 'rotulo' => 'Belo Horizonte']], 'precos_por_uf' => ['SP' => 37.52],
+                'escritura_ufs' => ['RJ' => ['acesa' => true, 'vem' => ['Certidão de inteiro teor da matrícula'], 'nao_vem_agora' => []]]])),
             str_contains($u, '/v1/relatorios/relatorio-') => Http::response($m['pedir'][1], $m['pedir'][0]),
             str_ends_with($u, '/documento') => Http::response('%PDF-1.4 ficha', 200, ['Content-Type' => 'application/pdf']),
             str_contains($u, '/v1/relatorios/900') => Http::response(motorResposta($m['status'])),
@@ -407,6 +411,202 @@ it('pesquisa prévia avulsa pede pessoa, estado e finalidade', function () {
         'finalidade' => 'Inventário do meu pai']])->assertOk()->assertJson(['total' => 'R$ 37,52']);
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/pesquisa-previa') && $r['uf'] === 'SP'
         && $r['documento'] === '11144477735' && $r['finalidade'] === 'Inventário do meu pai');
+});
+
+/* Pesquisa prévia no Brasil inteiro (09/12/2026): a pessoa e os estados marcados, a taxa da prévia uma vez e o cartório de cada estado. */
+function motorNacionalOrcamento(): void
+{
+    motorApi(['orcamento' => ['taxa' => 29.9, 'execucao' => 0.0, 'nosso' => 29.9, 'emolumento' => 24.52, 'total' => 54.42, 'desconto_sobre' => 29.9,
+        'piso' => 9.9, 'liberado' => true, 'motivo' => null, 'estados' => [['uf' => 'MS', 'valor' => 16.9], ['uf' => 'SP', 'valor' => 7.62]]],
+        'status' => ['protocolo' => '900', 'status' => 'processando', 'motivo' => null, 'devolvido' => 0, 'preco' => 54.42, 'em_conferencia' => false, 'prazo' => null, 'documento_url' => null]]);
+}
+
+function motorNacionalDados(array $s = []): array
+{
+    return array_replace_recursive(['ufs' => ['SP', 'MS'], 'pessoa' => ['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA', 'finalidade' => 'Inventário do meu pai'],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+it('Brasil inteiro: o formulário marca os estados, orça pela API e o pedido pago envia a pessoa e os estados com a referência', function () {
+    motorNacionalOrcamento();
+    $h = 'https://fichadoimovel.com.br';
+
+    $this->get($h.'/documentos/pesquisa-nacional/pedir')->assertOk()->assertSee('name="ufs[]"', false)->assertSee('Pesquisa prévia no Brasil inteiro');
+    $semEstado = array_diff_key(motorNacionalDados(), ['ufs' => 1, 'comprador' => 1]);
+    $this->postJson($h.'/documentos/pesquisa-nacional/cotar', $semEstado)->assertStatus(422);
+    $this->postJson($h.'/documentos/pesquisa-nacional/cotar', array_diff_key(motorNacionalDados(), ['comprador' => 1]))->assertOk()->assertJson(['total' => 'R$ 54,42']);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/pesquisa-nacional') && $r['ufs'] === ['MS', 'SP']
+        && $r['documento'] === '11144477735' && $r['finalidade'] === 'Inventário do meu pai');
+
+    $p = $this->svc->criar(motorNacionalDados(), '10.0.0.1', 'teste', 'documento-pesquisa-nacional');
+    motorPagar($p);
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->valor)->toBe(54.42)->and($p->emolumento)->toBe(24.52)
+        ->and($p->dados['ufs'])->toBe(['MS', 'SP'])->and($p->protocolo_oficialdata)->toBe(900);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/pesquisa-nacional') && $r['referencia'] === 'ficha-'.$p->id
+        && (float) $r['emolumento_max'] === 24.52 && $r['ufs'] === ['MS', 'SP'] && $r['documento'] === '11144477735');
+});
+
+it('Brasil inteiro: pronto baixa o PDF dos estados e o estado que não saiu devolve o cartório dele inteiro', function () {
+    motorNacionalOrcamento();
+    $p = $this->svc->criar(motorNacionalDados(), '10.0.0.1', 'teste', 'documento-pesquisa-nacional');
+    motorPagar($p);
+    motorApi(['status' => ['status' => 'pronto', 'documento_url' => '/v1/documentos/900/arquivo', 'devolvido' => 16.9, 'devolvido_cartorio' => 16.9]
+        + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::PRONTO)->and(Storage::disk('local')->get($p->arquivo_path))->toBe('%PDF-1.4 documento')
+        ->and((float) $p->devolvido)->toBe(16.9);
+});
+
+/* Monitor da matrícula (09/12/2026): cotação no robô como a certidão, e acompanhamento sem PDF até o fim do período. */
+function motorMonDados(array $s = []): array
+{
+    return array_replace_recursive(['monitor' => ['uf' => 'SP', 'municipio' => 'São Paulo', 'cartorio' => '1', 'matricula' => '12345'],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+function motorMonPedido(): FichaPedido
+{
+    $GLOBALS['motor']['cotacao'] = ['cotacao' => 77, 'status' => 'cotada', 'taxa' => 39.9, 'execucao' => 0.0, 'nosso' => 39.9, 'emolumento' => 70.4,
+        'total' => 110.3, 'desconto_sobre' => 39.9, 'piso' => 19.9, 'versao' => 'v1', 'prazo' => 'de 09/12/2026 a 08/01/2027', 'liberado' => true, 'motivo' => null];
+    $p = app(PedidoFichaService::class)->criar(motorMonDados(['cotacao' => 77]), '10.0.0.1', 'teste', 'documento-monitor-registral');
+    motorPagar($p);
+
+    return $p->refresh();
+}
+
+it('monitor: o formulário pede o imóvel, cota no robô, paga com a cotação e envia com quem pede', function () {
+    $h = 'https://fichadoimovel.com.br';
+    $this->get($h.'/documentos/monitor-registral/pedir')->assertOk()->assertSee('name="monitor[matricula]"', false)->assertSee('Monitor da matrícula');
+    $r = $this->postJson($h.'/documentos/monitor-registral/cotar', array_diff_key(motorMonDados(), ['comprador' => 1]))->assertOk()->assertJson(['cotando' => true]);
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/v1/orcamento/documento/monitor-registral') && $req['matricula'] === '12345'
+        && $req['uf'] === 'SP' && (int) $req['cartorio'] === 1);
+
+    $p = motorMonPedido();
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->valor)->toBe(110.3)->and($p->emolumento)->toBe(70.4)->and($p->protocolo_oficialdata)->toBe(900);
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/v1/documentos/monitor-registral') && (int) $req['cotacao'] === 77
+        && $req['referencia'] === 'ficha-'.$p->id && (float) $req['emolumento_max'] === 70.4 && $req['solicitante']['documento'] === '52998224725');
+});
+
+it('monitor: monitorando fica em produção sem alarme de parado; a mudança na matrícula avisa o cliente e fecha sem PDF', function () {
+    $p = motorMonPedido();
+    $monitor = ['protocolo_onr' => 'MR123456', 'inicio' => '09/12/2026', 'termino' => '08/01/2027', 'encerramento' => null, 'status_onr' => null];
+    motorApi(['status' => ['status' => 'monitorando', 'monitor' => $monitor] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->travel(5)->days();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->alertado_em)->toBeNull()->and($p->dados['motor']['monitor']['termino'])->toBe('08/01/2027');
+    Notification::assertNotSentTo($this->admin, PedidoFichaAtencaoAdmin::class);
+
+    motorApi(['status' => ['status' => 'concluido', 'monitor' => ['encerramento' => 'ocorrencia'] + $monitor] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::PRONTO)->and($p->arquivo_path)->toBeNull();
+    Notification::assertSentToTimes($p->user, App\Notifications\Ficha\MonitorFichaEncerradoNotification::class, 1);
+    Notification::assertSentTo($p->user, App\Notifications\Ficha\MonitorFichaEncerradoNotification::class,
+        fn ($n) => str_contains($n->toMail($p->user)->subject, 'mudança') && str_contains((string) $n->toMail($p->user)->viewData['texto'], '12345'));
+    Notification::assertNotSentTo($p->user, RelatorioFichaProntoNotification::class);
+});
+
+it('monitor pelo vigia: o formulário chega com o imóvel preenchido e o pedido fica ligado ao vigia', function () {
+    $vigia = FichaPedido::create(['token' => str_repeat('v', 40), 'produto' => 'vigia-ate-a-escritura', 'user_id' => $this->admin->id,
+        'status' => FichaPedido::EM_PRODUCAO, 'valor' => 109.0, 'emolumento' => 60.0, 'dados' => ['modo' => 'vigia']]);
+    $h = 'https://fichadoimovel.com.br';
+    $this->get($h.'/documentos/monitor-registral/pedir?'.http_build_query(['uf' => 'SP', 'municipio' => 'São Paulo', 'cartorio' => '1',
+        'matricula' => '12345', 'vigia' => $vigia->token]))->assertOk()
+        ->assertSee('data-municipio="São Paulo"', false)->assertSee('data-cartorio="1"', false)->assertSee('value="12345"', false)
+        ->assertSee('name="vigia" value="'.$vigia->token.'"', false);
+
+    $GLOBALS['motor']['cotacao'] = ['cotacao' => 77, 'status' => 'cotada', 'taxa' => 39.9, 'execucao' => 0.0, 'nosso' => 39.9, 'emolumento' => 70.4,
+        'total' => 110.3, 'desconto_sobre' => 39.9, 'piso' => 19.9, 'versao' => 'v1', 'prazo' => 'de 09/12/2026 a 08/01/2027', 'liberado' => true, 'motivo' => null];
+    $p = $this->svc->criar(motorMonDados(['cotacao' => 77, 'vigia' => $vigia->token]), '10.0.0.1', 'teste', 'documento-monitor-registral');
+    expect($p->dados['vigia'])->toBe($vigia->id);
+    // Código de vigia inventado não liga nada (o Asaas falso devolve sempre o mesmo número de cobrança).
+    Illuminate\Support\Facades\DB::table('mercado_pago_payments')->delete();
+    $outro = $this->svc->criar(motorMonDados(['cotacao' => 77, 'vigia' => str_repeat('x', 40), 'monitor' => ['matricula' => '999']]), '10.0.0.1', 'teste', 'documento-monitor-registral');
+    expect($outro->dados)->not->toHaveKey('vigia');
+});
+
+it('monitor: fim do período sem mudança também avisa, com o texto certo', function () {
+    $p = motorMonPedido();
+    motorApi(['status' => ['status' => 'concluido', 'monitor' => ['protocolo_onr' => 'MR1', 'inicio' => '09/12/2026', 'termino' => '08/01/2027',
+        'encerramento' => 'prazo', 'status_onr' => 'Finalizado']] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    Notification::assertSentTo($p->user, App\Notifications\Ficha\MonitorFichaEncerradoNotification::class,
+        fn ($n) => str_contains($n->toMail($p->user)->subject, 'sem mudança'));
+});
+
+/* e-Protocolo (09/12/2026): o título sobe pela API de anexos, a prenotação é cotada no robô e o acompanhamento segue o cartório. */
+function motorEpDados(array $s = []): array
+{
+    return array_replace_recursive(['eprotocolo' => ['uf' => 'SC', 'municipio' => 'Florianópolis', 'cartorio' => '1', 'servico' => '1', 'tipo_documento' => '2',
+        'data_titulo' => '2026-12-01', 'livro' => '', 'folhas' => '', 'titulo' => '0b6f2c1e-6a4d-4c1b-9d7e-2f3a4b5c6d7e',
+        'outorgantes' => [['nome' => 'MARIA DA SILVA', 'documento' => '111.444.777-35']], 'outorgados' => [['nome' => 'ANA SOUZA', 'documento' => '529.982.247-25']]],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+function motorEpPedido(): FichaPedido
+{
+    $GLOBALS['motor']['cotacao'] = ['cotacao' => 79, 'status' => 'cotada', 'taxa' => 59.9, 'execucao' => 0.0, 'nosso' => 59.9, 'emolumento' => 65.14,
+        'total' => 125.04, 'desconto_sobre' => 59.9, 'piso' => 19.9, 'versao' => 'v1', 'prazo' => 'a prenotação', 'liberado' => true, 'motivo' => null];
+    $p = app(PedidoFichaService::class)->criar(motorEpDados(['cotacao' => 79]), '10.0.0.1', 'teste', 'documento-protocolo-eletronico');
+    motorPagar($p);
+
+    return $p->refresh();
+}
+
+it('e-protocolo: o título sobe pela API, a prenotação é cotada no robô e o pedido pago envia título, partes e data', function () {
+    $h = 'https://fichadoimovel.com.br';
+    $this->get($h.'/documentos/protocolo-eletronico/pedir')->assertOk()->assertSee('Registro da escritura no cartório')
+        ->assertSee('name="eprotocolo[outorgantes][0][nome]"', false)->assertSee('type="file"', false);
+    $this->post($h.'/documentos/protocolo-eletronico/titulo', ['arquivo' => Illuminate\Http\UploadedFile::fake()->createWithContent('escritura.pdf', "%PDF-1.4\n%%EOF\n")],
+        ['Accept' => 'application/json'])->assertOk()->assertJson(['titulo' => '0b6f2c1e-6a4d-4c1b-9d7e-2f3a4b5c6d7e']);
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/v1/anexos'));
+
+    $this->postJson($h.'/documentos/protocolo-eletronico/cotar', array_diff_key(motorEpDados(), ['comprador' => 1]))->assertOk()->assertJson(['cotando' => true]);
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/v1/orcamento/documento/protocolo-eletronico') && $req['data_titulo'] === '01/12/2026'
+        && $req['titulo'] === '0b6f2c1e-6a4d-4c1b-9d7e-2f3a4b5c6d7e' && $req['outorgantes'][0]['documento'] === '11144477735' && (int) $req['cartorio'] === 1);
+
+    $p = motorEpPedido();
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->valor)->toBe(125.04)->and($p->emolumento)->toBe(65.14)->and($p->protocolo_oficialdata)->toBe(900);
+    Http::assertSent(fn ($req) => str_ends_with($req->url(), '/v1/documentos/protocolo-eletronico') && (int) $req['cotacao'] === 79
+        && $req['referencia'] === 'ficha-'.$p->id && (float) $req['emolumento_max'] === 65.14 && $req['solicitante']['documento'] === '52998224725');
+});
+
+it('e-protocolo: no cartório fica em produção sem alarme; exigência avisa o cliente e a equipe uma vez; registrado fecha sem PDF', function () {
+    $p = motorEpPedido();
+    $prot = ['protocolo_onr' => 'EP12345678', 'situacao' => 'andamento', 'status_cartorio' => 'Em análise'];
+    motorApi(['status' => ['status' => 'protocolado', 'protocolo_cartorio' => $prot] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->travel(3)->days();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    expect($p->fresh()->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->fresh()->alertado_em)->toBeNull()
+        ->and($p->fresh()->dados['motor']['protocolo']['protocolo_onr'])->toBe('EP12345678');
+    Notification::assertNotSentTo($this->admin, PedidoFichaAtencaoAdmin::class);
+
+    motorApi(['status' => ['status' => 'protocolado', 'protocolo_cartorio' => ['situacao' => 'exigencia', 'status_cartorio' => 'Nota de Exigência'] + $prot]
+        + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    Notification::assertSentToTimes($p->user, App\Notifications\Ficha\EProtocoloFichaNotification::class, 1);
+    Notification::assertSentTo($p->user, App\Notifications\Ficha\EProtocoloFichaNotification::class,
+        fn ($n) => str_contains($n->toMail($p->user)->subject, 'exigência'));
+    Notification::assertSentToTimes($this->admin, PedidoFichaAtencaoAdmin::class, 1);
+
+    motorApi(['status' => ['status' => 'concluido', 'protocolo_cartorio' => ['situacao' => 'registrado', 'status_cartorio' => 'Registrado /Averbado'] + $prot]
+        + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    expect($p->fresh()->status)->toBe(FichaPedido::PRONTO)->and($p->fresh()->arquivo_path)->toBeNull();
+    Notification::assertSentTo($p->user, App\Notifications\Ficha\EProtocoloFichaNotification::class,
+        fn ($n) => str_contains($n->toMail($p->user)->subject, 'registrad'));
+    Notification::assertNotSentTo($p->user, RelatorioFichaProntoNotification::class);
 });
 
 function motorCertDados(array $s = []): array
@@ -769,4 +969,212 @@ it('Posso alugar? com a matrícula do fiador em conferência: avisa o admin uma 
     $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
     Notification::assertSentTo($this->admin, PedidoFichaAtencaoAdmin::class, fn ($n) => $n->pedido->id === $q->id && str_contains($n->motivo, 'chegou depois do PDF'));
     expect(collect(Notification::sent($this->admin, PedidoFichaAtencaoAdmin::class))->filter(fn ($n) => $n->pedido->id === $q->id)->count())->toBe(1);
+});
+
+/* Certidão de IPTU avulsa (07/12/2026): da prefeitura, R$ 7,90 fechado, sem cartório. */
+
+function motorIptuDados(array $s = []): array
+{
+    return array_replace_recursive(['iptu' => ['prefeitura' => 'es:vila-velha', 'inscricao' => '01.02.0003.0004.001'],
+        'proprietario' => ['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA']], $s);
+}
+
+function motorIptuOrcamento(): void
+{
+    Illuminate\Support\Facades\Cache::put('ficha-motor-opcoes', ['cidades_iptu' => [['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES']], 'precos_por_uf' => []], 60);
+    motorApi(['orcamento' => ['taxa' => 7.9, 'execucao' => 0.0, 'nosso' => 7.9, 'emolumento' => 0.0, 'total' => 7.9, 'desconto_sobre' => 0.0,
+        'piso' => 7.9, 'liberado' => true, 'motivo' => null],
+        'status' => ['protocolo' => '900', 'status' => 'processando', 'motivo' => null, 'devolvido' => 0, 'preco' => 7.9, 'em_conferencia' => false, 'prazo' => null, 'documento_url' => null]]);
+}
+
+it('certidão de IPTU: o formulário pede a cidade da lista, a inscrição e o dono, sem cartório', function () {
+    motorIptuOrcamento();
+    $html = $this->get('https://fichadoimovel.com.br/documentos/certidao-iptu/pedir')->assertOk()
+        ->assertSee('name="iptu[prefeitura]"', false)->assertSee('<option value="es:vila-velha">Vila Velha/ES</option>', false)
+        ->assertSee('name="iptu[inscricao]"', false)->assertSee('name="proprietario[documento]"', false)
+        ->assertDontSee('name="imovel[matricula]"', false)->assertSee('&quot;semCartorio&quot;:true', false)->getContent();
+    expect($html)->not->toContain('—');
+});
+
+it('certidão de IPTU: cota e paga pela tela; o pedido vai à API com a inscrição e o dono', function () {
+    motorIptuOrcamento();
+    $h = 'https://fichadoimovel.com.br';
+
+    $this->postJson($h.'/documentos/certidao-iptu/cotar', motorIptuDados(['iptu' => ['prefeitura' => 'sp:inventada']]))->assertStatus(422);
+    $this->postJson($h.'/documentos/certidao-iptu/cotar', motorIptuDados(['proprietario' => ['documento' => '123']]))->assertStatus(422)
+        ->assertJsonValidationErrors(['proprietario.documento' => 'Informe um CPF ou CNPJ válido.']);
+    $this->postJson($h.'/documentos/certidao-iptu/cotar', motorIptuDados())->assertOk()
+        ->assertJson(['nosso' => 'R$ 7,90', 'cartorio' => 'R$ 0,00', 'total' => 'R$ 7,90', 'pix' => 'R$ 7,90']);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/certidao-iptu') && $r['imovel']['prefeitura'] === 'es:vila-velha'
+        && $r['imovel']['inscricao'] === '01.02.0003.0004.001' && $r['proprietario']['documento'] === '11144477735');
+
+    $this->postJson($h.'/documentos/certidao-iptu/pagar', motorIptuDados() + ['aceite_termos' => '1',
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25']])->assertOk();
+    $p = FichaPedido::firstOrFail();
+    expect($p->produto)->toBe('documento-certidao-iptu')->and($p->valor)->toBe(7.9)->and((float) $p->emolumento)->toBe(0.0)
+        ->and($p->dados['iptu'])->toMatchArray(['prefeitura' => 'es:vila-velha', 'municipio' => 'Vila Velha', 'uf' => 'ES'])
+        ->and($p->descricao())->toBe('IPTU, inscrição 01.02.0003.0004.001, Vila Velha, ES');
+
+    motorPagar($p);
+    expect($p->fresh()->protocolo_oficialdata)->toBe(900);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/certidao-iptu') && $r['referencia'] === 'ficha-'.$p->id
+        && (float) $r['emolumento_max'] === 0.0 && $r['proprietario']['nome'] === 'MARIA DA SILVA' && ! isset($r['solicitante']));
+    $this->get($h.'/pedidos/'.$p->token)->assertOk()->assertSee('Inscrição 01.02.0003.0004.001')->assertSee('A prefeitura está emitindo a certidão')
+        ->assertDontSee('Taxa do cartório');
+});
+
+/* Kit da escritura: o pedido vai ao motor como relatório do imóvel no modo escritura, com até 4 vendedores. */
+
+function kitFichaDados(array $s = []): array
+{
+    return array_replace_recursive(['imovel' => ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'Rio de Janeiro', 'uf' => 'RJ'],
+        'vendedores' => [['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1970-01-01', 'uf' => ''],
+            ['documento' => '390.533.447-05', 'nome' => 'JOAO DA SILVA', 'nascimento' => '1968-05-02', 'uf' => 'sp']],
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+it('kit pede ao motor modo escritura com os vendedores', function () {
+    motorApi(['orcamento' => ['nosso' => 128.0, 'emolumento' => 76.98, 'total' => 204.98, 'desconto_sobre' => 128.0, 'piso' => 9.0, 'liberado' => true, 'motivo' => null]]);
+
+    expect($this->svc->cotar(kitFichaDados(), 'kit-da-escritura'))->toMatchArray(['total' => 204.98, 'pix' => 204.98]);
+    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/orcamento/relatorio-imovel' && $r['modo'] === 'escritura'
+        && count($r['vendedores']) === 2 && $r['vendedores'][0] === ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1970-01-01', 'uf' => null]
+        && $r['vendedores'][1]['uf'] === 'SP' && $r['imovel']['uf'] === 'RJ');
+
+    $p = $this->svc->criar(kitFichaDados(), '10.0.0.1', 'teste', 'kit-da-escritura');
+    motorPagar($p);
+    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/relatorios/relatorio-imovel' && $r['modo'] === 'escritura' && count($r['vendedores']) === 2);
+    expect(app(App\Services\Ficha\Motor\MotorRelatorios::class)->opcoes()['escritura_ufs']['RJ']['acesa'])->toBeTrue();
+});
+
+/* Consultas avulsas de pessoa (entrega 2 da ficha da pessoa): a pessoa e o estado; preço das opções; devolução por fonte. */
+
+function pessoaFichaDados(array $s = []): array
+{
+    return array_replace_recursive(['pessoa' => ['documento' => '111.444.777-35', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1980-05-10'], 'uf' => 'SP',
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25', 'telefone' => '']], $s);
+}
+
+function pessoaFichaOrcamento(array $orcamento = []): void
+{
+    app()->instance('ficha.consultas_pessoa', ['certidao-trabalhista' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]], 'processos' => ['MG' => ['PF' => 7.8, 'PJ' => 7.8]]]);
+    motorApi(['orcamento' => $orcamento + ['taxa' => 4.9, 'execucao' => 0.0, 'nosso' => 4.9, 'emolumento' => 0.0, 'total' => 4.9, 'desconto_sobre' => 4.9,
+        'piso' => 0.4, 'liberado' => true, 'motivo' => null],
+        'status' => ['protocolo' => '900', 'status' => 'processando', 'motivo' => null, 'devolvido' => 0, 'preco' => 4.9, 'em_conferencia' => false, 'prazo' => null, 'documento_url' => null]]);
+}
+
+it('consulta de pessoa: o formulário pede nome, documento, nascimento e só os estados que vendem', function () {
+    pessoaFichaOrcamento();
+    $html = $this->get('https://fichadoimovel.com.br/documentos/certidao-trabalhista/pedir')->assertOk()
+        ->assertSee('name="pessoa[nome]"', false)->assertSee('name="pessoa[documento]"', false)->assertSee('name="pessoa[nascimento]"', false)
+        ->assertSee('>SP</option>', false)->assertDontSee('>MG</option>', false)
+        ->assertDontSee('name="pessoa[finalidade]"', false)->assertDontSee('name="imovel[matricula]"', false)
+        ->assertSee('&quot;semCartorio&quot;:true', false)->getContent();
+    expect($html)->not->toContain('—');
+    // O recibo sem cartório era só do IPTU: a nota e o destino do pedido vêm do formulário, não "prefeitura".
+    $recibo = json_decode(html_entity_decode((string) preg_replace('/.*data-recibo="([^"]*)".*/s', '$1', $html)), true);
+    expect($recibo['notaFechada'])->toBe('O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.')
+        ->and($recibo['destinoPedido'])->toBe('a consulta começa');
+    expect(file_get_contents(public_path('js/ficha-compra.js')))->toContain('r.notaFechada')->toContain('r.destinoPedido');
+    // Sem preço, nem formulário nem cotação.
+    $this->get('https://fichadoimovel.com.br/documentos/protestos/pedir')->assertNotFound();
+    $this->postJson('https://fichadoimovel.com.br/documentos/protestos/cotar', pessoaFichaDados())->assertNotFound();
+});
+
+it('consulta de pessoa: cota com a pessoa, o estado e o nascimento, sem cartório e sem finalidade', function () {
+    pessoaFichaOrcamento();
+    $this->postJson('https://fichadoimovel.com.br/documentos/certidao-trabalhista/cotar', pessoaFichaDados())->assertOk()
+        ->assertJson(['nosso' => 'R$ 4,90', 'cartorio' => 'R$ 0,00', 'total' => 'R$ 4,90']);
+
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/certidao-trabalhista') && $r['documento'] === '11144477735'
+        && $r['nome'] === 'MARIA DA SILVA' && $r['uf'] === 'SP' && $r['nascimento'] === '1980-05-10' && ! isset($r['finalidade']));
+});
+
+it('consulta de pessoa: CPF sem nascimento e estado que não vende recusam sem chamar a API; CNPJ segue sem a data', function () {
+    pessoaFichaOrcamento();
+    $h = 'https://fichadoimovel.com.br/documentos/certidao-trabalhista/cotar';
+
+    $this->postJson($h, pessoaFichaDados(['pessoa' => ['nascimento' => '']]))->assertStatus(422)->assertJson(['erro' => 'Informe a data de nascimento.']);
+    $this->postJson($h, pessoaFichaDados(['uf' => 'MG']))->assertStatus(422);
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/v1/orcamento/'));
+
+    $this->postJson($h, pessoaFichaDados(['pessoa' => ['documento' => '11.222.333/0001-81', 'nascimento' => '']]))->assertOk();
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/certidao-trabalhista') && $r['documento'] === '11222333000181'
+        && ! isset($r['nascimento']));
+});
+
+it('consulta de pessoa: o motivo da API aparece na cotação', function () {
+    pessoaFichaOrcamento(['liberado' => false, 'motivo' => 'Esta consulta não está disponível para este CPF ou CNPJ neste estado.']);
+
+    $this->postJson('https://fichadoimovel.com.br/documentos/certidao-trabalhista/cotar', pessoaFichaDados())->assertStatus(422)
+        ->assertJson(['erro' => 'Esta consulta não está disponível para este CPF ou CNPJ neste estado.']);
+});
+
+it('consulta de pessoa: paga, envia com a referência, entrega e devolve a parte que não respondeu', function () {
+    pessoaFichaOrcamento();
+    $p = app(PedidoFichaService::class)->criar(pessoaFichaDados(), '10.0.0.1', 'teste', 'documento-certidao-trabalhista');
+    motorPagar($p);
+    $p->refresh();
+
+    expect($p->status)->toBe(FichaPedido::EM_PRODUCAO)->and($p->protocolo_oficialdata)->toBe(900)->and($p->valor)->toBe(4.9)
+        ->and((float) $p->emolumento)->toBe(0.0)->and($p->dados['uf'])->toBe('SP')
+        // A pessoa, com o nascimento, fica em `pessoa`, que a retenção apaga.
+        ->and($p->dados['pessoa'])->toEqual(['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1980-05-10'])
+        ->and($p->descricao())->toBe('Consulta em SP');
+    // O total cotado vai junto: fonte que sair do ar até o pedido volta no `devolvido` da API.
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/certidao-trabalhista') && $r['referencia'] === 'ficha-'.$p->id
+        && $r['nascimento'] === '1980-05-10' && (float) $r['emolumento_max'] === 0.0 && (float) ($r['preco_cotado'] ?? -1) === 4.9 && ($r['marca'] ?? null) === 'ficha');
+
+    // O Pix abaixo do mínimo do Asaas deixa a sobra no saldo: conta só o que a devolução somou.
+    $antes = app(SaldoService::class)->getBalance($p->user->fresh());
+    motorApi(['status' => ['status' => 'pronto', 'devolvido' => 2.0, 'documento_url' => '/v1/documentos/900/arquivo'] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::PRONTO)->and(Storage::disk('local')->get($p->arquivo_path))->toBe('%PDF-1.4 documento')
+        ->and(round(app(SaldoService::class)->getBalance($p->user->fresh()) - $antes, 2))->toEqual(2.0);
+    $this->get('https://fichadoimovel.com.br/pedidos/'.$p->token)->assertOk();
+});
+
+it('consulta de pessoa: processos é a busca nacional, sem estado no pedido', function () {
+    pessoaFichaOrcamento();
+    app()->instance('ficha.consultas_pessoa', ['certidao-trabalhista' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]],
+        'processos' => array_fill_keys(App\Services\Relatorios\ComposicaoEssencial::UFS, ['PF' => 4.9, 'PJ' => 4.9])]);
+    $semUf = fn (array $d) => array_diff_key($d, ['uf' => 1]);
+
+    // O formulário não pergunta o estado; o recibo diz que o preço é fechado.
+    $pedir = $this->get('https://fichadoimovel.com.br/documentos/processos/pedir')->assertOk()->assertDontSee('name="uf"', false)->getContent();
+    $recibo = json_decode(html_entity_decode((string) preg_replace('/.*data-recibo="([^"]*)".*/s', '$1', $pedir)), true);
+    expect($recibo['notaFechada'])->toBe('Preço fechado. A busca é em todo o Brasil.');
+    $this->get('https://fichadoimovel.com.br/documentos/certidao-trabalhista/pedir')->assertOk()->assertSee('name="uf"', false);
+
+    $this->postJson('https://fichadoimovel.com.br/documentos/processos/cotar', $semUf(pessoaFichaDados()))->assertOk();
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/processos') && ! isset($r['uf']) && $r['nascimento'] === '1980-05-10');
+    $this->postJson('https://fichadoimovel.com.br/documentos/certidao-trabalhista/cotar', $semUf(pessoaFichaDados()))->assertStatus(422);
+
+    $p = app(PedidoFichaService::class)->criar($semUf(pessoaFichaDados()), '10.0.0.1', 'teste', 'documento-processos');
+    expect($p->dados['uf'])->toBe('')->and($p->descricao())->toBe('Busca nacional de processos');
+});
+
+it('e-protocolo recusa data futura antes de cotar', function (string $campo) {
+    $this->postJson('https://fichadoimovel.com.br/documentos/protocolo-eletronico/cotar', motorEpDados([
+        'eprotocolo' => $campo === 'data_titulo'
+            ? ['data_titulo' => now('America/Sao_Paulo')->addDay()->toDateString()]
+            : ['tipo_documento' => '1', 'tabeliao' => ['data_lavratura' => now('America/Sao_Paulo')->addDay()->toDateString()]],
+    ]))->assertUnprocessable()->assertJsonValidationErrors('eprotocolo.'.$campo);
+
+    Http::assertNothingSent();
+})->with(['data_titulo', 'tabeliao.data_lavratura']);
+
+it('certidão recusa data futura em português antes de cotar', function () {
+    $amanha = now('America/Sao_Paulo')->addDay()->toDateString();
+    $dados = ['certidao' => ['uf' => 'SP', 'municipio' => 'São Paulo', 'cartorio' => '1', 'pedido_por' => '4',
+        'campos' => ['matricula' => '019.097', 'data' => $amanha, 'data_casamento' => $amanha], 'finalidade' => '2']];
+
+    $this->postJson('https://fichadoimovel.com.br/documentos/certidao-onus/cotar', $dados)->assertUnprocessable()
+        ->assertJson(['errors' => [
+            'certidao.campos.data' => ['Confira a data.'],
+            'certidao.campos.data_casamento' => ['Confira a data do casamento.'],
+        ]]);
+
+    Http::assertNothingSent();
 });

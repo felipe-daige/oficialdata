@@ -216,6 +216,22 @@
 .epd-uf.is-max b { color: var(--e-loss); font-weight: 600; }
 .epd-uf.is-fora b { color: var(--e-ink-3); font-family: var(--e-sans); font-size: 13px; }
 
+/* desconto por volume (08/12/2026) */
+.epd-volume { margin-top: 36px; }
+.epd .epd-volume__conta { margin: 20px 0 0; font-size: 15px; color: var(--e-ink); }
+.epd-volume__grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin-top: 18px; }
+.epd table.epd-faixas { width: 100%; border-collapse: collapse; font-size: 14.5px; background: transparent; }
+.epd-faixas th { text-align: left; font-weight: 500; font-size: 13px; color: var(--e-ink-3); padding: 0 16px 10px 0; border-bottom: 1px solid var(--e-rule-2); background: transparent; }
+.epd-faixas td { padding: 11px 16px 11px 0; border-bottom: 1px solid var(--e-rule); background: transparent; color: var(--e-ink-2); }
+.epd-faixas td:first-child { color: var(--e-ink); font-weight: 500; }
+.epd-faixas .num { text-align: right; padding-right: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.epd-faixas tr.is-atual td { color: var(--e-accent); font-weight: 600; }
+.epd-volume__regras li::marker { color: var(--e-ink-3); }
+.epd .epd-volume__link { margin-top: 16px; }
+.epd-faixas tr.is-atual small { font-weight: 400; font-size: 12.5px; margin-left: 6px; }
+.epd-volume__regras { list-style: disc; margin: 20px 0 0; padding-left: 20px; font-size: 14.5px; color: var(--e-ink-2); display: grid; gap: 6px; max-width: calc((100% - 64px) * 2 / 3 + 32px); }
+@media (max-width: 760px) { .epd-volume__grade { grid-template-columns: 1fr; gap: 24px; } .epd-volume__regras { max-width: none; } }
+
 /* erros */
 .epd-tabela { overflow-x: auto; }
 .epd table.epd-erros { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14.5px; background: transparent; }

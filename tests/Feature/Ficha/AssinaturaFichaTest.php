@@ -182,7 +182,11 @@ it('mensalidade paga ativa o plano, dá o crédito e manda o e-mail com a marca 
     Http::fake(['*/v3/subscriptions/sub_novo' => Http::response(['id' => 'sub_novo', 'value' => 149, 'cycle' => 'MONTHLY',
         'externalReference' => "user:{$u->id}|plano:ficha_corretor|ciclo:mensal"])]);
 
-    app(ProcessarCobrancaAsaas::class)->execute('pay_sub');
+    $pagamento = app(ProcessarCobrancaAsaas::class)->execute('pay_sub');
+    $creditadoEm = $pagamento->credited_at;
+    expect($creditadoEm)->not->toBeNull();
+    $this->travel(1)->minute();
+    expect(app(ProcessarCobrancaAsaas::class)->execute('pay_sub')->credited_at->equalTo($creditadoEm))->toBeTrue();
 
     $sub = AccountSubscription::where('user_id', $u->id)->firstOrFail();
     expect($sub->status)->toBe(AccountSubscription::STATUS_ATIVA)->and($sub->plan->codigo)->toBe('ficha_corretor')
@@ -192,7 +196,7 @@ it('mensalidade paga ativa o plano, dá o crédito e manda o e-mail com a marca 
 });
 
 it('a página de planos mostra os quatro; com a venda desligada ela não existe', function () {
-    $r = $this->get($this->h.'/planos')->assertOk()->assertSee('Entrada')->assertSee('Corretor')->assertSee('Imobiliária')->assertSee('Rede')
+    $r = $this->get($this->h.'/planos?plano=ficha_entrada')->assertOk()->assertSee('Entrada')->assertSee('Corretor')->assertSee('Imobiliária')->assertSee('Rede')
         ->assertSee('R$ 99')->assertSee('R$ 1.199');
     expect($r->getContent())->not->toContain('—');
 
@@ -230,4 +234,13 @@ it('assinante logado pede sem preencher os dados de comprador', function () {
         ->assertOk()->assertJsonStructure(['url']);
 
     expect(FichaPedido::where('user_id', $u->id)->count())->toBe(1)->and(User::where('origem_cadastro', 'ficha')->count())->toBe(1);
+});
+
+it('recusa CPF e telefone inválidos do comprador antes de abrir a assinatura', function () {
+    $this->mock(AssinaturaFicha::class)->shouldNotReceive('assinar');
+
+    $this->postJson($this->h.'/planos/ficha_corretor/assinar', [
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '52998224726', 'telefone' => '1234'],
+        'aceite_termos' => '1',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['comprador.documento', 'comprador.telefone']);
 });

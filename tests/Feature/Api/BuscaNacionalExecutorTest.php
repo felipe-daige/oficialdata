@@ -166,8 +166,8 @@ it('monta UMA cadeia de jobs por sistema, na fila api-busca', function () {
     });
 });
 
-it('assinante com cota: R$ 0 e uma linha de franquia de 1 unidade', function () {
-    $dono = donoExecutorBusca('escritorio');
+it('assinante com cota (mensal): R$ 0 e uma linha de franquia de 1 unidade', function () {
+    $dono = cotaMensalNoPlano(donoExecutorBusca('escritorio'));
     [$matriz] = matrizExecutorBusca($dono);
 
     $lote = executarBuscaNacional($dono, $matriz)['lote']->refresh();
@@ -182,7 +182,7 @@ it('assinante com cota: R$ 0 e uma linha de franquia de 1 unidade', function () 
 });
 
 it('cota que já acabou: cobra o preço, nunca R$ 0 sem unidade gravada', function () {
-    $dono = donoExecutorBusca('escritorio');
+    $dono = cotaMensalNoPlano(donoExecutorBusca('escritorio'));
     $limite = app(\App\Services\Consultas\FranquiaCota::class)->limite($dono, EixoFranquia::CONSULTAS);
     FranquiaConsumoRegistro::create([
         'account_id' => $dono->ownedAccount->id, 'eixo' => EixoFranquia::CONSULTAS, 'unidades' => $limite,

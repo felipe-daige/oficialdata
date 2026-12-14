@@ -145,13 +145,13 @@ class EspecificacaoCndEstadual extends EspecificacaoApiBase
 
     public function parametros(): array
     {
-        return [
+        return $this->comDocumentoOficial([
             ['nome' => 'cpf_cnpj', 'tipo' => 'string', 'obrigatorio' => true,
                 'descricao' => 'Documento válido do alvo. Cada UF admite somente os tipos e alvos homologados.', 'exemplo' => '63112970000107'],
             ['nome' => 'uf', 'tipo' => 'string', 'obrigatorio' => true,
                 'descricao' => 'UF da certidão; orçamento recusa UF sem caminho próprio liberado.', 'exemplo' => 'PB'],
             // `finalidade` saiu da API em 09/11/2026 (decisão do Felipe) — não recolocar.
-        ];
+        ], 'o PDF oficial do estado');
     }
 
     public function camposResposta(): array

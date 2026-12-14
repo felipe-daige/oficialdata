@@ -51,6 +51,38 @@
     </div>
     @include('autenticado.admin.partials.nav', ['tab' => 'analytics'])
 
+    <section class="ax-dia ax-card" aria-labelledby="ax-lucro-titulo">
+        <div class="ax-dia-resumo">
+            <div>
+                <h2 id="ax-lucro-titulo">Lucro do dia</h2>
+                <p class="ax-card-valor">{{ $reais($hoje['total']['margem']) }}</p>
+                <p class="ax-apoio">Margem bruta até agora · {{ $hoje['data'] }} · horário de Brasília</p>
+            </div>
+            <div>
+                <h3>Receita do dia</h3>
+                <p class="ax-dia-receita">{{ $reais($hoje['depositos'] + $hoje['planos']) }}</p>
+                <p class="ax-apoio">Depósitos {{ $reais($hoje['depositos']) }} · Planos {{ $reais($hoje['planos']) }}</p>
+            </div>
+        </div>
+        <p class="ax-dia-regra">O lucro considera o saldo pago consumido pelos clientes, desconta os estornos e os custos diretos registrados. Bônus, mensalidades, impostos e despesas fixas ficam fora da margem.</p>
+        @if($hoje['total']['pendencias'])
+            <p class="ax-dia-pendente">Apuração parcial · Há valores pendentes de medição nas origens indicadas.</p>
+        @endif
+        <div class="ax-dia-tabela">
+            <table>
+                <caption class="sr-only">Composição do lucro do dia por origem, em reais</caption>
+                <thead><tr><th scope="col">Origem</th><th scope="col">Consumo pago</th><th scope="col">Custo direto</th><th scope="col">Margem</th></tr></thead>
+                <tbody>
+                    @foreach($hoje['linhas'] as $origem => $linha)
+                        <tr><th scope="row">{{ $origem }} @if($linha['pendencias'])<small>(parcial)</small>@endif</th>
+                            <td>{{ $reais($linha['consumo']) }}</td><td>{{ $reais($linha['custo']) }}</td><td>{{ $reais($linha['margem']) }}</td></tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr><th scope="row">Total</th><td>{{ $reais($hoje['total']['consumo']) }}</td><td>{{ $reais($hoje['total']['custo']) }}</td><td>{{ $reais($hoje['total']['margem']) }}</td></tr></tfoot>
+            </table>
+        </div>
+    </section>
+
     <section class="ax-hoje" aria-labelledby="ax-hoje-titulo">
         <div>
             <h2 id="ax-hoje-titulo">Receita recorrente mensal (MRR)</h2>
@@ -173,6 +205,25 @@
     .ax-hoje-lado { display: flex; gap: 32px; }
     .ax-hoje-lado dt { font-size: 14px; color: var(--ui-text-muted); }
     .ax-hoje-lado dd { font-size: 24px; font-weight: 650; margin-top: 4px; color: var(--ui-text); }
+
+    .ax-dia { margin-bottom: 24px; }
+    .ax-dia-resumo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 16px 56px; }
+    .ax-dia h2 { font-size: 20px; font-weight: 650; }
+    .ax-dia-receita { font-size: 24px; font-weight: 600; margin: 6px 0; }
+    .ax-dia-regra, .ax-dia-pendente { margin-top: 16px; font-size: 14px; color: var(--ui-text-soft); }
+    .ax-dia-pendente { color: var(--ui-tint-amber-text); }
+    .ax-dia-tabela { margin-top: 12px; overflow-x: auto; }
+    .ax-dia table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+    .ax-dia th, .ax-dia td { padding: 8px; text-align: right; border-top: 1px solid var(--ui-border-soft); }
+    .ax-dia th:first-child { text-align: left; padding-left: 0; }
+    .ax-dia thead th { font-size: 14px; color: var(--ui-text-soft); }
+    .ax-dia tbody th { font-weight: 500; }
+    .ax-dia td { white-space: nowrap; }
+    .ax-dia tfoot { font-weight: 650; }
+    @media (max-width: 639px) {
+        .ax-dia th, .ax-dia td { padding: 8px 4px; }
+        .ax-dia table { font-size: 14px; }
+    }
 
     .ax-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 16px; }
     .ax-segmento { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--ui-border);

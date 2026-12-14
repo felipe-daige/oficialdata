@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Log;
  * que deve falar com o suporte — nada de saldo, depósito ou fila, que são assunto nosso. A fila de
  * crédito (`FilaCreditoService`) continua existindo por baixo para o que escapar deste gate.
  *
+ * 🔴 Desde 10-11/12/2026 (Felipe) os produtos do ONR NÃO recusam mais: esperam o crédito
+ * ({@see EsperaCaixaOnr}). A recusa vale com a espera desligada e no relatório de bens, e avisa o admin
+ * ({@see self::recusar()}).
+ *
  * Lê primeiro o saldo DERIVADO (último marco conferido − gasto do ledger), que é grátis e
  * instantâneo e libera a imensa maioria das vendas sem tocar no portal.
  *
@@ -95,12 +99,45 @@ class CaixaOnr
         }
 
         // O cliente não vê o motivo; o log é onde o operador descobre que precisa depositar.
-        Log::warning('Venda de cartório recusada: caixa do ONR não cobre o emolumento', [
+        Log::warning('Caixa do ONR não cobre o emolumento', [
             'saldo_lido' => (float) $saldo,
             'emolumento' => $emolumento,
             'conta' => $this->onr->conta(),
         ]);
 
         return self::MENSAGEM;
+    }
+
+    /**
+     * O mesmo `motivoSemCaixa` (estático de propósito: quem moca a instância continua mocando só ele), para quem RECUSA a venda (produto que ainda não espera o crédito, ver
+     * `EsperaCaixaOnr`): o cliente lê "fale com o suporte", e o admin precisa saber na hora, porque só ele
+     * compra crédito (Felipe, 10/12/2026). Quem espera chama `motivoSemCaixa` e avisa pela espera.
+     */
+    public static function recusar(?float $emolumento, string $produto): ?string
+    {
+        $motivo = app(self::class)->motivoSemCaixa($emolumento);
+        if ($motivo !== null) {
+            self::avisarRecusa((float) $emolumento, $produto);
+        }
+
+        return $motivo;
+    }
+
+    /** Um aviso por produto a cada 30 min: a mesma tela recotada não vira enxurrada de WhatsApp. */
+    public static function avisarRecusa(float $emolumento, string $produto): void
+    {
+        if (! \Illuminate\Support\Facades\Cache::add('onr:caixa:recusa-aviso:'.md5($produto), 1, now()->addMinutes(30))) {
+            return;
+        }
+        $saldo = app(SaldoProvedorService::class)->situacao(SaldoProvedorService::RIDIGITAL)['saldo'] ?? null;
+        $texto = 'URGENTE: venda de cartório recusada por falta de crédito no ONR: '.$produto.', emolumento R$ '
+            .number_format($emolumento, 2, ',', '.').'; crédito no ONR '.($saldo === null ? 'não lido' : 'R$ '.number_format((float) $saldo, 2, ',', '.'))
+            .'. O cliente viu "consulta indisponível, fale com o suporte". Comprar créditos.';
+        Log::critical($texto);
+        try {
+            \App\Jobs\AvisarPortaAdminJob::dispatch($texto);
+        } catch (\Throwable) {
+            // o log crítico já registrou
+        }
     }
 }

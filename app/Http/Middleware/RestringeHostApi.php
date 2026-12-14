@@ -33,6 +33,8 @@ class RestringeHostApi
         // O guia de integração. Endereço próprio, fora de `docs/*`, porque aquele curinga é o
         // espaço de nomes das FONTES (`docs/{slug}`) — ver `routes/api_docs.php`.
         'guia',
+        // Preços e desconto por volume (07/12/2026), também fora de `docs/*` pelo mesmo motivo.
+        'precos-por-volume',
         // Saúde: `/up` é o healthcheck do Laravel; `/api/health` é o que o monitoramento externo
         // já chama. O webhook do Mercado Pago NÃO entra — a `notification_url` gravada do lado do
         // MP aponta para a raiz, e um segundo endereço válido para ele seria superfície de graça.

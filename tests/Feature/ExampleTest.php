@@ -16,18 +16,14 @@ it('apresenta consulta e monitoramento com demonstração acessível na página 
         ->toBe(array_sum(array_column($grupos, 'total')))
         ->toBeGreaterThanOrEqual(\App\Support\Landing\ResumoFontesPublicas::totalDisponivel());
 
-    // Home reorganizada em 05/12/2026 (formulário e catálogo de consultas na própria página): o
-    // selo "300+ fontes no catálogo" e os cartões de alerta da demonstração saíram.
-    $this->get('/inicio')
+    // Home "Investigação" (09/12/2026): topo com a rede de exemplo, sem órbita.
+    $this->get('/')
         ->assertOk()
-        ->assertSee('Consulte uma vez.', false)
-        ->assertSee('Acompanhe o que muda.', false)
-        ->assertSee('CPF e CNPJ')
-        ->assertDontSee('grupos de informação')
-        ->assertDontSee('operações em uma plataforma')
-        ->assertSee('data-home-orbita', false)
-        ->assertSee('Sua análise')
-        ->assertSee('Catálogo de consultas')
+        ->assertSee('data-home-topo', false)
+        ->assertSee('Investigue antes', false)
+        ->assertSee('O que você descobre')
+        ->assertSee('Também por matrícula do imóvel.', false)
+        ->assertDontSee('data-home-orbita', false)
         ->assertDontSee('data-deck-toggle', false)
         ->assertDontSee('od-target-dossier', false)
         ->assertDontSee('Motivos do alerta', false);
@@ -35,13 +31,13 @@ it('apresenta consulta e monitoramento com demonstração acessível na página 
 });
 
 it('apresenta a camada operacional para contadores e advogados sem se vender como ERP genérico', function () {
-    // Desde 05/12/2026 o bloco é "Para quem a OficialData foi feita?" com as ferramentas do dia a dia.
-    $this->get('/inicio')
+    // Desde 09/12/2026 o bloco é a faixa "Feita para quem precisa decidir"; as ferramentas moram no rodapé.
+    $this->get('/')
         ->assertOk()
-        ->assertSee('Para quem a OficialData foi feita?')
-        ->assertSee('Contabilidade')
+        ->assertSeeText('Feita para quem precisa decidir')
+        ->assertDontSee('É contador?')
+        ->assertDontSee('>Contabilidade</a>', false)
         ->assertSee('Advocacia')
-        ->assertSee('Ferramentas para o dia a dia')
         ->assertSee('Rotina do escritório')
         ->assertSee('Relatórios e dossiês')
         ->assertSee('Preciso ser advogado para usar?')

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-10
+atualizado: 2026-12-07
 owner: OficialData
 tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 ---
@@ -282,12 +282,12 @@ Este quadro agrupa o estado para decidir a retomada; nenhuma UF foi encerrada po
 |---|---|---|
 | MG, RS | Web própria ativa; originais/API privada própria e terceiro | Sustentação, capacidade/desfechos e decisão de abertura API; preservar A1/mTLS MG e CSF RS |
 | GO, BA, MT, MA | Originais e cadeia API privada com conta comum; provas reutilizadas sem emissão nova | Terceiro/desfechos/recuperação/volume; MA sem presumir PGE, MT sem repetir POST após WAF; OCR real de MA a conciliar |
-| AP, PB, DF | Originais e API privada; AP/PB dois alvos e fila serial, DF dois originais próprios | Desfechos/capacidade sustentada; DF terceiro/contribuinte cadastrado/equivalência histórica; lote local não mede vazão da origem |
+| AP, PB, DF | **AP com gate ABERTO desde 07/12/2026; PB e DF desde 08/12/2026, sem a trava dos dois CNPJs** (tela e API). Originais e API privada; AP/PB dois alvos e fila serial, DF dois originais próprios | Desfechos/capacidade sustentada; DF terceiro/contribuinte cadastrado/equivalência histórica; lote local não mede vazão da origem |
 | MS | Nova intenção9900000000001 com checkpoint prévio, recuperação realGET16h41 eAPI/download validados; replays posteriores locais | Só antiga9800000000001 indeterminada; outros alvos/desfechos/capacidade e custoOCR individual desconhecido |
 | RO | Dois POSTs próprios15h18/15h21, ambos302/erro; auditoria16h20 confirmou imagem/pedido/sessão pareados | Causa/referênciaPDF continuam insuficientes para terceiroPOST. Original/identidade/escopo/equivalência antes de provider/API |
 | SP | 13leituras autenticadas/51min14s; login20h22 apesar da manutenção, cookies/processos preservados; telemetria implantada em pausa | Operação autônoma24/7 não atendida. Causa/renovação/recuperaçãoSSO, exclusão do emissor e arquitetura isolada pendentes; novo login só para experimento concreto |
 | PE | Originais Portal/GPF próprios equivalentes nesta negativa CNPJ sem IE ativa; conferência 15h25 | Histórico da revenda ou contrato verificável; recuperação/nova operação/desfechos; API excluída. Somente dívida ativa, inválida para licitação; sem exigir novo produto CRF |
-| AM | Dois alvos negativos; APIprivada/fila/RPA/HTMLoriginal/PDFderivado/arquivos/download e recuperação local/isolamento/restart validados; equivalência negativa histórica | Outrosdesfechos/CPF/CGF/CNDcompleta, sustentação/capacidade e liberação conjunta; semnova emissão para repetir prova |
+| AM | **Gate ABERTO desde 08/12/2026, sem a trava dos dois CNPJs** (tela e API). Dois alvos negativos; APIprivada/fila/RPA/HTMLoriginal/PDFderivado/arquivos/download e recuperação local/isolamento/restart validados; equivalência negativa histórica | Outrosdesfechos/CPF/CGF/CNDcompleta, sustentação/capacidade e liberação conjunta; semnova emissão para repetir prova |
 | AC | Menu oficial termina em acesso negado | Acesso regular ao assistente/orientação do órgão antes de retomar; bloqueio preservado |
 | PR | Negativa visual sem PDF; recusa 403 posterior | Frente congelada até acesso regular autorizado; sem contornar recusa ou gastar outro token automaticamente |
 | CE | PróximaUF: Chromium/formulário eJS nativos, POSTconsultar/GETPDF contratados porleitura | Uma intenção/desafio/POST/download pareados; original/identidade/escopo/datas/equivalência antes de provider/API |

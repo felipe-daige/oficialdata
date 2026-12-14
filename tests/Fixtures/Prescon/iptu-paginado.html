@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<meta http-equiv="x-ua-compatible" content="IE=edge" />
+<html lang="pt-br" xmlns="http://www.w3.org/1999/xhtml" xmlns:htmldb="http://htmldb.oracle.com" xmlns:apex="http://apex.oracle.com">
+<head>
+  <title>2ª  Via de Tributos</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <link rel="icon" href="/i/26.2.0/favicon.ico" type="image/x-icon">
+  <link rel="shortcut icon" href="/i/26.2.0/favicon.ico" type="image/x-icon">
+  <link rel="stylesheet" href="/i/26.2.0/app_ui/css/Core.min.css?v=26.2.0" type="text/css" />
+<link rel="stylesheet" href="/i/26.2.0/app_ui/css/Theme-Standard.min.css?v=26.2.0" type="text/css" />
+<link rel="stylesheet" href="/i/26.2.0/libraries/apex-utility-css/26.2.5/util-base.min.css?v=26.2.0" type="text/css" />
+<link rel="stylesheet" href="/i/26.2.0/app_ui/css/WebComponents.min.css?v=26.2.0" type="text/css" />
+
+<link rel="stylesheet" href="/i/26.2.0/legacy_ui/css/5.0.min.css?v=26.2.0" type="text/css" />
+
+
+
+
+
+
+<script nonce="vSu_zjnRtnXbS1OODxSXVg">
+var apex_img_dir = "\u002Fi\u002F26.2.0\u002F";
+var apex = {env: {APP_USER: "1347",APP_ID: "1679",APP_PAGE_ID: "3",APP_SESSION: "12023189553347",APP_FILES: "r\u002Fwksitapecerica\u002F1679\u002Ffiles\u002Fstatic\u002Fv1Y\u002F",WORKSPACE_FILES: "r\u002Fwksitapecerica\u002Ffiles\u002Fstatic\u002Fv1Y\u002F",APEX_VERSION: "26.2.0",APEX_BASE_VERSION: "26.2",COMPATIBILITY_MODE: 4.1,NONCE: "vSu_zjnRtnXbS1OODxSXVg",IS_RUNTIME: true},
+libVersions:{cropperJs:"2.2.0",domPurify:"3.4.14",fontapex:"2.5.1",fullcalendar:"6.1.21",hammer:"2.0.8",jquery:"3.7.1",jqueryUi:"1.14.1",maplibre:"6.7.0",mapboxGlRtlText:"0.4.0",markedJs:"18.0.11",prismJs:"1.30.0",oraclejet:"20.1.4",turndown:"7.2.4",utilityCss:"26.2.5",monacoEditor:"0.56.0",lessJs:"4.8.1"}};document.querySelectorAll(".js-hidden").forEach( el => {   el.style.display = "none";   el.classList.remove("js-hidden");});
+</script>
+<script nonce="vSu_zjnRtnXbS1OODxSXVg" src="/i/26.2.0/libraries/apex/minified/desktop_all.min.js?v=26.2.0"></script>
+<script nonce="vSu_zjnRtnXbS1OODxSXVg" src="wwv_flow.js_messages?p_app_id=1679&p_lang=pt-br&p_version=26.2.0-00000000000&p_nls_settings=eyJudW1lcmljQ2hhcmFjdGVycyI6IiwuIiwiY3VycmVuY3kiOiJSJCIsImlzb0N1cnJlbmN5IjoiQlJBWklMIiwiZHVhbEN1cnJlbmN5IjoiQ3IkIn0"></script>
+<script nonce="vSu_zjnRtnXbS1OODxSXVg" src="wwv_flow.js_dialogs?p_app_id=1679&p_version=26.2.0-00000000000"></script>
+<script nonce="vSu_zjnRtnXbS1OODxSXVg" src="/i/26.2.0/libraries/apex/minified/legacy_pre18.min.js?v=26.2.0"></script>
+<script nonce="vSu_zjnRtnXbS1OODxSXVg" src="/i/26.2.0/libraries/apex/minified/legacy_18.min.js?v=26.2.0"></script>
+<script nonce="vSu_zjnRtnXbS1OODxSXVg" src="/i/26.2.0/libraries/jquery-migrate/3.6.0/jquery-migrate.min.js?v=26.2.0"></script>
+
+
+
+
+<script nonce="vSu_zjnRtnXbS1OODxSXVg">
+// Inicializa a variável com uma string vazia
+var IDS_LANCTO = "";
+const trim = (str, chars) => str.split(chars).filter(Boolean).join(chars);
+</script>
+
+
+  <link rel="stylesheet" href="/i/26.2.0/themes/theme_21/css/theme_4_0.css" type="text/css" />
+  <!--[if IE]><link rel="stylesheet" href="/i/26.2.0/themes/theme_21/css/theme_4_0_ie.css" type="text/css" /><![endif]-->
+  <!--[if IE 6]><link rel="stylesheet" href="/i/26.2.0/themes/theme_21/css/theme_4_0_ie6.css" type="text/css" /><![endif]-->
+  <!--[if IE 7]><link rel="stylesheet" href="/i/26.2.0/themes/theme_21/css/theme_4_0_ie7.css" type="text/css" /><![endif]-->
+
+<link rel="stylesheet" type="text/css" href="/pkgcidadao/css/estilo.css" />
+
+<style>
+  body {padding:0px !important}
+  .t16NavigationBar {margin-top:0px !important}
+  #report_49757703095943594_catch {margin-top: 18px}
+</style>
+<script>
+  function protegercodigo() {
+    if (event.button==2||event.button==3) {
+      oncontextmenu='return false';
+      alert('Acesso negado!');
+    }
+  }
+  document.onmousedown=protegercodigo
+  document.oncontextmenu = new Function("return false;");
+  
+  function validaCaracteres(strToReplace){
+    strSChar = "áàãâäéèêëíìîïóòõôöúùûüçÁÀÃÂÄÉÈÊËÍÌÎÏÓÒÕÖÔÚÙÛÜÇ";
+    strNoSChars = "aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC";
+    var newStr = "";
+    for (var i = 0; i < strToReplace.length; i++) {
+      if (strSChar.indexOf(strToReplace.charAt(i)) != -1) {
+        newStr += strNoSChars.substr(strSChar.search(strToReplace.substr(i, 1)), 1);
+      } else {
+        newStr += strToReplace.substr(i, 1);
+      }
+    }
+    return newStr.replace(/[^a-zA-Z 0-9 .,-@_]/g, '').toUpperCase();
+  }
+  
+  jQuery(function($){
+    $("input").blur(function(){
+      $(this).val($(this).val().toUpperCase());
+      if($("#pFlowStepId").val() == '9')
+        $(this).val(validaCaracteres($(this).val()));
+    });
+  });
+</script>
+</head>
+<body >
+<!--[if lte IE 6]><div id="outdated-browser">Você está usando um web browser desatualizado. Para obter uma lista de browsers suportados, consulte o <em translate="no">Oracle APEX Installation Guide</em>.</div><![endif]-->
+<form role="none" action="wwv_flow.accept?p_context=1679:3:12023189553347" method="post" name="wwv_flow" id="wwvFlowForm" data-oj-binding-provider="none" novalidate >
+<input type="hidden" name="p_flow_id" value="1679" id="pFlowId" /><input type="hidden" name="p_flow_step_id" value="3" id="pFlowStepId" /><input type="hidden" name="p_instance" value="12023189553347" id="pInstance" /><input type="hidden" name="p_page_submission_id" value="MTgyMDkwOTQ3NzIyMTg0NTA5MzEzNzYyNTIzMzg0NjA0MTkwNjc&#x2F;VYQk4uOJT5bJUX2JgsWHTYJcmzjcrkGCqQW4coZe1Ru-27ENBT6JoFF2b5D_lA1477HYZqoa9zsqPFvkNoL4AQ" id="pPageSubmissionId" /><input type="hidden" name="p_request" value="" id="pRequest" /><input type="hidden" name="p_reload_on_submit" value="S" id="pReloadOnSubmit" /><input type="hidden" value="1679&#x3A;3&#x3A;12023189553347" id="pContext" /><input type="hidden" value="18209094772218450931376252338460419067" id="pSalt" />
+<div class="topo">
+  <center>
+    <img src="/pkgcidadao/images/brasao_itapecerica.png" style="width: 40%;">
+ </center>
+</div>
+<div class="t16NavigationBar"><!-- span class="t16NavigationBar">(22212.22.73.0001.00.000)</span --><div class="navbar-entry"><a href="apex_authentication.logout&#x3F;p_app_id&#x3D;1679&#x26;p_session_id&#x3D;12023189553347" class="t1NavigationBar">(22212.22.73.0001.00.000) | Log-out</a></div></div>
+<span id="APEX_SUCCESS_MESSAGE" data-template-id="46377434565040565696_S" class="apex-page-success u-hidden"></span><span id="APEX_ERROR_MESSAGE" data-template-id="46377434565040565696_E" class="apex-page-error u-hidden"></span>
+<center>
+  <div class="conteudo">
+    <div class="blank-region">
+<div id="report_442140822507312685_catch"><table cellpadding="0" border="0" cellspacing="0" summary=""  id="report_R442140822507312685"><tr><td></td></tr>
+<tr>
+<td><table cellpadding="0" border="0" cellspacing="0" summary="Informações do Cadastro" class="report-standard">
+<tr ><th align="center"  id="INSCRICAO" class="header">Inscrição</th><th align="center"  id="CONTRIBUINTE" class="header">Contribuinte</th><th align="center"  id="DOCUMENTO" class="header">Documento</th></tr>
+<tr class="highlight-row"><td headers="INSCRICAO" class="data">22212.22.73.0001.00.000</td><td headers="CONTRIBUINTE" class="data">PROPRIETARIO EXEMPLO</td><td headers="DOCUMENTO" class="data">000.000.000-00</td></tr>
+</table><div class="CSV"></div></td>
+</tr>
+<tr><td colspan="4" align="right" ><table role="presentation" ><tr><td class="pagination"></td><td class="pagination"></td><td nowrap="nowrap" class="pagination"><span class="fielddata">1 - 1</span></td><td class="pagination"></td><td class="pagination"></td></tr></table></td></tr>
+</table></div><table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%"><tr><td align="right"></td></tr></table>
+<div class="clear"></div>
+</div><table  id="apex_layout_395158193786388258" border="0" class="formlayout"  role="presentation"><tr><td style="padding-left:36px,font-size=xx-large" align="right"><label for="P3_MENSAGEM" id="P3_MENSAGEM_LABEL" tabindex="999"><a class="optional-w-help" href="javascript:popupFieldHelp('395158698058394794','12023189553347')" tabindex="999">Para emitir o boleto favor selecionar o exercício desejado e clicar em IMPRIMIR</a></label></td><td  align="left" valign="middle"><span id="P3_MENSAGEM"  class="display_only&#x20;apex-item-display-only"  data-escape="true"></span></td></tr></table><script>
+  function queryCep(pCep, functionCallback) {
+    var url = '//webservice.giap.com.br/Cep';
+    $.ajax({
+      dataType: 'jsonp',
+      data: {'cep': pCep},
+      success: functionCallback,
+      url: url + '/cepServlet'
+    });
+  }
+</script><input type="hidden" name="P0_TIP_INSCRICAO" id="P0_TIP_INSCRICAO" data-type="VARCHAR2" value="I"><input type="hidden" name="P0_CUNI_REF_CHAVE_ORIGEM" id="P0_CUNI_REF_CHAVE_ORIGEM" data-type="VARCHAR2" value="22212.22.73.0001.00.000"><input type="hidden" name="P0_TIP_CANAL_CIDADAO" id="P0_TIP_CANAL_CIDADAO" data-type="VARCHAR2" value=""><input type="hidden" data-for="P0_TIP_CANAL_CIDADAO" value="mRTUECXQoaoDnX3FchgXcggygzyeCGyqxF0vyyBbB0Y4A4Iiz_8Fa6EgM1oU3f7XnDyvpbtfs-Z6nnbYFS1-og"><input type="hidden" name="P0_ACESSO_ITBI" id="P0_ACESSO_ITBI" data-type="VARCHAR2" value="N"><input type="hidden" name="P0_ID_USUA_ITBI" id="P0_ID_USUA_ITBI" data-type="VARCHAR2" value=""><input type="hidden" name="P0_DOC" id="P0_DOC" data-type="VARCHAR2" value=""><div class="rounded-corner-region" id="R515744108362483607" >
+  <div class="rc-gray-top"><div class="rc-gray-top-r">
+    <div class="rc-title"><b>Selecione o(s) Débito(s) abaixo, após selecione as parcelas a serem emitidas.</b></div>
+  </div></div>
+  <div class="rc-body"><div class="rc-body-r">
+<div class="rc-content-buttons"></div>
+<div class="rc-content-main"><div id="report_515744108362483607_catch"><table cellpadding="0" border="0" cellspacing="0" summary=""  id="report_R515744108362483607"><tr><td></td></tr>
+<tr>
+<td><table cellpadding="0" border="0" cellspacing="0" summary="Selecione o(s) Débito(s) abaixo, após selecione as parcelas a serem emitidas." class="report-standard">
+<tr ><th align="left"  id="SELECIONAR" class="header">Selecionar</th><th align="left"  id="EXERCICIO" class="header">Exercicio</th><th align="left"  id="DES_TRIBUTO" class="header">Tributo</th><th align="left"  id="REF" class="header">Ref.</th><th align="left"  id="TITR_ID" class="header">Tipo Lancto</th><th align="left"  id="NUM_LANCAMENTO" class="header">Aviso</th><th align="left"  id="PRINCIPAL" class="header">Principal</th><th align="left"  id="CORREÇÃO" class="header">Correção</th><th align="left"  id="MULTA" class="header">Multa</th><th align="left"  id="JUROS" class="header">Juros</th><th align="left"  id="HONORÁRIOS" class="header">Honorários</th><th align="left"  id="TOTAL" class="header">Total</th></tr>
+<tr class="highlight-row"><td headers="SELECIONAR" class="data"><input type="checkbox" name="f01" value="8877094"  /></td><td headers="EXERCICIO" class="data">2026</td><td headers="DES_TRIBUTO" class="data">406 - IPTU</td><td headers="REF" class="data">--</td><td headers="TITR_ID" class="data">406</td><td headers="NUM_LANCAMENTO" class="data">936</td><td headers="PRINCIPAL" class="data">12.819,72</td><td headers="CORREÇÃO" class="data">0,00</td><td headers="MULTA" class="data">230,76</td><td headers="JUROS" class="data">576,90</td><td headers="HONORÁRIOS" class="data">0,00</td><td headers="TOTAL" class="data">13.627,38<input type="hidden" name="f01" value="" class="u-TF-item u-TF-item--hidden "  id="f01_0001" /><input type="hidden" name="f02" value="0" class="u-TF-item u-TF-item--hidden "  id="f02_0001" /><input type="hidden" name="f03" value="8877094" class="u-TF-item u-TF-item--hidden "  id="f03_0001" /><input type="hidden" name="f04" value="Não Selecionado(s)" class="u-TF-item u-TF-item--hidden "  id="f04_0001" /></td></tr>
+</table><div class="CSV"></div></td>
+</tr>
+<tr><td colspan="16" align="right" ><table role="presentation" ><tr><td class="pagination"></td><td class="pagination"></td><td nowrap="nowrap" class="pagination"><span class="fielddata">1 - 15</span></td><td class="pagination"><a href="javascript:apex.widget.report.paginate('515744108362483607', {min:16,max:15,fetched:15});" class="t-Report-paginationLink t-Report-paginationLink--next">Próximo</a></td><td class="pagination"></td></tr></table></td></tr>
+</table></div><div class="clear"></div></div></div></div>
+  <div class="rc-bottom"><div class="rc-bottom-r"></div></div>
+</div> <div class="rounded-corner-region" id="R433050031318539159" >
+  <div class="rc-gray-top"><div class="rc-gray-top-r">
+    <div class="rc-title">Parcelas</div>
+  </div></div>
+  <div class="rc-body"><div class="rc-body-r">
+<div class="rc-content-buttons"></div>
+<div class="rc-content-main"><input type="hidden" name="P3_ID_LANCTO" id="P3_ID_LANCTO" data-type="VARCHAR2" value=""><input type="hidden" name="P3_CCOR_ID" id="P3_CCOR_ID" data-type="VARCHAR2" value=""><input type="hidden" name="P3_ACOR_ID" id="P3_ACOR_ID" data-type="VARCHAR2" value=""><div id="report_433050031318539159_catch"><span class="nodatafound">dados não encontrados</span>
+</div><table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%"><tr><td align="left"><button value="Voltar" onclick="apex.navigation.redirect('apex_authentication.logout?p_app_id=1679\u0026p_session_id=12023189553347');" class="button-default" type="button"  id="B16024670647574666954">
+  <span>Voltar</span>
+</button><button value="Imprimir" onclick="apex.submit({request:'IMPRIMIR'});" class="button-default" type="button"  id="B16024716158655670186">
+  <span>Imprimir</span>
+</button></td></tr></table><div class="clear"></div></div></div></div>
+  <div class="rc-bottom"><div class="rc-bottom-r"></div></div>
+</div>    
+  </div>
+</center>
+<div class="conteudo">
+     
+</div><div id="footer1"><div class="clear">
+<div id="customize"></div>
+<div class="app-version">release 1.0</div>
+<div class="clear"></div>
+  
+</div></div>
+<input type="hidden" id="pPageFormRegionChecksums" value="&#x5B;&#x5D;">
+<input type="hidden" id="pPageItemsRowVersion" value="" /><input type="hidden" id="pPageItemsProtected" value="UDBfVElQX0NBTkFMX0NJREFEQU8&#x2F;umD1W0Wcb96ToMVSnCcsUvoFRFQedFMDPa0kAEJEgv_4hDyPUIXZ_tH3-lgqZG4L2yqLSTkwyvA-g6E6XBNKYg" /></form>
+
+<script nonce="vSu_zjnRtnXbS1OODxSXVg">
+apex.da.initDaEventList = function(){
+apex.da.gEventList = 
+[{"triggeringElementType":"JQUERY_SELECTOR","triggeringElement":"input[type=checkbox][name=f01]","triggeringConditionType":"JAVASCRIPT_EXPRESSION","triggeringConditionExpression":function(){ return (
+this.triggeringElement.checked
+);},"bindType":"live","executionType":"IMMEDIATE","bindEventType":"click","anyActionsFireOnInit":false,"actionList":[{"eventResult":false,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"ITEM","affectedElements":"P3_ID_LANCTO","javascriptFunction":apex.da.executeJavaScriptCode,"settings":{"javascriptCode":function(){
+var valDesmarcado = $(this.triggeringElement).val();
+
+if (IDS_LANCTO === valDesmarcado) {
+  IDS_LANCTO = '';
+}
+
+$s("P3_ID_LANCTO", IDS_LANCTO);
+}},"action":"NATIVE_JAVASCRIPT_CODE"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"ITEM","affectedElements":"P3_ID_LANCTO","javascriptFunction":apex.da.executeJavaScriptCode,"settings":{"javascriptCode":function(){
+var novoLancId = $(this.triggeringElement).val();
+
+window.avisarTrocaLancto = (IDS_LANCTO !== '' && IDS_LANCTO !== novoLancId);
+
+IDS_LANCTO = novoLancId;
+$s("P3_ID_LANCTO", IDS_LANCTO);
+}},"action":"NATIVE_JAVASCRIPT_CODE"},{"eventResult":false,"executeOnPageInit":false,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"REEgVFlQRX5-NTMzMjc1MzQ2NjEzODkxODI0\u002FrC_GhArPu3Vtnr5ZBejvBciNZXnmL_cCg5ZR_IB5GjGNqRfEHS9vMWbY9lA8CUckZM-dpowKygUQTAycJuvIKw","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToSubmit":"#P3_ID_LANCTO","suppressChangeEvent":false,"showProcessing":false,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"REEgVFlQRX5-MTYwMjQxODEwNDQzMTc1ODA5MTQ\u002FYO2maH5njjVAj9OAQtGLtBoTiowcwjKdkYSf1I9VO325zzdcFFrkvGTIEn9jT3ZHoBsYolERISTitDU3xdtVYg","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToSubmit":"#F615_CUNI,#P3_ID_LANCTO","suppressChangeEvent":false,"showProcessing":false,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"},{"eventResult":false,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"REGION","affectedRegionId":"R433050031318539159","affectedRegionId":"R433050031318539159","javascriptFunction":apex.da.refresh,"settings":{"maintainPagination":false},"action":"NATIVE_REFRESH"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"REGION","affectedRegionId":"R433050031318539159","affectedRegionId":"R433050031318539159","javascriptFunction":apex.da.refresh,"settings":{"maintainPagination":false},"action":"NATIVE_REFRESH"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"REGION","affectedRegionId":"R515744108362483607","affectedRegionId":"R515744108362483607","javascriptFunction":apex.da.refresh,"settings":{"maintainPagination":false},"action":"NATIVE_REFRESH"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"javascriptFunction":apex.da.executeJavaScriptCode,"settings":{"javascriptCode":function(){
+if (window.avisarTrocaLancto) {
+  apex.message.showPageSuccess(
+    "Para emissão de 2ª via só é permitida a seleção de 1 lançamento. " +
+    "O lançamento selecionado anteriormente foi removido e o novo foi selecionado."
+  );
+}
+}},"action":"NATIVE_JAVASCRIPT_CODE"}]},{"triggeringElementType":"JQUERY_SELECTOR","triggeringElement":"input[type=checkbox][name=f02]","triggeringConditionType":"JAVASCRIPT_EXPRESSION","triggeringConditionExpression":function(){ return (
+this.triggeringElement.checked
+);},"bindType":"live","executionType":"IMMEDIATE","bindEventType":"click","anyActionsFireOnInit":false,"actionList":[{"eventResult":false,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"ITEM","affectedElements":"P3_CCOR_ID","javascriptFunction":apex.da.executeJavaScriptCode,"settings":{"javascriptCode":function(){
+$s("P3_CCOR_ID", $(this.triggeringElement).val());
+}},"action":"NATIVE_JAVASCRIPT_CODE"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"affectedElementsType":"ITEM","affectedElements":"P3_CCOR_ID","javascriptFunction":apex.da.executeJavaScriptCode,"settings":{"javascriptCode":function(){
+$s("P3_CCOR_ID", $(this.triggeringElement).val());
+}},"action":"NATIVE_JAVASCRIPT_CODE"},{"eventResult":false,"executeOnPageInit":false,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"REEgVFlQRX5-MTYwMjQ0ODE4NTA4NTk2MzAwOTI\u002Fx19bNm4Cn31cJjSvOkhqtR1Y4DQJMqIumFP5h77qGEbowEn6Jdapm51a1jgc6-A2lZz4wDP80wGny5-4yMVvfg","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToSubmit":"#P3_CCOR_ID","suppressChangeEvent":false,"showProcessing":false,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"},{"eventResult":true,"executeOnPageInit":false,"stopExecutionOnError":true,"waitForResult":true,"ajaxIdentifier":"REEgVFlQRX5-MTYwMjQ0MjgzNTU1NzY2MjE5OTk\u002FtpCmH-T8wHad-RlScyWSvEs7xVSnzNu-znnBT9OaQICL_MDyOu6GCWLjLJbEftjnJAGdG7xrxatwlN9sANjRwA","javascriptFunction":apex.da.executePlSqlCode,"settings":{"itemsToSubmit":"#P3_CCOR_ID","suppressChangeEvent":false,"showProcessing":false,"isSync":true},"action":"NATIVE_EXECUTE_PLSQL_CODE"}]}];
+}
+</script>
+
+
+
+
+
+
+
+<script nonce="vSu_zjnRtnXbS1OODxSXVg" src="/i/26.2.0/libraries/apex/minified/widget.report.min.js?v=26.2.0"></script>
+<script nonce="vSu_zjnRtnXbS1OODxSXVg">
+apex.session.initTimeouts(300,{"idle_time_ms":3600000,"life_time_ms":28800000,"max_idle_time_ms":3600000},'f?p=1679:1::LIMPA_PARCELA_SELECIONADA::3:P101_TIPO_INSCRICAO,P0_TIP_INSCRICAO:I,I','f?p=1679:1::LIMPA_PARCELA_SELECIONADA::3:P101_TIPO_INSCRICAO,P0_TIP_INSCRICAO:I,I');
+apex.jQuery( function() {
+apex.page.init( this, function() {
+try {
+(function(){apex.widget.report.init("R442140822507312685","UkVHSU9OIFRZUEV-fjQ0MjE0MDgyMjUwNzMxMjY4NQ\u002FNAIEdRMTflIayp-wTPYMr6xRrOoRZrx0T56Kf40yu36aTHGaFjr5ErtjuMDNTHXaD22vz-7V2cuFYCExoGpFIw",{"styleMouseOver":"#F0F0F0","lazyLoading":false,"internalRegionId":"442140822507312685"});})();
+(function(){apex.widget.report.init("R515744108362483607","UkVHSU9OIFRZUEV-fjUxNTc0NDEwODM2MjQ4MzYwNw\u002FLXuo71GwkkheHnED7H6Yf040NfaI6QfHd45IUzOT6aEtZevlX_TOM8RjkhP7jKN-M2-JOiUxAAP4jmUYP865mg",{"styleMouseOver":"#F0F0F0","lazyLoading":false,"internalRegionId":"515744108362483607"});})();
+(function(){apex.widget.report.init("R433050031318539159","UkVHSU9OIFRZUEV-fjQzMzA1MDAzMTMxODUzOTE1OQ\u002FzNm-d7WEeLxsUSh2d-RIdq5BecsyIEuSyqC21pIse2-VxABM5YC3oKE_yrvNJpDZ9WAAuuwGsAr3Zaw75RDUbA",{"styleMouseOver":"#F0F0F0","lazyLoading":false,"internalRegionId":"433050031318539159"});})();
+} catch(e) {apex.debug.error(e)};
+apex.item.waitForDelayLoadItems().done(function() {
+try {
+(function(){apex.da.initDaEventList();
+apex.da.init();})();
+
+
+} finally {
+apex.event.trigger(apex.gPageContext$,'apexreadyend');
+};
+});
+});
+});apex.pwa.cleanup( { serviceWorkerPath:'\u002Fords\u002Fpmis\u002Fr\u002Fwksitapecerica\u002Ff567\u002Fsw.js?v=26.2.0-00000000000\u0026lang=pt-br' } );
+</script>
+
+</body>
+</html>

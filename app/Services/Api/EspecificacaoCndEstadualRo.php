@@ -10,11 +10,17 @@ namespace App\Services\Api;
  * Desenho, preço de revenda (R$ 0,66 / R$ 0,39) e a exceção de regra que isto representa:
  * {@see EspecificacaoCndEstadualRevendaPorUfBase}.
  */
-class EspecificacaoCndEstadualRo extends EspecificacaoCndEstadualRevendaPorUfBase
+class EspecificacaoCndEstadualRo extends EspecificacaoCndEstadualPorUfBase
 {
     public const UF = 'RO';
 
-    protected const ORGAO = 'SEFAZ-RO';
+    protected const ORGAO = 'SEFIN-RO';
 
     protected const ESTADO = 'Rondônia';
+
+    /** Caminho próprio desde 09/12/2026 (era revenda): o que a casa vende, diz que vende. */
+    public function integravel(): bool
+    {
+        return true;
+    }
 }

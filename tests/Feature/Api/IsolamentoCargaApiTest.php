@@ -23,7 +23,7 @@ uses(RefreshDatabase::class);
  *
  * Três travas, cada uma com o seu teste:
  *  1. o lote da API roda na fila `api`, num worker só dela — nunca na `default` da tela;
- *  2. teto de consultas EM ANDAMENTO por conta e no total da API: passou, `429` sem cobrar;
+ *  2. teto de consultas EM ANDAMENTO por conta e no total da API: passou, ESPERA A VEZ (07/12/2026; era `429`);
  *  3. balde por CONTA no rate limit, além do balde por token (20 tokens × 60/min = 1.200/min).
  */
 function contaApiIsolamento(float $saldo = 500.0): array
@@ -106,7 +106,19 @@ it('a consulta da tela continua na fila padrão, e a mesma chamada com modo api 
 
 // ---------------------------------------------------------------- 2. teto em andamento
 
-it('passou do teto de consultas em andamento da conta: 429 com Retry-After, sem lote e sem débito', function () {
+/** Posição na espera do lote, ou `null` se ele entrou na vez. */
+function esperaDoLote(ConsultaLote $lote): ?int
+{
+    $espera = $lote->refresh()->resultado_resumo['api_espera'] ?? null;
+
+    return is_array($espera) ? (int) $espera['posicao'] : null;
+}
+
+/*
+ * 🔴 Desde 07/12/2026 o teto NÃO recusa (decisão do Felipe, depois de o Marvin levar três `429` numa
+ * rajada de pesquisas prévias): a consulta é aceita e cobrada, e o lote espera a vez da conta.
+ */
+it('passou do teto de consultas em andamento da conta: aceita, cobra e o lote espera a vez', function () {
     config()->set('api.em_voo.por_conta', 2);
     [, $owner, $texto] = contaApiIsolamento();
 
@@ -114,28 +126,29 @@ it('passou do teto de consultas em andamento da conta: 429 com Retry-After, sem 
     pedirPesquisaPreviaApi($texto)->assertStatus(202);
     $saldo = app(SaldoService::class)->getBalance($owner);
 
-    $r = pedirPesquisaPreviaApi($texto);
+    $r = pedirPesquisaPreviaApi($texto)->assertStatus(202);
 
-    $r->assertStatus(429)->assertJsonPath('header.billable', false);
-    expect($r->headers->get('Retry-After'))->not->toBeNull()
-        ->and(ConsultaLote::where('user_id', $owner->id)->count())->toBe(2)
-        ->and(app(SaldoService::class)->getBalance($owner))->toBe($saldo)
-        // A recusa não manda o cliente usar cabeçalho que não pedimos (27/10/2026).
-        ->and($r->getContent())->not->toContain('Idempotency')
-        ->and($r->getContent())->not->toContain('identificador opcional');
+    $lotes = ConsultaLote::where('user_id', $owner->id)->orderBy('id')->get();
+    expect($lotes)->toHaveCount(3)
+        ->and(esperaDoLote($lotes[0]))->toBeNull()
+        ->and(esperaDoLote($lotes[1]))->toBeNull()
+        ->and(esperaDoLote($lotes[2]))->toBe(1)
+        ->and((string) $r->json('data.0.protocolo'))->toBe((string) $lotes[2]->id)
+        ->and(app(SaldoService::class)->getBalance($owner))->toBeLessThan($saldo);
 });
 
-it('a recusa por teto não fica gravada na chave: repetir depois que liberar executa', function () {
+it('quem chega depois espera atrás de quem já esperava, mesmo que uma vaga abra', function () {
     config()->set('api.em_voo.por_conta', 1);
     [, $owner, $texto] = contaApiIsolamento();
     pedirPesquisaPreviaApi($texto)->assertStatus(202);
+    pedirPesquisaPreviaApi($texto)->assertStatus(202);
 
-    $chave = (string) Str::uuid();
-    pedirPesquisaPreviaApi($texto, $chave)->assertStatus(429);
+    // A vaga abriu, mas o 2º ainda não a tomou: o 3º entra atrás dele.
+    ConsultaLote::where('user_id', $owner->id)->orderBy('id')->first()->update(['status' => ConsultaLote::STATUS_CONCLUIDO]);
+    pedirPesquisaPreviaApi($texto)->assertStatus(202);
 
-    ConsultaLote::where('user_id', $owner->id)->update(['status' => ConsultaLote::STATUS_CONCLUIDO]);
-
-    pedirPesquisaPreviaApi($texto, $chave)->assertStatus(202);
+    $lotes = ConsultaLote::where('user_id', $owner->id)->orderBy('id')->get();
+    expect(esperaDoLote($lotes[1]))->toBe(1)->and(esperaDoLote($lotes[2]))->toBe(2);
 });
 
 it('lote travado há mais que a janela não prende a conta para sempre', function () {
@@ -146,6 +159,7 @@ it('lote travado há mais que a janela não prende a conta para sempre', functio
     ConsultaLote::where('user_id', $owner->id)->update(['created_at' => now()->subMinutes(121)]);
 
     pedirPesquisaPreviaApi($texto)->assertStatus(202);
+    expect(esperaDoLote(ConsultaLote::where('user_id', $owner->id)->latest('id')->first()))->toBeNull();
 });
 
 it('consulta da TELA em andamento não conta no teto da API', function () {
@@ -155,9 +169,10 @@ it('consulta da TELA em andamento não conta no teto da API', function () {
     ConsultaLote::where('user_id', $owner->id)->update(['origem' => null]);
 
     pedirPesquisaPreviaApi($texto)->assertStatus(202);
+    expect(esperaDoLote(ConsultaLote::where('user_id', $owner->id)->latest('id')->first()))->toBeNull();
 });
 
-it('o teto global da API vale somando todas as contas', function () {
+it('o teto global da API vale somando todas as contas, e quem passa dele espera', function () {
     config()->set('api.em_voo.global', 2);
     [, , $a] = contaApiIsolamento();
     [, , $b] = contaApiIsolamento();
@@ -166,9 +181,63 @@ it('o teto global da API vale somando todas as contas', function () {
     pedirPesquisaPreviaApi($a)->assertStatus(202);
     pedirPesquisaPreviaApi($b)->assertStatus(202);
 
-    $r = pedirPesquisaPreviaApi($c)->assertStatus(429);
-    expect(ConsultaLote::where('user_id', $ownerC->id)->count())->toBe(0)
-        ->and($r->getContent())->not->toContain('Idempotency');
+    pedirPesquisaPreviaApi($c)->assertStatus(202);
+    expect(esperaDoLote(ConsultaLote::where('user_id', $ownerC->id)->firstOrFail()))->toBe(1);
+});
+
+it('o job de lote na espera só roda quando a conta tem vez, e o mais antigo vai primeiro', function () {
+    config()->set('api.em_voo.por_conta', 1);
+    [, $owner, $texto] = contaApiIsolamento();
+    pedirPesquisaPreviaApi($texto)->assertStatus(202);
+    pedirPesquisaPreviaApi($texto)->assertStatus(202);
+    pedirPesquisaPreviaApi($texto)->assertStatus(202);
+    [$primeiro, $segundo, $terceiro] = ConsultaLote::where('user_id', $owner->id)->orderBy('id')->get()->all();
+    $vaga = app(App\Services\Api\VagaApiConta::class);
+
+    expect($vaga->tomar($segundo->id))->toBeFalse();
+
+    $primeiro->update(['status' => ConsultaLote::STATUS_CONCLUIDO]);
+    expect($vaga->tomar($terceiro->id))->toBeFalse()
+        ->and($vaga->tomar($segundo->id))->toBeTrue()
+        ->and($vaga->esperando($segundo->refresh()))->toBeFalse()
+        // Tomou a vez: o 3º continua esperando, e o 2º não perde a vaga numa reentrega.
+        ->and($vaga->tomar($terceiro->id))->toBeFalse()
+        ->and($vaga->tomar($segundo->id))->toBeTrue();
+});
+
+it('o job na espera volta à fila sem rodar, e sem gastar tentativa', function () {
+    config()->set('api.em_voo.por_conta', 1);
+    [, $owner, $texto] = contaApiIsolamento();
+    pedirPesquisaPreviaApi($texto)->assertStatus(202);
+    pedirPesquisaPreviaApi($texto)->assertStatus(202);
+
+    $jobs = [];
+    Bus::assertBatched(function (PendingBatch $batch) use (&$jobs) {
+        $jobs = [...$jobs, ...$batch->jobs->all()];
+
+        return true;
+    });
+    $job = collect($jobs)->first(fn ($j) => $j instanceof App\Jobs\ProcessarConsultaJob && $j->esperaVagaApi);
+
+    expect($job)->not->toBeNull()
+        ->and($job->posicaoEsperaApi)->toBe(1)
+        ->and($job->retryUntil())->not->toBeNull()
+        ->and($job->maxExceptions)->toBe(3);
+});
+
+it('lote que esperou a vez não é devolvido pelo expirar-travados por ter esperado', function () {
+    config()->set('consultas.lote.stale_minutos', 20);
+    config()->set('api.em_voo.por_conta', 1);
+    [, $owner, $texto] = contaApiIsolamento();
+    pedirPesquisaPreviaApi($texto)->assertStatus(202);
+    pedirPesquisaPreviaApi($texto)->assertStatus(202);
+    [$primeiro, $segundo] = ConsultaLote::where('user_id', $owner->id)->orderBy('id')->get()->all();
+    ConsultaLote::whereKey([$primeiro->id, $segundo->id])->update(['created_at' => now()->subMinutes(30)]);
+
+    $desfecho = app(App\Services\Consultas\DesfechoLoteResolver::class);
+    expect($desfecho->expirado($primeiro->refresh()))->toBeTrue()
+        ->and($desfecho->expirado($segundo->refresh()))->toBeFalse()
+        ->and($desfecho->janelaMinutosDe($segundo))->toBe(40);
 });
 
 // ---------------------------------------------------------------- 3. balde por conta

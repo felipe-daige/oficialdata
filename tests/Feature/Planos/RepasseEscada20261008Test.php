@@ -87,9 +87,9 @@ test('o acordo personalizado acompanha a cesta do Comercial', function () {
     expect(app(App\Services\Entitlements\EntitlementService::class)->protestoDividaInclusoMes($user->fresh()))->toBe(100);
 });
 
-test('o card anuncia a cota ordinária compartilhada e as combinações de partes', function () {
+test('o card anuncia a cota diária compartilhada e as combinações de partes', function () {
     $cols = MatrizPlanos::colunas(SubscriptionPlan::allActive());
-    expect($cols['profissional']['resumo'])->toContain('35 consultas ordinárias/mês, incluindo certidões')
+    expect($cols['profissional']['resumo'])->toContain('25 consultas gratuitas por dia, incluindo certidões')
         ->and($cols['profissional']['resumo'])->toContain('2 combinações de partes com verificação semanal')
         ->and($cols['corporativo']['valores']['protesto_divida'])->toBe('0/mês');
 });

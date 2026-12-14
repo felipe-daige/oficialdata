@@ -1,0 +1,146 @@
+<?php
+
+namespace App\Support\Landing;
+
+use InvalidArgumentException;
+
+final class FichaFechamento
+{
+    private const FICHAS = [
+        'home' => [
+            'titulo' => 'Antes de fechar negócio,',
+            'apoio' => 'Bens, vínculos, processos e dívidas de uma pessoa ou empresa. Cada achado com a origem oficial.',
+            'historia' => 'O resultado da investigação da Maria, pronto em PDF.',
+            'secao' => 'Patrimônio e vínculos',
+            'linhas' => [
+                ['icone' => 'escudo', 'rotulo' => 'Situação do CPF', 'valor' => 'Regular', 'origem' => 'Receita Federal'],
+                ['icone' => 'dinheiro', 'rotulo' => 'Renda presumida', 'valor' => 'R$ 4 a 6 mil', 'origem' => 'Estimativa'],
+                ['icone' => 'telefone', 'rotulo' => 'Telefone', 'valor' => '(11) 9••••-4821', 'origem' => 'Localização'],
+                ['icone' => 'local', 'rotulo' => 'Endereço', 'valor' => 'Rua das ••••, 120', 'origem' => 'Localização'],
+                ['icone' => 'imovel', 'rotulo' => 'Imóveis', 'valor' => '2 matrículas', 'origem' => 'Registro de Imóveis'],
+                ['icone' => 'empresa', 'rotulo' => 'Empresas', 'valor' => 'Sócia de 1', 'origem' => 'Receita Federal'],
+                ['icone' => 'veiculo', 'rotulo' => 'Veículo', 'valor' => 'ABC•D23, 2021', 'origem' => 'Renajud'],
+                ['icone' => 'dinheiro', 'rotulo' => 'A receber', 'valor' => 'R$ 312,00', 'origem' => 'Banco Central'],
+            ],
+            'atencao' => [
+                ['rotulo' => 'Processos', 'origem' => 'TJSP e TRF3', 'valor' => '3 cíveis'],
+                ['rotulo' => 'Protestos', 'origem' => 'Cartórios de protesto', 'valor' => 'R$ 4.380,00'],
+            ],
+            'nada' => 'Nada consta: dívida ativa, sanções e óbito',
+        ],
+        'advocacia' => [
+            'titulo' => 'Antes de entrar com a ação,',
+            'apoio' => 'Bens que dá para penhorar, processos e dívidas do devedor. Cada achado com a origem oficial.',
+            'historia' => 'O resultado da investigação do José, pronto em PDF.',
+            'secao' => 'Bens e vínculos',
+            'linhas' => [
+                ['icone' => 'escudo', 'rotulo' => 'Situação do CPF', 'valor' => 'Regular', 'origem' => 'Receita Federal'],
+                ['icone' => 'dinheiro', 'rotulo' => 'Renda presumida', 'valor' => 'R$ 8 a 10 mil', 'origem' => 'Estimativa'],
+                ['icone' => 'telefone', 'rotulo' => 'Telefone', 'valor' => '(19) 9••••-2210', 'origem' => 'Localização'],
+                ['icone' => 'local', 'rotulo' => 'Endereço', 'valor' => 'Rua dos ••••, 455', 'origem' => 'Localização'],
+                ['icone' => 'imovel', 'rotulo' => 'Imóveis', 'valor' => '3 matrículas', 'origem' => 'Registro de Imóveis'],
+                ['icone' => 'veiculo', 'rotulo' => 'Veículos', 'valor' => '2 veículos', 'origem' => 'Histórico nacional por CPF'],
+                ['icone' => 'empresa', 'rotulo' => 'Empresas', 'valor' => 'Sócio de 2', 'origem' => 'Receita Federal'],
+                ['icone' => 'dinheiro', 'rotulo' => 'A receber', 'valor' => 'R$ 1.180,00', 'origem' => 'Banco Central'],
+            ],
+            'atencao' => [
+                ['rotulo' => 'Processos', 'origem' => 'Busca nacional', 'valor' => '7, 2 execuções'],
+                ['rotulo' => 'Protestos', 'origem' => 'Cartórios de protesto', 'valor' => 'R$ 12.400,00'],
+            ],
+            'nada' => 'Nada consta: falência e óbito',
+        ],
+        'imobiliarias' => [
+            'titulo' => 'Antes da escritura,',
+            'apoio' => 'Matrícula, ônus, IPTU e processos de quem vende. Cada achado com a origem oficial.',
+            'historia' => 'O resultado da investigação da Marta, pronto em PDF.',
+            'secao' => 'Imóvel e vínculos',
+            'linhas' => [
+                ['icone' => 'escudo', 'rotulo' => 'Situação do CPF', 'valor' => 'Regular', 'origem' => 'Receita Federal'],
+                ['icone' => 'doc', 'rotulo' => 'Matrícula 45.210', 'valor' => 'Sem ônus', 'origem' => 'Registro de Imóveis'],
+                ['icone' => 'imovel', 'rotulo' => 'Imóveis', 'valor' => '2 matrículas', 'origem' => 'Pesquisa por CPF'],
+                ['icone' => 'dinheiro', 'rotulo' => 'IPTU', 'valor' => 'Sem débito', 'origem' => 'Prefeitura'],
+                ['icone' => 'empresa', 'rotulo' => 'Empresas', 'valor' => 'Sócia de 1', 'origem' => 'Receita Federal'],
+                ['icone' => 'dinheiro', 'rotulo' => 'Renda presumida', 'valor' => 'R$ 6 a 8 mil', 'origem' => 'Estimativa'],
+                ['icone' => 'telefone', 'rotulo' => 'Telefone', 'valor' => '(11) 9••••-5520', 'origem' => 'Localização'],
+                ['icone' => 'local', 'rotulo' => 'Endereço', 'valor' => 'Rua ••••, 88', 'origem' => 'Localização'],
+            ],
+            'atencao' => [
+                ['rotulo' => 'Processos', 'origem' => 'Busca nacional', 'valor' => '1 execução fiscal'],
+            ],
+            'nada' => 'Nada consta: protestos e dívida ativa',
+        ],
+        'credito-e-cobranca' => [
+            'titulo' => 'Antes de conceder crédito,',
+            'apoio' => 'Dívidas, restrições e patrimônio de quem vai pagar. Cada achado com a origem oficial.',
+            'historia' => 'O resultado da investigação do Carlos, pronto em PDF.',
+            'secao' => 'Renda e patrimônio',
+            'linhas' => [
+                ['icone' => 'escudo', 'rotulo' => 'Situação do CPF', 'valor' => 'Regular', 'origem' => 'Receita Federal'],
+                ['icone' => 'dinheiro', 'rotulo' => 'Renda presumida', 'valor' => 'R$ 4 a 6 mil', 'origem' => 'Estimativa'],
+                ['icone' => 'telefone', 'rotulo' => 'Telefone', 'valor' => '(31) 9••••-4471', 'origem' => 'Localização'],
+                ['icone' => 'local', 'rotulo' => 'Endereço', 'valor' => 'Rua ••••, 310', 'origem' => 'Localização'],
+                ['icone' => 'imovel', 'rotulo' => 'Imóveis', 'valor' => '1 matrícula', 'origem' => 'Registro de Imóveis'],
+                ['icone' => 'veiculo', 'rotulo' => 'Veículos', 'valor' => '1 veículo', 'origem' => 'Histórico nacional por CPF'],
+                ['icone' => 'empresa', 'rotulo' => 'Empresas', 'valor' => 'Nenhuma', 'origem' => 'Receita Federal'],
+                ['icone' => 'dinheiro', 'rotulo' => 'A receber', 'valor' => 'R$ 85,00', 'origem' => 'Banco Central'],
+            ],
+            'atencao' => [
+                ['rotulo' => 'Protestos', 'origem' => 'Cartórios de protesto', 'valor' => 'R$ 8.900,00'],
+                ['rotulo' => 'Dívida ativa', 'origem' => 'PGFN', 'valor' => 'R$ 2.140,00'],
+            ],
+            'nada' => 'Nada consta: sanções e óbito',
+        ],
+        'empresas' => [
+            'titulo' => 'Antes de contratar,',
+            'apoio' => 'Sócios, certidões e restrições do fornecedor. Cada achado com a origem oficial.',
+            'historia' => 'O resultado da investigação da Alfa Logística, pronto em PDF.',
+            'secao' => 'Cadastro e certidões',
+            'linhas' => [
+                ['icone' => 'empresa', 'rotulo' => 'Situação', 'valor' => 'Ativa', 'origem' => 'Receita Federal'],
+                ['icone' => 'doc', 'rotulo' => 'Abertura', 'valor' => '2018', 'origem' => 'Receita Federal'],
+                ['icone' => 'pessoa', 'rotulo' => 'Sócios', 'valor' => '3 sócios', 'origem' => 'Receita Federal'],
+                ['icone' => 'dinheiro', 'rotulo' => 'Capital social', 'valor' => 'R$ 100 mil', 'origem' => 'Receita Federal'],
+                ['icone' => 'doc', 'rotulo' => 'Certidões federais', 'valor' => 'Regular', 'origem' => 'Receita Federal e PGFN'],
+                ['icone' => 'doc', 'rotulo' => 'CND estadual', 'valor' => 'Negativa', 'origem' => 'Sefaz'],
+                ['icone' => 'doc', 'rotulo' => 'FGTS', 'valor' => 'Regular', 'origem' => 'Caixa'],
+                ['icone' => 'imovel', 'rotulo' => 'Imóveis', 'valor' => '1 matrícula', 'origem' => 'Registro de Imóveis'],
+            ],
+            'atencao' => [
+                ['rotulo' => 'Processos', 'origem' => 'Busca nacional', 'valor' => '4 em curso'],
+                ['rotulo' => 'Protestos', 'origem' => 'Cartórios de protesto', 'valor' => 'R$ 3.200,00'],
+            ],
+            'nada' => 'Nada consta: sanções e trabalho escravo',
+        ],
+    ];
+
+    public static function para(string $chave): array
+    {
+        $ficha = self::FICHAS[$chave] ?? throw new InvalidArgumentException("Fechamento desconhecido: {$chave}");
+        $pessoa = $chave === 'home'
+            ? ['iniciais' => 'MS', 'nome' => 'Maria A. Souza']
+            : PaginasPublico::find($chave)['ficha'];
+        $empresa = $chave === 'empresas';
+
+        return $ficha + [
+            'iniciais' => $pessoa['iniciais'],
+            'nome' => $pessoa['nome'],
+            'documento' => $empresa ? 'CNPJ 00.000.000/0001-00' : 'CPF 000.000.000-00',
+            'empresa' => $empresa,
+            'consultado_em' => '10/12/2026, 14:32',
+            'pdf' => self::exemploPdfUrl($chave),
+        ];
+    }
+
+    /**
+     * PDF de exemplo da ficha (dados fictícios), um por fechamento, ou null sem o arquivo.
+     * Mora em `public/binary_files/`, que é bind-mount nos contêineres: `public/exemplos` não chegaria
+     * à produção. Os PDFs são gerados a partir de `para()`; a receita fica em
+     * `assets-privados/criativos/landing-home-2026-12/pdf-exemplo/`.
+     */
+    public static function exemploPdfUrl(string $chave): ?string
+    {
+        $caminho = "binary_files/exemplos/relatorio-exemplo-{$chave}.pdf";
+
+        return isset(self::FICHAS[$chave]) && is_file(public_path($caminho)) ? asset($caminho) : null;
+    }
+}

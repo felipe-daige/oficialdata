@@ -22,7 +22,7 @@
     <table style="width:100%; border-collapse:collapse; color:#6b7585; font-size:9pt;">
         <tr>
             <td style="border:none; vertical-align:middle;">
-                <span style="font-family:'InterSemi', sans-serif; color:#0f1a29;">{{ \App\Support\Marca::nome() }}</span>
+                <span style="font-family:'InterSemi', sans-serif; color:#0f1a29;">{{ ($marcaPdf ?? null)?->nome ?? \App\Support\Marca::nome() }}</span>
                 · Emitido por @yield('rodape_emissor', \App\Support\PdfReport::emissor())@if($conferenciaHash !== '') · Doc <span style="font-family:'DejaVu Sans Mono', monospace;">{{ $conferenciaHash }}</span>@endif
             </td>
             {{-- Espaço reservado: o page_script escreve "N / total" aqui. --}}

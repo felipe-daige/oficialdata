@@ -24,6 +24,23 @@ Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, refe
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
 
 
+## 2026-12-08 — DUC: login por e-CNPJ pelo proxy BR e `frm014` de SQL de terceiro
+
+Autorizado pelo Felipe como teste ÚNICO, para não arriscar o IP da produção (o mesmo F5 atende a
+certidão anônima de IPTU, que está no ar). Contêiner descartável com a imagem do robô de SP,
+certificado montado só para leitura, política `AutoSelectCertificateForUrls` com
+`senhawebsts.prefeitura.sp.gov.br`, `seletores.json` do repositório e saída pelo proxy ISP BR
+(`200.234.132.153`, conferido antes de tocar o DUC). R$ 0.
+
+- 13:35:23 login contabilizado (1 de 8 no dia); 13:35:34 SenhaWeb leu o certificado (FDD); 13:35:48
+  sessão gravada.
+- `frm014` com o SQL `073.021.0210-4` (edital de leilão judicial): navegação de 45 s esgotada,
+  sessão derrubada (`frm01_Inicio.aspx?ac=EXPIRADO`). Sem desafio de imagem, sem reset.
+- Parado aí (Ruling M). Contêiner, sessão e arquivos apagados.
+
+Conclusão: com IP brasileiro o sintoma de outubro se repete; o portal não serve débito de SQL que
+não é do logado. Para valores de imóvel de cliente, o caminho a testar é a delegação do SenhaWeb.
+
 ## 2026-10-16 — Canário de entrada/schema, sem consulta por alvo
 
 GeoSampa: 21 camadas, incluindo lote compartilhado, cada uma com identidade e sinal separados. Os contratos vêm do mesmo mapa usado pelo provider; conferem nome da camada, geometria e colunas SQL quando exigidas. `DescribeFeatureType` não consulta imóvel. Schema aprovado não comprova a semântica dos filtros espaciais nem incidência em um alvo.

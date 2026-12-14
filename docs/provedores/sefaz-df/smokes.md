@@ -124,3 +124,7 @@ histórica e sucesso doGET não homologa formulário/emissão. Não há alarme e
 para silêncio do próprio timer: conferir batimento/exitstatus, e atraso>15min será percebido
 pela próxima leitura. Não abrir gates por esses sinais. OrigemGETR$0, nenhum novo gastoOCR.
 Provas, manifesto e batimentos: `assets-privados/sefaz-estaduais-sequencia0347-20261103/`.
+
+- 09/12/2026, ~08h — Emissão pelo caminho completo (provider, CNPJ da casa) logo após a abertura (#308),
+  release `16d4fcf8b59bb709`: negativa em 21 s, válida até 09/03/2027. R$ 0. A unit não tinha `ExecStop`
+  e o atendente antigo (PPID 0) segurava a porta 3020: encerrado com SIGTERM e `ExecStop` acrescentado.

@@ -121,3 +121,26 @@ it('retenção apaga pessoa e fiador depois de 6 meses', function () {
         ->and($p->fresh()->dados['uf'])->toBe('MS')->and($p->fresh()->dados['motor']['resultado']['semaforo'])->toBe('amarelo')
         ->and($p->fresh()->dados['motor']['resultado']['fiador']['cor'])->toBe('verde');
 });
+
+it('na certidão de IPTU apaga o dono do imóvel e guarda a inscrição e a cidade', function () {
+    $p = retencaoPedido(FichaPedido::PRONTO, now()->subMonths(7));
+    $p->update(['produto' => 'documento-certidao-iptu', 'dados' => ['tipo' => 'documento', 'documento' => 'certidao-iptu',
+        'iptu' => ['prefeitura' => 'es:vila-velha', 'inscricao' => '01.02', 'municipio' => 'Vila Velha', 'uf' => 'ES'],
+        'proprietario' => ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA']]]);
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+
+    $p->refresh();
+    expect((string) json_encode($p->getAttributes()))->not->toContain('11144477735')->not->toContain('MARIA')
+        ->and($p->dados['iptu']['inscricao'])->toBe('01.02')->and($p->descricao())->toBe('IPTU, inscrição 01.02, Vila Velha, ES');
+});
+
+it('no kit da escritura apaga os vendedores e a lista de documentos, que cita os nomes', function () {
+    $p = retencaoPedido(FichaPedido::PRONTO, now()->subMonthsNoOverflow(7), ['produto' => 'kit-da-escritura']);
+    $p->update(['dados' => array_merge((array) $p->dados, ['modo' => 'escritura', 'motor' => ['etapa' => 'montagem', 'resultado' => ['paginas' => 9,
+        'documentos' => [['chave' => 'cndt', 'documento' => 'Certidão trabalhista (CNDT)', 'pessoa' => 'MARIA DA SILVA', 'emitida' => true]]]]])]);
+
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful()->expectsOutputToContain('1 pedido');
+    $p->refresh();
+    expect((string) json_encode($p->getAttributes()))->not->toContain('MARIA')
+        ->and($p->dados['motor']['resultado']['paginas'])->toBe(9);
+});

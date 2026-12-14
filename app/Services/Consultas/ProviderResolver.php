@@ -19,6 +19,7 @@ use App\Services\Consultas\Providers\PjeConsultaApiProvider;
 use App\Services\Consultas\Providers\PjeConsultaPublicaProvider;
 use App\Services\Consultas\Providers\PortalTransparenciaProvider;
 use App\Services\Consultas\Providers\PrefeituraImovelProvider;
+use App\Services\Consultas\Providers\PrefeituraSituacaoProvider;
 use App\Services\Consultas\Providers\ProviderObservado;
 use App\Services\Consultas\Providers\RfbCertidoesProvider;
 use App\Services\Consultas\Providers\RfbDumpProvider;
@@ -243,6 +244,8 @@ class ProviderResolver
             // Certidão do imóvel (IPTU) por sistema municipal (27/11/2026): roteia para Tributos Web,
             // CNDOnline de BH e certidão anônima de SP. `tributos_web` fica para o histórico.
             'prefeitura_imovel' => app(PrefeituraImovelProvider::class),
+            // Situação fiscal do imóvel (07/12/2026): IPTU em aberto e dívida ativa, roteado por sistema.
+            'prefeitura_situacao' => app(PrefeituraSituacaoProvider::class),
             // GeoServer público da SEMIL/SIMA (IDE-SP). É por onde sai o cadastro de áreas
             // contaminadas da CETESB — o portal dela está atrás de WAF e responde `202` a tudo.
             'datageo' => app(DataGeoProvider::class),
@@ -329,6 +332,7 @@ class ProviderResolver
             'sefaz_df_certidao' => app(\App\Services\Consultas\Providers\SefazDfCertidaoProvider::class),
             'sefaz_am_certidao' => app(\App\Services\Consultas\Providers\SefazAmCertidaoProvider::class),
             'sefaz_ce_certidao' => app(\App\Services\Consultas\Providers\SefazCeCertidaoProvider::class),
+            'sefaz_ro_certidao' => app(\App\Services\Consultas\Providers\SefazRoCertidaoProvider::class),
             'sefaz_al_certidao' => app(\App\Services\Consultas\Providers\SefazAlCertidaoProvider::class),
             'sefaz_sc_certidao' => app(\App\Services\Consultas\Providers\SefazScCertidaoProvider::class),
             'sefaz_rr_certidao' => app(\App\Services\Consultas\Providers\SefazRrCertidaoProvider::class),

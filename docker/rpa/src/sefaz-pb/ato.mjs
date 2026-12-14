@@ -4,7 +4,9 @@ import { FORMULARIO_PB } from './formulario.mjs';
 
 export function planoPb(documento) {
   const cnpj = String(documento ?? '').replace(/[.\/-]/g, '');
-  if (!['63112970000107', '44230464000160'].includes(cnpj)) throw Error('ALVO_PB_NAO_AUTORIZADO');
+  // Qualquer CNPJ desde 08/12/2026; antes, só os dois do piloto. Quem decide o veredito é o parser
+  // do Laravel, que só aceita a negativa REGULAR do próprio alvo.
+  if (!/^\d{14}$/.test(cnpj) || /^(\d)\1{13}$/.test(cnpj)) throw Error('ALVO_PB_INVALIDO');
   return { uf: 'PB', documento: cnpj, operacao: 'DIA_060 → CNPJ → um Submeter nativo',
     maximo_cliques: 1, maximo_posts_atf: 1, custo_externo_previsto_reais: 0,
     solver_pago: false, proxy_pago: false, fallback_pago: false, gate_aberto: false };

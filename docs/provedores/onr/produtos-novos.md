@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-06
+atualizado: 2026-12-08
 owner: OficialData
 tags: [provedor, onr, catalogo, precos]
 ---
@@ -10,9 +10,10 @@ tags: [provedor, onr, catalogo, precos]
 > **05/12/2026, API:** as quatorze certidões por tipo abriram também na API pública (`EspecificacaoCertidaoRiTipo`,
 > contrato em `docs/plataforma/api/README.md`). A de usucapião leva os documentos: cada um sobe antes em `POST /v1/anexos`
 > (o mesmo guardado da tela, `AnexosOnr`) e a cotação recebe os códigos em `campos.anexos`. A pesquisa nacional abriu na API
-> em 06/12 (PR #203; orçamento na hora, um lote da prévia por estado; `f4-f5-multi-uf-e-qualificada.md`). Seguem em breve na API
-> a pesquisa qualificada (a resposta dos cartórios ainda é lida à mão) e o e-Protocolo. O monitor registral abriu na API em
-> 06/12 (cotação no robô, pedido com a versão e um GET do pedido até o fim; seção do monitor abaixo).
+> em 06/12 (PR #203; orçamento na hora, um lote da prévia por estado; `f4-f5-multi-uf-e-qualificada.md`). O monitor registral
+> abriu na API em 06/12, o e-Protocolo em 07/12 (título em `POST /v1/anexos`, cotação no robô, pedido com a versão e um GET do
+> pedido até o fim; orçamento provado ponta a ponta em 08/12) e a pesquisa qualificada em 08/12 (mesmo desenho; a resposta de
+> cada cartório ainda é lida à mão e enviada pela equipe).
 > Provadas em produção no mesmo dia até o preço, sem pedido: ônus em Dourados/MS (R$ 57,57 + R$ 4,90) e usucapião com
 > documento de teste em Florianópolis/SC (R$ 105,59 + R$ 4,90): **R$ 0** (`smokes.md`). O orçamento da nacional foi
 > provado em 06/12 (MS e SP, R$ 2,90 + R$ 16,90 + R$ 7,62), sem pedido: **R$ 0**. O do monitor também, em 06/12
@@ -357,6 +358,17 @@ Por isso o card promete só **conferir o relatório que o vendedor emitiu**. Nã
 cliente para consultar por ele, e não contornar o acesso: se a consulta pública abrir, o contrato muda e aí
 a consulta de terceiro vale ser medida.
 
+**08/12/2026 (Felipe autorizou emitir o relatório da própria empresa e usar captcha pago):**
+- *Validar Relatório* (`/home/validar`, POST `/home/validarhashrecaptcha` com `hash` de 10 ou 40 caracteres e o token do
+  reCAPTCHA Enterprise): no navegador do `rpa-onr`, o clique na caixa abre o desafio de imagens; o 2Captcha (`GridTask`)
+  acerta as grades, mas o Google devolve desafio novo a cada resposta e nunca entrega o token (3x3 dinâmico e 4x4, 15 rodadas,
+  ~R$ 0,30). Com código inventado, sem token, nada chega à CNIB. Ainda não tentado: um dos Chromes confiáveis do gov.br.
+- *Consulta Pessoal* (o relatório da própria empresa): assinatura pelo componente **Lacuna Web PKI** (`GET /PersonalReportSignature`
+  devolve um token do Rest PKI em `autenticador.onr.org.br`; `signWithRestPki` assina no programa nativo da Lacuna, fora do
+  JavaScript; o formulário vai a `/PersonalReportSignature/AssinarDigital`). Emitir pelo robô exige instalar extensão e programa
+  nativo da Lacuna num Chrome com o certificado A1. Não feito.
+- Sem relatório verdadeiro e sem o token, o produto segue **em breve**.
+
 ## Fora desta leva
 
 No menu do site, sem card: acompanhamento registral, usucapião extrajudicial,
@@ -384,6 +396,19 @@ que vem por aí" voltou a aparecer, com 19 itens. Na documentação pública da 
 
 ## Log
 
+- 2026-12-08: CNIB medida com autorização do Felipe: conferência de relatório barrada pelo reCAPTCHA Enterprise (desafios sem fim no robô, ~R$ 0,30 no 2Captcha) e relatório próprio exige o Lacuna Web PKI; segue em breve (seção da CNIB).
+- 2026-12-08: pesquisa qualificada provada pela API em produção (pedido 201, CNPJ da casa, 1º RI de São Paulo): cotada R$ 7,62 + R$ 2,90 = R$ 10,52, sem pedido, **R$ 0**.
+- 2026-12-08: pesquisa qualificada aberta na API pública (`PesquisaQualificadaApiController`, `EspecificacaoPesquisaQualificada` sai do "em breve"): orçamento com `cpf_cnpj`, cidade e números dos cartórios, pedido com a versão, GET até `respondida`. Só fica fora da API a indisponibilidade de bens (CNIB).
+- 2026-12-08: e-Protocolo, 9ª prova R$ 0 (pedido 200, imagem onr-p): **cotada** pela API em ~52 s, prenotação R$ 65,14 + taxa R$ 7,90 = R$ 73,04, vale 1 h. Orçamento funciona ponta a ponta; o pedido (clique pago) segue sem prova, a página 4 só aparece com título real.
+- 2026-12-08: e-Protocolo, 8ª prova R$ 0 (pedido 199, imagem onr-o) chegou à CONFIRMAÇÃO (`frm_contrato_taxa.aspx`): prenotação + ISS R$ 65,14 (ISS R$ 2,55) no 1º RI de Florianópolis, botão que paga "Prosseguir" (`btnProsseguir`) e a pergunta "Deseja a certidão do inteiro teor do registro?" (`dpdCertIntTeor`) já marcada SIM. Robô: valor lido do `lblValorTotal` (o saldo de créditos aparece na mesma tela e é maior, "o maior R$" leria o saldo), clique pago aceita "Prosseguir" só nessa tela, inteiro teor "Não" salvo `inteiro_teor: true` (entra na identidade do pedido), e lista de cartórios vazia vira falha recuperável em vez de "cartório não recebe" (7ª prova, pedido 198, foi lentidão). A API ainda não expõe `inteiro_teor`. Imagem `rpa-20261208-onr-p-amd64`. Falta ver a página 4, só com protocolo pago.
+- 2026-12-08: e-Protocolo, 6ª prova R$ 0 (pedido 197, imagem onr-n): o "Avançar" escondido é só o postback que REGISTRA o anexo; a página 2 volta com a grade ("titulo", Assinatura ICP-Brasil NÃO, "1 item novo") e um "Prosseguir" submit visível (`btnProsseguir`), que leva à confirmação. Robô segue esse passo (`prosseguirComAnexoEP`). Imagem `rpa-20261208-onr-o-amd64`.
+- 2026-12-08: e-Protocolo, 5ª prova R$ 0 (pedido 196, imagem onr-m): o título SUBIU ao rascunho do ONR (`Uploadify.aspx` aceitou), mas o clique no "Avançar" falhou ("Node is either not clickable"): o botão mora num `<span id="spConfirmar" style="display: none">` e o site o aciona por script (`$("#btnConfirmar").trigger("click")`). O robô passa a clicar por script, como o site. Imagem `rpa-20261208-onr-n-amd64`.
+- 2026-12-08: e-Protocolo: 4ª prova R$ 0 pela API (pedido 195), com créditos que cobrem a prenotação, passou da página 1 e mostrou pela 1ª vez a página 2 (anexar). Ela não batia com o que o robô supunha: o id do arquivo entra em `hidIDAnexo` com `+=` (script `../FlashUpload/Uploadify.aspx`) e há dois "avançar", o submit `btnConfirmar` e o `prosseguirBoleto` do modal de boleto. Robô corrigido (`botaoAvancarEP` escolhe o submit) e o alerta de "saldo insuficiente" da página 1 vira `SALDO_INSUFICIENTE` em vez de `LAYOUT_DESCONHECIDO`. Imagem `rpa-20261208-onr-m-amd64`. Páginas 3 e 4 ainda não vistas.
+- 2026-12-07: e-Protocolo, 2ª prova R$ 0 (pedido 192, imagem onr-k): o mesmo erro do telefone. `dadosApresentante` (o clique em "próprio usuário") preenche o apresentante DEPOIS do clique e apagava o telefone posto junto. O robô agora espera o e-mail aparecer, põe o telefone se vazio e confere que ficou (senão para antes do "Prosseguir"); conferido ao vivo com `soPagina1` (telefone ainda preenchido 3 s depois). Imagem `rpa-20261207-onr-l-amd64`.
+- 2026-12-07: e-Protocolo: a 1ª cotação real (prova R$ 0 pela API) parou no "Prosseguir" da página 1 com "O Campo DDD do Telefone é de preenchimento obrigatório": a página puxa do cadastro da conta nome, e-mail e endereço do apresentante, não o telefone (`txt_ddd`, `txt_telefone`). O robô passa a ler o telefone do cadastro (`Auth/frmMinhaConta.aspx`, `telefoneDaConta`) e copiá-lo quando vazio; cadastro sem telefone recusa antes do "Prosseguir". Imagem `rpa-20261207-onr-k-amd64`. Até aqui nenhum e-Protocolo, da tela ou da API, passaria da página 1.
+- 2026-12-07: pesquisa qualificada acompanhada depois do envio: listagem `CE/ListagemPesquisasCE.aspx` medida (R$ 0) e lida pelo robô a cada 3 h; detalhe na [F5](f4-f5-multi-uf-e-qualificada.md).
+- 2026-12-07: e-Protocolo na API pública (Felipe): título por `POST /v1/anexos`, prenotação cotada no robô, confirmação com a versão pela regra da tela e a situação no cartório pelo GET do pedido.
+- 2026-12-07: certidão por orçamento (F2b) medida até o valor, R$ 0: o cartório informa em até 24 h úteis (Dourados levou ~10 h), o cliente tem 3 dias para pagar, e o valor só aparece no carrinho depois de "Gerar Pagamento" (R$ 25,11 na propriedade de Dourados); pagar é "Concluir" + forma de pagamento + "Concluir pedido" (não medido). Novo pedido `P26120220977D` aguardando o cartório. Detalhe em `smokes.md`.
 - 2026-12-06: e-Protocolo acompanhado depois do protocolo: listagem do ONR medida e lida pelo robô a cada 3 h (R$ 0); exigências e custas seguem com a equipe.
 - 2026-12-06: monitor registral na API pública, com a mesma cotação, confirmação e acompanhamento da tela.
 - 2026-12-05: as treze certidões por tipo (sem a de usucapião) na API pública: cotação R$ 0 no robô, confirmação com a

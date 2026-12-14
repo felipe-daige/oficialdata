@@ -24,16 +24,19 @@ test('investigativo: reserva da cota e estorno devolvem a unidade', function () 
 
     $id = $cota->reservar($u, 'busca_cpf_por_nome', 'nome:abc');
     expect($id)->not->toBeNull()
-        ->and(app(FranquiaCota::class)->restante($u, EixoFranquia::LOCALIZACAO))->toBe(49);
+        ->and(app(FranquiaCota::class)->restante($u, EixoFranquia::LOCALIZACAO))->toBe(4);
 
     $cota->estornar($id);
-    expect(app(FranquiaCota::class)->restante($u, EixoFranquia::LOCALIZACAO))->toBe(50);
+    // Investigação 5: 5 localizações por dia desde 08/12/2026.
+    expect(app(FranquiaCota::class)->restante($u, EixoFranquia::LOCALIZACAO))->toBe(5);
 });
 
-test('jurídico com cota ordinária livre também sai a R$ 0 na investigação', function () {
+test('jurídico com cota diária: localização fica fora da cota e paga o preço', function () {
+    // Cota diária (08/12/2026): 10 localizações por dia no plano de R$ 49 dariam 300 por mês, acima
+    // do Investigação. Localização saiu da cota da escada (`EixoFranquia::de`, `$diaria`).
     $u = contaCanvas('essencial');
-    expect(app(CotaNaInvestigacao::class)->reservar($u, 'investigativa_cpf', '12345678909'))->not->toBeNull()
-        ->and(FranquiaConsumoRegistro::where('eixo', EixoFranquia::CONSULTAS)->count())->toBe(1);
+    expect(app(CotaNaInvestigacao::class)->reservar($u, 'investigativa_cpf', '12345678909'))->toBeNull()
+        ->and(FranquiaConsumoRegistro::where('eixo', EixoFranquia::CONSULTAS)->count())->toBe(0);
 });
 
 test('Gratuito não tem cota: reserva devolve null e paga o preço', function () {
@@ -82,7 +85,7 @@ test('porta real: falha da ponte depois da reserva devolve a cota e não mexe no
     expect((float) $u->fresh()->credits)->toBe(10.0)
         ->and(App\Models\SaldoTransacao::where('type', 'consulta_lote')->count())->toBe(0)
         ->and(FranquiaConsumoRegistro::whereNotNull('estornado_em')->count())->toBe(1)
-        ->and(app(FranquiaCota::class)->restante($u, EixoFranquia::LOCALIZACAO))->toBe(50);
+        ->and(app(FranquiaCota::class)->restante($u, EixoFranquia::LOCALIZACAO))->toBe(5);
 });
 
 test('descoberta de identidade sem ficha válida devolve a cota e preserva o saldo', function (string $texto) {
@@ -100,7 +103,7 @@ test('descoberta de identidade sem ficha válida devolve a cota e preserva o sal
     expect((float) $u->fresh()->credits)->toBe(10.0)
         ->and(App\Models\SaldoTransacao::where('type', 'consulta_lote')->count())->toBe(0)
         ->and(FranquiaConsumoRegistro::whereNotNull('estornado_em')->count())->toBe(1)
-        ->and(app(FranquiaCota::class)->restante($u, EixoFranquia::LOCALIZACAO))->toBe(50);
+        ->and(app(FranquiaCota::class)->restante($u, EixoFranquia::LOCALIZACAO))->toBe(5);
 })->with(['Limite de consultas atingido. Tente mais tarde.', "• CPF: 52998224725\n• SEXO: F"]);
 
 test('a tela sabe quando a próxima busca sai pela cota', function () {

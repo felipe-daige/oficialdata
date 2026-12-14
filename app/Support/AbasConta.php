@@ -28,13 +28,10 @@ class AbasConta
         return match ($familia) {
             self::FINANCEIRO => 'Assinatura e saldo',
             'processos' => 'Processos',
-            'fiscal' => 'Fiscal',
-            'consultas' => 'Consultas',
+            'historico' => 'Histórico',
+            'investigacao' => 'Investigação',
+            'clientes' => 'Clientes',
             'relatorios' => 'Relatórios',
-            'notas' => 'Notas fiscais',
-            'importacao' => 'Importação',
-            'clearance' => 'Clearance',
-            'inteligencia' => 'Inteligência fiscal',
             default => 'Minha conta',
         };
     }
@@ -44,7 +41,7 @@ class AbasConta
     {
         return match ($familia) {
             self::FINANCEIRO => self::financeiro(),
-            'processos', 'fiscal', 'consultas', 'relatorios', 'notas', 'importacao', 'clearance', 'inteligencia' => self::produto($familia),
+            'processos', 'historico', 'investigacao', 'clientes', 'relatorios' => self::produto($familia),
             default => self::conta(),
         };
     }
@@ -99,8 +96,6 @@ class AbasConta
         return match ($familia) {
             'consultas' => ['nova' => '/app/consulta,/app/consultas'],
             'relatorios' => ['novo' => '/app/relatorios'],
-            'clearance' => ['dashboard' => '/app/clearance'],
-            'inteligencia' => ['dashboard' => '/app/bi'],
             default => [],
         };
     }
@@ -108,54 +103,30 @@ class AbasConta
     /** Abas de produto: destinos preservados e permissões iguais às rotas/Ctrl+K. */
     private static function produto(string $familia): array
     {
+        $ator = in_array($familia, ['investigacao', 'relatorios'], true) && app()->bound(AccountContext::class)
+            ? app(AccountContext::class)->actor() : auth()->user();
         $abas = match ($familia) {
-            'processos' => array_values(array_filter([
+            'clientes' => [
+                ['clientes', 'Clientes', '/app/clientes'],
+                ['participantes', 'Participantes', '/app/participantes'],
+            ],
+            'investigacao' => array_values(array_filter([
+                BuscaBens::liberadaPara($ator) ? ['investigacoes', 'Investigações', '/app/investigacao'] : null,
+                BuscaBens::acervoLiberadoPara($ator) ? ['bens', 'Bens localizados', '/app/bens'] : null,
+            ])),
+            'processos' => [
                 ['monitorados', 'Processos', '/app/processos'],
                 ['acervo', 'Acervo', '/app/processos/acervo'],
-                ['vigilancia', 'Vigilância', '/app/vigilancia'],
-                ['prazos', 'Prazos', '/app/prazos'],
-                // Radar de distribuição (2026-10-19): só admin enquanto em teste.
-                \App\Services\Monitoramento\RadarDistribuicaoService::liberadoPara(auth()->user())
-                    ? ['radar', 'Radar', '/app/processos/radar'] : null,
-            ])),
-            'consultas' => array_values(array_filter([
-                ['nova', 'Nova consulta', ConsultaPorAlvo::entrada()],
-                ['historico', 'Histórico', '/app/consulta/historico'],
+            ],
+            'historico' => array_values(array_filter([
+                ['consultas', 'Consultas', '/app/consulta/historico'],
                 // Renovação automática de certidão (2026-10-14), atrás da flag até o e2e.
                 \App\Support\Monitoramento\RenovacaoCertidao::liberada() ? ['vencimentos', 'Vencimentos', '/app/consultas/vencimentos'] : null,
                 ['monitoramento', 'Monitoramento', '/app/monitoramento'],
             ])),
             'relatorios' => [
                 ['novo', 'Novo relatório', '/app/relatorios'],
-                ['historico', 'Histórico', '/app/relatorios/historico'],
-            ],
-            'fiscal' => [
-                ['notas', 'Notas', self::permiteDestino('/app/notas') ? '/app/notas' : '/app/catalogo'],
-                ['importacao', 'Importação', '/app/importacao/efd'],
-                ['clearance', 'Clearance', '/app/clearance/dashboard'],
-                ['inteligencia', 'Inteligência', self::permiteDestino('/app/bi/dashboard') ? '/app/bi/dashboard' : '/app/score-risco'],
-            ],
-            'notas' => [
-                ['listagem', 'Listagem', '/app/notas'],
-                ['dashboard', 'Dashboard', '/app/notas/dashboard'],
-                ['catalogo', 'Catálogo', '/app/catalogo'],
-            ],
-            'importacao' => [
-                ['efd', 'EFD', '/app/importacao/efd'],
-                ['xml', 'XML', '/app/importacao/xml'],
-                ['historico', 'Histórico', '/app/importacao/historico'],
-            ],
-            'clearance' => [
-                ['dashboard', 'Dashboard', '/app/clearance/dashboard'],
-                ['notas', 'Verificar notas', '/app/clearance/notas'],
-                ...(config('clearance.busca_avulsa.habilitada') ? [['buscar', 'Buscar notas', '/app/clearance/buscar']] : []),
-            ],
-            'inteligencia' => [
-                ['dashboard', 'Dashboard BI', '/app/bi/dashboard'],
-                ['score', 'Score de Risco', '/app/score-risco'],
-                ['catalogo', 'Catálogo de itens', '/app/bi/catalogo-itens'],
-                ['cruzamentos', 'Cruzamentos', '/app/bi/cruzamentos'],
-                ['resumo', 'Resumo Fiscal', '/app/resumo-fiscal'],
+                ...(\App\Services\Relatorios\RelatorioPedidoService::liberadoPara($ator) ? [['historico', 'Histórico', '/app/relatorios/historico']] : []),
             ],
         };
 

@@ -23,19 +23,18 @@ test('AL reserva antes do captcha, uma validação e uma emissão, nunca segunda
  await f.g.emitir(async () => {});await f.evento(emitir('p'));await f.evento(emitir('p2'));
  assert.equal(f.posts(), 1);assert.ok(f.cmds.some(([m, d]) => m === 'Fetch.failRequest' && d.requestId === 'p2'));
 });
-test('AL HTTP200/success:false recusa callback e bloqueia POST mesmo se a interface habilitar Emitir', async t => {
+test('AL HTTP200/success:false libera uma emissão como o portal, e o success fica registrado', async t => {
  const f = await fixture(t, null, '{"success":false}');await f.g.iniciarDesafio(async () => {});
  await f.evento(valida('v'));await f.evento({ ...valida('v'), responseStatusCode: 200 });
- assert.deepEqual(await f.g.validacao, { ok: false, http: 200, criterio: 'BACKEND_SUCCESS_TRUE', success_backend: false });
- await assert.rejects(f.g.emitir(async () => assert.fail('não pode clicar')));
- await f.evento(emitir('p'));assert.equal(f.posts(), 0);
- assert.ok(f.cmds.some(([m, d]) => m === 'Fetch.failRequest' && d.requestId === 'p'));
+ assert.deepEqual(await f.g.validacao, { ok: true, http: 200, criterio: 'HTTP200_JSON_COMO_O_PORTAL', success_backend: false });
+ await f.g.emitir(async () => {});await f.evento(emitir('p'));await f.evento(emitir('p2'));assert.equal(f.posts(), 1);
 });
-test('AL corpo ausente, inválido ou success não booleano não comprova validação', async t => {
- for (const retorno of ['{}', 'não JSON', '{"success":"true"}']) {
+test('AL validação fora de 200 ou corpo não JSON bloqueia o POST; JSON sem success segue o portal', async t => {
+ for (const [retorno, http, ok] of [['não JSON', 200, false], ['{"success":true}', 403, false], ['{}', 200, true], ['{"success":"true"}', 200, true]]) {
   const f = await fixture(t, null, retorno);await f.g.iniciarDesafio(async () => {});
-  await f.evento(valida('v'));await f.evento({ ...valida('v'), responseStatusCode: 200 });
-  assert.equal((await f.g.validacao).ok, false);assert.equal(f.g.estado().encerrado, true);
+  await f.evento(valida('v'));await f.evento({ ...valida('v'), responseStatusCode: http });
+  assert.equal((await f.g.validacao).ok, ok);assert.equal(f.g.estado().encerrado, !ok);
+  if (!ok) { await assert.rejects(f.g.emitir(async () => assert.fail('não pode clicar')));await f.evento(emitir('p'));assert.equal(f.posts(), 0); }
  }
 });
 test('AL success:true de outra requisição não valida a tentativa reservada', async t => {

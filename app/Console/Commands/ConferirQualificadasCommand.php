@@ -26,7 +26,7 @@ class ConferirQualificadasCommand extends Command
 
     public function handle(PesquisaQualificadaRobo $robo, Q $pedidos): int
     {
-        CertidaoPedido::where('tipo', Q::TIPO)->whereIn('estado', [Q::COTANDO, Q::ENVIANDO])->orderBy('id')
+        CertidaoPedido::where('tipo', Q::TIPO)->whereIn('estado', [Q::COTANDO, Q::ENVIANDO, Q::AGUARDA])->orderBy('id')
             ->each(function (CertidaoPedido $p) use ($robo, $pedidos) {
                 $c = (array) $p->correlacao;
                 if ($p->estado === Q::COTANDO) {
@@ -36,7 +36,20 @@ class ConferirQualificadasCommand extends Command
 
                     return;
                 }
+                if ($p->estado === Q::AGUARDA) {
+                    // Situação no ONR (07/12/2026). Reagenda já ao despachar: com a fila cheia, a mesma leitura não sai duas vezes.
+                    if (! ($c['qualif_final'] ?? false) && ($p->proxima_verificacao_em === null || $p->proxima_verificacao_em->isPast())) {
+                        $p->update(['proxima_verificacao_em' => now()->addMinutes(30)]);
+                        AndarPesquisaQualificadaJob::dispatch($p->id, 'acompanhar');
+                    }
+
+                    return;
+                }
                 if (($c['qualif_fase'] ?? '') === 'preparacao') {
+                    // Esperando crédito nosso no ONR não é envio perdido: quem cuida é `onr:retomar-espera-caixa`.
+                    if (\App\Services\Consultas\Cartorio\EsperaCaixaOnr::aguardando($p)) {
+                        return;
+                    }
                     if (Carbon::parse($c['confirmado_em'])->lte(now()->subMinutes(self::ENVIO_PERDIDO_MIN))) {
                         $robo->envioPerdido($p);
                     }

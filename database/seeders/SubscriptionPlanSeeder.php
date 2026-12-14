@@ -358,11 +358,19 @@ class SubscriptionPlanSeeder extends Seeder
             ],
         ];
         foreach ($planos as &$plano) {
-            $oferta = config('planos.escada.'.$plano['codigo']);
+            $oferta = \App\Support\Planos\EscadaPlanos::oferta($plano['codigo']);
             if (is_array($oferta)) {
                 $plano['capabilities'] = array_replace($plano['capabilities'], \App\Support\Planos\EscadaPlanos::capabilities($oferta));
                 // Mesmo % das extras e dos relatórios (`planos.escada.*.desconto`, 2026-10-14).
+                // ⚠️ Com a cota diária (08/12/2026) a CONSULTA ignora esta margem (revenda pelo preço
+                // do Gratuito, `CatalogoFontesAvulsas::regraComercial`), mas ela continua gravada:
+                // relatórios e a Ficha a leem e ficam fora desta mudança.
                 $plano['capabilities']['margem_avulsa'] = ['tipo' => 'desconto', 'valor' => (int) $oferta['desconto']];
+            }
+            // Comercial a R$ 599 com a cota diária (Felipe, 08/12/2026; era R$ 899).
+            if ($plano['codigo'] === 'corporativo') {
+                $plano['preco_mensal_centavos'] = (int) config('planos.cota_diaria.mensal_corporativo', 59900);
+                $plano['preco_anual_centavos'] = $plano['preco_mensal_centavos'] * 12;
             }
         }
         unset($plano);
@@ -380,8 +388,10 @@ class SubscriptionPlanSeeder extends Seeder
                 // Investigativo = Gratuito + cotas investigativas + desconto único (spec 2026-10-14 §2).
                 'capabilities' => array_replace($free['capabilities'], [
                     'categoria' => \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO,
-                    'localizacao_inclusas_mes' => $o['localizacao'] === null ? null : (int) $o['localizacao'],
-                    'localizacao_ilimitada' => $o['localizacao'] === null,
+                    'localizacao_inclusas_mes' => ($o['localizacao'] ?? null) === null ? null : (int) $o['localizacao'],
+                    // Cota diária de localização (08/12/2026): 5 e 15 por dia.
+                    'localizacao_inclusas_dia' => ($o['localizacao_dia'] ?? null) === null ? null : (int) $o['localizacao_dia'],
+                    'localizacao_ilimitada' => $o['teto_dia'] !== null,
                     'localizacao_teto_dia' => $o['teto_dia'] === null ? null : (int) $o['teto_dia'],
                     'credito_inclusas_mes' => (int) $o['credito'],
                     'desconto_relatorios_pct' => (int) $o['desconto'],
@@ -403,7 +413,9 @@ class SubscriptionPlanSeeder extends Seeder
                 'frequencia_padrao_dias' => $free['frequencia_padrao_dias'], 'profundidade_auto_monitor' => $free['profundidade_auto_monitor'],
                 'assentos_inclusos' => (int) $o['assentos'], 'preco_assento_extra_centavos' => 3900,
                 // Sem saldo incluso, o rollover fica zerado.
-                'rollover_cap_multiplicador' => (float) $o['rollover'], 'is_active' => true,
+                // Fora da venda desde 07/12/2026 (Felipe): o desconto por volume no mês ocupa o lugar.
+                // Inativo = fora da vitrine e do checkout; a assinatura existente segue por `codigo`.
+                'rollover_cap_multiplicador' => (float) $o['rollover'], 'is_active' => false,
                 'capabilities' => array_replace($free['capabilities'], [
                     'categoria' => \App\Models\SubscriptionPlan::CATEGORIA_INTEGRADOR,
                     // O plano É o acesso à API (2026-10-30): sem isto a matriz comparativa

@@ -119,6 +119,9 @@ class CndEstadualMultiUf
             throw ValidationException::withMessages(['cnd_estadual_ufs' => implode(' ', array_merge(...array_column($linhas, 'exclusoes')))]);
         }
         $orcamento = app(ExecutarLoteAvulsoService::class)->aplicarFranquia($user, $precos, alvos: $alvos);
+        // Volume do mês (07/12/2026): posições na ordem das UFs, a mesma em que os lotes saem.
+        $orcamento['precos_por_alvo'] = app(ExecutarLoteAvulsoService::class)
+            ->aplicarVolume($user, $orcamento['precos_por_alvo'], $orcamento['cobertas'], $alvos)['precos_por_alvo'];
         foreach ($orcamento['precos_por_alvo'] as $i => $preco) {
             $linhas[$donos[$i]]['total'] += $preco['total'];
         }

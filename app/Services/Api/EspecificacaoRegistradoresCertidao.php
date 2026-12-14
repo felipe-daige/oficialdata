@@ -2,6 +2,8 @@
 
 namespace App\Services\Api;
 
+use App\Support\RegistroImoveisApresentacao;
+
 /**
  * Certidão de Inteiro Teor de matrícula, emitida pelo registro de imóveis via RI Digital do ONR —
  * o mesmo conteúdo da visualização, **com fé pública**: assinada digitalmente pelo cartório e
@@ -64,9 +66,8 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
                 .'O que se paga a mais é a assinatura do cartório e o valor jurídico que ela carrega. Se o '
                 .'seu caso é decisão interna ou triagem, a visualização entrega o mesmo texto em minutos e '
                 .'por uma fração do preço.',
-            '🔴 É ASSÍNCRONA e o prazo corre em HORAS ÚTEIS do cartório ('
-                .$this->expedienteRotulo().'). A resposta imediata é o protocolo; o documento chega depois. '
-                .'Pedido de sexta à tarde sai na segunda.',
+            RegistroImoveisApresentacao::PRAZO_CERTIDAO.' A API aceita o pedido em fila e devolve o protocolo de acompanhamento. '
+                .'A certidão fica disponível depois que o cartório emite o PDF.',
         ];
     }
 
@@ -142,19 +143,16 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
     {
         return array_merge([
             [
-                'titulo' => 'São HORAS ÚTEIS do cartório, não horas de relógio',
+                'titulo' => 'Prazo de emissão em horas úteis',
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'O robô próprio confere o pedido no portal a cada 30 segundos corridos, inclusive fora '
                         .'do expediente, sem depender de e-mail. A fila pode acrescentar espera. O prazo de emissão '
                         .'do cartório continua em horas úteis. Após a entrega, `medicao_entrega` informa o tempo observado até o PDF válido.',
-                    'O prazo publicado é de cerca de '.$this->prazoHorasRotulo().', e ele corre apenas dentro '
-                        .'do expediente da serventia ('.$this->expedienteRotulo().'). Um pedido feito às 15h '
-                        .'de sexta não vence às 19h, vence na segunda de manhã.',
-                    '`previsao_entrega_em` já vem com essa conta feita, em ISO-8601. Use esse campo para '
-                        .'prometer prazo ao seu usuário final, nunca uma soma de horas sua.',
-                    'O prazo é do cartório, e a fila dele não é nossa para administrar. Alguns entregam em '
-                        .'minutos; outros usam o prazo inteiro.',
+                    'O prazo varia por tipo e cartório. A previsão segue o prazo registrado no pedido e o expediente de referência ('
+                        .$this->expedienteRotulo().'). Quando a origem não informa o prazo, a referência é de '.$this->prazoHorasRotulo().'.',
+                    'Use `previsao_entrega_em`, em ISO 8601, como estimativa. Enquanto o GET retornar `202`, '
+                        .'acompanhe o mesmo protocolo. O PDF está pronto quando o GET retornar `200` com `documento_url`.',
                 ],
             ],
             [

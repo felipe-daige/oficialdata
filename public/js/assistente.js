@@ -1491,7 +1491,7 @@ window.initAssistente = () => {
             box.append(el('p', data.erro, 'assistente__nota'));
         } else if (data.tipo === 'catalogo_apis' && (data.grupos || data.api)) {
             // Canal API: panorama (grupos → APIs) ou detalhe de uma API. Precos ja vem prontos do servidor
-            // (avulso × Integrador × desta conta); aqui so se pinta. Doc publica abre em nova aba: rota fora
+            // (faixas de volume do mes e o desta conta, desde 07/12/2026); aqui so se pinta. Doc publica abre em nova aba: rota fora
             // de /app/ nao pode levar data-link (o SPA faria full reload e jogaria na landing).
             const brl = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
             const docLink = (url, rotulo = 'Documentação') => {
@@ -1500,11 +1500,8 @@ window.initAssistente = () => {
             };
             const precoDe = a => {
                 const p = el('span', null, 'assistente__fonte-preco');
-                if (a.cartorio) {
-                    p.append(el('span', 'emolumento + ', 'assistente__fonte-preco-nota'), el('span', `${brl(a.preco_avulso)} avulso`), el('span', ' · '), el('span', `${brl(a.preco_integrador)} no Integrador`, 'assistente__fonte-preco-cota'));
-                } else {
-                    p.append(el('span', `${brl(a.preco_avulso)} avulso`), el('span', ' · '), el('span', `${brl(a.preco_integrador)} no Integrador`, 'assistente__fonte-preco-cota'));
-                }
+                if (a.cartorio) p.append(el('span', 'emolumento + ', 'assistente__fonte-preco-nota'));
+                p.append(el('span', brl(a.preco_avulso)), el('span', ' · '), el('span', `até ${brl(a.preco_atacado)} por volume`, 'assistente__fonte-preco-cota'));
                 return p;
             };
             const conta = data.conta || {};
@@ -1521,7 +1518,12 @@ window.initAssistente = () => {
                 const r = el('div', null, 'assistente__api-barra');
                 const estado = el('div', null, 'assistente__api-estado');
                 const marca = el('span', null, 'assistente__api-ponto assistente__api-ponto--' + (conta.acesso === 'liberada' ? 'ok' : conta.acesso === 'pedido_registrado' ? 'espera' : 'off'));
-                estado.append(marca, el('span', fraseConta + (conta.plano_integrador ? ' Você assina o Integrador: valem os preços do plano.' : '')));
+                const nomeFaixa = { padrao: 'Padrão', volume: 'Volume', atacado: 'Atacado' };
+                const vm = conta.volume_mensal || {};
+                const fraseVolume = vm.cartorio && vm.consultas
+                    ? ` Neste mês: ${vm.cartorio.no_mes} ${vm.cartorio.no_mes === 1 ? 'ato' : 'atos'} de cartório (faixa ${nomeFaixa[vm.cartorio.faixa] || vm.cartorio.faixa}) e ${vm.consultas.no_mes} ${vm.consultas.no_mes === 1 ? 'consulta' : 'consultas'} (faixa ${nomeFaixa[vm.consultas.faixa] || vm.consultas.faixa}).`
+                    : '';
+                estado.append(marca, el('span', fraseConta + (conta.plano_integrador ? ' Você assina o Integrador: valem os preços do plano.' : '') + fraseVolume));
                 r.append(estado);
                 const acoes = el('div', null, 'assistente__api-acoes');
                 if (conta.acesso === 'liberada') link(acoes, data.tokens_url || '/app/apis/tokens', conta.token_ativo ? 'Gerenciar tokens' : 'Criar token', 'assistente__api-btn assistente__api-btn--primario');
@@ -1530,7 +1532,9 @@ window.initAssistente = () => {
                     b.addEventListener('click', () => { input.value = 'Quero pedir a liberação da API para esta conta.'; form.requestSubmit(); });
                     acoes.append(b);
                 }
-                if (!conta.plano_integrador && conta.integrador) link(acoes, data.planos_url || '/app/planos', `Assinar ${conta.integrador.nome || 'Integrador'} · ${brl(conta.integrador.mensal)}/mês`, 'assistente__api-btn');
+                if (typeof data.precos_url === 'string' && /^https:\/\//.test(data.precos_url)) {
+                    const pr = el('a', 'Preços por volume ↗', 'assistente__api-doc'); pr.href = data.precos_url; pr.target = '_blank'; pr.rel = 'noopener'; acoes.append(pr);
+                }
                 const d = docLink(data.api ? data.api.doc_url : data.doc_url, data.api ? 'Documentação desta API ↗' : 'Documentação pública ↗');
                 if (d) { d.className = 'assistente__api-doc'; acoes.append(d); }
                 if (acoes.childNodes.length) r.append(acoes);

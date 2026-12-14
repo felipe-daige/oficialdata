@@ -13,10 +13,9 @@
         $ogImage = $seo['og_image'] ?? asset('images/og/oficialdata-plataforma-20261018-hq.png');
         $ogImageAlt = $seo['og_image_alt'] ?? 'OficialData, Sua análise no centro de tudo. Consultas, certidões e processos em um só lugar.';
         $pageScript = match (true) {
-            ($initialView ?? '') === 'paginas.inicio' => 'home-ao-vivo',
+            in_array(($initialView ?? ''), ['paginas.inicio', 'paginas.publico'], true) => 'home-ao-vivo',
             str_starts_with(($initialView ?? ''), 'solucoes.') => 'solucoes',
             ($initialView ?? '') === 'paginas.precos' => 'precos',
-            str_starts_with(($initialView ?? ''), 'blog.') => 'conteudos',
             ($initialView ?? '') === 'auth.login' => 'login',
             ($initialView ?? '') === 'auth.criar-conta' => 'criar-conta',
             ($initialView ?? '') === 'auth.agendar' => 'agendar',
@@ -81,15 +80,13 @@
     <script>document.documentElement.classList.add('motion-js');</script>
 
     @vite(['resources/css/app.css', 'resources/js/spa.js'])
-    @if(($initialView ?? '') === 'paginas.inicio')
+    @if(in_array(($initialView ?? ''), ['paginas.inicio', 'paginas.publico'], true))
         <link rel="stylesheet" href="{{ asset('css/home-ao-vivo.css') }}?v={{ filemtime(public_path('css/home-ao-vivo.css')) }}">
-        <link rel="stylesheet" href="{{ asset('css/home-demonstracao.css') }}?v={{ filemtime(public_path('css/home-demonstracao.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/home-topo.css') }}?v={{ filemtime(public_path('css/home-topo.css')) }}">
         <link rel="stylesheet" href="{{ asset('css/home-planos.css') }}?v={{ filemtime(public_path('css/home-planos.css')) }}">
-        <link rel="stylesheet" href="{{ asset('css/home-ferramentas.css') }}?v={{ filemtime(public_path('css/home-ferramentas.css')) }}">
-        <script src="{{ asset('js/regimes-tributarios.js') }}?v={{ filemtime(public_path('js/regimes-tributarios.js')) }}" defer></script>
-        <script src="{{ asset('js/home-planos.js') }}?v={{ filemtime(public_path('js/home-planos.js')) }}" defer></script>
-        <link rel="stylesheet" href="{{ asset('css/home-orbita.css') }}?v={{ filemtime(public_path('css/home-orbita.css')) }}">
-        <script src="{{ asset('js/home-orbita.js') }}?v={{ filemtime(public_path('js/home-orbita.js')) }}" defer></script>
+    @endif
+    @if(($initialView ?? '') === 'paginas.publico')
+        <link rel="stylesheet" href="{{ asset('css/publico.css') }}?v={{ filemtime(public_path('css/publico.css')) }}">
     @endif
     <!-- Configuração e scripts carregados somente quando a página usa o recurso. -->
     <script>

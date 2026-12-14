@@ -297,3 +297,85 @@ it('quem pede só é exigido no pedido, não no orçamento', function () {
     $this->postJson('/v1/documentos/matricula', $semSolicitante + ['referencia' => 'ficha-1', 'emolumento_max' => 44.10], hDocumentos($t))->assertStatus(422);
     expect(ConsultaLote::count())->toBe(0);
 });
+
+/* Certidão de IPTU (07/12/2026): prefeitura, não cartório. Preço fechado de R$ 7,90, sem emolumento. */
+
+function iptuDoc(): void
+{
+    config(['consultas.cnd_imovel_municipal.municipios' => ['es:vila-velha' => ['nome' => 'Vila Velha', 'uf' => 'ES', 'base_url' => 'https://tributos.vilavelha.teste', 'sistema' => 'tributos_web']],
+        'advocacia.fontes_publicas_liberadas' => [...(array) config('advocacia.fontes_publicas_liberadas'), 'cnd_imovel_municipal']]);
+    $registry = app(FonteRegistry::class);
+    $real = $registry->get('cnd_imovel_municipal') ?? new App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
+    $outro = Mockery::mock(FonteRegistry::class)->makePartial();
+    $outro->shouldReceive('get')->andReturnUsing(fn (string $chave) => $chave === 'cnd_imovel_municipal' ? $real : $registry->get($chave));
+    app()->instance(FonteRegistry::class, $outro);
+    $cat = Mockery::mock(CatalogoFontesAvulsas::class, [app(FonteRegistry::class)])->makePartial();
+    $cat->shouldReceive('chavesDisponiveis')->andReturn(['cnd_imovel_municipal']);
+    app()->instance(CatalogoFontesAvulsas::class, $cat);
+}
+
+function corpoIptuDoc(array $s = []): array
+{
+    return array_replace_recursive(['imovel' => ['prefeitura' => 'es:vila-velha', 'inscricao' => '01.02.0003.0004.001'],
+        'proprietario' => ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA']], $s);
+}
+
+it('orça a certidão de IPTU a preço fechado, sem cartório e sem desconto', function () {
+    iptuDoc();
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/certidao-iptu', corpoIptuDoc(), hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.taxa', 7.9)->assertJsonPath('data.0.execucao', 0.0)->assertJsonPath('data.0.nosso', 7.9)
+        ->assertJsonPath('data.0.emolumento', 0.0)->assertJsonPath('data.0.total', 7.9)
+        ->assertJsonPath('data.0.desconto_sobre', 0.0)->assertJsonPath('data.0.liberado', true);
+    expect(ConsultaLote::count())->toBe(0);
+});
+
+it('IPTU de cidade fora da lista ou sem inscrição é recusado na porta', function (array $corpo) {
+    iptuDoc();
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/certidao-iptu', $corpo, hDocumentos($t))->assertStatus(422);
+})->with([
+    'cidade fora' => [corpoIptuDoc(['imovel' => ['prefeitura' => 'sp:sao-paulo']])],
+    'sem inscrição' => [corpoIptuDoc(['imovel' => ['inscricao' => '']])],
+    'sem proprietário' => [array_diff_key(corpoIptuDoc(), ['proprietario' => 1])],
+]);
+
+it('pede a certidão de IPTU: lote a R$ 0 na prefeitura, com a inscrição e o proprietário', function () {
+    Bus::fake();
+    iptuDoc();
+    [, $owner, $t] = contaDocumentos();
+    $protocolo = $this->postJson('/v1/documentos/certidao-iptu', corpoIptuDoc(['referencia' => 'ficha-9', 'emolumento_max' => 0]), hDocumentos($t))
+        ->assertStatus(202)->assertJsonPath('data.0.status', 'processando')->json('data.0.protocolo');
+
+    $lote = ConsultaLote::findOrFail((int) $protocolo);
+    expect($lote->fontes_selecionadas)->toBe(['cnd_imovel_municipal'])->and((float) $lote->creditos_cobrados)->toBe(0.0)
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(7.9)
+        ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
+    $fonte = app(FonteRegistry::class)->get('cnd_imovel_municipal');
+    $alvo = Bus::batched(fn () => true)[0]->jobs->first()->alvo ?? null;
+    expect($alvo)->not->toBeNull()->and($fonte->params($alvo))->toMatchArray(['municipio' => 'Vila Velha', 'uf' => 'ES', 'documento_proprietario' => '11144477735']);
+});
+
+it('IPTU que a prefeitura não emitiu devolve tudo, sem conferência', function (array $bloco, array $meta) {
+    iptuDoc();
+    [, $owner, $t] = contaDocumentos();
+    $lote = loteDocumento($owner, 'cnd_imovel_municipal', $bloco, $meta);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.em_conferencia', false)
+        ->assertJsonPath('data.0.devolvido', 74.48)->assertJsonPath('data.0.motivo', $bloco['mensagem']);
+})->with([
+    'inscrição desconhecida' => [['status' => 'NAO_ENCONTRADA', 'mensagem' => 'A prefeitura não encontrou imóvel com esta inscrição.'], ['billable' => true, 'status' => 'nao_encontrado']],
+    'respondeu sem o PDF' => [['status' => 'INDETERMINADO', 'emitida' => false, 'mensagem' => 'A prefeitura não emitiu a certidão.'], ['billable' => true, 'status' => 'sucesso']],
+]);
+
+it('IPTU pronto baixa o PDF da prefeitura como veio', function () {
+    iptuDoc();
+    [, $owner, $t] = contaDocumentos();
+    $caminho = "comprovantes/{$owner->id}/iptu.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 iptu');
+    $lote = loteDocumento($owner, 'cnd_imovel_municipal', ['status' => 'Negativa', 'emitida' => true, 'comprovante_arquivo' => $caminho]);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()->assertJsonPath('data.0.status', 'pronto');
+    expect($this->get('/v1/documentos/'.$lote->id.'/arquivo', hDocumentos($t))->assertOk()->streamedContent())->toBe('%PDF-1.4 iptu');
+});

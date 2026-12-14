@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-28
+atualizado: 2026-12-09
 owner: OficialData
 tags: [plataforma, design-system]
 ---
@@ -51,6 +51,11 @@ Conferido também em Relatórios e Investigação reais (render da branch + Chro
   com o brasão do estado, por falta de marca própria baixável (WAF ou marca = brasão): TJES, TJGO,
   TJMA, TJMT, TJPA, TJPB, TJPE, TJPI, TJTO. Sem marca de propósito: CND estadual/municipal
   multi-origem, bureaus privados, CCC e registro de imóveis na tela (`MarcaOrgaoCoberturaTest`).
+- **Brasão de prefeitura (08/12/2026):** a certidão de IPTU por cidade leva o brasão do acervo
+  `resources/data/marcas-cnd.json` (`MarcaCnd::municipio`), com procedência do Wikimedia Commons
+  (Wikidata P94 pelo código IBGE) e sha256. Todo município do acervo tem a versão `orgaos/pdf/`;
+  `LogosFontesTest` acusa brasão sem ela e IPTU por cidade aberto sem brasão. Multi-origem
+  (CND estadual unificada, CND municipal, IPTU geral, situação fiscal) segue com a placa.
 - **Logo novo:** sem miniatura ele funciona (original). Para gerar: PNG/JPG com Pillow no host
   (`thumbnail` pela regra acima, WEBP q90, só se ficar < 80% do original); SVG rasterizado no Chrome
   do `oficialdata-rpa-1` (`img.decode()` + canvas, perfil em `/tmp`, saída copiada com `docker cp`
@@ -415,6 +420,13 @@ nem preto puro.
   `.auth-control` e tokens `--od-*`). O tema escuro remapeia esse vocabulário; não se cria uma
   árvore paralela de views ou classes por página.
 - PDFs e relatórios de impressão permanecem claros: são documentos, não superfícies da aplicação.
+- 🔴 **Regra de cor inline (`[style*=...]`) começa por `[data-tema-escuro]`, nunca por
+  `[data-theme="dark"]` (09/12/2026).** O navegador testa cada `[style*=]` em todo elemento; o atributo
+  de presença, que só existe no escuro, deixa o tema claro descartá-las pelo filtro de ancestrais.
+  Na etapa de fontes da consulta, o recálculo de estilo caiu de 1,3–1,8 s para 0,3–0,9 s e, com o
+  observador da pílula de rolagem restrito aos modais, a carga em CPU 4× mais lenta de 10–18 s para
+  ~6 s; claro e escuro, 1440 e 390 px, saíram idênticos pixel a pixel. `theme-head` e `theme.js`
+  ligam o atributo (o `theme.js` espelha qualquer troca de `data-theme`).
 
 ## Assinatura canônica da marca
 
@@ -1102,6 +1114,8 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 2026-04-15; novas entradas aqui exigem regressão específica reproduzida, não uma varredura genérica.
 
 ## Log de progresso
+
+- 2026-12-09 — O alternador global revela o novo tema em 400 ms a partir do centro do botão. Movimento reduzido, navegadores sem View Transitions e sincronização automática aplicam o tema imediatamente.
 
 - 2026-11-20 — `x-modal-rolagem` aceita `data-mp-rodape`: pílula sobe acima do rodapé fixo; aplicado ao drawer da investigação completa. Revisão em página isolada 1280/390 px claro/escuro.
 

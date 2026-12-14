@@ -53,17 +53,17 @@ it('no papel ficha o admin entra e vê os pedidos de todos; o cliente não vê e
 
     $this->get($this->h.'/app/admin/pedidos')->assertRedirect($this->h.'/entrar');
     $this->actingAs($cliente)->get($this->h.'/app/admin/pedidos')->assertNotFound();
-    $this->get($this->h.'/app/relatorios')->assertDontSee('/app/admin/pedidos', false);
+    $this->get($this->h.'/app/relatorios')->assertDontSee('/app/admin', false);
     auth()->logout();
 
     $this->post($this->h.'/entrar', ['email' => 'chefe@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/app/relatorios');
     $this->assertAuthenticatedAs($admin);
-    $this->get($this->h.'/app/relatorios')->assertSee('href="'.$this->h.'/app/admin/pedidos"', false);
+    $this->get($this->h.'/app/relatorios')->assertSee('href="'.$this->h.'/app/admin"', false);
     $r = $this->get($this->h.'/app/admin/pedidos')->assertOk()->assertSee('Matrícula 777')->assertSee('ana@exemplo.com')->assertSee('O relatório falhou.');
     expect($r->getContent())->not->toContain('—');
 
     config(['app.papel' => 'oficialdata']);
-    $this->get($this->h.'/app/admin/pedidos')->assertRedirect($this->h.'/entrar');
+    $this->get($this->h.'/app/admin/pedidos')->assertNotFound();
 });
 
 it('a agenda do papel ficha é exatamente a lista dela', function () {
@@ -71,7 +71,14 @@ it('a agenda do papel ficha é exatamente a lista dela', function () {
         $_ENV['APP_PAPEL'] = $_SERVER['APP_PAPEL'] = $papel;
         $app = require base_path('bootstrap/app.php');
         $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-        $lista = collect($app->make(Schedule::class)->events())
+        $eventos = collect($app->make(Schedule::class)->events());
+        $resumo = $eventos->first(fn ($e) => str_ends_with((string) $e->command, ' ficha:resumo-admin'));
+        if ($papel === 'ficha') {
+            expect($resumo?->expression)->toBe('0 8 * * *')->and($resumo?->timezone)->toBe('America/Sao_Paulo');
+        } else {
+            expect($resumo)->toBeNull();
+        }
+        $lista = $eventos
             ->map(fn ($e) => trim((string) preg_replace("/^.*artisan'?\s*/", '', (string) $e->command)))->sort()->values()->all();
         unset($_ENV['APP_PAPEL'], $_SERVER['APP_PAPEL']);
         // O 2º app vira o global ao subir: devolve o do teste.
@@ -82,7 +89,7 @@ it('a agenda do papel ficha é exatamente a lista dela', function () {
     };
 
     expect($agenda('ficha'))->toBe(['asaas:conciliar-assinaturas', 'assinatura:conceder-saldo', 'assinatura:encerrar-canceladas',
-        'ficha:apagar-dados-vencidos', 'ficha:conferir-pedidos', 'saude:batimento-scheduler', 'trial:expirar-saldo'])
+        'ficha:apagar-dados-vencidos', 'ficha:conferir-pedidos', 'ficha:resumo-admin', 'saude:batimento-scheduler', 'trial:expirar-saldo'])
         ->and(count($agenda('oficialdata')))->toBeGreaterThan(60);
 });
 

@@ -148,6 +148,10 @@ it('usa a UF autoritativa do cadastro p/ liberar a CND Estadual (alvo sem UF)', 
     // A SEFAZ-SP só emite com login gov.br, e o `app-test` não tem a credencial de produção.
     config()->set('consultas.govbr.login_cpf', '52998224725');
     config()->set('consultas.govbr.login_senha', 'senha-de-teste');
+    // SP passou a sair pelo SIDEB próprio em 08/12/2026 (gate `cnd_estadual_direta_sp`). Este teste é
+    // sobre a UF vir do cadastro, não sobre o caminho: fixa a revenda tirando o gate só aqui.
+    config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff(
+        (array) config('advocacia.fontes_publicas_liberadas'), ['cnd_estadual_direta_sp'])));
 
     Http::fake([
         // cadastro: minhareceita devolve UF=SP (autoritativa)

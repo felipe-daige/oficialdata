@@ -1,0 +1,208 @@
+<?php
+
+use App\Models\ConsultaLote;
+use App\Models\FonteChamada;
+use App\Models\IntegracaoStatus;
+use App\Models\RelatorioPedido;
+use App\Models\SaldoTransacao;
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\Admin\TemposFontesService;
+use App\Services\Api\DocumentosPessoaApi;
+use App\Services\Api\TokenApiService;
+use App\Services\Consultas\Cartorio\CertidaoRiTipoPedido;
+use App\Services\Consultas\StatusIntegracoesService;
+use App\Support\Onr\CertidoesRiTipo;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+    Http::fake(fn () => throw new RuntimeException('A rota de saúde tentou chamar uma origem.'));
+    Bus::fake();
+    Queue::fake();
+    config(['api.relatorios.contas' => [], 'api.relatorios.isentas' => [], 'cache.default' => 'array']);
+    $this->travelTo(CarbonImmutable::parse('2026-12-14 17:02:00', 'UTC'));
+    $this->rota = '/v1/relatorios/saude';
+});
+
+function tokenSaudeRelatorios(bool $listada = true, bool $escopoCompleto = true): string
+{
+    $owner = User::factory()->create(['credits' => 100]);
+    $conta = app(AccountService::class)->ensureForOwner($owner)->account;
+    liberarApiTeste($owner);
+    $conta->refresh();
+    $token = app(TokenApiService::class)->emitir($conta, $owner, 'Saúde', ['consultas:todas'])['texto'];
+    if (! $escopoCompleto) {
+        $conta->tokens()->latest('id')->first()->forceFill(['abilities' => ['consultas:cndt']])->save();
+    }
+    if ($listada) {
+        config(['api.relatorios.contas' => [...config('api.relatorios.contas'), $conta->id]]);
+    }
+
+    return $token;
+}
+
+function fonteSaudeRelatorios(string $chave, string $status, array $dados = []): IntegracaoStatus
+{
+    return IntegracaoStatus::create($dados + [
+        'chave' => $chave, 'nome' => $chave, 'status' => $status, 'grupo' => IntegracaoStatus::GRUPO_CONSULTAS,
+    ]);
+}
+
+it('exige token, conta autorizada e escopo de todos os relatórios antes de ler a saúde', function () {
+    $this->mock(TemposFontesService::class)->shouldNotReceive('ultimas24h');
+
+    $this->getJson($this->rota)->assertUnauthorized()->assertJsonPath('code', 401);
+    $this->withToken(tokenSaudeRelatorios(listada: false))->getJson($this->rota)
+        ->assertForbidden()->assertJsonPath('code', 403);
+    app('auth')->forgetGuards();
+    $this->withToken(tokenSaudeRelatorios(escopoCompleto: false))->getJson($this->rota)
+        ->assertForbidden()->assertJsonPath('header.billable', false);
+    Http::assertNothingSent();
+});
+
+it('publica todas as dependências e agrega as últimas 24 h sem abrir, enfileirar ou cobrar', function () {
+    config(['relatorios.imovel.escritura.onus' => false]);
+    $token = tokenSaudeRelatorios();
+    $data = now()->subHours(3);
+    $incidente = fonteSaudeRelatorios('registradores_matricula', IntegracaoStatus::STATUS_FORA, [
+        'mensagem' => 'Emissão indisponível — incidente teste.', 'detectado_em' => $data,
+        'previsao_disponibilidade_em' => '2026-12-16',
+    ]);
+    fonteSaudeRelatorios('cndt', IntegracaoStatus::STATUS_FORA);
+    fonteSaudeRelatorios('integracao_interna_teste', IntegracaoStatus::STATUS_FORA);
+    foreach ([
+        ['sucesso', 30000, now()->subHours(2)],
+        [null, 70000, now()->subDay()],
+        ['retry', 120000, now()],
+        ['nao_aplicavel', 5, now()],
+        ['sucesso', 100, now()->subDay()->subSecond()],
+        ['sucesso', 100, now()->addSecond()],
+    ] as [$status, $ms, $em]) {
+        FonteChamada::create(['fonte_chave' => 'registradores_matricula', 'provedor' => 'onr_teste', 'slug' => 'matricula',
+            'status' => $status, 'duracao_ms' => $ms, 'created_at' => $em]);
+    }
+    FonteChamada::create(['fonte_chave' => 'cndt', 'provedor' => 'tribunal_teste', 'slug' => 'cndt',
+        'status' => FonteChamada::STATUS_EXCECAO, 'duracao_ms' => 170, 'created_at' => now()]);
+    Bus::fake();
+    Queue::fake();
+    $resposta = $this->withToken($token)->getJson($this->rota)->assertOk()
+        ->assertJsonPath('code', 200)->assertJsonPath('header.billable', false)->assertJsonPath('header.price', 0.0)
+        ->assertJsonPath('data_count', 1)->assertJsonPath('data.gerado_em', '2026-12-14T17:02:00Z')
+        ->assertJsonStructure(['data' => ['gerado_em', 'produtos' => ['*' => ['chave', 'status', 'fontes', 'essenciais']],
+            'fontes' => ['*' => ['chave', 'nome', 'status', 'mensagem', 'desde', 'previsao', 'ultimas_24h', 'tempo_mediano_s']]]]);
+    $fontes = collect($resposta->json('data.fontes'))->keyBy('chave');
+    $produtos = collect($resposta->json('data.produtos'))->keyBy('chave');
+
+    expect($fontes['registradores_matricula'])->toMatchArray([
+        'status' => IntegracaoStatus::STATUS_FORA, 'mensagem' => 'Emissão indisponível, incidente teste.',
+        'desde' => '2026-12-14T14:02:00Z', 'previsao' => '2026-12-16', 'ultimas_24h' => ['total' => 3, 'ok' => 2, 'falhas' => 1],
+        'tempo_mediano_s' => 50.0,
+    ])->and($fontes['cndt']['ultimas_24h'])->toBe(['total' => 1, 'ok' => 0, 'falhas' => 1])
+        ->and($fontes['cndt']['tempo_mediano_s'])->toBeNull()
+        ->and($fontes['registradores_certidao']['ultimas_24h'])->toBe(['total' => 0, 'ok' => 0, 'falhas' => 0])
+        ->and($fontes->has('integracao_interna_teste'))->toBeFalse()
+        ->and($fontes['registradores_matricula']['status'])->toBe(app(StatusIntegracoesService::class)->listar()->firstWhere('chave', 'registradores_matricula')->status)
+        ->and($produtos['relatorio-imovel:compra'])->toMatchArray(['status' => 'fora', 'essenciais' => ['registradores_matricula']])
+        ->and($produtos['relatorio-imovel:escritura']['status'])->toBe('fora')
+        ->and($produtos['relatorio-imovel:escritura']['fontes'])->not->toContain('registradores_certidao_onus')
+        ->and($produtos['relatorio-imovel:anunciar']['fontes'])->not->toContain('cndt')
+        ->and($produtos['relatorio-inquilino']['status'])->toBe('degradado')
+        ->and($produtos['relatorio-inquilino']['essenciais'])->toBe([])
+        ->and($produtos['relatorio-bens']['fontes'])->toContain('bcb_valores_receber', 'sigef_parcelas', 'sigef_detalhes_parcela');
+
+    foreach (['compra', 'anunciar', 'escritura', 'vigia'] as $modo) {
+        expect($produtos->has('relatorio-imovel:'.$modo))->toBeTrue();
+    }
+    foreach ([...DocumentosPessoaApi::DOCS, 'cadeia', 'pesquisa-nacional', 'pesquisa-previa', 'pesquisa-qualificada',
+        'protocolo-eletronico', 'monitor-registral', 'matricula', 'inteiro-teor', 'certidao-iptu'] as $doc) {
+        expect($produtos->has('documento:'.$doc))->toBeTrue($doc);
+    }
+    foreach (array_filter(CertidaoRiTipoPedido::tipos(), CertidoesRiTipo::aberta(...)) as $chave) {
+        expect($produtos['documento:certidao:'.$chave]['essenciais'])->toBe([$chave]);
+    }
+    expect($produtos->pluck('fontes')->flatten()->unique()->sort()->values()->all())->toBe($fontes->keys()->sort()->values()->all())
+        ->and($produtos['relatorio-imovel:compra']['fontes'])->toContain('cnd_imovel_municipal', 'protestos', 'cndt')
+        ->and($produtos['documento:certidao-civel-tj']['fontes'])->toContain('certidao_tjsp_civel')
+        ->and($incidente->fresh()->status)->toBe(IntegracaoStatus::STATUS_FORA)
+        ->and(ConsultaLote::count())->toBe(0)
+        ->and(RelatorioPedido::count())->toBe(0)
+        ->and(SaldoTransacao::count())->toBe(0);
+    Bus::assertNothingDispatched();
+    Queue::assertNothingPushed();
+    Http::assertNothingSent();
+});
+
+it('aplica o mesmo status publicado e mantém a foto por 60 segundos', function () {
+    $token = tokenSaudeRelatorios();
+    $fonte = fonteSaudeRelatorios('cndt', IntegracaoStatus::STATUS_DEGRADADO);
+    fonteSaudeRelatorios('registradores_matricula', IntegracaoStatus::STATUS_OPERACIONAL);
+    fonteSaudeRelatorios('pesquisa_previa_bens', IntegracaoStatus::STATUS_OPERACIONAL);
+    $leitura = fn () => $this->withToken($token)->getJson($this->rota)->assertOk()->json('data');
+
+    // Sem sobreposição comercial, a linha persistida do /app/status é que vale.
+    config(['advocacia.grupos' => []]);
+    $primeira = $leitura();
+    $produtos = collect($primeira['produtos'])->keyBy('chave');
+    expect($produtos['documento:certidao-trabalhista']['status'])->toBe('degradado')
+        ->and($produtos['documento:matricula']['status'])->toBe('operacional')
+        ->and($produtos['documento:pesquisa-nacional']['status'])->toBe('operacional');
+    $fonte->update(['status' => IntegracaoStatus::STATUS_MANUTENCAO]);
+    $this->travel(59)->seconds();
+    expect($leitura())->toBe($primeira);
+
+    $this->travel(1)->seconds();
+    $segunda = $leitura();
+    expect($segunda['gerado_em'])->toBe('2026-12-14T17:03:00Z')
+        ->and(collect($segunda['fontes'])->firstWhere('chave', 'cndt')['status'])->toBe('manutencao')
+        ->and(collect($segunda['produtos'])->firstWhere('chave', 'documento:certidao-trabalhista')['status'])->toBe('fora')
+        ->and(collect($segunda['produtos'])->firstWhere('chave', 'relatorio-imovel:compra')['status'])->toBe('degradado');
+
+    // O cache do diagnóstico não abre a porta para outra conta.
+    app('auth')->forgetGuards();
+    $this->withToken(tokenSaudeRelatorios(listada: false))->getJson($this->rota)->assertForbidden();
+});
+
+it('mantém o estado e devolve indicadores nulos se a janela de métricas estourar', function () {
+    $this->mock(TemposFontesService::class)->shouldReceive('ultimas24h')->once()->andReturnNull();
+    $token = tokenSaudeRelatorios();
+    fonteSaudeRelatorios('cndt', IntegracaoStatus::STATUS_FORA);
+    $resposta = $this->withToken($token)->getJson($this->rota)->assertOk();
+
+    expect(collect($resposta->json('data.fontes'))->firstWhere('chave', 'cndt'))
+        ->toMatchArray(['status' => 'fora', 'ultimas_24h' => null, 'tempo_mediano_s' => null]);
+    Http::assertNothingSent();
+});
+
+it('fonte essencial de um tipo de pessoa só derruba o produto para esse tipo', function () {
+    // Sem sobreposição comercial, a linha persistida do /app/status é que vale.
+    config(['relatorios.imovel.escritura.onus' => false, 'advocacia.grupos' => []]);
+    $token = tokenSaudeRelatorios();
+    foreach (['registradores_certidao', 'registradores_matricula', 'certidao_trf', 'cndt', 'protestos', 'cadastro'] as $chave) {
+        fonteSaudeRelatorios($chave, IntegracaoStatus::STATUS_OPERACIONAL);
+    }
+    fonteSaudeRelatorios('cnd_federal', IntegracaoStatus::STATUS_FORA);
+
+    $produtos = collect($this->withToken($token)->getJson($this->rota)->assertOk()->json('data.produtos'))->keyBy('chave');
+    $kit = $produtos['relatorio-imovel:escritura'];
+
+    expect($kit['essenciais_por_pessoa']['PJ'])->toContain('cnd_federal')
+        ->and($kit['essenciais_por_pessoa']['PF'])->not->toContain('cnd_federal')
+        ->and($kit['essenciais'])->toContain('cnd_federal')
+        ->and($kit['status'])->not->toBe('fora')
+        ->and($kit['fora_para'])->toBe(['PJ'])
+        ->and($produtos['relatorio-bens']['essenciais_por_pessoa'])->toBe(['PF' => [], 'PJ' => ['cadastro']])
+        ->and($produtos['documento:matricula']['fora_para'])->toBe([]);
+
+    // A trava comum (certidão do imóvel) cai para os dois: aí o kit sai do ar.
+    IntegracaoStatus::where('chave', 'registradores_certidao')->update(['status' => IntegracaoStatus::STATUS_FORA]);
+    $this->travel(61)->seconds();
+    $kit = collect($this->withToken($token)->getJson($this->rota)->json('data.produtos'))->firstWhere('chave', 'relatorio-imovel:escritura');
+    expect($kit['status'])->toBe('fora')->and($kit['fora_para'])->toBe(['PF', 'PJ']);
+});

@@ -19,13 +19,19 @@ class SefazCeCertidaoProvider implements ConsultaProvider
         return 'sefaz_ce_certidao';
     }
 
+    /** CNPJ numérico com DV válido. Piloto de 2 CNPJs até 09/12/2026 (Felipe: cobertura própria das UFs). */
+    public static function documentoAceito(string $doc): bool
+    {
+        return preg_match('/^\d{14}$/', $doc) === 1 && Documento::valido($doc);
+    }
+
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $doc = Documento::normalizar((string) ($params['documento'] ?? '')) ?? '';
         $owner = (string) ($params['responsavel_api_id'] ?? '');
-        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! in_array($doc, ['63112970000107', '44230464000160'], true)
+        if (($params['tipo'] ?? 'cnpj') !== 'cnpj' || ! self::documentoAceito($doc)
             || ! preg_match('/^[1-9]\d{0,15}$/', $owner) || ! \Illuminate\Support\Str::isUuid($params['pedido_id'] ?? '')) {
-            return $this->falha('fatal', 'CE exige alvo homologado e intenção vinculada ao responsável; nenhum ato foi enviado.');
+            return $this->falha('fatal', 'CE exige CNPJ válido e intenção vinculada ao responsável; nenhum ato foi enviado.');
         }
         $r = app(RpaClient::class)->sefazCeCertidao($doc, $params['pedido_id'], $owner);
 
@@ -37,7 +43,7 @@ class SefazCeCertidaoProvider implements ConsultaProvider
         $falha = fn () => $this->falha('retry', 'CE não entregou original e impressão conferíveis; confira o pedido anterior. Não repetimos nem usamos revenda.');
         $html = base64_decode((string) ($r['html_base64'] ?? ''), true);
         $pdf = base64_decode((string) ($r['pdf_base64'] ?? ''), true);
-        if ($responsavel < 1 || ! in_array($doc, ['63112970000107', '44230464000160'], true)
+        if ($responsavel < 1 || ! self::documentoAceito($doc)
             || ($r['estado'] ?? '') !== 'SUCESSO' || ($r['posts'] ?? null) !== 1
             || ($r['formato_original'] ?? '') !== 'HTML' || ($r['pdf_tipo'] ?? '') !== 'IMPRESSAO_DERIVADA'
             || ($r['html_content_type'] ?? '') !== 'text/html;charset=UTF-8'

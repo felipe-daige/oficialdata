@@ -11,7 +11,7 @@
      data-url-cotar="{{ route('app.consulta.monitor-registral.cotar') }}">
     <a href="{{ route('app.consulta.nova') }}" data-link>Voltar ao catálogo</a>
     <h1>Monitor registral</h1>
-    <p>O cartório vigia uma matrícula por 30 dias e avisa na primeira mudança registrada nela (registro ou averbação). Bom para acompanhar um imóvel entre a negociação e a escritura.</p>
+    <p>O cartório vigia uma matrícula por 30 dias corridos, incluindo fins de semana, e avisa na primeira mudança registrada nela (registro ou averbação). Bom para acompanhar um imóvel entre a negociação e a escritura.</p>
     <p class="tjgo-muted">O valor do cartório vem na hora. Nada é cobrado até você confirmar.</p>
     @if(session('status'))<div class="tjgo-box" role="status">{{ session('status') }}</div>@endif
 

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-12-13
 owner: OficialData
 tags: [provedor, evidencias, onr]
 ---
@@ -1624,3 +1624,99 @@ pago), robô de produção parado. Só GET e o botão "Filtrar" da listagem.
   `SUCESSO` com lista vazia; o filtro aceitou a data inicial 01/01/2022.
 - Depois de cada leitura, a listagem do monitor pelo robô de produção respondeu `SUCESSO`: sessão intacta. Nenhum pedido,
   nenhum débito: **R$ 0**.
+
+## 2026-12-07: pesquisa prévia em três estados do mesmo CNPJ pela API, R$ 24,68
+
+Prova da correção do PR #228 (trava de duplicata por UF), com OK do Felipe para as três UFs mais
+baratas. Alvo: CNPJ da casa (63.112.970/0001-07), sem pedido nos 5 dias anteriores. Caminho igual ao
+do cliente: token temporário da conta 1 (id 61, revogado no fim), três `POST
+/v1/consultas/pesquisa-previa-bens` com 2 s entre eles, acompanhamento por `GET /v1/consultas/{protocolo}`.
+Horários de Brasília.
+
+| UF | lote | pedido | protocolo ONR | POST | respondido | duração da fonte | emolumento | resultado |
+|---|---|---|---|---|---|---|---|---|
+| SP | 1284 | 54 | PB261200026176 | 06:56:20 | 06:57:17 | 59,9 s | R$ 7,62 | nada consta |
+| ES | 1285 | 55 | PB261200026177 | 06:56:23 | 06:57:29 | 69,8 s | R$ 8,10 | nada consta |
+| RR | 1286 | 56 | PB261200026178 | 06:56:26 | 06:58:17 | 59,9 s | R$ 8,96 | nada consta |
+
+- ES e RR passaram pela trava com o protocolo de SP vivo na listagem: antes da correção, a 2ª UF em
+  diante caía em `DUPLICATA_NA_ORIGEM` (Caio, lotes 1262 a 1264; Marvin, pedidos 44 a 50).
+- RR esperou um worker da API livre (pedido criado 56 s depois do POST) e fechou em 111 s do POST,
+  dentro da espera de 180 s: o caminho de acompanhamento da fila (`na_fila`) não foi exercitado aqui.
+- Caixa do ONR: R$ 301,27 antes, R$ 24,68 de emolumento. Nenhuma falha, nenhum estorno.
+
+## 2026-12-07: certidão por orçamento (F2b), resposta do cartório e valor lidos, R$ 0
+
+Pedido de 03/12 (`P26120127133D` / item `S26120129658D`, propriedade por CNPJ da casa, 1º RI de Dourados/MS), lido em contêiner
+temporário com a sessão guardada só para leitura:
+
+- `CertidaoDigital/ComunicacaoCertidoes.aspx?IDSolicitacao=...`: 03/12 01:41 "Pedido realizado" e "Informar valor dos emolumentos"
+  ("o cartório irá informar as custas em até 24 horas"); 03/12 11:55 "Aguardando pagamento": "Você terá até 3 (três) dias [...] para
+  escolher a opção de pagamento. Se não pago até o 3º dia, o pedido será cancelado". `DetalhesSolicitacao.aspx` não mostra valor.
+- Valor: só depois de **um clique em "Gerar Pagamento"** (`Grid$_ctlN$bt_gerarPagamento` na `lstPedidos.aspx`), que abre o carrinho
+  `CertidaoDigital/lstSolicitacoes.aspx` com o item e o valor (**R$ 25,11**) e o botão `btnConcluir`. Segundo o manual público
+  (`Downloads/SAEC_CertidaoDigital.pdf`, p. 24 a 26), o pagamento só acontece depois: "Concluir", escolher a forma ("Saldo em crédito"
+  debita na hora) e "Concluir pedido". Parado antes do "Concluir": o pedido seguiu "Aguardando Pagamento" e o saldo do ONR, R$ 276,59.
+- Novo pedido de orçamento (OK do Felipe, 07/12 07h02 BRT): `P26120220977D` / `S26120236168D`, mesmo alvo, lote interno 1287, chave
+  `8ac94c26-42bc-4422-abc6-4be7700c205e`, pela rota `/onr/certidao-tipo/orcamento` com autorização de valor máximo R$ 0. O robô gravou
+  `PROTOCOLADO`; o `RpaClient` respondeu `FALHA` porque a rota não está em `ESTADOS_INTERMEDIARIOS` (sem uso pelo sistema ainda).
+  Saldo do ONR igual antes e depois: **R$ 0**.
+
+## 2026-12-07: pesquisa qualificada, listagem lida ao vivo, R$ 0
+
+Contêiner temporário da imagem do robô com a sessão guardada só para leitura (sem certificado, sem login, sem portão pago). Só GET e o
+botão "Filtrar". `CE/DefaultCE.aspx` cai em `CE/ListagemPesquisasCE.aspx` ("Listagem de pedidos Pesquisa Qualificada", `Grid` vazio,
+"0 Itens", ajuda com as cinco situações). Imagem `rpa-20261207-onr-j-amd64` (390 testes): `listarCE` sem protocolo e com `9999999`
+(inexistente), ~7 s cada, `SUCESSO` com lista vazia. Nenhum pedido, nenhum débito: **R$ 0**.
+
+## 2026-12-07: e-Protocolo pela API, prova do orçamento, achou o telefone que faltava, R$ 0
+
+Depois do deploy do PR #251, conta 1, token temporário com escopo único `consultas:protocolo-eletronico`, revogado ao fim.
+`POST /v1/anexos` com PDF de uma página "TESTE TECNICO - NAO PROTOCOLAR" (605 bytes): `200`, R$ 0. `POST /v1/orcamento/protocolo-eletronico`
+(1º RI de Florianópolis/SC, exame e cálculo, instrumento particular): `202`, R$ 0, pedido 191. Em ~2 min, `falhou`: "O ONR não aceitou os
+dados do título: O Campo DDD do Telefone é de preenchimento obrigatório. O Campo Telefone é de preenchimento obrigatório." A página 1 voltou
+sem criar rascunho (tela guardada em `rpa/ridigital/ep/`). O cadastro da conta tem telefone (`txtDDDTel`/`txtTelefone`, lido só para conferir),
+mas a página 1 não o puxa. PDF de teste apagado, saldo da conta 1 igual, nenhum lote: **R$ 0** (só o captcha da página 1).
+
+## 2026-12-07 e 08: e-Protocolo pela API, 3ª e 4ª provas do orçamento, R$ 0
+
+Mesmo roteiro das anteriores (conta 1, token de escopo único revogado ao fim, PDF "TESTE TECNICO - NAO PROTOCOLAR" apagado, 1º RI de
+Florianópolis/SC, exame e cálculo, instrumento particular).
+
+- **3ª (07/12, pedido 194, imagem onr-l):** página 1 passou com o telefone. No "Prosseguir" o ONR alertou "saldo insuficiente! É necessário
+  comprar mais R$ 47,28 de créditos" (créditos R$ 17,86) e voltou à listagem, sem rascunho. O e-Protocolo exige créditos que cubram a
+  prenotação ANTES da página 2.
+- **4ª (08/12, pedido 195, créditos R$ 317,86):** passou da página 1 e abriu a página 2 (`frm_cadastro_contrato_upload.aspx?idc=17090413`),
+  o que cria um rascunho no ONR, sem custo e fora da listagem. O robô parou ali com `LAYOUT_DESCONHECIDO` (formato do envio e dois botões
+  de avançar diferentes do suposto); tela guardada em `rpa/ridigital/ep/`. Nenhum título foi enviado, nada debitado, saldo da conta 1 igual.
+- **5ª (08/12, pedido 196, imagem onr-m):** o título de teste subiu ao rascunho do ONR (id numérico devolvido por `Uploadify.aspx`); o
+  clique de mouse no "Avançar" escondido falhou antes de sair da página 2. Nada enviado ao cartório, nada debitado.
+- **6ª (08/12, pedido 197, imagem onr-n):** título registrado no rascunho (grade com "1 item novo"); o robô esperava a confirmação e
+  encontrou a página 2 de novo, com um "Prosseguir" visível. Parou ali. Nada enviado ao cartório, nada debitado.
+- **7ª (08/12, pedido 198, imagem onr-o):** a lista de cartórios do ONR demorou e veio vazia; o robô respondeu "cartório não recebe
+  protocolo eletrônico" (errado: era lentidão). Nada enviado.
+- **8ª (08/12, pedido 199, imagem onr-o):** chegou à confirmação (`frm_contrato_taxa.aspx?cod=17090833`): "Emolumentos do Cartório
+  (prenotação) + ISS: R$ 65,14", ISS R$ 2,55, "Valor Total: R$ 65,14", inteiro teor marcado "Sim" por padrão, botão "Prosseguir".
+  O robô não reconheceu a tela (esperava "Concluir") e parou ANTES de qualquer clique pago. Nada debitado (créditos seguiram R$ 317,86).
+- **9ª (08/12, pedido 200, imagem onr-p):** **cotada** em ~52 s: prenotação + ISS R$ 65,14, taxa R$ 7,90, total R$ 73,04, `billable`
+  false, validade 1 h. Pedido NÃO feito (título de teste). Créditos do ONR seguiram R$ 317,86; saldo da conta 1 igual (R$ 264,34).
+
+## 2026-12-08: pesquisa qualificada pela API, prova do orçamento, R$ 0
+
+Depois do deploy do PR #279, conta 1, token de escopo único `consultas:pesquisa-qualificada`, revogado ao fim. `POST /v1/orcamento/pesquisa-qualificada`
+com o CNPJ da casa, São Paulo/SP, cartório `[1]`: `202`, pedido 201; em menos de 1 minuto `cotada`: emolumento R$ 7,62, taxa R$ 2,90 (plano da conta 1),
+total R$ 10,52, `billable` false. Pedido não feito. Créditos do ONR seguiram R$ 317,86; saldo da conta 1 igual: **R$ 0**.
+
+## 2026-12-08: CNIB, conferência de relatório com captcha pago, ~R$ 0,30 (2Captcha)
+
+Autorizado pelo Felipe. Navegador do `rpa-onr`, `indisponibilidade.onr.org.br/home/validar`, código inventado `ABCDE12345`. O clique na caixa
+do reCAPTCHA Enterprise abriu desafio de imagens; 15 grades enviadas ao 2Captcha (`GridTask`, 3x3 dinâmica e 4x4), respostas aplicadas, e o
+Google serviu desafio novo a cada "Confirmar", sem token. Nenhuma chamada à CNIB saiu (sem token o formulário nem envia). Custo só do solver.
+
+## 2026-12-13 — Pesquisa Prévia concluída no domingo
+
+Conferência em leitura do histórico de produção. A Prévia via API no ES, pedida no sábado,
+teve pagamento registrado no domingo às 15h00min42s BRT e resposta registrada às 15h01min27s.
+A origem registrou 75 cartórios consultados, zero ocorrências, zero indisponibilidades e
+nenhuma resposta pendente. O GET da API retornou HTTP 200 às 15h16min28s com o resultado final.
+A conferência teve custo R$ 0 e não abriu novo pedido.

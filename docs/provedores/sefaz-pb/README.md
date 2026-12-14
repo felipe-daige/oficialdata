@@ -1,11 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-12-08
 owner: OficialData
 tags: [provedor, origem, sefaz-pb, cnd-estadual, atf]
 ---
 
-# SEFAZ-PB — ATF próprio em manutenção
+# SEFAZ-PB: ATF próprio, gate aberto em 08/12/2026
+
+> **08/12/2026: gate ABERTO por ordem do Felipe** (tela e `cnd-estadual-pb`), com a InfoSimples
+> sem saldo desde 02/12. A trava dos dois CNPJs do piloto saiu das três camadas (fonte, provider e
+> robô); qualquer CNPJ numérico segue para o atendente `rpa:3019`. O parser só aceita negativa do
+> PRÓPRIO alvo: positiva, contribuinte cadastrado na UF ou formulário novo viram `retry`, sem
+> veredito e com estorno. Os outros desfechos e a capacidade sustentada seguem sem medição.
+> Implantação depois do merge: release nova, restart só da unit da UF, `.env` e `config:cache`.
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 

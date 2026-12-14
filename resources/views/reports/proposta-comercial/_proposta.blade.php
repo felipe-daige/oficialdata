@@ -19,12 +19,12 @@
     <div class="port-box"><h3>Contabilidade</h3><p>Importe SPED e XML, organize documentos fiscais, consulte cadastros e regularidade e use os painéis para analisar clientes e participantes.</p></div>
     <h2 class="port-h">Você escolhe como acessar</h2>
     <p class="port-p"><b>Plataforma web:</b> operação pela tela, com saldo em reais, consultas avulsas e benefícios de assinatura.</p>
-    <p class="port-p"><b>API:</b> integração com o seu sistema, com o mesmo saldo e a mesma cota da assinatura. Uma consulta ordinária pela API gasta a cota como na tela; fora dela, é cobrada no saldo. A Parte 2 deste documento traz todas as consultas por API.</p>
+    <p class="port-p"><b>API:</b> integração com o seu sistema, com o mesmo saldo e a mesma cota da assinatura. Uma consulta da cota pela API gasta a cota como na tela; fora dela, é cobrada no saldo. A Parte 2 deste documento traz todas as consultas por API.</p>
 
     <div class="port-page"></div>
     <div class="port-kicker">ASSINATURAS</div>
     <h1 class="port-title" id="juridicos">Planos jurídicos.</h1>
-    <p class="port-lead">Uma cota para consultas e certidões ordinárias. Mais capacidade conforme sua operação cresce.</p>
+    <p class="port-lead">Uma cota de consultas por dia, com certidões. Mais capacidade conforme sua operação cresce.</p>
     @include('reports.proposta-comercial._cards', ['familia' => 'juridico'])
 
     <div class="port-page"></div>
@@ -32,7 +32,7 @@
     <h1 class="port-title" id="empresarial">Empresarial.</h1>
     <p class="port-lead">Capacidade para uma operação maior, com equipe e arquivos ilimitados.</p>
     @include('reports.proposta-comercial._cards', ['familia' => 'empresarial'])
-    <div class="port-box"><h3>Consultas e acompanhamento</h3><p>Uma cota de {{ $empresarial['consultas'] }} consultas ordinárias por mês, compartilhada entre consultas e certidões. Acompanhamento de {{ $empresarial['oabs'] }} OABs e {{ $empresarial['partes'] }} combinações de partes por semana, nos destinos elegíveis.</p></div>
+    <div class="port-box"><h3>Consultas e acompanhamento</h3><p>Uma cota de {{ $empresarial['consultas'] }} consultas por mês, compartilhada entre consultas e certidões. Acompanhamento de {{ $empresarial['oabs'] }} OABs e {{ $empresarial['partes'] }} combinações de partes por semana, nos destinos elegíveis.</p></div>
     <div class="port-box"><h3>Equipe, arquivos e relatórios</h3><p>Usuários e armazenamento ilimitados. Inclui {{ $empresarial['essencial'] }} relatório Essencial e {{ $empresarial['completo'] }} Completo por ciclo; demais relatórios elegíveis com {{ $empresarial['desconto_relatorios'] }}% de desconto, respeitados os pisos.</p></div>
 
     <div class="port-page"></div>
@@ -40,21 +40,21 @@
     <h1 class="port-title" id="comparativo">Compare os limites.</h1>
     <p class="port-lead">Dos primeiros passos à operação empresarial, com as condições de cada plano.</p>
     <table class="table port-table"><thead><tr>
-        <th style="width:25%;">Plano / mês</th><th style="width:15%;">Ordinárias</th><th style="width:11%;">OABs</th><th style="width:14%;">Partes¹</th><th style="width:19%;">Relatórios²</th><th style="width:16%;">Desconto³</th>
+        <th style="width:25%;">Plano / mês</th><th style="width:15%;">Consultas/dia</th><th style="width:11%;">OABs</th><th style="width:14%;">Partes¹</th><th style="width:19%;">Relatórios²</th><th style="width:16%;">Desconto³</th>
     </tr></thead><tbody>
         @foreach($juridicos as $p)
             <tr><td><span class="semi">{{ $p['nome'] }}</span><br><span class="port-money">{{ $reais($p['mensal']) }}</span></td>
-                <td>{{ $p['caps']['consultas_inclusas_mes'] ?? '-' }}</td>
+                <td>{{ \App\Support\Planos\EscadaPlanos::diaria((array) $p['caps']) ? $p['caps']['consultas_inclusas_dia'] : ($p['caps']['consultas_inclusas_mes'] ?? '-') }}</td>
                 <td>{{ $p['caps']['oabs_monitoradas'] ?? '-' }}@if($p['codigo'] === 'free')<br><span class="port-note">alertas</span>@endif</td>
                 <td>{{ $p['caps']['partes_inclusas'] ?? '-' }}</td>
                 <td>{{ ($p['caps']['relatorios_essencial_inclusos_mes'] ?? 0) > 0 ? $p['caps']['relatorios_essencial_inclusos_mes'].' Essencial' : '-' }}</td>
                 <td>{{ isset($p['caps']['desconto_relatorios_pct']) ? $p['caps']['desconto_relatorios_pct'].'%' : 'Tabela' }}</td></tr>
         @endforeach
         <tr><td><span class="semi">Empresarial</span><br><span class="port-money">{{ $reais($topo['mensalidade']) }}</span><br><span class="port-note">Sob consulta</span></td>
-            <td>{{ $topo['consultas'] }}</td><td>{{ $topo['oabs'] }}</td><td>{{ $topo['partes'] }}</td><td>{{ $topo['essencial'] }} Essencial<br>{{ $topo['completo'] }} Completo</td><td>Condição própria⁴</td></tr>
+            <td>{{ $topo['consultas'] }}<br><span class="port-note">por mês</span></td><td>{{ $topo['oabs'] }}</td><td>{{ $topo['partes'] }}</td><td>{{ $topo['essencial'] }} Essencial<br>{{ $topo['completo'] }} Completo</td><td>Condição própria⁴</td></tr>
     </tbody></table>
     <p class="port-note">¹ Combinação = cliente × tribunal × grau; verificação semanal, apenas nos destinos elegíveis.<br>² Por ciclo, uma UF e sem adicionais. Não cobre emolumentos nem extras.<br>³ Extras elegíveis, excedentes e relatórios adicionais, respeitados os pisos e regras da fonte.<br>⁴ Empresarial: extras a custo + {{ $reais(($topo['extraordinarias_margem_centavos'] ?? 10) / 100) }} + impostos; demais relatórios com {{ $topo['desconto_relatorios'] }}% de desconto.</p>
-    <div class="port-box port-gold"><h3>Uma fonte × um alvo = uma consulta</h3><p>Três fontes ordinárias para um comprador e as mesmas três para o vendedor usam seis unidades. Fontes públicas gratuitas permanecem gratuitas. Pedidos de cartório são extraordinários e não consomem a cota do plano: pagam o emolumento mais a taxa do plano, que com assinatura cai para {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }} (pesquisa prévia, visualização e inteiro teor).</p></div>
+    <div class="port-box port-gold"><h3>Uma fonte × um alvo = uma consulta</h3><p>Três fontes da cota para um comprador e as mesmas três para o vendedor usam seis unidades da cota do dia. Fontes públicas gratuitas permanecem gratuitas. Pedidos de cartório não consomem a cota de consultas: pagam o emolumento mais a taxa do plano, {{ \App\Support\Consultas\PrecoOnr::textoTaxasNaCota() }} (pesquisa prévia, visualização e inteiro teor); no Escritório e no Comercial, alguns atos por dia saem sem taxa.</p></div>
 
     <div class="port-page"></div>
     <div class="port-kicker">INVESTIGAÇÃO</div>
@@ -68,7 +68,7 @@
     <p class="port-lead">Localização, crédito e equipe em um comparativo direto.</p>
     <table class="table port-table"><thead><tr><th style="width:25%;">Plano</th><th style="width:18%;">Mensal</th><th style="width:23%;">Localizações</th><th style="width:16%;">Crédito / mês</th><th style="width:18%;">Desconto</th></tr></thead><tbody>
         @foreach($investigativos as $p)
-            <tr><td class="semi">{{ $p['nome'] }}</td><td class="port-money">{{ $reais($p['mensal']) }}</td><td>{{ ($p['caps']['localizacao_ilimitada'] ?? false) ? 'Ilimitadas¹' : ($p['caps']['localizacao_inclusas_mes'] ?? 0).'/mês' }}</td><td>{{ $p['caps']['credito_inclusas_mes'] ?? 0 }}</td><td>{{ $p['caps']['desconto_relatorios_pct'] ?? 0 }}%</td></tr>
+            <tr><td class="semi">{{ $p['nome'] }}</td><td class="port-money">{{ $reais($p['mensal']) }}</td><td>{{ ($p['caps']['localizacao_ilimitada'] ?? false) ? 'Ilimitadas¹' : (($p['caps']['localizacao_inclusas_dia'] ?? null) ? $p['caps']['localizacao_inclusas_dia'].'/dia' : ($p['caps']['localizacao_inclusas_mes'] ?? 0).'/mês') }}</td><td>{{ $p['caps']['credito_inclusas_mes'] ?? 0 }}</td><td>{{ $p['caps']['desconto_relatorios_pct'] ?? 0 }}%</td></tr>
         @endforeach
     </tbody></table>
     <p class="port-note">¹ Uso justo de {{ collect($investigativos)->firstWhere('codigo', 'investigacao_ilimitado')['caps']['localizacao_teto_dia'] ?? '-' }} localizações por dia, compartilhadas pela conta; a janela renova à meia-noite de São Paulo.</p>
@@ -78,7 +78,7 @@
         @foreach($investigativos as $p)<p style="margin-bottom:5px;"><b>{{ $p['nome'] }}:</b> {{ $p['assentos'] }} {{ (string) $p['assentos'] === '1' ? 'usuário' : 'usuários' }}, {{ $reais($p['anual']) }} por ano.</p>@endforeach
     </div>
     <p class="port-p">O percentual de cada plano vale para extras elegíveis e relatórios adicionais, com os pisos e repasses aplicáveis. As consultas de crédito incluídas são uma cota de consultas; não representam saldo em reais.</p>
-    <p class="port-note">Base do Gratuito: sem cota jurídica de ordinárias e sem saldo mensal incluído. A pesquisa e o uso dos dados devem respeitar a finalidade declarada.</p>
+    <p class="port-note">Base do Gratuito: sem cota de consultas e sem saldo mensal incluído. A pesquisa e o uso dos dados devem respeitar a finalidade declarada.</p>
 
     <div class="port-page"></div>
     <div class="port-kicker">ENTREGAS E EQUIPE</div>
@@ -101,25 +101,36 @@
     @if($comBrasilSalomao)
         <div class="port-page"></div>
         <div class="port-kicker">CONDIÇÕES RESERVADAS · BRASIL SALOMÃO</div>
-        <h1 class="port-title" id="parceria">Uma parceria.<br>Duas opções exclusivas.</h1>
-        <p class="port-lead">Condições apresentadas ao Brasil Salomão, reunidas para comparação. A escolha e a ativação seguem o acordo da conta.</p>
+        <h1 class="port-title" id="parceria">Uma parceria.<br>O Comercial por menos.</h1>
+        <p class="port-lead">O Plano Parceiro é o Comercial, com as mesmas cotas e condições, por {{ $reais($parceiro['mensalidade']) }}/mês. A ativação segue o acordo da conta.</p>
         @include('reports.proposta-comercial._cards', ['familia' => 'parceria'])
         <div class="port-page"></div>
         <div class="port-kicker">BRASIL SALOMÃO</div>
         <h1 class="port-title">Condições em detalhe.</h1>
-        <p class="port-lead">Duas propostas para o escritório, com benefícios e limites lado a lado.</p>
-        <table class="table port-table"><thead><tr><th style="width:40%;">Benefício</th><th style="width:30%;">Escritório Especial</th><th style="width:30%;">Plano Parceiro</th></tr></thead><tbody>
-            <tr><td>Mensalidade</td><td class="port-money">{{ $reais($especial['mensalidade']) }}</td><td class="port-money">{{ $reais($parceiro['mensalidade']) }}</td></tr>
-            <tr><td>Ordinárias / mês</td><td>{{ $especial['consultas'] }}</td><td>{{ $parceiro['consultas'] }}</td></tr>
-            <tr><td>OABs</td><td>{{ $especial['oabs'] }}</td><td>{{ $parceiro['oabs'] }}</td></tr>
-            <tr><td>Partes, semanal</td><td>{{ $especial['partes'] }} combinações</td><td>{{ $parceiro['partes'] }} combinações</td></tr>
-            <tr><td>Relatórios / mês</td><td>À parte</td><td>{{ $parceiro['essencial'] }} Essencial + {{ $parceiro['completo'] }} Completo</td></tr>
-            <tr><td>Extras e excedentes</td><td>{{ $especial['desconto_extras'] }}% de desconto</td><td>Custo + {{ $reais($parceiro['extraordinarias_margem_centavos'] / 100) }} + impostos</td></tr>
-            <tr><td>Relatórios adicionais</td><td>{{ $especial['desconto_relatorios'] }}% de desconto</td><td>{{ $parceiro['desconto_relatorios'] }}% de desconto</td></tr>
-            <tr><td>Usuários</td><td>Ilimitados</td><td>Ilimitados</td></tr>
-            <tr><td>Cálculos judiciais e tributários</td><td>Ilimitados</td><td>Ilimitados</td></tr>
-            <tr><td>Emolumentos</td><td>Repasse a preço de custo</td><td>Repasse a preço de custo</td></tr>
+        <p class="port-lead">O Comercial da vitrine e o Plano Parceiro, lado a lado.</p>
+        @php
+            $relatoriosParceria = $parceiro['essencial'] > 0 || $parceiro['completo'] > 0
+                ? trim(($parceiro['essencial'] > 0 ? $parceiro['essencial'].' Essencial' : '').($parceiro['essencial'] > 0 && $parceiro['completo'] > 0 ? ' + ' : '').($parceiro['completo'] > 0 ? $parceiro['completo'].' Completo' : ''))
+                : 'À parte';
+            $linhasParceria = [
+                'Consultas por dia, certidões incluídas' => $parceiro['consultas_dia'],
+                'Atos de cartório por dia sem taxa' => $parceiro['cartorio_dia'] > 0 ? $parceiro['cartorio_dia'] : '-',
+                'Além da cota' => $parceiro['alem_da_cota'],
+                'OABs' => $parceiro['oabs'],
+                'Partes, semanal' => $parceiro['partes'].' combinações',
+                'Relatórios / mês' => $relatoriosParceria,
+                'Relatórios adicionais' => $parceiro['desconto_relatorios'].'% de desconto',
+                'Usuários' => $parceiro['usuarios'],
+                'Cálculos judiciais e tributários' => 'Ilimitados',
+                'Emolumentos' => 'Repasse a preço de custo',
+            ];
+        @endphp
+        <table class="table port-table"><thead><tr><th style="width:40%;">Benefício</th><th style="width:30%;">Comercial</th><th style="width:30%;">Plano Parceiro</th></tr></thead><tbody>
+            <tr><td>Mensalidade</td><td class="port-money">{{ $reais($comercial['mensal']) }}</td><td class="port-money">{{ $reais($parceiro['mensalidade']) }}</td></tr>
+            @foreach($linhasParceria as $beneficio => $valor)
+                <tr><td>{{ $beneficio }}</td><td>{{ $valor }}</td><td>{{ $valor }}</td></tr>
+            @endforeach
         </tbody></table>
-        <div class="port-box port-gold"><h3>O Empresarial, em uma condição de parceria</h3><p>O Parceiro reúne as mesmas cotas do Empresarial de {{ $reais($empresarial['mensalidade']) }}/mês, por {{ $reais($parceiro['mensalidade']) }}/mês. Diferença de {{ $reais($empresarial['mensalidade'] - $parceiro['mensalidade']) }} por mês.</p></div>
-        <p class="port-note">Escritório Especial: alternativa comercial apresentada, sem contratação automática. Descontos respeitam os pisos; relatórios incluídos cobrem uma UF, sem adicionais. API e condições por fonte dependem da liberação e do acordo vigente. Esta edição não altera assinatura, prazo ou cobrança.</p>
+        <div class="port-box port-gold"><h3>{{ $parceiro['desconto_parceria'] }}% de desconto de parceria</h3><p>O Comercial custa {{ $reais($comercial['mensal']) }}/mês na vitrine. Na parceria, {{ $reais($parceiro['mensalidade']) }}/mês: {{ $reais($economiaParceria['mensal']) }} a menos por mês e {{ $reais($economiaParceria['doze_meses']) }} em 12 mensalidades.</p></div>
+        <p class="port-note">A cota renova à meia-noite de São Paulo e não acumula de um dia para o outro. Descontos respeitam os pisos; relatórios incluídos cobrem uma UF, sem adicionais. API e condições por fonte dependem da liberação e do acordo vigente. Esta edição não altera assinatura, prazo ou cobrança.</p>
     @endif

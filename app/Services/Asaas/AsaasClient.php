@@ -110,7 +110,13 @@ class AsaasClient
         // 🔴 O da Ficha fica de fora: lá qualquer visitante digita o CPF de outra pessoa com o próprio
         // e-mail, e o Asaas lista o mais novo primeiro. Sem o filtro, a fatura da conta da OficialData
         // iria para o e-mail do visitante.
-        return collect($r['data'] ?? [])->first(fn (array $c) => ! str_starts_with((string) ($c['externalReference'] ?? ''), PrefixoReferencia::FICHA));
+        // O tomador de nota fiscal (`nfse:`) também fica de fora: é cadastro do admin, sem aviso
+        // automático, com o nome digitado na nota. Cobrança de cliente nunca pode cair nele.
+        return collect($r['data'] ?? [])->first(function (array $c) {
+            $referencia = (string) ($c['externalReference'] ?? '');
+
+            return ! str_starts_with($referencia, PrefixoReferencia::FICHA) && ! str_starts_with($referencia, PrefixoReferencia::NFSE);
+        });
     }
 
     /**
@@ -251,5 +257,47 @@ class AsaasClient
         return ($id === null
             ? $this->http()->post('/v3/webhooks', $dados)
             : $this->http()->put('/v3/webhooks/'.rawurlencode($id), $dados))->throw()->json();
+    }
+
+    // ── Notas fiscais (NFS-e) ─────────────────────────────────────────────────────────────────
+    // Emitidas sob pedido pelo console: docs/produtos/admin/notas-fiscais.md. A configuração fiscal
+    // da conta (`/v3/fiscalInfo`, Portal Nacional) foi feita uma vez, em 08/12/2026.
+
+    /**
+     * @param  array<string, mixed>  $filtro  `externalReference`, `status`, `limit`, `offset`
+     * @return array<string, mixed> corpo paginado (`data`, `hasMore`, `totalCount`)
+     */
+    public function notas(array $filtro = []): array
+    {
+        return $this->http()->get('/v3/invoices', $filtro)->throw()->json();
+    }
+
+    /**
+     * Agenda a nota. Agendar não é emitir: quem emite na hora é {@see autorizarNota()}.
+     *
+     * @param  array<string, mixed>  $dados
+     * @return array<string, mixed>
+     */
+    public function criarNota(array $dados): array
+    {
+        return $this->http()->post('/v3/invoices', $dados)->throw()->json();
+    }
+
+    /** @return array<string, mixed> */
+    public function autorizarNota(string $id): array
+    {
+        return $this->http()->post('/v3/invoices/'.rawurlencode($id).'/authorize')->throw()->json();
+    }
+
+    /** @return array<string, mixed> */
+    public function cancelarNota(string $id): array
+    {
+        return $this->http()->post('/v3/invoices/'.rawurlencode($id).'/cancel')->throw()->json();
+    }
+
+    /** @return array<string, mixed> */
+    public function cliente(string $id): array
+    {
+        return $this->http()->get('/v3/customers/'.rawurlencode($id))->throw()->json();
     }
 }

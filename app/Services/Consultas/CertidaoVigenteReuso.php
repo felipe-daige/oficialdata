@@ -150,7 +150,43 @@ class CertidaoVigenteReuso
             $chaves = array_values(array_filter((array) ($familia['chaves'] ?? []), 'is_string'));
 
             if (in_array($chave, $chaves, true)) {
+                if (($territorial = $this->territorial($chaves)) !== null) {
+                    Log::warning('reuso de certidão recusado: fonte muda por território', [
+                        'fonte' => $territorial,
+                    ]);
+
+                    return null;
+                }
+
                 return ['chaves' => $chaves, 'margem_dias' => (int) ($familia['margem_dias'] ?? 30)];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * 🔴 A busca do reuso é usuário + documento + tipo. Só serve para documento NACIONAL: uma chave
+     * que cobre vários territórios (CND estadual unificada, UF por parâmetro; municipal por cidade)
+     * devolveria a certidão de outro estado ou cidade. Foi o defeito da trava da pesquisa prévia
+     * (07/12/2026, caso Caio): a 1ª UF barrava as outras porque a chave não tinha a UF.
+     *
+     * @param  array<int, string>  $chaves
+     * @return string|null a primeira chave que não pode entrar no reuso
+     */
+    private function territorial(array $chaves): ?string
+    {
+        $territoriais = ['uf', 'municipio', 'cidade', 'comarca', 'cartorio', 'matricula'];
+
+        foreach ($chaves as $chave) {
+            $requisitos = (array) config('advocacia.requisitos_alvo.'.$chave, []);
+
+            // Sem esfera mapeada é chave de EXECUÇÃO (ex.: `cnd_federal_direta`, o robô da CND
+            // Federal): quem diz a abrangência é o produto, que está na mesma família.
+            $esfera = \App\Support\EsferaFonte::de($chave);
+
+            if (($esfera !== null && $esfera !== 'federal') || array_intersect($requisitos, $territoriais) !== []) {
+                return $chave;
             }
         }
 

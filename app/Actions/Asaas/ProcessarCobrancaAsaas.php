@@ -11,6 +11,7 @@ use App\Notifications\AssinaturaPagamentoFalhouNotification;
 use App\Notifications\AssinaturaRenovadaNotification;
 use App\Services\Asaas\AsaasClient;
 use App\Services\Asaas\ReferenciaAssinatura;
+use App\Services\Ficha\AssinaturaFicha;
 use App\Services\Pagamentos\CarteiraCartoes;
 use App\Services\Subscription\ConcederSaldoService;
 use App\Support\Consultas\AcordoComercial;
@@ -99,6 +100,10 @@ class ProcessarCobrancaAsaas
                     'creditos' => 0, // o saldo incluso é do scheduler / da ativação, não da cobrança
                     'idempotency_key' => 'asaas-'.$cobrancaId,
                 ]);
+            }
+            if ($status === MercadoPagoPayment::STATUS_APPROVED && $statusAnterior !== MercadoPagoPayment::STATUS_APPROVED
+                && $pagamento->credited_at === null && AssinaturaFicha::ehPlanoFicha($sub->plan)) {
+                $pagamento->credited_at = now();
             }
             $pagamento->fill([
                 'status' => $status,

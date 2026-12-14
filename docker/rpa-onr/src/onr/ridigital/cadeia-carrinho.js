@@ -4,6 +4,7 @@ import { CODIGO, FalhaRpa } from '../../erros.js';
 import { matriculaCertidao } from './certidao-ato.js';
 import { EVIDENCIA_CADEIA } from './cadeia-pedido.js';
 import { layout, normal, texto } from './certidao-formulario.js';
+import { filtrarPorNumero } from './listagem.js';
 import { caiuNoLogin, urlDaPagina } from './paginas.js';
 import { redigir } from './redigir.js';
 
@@ -79,10 +80,30 @@ const abrirListagem = async (page) => {
   return page.content();
 };
 
+/** O que o campo "Protocolo P:" (`txtNumero`) da listagem traz: o portal guarda o último filtro na sessão. */
+export function filtroDaListagem(html) {
+  const campo = String(html ?? '').match(/<input\b[^>]*\bname="txtNumero"[^>]*>/i)?.[0] ?? '';
+  return (campo.match(/\bvalue="([^"]*)"/i)?.[1] ?? '').trim().toUpperCase();
+}
+
+/**
+ * A listagem com o pedido, filtrada pelo protocolo. A página padrão não serve: ela reabre com o último
+ * filtro da sessão (o do inteiro teor, que filtra pelo próprio protocolo) e é paginada. Foi o pedido 181
+ * (Limeira, 08 a 10/12/2026): 126 leituras com "0 linhas" e o orçamento do cartório sem ser lido.
+ * Filtro que não pegou é falha de layout, nunca "pedido sumiu".
+ */
+const abrirListagemDoPedido = async (page, protocolo) => {
+  await abrirListagem(page);
+  await filtrarPorNumero(page, protocolo, { inicio: Date.now(), orcamento: 60000 });
+  const html = await page.content();
+  if (filtroDaListagem(html) !== protocolo) throw layout('o filtro por protocolo não pegou na listagem');
+  return html;
+};
+
 /** Da listagem ao carrinho do pedido, com a evidência redigida em disco. Só clica em Gerar Pagamento. */
 export async function abrirCarrinho(page, { protocolo, matricula }) {
   if (!/^P\d{11}D$/.test(protocolo ?? '')) throw layout('protocolo inválido');
-  const lista = await abrirListagem(page);
+  const lista = await abrirListagemDoPedido(page, protocolo);
   const linha = linhaDoPedido(lista, protocolo);
   const creditos = creditosDaListagem(lista);
   if (linha.estado !== 'ORCADO') return { estado: linha.estado, status: linha.status };

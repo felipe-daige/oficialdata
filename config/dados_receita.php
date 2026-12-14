@@ -220,6 +220,12 @@ return [
         'busca_cpf_por_nome',
         'registradores_matricula',
         'registradores_certidao',
+        // 07/12/2026 (Felipe): AVCB pelo endereço DIGITADO do imóvel. Mesmo caso das duas acima: o
+        // assunto é o imóvel, o card cadastral descrevia a empresa do usuário (lote 1310). Não lê
+        // campo do cadastro (lê `imovel_*`), então não está em `fontes` nem em `tambem_leem`.
+        'avcb_imovel',
+        // Situação fiscal do imóvel (07/12/2026): endereçada pela inscrição, o assunto é o imóvel.
+        'situacao_fiscal_imovel',
     ],
 
 ];

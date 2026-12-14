@@ -64,12 +64,12 @@
                 <h2>Seu plano tem 1 usuário, você</h2>
                 <p>@if ($planosComEquipe->isNotEmpty())Para pôr a equipe: {{ $planosComEquipe->map(fn ($p) => $p['nome'].' com '.$p['assentos'].' usuários')->join(', ', ' ou ') }}.@endif</p>
             </div>
-            <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/planos') }}">Ver os planos</a>
+            <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/app/planos') }}">Ver os planos</a>
         </div>
     @elseif ($livres <= 0)
         <div class="a-vagas">
             <div><h2>Os {{ $equipe['assentos'] }} usuários do plano estão em uso</h2><p>{{ $equipe['usados'] }} de {{ $equipe['assentos'] }} usuários, contando os convites. Para chamar mais gente, remova alguém ou troque de plano.</p></div>
-            <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/planos') }}">Ver os planos</a>
+            <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/app/planos') }}">Ver os planos</a>
         </div>
     @else
         <div class="a-vagas a-vagas--convite">
@@ -78,7 +78,7 @@
                 <p><strong>{{ $equipe['usados'] }} de {{ $equipe['assentos'] }} usuários</strong> do plano em uso. A pessoa recebe um link, cria a senha e entra. O convite vale por {{ \App\Services\Ficha\EquipeFicha::DIAS_CONVITE }} dias e ocupa um usuário até ser aceito ou cancelado.</p>
                 <form class="a-convidar" method="POST" action="{{ MarcaFicha::url('/app/equipe/convidar') }}">
                     @csrf
-                    <label class="a-campo">E-mail de quem vai entrar<input type="email" name="email" value="{{ old('email') }}" autocomplete="off" required></label>
+                    <label class="a-campo">E-mail de quem vai entrar<input type="email" name="email" data-mascara="email" value="{{ old('email') }}" autocomplete="off" required></label>
                     <button class="a-btn" type="submit">Enviar convite</button>
                 </form>
                 @error('email')<p class="a-erro" role="alert">{{ $message }}</p>@enderror

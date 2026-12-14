@@ -44,10 +44,37 @@ O select de município é preenchido por `ListarMunicipiosHandler.ashx`, que dev
 - 🔴 **Logradouro só por nome EXATO.** "ALFREDO PUJOL" também traz "RUA DOUTOR ALFREDO PUJOL
   FILHO", e um logradouro inexistente ainda devolve vizinhos parecidos. Chutar a linha mais próxima
   entregaria o AVCB de outro imóvel. Sem nome exato, o desfecho é `erro_participante` (estorna),
-  nunca nada consta. A comparação ignora acento, caixa e o tipo, inclusive abreviado ("AV", "R.").
+  nunca nada consta. A comparação ignora acento e caixa.
+- 🔴 **O tipo da via conta (07/12/2026).** Medido em Itapecerica da Serra: a base tem "RUA AVENIDA
+  QUINZE DE NOVEMBRO" e "RUA QUINZE DE NOVEMBRO", e "Avenida Quinze de Novembro, 100" trazia a CLCB da
+  RUA (outro imóvel) porque o tipo era descartado. Com tipo digitado, só via do mesmo tipo (abreviação
+  vale: "AV", "R.") ou via cujo nome começa pelo tipo digitado ("RUA AVENIDA ..."). Sem tipo e com Rua e
+  Avenida de mesmo nome: `fatal` com estorno listando as opções, sem captcha.
+- **Sugestões.** Sem via aceita, a mensagem traz até 3 nomes da mesma cidade com semelhança de 60% ou
+  mais (`similar_text`), da própria lista da origem, sem chamada a mais. Medido em Guarujá: "Miguel
+  Estéfno" sugere "AVENIDA MIGUEL ESTÉFANO" (97%); "Marjory da Silva Prado" sugere "AVENIDA MARJORI
+  PRADO" (74%).
 - **O bairro não muda nada:** o mesmo código em dois bairros devolve o mesmo detalhe.
 - Mais de um código para o mesmo nome: tenta até `max_candidatos` (cada detalhe é um GET grátis).
   Só "nenhum registro" em todos afirma o nada consta.
+- 🔴 **Licença guardada por FAIXA (07/12/2026, caso real de cliente).** O Via Fácil registra a
+  fachada por um número e o resto no complemento: "AVENIDA DOUTOR LINO DE MORAES LEME, 1082,
+  complemento 1090" (AVCB 769422). A busca exata por 1084, 1086, 1088 ou 1090 responde "Nenhum
+  registro", e o cliente que tinha AVCB recebia "não consta". O detalhe com **número vazio** lista
+  todas as licenças da via (GET grátis, sem captcha; 24 na Lino de Moraes Leme, 51 na Av. Santa
+  Catarina). Quando o número exato não tem registro, o provider lê essa lista e aceita a licença cujo
+  complemento ABRANGE o número (`complementoAbrange`): número solto é a outra ponta da fachada, só do
+  mesmo lado da via e até 50 números; "85 ao 91" é faixa escrita; lista ("698/700/702") e "e 1192"
+  valem só aqueles números; CEP, outra rua, bairro e texto não abrangem nada. O bloco diz em que
+  número a licença está ("registrada no nº 1082 (complemento: 1090), que abrange o nº 1086").
+- **Sem licença no número, a mensagem cita até 3 licenças do mesmo lado a até 100 números**
+  ("nos nº 1132 (CLCB Vigente), 1094 (AVCB Vigente) e 1082 (AVCB Vigente)") e sugere consultar
+  pelo número ou pela rua da licença, porque imóvel de esquina costuma estar registrado pela outra
+  rua. Segue `nao_encontrado` (cobrado: a consulta foi feita). Falha ao ler a lista não muda o nada
+  consta do número.
+- 🔴 **A consulta pública lista licenças VIGENTES** (medido 07/12/2026: 75 de 75 nas duas vias, nenhuma
+  vencida). Por isso o nada consta diz "nenhuma licença vigente", nunca "nenhuma licença emitida": um
+  AVCB vencido não aparece, e o cliente que tem o documento leria a frase antiga como erro nosso.
 
 ## Desfechos medidos (2026-10-01)
 
@@ -69,13 +96,12 @@ Mesma origem e mesmo provider (`bombeiros_sp`), outra ENTRADA: o endereço do im
 (`imovel_logradouro`, `imovel_numero`, `imovel_cidade`), para PF e PJ, em vez da sede lida da
 consulta cadastral. Cidade fora de SP é recusada antes de chamar (`foraDeCobertura`, sem cobrar).
 Classe `AvcbImovelFonte` (estende `PmSpLicencaBombeirosFonte`), API `avcb-imovel-sp`
-(`EspecificacaoAvcbImovel`). Nasceu fechada: abre depois da prova real com os endereços da tabela
-acima (RUA ALFREDO PUJOL, 930 vigente; RUA QUE NAO EXISTE XYZ). Testes:
+(`EspecificacaoAvcbImovel`). Aberta em 07/12/2026 depois da prova real (RUA ALFREDO PUJOL, 930
+vigente; RUA QUE NAO EXISTE XYZ com estorno); ver [smokes](smokes.md). Testes:
 `tests/Unit/Advocacia/AvcbImovelFonteTest.php`, `tests/Feature/Consultas/AvcbImovelCamposTest.php`,
 `tests/Feature/Api/EspecificacaoAvcbImovelTest.php`.
 
 ## Código e testes
 
-`App\Services\Consultas\Providers\BombeirosSpProvider` · `tests/Unit/Advocacia/BombeirosSpProviderTest.php`
-(14 testes). As fixtures reais estão em `tests/Fixtures/BombeirosSp/`. O `TwoCaptcha::resolverImagem`
+`App\Services\Consultas\Providers\BombeirosSpProvider` · `tests/Unit/Advocacia/BombeirosSpProviderTest.php`. As fixtures reais estão em `tests/Fixtures/BombeirosSp/`. O `TwoCaptcha::resolverImagem`
 ganhou `min`/`max` (→ `minLength`/`maxLength`).

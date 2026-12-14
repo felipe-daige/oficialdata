@@ -1265,7 +1265,7 @@
             links.push('<span class="inline-flex items-center gap-1"><svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>' + profileLink('participante', alerta.participante_id, pNome) + '</span>');
         }
         var notaId = (alerta.detalhes && alerta.detalhes.nota_id) || alerta.nota_id || null;
-        if (notaId) {
+        if (getNotaUrl(notaId)) {
             links.push('<span class="inline-flex items-center gap-1"><svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><a href="' + getNotaUrl(notaId) + '" data-link class="text-gray-600 hover:text-gray-900 hover:underline">Abrir nota</a></span>');
         }
         if (links.length > 0) {
@@ -1332,7 +1332,7 @@
     }
 
     function getNotaUrl(notaId) {
-        if (!notaId) return null;
+        if (!notaId || !@json((bool) ($actorUser ?? auth()->user())?->is_admin)) return null;
         return '/app/notas/efd/' + notaId;
     }
 

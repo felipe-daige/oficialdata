@@ -32,7 +32,6 @@ it('mantém todo tipo emitido dentro do catálogo', function () {
 
     foreach ([
         app_path('Services/AlertaCentralService.php'),
-        app_path('Services/NotasFiscaisAlertService.php'),
         app_path('Services/SaldoBaixoNotifier.php'),
         app_path('Support/Monitoramento/AlertaCentralNotifier.php'),
         app_path('Services/Monitoramento/NotificadorMovimentacoes.php'),

@@ -62,12 +62,6 @@ class IdentidadeClienteParticipanteService
                     );
             })
             ->whereRaw(Documento::sqlChave('p.documento')." <> ''")
-            ->whereNotExists(fn ($q) => $q->select(DB::raw('1'))
-                ->from('efd_notas')->whereColumn('efd_notas.participante_id', 'p.id'))
-            ->whereNotExists(fn ($q) => $q->select(DB::raw('1'))
-                ->from('xml_notas')->whereColumn('xml_notas.emit_participante_id', 'p.id'))
-            ->whereNotExists(fn ($q) => $q->select(DB::raw('1'))
-                ->from('xml_notas')->whereColumn('xml_notas.dest_participante_id', 'p.id'))
             ->count();
     }
 

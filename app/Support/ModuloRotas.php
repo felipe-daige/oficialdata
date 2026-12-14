@@ -29,18 +29,17 @@ class ModuloRotas
         'tarefas' => ['app.tarefas', 'app.mensagens'],
         'painel' => ['dashboard', 'app.dashboard', 'app.alertas'],
         'clientes' => ['app.cliente', 'app.clientes', 'app.participante', 'app.participantes'],
-        'documentos' => ['app.importacao', 'app.notas', 'app.clearance', 'app.arquivos'],
+        'documentos' => ['app.arquivos'],
         // `app.bens` (Busca de Bens) entra em `consultas`: é leitura do que a consulta paga já
         // trouxe, e sem o mapeamento a rota nasceria SEM módulo — ou seja, aberta a qualquer
         // membro, inclusive o que teve `consultas` revogado.
-        'consultas' => ['app.consulta', 'app.consultas', 'app.monitoramento', 'app.risk', 'app.bens', 'app.investigacao', 'app.relatorios'],
+        'consultas' => ['app.consulta', 'app.consultas', 'app.monitoramento', 'app.bens', 'app.investigacao', 'app.relatorios'],
         // Vertical advocacia (seção DIREITO). Ficava sem módulo: um membro sem consultas
         // abria processo, prazo e cálculo à vontade porque nenhum prefixo casava.
         'processos' => [
             'app.processos', 'app.prazos', 'app.vigilancia', 'app.calculos',
             'app.atualizacao-judicial', 'app.custo-processo',
         ],
-        'relatorios' => ['app.bi', 'app.resumo-fiscal', 'app.catalogo'],
     ];
 
     /** @var array<string, list<string>> */
@@ -48,14 +47,12 @@ class ModuloRotas
         'tarefas' => ['/app/tarefas', '/app/mensagens'],
         'painel' => ['/app/dashboard', '/app/alertas'],
         'clientes' => ['/app/cliente', '/app/clientes', '/app/participante', '/app/participantes'],
-        'documentos' => ['/app/importacao', '/app/notas', '/app/clearance', '/app/arquivos'],
-        // /app/score-risco responde por app.risk.* — o caminho não denuncia o nome da rota.
-        'consultas' => ['/consultas', '/app/consulta', '/app/consultas', '/app/monitoramento', '/app/score-risco', '/app/bens', '/app/investigacao', '/app/relatorios'],
+        'documentos' => ['/app/arquivos'],
+        'consultas' => ['/consultas', '/app/consulta', '/app/consultas', '/app/monitoramento', '/app/bens', '/app/investigacao', '/app/relatorios'],
         'processos' => [
             '/app/processos', '/app/prazos', '/app/vigilancia', '/app/calculos',
             '/app/atualizacao-judicial', '/app/custo-processo',
         ],
-        'relatorios' => ['/app/bi', '/app/resumo-fiscal', '/app/catalogo'],
     ];
 
     /** Módulo exigido por um nome de rota, ou null se a rota não é gateada por módulo. */

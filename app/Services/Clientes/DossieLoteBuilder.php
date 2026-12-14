@@ -5,7 +5,6 @@ namespace App\Services\Clientes;
 use App\Models\Cliente;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
-use App\Services\BiService;
 use App\Services\Participantes\DossieParticipanteBuilder;
 
 /**
@@ -28,7 +27,6 @@ final class DossieLoteBuilder
     public function __construct(
         private DossieClienteBuilder $dossieCliente,
         private DossieParticipanteBuilder $dossieParticipante,
-        private BiService $bi,
     ) {}
 
     /**
@@ -86,26 +84,21 @@ final class DossieLoteBuilder
     }
 
     /**
-     * Participantes do cliente que rendem dossiê: com movimentação EFD (ordenados
-     * por volume desc, critério do BI) e/ou com consulta de certidões bem-sucedida
-     * (anexados ao fim, em ordem alfabética). Sem conteúdo algum → fora do PDF.
+     * Participantes do cliente que rendem dossiê: os que têm consulta bem-sucedida, em ordem
+     * alfabética. Sem conteúdo algum → fora do PDF. (A ordem por volume de notas saiu com a
+     * área fiscal em 10/12/2026.)
      *
      * @return \Illuminate\Support\Collection<int, Participante>
      */
     private function participantesComConteudo(int $userId, int $clienteId): \Illuminate\Support\Collection
     {
-        $porVolume = $this->bi->participantesPorVolume($userId, $clienteId);
-        $idsVolume = $porVolume->pluck('id')->all();
-
-        $soComConsulta = Participante::where('user_id', $userId)
+        return Participante::where('user_id', $userId)
             ->where('cliente_id', $clienteId)
-            ->whereNotIn('id', $idsVolume)
             ->whereIn('id', ConsultaResultado::select('participante_id')
                 ->whereNotNull('participante_id')
                 ->where('status', ConsultaResultado::STATUS_SUCESSO))
             ->orderByRaw("COALESCE(razao_social, nome_fantasia, documento, '') asc")
-            ->get();
-
-        return $porVolume->concat($soComConsulta)->values();
+            ->get()
+            ->values();
     }
 }

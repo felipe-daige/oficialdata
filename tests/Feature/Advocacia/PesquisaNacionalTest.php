@@ -118,7 +118,8 @@ it('recusa sem cobrar nem abrir pedido', function (Closure $ajuste) {
 
         return $d;
     }],
-    'caixa do ONR não cobre' => [function ($u, $d) {
+    'caixa do ONR não cobre, com a espera desligada' => [function ($u, $d) {
+        config(['rpa.onr.espera_caixa_horas' => 0]);
         $caixa = Mockery::mock(CaixaOnr::class);
         $caixa->shouldReceive('motivoSemCaixa')->andReturn(CaixaOnr::MENSAGEM);
         app()->instance(CaixaOnr::class, $caixa);
@@ -126,6 +127,18 @@ it('recusa sem cobrar nem abrir pedido', function (Closure $ajuste) {
         return $d;
     }],
 ]);
+
+// Falta de crédito NOSSO no ONR (Felipe, 11/12/2026): cada estado vira uma pesquisa prévia, que espera o
+// crédito até 24 h (EsperaCaixaOnr). A nacional não recusa mais na confirmação.
+it('sem crédito nosso no ONR a nacional é confirmada e os estados esperam na fila das prévias', function () {
+    $caixa = Mockery::mock(CaixaOnr::class);
+    $caixa->shouldReceive('motivoSemCaixa')->andReturn(CaixaOnr::MENSAGEM);
+    app()->instance(CaixaOnr::class, $caixa);
+    $u = pnDono();
+
+    $p = app(N::class)->confirmar($u, pnDados($u));
+    expect($p->exists)->toBeTrue()->and(pnDebitos($u))->toBeLessThan(0);
+});
 
 it('conferência devolve só o estado sem pagamento provado, uma vez, e fecha quando todos terminam', function () {
     $u = pnDono();
@@ -191,4 +204,14 @@ it('tela: lista o preço por estado e o pedido com o andamento de cada um', func
     $this->actingAs($u)->get('/app/consultas/pesquisa-nacional')->assertOk()
         ->assertSee('Pesquisa prévia nacional')->assertSee('Rio de Janeiro')->assertDontSee('Maranhão')
         ->assertSee('#'.$p->id)->assertSee(route('app.consulta.lote.show', $p->correlacao['lotes']['RJ']), false);
+});
+
+// Desconto por volume no mês (07/12/2026): a taxa do pedido é UM ato no contador, por mais estados que tenha.
+it('volume: o pedido nacional ocupa uma posição só', function () {
+    $u = pnDono();
+    $p = app(N::class)->confirmar($u, pnDados($u));
+
+    expect(\App\Models\FranquiaConsumoRegistro::where('eixo', \App\Support\Consultas\EixoFranquia::VOLUME_CARTORIO)
+        ->where('alvo_chave', 'pedido:'.$p->id)->count())->toBe(1)
+        ->and($p->fresh()->correlacao['volume_registro_id'] ?? null)->toBeInt();
 });

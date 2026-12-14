@@ -332,6 +332,29 @@ preço e a saída não é PDF com validador. Código: `PesquisaQualificada` (est
   `RPA_ONR_CE_PERMITIR=true` no nó só para ele); depois medir `ListagemPesquisasCE` e construir a leitura das
   respostas por cartório; a API e o card da vitrine (hoje "Em breve") vêm na abertura (F4).
 
+### Acompanhamento depois do envio (07/12/2026)
+
+Medido a R$ 0 com a sessão própria e nenhuma pesquisa paga nossa: `CE/DefaultCE.aspx` cai na "Listagem de pedidos Pesquisa
+Qualificada" (`CE/ListagemPesquisasCE.aspx`), tabela `Grid` com Visualizar Resposta, Protocolo, Data, CPF/CNPJ, Nome, Status, Valor
+Total e Documentos Fiscais; filtro pelo número em `txtNumero` + `btnFiltrar2`. Situações (ajuda da própria tela): Não enviado,
+Processando, Sem ocorrências, Com respostas (parte dos cartórios respondeu) e Disponível (todos responderam). Pelo manual público
+(`Downloads/SAEC_PesquisaQualificada.pdf`), os cartórios têm até 5 dias úteis e a resposta de cada um abre em "Visualizar Resposta".
+
+Robô `ce-listagem.js` (`listarCE`, `POST /onr/ce/listagem`, imagem `rpa-20261207-onr-j-amd64`, provado ao vivo com protocolo
+inexistente). Sistema: `onr:conferir-qualificadas` lê a situação 1 h depois do envio e a cada 3 h
+(`PesquisaQualificada::ACOMPANHAR_A_CADA_HORAS`); `atualizarStatus` grava a situação, troca o rótulo da tela e avisa a equipe a cada
+mudança; "Disponível" e "Sem ocorrências" encerram. Ler a resposta de cada cartório segue com a equipe até o primeiro pedido real
+mostrar a tela de "Visualizar Resposta".
+
+### API pública (08/12/2026)
+
+Aberta junto com a tela (`consultas.registradores.qualificada.habilitado` e não `somente_admin`): `POST /v1/orcamento/pesquisa-qualificada`
+(`cpf_cnpj`, `imovel_uf`, `imovel_municipio`, `cartorios`), `POST /v1/consultas/pesquisa-qualificada` (`pedido` + `versao`) e
+`GET /v1/consultas/pesquisa-qualificada/{pedido}`. A cotação nasce `correlacao.canal = api`, com preço do canal API e o canal no
+`qualif_escopo` (a cotação da tela não volta ao orçamento da API); o lote do pedido é `api`. Status: `cotando`, `cotada`, `vencida`,
+`enviando`, `aguardando` (situação da listagem) e `respondida` (`disponivel` ou `sem_ocorrencias`). A resposta de cada cartório
+continua com a equipe, como na tela.
+
 ### O maquinário que já existe para copiar (não reinventar)
 
 | Peça | Onde | O que resolve |

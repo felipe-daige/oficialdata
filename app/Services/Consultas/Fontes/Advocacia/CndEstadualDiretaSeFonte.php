@@ -3,8 +3,12 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\FonteNaoIdempotente;
+use App\Services\Consultas\Providers\SefazSeCertidaoProvider;
 
-/** SE em manutenção: somente o alvo próprio medido, sem abertura pública. */
+/**
+ * CND estadual de SE pelo robô próprio (login A1 da casa), para CNPJ e CPF. Aberta em 09/12/2026;
+ * até então só o CNPJ da casa (piloto). docs/provedores/sefaz-se/README.md
+ */
 class CndEstadualDiretaSeFonte extends CndEstadualDiretaPortalFonteBase implements FonteNaoIdempotente
 {
     public const UF = 'SE';
@@ -21,11 +25,6 @@ class CndEstadualDiretaSeFonte extends CndEstadualDiretaPortalFonteBase implemen
         return 'sefaz-se/certidao-debitos';
     }
 
-    public function aceitaPessoa(): array
-    {
-        return ['PJ'];
-    }
-
     public function pronta(): bool
     {
         return parent::pronta() && filled(config('rpa.sefaz_se.base_url'));
@@ -33,12 +32,12 @@ class CndEstadualDiretaSeFonte extends CndEstadualDiretaPortalFonteBase implemen
 
     public function aplicavelPara(array $alvo): bool
     {
-        return parent::aplicavelPara($alvo) && $this->documento($alvo) === '63112970000107';
+        return parent::aplicavelPara($alvo) && SefazSeCertidaoProvider::documentoAceito($this->documento($alvo));
     }
 
     public function motivoSemReteste(): string
     {
-        return 'SE exige conferir a intenção anterior; não repetimos emissão nem usamos revenda.';
+        return 'SE não emitiu; repetimos pelo robô próprio, sem revenda.';
     }
 
     public function normalizar(array $raw, string $status = 'sucesso'): array

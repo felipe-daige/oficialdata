@@ -1,3 +1,4 @@
+<x-abas-pagina familia="processos" atual="monitorados" :cabecalho="false" class="px-4 pt-4 sm:px-6" />
 @php
     /**
      * Painel do monitoramento processual.

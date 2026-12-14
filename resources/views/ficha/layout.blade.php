@@ -6,8 +6,8 @@
      *
      * 🔴 Nada de `asset()` aqui: o `.env` de produção tem ASSET_URL=https://oficialdata.com.br, e
      * todo `asset()` apontaria para o domínio da OficialData. A fonte, pedida de outro domínio, cai
-     * no bloqueio de CORS do navegador. Por isso CSS e fonte saem de `MarcaFicha::url()`, e o tema
-     * é um script próprio em vez do `partials.theme-head` (que carrega `asset('js/theme.js')`).
+     * no bloqueio de CORS do navegador. Os assets, inclusive o script compartilhado de tema,
+     * saem do domínio da Ficha via MarcaFicha::url().
      */
     use App\Support\Ficha\MarcaFicha;
     use App\Support\Marca;
@@ -17,16 +17,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="color-scheme" content="light dark">
-    <script>
-        (function () {
-            var root = document.documentElement, tema = null;
-            try { tema = window.localStorage.getItem('oficialdata-theme'); } catch (_) {}
-            if (tema !== 'light' && tema !== 'dark') tema = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            root.dataset.theme = tema;
-            root.style.colorScheme = tema;
-        })();
-    </script>
+    @include('partials.theme-head', ['themeScriptUrl' => MarcaFicha::url('js/theme.js')])
     <title>{{ $titulo }}</title>
     <meta name="description" content="{{ $descricao }}">
     {{-- Ícone embutido: /favicon.ico é arquivo estático da OficialData, servido em qualquer host. É o símbolo do logo
@@ -43,19 +34,37 @@
     <meta property="og:image" content="{{ MarcaFicha::url('images/ficha/compartilhar.png') }}?v={{ filemtime(public_path('images/ficha/compartilhar.png')) }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="{{ MarcaFicha::NOME }}: {{ MarcaFicha::LEMA }}">
+    <meta property="og:image:alt" content="{{ MarcaFicha::NOME }}: {{ MarcaFicha::CHAMADA }}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="preload" href="{{ MarcaFicha::url('css/fonts/Manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ MarcaFicha::url('css/fonts/Manrope-latin.woff2') }}?v=1" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha.css') }}?v={{ filemtime(public_path('css/ficha.css')) }}">
-    @if (($area ?? null) || ($estiloArea ?? false))
+    @if (($area ?? null) || ($adminAba ?? null) || ($estiloArea ?? false))
         <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha-area.css') }}?v={{ filemtime(public_path('css/ficha-area.css')) }}">
     @endif
+    @unless (request()->is('app', 'app/*', 'pedidos/*', 'senha/*', 'entrar/*', 'convite/*'))
+        <script src="{{ MarcaFicha::url('js/ficha-origem.js') }}?v={{ filemtime(public_path('js/ficha-origem.js')) }}"
+                data-chaves="{{ json_encode(\App\Support\Cadastro\OrigemUtm::CHAVES) }}" defer></script>
+    @endunless
+    @isset($adminAba)
+        <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha-admin.css') }}?v={{ filemtime(public_path('css/ficha-admin.css')) }}">
+        <script src="{{ MarcaFicha::url('js/ficha-admin.js') }}?v={{ filemtime(public_path('js/ficha-admin.js')) }}" defer></script>
+    @endisset
+    @unless ($painel ?? false)
+        @include('ficha.partials.pre-busca')
+    @endunless
 </head>
 <body class="fi">
     <a class="fi-pular" href="#conteudo">Pular para o conteúdo</a>
     @if ($painel ?? false)
         <main id="conteudo">@yield('conteudo')</main>
+    @elseif ($adminAba ?? null)
+    <div class="a a-app a-admin">
+        @include('ficha.admin.menu')
+        <main class="a-main" id="conteudo">
+            <div class="a-tela">@yield('conteudo')</div>
+        </main>
+    </div>
     @elseif ($area ?? null)
     {{-- Área logada: menu lateral escuro no computador, barra embaixo no celular. `$area` é a aba atual. --}}
     <div class="a a-app">
@@ -63,6 +72,7 @@
         <main class="a-main" id="conteudo">
             <div class="a-tela">@yield('conteudo')</div>
         </main>
+        @include('ficha.partials.esqueletos')
     </div>
     @else
     {{-- Telas de conta (entrar, criar conta, senha) ocupam a janela toda, sem topo nem rodapé. --}}
@@ -74,19 +84,28 @@
                 <small class="fi-marca__assina">{{ MarcaFicha::ASSINATURA }}</small>
             </a>
             <nav class="fi-nav" aria-label="Principal">@include('ficha.partials.menu')</nav>
+            @php $fiLogado = config('app.ficha_compra') && app(\App\Services\Ficha\LoginFicha::class)->podeEntrar(auth()->user()); @endphp
+            {{-- Tema sempre ao lado do Entrar, no celular também (Felipe, 10/12/2026). "Criar conta" fica no topo
+                 no computador e, no celular, abre o menu (no topo não cabe junto com o tema e o Entrar). --}}
             <div class="fi-topo__acoes">
                 @include('ficha.partials.tema')
                 @if (config('app.ficha_compra'))
-                    @if (app(\App\Services\Ficha\LoginFicha::class)->podeEntrar(auth()->user()))
+                    @if ($fiLogado)
                         <a class="fi-botao fi-botao--contorno" href="{{ MarcaFicha::url('/app/relatorios') }}">Minha conta</a>
                     @else
                         <a class="fi-botao fi-botao--contorno" href="{{ MarcaFicha::url('/entrar') }}">Entrar</a>
+                        <a class="fi-botao fi-botao--topo fi-topo__criar" href="{{ MarcaFicha::url('/criar-conta') }}">Criar conta</a>
                     @endif
                 @endif
                 {{-- Menu do celular sem JavaScript. --}}
                 <details class="fi-menu">
                     <summary aria-label="Menu">@include('ficha.partials.icone', ['nome' => 'menu'])</summary>
-                    <nav aria-label="Menu">@include('ficha.partials.menu')@include('ficha.partials.tema')</nav>
+                    <nav aria-label="Menu">
+                        @if (config('app.ficha_compra') && ! $fiLogado)
+                            <a class="fi-menu__criar" href="{{ MarcaFicha::url('/criar-conta') }}">Criar conta grátis</a>
+                        @endif
+                        @include('ficha.partials.menu')
+                    </nav>
                 </details>
             </div>
         </div>
@@ -127,31 +146,14 @@
     </script>
     @endunless
     @endif
-    <script>
-        // Botão de tema. A escolha fica no mesmo localStorage que o script do topo da página lê.
-        document.querySelectorAll('[data-tema]').forEach(function (b) {
-            var raiz = document.documentElement;
-            var rotular = function () { b.title = b.lastElementChild.textContent = raiz.dataset.theme === 'dark' ? 'Usar o tema claro' : 'Usar o tema escuro'; };
-            b.hidden = false;
-            rotular();
-            b.addEventListener('tema', rotular);
-            b.addEventListener('click', function () {
-                var trocar = function () {
-                    var novo = raiz.dataset.theme === 'dark' ? 'light' : 'dark';
-                    raiz.dataset.theme = novo;
-                    raiz.style.colorScheme = novo;
-                    try { window.localStorage.setItem('oficialdata-theme', novo); } catch (_) {}
-                    document.querySelectorAll('[data-tema]').forEach(function (o) { o.dispatchEvent(new Event('tema')); });
-                };
-                // A página inteira esmaece de um tema para o outro. Sem suporte ou com movimento reduzido, troca na hora.
-                if (document.startViewTransition && ! window.matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(trocar).ready.catch(function () {}); // clique rápido cancela a anterior
-                else trocar();
-            });
-        });
-    </script>
-    @if (in_array($area ?? null, ['pedidos', 'documentos'], true))
+    @if (in_array($area ?? null, ['relatorios', 'documentos'], true))
         <script src="{{ MarcaFicha::url('js/ficha-fundo-painel.js') }}?v={{ filemtime(public_path('js/ficha-fundo-painel.js')) }}" defer></script>
     @endif
+    @if (($area ?? null) && ! ($painel ?? false))
+        <script src="{{ MarcaFicha::url('js/ficha-esqueleto.js') }}?v={{ filemtime(public_path('js/ficha-esqueleto.js')) }}" defer></script>
+    @endif
+    <script src="{{ MarcaFicha::url('js/mascaras-formulario.js') }}?v={{ filemtime(public_path('js/mascaras-formulario.js')) }}" defer></script>
+    <script src="{{ MarcaFicha::url('js/ficha-mascaras.js') }}?v={{ filemtime(public_path('js/ficha-mascaras.js')) }}" defer></script>
     @stack('scripts')
 </body>
 </html>

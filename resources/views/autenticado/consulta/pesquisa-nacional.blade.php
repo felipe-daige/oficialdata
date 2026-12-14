@@ -19,7 +19,7 @@
      data-taxa="{{ $precos['taxa'] }}">
     <a href="{{ route('app.consulta.nova') }}" data-link>Voltar ao catálogo</a>
     <h1>Pesquisa prévia nacional</h1>
-    <p>Procura imóveis em nome de um CPF ou CNPJ nos cartórios de vários estados de uma vez. Cada estado é pesquisado à parte, e o valor de um estado que não puder ser pesquisado volta ao seu saldo.</p>
+    <p>Procura imóveis em nome de um CPF ou CNPJ nos cartórios de vários estados de uma vez. Cada estado pode concluir em um momento diferente. {{ \App\Support\RegistroImoveisApresentacao::PRAZO_PREVIA }} O valor de um estado que não puder ser pesquisado volta ao seu saldo.</p>
     <p class="tjgo-muted">Você paga a nossa taxa uma vez ({{ $brl($precos['taxa']) }}) e o valor de cartório de cada estado escolhido. O total aparece antes de confirmar.</p>
     @if(session('status'))<div class="tjgo-box" role="status">{{ session('status') }}</div>@endif
 
