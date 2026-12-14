@@ -75,7 +75,7 @@ class MotorInterno implements MotorRelatorios
     {
         $relatorio = ($pedido->dados['tipo'] ?? null) === 'bens'
             ? $this->bens->abrir($pedido->user, $pedido->autor ?? $pedido->user, FormatoBens::de($pedido->dados))
-            : $this->imovel->abrir($pedido->user, $pedido->autor ?? $pedido->user, $pedido->dados);
+            : $this->imovel->abrir($pedido->user, $pedido->autor ?? $pedido->user, array_diff_key($pedido->dados, ['origem' => true]));
         if (! $relatorio->wasRecentlyCreated) {
             throw new RuntimeException(PedidoFichaService::JA_ABERTO);
         }

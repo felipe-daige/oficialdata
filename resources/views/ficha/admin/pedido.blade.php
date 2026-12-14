@@ -2,10 +2,17 @@
 
 @php
     use App\Services\Ficha\AdminPedidosFicha;
+    use App\Support\Cadastro\OrigemUtm;
     use App\Support\Documento;
     use App\Support\Ficha\AreaFicha;
     $dono = $pedido->user;
     $autor = $pedido->autor;
+    $origem = (array) data_get($pedido->dados, 'origem');
+    if (array_intersect_key($origem, array_flip(OrigemUtm::CHAVES)) === []) {
+        $origem = (array) $dono?->origem_utm;
+    }
+    $campanha = collect(['utm_source', 'utm_medium', 'utm_campaign'])
+        ->map(fn ($chave) => $origem[$chave] ?? null)->filter(fn ($valor) => is_string($valor) && trim($valor) !== '')->implode(' / ');
     $documentoCliente = Documento::formatar($dono?->cnpj ?: $dono?->cpf);
     $imovel = data_get($pedido->dados, 'imovel') ?? data_get($pedido->dados, 'fiador.imovel') ?? data_get($pedido->dados, 'certidao') ?? data_get($pedido->dados, 'iptu') ?? data_get($pedido->dados, 'eprotocolo');
     $matricula = data_get($imovel, 'matricula') ?? data_get($imovel, 'campos.matricula');
@@ -38,6 +45,9 @@
             <p>{{ $dono?->email ?? 'Conta indisponível' }}@if ($documentoCliente) · {{ $documentoCliente }}@endif</p>
             @if ($autor && ! $autor->is($dono))
                 <p class="a-fina">Pedido por {{ $autor->email }}</p>
+            @endif
+            @if ($campanha !== '')
+                <p class="a-fina">Origem {{ AdminPedidosFicha::mascarar($campanha) }}</p>
             @endif
         </div>
         <dl>

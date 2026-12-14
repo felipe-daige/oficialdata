@@ -10,6 +10,7 @@ use App\Support\Ficha\CoberturaFicha;
 use App\Support\Ficha\DocumentosFicha;
 use App\Support\Ficha\DocumentosFichaPagina;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\OrigemFicha;
 use App\Support\Ficha\PaginaFicha;
 use App\Support\Ficha\PrecosVitrine;
 use App\Support\Ficha\ProdutosFicha;
@@ -36,7 +37,9 @@ class SiteFichaController extends Controller
                 && is_string($uf) && array_key_exists($uf, self::UFS);
 
             // Com o estado escolhido, vai direto ao pedido; sem ele (ou com a venda desligada), à página.
-            return redirect()->to(MarcaFicha::url('/produtos/'.$ficha.($pedir ? '/pedir?uf='.$uf : '')));
+            $consulta = OrigemFicha::consulta(($pedir ? ['uf' => $uf] : []) + OrigemFicha::parametros($request->query()));
+
+            return redirect()->to(MarcaFicha::url('/produtos/'.$ficha.($pedir ? '/pedir' : '').$consulta));
         }
 
         return view('ficha.inicio', [

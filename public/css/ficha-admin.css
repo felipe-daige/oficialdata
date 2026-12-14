@@ -344,17 +344,27 @@
         cursor: pointer;
     }
     .a-admin-mais summary:is(:hover, :focus-visible),
-    .a-admin-mais[open] summary {
+    .a-admin-mais[open] summary,
+    .a-admin-mais summary.a-admin-mais-atual {
         background: var(--faixa);
     }
-    .a-admin-mais > a {
+    .a-admin-mais-links {
         position: absolute;
         right: 0;
         bottom: calc(100% + 8px);
-        padding: 10px;
+        display: grid;
+        gap: 4px;
+        padding: 6px;
         border: 1px solid var(--pauta);
+        border-radius: 10px;
         background: var(--folha);
         white-space: nowrap;
+    }
+    .a-admin-mais-links a {
+        display: flex;
+        justify-content: flex-start;
+        min-height: 44px;
+        padding-inline: 10px;
     }
     .a-admin .a-admin-indicadores {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -609,5 +619,63 @@
     .a-clientes-auditoria li {
         grid-template-columns: minmax(0, 1fr);
         gap: 4px;
+    }
+}
+
+.a-origem-periodo,
+.a-origem-filtro {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+.a-origem-periodo {
+    align-items: end;
+}
+.a-origem-periodo .a-campo {
+    width: auto;
+    min-width: 138px;
+}
+.a-origem-periodo button {
+    min-height: 52px;
+}
+.a-origem-filtro {
+    align-items: center;
+}
+.a-origem-filtro label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: 14px;
+    cursor: pointer;
+}
+.a-origem-filtro input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--acao);
+}
+.a-origem-filtro .a-btn {
+    min-height: 44px;
+}
+.a-origem-tabela th {
+    min-width: 105px;
+}
+.a-origem-criterio {
+    margin-top: 10px;
+}
+.a-origem-email {
+    display: grid;
+    justify-items: start;
+}
+.a-origem-email button {
+    min-height: 44px;
+    text-align: start;
+}
+@media (max-width: 1090px) {
+    .a-origem-desistiram tr th {
+        grid-row: 1;
+    }
+    .a-origem-desistiram tr td:nth-child(2) {
+        grid-column: 1 / -1;
     }
 }

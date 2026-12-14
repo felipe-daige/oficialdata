@@ -17,6 +17,7 @@
                 <p class="fi-tela__apoio">Grátis e sem cartão.</p>
                 @include('ficha.partials.google')
                 <form class="fi-form" method="POST" action="{{ MarcaFicha::url('/criar-conta') }}">
+                    @include('ficha.partials.origem-campo')
                     @csrf
                     <label>Nome ou razão social<input name="nome" value="{{ old('nome') }}" autocomplete="name" required></label>
                     @error('nome')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror

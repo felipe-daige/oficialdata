@@ -38,6 +38,7 @@
         <div class="a a--site"><div class="a-tela">
     @endif
     <form class="a-nova" id="ficha-form" data-cotar="{{ MarcaFicha::url('/produtos/'.$slug.'/cotar') }}" data-pagar="{{ MarcaFicha::url('/produtos/'.$slug.'/pagar') }}" data-recibo="{{ json_encode($recibo) }}" novalidate>
+        @include('ficha.partials.origem-campo')
         <div>
             @unless ($conta)
                 <header class="a-cab"><div><h1>Nova ficha</h1><p>O preço exato aparece antes de você pagar.</p></div></header>

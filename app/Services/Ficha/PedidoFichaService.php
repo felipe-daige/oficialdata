@@ -105,7 +105,7 @@ class PedidoFichaService
     }
 
     /** @throws RuntimeException mensagem pronta para a tela */
-    public function criar(array $dados, ?string $ip, ?string $userAgent, string $produto = 'posso-comprar', ?User $conta = null): FichaPedido
+    public function criar(array $dados, ?string $ip, ?string $userAgent, string $produto = 'posso-comprar', ?User $conta = null, ?array $origem = null): FichaPedido
     {
         if (FichaPedido::where('created_at', '>', now()->subDay())->count() >= (int) config('app.ficha_teto_pedidos_dia', 50)) {
             throw new RuntimeException('Muitos pedidos hoje. Tente de novo amanhã ou fale com a gente pelo e-mail do rodapé.');
@@ -131,10 +131,10 @@ class PedidoFichaService
         }
 
         // O pedido é da CONTA (o dono paga e toda a equipe vê); `autor` é quem pediu e recebe os e-mails.
-        $autor = $conta ?? $this->compradores->garantir($dados['comprador'], $ip, $userAgent);
+        $autor = $conta ?? $this->compradores->garantir($dados['comprador'], $ip, $userAgent, $origem);
         $user = $autor->accountOwner();
 
-        $pedido = DB::transaction(function () use ($user, $autor, $dados, $pedidoR2, $preco, $produto, $conta) {
+        $pedido = DB::transaction(function () use ($user, $autor, $dados, $pedidoR2, $preco, $produto, $conta, $origem) {
             // Duplo clique: serializa por comprador e devolve o pedido que já existe (o Pix, ou o
             // pago com crédito e saldo).
             User::whereKey($user->id)->lockForUpdate()->first();
@@ -142,17 +142,19 @@ class PedidoFichaService
                 ->where(fn ($q) => $q->where('status', FichaPedido::AGUARDANDO_PAGAMENTO)
                     ->orWhere(fn ($q) => $q->where('status', FichaPedido::EM_PRODUCAO)->whereNull('pagamento_id')))
                 ->where('created_at', '>', now()->subMinutes(30))->latest('id')->get()
-                // `motor` (andamento pela API) e `feitos` (lista marcada) não são do pedido feito.
-                ->first(fn (FichaPedido $p) => array_diff_key((array) $p->dados, ['motor' => 1, 'feitos' => 1]) == $pedidoR2 && $p->valor === $preco['total']);
+                // Andamento, lista marcada e atribuição não mudam a identidade da compra.
+                ->first(fn (FichaPedido $p) => array_diff_key((array) $p->dados, ['motor' => 1, 'feitos' => 1, 'origem' => 1]) == $pedidoR2 && $p->valor === $preco['total']);
             if ($aberto !== null) {
                 return $aberto;
             }
+
+            $dadosPedido = $pedidoR2 + ($origem === null ? [] : ['origem' => $origem]);
 
             // Logado: crédito e saldo primeiro. O que cobrem tudo abre já, sem Pix.
             $pix = $conta === null ? $preco['total'] : $this->pix($user, $preco);
             if ($pix <= 0) {
                 $pedido = FichaPedido::create(['token' => Str::random(40), 'produto' => $produto, 'user_id' => $user->id,
-                    'autor_user_id' => $autor->id, 'dados' => $pedidoR2, 'valor' => $preco['total'], 'emolumento' => $preco['emolumento']]);
+                    'autor_user_id' => $autor->id, 'dados' => $dadosPedido, 'valor' => $preco['total'], 'emolumento' => $preco['emolumento']]);
                 $this->abrirPeloSaldo($pedido);
 
                 return $pedido->refresh();
@@ -169,7 +171,7 @@ class PedidoFichaService
                 'produto' => $produto,
                 'user_id' => $user->id,
                 'autor_user_id' => $autor->id,
-                'dados' => $pedidoR2,
+                'dados' => $dadosPedido,
                 'valor' => $preco['total'],
                 'emolumento' => $preco['emolumento'],
                 'pagamento_id' => $pagamento->id,
@@ -204,7 +206,7 @@ class PedidoFichaService
      *
      * @throws RuntimeException mensagem pronta para a tela
      */
-    public function pedirOrcamento(array $dados, ?string $ip, ?string $userAgent, ?User $conta = null): FichaPedido
+    public function pedirOrcamento(array $dados, ?string $ip, ?string $userAgent, ?User $conta = null, ?array $origem = null): FichaPedido
     {
         $produto = DocumentosFicha::PREFIXO.'quem-foi-dono';
         if (FichaPedido::where('created_at', '>', now()->subDay())->count() >= (int) config('app.ficha_teto_pedidos_dia', 50)) {
@@ -214,18 +216,19 @@ class PedidoFichaService
         if (! $this->motor->vende($pedido, ['liberado' => true])) {
             throw new RuntimeException('Este documento ainda não está à venda.');
         }
-        $autor = $conta ?? $this->compradores->garantir($dados['comprador'], $ip, $userAgent);
+        $autor = $conta ?? $this->compradores->garantir($dados['comprador'], $ip, $userAgent, $origem);
         $user = $autor->accountOwner();
 
-        $p = DB::transaction(function () use ($user, $autor, $pedido, $produto) {
+        $p = DB::transaction(function () use ($user, $autor, $pedido, $produto, $origem) {
             User::whereKey($user->id)->lockForUpdate()->first();
             // Duplo clique: o mesmo pedido de orçamento, ainda esperando o cartório.
             $aberto = FichaPedido::where('user_id', $user->id)->where('status', FichaPedido::AGUARDANDO_ORCAMENTO)
                 ->where('created_at', '>', now()->subMinutes(30))->latest('id')->get()
-                ->first(fn (FichaPedido $x) => array_diff_key((array) $x->dados, ['motor' => 1]) == $pedido);
+                ->first(fn (FichaPedido $x) => array_diff_key((array) $x->dados, ['motor' => 1, 'origem' => 1]) == $pedido);
 
             return $aberto ?? FichaPedido::create(['token' => Str::random(40), 'produto' => $produto, 'user_id' => $user->id,
-                'autor_user_id' => $autor->id, 'status' => FichaPedido::AGUARDANDO_ORCAMENTO, 'dados' => $pedido, 'valor' => 0, 'emolumento' => 0]);
+                'autor_user_id' => $autor->id, 'status' => FichaPedido::AGUARDANDO_ORCAMENTO, 'dados' => $pedido + ($origem === null ? [] : ['origem' => $origem]),
+                'valor' => 0, 'emolumento' => 0]);
         });
         if (! $p->wasRecentlyCreated) {
             return $p;
