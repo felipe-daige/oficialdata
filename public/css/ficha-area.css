@@ -857,6 +857,8 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .a .a-cab .a-busca.esq { width: 100%; }
 .esq-pagina .a-item__texto, .esq-pagina .a-item__lado { gap: 6px; }
 .esq-pagina .a-item .esq-ico, .esq-pagina .a-hist .esq-ico { width: 40px; height: 40px; }
+.esq-pagina .a-hist .a-item__texto { gap: 12px; }
+.esq-pagina .a-hist__selo { height: 24px; }
 .esq-pagina .a-item__lado .esq-selo { width: 84px; }
 .esq-ficha header > .esq-pilha, .a-saldo-cartao > .esq-pilha { flex: 1; }
 .a .esq-ficha .a-ficha__aba { width: 140px; min-height: 26px; }
@@ -892,10 +894,15 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 @media (max-width: 999px) {
     .esq-pagina .a-doc-detalhe { display: none; }
 }
+/* .esq liga display:block; devolve o que a página de verdade esconde, senão a linha cresce. */
+@media (max-width: 1120px) {
+    .esq-pagina .a-hist__data { display: none; }
+}
 @media (max-width: 760px) {
     .a .esq-cab-docs { border: 0; padding: 0; }
     .a .esq-cab-docs .esq-selo { min-height: 44px; }
     .esq-pagina .a-voltar.esq { display: block; width: 110px; }
+    .esq-pagina .a-hist__seta { display: none; }
     .esq-plano-faixa .esq-abas { display: grid; justify-items: start; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
