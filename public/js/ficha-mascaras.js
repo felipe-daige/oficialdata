@@ -119,15 +119,29 @@
         return resultado;
     }
 
+    // O ponto é milhar, como no exemplo do campo (2.500,00). Vira decimal só onde não pode ser milhar:
+    // depois de quatro números sem ponto (2500.50 colado) ou no fim, depois de R$ 1.000 ou mais
+    // (2.500 e o ponto: como milhar o aluguel passaria do teto). Tratar "2." ou "125.00" como decimal
+    // fazia 2.500 digitado virar 2,50 e o apagar de 125.000 virar R$ 125,00.
+    function pontoDecimal(valor) {
+        const ultimo = valor.lastIndexOf('.');
+        if (ultimo < 0) return false;
+        const antes = valor.slice(0, ultimo);
+        const depois = valor.slice(ultimo + 1);
+        if (depois.length > 2) return false;
+        if (!/^\d{1,3}(?:\.\d{3})*$/.test(antes)) return true;
+        return depois === '' && Number(digitos(antes)) >= 1000;
+    }
+
     function formatarMoeda(valor, final) {
         const semSimbolo = valor.replace(/[^\d.,]/g, '');
-        const americano = /^\d+(?:,\d{3})*\.\d{1,2}$/.test(semSimbolo);
         let decimal = semSimbolo;
-        if (americano) {
+        if (/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(semSimbolo)) {
+            // 2,500.00: os dois sinais, com o ponto por último. Só o americano escreve assim.
             decimal = semSimbolo.replace(/,/g, '').replace('.', ',');
-        } else if (!semSimbolo.includes(',')) {
-            // Os pontos de milhar da máscara sempre têm três dígitos depois.
-            decimal = semSimbolo.replace(/\.(?=\d{0,2}$)/, ',');
+        } else if (!semSimbolo.includes(',') && pontoDecimal(semSimbolo)) {
+            const ultimo = semSimbolo.lastIndexOf('.');
+            decimal = semSimbolo.slice(0, ultimo) + ',' + semSimbolo.slice(ultimo + 1);
         }
         const [parteInteira, ...partesDecimais] = decimal.split(',');
         const centavos = digitos(partesDecimais.join('')).slice(0, 2);
