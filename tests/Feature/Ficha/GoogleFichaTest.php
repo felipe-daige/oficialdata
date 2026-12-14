@@ -75,6 +75,7 @@ it('e-mail novo vira conta da Ficha já confirmada, com conta própria e aceite 
     $u = User::where('email', 'bia@exemplo.com')->firstOrFail();
     expect($u->origem_cadastro)->toBe('ficha')
         ->and($u->email_verified_at)->not->toBeNull()
+        ->and($u->origem_utm)->toBe(['cadastro' => 'google'])
         ->and($u->name)->toBe('Bia')->and($u->sobrenome)->toBe('Souza')
         ->and(AccountMember::where('user_id', $u->id)->value('papel'))->toBe(AccountMember::PAPEL_OWNER)
         ->and(ConsentLog::where('user_id', $u->id)->count())->toBeGreaterThan(0);

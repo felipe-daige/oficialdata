@@ -34,7 +34,7 @@
             </a>
         @endforeach
         @if ($admin)
-            <a href="{{ MarcaFicha::url('/app/admin/pedidos') }}" @if ($aba === 'admin') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'escudo'])Todos os pedidos</a>
+            <a href="{{ MarcaFicha::url('/app/admin') }}">@include('ficha.partials.icone', ['nome' => 'escudo'])Admin</a>
         @endif
     </nav>
     <div class="a-rail__pe">
@@ -54,7 +54,7 @@
 </aside>
 <header class="a-topo-cel">
     <a class="a-marca" href="{{ MarcaFicha::url('/app/relatorios') }}">@include('ficha.partials.logo')</a>
-    @if ($admin)<a class="a-icone" href="{{ MarcaFicha::url('/app/admin/pedidos') }}" aria-label="Todos os pedidos" title="Todos os pedidos">@include('ficha.partials.icone', ['nome' => 'escudo'])</a>@endif
+    @if ($admin)<a class="a-icone" href="{{ MarcaFicha::url('/app/admin') }}" aria-label="Admin" title="Admin">@include('ficha.partials.icone', ['nome' => 'escudo'])</a>@endif
     @include('ficha.partials.tema')
     <form class="a-sair" method="POST" action="{{ MarcaFicha::url('/app/sair') }}">@csrf<button class="a-icone" type="submit" aria-label="Sair" title="Sair">@include('ficha.partials.icone', ['nome' => 'sair'])</button></form>
     <div class="a-conta-cel">

@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Ficha\AdminClientesFichaController;
+use App\Http\Controllers\Ficha\AdminFichaController;
 use App\Http\Controllers\Ficha\AreaFichaController;
 use App\Http\Controllers\Ficha\CompraFichaController;
 use App\Http\Controllers\Ficha\EquipeFichaController;
 use App\Http\Controllers\Ficha\PlanoFichaController;
 use App\Http\Controllers\Ficha\SiteFichaController;
+use App\Http\Middleware\AdminFicha;
 use App\Http\Middleware\FichaLogadoSoNaArea;
 use App\Support\Ficha\MarcaFicha;
 use Illuminate\Support\Facades\Route;
@@ -82,7 +85,20 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/app/certidoes', [AreaFichaController::class, 'documentos'])->name('conta.documentos');
     Route::get('/app/perfil', [AreaFichaController::class, 'perfil'])->name('conta.perfil');
     Route::post('/app/perfil', [AreaFichaController::class, 'salvarPerfil'])->name('conta.perfil.salvar');
-    Route::get('/app/admin/pedidos', [AreaFichaController::class, 'todosPedidos'])->name('conta.admin.pedidos');
+    Route::prefix('/app/admin')->name('admin.')->middleware(AdminFicha::class)->group(function () {
+        Route::get('/', [AdminFichaController::class, 'hoje'])->name('hoje');
+        Route::get('/pedidos', [AdminFichaController::class, 'pedidos'])->name('pedidos');
+        Route::get('/pedidos/{pedido}', [AdminFichaController::class, 'pedido'])->whereNumber('pedido')->name('pedido');
+        Route::get('/pedidos/{pedido}/pdf', [AdminFichaController::class, 'pdf'])->whereNumber('pedido')->name('pedido.pdf');
+        Route::post('/pedidos/{pedido}/{acao}', [AdminFichaController::class, 'agir'])
+            ->whereNumber('pedido')->whereIn('acao', ['reenviar', 'conferir', 'devolver', 'aviso', 'resolver', 'nota'])
+            ->middleware('throttle:20,1,ficha-admin-pedidos')->name('pedido.acao');
+        Route::get('/clientes', [AdminClientesFichaController::class, 'clientes'])->name('clientes');
+        Route::get('/clientes/{user}', [AdminClientesFichaController::class, 'cliente'])->whereNumber('user')->name('cliente');
+        Route::post('/clientes/{user}/{acao}', [AdminClientesFichaController::class, 'agir'])
+            ->whereNumber('user')->whereIn('acao', ['credito', 'senha', 'bloquear', 'desbloquear', 'nota'])
+            ->middleware('throttle:20,1,ficha-admin-clientes')->name('cliente.acao');
+    });
 
     // Assinatura mensal (crédito + desconto). Também atrás de FICHA_COMPRA.
     $planos = implode('|', \App\Services\Ficha\AssinaturaFicha::PLANOS);
@@ -106,6 +122,7 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/app/pedidos/{token}', fn (string $token) => redirect()->to(MarcaFicha::url('/app/relatorios/'.$token).(request()->getQueryString() !== null ? '?'.request()->getQueryString() : ''), 301))->where('token', '[A-Za-z0-9]{40}');
     Route::get('/app/senha', [AreaFichaController::class, 'esqueci'])->name('conta.senha');
     Route::get('/app', fn () => redirect()->route('ficha.conta.relatorios'))->name('app');
+    Route::get('/conta/admin/pedidos', fn () => redirect()->route('ficha.admin.pedidos', request()->query(), 301));
     foreach ([
         '/app/historico' => 'pedidos',
         '/conta' => 'relatorios',
@@ -114,7 +131,6 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
         '/conta/perfil' => 'perfil',
         '/conta/plano' => 'plano',
         '/conta/equipe' => 'equipe',
-        '/conta/admin/pedidos' => 'admin.pedidos',
     ] as $antigo => $destino) {
         Route::get($antigo, fn () => redirect()->route('ficha.conta.'.$destino, request()->query(), 301));
     }
