@@ -122,6 +122,12 @@ return [
             'onus' => false,
         ],
         'vendedores_extra_max' => 3,
+        // Posso comprar? (14/12/2026, opção A do Felipe): co-dono e cônjuge que a matrícula mostra entram no
+        // preço, até este teto somado aos vendedores extras informados; processos dos ônus, até o outro teto.
+        // `processos_onus_timeout_min`: depois disso o relatório segue sem o processo que não respondeu.
+        'pessoas_matricula_max' => 3,
+        'processos_onus_max' => 5,
+        'processos_onus_timeout_min' => 20,
         'donos_anteriores_anos' => 5,
         'donos_anteriores_max' => 2,
         // Teto da espera pelo PDF da visualização (sai em minutos; o portal às vezes demora).

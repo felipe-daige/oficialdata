@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Services\Relatorios;
+
+use App\Services\Cartorio\LeituraMatricula;
+use Illuminate\Support\Str;
+
+/**
+ * Quem a matrícula mostra e o pedido não informou, e quais processos dos ônus abrir (Felipe, 14/12/2026:
+ * "precisa de tudo isso sim pra ter o sistema mais completo de todos"). Só PLANEJA: quem executa é o
+ * relatório (hoje o Posso comprar?, `ExecutarRelatorioImovel`). Regra pura, sem IA nem rede.
+ *
+ * - Co-dono: proprietário atual que nenhum vendedor informado casa (CPF, ou nome completo sem CPF).
+ * - Cônjuge: o da qualificação do dono, em comunhão ou com regime não escrito; em separação de bens,
+ *   fica fora (pode não precisar assinar). Cônjuge que também é dono vira um co-dono só.
+ * - Nunca por nome: sem CPF/CNPJ de DV válido, a pessoa fica fora com `sem_documento`.
+ * - Teto (`relatorios.imovel.pessoas_matricula_max`) soma vendedores extras informados e achados; o
+ *   vendedor principal não conta. Processos: só ônus vigente com número CNJ, até
+ *   `relatorios.imovel.processos_onus_max`, sem repetir o mesmo processo.
+ */
+final class PessoasDaMatricula
+{
+    public const TIPOS_ONUS_PROCESSO = ['penhora', 'arresto', 'sequestro', 'indisponibilidade', 'acao_averbada'];
+
+    /**
+     * @param  array<string,mixed>  $leitura  leitura concluída (`LeituraMatricula`)
+     * @param  list<array{documento: string, nome: string}>  $informados  vendedores do pedido
+     * @return array{
+     *   pessoas: list<array{documento: string, nome: string, tipo_pessoa: string, papel: string, vinculo: string, ato: string}>,
+     *   fora: list<array{nome: string, documento: ?string, papel: string, vinculo: string, motivo: string}>,
+     *   processos: list<array{numero: string, ato: string, tipo_onus: string, credor: ?string}>,
+     *   processos_fora: list<array{numero: ?string, ato: string, tipo_onus: string, motivo: string}>
+     * }
+     */
+    public function planejar(array $leitura, array $informados): array
+    {
+        [$pessoas, $fora] = $this->pessoas((array) ($leitura['proprietarios_atuais'] ?? []), $informados);
+        [$processos, $processosFora] = $this->processos((array) ($leitura['onus_vigentes'] ?? []));
+
+        return ['pessoas' => $pessoas, 'fora' => $fora, 'processos' => $processos, 'processos_fora' => $processosFora];
+    }
+
+    /** true = comunhão (parcial ou universal) ou regime não escrito; false = separação de bens. */
+    public static function consultaConjuge(?string $regime): bool
+    {
+        return ! str_contains(Str::lower(Str::ascii((string) $regime)), 'separa');
+    }
+
+    /**
+     * @param  list<array<string,mixed>>  $donos
+     * @param  list<array{documento: string, nome: string}>  $informados
+     * @return array{0: list<array<string,mixed>>, 1: list<array<string,mixed>>}
+     */
+    private function pessoas(array $donos, array $informados): array
+    {
+        $docsInformados = array_filter(array_map(fn ($i) => self::doc($i['documento'] ?? null), $informados));
+        $nomesInformados = array_filter(array_map(fn ($i) => ConferenciaVendedor::normalizarNome((string) ($i['nome'] ?? '')), $informados));
+        $informado = fn (?string $doc, string $nome) => ($doc !== null && in_array($doc, $docsInformados, true))
+            || ($doc === null && $nome !== '' && in_array(ConferenciaVendedor::normalizarNome($nome), $nomesInformados, true));
+
+        $donos = array_values(array_filter($donos, 'is_array'));
+        $docsDonos = array_filter(array_map(fn ($d) => self::doc($d['documento'] ?? null), $donos));
+        $nomesDonos = array_map(fn ($d) => ConferenciaVendedor::normalizarNome((string) ($d['nome'] ?? '')), $donos);
+
+        // Dono que é cônjuge de outro dono: o vínculo diz isso, e ele não entra de novo como cônjuge.
+        $conjugeDe = [];
+        foreach ($donos as $d) {
+            $c = (array) ($d['conjuge'] ?? []);
+            $cDoc = self::doc($c['documento'] ?? null);
+            $cNome = ConferenciaVendedor::normalizarNome((string) ($c['nome'] ?? ''));
+            foreach ($donos as $j => $outro) {
+                if (($cDoc !== null && $cDoc === self::doc($outro['documento'] ?? null)) || ($cDoc === null && $cNome !== '' && $cNome === $nomesDonos[$j])) {
+                    $conjugeDe[$j] ??= (string) ($d['nome'] ?? '');
+                }
+            }
+        }
+
+        $candidatos = [];
+        $fora = [];
+        foreach ($donos as $j => $d) {
+            $doc = self::doc($d['documento'] ?? null);
+            $nome = trim((string) ($d['nome'] ?? ''));
+            if ($informado($doc, $nome)) {
+                continue;
+            }
+            $vinculo = ($d['fracao'] ?? null) ? $d['fracao'].' do imóvel' : 'também é dono';
+            if (isset($conjugeDe[$j])) {
+                $vinculo .= ', cônjuge de '.$conjugeDe[$j];
+            }
+            $base = ['nome' => $nome, 'papel' => 'co_dono', 'vinculo' => $vinculo];
+            if ($doc === null) {
+                $fora[] = $base + ['documento' => null, 'motivo' => 'sem_documento'];
+            } else {
+                $candidatos[] = $base + ['documento' => $doc, 'ato' => (string) ($d['ato'] ?? '')];
+            }
+        }
+
+        $vistos = array_fill_keys($docsDonos, true);
+        foreach ($donos as $d) {
+            $c = $d['conjuge'] ?? null;
+            if (! is_array($c) || trim((string) ($c['nome'] ?? '')) === '') {
+                continue;
+            }
+            $doc = self::doc($c['documento'] ?? null);
+            $nome = trim((string) $c['nome']);
+            // Cônjuge que é dono já saiu acima; que é vendedor informado já é consultado.
+            if (($doc !== null && isset($vistos[$doc])) || in_array(ConferenciaVendedor::normalizarNome($nome), $nomesDonos, true) || $informado($doc, $nome)) {
+                continue;
+            }
+            $base = ['nome' => $nome, 'papel' => 'conjuge', 'vinculo' => 'cônjuge de '.trim((string) ($d['nome'] ?? ''))];
+            if (! self::consultaConjuge($d['regime_bens'] ?? null)) {
+                $fora[] = $base + ['documento' => $doc, 'motivo' => 'separacao_de_bens'];
+            } elseif ($doc === null) {
+                $fora[] = $base + ['documento' => null, 'motivo' => 'sem_documento'];
+            } else {
+                $candidatos[] = $base + ['documento' => $doc, 'ato' => (string) ($d['ato'] ?? '')];
+            }
+            if ($doc !== null) {
+                $vistos[$doc] = true;
+            }
+        }
+
+        $vagas = max(0, (int) config('relatorios.imovel.pessoas_matricula_max', 3) - max(0, count($informados) - 1));
+        $pessoas = [];
+        foreach ($candidatos as $c) {
+            if (count($pessoas) >= $vagas) {
+                $fora[] = ['nome' => $c['nome'], 'documento' => $c['documento'], 'papel' => $c['papel'], 'vinculo' => $c['vinculo'], 'motivo' => 'acima_do_limite'];
+
+                continue;
+            }
+            $pessoas[] = ['documento' => $c['documento'], 'nome' => $c['nome'], 'tipo_pessoa' => strlen($c['documento']) === 11 ? 'PF' : 'PJ',
+                'papel' => $c['papel'], 'vinculo' => $c['vinculo'], 'ato' => $c['ato']];
+        }
+
+        return [$pessoas, $fora];
+    }
+
+    /**
+     * @param  list<array<string,mixed>>  $onus
+     * @return array{0: list<array<string,mixed>>, 1: list<array<string,mixed>>}
+     */
+    private function processos(array $onus): array
+    {
+        $max = max(0, (int) config('relatorios.imovel.processos_onus_max', 5));
+        $processos = [];
+        $fora = [];
+        $vistos = [];
+        foreach ($onus as $o) {
+            if (! is_array($o) || ! in_array($o['tipo'] ?? null, self::TIPOS_ONUS_PROCESSO, true) || trim((string) ($o['processo'] ?? '')) === '') {
+                continue;
+            }
+            $bruto = trim((string) $o['processo']);
+            $ato = (string) ($o['ato'] ?? '');
+            $tipo = (string) $o['tipo'];
+            $cnj = self::cnj($bruto);
+            if ($cnj === null) {
+                $fora[] = ['numero' => $bruto, 'ato' => $ato, 'tipo_onus' => $tipo, 'motivo' => 'numero_antigo'];
+
+                continue;
+            }
+            if (isset($vistos[$cnj])) {
+                continue;
+            }
+            $vistos[$cnj] = true;
+            if (count($processos) >= $max) {
+                $fora[] = ['numero' => $cnj, 'ato' => $ato, 'tipo_onus' => $tipo, 'motivo' => 'acima_do_limite'];
+
+                continue;
+            }
+            $processos[] = ['numero' => $cnj, 'ato' => $ato, 'tipo_onus' => $tipo, 'credor' => ($o['credor'] ?? null) ?: null];
+        }
+
+        return [$processos, $fora];
+    }
+
+    /** Número CNJ (NNNNNNN-DD.AAAA.J.TR.OOOO, com ou sem pontuação) em 20 dígitos; outro formato = null. */
+    private static function cnj(string $numero): ?string
+    {
+        $limpo = preg_replace('/\s+/', '', $numero) ?? '';
+        if (preg_match('/^\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}$/', $limpo) !== 1) {
+            return null;
+        }
+
+        return preg_replace('/\D/', '', $limpo);
+    }
+
+    private static function doc(mixed $doc): ?string
+    {
+        $digitos = preg_replace('/\D/', '', (string) $doc) ?? '';
+
+        return $digitos !== '' && LeituraMatricula::documentoValido($digitos) ? $digitos : null;
+    }
+}
