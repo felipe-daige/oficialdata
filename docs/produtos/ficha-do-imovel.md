@@ -522,6 +522,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 14/12/2026. Meus relatórios: saiu o “Expandir todos” (pedido do Felipe). Abrir “O que conferimos no CPF/CNPJ” num cartão não estica mais os vizinhos: a grade esticava a linha inteira, e com um aberto os cartões passam a ter a própria altura (`.a-cartoes:has(.fi-cpf[open])`).
+
 - [x] 14/12/2026: cotação, pagamento e assinatura apontam o primeiro campo inválido. Aluguel a partir de R$ 100, nascimento a partir de 1900 e sugestão de domínio de e-mail com confirmação pelo usuário. A digitação preserva as letras do CNPJ e o ponto decimal do aluguel. Os campos aninhados também exibem mensagens em português. A revisão visual em claro e escuro, no computador e no celular, fica para depois do deploy.
 - [x] 14/12/2026. Em Meus relatórios, “Expandir todos” abre o texto de “O que conferimos no CPF/CNPJ” em todos os cartões. No celular, os cartões se empilham para leitura em sequência. Cada cartão também abre individualmente.
 - [x] 14/12/2026. PR 5a implementa a leitura de saúde das fontes na API da OficialData.
