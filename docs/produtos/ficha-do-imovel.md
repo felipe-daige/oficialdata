@@ -523,6 +523,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 14/12/2026. Aluguel: o ponto digitado é milhar, como no exemplo do campo (2.500,00). Antes, digitar 2.500 virava R$ 2,50 e era barrado, e apagar o último número de 125.000 virava R$ 125,00 sem aviso. O ponto só vira decimal onde não pode ser milhar: 2500.50 colado ou o ponto logo depois de R$ 1.000 ou mais (`pontoDecimal` em `public/js/ficha-mascaras.js`).
+
 - [x] 14/12/2026. Início público: abrir “O que conferimos no CPF/CNPJ” num cartão não estica mais os vizinhos (`.fi-cartoes:has(.fi-cpf[open])`), igual a Meus relatórios.
 
 - [x] 14/12/2026. Meus relatórios: saiu o “Expandir todos” (pedido do Felipe). Abrir “O que conferimos no CPF/CNPJ” num cartão não estica mais os vizinhos: a grade esticava a linha inteira, e com um aberto os cartões passam a ter a própria altura (`.a-cartoes:has(.fi-cpf[open])`).

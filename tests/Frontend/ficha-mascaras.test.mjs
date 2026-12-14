@@ -74,6 +74,29 @@ test('distingue o ponto decimal do separador de milhar ao digitar o aluguel', ()
     assert.equal(digitar('moeda', '2500'), '2.500');
 });
 
+test('digita o aluguel com ponto de milhar, como no exemplo do campo', () => {
+    assert.equal(digitar('moeda', '2.500'), '2.500');
+    assert.equal(digitar('moeda', '2.500,00'), '2.500,00');
+    assert.equal(digitar('moeda', '12.500'), '12.500');
+    assert.equal(digitar('moeda', '125.000'), '125.000');
+    assert.equal(mascaras.erro('moeda', digitar('moeda', '2.500')), '');
+});
+
+test('apagar o último número do aluguel tira um número, não cria centavos', () => {
+    assert.equal(mascaras.formatar('moeda', '125.00'), '12.500');
+    assert.equal(mascaras.formatar('moeda', '12.50'), '1.250');
+    assert.equal(mascaras.formatar('moeda', '125.00', { final: true }), '12.500');
+});
+
+test('ponto decimal só quando não pode ser milhar', () => {
+    assert.equal(mascaras.formatar('moeda', '2500.'), '2.500,');
+    assert.equal(mascaras.formatar('moeda', '2500.5'), '2.500,5');
+    assert.equal(mascaras.formatar('moeda', '2.500.'), '2.500,');
+    assert.equal(mascaras.formatar('moeda', '125.'), '125');
+    assert.equal(mascaras.formatar('moeda', '2.500.000'), '2.500.000');
+    assert.equal(mascaras.formatar('moeda', '.5'), '0,5');
+});
+
 test('confere CPF e CNPJ com a mesma normalização do servidor', () => {
     assert.equal(mascaras.normalizarDocumento('CPF: 111.444.777-35'), '11144477735');
     assert.equal(mascaras.normalizarDocumento('00000000e08g12'), '00000000E08G12');
@@ -147,6 +170,32 @@ test('o evento input mantém o cursor depois do separador decimal digitado', () 
         }
         assert.equal(input.value, '2.500,50');
         assert.equal(input.erro, '');
+    } finally {
+        document.activeElement = null;
+    }
+});
+
+test('o evento input aceita o ponto de milhar digitado e o apagar do último número', () => {
+    const input = campo('', 'moeda', {
+        selectionStart: 0,
+        setSelectionRange(inicio) { this.selectionStart = inicio; },
+    });
+    document.activeElement = input;
+    try {
+        for (const tecla of '2.500,00') {
+            const cursor = input.selectionStart;
+            input.value = input.value.slice(0, cursor) + tecla + input.value.slice(cursor);
+            input.selectionStart++;
+            eventos.get('input').callback({ target: input });
+        }
+        assert.equal(input.value, '2.500,00');
+        assert.equal(input.erro, '');
+
+        input.value = '125.00';
+        input.selectionStart = 6;
+        eventos.get('input').callback({ target: input });
+        assert.equal(input.value, '12.500');
+        assert.equal(input.selectionStart, 6);
     } finally {
         document.activeElement = null;
     }
