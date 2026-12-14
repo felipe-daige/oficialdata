@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\RelatorioPedido;
 use App\Services\Api\RelatoriosApi;
+use App\Services\Api\SaudeRelatoriosApi;
 use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
 use App\Services\Relatorios\ComposicaoBens;
 use App\Services\Relatorios\ComposicaoEssencial;
@@ -109,6 +110,20 @@ class RelatoriosApiController extends Controller
             'consultas_pessoa' => rescue(fn () => $pessoa->mapa(), [], report: true),
             'consultas_pessoa_tribunais' => rescue(fn () => $pessoa->tribunaisNacional(), [], report: true),
         ]], $request);
+    }
+
+    public function saude(Request $request, SaudeRelatoriosApi $saude): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+
+        $dados = $saude->ler();
+        // Snapshot único com data como objeto, conforme o contrato da rota de saúde.
+        $envelope = RespostaApi::envelope(200, 'OK', [$dados], request: $request);
+        $envelope['data'] = $dados;
+
+        return RespostaApi::json(200, $envelope, $request, ['Cache-Control' => 'private, no-store']);
     }
 
     /** @return array<string, mixed> */

@@ -42,16 +42,26 @@ class EspecificacaoBuscaProcessualNacional extends EspecificacaoApiBase implemen
 
     public function fontesPara(string $tipoPessoa, int $userId): array
     {
+        return $this->comporFontes(app(ComposicaoVarreduraJudicial::class), $tipoPessoa, $userId);
+    }
+
+    public function fontesPrevistas(ComposicaoVarreduraJudicial $composicao, string $tipoPessoa): array
+    {
+        return $this->comporFontes($composicao, $tipoPessoa, 0, todasReservas: true);
+    }
+
+    private function comporFontes(ComposicaoVarreduraJudicial $composicao, string $tipoPessoa, int $userId, bool $todasReservas = false): array
+    {
         // `fontes_fora`: tribunal tirado da busca até ser consertado (Projudi TJPR/TJBA, 11/11/2026).
         // Daqui sai o plano do aceite E do orçamento, então os dois concordam sem repetir a lista.
         $fora = (array) config('api.busca_nacional.fontes_fora', []);
 
         $fontes = array_values(array_filter(
-            app(ComposicaoVarreduraJudicial::class)->paraPessoa($tipoPessoa, $userId, $fora)['fontes'],
+            $composicao->paraPessoa($tipoPessoa, $userId, $fora, $todasReservas)['fontes'],
             fn (string $chave) => ! in_array($chave, $fora, true),
         ));
 
-        return [...$fontes, ...$this->ceatDigital($fora), ...$this->ceatFisica($fora)];
+        return [...$fontes, ...$this->ceatDigital($fora, $todasReservas), ...$this->ceatFisica($fora, $todasReservas)];
     }
 
     /**
@@ -63,7 +73,7 @@ class EspecificacaoBuscaProcessualNacional extends EspecificacaoApiBase implemen
      * @param  list<string>  $fora
      * @return list<string>
      */
-    private function ceatDigital(array $fora): array
+    private function ceatDigital(array $fora, bool $incluirIndisponiveis): array
     {
         if (! config('api.busca_nacional.ceat_digital', false)) {
             return [];
@@ -73,7 +83,8 @@ class EspecificacaoBuscaProcessualNacional extends EspecificacaoApiBase implemen
 
         return array_values(array_filter(
             CeatDigitalTrtNacionalFonte::chaves(),
-            fn (string $chave) => ! in_array($chave, $fora, true) && ($registry->get($chave)?->pronta() ?? false),
+            fn (string $chave) => ! in_array($chave, $fora, true)
+                && ($incluirIndisponiveis ? $registry->get($chave) !== null : ($registry->get($chave)?->pronta() ?? false)),
         ));
     }
 
@@ -86,7 +97,7 @@ class EspecificacaoBuscaProcessualNacional extends EspecificacaoApiBase implemen
      * @param  list<string>  $fora
      * @return list<string>
      */
-    private function ceatFisica(array $fora): array
+    private function ceatFisica(array $fora, bool $incluirIndisponiveis): array
     {
         if (! config('api.busca_nacional.ceat_fisica', false)) {
             return [];
@@ -97,8 +108,8 @@ class EspecificacaoBuscaProcessualNacional extends EspecificacaoApiBase implemen
         return array_values(array_filter(
             \App\Services\Consultas\Fontes\Advocacia\CeatTrtNacionalFonte::chaves(),
             fn (string $chave) => ! in_array($chave, $fora, true)
-                && ($registry->get($chave)?->pronta() ?? false)
-                && $registry->get($chave)->temCaminhoProprio(),
+                && ($incluirIndisponiveis || ($registry->get($chave)?->pronta() ?? false))
+                && ($registry->get($chave)?->temCaminhoProprio() ?? false),
         ));
     }
 

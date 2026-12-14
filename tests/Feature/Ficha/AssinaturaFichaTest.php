@@ -235,3 +235,12 @@ it('assinante logado pede sem preencher os dados de comprador', function () {
 
     expect(FichaPedido::where('user_id', $u->id)->count())->toBe(1)->and(User::where('origem_cadastro', 'ficha')->count())->toBe(1);
 });
+
+it('recusa CPF e telefone inválidos do comprador antes de abrir a assinatura', function () {
+    $this->mock(AssinaturaFicha::class)->shouldNotReceive('assinar');
+
+    $this->postJson($this->h.'/planos/ficha_corretor/assinar', [
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '52998224726', 'telefone' => '1234'],
+        'aceite_termos' => '1',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['comprador.documento', 'comprador.telefone']);
+});

@@ -61,8 +61,8 @@
                 <section class="a-bloco">
                     <h2>Quem você procura</h2>
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="pessoa[nome]" required></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" required></label>
+                        <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
+                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
                     </div>
                     <label class="a-campo">Para que vai usar<textarea name="pessoa[finalidade]" rows="2" minlength="{{ $finalidadeMin }}" required placeholder="Ex.: inventário, partilha no divórcio, cobrança de uma dívida"></textarea></label>
                 </section>
@@ -91,8 +91,8 @@
                     <h2>O dono do imóvel</h2>
                     <p>Como está no carnê. Algumas prefeituras só acham o imóvel com o CPF ou CNPJ do dono.</p>
                     <div class="a-grade">
-                        <label class="a-campo">Nome do dono<input name="proprietario[nome]" autocomplete="off"></label>
-                        <label class="a-campo">CPF ou CNPJ do dono<input name="proprietario[documento]" autocomplete="off" required></label>
+                        <label class="a-campo">Nome do dono<input name="proprietario[nome]" data-mascara="nome" autocomplete="off"></label>
+                        <label class="a-campo">CPF ou CNPJ do dono<input name="proprietario[documento]" data-mascara="documento" autocomplete="off" required></label>
                     </div>
                 </section>
             @elseif ($monitor ?? false)
@@ -105,7 +105,7 @@
                         <label class="a-campo">Estado<select name="monitor[uf]" required><option value="">Escolha</option>@foreach ($ufsCartorio as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
                         <label class="a-campo">Cidade<select name="monitor[municipio]" required disabled><option value="">Escolha o estado primeiro</option></select></label>
                         <label class="a-campo">Cartório<select name="monitor[cartorio]" required disabled><option value="">Escolha a cidade primeiro</option></select></label>
-                        <label class="a-campo">Número da matrícula<input name="monitor[matricula]" inputmode="numeric" maxlength="20" required placeholder="Ex.: 12345" value="{{ $prefill['matricula'] ?? '' }}"></label>
+                        <label class="a-campo">Número da matrícula<input name="monitor[matricula]" data-mascara="matricula" inputmode="numeric" maxlength="20" required placeholder="Ex.: 12345" value="{{ $prefill['matricula'] ?? '' }}"></label>
                     </div>
                     <input type="hidden" name="cotacao" value="">
                     @if (filled($prefill['vigia'] ?? null))
@@ -144,8 +144,8 @@
                         <h3>{{ $tituloLado }}</h3>
                         <div data-ep-partes="{{ $lado }}">
                             <div class="a-grade" data-ep-parte>
-                                <label class="a-campo">Nome<input name="eprotocolo[{{ $lado }}][0][nome]" maxlength="150"></label>
-                                <label class="a-campo">CPF ou CNPJ<input name="eprotocolo[{{ $lado }}][0][documento]" maxlength="20"></label>
+                                <label class="a-campo">Nome<input name="eprotocolo[{{ $lado }}][0][nome]" data-mascara="nome" maxlength="150"></label>
+                                <label class="a-campo">CPF ou CNPJ<input name="eprotocolo[{{ $lado }}][0][documento]" data-mascara="documento"></label>
                             </div>
                         </div>
                         <button type="button" class="a-link" data-ep-mais="{{ $lado }}">{{ $maisLado }}</button>
@@ -154,7 +154,7 @@
                 <section class="a-bloco" data-ep-tabeliao hidden>
                     <h2>O tabelionato</h2>
                     <div class="a-grade">
-                        <label class="a-campo">Data da lavratura<input type="date" name="eprotocolo[tabeliao][data_lavratura]"></label>
+                        <label class="a-campo">Data da lavratura<input type="date" name="eprotocolo[tabeliao][data_lavratura]" max="{{ now('America/Sao_Paulo')->toDateString() }}"></label>
                         <label class="a-campo">Estado<select name="eprotocolo[tabeliao][uf]"><option value="">Escolha</option>@foreach ($ufs as $uf)<option>{{ $uf }}</option>@endforeach</select></label>
                         <label class="a-campo">Nome ou número do tabelionato<input name="eprotocolo[tabeliao][nome]" maxlength="100" placeholder="Ex.: 1º Tabelionato de Notas"></label>
                         <label class="a-campo">Cidade (se houver)<input name="eprotocolo[tabeliao][cidade]" maxlength="100"></label>
@@ -167,9 +167,9 @@
                 <section class="a-bloco">
                     <h2>Quem você quer consultar</h2>
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="pessoa[nome]" required></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" required></label>
-                        <label class="a-campo">Data de nascimento, se for pessoa física<input type="date" name="pessoa[nascimento]" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
+                        <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
+                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
+                        <label class="a-campo">Data de nascimento, se for pessoa física<input type="date" name="pessoa[nascimento]" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
                         {{-- Processos é a busca nacional: sem estado. --}}
                         @if ($doc['slug'] !== \App\Services\Api\DocumentosPessoaApi::NACIONAL)
                             <label class="a-campo">Estado<select name="uf" required><option value="">Escolha</option>@foreach (DocumentosFicha::ufsPessoa($doc['slug']) as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
@@ -182,8 +182,8 @@
                     <p>Os números estão na matrícula. O dono ou a imobiliária tem uma cópia.</p>
                     <div class="a-aovivo">
                         <div>
-                            <label class="a-campo">Número da matrícula<input name="imovel[matricula]" inputmode="numeric" data-doc="mat" required></label>
-                            <label class="a-campo">Número do cartório<input name="imovel[cartorio]" inputmode="numeric" placeholder="Ex.: 2" data-doc="cart" required></label>
+                            <label class="a-campo">Número da matrícula<input name="imovel[matricula]" data-mascara="matricula" inputmode="numeric" data-doc="mat" required></label>
+                            <label class="a-campo">Número do cartório<input name="imovel[cartorio]" data-mascara="cartorio" inputmode="numeric" placeholder="Ex.: 2" data-doc="cart" required></label>
                             <label class="a-campo">Cidade do cartório<input name="imovel[municipio]" data-doc="cid" required></label>
                             <label class="a-campo">Estado<select name="imovel[uf]" data-doc="uf" required><option value="">Escolha</option>@foreach ($ufs as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
                         </div>
@@ -203,8 +203,8 @@
                 <section class="a-bloco">
                     <h2>Quem você procura</h2>
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="pessoa[nome]" required></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" required></label>
+                        <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
+                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
                     </div>
                     <label class="a-campo">Para que vai usar<textarea name="pessoa[finalidade]" rows="2" minlength="{{ $finalidadeMin }}" required placeholder="Ex.: inventário, partilha no divórcio, cobrança de uma dívida"></textarea></label>
                 </section>
@@ -221,8 +221,8 @@
                 <section class="a-bloco">
                     <h2>Quem você procura</h2>
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="pessoa[nome]" required></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" required></label>
+                        <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
+                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
                         <label class="a-campo">Estado<select name="uf" required><option value="">Escolha</option>@foreach (array_keys($estimativa['ufs']) as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
                     </div>
                     <label class="a-campo">Para que vai usar<textarea name="pessoa[finalidade]" rows="2" minlength="{{ $finalidadeMin }}" required placeholder="Ex.: inventário, partilha no divórcio, cobrança de uma dívida"></textarea></label>
@@ -237,14 +237,14 @@
             <div class="a-recibo__pagar" id="ficha-pagamento" data-pos-cotacao hidden>
                 @unless ($conta)
                     <p class="a-fina">{{ $orcamento ? 'Seus dados, para avisar quando o cartório informar o valor.' : 'Seus dados, para mandar o Pix e avisar quando o documento ficar pronto.' }}</p>
-                    <label class="a-campo">Seu nome<input name="comprador[nome]" autocomplete="name" required></label>
-                    <label class="a-campo">Seu e-mail<input type="email" name="comprador[email]" autocomplete="email" required></label>
-                    <label class="a-campo">Seu CPF ou CNPJ<input name="comprador[documento]" required></label>
+                    <label class="a-campo">Seu nome<input name="comprador[nome]" data-mascara="nome" minlength="3" maxlength="120" autocomplete="name" required></label>
+                    <label class="a-campo">Seu e-mail<input type="email" name="comprador[email]" data-mascara="email" autocomplete="email" required></label>
+                    <label class="a-campo">Seu CPF ou CNPJ<input name="comprador[documento]" data-mascara="documento" required></label>
                 @endunless
                 @if ($pedeSolicitante)
                     <p class="a-fina">O cartório registra quem pede o documento.</p>
-                    <label class="a-campo">Seu nome<input name="solicitante[nome]" autocomplete="name" required></label>
-                    <label class="a-campo">Seu CPF ou CNPJ<input name="solicitante[documento]" required></label>
+                    <label class="a-campo">Seu nome<input name="solicitante[nome]" data-mascara="nome" autocomplete="name" required></label>
+                    <label class="a-campo">Seu CPF ou CNPJ<input name="solicitante[documento]" data-mascara="documento" required></label>
                 @endif
                 <label class="a-aceite"><input type="checkbox" name="aceite_termos" value="1"><span>Li e aceito os <a href="{{ MarcaFicha::urlOficialData('/termos') }}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{ MarcaFicha::urlOficialData('/privacidade') }}" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
             </div>

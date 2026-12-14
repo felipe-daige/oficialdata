@@ -42,10 +42,10 @@
                     <fieldset>
                         <legend>Seus dados</legend>
                         <div class="fi-form__grade">
-                            <label>Nome ou razão social<input name="comprador[nome]" autocomplete="name" required></label>
-                            <label>E-mail<input type="email" name="comprador[email]" autocomplete="email" required></label>
-                            <label>CPF ou CNPJ<input name="comprador[documento]" required></label>
-                            <label>Celular (opcional)<input name="comprador[telefone]" autocomplete="tel"></label>
+                            <label>Nome ou razão social<input name="comprador[nome]" data-mascara="nome" minlength="3" maxlength="120" autocomplete="name" required></label>
+                            <label>E-mail<input type="email" name="comprador[email]" data-mascara="email" autocomplete="email" required></label>
+                            <label>CPF ou CNPJ<input name="comprador[documento]" data-mascara="documento" required></label>
+                            <label>Celular (opcional)<input type="tel" name="comprador[telefone]" data-mascara="telefone" autocomplete="tel"></label>
                         </div>
                     </fieldset>
                 @endif

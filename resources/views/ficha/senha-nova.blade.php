@@ -24,7 +24,7 @@
                 <form class="fi-form" method="POST" action="{{ $acao }}">
                     @csrf
                     <label>Senha nova<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
-                    <label>Repita a senha<input type="password" name="password_confirmation" autocomplete="new-password" minlength="8" required></label>
+                    <label>Repita a senha<input type="password" name="password_confirmation" data-confirma="password" autocomplete="new-password" minlength="8" required></label>
                     <p class="fi-form__ajuda">Pelo menos 8 caracteres.</p>
                     @error('password')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror
                     <button class="fi-botao fi-botao--cheio" type="submit">Salvar a senha e entrar</button>

@@ -281,3 +281,130 @@ it('formulário do vigia recusa estado apagado, data ausente e mais de 4 vendedo
     $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', vigiaCorpoFicha(['vendedores' => $cinco]))->assertStatus(422)->assertJsonValidationErrors('vendedores');
     $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', vigiaCorpoFicha())->assertOk()->assertJsonPath('total', 'R$ 109,00');
 });
+
+it('recusa o que a máscara recusa, antes de chamar o serviço', function (string $acao, string $campo, string $valor) {
+    $this->mock(PedidoFichaService::class, function ($mock) {
+        $mock->shouldNotReceive('cotar');
+        $mock->shouldNotReceive('criar');
+    });
+
+    $corpo = compraCorpo();
+    data_set($corpo, $campo, $valor);
+    $this->postJson($this->h.'/produtos/posso-comprar/'.$acao, $corpo)
+        ->assertUnprocessable()->assertJsonValidationErrors($campo);
+})->with([
+    ['cotar', 'vendedor.documento', '11144477736'],
+    ['pagar', 'comprador.documento', '52998224726'],
+    ['cotar', 'vendedor.nome', '111.444.777-35'],
+    ['cotar', 'imovel.cartorio', '2º'],
+    ['cotar', 'imovel.cartorio', '0'],
+    ['cotar', 'imovel.matricula', 'não sei'],
+    ['cotar', 'imovel.matricula', '000'],
+    ['cotar', 'vendedor.nascimento', '0197-05-01'],
+]);
+
+it('kit recusa vendedor com CPF errado', function () {
+    config(['app.ficha_kit_escritura' => 'todos']);
+    kitMapa();
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('cotar');
+
+    $corpo = kitCorpo();
+    data_set($corpo, 'vendedores.0.documento', '11144477736');
+    $this->postJson($this->h.'/produtos/kit-da-escritura/cotar', $corpo)
+        ->assertUnprocessable()->assertJsonValidationErrors('vendedores.0.documento');
+});
+
+it('kit indica em português que o nome do vendedor precisa de letras', function () {
+    config(['app.ficha_kit_escritura' => 'todos']);
+    kitMapa();
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('cotar');
+
+    $corpo = kitCorpo();
+    data_set($corpo, 'vendedores.0.nome', '111.444.777-35');
+    $this->postJson($this->h.'/produtos/kit-da-escritura/cotar', $corpo)
+        ->assertUnprocessable()
+        ->assertJson(['errors' => ['vendedores.0.nome' => ['Escreva o nome com letras, não o número do documento.']]]);
+});
+
+it('vigia recusa telefone sem DDD válido', function () {
+    config(['app.ficha_vigia' => 'todos']);
+    vigiaMapaFicha();
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('cotar');
+
+    $this->postJson($this->h.'/produtos/vigia-ate-a-escritura/cotar', vigiaCorpoFicha(['aviso' => ['telefone' => '(20) 91234-5678']]))
+        ->assertUnprocessable()->assertJsonValidationErrors('aviso.telefone');
+});
+
+it('posso-alugar recusa aluguel abaixo de 100', function () {
+    config(['app.ficha_posso_alugar' => 'todos']);
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('cotar');
+
+    $this->postJson($this->h.'/produtos/posso-alugar/cotar', [
+        'pessoa' => ['documento' => '52998224725', 'nome' => 'PEDRO INQUILINO'],
+        'uf' => 'MS',
+        'aluguel' => '50',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['aluguel' => 'Informe o aluguel mensal em reais, por exemplo 2.500.']);
+});
+
+it('aceita documento com pontuação e CNPJ com letra', function (string $cnpj) {
+    $this->mock(PedidoFichaService::class, function ($mock) {
+        $mock->shouldReceive('cotar')->once()->andReturn(['nosso' => 129.0, 'emolumento' => 1.0, 'total' => 130.0]);
+        $mock->shouldReceive('criar')->once()->andReturn(compraPedido());
+    });
+    $corpo = compraCorpo([
+        'vendedor' => ['documento' => $cnpj, 'nascimento' => ''],
+        'comprador' => ['documento' => '529.982.247-25'],
+    ]);
+
+    $this->postJson($this->h.'/produtos/posso-comprar/cotar', $corpo)
+        ->assertOk()->assertJsonMissingValidationErrors(['vendedor.documento', 'comprador.documento']);
+    $this->postJson($this->h.'/produtos/posso-comprar/pagar', $corpo)
+        ->assertOk()->assertJsonMissingValidationErrors(['vendedor.documento', 'comprador.documento']);
+})->with(['00.000.000/E08G-12', '00.000.000/ABC1-47']);
+
+function mascaraFichaCampo(string $html, string $name): ?string
+{
+    $campo = preg_quote($name, '~');
+    if (preg_match('~<(?:input|textarea)\b[^>]*\sname="'.$campo.'"[^>]*>~i', $html, $tag)
+        && preg_match('~\sdata-mascara="([^"]+)"~', $tag[0], $atributo)) {
+        return $atributo[1];
+    }
+
+    return null;
+}
+
+it('o layout carrega as duas máscaras do host da Ficha', function () {
+    $this->get($this->h.'/')->assertOk()
+        ->assertSee('src="'.$this->h.'/js/mascaras-formulario.js?v=', false)
+        ->assertSee('src="'.$this->h.'/js/ficha-mascaras.js?v=', false)
+        ->assertDontSee('oficialdata.com.br/js/ficha-mascaras', false);
+});
+
+it('cada campo digitável tem a sua máscara', function (string $pagina, array $campos) {
+    if (str_contains($pagina, 'posso-alugar')) {
+        config(['app.ficha_posso_alugar' => 'todos']);
+    }
+    if (str_contains($pagina, 'vigia-ate-a-escritura')) {
+        config(['app.ficha_vigia' => 'todos']);
+        vigiaMapaFicha();
+    }
+
+    $html = $this->get($this->h.$pagina)->assertOk()->getContent();
+    foreach ($campos as $nome => $mascara) {
+        expect(mascaraFichaCampo($html, $nome))->toBe($mascara, $nome);
+    }
+})->with([
+    'Posso comprar' => ['/produtos/posso-comprar/pedir', [
+        'vendedor[documento]' => 'documento', 'vendedor[nome]' => 'nome', 'imovel[matricula]' => 'matricula',
+        'imovel[cartorio]' => 'cartorio', 'comprador[documento]' => 'documento', 'comprador[email]' => 'email',
+    ]],
+    'Posso alugar' => ['/produtos/posso-alugar/pedir', [
+        'aluguel' => 'moeda', 'fiador[documento]' => 'documento', 'fiador[imovel][cartorio]' => 'cartorio',
+    ]],
+    'Vigia' => ['/produtos/vigia-ate-a-escritura/pedir', [
+        'aviso[telefone]' => 'telefone', 'vendedores[0][documento]' => 'documento',
+    ]],
+    'IPTU' => ['/documentos/certidao-iptu/pedir', ['proprietario[documento]' => 'documento']],
+    'Planos' => ['/planos?plano=ficha_entrada', ['comprador[telefone]' => 'telefone', 'comprador[documento]' => 'documento']],
+    'Criar conta' => ['/criar-conta', ['nome' => 'nome', 'email' => 'email']],
+]);

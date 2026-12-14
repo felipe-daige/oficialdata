@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-13
+atualizado: 2026-12-14
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -26,6 +26,7 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
 
 | Rota | O que faz | Cobra |
 |---|---|---|
+| `GET /v1/relatorios/saude` | Saúde das fontes dos relatórios e documentos do parceiro | não |
 | `GET /v1/relatorios/opcoes` | cidades com IPTU, preço por estado da busca de bens e `escritura_ufs` (mapa do kit da escritura) | não |
 | `POST /v1/orcamento/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | `nosso`, `emolumento`, `total`, `desconto_sobre`, `piso`, `liberado`, `motivo` | não |
 | `POST /v1/relatorios/relatorio-imovel` · `relatorio-bens` · `relatorio-inquilino` | abre o relatório, `202` com o protocolo | sim, menos a conta isenta |
@@ -47,6 +48,38 @@ O desconto do plano do parceiro vale só sobre `desconto_sobre` e nunca abaixo d
 
 Erros: `402` sem saldo, `403` conta fora da lista, `404` protocolo de outra conta ou sem PDF, `422`
 dado inválido, venda travada ou teto do dia.
+
+## Saúde das fontes
+
+`GET /v1/relatorios/saude` usa a mesma lista de contas e o mesmo Bearer `consultas:todas` dos relatórios.
+Retorna `401` sem token ou `403` para conta ou escopo sem acesso. A resposta tem `header.billable: false`,
+`header.price: 0.0`, `data_count: 1` e `data` como objeto, conforme este contrato. O snapshot tem cache interno
+de 60 segundos. A leitura usa configuração e registros locais, sem abrir lote, emitir documento, chamar origem ou robô.
+
+| Campo | Conteúdo |
+|---|---|
+| `data.gerado_em` | Data e hora da leitura em ISO 8601 UTC |
+| `data.produtos[]` | `chave`, `status`, lista de chaves `fontes` e subconjunto `essenciais` |
+| `data.fontes[]` | `chave`, `nome`, `status`, `mensagem`, `desde` em UTC e `previsao` como data `AAAA-MM-DD`. Mensagem, detecção e previsão podem ser nulas. Inclui `ultimas_24h` e `tempo_mediano_s`. |
+
+A chave do produto é `relatorio-imovel:{modo}`, `relatorio-bens`, `relatorio-inquilino`, `documento:{doc}`
+ou `documento:certidao:{chave}` para certidões por tipo. `fontes` reúne as dependências da composição
+para PF, PJ e todas as UFs atendidas, incluindo candidatas de reserva e fontes temporariamente indisponíveis.
+O diagnóstico usa as chaves comerciais da OficialData.
+
+O status de cada fonte vem de `StatusIntegracoesService`, a mesma leitura de `/app/status`: `operacional`,
+`degradado`, `fora` ou `manutencao`. No produto, fonte essencial `fora` ou `manutencao` dá status `fora`.
+Qualquer outra fonte fora do estado `operacional` degrada o produto. Fonte essencial já em `degradado`
+também degrada o produto. As dependências essenciais seguem as travas de emissão e devolução do pedido.
+A certidão cível exigida no Kit e a busca estadual do Vigia dependem da UF. Elas ficam na lista de fontes.
+Para CNPJ, a CND Federal é obrigatória no Kit e o cadastro na Receita é obrigatório na busca de bens. Para o inquilino, a composição inclui
+o fiador opcional e a lista de essenciais fica vazia.
+
+`ultimas_24h` traz `total`, `ok` e `falhas` de `fonte_chamadas`, com os mesmos critérios de
+`TemposFontesService`: exclui tentativas não aplicáveis, e `retry`, `fatal` e `excecao` contam como falha.
+`tempo_mediano_s` mede as chamadas respondidas nesse intervalo, em segundos. A mediana fica nula sem
+amostra respondida. Sem volume na janela as contagens são zero. Se a leitura das métricas passar de 200 ms,
+os dois campos chegam nulos e o status continua disponível.
 
 ## Regras que não podem cair
 
@@ -329,6 +362,8 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
   vende ali; a Ficha esconde a consulta que não tem preço em lugar nenhum.
 
 ## Log
+
+- 14/12/2026. Contrato de saúde dos relatórios e documentos do parceiro em `GET /v1/relatorios/saude`.
 
 - 2026-12-13: `processos` virou a busca nacional (Felipe): mesmas fontes da `busca-processual-nacional`, sem estado, R$ 4,90 fechado rateado por fonte (a que falha volta), lote em fatias encadeadas na fila `api.busca_nacional.fila` (`LoteRelatorio::abrirLote(fatiado: true)`, `cadeia_fatias` dá ao lote a janela da busca nacional no `DesfechoLoteResolver`). `opcoes` publica `consultas_pessoa_tribunais` (contagem PF/PJ e uma linha por estado e tribunal, de `CoberturaBuscaNacional`). Medido em 20 buscas nacionais (30 dias): mediana 25 min, 90% até 36 min, máximo 84.
 - 2026-12-13: protestos da consulta de pessoa só com datas (Felipe): preço único que já paga a consulta com datas; o resumo não entra nem de reserva.

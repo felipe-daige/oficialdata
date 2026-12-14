@@ -25,8 +25,16 @@ class ComposicaoImovel
     /** Kit da escritura: documentos do imóvel (o ônus só quando o catálogo o libera). */
     public const ESCRITURA_IMOVEL = ['registradores_certidao', 'registradores_certidao_onus'];
 
+    public const MATRICULA = 'registradores_matricula';
+
+    public const IPTU = 'cnd_imovel_municipal';
+
+    public const PROTESTOS_VIGIA = 'protestos';
+
     /** Kit da escritura: o núcleo do vendedor além da certidão cível do TJ da UF. */
     public const ESCRITURA_VENDEDOR = ['certidao_trf', 'cndt', 'protestos'];
+
+    public const ESCRITURA_VENDEDOR_PJ = 'cnd_federal';
 
     /** O que o kit pede de cada vendedor, além do CPF: é o que a cível do TJ pode exigir para acender a UF. */
     public const DADOS_VENDEDOR_KIT = ['nome', 'birthdate'];
@@ -129,7 +137,7 @@ class ComposicaoImovel
         return array_filter([$uf => $this->filtrar(array_merge(
             $this->essencial->processosDaUf($uf, $tipoPessoa),
             $this->essencial->processosFederais($uf, $tipoPessoa),
-            ['protestos'],
+            [self::PROTESTOS_VIGIA],
         ), $tipoPessoa)]);
     }
 
@@ -138,9 +146,9 @@ class ComposicaoImovel
     {
         $uf = strtoupper($uf);
 
-        return $this->filtrar(['registradores_matricula'], 'PJ', aceitarQualquerTipo: true) !== []
+        return $this->filtrar([self::MATRICULA], 'PJ', aceitarQualquerTipo: true) !== []
             && $this->filtrar($this->essencial->processosDaUf($uf, 'PF'), 'PF') !== []
-            && $this->filtrar(['protestos'], 'PF') !== [];
+            && $this->filtrar([self::PROTESTOS_VIGIA], 'PF') !== [];
     }
 
     /** @return array<string, array{acesa: bool}> */
@@ -190,7 +198,7 @@ class ComposicaoImovel
         $imovel = $this->imovelEscritura();
         $federais = $this->filtrar(self::ESCRITURA_VENDEDOR, 'PF');
         $ufsIptu = [];
-        if ($this->filtrar(['cnd_imovel_municipal'], 'PJ', aceitarQualquerTipo: true) !== []) {
+        if ($this->filtrar([self::IPTU], 'PJ', aceitarQualquerTipo: true) !== []) {
             foreach (\App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte::opcoesPrefeitura() as $opcao) {
                 $ufsIptu[] = strtoupper((string) config('consultas.cnd_imovel_municipal.municipios.'.($opcao['valor'] ?? '').'.uf', ''));
             }
@@ -250,7 +258,7 @@ class ComposicaoImovel
 
     private function nucleoVendedor(string $tipoPessoa): array
     {
-        return array_merge(self::ESCRITURA_VENDEDOR, $tipoPessoa === 'PJ' ? ['cnd_federal'] : []);
+        return array_merge(self::ESCRITURA_VENDEDOR, $tipoPessoa === 'PJ' ? [self::ESCRITURA_VENDEDOR_PJ] : []);
     }
 
     /**
@@ -295,7 +303,7 @@ class ComposicaoImovel
             return [];
         }
 
-        return $this->filtrar(['cnd_imovel_municipal'], 'PJ', aceitarQualquerTipo: true);
+        return $this->filtrar([self::IPTU], 'PJ', aceitarQualquerTipo: true);
     }
 
     public static function ehSaoPauloCapital(?string $municipio): bool

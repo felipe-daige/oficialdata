@@ -109,6 +109,17 @@ class CatalogoFontesAvulsas
     /** @var array<string, list<string>> Memo por tipo (TODOS|PF|PJ). */
     private array $chavesDisponiveisMemo = [];
 
+    private bool $somenteRegistro = false;
+
+    /** Cópia usada para enumerar dependências, incluindo as fontes que estão fora. */
+    public function paraComporDependencias(): self
+    {
+        $catalogo = clone $this;
+        $catalogo->somenteRegistro = true;
+
+        return $catalogo;
+    }
+
     /** @var array<string, bool> `cobreFonte()` da Vigilância por chave, nesta instância. */
     private array $vigilanciaCobreMemo = [];
 
@@ -1756,6 +1767,12 @@ class CatalogoFontesAvulsas
     /** Chaves válidas para seleção avulsa (registradas + prontas). Memoizado por instância. */
     public function chavesDisponiveis(?string $tipoPessoa = null, ?int $userId = null): array
     {
+        if ($this->somenteRegistro) {
+            $chaves = array_keys($this->registry->todas());
+
+            return $tipoPessoa === null ? $chaves : array_values(array_filter($chaves, fn ($chave) => $this->aceitaTipo($chave, $tipoPessoa)));
+        }
+
         $ator = \App\Support\Consultas\CndEstadualAdministrativa::ator();
         $memo = ($tipoPessoa !== null ? strtoupper($tipoPessoa) : 'TODOS').'|'.($userId ?? 'publico')
             .'|'.($ator?->id ?? 'sem-ator').'|'.(int) ($ator?->is_admin ?? false);

@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 14/12/2026: Máscaras e validação em todo campo digitável do site e da área (CPF/CNPJ com dígito verificador e CNPJ com letra, matrícula, cartório, aluguel, telefone, datas, nome), em `public/js/ficha-mascaras.js`. O servidor também valida os campos dos pedidos.
+
 - [x] 09/12/2026 — Troca circular de tema no site, nas telas de conta e na área logada, com o mesmo controle da OficialData.
 
 - [x] 09/12/2026 — Vitrine para corretor e imobiliária (decisão do Felipe, 09/12): início com escolha de ficha animada, catálogo das 12 consultas avulsas sem preço, página de cada consulta (`/documentos/{slug}`) com mapa de cobertura (`CoberturaFicha`) e página de ficha direta, sem preço fora dos planos.
@@ -342,6 +344,8 @@ deve coincidir com o da página real, como verifica `EsqueletoFichaTest`. O atri
 - **Sistema** (`/app/admin/sistema`) verifica a API pelo `GET /v1/token` gratuito, o arquivo de batimento de `saude:batimento-scheduler`, os jobs pendentes e as falhas das últimas 24 h, a configuração de recebimento do Asaas e os portões do produto. Cada resultado é cacheado por 60 s. A chamada HTTP e a consulta da fila têm teto de 3 s.
 - `ficha:resumo-admin` roda às 08:00 de São Paulo na agenda da Ficha. Envia a venda, os Pix gerados e creditados e os cadastros de ontem com o total atual de **Precisa de você** e link ao admin. Sem vendas, contas novas ou itens na fila, não envia.
 
+- [x] PR 5a. A OficialData publica a [saúde dos relatórios e documentos do parceiro](../plataforma/api/relatorios.md#saúde-das-fontes). A tela Fontes depende da publicação da rota.
+
 ## Como ligar
 
 A Ficha roda no contêiner próprio `app-ficha` (mesmo código e banco, outro PHP-FPM e nginx). O
@@ -520,7 +524,9 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 - [x] 14/12/2026. Meus relatórios: saiu o “Expandir todos” (pedido do Felipe). Abrir “O que conferimos no CPF/CNPJ” num cartão não estica mais os vizinhos: a grade esticava a linha inteira, e com um aberto os cartões passam a ter a própria altura (`.a-cartoes:has(.fi-cpf[open])`).
 
+- [x] 14/12/2026: cotação, pagamento e assinatura apontam o primeiro campo inválido. Aluguel a partir de R$ 100, nascimento a partir de 1900 e sugestão de domínio de e-mail com confirmação pelo usuário. A digitação preserva as letras do CNPJ e o ponto decimal do aluguel. Os campos aninhados também exibem mensagens em português. A revisão visual em claro e escuro, no computador e no celular, fica para depois do deploy.
 - [x] 14/12/2026. Em Meus relatórios, “Expandir todos” abre o texto de “O que conferimos no CPF/CNPJ” em todos os cartões. No celular, os cartões se empilham para leitura em sequência. Cada cartão também abre individualmente.
+- [x] 14/12/2026. PR 5a implementa a leitura de saúde das fontes na API da OficialData.
 
 - [x] 14/12/2026: tela de carregamento na área logada (desenho cinza da página de destino depois de 150 ms, título e menu na hora, aviso aos 10 s), na ficha aberta, no recibo da cotação e na gaveta. Pré-busca de páginas, troca com esmaecer, fonte em cache de 1 ano e início adiando as seções fora da tela.
 - [x] 14/12/2026. Admin da Ficha ganhou Dinheiro, Sistema e o resumo diário às 08:00 de São Paulo.

@@ -1002,7 +1002,7 @@ it('certidão de IPTU: cota e paga pela tela; o pedido vai à API com a inscriç
 
     $this->postJson($h.'/documentos/certidao-iptu/cotar', motorIptuDados(['iptu' => ['prefeitura' => 'sp:inventada']]))->assertStatus(422);
     $this->postJson($h.'/documentos/certidao-iptu/cotar', motorIptuDados(['proprietario' => ['documento' => '123']]))->assertStatus(422)
-        ->assertJson(['erro' => 'Confira o CPF ou CNPJ do dono do imóvel.']);
+        ->assertJsonValidationErrors(['proprietario.documento' => 'Informe um CPF ou CNPJ válido.']);
     $this->postJson($h.'/documentos/certidao-iptu/cotar', motorIptuDados())->assertOk()
         ->assertJson(['nosso' => 'R$ 7,90', 'cartorio' => 'R$ 0,00', 'total' => 'R$ 7,90', 'pix' => 'R$ 7,90']);
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/certidao-iptu') && $r['imovel']['prefeitura'] === 'es:vila-velha'
@@ -1153,4 +1153,28 @@ it('consulta de pessoa: processos é a busca nacional, sem estado no pedido', fu
 
     $p = app(PedidoFichaService::class)->criar($semUf(pessoaFichaDados()), '10.0.0.1', 'teste', 'documento-processos');
     expect($p->dados['uf'])->toBe('')->and($p->descricao())->toBe('Busca nacional de processos');
+});
+
+it('e-protocolo recusa data futura antes de cotar', function (string $campo) {
+    $this->postJson('https://fichadoimovel.com.br/documentos/protocolo-eletronico/cotar', motorEpDados([
+        'eprotocolo' => $campo === 'data_titulo'
+            ? ['data_titulo' => now('America/Sao_Paulo')->addDay()->toDateString()]
+            : ['tipo_documento' => '1', 'tabeliao' => ['data_lavratura' => now('America/Sao_Paulo')->addDay()->toDateString()]],
+    ]))->assertUnprocessable()->assertJsonValidationErrors('eprotocolo.'.$campo);
+
+    Http::assertNothingSent();
+})->with(['data_titulo', 'tabeliao.data_lavratura']);
+
+it('certidão recusa data futura em português antes de cotar', function () {
+    $amanha = now('America/Sao_Paulo')->addDay()->toDateString();
+    $dados = ['certidao' => ['uf' => 'SP', 'municipio' => 'São Paulo', 'cartorio' => '1', 'pedido_por' => '4',
+        'campos' => ['matricula' => '019.097', 'data' => $amanha, 'data_casamento' => $amanha], 'finalidade' => '2']];
+
+    $this->postJson('https://fichadoimovel.com.br/documentos/certidao-onus/cotar', $dados)->assertUnprocessable()
+        ->assertJson(['errors' => [
+            'certidao.campos.data' => ['Confira a data.'],
+            'certidao.campos.data_casamento' => ['Confira a data do casamento.'],
+        ]]);
+
+    Http::assertNothingSent();
 });

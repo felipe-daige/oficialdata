@@ -50,6 +50,12 @@
         if (lista.length === 1) { cartorio.value = lista[0][0]; avisar(cartorio); }
     };
 
+    var mascaras = new Map([
+        ['matricula', 'matricula'], ['documento', 'documento'], ['conjuge1_cpf', 'documento'],
+        ['conjuge2_cpf', 'documento'], ['nome', 'nome'], ['conjuge1_nome', 'nome'],
+        ['conjuge2_nome', 'nome'], ['condominio', 'nome'], ['safra', 'safra'],
+    ]);
+
     var desenharCampos = function () {
         var c = catalogo[chave.value];
         var p = c && c.pedidos[pedidoPor.value];
@@ -69,7 +75,14 @@
                 });
             } else {
                 entrada = document.createElement('input');
-                if (f.campo === 'data' || f.campo === 'data_casamento') entrada.type = 'date';
+                if (f.campo === 'data' || f.campo === 'data_casamento') {
+                    var hoje = new Date();
+                    entrada.type = 'date';
+                    entrada.max = [hoje.getFullYear(), hoje.getMonth() + 1, hoje.getDate()]
+                        .map(function (parte) { return String(parte).padStart(2, '0'); }).join('-');
+                }
+                if (mascaras.has(f.campo)) entrada.dataset.mascara = mascaras.get(f.campo);
+                if (f.campo === 'conjuge1_cpf' || f.campo === 'conjuge2_cpf') entrada.dataset.aceita = 'cpf';
             }
             entrada.name = 'certidao[campos][' + f.campo + ']';
             entrada.required = !!f.obrigatorio;
@@ -91,5 +104,6 @@
     cidade.addEventListener('change', carregarCartorios);
     pedidoPor.addEventListener('change', desenharCampos);
     if (chave.tagName === 'SELECT') chave.addEventListener('change', desenharPedidos);
+    if (chave.value) desenharCampos();
     if (uf.value) carregarCidades();
 })();
