@@ -5,7 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [ ] 14/12/2026. [CND estadual TO própria](provedores/sefaz-to/README.md): código no ar e inerte; falta release do robô no nó CJF, emissão de conferência e `RPA_SEFAZ_TO_BASE_URL`.
+- [x] 14/12/2026. [CND estadual TO própria](provedores/sefaz-to/README.md) aberta: robô no nó CJF (porta 3030), negativa de conferência nº 8817410.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): aluguel digitado com ponto de milhar não vira mais centavos.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): no início público, abrir o CPF/CNPJ de um cartão não estica os outros.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): sem “Expandir todos” em Meus relatórios; abrir o CPF/CNPJ de um cartão não estica os outros.

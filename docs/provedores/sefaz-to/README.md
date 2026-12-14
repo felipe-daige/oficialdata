@@ -5,18 +5,19 @@ owner: OficialData
 tags: [provedor, sefaz-to, cnd-estadual]
 ---
 
-# SEFAZ-TO: CND estadual própria (robô com reCAPTCHA pago)
+# SEFAZ-TO: CND estadual própria (robô com reCAPTCHA pago), aberta em 14/12/2026
 
 [Origens](../origens.md) · [Frente estadual](../sefaz-estaduais/caminho-proprio.md)
 
 ## Estado vigente: 14/12/2026
 
-**Robô implantado, ainda fechado a clientes.** O trabalho de 10/12/2026 ficou sem commit numa worktree e
+**Aberta a clientes em 14/12/2026, 17h** (tela e API `cnd-estadual-to`, faixa própria). O trabalho de 10/12/2026 ficou sem commit numa worktree e
 foi recuperado em 14/12/2026. Unidade `oficialdata-sefaz-to` no `rpa-cjf`, porta 3030, chave do 2Captcha em
 `/etc/oficialdata-sefaz-to.env` (`root:600`), teto US$ 3/mês no livro `/estado/sefaz-to-api/autonomo-livro.jsonl`,
-modelo em `docker/rpa/infra/oficialdata-sefaz-to.service.in`. Enquanto `RPA_SEFAZ_TO_BASE_URL` estiver vazia,
-`CndEstadualDiretaToFonte::pronta()` é `false` e a CND de TO sai pela revenda. A 1ª emissão pela unidade
-(14/12) perdeu o PDF na impressão; ver [smokes](smokes.md).
+modelo em `docker/rpa/infra/oficialdata-sefaz-to.service.in`, `RPA_SEFAZ_TO_BASE_URL=http://rpa-cjf:3030`.
+A 1ª emissão pela unidade perdeu o PDF na impressão (sessão CDP aberta tarde, corrigido no PR #405); a 2ª,
+na release `d9c1b248-d042db642ad6`, entregou a negativa nº 8817410 em 76 s. Fechar sem deploy: apagar a
+linha do `.env`, `config:cache` e `queue:restart` (o TO volta à revenda). Ver [smokes](smokes.md).
 
 **Robô (`docker/rpa/src/sefaz-to/certidao.mjs`):** portal GeneXus público da SEFAZ-TO. Chrome honesto,
 documento posto no campo por script (digitar mandava os dígitos ao CPF, que é o foco do GeneXus), token do
@@ -32,11 +33,13 @@ por baixo), `CertidaoToDocumento`, `CndEstadualDiretaToFonte` (gate `cnd_estadua
 própria; o preço cobrado segue a fonte efetiva (`api.faixa_por_uf_chaves`), então enquanto o robô não está
 no ar a chamada sai e é cobrada como revenda.
 
-## Para ligar
+## Release nova do robô
 
-1. Release do `src/` no nó CJF e unidade `oficialdata-sefaz-to.service` no molde da RO (chave do 2Captcha
-   em arquivo `root:600`, teto mensal, `RPA_ESTADUAIS_UFS=TO`, porta própria).
-2. Uma emissão de conferência no CNPJ da casa pela unidade nova (custo do token, com OK do Felipe).
-3. `RPA_SEFAZ_TO_BASE_URL` no `.env`, `config:cache` em app, workers e scheduler, `queue:restart` e PID novo.
+`git archive origin/main docker/rpa` para `/estado/sefaz-to-api/releases/<commit8><manifesto8>/` no
+`rpa-cjf` (por `tar` via `docker exec`, nunca `docker cp`), `node_modules` como link para
+`/app/node_modules`, `SHA256SUMS` conferido, `node --test testes/sefaz-to-certidao.test.mjs` com a fixture
+posta e retirada de `/estado/sefaz-to-api/tests/`, unidade gerada do modelo com `@REVISAO@`/`@RELEASE@`,
+`daemon-reload` e restart só desta unidade. `/estado` mora na camada do contêiner: recriar o `rpa-cjf` apaga
+as releases.
 
 Ledger: [smokes.md](smokes.md).
