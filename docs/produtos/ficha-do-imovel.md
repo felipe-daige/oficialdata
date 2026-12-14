@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-12-13
+atualizado: 2026-12-14
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
 
 # Ficha do Imóvel
+
+- [x] 14/12/2026: Máscaras e validação em todo campo digitável do site e da área (CPF/CNPJ com dígito verificador e CNPJ com letra, matrícula, cartório, aluguel, telefone, datas, nome), em `public/js/ficha-mascaras.js`. O servidor também valida os campos dos pedidos.
 
 - [x] 09/12/2026 — Troca circular de tema no site, nas telas de conta e na área logada, com o mesmo controle da OficialData.
 
@@ -492,6 +494,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- [x] 14/12/2026: cotação, pagamento e assinatura apontam o primeiro campo inválido. Aluguel a partir de R$ 100, nascimento a partir de 1900 e sugestão de domínio de e-mail com confirmação pelo usuário. A revisão visual em claro e escuro, no computador e no celular, fica para depois do deploy.
 
 - [x] 14/12/2026: o pedido aberto na área saiu de `/app/pedidos/{token}` para `/app/relatorios/{token}` (Felipe: nome do menu canônico com a rota). Ele é desenhado dentro de Meus relatórios, com a lista ao lado, e acendia esse item do menu estando sob `/app/pedidos`, que agora é Meus pedidos. `/app/pedidos/{token}` redireciona com 301, guardando a consulta. Mudaram o par do logado em `FichaLogadoSoNaArea` (`ficha.pedido`), o link de cada cartão (`AreaFicha::cartao`), o do monitor do vigia e o endereço devolvido pela compra com conta. Os links de e-mail seguem em `/pedidos/{token}` do site, que leva o logado ao par.
 - [x] 13/12/2026: menu da área com o nome da rota (Felipe: "Meus pedidos deveria ser o nome do Histórico de pedidos"; "o nome da sidebar precisa ficar canônico com a rota"). `/app/relatorios` passou a se chamar **Meus relatórios** (Relatórios na barra do celular; era "Meus pedidos"), e o antigo "Histórico de pedidos" virou **Meus pedidos** em `/app/pedidos` (Pedidos no celular). `/app/historico` redireciona com 301 para `/app/pedidos`, guardando a página; `/app/pedidos` deixou de redirecionar para a lista; `/conta` e `/conta/pedidos` seguem levando a `/app/relatorios`. Rotas `ficha.conta.relatorios` e `ficha.conta.pedidos`, views `ficha.area.relatorios` e `ficha.area.pedidos`. O link do pé da lista virou "Ver todos os pedidos". O pedido aberto continua em `/app/pedidos/{token}`, desenhado dentro de Meus relatórios.
