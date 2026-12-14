@@ -529,6 +529,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 - [x] 14/12/2026: cotação, pagamento e assinatura apontam o primeiro campo inválido. Aluguel a partir de R$ 100, nascimento a partir de 1900 e sugestão de domínio de e-mail com confirmação pelo usuário. A digitação preserva as letras do CNPJ e o ponto decimal do aluguel. Os campos aninhados também exibem mensagens em português. A revisão visual em claro e escuro, no computador e no celular, fica para depois do deploy.
 - [x] 14/12/2026. Em Meus relatórios, “Expandir todos” abre o texto de “O que conferimos no CPF/CNPJ” em todos os cartões. No celular, os cartões se empilham para leitura em sequência. Cada cartão também abre individualmente.
+- [x] 14/12/2026. Tela Fontes padronizada (Felipe: "badges e posição dos elementos mais padronizada e estruturada"): um selo só, de largura fixa e com ponto de cor, em toda a tela; cartão com as mesmas faixas na mesma ordem (título e selo, alcance, fontes com selo à direita, rodapé dos pedidos parados); produtos OK numa lista compacta "Funcionando"; resumo em 4 números; tabela com colunas fixas e datas numa linha. Conferido claro/escuro, 1440 e 390.
 - [x] 14/12/2026. PR 5b: tela Fontes no admin, faixa no Hoje, ponto no menu e linha no resumo diário. A rota de saúde passou a dizer para quem cada trava vale (`essenciais_por_pessoa`, `fora_para`): a CND federal fora não derruba mais o kit da escritura para vendedor pessoa física.
 - [x] 14/12/2026. PR 5a implementa a leitura de saúde das fontes na API da OficialData.
 

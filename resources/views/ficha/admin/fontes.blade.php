@@ -3,7 +3,9 @@
 @php
     use App\Services\Ficha\AdminFontesFicha as F;
 
-    $selo = fn (string $status) => '<span class="a-admin-selo" style="background-color: '.F::CORES[$status][0].'; color: '.F::CORES[$status][1].'">'.e(F::ROTULOS[$status]).'</span>';
+    // Fora e em atenção viram cartões; o resto (OK e sem dado) fica numa lista compacta.
+    $comProblema = array_values(array_filter($produtos, fn ($p) => in_array($p['status'], ['fora', 'manutencao', 'degradado'], true)));
+    $semProblema = array_values(array_filter($produtos, fn ($p) => ! in_array($p['status'], ['fora', 'manutencao', 'degradado'], true)));
 @endphp
 
 @section('conteudo')
@@ -24,43 +26,69 @@
     @endif
 
     @if ($produtos !== [] && ($lido_em || ! $erro))
-        <p class="a-fontes-resumo">
-            <strong>{{ $resumo['total'] }} produtos</strong> ·
-            {{ $resumo['ok'] }} ok · {{ $resumo['atencao'] }} em atenção · {{ $resumo['fora'] }} fora
-        </p>
+        <dl class="a-fontes-resumo">
+            <div class="a-admin-caixa"><dt>Produtos</dt><dd>{{ $resumo['total'] }}</dd></div>
+            <div class="a-admin-caixa"><dt>OK</dt><dd>{{ $resumo['ok'] }}</dd></div>
+            <div class="a-admin-caixa"><dt>Em atenção</dt><dd>{{ $resumo['atencao'] }}</dd></div>
+            <div class="a-admin-caixa"><dt>Fora</dt><dd>{{ $resumo['fora'] }}</dd></div>
+        </dl>
     @endif
 
-    <section class="a-admin-bloco" aria-labelledby="fontes-produtos">
-        <h2 id="fontes-produtos">Produtos à venda</h2>
-        <ul class="a-fontes-produtos">
-            @foreach ($produtos as $p)
-                <li class="a-admin-caixa a-fontes-produto">
-                    <div class="a-fontes-produto-cab">
-                        <h3>{{ $p['nome'] }}</h3>
-                        {!! $selo($p['status']) !!}
-                    </div>
-                    @if ($p['fora_para'] !== [])
-                        <p class="a-fontes-fora-para">Não sai para {{ implode(' nem para ', array_map(fn ($t) => F::PESSOA[$t] ?? $t, $p['fora_para'])) }}.</p>
-                    @endif
-                    @if ($p['problemas'] !== [])
-                        <ul class="a-fontes-problemas">
-                            @foreach ($p['problemas'] as $f)
-                                <li>{{ $f['nome'] }}: {{ mb_strtolower(F::ROTULOS[$f['status']] ?? $f['status']) }}</li>
-                            @endforeach
+    @if ($comProblema !== [])
+        <section class="a-admin-bloco" aria-labelledby="fontes-problema">
+            <h2 id="fontes-problema">Produtos com problema <span class="a-fina">({{ count($comProblema) }})</span></h2>
+            <ul class="a-fontes-grade">
+                @foreach ($comProblema as $p)
+                    <li class="a-admin-caixa a-fontes-cartao">
+                        <div class="a-fontes-cartao-cab">
+                            <h3>{{ $p['nome'] }}</h3>
+                            @include('ficha.admin.fontes-selo', ['status' => $p['status']])
+                        </div>
+                        @if ($p['fora_para'] !== [])
+                            <p class="a-fontes-alcance">
+                                @include('ficha.partials.icone', ['nome' => 'alerta'])
+                                <span>Não sai para {{ implode(' nem para ', array_map(fn ($t) => F::PESSOA[$t] ?? $t, $p['fora_para'])) }}.</span>
+                            </p>
+                        @endif
+                        @if ($p['problemas'] !== [])
+                            <ul class="a-fontes-itens" aria-label="Fontes com problema em {{ $p['nome'] }}">
+                                @foreach ($p['problemas'] as $f)
+                                    <li>
+                                        <span class="a-fontes-item-nome" title="{{ $f['nome'] }}">{{ $f['nome'] }}</span>
+                                        @include('ficha.admin.fontes-selo', ['status' => $f['status']])
+                                    </li>
+                                @endforeach
+                            </ul>
                             @if ($p['mais_problemas'] > 0)
-                                <li class="a-fina">e mais {{ $p['mais_problemas'] }}</li>
+                                <p class="a-fontes-mais">e mais {{ $p['mais_problemas'] }} {{ $p['mais_problemas'] === 1 ? 'fonte' : 'fontes' }} com problema</p>
                             @endif
-                        </ul>
-                    @elseif ($p['status'] === 'sem_dado')
-                        <p class="a-fina">A API não trouxe este produto.</p>
-                    @endif
-                    @if ($p['parados'] > 0)
-                        <p class="a-fontes-parados"><a class="a-link" href="{{ route('ficha.admin.hoje') }}">{{ $p['parados'] }} {{ $p['parados'] === 1 ? 'pedido parado' : 'pedidos parados' }}</a></p>
-                    @endif
-                </li>
-            @endforeach
-        </ul>
-    </section>
+                        @endif
+                        <p class="a-fontes-cartao-pe">
+                            @if ($p['parados'] > 0)
+                                <a class="a-link" href="{{ route('ficha.admin.hoje') }}">{{ $p['parados'] }} {{ $p['parados'] === 1 ? 'pedido parado' : 'pedidos parados' }}</a>
+                            @else
+                                <span>Nenhum pedido parado</span>
+                            @endif
+                        </p>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    @if ($semProblema !== [])
+        <section class="a-admin-bloco" aria-labelledby="fontes-ok">
+            <h2 id="fontes-ok">Funcionando <span class="a-fina">({{ count($semProblema) }})</span></h2>
+            <ul class="a-admin-caixa a-fontes-ok">
+                @foreach ($semProblema as $p)
+                    <li>
+                        <span class="a-fontes-item-nome" title="{{ $p['nome'] }}">{{ $p['nome'] }}</span>
+                        @include('ficha.admin.fontes-selo', ['status' => $p['status']])
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 
     <section class="a-admin-bloco" aria-labelledby="fontes-lista">
         <div class="a-admin-subcab">
@@ -72,12 +100,20 @@
         @else
             <div class="a-admin-caixa a-clientes-tabela a-fontes-tabela">
                 <table>
+                    <colgroup>
+                        <col class="a-fontes-col-fonte">
+                        <col class="a-fontes-col-selo">
+                        <col class="a-fontes-col-desde">
+                        <col class="a-fontes-col-24h">
+                        <col class="a-fontes-col-tempo">
+                        <col>
+                    </colgroup>
                     <thead>
                         <tr>
                             <th scope="col">Fonte</th>
                             <th scope="col">Situação</th>
                             <th scope="col">Desde</th>
-                            <th scope="col">24 h (ok/total)</th>
+                            <th scope="col">Ok em 24 h</th>
                             <th scope="col">Tempo típico</th>
                             <th scope="col">Usada em</th>
                         </tr>
@@ -91,13 +127,13 @@
                                         <span class="a-fontes-mensagem">{{ $f['mensagem'] }}</span>
                                     @endif
                                     @if ($f['previsao'])
-                                        <span class="a-fina">Previsão: {{ \Carbon\CarbonImmutable::parse($f['previsao'])->format('d/m') }}</span>
+                                        <span class="a-fontes-mensagem">Previsão: {{ \Carbon\CarbonImmutable::parse($f['previsao'])->format('d/m') }}</span>
                                     @endif
                                 </th>
-                                <td><span class="a-clientes-rotulo" aria-hidden="true">Situação</span>{!! $selo(isset(F::ROTULOS[$f['status']]) ? $f['status'] : 'sem_dado') !!}</td>
-                                <td><span class="a-clientes-rotulo" aria-hidden="true">Desde</span>{{ F::quando($f['desde']) ?? '-' }}</td>
-                                <td><span class="a-clientes-rotulo" aria-hidden="true">24 h</span>{{ $f['ultimas_24h'] === null ? '-' : $f['ultimas_24h']['ok'].'/'.$f['ultimas_24h']['total'] }}</td>
-                                <td><span class="a-clientes-rotulo" aria-hidden="true">Tempo típico</span>{{ F::tempo($f['tempo_mediano_s']) }}</td>
+                                <td><span class="a-clientes-rotulo" aria-hidden="true">Situação</span>@include('ficha.admin.fontes-selo', ['status' => $f['status']])</td>
+                                <td class="a-fontes-num"><span class="a-clientes-rotulo" aria-hidden="true">Desde</span>{{ F::quando($f['desde']) ?? '-' }}</td>
+                                <td class="a-fontes-num"><span class="a-clientes-rotulo" aria-hidden="true">Ok em 24 h</span>{{ $f['ultimas_24h'] === null ? '-' : $f['ultimas_24h']['ok'].' de '.$f['ultimas_24h']['total'] }}</td>
+                                <td class="a-fontes-num"><span class="a-clientes-rotulo" aria-hidden="true">Tempo típico</span>{{ F::tempo($f['tempo_mediano_s']) }}</td>
                                 <td><span class="a-clientes-rotulo" aria-hidden="true">Usada em</span>{{ implode(', ', array_slice($f['usada_em'], 0, 3)) }}{{ count($f['usada_em']) > 3 ? ' e mais '.(count($f['usada_em']) - 3) : '' }}</td>
                             </tr>
                         @endforeach
