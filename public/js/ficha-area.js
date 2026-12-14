@@ -68,32 +68,78 @@
         var tituloLista = document.title;
         var retorno = null;
         var requisicao = 0;
-        // Abrir um pedido troca só a ficha; o endereço muda para o do pedido (o mesmo link do e-mail).
+        var carregamento = null;
+        var marcar = function (selecionado) {
+            fichario.querySelectorAll('a[data-item]').forEach(function (a) {
+                if (a === selecionado) a.setAttribute('aria-current', 'true');
+                else a.removeAttribute('aria-current');
+            });
+        };
+        var limparCarregamento = function (restaurarSelecao) {
+            if (!carregamento) return;
+            clearTimeout(carregamento.relogio);
+            if (carregamento.original) {
+                carregamento.detalhe.replaceChildren(carregamento.original);
+                carregamento.detalhe.removeAttribute('aria-busy');
+                fichario.dataset.aberto = carregamento.aberto;
+            }
+            if (restaurarSelecao) marcar(carregamento.selecionado);
+            carregamento = null;
+        };
+        // Abrir um pedido troca só a ficha e atualiza o endereço.
         var abrir = function (url, empilhar) {
             var versao = ++requisicao;
+            limparCarregamento(true);
+            var detalhe = document.getElementById('a-detalhe');
+            var atual = {
+                detalhe: detalhe,
+                aberto: fichario.dataset.aberto,
+                selecionado: fichario.querySelector('a[data-item][aria-current="true"]'),
+            };
+            carregamento = atual;
+            marcar(Array.from(fichario.querySelectorAll('a[data-item]')).find(function (a) { return a.href === url; }));
+            var esqueleto = window.FichaEsqueleto;
+            var lista = fichario.querySelector('.a-lista');
+            if (esqueleto) {
+                atual.relogio = setTimeout(function () {
+                    if (versao !== requisicao) return;
+                    var desenho = esqueleto.clonar('ficha');
+                    if (!desenho) return;
+
+                    atual.original = document.createDocumentFragment();
+                    atual.original.append(...detalhe.childNodes);
+                    detalhe.replaceChildren(desenho);
+                    detalhe.setAttribute('aria-busy', 'true');
+                    fichario.dataset.aberto = 'true';
+                    if (!lista.getClientRects().length) window.scrollTo(0, 0);
+                }, esqueleto.ATRASO_MS);
+            }
+
             fetch(url, { headers: { Accept: 'text/html' }, credentials: 'same-origin' })
                 .then(function (r) { if (!r.ok) throw new Error(); return r.text(); })
                 .then(function (html) {
                     if (versao !== requisicao) return;
                     var doc = new DOMParser().parseFromString(html, 'text/html'), novo = doc.getElementById('a-detalhe');
-                    if (!novo) { window.location.assign(url); return; }
-                    document.getElementById('a-detalhe').replaceWith(document.adoptNode(novo));
+                    if (!novo) throw new Error();
+                    limparCarregamento(false);
+                    detalhe.replaceWith(document.adoptNode(novo));
                     fichario.dataset.aberto = 'true';
 
-                    fichario.querySelectorAll('[data-item]').forEach(function (a) {
-                        if (a.href === url) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-                    });
                     fichario.dataset.caminho = new URL(url).pathname;
                     if (empilhar) history.pushState({ ficha: url }, '', url);
                     document.title = doc.title;
                     ligarFicha();
                     if (window.FichaPedido) window.FichaPedido.iniciar();
-                    if (!fichario.querySelector('.a-lista').getClientRects().length) {
+                    if (!lista.getClientRects().length) {
                         fichario.querySelector('.a-voltar').focus();
                         window.scrollTo(0, 0);
                     }
                 })
-                .catch(function () { if (versao === requisicao) window.location.assign(url); });
+                .catch(function () {
+                    if (versao !== requisicao) return;
+                    limparCarregamento(true);
+                    window.location.assign(url);
+                });
         };
         fichario.addEventListener('click', function (e) {
             if (e.target.closest('.a-voltar') && retorno && history.state?.ficha && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
@@ -107,9 +153,16 @@
             if (location.pathname === listaUrl) retorno = { link: a, y: window.scrollY };
             abrir(a.href, true);
         });
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted && carregamento) {
+                ++requisicao;
+                limparCarregamento(true);
+            }
+        });
         window.addEventListener('popstate', function () {
-            if (location.pathname === fichario.dataset.caminho) return;
             ++requisicao;
+            limparCarregamento(true);
+            if (location.pathname === fichario.dataset.caminho) return;
             if (location.pathname === listaUrl && retorno) {
                 fichario.dataset.aberto = 'false';
                 fichario.dataset.caminho = listaUrl;
