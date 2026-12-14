@@ -36,6 +36,7 @@ for (const [tipo, entrada, saida, erro] of [
     ['cartorio', '0', '0', 'Informe só o número do cartório, como 2.'],
     ['moeda', '2500', '2.500', ''],
     ['moeda', '2500,5', '2.500,5', ''],
+    ['moeda', '1.000', '1.000', ''],
     ['moeda', '2.500,00', '2.500,00', ''],
     ['moeda', '2500.00', '2.500,00', ''],
     ['moeda', '2,500.00', '2.500,00', ''],
@@ -55,6 +56,23 @@ for (const [tipo, entrada, saida, erro] of [
         assert.equal(mascaras.erro(tipo, saida), erro);
     });
 }
+
+function digitar(tipo, teclas) {
+    return [...teclas].reduce((valor, tecla) => mascaras.formatar(tipo, valor + tecla), '');
+}
+
+test('preserva as letras de um CNPJ digitado tecla a tecla', () => {
+    const documento = digitar('documento', '00000000E08G12');
+    assert.equal(documento, '00.000.000/E08G-12');
+    assert.equal(mascaras.erro('documento', documento), '');
+    assert.equal(digitar('documento', 'A1234567000195'), 'A1.234.567/0001-95');
+});
+
+test('distingue o ponto decimal do separador de milhar ao digitar o aluguel', () => {
+    assert.equal(digitar('moeda', '2500.50'), '2.500,50');
+    assert.equal(digitar('moeda', '1800.5'), '1.800,5');
+    assert.equal(digitar('moeda', '2500'), '2.500');
+});
 
 test('confere CPF e CNPJ com a mesma normalização do servidor', () => {
     assert.equal(mascaras.normalizarDocumento('CPF: 111.444.777-35'), '11144477735');
@@ -112,6 +130,26 @@ test('mantém o cursor no meio do CPF quando o campo está focado', () => {
     document.activeElement = null;
     assert.equal(input.value, '111.444.777-3');
     assert.deepEqual(input.selecao, [5, 5]);
+});
+
+test('o evento input mantém o cursor depois do separador decimal digitado', () => {
+    const input = campo('', 'moeda', {
+        selectionStart: 0,
+        setSelectionRange(inicio) { this.selectionStart = inicio; },
+    });
+    document.activeElement = input;
+    try {
+        for (const tecla of '2500.50') {
+            const cursor = input.selectionStart;
+            input.value = input.value.slice(0, cursor) + tecla + input.value.slice(cursor);
+            input.selectionStart++;
+            eventos.get('input').callback({ target: input });
+        }
+        assert.equal(input.value, '2.500,50');
+        assert.equal(input.erro, '');
+    } finally {
+        document.activeElement = null;
+    }
 });
 
 test('formatar um campo sem foco preserva o foco atual', () => {

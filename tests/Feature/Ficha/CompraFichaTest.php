@@ -314,6 +314,18 @@ it('kit recusa vendedor com CPF errado', function () {
         ->assertUnprocessable()->assertJsonValidationErrors('vendedores.0.documento');
 });
 
+it('kit indica em português que o nome do vendedor precisa de letras', function () {
+    config(['app.ficha_kit_escritura' => 'todos']);
+    kitMapa();
+    $this->mock(PedidoFichaService::class)->shouldNotReceive('cotar');
+
+    $corpo = kitCorpo();
+    data_set($corpo, 'vendedores.0.nome', '111.444.777-35');
+    $this->postJson($this->h.'/produtos/kit-da-escritura/cotar', $corpo)
+        ->assertUnprocessable()
+        ->assertJson(['errors' => ['vendedores.0.nome' => ['Escreva o nome com letras, não o número do documento.']]]);
+});
+
 it('vigia recusa telefone sem DDD válido', function () {
     config(['app.ficha_vigia' => 'todos']);
     vigiaMapaFicha();

@@ -98,9 +98,11 @@
     }
 
     function documentoParaMascara(valor) {
-        const numeros = digitos(valor);
-        // A chave do servidor descarta letras de um CNPJ parcial. Enquanto se digita, preserve-as.
-        return [11, 14].includes(numeros.length) ? normalizarDocumento(valor) : alfanumerico(valor);
+        const documento = alfanumerico(valor);
+        // Preserve as letras de um CNPJ incompleto. A normalização também remove rótulos colados.
+        return documento.length >= 14 && [11, 14].includes(digitos(valor).length)
+            ? normalizarDocumento(valor)
+            : documento;
     }
 
     function formatarDocumento(valor) {
@@ -120,7 +122,13 @@
     function formatarMoeda(valor, final) {
         const semSimbolo = valor.replace(/[^\d.,]/g, '');
         const americano = /^\d+(?:,\d{3})*\.\d{1,2}$/.test(semSimbolo);
-        const decimal = americano ? semSimbolo.replace(/,/g, '').replace('.', ',') : semSimbolo;
+        let decimal = semSimbolo;
+        if (americano) {
+            decimal = semSimbolo.replace(/,/g, '').replace('.', ',');
+        } else if (!semSimbolo.includes(',')) {
+            // Os pontos de milhar da máscara sempre têm três dígitos depois.
+            decimal = semSimbolo.replace(/\.(?=\d{0,2}$)/, ',');
+        }
         const [parteInteira, ...partesDecimais] = decimal.split(',');
         const centavos = digitos(partesDecimais.join('')).slice(0, 2);
         const inteiro = digitos(parteInteira).replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -174,11 +182,15 @@
     }
 
     function reposicionarCursor(campo, anterior, formatado, selecao) {
-        const quantidade = alfanumerico(anterior.slice(0, selecao)).length;
+        const antesDoCursor = anterior.slice(0, selecao);
+        const quantidade = alfanumerico(antesDoCursor).length;
         let posicao = 0;
         let contados = 0;
         while (posicao < formatado.length && contados < quantidade) {
             if (/[A-Z0-9]/i.test(formatado[posicao++])) contados++;
+        }
+        if (campo.dataset.mascara === 'moeda' && formatado[posicao] === ',' && /[.,]$/.test(antesDoCursor)) {
+            posicao++;
         }
         campo.setSelectionRange(posicao, posicao);
     }
