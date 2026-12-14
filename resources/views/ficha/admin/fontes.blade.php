@@ -54,6 +54,7 @@
                             <ul class="a-fontes-itens" aria-label="Fontes com problema em {{ $p['nome'] }}">
                                 @foreach ($p['problemas'] as $f)
                                     <li>
+                                        @include('ficha.partials.orgaos', ['logos' => [\App\Support\Ficha\OrgaosFicha::daFonte($f['chave'], $f['nome'])], 'tam' => 'p'])
                                         <span class="a-fontes-item-nome" title="{{ $f['nome'] }}">{{ $f['nome'] }}</span>
                                         @include('ficha.admin.fontes-selo', ['status' => $f['status']])
                                     </li>
@@ -121,7 +122,9 @@
                     <tbody>
                         @foreach ($fontes as $f)
                             <tr>
-                                <th scope="row">
+                                <th scope="row" class="a-fontes-fonte">
+                                    @include('ficha.partials.orgaos', ['logos' => [\App\Support\Ficha\OrgaosFicha::daFonte($f['chave'], $f['nome'])], 'tam' => 'p'])
+                                    <span>
                                     {{ $f['nome'] }}
                                     @if ($f['mensagem'])
                                         <span class="a-fontes-mensagem">{{ $f['mensagem'] }}</span>
@@ -129,6 +132,7 @@
                                     @if ($f['previsao'])
                                         <span class="a-fontes-mensagem">Previsão: {{ \Carbon\CarbonImmutable::parse($f['previsao'])->format('d/m') }}</span>
                                     @endif
+                                    </span>
                                 </th>
                                 <td><span class="a-clientes-rotulo" aria-hidden="true">Situação</span>@include('ficha.admin.fontes-selo', ['status' => $f['status']])</td>
                                 <td class="a-fontes-num"><span class="a-clientes-rotulo" aria-hidden="true">Desde</span>{{ F::quando($f['desde']) ?? '-' }}</td>

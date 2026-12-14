@@ -893,6 +893,17 @@
     padding-block: 6px;
     border-top: 1px solid var(--pauta);
 }
+.a-fontes-itens li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.a-fontes-tabela th.a-fontes-fonte {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+.a-fontes-fonte > span:last-child {
+    min-width: 0;
+}
 .a-fontes-item-nome {
     display: -webkit-box;
     overflow: hidden;
