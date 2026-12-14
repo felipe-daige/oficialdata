@@ -28,6 +28,7 @@
     form.addEventListener('submit', function (e) {
         e.preventDefault();
         if (!plano) return;
+        if (window.FichaMascaras && !window.FichaMascaras.validar(form)) return;
         var rotulo = botao.textContent;
         botao.disabled = true; botao.textContent = 'Abrindo o pagamento...'; mostrarErro('');
         fetch(form.dataset.base + '/' + plano + '/assinar', { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } })

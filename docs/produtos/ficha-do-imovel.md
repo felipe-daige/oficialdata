@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 14/12/2026: Máscaras e validação em todo campo digitável do site e da área (CPF/CNPJ com dígito verificador e CNPJ com letra, matrícula, cartório, aluguel, telefone, datas, nome), em `public/js/ficha-mascaras.js`. O servidor também valida os campos dos pedidos.
+
 - [x] 09/12/2026 — Troca circular de tema no site, nas telas de conta e na área logada, com o mesmo controle da OficialData.
 
 - [x] 09/12/2026 — Vitrine para corretor e imobiliária (decisão do Felipe, 09/12): início com escolha de ficha animada, catálogo das 12 consultas avulsas sem preço, página de cada consulta (`/documentos/{slug}`) com mapa de cobertura (`CoberturaFicha`) e página de ficha direta, sem preço fora dos planos.
@@ -518,6 +520,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 14/12/2026: cotação, pagamento e assinatura apontam o primeiro campo inválido. Aluguel a partir de R$ 100, nascimento a partir de 1900 e sugestão de domínio de e-mail com confirmação pelo usuário. A digitação preserva as letras do CNPJ e o ponto decimal do aluguel. Os campos aninhados também exibem mensagens em português. A revisão visual em claro e escuro, no computador e no celular, fica para depois do deploy.
 - [x] 14/12/2026. Em Meus relatórios, “Expandir todos” abre o texto de “O que conferimos no CPF/CNPJ” em todos os cartões. No celular, os cartões se empilham para leitura em sequência. Cada cartão também abre individualmente.
 
 - [x] 14/12/2026: tela de carregamento na área logada (desenho cinza da página de destino depois de 150 ms, título e menu na hora, aviso aos 10 s), na ficha aberta, no recibo da cotação e na gaveta. Pré-busca de páginas, troca com esmaecer, fonte em cache de 1 ano e início adiando as seções fora da tela.

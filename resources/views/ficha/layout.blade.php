@@ -152,6 +152,8 @@
     @if (($area ?? null) && ! ($painel ?? false))
         <script src="{{ MarcaFicha::url('js/ficha-esqueleto.js') }}?v={{ filemtime(public_path('js/ficha-esqueleto.js')) }}" defer></script>
     @endif
+    <script src="{{ MarcaFicha::url('js/mascaras-formulario.js') }}?v={{ filemtime(public_path('js/mascaras-formulario.js')) }}" defer></script>
+    <script src="{{ MarcaFicha::url('js/ficha-mascaras.js') }}?v={{ filemtime(public_path('js/ficha-mascaras.js')) }}" defer></script>
     @stack('scripts')
 </body>
 </html>

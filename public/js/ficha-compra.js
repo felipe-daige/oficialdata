@@ -116,7 +116,12 @@
         var enviar = function (url, botao, ocupado) {
             var rotulo = botao.textContent;
             botao.disabled = true; botao.textContent = ocupado; mostrarErro('');
-            return fetch(url, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } })
+            const dados = new FormData(form);
+            // Uma nova cotação pode esconder dados de pagamento que a pessoa já digitou.
+            if (url === form.dataset.cotar) {
+                form.querySelectorAll('[data-pos-cotacao] [name]').forEach(campo => dados.delete(campo.name));
+            }
+            return fetch(url, { method: 'POST', body: dados, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } })
                 .then(function (x) { return x.json().catch(function () { return {}; }).then(function (j) { return { ok: x.ok, status: x.status, j: j }; }); })
                 .then(function (x) {
                     if (x.ok) return x.j;
@@ -142,7 +147,22 @@
                 passo(tentativas);
             });
         };
+        const fiador = $('ficha-fiador');
+        const camposFiador = fiador ? Array.from(fiador.querySelectorAll('input, select')) : [];
+        function camposValidos() {
+            if (fiador) {
+                const preenchido = camposFiador.some(campo => campo.value.trim() !== '');
+                camposFiador.forEach(campo => {
+                    if (campo.type !== 'date') campo.required = preenchido;
+                });
+                if (preenchido && camposFiador.some(campo => campo.required && !campo.value.trim())) {
+                    fiador.open = true;
+                }
+            }
+            return !window.FichaMascaras || window.FichaMascaras.validar(form);
+        }
         cotar.addEventListener('click', function () {
+            if (!camposValidos()) return;
             var botao = this;
             var notaEstimativa = nota.textContent;
             var notaCalculando = 'O cartório escolhido está calculando o valor. Leva alguns segundos.';
@@ -183,6 +203,7 @@
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             if (!cotado || pagar.disabled) return;
+            if (!camposValidos()) return;
             enviar(form.dataset.pagar, pagar, 'Enviando...').then(function (x) { (form.closest('.pedido-incorporado') ? window.parent : window).location.assign(x.url); }).catch(function (x) { mostrarErro(x.message); });
         });
 

@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md): máscaras e validação dos campos dos formulários antes de cotar, pagar e assinar.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log) abre os detalhes de CPF/CNPJ de todos os cartões em Meus relatórios.
 - [x] 14/12/2026. [Admin da Ficha](produtos/ficha-do-imovel.md#admin) com Hoje, Pedidos, Clientes, Origem, Dinheiro, Sistema e resumo diário.
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): logado (admin também) só vê a área `/app`; pedir, planos, pedido e trocar senha ganharam par dentro dela.

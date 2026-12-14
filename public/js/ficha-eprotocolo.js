@@ -50,6 +50,7 @@
     var mostrarTabeliao = function () {
         var escritura = tipo.value === '1';
         tabeliao.hidden = !escritura;
+        tabeliao.querySelectorAll('input, select').forEach(function (campo) { campo.disabled = !escritura; });
         ['data_lavratura', 'uf', 'nome'].forEach(function (c) { form.querySelector('[name="eprotocolo[tabeliao][' + c + ']"]').required = escritura; });
     };
     tipo.addEventListener('change', mostrarTabeliao);

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Ficha;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Rules\DocumentoValido;
+use App\Rules\TelefoneBr;
 use App\Services\Ficha\AssinaturaFicha;
 use App\Services\Ficha\CompradorFicha;
 use App\Services\Ficha\LoginFicha;
@@ -53,13 +55,14 @@ class PlanoFichaController extends Controller
         $this->exigir();
         $conta = $this->conta();
         $dados = $request->validate(($conta === null ? [
-            'comprador.nome' => 'required|string|min:3|max:120',
+            'comprador.nome' => 'required|string|min:3|max:120|regex:/\pL/u',
             'comprador.email' => 'required|email:rfc|max:190',
-            'comprador.documento' => 'required|string|max:20',
-            'comprador.telefone' => 'nullable|string|max:20',
+            'comprador.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+            'comprador.telefone' => ['nullable', 'string', 'max:20', new TelefoneBr],
         ] : []) + ['aceite_termos' => 'accepted'], [
             'required' => 'Preencha todos os campos.',
             'comprador.email.email' => 'Confira o seu e-mail.',
+            'comprador.nome.regex' => 'Escreva o nome com letras, não o número do documento.',
             'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
         ]);
 

@@ -20,7 +20,7 @@
                 @include('ficha.partials.google')
                 <form class="fi-form" method="POST" action="{{ MarcaFicha::url('/entrar') }}">
                     @csrf
-                    <label>E-mail<input type="email" name="email" value="{{ old('email') }}" autocomplete="email" placeholder="voce@exemplo.com.br" required></label>
+                    <label>E-mail<input type="email" name="email" data-mascara="email" value="{{ old('email') }}" autocomplete="email" placeholder="voce@exemplo.com.br" required></label>
                     <div class="fi-senha">
                         <p><label for="senha">Senha</label><a class="fi-link" href="{{ MarcaFicha::url('/senha') }}">Esqueci a senha</a></p>
                         <span><input id="senha" type="password" name="password" autocomplete="current-password" required><button type="button" aria-controls="senha" hidden>Mostrar</button></span>

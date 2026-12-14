@@ -449,6 +449,12 @@ html[data-theme="dark"] .fi-exemplo::before { background: #22382D; }
     background: var(--fi-folha); border: 1px solid var(--fi-tinta-suave); border-radius: 6px;
 }
 .fi-form input:focus-visible, .fi-form select:focus-visible { outline: 3px solid var(--fi-foco); outline-offset: 1px; }
+.fi-sugestao { grid-column: 1 / -1; margin: .25rem 0 1rem; font-size: 14px; color: var(--fi-sugestao-texto, var(--fi-tinta-suave)); }
+.fi-sugestao button {
+    padding: 0; border: 0; background: none; font: inherit; font-weight: 700; text-decoration: underline;
+    text-underline-offset: .15em; color: var(--fi-sugestao-acao, var(--fi-titulo)); cursor: pointer; overflow-wrap: anywhere;
+}
+.fi-sugestao button:hover { text-decoration-thickness: 2px; }
 .fi-form .fi-form__aceite { grid-template-columns: 22px 1fr; gap: .75rem; align-items: start; font-weight: 400; margin-top: 1rem; }
 .fi-form__aceite input { width: 20px; height: 20px; margin: .15rem 0 0; accent-color: var(--fi-carimbo); }
 .fi-form__erro { margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid var(--fi-alerta); border-radius: 6px; color: var(--fi-alerta); }

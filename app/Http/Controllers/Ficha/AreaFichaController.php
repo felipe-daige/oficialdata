@@ -27,6 +27,7 @@ class AreaFichaController extends Controller
         'required' => 'Preencha todos os campos.',
         'email' => 'Confira o seu e-mail.',
         'nome.min' => 'Informe o seu nome.',
+        'nome.regex' => 'Escreva o nome com letras, não o número do documento.',
         'password.min' => 'A senha precisa ter pelo menos 8 caracteres.',
         'password.confirmed' => 'As duas senhas não são iguais.',
         'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
@@ -115,7 +116,7 @@ class AreaFichaController extends Controller
     {
         $this->exigir();
         $dados = $request->validate([
-            'nome' => 'required|string|min:3|max:120',
+            'nome' => 'required|string|min:3|max:120|regex:/\pL/u',
             'email' => 'required|email:rfc|max:190',
             // Uma senha só (com Mostrar) e o aceite na frase sobre o botão: o cadastro registra o aceite
             // dos documentos legais (CompradorFicha::criarConta), como no Google.
@@ -299,10 +300,12 @@ class AreaFichaController extends Controller
         }
 
         $dados = $request->validate([
-            'nome' => 'required|string|max:120',
-            'sobrenome' => 'nullable|string|max:120',
+            'nome' => 'required|string|max:120|regex:/\pL/u',
+            'sobrenome' => 'nullable|string|max:120|regex:/\pL/u',
         ], [
             'nome.required' => 'Informe o seu nome.',
+            'nome.regex' => 'Escreva o nome com letras, não o número do documento.',
+            'sobrenome.regex' => 'Escreva o nome com letras, não o número do documento.',
             'string' => 'Informe um texto válido.',
             'max' => 'Use até 120 caracteres.',
         ]);
