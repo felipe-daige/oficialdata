@@ -51,6 +51,9 @@ tags: [backlog]
 - [x] 07/12/2026 — [Analytics do admin](produtos/admin/README.md) com receita e lucro bruto do dia por origem.
 - [x] 07/12/2026 — [Relatórios da Ficha](produtos/ficha-do-imovel.md) priorizam o acompanhamento para contas com pedidos.
 - [x] 07/12/2026 — Catálogo autenticado da [Ficha do Imóvel](produtos/ficha-do-imovel.md) orienta a escolha de certidões e pesquisas.
+
+- [ ] 07/12/2026 — [Escolher consultas antes dos alvos](produtos/consulta-cnpj/plano-consultas-antes-dos-alvos.md) e mover os atalhos para Fontes. Plano registrado para implementação.
+
 - [x] 07/12/2026 — Área autenticada da [Ficha do Imóvel](produtos/ficha-do-imovel.md) em `/app/*`, incluindo `/app/certidoes`.
 - [x] 07/12/2026 — Pesquisa prévia em vários estados do mesmo CPF/CNPJ deixa de ser barrada como duplicata, e quem espera a vez na fila do ONR vira acompanhamento em vez de erro ([ONR](provedores/onr/README.md#pesquisa-prévia-em-vários-estados-do-mesmo-documento--07122026)).
 - [x] 06/12/2026 — Busca por nome na [Clara](produtos/assistente-ia/README.md) com ficha exclusiva para localizar o CPF.
