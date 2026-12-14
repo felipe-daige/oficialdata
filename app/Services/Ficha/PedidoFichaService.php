@@ -6,6 +6,7 @@ use App\Actions\Asaas\CriarDepositoAsaas;
 use App\Models\FichaPedido;
 use App\Models\MercadoPagoPayment;
 use App\Models\RelatorioPedido;
+use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Notifications\Ficha\OrcamentoFichaNotification;
 use App\Notifications\Ficha\PedidoFichaAtencaoAdmin;
@@ -29,6 +30,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
@@ -353,6 +355,72 @@ class PedidoFichaService
         $this->enviar(FichaPedido::find($id));
     }
 
+    public function reenviar(FichaPedido $pedido): void
+    {
+        $this->enviar($pedido);
+    }
+
+    public function conferirUm(FichaPedido $pedido): bool
+    {
+        $orcamento = in_array($pedido->status, [FichaPedido::AGUARDANDO_ORCAMENTO, FichaPedido::ORCADO], true);
+        if ($pedido->protocolo_oficialdata === null && $pedido->relatorio_pedido_id === null) {
+            $this->avisarParado($pedido, null);
+
+            return false;
+        }
+
+        try {
+            if ($orcamento) {
+                $this->acompanharOrcamento($pedido);
+            } else {
+                $this->acompanhar($pedido);
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            report($e);
+            if (! $orcamento) {
+                $this->avisarParado($pedido, null);
+            }
+
+            return false;
+        }
+    }
+
+    public function devolverPeloAdmin(FichaPedido $pedido, float $valor, string $motivo, ?float $devolvidoEsperado): void
+    {
+        DB::transaction(function () use ($pedido, $valor, $motivo, $devolvidoEsperado) {
+            $linha = FichaPedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+            if ($devolvidoEsperado !== null && $devolvidoEsperado !== $linha->devolvido) {
+                throw ValidationException::withMessages(['valor' => 'O valor devolvido mudou. Confira o saldo e tente novamente.']);
+            }
+            if ($valor <= 0 || $valor > $this->disponivelParaDevolucao($linha)) {
+                throw ValidationException::withMessages(['valor' => 'Informe um valor positivo até o restante disponível para devolução.']);
+            }
+
+            $this->devolver($linha, round($linha->devolvido + $valor, 2), 'Devolução pelo admin: '.$motivo);
+        });
+    }
+
+    public function disponivelParaDevolucao(FichaPedido $pedido): float
+    {
+        if ($pedido->pago_em === null || $pedido->devolvido >= $pedido->valor) {
+            return 0.0;
+        }
+
+        // O webhook também marca pago_em quando o Pix tardio fica no saldo ou a abertura falha.
+        // Somente o lançamento do próprio pedido comprova quanto saiu da conta.
+        $liquido = SaldoTransacao::whereMorphedTo('source', $pedido)->where('user_id', $pedido->user_id)
+            ->whereIn('type', [RelatorioPedidoService::TIPO_LANCAMENTO, RelatorioPedidoService::TIPO_ESTORNO])->sum('amount');
+
+        return round(max(0, min($pedido->valor - $pedido->devolvido, -$liquido)), 2);
+    }
+
+    public function reenviarAvisoPronto(FichaPedido $pedido): void
+    {
+        $this->destinatario($pedido)->notify(new RelatorioFichaProntoNotification($pedido));
+    }
+
     /** Manda o pedido já debitado. Queda da API espera o `conferir`; recusa definitiva devolve e avisa. */
     private function enviar(?FichaPedido $p): void
     {
@@ -500,7 +568,7 @@ class PedidoFichaService
             'protocolo' => $s['protocolo'] ?? null], fn ($v) => $v !== null);
         $dados = (array) $p->dados;
         if (($motor !== [] || isset($dados['motor']['fiador_conferencia'])) && ($dados['motor'] ?? null) != $motor) {
-            $p->update(['dados' => array_merge($dados, ['motor' => $motor])]);
+            $p->alterarDados(fn (array $atual) => array_replace($atual, ['motor' => $motor]));
         }
     }
 
@@ -527,15 +595,13 @@ class PedidoFichaService
                 ->orWhereNotNull('dados->certidao->campos')->orWhereNotNull('dados->motor->resultado->documentos'))
             ->chunkById(200, function ($pedidos) use (&$apagados) {
                 foreach ($pedidos as $p) {
-                    $dados = (array) $p->dados;
-                    // Os motivos do semáforo podem citar o vendedor pelo nome.
-                    // Os campos da certidão por tipo podem ter CPF e nome de terceiros (propriedade, pacto).
-                    // Posso alugar?: o inquilino fica em `pessoa`, o fiador em `fiador`, e os motivos do fiador citam o nome dele.
-                    // Certidão de IPTU: o dono do imóvel fica em `proprietario`.
-                    // Kit da escritura: a lista de documentos diz de quem é cada certidão do vendedor.
-                    unset($dados['vendedores'], $dados['pessoa'], $dados['fiador'], $dados['proprietario'], $dados['motor']['resultado']['gatilhos'],
-                        $dados['motor']['resultado']['fiador']['gatilhos'], $dados['certidao']['campos'], $dados['motor']['resultado']['documentos']);
-                    $p->update(['dados' => $dados]);
+                    $p->alterarDados(function (array $dados) {
+                        // Os motivos e os campos da certidão também podem citar o vendedor.
+                        unset($dados['vendedores'], $dados['pessoa'], $dados['fiador'], $dados['proprietario'], $dados['motor']['resultado']['gatilhos'],
+                            $dados['motor']['resultado']['fiador']['gatilhos'], $dados['certidao']['campos'], $dados['motor']['resultado']['documentos']);
+
+                        return $dados;
+                    });
                     $apagados++;
                 }
             });
@@ -564,7 +630,7 @@ class PedidoFichaService
                 .'O PDF promete resposta pelo e-mail do pedido. A OficialData concilia sozinha: este pedido avisa de novo se o valor voltar ou se a matrícula chegar.');
         }
         if (($s['fiador_tardio'] ?? false) && ! data_get($p->dados, 'fiador_tardio_avisado')) {
-            $p->update(['dados' => array_merge((array) $p->dados, ['fiador_tardio_avisado' => true])]);
+            $p->alterarDados(fn (array $atual) => array_replace($atual, ['fiador_tardio_avisado' => true]));
             $this->avisar($p->id, 'A matrícula do imóvel do fiador chegou depois do PDF. Baixe no pedido '.$p->protocolo_oficialdata
                 .' da OficialData (conta parceira) e mande ao comprador pelo e-mail do pedido.');
         }
@@ -590,7 +656,7 @@ class PedidoFichaService
                 return;
             }
             if (in_array($sit, ['exigencia', 'pagamento', 'devolvido'], true) && data_get($p->fresh()->dados, 'ep_avisada') !== $sit) {
-                $p->update(['dados' => array_merge((array) $p->fresh()->dados, ['ep_avisada' => $sit])]);
+                $p->alterarDados(fn (array $atual) => array_replace($atual, ['ep_avisada' => $sit]));
                 $this->destinatario($p)->notify(new \App\Notifications\Ficha\EProtocoloFichaNotification($p->fresh(), $sit));
                 $this->avisar($p->id, 'Protocolo eletrônico '.($s['protocolo']['protocolo_onr'] ?? '').': '.($s['protocolo']['status_cartorio'] ?? $sit)
                     .'. O cliente foi avisado de que a nossa equipe fala com ele pelo e-mail do pedido.');
@@ -688,8 +754,8 @@ class PedidoFichaService
         $dados = (array) $p->dados;
         $avisados = array_values((array) ($dados['vigia_avisados'] ?? []));
         $novos = array_values(array_filter($alertas, fn ($a) => filled($a['id'] ?? null) && ! in_array($a['id'], $avisados, true)));
-        $p->update(['dados' => array_merge($dados, ['vigia_avisados' => array_values(array_merge($avisados, array_column($novos, 'id'))),
-            'vigia_lido_em' => now()->toIso8601String()])]);
+        $p->alterarDados(fn (array $atual) => array_replace($atual, ['vigia_avisados' => array_values(array_unique(array_merge(
+            (array) ($atual['vigia_avisados'] ?? []), array_column($novos, 'id')))), 'vigia_lido_em' => now()->toIso8601String()]));
         foreach ($novos as $alerta) {
             $this->destinatario($p)->notify(new VigiaAlertaFichaNotification($p, (array) $alerta));
         }

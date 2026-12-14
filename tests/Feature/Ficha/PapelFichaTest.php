@@ -53,17 +53,17 @@ it('no papel ficha o admin entra e vê os pedidos de todos; o cliente não vê e
 
     $this->get($this->h.'/app/admin/pedidos')->assertRedirect($this->h.'/entrar');
     $this->actingAs($cliente)->get($this->h.'/app/admin/pedidos')->assertNotFound();
-    $this->get($this->h.'/app/relatorios')->assertDontSee('/app/admin/pedidos', false);
+    $this->get($this->h.'/app/relatorios')->assertDontSee('/app/admin', false);
     auth()->logout();
 
     $this->post($this->h.'/entrar', ['email' => 'chefe@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/app/relatorios');
     $this->assertAuthenticatedAs($admin);
-    $this->get($this->h.'/app/relatorios')->assertSee('href="'.$this->h.'/app/admin/pedidos"', false);
+    $this->get($this->h.'/app/relatorios')->assertSee('href="'.$this->h.'/app/admin"', false);
     $r = $this->get($this->h.'/app/admin/pedidos')->assertOk()->assertSee('Matrícula 777')->assertSee('ana@exemplo.com')->assertSee('O relatório falhou.');
     expect($r->getContent())->not->toContain('—');
 
     config(['app.papel' => 'oficialdata']);
-    $this->get($this->h.'/app/admin/pedidos')->assertRedirect($this->h.'/entrar');
+    $this->get($this->h.'/app/admin/pedidos')->assertNotFound();
 });
 
 it('a agenda do papel ficha é exatamente a lista dela', function () {

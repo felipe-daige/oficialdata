@@ -305,7 +305,6 @@ Novas abas usam o mesmo contêiner. Cada tela organiza suas colunas dentro dele.
 - **Na tela, CPF e CNPJ de terceiro não aparecem** (`semDocumento`). O nome do vendedor pode aparecer num
   motivo, como no PDF que o mesmo link baixa.
 - **Meu perfil** (`/app/perfil`): nome e sobrenome da própria pessoa, e-mail de acesso e link para trocar a senha. O nome no rodapé do menu (no topo no celular) abre o perfil e mostra embaixo o plano vigente do titular ou “Sem assinatura”. O menu mostra o saldo da conta mesmo quando zerado e discrimina o crédito do plano.
-- **Admin** (`/app/admin/pedidos`): mesma casca, item "Todos os pedidos" só para admin no papel ficha. Busca exata por número do pedido ou matrícula, contagens por situação dentro da busca e páginas de 25 pedidos.
 - **Continuar com Google** (10/12/2026, ideia de um amigo do Felipe: "muita gente nem preenche"): botão
   oficial do Google (Google Identity Services) no topo de `/entrar` e `/criar-conta`, com "ou com e-mail"
   embaixo (`ficha/partials/google.blade.php`). O token volta para a página e sai num POST normal para
@@ -316,6 +315,12 @@ Novas abas usam o mesmo contêiner. Cada tela organiza suas colunas dentro dele.
   com o Google, você aceita os termos" fica sob o botão); e-mail de conta da Ficha entra nela e a
   confirma; conta da OficialData, bloqueada ou admin fora do papel ficha recebe a mesma recusa de token
   ruim. Sem `FICHA_GOOGLE_CLIENT_ID` o botão some e a rota dá 404.
+
+## Admin
+
+- [x] PR 1, `/app/admin`. Área própria com o atalho **Admin** no menu da conta, disponível ao admin da Ficha com a compra habilitada. **Hoje** mostra vendas e Pix do dia de São Paulo, pedidos em produção, contas novas e pendências operacionais. Pedidos esperando o cliente ficam em uma fila distinta e não entram no selo.
+- **Pedidos** (`/app/admin/pedidos`) filtra por situação, produto e período e busca número, matrícula, e-mail do dono ou autor, token e protocolo. A lista pagina de 25 em 25. O detalhe apresenta histórico, CPF/CNPJ de terceiros mascarados, acompanhamento e download autenticado de PDF dentro do prazo. Eventos históricos sem data própria aparecem como "Data indisponível".
+- O detalhe permite reenviar à OficialData, conferir, devolver ao saldo, reenviar aviso de pronto, resolver pendência e registrar nota. Cada ação registra o admin e o ID do pedido em `admin_action_logs`. A devolução usa o débito do pedido no extrato, limita-se ao restante sob bloqueio de linha e grava o log na mesma transação. Resolver mantém a decisão em `dados.admin` enquanto a situação coincide.
 
 ## Como ligar
 
@@ -359,7 +364,7 @@ para outra VPS, com o mesmo código e os relatórios só pela API da OficialData
 - a agenda é `routes/console_ficha.php`, e nada da OficialData roda contra o banco dela;
 - toda referência no Asaas leva `ficha:` (`PrefixoReferencia`): a conta do Asaas é a mesma e os ids dos
   dois bancos repetem;
-- admin (`is_admin`) entra com senha e tem "Todos os pedidos" (`/app/admin/pedidos`).
+- admin (`is_admin`) entra com senha e tem o atalho **Admin** (`/app/admin`).
 
 - os relatórios saem pela API (`MotorApi`, o único ponto que fala com ela, `OFICIALDATA_API_URL` e
   `OFICIALDATA_API_TOKEN`): a Ficha debita o cliente no banco dela e manda o pedido com a referência
@@ -492,6 +497,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- [x] 13/12/2026. PR 1 da área administrativa com Hoje, lista, detalhe e ações auditadas sobre pedidos.
 
 - [x] 13/12/2026: menu da área com o nome da rota (Felipe: "Meus pedidos deveria ser o nome do Histórico de pedidos"; "o nome da sidebar precisa ficar canônico com a rota"). `/app/relatorios` passou a se chamar **Meus relatórios** (Relatórios na barra do celular; era "Meus pedidos"), e o antigo "Histórico de pedidos" virou **Meus pedidos** em `/app/pedidos` (Pedidos no celular). `/app/historico` redireciona com 301 para `/app/pedidos`, guardando a página; `/app/pedidos` deixou de redirecionar para a lista; `/conta` e `/conta/pedidos` seguem levando a `/app/relatorios`. Rotas `ficha.conta.relatorios` e `ficha.conta.pedidos`, views `ficha.area.relatorios` e `ficha.area.pedidos`. O link do pé da lista virou "Ver todos os pedidos". O pedido aberto continua em `/app/pedidos/{token}`, desenhado dentro de Meus relatórios.
 - [x] 13/12/2026: logado só vê a área `/app`, admin também (Felipe: "ao estar logado no fichadoimovel, não deveria acessar a landing page nunca; só a área /app"). Middleware próprio `FichaLogadoSoNaArea`, no grupo inteiro de rotas da Ficha, decide pelo nome da rota: início e página de produto levam a `/app/relatorios`, página de documento e `/certidoes` a `/app/certidoes` (sem a consulta do site); as telas do site que o logado usava ganharam par na área, com o mesmo controller e o menu dela: `/app/relatorios/{produto}/pedir`, `/app/certidoes/{documento}/pedir`, `/app/planos` (antes saía com topo e rodapé do site), `/app/pedidos/{token}` e `/app/senha` (trocar a senha pelo perfil); o logado que abre a do site vai para o par com a consulta e o aviso da tela (`reflash`), e o visitante que abre o par volta para a do site (compra sem conta segue aberta). Ficam de fora os links de uso único (`/entrar/{nonce}`, `/senha/{nonce}`, `/convite/{token}`), o JSON da compra e o PDF do pedido. Todo link da área aponta para o par (catálogo, Nova ficha, Pedir de novo, monitor do vigia, planos, trocar senha, marca das telas de senha e do pedido de outra conta); ficha "Em breve" ficou sem link (levava à página do produto). `LogadoFicaNaPlataforma` voltou a ser só da OficialData. Teste `LogadoSoNaAreaFichaTest` varre os `<a href>` de 13 telas da área. Conferido no Chrome sem tela, claro e escuro, 1440 e 390 px (planos, Meus pedidos, trocar senha).

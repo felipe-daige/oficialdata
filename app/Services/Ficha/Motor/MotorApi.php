@@ -225,7 +225,7 @@ class MotorApi implements MotorRelatorios
         if (! $r->successful()) {
             throw new RuntimeException('ficha: aprovação do pedido '.$pedido->id.' respondeu '.$r->status());
         }
-        $pedido->update(['dados' => array_merge($dados, ['aprovado' => true])]);
+        $pedido->alterarDados(fn (array $atual) => array_replace($atual, ['aprovado' => true]));
     }
 
     public function receber(FichaPedido $pedido): void

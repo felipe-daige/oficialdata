@@ -313,43 +313,6 @@ class AreaFichaController extends Controller
     }
 
     /** Admin da Ficha (só na instalação independente): os pedidos de todos, com quem pediu e o que pede atenção. */
-    public function todosPedidos(Request $request): Response
-    {
-        $this->exigir();
-        $user = Auth::user();
-        if (! $this->login->podeEntrar($user)) {
-            return redirect()->to(MarcaFicha::url('/entrar'));
-        }
-        abort_unless($this->login->admin($user), 404);
-
-        $termo = $request->query('busca');
-        $busca = is_string($termo) ? mb_substr(trim($termo), 0, 120) : '';
-        $situacao = $request->query('situacao');
-        $situacao = is_string($situacao) && isset(FichaPedido::ROTULOS[$situacao]) ? $situacao : '';
-        $consulta = FichaPedido::query();
-        if ($busca !== '') {
-            $consulta->where(function ($query) use ($busca) {
-                $query->where('dados->imovel->matricula', $busca);
-                if (filter_var($busca, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false) {
-                    $query->orWhere('id', (int) $busca);
-                }
-            });
-        }
-
-        $contagens = (clone $consulta)->groupBy('status')->selectRaw('status, count(*) as total')->pluck('total', 'status');
-        if ($situacao !== '') {
-            $consulta->where('status', $situacao);
-        }
-
-        return $this->tela('ficha.conta-admin-pedidos', [
-            'titulo' => 'Todos os pedidos | '.MarcaFicha::NOME,
-            'busca' => $busca,
-            'situacao' => $situacao,
-            'contagens' => $contagens,
-            'pedidos' => $consulta->with(['user:id,email', 'autor:id,email'])->latest('id')->paginate(25)->appends(array_filter(['busca' => $busca, 'situacao' => $situacao], fn ($v) => $v !== '')),
-        ]);
-    }
-
     private function exigir(): void
     {
         abort_unless((bool) config('app.ficha_compra'), 404);

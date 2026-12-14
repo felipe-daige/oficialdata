@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 13/12/2026. [Admin da Ficha](produtos/ficha-do-imovel.md#admin): Hoje e Pedidos implementados no PR 1. Faltam Clientes, Origem, Dinheiro, Sistema e resumo diário.
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): logado (admin também) só vê a área `/app`; pedir, planos, pedido e trocar senha ganharam par dentro dela.
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): menu com o nome da rota, Meus relatórios (`/app/relatorios`) e Meus pedidos (`/app/pedidos`, era o histórico).
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): processos da pessoa em busca nacional, R$ 4,90 fechado, com a lista de tribunais.
