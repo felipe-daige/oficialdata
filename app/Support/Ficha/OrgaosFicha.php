@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Support\Ficha;
+
+use App\Support\LogoMiniatura;
+
+/**
+ * Logos dos órgãos que emitem cada documento e que cada ficha consulta (Felipe, 14/12/2026: "utilizar as
+ * logos dos órgãos oficiais tanto na tela do admin quanto pro usuário quando ele for selecionar").
+ *
+ * As marcas são as da OficialData (`config/orgaos.php`, arquivos locais em `public/images/orgaos/`,
+ * servidos também no domínio da Ficha). Documento cujo emissor depende do estado ou da cidade (cível do TJ,
+ * IPTU) mostra os maiores como exemplo; a fonte do admin usa `orgaos.por_fonte`.
+ */
+final class OrgaosFicha
+{
+    /** Documento avulso (slug de `DocumentosFicha`) → marcas de quem emite. */
+    public const DOCUMENTOS = [
+        'matricula' => ['onr'],
+        'inteiro-teor' => ['onr'],
+        'pesquisa-nacional' => ['onr'],
+        'pesquisa-previa' => ['onr'],
+        'certidao-onus' => ['onr'],
+        'certidao-propriedade' => ['onr'],
+        'protocolo-eletronico' => ['onr'],
+        'monitor-registral' => ['onr'],
+        'quem-foi-dono' => ['onr'],
+        'pesquisa-qualificada' => ['onr'],
+        'outras-certidoes' => ['onr'],
+        'certidao-iptu' => ['prefeitura_sp'],
+        'certidao-trabalhista' => ['tst'],
+        'certidao-civel-tj' => ['tjsp', 'tjmg', 'tjrj'],
+        'certidao-justica-federal' => ['cjf'],
+        'protestos' => ['cenprot'],
+        'debitos-federais' => ['receita_federal', 'pgfn'],
+        'processos' => ['cnj'],
+    ];
+
+    /** Quem fala com o cliente pelo documento (a linha embaixo do nome). */
+    public const EMISSORES = [
+        'certidao-iptu' => 'Prefeitura da cidade',
+        'certidao-trabalhista' => 'Tribunal Superior do Trabalho',
+        'certidao-civel-tj' => 'Tribunal de Justiça do estado',
+        'certidao-justica-federal' => 'Justiça Federal',
+        'protestos' => 'Cartórios de protesto (Cenprot)',
+        'debitos-federais' => 'Receita Federal e PGFN',
+        'processos' => 'Tribunais de todo o Brasil',
+    ];
+
+    /** Ficha (relatório) → onde ela consulta. Sem marca de estado ou cidade: a ficha vale para todos. */
+    public const FICHAS = [
+        'posso-comprar' => ['onr', 'cnj', 'cjf', 'tst', 'cenprot', 'receita_federal'],
+        'pronto-para-anunciar' => ['onr'],
+        'kit-da-escritura' => ['onr', 'cjf', 'tst', 'cenprot', 'receita_federal'],
+        'vigia-ate-a-escritura' => ['onr', 'cnj', 'cenprot'],
+        'posso-alugar' => ['receita_federal', 'cnj', 'cenprot', 'pgfn'],
+        'imoveis-da-pessoa' => ['onr', 'incra', 'inpi', 'banco_central', 'pgfn'],
+    ];
+
+    /** @return list<array{nome: string, src: string}> */
+    public static function doDocumento(string $slug): array
+    {
+        return self::logos(self::DOCUMENTOS[$slug] ?? []);
+    }
+
+    /** @return list<array{nome: string, src: string}> */
+    public static function daFicha(string $slug): array
+    {
+        return self::logos(self::FICHAS[$slug] ?? []);
+    }
+
+    /** Nome curto de quem emite o documento, para a linha embaixo do nome. */
+    public static function emissor(string $slug): ?string
+    {
+        if (isset(self::EMISSORES[$slug])) {
+            return self::EMISSORES[$slug];
+        }
+
+        return match (self::DOCUMENTOS[$slug][0] ?? null) {
+            null => null,
+            'onr' => 'Cartório de imóveis (ONR)',
+            default => self::sigla((string) config('orgaos.marcas.'.self::DOCUMENTOS[$slug][0].'.nome')),
+        };
+    }
+
+    /** A marca da fonte do admin (`orgaos.por_fonte`); sem marca, as iniciais do nome. */
+    public static function daFonte(string $chave, string $nome): array
+    {
+        $marca = config('orgaos.por_fonte.'.$chave);
+        $logo = is_string($marca) ? self::logos([$marca]) : [];
+
+        return $logo[0] ?? ['nome' => $nome, 'src' => null, 'iniciais' => self::iniciais($nome)];
+    }
+
+    /** @return list<array{nome: string, src: string}> */
+    public static function logos(array $marcas): array
+    {
+        $logos = [];
+        foreach ($marcas as $marca) {
+            $dados = config('orgaos.marcas.'.$marca);
+            if (! is_array($dados) || ! is_string($dados['logo'] ?? null) || ! is_file(public_path($dados['logo']))) {
+                continue;
+            }
+            $logos[] = ['nome' => (string) ($dados['nome'] ?? $marca), 'src' => '/'.LogoMiniatura::caminho($dados['logo'])];
+        }
+
+        return $logos;
+    }
+
+    /** "Central Nacional de Protesto (CENPROT)" vira "CENPROT"; sem sigla, o nome todo. */
+    public static function sigla(string $nome): string
+    {
+        return preg_match('/\(([^)]+)\)\s*$/u', $nome, $m) ? $m[1] : $nome;
+    }
+
+    public static function iniciais(string $nome): string
+    {
+        $palavras = preg_split('/[^\p{L}\p{N}]+/u', $nome, -1, PREG_SPLIT_NO_EMPTY) ?: ['?'];
+
+        return mb_strtoupper(mb_substr($palavras[0], 0, 1).mb_substr($palavras[1] ?? '', 0, 1));
+    }
+}

@@ -24,7 +24,7 @@
             <ul>
                 @foreach ($slugs as $slug)
                     @php $d = DocumentosFicha::buscar($slug); @endphp
-                    <li><a href="{{ MarcaFicha::url('/documentos/'.$slug) }}" title="{{ $d['nome'] }}"><span class="fi-catalogo__icone">@include('ficha.partials.icone', ['nome' => DocumentosFichaPagina::ICONES[$slug]])</span><strong>{{ DocumentosFichaPagina::ROTULOS[$slug] }}</strong></a></li>
+                    <li><a href="{{ MarcaFicha::url('/documentos/'.$slug) }}" title="{{ $d['nome'] }}">@if (($logosDoc = \App\Support\Ficha\OrgaosFicha::doDocumento($slug)) !== [])@include('ficha.partials.orgaos', ['logos' => $logosDoc, 'tam' => 'm'])@else<span class="fi-catalogo__icone">@include('ficha.partials.icone', ['nome' => DocumentosFichaPagina::ICONES[$slug]])</span>@endif<strong>{{ DocumentosFichaPagina::ROTULOS[$slug] }}</strong></a></li>
                 @endforeach
             </ul>
         </div>

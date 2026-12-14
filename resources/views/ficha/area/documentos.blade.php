@@ -38,13 +38,14 @@
                                 @php($ic = DocumentosFichaPagina::ICONES[$d['slug']] ?? $icone)
                                 <li>
                                     <a data-resumo="resumo-{{ $d['slug'] }}" class="a-doc-tile" href="{{ MarcaFicha::url('/app/certidoes/'.$d['slug'].'/pedir') }}">
-                                        <span class="a-doc-tile__icone">@include('ficha.partials.icone', ['nome' => $ic])</span>
+                                        @if (($logosDoc = \App\Support\Ficha\OrgaosFicha::doDocumento($d['slug'])) !== [])@include('ficha.partials.orgaos', ['logos' => $logosDoc, 'tam' => 'g'])@else<span class="a-doc-tile__icone">@include('ficha.partials.icone', ['nome' => $ic])</span>@endif
                                         <strong>{{ $d['nome'] }}</strong>
+                                        @if ($emissorDoc = \App\Support\Ficha\OrgaosFicha::emissor($d['slug']))<span class="a-doc-tile__emissor">{{ $emissorDoc }}</span>@endif
                                         <span class="a-doc-tile__prazo">@include('ficha.partials.icone', ['nome' => 'relogio']){{ DocumentosFichaPagina::PRAZOS[$d['slug']] ?? $d['prazo'] }}</span>
                                     </a>
                                     <template id="resumo-{{ $d['slug'] }}">
                                         <section class="a-doc-resumo">
-                                            @include('ficha.partials.icone', ['nome' => $ic, 'classe' => 'a-doc-emblema'])
+                                            @if ($logosDoc !== [])<span class="a-doc-emblema-logos">@include('ficha.partials.orgaos', ['logos' => $logosDoc, 'tam' => 'xg', 'descrever' => true])</span>@else @include('ficha.partials.icone', ['nome' => $ic, 'classe' => 'a-doc-emblema']) @endif
                                             <h2 class="a-doc-nome">{{ $d['nome'] }}</h2>
                                             @if ($d['slug'] === 'inteiro-teor')<strong class="a-doc-fe">Com fé pública</strong>@endif
                                             <h3>O que você recebe</h3>

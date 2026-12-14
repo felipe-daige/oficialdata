@@ -915,3 +915,8 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .a-rail { view-transition-name: ficha-menu; }
 .a-topo-cel { view-transition-name: ficha-topo; }
 .a-nav-cel { view-transition-name: ficha-barra; }
+
+/* Logos dos órgãos na grade de certidões (OrgaosFicha). */
+.a-doc-tile__emissor { color: var(--suave); font-size: 14px; }
+.a-doc-emblema-logos { display: block; margin-bottom: 4px; }
+.pedido-painel .a-doc-resumo .a-doc-emblema-logos { display: none; }

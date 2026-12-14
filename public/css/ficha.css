@@ -1098,3 +1098,16 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
 .fi-adiar { content-visibility: auto; contain-intrinsic-size: auto 800px; }
 /* O salto precisa da altura real do destino e das seções que vêm antes dele. */
 .fi-adiar:is(:target, :has(~ .fi-adiar:target)) { content-visibility: visible; }
+
+/* Logos dos órgãos (OrgaosFicha): caixa branca nos dois temas, porque logo oficial pede fundo claro. */
+.fi-orgaos{display:inline-flex;align-items:center;flex:none}
+.fi-orgaos:not(.fi-orgaos--juntos){flex-wrap:wrap;gap:8px}
+.fi-orgaos--p{--o:30px}.fi-orgaos--m{--o:36px}.fi-orgaos--g{--o:44px}.fi-orgaos--xg{--o:64px}
+.fi-orgao{display:grid;place-items:center;flex:none;box-sizing:border-box;width:var(--o);height:var(--o);padding:calc(var(--o) * .14);border:1px solid rgba(16,66,46,.16);border-radius:calc(var(--o) * .26);background:#fff}
+.fi-orgao img{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.fi-orgaos--juntos .fi-orgao+.fi-orgao{margin-left:calc(var(--o) * -.3)}
+.fi-orgao--iniciais{padding:0;background:#EAF3EC;color:#10422E;font-size:14px;font-weight:800;line-height:1;letter-spacing:-.02em;white-space:nowrap;overflow-wrap:normal}
+.fi-orgaos-faixa{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:4px;padding-top:12px;border-top:1px solid rgba(16,66,46,.14)}
+.fi-orgaos-faixa>span:first-child{flex-basis:100%;font-size:14px;font-weight:700;opacity:.8}
+.fi-orgaos-faixa .fi-orgaos--p{--o:32px}
+[data-theme="dark"] .fi-orgaos-faixa{border-top-color:rgba(211,233,219,.18)}

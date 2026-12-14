@@ -7,6 +7,7 @@ use App\Support\Ficha\DocumentosFicha;
 use App\Support\Ficha\DocumentosFichaPagina;
 use App\Support\Ficha\EscolhaFicha;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\OrgaosFicha;
 use App\Support\Ficha\PaginaFicha;
 use App\Support\Ficha\PrecosVitrine;
 use App\Support\Ficha\ProdutosFicha;
@@ -498,7 +499,7 @@ it('faixa final: "ficha" no desenho da logo, com o texto para leitor de tela', f
         ->and(substr_count($r->getContent(), $telhado))->toBeGreaterThanOrEqual(2);
 });
 
-it('consultas avulsas do início: cada uma com o seu ícone, sem repetir', function () {
+it('consultas avulsas do início: logo de quem emite ou, sem órgão, o seu ícone, sem repetir', function () {
     $slugs = array_merge(...array_values(DocumentosFichaPagina::GRUPOS));
     $icones = file_get_contents(resource_path('views/ficha/partials/icone.blade.php'));
     expect(array_keys(DocumentosFichaPagina::ICONES))->toEqualCanonicalizing($slugs)
@@ -514,7 +515,9 @@ it('consultas avulsas do início: cada uma com o seu ícone, sem repetir', funct
         if (! (DocumentosFicha::buscar($slug)['disponivel'] ?? false)) {
             continue;
         }
-        expect($secao[0])->toMatch('#href="'.preg_quote(FICHA_HOST.'/documentos/'.$slug, '#').'" title="[^"]+"><span class="fi-catalogo__icone">#')
+        // Documento com órgão leva o logo de quem emite (OrgaosFicha); sem órgão, o ícone próprio.
+        $marca = OrgaosFicha::doDocumento($slug) !== [] ? 'fi-orgaos fi-orgaos--m' : 'fi-catalogo__icone';
+        expect($secao[0])->toMatch('#href="'.preg_quote(FICHA_HOST.'/documentos/'.$slug, '#').'" title="[^"]+"><span class="'.$marca.'[ "]#')
             ->toContain('<strong>'.e(DocumentosFichaPagina::ROTULOS[$slug]).'</strong>');
     }
 });

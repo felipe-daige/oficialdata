@@ -35,6 +35,7 @@
                         @endforeach
                     </ul>
                     @include('ficha.partials.consultas-pessoa', ['slug' => $r['slug'], 'compacto' => true])
+                    @include('ficha.partials.orgaos-faixa', ['slug' => $r['slug']])
                     <div class="a-cartao__pe">
                         @if ($r['disponivel'])
                             <p class="a-cartao__preco"><strong>{{ $valor }}</strong><span>{{ $apoio }}</span></p>
@@ -70,7 +71,7 @@
             <div class="a-avulsas__cab"><p class="a-rotulo" id="a-avulsas-titulo">Certidões avulsas</p><a class="a-link" href="{{ MarcaFicha::url('/app/certidoes') }}">Ver todas</a></div>
             <ul>
                 @foreach ($avulsas as $slug)
-                    <li><a href="{{ MarcaFicha::url('/app/certidoes/'.$slug.'/pedir') }}" data-relatorio><span class="a-avulsas__icone">@include('ficha.partials.icone', ['nome' => DocumentosFichaPagina::ICONES[$slug]])</span><strong>{{ DocumentosFichaPagina::ROTULOS[$slug] }}</strong></a></li>
+                    <li><a href="{{ MarcaFicha::url('/app/certidoes/'.$slug.'/pedir') }}" data-relatorio>@if (($logosDoc = \App\Support\Ficha\OrgaosFicha::doDocumento($slug)) !== [])@include('ficha.partials.orgaos', ['logos' => $logosDoc, 'tam' => 'm', 'max' => 1])@else<span class="a-avulsas__icone">@include('ficha.partials.icone', ['nome' => DocumentosFichaPagina::ICONES[$slug]])</span>@endif<strong>{{ DocumentosFichaPagina::ROTULOS[$slug] }}</strong></a></li>
                 @endforeach
             </ul>
         </section>
@@ -80,7 +81,7 @@
             <div class="a-avulsas__cab"><p class="a-rotulo" id="a-pessoa-titulo">Consultas da pessoa</p><a class="a-link" href="{{ MarcaFicha::url('/app/certidoes?aba=consulta') }}">Ver todas</a></div>
             <ul>
                 @foreach ($daPessoa as $slug)
-                    <li><a href="{{ MarcaFicha::url('/app/certidoes/'.$slug.'/pedir') }}" data-relatorio><span class="a-avulsas__icone">@include('ficha.partials.icone', ['nome' => DocumentosFichaPagina::ICONES[$slug]])</span><strong>{{ DocumentosFichaPagina::ROTULOS[$slug] }}</strong></a></li>
+                    <li><a href="{{ MarcaFicha::url('/app/certidoes/'.$slug.'/pedir') }}" data-relatorio>@if (($logosDoc = \App\Support\Ficha\OrgaosFicha::doDocumento($slug)) !== [])@include('ficha.partials.orgaos', ['logos' => $logosDoc, 'tam' => 'm', 'max' => 1])@else<span class="a-avulsas__icone">@include('ficha.partials.icone', ['nome' => DocumentosFichaPagina::ICONES[$slug]])</span>@endif<strong>{{ DocumentosFichaPagina::ROTULOS[$slug] }}</strong></a></li>
                 @endforeach
             </ul>
         </section>
