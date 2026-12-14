@@ -326,7 +326,7 @@ class CompraFichaController extends Controller
             $feitos[] = (int) $dados['item'];
             sort($feitos);
         }
-        $pedido->update(['dados' => array_merge((array) $pedido->dados, ['feitos' => $feitos])]);
+        $pedido->alterarDados(fn (array $atual) => array_replace($atual, ['feitos' => $feitos]));
 
         return $this->semCache(response()->json(['feitos' => $feitos]));
     }

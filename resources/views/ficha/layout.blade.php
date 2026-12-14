@@ -39,14 +39,25 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="preload" href="{{ MarcaFicha::url('css/fonts/Manrope-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha.css') }}?v={{ filemtime(public_path('css/ficha.css')) }}">
-    @if (($area ?? null) || ($estiloArea ?? false))
+    @if (($area ?? null) || ($adminAba ?? null) || ($estiloArea ?? false))
         <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha-area.css') }}?v={{ filemtime(public_path('css/ficha-area.css')) }}">
     @endif
+    @isset($adminAba)
+        <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha-admin.css') }}?v={{ filemtime(public_path('css/ficha-admin.css')) }}">
+        <script src="{{ MarcaFicha::url('js/ficha-admin.js') }}?v={{ filemtime(public_path('js/ficha-admin.js')) }}" defer></script>
+    @endisset
 </head>
 <body class="fi">
     <a class="fi-pular" href="#conteudo">Pular para o conteúdo</a>
     @if ($painel ?? false)
         <main id="conteudo">@yield('conteudo')</main>
+    @elseif ($adminAba ?? null)
+    <div class="a a-app a-admin">
+        @include('ficha.admin.menu')
+        <main class="a-main" id="conteudo">
+            <div class="a-tela">@yield('conteudo')</div>
+        </main>
+    </div>
     @elseif ($area ?? null)
     {{-- Área logada: menu lateral escuro no computador, barra embaixo no celular. `$area` é a aba atual. --}}
     <div class="a a-app">

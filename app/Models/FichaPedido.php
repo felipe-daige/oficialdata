@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /** Compra avulsa da Ficha do Imóvel (docs/produtos/ficha-do-imovel.md). */
 class FichaPedido extends Model
@@ -37,6 +38,18 @@ class FichaPedido extends Model
     protected function casts(): array
     {
         return ['protocolo_oficialdata' => 'integer', 'pdf_expira_em' => 'datetime', 'devolvido' => 'float', 'dados' => 'array', 'valor' => 'float', 'emolumento' => 'float', 'pago_em' => 'datetime', 'avisado_pronto_em' => 'datetime', 'alertado_em' => 'datetime'];
+    }
+
+    /** Mescla a partir da linha atual para preservar dados gravados em paralelo, como a resolução do admin. */
+    public function alterarDados(callable $alterar): void
+    {
+        DB::transaction(function () use ($alterar) {
+            $atual = self::whereKey($this->id)->lockForUpdate()->firstOrFail();
+            $dados = $alterar((array) $atual->dados);
+            $atual->update(['dados' => $dados]);
+            $this->dados = $dados;
+            $this->syncOriginalAttribute('dados');
+        });
     }
 
     /** Como o pedido aparece para o comprador, sem dado pessoal de terceiro. */
