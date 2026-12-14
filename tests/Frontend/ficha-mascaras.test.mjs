@@ -256,7 +256,7 @@ test('refazer a cotação preserva os dados da etapa de pagamento e só os envia
     const pagar = {};
     const elementos = {
         'ficha-form': form, 'ficha-cotar': cotar, 'ficha-pagar': pagar,
-        'ficha-erro': { scrollIntoView() {} }, 'recibo-linhas': { appendChild() {} },
+        'ficha-erro': { scrollIntoView() {} }, 'recibo-linhas': { appendChild() {}, setAttribute() {}, removeAttribute() {} },
         'recibo-situacao': {}, 'recibo-nota': {},
     };
     const requisicoes = [];
@@ -267,6 +267,8 @@ test('refazer a cotação preserva os dados da etapa de pagamento e só os envia
             createElement: () => ({ dataset: {}, appendChild() {} }),
         },
         window: { location: { assign() {} } },
+        setTimeout,
+        clearTimeout,
         FormData: class extends Map {
             constructor(formulario) { super(formulario.entradas()); }
         },
