@@ -44,10 +44,14 @@ class FontesRelatoriosParceiro
         foreach (ComposicaoImovel::MODOS as $modo) {
             // São as travas comuns do produto. Um TJ cível só é indispensável na UF dele.
             $essenciais = match ($modo) {
-                'escritura' => ['registradores_certidao', ...ComposicaoImovel::ESCRITURA_VENDEDOR, ComposicaoImovel::ESCRITURA_VENDEDOR_PJ],
+                'escritura' => ['registradores_certidao', ...ComposicaoImovel::ESCRITURA_VENDEDOR],
                 'vigia' => [ComposicaoImovel::MATRICULA, ComposicaoImovel::PROTESTOS_VIGIA],
                 default => [ComposicaoImovel::MATRICULA],
             };
+            // A CND federal do kit só é pedida de vendedor PJ: fora, ela trava só esse vendedor.
+            $porPessoa = $modo === 'escritura'
+                ? ['PF' => $essenciais, 'PJ' => [...$essenciais, ComposicaoImovel::ESCRITURA_VENDEDOR_PJ]]
+                : null;
             $fontes = [];
             foreach (self::TIPOS as $tipo) {
                 foreach (ComposicaoEssencial::UFS as $uf) {
@@ -60,7 +64,7 @@ class FontesRelatoriosParceiro
                 'escritura' => [...$fontes, ComposicaoImovel::IPTU, ...$imovel->imovelEscritura()],
                 default => $fontes,
             };
-            $produtos['relatorio-imovel:'.$modo] = $this->produto($fontes, $essenciais);
+            $produtos['relatorio-imovel:'.$modo] = $this->produto($fontes, $essenciais, $porPessoa);
         }
 
         $identificacaoPf = array_filter([...$essencial->identificacao('PF'), ...$essencial->confirmacaoPf(), $essencial->buscaPorNome()]);
@@ -71,7 +75,7 @@ class FontesRelatoriosParceiro
             array_push($fontesInquilino, ...$inquilino->todasDoPedido($tipo, ComposicaoEssencial::UFS));
         }
         // CNPJ sem cadastro na Receita encerra a busca de bens. A identificação PF pode prosseguir.
-        $produtos['relatorio-bens'] = $this->produto($fontesBens, ['cadastro']);
+        $produtos['relatorio-bens'] = $this->produto($fontesBens, [], ['PF' => [], 'PJ' => ['cadastro']]);
         $produtos['relatorio-inquilino'] = $this->produto($fontesInquilino, []);
 
         $diretos = DocumentosApi::DOCS + [
@@ -116,11 +120,19 @@ class FontesRelatoriosParceiro
         return $produtos;
     }
 
-    private function produto(array $fontes, array $essenciais): array
+    /**
+     * `essenciais` é a união; `essenciais_por_pessoa` diz para quem cada trava vale (a mesma lista nos
+     * dois tipos quando não depende da pessoa).
+     *
+     * @param  array{PF: list<string>, PJ: list<string>}|null  $porPessoa
+     */
+    private function produto(array $fontes, array $essenciais, ?array $porPessoa = null): array
     {
+        $porPessoa ??= ['PF' => $essenciais, 'PJ' => $essenciais];
+        $essenciais = array_values(array_unique([...$essenciais, ...$porPessoa['PF'], ...$porPessoa['PJ']]));
         $fontes = array_values(array_unique([...$fontes, ...$essenciais]));
         sort($fontes);
 
-        return compact('fontes', 'essenciais');
+        return ['fontes' => $fontes, 'essenciais' => $essenciais, 'essenciais_por_pessoa' => $porPessoa];
     }
 }

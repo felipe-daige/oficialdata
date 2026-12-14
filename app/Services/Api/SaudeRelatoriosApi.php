@@ -32,7 +32,7 @@ class SaudeRelatoriosApi
         $medidas = $this->tempos->ultimas24h($chaves, $agora);
         $produtos = [];
         foreach ($composicao as $chave => $produto) {
-            $produtos[] = ['chave' => $chave, 'status' => $this->situacao($produto, $estados)] + $produto;
+            $produtos[] = ['chave' => $chave] + $this->situacao($produto, $estados) + $produto;
         }
         $fontes = $integracoes->sortKeys()->map(function (IntegracaoStatus $linha) use ($medidas) {
             $medida = $medidas[$linha->chave] ?? ['total' => 0, 'ok' => 0, 'falhas' => 0, 'tempo_mediano_s' => null];
@@ -57,19 +57,26 @@ class SaudeRelatoriosApi
         return $texto === null ? null : MensagemPublica::neutralizar(preg_replace('/[ \t]*—[ \t]*/u', ', ', $texto));
     }
 
-    private function situacao(array $produto, array $estados): string
+    /**
+     * `fora` quando uma trava cai para PF e para PJ; trava de um tipo só (a CND federal do vendedor PJ
+     * no kit) deixa o produto `degradado` e diz em `fora_para` para quem ele não sai.
+     *
+     * @return array{status: string, fora_para: list<string>}
+     */
+    private function situacao(array $produto, array $estados): array
     {
-        foreach ($produto['essenciais'] as $chave) {
-            if (in_array($estados[$chave], [IntegracaoStatus::STATUS_FORA, IntegracaoStatus::STATUS_MANUTENCAO], true)) {
-                return IntegracaoStatus::STATUS_FORA;
-            }
+        $caidas = fn (array $chaves) => array_filter($chaves, fn (string $chave) => in_array($estados[$chave] ?? null,
+            [IntegracaoStatus::STATUS_FORA, IntegracaoStatus::STATUS_MANUTENCAO], true));
+        $foraPara = array_keys(array_filter($produto['essenciais_por_pessoa'], fn (array $chaves) => $caidas($chaves) !== []));
+        if ($foraPara !== [] && count($foraPara) === count($produto['essenciais_por_pessoa'])) {
+            return ['status' => IntegracaoStatus::STATUS_FORA, 'fora_para' => $foraPara];
         }
         foreach ($produto['fontes'] as $chave) {
-            if ($estados[$chave] !== IntegracaoStatus::STATUS_OPERACIONAL) {
-                return IntegracaoStatus::STATUS_DEGRADADO;
+            if (($estados[$chave] ?? null) !== IntegracaoStatus::STATUS_OPERACIONAL) {
+                return ['status' => IntegracaoStatus::STATUS_DEGRADADO, 'fora_para' => $foraPara];
             }
         }
 
-        return IntegracaoStatus::STATUS_OPERACIONAL;
+        return ['status' => IntegracaoStatus::STATUS_OPERACIONAL, 'fora_para' => $foraPara];
     }
 }

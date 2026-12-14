@@ -8,7 +8,8 @@ tags: [backlog]
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): sem “Expandir todos” em Meus relatórios; abrir o CPF/CNPJ de um cartão não estica os outros.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md): máscaras e validação dos campos dos formulários antes de cotar, pagar e assinar.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log) abre os detalhes de CPF/CNPJ de todos os cartões em Meus relatórios.
-- [ ] 14/12/2026. Tela Fontes no [admin da Ficha](produtos/ficha-do-imovel.md#admin) após a publicação do endpoint de saúde na OficialData (PR 5b).
+- [x] 14/12/2026. Tela Fontes no [admin da Ficha](produtos/ficha-do-imovel.md#admin) (PR 5b).
+- [ ] 14/12/2026. [Ficha](produtos/ficha-do-imovel.md#admin): marcar "instável" ou esconder na vitrine o produto com fonte essencial fora; aviso ao admin na hora em que um produto cai (decisão do Felipe).
 - [x] 14/12/2026. [Admin da Ficha](produtos/ficha-do-imovel.md#admin) com Hoje, Pedidos, Clientes, Origem, Dinheiro, Sistema e resumo diário.
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): logado (admin também) só vê a área `/app`; pedir, planos, pedido e trocar senha ganharam par dentro dela.
 - [x] 14/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): pedido aberto em `/app/relatorios/{token}` (era `/app/pedidos/{token}`, que redireciona).

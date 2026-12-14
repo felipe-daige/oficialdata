@@ -2,6 +2,7 @@
 
 namespace App\Support\Ficha;
 
+use App\Services\Ficha\AdminFontesFicha;
 use App\Services\Ficha\AdminPedidosFicha;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -18,6 +19,8 @@ class PaginaAdminFicha
             'privado' => true,
             'adminAba' => $aba ?? $view,
             'totalFila' => $dados['totalFila'] ?? $this->pedidos->fila()->count(),
+            // Só o cache: o menu não chama a API em toda página.
+            'fontesFora' => app(AdminFontesFicha::class)->temForaEmCache(),
         ]);
     }
 }

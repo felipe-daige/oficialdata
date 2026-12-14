@@ -21,6 +21,7 @@ class ResumoAdminFichaNotification extends Notification implements ShouldQueue
         public int $pixPagos,
         public int $contas,
         public int $fila,
+        public int $fontesFora = 0,
     ) {}
 
     public function via(object $notifiable): array
@@ -44,7 +45,7 @@ class ResumoAdminFichaNotification extends Notification implements ShouldQueue
                 'Pix pagos' => $this->pixPagos,
                 'Contas novas' => $this->contas,
                 'Precisa de você' => $this->fila,
-            ],
+            ] + ($this->fontesFora > 0 ? ['Produtos com fonte fora' => $this->fontesFora] : []),
         );
     }
 }
