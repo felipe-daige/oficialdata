@@ -27,7 +27,8 @@
         'orcamento' => $orcamento, 'textoCartorio' => $orcamento ? 'O cartório informa o valor' : ($qualificada ? 'Cotado nos cartórios escolhidos' : null),
         'rotuloCartorio' => $qualificada ? 'Valor dos cartórios' : null, 'semCartorio' => $iptu || $consultaPessoa,
         // Sem cartório, o texto padrão do recibo fala da prefeitura (IPTU); a consulta da pessoa diz o dela.
-        'notaFechada' => $consultaPessoa ? 'O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.' : null,
+        'notaFechada' => $consultaPessoa ? ($doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? 'Preço fechado. A busca é em todo o Brasil.'
+            : 'O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.') : null,
         'destinoPedido' => $consultaPessoa ? 'a consulta começa' : null];
     $pagar = $orcamento ? '/documentos/'.$doc['slug'].'/orcamento' : '/documentos/'.$doc['slug'].'/pagar';
     // A navegação mostra a mesma família: os documentos da matrícula ou as certidões por tipo.
