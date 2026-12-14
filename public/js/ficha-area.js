@@ -4,6 +4,32 @@
     'use strict';
     var csrf = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
 
+    var expansaoCpf = document.querySelector('.a-cpf-expansao');
+    if (expansaoCpf) {
+        var cartoes = document.getElementById(expansaoCpf.getAttribute('aria-controls'));
+        var detalhesCpf = Array.from(cartoes.querySelectorAll('.fi-cpf'));
+        if (detalhesCpf.length > 1) {
+            var todosAbertos = () => detalhesCpf.every(detalhe => detalhe.open);
+            var atualizarExpansao = function () {
+                var abertos = todosAbertos();
+                var rotulo = abertos ? 'Recolher todos' : 'Expandir todos';
+                expansaoCpf.textContent = rotulo;
+                expansaoCpf.setAttribute('aria-label', rotulo + ' os detalhes de CPF/CNPJ');
+                expansaoCpf.setAttribute('aria-expanded', String(abertos));
+                if (!detalhesCpf.some(detalhe => detalhe.open)) cartoes.removeAttribute('data-cpf-lista');
+            };
+            expansaoCpf.addEventListener('click', function () {
+                var abrir = !todosAbertos();
+                cartoes.toggleAttribute('data-cpf-lista', abrir);
+                detalhesCpf.forEach(detalhe => { detalhe.open = abrir; });
+                atualizarExpansao();
+            });
+            detalhesCpf.forEach(detalhe => detalhe.addEventListener('toggle', atualizarExpansao));
+            atualizarExpansao();
+            expansaoCpf.hidden = false;
+        }
+    }
+
     // A ficha aberta: o carimbo bate e a lista marcável fica guardada no pedido.
     var ligarFicha = function () {
         var f = document.getElementById('ficha-pedido');
