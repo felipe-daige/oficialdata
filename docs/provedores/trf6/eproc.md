@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-19
+atualizado: 2026-12-14
 owner: OficialData
 tags: [provedor, trf6, eproc, processos]
 ---
@@ -59,6 +59,7 @@ recusa de destinos/ações não autorizados e rádio que limpa o CNPJ.
 ## Log de progresso
 
 - 2026-10-05 — 2º grau medido e integrado com transporte honesto exigido pelo F5; gate ligado, fixtures reais, testes e workers conferidos; smokes no ledger. Sem consultas de OAB nem débito de cliente.
+- 2026-12-14: log `eproc.captcha_ausente` quando o formulário chega sem captcha (ver seção abaixo). Sem consulta externa paga.
 
 ## Bloqueio por dependência local — 19/10/2026
 
@@ -67,3 +68,17 @@ Vigia alimenta o breaker por chave comercial quando a dependência própria est�
 ## Recuperação supervisionada — 20/10/2026
 
 Entrada revalidada via ponte real: HTTP200/formulário, sem busca ou solver. Supervisor comum recupera processo vencido somente com fila e sessões ociosas; nunca reinicia Chrome compartilhado. Prova no ledger.
+
+## Captcha ausente no 1º grau: 14/12/2026
+
+Os lotes 1559 e 1562 (API, CPF, 1º grau) falharam 20 vezes em 4 h com "não foi possível resolver
+o código de confirmação", sem comprar nenhum captcha (zero linhas em `provedor_custos` no dia),
+sem aviso do 2Captcha (saldo US$ 47,86) e sem erro no atendente da ponte. Logo, a página entregue
+pelo Chrome honesto (o 1º grau também passa por ele desde 09/11) não trazia a imagem. Uma
+sondagem do formulário pela mesma ponte às 17h SP veio normal: 99.960 bytes, `divInfraCaptcha` e
+PNG presentes. Nada da página da falha ficou guardado, então a causa não foi provada.
+
+Desde então `EprocProvider::registrarCaptchaAusente()` grava `eproc.captcha_ausente` (portal,
+motivo `sem_div_captcha`/`sem_sitekey`/`sem_imagem`, bytes, título, contagens e até 800
+caracteres do bloco do captcha ou do corpo, sem base64 nem script). Falha do solver não gera
+esse aviso: o `TwoCaptcha` registra a dele. Vale para toda a família eproc.
