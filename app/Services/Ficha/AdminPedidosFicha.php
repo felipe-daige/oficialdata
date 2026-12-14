@@ -48,7 +48,7 @@ class AdminPedidosFicha
         $agora = CarbonImmutable::now(self::FUSO);
         $inicio = $agora->startOfDay()->utc();
         $fim = $agora->startOfDay()->addDay()->utc();
-        $vendidos = FichaPedido::where('pago_em', '>=', $inicio)->where('pago_em', '<', $fim);
+        $vendidos = FichaPedido::vendas()->where('pago_em', '>=', $inicio)->where('pago_em', '<', $fim);
         $pix = FichaPedido::where('created_at', '>=', $inicio)->where('created_at', '<', $fim)->whereNotNull('pagamento_id');
 
         return [

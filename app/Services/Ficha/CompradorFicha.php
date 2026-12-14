@@ -24,6 +24,8 @@ class CompradorFicha
 {
     public const ORIGEM = 'ficha';
 
+    public const CADASTRO_GOOGLE = 'google';
+
     public function __construct(private AccountService $contas, private ConsentLogService $consentimento) {}
 
     /** @param  array{nome: string, email: string, documento: string, telefone?: ?string}  $dados */
@@ -96,7 +98,7 @@ class CompradorFicha
         try {
             return DB::transaction(function () use ($dados, $ip, $userAgent) {
                 $user = $this->criarConta($dados, $ip, $userAgent);
-                $user->forceFill(['email_verified_at' => now()])->save();
+                $user->forceFill(['email_verified_at' => now(), 'origem_utm' => ['cadastro' => self::CADASTRO_GOOGLE]])->save();
                 $this->contas->ensureForOwner($user);
 
                 return $user->fresh();

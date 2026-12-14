@@ -326,7 +326,7 @@
         align-items: center;
     }
     .a-admin .a-admin-nav-cel {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
     .a-admin-mais {
         position: relative;
@@ -431,5 +431,183 @@
     }
     .a-admin-resumo {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.a-clientes-filtros {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 12px;
+}
+.a-clientes-filtros button {
+    min-height: 52px;
+}
+.a-clientes-tabela {
+    padding: 0;
+}
+.a-clientes-tabela table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    text-align: start;
+}
+.a-clientes-tabela :is(th, td) {
+    padding: 12px;
+    text-align: start;
+    vertical-align: top;
+}
+.a-clientes-tabela thead {
+    color: var(--suave);
+}
+.a-clientes-tabela tbody tr {
+    border-top: 1px solid var(--pauta);
+}
+.a-clientes-tabela tbody tr:focus-within,
+.a-clientes-tabela tbody tr:hover {
+    background: var(--faixa);
+}
+.a-clientes-tabela tbody a {
+    text-underline-offset: 3px;
+}
+.a-clientes-tabela .a-clientes-membro th {
+    padding-inline-start: 30px;
+}
+.a-clientes-email .a-fina {
+    display: block;
+}
+.a-clientes-tabela .a-admin-selo {
+    margin-top: 4px;
+}
+.a-clientes-rotulo {
+    display: none;
+}
+.a-clientes-tabela time {
+    white-space: nowrap;
+}
+.a-clientes-cab {
+    overflow-wrap: anywhere;
+}
+.a-clientes-cab p {
+    margin-top: 5px;
+}
+.a-clientes-vinculo {
+    margin-bottom: 12px;
+}
+.a-clientes-resumo {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+.a-clientes-resumo h2 {
+    margin-bottom: 10px;
+}
+.a-clientes-resumo p + p {
+    margin-top: 5px;
+}
+.a-clientes-resumo dl,
+.a-clientes-equipe {
+    display: grid;
+    gap: 6px;
+    margin: 10px 0 0;
+}
+.a-clientes-resumo dl > div {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+}
+.a-clientes-resumo dt {
+    color: var(--suave);
+    font-size: 14px;
+}
+.a-clientes-saldo {
+    font-size: 25px;
+    font-weight: 800;
+    color: var(--titulo);
+}
+.a-clientes-equipe + p {
+    margin-top: 8px;
+}
+.a-clientes-acoes {
+    display: flex;
+    align-items: start;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.a-clientes-acoes details {
+    flex: 1 1 190px;
+    margin: 0;
+}
+.a-clientes-auditoria {
+    margin: 0;
+    padding-block: 6px;
+}
+@media (max-width: 1090px) {
+    .a-clientes-tabela {
+        border: 0;
+        background: transparent;
+    }
+    .a-clientes-tabela :is(table, tbody) {
+        display: block;
+    }
+    .a-clientes-tabela tbody {
+        margin-bottom: 12px;
+        border: 1px solid var(--pauta);
+        border-radius: 12px;
+        background: var(--folha);
+    }
+    .a-clientes-tabela thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .a-clientes-tabela tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px 12px;
+        padding: 12px 16px;
+    }
+    .a-clientes-tabela tbody tr:first-child {
+        border-top: 0;
+    }
+    .a-clientes-tabela .a-clientes-membro {
+        padding-inline-start: 30px;
+    }
+    .a-clientes-tabela tbody :is(th, td),
+    .a-clientes-tabela .a-clientes-membro th {
+        padding: 0;
+    }
+    .a-clientes-tabela :is(th, .a-clientes-email) {
+        grid-column: 1 / -1;
+    }
+    .a-clientes-tabela .a-clientes-sem-metrica {
+        display: none;
+    }
+    .a-clientes-rotulo {
+        display: block;
+        color: var(--suave);
+    }
+    .a-clientes-extrato tbody td:nth-child(3) {
+        grid-column: 1 / -1;
+    }
+}
+@media (max-width: 620px) {
+    .a-clientes-filtros,
+    .a-clientes-resumo {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .a-clientes-acoes {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .a-clientes-acoes details {
+        flex-basis: auto;
+    }
+    .a-clientes-auditoria li {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
     }
 }

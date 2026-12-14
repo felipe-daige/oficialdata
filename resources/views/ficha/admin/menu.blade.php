@@ -2,6 +2,7 @@
     $itensAdmin = [
         ['hoje', 'Hoje', 'relogio'],
         ['pedidos', 'Pedidos', 'lista'],
+        ['clientes', 'Clientes', 'equipe'],
     ];
 @endphp
 <aside class="a-rail a-admin-rail">

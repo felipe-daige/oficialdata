@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,15 @@ class FichaPedido extends Model
 
     /** Pago e parado: uma pessoa decide, inclusive a devolução do Pix. Nada volta sozinho. */
     public const ATENCAO = 'atencao';
+
+    public const MOTIVO_PIX_TARDIO = 'Pago depois de expirar';
+
+    /** O webhook marca pago_em também quando um Pix tardio fica no saldo sem abrir o pedido. */
+    public function scopeVendas(Builder $consulta): Builder
+    {
+        return $consulta->whereNotNull('pago_em')->where('status', '!=', self::EXPIRADO)
+            ->where(fn (Builder $q) => $q->whereNull('motivo_atencao')->orWhere('motivo_atencao', 'not like', self::MOTIVO_PIX_TARDIO.'%'));
+    }
 
     protected $fillable = ['token', 'produto', 'user_id', 'autor_user_id', 'status', 'dados', 'valor', 'emolumento', 'pagamento_id',
         'relatorio_pedido_id', 'protocolo_oficialdata', 'arquivo_path', 'pdf_expira_em', 'devolvido', 'motivo_atencao', 'pago_em', 'avisado_pronto_em', 'alertado_em'];
