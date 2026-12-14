@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\FichaPedido;
 use App\Services\Ficha\AdminPedidosFicha;
 use App\Services\Ficha\PedidoFichaService;
-use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\PaginaAdminFicha;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -14,25 +14,25 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AdminFichaController extends Controller
 {
-    public function __construct(private AdminPedidosFicha $pedidos) {}
+    public function __construct(private AdminPedidosFicha $pedidos, private PaginaAdminFicha $pagina) {}
 
     public function hoje(): Response
     {
         $dados = $this->pedidos->hoje();
 
-        return $this->tela('hoje', 'Hoje', $dados + ['totalFila' => $dados['fila']->total()]);
+        return $this->pagina->exibir('hoje', 'Hoje', $dados + ['totalFila' => $dados['fila']->total()]);
     }
 
     public function pedidos(Request $request): Response
     {
-        return $this->tela('pedidos', 'Pedidos', $this->pedidos->listar($request->query()));
+        return $this->pagina->exibir('pedidos', 'Pedidos', $this->pedidos->listar($request->query()));
     }
 
     public function pedido(string $pedido): Response
     {
         $pedido = $this->encontrarPedido($pedido);
 
-        return $this->tela('pedido', 'Pedido #'.$pedido->id, $this->pedidos->detalhe($pedido) + [
+        return $this->pagina->exibir('pedido', 'Pedido #'.$pedido->id, $this->pedidos->detalhe($pedido) + [
             'pdf' => $this->caminhoPdf($pedido),
             'retencao' => in_array($pedido->status, [FichaPedido::ATENCAO, FichaPedido::PRONTO, FichaPedido::EXPIRADO], true)
                 && $pedido->created_at?->lt(now()->subMonthsNoOverflow(PedidoFichaService::MESES_DADOS)),
@@ -90,17 +90,5 @@ class AdminFichaController extends Controller
         $caminho = $pedido->pdf();
 
         return $caminho && Storage::disk('local')->exists($caminho) ? $caminho : null;
-    }
-
-    private function tela(string $view, string $titulo, array $dados, ?string $aba = null): Response
-    {
-        return response()->view('ficha.admin.'.$view, $dados + [
-            'titulo' => $titulo.' | Admin da '.MarcaFicha::NOME,
-            'descricao' => 'Área administrativa da Ficha do Imóvel.',
-            'canonical' => url()->current(),
-            'privado' => true,
-            'adminAba' => $aba ?? $view,
-            'totalFila' => $dados['totalFila'] ?? $this->pedidos->fila()->count(),
-        ]);
     }
 }

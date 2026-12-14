@@ -10,6 +10,7 @@ use App\Services\Ficha\GoogleFicha;
 use App\Services\Ficha\LoginFicha;
 use App\Support\Ficha\AreaFicha;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\OrigemFicha;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -84,7 +85,7 @@ class AreaFichaController extends Controller
         }
 
         $user = User::whereRaw('lower(email) = ?', [$dados['email']])->first()
-            ?? $compradores->cadastrarPeloGoogle($dados, $request->ip(), $request->userAgent())
+            ?? $compradores->cadastrarPeloGoogle($dados, $request->ip(), $request->userAgent(), OrigemFicha::doFormulario($request->input('origem_utm')))
             ?? User::whereRaw('lower(email) = ?', [$dados['email']])->first();
         if (! $this->login->podeEntrar($user)) {
             return $recusa;
@@ -122,7 +123,7 @@ class AreaFichaController extends Controller
         ], self::MENSAGENS);
         $email = mb_strtolower(trim($dados['email']));
 
-        $user = $compradores->cadastrar(['nome' => $dados['nome'], 'email' => $email], $dados['password'], $request->ip(), $request->userAgent());
+        $user = $compradores->cadastrar(['nome' => $dados['nome'], 'email' => $email], $dados['password'], $request->ip(), $request->userAgent(), OrigemFicha::doFormulario($request->input('origem_utm')));
         if ($user !== null) {
             $this->login->enviar($user, LoginFicha::CONFIRMAR);
         } else {

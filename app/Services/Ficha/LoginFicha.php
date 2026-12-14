@@ -72,10 +72,10 @@ class LoginFicha
     }
 
     /** Manda o link do tipo pedido, com freio por e-mail: ninguém enche a caixa de outra pessoa. */
-    public function enviar(User $user, string $tipo): void
+    public function enviar(User $user, string $tipo): bool
     {
         if (! RateLimiter::attempt('ficha-entrar:'.sha1(mb_strtolower($user->email)), 3, fn () => true, 600)) {
-            return;
+            return false;
         }
 
         $nonce = Str::random(40);
@@ -83,6 +83,8 @@ class LoginFicha
         $rota = $tipo === self::SENHA ? 'ficha.senha.link' : 'ficha.entrar.link';
         $url = URL::temporarySignedRoute($rota, now()->addMinutes(self::MINUTOS), ['nonce' => $nonce]);
         $user->notify(new LinkEntrarFichaNotification($url, $tipo));
+
+        return true;
     }
 
     /** De quem é o link, sem gastá-lo. Link de um tipo não serve para o outro. */

@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Ficha\AdminClientesFichaController;
 use App\Http\Controllers\Ficha\AdminFichaController;
+use App\Http\Controllers\Ficha\AdminNumerosFichaController;
 use App\Http\Controllers\Ficha\AreaFichaController;
 use App\Http\Controllers\Ficha\CompraFichaController;
 use App\Http\Controllers\Ficha\EquipeFichaController;
@@ -9,6 +11,7 @@ use App\Http\Controllers\Ficha\SiteFichaController;
 use App\Http\Middleware\AdminFicha;
 use App\Http\Middleware\FichaLogadoSoNaArea;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\OrigemFicha;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,7 +30,11 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/', [SiteFichaController::class, 'inicio'])->name('inicio');
     Route::get('/produtos/{slug}', [SiteFichaController::class, 'produto'])->where('slug', '[a-z0-9-]+')->name('produto');
     // A lista de consultas avulsas virou seção do início (09/12/2026): o endereço antigo leva até ela.
-    Route::get('/certidoes', fn () => redirect()->to(MarcaFicha::url('/').'#documentos', 301))->name('certidoes');
+    Route::get('/certidoes', function () {
+        $origem = OrigemFicha::consulta(OrigemFicha::parametros(request()->query()));
+
+        return redirect()->to(MarcaFicha::url('/').$origem.'#documentos', 301);
+    })->name('certidoes');
 
     // Compra avulsa, atrás de FICHA_COMPRA. O pedido já pago segue acessível.
     $vendaveis = implode('|', array_keys(\App\Services\Ficha\PedidoFichaService::PRODUTOS));
@@ -92,6 +99,12 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
         Route::post('/pedidos/{pedido}/{acao}', [AdminFichaController::class, 'agir'])
             ->whereNumber('pedido')->whereIn('acao', ['reenviar', 'conferir', 'devolver', 'aviso', 'resolver', 'nota'])
             ->middleware('throttle:20,1,ficha-admin-pedidos')->name('pedido.acao');
+        Route::get('/clientes', [AdminClientesFichaController::class, 'clientes'])->name('clientes');
+        Route::get('/clientes/{user}', [AdminClientesFichaController::class, 'cliente'])->whereNumber('user')->name('cliente');
+        Route::post('/clientes/{user}/{acao}', [AdminClientesFichaController::class, 'agir'])
+            ->whereNumber('user')->whereIn('acao', ['credito', 'senha', 'bloquear', 'desbloquear', 'nota'])
+            ->middleware('throttle:20,1,ficha-admin-clientes')->name('cliente.acao');
+        Route::get('/origem', [AdminNumerosFichaController::class, 'origem'])->name('origem');
     });
 
     // Assinatura mensal (crédito + desconto). Também atrás de FICHA_COMPRA.

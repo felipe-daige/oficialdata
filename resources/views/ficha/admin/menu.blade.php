@@ -2,6 +2,8 @@
     $itensAdmin = [
         ['hoje', 'Hoje', 'relogio'],
         ['pedidos', 'Pedidos', 'lista'],
+        ['clientes', 'Clientes', 'equipe'],
+        ['origem', 'Origem', 'historico'],
     ];
 @endphp
 <aside class="a-rail a-admin-rail">
@@ -31,11 +33,14 @@
     @include('ficha.partials.tema')
 </header>
 <nav class="a-nav-cel a-admin-nav-cel" aria-label="Admin, atalhos">
-    @foreach ($itensAdmin as [$chave, $nome, $icone])
+    @foreach (array_slice($itensAdmin, 0, 3) as [$chave, $nome, $icone])
         @include('ficha.admin.menu-link')
     @endforeach
     <details class="a-admin-mais">
-        <summary>@include('ficha.partials.icone', ['nome' => 'menu']) Mais</summary>
-        <a href="{{ route('ficha.conta.relatorios') }}">Voltar à minha área</a>
+        <summary @if ($adminAba === 'origem') class="a-admin-mais-atual" @endif>@include('ficha.partials.icone', ['nome' => 'menu']) Mais</summary>
+        <div class="a-admin-mais-links">
+            <a href="{{ route('ficha.admin.origem') }}" @if ($adminAba === 'origem') aria-current="page" @endif>Origem</a>
+            <a href="{{ route('ficha.conta.relatorios') }}">Voltar à minha área</a>
+        </div>
     </details>
 </nav>
