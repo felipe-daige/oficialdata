@@ -344,7 +344,8 @@ deve coincidir com o da página real, como verifica `EsqueletoFichaTest`. O atri
 - **Sistema** (`/app/admin/sistema`) verifica a API pelo `GET /v1/token` gratuito, o arquivo de batimento de `saude:batimento-scheduler`, os jobs pendentes e as falhas das últimas 24 h, a configuração de recebimento do Asaas e os portões do produto. Cada resultado é cacheado por 60 s. A chamada HTTP e a consulta da fila têm teto de 3 s.
 - `ficha:resumo-admin` roda às 08:00 de São Paulo na agenda da Ficha. Envia a venda, os Pix gerados e creditados e os cadastros de ontem com o total atual de **Precisa de você** e link ao admin. Sem vendas, contas novas ou itens na fila, não envia.
 
-- [x] PR 5a. A OficialData publica a [saúde dos relatórios e documentos do parceiro](../plataforma/api/relatorios.md#saúde-das-fontes). A tela Fontes depende da publicação da rota.
+- [x] PR 5a. A OficialData publica a [saúde dos relatórios e documentos do parceiro](../plataforma/api/relatorios.md#saúde-das-fontes).
+- **Fontes** (`/app/admin/fontes`, PR 5b) lê essa rota (`AdminFontesFicha`, teto de 3 s, cache de 60 s, última leitura boa guardada para quando a API cair). Cada produto à venda aparece com o pior status dos produtos da API que ele usa, as fontes com problema, para quem não sai (`fora_para`) e os pedidos parados dele na fila. Embaixo, as fontes com problema (todas em "Mostrar todas"), com situação, desde, chamadas das últimas 24 h, tempo típico e em quais produtos entram. Produto fora acende uma faixa no Hoje, um ponto no menu (só pelo cache, sem chamar a API em toda página) e a linha "Produtos com fonte fora" no resumo das 08:00. A Ficha só lê: o status se muda no admin de integrações da OficialData.
 
 ## Como ligar
 
@@ -528,6 +529,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 - [x] 14/12/2026: cotação, pagamento e assinatura apontam o primeiro campo inválido. Aluguel a partir de R$ 100, nascimento a partir de 1900 e sugestão de domínio de e-mail com confirmação pelo usuário. A digitação preserva as letras do CNPJ e o ponto decimal do aluguel. Os campos aninhados também exibem mensagens em português. A revisão visual em claro e escuro, no computador e no celular, fica para depois do deploy.
 - [x] 14/12/2026. Em Meus relatórios, “Expandir todos” abre o texto de “O que conferimos no CPF/CNPJ” em todos os cartões. No celular, os cartões se empilham para leitura em sequência. Cada cartão também abre individualmente.
+- [x] 14/12/2026. PR 5b: tela Fontes no admin, faixa no Hoje, ponto no menu e linha no resumo diário. A rota de saúde passou a dizer para quem cada trava vale (`essenciais_por_pessoa`, `fora_para`): a CND federal fora não derruba mais o kit da escritura para vendedor pessoa física.
 - [x] 14/12/2026. PR 5a implementa a leitura de saúde das fontes na API da OficialData.
 
 - [x] 14/12/2026: tela de carregamento na área logada (desenho cinza da página de destino depois de 150 ms, título e menu na hora, aviso aos 10 s), na ficha aberta, no recibo da cotação e na gaveta. Pré-busca de páginas, troca com esmaecer, fonte em cache de 1 ano e início adiando as seções fora da tela.

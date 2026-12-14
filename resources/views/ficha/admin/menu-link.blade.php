@@ -5,4 +5,7 @@
             <span aria-hidden="true">{{ $totalFila }}</span><span class="a-sr">, {{ $totalFila }} pendências</span>
         </span>
     @endif
+    @if ($chave === 'fontes' && ($fontesFora ?? false))
+        <span class="a-admin-ponto" style="background-color: #C2410C"><span class="a-sr">, produto com fonte fora</span></span>
+    @endif
 </a>

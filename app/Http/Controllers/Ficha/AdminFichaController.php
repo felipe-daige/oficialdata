@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ficha;
 
 use App\Http\Controllers\Controller;
 use App\Models\FichaPedido;
+use App\Services\Ficha\AdminFontesFicha;
 use App\Services\Ficha\AdminPedidosFicha;
 use App\Services\Ficha\PedidoFichaService;
 use App\Support\Ficha\PaginaAdminFicha;
@@ -20,7 +21,8 @@ class AdminFichaController extends Controller
     {
         $dados = $this->pedidos->hoje();
 
-        return $this->pagina->exibir('hoje', 'Hoje', $dados + ['totalFila' => $dados['fila']->total()]);
+        return $this->pagina->exibir('hoje', 'Hoje', $dados + ['totalFila' => $dados['fila']->total(),
+            'produtosFora' => app(AdminFontesFicha::class)->produtosFora()]);
     }
 
     public function pedidos(Request $request): Response

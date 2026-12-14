@@ -780,3 +780,71 @@
         gap: 6px;
     }
 }
+
+/* Fontes: saúde das fontes dos produtos, lida da API da OficialData. */
+.a-admin-ponto {
+    width: 10px;
+    height: 10px;
+    margin-left: auto;
+    border-radius: 99px;
+}
+.a-fontes-resumo {
+    margin: 0 0 16px;
+    color: var(--suave);
+}
+.a-fontes-resumo strong {
+    color: var(--titulo);
+}
+.a-fontes-produtos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.a-fontes-produto {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+}
+.a-fontes-produto-cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+.a-fontes-produto-cab h3 {
+    margin: 0;
+    font-size: 16px;
+}
+.a-fontes-produto p {
+    margin: 0;
+}
+.a-fontes-fora-para {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--faixa);
+    color: var(--titulo);
+}
+.a-fontes-problemas {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-left: 18px;
+    color: var(--suave);
+    font-size: 14px;
+}
+.a-fontes-mensagem {
+    display: block;
+    margin-top: 4px;
+    color: var(--suave);
+    font-size: 14px;
+    font-weight: 400;
+}
+.a-fontes-tabela th[scope="row"] .a-fina {
+    display: block;
+    margin-top: 2px;
+    font-weight: 400;
+}

@@ -11,6 +11,12 @@
         <h1>Hoje, {{ $agora->locale('pt_BR')->translatedFormat('l d/m') }}</h1>
         <span class="a-fina">Atualizado às {{ $agora->format('H:i') }}</span>
     </header>
+    @if ($produtosFora !== [])
+        <p class="a-admin-caixa a-admin-retorno a-admin-erros" role="alert">
+            {{ implode(', ', $produtosFora) }} com fonte fora: pedidos podem atrasar.
+            <a class="a-link" href="{{ route('ficha.admin.fontes') }}">Ver fontes</a>
+        </p>
+    @endif
     <dl class="a-admin-indicadores">
         <div class="a-admin-caixa">
             <dt>Vendas</dt><dd><strong>{{ AreaFicha::brl($vendas) }}</strong> <span>{{ $vendidos }} {{ $vendidos === 1 ? 'pedido' : 'pedidos' }}</span></dd>

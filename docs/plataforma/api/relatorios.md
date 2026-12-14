@@ -59,7 +59,7 @@ de 60 segundos. A leitura usa configuração e registros locais, sem abrir lote,
 | Campo | Conteúdo |
 |---|---|
 | `data.gerado_em` | Data e hora da leitura em ISO 8601 UTC |
-| `data.produtos[]` | `chave`, `status`, lista de chaves `fontes` e subconjunto `essenciais` |
+| `data.produtos[]` | `chave`, `status`, `fora_para` (lista de `PF`/`PJ` para quem o produto não sai), lista de chaves `fontes`, subconjunto `essenciais` e `essenciais_por_pessoa` (`{PF: [...], PJ: [...]}`) |
 | `data.fontes[]` | `chave`, `nome`, `status`, `mensagem`, `desde` em UTC e `previsao` como data `AAAA-MM-DD`. Mensagem, detecção e previsão podem ser nulas. Inclui `ultimas_24h` e `tempo_mediano_s`. |
 
 A chave do produto é `relatorio-imovel:{modo}`, `relatorio-bens`, `relatorio-inquilino`, `documento:{doc}`
@@ -68,7 +68,7 @@ para PF, PJ e todas as UFs atendidas, incluindo candidatas de reserva e fontes t
 O diagnóstico usa as chaves comerciais da OficialData.
 
 O status de cada fonte vem de `StatusIntegracoesService`, a mesma leitura de `/app/status`: `operacional`,
-`degradado`, `fora` ou `manutencao`. No produto, fonte essencial `fora` ou `manutencao` dá status `fora`.
+`degradado`, `fora` ou `manutencao`. No produto, fonte essencial `fora` ou `manutencao` para PF e para PJ dá status `fora`; se ela só vale para um tipo (a CND federal do vendedor PJ no kit da escritura, o cadastro do CNPJ na busca de bens), o produto fica `degradado` e `fora_para` diz o tipo.
 Qualquer outra fonte fora do estado `operacional` degrada o produto. Fonte essencial já em `degradado`
 também degrada o produto. As dependências essenciais seguem as travas de emissão e devolução do pedido.
 A certidão cível exigida no Kit e a busca estadual do Vigia dependem da UF. Elas ficam na lista de fontes.

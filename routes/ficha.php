@@ -106,6 +106,7 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
             ->middleware('throttle:20,1,ficha-admin-clientes')->name('cliente.acao');
         Route::get('/origem', [AdminNumerosFichaController::class, 'origem'])->name('origem');
         Route::get('/dinheiro', [AdminNumerosFichaController::class, 'dinheiro'])->name('dinheiro');
+        Route::get('/fontes', [AdminNumerosFichaController::class, 'fontes'])->name('fontes');
         Route::get('/sistema', [AdminNumerosFichaController::class, 'sistema'])->name('sistema');
     });
 

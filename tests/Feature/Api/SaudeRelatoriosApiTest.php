@@ -179,3 +179,30 @@ it('mantém o estado e devolve indicadores nulos se a janela de métricas estour
         ->toMatchArray(['status' => 'fora', 'ultimas_24h' => null, 'tempo_mediano_s' => null]);
     Http::assertNothingSent();
 });
+
+it('fonte essencial de um tipo de pessoa só derruba o produto para esse tipo', function () {
+    // Sem sobreposição comercial, a linha persistida do /app/status é que vale.
+    config(['relatorios.imovel.escritura.onus' => false, 'advocacia.grupos' => []]);
+    $token = tokenSaudeRelatorios();
+    foreach (['registradores_certidao', 'registradores_matricula', 'certidao_trf', 'cndt', 'protestos', 'cadastro'] as $chave) {
+        fonteSaudeRelatorios($chave, IntegracaoStatus::STATUS_OPERACIONAL);
+    }
+    fonteSaudeRelatorios('cnd_federal', IntegracaoStatus::STATUS_FORA);
+
+    $produtos = collect($this->withToken($token)->getJson($this->rota)->assertOk()->json('data.produtos'))->keyBy('chave');
+    $kit = $produtos['relatorio-imovel:escritura'];
+
+    expect($kit['essenciais_por_pessoa']['PJ'])->toContain('cnd_federal')
+        ->and($kit['essenciais_por_pessoa']['PF'])->not->toContain('cnd_federal')
+        ->and($kit['essenciais'])->toContain('cnd_federal')
+        ->and($kit['status'])->not->toBe('fora')
+        ->and($kit['fora_para'])->toBe(['PJ'])
+        ->and($produtos['relatorio-bens']['essenciais_por_pessoa'])->toBe(['PF' => [], 'PJ' => ['cadastro']])
+        ->and($produtos['documento:matricula']['fora_para'])->toBe([]);
+
+    // A trava comum (certidão do imóvel) cai para os dois: aí o kit sai do ar.
+    IntegracaoStatus::where('chave', 'registradores_certidao')->update(['status' => IntegracaoStatus::STATUS_FORA]);
+    $this->travel(61)->seconds();
+    $kit = collect($this->withToken($token)->getJson($this->rota)->json('data.produtos'))->firstWhere('chave', 'relatorio-imovel:escritura');
+    expect($kit['status'])->toBe('fora')->and($kit['fora_para'])->toBe(['PF', 'PJ']);
+});

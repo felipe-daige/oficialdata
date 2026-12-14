@@ -6,6 +6,7 @@ use App\Models\FichaPedido;
 use App\Models\MercadoPagoPayment;
 use App\Models\User;
 use App\Notifications\Ficha\ResumoAdminFichaNotification;
+use App\Services\Ficha\AdminFontesFicha;
 use App\Services\Ficha\AdminPedidosFicha;
 use App\Services\Ficha\CompradorFicha;
 use Carbon\CarbonImmutable;
@@ -18,7 +19,7 @@ class ResumoAdminFichaCommand extends Command
 
     protected $description = 'Envia o resumo de ontem aos admins da Ficha do Imóvel';
 
-    public function handle(AdminPedidosFicha $pedidos): int
+    public function handle(AdminPedidosFicha $pedidos, AdminFontesFicha $fontes): int
     {
         if (config('app.papel') !== 'ficha') {
             return self::SUCCESS;
@@ -33,8 +34,9 @@ class ResumoAdminFichaCommand extends Command
         $contas = User::where('origem_cadastro', CompradorFicha::ORIGEM);
         $novas = (clone $contas)->where('created_at', '>=', $inicio)->where('created_at', '<', $fim)->count();
         $fila = $pedidos->fila()->count();
+        $fora = count($fontes->produtosFora());
 
-        if ((int) $vendas->pedidos === 0 && $novas === 0 && $fila === 0) {
+        if ((int) $vendas->pedidos === 0 && $novas === 0 && $fila === 0 && $fora === 0) {
             return self::SUCCESS;
         }
 
@@ -45,7 +47,7 @@ class ResumoAdminFichaCommand extends Command
 
         $admins = $contas->where('is_admin', true)->whereNull('bloqueado_em')->whereRaw("trim(email) <> ''")->get();
         Notification::send($admins, new ResumoAdminFichaNotification(
-            $ontem->format('d/m/Y'), (int) $vendas->pedidos, (float) $vendas->valor, $gerados, $pagos, $novas, $fila,
+            $ontem->format('d/m/Y'), (int) $vendas->pedidos, (float) $vendas->valor, $gerados, $pagos, $novas, $fila, $fora,
         ));
 
         return self::SUCCESS;
