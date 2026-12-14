@@ -305,7 +305,7 @@ class CompraFichaController extends Controller
         // Quem é da conta do pedido vê a ficha dentro da área, com a lista ao lado.
         $conta = $this->conta();
         if ($conta !== null && $pedido->user_id === $conta->accountOwner()->id) {
-            return $this->semCache(response()->view('ficha.area.pedidos', $comum + $area->telaPedidos($conta, $pedido->id)));
+            return $this->semCache(response()->view('ficha.area.relatorios', $comum + $area->telaPedidos($conta, $pedido->id)));
         }
 
         return $this->semCache(response()->view('ficha.pedido', $comum + [

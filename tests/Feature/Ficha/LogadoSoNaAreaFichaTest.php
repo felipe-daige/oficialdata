@@ -87,7 +87,7 @@ it('nenhuma tela da área aponta para o site', function () {
     $outro = lsaPedido(lsaConta(['email' => 'outra@exemplo.com']));
     $this->actingAs($u);
 
-    foreach (['/app/relatorios', '/app/certidoes', '/app/historico', '/app/plano', '/app/equipe', '/app/perfil', '/app/planos',
+    foreach (['/app/relatorios', '/app/certidoes', '/app/pedidos', '/app/plano', '/app/equipe', '/app/perfil', '/app/planos',
         '/app/planos?plano=ficha_corretor', '/app/senha', '/app/relatorios/posso-comprar/pedir', '/app/certidoes/matricula/pedir',
         '/app/pedidos/'.$p->token, '/app/pedidos/'.$outro->token] as $tela) {
         $html = $this->get($this->h.$tela)->assertOk()->getContent();
