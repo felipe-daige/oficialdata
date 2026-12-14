@@ -56,6 +56,24 @@ final class PessoasDaMatricula
     }
 
     /** true = comunhão (parcial ou universal) ou regime não escrito; false = separação de bens. */
+    /**
+     * O plano dos processos no formato gravado no pedido: os de dentro com `pendente` (o job lê pelo
+     * número), os de fora já com o motivo. Status `pronto` quando não há o que ler.
+     *
+     * @return array{0: list<array<string,mixed>>, 1: string}
+     */
+    public static function processosParaGravar(array $plano): array
+    {
+        $vazio = ['tribunal' => null, 'consultado' => false, 'motivo' => null, 'classe' => null, 'situacao' => null, 'valor' => null,
+            'partes' => [], 'ultima_movimentacao' => null];
+        $pendentes = array_map(fn ($p) => ['numero' => $p['numero'], 'tribunal' => \App\Models\Processo::tribunalDoNumero($p['numero'])] + $vazio
+            + ['ato' => $p['ato'], 'tipo_onus' => $p['tipo_onus'], 'credor' => $p['credor'], 'pendente' => true], (array) ($plano['processos'] ?? []));
+        $fora = array_map(fn ($p) => ['numero' => $p['numero'], 'motivo' => $p['motivo']] + $vazio
+            + ['ato' => $p['ato'], 'tipo_onus' => $p['tipo_onus'], 'credor' => null], (array) ($plano['processos_fora'] ?? []));
+
+        return [array_merge($pendentes, $fora), $pendentes === [] ? 'pronto' : 'pendente'];
+    }
+
     public static function consultaConjuge(?string $regime): bool
     {
         return ! self::separacaoConvencional($regime);

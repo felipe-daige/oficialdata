@@ -2,6 +2,7 @@
 
 namespace App\Services\Relatorios;
 
+use App\Jobs\Relatorios\ConsultarProcessosOnusJob;
 use App\Models\ConsultaResultado;
 use App\Models\MatriculaLeitura;
 use App\Models\RelatorioPedido;
@@ -17,7 +18,9 @@ use Illuminate\Support\Facades\Log;
  * `ETAPAS`, então o PDF do inquilino (`todosLotes()`) nunca mistura os resultados dos dois.
  *
  *   documento → visualização da matrícula do imóvel do fiador (as peças do R2);
- *   leitura   → leitura por IA, incluída no preço;
+ *   leitura   → leitura por IA, incluída no preço; concluída, o cônjuge do fiador e os outros donos que
+ *               ela mostra são consultados (`fiador.pessoas`, lotes `fiador_pessoas`, pacote do vendedor
+ *               do R2) e o processo de cada ônus judicial é lido pelo número (`fiador.processos_onus`);
  *   pronto | sem_matricula | conferencia → finais.
  *
  * 🔴 O relatório nunca espera o fiador além do teto (`relatorios.inquilino.fiador.timeout_documento_min`).
@@ -29,6 +32,11 @@ class ExecutarFiadorLocacao
     public const LOTES_MATRICULA = 'fiador_matricula';
 
     public const LOTES_PESSOA = 'fiador';
+
+    /** Cônjuge do fiador e outros donos que a leitura achou (14/12/2026). */
+    public const LOTES_PESSOAS_MATRICULA = 'fiador_pessoas';
+
+    public const CAMINHO_PROCESSOS = 'fiador.processos_onus';
 
     public const ESTADO_DOCUMENTO = 'documento';
 
@@ -51,6 +59,7 @@ class ExecutarFiadorLocacao
         private ComposicaoInquilino $composicao,
         private PedidoRelatorioImovel $pedidos,
         private PagamentoCartorioRelatorio $pagamento,
+        private ComposicaoImovel $composicaoImovel,
     ) {}
 
     /** Abre a matrícula e as consultas da pessoa do fiador, uma vez só. */
@@ -103,7 +112,35 @@ class ExecutarFiadorLocacao
         }
 
         return in_array(data_get($pedido->composicao, 'fiador.estado'), self::FINAIS, true)
-            && ($this->lotes->fechados($pedido->lotesDa(self::LOTES_PESSOA)) || $this->estourou($pedido));
+            && ($this->lotes->fechados($pedido->lotesDa(self::LOTES_PESSOA)) || $this->estourou($pedido))
+            && $this->pessoasProntas($pedido);
+    }
+
+    /**
+     * Pessoas achadas e processos dos ônus: espera até `relatorios.imovel.processos_onus_timeout_min`
+     * contados de quando abriram; no teto, o processo pendente sai "sem resposta" e a montagem segue.
+     */
+    private function pessoasProntas(RelatorioPedido $pedido): bool
+    {
+        $inicio = data_get($pedido->composicao, 'fiador.pessoas_iniciado_em');
+        if ($inicio === null) {
+            return true;
+        }
+        $processosPendentes = data_get($pedido->composicao, 'fiador.processos_onus_status') === 'pendente';
+        if (! $processosPendentes && $this->lotes->fechados($pedido->lotesDa(self::LOTES_PESSOAS_MATRICULA))) {
+            return true;
+        }
+        $teto = max(1, (int) config('relatorios.imovel.processos_onus_timeout_min', 20));
+        if (CarbonImmutable::parse($inicio)->gt(now()->subMinutes($teto))) {
+            return false;
+        }
+        if ($processosPendentes) {
+            ConsultarProcessosOnusJob::fecharSemResposta($pedido->id, self::CAMINHO_PROCESSOS);
+            $pedido->refresh();
+            Log::warning('relatorio inquilino: processos dos ônus do fiador sem resposta no teto', ['pedido' => $pedido->id]);
+        }
+
+        return true;
     }
 
     private function documento(RelatorioPedido $pedido): void
@@ -160,8 +197,51 @@ class ExecutarFiadorLocacao
             $this->pedidos->estornarParcial($pedido, self::MOTIVO_LEITURA, $this->valorLeitura($pedido),
                 'leitura da matrícula do fiador não saiu com segurança (o relatório segue sem ela)');
             $pedido->refresh();
+            $this->gravar($pedido, ['estado' => self::ESTADO_PRONTO, 'leitura_id' => $leitura?->id]);
+
+            return;
         }
-        $this->gravar($pedido, ['estado' => self::ESTADO_PRONTO, 'leitura_id' => $leitura?->id]);
+
+        // Leitura do acervo de antes do cônjuge é relida, sem cobrar de novo.
+        $leitura = app(LeituraMatriculaService::class)->atualizarEsquema($leitura, isset($pedido->composicao['referencia_parceiro']));
+        $pessoas = $this->abrirPessoasDaMatricula($pedido, (array) $leitura->leitura);
+        $this->gravar($pedido->refresh(), ['estado' => self::ESTADO_PRONTO, 'leitura_id' => $leitura->id] + $pessoas);
+        if ($pessoas['processos_onus_status'] === 'pendente') {
+            ConsultarProcessosOnusJob::dispatch($pedido->id, self::CAMINHO_PROCESSOS);
+        }
+    }
+
+    /**
+     * Cônjuge do fiador e outros donos do imóvel (até `relatorios.imovel.pessoas_matricula_max`), com o
+     * pacote do vendedor do R2 no estado do imóvel, e os processos dos ônus judiciais.
+     *
+     * @return array{pessoas: list<array<string,mixed>>, pessoas_fora: list<array<string,mixed>>, processos_onus: list<array<string,mixed>>, processos_onus_status: string, pessoas_iniciado_em: string}
+     */
+    private function abrirPessoasDaMatricula(RelatorioPedido $pedido, array $leitura): array
+    {
+        $fiador = (array) data_get($pedido->composicao, 'opcoes.fiador', []);
+        $uf = (string) data_get($fiador, 'imovel.uf');
+        $plano = app(PessoasDaMatricula::class)->planejar($leitura,
+            [['documento' => (string) ($fiador['documento'] ?? ''), 'nome' => (string) ($fiador['nome'] ?? '')]], 'fiador');
+
+        $pessoas = [];
+        foreach ($plano['pessoas'] as $p) {
+            $mapa = $this->composicaoImovel->pessoa('compra', $p['tipo_pessoa'], $uf);
+            $lotes = [];
+            foreach ($mapa as $ufLote => $fontes) {
+                if ($fontes === []) {
+                    continue;
+                }
+                $lotes[] = $this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $p, (string) $ufLote), $fontes, self::LOTES_PESSOAS_MATRICULA)->id;
+                $pedido->refresh();
+            }
+            $pessoas[] = ['papel' => $p['papel'], 'origem' => 'matricula', 'vinculo' => $p['vinculo'], 'ato' => $p['ato'], 'documento' => $p['documento'],
+                'nome' => $p['nome'], 'tipo_pessoa' => $p['tipo_pessoa'], 'fontes' => $mapa, 'lotes' => $lotes];
+        }
+        [$processos, $status] = PessoasDaMatricula::processosParaGravar($plano);
+
+        return ['pessoas' => $pessoas, 'pessoas_fora' => $plano['fora'], 'processos_onus' => $processos, 'processos_onus_status' => $status,
+            'pessoas_iniciado_em' => now()->toIso8601String()];
     }
 
     /**
