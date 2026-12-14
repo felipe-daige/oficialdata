@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log) abre os detalhes de CPF/CNPJ de todos os cartões em Meus relatórios.
 - [ ] 14/12/2026. [Admin da Ficha](produtos/ficha-do-imovel.md#admin): Hoje, Pedidos, Clientes e Origem implementados. Pendentes Dinheiro, Sistema e resumo diário.
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): logado (admin também) só vê a área `/app`; pedir, planos, pedido e trocar senha ganharam par dentro dela.
 - [x] 14/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): pedido aberto em `/app/relatorios/{token}` (era `/app/pedidos/{token}`, que redireciona).

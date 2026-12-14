@@ -584,6 +584,7 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .a-vitrine { display: grid; gap: 16px; }
 .a-vitrine__cab h2 { margin-top: 4px; font-size: 22px; }
 .a-catalogo { display: grid; gap: 20px; }
+.a-cpf-expansao { justify-self: end; min-height: 44px; }
 /* Itens de grade encolhem: a fileira de cartões que desliza no celular não pode alargar a página. */
 .a-vitrine, .a-vitrine > *, .a-catalogo > *, .a-outra { min-width: 0; }
 .a-cartoes { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 16px; }
@@ -800,6 +801,7 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
     .a-cartoes { display: flex; gap: 12px; margin-inline: -16px; padding: 2px 16px 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
     .a-cartoes::-webkit-scrollbar { display: none; }
     .a-cartao { flex: 0 0 min(300px, 84%); scroll-snap-align: start; }
+    .a-cartoes[data-cpf-lista] { display: grid; grid-template-columns: minmax(0, 1fr); margin-inline: 0; padding: 0; overflow: visible; }
     .a-depois { flex-direction: column; align-items: stretch; }
     .a .a-depois__bens { margin-left: 0; }
     .a-avulsas ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
