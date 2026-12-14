@@ -325,6 +325,12 @@ services:
       - /var/www/html/config:/var/www/html/config
       - /var/www/html/database:/var/www/html/database
       - /var/www/html/routes:/var/www/html/routes
+      # Views. Sem este mount o scheduler renderizava as views da IMAGEM: o reteste da
+      # pendura (`consultas:reprocessar-pendencias`, roda aqui) não arquivou o comprovante de
+      # nada consta (`View [reports.consulta-evidencia._estilos] not found`, 14/12/2026, lotes
+      # 1559/1562). O compilado das views mora no `app_storage` COMPARTILHADO, então o scheduler
+      # misturava o pai compilado pelo app com os parciais velhos da imagem.
+      - /var/www/html/resources:/var/www/html/resources
       # Marca (logo do cabeçalho do PDF e do e-mail): `PdfReport`/`Blocos` leem o PNG do disco,
       # e sem este mount o job renderiza com o logo antigo da imagem. Ver o serviço `app`.
       - /var/www/html/public/binary_files:/var/www/html/public/binary_files:ro
