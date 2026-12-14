@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
  * preço do relatório (opção A do Felipe, 14/12/2026). O tribunal não informa a situação: ela é lida da
  * movimentação mais nova (`situacao()`), e a tela diz isso.
  */
-final class ProcessoDoOnus
+class ProcessoDoOnus
 {
     public function __construct(
         private TribunalRouter $router,

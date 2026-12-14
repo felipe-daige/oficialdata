@@ -254,6 +254,40 @@ class LeituraMatriculaService
         }
     }
 
+    /**
+     * Leitura do acervo feita num esquema anterior (sem cônjuge, estado civil e regime de bens) é relida
+     * para o relatório que precisa deles. 🔴 Sem cobrar de novo: valor, transação de saldo, estorno e origem
+     * ficam como estão, e o custo da IA vai ao ledger de provedores como o da leitura do relatório. A
+     * releitura que não sai concluída não apaga nada: a leitura antiga continua valendo.
+     */
+    public function atualizarEsquema(MatriculaLeitura $leitura, bool $relatorioViaApi = false): MatriculaLeitura
+    {
+        if (! $leitura->concluida() || (int) data_get($leitura->leitura, 'versao_esquema', 1) >= LeituraMatricula::VERSAO_ESQUEMA) {
+            return $leitura;
+        }
+
+        try {
+            $saida = $this->leitor->paraConta((int) $leitura->account_id, $relatorioViaApi ? 'relatorio_imovel_api' : 'relatorio_imovel')
+                ->ler($leitura->arquivo_path);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $leitura;
+        }
+
+        if (($saida['status'] ?? null) !== LeituraMatricula::STATUS_CONCLUIDA || ! is_array($saida['leitura'] ?? null)) {
+            return $leitura;
+        }
+
+        $leitura->update([
+            'leitura' => $saida['leitura'],
+            'alertas' => $this->leitor->alertas($saida['leitura']),
+            'recusados' => (int) $saida['recusados'],
+        ]);
+
+        return $leitura;
+    }
+
     /** Estorno integral, uma vez só (`estornado_em` é a trava). Leitura parcial nunca fica cobrada. */
     public function estornar(MatriculaLeitura $leitura): void
     {
