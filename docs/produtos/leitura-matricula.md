@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-11-20
+atualizado: 2026-12-14
 owner: Felipe
 tags: [produtos, cartorio, matricula, ia, relatorios]
 ---
 
 > Auditoria de custo em 11/10/2026: única linha real Gemini 3.6 Flash, 4.461/2.088 tokens, 17,1 s, R$0,0459 histórico preservado. Tarifa Standard específica corrigida para US$0,75/3,75 por milhão ([Google](https://ai.google.dev/gemini-api/docs/pricing)); equivalência atual R$0,060349 com câmbio estimado 5,40. Configuração atual GPT-6 Luna com duas leituras ainda sem amostra real. Apuração e pendências em [Relatórios](relatorios/README.md#medição-dos-cinco-tipos-com-anexos--11102026). Nenhuma chamada paga nova.
+
+Log: 14/12/2026: esquema 2, com cônjuge, estado civil e regime de bens de cada dono atual (`LeituraMatricula::VERSAO_ESQUEMA`), para o Posso comprar? consultar o cônjuge e o co-dono que a matrícula mostra.
 
 Log: 11/10/2026 — Tarifa específica corrigida e amostra histórica separada de estimativa corrente; sem alterar custo financeiro já registrado.
 
@@ -56,6 +58,8 @@ Um card "Leitura da matrícula" logo abaixo do PDF, e o mesmo conteúdo em PDF p
 1. **Imóvel:** matrícula, cartório, descrição resumida, área, endereço e mudanças de numeração
    ou desmembramento.
 2. **Dono atual:** nome, CPF/CNPJ como estiver no documento, fração, forma e data de aquisição.
+   Desde 14/12/2026 (`versao_esquema` 2) também estado civil, regime de bens e cônjuge (nome e CPF),
+   só quando escritos na qualificação; o cônjuge passa pelas mesmas travas de nome, número e DV.
 3. **Cadeia de donos:** tabela cronológica com cada transmissão: de quem, para quem, data, forma
    (compra e venda, herança/partilha, doação, arrematação, adjudicação, integralização, outra),
    valor declarado e o **ato** ("R.3", "Av.5").

@@ -73,6 +73,12 @@ class LeituraMatricula
         'outro' => 'Outro',
     ];
 
+    /**
+     * Versão do formato da leitura, gravada em `leitura.versao_esquema`. A 2 (14/12/2026) trouxe estado civil,
+     * regime de bens e cônjuge de cada dono atual; leitura sem a chave é da versão 1.
+     */
+    public const VERSAO_ESQUEMA = 2;
+
     /** Abaixo disso o número é ordinal ou data curta, não documento nem valor (mesma régua do dossiê). */
     private const DIGITOS_MINIMOS = 4;
 
@@ -241,6 +247,8 @@ class LeituraMatricula
         if ($atos === 0) {
             return $this->saida(self::STATUS_ILEGIVEL, null, $recusados, 'Nenhum ato do registro foi identificado no documento.', $medicao);
         }
+
+        $leitura['versao_esquema'] = self::VERSAO_ESQUEMA;
 
         return $this->saida(self::STATUS_CONCLUIDA, $leitura, $recusados, null, $medicao);
     }
@@ -662,7 +670,19 @@ class LeituraMatricula
             if ($i === false) {
                 $i = array_search(trim($nome($pb)), array_map(fn ($p) => trim($nome($p)), $donos), true);
             }
-            $i === false ? $donos[] = $pb : $donos[$i] = $preencher($donos[$i], $pb);
+            if ($i === false) {
+                $donos[] = $pb;
+
+                continue;
+            }
+            $junto = $preencher($donos[$i], $pb);
+            // Cônjuge com CPFs diferentes nas duas leituras: nenhuma das duas é confiável.
+            $docA = $donos[$i]['conjuge']['documento'] ?? null;
+            $docB = $pb['conjuge']['documento'] ?? null;
+            if ($docA !== null && $docB !== null && $docA !== $docB) {
+                $junto['conjuge'] = null;
+            }
+            $donos[$i] = $junto;
         }
         $a['proprietarios_atuais'] = $donos;
 
@@ -904,8 +924,9 @@ class LeituraMatricula
             if (! is_array($p)) {
                 continue;
             }
-            $p = $this->so($p, ['nome', 'documento', 'fracao', 'forma_aquisicao', 'data_aquisicao', 'ato', 'falecido', 'trecho']);
+            $p = $this->so($p, ['nome', 'documento', 'fracao', 'forma_aquisicao', 'data_aquisicao', 'ato', 'falecido', 'estado_civil', 'regime_bens', 'conjuge', 'trecho']);
             $p['falecido'] = ($p['falecido'] ?? false) === true;
+            $p['conjuge'] = is_array($p['conjuge']) ? $this->conjugeDe($p['conjuge'], $p, $recusados) : null;
             $p = $this->documentoDaPessoa($this->travarNome($this->travar($p, $recusados), 'nome', $recusados), $recusados);
             if (trim((string) ($p['nome'] ?? '')) !== '' || ($p['documento'] ?? null) !== null) {
                 $donos[] = $p;
@@ -978,6 +999,28 @@ class LeituraMatricula
             'onus_vigentes' => $onus['onus_vigentes'],
             'onus_cancelados' => $onus['onus_cancelados'],
         ], $recusados, $semAto];
+    }
+
+    /**
+     * Cônjuge escrito na qualificação do dono: as mesmas travas de qualquer pessoa (nome no trecho,
+     * número no trecho, CPF com DV), contra o trecho dele somado ao do dono e aos do mesmo ato.
+     * Nome que não passa derruba o cônjuge inteiro: sem nome, não há a quem atribuir o CPF.
+     *
+     * @param  array<string,mixed>  $conjuge
+     * @param  array<string,mixed>  $dono
+     * @return array{nome: string, documento: ?string, documento_ilegivel: bool}|null
+     */
+    private function conjugeDe(array $conjuge, array $dono, int &$recusados): ?array
+    {
+        $c = $this->so($conjuge, ['nome', 'documento', 'trecho']);
+        $c['trecho'] = trim(($c['trecho'] ?? '').' '.($dono['trecho'] ?? ''));
+        $c['ato'] = $dono['ato'] ?? null;
+        $c = $this->documentoDaPessoa($this->travarNome($this->travar($c, $recusados), 'nome', $recusados), $recusados);
+        if (trim((string) ($c['nome'] ?? '')) === '') {
+            return null;
+        }
+
+        return ['nome' => (string) $c['nome'], 'documento' => $c['documento'] ?? null, 'documento_ilegivel' => (bool) ($c['documento_ilegivel'] ?? false)];
     }
 
     /**
@@ -1290,6 +1333,7 @@ class LeituraMatricula
         7. Cancelado só com o ato do cancelamento identificado (ato_cancelamento).
         8. Proprietários atuais = quem detém o imóvel depois do último ato de transmissão. Marque
            "falecido" só se houver averbação/registro de óbito do titular sem partilha posterior.
+        8a. Cônjuge e regime de bens só quando o ato escreve na qualificação daquele proprietário ("casado com", "sob o regime da"). Não deduza casamento de sobrenome igual nem de outro ato. Se o cônjuge também é proprietário atual, ele aparece nos dois lugares.
         9. Se o documento for ilegível, estiver cortado de forma que não dê para ler os atos, ou
            não for uma matrícula, devolva legivel=false com o motivo.
 
@@ -1299,7 +1343,9 @@ class LeituraMatricula
           trecho (até 600 caracteres literais da abertura, incluindo a frase da ÁREA e a do
           endereço/rua).
         - proprietarios_atuais: nome, documento, fração (ex.: "50%", "1/2"), forma de aquisição,
-          data de aquisição, ato, falecido, trecho.
+          data de aquisição, ato, falecido, trecho, e estado civil, regime de bens e cônjuge (nome,
+          documento e o trecho literal com o nome e o CPF dele), só quando escritos na qualificação
+          desse proprietário.
         - cadeia: cada transmissão de propriedade em ordem cronológica: ato, data, forma
           (compra_e_venda, heranca_partilha, doacao, arrematacao, adjudicacao, integralizacao,
           outra), transmitentes e adquirentes (nome, documento e o trecho literal com o nome e o
@@ -1373,6 +1419,9 @@ class LeituraMatricula
                             'data_aquisicao' => $texto,
                             'ato' => $texto,
                             'falecido' => ['type' => 'BOOLEAN'],
+                            'estado_civil' => $texto,
+                            'regime_bens' => $texto,
+                            'conjuge' => $pessoa,
                             'trecho' => $texto,
                         ],
                         'required' => ['nome', 'ato', 'trecho'],
