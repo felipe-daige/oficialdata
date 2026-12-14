@@ -110,6 +110,10 @@ export function criarAtendimentoTo({ base, emitir = false, autorizacao, token, c
     try {
       return await comChrome('sefaz-to-certidao', async page => {
         page.on('dialog', d => d.dismiss().catch(() => {}));
+        // Sessão CDP aberta ANTES de navegar, como em AM, AL, SC e CE. Aberta depois do POST do "Confirmar"
+        // ela falhou em produção (14/12/2026, `Target.attachToTarget: Session with given id not found`),
+        // com a certidão já emitida na origem e o PDF perdido. A sessão aberta antes sobrevive à navegação.
+        const cdp = await page.target().createCDPSession();
         etapa = 'FORMULARIO';
         await page.goto(ENTRADA_TO, { waitUntil: 'networkidle2', timeout: tetoNavegacaoMs });
         const sitekey = await page.evaluate(() => {
@@ -151,7 +155,6 @@ export function criarAtendimentoTo({ base, emitir = false, autorizacao, token, c
           return falha('TO_CONFIRMAR_SEM_CERTIDAO_SEM_REENVIO');
         }
         etapa = 'IMPRESSAO';
-        const cdp = await page.target().createCDPSession();
         let pdf = null;
         await cdp.send('Fetch.enable', { patterns: [{ urlPattern: '*com.cnd.arecrpcnd*', requestStage: 'Response' }] });
         cdp.on('Fetch.requestPaused', async ev => {

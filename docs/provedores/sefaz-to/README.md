@@ -11,9 +11,12 @@ tags: [provedor, sefaz-to, cnd-estadual]
 
 ## Estado vigente: 14/12/2026
 
-**Código pronto, robô ainda não implantado.** O trabalho de 10/12/2026 ficou sem commit numa worktree e
-foi recuperado em 14/12/2026. Sem `RPA_SEFAZ_TO_BASE_URL` em produção, `CndEstadualDiretaToFonte::pronta()`
-é `false`, o `CaminhoDiretoResolver` não troca a instância e a CND de TO continua saindo pela revenda.
+**Robô implantado, ainda fechado a clientes.** O trabalho de 10/12/2026 ficou sem commit numa worktree e
+foi recuperado em 14/12/2026. Unidade `oficialdata-sefaz-to` no `rpa-cjf`, porta 3030, chave do 2Captcha em
+`/etc/oficialdata-sefaz-to.env` (`root:600`), teto US$ 3/mês no livro `/estado/sefaz-to-api/autonomo-livro.jsonl`,
+modelo em `docker/rpa/infra/oficialdata-sefaz-to.service.in`. Enquanto `RPA_SEFAZ_TO_BASE_URL` estiver vazia,
+`CndEstadualDiretaToFonte::pronta()` é `false` e a CND de TO sai pela revenda. A 1ª emissão pela unidade
+(14/12) perdeu o PDF na impressão; ver [smokes](smokes.md).
 
 **Robô (`docker/rpa/src/sefaz-to/certidao.mjs`):** portal GeneXus público da SEFAZ-TO. Chrome honesto,
 documento posto no campo por script (digitar mandava os dígitos ao CPF, que é o foco do GeneXus), token do

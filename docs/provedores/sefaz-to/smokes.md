@@ -16,3 +16,21 @@ token do reCAPTCHA v2 (US$ 0,0155). O PDF é a fixture `tests/Fixtures/SefazTo/n
 
 O registro foi escrito em 14/12/2026, a partir do PDF, ao recuperar o trabalho que ficou sem commit; a
 sessão original não deixou anotação de tempo por etapa.
+
+## 14/12/2026, 16h49: unidade nova, PDF perdido na impressão (sem cobrança)
+
+Release `a8fec167-ec5616932ac4` no `rpa-cjf`, unidade `oficialdata-sefaz-to` (porta 3030), chamada pelo
+`SefazToCertidaoProvider` num tinker com a `base_url` só naquele processo (clientes seguiam na revenda).
+CNPJ da casa, pedido `4940cca5-7ea8-4807-907b-69ec6b5aa9b3`, responsável 1.
+
+| Etapa | Resultado |
+|---|---|
+| formulário e sitekey | conferidos |
+| token reCAPTCHA v2 (2Captcha) | `TOKEN_PRONTO`, US$ 0,0155 |
+| "Confirmar" | enviado 16h50m47s, chegou a `hecwbimp` |
+| impressão | `Protocol error (Target.attachToTarget): Session with given id not found` ao abrir a sessão CDP |
+
+Desfecho: `retry`, R$ 0 ao cliente, 84 s. A certidão provavelmente foi emitida na origem, mas o PDF não foi
+capturado. Causa: a sessão CDP era aberta depois do POST do "Confirmar". Navegar de novo pelo formulário sem
+enviar (experimento grátis, mesma release) não reproduz o erro, e a sessão aberta antes do `goto` sobrevive à
+navegação. Correção: sessão aberta no início, como em AM, AL, SC e CE, com teste de regressão.
