@@ -333,7 +333,7 @@ class PedidoFichaService
             return;
         }
         if (FichaPedido::whereKey($id)->value('status') === FichaPedido::EXPIRADO) {
-            $this->atencao($id, 'Pago depois de expirar (Pix de mais de '.self::HORAS_EXPIRA.' h). O valor está no saldo da conta; devolva pelo Asaas ou abra o relatório.', FichaPedido::EXPIRADO);
+            $this->atencao($id, FichaPedido::MOTIVO_PIX_TARDIO.' (Pix de mais de '.self::HORAS_EXPIRA.' h). O valor está no saldo da conta; devolva pelo Asaas ou abra o relatório.', FichaPedido::EXPIRADO);
 
             return;
         }

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-13
+atualizado: 2026-12-14
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
@@ -321,6 +321,10 @@ Novas abas usam o mesmo contêiner. Cada tela organiza suas colunas dentro dele.
 - [x] PR 1, `/app/admin`. Área própria com o atalho **Admin** no menu da conta, disponível ao admin da Ficha com a compra habilitada. **Hoje** mostra vendas e Pix do dia de São Paulo, pedidos em produção, contas novas e pendências operacionais. Pedidos esperando o cliente ficam em uma fila distinta e não entram no selo.
 - **Pedidos** (`/app/admin/pedidos`) filtra por situação, produto e período e busca número, matrícula, e-mail do dono ou autor, token e protocolo. A lista pagina de 25 em 25. O detalhe apresenta histórico, CPF/CNPJ de terceiros mascarados, acompanhamento e download autenticado de PDF dentro do prazo. Eventos históricos sem data própria aparecem como "Data indisponível".
 - O detalhe permite reenviar à OficialData, conferir, devolver ao saldo, reenviar aviso de pronto, resolver pendência e registrar nota. Cada ação registra o admin e o ID do pedido em `admin_action_logs`. A devolução usa o débito do pedido no extrato, limita-se ao restante sob bloqueio de linha e grava o log na mesma transação. Resolver mantém a decisão em `dados.admin` enquanto a situação coincide.
+- [x] PR 2, **Clientes** (`/app/admin/clientes`). Busca por nome, e-mail e CPF/CNPJ, com filtros por plano vigente, saldo, ausência de pedido e bloqueio. Cada membro aparece abaixo do titular. A coluna Pago soma o valor líquido de devoluções dos pedidos pagos da conta.
+- O detalhe do cliente mostra saldo disponível, crédito e prazo do plano, equipe, convites abertos, pedidos, os últimos 50 lançamentos e o histórico de ações. O admin pode adicionar de R$ 0,01 a R$ 1.000,00 ao saldo do titular, mandar o link de senha da Ficha, bloquear ou desbloquear acesso e registrar nota. Crédito, bloqueio e desbloqueio registram motivo.
+- A origem usa as UTMs existentes. Contas novas criadas pelo Google gravam `origem_utm.cadastro = google` para o rótulo **Google (login)** na ausência de UTMs. Ao gravar a atribuição no PR 3, preservar essa chave de cadastro e avaliar as UTMs separadamente.
+- O alerta de atenção abre o pedido diretamente no admin. **Vendas** exclui os pedidos expirados e os marcados em atenção pelo Pix tardio que ficou no saldo.
 
 ## Como ligar
 
@@ -498,6 +502,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 14/12/2026. PR 2 com lista e detalhe de Clientes, ações auditadas, link no alerta de pedido e correção de Vendas.
 - [x] 14/12/2026: o pedido aberto na área saiu de `/app/pedidos/{token}` para `/app/relatorios/{token}` (Felipe: nome do menu canônico com a rota). Ele é desenhado dentro de Meus relatórios, com a lista ao lado, e acendia esse item do menu estando sob `/app/pedidos`, que agora é Meus pedidos. `/app/pedidos/{token}` redireciona com 301, guardando a consulta. Mudaram o par do logado em `FichaLogadoSoNaArea` (`ficha.pedido`), o link de cada cartão (`AreaFicha::cartao`), o do monitor do vigia e o endereço devolvido pela compra com conta. Os links de e-mail seguem em `/pedidos/{token}` do site, que leva o logado ao par.
 - [x] 13/12/2026. PR 1 da área administrativa com Hoje, lista, detalhe e ações auditadas sobre pedidos.
 - [x] 13/12/2026: menu da área com o nome da rota (Felipe: "Meus pedidos deveria ser o nome do Histórico de pedidos"; "o nome da sidebar precisa ficar canônico com a rota"). `/app/relatorios` passou a se chamar **Meus relatórios** (Relatórios na barra do celular; era "Meus pedidos"), e o antigo "Histórico de pedidos" virou **Meus pedidos** em `/app/pedidos` (Pedidos no celular). `/app/historico` redireciona com 301 para `/app/pedidos`, guardando a página; `/app/pedidos` deixou de redirecionar para a lista; `/conta` e `/conta/pedidos` seguem levando a `/app/relatorios`. Rotas `ficha.conta.relatorios` e `ficha.conta.pedidos`, views `ficha.area.relatorios` e `ficha.area.pedidos`. O link do pé da lista virou "Ver todos os pedidos". O pedido aberto continua em `/app/pedidos/{token}`, desenhado dentro de Meus relatórios.

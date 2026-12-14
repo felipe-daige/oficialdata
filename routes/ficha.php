@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Ficha\AdminClientesFichaController;
 use App\Http\Controllers\Ficha\AdminFichaController;
 use App\Http\Controllers\Ficha\AreaFichaController;
 use App\Http\Controllers\Ficha\CompraFichaController;
@@ -92,6 +93,11 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
         Route::post('/pedidos/{pedido}/{acao}', [AdminFichaController::class, 'agir'])
             ->whereNumber('pedido')->whereIn('acao', ['reenviar', 'conferir', 'devolver', 'aviso', 'resolver', 'nota'])
             ->middleware('throttle:20,1,ficha-admin-pedidos')->name('pedido.acao');
+        Route::get('/clientes', [AdminClientesFichaController::class, 'clientes'])->name('clientes');
+        Route::get('/clientes/{user}', [AdminClientesFichaController::class, 'cliente'])->whereNumber('user')->name('cliente');
+        Route::post('/clientes/{user}/{acao}', [AdminClientesFichaController::class, 'agir'])
+            ->whereNumber('user')->whereIn('acao', ['credito', 'senha', 'bloquear', 'desbloquear', 'nota'])
+            ->middleware('throttle:20,1,ficha-admin-clientes')->name('cliente.acao');
     });
 
     // Assinatura mensal (crédito + desconto). Também atrás de FICHA_COMPRA.
