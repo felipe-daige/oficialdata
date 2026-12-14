@@ -4,6 +4,10 @@ use App\Models\Account;
 use App\Models\User;
 use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Consultas\PrecoOnr;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+// Cria usuário: sem transação, as linhas ficavam no banco para os testes seguintes da suíte.
+uses(RefreshDatabase::class);
 
 /**
  * Taxa de cartório combinada por CONTA (Felipe, 2026-10-29): a conta paga os números do acordo na
