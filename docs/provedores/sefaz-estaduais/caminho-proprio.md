@@ -15,7 +15,7 @@ tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 > | | UFs | Preço | Cliente |
 > |---|---|---|---|
 > | Caminho nosso, vendido | MG, RS, **MT** | R$ 0,33 / R$ 0,19 | aberto |
-> | Revenda autorizada e provada | AC, PA, PE, RJ, RN, RO, TO | R$ 0,66 / R$ 0,39 | aberto |
+> | Revenda autorizada e provada | AC, PA, PE, RJ, RN, RO | R$ 0,66 / R$ 0,39 | aberto (TO própria desde 14/12/2026) |
 > | Caminho nosso, gate fechado | AL AM AP BA CE DF GO MA MS PB RR SC SE SP | — | 404, só admin |
 > | Autorizada à revenda e reprovada | ES, PR, PI | — | card, sem rota |
 >

@@ -34,3 +34,12 @@ Desfecho: `retry`, R$ 0 ao cliente, 84 s. A certidão provavelmente foi emitida 
 capturado. Causa: a sessão CDP era aberta depois do POST do "Confirmar". Navegar de novo pelo formulário sem
 enviar (experimento grátis, mesma release) não reproduz o erro, e a sessão aberta antes do `goto` sobrevive à
 navegação. Correção: sessão aberta no início, como em AM, AL, SC e CE, com teste de regressão.
+
+## 14/12/2026, 16h55: negativa nº 8817410 pela unidade, depois da correção
+
+Release `d9c1b248-d042db642ad6` (PR #405, sessão CDP aberta antes de navegar), mesmo caminho do Laravel
+(provider num tinker, `base_url` só no processo). CNPJ da casa, pedido `11c96f31-41df-49ca-a609-24591e4825c6`.
+**Negativa nº 8817410**, validador 01554244104253087679896887580578, emitida na origem em 14/12/2026 às
+16h56m24s, validade até 13/01/2027, identidade do PDF conferida, arquivada em `comprovantes/1/2026/12/`.
+76 s de ponta a ponta, um token de US$ 0,0155, R$ 0 de cobrança (chamada fora de lote). Em seguida o
+`RPA_SEFAZ_TO_BASE_URL` entrou no `.env` e o resolver passou a escolher a fonte própria para alvo de TO.

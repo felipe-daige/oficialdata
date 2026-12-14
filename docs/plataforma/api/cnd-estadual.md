@@ -496,7 +496,7 @@ pago e as 10 UF sem caminho"*, *"essa mt ai voce pode abrir se funciona"* e *"do
 | Situação | UFs | Preço | Cliente |
 |---|---|---|---|
 | **Caminho nosso, vendido** | MG, RS, **MT**, **GO**, **BA**, **MS** | R$ 0,33 / R$ 0,19 | **aberto** |
-| **Revenda autorizada e PROVADA** | AC, PA, PE, RJ, RN, RO, TO | R$ 0,66 / R$ 0,39 | **aberto** |
+| **Revenda autorizada e PROVADA** | AC, PA, PE, RJ, RN, RO | R$ 0,66 / R$ 0,39 | **aberto** (TO saiu para caminho próprio em 14/12/2026, [sefaz-to](../../provedores/sefaz-to/README.md)) |
 | Caminho nosso, gate fechado | AL AM AP CE DF MA PB RR SC SE SP (11) | — | 404 (`somenteAdmin`) |
 | Autorizada à revenda e REPROVADA na medição | ES, PR, PI | — | card, sem endpoint |
 
