@@ -78,7 +78,7 @@
                 <p><strong>{{ $equipe['usados'] }} de {{ $equipe['assentos'] }} usuários</strong> do plano em uso. A pessoa recebe um link, cria a senha e entra. O convite vale por {{ \App\Services\Ficha\EquipeFicha::DIAS_CONVITE }} dias e ocupa um usuário até ser aceito ou cancelado.</p>
                 <form class="a-convidar" method="POST" action="{{ MarcaFicha::url('/app/equipe/convidar') }}">
                     @csrf
-                    <label class="a-campo">E-mail de quem vai entrar<input type="email" name="email" value="{{ old('email') }}" autocomplete="off" required></label>
+                    <label class="a-campo">E-mail de quem vai entrar<input type="email" name="email" data-mascara="email" value="{{ old('email') }}" autocomplete="off" required></label>
                     <button class="a-btn" type="submit">Enviar convite</button>
                 </form>
                 @error('email')<p class="a-erro" role="alert">{{ $message }}</p>@enderror

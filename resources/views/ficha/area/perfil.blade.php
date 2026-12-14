@@ -13,7 +13,7 @@
                     @foreach (['nome' => ['Nome', $user->name], 'sobrenome' => ['Sobrenome', $user->sobrenome]] as $campo => [$rotulo, $valor])
                         <div class="a-campo">
                             <label for="perfil-{{ $campo }}">{{ $rotulo }}</label>
-                            <input id="perfil-{{ $campo }}" name="{{ $campo }}" type="text" maxlength="120"
+                            <input id="perfil-{{ $campo }}" name="{{ $campo }}" data-mascara="nome" type="text" maxlength="120"
                                    value="{{ is_string(old($campo, $valor)) ? old($campo, $valor) : '' }}"
                                    autocomplete="{{ $campo === 'nome' ? 'given-name' : 'family-name' }}"
                                    @required($campo === 'nome') @error($campo) aria-invalid="true" aria-describedby="erro-{{ $campo }}" @enderror>

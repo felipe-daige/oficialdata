@@ -52,19 +52,19 @@
                 <section class="a-bloco">
                     <h2>O inquilino</h2>
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="pessoa[nome]" autocomplete="off" required></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" autocomplete="off" required></label>
+                        <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" autocomplete="off" required></label>
+                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" autocomplete="off" required></label>
                         <label class="a-campo">Estado do imóvel alugado<select name="uf" required><option value="">Escolha</option>@foreach ($ufs as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
-                        <label class="a-campo">Aluguel mensal, em reais<input name="aluguel" inputmode="decimal" placeholder="Ex.: 2500" required></label>
+                        <label class="a-campo">Aluguel mensal, em reais<input name="aluguel" data-mascara="moeda" inputmode="decimal" placeholder="Ex.: 2.500,00" required></label>
                     </div>
                 </section>
                 <details class="a-bloco a-bloco--fecha" id="ficha-fiador">
                     <summary><h2>Fiador (opcional)</h2><span>+ {{ PrecosVitrine::brl($preco['fiador']) }} e a taxa do cartório</span></summary>
                     <p>Conferimos o fiador como o inquilino e lemos a matrícula do imóvel que ele oferece como garantia.</p>
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="fiador[nome]" autocomplete="off"></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="fiador[documento]" autocomplete="off"></label>
-                        <label class="a-campo">Nascimento, se pessoa física<input type="date" name="fiador[nascimento]"></label>
+                        <label class="a-campo">Nome completo<input name="fiador[nome]" data-mascara="nome" autocomplete="off"></label>
+                        <label class="a-campo">CPF ou CNPJ<input name="fiador[documento]" data-mascara="documento" autocomplete="off"></label>
+                        <label class="a-campo">Nascimento, se pessoa física<input type="date" name="fiador[nascimento]" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
                     </div>
                     <h3>O imóvel do fiador</h3>
                     <div class="a-grade">
@@ -111,8 +111,8 @@
                         <fieldset class="a-vendedor" data-vendedor>
                             <legend>Vendedor <span data-n>1</span></legend>
                             <div class="a-grade">
-                                <label class="a-campo">Nome completo<input name="vendedores[0][nome]" autocomplete="off" required></label>
-                                <label class="a-campo">CPF ou CNPJ<input name="vendedores[0][documento]" autocomplete="off" required></label>
+                                <label class="a-campo">Nome completo<input name="vendedores[0][nome]" data-mascara="nome" autocomplete="off" required></label>
+                                <label class="a-campo">CPF ou CNPJ<input name="vendedores[0][documento]" data-mascara="documento" autocomplete="off" required></label>
                             </div>
                             <button type="button" class="a-link" data-remover hidden>Remover este vendedor</button>
                         </fieldset>
@@ -124,7 +124,7 @@
                     <p>Acompanhamos até a data marcada, por até 60 dias. Na véspera conferimos a matrícula de novo e mandamos o relatório final.</p>
                     <div class="a-grade">
                         <label class="a-campo">Data da escritura<input type="date" name="escritura_em" min="{{ $limitesVigia['min']->format('Y-m-d') }}" max="{{ $limitesVigia['max']->format('Y-m-d') }}" required></label>
-                        <label class="a-campo">Celular para o aviso no WhatsApp, opcional<input type="tel" name="aviso[telefone]" autocomplete="tel" inputmode="tel" value="{{ $conta?->telefone }}"></label>
+                        <label class="a-campo">Celular para o aviso no WhatsApp, opcional<input type="tel" name="aviso[telefone]" data-mascara="telefone" autocomplete="tel" inputmode="tel" value="{{ $conta?->telefone }}"></label>
                     </div>
                     <p class="a-fina">O aviso chega do WhatsApp da OficialData, a empresa responsável pela Ficha do Imóvel. Por e-mail, chega sempre.</p>
                 </section>
@@ -168,9 +168,9 @@
                         <fieldset class="a-vendedor" data-vendedor>
                             <legend>Vendedor <span data-n>1</span></legend>
                             <div class="a-grade">
-                                <label class="a-campo">Nome completo<input name="vendedores[0][nome]" autocomplete="off" required></label>
-                                <label class="a-campo">CPF ou CNPJ<input name="vendedores[0][documento]" autocomplete="off" required></label>
-                                <label class="a-campo">Nascimento, se pessoa física<input type="date" name="vendedores[0][nascimento]"></label>
+                                <label class="a-campo">Nome completo<input name="vendedores[0][nome]" data-mascara="nome" autocomplete="off" required></label>
+                                <label class="a-campo">CPF ou CNPJ<input name="vendedores[0][documento]" data-mascara="documento" autocomplete="off" required></label>
+                                <label class="a-campo">Nascimento, se pessoa física<input type="date" name="vendedores[0][nascimento]" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
                                 <label class="a-campo">Mora em outro estado?<select name="vendedores[0][uf]"><option value="">Não</option>@foreach ($ufs as $uf)<option>{{ $uf }}</option>@endforeach</select></label>
                             </div>
                             <button type="button" class="a-link" data-remover hidden>Remover este vendedor</button>
@@ -208,9 +208,9 @@
                 <section class="a-bloco">
                     <h2>{{ $rotuloPessoa }}</h2>
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="vendedor[nome]" required></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="vendedor[documento]" required></label>
-                        <label class="a-campo">Nascimento, se pessoa física<input type="date" name="vendedor[nascimento]"></label>
+                        <label class="a-campo">Nome completo<input name="vendedor[nome]" data-mascara="nome" required></label>
+                        <label class="a-campo">CPF ou CNPJ<input name="vendedor[documento]" data-mascara="documento" required></label>
+                        <label class="a-campo">Nascimento, se pessoa física<input type="date" name="vendedor[nascimento]" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
                     </div>
                 </section>
                 <details class="a-bloco a-bloco--fecha">
@@ -224,8 +224,8 @@
                 <section class="a-bloco">
                     <h2>Quem você procura</h2>
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="pessoa[nome]" required></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" required></label>
+                        <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
+                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
                     </div>
                     <label class="a-campo">Para que vai usar<textarea name="pessoa[finalidade]" rows="2" minlength="{{ $finalidadeMin }}" required placeholder="Ex.: inventário, partilha no divórcio, cobrança de uma dívida"></textarea></label>
                 </section>
@@ -248,9 +248,9 @@
             <div class="a-recibo__pagar" id="ficha-pagamento" data-pos-cotacao hidden>
                 @unless ($conta)
                     <p class="a-fina">Seus dados, para mandar o Pix e avisar quando a ficha ficar pronta.</p>
-                    <label class="a-campo">Seu nome<input name="comprador[nome]" autocomplete="name" required></label>
-                    <label class="a-campo">Seu e-mail<input type="email" name="comprador[email]" autocomplete="email" required></label>
-                    <label class="a-campo">Seu CPF ou CNPJ<input name="comprador[documento]" required></label>
+                    <label class="a-campo">Seu nome<input name="comprador[nome]" data-mascara="nome" minlength="3" maxlength="120" autocomplete="name" required></label>
+                    <label class="a-campo">Seu e-mail<input type="email" name="comprador[email]" data-mascara="email" autocomplete="email" required></label>
+                    <label class="a-campo">Seu CPF ou CNPJ<input name="comprador[documento]" data-mascara="documento" required></label>
                 @endunless
                 @unless ($bens)
                     <label class="a-aceite"><input type="checkbox" name="aceite_interesse" value="1"><span>{{ $textoInteresse }}</span></label>

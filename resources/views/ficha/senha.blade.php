@@ -25,7 +25,7 @@
                 @if (session('status'))<p class="fi-form__aviso" role="status">{{ session('status') }}</p>@endif
                 <form class="fi-form" method="POST" action="{{ MarcaFicha::url('/senha') }}">
                     @csrf
-                    <label>E-mail<input type="email" name="email" value="{{ old('email', $fiLogado ? auth()->user()->email : '') }}" autocomplete="email" required></label>
+                    <label>E-mail<input type="email" name="email" data-mascara="email" value="{{ old('email', $fiLogado ? auth()->user()->email : '') }}" autocomplete="email" required></label>
                     @error('email')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror
                     <button class="fi-botao fi-botao--cheio" type="submit">Receber o link</button>
                 </form>

@@ -129,7 +129,22 @@
                 passo(tentativas);
             });
         };
+        const fiador = $('ficha-fiador');
+        const camposFiador = fiador ? Array.from(fiador.querySelectorAll('input, select')) : [];
+        function camposValidos() {
+            if (fiador) {
+                const preenchido = camposFiador.some(campo => campo.value.trim() !== '');
+                camposFiador.forEach(campo => {
+                    if (campo.type !== 'date') campo.required = preenchido;
+                });
+                if (preenchido && camposFiador.some(campo => campo.required && !campo.value.trim())) {
+                    fiador.open = true;
+                }
+            }
+            return !window.FichaMascaras || window.FichaMascaras.validar(form);
+        }
         cotar.addEventListener('click', function () {
+            if (!camposValidos()) return;
             var botao = this;
             enviar(form.dataset.cotar, botao, r.semCartorio ? 'Conferindo...' : 'Consultando o cartório...').then(function (p) {
                 if (!p.cotando) return p;
@@ -164,6 +179,7 @@
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             if (!cotado || pagar.disabled) return;
+            if (!camposValidos()) return;
             enviar(form.dataset.pagar, pagar, 'Enviando...').then(function (x) { (form.closest('.pedido-incorporado') ? window.parent : window).location.assign(x.url); }).catch(function (x) { mostrarErro(x.message); });
         });
 

@@ -130,6 +130,8 @@
     @if (in_array($area ?? null, ['relatorios', 'documentos'], true))
         <script src="{{ MarcaFicha::url('js/ficha-fundo-painel.js') }}?v={{ filemtime(public_path('js/ficha-fundo-painel.js')) }}" defer></script>
     @endif
+    <script src="{{ MarcaFicha::url('js/mascaras-formulario.js') }}?v={{ filemtime(public_path('js/mascaras-formulario.js')) }}" defer></script>
+    <script src="{{ MarcaFicha::url('js/ficha-mascaras.js') }}?v={{ filemtime(public_path('js/ficha-mascaras.js')) }}" defer></script>
     @stack('scripts')
 </body>
 </html>

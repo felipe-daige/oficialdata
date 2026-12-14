@@ -18,9 +18,9 @@
                 @include('ficha.partials.google')
                 <form class="fi-form" method="POST" action="{{ MarcaFicha::url('/criar-conta') }}">
                     @csrf
-                    <label>Nome ou razão social<input name="nome" value="{{ old('nome') }}" autocomplete="name" required></label>
+                    <label>Nome ou razão social<input name="nome" data-mascara="nome" minlength="3" maxlength="120" value="{{ old('nome') }}" autocomplete="name" required></label>
                     @error('nome')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror
-                    <label>E-mail<input type="email" name="email" value="{{ old('email') }}" autocomplete="email" placeholder="voce@exemplo.com.br" required></label>
+                    <label>E-mail<input type="email" name="email" data-mascara="email" value="{{ old('email') }}" autocomplete="email" placeholder="voce@exemplo.com.br" required></label>
                     @error('email')<p class="fi-form__erro" role="alert">{{ $message }}</p>@enderror
                     {{-- Uma senha só, com Mostrar no lugar do "Repita a senha" (revisão do Vinícius, 10/12/2026). --}}
                     <div class="fi-senha">

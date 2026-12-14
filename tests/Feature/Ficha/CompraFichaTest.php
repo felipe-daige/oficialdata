@@ -349,3 +349,50 @@ it('aceita documento com pontuação e CNPJ com letra', function (string $cnpj) 
     $this->postJson($this->h.'/produtos/posso-comprar/pagar', $corpo)
         ->assertOk()->assertJsonMissingValidationErrors(['vendedor.documento', 'comprador.documento']);
 })->with(['00.000.000/E08G-12', '00.000.000/ABC1-47']);
+
+function mascaraFichaCampo(string $html, string $name): ?string
+{
+    $campo = preg_quote($name, '~');
+    if (preg_match('~<(?:input|textarea)\b[^>]*\sname="'.$campo.'"[^>]*>~i', $html, $tag)
+        && preg_match('~\sdata-mascara="([^"]+)"~', $tag[0], $atributo)) {
+        return $atributo[1];
+    }
+
+    return null;
+}
+
+it('o layout carrega as duas máscaras do host da Ficha', function () {
+    $this->get($this->h.'/')->assertOk()
+        ->assertSee('src="'.$this->h.'/js/mascaras-formulario.js?v=', false)
+        ->assertSee('src="'.$this->h.'/js/ficha-mascaras.js?v=', false)
+        ->assertDontSee('oficialdata.com.br/js/ficha-mascaras', false);
+});
+
+it('cada campo digitável tem a sua máscara', function (string $pagina, array $campos) {
+    if (str_contains($pagina, 'posso-alugar')) {
+        config(['app.ficha_posso_alugar' => 'todos']);
+    }
+    if (str_contains($pagina, 'vigia-ate-a-escritura')) {
+        config(['app.ficha_vigia' => 'todos']);
+        vigiaMapaFicha();
+    }
+
+    $html = $this->get($this->h.$pagina)->assertOk()->getContent();
+    foreach ($campos as $nome => $mascara) {
+        expect(mascaraFichaCampo($html, $nome))->toBe($mascara, $nome);
+    }
+})->with([
+    'Posso comprar' => ['/produtos/posso-comprar/pedir', [
+        'vendedor[documento]' => 'documento', 'vendedor[nome]' => 'nome', 'imovel[matricula]' => 'matricula',
+        'imovel[cartorio]' => 'cartorio', 'comprador[documento]' => 'documento', 'comprador[email]' => 'email',
+    ]],
+    'Posso alugar' => ['/produtos/posso-alugar/pedir', [
+        'aluguel' => 'moeda', 'fiador[documento]' => 'documento', 'fiador[imovel][cartorio]' => 'cartorio',
+    ]],
+    'Vigia' => ['/produtos/vigia-ate-a-escritura/pedir', [
+        'aviso[telefone]' => 'telefone', 'vendedores[0][documento]' => 'documento',
+    ]],
+    'IPTU' => ['/documentos/certidao-iptu/pedir', ['proprietario[documento]' => 'documento']],
+    'Planos' => ['/planos?plano=ficha_entrada', ['comprador[telefone]' => 'telefone', 'comprador[documento]' => 'documento']],
+    'Criar conta' => ['/criar-conta', ['nome' => 'nome', 'email' => 'email']],
+]);
