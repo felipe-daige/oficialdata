@@ -266,3 +266,20 @@ casa, `{"cpfCnpj": "63112970000107"}`:
 - A #217 **mudou de erro**: antes era 28 s sem resposta, agora um timeout de 10 s da própria
   Sollos com o produto dela. Segue quebrada do lado deles.
 - `protestos` e `protestos_resumo` seguem fechadas à mão (`manutencao`). Nada reaberto.
+
+## 2026-12-07 — #217 voltou: `200`, nada consta · R$ 1,80 de origem
+
+Smoke autorizado pelo Felipe (para o Kit da escritura da Ficha, que lista protestos do vendedor).
+CNPJ da casa, `{"cpfCnpj": "63112970000107"}`, às 12:31:10 SP, `query_execution` 752483:
+
+| Chamada | Resposta | Tempo | Custo |
+|---|---|---|---|
+| #217 `PROTESTO NACIONAL COMPLETO + DATA` | `success: true`, `product_name: protesto-data-completo`, `num_protestos: 0`, `valor_total: "0,00"`, `dados: []` | 0,8 s (397 ms na origem) | R$ 1,80 |
+
+- O resultado foi lido de graça depois, em `GET /consultas/resultado/{query_execution}` (devolve o
+  `response` completo da execução, sem cobrar). Serve para conferir um smoke sem repetir a chamada.
+- **`protestos` reaberta** às 12:3x SP pelo `IntegracaoStatusEditor::automatizar` (volta ao breaker
+  automático, `operacional`), cumprindo o critério escrito no fechamento de 11/11. `protestos_resumo`
+  (#39/#40 fora do contrato) e `cenprot_sp_protestos` (InfoSimples sem saldo) seguem fechadas.
+- O status mora num memo estático por processo (`FonteSaudeService::$memoEstados`): worker de pé
+  só vê a reabertura depois de `queue:restart`.
