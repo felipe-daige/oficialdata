@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): logado (admin também) só vê a área `/app`; pedir, planos, pedido e trocar senha ganharam par dentro dela.
+- [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): menu com o nome da rota, Meus relatórios (`/app/relatorios`) e Meus pedidos (`/app/pedidos`, era o histórico).
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): protesto só com datas nas consultas de pessoa, nos donos anteriores e no Pronto para anunciar.
 - [x] 13/12/2026 — [ONR](provedores/onr/README.md#prazos-de-retorno-e-expediente--13122026) com prazos por serviço publicados nas telas e na documentação da API.
 

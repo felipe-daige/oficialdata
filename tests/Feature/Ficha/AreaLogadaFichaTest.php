@@ -90,7 +90,7 @@ it('marcar o que já foi pedido fica guardado no pedido, e só vale para ficha p
     $this->postJson($this->h.'/pedidos/'.$outro->token.'/feito', ['item' => 0, 'feito' => true])->assertNotFound();
 });
 
-it('em Meus pedidos, cada cartão de ficha tem o que conferimos no CPF/CNPJ recolhido', function () {
+it('em Meus relatórios, cada cartão de ficha tem o que conferimos no CPF/CNPJ recolhido', function () {
     $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()
         ->assertSee('<details class="fi-cpf"', false)->assertSee(\App\Support\Ficha\ConsultasPessoaFicha::RESUMO)
         ->assertSee('Renda presumida, se for pessoa física');
@@ -98,7 +98,7 @@ it('em Meus pedidos, cada cartão de ficha tem o que conferimos no CPF/CNPJ reco
 
 it('sem pedidos, a área oferece as três fichas com o preço', function () {
     // Os cartões do início (10/12/2026): o que a ficha confere em ícones, o preço e Pedir.
-    $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()->assertSee('Meus pedidos')->assertSee('O que você vai verificar?')
+    $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()->assertSee('Meus relatórios')->assertSee('O que você vai verificar?')
         ->assertSee('href="'.$this->h.'/app/relatorios/posso-comprar/pedir"', false)->assertSee('<strong>R$ 129</strong><span>+ cartório</span>', false)
         ->assertSeeInOrder(['Vou comprar ou vender', 'Matrícula', 'Vendedor', 'Processos', 'IPTU'])
         ->assertDontSee('Acompanhar pedidos');
@@ -249,7 +249,8 @@ it('certidões avulsas: sem login vai a entrar, e com a venda desligada não exi
 });
 
 it('redireciona os links antigos da conta para a área autenticada', function () {
-    $this->get($this->h.'/app/pedidos')->assertMovedPermanently()->assertRedirect($this->h.'/app/relatorios');
+    $this->get($this->h.'/app/historico?page=2')->assertMovedPermanently()->assertRedirect($this->h.'/app/pedidos?page=2');
+    $this->get($this->h.'/conta/pedidos')->assertMovedPermanently()->assertRedirect($this->h.'/app/relatorios');
     $this->get($this->h.'/conta/documentos')->assertMovedPermanently()->assertRedirect($this->h.'/app/certidoes');
     $this->get($this->h.'/conta/admin/pedidos?page=2')->assertMovedPermanently()->assertRedirect($this->h.'/app/admin/pedidos?page=2');
 });
@@ -258,13 +259,14 @@ it('oferece criar relatório em painel mesmo quando a conta já tem pedidos', fu
     $u = alfConta();
     alfPedido($u);
     $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()
-        ->assertSee('Pedir outra ficha')->assertSee('data-relatorio', false)->assertSee('Meus pedidos')->assertSee('Histórico completo');
+        ->assertSee('Pedir outra ficha')->assertSee('data-relatorio', false)->assertSee('Meus relatórios')->assertSee('Ver todos os pedidos')
+        ->assertSee('href="'.$this->h.'/app/pedidos"', false)->assertDontSee('/app/historico');
     $this->get($this->h.'/app/relatorios/posso-comprar/pedir?painel=1')->assertOk()
         ->assertSee('pedido-incorporado')->assertDontSee('class="a a-app"', false);
 });
 
-it('pagina o histórico da conta do mais recente para o mais antigo', function () {
-    $url = $this->h.'/app/historico';
+it('Meus pedidos pagina a conta do mais recente para o mais antigo', function () {
+    $url = $this->h.'/app/pedidos';
     $this->get($url)->assertRedirect();
     $user = alfConta();
     $this->actingAs($user)->get($url)->assertOk()->assertSee('Nenhum pedido na conta ainda.');
@@ -429,14 +431,15 @@ it('vigia fora dos estados do monitor não oferece o monitor', function () {
 
 /* Área com menos texto (10/12/2026). */
 
-it('histórico agrupa por mês, com abas da situação e o valor de cada pedido', function () {
+it('Meus pedidos agrupa por mês, com abas da situação e o valor de cada pedido', function () {
     $u = alfConta();
     alfPedido($u);
     alfPedido($u, FichaPedido::AGUARDANDO_PAGAMENTO);
     $meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
     $mes = $meses[(int) now()->timezone('America/Sao_Paulo')->format('n') - 1].' de '.now()->timezone('America/Sao_Paulo')->format('Y');
 
-    $this->actingAs($u)->get($this->h.'/app/historico')->assertOk()
+    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('<h1>Meus pedidos</h1>', false)
+        ->assertSeeInOrder(['href="'.$this->h.'/app/relatorios"', 'Meus relatórios', 'href="'.$this->h.'/app/pedidos"', 'Meus pedidos'], false)
         ->assertSee('<h2>'.$mes.' <span data-conta>2 pedidos</span></h2>', false)
         ->assertSee('<strong class="a-hist__valor">R$ 133,51</strong>', false)
         ->assertSee('data-aba="todos"', false)->assertSee('data-aba="espera"', false)->assertSee('Falta pagar')

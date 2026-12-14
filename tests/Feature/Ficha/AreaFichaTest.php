@@ -245,13 +245,13 @@ it('entrar na área não cria cadastro de empresa própria com o documento digit
     expect(App\Models\Cliente::where('user_id', $u->id)->count())->toBe(0);
 });
 
-it('quem já entrou e abre entrar ou criar conta vai direto para Meus pedidos', function () {
+it('quem já entrou e abre entrar ou criar conta vai direto para Meus relatórios', function () {
     $this->actingAs(areaConta());
     $this->get($this->h.'/entrar')->assertRedirect($this->h.'/app/relatorios');
     $this->get($this->h.'/criar-conta')->assertRedirect($this->h.'/app/relatorios');
 });
 
-it('Meus pedidos exige login e mostra só os pedidos da conta', function () {
+it('Meus relatórios exige login e mostra só os pedidos da conta', function () {
     $u = areaConta();
     $outro = User::factory()->create(['origem_cadastro' => 'ficha']);
     $meu = areaPedido($u, '111');

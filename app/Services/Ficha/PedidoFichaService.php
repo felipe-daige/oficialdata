@@ -397,7 +397,7 @@ class PedidoFichaService
             }
 
             throw new RuntimeException(match ($motivo) {
-                self::JA_ABERTO => 'Você já tem um relatório aberto deste imóvel e vendedor. Ele está em Meus pedidos.',
+                self::JA_ABERTO => 'Você já tem um relatório aberto deste imóvel e vendedor. Ele está em Meus relatórios.',
                 'saldo_insuficiente', 'falha_debito' => 'O seu crédito ou saldo mudou enquanto você pedia. Confira o preço e peça de novo.',
                 default => self::RECUSA,
             });

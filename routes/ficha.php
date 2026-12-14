@@ -74,8 +74,10 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/entrar/{nonce}', [AreaFichaController::class, 'link'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.link');
     Route::post('/entrar/{nonce}', [AreaFichaController::class, 'confirmar'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.confirmar');
     Route::post('/app/sair', [AreaFichaController::class, 'sair'])->name('sair');
-    Route::get('/app/relatorios', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
-    Route::get('/app/historico', [AreaFichaController::class, 'historico'])->name('conta.historico');
+    // O nome no menu segue a rota (Felipe, 13/12/2026): "Meus relatórios" em `/app/relatorios` e "Meus pedidos"
+    // em `/app/pedidos` (era "Histórico de pedidos" em `/app/historico`, que agora redireciona).
+    Route::get('/app/relatorios', [AreaFichaController::class, 'relatorios'])->name('conta.relatorios');
+    Route::get('/app/pedidos', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
     // Certidões avulsas da ONR pedidas de dentro da conta: a lista; o pedido é o `documento.pedir`, com a conta.
     Route::get('/app/certidoes', [AreaFichaController::class, 'documentos'])->name('conta.documentos');
     Route::get('/app/perfil', [AreaFichaController::class, 'perfil'])->name('conta.perfil');
@@ -101,11 +103,11 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/app/planos', [PlanoFichaController::class, 'planos'])->name('conta.planos');
     Route::get('/app/pedidos/{token}', [CompraFichaController::class, 'pedido'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,ficha-pedido')->name('conta.pedido');
     Route::get('/app/senha', [AreaFichaController::class, 'esqueci'])->name('conta.senha');
-    Route::get('/app', fn () => redirect()->route('ficha.conta.pedidos'))->name('app');
+    Route::get('/app', fn () => redirect()->route('ficha.conta.relatorios'))->name('app');
     foreach ([
-        '/app/pedidos' => 'pedidos',
-        '/conta' => 'pedidos',
-        '/conta/pedidos' => 'pedidos',
+        '/app/historico' => 'pedidos',
+        '/conta' => 'relatorios',
+        '/conta/pedidos' => 'relatorios',
         '/conta/documentos' => 'documentos',
         '/conta/perfil' => 'perfil',
         '/conta/plano' => 'plano',

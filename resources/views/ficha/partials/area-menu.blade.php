@@ -4,9 +4,9 @@
     use App\Support\Ficha\MarcaFicha;
     $m = app(AreaFicha::class)->menu(auth()->user());
     $itens = [
-        ['pedidos', '/app/relatorios', 'lista', 'Meus pedidos', 'Pedidos'],
+        ['relatorios', '/app/relatorios', 'lista', 'Meus relatórios', 'Relatórios'],
         ['documentos', '/app/certidoes', 'documento', 'Certidões avulsas', 'Certidões'],
-        ['historico', '/app/historico', 'historico', 'Histórico de pedidos', 'Histórico'],
+        ['pedidos', '/app/pedidos', 'historico', 'Meus pedidos', 'Pedidos'],
         ['plano', '/app/plano', 'cartao', 'Plano e crédito', 'Plano'],
         ['equipe', '/app/equipe', 'equipe', 'Equipe', 'Equipe'],
         ['perfil', '/app/perfil', 'perfil', 'Meu perfil', 'Perfil'],
@@ -24,13 +24,13 @@
         </a>
         @include('ficha.partials.tema')
     </div>
-    <a class="a-btn" href="{{ $nova }}" @if ($aba === 'pedidos') data-relatorio @endif @if ($aba === 'nova') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
+    <a class="a-btn" href="{{ $nova }}" @if ($aba === 'relatorios') data-relatorio @endif @if ($aba === 'nova') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
     <nav class="a-nav" aria-label="Minha conta">
         @foreach ($itens as [$chave, $rota, $icone, $longo])
             @continue($chave === 'perfil')
             <a href="{{ MarcaFicha::url($rota) }}" @if ($aba === $chave) aria-current="page" @endif>
                 @include('ficha.partials.icone', ['nome' => $icone]){{ $longo }}
-                @if ($chave === 'pedidos' && $esperando)<span class="a-conta" title="{{ $esperando }}"><span aria-hidden="true">{{ $m['esperando'] }}</span><span class="a-sr">, {{ $esperando }}</span></span>@endif
+                @if ($chave === 'relatorios' && $esperando)<span class="a-conta" title="{{ $esperando }}"><span aria-hidden="true">{{ $m['esperando'] }}</span><span class="a-sr">, {{ $esperando }}</span></span>@endif
             </a>
         @endforeach
         @if ($admin)
@@ -63,13 +63,13 @@
     </div>
 </header>
 <nav class="a-nav-cel" aria-label="Minha conta, atalhos">
-    {{-- A barra de baixo tem cinco lugares: as certidões entram pelo botão no topo de Pedidos. --}}
+    {{-- A barra de baixo tem cinco lugares: as certidões entram pelo botão no topo de Relatórios. --}}
     @foreach ($itens as [$chave, $rota, $icone, $longo, $curto])
         @continue(in_array($chave, ['documentos', 'perfil'], true))
         <a href="{{ MarcaFicha::url($rota) }}" @if ($aba === $chave) aria-current="page" @endif>
             @include('ficha.partials.icone', ['nome' => $icone]){{ $curto }}
-            @if ($chave === 'pedidos' && $esperando)<span class="a-conta"><span aria-hidden="true">{{ $m['esperando'] }}</span><span class="a-sr">, {{ $esperando }}</span></span>@endif
+            @if ($chave === 'relatorios' && $esperando)<span class="a-conta"><span aria-hidden="true">{{ $m['esperando'] }}</span><span class="a-sr">, {{ $esperando }}</span></span>@endif
         </a>
     @endforeach
-    <a class="a-nav-cel__nova" href="{{ $nova }}" @if ($aba === 'pedidos') data-relatorio @endif @if ($aba === 'nova') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
+    <a class="a-nav-cel__nova" href="{{ $nova }}" @if ($aba === 'relatorios') data-relatorio @endif @if ($aba === 'nova') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
 </nav>

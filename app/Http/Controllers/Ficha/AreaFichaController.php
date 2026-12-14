@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Área logada da Ficha: entrar com e-mail e senha, criar conta, criar a senha, sair e "Meus pedidos". Liga com a venda. */
+/** Área logada da Ficha: entrar com e-mail e senha, criar conta, criar a senha, sair, "Meus relatórios" e "Meus pedidos". Liga com a venda. */
 class AreaFichaController extends Controller
 {
     private const RESPOSTA_SENHA = 'Se este e-mail tiver conta na Ficha do Imóvel, enviamos um link para criar a senha. Confira a caixa de entrada e o spam.';
@@ -234,7 +234,8 @@ class AreaFichaController extends Controller
         return redirect()->to(MarcaFicha::url('/'));
     }
 
-    public function pedidos(): Response
+    /** Meus relatórios (`/app/relatorios`): acompanhar cada pedido e ler o resultado ao lado. */
+    public function relatorios(): Response
     {
         $this->exigir();
         $user = Auth::user();
@@ -243,10 +244,11 @@ class AreaFichaController extends Controller
         }
 
         // Os pedidos da conta: com equipe, o dono e os colegas veem todos, com quem pediu.
-        return $this->tela('ficha.area.pedidos', ['titulo' => 'Meus pedidos | '.MarcaFicha::NOME] + app(AreaFicha::class)->telaPedidos($user));
+        return $this->tela('ficha.area.relatorios', ['titulo' => 'Meus relatórios | '.MarcaFicha::NOME] + app(AreaFicha::class)->telaPedidos($user));
     }
 
-    public function historico(AreaFicha $area): Response
+    /** Meus pedidos (`/app/pedidos`; era o "Histórico de pedidos" em `/app/historico` até 13/12/2026): por mês, com o valor. */
+    public function pedidos(AreaFicha $area): Response
     {
         $this->exigir();
         $user = Auth::user();
@@ -260,7 +262,7 @@ class AreaFichaController extends Controller
             ->simplePaginate(20)
             ->through(fn (FichaPedido $pedido) => $area->cartao($pedido, $user));
 
-        return $this->tela('ficha.area.historico', ['titulo' => 'Histórico de pedidos | '.MarcaFicha::NOME, 'pedidos' => $pedidos]);
+        return $this->tela('ficha.area.pedidos', ['titulo' => 'Meus pedidos | '.MarcaFicha::NOME, 'pedidos' => $pedidos]);
     }
 
     /** Certidões avulsas: os documentos à venda, cada um levando ao pedido que já conhece a conta. */
