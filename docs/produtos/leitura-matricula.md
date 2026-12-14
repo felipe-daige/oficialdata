@@ -8,6 +8,7 @@ tags: [produtos, cartorio, matricula, ia, relatorios]
 > Auditoria de custo em 11/10/2026: única linha real Gemini 3.6 Flash, 4.461/2.088 tokens, 17,1 s, R$0,0459 histórico preservado. Tarifa Standard específica corrigida para US$0,75/3,75 por milhão ([Google](https://ai.google.dev/gemini-api/docs/pricing)); equivalência atual R$0,060349 com câmbio estimado 5,40. Configuração atual GPT-6 Luna com duas leituras ainda sem amostra real. Apuração e pendências em [Relatórios](relatorios/README.md#medição-dos-cinco-tipos-com-anexos--11102026). Nenhuma chamada paga nova.
 
 Log: 14/12/2026: esquema 2, com cônjuge, estado civil e regime de bens de cada dono atual (`LeituraMatricula::VERSAO_ESQUEMA`), para o Posso comprar? consultar o cônjuge e o co-dono que a matrícula mostra.
+Log: 14/12/2026: smoke do esquema 2 no gabarito (1696, 1716, 1750), com o código do PR #408 rodado avulso em produção (OK do Felipe): 3/3 concluídas, 28 a 42 s, R$ 0,12 no total (`gpt-6-luna`, leitura dupla). Conferem: 1696 com R.08 de R$ 102.400, credor da R.09 BARI e VERT dona pela Av.13; 1716 com o CPF da dona vazio (carimbo) e estado civil "separada judicialmente", sem cônjuge; 1750 com o compromisso da R.01. A R.09 da 1696 saiu vigente (não há cancelamento averbado; a consolidação tem alerta próprio). Nenhuma das 3 tem dono casado: o cônjuge achado fica para a prova do Posso comprar? real.
 
 Log: 11/10/2026 — Tarifa específica corrigida e amostra histórica separada de estimativa corrente; sem alterar custo financeiro já registrado.
 
