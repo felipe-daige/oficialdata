@@ -1,6 +1,10 @@
 <?php
 
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+// Cria usuário: sem transação, as linhas ficavam no banco para os testes seguintes da suíte.
+uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config()->set('consultas.infosimples_ativo', true);

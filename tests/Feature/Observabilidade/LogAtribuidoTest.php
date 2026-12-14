@@ -1,6 +1,10 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+// Cria usuário: sem transação, as linhas ficavam no banco para os testes seguintes da suíte.
+uses(RefreshDatabase::class);
 
 /**
  * O log de requisição é gravado por `file_put_contents` em storage/logs/laravel.log. Estes testes

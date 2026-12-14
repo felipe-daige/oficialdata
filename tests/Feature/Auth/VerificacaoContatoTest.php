@@ -144,7 +144,8 @@ test('voltar externo e ignorado', function () {
 test('membro de leitura consegue enviar o codigo', function () {
     $fake = evolutionFalsaTela();
     $dono = User::factory()->create();
-    $account = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($dono);
+    // `ensureForOwner` devolve o AccountMember; o id dele só coincide com o da conta num banco novo.
+    $account = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($dono)->account;
     $membro = usuarioTravado();
     \App\Models\AccountMember::create([
         'account_id' => $account->id,

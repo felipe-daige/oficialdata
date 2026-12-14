@@ -24,6 +24,10 @@ beforeEach(function () {
         throw new RuntimeException("Recusado: o banco de teste é `{$banco}`, sem `_test` no nome.");
     }
 
+    // Sem transação (a conexão `rfb` é outra sessão e não veria o schema criado dentro dela), então
+    // o que este arquivo cria em `users` fica commitado: 9 admins sobravam e multiplicavam os avisos
+    // de todo teste seguinte da suíte. Marca d'água, e o `afterEach` apaga (contas e membros em cascata).
+    $this->ultimoUsuario = (int) DB::table('users')->max('id');
     $this->schema = 'bases_t'.bin2hex(random_bytes(4));
     DB::connection('pgsql')->statement("create schema {$this->schema}");
     config([
@@ -45,6 +49,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
+    DB::table('users')->where('id', '>', $this->ultimoUsuario)->delete();
     DB::purge('rfb');
     DB::connection('pgsql')->statement("drop schema if exists {$this->schema} cascade");
 });
