@@ -71,7 +71,14 @@ it('a agenda do papel ficha é exatamente a lista dela', function () {
         $_ENV['APP_PAPEL'] = $_SERVER['APP_PAPEL'] = $papel;
         $app = require base_path('bootstrap/app.php');
         $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-        $lista = collect($app->make(Schedule::class)->events())
+        $eventos = collect($app->make(Schedule::class)->events());
+        $resumo = $eventos->first(fn ($e) => str_ends_with((string) $e->command, ' ficha:resumo-admin'));
+        if ($papel === 'ficha') {
+            expect($resumo?->expression)->toBe('0 8 * * *')->and($resumo?->timezone)->toBe('America/Sao_Paulo');
+        } else {
+            expect($resumo)->toBeNull();
+        }
+        $lista = $eventos
             ->map(fn ($e) => trim((string) preg_replace("/^.*artisan'?\s*/", '', (string) $e->command)))->sort()->values()->all();
         unset($_ENV['APP_PAPEL'], $_SERVER['APP_PAPEL']);
         // O 2º app vira o global ao subir: devolve o do teste.
@@ -82,7 +89,7 @@ it('a agenda do papel ficha é exatamente a lista dela', function () {
     };
 
     expect($agenda('ficha'))->toBe(['asaas:conciliar-assinaturas', 'assinatura:conceder-saldo', 'assinatura:encerrar-canceladas',
-        'ficha:apagar-dados-vencidos', 'ficha:conferir-pedidos', 'saude:batimento-scheduler', 'trial:expirar-saldo'])
+        'ficha:apagar-dados-vencidos', 'ficha:conferir-pedidos', 'ficha:resumo-admin', 'saude:batimento-scheduler', 'trial:expirar-saldo'])
         ->and(count($agenda('oficialdata')))->toBeGreaterThan(60);
 });
 

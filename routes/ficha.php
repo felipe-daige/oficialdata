@@ -105,6 +105,8 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
             ->whereNumber('user')->whereIn('acao', ['credito', 'senha', 'bloquear', 'desbloquear', 'nota'])
             ->middleware('throttle:20,1,ficha-admin-clientes')->name('cliente.acao');
         Route::get('/origem', [AdminNumerosFichaController::class, 'origem'])->name('origem');
+        Route::get('/dinheiro', [AdminNumerosFichaController::class, 'dinheiro'])->name('dinheiro');
+        Route::get('/sistema', [AdminNumerosFichaController::class, 'sistema'])->name('sistema');
     });
 
     // Assinatura mensal (crédito + desconto). Também atrás de FICHA_COMPRA.

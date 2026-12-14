@@ -4,6 +4,8 @@
         ['pedidos', 'Pedidos', 'lista'],
         ['clientes', 'Clientes', 'equipe'],
         ['origem', 'Origem', 'historico'],
+        ['dinheiro', 'Dinheiro', 'dinheiro'],
+        ['sistema', 'Sistema', 'escudo'],
     ];
 @endphp
 <aside class="a-rail a-admin-rail">
@@ -37,9 +39,11 @@
         @include('ficha.admin.menu-link')
     @endforeach
     <details class="a-admin-mais">
-        <summary @if ($adminAba === 'origem') class="a-admin-mais-atual" @endif>@include('ficha.partials.icone', ['nome' => 'menu']) Mais</summary>
+        <summary @if (in_array($adminAba, ['origem', 'dinheiro', 'sistema'], true)) class="a-admin-mais-atual" @endif>@include('ficha.partials.icone', ['nome' => 'menu']) Mais</summary>
         <div class="a-admin-mais-links">
-            <a href="{{ route('ficha.admin.origem') }}" @if ($adminAba === 'origem') aria-current="page" @endif>Origem</a>
+            @foreach (array_slice($itensAdmin, 3) as [$chave, $nome, $icone])
+                @include('ficha.admin.menu-link')
+            @endforeach
             <a href="{{ route('ficha.conta.relatorios') }}">Voltar à minha área</a>
         </div>
     </details>
