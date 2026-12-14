@@ -958,6 +958,9 @@ $fontesPublicasValidadas = [
     // RO: ABERTA em 09/12/2026 (Felipe). Robô próprio no nó CJF: captcha de imagem por OCR pago do 2Captcha
     // (US$ 0,0055), um envio por pedido, HTML oficial + PDF de impressão. CNPJ e CPF. Antes saía pela revenda.
     'cnd_estadual_direta_ro',
+    // TO: ABERTA em 10/12/2026 (Felipe). Robô próprio no nó CJF: token do reCAPTCHA v2 pago no 2Captcha
+    // (US$ 0,0155), um "Confirmar" por pedido, PDF oficial da origem. CNPJ e CPF. Antes saía pela revenda.
+    'cnd_estadual_direta_to',
     // CND estadual do PR pelo portal CDW da SEFA-PR (31/10/2026): a melhor API de todas as UFs
     // (JSON, dedup por booleano, Positiva com endpoint próprio, 429 com x-ratelimit-reset) e o pior
     // captcha (reCAPTCHA Enterprise v3 por score, ~R$ 0,02 o token). 🔴 Exige SAÍDA RESIDENCIAL: do

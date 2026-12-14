@@ -833,6 +833,18 @@ class RpaClient
     }
 
     /** CE: intenção vinculada ao dono; recuperar lê somente arquivos locais do RPA. */
+    /** TO (10/12/2026): robô próprio no nó CJF; CNPJ ou CPF, um "Confirmar" por pedido. */
+    public function sefazToCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
+    {
+        if (trim((string) config('rpa.sefaz_to.base_url', '')) === '') {
+            return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço TO não está configurado; nenhum pedido enviado.');
+        }
+
+        return $this->chamar('post', '/sefaz-to/'.($recuperar ? 'recuperar' : 'certidao'),
+            ['documento' => $documento, 'pedido_id' => $pedidoId, 'responsavel_id' => $responsavel],
+            (int) config('rpa.sefaz_to.timeout', 300));
+    }
+
     /** RO (09/12/2026): robô próprio no nó CJF; CNPJ ou CPF, um envio por pedido. */
     public function sefazRoCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
     {
@@ -1880,6 +1892,9 @@ class RpaClient
         // RO (10/12/2026): sem esta linha o pedido ia ao nó principal e voltava 404 (ROTA_INEXISTENTE).
         if (str_starts_with($rota, '/sefaz-ro/')) {
             return (string) config('rpa.sefaz_ro.base_url', '');
+        }
+        if (str_starts_with($rota, '/sefaz-to/')) {
+            return (string) config('rpa.sefaz_to.base_url', '');
         }
         if (str_starts_with($rota, '/sefaz-se/')) {
             return (string) config('rpa.sefaz_se.base_url', '');
