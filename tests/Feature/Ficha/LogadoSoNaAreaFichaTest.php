@@ -47,7 +47,7 @@ it('logado, cliente ou admin, sai de toda página do site para a área, com a co
         '/documentos/matricula/pedir' => '/app/certidoes/matricula/pedir',
         '/planos' => '/app/planos',
         '/planos?plano=ficha_corretor' => '/app/planos?plano=ficha_corretor',
-        '/pedidos/'.$p->token => '/app/pedidos/'.$p->token,
+        '/pedidos/'.$p->token => '/app/relatorios/'.$p->token,
         '/senha' => '/app/senha',
         '/entrar' => '/app/relatorios',
         '/criar-conta' => '/app/relatorios',
@@ -62,7 +62,7 @@ it('visitante que abre um par da área volta para a página do site', function (
     $this->get($this->h.'/app/relatorios/posso-comprar/pedir?uf=SP')->assertRedirect($this->h.'/produtos/posso-comprar/pedir?uf=SP');
     $this->get($this->h.'/app/certidoes/matricula/pedir')->assertRedirect($this->h.'/documentos/matricula/pedir');
     $this->get($this->h.'/app/planos?plano=ficha_corretor')->assertRedirect($this->h.'/planos?plano=ficha_corretor');
-    $this->get($this->h.'/app/pedidos/'.$p->token)->assertRedirect($this->h.'/pedidos/'.$p->token);
+    $this->get($this->h.'/app/relatorios/'.$p->token)->assertRedirect($this->h.'/pedidos/'.$p->token);
     $this->get($this->h.'/app/senha')->assertRedirect($this->h.'/senha');
     $this->get($this->h.'/')->assertOk();
     $this->get($this->h.'/pedidos/'.$p->token)->assertOk();
@@ -89,7 +89,7 @@ it('nenhuma tela da área aponta para o site', function () {
 
     foreach (['/app/relatorios', '/app/certidoes', '/app/pedidos', '/app/plano', '/app/equipe', '/app/perfil', '/app/planos',
         '/app/planos?plano=ficha_corretor', '/app/senha', '/app/relatorios/posso-comprar/pedir', '/app/certidoes/matricula/pedir',
-        '/app/pedidos/'.$p->token, '/app/pedidos/'.$outro->token] as $tela) {
+        '/app/relatorios/'.$p->token, '/app/relatorios/'.$outro->token] as $tela) {
         $html = $this->get($this->h.$tela)->assertOk()->getContent();
         // Só o que se clica: o `<link rel="canonical">` aponta para o início e não leva ninguém a ele.
         preg_match_all('#<a\b[^>]*\bhref="'.preg_quote($this->h, '#').'(/[^"?\#]*)?[^"]*"#', $html, $m);

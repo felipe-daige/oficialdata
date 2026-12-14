@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): logado (admin também) só vê a área `/app`; pedir, planos, pedido e trocar senha ganharam par dentro dela.
+- [x] 14/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): pedido aberto em `/app/relatorios/{token}` (era `/app/pedidos/{token}`, que redireciona).
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): menu com o nome da rota, Meus relatórios (`/app/relatorios`) e Meus pedidos (`/app/pedidos`, era o histórico).
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): processos da pessoa em busca nacional, R$ 4,90 fechado, com a lista de tribunais.
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): protesto só com datas nas consultas de pessoa, nos donos anteriores e no Pronto para anunciar.

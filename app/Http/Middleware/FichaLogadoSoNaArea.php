@@ -33,7 +33,7 @@ class FichaLogadoSoNaArea
         'ficha.pedir' => '/app/relatorios/{produto}/pedir',
         'ficha.documento.pedir' => '/app/certidoes/{documento}/pedir',
         'ficha.planos' => '/app/planos',
-        'ficha.pedido' => '/app/pedidos/{token}',
+        'ficha.pedido' => '/app/relatorios/{token}',
         'ficha.senha' => '/app/senha',
     ];
 

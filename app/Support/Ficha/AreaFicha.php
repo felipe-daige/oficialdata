@@ -148,7 +148,7 @@ class AreaFicha
             'token' => $p->token,
             // `url` é a base do JSON do pedido (situação, feito) e do link do e-mail; `link` é a tela na área.
             'url' => MarcaFicha::url('/pedidos/'.$p->token),
-            'link' => MarcaFicha::url('/app/pedidos/'.$p->token),
+            'link' => MarcaFicha::url('/app/relatorios/'.$p->token),
             'status' => $p->status,
             'estado' => $estado,
             'grupo' => match ($estado) {
@@ -663,7 +663,7 @@ class AreaFicha
         if ($mon !== null) {
             $m = (array) data_get($mon->dados, 'motor.monitor', []);
 
-            return ['incluir' => false, 'url' => MarcaFicha::url('/app/pedidos/'.$mon->token), 'situacao' => match (true) {
+            return ['incluir' => false, 'url' => MarcaFicha::url('/app/relatorios/'.$mon->token), 'situacao' => match (true) {
                 $mon->status === FichaPedido::AGUARDANDO_PAGAMENTO => 'Esperando o Pix',
                 $mon->status === FichaPedido::EM_PRODUCAO && filled($m['protocolo_onr'] ?? null) => 'Acompanhando até '.($m['termino'] ?? 'o fim do período'),
                 $mon->status === FichaPedido::EM_PRODUCAO => 'Ativando no cartório',
