@@ -1,5 +1,6 @@
 @php use App\Support\Ficha\DocumentosFicha; use App\Support\Ficha\MarcaFicha; @endphp
     <form class="a-nova" id="ficha-form" data-cotar="{{ MarcaFicha::url('/documentos/'.$doc['slug'].'/cotar') }}" data-pagar="{{ MarcaFicha::url($pagar) }}" @if ($orcamento) data-orcamento="1" @endif data-recibo="{{ json_encode($recibo) }}" novalidate>
+        @include('ficha.partials.origem-campo')
         <div>
             @unless ($conta)
                 <header class="a-cab"><div><h1>Documento avulso</h1><p>O preço exato aparece antes de você pagar.</p></div></header>

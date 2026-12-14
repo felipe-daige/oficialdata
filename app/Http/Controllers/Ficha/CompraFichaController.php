@@ -14,6 +14,7 @@ use App\Support\Documento;
 use App\Support\Ficha\AreaFicha;
 use App\Support\Ficha\DocumentosFicha;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\OrigemFicha;
 use App\Support\Ficha\ProdutosFicha;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -204,7 +205,7 @@ class CompraFichaController extends Controller
         $dados = $this->validar($request, true, $produto, $conta === null);
 
         try {
-            $pedido = $this->pedidos->pedirOrcamento($dados, $request->ip(), $request->userAgent(), $conta);
+            $pedido = $this->pedidos->pedirOrcamento($dados, $request->ip(), $request->userAgent(), $conta, OrigemFicha::doFormulario($request->input('origem_utm')));
         } catch (RuntimeException $e) {
             return response()->json(['erro' => $e->getMessage()], 422);
         }
@@ -320,7 +321,7 @@ class CompraFichaController extends Controller
         $dados = $this->validar($request, true, $produto, $conta === null);
 
         try {
-            $pedido = $this->pedidos->criar($dados, $request->ip(), $request->userAgent(), $produto, $conta);
+            $pedido = $this->pedidos->criar($dados, $request->ip(), $request->userAgent(), $produto, $conta, OrigemFicha::doFormulario($request->input('origem_utm')));
         } catch (RuntimeException $e) {
             return response()->json(['erro' => $e->getMessage()], 422);
         }

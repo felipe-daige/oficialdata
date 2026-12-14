@@ -5,8 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [x] 14/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): máscaras e validação dos campos dos formulários antes de cotar, pagar e assinar.
-- [ ] 14/12/2026. [Admin da Ficha](produtos/ficha-do-imovel.md#admin): Hoje, Pedidos e Clientes implementados. Pendentes Origem, Dinheiro, Sistema e resumo diário.
+- [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md): máscaras e validação dos campos dos formulários antes de cotar, pagar e assinar.
+- [ ] 14/12/2026. [Admin da Ficha](produtos/ficha-do-imovel.md#admin): Hoje, Pedidos, Clientes e Origem implementados. Pendentes Dinheiro, Sistema e resumo diário.
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): logado (admin também) só vê a área `/app`; pedir, planos, pedido e trocar senha ganharam par dentro dela.
 - [x] 14/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): pedido aberto em `/app/relatorios/{token}` (era `/app/pedidos/{token}`, que redireciona).
 - [x] 13/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md): menu com o nome da rota, Meus relatórios (`/app/relatorios`) e Meus pedidos (`/app/pedidos`, era o histórico).

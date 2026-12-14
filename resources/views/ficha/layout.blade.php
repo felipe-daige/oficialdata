@@ -42,6 +42,10 @@
     @if (($area ?? null) || ($adminAba ?? null) || ($estiloArea ?? false))
         <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha-area.css') }}?v={{ filemtime(public_path('css/ficha-area.css')) }}">
     @endif
+    @unless (request()->is('app', 'app/*', 'pedidos/*', 'senha/*', 'entrar/*', 'convite/*'))
+        <script src="{{ MarcaFicha::url('js/ficha-origem.js') }}?v={{ filemtime(public_path('js/ficha-origem.js')) }}"
+                data-chaves="{{ json_encode(\App\Support\Cadastro\OrigemUtm::CHAVES) }}" defer></script>
+    @endunless
     @isset($adminAba)
         <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha-admin.css') }}?v={{ filemtime(public_path('css/ficha-admin.css')) }}">
         <script src="{{ MarcaFicha::url('js/ficha-admin.js') }}?v={{ filemtime(public_path('js/ficha-admin.js')) }}" defer></script>
