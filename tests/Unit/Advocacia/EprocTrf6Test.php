@@ -4,6 +4,7 @@ use App\Services\Captcha\TwoCaptcha;
 use App\Services\Consultas\Fontes\Advocacia\Trf6EprocProcessosFonte;
 use App\Services\Consultas\Providers\EprocProvider;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * eproc do TRF6 — contrato MEDIDO em 2026-09-02, via proxy BR.
@@ -156,6 +157,69 @@ it('não chuta consulta quando o solver falha', function () {
     // Só o formulário foi buscado: postar sem token gastaria uma chamada para receber a mesma
     // resposta de captcha errado, indistinguível de ausência.
     Http::assertSentCount(1);
+});
+
+// ------------------------------------------------------------------ captcha ausente (14/12/2026)
+
+it('registra o trecho da página quando o formulário chega SEM a imagem do captcha', function () {
+    // Lotes 1559 e 1562: 20 tentativas sem um captcha comprado e sem nada guardado da página.
+    $semImagem = preg_replace('/data:image\/png;base64,[A-Za-z0-9+\/=]+/', '', eprocFixture('trf6_formulario'));
+    Http::fake(['*' => Http::response($semImagem, 200, ['Content-Type' => 'text/html; charset=ISO-8859-1'])]);
+    Log::spy();
+
+    $m = Mockery::mock(TwoCaptcha::class);
+    $m->shouldNotReceive('resolverImagem');
+
+    $r = (new EprocProvider(solver: $m))->consultar('eproc/trf6/primeiro-grau', ['documento' => '11144477735']);
+
+    expect($r->status)->toBe('retry')
+        ->and($r->mensagem)->toContain('código de confirmação');
+
+    Log::shouldHaveReceived('warning')->withArgs(function (string $msg, array $ctx) {
+        return $msg === 'eproc.captcha_ausente'
+            && $ctx['portal'] === 'trf6/primeiro-grau'
+            && $ctx['motivo'] === 'sem_imagem'
+            && $ctx['contagens']['divInfraCaptcha'] > 0
+            && str_contains($ctx['trecho'], 'divInfraCaptcha')
+            && mb_strlen($ctx['trecho']) <= 800;
+    })->once();
+});
+
+it('registra o que veio no lugar quando nem o formulário chegou', function () {
+    $desafio = '<html><head><title>Aguarde</title><script>window["bobcmn"]="x".repeat(9);</script></head>'
+        .'<body><p>Please enable JavaScript to view the page content.</p>'
+        .'<img src="data:image/png;base64,'.str_repeat('QUJD', 50).'"></body></html>';
+    Http::fake(['*' => Http::response($desafio, 200, ['Content-Type' => 'text/html; charset=UTF-8'])]);
+    Log::spy();
+
+    $r = (new EprocProvider(solver: eprocSolver()))->consultar('eproc/trf6/primeiro-grau', ['documento' => '11144477735']);
+
+    expect($r->status)->toBe('retry');
+
+    Log::shouldHaveReceived('warning')->withArgs(function (string $msg, array $ctx) {
+        return $msg === 'eproc.captcha_ausente'
+            && $ctx['motivo'] === 'sem_div_captcha'
+            && $ctx['titulo'] === 'Aguarde'
+            && $ctx['contagens']['data_image'] === 1
+            && str_contains($ctx['trecho'], 'Please enable JavaScript')
+            // Nem o base64 nem o script entram no trecho: ele é para ler, não para guardar a página.
+            && ! str_contains($ctx['trecho'], 'QUJDQUJD')
+            && ! str_contains($ctx['trecho'], 'bobcmn');
+    })->once();
+});
+
+it('NÃO registra captcha ausente quando a imagem veio e o solver é que falhou', function () {
+    Http::fake(['*' => eprocResposta('trf6_formulario')]);
+    Log::spy();
+
+    $m = Mockery::mock(TwoCaptcha::class);
+    $m->shouldReceive('resolverImagem')->once()->andReturn(null);
+
+    (new EprocProvider(solver: $m))->consultar('eproc/trf6/primeiro-grau', ['processo' => '60242376220254063800']);
+
+    // A falha do solver já tem o registro dela no `TwoCaptcha`; dois avisos para a mesma coisa
+    // apontariam para a página quando o problema é o serviço.
+    Log::shouldNotHaveReceived('warning', ['eproc.captcha_ausente', Mockery::any()]);
 });
 
 // ------------------------------------------------------------------ relação por documento

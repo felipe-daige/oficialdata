@@ -13,6 +13,7 @@ use App\Support\Oab;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -808,6 +809,8 @@ class EprocProvider implements ConsultaProvider
         $inicio = strpos($html, 'divInfraCaptcha');
 
         if ($inicio === false) {
+            $this->registrarCaptchaAusente($portal, $html, 'sem_div_captcha');
+
             return null;
         }
 
@@ -815,6 +818,8 @@ class EprocProvider implements ConsultaProvider
 
         if ($portal['captcha'] === 'turnstile') {
             if (! preg_match('/data-sitekey="([^"]+)"/', $bloco, $m)) {
+                $this->registrarCaptchaAusente($portal, $html, 'sem_sitekey');
+
                 return null;
             }
 
@@ -837,12 +842,62 @@ class EprocProvider implements ConsultaProvider
         }
 
         if (! preg_match('/data:image\/png;base64,([A-Za-z0-9+\/=]+)/', $bloco, $m)) {
+            $this->registrarCaptchaAusente($portal, $html, 'sem_imagem');
+
             return null;
         }
 
         $texto = $this->solver()->resolverImagem($m[1], ['case' => true]);
 
         return $texto === null ? null : ['txtInfraCaptcha' => $texto, 'hdnInfraCaptcha' => 0];
+    }
+
+    /**
+     * Deixa no log o que veio no lugar do captcha, quando ele não aparece no formulário.
+     *
+     * 🔴 Existe por causa de 14/12/2026 (lotes 1559 e 1562, TRF6 1º grau): 20 tentativas em 4 h
+     * morreram em "não foi possível resolver o código de confirmação" sem comprar um captcha
+     * sequer e sem aviso do 2Captcha, ou seja, a página que chegou não tinha a imagem. Uma
+     * sondagem do formulário logo depois veio normal, e não havia nada guardado da página da
+     * falha para dizer o que era. Falha do solver não passa por aqui: o `TwoCaptcha` já registra
+     * a dele.
+     *
+     * O formulário é pedido por GET, sem o documento consultado, então o trecho não leva dado
+     * do alvo. O base64 das imagens sai do trecho; as contagens dizem se havia alguma.
+     */
+    private function registrarCaptchaAusente(array $portal, string $html, string $motivo): void
+    {
+        $titulo = preg_match('/<title[^>]*>(.*?)<\/title>/is', $html, $t)
+            ? trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($t[1]))) ?? '')
+            : null;
+
+        // O `id=` é o elemento; a primeira ocorrência solta costuma ser a regra do CSS.
+        $div = strpos($html, 'id="divInfraCaptcha"');
+        $origem = $div !== false
+            ? substr($html, $div, 2000)
+            : (preg_match('/<body[^>]*>(.*)/is', $html, $b) ? $b[1] : $html);
+        $origem = preg_replace('/base64,[A-Za-z0-9+\/=]{20,}/', 'base64,<omitido>', $origem) ?? '';
+        $origem = preg_replace('/<script\b[^>]*>.*?<\/script>/is', ' ', $origem) ?? '';
+        $trecho = trim(preg_replace('/\s+/', ' ', $origem) ?? '');
+
+        Log::warning('eproc.captcha_ausente', [
+            'portal' => $portal['chave'] ?? null,
+            'motivo' => $motivo,
+            'tipo_captcha' => $portal['captcha'] ?? null,
+            'via_navegador' => (bool) ($portal['navegador_honesto'] ?? false),
+            'no' => $portal['no'] ?? null,
+            'bytes' => strlen($html),
+            'titulo' => $titulo !== null ? mb_substr($titulo, 0, 150) : null,
+            'contagens' => [
+                'divInfraCaptcha' => substr_count($html, 'divInfraCaptcha'),
+                'data_image' => substr_count($html, 'data:image'),
+                'formulario' => substr_count($html, 'frmProcessoLista'),
+                'turnstile' => substr_count(strtolower($html), 'turnstile'),
+                'recaptcha' => substr_count(strtolower($html), 'recaptcha'),
+                'hcaptcha' => substr_count(strtolower($html), 'hcaptcha'),
+            ],
+            'trecho' => mb_substr($trecho, 0, 800),
+        ]);
     }
 
     /**
