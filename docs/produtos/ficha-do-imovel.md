@@ -97,7 +97,10 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   `FICHA_VIGIA` (`admin` até o 1º pedido pago do Felipe).
 - [x] **Kit da escritura** (07/12/2026), R$ 99 + cartório, R$ 29 por vendedor a mais (até 4): inteiro
   teor com fé pública, certidões de cada vendedor (CNDT, cível do TJ, cível federal, consulta nacional de
-  protestos; no estado do imóvel e no de domicílio) e IPTU onde a prefeitura é atendida. Pedido pela API de
+  protestos; no estado do imóvel e no de domicílio) e IPTU onde a prefeitura é atendida. Desde 14/12/2026
+  também as certidões dos outros donos e dos cônjuges que a leitura do inteiro teor mostra (até 3, sem
+  custo; o vendedor digitado a mais segue R$ 29), o processo de cada ônus judicial e quem ficou de fora;
+  certidão de achado que não sai não gera devolução (não foi cobrada). Pedido pela API de
   relatórios (`modo=escritura` do R2 na OficialData, `docs/plataforma/api/relatorios.md`); o `MotorInterno`
   recusa. Formulário com **mapa dos estados** (`ficha/partials/mapa-escritura`): só acende a UF que o motor
   publica acesa em `escritura_ufs` (`GET /v1/relatorios/opcoes`); apagada diz "em breve" e é recusada no
@@ -522,6 +525,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- [x] 14/12/2026: Kit da escritura junta as certidões do outro dono e dos cônjuges que a matrícula mostra (até 3, sem custo) e lê o processo da penhora; a API devolve `pessoas[]` e `processos_onus[]` também no kit.
 
 - [x] 14/12/2026: Posso comprar? passa a consultar os outros donos e o cônjuge que a matrícula mostrar (até 3, sem custo a mais) e a ler o processo da penhora; a página e a lista "O que conferimos no CPF/CNPJ" dizem isso.
 - [x] 14/12/2026. Aluguel: o ponto digitado é milhar, como no exemplo do campo (2.500,00). Antes, digitar 2.500 virava R$ 2,50 e era barrado, e apagar o último número de 125.000 virava R$ 125,00 sem aviso. O ponto só vira decimal onde não pode ser milhar: 2500.50 colado ou o ponto logo depois de R$ 1.000 ou mais (`pontoDecimal` em `public/js/ficha-mascaras.js`).

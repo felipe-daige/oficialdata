@@ -118,7 +118,9 @@ Composição única em `ComposicaoImovel` (`vendedorEscritura`, `imovelEscritura
 - Duplicata e caixa do ONR são as da certidão de inteiro teor (`motivoVendaBloqueada` da
   `registradores_certidao`), no orçamento e no pedido.
 - Pronto: `resultado.documentos[]` com `chave`, `documento`, `orgao`, `pessoa`, `emissao`, `resultado`,
-  `emitida` e `orientacao` (onde pedir o que não saiu). O caminho do arquivo no disco nunca sai.
+  `emitida` e `orientacao` (onde pedir o que não saiu); certidão de quem a matrícula mostrou (outro dono,
+  cônjuge; 14/12/2026) traz também `vinculo` ("50% do imóvel", "cônjuge de X"). O kit devolve ainda
+  `resultado.pessoas[]` e `resultado.processos_onus[]` (formato abaixo, do Posso comprar?). O caminho do arquivo no disco nunca sai.
   `emitida` só é verdadeiro com o PDF na pasta: certidão que respondeu mas cujo arquivo sumiu sai "Não
   emitida" e o bloco dela é compensado (`composicao.sem_pdf`). Sem o inteiro teor na pasta (arquivo ou
   cópia sem o requerente) não sai kit: o job tenta de novo e, na falha definitiva, devolve tudo.
@@ -370,7 +372,7 @@ fica no parecer. Os gatilhos do fiador dizem quando o cônjuge precisa assinar a
 
 ### Posso comprar?: pessoas e processos achados na matrícula (14/12/2026)
 
-Só em `modo=compra`, com o relatório pronto e montado a partir de 14/12/2026 (antes disso as chaves não vêm):
+Em `modo=compra` e `modo=escritura` (o kit desde 14/12/2026), com o relatório pronto e montado depois da mudança (antes disso as chaves não vêm):
 
 - `resultado.pessoas[]`: `documento`, `nome`, `tipo_pessoa`, `papel` (`vendedor`, `co_dono`, `conjuge`,
   `dono_anterior`), `origem` (`informado` ou `matricula`), `vinculo` (ex.: `50% do imóvel`,
@@ -386,6 +388,8 @@ Só em `modo=compra`, com o relatório pronto e montado a partir de 14/12/2026 (
   `credor`. Até 5 por pedido.
 
 ## Log
+
+- 2026-12-14: kit da escritura (`modo=escritura`) devolve `pessoas[]` e `processos_onus[]`; `documentos[]` de achado traz `vinculo`.
 
 - 2026-12-14: `resultado.fiador.pessoas[]` e `resultado.fiador.processos_onus[]` no inquilino com fiador; separação obrigatória de bens passa a consultar o cônjuge (só a convencional dispensa).
 

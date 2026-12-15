@@ -34,7 +34,7 @@ final class PessoasDaMatricula
      */
     public function planejar(array $leitura, array $informados, string $modo = 'compra'): array
     {
-        [$pessoas, $fora] = $this->pessoas((array) ($leitura['proprietarios_atuais'] ?? []), $informados, $modo === 'fiador');
+        [$pessoas, $fora] = $this->pessoas((array) ($leitura['proprietarios_atuais'] ?? []), $informados, $modo === 'fiador', $modo === 'escritura');
         [$processos, $processosFora] = $this->processos((array) ($leitura['onus_vigentes'] ?? []));
 
         return ['pessoas' => $pessoas, 'fora' => $fora, 'processos' => $processos, 'processos_fora' => $processosFora];
@@ -117,8 +117,9 @@ final class PessoasDaMatricula
      */
     /**
      * @param  bool  $soConjugeDoInformado  fiador: o cônjuge de outro dono não muda nada para a fiança.
+     * @param  bool  $tetoCheio  kit: o teto vale só para os achados (o digitado a mais é cobrado à parte).
      */
-    private function pessoas(array $donos, array $informados, bool $soConjugeDoInformado = false): array
+    private function pessoas(array $donos, array $informados, bool $soConjugeDoInformado = false, bool $tetoCheio = false): array
     {
         $docsInformados = array_filter(array_map(fn ($i) => self::doc($i['documento'] ?? null), $informados));
         $nomesInformados = array_filter(array_map(fn ($i) => ConferenciaVendedor::normalizarNome((string) ($i['nome'] ?? '')), $informados));
@@ -190,7 +191,8 @@ final class PessoasDaMatricula
             }
         }
 
-        $vagas = max(0, (int) config('relatorios.imovel.pessoas_matricula_max', 3) - max(0, count($informados) - 1));
+        // Kit: o vendedor digitado a mais paga R$ 29, então não come vaga de quem a matrícula mostra.
+        $vagas = max(0, (int) config('relatorios.imovel.pessoas_matricula_max', 3) - ($tetoCheio ? 0 : max(0, count($informados) - 1)));
         $pessoas = [];
         foreach ($candidatos as $c) {
             if (count($pessoas) >= $vagas) {

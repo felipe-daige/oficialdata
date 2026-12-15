@@ -183,7 +183,9 @@ it('PJ só acende com a CND Federal', function () {
 it('o kit não consulta donos anteriores no custo do pedido', function () {
     $todas = app(ComposicaoImovel::class)->todasDoPedido([['tipo_pessoa' => 'PF']], 'SP', false, 'escritura');
 
-    expect($todas)->toBe(['certidao_tjsp_civel', 'certidao_trf', 'cndt', 'protestos']);
+    // O vendedor e, no pior caso, 3 pessoas achadas na matrícula com o mesmo pacote; nenhum dono anterior.
+    expect(array_values(array_unique($todas)))->toBe(['certidao_tjsp_civel', 'certidao_trf', 'cndt', 'protestos'])
+        ->and($todas)->toHaveCount(4 * (1 + 3));
 });
 
 // ── Task 2: orçamento e pedido ───────────────────────────────────────────────────────────────
@@ -207,6 +209,21 @@ it('segundo vendedor soma 29', function () {
     ]]));
 
     expect($orc['preco']['total'])->toBe(204.98);
+});
+
+it('o custo estimado do kit soma o pior caso de quem a matrícula mostra, sem mudar o preço', function () {
+    kitFontes(76.98);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+    $preco = fn () => app(App\Services\Relatorios\PrecoRelatorioImovel::class)->precificar($dono, [['documento' => R2_CPF, 'tipo_pessoa' => 'PF']], 'SP', false, 76.98, 'escritura');
+    $com = $preco();
+    config()->set('relatorios.imovel.pessoas_matricula_max', 0);
+    config()->set('relatorios.imovel.processos_onus_max', 0);
+    $sem = $preco();
+    $pacote = App\Services\Relatorios\CustoRelatorio::somar(array_merge(...array_values(app(ComposicaoImovel::class)->pessoa('escritura', 'PF', 'SP'))));
+
+    expect($pacote)->toBeGreaterThan(0.0)
+        ->and($com['custo_estimado'])->toBe(round($sem['custo_estimado'] + 3 * $pacote + 5 * 0.30, 2))
+        ->and($com['bruto'])->toBe($sem['bruto'])->and($com['bruto'])->toBe(99.0);
 });
 
 it('estado apagado recusa antes de cobrar', function () {
@@ -531,4 +548,121 @@ it('inteiro teor com o arquivo apagado não monta o kit', function () {
 
     expect(fn () => app(MontarRelatorioEscritura::class)->gerar($pedido))->toThrow(RuntimeException::class);
     expect($pedido->fresh()->arquivo_path)->toBeNull();
+});
+
+/*
+ * Pessoas da matrícula no Kit (14/12/2026): as certidões do outro dono e dos cônjuges vão na pasta, sem
+ * cobrar, e o que não sai deles não gera devolução.
+ */
+if (! function_exists('kitComAchado')) {
+    /** PEDRO LIMA (outro dono, achado) com `$blocos` (chave => bloco|null), ANA de fora sem CPF e a penhora lida. */
+    function kitComAchado(RelatorioPedido $pedido, array $blocos): void
+    {
+        $dados = ['_fontes_meta' => []];
+        foreach ($blocos as $chave => $bloco) {
+            if ($bloco === null) {
+                $dados['_fontes_meta'][$chave] = ['status' => 'fatal', 'billable' => false];
+                $dados['_fontes_erros'][$chave] = ['mensagem' => 'Fora do ar'];
+
+                continue;
+            }
+            $arquivo = "comprovantes/{$pedido->user_id}/2026/12/achado-{$chave}-".uniqid().'.pdf';
+            Storage::disk('local')->put($arquivo, '%PDF-1.4 achado '.$chave);
+            $dados[$chave] = $bloco + ($chave === 'protestos' ? [] : ['comprovante_arquivo' => $arquivo]);
+            $dados['_fontes_meta'][$chave] = ['status' => 'nao_encontrado'];
+        }
+        $lote = ConsultaLote::create(['user_id' => $pedido->user_id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 1, 'creditos_cobrados' => 0,
+            'tab_id' => 'kit-a-'.uniqid(), 'fontes_selecionadas' => array_keys($blocos)]);
+        ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'status' => ConsultaResultado::STATUS_SUCESSO, 'alvo_documento' => R2_CPF2,
+            'resultado_dados' => $dados, 'consultado_em' => now()]);
+        $comp = (array) $pedido->composicao;
+        $comp['pessoas'][] = ['papel' => 'co_dono', 'origem' => 'matricula', 'vinculo' => '50% do imóvel', 'ato' => 'R.4', 'documento' => R2_CPF2,
+            'nome' => 'PEDRO LIMA', 'tipo_pessoa' => 'PF', 'fontes' => ['SP' => array_keys($blocos)], 'lotes' => [$lote->id]];
+        $comp['conferencia']['nao_informados'] = [['nome' => 'PEDRO LIMA', 'documento' => R2_CPF2]];
+        $comp['pessoas_fora'] = [['nome' => 'ANA SEM CPF', 'documento' => null, 'papel' => 'co_dono', 'vinculo' => 'também é dono', 'motivo' => 'sem_documento']];
+        $comp['processos_onus'] = [['numero' => '00012345620198260001', 'tribunal' => '8.26', 'consultado' => true, 'motivo' => null, 'classe' => 'Execução',
+            'situacao' => 'arquivado', 'valor' => null, 'partes' => [], 'ultima_movimentacao' => ['data' => '2026-11-02', 'texto' => 'Arquivado Definitivamente'],
+            'ato' => 'Av.5', 'tipo_onus' => 'penhora', 'credor' => 'BANCO X']];
+        $comp['processos_onus_status'] = 'pronto';
+        $lotes = (array) $pedido->lotes;
+        $lotes['processos'][] = $lote->id;
+        $pedido->update(['composicao' => $comp, 'lotes' => $lotes]);
+        $pedido->refresh();
+    }
+
+    function kitVendedorLimpo(): array
+    {
+        return ['certidao_tjsp_civel' => ['status_consulta' => 'SUCESSO'], 'certidao_trf' => ['status_consulta' => 'SUCESSO'],
+            'cndt' => ['status_consulta' => 'SUCESSO'], 'protestos' => ['status_consulta' => 'SUCESSO', 'registros' => []]];
+    }
+}
+
+it('pasta junta as certidões de quem a matrícula mostrou, com o vínculo e sem o alvo da compensação', function () {
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = kitParaMontar($dono, kitVendedorLimpo());
+    kitComAchado($pedido, ['certidao_tjsp_civel' => ['status_consulta' => 'SUCESSO'], 'cndt' => ['status_consulta' => 'SUCESSO'], 'protestos' => ['status_consulta' => 'SUCESSO', 'registros' => []]]);
+
+    $achado = collect(app(MontarRelatorioEscritura::class)->documentos($pedido))->where('pessoa', 'PEDRO LIMA');
+
+    expect($achado)->toHaveCount(3)
+        ->and($achado->pluck('vinculo')->unique()->values()->all())->toBe(['50% do imóvel'])
+        ->and($achado->every(fn ($d) => ! array_key_exists('alvo', $d)))->toBeTrue()
+        ->and($achado->where('emitida', true))->toHaveCount(3);
+});
+
+it('certidão de achado que não saiu não entra no sem_pdf nem gera devolução', function () {
+    kitSemRequerente();
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = kitParaMontar($dono, kitVendedorLimpo());
+    kitComAchado($pedido, ['certidao_tjsp_civel' => null, 'cndt' => ['status_consulta' => 'SUCESSO']]);
+
+    app(MontarRelatorioEscritura::class)->gerar($pedido);
+    $pronto = $pedido->fresh();
+
+    expect(collect(data_get($pronto->composicao, 'sem_pdf', []))->filter(fn ($s) => str_starts_with((string) $s, R2_CPF2)))->toBeEmpty()
+        ->and($pronto->devolvido())->toBe(0.0)
+        ->and(collect(data_get($pronto->achados, 'documentos'))->where('pessoa', 'PEDRO LIMA')->where('emitida', false))->toHaveCount(1);
+});
+
+it('PDF do kit mostra o vínculo, quem ficou de fora, os processos dos ônus e que juntamos as certidões do dono não informado', function () {
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = kitParaMontar($dono, kitVendedorLimpo());
+    kitComAchado($pedido, ['cndt' => ['status_consulta' => 'SUCESSO']]);
+
+    $html = view('reports.relatorio.escritura', app(MontarRelatorioEscritura::class)->dados($pedido))->render();
+
+    expect($html)->toContain('PEDRO LIMA')->toContain('50% do imóvel')
+        ->toContain('Ficaram de fora')->toContain('ANA SEM CPF')->toContain('CPF ou CNPJ ilegível na matrícula')
+        ->toContain('Processos dos ônus')->toContain('0001234-56.2019.8.26.0001')->toContain('Arquivado Definitivamente')
+        ->toContain('Juntamos as certidões dele nesta pasta.')
+        ->not->toContain('—');
+});
+
+it('achados do kit guardam pessoas e processos dos ônus no formato do R2', function () {
+    kitSemRequerente();
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = kitParaMontar($dono, kitVendedorLimpo());
+    kitComAchado($pedido, ['cndt' => ['status_consulta' => 'SUCESSO']]);
+
+    app(MontarRelatorioEscritura::class)->gerar($pedido);
+    $achados = (array) $pedido->fresh()->achados;
+    $pessoas = collect($achados['pessoas']);
+    $chaves = fn (array $a) => collect(array_keys($a))->sort()->values()->all();
+
+    expect($pessoas->map($chaves)->unique()->values()->all())
+        ->toBe([$chaves(array_flip(['documento', 'nome', 'tipo_pessoa', 'papel', 'origem', 'vinculo', 'consultada', 'motivo', 'fontes', 'processos']))])
+        ->and($pessoas->map(fn ($p) => [$p['papel'], $p['origem'], $p['consultada']])->all())
+        ->toBe([['vendedor', 'informado', true], ['co_dono', 'matricula', true], ['co_dono', 'matricula', false]])
+        ->and($achados['processos_onus'][0])->toMatchArray(['numero' => '00012345620198260001', 'situacao' => 'arquivado'])
+        ->and(json_encode($achados))->not->toContain('"lotes"');
+});
+
+it('kit montado sem o plano (relatório antigo) não grava pessoas', function () {
+    kitSemRequerente();
+    $dono = User::factory()->create(['is_admin' => true]);
+    $pedido = kitParaMontar($dono, kitVendedorLimpo());
+
+    app(MontarRelatorioEscritura::class)->gerar($pedido);
+
+    expect(array_keys((array) $pedido->fresh()->achados))->toEqualCanonicalizing(['documentos', 'conferencia']);
 });

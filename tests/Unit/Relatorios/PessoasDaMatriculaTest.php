@@ -203,3 +203,27 @@ it('o mesmo processo em dois ônus vira um só', function () {
         ->and($plano['processos'][0]['ato'])->toBe('Av.5')
         ->and($plano['processos_fora'])->toBe([]);
 });
+
+it('modo escritura: vendedor digitado a mais (pago) não come vaga de achado', function () {
+    $docs = array_map(fn ($n) => pmCpf($n), ['529982247', '111444777', '222333444', '333444555', '444555666']);
+    $informados = array_map(fn ($i) => ['documento' => $docs[$i], 'nome' => 'VENDEDOR '.$i], [0, 1, 2, 3]);
+    $leitura = ['proprietarios_atuais' => [pmDono('VENDEDOR ZERO', $docs[0]), pmDono('NOVA DONA', $docs[4])], 'onus_vigentes' => []];
+
+    $kit = (new PessoasDaMatricula)->planejar($leitura, $informados, 'escritura');
+
+    expect(array_column($kit['pessoas'], 'nome'))->toBe(['NOVA DONA'])
+        ->and($kit['fora'])->toBe([])
+        ->and(pmPlano($leitura['proprietarios_atuais'], $informados)['pessoas'])->toBe([]);
+});
+
+it('modo escritura consulta o cônjuge de todos os donos, como no Posso comprar?', function () {
+    $joao = pmCpf('529982247');
+    $pedro = pmCpf('123456789');
+    $lucia = pmCpf('987654321');
+    $donos = [pmDono('JOAO VENDEDOR', $joao, ['fracao' => '50%']),
+        pmDono('PEDRO IRMAO', $pedro, ['fracao' => '50%', 'conjuge' => ['nome' => 'LUCIA IRMAO', 'documento' => $lucia, 'documento_ilegivel' => false], 'regime_bens' => 'comunhão parcial de bens'])];
+
+    $kit = (new PessoasDaMatricula)->planejar(['proprietarios_atuais' => $donos, 'onus_vigentes' => []], [['documento' => $joao, 'nome' => 'JOAO VENDEDOR']], 'escritura');
+
+    expect(array_column($kit['pessoas'], 'documento'))->toBe([$pedro, $lucia]);
+});

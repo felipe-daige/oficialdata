@@ -36,7 +36,7 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · Pedido #{{ ($marcaPdf ?? null)?-
 @foreach($documentos as $d)
     <tr><td>{{ $d['documento'] }}@if($d['emissao'])<div class="nota">Emitida em {{ $d['emissao'] }}</div>@endif</td>
         <td>{{ $d['orgao'] }}</td>
-        <td>{{ $d['pessoa'] ?? 'Imóvel' }}</td>
+        <td>{{ $d['pessoa'] ?? 'Imóvel' }}@if(filled($d['vinculo'] ?? null))<div class="nota">{{ $d['vinculo'] }}, achado na matrícula</div>@endif</td>
         <td><span class="badge" style="background-color: {{ $d['emitida'] ? '#047857' : '#d97706' }}">{{ $d['emitida'] ? 'Emitida' : 'Não emitida' }}</span>
             <div class="nota">{{ $d['resultado'] }}</div>@if($d['orientacao'])<div class="nota">{{ $d['orientacao'] }}</div>@endif</td></tr>
 @endforeach
@@ -44,9 +44,23 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · Pedido #{{ ($marcaPdf ?? null)?-
 @if($temProtestos)
 <p class="nota">A consulta nacional de protestos não é certidão do tabelionato de protestos. Se o tabelião pedir a certidão, peça no tabelionato da cidade de quem vende.</p>
 @endif
+@if(($pessoasFora ?? []) !== [])
+<h3>Ficaram de fora</h3>
+@foreach($pessoasFora as $f)
+    @php
+        $quemFora = $f['nome'].(filled($f['documento'] ?? null) ? ' ('.(\App\Support\Documento::formatar((string) $f['documento']) ?? $f['documento']).')' : '').(filled($f['vinculo'] ?? null) ? ', '.$f['vinculo'] : '');
+    @endphp
+    <p class="nota">{{ $quemFora }}: {{ $f['motivo_texto'] }}.</p>
+@endforeach
+@endif
+@php $secao = 1; @endphp
+@if(($processosOnus ?? []) !== [])
+@include('reports.relatorio._secao', ['numero' => ++$secao, 'titulo' => 'Processos dos ônus'])
+@include('reports.relatorio._processos-onus', ['processosOnus' => $processosOnus])
+@endif
 
 @if(! empty($conferencia['vendedores']))
-@include('reports.relatorio._secao', ['numero' => 2, 'titulo' => 'Vendedor e matrícula'])
+@include('reports.relatorio._secao', ['numero' => ++$secao, 'titulo' => 'Vendedor e matrícula'])
 <table class="table"><thead><tr><th style="width:44%">Vendedor informado</th><th style="width:26%">Documento</th><th style="width:30%">Na matrícula</th></tr></thead><tbody>
 @foreach((array) $conferencia['vendedores'] as $v)
     <tr><td>{{ $v['nome'] ?: '-' }}</td><td><x-documento-pdf :valor="$v['documento']" /></td>
@@ -55,7 +69,7 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · Pedido #{{ ($marcaPdf ?? null)?-
 @endforeach
 </tbody></table>
 @foreach((array) ($conferencia['nao_informados'] ?? []) as $dono)
-    <p class="nota">{{ $dono['nome'] }} (<x-documento-pdf :valor="$dono['documento']" />) consta como dono na matrícula e não foi informado como vendedor. A venda exige a assinatura de todos os donos.</p>
+    <p class="nota">{{ $dono['nome'] }} (<x-documento-pdf :valor="$dono['documento']" />) consta como dono na matrícula e não foi informado como vendedor. A venda exige a assinatura de todos os donos.@if(in_array($dono['documento'] ?? null, $consultadosMatricula ?? [], true)) Juntamos as certidões dele nesta pasta.@endif</p>
 @endforeach
 @endif
 @endsection

@@ -108,7 +108,7 @@ it('matrícula com co-dono e cônjuge em comunhão abre um lote de vendedor para
     Bus::assertNotDispatched(ConsultarProcessosOnusJob::class);
 });
 
-it('modo anunciar, escritura e vigia não chamam o plano', function (string $modo) {
+it('modo anunciar e vigia não chamam o plano', function (string $modo) {
     r2Leitor('concluida', pmLeitura(['onus_vigentes' => pmPenhora()]));
     $abertos = [];
     pmR2Lotes($abertos);
@@ -121,7 +121,33 @@ it('modo anunciar, escritura e vigia não chamam o plano', function (string $mod
         ->and(collect($abertos)->pluck('documento')->all())->not->toContain(R2_CPF2)->not->toContain(PM_CPF3)
         ->and($comp)->not->toHaveKey('pessoas_fora')->not->toHaveKey('processos_onus');
     Bus::assertNotDispatched(ConsultarProcessosOnusJob::class);
-})->with(['anunciar', 'escritura', 'vigia']);
+})->with(['anunciar', 'vigia']);
+
+it('Kit: depois da leitura abre o co-dono e o cônjuge com o pacote do Kit, sem tocar nos vendedores já abertos', function () {
+    r2Leitor('concluida', pmLeitura(['onus_vigentes' => pmPenhora()]));
+    $abertos = [];
+    pmR2Lotes($abertos);
+    $vendedor = ['papel' => 'vendedor', 'origem' => 'informado', 'indice' => 0, 'documento' => R2_CPF, 'nome' => 'MARIA DA SILVA', 'tipo_pessoa' => 'PF',
+        'fontes' => ['MS' => ['cndt']], 'lotes' => [777]];
+    $pedido = pmPedido($this->dono, comp: ['pessoas' => [$vendedor]], modo: 'escritura');
+    $pacote = app(App\Services\Relatorios\ComposicaoImovel::class)->pessoa('escritura', 'PF', 'MS');
+
+    app(ExecutarRelatorioImovel::class)->executar($pedido);
+    $comp = (array) $pedido->fresh()->composicao;
+    $pessoas = collect($comp['pessoas']);
+
+    expect($pacote)->not->toBe([])
+        ->and($pessoas->pluck('papel')->all())->toBe(['vendedor', 'co_dono', 'conjuge'])
+        ->and($pessoas->first())->toEqual($vendedor)
+        ->and($pessoas->firstWhere('papel', 'conjuge')['fontes'])->toBe($pacote)
+        ->and($pessoas->firstWhere('papel', 'co_dono'))->toMatchArray(['origem' => 'matricula', 'vinculo' => '50% do imóvel', 'documento' => R2_CPF2])
+        ->and(collect($abertos)->pluck('documento')->all())->toBe([R2_CPF2, PM_CPF3])
+        ->and(collect($abertos)->first()['fontes'])->toBe(array_merge(...array_values($pacote)))
+        ->and($comp['pessoas_fora'])->toBe([])
+        ->and($comp['processos_onus_status'])->toBe('pendente')
+        ->and($comp['processos_onus'][0])->toMatchArray(['numero' => '00012345620198120001', 'pendente' => true]);
+    Bus::assertDispatched(ConsultarProcessosOnusJob::class, fn ($j) => $j->pedidoId === $pedido->id && $j->caminho === 'processos_onus');
+});
 
 it('penhora com número CNJ dispara o job e a etapa só avança com processos_onus_status pronto', function () {
     r2Leitor('concluida', pmLeitura(['onus_vigentes' => pmPenhora()]));
