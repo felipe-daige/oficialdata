@@ -183,8 +183,9 @@ class RelatoriosApiController extends Controller
 
     private static function compra(RelatorioPedido $p): bool
     {
-        // Posso comprar? e Kit da escritura (14/12/2026): os dois consultam quem a matrícula mostra.
-        return $p->tipo === 'imovel' && in_array((string) data_get($p->composicao, 'opcoes.modo', 'compra'), ['compra', 'escritura'], true);
+        // Posso comprar?, Pronto para anunciar e Kit da escritura (14/12/2026) devolvem quem a matrícula mostra;
+        // o vigia tem bloco próprio (`vigia`).
+        return $p->tipo === 'imovel' && in_array((string) data_get($p->composicao, 'opcoes.modo', 'compra'), ['compra', 'anunciar', 'escritura'], true);
     }
 
     /** O vigia sem a base nem os vistos (que guardam número de processo por vendedor): só agenda, rodadas e avisos. */

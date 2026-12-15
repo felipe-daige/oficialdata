@@ -60,7 +60,10 @@ class SemaforoImovel
         $consultados = (array) ($f['consultados_matricula'] ?? []);
         foreach ((array) data_get($f, 'conferencia.nao_informados', []) as $dono) {
             $g[] = [$a, ($dono['nome'] ?: 'Um proprietário atual').' consta como dono na matrícula e não foi informado como vendedor.'
-                .(in_array($dono['documento'] ?? null, $consultados, true) ? ' Consultamos as certidões e os processos dele mesmo assim.' : '')];
+                .(in_array($dono['documento'] ?? null, $consultados, true)
+                    // Pronto para anunciar não tira certidão de ninguém: só processos.
+                    ? (($f['modo'] ?? 'compra') === 'anunciar' ? ' Consultamos os processos dele mesmo assim.' : ' Consultamos as certidões e os processos dele mesmo assim.')
+                    : '')];
         }
 
         // Processo do ônus lido pelo número: arquivado não tira a cor (a constrição segue na matrícula até a baixa).

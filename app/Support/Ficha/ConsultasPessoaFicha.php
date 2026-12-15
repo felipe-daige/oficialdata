@@ -64,6 +64,14 @@ final class ConsultasPessoaFicha
                     ['Protestos em cartório', ['protestos']],
                     ['Débitos com a Receita Federal, se for empresa', ['cnd_federal']],
                 ]),
+                // Achados na leitura do inteiro teor (14/12/2026): certidões só no estado do imóvel.
+                $grupo('Outros donos e o cônjuge que a matrícula mostrar, até 3', [
+                    ['Certidão trabalhista', ['cndt']],
+                    ['Certidão cível do Tribunal de Justiça, no estado do imóvel', ['tj_certidao_civel']],
+                    ['Certidão da Justiça Federal', ['certidao_trf']],
+                    ['Protestos em cartório', ['protestos']],
+                    ['Débitos com a Receita Federal, se for empresa', ['cnd_federal']],
+                ]),
             ],
             'posso-alugar' => [
                 $grupo('O inquilino', [
@@ -78,9 +86,15 @@ final class ConsultasPessoaFicha
                     ['As mesmas consultas do inquilino', [['credito_score_pf', 'credito_score_pj']]],
                     ['A matrícula do imóvel dele', ['registradores_matricula']],
                 ]),
+                // O cônjuge do fiador e os outros donos do imóvel dele (14/12/2026): o pacote do vendedor do Posso comprar?.
+                $grupo('O cônjuge do fiador e os outros donos do imóvel dele, até 3', $vendedor),
             ],
             'pronto-para-anunciar' => [
                 $grupo('O dono', [
+                    [$processos, ['tj_processos', 'trf_processos']],
+                    ['Protestos em cartório', ['protestos']],
+                ]),
+                $grupo('Outros donos e o cônjuge que a matrícula mostrar, até 3', [
                     [$processos, ['tj_processos', 'trf_processos']],
                     ['Protestos em cartório', ['protestos']],
                 ]),
@@ -97,6 +111,11 @@ final class ConsultasPessoaFicha
             ],
             'vigia-ate-a-escritura' => [
                 $grupo('O vendedor, toda semana', [
+                    ['Processos novos no Tribunal de Justiça e na Justiça Federal, nos estados atendidos', ['tj_processos', 'trf_processos']],
+                    ['Protestos novos', ['protestos']],
+                ]),
+                // Decisão do Felipe (14/12/2026): os achados no começo e na véspera, não toda semana.
+                $grupo('Outros donos e o cônjuge que a matrícula mostrar, até 3, no começo e na véspera', [
                     ['Processos novos no Tribunal de Justiça e na Justiça Federal, nos estados atendidos', ['tj_processos', 'trf_processos']],
                     ['Protestos novos', ['protestos']],
                 ]),
