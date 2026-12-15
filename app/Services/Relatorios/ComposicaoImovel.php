@@ -370,10 +370,10 @@ class ComposicaoImovel
         }
         // Posso comprar?: co-dono e cônjuge que a matrícula mostrar, no pior caso, até o teto somado aos
         // vendedores digitados (`relatorios.imovel.pessoas_matricula_max`).
-        if ($modo === 'compra') {
+        if (in_array($modo, ['compra', 'anunciar'], true)) {
             $vagas = max(0, (int) config('relatorios.imovel.pessoas_matricula_max', 3) - (count($vendedores) - 1));
             for ($i = 0; $i < $vagas; $i++) {
-                $todas = array_merge($todas, ...array_values($this->pessoa('compra', 'PF', $ufImovel) ?: [[]]));
+                $todas = array_merge($todas, ...array_values($this->pessoa($modo, 'PF', $ufImovel) ?: [[]]));
             }
         }
         // Kit (14/12/2026): os achados têm o teto cheio (o digitado a mais é cobrado à parte), com o pacote do Kit.
