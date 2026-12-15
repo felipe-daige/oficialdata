@@ -398,7 +398,10 @@ A Ficha pede sempre (`MotorApi::corpo`) e acompanha o pedido pronto por até 30 
 `POST /v1/anexos`) e `referencia`. O mesmo PDF devolve o mesmo protocolo (o hash é a trava). `GET
 /v1/documentos/leitura-matricula/{protocolo}` no formato dos documentos: `processando` lendo, `pronto` com `leitura` e
 `documento_url` (o PDF enviado), `falhou` com `devolvido` = `preco` quando ilegível. Sem cartório e sem débito; só para a
-conta parceira dos documentos.
+conta parceira dos documentos. **Prazo (15/12/2026):** o original de `/v1/anexos` é apagado 30 dias depois do envio (a
+não ser que um pedido em andamento o cite); a cópia lida e a leitura, 6 meses depois, e o protocolo passa a responder
+`expirado`, sem `leitura` nem `documento_url`. O mesmo PDF enviado de novo é lido outra vez no mesmo protocolo
+(`anexos:apagar-vencidos`, todo dia às 03:50, `PrazoArquivosEnviados`).
 
 ### Posso alugar?: pessoas e processos do imóvel do fiador (14/12/2026)
 
@@ -443,6 +446,7 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
   conserto, processo achado no PDPJ, em PJe de vários estados e na CEAT aparece em `pessoas[]` (antes ia para "outros"), e
   o rateio do preço fechado não pesa na última fonte. Medido em 8 buscas reais: CEAT de R$ 0,39 a R$ 0,49 por busca e
   cerca de 8 min. Nenhum pedido real da Ficha até aqui.
+- 2026-12-15: prazo dos PDFs enviados pelo cliente: original em 30 dias, leitura em 6 meses (`expirado`).
 - 2026-12-15: `POST /v1/documentos/leitura-matricula`: leitura do PDF que o parceiro enviou em `/v1/anexos` ("Já tenho a matrícula" da Ficha).
 - 2026-12-15: `leitura: true` na matrícula e no inteiro teor: leitura por IA inclusa, sem débito, em `leitura` no GET do documento.
 - 2026-12-15: consulta avulsa de pessoa pronta devolve `resultado.pessoas[]` com a pessoa e as fontes.

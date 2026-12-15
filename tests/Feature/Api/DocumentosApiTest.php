@@ -13,6 +13,7 @@ use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
 use App\Services\SaldoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -392,6 +393,69 @@ it('acompanha: pronto com a leitura e o PDF; ilegível falha com tudo devolvido;
     app('auth')->forgetGuards(); // o teste guarda o login da primeira conta entre as requisições
     $this->getJson("/v1/documentos/leitura-matricula/{$id}", hDocumentos($outro))->assertNotFound();
     $this->get("/v1/documentos/leitura-matricula/{$id}/arquivo", hDocumentos($outro))->assertNotFound();
+});
+
+/* Prazo dos PDFs que o cliente envia (15/12/2026): o original em 30 dias, a cópia lida e a explicação em 6 meses. */
+
+function anexoAntigo(User $owner, int $dias, string $bytes = '%PDF-1.4 antigo'): string
+{
+    $token = (string) Illuminate\Support\Str::uuid();
+    Storage::disk('local')->put("anexos-onr/{$owner->id}/{$token}.pdf", $bytes);
+    Storage::disk('local')->put("anexos-onr/{$owner->id}/{$token}.json", json_encode(['nome' => 'a.pdf', 'sha256' => hash('sha256', $bytes),
+        'tamanho' => strlen($bytes), 'ext' => 'pdf', 'enviado_em' => now()->subDays($dias)->toIso8601String()]));
+
+    return $token;
+}
+
+it('apaga o PDF enviado depois de 30 dias, menos o que um pedido em andamento ainda usa', function () {
+    $owner = User::factory()->create();
+    $novo = anexoAntigo($owner, 29);
+    $velho = anexoAntigo($owner, 31);
+    $emUso = anexoAntigo($owner, 40);
+    $pedidoMorto = anexoAntigo($owner, 40);
+    $pedido = fn (string $estado, string $token, int $diasParado) => DB::table('certidao_pedidos')->insert(['user_id' => $owner->id, 'alvo_tipo' => 'imovel',
+        'alvo_documento' => 'x', 'tipo' => 'cartorio', 'estado' => $estado, 'alvo_contexto' => json_encode(['titulo' => ['arquivo' => "anexos-onr/{$owner->id}/{$token}.pdf"]]),
+        'created_at' => now()->subDays($diasParado), 'updated_at' => now()->subDays($diasParado)]);
+    $pedido('ep_enviando', $emUso, 40);
+    $pedido('ep_cancelada', $pedidoMorto, 35);
+
+    $this->artisan('anexos:apagar-vencidos')->assertSuccessful();
+
+    $existe = fn (string $t) => Storage::disk('local')->exists("anexos-onr/{$owner->id}/{$t}.pdf") || Storage::disk('local')->exists("anexos-onr/{$owner->id}/{$t}.json");
+    expect($existe($novo))->toBeTrue()->and($existe($emUso))->toBeTrue()
+        ->and($existe($velho))->toBeFalse()->and($existe($pedidoMorto))->toBeFalse();
+});
+
+it('depois de 6 meses apaga a cópia lida e a explicação; a API diz expirado e o mesmo PDF pode ser lido de novo', function () {
+    Queue::fake();
+    [, $owner, $t] = contaDocumentos();
+    $anexo = anexoLeitura($owner);
+    $id = $this->postJson('/v1/documentos/leitura-matricula', ['anexo' => $anexo, 'referencia' => 'ficha-9'], hDocumentos($t))->json('data.0.protocolo');
+    $linha = App\Models\MatriculaLeitura::sole();
+    $linha->update(['status' => 'concluida', 'alertas' => [['codigo' => 'x', 'texto' => 'y']], 'leitura' => ['proprietarios_atuais' => [['nome' => 'ANA', 'documento' => '52998224725']]]]);
+    $copia = $linha->arquivo_path;
+    // Leitura de matrícula comprada no cartório (não é PDF do cliente) não entra no prazo.
+    Storage::disk('local')->put("comprovantes/{$owner->id}/matricula-comprada.pdf", '%PDF comprada');
+    $comprada = App\Models\MatriculaLeitura::create(['account_id' => $linha->account_id, 'user_id' => $owner->id, 'arquivo_path' => "comprovantes/{$owner->id}/matricula-comprada.pdf",
+        'arquivo_sha256' => hash('sha256', '%PDF comprada'), 'status' => 'concluida', 'leitura' => ['a' => 1], 'origem' => 'documento', 'valor_cobrado' => 0]);
+    App\Models\MatriculaLeitura::query()->update(['created_at' => now()->subMonths(6)->subDay()]);
+
+    $this->artisan('anexos:apagar-vencidos')->assertSuccessful();
+
+    $linha->refresh();
+    expect(Storage::disk('local')->exists($copia))->toBeFalse()
+        ->and($linha->status)->toBe('apagada')->and($linha->leitura)->toBeNull()->and($linha->alertas)->toBeNull()
+        ->and($comprada->fresh()->status)->toBe('concluida')->and(Storage::disk('local')->exists($comprada->arquivo_path))->toBeTrue();
+    $r = $this->getJson("/v1/documentos/leitura-matricula/{$id}", hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'expirado')->assertJsonPath('data.0.documento_url', null)->assertJsonPath('data.0.devolvido', 0.0);
+    expect($r->getContent())->not->toContain('ANA')->not->toContain('52998224725');
+    $this->get("/v1/documentos/leitura-matricula/{$id}/arquivo", hDocumentos($t))->assertNotFound();
+
+    // O cliente manda o mesmo PDF de novo: lê outra vez, no mesmo protocolo.
+    $this->postJson('/v1/documentos/leitura-matricula', ['anexo' => anexoLeitura($owner), 'referencia' => 'ficha-10'], hDocumentos($t))->assertStatus(202)
+        ->assertJsonPath('data.0.protocolo', $id)->assertJsonPath('data.0.status', 'processando');
+    expect($linha->fresh()->status)->toBe('pendente');
+    Queue::assertPushed(App\Jobs\LerMatriculaJob::class, 2);
 });
 
 it('anexo que não é da conta, não é PDF ou não existe é recusado sem ler nada', function () {
