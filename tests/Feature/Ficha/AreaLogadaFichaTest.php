@@ -246,7 +246,8 @@ it('no celular, a barra põe Nova ficha no meio e leva certidões, equipe e perf
 
     $relatorios = $barra('/app/relatorios');
     // Pessoas tomou o lugar do Plano na barra (15/12/2026); o plano foi para "Mais" e o saldo no topo leva a ele.
-    expect($texto($relatorios))->toBe('Relatórios Pessoas Nova ficha Pedidos Mais Certidões avulsas Plano e crédito Equipe Meu perfil')
+    // "Já tenho a matrícula" abre o Mais (15/12/2026).
+    expect($texto($relatorios))->toBe('Relatórios Pessoas Nova ficha Pedidos Mais Já tenho a matrícula Certidões avulsas Plano e crédito Equipe Meu perfil')
         ->and($relatorios)->not->toContain('a-nav-cel__mais-atual')
         ->and($barra('/app/equipe'))->toMatch('#<summary\s+class="a-nav-cel__mais-atual"\s*>#')
         ->toMatch('#href="'.preg_quote($this->h, '#').'/app/equipe"\s+aria-current="page"#')

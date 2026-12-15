@@ -26,7 +26,12 @@
             <span class="pp-vazio__icone" aria-hidden="true">@include('ficha.partials.icone', ['nome' => 'pessoas'])</span>
             <h2>Ninguém por aqui ainda</h2>
             <p>Toda pessoa ou empresa que entrar num pedido aparece aqui, com o que foi consultado e quando. Quem a leitura achar na matrícula, como outro dono ou o cônjuge, também.</p>
-            <a class="a-btn" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir') }}">@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
+            <div class="pp-vazio__acoes">
+                <a class="a-btn" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir') }}">@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
+                @if (\App\Support\Ficha\DocumentosFicha::vende(\App\Support\Ficha\DocumentosFicha::buscar('leitura-matricula')))
+                    <a class="a-btn a-btn--leve" href="{{ MarcaFicha::url('/app/certidoes/leitura-matricula/pedir') }}">@include('ficha.partials.icone', ['nome' => 'lupa'])Já tenho a matrícula</a>
+                @endif
+            </div>
         </section>
     @else
         <nav class="a-abas pp-filtros" aria-label="Filtrar por papel">

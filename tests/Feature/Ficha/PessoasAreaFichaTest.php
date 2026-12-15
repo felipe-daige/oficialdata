@@ -65,6 +65,31 @@ it('o menu tem Pessoas logo abaixo de Meus relatórios, também no celular', fun
         ->and(substr_count(substr($nav, $relatorios, $pessoas - $relatorios), 'href='))->toBe(1);
 });
 
+it('"Já tenho a matrícula" fica ao lado de Nova ficha no menu, em Mais no celular e no vazio de Pessoas', function () {
+    $ja = 'href="'.$this->h.'/app/certidoes/leitura-matricula/pedir"';
+    $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas')->assertOk()->getContent();
+
+    // Menu lateral: logo depois de Nova ficha, antes da lista de itens.
+    preg_match('#<aside class="a-rail">.*?</aside>#s', $html, $rail);
+    $nova = strpos($rail[0], 'Nova ficha');
+    expect($nova)->not->toBeFalse()
+        ->and(strpos($rail[0], $ja))->toBeGreaterThan($nova)->toBeLessThan(strpos($rail[0], 'class="a-nav"'));
+    // Celular: primeiro item de "Mais".
+    preg_match('#<div class="a-nav-cel__mais-lista">(.*?)</div>#s', $html, $mais);
+    expect(trim(strip_tags(explode('</a>', $mais[1])[0])))->toBe('Já tenho a matrícula');
+    // Pessoas vazia: segundo botão, porque a leitura também traz os donos e o cônjuge para cá.
+    preg_match('#<section class="pp-vazio">.*?</section>#s', $html, $vazio);
+    expect($vazio[0])->toContain($ja)->toContain('Já tenho a matrícula')
+        ->and(substr_count($html, $ja))->toBe(3);
+    // Com pessoas na lista, o vazio some e o atalho segue no menu.
+    paPedido($this->conta, paResultado());
+    expect(substr_count($this->actingAs($this->conta)->get($this->h.'/app/pessoas')->assertOk()->getContent(), $ja))->toBe(2);
+    // Na tela dele, só o atalho acende; "Certidões avulsas" não.
+    $tela = $this->actingAs($this->conta)->get($this->h.'/app/certidoes/leitura-matricula/pedir')->assertOk()->getContent();
+    expect($tela)->toMatch('#'.preg_quote($ja, '#').'\s+aria-current="page"#')
+        ->not->toMatch('#href="'.preg_quote($this->h, '#').'/app/certidoes"\s+aria-current="page"#');
+});
+
 it('lista: nome, documento mascarado, papel, marca do achado, selo e o vazio', function () {
     $this->actingAs($this->conta)->get($this->h.'/app/pessoas')->assertOk()->assertSee('Ninguém por aqui ainda');
 
