@@ -777,9 +777,10 @@ return [
         // Contrato medido: docs/provedores/tjto/certidoes.md; nunca herda gate processual.
         'tjto_certidoes' => [
             // 23/11/2026: o emissor (`acao=cj_online`) passou a exigir login gov.br. Ligado, cada
-            // página vem pela aba logada do `tjto-atendente.mjs` (ação PAGINA). Nasce DESLIGADO: ainda
-            // sem emissão provada, e o pedido sai no nome do titular da sessão gov.br.
-            'via_sessao' => (bool) env('TJTO_CERTIDOES_VIA_SESSAO', false),
+            // página vem pela aba logada do `tjto-atendente.mjs` (ação PAGINA); o PDF, por HTTP direto.
+            // Ligado por padrão desde 15/12/2026: cível PF de 1º grau emitida e conferida por este
+            // caminho, e o PDF não imprime o titular da sessão. A venda segue fechada à parte.
+            'via_sessao' => (bool) env('TJTO_CERTIDOES_VIA_SESSAO', true),
             'capacidades' => [
                 1 => [
                     'civel' => [
