@@ -302,6 +302,7 @@ class MontarRelatorioInquilino
             $res = GerarRelatorioJob::dadosDosLotes((array) ($p['lotes'] ?? []));
             $linhasAchado = $this->imovel->linhas((array) ($p['fontes'] ?? []), $res);
             $achados[] = $p + ['linhas' => $linhasAchado, 'processos' => $this->imovel->processos($linhasAchado, $res, null),
+                'protestos' => $this->imovel->protestos($linhasAchado, $res),
                 'semaforo' => $this->semaforoR1->avaliar(array_values($linhasAchado))];
         }
         $fora = (array) data_get($comp, 'fiador.pessoas_fora', []);

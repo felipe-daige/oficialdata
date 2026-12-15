@@ -296,6 +296,8 @@ it('resultado do inquilino traz fiador.pessoas e fiador.processos_onus quando o 
 
     $fiador = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0.resultado.fiador');
 
+    // Página Pessoas da Ficha (15/12/2026): cada fonte sai com o tema, também em relatório gravado antes.
+    $pessoas[0]['fontes'][0]['tema'] = 'protestos';
     expect($fiador['pessoas'])->toEqual($pessoas)->and($fiador['processos_onus'])->toEqual($processos);
 });
 
@@ -477,6 +479,8 @@ it('GET /v1/relatorios/{protocolo} do Posso comprar? e do kit traz resultado.pes
         'achados' => ['semaforo' => ['cor' => 'vermelho', 'gatilhos' => []], 'pessoas' => $pessoas, 'processos_onus' => $processos]]);
 
     $resultado = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0.resultado');
+    // Página Pessoas da Ficha (15/12/2026): cada fonte sai com o tema, também em relatório gravado antes.
+    $pessoas[0]['fontes'][0]['tema'] = 'certidoes';
     expect($resultado['pessoas'])->toEqual($pessoas)->and($resultado['processos_onus'])->toEqual($processos);
 
     $p->update(['composicao' => array_replace_recursive((array) $p->composicao, ['opcoes' => ['modo' => 'escritura']])]);

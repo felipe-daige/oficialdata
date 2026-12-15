@@ -383,8 +383,10 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
 - `resultado.pessoas[]`: `documento`, `nome`, `tipo_pessoa`, `papel` (`vendedor`, `co_dono`, `conjuge`,
   `dono_anterior`), `origem` (`informado` ou `matricula`), `vinculo` (ex.: `50% do imóvel`,
   `cônjuge de MARIA DA SILVA`), `consultada`, `motivo` (quem ficou de fora: `sem_documento`,
-  `acima_do_limite`, `separacao_de_bens`), `fontes[]{chave,rotulo,grupo,situacao,status_texto}` e
-  `processos[]{tribunal,numero,classe,distribuicao}`. Co-dono e cônjuge em comunhão entram no preço, até 3
+  `acima_do_limite`, `separacao_de_bens`), `fontes[]{chave,rotulo,grupo,tema,situacao,status_texto}`,
+  `processos[]{tribunal,numero,classe,distribuicao}` e `protestos[]{cartorio,cidade,uf,data,valor}` (até 30 títulos).
+  `tema` é o da ficha da pessoa: `processos`, `protestos`, `dividas`, `certidoes`, `sancoes` ou `null` (identificação,
+  crédito e o resto); vem também em relatório gravado antes de 15/12/2026, que não traz `protestos[]`. Co-dono e cônjuge em comunhão entram no preço, até 3
   pessoas a mais somando os vendedores informados.
 - `resultado.processos_onus[]`: o processo de cada penhora, arresto, sequestro, indisponibilidade ou ação
   averbada, lido uma vez pelo número: `numero` (20 dígitos), `tribunal` (código CNJ, ex.: `8.12`),
@@ -395,6 +397,7 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
 
 ## Log
 
+- 2026-12-15: `pessoas[].fontes[].tema` (processos, protestos, dividas, certidoes, sancoes ou null) e `pessoas[].protestos[]` (cartório, cidade, UF, data, valor), para a página Pessoas da Ficha.
 - 2026-12-14: Pronto para anunciar (`modo=anunciar`) consulta o outro dono e o cônjuge (processos do TJ) e devolve `pessoas[]` e `processos_onus[]`.
 
 - 2026-12-14: vigia acompanha o outro dono e o cônjuge no começo e na véspera e relê o processo de cada ônus toda semana (avisos `processo_onus_andou`, `processo_onus_arquivado`).

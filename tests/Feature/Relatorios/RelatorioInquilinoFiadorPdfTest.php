@@ -293,7 +293,7 @@ it('achados.fiador grava pessoas e processos dos ônus no formato do R2, sem lot
     $chaves = fn (array $a) => collect(array_keys($a))->sort()->values()->all();
 
     expect($pessoas->map($chaves)->unique()->values()->all())
-        ->toBe([$chaves(array_flip(['documento', 'nome', 'tipo_pessoa', 'papel', 'origem', 'vinculo', 'consultada', 'motivo', 'fontes', 'processos']))])
+        ->toBe([$chaves(array_flip(['documento', 'nome', 'tipo_pessoa', 'papel', 'origem', 'vinculo', 'consultada', 'motivo', 'fontes', 'processos', 'protestos']))])
         ->and($pessoas->map(fn ($p) => [$p['papel'], $p['consultada'], $p['motivo']])->all())->toBe([['co_dono', true, null], ['co_dono', false, 'sem_documento']])
         ->and(data_get($achados, 'fiador.processos_onus'))->toEqual([$processo])
         ->and(collect(data_get($achados, 'fiador.gatilhos'))->pluck('texto')->implode(' '))->toContain('Outro dono PEDRO IRMAO')

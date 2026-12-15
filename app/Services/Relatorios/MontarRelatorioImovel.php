@@ -134,7 +134,7 @@ class MontarRelatorioImovel
                     $semResposta[] = $l['rotulo'].' ('.($p['nome'] ?: $p['documento']).')';
                 }
             }
-            $pessoa = $p + ['linhas' => $linhas, 'processos' => $processos];
+            $pessoa = $p + ['linhas' => $linhas, 'processos' => $processos, 'protestos' => $this->protestos($linhas, $resultados)];
             if (in_array($p['papel'] ?? '', ['vendedor', 'co_dono', 'conjuge'], true)) {
                 $pessoa['semaforo'] = $this->semaforoR1->avaliar(array_values($linhas));
                 if (($p['papel'] ?? '') === 'vendedor') {
@@ -258,6 +258,28 @@ class MontarRelatorioImovel
         return $linhas;
     }
 
+    /**
+     * Títulos protestados da pessoa, para a ficha da pessoa na Ficha: cartório, cidade, UF, data e valor (até 30).
+     *
+     * @return list<array{cartorio: ?string, cidade: ?string, uf: ?string, data: ?string, valor: ?float}>
+     */
+    public function protestos(array $linhas, array $resultados): array
+    {
+        $saida = [];
+        foreach ($linhas as $l) {
+            if (($l['grupo'] ?? null) !== 'protesto') {
+                continue;
+            }
+            foreach ($this->leitor->registros($resultados, (string) $l['chave']) as $r) {
+                $r = (array) $r;
+                $saida[] = ['cartorio' => $r['cartorio'] ?? null, 'cidade' => $r['cidade'] ?? null, 'uf' => $r['uf'] ?? null,
+                    'data' => $r['data_protesto'] ?? null, 'valor' => isset($r['valor_protestado']) ? (float) $r['valor_protestado'] : null];
+            }
+        }
+
+        return array_slice($saida, 0, 30);
+    }
+
     /** Processos achados, marcando os distribuídos ANTES da transmissão (dono anterior, §4.5). */
     public function processos(array $linhas, array $resultados, ?string $dataTransmissao): array
     {
@@ -327,6 +349,7 @@ class MontarRelatorioImovel
                 'situacao' => $l['situacao'], 'status_texto' => $l['status_texto']], (array) ($p['linhas'] ?? []))),
             'processos' => array_values(array_map(fn ($x) => ['tribunal' => $x['tribunal'], 'numero' => $x['numero'], 'classe' => $x['classe'],
                 'distribuicao' => $x['distribuicao']], (array) ($p['processos'] ?? []))),
+            'protestos' => array_values((array) ($p['protestos'] ?? [])),
         ];
         $deFora = fn (array $p, string $papel, ?string $vinculo, ?string $motivo) => [
             'documento' => $p['documento'] ?? null,
@@ -339,6 +362,7 @@ class MontarRelatorioImovel
             'motivo' => $motivo,
             'fontes' => [],
             'processos' => [],
+            'protestos' => [],
         ];
 
         return [

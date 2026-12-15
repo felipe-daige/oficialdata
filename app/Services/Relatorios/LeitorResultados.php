@@ -141,6 +141,22 @@ class LeitorResultados
         return [];
     }
 
+    /**
+     * O tema da ficha da pessoa na Ficha (processos, protestos, dívidas, certidões, sanções), pelo grupo da fonte.
+     * Identificação, crédito, imóveis e o resto ficam fora dos 5 temas: null.
+     */
+    public static function temaDe(string $grupo): ?string
+    {
+        return match (true) {
+            $grupo === 'processos' => 'processos',
+            $grupo === 'protesto' => 'protestos',
+            in_array($grupo, ['divida', 'fiscal'], true) => 'dividas',
+            in_array($grupo, ['trabalhista', 'judicial_federal'], true), str_starts_with($grupo, 'tj_') => 'certidoes',
+            $grupo === 'sancao' => 'sancoes',
+            default => null,
+        };
+    }
+
     public function grupoDe(string $chave): string
     {
         if (isset(self::GRUPOS[$chave])) {
