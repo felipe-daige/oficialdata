@@ -47,7 +47,14 @@
             history.pushState({ pedido: link.href, formulario: true }, '');
             sincronizar();
         });
-        ligarAtalho(detalhe, outro => selecionar(outro));
+        ligarAtalho(detalhe, outro => { selecionar(outro); focarTitulo(detalhe.querySelector('.a-doc-nome')); });
+    }
+
+    // Depois do atalho, quem usa teclado continua no documento novo, e não no começo da página.
+    function focarTitulo(el, opcoes) {
+        if (!el) return;
+        el.tabIndex = -1;
+        el.focus(opcoes);
     }
 
     // "Só quer ler? Matrícula": troca o resumo pelo do documento parecido, sem sair da tela.
@@ -77,7 +84,11 @@
             sincronizar();
         });
         // Na gaveta, o atalho troca o resumo no mesmo passo do histórico: o voltar continua fechando a gaveta.
-        ligarAtalho(passo, outro => { history.replaceState({ pedido: outro.href }, ''); sincronizar(); });
+        ligarAtalho(passo, outro => {
+            history.replaceState({ pedido: outro.href }, '');
+            sincronizar();
+            focarTitulo(titulo, { preventScroll: true });
+        });
         return passo;
     }
 
