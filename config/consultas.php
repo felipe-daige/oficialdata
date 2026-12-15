@@ -2057,7 +2057,9 @@ return [
                     'codigo_tribunal' => '8.05',
                     'config_consulta' => 'consultas.providers.tjba_pje',
                     'ficha_por_numero_obrigatoria' => true,
-                    'tamanho_busca' => 30,
+                    // 2.000 é o teto medido no TJDFT: a relação cabe numa chamada e num captcha só.
+                    // Com 30, passar da 1ª página dependia de a origem aceitar o ticket de novo.
+                    'tamanho_busca' => 2000,
                     'max_paginas' => 10,
                     'janela_recente' => false,
                 ], [

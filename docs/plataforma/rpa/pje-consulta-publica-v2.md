@@ -150,8 +150,8 @@ Com `proxy_isp: true` e o `ponto_egresso` do portal, `Egresso` usa
 `rpa.proxy_isp` na configuração do desafio, na busca e na ficha. O solver usa a mesma saída.
 Sem ISP disponível a consulta retorna `retry`. As duas opções ficam desligadas por padrão.
 
-`max_paginas` habilita a leitura das páginas do contrato 2.x. O TJBA pede 30 linhas por página
-e lê até 10 por pesquisa. O servidor recebe `page` base zero. As páginas do mesmo filtro usam
+`max_paginas` habilita a leitura das páginas do contrato 2.x. O TJBA pede 2.000 linhas por
+página, como o TJDFT, e lê até 10 por pesquisa se a origem servir menos que isso. O servidor recebe `page` base zero. As páginas do mesmo filtro usam
 o ticket da primeira. Se uma página posterior falhar ou a origem declarar corte, o resultado
 entrega o que leu e avisa que a relação é parcial. O custo acompanha o número de soluções obtidas.
 A reutilização do ticket foi exercitada em HTTP simulado. Ver o [contrato TJBA](../../provedores/tjba/sistemas.md).
