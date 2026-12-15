@@ -561,7 +561,7 @@ qualquer uma em venda. **Sete entregaram `200` faturado** (AC PA PE RJ RN RO TO)
 ES com `615` (API do provedor pausada), PR com `609`, PI com `609` na chamada de uma etapa. As três
 reprovadas não faturaram — `609` e `615` são gratuitos, o que torna barato sondar o que não serve.
 
-**PI, 15/12/2026.** O [caminho próprio no SIAT público](../../provedores/sefaz-pi/README.md) foi implementado e a rota por UF passa à base própria com gate fechado. A unificada seleciona o provider próprio do PI e recusa a execução comercial enquanto o gate estiver fechado.
+**PI, 15/12/2026.** A CND estadual do Piauí está em venda na faixa própria para CNPJ e CPF. O endpoint `POST /v1/consultas/cnd-estadual-pi` e a unificada com `uf=PI` usam o provider próprio do SIAT público. A abertura foi confirmada com uma vigente recuperada e uma negativa nova. [Contrato e medições](../../provedores/sefaz-pi/README.md)
 
 ### Duas regras da casa cederam, e só até onde foi autorizado
 

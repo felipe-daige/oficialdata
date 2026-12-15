@@ -24,3 +24,17 @@ O PDF da fase 1 é a fixture `tests/Fixtures/SefazPi/negativa.pdf`, certidão n�
 impresso inclui os CNPJs da casa e da SEFAZ. A tela de validação pede `documento` e
 `codigo` e foi conferida sem comprar captcha. O campo gratuito `possuiAprovada`
 havia retornado falso e não representa a aprovação observada no filtro.
+
+## 15/12/2026: emissão real pelo provider e abertura
+
+| Hora (SP) | Alvo | Resultado |
+|---|---|---|
+| 03:20 | CNPJ da casa | SUCESSO, 155 s: POST 409 "solicitação aprovada e não vencida". O robô entregou a vigente nº 2600010235024804, autenticação `629181CE-4E22-4306-BDC7-FF19F47DE3E1`, válida até 08/02/2027, com `reemissao_vigente=true`. |
+| 03:23 | CPF do dono | SUCESSO, 154 s: pedido novo 2600010035231184, negativa AUTOMÁTICA nº 2600010235231176, autenticação `C59666C1-CE69-42C4-8D59-8C24EF4AF2E5`, emitida em 15/12 às 03:23:53 e válida até 13/02/2027. |
+
+As duas operações rodaram em produção no release `dcf9c893207c86f3`, unit
+`oficialdata-sefaz-pi` (`rpa-cjf:3032`), com `RPA_SEFAZ_PI_BASE_URL` configurada no `.env`.
+Cada operação usou dois tokens de captcha, cerca de US$ 0,031.
+
+O livro `autonomo-livro.jsonl` reserva US$ 0,06 por pedido e não concilia o gasto real.
+Com o teto de US$ 3 por mês, o robô para em cerca de 50 pedidos.
