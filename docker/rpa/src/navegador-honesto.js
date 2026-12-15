@@ -29,7 +29,7 @@ const lerPortaDevTools = (perfil) => {
   }
 };
 
-const abrir = async (rotulo, argsExtras = []) => {
+const abrir = async (rotulo, argsExtras = [], { preservarAutomacao = false } = {}) => {
   // O sufixo aleatório é o que deixa dois Chromes do mesmo rótulo subirem no mesmo milissegundo
   // (o TRF3 abre um por tipo, em paralelo) — `Date.now()` + pid sozinhos colidiam no perfil.
   const perfil = `/tmp/${rotulo}-perfil-${Date.now()}-${process.pid}-${Math.random().toString(36).slice(2, 8)}`;
@@ -47,7 +47,7 @@ const abrir = async (rotulo, argsExtras = []) => {
     '--lang=pt-BR',
     // Sem esta, `navigator.webdriver` sai true com a porta de depuração aberta, e o Turnstile do MPF
     // fica em "Verificando..." para sempre (medido 2026-09-28). É a mesma flag do login humano.
-    '--disable-blink-features=AutomationControlled',
+    ...(preservarAutomacao ? [] : ['--disable-blink-features=AutomationControlled']),
     '--no-first-run',
     '--no-default-browser-check',
     '--disable-crash-reporter',
@@ -87,8 +87,8 @@ const abrir = async (rotulo, argsExtras = []) => {
  * Roda `tarefa(page, navegador)` num Chrome honesto novo e mata o Chrome no fim, com ou sem erro.
  * `argsExtras` entra na linha de comando (ex.: `--proxy-server` apontando para uma ponte local).
  */
-export const comChromeHonesto = async (rotulo, tarefa, argsExtras = []) => {
-  const { navegador, fechar } = await abrir(rotulo, argsExtras);
+export const comChromeHonesto = async (rotulo, tarefa, argsExtras = [], opcoes) => {
+  const { navegador, fechar } = await abrir(rotulo, argsExtras, opcoes);
   try {
     const page = (await navegador.pages())[0] ?? await navegador.newPage();
     page.setDefaultTimeout(45000);

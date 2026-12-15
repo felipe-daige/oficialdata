@@ -20,7 +20,7 @@ consultar o [ledger](smokes.md).
 
 | Item | Valor |
 |---|---|
-| Natureza técnica | Provider HTTP e emissão assíncrona no contrato histórico. No lote 1535, a recusa antecedeu o formulário. |
+| Natureza técnica | Executor HTTP com defesa de entrada. Chrome no nó CJF, porta 3031, quando URL própria configurada. |
 | Custo nosso por ato | **R$ 0** |
 | Preço ao cliente | `consultas.fontes.cnd_estadual` — **do produto, nunca do caminho** |
 | Ato real registrado | ✅ CND 0065617687, 31,13 s — ver [smokes](smokes.md) |

@@ -7,7 +7,7 @@ tags: [backlog]
 
 - [ ] PI: livro de captcha concilia gasto real (hoje só reserva US$ 0,06; teto efetivo ~50/mês).
 - [x] 15/12/2026. [CND estadual própria do PI](provedores/sefaz-pi/README.md) implementada e testada; gate fechado.
-- [ ] 15/12/2026. [CND estadual MT própria](provedores/sefaz-mt/README.md): entrada acessível em uma navegação Chrome, emissão automatizada pendente de homologação com a SEFAZ-MT.
+- [ ] 15/12/2026. [CND estadual MT própria](provedores/sefaz-mt/README.md): defesa HTTP e atendente Chrome implementados. Release e emissão de prova pendentes.
 - [ ] 15/12/2026. [CND estadual AM própria](provedores/sefaz-am/README.md): máscara e log de falhas corrigidos em código, com release e emissão de prova pendentes.
 - [x] 15/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): ordem única das logos em todas as fichas.
 - [x] 15/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): ONR primeiro na faixa de logos de toda ficha que consulta cartório.

@@ -40,22 +40,32 @@ O documento principal retornou HTTP 200. Nenhuma recusa, etapa visível de verif
 widget de CAPTCHA apareceu nos 7,6 s de observação. A etapa de emissão e a portabilidade
 da sessão ficaram sem prova. Detalhes no [ledger](smokes.md#sonda-de-navegação-em-15122026).
 
-O `SefazMtCndProvider` reconhece o intersticial histórico de CAPTCHA. Na entrada, o HTML
-que não corresponde a esse marcador segue para montagem do pedido. Em simulação integral
-com uma página de recusa em HTTP 200, o cliente do provider tentou GET e depois POST.
-Ambos foram interceptados localmente. A resposta final foi `retry`, com HTTP 200.
-Antes de qualquer emissão, a presença do formulário oficial precisa ser verificada
-separadamente do status HTTP.
+A reprodução offline com a página de recusa em HTTP 200 provocou GET e tentativa de
+POST. Ambos foram interceptados localmente. O provider HTTP agora exige o formulário
+emissor antes de montar os campos do pedido.
 
-- [x] Conferir a rota, a seleção do caminho próprio e o comportamento do provider em simulação.
-- [x] Abrir a entrada no Chrome sem preencher ou enviar o formulário.
-- [ ] Homologar um canal de automação autorizado pela SEFAZ-MT antes de implementar o atendente.
+## Atendente Chrome
 
-Se a SEFAZ disponibilizar esse canal, o molde é uma unit dedicada no atendente estadual,
-fila serial, reserva durável vinculada ao alvo e responsável, um envio por intenção e
-recuperação pelo protocolo já aberto. Uma recusa ou desafio que exija intervenção interrompe
-a operação. Validação local deve cobrir formulário ausente, bloqueio, duplicata e resposta
-ambígua antes de pedir autorização para um ato.
+O caminho próprio usa uma unit no nó CJF, porta 3031, e o padrão dos atendentes
+estaduais. O Chrome tem perfil descartável e preserva a identificação de automação.
+A presença do formulário é conferida antes de preencher e novamente antes do envio.
+Uma recusa do Sefaz Segura ou desafio ativo encerra o fluxo. A guarda de rede registra
+no disco a autorização consumida pelo único POST antes de liberá-lo.
+
+A reserva vincula UUID, documento e responsável. As duas rotas internas leem o
+resultado gravado em uma repetição da mesma intenção, sem reabrir o Chrome. O
+resultado e o PDF ficam em diretório privado. O robô captura os bytes originais do
+PDF no CDP. O Laravel confere o hash, o texto, o número e o documento antes de
+entregar. O journal registra código e etapa de falha, sem identificadores do alvo
+ou dados de sessão.
+
+Com `rpa.sefaz_mt.base_url` vazia, segue o executor HTTP. Com URL preenchida,
+o provider `sefaz_mt_cnd` chama o atendente e encerra em caso de falha nesse
+caminho. O gate comercial é o mesmo nos dois casos.
+
+- [x] Sonda de entrada e regressão do bloqueio HTTP.
+- [x] Atendente Chrome, reserva e conferência do PDF cobertos em simulação.
+- [ ] Release e emissão de prova, após OK do Felipe.
 
 ## Evidência histórica e lacunas
 
@@ -71,7 +81,7 @@ ambígua antes de pedir autorização para um ato.
 
 ## Log
 
-- 2026-12-15. Formulário acessível no Chrome em uma navegação, com emissão pendente de prova e HTTP de bloqueio reproduzido em simulação.
+- 2026-12-15. Defesa do executor HTTP e atendente Chrome com PDF original implementados e testados localmente. Prova real pendente.
 - 2026-10-31 — ✅ **MT entrega.** Certidão NEGATIVA nº 0065617687 emitida no nosso CNPJ em 31,13 s,
   a R$ 0, com o gate de captcha aberto por prova de trabalho nossa. O que destravou foi parar de
   fingir ser Chrome: o F5 recusava o UA falso, e o `curl` honesto do mesmo contêiner passava. O ato

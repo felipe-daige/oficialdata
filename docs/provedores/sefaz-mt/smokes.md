@@ -221,7 +221,15 @@ HTTP, CAPTCHA após enviar e emissão não foram medidos.
 
 Em simulação separada e sem rede, o provider HTTP recebeu a página sintética de
 recusa com HTTP 200. Fez GET e tentou POST, ambos interceptados, e terminou em
-`retry`. Uma correção defensiva é exigir o formulário esperado antes de montar
-um pedido. O resultado da navegação, por si só, deixa em aberto o contrato de
-emissão automatizada. O [README](README.md#diagnóstico-do-sefaz-segura-em-15122026)
-registra o desenho condicionado à homologação com a SEFAZ-MT.
+`retry`. O provider passou a exigir o formulário esperado antes do POST. A entrada em Chrome
+foi conferida em uma navegação. O [README](README.md#atendente-chrome) descreve o
+atendente implementado e a emissão de prova pendente.
+
+## Implementação local do atendente Chrome
+
+Validação offline em 15/12/2026. Os dois casos da defesa HTTP reproduziram uma tentativa
+indevida de POST antes da correção e passaram com a conferência do formulário.
+Passaram 65 testes Node e 149 testes Pest, incluindo o fluxo simulado da API ao
+download. O CDP simulado serviu PDF original, casca HTML, CAPTCHA e tentativa de
+segundo POST. A unit foi verificada com `systemd-analyze verify` na porta 3031.
+A nova versão permanece sem release e sem emissão real.
