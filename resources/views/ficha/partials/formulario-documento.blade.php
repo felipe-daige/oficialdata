@@ -79,13 +79,10 @@
                     </div>
                 </section>
             @elseif ($leituraPdf ?? false)
-                <section class="a-bloco" id="ficha-leitura" data-arquivo="{{ MarcaFicha::url('/documentos/leitura-matricula/arquivo') }}">
+                <section class="a-bloco" id="ficha-leitura">
                     <h2>A matrícula em PDF</h2>
                     <p>A matrícula ou a certidão de inteiro teor, como veio do cartório, com até 40 páginas. Depois de pagar, a explicação sai em 1 ou 2 minutos.</p>
-                    <label class="a-campo">O PDF da matrícula<input type="file" accept="application/pdf" data-lm-arquivo required></label>
-                    <p class="a-fina" data-lm-status aria-live="polite"></p>
-                    <input type="hidden" name="leitura[anexo]" value="">
-                    <input type="hidden" name="leitura[nome]" value="">
+                    @include('ficha.partials.campo-pdf', ['rotulo' => 'O PDF da matrícula', 'url' => MarcaFicha::url('/documentos/leitura-matricula/arquivo'), 'chave' => 'anexo', 'codigo' => 'leitura[anexo]', 'nome' => 'leitura[nome]'])
                 </section>
             @elseif ($iptu)
                 <section class="a-bloco">
@@ -123,8 +120,7 @@
                 </section>
             @elseif ($eprotocolo ?? false)
                 @php $ep = \App\Services\Consultas\Cartorio\EProtocolo::class; @endphp
-                <section class="a-bloco" id="ficha-eprotocolo" data-cascata="eprotocolo" data-cartorios="{{ MarcaFicha::url('/documentos/cartorios/') }}"
-                    data-titulo="{{ MarcaFicha::url('/documentos/protocolo-eletronico/titulo') }}">
+                <section class="a-bloco" id="ficha-eprotocolo" data-cascata="eprotocolo" data-cartorios="{{ MarcaFicha::url('/documentos/cartorios/') }}">
                     <h2>O cartório</h2>
                     <p>O título vai ao registro de imóveis da cidade do imóvel. A prenotação garante a ordem de chegada; o cartório analisa e calcula o registro depois, à parte.</p>
                     <div class="a-grade">
@@ -142,9 +138,8 @@
                         <label class="a-campo">Livro (se houver)<input name="eprotocolo[livro]" maxlength="20"></label>
                         <label class="a-campo">Folhas (se houver)<input name="eprotocolo[folhas]" maxlength="20"></label>
                     </div>
-                    <label class="a-campo">O título em PDF<input type="file" accept="application/pdf" data-ep-arquivo></label>
-                    <p class="a-dica" data-ep-status aria-live="polite">Assinado digitalmente pelas partes ou pelo tabelião, como o cartório pede.</p>
-                    <input type="hidden" name="eprotocolo[titulo]" value="">
+                    @include('ficha.partials.campo-pdf', ['rotulo' => 'O título em PDF', 'url' => MarcaFicha::url('/documentos/protocolo-eletronico/titulo'), 'chave' => 'titulo', 'codigo' => 'eprotocolo[titulo]', 'nome' => null,
+                        'dica' => 'Assinado digitalmente pelas partes ou pelo tabelião, como o cartório pede.'])
                 </section>
                 <section class="a-bloco">
                     <h2>As partes</h2>
