@@ -32,10 +32,20 @@ it('deriva as marcas das fontes de cada ficha', function () {
         ->and(OrgaosFicha::marcasDaFicha('inexistente'))->toBe([]);
 });
 
+it('põe o ONR primeiro em toda ficha que consulta cartório, inclusive no Posso alugar?', function () {
+    expect(OrgaosFicha::marcasDaFicha('posso-alugar')[0])->toBe('onr');
+    foreach (array_keys(PedidoFichaService::PRODUTOS) as $ficha) {
+        $marcas = OrgaosFicha::marcasDaFicha($ficha);
+        if (in_array('onr', $marcas, true)) {
+            expect($marcas[0])->toBe('onr', $ficha);
+        }
+    }
+});
+
 it('inclui as marcas de todas as fontes alternativas na ordem declarada', function () {
     config(['orgaos.por_fonte.credito_score_pf' => 'banco_central', 'orgaos.por_fonte.credito_score_pj' => 'cvm']);
 
-    expect(array_slice(OrgaosFicha::marcasDaFicha('posso-alugar'), 0, 2))->toBe(['banco_central', 'cvm']);
+    expect(array_slice(OrgaosFicha::marcasDaFicha('posso-alugar'), 1, 2))->toBe(['banco_central', 'cvm']);
 });
 
 it('usa a marca da fonte no admin e as iniciais quando ela não tem marca', function () {
