@@ -26,7 +26,7 @@ class TencentCaptcha
      *
      * @param  array{tipo?: string, host?: string, porta?: int, usuario?: string, senha?: string}|null  $proxy
      */
-    public function resolverVarios(string $appId, string $url, int $quantidade, ?array $proxy = null): array
+    public function resolverVarios(string $appId, string $url, int $quantidade, ?array $proxy = null, ?float $prazo = null): array
     {
         $solucoes = array_fill(0, max(1, $quantidade), null);
         $key = (string) config('services.twocaptcha.key');
@@ -44,16 +44,29 @@ class TencentCaptcha
                 $tarefa['proxytype'] = strtoupper((string) ($proxy['tipo'] ?? 'http'));
             }
             foreach (array_keys($solucoes) as $i) {
-                $r = Http::asForm()->timeout(30)->post('https://2captcha.com/in.php', $tarefa)->json();
+                $restante = $prazo === null ? 30 : $prazo - microtime(true);
+                if ($restante <= 0) {
+                    break;
+                }
+                $r = Http::asForm()->timeout(min(30, $restante))->post('https://2captcha.com/in.php', $tarefa)->json();
                 if (($r['status'] ?? null) === 1 && is_scalar($r['request'] ?? null)) {
                     $ids[$i] = (string) $r['request'];
                 }
             }
             $deadline = microtime(true) + (int) config('services.twocaptcha.espera_maxima_segundos', 180);
+            if ($prazo !== null) {
+                $deadline = min($deadline, $prazo);
+            }
+            $intervalo = max(1, (int) config('services.twocaptcha.intervalo_segundos', 5));
             while ($ids !== [] && microtime(true) < $deadline) {
-                sleep(max(1, (int) config('services.twocaptcha.intervalo_segundos', 5)));
+                $pausa = $prazo === null ? $intervalo : min($intervalo, max(0, $deadline - microtime(true)));
+                usleep((int) ($pausa * 1_000_000));
                 foreach ($ids as $i => $id) {
-                    $r = Http::timeout(30)->get('https://2captcha.com/res.php', [
+                    $restante = $prazo === null ? 30 : $deadline - microtime(true);
+                    if ($restante <= 0) {
+                        break 2;
+                    }
+                    $r = Http::timeout(min(30, $restante))->get('https://2captcha.com/res.php', [
                         'key' => $key, 'action' => 'get', 'id' => $id, 'json' => 1,
                     ])->json();
                     if (($r['status'] ?? null) === 1) {
