@@ -738,3 +738,37 @@ it('vigia aberto antes da mudança (base sem achados nem processos) segue nas ro
 
     expect($v['alertas'])->toBe([])->and($v['rodadas'])->toHaveCount(2)->and($v)->not->toHaveKey('aberta');
 });
+
+it('o custo estimado do vigia soma os achados no começo e na véspera e o processo em cada rodada, sem mudar o preço', function () {
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+    $preco = fn () => app(App\Services\Relatorios\PrecoRelatorioImovel::class)->precificar($dono, [['documento' => R2_CPF, 'tipo_pessoa' => 'PF']], 'MG', false, 60.0, 'vigia', 5);
+    $com = $preco();
+    config()->set('relatorios.imovel.pessoas_matricula_max', 0);
+    config()->set('relatorios.imovel.processos_onus_max', 0);
+    $sem = $preco();
+    $pacote = App\Services\Relatorios\CustoRelatorio::somar(array_merge(...array_values(app(ComposicaoImovel::class)->pessoa('vigia', 'PF', 'MG'))));
+
+    expect($pacote)->toBeGreaterThan(0.0)
+        ->and($com['custo_estimado'])->toBe(round($sem['custo_estimado'] + 3 * $pacote * 2 + 5 * 0.30 * 5, 2))
+        ->and($com['bruto'])->toBe($sem['bruto'])->and($com['bruto'])->toBe(49.0);
+});
+
+it('relatório final diz quem a matrícula mostrou e foi acompanhado, quem ficou de fora e a situação do processo da penhora', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaComAchados($dono, ['escritura_em' => '2027-01-29']);
+    vigiaProcessoResponde(vigiaRespostaOnus(['situacao' => 'arquivado', 'ultima_movimentacao' => ['data' => '2026-12-11', 'texto' => 'Arquivado Definitivamente']]));
+    vigiaLotesFila($dono, [vigiaRodadaDados([VIGIA_PROC_A])]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 13:01'));
+    $pedido = vigiaPassar($pedido);
+
+    $html = view('reports.relatorio.vigia', app(MontarRelatorioVigia::class)->dados($pedido))->render();
+
+    expect($html)->toContain('Pessoas da matrícula')->toContain('JOAO PRADO, cônjuge de MARIA DA SILVA')->toContain('no começo e na véspera')
+        ->toContain('ANA SEM CPF')->toContain('CPF ou CNPJ ilegível na matrícula')
+        ->toContain('Processos dos ônus')->toContain('0001234-56.2019.8.13.0024')->toContain('Arquivado Definitivamente')
+        ->not->toContain(VIGIA_CONJUGE)->not->toContain('—');
+});
