@@ -386,24 +386,69 @@ O solver custa o valor configurado em `consultas.providers.tjba_pje.custo_captch
 (R$ 0,04 por solução na configuração padrão). A relação reutiliza o ticket em até 10 páginas.
 A recusa de uma página posterior preserva as anteriores e marca a relação parcial.
 
-A busca por nome/OAB e a partição automática do formulário RichFaces permanecem no código
-histórico de `TjbaPjeProvider`. As fontes 2.x expõem CNJ e CPF/CNPJ. Para OAB,
+O código histórico de `TjbaPjeProvider` mantém a busca por nome/OAB e a sua partição
+de faixas no formulário RichFaces. As fontes 2.x expõem CNJ e CPF/CNPJ. Para OAB,
 a Certidão de Militância continua sendo a integração dedicada.
 
-### Smoke pendente
+### Medido na origem real (15/12/2026)
 
-Executar no ambiente com a versão integrada, após autorização do Felipe. Cada comando
-pede uma página de relação, sem abrir fichas, com orçamento de um captcha.
+| Ponto | 1º grau | 2º grau |
+|---|---|---|
+| Captcha aceito | sim, ticket resolvido sem proxy | sim, ticket resolvido **sem** proxy |
+| Busca por documento | `200`, até 3,5 s | `200`, 1,3 s pelo ISP |
+| Entregar o ISP ao solver | não se aplica | falhou 2 de 2: conexão caiu na busca; captcha não resolvido |
+
+- **50 por pesquisa, e a origem avisa:** `messages[]` traz "somente os 50 primeiros serão exibidos".
+  `size` aceita até 100 e não contorna o corte. `corte_relacao` segue como segunda garantia.
+- 🔴 **Os 50 são os mais antigos.** Para a Coelba vieram autuações de 1980 a 1992 e nenhuma recente.
+- **O ticket vale para o mesmo filtro:** quatro chamadas seguidas (páginas 1 e 2, dois `size`)
+  passaram. As seis seguintes, com faixa de data, deram `400` de captcha. Contar **um captcha por
+  faixa**. Limite de usos ou de tempo do ticket não foi isolado.
+- **Sem medir:** `dataAutuacaoInicio`/`dataAutuacaoFim` com captcha próprio, busca por CNJ e ficha.
+
+Provas em [smokes](smokes.md). Ver o [contrato compartilhado 2.x](../../plataforma/rpa/pje-consulta-publica-v2.md).
+
+### Partição por data de autuação na API 2.x
+
+Os dois portais do TJBA ativam `particionar_por_autuacao`. A pesquisa documental começa com
+o filtro original. Ao detectar corte explícito ou 50 linhas, divide por datas inclusivas, sem
+sobreposição. Faixa de 20 anos ou mais separa primeiro os 5 anos mais recentes; abaixo disso,
+divide ao meio. A metade de 1900 a 2026 gastava os primeiros captchas em décadas vazias. Para uma busca sem datas, a divisão cobre de 01/01/1900 à data
+corrente em São Paulo, seguindo o limite inicial do RichFaces. Vigilância e “Completar”
+partem das suas próprias datas. Acervo abaixo do corte, com a paginação completa, custa um
+captcha. Uma relação de exatamente 50 sem aviso também dispara a partição.
+
+Os captchas são solicitados em lotes do mesmo nível, com faixas mais recentes primeiro.
+Cada faixa recebe um ticket, reutilizado somente nas páginas daquela faixa. O solver sai
+sem proxy. No 2º grau os GETs da API continuam pelo ISP BR. Se uma faixa com contagem exata
+ficar incompleta na paginação, a metade antiga pode ser dispensada quando a recente e as
+linhas já lidas fecharem o total exato. O corte em 50 fornece apenas um piso.
+
+A busca respeita `max_buscas_particao`, `max_buscas` do chamador, `buscas_paralelas` e
+`tempo_max_s`. A resposta deduplica CNJs, mantém as linhas recuperadas e descreve as faixas
+em `periodos_pendentes` e a contagem inicial em `relacao_raiz`. O botão “Completar” retoma
+as faixas pendentes dentro do novo orçamento. Um único dia cortado fica registrado
+como pendência indivisível.
+
+Em simulação com 90% das autuações de 2012 em diante, forma suposta e ainda não medida, 60
+processos custaram 3 captchas (R$ 0,12) e 200 custaram 13 (R$ 0,52). Para 1.000 processos, o
+teto de 40 captchas (R$ 1,60) entregou 818 CNJs e deixou 7 faixas pendentes. Com 300 processos e
+teto de 10, o último ano veio inteiro.
+
+### Smoke por data após autorização
+
+Executar após publicar a versão com `--max-captchas`. A Coelba é o controle de corte medido
+no 1º grau. Com três captchas, o custo estimado é até R$ 0,12 e a sonda pode ler a raiz, os
+últimos 5 anos e o restante. A saída inclui faixas pesquisadas e pendentes, número de processos e
+custo. `--json` inclui os registros.
 
 ~~~bash
-docker exec oficialdata-app-1 php artisan tjba:processos --sistema=pje --grau=1 --cnpj=63112970000107 --uma-pagina --permitir-paga
-docker exec oficialdata-app-1 php artisan tjba:processos --sistema=pje --grau=2 --cnpj=63112970000107 --uma-pagina --permitir-paga
+docker exec oficialdata-app-1 php artisan tjba:processos --sistema=pje --grau=1 --cnpj=15139629000194 --max-captchas=3 --permitir-paga
 ~~~
 
-A prova em HTTP simulado cobre custo, paginação, filtros de data e ficha. A origem real
-ainda precisa confirmar o aceite do captcha, o contrato do CNJ e da ficha, os filtros de
-data e a reutilização do ticket entre páginas. O smoke de uma página mede só o primeiro aceite.
-Ver o [contrato compartilhado 2.x](../../plataforma/rpa/pje-consulta-publica-v2.md).
+A partição foi exercitada com HTTP simulado. Ainda falta provar os filtros de autuação
+com ticket próprio, os limites das faixas na API real e os ganhos em acervo e custo.
+A busca por CNJ e a ficha continuam aguardando prova na origem.
 
 ## PJe RichFaces — histórico desde 2026-10-04
 

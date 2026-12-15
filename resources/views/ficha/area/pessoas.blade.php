@@ -1,11 +1,15 @@
 @extends('ficha.layout', ['area' => 'pessoas'])
 @php
+    use App\Support\Ficha\DocumentosFicha;
     use App\Support\Ficha\FichaDaPessoa;
     use App\Support\Ficha\MarcaFicha;
     // Pessoas (canvas aprovado em 14/12/2026): toda pessoa ou empresa que entrou num pedido da conta. Busca pelo nome ou
     // pelo documento inteiro, filtro por papel, e uma linha por pessoa com o selo do que foi consultado.
     $tons = ['erro' => 'a-tom-vermelho', 'alerta' => 'a-tom-amarelo', 'ok' => 'a-tom-verde', 'vai' => 'a-tom-info', 'neutro' => 'a-tom-neutro'];
     $url = fn (?string $papel) => MarcaFicha::url('/app/pessoas').(($q = http_build_query(array_filter(['papel' => $papel, 'q' => $busca]))) !== '' ? '?'.$q : '');
+    // "Já tenho a matrícula" (Felipe, 15/12/2026): fica aqui porque os donos e o cônjuge que a leitura mostra entram nesta
+    // lista. Fora do menu de propósito: lá, o único botão é Nova ficha.
+    $jaTenho = DocumentosFicha::vende(DocumentosFicha::buscar('leitura-matricula')) ? MarcaFicha::url('/app/certidoes/leitura-matricula/pedir') : null;
 @endphp
 
 @section('conteudo')
@@ -18,6 +22,7 @@
                 @if ($filtro)<input type="hidden" name="papel" value="{{ $filtro }}">@endif
                 <label class="a-busca"><span class="a-sr">Buscar pessoa</span>@include('ficha.partials.icone', ['nome' => 'lupa'])<input type="search" name="q" value="{{ $busca }}" placeholder="Nome, CPF ou CNPJ" autocomplete="off" maxlength="120"></label>
             </form>
+            @if ($jaTenho)<a class="a-btn a-btn--leve" href="{{ $jaTenho }}">@include('ficha.partials.icone', ['nome' => 'lupa-lista'])Já tenho a matrícula</a>@endif
         @endif
     </header>
 
@@ -26,7 +31,10 @@
             <span class="pp-vazio__icone" aria-hidden="true">@include('ficha.partials.icone', ['nome' => 'pessoas'])</span>
             <h2>Ninguém por aqui ainda</h2>
             <p>Toda pessoa ou empresa que entrar num pedido aparece aqui, com o que foi consultado e quando. Quem a leitura achar na matrícula, como outro dono ou o cônjuge, também.</p>
-            <a class="a-btn" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir') }}">@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
+            <div class="pp-vazio__acoes">
+                <a class="a-btn" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir') }}">@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
+                @if ($jaTenho)<a class="a-btn a-btn--leve" href="{{ $jaTenho }}">@include('ficha.partials.icone', ['nome' => 'lupa-lista'])Já tenho a matrícula</a>@endif
+            </div>
         </section>
     @else
         <nav class="a-abas pp-filtros" aria-label="Filtrar por papel">

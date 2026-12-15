@@ -17,7 +17,7 @@
     $bens = $catalogo->get(EscolhaFicha::BENS);
     // "R$ 129 + cartório" vira o número grande e o que vem depois dele.
     $preco = fn (?string $p) => preg_match('/^(R\$\s?[\d.,]+)\s*(.*)$/u', (string) $p, $m) ? [$m[1], $m[2]] : [(string) $p, ''];
-    $avulsas = array_filter(['matricula', 'inteiro-teor', 'certidao-onus', 'pesquisa-previa', 'pesquisa-nacional', 'certidao-iptu'], fn (string $s) => (DocumentosFicha::buscar($s)['disponivel'] ?? false));
+    $avulsas = array_filter(['matricula', 'leitura-matricula', 'inteiro-teor', 'certidao-onus', 'pesquisa-previa', 'pesquisa-nacional', 'certidao-iptu'], fn (string $s) => (DocumentosFicha::buscar($s)['disponivel'] ?? false));
     // Consultas avulsas de pessoa (11/12/2026): só as que têm preço nas opções da API.
     $daPessoa = array_values(array_filter(DocumentosFichaPagina::GRUPOS['Consultas da pessoa'], fn (string $s) => DocumentosFicha::vende(DocumentosFicha::buscar($s))));
 @endphp

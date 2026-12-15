@@ -2061,6 +2061,10 @@ return [
                     // Com 30, passar da 1ª página dependia de a origem aceitar o ticket de novo.
                     'tamanho_busca' => 2000,
                     'max_paginas' => 10,
+                    // O portal entrega 50 por pesquisa: medido em 07/11/2026 (Bradesco, dois graus) e
+                    // na 2.x em 15/12/2026 (Coelba, 1º grau).
+                    'corte_relacao' => 50,
+                    'particionar_por_autuacao' => true,
                     'janela_recente' => false,
                 ], [
                     'primeiro-grau' => [

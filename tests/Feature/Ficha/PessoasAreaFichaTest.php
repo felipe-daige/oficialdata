@@ -65,6 +65,35 @@ it('o menu tem Pessoas logo abaixo de Meus relatórios, também no celular', fun
         ->and(substr_count(substr($nav, $relatorios, $pessoas - $relatorios), 'href='))->toBe(1);
 });
 
+it('"Já tenho a matrícula" aparece em Pessoas, vazia ou com gente, e nas avulsas de Meus relatórios, nunca no menu', function () {
+    $ja = 'href="'.$this->h.'/app/certidoes/leitura-matricula/pedir"';
+    $abrir = fn (string $caminho) => $this->actingAs($this->conta)->get($this->h.$caminho)->assertOk()->getContent();
+    $parte = function (string $regex, string $html): string {
+        expect(preg_match($regex, $html, $m))->toBe(1);
+
+        return $m[0];
+    };
+
+    // Vazia: segundo botão, ao lado de Nova ficha. Só ali, sem repetir no topo nem no menu.
+    $vazia = $abrir('/app/pessoas');
+    expect($parte('#<section class="pp-vazio">.*?</section>#s', $vazia))->toContain('Nova ficha')->toContain($ja)
+        ->and(substr_count($vazia, $ja))->toBe(1);
+
+    // Meus relatórios sem pedido: nas certidões avulsas, logo depois da matrícula, e abre na gaveta como as outras.
+    $avulsas = $parte('#aria-labelledby="a-avulsas-titulo">.*?</section>#s', $abrir('/app/relatorios'));
+    preg_match_all('#/app/certidoes/([a-z-]+)/pedir" data-relatorio#', $avulsas, $slugs);
+    expect(array_slice($slugs[1], 0, 2))->toBe(['matricula', 'leitura-matricula']);
+    expect($abrir('/app/certidoes/leitura-matricula/pedir?painel=1'))->toContain('js/ficha-leitura-pdf.js')->toContain('id="ficha-leitura"');
+
+    // Com gente na lista: no topo, junto da busca, e continua quando a busca não acha ninguém.
+    paPedido($this->conta, paResultado());
+    foreach (['/app/pessoas', '/app/pessoas?q=ninguem'] as $caminho) {
+        $lista = $abrir($caminho);
+        expect($parte('#<header class="a-cab a-cab--linha pp-cab">.*?</header>#s', $lista))->toContain($ja)
+            ->and(substr_count($lista, $ja))->toBe(1);
+    }
+});
+
 it('lista: nome, documento mascarado, papel, marca do achado, selo e o vazio', function () {
     $this->actingAs($this->conta)->get($this->h.'/app/pessoas')->assertOk()->assertSee('Ninguém por aqui ainda');
 
