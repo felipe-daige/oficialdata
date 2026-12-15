@@ -527,6 +527,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 15/12/2026: **novidades no início**: "Outros donos e cônjuge, conferidos", "Vendedor e cônjuge" no exemplo e o link "Já tem o PDF da matrícula? Envie e receba explicada". "Sua marca no PDF" deixou de dizer "Em breve" (no ar desde o #436) e diz "no plano". O campo de PDF virou a peça única `x-campo-arquivo`, a mesma das telas da OficialData.
+
 - [x] 15/12/2026: consulta avulsa de pessoa em **laudo**, no desenho do "Posso comprar?" e do relatório da Claro (Felipe), com a marca da imobiliária de quem tem plano: logo no topo, "Conferido pela Ficha" à direita, sem número do pedido no cabeçalho (fica no rodapé), "Preparado para você por" no fim com o celular abrindo o WhatsApp. O original do órgão vai atrás, sem marca. Com a marca, nos dois laudos, sai o "Dúvidas: contato@fichadoimovel": a dúvida é da imobiliária. "Conferido pela" alinhado (`_conferido-pela`), também no laudo do imóvel. O arquivo baixado se chama "Processos - Maria da Silva.pdf".
 
 - [x] 15/12/2026: **animação do arquivo** (`<x-arquivo-andamento>`, peça única do design system): no campo de PDF a folha enche com a porcentagem real do envio e, quando tudo subiu, passa a "Conferindo o PDF..."; em "Lendo o PDF" e "Estamos lendo a matrícula", uma faixa passa pela folha. A tela da leitura pergunta de 20 em 20 segundos sem recarregar, e só recarrega quando a explicação chega (`tests/Frontend/ficha-lendo.test.mjs`). Pedido ao cartório segue sem animação, porque leva horas.

@@ -995,6 +995,7 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
     .fi-traduz__lado h2 { order: 0; }
     .fi-traduz__par { order: 1; }
     .fi-traduz__lado .fi-etiquetas { order: 2; flex-direction: row; }
+    .fi-traduz__lado .fi-traduz__ja { order: 3; }
     .fi-final__grade { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; }
     .fi-final__texto { padding-block: 2.5rem 1.5rem; }
     .fi-final__palco { height: 300px; }
@@ -1111,3 +1112,9 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
 .fi-orgaos-faixa>span:first-child{flex-basis:100%;font-size:14px;font-weight:700;opacity:.8}
 .fi-orgaos-faixa .fi-orgaos--p{--o:32px;max-width:100%}
 [data-theme="dark"] .fi-orgaos-faixa{border-top-color:rgba(211,233,219,.18)}
+
+/* "Já tem o PDF da matrícula?" no início (15/12/2026): link com a seta, que anda no hover como a dos botões. */
+.fi-traduz__ja { display: inline-flex; align-items: center; gap: .4rem; color: inherit; }
+.fi-traduz__ja .fi-icone { transition: transform .15s ease; }
+.fi-traduz__ja:hover .fi-icone { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .fi-traduz__ja .fi-icone { transition: none; } }

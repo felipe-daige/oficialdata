@@ -98,8 +98,9 @@
             var cartorio = form.querySelector('[name=cartorio]');
             var tipo = form.querySelector('[name=tipo_documento]');
             var tabeliao = form.querySelector('[data-ep-tabeliao]');
-            var titulo = form.querySelector('[data-ep-titulo]');
-            var tituloEstado = form.querySelector('[data-ep-titulo-estado]');
+            // O título sobe na hora pelo campo de arquivo (js/campo-arquivo.js); a cotação leva só o token.
+            window.CampoArquivo.montar(form.querySelector('[data-ep-titulo]'), { rotulo: 'Título em PDF', url: raiz.dataset.urlTitulo,
+                chave: 'token', aoMudar: function (token) { tituloToken = token || null; } });
 
             uf.addEventListener('change', function () {
                 cidade.disabled = true;
@@ -134,19 +135,6 @@
                 });
             });
 
-            titulo.addEventListener('change', function () {
-                tituloToken = null;
-                if (!titulo.files || !titulo.files[0]) { tituloEstado.textContent = ''; return; }
-                var corpo = new FormData();
-                corpo.append('arquivo', titulo.files[0]);
-                tituloEstado.textContent = 'Enviando...';
-                fetch(raiz.dataset.urlTitulo, { method: 'POST', body: corpo,
-                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf } })
-                    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) throw erroDe(r, d); return d; }); })
-                    .then(function (d) { tituloToken = d.token; tituloEstado.textContent = 'Enviado: ' + d.nome; })
-                    .catch(function (e) { titulo.value = ''; tituloEstado.textContent = e.message; });
-            });
-
             form.addEventListener('submit', function (ev) {
                 ev.preventDefault();
                 var dados = {
@@ -163,6 +151,7 @@
                     aviso.textContent = 'Preencha o cartório, o tipo e a data do título.';
                     return;
                 }
+                if (!window.CampoArquivo.pronto(form)) return;
                 if (!tituloToken) { aviso.textContent = 'Envie o título em PDF.'; return; }
                 aviso.textContent = '';
                 var botao = form.querySelector('button[type=submit]');

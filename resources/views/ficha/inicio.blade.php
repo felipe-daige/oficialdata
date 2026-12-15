@@ -200,9 +200,11 @@
                 <h2 id="titulo-diferenca">Imóvel e pessoas no mesmo pedido.</h2>
                 <ul class="fi-etiquetas fi-etiquetas--coluna">
                     <li>@include('ficha.partials.icone', ['nome' => 'mapa']){{ $estadosMatricula }} estados</li>
-                    <li>@include('ficha.partials.icone', ['nome' => 'escudo'])Quem assina, conferido</li>
-                    <li>@include('ficha.partials.icone', ['nome' => 'documento'])Sua marca no PDF <span class="fi-selo fi-selo--neutro">Em breve</span></li>
+                    {{-- Novidades de 15/12/2026: as pessoas da matrícula entram no pedido, e quem já tem o PDF manda para ler. --}}
+                    <li>@include('ficha.partials.icone', ['nome' => 'escudo'])Outros donos e cônjuge, conferidos</li>
+                    <li>@include('ficha.partials.icone', ['nome' => 'documento'])Sua marca no PDF, no plano</li>
                 </ul>
+                <a class="fi-link fi-traduz__ja" href="{{ MarcaFicha::url('/documentos/leitura-matricula') }}">Já tem o PDF da matrícula? Envie e receba explicada @include('ficha.partials.icone', ['nome' => 'seta'])</a>
             </div>
             <div class="fi-traduz__par">
                 <figure class="fi-traduz__matricula">
@@ -217,7 +219,7 @@
                 <div class="fi-traduz__ficha">
                     <p class="fi-traduz__rotulo"><span>ficha</span>Na ficha</p>
                     <ul>
-                        @foreach ([['Dono atual', 'Confere'], ['Hipoteca de 2015', 'Cancelada'], ['Ônus hoje', 'Nenhum'], ['Vendedor', 'Nada consta']] as [$itemFicha, $achadoFicha])
+                        @foreach ([['Dono atual', 'Confere'], ['Hipoteca de 2015', 'Cancelada'], ['Ônus hoje', 'Nenhum'], ['Vendedor e cônjuge', 'Nada consta']] as [$itemFicha, $achadoFicha])
                             <li class="fi-tom--verde">@include('ficha.partials.icone', ['nome' => 'certo-circulo', 'traco' => '2'])<strong>{{ $itemFicha }}</strong><em>{{ $achadoFicha }}</em></li>
                         @endforeach
                     </ul>
@@ -318,7 +320,7 @@
                     <summary><span class="fi-duvidas__icone">@include('ficha.partials.icone', ['nome' => 'enviar'])</span><span>Posso mandar para o meu cliente?</span>@include('ficha.partials.icone', ['nome' => 'mais'])</summary>
                     <div class="fi-duvidas__resposta">
                         <p>Sim. O PDF sai pronto para encaminhar.</p>
-                        <p class="fi-duvidas__apoio">@include('ficha.partials.icone', ['nome' => 'documento'])Sua marca no PDF <span class="fi-selo fi-selo--neutro">Em breve</span></p>
+                        <p class="fi-duvidas__apoio">@include('ficha.partials.icone', ['nome' => 'documento'])Sua marca no PDF, no plano</p>
                     </div>
                 </details>
             </div>

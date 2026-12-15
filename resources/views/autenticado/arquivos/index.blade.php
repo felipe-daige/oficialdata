@@ -119,7 +119,9 @@
             <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200">
                 <span class="text-base font-semibold text-gray-900">Enviar arquivos</span>
             </div>
-            <form action="{{ route('app.arquivos.store') }}" method="POST" enctype="multipart/form-data" class="p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            {{-- Enquanto o navegador envia, a janela de espera mostra a folha subindo (resources/js/downloads.js). --}}
+            <form action="{{ route('app.arquivos.store') }}" method="POST" enctype="multipart/form-data" class="p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center gap-3"
+                  data-envio-arquivos onsubmit="window.Downloads && window.Downloads.begin(event.submitter, { modo: 'enviar', titulo: 'Enviando os arquivos…', texto: 'Não feche esta página. Arquivo grande leva mais tempo.' })">
                 @csrf
                 <label class="flex-1 flex items-center gap-3 rounded border border-dashed border-gray-300 px-3 py-2 cursor-pointer hover:border-gray-400 hover:bg-gray-50 transition-colors min-w-0">
                     <svg class="w-5 h-5 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

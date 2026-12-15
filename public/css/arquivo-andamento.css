@@ -5,7 +5,7 @@
 .arquivo-andamento > svg { width: 100%; height: 100%; }
 .arquivo-andamento .aa-enviar { overflow: hidden; }
 .arquivo-andamento .aa-enviar, .arquivo-andamento .aa-ler { transition: opacity .25s ease; }
-.arquivo-andamento[data-modo="ler"] .aa-enviar, .arquivo-andamento[data-modo="enviar"] .aa-ler { opacity: 0; }
+.arquivo-andamento:not([data-modo="enviar"]) .aa-enviar, .arquivo-andamento:not([data-modo="ler"]) .aa-ler, .arquivo-andamento:not([data-modo="baixar"]) .aa-baixar { opacity: 0; }
 
 .arquivo-andamento .aa-cheio { fill: var(--aa-cor, currentColor); fill-opacity: .3; transform: translateY(calc((1 - var(--aa-progresso, 0)) * 36px)); transition: transform .3s ease-out; }
 .arquivo-andamento .aa-seta { animation: aa-seta 1.2s ease-in-out infinite; }
@@ -20,7 +20,12 @@
 .arquivo-andamento .aa-faixa { stroke: var(--aa-cor, currentColor); stroke-width: 4; animation: aa-faixa 2.4s linear infinite; }
 @keyframes aa-linha { 0% { opacity: .25; } 8%, 35% { opacity: 1; } 60%, 100% { opacity: .25; } }
 @keyframes aa-faixa { 0% { transform: translateY(0); opacity: 0; } 6% { opacity: 1; } 62% { opacity: 1; } 70%, 100% { transform: translateY(38px); opacity: 0; } }
-.arquivo-andamento[data-modo="enviar"] .aa-ler *, .arquivo-andamento[data-modo="ler"] .aa-enviar * { animation-play-state: paused; }
+.arquivo-andamento:not([data-modo="ler"]) .aa-ler *, .arquivo-andamento:not([data-modo="enviar"]) .aa-enviar *, .arquivo-andamento:not([data-modo="baixar"]) .aa-baixar * { animation-play-state: paused; }
+
+/* Baixar: a seta desce até a bandeja e as linhas somem de cima para baixo, como a folha esvaziando. */
+.arquivo-andamento .aa-baixar .aa-seta-baixo { animation: aa-baixar 1.4s ease-in infinite; }
+.arquivo-andamento .aa-bandeja { stroke: var(--aa-cor, currentColor); stroke-width: 4; }
+@keyframes aa-baixar { 0% { transform: translateY(-8px); opacity: 0; } 25% { opacity: 1; } 70% { transform: translateY(6px); opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
 
 /* Quem pede menos movimento vê a folha parada: a seta no envio, as linhas acesas na leitura. */
 @media (prefers-reduced-motion: reduce) {
@@ -28,3 +33,40 @@
     .arquivo-andamento .aa-linha { opacity: 1; }
     .arquivo-andamento .aa-faixa { opacity: 0; }
 }
+
+/* Campo de arquivo (x-campo-arquivo, js/campo-arquivo.js): a área inteira é o botão. O input cobre tudo, transparente:
+   clique, teclado e soltar o arquivo são os do navegador. As cores são as da Ficha (.a) ou as da OficialData (--ui-*). */
+.campo-arquivo { --ca-tinta: var(--tinta, var(--ui-text, #111827)); --ca-titulo: var(--titulo, var(--ui-text, #111827)); --ca-suave: var(--suave, var(--ui-text-soft, #4b5563));
+    --ca-fundo: var(--folha, var(--ui-surface, #fff)); --ca-faixa: var(--faixa, var(--ui-surface-muted, #f3f4f6)); --ca-ok: var(--verde, #047857);
+    --ca-ok-f: var(--verde-f, #d1fae5); --ca-erro: var(--vermelho, #b91c1c); --ca-foco: var(--foco, var(--ui-action, #2563eb));
+    display: grid; gap: 6px; margin-top: 16px; }
+:root[data-theme="dark"] .campo-arquivo { --ca-ok: var(--verde, #34d399); --ca-ok-f: var(--verde-f, #064e3b); --ca-erro: var(--vermelho, #f87171); }
+.campo-arquivo .arquivo-andamento { --aa-cor: var(--ca-ok); color: var(--ca-titulo); }
+.campo-arquivo__rotulo { margin: 0; color: var(--ca-tinta); font-size: 15px; font-weight: 600; }
+/* `.campo-arquivo .x`: os formulários da OficialData estilizam `label` (empilham) com mais força que uma classe só. */
+.campo-arquivo .campo-arquivo__area { position: relative; display: flex; flex-direction: row; align-items: center; margin: 0; gap: 14px; min-height: 92px; padding: 16px 18px; border: 2px dashed var(--ca-suave); border-radius: 14px; background: var(--ca-fundo); color: var(--ca-tinta); transition: border-color .15s ease, background-color .15s ease; }
+.campo-arquivo__area input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.campo-arquivo__area:hover, .campo-arquivo[data-arrastando] .campo-arquivo__area { border-color: var(--ca-ok); background: var(--ca-faixa); }
+.campo-arquivo__area:has(input:focus-visible) { outline: 3px solid var(--ca-foco); outline-offset: 2px; }
+.campo-arquivo__icone { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--ca-faixa); color: var(--ca-titulo); }
+.campo-arquivo__area:hover .campo-arquivo__icone, .campo-arquivo[data-arrastando] .campo-arquivo__icone { background: var(--ca-fundo); }
+.campo-arquivo__icone > span { display: none; }
+.campo-arquivo__icone svg.fi-icone, .campo-arquivo__icone > span > svg { display: block; width: 24px; height: 24px; }
+.campo-arquivo:is([data-estado="vazio"], [data-estado="erro"]) [data-quando="vazio"], .campo-arquivo[data-estado="enviando"] [data-quando="enviando"], .campo-arquivo[data-estado="pronto"] [data-quando="pronto"] { display: block; }
+.campo-arquivo .campo-arquivo__texto { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.campo-arquivo__texto strong { color: var(--ca-titulo); font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+.campo-arquivo__texto > span { color: var(--ca-suave); font-size: 15px; }
+.campo-arquivo__texto > span::first-letter { text-transform: uppercase; }
+.campo-arquivo__trocar { display: none; flex: none; color: var(--ca-titulo); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.campo-arquivo:is([data-estado="enviando"], [data-estado="pronto"]) .campo-arquivo__area { border-style: solid; }
+.campo-arquivo[data-estado="pronto"] .campo-arquivo__area { border-color: var(--ca-ok); }
+.campo-arquivo[data-estado="pronto"] .campo-arquivo__icone { background: var(--ca-ok-f); color: var(--ca-ok); }
+.campo-arquivo[data-estado="pronto"] .campo-arquivo__trocar { display: block; }
+.campo-arquivo[data-estado="erro"] .campo-arquivo__area { border-color: var(--ca-erro); }
+.campo-arquivo__aviso { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.campo-arquivo[data-estado="erro"] .campo-arquivo__aviso { position: static; width: auto; height: auto; clip-path: none; white-space: normal; color: var(--ca-erro); font-size: 15px; font-weight: 600; }
+/* Enquanto sobe, uma barra no pé da área mostra o quanto; conferindo, fica cheia. */
+.campo-arquivo__area::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; border-radius: 0 0 12px 12px; background: var(--ca-ok); transform: scaleX(var(--aa-progresso, 0)); transform-origin: left; opacity: 0; transition: transform .3s ease-out, opacity .2s ease; }
+.campo-arquivo[data-estado="enviando"] .campo-arquivo__area { overflow: hidden; }
+.campo-arquivo[data-estado="enviando"] .campo-arquivo__area::after { opacity: 1; }
+@media (hover: none) { .campo-arquivo__soltar { display: none; } }

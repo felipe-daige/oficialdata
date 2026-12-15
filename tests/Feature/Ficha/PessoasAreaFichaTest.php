@@ -84,7 +84,7 @@ it('"Já tenho a matrícula" fica no topo de Pessoas e de Meus relatórios, nunc
     $naGaveta = '#'.preg_quote($ja, '#').' data-relatorio>.*?<strong>Já tenho a matrícula</strong>#s';
     expect($topo())->toMatch($naGaveta)
         ->and(substr_count($abrir('/app/relatorios'), $ja))->toBe(1)
-        ->and($abrir('/app/certidoes/leitura-matricula/pedir?painel=1'))->toContain('js/ficha-campo-pdf.js')->toContain('id="ficha-leitura"');
+        ->and($abrir('/app/certidoes/leitura-matricula/pedir?painel=1'))->toContain('js/campo-arquivo.js')->toContain('id="ficha-leitura"');
 
     // Com gente na lista: no topo, junto da busca, e continua quando a busca não acha ninguém.
     paPedido($this->conta, paResultado());
