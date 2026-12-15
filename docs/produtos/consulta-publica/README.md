@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-13
+atualizado: 2026-12-15
 owner: OficialData
 tags: [produtos, consulta-publica, landing, seo, aquisicao]
 ---
@@ -257,6 +257,8 @@ duas frentes, nenhuma delas nesta view:
 
 - **2026-12-11** — Pedido LGPD oculta na hora, só nas páginas públicas, e vale para as filiais (raiz do CNPJ); admin desfaz e oculta em lote os pedidos por e-mail.
 
+- **2026-12-15** — O 503 do freio de robôs sai do log como `NOTICE`; investigação dos ~7 mil por dia na §9.
+
 - **2026-11-20** — Matrícula no mesmo campo: "matrícula 12345", "mat. 12.345" ou CNM de 16 dígitos vira prévia `/consultar` (visualização e inteiro teor, preço a partir de, aviso de depósito) e, depois do cadastro/login, `/app/consultas?matricula=` abre o modal "Consultar matrícula" com o número. Ver seção 11.
 
 - **2026-11-20** — Consulta pretendida: CPF digitado na home vai por POST para `/consultar` (prévia de fontes e preços, CPF mascarado, nada na URL, nenhuma origem chamada) e o documento fica na sessão até o cadastro/login, que abrem `/app/consultas?documento=`. O dossiê CNPJ também guarda o documento. Ver seção 11.
@@ -308,6 +310,9 @@ uma unidade de um balde GLOBAL por minuto — buscador verificado 10/min
 (`consultas.publico.origem_por_minuto_robos`), qualquer outro robô 3/min (`…_outros_robos`, para que
 um rastreador de SEO não consuma o do Googlebot). Esgotado: `503` + `Retry-After: 120`, que o
 buscador entende como "volte depois", sem desindexar. Teto: ~19 mil chamadas/dia à minhareceita.
+No log, essa recusa sai como `NOTICE` (`LogHttpRequests::NIVEL`), não `ERROR`: em 15/12/2026 eram ~7 mil por dia,
+quase todas de Applebot e Meta-webindexer (o balde de 3/min), e respondiam por 14 mil das 14,2 mil linhas ERROR do
+dia. Googlebot levou menos de 1% e pessoas, nenhuma. O 503 de origem fora do ar segue `ERROR`.
 Visitante humano não passa pelo orçamento; página já em cache também não.
 
 🔴 **Não trocar o orçamento por "confiar no User-Agent".** O UA é texto livre; sem a verificação por
