@@ -14,6 +14,7 @@ use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -412,6 +413,10 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
                 break;
             }
         }
+
+        // O portal pode cortar a relação sem dizer: parar exatamente no corte medido é parcial.
+        $corte = (int) ($this->portalAtual['corte_relacao'] ?? 0);
+        $corteOrigem = $corteOrigem || ($corte > 0 && $linhasRecebidas === $corte);
 
         $incompleta = $corteOrigem || $total > $linhasRecebidas || ($ultima > 0 && $inicio + count($evidencias) - 1 < $ultima);
 
@@ -1003,9 +1008,18 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
      */
     private function buscar(string $url, array $query, array $desafio = []): array|RespostaProvider
     {
+        $inicio = microtime(true);
         try {
             $resposta = $this->obter($url, $query + $desafio);
         } catch (\Throwable $e) {
+            // Só classe, código e tempo: a mensagem da exceção leva a URL, com documento e ticket.
+            Log::warning('pje_consulta_publica.transporte', [
+                'host' => parse_url($url, PHP_URL_HOST),
+                'erro' => class_basename($e),
+                'curl' => preg_match('/cURL error (\d+)/', $e->getMessage(), $m) === 1 ? (int) $m[1] : null,
+                'segundos' => round(microtime(true) - $inicio, 1),
+            ]);
+
             // A exceção do cliente HTTP pode conter o ticket na URL.
             $detalhe = $desafio === [] ? ': '.$e->getMessage() : '.';
 
