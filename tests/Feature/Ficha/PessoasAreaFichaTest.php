@@ -65,29 +65,33 @@ it('o menu tem Pessoas logo abaixo de Meus relatórios, também no celular', fun
         ->and(substr_count(substr($nav, $relatorios, $pessoas - $relatorios), 'href='))->toBe(1);
 });
 
-it('"Já tenho a matrícula" fica ao lado de Nova ficha no menu, em Mais no celular e no vazio de Pessoas', function () {
+it('"Já tenho a matrícula" aparece em Pessoas, vazia ou com gente, e nas avulsas de Meus relatórios, nunca no menu', function () {
     $ja = 'href="'.$this->h.'/app/certidoes/leitura-matricula/pedir"';
-    $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas')->assertOk()->getContent();
+    $abrir = fn (string $caminho) => $this->actingAs($this->conta)->get($this->h.$caminho)->assertOk()->getContent();
+    $parte = function (string $regex, string $html): string {
+        expect(preg_match($regex, $html, $m))->toBe(1);
 
-    // Menu lateral: logo depois de Nova ficha, antes da lista de itens.
-    preg_match('#<aside class="a-rail">.*?</aside>#s', $html, $rail);
-    $nova = strpos($rail[0], 'Nova ficha');
-    expect($nova)->not->toBeFalse()
-        ->and(strpos($rail[0], $ja))->toBeGreaterThan($nova)->toBeLessThan(strpos($rail[0], 'class="a-nav"'));
-    // Celular: primeiro item de "Mais".
-    preg_match('#<div class="a-nav-cel__mais-lista">(.*?)</div>#s', $html, $mais);
-    expect(trim(strip_tags(explode('</a>', $mais[1])[0])))->toBe('Já tenho a matrícula');
-    // Pessoas vazia: segundo botão, porque a leitura também traz os donos e o cônjuge para cá.
-    preg_match('#<section class="pp-vazio">.*?</section>#s', $html, $vazio);
-    expect($vazio[0])->toContain($ja)->toContain('Já tenho a matrícula')
-        ->and(substr_count($html, $ja))->toBe(3);
-    // Com pessoas na lista, o vazio some e o atalho segue no menu.
+        return $m[0];
+    };
+
+    // Vazia: segundo botão, ao lado de Nova ficha. Só ali, sem repetir no topo nem no menu.
+    $vazia = $abrir('/app/pessoas');
+    expect($parte('#<section class="pp-vazio">.*?</section>#s', $vazia))->toContain('Nova ficha')->toContain($ja)
+        ->and(substr_count($vazia, $ja))->toBe(1);
+
+    // Meus relatórios sem pedido: nas certidões avulsas, logo depois da matrícula, e abre na gaveta como as outras.
+    $avulsas = $parte('#aria-labelledby="a-avulsas-titulo">.*?</section>#s', $abrir('/app/relatorios'));
+    preg_match_all('#/app/certidoes/([a-z-]+)/pedir" data-relatorio#', $avulsas, $slugs);
+    expect(array_slice($slugs[1], 0, 2))->toBe(['matricula', 'leitura-matricula']);
+    expect($abrir('/app/certidoes/leitura-matricula/pedir?painel=1'))->toContain('js/ficha-leitura-pdf.js')->toContain('id="ficha-leitura"');
+
+    // Com gente na lista: no topo, junto da busca, e continua quando a busca não acha ninguém.
     paPedido($this->conta, paResultado());
-    expect(substr_count($this->actingAs($this->conta)->get($this->h.'/app/pessoas')->assertOk()->getContent(), $ja))->toBe(2);
-    // Na tela dele, só o atalho acende; "Certidões avulsas" não.
-    $tela = $this->actingAs($this->conta)->get($this->h.'/app/certidoes/leitura-matricula/pedir')->assertOk()->getContent();
-    expect($tela)->toMatch('#'.preg_quote($ja, '#').'\s+aria-current="page"#')
-        ->not->toMatch('#href="'.preg_quote($this->h, '#').'/app/certidoes"\s+aria-current="page"#');
+    foreach (['/app/pessoas', '/app/pessoas?q=ninguem'] as $caminho) {
+        $lista = $abrir($caminho);
+        expect($parte('#<header class="a-cab a-cab--linha pp-cab">.*?</header>#s', $lista))->toContain($ja)
+            ->and(substr_count($lista, $ja))->toBe(1);
+    }
 });
 
 it('lista: nome, documento mascarado, papel, marca do achado, selo e o vazio', function () {

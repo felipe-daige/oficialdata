@@ -15,9 +15,6 @@
     // Admin só existe na instalação própria da Ficha (papel ficha): os pedidos de todas as contas.
     $admin = app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user());
     $nova = MarcaFicha::url('/app/relatorios/posso-comprar/pedir');
-    // "Já tenho a matrícula" (Felipe, 15/12/2026): ao lado de Nova ficha no computador e primeiro item de "Mais" no celular.
-    $jaTenho = \App\Support\Ficha\DocumentosFicha::vende(\App\Support\Ficha\DocumentosFicha::buscar('leitura-matricula')) ? MarcaFicha::url('/app/certidoes/leitura-matricula/pedir') : null;
-    $naLeitura = request()->is('app/certidoes/leitura-matricula/pedir');
     $esperando = $m['esperando'] > 0 ? ($m['esperando'] === 1 ? '1 pedido esperando o Pix' : $m['esperando'].' pedidos esperando o Pix') : null;
 @endphp
 <aside class="a-rail">
@@ -28,14 +25,11 @@
         </a>
         @include('ficha.partials.tema')
     </div>
-    <div class="a-rail__acoes">
-        <a class="a-btn" href="{{ $nova }}" @if ($aba === 'relatorios') data-relatorio @endif @if ($aba === 'nova') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
-        @if ($jaTenho)<a class="a-btn a-btn--leve" href="{{ $jaTenho }}" @if ($naLeitura) aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'lupa'])Já tenho a matrícula</a>@endif
-    </div>
+    <a class="a-btn" href="{{ $nova }}" @if ($aba === 'relatorios') data-relatorio @endif @if ($aba === 'nova') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
     <nav class="a-nav" aria-label="Minha conta">
         @foreach ($itens as [$chave, $rota, $icone, $longo])
             @continue($chave === 'perfil')
-            <a href="{{ MarcaFicha::url($rota) }}" @if ($aba === $chave && ! $naLeitura) aria-current="page" @endif>
+            <a href="{{ MarcaFicha::url($rota) }}" @if ($aba === $chave) aria-current="page" @endif>
                 @include('ficha.partials.icone', ['nome' => $icone]){{ $longo }}
                 @if ($chave === 'relatorios' && $esperando)<span class="a-conta" title="{{ $esperando }}"><span aria-hidden="true">{{ $m['esperando'] }}</span><span class="a-sr">, {{ $esperando }}</span></span>@endif
             </a>
@@ -85,10 +79,9 @@
     <details class="a-nav-cel__mais">
         <summary @if (in_array($aba, ['documentos', 'plano', 'equipe', 'perfil'], true)) class="a-nav-cel__mais-atual" @endif>@include('ficha.partials.icone', ['nome' => 'menu'])Mais</summary>
         <div class="a-nav-cel__mais-lista">
-            @if ($jaTenho)<a href="{{ $jaTenho }}" @if ($naLeitura) aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'lupa'])Já tenho a matrícula</a>@endif
             @foreach ($itens as [$chave, $rota, $icone, $longo])
                 @continue(! in_array($chave, ['documentos', 'plano', 'equipe', 'perfil'], true))
-                <a href="{{ MarcaFicha::url($rota) }}" @if ($aba === $chave && ! $naLeitura) aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => $icone]){{ $longo }}</a>
+                <a href="{{ MarcaFicha::url($rota) }}" @if ($aba === $chave) aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => $icone]){{ $longo }}</a>
             @endforeach
         </div>
     </details>

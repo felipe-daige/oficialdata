@@ -282,7 +282,7 @@ html:has(.a-app) { scrollbar-gutter: stable; }
     .a-nav-cel__mais summary::-webkit-details-marker { display: none; }
     .a-nav-cel__mais[open] summary, .a-nav-cel__mais summary.a-nav-cel__mais-atual { background: var(--faixa); color: var(--titulo); }
     .a-nav-cel__mais summary.a-nav-cel__mais-atual { font-weight: 800; }
-    .a-nav-cel__mais-lista { position: absolute; right: 0; bottom: calc(100% + 46px); display: grid; gap: 2px; min-width: 250px; padding: 6px; border: 1px solid var(--pauta); border-radius: 14px; background: var(--folha); box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
+    .a-nav-cel__mais-lista { position: absolute; right: 0; bottom: calc(100% + 46px); display: grid; gap: 2px; min-width: 220px; padding: 6px; border: 1px solid var(--pauta); border-radius: 14px; background: var(--folha); box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
     .a .a-nav-cel .a-nav-cel__mais-lista a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; color: var(--tinta); font-size: 16px; text-align: left; }
     .a .a-nav-cel .a-nav-cel__mais-lista a[aria-current="page"] { color: var(--titulo); }
     .a-nav-cel__mais-lista .fi-icone { color: var(--suave); }
@@ -972,6 +972,7 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .a-nav-cel { view-transition-name: ficha-barra; }
 
 /* Página Pessoas (15/12/2026; canvas de 14/12): lista da conta e ficha da pessoa (topo C do canvas de 11/12). */
+.pp-cab h1 { margin-right: auto; }
 .pp-cab .pp-busca { flex: 0 1 22rem; }
 .a-abas a { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border-radius: 999px; color: var(--suave); font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .a-abas a span { min-width: 22px; padding: 0 6px; border-radius: 11px; background: color-mix(in srgb, var(--titulo) 10%, transparent); font-size: 13px; text-align: center; }
@@ -999,9 +1000,6 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .pp-vazio__icone { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--faixa); color: var(--titulo); }
 .pp-vazio__icone .fi-icone { width: 26px; height: 26px; }
 .pp-vazio__acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-/* "Já tenho a matrícula" logo abaixo de Nova ficha, no menu lateral (15/12/2026). */
-.a-rail__acoes { display: grid; gap: 8px; }
-.a-rail__acoes .a-btn--leve[aria-current="page"] { border-color: var(--verde); background: var(--faixa); }
 
 .pp-voltar { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-bottom: 8px; font-weight: 700; text-decoration: none; }
 .pp-ficha { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 32px; align-items: start; }
@@ -1059,7 +1057,7 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
     .pp-lado { position: static; }
 }
 @media (max-width: 720px) {
-    .pp-cab .pp-busca { flex-basis: 100%; }
+    .pp-cab .pp-busca { flex-basis: 100%; order: 1; }
     .pp-filtros { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
     .pp-linha { grid-template-columns: 40px minmax(0, 1fr) 18px; gap: 4px 12px; padding: 12px 14px; }
     .pp-ini { width: 40px; height: 40px; font-size: 14px; }
