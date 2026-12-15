@@ -118,13 +118,13 @@ test('quem não reconhece o número fica por último entre os outros sistemas', 
 });
 
 test('processo PJe do TJBA sem grau é lido no PJe, sem passar pelo eproc', function () {
-    $fake = nfsProvider(['tjba-pje/primeiro-grau' => nfsAchado(NFS_PJE)]);
+    $fake = nfsProvider(['pje-consulta-publica/tjba/primeiro-grau' => nfsAchado(NFS_PJE)]);
     $processo = nfsMonitorado(NFS_PJE);
 
     app(VarreduraProcessos::class)->executar(collect([$processo]));
 
     expect($fake->chamadas)->not->toContain('eproc/tjba/primeiro-grau')
-        ->and($fake->chamadas[0])->toBe('tjba-pje/primeiro-grau')
+        ->and($fake->chamadas[0])->toBe('pje-consulta-publica/tjba/primeiro-grau')
         ->and($processo->fresh()->movimentacoes()->count())->toBe(1)
         ->and(ProgressoVarredura::ler($processo->user_id, $processo->id)['estado'])->toBe('concluido');
 });
@@ -133,7 +133,7 @@ test('processo PJe do TJBA sem grau é lido no PJe, sem passar pelo eproc', func
 
 test('tribunal que responde sem o processo encerra como não localizado, não como sem resposta', function () {
     nfsProvider([
-        'tjba-pje/primeiro-grau' => nfsVazio(), 'tjba-pje/segundo-grau' => nfsVazio(),
+        'pje-consulta-publica/tjba/primeiro-grau' => nfsVazio(), 'pje-consulta-publica/tjba/segundo-grau' => nfsVazio(),
         'tjba-projudi/primeiro-grau' => nfsVazio(), 'eproc/tjba/primeiro-grau' => nfsVazio(),
     ]);
     $processo = nfsMonitorado(NFS_PJE);
@@ -161,7 +161,7 @@ test('sem resposta de verdade continua dizendo que o tribunal não respondeu', f
 // que estava em outro sistema do tribunal. A tela dizia "o tribunal não respondeu" e a colagem,
 // "tribunal fora do ar", por um mês, com o tribunal no ar.
 test('tribunal que diz "não tenho" num sistema e falha no outro não vira "não respondeu"', function () {
-    nfsProvider(['tjba-pje/primeiro-grau' => nfsVazio()]); // PJe 2º grau e os demais caem no `retry`
+    nfsProvider(['pje-consulta-publica/tjba/primeiro-grau' => nfsVazio()]); // PJe 2º grau e os demais caem no `retry`
     $processo = nfsMonitorado(NFS_PJE);
 
     app(VarreduraProcessos::class)->executar(collect([$processo]));

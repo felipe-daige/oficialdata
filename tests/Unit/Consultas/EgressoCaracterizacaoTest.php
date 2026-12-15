@@ -141,9 +141,8 @@ function egcMatrizLegada(): array
     $m['portal_transparencia_waf_captcha'] = config('consultas.providers.portal_transparencia.comprovante_oficial')
         ? ($oraBruto ? 'oracle(ignora-ativo)' : 'sem-proxy-recusa') : 'desligado';
 
-    // PJe do TJBA: ponto é a chave da FONTE, não portal de config, então entra à mão. Só o 2º grau
-    // sai pelo residencial — o 1º responde direto (medido em 02/11/2026).
-    $m['tjba_pje_segundo_grau'] = $res ? 'residencial' : 'recusa';
+    // PJe 2.x (15/12/2026): o 2º grau usa o ISP, e o 1º sai direto.
+    $m['tjba_pje_segundo_grau'] = \App\Support\Egresso\Saida::disponivel('isp') ? 'isp' : 'recusa';
 
     ksort($m);
 
@@ -154,6 +153,7 @@ function egcMatrizLegada(): array
 
 it('a matriz de egresso do config versionado bate com a medida em produção em 2026-09-28', function () {
     egcSaidas(residencial: true, oracle: false);
+    config()->set('rpa.proxy_isp', ['ativo' => true, 'host' => 'isp.example', 'porta' => 8080]);
     config()->set('rpa.cndt.via_proxy_residencial', true);
     config()->set('consultas.providers.tjrj_certidoes.via_proxy', false);
     config()->set('consultas.providers.portal_transparencia.comprovante_oficial', true);
@@ -185,9 +185,7 @@ it('a matriz de egresso do config versionado bate com a medida em produção em 
         // resiste aos quatro transportes, então a fonte nasceu fechada — mas o PONTO é residencial.
         'tjal_eproc_primeiro_grau' => 'residencial',
         'tjal_eproc_segundo_grau' => 'residencial',
-        // PJe do TJBA 2º grau (2026-11-02): 403 pelo datacenter, abre pelo residencial, e o controle
-        // por número do DJEN voltou na 1ª tentativa. O 1º grau segue direto e não entra aqui.
-        'tjba_pje_segundo_grau' => 'residencial',
+        'tjba_pje_segundo_grau' => 'isp',
     ];
     ksort($esperado);
 

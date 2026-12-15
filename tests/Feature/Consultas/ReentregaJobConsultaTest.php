@@ -4,7 +4,7 @@ use App\Jobs\ProcessarConsultaJob;
 use App\Models\ConsultaResultado;
 use App\Services\Api\BuscaNacional\FatiasBuscaNacional;
 use App\Services\Consultas\Dto\RespostaProvider;
-use App\Services\Consultas\Providers\TjbaPjeProvider;
+use App\Services\Consultas\Providers\PjeConsultaPublicaProvider;
 use App\Support\Consultas\TravaReentrega;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
@@ -182,7 +182,7 @@ it('falha que o provider diz não adiantar repetir não é retentada nem pendura
         'advocacia.fontes_publicas_liberadas' => ['tjba_pje_segundo_grau'],
     ]);
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['status' => 'processando']);
-    $this->partialMock(TjbaPjeProvider::class)->shouldReceive('consultar')->times($chamadas)
+    $this->partialMock(PjeConsultaPublicaProvider::class)->shouldReceive('consultar')->times($chamadas)
         ->andReturn(new RespostaProvider('retry', 200, [], 'As fatias de data não fecharam o total da origem.', false, 1.56, semRetentativa: $semRetentativa));
 
     ProcessarConsultaJob::dispatchSync(

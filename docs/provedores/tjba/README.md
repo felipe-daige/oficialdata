@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-22
+atualizado: 2026-12-15
 owner: OficialData
 tags: [judicial, tribunal, tjba]
 ---
@@ -8,6 +8,10 @@ tags: [judicial, tribunal, tjba]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJBA — memória de cobertura
+
+Em 15/12/2026, o código migrou os dois graus do PJe para a Consulta Pública 2.x. A prova paga
+da nova API está pendente. Consulte o [contrato atual](sistemas.md#pje-consulta-pública-2x--15122026)
+antes de usar as medições RichFaces abaixo.
 
 ## 🟢 07/11/2026 — SAJ consistente nos dois graus, Projudi com CNPJ, eproc com documento na ficha
 
@@ -221,6 +225,8 @@ Atualizado em 07/11/2026. Três de quatro fechados; o que falta está nomeado, n
   [`docs/backlog.md`](../../backlog.md); três decisões comerciais do Felipe listadas lá.
 
 ## Log
+
+- 2026-12-15 — PJe 1º/2º migrado em código para Consulta Pública 2.x, com Tencent dinâmico e ISP no 2º grau. Pendentes o smoke autorizado e a homologação de paginação e ficha na nova origem.
 
 - 2026-11-22 — SAJ sem resposta deixou de custar até 241 s na busca nacional: o 2º grau não chama a API quando o 1º acabou de ficar sem resposta no mesmo documento (mesma URL `cpfCnpj/{doc}`, marca de 120 s no cache, desfeita na primeira resposta) e o SAJ saiu do auto-retry (`consultas.retry.auto.por_fonte` = 0, env `CONSULTAS_AUTO_RETRY_TJBA_SAJ`): 0 resgates em 14 falhas medidas. Timeout de 45 s mantido (é o teto de volume dos smokes de 10/11). Testes em `TjbaProcessosTest`.
 - 2026-11-16 — Projudi 1º grau consertado e de volta à busca nacional: sessão e captcha pela residencial (ticket preso ao IP) e vazio reconhecido como `nao_encontrado` ([smokes](smokes.md#2026-11-16--projudi-1º-grau-volta-à-busca-nacional-o-vazio-e-o-ticket-de-outro-ip)).

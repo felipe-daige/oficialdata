@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Services\Consultas\ComplementoPeriodosService;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Fontes\Advocacia\TjbaPjePrimeiroGrauFonte;
-use App\Services\Consultas\Providers\TjbaPjeProvider;
+use App\Services\Consultas\Providers\PjeConsultaPublicaProvider;
 use App\Services\SaldoService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -121,7 +121,7 @@ it('o job busca só as janelas, dentro do que foi pago, e junta no card', functi
     $job = Queue::pushed(CompletarPeriodosJob::class)->first();
 
     $pedido = null;
-    \Pest\Laravel\partialMock(TjbaPjeProvider::class)->shouldReceive('consultar')->once()
+    \Pest\Laravel\partialMock(PjeConsultaPublicaProvider::class)->shouldReceive('consultar')->once()
         ->andReturnUsing(function (string $slug, array $params) use (&$pedido) {
             $pedido = $params;
 
@@ -151,7 +151,7 @@ it('origem que não responde devolve o valor e não mexe no card', function () {
     $job = Queue::pushed(CompletarPeriodosJob::class)->first();
     $antes = ConsultaResultado::find($resultado->id)->resultado_dados;
 
-    \Pest\Laravel\partialMock(TjbaPjeProvider::class)->shouldReceive('consultar')->once()
+    \Pest\Laravel\partialMock(PjeConsultaPublicaProvider::class)->shouldReceive('consultar')->once()
         ->andReturn(new RespostaProvider('retry', 200, [], 'O PJe TJBA não confirmou uma pesquisa completa.', false, 0.20));
 
     app()->call([$job, 'handle']);
@@ -168,7 +168,7 @@ it('resposta que não pesquisou nenhuma janela também devolve', function () {
     app(ComplementoPeriodosService::class)->iniciar($user, $resultado, 'tjba_pje_primeiro_grau');
     $job = Queue::pushed(CompletarPeriodosJob::class)->first();
 
-    \Pest\Laravel\partialMock(TjbaPjeProvider::class)->shouldReceive('consultar')->once()
+    \Pest\Laravel\partialMock(PjeConsultaPublicaProvider::class)->shouldReceive('consultar')->once()
         ->andReturn(new RespostaProvider('nao_encontrado', 200, ['data' => [[
             'processos' => [], 'pagina_atual' => 1, 'paginas' => 1, 'total_encontrado' => 0, 'relacao_truncada' => true,
             'periodos_pendentes' => array_map(fn ($j) => $j + ['declarados' => null, 'entregues' => 0, 'motivo' => 'nao_pesquisado'], $job->janelas),

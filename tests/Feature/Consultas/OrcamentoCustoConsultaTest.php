@@ -4,7 +4,7 @@ use App\Jobs\ProcessarConsultaJob;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Services\Consultas\Dto\RespostaProvider;
-use App\Services\Consultas\Providers\TjbaPjeProvider;
+use App\Services\Consultas\Providers\PjeConsultaPublicaProvider;
 use App\Support\Consultas\OrcamentoCustoConsulta;
 use Illuminate\Support\Facades\DB;
 
@@ -136,7 +136,7 @@ it('o job passa o orçamento à origem em buscas e não chama quando não cabe n
     DB::table('consulta_lotes')->where('id', $loteId)->update(['fontes_selecionadas' => json_encode(['tjba_pje_segundo_grau'])]);
 
     $pedidas = [];
-    \Pest\Laravel\partialMock(TjbaPjeProvider::class)->shouldReceive('consultar')
+    \Pest\Laravel\partialMock(PjeConsultaPublicaProvider::class)->shouldReceive('consultar')
         ->andReturnUsing(function (string $slug, array $params) use (&$pedidas) {
             $pedidas[] = $params['max_buscas'] ?? null;
 

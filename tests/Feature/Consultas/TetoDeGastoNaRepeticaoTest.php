@@ -3,7 +3,7 @@
 use App\Jobs\ProcessarConsultaJob;
 use App\Models\ConsultaResultado;
 use App\Services\Consultas\Dto\RespostaProvider;
-use App\Services\Consultas\Providers\TjbaPjeProvider;
+use App\Services\Consultas\Providers\PjeConsultaPublicaProvider;
 use Illuminate\Support\Facades\DB;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -27,7 +27,7 @@ function rodarTjbaComRespostas(object $teste, array $respostas, int $chamadas): 
         // Aqui só o teto por fonte: o orçamento da consulta tem teste próprio (OrcamentoCustoConsultaTest).
         'consultas.orcamento_custo.fontes' => [],
     ]);
-    \Pest\Laravel\partialMock(TjbaPjeProvider::class)->shouldReceive('consultar')->times($chamadas)->andReturn(...$respostas);
+    \Pest\Laravel\partialMock(PjeConsultaPublicaProvider::class)->shouldReceive('consultar')->times($chamadas)->andReturn(...$respostas);
 
     ProcessarConsultaJob::dispatchSync(
         loteId: $teste->loteId, alvoTipo: 'participante', alvoId: $teste->participanteId, userId: $teste->userId, tabId: 'tab-test',
