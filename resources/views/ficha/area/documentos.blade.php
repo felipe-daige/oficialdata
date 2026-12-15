@@ -36,6 +36,14 @@
         <header class="a-cab a-docs-cab">
             <h1>Certidões e pesquisas</h1>
         </header>
+        @if ($daPessoa ?? null)
+            {{-- Veio da página da pessoa: as consultas dela já levam o nome e o documento ao formulário. --}}
+            <p class="a-escolhida a-escolhida--faixa" role="status">
+                <span class="pp-ini" aria-hidden="true">{{ \App\Support\Ficha\FichaDaPessoa::iniciais($daPessoa['nome']) }}</span>
+                <span class="a-escolhida__quem"><span>Consultas para</span> <strong>{{ $daPessoa['nome'] }}</strong> <span class="a-datilo">{{ $daPessoa['documento'] }}</span></span>
+                <a class="a-link" href="{{ MarcaFicha::url('/app/certidoes?aba=consulta') }}">Outra pessoa</a>
+            </p>
+        @endif
         @if (count($grupos) > 1)
             <fieldset class="a-docs-abas">
                 <legend class="a-sr">Grupo de documentos</legend>
@@ -75,7 +83,7 @@
                                     $atalho = isset($atalhos[$d['slug']], $vendidos[$atalhos[$d['slug']][0]]) ? $atalhos[$d['slug']] : null;
                                 @endphp
                                 <li>
-                                    <a data-resumo="resumo-{{ $d['slug'] }}" class="a-doc-tile" href="{{ MarcaFicha::url('/app/certidoes/'.$d['slug'].'/pedir') }}">
+                                    <a data-resumo="resumo-{{ $d['slug'] }}" class="a-doc-tile" href="{{ MarcaFicha::url('/app/certidoes/'.$d['slug'].'/pedir') }}{{ $daPessoa && $d['campos'] === 'consulta-pessoa' ? '?pessoa='.$daPessoa['id'] : '' }}">
                                         <span class="a-doc-tile__topo">
                                             <span class="a-doc-tile__icone" data-selo>@include('ficha.partials.icone', ['nome' => $ic])</span>
                                             @if ($fe)<span class="a-doc-tile__fe">Fé pública</span>@endif

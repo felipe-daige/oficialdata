@@ -21,8 +21,6 @@ final class OrgaosFicha
     /** Documento avulso (slug de `DocumentosFicha`) → marcas de quem emite. */
     public const DOCUMENTOS = [
         'matricula' => ['onr'],
-        // A matrícula que o cliente envia é do cartório; quem lê é a Ficha (linha própria em EMISSORES).
-        'leitura-matricula' => ['onr'],
         'inteiro-teor' => ['onr'],
         'pesquisa-nacional' => ['onr'],
         'pesquisa-previa' => ['onr'],
@@ -42,10 +40,16 @@ final class OrgaosFicha
         'processos' => ['cnj'],
     ];
 
+    /**
+     * Sem órgão emissor (15/12/2026): o cliente envia o PDF e a Ficha lê. A marca do ONR ali dizia que o cartório emitia;
+     * a tela mostra o ícone do documento.
+     */
+    public const SEM_ORGAO = ['leitura-matricula'];
+
     /** Quem fala com o cliente pelo documento (a linha embaixo do nome). */
     public const EMISSORES = [
         'certidao-iptu' => 'Prefeitura da cidade',
-        'leitura-matricula' => 'O PDF do cartório que você envia',
+        'leitura-matricula' => 'Você envia o PDF. A Ficha lê.',
         'certidao-trabalhista' => 'Tribunal Superior do Trabalho',
         'certidao-civel-tj' => 'Tribunal de Justiça do estado',
         'certidao-justica-federal' => 'Justiça Federal',

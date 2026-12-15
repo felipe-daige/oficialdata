@@ -527,6 +527,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 15/12/2026: **da página da pessoa para o pedido**: "Tirar uma certidão" e "Usar numa ficha" levam a pessoa (`?pessoa=`). Certidões mostra "Consultas para" com o nome; o formulário da consulta e o do Posso comprar? mostram nome e documento escondido, e o servidor troca `da_pessoa[pessoa|vendedor]` pelo documento guardado, só se a pessoa for da conta (`FichaDaPessoa::escolhida`/`daConta`). O CPF inteiro não vai à tela. Junto: "Já tenho a matrícula" perdeu o logo do ONR e diz "Você envia o PDF. A Ficha lê." (`OrgaosFicha::SEM_ORGAO`).
+
 - [x] 15/12/2026: consulta avulsa de pessoa em **laudo**, no desenho do "Posso comprar?" e do relatório da Claro (Felipe), com a marca da imobiliária de quem tem plano: logo no topo, "Conferido pela Ficha" à direita, sem número do pedido no cabeçalho (fica no rodapé), "Preparado para você por" no fim com o celular abrindo o WhatsApp. O original do órgão vai atrás, sem marca. Com a marca, nos dois laudos, sai o "Dúvidas: contato@fichadoimovel": a dúvida é da imobiliária. "Conferido pela" alinhado (`_conferido-pela`), também no laudo do imóvel. O arquivo baixado se chama "Processos - Maria da Silva.pdf".
 
 - [x] 15/12/2026: **animação do arquivo** (`<x-arquivo-andamento>`, peça única do design system): no campo de PDF a folha enche com a porcentagem real do envio e, quando tudo subiu, passa a "Conferindo o PDF..."; em "Lendo o PDF" e "Estamos lendo a matrícula", uma faixa passa pela folha. A tela da leitura pergunta de 20 em 20 segundos sem recarregar, e só recarrega quando a explicação chega (`tests/Frontend/ficha-lendo.test.mjs`). Pedido ao cartório segue sem animação, porque leva horas.
