@@ -61,7 +61,9 @@ final class OrgaosFicha
 
     /**
      * Ordem única da faixa "Consulta direto em" (Felipe, 15/12/2026): a mesma em todas as fichas, com o
-     * cartório primeiro. Marca fora desta lista vem depois, na ordem das fontes.
+     * cartório primeiro. Marca fora desta lista vem depois, na ordem das fontes. A faixa só aparece nos
+     * cartões de "Antes do negócio"; se a ficha de bens ganhar a sua, `spu` e `incra` entram logo depois
+     * do `onr` (os três são cadastros de imóvel, o assunto dela; decisão de 15/12/2026).
      */
     public const ORDEM = ['onr', 'cnj', 'cjf', 'cenprot', 'pgfn', 'tst', 'receita_federal', 'cgu', 'ofac', 'onu'];
 
