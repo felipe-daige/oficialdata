@@ -3,14 +3,17 @@
 namespace App\Support\Ficha;
 
 use App\Support\LogoMiniatura;
+use Illuminate\Support\Arr;
 
 /**
  * Logos dos órgãos que emitem cada documento e que cada ficha consulta (Felipe, 14/12/2026: "utilizar as
  * logos dos órgãos oficiais tanto na tela do admin quanto pro usuário quando ele for selecionar").
  *
  * As marcas são as da OficialData (`config/orgaos.php`, arquivos locais em `public/images/orgaos/`,
- * servidos também no domínio da Ficha). Documento cujo emissor depende do estado ou da cidade (cível do TJ,
- * IPTU) mostra os maiores como exemplo; a fonte do admin usa `orgaos.por_fonte`.
+ * servidos também no domínio da Ficha). Nos cartões, as marcas vêm das fontes do imóvel e de
+ * `ConsultasPessoaFicha`, nessa ordem, via `orgaos.por_fonte` e os símbolos de processos por UF.
+ * Fontes sem marca configurada ficam de fora. Documentos avulsos com emissor variável (cível do TJ,
+ * IPTU) mostram exemplos. A fonte do admin usa `orgaos.por_fonte`.
  */
 final class OrgaosFicha
 {
@@ -47,15 +50,16 @@ final class OrgaosFicha
         'processos' => 'Tribunais de todo o Brasil',
     ];
 
-    /** Ficha (relatório) → onde ela consulta. Sem marca de estado ou cidade: a ficha vale para todos. */
-    public const FICHAS = [
-        'posso-comprar' => ['onr', 'cnj', 'cjf', 'tst', 'cenprot', 'receita_federal'],
-        'pronto-para-anunciar' => ['onr'],
-        'kit-da-escritura' => ['onr', 'cjf', 'tst', 'cenprot', 'receita_federal'],
-        'vigia-ate-a-escritura' => ['onr', 'cnj', 'cenprot'],
-        'posso-alugar' => ['receita_federal', 'cnj', 'cenprot', 'pgfn'],
-        'imoveis-da-pessoa' => ['onr', 'incra', 'inpi', 'banco_central', 'pgfn'],
+    /** Fontes do imóvel principal de cada ficha. */
+    private const IMOVEL = [
+        'posso-comprar' => ['registradores_matricula', 'cnd_imovel_municipal'],
+        'pronto-para-anunciar' => ['registradores_matricula', 'cnd_imovel_municipal'],
+        'kit-da-escritura' => ['registradores_matricula'],
+        'vigia-ate-a-escritura' => ['registradores_matricula'],
     ];
+
+    /** Símbolos de processos por UF em `ConsultasPessoaFicha` e suas marcas nacionais. */
+    private const SIMBOLOS = ['tj_processos' => 'cnj', 'trf_processos' => 'cjf'];
 
     /** @return list<array{nome: string, src: string}> */
     public static function doDocumento(string $slug): array
@@ -66,7 +70,28 @@ final class OrgaosFicha
     /** @return list<array{nome: string, src: string}> */
     public static function daFicha(string $slug): array
     {
-        return self::logos(self::FICHAS[$slug] ?? []);
+        return self::logos(self::marcasDaFicha($slug));
+    }
+
+    /** @return list<string> */
+    public static function marcasDaFicha(string $slug): array
+    {
+        $fontes = self::IMOVEL[$slug] ?? [];
+        foreach (ConsultasPessoaFicha::de($slug) as $pessoa) {
+            foreach ($pessoa['itens'] as $item) {
+                array_push($fontes, ...Arr::flatten($item['fontes']));
+            }
+        }
+
+        $marcas = [];
+        foreach ($fontes as $fonte) {
+            $marca = self::SIMBOLOS[$fonte] ?? config('orgaos.por_fonte.'.$fonte);
+            if (is_string($marca)) {
+                $marcas[] = $marca;
+            }
+        }
+
+        return array_values(array_unique($marcas));
     }
 
     /** Nome curto de quem emite o documento, para a linha embaixo do nome. */
