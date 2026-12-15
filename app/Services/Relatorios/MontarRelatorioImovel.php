@@ -160,7 +160,7 @@ class MontarRelatorioImovel
                     $semResposta[] = $l['rotulo'].' ('.($p['nome'] ?: $p['documento']).')';
                 }
             }
-            $pessoa = $p + ['linhas' => $linhas, 'processos' => $processos];
+            $pessoa = $p + ['linhas' => $linhas, 'processos' => $processos, 'protestos' => $this->protestos($linhas, $resultados)];
             if (in_array($p['papel'] ?? '', ['vendedor', 'co_dono', 'conjuge'], true)) {
                 $pessoa['semaforo'] = $this->semaforoR1->avaliar(array_values($linhas));
                 if (($p['papel'] ?? '') === 'vendedor') {
@@ -284,6 +284,28 @@ class MontarRelatorioImovel
         return $linhas;
     }
 
+    /**
+     * Títulos protestados da pessoa, para a ficha da pessoa na Ficha: cartório, cidade, UF, data e valor (até 30).
+     *
+     * @return list<array{cartorio: ?string, cidade: ?string, uf: ?string, data: ?string, valor: ?float}>
+     */
+    public function protestos(array $linhas, array $resultados): array
+    {
+        $saida = [];
+        foreach ($linhas as $l) {
+            if (($l['grupo'] ?? null) !== 'protesto') {
+                continue;
+            }
+            foreach ($this->leitor->registros($resultados, (string) $l['chave']) as $r) {
+                $r = (array) $r;
+                $saida[] = ['cartorio' => $r['cartorio'] ?? null, 'cidade' => $r['cidade'] ?? null, 'uf' => $r['uf'] ?? null,
+                    'data' => $r['data_protesto'] ?? null, 'valor' => isset($r['valor_protestado']) ? (float) $r['valor_protestado'] : null];
+            }
+        }
+
+        return array_slice($saida, 0, 30);
+    }
+
     /** Processos achados, marcando os distribuídos ANTES da transmissão (dono anterior, §4.5). */
     public function processos(array $linhas, array $resultados, ?string $dataTransmissao): array
     {
@@ -335,14 +357,14 @@ class MontarRelatorioImovel
     }
 
     /**
-     * Quem o relatório olhou e quem ficou de fora, no contrato de `achados.pessoas` (tela da Ficha e API).
-     * Só o que o cliente lê: nada de lote, caminho de arquivo ou dado bruto da origem.
+     * Uma pessoa consultada no contrato de `achados.pessoas`: `$p` traz documento, nome, tipo_pessoa, papel e o que a
+     * montagem leu (`linhas`, `processos` de {@see processos()}, `protestos` de {@see protestos()}). Também o R4.
      *
-     * @return list<array{documento: ?string, nome: string, tipo_pessoa: ?string, papel: string, origem: string, vinculo: ?string, consultada: bool, motivo: ?string, fontes: list<array<string,mixed>>, processos: list<array<string,mixed>>}>
+     * @return array<string, mixed>
      */
-    public static function pessoasAchados(array $vendedores, array $achados, array $donos, array $fora, array $donosSemDocumento): array
+    public static function cartao(array $p, string $origem, ?string $vinculo): array
     {
-        $consultada = fn (array $p, string $origem, ?string $vinculo) => [
+        return [
             'documento' => $p['documento'] ?? null,
             'nome' => (string) ($p['nome'] ?? ''),
             'tipo_pessoa' => $p['tipo_pessoa'] ?? null,
@@ -355,7 +377,19 @@ class MontarRelatorioImovel
                 'situacao' => $l['situacao'], 'status_texto' => $l['status_texto']], (array) ($p['linhas'] ?? []))),
             'processos' => array_values(array_map(fn ($x) => ['tribunal' => $x['tribunal'], 'numero' => $x['numero'], 'classe' => $x['classe'],
                 'distribuicao' => $x['distribuicao']], (array) ($p['processos'] ?? []))),
+            'protestos' => array_values((array) ($p['protestos'] ?? [])),
         ];
+    }
+
+    /**
+     * Quem o relatório olhou e quem ficou de fora, no contrato de `achados.pessoas` (tela da Ficha e API).
+     * Só o que o cliente lê: nada de lote, caminho de arquivo ou dado bruto da origem.
+     *
+     * @return list<array{documento: ?string, nome: string, tipo_pessoa: ?string, papel: string, origem: string, vinculo: ?string, consultada: bool, motivo: ?string, fontes: list<array<string,mixed>>, processos: list<array<string,mixed>>}>
+     */
+    public static function pessoasAchados(array $vendedores, array $achados, array $donos, array $fora, array $donosSemDocumento): array
+    {
+        $consultada = fn (array $p, string $origem, ?string $vinculo) => self::cartao($p, $origem, $vinculo);
         $deFora = fn (array $p, string $papel, ?string $vinculo, ?string $motivo) => [
             'documento' => $p['documento'] ?? null,
             'nome' => (string) ($p['nome'] ?? ''),
@@ -367,6 +401,7 @@ class MontarRelatorioImovel
             'motivo' => $motivo,
             'fontes' => [],
             'processos' => [],
+            'protestos' => [],
         ];
 
         return [

@@ -144,7 +144,7 @@
                                 <h3 id="rel-novo-titulo">Adicionar ao acervo</h3>
                                 <p class="rel-ajuda">Guardar é gratuito. O relatório será cobrado somente na confirmação final.</p>
                                 <div class="rel-campo"><label for="rel-novo-nome">Nome completo</label><input id="rel-novo-nome" maxlength="200" autocomplete="off"></div>
-                                <div id="rel-novo-finalidade-campo" class="rel-campo"><label for="rel-novo-finalidade">Finalidade da consulta</label><textarea id="rel-novo-finalidade" rows="3" maxlength="2000"></textarea></div>
+                                <div id="rel-novo-finalidade-campo" class="rel-campo"><label for="rel-novo-finalidade">Motivo da consulta</label><textarea id="rel-novo-finalidade" rows="3" maxlength="2000" placeholder="Escreva ou use um atalho abaixo"></textarea></div>
                                 <button type="button" class="rel-btn rel-btn--primario" id="rel-guardar-novo">Guardar no acervo e usar no relatório</button>
                                 <p id="rel-novo-status" class="rel-ajuda" role="status" aria-live="polite"></p>
                             </section>
@@ -159,8 +159,8 @@
                             </div>
                             <p id="rel-descoberta-info" class="rel-ajuda"></p>
                             <div id="rel-descoberta-finalidade-campo" class="rel-campo">
-                                <label for="rel-descoberta-finalidade">Finalidade desta busca</label>
-                                <textarea id="rel-descoberta-finalidade" rows="3" maxlength="2000" placeholder="Ex.: análise cadastral para contratação de serviço"></textarea>
+                                <label for="rel-descoberta-finalidade">Motivo da consulta</label>
+                                <textarea id="rel-descoberta-finalidade" rows="3" maxlength="2000" placeholder="Escreva ou use um atalho abaixo"></textarea>
                             </div>
                             <button type="button" class="rel-btn rel-btn--primario" id="rel-descobrir">Buscar documento</button>
                             <p id="rel-descoberta-status" class="rel-ajuda" role="status" aria-live="polite"></p>
@@ -307,9 +307,9 @@
                             <aside class="rel-confirmacao" aria-labelledby="rel-confirmacao-titulo">
                                 <h3 id="rel-confirmacao-titulo">Gerar relatório</h3>
                                 <div class="rel-campo">
-                                    <label for="rel-finalidade">Finalidade da consulta</label>
-                                    <textarea id="rel-finalidade" name="finalidade" rows="2" maxlength="2000" aria-describedby="rel-finalidade-ajuda" placeholder="Ex.: apuração patrimonial para execução judicial."></textarea>
-                                    <span class="rel-ajuda" id="rel-finalidade-ajuda">Obrigatória · mínimo {{ $finalidadeMin }} caracteres.</span>
+                                    <label for="rel-finalidade">Motivo da consulta</label>
+                                    <span class="rel-ajuda" id="rel-finalidade-ajuda">Descreva para que você precisa destes dados.</span>
+                                    <textarea id="rel-finalidade" name="finalidade" rows="2" maxlength="2000" aria-describedby="rel-finalidade-ajuda" placeholder="Escreva ou use um atalho abaixo"></textarea>
                                 </div>
                             <div class="rel-preco">
                                 <div>

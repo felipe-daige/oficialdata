@@ -5,6 +5,7 @@
     $m = app(AreaFicha::class)->menu(auth()->user());
     $itens = [
         ['relatorios', '/app/relatorios', 'lista', 'Meus relatórios', 'Relatórios'],
+        ['pessoas', '/app/pessoas', 'pessoas', 'Pessoas', 'Pessoas'],
         ['documentos', '/app/certidoes', 'documento', 'Certidões avulsas', 'Certidões'],
         ['pedidos', '/app/pedidos', 'historico', 'Meus pedidos', 'Pedidos'],
         ['plano', '/app/plano', 'cartao', 'Plano e crédito', 'Plano'],
@@ -63,10 +64,11 @@
     </div>
 </header>
 <nav class="a-nav-cel" aria-label="Minha conta, atalhos">
-    {{-- Cinco lugares, como app de celular: "Nova ficha" redondo no meio; certidões, equipe e perfil ficam em "Mais". --}}
+    {{-- Cinco lugares, como app de celular: "Nova ficha" redondo no meio; certidões, plano, equipe e perfil ficam em "Mais"
+         (Pessoas tomou o lugar do Plano em 15/12/2026; o saldo no topo continua levando ao plano). --}}
     @foreach ($itens as [$chave, $rota, $icone, $longo, $curto])
-        @continue(! in_array($chave, ['relatorios', 'pedidos', 'plano'], true))
-        @if ($chave === 'plano')
+        @continue(! in_array($chave, ['relatorios', 'pessoas', 'pedidos'], true))
+        @if ($chave === 'pedidos')
             <a class="a-nav-cel__nova" href="{{ $nova }}" @if ($aba === 'relatorios') data-relatorio @endif @if ($aba === 'nova') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
         @endif
         <a href="{{ MarcaFicha::url($rota) }}" @if ($aba === $chave) aria-current="page" @endif>
@@ -75,10 +77,10 @@
         </a>
     @endforeach
     <details class="a-nav-cel__mais">
-        <summary @if (in_array($aba, ['documentos', 'equipe', 'perfil'], true)) class="a-nav-cel__mais-atual" @endif>@include('ficha.partials.icone', ['nome' => 'menu'])Mais</summary>
+        <summary @if (in_array($aba, ['documentos', 'plano', 'equipe', 'perfil'], true)) class="a-nav-cel__mais-atual" @endif>@include('ficha.partials.icone', ['nome' => 'menu'])Mais</summary>
         <div class="a-nav-cel__mais-lista">
             @foreach ($itens as [$chave, $rota, $icone, $longo])
-                @continue(! in_array($chave, ['documentos', 'equipe', 'perfil'], true))
+                @continue(! in_array($chave, ['documentos', 'plano', 'equipe', 'perfil'], true))
                 <a href="{{ MarcaFicha::url($rota) }}" @if ($aba === $chave) aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => $icone]){{ $longo }}</a>
             @endforeach
         </div>

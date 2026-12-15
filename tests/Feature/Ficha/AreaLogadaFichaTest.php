@@ -245,10 +245,12 @@ it('no celular, a barra põe Nova ficha no meio e leva certidões, equipe e perf
     $texto = fn (string $html) => trim(preg_replace('/\s+/', ' ', strip_tags($html)));
 
     $relatorios = $barra('/app/relatorios');
-    expect($texto($relatorios))->toBe('Relatórios Pedidos Nova ficha Plano Mais Certidões avulsas Equipe Meu perfil')
+    // Pessoas tomou o lugar do Plano na barra (15/12/2026); o plano foi para "Mais" e o saldo no topo leva a ele.
+    expect($texto($relatorios))->toBe('Relatórios Pessoas Nova ficha Pedidos Mais Certidões avulsas Plano e crédito Equipe Meu perfil')
         ->and($relatorios)->not->toContain('a-nav-cel__mais-atual')
         ->and($barra('/app/equipe'))->toMatch('#<summary\s+class="a-nav-cel__mais-atual"\s*>#')
-        ->toMatch('#href="'.preg_quote($this->h, '#').'/app/equipe"\s+aria-current="page"#');
+        ->toMatch('#href="'.preg_quote($this->h, '#').'/app/equipe"\s+aria-current="page"#')
+        ->and($barra('/app/plano'))->toMatch('#<summary\s+class="a-nav-cel__mais-atual"\s*>#');
 });
 
 it('abre o formulário da conta no painel com a cotação específica do documento', function () {

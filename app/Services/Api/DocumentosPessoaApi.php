@@ -160,7 +160,30 @@ class DocumentosPessoaApi
         }
 
         return array_merge($saida, ['status' => 'pronto', 'devolvido' => $devolvido, 'arquivo' => $arquivo,
-            'fonte' => count($entregues) === 1 ? $entregues[0] : null]);
+            'fonte' => count($entregues) === 1 ? $entregues[0] : null, 'resultado' => ['pessoas' => $this->pessoas($lote, array_keys($porChave), $dados)]]);
+    }
+
+    /**
+     * A pessoa consultada e o resultado de cada fonte, no formato de `pessoas[]` dos relatórios (página Pessoas da Ficha,
+     * 15/12/2026). Nome e documento são os do alvo do lote, que o parceiro informou.
+     *
+     * @param  list<string>  $chaves
+     * @return list<array<string, mixed>>
+     */
+    private function pessoas(ConsultaLote $lote, array $chaves, array $dados): array
+    {
+        $r = ConsultaResultado::with(['cliente', 'participante'])->where('consulta_lote_id', $lote->id)->first();
+        $alvo = $r?->cliente ?? $r?->participante;
+        $documento = (string) ($alvo->documento ?? '');
+        if ($documento === '') {
+            return [];
+        }
+        $montar = app(\App\Services\Relatorios\MontarRelatorioImovel::class);
+        $linhas = $montar->linhas(['' => $chaves], $dados);
+
+        return [\App\Services\Relatorios\MontarRelatorioImovel::cartao(['documento' => $documento, 'nome' => (string) ($alvo->nome ?? $alvo->razao_social ?? ''),
+            'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ', 'papel' => 'pessoa', 'linhas' => $linhas,
+            'processos' => $montar->processos($linhas, $dados, null), 'protestos' => $montar->protestos($linhas, $dados)], 'informado', null)];
     }
 
     public static function ehPessoa(string $doc): bool

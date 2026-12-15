@@ -143,7 +143,7 @@ class PedidoFichaService
                     ->orWhere(fn ($q) => $q->where('status', FichaPedido::EM_PRODUCAO)->whereNull('pagamento_id')))
                 ->where('created_at', '>', now()->subMinutes(30))->latest('id')->get()
                 // Andamento, lista marcada e atribuição não mudam a identidade da compra.
-                ->first(fn (FichaPedido $p) => array_diff_key((array) $p->dados, ['motor' => 1, 'feitos' => 1, 'origem' => 1]) == $pedidoR2 && $p->valor === $preco['total']);
+                ->first(fn (FichaPedido $p) => array_diff_key((array) $p->dados, ['motor' => 1, 'feitos' => 1, 'origem' => 1, 'pessoas_recolhidas' => 1]) == $pedidoR2 && $p->valor === $preco['total']);
             if ($aberto !== null) {
                 return $aberto;
             }
@@ -224,7 +224,7 @@ class PedidoFichaService
             // Duplo clique: o mesmo pedido de orçamento, ainda esperando o cartório.
             $aberto = FichaPedido::where('user_id', $user->id)->where('status', FichaPedido::AGUARDANDO_ORCAMENTO)
                 ->where('created_at', '>', now()->subMinutes(30))->latest('id')->get()
-                ->first(fn (FichaPedido $x) => array_diff_key((array) $x->dados, ['motor' => 1, 'origem' => 1]) == $pedido);
+                ->first(fn (FichaPedido $x) => array_diff_key((array) $x->dados, ['motor' => 1, 'origem' => 1, 'pessoas_recolhidas' => 1]) == $pedido);
 
             return $aberto ?? FichaPedido::create(['token' => Str::random(40), 'produto' => $produto, 'user_id' => $user->id,
                 'autor_user_id' => $autor->id, 'status' => FichaPedido::AGUARDANDO_ORCAMENTO, 'dados' => $pedido + ($origem === null ? [] : ['origem' => $origem]),
@@ -595,13 +595,18 @@ class PedidoFichaService
         FichaPedido::whereIn('status', [FichaPedido::PRONTO, FichaPedido::ATENCAO, FichaPedido::EXPIRADO])
             ->where('created_at', '<', now()->subMonthsNoOverflow(self::MESES_DADOS))
             ->where(fn ($q) => $q->whereNotNull('dados->vendedores')->orWhereNotNull('dados->pessoa')->orWhereNotNull('dados->fiador')->orWhereNotNull('dados->proprietario')->orWhereNotNull('dados->motor->resultado->gatilhos')
-                ->orWhereNotNull('dados->certidao->campos')->orWhereNotNull('dados->motor->resultado->documentos'))
+                ->orWhereNotNull('dados->certidao->campos')->orWhereNotNull('dados->motor->resultado->documentos')
+                // Quem a API devolveu (co-dono, cônjuge, inquilino, fiador) e as partes dos processos dos ônus (15/12/2026).
+                ->orWhereNotNull('dados->motor->resultado->pessoas')->orWhereNotNull('dados->motor->resultado->processos_onus')
+                ->orWhereNotNull('dados->motor->resultado->fiador->pessoas')->orWhereNotNull('dados->motor->resultado->fiador->processos_onus'))
             ->chunkById(200, function ($pedidos) use (&$apagados) {
                 foreach ($pedidos as $p) {
                     $p->alterarDados(function (array $dados) {
                         // Os motivos e os campos da certidão também podem citar o vendedor.
                         unset($dados['vendedores'], $dados['pessoa'], $dados['fiador'], $dados['proprietario'], $dados['motor']['resultado']['gatilhos'],
-                            $dados['motor']['resultado']['fiador']['gatilhos'], $dados['certidao']['campos'], $dados['motor']['resultado']['documentos']);
+                            $dados['motor']['resultado']['fiador']['gatilhos'], $dados['certidao']['campos'], $dados['motor']['resultado']['documentos'],
+                            $dados['motor']['resultado']['pessoas'], $dados['motor']['resultado']['processos_onus'],
+                            $dados['motor']['resultado']['fiador']['pessoas'], $dados['motor']['resultado']['fiador']['processos_onus']);
 
                         return $dados;
                     });
@@ -622,6 +627,8 @@ class PedidoFichaService
         $s = $this->motor->situacao($p);
         $jaEmConferencia = data_get($p->dados, 'motor.fiador_conferencia') !== null;
         $this->guardarAndamento($p, $s);
+        // Página Pessoas: quem entrou no pedido e, pronto, o que foi consultado. Nunca derruba o acompanhamento.
+        rescue(fn () => app(PessoasFicha::class)->recolherSeMudou($p->fresh()), report: true);
         $status = $s['status'];
         $antes = (float) $p->devolvido;
         if ($s['devolvido'] !== null && $s['devolvido'] > 0) {

@@ -650,7 +650,7 @@ it('achados do kit guardam pessoas e processos dos ônus no formato do R2', func
     $chaves = fn (array $a) => collect(array_keys($a))->sort()->values()->all();
 
     expect($pessoas->map($chaves)->unique()->values()->all())
-        ->toBe([$chaves(array_flip(['documento', 'nome', 'tipo_pessoa', 'papel', 'origem', 'vinculo', 'consultada', 'motivo', 'fontes', 'processos']))])
+        ->toBe([$chaves(array_flip(['documento', 'nome', 'tipo_pessoa', 'papel', 'origem', 'vinculo', 'consultada', 'motivo', 'fontes', 'processos', 'protestos']))])
         ->and($pessoas->map(fn ($p) => [$p['papel'], $p['origem'], $p['consultada']])->all())
         ->toBe([['vendedor', 'informado', true], ['co_dono', 'matricula', true], ['co_dono', 'matricula', false]])
         ->and($achados['processos_onus'][0])->toMatchArray(['numero' => '00012345620198260001', 'situacao' => 'arquivado'])

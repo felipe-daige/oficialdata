@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 15/12/2026. [CND estadual AM própria](provedores/sefaz-am/README.md): máscara e log de falhas corrigidos em código, com release e emissão de prova pendentes.
+- [x] 15/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): ordem única das logos em todas as fichas.
 - [x] 15/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): ONR primeiro na faixa de logos de toda ficha que consulta cartório.
 - [x] 14/12/2026. [CND estadual TO própria](provedores/sefaz-to/README.md) aberta: robô no nó CJF (porta 3030), negativa de conferência nº 8817410.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log) padroniza a ordem dos ícones e deriva as logos dos cartões das fontes consultadas.
@@ -2419,3 +2421,5 @@ tags: [backlog]
 - [x] 14/12/2026: Kit da escritura junta as certidões do outro dono e dos cônjuges que a matrícula mostra e lê o processo da penhora; detalhe em [Ficha](produtos/ficha-do-imovel.md).
 - [x] 14/12/2026: Vigia acompanha o outro dono e o cônjuge da matrícula no começo e na véspera e relê o processo da penhora toda semana; detalhe em [Ficha](produtos/ficha-do-imovel.md).
 - [x] 14/12/2026: Pronto para anunciar consulta o outro dono e o cônjuge da matrícula e lê o processo da penhora (fecha a parte 3 das pessoas da matrícula); detalhe em [Ficha](produtos/ficha-do-imovel.md).
+- [x] 15/12/2026: página Pessoas da Ficha (lista da conta, ficha da pessoa com os 5 temas, guarda por plano) e retenção do pedido que passa a apagar `pessoas[]` e `processos_onus[]`; detalhe em [Ficha](produtos/ficha-do-imovel.md).
+- [x] 15/12/2026. Ficha do Imóvel: selo “Admin” mais compacto nas telas de clientes. [Registro](produtos/ficha-do-imovel.md#log).

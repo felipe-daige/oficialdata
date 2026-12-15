@@ -227,6 +227,37 @@ return new class extends Migration
             $table->index(['status', 'created_at']);
         });
 
+        // Página Pessoas da Ficha (15/12/2026): todo CPF/CNPJ que entra num pedido da conta, uma linha por conta e
+        // documento. Nunca entre contas. `guardar_ate` nulo = plano vigente (fica); vencida, a pessoa é apagada.
+        Schema::create('ficha_pessoas', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->string('documento', 14);
+            $table->string('tipo', 2);
+            $table->string('nome')->nullable();
+            $table->date('nascimento')->nullable();
+            $table->timestamp('guardar_ate')->nullable();
+            $table->timestamps();
+
+            $table->unique(['user_id', 'documento']);
+        });
+
+        // Cada vez que a pessoa apareceu num pedido, com o papel e o que foi consultado naquela vez (`consultas`:
+        // fontes, processos e protestos da API; nulo enquanto o pedido não ficou pronto ou quando não consultou).
+        Schema::create('ficha_pessoa_pedidos', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('ficha_pessoa_id')->constrained('ficha_pessoas')->cascadeOnDelete();
+            $table->foreignId('ficha_pedido_id')->constrained('ficha_pedidos')->cascadeOnDelete();
+            $table->string('papel', 20);
+            $table->string('origem', 12)->default('informado');
+            $table->string('vinculo')->nullable();
+            $table->jsonb('consultas')->nullable();
+            $table->timestamps();
+
+            $table->unique(['ficha_pessoa_id', 'ficha_pedido_id', 'papel']);
+            $table->index('ficha_pedido_id');
+        });
+
         // Leitura da matrícula por IA (docs/produtos/leitura-matricula.md). Uma linha por documento
         // lido na conta: `UNIQUE (account_id, arquivo_sha256)` é a trava de "a mesma matrícula
         // nunca é lida nem cobrada duas vezes na mesma conta". Entre contas não se reusa.
@@ -268,6 +299,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('matricula_leituras');
+        Schema::dropIfExists('ficha_pessoa_pedidos');
+        Schema::dropIfExists('ficha_pessoas');
         Schema::dropIfExists('ficha_pedidos');
         Schema::dropIfExists('relatorio_pedidos');
         Schema::dropIfExists('consulta_pauta_perguntas');

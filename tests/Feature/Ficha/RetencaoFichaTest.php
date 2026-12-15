@@ -60,6 +60,7 @@ it('apaga mesmo com a Ficha desligada, e sem a tabela não quebra', function () 
     $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
     expect($p->fresh()->dados)->not->toHaveKey('vendedores');
 
+    Schema::drop('ficha_pessoa_pedidos'); // depende de ficha_pedidos (página Pessoas, 15/12/2026)
     Schema::drop('ficha_pedidos');
     $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
 });
@@ -143,4 +144,56 @@ it('no kit da escritura apaga os vendedores e a lista de documentos, que cita os
     $p->refresh();
     expect((string) json_encode($p->getAttributes()))->not->toContain('MARIA')
         ->and($p->dados['motor']['resultado']['paginas'])->toBe(9);
+});
+
+/* Página Pessoas (15/12/2026): o pedido vencido apaga também quem a API devolveu; a pessoa segue a guarda da conta. */
+
+it('o pedido vencido apaga as pessoas e os processos dos ônus que a API devolveu, também os do fiador', function () {
+    $p = retencaoPedido(FichaPedido::PRONTO, now()->subMonths(7));
+    $pessoa = ['documento' => '52998224725', 'nome' => 'PEDRO LIMA', 'papel' => 'co_dono', 'fontes' => []];
+    $onus = ['numero' => '00012345620198120001', 'partes' => ['BANCO X', 'PEDRO LIMA']];
+    $p->update(['dados' => ['imovel' => ['matricula' => '555'], 'motor' => ['resultado' => ['semaforo' => 'amarelo', 'pessoas' => [$pessoa], 'processos_onus' => [$onus],
+        'fiador' => ['cor' => 'verde', 'pessoas' => [$pessoa], 'processos_onus' => [$onus]]]]]]);
+
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+
+    expect((string) json_encode($p->fresh()->dados))->not->toContain('52998224725')->not->toContain('PEDRO')->not->toContain('BANCO X')
+        ->and(data_get($p->fresh()->dados, 'motor.resultado.semaforo'))->toBe('amarelo');
+});
+
+function retencaoPessoa(User $conta, $ultimoPedido, $guardarAte = null): App\Models\FichaPessoa
+{
+    $pedido = FichaPedido::create(['token' => Str::random(40), 'produto' => 'posso-comprar', 'user_id' => $conta->id, 'status' => FichaPedido::PRONTO, 'valor' => 1, 'dados' => []]);
+    FichaPedido::whereKey($pedido->id)->update(['created_at' => $ultimoPedido]);
+    $pessoa = App\Models\FichaPessoa::create(['user_id' => $conta->id, 'documento' => (string) random_int(10000000000, 99999999999), 'tipo' => 'PF', 'nome' => 'X', 'guardar_ate' => $guardarAte]);
+    App\Models\FichaPessoaPedido::create(['ficha_pessoa_id' => $pessoa->id, 'ficha_pedido_id' => $pedido->id, 'papel' => 'vendedor']);
+
+    return $pessoa;
+}
+
+it('sem plano, a pessoa fica 6 meses depois do último pedido e depois é apagada', function () {
+    $conta = User::factory()->create(['origem_cadastro' => 'ficha']);
+    $recente = retencaoPessoa($conta, now()->subMonth());
+    $velha = retencaoPessoa($conta, now()->subMonths(8));
+
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful()->expectsOutputToContain('1 pessoa');
+
+    expect(App\Models\FichaPessoa::find($velha->id))->toBeNull()
+        ->and($recente->fresh()->guardar_ate->toDateString())->toBe(now()->subMonth()->addMonthsNoOverflow(6)->toDateString());
+});
+
+it('com plano vigente a pessoa fica sem prazo; o plano acabou, ganha 6 meses a partir dali', function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    $conta = User::factory()->create(['origem_cadastro' => 'ficha']);
+    $plano = App\Models\SubscriptionPlan::where('codigo', 'ficha_imobiliaria')->firstOrFail();
+    $sub = App\Models\AccountSubscription::create(['user_id' => $conta->id, 'subscription_plan_id' => $plano->id, 'status' => App\Models\AccountSubscription::STATUS_ATIVA,
+        'ciclo' => 'mensal', 'renova_em' => now()->addMonth()]);
+    $pessoa = retencaoPessoa($conta, now()->subYears(2), now()->subDay());
+
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+    expect($pessoa->fresh()->guardar_ate)->toBeNull();
+
+    $sub->update(['status' => App\Models\AccountSubscription::STATUS_CANCELADA]);
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+    expect($pessoa->fresh()->guardar_ate->toDateString())->toBe(now()->addMonthsNoOverflow(6)->toDateString());
 });

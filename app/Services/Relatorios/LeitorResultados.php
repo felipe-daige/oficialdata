@@ -141,6 +141,36 @@ class LeitorResultados
         return [];
     }
 
+    /**
+     * O tema da ficha da pessoa na Ficha (processos, protestos, dívidas, certidões, sanções), pelo grupo da fonte.
+     * Identificação, crédito, imóveis e o resto ficam fora dos 5 temas: null.
+     */
+    public static function temaDe(string $grupo): ?string
+    {
+        return match (true) {
+            $grupo === 'processos' => 'processos',
+            $grupo === 'protesto' => 'protestos',
+            in_array($grupo, ['divida', 'fiscal'], true) => 'dividas',
+            in_array($grupo, ['trabalhista', 'judicial_federal'], true), str_starts_with($grupo, 'tj_') => 'certidoes',
+            $grupo === 'sancao' => 'sancoes',
+            default => null,
+        };
+    }
+
+    /**
+     * Cada fonte de `pessoas[]` com o tema (API dos relatórios e dos documentos). Pelo grupo, então vale também para
+     * o que foi gravado antes de 15/12/2026.
+     */
+    public static function comTema(mixed $pessoas): ?array
+    {
+        if (! is_array($pessoas)) {
+            return null;
+        }
+
+        return array_map(fn ($p) => is_array($p) ? array_replace($p, ['fontes' => array_map(fn ($f) => is_array($f)
+            ? $f + ['tema' => self::temaDe((string) ($f['grupo'] ?? ''))] : $f, (array) ($p['fontes'] ?? []))]) : $p, $pessoas);
+    }
+
     public function grupoDe(string $chave): string
     {
         if (isset(self::GRUPOS[$chave])) {

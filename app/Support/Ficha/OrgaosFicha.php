@@ -11,8 +11,8 @@ use Illuminate\Support\Arr;
  *
  * As marcas são as da OficialData (`config/orgaos.php`, arquivos locais em `public/images/orgaos/`,
  * servidos também no domínio da Ficha). Nos cartões, as marcas vêm das fontes do imóvel e de
- * `ConsultasPessoaFicha`, nessa ordem, via `orgaos.por_fonte` e os símbolos de processos por UF; o ONR
- * abre a faixa de toda ficha que consulta cartório.
+ * `ConsultasPessoaFicha`, via `orgaos.por_fonte` e os símbolos de processos por UF, e saem na ordem
+ * única de `ORDEM`, com o ONR primeiro.
  * Fontes sem marca configurada ficam de fora. Documentos avulsos com emissor variável (cível do TJ,
  * IPTU) mostram exemplos. A fonte do admin usa `orgaos.por_fonte`.
  */
@@ -59,8 +59,13 @@ final class OrgaosFicha
         'vigia-ate-a-escritura' => ['registradores_matricula'],
     ];
 
-    /** Marca que abre a faixa de toda ficha que a consulta. */
-    private const PRIMEIRA = 'onr';
+    /**
+     * Ordem única da faixa "Consulta direto em" (Felipe, 15/12/2026): a mesma em todas as fichas, com o
+     * cartório primeiro. Marca fora desta lista vem depois, na ordem das fontes. A faixa só aparece nos
+     * cartões de "Antes do negócio"; se a ficha de bens ganhar a sua, `spu` e `incra` entram logo depois
+     * do `onr` (os três são cadastros de imóvel, o assunto dela; decisão de 15/12/2026).
+     */
+    public const ORDEM = ['onr', 'cnj', 'cjf', 'cenprot', 'pgfn', 'tst', 'receita_federal', 'cgu', 'ofac', 'onu'];
 
     /** Símbolos de processos por UF em `ConsultasPessoaFicha` e suas marcas nacionais. */
     private const SIMBOLOS = ['tj_processos' => 'cnj', 'trf_processos' => 'cjf'];
@@ -96,12 +101,11 @@ final class OrgaosFicha
         }
 
         $marcas = array_values(array_unique($marcas));
+        $posicao = fn (string $marca): int => ($i = array_search($marca, self::ORDEM, true)) === false ? count(self::ORDEM) : $i;
+        // `usort` é estável: as marcas fora da ordem única mantêm a ordem das fontes.
+        usort($marcas, fn (string $a, string $b): int => $posicao($a) <=> $posicao($b));
 
-        // O cartório vem primeiro em toda ficha que o consulta (Felipe, 15/12/2026), mesmo quando a
-        // matrícula entra só pela pessoa, como a do fiador no Posso alugar?.
-        return in_array(self::PRIMEIRA, $marcas, true)
-            ? [self::PRIMEIRA, ...array_values(array_diff($marcas, [self::PRIMEIRA]))]
-            : $marcas;
+        return $marcas;
     }
 
     /** Nome curto de quem emite o documento, para a linha embaixo do nome. */

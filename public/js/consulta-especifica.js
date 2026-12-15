@@ -249,6 +249,8 @@
             $('ce-valor').placeholder = tipo === 'telefone' ? '(11) 98765-4321' : tipo === 'placa' ? 'ABC1D23' : 'Número da matrícula ou CNM';
             $('ce-uf').value = d.imovel_uf || '';
             $('ce-finalidade').value = salvo.finalidade || '';
+            // Valor trocado por código: contador e atalho marcado da peça global do motivo acompanham.
+            if (window.campoMotivo) window.campoMotivo.atualizar($('ce-finalidade'));
             $('ce-finalidade-campo').hidden = tipo === 'imovel';
             $('ce-finalidade').required = tipo !== 'imovel';
             $('ce-associacao').required = tipo !== 'telefone';

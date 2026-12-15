@@ -162,7 +162,7 @@ class RelatoriosApiController extends Controller
                     'gatilhos' => self::gatilhos(data_get($p->achados, 'fiador.gatilhos', [])),
                 ] + array_filter([
                     // Cônjuge, outros donos e processos dos ônus (14/12/2026); relatório antigo não traz as chaves.
-                    'pessoas' => data_get($p->achados, 'fiador.pessoas'),
+                    'pessoas' => \App\Services\Relatorios\LeitorResultados::comTema(data_get($p->achados, 'fiador.pessoas')),
                     'processos_onus' => data_get($p->achados, 'fiador.processos_onus'),
                 ], fn ($v) => $v !== null) : null,
                 'garantia' => $p->tipo === 'inquilino' ? data_get($p->achados, 'garantia') : null,
@@ -174,7 +174,8 @@ class RelatoriosApiController extends Controller
                 // Posso comprar?: quem foi consultado (e quem ficou de fora, com o motivo) e o processo de cada
                 // ônus judicial. Sem lote nem caminho de arquivo: `achados` já sai assim da montagem.
                 // Relatório montado antes de 14/12/2026 não tem as chaves: elas ficam fora da resposta.
-                'pessoas' => self::compra($p) ? data_get($p->achados, 'pessoas') : null,
+                // Posso alugar? (15/12/2026): o inquilino e o fiador, no mesmo formato.
+                'pessoas' => self::compra($p) || $p->tipo === 'inquilino' ? \App\Services\Relatorios\LeitorResultados::comTema(data_get($p->achados, 'pessoas')) : null,
                 'processos_onus' => self::compra($p) ? data_get($p->achados, 'processos_onus') : null,
                 'paginas' => $p->paginas,
             ], fn ($v) => $v !== null) : null,

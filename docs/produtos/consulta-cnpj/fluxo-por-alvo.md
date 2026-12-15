@@ -1,11 +1,37 @@
 ---
 status: em-andamento
-atualizado: 2026-12-09
+atualizado: 2026-12-15
 owner: OficialData
 tags: [produtos, consulta-cnpj, ux, piloto]
 ---
 
 # Consulta pelo alvo — duas etapas: Alvos e Fontes
+
+## Motivo escrito, consulta feita: um clique só (15/12/2026)
+
+Pedido do Felipe: depois de escrever o motivo na janela e confirmar, ele ainda tinha de clicar em
+"Consultar agora" na tela (lote 1567, "consultar de novo" do 1566: motivo digitado às 22:20:46,
+execução só às 22:20:48, depois do segundo clique). Causa: o "Consultar agora" com dado pendente
+vira "Preencher dados" e abre a janela do alvo; o "Concluir" dela só fechava. Só a chegada por
+atalho (matrícula, telefone, placa) seguia sozinha.
+
+- [x] Janela aberta pelo botão de consultar: o último botão dela diz "Consultar agora" e a faixa
+  mostra "Tudo preenchido. Total R$ X." (o rodapé com o total fica atrás da janela). O clique segue
+  pelo mesmo caminho do botão da tela, depois da cotação nova: Pix da primeira consulta, confirmação
+  de valor alto, cartório e volume continuam valendo (`motivosConfirmacao`).
+- [x] Voltar às fontes, X, Esc e clique fora desistem. Janela aberta por outro caminho (lápis da
+  seleção, revisão, fila automática dos dados) continua com "Concluir".
+- [x] Tela mexida entre o clique e a cotação (versão `seqCalcularCusto` diferente) cancela o envio: o
+  botão volta a esperar o clique.
+- Fora daqui de propósito: a janela de consulta específica (telefone, placa, matrícula) tem
+  "Conferir valor" e depois "Solicitar por R$ X", que é a confirmação de preço (lotes 1569 e 1570).
+
+Log: 15/12/2026, `tests/Frontend/consulta-consultar-apos-dados.test.mjs` (1440 claro, 390 escuro:
+um clique, Voltar, valor alto) falha no código anterior e passa no novo; `consulta-cnd-ufs` ajustado
+ao clique único. Prova headless também na tela real do lote 1567, com cotação e execução simuladas.
+
+Log 15/12/2026 (segunda entrega): motivo por atalho, sem digitar. Contador e atalhos são a peça global do campo de motivo
+([design system](../../plataforma/design-system/README.md)); o contador próprio da janela e os "Comece por" saíram.
 
 ## Fontes ao lado do alvo e Selecionados enxuto: 23/11/2026
 

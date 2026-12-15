@@ -156,17 +156,17 @@
                  passado por cima dele. Cartão vermelho inteiro (antes só a faixa era tingida, o
                  corpo era branco e o card sumia entre os outros) e corpo curto: a finalidade que a
                  pessoa escreve cabe em uma linha, não em um parágrafo.
-                 Conteúdo dinâmico (chips das consultas sensíveis, contador, exemplos) é do
-                 `sincronizarBlocoSensivel` em `public/js/consulta-fontes.js`, por id. --}}
+                 Conteúdo dinâmico (chips das consultas sensíveis) é do `sincronizarBlocoSensivel` em
+                 `public/js/consulta-fontes.js`, por id. Contador e atalhos do motivo são a peça global
+                 de todo campo de motivo (`public/js/finalidade-contador.js`, 15/12/2026). --}}
             @if($fluxoPorAlvo)
             <section id="fontes-sensivel-bloco" class="hidden cfa-finalidade" aria-labelledby="cfa-finalidade-label">
                 <label id="cfa-finalidade-label" for="fontes-sensivel-finalidade">Motivo da consulta <span aria-hidden="true">*</span></label>
                 <p id="cfa-finalidade-ajuda">Descreva para que você precisa destes dados.</p>
                 <textarea id="fontes-sensivel-finalidade" rows="2" maxlength="2000"
                           data-minimo="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}"
-                          aria-required="true" aria-describedby="cfa-finalidade-ajuda fontes-sensivel-contador"
-                          placeholder="Ex.: análise de sócio antes de assinar um contrato"></textarea>
-                <p id="fontes-sensivel-contador" class="cfa-finalidade-status" aria-live="polite"></p>
+                          aria-required="true" aria-describedby="cfa-finalidade-ajuda"
+                          placeholder="Escreva ou use um atalho abaixo"></textarea>
                 <details class="cfa-finalidade-detalhes">
                     <summary>Por que preciso informar?</summary>
                     <p>As consultas abaixo exigem uma finalidade para o uso de dados pessoais sensíveis:</p>
@@ -197,24 +197,15 @@
                     </div>
 
                     <div>
-                        <div class="mb-0.5 flex items-baseline justify-between gap-2">
-                            <label for="fontes-sensivel-finalidade" class="block text-sm font-semibold" style="color:var(--ui-tint-red-text);">Finalidade do tratamento</label>
-                            <span id="fontes-sensivel-contador" class="flex-shrink-0 font-mono text-sm text-gray-500" aria-live="polite"></span>
-                        </div>
+                        <label for="fontes-sensivel-finalidade" class="mb-0.5 block text-sm font-semibold" style="color:var(--ui-tint-red-text);">Motivo da consulta</label>
                         {{-- Uma linha de altura: a finalidade real é uma frase ("diligência da parte
                              contrária no processo X"), e a caixa de duas linhas ocupava o dobro sem
                              nunca ser preenchida. Cresce por rolagem se alguém escrever mais. --}}
                         <textarea id="fontes-sensivel-finalidade" rows="1" maxlength="2000"
                                   data-minimo="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}"
-                                  aria-describedby="fontes-sensivel-contador"
-                                  placeholder="Ex.: diligência da parte contrária"
+                                  placeholder="Escreva ou use um atalho abaixo"
                                   class="fontes-textarea-lgpd w-full rounded border px-2 py-1.5 text-sm" style="border-color:var(--ui-tint-red-border);background-color:var(--ui-surface);"></textarea>
-                        {{-- Rótulo dos exemplos entrou na linha dos chips (era um parágrafo só para
-                             ele). O texto que o botão escreve vive no `title` e no clique. --}}
-                        <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span class="text-sm" style="color:var(--ui-tint-red-text);">Comece por:</span>
-                            <div id="fontes-sensivel-exemplos" class="flex flex-wrap gap-1.5"></div>
-                        </div>
+                        {{-- Contador e atalhos: a peça global do campo de motivo (`finalidade-contador.js`). --}}
                     </div>
 
                     <p class="text-sm leading-snug" style="color:var(--ui-tint-purple-text);border-top:1px dashed var(--ui-tint-red-border);padding-top:0.375rem;">
