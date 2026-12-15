@@ -529,9 +529,12 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 - [x] 14/12/2026. Certidões avulsas (`/app/certidoes`) redesenhadas sobre o antes e depois aprovado pelo Felipe: filtros grandes abaixo do título (Do imóvel, Imóveis da pessoa, Certidões da pessoa), cartão com ícone do tipo, para que serve, preço e prazo, o emissor comum do grupo numa linha só, resumo com preço em destaque, o que você informa e recebe e o atalho matrícula/inteiro teor; no celular, lista e gaveta do tamanho do conteúdo, com o ícone do documento (antes mostrava o relógio). Em toda a Ficha, "taxa do cartório" virou **emolumento** (teste-guarda `TermoEmolumentoFichaTest`).
 
+- [x] 14/12/2026. No início e em Meus relatórios, os cartões mostram pessoa, assunto principal, Processos e complemento nessa ordem. A faixa “Consulta direto em” deriva as marcas das fontes do imóvel e das pessoas, sem repetir logos.
+
 - [x] 14/12/2026: Pronto para anunciar consulta o outro dono e o cônjuge que a matrícula mostra (processos, até 3, sem custo) e lê o processo da penhora; "O que conferimos no CPF/CNPJ" ganha o grupo deles no Kit, no Posso alugar? (cônjuge do fiador e outros donos), no Pronto para anunciar e no Vigia (no começo e na véspera).
 
 - [x] 14/12/2026: Vigia acompanha o outro dono e o cônjuge da matrícula no começo e na véspera (Felipe: semanal custaria mais que o produto) e relê o processo da penhora toda semana.
+
 - [x] 14/12/2026. Área no celular (pedido do Felipe): a barra de baixo fica Relatórios, Pedidos, Nova ficha, Plano e Mais. "Nova ficha" virou o botão redondo limão no meio, como app de iPhone; "Mais" abre Certidões avulsas, Equipe e Meu perfil, no desenho do "Mais" do admin, e fecha ao escolher, ao tocar fora e no Esc. Computador sem mudança.
 
 - [x] 14/12/2026: Kit da escritura junta as certidões do outro dono e dos cônjuges que a matrícula mostra (até 3, sem custo) e lê o processo da penhora; a API devolve `pessoas[]` e `processos_onus[]` também no kit.

@@ -101,7 +101,7 @@ it('sem pedidos, a área oferece as três fichas com o preço', function () {
     // Os cartões do início (10/12/2026): o que a ficha confere em ícones, o preço e Pedir.
     $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()->assertSee('Meus relatórios')->assertSee('O que você vai verificar?')
         ->assertSee('href="'.$this->h.'/app/relatorios/posso-comprar/pedir"', false)->assertSee('<strong>R$ 129</strong><span>+ emolumento</span>', false)
-        ->assertSeeInOrder(['Vou comprar ou vender', 'Matrícula', 'Vendedor', 'Processos', 'IPTU'])
+        ->assertSeeInOrder(['Vou comprar ou vender', 'Vendedor', 'Matrícula', 'Processos', 'IPTU'])
         ->assertDontSee('Acompanhar pedidos');
 });
 

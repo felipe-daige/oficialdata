@@ -292,7 +292,7 @@ it('página da ficha: o que vem, tenha em mãos e prazo, sem preço e sem traves
         $html = $this->get(FICHA_HOST.'/produtos/'.$p['slug'])->assertOk()
             ->assertSeeTextInOrder(['O que vem na ficha', 'Tenha em mãos', 'Prazo'])->getContent();
         // R$ só aparece nos exemplos ilustrativos (valor de protesto), nunca como preço da ficha.
-        foreach (['A partir de', 'R$ 129', 'R$ 59', 'R$ 29 ', 'R$ 49', 'R$ 99', '+ cartório'] as $preco) {
+        foreach (['A partir de', 'R$ 129', 'R$ 59', 'R$ 29 ', 'R$ 49', 'R$ 99', '+ cartório', '+ emolumento'] as $preco) {
             expect($html)->not->toContain($preco);
         }
         expect($html)->not->toContain('—');
@@ -557,8 +557,9 @@ it('topo: movimento só sem pedido de movimento reduzido, com atraso negativo pa
 it('escolha: cartões com o que cada ficha confere, depois do sinal em linha e bens por CPF como link', function () {
     config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos', 'app.ficha_kit_escritura' => 'admin', 'app.ficha_vigia' => 'admin']);
     $html = $this->get(FICHA_HOST.'/')->assertOk()
-        ->assertSeeTextInOrder(['Vou comprar ou vender', 'Posso comprar?', 'Matrícula', 'Vendedor', 'Processos', 'IPTU',
-            'Vou captar um imóvel', 'Pronto para anunciar', 'Dono', 'Ônus', 'Vou alugar', 'Posso alugar?', 'Inquilino', 'Crédito', 'Fiador',
+        ->assertSeeTextInOrder(['Vou comprar ou vender', 'Posso comprar?', 'Vendedor', 'Matrícula', 'Processos', 'IPTU',
+            'Vou captar um imóvel', 'Pronto para anunciar', 'Dono', 'Ônus', 'Processos', 'IPTU',
+            'Vou alugar', 'Posso alugar?', 'Inquilino', 'Crédito', 'Processos', 'Fiador',
             'Depois do sinal', 'Vigia até a escritura', 'Kit da escritura', 'Quais imóveis essa pessoa tem?'])
         ->assertSee('href="'.FICHA_HOST.'/produtos/imoveis-da-pessoa"', false)
         ->getContent();
@@ -568,8 +569,13 @@ it('escolha: cartões com o que cada ficha confere, depois do sinal em linha e b
     foreach (['vigia-ate-a-escritura', 'kit-da-escritura'] as $slug) {
         expect($html)->not->toContain(FICHA_HOST.'/produtos/'.$slug.'/pedir');
     }
-    foreach (EscolhaFicha::opcoes() as $o) {
-        expect(count($o['confere']))->toBe($o['grupo'] === 'antes' ? 4 : 0);
+    $confere = [
+        'posso-comprar' => [['perfil', 'Vendedor'], ['livro', 'Matrícula'], ['balanca', 'Processos'], ['recibo', 'IPTU']],
+        'pronto-para-anunciar' => [['perfil', 'Dono'], ['cadeado', 'Ônus'], ['balanca', 'Processos'], ['recibo', 'IPTU']],
+        'posso-alugar' => [['perfil', 'Inquilino'], ['cartao', 'Crédito'], ['balanca', 'Processos'], ['casa', 'Fiador']],
+    ];
+    foreach (EscolhaFicha::opcoes() as $slug => $opcao) {
+        expect($opcao['confere'])->toBe($opcao['grupo'] === 'antes' ? $confere[$slug] : [], $slug);
     }
 });
 

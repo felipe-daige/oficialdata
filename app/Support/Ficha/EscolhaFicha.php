@@ -8,7 +8,8 @@ namespace App\Support\Ficha;
  * Regras:
  * - as opções seguem o andamento do negócio: "Antes do negócio" (comprar, captar, alugar), em cartões com o
  *   que cada ficha confere em ícones (`confere`), e "Depois do sinal" (vigia e kit da escritura), numa linha
- *   abaixo. Ficha com o portão fechado aparece "Em breve", sem pedir;
+ *   abaixo. Nos cartões, a ordem é pessoa, assunto principal, Processos e complemento. Ficha com o portão
+ *   fechado aparece "Em breve", sem pedir;
  * - a folha de exemplo do PDF saiu daqui e foi para o topo, que a mostra animada (`TopoFicha`);
  * - sem preço nem valor em reais: o início só fala de dinheiro na seção de planos;
  * - "Quais imóveis essa pessoa tem?" não é opção: vira link abaixo (bens por CPF é investigação).
@@ -32,7 +33,7 @@ final class EscolhaFicha
         return [
             'posso-comprar' => [
                 'grupo' => 'antes', 'rotulo' => 'Vou comprar ou vender', 'curto' => 'Comprar ou vender',
-                'confere' => [['livro', 'Matrícula'], ['perfil', 'Vendedor'], ['balanca', 'Processos'], ['recibo', 'IPTU']],
+                'confere' => [['perfil', 'Vendedor'], ['livro', 'Matrícula'], ['balanca', 'Processos'], ['recibo', 'IPTU']],
             ],
             'pronto-para-anunciar' => [
                 'grupo' => 'antes', 'rotulo' => 'Vou captar um imóvel', 'curto' => 'Captar',
@@ -40,7 +41,7 @@ final class EscolhaFicha
             ],
             'posso-alugar' => [
                 'grupo' => 'antes', 'rotulo' => 'Vou alugar', 'curto' => 'Alugar',
-                'confere' => [['perfil', 'Inquilino'], ['cartao', 'Crédito'], ['casa', 'Fiador'], ['balanca', 'Processos']],
+                'confere' => [['perfil', 'Inquilino'], ['cartao', 'Crédito'], ['balanca', 'Processos'], ['casa', 'Fiador']],
             ],
             'vigia-ate-a-escritura' => ['grupo' => 'depois', 'rotulo' => 'Vou acompanhar até assinar', 'curto' => 'Até a escritura', 'confere' => []],
             'kit-da-escritura' => ['grupo' => 'depois', 'rotulo' => 'Vou para a escritura', 'curto' => 'Escritura', 'confere' => []],
