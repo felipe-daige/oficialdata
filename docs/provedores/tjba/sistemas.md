@@ -435,20 +435,17 @@ processos custaram 3 captchas (R$ 0,12) e 200 custaram 13 (R$ 0,52). Para 1.000 
 teto de 40 captchas (R$ 1,60) entregou 818 CNJs e deixou 7 faixas pendentes. Com 300 processos e
 teto de 10, o último ano veio inteiro.
 
-### Smoke por data após autorização
+### Divisão por data provada na origem (15/12/2026)
 
-Executar após publicar a versão com `--max-captchas`. A Coelba é o controle de corte medido
-no 1º grau. Com três captchas, o custo estimado é até R$ 0,12 e a sonda pode ler a raiz, os
-últimos 5 anos e o restante. A saída inclui faixas pesquisadas e pendentes, número de processos e
-custo. `--json` inclui os registros.
+Coelba, 1º grau, três captchas, 45 s: a raiz, os últimos 5 anos e o restante responderam com ticket próprio. Foram
+**100 processos**, contra 50 sem divisão, e quatro faixas declaradas como não pesquisadas.
 
-~~~bash
-docker exec oficialdata-app-1 php artisan tjba:processos --sistema=pje --grau=1 --cnpj=15139629000194 --max-captchas=3 --permitir-paga
-~~~
+🔴 **A autuação filtrada não é o ano do CNJ.** A faixa de 16/12/2021 a 15/12/2026 devolveu números de 2005 a 2018.
+A leitura provável é entrada ou migração para o PJe. Dentro da faixa a origem continua mostrando primeiro os números
+mais antigos. Por isso "último ano de autuação" não significa processo distribuído no último ano.
 
-A partição foi exercitada com HTTP simulado. Ainda falta provar os filtros de autuação
-com ticket próprio, os limites das faixas na API real e os ganhos em acervo e custo.
-A busca por CNJ e a ficha continuam aguardando prova na origem.
+Sonda com teto de captchas: `tjba:processos --sistema=pje --grau=1 --cnpj=<CNPJ> --max-captchas=3 --permitir-paga`.
+Sem medir: a divisão no 2º grau, a busca por CNJ e a ficha. [Prova](smokes.md).
 
 ## PJe RichFaces — histórico desde 2026-10-04
 
