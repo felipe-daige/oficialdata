@@ -347,6 +347,7 @@ it('pagamento que não é da Ficha segue como sempre, com recibo', function () {
 
 it('com a Ficha desligada, depósito e scheduler não dependem da tabela nova', function () {
     config(['app.ficha_url' => '']);
+    Illuminate\Support\Facades\Schema::drop('ficha_pessoa_pedidos'); // depende de ficha_pedidos (página Pessoas)
     Illuminate\Support\Facades\Schema::drop('ficha_pedidos');
     $u = User::factory()->create(['cpf' => '24971563792']);
     $pay = MercadoPagoPayment::create(['user_id' => $u->id, 'gateway' => 'asaas', 'tipo' => 'avulso', 'pacote' => 'custom', 'status' => 'pending',
@@ -359,6 +360,7 @@ it('com a Ficha desligada, depósito e scheduler não dependem da tabela nova', 
 });
 
 it('com a Ficha ligada e a tabela ausente, o depósito segue com recibo e o conferir não quebra', function () {
+    Illuminate\Support\Facades\Schema::drop('ficha_pessoa_pedidos'); // depende de ficha_pedidos (página Pessoas)
     Illuminate\Support\Facades\Schema::drop('ficha_pedidos');
     $u = User::factory()->create(['cpf' => '24971563792']);
     $pay = MercadoPagoPayment::create(['user_id' => $u->id, 'gateway' => 'asaas', 'tipo' => 'avulso', 'pacote' => 'custom', 'status' => 'pending',

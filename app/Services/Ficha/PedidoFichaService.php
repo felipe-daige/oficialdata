@@ -143,7 +143,7 @@ class PedidoFichaService
                     ->orWhere(fn ($q) => $q->where('status', FichaPedido::EM_PRODUCAO)->whereNull('pagamento_id')))
                 ->where('created_at', '>', now()->subMinutes(30))->latest('id')->get()
                 // Andamento, lista marcada e atribuição não mudam a identidade da compra.
-                ->first(fn (FichaPedido $p) => array_diff_key((array) $p->dados, ['motor' => 1, 'feitos' => 1, 'origem' => 1]) == $pedidoR2 && $p->valor === $preco['total']);
+                ->first(fn (FichaPedido $p) => array_diff_key((array) $p->dados, ['motor' => 1, 'feitos' => 1, 'origem' => 1, 'pessoas_recolhidas' => 1]) == $pedidoR2 && $p->valor === $preco['total']);
             if ($aberto !== null) {
                 return $aberto;
             }
@@ -622,6 +622,8 @@ class PedidoFichaService
         $s = $this->motor->situacao($p);
         $jaEmConferencia = data_get($p->dados, 'motor.fiador_conferencia') !== null;
         $this->guardarAndamento($p, $s);
+        // Página Pessoas: quem entrou no pedido e, pronto, o que foi consultado. Nunca derruba o acompanhamento.
+        rescue(fn () => app(PessoasFicha::class)->recolherSeMudou($p->fresh()), report: true);
         $status = $s['status'];
         $antes = (float) $p->devolvido;
         if ($s['devolvido'] !== null && $s['devolvido'] > 0) {

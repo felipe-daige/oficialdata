@@ -60,6 +60,7 @@ it('apaga mesmo com a Ficha desligada, e sem a tabela não quebra', function () 
     $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
     expect($p->fresh()->dados)->not->toHaveKey('vendedores');
 
+    Schema::drop('ficha_pessoa_pedidos'); // depende de ficha_pedidos (página Pessoas, 15/12/2026)
     Schema::drop('ficha_pedidos');
     $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
 });
