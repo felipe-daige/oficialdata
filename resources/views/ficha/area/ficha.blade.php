@@ -44,6 +44,9 @@
                 <a class="a-btn a-btn--linha" href="{{ $c['pedirDeNovo'] }}">@include('ficha.partials.icone', ['nome' => 'historico'])Pedir de novo</a>
                 <p class="a-ficha__meta">@include('ficha.partials.icone', ['nome' => 'documento']){{ $c['paginas'] }}.@if ($c['ate']) Disponível até {{ $c['ate'] }}.@endif</p>
             </div>
+            @if (! empty($c['leitura']))
+                @include('ficha.partials.leitura-matricula', ['l' => $c['leitura']])
+            @else
             <section class="a-achados" data-tom="{{ $c['tom'] }}">
                 <p class="a-resumo">{{ $c['resumo'] }}</p>
                 @if ($c['motivos'] !== [])
@@ -55,6 +58,7 @@
                     </ul>
                 @endif
             </section>
+            @endif
             @if ($c['fazer'] !== [])
                 <section class="a-antes">
                     <h3 class="a-rotulo">{{ $c['tituloFazer'] }}</h3>

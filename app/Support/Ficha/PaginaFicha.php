@@ -78,7 +78,7 @@ final class PaginaFicha
                 'faq' => [
                     ['Verde quer dizer imóvel livre?', 'Quer dizer que não encontramos impedimento nas bases consultadas e na leitura da matrícula. Confira a lista do que pedir ao vendedor antes de assinar.'],
                     ['E se o sinal der vermelho?', 'A ficha explica o motivo. Antes de pagar qualquer valor, leve o PDF a um advogado.'],
-                    ['E se o imóvel tiver mais de um dono?', 'O pedido confere um vendedor. Se a matrícula mostrar outro dono, a ficha avisa, porque a venda precisa da assinatura de todos.'],
+                    ['E se o imóvel tiver mais de um dono?', 'Os outros donos e o cônjuge que a matrícula mostrar com CPF ou CNPJ também são consultados, até 3 pessoas, sem custo. A ficha avisa quem falta, porque a venda precisa da assinatura de todos.'],
                     ['Onde acho o número da matrícula?', 'Na cópia da matrícula ou na escritura. O vendedor ou a imobiliária costuma ter.'],
                 ],
             ],
@@ -227,7 +227,7 @@ final class PaginaFicha
                 'faq' => [
                     ['Quando o kit fica pronto?', 'A certidão de inteiro teor sai em até 1 dia útil na maioria dos cartórios, e as certidões do vendedor costumam sair no mesmo dia. Se o cartório demorar mais de 3 dias, nossa equipe acompanha o pedido.'],
                     ['Quais certidões do vendedor vêm?', 'Trabalhista (CNDT), cível do Tribunal de Justiça, cível da Justiça Federal e consulta nacional de protestos, no nome e no CPF de cada vendedor, no estado do imóvel. Quem mora em outro estado também tem a certidão cível do Tribunal de Justiça do estado onde mora, quando esse estado já está no mapa; senão, o kit diz onde pedir.'],
-                    ['E o cônjuge do vendedor?', 'Se o vendedor for casado, o cônjuge também assina a escritura e o tabelião costuma pedir as certidões dele. Inclua o cônjuge como mais um vendedor, por '.PrecosVitrine::brl((float) config('relatorios.imovel.precos.vendedor_extra')).'.'],
+                    ['E o cônjuge do vendedor?', 'Se o vendedor for casado, o cônjuge também assina a escritura e o tabelião costuma pedir as certidões dele. Se a matrícula mostrar o cônjuge com CPF, juntamos as certidões dele sem custo. Só a certidão que pede data de nascimento fica de fora, porque a matrícula não traz essa data. Para ter todas, inclua o cônjuge como mais um vendedor, por '.PrecosVitrine::brl((float) config('relatorios.imovel.precos.vendedor_extra')).'.'],
                     ['Por que meu estado está apagado no mapa?', 'O estado acende quando todas as certidões do kit saem lá com nome, CPF e data de nascimento. Os outros acendem conforme a cobertura cresce.'],
                     ['E a certidão de ônus?', 'Por enquanto os ônus aparecem na própria certidão de inteiro teor, que mostra todos os registros da matrícula.'],
                     ['O que o kit confere?', 'Lemos a matrícula só para conferir se quem vende é o dono registrado, sem custo a mais. O kit não dá parecer: para isso existe a ficha Posso comprar?.'],

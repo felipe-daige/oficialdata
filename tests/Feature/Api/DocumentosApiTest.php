@@ -14,6 +14,7 @@ use App\Services\SaldoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -256,6 +257,91 @@ it('matrícula pronta sai pelo mesmo corte do requerente da API de consultas', f
 
     $r = $this->get('/v1/documentos/'.$lote->id.'/arquivo', hDocumentos($t))->assertOk();
     expect($r->baseResponse->getFile()->getContent())->toBe('%PDF-1.4 sem requerente');
+});
+
+/* Leitura inclusa (15/12/2026): o parceiro pede `leitura: true`; o PDF sai na hora e a leitura vem depois. Sem IA aqui. */
+
+function loteComLeitura(User $owner, bool $leitura = true): ConsultaLote
+{
+    $caminho = "comprovantes/{$owner->id}/matricula-lida.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 matricula lida');
+    $lote = loteDocumento($owner, 'registradores_matricula', ['comprovante_arquivo' => $caminho]);
+    $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->resultado_resumo, ['documento_parceiro' => ['leitura' => $leitura]])]);
+
+    return $lote;
+}
+
+it('o pedido com leitura guarda o aviso no lote; sem o campo, ou em documento que não é matrícula, não guarda', function () {
+    Bus::fake();
+    [, , $t] = contaDocumentos();
+    $extra = fn (string $ref) => ['referencia' => $ref, 'emolumento_max' => 77.0];
+
+    $this->postJson('/v1/documentos/matricula', corpoMatriculaDoc($extra('ficha-1') + ['leitura' => true]), hDocumentos($t))->assertStatus(202);
+    $this->postJson('/v1/documentos/matricula', corpoMatriculaDoc($extra('ficha-2')), hDocumentos($t))->assertStatus(202);
+    $this->postJson('/v1/documentos/inteiro-teor', corpoMatriculaDoc($extra('ficha-3') + ['leitura' => true]), hDocumentos($t))->assertStatus(202);
+
+    expect(ConsultaLote::orderBy('id')->get()->map(fn ($l) => data_get($l->resultado_resumo, 'documento_parceiro.leitura'))->all())->toBe([true, null, true]);
+});
+
+it('pronto com leitura: o PDF sai na hora, a leitura é pedida uma vez só, a R$ 0, e aparece como lendo', function () {
+    Queue::fake();
+    [, $owner, $t] = contaDocumentos();
+    $lote = loteComLeitura($owner);
+
+    foreach ([1, 2] as $vez) {
+        $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()
+            ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.leitura.estado', 'lendo');
+    }
+
+    Queue::assertPushed(App\Jobs\LerMatriculaJob::class, 1);
+    $linha = App\Models\MatriculaLeitura::sole();
+    expect($linha->origem)->toBe('documento')->and((float) $linha->valor_cobrado)->toBe(0.0)->and((float) $owner->fresh()->credits)->toBe(0.0);
+});
+
+it('leitura concluída sai com donos, ônus, alertas e a ressalva, sem trecho nem caminho de arquivo', function () {
+    Queue::fake();
+    [, $owner, $t] = contaDocumentos();
+    $lote = loteComLeitura($owner);
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk();
+    App\Models\MatriculaLeitura::sole()->update(['status' => 'concluida', 'alertas' => [['codigo' => 'alienacao_fiduciaria', 'nivel' => 'amarelo', 'texto' => 'Alienação em vigor.', 'atos' => ['R.5']]],
+        'leitura' => ['imovel' => ['matricula' => '555', 'endereco' => 'Rua A, 10', 'trecho' => 'SEGREDO'],
+            'proprietarios_atuais' => [['nome' => 'MARIA PRADO', 'documento' => '11144477735', 'fracao' => '50%', 'ato' => 'R.4', 'falecido' => false, 'estado_civil' => 'casada',
+                'regime_bens' => 'comunhão parcial', 'conjuge' => ['nome' => 'JOAO PRADO', 'documento' => null, 'trecho' => 'SEGREDO'], 'trecho' => 'SEGREDO']],
+            'cadeia' => [['ato' => 'R.2'], ['ato' => 'R.4']],
+            'onus_vigentes' => [['ato' => 'Av.5', 'tipo' => 'penhora', 'credor' => 'BANCO X', 'valor' => 'R$ 86.400,00', 'data' => '02/03/2024', 'trecho' => 'SEGREDO']],
+            'onus_cancelados' => [['ato' => 'R.3', 'tipo' => 'hipoteca', 'credor' => 'BANCO Y', 'ato_cancelamento' => 'Av.4', 'trecho' => 'SEGREDO']]]]);
+
+    $l = $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()->json('data.0.leitura');
+
+    expect($l['estado'])->toBe('concluida')
+        ->and($l['donos'][0])->toMatchArray(['nome' => 'MARIA PRADO', 'documento' => '11144477735', 'fracao' => '50%', 'estado_civil' => 'casada', 'regime_bens' => 'comunhão parcial', 'ato' => 'R.4'])
+        ->and($l['donos'][0]['conjuge'])->toBe(['nome' => 'JOAO PRADO', 'documento' => null])
+        ->and($l['onus_vigentes'][0])->toMatchArray(['tipo' => 'Penhora', 'credor' => 'BANCO X', 'valor' => 'R$ 86.400,00', 'ato' => 'Av.5'])
+        ->and($l['onus_cancelados'][0])->toMatchArray(['tipo' => 'Hipoteca', 'ato_cancelamento' => 'Av.4'])
+        ->and($l['transmissoes'])->toBe(2)->and($l['alertas'][0]['texto'])->toBe('Alienação em vigor.')
+        ->and($l['ressalva'])->toContain('fé pública')
+        ->and(json_encode($l))->not->toContain('SEGREDO')->not->toContain('comprovantes');
+});
+
+it('documento ilegível ou leitura que falhou: indisponível, sem pedir de novo, e o PDF continua pronto', function (string $status) {
+    Queue::fake();
+    [, $owner, $t] = contaDocumentos();
+    $lote = loteComLeitura($owner);
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk();
+    App\Models\MatriculaLeitura::sole()->update(['status' => $status, 'motivo' => 'detalhe técnico']);
+
+    $r = $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.leitura', ['estado' => 'indisponivel']);
+    expect($r->getContent())->not->toContain('detalhe técnico');
+    Queue::assertPushed(App\Jobs\LerMatriculaJob::class, 1);
+})->with(['ilegivel', 'falhou']);
+
+it('sem pedir a leitura, nada é lido e o campo vem nulo', function () {
+    Queue::fake();
+    [, $owner, $t] = contaDocumentos();
+    $lote = loteComLeitura($owner, false);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.leitura', null);
+    Queue::assertNothingPushed();
 });
 
 it('falhou sem cobrança do cartório devolve tudo', function () {
