@@ -23,6 +23,22 @@ final class MarcaCliente
 
     private const PASTA = 'relatorios/marcas';
 
+    /** `marca_cliente` no pedido da API (relatório e consulta de pessoa). */
+    public const REGRAS = [
+        'marca_cliente' => ['sometimes', 'array'], 'marca_cliente.nome' => ['required_with:marca_cliente', 'string', 'max:80'],
+        'marca_cliente.contato' => ['nullable', 'string', 'max:120'], 'marca_cliente.logo' => ['nullable', 'string', 'max:3000000'],
+    ];
+
+    /** O contato em HTML, com o celular abrindo o WhatsApp e o telefone fixo abrindo a ligação. O texto fica como o cliente escreveu. */
+    public static function contatoHtml(string $contato): string
+    {
+        return (string) preg_replace_callback('/(?<![\d.\/-])(?:\+?55[\s-]?)?\(?([1-9]\d)\)?[\s.-]?(9\d{4}|[2-5]\d{3})[\s.-]?(\d{4})(?![\d.\/-]*\d)/', function (array $m) {
+            $numero = '55'.$m[1].$m[2].$m[3];
+
+            return '<a href="'.(strlen($m[2]) === 5 ? 'https://wa.me/'.$numero : 'tel:+'.$numero).'" style="color:#215386;">'.$m[0].'</a>';
+        }, e($contato));
+    }
+
     /**
      * @param  array{nome: string, contato?: ?string, logo?: ?string}  $dados  logo em base64
      * @return array{nome: string, contato: ?string, logo: ?string}

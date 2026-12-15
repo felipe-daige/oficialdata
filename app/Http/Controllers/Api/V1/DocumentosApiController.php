@@ -10,6 +10,7 @@ use App\Services\Api\DocumentosPessoaApi;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Support\Api\RespostaApi;
+use App\Support\Reports\MarcaCliente;
 use App\Support\Reports\MarcaPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,11 +55,15 @@ class DocumentosApiController extends Controller
         if (isset($dados['marca']) && ! in_array((int) $conta->id, (array) config('api.relatorios.marca_ficha', []), true)) {
             return RespostaApi::erroTransporte(422, 'Marca não liberada.', ['Esta conta não pode pedir o documento com esta marca.'], $request);
         }
+        // A marca da imobiliária vai dentro do laudo da Ficha, nunca sozinha.
+        if (isset($dados['marca_cliente']) && ($dados['marca'] ?? null) !== MarcaPdf::FICHA) {
+            return RespostaApi::erroTransporte(422, 'Marca não liberada.', ['A marca do cliente só vale junto da marca da Ficha.'], $request);
+        }
 
         try {
             // Consulta de pessoa: sem cartório, `emolumento_max` é opcional e ignorado.
             $lote = DocumentosPessoaApi::ehPessoa($doc)
-                ? $this->pessoa->pedir($conta, $doc, $dados, (string) $dados['referencia'])
+                ? $this->pessoa->pedir($conta, $doc, $dados, (string) $dados['referencia'], isset($dados['marca_cliente']) ? MarcaCliente::guardar((array) $dados['marca_cliente']) : null)
                 : $this->documentos->pedir($conta, $doc, $dados, (string) $dados['referencia'], (float) $dados['emolumento_max']);
         } catch (RuntimeException $e) {
             return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
@@ -526,7 +531,7 @@ class DocumentosApiController extends Controller
                     'emolumento_max' => ['nullable', 'numeric', 'min:0'],
                     'preco_cotado' => ['nullable', 'numeric', 'min:0', 'max:10000'],
                     'marca' => ['sometimes', Rule::in([MarcaPdf::FICHA])],
-                ] + $comum;
+                ] + MarcaCliente::REGRAS + $comum;
             }
 
             return $request->validate($comum + [

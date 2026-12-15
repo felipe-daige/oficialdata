@@ -258,9 +258,7 @@ class RelatoriosApiController extends Controller
     private function validar(Request $request, string $tipo, bool $pedido): array
     {
         $comum = $pedido ? ['referencia' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9._-]+$/'], 'marca' => ['sometimes', Rule::in([MarcaPdf::FICHA])],
-            'marca_cliente' => ['sometimes', 'array'], 'marca_cliente.nome' => ['required_with:marca_cliente', 'string', 'max:80'],
-            'marca_cliente.contato' => ['nullable', 'string', 'max:120'], 'marca_cliente.logo' => ['nullable', 'string', 'max:3000000'],
-            'emolumento_max' => ['sometimes', 'numeric', 'min:0']] : [];
+            'emolumento_max' => ['sometimes', 'numeric', 'min:0']] + MarcaCliente::REGRAS : [];
 
         if ($tipo === 'inquilino') {
             return $request->validate($comum + [

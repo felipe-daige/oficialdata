@@ -15,11 +15,13 @@ use App\Services\Consultas\FonteRegistry;
 use App\Services\Relatorios\AlvoRelatorio;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\ComposicaoImovel;
+use App\Services\Relatorios\LaudoPessoaPdf;
 use App\Services\Relatorios\LeitorResultados;
 use App\Services\Relatorios\LoteRelatorio;
 use App\Support\Documento;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Marca;
+use App\Support\Reports\MarcaCliente;
 use App\Support\Reports\MarcaPdf;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -44,7 +46,7 @@ class DocumentosPessoaApi
     /** Os slugs da rota, na ordem do catálogo da Ficha. */
     public const DOCS = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'processos'];
 
-    /** As que entregam a própria certidão da origem quando só uma fonte respondeu; as outras, o PDF do lote. */
+    /** Sem a marca da Ficha, as que entregam a própria certidão da origem quando só uma fonte respondeu; as outras, o PDF do lote. */
     private const CERTIDOES = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'debitos-federais'];
 
     private const FINALIDADE = 'Consulta avulsa da pessoa para negócio imobiliário';
@@ -93,9 +95,9 @@ class DocumentosPessoaApi
      *
      * @throws RuntimeException mensagem pronta para o parceiro
      */
-    public function pedir(Account $conta, string $doc, array $dados, string $referencia): ConsultaLote
+    public function pedir(Account $conta, string $doc, array $dados, string $referencia, ?array $marcaCliente = null): ConsultaLote
     {
-        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $doc, $dados, $referencia) {
+        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $doc, $dados, $referencia, $marcaCliente) {
             if (($existente = DocumentosApi::daReferencia($conta, $referencia)) !== null) {
                 return $existente;
             }
@@ -120,7 +122,8 @@ class DocumentosPessoaApi
             return $this->lotes->abrirLote((int) $conta->owner_user_id, $tipo, self::FINALIDADE, $alvo, $chaves, 'doc-'.$referencia,
                 ConsultaLote::ORIGEM_PARCEIRO,
                 ['documento_parceiro' => ['referencia' => $referencia, 'doc' => $doc, 'pessoa' => true, 'chaves' => $chaves]
-                    + (($dados['marca'] ?? null) === MarcaPdf::FICHA ? ['marca' => MarcaPdf::FICHA, 'ficha_pedido' => (int) preg_replace('/\D/', '', $referencia)] : [])
+                    + (($dados['marca'] ?? null) === MarcaPdf::FICHA ? ['marca' => MarcaPdf::FICHA, 'ficha_pedido' => (int) preg_replace('/\D/', '', $referencia)]
+                        + array_filter(['marca_cliente' => $marcaCliente]) : [])
                     + [
                         'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total', 'por_chave'])) + ['sem_fonte' => $semFonte]]],
                 log: ['documento' => $doc, 'referencia' => $referencia],
@@ -301,19 +304,23 @@ class DocumentosPessoaApi
     private function arquivo(ConsultaLote $lote, array $dp, array $dados, array $entregues): array
     {
         $disco = Storage::disk('local');
-        if (in_array((string) ($dp['doc'] ?? ''), self::CERTIDOES, true) && count($entregues) === 1) {
+        $caminho = "comprovantes/{$lote->user_id}/consulta-pessoa-{$lote->id}.pdf";
+        if (($dp['arquivo'] ?? null) === $caminho && $disco->exists($caminho)) {
+            return [$caminho, false];
+        }
+        // Na Ficha, o laudo vai na frente e o original atrás, num PDF só (15/12/2026). Fora dela, se o original não puder
+        // ser juntado (`original_so`) ou se o laudo falhar em todas as tentativas, sai o original sozinho: a certidão já
+        // emitida é o que o cliente comprou, e defeito nosso no laudo não pode custá-la.
+        $laudo = ($dp['marca'] ?? null) === MarcaPdf::FICHA && empty($dp['original_so']) && (int) ($dp['pdf_tentativas'] ?? 0) < self::TENTATIVAS_PDF;
+        if (! $laudo && in_array((string) ($dp['doc'] ?? ''), self::CERTIDOES, true) && count($entregues) === 1) {
             $origem = $this->leitor->comprovante($dados, $entregues[0]);
             if ($origem !== null && str_starts_with($origem, "comprovantes/{$lote->user_id}/") && ! str_contains($origem, '..') && $disco->exists($origem)
                 && str_starts_with((string) $disco->get($origem), '%PDF-')) {
                 return [$origem, false];
             }
         }
-        $caminho = "comprovantes/{$lote->user_id}/consulta-pessoa-{$lote->id}.pdf";
-        if (($dp['arquivo'] ?? null) === $caminho && $disco->exists($caminho)) {
-            return [$caminho, false];
-        }
 
-        return Cache::lock('consulta-pessoa-pdf:'.$lote->id, 300)->get(function () use ($lote, $caminho, $disco) {
+        return Cache::lock('consulta-pessoa-pdf:'.$lote->id, 300)->get(function () use ($lote, $caminho, $disco, $dados, $laudo) {
             $resumo = (array) $lote->refresh()->resultado_resumo;
             $dp = $resumo['documento_parceiro'];
             if (($dp['arquivo'] ?? null) === $caminho && $disco->exists($caminho)) {
@@ -328,10 +335,20 @@ class DocumentosPessoaApi
             $lote->update(['resultado_resumo' => $resumo]);
 
             try {
-                $sobrepor = ($dp['marca'] ?? null) === MarcaPdf::FICHA
-                    ? ['emitente' => MarcaFicha::NOME, 'marcaPdf' => MarcaPdf::ficha((int) ($dp['ficha_pedido'] ?? 0) ?: null)]
-                    : ['emitente' => Marca::nome()];
-                $pdf = app(ConsultaReportService::class)->gerarPdf($lote, null, $sobrepor)->output();
+                $marca = ($dp['marca'] ?? null) === MarcaPdf::FICHA
+                    ? MarcaPdf::ficha((int) ($dp['ficha_pedido'] ?? 0) ?: null, MarcaCliente::paraPdf($dp['marca_cliente'] ?? null)) : null;
+                $pdf = $laudo ? app(LaudoPessoaPdf::class)->gerar($lote, (string) $dp['doc'], $dados, (array) $dp['chaves'], $marca) : null;
+                if ($laudo && $pdf === null) {
+                    // O original não pôde ser juntado: a próxima leitura entrega o original.
+                    $resumo = (array) $lote->refresh()->resultado_resumo;
+                    data_set($resumo, 'documento_parceiro.original_so', true);
+                    $lote->update(['resultado_resumo' => $resumo]);
+                    Log::warning('consulta de pessoa: original não juntado ao laudo, segue sozinho', ['lote' => $lote->id]);
+
+                    return [null, false];
+                }
+                $pdf ??= app(ConsultaReportService::class)->gerarPdf($lote, null, $marca !== null
+                    ? ['emitente' => MarcaFicha::NOME, 'marcaPdf' => $marca] : ['emitente' => Marca::nome()])->output();
                 if (! $disco->put($caminho, $pdf)) {
                     throw new RuntimeException('Não foi possível gravar o PDF no disco.');
                 }

@@ -1280,3 +1280,18 @@ it('documento do cartório sai sem a marca da imobiliária, mesmo de assinante c
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/matricula'));
     expect(collect(Http::recorded(fn ($r) => str_contains($r->url(), '/v1/documentos/') && isset($r['marca_cliente'])))->count())->toBe(0);
 });
+
+it('consulta de pessoa de assinante com marca: o laudo vai com a marca da imobiliária', function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    pessoaFichaOrcamento();
+    $u = User::factory()->create(['origem_cadastro' => 'ficha', 'email' => 'ana@exemplo.com', 'cpf' => '52998224725']);
+    AccountSubscription::create(['user_id' => $u->id, 'subscription_plan_id' => SubscriptionPlan::where('codigo', 'ficha_corretor')->firstOrFail()->id, 'status' => AccountSubscription::STATUS_ATIVA,
+        'ciclo' => 'mensal', 'creditos_inclusos_saldo' => 0, 'saldo_mensal_contratado' => 0, 'asaas_subscription_id' => 'sub_p', 'iniciada_em' => now(), 'renova_em' => now()->addMonth()]);
+    app(App\Services\Ficha\MarcaImobiliaria::class)->salvar($u, ['nome' => 'Imobiliária Centro'], null);
+
+    $p = app(PedidoFichaService::class)->criar(pessoaFichaDados(), '10.0.0.1', 'teste', 'documento-certidao-trabalhista');
+    $p->update(['user_id' => $u->id, 'protocolo_oficialdata' => null]);
+    app(App\Services\Ficha\Motor\MotorApi::class)->enviar($p->fresh());
+
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/certidao-trabalhista') && $r['marca'] === 'ficha' && ($r['marca_cliente']['nome'] ?? null) === 'Imobiliária Centro');
+});
