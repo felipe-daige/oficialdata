@@ -411,8 +411,9 @@ Provas em [smokes](smokes.md). Ver o [contrato compartilhado 2.x](../../platafor
 ### Partição por data de autuação na API 2.x
 
 Os dois portais do TJBA ativam `particionar_por_autuacao`. A pesquisa documental começa com
-o filtro original. Ao detectar corte explícito ou 50 linhas, divide em metades de datas
-inclusivas, sem sobreposição. Para uma busca sem datas, a divisão cobre de 01/01/1900 à data
+o filtro original. Ao detectar corte explícito ou 50 linhas, divide por datas inclusivas, sem
+sobreposição. Faixa de 20 anos ou mais separa primeiro os 5 anos mais recentes; abaixo disso,
+divide ao meio. A metade de 1900 a 2026 gastava os primeiros captchas em décadas vazias. Para uma busca sem datas, a divisão cobre de 01/01/1900 à data
 corrente em São Paulo, seguindo o limite inicial do RichFaces. Vigilância e “Completar”
 partem das suas próprias datas. Acervo abaixo do corte, com a paginação completa, custa um
 captcha. Uma relação de exatamente 50 sem aviso também dispara a partição.
@@ -429,15 +430,16 @@ em `periodos_pendentes` e a contagem inicial em `relacao_raiz`. O botão “Comp
 as faixas pendentes dentro do novo orçamento. Um único dia cortado fica registrado
 como pendência indivisível.
 
-Em simulação com autuações distribuídas uniformemente entre 1900 e 2026, 60 processos
-custaram 3 captchas (R$ 0,12) e 200 custaram 15 (R$ 0,60). Para 1.000 processos, o teto de
-40 captchas (R$ 1,60) entregou 862 CNJs e deixou 23 faixas pendentes.
+Em simulação com 90% das autuações de 2012 em diante, forma suposta e ainda não medida, 60
+processos custaram 3 captchas (R$ 0,12) e 200 custaram 13 (R$ 0,52). Para 1.000 processos, o
+teto de 40 captchas (R$ 1,60) entregou 818 CNJs e deixou 7 faixas pendentes. Com 300 processos e
+teto de 10, o último ano veio inteiro.
 
 ### Smoke por data após autorização
 
 Executar após publicar a versão com `--max-captchas`. A Coelba é o controle de corte medido
-no 1º grau. Com três captchas, o custo estimado é até R$ 0,12 e a sonda pode ler a raiz e
-as duas metades. A saída inclui faixas pesquisadas e pendentes, número de processos e
+no 1º grau. Com três captchas, o custo estimado é até R$ 0,12 e a sonda pode ler a raiz, os
+últimos 5 anos e o restante. A saída inclui faixas pesquisadas e pendentes, número de processos e
 custo. `--json` inclui os registros.
 
 ~~~bash

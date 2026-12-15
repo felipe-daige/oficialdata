@@ -669,15 +669,21 @@ it('a sonda de uma página exige autorização antes de fazer qualquer chamada',
     Http::assertNothingSent();
 });
 
-/** A API simulada devolve os 50 mais antigos e recusa um ticket repetido com outro filtro. */
+/**
+ * A API simulada devolve os 50 mais antigos e recusa um ticket repetido com outro filtro.
+ * Acervo com a forma esperada de um alvo real: 10% de 1980 a 2011 e 90% de 2012 em diante.
+ */
 function simularCorteTjba2x(int $quantidade, array &$faixas, ?Closure $interceptar = null): void
 {
-    $inicio = new DateTimeImmutable('1900-01-01');
-    $dias = (int) $inicio->diff(new DateTimeImmutable('2026-12-15'))->days + 1;
     $acervo = [];
-    for ($i = 0; $i < $quantidade; $i++) {
-        $acervo[sprintf('%07d-00.2026.8.05.0001', $i + 1)] = $inicio
-            ->modify('+'.(int) floor(($i + 0.5) * $dias / $quantidade).' days')->format('Y-m-d');
+    $antigos = intdiv($quantidade, 10);
+    foreach ([[$antigos, '1980-01-01', '2011-12-31'], [$quantidade - $antigos, '2012-01-01', '2026-12-15']] as [$total, $de, $ate]) {
+        $inicio = new DateTimeImmutable($de);
+        $dias = (int) $inicio->diff(new DateTimeImmutable($ate))->days + 1;
+        for ($i = 0; $i < $total; $i++) {
+            $acervo[sprintf('%07d-00.2026.8.05.0001', count($acervo) + 1)] = $inicio
+                ->modify('+'.(int) floor(($i + 0.5) * $dias / $total).' days')->format('Y-m-d');
+        }
     }
     $tickets = [];
     Http::fake(function ($request) use ($acervo, &$faixas, &$tickets, $interceptar) {
@@ -746,16 +752,33 @@ it('mede o custo da partição em acervo distribuído por data', function (int $
     '49 processos' => [49, [1], 49],
     '50 sem aviso também divide' => [50, [1, 2], 50],
     '60 processos' => [60, [1, 2], 60],
-    '200 processos' => [200, [1, 2, 4, 8], 200],
-    '1000 processos' => [1000, [1, 2, 4, 8, 8, 8, 8, 1], 862, 23],
+    '200 processos' => [200, [1, 2, 4, 4, 2], 200],
+    '1000 processos' => [1000, [1, 2, 4, 8, 8, 8, 8, 1], 818, 7],
 ]);
+
+it('com orçamento curto entrega primeiro o último ano', function () {
+    // A origem mostra os 50 mais antigos. Dividir 1900 a 2026 ao meio gastava os primeiros captchas
+    // em décadas quase vazias, e com dez nada do último ano chegava.
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-15 12:00:00', 'America/Sao_Paulo'));
+    $faixas = $lotes = [];
+    ticketsEmLotesTjba2x($lotes);
+    simularCorteTjba2x(300, $faixas);
+    $r = app(PjeConsultaPublicaProvider::class)->consultar((new TjbaPjePrimeiroGrauFonte)->slug(),
+        ['documento' => '63112970000107', 'max_buscas' => 10]);
+
+    // 270 processos de 2012 em diante: 18 por ano, os últimos da numeração simulada.
+    $numeros = array_column($r->raw['data'][0]['processos'], 'processo');
+    expect(array_sum($lotes))->toBe(10)
+        ->and($faixas[1])->toBe(['2021-12-16', '2026-12-15'])
+        ->and($numeros)->toContain(...array_map(fn (int $i) => sprintf('%07d-00.2026.8.05.0001', $i), range(283, 300)));
+});
 
 it('respeita o teto da config e deixa a faixa antiga para o botão Completar', function () {
     $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-15 12:00:00', 'America/Sao_Paulo'));
     config(['consultas.providers.tjba_pje.max_buscas_particao' => 2, 'consultas.providers.tjba_pje.buscas_paralelas' => 1]);
     $faixas = $lotes = [];
     ticketsEmLotesTjba2x($lotes);
-    simularCorteTjba2x(80, $faixas);
+    simularCorteTjba2x(60, $faixas);
     $fonte = new TjbaPjePrimeiroGrauFonte;
     $provider = app(PjeConsultaPublicaProvider::class);
     $r = $provider->consultar($fonte->slug(), ['documento' => '63112970000107', 'max_buscas' => 9]);
@@ -763,7 +786,7 @@ it('respeita o teto da config e deixa a faixa antiga para o botão Completar', f
     $bloco = $fonte->normalizar($r->raw, $r->status)[$fonte->chave()];
     expect($r->price)->toBe(0.08)->and($lotes)->toBe([1, 1])
         ->and($faixas[1][1])->toBe('2026-12-15')
-        ->and($bloco['total_registros'])->toBe(80)
+        ->and($bloco['total_registros'])->toBe(60)
         ->and($bloco['relacao_limitada'])->toBeTrue()
         ->and($bloco['periodos_pendentes'])->toHaveCount(1);
     $pendente = $bloco['periodos_pendentes'][0];
@@ -771,7 +794,7 @@ it('respeita o teto da config e deixa a faixa antiga para o botão Completar', f
 
     $novo = $provider->consultar($fonte->slug(), ['documento' => '63112970000107', 'max_buscas' => 1, 'periodos' => [$pendente]]);
     $mesclado = $fonte->mesclarComplemento($bloco, $novo->raw, [$pendente]);
-    expect($novo->price)->toBe(0.04)->and($mesclado['total_registros'])->toBe(80)
+    expect($novo->price)->toBe(0.04)->and($mesclado['total_registros'])->toBe(60)
         ->and($mesclado['periodos_pendentes'])->toBe([])
         ->and($mesclado['relacao_limitada'])->toBeFalse();
 });

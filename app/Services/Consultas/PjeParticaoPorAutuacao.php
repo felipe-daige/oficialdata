@@ -9,6 +9,14 @@ use DateTimeImmutable;
 final class PjeParticaoPorAutuacao
 {
     /**
+     * Faixa maior que isto não se parte ao meio: separa-se primeiro o trecho recente. O acervo do PJe se
+     * concentra nos últimos anos, e a metade de 1900 a 2026 gastava captcha em décadas vazias.
+     */
+    private const FAIXA_LONGA_ANOS = 20;
+
+    private const TRECHO_RECENTE_ANOS = 5;
+
+    /**
      * @param  list<array{de: string, ate: string, filtrar: bool}>  $periodos
      * @param  callable(list<array>): list<array|RespostaProvider|null>  $buscarLote  null quando o prazo acaba antes do GET
      */
@@ -92,8 +100,10 @@ final class PjeParticaoPorAutuacao
         }
 
         $inicio = new DateTimeImmutable($no['de']);
-        $dias = (int) $inicio->diff(new DateTimeImmutable($no['ate']))->days;
-        $meio = $inicio->modify('+'.intdiv($dias, 2).' days');
+        $fim = new DateTimeImmutable($no['ate']);
+        $meio = $inicio->diff($fim)->y >= self::FAIXA_LONGA_ANOS
+            ? $fim->modify('-'.self::TRECHO_RECENTE_ANOS.' years')
+            : $inicio->modify('+'.intdiv((int) $inicio->diff($fim)->days, 2).' days');
         $recente = $this->enfileirar($nos, [
             'de' => $meio->modify('+1 day')->format('Y-m-d'), 'ate' => $no['ate'], 'filtrar' => true,
         ], $id);
