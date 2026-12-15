@@ -9,7 +9,7 @@
     $escala = max(1, $dias->max(fn ($dia) => abs($dia['nosso']) + $dia['cartorio']));
     $indicadores = [
         ['Recebido', $totais['recebido'], AreaFicha::brl($totais['pix']).' em Pix e '.AreaFicha::brl($totais['planos']).' em planos'],
-        ['Cartório', $totais['cartorio'], 'Emolumentos dos pedidos pagos'],
+        ['Emolumento', $totais['cartorio'], 'Dos pedidos pagos, repassado aos cartórios'],
         ['Devolvido', $totais['devolvido'], 'Devoluções ao saldo'],
         ['Fica com a gente', $totais['nosso'], 'Estimado após cartório e devoluções'],
     ];
@@ -48,7 +48,7 @@
             @else
                 <div class="a-dinheiro-legenda">
                     <span><i class="a-dinheiro-nosso" aria-hidden="true"></i> Nosso estimado</span>
-                    <span><i class="a-dinheiro-cartorio" aria-hidden="true"></i> Cartório</span>
+                    <span><i class="a-dinheiro-cartorio" aria-hidden="true"></i> Emolumento</span>
                     @if ($dias->contains(fn ($dia) => $dia['nosso'] < 0))
                         <span><i class="a-dinheiro-negativo" aria-hidden="true"></i> Nosso negativo</span>
                     @endif
@@ -81,7 +81,7 @@
                         <th scope="col">Produto</th>
                         <th scope="col">Pedidos pagos</th>
                         <th scope="col">Recebido em Pix</th>
-                        <th scope="col">Cartório</th>
+                        <th scope="col">Emolumento</th>
                         <th scope="col">Nosso estimado</th>
                     </tr></thead>
                     <tbody>
@@ -90,7 +90,7 @@
                                 <th scope="row">{{ AdminPedidosFicha::produto($produto) }}</th>
                                 <td><span class="a-clientes-rotulo" aria-hidden="true">Pedidos pagos</span>{{ $linha['pedidos'] }}</td>
                                 <td><span class="a-clientes-rotulo" aria-hidden="true">Recebido em Pix</span>{{ AreaFicha::brl($linha['pix']) }}</td>
-                                <td><span class="a-clientes-rotulo" aria-hidden="true">Cartório</span>{{ AreaFicha::brl($linha['cartorio']) }}</td>
+                                <td><span class="a-clientes-rotulo" aria-hidden="true">Emolumento</span>{{ AreaFicha::brl($linha['cartorio']) }}</td>
                                 <td><span class="a-clientes-rotulo" aria-hidden="true">Nosso estimado</span>{{ AreaFicha::brl($linha['nosso']) }}</td>
                             </tr>
                         @endforeach

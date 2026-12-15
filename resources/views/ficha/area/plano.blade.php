@@ -95,7 +95,7 @@
     <div class="a-plano-linha">
         <section class="a-saldo-cartao">
             <span class="a-saldo-cartao__icone">@include('ficha.partials.icone', ['nome' => 'dinheiro'])</span>
-            <div><h2>Saldo da conta</h2><p class="a-quantia">{{ $brl($resumo['saldo']) }}</p><p class="a-fina">Paga a taxa do cartório. Se faltar, a diferença vai no Pix do pedido.</p></div>
+            <div><h2>Saldo da conta</h2><p class="a-quantia">{{ $brl($resumo['saldo']) }}</p><p class="a-fina">Paga o emolumento do cartório. Se faltar, a diferença vai no Pix do pedido.</p></div>
         </section>
         @if ($plano && ! $dono)
             <section class="a-plano-acoes">

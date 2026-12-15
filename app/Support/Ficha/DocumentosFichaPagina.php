@@ -184,7 +184,7 @@ final class DocumentosFichaPagina
             'certidao-iptu' => [
                 'curto' => 'IPTU em atraso, nas cidades atendidas.',
                 'entrega' => 'A certidão da prefeitura em PDF',
-                'recebe' => ['A situação do IPTU', 'Sem taxa de cartório'],
+                'recebe' => ['A situação do IPTU', 'Sem emolumento'],
                 'exemplo' => [['Inscrição', '012.345.678-9'], ['Situação', 'Sem débito'], ['Emitida por', 'Prefeitura de Sorocaba']],
                 'usos' => ['Conferir dívida de IPTU antes de comprar.', 'Levar ao tabelião, que costuma pedir na escritura.', 'Cobrar o vendedor antes de assinar.'],
                 'precisa' => ['A cidade do imóvel', 'A inscrição do imóvel, como no carnê'], 'fonte' => 'Prefeitura da cidade do imóvel.',

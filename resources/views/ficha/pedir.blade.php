@@ -60,7 +60,7 @@
                     </div>
                 </section>
                 <details class="a-bloco a-bloco--fecha" id="ficha-fiador">
-                    <summary><h2>Fiador (opcional)</h2><span>+ {{ PrecosVitrine::brl($preco['fiador']) }} e a taxa do cartório</span></summary>
+                    <summary><h2>Fiador (opcional)</h2><span>+ {{ PrecosVitrine::brl($preco['fiador']) }} e o emolumento</span></summary>
                     <p>Conferimos o fiador como o inquilino e lemos a matrícula do imóvel que ele oferece como garantia. Se ele for casado, dizemos se o cônjuge precisa assinar a fiança, e consultamos o cônjuge e os outros donos do imóvel.</p>
                     <div class="a-grade">
                         <label class="a-campo">Nome completo<input name="fiador[nome]" data-mascara="nome" autocomplete="off"></label>
@@ -232,7 +232,7 @@
                 </section>
                 <section class="a-bloco">
                     <h2>Em quais estados</h2>
-                    <p>Cada valor já soma a busca e a taxa do cartório.</p>
+                    <p>Cada valor já soma a busca e o emolumento do cartório.</p>
                     <div class="a-ufs">
                         @foreach (($preco['ufs'] !== [] ? array_keys($preco['ufs']) : $ufs) as $uf)
                             <label><input type="checkbox" name="ufs[]" value="{{ $uf }}" @checked(in_array($uf, $ufsEscolhidas, true))><strong>{{ $uf }}</strong>@isset($preco['ufs'][$uf]){{ PrecosVitrine::brl($preco['ufs'][$uf]['busca'] + $preco['ufs'][$uf]['taxa']) }}@endisset</label>

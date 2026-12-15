@@ -760,7 +760,7 @@ class AreaFicha
         $emolumento = (float) $p->emolumento;
         $linhas = [[PedidoFichaService::modoDe((string) $p->produto) === 'documento' ? 'Documento' : 'Ficha', self::brl((float) $p->valor - $emolumento)]];
         if ($emolumento > 0) {
-            $linhas[] = ['Taxa do cartório', self::brl($emolumento)];
+            $linhas[] = ['Emolumento', self::brl($emolumento)];
         }
         $linhas[] = ['Total', self::brl((float) $p->valor)];
         if ($p->pagamento && round((float) $p->pagamento->valor, 2) !== round((float) $p->valor, 2)) {

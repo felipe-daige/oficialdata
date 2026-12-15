@@ -5,7 +5,10 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 15/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): ordem única das logos em todas as fichas.
+- [x] 15/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): ONR primeiro na faixa de logos de toda ficha que consulta cartório.
 - [x] 14/12/2026. [CND estadual TO própria](provedores/sefaz-to/README.md) aberta: robô no nó CJF (porta 3030), negativa de conferência nº 8817410.
+- [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log) padroniza a ordem dos ícones e deriva as logos dos cartões das fontes consultadas.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): aluguel digitado com ponto de milhar não vira mais centavos.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): no início público, abrir o CPF/CNPJ de um cartão não estica os outros.
 - [x] 14/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): sem “Expandir todos” em Meus relatórios; abrir o CPF/CNPJ de um cartão não estica os outros.

@@ -92,7 +92,7 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
             '>Corretor<', 'R$ 149', '+R$ 50', 'R$ 199', '15% de desconto', '>Imobiliária<', 'R$ 349', '+R$ 150', 'R$ 499', '20% de desconto', '3 usuários',
             '>Rede<', 'R$ 799', '+R$ 400', 'R$ 1.199', '25% de desconto', '10 usuários'], false)
         ->assertSee('href="'.FICHA_HOST.'/planos?plano=ficha_corretor"', false)
-        ->assertSeeTextInOrder(['Faz ficha toda semana? Assine.', 'Sem fidelidade', 'Crédito acumula', 'Cartório à parte']);
+        ->assertSeeTextInOrder(['Faz ficha toda semana? Assine.', 'Sem fidelidade', 'Crédito acumula', 'Emolumento à parte']);
 
     config(['app.ficha_compra' => false]);
     $this->get(FICHA_HOST.'/')->assertOk()->assertDontSee('id="planos"', false)->assertDontSee('R$ 799')
@@ -292,7 +292,7 @@ it('página da ficha: o que vem, tenha em mãos e prazo, sem preço e sem traves
         $html = $this->get(FICHA_HOST.'/produtos/'.$p['slug'])->assertOk()
             ->assertSeeTextInOrder(['O que vem na ficha', 'Tenha em mãos', 'Prazo'])->getContent();
         // R$ só aparece nos exemplos ilustrativos (valor de protesto), nunca como preço da ficha.
-        foreach (['A partir de', 'R$ 129', 'R$ 59', 'R$ 29 ', 'R$ 49', 'R$ 99', '+ cartório'] as $preco) {
+        foreach (['A partir de', 'R$ 129', 'R$ 59', 'R$ 29 ', 'R$ 49', 'R$ 99', '+ cartório', '+ emolumento'] as $preco) {
             expect($html)->not->toContain($preco);
         }
         expect($html)->not->toContain('—');
@@ -450,7 +450,7 @@ it('pesquisa qualificada: o formulário pede a pessoa, a finalidade, a cidade e 
         ->assertSee('id="ficha-qualificada"', false)->assertSee('data-cartorios="'.FICHA_HOST.'/documentos/cartorios/"', false)
         ->assertSee('>SP</option>', false)->assertSee('Até 30 cartórios')
         ->assertSee('data-cotar="'.FICHA_HOST.'/documentos/pesquisa-qualificada/cotar"', false)
-        ->assertSee('&quot;rotuloCartorio&quot;:&quot;Valor dos cart\\u00f3rios&quot;', false)->assertSee('js/ficha-qualificada.js', false)->assertDontSee('name="imovel[matricula]"', false)->getContent();
+        ->assertSee('&quot;rotuloCartorio&quot;:&quot;Emolumentos&quot;', false)->assertSee('js/ficha-qualificada.js', false)->assertDontSee('name="imovel[matricula]"', false)->getContent();
 
     expect($html)->not->toContain('—')
         ->and(\App\Support\Ficha\PrecosVitrine::documento(\App\Support\Ficha\DocumentosFicha::buscar('pesquisa-qualificada')))
@@ -557,8 +557,9 @@ it('topo: movimento só sem pedido de movimento reduzido, com atraso negativo pa
 it('escolha: cartões com o que cada ficha confere, depois do sinal em linha e bens por CPF como link', function () {
     config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos', 'app.ficha_kit_escritura' => 'admin', 'app.ficha_vigia' => 'admin']);
     $html = $this->get(FICHA_HOST.'/')->assertOk()
-        ->assertSeeTextInOrder(['Vou comprar ou vender', 'Posso comprar?', 'Matrícula', 'Vendedor', 'Processos', 'IPTU',
-            'Vou captar um imóvel', 'Pronto para anunciar', 'Dono', 'Ônus', 'Vou alugar', 'Posso alugar?', 'Inquilino', 'Crédito', 'Fiador',
+        ->assertSeeTextInOrder(['Vou comprar ou vender', 'Posso comprar?', 'Vendedor', 'Matrícula', 'Processos', 'IPTU',
+            'Vou captar um imóvel', 'Pronto para anunciar', 'Dono', 'Ônus', 'Processos', 'IPTU',
+            'Vou alugar', 'Posso alugar?', 'Inquilino', 'Crédito', 'Processos', 'Fiador',
             'Depois do sinal', 'Vigia até a escritura', 'Kit da escritura', 'Quais imóveis essa pessoa tem?'])
         ->assertSee('href="'.FICHA_HOST.'/produtos/imoveis-da-pessoa"', false)
         ->getContent();
@@ -568,8 +569,13 @@ it('escolha: cartões com o que cada ficha confere, depois do sinal em linha e b
     foreach (['vigia-ate-a-escritura', 'kit-da-escritura'] as $slug) {
         expect($html)->not->toContain(FICHA_HOST.'/produtos/'.$slug.'/pedir');
     }
-    foreach (EscolhaFicha::opcoes() as $o) {
-        expect(count($o['confere']))->toBe($o['grupo'] === 'antes' ? 4 : 0);
+    $confere = [
+        'posso-comprar' => [['perfil', 'Vendedor'], ['livro', 'Matrícula'], ['balanca', 'Processos'], ['recibo', 'IPTU']],
+        'pronto-para-anunciar' => [['perfil', 'Dono'], ['cadeado', 'Ônus'], ['balanca', 'Processos'], ['recibo', 'IPTU']],
+        'posso-alugar' => [['perfil', 'Inquilino'], ['cartao', 'Crédito'], ['balanca', 'Processos'], ['casa', 'Fiador']],
+    ];
+    foreach (EscolhaFicha::opcoes() as $slug => $opcao) {
+        expect($opcao['confere'])->toBe($opcao['grupo'] === 'antes' ? $confere[$slug] : [], $slug);
     }
 });
 

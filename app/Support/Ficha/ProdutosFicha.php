@@ -104,7 +104,7 @@ final class ProdutosFicha
                     'A matrícula conferida no início e na véspera da escritura',
                     'Um relatório final antes de assinar',
                     // Opcional, pago à parte pelo preço do avulso (Felipe, 09/12/2026); incluído pela área depois do pagamento.
-                    'Opcional: o monitor do cartório, que avisa se a matrícula mudar (R$ 39,90 + cartório)',
+                    'Opcional: o monitor do cartório, que avisa se a matrícula mudar (R$ 39,90 + emolumento)',
                 ],
                 'prazo' => 'Acompanha até a data da escritura, por até 60 dias.',
                 'disponivel' => self::vigia(),
@@ -133,7 +133,7 @@ final class ProdutosFicha
             $mais = match (\App\Services\Ficha\PedidoFichaService::modoDe($p['slug'])) {
                 'bens' => ' + por estado',
                 'locacao' => ' sem fiador',
-                default => ' + cartório',
+                default => ' + emolumento',
             };
 
             return [

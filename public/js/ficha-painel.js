@@ -30,9 +30,10 @@
     function cabecalho(link) {
         const item = itemDe(link);
         titulo.textContent = nomeDe(item);
-        apoio.textContent = item.querySelector('strong + span')?.textContent.trim() || '';
+        apoio.textContent = (item.querySelector('.a-doc-tile__curto') || item.querySelector('strong + span'))?.textContent.trim() || '';
         apoio.hidden = !apoio.textContent;
-        const icone = item.querySelector('.fi-icone');
+        // O ícone do documento (data-selo), não o primeiro que aparecer: o do prazo é um relógio.
+        const icone = item.querySelector('[data-selo] .fi-icone') || item.querySelector('.fi-icone');
         selo.replaceChildren(...(icone ? [icone.cloneNode(true)] : []));
     }
 
@@ -45,6 +46,26 @@
         detalhe.querySelector('[data-solicitar]').addEventListener('click', () => {
             history.pushState({ pedido: link.href, formulario: true }, '');
             sincronizar();
+        });
+        ligarAtalho(detalhe, outro => { selecionar(outro); focarTitulo(detalhe.querySelector('.a-doc-nome')); });
+    }
+
+    // Depois do atalho, quem usa teclado continua no documento novo, e não no começo da página.
+    function focarTitulo(el, opcoes) {
+        if (!el) return;
+        el.tabIndex = -1;
+        el.focus(opcoes);
+    }
+
+    // "Só quer ler? Matrícula": troca o resumo pelo do documento parecido, sem sair da tela.
+    function ligarAtalho(raiz, ir) {
+        const atalho = raiz.querySelector('[data-atalho]');
+        const outro = atalho && links.find(item => item.dataset.resumo === atalho.dataset.atalho);
+        if (!outro) return;
+        atalho.addEventListener('click', event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            ir(outro);
         });
     }
 
@@ -61,6 +82,12 @@
         botao.addEventListener('click', () => {
             history.pushState({ pedido: link.href, formulario: true, resumo: true }, '');
             sincronizar();
+        });
+        // Na gaveta, o atalho troca o resumo no mesmo passo do histórico: o voltar continua fechando a gaveta.
+        ligarAtalho(passo, outro => {
+            history.replaceState({ pedido: outro.href }, '');
+            sincronizar();
+            focarTitulo(titulo, { preventScroll: true });
         });
         return passo;
     }
