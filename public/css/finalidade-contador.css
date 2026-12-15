@@ -14,13 +14,15 @@
     color: var(--ui-tint-green-text, var(--fi-carimbo, #15803d));
 }
 
+/* Seletor com 3 partes de propósito: modais como `.ca .ca-nome-modal button` e `.ce-modal button` mudam todo botão de
+   dentro deles (44 px, texto quebrado), e o atalho precisa ter o mesmo tamanho em toda tela. */
 /* Ocupa a linha inteira mesmo quando o campo mora numa grade ou numa linha flex. */
 .motivo-atalhos {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 8px;
-    margin-top: 8px;
+    margin: 8px 0 4px;
     grid-column: 1 / -1;
     flex-basis: 100%;
     min-width: 0;
@@ -33,7 +35,7 @@
     color: var(--ui-text-muted, var(--fi-tinta-suave, #6b7280));
 }
 
-.motivo-atalho {
+.motivo-atalhos .motivo-atalho[data-texto] {
     display: inline-flex;
     align-items: center;
     max-width: 100%;
@@ -56,23 +58,23 @@
     transition: border-color .12s ease, color .12s ease;
 }
 
-.motivo-atalho:hover {
+.motivo-atalhos .motivo-atalho[data-texto]:hover {
     border-color: var(--ui-text-muted, var(--fi-tinta-suave, #6b7280));
 }
 
-.motivo-atalho:focus-visible {
+.motivo-atalhos .motivo-atalho[data-texto]:focus-visible {
     outline: 2px solid var(--ui-action, var(--fi-acao, #1e4679));
     outline-offset: 2px;
 }
 
-.motivo-atalho[aria-pressed="true"] {
+.motivo-atalhos .motivo-atalho[data-texto][aria-pressed="true"] {
     border-color: var(--ui-action, var(--fi-acao, #1e4679));
     color: var(--ui-action, var(--fi-acao, #1e4679));
     font-weight: 600;
 }
 
 /* "Último: ..." repete o que a pessoa escreveu da outra vez: tracejado o separa dos atalhos fixos. */
-.motivo-atalho--ultimo {
+.motivo-atalhos .motivo-atalho--ultimo[data-texto] {
     border-style: dashed;
 }
 

@@ -1737,16 +1737,17 @@ return [
 
         // Atalhos do campo "Motivo da consulta" (Felipe, 15/12/2026): os mesmos botões embaixo de
         // TODO campo de motivo, em qualquer tela (`public/js/finalidade-contador.js`, via
-        // `App\Support\MotivoAtalhos`). `rotulo` é o que o botão diz; `texto` é o que ele escreve,
+        // `App\Support\MotivoAtalhos`). `rotulo` é o que o botão diz, em UMA palavra sempre que der: com
+        // o nome comprido, seis botões ocupavam 314 px de altura no celular. `texto` é o que ele escreve,
         // e precisa passar do `finalidade_min` sozinho. A ordem segue o uso real de 193 lotes
         // (15/12/2026): compliance, contraparte de imóvel, sócio e parte contrária lideram.
         // Texto que termina em "nº " deixa o cursor no ponto de completar o número.
         'atalhos' => [
             ['rotulo' => 'Parte contrária', 'texto' => 'Diligência da parte contrária no processo nº '],
-            ['rotulo' => 'Localizar para citação', 'texto' => 'Localização da parte para citação no processo nº '],
-            ['rotulo' => 'Bens para execução', 'texto' => 'Pesquisa de bens para execução no processo nº '],
-            ['rotulo' => 'Contraparte de imóvel', 'texto' => 'Análise de contraparte em locação/compra de imóvel'],
-            ['rotulo' => 'Sócio antes do contrato', 'texto' => 'Verificação de sócio antes da assinatura de contrato'],
+            ['rotulo' => 'Citação', 'texto' => 'Localização da parte para citação no processo nº '],
+            ['rotulo' => 'Execução', 'texto' => 'Pesquisa de bens para execução no processo nº '],
+            ['rotulo' => 'Imóvel', 'texto' => 'Análise de contraparte em locação/compra de imóvel'],
+            ['rotulo' => 'Sócio', 'texto' => 'Verificação de sócio antes da assinatura de contrato'],
             ['rotulo' => 'Compliance', 'texto' => 'Compliance de cliente ou fornecedor antes de contratar'],
         ],
         // A Ficha (marca de imóveis) fala com corretor e comprador: atalhos do mundo do imóvel.

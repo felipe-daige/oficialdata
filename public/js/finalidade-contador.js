@@ -110,7 +110,7 @@
         const d = lerDados();
         const lista = d.atalhos.map(a => ({rotulo: a.rotulo, texto: a.texto, ultimo: false}));
         if (d.ultimo && !lista.some(a => mesmo(a.texto, d.ultimo))) {
-            const curto = d.ultimo.length > 28 ? d.ultimo.slice(0, 27).trimEnd() + '…' : d.ultimo;
+            const curto = d.ultimo.length > 22 ? d.ultimo.slice(0, 21).trimEnd() + '…' : d.ultimo;
             lista.unshift({rotulo: 'Último: ' + curto, texto: d.ultimo, ultimo: true});
         }
         return lista;

@@ -14,7 +14,7 @@ const root = new URL('../../public/', import.meta.url);
 const executablePath = '/root/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome';
 const browser = await chromium.launch({ headless: true, ...(existsSync(executablePath) ? { executablePath } : {}), args: ['--no-sandbox'] });
 
-async function abrir(width, theme, valor) {
+async function abrir(width, theme, valor, atalho = null) {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     page.setDefaultTimeout(12000);
     const estado = { errors: [], executions: [], quotes: [] };
@@ -56,13 +56,27 @@ async function abrir(width, theme, valor) {
     const modal = page.locator('#modal-alvo-dados');
     await modal.waitFor({ state: 'visible' });
     assert.equal((await page.locator('#alvo-dados-proximo').textContent()).trim(), 'Preencha os dados');
-    await page.locator('#fontes-sensivel-finalidade').fill('Due diligence de fornecedor');
+    if (atalho) await page.locator('#cfa-finalidade-modal [data-motivo-atalhos] button', { hasText: atalho }).click();
+    else await page.locator('#fontes-sensivel-finalidade').fill('Due diligence de fornecedor');
     await page.waitForFunction(() => document.querySelector('#alvo-dados-proximo').textContent.trim() === 'Consultar agora');
     return { page, modal, estado };
 }
 
 try {
     for (const [width, theme] of [[1440, 'light'], [390, 'dark']]) {
+        // 0. Motivo por atalho (15/12/2026): dois cliques, sem digitar nada, e um contador só na janela.
+        {
+            const { page, modal, estado } = await abrir(width, theme, 9.9, 'Compliance');
+            assert.equal(await modal.locator('[data-contador-finalidade]').count(), 1);
+            assert.equal(await modal.locator('[data-motivo-atalhos]').count(), 1);
+            await page.locator('#alvo-dados-proximo').click();
+            await modal.waitFor({ state: 'hidden' });
+            await page.waitForTimeout(900);
+            assert.equal(estado.executions.length, 1, 'O motivo do atalho não consultou');
+            assert.equal(estado.executions[0].finalidade_sensivel, 'Compliance de cliente ou fornecedor antes de contratar');
+            assert.deepEqual(estado.errors, []);
+            await page.close();
+        }
         // 1. Um clique: o botão da janela consulta, com o valor na própria janela.
         let { page, modal, estado } = await abrir(width, theme, 9.9);
         await page.waitForFunction(() => /Total R\$\s*9,90/.test(document.querySelector('#alvo-dados-motivo').textContent));

@@ -30,6 +30,9 @@ Log: 15/12/2026, `tests/Frontend/consulta-consultar-apos-dados.test.mjs` (1440 c
 um clique, Voltar, valor alto) falha no código anterior e passa no novo; `consulta-cnd-ufs` ajustado
 ao clique único. Prova headless também na tela real do lote 1567, com cotação e execução simuladas.
 
+Log 15/12/2026 (segunda entrega): motivo por atalho, sem digitar. Contador e atalhos são a peça global do campo de motivo
+([design system](../../plataforma/design-system/README.md)); o contador próprio da janela e os "Comece por" saíram.
+
 ## Fontes ao lado do alvo e Selecionados enxuto: 23/11/2026
 
 Pedido do Felipe: na etapa Fontes, bater o olho em QUEM será consultado e, ao lado, QUAIS consultas.

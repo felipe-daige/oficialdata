@@ -388,8 +388,8 @@
                               placeholder="Escreva ou use um atalho abaixo"
                               class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400"></textarea>
                     <p class="text-sm text-gray-500 mt-1 leading-relaxed">
-                        Cadastro de pessoa física exige finalidade declarada (LGPD, art. 11, II, d
-, exercício regular de direitos). Fica registrado na trilha de auditoria.
+                        Pessoa física exige motivo declarado (LGPD, art. 11, II, d: exercício regular de direitos).
+                        Fica registrado na trilha de auditoria.
                     </p>
                 </div>
             </div>
