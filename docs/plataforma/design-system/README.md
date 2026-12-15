@@ -1,31 +1,49 @@
 ---
 status: em-andamento
-atualizado: 2026-12-09
+atualizado: 2026-12-15
 owner: OficialData
 tags: [plataforma, design-system]
 ---
 
-## Contador do mínimo da finalidade (LGPD): 26/11/2026
+## Campo "Motivo da consulta" (finalidade LGPD): 26/11/2026, atalhos em 15/12/2026
 
-Pedido do Felipe: todo campo de "Finalidade" mostra embaixo, enquanto a pessoa digita, quantos caracteres faltam
-para o mínimo ("7/10 caracteres · faltam 3"; ao atingir, "mínimo atingido" em verde). Um script só,
-`public/js/finalidade-contador.js` + `public/css/finalidade-contador.css`, carregado no layout logado e delegado no
-documento (como as máscaras): vale para carga direta, modal, SPA e campo criado depois (cartões da Clara, canvas).
+Pedidos do Felipe: o contador do mínimo em todo campo de finalidade (26/11) e, depois, o campo igual em toda tela com
+atalhos de motivo onde quer que se digite um (15/12). É uma peça só, `public/js/finalidade-contador.js` +
+`public/css/finalidade-contador.css`, carregada no layout logado e no da Ficha, delegada no documento e num
+`MutationObserver`: vale para carga direta, modal, SPA e campo criado depois (cartões da Clara, canvas). **Tela nova não
+monta contador nem atalho próprio.**
 
-- **Quem ganha:** `data-finalidade-min` explícito, ou `name`/`id`/atributo `data-*` com "finalidade" (fora
-  "imovel", que é escolha e não texto). Campo novo de finalidade nasce coberto se seguir essa grafia; campo sem
-  nome nem id (os da Clara) declara `data-finalidade-min`.
-- **O mínimo:** `data-finalidade-min`, `data-minimo`, `data-min` ou `minlength` do campo; senão o
-  `data-finalidade-min` do container; senão a meta `finalidade-min` (`advocacia.sensivel.finalidade_min`).
-  Conta o texto aparado, como o servidor valida.
-- **Fica de fora (`data-sem-contador`):** a certidão assistida do TJGO (finalidade sem mínimo) e o campo da
-  Investigação que já tem contador próprio (`inv-alvo-nome-finalidade`).
-- **Onde aparece:** logo abaixo do campo; numa linha flex (campo + botão), abaixo da linha. Ligado ao campo por
-  `aria-describedby`. Tokens `--ui-text-muted` e `--ui-tint-green-text`, 14 px.
+De cima para baixo, sempre: rótulo, ajuda (quando há), campo, contador, atalhos.
 
-Testes: `tests/Frontend/finalidade-contador.test.mjs` (formatos reais de campo, 1440/390, claro/escuro), o cartão
-"Descobrir o CPF" em `tests/Frontend/assistente-descoberta-cpf.test.mjs` e `tests/Feature/Plataforma/FinalidadeContadorTest.php`.
-Conferido também em Relatórios e Investigação reais (render da branch + Chrome headless, dois temas e tamanhos).
+- **Rótulo:** "Motivo da consulta". Só muda o que está sendo feito: "Motivo da investigação" (vale para ela inteira),
+  "Motivo do cadastro" (Processos) e "Motivo do pedido" (Ficha). Ajuda: "Descreva para que você precisa destes dados."
+  Placeholder: "Escreva ou use um atalho abaixo". Não usar "Finalidade" em rótulo.
+- **Atalhos:** lista em `advocacia.sensivel.atalhos` (Ficha: `atalhos_ficha`), entregue por `App\Support\MotivoAtalhos` no
+  `<script type="application/json" id="motivo-atalhos-dados">` (partial `partials.motivo-atalhos`). Rótulo de uma palavra
+  sempre que der: com o nome comprido eles ocupavam 320 px de altura no celular, e agora 120 px. O texto passa do mínimo
+  sozinho; o que termina em "nº " deixa o cursor no ponto de completar.
+- **"Último: ..."** é o primeiro botão: o último `consulta_lotes.sensivel_finalidade` da própria pessoa, quando não é um
+  dos atalhos e passa do mínimo. Lido na carga da página (o SPA mantém o da carga). A Ficha não tem.
+- **Clique:** escreve o texto e dispara `input` e `change`, como digitação. Troca só campo vazio ou texto que veio de outro
+  atalho: nunca apaga o que a pessoa escreveu. O botão do texto atual fica marcado (`aria-pressed`).
+- **Quem ganha:** `data-finalidade-min` explícito, ou `name`/`id`/atributo `data-*` com "finalidade" (fora "imovel", que
+  é escolha e não texto). Campo sem nome nem id (os da Clara) declara `data-finalidade-min`.
+- **O mínimo:** `data-finalidade-min`, `data-minimo`, `data-min` ou `minlength` do campo; senão o `data-finalidade-min` do
+  container; senão a meta `finalidade-min` (`advocacia.sensivel.finalidade_min`). Conta o texto aparado, como o servidor.
+- **Valor trocado por código** (reset ao abrir modal, rascunho) não dispara evento: chamar
+  `window.campoMotivo.atualizar(campo)` depois.
+- **Fica de fora** (`data-sem-contador` + `data-sem-atalhos`): a certidão assistida do TJGO, onde o campo descreve o
+  pedido. Os "motivo" do admin (justificativa interna) não são este campo.
+- 🔴 Dados em `@json` só por variável: a diretiva parte a expressão na vírgula, e `@json(f($a, $b))` perde o escape de
+  `<` em silêncio. O teste do `</script>` em `MotivoAtalhosTest` pegou.
+
+Testes: `tests/Frontend/finalidade-contador.test.mjs` (formatos reais de campo, atalhos, 1440/390, claro/escuro),
+`tests/Frontend/consulta-consultar-apos-dados.test.mjs` (atalho até a consulta), os cartões da Clara em
+`tests/Frontend/assistente-*.test.mjs`, `tests/Feature/Plataforma/FinalidadeContadorTest.php` e `MotivoAtalhosTest.php`.
+
+Log 15/12/2026: 26 campos e mais de 10 rótulos diferentes unificados; saíram os dois "Comece por" de Consultas, o segundo contador
+("Motivo preenchido") e o contador próprio da Investigação. Conferido em Consultas, Investigação, Processos, Relatórios e
+Ficha renderizados da branch, 1440/390, claro/escuro.
 
 ## Miniaturas de logos de órgão — 16/11/2026
 

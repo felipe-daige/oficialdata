@@ -972,9 +972,9 @@ window.initAssistente = () => {
             return;
         }
         box.append(el('p', `Preço desta conta: ${brl(data.preco)}`, 'assistente__cesta-preco'));
-        const finalidade = campo(box, 'Finalidade da busca (LGPD)', 'textarea'); finalidade.rows = 2;
-        finalidade.dataset.finalidadeMin = String(data.finalidade_min || 10); // contador global do mínimo
-        finalidade.placeholder = 'Ex.: localizar a parte para citação no processo';
+        const finalidade = campo(box, 'Motivo da consulta', 'textarea'); finalidade.rows = 2;
+        finalidade.dataset.finalidadeMin = String(data.finalidade_min || 10); // contador e atalhos globais do motivo
+        finalidade.placeholder = 'Escreva ou use um atalho abaixo';
         const rodape = el('footer', null, 'assistente__cesta');
         const rotuloBotao = conferir ? 'Confirmar e conferir o CPF' : 'Confirmar e buscar o CPF';
         const botao = el('button', rotuloBotao); botao.type = 'button'; botao.className = 'assistente__cesta-cta';
@@ -1091,9 +1091,9 @@ window.initAssistente = () => {
             [['propria', 'Participante da minha empresa'], ['novo_cliente', 'Cliente']].forEach(([v, t]) => { const o = el('option', t); o.value = v; guardar.append(o); });
         }
         if (data.exige_finalidade) {
-            finalidade = campo(box, 'Finalidade da consulta (LGPD)', 'textarea'); finalidade.rows = 2;
-            finalidade.dataset.finalidadeMin = String(data.finalidade_min || 10); // contador global do mínimo
-            finalidade.placeholder = 'Ex.: diligência prévia de contratação';
+            finalidade = campo(box, 'Motivo da consulta', 'textarea'); finalidade.rows = 2;
+            finalidade.dataset.finalidadeMin = String(data.finalidade_min || 10); // contador e atalhos globais do motivo
+            finalidade.placeholder = 'Escreva ou use um atalho abaixo';
         }
         if (data.faixa >= 3) {
             const rotulo = el('label', null, 'assistente__confirmacao'); aceite = el('input'); aceite.type = 'checkbox';

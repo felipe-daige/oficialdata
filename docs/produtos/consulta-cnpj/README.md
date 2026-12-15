@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-07
+atualizado: 2026-12-15
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
@@ -1567,6 +1567,8 @@ Rodada ampliada identificou 13 falhas anteriores à integração: 12 expectativa
 confirmou essas falhas; mantidas fora do escopo.
 
 ### Log de progresso
+
+- 2026-12-15 · Janela de dados aberta pelo "Consultar agora" consulta no próprio botão final (motivo escrito, um clique só; lote 1567). Voltar desiste, valor alto ainda confirma. [Detalhe](fluxo-por-alvo.md#motivo-escrito-consulta-feita-um-clique-só-15122026).
 
 - 2026-11-14 — Relógio "tempo decorrido" da rede nascia em ~1 min: contava `Date.now()` do PC contra o início gravado pelo servidor (NTP ok). `consulta-lote-detalhe.js` passa a medir o desvio pelo cabeçalho `Date` do polling e conta na hora do servidor; traço até a primeira medida.
 

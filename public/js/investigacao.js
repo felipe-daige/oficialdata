@@ -1002,16 +1002,10 @@
             if (typeof campo.select === 'function') { campo.select(); }
         }
 
-        /** `3/10` enquanto falta; verde quando a finalidade já passa do mínimo. */
+        /** Contador e atalhos do motivo são a peça global (`finalidade-contador.js`, 15/12/2026); aqui só
+         *  avisa quando o valor foi trocado por código, que não dispara evento. */
         function atualizarContadorFinalidade() {
-            var contador = modalNome && modalNome.querySelector('[data-finalidade-contador]');
-            if (!contador || !porNomeFinalidade) { return; }
-
-            var min = Number(contador.getAttribute('data-min') || FINALIDADE_MIN);
-            var tamanho = porNomeFinalidade.value.trim().length;
-
-            contador.textContent = tamanho >= min ? 'Pronto' : tamanho + '/' + min;
-            contador.classList.toggle('is-ok', tamanho >= min);
+            if (porNomeFinalidade && window.campoMotivo) { window.campoMotivo.atualizar(porNomeFinalidade); }
         }
 
         /** Porta do "Comece por" que abriu o modal, ou `null` quando ele veio do campo principal. */
@@ -2980,7 +2974,6 @@
             }
 
             if (porNomeFinalidade) {
-                porNomeFinalidade.addEventListener('input', atualizarContadorFinalidade, { signal: sinal });
             }
 
             modalNome.addEventListener('click', function (ev) {
@@ -10102,10 +10095,10 @@
                     : ' e passa a nomear este card. Guardar em Clientes segue sendo um clique à parte, sem custo.')
                 + '</p>'
                 + (comFinalidade && !st.finalidadeDeclarada
-                    ? '<label class="inv-rotulo" for="inv-descobrir-nome-fin-' + sufixo + '">Finalidade da investigação</label>'
+                    ? '<label class="inv-rotulo" for="inv-descobrir-nome-fin-' + sufixo + '">Motivo da investigação</label>'
                         + '<textarea id="inv-descobrir-nome-fin-' + sufixo + '" data-inv-descobrir-nome-finalidade '
                         + 'class="inv-campo" rows="3" maxlength="2000" '
-                        + 'placeholder="Ex.: localização patrimonial para cumprimento de sentença"></textarea>'
+                        + 'placeholder="Escreva ou use um atalho abaixo"></textarea>'
                         + '<p class="inv-dica">A lei exige finalidade declarada (LGPD art. 11), '
                         + 'com pelo menos ' + FINALIDADE_MIN + ' caracteres. Vale para a investigação inteira: '
                         + 'só é pedida uma vez.</p>'
@@ -10237,10 +10230,10 @@
                 + '<p class="inv-acao-explica">Pesquisa o nome completo, cruza cada resultado com a máscara '
                 + esc(no.mascara || '') + ' e deixa você escolher quando houver homônimos.</p>'
                 + (!st.finalidadeDeclarada
-                    ? '<label class="inv-rotulo" for="inv-finalidade-cpf-' + sufixo + '">Finalidade da investigação</label>'
+                    ? '<label class="inv-rotulo" for="inv-finalidade-cpf-' + sufixo + '">Motivo da investigação</label>'
                         + '<textarea id="inv-finalidade-cpf-' + sufixo + '" data-inv-buscar-cpf-finalidade '
                         + 'class="inv-campo" rows="3" maxlength="2000" '
-                        + 'placeholder="Ex.: localização patrimonial para cumprimento de sentença"></textarea>'
+                        + 'placeholder="Escreva ou use um atalho abaixo"></textarea>'
                         + '<p class="inv-dica">A lei exige finalidade declarada (LGPD art. 11), '
                         + 'com pelo menos ' + FINALIDADE_MIN + ' caracteres. Vale para a investigação inteira: '
                         + 'só é pedida uma vez.</p>'
@@ -11979,9 +11972,9 @@
                 // por quem consulta e fica na trilha de auditoria do lote. O campo morava só no
                 // painel de consultas — por isso antecedentes e mandados eram inalcançáveis daqui.
                 html += '<div class="inv-param">'
-                    + '<label class="inv-rotulo" for="inv-par-finalidade">Finalidade da consulta</label>'
+                    + '<label class="inv-rotulo" for="inv-par-finalidade">Motivo da consulta</label>'
                     + '<textarea id="inv-par-finalidade" class="inv-campo inv-campo-area" rows="3" '
-                    + 'data-inv-finalidade placeholder="Ex.: instrução de execução nº 000000-00.2026.8.26.0100">'
+                    + 'data-inv-finalidade placeholder="Escreva ou use um atalho abaixo">'
                     + esc(fase.finalidade || '') + '</textarea>'
                     + '<p class="inv-dica">Dado sensível: a lei exige finalidade declarada (LGPD art. 11). '
                     + 'Ela é guardada com o pedido.</p>'
@@ -12726,9 +12719,9 @@
                 + 'Parentes e vínculos que aparecerem NÃO são consultados sozinhos.</p>'
                 + baseHtml + extrasHtml
                 + '<div data-inv-completa-finalidade-bloco hidden>'
-                + '<label class="inv-rotulo" for="inv-completa-finalidade">Finalidade da diligência (LGPD)</label>'
+                + '<label class="inv-rotulo" for="inv-completa-finalidade">Motivo da investigação</label>'
                 + '<textarea class="inv-campo" id="inv-completa-finalidade" data-inv-completa-finalidade'
-                + ' rows="2" placeholder="Para que esta investigação será usada"></textarea>'
+                + ' rows="2" placeholder="Escreva ou use um atalho abaixo"></textarea>'
                 + '<p class="inv-dica" data-inv-completa-finalidade-erro hidden role="alert"></p></div>'
                 // `data-mp-rodape`: a pílula global "Role para ver mais" (x-modal-rolagem) sobe para
                 // cima deste card. Hint próprio aqui dentro duplicava a pílula.
@@ -13579,8 +13572,8 @@
             }
 
             if (dados.exige_finalidade) {
-                html += '<label class="inv-rotulo">Finalidade desta investigação</label>'
-                    + '<textarea data-inv-guardar-finalidade class="inv-campo" rows="2" maxlength="2000"></textarea>'
+                html += '<label class="inv-rotulo">Motivo da investigação</label>'
+                    + '<textarea data-inv-guardar-finalidade class="inv-campo" rows="2" maxlength="2000" placeholder="Escreva ou use um atalho abaixo"></textarea>'
                     + '<p class="inv-dica">Declarada uma vez, para a diligência inteira: toda pessoa física '
                     + 'guardada neste quadro herda esta finalidade na trilha de LGPD.</p>';
             }
@@ -14191,10 +14184,10 @@
                 // mesma declaração a cada bem transformaria o safeguard em formalidade clicada.
                 if (oferta.sensivel && !st.finalidadeDeclarada) {
                     html += '<label class="inv-rotulo" for="inv-oferta-fin-' + sufixo + '-' + indice + '">'
-                        + 'Finalidade da investigação</label>'
+                        + 'Motivo da investigação</label>'
                         + '<textarea id="inv-oferta-fin-' + sufixo + '-' + indice + '" '
                         + 'data-oferta-finalidade="' + indice + '" class="inv-campo" rows="3" maxlength="2000" '
-                        + 'placeholder="Ex.: localização patrimonial para cumprimento de sentença"></textarea>';
+                        + 'placeholder="Escreva ou use um atalho abaixo"></textarea>';
                 }
 
                 html += '<button type="button" class="inv-btn inv-acao-btn" data-oferta-inline="' + indice + '"'

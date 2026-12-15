@@ -1,4 +1,5 @@
-/* Contador do mínimo da finalidade (LGPD): `public/js/finalidade-contador.js`. Tokens do tema, nos dois modos. */
+/* Campo "Motivo da consulta" (finalidade LGPD): contador do mínimo e atalhos, `public/js/finalidade-contador.js`.
+   Tokens da área logada (`--ui-*`) com os da Ficha (`--fi-*`) por baixo: a mesma peça nos dois sites, nos dois temas. */
 .finalidade-contador {
     display: block;
     margin-top: 4px;
@@ -6,9 +7,77 @@
     line-height: 1.4;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-    color: var(--ui-text-muted, #6b7280);
+    color: var(--ui-text-muted, var(--fi-tinta-suave, #6b7280));
 }
 
 .finalidade-contador[data-ok="1"] {
-    color: var(--ui-tint-green-text, #15803d);
+    color: var(--ui-tint-green-text, var(--fi-carimbo, #15803d));
+}
+
+/* Seletor com 3 partes de propósito: modais como `.ca .ca-nome-modal button` e `.ce-modal button` mudam todo botão de
+   dentro deles (44 px, texto quebrado), e o atalho precisa ter o mesmo tamanho em toda tela. */
+/* Ocupa a linha inteira mesmo quando o campo mora numa grade ou numa linha flex. */
+.motivo-atalhos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin: 8px 0 4px;
+    grid-column: 1 / -1;
+    flex-basis: 100%;
+    min-width: 0;
+    font-weight: 400;
+}
+
+.motivo-atalhos__rotulo {
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ui-text-muted, var(--fi-tinta-suave, #6b7280));
+}
+
+.motivo-atalhos .motivo-atalho[data-texto] {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 36px;
+    margin: 0;
+    padding: 6px 12px;
+    border: 1px solid var(--ui-border, var(--fi-pauta, #d1d5db));
+    border-radius: 999px;
+    background: var(--ui-surface, var(--fi-folha, #ffffff));
+    color: var(--ui-text, var(--fi-tinta, #111827));
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: border-color .12s ease, color .12s ease;
+}
+
+.motivo-atalhos .motivo-atalho[data-texto]:hover {
+    border-color: var(--ui-text-muted, var(--fi-tinta-suave, #6b7280));
+}
+
+.motivo-atalhos .motivo-atalho[data-texto]:focus-visible {
+    outline: 2px solid var(--ui-action, var(--fi-acao, #1e4679));
+    outline-offset: 2px;
+}
+
+.motivo-atalhos .motivo-atalho[data-texto][aria-pressed="true"] {
+    border-color: var(--ui-action, var(--fi-acao, #1e4679));
+    color: var(--ui-action, var(--fi-acao, #1e4679));
+    font-weight: 600;
+}
+
+/* "Último: ..." repete o que a pessoa escreveu da outra vez: tracejado o separa dos atalhos fixos. */
+.motivo-atalhos .motivo-atalho--ultimo[data-texto] {
+    border-style: dashed;
+}
+
+.motivo-atalhos[hidden] {
+    display: none;
 }

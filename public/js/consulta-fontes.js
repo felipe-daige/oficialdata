@@ -199,6 +199,13 @@
         var alvoNoModal = null;
         var retornoEdicaoParametros = null;
         var fonteEmEdicao = null;
+        // Janela aberta pelo próprio "Consultar agora" (Felipe, 15/12/2026): a pessoa já pediu a
+        // consulta, então o botão final da janela consulta em vez de só fechar. Antes ela escrevia
+        // o motivo, clicava Concluir e tinha de achar o "Consultar agora" de novo (lote 1567).
+        // `consultarAoConcluir` vale enquanto a janela está aberta; `executarAposDados` guarda o
+        // pedido até a cotação nova chegar, preso à versão da tela em que foi feito.
+        var consultarAoConcluir = false;
+        var executarAposDados = null;
         // Alvos que o usuário mandou seguir sem preencher (Pular, X, Esc, clique fora). Sem esta
         // memória a janela reabriria no `sincronizar` seguinte — e sincronizar roda a cada tecla.
         var janelaPulada = {};
@@ -2896,23 +2903,11 @@
             return !!ta && ta.value.trim().length >= minimoFinalidade();
         }
 
-        // Pontos de partida da declaração. Finalidade em branco é o estado que o usuário resolve
-        // digitando "consulta" — o que cumpre o contador e não declara nada. Um exemplo real do
-        // vertical dá a forma esperada (o que + contra quem + em que processo/contrato).
-        //
-        // `rotulo` é o que o BOTÃO diz; `texto` é o que ele escreve. Enquanto o botão mostrava o
-        // texto inteiro cortado em 34 caracteres ("Diligência da parte contrária no…"), o rótulo
-        // não dizia nem o que ia ser escrito nem contra o quê — e no celular os três cortes
-        // ficavam idênticos do meio para a direita.
-        var EXEMPLOS_FINALIDADE = [
-            { rotulo: 'Parte contrária', texto: 'Diligência da parte contrária no processo nº ' },
-            { rotulo: 'Sócio de contrato', texto: 'Verificação de sócio antes da assinatura de contrato' },
-            { rotulo: 'Contraparte de imóvel', texto: 'Análise de contraparte em locação/compra de imóvel' }
-        ];
-
-        // Card da declaração LGPD: nomeia as consultas sensíveis marcadas, conta o que falta para
-        // o mínimo e oferece exemplos. Chamado pelo `atualizarResumo` (inclusive a cada tecla da
-        // finalidade), então tudo aqui é reescrita idempotente de DOM pequeno.
+        // Card da declaração LGPD: nomeia as consultas sensíveis marcadas e marca o campo pendente.
+        // Chamado pelo `atualizarResumo` (inclusive a cada tecla da finalidade), então tudo aqui é
+        // reescrita idempotente de DOM pequeno. Contador e atalhos do motivo são a peça global de
+        // todo campo de motivo (`public/js/finalidade-contador.js`, 15/12/2026): o contador próprio
+        // daqui ("Motivo preenchido") e os chips "Comece por" eram uma segunda cópia na mesma tela.
         function sincronizarBlocoSensivel() {
             var bloco = document.getElementById('fontes-sensivel-bloco');
             if (!bloco) return;
@@ -2952,83 +2947,14 @@
             }
 
             var ta = document.getElementById('fontes-sensivel-finalidade');
-            var contador = document.getElementById('fontes-sensivel-contador');
-            if (ta && contador) {
+            if (ta && fluxoPorAlvo) {
                 var escrito = ta.value.trim().length;
                 var minimo = minimoFinalidade();
-                if (fluxoPorAlvo) {
-                    ta.setAttribute('aria-invalid', escrito < minimo ? 'true' : 'false');
-                    bloco.dataset.pendente = escrito < minimo ? '1' : '0';
-                }
-                if (escrito >= minimo) {
-                    contador.textContent = fluxoPorAlvo ? 'Motivo preenchido' : '✓ finalidade declarada';
-                    contador.style.color = 'var(--ui-tint-green-text)';
-                } else {
-                    contador.textContent = fluxoPorAlvo
-                        ? (escrito === 0 ? 'Obrigatório · escreva pelo menos ' + minimo + ' caracteres.' : 'Faltam ' + (minimo - escrito) + ' caracteres para completar o motivo.')
-                        : escrito + '/' + minimo + ' caracteres';
-                    contador.style.color = fluxoPorAlvo || escrito > 0 ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-faint)';
-                }
-            }
-
-            montarExemplosFinalidade(document.getElementById('fontes-sensivel-exemplos'), ta, atualizarResumo);
-            marcarExemploAtivo();
-        }
-
-        // Chips "Comece por:" de uma caixa de finalidade. UMA peça para as duas caixas do painel
-        // (card de fonte sensível e modal de alvo PF): o usuário aprende o gesto num lugar e ele
-        // funciona igual no outro. Idempotente — só monta se o contêiner ainda está vazio.
-        function montarExemplosFinalidade(exemplos, ta, aoEscolher) {
-            if (exemplos && !exemplos.children.length && ta) {
-                EXEMPLOS_FINALIDADE.forEach(function (ex) {
-                    var b = document.createElement('button');
-                    b.type = 'button';
-                    b.className = 'exemplo-finalidade inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium leading-tight text-gray-600 transition hover:border-gray-400 hover:bg-gray-50 hover:text-gray-900';
-                    b.dataset.texto = ex.texto;
-
-                    var mais = document.createElement('span');
-                    mais.className = 'text-gray-500';
-                    mais.setAttribute('aria-hidden', 'true');
-                    mais.textContent = '+';
-                    b.appendChild(mais);
-                    b.appendChild(document.createTextNode(ex.rotulo));
-
-                    // O texto completo é longo demais para caber no chip, mas é ele que a pessoa
-                    // precisa conferir antes de clicar — vai no title e no rótulo acessível.
-                    b.title = ex.texto;
-                    b.setAttribute('aria-label', 'Usar finalidade: ' + ex.texto);
-                    b.addEventListener('click', function () {
-                        // Só preenche o que está vazio ou o que veio de outro exemplo: o clique
-                        // errado não pode apagar a finalidade que a pessoa já escreveu.
-                        var atual = ta.value.trim();
-                        var doModelo = EXEMPLOS_FINALIDADE.some(function (e) { return atual === e.texto.trim(); });
-                        if (atual === '' || doModelo) ta.value = ex.texto;
-                        ta.focus();
-                        ta.setSelectionRange(ta.value.length, ta.value.length);
-                        if (aoEscolher) aoEscolher();
-                    });
-                    exemplos.appendChild(b);
-                });
+                ta.setAttribute('aria-invalid', escrito < minimo ? 'true' : 'false');
+                bloco.dataset.pendente = escrito < minimo ? '1' : '0';
             }
         }
 
-        // Chip do exemplo que está escrito na caixa fica marcado — sem isso, quem clicou não vê
-        // efeito nenhum no botão e clica de novo achando que não pegou.
-        function marcarExemploAtivo(ta, exemplos) {
-            ta = ta || document.getElementById('fontes-sensivel-finalidade');
-            exemplos = exemplos || document.getElementById('fontes-sensivel-exemplos');
-            if (!ta || !exemplos) return;
-            var atual = ta.value.trim();
-            exemplos.querySelectorAll('.exemplo-finalidade').forEach(function (b) {
-                var ativo = atual !== '' && atual === (b.dataset.texto || '').trim();
-                // Borda e texto por token: `border-gray-900` não tem par no dark mode e o chip
-                // marcado ficava idêntico aos outros sobre o fundo escuro.
-                b.style.borderColor = ativo ? 'var(--ui-action)' : '';
-                b.style.color = ativo ? 'var(--ui-action)' : '';
-                b.classList.toggle('bg-gray-50', ativo);
-                b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
-            });
-        }
 
         // Payload dos alvos — UM construtor só, usado pelo preview de preço e pelo executar.
         //
@@ -3413,6 +3339,20 @@
                 executarAposPix = false;
                 if (confirmado && !btnExecutar.disabled) setTimeout(function () { btnExecutar.click(); }, 0);
             }
+            // "Consultar agora" da janela de dados: segue o clique assim que a cotação da tela em
+            // que ele foi dado chegar. Tela mexida depois (versão nova) cancela e o botão volta a
+            // esperar a pessoa. Saldo, Pix, confirmação de valor alto e cartório seguem com o
+            // handler do botão, igual ao clique à mão. Antes do atalho: os dois juntos abririam a
+            // confirmação do atalho e o clique enviaria por baixo dela.
+            if (executarAposDados !== null && cotacaoPiloto.estado !== 'pendente') {
+                var versaoPedida = executarAposDados;
+                executarAposDados = null;
+                if (versaoPedida === seqCalcularCusto && !pendencias && !btnExecutar.disabled) {
+                    atalhoPendente = null;
+                    setTimeout(function () { btnExecutar.click(); }, 0);
+                }
+            }
+            if (alvoNoModal) pintarChromeModalAlvo();
             seguirAtalho(pendencias, bloqueio);
         }
 
@@ -5270,6 +5210,9 @@
             // acontece mais é a janela voltar sozinha por cima de quem acabou de dispensá-la.
             if (alvoNoModal && pendenciasDoAlvo(alvoNoModal).length > 0) janelaPulada[alvoNoModal] = true;
             alvoNoModal = null;
+            // Voltar, X, Esc e clique fora desistem do pedido; só o "Consultar agora" da janela o
+            // leva adiante, e ele lê o valor antes de chegar aqui.
+            consultarAoConcluir = false;
             painelDadosAlvo(false);
             // Devolve o card à lista. Os valores já estão no alvo (cada tecla escreve em
             // `a.dadosPf`), então não há nada a salvar aqui — fechar nunca perde digitação.
@@ -5389,16 +5332,25 @@
             // tela, o aviso genérico obriga a caçar o asterisco.
             var faltam = pendenciasDoAlvo(alvoNoModal).map(rotuloCampo);
             if (fluxoPorAlvo && !sensivelOk()) faltam.push('Motivo da consulta');
+            // Último passo de uma janela aberta pelo "Consultar agora": o botão consulta, e o valor
+            // aparece aqui, porque o rodapé da tela que o mostrava está atrás da janela.
+            var consultarAqui = fluxoPorAlvo && consultarAoConcluir && !faltam.length
+                && !proximoAlvoPendente() && !quantidadeDadosPendentes();
+            var avisoValor = consultarAqui && cotacaoPiloto.estado !== 'confirmada' && cotacaoPiloto.estado !== 'pendente'
+                && cotacaoPiloto.mensagem;
             mAlvoDadosMotivo.textContent = faltam.length ? 'Falta preencher: ' + faltam.join(', ') + '.'
+                : consultarAqui ? 'Tudo preenchido. ' + (cotacaoPiloto.estado === 'confirmada' ? 'Total ' + brl(cotacaoPiloto.total) + '.'
+                    : (cotacaoPiloto.estado === 'pendente' ? 'Conferindo o valor…' : (avisoValor || '')))
                 : (fluxoPorAlvo ? (proximoAlvoPendente() ? 'Dados deste alvo completos. Continue para o próximo.' : 'Tudo preenchido. Conclua para voltar às fontes.') : '');
             mAlvoDadosMotivo.classList.toggle('hidden', !mAlvoDadosMotivo.textContent);
-            mAlvoDadosMotivo.style.backgroundColor = faltam.length ? 'var(--ui-tint-amber-bg)' : 'var(--ui-tint-green-bg)';
-            mAlvoDadosMotivo.style.color = faltam.length ? 'var(--ui-tint-amber-text)' : 'var(--ui-tint-green-text)';
+            var tomAlerta = faltam.length || avisoValor;
+            mAlvoDadosMotivo.style.backgroundColor = tomAlerta ? 'var(--ui-tint-amber-bg)' : 'var(--ui-tint-green-bg)';
+            mAlvoDadosMotivo.style.color = tomAlerta ? 'var(--ui-tint-amber-text)' : 'var(--ui-tint-green-text)';
 
             if (fluxoPorAlvo) mAlvoDadosProximo.disabled = faltam.length > 0 || !sensivelOk();
             mAlvoDadosProximo.textContent = mAlvoDadosProximo.disabled
                 ? 'Preencha os dados'
-                : (proximoAlvoPendente() ? 'Próximo alvo' : 'Concluir');
+                : (proximoAlvoPendente() ? 'Próximo alvo' : (consultarAqui ? rotuloExecutarPiloto : 'Concluir'));
             // O "↓ Role para ver mais" é o do componente (`x-modal-rolagem`), igual em todo modal.
             if (window.mpRolagemAtualizar) window.mpRolagemAtualizar();
         }
@@ -5428,7 +5380,17 @@
             mAlvoDadosProximo.addEventListener('click', function () {
                 if (fluxoPorAlvo && (pendenciasDoAlvo(alvoNoModal).length || !sensivelOk())) return;
                 var proximo = proximoAlvoPendente();
-                if (!proximo) { fecharDadosAlvo(); return; }
+                if (!proximo) {
+                    // Lido antes de fechar: `fecharDadosAlvo` apaga o pedido (Voltar e Esc também
+                    // passam por lá). A versão da tela vai junto, ver `executarAposDados`.
+                    var consultar = fluxoPorAlvo && consultarAoConcluir && !quantidadeDadosPendentes();
+                    fecharDadosAlvo();
+                    if (consultar) {
+                        executarAposDados = seqCalcularCusto;
+                        atualizarAcaoPiloto();
+                    }
+                    return;
+                }
                 // Avançar deixando este alvo incompleto também é pular: sem marcar, a fila central
                 // voltaria a ele assim que o próximo fechasse, e o usuário andaria em círculo.
                 if (alvoNoModal && pendenciasDoAlvo(alvoNoModal).length > 0) janelaPulada[alvoNoModal] = true;
@@ -6586,7 +6548,6 @@
         var mAssocPromoverNota = document.getElementById('alvo-assoc-promover-nota');
         var mAssocFinalidadeBloco = document.getElementById('alvo-assoc-finalidade-bloco');
         var mAssocFinalidade = document.getElementById('alvo-assoc-finalidade');
-        var mAssocFinalidadeExemplos = document.getElementById('alvo-assoc-finalidade-exemplos');
         var mAssocPrefillStatus = document.getElementById('alvo-assoc-prefill-status');
         var mAssocPrefillSpinner = document.getElementById('alvo-assoc-prefill-spinner');
         var mAssocPrefillTexto = document.getElementById('alvo-assoc-prefill-texto');
@@ -6654,12 +6615,12 @@
             mAssocDoc.textContent = formatarDoc(doc);
             mAssocTipo.textContent = assocTipoPessoa === 'PF' ? 'CPF' : 'CNPJ';
             mAssocNome.value = '';
-            if (mAssocFinalidade) mAssocFinalidade.value = '';
-            montarExemplosFinalidade(mAssocFinalidadeExemplos, mAssocFinalidade, function () {
-                marcarExemploAtivo(mAssocFinalidade, mAssocFinalidadeExemplos);
-                assocValidar();
-            });
-            marcarExemploAtivo(mAssocFinalidade, mAssocFinalidadeExemplos);
+            if (mAssocFinalidade) {
+                mAssocFinalidade.value = '';
+                // Valor trocado por código não dispara evento: o contador e o atalho marcado da
+                // peça global do motivo ficariam com o texto da abertura anterior.
+                if (window.campoMotivo) window.campoMotivo.atualizar(mAssocFinalidade);
+            }
             mAssocErro.classList.add('hidden');
             if (mAssocPrefillStatus) mAssocPrefillStatus.classList.add('hidden');
             if (mAssocDescobrirCpf) mAssocDescobrirCpf.classList.add('hidden');
@@ -6875,10 +6836,7 @@
                 assocNomeEditado = true;
                 assocValidar();
             });
-            if (mAssocFinalidade) mAssocFinalidade.addEventListener('input', function () {
-                marcarExemploAtivo(mAssocFinalidade, mAssocFinalidadeExemplos);
-                assocValidar();
-            });
+            if (mAssocFinalidade) mAssocFinalidade.addEventListener('input', assocValidar);
             // Esc passa pelo `fecharAssocModal`, que recusa enquanto há chamada PAGA em voo — por
             // isso o esqueleto foi montado com `:esc-externo`. Listener em `document` sobrevive à
             // re-navegação do SPA: a guarda `isConnected` aposenta o de uma visita anterior.
@@ -7394,7 +7352,10 @@
                 cb.checked = !cb.disabled && retornoPagamento.fontes.indexOf(cb.value) !== -1;
             });
             var finalidadeRetorno = document.getElementById('fontes-sensivel-finalidade');
-            if (finalidadeRetorno) finalidadeRetorno.value = retornoPagamento.finalidade;
+            if (finalidadeRetorno) {
+                finalidadeRetorno.value = retornoPagamento.finalidade;
+                if (window.campoMotivo) window.campoMotivo.atualizar(finalidadeRetorno);
+            }
             container.querySelectorAll('input[name="consulta-frequencia"]').forEach(function (radio) {
                 radio.checked = !radio.disabled && radio.value === retornoPagamento.frequencia;
             });
@@ -7435,7 +7396,10 @@
             // seria a pior ordem possível.
             if (!btnExecutar.dataset.ocupado && excedeLimiteFontes(fontesMarcadas().length)) return;
             if (fluxoPorAlvo && !btnExecutar.dataset.ocupado && quantidadeDadosPendentes()) {
+                // Antes de abrir: a janela já nasce sabendo que o último botão dela consulta.
+                consultarAoConcluir = true;
                 abrirPendenciasPiloto();
+                if (!alvoNoModal) consultarAoConcluir = false;
                 return;
             }
             if (fluxoPorAlvo && !btnExecutar.dataset.ocupado && !btnExecutar.disabled

@@ -705,6 +705,7 @@ window.initRelatorios = function () {
         var fin = porId('rel-finalidade');
         if (inquilinoAtivo() && !fin.value.trim()) fin.value = finalidadeInquilino;
         else if (!inquilinoAtivo() && fin.value.trim() === finalidadeInquilino) fin.value = '';
+        if (window.campoMotivo) window.campoMotivo.atualizar(fin);
         if (tipoAtual) { pintarCobertura(tipoAtual); orcar(true); }
     }
     relTipo.addEventListener('change', trocarRelatorio);
