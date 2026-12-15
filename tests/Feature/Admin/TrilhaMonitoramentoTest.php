@@ -77,7 +77,7 @@ function tmExecucoes(): \Illuminate\Support\Collection
 // ------------------------------------------------------------------ escrita
 
 test('varredura de processo com movimentação nova registra novidade com a contagem', function () {
-    tmProvider(['tjba-pje/primeiro-grau' => fn () => new RespostaProvider('sucesso', 200, ['data' => [['processos' => [[
+    tmProvider(['pje-consulta-publica/tjba/primeiro-grau' => fn () => new RespostaProvider('sucesso', 200, ['data' => [['processos' => [[
         'processo' => Processo::formatarNumero(TM_PJE),
         'classe' => 'Mandado de Segurança Cível',
         'ultimas_movimentacoes' => [['data' => '15/10/2026', 'movimento' => 'Conclusos para decisão']],
@@ -99,9 +99,9 @@ test('varredura de processo com movimentação nova registra novidade com a cont
 });
 
 test('🔴 chamada ao tribunal feita na varredura leva a conta do dono do processo para o ledger', function () {
-    tmProvider(['tjba-pje/primeiro-grau' => function () {
+    tmProvider(['pje-consulta-publica/tjba/primeiro-grau' => function () {
         // O que a chamada real gravaria: lê o contexto de quem está varrendo.
-        app(\App\Services\Provedores\RegistroCustoProvedor::class)->registrar('tjba_pje', 'tjba-pje/primeiro-grau', 'tjba_pje_primeiro_grau',
+        app(\App\Services\Provedores\RegistroCustoProvedor::class)->registrar('pje_consulta_publica', 'pje-consulta-publica/tjba/primeiro-grau', 'tjba_pje_primeiro_grau',
             new RespostaProvider('sucesso', 200, [], null, billable: true, price: 0.04));
 
         return new RespostaProvider('nao_encontrado', 200, ['data' => [['processos' => [], 'pagina_atual' => 1, 'paginas' => 1]]]);
@@ -119,7 +119,7 @@ test('🔴 chamada ao tribunal feita na varredura leva a conta do dono do proces
 
 test('tribunal que não tem o número e tribunal mudo ficam distintos na trilha', function () {
     $vazio = fn () => new RespostaProvider('nao_encontrado', 200, ['data' => [['processos' => [], 'pagina_atual' => 1, 'paginas' => 1]]], 'Processo não localizado.');
-    tmProvider(['tjba-pje/primeiro-grau' => $vazio, 'tjba-pje/segundo-grau' => $vazio,
+    tmProvider(['pje-consulta-publica/tjba/primeiro-grau' => $vazio, 'pje-consulta-publica/tjba/segundo-grau' => $vazio,
         'tjba-projudi/primeiro-grau' => $vazio, 'eproc/tjba/primeiro-grau' => $vazio]);
     app(VarreduraProcessos::class)->executar(collect([tmMonitorado()]));
 
@@ -154,7 +154,7 @@ test('vigilância que não chegou a consultar registra por quê', function () {
 
 test('medir soma o que o ledger gravou dentro dela, inclusive aninhada', function () {
     $ledger = app(\App\Services\Provedores\RegistroCustoProvedor::class);
-    $registrar = fn (float $preco) => $ledger->registrar('tjba_pje', 'tjba-pje/primeiro-grau', 'tjba_pje_primeiro_grau',
+    $registrar = fn (float $preco) => $ledger->registrar('pje_consulta_publica', 'pje-consulta-publica/tjba/primeiro-grau', 'tjba_pje_primeiro_grau',
         new RespostaProvider('sucesso', 200, [], null, billable: true, price: $preco));
 
     [$retorno, $fora] = $ledger->medir(function () use ($ledger, $registrar) {
@@ -180,7 +180,7 @@ test('medição esquecida no teto não faz a próxima perder o próprio custo', 
     }
     $fora = $ledger->abrirMedicao();
     $dentro = $ledger->abrirMedicao();
-    $ledger->registrar('tjba_pje', 'tjba-pje/primeiro-grau', 'tjba_pje_primeiro_grau',
+    $ledger->registrar('pje_consulta_publica', 'pje-consulta-publica/tjba/primeiro-grau', 'tjba_pje_primeiro_grau',
         new RespostaProvider('sucesso', 200, [], null, billable: true, price: 0.10));
 
     expect($ledger->fecharMedicao($dentro))->toBe(0.1)
@@ -188,8 +188,8 @@ test('medição esquecida no teto não faz a próxima perder o próprio custo', 
 });
 
 test('a verificação de processo grava o tempo e o custo da chamada ao tribunal', function () {
-    tmProvider(['tjba-pje/primeiro-grau' => function () {
-        app(\App\Services\Provedores\RegistroCustoProvedor::class)->registrar('tjba_pje', 'tjba-pje/primeiro-grau', 'tjba_pje_primeiro_grau',
+    tmProvider(['pje-consulta-publica/tjba/primeiro-grau' => function () {
+        app(\App\Services\Provedores\RegistroCustoProvedor::class)->registrar('pje_consulta_publica', 'pje-consulta-publica/tjba/primeiro-grau', 'tjba_pje_primeiro_grau',
             new RespostaProvider('sucesso', 200, [], null, billable: true, price: 0.04));
 
         return new RespostaProvider('nao_encontrado', 200, ['data' => [['processos' => [], 'pagina_atual' => 1, 'paginas' => 1]]]);

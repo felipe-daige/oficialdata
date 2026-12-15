@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-11-10
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, evidencias, sefaz-mt]
 ---
@@ -198,3 +198,38 @@ REQUERIMENTO (`ESPERA_SEM_URL`), para um refresh de página de erro não gastar 
    no Integrador. `EspecificacaoCndEstadualMt::integravel()` passou a declarar `true`.
 3. MT é a **terceira** UF vendida da família por UF, depois de MG e RS, e a **primeira aberta fora
    da "virada conjunta"** de 30/10 — por decisão explícita do Felipe, caso a caso.
+
+
+## Sonda de navegação em 15/12/2026
+
+Às 03h48 BRT, com carga de um minuto em 5,94, foi feita uma navegação na entrada
+do servlet a partir do nó CJF. Chrome 153.0.8010.36 com interface gráfica, perfil
+descartável, binário aberto com `spawn` e conexão via Puppeteer, sem alterar a
+identificação de automação. A sonda permitiu GET e HEAD. Nenhuma requisição de
+outro método foi observada, nenhum alvo foi preenchido e nenhuma emissão foi feita.
+Gasto externo R$ 0.
+
+O documento principal retornou HTTP 200, com o seletor de tipo e o campo de documento
+presentes já na primeira leitura, em 567 ms. Aos 3,1 s e 7,6 s, o formulário continuava
+presente. Nessas três leituras não apareceu a recusa do Sefaz Segura, uma etapa visível
+de verificação de dispositivo ou um widget de CAPTCHA.
+
+Houve cabeçalho `Set-Cookie` na resposta principal e em oito outras respostas da
+mesma origem. A observação do cabeçalho não identifica prova de liberação ou token
+de validação. Valores de sessão e tokens ficaram fora da coleta. Reuso com cliente
+HTTP, CAPTCHA após enviar e emissão não foram medidos.
+
+Em simulação separada e sem rede, o provider HTTP recebeu a página sintética de
+recusa com HTTP 200. Fez GET e tentou POST, ambos interceptados, e terminou em
+`retry`. O provider passou a exigir o formulário esperado antes do POST. A entrada em Chrome
+foi conferida em uma navegação. O [README](README.md#atendente-chrome) descreve o
+atendente implementado e a emissão de prova pendente.
+
+## Implementação local do atendente Chrome
+
+Validação offline em 15/12/2026. Os dois casos da defesa HTTP reproduziram uma tentativa
+indevida de POST antes da correção e passaram com a conferência do formulário.
+Passaram 65 testes Node e 149 testes Pest, incluindo o fluxo simulado da API ao
+download. O CDP simulado serviu PDF original, casca HTML, CAPTCHA e tentativa de
+segundo POST. A unit foi verificada com `systemd-analyze verify` na porta 3031.
+A nova versão permanece sem release e sem emissão real.

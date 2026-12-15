@@ -101,12 +101,10 @@ final class Catalogo
             return new Declaracao('pje', ['residencial'], 'recusa', prontaExige: 'residencial');
         }
 
-        // PJe do TJBA: o 1º grau responde direto; o 2º grau devolve 403 no GET do formulário para o
-        // nosso datacenter e abre normalmente pela saída residencial — medido em 02/11/2026, com o
-        // controle por número do DJEN (`8062224-12.2026.8.05.0000`) voltando na 1ª tentativa.
-        // `recusa` porque sair direto é 403 garantido: melhor não sair do que queimar captcha.
-        if ($ponto === 'tjba_pje_segundo_grau') {
-            return new Declaracao('pje', ['residencial'], 'recusa');
+        // PJe Consulta Pública 2.x do TJBA, 15/12/2026: o 2º grau exige saída ISP BR.
+        if (preg_match('/^(\w+?)_pje_(primeiro|segundo)_grau$/', $ponto, $m)
+            && config("consultas.providers.pje_consulta_publica.portais.{$m[1]}.{$m[2]}-grau.proxy_isp", false)) {
+            return new Declaracao('pje', ['isp'], 'recusa');
         }
 
         if (preg_match('/^(\w+?)_esaj_porta_eproc$/', $ponto)) {

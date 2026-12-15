@@ -519,3 +519,94 @@ it('não confunde o JS da página com o texto do desfecho restritivo', function 
         'documento' => '63112970000107', 'tipo' => 'cnpj',
     ])->status)->toBe('retry');
 });
+
+it('recusa HTTP 200 do Sefaz Segura não vira POST de emissão', function () {
+    fakeSefazMt(['corpo' => '<title>Requisição Bloqueada - SEFAZ</title>'
+        .'<p>Seu acesso foi temporariamente bloqueado pelo sistema de proteção contra acessos automatizados.</p>']);
+
+    $r = (new SefazMtCndProvider)->consultar('sefaz-mt/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ]);
+
+    Http::assertSentCount(1);
+    Http::assertNotSent(fn ($req) => $req->method() === 'POST');
+    expect($r->status)->toBe('retry')->and($r->mensagem)->toContain('bloqueou');
+});
+
+it('exige que os campos da CND pertençam ao formulário emissor', function () {
+    fakeSefazMt(['corpo' => str_replace('action="/cnd/certidao/servlet/ServletRotdAberto"',
+        'action="/outra-rota"', fixtureSefazMt('formulario.html'))]);
+
+    $r = (new SefazMtCndProvider)->consultar('sefaz-mt/certidao-debitos', [
+        'documento' => '63112970000107', 'tipo' => 'cnpj',
+    ]);
+
+    Http::assertSentCount(1);
+    Http::assertNotSent(fn ($req) => $req->method() === 'POST');
+    expect($r->status)->toBe('retry')->and($r->mensagem)->toContain('formulário');
+});
+
+function entregaRpaMt(): array
+{
+    static $pdf;
+    if ($pdf === null) {
+        $gerador = new Dompdf\Dompdf;
+        $gerador->loadHtml('<p>ESTADO DE MATO GROSSO<br>PROCURADORIA GERAL DO ESTADO<br>'
+            .'CERTIDAO NEGATIVA DE DEBITOS<br>CND NO 0065617687<br>CNPJ: 63.112.970/0001-07<br>'
+            .'Data da emissao: 31/10/2026<br>Certidao valida ate: 29/12/2026</p>');
+        $gerador->render();
+        $pdf = $gerador->output();
+    }
+
+    return [
+        'estado' => 'SUCESSO', 'posts' => 1, 'formato_original' => 'PDF', 'pdf_tipo' => 'ORIGINAL',
+        'certidao_numero' => '0065617687', 'documento_origem' => '63112970000107',
+        'pdf_base64' => base64_encode($pdf), 'sha256' => hash('sha256', $pdf),
+    ];
+}
+
+function consultarRpaMtCom(array $resposta, string $documento = '63112970000107'): App\Services\Consultas\Dto\RespostaProvider
+{
+    config(['rpa.sefaz_mt.base_url' => 'http://rpa-cjf:3031', 'rpa.token' => 'token-interno-testes']);
+    Http::preventStrayRequests();
+    Http::fake(['http://rpa-cjf:3031/sefaz-mt/certidao' => Http::response($resposta)]);
+
+    return (new SefazMtCndProvider)->consultar('sefaz-mt/certidao-debitos', [
+        'documento' => $documento, 'tipo' => 'cnpj',
+        'pedido_id' => '17520d33-ac49-4531-8a97-aa4b97cbfd64', 'responsavel_api_id' => '42',
+    ]);
+}
+
+it('usa o robô MT apenas com URL preenchida e confere o PDF original', function () {
+    $r = consultarRpaMtCom(entregaRpaMt());
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['certidao_codigo'])->toBe('0065617687')
+        ->and($r->raw['identidade_pdf_conferida'])->toBeTrue()
+        ->and($r->raw['certidao_pdf_sha256'])->toBe(entregaRpaMt()['sha256']);
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($req) => $req->url() === 'http://rpa-cjf:3031/sefaz-mt/certidao'
+        && $req['documento'] === '63112970000107' && $req['responsavel_id'] === '42'
+        && $req['pedido_id'] === '17520d33-ac49-4531-8a97-aa4b97cbfd64');
+});
+
+it('recusa envelope RPA MT divergente sem voltar ao HTTP', function (array $alteracao, string $documento) {
+    $r = consultarRpaMtCom($alteracao + entregaRpaMt(), $documento);
+
+    expect($r->status)->toBe('retry')->and($r->semRetentativa)->toBeTrue()->and($r->raw)->toBe([]);
+    Http::assertSentCount(1);
+})->with([
+    'número no envelope' => [['certidao_numero' => '0065617688'], '63112970000107'],
+    'identidade no texto' => [['documento_origem' => '44230464000160'], '44230464000160'],
+    'hash do original' => [['sha256' => str_repeat('f', 64)], '63112970000107'],
+    'CAPTCHA' => [['estado' => 'FALHA', 'codigo' => 'MT_CAPTCHA_PRESENTE'], '63112970000107'],
+]);
+
+it('mantém a verificação de identidade MT para CNPJ alfanumérico em PDF', function () {
+    $texto = str_replace('63.112.970/0001-07', 'AB.123.CDE/0001-09', fixtureSefazMt('negativa-real.txt'));
+    $classe = App\Services\Consultas\Pdf\DocumentoEstadualApi::class;
+
+    expect($classe::conferirTexto('MT', $texto, 'AB123CDE000109')['identidade_pdf_conferida'])->toBeTrue()
+        ->and($classe::conferirTexto('MT', $texto, 'AB123CDE000199'))->toBeNull();
+});

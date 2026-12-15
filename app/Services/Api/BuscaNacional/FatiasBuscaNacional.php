@@ -28,7 +28,9 @@ final class FatiasBuscaNacional
 
         foreach ($fontes as $chave) {
             $provider = (string) ($registry->get($chave)?->provider() ?? $chave);
-            $grupos[$provider][] = $chave;
+            // Os graus do TJBA têm captcha e teto de tempo próprios, mesmo no provider 2.x.
+            $grupo = str_starts_with($chave, 'tjba_pje_') ? 'tjba_pje' : $provider;
+            $grupos[$grupo][] = $chave;
         }
 
         // CEAT Digital (13/11/2026): as 24 regiões são o mesmo sistema, mas 24 emissões de 9–29 s

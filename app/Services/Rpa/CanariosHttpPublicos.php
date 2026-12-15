@@ -199,14 +199,16 @@ class CanariosHttpPublicos
                     'consultaDebitoForm:decTxtTipoConsulta:cdaEtiqueta', 'consultaDebitoForm:modalSelecionarDebitoOpenedState'],
                 'regex' => '/data-sitekey="/'],
         ];
-        // PJe 1.x do TJBA: host fixo no provider. O captcha Tencent só é conferido na página.
-        foreach (['1g' => 'https://consultapublicapje.tjba.jus.br', '2g' => 'https://pje2g.tjba.jus.br'] as $grau => $url) {
-            $alvos['http_tjba_pje_'.$grau] = ['rotulo' => 'TJBA · PJe consulta pública '.$grau[0].'º grau', 'provider' => 'tjba_pje',
-                'url' => $url, 'caminho' => '/pje/ConsultaPublica/listView.seam', 'tipo' => 'formulario', 'form_id' => 'fPP',
-                'slugs' => ['tjba-pje/'.($grau === '1g' ? 'primeiro' : 'segundo').'-grau'], 'user_agent' => $uaEproc,
+        // A configuração do desafio comprova a porta da API sem documento e sem chamar o solver.
+        foreach (['1g' => 'primeiro-grau', '2g' => 'segundo-grau'] as $grau => $caderno) {
+            $portal = 'consultas.providers.pje_consulta_publica.portais.tjba.'.$caderno;
+            $alvos['http_tjba_pje_'.$grau] = ['rotulo' => 'TJBA · PJe consulta pública '.$grau[0].'º grau',
+                'provider' => 'pje_consulta_publica', 'slugs' => ['pje-consulta-publica/tjba/'.$caderno],
+                'config' => $portal.'.url', 'ponto_egresso' => config($portal.'.ponto_egresso'),
+                'caminho' => '/v1/captcha/configuracao', 'tipo' => 'json',
                 'habilitado_config' => 'consultas.providers.tjba_pje.habilitado',
-                'campos' => ['fPP:numProcesso-inputNumeroProcessoDecoration:numProcesso-inputNumeroProcesso', 'fPP:dpDec:documentoParte', 'javax.faces.ViewState'],
-                'regex' => '/TencentCaptcha/'];
+                'campos_tipados' => ['result.provedor' => 'string', 'result.chave' => 'string'],
+                'regex' => '/"chave"\s*:\s*"[^"\s]+"/'];
         }
         $geo = GeoSampaProvider::camadasParaCanario();
         $camadas = [$geo['lote'] => ['rotulo' => 'GeoSampa · lote compartilhado', 'slugs' => array_keys($geo['fontes']),
@@ -265,11 +267,9 @@ class CanariosHttpPublicos
     /**
      * A execução de revenda/desligada não mantém expectativa artificial de relato próprio.
      *
-     * 🔴 Nem a fonte que o produto lê por OUTRA saída. `medir()` sai sempre do datacenter — o
-     * residencial é cobrado por GB e teste automático nunca passa por ele (`VerificacaoManual`) —,
-     * então o veredito do canário só vale para fonte cuja saída efetiva também é direta. Sem este
-     * corte, o 403 do datacenter no PJe 2º do TJBA prendeu a fonte em `fora` de 22/10 a 13/11/2026,
-     * com o produto lendo normalmente pela residencial desde 02/11.
+     * O veredito só vale para a saída usada pelo produto. Alvos sem ponto próprio medem pela
+     * saída direta. O PJe 2.x do TJBA permite também o ISP do produto. A saída residencial,
+     * cobrada por GB, fica restrita à verificação manual.
      */
     public static function fontesPorAlvo(FonteRegistry $registry): array
     {
@@ -283,18 +283,18 @@ class CanariosHttpPublicos
             $mapa[$id] = array_values(array_map(fn ($f) => $f->chave(), array_filter($registry->todas(),
                 fn ($f) => $f->provider() === $spec['provider']
                     && (! isset($spec['slugs']) || in_array($f->slug(), $spec['slugs'], true))
-                    && self::saiDireto($f->chave()))));
+                    && self::mesmoEgresso($f->chave(), $spec['ponto_egresso'] ?? null))));
         }
 
         return $mapa;
     }
 
-    /** O produto lê esta fonte pela mesma saída que o canário usa (direta, sem recusa)? */
-    private static function saiDireto(string $chave): bool
+    private static function mesmoEgresso(string $chave, ?string $pontoCanario): bool
     {
         $saida = Egresso::para($chave);
 
-        return $saida->tipo === Saida::DIRETO && ! $saida->recusa();
+        return ! $saida->recusa() && ($saida->tipo === Saida::DIRETO
+            || ($pontoCanario === $chave && $saida->tipo === 'isp'));
     }
 
     public function medir(array $spec): array
@@ -321,6 +321,13 @@ class CanariosHttpPublicos
                 // `user_agent`, nunca `cabecalhos`: `withHeaders` soma ao UA e manda os dois (Cloudflare 403).
                 ->withUserAgent($spec['user_agent'] ?? 'Mozilla/5.0')
                 ->withOptions(['allow_redirects' => false, 'stream' => true, 'read_timeout' => 5]);
+            if (isset($spec['ponto_egresso'])) {
+                $saida = Egresso::para($spec['ponto_egresso']);
+                if ($saida->recusa() || ! in_array($saida->tipo, [Saida::DIRETO, 'isp'], true)) {
+                    return ['estado' => 'CONFIGURACAO_INVALIDA', 'http' => 0];
+                }
+                $http = $saida->aplicar($http);
+            }
             if ($spec['ipv4'] ?? false) {
                 $http = $http->withOptions(['force_ip_resolve' => 'v4']);
             }

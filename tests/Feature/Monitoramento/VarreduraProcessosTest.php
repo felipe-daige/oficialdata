@@ -95,9 +95,9 @@ test('carteira TJBA sem grau encontra segundo grau e grava fonte grau e moviment
     app()->instance(TribunalRouter::class, new TribunalRouter(new App\Services\Consultas\FonteRegistry($fontes)));
     $provider = Mockery::mock(ConsultaProvider::class);
     $provider->shouldReceive('nome')->andReturn('fake');
-    $provider->shouldReceive('consultar')->with('tjba-pje/primeiro-grau', Mockery::type('array'))->once()
+    $provider->shouldReceive('consultar')->with('pje-consulta-publica/tjba/primeiro-grau', Mockery::type('array'))->once()
         ->andReturn(new RespostaProvider('nao_encontrado', 200, []));
-    $provider->shouldReceive('consultar')->with('tjba-pje/segundo-grau', Mockery::type('array'))->once()
+    $provider->shouldReceive('consultar')->with('pje-consulta-publica/tjba/segundo-grau', Mockery::type('array'))->once()
         ->andReturn(new RespostaProvider('sucesso', 200, ['data' => [['processos' => [[
             'processo' => '0011261-07.2024.8.05.0001', 'classe' => 'Recurso', 'sistema_origem' => 'pje',
             'ultimas_movimentacoes' => [['data' => '04/10/2026', 'movimento' => 'Conclusos para julgamento']],
@@ -123,9 +123,9 @@ test('exceção após ausência TJBA interrompe as alternativas sem fingir nova 
     app()->instance(TribunalRouter::class, new TribunalRouter(new App\Services\Consultas\FonteRegistry($fontes)));
     $provider = Mockery::mock(ConsultaProvider::class);
     $provider->shouldReceive('nome')->andReturn('fake');
-    $provider->shouldReceive('consultar')->with('tjba-pje/primeiro-grau', Mockery::type('array'))->once()
+    $provider->shouldReceive('consultar')->with('pje-consulta-publica/tjba/primeiro-grau', Mockery::type('array'))->once()
         ->andReturn(new RespostaProvider('nao_encontrado', 200, []));
-    $provider->shouldReceive('consultar')->with('tjba-pje/segundo-grau', Mockery::type('array'))->once()
+    $provider->shouldReceive('consultar')->with('pje-consulta-publica/tjba/segundo-grau', Mockery::type('array'))->once()
         ->andThrow(new RuntimeException('Origem indisponível'));
     app()->instance(ConsultaProvider::class, $provider);
     $p = Processo::create(['user_id' => $this->user->id, 'numero_cnj' => '00112610720248050001', 'tribunal' => '8.05', 'monitorado' => true]);

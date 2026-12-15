@@ -40,6 +40,10 @@ final class DocumentoEstadualApi
         $rotulo = strlen($documento) === 14 ? '(?:CPF\s*\/\s*CNPJ|CNPJ\s*\/\s*CPF|CNPJ)' : '(?:CPF\s*\/\s*CNPJ|CNPJ\s*\/\s*CPF|CPF)';
         preg_match_all('/'.$rotulo.'\s*:?\s*((?:[0-9][\s.\/\-]*){11,14})(?![0-9])/u', $t, $matches);
         $alvos = array_map(fn ($v) => preg_replace('/\D/', '', $v), $matches[1]);
+        if ($uf === 'MT' && strlen($documento) === 14 && preg_match('/[A-Z]/', $documento)) {
+            preg_match_all('/'.$rotulo.'\\s*:?\\s*([A-Z0-9]{2}\\.?[A-Z0-9]{3}\\.?[A-Z0-9]{3}\\/?[A-Z0-9]{4}-?\\d{2})(?![A-Z0-9])/', $t, $mt);
+            $alvos = array_map(fn ($v) => preg_replace('/[^A-Z0-9]/', '', $v), $mt[1]);
+        }
         // GO usa duas colunas: a extração intercala o nome genérico entre rótulo e CNPJ.
         if ($uf === 'GO' && preg_match('/CNPJ\s+VALIDA PARA O CNPJ INFORMADO NESTE DOCUMENTO\s+([0-9.\/\-]+)/', $t, $go)) {
             $alvos[] = preg_replace('/\D/', '', $go[1]);

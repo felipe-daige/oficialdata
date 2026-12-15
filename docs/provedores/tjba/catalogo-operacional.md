@@ -14,6 +14,10 @@ sem consulta à origem e sem cobrança. “Selecionável” não garante sucesso
 do alvo, saldo, acordo, depósito ou cotação. `pronta()` sozinha não determina venda.
 Preços, custo de captcha e reservas não são inferidos: autoridade em catálogo/config e contrato.
 
+Em 15/12/2026, as duas chaves PJe passaram a declarar o provider `pje_consulta_publica`
+no código. As linhas abaixo preservam as medições de seleção de 07/10. O [contrato atual](sistemas.md)
+registra os testes e a homologação pendente da nova porta.
+
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
 | [certidao_tjba_civel](../../../app/Services/Consultas/Fontes/Advocacia/TjbaCivelFonte.php) | `tjba_certidoes` | Próprio | sim | sim / sim | — |

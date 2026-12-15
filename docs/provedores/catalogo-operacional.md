@@ -182,8 +182,8 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `tjba_carteira_cnpj` | [tjba](tjba/catalogo-operacional.md) | `tjba_certidoes` | PJ |
 | `tjba_carteira_falencias_cnpj` | [tjba](tjba/catalogo-operacional.md) | `tjba_certidoes` | PJ |
 | `tjba_eproc_primeiro_grau` | [tjba](tjba/catalogo-operacional.md) | `eproc` | PF, PJ |
-| `tjba_pje_primeiro_grau` | [tjba](tjba/catalogo-operacional.md) | `tjba_pje` | PF, PJ |
-| `tjba_pje_segundo_grau` | [tjba](tjba/catalogo-operacional.md) | `tjba_pje` | PF, PJ |
+| `tjba_pje_primeiro_grau` | [tjba](tjba/catalogo-operacional.md) | `pje_consulta_publica` | PF, PJ |
+| `tjba_pje_segundo_grau` | [tjba](tjba/catalogo-operacional.md) | `pje_consulta_publica` | PF, PJ |
 | `tjba_projudi_primeiro_grau` | [tjba](tjba/catalogo-operacional.md) | `tjba_projudi` | PF, PJ |
 | `tjba_saj_primeiro_grau` | [tjba](tjba/catalogo-operacional.md) | `tjba_saj` | PF, PJ |
 | `tjba_saj_segundo_grau` | [tjba](tjba/catalogo-operacional.md) | `tjba_saj` | PF, PJ |

@@ -541,3 +541,24 @@ it('todo código de ocupado que um robô devolve está na lista de espera do cli
         expect(RpaClient::CODIGOS_OCUPADO)->toContain($codigo);
     }
 });
+
+it('usa host e porta próprios na URL completa da emissão e recuperação do MT', function (bool $recuperar, string $rota) {
+    config(['rpa.sefaz_mt.base_url' => 'http://rpa-cjf:3031']);
+    Http::fake();
+    $pedido = '17520d33-ac49-4531-8a97-aa4b97cbfd64';
+
+    app(RpaClient::class)->sefazMtCertidao('63112970000107', $pedido, '42', $recuperar);
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($req) => $req->url() === 'http://rpa-cjf:3031/sefaz-mt/'.$rota
+        && $req->method() === 'POST' && $req['pedido_id'] === $pedido && $req['responsavel_id'] === '42');
+})->with([[false, 'certidao'], [true, 'recuperar']]);
+
+it('não envia MT ao nó genérico com URL própria vazia', function () {
+    config(['rpa.sefaz_mt.base_url' => '']);
+    Http::fake();
+
+    expect(app(RpaClient::class)->sefazMtCertidao('63112970000107', '17520d33-ac49-4531-8a97-aa4b97cbfd64', '42')['codigo'])
+        ->toBe('RPA_NAO_CONFIGURADO');
+    Http::assertNothingSent();
+});

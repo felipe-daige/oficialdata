@@ -1102,3 +1102,32 @@ it('RR recuperação de falha transporta apenas arquivo da mesma intenção sem 
     Http::assertSentCount(1);
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/recuperar'));
 });
+
+it('MT com Chrome recebe a intenção do job e entrega o PDF pelo caminho próprio', function () {
+    admitirIntegradorEstadualNoTeste('MT');
+    [$owner, $token] = contaApiEstadual(false);
+    config(['rpa.sefaz_mt.base_url' => 'http://rpa-cjf:3031']);
+    $pdf = pdfEstadualCincoUfs('MT');
+    Http::fake(['http://rpa-cjf:3031/sefaz-mt/certidao' => Http::response([
+        'estado' => 'SUCESSO', 'posts' => 1, 'formato_original' => 'PDF', 'pdf_tipo' => 'ORIGINAL',
+        'documento_origem' => '63112970000107', 'certidao_numero' => '0065617687',
+        'pdf_base64' => base64_encode($pdf), 'sha256' => hash('sha256', $pdf),
+    ])]);
+
+    $resposta = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual', [
+        'cpf_cnpj' => '63112970000107', 'uf' => 'MT', 'documento_oficial' => true,
+    ])->assertStatus(202);
+    $id = (int) $resposta->json('data.0.protocolo');
+    executarJobEstadualApi($id);
+    Auth::forgetGuards();
+
+    $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertOk()
+        ->assertJsonPath('data.0.status', 'Negativa')->assertJsonPath('data.0.uf', 'MT');
+    $arquivo = $this->withToken($token)->get('/v1/consultas/'.$id.'/documento')->assertOk()->assertDownload();
+    expect($arquivo->streamedContent())->toBe($pdf);
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($req) => $req->url() === 'http://rpa-cjf:3031/sefaz-mt/certidao'
+        && $req['responsavel_id'] === (string) $owner->id
+        && Illuminate\Support\Str::isUuid($req['pedido_id']));
+});

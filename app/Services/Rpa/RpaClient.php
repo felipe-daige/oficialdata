@@ -857,6 +857,18 @@ class RpaClient
             (int) config('rpa.sefaz_pi.timeout', 480));
     }
 
+    /** MT: um envio por intenção; recuperar lê apenas o resultado local do atendente. */
+    public function sefazMtCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
+    {
+        if (trim((string) config('rpa.sefaz_mt.base_url', '')) === '') {
+            return $this->falha('RPA_NAO_CONFIGURADO', 'O nó MT não está configurado; nenhum pedido enviado.');
+        }
+
+        return $this->chamar('post', '/sefaz-mt/'.($recuperar ? 'recuperar' : 'certidao'),
+            ['documento' => $documento, 'pedido_id' => $pedidoId, 'responsavel_id' => $responsavel],
+            (int) config('rpa.sefaz_mt.timeout', 210));
+    }
+
     /** RO (09/12/2026): robô próprio no nó CJF; CNPJ ou CPF, um envio por pedido. */
     public function sefazRoCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
     {
@@ -1905,6 +1917,10 @@ class RpaClient
             return (string) config('rpa.sefaz_pi.base_url', '');
         }
         // RO (10/12/2026): sem esta linha o pedido ia ao nó principal e voltava 404 (ROTA_INEXISTENTE).
+        if (str_starts_with($rota, '/sefaz-mt/')) {
+            return (string) config('rpa.sefaz_mt.base_url', '');
+        }
+
         if (str_starts_with($rota, '/sefaz-ro/')) {
             return (string) config('rpa.sefaz_ro.base_url', '');
         }
