@@ -32,7 +32,7 @@ class OrcamentoFichaNotification extends Notification implements ShouldQueue
             $ate = $vence ? \Carbon\Carbon::parse($vence)->timezone('America/Sao_Paulo')->format('d/m/Y').' às '.\Carbon\Carbon::parse($vence)->timezone('America/Sao_Paulo')->format('H:i') : null;
 
             return EmailFicha::montar('O cartório informou o valor', 'O cartório informou o valor',
-                'O pedido "Quem foi dono antes" custa R$ '.number_format((float) $this->pedido->valor, 2, ',', '.').', já com a taxa do cartório.'
+                'O pedido "Quem foi dono antes" custa R$ '.number_format((float) $this->pedido->valor, 2, ',', '.').', já com o emolumento do cartório.'
                 .($ate ? ' Aprove e pague até '.$ate.'. Depois disso o cartório cancela o pedido, e nada é cobrado.' : ''),
                 'Ver o valor e aprovar', $url);
         }

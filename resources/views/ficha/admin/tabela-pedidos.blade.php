@@ -7,7 +7,7 @@
         <thead>
             <tr>
                 <th scope="col">Nº</th><th scope="col">Produto</th><th scope="col">Imóvel / cidade</th><th scope="col">Cliente</th>
-                <th scope="col">Situação</th><th scope="col">Valor</th><th scope="col">Cartório</th><th scope="col">Pago em</th>
+                <th scope="col">Situação</th><th scope="col">Valor</th><th scope="col">Emolumento</th><th scope="col">Pago em</th>
             </tr>
         </thead>
         <tbody>

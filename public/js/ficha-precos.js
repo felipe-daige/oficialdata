@@ -33,7 +33,7 @@
             por('botao', p.acao);
             if (p.rotulo_uf) por('rotulo-uf', p.rotulo_uf);
             por('cta-total', 'A partir de ' + brl(p.base, 0));
-            por('linha', brl(p.base, 0) + ' do inquilino. Com fiador, + ' + brl(p.fiador, 0) + ' e a taxa do cartório');
+            por('linha', brl(p.base, 0) + ' do inquilino. Com fiador, + ' + brl(p.fiador, 0) + ' e o emolumento');
             por('total', brl(p.base, 0) + ' sem fiador');
             por('barra-rotulo', 'A partir de');
             levar(ufs, false);
@@ -50,14 +50,14 @@
         por('botao', p.acao);
         if (p.rotulo_uf) por('rotulo-uf', p.rotulo_uf);
         por('cta-total', completo ? brl(total, 2) + ' no total' : 'A partir de ' + brl(p.base, 0));
-        por('linha', !completo ? ficha + ' + ' + (bens ? 'busca e taxa do cartório por estado' : 'taxa do cartório')
+        por('linha', !completo ? ficha + ' + ' + (bens ? 'busca e emolumento por estado' : 'emolumento')
             : n > 1 ? ficha + ' + busca e cartório em ' + n + ' estados'
             : ficha + (bens ? ' + ' + brl(busca, 2) + ' da busca' : '') + ' + ' + brl(taxa, 2) + ' do cartório');
-        por('taxa-rotulo', n > 1 ? 'Taxa dos cartórios' : completo ? 'Taxa do cartório, ' + medidas[0] : 'Taxa do cartório');
+        por('taxa-rotulo', n > 1 ? 'Emolumentos' : completo ? 'Emolumento, ' + medidas[0] : 'Emolumento');
         por('taxa', completo ? brl(taxa, 2) : 'por estado');
         por('busca-rotulo', n > 1 ? 'Busca em ' + n + ' estados' : completo ? 'Busca em ' + medidas[0] : 'Busca por estado');
         por('busca', completo ? brl(busca, 2) : 'por estado');
-        por('total', completo ? brl(total, 2) : brl(p.base, 0) + ' + cartório');
+        por('total', completo ? brl(total, 2) : brl(p.base, 0) + ' + emolumento');
         por('barra-rotulo', !completo ? 'A partir de' : n > 1 ? 'Total, ' + n + ' estados' : 'Total em ' + medidas[0]);
         levar(ufs, bens);
     }

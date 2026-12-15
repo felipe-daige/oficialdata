@@ -235,7 +235,7 @@
                     <ul class="fi-etiquetas">
                         <li>@include('ficha.partials.icone', ['nome' => 'certo-circulo'])Sem fidelidade</li>
                         <li>@include('ficha.partials.icone', ['nome' => 'historico'])Crédito acumula</li>
-                        <li>@include('ficha.partials.icone', ['nome' => 'recibo'])Cartório à parte</li>
+                        <li>@include('ficha.partials.icone', ['nome' => 'recibo'])Emolumento à parte</li>
                     </ul>
                 </div>
                 <ul class="fi-assinaturas">

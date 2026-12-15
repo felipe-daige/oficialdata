@@ -527,6 +527,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 14/12/2026. Certidões avulsas (`/app/certidoes`) redesenhadas sobre o antes e depois aprovado pelo Felipe: filtros grandes abaixo do título (Do imóvel, Imóveis da pessoa, Certidões da pessoa), cartão com ícone do tipo, para que serve, preço e prazo, o emissor comum do grupo numa linha só, resumo com preço em destaque, o que você informa e recebe e o atalho matrícula/inteiro teor; no celular, lista e gaveta do tamanho do conteúdo, com o ícone do documento (antes mostrava o relógio). Em toda a Ficha, "taxa do cartório" virou **emolumento** (teste-guarda `TermoEmolumentoFichaTest`).
+
 - [x] 14/12/2026. No início e em Meus relatórios, os cartões mostram pessoa, assunto principal, Processos e complemento nessa ordem. A faixa “Consulta direto em” deriva as marcas das fontes do imóvel e das pessoas, sem repetir logos.
 
 - [x] 14/12/2026: Pronto para anunciar consulta o outro dono e o cônjuge que a matrícula mostra (processos, até 3, sem custo) e lê o processo da penhora; "O que conferimos no CPF/CNPJ" ganha o grupo deles no Kit, no Posso alugar? (cônjuge do fiador e outros donos), no Pronto para anunciar e no Vigia (no começo e na véspera).

@@ -52,7 +52,7 @@
         </div>
         <dl>
             <div><dt>Valor</dt><dd>{{ AreaFicha::brl($pedido->valor) }}</dd></div>
-            <div><dt>Cartório</dt><dd>{{ AreaFicha::brl($pedido->emolumento) }}</dd></div>
+            <div><dt>Emolumento</dt><dd>{{ AreaFicha::brl($pedido->emolumento) }}</dd></div>
             <div><dt>Devolvido</dt><dd>{{ AreaFicha::brl($pedido->devolvido) }}</dd></div>
             <div><dt>Pagamento</dt><dd>{{ $pedido->pago_em ? ($pedido->pagamento_id ? 'Pix' : 'Saldo ou crédito') : ($pedido->pagamento_id ? 'Pix aguardando confirmação' : 'Sem pagamento') }}</dd></div>
         </dl>

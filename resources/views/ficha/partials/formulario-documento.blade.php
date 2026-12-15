@@ -210,7 +210,7 @@
                 </section>
                 <section class="a-bloco">
                     <h2>Em quais estados</h2>
-                    <p>Cada valor é a taxa do cartório daquele estado. A nossa taxa é uma só, para todos os estados.</p>
+                    <p>Cada valor é o emolumento do cartório daquele estado. A nossa taxa é uma só, para todos os estados.</p>
                     <div class="a-ufs">
                         @foreach ($estimativa['ufs'] as $uf => $valor)
                             <label><input type="checkbox" name="ufs[]" value="{{ $uf }}" @checked($uf === $ufInicial)><strong>{{ $uf }}</strong>{{ \App\Support\Ficha\PrecosVitrine::brl($valor['taxa']) }}</label>

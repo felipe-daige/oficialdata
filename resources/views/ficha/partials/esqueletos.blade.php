@@ -82,15 +82,15 @@
 </template>
 
 <template data-esqueleto="certidoes">
-    <header class="a-cab a-cab--linha esq-cab-docs">
+    <header class="a-cab a-docs-cab">
         <h1>Certidões e pesquisas</h1>
-        <div class="a-docs-abas esq-abas" aria-hidden="true">
-            @for ($i = 0; $i < 3; $i++)
-                <span class="esq esq-selo"></span>
-            @endfor
-        </div>
     </header>
     <div class="esq-pagina a-docs-tela" aria-hidden="true">
+        <div class="a-docs-abas">
+            @for ($i = 0; $i < 3; $i++)
+                <span class="esq esq-aba"></span>
+            @endfor
+        </div>
         <div class="a-doc-catalogo">
             <ul class="a-docs">
                 @for ($i = 0; $i < 9; $i++)
@@ -98,6 +98,7 @@
                         <div class="a-doc-tile">
                             <span class="esq esq-ico"></span>
                             <span class="esq esq-linha esq-longa"></span>
+                            <span class="esq esq-linha esq-media"></span>
                             <span class="esq esq-linha esq-metade"></span>
                         </div>
                     </li>
@@ -107,17 +108,16 @@
                 <section class="a-doc-resumo">
                     <span class="esq esq-ico esq-emblema"></span>
                     <span class="esq esq-tit esq-longa"></span>
-                    <span class="esq esq-selo"></span>
+                    <div class="esq-pilha">
+                        <span class="esq esq-linha esq-longa"></span>
+                        <span class="esq esq-linha esq-media"></span>
+                    </div>
+                    <span class="esq esq-preco"></span>
                     <div class="esq-pilha">
                         <span class="esq esq-linha esq-metade"></span>
                         <span class="esq esq-linha esq-media"></span>
                         <span class="esq esq-linha esq-longa"></span>
                     </div>
-                    <div class="a-doc-condicoes esq-condicoes">
-                        <span class="esq esq-chip"></span>
-                        <span class="esq esq-chip"></span>
-                    </div>
-                    <span class="esq esq-linha esq-longa"></span>
                     <span class="esq esq-btn"></span>
                 </section>
             </div>
