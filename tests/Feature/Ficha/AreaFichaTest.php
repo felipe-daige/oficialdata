@@ -319,7 +319,7 @@ it('documento em produção mostra o pedido ao cartório', function () {
     $this->get($this->h.'/pedidos/'.$p->token)->assertOk()
         ->assertSeeInOrder(['Pedido ao cartório', 'O cartório está preparando o documento', 'Documento pronto'])
         ->assertSee('quando o documento ficar pronto')->assertDontSee('quando a ficha ficar pronta')
-        ->assertSeeInOrder(['Documento', 'R$ 30,38', 'Taxa do cartório', 'R$ 44,10']);
+        ->assertSeeInOrder(['Documento', 'R$ 30,38', 'Emolumento', 'R$ 44,10']);
     // O selo é o da lista de pedidos.
     expect(app(App\Support\Ficha\AreaFicha::class)->cartao($p)['selo'])->toBe('1 de 2');
 });

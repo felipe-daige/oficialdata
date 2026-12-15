@@ -92,7 +92,7 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
             '>Corretor<', 'R$ 149', '+R$ 50', 'R$ 199', '15% de desconto', '>Imobiliária<', 'R$ 349', '+R$ 150', 'R$ 499', '20% de desconto', '3 usuários',
             '>Rede<', 'R$ 799', '+R$ 400', 'R$ 1.199', '25% de desconto', '10 usuários'], false)
         ->assertSee('href="'.FICHA_HOST.'/planos?plano=ficha_corretor"', false)
-        ->assertSeeTextInOrder(['Faz ficha toda semana? Assine.', 'Sem fidelidade', 'Crédito acumula', 'Cartório à parte']);
+        ->assertSeeTextInOrder(['Faz ficha toda semana? Assine.', 'Sem fidelidade', 'Crédito acumula', 'Emolumento à parte']);
 
     config(['app.ficha_compra' => false]);
     $this->get(FICHA_HOST.'/')->assertOk()->assertDontSee('id="planos"', false)->assertDontSee('R$ 799')
@@ -450,7 +450,7 @@ it('pesquisa qualificada: o formulário pede a pessoa, a finalidade, a cidade e 
         ->assertSee('id="ficha-qualificada"', false)->assertSee('data-cartorios="'.FICHA_HOST.'/documentos/cartorios/"', false)
         ->assertSee('>SP</option>', false)->assertSee('Até 30 cartórios')
         ->assertSee('data-cotar="'.FICHA_HOST.'/documentos/pesquisa-qualificada/cotar"', false)
-        ->assertSee('&quot;rotuloCartorio&quot;:&quot;Valor dos cart\\u00f3rios&quot;', false)->assertSee('js/ficha-qualificada.js', false)->assertDontSee('name="imovel[matricula]"', false)->getContent();
+        ->assertSee('&quot;rotuloCartorio&quot;:&quot;Emolumentos&quot;', false)->assertSee('js/ficha-qualificada.js', false)->assertDontSee('name="imovel[matricula]"', false)->getContent();
 
     expect($html)->not->toContain('—')
         ->and(\App\Support\Ficha\PrecosVitrine::documento(\App\Support\Ficha\DocumentosFicha::buscar('pesquisa-qualificada')))

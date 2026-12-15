@@ -36,7 +36,7 @@ class PedidoFichaAtencaoAdmin extends Notification implements ShouldQueue
             ->line(Blocos::ficha([
                 'Comprador' => $this->pedido->user->email,
                 'Pago' => Blocos::brl($this->pedido->valor),
-                'Cartório' => Blocos::brl($this->pedido->emolumento),
+                'Emolumento' => Blocos::brl($this->pedido->emolumento),
                 'Cobrança no Asaas' => (string) ($this->pedido->pagamento?->mp_payment_id ?? ''),
             ], 'Dados do pedido'))
             ->action('Abrir pedido no admin', $url)

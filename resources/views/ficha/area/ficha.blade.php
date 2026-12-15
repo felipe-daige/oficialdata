@@ -26,7 +26,7 @@
         @case('orcado')
             <section>
                 <p class="a-resumo">O cartório informou o valor: {{ $c['valorOrcado'] }}.</p>
-                <p class="a-ficha__aviso">Já com a taxa do cartório.@if ($c['vence']) Aprove até {{ $c['vence'] }}. Depois disso o cartório cancela o pedido, e nada é cobrado.@endif</p>
+                <p class="a-ficha__aviso">Já com o emolumento do cartório.@if ($c['vence']) Aprove até {{ $c['vence'] }}. Depois disso o cartório cancela o pedido, e nada é cobrado.@endif</p>
             </section>
             <footer>
                 <form method="post" action="{{ $c['aprovar'] }}">
@@ -136,7 +136,7 @@
                 </div>
                 <div>
                     <h3>Pague {{ $c['valorPix'] }} no Pix</h3>
-                    <p>{{ $c['cobreParte'] ? 'O crédito do plano e o saldo da conta cobrem o resto. A taxa do cartório nunca sai do crédito.' : 'Assim que o pagamento cair, a ficha começa sozinha.' }}</p>
+                    <p>{{ $c['cobreParte'] ? 'O crédito do plano e o saldo da conta cobrem o resto. O emolumento do cartório nunca sai do crédito.' : 'Assim que o pagamento cair, a ficha começa sozinha.' }}</p>
                     @if (! empty($c['pix']['payload']))
                         <label class="a-campo">Pix copia e cola<textarea class="a-datilo" id="ficha-pix" rows="3" readonly>{{ $c['pix']['payload'] }}</textarea></label>
                         <button class="a-btn" type="button" id="ficha-copiar">Copiar o código</button>

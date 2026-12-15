@@ -60,8 +60,8 @@
             var l = [['Inquilino', brl(r.base)]];
             if (comFiador) l.push(['Fiador, com a matrícula lida', brl(r.fiador)]);
             if (desc > 0) l.push(['Desconto do plano, ' + r.desconto + '%', brl(-desc)]);
-            if (comFiador) l.push(['Taxa do cartório', semTaxa ? 'Escolha o estado' : brl(taxa)]);
-            l.push(['Total', semTaxa ? brl(nosso) + ' + cartório' : brl(total), true]);
+            if (comFiador) l.push(['Emolumento', semTaxa ? 'Escolha o estado' : brl(taxa)]);
+            l.push(['Total', semTaxa ? brl(nosso) + ' + emolumento' : brl(total), true]);
             if (r.conta && !semTaxa) {
                 var doCredito = Math.min(r.credito, nosso), doSaldo = Math.min(r.saldo, total - doCredito);
                 if (doCredito > 0) l.push(['Sai do crédito', brl(-doCredito)]);
@@ -69,7 +69,7 @@
                 l.push(['Falta no Pix', brl(Math.max(0, total - doCredito - doSaldo)), true]);
             }
             pintar(l);
-            nota.textContent = comFiador ? 'O valor exato vem do cartório antes de você pagar.' : 'Sem fiador não há taxa de cartório.';
+            nota.textContent = comFiador ? 'O valor exato vem do cartório antes de você pagar.' : 'Sem fiador não há emolumento.';
         };
         var estimar = function () {
             if (r.locacao) return estimarLocacao();
@@ -101,8 +101,8 @@
             if (extras > 0) l.push([extras === 1 ? '1 vendedor a mais' : extras + ' vendedores a mais', brl(extras * r.extra)]);
             if (r.bens) l.push([ufs.length > 1 ? 'Busca em ' + ufs.length + ' estados' : 'Busca em ' + (ufs[0] || 'um estado'), brl(busca)]);
             if (desc > 0) l.push(['Desconto do plano, ' + r.desconto + '%', brl(-desc)]);
-            l.push([r.rotuloCartorio || (ufs.length > 1 ? 'Taxa dos cartórios' : 'Taxa do cartório'), ufs.length && !falta ? brl(taxa) : (r.textoCartorio || (r.semEstimativa ? 'Cotada no cartório escolhido' : (r.multiUf ? 'Marque os estados' : 'Escolha o estado')))]);
-            l.push(['Total', ufs.length && !falta ? brl(total) : brl(nosso) + ' + cartório', true]);
+            l.push([r.rotuloCartorio || (ufs.length > 1 ? 'Emolumentos' : 'Emolumento'), ufs.length && !falta ? brl(taxa) : (r.textoCartorio || (r.semEstimativa ? 'Cotado no cartório escolhido' : (r.multiUf ? 'Marque os estados' : 'Escolha o estado')))]);
+            l.push(['Total', ufs.length && !falta ? brl(total) : brl(nosso) + ' + emolumento', true]);
             if (r.conta && ufs.length && !falta) {
                 var doCredito = Math.min(r.credito, nosso), doSaldo = Math.min(r.saldo, total - doCredito);
                 if (doCredito > 0) l.push(['Sai do crédito', brl(-doCredito)]);
@@ -177,7 +177,7 @@
                 var campoCotacao = form.querySelector('[name="cotacao"]');
                 if (campoCotacao) campoCotacao.value = p.cotacao || '';
                 var nome = r.rotulo || 'Ficha';
-                var l = [[r.desconto > 0 ? nome + ', com o desconto do plano' : nome, p.nosso], [r.rotuloCartorio || 'Taxa do cartório', p.cartorio], ['Total', p.total, true]];
+                var l = [[r.desconto > 0 ? nome + ', com o desconto do plano' : nome, p.nosso], [r.rotuloCartorio || 'Emolumento', p.cartorio], ['Total', p.total, true]];
                 // Posso alugar? sem fiador: não há cartório.
                 if ((r.locacao || r.semCartorio) && p.cartorio === 'R$ 0,00') l.splice(1, 1);
                 if (r.conta) {

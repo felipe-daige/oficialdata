@@ -100,7 +100,7 @@ it('em Meus relatórios, cada cartão de ficha tem o que conferimos no CPF/CNPJ 
 it('sem pedidos, a área oferece as três fichas com o preço', function () {
     // Os cartões do início (10/12/2026): o que a ficha confere em ícones, o preço e Pedir.
     $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()->assertSee('Meus relatórios')->assertSee('O que você vai verificar?')
-        ->assertSee('href="'.$this->h.'/app/relatorios/posso-comprar/pedir"', false)->assertSee('<strong>R$ 129</strong><span>+ cartório</span>', false)
+        ->assertSee('href="'.$this->h.'/app/relatorios/posso-comprar/pedir"', false)->assertSee('<strong>R$ 129</strong><span>+ emolumento</span>', false)
         ->assertSeeInOrder(['Vou comprar ou vender', 'Matrícula', 'Vendedor', 'Processos', 'IPTU'])
         ->assertDontSee('Acompanhar pedidos');
 });
@@ -214,9 +214,9 @@ it('certidões avulsas: a área lista os documentos à venda e cada um abre o pe
         ->assertSee('href="'.$this->h.'/app/certidoes/inteiro-teor/pedir"', false)
         ->assertSee('href="'.$this->h.'/app/certidoes/certidao-onus/pedir"', false)
         ->assertSee('href="'.$this->h.'/app/certidoes/outras-certidoes/pedir"', false)
-        ->assertSee('Certidão de ônus e alienações')->assertSee('+ cartório')
+        ->assertSee('Certidão de ônus e alienações')->assertSee('+ emolumento')
         // A certidão de IPTU é da prefeitura: preço fechado, sem cartório.
-        ->assertSee('href="'.$this->h.'/app/certidoes/certidao-iptu/pedir"', false)->assertSee('Sem taxa de cartório. A prefeitura não cobra.')
+        ->assertSee('href="'.$this->h.'/app/certidoes/certidao-iptu/pedir"', false)->assertSee('Sem emolumento. A prefeitura não cobra.')
         ->getContent();
     // O item do menu acende nesta tela e no formulário do documento, que logado fica na área.
     $aceso = '#href="'.preg_quote($this->h, '#').'/app/certidoes"\s+aria-current="page"#';
@@ -481,7 +481,7 @@ it('certidões: as consultas da pessoa à venda numa aba própria, com o preço 
         ->assertSee('Do imóvel · ')->assertSee('Por CPF ou CNPJ · ')->assertSee('Consultas da pessoa · 1')
         ->assertSee('href="'.$this->h.'/app/certidoes/protestos/pedir"', false)->assertDontSee('/documentos/processos/pedir', false)
         ->assertSee('a partir de R$ 9,90')->assertSee('Solicitar consulta')
-        ->assertSee('Sem taxa de cartório. O preço muda com o estado e com o tipo de pessoa.')->getContent();
+        ->assertSee('Sem emolumento. O preço muda com o estado e com o tipo de pessoa.')->getContent();
     expect($html)->not->toContain('—');
     $css = file_get_contents(public_path('css/ficha-area.css'));
     expect($css)->toContain('.a-docs-tela:has(input[value="consulta"]:checked) [data-docs-grupo="consulta"]');

@@ -25,7 +25,7 @@
         'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo, 'rotulo' => 'Documento', 'pedir' => 'Pedir o documento', 'multiUf' => $nacional,
         'campoUf' => $pessoa || $qualificada || $consultaPessoa ? 'uf' : ($certidao ? 'certidao[uf]' : ($monitor ? 'monitor[uf]' : ($eprotocolo ? 'eprotocolo[uf]' : 'imovel[uf]'))), 'semEstimativa' => $certidao || $qualificada || $monitor || $eprotocolo || $orcamento,
         'orcamento' => $orcamento, 'textoCartorio' => $orcamento ? 'O cartório informa o valor' : ($qualificada ? 'Cotado nos cartórios escolhidos' : null),
-        'rotuloCartorio' => $qualificada ? 'Valor dos cartórios' : null, 'semCartorio' => $iptu || $consultaPessoa,
+        'rotuloCartorio' => $qualificada ? 'Emolumentos' : null, 'semCartorio' => $iptu || $consultaPessoa,
         // Sem cartório, o texto padrão do recibo fala da prefeitura (IPTU); a consulta da pessoa diz o dela.
         'notaFechada' => $consultaPessoa ? ($doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? 'Preço fechado. A busca é em todo o Brasil.'
             : 'O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.') : null,

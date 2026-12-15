@@ -59,15 +59,15 @@
                                                 @if ($d['campos'] === 'consulta-pessoa')
                                                     <div><dt>@include('ficha.partials.icone', ['nome' => 'recibo'])Valor</dt><dd>a partir de {{ AreaFicha::brl((float) DocumentosFicha::aPartirDe($d['slug'])) }}</dd></div>
                                                 @elseif ($d['taxa'] !== null)
-                                                    <div><dt>@include('ficha.partials.icone', ['nome' => 'recibo'])Valor</dt><dd>{{ AreaFicha::brl((float) $d['taxa']) }}{{ $d['cartorio'] ? ' + cartório' : '' }}</dd></div>
+                                                    <div><dt>@include('ficha.partials.icone', ['nome' => 'recibo'])Valor</dt><dd>{{ AreaFicha::brl((float) $d['taxa']) }}{{ $d['cartorio'] ? ' + emolumento' : '' }}</dd></div>
                                                 @endif
                                             </dl>
                                             @if ($d['campos'] === 'consulta-pessoa')
-                                                <p class="a-doc-nota">Sem taxa de cartório. {{ $d['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? 'Preço fechado, busca em todo o Brasil.' : 'O preço muda com o estado e com o tipo de pessoa.' }} O total, com o desconto do seu plano, aparece antes de pagar.</p>
+                                                <p class="a-doc-nota">Sem emolumento. {{ $d['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? 'Preço fechado, busca em todo o Brasil.' : 'O preço muda com o estado e com o tipo de pessoa.' }} O total, com o desconto do seu plano, aparece antes de pagar.</p>
                                             @elseif ($d['taxa'] !== null)
                                                 <p class="a-doc-nota">
                                                     @if (! $d['cartorio'])
-                                                        Sem taxa de cartório. A prefeitura não cobra.
+                                                        Sem emolumento. A prefeitura não cobra.
                                                     @elseif ($d['campos'] === 'cadeia')
                                                         Você aprova o orçamento depois da resposta do cartório.
                                                     @elseif ($d['campos'] === 'qualificada')

@@ -57,7 +57,7 @@
 
             <h2 class="fi-plano__regras-titulo">Como funciona</h2>
             <ul class="fi-avulsas">
-                <li><strong>A taxa do cartório é à parte</strong><span>O crédito paga o relatório. A taxa do cartório sai do saldo que você depositar ou de um Pix no próprio pedido.</span></li>
+                <li><strong>O emolumento do cartório é à parte</strong><span>O crédito paga o relatório. O emolumento sai do saldo que você depositar ou de um Pix no próprio pedido.</span></li>
                 <li><strong>Sobrou crédito?</strong><span>Ele passa para o mês seguinte. O que sobrar por mais de um mês vence.</span></li>
                 <li><strong>Sem fidelidade</strong><span>Cancele quando quiser em Meu plano. O plano e o crédito seguem até o fim do mês já pago.</span></li>
                 <li><strong>Mensalidade</strong><span>No cartão, ela é cobrada sozinha todo mês. No Pix ou boleto, chega uma fatura por e-mail.</span></li>
