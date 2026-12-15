@@ -44,7 +44,11 @@
                 </ul>
             </section>
 
+            @if (! $p['conferida'])
+                <p class="pp-secao a-fina">Nada desta pessoa foi conferido ainda nos processos, protestos, dívidas, certidões e sanções. Tire uma certidão ou use a pessoa numa ficha.</p>
+            @endif
             @foreach (FichaDaPessoa::TEMAS as $tema => $rotulo)
+                @continue(! $p['conferida'])
                 <section class="pp-secao" id="tema-{{ $tema }}" aria-labelledby="pp-t-{{ $tema }}">
                     <h2 id="pp-t-{{ $tema }}">{{ $rotulo }}</h2>
                     @if ($tema === 'processos' && $p['processos'] !== [])
@@ -86,7 +90,9 @@
                     @foreach ($p['onde'] as $o)
                         <li>
                             <p class="a-rotulo a-rotulo--suave">{{ $o['papel'] }}@if ($o['produto']) · {{ $o['produto'] }}@endif</p>
-                            <p>{{ $o['imovel'] ?? 'Consulta avulsa' }}@if ($o['vinculo']), {{ $o['vinculo'] }}@endif @if ($o['achado'])<span class="pp-achado">Achado na matrícula</span>@endif</p>
+                            @if ($o['imovel'] || $o['vinculo'] || $o['achado'])
+                                <p>{{ $o['imovel'] }}@if ($o['imovel'] && $o['vinculo']), @endif{{ $o['vinculo'] }}@if ($o['achado'])<span class="pp-achado">Achado na matrícula</span>@endif</p>
+                            @endif
                             <p class="a-fina">{{ $o['data'] }}@if ($o['link']) · <a href="{{ $o['link'] }}">abrir a ficha</a>@endif</p>
                         </li>
                     @endforeach
@@ -105,7 +111,7 @@
             </section>
             <a class="a-btn" href="{{ MarcaFicha::url('/app/certidoes?aba=consulta') }}">@include('ficha.partials.icone', ['nome' => 'documento'])Tirar uma certidão</a>
             <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir') }}">@include('ficha.partials.icone', ['nome' => 'mais'])Usar numa ficha</a>
-            <p class="a-fina pp-guarda">@include('ficha.partials.icone', ['nome' => 'cadeado'])<span><strong>Só você vê.</strong> {{ $p['guardar_ate'] ? 'Guardada até '.$p['guardar_ate'].'. Assine um plano para manter.' : 'Guardada enquanto seu plano estiver ativo.' }}</span></p>
+            <p class="a-fina pp-guarda">@include('ficha.partials.icone', ['nome' => 'cadeado'])<span><strong>Só você vê.</strong> {{ $p['guarda'] }}</span></p>
             <details class="pp-apagar">
                 <summary>Apagar esta pessoa</summary>
                 <p class="a-fina">Sai da sua conta o que foi guardado dela. Os pedidos e os PDFs continuam.</p>

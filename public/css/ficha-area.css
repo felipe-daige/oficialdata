@@ -992,7 +992,9 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .pp-processos li, .pp-onde li { display: flex; flex-direction: column; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--pauta); }
 .pp-processos li p:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .pp-rola { overflow-x: auto; margin-bottom: 12px; }
-.pp-tabela { width: 100%; border-collapse: collapse; font-size: 15px; }
+.pp-ficha > * { min-width: 0; }
+.pp-tabela { width: 100%; min-width: 30rem; border-collapse: collapse; font-size: 15px; }
+.pp-tabela td.a-datilo { white-space: nowrap; }
 .pp-tabela th, .pp-tabela td { padding: 10px 8px; border-bottom: 1px solid var(--pauta); text-align: left; vertical-align: top; }
 .pp-tabela th { color: var(--suave); font-size: 13px; font-weight: 700; }
 .pp-tabela td .a-fina { display: block; }
@@ -1031,4 +1033,9 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
     .pp-topo h1 { font-size: 24px; }
     .pp-temas { font-size: 16px; }
     .pp-tema a { gap: 8px; }
+    .pp-tabela { min-width: 0; }
+    .pp-tabela thead { display: none; }
+    .pp-tabela tbody tr, .pp-tabela tfoot tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--pauta); }
+    .pp-tabela th, .pp-tabela td { padding: 0; border: 0; }
+    .pp-tabela tbody td:first-child { grid-column: 1 / -1; }
 }

@@ -130,3 +130,15 @@ it('apagar tira a pessoa e o que foi guardado dela; o pedido continua', function
         ->and(App\Models\FichaPessoaPedido::where('ficha_pessoa_id', $pessoa->id)->count())->toBe(0)
         ->and(FichaPedido::find($p->id))->not->toBeNull();
 });
+
+it('textos: cônjuge sem repetir a palavra, sem plano a guarda diz 6 meses, e pessoa sem nada conferido tem um aviso só', function () {
+    $f = fn (string $c, string $g, string $sit) => ['chave' => $c, 'rotulo' => $c, 'grupo' => $g, 'situacao' => $sit, 'status_texto' => null];
+    paPedido($this->conta, ['pessoas' => [['documento' => '52998224725', 'nome' => 'JOAO PRADO', 'tipo_pessoa' => 'PF', 'papel' => 'conjuge', 'origem' => 'matricula',
+        'vinculo' => 'cônjuge de MARIA SOUZA PRADO', 'consultada' => true, 'motivo' => null, 'fontes' => [$f('cndt', 'trabalhista', 'negativa')], 'processos' => [], 'protestos' => []]]]);
+
+    $this->actingAs($this->conta)->get($this->h.'/app/pessoas')->assertSee('Cônjuge de MARIA SOUZA PRADO')->assertDontSee('Cônjuge, cônjuge');
+    $maria = FichaPessoa::where('documento', '11144477735')->sole();
+    $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$maria->id)->assertOk()
+        ->assertSee('Guardada por 6 meses depois do último pedido')->assertDontSee('enquanto seu plano estiver ativo')
+        ->assertSee('Nada desta pessoa foi conferido ainda')->assertDontSee('Não consultado nos pedidos desta pessoa');
+});

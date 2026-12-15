@@ -150,11 +150,11 @@ final class FichaDaPessoa
         'conjuge' => ['Cônjuges', ['conjuge']],
         'locacao' => ['Inquilinos e fiadores', ['inquilino', 'fiador']],
         'dono_anterior' => ['Donos anteriores', ['dono_anterior']],
-        'pessoa' => ['Consultas avulsas', ['pessoa']],
+        'pessoa' => ['Consultadas', ['pessoa']],
     ];
 
     private const PAPEIS = ['vendedor' => 'Vendedor', 'co_dono' => 'Co-dono', 'conjuge' => 'Cônjuge', 'dono_anterior' => 'Dono anterior',
-        'inquilino' => 'Inquilino', 'fiador' => 'Fiador', 'pessoa' => 'Consulta avulsa'];
+        'inquilino' => 'Inquilino', 'fiador' => 'Fiador', 'pessoa' => 'Consultada'];
 
     /**
      * A lista da conta: busca pelo nome ou pelo documento inteiro (11 ou 14 dígitos) e filtro por papel.
@@ -201,7 +201,8 @@ final class FichaDaPessoa
             'papel' => $ultima !== null ? self::papelTexto($ultima) : '',
             'achado' => $aparicoes->contains('origem', 'matricula'),
             'selo' => self::selo($temas, self::consultando($aparicoes, $j)),
-            'quando' => $ultima?->updated_at?->locale('pt_BR')->diffForHumans(),
+            'quando' => $ultima?->updated_at === null ? null
+                : ($ultima->updated_at->gt(now()->subMinute()) ? 'agora' : $ultima->updated_at->locale('pt_BR')->diffForHumans()),
         ];
     }
 
@@ -212,6 +213,7 @@ final class FichaDaPessoa
      */
     public static function ficha(User $user, int $id): ?array
     {
+        $vigente = (bool) app(\App\Services\Ficha\AssinaturaFicha::class)->assinatura($user)?->vigente();
         $p = FichaPessoa::where('user_id', $user->accountOwner()->id)->with(['aparicoes' => fn ($a) => $a->latest('updated_at')->latest('id'), 'aparicoes.pedido'])->find($id);
         if ($p === null) {
             return null;
@@ -244,7 +246,12 @@ final class FichaDaPessoa
             'protestos_total' => array_sum(array_map(fn ($x) => (float) ($x['valor'] ?? 0), $j['protestos'])),
             'onde' => $aparicoes->map(fn (FichaPessoaPedido $a) => self::onde($a))->values()->all(),
             'antes' => self::antesDeAssinar($temas),
-            'guardar_ate' => $p->guardar_ate?->timezone(AreaFicha::FUSO)->format('d/m/Y'),
+            'conferida' => collect($temas)->contains(fn ($t) => $t['icone'] !== '-'),
+            'guarda' => match (true) {
+                $vigente => 'Guardada enquanto seu plano estiver ativo.',
+                $p->guardar_ate !== null => 'Guardada até '.$p->guardar_ate->timezone(AreaFicha::FUSO)->format('d/m/Y').'. Assine um plano para manter.',
+                default => 'Guardada por 6 meses depois do último pedido. Assine um plano para manter.',
+            },
         ];
     }
 
@@ -265,7 +272,9 @@ final class FichaDaPessoa
     {
         $papel = self::PAPEIS[$a->papel] ?? ucfirst(str_replace('_', ' ', $a->papel));
         if (filled($a->vinculo)) {
-            return $papel.', '.$a->vinculo;
+            // "cônjuge de MARIA" já diz o papel: "Cônjuge de MARIA", não "Cônjuge, cônjuge de MARIA".
+            return str_starts_with(mb_strtolower((string) $a->vinculo), mb_strtolower($papel))
+                ? mb_strtoupper(mb_substr((string) $a->vinculo, 0, 1)).mb_substr((string) $a->vinculo, 1) : $papel.', '.$a->vinculo;
         }
         $produto = $a->pedido !== null ? ProdutosFicha::nomeDe($a->pedido->produto) : null;
 

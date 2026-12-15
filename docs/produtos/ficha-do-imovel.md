@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-14
+atualizado: 2026-12-15
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
@@ -526,6 +526,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- [x] 15/12/2026: página **Pessoas** na área (canvas aprovado em 14/12; parte 2 das pessoas da matrícula e entrega 3 da ficha da pessoa). Todo CPF/CNPJ que entra num pedido vira pessoa da conta (`ficha_pessoas`, único por conta e documento, nunca entre contas) e cada vez que apareceu fica em `ficha_pessoa_pedidos` com papel, origem (`informado` ou `matricula`), vínculo e as consultas daquela vez. `PessoasFicha::recolherSeMudou` roda no acompanhamento: pedido pago entra sem consultas (selo "Consultando"); pronto, com o que a API devolveu em `pessoas[]` e `fiador.pessoas[]`. `/app/pessoas`: busca pelo nome ou pelo documento inteiro, filtro por papel, iniciais, documento mascarado, papel, "Achado na matrícula", selo (Pendência, Atenção, Sem pendência, Consultando, Não conferida) e quando. `/app/pessoas/{id}`: a lista datilografada dos 5 temas (processos, protestos, dívidas, certidões, sanções; ✕ ! ✓ –), o detalhe de cada um (processo de execução, cobrança, cumprimento de sentença ou monitória marcado "Pode alcançar o imóvel"; tabela de protestos), onde apareceu, "Antes de assinar", "Tirar uma certidão", "Usar numa ficha" e "Apagar esta pessoa". Menu: Pessoas abaixo de Meus relatórios; no celular, no lugar do Plano, que foi para "Mais" (o saldo no topo leva ao plano). Guarda: com plano vigente fica; sem plano, último pedido + 6 meses; o plano acabou, 6 meses dali (`ficha:apagar-dados-vencidos`). ⚠️ Correção de LGPD: desde o #408 o resultado guardado no pedido trazia `pessoas[]` e `processos_onus[]` (co-dono, cônjuge, partes) e a retenção de 6 meses não apagava; agora apaga, também os do fiador. A reutilização de pedido igual ignora a marca da recolha (`pessoas_recolhidas`), senão o mesmo pedido em andamento seria pago de novo. Pedidos antigos: `ficha:pessoas-recolher` uma vez no deploy. OficialData: `pessoas[].fontes[].tema`, `pessoas[].protestos[]`, Posso alugar? com o inquilino e o fiador em `pessoas[]` e consulta avulsa de pessoa com `resultado.pessoas[]`. Conferido no Chrome sem tela, claro e escuro, 1440 e 390 px.
 
 - [x] 14/12/2026: Pronto para anunciar consulta o outro dono e o cônjuge que a matrícula mostra (processos, até 3, sem custo) e lê o processo da penhora; "O que conferimos no CPF/CNPJ" ganha o grupo deles no Kit, no Posso alugar? (cônjuge do fiador e outros donos), no Pronto para anunciar e no Vigia (no começo e na véspera).
 
