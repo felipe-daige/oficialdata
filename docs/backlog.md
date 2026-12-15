@@ -5,9 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [ ] 15/12/2026. [PJe TJBA 2.x por autuação](provedores/tjba/sistemas.md#partição-por-data-de-autuação-na-api-2x) implementado com testes simulados. Falta validar os filtros de data com ticket próprio na origem.
+- [ ] 15/12/2026. [PJe TJBA 2.x](provedores/tjba/sistemas.md#divisão-por-data-provada-na-origem-15122026): divisão por data provada no 1º grau; faltam o 2º grau, a busca por CNJ e a ficha na origem real.
 
-- [ ] 15/12/2026. [PJe TJBA 2.x](provedores/tjba/sistemas.md#medido-na-origem-real-15122026): os dois graus respondem; falta dividir por data de autuação para passar dos 50 mais antigos.
 - [ ] PI: livro de captcha concilia gasto real (hoje só reserva US$ 0,06; teto efetivo ~50/mês).
 - [x] 15/12/2026. [CND estadual própria do PI](provedores/sefaz-pi/README.md) implementada e testada; gate fechado.
 - [ ] 15/12/2026. [CND estadual MT própria](provedores/sefaz-mt/README.md): defesa HTTP e atendente Chrome implementados. Release e emissão de prova pendentes.

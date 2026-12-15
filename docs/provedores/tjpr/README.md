@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-02
+atualizado: 2026-12-15
 owner: OficialData
 tags: [judicial, tribunal, tjpr]
 ---
@@ -8,6 +8,17 @@ tags: [judicial, tribunal, tjpr]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJPR — memória de cobertura
+
+## Projudi fora de venda, PDPJ nos relatórios (15/12/2026)
+
+`tjpr_projudi_primeiro_grau` e `tjpr_projudi_segundo_grau` estão em `advocacia.fontes_em_manutencao`. A origem
+recusa todo token de robô desde 12/11 (reCAPTCHA por nota) e a frente por captcha foi encerrada em 16/11. As duas
+paravam em `degradado`, estado que segue vendendo, e o canário só sonda fonte `fora`: nada as tirava da venda.
+
+Os relatórios do Paraná consultam `pdpj_processos_tjpr_g1`, `pdpj_processos_tjpr_g2` e o eproc nos dois graus. O
+monitoramento por número não muda: continua recusado, agora resolvido pelo PDPJ, que também não lê movimentações.
+Dependência aceita: sem a sessão do PDPJ, o relatório declara que o acervo do Projudi não respondeu.
+Voltar à venda só com porta nova (SCMPP com credencial ou outra).
 
 ## 🟢 eproc próprio por CNPJ — 21/11/2026
 
@@ -69,6 +80,7 @@ indisponibilizar a fonte. Sem nova validação externa nesta revisão; CPF fica 
 
 ## Log
 
+- 2026-12-15: Projudi em manutenção nos dois graus; relatórios do PR passam ao PDPJ por grau, ao lado do eproc.
 - 2026-12-02 — PDPJ vendido por grau na tela: `pdpj_processos_tjpr_g1` e `_g2` (a origem não filtra grau; a relação é varrida até 2.000 e ficam os do grau). A combinada `pdpj_processos_tjpr` saiu da vitrine e segue na busca nacional, numa chamada. [CNJ](../cnj/README.md#2026-12-02--pdpj-vendido-por-grau-na-vitrine).
 - 2026-11-21 — **eproc do TJPR por CPF também**: laço fechado nos dois graus (2º: 1 auto, o mesmo; 1º: 2 autos, os mesmos); prefixo do sequencial eproc = `60`. Busca nacional por CPF 91 → 93. [Ledger](eproc-smokes.md).
 - 2026-11-21 — **eproc do TJPR NO AR por CNPJ** (`tjpr_eproc_{primeiro,segundo}_grau`): consulta pública aberta, captcha de imagem do Infra; Estado do PR 1.000 (1º, teto) e 85 (2º), nosso CNPJ negativo, fichas com trilha. CPF pendente de laço. [Contrato](eproc.md) · [ledger](eproc-smokes.md).

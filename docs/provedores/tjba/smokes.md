@@ -1681,3 +1681,17 @@ O aviso da origem veio em toda página com linhas: "somente os 50 primeiros ser�
 Autorizado pelo Felipe, uma consulta. `tjba:processos --sistema=pje --grau=2
 --cnpj=63112970000107 --uma-pagina --permitir-paga`: `nao_encontrado`, HTTP 200, 34,6 s, custo
 estimado R$ 0,04. As duas fontes voltaram a `operacional` no automático.
+
+## 2026-12-15 (4ª rodada): divisão por data na 2.x (PR #447)
+
+Autorizado pelo Felipe, até três captchas. `tjba:processos --sistema=pje --grau=1 --cnpj=15139629000194
+--max-captchas=3 --permitir-paga`: `sucesso`, 45 s, custo estimado R$ 0,12.
+
+| Faixa de autuação | Processos | Corte |
+|---|---|---|
+| sem data | 50 | sim |
+| 16/12/2021 a 15/12/2026 | 50 | sim |
+| 01/01/1900 a 15/12/2021 | 50 | sim |
+
+Total de **100 CNJs distintos**, de 1980 a 2018, e quatro faixas `nao_pesquisado`. O cliente lê "Lista incompleta" com
+as faixas que faltaram. Filtros de data com ticket próprio: provados no 1º grau.
