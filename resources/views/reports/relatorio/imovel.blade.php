@@ -13,6 +13,10 @@
     $anunciar = ($modo ?? 'compra') === 'anunciar';
     $papel = $anunciar ? 'Dono' : 'Vendedor';
     $daFicha = (bool) (($marcaPdf ?? null)?->ficha);
+    // Ficha: a primeira página é o laudo (_laudo-imovel) e cada linha de fonte leva a bolinha da cor.
+    $laudo = $daFicha;
+    $pilula = fn (string $cor, string $texto) => '<span class="pilula" style="background-color: '.\App\Support\Reports\LaudoImovel::CORES[$cor]['fundo'].'; color: '.\App\Support\Reports\LaudoImovel::CORES[$cor]['texto'].';">'.e($texto).'</span>';
+    $pontoDe = fn (string $cor) => \App\Support\Reports\LaudoImovel::CORES[$cor]['ponto'];
     $pedirLeitura = $daFicha ? 'Se precisar da leitura, escreva para '.\App\Support\Ficha\MarcaFicha::emailContato().'.' : 'Se precisar da leitura, fale com o nosso suporte pelo WhatsApp.';
     $conferirDono = $daFicha ? 'Peça '.($anunciar ? 'ao dono' : 'ao vendedor').' o CPF ou CNPJ completo dessa pessoa para conferir.' : 'Consulte pela plataforma com o documento completo.';
     $valorLeitura = 'O valor da leitura (R$ '.number_format((float) $estornoLeitura, 2, ',', '.').')';
@@ -29,7 +33,10 @@
 .ressalva-leitura p { margin: 0; }
 </style>
 @endpush
-@section('titulo', $anunciar ? 'Pronto para anunciar' : 'Compra de imóvel')
+@section('titulo', $anunciar ? 'Pronto para anunciar' : ((($marcaPdf ?? null)?->ficha) ? 'Posso comprar?' : 'Compra de imóvel'))
+@if(($marcaPdf ?? null)?->ficha)
+@section('cabecalho_direita', 'Matrícula '.($imovel['matricula'] ?? '-'))
+@endif
 @section('rodape_hash', $hashDoc)
 @section('rodape_doc_tipo', 'rel')
 
@@ -40,10 +47,17 @@
 @include('reports.relatorio._editorial-fecho', ['hashEditorial' => $hashDoc])
 @endsection
 @section('rodape_identidade')
+@if($laudo)
+Matrícula {{ $imovel['matricula'] ?? '-' }} · {{ $imovel['municipio'] ?? '' }}/{{ $imovel['uf'] ?? '' }} · Pedido #{{ ($marcaPdf ?? null)?->pedido ?? $pedido->id }}
+@else
 {{ $pedido->tipo_pessoa === 'PF' ? 'CPF' : 'CNPJ' }} <x-documento-pdf :valor="$pedido->documento" /> · Pedido #{{ ($marcaPdf ?? null)?->pedido ?? $pedido->id }}
+@endif
 @endsection
 @section('conteudo')
 @php $n = 0; @endphp
+@if($laudo)
+@include('reports.relatorio._laudo-imovel')
+@else
 @include('reports.relatorio._editorial-abertura', ['edicao' => $anunciar ? 'PRONTO PARA ANUNCIAR' : 'COMPRA DE IMÓVEL', 'nomeAbertura' => 'Matrícula '.($imovel['matricula'] ?? '-'), 'documentoAbertura' => ($imovel['cartorio'] ?? '-').'º RI · '.($imovel['municipio'] ?? '').'/'.($imovel['uf'] ?? ''), 'abrangenciaAbertura' => $papel.': '.($nome ?: $pedido->documentoFormatado())])
 
 
@@ -69,7 +83,17 @@
     ['valor' => $leituraDados !== null ? count($leituraDados['onus_vigentes'] ?? []) : '-', 'rotulo' => 'Ônus vigentes', 'nota' => $leituraDados !== null ? 'Constam na leitura' : 'Leitura indisponível'],
     ['valor' => count($semResposta), 'rotulo' => 'Fontes sem resposta', 'nota' => 'Cobertura ao final'],
 ]])
+@endif
 
+@if($laudo)
+@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => $papel.' na matrícula', 'icone' => 'perfil'])
+<table class="table"><thead><tr><th style="width:50%">{{ $papel }} informado</th><th style="width:50%">Conferência</th></tr></thead><tbody>
+@foreach((array) ($conferencia['vendedores'] ?? []) as $v)
+    <tr><td><strong>{{ \App\Support\Reports\LaudoImovel::nome($v['nome'] ?? null) ?: '-' }}</strong><span class="sob">{{ strlen((string) preg_replace('/\W/', '', (string) $v['documento'])) > 11 ? 'CNPJ' : 'CPF' }} {{ $doc($v['documento']) }}</span></td>
+        <td>{!! $pilula(['confere' => 'verde', 'nao_confere' => 'vermelho'][$v['resultado']] ?? 'amarelo', ['confere' => 'Confere', 'nao_confere' => 'Não confere'][$v['resultado']] ?? 'Não deu para conferir') !!}@if(filled($v['por'] ?? null))<span class="sob">{{ ['documento' => 'Pelo CPF ou CNPJ', 'nome' => 'Pelo nome', 'nome_parecido' => 'Nome parecido, confira o documento'][$v['por']] ?? $v['por'] }}</span>@endif</td></tr>
+@endforeach
+</tbody></table>
+@else
 @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => $papel.' × matrícula'])
 <table class="table"><thead><tr><th style="width:44%">{{ $papel }} informado</th><th style="width:26%">Documento</th><th style="width:30%">Conferência</th></tr></thead><tbody>
 @foreach((array) ($conferencia['vendedores'] ?? []) as $v)
@@ -78,18 +102,21 @@
         @if($v['resultado'] === 'nao_confere')<div class="nota">Conferir documento do {{ $anunciar ? 'dono informado' : 'vendedor' }} e titular na matrícula.</div>@endif</td></tr>
 @endforeach
 </tbody></table>
+@endif
 @php $consultadosMatricula = array_column($achadosMatricula, 'documento'); @endphp
-@foreach((array) ($conferencia['nao_informados'] ?? []) as $d)
+@foreach($laudo ? [] : (array) ($conferencia['nao_informados'] ?? []) as $d)
     <p class="nota">{{ $d['nome'] }} (<x-documento-pdf :valor="$d['documento']" />) consta como dono na matrícula e não foi informado{{ $anunciar ? '. Na venda, todos os donos precisam assinar.'.(in_array($d['documento'], $consultadosMatricula, true) ? ' Consultamos os processos dele (seção Outros donos e cônjuge).' : '')
         : (in_array($d['documento'], $consultadosMatricula, true) ? ' como vendedor. Consultamos as certidões e os processos dele (seção Outros donos e cônjuge); a venda exige a assinatura de todos os donos.'
             : ' como vendedor. Inclua como vendedor: a venda exige a assinatura de todos os donos.') }}</p>
 @endforeach
 
-@if($leituraDados !== null)
+@if($leituraDados !== null && $laudo)
+    @include('reports.relatorio._laudo-matricula', ['dados' => $leituraDados, 'alertas' => $leituraAlertas])
+@elseif($leituraDados !== null)
     @include('reports.matricula._leitura-corpo', ['dados' => $leituraDados, 'alertas' => $leituraAlertas, 'visualizacao' => $visualizacao, 'secaoInicial' => $n + 1, 'editorialRelatorio' => true])
     @php $n += 4 + (empty($leituraAlertas) ? 0 : 1) + (empty($leituraDados['onus_cancelados']) ? 0 : 1); @endphp
 @else
-    @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Leitura da matrícula'])
+    @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Leitura da matrícula', 'icone' => 'documento'])
     @if(($leituraModel?->status ?? null) === \App\Models\MatriculaLeitura::STATUS_FALHOU)
     <p class="aviso">A leitura automática da matrícula não pôde ser feita por uma instabilidade na integração com o serviço de leitura; confira o PDF anexo. {{ $pedirLeitura }}@if($estornoLeitura > 0) {{ $devolucaoLeitura }}@endif</p>
     @else
@@ -98,11 +125,31 @@
 @endif
 
 @if($processosOnus !== [])
+    @if($laudo)
+    @foreach(\App\Support\Reports\LaudoMatricula::processos($processosOnus) as $po)
+    <div class="laudo-junto">
+    @if($loop->first)
+    @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Processos citados na matrícula', 'icone' => 'balanca'])
+    <p class="laudo-apoio">Lidos uma vez, pelo número. A situação vem da última movimentação.</p>
+    @endif
+    <div class="laudo-registro">
+        <table class="laudo-registro-topo"><tr><td><strong>{{ $po['tipo'] }}</strong></td><td class="laudo-registro-selo laudo-registro-de">{{ $po['onus'] }}</td></tr></table>
+        @include('reports.relatorio._laudo-campos', ['campos' => $po['campos']])
+    </div>
+    </div>
+    @endforeach
+    @else
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Processos dos ônus'])
     @include('reports.relatorio._processos-onus', ['processosOnus' => $processosOnus])
+    @endif
 @endif
 
 @foreach($vendedores as $v)
+@if($laudo)
+    @component('reports.relatorio._laudo-pessoa', ['v' => $v, 'papelPessoa' => $papel])
+    @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => \App\Support\Reports\LaudoImovel::nome($v['nome']) ?: $doc($v['documento']), 'icone' => 'perfil'])
+    @endcomponent
+@else
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => $papel.': '.($v['nome'] ?: $doc($v['documento']))])
     <p class="linha-status"><span class="linha-status-texto"><x-documento-pdf :valor="$v['documento']" /></span><span class="badge" style="background-color: {{ \App\Services\Relatorios\Semaforo::hex($v['semaforo']['cor']) }}">{{ \App\Services\Relatorios\Semaforo::rotulo($v['semaforo']['cor']) }}</span></p>
     <table class="table"><thead><tr><th style="width:45%">Fonte</th><th style="width:8%">UF</th><th style="width:25%">Resultado</th><th style="width:22%">Data da consulta</th></tr></thead><tbody>
@@ -116,55 +163,83 @@
         @foreach($v['processos'] as $p)<tr><td class="mono">{{ $p['numero'] }}</td><td>{{ $p['tribunal'] }}</td><td>{{ $p['classe'] }}</td><td>{{ $p['distribuicao'] }}</td></tr>@endforeach
         </tbody></table>
     @endif
+@endif
 @endforeach
 
-@if($achadosMatricula !== [] || $pessoasFora !== [])
+@if($laudo)
+@foreach($achadosMatricula as $v)
+    @component('reports.relatorio._laudo-pessoa', ['v' => $v, 'papelPessoa' => (['co_dono' => 'Outro dono', 'conjuge' => 'Cônjuge'][$v['papel'] ?? ''] ?? 'Achado na matrícula').(($v['papel'] ?? '') === 'co_dono' && filled($v['vinculo'] ?? null) ? ', '.$v['vinculo'] : '')])
+    @if($loop->first)
+    @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Outros donos e cônjuge', 'icone' => 'equipe'])
+    <p class="nota">{{ 'Pessoas que a matrícula mostra e que não foram informadas no pedido. Consultamos as mesmas fontes do '.($anunciar ? 'dono' : 'vendedor').', no estado do imóvel.' }}</p>
+    @endif
+    <h3>{{ \App\Support\Reports\LaudoImovel::nome($v['nome']) ?: $doc($v['documento']) }}</h3>
+    @endcomponent
+@endforeach
+@if($pessoasFora !== [])
+    @if($achadosMatricula === [])
+    @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Outros donos e cônjuge', 'icone' => 'equipe'])
+    @endif
+    @include('reports.relatorio._pessoas-achadas', ['achados' => [], 'fora' => $pessoasFora, 'nota' => 'Também aparecem na matrícula, e não consultamos.'])
+@endif
+@elseif($achadosMatricula !== [] || $pessoasFora !== [])
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Outros donos e cônjuge'])
     @include('reports.relatorio._pessoas-achadas', ['achados' => $achadosMatricula, 'fora' => $pessoasFora,
         'nota' => 'Pessoas que a matrícula mostra e que não foram informadas no pedido. Consultamos as mesmas fontes do '.($anunciar ? 'dono' : 'vendedor').', no estado do imóvel.'])
 @endif
 
 @unless($anunciar)
-@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Donos anteriores'])
+@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Donos anteriores', 'icone' => 'historico'])
 @if($donos === [] && $donosSemDocumento === [])
     <p>Nenhuma transmissão nos últimos {{ (int) config('relatorios.imovel.donos_anteriores_anos', 5) }} anos com dono anterior identificável na leitura.</p>
 @endif
 @foreach($donos as $d)
-    <h3>{{ $d['nome'] ?: $doc($d['documento']) }} · transmitiu em {{ $d['data_transmissao'] }} ({{ $d['ato'] }})</h3>
+    <h3>{{ ($laudo ? \App\Support\Reports\LaudoImovel::nome($d['nome']) : $d['nome']) ?: $doc($d['documento']) }} · {{ $laudo ? 'vendeu em' : 'transmitiu em' }} {{ $d['data_transmissao'] }} ({{ $d['ato'] }})</h3>
     @if($d['acao_anterior'] !== [])
         <p class="aviso">Ação contra quem vendeu já existia quando o imóvel foi transmitido ({{ count($d['acao_anterior']) }}). Avalie risco de fraude contra credores.</p>
     @endif
-    <table class="table"><thead><tr><th style="width:60%">Fonte</th><th style="width:40%">Resultado</th></tr></thead><tbody>
-    @foreach($d['linhas'] as $l)<tr><td>{{ $l['rotulo'] }}</td><td>{{ $l['status_texto'] ?: $sit($l['situacao']) }}</td></tr>@endforeach
+    <table class="table"><thead><tr><th style="width:{{ $laudo ? 66 : 60 }}%">{{ $laudo ? 'O que consultamos' : 'Fonte' }}</th><th style="width:{{ $laudo ? 34 : 40 }}%">Resultado</th></tr></thead><tbody>
+    @foreach($d['linhas'] as $l)<tr><td @class(['com-ponto' => $laudo])>@if($laudo)<span class="ponto" style="background-color: {{ $pontoDe(\App\Support\Reports\LaudoImovel::corDaLinha($l)) }};"></span>@endif{{ $laudo ? \App\Support\Reports\LaudoImovel::fonte($l['rotulo'], array_column($d['linhas'], 'rotulo')) : $l['rotulo'] }}</td><td @class(['consta' => $laudo && in_array(\App\Support\Reports\LaudoImovel::corDaLinha($l), ['amarelo', 'vermelho'], true)])>{{ $laudo ? \App\Support\Reports\LaudoImovel::resultado($l, $d['processos']) : ($l['status_texto'] ?: $sit($l['situacao'])) }}</td></tr>@endforeach
     </tbody></table>
-    @if($d['processos'] !== [])
+    @if($d['processos'] !== [] && $laudo)
+        @include('reports.relatorio._laudo-processos', ['processos' => $d['processos'], 'comVenda' => true])
+    @elseif($d['processos'] !== [])
         <table class="table"><thead><tr><th style="width:36%">Número</th><th style="width:30%">Tribunal</th><th style="width:18%">Distribuição</th><th style="width:16%">Antes da venda?</th></tr></thead><tbody>
         @foreach($d['processos'] as $p)<tr><td class="mono">{{ $p['numero'] }}</td><td>{{ $p['tribunal'] }}</td><td>{{ $p['distribuicao'] }}</td><td>{{ $p['anterior_transmissao'] === null ? 'Sem data' : ($p['anterior_transmissao'] ? 'Sim' : 'Não') }}</td></tr>@endforeach
         </tbody></table>
     @endif
 @endforeach
 @foreach($donosSemDocumento as $d)
-    <p class="nota">{{ $d['nome'] }} ({{ $d['ato'] }}{{ $d['data'] ? ', '.$d['data'] : '' }}): não verificado, sem CPF/CNPJ legível na matrícula. {{ $conferirDono }}</p>
+    <p class="nota">{{ $laudo ? \App\Support\Reports\LaudoImovel::nome($d['nome']) : $d['nome'] }} ({{ $d['ato'] }}{{ $d['data'] ? ', '.$d['data'] : '' }}): não verificado, sem CPF/CNPJ legível na matrícula. {{ $conferirDono }}</p>
 @endforeach
 @endunless
 
-@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Prefeitura'])
+@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Prefeitura', 'icone' => 'predio'])
 @if($prefeitura !== [])
     <table class="table"><thead><tr><th style="width:60%">Consulta</th><th style="width:40%">Resultado</th></tr></thead><tbody>
-    @foreach($prefeitura as $p)<tr><td>{{ $p['rotulo'] }}</td><td>{{ $p['status_texto'] ?: $sit($p['situacao']) }}</td></tr>@endforeach
+    @foreach($prefeitura as $p)<tr><td @class(['com-ponto' => $laudo])>@if($laudo)<span class="ponto" style="background-color: {{ $pontoDe(\App\Support\Reports\LaudoImovel::corDaPrefeitura($p, $semaforo['gatilhos'])) }};"></span>@endif{{ $p['rotulo'] }}</td><td @class(['consta' => $laudo && in_array(\App\Support\Reports\LaudoImovel::corDaPrefeitura($p, $semaforo['gatilhos']), ['amarelo', 'vermelho'], true)])>{{ $p['status_texto'] ?: $sit($p['situacao']) }}</td></tr>@endforeach
     </tbody></table>
 @else
     <p>Não temos consulta automática à prefeitura de {{ $municipioImovel ?: 'deste município' }}{{ $prefeituraSolicitada ? ' para este imóvel' : '' }}; peça {{ $anunciar ? 'ao dono' : 'ao vendedor' }} a certidão negativa de débitos do IPTU.</p>
 @endif
 
+@unless($laudo)
 @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => $anunciar ? 'Antes de anunciar' : 'Checklist antes de assinar'])
 <table class="table"><tbody>
 @foreach($checklist as [$item, $porque])<tr><td style="width:6%"><span style="display:inline-block;width:3mm;height:3mm;border:0.8pt solid #0f1a29"></span></td><td><strong>{{ $item }}</strong><br><span class="nota">{{ $porque }}</span></td></tr>@endforeach
 </tbody></table>
+@endunless
 
-@if($semResposta !== [])
+@if($semResposta !== [] && ! $laudo)
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Fontes que não responderam'])
     <p>{{ implode(' · ', $semResposta) }}</p>
+@endif
+
+@if($laudo)
+<div class="laudo-junto">
+@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Palavras deste relatório', 'icone' => 'livro'])
+<table class="laudo-glossario">@foreach(\App\Support\Reports\LaudoImovel::GLOSSARIO as [$termo, $sentido])<tr><td class="termo" style="width:34mm">{{ $termo }}</td><td>{{ \App\Support\Reports\TextoPdf::junto($sentido) }}</td></tr>@endforeach</table>
+</div>
 @endif
 
 <p class="nota">Anexo: o PDF da matrícula emitido pelo cartório, nas páginas seguintes.</p>

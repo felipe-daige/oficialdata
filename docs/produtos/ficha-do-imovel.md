@@ -527,6 +527,11 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 15/12/2026. PDF de "Posso comprar?" e "Pronto para anunciar" em formato de laudo (pedido do Felipe): a primeira página responde com o sinal e 6 perguntas, cada ponto diz o que significa e o que fazer, e a lista "Antes de assinar" vem com a quem pedir. Só na Ficha (`$laudo` em `reports/relatorio/imovel`); a OficialData segue com o desenho dela.
+  - A cor vem sempre do semáforo (`LaudoImovel` não tem régua própria) e fonte sem resposta nunca vira "Nada consta". Resultado em código ("SUCESSO", "NAO_ENCONTRADA") vira frase; processo sai com valor da ação e tribunal lido do número; matrícula lida em campos (`LaudoMatricula`).
+  - A lista de `MontarRelatorioImovel::CHECKLIST` foi conferida com a lei e vale também no site e na OficialData: cônjuge só é dispensado na separação total de pacto antenupcial (CC 1.647, I), CNIB é consultada pelo cartório de notas (Provimento CNJ 188/2024), condomínio só se houver. Ata de empresa sai quando todos os que vendem são pessoa física.
+  - Ícones (`IconePdf`): o gerador de PDF entorta a linha que vem depois de um arco; o traçado vai convertido em linhas e curvas absolutas.
+
 - [x] 15/12/2026. Certidões avulsas: depois do atalho entre matrícula e inteiro teor, o foco do teclado vai ao nome do documento novo (computador) ou ao título da gaveta (celular); antes caía no começo da página (`tests/Frontend/ficha-painel-atalho.test.mjs`).
 
 - [x] 15/12/2026. Na faixa “Consulta direto em”, o ONR vem primeiro em toda ficha que consulta cartório, inclusive no Posso alugar? (matrícula do fiador).

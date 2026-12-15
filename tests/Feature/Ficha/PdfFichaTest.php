@@ -17,7 +17,7 @@ function pdfFichaHtml(?string $marca): string
         'documento' => [], 'leituraModel' => null, 'leituraDados' => null, 'leituraAlertas' => [], 'visualizacao' => true,
         'conferencia' => ['vendedores' => [], 'nao_informados' => []], 'vendedores' => [], 'donos' => [],
         'donosSemDocumento' => [['nome' => 'JOAO', 'ato' => 'R.1', 'data' => null]], 'prefeitura' => [], 'iptu_documento' => null, 'prefeituraSolicitada' => false,
-        'municipioImovel' => 'Campo Grande', 'checklist' => [], 'semaforo' => ['cor' => 'amarelo', 'hex' => '#d97706', 'rotulo' => 'Atenção', 'gatilhos' => []],
+        'municipioImovel' => 'Campo Grande', 'checklist' => App\Services\Relatorios\MontarRelatorioImovel::CHECKLIST, 'semaforo' => ['cor' => 'amarelo', 'hex' => '#d97706', 'rotulo' => 'Atenção', 'gatilhos' => []],
         'semResposta' => [], 'preco' => [], 'estornoLeitura' => 14.90, 'hashDoc' => 'ABCDEF123456', 'emitidoEm' => '01/12/2026 18:00', 'marcaDagua' => false,
         'leituraTexto' => ['texto' => null], 'coberturaEntrega' => ['parcial' => true, 'blocos' => [['rotulo' => 'CND', 'entregue' => false]]],
         'marcaPdf' => MarcaPdf::de($pedido),
@@ -80,4 +80,20 @@ it('marca desconhecida cai na OficialData e o símbolo da Ficha existe', functio
 
     expect(MarcaPdf::de($p)->nome)->toBe('OficialData')
         ->and(strlen(MarcaPdf::ficha()->simbolo))->toBeGreaterThan(500);
+});
+
+it('na Ficha, o relatório do imóvel é um laudo: pergunta, resposta, pontos com o que fazer e lista com a quem pedir', function () {
+    $html = pdfFichaHtml('ficha');
+
+    expect($html)->toContain('POSSO COMPRAR ESTE IMÓVEL?')->toContain('O que conferimos')->toContain('O que achamos e o que fazer')
+        ->toContain('Não conseguimos ler a matrícula')->toContain('O que fazer:')->toContain('Antes de assinar')->toContain('Palavras deste relatório')
+        // Sem a data de cada consulta nos dados, o PDF não promete que ela está lá.
+        ->not->toContain('com a data')
+        // O CPF de quem vende não vai no rodapé de toda página.
+        ->not->toContain('CPF <span class="pdf-documento">529.982.247-25');
+});
+
+it('o laudo é só do relatório do imóvel na Ficha: a OficialData segue com o desenho dela', function () {
+    expect(pdfFichaHtml(null))->not->toContain('laudo-')->not->toContain('POSSO COMPRAR')->toContain('Protocolo <span class="mono">ABCDEF123456')
+        ->toContain('Checklist antes de assinar')->toContain('<span class="sec-n">01</span>');
 });
