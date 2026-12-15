@@ -376,6 +376,10 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
 Em `pessoas[]` vêm o cônjuge do fiador (papel `conjuge`) e os outros donos (`co_dono`); o próprio fiador
 fica no parecer. Os gatilhos do fiador dizem quando o cônjuge precisa assinar a fiança.
 
+Desde 15/12/2026, `resultado.pessoas[]` do Posso alugar? traz o inquilino (`papel: inquilino`) e o fiador
+(`papel: fiador`), no formato do Posso comprar? (abaixo), com as fontes de cada um. Relatório pronto antes disso
+não traz a chave.
+
 ### Posso comprar?: pessoas e processos achados na matrícula (14/12/2026)
 
 Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bloco próprio), com o relatório pronto e montado depois da mudança (antes disso as chaves não vêm):
@@ -397,6 +401,7 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
 
 ## Log
 
+- 2026-12-15: Posso alugar? devolve `resultado.pessoas[]` com o inquilino e o fiador.
 - 2026-12-15: `pessoas[].fontes[].tema` (processos, protestos, dividas, certidoes, sancoes ou null) e `pessoas[].protestos[]` (cartório, cidade, UF, data, valor), para a página Pessoas da Ficha.
 - 2026-12-14: Pronto para anunciar (`modo=anunciar`) consulta o outro dono e o cônjuge (processos do TJ) e devolve `pessoas[]` e `processos_onus[]`.
 

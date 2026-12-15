@@ -329,14 +329,14 @@ class MontarRelatorioImovel
     }
 
     /**
-     * Quem o relatório olhou e quem ficou de fora, no contrato de `achados.pessoas` (tela da Ficha e API).
-     * Só o que o cliente lê: nada de lote, caminho de arquivo ou dado bruto da origem.
+     * Uma pessoa consultada no contrato de `achados.pessoas`: `$p` traz documento, nome, tipo_pessoa, papel e o que a
+     * montagem leu (`linhas`, `processos` de {@see processos()}, `protestos` de {@see protestos()}). Também o R4.
      *
-     * @return list<array{documento: ?string, nome: string, tipo_pessoa: ?string, papel: string, origem: string, vinculo: ?string, consultada: bool, motivo: ?string, fontes: list<array<string,mixed>>, processos: list<array<string,mixed>>}>
+     * @return array<string, mixed>
      */
-    public static function pessoasAchados(array $vendedores, array $achados, array $donos, array $fora, array $donosSemDocumento): array
+    public static function cartao(array $p, string $origem, ?string $vinculo): array
     {
-        $consultada = fn (array $p, string $origem, ?string $vinculo) => [
+        return [
             'documento' => $p['documento'] ?? null,
             'nome' => (string) ($p['nome'] ?? ''),
             'tipo_pessoa' => $p['tipo_pessoa'] ?? null,
@@ -351,6 +351,17 @@ class MontarRelatorioImovel
                 'distribuicao' => $x['distribuicao']], (array) ($p['processos'] ?? []))),
             'protestos' => array_values((array) ($p['protestos'] ?? [])),
         ];
+    }
+
+    /**
+     * Quem o relatório olhou e quem ficou de fora, no contrato de `achados.pessoas` (tela da Ficha e API).
+     * Só o que o cliente lê: nada de lote, caminho de arquivo ou dado bruto da origem.
+     *
+     * @return list<array{documento: ?string, nome: string, tipo_pessoa: ?string, papel: string, origem: string, vinculo: ?string, consultada: bool, motivo: ?string, fontes: list<array<string,mixed>>, processos: list<array<string,mixed>>}>
+     */
+    public static function pessoasAchados(array $vendedores, array $achados, array $donos, array $fora, array $donosSemDocumento): array
+    {
+        $consultada = fn (array $p, string $origem, ?string $vinculo) => self::cartao($p, $origem, $vinculo);
         $deFora = fn (array $p, string $papel, ?string $vinculo, ?string $motivo) => [
             'documento' => $p['documento'] ?? null,
             'nome' => (string) ($p['nome'] ?? ''),
