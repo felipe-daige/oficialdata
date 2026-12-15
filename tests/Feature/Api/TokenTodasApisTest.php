@@ -28,6 +28,7 @@ function contaTokenTodas(bool $admin = false): array
 }
 
 beforeEach(function () {
+    config(['rpa.sefaz_pi.base_url' => 'http://rpa-pi.test:3032']);
     foreach (['pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor', 'processos-tjgo-primeiro-grau'] as $slug) {
         Route::middleware(['api', 'api.token', "api.escopo:{$slug}"])
             ->get("/v1/_teste/todas/{$slug}", fn () => response()->json(['ok' => true]));
@@ -95,7 +96,7 @@ it('API de rota admin não abre para a conta comum; CNDT e inteiro teor abrem', 
             ->and($catalogo->abertaPara($spec, $conta))->toBeFalse($slug);
     }
 
-    foreach (['certidao-inteiro-teor', 'cndt'] as $slug) {
+    foreach (['certidao-inteiro-teor', 'cndt', 'cnd-estadual-pi'] as $slug) {
         expect($catalogo->porSlug($slug)->integravel())->toBeTrue($slug)
             ->and($catalogo->porSlug($slug)->somenteAdmin())->toBeFalse($slug)
             ->and($catalogo->abertaPara($catalogo->porSlug($slug), $conta))->toBeTrue($slug);
@@ -104,6 +105,7 @@ it('API de rota admin não abre para a conta comum; CNDT e inteiro teor abrem', 
     // A rota EXISTE nos dois casos — quem barra o cliente é `abertaPara()`, no controller.
     expect(app('router')->getRoutes()->getByName('api.v1.consultas.cnd-estadual-ma'))->not->toBeNull()
         ->and(app('router')->getRoutes()->getByName('api.v1.consultas.cndt'))->not->toBeNull()
+        ->and(app('router')->getRoutes()->getByName('api.v1.consultas.cnd-estadual-pi'))->not->toBeNull()
         ->and(app('router')->getRoutes()->getByName('api.v1.consultas.certidao-inteiro-teor'))->not->toBeNull();
 });
 

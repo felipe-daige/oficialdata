@@ -478,6 +478,7 @@ it('chamadas contam somente pedidos da conta e conciliam estornos no total e na 
 it('filtros inválidos não provocam consulta externa e o portal não publica exemplo de porta fechada', function () {
     // Exemplo de porta fechada: fecha o gate do MA só aqui (MA abriu em 09/12/2026), sem depender do config.
     config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff((array) config('advocacia.fontes_publicas_liberadas'), ['cnd_estadual_direta_ma'])));
+    config(['rpa.sefaz_pi.base_url' => 'http://rpa-pi.test:3032']);
     app()->forgetInstance(\App\Services\Api\CatalogoApisProprias::class);
     $dono = donoPortalApi();
     $this->actingAs($dono)->getJson('https://api.oficialdata.com.br/chamadas?protocolo=errado')->assertUnprocessable();
@@ -485,6 +486,8 @@ it('filtros inválidos não provocam consulta externa e o portal não publica ex
     $this->get('https://api.oficialdata.com.br/documentacao/cnd-estadual-ma')->assertOk()
         ->assertDontSee('data-aba-codigo="node"', false);
     $this->get('https://api.oficialdata.com.br/documentacao/cndt')->assertOk()
+        ->assertSee('data-aba-codigo="node"', false);
+    $this->get('https://api.oficialdata.com.br/documentacao/cnd-estadual-pi')->assertOk()
         ->assertSee('data-aba-codigo="node"', false);
 
     Http::assertNothingSent();

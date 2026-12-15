@@ -162,10 +162,11 @@ it('a CNDT, aberta, publica a faixa própria; porta fechada segue sem preço', f
     // Exemplo de porta fechada: fecha o gate do MA só aqui (MA abriu em 09/12/2026), sem depender do config.
     config()->set('advocacia.fontes_publicas_liberadas', array_values(array_diff((array) config('advocacia.fontes_publicas_liberadas'), ['cnd_estadual_direta_ma'])));
     app()->forgetInstance(\App\Services\Api\CatalogoApisProprias::class);
-    config()->set('consultas.cndt_provider', 'rpa_cndt');
+    config(['consultas.cndt_provider' => 'rpa_cndt', 'rpa.sefaz_pi.base_url' => 'http://rpa-pi.test:3032']);
     $catalogo = app(CatalogoApisProprias::class);
 
     expect($catalogo->porSlug('cndt')->precos())->toBe(['BR' => (float) config('api.faixa_propria_avulsa')])
+        ->and($catalogo->porSlug('cnd-estadual-pi')->precos())->toBe(['PI' => (float) config('api.faixa_propria_avulsa')])
         ->and($catalogo->porSlug('cnd-estadual-ma')->precos())->toBe(['MA' => null]);
 });
 

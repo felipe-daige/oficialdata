@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] PI: livro de captcha concilia gasto real (hoje só reserva US$ 0,06; teto efetivo ~50/mês).
 - [x] 15/12/2026. [CND estadual própria do PI](provedores/sefaz-pi/README.md) implementada e testada; gate fechado.
 - [ ] 15/12/2026. [CND estadual AM própria](provedores/sefaz-am/README.md): máscara e log de falhas corrigidos em código, com release e emissão de prova pendentes.
 - [x] 15/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): ordem única das logos em todas as fichas.

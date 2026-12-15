@@ -93,7 +93,7 @@ na origem são identificados separadamente. Disponibilidade refere-se ao caminho
 | PA | GET histórico vazio/timeout | Não comprovada | Não comprovado | Fechada/abertura conjunta | Medir acesso regular/Chromium, separar alcance e contrato; não classificar indisponibilidade permanente |
 | PB | ATF próprio, dois alvos, fila/RPA3019/API/arquivos | Pendente24/7/escala | Originais+API; recuperação/volume pendentes | Fechada/abertura conjunta | Desfechos e disponibilidade sustentadas; lote local20 e serialização medida não provam throughput comercial |
 | PE | Dois alvos/Portal e negativaGPF própria conferidos; equivalência parcial reconferida15:25 | Pendente24/7/escala | Originais negativosDA; equivalência parcial | Fechada/abertura conjunta | Recuperação/nova operação e equivalência ao slug atual por original histórico/contrato verificável; somente negativaDA/inválida licitação. DOM atual sem formulário não prova expiração |
-| PI | Portal público SIAT, reCAPTCHA v2 | CND própria automática medida no CNPJ da casa | PDF original | Gate fechado | RPA no nó CJF, porta 3032. [Contrato e limites](../sefaz-pi/README.md) |
+| PI | Portal público SIAT, reCAPTCHA v2 | Vigente recuperada para CNPJ e negativa nova para CPF, pelo provider | PDF original | Aberta em 15/12/2026 | RPA no nó CJF, porta 3032. [Contrato e limites](../sefaz-pi/README.md) |
 | PR | Congelado após403; negativa visual sem originalPDF | Não comprovada | Visual semPDForiginal | Fechada/abertura conjunta | Acesso regular autorizado antes de retomar; capturarPDF/identidade e medir recuperação, sem contornar recusa |
 | RJ | DescobertaSPA/captcha/WAF | Não comprovada | Não comprovado | Fechada/abertura conjunta | Medir navegação e submit nativos, resultado/PDF e escopo unificado; sem contrato emissor próprio completo |
 | RN | 05/11 Chromium direto atingiu limite executor65s semresultado; DNS177.87.97.53 resolvido, conexãoTCP443timeout8s em teste separado | Não comprovada | Não comprovado | Fechada/abertura conjunta | Conectividade regular antes do formulário/contrato; timeout não prova veto/indisponibilidade permanente. Chrome descartável encerrado porPID/perfil conferidos;0POSTemissor/solver/proxy/gasto. Evidências noledger estadual |
@@ -464,7 +464,7 @@ Classificação por **o que impede**, não por tecnologia. É o que decide o que
 | 🔴 **Sessão gov.br em navegador** | **SP, PE** | SSO (`idp.sp.gov.br`, `sso.sefaz.pe.gov.br`) → broker gov.br. É frente de RPA, não de HTTP |
 | 🟡 **PDF negativo homologado; implantação/desfechos pendentes** | **AP** | Visitante DIA_060, segundo ato autorizado com PDF original; sem captcha/solver nessa amostra. Provider/integração/testes escritos, gate fechado/baseURL vazia |
 | 🔴 **Egresso: origem não responde ao nosso IP** | **ES, RN, PA** | e a saída residencial **não alcança `.gov.br`**, então nem dá para testar |
-| 🟡 **Emissão pública medida** | **PI** | PDF original do CNPJ da casa, robô implementado com gate fechado. [Contrato](../sefaz-pi/README.md) |
+| ✅ **Emissão pública medida** | **PI** | PDF original para CNPJ e CPF. Aberta em 15/12/2026. [Contrato](../sefaz-pi/README.md) |
 | 🔴 **Bloqueio por reputação de IP, declarado pela origem** | **RJ** | o portal devolve página de bloqueio dizendo que *"o serviço de segurança da informação bloqueia acessos provenientes desses endereços IP"* — e cita **faixas residenciais de banda larga** entre as bloqueadas. Nem datacenter nem a saída residencial passam: é conversa com o órgão |
 
 ### O que isso diz da meta de substituir a InfoSimples

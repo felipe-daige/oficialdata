@@ -148,6 +148,8 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
     config(['rpa.sefaz_se.base_url' => 'http://rpa-cjf:3028']);
     // AL (09/12/2026): atendente 3027 no nó CJF.
     config(['rpa.sefaz_al.base_url' => 'http://rpa-cjf:3027']);
+    // O catálogo deriva a disponibilidade do PI da URL do atendente e do gate.
+    config(['rpa.sefaz_pi.base_url' => 'http://rpa-pi.test:3032']);
     // Monitor registral: API aberta junto com a tela (06/12/2026).
     config(['consultas.registradores.monitor.habilitado' => true, 'consultas.registradores.monitor.somente_admin' => false]);
     // e-Protocolo: API aberta junto com a tela (07/12/2026).
@@ -220,15 +222,11 @@ it('as APIs abertas são exatamente as provadas; gate fechado e sondagem reprova
         'cnd-estadual-sc',
         'cnd-estadual-se',
         'cnd-estadual-sp',
-        // 🔴 SETE das dez UFs sem caminho nosso, pela REVENDA e na faixa de revenda (R$ 0,66 /
-        // R$ 0,39). O Felipe autorizou as DEZ em 10/11/2026; a sondagem paga do mesmo dia reprovou
-        // três, e elas ficaram de fora — ES (`615`, API do provedor pausada), PR (`609`) e PI
-        // (`609` na chamada de uma etapa). Quem decide é `api.cnd_estadual_revenda_ufs`, lida por
-        // `EspecificacaoCndEstadualRevendaPorUfBase::integravel()`: as três têm CARD e não têm
-        // endpoint, em vez de um endpoint que devolveria `602` para sempre.
+        // A ordem acompanha a declaração do catálogo. PI, RO e TO têm execução própria.
         'cnd-estadual-ac',
         'cnd-estadual-pa',
         'cnd-estadual-pe',
+        'cnd-estadual-pi',
         'cnd-estadual-rj',
         'cnd-estadual-rn',
         'cnd-estadual-ro',
