@@ -44,7 +44,7 @@
     .aa-opcao input[type="radio"] { width: 18px; height: 18px; accent-color: var(--ui-action-solido); cursor: pointer; }
 
     /* Tailwind v4 não devolve `cursor: pointer` a `<button>`: chip e ação sem ele não parecem clicáveis. */
-    #alvo-assoc-finalidade-exemplos button, #alvo-assoc-descobrir-cpf-btn { cursor: pointer; }
+    #alvo-assoc-descobrir-cpf-btn { cursor: pointer; }
     #alvo-assoc-confirmar { background-color: var(--ui-action-solido) !important; min-width: 11rem; }
 
     @media (max-width: 767px) {
@@ -179,21 +179,17 @@
                  Na coluna da ESQUERDA ela empilhava com os chips (um por linha, a coluna é estreita)
                  e o modal passava de 860px: o rodapé saía da tela e o card rolava — o contrário do
                  pedido. Aqui ela fica AO LADO do "Buscar pelo CPF", que recusa sem ela
-                 (não se trata dado pessoal sem finalidade declarada). Os chips são a MESMA peça do
-                 card de fonte sensível (`EXEMPLOS_FINALIDADE`, montados pelo JS). --}}
+                 (não se trata dado pessoal sem finalidade declarada). Contador e atalhos são a peça
+                 global de todo campo de motivo (`public/js/finalidade-contador.js`, 15/12/2026). --}}
             <div id="alvo-assoc-finalidade-bloco" class="hidden mt-6">
                 <label class="flex items-center gap-2" for="alvo-assoc-finalidade">
                     <span class="modal-linha-passo">3</span>
-                    <span class="text-base font-semibold text-gray-900">Finalidade da consulta <span class="font-normal" style="color:var(--ui-tint-red-text)">*</span></span>
+                    <span class="text-base font-semibold text-gray-900">Motivo da consulta <span class="font-normal" style="color:var(--ui-tint-red-text)">*</span></span>
                 </label>
-                <p class="mt-1 mb-2 text-sm leading-relaxed text-gray-500">Pessoa física é dado pessoal (LGPD): diga para que o dado será usado, com pelo menos 10 caracteres.</p>
+                <p class="mt-1 mb-2 text-sm leading-relaxed text-gray-500">Descreva para que você precisa destes dados.</p>
                 <textarea id="alvo-assoc-finalidade" rows="2" maxlength="2000"
-                          placeholder="Ex.: diligência da parte contrária no processo nº …"
+                          placeholder="Escreva ou use um atalho abaixo"
                           class="w-full rounded border border-gray-300 bg-white px-3 py-2 text-base sm:text-sm focus:border-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-400"></textarea>
-                <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                    <span class="text-sm text-gray-500">Comece por:</span>
-                    <div id="alvo-assoc-finalidade-exemplos" class="flex flex-wrap gap-1.5"></div>
-                </div>
             </div>
         </div>
     </div>

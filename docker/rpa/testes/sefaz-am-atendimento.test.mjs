@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events';
+import { runInNewContext } from 'node:vm';
 import test from 'node:test';import assert from 'node:assert/strict';import {mkdtemp,readFile,readdir,rm}from'node:fs/promises';
 import{tmpdir}from'node:os';import{join}from'node:path';import{randomUUID,createHash}from'node:crypto';
 import{criarAtendimentoAm}from'../src/sefaz-am/certidao.mjs';
@@ -54,4 +56,66 @@ test('AM lote HTTP local20 usa fila serial real sem cruzar pedidos; duplicatas e
  assert.equal((await pedir({...pedidos[0],documento:'44230464000160'})).codigo,'PEDIDO_ID_CONFLITANTE');assert.equal(atos,20);
  for(const uf of['SP','PE','DF'])assert.equal((await fetch(url+'/sefaz-'+uf.toLowerCase()+'/certidao',{method:'POST',headers})).status,404);
  assert.equal((await fetch(url+'/estado')).status,401);
+});
+
+test('AM desativa o observador da máscara antes de digitar todos os dígitos do CNPJ', async t => {
+  const base = await fixture(t);
+  const p = { ...pedido(), documento: '12345678000190' };
+  const cdp = Object.assign(new EventEmitter(), { send: async () => {}, detach: async () => {} });
+  const logs = [];
+  let vigiaMascara = true;
+  let valor = '';
+  let chegouAoCaptcha = false;
+  const window = {
+    jQuery: seletor => ({
+      unmask() {
+        // O plugin cancela o intervalo somente pela chave usada na chamada a mask().
+        if (seletor === '.mascara-cpfcnpj') vigiaMascara = false;
+      },
+    }),
+    removerMascara() { window.jQuery('#nrDocumento').unmask(); },
+  };
+  const page = {
+    target: () => ({ createCDPSession: async () => cdp }),
+    goto: async () => {},
+    evaluate: async fn => runInNewContext(`(${fn})()`, { window }),
+    type: async (seletor, documento) => {
+      assert.equal(seletor, '#nrDocumento');
+      // A máscara reinstalada durante a digitação pode alterar o resultado do preenchimento.
+      valor = vigiaMascara ? '12.346.700/0901-85' : documento;
+    },
+    $eval: async (seletor, fn) => fn(seletor === '#csCompleto' ? { checked: false } : { value: valor }),
+    frames: () => { chegouAoCaptcha = true; return []; },
+  };
+  const atendimento = await criarAtendimentoAm({
+    base, token: 'token-interno-testes', comChrome: async (_rotulo, executar) => executar(page),
+    registrarFalha: (_mensagem, contexto) => logs.push(contexto),
+  });
+
+  const resultado = await atendimento.consultar(p);
+
+  assert.equal(valor, p.documento);
+  assert.equal(chegouAoCaptcha, true);
+  assert.equal(resultado.codigo, 'ATO_AM_A_CONFERIR_SEM_REPETICAO');
+  assert.deepEqual(logs, [{
+    evento: 'SEFAZ_AM_FALHA', etapa: 'captcha', codigo: 'CAPTCHA_AM_AUSENTE', posts: 0,
+  }]);
+  const [reserva] = await readdir(base);
+  assert.deepEqual(await readdir(join(base, reserva)), ['reserva.json']);
+});
+
+test('AM registra etapa e código de falha do navegador sem expor a exceção', async t => {
+  const base = await fixture(t);
+  const p = pedido();
+  const logs = [];
+  const atendimento = await criarAtendimentoAm({
+    base, token: 'token-interno-testes',
+    comChrome: async () => { throw Error('erro privado com ' + p.documento); },
+    registrarFalha: (_mensagem, contexto) => logs.push(contexto),
+  });
+
+  assert.equal((await atendimento.consultar(p)).codigo, 'ATO_AM_A_CONFERIR_SEM_REPETICAO');
+  assert.deepEqual(logs, [{
+    evento: 'SEFAZ_AM_FALHA', etapa: 'navegador', codigo: 'ERRO_AM_NA_ETAPA', posts: 0,
+  }]);
 });

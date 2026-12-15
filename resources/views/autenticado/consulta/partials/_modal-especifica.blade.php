@@ -124,7 +124,7 @@
                             <p class="ca-sub">Pedir não custa nada. O cartório informa o valor, em geral em até 3 dias úteis, e você aprova antes de qualquer cobrança. Se ele não oferecer este tipo de certidão, o pedido é encerrado sem custo. O pedido fica registrado na sua empresa própria.</p>
                         </div>
                     @endif
-                    <label class="ca-f" id="ce-finalidade-campo">Motivo da consulta<textarea id="ce-finalidade" maxlength="2000" minlength="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}"></textarea></label>
+                    <label class="ca-f" id="ce-finalidade-campo">Motivo da consulta<textarea id="ce-finalidade" maxlength="2000" minlength="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}" placeholder="Escreva ou use um atalho abaixo"></textarea></label>
                     <div id="ce-revisao" class="ce-revisao" hidden></div>
                 </div>
             </div>
