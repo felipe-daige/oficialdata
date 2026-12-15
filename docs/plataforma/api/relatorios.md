@@ -340,7 +340,7 @@ Seis consultas de um CPF ou CNPJ, vendidas avulsas pela Ficha, pela mesma rota d
 | `certidao-justica-federal` | `certidao_trf` | a certidão |
 | `protestos` | só `protestos` (com datas, R$ 1,80 de custo medido); sem ela no ar, não vende | o PDF do lote |
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
-| `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes | o PDF do lote |
+| `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes em partes iguais (o centavo que sobra vai de um em um). Inclui a Justiça do Trabalho (CEAT por região, `FonteForaDoCatalogo`) desde 15/12/2026; em `pessoas[]` toda fonte sai no tema `processos` | o PDF do lote |
 
 | Rota | O que faz | Cobra |
 |---|---|---|
@@ -432,6 +432,11 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
 
 ## Log
 
+- 2026-12-15: `processos` passou a consultar a Justiça do Trabalho. O filtro de `DocumentosPessoaApi` só aceitava fonte do
+  catálogo da tela e cortava as 30 CEATs por região, que a página da Ficha já prometia (70 de 100 fontes no CPF). No mesmo
+  conserto, processo achado no PDPJ, em PJe de vários estados e na CEAT aparece em `pessoas[]` (antes ia para "outros"), e
+  o rateio do preço fechado não pesa na última fonte. Medido em 8 buscas reais: CEAT de R$ 0,39 a R$ 0,49 por busca e
+  cerca de 8 min. Nenhum pedido real da Ficha até aqui.
 - 2026-12-15: `POST /v1/documentos/leitura-matricula`: leitura do PDF que o parceiro enviou em `/v1/anexos` ("Já tenho a matrícula" da Ficha).
 - 2026-12-15: `leitura: true` na matrícula e no inteiro teor: leitura por IA inclusa, sem débito, em `leitura` no GET do documento.
 - 2026-12-15: consulta avulsa de pessoa pronta devolve `resultado.pessoas[]` com a pessoa e as fontes.

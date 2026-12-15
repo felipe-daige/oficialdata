@@ -10,6 +10,8 @@ use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Api\BuscaNacional\CoberturaBuscaNacional;
 use App\Services\ConsultaReportService;
 use App\Services\Consultas\CaminhoDiretoResolver;
+use App\Services\Consultas\Contracts\FonteForaDoCatalogo;
+use App\Services\Consultas\FonteRegistry;
 use App\Services\Relatorios\AlvoRelatorio;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\ComposicaoImovel;
@@ -180,6 +182,11 @@ class DocumentosPessoaApi
         }
         $montar = app(\App\Services\Relatorios\MontarRelatorioImovel::class);
         $linhas = $montar->linhas(['' => $chaves], $dados);
+        if (data_get($lote->resultado_resumo, 'documento_parceiro.doc') === self::NACIONAL) {
+            // Na busca nacional, toda fonte é de processos. O grupo do leitor só conhece as do Posso comprar?, e o resto
+            // (PDPJ, PJe de vários estados, CEAT) cairia em "outros": o processo achado sumia da página da pessoa.
+            $linhas = array_map(fn (array $l) => array_replace($l, ['grupo' => 'processos']), $linhas);
+        }
 
         return [\App\Services\Relatorios\MontarRelatorioImovel::cartao(['documento' => $documento, 'nome' => (string) ($alvo->nome ?? $alvo->razao_social ?? ''),
             'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ', 'papel' => 'pessoa', 'linhas' => $linhas,
@@ -226,12 +233,13 @@ class DocumentosPessoaApi
         $fixo = $doc === null ? null : config("api.consultas_pessoa.preco_fixo.{$doc}");
         $porChave = [];
         if (is_numeric($fixo) && $chaves !== []) {
-            $parte = floor((float) $fixo / count($chaves) * 100) / 100;
-            foreach ($chaves as $c) {
-                $porChave[$c] = $parte;
+            // Em centavos, e o que sobra da divisão vai de um em um: a soma é sempre o preço fechado, e nenhuma fonte
+            // fica com uma parte maior que as outras (com 100 tribunais, a última levaria R$ 0,94 dos R$ 4,90).
+            $centavos = (int) round((float) $fixo * 100);
+            [$parte, $sobra] = [intdiv($centavos, count($chaves)), $centavos % count($chaves)];
+            foreach (array_values($chaves) as $i => $c) {
+                $porChave[$c] = round(($parte + ($i < $sobra ? 1 : 0)) / 100, 2);
             }
-            // O centavo que o rateio não fecha vai na última fonte: a soma é sempre o preço fechado.
-            $porChave[array_key_last($porChave)] = round((float) $fixo - $parte * (count($chaves) - 1), 2);
         } else {
             foreach ($chaves as $c) {
                 $porChave[$c] = round($this->catalogo->precoGratuitoDe($c), 2);
@@ -378,6 +386,13 @@ class DocumentosPessoaApi
             strtoupper(trim((string) ($dados['uf'] ?? ''))), trim((string) ($dados['nascimento'] ?? ''))];
     }
 
+    private static function foraDoCatalogoNoAr(string $chave): bool
+    {
+        $fonte = app(FonteRegistry::class)->get($chave);
+
+        return $fonte instanceof FonteForaDoCatalogo && $fonte->pronta();
+    }
+
     /** @param  list<string>  $chaves */
     private function motivo(array $chaves, string $tipo, string $nascimento): ?string
     {
@@ -401,7 +416,8 @@ class DocumentosPessoaApi
     }
 
     /**
-     * No ar, aceita o tipo e, no CPF, emite com nome e nascimento.
+     * No ar, aceita o tipo e, no CPF, emite com nome e nascimento. A fonte que fica fora do catálogo da tela de propósito
+     * (a CEAT por região, só da busca nacional) está no ar quando ela mesma diz que está.
      *
      * @param  list<string>  $chaves
      * @return list<string>
@@ -410,7 +426,7 @@ class DocumentosPessoaApi
     {
         $noAr = $this->catalogo->chavesDisponiveis();
 
-        return array_values(array_filter(array_unique($chaves), fn (string $c) => in_array($c, $noAr, true)
+        return array_values(array_filter(array_unique($chaves), fn (string $c) => (in_array($c, $noAr, true) || self::foraDoCatalogoNoAr($c))
             && $this->catalogo->aceitaTipo($c, $tipoPessoa)
             && ($tipoPessoa !== 'PF' || ComposicaoImovel::saiComNomeENascimento($c))));
     }
