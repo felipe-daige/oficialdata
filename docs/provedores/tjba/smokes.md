@@ -1661,3 +1661,17 @@ Autorizado pelo Felipe: três consultas, até R$ 0,12. Comando `tjba:processos -
 - No 2º grau, oito chamadas gratuitas pelo mesmo ISP responderam em 1 a 3 s (configuração `200`;
   busca sem ticket válido `400`). A queda só apareceu com captcha válido; causa não medida.
 - Sem medir: `pageInfo` e `messages` no corte, ticket em outra página ou janela, ficha e busca por número.
+
+## 2026-12-15 (2ª rodada): 2º grau responde e o ticket é por filtro
+
+Autorizado pelo Felipe: duas consultas. Saldo do 2Captcha de US$ 47,073 para US$ 47,058, ou
+**US$ 0,015 em dois captchas**. Uma tentativa anterior do 2º grau, com o ISP no solver, voltou
+"captcha não resolvido".
+
+| Grau | Alvo | Chamadas com o mesmo ticket | Resultado |
+|---|---|---|---|
+| 2º | CNPJ da casa, captcha sem proxy, busca pelo ISP | 2 iguais | `200` nas duas, `count` 0 |
+| 1º | Coelba | sem data, páginas 1 e 2, `size` 2000 e 30 | `200` nas quatro, 50 processos, 1980 a 1992 |
+| 1º | Coelba | seis faixas de data | `400` de captcha nas seis |
+
+O aviso da origem veio em toda página com linhas: "somente os 50 primeiros serão exibidos".

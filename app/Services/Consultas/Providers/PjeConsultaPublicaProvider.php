@@ -259,7 +259,9 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
             return $this->retry('A consulta pública do PJe usa um provedor de captcha ainda sem suporte.');
         }
 
-        $solucao = app(TencentCaptcha::class)->resolver($chave, $frontend, $this->saida?->campos());
+        // Sem a nossa saída: a origem aceita ticket nascido em outro IP. Com o ISP entregue ao solver,
+        // o 2º grau do TJBA falhou nas duas tentativas de 15/12/2026; sem ele, respondeu em 1,3 s.
+        $solucao = app(TencentCaptcha::class)->resolver($chave, $frontend);
         if ($solucao === null) {
             return $this->retry('O captcha da consulta pública do PJe não foi resolvido.');
         }

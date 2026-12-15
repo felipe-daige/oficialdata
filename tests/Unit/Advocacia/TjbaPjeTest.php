@@ -508,7 +508,8 @@ it('usa a chave dinâmica e reaproveita o ticket entre páginas pelo egresso do 
             if ($uri['path'] === '/in.php') {
                 expect($request['app_id'])->toBe('123456789')
                     ->and($request['pageurl'])->toBe('https://pje'.$grau.'g-consulta.tjba.jus.br')
-                    ->and($request['proxy'] ?? null)->toBe($grau === 2 ? 'usuario:senha@isp.test:8080' : null);
+                    // O solver nunca usa a nossa saída: com ela o 2º grau falhou duas vezes (15/12/2026).
+                    ->and($request['proxy'] ?? null)->toBeNull();
 
                 return Http::response(['status' => 1, 'request' => 'tarefa']);
             }
