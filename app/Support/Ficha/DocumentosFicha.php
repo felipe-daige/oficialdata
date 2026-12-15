@@ -119,6 +119,12 @@ final class DocumentosFicha
         return $doc !== null && $doc['disponivel'] && ($doc['campos'] !== 'consulta-pessoa' || self::aPartirDe($doc['slug']) !== null);
     }
 
+    /** O botão "Já tenho a matrícula" do topo de Pessoas e de Meus relatórios; null se sair de venda. */
+    public static function urlJaTenho(): ?string
+    {
+        return self::vende(self::buscar('leitura-matricula')) ? MarcaFicha::url('/app/certidoes/leitura-matricula/pedir') : null;
+    }
+
     /** @return array<string, array{PF: ?float, PJ: ?float}> preço por estado e tipo, das opções da API (uma leitura por requisição) */
     public static function precosPessoa(string $slug): array
     {

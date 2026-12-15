@@ -45,6 +45,7 @@
     <link rel="stylesheet" href="{{ MarcaFicha::url('css/finalidade-contador.css') }}?v={{ filemtime(public_path('css/finalidade-contador.css')) }}">
     <script src="{{ MarcaFicha::url('js/finalidade-contador.js') }}?v={{ filemtime(public_path('js/finalidade-contador.js')) }}" defer></script>
     @if (($area ?? null) || ($adminAba ?? null) || ($estiloArea ?? false))
+        <link rel="stylesheet" href="{{ MarcaFicha::url('css/arquivo-andamento.css') }}?v={{ filemtime(public_path('css/arquivo-andamento.css')) }}">
         <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha-area.css') }}?v={{ filemtime(public_path('css/ficha-area.css')) }}">
     @endif
     @unless (request()->is('app', 'app/*', 'pedidos/*', 'senha/*', 'entrar/*', 'convite/*'))

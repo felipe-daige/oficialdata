@@ -177,9 +177,14 @@
     }
     ligarFicha();
 
-    // Matrícula sendo explicada: a tela se atualiza sozinha enquanto a leitura não chega (o servidor para em 30 minutos).
+    // Matrícula sendo explicada: pergunta de 20 em 20 segundos e só recarrega quando a leitura chegou (o servidor para em
+    // 30 minutos). Recarregar a cada vez faria a animação piscar do começo.
     setInterval(function () {
-        if (document.querySelector('[data-lendo]') && document.visibilityState === 'visible') window.location.reload();
+        if (!document.querySelector('[data-lendo]') || document.visibilityState !== 'visible') return;
+        fetch(window.location.href, { headers: { Accept: 'text/html' } })
+            .then(function (r) { return r.ok ? r.text() : 'data-lendo'; })
+            .then(function (html) { if (html.indexOf('data-lendo') === -1) window.location.reload(); })
+            .catch(function () { /* sem rede: tenta na próxima */ });
     }, 20000);
 
     // Histórico: busca e abas da situação na página aberta; o mês some quando nada dele sobra.

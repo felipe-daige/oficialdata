@@ -108,7 +108,7 @@ A varredura de DNS de 19/09/2026 cobriu 27 TJs e 6 TRFs. A tabela inclui migraç
 |---|---|---|
 | **TJDFT** | `pje-consultapublica.tjdft.jus.br` · API em `…-api.tjdft.jus.br` | 🟢 **no ar, HTTP puro, 2.000 por busca** |
 | **TRF3** | `pje1g-consultapublica.trf3.jus.br` (API no MESMO host) | 🟡 no ar, mas atrás de **Akamai Bot Manager** (`/akam/…`): `curl` morre, Chrome honesto passa. Teto **30**, `last: 1` |
-| TJBA 1º e 2º | `pje1g-consulta-api.tjba.jus.br` e `pje2g-consulta-api.tjba.jus.br` | Porta 2.x em 15/12/2026. Tencent nos dois, ISP BR no 2º. Consulta real pendente. |
+| TJBA 1º e 2º | `pje1g-consulta-api.tjba.jus.br` e `pje2g-consulta-api.tjba.jus.br` | Busca por documento e reuso do ticket confirmados em 15/12/2026. Tencent nos dois e ISP BR no 2º. Filtros de data com ticket próprio pendentes. |
 | TRF1 | `pje1g/2g-consultapublica.trf1.jus.br` | 🔴 o host existe e **serve PJe 1.x** (48.338 bytes, assinatura RichFaces). Não migrou |
 | TJAC | `pje-consultapublica.tjac.jus.br` | 🔴 DNS existe, `/v1/processos` devolve 404 (app não publicada). Já coberto por e-SAJ |
 
@@ -147,14 +147,19 @@ A busca envia `tencentTicket` e `tencentRandstr`. Uma troca para `RECAPTCHA` req
 homologar o parâmetro de envio. Até lá a consulta volta `retry` antes de criar uma tarefa no solver.
 
 Com `proxy_isp: true` e o `ponto_egresso` do portal, `Egresso` usa
-`rpa.proxy_isp` na configuração do desafio, na busca e na ficha. O solver usa a mesma saída.
+`rpa.proxy_isp` na configuração do desafio, na busca e na ficha. O solver não recebe a saída: a
+origem aceita ticket nascido em outro IP, e o 2º grau do TJBA falhou nas duas vezes em que o ISP foi ao solver.
 Sem ISP disponível a consulta retorna `retry`. As duas opções ficam desligadas por padrão.
 
 `max_paginas` habilita a leitura das páginas do contrato 2.x. O TJBA pede 2.000 linhas por
 página, como o TJDFT, e lê até 10 por pesquisa se a origem servir menos que isso. O servidor recebe `page` base zero. As páginas do mesmo filtro usam
 o ticket da primeira. Se uma página posterior falhar ou a origem declarar corte, o resultado
 entrega o que leu e avisa que a relação é parcial. O custo acompanha o número de soluções obtidas.
-A reutilização do ticket foi exercitada em HTTP simulado. Ver o [contrato TJBA](../../provedores/tjba/sistemas.md).
+A origem confirmou a reutilização do ticket no mesmo filtro em 15/12/2026. A opção
+`particionar_por_autuacao` habilita a divisão por datas quando a relação fica incompleta.
+O TJBA usa um ticket por faixa, agrupa os captchas de cada nível e pesquisa primeiro as
+faixas mais recentes. Os detalhes de orçamento, pendências e smoke ficam no
+[contrato TJBA](../../provedores/tjba/sistemas.md#partição-por-data-de-autuação-na-api-2x).
 
 ## 4. Limites
 
@@ -371,7 +376,7 @@ fica **ausente** — nunca um chute.
 | 1 | 2º grau do TJDFT | achar acervo de origem `0000` na própria API, ou o host separado |
 | 2 | Ficha do processo | descobrir o endpoint de detalhe (abre em aba nova, fora do XHR) |
 | 3 | TRF3 | passar pelo Akamai (Chrome honesto já passa) + varredura por janela de data contra o teto de 30 |
-| 4 | TJBA 2.x | Consulta real por documento e CNJ, ficha, filtros de data, tamanho efetivo e reutilização do ticket na página 2 pendentes. [Contrato](../../provedores/tjba/sistemas.md) |
+| 4 | TJBA 2.x | Confirmar filtros de autuação com ticket próprio, busca por CNJ e ficha na origem real. [Contrato](../../provedores/tjba/sistemas.md) |
 
 ## 7. Testes
 

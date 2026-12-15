@@ -1,5 +1,6 @@
 @extends('ficha.layout', ['area' => 'relatorios'])
 @php
+    use App\Support\Ficha\DocumentosFicha;
     use App\Support\Ficha\MarcaFicha;
     // Meus relatórios (desenho de 10/12/2026; era "Meus pedidos" até 13/12/2026): o Pix pendente em faixa limão, os grupos em abas com contagem, uma
     // linha por pedido (ícone, matrícula e cidade, e a situação à direita) e o pedido aberto ao lado.
@@ -13,6 +14,8 @@
 
     <header class="a-cab a-cab--linha">
         <h1>Meus relatórios</h1>
+        {{-- Mesmo botão e mesmo lugar de Pessoas. Abre na gaveta; o <strong> é o título dela (js/ficha-painel.js). --}}
+        @if ($jaTenho = DocumentosFicha::urlJaTenho())<a class="a-btn a-btn--leve" href="{{ $jaTenho }}" data-relatorio>@include('ficha.partials.icone', ['nome' => 'lupa-lista'])<strong>Já tenho a matrícula</strong></a>@endif
         @if ($cartoes === [])
             <p class="a-cab__nota">@include('ficha.partials.icone', ['nome' => 'info'])Pediu com outro e-mail? Entre com ele, ou abra o link da mensagem do pedido.</p>
         @endif

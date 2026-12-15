@@ -1,9 +1,12 @@
 {{-- A matrícula explicada (15/12/2026): o que está em vigor primeiro, depois os donos, o que olhar e o que já foi cancelado.
      Cada item leva o ato, para conferir no PDF. `$l` vem de AreaFicha::leitura(). --}}
 @if ($l['estado'] === 'lendo')
-    <section class="a-achados" data-lendo role="status">
-        <p class="a-resumo">Estamos lendo a matrícula para explicar.</p>
-        <p class="a-fina">O PDF já está pronto para baixar. A explicação costuma chegar em 1 ou 2 minutos, nesta tela.</p>
+    <section class="a-achados a-lendo" data-lendo role="status">
+        <x-arquivo-andamento modo="ler" :tamanho="84" />
+        <div>
+            <p class="a-resumo">Estamos lendo a matrícula para explicar.</p>
+            <p class="a-fina">O PDF já está pronto para baixar. A explicação costuma chegar em 1 ou 2 minutos, nesta tela.</p>
+        </div>
     </section>
 @elseif ($l['estado'] !== 'concluida')
     <section class="a-achados">

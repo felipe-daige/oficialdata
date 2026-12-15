@@ -1,0 +1,30 @@
+/* Arquivo em andamento: a folha que enche (enviar) ou é lida (ler). Peça única para OficialData e Ficha; o contrato está
+   em resources/views/components/arquivo-andamento.blade.php. Só anima transform e opacity. */
+.arquivo-andamento { display: block; flex: none; width: calc(var(--aa-tamanho, 48px) * .89); height: var(--aa-tamanho, 48px); }
+.arquivo-andamento svg { display: block; overflow: visible; }
+.arquivo-andamento > svg { width: 100%; height: 100%; }
+.arquivo-andamento .aa-enviar { overflow: hidden; }
+.arquivo-andamento .aa-enviar, .arquivo-andamento .aa-ler { transition: opacity .25s ease; }
+.arquivo-andamento[data-modo="ler"] .aa-enviar, .arquivo-andamento[data-modo="enviar"] .aa-ler { opacity: 0; }
+
+.arquivo-andamento .aa-cheio { fill: var(--aa-cor, currentColor); fill-opacity: .3; transform: translateY(calc((1 - var(--aa-progresso, 0)) * 36px)); transition: transform .3s ease-out; }
+.arquivo-andamento .aa-seta { animation: aa-seta 1.2s ease-in-out infinite; }
+@keyframes aa-seta { 50% { transform: translateY(-4px); } }
+
+/* A faixa desce em 2,4 s; cada linha acende quando ela passa. */
+.arquivo-andamento .aa-linha { opacity: .25; animation: aa-linha 2.4s linear infinite; }
+.arquivo-andamento .aa-linha:nth-child(1) { animation-delay: .25s; }
+.arquivo-andamento .aa-linha:nth-child(2) { animation-delay: .6s; }
+.arquivo-andamento .aa-linha:nth-child(3) { animation-delay: .95s; }
+.arquivo-andamento .aa-linha:nth-child(4) { animation-delay: 1.3s; }
+.arquivo-andamento .aa-faixa { stroke: var(--aa-cor, currentColor); stroke-width: 4; animation: aa-faixa 2.4s linear infinite; }
+@keyframes aa-linha { 0% { opacity: .25; } 8%, 35% { opacity: 1; } 60%, 100% { opacity: .25; } }
+@keyframes aa-faixa { 0% { transform: translateY(0); opacity: 0; } 6% { opacity: 1; } 62% { opacity: 1; } 70%, 100% { transform: translateY(38px); opacity: 0; } }
+.arquivo-andamento[data-modo="enviar"] .aa-ler *, .arquivo-andamento[data-modo="ler"] .aa-enviar * { animation-play-state: paused; }
+
+/* Quem pede menos movimento vê a folha parada: a seta no envio, as linhas acesas na leitura. */
+@media (prefers-reduced-motion: reduce) {
+    .arquivo-andamento * { animation: none !important; }
+    .arquivo-andamento .aa-linha { opacity: 1; }
+    .arquivo-andamento .aa-faixa { opacity: 0; }
+}

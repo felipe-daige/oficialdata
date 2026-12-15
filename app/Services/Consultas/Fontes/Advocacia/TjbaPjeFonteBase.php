@@ -194,7 +194,7 @@ abstract class TjbaPjeFonteBase extends PjeConsultaPublicaProcessosFonteBase imp
      * - `limitada` → a origem cortou a contagem em 50, o total é PISO e o aviso diz "ao menos";
      * - `motivo: nao_pesquisado` → a fatia NUNCA foi buscada (orçamento de captchas ou tempo
      *   esgotado). Não é falha da origem, e dizer "não respondeu" seria culpar o tribunal;
-     * - `motivo: falhou` → foi buscada e a origem não respondeu em três tentativas.
+     * - `motivo: falhou` → a tentativa da faixa falhou.
      *
      * E quando nenhuma fatia trouxe contagem, sobra o total que a origem declarou para o período
      * INTEIRO na primeira busca (`relacao_raiz`) — útil só em alvo pequeno: 🔴 medido em 07/11/2026
@@ -261,7 +261,7 @@ abstract class TjbaPjeFonteBase extends PjeConsultaPublicaProcessosFonteBase imp
                 .'; a origem não publica quantos processos há neles.';
         }
         if ($falharam > 0) {
-            $aviso .= ' '.$falharam.' período(s) não responderam na origem.';
+            $aviso .= ' '.$falharam.' período(s) tiveram falha na tentativa de consulta.';
         }
         if ($faltam === 0 && $naoPesquisadas === 0 && $falharam === 0) {
             $aviso .= ' A origem não declarou quanto falta.';
