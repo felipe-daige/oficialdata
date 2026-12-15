@@ -88,3 +88,19 @@ Atualização 22/11/2026 (CPF do dono): falência e execução fiscal 1º també
 ## 2026-11-23 (tarde): emissão pela sessão gov.br, primeira tentativa
 
 Atendente relançado às 15h45 com a busca solta na aba (ação `PAGINA`). Cível 2º grau, CNPJ da casa: formulário e envio passaram, o PDF não veio em 165 s (`retry`, "O TJTO não entregou o PDF oficial"); o atendente registrou `Teto CDP Runtime.evaluate` na conferência. Nada emitido, nada cobrado. As 9 certidões do TJTO seguem pausadas (`CONSULTAS_FONTES_PAUSADAS`).
+
+## 2026-12-15: emissão pela sessão gov.br (OK do Felipe)
+
+Duas tentativas autorizadas, R$ 0 na origem, pela aba logada do `tjto-atendente` (1º grau; 2º grau com
+sessão caída e relogin automático recusado pelo gov.br no mesmo período).
+
+| Alvo | Resultado |
+|---|---|
+| CNPJ da casa, cível 1º grau | Formulário 2,8 a 4 s; envio e etapa do nome (`cj_online_off`, razão social) ~3,5 s cada; **requerimento manual**, sem protocolo nem certidão |
+| CPF do dono, cível 1º grau | Emitida `a127c7ba`: **NEGATIVA**, documento, grau, modalidade e código conferidos, validade 60 dias, sem solicitante impresso |
+
+- A sessão do 1º grau caiu às 19:59:20 UTC, 14 s depois do envio. O pedido do PDF pelo atendente voltou
+  "login humano necessário".
+- O mesmo link do PDF, por HTTP direto e sem cookie: 200, `application/pdf`, 25.610 bytes, 1,8 s.
+  O verificador `acao=cj` sem sessão: 302 para o login.
+- PDF privado em `assets-privados/smokes/tjto-20261215/`.

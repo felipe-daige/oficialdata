@@ -68,16 +68,19 @@ it('ausência exige sinal explícito UUID e PDF e não fabrica um bem', function
     }
 });
 
-it('falhas próprias encerram sem cobrança pendência ou revenda', function (string $codigo) {
+it('falhas próprias encerram sem cobrança pendência ou revenda', function (string $codigo, string $status) {
     config(['sigef.detalhes.habilitado' => true]);
     $rpa = Mockery::mock(RpaClient::class);
     $rpa->shouldReceive('sigefDetalhesParcela')->once()->andReturn(['estado' => 'FALHA', 'codigo' => $codigo]);
     $r = (new RpaSigefDetalhesProvider($rpa))->consultar('incra/sigef/detalhes-parcela', ['codigo_parcela' => sigefFichaComprovada()['codigo_parcela_consultado']]);
     $resultado = new ResultadoFonte(chave: 'sigef_detalhes_parcela', dados: [], status: $r->status, billable: $r->billable, codigo: $r->httpCode);
-    expect($r->status)->toBe('fatal')->and($r->billable)->toBeFalse()->and($r->price)->toBe(0.0)
+    expect($r->status)->toBe($status)->and($r->billable)->toBeFalse()->and($r->price)->toBe(0.0)
         ->and($r->origemRespondeu)->toBeFalse()->and($resultado->ehFalhaEstornavel())->toBeTrue()
         ->and($resultado->ehPenduravel())->toBeFalse();
-})->with(['F5_REJEITOU', 'TIMEOUT', 'CAPTCHA_NAO_RESOLVIDO', 'CANCELADO', 'UUID_DIVERGENTE', 'FICHA_INCOMPLETA']);
+})->with([
+    ['F5_REJEITOU', 'fatal'], ['TIMEOUT', 'retry'], ['CAPTCHA_NAO_RESOLVIDO', 'retry'], ['SESSAO_EXPIRADA', 'retry'],
+    ['CANCELADO', 'fatal'], ['UUID_DIVERGENTE', 'fatal'], ['FICHA_INCOMPLETA', 'fatal'],
+]);
 
 it('gate independente e UUID inválido não alcançam o navegador', function () {
     config(['sigef.habilitado' => true, 'sigef.provider' => 'rpa_sigef_parcelas', 'sigef.detalhes.habilitado' => false]);

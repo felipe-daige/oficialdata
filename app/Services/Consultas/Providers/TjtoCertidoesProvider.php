@@ -92,7 +92,9 @@ class TjtoCertidoesProvider implements ConsultaProvider
         if ($caminho === null) {
             return $this->falha('retry', 'O TJTO não entregou um documento reconhecido; página vazia ou de login não é certidão.');
         }
-        $pdf = $this->chamar($base.$caminho, $jar);
+        // O link do PDF leva `hash` e abre sem sessão (medido em 15/12/2026, 200 em 1,8 s). Pela aba
+        // logada, a sessão que caísse entre o envio e o PDF perdia uma certidão já emitida.
+        $pdf = $this->viaSessao() ? $this->direto($base.$caminho, $jar) : $this->chamar($base.$caminho, $jar);
         if (! $pdf?->successful() || ! str_starts_with($pdf->body(), '%PDF-') || strlen($pdf->body()) > 10 * 1024 * 1024) {
             return $this->falha('retry', 'O TJTO não entregou o PDF oficial.');
         }
@@ -102,16 +104,20 @@ class TjtoCertidoesProvider implements ConsultaProvider
             || $doc->codigo !== $query['idCertidao'] || $doc->veredito === null) {
             return $this->falha('fatal', 'O PDF do TJTO não confirmou alvo, modalidade, grau, identificador e veredito; o valor será devolvido.', true, 'DOCUMENTO_DIVERGENTE');
         }
-        $verificacao = $this->html($this->chamar($base.'externo_controlador.php?acao=cj&acao_origem=&acao_retorno=cj', $jar,
-            ['hdnInfraTipoPagina' => '1', 'txtCertidao' => $doc->codigo, 'sbmNovo' => 'Consultar']));
+        $paginaVerificador = $this->chamar($base.'externo_controlador.php?acao=cj&acao_origem=&acao_retorno=cj', $jar,
+            ['hdnInfraTipoPagina' => '1', 'txtCertidao' => $doc->codigo, 'sbmNovo' => 'Consultar']);
+        // O verificador exige a sessão gov.br. Sessão caída depois da emissão não é dúvida sobre o
+        // documento, que já foi conferido acima: `retry` emitiria outra certidão no mesmo alvo.
+        $semVerificador = $this->viaSessao() && ($paginaVerificador === null || $paginaVerificador->login);
+        $verificacao = $this->html($paginaVerificador);
         $confirmado = $verificacao === null ? null : $this->pdfNaPagina($verificacao);
-        if ($confirmado === null || ! str_contains($verificacao, 'Consulta de certidão realizada com sucesso.')
-            || ! str_contains($confirmado, 'idCertidao='.$doc->codigo)) {
+        if (! $semVerificador && ($confirmado === null || ! str_contains($verificacao, 'Consulta de certidão realizada com sucesso.')
+            || ! str_contains($confirmado, 'idCertidao='.$doc->codigo))) {
             return $this->falha('retry', 'O verificador oficial do TJTO não confirmou o documento emitido.');
         }
 
         return new RespostaProvider('sucesso', 200, ['code' => 200, 'data' => [$doc->paraArray() + [
-            'documento_consultado' => $entrada->documento, 'verificada' => true,
+            'documento_consultado' => $entrada->documento, 'verificada' => ! $semVerificador,
             'verificador' => $base.'externo_controlador.php?acao=cj',
             'comprovante_bytes_base64' => base64_encode($pdf->body()),
         ]]], billable: false, price: 0.0, origemRespondeu: true);
@@ -136,6 +142,22 @@ class TjtoCertidoesProvider implements ConsultaProvider
                 ->connectTimeout(10)->timeout(60);
 
             return PaginaTjto::daResposta($campos === null ? $http->get($url) : $http->asForm()->post($url, $campos));
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /** Só o PDF do emissor deste grau, por HTTP direto: o caminho já passou por {@see pdfNaPagina()}. */
+    private function direto(string $url, CookieJar $jar): ?PaginaTjto
+    {
+        if (! str_starts_with($url, $this->base)) {
+            return null;
+        }
+
+        try {
+            return PaginaTjto::daResposta(Http::withOptions(['cookies' => $jar, 'allow_redirects' => false])
+                ->withUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/153.0.0.0 Safari/537.36')
+                ->connectTimeout(10)->timeout(60)->get($url));
         } catch (\Throwable) {
             return null;
         }

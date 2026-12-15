@@ -78,7 +78,7 @@ it('atendente indisponível encerra a tentativa sem repetição e sem cobrança'
         ->and($r->mensagem)->toContain('atendente do navegador');
 });
 
-it('falha própria termina na consulta atual sem pendência para entrega posterior', function (string $codigo) {
+it('falha própria termina na consulta atual sem pendência para entrega posterior', function (string $codigo, string $status) {
     config(['sigef.habilitado' => true]);
     $client = Mockery::mock(RpaClient::class);
     $client->shouldReceive('sigefParcelasConsultar')->once()->andReturn([
@@ -91,5 +91,18 @@ it('falha própria termina na consulta atual sem pendência para entrega posteri
     );
     expect($resultado->ehPenduravel())->toBeFalse()
         ->and($resultado->ehFalhaEstornavel())->toBeTrue()
-        ->and($r->status)->toBe('fatal')->and($r->price)->toBe(0.0);
-})->with(['CAPTCHA_NAO_RESOLVIDO', 'TIMEOUT', 'F5_REJEITOU', 'ATENDENTE_INDISPONIVEL']);
+        ->and($r->status)->toBe($status)->and($r->price)->toBe(0.0);
+})->with([
+    // 15/12/2026: sessão vencida e captcha são aleatórios (16 de 39 consultas terminaram bem). Viram
+    // `retry` para o auto-retry do job, mas o SIGEF fica fora da pendência, que gastaria captcha por dias.
+    ['CAPTCHA_NAO_RESOLVIDO', 'retry'], ['TIMEOUT', 'retry'], ['SESSAO_EXPIRADA', 'retry'],
+    ['CLASSIFICADOR_SEM_SOLUCAO', 'retry'], ['DESAFIO_NAO_SUPORTADO', 'retry'],
+    ['F5_REJEITOU', 'fatal'], ['ATENDENTE_INDISPONIVEL', 'fatal'], ['CLASSIFICADOR_RECUSOU', 'fatal'],
+]);
+
+it('SIGEF repete no job pelo teto global de duas vezes e fica fora da pendência', function () {
+    // Três tentativas entregam cerca de 78% a 16 de 39; a nova já encontra a sessão relogada.
+    expect(config('consultas.retry.auto.por_fonte'))->not->toHaveKeys(['sigef_parcelas', 'sigef_detalhes_parcela'])
+        ->and(config('consultas.retry.auto.max_tentativas'))->toBe(2)
+        ->and(config('consultas.saude.sem_pendencia'))->toContain('sigef_parcelas', 'sigef_detalhes_parcela');
+});

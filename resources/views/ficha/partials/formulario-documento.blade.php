@@ -170,10 +170,13 @@
             @elseif ($consultaPessoa ?? false)
                 <section class="a-bloco">
                     <h2>Quem você quer consultar</h2>
+                    @if ($daPessoa ?? null)@include('ficha.partials.pessoa-escolhida', ['campo' => 'pessoa'])@endif
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
-                        <label class="a-campo">Data de nascimento, se for pessoa física<input type="date" name="pessoa[nascimento]" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
+                        @unless ($daPessoa ?? null)
+                            <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
+                            <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
+                        @endunless
+                        <label class="a-campo">Data de nascimento, se for pessoa física<input type="date" name="pessoa[nascimento]" value="{{ $daPessoa['nascimento'] ?? '' }}" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
                         {{-- Processos é a busca nacional: sem estado. --}}
                         @if ($doc['slug'] !== \App\Services\Api\DocumentosPessoaApi::NACIONAL)
                             <label class="a-campo">Estado<select name="uf" required><option value="">Escolha</option>@foreach (DocumentosFicha::ufsPessoa($doc['slug']) as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>

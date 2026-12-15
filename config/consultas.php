@@ -777,9 +777,10 @@ return [
         // Contrato medido: docs/provedores/tjto/certidoes.md; nunca herda gate processual.
         'tjto_certidoes' => [
             // 23/11/2026: o emissor (`acao=cj_online`) passou a exigir login gov.br. Ligado, cada
-            // página vem pela aba logada do `tjto-atendente.mjs` (ação PAGINA). Nasce DESLIGADO: ainda
-            // sem emissão provada, e o pedido sai no nome do titular da sessão gov.br.
-            'via_sessao' => (bool) env('TJTO_CERTIDOES_VIA_SESSAO', false),
+            // página vem pela aba logada do `tjto-atendente.mjs` (ação PAGINA); o PDF, por HTTP direto.
+            // Ligado por padrão desde 15/12/2026: cível PF de 1º grau emitida e conferida por este
+            // caminho, e o PDF não imprime o titular da sessão. A venda segue fechada à parte.
+            'via_sessao' => (bool) env('TJTO_CERTIDOES_VIA_SESSAO', true),
             'capacidades' => [
                 1 => [
                     'civel' => [
@@ -5494,6 +5495,10 @@ return [
         // para todas as fontes, de propósito: teto por fonte seriam ~68 números para manter, cada
         // um uma chance de divergir em silêncio. Editável global, não por fonte.
         'backoff_minutos' => [5, 30, 60, 120, 240, 480, 960, 1920],
+        // Falha `retry` destas fontes não vira pendência: cada reteste custa captcha e a taxa por
+        // tentativa é baixa (SIGEF: 16 de 39 em 15/12/2026). Elas repetem só no job (teto global de
+        // `retry.auto.max_tentativas`) e o valor volta na hora. Pior caso: 3 tentativas, cerca de R$ 0,54.
+        'sem_pendencia' => ['sigef_parcelas', 'sigef_detalhes_parcela'],
 
         // Códigos PERMANENTES: não se curam por sonda (slug removido do catálogo / serviço não
         // habilitado na conta). Abrem o breaker mas nunca entram na escada — viram falha conclusiva

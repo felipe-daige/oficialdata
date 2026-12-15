@@ -172,7 +172,16 @@ export async function consultarNoChrome(pedido, {registrar, confirmarAtivo=async
         const referencia=await capturarReferencia(geo.ref,captura);
         if(referencia)task.imgInstructions=referencia;
         await verificar();if(prazo-Date.now()<15000)throw Error('TIMEOUT');
-        const solucao=await classificar(task,{chave,prazo,registrar,fetchApi:async(...args)=>{await verificar();return fetch(...args);}});
+        let solucao;
+        try{solucao=await classificar(task,{chave,prazo,registrar,fetchApi:async(...args)=>{await verificar();return fetch(...args);}});}
+        catch(e){
+          // 15/12/2026: "sem solução" na 1ª rodada encerrava a consulta com 3 rodadas sobrando. Outro
+          // desafio cabe no mesmo teto de `maxTarefas`; na última rodada o erro sobe como antes.
+          if(e.message!=='CLASSIFICADOR_SEM_SOLUCAO'||rodada>=maxTarefas-1)throw e;
+          await registrar({evento:'pedindo-outro-desafio',codigo:e.message});
+          await ev('hcaptcha.reset(window.recaptchaWidgetId)');await dormir(1000);await abrirCheckbox();
+          continue;
+        }
         await registrar({evento:'cliques-classificados',tipo:type,...solucao});
         for(const index of solucao.click??[]){const tile=geo.tiles[index-1];await clicarLocal(tile.x+tile.width/2,tile.y+tile.height/2);await dormir(150);}
         for(const c of solucao.coordinates??[]){

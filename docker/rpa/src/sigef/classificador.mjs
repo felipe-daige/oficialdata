@@ -55,7 +55,8 @@ export const classificar = async (task, {
     if (r.errorId || r.status === 'ready') {
       await registrar({ evento: 'resultado', taskId: criada.taskId, status: r.status ?? null,
         errorCode: r.errorCode ?? null, custo_usd: r.cost ?? null });
-      if (r.errorId) throw new Error('CLASSIFICADOR_RECUSOU');
+      // Sem solução não é recusa da conta: quem chama pede outro desafio dentro das rodadas que restam.
+      if (r.errorId) throw new Error(r.errorCode === 'ERROR_CAPTCHA_UNSOLVABLE' ? 'CLASSIFICADOR_SEM_SOLUCAO' : 'CLASSIFICADOR_RECUSOU');
       return validarSolucao(task, r.solution);
     }
   }

@@ -269,7 +269,7 @@ class AreaFichaController extends Controller
     }
 
     /** Certidões avulsas: os documentos à venda, cada um levando ao pedido que já conhece a conta. */
-    public function documentos(): Response
+    public function documentos(Request $request): Response
     {
         $this->exigir();
         $user = Auth::user();
@@ -278,6 +278,8 @@ class AreaFichaController extends Controller
         }
 
         return $this->tela('ficha.area.documentos', ['titulo' => 'Certidões e pesquisas | '.MarcaFicha::NOME,
+            // Veio da página da pessoa: as consultas dela levam a pessoa ao formulário.
+            'daPessoa' => FichaDaPessoa::escolhida($user, $request->query('pessoa')),
             'documentos' => array_values(array_filter(\App\Support\Ficha\DocumentosFicha::todos(), fn (array $d) => \App\Support\Ficha\DocumentosFicha::vende($d)))]);
     }
 

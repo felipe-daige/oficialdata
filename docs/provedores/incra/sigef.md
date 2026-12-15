@@ -199,6 +199,8 @@ homologada por esta tarefa. Nenhuma chamada externa.
 
 ## Log
 
+- 2026-12-15: sessão vencida e captcha recusado ou sem solução viram `retry` (as 2 repetições do job; a próxima já acha a sessão relogada) e o SIGEF fica fora da pendência (`consultas.saude.sem_pendencia`), porque cada reteste custa captcha. Pior caso cerca de R$ 0,54, abaixo do menor preço com desconto.
+- 2026-12-15: "sem solução" do classificador pede outro desafio dentro do teto de rodadas, em vez de encerrar a consulta na 1ª. Relogin sob demanda conferido em produção. [Ledger](sigef-smokes.md).
 - 2026-10-15 — Lotes 925/926 (12/10) e 943 (14/10, user 628) falharam com `SESSAO_EXPIRADA` no ledger do atendente: o login SIGEF usa o SSO gov.br do Chrome confiável `tjsp-eproc-processos`, e o keep-alive `govbr-manter` ficou parado de 09/10 ~12h UTC até 15/10 04:09 UTC (sem medições no `medicoes.jsonl`). SIGEF não está entre os alvos do keep-alive; depende da sessão gov.br mantida pelas juntas. R$ 2,99 estornado no 943. Após o relogin, sonda gratuita só do passo SSO (home → Entrar → volta com `/consultar/parcelas`) passou em 11 s, sem formulário nem captcha. O provider grava só a mensagem genérica; o código do robô fica apenas no `smokes.jsonl`.
 
 - 2026-10-07 — Tempo de parcelas/ficha parametrizado pelo provider próprio e condições medidas; aviso antes da chamada, fallback legado preservado, revisão isolada do aviso nos dois temas e memória atualizada, preservando o layout em edição por outro agente.

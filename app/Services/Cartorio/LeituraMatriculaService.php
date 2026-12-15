@@ -93,7 +93,9 @@ class LeituraMatriculaService
 
         $sha = hash('sha256', (string) Storage::disk('local')->get($arquivoPath));
 
-        return MatriculaLeitura::where('account_id', $accountId)->where('arquivo_sha256', $sha)->first();
+        // Apagada no prazo: o mesmo PDF enviado de novo é lido outra vez ({@see self::pedir}).
+        return MatriculaLeitura::where('account_id', $accountId)->where('arquivo_sha256', $sha)
+            ->where('status', '!=', MatriculaLeitura::STATUS_APAGADA)->first();
     }
 
     /**
@@ -131,7 +133,7 @@ class LeituraMatriculaService
         $sha = hash('sha256', (string) Storage::disk('local')->get($arquivoPath));
 
         $existente = MatriculaLeitura::where('account_id', $accountId)->where('arquivo_sha256', $sha)->first();
-        if ($existente !== null && ! $existente->semLeitura()) {
+        if ($existente !== null && ! $existente->semLeitura() && ! $existente->apagada()) {
             return $existente;
         }
 
@@ -164,7 +166,7 @@ class LeituraMatriculaService
                     'origem' => $origem,
                 ];
 
-                // Tentativa anterior ilegível/falhou (já estornada): a mesma linha recomeça.
+                // Tentativa anterior ilegível/falhou (já estornada) ou apagada no prazo: a mesma linha recomeça.
                 $leitura = $existente !== null
                     ? tap(MatriculaLeitura::whereKey($existente->id)->lockForUpdate()->first())->update($dados)
                     : MatriculaLeitura::create($dados);

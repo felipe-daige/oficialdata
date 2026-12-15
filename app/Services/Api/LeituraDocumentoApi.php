@@ -70,9 +70,13 @@ class LeituraDocumentoApi
         $pronto = $estado['estado'] === 'concluida';
 
         return ['protocolo' => (string) $leitura->id, 'status' => match ($estado['estado']) {
-            'concluida' => 'pronto', 'lendo' => 'processando', default => 'falhou'
+            'concluida' => 'pronto', 'lendo' => 'processando', 'expirado' => 'expirado', default => 'falhou'
         },
-            'motivo' => $estado['estado'] === 'indisponivel' ? 'Não conseguimos ler este PDF com segurança. O valor volta inteiro.' : null,
+            'motivo' => match ($estado['estado']) {
+                'indisponivel' => 'Não conseguimos ler este PDF com segurança. O valor volta inteiro.',
+                'expirado' => 'Apagamos o PDF e a leitura '.\App\Support\Onr\PrazoArquivosEnviados::MESES_LEITURA.' meses depois do envio. Envie o PDF de novo para ler outra vez.',
+                default => null,
+            },
             'devolvido' => $estado['estado'] === 'indisponivel' ? $preco : 0.0, 'devolvido_cartorio' => null, 'preco' => $preco, 'em_conferencia' => false,
             'prazo' => null, 'documento_url' => $pronto ? '/v1/documentos/leitura-matricula/'.$leitura->id.'/arquivo' : null,
             'leitura' => $estado];
@@ -83,6 +87,7 @@ class LeituraDocumentoApi
     {
         return match (true) {
             $leitura->concluida() => ['estado' => 'concluida'] + $this->projetar($leitura),
+            $leitura->apagada() => ['estado' => 'expirado'],
             // Ilegível ou falha: não se pede de novo a cada consulta. O motivo é técnico e não sai.
             $leitura->semLeitura() => ['estado' => 'indisponivel'],
             default => ['estado' => 'lendo'],

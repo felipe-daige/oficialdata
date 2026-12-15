@@ -113,8 +113,8 @@
                 @endif
             </section>
             @endif
-            <a class="a-btn" href="{{ MarcaFicha::url('/app/certidoes?aba=consulta') }}">@include('ficha.partials.icone', ['nome' => 'documento'])Tirar uma certidão</a>
-            <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir') }}">@include('ficha.partials.icone', ['nome' => 'mais'])Usar numa ficha</a>
+            <a class="a-btn" href="{{ MarcaFicha::url('/app/certidoes?aba=consulta&pessoa='.$p['id']) }}">@include('ficha.partials.icone', ['nome' => 'documento'])Tirar uma certidão</a>
+            <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir?pessoa='.$p['id']) }}">@include('ficha.partials.icone', ['nome' => 'mais'])Usar numa ficha</a>
             <p class="a-fina pp-guarda">@include('ficha.partials.icone', ['nome' => 'cadeado'])<span><strong>Só você vê.</strong> {{ $p['guarda'] }}</span></p>
             <details class="pp-apagar">
                 <summary>Apagar esta pessoa</summary>
