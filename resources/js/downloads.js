@@ -1,13 +1,23 @@
 // Downloads nativos preservam sessão, streaming e o gerenciador de arquivos do navegador.
 if (!window.Downloads) {
     let ativo = null;
-    function begin(button) {
+    // A folha animada do layout (x-arquivo-andamento, 15/12/2026): `baixar` no download; quem envia arquivos pede
+    // `enviar` com o próprio texto (Meus Arquivos). Sem o modelo na página, a roda de antes.
+    function begin(button, { modo = 'baixar', titulo = 'Preparando download…', texto = 'Aguarde enquanto o arquivo é gerado.' } = {}) {
         if (ativo) return null;
         const anterior = document.activeElement;
         const modal = document.createElement('dialog');
         modal.className = 'download-progress';
         modal.setAttribute('aria-labelledby', 'download-progress-title');
-        modal.innerHTML = '<div class="download-progress-content"><span class="download-progress-spinner" aria-hidden="true"></span><div role="status"><strong id="download-progress-title">Preparando download…</strong><p>Aguarde enquanto o arquivo é gerado.</p></div></div>';
+        modal.innerHTML = '<div class="download-progress-content"><span class="download-progress-spinner" aria-hidden="true"></span><div role="status"><strong id="download-progress-title"></strong><p></p></div></div>';
+        modal.querySelector('#download-progress-title').textContent = titulo;
+        modal.querySelector('p').textContent = texto;
+        const modelo = document.querySelector('template[data-arquivo-andamento-modelo]');
+        const folha = modelo?.content.firstElementChild?.cloneNode(true);
+        if (folha) {
+            folha.dataset.modo = modo;
+            modal.querySelector('.download-progress-spinner').replaceWith(folha);
+        }
         document.body.appendChild(modal);
         modal.addEventListener('cancel', event => event.preventDefault());
         const disabled = button?.disabled;

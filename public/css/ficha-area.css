@@ -1096,40 +1096,9 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .a-sua-marca__form input[type=file]::file-selector-button{margin-right:12px;padding:8px 14px;border:1px solid var(--pauta);border-radius:8px;background:var(--faixa);color:var(--titulo);font:inherit;font-weight:700;cursor:pointer}
 @media (max-width:600px){.a-sua-marca__previa{flex-direction:column;align-items:flex-start}.a-sua-marca__dir{justify-items:start;text-align:left}}
 
-/* Campo de PDF (15/12/2026): a área inteira é o botão. O input cobre tudo, transparente: clique, teclado e soltar o
-   arquivo são os do navegador. */
-.a-pdf { display: grid; gap: 6px; margin-top: 16px; }
-.a-bloco .a-pdf__rotulo { color: var(--tinta); font-size: 15px; font-weight: 600; }
-.a-pdf__area { position: relative; display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 16px 18px; border: 2px dashed var(--suave); border-radius: 14px; background: var(--folha); transition: border-color .15s ease, background-color .15s ease; }
-.a-pdf__area input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.a-pdf__area:hover, .a-pdf[data-arrastando] .a-pdf__area { border-color: var(--verde); background: var(--faixa); }
-.a-pdf__area:has(input:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
-.a-pdf__icone { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 12px; background: var(--faixa); color: var(--titulo); }
-.a-pdf__area:hover .a-pdf__icone, .a-pdf[data-arrastando] .a-pdf__icone { background: var(--folha); }
-.a-pdf__icone > span { display: none; }
-.a-pdf__icone .fi-icone { display: block; width: 24px; height: 24px; }
-.a-pdf:is([data-estado="vazio"], [data-estado="erro"]) [data-quando="vazio"], .a-pdf[data-estado="enviando"] [data-quando="enviando"], .a-pdf[data-estado="pronto"] [data-quando="pronto"] { display: block; }
-.a-pdf__texto { display: grid; flex: 1; gap: 2px; min-width: 0; }
-.a-pdf__texto strong { color: var(--titulo); font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
-.a-pdf__texto > span { color: var(--suave); font-size: 15px; }
-.a-pdf__texto > span::first-letter { text-transform: uppercase; }
-.a-pdf__trocar { display: none; flex: none; color: var(--titulo); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
-.a-pdf:is([data-estado="enviando"], [data-estado="pronto"]) .a-pdf__area { border-style: solid; }
-.a-pdf[data-estado="pronto"] .a-pdf__area { border-color: var(--verde); }
-.a-pdf[data-estado="pronto"] .a-pdf__icone { background: var(--verde-f); color: var(--verde); }
-.a-pdf[data-estado="pronto"] .a-pdf__trocar { display: block; }
-.a-pdf[data-estado="erro"] .a-pdf__area { border-color: var(--vermelho); }
-.a-bloco .a-pdf__aviso { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.a-bloco .a-pdf[data-estado="erro"] .a-pdf__aviso { position: static; width: auto; height: auto; clip-path: none; white-space: normal; color: var(--vermelho); font-size: 15px; font-weight: 600; }
-/* Enquanto sobe, uma barra no pé da área mostra o quanto; conferindo, fica cheia. A folha é do arquivo-andamento.css. */
 .a .arquivo-andamento { --aa-cor: var(--verde); color: var(--titulo); }
-.a-pdf__area::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; border-radius: 0 0 12px 12px; background: var(--verde); transform: scaleX(var(--aa-progresso, 0)); transform-origin: left; opacity: 0; transition: transform .3s ease-out, opacity .2s ease; }
-.a-pdf[data-estado="enviando"] .a-pdf__area { overflow: hidden; }
-.a-pdf[data-estado="enviando"] .a-pdf__area::after { opacity: 1; }
 .a-lendo { display: flex; align-items: center; gap: 24px; }
 .a-lendo > :last-child { flex: 1; min-width: 0; }
-@media (hover: none) { .a-pdf__soltar { display: none; } }
-
 /* A pessoa que veio da página dela (15/12/2026): nome, documento escondido e "Outra pessoa". */
 .a-escolhida { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; padding: 12px 14px; border: 1px solid var(--pauta); border-radius: 12px; background: var(--faixa); }
 .a-escolhida__quem { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }

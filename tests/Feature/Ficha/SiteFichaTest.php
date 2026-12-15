@@ -798,3 +798,13 @@ it('o menu segue a mesma ordem das seções do início', function () {
     preg_match_all('/<section[^>]*id="(fichas|documentos|como|planos)"/', $html, $secoes);
     expect($menu[1])->toBe($secoes[1]);
 });
+
+it('o início conta as novidades: outros donos e cônjuge, "Já tenho a matrícula" e a marca no PDF, que já existe', function () {
+    $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
+    preg_match('#<section[^>]*aria-labelledby="titulo-diferenca".*?</section>#s', $html, $secao);
+    expect($secao[0] ?? '')->toContain('Outros donos e cônjuge, conferidos')->toContain('Vendedor e cônjuge')
+        ->toContain('href="'.FICHA_HOST.'/documentos/leitura-matricula"')->toContain('Já tem o PDF da matrícula?')
+        ->and($html)->toContain('Sua marca no PDF, no plano')
+        ->not->toMatch('#Sua marca no PDF\s*<span class="fi-selo[^"]*">Em breve#')
+        ->not->toContain('—');
+});

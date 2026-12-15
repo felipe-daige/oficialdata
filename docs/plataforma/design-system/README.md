@@ -922,8 +922,19 @@ Telas no padrão: `/app/dashboard`, `/app/notas/dashboard`, `/app/bi/dashboard`.
 
 ### Arquivo enviando ou sendo lido: `<x-arquivo-andamento>` (2026-12-15)
 
-Uma folha animada só para todo envio e processamento de arquivo (Felipe, 15/12/2026), na OficialData e na Ficha. Por
-enquanto em uso na Ficha: campo de PDF, "Lendo o PDF" e "Estamos lendo a matrícula". Download terá a peça dele.
+Uma folha animada só para todo envio, processamento e download de arquivo (Felipe, 15/12/2026), na OficialData e na
+Ficha. Modos: `enviar` (enche), `ler` (faixa passa) e `baixar` (seta desce até a bandeja).
+
+**Em uso:** campo de arquivo (Ficha; e-Protocolo e anexos da usucapião na OficialData), "Lendo o PDF" e "Estamos lendo
+a matrícula" (Ficha), janela de espera dos downloads (`resources/js/downloads.js`, toda a OficialData) e o envio de
+Meus Arquivos (`Downloads.begin(botao, { modo: 'enviar', titulo, texto })`).
+
+**Campo de arquivo:** `<x-campo-arquivo rotulo url chave codigo nome dica aceita="pdf|pdf,jpg" :obrigatorio>` +
+`public/js/campo-arquivo.js`. Formulário montado no JavaScript: `CampoArquivo.montar(onde, { rotulo, url, chave,
+aceita, limiteMb, obrigatorio, aoMudar(codigo, nome) })`, a partir do `<template data-campo-arquivo-modelo>` do layout
+autenticado; `CampoArquivo.pronto(raiz)` antes de enviar o formulário. Cores da Ficha (`.a`) ou da OficialData
+(`--ui-*`), com o mesmo CSS (`public/css/arquivo-andamento.css`). Mudar `downloads.js`/`downloads.css` pede
+`npm run build`.
 
 ```blade
 <link rel="stylesheet" href="{{ asset('css/arquivo-andamento.css') }}">   {{-- a tela carrega --}}
@@ -1151,6 +1162,7 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 
 ## Log de progresso
 
+- 2026-12-15: campo de arquivo único (`x-campo-arquivo`) na OficialData (e-Protocolo, usucapião) e na Ficha; folha `baixar` na janela de download e `enviar` em Meus Arquivos.
 - 2026-12-15: `<x-arquivo-andamento>`, a folha animada de envio e leitura de arquivo. Conferida em claro e escuro, 1100 e 390 px.
 
 - 2026-12-09 — O alternador global revela o novo tema em 400 ms a partir do centro do botão. Movimento reduzido, navegadores sem View Transitions e sincronização automática aplicam o tema imediatamente.

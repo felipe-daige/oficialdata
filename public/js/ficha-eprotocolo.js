@@ -1,5 +1,5 @@
 /* Ficha do Imóvel: formulário do e-Protocolo. As partes ganham linhas; o tabelionato só aparece na escritura pública.
- * O título em PDF é do ficha-campo-pdf.js. A cascata estado → cidade → cartório é do ficha-monitor.js. Quem valida é sempre o servidor. */
+ * O título em PDF é do campo-arquivo.js. A cascata estado → cidade → cartório é do ficha-monitor.js. Quem valida é sempre o servidor. */
 (function () {
     'use strict';
     var caixa = document.getElementById('ficha-eprotocolo');

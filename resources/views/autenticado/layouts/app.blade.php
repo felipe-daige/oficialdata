@@ -106,6 +106,11 @@
          ficaria mudo — a falha pior, porque o usuário acha que gravou. --}}
     <script src="{{ asset('js/bem-classificacao.js') }}?v={{ filemtime(public_path('js/bem-classificacao.js')) }}"></script>
     <script src="{{ asset('js/bem-associacao.js') }}?v={{ filemtime(public_path('js/bem-associacao.js')) }}"></script>
+    {{-- Arquivo enviando, sendo lido ou baixando (15/12/2026): a folha animada e o campo de arquivo, os mesmos da Ficha.
+         Moram no layout porque o SPA troca só o #app: as telas que montam o formulário no JavaScript (e-Protocolo,
+         certidões do imóvel) e a janela de download (resources/js/downloads.js) usam os modelos do fim do <body>. --}}
+    <link rel="stylesheet" href="{{ asset('css/arquivo-andamento.css') }}?v={{ filemtime(public_path('css/arquivo-andamento.css')) }}">
+    <script src="{{ asset('js/campo-arquivo.js') }}?v={{ filemtime(public_path('js/campo-arquivo.js')) }}" defer></script>
     {{-- Leaflet saiu daqui em 2026-10-27: CSS + JS (~160 KB) síncronos no head de toda rota
          autenticada, sem UM consumidor no código (`L.map`, `L.tileLayer`, `L.marker`, `window.L`
          não aparecem em app/, resources/ nem public/). Mapa novo carrega por
@@ -236,6 +241,9 @@
     <script src="{{ asset('js/filtros-auto.js') }}?v={{ filemtime(public_path('js/filtros-auto.js')) }}"></script>
     {{-- "↓ Role para ver mais" de todo modal com `data-mp-corpo` (Blade ou montado em JS). --}}
     <x-modal-rolagem />
+    {{-- Modelos lidos pelo JavaScript (fora do #app, que o SPA troca). --}}
+    <template data-arquivo-andamento-modelo><x-arquivo-andamento modo="baixar" :tamanho="44" /></template>
+    <template data-campo-arquivo-modelo><x-campo-arquivo /></template>
     @include('partials.tracking-events')
 </body>
 </html>

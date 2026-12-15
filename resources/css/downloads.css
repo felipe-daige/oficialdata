@@ -20,3 +20,5 @@
     animation: download-spin .8s linear infinite;
 }
 @keyframes download-spin { to { transform: rotate(360deg); } }
+/* A folha animada (public/css/arquivo-andamento.css) no lugar da roda, quando o layout traz o modelo. */
+.download-progress .arquivo-andamento { --aa-cor: var(--ui-action, #2563eb); color: var(--ui-text, #111827); }

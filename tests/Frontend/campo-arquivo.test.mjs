@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { after, afterEach, before, test } from 'node:test';
 import { chromium } from '/var/www/html/video/node_modules/playwright/index.mjs';
 
-// O campo de PDF da Ficha ("Já tenho a matrícula" e o título do e-Protocolo): escolher ou soltar o arquivo, ver o
+// O campo de arquivo (Ficha e OficialData: "Já tenho a matrícula", e-Protocolo, anexos da usucapião): escolher ou soltar o arquivo, ver o
 // nome, trocar, e saber o que deu errado. O arquivo sobe na hora; o formulário leva só o código que volta.
 const html = `<!doctype html><meta charset="utf-8"><meta name="csrf-token" content="t">
 <form id="ficha-form">
@@ -16,15 +16,25 @@ const html = `<!doctype html><meta charset="utf-8"><meta name="csrf-token" conte
         <input type="hidden" name="leitura[anexo]" data-pdf-codigo value=""><input type="hidden" name="leitura[nome]" data-pdf-nome value="">
     </div>
 </form>
-<script src="/ficha-campo-pdf.js"></script>`;
+<template data-campo-arquivo-modelo>
+    <div data-campo-pdf data-estado="vazio" data-url="" data-chave="" data-limite-mb="20">
+        <p data-pdf-rotulo></p>
+        <span class="arquivo-andamento" data-modo="enviar"></span>
+        <label><input type="file" required><strong data-pdf-titulo>Escolher o PDF</strong><span data-pdf-detalhe>Até 20 MB</span></label>
+        <p data-pdf-aviso role="status"></p>
+        <input type="hidden" data-pdf-codigo value=""><input type="hidden" data-pdf-nome value="">
+    </div>
+</template>
+<div id="montar-aqui"></div>
+<script src="/campo-arquivo.js"></script>`;
 
 let servidor, navegador, pagina, base, responder;
 before(async () => {
     servidor = createServer((req, res) => {
         if (req.url === '/subir') { req.resume(); req.on('end', () => responder(res)); return; }
-        const js = req.url.startsWith('/ficha-campo-pdf.js');
+        const js = req.url.startsWith('/campo-arquivo.js');
         res.writeHead(200, { 'Content-Type': js ? 'application/javascript' : 'text/html; charset=utf-8' });
-        res.end(js ? readFileSync(new URL('../../public/js/ficha-campo-pdf.js', import.meta.url)) : html);
+        res.end(js ? readFileSync(new URL('../../public/js/campo-arquivo.js', import.meta.url)) : html);
     });
     await new Promise(pronto => servidor.listen(0, '127.0.0.1', pronto));
     base = `http://127.0.0.1:${servidor.address().port}/`;
@@ -39,11 +49,11 @@ async function abrir() {
     pagina = await navegador.newPage();
     await pagina.goto(base);
     return {
-        escolher: arquivo => pagina.setInputFiles('input[type=file]', arquivo),
-        estado: valor => pagina.waitForSelector(`[data-campo-pdf][data-estado="${valor}"]`, { timeout: 3000 }),
-        texto: alvo => pagina.locator(`[data-pdf-${alvo}]`).textContent(),
+        escolher: arquivo => pagina.setInputFiles('#ficha-form input[type=file]', arquivo),
+        estado: valor => pagina.waitForSelector(`#ficha-form [data-campo-pdf][data-estado="${valor}"]`, { timeout: 3000 }),
+        texto: alvo => pagina.locator(`#ficha-form [data-pdf-${alvo}]`).textContent(),
         codigo: () => pagina.inputValue('[name="leitura[anexo]"]'),
-        pronto: () => pagina.evaluate(() => window.FichaCampoPdf.pronto(document.getElementById('ficha-form'))),
+        pronto: () => pagina.evaluate(() => window.CampoArquivo.pronto(document.getElementById('ficha-form'))),
     };
 }
 
@@ -54,11 +64,13 @@ test('escolheu: mostra que está enviando, depois o nome do arquivo, e guarda o 
     await c.escolher(pdf('matricula 48213.pdf'));
     await c.estado('enviando');
     assert.equal(await c.texto('titulo'), 'matricula 48213.pdf');
-    assert.equal(await c.pronto(), false, 'não deixa pedir o preço com o envio no meio');
     while (!soltar) await new Promise(r => setTimeout(r, 20));
     // Subiu tudo e o servidor ainda confere: a animação passa de enviar para ler, e o texto conta a verdade.
     await pagina.waitForSelector('.arquivo-andamento[data-modo="ler"]', { state: 'attached', timeout: 3000 });
     assert.equal(await c.texto('detalhe'), 'Conferindo o PDF...');
+    // Pedir o preço agora não deixa, e diz que está conferindo (o envio já acabou).
+    assert.equal(await c.pronto(), false, 'não deixa pedir o preço com o arquivo sendo conferido');
+    assert.equal(await c.texto('detalhe'), 'Ainda conferindo o arquivo. Espere só um pouco.');
     assert.equal(await pagina.evaluate(() => document.querySelector('[data-campo-pdf]').style.getPropertyValue('--aa-progresso')), '1');
     soltar();
     await c.estado('pronto');
@@ -81,6 +93,8 @@ test('mostra quanto já subiu e recomeça do zero no envio seguinte', async () =
     await c.escolher(pdf('a.pdf'));
     await subir(0, 45);
     assert.equal(await c.texto('detalhe'), 'Enviando, 45%');
+    assert.equal(await c.pronto(), false, 'não deixa pedir o preço com o envio no meio');
+    assert.equal(await c.texto('detalhe'), 'Ainda enviando. Espere só um pouco.');
     await c.escolher(pdf('b.pdf'));
     assert.equal(await c.texto('detalhe'), 'Enviando...');
     await subir(0, 90); // sobra do primeiro envio não mexe no segundo
@@ -135,3 +149,28 @@ test('pedir o preço sem arquivo: o campo diz o que falta', async () => {
     await c.estado('erro');
     assert.equal(await c.texto('aviso'), 'Escolha o PDF para continuar.');
 });
+
+test('montar: as telas da OficialData criam o campo pelo modelo, com JPG quando pedem, e ficam sabendo do código', async () => {
+    responder = json(200, { token: 'tok-1', nome: 'planta.jpg' });
+    const c = await abrir();
+    await pagina.evaluate(() => {
+        window.recebidos = [];
+        window.CampoArquivo.montar(document.getElementById('montar-aqui'), { rotulo: 'Planta', url: '/subir', chave: 'token', aceita: 'pdf,jpg',
+            limiteMb: 1, aoMudar: (codigo, nome) => window.recebidos.push([codigo, nome]) });
+    });
+    const campo = '#montar-aqui [data-campo-pdf]';
+    assert.equal(await pagina.locator(campo + ' [data-pdf-rotulo]').textContent(), 'Planta');
+    assert.equal(await pagina.getAttribute(campo + ' input[type=file]', 'aria-label'), 'Planta');
+    assert.equal(await pagina.locator(campo + ' [data-pdf-titulo]').textContent(), 'Escolher o arquivo');
+    assert.match(await pagina.locator(campo + ' [data-pdf-detalhe]').textContent(), /PDF ou JPG, até 1 MB$/);
+    await pagina.setInputFiles(campo + ' input[type=file]', { name: 'planta.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('x') });
+    await pagina.waitForSelector(campo + '[data-estado="pronto"]', { timeout: 3000 });
+    assert.deepEqual(await pagina.evaluate(() => window.recebidos), [['', ''], ['tok-1', 'planta.jpg']]);
+    assert.equal(await c.pronto(), false, 'o campo da Ficha, vazio, continua pedindo o PDF');
+    assert.equal(await pagina.evaluate(() => window.CampoArquivo.pronto(document.getElementById('montar-aqui'))), true);
+    // Só PDF: a foto é recusada na hora.
+    await pagina.evaluate(() => window.CampoArquivo.montar(document.getElementById('montar-aqui'), { rotulo: 'Título', url: '/subir', chave: 'token' }));
+    await pagina.setInputFiles('#montar-aqui [data-campo-pdf]:last-child input[type=file]', { name: 'f.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('x') });
+    await pagina.waitForSelector('#montar-aqui [data-campo-pdf]:last-child[data-estado="erro"]', { timeout: 3000 });
+});
+
