@@ -29,7 +29,10 @@ class MontarRelatorioEscritura
     /** Dono do pedido: o PDF só conta se estiver no espaço dele (`AnexosPdf::caminho`). */
     private int $dono = 0;
 
-    public function __construct(private LeitorResultados $leitor) {}
+    public function __construct(private LeitorResultados $leitor, private ?MontarRelatorioImovel $imovel = null)
+    {
+        $this->imovel ??= app(MontarRelatorioImovel::class);
+    }
 
     public function gerar(RelatorioPedido $pedido): void
     {
@@ -86,7 +89,11 @@ class MontarRelatorioEscritura
         $pedido->update([
             'status' => RelatorioPedido::STATUS_PRONTO,
             'semaforo' => null,
-            'achados' => ['documentos' => array_map(fn ($d) => array_diff_key($d, ['path' => 1, 'alvo' => 1]), $dados['documentos']), 'conferencia' => $dados['conferencia']],
+            'achados' => ['documentos' => array_map(fn ($d) => array_diff_key($d, ['path' => 1, 'alvo' => 1]), $dados['documentos']), 'conferencia' => $dados['conferencia']]
+                // Pessoas e processos dos ônus (14/12/2026), no formato do R2: só quando o kit planejou.
+                + ($dados['planejou'] ? ['pessoas' => $this->pessoasAchados($pedido),
+                    'processos_onus' => array_map(fn ($p) => array_diff_key($p, ['motivo_texto' => true, 'tribunal_sigla' => true, 'numero_formatado' => true]),
+                        $dados['processosOnus'])] : []),
             'arquivo_path' => $path,
             'hash_doc' => $dados['hashDoc'],
             'paginas' => AnexosPdf::contar($bytes) ?: null,
@@ -117,6 +124,11 @@ class MontarRelatorioEscritura
             'vendedores' => (array) data_get($comp, 'opcoes.vendedores', []),
             'conferencia' => (array) ($comp['conferencia'] ?? []),
             'documentos' => $this->documentos($pedido),
+            'planejou' => array_key_exists('processos_onus_status', $comp),
+            'pessoasFora' => array_map(fn ($f) => $f + ['motivo_texto' => PessoasDaMatricula::motivoTexto($f['motivo'] ?? null)], (array) ($comp['pessoas_fora'] ?? [])),
+            'processosOnus' => MontarRelatorioImovel::processosOnus((array) ($comp['processos_onus'] ?? [])),
+            // Dono não informado que a matrícula mostrou e foi consultado: a nota diz que as certidões dele estão na pasta.
+            'consultadosMatricula' => array_values(array_column(array_filter((array) ($comp['pessoas'] ?? []), fn ($p) => ($p['origem'] ?? null) === 'matricula'), 'documento')),
             'aviso' => self::AVISO,
             // O layout pinta a régua com a cor do resumo; o kit não tem semáforo, usa o azul da marca.
             'corResumo' => '#1e4679',
@@ -154,7 +166,8 @@ class MontarRelatorioEscritura
         }
 
         foreach ((array) ($comp['pessoas'] ?? []) as $p) {
-            if (($p['papel'] ?? '') !== 'vendedor') {
+            $achado = in_array($p['papel'] ?? '', ['co_dono', 'conjuge'], true);
+            if (($p['papel'] ?? '') !== 'vendedor' && ! $achado) {
                 continue;
             }
             $dados = GerarRelatorioJob::dadosDosLotes((array) ($p['lotes'] ?? []));
@@ -162,8 +175,14 @@ class MontarRelatorioEscritura
             foreach ((array) ($p['fontes'] ?? []) as $uf => $chaves) {
                 foreach ((array) $chaves as $chave) {
                     [$documento, $orgao] = $this->rotuloEOrgao((string) $chave, (string) $uf);
-                    $linhas[] = $this->linha((string) $chave, $documento, $orgao, $nome, $dados) + ['alvo' => (string) $p['documento']];
+                    // Achado na matrícula (14/12/2026): sem `alvo`, então a certidão que não sai não entra no
+                    // `sem_pdf` nem na compensação (a pessoa não foi cobrada); leva o vínculo para a pasta.
+                    $linhas[] = $this->linha((string) $chave, $documento, $orgao, $nome, $dados)
+                        + ($achado ? ['vinculo' => (string) ($p['vinculo'] ?? '')] : ['alvo' => (string) $p['documento']]);
                 }
+            }
+            if ($achado) {
+                continue;
             }
             $ufDom = strtoupper(trim((string) data_get($opcoes, 'vendedores.'.((int) ($p['indice'] ?? 0)).'.uf', '')));
             if ($ufDom !== '' && $ufDom !== $ufImovel && ! array_key_exists($ufDom, (array) ($p['fontes'] ?? []))) {
@@ -181,6 +200,29 @@ class MontarRelatorioEscritura
         }
 
         return $linhas;
+    }
+
+    /** Vendedores e achados no contrato de `achados.pessoas` do R2 (o kit não consulta donos anteriores). */
+    private function pessoasAchados(RelatorioPedido $pedido): array
+    {
+        $comp = (array) ($pedido->composicao ?? []);
+        $vendedores = [];
+        $achados = [];
+        foreach ((array) ($comp['pessoas'] ?? []) as $p) {
+            if (! in_array($p['papel'] ?? '', ['vendedor', 'co_dono', 'conjuge'], true)) {
+                continue;
+            }
+            $res = GerarRelatorioJob::dadosDosLotes((array) ($p['lotes'] ?? []));
+            $linhas = $this->imovel->linhas((array) ($p['fontes'] ?? []), $res);
+            $pessoa = $p + ['linhas' => $linhas, 'processos' => $this->imovel->processos($linhas, $res, null)];
+            if (($p['papel'] ?? '') === 'vendedor') {
+                $vendedores[] = $pessoa;
+            } else {
+                $achados[] = $pessoa;
+            }
+        }
+
+        return MontarRelatorioImovel::pessoasAchados($vendedores, $achados, [], (array) ($comp['pessoas_fora'] ?? []), []);
     }
 
     /** @return array{chave: string, documento: string, orgao: string, pessoa: ?string, emissao: ?string, resultado: string, emitida: bool, orientacao: ?string, path: ?string} */

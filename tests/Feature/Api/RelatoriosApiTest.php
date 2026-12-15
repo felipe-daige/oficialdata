@@ -462,7 +462,7 @@ it('kit pronto traz a lista de documentos sem caminho de arquivo', function () {
         ->and($resultado['paginas'])->toBe(9);
 });
 
-it('GET /v1/relatorios/{protocolo} do Posso comprar? traz resultado.pessoas e resultado.processos_onus; do kit, não', function () {
+it('GET /v1/relatorios/{protocolo} do Posso comprar? e do kit traz resultado.pessoas e resultado.processos_onus; do vigia, não', function () {
     [, , $t] = contaRelatorios();
     $id = (int) $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(), hRelatorios($t))->assertStatus(202)->json('data.0.protocolo');
     $p = RelatorioPedido::find($id);
@@ -481,7 +481,11 @@ it('GET /v1/relatorios/{protocolo} do Posso comprar? traz resultado.pessoas e re
 
     $p->update(['composicao' => array_replace_recursive((array) $p->composicao, ['opcoes' => ['modo' => 'escritura']])]);
     $kit = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0.resultado');
-    expect($kit)->not->toHaveKey('pessoas')->not->toHaveKey('processos_onus');
+    expect($kit['pessoas'])->toEqual($pessoas)->and($kit['processos_onus'])->toEqual($processos);
+
+    $p->update(['composicao' => array_replace_recursive((array) $p->composicao, ['opcoes' => ['modo' => 'vigia']])]);
+    $vigia = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0.resultado');
+    expect($vigia)->not->toHaveKey('pessoas')->not->toHaveKey('processos_onus');
 });
 
 /* Vigia até a escritura pela API (modo=vigia do relatório do imóvel). Cartório e catálogo falsos. */
