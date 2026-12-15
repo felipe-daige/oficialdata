@@ -104,7 +104,7 @@ final class DocumentosFichaPagina
                 'curto' => 'Você envia o PDF e recebe explicado.',
                 'entrega' => 'A matrícula explicada, nesta tela',
                 'recebe' => ['Explicada: quem é dono, penhoras e o que olhar', 'Cada item com o ato, para conferir no PDF', 'Se o PDF estiver ilegível, o valor volta inteiro'],
-                'exemplo' => [['Dono atual', 'Maria Souza Prado, 100%'], ['Em vigor', 'Penhora, R$ 86.400,00 (Av.5)'], ['Já cancelado', 'Hipoteca de 2015'], ['Pronta em', 'Cerca de 2 minutos']],
+                'exemplo' => [['Dono atual', 'Maria Souza Prado, 100%'], ['Em vigor', 'Penhora do Banco Exemplo (Av.5)'], ['Já cancelado', 'Hipoteca de 2015'], ['Pronta em', 'Cerca de 2 minutos']],
                 'usos' => ['Entender a matrícula que o cliente mandou antes da visita.', 'Conferir penhora, hipoteca ou financiamento antes da proposta.', 'Explicar ao comprador o que o documento diz.'],
                 'precisa' => ['O PDF da matrícula ou da certidão de inteiro teor, com até 40 páginas'],
                 'fonte' => 'Leitura automática da Ficha sobre o PDF que você envia. Não fala com o cartório.',
