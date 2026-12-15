@@ -700,9 +700,10 @@ it('leva 3: portas grátis aprovam o contrato medido e acusam mudança', functio
     'TJBA certidões sem a capital' => ['http_tjba_certidoes', '["Abaré","Salvador"]', '["Abaré",{"x":1}]'],
     'TJMT processos' => ['http_tjmt_processos', '{"pagina":0,"totalPaginas":0,"totalRegistros":0,"itens":null}',
         '{"pagina":0,"totalPaginas":3,"totalRegistros":50,"itens":[]}'],
-    'TJBA PJe 1º grau' => ['http_tjba_pje_1g', formularioDePorta('fPP', ['fPP:numProcesso-inputNumeroProcessoDecoration:numProcesso-inputNumeroProcesso',
-        'fPP:dpDec:documentoParte', 'javax.faces.ViewState'], '<script src="https://turing.captcha.qcloud.com/TCaptcha.js"></script><script>new TencentCaptcha(1)</script>'),
-        formularioDePorta('fPP', ['javax.faces.ViewState'])],
+    'TJBA PJe 1º grau' => ['http_tjba_pje_1g', '{"result":{"provedor":"TENCENT","chave":"189956587"}}',
+        '{"result":{"provedor":"TENCENT","chave":""}}'],
+    'TJBA PJe 2º grau' => ['http_tjba_pje_2g', '{"result":{"provedor":"RECAPTCHA","chave":"site-key"}}',
+        '{"result":{"provedor":"TENCENT"}}'],
     'PGE-SP' => ['http_pge_sp', formularioDePorta('consultaDebitoForm', ['javax.faces.ViewState', 'consultaDebitoForm:decLblTipoConsulta:opcoesPesquisa',
         'consultaDebitoForm:decTxtTipoConsulta:cdaEtiqueta', 'consultaDebitoForm:modalSelecionarDebitoOpenedState'], '<div data-sitekey="6Le9"></div>'),
         formularioDePorta('consultaDebitoForm', ['javax.faces.ViewState'], '<div data-sitekey="6Le9"></div>')],
@@ -710,13 +711,13 @@ it('leva 3: portas grátis aprovam o contrato medido e acusam mudança', functio
 
 it('leva 3: cada alvo conhece as fontes do seu portal', function () {
     config(['consultas.providers.tjba_pje.habilitado' => true, 'consultas.providers.tjmt_consulta.habilitado' => true,
-        'consultas.providers.trf1_pje.habilitado' => true]);
+        'consultas.providers.trf1_pje.habilitado' => true,
+        'rpa.proxy_isp' => ['ativo' => true, 'host' => 'isp.example', 'porta' => 8080]]);
     $mapa = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
 
     expect($mapa['http_tjba_certidoes'])->toHaveCount(11)->toContain('tjba_carteira_cnpj', 'certidao_tjba_civel')
         ->and($mapa['http_tjba_pje_1g'])->toBe(['tjba_pje_primeiro_grau'])
-        // O 2º grau sai pela residencial (Egresso), e o canário mede do datacenter: ver o teste abaixo.
-        ->and($mapa['http_tjba_pje_2g'])->toBe([])
+        ->and($mapa['http_tjba_pje_2g'])->toBe(['tjba_pje_segundo_grau'])
         ->and($mapa['http_tjmt_processos'])->toBe(['tjmt_processos', 'tjmt_processos_primeiro_grau', 'tjmt_processos_segundo_grau'])
         ->and($mapa['http_pge_sp'])->toBe(['pge_sp_divida_ativa'])
         // Cada grau do TRF1 é um host: o canário de um grau não derruba o outro (03/12/2026).
@@ -724,12 +725,8 @@ it('leva 3: cada alvo conhece as fontes do seu portal', function () {
         ->and($mapa['http_trf1_2g'])->toBe(['trf1_pje_segundo_grau']);
 });
 
-it('fonte que o produto não lê pela saída direta fica fora do canário de porta do datacenter', function () {
-    // TJBA PJe 2º grau: 403 para o datacenter, aberto pela residencial (medido em 02/11/2026). O
-    // canário só mede direto — residencial é cobrada por GB e teste automático nunca sai por ela —,
-    // então o 403 dele descrevia um caminho que o produto não usa e prendia a fonte em `fora` para
-    // sempre (de 22/10 a 13/11/2026). Igual a provider desabilitado: sem fonte, sem medição.
-    config(['consultas.providers.tjba_pje.habilitado' => true]);
+it('canário do PJe TJBA 2º grau fica inativo sem a saída ISP', function () {
+    config(['consultas.providers.tjba_pje.habilitado' => true, 'rpa.proxy_isp.ativo' => false]);
     expect(\App\Support\Egresso\Egresso::para('tjba_pje_segundo_grau')->tipo === 'direto'
         && ! \App\Support\Egresso\Egresso::para('tjba_pje_segundo_grau')->recusa())->toBeFalse()
         ->and(\App\Support\Egresso\Egresso::para('tjba_pje_primeiro_grau')->tipo)->toBe('direto');
@@ -740,6 +737,22 @@ it('fonte que o produto não lê pela saída direta fica fora do canário de por
 
     $this->artisan('rpa:canario-publico --alvo=http_tjba_pje_2g --forcar --sem-aviso')->assertSuccessful();
     Http::assertNothingSent();
+});
+
+it('canário do PJe TJBA 2º grau mede apenas a configuração do captcha pelo ISP', function () {
+    config(['consultas.providers.tjba_pje.habilitado' => true,
+        'rpa.proxy_isp' => ['ativo' => true, 'host' => 'isp.example', 'porta' => 8080]]);
+    $spec = CanariosHttpPublicos::catalogo()['http_tjba_pje_2g'];
+    Http::fake(function ($request, $options) {
+        expect($request->url())->toBe('https://pje2g-consulta-api.tjba.jus.br/v1/captcha/configuracao')
+            ->and($options['proxy'])->toBe('http://isp.example:8080');
+
+        return Http::response(['result' => ['provedor' => 'TENCENT', 'chave' => '189956587']]);
+    });
+
+    expect(CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class))['http_tjba_pje_2g'])->toBe(['tjba_pje_segundo_grau'])
+        ->and(app(CanariosHttpPublicos::class)->medir($spec)['estado'])->toBe('VIVO');
+    Http::assertSentCount(1);
 });
 
 it('TJMT processos pergunta só pelo número zerado, sem documento', function () {

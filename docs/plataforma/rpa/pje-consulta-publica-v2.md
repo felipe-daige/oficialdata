@@ -1,14 +1,14 @@
 ---
 status: em-andamento
-atualizado: 2026-10-04
+atualizado: 2026-12-15
 owner: OficialData
-tags: [pje, tribunais, consulta-processual, http, advocacia, tjdft, trf3]
+tags: [pje, tribunais, consulta-processual, http, advocacia, tjdft, trf3, tjba]
 ---
 
 # PJe Consulta Pública **2.x** — a API REST que a família 1.x nunca teve
 
-> **Estado: onda 1 ENTREGUE (TJDFT), ondas 2–3 abertas.** Contrato medido em 2026-09-19 do egresso
-> de produção, e a cadeia inteira provada contra a origem real no mesmo dia (§9).
+TJDFT usa HTTP direto. TJRN e TRF3 2º grau usam a ponte do navegador. O código do TJBA 1º e 2º
+graus migrou para esta família em 15/12/2026, com prova de consulta real pendente.
 > Irmã mais velha e o que a derrubou: [`pje-consulta-publica.md`](pje-consulta-publica.md).
 > Rito de fonte vendável: [`contrato-fonte-comercial.md`](contrato-fonte-comercial.md).
 > Conferência de tribunal: [`../../verticais/advocacia/conferencia-tribunais.md`](../../verticais/advocacia/conferencia-tribunais.md).
@@ -102,12 +102,13 @@ período recente COMPLETO; o que a escada não alcançar é declarado em `acervo
 
 ## 3. Quem está nesta família
 
-Varredura de DNS nos 27 TJs e 6 TRFs (2026-09-19):
+A varredura de DNS de 19/09/2026 cobriu 27 TJs e 6 TRFs. A tabela inclui migrações posteriores.
 
 | Tribunal | Host | Estado medido |
 |---|---|---|
 | **TJDFT** | `pje-consultapublica.tjdft.jus.br` · API em `…-api.tjdft.jus.br` | 🟢 **no ar, HTTP puro, 2.000 por busca** |
 | **TRF3** | `pje1g-consultapublica.trf3.jus.br` (API no MESMO host) | 🟡 no ar, mas atrás de **Akamai Bot Manager** (`/akam/…`): `curl` morre, Chrome honesto passa. Teto **30**, `last: 1` |
+| TJBA 1º e 2º | `pje1g-consulta-api.tjba.jus.br` e `pje2g-consulta-api.tjba.jus.br` | Porta 2.x em 15/12/2026. Tencent nos dois, ISP BR no 2º. Consulta real pendente. |
 | TRF1 | `pje1g/2g-consultapublica.trf1.jus.br` | 🔴 o host existe e **serve PJe 1.x** (48.338 bytes, assinatura RichFaces). Não migrou |
 | TJAC | `pje-consultapublica.tjac.jus.br` | 🔴 DNS existe, `/v1/processos` devolve 404 (app não publicada). Já coberto por e-SAJ |
 
@@ -137,13 +138,26 @@ instância"), e saiu da página `/pje` do próprio tribunal, que lista as portas
 
 ⚠️ Sobreposição de 320 de 2.000 é o recurso carregando o número de origem — não é duplicata.
 
-## 4. O que ela NÃO resolve
+### 3.2 Opções por portal e grau
 
-- **TJBA usa contrato próprio RichFaces/JSF, não esta API REST.** Em 2026-10-04,
-  Tencent foi resolvido via 2Captcha e PJe 1º/2º ativados por número no Laravel.
-  O portal exibe versão 2.10, mas o formulário continua RichFaces; versão não identifica
-  o contrato. Descoberta por partes bloqueada pela paginação da origem.
-  Ver [contrato TJBA](../../provedores/tjba/sistemas.md).
+Os portais ficam em `consultas.providers.pje_consulta_publica.portais`. Com `captcha: true`,
+o provider lê `GET /v1/captcha/configuracao` na abertura de cada pesquisa. `TENCENT`
+usa a chave retornada em `result.chave`, a URL do `frontend` e o `TencentCaptcha`.
+A busca envia `tencentTicket` e `tencentRandstr`. Uma troca para `RECAPTCHA` requer
+homologar o parâmetro de envio. Até lá a consulta volta `retry` antes de criar uma tarefa no solver.
+
+Com `proxy_isp: true` e o `ponto_egresso` do portal, `Egresso` usa
+`rpa.proxy_isp` na configuração do desafio, na busca e na ficha. O solver usa a mesma saída.
+Sem ISP disponível a consulta retorna `retry`. As duas opções ficam desligadas por padrão.
+
+`max_paginas` habilita a leitura das páginas do contrato 2.x. O TJBA pede 2.000 linhas por
+página, como o TJDFT, e lê até 10 por pesquisa se a origem servir menos que isso. O servidor recebe `page` base zero. As páginas do mesmo filtro usam
+o ticket da primeira. Se uma página posterior falhar ou a origem declarar corte, o resultado
+entrega o que leu e avisa que a relação é parcial. O custo acompanha o número de soluções obtidas.
+A reutilização do ticket foi exercitada em HTTP simulado. Ver o [contrato TJBA](../../provedores/tjba/sistemas.md).
+
+## 4. Limites
+
 - ~~**Ficha do processo não medida.**~~ 🟢 **RESOLVIDO em 2026-09-19 — ver §5.2.** A primeira
   medição errou o caminho: testou `/v1/processos/{id}` (que é `404`) e `/processo/{id}` (rota do
   SPA, não da API). Os endpoints reais são `/v1/processos/{id}/dados`, `/movimentacoes`,
@@ -357,7 +371,7 @@ fica **ausente** — nunca um chute.
 | 1 | 2º grau do TJDFT | achar acervo de origem `0000` na própria API, ou o host separado |
 | 2 | Ficha do processo | descobrir o endpoint de detalhe (abre em aba nova, fora do XHR) |
 | 3 | TRF3 | passar pelo Akamai (Chrome honesto já passa) + varredura por janela de data contra o teto de 30 |
-| 4 | TJBA | Tencent resolvido em 2026-10-04; PJe 1º/2º por número ativos. Falta paginação confiável por partes: página 2 perde o filtro, inclusive no navegador nativo. [Evidências](../../provedores/tjba/smokes.md) |
+| 4 | TJBA 2.x | Consulta real por documento e CNJ, ficha, filtros de data, tamanho efetivo e reutilização do ticket na página 2 pendentes. [Contrato](../../provedores/tjba/sistemas.md) |
 
 ## 7. Testes
 
@@ -370,10 +384,12 @@ fica **ausente** — nunca um chute.
   já produz, e duplicar o normalizador faria dois lugares para consertar o mesmo bug.
 - **Teto declarado nunca vira "nada consta"** — `count` no teto **com** `messages[]` de truncamento
   é acervo maior que o teto, e o card diz isso.
-- **`custoCreditos() = 0,00`** — HTTP puro, origem pública e gratuita, como o e-SAJ. Diferente da
-  família eproc, que paga um captcha por consulta.
+- A origem é pública. Nos portais com captcha, cada solução obtida compõe o `price` da operação.
+  No TJBA o valor unitário vem de `consultas.providers.tjba_pje.custo_captcha`.
 
 ## 9. Log de progresso
+
+- **2026-12-15** — Código do TJBA 1º e 2º grau migra para a API 2.x, com captcha e egresso por portal. Fetch, custo, paginação e ficha foram exercitados com HTTP simulado.
 
 - **2026-09-19** — 🟢 **ONDA 1 ENTREGUE.** `PjeConsultaPublicaProvider` +
   `PjeConsultaPublicaProcessosFonteBase` + `TjdftPjePrimeiroGrauFonte`, registrados no

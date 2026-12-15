@@ -760,13 +760,12 @@ return [
         // saem da venda sem deploy.
         'tjba_pje' => [
             'habilitado' => (bool) env('TJBA_PJE_HABILITADO', false),
-            // A página 2 da pesquisa perde o filtro (2026-10-04); desde 2026-10-05 a descoberta
-            // particiona pela data de autuação e nunca pagina (TjbaPjeProvider::particionar).
+            // Gate da descoberta por CPF/CNPJ no PJe do TJBA.
             'busca_partes_habilitada' => (bool) env('TJBA_PJE_BUSCA_PARTES', true),
             // US$ 0,0074 por Tencent no 2Captcha (getstats, 2026-10-05) ≈ R$ 0,04.
             'custo_captcha' => (float) env('TJBA_PJE_CUSTO_CAPTCHA', 0.04),
             'max_fichas' => (int) env('TJBA_PJE_MAX_FICHAS', 3),
-            // Teto de captchas por descoberta (cada busca = 1; retentativa também conta).
+            // Teto de captchas do legado e das buscas por períodos já comprados.
             'max_buscas_particao' => (int) env('TJBA_PJE_MAX_BUSCAS', 40),
             // Captchas pedidos juntos por nível da partição (o tempo cresce com a profundidade).
             'buscas_paralelas' => (int) env('TJBA_PJE_BUSCAS_PARALELAS', 8),
@@ -2052,6 +2051,32 @@ return [
             'tamanho_ficha' => (int) env('PJE_CP_TAMANHO_FICHA', 500),
             'user_agent' => env('PJE_CP_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36'),
             'portais' => [
+                // TJBA (15/12/2026): a porta 2.x foi verificada sem resolver captcha.
+                'tjba' => array_map(static fn (array $portal) => $portal + [
+                    'captcha' => true,
+                    'codigo_tribunal' => '8.05',
+                    'config_consulta' => 'consultas.providers.tjba_pje',
+                    'ficha_por_numero_obrigatoria' => true,
+                    // 2.000 é o teto medido no TJDFT: a relação cabe numa chamada e num captcha só.
+                    // Com 30, passar da 1ª página dependia de a origem aceitar o ticket de novo.
+                    'tamanho_busca' => 2000,
+                    'max_paginas' => 10,
+                    'janela_recente' => false,
+                ], [
+                    'primeiro-grau' => [
+                        'url' => env('PJE_CP_TJBA_1G_URL', 'https://pje1g-consulta-api.tjba.jus.br'),
+                        'frontend' => 'https://pje1g-consulta.tjba.jus.br',
+                        'grau' => 1,
+                        'ponto_egresso' => 'tjba_pje_primeiro_grau',
+                    ],
+                    'segundo-grau' => [
+                        'url' => env('PJE_CP_TJBA_2G_URL', 'https://pje2g-consulta-api.tjba.jus.br'),
+                        'frontend' => 'https://pje2g-consulta.tjba.jus.br',
+                        'grau' => 2,
+                        'ponto_egresso' => 'tjba_pje_segundo_grau',
+                        'proxy_isp' => true,
+                    ],
+                ]),
                 /*
                  * ✅ PROVADO 2026-09-19, por `curl` do egresso de produção: HTTP 200, JSON, 30 por
                  * página, `page=0,1,2` com processos diferentes. **Sem navegador, sem captcha, sem

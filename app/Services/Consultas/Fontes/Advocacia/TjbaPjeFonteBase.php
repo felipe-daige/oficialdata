@@ -4,13 +4,8 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\FonteReconheceNumero;
 
-abstract class TjbaPjeFonteBase extends EsajProcessosFonteBase implements FonteReconheceNumero
+abstract class TjbaPjeFonteBase extends PjeConsultaPublicaProcessosFonteBase implements FonteReconheceNumero
 {
-    public function provider(): string
-    {
-        return 'tjba_pje';
-    }
-
     public function sistema(): string
     {
         return 'pje';
@@ -19,11 +14,6 @@ abstract class TjbaPjeFonteBase extends EsajProcessosFonteBase implements FonteR
     public function grausAtendidos(): array
     {
         return [$this->caderno() === 'primeiro-grau' ? 1 : 2];
-    }
-
-    public function slug(): string
-    {
-        return 'tjba-pje/'.$this->caderno();
     }
 
     protected function tribunal(): string
@@ -46,11 +36,6 @@ abstract class TjbaPjeFonteBase extends EsajProcessosFonteBase implements FonteR
         return $sistema === null || strtolower($sistema) === 'pje';
     }
 
-    public function aceitaBuscaPorOab(): bool
-    {
-        return (bool) config('consultas.providers.tjba_pje.busca_partes_habilitada', false);
-    }
-
     public function aceitaBuscaPorDocumento(): bool
     {
         return (bool) config('consultas.providers.tjba_pje.busca_partes_habilitada', false);
@@ -58,8 +43,8 @@ abstract class TjbaPjeFonteBase extends EsajProcessosFonteBase implements FonteR
 
     public function pronta(): bool
     {
-        return (bool) config('consultas.providers.tjba_pje.habilitado') && filled(config('services.twocaptcha.key'))
-            && in_array($this->chave(), (array) config('advocacia.fontes_publicas_liberadas'), true);
+        return (bool) config('consultas.providers.tjba_pje.habilitado')
+            && filled(config('services.twocaptcha.key')) && parent::pronta();
     }
 
     public function custoCreditos(): float
@@ -70,10 +55,7 @@ abstract class TjbaPjeFonteBase extends EsajProcessosFonteBase implements FonteR
     public function params(array $alvo): array
     {
         $p = parent::params($alvo);
-        if (empty($p['processo']) && empty($p['documento']) && empty($p['oab'])) {
-            $p['nome_parte'] = trim((string) ($alvo['nome_parte'] ?? $alvo['nome'] ?? $alvo['razao_social'] ?? ''));
-        }
-        // Vigilância: só a autuação recente, para não refazer a partição inteira todo dia.
+        // Vigilância: consulta apenas a janela recente.
         if (empty($p['processo']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($alvo['autuacao_desde'] ?? ''))) {
             $p['autuacao_desde'] = $alvo['autuacao_desde'];
         }
@@ -85,8 +67,7 @@ abstract class TjbaPjeFonteBase extends EsajProcessosFonteBase implements FonteR
     {
         $p = $this->params($alvo);
 
-        return ! empty($p['processo']) || ($this->aceitaBuscaPorDocumento()
-            && (! empty($p['documento']) || ! empty($p['oab']) || ! empty($p['nome_parte'])));
+        return ! empty($p['processo']) || ($this->aceitaBuscaPorDocumento() && ! empty($p['documento']));
     }
 
     protected function chavesExtras(): array
@@ -94,15 +75,18 @@ abstract class TjbaPjeFonteBase extends EsajProcessosFonteBase implements FonteR
         return array_merge(parent::chavesExtras(), ['sistema_origem', 'busca_nominal', 'identidade_confirmada']);
     }
 
-    /** Sem teto: o provider particiona por data de autuação e declara o que ficar pendente. */
-    public function tetoDaRelacao(): ?int
-    {
-        return null;
-    }
-
     public function normalizar(array $raw, string $status = 'sucesso'): array
     {
         $out = parent::normalizar($raw, $status);
+        if (! isset($out[$this->chave()])) {
+            return $out;
+        }
+
+        if ($raw['data'][0]['relacao_paginada_incompleta'] ?? false) {
+            $out[$this->chave()]['relacao_limitada'] = true;
+            $out[$this->chave()]['mensagem'] .= ' A pesquisa retornou uma relação parcial. A origem ou o limite da consulta impediu a leitura de todas as páginas.';
+        }
+
         if ($raw['data'][0]['relacao_truncada'] ?? false) {
             $out[$this->chave()]['mensagem'] .= ' '.$this->avisoDoBuraco(
                 (array) ($raw['data'][0]['periodos_pendentes'] ?? []),
