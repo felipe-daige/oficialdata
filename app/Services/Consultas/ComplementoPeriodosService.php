@@ -65,8 +65,8 @@ class ComplementoPeriodosService
             }
             $de = (string) ($fatia['de'] ?? $fatia[0] ?? '');
             $ate = (string) ($fatia['ate'] ?? $fatia[1] ?? '');
-            // Um dia não se divide: o tribunal já contou e não mostra inteiro. Vender de novo não traz nada.
-            if ($de === $ate && isset($fatia['declarados'])) {
+            // Um dia cortado não se divide. Uma falha transitória ao paginar esse dia ainda admite nova leitura.
+            if ($de === $ate && isset($fatia['declarados']) && ($fatia['motivo'] ?? 'contado') !== 'falhou') {
                 continue;
             }
             if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $de) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $ate) && $de <= $ate) {

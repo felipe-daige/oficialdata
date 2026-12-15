@@ -1675,3 +1675,9 @@ Autorizado pelo Felipe: duas consultas. Saldo do 2Captcha de US$ 47,073 para US$
 | 1º | Coelba | seis faixas de data | `400` de captcha nas seis |
 
 O aviso da origem veio em toda página com linhas: "somente os 50 primeiros serão exibidos".
+
+## 2026-12-15 (3ª rodada): 2º grau confirmado depois do deploy do #443
+
+Autorizado pelo Felipe, uma consulta. `tjba:processos --sistema=pje --grau=2
+--cnpj=63112970000107 --uma-pagina --permitir-paga`: `nao_encontrado`, HTTP 200, 34,6 s, custo
+estimado R$ 0,04. As duas fontes voltaram a `operacional` no automático.
