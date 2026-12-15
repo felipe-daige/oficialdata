@@ -224,6 +224,22 @@ it('certidões avulsas: a área lista os documentos à venda e cada um abre o pe
         ->and($this->actingAs($u)->get($this->h.'/app/certidoes/certidao-onus/pedir')->assertOk()->getContent())->toMatch($aceso);
 });
 
+it('no celular, a barra põe Nova ficha no meio e leva certidões, equipe e perfil para Mais', function () {
+    $u = alfConta();
+    $barra = function (string $caminho) use ($u) {
+        preg_match('#<nav class="a-nav-cel".*?</nav>#s', $this->actingAs($u)->get($this->h.$caminho)->assertOk()->getContent(), $m);
+
+        return $m[0];
+    };
+    $texto = fn (string $html) => trim(preg_replace('/\s+/', ' ', strip_tags($html)));
+
+    $relatorios = $barra('/app/relatorios');
+    expect($texto($relatorios))->toBe('Relatórios Pedidos Nova ficha Plano Mais Certidões avulsas Equipe Meu perfil')
+        ->and($relatorios)->not->toContain('a-nav-cel__mais-atual')
+        ->and($barra('/app/equipe'))->toMatch('#<summary\s+class="a-nav-cel__mais-atual"\s*>#')
+        ->toMatch('#href="'.preg_quote($this->h, '#').'/app/equipe"\s+aria-current="page"#');
+});
+
 it('abre o formulário da conta no painel com a cotação específica do documento', function () {
     $this->actingAs(alfConta())->get($this->h.'/app/certidoes/certidao-onus/pedir?painel=1')
         ->assertOk()->assertSee('pedido-incorporado')->assertSee('id="ficha-form"', false)

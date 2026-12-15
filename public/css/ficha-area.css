@@ -192,7 +192,7 @@ html:has(.a-app) { scrollbar-gutter: stable; }
 @media (max-width:860px){
 .a-app{display:block;min-height:100vh;padding-bottom:84px}.a-rail{display:none}.a h1{font-size:28px}
 .a-topo-cel{display:flex;align-items:center;gap:2px;padding:8px 12px;border-bottom:1px solid var(--pauta);background:var(--folha);color:var(--tinta)}.a-topo-cel .a-marca{margin-right:auto}.a-topo-cel .fi-logo{height:28px}
-.a-nav-cel{position:fixed;z-index:5;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px 10px;border-top:1px solid var(--pauta);background:var(--folha)}.a-nav-cel a{position:relative;display:grid;justify-items:center;gap:2px;min-height:54px;align-content:center;padding:0;border:0;border-radius:10px;background:none;color:var(--suave);font-size:14px;font-weight:600}.a-nav-cel [aria-current="page"]{background:var(--faixa);color:var(--titulo);font-weight:800}.a-nav-cel .a-nav-cel__nova .fi-icone{width:34px;height:26px;padding:2px 6px;border-radius:99px;background:var(--limao);color:#092518}.a-nav-cel .a-conta{position:absolute;top:2px;left:calc(50% + 8px);min-width:20px;height:20px;padding:0 5px}
+.a-nav-cel{position:fixed;z-index:5;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px 10px;border-top:1px solid var(--pauta);background:var(--folha)}.a-nav-cel a{position:relative;display:grid;justify-items:center;gap:2px;min-height:54px;align-content:center;padding:0;border:0;border-radius:10px;background:none;color:var(--suave);font-size:14px;font-weight:600}.a-nav-cel [aria-current="page"]{background:var(--faixa);color:var(--titulo);font-weight:800}.a-nav-cel .a-conta{position:absolute;top:2px;left:calc(50% + 8px);min-width:20px;height:20px;padding:0 5px}
 .a-main{padding:22px 16px 32px}.a .a-fichario,.a .a-nova,.a-dupla,.a-pix{grid-template-columns:minmax(0,1fr)}
 .a-detalhe{position:static}.a-frase{font-size:24px}.a-frase mark{white-space:normal}
 .a-item{grid-template-columns:92px minmax(0,1fr);gap:10px;padding:12px 12px 12px 6px}.a-item__lado{display:none}.a-urgente{padding:14px}.a-urgente strong{font-size:18px}.a-regua__barra{flex-direction:column}.a-regua__barra>*{display:flex;align-items:center;justify-content:space-between;flex:none;height:auto;min-height:52px}.a .a-regua__barra>*{border-radius:8px}.a-ficha{box-shadow:none}.a-ficha>*{padding:20px 18px}.a-ficha footer .a-btn{width:100%}.a-recibo{position:static}.a-grade{grid-template-columns:minmax(0,1fr)}.a-dupla{margin-top:32px;gap:32px}.a-doc>div{padding:18px 16px;font-size:16px}.a-ficha .a-ficha__aba{left:14px;padding-inline:14px}.a-resumo{font-size:19px}.a-vagas,.a-convite{padding:20px 18px}
@@ -268,6 +268,24 @@ html:has(.a-app) { scrollbar-gutter: stable; }
 @media (max-width: 580px) {
     .a-perfil-campos { grid-template-columns: minmax(0, 1fr); }
     .a-nav-cel a { line-height: 1.2; text-align: center; }
+}
+/* Barra de baixo no celular: "Nova ficha" redondo no meio, como app de iPhone; "Mais" abre o resto, no desenho do "Mais" do admin. */
+@media (max-width: 860px) {
+    .a-app { padding-bottom: 112px; }
+    .a-nav-cel .a-nav-cel__nova { align-content: end; padding-bottom: 6px; font-weight: 800; }
+    .a-nav-cel .a-nav-cel__nova .fi-icone { width: 58px; height: 58px; margin-top: -34px; padding: 15px; border-radius: 50%; background: var(--limao); color: #092518; box-shadow: 0 0 0 5px var(--folha), 0 8px 18px rgba(0, 0, 0, .22); stroke-width: 2.2; }
+    .a-nav-cel .a-nav-cel__nova:is([aria-current], :hover) { background: none; }
+    .a-nav-cel .a-nav-cel__nova:focus-visible { outline: none; }
+    .a-nav-cel .a-nav-cel__nova:focus-visible .fi-icone { outline: 3px solid var(--titulo); outline-offset: 3px; }
+    .a-nav-cel__mais { position: relative; }
+    .a-nav-cel__mais summary { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 54px; border-radius: 10px; color: var(--suave); font-size: 14px; font-weight: 600; list-style: none; cursor: pointer; }
+    .a-nav-cel__mais summary::-webkit-details-marker { display: none; }
+    .a-nav-cel__mais[open] summary, .a-nav-cel__mais summary.a-nav-cel__mais-atual { background: var(--faixa); color: var(--titulo); }
+    .a-nav-cel__mais summary.a-nav-cel__mais-atual { font-weight: 800; }
+    .a-nav-cel__mais-lista { position: absolute; right: 0; bottom: calc(100% + 46px); display: grid; gap: 2px; min-width: 220px; padding: 6px; border: 1px solid var(--pauta); border-radius: 14px; background: var(--folha); box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
+    .a .a-nav-cel .a-nav-cel__mais-lista a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; color: var(--tinta); font-size: 16px; text-align: left; }
+    .a .a-nav-cel .a-nav-cel__mais-lista a[aria-current="page"] { color: var(--titulo); }
+    .a-nav-cel__mais-lista .fi-icone { color: var(--suave); }
 }
 /* Pesquisa qualificada: os cartórios da cidade, em caixas que quebram linha (nomes longos), no tom das .a-ufs. */
 .a-cartorios__topo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;color:var(--tinta)}
