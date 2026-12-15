@@ -224,7 +224,7 @@ class PedidoFichaService
             // Duplo clique: o mesmo pedido de orçamento, ainda esperando o cartório.
             $aberto = FichaPedido::where('user_id', $user->id)->where('status', FichaPedido::AGUARDANDO_ORCAMENTO)
                 ->where('created_at', '>', now()->subMinutes(30))->latest('id')->get()
-                ->first(fn (FichaPedido $x) => array_diff_key((array) $x->dados, ['motor' => 1, 'origem' => 1]) == $pedido);
+                ->first(fn (FichaPedido $x) => array_diff_key((array) $x->dados, ['motor' => 1, 'origem' => 1, 'pessoas_recolhidas' => 1]) == $pedido);
 
             return $aberto ?? FichaPedido::create(['token' => Str::random(40), 'produto' => $produto, 'user_id' => $user->id,
                 'autor_user_id' => $autor->id, 'status' => FichaPedido::AGUARDANDO_ORCAMENTO, 'dados' => $pedido + ($origem === null ? [] : ['origem' => $origem]),
