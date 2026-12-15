@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, origem, sefaz-mt, cnd-estadual, caminho-proprio]
 ---
@@ -25,16 +25,39 @@ Provider no registry: `sefaz_mt_cnd` (gratuito; `billable: false`, `price: 0`). 
 `CndEstadualDiretaMtFonte`, **fora do `FonteRegistry`** — quem a devolve é o
 `CaminhoDiretoResolver::efetiva()` para alvo `uf=MT`, quando o gate está aberto.
 
-🟢 **A melhor UF com captcha, e a única que sai de graça.** O portal fica atrás de um gate que, no
-navegador, roda Cloudflare Turnstile e cai para reCAPTCHA v3 — os dois pagos. O mesmo serviço aceita
-**Altcha**, que é prova de trabalho: a origem manda um desafio assinado e quem resolve é a nossa CPU,
-em ~100 ms. Medido e provado em 30/10/2026.
+O caminho próprio foi aberto em 10/11/2026. Em 15/12, o gate
+`cnd_estadual_direta_mt` continuava configurado no Laravel e a API por UF estava registrada.
+A configuração de roteamento é independente da disponibilidade da origem.
 
-🔴 **Gate `cnd_estadual_direta_mt` segue FECHADO** (linha comentada em `config/advocacia.php`) mesmo
-com a fonte homologada: a virada é **conjunta** com as demais CND estaduais (decisão de 30/10/2026).
-Enquanto isso, `cnd_estadual` com `uf=MT` continua saindo pela InfoSimples, a ~R$ 0,24 por ato.
+No incidente de 10/12 (lote 1535), o executor HTTP recebeu status 200 com a recusa do
+Sefaz Segura antes da entrega do formulário. O acesso histórico via Altcha e as emissões de
+outubro e novembro estão descritos abaixo e no [ledger](smokes.md).
 
-## Próximos passos e manutenção
+## Diagnóstico do Sefaz Segura em 15/12/2026
+
+A sonda em Chrome com perfil descartável abriu o formulário público em uma navegação.
+O documento principal retornou HTTP 200. Nenhuma recusa, etapa visível de verificação ou
+widget de CAPTCHA apareceu nos 7,6 s de observação. A etapa de emissão e a portabilidade
+da sessão ficaram sem prova. Detalhes no [ledger](smokes.md#sonda-de-navegação-em-15122026).
+
+O `SefazMtCndProvider` reconhece o intersticial histórico de CAPTCHA. Na entrada, o HTML
+que não corresponde a esse marcador segue para montagem do pedido. Em simulação integral
+com uma página de recusa em HTTP 200, o cliente do provider tentou GET e depois POST.
+Ambos foram interceptados localmente. A resposta final foi `retry`, com HTTP 200.
+Antes de qualquer emissão, a presença do formulário oficial precisa ser verificada
+separadamente do status HTTP.
+
+- [x] Conferir a rota, a seleção do caminho próprio e o comportamento do provider em simulação.
+- [x] Abrir a entrada no Chrome sem preencher ou enviar o formulário.
+- [ ] Homologar um canal de automação autorizado pela SEFAZ-MT antes de implementar o atendente.
+
+Se a SEFAZ disponibilizar esse canal, o molde é uma unit dedicada no atendente estadual,
+fila serial, reserva durável vinculada ao alvo e responsável, um envio por intenção e
+recuperação pelo protocolo já aberto. Uma recusa ou desafio que exija intervenção interrompe
+a operação. Validação local deve cobrir formulário ausente, bloqueio, duplicata e resposta
+ambígua antes de pedir autorização para um ato.
+
+## Evidência histórica e lacunas
 
 - [x] Contrato do servlet e do gate mapeado por GET público (30/10/2026).
 - [x] ✅ **O gate abre em HTTP puro**: `validate` com `provider: altcha` respondeu `{"valid":true}` e liberou o formulário real — R$ 0, sem emissão, com OK do Felipe.
@@ -48,6 +71,7 @@ Enquanto isso, `cnd_estadual` com `uf=MT` continua saindo pela InfoSimples, a ~R
 
 ## Log
 
+- 2026-12-15. Formulário acessível no Chrome em uma navegação, com emissão pendente de prova e HTTP de bloqueio reproduzido em simulação.
 - 2026-10-31 — ✅ **MT entrega.** Certidão NEGATIVA nº 0065617687 emitida no nosso CNPJ em 31,13 s,
   a R$ 0, com o gate de captcha aberto por prova de trabalho nossa. O que destravou foi parar de
   fingir ser Chrome: o F5 recusava o UA falso, e o `curl` honesto do mesmo contêiner passava. O ato

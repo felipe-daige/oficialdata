@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-31
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, catalogo, sefaz-mt]
 ---
@@ -9,22 +9,18 @@ tags: [provedor, catalogo, sefaz-mt]
 
 [Visão geral](README.md) · [Contrato da CND estadual](certidao-debitos.md) · [Smokes](smokes.md) · [Todas as origens](../origens.md)
 
-Fotografia do resolver e da configuração em **31/10/2026**, sem usuário, sem consulta à origem e
-sem cobrança. "Selecionável" não garante sucesso nem dispensa requisitos do alvo, saldo, acordo ou
-depósito. `pronta()` sozinha não determina venda.
-Preços, custo de captcha e reservas não são inferidos: autoridade em catálogo/config e contrato.
+O resolver seleciona `sefaz_mt_cnd` para a chave `cnd_estadual` e a UF MT conforme o canal.
+O gate do caminho próprio foi aberto em 10/11/2026 e continuava configurado em 15/12.
+A rota `/v1/consultas/cnd-estadual-mt` está registrada. Para disponibilidade funcional,
+consultar o [ledger](smokes.md).
 
-| Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
-|---|---|---|---|---|---|
-| [cnd_estadual](../../../app/Services/Consultas/Fontes/Advocacia/CndEstadualDiretaMtFonte.php) | `sefaz_mt_cnd` | Próprio | **não** — gate `cnd_estadual_direta_mt` fechado | sim / sim, **pela `cnd_estadual`** | é o caminho direto: `CaminhoDiretoResolver::efetiva()` troca a instância para alvo `uf=MT` |
-
-🔴 **A chave vendida é `cnd_estadual`, e não muda.** Esta fonte **não está no `FonteRegistry`**:
-quem a devolve é o resolver, só para alvo de Mato Grosso e só com o gate aberto. Com o gate fechado —
-que é o estado de hoje — a `cnd_estadual` de MT sai pela **InfoSimples**, a ~R$ 0,24 por ato.
+| Chave | Implementação | Provider | Natureza |
+|---|---|---|---|
+| `cnd_estadual`, UF MT | [CndEstadualDiretaMtFonte](../../../app/Services/Consultas/Fontes/Advocacia/CndEstadualDiretaMtFonte.php) | `sefaz_mt_cnd` | Caminho próprio selecionado pelo `CaminhoDiretoResolver` |
 
 | Item | Valor |
 |---|---|
-| Natureza técnica | HTTP atrás de gate de captcha que abre por PROVA DE TRABALHO (Altcha), e emissão assíncrona |
+| Natureza técnica | Provider HTTP e emissão assíncrona no contrato histórico. No lote 1535, a recusa antecedeu o formulário. |
 | Custo nosso por ato | **R$ 0** |
 | Preço ao cliente | `consultas.fontes.cnd_estadual` — **do produto, nunca do caminho** |
 | Ato real registrado | ✅ CND 0065617687, 31,13 s — ver [smokes](smokes.md) |
