@@ -206,3 +206,31 @@ it('fonte essencial de um tipo de pessoa só derruba o produto para esse tipo', 
     $kit = collect($this->withToken($token)->getJson($this->rota)->json('data.produtos'))->firstWhere('chave', 'relatorio-imovel:escritura');
     expect($kit['status'])->toBe('fora')->and($kit['fora_para'])->toBe(['PF', 'PJ']);
 });
+
+it('reserva caída não degrada o produto enquanto outra fonte da mesma cadeia está operacional', function () {
+    // 15/12/2026: o resumo nacional (Sollos desligou) e o CENPROT SP (API pausada) degradavam o
+    // Posso comprar? e o Posso alugar? com a consulta de protestos com datas respondendo. A
+    // composição pega a primeira candidata disponível; reserva parada não muda a entrega.
+    config(['advocacia.grupos' => []]);
+    $cadeia = ['protestos', 'protestos_resumo', 'cenprot_sp_protestos'];
+    $this->mock(App\Services\Api\FontesRelatoriosParceiro::class, function ($mock) use ($cadeia) {
+        $mock->shouldReceive('produtos')->andReturn(['relatorio-inquilino' => [
+            'fontes' => ['registradores_matricula', ...$cadeia], 'essenciais' => [],
+            'essenciais_por_pessoa' => ['PF' => [], 'PJ' => []],
+        ]]);
+        $mock->shouldReceive('cadeiasDeReserva')->andReturn([$cadeia]);
+    });
+    fonteSaudeRelatorios('registradores_matricula', IntegracaoStatus::STATUS_OPERACIONAL);
+    $principal = fonteSaudeRelatorios('protestos', IntegracaoStatus::STATUS_OPERACIONAL);
+    fonteSaudeRelatorios('protestos_resumo', IntegracaoStatus::STATUS_MANUTENCAO);
+    fonteSaudeRelatorios('cenprot_sp_protestos', IntegracaoStatus::STATUS_FORA);
+    $status = fn () => collect(app(App\Services\Api\SaudeRelatoriosApi::class)->ler()['produtos'])
+        ->firstWhere('chave', 'relatorio-inquilino')['status'];
+
+    expect($status())->toBe('operacional');
+
+    // A cadeia inteira parada: aí o protesto deixa de sair e o produto degrada.
+    $principal->update(['status' => IntegracaoStatus::STATUS_FORA]);
+    $this->travel(61)->seconds();
+    expect($status())->toBe('degradado');
+});

@@ -30,6 +30,17 @@ class FontesRelatoriosParceiro
         private FonteRegistry $registry,
     ) {}
 
+    /**
+     * Cadeias de reserva: a composição pega a primeira candidata disponível, então uma reserva parada
+     * não muda a entrega enquanto outra da mesma cadeia responde (`SaudeRelatoriosApi::situacao`).
+     *
+     * @return list<list<string>>
+     */
+    public function cadeiasDeReserva(): array
+    {
+        return [array_values((array) config('relatorios.composicao.protestos', []))];
+    }
+
     /** @return array<string, array{fontes: list<string>, essenciais: list<string>}> */
     public function produtos(): array
     {

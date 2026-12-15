@@ -72,7 +72,10 @@ O diagnóstico usa as chaves comerciais da OficialData.
 
 O status de cada fonte vem de `StatusIntegracoesService`, a mesma leitura de `/app/status`: `operacional`,
 `degradado`, `fora` ou `manutencao`. No produto, fonte essencial `fora` ou `manutencao` para PF e para PJ dá status `fora`; se ela só vale para um tipo (a CND federal do vendedor PJ no kit da escritura, o cadastro do CNPJ na busca de bens), o produto fica `degradado` e `fora_para` diz o tipo.
-Qualquer outra fonte fora do estado `operacional` degrada o produto. Fonte essencial já em `degradado`
+Qualquer outra fonte fora do estado `operacional` degrada o produto, menos a reserva de uma cadeia
+(protestos: com datas, resumo nacional, CENPROT SP) em que outra fonte segue `operacional`: a
+composição pega a primeira disponível, então a reserva parada não muda a entrega (15/12/2026). Ela
+continua em `fontes[]` com o status real. Fonte essencial já em `degradado`
 também degrada o produto. As dependências essenciais seguem as travas de emissão e devolução do pedido.
 A certidão cível exigida no Kit e a busca estadual do Vigia dependem da UF. Elas ficam na lista de fontes.
 Para CNPJ, a CND Federal é obrigatória no Kit e o cadastro na Receita é obrigatório na busca de bens. Para o inquilino, a composição inclui
