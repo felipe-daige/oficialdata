@@ -200,6 +200,10 @@
     font-size: 14px;
     font-weight: 800;
 }
+.a-admin-selo--compacto {
+    padding: 1px 5px;
+    line-height: 1.2;
+}
 .a-admin-lista-link {
     min-height: 44px;
     margin-bottom: 10px;
