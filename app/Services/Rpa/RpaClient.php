@@ -130,6 +130,7 @@ class RpaClient
         '/sp-iptu/certidao/captcha' => ['CAPTCHA_PENDENTE'],
         // SIDEB (08/12/2026): com débito vinculado a origem não emite; POSITIVA é desfecho conferido, sem PDF.
         '/sefaz-sp/certidao' => ['POSITIVA'],
+        '/sefaz-pe/certidao' => ['IRREGULARIDADES_SEM_PDF'],
         // O ONR só deixa baixar a visualização por 24 h; vencido o prazo sem cópia guardada, é desfecho, não falha.
         '/onr/vm/documento' => ['EXPIRADO'],
         '/onr/vm/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'JA_EXISTE_NA_ORIGEM', 'AMBIGUO',
@@ -978,16 +979,16 @@ class RpaClient
             (int) config('rpa.sefaz_sp.timeout', 150));
     }
 
-    /** PE: um clique emissor no portal autenticado; sem relogin, retry ou fallback. */
-    public function sefazPeCertidao(string $documento, ?string $pedidoId = null): array
+    /** PE: Certidão de Regularidade Fiscal no atendente dedicado. */
+    public function sefazPeCertidao(string $documento, string $pedidoId): array
     {
         if (trim((string) config('rpa.sefaz_pe.base_url', '')) === '') {
             return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço autenticado PE ainda não foi implantado e configurado.');
         }
 
         return $this->chamar('post', '/sefaz-pe/certidao', ['documento' => $documento,
-            'pedido_id' => $pedidoId ?? (string) \Illuminate\Support\Str::uuid()],
-            (int) config('rpa.sefaz_pe.timeout', 150));
+            'pedido_id' => $pedidoId],
+            (int) config('rpa.sefaz_pe.timeout', 540));
     }
 
     /**

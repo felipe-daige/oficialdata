@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 15/12/2026. [CRF própria de PE](provedores/sefaz-pe/README.md) integrada com gate fechado, com emissão com PDF conferido pendente.
 - [ ] 15/12/2026. [PJe TJBA 2.x](provedores/tjba/sistemas.md#pje-consulta-pública-2x--15122026): integração testada com HTTP simulado, smoke real dos dois graus depende de autorização do Felipe.
 - [ ] PI: livro de captcha concilia gasto real (hoje só reserva US$ 0,06; teto efetivo ~50/mês).
 - [x] 15/12/2026. [CND estadual própria do PI](provedores/sefaz-pi/README.md) implementada e testada; gate fechado.

@@ -34,12 +34,16 @@ Bearer da conta e liberaçãoAPI usuais; nenhum token de humano é reaproveitado
 e cadastro de alvo seguem o contrato comum. UF é obrigatória para disponibilidade: ausente,
 sem caminho próprio liberado ou alvo fora do escopo retorna indisponível, sem cobrança.
 MG/RS/GO/BA/MS/MT/MA/AP/SP/PB possuem seleção própria porUF, sujeita a gates/requisitos.
-AC/PR e demais sem caminho homologado são recusadas. **PE permanece excluído nesta manutenção**: GPF publicado pela revenda ePortal entregaram texto igual
-para negativa do próprioCNPJ semIE ativa (controle/instante diferentes). A correspondência
-dessa amostra não cobreCPF/IE/narrativa/positiva nem a execução do intermediário. Ambos
-cobrem dívida ativa e são inválidos para licitação pública. A ressalva não impede substituir um serviço equivalente:
-o escopo pedido é reproduzir a CND atual, sem criar produto CRF. Comparação histórica e limites abaixo.
-Não transformar implementação de provider em cobertura comercial.
+O histórico de novembro abaixo registra a comparação GPF/Portal de dívida ativa.
+Desde 15/12/2026, o provider próprio de PE está preparado para a Certidão de
+Regularidade Fiscal para CNPJ e CPF. A unificada e `cnd-estadual-pe` selecionam
+`sefaz_pe_regularidade` quando o gate `cnd_estadual_direta_pe` é aberto. Com o gate
+fechado, PE permanece em venda pelo slug `sefaz/pe/certidao-debitos` da InfoSimples.
+A API preserva o caminho aceito na fila. Fechar o gate antes de executar um pedido
+da CRF leva a estorno sem acionar a revenda.
+A CRF própria verifica a situação, a validade e eventual ressalva de licitação do
+PDF. HTTP 500 da origem é indisponibilidade sem cobrança ou veredito.
+[Contrato e medições de PE](../../provedores/sefaz-pe/README.md).
 
 `CaminhoDiretoResolver` no canalAPI conserva a fonte própria mesmo se o gate fechar após
 aceite. Matriz recusa cedo e job não volta à InfoSimples. Preço/chave/cota continuam no motor

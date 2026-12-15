@@ -193,6 +193,10 @@ class ExecutarConsultaController extends Controller
 
         $referencia = $this->resolverAlvo($dono, $documento, $tipoPessoa, $validado['nome'] ?? null, $clienteId);
         $alvo = $this->montarAlvo($request, $referencia, $documento, $tipoPessoa, $dono, $spec);
+        if ($chaveFonte === 'cnd_estadual' && ($alvo['uf'] ?? null) === 'PE') {
+            // A intenção preserva o escopo e a faixa aceitos enquanto aguarda o worker.
+            $alvo['_cnd_pe_propria'] = (new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaPeFonte)->liberada();
+        }
 
         // Passos 3 e 4 da §1.3: a fonte roda neste alvo? `Modo::EXECUCAO` porque o dinheiro sai
         // agora — é o modo que cota preço real e enxerga pedido vigente na origem.

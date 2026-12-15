@@ -3,6 +3,7 @@
 use App\Services\Api\CatalogoApisProprias;
 use App\Services\Api\EspecificacaoCndEstadual;
 use App\Services\Api\EspecificacaoCndEstadualMt;
+use App\Services\Api\EspecificacaoCndEstadualPe;
 use App\Services\Api\EspecificacaoCndEstadualPi;
 use App\Services\Api\EspecificacaoCndEstadualPorUfBase;
 use App\Services\Api\EspecificacaoCndEstadualRevendaPorUfBase;
@@ -33,9 +34,8 @@ const UFS_COM_CAMINHO_PROPRIO = ['MG', 'RS', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF',
  * As dez sem caminho nosso, ABERTAS pela revenda em 10/11/2026 (decisão do Felipe).
  *
  * 🔴 Até aquele dia elas não tinham endpoint: o resolver devolvia `CndEstadualApiIndisponivelFonte`
- * e um endpoint só poderia responder `602`. Agora saem pela revenda, na faixa de revenda. PR e PE
- * estão aqui mesmo tendo caminho ESCRITO — o do PR exige egresso residencial e o do PE emite
- * negativa de dívida ativa, que não serve para licitação; nenhum entra no ramo de API do resolver.
+ * e um endpoint só poderia responder `602`. A revenda é a seleção padrão do PE enquanto o gate
+ * da Certidão de Regularidade Fiscal está fechado. O PR exige egresso residencial.
  */
 // RO saiu em 09/12/2026 (SEFIN-RO, OCR pago) e TO em 10/12/2026 (SEFAZ-TO, token pago): robô próprio.
 const UFS_REVENDA = ['AC', 'ES', 'PA', 'PR', 'PE', 'RJ', 'RN'];
@@ -388,4 +388,21 @@ it('oferece a CND do PI pela base própria para PF e PJ e fixa a UF da rota', fu
         ->and($fonte->pronta())->toBeTrue()
         ->and($fonte->aceitaPessoa())->toBe(['PF', 'PJ'])
         ->and(config('api.provedores_proprios'))->toContain('sefaz_pi_certidao');
+});
+
+it('mantém o contrato PE de revenda até abrir a Regularidade Fiscal própria', function () {
+    config(['rpa.sefaz_pe.base_url' => 'http://rpa-pe.test:3033']);
+    $spec = app(EspecificacaoCndEstadualPe::class);
+    $alvo = ['uf' => 'PE', 'canal' => 'api', 'documento' => '63112970000107'];
+    $resolver = app(\App\Services\Consultas\CaminhoDiretoResolver::class);
+    $fonte = new \App\Services\Consultas\Fontes\CndEstadualFonte;
+
+    expect($spec->integravel())->toBeTrue()
+        ->and($spec->resumo())->toContain('débitos estaduais')
+        ->and($resolver->efetiva($fonte, $alvo)->provider())->toBe('infosimples');
+
+    config(['advocacia.fontes_publicas_liberadas' => ['cnd_estadual_direta_pe']]);
+    expect($spec->resumo())->toContain('Certidão de Regularidade Fiscal')
+        ->and($resolver->efetiva($fonte, $alvo)->provider())->toBe('sefaz_pe_regularidade')
+        ->and(config('api.provedores_proprios'))->toContain('sefaz_pe_regularidade');
 });

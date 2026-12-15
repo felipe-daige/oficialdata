@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-05
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, origem, sefaz-estaduais, cnd-estadual, caminho-proprio]
 ---
@@ -8,6 +8,12 @@ tags: [provedor, origem, sefaz-estaduais, cnd-estadual, caminho-proprio]
 # CND estadual — portais de emissão por UF
 
 [Visão geral](README.md) · [Catálogo operacional](catalogo-operacional.md) · [Ledger](smokes.md) · [Contrato InfoSimples](../infosimples/README.md)
+
+**PE, 15/12/2026.** A Certidão de Regularidade Fiscal usa
+`https://atendimento.sefaz.pe.gov.br/`, formulário `frm_psfz_cert_regularidade_fiscal`,
+login sob demanda pelo e-CNPJ e Turnstile no modal. A URL GPF da matriz continua
+referência histórica do serviço de dívida ativa. O gate da CRF própria está fechado.
+[Contrato e ledger de PE](../sefaz-pe/README.md).
 
 Levantamento para a pendência **CND Estadual própria por UF** (pedido do Felipe, 2026-10-14). As 27
 URLs foram coletadas pelo operador nas páginas públicas da InfoSimples em 29/10/2026 e são a

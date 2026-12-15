@@ -342,7 +342,7 @@ class ProviderResolver
             'sefaz_sc_certidao' => app(\App\Services\Consultas\Providers\SefazScCertidaoProvider::class),
             'sefaz_rr_certidao' => app(\App\Services\Consultas\Providers\SefazRrCertidaoProvider::class),
             'sefaz_se_certidao' => app(\App\Services\Consultas\Providers\SefazSeCertidaoProvider::class),
-            'sefaz_pe_certidao' => app(\App\Services\Consultas\Providers\SefazPeCertidaoProvider::class),
+            'sefaz_pe_regularidade' => app(\App\Services\Consultas\Providers\SefazPeCertidaoProvider::class),
             'sefaz_sp_certidao' => app(\App\Services\Consultas\Providers\SefazSpCertidaoProvider::class),
             // TCU — webservices públicos SEM AUTENTICAÇÃO de certidão consolidada e CNI
             // (inidôneo/inabilitado), no lugar da revenda InfoSimples. Troca STAGED por fonte:

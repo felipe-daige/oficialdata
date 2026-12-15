@@ -79,7 +79,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [sefaz-mt](sefaz-mt/README.md) | 1 | [Catálogo](sefaz-mt/catalogo-operacional.md) |
 | [sefaz-pr](sefaz-pr/README.md) | 1 | [Catálogo](sefaz-pr/catalogo-operacional.md) |
 | [sefaz-pb](sefaz-pb/README.md) | ATF visitante/3019 implantado;própria+terceiro em fila/API1069/download original/R$0;gate fechado | [Catálogo](sefaz-pb/catalogo-operacional.md) |
-| [sefaz-pe](sefaz-pe/README.md) | dois alvosPortal/PDFs;GPFpróprio corresponde nesta negativaCNPJ semIE,restrição licitação;gate fechado/cobertura geral/TTL/volume pendentes | [Catálogo](sefaz-pe/catalogo-operacional.md) |
+| [sefaz-pe](sefaz-pe/README.md) | Revenda de dívida ativa em venda. CRF própria para CPF/CNPJ em validação no atendente 3033, com gate fechado | [Catálogo](sefaz-pe/catalogo-operacional.md) |
 | [sefaz-pi](sefaz-pi/README.md) | CND pública própria para CNPJ e CPF, aberta em 15/12/2026 | [Catálogo](sefaz-pi/catalogo-operacional.md) |
 | [sefaz-rs](sefaz-rs/README.md) | 1 | [Catálogo](sefaz-rs/catalogo-operacional.md) |
 | [sefaz-sp](sefaz-sp/README.md) | 1; revenda no ar; caminho próprio desligado em 23/11 (nó e timers parados, gate fechado) | [Catálogo](sefaz-sp/catalogo-operacional.md) |
