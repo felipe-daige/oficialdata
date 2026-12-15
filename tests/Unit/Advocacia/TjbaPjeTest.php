@@ -7,6 +7,7 @@ use App\Services\Consultas\Providers\PjeConsultaPublicaProvider;
 use App\Services\Consultas\Providers\TjbaPjeProvider;
 use App\Services\Monitoramento\TribunalRouter;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 beforeEach(function () {
     config(['consultas.providers.tjba_pje.habilitado' => true, 'consultas.providers.tjba_pje.busca_partes_habilitada' => true, 'services.twocaptcha.key' => 'teste',
@@ -562,6 +563,35 @@ it('devolve lista parcial se a próxima página recusar o ticket e não compra o
         ->and($normalizado['nada_consta'])->toBeFalse()
         ->and($normalizado['total_registros'])->toBe(2);
     Http::assertSentCount(3);
+});
+
+it('relação no corte do portal sai como parcial mesmo sem aviso da origem', function (int $linhas, bool $parcial) {
+    // 15/12/2026: a Coelba, com acervo de milhares, voltou com 50 processos. O portal já cortava
+    // em 50 na versão antiga (07/11/2026). Lista cortada calada viraria relação completa.
+    $numeros = array_map(fn (int $i) => sprintf('%07d-00.2026.8.05.0001', $i), range(1, $linhas));
+    Http::fakeSequence()
+        ->push(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']])
+        ->push(respostaTjba2x($numeros, 1, 1, $linhas));
+
+    $fonte = new TjbaPjePrimeiroGrauFonte;
+    $r = app(PjeConsultaPublicaProvider::class)->consultar($fonte->slug(), ['documento' => '15139629000194', 'somente_relacao' => true]);
+
+    expect($r->status)->toBe('sucesso')
+        ->and($fonte->normalizar($r->raw)[$fonte->chave()]['relacao_limitada'])->toBe($parcial);
+})->with([[49, false], [50, true]]);
+
+it('queda de conexão na busca registra o motivo sem o ticket do captcha', function () {
+    Log::spy();
+    Http::fake(fn ($request) => str_contains($request->url(), '/v1/captcha/')
+        ? Http::response(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']])
+        : throw new Illuminate\Http\Client\ConnectionException('cURL error 56: Recv failure for '.$request->url()));
+
+    $r = app(PjeConsultaPublicaProvider::class)->consultar((new TjbaPjePrimeiroGrauFonte)->slug(), ['documento' => '63112970000107']);
+
+    expect($r->status)->toBe('retry')->and($r->mensagem)->not->toContain('tencentTicket');
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $evento, array $dados) => $evento === 'pje_consulta_publica.transporte'
+        && $dados['curl'] === 56 && $dados['host'] === 'pje1g-consulta-api.tjba.jus.br'
+        && ! str_contains(json_encode($dados), 'icket'))->once();
 });
 
 it('não compra captcha de provedor desconhecido e não sai direto se o ISP estiver indisponível', function () {

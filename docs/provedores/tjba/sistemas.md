@@ -390,6 +390,15 @@ A busca por nome/OAB e a partição automática do formulário RichFaces permane
 histórico de `TjbaPjeProvider`. As fontes 2.x expõem CNJ e CPF/CNPJ. Para OAB,
 a Certidão de Militância continua sendo a integração dedicada.
 
+### Corte em 50 e primeira prova real (15/12/2026)
+
+O 1º grau respondeu com captcha real. A Coelba voltou com **50 processos** pedindo `size=2000`: é
+o mesmo corte de 50 por pesquisa do portal antigo. `corte_relacao` marca como parcial a relação que
+para exatamente em 50, mesmo sem aviso da origem. Dividir por `dataAutuacaoInicio`/`dataAutuacaoFim`,
+como o robô antigo fazia, ainda não foi religado na 2.x. O 2º grau perdeu a conexão na busca, com o
+captcha já resolvido; o motivo passa a sair no log `pje_consulta_publica.transporte`.
+Provas em [smokes](smokes.md).
+
 ### Smoke pendente
 
 Executar no ambiente com a versão integrada, após autorização do Felipe. Cada comando
