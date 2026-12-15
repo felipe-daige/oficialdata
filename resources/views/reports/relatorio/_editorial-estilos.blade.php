@@ -71,4 +71,126 @@ h3 { font-size: 12pt; margin: 4mm 0 2mm; }
 .achado-principal .achado-valor { font-family: 'InterSemi'; font-size: 25pt; margin: 2mm 0; white-space: nowrap; }
 .achado-principal .achado-etiqueta { font-size: 9pt; color: #76581b; }
 .achado-principal p { margin: 2mm 0; }
+@if($laudo ?? false)
+/* Ficha do Imóvel: o relatório do imóvel em formato de laudo (_laudo-imovel), escrito para quem não é do direito.
+   Corpo maior, linhas curtas, cores da marca no lugar do azul-marinho. */
+@page { margin: 30mm 20mm 22mm 20mm; }
+@page :first { margin: 30mm 20mm 22mm 20mm; }
+.hd { top: -21mm; }
+.hd td, .hd div { font-family: 'Inter'; }
+.ft { padding-right: 0; }
+body { color: #1C2A22; }
+p, .txt { font-size: 11pt; line-height: 1.5; }
+strong, b { font-family: 'InterSemi'; font-weight: normal; }
+a { color: #10422E; }
+.ponto { display: inline-block; width: 2.8mm; height: 2.8mm; border-radius: 1.4mm; margin-right: 2mm; }
+.laudo-kicker { font-family: 'InterSemi'; font-size: 9pt; letter-spacing: 1.2pt; color: #56625B; margin: 0 0 1.5mm; }
+.laudo-nome { font-family: 'InterXB'; font-weight: normal; font-size: 25pt; line-height: 1.1; color: #10422E; margin: 0 0 1.5mm; }
+.laudo-onde { font-size: 12pt; line-height: 1.35; margin: 0 0 1mm; }
+.laudo-meta { font-size: 10pt; line-height: 1.35; color: #56625B; margin: 0 0 6mm; }
+.laudo-sinal { border: 0.8pt solid; border-radius: 4mm; margin: 0 0 6mm; page-break-inside: avoid; }
+.laudo-sinal-t { width: 100%; }
+.laudo-sinal td { vertical-align: top; }
+.laudo-junto { page-break-inside: avoid; }
+.laudo-sinal-icone { width: 18.5mm; padding: 5mm 0 0 5mm; }
+.laudo-sinal-corpo { padding: 4.5mm 6mm 4mm 0; }
+.laudo-circulo { width: 11.9mm; height: 9.4mm; padding-top: 2.6mm; border-radius: 6mm; color: #ffffff; font-family: 'DejaVu Sans'; font-weight: bold; font-size: 16pt; line-height: 1; text-align: center; }
+.laudo-rotulo { font-family: 'InterSemi'; font-size: 9pt; letter-spacing: 1.4pt; line-height: 1.3; margin: 0 0 1mm; }
+.laudo-titulo { font-family: 'InterXB'; font-size: 18pt; line-height: 1.2; margin: 0 0 1.5mm; }
+.laudo-frase { font-size: 11pt; line-height: 1.4; margin: 0; }
+.laudo-h { font-family: 'InterXB'; font-weight: normal; font-size: 14pt; color: #10422E; margin: 0 0 2mm; page-break-after: avoid; }
+.laudo-h-pontos { margin-top: 5.5mm; }
+.laudo-ponto-t { font-family: 'InterSemi'; font-size: 11.5pt; }
+.laudo-ponto-d { font-size: 10pt; color: #56625B; }
+.laudo-ponto-s { font-size: 10.5pt; margin-top: 0.6mm !important; }
+.laudo-ponto-f { font-size: 10.5pt; color: #10422E; margin-top: 0.4mm !important; }
+.laudo-quadros { width: 100%; table-layout: fixed; margin: 0; page-break-inside: avoid; }
+.laudo-quadros td { width: 50%; vertical-align: top; padding: 0 2.5mm 2.5mm 0; }
+.laudo-quadros td.ultimo { padding-right: 0; }
+.quadro-pergunta { font-size: 10pt; color: #3F4A44; margin-bottom: 0.8mm !important; }
+.quadro-resposta { font-family: 'InterSemi'; font-size: 11.5pt; padding-left: 4.8mm; text-indent: -4.8mm; }
+.laudo-h-icone { position: relative; top: 0.6mm; margin-right: 0.6mm; }
+.quadro { border: 0.7pt solid #D5DCD8; border-radius: 2.5mm; padding: 2.6mm 3.5mm; }
+.quadro-t { width: 100%; }
+.quadro-t td { vertical-align: top; padding: 0; }
+.quadro-t td.quadro-icone { width: 7mm; padding-top: 1.65mm; }
+.quadro p { margin: 0; line-height: 1.35; }
+.laudo-card { border: 0.7pt solid #E1E7E3; border-radius: 3mm; margin: 0 0 3mm; page-break-inside: avoid; }
+.laudo-card-t { width: 100%; }
+.laudo-card td { vertical-align: top; }
+.laudo-card-icone { width: 14mm; padding: 3.2mm 0 0 3.5mm; }
+.laudo-bola { width: 10mm; height: 7.4mm; padding-top: 2.6mm; border-radius: 5mm; text-align: center; }
+.laudo-card-corpo { padding: 3mm 4mm 3mm 1mm; }
+.laudo-card-topo { width: 100%; }
+.laudo-card-topo td { vertical-align: top; padding: 0; }
+.laudo-card-selo { width: 30mm; text-align: right; white-space: nowrap; }
+.laudo-card p { margin: 0; line-height: 1.38; }
+.laudo-ponto-t { font-family: 'InterSemi'; font-size: 11.5pt; }
+.laudo-ponto-d { font-size: 10pt; color: #56625B; }
+.laudo-ponto-s { font-size: 10.5pt; margin-top: 1.2mm !important; }
+.laudo-fazer { width: 100%; background-color: #EEF4EF; border-radius: 2mm; margin-top: 2mm; }
+.laudo-fazer td { vertical-align: top; padding: 1.8mm 3mm 1.8mm 0; font-size: 10.5pt; line-height: 1.38; color: #10422E; }
+.laudo-fazer td.laudo-fazer-icone { width: 7mm; padding: 4.1mm 0 0 2.8mm; }
+.laudo-checklist { width: 100%; margin: 0; page-break-inside: avoid; }
+.laudo-checklist td { vertical-align: top; padding: 2.6mm 0 2.4mm; border-bottom: 0.5pt solid #E6EBE8; }
+.laudo-checklist p { margin: 0; line-height: 1.35; }
+.ck-caixa { width: 8mm; }
+.laudo-caixa { width: 3.8mm; height: 3.8mm; border: 0.9pt solid #10422E; border-radius: 0.9mm; margin-top: 1.7mm; }
+.ck-item { font-family: 'InterSemi'; font-size: 11pt; }
+.ck-porque { font-size: 9.5pt; color: #56625B; margin-top: 0.6mm !important; }
+.ck-quem { width: 40mm; text-align: right; padding-left: 3mm !important; }
+.ck-tag { display: inline-block; font-family: 'InterSemi'; font-size: 8.5pt; color: #10422E; background-color: #EEF4EF; padding: 0.7mm 2.4mm; border-radius: 3mm; }
+.sec-laudo td.sec-icone { width: 8mm; vertical-align: top; padding-top: 3.7mm; }
+.laudo-apoio { font-size: 10pt; line-height: 1.35; color: #56625B; margin: 0 0 2mm; }
+.laudo-fonte { font-size: 9pt; line-height: 1.35; color: #56625B; margin: 1mm 0 0; }
+/* Detalhes: título com fio verde, sem número; tabelas com bolinha, pílulas suaves. */
+.sec-laudo { width: 100%; margin: 9mm 0 2mm; page-break-after: avoid; }
+.sec-laudo td { padding-top: 0; }
+.sec-laudo .sec-t { font-family: 'InterXB'; font-size: 15pt; letter-spacing: -0.2pt; color: #10422E; }
+.sec-laudo .resultado-selo { text-align: right; }
+.laudo-pessoa { width: 100%; margin: 0 0 1mm; }
+.laudo-pessoa td { font-size: 10pt; color: #56625B; vertical-align: middle; padding: 0; }
+.laudo-pessoa td.laudo-pessoa-selo { width: 34mm; text-align: right; }
+.table th { color: #56625B; border-bottom: 0.8pt solid #10422E; }
+.table td { font-size: 10.5pt; }
+.table-resto { margin-top: -4mm; page-break-inside: avoid; }
+.table td.com-ponto { padding-left: 4.8mm; text-indent: -4.8mm; }
+.consta { font-family: 'InterSemi'; color: #78350F; }
+.pilula { display: inline-block; font-family: 'InterSemi'; font-size: 9pt; padding: 0.8mm 2.6mm; border-radius: 3mm; vertical-align: middle; }
+.sob { display: block; font-size: 9.5pt; color: #56625B; white-space: nowrap; }
+.num { white-space: nowrap; }
+.table td.num { font-size: 10pt; }
+.laudo-registro { border: 0.7pt solid #E1E7E3; border-radius: 3mm; padding: 2.6mm 4mm 2.2mm; margin: 0 0 3mm; page-break-inside: avoid; }
+.laudo-registro-topo { width: 100%; }
+.laudo-registro-topo td { vertical-align: middle; padding: 0; font-size: 11.5pt; }
+.laudo-registro-topo td.laudo-registro-selo { width: 34mm; text-align: right; }
+.laudo-registro-topo td.laudo-registro-de { width: 60mm; font-size: 10pt; color: #56625B; }
+.campos { width: 100%; table-layout: fixed; }
+.campos td { vertical-align: top; padding: 1.6mm 3mm 0 0; }
+.campos p { margin: 0; line-height: 1.3; }
+.campo-k { font-size: 9pt; color: #56625B; }
+.campo-v { font-size: 10.5pt; }
+.campo-curto { white-space: nowrap; }
+.laudo-obs { font-size: 9.5pt; line-height: 1.4; color: #56625B; margin: 1.6mm 0 0; }
+.laudo-processos-t { font-family: 'InterSemi'; font-size: 10.5pt; color: #56625B; margin: 1mm 0 0.5mm; page-break-after: avoid; }
+.laudo-processo { width: 100%; border-bottom: 0.5pt solid #E6EBE8; page-break-inside: avoid; }
+.laudo-processo td { vertical-align: top; padding: 1.8mm 0 0; font-size: 10.5pt; line-height: 1.35; }
+.laudo-processo tr.laudo-processo-sob td { padding: 0.4mm 0 1.8mm; font-size: 9.5pt; color: #56625B; }
+.laudo-processo td.laudo-processo-valor { width: 50mm; text-align: right; white-space: nowrap; }
+.laudo-alertas, .laudo-ficha { width: 100%; }
+.laudo-alertas td, .laudo-ficha td { vertical-align: top; padding: 1.8mm 0; border-bottom: 0.5pt solid #E6EBE8; font-size: 10.5pt; line-height: 1.4; }
+.laudo-alertas td.laudo-alertas-cor { width: 6mm; }
+.laudo-ficha td.laudo-ficha-k { width: 32mm; color: #56625B; }
+.laudo-venda { width: 100%; border-bottom: 0.5pt solid #E6EBE8; page-break-inside: avoid; }
+.laudo-venda td { vertical-align: top; padding: 2mm 0; font-size: 10.5pt; line-height: 1.35; }
+.laudo-venda td.laudo-venda-data { width: 32mm; }
+.laudo-venda-topo, .laudo-venda-quem { width: 100%; }
+.laudo-venda-topo td, .laudo-venda-quem td { padding: 0 0 0.8mm; }
+.laudo-venda-topo td.laudo-venda-valor { width: 62mm; text-align: right; white-space: nowrap; }
+.laudo-venda-quem td.laudo-venda-lado { width: 12mm; color: #56625B; }
+.laudo-venda-quem td.laudo-venda-doc { width: 52mm; text-align: right; color: #56625B; white-space: nowrap; }
+.laudo-glossario { width: 100%; }
+.laudo-glossario td { vertical-align: top; padding: 1.8mm 4mm 1.8mm 0; border-bottom: 0.5pt solid #E6EBE8; font-size: 10pt; line-height: 1.4; }
+.laudo-glossario td.termo { width: 30mm; font-family: 'InterSemi'; color: #10422E; }
+@endif
 </style>
