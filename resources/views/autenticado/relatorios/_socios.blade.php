@@ -9,7 +9,7 @@
         <div id="rel-socios-anexos" class="rel-col"></div>
         <form id="rel-socios-busca" class="rel-col" hidden>
             <div class="rel-campo"><label for="rel-socios-escolha">Sócio</label><select id="rel-socios-escolha" required><option value="">Escolha um sócio</option></select></div>
-            <div class="rel-campo"><label for="rel-socios-finalidade">Finalidade da pesquisa</label><textarea id="rel-socios-finalidade" required minlength="{{ $finalidadeMin }}" maxlength="2000" rows="2" placeholder="Ex.: apuração patrimonial para execução judicial"></textarea></div>
+            <div class="rel-campo"><label for="rel-socios-finalidade">Motivo da consulta</label><textarea id="rel-socios-finalidade" required minlength="{{ $finalidadeMin }}" maxlength="2000" rows="2" placeholder="Escreva ou use um atalho abaixo"></textarea></div>
             <p class="rel-ajuda" id="rel-socios-preco-busca"></p>
             <button type="submit" class="rel-btn rel-btn--primario" id="rel-socios-identificar" disabled>Identificar sócio</button>
         </form>

@@ -22,10 +22,22 @@ it('toda tela logada carrega o contador com o mínimo do servidor', function () 
         ->assertSee('<meta name="finalidade-min" content="12">', false);
 });
 
-it('o campo da Investigação que já tem contador próprio não ganha um segundo', function () {
+it('o campo da Investigação usa o contador padrão, sem o próprio de antes', function () {
     $html = actingAs(User::factory()->create(['is_admin' => true]))->get('/app/investigacao')->assertOk()->getContent();
 
-    expect(preg_match('/<textarea id="inv-alvo-nome-finalidade"[^>]*data-sem-contador/s', $html))->toBe(1);
+    expect(preg_match('/<textarea id="inv-alvo-nome-finalidade"[^>]*data-sem-contador/s', $html))->toBe(0)
+        ->and($html)->not->toContain('data-finalidade-contador');
+});
+
+it('toda tela logada leva os atalhos de motivo, cada um passando do mínimo', function () {
+    $html = actingAs(User::factory()->create())->get('/app/dashboard')->assertOk()->getContent();
+
+    expect(preg_match('#<script type="application/json" id="motivo-atalhos-dados">(.*?)</script>#s', $html, $m))->toBe(1);
+    $dados = json_decode($m[1], true);
+    expect($dados['atalhos'])->not->toBeEmpty();
+    foreach ($dados['atalhos'] as $a) {
+        expect(mb_strlen(trim($a['texto'])))->toBeGreaterThanOrEqual((int) config('advocacia.sensivel.finalidade_min'));
+    }
 });
 
 it('a finalidade da certidão assistida do TJGO, que não tem mínimo, fica sem contador', function () {

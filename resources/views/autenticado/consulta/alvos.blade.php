@@ -234,7 +234,7 @@
         <form id="ca-nome-form" class="ca-nome-corpo">
             <p class="ca-sub">Busque pelo nome e confira a pessoa encontrada antes de salvar como cliente. Você continua nesta tela.</p>
             <label class="ca-f">Nome completo<input name="nome" autocomplete="off" required maxlength="120"></label>
-            <label class="ca-f">Motivo da consulta<textarea name="finalidade" required minlength="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}" maxlength="2000" placeholder="Descreva por que precisa consultar esta pessoa"></textarea></label>
+            <label class="ca-f">Motivo da consulta<textarea name="finalidade" required minlength="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}" maxlength="2000" placeholder="Escreva ou use um atalho abaixo"></textarea></label>
             <p class="ca-sub">Base privada de descoberta, sem fé pública. Nomes iguais podem corresponder a pessoas diferentes.</p>
             <div class="ca-nome-acoes"><button type="submit" class="ca-btn-pri" id="ca-nome-buscar">Buscar CPF e dados</button><span class="ca-sub" id="ca-nome-preco"></span></div>
         </form>

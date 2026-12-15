@@ -2903,23 +2903,11 @@
             return !!ta && ta.value.trim().length >= minimoFinalidade();
         }
 
-        // Pontos de partida da declaração. Finalidade em branco é o estado que o usuário resolve
-        // digitando "consulta" — o que cumpre o contador e não declara nada. Um exemplo real do
-        // vertical dá a forma esperada (o que + contra quem + em que processo/contrato).
-        //
-        // `rotulo` é o que o BOTÃO diz; `texto` é o que ele escreve. Enquanto o botão mostrava o
-        // texto inteiro cortado em 34 caracteres ("Diligência da parte contrária no…"), o rótulo
-        // não dizia nem o que ia ser escrito nem contra o quê — e no celular os três cortes
-        // ficavam idênticos do meio para a direita.
-        var EXEMPLOS_FINALIDADE = [
-            { rotulo: 'Parte contrária', texto: 'Diligência da parte contrária no processo nº ' },
-            { rotulo: 'Sócio de contrato', texto: 'Verificação de sócio antes da assinatura de contrato' },
-            { rotulo: 'Contraparte de imóvel', texto: 'Análise de contraparte em locação/compra de imóvel' }
-        ];
-
-        // Card da declaração LGPD: nomeia as consultas sensíveis marcadas, conta o que falta para
-        // o mínimo e oferece exemplos. Chamado pelo `atualizarResumo` (inclusive a cada tecla da
-        // finalidade), então tudo aqui é reescrita idempotente de DOM pequeno.
+        // Card da declaração LGPD: nomeia as consultas sensíveis marcadas e marca o campo pendente.
+        // Chamado pelo `atualizarResumo` (inclusive a cada tecla da finalidade), então tudo aqui é
+        // reescrita idempotente de DOM pequeno. Contador e atalhos do motivo são a peça global de
+        // todo campo de motivo (`public/js/finalidade-contador.js`, 15/12/2026): o contador próprio
+        // daqui ("Motivo preenchido") e os chips "Comece por" eram uma segunda cópia na mesma tela.
         function sincronizarBlocoSensivel() {
             var bloco = document.getElementById('fontes-sensivel-bloco');
             if (!bloco) return;
@@ -2959,83 +2947,14 @@
             }
 
             var ta = document.getElementById('fontes-sensivel-finalidade');
-            var contador = document.getElementById('fontes-sensivel-contador');
-            if (ta && contador) {
+            if (ta && fluxoPorAlvo) {
                 var escrito = ta.value.trim().length;
                 var minimo = minimoFinalidade();
-                if (fluxoPorAlvo) {
-                    ta.setAttribute('aria-invalid', escrito < minimo ? 'true' : 'false');
-                    bloco.dataset.pendente = escrito < minimo ? '1' : '0';
-                }
-                if (escrito >= minimo) {
-                    contador.textContent = fluxoPorAlvo ? 'Motivo preenchido' : '✓ finalidade declarada';
-                    contador.style.color = 'var(--ui-tint-green-text)';
-                } else {
-                    contador.textContent = fluxoPorAlvo
-                        ? (escrito === 0 ? 'Obrigatório · escreva pelo menos ' + minimo + ' caracteres.' : 'Faltam ' + (minimo - escrito) + ' caracteres para completar o motivo.')
-                        : escrito + '/' + minimo + ' caracteres';
-                    contador.style.color = fluxoPorAlvo || escrito > 0 ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-faint)';
-                }
-            }
-
-            montarExemplosFinalidade(document.getElementById('fontes-sensivel-exemplos'), ta, atualizarResumo);
-            marcarExemploAtivo();
-        }
-
-        // Chips "Comece por:" de uma caixa de finalidade. UMA peça para as duas caixas do painel
-        // (card de fonte sensível e modal de alvo PF): o usuário aprende o gesto num lugar e ele
-        // funciona igual no outro. Idempotente — só monta se o contêiner ainda está vazio.
-        function montarExemplosFinalidade(exemplos, ta, aoEscolher) {
-            if (exemplos && !exemplos.children.length && ta) {
-                EXEMPLOS_FINALIDADE.forEach(function (ex) {
-                    var b = document.createElement('button');
-                    b.type = 'button';
-                    b.className = 'exemplo-finalidade inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium leading-tight text-gray-600 transition hover:border-gray-400 hover:bg-gray-50 hover:text-gray-900';
-                    b.dataset.texto = ex.texto;
-
-                    var mais = document.createElement('span');
-                    mais.className = 'text-gray-500';
-                    mais.setAttribute('aria-hidden', 'true');
-                    mais.textContent = '+';
-                    b.appendChild(mais);
-                    b.appendChild(document.createTextNode(ex.rotulo));
-
-                    // O texto completo é longo demais para caber no chip, mas é ele que a pessoa
-                    // precisa conferir antes de clicar — vai no title e no rótulo acessível.
-                    b.title = ex.texto;
-                    b.setAttribute('aria-label', 'Usar finalidade: ' + ex.texto);
-                    b.addEventListener('click', function () {
-                        // Só preenche o que está vazio ou o que veio de outro exemplo: o clique
-                        // errado não pode apagar a finalidade que a pessoa já escreveu.
-                        var atual = ta.value.trim();
-                        var doModelo = EXEMPLOS_FINALIDADE.some(function (e) { return atual === e.texto.trim(); });
-                        if (atual === '' || doModelo) ta.value = ex.texto;
-                        ta.focus();
-                        ta.setSelectionRange(ta.value.length, ta.value.length);
-                        if (aoEscolher) aoEscolher();
-                    });
-                    exemplos.appendChild(b);
-                });
+                ta.setAttribute('aria-invalid', escrito < minimo ? 'true' : 'false');
+                bloco.dataset.pendente = escrito < minimo ? '1' : '0';
             }
         }
 
-        // Chip do exemplo que está escrito na caixa fica marcado — sem isso, quem clicou não vê
-        // efeito nenhum no botão e clica de novo achando que não pegou.
-        function marcarExemploAtivo(ta, exemplos) {
-            ta = ta || document.getElementById('fontes-sensivel-finalidade');
-            exemplos = exemplos || document.getElementById('fontes-sensivel-exemplos');
-            if (!ta || !exemplos) return;
-            var atual = ta.value.trim();
-            exemplos.querySelectorAll('.exemplo-finalidade').forEach(function (b) {
-                var ativo = atual !== '' && atual === (b.dataset.texto || '').trim();
-                // Borda e texto por token: `border-gray-900` não tem par no dark mode e o chip
-                // marcado ficava idêntico aos outros sobre o fundo escuro.
-                b.style.borderColor = ativo ? 'var(--ui-action)' : '';
-                b.style.color = ativo ? 'var(--ui-action)' : '';
-                b.classList.toggle('bg-gray-50', ativo);
-                b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
-            });
-        }
 
         // Payload dos alvos — UM construtor só, usado pelo preview de preço e pelo executar.
         //
@@ -6629,7 +6548,6 @@
         var mAssocPromoverNota = document.getElementById('alvo-assoc-promover-nota');
         var mAssocFinalidadeBloco = document.getElementById('alvo-assoc-finalidade-bloco');
         var mAssocFinalidade = document.getElementById('alvo-assoc-finalidade');
-        var mAssocFinalidadeExemplos = document.getElementById('alvo-assoc-finalidade-exemplos');
         var mAssocPrefillStatus = document.getElementById('alvo-assoc-prefill-status');
         var mAssocPrefillSpinner = document.getElementById('alvo-assoc-prefill-spinner');
         var mAssocPrefillTexto = document.getElementById('alvo-assoc-prefill-texto');
@@ -6697,12 +6615,12 @@
             mAssocDoc.textContent = formatarDoc(doc);
             mAssocTipo.textContent = assocTipoPessoa === 'PF' ? 'CPF' : 'CNPJ';
             mAssocNome.value = '';
-            if (mAssocFinalidade) mAssocFinalidade.value = '';
-            montarExemplosFinalidade(mAssocFinalidadeExemplos, mAssocFinalidade, function () {
-                marcarExemploAtivo(mAssocFinalidade, mAssocFinalidadeExemplos);
-                assocValidar();
-            });
-            marcarExemploAtivo(mAssocFinalidade, mAssocFinalidadeExemplos);
+            if (mAssocFinalidade) {
+                mAssocFinalidade.value = '';
+                // Valor trocado por código não dispara evento: o contador e o atalho marcado da
+                // peça global do motivo ficariam com o texto da abertura anterior.
+                if (window.campoMotivo) window.campoMotivo.atualizar(mAssocFinalidade);
+            }
             mAssocErro.classList.add('hidden');
             if (mAssocPrefillStatus) mAssocPrefillStatus.classList.add('hidden');
             if (mAssocDescobrirCpf) mAssocDescobrirCpf.classList.add('hidden');
@@ -6918,10 +6836,7 @@
                 assocNomeEditado = true;
                 assocValidar();
             });
-            if (mAssocFinalidade) mAssocFinalidade.addEventListener('input', function () {
-                marcarExemploAtivo(mAssocFinalidade, mAssocFinalidadeExemplos);
-                assocValidar();
-            });
+            if (mAssocFinalidade) mAssocFinalidade.addEventListener('input', assocValidar);
             // Esc passa pelo `fecharAssocModal`, que recusa enquanto há chamada PAGA em voo — por
             // isso o esqueleto foi montado com `:esc-externo`. Listener em `document` sobrevive à
             // re-navegação do SPA: a guarda `isConnected` aposenta o de uma visita anterior.
@@ -7437,7 +7352,10 @@
                 cb.checked = !cb.disabled && retornoPagamento.fontes.indexOf(cb.value) !== -1;
             });
             var finalidadeRetorno = document.getElementById('fontes-sensivel-finalidade');
-            if (finalidadeRetorno) finalidadeRetorno.value = retornoPagamento.finalidade;
+            if (finalidadeRetorno) {
+                finalidadeRetorno.value = retornoPagamento.finalidade;
+                if (window.campoMotivo) window.campoMotivo.atualizar(finalidadeRetorno);
+            }
             container.querySelectorAll('input[name="consulta-frequencia"]').forEach(function (radio) {
                 radio.checked = !radio.disabled && radio.value === retornoPagamento.frequencia;
             });

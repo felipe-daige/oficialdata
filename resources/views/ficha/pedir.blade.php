@@ -228,7 +228,7 @@
                         <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
                         <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
                     </div>
-                    <label class="a-campo">Para que vai usar<textarea name="pessoa[finalidade]" rows="2" minlength="{{ $finalidadeMin }}" required placeholder="Ex.: inventário, partilha no divórcio, cobrança de uma dívida"></textarea></label>
+                    <label class="a-campo">Motivo do pedido<textarea name="pessoa[finalidade]" rows="2" minlength="{{ $finalidadeMin }}" required placeholder="Escreva ou use um atalho abaixo"></textarea></label>
                 </section>
                 <section class="a-bloco">
                     <h2>Em quais estados</h2>

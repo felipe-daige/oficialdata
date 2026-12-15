@@ -611,8 +611,8 @@
                     + '<span class="ca-sub" data-cpf-status aria-live="polite"></span></div>' : '')
                 + '<fieldset><legend>Como guardar este documento</legend>' + opcoes + '</fieldset>'
                 + '<label class="ca-f" data-so-cliente hidden>Cliente dono deste documento<select name="cliente_id"><option value="">Escolha o cliente</option>' + clientesOpc + '</select></label>'
-                + (pf ? '<label class="ca-f">Para que você vai consultar esta pessoa? <span class="ca-sub">A lei de dados pessoais pede o motivo. Mínimo de ' + FINALIDADE_MIN + ' caracteres.</span>'
-                    + '<textarea name="finalidade" required minlength="' + FINALIDADE_MIN + '" maxlength="2000"></textarea></label>' : '')
+                + (pf ? '<label class="ca-f">Motivo da consulta <span class="ca-sub">Descreva para que você precisa destes dados.</span>'
+                    + '<textarea name="finalidade" required minlength="' + FINALIDADE_MIN + '" maxlength="2000" placeholder="Escreva ou use um atalho abaixo"></textarea></label>' : '')
                 + '<div class="ca-novo-acoes"><button type="button" class="ca-btn" data-novo-cancelar>Cancelar</button>'
                 + '<button type="submit" class="ca-btn-pri">Guardar e adicionar</button></div></form>');
 
