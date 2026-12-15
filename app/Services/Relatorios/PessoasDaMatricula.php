@@ -34,7 +34,7 @@ final class PessoasDaMatricula
      */
     public function planejar(array $leitura, array $informados, string $modo = 'compra'): array
     {
-        [$pessoas, $fora] = $this->pessoas((array) ($leitura['proprietarios_atuais'] ?? []), $informados, $modo === 'fiador', $modo === 'escritura');
+        [$pessoas, $fora] = $this->pessoas((array) ($leitura['proprietarios_atuais'] ?? []), $informados, $modo === 'fiador', in_array($modo, ['escritura', 'vigia'], true));
         [$processos, $processosFora] = $this->processos((array) ($leitura['onus_vigentes'] ?? []));
 
         return ['pessoas' => $pessoas, 'fora' => $fora, 'processos' => $processos, 'processos_fora' => $processosFora];
@@ -117,7 +117,7 @@ final class PessoasDaMatricula
      */
     /**
      * @param  bool  $soConjugeDoInformado  fiador: o cônjuge de outro dono não muda nada para a fiança.
-     * @param  bool  $tetoCheio  kit: o teto vale só para os achados (o digitado a mais é cobrado à parte).
+     * @param  bool  $tetoCheio  kit e vigia: o teto vale só para os achados (o digitado a mais é cobrado à parte).
      */
     private function pessoas(array $donos, array $informados, bool $soConjugeDoInformado = false, bool $tetoCheio = false): array
     {

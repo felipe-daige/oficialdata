@@ -554,3 +554,221 @@ it('rodada final feita sem a matrícula da véspera resolvida: pede a matrícula
         ->and(data_get($pedido->composicao, 'vigia.matricula.situacao'))->toBe('pedida')
         ->and($pedido->lotesDa('vigia-matricula'))->toHaveCount(1);
 });
+
+/*
+ * Pessoas da matrícula no Vigia (14/12/2026, decisão do Felipe): os achados no começo e na véspera; o
+ * processo da penhora toda semana.
+ */
+const VIGIA_CONJUGE = '39053344705';
+const VIGIA_ONUS = '00012345620198130024';
+
+if (! function_exists('vigiaComAchados')) {
+    function vigiaProcessoOnus(array $sobrepor = []): array
+    {
+        return array_replace(['numero' => VIGIA_ONUS, 'tribunal' => '8.13', 'consultado' => true, 'motivo' => null, 'classe' => 'Execução',
+            'situacao' => 'em_andamento', 'valor' => null, 'partes' => [], 'ultima_movimentacao' => ['data' => '2026-11-02', 'texto' => 'Juntada de petição'],
+            'ato' => 'Av.5', 'tipo_onus' => 'penhora', 'credor' => 'BANCO X'], $sobrepor);
+    }
+
+    /** Vigia iniciado com o cônjuge achado (base dele em `$dadosAchado`) e a penhora do Av.5 lida no TJMG. */
+    function vigiaComAchados(User $dono, array $opcoes = [], array $dadosAchado = []): RelatorioPedido
+    {
+        $loteV = vigiaLote($dono, vigiaRodadaDados([VIGIA_PROC_A]));
+        $loteA = vigiaLote($dono, $dadosAchado ?: vigiaRodadaDados());
+        $fontes = ['MG' => ['tjmg_eproc_primeiro_grau', 'trf6_eproc_processos', 'protestos']];
+        $pedido = vigiaPedido($dono, RelatorioPedido::ETAPA_MONTAGEM, ['opcoes' => $opcoes,
+            'pessoas' => [
+                ['papel' => 'vendedor', 'origem' => 'informado', 'indice' => 0, 'nome' => 'MARIA DA SILVA', 'documento' => R2_CPF, 'tipo_pessoa' => 'PF', 'fontes' => $fontes, 'lotes' => [$loteV]],
+                ['papel' => 'conjuge', 'origem' => 'matricula', 'vinculo' => 'cônjuge de MARIA DA SILVA', 'ato' => 'R.4', 'nome' => 'JOAO PRADO', 'documento' => VIGIA_CONJUGE,
+                    'tipo_pessoa' => 'PF', 'fontes' => $fontes, 'lotes' => [$loteA]],
+            ],
+            'pessoas_fora' => [['nome' => 'ANA SEM CPF', 'documento' => null, 'papel' => 'co_dono', 'vinculo' => 'também é dono', 'motivo' => 'sem_documento']],
+            'processos_onus' => [vigiaProcessoOnus()], 'processos_onus_status' => 'pronto']);
+        app(ExecutarRelatorioImovel::class)->executar($pedido);
+
+        return $pedido->fresh();
+    }
+
+    /** O processo do ônus lido de novo na rodada devolve `$resposta`. */
+    function vigiaProcessoResponde(array $resposta): void
+    {
+        $processos = Mockery::mock(App\Services\Relatorios\ProcessoDoOnus::class);
+        $processos->shouldReceive('consultar')->andReturn($resposta);
+        app()->instance(App\Services\Relatorios\ProcessoDoOnus::class, $processos);
+    }
+
+    function vigiaRespostaOnus(array $sobrepor = []): array
+    {
+        return array_diff_key(vigiaProcessoOnus($sobrepor), ['ato' => 1, 'tipo_onus' => 1, 'credor' => 1]);
+    }
+}
+
+it('início guarda na base os achados (por CPF) e os processos dos ônus (por número)', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+
+    $pedido = vigiaComAchados($dono, [], vigiaRodadaDados([VIGIA_PROC_B]));
+    $v = (array) data_get($pedido->composicao, 'vigia');
+
+    expect(array_keys($v['base']['achados'][VIGIA_CONJUGE]['processos']))->toBe([preg_replace('/\D/', '', VIGIA_PROC_B)])
+        ->and($v['base']['achados'][VIGIA_CONJUGE]['rotulo'])->toBe('JOAO PRADO, cônjuge de MARIA DA SILVA')
+        ->and($v['base']['processos_onus'][VIGIA_ONUS])->toMatchArray(['situacao' => 'em_andamento', 'ultima_movimentacao' => ['data' => '2026-11-02', 'texto' => 'Juntada de petição']])
+        ->and(array_column($v['pessoas_matricula'], 'documento'))->toBe([VIGIA_CONJUGE])
+        ->and($v['vistos'])->toBe($v['base'])
+        ->and($v['alertas'])->toBe([]);
+});
+
+it('rodada semanal relê só o processo da penhora; movimentação nova vira alerta e o cônjuge não é consultado', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaComAchados($dono, ['escritura_em' => '2027-01-29']);
+    vigiaProcessoResponde(vigiaRespostaOnus(['ultima_movimentacao' => ['data' => '2026-12-10', 'texto' => 'Decisão interlocutória']]));
+
+    vigiaLotesFila($dono, [vigiaRodadaDados([VIGIA_PROC_A])]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 13:01'));
+    $pedido = vigiaPassar($pedido);
+    $v = (array) data_get($pedido->composicao, 'vigia');
+
+    expect($pedido->lotesDa('vigia-r1'))->toHaveCount(1)
+        ->and($v['alertas'])->toHaveCount(1)
+        ->and($v['alertas'][0]['tipo'])->toBe('processo_onus_andou')
+        ->and($v['alertas'][0]['texto'])->toBe('Processo da penhora (Av.5), nº 0001234-56.2019.8.13.0024: movimentação nova em 10/12/2026: Decisão interlocutória.')
+        ->and($v['vistos']['processos_onus'][VIGIA_ONUS]['ultima_movimentacao']['texto'])->toBe('Decisão interlocutória')
+        ->and($v['rodadas'][1])->toMatchArray(['n' => 1, 'situacao' => 'ok']);
+    Bus::assertDispatchedTimes(EnviarAvisoWhatsappJob::class, 1);
+});
+
+it('processo da penhora arquivado vira alerta pedindo a baixa no cartório', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaComAchados($dono, ['escritura_em' => '2027-01-29']);
+    vigiaProcessoResponde(vigiaRespostaOnus(['situacao' => 'arquivado', 'ultima_movimentacao' => ['data' => '2026-12-11', 'texto' => 'Arquivado Definitivamente']]));
+
+    vigiaLotesFila($dono, [vigiaRodadaDados([VIGIA_PROC_A])]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 13:01'));
+    $v = (array) data_get(vigiaPassar($pedido)->composicao, 'vigia');
+
+    expect($v['alertas'])->toHaveCount(1)
+        ->and($v['alertas'][0]['tipo'])->toBe('processo_onus_arquivado')
+        ->and($v['alertas'][0]['texto'])->toBe('Processo da penhora (Av.5), nº 0001234-56.2019.8.13.0024: foi arquivado. A penhora continua na matrícula até a baixa no cartório: peça a baixa antes da escritura.')
+        ->and($v['alertas'][0]['texto'])->not->toContain('—');
+});
+
+it('processo sem resposta não vira alerta nem faz a rodada repetir', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaComAchados($dono, ['escritura_em' => '2027-01-29']);
+    vigiaProcessoResponde(vigiaRespostaOnus(['consultado' => false, 'motivo' => 'sem_resposta', 'situacao' => null, 'ultima_movimentacao' => null]));
+
+    vigiaLotesFila($dono, [vigiaRodadaDados([VIGIA_PROC_A])]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 13:01'));
+    $v = (array) data_get(vigiaPassar($pedido)->composicao, 'vigia');
+
+    expect($v['alertas'])->toBe([])
+        ->and($v['rodadas'][1])->toMatchArray(['situacao' => 'ok', 'nao_conferidas' => []])
+        ->and(CarbonImmutable::parse($v['proxima_rodada'])->toDateString())->toBe('2026-12-22')
+        ->and($v['vistos']['processos_onus'][VIGIA_ONUS]['ultima_movimentacao']['texto'])->toBe('Juntada de petição');
+});
+
+it('processo que não volta em 20 minutos sai sem resposta e a rodada fecha', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class, App\Jobs\Relatorios\ConsultarProcessosOnusJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaComAchados($dono, ['escritura_em' => '2027-01-29']);
+
+    vigiaLotesFila($dono, [vigiaRodadaDados([VIGIA_PROC_A])]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 13:01'));
+    $pedido = vigiaPassar($pedido);
+    expect(data_get($pedido->composicao, 'vigia.aberta'))->not->toBeNull();
+    Bus::assertDispatched(App\Jobs\Relatorios\ConsultarProcessosOnusJob::class, fn ($j) => $j->caminho === 'vigia.aberta.processos_onus');
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 13:22'));
+    $v = (array) data_get(vigiaPassar($pedido, 1)->composicao, 'vigia');
+
+    expect($v)->not->toHaveKey('aberta')
+        ->and($v['alertas'])->toBe([])
+        ->and($v['rodadas'])->toHaveCount(2);
+});
+
+it('véspera consulta o cônjuge de novo; processo novo dele vira alerta com o vínculo', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaComAchados($dono, ['matricula_vespera' => false]);
+    vigiaProcessoResponde(vigiaRespostaOnus());
+
+    vigiaLotesFila($dono, [vigiaRodadaDados([VIGIA_PROC_A]), vigiaRodadaDados([VIGIA_PROC_B])]);
+    // Véspera às 7h de Brasília (10h UTC, o relógio do Laravel).
+    $this->travelTo(CarbonImmutable::parse('2026-12-24 10:05'));
+    $pedido = vigiaPassar($pedido);
+    $v = (array) data_get($pedido->composicao, 'vigia');
+
+    expect($pedido->lotesDa('vigia-final'))->toHaveCount(2)
+        ->and($v['alertas'])->toHaveCount(1)
+        ->and($v['alertas'][0])->toMatchArray(['tipo' => 'processo', 'vendedor' => 'JOAO PRADO, cônjuge de MARIA DA SILVA'])
+        ->and($v['alertas'][0]['texto'])->toContain('JOAO PRADO, cônjuge de MARIA DA SILVA: processo que não aparecia na primeira consulta', VIGIA_PROC_B)
+        ->and($v['alertas'][0]['texto'])->not->toContain(VIGIA_CONJUGE);
+});
+
+it('vigia aberto antes da mudança (base sem achados nem processos) segue nas rodadas', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaIniciado($dono, vigiaRodadaDados([VIGIA_PROC_A]), ['escritura_em' => '2027-01-29']);
+    $comp = (array) $pedido->composicao;
+    foreach (['base', 'vistos'] as $k) {
+        unset($comp['vigia'][$k]['achados'], $comp['vigia'][$k]['processos_onus']);
+    }
+    unset($comp['vigia']['pessoas_matricula']);
+    $pedido->update(['composicao' => $comp]);
+
+    vigiaLotesFila($dono, [vigiaRodadaDados([VIGIA_PROC_A])]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 13:01'));
+    $v = (array) data_get(vigiaPassar($pedido)->composicao, 'vigia');
+
+    expect($v['alertas'])->toBe([])->and($v['rodadas'])->toHaveCount(2)->and($v)->not->toHaveKey('aberta');
+});
+
+it('o custo estimado do vigia soma os achados no começo e na véspera e o processo em cada rodada, sem mudar o preço', function () {
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+    $preco = fn () => app(App\Services\Relatorios\PrecoRelatorioImovel::class)->precificar($dono, [['documento' => R2_CPF, 'tipo_pessoa' => 'PF']], 'MG', false, 60.0, 'vigia', 5);
+    $com = $preco();
+    config()->set('relatorios.imovel.pessoas_matricula_max', 0);
+    config()->set('relatorios.imovel.processos_onus_max', 0);
+    $sem = $preco();
+    $pacote = App\Services\Relatorios\CustoRelatorio::somar(array_merge(...array_values(app(ComposicaoImovel::class)->pessoa('vigia', 'PF', 'MG'))));
+
+    expect($pacote)->toBeGreaterThan(0.0)
+        ->and($com['custo_estimado'])->toBe(round($sem['custo_estimado'] + 3 * $pacote * 2 + 5 * 0.30 * 5, 2))
+        ->and($com['bruto'])->toBe($sem['bruto'])->and($com['bruto'])->toBe(49.0);
+});
+
+it('relatório final diz quem a matrícula mostrou e foi acompanhado, quem ficou de fora e a situação do processo da penhora', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-08 13:00'));
+    Bus::fake([EnviarAvisoWhatsappJob::class, GerarRelatorioJob::class]);
+    r2Catalogo(VIGIA_FONTES_MG);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 0]);
+    $pedido = vigiaComAchados($dono, ['escritura_em' => '2027-01-29']);
+    vigiaProcessoResponde(vigiaRespostaOnus(['situacao' => 'arquivado', 'ultima_movimentacao' => ['data' => '2026-12-11', 'texto' => 'Arquivado Definitivamente']]));
+    vigiaLotesFila($dono, [vigiaRodadaDados([VIGIA_PROC_A])]);
+    $this->travelTo(CarbonImmutable::parse('2026-12-15 13:01'));
+    $pedido = vigiaPassar($pedido);
+
+    $html = view('reports.relatorio.vigia', app(MontarRelatorioVigia::class)->dados($pedido))->render();
+
+    expect($html)->toContain('Pessoas da matrícula')->toContain('JOAO PRADO, cônjuge de MARIA DA SILVA')->toContain('no começo e na véspera')
+        ->toContain('ANA SEM CPF')->toContain('CPF ou CNPJ ilegível na matrícula')
+        ->toContain('Processos dos ônus')->toContain('0001234-56.2019.8.13.0024')->toContain('Arquivado Definitivamente')
+        ->not->toContain(VIGIA_CONJUGE)->not->toContain('—');
+});

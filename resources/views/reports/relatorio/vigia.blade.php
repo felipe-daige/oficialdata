@@ -57,4 +57,22 @@ Matrícula {{ $imovel['matricula'] ?? '-' }} · Pedido #{{ ($marcaPdf ?? null)?-
 <p class="nota">Consulta parcial: a fonte não respondeu naquele dia e foi repetida. O que não respondeu não foi conferido e não entra como "nada novo".</p>
 @endif
 <p class="nota">Processos: busca por CPF ou CNPJ no TJ do estado do imóvel e na Justiça Federal da região. Protestos: consulta nacional, não é certidão do tabelionato.</p>
+
+@php $secaoVigia = 3; @endphp
+@if(($acompanhados ?? []) !== [] || ($pessoasFora ?? []) !== [])
+@include('reports.relatorio._secao', ['numero' => ++$secaoVigia, 'titulo' => 'Pessoas da matrícula'])
+@if($acompanhados !== [])
+<p>Também acompanhamos, no começo e na véspera, quem a matrícula mostra como dono ou cônjuge: {{ implode('; ', $acompanhados) }}.</p>
+@endif
+@foreach($pessoasFora as $f)
+    @php
+        $quemFora = $f['nome'].(filled($f['vinculo'] ?? null) ? ', '.$f['vinculo'] : '');
+    @endphp
+    <p class="nota">{{ $quemFora }}: {{ $f['motivo_texto'] }}.</p>
+@endforeach
+@endif
+@if(($processosOnus ?? []) !== [])
+@include('reports.relatorio._secao', ['numero' => ++$secaoVigia, 'titulo' => 'Processos dos ônus'])
+@include('reports.relatorio._processos-onus', ['processosOnus' => $processosOnus])
+@endif
 @endsection

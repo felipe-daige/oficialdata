@@ -145,7 +145,13 @@ cotada duas vezes (início e véspera), só o cartório. Desenho: `ComposicaoImo
 - Rodada semanal (`relatorios:vigiar`, de hora em hora): processo (número CNJ) ou protesto que não estava
   em nenhuma consulta anterior vira aviso, com WhatsApp na hora quando há telefone. Fonte que não responde
   sai em `nao_conferidas`, nunca como "nada novo", e a rodada repete no dia seguinte (até 2 vezes). Rodada
-  a menos de 3 dias da véspera é pulada.
+  a menos de 3 dias da véspera é pulada. Desde 14/12/2026 a rodada relê também o processo de cada ônus
+  judicial da matrícula: movimentação nova ou arquivamento vira aviso (tipos `processo_onus_andou` e
+  `processo_onus_arquivado`); sem resposta do tribunal, nada muda e a rodada não repete.
+- Pessoas da matrícula (14/12/2026, decisão do Felipe): o outro dono e o cônjuge que a leitura acha (até 3,
+  sem custo; o vendedor digitado a mais segue R$ 19) entram **no começo e na véspera**, não toda semana;
+  processo ou protesto novo deles na véspera vira aviso com o vínculo ("JOAO PRADO, cônjuge de MARIA DA
+  SILVA"). O relatório final lista quem foi acompanhado, quem ficou de fora e os processos dos ônus.
 - Véspera (último dia útil antes da escritura, 7h de São Paulo): rodada final e matrícula de novo,
   comparada pelos atos (ato novo vira aviso). O cartório recusa a mesma matrícula por 7 dias
   (`consultas.registradores.janela_bloqueio_dias`): sem essa folga a matrícula da véspera não é pedida nem
@@ -388,6 +394,8 @@ Em `modo=compra` e `modo=escritura` (o kit desde 14/12/2026), com o relatório p
   `credor`. Até 5 por pedido.
 
 ## Log
+
+- 2026-12-14: vigia acompanha o outro dono e o cônjuge no começo e na véspera e relê o processo de cada ônus toda semana (avisos `processo_onus_andou`, `processo_onus_arquivado`).
 
 - 2026-12-14: kit da escritura (`modo=escritura`) devolve `pessoas[]` e `processos_onus[]`; `documentos[]` de achado traz `vinculo`.
 

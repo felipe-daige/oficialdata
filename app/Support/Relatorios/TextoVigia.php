@@ -35,8 +35,24 @@ class TextoVigia
                     'em '.self::data((string) $d['data']),
                 ])).'.',
             'matricula' => 'Matrícula: ato novo '.$d['ato'].' ('.self::tipoAto((string) $d['tipo_ato']).') desde a primeira consulta.',
+            // Processo do ônus judicial lido toda semana (14/12/2026).
+            'processo_onus_andou', 'processo_onus_arquivado' => self::processoOnus($novo['tipo'], $d),
             default => $quem.'novidade na consulta.',
         };
+    }
+
+    /** "Processo da penhora (Av.5), nº 0001234-56.2019.8.13.0024: ..." */
+    private static function processoOnus(string $tipo, array $d): string
+    {
+        $onus = mb_strtolower(\App\Services\Cartorio\LeituraMatricula::TIPOS_ONUS[$d['tipo_onus'] ?? ''] ?? 'constrição');
+        $numero = \App\Models\Processo::formatarNumero((string) ($d['numero'] ?? '')) ?? (string) ($d['numero'] ?? '');
+        $quem = 'Processo da '.$onus.(filled($d['ato'] ?? null) ? ' ('.$d['ato'].')' : '').', nº '.$numero.': ';
+        if ($tipo === 'processo_onus_arquivado') {
+            return $quem.'foi arquivado. A '.$onus.' continua na matrícula até a baixa no cartório: peça a baixa antes da escritura.';
+        }
+        $m = (array) ($d['ultima_movimentacao'] ?? []);
+
+        return $quem.'movimentação nova'.(filled($m['data'] ?? null) ? ' em '.self::data((string) $m['data']) : '').': '.rtrim((string) ($m['texto'] ?? ''), '.').'.';
     }
 
     public static function whatsapp(RelatorioPedido $pedido, array $alerta): string
