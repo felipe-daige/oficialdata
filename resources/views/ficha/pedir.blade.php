@@ -208,10 +208,13 @@
                 </section>
                 <section class="a-bloco">
                     <h2>{{ $rotuloPessoa }}</h2>
+                    @if ($daPessoa ?? null)@include('ficha.partials.pessoa-escolhida', ['campo' => 'vendedor'])@endif
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="vendedor[nome]" data-mascara="nome" required></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="vendedor[documento]" data-mascara="documento" required></label>
-                        <label class="a-campo">Nascimento, se pessoa física<input type="date" name="vendedor[nascimento]" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
+                        @unless ($daPessoa ?? null)
+                            <label class="a-campo">Nome completo<input name="vendedor[nome]" data-mascara="nome" required></label>
+                            <label class="a-campo">CPF ou CNPJ<input name="vendedor[documento]" data-mascara="documento" required></label>
+                        @endunless
+                        <label class="a-campo">Nascimento, se pessoa física<input type="date" name="vendedor[nascimento]" value="{{ $daPessoa['nascimento'] ?? '' }}" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
                     </div>
                 </section>
                 <details class="a-bloco a-bloco--fecha">

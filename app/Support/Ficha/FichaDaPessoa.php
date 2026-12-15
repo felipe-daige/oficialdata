@@ -368,6 +368,24 @@ final class FichaDaPessoa
     }
 
     /** CPF e CNPJ de terceiro na tela: só os dígitos do meio. A busca usa o documento inteiro. */
+    /**
+     * A pessoa da conta para levar a um formulário, com o documento escondido; de outra conta ou sem nome, null.
+     *
+     * @return array{id: int, nome: string, documento: string, nascimento: ?string}|null
+     */
+    public static function escolhida(?User $user, mixed $id): ?array
+    {
+        $p = self::daConta($user, $id);
+
+        return $p === null || blank($p->nome) ? null
+            : ['id' => $p->id, 'nome' => $p->nome, 'documento' => self::mascarar($p->documento), 'nascimento' => $p->nascimento?->format('Y-m-d')];
+    }
+
+    public static function daConta(?User $user, mixed $id): ?FichaPessoa
+    {
+        return $user === null || ! is_numeric($id) ? null : FichaPessoa::where('user_id', $user->accountOwner()->id)->find((int) $id);
+    }
+
     public static function mascarar(string $documento): string
     {
         $d = preg_replace('/\D/', '', $documento);
