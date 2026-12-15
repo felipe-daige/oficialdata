@@ -20,7 +20,7 @@
 @endif
 @foreach($bloco as $l)
     @php $corLinha = \App\Support\Reports\LaudoImovel::corDaLinha($l); @endphp
-    <tr><td class="com-ponto" style="width:66%"><span class="ponto" style="background-color: {{ $laudoCoresPessoa[$corLinha]['ponto'] }};"></span>{{ \App\Support\Reports\LaudoImovel::fonte($l['rotulo'], $nomesFontes) }}</td><td style="width:34%" @class(['consta' => in_array($corLinha, ['amarelo', 'vermelho'], true)])>{{ \App\Support\Reports\LaudoImovel::resultado($l, (array) $v['processos']) }}</td></tr>
+    <tr><td class="com-ponto" style="width:66%"><span class="ponto" style="background-color: {{ $laudoCoresPessoa[$corLinha]['ponto'] }};"></span>{{ \App\Support\Reports\LaudoImovel::fonte($l['rotulo'], $nomesFontes) }}</td><td style="width:34%" @class(['consta' => in_array($corLinha, ['consta', 'vermelho'], true), 'atencao' => $corLinha === 'amarelo'])>{{ \App\Support\Reports\LaudoImovel::resultado($l, (array) $v['processos']) }}</td></tr>
 @endforeach
 </tbody></table>
 @if($loop->first)

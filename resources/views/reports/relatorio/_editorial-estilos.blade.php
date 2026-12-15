@@ -155,7 +155,9 @@ a { color: #10422E; }
 .table td { font-size: 10.5pt; }
 .table-resto { margin-top: -4mm; page-break-inside: avoid; }
 .table td.com-ponto { padding-left: 4.8mm; text-indent: -4.8mm; }
-.consta { font-family: 'InterSemi'; color: #78350F; }
+/* O que consta sai em vermelho; o laranja fica para a dúvida (não saiu, não conferiu). Felipe, 15/12/2026. */
+.consta { font-family: 'InterSemi'; color: #B91C1C; }
+.atencao { font-family: 'InterSemi'; color: #78350F; }
 .pilula { display: inline-block; font-family: 'InterSemi'; font-size: 9pt; padding: 0.8mm 2.6mm; border-radius: 3mm; vertical-align: middle; }
 .sob { display: block; font-size: 9.5pt; color: #56625B; white-space: nowrap; }
 .num { white-space: nowrap; }

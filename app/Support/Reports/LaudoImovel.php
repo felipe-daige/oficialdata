@@ -14,7 +14,8 @@ use App\Support\Monitoramento\TribunalCnj;
  * a resposta na primeira página, cada ponto achado com o que significa e o que fazer, e o que conferimos
  * em perguntas de quem compra. Só lê os dados que o relatório já monta. A cor é sempre a do semáforo oficial
  * (`Semaforo` por fonte, `SemaforoImovel` no todo): aqui não mora régua própria, e fonte que não respondeu nunca
- * vira "Nada consta".
+ * vira "Nada consta". Única troca: o amarelo de um achado que consta sai vermelho, com o selo "Consta" (cor
+ * `consta`), e o laranja fica para a dúvida; o sinal da capa não muda.
  *
  * Nunca "imóvel livre" nem "pode comprar": o verde diz o que foi consultado e manda conferir a lista.
  */
@@ -24,6 +25,9 @@ final class LaudoImovel
     public const CORES = [
         'verde' => ['ponto' => '#16A34A', 'fundo' => '#E7F6EC', 'borda' => '#B7E2C4', 'texto' => '#14532D', 'rotulo' => 'Nada encontrado'],
         'amarelo' => ['ponto' => '#D97706', 'fundo' => '#FEF3C7', 'borda' => '#F3D489', 'texto' => '#78350F', 'rotulo' => 'Atenção'],
+        // Achado que consta (certidão positiva, ônus, débito) e não trava a compra: vermelho, com o selo "Consta".
+        // Pesa como amarelo no sinal; laranja fica para a dúvida (não conferiu, não saiu). Felipe, 15/12/2026.
+        'consta' => ['ponto' => '#DC2626', 'fundo' => '#FDE8E8', 'borda' => '#F4B4B4', 'texto' => '#7F1D1D', 'rotulo' => 'Consta'],
         'vermelho' => ['ponto' => '#DC2626', 'fundo' => '#FDE8E8', 'borda' => '#F4B4B4', 'texto' => '#7F1D1D', 'rotulo' => 'Grave'],
         'cinza' => ['ponto' => '#94A3B8', 'fundo' => '#F1F5F9', 'borda' => '#D9E0E8', 'texto' => '#334155', 'rotulo' => 'Sem resposta'],
         // Achado que não pesa no sinal (servidão, imóvel em nome da pessoa): só para saber.
@@ -177,7 +181,7 @@ final class LaudoImovel
         // Donos anteriores com ação de antes da venda.
         foreach ((array) ($d['donos'] ?? []) as $dono) {
             if (($dono['acao_anterior'] ?? []) !== []) {
-                $ponto('amarelo', 'historico', 'Processo contra dono anterior', self::nome($dono['nome'] ?? '') ?: null,
+                $ponto('consta', 'historico', 'Processo contra dono anterior', self::nome($dono['nome'] ?? '') ?: null,
                     'O processo já existia quando essa pessoa vendeu. O credor pode pedir para desfazer aquela venda.', 'Mostre o processo a um advogado.');
             }
         }
@@ -188,7 +192,7 @@ final class LaudoImovel
             $rotulo = (string) ($pf['rotulo'] ?? $pf['chave']);
             if (($pf['chave'] ?? '') === self::IPTU) {
                 match ($situacao) {
-                    LeitorResultados::POSITIVA => $ponto('amarelo', 'predio', 'Há débito de IPTU do imóvel', null,
+                    LeitorResultados::POSITIVA => $ponto('consta', 'predio', 'Há débito de IPTU do imóvel', null,
                         'A dívida de IPTU acompanha o imóvel e passa para quem compra.', 'Exija a quitação antes da escritura.'),
                     SemaforoImovel::IPTU_NAO_ENCONTRADA => $ponto('amarelo', 'predio', 'A prefeitura não achou a inscrição do IPTU', null,
                         'Sem a inscrição certa, não dá para saber se há débito.', 'Confira o número no carnê do IPTU e consulte de novo.'),
@@ -217,7 +221,7 @@ final class LaudoImovel
                 'O órgão não deu resultado. Não quer dizer que está tudo certo.', 'Peça essas certidões '.($anunciar ? 'ao dono' : 'ao vendedor').' ou consulte de novo mais tarde.');
         }
 
-        $ordem = ['vermelho' => 0, 'amarelo' => 1, 'cinza' => 2, 'info' => 3];
+        $ordem = ['vermelho' => 0, 'consta' => 1, 'amarelo' => 2, 'cinza' => 3, 'info' => 4];
         usort($pontos, fn ($a, $b) => $ordem[$a['cor']] <=> $ordem[$b['cor']]);
 
         return $pontos;
@@ -232,8 +236,8 @@ final class LaudoImovel
     public static function sinal(array $semaforo, array $pontos, bool $anunciar = false): array
     {
         $cor = in_array($semaforo['cor'] ?? '', ['verde', 'amarelo', 'vermelho'], true) ? $semaforo['cor'] : 'amarelo';
-        $conta = array_count_values(array_column($pontos, 'cor')) + ['vermelho' => 0, 'amarelo' => 0, 'cinza' => 0];
-        $resolver = $conta['vermelho'] + $conta['amarelo'];
+        $conta = array_count_values(array_column($pontos, 'cor')) + ['vermelho' => 0, 'consta' => 0, 'amarelo' => 0, 'cinza' => 0];
+        $resolver = $conta['vermelho'] + $conta['consta'] + $conta['amarelo'];
         $quando = $anunciar ? 'antes de anunciar' : 'antes de assinar';
         $confirmar = $conta['cinza'] > 0 ? ' Há mais '.$conta['cinza'].' para confirmar.' : '';
 
@@ -285,7 +289,7 @@ final class LaudoImovel
             $donos = (array) ($d['donos'] ?? []);
             $linhas = array_merge(...array_map(fn ($p) => array_values((array) ($p['linhas'] ?? [])), $donos), ...[[]]);
             $q('historico', 'Os donos anteriores têm processos?', match (true) {
-                array_filter($donos, fn ($x) => ($x['acao_anterior'] ?? []) !== []) !== [] => ['amarelo', 'Sim, de antes da venda'],
+                array_filter($donos, fn ($x) => ($x['acao_anterior'] ?? []) !== []) !== [] => ['consta', 'Sim, de antes da venda'],
                 $leitura === null => ['cinza', 'Sem a leitura, não sabemos'],
                 in_array(LeitorResultados::NAO_RESPONDEU, array_column($linhas, 'situacao'), true) => ['cinza', 'Faltou resposta'],
                 array_filter($donos, fn ($x) => ($x['processos'] ?? []) !== []) !== [] => ['info', 'Sim, veja nos detalhes'],
@@ -299,7 +303,7 @@ final class LaudoImovel
         $q('predio', 'O IPTU está em dia?', match ($iptu) {
             null => ['cinza', 'Não consultamos'],
             LeitorResultados::NEGATIVA => ['verde', 'Sim, sem débitos'],
-            LeitorResultados::POSITIVA => ['amarelo', 'Não, consta débito'],
+            LeitorResultados::POSITIVA => ['consta', 'Não, consta débito'],
             SemaforoImovel::IPTU_NAO_ENCONTRADA => ['amarelo', 'Inscrição não encontrada'],
             default => ['cinza', 'Faltou resposta'],
         });
@@ -315,7 +319,9 @@ final class LaudoImovel
     {
         $situacao = (string) ($l['situacao'] ?? '');
         if (Semaforo::apontamento((string) ($l['grupo'] ?? ''), $situacao)) {
-            return (new Semaforo)->avaliar([$l])['cor'];
+            $cor = (new Semaforo)->avaliar([$l])['cor'];
+
+            return $cor === 'amarelo' && $situacao === LeitorResultados::POSITIVA ? 'consta' : $cor;
         }
 
         return match ($situacao) {
@@ -333,7 +339,8 @@ final class LaudoImovel
         return match ($pf['situacao'] ?? '') {
             LeitorResultados::NEGATIVA => 'verde',
             SemaforoImovel::IPTU_NAO_ENCONTRADA => 'amarelo',
-            LeitorResultados::POSITIVA => ($pf['chave'] ?? '') === self::IPTU ? 'amarelo' : (collect($gatilhos)->firstWhere('texto', "Prefeitura: {$rotulo}.")['cor'] ?? 'info'),
+            LeitorResultados::POSITIVA => ($pf['chave'] ?? '') === self::IPTU ? 'consta'
+                : str_replace('amarelo', 'consta', collect($gatilhos)->firstWhere('texto', "Prefeitura: {$rotulo}.")['cor'] ?? 'info'),
             default => 'cinza',
         };
     }
@@ -351,7 +358,7 @@ final class LaudoImovel
         return match (true) {
             $tipos === [] => ['verde', 'Nada consta na leitura'],
             $pesam === [] => ['info', 'Não, mas há '.$nomes($tipos)],
-            default => [in_array('vermelho', array_map(self::corDoOnus(...), $pesam), true) ? 'vermelho' : 'amarelo', 'Sim: '.$nomes($pesam)],
+            default => [in_array('vermelho', array_map(self::corDoOnus(...), $pesam), true) ? 'vermelho' : 'consta', 'Sim: '.$nomes($pesam)],
         };
     }
 
@@ -362,7 +369,7 @@ final class LaudoImovel
         $situacoes = array_column($linhas, 'situacao');
 
         return match (true) {
-            $positivas !== [] => [in_array('vermelho', array_map(self::corDaLinha(...), $positivas), true) ? 'vermelho' : 'amarelo',
+            $positivas !== [] => [in_array('vermelho', array_map(self::corDaLinha(...), $positivas), true) ? 'vermelho' : 'consta',
                 'Sim: '.self::lista(array_unique(array_map(fn ($l) => self::POR_GRUPO[self::grupoDaLinha($l)][1], $positivas)))],
             in_array(LeitorResultados::NAO_RESPONDEU, $situacoes, true) => ['cinza', 'Faltou resposta'],
             in_array(LeitorResultados::INDETERMINADA, $situacoes, true) => ['cinza', 'Falta uma certidão'],
@@ -383,7 +390,7 @@ final class LaudoImovel
     {
         return match (true) {
             in_array($tipo, SemaforoImovel::ONUS_VERMELHO, true) => 'vermelho',
-            in_array($tipo, SemaforoImovel::ONUS_AMARELO, true) => 'amarelo',
+            in_array($tipo, SemaforoImovel::ONUS_AMARELO, true) => 'consta',
             default => 'info',
         };
     }
