@@ -372,6 +372,21 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
 - `GET /v1/relatorios/opcoes` publica `consultas_pessoa`: `{doc: {UF: {PF: preço|null, PJ: preço|null}}}`. `null` = não
   vende ali; a Ficha esconde a consulta que não tem preço em lugar nenhum.
 
+### Matrícula e inteiro teor com a leitura inclusa (15/12/2026)
+
+`POST /v1/documentos/matricula` e `/v1/documentos/inteiro-teor` aceitam `leitura: true` (opcional; nos outros documentos
+não tem efeito). O preço não muda e nada é debitado pela leitura: origem `documento` em `matricula_leituras`, custo da IA
+no ledger de provedores (`leitura_matricula_api`). O documento nunca espera por ela: fica `pronto` na hora e a leitura é
+pedida no primeiro `GET` depois disso, uma vez só. `leitura` no `GET /v1/documentos/{protocolo}`:
+
+- `null`: não foi pedida (ou o documento ainda não saiu);
+- `{estado: lendo}`: em andamento, costuma levar de 15 a 75 s;
+- `{estado: indisponivel}`: documento ilegível, longo demais ou falha nossa. O PDF vale; não se pede de novo;
+- `{estado: concluida, imovel, donos[], onus_vigentes[], onus_cancelados[], transmissoes, alertas[], ressalva}`. Sem o
+  trecho copiado do documento. `donos[]` traz `conjuge{nome,documento}` quando a matrícula mostra.
+
+A Ficha pede sempre (`MotorApi::corpo`) e acompanha o pedido pronto por até 30 minutos (`MINUTOS_LEITURA`).
+
 ### Posso alugar?: pessoas e processos do imóvel do fiador (14/12/2026)
 
 `resultado.fiador.pessoas[]` e `resultado.fiador.processos_onus[]`, no mesmo formato do Posso comprar?
@@ -404,6 +419,7 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
 
 ## Log
 
+- 2026-12-15: `leitura: true` na matrícula e no inteiro teor: leitura por IA inclusa, sem débito, em `leitura` no GET do documento.
 - 2026-12-15: consulta avulsa de pessoa pronta devolve `resultado.pessoas[]` com a pessoa e as fontes.
 - 2026-12-15: Posso alugar? devolve `resultado.pessoas[]` com o inquilino e o fiador.
 - 2026-12-15: `pessoas[].fontes[].tema` (processos, protestos, dividas, certidoes, sancoes ou null) e `pessoas[].protestos[]` (cartório, cidade, UF, data, valor), para a página Pessoas da Ficha.

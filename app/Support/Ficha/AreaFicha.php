@@ -429,6 +429,46 @@ class AreaFicha
     }
 
     /**
+     * A leitura inclusa na matrícula e no inteiro teor (15/12/2026; canvas "Matrícula explicada"). Nulo em pedido de
+     * antes dela ou em outro documento. Sem CPF: a tela mostra só nomes.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function leitura(FichaPedido $p): ?array
+    {
+        $l = data_get($p->dados, 'motor.leitura');
+        if (! is_array($l)) {
+            return null;
+        }
+        if (($l['estado'] ?? null) !== 'concluida') {
+            $lendo = ($l['estado'] ?? null) === 'lendo' && ($p->avisado_pronto_em ?? $p->updated_at)?->gt(now()->subMinutes(\App\Services\Ficha\PedidoFichaService::MINUTOS_LEITURA));
+
+            return ['estado' => $lendo ? 'lendo' : 'indisponivel'];
+        }
+        $vigentes = array_map(fn ($o) => ['titulo' => ($o['tipo'] ?? 'Ônus').' em vigor', 'ato' => $o['ato'] ?? null,
+            'texto' => implode(', ', array_filter([$o['credor'] ?? null, $o['valor'] ?? null, filled($o['data'] ?? null) ? 'desde '.$o['data'] : null]))], (array) ($l['onus_vigentes'] ?? []));
+        $grave = array_filter((array) ($l['onus_vigentes'] ?? []), fn ($o) => in_array($o['tipo'] ?? '', ['Penhora', 'Arresto', 'Sequestro', 'Indisponibilidade'], true)) !== [];
+        $inicial = fn (?string $t) => filled($t) ? mb_strtoupper(mb_substr($t, 0, 1)).mb_substr($t, 1) : null;
+
+        return [
+            'estado' => 'concluida',
+            'tom' => $grave ? 'vermelho' : ($vigentes !== [] ? 'amarelo' : 'verde'),
+            'vigentes' => $vigentes,
+            'semOnus' => \App\Services\Cartorio\LeituraMatricula::SEM_ONUS,
+            'donos' => array_map(fn ($d) => ['nome' => $d['nome'] ?? 'Nome ilegível', 'fracao' => $d['fracao'] ?? null, 'ato' => $d['ato'] ?? null,
+                'estado' => implode(', ', array_filter([
+                    trim(($inicial($d['estado_civil'] ?? null) ?? '').(filled(data_get($d, 'conjuge.nome')) ? (filled($d['estado_civil'] ?? null) ? ' com ' : 'Cônjuge: ').$d['conjuge']['nome'] : '')) ?: null,
+                    $d['regime_bens'] ?? null]))], (array) ($l['donos'] ?? [])),
+            // O que a lista de ônus já mostra não se repete como alerta.
+            'alertas' => array_values(array_map(fn ($a) => ['tom' => ($a['nivel'] ?? null) === 'vermelho' ? 'vermelho' : 'amarelo', 'texto' => self::semDocumento((string) ($a['texto'] ?? ''))],
+                array_filter((array) ($l['alertas'] ?? []), fn ($a) => ($a['codigo'] ?? null) !== 'onus_sem_cancelamento'))),
+            'cancelados' => array_map(fn ($o) => ['texto' => implode(', ', array_filter([$o['tipo'] ?? 'Ônus', $o['credor'] ?? null])), 'ato' => $o['ato_cancelamento'] ?? $o['ato'] ?? null], (array) ($l['onus_cancelados'] ?? [])),
+            'ressalva' => (string) ($l['ressalva'] ?? \App\Services\Cartorio\LeituraMatricula::RESSALVA),
+            'consultar' => ($produto = ProdutosFicha::buscar('posso-comprar')) !== null && ($produto['disponivel'] ?? false) ? MarcaFicha::url('/app/relatorios/posso-comprar/pedir') : null,
+        ];
+    }
+
+    /**
      * Documento pronto: sem semáforo nem lista de antes de assinar, que são do relatório.
      *
      * @param  array<string, mixed>  $c
@@ -444,6 +484,7 @@ class AreaFicha
             'paginas' => $c['prefeitura'] ? 'PDF da prefeitura' : 'PDF do cartório',
             'pdf' => MarcaFicha::url('/pedidos/'.$p->token.'/documento'),
             'feitos' => [], 'motivos' => [], 'mais' => 0,
+            'leitura' => self::leitura($p),
             'resumo' => $c['prefeitura'] ? 'A certidão da prefeitura está pronta.' : 'O documento do cartório está pronto.',
             'tituloFazer' => '', 'fazer' => [],
         ]);

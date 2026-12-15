@@ -345,7 +345,8 @@ it('envia o documento com a referência, o teto do cartório e quem pede', funct
         ->and($p->dados['tipo'])->toBe('documento')->and($p->dados['documento'])->toBe('matricula')
         ->and(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(0.0);
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/matricula') && $r['referencia'] === 'ficha-'.$p->id
-        && (float) $r['emolumento_max'] === 44.1 && $r['solicitante']['documento'] === '52998224725' && $r['solicitante']['nome'] === 'Ana Souza');
+        && (float) $r['emolumento_max'] === 44.1 && $r['solicitante']['documento'] === '52998224725' && $r['solicitante']['nome'] === 'Ana Souza'
+        && $r['leitura'] === true);
 });
 
 it('documento que falhou devolve o valor inteiro e pede atenção', function () {

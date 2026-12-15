@@ -106,7 +106,8 @@ class LeituraMatriculaService
         abort_unless(in_array($origem, MatriculaLeitura::ORIGENS, true), 422);
         // O relatório (R2) chama por dentro, já pago; o gate de produto é do botão avulso. A API
         // tem gate próprio (liberação da conta + `api.leitura_matricula.ativa`), conferido antes.
-        if (! in_array($origem, ['relatorio', 'api'], true)) {
+        // `documento`: inclusa na matrícula que o parceiro pediu com `leitura: true` (LeituraDocumentoApi).
+        if (! in_array($origem, ['relatorio', 'api', 'documento'], true)) {
             abort_unless(self::liberadoPara($ator), 403);
         }
 
@@ -135,7 +136,7 @@ class LeituraMatriculaService
         }
 
         $valor = match ($origem) {
-            'relatorio' => 0.0,
+            'relatorio', 'documento' => 0.0,
             'api' => \App\Support\Api\PrecoLeituraApi::para($owner),
             default => self::preco(),
         };
@@ -215,7 +216,7 @@ class LeituraMatriculaService
         try {
             $origemCusto = match ($linha->origem) {
                 'relatorio' => $relatorioViaApi ? 'relatorio_imovel_api' : 'relatorio_imovel',
-                'api' => 'leitura_matricula_api',
+                'api', 'documento' => 'leitura_matricula_api',
                 default => 'leitura_matricula',
             };
             $saida = $this->leitor->paraConta((int) $linha->account_id, $origemCusto)

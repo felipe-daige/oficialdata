@@ -93,17 +93,17 @@ final class DocumentosFichaPagina
     {
         return [
             'matricula' => [
-                'curto' => 'O conteúdo da matrícula, para ler.',
-                'entrega' => 'A matrícula em PDF',
-                'recebe' => ['O texto completo da matrícula', 'Sem fé pública: serve para ler, não para a escritura'],
+                'curto' => 'A matrícula em PDF e explicada.',
+                'entrega' => 'A matrícula em PDF, explicada',
+                'recebe' => ['Explicada: quem é dono, penhoras e o que olhar', 'O texto completo da matrícula', 'Se estiver ilegível, vem só o PDF', 'Sem fé pública: serve para ler, não para a escritura'],
                 'exemplo' => [['Matrícula', '48.213, 4º RI de São Paulo'], ['Dono atual', 'José Exemplo da Silva'], ['Último ato', 'Hipoteca cancelada em 2023'], ['Páginas', '4']],
                 'usos' => ['Ver quem é o dono antes de visitar ou captar o imóvel.', 'Conferir penhora, hipoteca ou financiamento antes da proposta.', 'Ler o histórico do imóvel antes de pedir a certidão.'],
                 'precisa' => self::MATRICULA, 'ficha' => 'posso-comprar', 'traz' => 'a matrícula explicada e a situação do vendedor.',
             ],
             'inteiro-teor' => [
-                'curto' => 'A matrícula com fé pública, a que a escritura pede.',
-                'entrega' => 'A certidão em PDF',
-                'recebe' => ['Com fé pública', 'Aceita pelo tabelião na escritura'],
+                'curto' => 'A matrícula com fé pública, a que a escritura pede, e explicada.',
+                'entrega' => 'A certidão em PDF, explicada',
+                'recebe' => ['Com fé pública', 'Aceita pelo tabelião na escritura', 'Explicada: quem é dono, penhoras e o que olhar', 'Se estiver ilegível, vem só o PDF'],
                 'exemplo' => [['Certidão', 'Inteiro teor'], ['Matrícula', '48.213, 4º RI de São Paulo'], ['Emitida em', '09/12/2026'], ['Assinatura', 'Digital, do cartório']],
                 'usos' => ['Levar ao tabelião na escritura.', 'Instruir o financiamento no banco.', 'Juntar em processo, inventário ou partilha.'],
                 'precisa' => self::MATRICULA, 'validade' => self::ESCRITURA, 'ficha' => 'kit-da-escritura', 'traz' => 'o inteiro teor e as certidões do vendedor.',
