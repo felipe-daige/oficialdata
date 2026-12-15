@@ -92,7 +92,7 @@ it('PDF com fiador mostra imóvel conferido, ônus, quem assina e a sugestão', 
 
     $html = view('reports.relatorio.inquilino', $dados)->render();
     expect($html)->toContain('Fiador')->toContain('Matrícula 555')->toContain('Fiador com ressalvas')
-        ->toContain('precisa assinar a fiança')->toContain('ANA CONJUGE DA SILVA')->toContain('Hipoteca')
+        ->toContain('só a parte do fiador responde pela dívida')->toContain('ANA CONJUGE DA SILVA')->toContain('Hipoteca')
         ->toContain('Sugestão de garantia')->toContain(FIADOR_FRASE_SUGESTAO)
         ->not->toContain('98888-7777')->not->toContain('RUA DO FIADOR SECRETA')->not->toContain('fiador@segredo.test')
         ->not->toContain('PROFISSAO SECRETA')->not->toContain('—');
@@ -144,7 +144,7 @@ it('achados guardam fiador e garantia e o semáforo continua o do inquilino', fu
         ->and(data_get($pronto->achados, 'parecer.cor'))->toBe('verde')
         ->and(data_get($pronto->achados, 'fiador.cor'))->toBe('amarelo')
         ->and(data_get($pronto->achados, 'fiador.rotulo'))->toBe('Fiador com ressalvas')
-        ->and(collect(data_get($pronto->achados, 'fiador.gatilhos'))->pluck('texto')->implode(' '))->toContain('precisa assinar a fiança')
+        ->and(collect(data_get($pronto->achados, 'fiador.gatilhos'))->pluck('texto')->implode(' '))->toContain('só a parte do fiador responde pela dívida')
         ->and(data_get($pronto->achados, 'garantia'))->toBe(FIADOR_FRASE_SUGESTAO)
         ->and($pronto->leitura_ia)->toContain('Fiador: Fiador com ressalvas.');
 });
@@ -230,4 +230,123 @@ it('CPF do fiador irregular na base acende o parecer do fiador', function () {
 
     expect($fiador['parecer']['cor'])->toBe('vermelho')
         ->and(collect($fiador['parecer']['gatilhos'])->pluck('texto')->implode(' '))->toContain('Fiador: Situação cadastral irregular');
+});
+
+/*
+ * Pessoas da matrícula no fiador (14/12/2026): a montagem lê a outorga na qualificação do fiador, avalia
+ * quem a matrícula mostrou e grava pessoas e processos no formato do R2.
+ */
+if (! function_exists('fpmCasado')) {
+    /** A leitura do fixture com o fiador casado em comunhão com ANA, que também é dona. */
+    function fpmCasado(RelatorioPedido $pedido): void
+    {
+        $leitura = MatriculaLeitura::find(data_get($pedido->composicao, 'fiador.leitura_id'));
+        $l = (array) $leitura->leitura;
+        $l['proprietarios_atuais'][0] += ['estado_civil' => 'casado', 'regime_bens' => 'comunhão parcial de bens',
+            'conjuge' => ['nome' => 'ANA CONJUGE DA SILVA', 'documento' => FiadorTeste::CONJUGE, 'documento_ilegivel' => false]];
+        $leitura->update(['leitura' => $l]);
+    }
+}
+
+it('fiador casado na matrícula acende a assinatura do cônjuge, sem repetir a cônjuge como outro dono', function () {
+    $pedido = fiadorPedidoMontado();
+    fpmCasado($pedido);
+
+    $gatilhos = collect(app(MontarRelatorioInquilino::class)->dados($pedido->fresh())['fiador']['parecer']['gatilhos'])->pluck('texto');
+
+    expect($gatilhos)->toContain('O fiador é casado com ANA CONJUGE DA SILVA: o cônjuge precisa assinar a fiança junto, senão a garantia não vale (Súmula 332 do STJ).')
+        ->and($gatilhos->implode(' '))->not->toContain('só a parte do fiador');
+});
+
+it('fiador pessoa jurídica nunca leva o gatilho do cônjuge', function () {
+    $pedido = fiadorPedidoMontado();
+    fpmCasado($pedido);
+    $comp = (array) $pedido->fresh()->composicao;
+    data_set($comp, 'opcoes.fiador.tipo_pessoa', 'PJ');
+    $pedido->update(['composicao' => $comp]);
+
+    $gatilhos = collect(app(MontarRelatorioInquilino::class)->dados($pedido->fresh())['fiador']['parecer']['gatilhos'])->pluck('texto')->implode(' ');
+
+    expect($gatilhos)->not->toContain('O fiador é casado');
+});
+
+it('achados.fiador grava pessoas e processos dos ônus no formato do R2, sem lote nem arquivo', function () {
+    $pedido = fiadorPedidoMontado();
+    $lote = FiadorTeste::lote($pedido, ExecutarFiadorLocacao::LOTES_PESSOAS_MATRICULA, [
+        'protestos' => ['status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 2, 'comprovante_arquivo' => 'comprovantes/x/segredo.pdf'],
+        '_fontes_meta' => ['protestos' => ['status' => 'sucesso']],
+    ]);
+    $processo = ['numero' => '00012345620198120001', 'tribunal' => '8.12', 'consultado' => true, 'motivo' => null, 'classe' => 'Execução', 'situacao' => 'em_andamento',
+        'valor' => 1000.0, 'partes' => ['BANCO X'], 'ultima_movimentacao' => ['data' => '2026-11-02', 'texto' => 'Juntada'], 'ato' => 'Av.5', 'tipo_onus' => 'penhora', 'credor' => 'BANCO X'];
+    $comp = (array) $pedido->fresh()->composicao;
+    $comp['fiador'] += [
+        'pessoas' => [['papel' => 'co_dono', 'origem' => 'matricula', 'vinculo' => '50% do imóvel', 'ato' => 'R.2', 'documento' => '12345678909', 'nome' => 'PEDRO IRMAO',
+            'tipo_pessoa' => 'PF', 'fontes' => ['MS' => ['protestos']], 'lotes' => [$lote->id]]],
+        'pessoas_fora' => [['nome' => 'LUCIA SEM CPF', 'documento' => null, 'papel' => 'co_dono', 'vinculo' => 'também é dono', 'motivo' => 'sem_documento']],
+        'processos_onus' => [$processo], 'processos_onus_status' => 'pronto', 'pessoas_iniciado_em' => now()->toIso8601String(),
+    ];
+    $pedido->update(['composicao' => $comp]);
+
+    app(MontarRelatorioInquilino::class)->gerar($pedido->fresh());
+    $achados = (array) $pedido->fresh()->achados;
+    $pessoas = collect(data_get($achados, 'fiador.pessoas'));
+    $chaves = fn (array $a) => collect(array_keys($a))->sort()->values()->all();
+
+    expect($pessoas->map($chaves)->unique()->values()->all())
+        ->toBe([$chaves(array_flip(['documento', 'nome', 'tipo_pessoa', 'papel', 'origem', 'vinculo', 'consultada', 'motivo', 'fontes', 'processos']))])
+        ->and($pessoas->map(fn ($p) => [$p['papel'], $p['consultada'], $p['motivo']])->all())->toBe([['co_dono', true, null], ['co_dono', false, 'sem_documento']])
+        ->and(data_get($achados, 'fiador.processos_onus'))->toEqual([$processo])
+        ->and(collect(data_get($achados, 'fiador.gatilhos'))->pluck('texto')->implode(' '))->toContain('Outro dono PEDRO IRMAO')
+        ->and(json_encode($achados))->not->toContain('segredo.pdf')->not->toContain('"lotes"');
+});
+
+if (! function_exists('fpmComAchados')) {
+    /** O fixture com PEDRO (outro dono consultado), LUCIA (sem CPF) e a penhora do Av.5 lida no TJMS. */
+    function fpmComAchados(RelatorioPedido $pedido): void
+    {
+        $lote = FiadorTeste::lote($pedido, ExecutarFiadorLocacao::LOTES_PESSOAS_MATRICULA, [
+            'protestos' => ['status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0], '_fontes_meta' => ['protestos' => ['status' => 'sucesso']],
+        ]);
+        $comp = (array) $pedido->fresh()->composicao;
+        $comp['fiador'] += [
+            'pessoas' => [['papel' => 'co_dono', 'origem' => 'matricula', 'vinculo' => '50% do imóvel', 'ato' => 'R.2', 'documento' => '12345678909', 'nome' => 'PEDRO IRMAO',
+                'tipo_pessoa' => 'PF', 'fontes' => ['MS' => ['protestos']], 'lotes' => [$lote->id]]],
+            'pessoas_fora' => [['nome' => 'LUCIA SEM CPF', 'documento' => null, 'papel' => 'co_dono', 'vinculo' => 'também é dono', 'motivo' => 'sem_documento']],
+            'processos_onus' => [['numero' => '00012345620198120001', 'tribunal' => '8.12', 'consultado' => true, 'motivo' => null, 'classe' => 'Execução Fiscal',
+                'situacao' => 'em_andamento', 'valor' => 1000.0, 'partes' => ['BANCO X'], 'ultima_movimentacao' => ['data' => '2026-11-02', 'texto' => 'Juntada de petição'],
+                'ato' => 'Av.5', 'tipo_onus' => 'penhora', 'credor' => 'BANCO X']],
+            'processos_onus_status' => 'pronto', 'pessoas_iniciado_em' => now()->toIso8601String(),
+        ];
+        $pedido->update(['composicao' => $comp]);
+    }
+}
+
+it('PDF do fiador mostra cônjuge e outros donos, quem ficou de fora e os processos dos ônus', function () {
+    $pedido = fiadorPedidoMontado();
+    fpmComAchados($pedido);
+
+    $html = view('reports.relatorio.inquilino', app(MontarRelatorioInquilino::class)->dados($pedido->fresh()))->render();
+
+    expect($html)->toContain('Cônjuge e outros donos')->toContain('Achado na matrícula')->toContain('PEDRO IRMAO')->toContain('50% do imóvel')
+        ->toContain('LUCIA SEM CPF')->toContain('CPF ou CNPJ ilegível na matrícula')
+        ->toContain('Processos dos ônus')->toContain('0001234-56.2019.8.12.0001')->toContain('TJMS')->toContain('Em andamento')->toContain('Juntada de petição')
+        ->not->toContain('—');
+});
+
+it('fiador casado: o PDF diz quem assina a fiança e tira o aviso genérico', function () {
+    $pedido = fiadorPedidoMontado();
+    fpmCasado($pedido);
+
+    $html = view('reports.relatorio.inquilino', app(MontarRelatorioInquilino::class)->dados($pedido->fresh()))->render();
+
+    expect($html)->toContain('Assinatura do cônjuge')->toContain('Precisa assinar a fiança: ANA CONJUGE DA SILVA')
+        ->not->toContain(App\Services\Relatorios\ParecerFiador::AVISO_CONJUGE)
+        // A cônjuge também é dona: a linha "Outros donos" não diz que só a parte do fiador responde.
+        ->not->toContain('só a parte do fiador');
+});
+
+it('outro dono: o PDF não diz mais que ele assina a fiança', function () {
+    $html = view('reports.relatorio.inquilino', app(MontarRelatorioInquilino::class)->dados(fiadorPedidoMontado()))->render();
+
+    expect($html)->toContain('Outros donos')->toContain('ANA CONJUGE DA SILVA')->not->toContain('Precisa assinar a fiança');
 });

@@ -9,7 +9,6 @@ use App\Models\MatriculaLeitura;
 use App\Models\RelatorioPedido;
 use App\Models\User;
 use App\Services\Cartorio\LeituraMatriculaService;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -286,15 +285,8 @@ class ExecutarRelatorioImovel
         $comp['pessoas'] = $pessoas;
         $comp['prefeitura_lotes'] = $prefeitura;
         if ($plano !== null) {
-            $vazio = ['tribunal' => null, 'consultado' => false, 'motivo' => null, 'classe' => null, 'situacao' => null, 'valor' => null,
-                'partes' => [], 'ultima_movimentacao' => null];
-            $pendentes = array_map(fn ($p) => ['numero' => $p['numero'], 'tribunal' => \App\Models\Processo::tribunalDoNumero($p['numero'])] + $vazio
-                + ['ato' => $p['ato'], 'tipo_onus' => $p['tipo_onus'], 'credor' => $p['credor'], 'pendente' => true], $plano['processos']);
-            $fora = array_map(fn ($p) => ['numero' => $p['numero'], 'motivo' => $p['motivo']] + $vazio
-                + ['ato' => $p['ato'], 'tipo_onus' => $p['tipo_onus'], 'credor' => null], $plano['processos_fora']);
             $comp['pessoas_fora'] = $plano['fora'];
-            $comp['processos_onus'] = array_merge($pendentes, $fora);
-            $comp['processos_onus_status'] = $pendentes === [] ? 'pronto' : 'pendente';
+            [$comp['processos_onus'], $comp['processos_onus_status']] = PessoasDaMatricula::processosParaGravar($plano);
         }
         $pedido->update(['composicao' => $comp]);
     }
@@ -322,18 +314,7 @@ class ExecutarRelatorioImovel
     /** O job dos processos não terminou no teto: o que faltou sai como sem resposta e o relatório segue. */
     private function fecharProcessosSemResposta(RelatorioPedido $pedido): void
     {
-        DB::transaction(function () use ($pedido) {
-            $linha = RelatorioPedido::whereKey($pedido->id)->lockForUpdate()->first();
-            $comp = (array) $linha->composicao;
-            foreach ((array) ($comp['processos_onus'] ?? []) as $i => $item) {
-                if (! empty($item['pendente'])) {
-                    unset($item['pendente']);
-                    $comp['processos_onus'][$i] = ['consultado' => false, 'motivo' => 'sem_resposta'] + $item;
-                }
-            }
-            $comp['processos_onus_status'] = 'pronto';
-            $linha->update(['composicao' => $comp]);
-        });
+        ConsultarProcessosOnusJob::fecharSemResposta($pedido->id);
         Log::warning('relatorio imovel: processos dos ônus sem resposta no teto', ['pedido' => $pedido->id]);
     }
 

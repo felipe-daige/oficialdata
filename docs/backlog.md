@@ -2413,3 +2413,4 @@ tags: [backlog]
 - [x] 10/12/2026: área do cliente da Ficha (Meus pedidos, pedido aberto, Plano, Histórico, Certidões) no mesmo visual do início; detalhe em [Ficha](produtos/ficha-do-imovel.md).
 - [x] 11/12/2026: Ficha: cada ficha diz o que confere no CPF/CNPJ, na página do produto e nos cartões (entrega 1 da ficha da pessoa); detalhe em [Ficha](produtos/ficha-do-imovel.md).
 - [x] 14/12/2026: Posso comprar? consulta o co-dono e o cônjuge que a matrícula mostra (até 3, sem custo a mais) e lê o processo da penhora; PDF, API e Ficha; detalhe em [R2](produtos/relatorios/r2-compra-imovel.md).
+- [x] 14/12/2026: fiador do Posso alugar? diz quando o cônjuge precisa assinar a fiança, consulta o cônjuge e os outros donos e lê o processo da penhora; detalhe em [R4](produtos/relatorios/r4-inquilino.md).

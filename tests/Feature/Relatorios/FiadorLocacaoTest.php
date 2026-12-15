@@ -45,6 +45,19 @@ it('fiador soma R$ 39 ao inquilino e o cartório sem desconto', function () {
         ->and($p['total'])->toBe(90.95);
 });
 
+it('o custo estimado do fiador soma o pior caso de quem a matrícula mostra, sem mudar o preço', function () {
+    $fiador = app(FiadorLocacao::class)->normalizar(FiadorTeste::fiador(), FiadorTeste::INQUILINO, fiadorDono());
+    $com = app(PrecoRelatorioInquilino::class)->precificar(fiadorDono(), 'PF', ['MS'], $fiador, FiadorTeste::EMOLUMENTO);
+    config()->set('relatorios.imovel.pessoas_matricula_max', 0);
+    config()->set('relatorios.imovel.processos_onus_max', 0);
+    $sem = app(PrecoRelatorioInquilino::class)->precificar(fiadorDono(), 'PF', ['MS'], $fiador, FiadorTeste::EMOLUMENTO);
+    $pessoa = App\Services\Relatorios\CustoRelatorio::somar(array_merge(...array_values(app(App\Services\Relatorios\ComposicaoImovel::class)->pessoa('compra', 'PF', 'MS'))));
+
+    expect($pessoa)->toBeGreaterThan(0.0)
+        ->and($com['custo_estimado'])->toBe(round($sem['custo_estimado'] + 3 * $pessoa + 5 * 0.30, 2))
+        ->and($com['bruto'])->toBe($sem['bruto']);
+});
+
 it('sem fiador o preço do R4 não muda', function () {
     $p = app(PrecoRelatorioInquilino::class)->precificar(fiadorDono(), 'PF', ['MS']);
 

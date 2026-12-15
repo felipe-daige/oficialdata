@@ -80,14 +80,93 @@ it('cada gatilho amarelo acende sozinho', function (array $troca, string $texto)
         'Fiador: A base não estimou a renda do fiador: peça comprovante de renda'],
 ]);
 
-it('imóvel do casal pede a assinatura do cônjuge sem acusar o fiador', function () {
+it('outro dono sem estado civil na matrícula: só a parte do fiador responde, sem acusar o fiador', function () {
     $conferencia = (new ConferenciaVendedor)->conferir([['documento' => FiadorTeste::FIADOR, 'nome' => 'JOAO FIADOR DA SILVA']], [
         ['nome' => 'JOAO FIADOR DA SILVA', 'documento' => FiadorTeste::FIADOR], ['nome' => 'ANA CONJUGE DA SILVA', 'documento' => FiadorTeste::CONJUGE],
     ]);
     $p = (new ParecerFiador)->avaliar(fiadorFatos(['conferencia' => $conferencia]));
 
     expect($p['cor'])->toBe('amarelo')
-        ->and(fiadorTextos($p))->toBe('ANA CONJUGE DA SILVA também é dono do imóvel: precisa assinar a fiança.');
+        ->and(fiadorTextos($p))->toBe('ANA CONJUGE DA SILVA também é dono do imóvel: só a parte do fiador responde pela dívida.');
+});
+
+/*
+ * Pessoas da matrícula no fiador (14/12/2026): outorga do cônjuge pela qualificação, outros donos, quem a
+ * matrícula mostra e o processo da penhora.
+ */
+const FPF_IRMAO = '12345678909';
+
+if (! function_exists('fpfDonos')) {
+    function fpfDonos(array ...$outros): array
+    {
+        return (new ConferenciaVendedor)->conferir([['documento' => FiadorTeste::FIADOR, 'nome' => 'JOAO FIADOR DA SILVA']],
+            [['nome' => 'JOAO FIADOR DA SILVA', 'documento' => FiadorTeste::FIADOR], ...$outros]);
+    }
+}
+
+it('fiador casado: o cônjuge precisa assinar a fiança', function (array $troca, string $texto) {
+    $p = (new ParecerFiador)->avaliar(fiadorFatos($troca));
+
+    expect($p['cor'])->toBe('amarelo')
+        ->and(fiadorTextos($p))->toBe($texto);
+})->with([
+    'com o nome do cônjuge' => [['outorga' => ['situacao' => 'exigida', 'conjuge_nome' => 'ANA CONJUGE DA SILVA', 'conjuge_documento' => FiadorTeste::CONJUGE]],
+        'O fiador é casado com ANA CONJUGE DA SILVA: o cônjuge precisa assinar a fiança junto, senão a garantia não vale (Súmula 332 do STJ).'],
+    'sem o nome' => [['outorga' => ['situacao' => 'exigida', 'conjuge_nome' => null, 'conjuge_documento' => null]],
+        'O fiador é casado: o cônjuge precisa assinar a fiança junto, senão a garantia não vale (Súmula 332 do STJ).'],
+]);
+
+it('separação convencional ou estado civil desconhecido não acendem o cônjuge', function (?string $situacao) {
+    $p = (new ParecerFiador)->avaliar(fiadorFatos(['outorga' => ['situacao' => $situacao, 'conjuge_nome' => 'ANA', 'conjuge_documento' => null]]));
+
+    expect($p['cor'])->toBe('verde')->and($p['gatilhos'])->toBe([]);
+})->with(['dispensada' => ['dispensada'], 'desconhecido' => [null]]);
+
+it('outro dono que não é o cônjuge: só a parte do fiador responde, com a fração', function () {
+    $p = (new ParecerFiador)->avaliar(fiadorFatos([
+        'conferencia' => fpfDonos(['nome' => 'PEDRO IRMAO', 'documento' => FPF_IRMAO]),
+        'proprietarios' => [['nome' => 'JOAO FIADOR DA SILVA', 'documento' => FiadorTeste::FIADOR, 'fracao' => '50%'], ['nome' => 'PEDRO IRMAO', 'documento' => FPF_IRMAO, 'fracao' => '50%']],
+    ]));
+
+    expect($p['cor'])->toBe('amarelo')
+        ->and(fiadorTextos($p))->toBe('PEDRO IRMAO também é dono do imóvel (50%): só a parte do fiador responde pela dívida.');
+});
+
+it('cônjuge que também é dono: um gatilho só, o da assinatura', function () {
+    $p = (new ParecerFiador)->avaliar(fiadorFatos([
+        'conferencia' => fpfDonos(['nome' => 'ANA CONJUGE DA SILVA', 'documento' => FiadorTeste::CONJUGE]),
+        'outorga' => ['situacao' => 'exigida', 'conjuge_nome' => 'ANA CONJUGE DA SILVA', 'conjuge_documento' => FiadorTeste::CONJUGE],
+    ]));
+
+    expect($p['gatilhos'])->toHaveCount(1)
+        ->and(fiadorTextos($p))->toBe('O fiador é casado com ANA CONJUGE DA SILVA: o cônjuge precisa assinar a fiança junto, senão a garantia não vale (Súmula 332 do STJ).');
+});
+
+it('pessoa achada pela matrícula vira gatilho amarelo, nunca vermelho', function (array $achado, ?string $texto) {
+    $p = (new ParecerFiador)->avaliar(fiadorFatos(['achados' => [$achado]]));
+
+    if ($texto === null) {
+        expect($p['cor'])->toBe('verde')->and($p['gatilhos'])->toBe([]);
+
+        return;
+    }
+    expect($p['cor'])->toBe('amarelo')->and(fiadorTextos($p))->toBe($texto);
+})->with([
+    'cônjuge vermelho' => [['nome' => 'ANA CONJUGE DA SILVA', 'papel' => 'conjuge', 'cor' => 'vermelho'],
+        'Cônjuge do fiador ANA CONJUGE DA SILVA: alto risco nas certidões e processos; dívidas dele podem alcançar o imóvel.'],
+    'outro dono amarelo' => [['nome' => 'PEDRO IRMAO', 'papel' => 'co_dono', 'cor' => 'amarelo'],
+        'Outro dono PEDRO IRMAO: pontos de atenção nas certidões e processos; a parte dele pode ser penhorada e o imóvel ir a leilão inteiro.'],
+    'verde' => [['nome' => 'PEDRO IRMAO', 'papel' => 'co_dono', 'cor' => 'verde'], null],
+]);
+
+it('penhora com o processo arquivado continua vermelha e pede a baixa no cartório', function () {
+    $p = (new ParecerFiador)->avaliar(fiadorFatos([
+        'onus_vigentes' => [['tipo' => 'penhora', 'ato' => 'Av.5', 'processo' => '0001234-56.2019.8.12.0001']],
+        'processos_onus' => [['numero' => '00012345620198120001', 'consultado' => true, 'situacao' => 'arquivado']],
+    ]));
+
+    expect($p['cor'])->toBe('vermelho')
+        ->and(fiadorTextos($p))->toBe('O processo 0001234-56.2019.8.12.0001 terminou, mas a penhora continua registrada na matrícula: o imóvel só serve de garantia depois da baixa no cartório.');
 });
 
 it('textos do pretendente não mudam e os do fiador falam do fiador', function () {

@@ -2,6 +2,7 @@
 
 namespace App\Services\Relatorios;
 
+use App\Models\Processo;
 use App\Models\RelatorioPedido;
 use App\Services\Cartorio\LeituraMatricula;
 
@@ -12,7 +13,10 @@ use App\Services\Cartorio\LeituraMatricula;
  *
  * Fatos (`$f`): estado (de {@see ExecutarFiadorLocacao}), nome, leitura_status, conferencia (de
  * {@see ConferenciaVendedor} com o fiador como único "vendedor"), onus_vigentes, alertas_leitura,
- * pessoa (saída do `ParecerLocacao`, ou null quando a pessoa não chegou a tempo).
+ * pessoa (saída do `ParecerLocacao`, ou null quando a pessoa não chegou a tempo). Desde 14/12/2026:
+ * outorga (`{situacao: exigida|dispensada|null, conjuge_nome, conjuge_documento}`, só fiador PF, de
+ * {@see PessoasDaMatricula::outorgaConjugal()}), proprietarios (da leitura, pela fração), achados
+ * (`[{nome, papel, cor}]`: cônjuge e outros donos consultados, cor do R1) e processos_onus.
  */
 class ParecerFiador
 {
@@ -85,14 +89,39 @@ class ParecerFiador
         } elseif (($fiador['resultado'] ?? null) === ConferenciaVendedor::NAO_VERIFICAVEL) {
             $amarelo[] = 'Não foi possível conferir o fiador com a matrícula; confira o PDF anexo.';
         }
+        // Fiança sem a assinatura do cônjuge não vale nada (CC art. 1.647, III; Súmula 332 do STJ).
+        $outorga = (array) ($f['outorga'] ?? []);
+        $conjugeNome = trim((string) ($outorga['conjuge_nome'] ?? ''));
+        if (($outorga['situacao'] ?? null) === 'exigida') {
+            $amarelo[] = 'O fiador é casado'.($conjugeNome !== '' ? ' com '.$conjugeNome : '').': o cônjuge precisa assinar a fiança junto, senão a garantia não vale (Súmula 332 do STJ).';
+        }
+        $ehConjuge = fn (array $dono) => ($outorga['situacao'] ?? null) === 'exigida' && (
+            (($outorga['conjuge_documento'] ?? null) !== null && ($dono['documento'] ?? null) === $outorga['conjuge_documento'])
+            || ($conjugeNome !== '' && ConferenciaVendedor::normalizarNome((string) ($dono['nome'] ?? '')) === ConferenciaVendedor::normalizarNome($conjugeNome)));
+        // Outro dono não assina a fiança (é garantia pessoal do fiador): só a parte do fiador responde.
         foreach ((array) data_get($f, 'conferencia.nao_informados', []) as $dono) {
-            $amarelo[] = (($dono['nome'] ?? '') ?: 'Outra pessoa').' também é dono do imóvel: precisa assinar a fiança.';
+            if ($ehConjuge((array) $dono)) {
+                continue;
+            }
+            $fracao = $this->fracaoDe((array) $dono, (array) ($f['proprietarios'] ?? []));
+            $amarelo[] = (($dono['nome'] ?? '') ?: 'Outra pessoa').' também é dono do imóvel'.($fracao !== null ? ' ('.$fracao.')' : '').': só a parte do fiador responde pela dívida.';
+        }
+
+        // Processo do ônus lido pelo número: arquivado não tira a cor (a constrição segue até a baixa).
+        $arquivados = [];
+        foreach ((array) ($f['processos_onus'] ?? []) as $p) {
+            if (($p['situacao'] ?? null) === 'arquivado' && ($p['consultado'] ?? false) === true) {
+                $arquivados[(string) ($p['numero'] ?? '')] = true;
+            }
         }
 
         foreach ((array) ($f['onus_vigentes'] ?? []) as $o) {
             $tipo = (string) ($o['tipo'] ?? '');
             $rotulo = (LeituraMatricula::TIPOS_ONUS[$tipo] ?? $tipo).' em vigor ('.($o['ato'] ?? '-').')';
-            if (in_array($tipo, self::ONUS_VERMELHO, true)) {
+            $numero = preg_replace('/\D/', '', (string) ($o['processo'] ?? '')) ?? '';
+            if ($tipo === 'penhora' && $numero !== '' && isset($arquivados[$numero])) {
+                $vermelho[] = 'O processo '.(Processo::formatarNumero($numero) ?? $numero).' terminou, mas a penhora continua registrada na matrícula: o imóvel só serve de garantia depois da baixa no cartório.';
+            } elseif (in_array($tipo, self::ONUS_VERMELHO, true)) {
                 $vermelho[] = $rotulo.': o imóvel não serve de garantia como está.';
             } elseif ($tipo === 'usufruto') {
                 $amarelo[] = $rotulo.': outra pessoa tem o direito de usar o imóvel.';
@@ -111,5 +140,31 @@ class ParecerFiador
                 default => null,
             };
         }
+
+        // Quem a matrícula mostrou e foi consultado: ressalva, nunca vermelho (o fiador em si segue bom).
+        foreach ((array) ($f['achados'] ?? []) as $a) {
+            $cor = (string) ($a['cor'] ?? '');
+            if (! in_array($cor, [RelatorioPedido::SEMAFORO_VERMELHO, RelatorioPedido::SEMAFORO_AMARELO], true)) {
+                continue;
+            }
+            $grau = $cor === RelatorioPedido::SEMAFORO_VERMELHO ? 'alto risco' : 'pontos de atenção';
+            $amarelo[] = ($a['papel'] ?? '') === 'conjuge'
+                ? 'Cônjuge do fiador '.$a['nome'].': '.$grau.' nas certidões e processos; dívidas dele podem alcançar o imóvel.'
+                : 'Outro dono '.$a['nome'].': '.$grau.' nas certidões e processos; a parte dele pode ser penhorada e o imóvel ir a leilão inteiro.';
+        }
+    }
+
+    /** A fração do outro dono na leitura (por CPF/CNPJ, ou pelo nome quando a conferência não tem documento). */
+    private function fracaoDe(array $dono, array $proprietarios): ?string
+    {
+        foreach ($proprietarios as $p) {
+            $mesmo = (($dono['documento'] ?? null) !== null && ($p['documento'] ?? null) === $dono['documento'])
+                || ConferenciaVendedor::normalizarNome((string) ($p['nome'] ?? '')) === ConferenciaVendedor::normalizarNome((string) ($dono['nome'] ?? ''));
+            if ($mesmo) {
+                return filled($p['fracao'] ?? null) ? (string) $p['fracao'] : null;
+            }
+        }
+
+        return null;
     }
 }

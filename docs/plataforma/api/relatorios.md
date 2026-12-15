@@ -361,6 +361,13 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
 - `GET /v1/relatorios/opcoes` publica `consultas_pessoa`: `{doc: {UF: {PF: preço|null, PJ: preço|null}}}`. `null` = não
   vende ali; a Ficha esconde a consulta que não tem preço em lugar nenhum.
 
+### Posso alugar?: pessoas e processos do imóvel do fiador (14/12/2026)
+
+`resultado.fiador.pessoas[]` e `resultado.fiador.processos_onus[]`, no mesmo formato do Posso comprar?
+(abaixo), quando o relatório foi montado a partir de 14/12/2026 e a leitura da matrícula do fiador saiu.
+Em `pessoas[]` vêm o cônjuge do fiador (papel `conjuge`) e os outros donos (`co_dono`); o próprio fiador
+fica no parecer. Os gatilhos do fiador dizem quando o cônjuge precisa assinar a fiança.
+
 ### Posso comprar?: pessoas e processos achados na matrícula (14/12/2026)
 
 Só em `modo=compra`, com o relatório pronto e montado a partir de 14/12/2026 (antes disso as chaves não vêm):
@@ -379,6 +386,8 @@ Só em `modo=compra`, com o relatório pronto e montado a partir de 14/12/2026 (
   `credor`. Até 5 por pedido.
 
 ## Log
+
+- 2026-12-14: `resultado.fiador.pessoas[]` e `resultado.fiador.processos_onus[]` no inquilino com fiador; separação obrigatória de bens passa a consultar o cônjuge (só a convencional dispensa).
 
 - 2026-12-14: Posso comprar? consulta o co-dono e o cônjuge que a leitura acha na matrícula e lê o processo de cada ônus judicial; `resultado.pessoas[]` e `resultado.processos_onus[]` no `GET /v1/relatorios/{protocolo}`. O R$ 29 por vendedor extra saiu do `modo=compra` (o kit segue cobrando).
 - 14/12/2026. Contrato de saúde dos relatórios e documentos do parceiro em `GET /v1/relatorios/saude`.

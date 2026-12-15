@@ -116,7 +116,7 @@ Proprietário atual com CPF/CNPJ válido que **não** foi informado como vendedo
 condômino) vira alerta. Desde 14/12/2026, no modo `compra`, ele **é consultado** com o pacote do
 vendedor (`PessoasDaMatricula`), junto do cônjuge em comunhão escrito na qualificação do dono, até 3
 pessoas a mais por pedido somando os vendedores digitados; quem passa do teto, não tem CPF/CNPJ válido
-ou é casado com separação de bens fica de fora com o motivo. O processo de penhora, arresto, sequestro,
+ou é casado com separação convencional de bens (pacto: "total", "absoluta") fica de fora com o motivo; a separação obrigatória (ou "legal") consulta, porque nela o cônjuge também assina (STJ, REsp 1.163.074; Súmula 377 do STF; corrigido em 14/12/2026). O processo de penhora, arresto, sequestro,
 indisponibilidade ou ação averbada é lido uma vez pelo número (até 5, `ProcessoDoOnus`). Os modos
 `anunciar`, `escritura` e `vigia` seguem só com o alerta.
 
@@ -178,7 +178,7 @@ Itens que nenhuma fonte entrega, com uma linha de "por quê":
   automaticamente**; a leitura só pega indisponibilidade já averbada nesta matrícula.
 - Habite-se e averbação da construção, quando a área construída da leitura divergir do anunciado.
 - PJ vendedora: contrato social e ata que autorizam a venda.
-- Vendedor casado: assinatura do cônjuge (outorga), salvo separação total de bens.
+- Vendedor casado: assinatura do cônjuge (outorga), salvo separação convencional de bens (a obrigatória também exige).
 
 ## 6. Semáforo (regra pura, classe `SemaforoImovel`)
 

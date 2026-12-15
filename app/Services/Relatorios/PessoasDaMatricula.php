@@ -32,9 +32,9 @@ final class PessoasDaMatricula
      *   processos_fora: list<array{numero: ?string, ato: string, tipo_onus: string, motivo: string}>
      * }
      */
-    public function planejar(array $leitura, array $informados): array
+    public function planejar(array $leitura, array $informados, string $modo = 'compra'): array
     {
-        [$pessoas, $fora] = $this->pessoas((array) ($leitura['proprietarios_atuais'] ?? []), $informados);
+        [$pessoas, $fora] = $this->pessoas((array) ($leitura['proprietarios_atuais'] ?? []), $informados, $modo === 'fiador');
         [$processos, $processosFora] = $this->processos((array) ($leitura['onus_vigentes'] ?? []));
 
         return ['pessoas' => $pessoas, 'fora' => $fora, 'processos' => $processos, 'processos_fora' => $processosFora];
@@ -56,9 +56,58 @@ final class PessoasDaMatricula
     }
 
     /** true = comunhão (parcial ou universal) ou regime não escrito; false = separação de bens. */
+    /**
+     * O plano dos processos no formato gravado no pedido: os de dentro com `pendente` (o job lê pelo
+     * número), os de fora já com o motivo. Status `pronto` quando não há o que ler.
+     *
+     * @return array{0: list<array<string,mixed>>, 1: string}
+     */
+    public static function processosParaGravar(array $plano): array
+    {
+        $vazio = ['tribunal' => null, 'consultado' => false, 'motivo' => null, 'classe' => null, 'situacao' => null, 'valor' => null,
+            'partes' => [], 'ultima_movimentacao' => null];
+        $pendentes = array_map(fn ($p) => ['numero' => $p['numero'], 'tribunal' => \App\Models\Processo::tribunalDoNumero($p['numero'])] + $vazio
+            + ['ato' => $p['ato'], 'tipo_onus' => $p['tipo_onus'], 'credor' => $p['credor'], 'pendente' => true], (array) ($plano['processos'] ?? []));
+        $fora = array_map(fn ($p) => ['numero' => $p['numero'], 'motivo' => $p['motivo']] + $vazio
+            + ['ato' => $p['ato'], 'tipo_onus' => $p['tipo_onus'], 'credor' => null], (array) ($plano['processos_fora'] ?? []));
+
+        return [array_merge($pendentes, $fora), $pendentes === [] ? 'pronto' : 'pendente'];
+    }
+
     public static function consultaConjuge(?string $regime): bool
     {
-        return ! str_contains(Str::lower(Str::ascii((string) $regime)), 'separa');
+        return ! self::separacaoConvencional($regime);
+    }
+
+    /**
+     * Só a separação convencional (pacto antenupcial: "total", "absoluta", "convencional") dispensa a
+     * assinatura do cônjuge. A obrigatória (ou "legal") não: STJ, REsp 1.163.074, e Súmula 377 do STF.
+     */
+    public static function separacaoConvencional(?string $regime): bool
+    {
+        $r = Str::lower(Str::ascii((string) $regime));
+
+        return str_contains($r, 'separa') && ! str_contains($r, 'obrigat') && ! str_contains($r, 'legal');
+    }
+
+    /**
+     * Se o cônjuge precisa assinar (CC art. 1.647: venda e fiança), pelo que a qualificação do dono diz.
+     * `exigida`: casado (estado civil, regime ou cônjuge escrito) fora da separação convencional;
+     * `dispensada`: separação convencional; `null`: não casado ou nada escrito (a matrícula pode estar
+     * desatualizada, quem chama decide o aviso genérico). União estável: `null` (Súmula 332 é do casamento).
+     */
+    public static function outorgaConjugal(array $dono): ?string
+    {
+        $civil = Str::lower(Str::ascii((string) ($dono['estado_civil'] ?? '')));
+        $regime = trim((string) ($dono['regime_bens'] ?? ''));
+        $conjuge = trim((string) data_get($dono, 'conjuge.nome', ''));
+        $casado = str_contains($civil, 'casad') && ! str_contains($civil, 'descasad');
+        $naoCasado = $civil !== '' && ! $casado;
+        if ($naoCasado || (! $casado && $regime === '' && $conjuge === '')) {
+            return null;
+        }
+
+        return self::separacaoConvencional($regime) ? 'dispensada' : 'exigida';
     }
 
     /**
@@ -66,7 +115,10 @@ final class PessoasDaMatricula
      * @param  list<array{documento: string, nome: string}>  $informados
      * @return array{0: list<array<string,mixed>>, 1: list<array<string,mixed>>}
      */
-    private function pessoas(array $donos, array $informados): array
+    /**
+     * @param  bool  $soConjugeDoInformado  fiador: o cônjuge de outro dono não muda nada para a fiança.
+     */
+    private function pessoas(array $donos, array $informados, bool $soConjugeDoInformado = false): array
     {
         $docsInformados = array_filter(array_map(fn ($i) => self::doc($i['documento'] ?? null), $informados));
         $nomesInformados = array_filter(array_map(fn ($i) => ConferenciaVendedor::normalizarNome((string) ($i['nome'] ?? '')), $informados));
@@ -114,6 +166,9 @@ final class PessoasDaMatricula
         foreach ($donos as $d) {
             $c = $d['conjuge'] ?? null;
             if (! is_array($c) || trim((string) ($c['nome'] ?? '')) === '') {
+                continue;
+            }
+            if ($soConjugeDoInformado && ! $informado(self::doc($d['documento'] ?? null), trim((string) ($d['nome'] ?? '')))) {
                 continue;
             }
             $doc = self::doc($c['documento'] ?? null);

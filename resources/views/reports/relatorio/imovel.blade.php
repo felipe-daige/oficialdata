@@ -21,9 +21,6 @@
     $achadosMatricula ??= [];
     $pessoasFora ??= [];
     $processosOnus ??= [];
-    $sitProcesso = fn (?string $s) => match ($s) {
-        'arquivado' => 'Arquivado', 'suspenso' => 'Suspenso', 'em_andamento' => 'Em andamento', default => 'Sem movimentação informada',
-    };
 @endphp
 @extends('reports.relatorio.layout')
 @push('estilos')
@@ -102,17 +99,7 @@
 
 @if($processosOnus !== [])
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Processos dos ônus'])
-    <p class="nota">Processo citado em cada ônus da matrícula, lido uma vez pelo número. O tribunal não informa a situação: ela vem da movimentação mais recente.</p>
-    <table class="table"><thead><tr><th style="width:20%">Ato</th><th style="width:32%">Processo</th><th style="width:18%">Situação</th><th style="width:30%">Última movimentação</th></tr></thead><tbody>
-    @foreach($processosOnus as $p)
-        <tr><td>{{ $p['ato'] ?? '-' }}<div class="nota">{{ \App\Services\Cartorio\LeituraMatricula::TIPOS_ONUS[$p['tipo_onus'] ?? ''] ?? ($p['tipo_onus'] ?? '') }}</div></td>
-            <td><span class="mono">{{ $p['numero_formatado'] }}</span><div class="nota">{{ $p['tribunal_sigla'] ?? 'Tribunal não identificado' }}@if(filled($p['classe'] ?? null)) · {{ $p['classe'] }}@endif</div>
-                @if(($p['valor'] ?? null) !== null)<div class="nota">Valor da causa: R$ {{ number_format((float) $p['valor'], 2, ',', '.') }}</div>@endif
-                @if(! empty($p['partes']))<div class="nota">Partes: {{ implode(', ', (array) $p['partes']) }}</div>@endif</td>
-            <td>{{ ($p['consultado'] ?? false) ? $sitProcesso($p['situacao'] ?? null) : ($p['motivo_texto'] ?? 'Não consultado') }}</td>
-            <td>@if(! empty($p['ultima_movimentacao'])){{ \App\Support\DataBr::formatar($p['ultima_movimentacao']['data'] ?? null) ?: 'Sem data' }}: {{ $p['ultima_movimentacao']['texto'] }}@else - @endif</td></tr>
-    @endforeach
-    </tbody></table>
+    @include('reports.relatorio._processos-onus', ['processosOnus' => $processosOnus])
 @endif
 
 @foreach($vendedores as $v)
@@ -133,30 +120,8 @@
 
 @if($achadosMatricula !== [] || $pessoasFora !== [])
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Outros donos e cônjuge'])
-    <p class="nota">Pessoas que a matrícula mostra e que não foram informadas no pedido. Consultamos as mesmas fontes do vendedor, no estado do imóvel.</p>
-    @foreach($achadosMatricula as $v)
-        <h3>{{ $v['nome'] ?: $doc($v['documento']) }}</h3>
-        <p class="linha-status"><span class="linha-status-texto"><x-documento-pdf :valor="$v['documento']" /> · {{ $v['vinculo'] ?? '' }}</span><span class="badge" style="background-color: #4d7c0f">Achado na matrícula</span> <span class="badge" style="background-color: {{ \App\Services\Relatorios\Semaforo::hex($v['semaforo']['cor']) }}">{{ \App\Services\Relatorios\Semaforo::rotulo($v['semaforo']['cor']) }}</span></p>
-        <table class="table"><thead><tr><th style="width:45%">Fonte</th><th style="width:8%">UF</th><th style="width:25%">Resultado</th><th style="width:22%">Data da consulta</th></tr></thead><tbody>
-        @foreach($v['linhas'] as $l)
-            <tr><td>{{ $l['rotulo'] }}</td><td>{{ $l['uf'] ?? '-' }}</td><td>{{ $l['status_texto'] ?: $sit($l['situacao']) }}</td><td>{{ \App\Support\DataBr::formatar($l['em'] ?? null) ?: 'Não informada' }}</td></tr>
-        @endforeach
-        </tbody></table>
-        @if($v['processos'] !== [])
-            <table class="table"><thead><tr><th style="width:36%">Número</th><th style="width:22%">Tribunal</th><th style="width:26%">Classe</th><th style="width:16%">Distribuição</th></tr></thead><tbody>
-            @foreach($v['processos'] as $p)<tr><td class="mono">{{ $p['numero'] }}</td><td>{{ $p['tribunal'] }}</td><td>{{ $p['classe'] }}</td><td>{{ $p['distribuicao'] }}</td></tr>@endforeach
-            </tbody></table>
-        @endif
-    @endforeach
-    @if($pessoasFora !== [])
-        <h3>Ficaram de fora</h3>
-        @foreach($pessoasFora as $f)
-            @php
-                $quemFora = $f['nome'].(filled($f['documento'] ?? null) ? ' ('.$doc($f['documento']).')' : '').(filled($f['vinculo'] ?? null) ? ', '.$f['vinculo'] : '');
-            @endphp
-            <p class="nota">{{ $quemFora }}: {{ $f['motivo_texto'] }}.</p>
-        @endforeach
-    @endif
+    @include('reports.relatorio._pessoas-achadas', ['achados' => $achadosMatricula, 'fora' => $pessoasFora,
+        'nota' => 'Pessoas que a matrícula mostra e que não foram informadas no pedido. Consultamos as mesmas fontes do vendedor, no estado do imóvel.'])
 @endif
 
 @unless($anunciar)
