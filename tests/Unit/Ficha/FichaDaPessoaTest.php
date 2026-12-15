@@ -56,13 +56,13 @@ it('fonte gravada antes do tema (sem a chave) cai no tema pelo grupo', function 
     expect($temas[1]['icone'])->toBe('ok');
 });
 
-it('selo: algum ✕ = Pendência; só ! = Atenção; tudo ✓ = Sem pendência; nada = Não conferida; sem resultado ainda = Consultando', function () {
+it('selo: algum ✕ = Pendência; só ! = Atenção; tudo ✓ = Sem pendência; nada = Sem resumo; sem resultado ainda = Consultando', function () {
     $t = fn (array $fontes) => FichaDaPessoa::temas($fontes, [], []);
 
     expect(FichaDaPessoa::selo($t([fdpFonte('a', 'dividas', 'positiva'), fdpFonte('b', 'certidoes', 'nao_respondeu')]), false)['texto'])->toBe('Pendência')
         ->and(FichaDaPessoa::selo($t([fdpFonte('b', 'certidoes', 'nao_respondeu'), fdpFonte('c', 'certidoes', 'negativa')]), false)['texto'])->toBe('Atenção')
         ->and(FichaDaPessoa::selo($t([fdpFonte('c', 'certidoes', 'negativa')]), false)['texto'])->toBe('Sem pendência')
-        ->and(FichaDaPessoa::selo($t([]), false)['texto'])->toBe('Não conferida')
+        ->and(FichaDaPessoa::selo($t([]), false)['texto'])->toBe('Sem resumo')
         ->and(FichaDaPessoa::selo($t([]), true)['texto'])->toBe('Consultando')
         ->and(FichaDaPessoa::selo($t([fdpFonte('a', 'dividas', 'positiva')]), true)['texto'])->toBe('Pendência');
 });

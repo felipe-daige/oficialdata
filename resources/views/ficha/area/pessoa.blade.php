@@ -28,6 +28,10 @@
                 <span class="a-selo a-selo--pronto {{ $tons[$p['selo']['tom']] ?? 'a-tom-neutro' }}">{{ $p['selo']['texto'] }}</span>
             </header>
 
+            @if (! $p['conferida'])
+                {{-- O Vigia e a busca de imóveis não devolvem o resultado por pessoa: dizer "não consultado" seria falso. --}}
+                <p class="pp-secao">{{ $p['selo']['texto'] === 'Consultando' ? 'O resultado aparece aqui quando o pedido ficar pronto.' : 'Ainda não há um resumo desta pessoa aqui. Se ela entrou num relatório, o resultado está no PDF dele, em "Onde apareceu".' }}</p>
+            @else
             <section class="pp-resumo" aria-labelledby="pp-resumo-titulo">
                 <h2 id="pp-resumo-titulo" class="a-sr">O que conferimos</h2>
                 <ul class="pp-temas a-datilo">
@@ -43,10 +47,8 @@
                     @endforeach
                 </ul>
             </section>
-
-            @if (! $p['conferida'])
-                <p class="pp-secao a-fina">Nada desta pessoa foi conferido ainda nos processos, protestos, dívidas, certidões e sanções. Tire uma certidão ou use a pessoa numa ficha.</p>
             @endif
+
             @foreach (FichaDaPessoa::TEMAS as $tema => $rotulo)
                 @continue(! $p['conferida'])
                 <section class="pp-secao" id="tema-{{ $tema }}" aria-labelledby="pp-t-{{ $tema }}">
@@ -101,6 +103,7 @@
         </article>
 
         <aside class="pp-lado">
+            @if ($p['conferida'])
             <section class="pp-cartao" aria-labelledby="pp-antes">
                 <h2 id="pp-antes">Antes de assinar</h2>
                 @if ($p['antes'] === [])
@@ -109,6 +112,7 @@
                     <ul class="pp-antes">@foreach ($p['antes'] as $item)<li>@include('ficha.partials.icone', ['nome' => 'documento']){{ $item }}</li>@endforeach</ul>
                 @endif
             </section>
+            @endif
             <a class="a-btn" href="{{ MarcaFicha::url('/app/certidoes?aba=consulta') }}">@include('ficha.partials.icone', ['nome' => 'documento'])Tirar uma certidão</a>
             <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir') }}">@include('ficha.partials.icone', ['nome' => 'mais'])Usar numa ficha</a>
             <p class="a-fina pp-guarda">@include('ficha.partials.icone', ['nome' => 'cadeado'])<span><strong>Só você vê.</strong> {{ $p['guarda'] }}</span></p>

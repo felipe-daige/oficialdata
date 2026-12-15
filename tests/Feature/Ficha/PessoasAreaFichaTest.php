@@ -140,5 +140,25 @@ it('textos: cônjuge sem repetir a palavra, sem plano a guarda diz 6 meses, e pe
     $maria = FichaPessoa::where('documento', '11144477735')->sole();
     $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$maria->id)->assertOk()
         ->assertSee('Guardada por 6 meses depois do último pedido')->assertDontSee('enquanto seu plano estiver ativo')
-        ->assertSee('Nada desta pessoa foi conferido ainda')->assertDontSee('Não consultado nos pedidos desta pessoa');
+        ->assertSee('o resultado está no PDF dele')->assertDontSee('foi conferido ainda')->assertDontSee('não consultado');
+});
+
+it('Vigia: em produção a pessoa está sendo acompanhada, não "Consultando"; pronto, o resumo manda ao PDF', function () {
+    $p = paPedido($this->conta, [], FichaPedido::EM_PRODUCAO);
+    $p->update(['produto' => 'vigia-ate-a-escritura']);
+
+    $this->actingAs($this->conta)->get($this->h.'/app/pessoas')->assertSee('Acompanhando')->assertDontSee('Consultando');
+    $p->update(['status' => FichaPedido::PRONTO]);
+    $this->actingAs($this->conta)->get($this->h.'/app/pessoas')->assertSee('Sem resumo')->assertDontSee('Acompanhando')->assertDontSee('Não conferida');
+});
+
+it('processo que não cobra dinheiro é atenção no resumo e também no detalhe, nunca vermelho', function () {
+    $r = paResultado();
+    $r['pessoas'][0]['processos'][0]['classe'] = 'Procedimento Comum Cível';
+    $r['pessoas'][0]['fontes'] = [$r['pessoas'][0]['fontes'][0]];
+    paPedido($this->conta, $r);
+    $id = FichaPessoa::where('documento', '11144477735')->value('id');
+
+    $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$id)->assertOk()->assertSee('1 processo')->getContent();
+    expect($html)->toContain('pp-tema--atencao')->not->toContain('pp-tema--x');
 });

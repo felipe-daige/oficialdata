@@ -6,6 +6,7 @@ use App\Models\FichaPedido;
 use App\Models\FichaPessoa;
 use App\Models\FichaPessoaPedido;
 use App\Models\User;
+use App\Services\Ficha\PedidoFichaService;
 use App\Services\Relatorios\LeitorResultados;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Support\Collection;
@@ -28,7 +29,8 @@ final class FichaDaPessoa
         'atencao' => ['texto' => 'Atenção', 'tom' => 'alerta'],
         'ok' => ['texto' => 'Sem pendência', 'tom' => 'ok'],
         'consultando' => ['texto' => 'Consultando', 'tom' => 'vai'],
-        'nenhuma' => ['texto' => 'Não conferida', 'tom' => 'neutro'],
+        'acompanhando' => ['texto' => 'Acompanhando', 'tom' => 'vai'],
+        'nenhuma' => ['texto' => 'Sem resumo', 'tom' => 'neutro'],
     ];
 
     /**
@@ -89,13 +91,14 @@ final class FichaDaPessoa
     }
 
     /**
-     * Algum ✕ = Pendência; só ! = Atenção; tudo ✓ = Sem pendência; nenhum tema consultado = Consultando (pedido ainda em
-     * produção) ou Não conferida.
+     * Algum ✕ = Pendência; só ! = Atenção; tudo ✓ = Sem pendência; nenhum tema na ficha = Consultando (pedido em produção),
+     * Acompanhando (só o Vigia em produção, que fica semanas assim) ou Sem resumo: o Vigia e a busca de imóveis não
+     * devolvem o resultado por pessoa, então a tela nunca diz que ela não foi conferida.
      *
      * @param  list<array{icone: string}>  $temas
      * @return array{texto: string, tom: string}
      */
-    public static function selo(array $temas, bool $consultando): array
+    public static function selo(array $temas, bool $consultando, bool $acompanhando = false): array
     {
         $icones = array_column($temas, 'icone');
 
@@ -104,6 +107,7 @@ final class FichaDaPessoa
             in_array('atencao', $icones, true) => 'atencao',
             in_array('ok', $icones, true) => 'ok',
             $consultando => 'consultando',
+            $acompanhando => 'acompanhando',
             default => 'nenhuma',
         }];
     }
@@ -200,7 +204,7 @@ final class FichaDaPessoa
             'documento' => self::mascarar($p->documento),
             'papel' => $ultima !== null ? self::papelTexto($ultima) : '',
             'achado' => $aparicoes->contains('origem', 'matricula'),
-            'selo' => self::selo($temas, self::consultando($aparicoes, $j)),
+            'selo' => self::selo($temas, ...self::emProducao($aparicoes, $j)),
             'quando' => $ultima?->updated_at === null ? null
                 : ($ultima->updated_at->gt(now()->subMinute()) ? 'agora' : $ultima->updated_at->locale('pt_BR')->diffForHumans()),
         ];
@@ -224,7 +228,7 @@ final class FichaDaPessoa
         $conferida = $aparicoes->first(fn ($a) => $a->consultas !== null);
         $porTema = [];
         foreach (self::TEMAS as $tema => $rotulo) {
-            $porTema[$tema] = array_values(array_map(fn ($f) => ['rotulo' => (string) ($f['rotulo'] ?? $f['chave'] ?? ''), 'icone' => self::iconeDa((string) ($f['situacao'] ?? '')),
+            $porTema[$tema] = array_values(array_map(fn ($f) => ['rotulo' => (string) ($f['rotulo'] ?? $f['chave'] ?? ''), 'icone' => self::iconeDa((array) $f, $j['processos']),
                 'texto' => self::situacaoTexto((array) $f)], array_filter($j['fontes'], fn ($f) => self::temaDa((array) $f) === $tema
                     && ($f['situacao'] ?? null) !== LeitorResultados::NAO_CONSULTADA)));
         }
@@ -237,7 +241,7 @@ final class FichaDaPessoa
             'documento' => self::mascarar($p->documento),
             'nascimento' => $p->tipo === 'PF' ? $p->nascimento?->format('d/m/Y') : null,
             'conferida_em' => $conferida?->updated_at?->timezone(AreaFicha::FUSO)->format('d/m/Y'),
-            'selo' => self::selo($temas, self::consultando($aparicoes, $j)),
+            'selo' => self::selo($temas, ...self::emProducao($aparicoes, $j)),
             'temas' => $temas,
             'fontes' => $porTema,
             'processos' => array_map(fn ($x) => ['classe' => (string) ($x['classe'] ?? '') ?: 'Processo', 'numero' => \App\Models\Processo::formatarNumero((string) ($x['numero'] ?? '')) ?? (string) ($x['numero'] ?? ''),
@@ -261,10 +265,20 @@ final class FichaDaPessoa
         return FichaPessoa::where('user_id', $user->accountOwner()->id)->whereKey($id)->delete() > 0;
     }
 
-    /** Ainda sem nenhuma fonte e com pedido em produção (o vigia fica semanas em produção: conta como acompanhando). */
-    private static function consultando(Collection $aparicoes, array $j): bool
+    /**
+     * Sem nenhuma fonte ainda: há pedido comum em produção, há Vigia em produção.
+     *
+     * @return array{0: bool, 1: bool}
+     */
+    private static function emProducao(Collection $aparicoes, array $j): array
     {
-        return $j['fontes'] === [] && $aparicoes->contains(fn ($a) => $a->pedido?->status === FichaPedido::EM_PRODUCAO);
+        if ($j['fontes'] !== []) {
+            return [false, false];
+        }
+        [$vigia, $outros] = $aparicoes->filter(fn ($a) => $a->pedido?->status === FichaPedido::EM_PRODUCAO)
+            ->partition(fn ($a) => PedidoFichaService::modoDe($a->pedido->produto) === 'vigia');
+
+        return [$outros->isNotEmpty(), $vigia->isNotEmpty()];
     }
 
     /** "Co-dono, 50% do imóvel" ou "Vendedor · Posso comprar?". */
@@ -315,10 +329,12 @@ final class FichaDaPessoa
         return array_values($pedir);
     }
 
-    private static function iconeDa(string $situacao): string
+    /** Tribunal com processo só é ✕ quando algum processo dele pode alcançar o imóvel, como na lista dos temas. */
+    private static function iconeDa(array $fonte, array $processos): string
     {
-        return match ($situacao) {
-            LeitorResultados::POSITIVA => 'x',
+        return match ((string) ($fonte['situacao'] ?? '')) {
+            LeitorResultados::POSITIVA => self::temaDa($fonte) !== 'processos'
+                || collect($processos)->contains(fn ($p) => ($p['tribunal'] ?? null) === ($fonte['rotulo'] ?? null) && self::alcanca((array) $p)) ? 'x' : 'atencao',
             LeitorResultados::NEGATIVA => 'ok',
             default => 'atencao',
         };
