@@ -21,8 +21,10 @@ final class DocumentosFicha
     public static function todos(): array
     {
         $linhas = [
-            ['matricula', 'Matrícula do imóvel', 'O conteúdo da matrícula, para ler. Não tem fé pública.', 'matricula', 'imovel', 'registradores_matricula', 'Costuma sair em minutos.'],
-            ['inteiro-teor', 'Certidão de inteiro teor', 'A matrícula completa, com fé pública. É a que o cartório de notas pede na escritura.', 'inteiro-teor', 'imovel', 'registradores_certidao', 'Até 4 horas úteis, conforme o cartório.'],
+            ['matricula', 'Matrícula do imóvel', 'A matrícula em PDF e explicada: quem é dono, penhoras e o que olhar. Não tem fé pública.', 'matricula', 'imovel', 'registradores_matricula', 'Costuma sair em minutos.'],
+            // "Já tenho a matrícula" (15/12/2026): o cliente envia o PDF e a IA da OficialData explica. Sem cartório, preço fechado.
+            ['leitura-matricula', 'Já tenho a matrícula', 'Envie o PDF da matrícula ou do inteiro teor e receba explicado: quem é dono, penhoras e o que olhar.', 'leitura-matricula', 'leitura', null, 'Costuma sair em 1 ou 2 minutos.'],
+            ['inteiro-teor', 'Certidão de inteiro teor', 'A matrícula completa, com fé pública, e explicada. É a que o cartório de notas pede na escritura.', 'inteiro-teor', 'imovel', 'registradores_certidao', 'Até 4 horas úteis, conforme o cartório.'],
             // Brasil inteiro (09/12/2026): a mesma prévia em vários estados num pedido, a taxa uma vez e o cartório de cada estado.
             ['pesquisa-nacional', 'Pesquisa prévia no Brasil inteiro', 'Em quais cartórios de vários estados o CPF ou CNPJ aparece, num pedido só. É indício: só a matrícula confirma quem é o dono.', 'pesquisa-nacional', 'nacional', 'pesquisa_previa_bens', 'Cada estado costuma sair em minutos; alguns levam mais.'],
             ['pesquisa-previa', 'Pesquisa prévia de imóveis', 'Em quais cartórios de um estado o CPF ou CNPJ aparece. É indício: só a matrícula confirma quem é o dono.', 'pesquisa-previa', 'pessoa', 'pesquisa_previa_bens', 'Costuma sair em minutos.'],
@@ -58,10 +60,11 @@ final class DocumentosFicha
             'taxa' => match (true) {
                 $l[0] === 'pesquisa-qualificada' => 29.90,
                 $l[4] === 'iptu' => (float) config('api.relatorios.preco_certidao_iptu', 7.90),
+                $l[4] === 'leitura' => (float) config('cartorio.leitura_matricula.preco', 14.90),
                 default => $l[5] !== null ? (float) config('planos.onr.taxas.'.$l[5]) : null,
             },
             // Sem cartório, o preço não leva "+ cartório" em lugar nenhum.
-            'cartorio' => ! in_array($l[4], ['iptu', 'consulta-pessoa'], true),
+            'cartorio' => ! in_array($l[4], ['iptu', 'consulta-pessoa', 'leitura'], true),
             'disponivel' => $l[3] !== null,
             'prazo' => $l[6],
             'tipos' => $l[4] === 'certidao' ? self::tiposDe($l[0]) : [],

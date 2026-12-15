@@ -150,6 +150,7 @@ final class FichaDaPessoa
     /** Filtros da lista: chave na URL => [rótulo, papéis]. */
     public const FILTROS = [
         'vendedor' => ['Vendedores', ['vendedor']],
+        'dono' => ['Donos', ['dono']],
         'co_dono' => ['Co-donos', ['co_dono']],
         'conjuge' => ['Cônjuges', ['conjuge']],
         'locacao' => ['Inquilinos e fiadores', ['inquilino', 'fiador']],
@@ -157,7 +158,7 @@ final class FichaDaPessoa
         'pessoa' => ['Consultadas', ['pessoa']],
     ];
 
-    private const PAPEIS = ['vendedor' => 'Vendedor', 'co_dono' => 'Co-dono', 'conjuge' => 'Cônjuge', 'dono_anterior' => 'Dono anterior',
+    private const PAPEIS = ['vendedor' => 'Vendedor', 'dono' => 'Dono', 'co_dono' => 'Co-dono', 'conjuge' => 'Cônjuge', 'dono_anterior' => 'Dono anterior',
         'inquilino' => 'Inquilino', 'fiador' => 'Fiador', 'pessoa' => 'Consultada'];
 
     /**

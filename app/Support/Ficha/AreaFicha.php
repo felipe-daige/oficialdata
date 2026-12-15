@@ -136,7 +136,9 @@ class AreaFicha
         $cidade = $porPessoa && $qual === null ? '' : trim(($qual['municipio'] ?? $cert['municipio'] ?? data_get($d, 'imovel.municipio') ?? data_get($d, 'monitor.municipio') ?? data_get($d, 'eprotocolo.municipio')).', '.$uf, ', ');
         $cartorio = trim((string) ($cert['cartorio'] ?? data_get($d, 'imovel.cartorio') ?? data_get($d, 'monitor.cartorio') ?? data_get($d, 'eprotocolo.cartorio')));
         $nomeCertidao = $cert !== null ? (\App\Support\Onr\CertidoesRiTipo::produto((string) ($cert['chave'] ?? ''))['nome'] ?? null) : null;
-        $matricula = $cert !== null ? ($cert['campos']['matricula'] ?? null) : (data_get($d, 'imovel.matricula') ?? data_get($d, 'monitor.matricula'));
+        $matricula = $cert !== null ? ($cert['campos']['matricula'] ?? null) : (data_get($d, 'imovel.matricula') ?? data_get($d, 'monitor.matricula') ?? data_get($d, 'motor.leitura.imovel.matricula'));
+        // "Já tenho a matrícula": o PDF do cliente, sem cartório; o número só depois da leitura.
+        $pdfDoCliente = isset($d['leitura']);
         // Certidão de IPTU: da prefeitura, pela inscrição.
         $iptu = isset($d['iptu']) ? (array) $d['iptu'] : null;
         if ($iptu !== null) {
@@ -168,15 +170,17 @@ class AreaFicha
                 $iptu !== null => 'Inscrição '.($iptu['inscricao'] ?? ''),
                 $porPessoa => ($bens ? 'Busca em ' : 'Pesquisa em ').$uf,
                 $matricula !== null => 'Matrícula '.$matricula,
+                $pdfDoCliente => 'Matrícula enviada',
                 isset($d['eprotocolo']) => (\App\Services\Consultas\Cartorio\EProtocolo::TIPOS_DOC[(string) data_get($d, 'eprotocolo.tipo_documento')] ?? 'Título').' para registro',
                 default => (string) $nomeCertidao,
             },
             'cidade' => $cidade,
             'prefeitura' => $iptu !== null,
-            'onde' => $iptu !== null ? 'Prefeitura de '.$cidade : ($modo === 'locacao' ? (isset($d['fiador']) || data_get($d, 'motor.resultado.fiador') !== null ? 'Inquilino e fiador' : 'Inquilino')
+            'pdfDoCliente' => $pdfDoCliente,
+            'onde' => $pdfDoCliente ? 'PDF enviado por você' : ($iptu !== null ? 'Prefeitura de '.$cidade : ($modo === 'locacao' ? (isset($d['fiador']) || data_get($d, 'motor.resultado.fiador') !== null ? 'Inquilino e fiador' : 'Inquilino')
                 : ($qual !== null ? ($n = count((array) ($qual['cartorios'] ?? []))).' '.($n === 1 ? 'cartório' : 'cartórios').' de registro de imóveis de '.$cidade
                 : ($porPessoa ? 'Busca por CPF ou CNPJ, '.max(1, count((array) ($d['ufs'] ?? [$uf]))).' '.(count((array) ($d['ufs'] ?? [$uf])) <= 1 ? 'estado' : 'estados')
-                : ($cartorio !== '' ? $cartorio.'º Registro de Imóveis de '.$cidade : $cidade)))),
+                : ($cartorio !== '' ? $cartorio.'º Registro de Imóveis de '.$cidade : $cidade))))),
             'data' => $this->dia($p->created_at),
             'pedidoEm' => $p->created_at?->timezone(self::FUSO)->format('d/m/Y'),
             // Histórico (10/12/2026): agrupado por mês, com o total do pedido na linha.
@@ -420,12 +424,58 @@ class AreaFicha
      */
     private function documentoEmProducao(array $c): array
     {
-        $agora = $c['prefeitura'] ? 'A prefeitura está emitindo a certidão' : 'O cartório está preparando o documento';
+        $agora = match (true) {
+            $c['pdfDoCliente'] => 'Lendo a matrícula. Costuma levar 1 ou 2 minutos',
+            $c['prefeitura'] => 'A prefeitura está emitindo a certidão',
+            default => 'O cartório está preparando o documento',
+        };
 
         return array_merge($c, ['tom' => 'info', 'selo' => '1 de 2', 'nota' => $agora, 'etapas' => [
-            ['n' => 1, 'nome' => $c['prefeitura'] ? 'Pedido à prefeitura' : 'Pedido ao cartório', 'estado' => 'agora', 'texto' => $agora],
+            ['n' => 1, 'nome' => match (true) {
+                $c['pdfDoCliente'] => 'Lendo o PDF', $c['prefeitura'] => 'Pedido à prefeitura', default => 'Pedido ao cartório'
+            }, 'estado' => 'agora', 'texto' => $agora],
             ['n' => 2, 'nome' => 'Documento pronto', 'estado' => 'depois', 'texto' => 'Depois'],
         ]]);
+    }
+
+    /**
+     * A leitura inclusa na matrícula e no inteiro teor (15/12/2026; canvas "Matrícula explicada"). Nulo em pedido de
+     * antes dela ou em outro documento. Sem CPF: a tela mostra só nomes.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function leitura(FichaPedido $p): ?array
+    {
+        $l = data_get($p->dados, 'motor.leitura');
+        if (! is_array($l)) {
+            return null;
+        }
+        if (($l['estado'] ?? null) !== 'concluida') {
+            $lendo = ($l['estado'] ?? null) === 'lendo' && ($p->avisado_pronto_em ?? $p->updated_at)?->gt(now()->subMinutes(\App\Services\Ficha\PedidoFichaService::MINUTOS_LEITURA));
+
+            return ['estado' => $lendo ? 'lendo' : 'indisponivel'];
+        }
+        $vigentes = array_map(fn ($o) => ['titulo' => ($o['tipo'] ?? 'Ônus').' em vigor', 'ato' => $o['ato'] ?? null,
+            'texto' => implode(', ', array_filter([$o['credor'] ?? null, $o['valor'] ?? null, filled($o['data'] ?? null) ? 'desde '.$o['data'] : null]))], (array) ($l['onus_vigentes'] ?? []));
+        $grave = array_filter((array) ($l['onus_vigentes'] ?? []), fn ($o) => in_array($o['tipo'] ?? '', ['Penhora', 'Arresto', 'Sequestro', 'Indisponibilidade'], true)) !== [];
+        $inicial = fn (?string $t) => filled($t) ? mb_strtoupper(mb_substr($t, 0, 1)).mb_substr($t, 1) : null;
+
+        return [
+            'estado' => 'concluida',
+            'tom' => $grave ? 'vermelho' : ($vigentes !== [] ? 'amarelo' : 'verde'),
+            'vigentes' => $vigentes,
+            'semOnus' => \App\Services\Cartorio\LeituraMatricula::SEM_ONUS,
+            'donos' => array_map(fn ($d) => ['nome' => $d['nome'] ?? 'Nome ilegível', 'fracao' => $d['fracao'] ?? null, 'ato' => $d['ato'] ?? null,
+                'estado' => implode(', ', array_filter([
+                    trim(($inicial($d['estado_civil'] ?? null) ?? '').(filled(data_get($d, 'conjuge.nome')) ? (filled($d['estado_civil'] ?? null) ? ' com ' : 'Cônjuge: ').$d['conjuge']['nome'] : '')) ?: null,
+                    $d['regime_bens'] ?? null]))], (array) ($l['donos'] ?? [])),
+            // O que a lista de ônus já mostra não se repete como alerta.
+            'alertas' => array_values(array_map(fn ($a) => ['tom' => ($a['nivel'] ?? null) === 'vermelho' ? 'vermelho' : 'amarelo', 'texto' => self::semDocumento((string) ($a['texto'] ?? ''))],
+                array_filter((array) ($l['alertas'] ?? []), fn ($a) => ($a['codigo'] ?? null) !== 'onus_sem_cancelamento'))),
+            'cancelados' => array_map(fn ($o) => ['texto' => implode(', ', array_filter([$o['tipo'] ?? 'Ônus', $o['credor'] ?? null])), 'ato' => $o['ato_cancelamento'] ?? $o['ato'] ?? null], (array) ($l['onus_cancelados'] ?? [])),
+            'ressalva' => (string) ($l['ressalva'] ?? \App\Services\Cartorio\LeituraMatricula::RESSALVA),
+            'consultar' => ($produto = ProdutosFicha::buscar('posso-comprar')) !== null && ($produto['disponivel'] ?? false) ? MarcaFicha::url('/app/relatorios/posso-comprar/pedir') : null,
+        ];
     }
 
     /**
@@ -441,9 +491,10 @@ class AreaFicha
             'tom' => 'verde', 'selo' => 'Pronto', 'carimbo' => 'Pronto', 'nota' => 'Pronto para baixar',
             'pronta' => 'pronto em '.(($p->avisado_pronto_em ?? $p->updated_at)?->timezone(self::FUSO)->format('d/m/Y')),
             'ate' => $expira?->timezone(self::FUSO)->format('d/m/Y'),
-            'paginas' => $c['prefeitura'] ? 'PDF da prefeitura' : 'PDF do cartório',
+            'paginas' => $c['pdfDoCliente'] ? 'O PDF que você enviou' : ($c['prefeitura'] ? 'PDF da prefeitura' : 'PDF do cartório'),
             'pdf' => MarcaFicha::url('/pedidos/'.$p->token.'/documento'),
             'feitos' => [], 'motivos' => [], 'mais' => 0,
+            'leitura' => self::leitura($p),
             'resumo' => $c['prefeitura'] ? 'A certidão da prefeitura está pronta.' : 'O documento do cartório está pronto.',
             'tituloFazer' => '', 'fazer' => [],
         ]);

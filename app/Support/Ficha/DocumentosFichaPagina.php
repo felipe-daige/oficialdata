@@ -11,7 +11,7 @@ final class DocumentosFichaPagina
 {
     /** Ordem e grupos do catálogo. */
     public const GRUPOS = [
-        'Matrícula e certidões' => ['matricula', 'inteiro-teor', 'certidao-onus', 'certidao-propriedade', 'outras-certidoes'],
+        'Matrícula e certidões' => ['matricula', 'leitura-matricula', 'inteiro-teor', 'certidao-onus', 'certidao-propriedade', 'outras-certidoes'],
         'Pesquisas de imóveis' => ['pesquisa-previa', 'pesquisa-nacional', 'pesquisa-qualificada', 'quem-foi-dono'],
         'Registro, monitor e IPTU' => ['protocolo-eletronico', 'monitor-registral', 'certidao-iptu'],
         // Consultas avulsas de pessoa (11/12/2026): só aparecem as que têm preço nas opções da API (`DocumentosFicha::vende`).
@@ -20,7 +20,7 @@ final class DocumentosFichaPagina
 
     /** Um ícone por consulta no catálogo do início (nomes de `ficha.partials.icone`), sem repetir. */
     public const ICONES = [
-        'matricula' => 'olho', 'inteiro-teor' => 'certificado', 'certidao-onus' => 'cadeado',
+        'matricula' => 'olho', 'leitura-matricula' => 'lupa', 'inteiro-teor' => 'certificado', 'certidao-onus' => 'cadeado',
         'certidao-propriedade' => 'casa', 'outras-certidoes' => 'pasta',
         'pesquisa-previa' => 'lupa-lista', 'pesquisa-nacional' => 'mapa', 'pesquisa-qualificada' => 'escudo',
         'quem-foi-dono' => 'historico',
@@ -39,7 +39,7 @@ final class DocumentosFichaPagina
 
     /** Nome curto de cada consulta no catálogo do início: cabe embaixo do ícone, no celular. O nome inteiro fica na página. */
     public const ROTULOS = [
-        'matricula' => 'Matrícula', 'inteiro-teor' => 'Inteiro teor', 'certidao-onus' => 'Ônus e alienações',
+        'matricula' => 'Matrícula', 'leitura-matricula' => 'Já tenho a matrícula', 'inteiro-teor' => 'Inteiro teor', 'certidao-onus' => 'Ônus e alienações',
         'certidao-propriedade' => 'Propriedade', 'outras-certidoes' => 'Outras certidões',
         'pesquisa-previa' => 'Pesquisa prévia', 'pesquisa-nacional' => 'Brasil inteiro', 'pesquisa-qualificada' => 'Pesquisa qualificada',
         'quem-foi-dono' => 'Donos anteriores',
@@ -50,7 +50,7 @@ final class DocumentosFichaPagina
 
     /** Prazo curto de cada consulta, no cartão da conta (/app/certidoes). O prazo inteiro fica no resumo. */
     public const PRAZOS = [
-        'matricula' => 'Minutos', 'inteiro-teor' => 'Até 4 h úteis', 'certidao-onus' => 'Até 5 dias úteis',
+        'matricula' => 'Minutos', 'leitura-matricula' => 'Minutos', 'inteiro-teor' => 'Até 4 h úteis', 'certidao-onus' => 'Até 5 dias úteis',
         'certidao-propriedade' => 'Até 5 dias úteis', 'outras-certidoes' => 'Até 5 dias úteis',
         'pesquisa-previa' => 'Minutos', 'pesquisa-nacional' => 'Minutos', 'pesquisa-qualificada' => 'Até 5 dias úteis',
         'quem-foi-dono' => 'Orçamento em 3 dias', 'protocolo-eletronico' => 'Dias úteis', 'monitor-registral' => '30 dias',
@@ -93,17 +93,28 @@ final class DocumentosFichaPagina
     {
         return [
             'matricula' => [
-                'curto' => 'O conteúdo da matrícula, para ler.',
-                'entrega' => 'A matrícula em PDF',
-                'recebe' => ['O texto completo da matrícula', 'Sem fé pública: serve para ler, não para a escritura'],
+                'curto' => 'A matrícula em PDF e explicada.',
+                'entrega' => 'A matrícula em PDF, explicada',
+                'recebe' => ['Explicada: quem é dono, penhoras e o que olhar', 'O texto completo da matrícula', 'Se estiver ilegível, vem só o PDF', 'Sem fé pública: serve para ler, não para a escritura'],
                 'exemplo' => [['Matrícula', '48.213, 4º RI de São Paulo'], ['Dono atual', 'José Exemplo da Silva'], ['Último ato', 'Hipoteca cancelada em 2023'], ['Páginas', '4']],
                 'usos' => ['Ver quem é o dono antes de visitar ou captar o imóvel.', 'Conferir penhora, hipoteca ou financiamento antes da proposta.', 'Ler o histórico do imóvel antes de pedir a certidão.'],
                 'precisa' => self::MATRICULA, 'ficha' => 'posso-comprar', 'traz' => 'a matrícula explicada e a situação do vendedor.',
             ],
+            'leitura-matricula' => [
+                'curto' => 'Você envia o PDF e recebe explicado.',
+                'entrega' => 'A matrícula explicada, nesta tela',
+                'recebe' => ['Explicada: quem é dono, penhoras e o que olhar', 'Cada item com o ato, para conferir no PDF', 'Se o PDF estiver ilegível, o valor volta inteiro'],
+                'exemplo' => [['Dono atual', 'Maria Souza Prado, 100%'], ['Em vigor', 'Penhora do Banco Exemplo (Av.5)'], ['Já cancelado', 'Hipoteca de 2015'], ['Pronta em', 'Cerca de 2 minutos']],
+                'usos' => ['Entender a matrícula que o cliente mandou antes da visita.', 'Conferir penhora, hipoteca ou financiamento antes da proposta.', 'Explicar ao comprador o que o documento diz.'],
+                'precisa' => ['O PDF da matrícula ou da certidão de inteiro teor, com até 40 páginas'],
+                'fonte' => 'Leitura automática da Ficha sobre o PDF que você envia. Não fala com o cartório.',
+                'nota' => 'Preço fechado. Sem cartório.',
+                'ficha' => 'posso-comprar', 'traz' => 'a matrícula explicada e a situação do vendedor.',
+            ],
             'inteiro-teor' => [
-                'curto' => 'A matrícula com fé pública, a que a escritura pede.',
-                'entrega' => 'A certidão em PDF',
-                'recebe' => ['Com fé pública', 'Aceita pelo tabelião na escritura'],
+                'curto' => 'A matrícula com fé pública, a que a escritura pede, e explicada.',
+                'entrega' => 'A certidão em PDF, explicada',
+                'recebe' => ['Com fé pública', 'Aceita pelo tabelião na escritura', 'Explicada: quem é dono, penhoras e o que olhar', 'Se estiver ilegível, vem só o PDF'],
                 'exemplo' => [['Certidão', 'Inteiro teor'], ['Matrícula', '48.213, 4º RI de São Paulo'], ['Emitida em', '09/12/2026'], ['Assinatura', 'Digital, do cartório']],
                 'usos' => ['Levar ao tabelião na escritura.', 'Instruir o financiamento no banco.', 'Juntar em processo, inventário ou partilha.'],
                 'precisa' => self::MATRICULA, 'validade' => self::ESCRITURA, 'ficha' => 'kit-da-escritura', 'traz' => 'o inteiro teor e as certidões do vendedor.',

@@ -1,11 +1,11 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, sefaz-pi, cnd-estadual, caminho-proprio]
 ---
 
-# SEFAZ-PI: CND estadual própria
+# SEFAZ-PI: CND estadual própria aberta em 15/12/2026
 
 [Origens](../origens.md) · [Catálogo operacional](catalogo-operacional.md) · [Medições](smokes.md)
 
@@ -13,7 +13,7 @@ A SEFAZ-PI emite a Certidão Negativa de Débitos no portal público do SIAT. A 
 `https://siatweb.sefaz.pi.gov.br/portal-publico/aplicacao/certido/103`. Abrir o aplicativo
 `/certidao/` diretamente pode devolver 401. O caminho pela entrada pública funciona sem login,
 certificado digital ou credenciamento SIAT. A negativa do CNPJ da casa foi emitida em 10/12 e
-recuperada em 15/12 com o PDF original.
+recuperada em 15/12 com o PDF original. O caminho próprio atende CNPJ e CPF na web e na API.
 
 ## Contrato
 
@@ -37,18 +37,17 @@ O atendente guarda a intenção antes do envio e a vincula ao responsável e doc
 Repetir a intenção recupera o resultado local. `NAO_EMITIU_AUTOMATICA` encerra o pedido
 sem cobrança e informa o número que ficou em análise. O robô usa no máximo três tokens
 por intenção e reserva o custo de três tokens antes da primeira tarefa no livro do mês.
-O teto padrão é US$ 3 (`RPA_SEFAZ_PI_TETO_USD_MES)). A chave do 2Captcha chega ao
+O teto padrão é US$ 3 (`RPA_SEFAZ_PI_TETO_USD_MES`). A chave do 2Captcha chega ao
 contêiner como `RPA_SEFAZ_PI_CAPTCHA_CHAVE` via arquivo de ambiente do atendente.
 
 ## Estado e log
 
 - [x] 10 e 15/12/2026. Solicitação pública e PDF original medidos no CNPJ da casa.
 - [x] 15/12/2026. Caminho próprio implementado para o nó CJF, porta 3032, com fixture real. Smoke confirmou o conflito da vigente; seleção sem ID coberta em teste.
-- [ ] Habilitação do atendente e gate comercial `cnd_estadual_direta_pi`. Ativação em fase posterior.
+- [x] 15/12/2026. Gate comercial `cnd_estadual_direta_pi` aberto após o provider recuperar a vigente do CNPJ da casa e emitir uma nova negativa para o CPF do dono. [Medições](smokes.md#15122026-emissão-real-pelo-provider-e-abertura)
 
 O Laravel roteia `sefaz_pi_certidao` para `RPA_SEFAZ_PI_BASE_URL` pela rota interna
 `POST /sefaz-pi/certidao`. A recuperação local usa `POST /sefaz-pi/recuperar`.
 O provider verifica o hash e confere o documento pelo texto do PDF, do qual saem a espécie,
 o número da certidão, o código de autenticação e as datas impressas. A leitura usa o
-Poppler, pois o extrator nativo recupera a assinatura do PDF do SIAT e embaralha o corpo. O ensaio real cobre
-o CNPJ da casa e a negativa. Positiva e positiva com efeitos de negativa têm cobertura de parser.
+Poppler, pois o extrator nativo recupera a assinatura do PDF do SIAT e embaralha o corpo. As negativas para CNPJ e CPF foram medidas pelo provider. Positiva e positiva com efeitos de negativa têm cobertura de parser.

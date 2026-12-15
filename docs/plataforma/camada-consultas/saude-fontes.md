@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-06
+atualizado: 2026-12-15
 owner: Felipe
 tags: [plataforma, camada-consultas, saude-fontes]
 ---
@@ -155,6 +155,12 @@ A justificativa é que ele é neutro nos dois mundos possíveis — ou a origem 
 está viva), ou nós recusamos antes de chamar (e então não se mediu nada). Nenhum dos dois é
 evidência de queda. `origemRespondeu` continua valendo para o que o status sozinho não expressa,
 como o `DOCUMENTO_RECUSADO` do `RpaCndtProvider`.
+
+🔴 **A flag só neutraliza o que não é entrega (2026-12-15).** PDPJ, PJe, Projudi, TJPA e SPU
+declaram `origemRespondeu: true` também no `sucesso`/`nao_encontrado`. Como a flag deixava neutra
+qualquer resposta, a entrega nunca reabria a fonte e a falha seguia votando: 31 fontes de processos
+ficaram `degradado` de novembro a 15/12 respondendo normal (TJGO: 60 de 73 chamadas boas). Hoje
+`sucesso`, `nao_encontrado` e `indeterminado` contam como sucesso com ou sem a flag.
 
 **Regra para provider novo:** não precisa lembrar de nada. Emitiu `erro_participante`, está coberto.
 
@@ -826,6 +832,7 @@ de 2026-09-15, sozinho, na primeira janela após o deploy. O `tse_processos` (`6
 
 ## Log de progresso
 
+- 2026-12-15: **Entrega com `origemRespondeu: true` reabre a fonte.** 31 fontes de processos presas em `degradado` desde novembro. Teste: `FonteSaudeServiceTest` (3 casos). Linhas sem tráfego desde então só reabrem na próxima entrega.
 - 2026-10-20 — **Pedido aceito (`retry`/`202`) não vota.** A Pesquisa Prévia estava `degradado` desde 09/10 só por pedidos enfileirados. Testes: `FonteSaudeServiceTest` (2 novos). Estado publicado em produção ainda pede reabertura manual.
 - 2026-09-28 — **Avisos agrupados por incidente.** Queda/retorno simultâneos saem num e-mail (e um Telegram) só, com a lista por motivo. Teste: `AvisosFonteAgrupadosTest`.
 - 2026-09-24 — **Linha de saúde nasce sozinha.** `integracoes:sincronizar` roda o

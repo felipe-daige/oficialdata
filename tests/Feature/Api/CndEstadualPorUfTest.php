@@ -63,7 +63,7 @@ const UFS_REVENDA_REPROVADAS = ['ES', 'PR'];
  * No mesmo smoke MA devolveu `retry` (portal não responde ao formulário) e PR `403` de reputação de
  * egresso DEPOIS de comprar o token do reCAPTCHA: seguem fechadas por MEDIÇÃO, não por decisão.
  */
-const UFS_PROPRIAS_VENDIDAS = ['MG', 'RS', 'MT', 'GO', 'BA', 'MS', 'SP', 'AP', 'PB', 'DF', 'AM', 'CE', 'SC', 'RR', 'SE', 'MA', 'AL', 'RO', 'TO'];
+const UFS_PROPRIAS_VENDIDAS = ['MG', 'RS', 'MT', 'GO', 'BA', 'MS', 'SP', 'AP', 'PB', 'DF', 'AM', 'CE', 'SC', 'RR', 'SE', 'MA', 'AL', 'RO', 'TO', 'PI'];
 
 /** @return array<string, EspecificacaoCndEstadualPorUfBase> */
 function familiaPorUf(): array
@@ -181,30 +181,14 @@ it('a canônica da chave `cnd_estadual` é a unificada, não uma UF', function (
     expect(app(EspecificacaoCndEstadual::class)->canonicaDaFonte())->toBeTrue();
 });
 
-/**
- * Só as SEIS vendidas estão abertas; as outras onze são rota de admin.
- *
- * 🔴 **Quebrar de propósito:** acrescentar `integravel(): true` numa UF nova faz esta asserção cair,
- * e é esse o ponto. Desde 09/12/2026 (AL, a última) os dezessete caminhos estão com o gate aberto; um
- * caminho novo de gate fechado que abrisse o endpoint devolveria `602` sem cobrar, cobertura anunciada
- * que ninguém tem.
- *
- * 🔴 **Sete dos onze não abrem nem descomentando o gate:** `pronta()` delas exige
- * `rpa.sefaz_<uf>.base_url` (AL AM CE DF RR SC SE), vazio em produção. **SP abriu em 08/12/2026**
- * (Felipe), depois que o relogin automático pelo e-CNPJ + 2Captcha passou e a emissão real saiu pelo
- * caminho novo; antes ela não autenticava sem humano.
- *
- * As vendidas sobrescrevem o piso derivado da base, cada uma com o ato real no próprio docblock. As
- * onze herdam a derivação, que no app-test e em produção dá `false`: é o piso que impede uma UF de
- * ser anunciada por descuido, não a decisão de vender.
- */
-it('abre as UFs vendidas e mantém o PI próprio em manutenção', function () {
-    // AP, PB, DF e AM abriram em 07-08/12/2026 e só ficam prontas com o endereço do atendente; o
-    // teste fixa os quatro endereços para não depender do `.env` de quem roda.
+/** Confere a lista de UFs abertas e a visibilidade das rotas de manutenção. */
+it('abre as UFs vendidas, incluindo o caminho próprio do PI', function () {
+    // Endereços de teste para as fontes que dependem de atendente.
     config(['rpa.sefaz_ap.base_url' => 'http://rpa:3018', 'rpa.sefaz_pb.base_url' => 'http://rpa:3019',
         'rpa.sefaz_df.base_url' => 'http://rpa-cjf:3020', 'rpa.sefaz_am.base_url' => 'http://rpa-cjf:3021',
         'rpa.sefaz_ce.base_url' => 'http://rpa-cjf:3023', 'rpa.sefaz_sc.base_url' => 'http://rpa-cjf:3024',
-        'rpa.sefaz_rr.base_url' => 'http://rpa-cjf:3025', 'rpa.sefaz_se.base_url' => 'http://rpa-cjf:3028', 'rpa.sefaz_al.base_url' => 'http://rpa-cjf:3027']);
+        'rpa.sefaz_rr.base_url' => 'http://rpa-cjf:3025', 'rpa.sefaz_se.base_url' => 'http://rpa-cjf:3028',
+        'rpa.sefaz_al.base_url' => 'http://rpa-cjf:3027', 'rpa.sefaz_pi.base_url' => 'http://rpa-pi.test:3032']);
     $catalogo = app(CatalogoApisProprias::class);
     $abertas = [];
     $admin = [];
@@ -237,7 +221,7 @@ it('abre as UFs vendidas e mantém o PI próprio em manutenção', function () {
     sort($esperadas);
 
     expect($abertas)->toBe($esperadas)
-        ->and($admin)->toBe(['PI']);
+        ->and($admin)->toBe([]);
 
     foreach (UFS_REVENDA_REPROVADAS as $uf) {
         $spec = $catalogo->porSlug('cnd-estadual-'.strtolower($uf));
@@ -336,6 +320,7 @@ it('não há slug repetido no catálogo', function () {
  * chamada de R$ 0,28. Agora a faixa pergunta ao resolver qual fonte roda no alvo.
  */
 it('preço é por UF: faixa própria no caminho nosso, faixa de revenda nas dez', function () {
+    config(['rpa.sefaz_pi.base_url' => 'http://rpa-pi.test:3032']);
     foreach (familiaPorUf() as $slug => $spec) {
         if (! $spec->integravel()) {
             // Spec sem endpoint não publica preço (`EspecificacaoApiBase::precos()`): a página
@@ -385,7 +370,7 @@ it('UF fora da lista de revenda volta a recusar de graça', function () {
     }
 });
 
-it('oferece a CND do PI pela base própria com gate fechado e fixa a UF da rota', function () {
+it('oferece a CND do PI pela base própria para PF e PJ e fixa a UF da rota', function () {
     config(['rpa.sefaz_pi.base_url' => 'http://rpa-pi.test:3032']);
 
     $spec = app(EspecificacaoCndEstadualPi::class);
@@ -397,9 +382,10 @@ it('oferece a CND do PI pela base própria com gate fechado e fixa a UF da rota'
         ->efetiva(new \App\Services\Consultas\Fontes\CndEstadualFonte, $alvo + ['canal' => 'api']);
 
     expect($alvo['uf'])->toBe('PI')
-        ->and($spec->integravel())->toBeFalse()
-        ->and($spec->somenteAdmin())->toBeTrue()
+        ->and($spec->integravel())->toBeTrue()
+        ->and($spec->somenteAdmin())->toBeFalse()
         ->and($fonte->provider())->toBe('sefaz_pi_certidao')
-        ->and($fonte->pronta())->toBeFalse()
+        ->and($fonte->pronta())->toBeTrue()
+        ->and($fonte->aceitaPessoa())->toBe(['PF', 'PJ'])
         ->and(config('api.provedores_proprios'))->toContain('sefaz_pi_certidao');
 });

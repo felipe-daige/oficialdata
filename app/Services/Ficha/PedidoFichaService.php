@@ -58,6 +58,9 @@ class PedidoFichaService
     /** Meses que o pedido guarda CPF, nome e nascimento do vendedor (Felipe, 01/12/2026). */
     public const MESES_DADOS = 6;
 
+    /** Quanto o pedido pronto espera a leitura inclusa; depois disso a tela diz que ela não saiu. */
+    public const MINUTOS_LEITURA = 30;
+
     private const RECUSA = 'Não conseguimos vender o relatório deste imóvel agora. Fale com a gente pelo e-mail do rodapé.';
 
     public const JA_ABERTO = 'Já havia um relatório aberto deste imóvel e vendedor; o segundo pagamento ficou no saldo.';
@@ -536,6 +539,9 @@ class PedidoFichaService
         FichaPedido::with(['relatorio', 'user'])->where(fn ($q) => $q->whereIn('status', [FichaPedido::EM_PRODUCAO, FichaPedido::ATENCAO])
             // Devolução que sai depois do PDF (bloco que não veio): de hora em hora, por uma semana.
             // Matrícula do fiador em conferência: até a OficialData conciliar, sem prazo.
+            // Leitura inclusa: o PDF já foi entregue e ela chega em um ou dois minutos.
+            ->orWhere(fn ($q) => $q->where('status', FichaPedido::PRONTO)->where('dados->motor->leitura->estado', 'lendo')
+                ->where('avisado_pronto_em', '>', now()->subMinutes(self::MINUTOS_LEITURA)))
             ->when(Cache::add('ficha-devolucao-tardia', 1, now()->addMinutes(60)), fn ($q) => $q->orWhere(fn ($q) => $q->where('status', FichaPedido::PRONTO)
                 ->whereNotNull('protocolo_oficialdata')->where(fn ($q) => $q->where('pago_em', '>', now()->subWeek())
                 ->orWhereNotNull('dados->motor->fiador_conferencia')))))
@@ -565,6 +571,7 @@ class PedidoFichaService
         // Vigia: a agenda, as rodadas e os avisos, para a área mostrar sem chamar a API.
         $motor = array_filter(['etapa' => $s['etapa'] ?? null, 'resultado' => $s['resultado'] ?? null,
             'fiador_conferencia' => ($s['fiador_conferencia'] ?? false) ?: null, 'vigia' => $s['vigia'] ?? null,
+            'leitura' => $s['leitura'] ?? null,
             // Monitor registral: o protocolo, o período e, no fim, o motivo.
             'monitor' => $s['monitor'] ?? null,
             // e-Protocolo: o protocolo no cartório e a situação.
@@ -598,6 +605,7 @@ class PedidoFichaService
                 ->orWhereNotNull('dados->certidao->campos')->orWhereNotNull('dados->motor->resultado->documentos')
                 // Quem a API devolveu (co-dono, cônjuge, inquilino, fiador) e as partes dos processos dos ônus (15/12/2026).
                 ->orWhereNotNull('dados->motor->resultado->pessoas')->orWhereNotNull('dados->motor->resultado->processos_onus')
+                ->orWhereNotNull('dados->motor->leitura')
                 ->orWhereNotNull('dados->motor->resultado->fiador->pessoas')->orWhereNotNull('dados->motor->resultado->fiador->processos_onus'))
             ->chunkById(200, function ($pedidos) use (&$apagados) {
                 foreach ($pedidos as $p) {
@@ -605,7 +613,7 @@ class PedidoFichaService
                         // Os motivos e os campos da certidão também podem citar o vendedor.
                         unset($dados['vendedores'], $dados['pessoa'], $dados['fiador'], $dados['proprietario'], $dados['motor']['resultado']['gatilhos'],
                             $dados['motor']['resultado']['fiador']['gatilhos'], $dados['certidao']['campos'], $dados['motor']['resultado']['documentos'],
-                            $dados['motor']['resultado']['pessoas'], $dados['motor']['resultado']['processos_onus'],
+                            $dados['motor']['leitura'], $dados['motor']['resultado']['pessoas'], $dados['motor']['resultado']['processos_onus'],
                             $dados['motor']['resultado']['fiador']['pessoas'], $dados['motor']['resultado']['fiador']['processos_onus']);
 
                         return $dados;
@@ -945,6 +953,11 @@ class PedidoFichaService
             }
 
             return $comSolicitante ? $pedido + ['solicitante' => $this->solicitante($dados, $conta)] : $pedido;
+        }
+        if ($doc['campos'] === 'leitura') {
+            // O código do PDF na API de anexos da OficialData e o nome do arquivo, para a tela.
+            return ['tipo' => 'documento', 'documento' => $doc['slug'],
+                'leitura' => ['anexo' => $texto('leitura.anexo'), 'nome' => mb_substr($texto('leitura.nome'), 0, 150) ?: 'matricula.pdf']];
         }
         if ($doc['campos'] === 'iptu') {
             // A cidade vem da lista da API (`es:vila-velha`, rótulo "Vila Velha/ES"); o dono fica em `proprietario`,

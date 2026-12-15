@@ -536,6 +536,26 @@ it('sucesso de verdade continua reabrindo a fonte', function () {
     expect(statusDa())->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
 });
 
+it('entrega com origemRespondeu=true REABRE a fonte (PDPJ, PJe, Projudi afirmam a flag no sucesso)', function (string $desfecho) {
+    $saude = app(FonteSaudeService::class);
+
+    foreach (['11111111000191', '22222222000191', '33333333000191'] as $cnpj) {
+        $saude->registrar('cnd_federal', falhaDeOrigem(), $cnpj);
+    }
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA);
+
+    // A flag só deixa NEUTRA a recusa do alvo. Em 15/12/2026, 31 fontes de processos seguiam
+    // `degradado` desde novembro respondendo normal (TJGO: 60 de 73 chamadas boas), porque o
+    // provider marca a flag também na entrega e o sucesso era descartado como neutro.
+    $saude->registrar('cnd_federal', new RespostaProvider(
+        $desfecho, 200, ['data' => [[]]], null,
+        billable: false, origemRespondeu: true,
+    ), '44444444000191');
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
+})->with(['sucesso', 'nao_encontrado', 'indeterminado']);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Alvo ruim não derruba fonte (2026-09-15)
 //

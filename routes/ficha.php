@@ -44,6 +44,9 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     // Documentos avulsos do ONR (pesquisa prévia, matrícula, inteiro teor), também atrás de FICHA_COMPRA.
     $documentos = implode('|', array_map(fn ($p) => substr($p, strlen(\App\Support\Ficha\DocumentosFicha::PREFIXO)), \App\Support\Ficha\DocumentosFicha::produtos()));
     // e-Protocolo: o título em PDF sobe antes da cotação, pela API de anexos da OficialData (09/12/2026).
+    // "Já tenho a matrícula" (15/12/2026): o PDF sobe pela API de anexos antes do preço, como o título do e-Protocolo.
+    Route::post('/documentos/leitura-matricula/arquivo', [CompraFichaController::class, 'arquivoLeitura'])->middleware('throttle:10,1,ficha-titulo')
+        ->name('documento.leitura.arquivo');
     Route::post('/documentos/protocolo-eletronico/titulo', [CompraFichaController::class, 'tituloEProtocolo'])->middleware('throttle:10,1,ficha-titulo')
         ->name('documento.eprotocolo.titulo');
     Route::get('/documentos/{documento}', [SiteFichaController::class, 'documento'])->where('documento', $documentos)->name('documento');

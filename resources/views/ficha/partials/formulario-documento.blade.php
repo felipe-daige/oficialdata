@@ -78,6 +78,15 @@
                         <div class="a-cartorios" id="qualificada-lista"></div>
                     </div>
                 </section>
+            @elseif ($leituraPdf ?? false)
+                <section class="a-bloco" id="ficha-leitura" data-arquivo="{{ MarcaFicha::url('/documentos/leitura-matricula/arquivo') }}">
+                    <h2>A matrícula em PDF</h2>
+                    <p>A matrícula ou a certidão de inteiro teor, como veio do cartório, com até 40 páginas. Depois de pagar, a explicação sai em 1 ou 2 minutos.</p>
+                    <label class="a-campo">O PDF da matrícula<input type="file" accept="application/pdf" data-lm-arquivo required></label>
+                    <p class="a-fina" data-lm-status aria-live="polite"></p>
+                    <input type="hidden" name="leitura[anexo]" value="">
+                    <input type="hidden" name="leitura[nome]" value="">
+                </section>
             @elseif ($iptu)
                 <section class="a-bloco">
                     <h2>O imóvel</h2>
