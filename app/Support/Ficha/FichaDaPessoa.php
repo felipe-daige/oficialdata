@@ -2,7 +2,13 @@
 
 namespace App\Support\Ficha;
 
+use App\Models\FichaPedido;
+use App\Models\FichaPessoa;
+use App\Models\FichaPessoaPedido;
+use App\Models\User;
 use App\Services\Relatorios\LeitorResultados;
+use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Support\Collection;
 
 /**
  * Leitura da página Pessoas da Ficha (docs/superpowers/specs/2026-12-15-pessoas-pagina-design.md, local): a lista dos
@@ -135,6 +141,198 @@ final class FichaDaPessoa
         }
 
         return ['fontes' => array_values($fontes), 'processos' => array_values($processos), 'protestos' => $protestos ?? $primeiroNaoVazio ?? []];
+    }
+
+    /** Filtros da lista: chave na URL => [rótulo, papéis]. */
+    public const FILTROS = [
+        'vendedor' => ['Vendedores', ['vendedor']],
+        'co_dono' => ['Co-donos', ['co_dono']],
+        'conjuge' => ['Cônjuges', ['conjuge']],
+        'locacao' => ['Inquilinos e fiadores', ['inquilino', 'fiador']],
+        'dono_anterior' => ['Donos anteriores', ['dono_anterior']],
+        'pessoa' => ['Consultas avulsas', ['pessoa']],
+    ];
+
+    private const PAPEIS = ['vendedor' => 'Vendedor', 'co_dono' => 'Co-dono', 'conjuge' => 'Cônjuge', 'dono_anterior' => 'Dono anterior',
+        'inquilino' => 'Inquilino', 'fiador' => 'Fiador', 'pessoa' => 'Consulta avulsa'];
+
+    /**
+     * A lista da conta: busca pelo nome ou pelo documento inteiro (11 ou 14 dígitos) e filtro por papel.
+     *
+     * @return array{pessoas: Paginator, contagens: array<string, int>, total: int}
+     */
+    public static function lista(User $user, ?string $busca, ?string $filtro): array
+    {
+        $conta = $user->accountOwner()->id;
+        $busca = trim((string) $busca);
+        $digitos = preg_replace('/\D/', '', $busca);
+        $papeis = self::FILTROS[$filtro][1] ?? null;
+
+        $pessoas = FichaPessoa::where('user_id', $conta)
+            ->when($busca !== '', fn ($q) => in_array(strlen($digitos), [11, 14], true)
+                ? $q->where('documento', $digitos)
+                : $q->where('nome', 'ilike', '%'.addcslashes($busca, '%_\\').'%'))
+            ->when($papeis !== null, fn ($q) => $q->whereHas('aparicoes', fn ($a) => $a->whereIn('papel', $papeis)))
+            ->with(['aparicoes' => fn ($a) => $a->latest('updated_at')->latest('id'), 'aparicoes.pedido:id,token,produto,status,dados,created_at'])
+            ->withMax('aparicoes', 'updated_at')->orderByDesc('aparicoes_max_updated_at')->orderByDesc('id')
+            ->simplePaginate(30)->withQueryString()
+            ->through(fn (FichaPessoa $p) => self::linha($p));
+
+        $porPapel = FichaPessoaPedido::query()->join('ficha_pessoas', 'ficha_pessoas.id', '=', 'ficha_pessoa_pedidos.ficha_pessoa_id')
+            ->where('ficha_pessoas.user_id', $conta)->selectRaw('papel, count(distinct ficha_pessoa_id) as n')->groupBy('papel')->pluck('n', 'papel');
+        $contagens = array_map(fn (array $f) => (int) collect($f[1])->sum(fn ($papel) => (int) ($porPapel[$papel] ?? 0)), self::FILTROS);
+
+        return ['pessoas' => $pessoas, 'contagens' => $contagens, 'total' => FichaPessoa::where('user_id', $conta)->count()];
+    }
+
+    /** @return array<string, mixed> uma linha da lista */
+    private static function linha(FichaPessoa $p): array
+    {
+        $aparicoes = $p->aparicoes;
+        $j = self::juntar($aparicoes->pluck('consultas')->all());
+        $temas = self::temas($j['fontes'], $j['processos'], $j['protestos']);
+        $ultima = $aparicoes->first();
+
+        return [
+            'id' => $p->id,
+            'iniciais' => self::iniciais((string) $p->nome),
+            'nome' => $p->nome ?: 'Sem nome',
+            'documento' => self::mascarar($p->documento),
+            'papel' => $ultima !== null ? self::papelTexto($ultima) : '',
+            'achado' => $aparicoes->contains('origem', 'matricula'),
+            'selo' => self::selo($temas, self::consultando($aparicoes, $j)),
+            'quando' => $ultima?->updated_at?->locale('pt_BR')->diffForHumans(),
+        ];
+    }
+
+    /**
+     * A ficha da pessoa (`/app/pessoas/{id}`), só da conta do usuário; outra conta = null (404).
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function ficha(User $user, int $id): ?array
+    {
+        $p = FichaPessoa::where('user_id', $user->accountOwner()->id)->with(['aparicoes' => fn ($a) => $a->latest('updated_at')->latest('id'), 'aparicoes.pedido'])->find($id);
+        if ($p === null) {
+            return null;
+        }
+        $aparicoes = $p->aparicoes;
+        $j = self::juntar($aparicoes->pluck('consultas')->all());
+        $temas = self::temas($j['fontes'], $j['processos'], $j['protestos']);
+        $conferida = $aparicoes->first(fn ($a) => $a->consultas !== null);
+        $porTema = [];
+        foreach (self::TEMAS as $tema => $rotulo) {
+            $porTema[$tema] = array_values(array_map(fn ($f) => ['rotulo' => (string) ($f['rotulo'] ?? $f['chave'] ?? ''), 'icone' => self::iconeDa((string) ($f['situacao'] ?? '')),
+                'texto' => self::situacaoTexto((array) $f)], array_filter($j['fontes'], fn ($f) => self::temaDa((array) $f) === $tema
+                    && ($f['situacao'] ?? null) !== LeitorResultados::NAO_CONSULTADA)));
+        }
+
+        return [
+            'id' => $p->id,
+            'tipo' => $p->tipo === 'PJ' ? 'EMPRESA' : 'PESSOA FÍSICA',
+            'pj' => $p->tipo === 'PJ',
+            'nome' => $p->nome ?: 'Sem nome',
+            'documento' => self::mascarar($p->documento),
+            'nascimento' => $p->tipo === 'PF' ? $p->nascimento?->format('d/m/Y') : null,
+            'conferida_em' => $conferida?->updated_at?->timezone(AreaFicha::FUSO)->format('d/m/Y'),
+            'selo' => self::selo($temas, self::consultando($aparicoes, $j)),
+            'temas' => $temas,
+            'fontes' => $porTema,
+            'processos' => array_map(fn ($x) => ['classe' => (string) ($x['classe'] ?? '') ?: 'Processo', 'numero' => \App\Models\Processo::formatarNumero((string) ($x['numero'] ?? '')) ?? (string) ($x['numero'] ?? ''),
+                'tribunal' => (string) ($x['tribunal'] ?? ''), 'desde' => (string) ($x['distribuicao'] ?? ''), 'alcanca' => self::alcanca((array) $x)], $j['processos']),
+            'protestos' => $j['protestos'],
+            'protestos_total' => array_sum(array_map(fn ($x) => (float) ($x['valor'] ?? 0), $j['protestos'])),
+            'onde' => $aparicoes->map(fn (FichaPessoaPedido $a) => self::onde($a))->values()->all(),
+            'antes' => self::antesDeAssinar($temas),
+            'guardar_ate' => $p->guardar_ate?->timezone(AreaFicha::FUSO)->format('d/m/Y'),
+        ];
+    }
+
+    /** Apaga a pessoa da conta e o que foi guardado dela; o pedido continua. @return bool false = não é da conta */
+    public static function apagar(User $user, int $id): bool
+    {
+        return FichaPessoa::where('user_id', $user->accountOwner()->id)->whereKey($id)->delete() > 0;
+    }
+
+    /** Ainda sem nenhuma fonte e com pedido em produção (o vigia fica semanas em produção: conta como acompanhando). */
+    private static function consultando(Collection $aparicoes, array $j): bool
+    {
+        return $j['fontes'] === [] && $aparicoes->contains(fn ($a) => $a->pedido?->status === FichaPedido::EM_PRODUCAO);
+    }
+
+    /** "Co-dono, 50% do imóvel" ou "Vendedor · Posso comprar?". */
+    public static function papelTexto(FichaPessoaPedido $a): string
+    {
+        $papel = self::PAPEIS[$a->papel] ?? ucfirst(str_replace('_', ' ', $a->papel));
+        if (filled($a->vinculo)) {
+            return $papel.', '.$a->vinculo;
+        }
+        $produto = $a->pedido !== null ? ProdutosFicha::nomeDe($a->pedido->produto) : null;
+
+        return $produto !== null ? $papel.' · '.$produto : $papel;
+    }
+
+    /** @return array{papel: string, produto: ?string, imovel: ?string, data: ?string, link: ?string} */
+    private static function onde(FichaPessoaPedido $a): array
+    {
+        $pedido = $a->pedido;
+        $imovel = (array) data_get($pedido?->dados, 'imovel', []);
+        $lugar = trim(implode('/', array_filter([(string) ($imovel['municipio'] ?? ''), (string) ($imovel['uf'] ?? '')])));
+
+        return [
+            'papel' => self::PAPEIS[$a->papel] ?? $a->papel,
+            'vinculo' => $a->vinculo,
+            'achado' => $a->origem === 'matricula',
+            'produto' => $pedido !== null ? ProdutosFicha::nomeDe($pedido->produto) : null,
+            'imovel' => filled($imovel['matricula'] ?? null) ? 'Matrícula '.$imovel['matricula'].($lugar !== '' ? ', '.$lugar : '') : null,
+            'data' => $pedido?->created_at?->timezone(AreaFicha::FUSO)->format('d/m/Y'),
+            'link' => $pedido !== null ? MarcaFicha::url('/app/relatorios/'.$pedido->token) : null,
+        ];
+    }
+
+    /** O que pedir ao vendedor antes de assinar, pelo que pesou. @return list<string> */
+    public static function antesDeAssinar(array $temas): array
+    {
+        $porTema = array_column($temas, 'icone', 'tema');
+        $pedir = array_filter([
+            ($porTema['processos'] ?? null) === 'x' ? 'Certidão de objeto e pé dos processos de cobrança' : null,
+            ($porTema['protestos'] ?? null) === 'x' ? 'Comprovante de baixa dos protestos' : null,
+            ($porTema['dividas'] ?? null) === 'x' ? 'Comprovante de quitação ou parcelamento da dívida' : null,
+            ($porTema['certidoes'] ?? null) === 'x' ? 'Certidão atualizada que explique a positiva' : null,
+            ($porTema['sancoes'] ?? null) === 'x' ? 'Conversa com um advogado antes de assinar' : null,
+            in_array('atencao', $porTema, true) ? 'As certidões que não responderam, tiradas de novo' : null,
+        ]);
+
+        return array_values($pedir);
+    }
+
+    private static function iconeDa(string $situacao): string
+    {
+        return match ($situacao) {
+            LeitorResultados::POSITIVA => 'x',
+            LeitorResultados::NEGATIVA => 'ok',
+            default => 'atencao',
+        };
+    }
+
+    private static function situacaoTexto(array $fonte): string
+    {
+        return match ((string) ($fonte['situacao'] ?? '')) {
+            LeitorResultados::POSITIVA => 'consta',
+            LeitorResultados::NEGATIVA => 'nada consta',
+            LeitorResultados::INDETERMINADA => 'inconclusiva',
+            default => 'não respondeu',
+        };
+    }
+
+    public static function iniciais(string $nome): string
+    {
+        $partes = array_values(array_filter(preg_split('/\s+/u', trim($nome)) ?: []));
+        if ($partes === []) {
+            return '?';
+        }
+
+        return mb_strtoupper(mb_substr($partes[0], 0, 1).(count($partes) > 1 ? mb_substr(end($partes), 0, 1) : ''));
     }
 
     /** O tema que a API mandou; fonte gravada antes de 15/12/2026 cai no tema pelo grupo. */

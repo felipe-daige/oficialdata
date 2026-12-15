@@ -9,6 +9,7 @@ use App\Services\Ficha\CompradorFicha;
 use App\Services\Ficha\GoogleFicha;
 use App\Services\Ficha\LoginFicha;
 use App\Support\Ficha\AreaFicha;
+use App\Support\Ficha\FichaDaPessoa;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\OrigemFicha;
 use Illuminate\Http\RedirectResponse;
@@ -278,6 +279,44 @@ class AreaFichaController extends Controller
 
         return $this->tela('ficha.area.documentos', ['titulo' => 'Certidões e pesquisas | '.MarcaFicha::NOME,
             'documentos' => array_values(array_filter(\App\Support\Ficha\DocumentosFicha::todos(), fn (array $d) => \App\Support\Ficha\DocumentosFicha::vende($d)))]);
+    }
+
+    /** Pessoas (`/app/pessoas`, 15/12/2026): quem entrou nos pedidos da conta, com busca e filtro por papel. */
+    public function pessoas(Request $request): Response
+    {
+        $this->exigir();
+        $user = Auth::user();
+        if (! $this->login->podeEntrar($user)) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+        $filtro = array_key_exists((string) $request->query('papel'), FichaDaPessoa::FILTROS) ? (string) $request->query('papel') : null;
+        $busca = mb_substr(trim((string) $request->query('q', '')), 0, 120);
+
+        return $this->tela('ficha.area.pessoas', ['titulo' => 'Pessoas | '.MarcaFicha::NOME, 'filtro' => $filtro, 'busca' => $busca]
+            + FichaDaPessoa::lista($user, $busca, $filtro));
+    }
+
+    /** A ficha de uma pessoa da conta; de outra conta, 404. */
+    public function pessoa(int $pessoa): Response
+    {
+        $this->exigir();
+        $user = Auth::user();
+        if (! $this->login->podeEntrar($user)) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+        $ficha = FichaDaPessoa::ficha($user, $pessoa) ?? abort(404);
+
+        return $this->tela('ficha.area.pessoa', ['titulo' => $ficha['nome'].' | '.MarcaFicha::NOME, 'p' => $ficha]);
+    }
+
+    /** O cliente apaga a pessoa e o que foi guardado dela (dono e equipe); o pedido continua. */
+    public function apagarPessoa(int $pessoa): RedirectResponse
+    {
+        $this->exigir();
+        $user = Auth::user();
+        abort_unless($this->login->podeEntrar($user) && FichaDaPessoa::apagar($user, $pessoa), 404);
+
+        return redirect()->to(MarcaFicha::url('/app/pessoas'))->with('status', 'Pessoa apagada.');
     }
 
     public function perfil(): Response
