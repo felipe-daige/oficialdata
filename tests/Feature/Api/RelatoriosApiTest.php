@@ -587,3 +587,39 @@ it('opções trazem o mapa do vigia', function () {
 
     expect($r->json('data.0.vigia_ufs.MG.acesa'))->toBeTrue()->and($r->json('data.0.vigia_ufs.SP.acesa'))->toBeFalse();
 });
+
+/** Uma logo PNG de teste, em base64: retângulo de `$l` por `$a`. */
+function logoBase64(int $l = 300, int $a = 100): string
+{
+    $im = imagecreatetruecolor($l, $a);
+    imagefill($im, 0, 0, imagecolorallocate($im, 30, 64, 175));
+    ob_start();
+    imagepng($im);
+
+    return base64_encode((string) ob_get_clean());
+}
+
+it('marca da imobiliária: o PDF do pedido guarda nome, contato e a logo, refeita em PNG e no tamanho do cabeçalho', function () {
+    Illuminate\Support\Facades\Storage::fake('local');
+    [, , $t] = contaRelatorios();
+    $corpo = corpoImovel(['marca' => 'ficha', 'marca_cliente' => ['nome' => 'Imobiliária Exemplo', 'contato' => 'CRECI 1234-J · (67) 99999-0000', 'logo' => logoBase64(1800, 300)]]);
+    $this->postJson('/v1/relatorios/relatorio-imovel', $corpo, hRelatorios($t))->assertStatus(202);
+
+    $m = data_get(RelatorioPedido::latest('id')->first()->composicao, 'marca_cliente');
+    expect($m)->toMatchArray(['nome' => 'Imobiliária Exemplo', 'contato' => 'CRECI 1234-J · (67) 99999-0000'])
+        ->and(Illuminate\Support\Facades\Storage::disk('local')->exists($m['logo']))->toBeTrue();
+    [$largura, $altura, $tipo] = getimagesizefromstring(Illuminate\Support\Facades\Storage::disk('local')->get($m['logo']));
+    expect($tipo)->toBe(IMAGETYPE_PNG)->and($largura)->toBeLessThanOrEqual(600)->and($altura)->toBeLessThanOrEqual(200)->and($largura / $altura)->toEqualWithDelta(6, 0.05);
+});
+
+it('marca da imobiliária: só junto da marca da Ficha, e só com imagem de verdade', function () {
+    Illuminate\Support\Facades\Storage::fake('local');
+    [, , $t] = contaRelatorios();
+
+    $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['marca_cliente' => ['nome' => 'Imobiliária Exemplo']]), hRelatorios($t))->assertStatus(422);
+    $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['marca' => 'ficha', 'marca_cliente' => ['nome' => 'Imobiliária Exemplo', 'logo' => base64_encode('<svg onload="x()"></svg>')]]), hRelatorios($t))
+        ->assertStatus(422);
+    // Sem logo, vale o nome.
+    $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['marca' => 'ficha', 'referencia' => 'ficha-7', 'marca_cliente' => ['nome' => 'Imobiliária Exemplo']]), hRelatorios($t))->assertStatus(202);
+    expect(data_get(RelatorioPedido::latest('id')->first()->composicao, 'marca_cliente'))->toEqual(['nome' => 'Imobiliária Exemplo', 'contato' => null, 'logo' => null]);
+});

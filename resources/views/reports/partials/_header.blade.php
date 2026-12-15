@@ -16,6 +16,7 @@
                 @if(!empty($pdfExecutivo))
                     <div style="display:inline-block; background-color:#061122; color:#f8d85a; padding:1px 7px; border-radius:3px; font-family:'InterSemi', sans-serif; font-size:9pt; margin-bottom:2px;">Relatório Executivo</div>
                 @endif
+                @if(($marcaPdf ?? null)?->cliente)<div><span style="font-size:8pt;">Conferido pela</span> <img src="{{ $marcaPdf->simbolo }}" alt="{{ $marcaPdf->nome }}" width="66" height="16" style="width:66px; height:16px; vertical-align:middle;"></div>@endif
                 @yield('meta')
                 <div>gerado em {{ \App\Support\HoraBr::agora() }}</div>
             </td>

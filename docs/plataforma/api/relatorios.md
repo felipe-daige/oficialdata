@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-14
+atualizado: 2026-12-15
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -41,7 +41,10 @@ Inquilino (R4, "Posso alugar?"): `documento`, `nome?`, `uf`, `aluguel`, `aceite`
 (padrão `relatorios.inquilino.finalidade_padrao`) e `fiador?{documento,nome,nascimento?,imovel{matricula,cartorio,municipio,uf}}`.
 Com fiador, `emolumento` é o da matrícula do imóvel dele e `nosso` já soma os R$ 39 do fiador; no `resultado`,
 `semaforo` e `gatilhos` continuam os do inquilino. No pedido, também `referencia`, `emolumento_max` (recusa se o
-cartório subiu depois que o cliente pagou) e, se liberada, `marca`.
+cartório subiu depois que o cliente pagou) e, se liberada, `marca`. Com `marca: ficha`, também
+`marca_cliente{nome, contato?, logo?}` (logo PNG, JPG ou WebP em base64): a marca da imobiliária do plano da Ficha,
+refeita em PNG de até 600×200 e guardada por conteúdo em `relatorios/marcas/` (`MarcaCliente`). Sozinha, ou com
+arquivo que não é imagem, dá `422`.
 
 O desconto do plano do parceiro vale só sobre `desconto_sobre` e nunca abaixo de `piso`: preço ao cliente =
 `max(desconto_sobre × (1 − desconto), piso) + (nosso − desconto_sobre) + emolumento`.
@@ -92,7 +95,8 @@ os dois campos chegam nulos e o status continua disponível.
   imóvel, matrícula do fiador não entregue até o emolumento dela, ou o emolumento inteiro no estorno
   total): o parceiro que deu desconto devolve essa parte inteira e só o resto na proporção do desconto
   (`RelatorioPedido::devolvidoCartorio`).
-- A marca entra na mesma transação que abre o pedido, antes de o job sair.
+- A marca entra na mesma transação que abre o pedido, antes de o job sair. `composicao.marca_cliente` guarda nome,
+  contato e o caminho da logo; o PDF desenha a logo no topo, "Conferido pela" a Ficha e o contato no fim.
 - Travas de sempre (caixa do ONR, duplicata, liberação) valem para todos e aparecem no orçamento.
 - **Fiador:** portão `relatorios.inquilino.fiador.liberado_para`. Com `admin`, só admin e a conta isenta
   (a Ficha) pedem com fiador; as outras recebem `422` "O relatório com fiador ainda não está à venda.".

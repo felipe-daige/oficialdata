@@ -1,0 +1,112 @@
+<?php
+
+use App\Models\AccountMember;
+use App\Models\AccountSubscription;
+use App\Models\SubscriptionPlan;
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\Ficha\MarcaImobiliaria;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+/*
+ * Marca da imobiliária no PDF (plano pago da Ficha, 15/12/2026): o dono envia a logo, o nome e uma linha de
+ * contato em Plano e crédito, e todo relatório pedido depois sai com ela.
+ */
+
+function marcaConta(?string $plano = 'ficha_corretor', string $email = 'imob@exemplo.com'): User
+{
+    $u = User::factory()->create(['origem_cadastro' => 'ficha', 'email' => $email, 'name' => 'Imobiliária', 'sobrenome' => 'Centro', 'cpf' => '52998224725', 'credits' => 0]);
+    app(AccountService::class)->ensureForOwner($u);
+    if ($plano !== null) {
+        $p = SubscriptionPlan::where('codigo', $plano)->firstOrFail();
+        AccountSubscription::create(['user_id' => $u->id, 'subscription_plan_id' => $p->id, 'status' => AccountSubscription::STATUS_ATIVA,
+            'ciclo' => 'mensal', 'creditos_inclusos_saldo' => 0, 'saldo_mensal_contratado' => $p->creditos_inclusos,
+            'asaas_subscription_id' => 'sub_'.$u->id, 'iniciada_em' => now(), 'renova_em' => now()->addMonth()]);
+    }
+
+    return $u->fresh();
+}
+
+function marcaColega(User $dono): User
+{
+    $colega = User::factory()->create(['origem_cadastro' => 'ficha', 'email' => 'colega@exemplo.com']);
+    AccountMember::create(['account_id' => app(AccountService::class)->ensureForOwner($dono)->account_id ?? $dono->ownedAccount->id, 'user_id' => $colega->id,
+        'papel' => AccountMember::PAPEL_OPERADOR, 'permissoes' => AccountMember::permissoesPadrao(AccountMember::PAPEL_OPERADOR)]);
+
+    return $colega->fresh();
+}
+
+function marcaLogo(int $l = 900, int $a = 300, string $tipo = 'png'): UploadedFile
+{
+    return UploadedFile::fake()->image('logo.'.$tipo, $l, $a);
+}
+
+beforeEach(function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    Storage::fake('local');
+    Notification::fake();
+    config(['app.ficha_compra' => true]);
+    $this->h = 'https://fichadoimovel.com.br';
+});
+
+it('o dono com plano salva nome, contato e a logo, refeita em PNG pequeno; a API recebe tudo', function () {
+    $dono = marcaConta();
+    $svc = app(MarcaImobiliaria::class);
+    $svc->salvar($dono, ['nome' => ' Imobiliária Centro ', 'contato' => 'CRECI 1234-J · (67) 99999-0000'], marcaLogo());
+
+    $api = $svc->paraApi($dono);
+    expect($api['nome'])->toBe('Imobiliária Centro')->and($api['contato'])->toBe('CRECI 1234-J · (67) 99999-0000');
+    [$l, $a, $tipo] = getimagesizefromstring(base64_decode($api['logo']));
+    expect($tipo)->toBe(IMAGETYPE_PNG)->and($l)->toBe(600)->and($a)->toBe(200);
+});
+
+it('sem plano, a marca não é salva nem vai para o PDF; plano que acabou leva a marca junto', function () {
+    $svc = app(MarcaImobiliaria::class);
+    expect(fn () => $svc->salvar(marcaConta(null), ['nome' => 'Imobiliária Centro'], null))->toThrow(RuntimeException::class, 'A marca no PDF faz parte dos planos.');
+
+    $dono = marcaConta('ficha_entrada', 'outra@exemplo.com');
+    $svc->salvar($dono, ['nome' => 'Imobiliária Centro'], null);
+    expect($svc->paraApi($dono))->toBe(['nome' => 'Imobiliária Centro', 'contato' => null, 'logo' => null]);
+
+    AccountSubscription::where('user_id', $dono->id)->update(['status' => AccountSubscription::STATUS_CANCELADA, 'renova_em' => now()->subDay()]);
+    expect($svc->paraApi($dono->fresh()))->toBeNull();
+});
+
+it('só o dono muda a marca; quem é da equipe vê e os relatórios dela também saem com a marca', function () {
+    $dono = marcaConta('ficha_imobiliaria');
+    $colega = marcaColega($dono);
+    $svc = app(MarcaImobiliaria::class);
+    $svc->salvar($dono, ['nome' => 'Imobiliária Centro'], marcaLogo());
+
+    expect(fn () => $svc->salvar($colega, ['nome' => 'Outra'], null))->toThrow(RuntimeException::class, 'Só o dono da conta')
+        ->and($svc->paraApi($colega)['nome'])->toBe('Imobiliária Centro');
+    $this->actingAs($colega)->get($this->h.'/app/plano/marca/logo')->assertOk()->assertHeader('Content-Type', 'image/png');
+});
+
+it('arquivo que não é imagem é recusado com uma frase clara', function () {
+    $dono = marcaConta();
+    $this->actingAs($dono)->post($this->h.'/app/plano/marca', ['nome' => 'Imobiliária Centro', 'logo' => UploadedFile::fake()->create('logo.pdf', 20, 'application/pdf')])
+        ->assertSessionHasErrors('logo');
+    expect(app(MarcaImobiliaria::class)->da($dono))->toBeNull();
+});
+
+it('a tela de Plano e crédito: com plano, o formulário e a prévia; sem plano, o convite aos planos', function () {
+    $dono = marcaConta();
+    $this->actingAs($dono)->get($this->h.'/app/plano')->assertOk()->assertSee('Sua marca no PDF')->assertSee('name="logo"', false)
+        ->assertSee('name="nome"', false)->assertSee('name="contato"', false)->assertDontSee('—');
+
+    $this->actingAs($dono)->post($this->h.'/app/plano/marca', ['nome' => 'Imobiliária Centro', 'contato' => 'CRECI 1234-J', 'logo' => marcaLogo()])
+        ->assertRedirect($this->h.'/app/plano#marca')->assertSessionHas('status', 'Pronto. Os próximos relatórios saem com a sua marca.');
+    $this->actingAs($dono)->get($this->h.'/app/plano')->assertSee('value="Imobiliária Centro"', false)->assertSee('/app/plano/marca/logo?v=', false);
+
+    $this->actingAs($dono)->post($this->h.'/app/plano/marca/remover')->assertRedirect($this->h.'/app/plano#marca');
+    expect(app(MarcaImobiliaria::class)->da($dono))->toBeNull();
+
+    $sem = marcaConta(null, 'sem@exemplo.com');
+    $this->actingAs($sem)->get($this->h.'/app/plano')->assertOk()->assertSee('Sua marca no PDF')->assertSee('Faz parte dos planos')->assertDontSee('name="logo"', false);
+    $this->actingAs($sem)->get($this->h.'/app/plano/marca/logo')->assertNotFound();
+});

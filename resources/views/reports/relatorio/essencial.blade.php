@@ -120,7 +120,7 @@
 <table class="hd">
     <tr>
         <td style="padding-bottom:2.5mm;">@include('reports.partials._marca-cabecalho', ['titulo' => $tituloRelatorio])</td>
-        <td class="r" style="font-size:9pt; padding-bottom:2.5mm;">Protocolo <span class="mono">{{ $hash }}</span></td>
+        <td class="r" style="font-size:9pt; padding-bottom:2.5mm;">@if(($marcaPdf ?? null)?->cliente)<span style="font-size:8pt; color:#526175;">Conferido pela</span> <img src="{{ $marcaPdf->simbolo }}" alt="{{ $marcaPdf->nome }}" width="66" height="16" style="width:66px; height:16px; vertical-align:middle;"><br>@endif Protocolo <span class="mono">{{ $hash }}</span></td>
     </tr>
 </table>
 <div class="ft">{{ $rotuloDoc }} <x-documento-pdf :valor="$alvo['documento']" /> · Pedido #{{ $pedido->id }}</div>
@@ -395,6 +395,7 @@
 </div>
 @endif
 
+@include('reports.partials._marca-cliente-fecho')
 @include('reports.relatorio._editorial-fecho', ['hashEditorial' => $hash])
 </body>
 </html>

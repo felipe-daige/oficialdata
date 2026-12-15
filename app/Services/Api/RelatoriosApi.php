@@ -59,9 +59,9 @@ class RelatoriosApi
      *
      * @throws RuntimeException mensagem pronta, ou `saldo_insuficiente`
      */
-    public function pedir(Account $conta, string $tipo, array $dados, string $referencia, ?string $marca, ?float $emolumentoMax = null): RelatorioPedido
+    public function pedir(Account $conta, string $tipo, array $dados, string $referencia, ?string $marca, ?float $emolumentoMax = null, ?array $marcaCliente = null): RelatorioPedido
     {
-        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $tipo, $dados, $referencia, $marca, $emolumentoMax) {
+        return Cache::lock('relatorios-api:'.$conta->id, 60)->block(20, function () use ($conta, $tipo, $dados, $referencia, $marca, $emolumentoMax, $marcaCliente) {
             $owner = $conta->owner;
             if (($existente = RelatorioPedidoService::daReferencia($owner, $referencia)) !== null) {
                 return $existente;
@@ -74,7 +74,7 @@ class RelatoriosApi
                 throw new RuntimeException($motivo);
             }
 
-            return DB::transaction(function () use ($conta, $owner, $tipo, $dados, $referencia, $marca) {
+            return DB::transaction(function () use ($conta, $owner, $tipo, $dados, $referencia, $marca, $marcaCliente) {
                 $isenta = $this->isenta($conta);
                 $pedido = match ($tipo) {
                     'bens' => $this->bens->abrir($owner, $owner, $this->dadosBens($dados), $isenta, $referencia),
@@ -83,7 +83,7 @@ class RelatoriosApi
                 };
                 if ($marca === MarcaPdf::FICHA) {
                     $pedido->update(['composicao' => ['marca' => MarcaPdf::FICHA,
-                        'ficha_pedido' => (int) preg_replace('/\D/', '', $referencia)] + (array) $pedido->composicao]);
+                        'ficha_pedido' => (int) preg_replace('/\D/', '', $referencia)] + array_filter(['marca_cliente' => $marcaCliente]) + (array) $pedido->composicao]);
                 }
 
                 return $pedido;

@@ -84,7 +84,10 @@ class MotorInterno implements MotorRelatorios
             throw new RuntimeException('O preço subiu depois do Pix: pago '.$pedido->valor.', agora '.$relatorio->preco_cobrado.'.');
         }
         // O worker monta o PDF: a marca viaja no relatório, não no host.
-        $relatorio->update(['composicao' => ['marca' => MarcaPdf::FICHA, 'ficha_pedido' => $pedido->id] + (array) $relatorio->composicao]);
+        // A marca da imobiliária do plano (15/12/2026) vai junto, como pela API.
+        $cliente = app(\App\Services\Ficha\MarcaImobiliaria::class)->paraApi($pedido->user);
+        $relatorio->update(['composicao' => ['marca' => MarcaPdf::FICHA, 'ficha_pedido' => $pedido->id]
+            + ($cliente !== null ? ['marca_cliente' => \App\Support\Reports\MarcaCliente::guardar($cliente)] : []) + (array) $relatorio->composicao]);
         $pedido->update(['status' => FichaPedido::EM_PRODUCAO, 'pago_em' => now(), 'relatorio_pedido_id' => $relatorio->id]);
     }
 
