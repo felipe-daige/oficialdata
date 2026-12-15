@@ -143,6 +143,12 @@ class ResultadoFonte
             return false;
         }
 
+        // Fonte com custo por tentativa e taxa baixa (SIGEF, 15/12/2026): repete no job e para ali.
+        // Oito retestes de pendência passariam do que o cliente paga no plano de maior desconto.
+        if (in_array($this->chave, (array) config('consultas.saude.sem_pendencia', []), true)) {
+            return false;
+        }
+
         // 🔴 `fatal` NUNCA pendura — é a classe do que NÃO se cura sozinho.
         //
         // O critério da pendura é "retestar tem chance real de virar 200", e por construção `fatal`
