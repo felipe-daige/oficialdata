@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-14
+atualizado: 2026-12-15
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
@@ -528,6 +528,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 ## Log
 
 - [x] 15/12/2026. Certidões avulsas: depois do atalho entre matrícula e inteiro teor, o foco do teclado vai ao nome do documento novo (computador) ou ao título da gaveta (celular); antes caía no começo da página (`tests/Frontend/ficha-painel-atalho.test.mjs`).
+
+- [x] 15/12/2026. Na faixa “Consulta direto em”, o ONR vem primeiro em toda ficha que consulta cartório, inclusive no Posso alugar? (matrícula do fiador).
 
 - [x] 14/12/2026. Certidões avulsas (`/app/certidoes`) redesenhadas sobre o antes e depois aprovado pelo Felipe: filtros grandes abaixo do título (Do imóvel, Imóveis da pessoa, Certidões da pessoa), cartão com ícone do tipo, para que serve, preço e prazo, o emissor comum do grupo numa linha só, resumo com preço em destaque, o que você informa e recebe e o atalho matrícula/inteiro teor; no celular, lista e gaveta do tamanho do conteúdo, com o ícone do documento (antes mostrava o relógio). Em toda a Ficha, "taxa do cartório" virou **emolumento** (teste-guarda `TermoEmolumentoFichaTest`).
 
