@@ -145,3 +145,15 @@ it('o acompanhamento recolhe as pessoas: em produção, sem consultas; pronto, c
         ->and(FichaPessoa::count())->toBe(2)
         ->and(FichaPessoaPedido::whereRelation('pessoa', 'documento', PF_VENDEDOR)->sole()->consultas)->not->toBeNull();
 });
+
+it('ficha:pessoas-recolher traz os pedidos que já existiam; sem Pix pago não entra; rodar de novo não duplica', function () {
+    pfPedido($this->conta, pfDadosCompra() + ['motor' => ['resultado' => pfResultadoCompra()]], 'posso-comprar', FichaPedido::PRONTO);
+    pfPedido($this->conta, ['pessoa' => ['documento' => PF_FIADOR, 'nome' => 'SEM PIX', 'uf' => 'SP']], 'certidao-trabalhista', FichaPedido::AGUARDANDO_PAGAMENTO);
+
+    $this->artisan('ficha:pessoas-recolher')->assertSuccessful()->expectsOutputToContain('1 pedido');
+    $this->artisan('ficha:pessoas-recolher')->assertSuccessful();
+
+    expect(FichaPessoa::orderBy('id')->pluck('documento')->all())->toBe([PF_VENDEDOR, PF_CODONO])
+        ->and(FichaPessoaPedido::count())->toBe(2)
+        ->and(FichaPessoa::whereNull('guardar_ate')->count())->toBe(0);
+});
