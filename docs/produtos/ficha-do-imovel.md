@@ -527,6 +527,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 15/12/2026. A faixa “Consulta direto em” segue uma ordem única em todas as fichas (ONR, CNJ, CJF, Cenprot, PGFN, TST, Receita, CGU, OFAC, ONU; `OrgaosFicha::ORDEM`); o Posso alugar? fica igual ao Posso comprar?.
+
 - [x] 15/12/2026. Certidões avulsas: depois do atalho entre matrícula e inteiro teor, o foco do teclado vai ao nome do documento novo (computador) ou ao título da gaveta (celular); antes caía no começo da página (`tests/Frontend/ficha-painel-atalho.test.mjs`).
 
 - [x] 15/12/2026. Na faixa “Consulta direto em”, o ONR vem primeiro em toda ficha que consulta cartório, inclusive no Posso alugar? (matrícula do fiador).
