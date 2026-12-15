@@ -147,7 +147,8 @@ A busca envia `tencentTicket` e `tencentRandstr`. Uma troca para `RECAPTCHA` req
 homologar o parâmetro de envio. Até lá a consulta volta `retry` antes de criar uma tarefa no solver.
 
 Com `proxy_isp: true` e o `ponto_egresso` do portal, `Egresso` usa
-`rpa.proxy_isp` na configuração do desafio, na busca e na ficha. O solver usa a mesma saída.
+`rpa.proxy_isp` na configuração do desafio, na busca e na ficha. O solver não recebe a saída: a
+origem aceita ticket nascido em outro IP, e o 2º grau do TJBA falhou nas duas vezes em que o ISP foi ao solver.
 Sem ISP disponível a consulta retorna `retry`. As duas opções ficam desligadas por padrão.
 
 `max_paginas` habilita a leitura das páginas do contrato 2.x. O TJBA pede 2.000 linhas por
