@@ -527,6 +527,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 15/12/2026: "Processos da pessoa" passou a consultar a Justiça do Trabalho, que a página já prometia (o filtro cortava as 30 CEATs por região), e os processos achados no PDPJ e em PJe de vários estados agora aparecem na página da pessoa. Detalhe em `docs/plataforma/api/relatorios.md`.
+
 - [x] 15/12/2026: atalho **"Já tenho a matrícula"** em Pessoas (no vazio, ao lado de Nova ficha; com gente na lista, no topo junto da busca) e nas certidões avulsas de Meus relatórios. Fora do menu de propósito: ali o único botão é Nova ficha, e o produto ainda não teve venda; se vender, reavaliar. Some se o documento sair de venda (`DocumentosFicha::vende`).
 
 - [x] 15/12/2026: **"Já tenho a matrícula"**, R$ 14,90 fechado (Felipe: vender a leitura mais barato que os R$ 49,90 da Análise de Matrícula). O cliente envia o PDF da matrícula ou do inteiro teor (até 40 páginas); a Ficha o sobe pela API de anexos da OficialData e, pago, pede `POST /v1/documentos/leitura-matricula`; a explicação sai em 1 ou 2 minutos na mesma tela do documento pronto. Sem cartório e sem estado; o plano dá desconto com piso de R$ 4,90 (`MotorApi::PISO_LEITURA`). PDF ilegível volta o valor inteiro. Corrigido junto: documento novo sem entrada em `CoberturaFicha` derrubava a página pública (teste novo varre todos). Conferido no Chrome sem tela, claro e escuro, 1440 e 390 px.
