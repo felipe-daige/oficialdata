@@ -40,7 +40,9 @@ class RpaSigefDetalhesProvider implements ConsultaProvider
     {
         $mensagem = 'Não foi possível concluir o detalhe da parcela no SIGEF. Nada foi cobrado.';
 
-        return new RespostaProvider('fatal', 0, ['_codigo' => $codigo, '_motivo' => $mensagem],
+        $status = in_array($codigo, RpaSigefParcelasProvider::TRANSITORIAS, true) ? 'retry' : 'fatal';
+
+        return new RespostaProvider($status, 0, ['_codigo' => $codigo, '_motivo' => $mensagem],
             $mensagem, billable: false, price: 0.0, origemRespondeu: false);
     }
 }
