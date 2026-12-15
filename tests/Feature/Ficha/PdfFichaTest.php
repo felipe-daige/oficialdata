@@ -7,12 +7,12 @@ use App\Support\Reports\MarcaPdf;
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 /** HTML do R2 com os avisos que falam com o cliente acesos. */
-function pdfFichaHtml(?string $marca, ?array $cliente = null): string
+function pdfFichaHtml(?string $marca, ?array $cliente = null, array $sobrepor = []): string
 {
     $pedido = RelatorioPedido::create(['user_id' => User::factory()->create()->id, 'tipo' => 'imovel', 'documento' => '52998224725', 'tipo_pessoa' => 'PF',
         'finalidade' => 'x', 'status' => RelatorioPedido::STATUS_PROCESSANDO, 'composicao' => $marca === null ? [] : ['marca' => $marca, 'ficha_pedido' => 4321] + array_filter(['marca_cliente' => $cliente])]);
 
-    return view('reports.relatorio.imovel', [
+    return view('reports.relatorio.imovel', array_replace([
         'comCapa' => false, 'pedido' => $pedido, 'nome' => 'MARIA', 'imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'],
         'documento' => [], 'leituraModel' => null, 'leituraDados' => null, 'leituraAlertas' => [], 'visualizacao' => true,
         'conferencia' => ['vendedores' => [], 'nao_informados' => []], 'vendedores' => [], 'donos' => [],
@@ -21,7 +21,7 @@ function pdfFichaHtml(?string $marca, ?array $cliente = null): string
         'semResposta' => [], 'preco' => [], 'estornoLeitura' => 14.90, 'hashDoc' => 'ABCDEF123456', 'emitidoEm' => '01/12/2026 18:00', 'marcaDagua' => false,
         'leituraTexto' => ['texto' => null], 'coberturaEntrega' => ['parcial' => true, 'blocos' => [['rotulo' => 'CND', 'entregue' => false]]],
         'marcaPdf' => MarcaPdf::de($pedido),
-    ])->render();
+    ], $sobrepor))->render();
 }
 
 it('o PDF da Ficha sai com a marca dela, mesmo no worker sem FICHA_URL', function () {
@@ -128,4 +128,18 @@ it('no PDF da Ficha, embaixo do logo não vai o nome do relatório (Felipe, 15/1
     expect($topo)->not->toContain('Compra de imóvel')->not->toContain('Posso comprar?')
         // A OficialData segue com o título embaixo da marca.
         ->and(pdfFichaHtml(null))->toContain('font-size:9pt; color:#526175; line-height:1.3;">Compra de imóvel');
+});
+
+it('no laudo, o "Consta" da tabela sai em vermelho; o que não saiu pela internet segue laranja (Felipe, 15/12/2026)', function () {
+    $linhas = [
+        ['chave' => 'protestos', 'rotulo' => 'Protestos em cartório', 'uf' => null, 'grupo' => 'protesto', 'situacao' => 'positiva', 'status_texto' => null],
+        ['chave' => 'cnd_federal', 'rotulo' => 'CND Federal', 'uf' => null, 'grupo' => 'fiscal', 'situacao' => 'indeterminada', 'status_texto' => null],
+    ];
+    $vendedor = ['papel' => 'vendedor', 'nome' => 'MARIA DA SILVA', 'documento' => '52998224725', 'linhas' => $linhas, 'processos' => [],
+        'semaforo' => (new App\Services\Relatorios\Semaforo)->avaliar($linhas)];
+    $html = pdfFichaHtml('ficha', null, ['vendedores' => [$vendedor]]);
+
+    expect($html)->toContain('class="consta">Consta</td>')->toContain('class="atencao">Não saiu pela internet</td>')
+        ->toContain('background-color: #DC2626;"></span>Protestos em cartório')
+        ->toContain('>Consta</span>');
 });

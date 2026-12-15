@@ -66,8 +66,8 @@ dataset('laudo_cenarios', [
 ]);
 
 it('o ponto mais grave do laudo tem sempre a cor do semáforo oficial', function (array $d) {
-    // Cinza (sem resposta) e amarelo são o mesmo nível no semáforo; "info" não acende nada.
-    $nivel = ['vermelho' => 2, 'amarelo' => 1, 'cinza' => 1, 'info' => 0, 'verde' => 0];
+    // Cinza (sem resposta), amarelo e "consta" são o mesmo nível no semáforo; "info" não acende nada.
+    $nivel = ['vermelho' => 2, 'consta' => 1, 'amarelo' => 1, 'cinza' => 1, 'info' => 0, 'verde' => 0];
     $pontos = array_map(fn ($p) => $nivel[$p['cor']], LaudoImovel::pontos($d));
     $quadros = array_map(fn ($q) => $nivel[$q['cor']], LaudoImovel::quadros($d));
 
@@ -105,7 +105,7 @@ it('o quadro do IPTU só olha a certidão de IPTU', function () {
     expect(laudoQuadro(laudoDados(['prefeitura' => [$geo]]), 'IPTU')['cor'])->toBe('cinza')
         ->and(laudoQuadro(laudoDados(['prefeitura' => [$geo, $iptu('negativa')]]), 'IPTU'))->toMatchArray(['cor' => 'verde', 'resposta' => 'Sim, sem débitos'])
         ->and(laudoQuadro(laudoDados(['prefeitura' => [$iptu('nao_encontrada')]]), 'IPTU'))->toMatchArray(['cor' => 'amarelo', 'resposta' => 'Inscrição não encontrada'])
-        ->and(laudoQuadro(laudoDados(['prefeitura' => [$iptu('positiva')]]), 'IPTU'))->toMatchArray(['cor' => 'amarelo', 'resposta' => 'Não, consta débito']);
+        ->and(laudoQuadro(laudoDados(['prefeitura' => [$iptu('positiva')]]), 'IPTU'))->toMatchArray(['cor' => 'consta', 'resposta' => 'Não, consta débito']);
 });
 
 it('donos anteriores: só ação de antes da venda pesa; sem a leitura, não sabemos', function () {
@@ -113,7 +113,7 @@ it('donos anteriores: só ação de antes da venda pesa; sem a leitura, não sab
 
     expect(laudoQuadro($dono([]), 'donos anteriores'))->toMatchArray(['cor' => 'verde', 'resposta' => 'Nada consta'])
         ->and(laudoQuadro($dono(['processos' => [['numero' => '1']]]), 'donos anteriores')['cor'])->toBe('info')
-        ->and(laudoQuadro($dono(['processos' => [['numero' => '1']], 'acao_anterior' => [['numero' => '1']]]), 'donos anteriores')['cor'])->toBe('amarelo')
+        ->and(laudoQuadro($dono(['processos' => [['numero' => '1']], 'acao_anterior' => [['numero' => '1']]]), 'donos anteriores')['cor'])->toBe('consta')
         ->and(laudoQuadro(laudoDados(['leituraDados' => null]), 'donos anteriores'))->toMatchArray(['cor' => 'cinza', 'resposta' => 'Sem a leitura, não sabemos']);
 });
 
@@ -153,12 +153,43 @@ it('o título conta o que resolver e a frase conta o que falta confirmar', funct
 });
 
 it('a bolinha da linha segue a régua do semáforo', function () {
-    expect(LaudoImovel::corDaLinha(laudoLinha('protesto', 'positiva')))->toBe('amarelo')
+    expect(LaudoImovel::corDaLinha(laudoLinha('protesto', 'positiva')))->toBe('consta')
         ->and(LaudoImovel::corDaLinha(laudoLinha('sancao', 'positiva')))->toBe('vermelho')
         ->and(LaudoImovel::corDaLinha(laudoLinha('judicial_federal', 'positiva', 'certidao_trf_criminal')))->toBe('vermelho')
         ->and(LaudoImovel::corDaLinha(laudoLinha('rural', 'positiva')))->toBe('info')
         ->and(LaudoImovel::corDaLinha(laudoLinha('protesto', 'negativa')))->toBe('verde')
         ->and(LaudoImovel::corDaLinha(laudoLinha('protesto', 'nao_respondeu')))->toBe('cinza');
+});
+
+it('o que consta sai em vermelho, com o selo "Consta"; dúvida segue laranja (Felipe, 15/12/2026)', function () {
+    expect(LaudoImovel::CORES['consta'])->toMatchArray(['ponto' => '#DC2626', 'rotulo' => 'Consta'])
+        ->and(LaudoImovel::corDaLinha(laudoLinha('fiscal', 'indeterminada')))->toBe('amarelo')
+        ->and(LaudoImovel::corDoOnus('hipoteca'))->toBe('consta')
+        ->and(LaudoImovel::corDoOnus('penhora'))->toBe('vermelho')
+        ->and(LaudoImovel::corDoOnus('servidao'))->toBe('info');
+
+    $protesto = laudoDados([], [laudoLinha('protesto', 'positiva')]);
+    expect(LaudoImovel::pontos($protesto)[0]['cor'])->toBe('consta')
+        ->and(laudoQuadro($protesto, 'dívidas ou processos')['cor'])->toBe('consta')
+        // O sinal da capa segue o semáforo oficial: consta sem trava é "Atenção", não "Grave".
+        ->and(LaudoImovel::sinal($protesto['semaforo'], LaudoImovel::pontos($protesto)))->toMatchArray(['cor' => 'amarelo', 'titulo' => '1 ponto para resolver antes de assinar.']);
+
+    $iptu = laudoDados(['prefeitura' => [['chave' => 'cnd_imovel_municipal', 'rotulo' => 'IPTU', 'situacao' => 'positiva', 'status_texto' => null]]]);
+    expect(LaudoImovel::pontos($iptu)[0]['cor'])->toBe('consta')
+        ->and(LaudoImovel::corDaPrefeitura($iptu['prefeitura'][0], $iptu['semaforo']['gatilhos']))->toBe('consta');
+
+    $hipoteca = laudoDados(['leituraDados' => ['onus_vigentes' => [['tipo' => 'hipoteca', 'ato' => 'R.5']]]]);
+    expect(LaudoImovel::pontos($hipoteca)[0]['cor'])->toBe('consta')
+        ->and(laudoQuadro($hipoteca, 'penhora ou dívida')['cor'])->toBe('consta');
+
+    $dono = laudoDados(['donos' => [['nome' => 'JOÃO', 'linhas' => [], 'processos' => [['numero' => '1']], 'acao_anterior' => [['numero' => '1']]]]]);
+    expect(collect(LaudoImovel::pontos($dono))->firstWhere('titulo', 'Processo contra dono anterior')['cor'])->toBe('consta');
+
+    // Dúvida não é "consta": segue laranja.
+    $naoConferiu = laudoDados(['conferencia' => ['vendedores' => [['nome' => 'MARIA', 'resultado' => 'nao_verificavel']], 'nao_informados' => []]]);
+    expect(LaudoImovel::pontos($naoConferiu)[0]['cor'])->toBe('amarelo')
+        ->and(LaudoImovel::pontos(laudoDados([], [laudoLinha('fiscal', 'indeterminada')]))[0]['cor'])->toBe('amarelo')
+        ->and(laudoQuadro(laudoDados(['prefeitura' => [['chave' => 'cnd_imovel_municipal', 'rotulo' => 'IPTU', 'situacao' => 'nao_encontrada', 'status_texto' => null]]]), 'IPTU')['cor'])->toBe('amarelo');
 });
 
 it('nomes saem sem caixa alta, e sigla de empresa fica', function () {
