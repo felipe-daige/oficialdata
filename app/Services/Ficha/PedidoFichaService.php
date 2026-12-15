@@ -595,13 +595,18 @@ class PedidoFichaService
         FichaPedido::whereIn('status', [FichaPedido::PRONTO, FichaPedido::ATENCAO, FichaPedido::EXPIRADO])
             ->where('created_at', '<', now()->subMonthsNoOverflow(self::MESES_DADOS))
             ->where(fn ($q) => $q->whereNotNull('dados->vendedores')->orWhereNotNull('dados->pessoa')->orWhereNotNull('dados->fiador')->orWhereNotNull('dados->proprietario')->orWhereNotNull('dados->motor->resultado->gatilhos')
-                ->orWhereNotNull('dados->certidao->campos')->orWhereNotNull('dados->motor->resultado->documentos'))
+                ->orWhereNotNull('dados->certidao->campos')->orWhereNotNull('dados->motor->resultado->documentos')
+                // Quem a API devolveu (co-dono, cônjuge, inquilino, fiador) e as partes dos processos dos ônus (15/12/2026).
+                ->orWhereNotNull('dados->motor->resultado->pessoas')->orWhereNotNull('dados->motor->resultado->processos_onus')
+                ->orWhereNotNull('dados->motor->resultado->fiador->pessoas')->orWhereNotNull('dados->motor->resultado->fiador->processos_onus'))
             ->chunkById(200, function ($pedidos) use (&$apagados) {
                 foreach ($pedidos as $p) {
                     $p->alterarDados(function (array $dados) {
                         // Os motivos e os campos da certidão também podem citar o vendedor.
                         unset($dados['vendedores'], $dados['pessoa'], $dados['fiador'], $dados['proprietario'], $dados['motor']['resultado']['gatilhos'],
-                            $dados['motor']['resultado']['fiador']['gatilhos'], $dados['certidao']['campos'], $dados['motor']['resultado']['documentos']);
+                            $dados['motor']['resultado']['fiador']['gatilhos'], $dados['certidao']['campos'], $dados['motor']['resultado']['documentos'],
+                            $dados['motor']['resultado']['pessoas'], $dados['motor']['resultado']['processos_onus'],
+                            $dados['motor']['resultado']['fiador']['pessoas'], $dados['motor']['resultado']['fiador']['processos_onus']);
 
                         return $dados;
                     });

@@ -5,8 +5,10 @@ namespace App\Services\Ficha;
 use App\Models\FichaPedido;
 use App\Models\FichaPessoa;
 use App\Models\FichaPessoaPedido;
+use App\Models\User;
 use App\Support\Documento;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Página Pessoas da Ficha (docs/superpowers/specs/2026-12-15-pessoas-pagina-design.md, local): recolhe de cada pedido
@@ -25,6 +27,56 @@ class PessoasFicha
         }
         $this->recolher($p);
         $p->alterarDados(fn (array $atual) => array_replace($atual, ['pessoas_recolhidas' => $marca]));
+    }
+
+    /**
+     * Guarda (Felipe, 11/12/2026): plano vigente = fica (`guardar_ate` nulo); sem plano = último pedido + 6 meses; o plano
+     * acabou = 6 meses a partir de quando a Ficha percebe. O prazo só cresce. Vencida, a pessoa é apagada com o que foi
+     * guardado dela. Conta apagada leva tudo pela chave estrangeira.
+     *
+     * @return int pessoas apagadas
+     */
+    public function guardar(): int
+    {
+        if (! Schema::hasTable('ficha_pessoas')) {
+            return 0;
+        }
+        $apagadas = 0;
+        foreach (FichaPessoa::query()->distinct()->pluck('user_id') as $conta) {
+            $dono = User::find($conta);
+            if ($dono === null) {
+                continue;
+            }
+            $sub = app(AssinaturaFicha::class)->assinatura($dono);
+            if ($sub?->vigente()) {
+                FichaPessoa::where('user_id', $conta)->whereNotNull('guardar_ate')->update(['guardar_ate' => null]);
+
+                continue;
+            }
+            $ultimo = FichaPedido::selectRaw('max(ficha_pedidos.created_at)')
+                ->join('ficha_pessoa_pedidos', 'ficha_pessoa_pedidos.ficha_pedido_id', '=', 'ficha_pedidos.id')
+                ->whereColumn('ficha_pessoa_pedidos.ficha_pessoa_id', 'ficha_pessoas.id');
+            FichaPessoa::where('user_id', $conta)->addSelect(['ficha_pessoas.*', 'ultimo_pedido' => $ultimo])
+                ->chunkById(200, function ($pessoas) use ($sub, &$apagadas) {
+                    foreach ($pessoas as $p) {
+                        $prazos = array_filter([
+                            $p->ultimo_pedido !== null ? \Carbon\CarbonImmutable::parse($p->ultimo_pedido)->addMonthsNoOverflow(PedidoFichaService::MESES_DADOS) : null,
+                            $p->guardar_ate?->toImmutable(),
+                            // Estava guardada pelo plano, que acabou: 6 meses a partir de agora.
+                            $sub !== null && $p->guardar_ate === null ? now()->toImmutable()->addMonthsNoOverflow(PedidoFichaService::MESES_DADOS) : null,
+                        ]);
+                        $ate = $prazos === [] ? null : max($prazos);
+                        if ($ate === null || $ate->isPast()) {
+                            $p->delete();
+                            $apagadas++;
+                        } elseif ($p->guardar_ate === null || ! $p->guardar_ate->equalTo($ate)) {
+                            $p->update(['guardar_ate' => $ate]);
+                        }
+                    }
+                }, 'ficha_pessoas.id', 'id');
+        }
+
+        return $apagadas;
     }
 
     /** @return int quantas aparições (pessoa e papel) o pedido tem depois da recolha */
