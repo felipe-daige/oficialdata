@@ -38,7 +38,7 @@ class PrecoRelatorioImovel
         // O vigia roda as fontes do vendedor em cada rodada: o piso conta todas.
         $custo = round(CustoRelatorio::somar($this->composicao->todasDoPedido($vendedores ?: [['tipo_pessoa' => 'PF']], $ufImovel, $comPrefeitura, $modo)) * max(1, $rodadas), 2);
         // Processos dos ônus lidos pelo número: o pior caso entra no piso (a fonte muda com o tribunal).
-        if ($modo === 'compra') {
+        if (in_array($modo, ['compra', 'escritura'], true)) {
             $custo = round($custo + (int) config('relatorios.imovel.processos_onus_max', 5) * (float) config('relatorios.imovel.custo_processo_onus', 0.30), 2);
         }
 

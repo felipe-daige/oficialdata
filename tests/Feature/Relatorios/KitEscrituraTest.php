@@ -183,7 +183,9 @@ it('PJ só acende com a CND Federal', function () {
 it('o kit não consulta donos anteriores no custo do pedido', function () {
     $todas = app(ComposicaoImovel::class)->todasDoPedido([['tipo_pessoa' => 'PF']], 'SP', false, 'escritura');
 
-    expect($todas)->toBe(['certidao_tjsp_civel', 'certidao_trf', 'cndt', 'protestos']);
+    // O vendedor e, no pior caso, 3 pessoas achadas na matrícula com o mesmo pacote; nenhum dono anterior.
+    expect(array_values(array_unique($todas)))->toBe(['certidao_tjsp_civel', 'certidao_trf', 'cndt', 'protestos'])
+        ->and($todas)->toHaveCount(4 * (1 + 3));
 });
 
 // ── Task 2: orçamento e pedido ───────────────────────────────────────────────────────────────
@@ -207,6 +209,21 @@ it('segundo vendedor soma 29', function () {
     ]]));
 
     expect($orc['preco']['total'])->toBe(204.98);
+});
+
+it('o custo estimado do kit soma o pior caso de quem a matrícula mostra, sem mudar o preço', function () {
+    kitFontes(76.98);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+    $preco = fn () => app(App\Services\Relatorios\PrecoRelatorioImovel::class)->precificar($dono, [['documento' => R2_CPF, 'tipo_pessoa' => 'PF']], 'SP', false, 76.98, 'escritura');
+    $com = $preco();
+    config()->set('relatorios.imovel.pessoas_matricula_max', 0);
+    config()->set('relatorios.imovel.processos_onus_max', 0);
+    $sem = $preco();
+    $pacote = App\Services\Relatorios\CustoRelatorio::somar(array_merge(...array_values(app(ComposicaoImovel::class)->pessoa('escritura', 'PF', 'SP'))));
+
+    expect($pacote)->toBeGreaterThan(0.0)
+        ->and($com['custo_estimado'])->toBe(round($sem['custo_estimado'] + 3 * $pacote + 5 * 0.30, 2))
+        ->and($com['bruto'])->toBe($sem['bruto'])->and($com['bruto'])->toBe(99.0);
 });
 
 it('estado apagado recusa antes de cobrar', function () {

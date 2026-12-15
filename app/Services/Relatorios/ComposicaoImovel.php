@@ -376,6 +376,12 @@ class ComposicaoImovel
                 $todas = array_merge($todas, ...array_values($this->pessoa('compra', 'PF', $ufImovel) ?: [[]]));
             }
         }
+        // Kit (14/12/2026): os achados têm o teto cheio (o digitado a mais é cobrado à parte), com o pacote do Kit.
+        if ($modo === 'escritura') {
+            for ($i = 0; $i < max(0, (int) config('relatorios.imovel.pessoas_matricula_max', 3)); $i++) {
+                $todas = array_merge($todas, ...array_values($this->pessoa('escritura', 'PF', $ufImovel) ?: [[]]));
+            }
+        }
         // Pronto para anunciar e Kit da escritura não consultam donos anteriores.
         $max = in_array($modo, ['anunciar', 'escritura'], true) ? 0 : (int) config('relatorios.imovel.donos_anteriores_max', 2);
         for ($i = 0; $i < $max; $i++) {
