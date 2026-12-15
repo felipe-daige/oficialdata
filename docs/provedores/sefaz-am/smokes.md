@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, sefaz-am, cnd-estadual, descoberta]
 ---
@@ -130,3 +130,29 @@ Escopo concluído: dois CNPJs negativos, original HTML/PDF derivado, equivalênc
 - 09/12/2026, ~09h — Emissão pelo caminho completo (provider com `pedido_id` e `responsavel_api_id`
   como o job injeta, CNPJ da casa), release `16d4fcf8b59bb709`: negativa em 19 s, válida até
   08/01/2027, PDF arquivado pelo responsável. R$ 0.
+
+
+## Diagnóstico do lote 1528 em 15/12/2026
+
+Em 10/12, as três execuções entre 14:18:59 e 14:19:27 BRT terminaram em 11,754 s,
+6,908 s e 8,714 s. As três reservas tinham apenas `reserva.json`. Na release
+`16d4fcf8b59bb709`, isso situa as falhas antes do registro do desafio.
+
+Sonda GET no nó CJF, Chrome 153 em contexto descartável de navegador já ativo. Entrada e
+iframe `/GAE/html/recaptcha-script.html` retornaram 200. Os campos `nrDocumento`, `csCompleto`,
+`g-recaptcha-response` e `botaoEmitir` estavam presentes. O CAPTCHA cumpriu o predicado
+da release, com um cliente e iframe de título `reCAPTCHA`. Nenhum preenchimento, clique,
+requisição não GET/HEAD ou emissão na origem. Gasto externo R$ 0.
+
+O JavaScript servido aplica `mask()` à classe `.mascara-cpfcnpj` e usa o ID `#nrDocumento`
+em `removerMascara()`. O plugin jQuery Mask 1.14.11 guarda o observador pelo seletor com
+intervalo de 300 ms. A reprodução offline em DOM emulado usou os scripts públicos e fez
+o observador disparar depois do quinto dígito. Ele transformou `12345` em `123.45` com o
+cursor ainda na posição 5. O valor final ficou `12.346.700/0901-85` para a entrada fictícia
+`12345678000190`. Cancelar a observação pela classe manteve os 14 dígitos na ordem.
+A corrida reproduz a saída antes do desafio. O journal de 10/12 não registrou o código
+individual de cada execução.
+
+A regressão e o teste de log falharam no código anterior à correção. Após corrigir,
+42 testes Node e 8 testes Pest do AM passaram. Prova real com CNPJ da casa pendente
+de release e OK do Felipe.

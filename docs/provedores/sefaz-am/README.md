@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-08
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, sefaz-am, cnd-estadual, descoberta]
 ---
@@ -21,6 +21,26 @@ tags: [provedor, sefaz-am, cnd-estadual, descoberta]
 - Este README: contrato do formulário e da negativa HTML própria, com limites de integração.
 - [Catálogo operacional](catalogo-operacional.md): chave/origem/executor.
 - [Ledger](smokes.md): observações,gasto e lacunas.
+
+## Falha antes do desafio em 10/12/2026
+
+As três intenções do lote 1528 ficaram apenas com `reserva.json`. A release ativa gravava
+`desafio.json` antes de acionar o reCAPTCHA e retornava código genérico ao capturar falhas
+anteriores. A sonda GET de 15/12 encontrou os campos esperados e o reCAPTCHA pronto.
+
+O portal aplica o jQuery Mask em `.mascara-cpfcnpj`, com observador a cada 300 ms.
+`removerMascara()` usa `#nrDocumento`. O plugin cancela o observador pelo seletor original,
+portanto a chamada antiga deixava a máscara voltar durante a digitação. O robô agora desativa
+a máscara pela classe e confere os 14 dígitos antes de reservar o desafio.
+
+O journal recebe `SEFAZ_AM_FALHA` com `etapa`, `codigo` e contagem de POSTs registrada pela
+guarda. Identificação do alvo, cookies e mensagens de exceção ficam fora desse log.
+
+- [x] Diagnóstico GET, regressão da máscara e teste de log.
+- [ ] Release do atendente e emissão de prova para o CNPJ da casa após OK do Felipe.
+
+Log 15/12/2026. Corrigido o observador da máscara no preenchimento e registrada a etapa de
+falha no journal. Evidência da sonda no [ledger](smokes.md#diagnóstico-do-lote-1528-em-15122026).
 
 ## Contrato parcial —02/11,22h
 

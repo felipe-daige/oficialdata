@@ -2,11 +2,14 @@
 import { readFile, open, unlink } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { log } from '../log.js';
 import { ENTRADA_AM, vigiarAm } from './medicao.mjs';
 import { identificarHtmlCertidaoAm } from './documento.mjs';
 import { conferirIntencaoAm, abrirIntencaoAm, gravarPrivadoAm, registradorPrivadoAm } from './arquivos.mjs';
 import { imprimirHtmlAm, TIPO_HTML_AM, BRASAO_AM } from './impressao.mjs';
 const falha = codigo => ({ estado: 'FALHA', codigo, recuperavel: false });
+class FalhaAm extends Error {}
+
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 async function concluirArquivos(dir, html, pdf) {
   await gravarPrivadoAm(dir, 'resultado.json', JSON.stringify({ estado: 'SUCESSO', posts: 1,
@@ -22,7 +25,7 @@ export async function entregaAm(dir, plano) {
   return { ...r, documento: dados, html_base64: html.toString('base64'), pdf_base64: pdf.toString('base64') };
 }
 
-export async function criarAtendimentoAm({ base, token, comChrome }) {
+export async function criarAtendimentoAm({ base, token, comChrome, registrarFalha = log.aviso }) {
   return {
     async recuperar(corpo) {
       let fd, lock;
@@ -50,13 +53,29 @@ export async function criarAtendimentoAm({ base, token, comChrome }) {
       finally { if (fd) { await fd.close();await unlink(lock); } }
     },
     async consultar(corpo) {
+      let etapa = 'reserva', guarda;
+      const falhaConsulta = (codigo, codigoRetorno = codigo) => {
+        registrarFalha('falha na CND estadual AM', {
+          evento: 'SEFAZ_AM_FALHA', etapa, codigo, posts: guarda?.estado().posts ?? 0,
+        });
+        return falha(codigoRetorno);
+      };
+
       let plano, dir;
-      try { plano = conferirIntencaoAm(corpo);dir = await abrirIntencaoAm(base, plano, true); }
-      catch { return falha('INTENCAO_AM_INVALIDA_OU_JA_RESERVADA'); }
       try {
+        plano = conferirIntencaoAm(corpo);
+        dir = await abrirIntencaoAm(base, plano, true);
+      } catch {
+        return falhaConsulta('INTENCAO_AM_INVALIDA_OU_JA_RESERVADA');
+      }
+
+      try {
+        etapa = 'registro_privado';
         const privado = registradorPrivadoAm(dir, token);
+        etapa = 'navegador';
         return await comChrome('sefaz-am-api', async (page, browser) => {
-          const guarda = await vigiarAm(page, plano, {
+          etapa = 'guarda';
+          guarda = await vigiarAm(page, plano, {
             reservarDesafio: async d => {
               await gravarPrivadoAm(dir, 'desafio.json', JSON.stringify(d));
               await privado('SESSAO_ANTES_DESAFIO', { cookies: await browser.cookies() });
@@ -68,31 +87,66 @@ export async function criarAtendimentoAm({ base, token, comChrome }) {
           });
           let timer;
           try {
+            etapa = 'entrada';
             await page.goto(ENTRADA_AM, { waitUntil: 'networkidle2', timeout: 35000 });
-            if (await page.$eval('#csCompleto', e => e.checked)) throw Error('CND_COMPLETA_AM_NAO_MEDIDA');
-            await page.evaluate(() => window.removerMascara());await page.type('#nrDocumento', plano.documento, { delay: 45 });
-            if (await page.$eval('#nrDocumento', e => e.value.replace(/\D/g, '')) !== plano.documento) throw Error('PREENCHIMENTO_AM_DIVERGENTE');
+
+            etapa = 'formulario';
+            if (await page.$eval('#csCompleto', e => e.checked)) throw new FalhaAm('CND_COMPLETA_AM_NAO_MEDIDA');
+            // A origem aplica a máscara pela classe. Remover pelo ID deixa ativo o observador
+            // do plugin, que pode remontar a máscara enquanto o Chrome digita.
+            await page.evaluate(() => window.jQuery('.mascara-cpfcnpj').unmask());
+            await page.type('#nrDocumento', plano.documento, { delay: 45 });
+            if (await page.$eval('#nrDocumento', e => e.value.replace(/\D/g, '')) !== plano.documento) {
+              throw new FalhaAm('PREENCHIMENTO_AM_DIVERGENTE');
+            }
+
+            etapa = 'captcha';
             const f = page.frames().find(f => f.url() === 'https://sistemas.sefaz.am.gov.br/GAE/html/recaptcha-script.html');
-            if (!f) throw Error('CAPTCHA_AM_AUSENTE');
+            if (!f) throw new FalhaAm('CAPTCHA_AM_AUSENTE');
             await f.waitForFunction(() => typeof grecaptcha !== 'undefined'
               && Object.keys(window.___grecaptcha_cfg?.clients ?? {}).length === 1
               && [...document.querySelectorAll('iframe')].some(e => e.title === 'reCAPTCHA'), { timeout: 15000 });
-            await guarda.iniciarDesafio(() => f.click('input.g-recaptcha'));
+
+            etapa = 'reserva_desafio';
+            await guarda.iniciarDesafio(() => {
+              etapa = 'acionamento_desafio';
+              return f.click('input.g-recaptcha');
+            });
+
+            etapa = 'resposta';
             const r = await Promise.race([guarda.resultado, new Promise(resolve => {
               timer = setTimeout(() => resolve(falha('RESULTADO_AM_NAO_CONFERIDO_SEM_REPETICAO')), 45000);
             })]);
-            if (r.estado !== 'HTML_OFICIAL_CAPTURADO_NAO_HOMOLOGADO') return falha(r.codigo ?? 'FORMATO_AM_NAO_HOMOLOGADO');
+            if (r.estado !== 'HTML_OFICIAL_CAPTURADO_NAO_HOMOLOGADO') {
+              return falhaConsulta(r.codigo ?? 'FORMATO_AM_NAO_HOMOLOGADO');
+            }
+
+            etapa = 'original';
             await gravarPrivadoAm(dir, 'original.html', r.bytes);
             // A guarda da aba emissora permanece ativa. A nova aba imprime só respostas locais.
-            await page.waitForNetworkIdle({ idleTime: 500, timeout: 5000 }).catch(() => {});await guarda.drenar();
+            await page.waitForNetworkIdle({ idleTime: 500, timeout: 5000 }).catch(() => {});
+            await guarda.drenar();
+
+            etapa = 'impressao';
             const brasao = await readFile(join(dir, 'brasao.jpg')), p = await browser.newPage();
-            let pdf;try { pdf = await imprimirHtmlAm(p, r.bytes, brasao, plano.documento); } finally { await p.close(); }
+            let pdf;
+            try { pdf = await imprimirHtmlAm(p, r.bytes, brasao, plano.documento); } finally { await p.close(); }
             await gravarPrivadoAm(dir, 'impressao.pdf', pdf);
+
+            etapa = 'entrega';
             await concluirArquivos(dir, r.bytes, pdf);
             return await entregaAm(dir, plano);
-          } finally { clearTimeout(timer);await guarda.fechar(); }
+          } finally {
+            clearTimeout(timer);
+            await guarda.fechar();
+          }
         });
-      } catch { return falha('ATO_AM_A_CONFERIR_SEM_REPETICAO'); }
+      } catch (e) {
+        let codigo = 'ERRO_AM_NA_ETAPA';
+        if (e instanceof FalhaAm) codigo = e.message;
+        else if (e?.name === 'TimeoutError') codigo = 'TEMPO_LIMITE_AM';
+        return falhaConsulta(codigo, 'ATO_AM_A_CONFERIR_SEM_REPETICAO');
+      }
     },
   };
 }
