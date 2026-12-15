@@ -364,6 +364,9 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
   como recebido. Pedidos sem `marca` usam a marca da OficialData.
   A geração e a gravação do PDF contam como uma tentativa. Leituras concorrentes aguardam a tentativa em curso.
   Depois de três tentativas malsucedidas, a consulta encerra em `falhou` com devolução integral.
+- Pronto, `resultado.pessoas[]` traz a pessoa (`papel: pessoa`, nome e documento do pedido) e cada fonte do lote no
+  formato do Posso comprar? (`fontes[]` com `tema`, `processos[]`, `protestos[]`), para a página Pessoas da Ficha
+  (15/12/2026). Fora do `pronto`, `resultado` é `null`.
 - O nascimento vai no alvo do lote (`birthdate`) e fica em `consulta_resultados` da conta parceira, como no kit da
   escritura; a retenção da Ficha não alcança esse lado.
 - `GET /v1/relatorios/opcoes` publica `consultas_pessoa`: `{doc: {UF: {PF: preço|null, PJ: preço|null}}}`. `null` = não
@@ -401,6 +404,7 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
 
 ## Log
 
+- 2026-12-15: consulta avulsa de pessoa pronta devolve `resultado.pessoas[]` com a pessoa e as fontes.
 - 2026-12-15: Posso alugar? devolve `resultado.pessoas[]` com o inquilino e o fiador.
 - 2026-12-15: `pessoas[].fontes[].tema` (processos, protestos, dividas, certidoes, sancoes ou null) e `pessoas[].protestos[]` (cartório, cidade, UF, data, valor), para a página Pessoas da Ficha.
 - 2026-12-14: Pronto para anunciar (`modo=anunciar`) consulta o outro dono e o cônjuge (processos do TJ) e devolve `pessoas[]` e `processos_onus[]`.

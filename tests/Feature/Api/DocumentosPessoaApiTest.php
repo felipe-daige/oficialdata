@@ -230,6 +230,27 @@ it('pronto parcial devolve a parte que falhou e entrega o PDF do lote, sem a con
     expect(data_get($lote->fresh()->resultado_resumo, 'documento_parceiro.arquivo'))->toBe("comprovantes/{$owner->id}/consulta-pessoa-{$lote->id}.pdf");
 });
 
+it('pronto devolve resultado.pessoas com a pessoa e o tema de cada fonte (página Pessoas da Ficha)', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'processos', ['tjmg_eproc_primeiro_grau' => 3.9, 'trf6_eproc_processos' => 3.9],
+        ['tjmg_eproc_primeiro_grau' => ['status' => 'Positiva', 'processos' => [['processo' => '50012345620268130024', 'classe' => 'Execução de Título Extrajudicial', 'distribuicao' => '03/03/2023']], 'total' => 1]],
+        ['tjmg_eproc_primeiro_grau' => ['status' => 'sucesso'], 'trf6_eproc_processos' => ['status' => 'fatal', 'billable' => false]]);
+
+    $pessoa = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->json('data.0.resultado.pessoas.0');
+
+    expect($pessoa)->toMatchArray(['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'tipo_pessoa' => 'PF', 'papel' => 'pessoa', 'origem' => 'informado'])
+        ->and(collect($pessoa['fontes'])->map(fn ($f) => [$f['chave'], $f['tema']])->all())
+        ->toEqualCanonicalizing([['tjmg_eproc_primeiro_grau', 'processos'], ['trf6_eproc_processos', 'processos']])
+        ->and($pessoa['processos'][0])->toMatchArray(['numero' => '50012345620268130024', 'classe' => 'Execução de Título Extrajudicial']);
+});
+
+it('processando não traz resultado', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'certidao-trabalhista', ['cndt' => 4.9], [], [], App\Models\ConsultaLote::STATUS_PROCESSANDO);
+
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.resultado', null);
+});
+
 it('certidão única entrega a própria certidão', function () {
     [, $owner, $t] = contaPessoaDoc();
     $caminho = "comprovantes/{$owner->id}/cndt.pdf";
