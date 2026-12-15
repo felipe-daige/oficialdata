@@ -526,6 +526,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 14/12/2026. Certidões avulsas (`/app/certidoes`) redesenhadas sobre o antes e depois aprovado pelo Felipe: filtros grandes abaixo do título (Do imóvel, Imóveis da pessoa, Certidões da pessoa), cartão com ícone do tipo, para que serve, preço e prazo, o emissor comum do grupo numa linha só, resumo com preço em destaque, o que você informa e recebe e o atalho matrícula/inteiro teor; no celular, lista e gaveta do tamanho do conteúdo, com o ícone do documento (antes mostrava o relógio). Em toda a Ficha, "taxa do cartório" virou **emolumento** (teste-guarda `TermoEmolumentoFichaTest`).
+
 - [x] 14/12/2026. Área no celular (pedido do Felipe): a barra de baixo fica Relatórios, Pedidos, Nova ficha, Plano e Mais. "Nova ficha" virou o botão redondo limão no meio, como app de iPhone; "Mais" abre Certidões avulsas, Equipe e Meu perfil, no desenho do "Mais" do admin, e fecha ao escolher, ao tocar fora e no Esc. Computador sem mudança.
 
 - [x] 14/12/2026: Kit da escritura junta as certidões do outro dono e dos cônjuges que a matrícula mostra (até 3, sem custo) e lê o processo da penhora; a API devolve `pessoas[]` e `processos_onus[]` também no kit.

@@ -206,8 +206,19 @@ it('com a certidão de IPTU negativa, o item do IPTU sai da lista da tela, como 
 it('certidões avulsas: a área lista os documentos à venda e cada um abre o pedido com a conta', function () {
     $u = alfConta();
     $html = $this->actingAs($u)->get($this->h.'/app/certidoes')->assertOk()
-        ->assertSee('Certidões e pesquisas')->assertSee('resumo-inteiro-teor')->assertSee('Com fé pública')->assertSee('Solicitar certidão')
-        ->assertSee('Do imóvel · ')->assertSee('Por CPF ou CNPJ · ')
+        ->assertSee('Certidões e pesquisas')->assertSee('resumo-inteiro-teor')->assertSee('Solicitar certidão')
+        // Desenho de 14/12/2026: filtros grandes com o que tem dentro, nomes claros.
+        ->assertSeeInOrder(['Do imóvel', 'Matrícula, certidões e IPTU', 'Imóveis da pessoa', 'Onde o CPF ou CNPJ tem imóvel'])
+        ->assertDontSee('Por CPF ou CNPJ · ')
+        // Cartão: ícone do tipo (o selo da gaveta), para que serve, preço e prazo; fé pública como etiqueta.
+        ->assertSee('data-selo', false)->assertSee('Penhora, hipoteca ou outra garantia registrada.')
+        ->assertSee('a-doc-tile__fe">Fé pública', false)->assertSee('a-doc-tile__preco">R$ 7,90</b>', false)
+        // O ONR, igual em quase todos, sobe para uma linha; o cartão só diz o emissor quando é outro.
+        ->assertSee('Emitidos por: Cartório de imóveis (ONR)')->assertDontSee('a-doc-tile__emissor">Cartório de imóveis (ONR)', false)
+        ->assertSee('a-doc-tile__emissor">Prefeitura da cidade', false)
+        // Resumo: o que você informa, o emolumento explicado e o atalho entre matrícula e inteiro teor.
+        ->assertSee('Você informa')->assertSee('O número da matrícula')->assertSee('Emolumento é o valor oficial do cartório')
+        ->assertSee('Só quer ler?')->assertSee('Precisa para a escritura?')
         // A gaveta do pedido: X com destino dito para leitor de tela, selo e corpo preenchidos pelo ficha-painel.js.
         ->assertSee('data-painel-fechar', false)->assertSee('Fechar e voltar às certidões')->assertSee('data-painel-corpo', false)
         ->assertSee('href="'.$this->h.'/app/certidoes/matricula/pedir"', false)
@@ -220,7 +231,7 @@ it('certidões avulsas: a área lista os documentos à venda e cada um abre o pe
         ->getContent();
     // O item do menu acende nesta tela e no formulário do documento, que logado fica na área.
     $aceso = '#href="'.preg_quote($this->h, '#').'/app/certidoes"\s+aria-current="page"#';
-    expect($html)->not->toContain('—')->toMatch($aceso)
+    expect($html)->not->toContain('—')->toMatch($aceso)->toMatch('#a-doc-tile__preco">R\$ [\d.,]+ \+ emolumento</b>#')
         ->and($this->actingAs($u)->get($this->h.'/app/certidoes/certidao-onus/pedir')->assertOk()->getContent())->toMatch($aceso);
 });
 
@@ -478,11 +489,12 @@ it('sem plano, a tela do plano mostra os planos para assinar ali mesmo', functio
 it('certidões: as consultas da pessoa à venda numa aba própria, com o preço a partir de', function () {
     app()->instance('ficha.consultas_pessoa', ['protestos' => ['SP' => ['PF' => 9.9, 'PJ' => 12.9]], 'processos' => ['SP' => ['PF' => null, 'PJ' => null]]]);
     $html = $this->actingAs(alfConta())->get($this->h.'/app/certidoes')->assertOk()
-        ->assertSee('Do imóvel · ')->assertSee('Por CPF ou CNPJ · ')->assertSee('Consultas da pessoa · 1')
+        ->assertSee('Certidões da pessoa')->assertSee('Processos, protestos e tribunais')->assertDontSee('Consultas da pessoa · ')
         ->assertSee('href="'.$this->h.'/app/certidoes/protestos/pedir"', false)->assertDontSee('/documentos/processos/pedir', false)
         ->assertSee('a partir de R$ 9,90')->assertSee('Solicitar consulta')
         ->assertSee('Sem emolumento. O preço muda com o estado e com o tipo de pessoa.')->getContent();
-    expect($html)->not->toContain('—');
+    expect($html)->not->toContain('—')->toMatch('#Certidões da pessoa</strong>.*?<b class="a-docs-aba__n">1</b>#s')
+        ->toMatch('#a-doc-tile__preco">a partir de R\$ 9,90</b>#');
     $css = file_get_contents(public_path('css/ficha-area.css'));
     expect($css)->toContain('.a-docs-tela:has(input[value="consulta"]:checked) [data-docs-grupo="consulta"]');
     // Sem pedido, abre na primeira aba; o "Ver todas" das consultas da pessoa abre na aba delas.
