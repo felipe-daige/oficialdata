@@ -209,7 +209,7 @@ return [
         'sefaz_rs_csf', 'sefaz_mt_cnd', 'sefaz_go_certidao', 'sefaz_ba_dscre',
         'sefaz_al_certidao', 'sefaz_am_certidao', 'sefaz_ap_certidao', 'sefaz_ce_certidao',
         'sefaz_df_certidao', 'sefaz_pb_certidao', 'sefaz_pe_certidao', 'sefaz_rr_certidao',
-        'sefaz_sc_certidao', 'sefaz_se_certidao', 'sefaz_sp_certidao', 'sefaz_ro_certidao', 'sefaz_to_certidao',
+        'sefaz_sc_certidao', 'sefaz_se_certidao', 'sefaz_sp_certidao', 'sefaz_ro_certidao', 'sefaz_to_certidao', 'sefaz_pi_certidao',
         'webcidadao', 'pgfn_dados_abertos', 'listas_publicas', 'bcb_svr', 'ceat_direta',
         // Certidão de IPTU do imóvel: robôs próprios por sistema municipal (28/11/2026).
         'prefeitura_imovel',
@@ -326,10 +326,7 @@ return [
     |     não faturada. Volta sozinha quando ele reabrir; basta reacrescentar a UF aqui.
     |   • ❌ **PR** — `609`, tentativas à origem excedidas (não faturado). Combina com o que a classe
     |     própria já dizia: a SEFA-PR reprova a reputação do nosso egresso de datacenter.
-    |   • ❌ **PI** — `609` na chamada de UMA etapa. Quem entrega no PI é a `CndEstadualPiFonte`, em
-    |     duas etapas, e o resolver já a prefere neste canal; o que falta é a PROVA por ela, que o
-    |     `consulta:smoke-fonte` não exercita (ele chama a fonte do registry). Entra em venda no dia
-    |     em que um ato real sair pelo caminho de duas etapas.
+    |   • PI passou a caminho próprio com gate fechado. A revenda em duas etapas segue na web.
     |
     | Ledger das sondagens: `docs/provedores/sefaz-estaduais/smokes.md`.
     */

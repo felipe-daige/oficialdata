@@ -24,8 +24,8 @@ use App\Support\CertidaoBadge;
  * de 2 etapas é gravado com `tipo = cnd_estadual` e a UF na correlação — é por ela que o
  * `CertidaoPedidoService` acha esta classe na conferência.
  *
- * Caminho próprio descartado: o SIAT Web do PI exige usuário credenciado com vínculo no estado
- * (`docs/provedores/sefaz-estaduais/README.md`).
+ * A revenda em duas etapas continua disponível na web enquanto o gate do caminho próprio
+ * pelo portal público do SIAT estiver fechado. Ver `docs/provedores/sefaz-pi/README.md`.
  */
 class CndEstadualPiFonte extends CndEstadualFonte implements FonteDuasEtapas, FonteEtapa2FalhaTransitoria, FonteEtapa2Processando
 {

@@ -50,7 +50,7 @@ achados posteriores e o [handoff](caminho-proprio.md#próxima-frente--ac-genexus
 | PA | `https://app.sefa.pa.gov.br/emissao-certidao/template.action` | ❌ resposta vazia, depois timeout | sem resposta ao nosso egresso |
 | PB | `https://www.sefaz.pb.gov.br/servirtual/certidoes/emissao-de-certidao-de-debitos-cidadao` | 200 | **reCAPTCHA** + menção a certificado digital |
 | PE | `https://efisco.sefaz.pe.gov.br/sfi_trb_gpf/PREmitirCertidaoNegativaNarrativaDebitoFiscal` | redireciona | **SSO `sso.sefaz.pe.gov.br` → broker gov.br** (confirma o levantamento de 19/10) |
-| PI | `https://siatweb.sefaz.pi.gov.br/portal-publico/` | 200 | portal aberto, mas a **emissão exige login SIAT** e credenciamento negado em 19/10 — segue InfoSimples em duas etapas |
+| PI | `https://siatweb.sefaz.pi.gov.br/portal-publico/aplicacao/certido/103` | 200 | Entrada pública do SIAT, sem login. [Contrato](../sefaz-pi/README.md) |
 | PR | `https://cdwfazenda.paas.pr.gov.br/cdwportal/certidao/automatica` | 200 | shell SPA de 455 bytes; formulário carrega por JS |
 | RJ | `https://crf-unificada-web.fazenda.rj.gov.br/crf-unificada-web/#/` | 200 | menciona captcha; SPA |
 | RN | `https://uvt2.set.rn.gov.br/#/services/certidao-negativa/emitir` | ❌ timeout 60 s | sem resposta ao nosso egresso |
@@ -93,7 +93,7 @@ na origem são identificados separadamente. Disponibilidade refere-se ao caminho
 | PA | GET histórico vazio/timeout | Não comprovada | Não comprovado | Fechada/abertura conjunta | Medir acesso regular/Chromium, separar alcance e contrato; não classificar indisponibilidade permanente |
 | PB | ATF próprio, dois alvos, fila/RPA3019/API/arquivos | Pendente24/7/escala | Originais+API; recuperação/volume pendentes | Fechada/abertura conjunta | Desfechos e disponibilidade sustentadas; lote local20 e serialização medida não provam throughput comercial |
 | PE | Dois alvos/Portal e negativaGPF própria conferidos; equivalência parcial reconferida15:25 | Pendente24/7/escala | Originais negativosDA; equivalência parcial | Fechada/abertura conjunta | Recuperação/nova operação e equivalência ao slug atual por original histórico/contrato verificável; somente negativaDA/inválida licitação. DOM atual sem formulário não prova expiração |
-| PI | LoginSIAT/credenciamento concretamente negado em19/10 | Não comprovada | Não comprovado | Fechada/abertura conjunta | Acesso regular/credenciamento específico à emissão; preservar contrato atual de duas etapas sem chamar revenda para descoberta |
+| PI | Portal público SIAT, reCAPTCHA v2 | CND própria automática medida no CNPJ da casa | PDF original | Gate fechado | RPA no nó CJF, porta 3032. [Contrato e limites](../sefaz-pi/README.md) |
 | PR | Congelado após403; negativa visual sem originalPDF | Não comprovada | Visual semPDForiginal | Fechada/abertura conjunta | Acesso regular autorizado antes de retomar; capturarPDF/identidade e medir recuperação, sem contornar recusa |
 | RJ | DescobertaSPA/captcha/WAF | Não comprovada | Não comprovado | Fechada/abertura conjunta | Medir navegação e submit nativos, resultado/PDF e escopo unificado; sem contrato emissor próprio completo |
 | RN | 05/11 Chromium direto atingiu limite executor65s semresultado; DNS177.87.97.53 resolvido, conexãoTCP443timeout8s em teste separado | Não comprovada | Não comprovado | Fechada/abertura conjunta | Conectividade regular antes do formulário/contrato; timeout não prova veto/indisponibilidade permanente. Chrome descartável encerrado porPID/perfil conferidos;0POSTemissor/solver/proxy/gasto. Evidências noledger estadual |
@@ -243,7 +243,7 @@ sai **vazio** também num navegador real. Resta confirmar no ato se o servlet ex
 |---|---|
 | **SP** | SSO `idp.sp.gov.br` → broker **gov.br** (`sso.acesso.gov.br`). Sessão gov.br em navegador, como MTE/juntas |
 | **PE** | SSO `sso.sefaz.pe.gov.br` → broker **gov.br**. Credencial gov.br já existe na revenda |
-| PI | login SIAT; credenciamento da F D D **negado** em 19/10 — segue na InfoSimples em duas etapas |
+| PI | Portal público SIAT com reCAPTCHA v2, solicitação e filtro. [Medições](../sefaz-pi/smokes.md) |
 | DF | SPA Angular + **Cloudflare Turnstile** (`challenges.cloudflare.com` no preconnect) |
 | AL | SPA Angular + **hCaptcha** (`hcaptcha.com/1/api.js`) |
 | RJ | **interstitial anti-bot F5** antes do app ("Your support ID is…", captcha de imagem/áudio) + SPA. Pode ser só o nosso egresso: reconfirmar por proxy BR |
@@ -464,7 +464,7 @@ Classificação por **o que impede**, não por tecnologia. É o que decide o que
 | 🔴 **Sessão gov.br em navegador** | **SP, PE** | SSO (`idp.sp.gov.br`, `sso.sefaz.pe.gov.br`) → broker gov.br. É frente de RPA, não de HTTP |
 | 🟡 **PDF negativo homologado; implantação/desfechos pendentes** | **AP** | Visitante DIA_060, segundo ato autorizado com PDF original; sem captcha/solver nessa amostra. Provider/integração/testes escritos, gate fechado/baseURL vazia |
 | 🔴 **Egresso: origem não responde ao nosso IP** | **ES, RN, PA** | e a saída residencial **não alcança `.gov.br`**, então nem dá para testar |
-| 🔴 **Login/credenciamento** | **PI** | credenciamento negado em 19/10; segue na revenda em duas etapas |
+| 🟡 **Emissão pública medida** | **PI** | PDF original do CNPJ da casa, robô implementado com gate fechado. [Contrato](../sefaz-pi/README.md) |
 | 🔴 **Bloqueio por reputação de IP, declarado pela origem** | **RJ** | o portal devolve página de bloqueio dizendo que *"o serviço de segurança da informação bloqueia acessos provenientes desses endereços IP"* — e cita **faixas residenciais de banda larga** entre as bloqueadas. Nem datacenter nem a saída residencial passam: é conversa com o órgão |
 
 ### O que isso diz da meta de substituir a InfoSimples

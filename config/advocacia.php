@@ -958,6 +958,8 @@ $fontesPublicasValidadas = [
     // RO: ABERTA em 09/12/2026 (Felipe). Robô próprio no nó CJF: captcha de imagem por OCR pago do 2Captcha
     // (US$ 0,0055), um envio por pedido, HTML oficial + PDF de impressão. CNPJ e CPF. Antes saía pela revenda.
     'cnd_estadual_direta_ro',
+    // PI: portal público do SIAT e PDF original. Abertura comercial depende da ativação do atendente.
+    // 'cnd_estadual_direta_pi',
     // TO: ABERTA em 14/12/2026 (Felipe; robô escrito em 10/12). Robô próprio no nó CJF: token do reCAPTCHA v2 pago no 2Captcha
     // (US$ 0,0155), um "Confirmar" por pedido, PDF oficial da origem. CNPJ e CPF. Antes saía pela revenda.
     'cnd_estadual_direta_to',

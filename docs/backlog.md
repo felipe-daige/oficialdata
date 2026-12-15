@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-14
+atualizado: 2026-12-15
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 15/12/2026. [CND estadual própria do PI](provedores/sefaz-pi/README.md) implementada e testada; gate fechado.
 - [x] 15/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): ordem única das logos em todas as fichas.
 - [x] 15/12/2026. [Ficha do Imóvel](produtos/ficha-do-imovel.md#log): ONR primeiro na faixa de logos de toda ficha que consulta cartório.
 - [x] 14/12/2026. [CND estadual TO própria](provedores/sefaz-to/README.md) aberta: robô no nó CJF (porta 3030), negativa de conferência nº 8817410.

@@ -359,19 +359,16 @@ class CertidaoPedidoService
         }
 
         $fonte = $this->registry->get($pedido->tipo);
-        // Fonte de 2 etapas que roda sob a chave de uma vendida de 1 etapa (CND estadual do PI, sob
-        // `cnd_estadual`): o registry devolve a genérica, e a de 2 etapas sai do resolver pela UF
-        // gravada na correlação do pedido.
-        // Só a CND estadual: pedidos de cartório também gravam `uf` e têm resolução própria abaixo.
+        // Os pedidos já enviados à InfoSimples do PI continuam na segunda etapa quando o robô próprio abrir.
         if ($fonte instanceof \App\Services\Consultas\Fontes\CndEstadualFonte
             && ! $fonte instanceof FonteDuasEtapas
             && filled($pedido->correlacao['uf'] ?? null)) {
-            $fonte = app(CaminhoDiretoResolver::class)->efetiva($fonte, [
+            $fonte = app(CaminhoDiretoResolver::class)->cndEstadualPiEmDuasEtapas([
                 'uf' => (string) $pedido->correlacao['uf'],
                 'documento' => $pedido->alvo_documento,
                 \App\Support\Documento::ehCpf($pedido->alvo_documento) ? 'cpf' : 'cnpj' => $pedido->alvo_documento,
                 'tipo_pessoa' => \App\Support\Documento::ehCpf($pedido->alvo_documento) ? 'PF' : 'PJ',
-            ]);
+            ]) ?? $fonte;
         }
         if (! $fonte instanceof FonteDuasEtapas) {
             // Fonte fora do registry (deploy transitório sem a classe) é CONDIÇÃO PASSAGEIRA, não
