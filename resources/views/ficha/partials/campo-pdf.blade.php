@@ -10,7 +10,7 @@
         <input type="file" accept="application/pdf,.pdf" aria-label="{{ $rotulo }}" required>
         <span class="a-pdf__icone" aria-hidden="true">
             <span data-quando="vazio">@include('ficha.partials.icone', ['nome' => 'subir'])</span>
-            <span data-quando="enviando"><i class="a-pdf__giro"></i></span>
+            <span data-quando="enviando"><x-arquivo-andamento :tamanho="34" /></span>
             <span data-quando="pronto">@include('ficha.partials.icone', ['nome' => 'certo'])</span>
         </span>
         <span class="a-pdf__texto"><strong data-pdf-titulo>Escolher o PDF</strong><span data-pdf-detalhe><span class="a-pdf__soltar">ou solte o arquivo aqui, </span>até {{ $limiteMb }} MB</span></span>

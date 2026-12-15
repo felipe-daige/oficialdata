@@ -24,6 +24,9 @@
             if (d === vazio.detalhe) detalhe.innerHTML = d; else detalhe.textContent = d;
             aviso.textContent = a;
         }
+        // A folha e a barra leem o mesmo número (x-arquivo-andamento).
+        function progresso(parte) { caixa.style.setProperty('--aa-progresso', String(parte)); }
+        function folha(modo) { var f = caixa.querySelector('.arquivo-andamento'); if (f) f.dataset.modo = modo; }
         function erro(mensagem) {
             arquivo.value = ''; // deixa escolher o mesmo arquivo outra vez
             mostrar('erro', vazio.titulo, vazio.detalhe, mensagem);
@@ -43,28 +46,45 @@
             if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return erro('Esse arquivo não é PDF. Escolha o PDF que veio do cartório.');
             if (f.size > limite * 1048576) return erro('Esse PDF tem ' + tamanho(f.size) + '. O limite é de até ' + limite + ' MB.');
 
-            var este = envio = new AbortController();
+            // XMLHttpRequest, e não fetch: só ele conta quanto do arquivo já subiu.
+            var este = envio = new XMLHttpRequest();
             var dados = new FormData();
             dados.append('arquivo', f);
+            progresso(0);
+            folha('enviar');
             mostrar('enviando', f.name, 'Enviando...', 'Enviando o PDF.');
-            fetch(caixa.dataset.url, { method: 'POST', body: dados, signal: este.signal, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } })
-                .then(function (r) {
-                    return r.json().catch(function () { return {}; }).then(function (j) {
-                        if (envio !== este) return;
-                        var valor = r.ok && j[caixa.dataset.chave];
-                        if (valor) {
-                            envio = null;
-                            guardar(valor, j.nome || f.name);
-                            return mostrar('pronto', f.name, 'PDF recebido, ' + tamanho(f.size), 'PDF recebido: ' + f.name + '.');
-                        }
-                        envio = null;
-                        // Só o 422 traz texto nosso; o resto (sessão vencida, muitos envios, queda) vem em inglês ou vazio.
-                        erro(r.status === 422 ? j.erro || j.message || GENERICO
-                            : r.status === 429 ? 'Muitos envios seguidos. Espere um minuto e tente de novo.'
-                            : r.status === 419 ? 'A página ficou aberta muito tempo. Atualize e envie de novo.' : GENERICO);
-                    });
-                })
-                .catch(function () { if (envio === este) { envio = null; erro(GENERICO); } });
+            este.upload.addEventListener('progress', function (e) {
+                if (envio !== este || !e.lengthComputable || e.loaded >= e.total) return;
+                progresso(e.loaded / e.total);
+                detalhe.textContent = 'Enviando, ' + Math.floor(100 * e.loaded / e.total) + '%';
+            });
+            // Subiu tudo: daqui em diante quem trabalha é o servidor.
+            este.upload.addEventListener('load', function () {
+                if (envio !== este) return;
+                progresso(1);
+                folha('ler');
+                detalhe.textContent = 'Conferindo o PDF...';
+            });
+            este.addEventListener('error', function () { if (envio === este) { envio = null; erro(GENERICO); } });
+            este.addEventListener('load', function () {
+                if (envio !== este) return;
+                envio = null;
+                var j = {};
+                try { j = JSON.parse(este.responseText) || {}; } catch (_) { /* página de erro no lugar do JSON */ }
+                var valor = este.status >= 200 && este.status < 300 && j[caixa.dataset.chave];
+                if (valor) {
+                    guardar(valor, j.nome || f.name);
+                    return mostrar('pronto', f.name, 'PDF recebido, ' + tamanho(f.size), 'PDF recebido: ' + f.name + '.');
+                }
+                // Só o 422 traz texto nosso; o resto (sessão vencida, muitos envios, queda) vem em inglês ou vazio.
+                erro(este.status === 422 ? j.erro || j.message || GENERICO
+                    : este.status === 429 ? 'Muitos envios seguidos. Espere um minuto e tente de novo.'
+                    : este.status === 419 ? 'A página ficou aberta muito tempo. Atualize e envie de novo.' : GENERICO);
+            });
+            este.open('POST', caixa.dataset.url);
+            este.setRequestHeader('Accept', 'application/json');
+            este.setRequestHeader('X-CSRF-TOKEN', csrf);
+            este.send(dados);
         });
 
         // A área acende enquanto o arquivo está por cima.

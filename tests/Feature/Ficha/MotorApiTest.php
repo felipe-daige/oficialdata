@@ -1038,7 +1038,7 @@ function motorJaTenho(): array
 it('já tenho a matrícula: o formulário pede só o PDF, sem cartório e sem imóvel', function () {
     $html = $this->get('https://fichadoimovel.com.br/documentos/leitura-matricula/pedir')->assertOk()
         // O campo de PDF da Ficha, com o limite que o servidor aceita, e não o botão cru do navegador.
-        ->assertSee('data-campo-pdf', false)->assertSee('data-limite-mb="'.App\Support\Onr\AnexosOnr::LIMITE_ARQUIVO_MB.'"', false)
+        ->assertSee('data-campo-pdf', false)->assertSee('class="arquivo-andamento" data-modo="enviar"', false)->assertSee('data-limite-mb="'.App\Support\Onr\AnexosOnr::LIMITE_ARQUIVO_MB.'"', false)
         ->assertSee('Escolher o PDF')->assertSee('js/ficha-campo-pdf.js', false)
         ->assertSee('/documentos/leitura-matricula/arquivo"', false)->assertSee('name="leitura[anexo]"', false)->assertSee('&quot;semCartorio&quot;:true', false)
         ->assertDontSee('name="imovel[matricula]"', false)->getContent();
@@ -1071,7 +1071,8 @@ it('já tenho a matrícula: pago, pede a leitura; pronta, guarda o PDF e mostra 
     motorPagar($p);
     expect($p->fresh()->protocolo_oficialdata)->toBe(900);
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/leitura-matricula') && $r['anexo'] === MOTOR_ANEXO && $r['referencia'] === 'ficha-'.$p->id);
-    $this->get($h.'/pedidos/'.$p->token)->assertOk()->assertSee('Lendo a matrícula')->assertDontSee('cartório está preparando');
+    $this->get($h.'/pedidos/'.$p->token)->assertOk()->assertSee('Lendo a matrícula')->assertDontSee('cartório está preparando')
+        ->assertSee('class="arquivo-andamento" data-modo="ler"', false);
 
     motorApi(['status' => ['status' => 'pronto', 'documento_url' => '/v1/documentos/leitura-matricula/900/arquivo', 'leitura' => ['estado' => 'concluida',
         'imovel' => ['matricula' => '48213'], 'donos' => [['nome' => 'MARIA SOUZA PRADO', 'documento' => null, 'fracao' => '100%', 'estado_civil' => null, 'regime_bens' => null, 'ato' => 'R.4', 'falecido' => false, 'conjuge' => null]],

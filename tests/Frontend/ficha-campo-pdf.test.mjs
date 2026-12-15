@@ -9,6 +9,7 @@ import { chromium } from '/var/www/html/video/node_modules/playwright/index.mjs'
 const html = `<!doctype html><meta charset="utf-8"><meta name="csrf-token" content="t">
 <form id="ficha-form">
     <div data-campo-pdf data-estado="vazio" data-url="/subir" data-chave="anexo" data-limite-mb="1">
+        <span class="arquivo-andamento" data-modo="enviar"></span>
         <label><input type="file" accept="application/pdf,.pdf" aria-label="O PDF da matrícula" required>
         <strong data-pdf-titulo>Escolher o PDF</strong><span data-pdf-detalhe>Até 1 MB</span></label>
         <p data-pdf-aviso role="status"></p>
@@ -55,12 +56,35 @@ test('escolheu: mostra que está enviando, depois o nome do arquivo, e guarda o 
     assert.equal(await c.texto('titulo'), 'matricula 48213.pdf');
     assert.equal(await c.pronto(), false, 'não deixa pedir o preço com o envio no meio');
     while (!soltar) await new Promise(r => setTimeout(r, 20));
+    // Subiu tudo e o servidor ainda confere: a animação passa de enviar para ler, e o texto conta a verdade.
+    await pagina.waitForSelector('.arquivo-andamento[data-modo="ler"]', { state: 'attached', timeout: 3000 });
+    assert.equal(await c.texto('detalhe'), 'Conferindo o PDF...');
+    assert.equal(await pagina.evaluate(() => document.querySelector('[data-campo-pdf]').style.getPropertyValue('--aa-progresso')), '1');
     soltar();
     await c.estado('pronto');
     assert.equal(await c.texto('titulo'), 'matricula 48213.pdf');
     assert.equal(await c.codigo(), 'cod-1');
     assert.equal(await pagina.inputValue('[name="leitura[nome]"]'), 'matricula 48213.pdf');
     assert.equal(await c.pronto(), true);
+});
+
+test('mostra quanto já subiu e recomeça do zero no envio seguinte', async () => {
+    responder = () => {};
+    const c = await abrir();
+    // O progresso real vem do navegador; aqui ele é ditado para o teste não depender da rede.
+    await pagina.evaluate(() => {
+        window.envios = [];
+        const enviar = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.send = function () { window.envios.push(this); void enviar; };
+    });
+    const subir = (i, parte) => pagina.evaluate(([n, p]) => window.envios[n].upload.dispatchEvent(new ProgressEvent('progress', { lengthComputable: true, loaded: p, total: 100 })), [i, parte]);
+    await c.escolher(pdf('a.pdf'));
+    await subir(0, 45);
+    assert.equal(await c.texto('detalhe'), 'Enviando, 45%');
+    await c.escolher(pdf('b.pdf'));
+    assert.equal(await c.texto('detalhe'), 'Enviando...');
+    await subir(0, 90); // sobra do primeiro envio não mexe no segundo
+    assert.equal(await c.texto('detalhe'), 'Enviando...');
 });
 
 test('não é PDF ou passa do limite: avisa na hora, sem enviar', async () => {

@@ -527,6 +527,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 15/12/2026: **animação do arquivo** (`<x-arquivo-andamento>`, peça única do design system): no campo de PDF a folha enche com a porcentagem real do envio e, quando tudo subiu, passa a "Conferindo o PDF..."; em "Lendo o PDF" e "Estamos lendo a matrícula", uma faixa passa pela folha. A tela da leitura pergunta de 20 em 20 segundos sem recarregar, e só recarrega quando a explicação chega (`tests/Frontend/ficha-lendo.test.mjs`). Pedido ao cartório segue sem animação, porque leva horas.
+
 - [x] 15/12/2026: **campo de PDF da Ficha** (`partials/campo-pdf` + `js/ficha-campo-pdf.js`) no lugar do botão cru do navegador, em "Já tenho a matrícula" e no título do e-Protocolo: a área inteira clica ou recebe o arquivo solto, mostra o nome, o envio, o certo e "Trocar". Recusa na hora o que não é PDF ou passa do limite, segura o "Ver o valor exato" enquanto envia e, se trocar no meio, vale o último arquivo. Erro em inglês do servidor não aparece mais. O atalho "Já tenho a matrícula" saiu das avulsas de Meus relatórios (ficava escondido no fim da página) e foi para o topo, como em Pessoas. Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px (`tests/Frontend/ficha-campo-pdf.test.mjs`).
 
 - [x] 15/12/2026: atalho **"Já tenho a matrícula"** em Pessoas (no vazio, ao lado de Nova ficha; com gente na lista, no topo junto da busca) e no topo de Meus relatórios (abre na gaveta). Fora do menu de propósito: ali o único botão é Nova ficha, e o produto ainda não teve venda; se vender, reavaliar. Some se o documento sair de venda (`DocumentosFicha::vende`).
