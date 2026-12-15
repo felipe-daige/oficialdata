@@ -1037,7 +1037,10 @@ function motorJaTenho(): array
 
 it('já tenho a matrícula: o formulário pede só o PDF, sem cartório e sem imóvel', function () {
     $html = $this->get('https://fichadoimovel.com.br/documentos/leitura-matricula/pedir')->assertOk()
-        ->assertSee('data-lm-arquivo', false)->assertSee('name="leitura[anexo]"', false)->assertSee('&quot;semCartorio&quot;:true', false)
+        // O campo de PDF da Ficha, com o limite que o servidor aceita, e não o botão cru do navegador.
+        ->assertSee('data-campo-pdf', false)->assertSee('data-limite-mb="'.App\Support\Onr\AnexosOnr::LIMITE_ARQUIVO_MB.'"', false)
+        ->assertSee('Escolher o PDF')->assertSee('js/ficha-campo-pdf.js', false)
+        ->assertSee('/documentos/leitura-matricula/arquivo"', false)->assertSee('name="leitura[anexo]"', false)->assertSee('&quot;semCartorio&quot;:true', false)
         ->assertDontSee('name="imovel[matricula]"', false)->getContent();
     expect($html)->not->toContain('—');
 });
