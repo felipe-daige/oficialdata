@@ -390,20 +390,24 @@ A busca por nome/OAB e a partição automática do formulário RichFaces permane
 histórico de `TjbaPjeProvider`. As fontes 2.x expõem CNJ e CPF/CNPJ. Para OAB,
 a Certidão de Militância continua sendo a integração dedicada.
 
-### Smoke pendente
+### Medido na origem real (15/12/2026)
 
-Executar no ambiente com a versão integrada, após autorização do Felipe. Cada comando
-pede uma página de relação, sem abrir fichas, com orçamento de um captcha.
+| Ponto | 1º grau | 2º grau |
+|---|---|---|
+| Captcha aceito | sim, ticket resolvido sem proxy | sim, ticket resolvido **sem** proxy |
+| Busca por documento | `200`, até 3,5 s | `200`, 1,3 s pelo ISP |
+| Entregar o ISP ao solver | não se aplica | falhou 2 de 2: conexão caiu na busca; captcha não resolvido |
 
-~~~bash
-docker exec oficialdata-app-1 php artisan tjba:processos --sistema=pje --grau=1 --cnpj=63112970000107 --uma-pagina --permitir-paga
-docker exec oficialdata-app-1 php artisan tjba:processos --sistema=pje --grau=2 --cnpj=63112970000107 --uma-pagina --permitir-paga
-~~~
+- **50 por pesquisa, e a origem avisa:** `messages[]` traz "somente os 50 primeiros serão exibidos".
+  `size` aceita até 100 e não contorna o corte. `corte_relacao` segue como segunda garantia.
+- 🔴 **Os 50 são os mais antigos.** Para a Coelba vieram autuações de 1980 a 1992 e nenhuma recente.
+- **O ticket vale para o mesmo filtro:** quatro chamadas seguidas (páginas 1 e 2, dois `size`)
+  passaram. As seis seguintes, com faixa de data, deram `400` de captcha. Contar **um captcha por
+  faixa**. Limite de usos ou de tempo do ticket não foi isolado.
+- **Sem medir:** `dataAutuacaoInicio`/`dataAutuacaoFim` com captcha próprio, busca por CNJ e ficha.
 
-A prova em HTTP simulado cobre custo, paginação, filtros de data e ficha. A origem real
-ainda precisa confirmar o aceite do captcha, o contrato do CNJ e da ficha, os filtros de
-data e a reutilização do ticket entre páginas. O smoke de uma página mede só o primeiro aceite.
-Ver o [contrato compartilhado 2.x](../../plataforma/rpa/pje-consulta-publica-v2.md).
+Dividir por data de autuação, como o robô antigo fazia, ainda não foi religado na 2.x.
+Provas em [smokes](smokes.md). Ver o [contrato compartilhado 2.x](../../plataforma/rpa/pje-consulta-publica-v2.md).
 
 ## PJe RichFaces — histórico desde 2026-10-04
 

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-13
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, tjba, smokes]
 ---
@@ -1644,3 +1644,34 @@ O 1º grau do #1170 saiu com 341 processos e 12 janelas de autuação não pesqu
 - **2ª rodada, 17:26 (OK do Felipe, teto R$ 1,60):** as 9 janelas numa chamada (`periodos`, `max_buscas` 40): 40 buscas, R$ 1,60, 752 s, 354 processos, **191 novos: 547 → 738**. Junção pelo `TjbaPjeFonteBase::mesclarComplemento` (html-92), com ida e volta conferida antes; 124 páginas arquivadas, foto da tela refeita no terminal. Sobram 11 janelas, todas de 28/06 a 18/10/2024: 2 dias isolados com mais de 30 processos (faltam 10, a busca pública não divide um dia; só pelo número) e 9 não pesquisadas no teto. Total da complementação: R$ 2,76.
 - **3ª rodada, 17:55 (OK do Felipe):** 1º grau, as 9 janelas não pesquisadas: 9 buscas, R$ 0,36, 158 processos, **38 novos: 738 → 776**; 2º grau, as 2 janelas de 28/07 a 07/08/2025: 2 buscas, R$ 0,08, **188 → 193, sem pendência**. Sobram no 1º grau só 5 dias isolados de outubro/2024 com mais de 30 processos cada (34, 36, 41 e dois cortados em 50): ao menos 61 processos que a busca pública não entrega (um dia não se divide). Total das complementações do #1170: R$ 3,20.
 - 🔴 **Erro meu, R$ 0,12:** decidi se a metade antiga era necessária comparando `ca` de hoje com o de ontem, e o `ca` muda entre dias (90 de 90 diferentes). Pelo CNJ as 3 janelas exatas já fechavam com a metade recente. Juntar relações de dias diferentes é por CNJ no 1º grau; no 2º grau o CNJ se repete e não há chave estável entre dias.
+
+## 2026-12-15: PJe Consulta Pública 2.x, primeira prova real (PRs #439 e #440)
+
+Autorizado pelo Felipe: três consultas, até R$ 0,12. Comando `tjba:processos --sistema=pje
+--uma-pagina --permitir-paga`, container de produção, `size=2000`, sem abrir ficha.
+
+| Grau | Alvo | Resultado | Tempo | Custo estimado |
+|---|---|---|---|---|
+| 1º | CNPJ da casa `63112970000107` | `nao_encontrado`, HTTP 200 | 43 s | R$ 0,04 |
+| 2º | CNPJ da casa `63112970000107` | `retry`, conexão caiu na busca | 44 s | R$ 0,04 |
+| 1º | Coelba `15139629000194` | `sucesso`, **50 processos** | 23 s | R$ 0,04 |
+
+- O ticket Tencent é aceito pela API nova no 1º grau, saída direta.
+- 50 é o corte por pesquisa já medido no portal antigo em 07/11/2026. `size=2000` não o contorna.
+- No 2º grau, oito chamadas gratuitas pelo mesmo ISP responderam em 1 a 3 s (configuração `200`;
+  busca sem ticket válido `400`). A queda só apareceu com captcha válido; causa não medida.
+- Sem medir: `pageInfo` e `messages` no corte, ticket em outra página ou janela, ficha e busca por número.
+
+## 2026-12-15 (2ª rodada): 2º grau responde e o ticket é por filtro
+
+Autorizado pelo Felipe: duas consultas. Saldo do 2Captcha de US$ 47,073 para US$ 47,058, ou
+**US$ 0,015 em dois captchas**. Uma tentativa anterior do 2º grau, com o ISP no solver, voltou
+"captcha não resolvido".
+
+| Grau | Alvo | Chamadas com o mesmo ticket | Resultado |
+|---|---|---|---|
+| 2º | CNPJ da casa, captcha sem proxy, busca pelo ISP | 2 iguais | `200` nas duas, `count` 0 |
+| 1º | Coelba | sem data, páginas 1 e 2, `size` 2000 e 30 | `200` nas quatro, 50 processos, 1980 a 1992 |
+| 1º | Coelba | seis faixas de data | `400` de captcha nas seis |
+
+O aviso da origem veio em toda página com linhas: "somente os 50 primeiros serão exibidos".
