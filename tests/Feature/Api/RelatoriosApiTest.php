@@ -483,6 +483,10 @@ it('GET /v1/relatorios/{protocolo} do Posso comprar? e do kit traz resultado.pes
     $kit = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0.resultado');
     expect($kit['pessoas'])->toEqual($pessoas)->and($kit['processos_onus'])->toEqual($processos);
 
+    $p->update(['composicao' => array_replace_recursive((array) $p->composicao, ['opcoes' => ['modo' => 'anunciar']])]);
+    $anunciar = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0.resultado');
+    expect($anunciar['pessoas'])->toEqual($pessoas)->and($anunciar['processos_onus'])->toEqual($processos);
+
     $p->update(['composicao' => array_replace_recursive((array) $p->composicao, ['opcoes' => ['modo' => 'vigia']])]);
     $vigia = $this->getJson("/v1/relatorios/{$id}", hRelatorios($t))->assertOk()->json('data.0.resultado');
     expect($vigia)->not->toHaveKey('pessoas')->not->toHaveKey('processos_onus');

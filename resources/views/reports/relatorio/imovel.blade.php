@@ -80,7 +80,7 @@
 </tbody></table>
 @php $consultadosMatricula = array_column($achadosMatricula, 'documento'); @endphp
 @foreach((array) ($conferencia['nao_informados'] ?? []) as $d)
-    <p class="nota">{{ $d['nome'] }} (<x-documento-pdf :valor="$d['documento']" />) consta como dono na matrícula e não foi informado{{ $anunciar ? '. Na venda, todos os donos precisam assinar.'
+    <p class="nota">{{ $d['nome'] }} (<x-documento-pdf :valor="$d['documento']" />) consta como dono na matrícula e não foi informado{{ $anunciar ? '. Na venda, todos os donos precisam assinar.'.(in_array($d['documento'], $consultadosMatricula, true) ? ' Consultamos os processos dele (seção Outros donos e cônjuge).' : '')
         : (in_array($d['documento'], $consultadosMatricula, true) ? ' como vendedor. Consultamos as certidões e os processos dele (seção Outros donos e cônjuge); a venda exige a assinatura de todos os donos.'
             : ' como vendedor. Inclua como vendedor: a venda exige a assinatura de todos os donos.') }}</p>
 @endforeach
@@ -121,7 +121,7 @@
 @if($achadosMatricula !== [] || $pessoasFora !== [])
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Outros donos e cônjuge'])
     @include('reports.relatorio._pessoas-achadas', ['achados' => $achadosMatricula, 'fora' => $pessoasFora,
-        'nota' => 'Pessoas que a matrícula mostra e que não foram informadas no pedido. Consultamos as mesmas fontes do vendedor, no estado do imóvel.'])
+        'nota' => 'Pessoas que a matrícula mostra e que não foram informadas no pedido. Consultamos as mesmas fontes do '.($anunciar ? 'dono' : 'vendedor').', no estado do imóvel.'])
 @endif
 
 @unless($anunciar)

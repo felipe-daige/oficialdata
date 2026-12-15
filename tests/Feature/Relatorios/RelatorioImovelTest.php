@@ -755,7 +755,10 @@ it('o custo estimado do anunciar não conta donos anteriores', function () {
     r2Catalogo(['cnd_federal', 'tjmg_eproc_primeiro_grau', 'trf6_eproc_processos']);
     $c = app(ComposicaoImovel::class);
 
-    expect($c->todasDoPedido([['tipo_pessoa' => 'PF']], 'MG', false, 'anunciar'))->toBe(array_merge(...array_values($c->pessoa('anunciar', 'PF', 'MG'))))
+    // O dono e, no pior caso, 3 pessoas achadas na matrícula com o mesmo pacote; nenhum dono anterior.
+    $pacote = array_merge(...array_values($c->pessoa('anunciar', 'PF', 'MG')));
+    expect(array_values(array_unique($c->todasDoPedido([['tipo_pessoa' => 'PF']], 'MG', false, 'anunciar'))))->toBe($pacote)
+        ->and($c->todasDoPedido([['tipo_pessoa' => 'PF']], 'MG', false, 'anunciar'))->toHaveCount(count($pacote) * (1 + 3))
         ->and(count($c->todasDoPedido([['tipo_pessoa' => 'PF']], 'MG', false)))->toBeGreaterThan(count($c->vendedor('PF', 'MG')));
 });
 
@@ -799,4 +802,18 @@ it('o PDF do anunciar tem título, checklist próprios e não fala de donos ante
     expect($html)->toContain('PRONTO PARA ANUNCIAR')->toContain('Antes de anunciar')->not->toContain('Donos anteriores')->not->toContain('COMPRA DE IMÓVEL')
         ->not->toContain('Vendedor')->not->toContain('vendedor')->not->toContain('antes de assinar')->toContain('Donos conferidos')
         ->and(collect($dados['checklist'])->pluck(0)->implode(' '))->not->toContain('CNIB');
+});
+
+it('o custo estimado do Pronto para anunciar soma o pior caso de quem a matrícula mostra, sem mudar o preço', function () {
+    r2Catalogo(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'protestos', 'registradores_matricula']);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+    $preco = fn () => app(App\Services\Relatorios\PrecoRelatorioImovel::class)->precificar($dono, [['documento' => R2_CPF, 'tipo_pessoa' => 'PF']], 'SP', false, 0.0, 'anunciar');
+    $com = $preco();
+    config()->set('relatorios.imovel.pessoas_matricula_max', 0);
+    config()->set('relatorios.imovel.processos_onus_max', 0);
+    $sem = $preco();
+    $pacote = App\Services\Relatorios\CustoRelatorio::somar(array_merge(...array_values(app(App\Services\Relatorios\ComposicaoImovel::class)->pessoa('anunciar', 'PF', 'SP'))));
+
+    expect($com['custo_estimado'])->toBe(round($sem['custo_estimado'] + 3 * $pacote + 5 * 0.30, 2))
+        ->and($com['bruto'])->toBe($sem['bruto'])->and($com['bruto'])->toBe(59.0);
 });

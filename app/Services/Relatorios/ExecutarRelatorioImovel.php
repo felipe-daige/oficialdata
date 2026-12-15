@@ -186,12 +186,13 @@ class ExecutarRelatorioImovel
         $uf = (string) $imovel['uf'];
         $modo = (string) ($opcoes['modo'] ?? 'compra');
 
-        // Posso comprar? e Kit consultam quem a matrícula mostra (co-dono, cônjuge) e leem o processo da
-        // penhora. Leitura do acervo de antes do cônjuge é relida, sem cobrar de novo.
+        // Todos os modos (Posso comprar?, Pronto para anunciar, Kit e Vigia) consultam quem a matrícula mostra
+        // (co-dono, cônjuge) e leem o processo da penhora. Leitura do acervo de antes do cônjuge é relida,
+        // sem cobrar de novo.
         $plano = null;
-        if (in_array($modo, ['compra', 'escritura'], true) && $leitura?->concluida()) {
+        if (in_array($modo, ['compra', 'anunciar', 'escritura', 'vigia'], true) && $leitura?->concluida()) {
             $leitura = app(LeituraMatriculaService::class)->atualizarEsquema($leitura, isset($comp['referencia_parceiro']));
-            $plano = app(PessoasDaMatricula::class)->planejar((array) $leitura->leitura, $vendedores, $modo === 'escritura' ? 'escritura' : 'compra');
+            $plano = app(PessoasDaMatricula::class)->planejar((array) $leitura->leitura, $vendedores, $modo);
         }
         $dadosLeitura = $leitura?->concluida() ? (array) $leitura->leitura : [];
 
@@ -282,7 +283,8 @@ class ExecutarRelatorioImovel
             }
             $pessoas[] = ['papel' => 'vendedor', 'origem' => 'informado', 'indice' => $i, 'documento' => $v['documento'], 'nome' => $v['nome'], 'tipo_pessoa' => $v['tipo_pessoa'], 'fontes' => $mapa, 'lotes' => $lotes];
         }
-        $pessoas = array_merge($pessoas, $this->pessoasDoPlano($pedido, 'compra', (array) ($plano['pessoas'] ?? []), $uf));
+        // Vigia e anunciar: o pacote do próprio modo (o vigia repete no começo e na véspera).
+        $pessoas = array_merge($pessoas, $this->pessoasDoPlano($pedido, in_array($modo, ['vigia', 'anunciar'], true) ? $modo : 'compra', (array) ($plano['pessoas'] ?? []), $uf));
         foreach ($donos['consultar'] as $d) {
             $fontes = $this->composicao->donoAnterior($d['tipo_pessoa'], $uf);
             $lotes = $fontes === [] ? [] : [$this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $d, $uf), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id];

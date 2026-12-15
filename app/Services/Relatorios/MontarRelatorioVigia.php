@@ -88,6 +88,13 @@ class MontarRelatorioVigia
             ], (array) ($v['rodadas'] ?? [])),
             'alertas' => array_map(fn (array $a) => ['data' => $this->dia($a['data'] ?? null), 'texto' => (string) $a['texto']], (array) ($v['alertas'] ?? [])),
             'matricula' => ['situacao' => $m['situacao'] ?? null, 'texto' => $this->textoMatricula($m, $comVespera)],
+            // Pessoas da matrícula (14/12/2026): quem foi acompanhado no começo e na véspera, quem ficou de fora,
+            // e o processo de cada ônus com a situação da última leitura.
+            'acompanhados' => array_map(fn ($a) => trim((string) ($a['nome'] ?? '')).(filled($a['vinculo'] ?? null) ? ', '.$a['vinculo'] : ''), (array) ($v['pessoas_matricula'] ?? [])),
+            'pessoasFora' => array_map(fn ($f) => $f + ['motivo_texto' => PessoasDaMatricula::motivoTexto($f['motivo'] ?? null)], (array) ($comp['pessoas_fora'] ?? [])),
+            'processosOnus' => MontarRelatorioImovel::processosOnus(array_map(
+                fn ($po) => array_replace($po, array_intersect_key((array) data_get($v, 'vistos.processos_onus.'.($po['numero'] ?? ''), []), array_flip(['situacao', 'ultima_movimentacao']))),
+                (array) ($comp['processos_onus'] ?? []))),
             'anexo' => $comVespera ? (string) $m['path'] : (string) data_get($comp, 'documento.path', ''),
             'aviso' => self::AVISO,
             'corResumo' => '#1e4679',

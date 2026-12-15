@@ -170,6 +170,7 @@ class MontarRelatorioImovel
         }
 
         $semaforo = $this->semaforo->avaliar([
+            'modo' => (string) ($opcoes['modo'] ?? 'compra'),
             'leitura_status' => $leitura?->status ?? LeituraMatricula::STATUS_FALHOU,
             'recusados' => (int) ($leitura?->recusados ?? 0),
             'onus_vigentes' => (array) ($lida['onus_vigentes'] ?? []),
