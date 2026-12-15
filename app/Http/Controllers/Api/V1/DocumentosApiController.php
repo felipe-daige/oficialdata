@@ -143,6 +143,47 @@ class DocumentosApiController extends Controller
         return Storage::disk('local')->download($s['arquivo'], "documento-{$lote->id}.{$extensao}", ['Cache-Control' => 'private, no-store']);
     }
 
+    /** "Já tenho a matrícula": lê o PDF que o parceiro enviou em `/v1/anexos`. O mesmo arquivo dá a mesma leitura. */
+    public function pedirLeitura(Request $request, \App\Services\Api\LeituraDocumentoApi $leituras): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $dados = $request->validate(['anexo' => ['required', 'uuid'], 'referencia' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/']]);
+        try {
+            $leitura = $leituras->pedir($this->conta(), (string) $dados['anexo']);
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
+        }
+
+        return RespostaApi::json(202, RespostaApi::envelope(code: 202, codeMessage: 'Pedido aceito.', data: [$leituras->situacao($leitura) + ['referencia' => $dados['referencia']]],
+            billable: false, price: 0.0, request: $request), $request);
+    }
+
+    public function acompanharLeitura(Request $request, string $leitura, \App\Services\Api\LeituraDocumentoApi $leituras): JsonResponse
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $linha = $leituras->daConta($this->conta(), (int) $leitura);
+
+        return $linha === null ? $this->naoEncontrado($request) : RespostaApi::sucessoSemCobranca([$leituras->situacao($linha)], $request);
+    }
+
+    /** O PDF que o cliente enviou, como chegou. Não cobra. */
+    public function arquivoLeitura(Request $request, string $leitura, \App\Services\Api\LeituraDocumentoApi $leituras): Response
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $linha = $leituras->daConta($this->conta(), (int) $leitura);
+        if ($linha === null || ! Storage::disk('local')->exists($linha->arquivo_path)) {
+            return $this->naoEncontrado($request);
+        }
+
+        return Storage::disk('local')->download($linha->arquivo_path, "matricula-{$linha->id}.pdf", ['Cache-Control' => 'private, no-store']);
+    }
+
     private function naoEncontrado(Request $request): JsonResponse
     {
         return RespostaApi::erroTransporte(404, 'Protocolo ou documento não encontrado.', [], $request);

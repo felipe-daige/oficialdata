@@ -86,6 +86,8 @@ beforeEach(function () {
             str_contains($u, '/v1/orcamento/certidao/') => Http::response(motorResposta(['cotacao' => 77, 'status' => 'cotando'], 202), 202),
             str_contains($u, '/v1/documentos/certidao/') => Http::response($m['pedir_cert'][1], $m['pedir_cert'][0]),
             str_contains($u, '/v1/documentos/900/arquivo') => Http::response('%PDF-1.4 documento', 200, ['Content-Type' => 'application/pdf']),
+            str_contains($u, '/v1/documentos/leitura-matricula/900/arquivo') => Http::response('%PDF-1.4 a matricula do cliente', 200, ['Content-Type' => 'application/pdf']),
+            str_contains($u, '/v1/documentos/leitura-matricula/900') => Http::response(motorResposta($m['status'])),
             str_contains($u, '/v1/documentos/900') => Http::response(motorResposta($m['status'])),
             str_contains($u, '/v1/documentos/') => Http::response($m['pedir'][1], $m['pedir'][0]),
             str_contains($u, '/v1/orcamento/') => Http::response(motorResposta($m['orcamento'])),
@@ -1022,6 +1024,73 @@ it('certidão de IPTU: cota e paga pela tela; o pedido vai à API com a inscriç
         && (float) $r['emolumento_max'] === 0.0 && $r['proprietario']['nome'] === 'MARIA DA SILVA' && ! isset($r['solicitante']));
     $this->get($h.'/pedidos/'.$p->token)->assertOk()->assertSee('Inscrição 01.02.0003.0004.001')->assertSee('A prefeitura está emitindo a certidão')
         ->assertDontSee('Taxa do cartório');
+});
+
+/* "Já tenho a matrícula" (15/12/2026): o cliente envia o PDF e recebe explicado. R$ 14,90 fechado, sem cartório. */
+
+const MOTOR_ANEXO = '0b6f2c1e-6a4d-4c1b-9d7e-2f3a4b5c6d7e';
+
+function motorJaTenho(): array
+{
+    return ['leitura' => ['anexo' => MOTOR_ANEXO, 'nome' => 'matricula 48213.pdf']];
+}
+
+it('já tenho a matrícula: o formulário pede só o PDF, sem cartório e sem imóvel', function () {
+    $html = $this->get('https://fichadoimovel.com.br/documentos/leitura-matricula/pedir')->assertOk()
+        ->assertSee('data-lm-arquivo', false)->assertSee('name="leitura[anexo]"', false)->assertSee('&quot;semCartorio&quot;:true', false)
+        ->assertDontSee('name="imovel[matricula]"', false)->getContent();
+    expect($html)->not->toContain('—');
+});
+
+it('já tenho a matrícula: o PDF sobe pela API de anexos e volta o código', function () {
+    $pdf = Illuminate\Http\UploadedFile::fake()->createWithContent('matricula 48213.pdf', '%PDF-1.4 x');
+
+    $this->postJson('https://fichadoimovel.com.br/documentos/leitura-matricula/arquivo', ['arquivo' => $pdf])->assertOk()
+        ->assertJson(['anexo' => MOTOR_ANEXO, 'nome' => 'matricula 48213.pdf']);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/anexos'));
+});
+
+it('já tenho a matrícula: R$ 14,90 fechado, sem perguntar preço à API; sem o PDF, recusa', function () {
+    $h = 'https://fichadoimovel.com.br';
+    $this->postJson($h.'/documentos/leitura-matricula/cotar', [])->assertStatus(422)->assertJsonValidationErrors(['leitura.anexo' => 'Envie a matrícula em PDF.']);
+    $this->postJson($h.'/documentos/leitura-matricula/cotar', motorJaTenho())->assertOk()
+        ->assertJson(['nosso' => 'R$ 14,90', 'cartorio' => 'R$ 0,00', 'total' => 'R$ 14,90']);
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), '/v1/orcamento/'));
+});
+
+it('já tenho a matrícula: pago, pede a leitura; pronta, guarda o PDF e mostra a matrícula explicada', function () {
+    $h = 'https://fichadoimovel.com.br';
+    $this->postJson($h.'/documentos/leitura-matricula/pagar', motorJaTenho() + ['aceite_termos' => '1',
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25']])->assertOk();
+    $p = FichaPedido::firstOrFail();
+    expect($p->produto)->toBe('documento-leitura-matricula')->and($p->valor)->toBe(14.9)->and((float) $p->emolumento)->toBe(0.0);
+
+    motorPagar($p);
+    expect($p->fresh()->protocolo_oficialdata)->toBe(900);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/leitura-matricula') && $r['anexo'] === MOTOR_ANEXO && $r['referencia'] === 'ficha-'.$p->id);
+    $this->get($h.'/pedidos/'.$p->token)->assertOk()->assertSee('Lendo a matrícula')->assertDontSee('cartório está preparando');
+
+    motorApi(['status' => ['status' => 'pronto', 'documento_url' => '/v1/documentos/leitura-matricula/900/arquivo', 'leitura' => ['estado' => 'concluida',
+        'imovel' => ['matricula' => '48213'], 'donos' => [['nome' => 'MARIA SOUZA PRADO', 'documento' => null, 'fracao' => '100%', 'estado_civil' => null, 'regime_bens' => null, 'ato' => 'R.4', 'falecido' => false, 'conjuge' => null]],
+        'onus_vigentes' => [], 'onus_cancelados' => [], 'transmissoes' => 1, 'alertas' => [], 'ressalva' => 'Só a certidão do cartório tem fé pública.']] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    $p->refresh();
+    expect($p->status)->toBe(FichaPedido::PRONTO)->and(Storage::disk('local')->get($p->arquivo_path))->toBe('%PDF-1.4 a matricula do cliente');
+    $this->get($h.'/pedidos/'.$p->token)->assertOk()->assertSee('Matrícula 48213')->assertSee('O PDF que você enviou')
+        ->assertSee('Quem é dono hoje')->assertSee('MARIA SOUZA PRADO');
+});
+
+it('já tenho a matrícula: PDF ilegível volta o valor inteiro', function () {
+    $this->postJson('https://fichadoimovel.com.br/documentos/leitura-matricula/pagar', motorJaTenho() + ['aceite_termos' => '1',
+        'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25']])->assertOk();
+    $p = FichaPedido::firstOrFail();
+    motorPagar($p);
+    motorApi(['status' => ['status' => 'falhou', 'motivo' => 'Não conseguimos ler este PDF com segurança. O valor volta inteiro.', 'devolvido' => 14.9, 'preco' => 14.9,
+        'leitura' => ['estado' => 'indisponivel']] + $GLOBALS['motor']['status']]);
+    $this->artisan('ficha:conferir-pedidos')->assertSuccessful();
+
+    expect(app(SaldoService::class)->getBalance($p->user->fresh()))->toEqual(14.9);
 });
 
 /* Kit da escritura: o pedido vai ao motor como relatório do imóvel no modo escritura, com até 4 vendedores. */

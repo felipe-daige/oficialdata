@@ -18,6 +18,8 @@
     $eprotocolo = $doc['campos'] === 'eprotocolo';
     // Certidão de IPTU: da prefeitura, preço fechado, sem linha de cartório no recibo.
     $iptu = $doc['campos'] === 'iptu';
+    // "Já tenho a matrícula": só o PDF; preço fechado, sem cartório.
+    $leituraPdf = $doc['campos'] === 'leitura';
     // Consulta avulsa de pessoa: sem cartório; o preço depende do estado e do tipo de pessoa (a cotação diz).
     $consultaPessoa = $doc['campos'] === 'consulta-pessoa';
     // Certidão por tipo e pesquisa qualificada: sem estimativa do cartório (o robô cota os cartórios escolhidos).
@@ -25,10 +27,10 @@
         'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo, 'rotulo' => 'Documento', 'pedir' => 'Pedir o documento', 'multiUf' => $nacional,
         'campoUf' => $pessoa || $qualificada || $consultaPessoa ? 'uf' : ($certidao ? 'certidao[uf]' : ($monitor ? 'monitor[uf]' : ($eprotocolo ? 'eprotocolo[uf]' : 'imovel[uf]'))), 'semEstimativa' => $certidao || $qualificada || $monitor || $eprotocolo || $orcamento,
         'orcamento' => $orcamento, 'textoCartorio' => $orcamento ? 'O cartório informa o valor' : ($qualificada ? 'Cotado nos cartórios escolhidos' : null),
-        'rotuloCartorio' => $qualificada ? 'Emolumentos' : null, 'semCartorio' => $iptu || $consultaPessoa,
+        'rotuloCartorio' => $qualificada ? 'Emolumentos' : null, 'semCartorio' => $iptu || $consultaPessoa || $leituraPdf,
         // Sem cartório, o texto padrão do recibo fala da prefeitura (IPTU); a consulta da pessoa diz o dela.
-        'notaFechada' => $consultaPessoa ? ($doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? 'Preço fechado. A busca é em todo o Brasil.'
-            : 'O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.') : null,
+        'notaFechada' => $leituraPdf ? 'Preço fechado. Sem cartório: lemos o PDF que você enviar.' : ($consultaPessoa ? ($doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? 'Preço fechado. A busca é em todo o Brasil.'
+            : 'O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.') : null),
         'destinoPedido' => $consultaPessoa ? 'a consulta começa' : null];
     $pagar = $orcamento ? '/documentos/'.$doc['slug'].'/orcamento' : '/documentos/'.$doc['slug'].'/pagar';
     // A navegação mostra a mesma família: os documentos da matrícula ou as certidões por tipo.
@@ -53,6 +55,9 @@
     <script src="{{ MarcaFicha::url('js/ficha-compra.js') }}?v={{ filemtime(public_path('js/ficha-compra.js')) }}" defer></script>
     @if ($certidao)
         <script src="{{ MarcaFicha::url('js/ficha-certidao.js') }}?v={{ filemtime(public_path('js/ficha-certidao.js')) }}" defer></script>
+    @endif
+    @if ($leituraPdf)
+        <script src="{{ MarcaFicha::url('js/ficha-leitura-pdf.js') }}?v={{ filemtime(public_path('js/ficha-leitura-pdf.js')) }}" defer></script>
     @endif
     @if ($eprotocolo)
         <script src="{{ MarcaFicha::url('js/ficha-eprotocolo.js') }}?v={{ filemtime(public_path('js/ficha-eprotocolo.js')) }}" defer></script>

@@ -387,6 +387,12 @@ pedida no primeiro `GET` depois disso, uma vez só. `leitura` no `GET /v1/docume
 
 A Ficha pede sempre (`MotorApi::corpo`) e acompanha o pedido pronto por até 30 minutos (`MINUTOS_LEITURA`).
 
+**PDF do cliente ("Já tenho a matrícula", 15/12/2026):** `POST /v1/documentos/leitura-matricula` com `anexo` (código de
+`POST /v1/anexos`) e `referencia`. O mesmo PDF devolve o mesmo protocolo (o hash é a trava). `GET
+/v1/documentos/leitura-matricula/{protocolo}` no formato dos documentos: `processando` lendo, `pronto` com `leitura` e
+`documento_url` (o PDF enviado), `falhou` com `devolvido` = `preco` quando ilegível. Sem cartório e sem débito; só para a
+conta parceira dos documentos.
+
 ### Posso alugar?: pessoas e processos do imóvel do fiador (14/12/2026)
 
 `resultado.fiador.pessoas[]` e `resultado.fiador.processos_onus[]`, no mesmo formato do Posso comprar?
@@ -419,6 +425,7 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
 
 ## Log
 
+- 2026-12-15: `POST /v1/documentos/leitura-matricula`: leitura do PDF que o parceiro enviou em `/v1/anexos` ("Já tenho a matrícula" da Ficha).
 - 2026-12-15: `leitura: true` na matrícula e no inteiro teor: leitura por IA inclusa, sem débito, em `leitura` no GET do documento.
 - 2026-12-15: consulta avulsa de pessoa pronta devolve `resultado.pessoas[]` com a pessoa e as fontes.
 - 2026-12-15: Posso alugar? devolve `resultado.pessoas[]` com o inquilino e o fiador.

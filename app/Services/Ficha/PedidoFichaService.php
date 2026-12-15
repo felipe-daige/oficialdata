@@ -954,6 +954,11 @@ class PedidoFichaService
 
             return $comSolicitante ? $pedido + ['solicitante' => $this->solicitante($dados, $conta)] : $pedido;
         }
+        if ($doc['campos'] === 'leitura') {
+            // O código do PDF na API de anexos da OficialData e o nome do arquivo, para a tela.
+            return ['tipo' => 'documento', 'documento' => $doc['slug'],
+                'leitura' => ['anexo' => $texto('leitura.anexo'), 'nome' => mb_substr($texto('leitura.nome'), 0, 150) ?: 'matricula.pdf']];
+        }
         if ($doc['campos'] === 'iptu') {
             // A cidade vem da lista da API (`es:vila-velha`, rótulo "Vila Velha/ES"); o dono fica em `proprietario`,
             // que a retenção apaga.

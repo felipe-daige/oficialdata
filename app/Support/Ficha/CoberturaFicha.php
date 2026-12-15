@@ -51,6 +51,8 @@ final class CoberturaFicha
             'protocolo-eletronico' => self::mapa(EProtocolo::UFS, [], self::lista(array_diff(array_keys(self::GRADE), EProtocolo::UFS)).' ainda não recebem por aqui.'),
             'monitor-registral' => self::mapa(MonitorRegistral::UFS, [], 'Em alguns estados, só em parte das cidades.'),
             'certidao-iptu' => self::iptu(),
+            // "Já tenho a matrícula": o PDF que o cliente envia, de qualquer cartório.
+            'leitura-matricula' => self::mapa(array_keys(self::GRADE), [], 'Lemos a matrícula de qualquer estado: o PDF vem de você, não do cartório.'),
             'outras-certidoes' => self::cotacao('Cada tipo depende do cartório. A cotação mostra se ele emite e o valor antes de você pagar.'),
             'quem-foi-dono' => self::cotacao('O cartório informa se atende e o valor antes de você aprovar.'),
             // Processos é a busca nacional: o mapa acende onde há tribunal na lista, e a lista vem logo abaixo.

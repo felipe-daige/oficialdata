@@ -63,6 +63,10 @@ final class PrecosVitrine
 
             return ['base' => (float) $doc['taxa'], 'execucao' => 0.0, 'ufs' => $ufs];
         }
+        // "Já tenho a matrícula": preço fechado, sem cartório e sem estado.
+        if ($doc['campos'] === 'leitura') {
+            return ['base' => (float) $doc['taxa'], 'execucao' => 0.0, 'ufs' => []];
+        }
         // Consulta de pessoa: sem cartório; o menor preço em qualquer estado, das opções da API.
         if ($doc['campos'] === 'consulta-pessoa') {
             return ['base' => DocumentosFicha::aPartirDe($doc['slug']) ?? 0.0, 'execucao' => 0.0, 'ufs' => []];
