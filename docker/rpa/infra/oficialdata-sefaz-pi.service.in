@@ -1,0 +1,16 @@
+[Unit]
+Description=CND estadual PI propria com reCAPTCHA e teto mensal
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+# RPA_SEFAZ_PI_CAPTCHA_CHAVE vem do arquivo root:600.
+ExecStart=/usr/bin/docker exec -u www-data --env-file /etc/oficialdata-sefaz-pi.env -e RPA_ESTADUAIS_UFS=PI -e RPA_ESTADUAIS_PORTA=3032 -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-pi-api/atendente -e RPA_SEFAZ_PI_ATOS_DIR=/estado/sefaz-pi-api/atos -e RPA_SEFAZ_PI_EMITIR=true -e RPA_SEFAZ_PI_AUTONOMO=1 -e RPA_SEFAZ_PI_TETO_USD_MES=3 -e RPA_ESTADUAIS_REVISAO=@REVISAO@ oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/servidor.mjs
+ExecStop=/usr/bin/docker exec -u www-data -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-pi-api/atendente oficialdata-rpa-cjf-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/parar.mjs
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=420
+
+[Install]
+WantedBy=multi-user.target

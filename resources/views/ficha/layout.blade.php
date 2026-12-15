@@ -39,6 +39,11 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="preload" href="{{ MarcaFicha::url('css/fonts/Manrope-latin.woff2') }}?v=1" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha.css') }}?v={{ filemtime(public_path('css/ficha.css')) }}">
+    {{-- Campo "Motivo do pedido": a mesma peça da área logada (contador do mínimo e atalhos), com atalhos de imóvel. --}}
+    <meta name="finalidade-min" content="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}">
+    @include('partials.motivo-atalhos', ['publico' => \App\Support\MotivoAtalhos::PUBLICO_FICHA])
+    <link rel="stylesheet" href="{{ MarcaFicha::url('css/finalidade-contador.css') }}?v={{ filemtime(public_path('css/finalidade-contador.css')) }}">
+    <script src="{{ MarcaFicha::url('js/finalidade-contador.js') }}?v={{ filemtime(public_path('js/finalidade-contador.js')) }}" defer></script>
     @if (($area ?? null) || ($adminAba ?? null) || ($estiloArea ?? false))
         <link rel="stylesheet" href="{{ MarcaFicha::url('css/ficha-area.css') }}?v={{ filemtime(public_path('css/ficha-area.css')) }}">
     @endif

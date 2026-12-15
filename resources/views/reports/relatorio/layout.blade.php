@@ -33,7 +33,7 @@ h3 { font-family: 'InterSemi'; font-weight: normal; font-size: 11pt; margin: 5mm
 <div style="height:0; font-size:0; line-height:0;">&nbsp;</div>
 <table class="hd"><tr>
 <td style="padding-bottom:2.5mm;">@include('reports.partials._marca-cabecalho', ['titulo' => trim($__env->yieldContent('titulo'))])</td>
-<td class="r" style="font-size:9pt; padding-bottom:2.5mm;">Protocolo <span class="mono">{{ $hashDoc }}</span></td>
+<td class="r" style="font-size:9pt; padding-bottom:2.5mm;">@hasSection('cabecalho_direita')@yield('cabecalho_direita')@else Protocolo <span class="mono">{{ $hashDoc }}</span>@endif</td>
 </tr></table>
 <div class="ft">@hasSection('rodape_identidade')
 @yield('rodape_identidade')

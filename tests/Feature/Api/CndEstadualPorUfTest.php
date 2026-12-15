@@ -3,15 +3,15 @@
 use App\Services\Api\CatalogoApisProprias;
 use App\Services\Api\EspecificacaoCndEstadual;
 use App\Services\Api\EspecificacaoCndEstadualMt;
+use App\Services\Api\EspecificacaoCndEstadualPi;
 use App\Services\Api\EspecificacaoCndEstadualPorUfBase;
 use App\Services\Api\EspecificacaoCndEstadualRevendaPorUfBase;
 use App\Services\Api\EspecificacaoCndEstadualSp;
 use App\Support\Api\CamposDeAlvo;
 use Illuminate\Http\Request;
 
-// Este arquivo grava no banco (usuário, assinatura) e não tinha transação: a linha sobrevivia ao
-// teste e aparecia nos testes seguintes da mesma rodada.
-uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
+// A suíte também roda sozinha no banco novo da worktree.
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 /*
  * A família de endpoints por UF da CND estadual (10/11/2026).
@@ -27,7 +27,7 @@ uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
  */
 
 /** As UFs que o ramo de API do `CaminhoDiretoResolver` mapeia: dezessete em 10/11/2026; RO em 09/12 e TO em 10/12/2026. */
-const UFS_COM_CAMINHO_PROPRIO = ['MG', 'RS', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'GO', 'MA', 'MS', 'MT', 'PB', 'RR', 'SC', 'SE', 'SP', 'RO', 'TO'];
+const UFS_COM_CAMINHO_PROPRIO = ['MG', 'RS', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'GO', 'MA', 'MS', 'MT', 'PB', 'RR', 'SC', 'SE', 'SP', 'RO', 'TO', 'PI'];
 
 /**
  * As dez sem caminho nosso, ABERTAS pela revenda em 10/11/2026 (decisão do Felipe).
@@ -38,7 +38,7 @@ const UFS_COM_CAMINHO_PROPRIO = ['MG', 'RS', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF',
  * negativa de dívida ativa, que não serve para licitação; nenhum entra no ramo de API do resolver.
  */
 // RO saiu em 09/12/2026 (SEFIN-RO, OCR pago) e TO em 10/12/2026 (SEFAZ-TO, token pago): robô próprio.
-const UFS_REVENDA = ['AC', 'ES', 'PA', 'PR', 'PE', 'PI', 'RJ', 'RN'];
+const UFS_REVENDA = ['AC', 'ES', 'PA', 'PR', 'PE', 'RJ', 'RN'];
 
 /**
  * Das dez autorizadas, as SETE que a sondagem paga de 10/11/2026 aprovou — e que por isso estão em
@@ -51,7 +51,7 @@ const UFS_REVENDA = ['AC', 'ES', 'PA', 'PR', 'PE', 'PI', 'RJ', 'RN'];
 const UFS_REVENDA_EM_VENDA = ['AC', 'PA', 'PE', 'RJ', 'RN'];
 
 /** As três autorizadas e reprovadas: card, sem endpoint. */
-const UFS_REVENDA_REPROVADAS = ['ES', 'PR', 'PI'];
+const UFS_REVENDA_REPROVADAS = ['ES', 'PR'];
 
 /**
  * As UFs de caminho nosso efetivamente VENDIDAS: gate liberado em `advocacia.fontes_publicas_liberadas`.
@@ -93,7 +93,7 @@ it('tem um endpoint para cada uma das 27 UFs', function () {
  * que alguém mova uma UF de revenda para a base de caminho próprio sem o caminho existir, este
  * teste cai.
  */
-it('as dez da revenda não afirmam credencial nossa; as de caminho próprio, sim', function () {
+it('distingue as especificações de revenda e de execução própria', function () {
     foreach (familiaPorUf() as $slug => $spec) {
         $uf = $spec::UF;
         $texto = implode(' ', $spec->descricao()).' '.$spec->resumo();
@@ -198,7 +198,7 @@ it('a canônica da chave `cnd_estadual` é a unificada, não uma UF', function (
  * onze herdam a derivação, que no app-test e em produção dá `false`: é o piso que impede uma UF de
  * ser anunciada por descuido, não a decisão de vender.
  */
-it('abrem as dezessete próprias vendidas e as sete de revenda provadas; nenhuma de gate fechado sobra como admin', function () {
+it('abre as UFs vendidas e mantém o PI próprio em manutenção', function () {
     // AP, PB, DF e AM abriram em 07-08/12/2026 e só ficam prontas com o endereço do atendente; o
     // teste fixa os quatro endereços para não depender do `.env` de quem roda.
     config(['rpa.sefaz_ap.base_url' => 'http://rpa:3018', 'rpa.sefaz_pb.base_url' => 'http://rpa:3019',
@@ -237,16 +237,8 @@ it('abrem as dezessete próprias vendidas e as sete de revenda provadas; nenhuma
     sort($esperadas);
 
     expect($abertas)->toBe($esperadas)
-        // Nenhuma de caminho nosso com gate FECHADO (eram 14 antes de GO, BA e MS abrirem na noite de
-        // 10/11). Nenhuma cai na revenda por isso: a autorização de 10/11 foi para as dez SEM
-        // caminho, e `cnd_estadual_revenda_ufs` é lista escrita justamente para que estas 11 não
-        // entrem sozinhas.
-        // SP, AP, PB, DF, AM (07-08/12/2026), CE, SC, RR, SE, MA e AL (09/12) saíram da lista (abertas): não sobra nenhuma.
-        ->and($admin)->toHaveCount(0);
+        ->and($admin)->toBe(['PI']);
 
-    // 🔴 As três reprovadas na sondagem não têm endpoint NENHUM — nem de admin. `somenteAdmin()`
-    // exige caminho próprio, e elas não têm; `integravel()` lê a lista, e elas não estão nela.
-    // Então `roteavel()` é falso e a rota não nasce: card, em vez de porta que recusa para sempre.
     foreach (UFS_REVENDA_REPROVADAS as $uf) {
         $spec = $catalogo->porSlug('cnd-estadual-'.strtolower($uf));
 
@@ -391,4 +383,23 @@ it('UF fora da lista de revenda volta a recusar de graça', function () {
         expect($efetiva instanceof \App\Services\Consultas\Fontes\CndEstadualApiIndisponivelFonte)
             ->toBe($deveRecusar, $uf);
     }
+});
+
+it('oferece a CND do PI pela base própria com gate fechado e fixa a UF da rota', function () {
+    config(['rpa.sefaz_pi.base_url' => 'http://rpa-pi.test:3032']);
+
+    $spec = app(EspecificacaoCndEstadualPi::class);
+    $alvo = CamposDeAlvo::daRequisicao(
+        Request::create('/v1/consultas/cnd-estadual-pi', 'POST', ['cpf_cnpj' => '63112970000107', 'uf' => 'ro']),
+        $spec,
+    );
+    $fonte = app(\App\Services\Consultas\CaminhoDiretoResolver::class)
+        ->efetiva(new \App\Services\Consultas\Fontes\CndEstadualFonte, $alvo + ['canal' => 'api']);
+
+    expect($alvo['uf'])->toBe('PI')
+        ->and($spec->integravel())->toBeFalse()
+        ->and($spec->somenteAdmin())->toBeTrue()
+        ->and($fonte->provider())->toBe('sefaz_pi_certidao')
+        ->and($fonte->pronta())->toBeFalse()
+        ->and(config('api.provedores_proprios'))->toContain('sefaz_pi_certidao');
 });

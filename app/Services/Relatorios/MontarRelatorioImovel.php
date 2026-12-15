@@ -24,19 +24,24 @@ use Illuminate\Support\Facades\Storage;
 class MontarRelatorioImovel
 {
     public const CHECKLIST = [
-        ['Declaração de quitação do condomínio assinada pelo síndico, com a ata que o elegeu', 'Dívida de condomínio acompanha o imóvel e passa para o comprador.'],
-        ['Certidão negativa de débitos de IPTU', 'IPTU atrasado também acompanha o imóvel.'],
-        ['Certidão de inteiro teor da matrícula com até 30 dias na data da escritura', 'É ela que tem fé pública; a visualização deste relatório não tem.'],
-        ['Consulta à CNIB (Central Nacional de Indisponibilidade de Bens) em nome dos vendedores', 'Não fazemos automaticamente; a leitura só pega indisponibilidade já averbada nesta matrícula.'],
-        ['Habite-se e averbação da construção', 'Necessários quando a área construída da matrícula diverge da anunciada.'],
-        ['Vendedor pessoa jurídica: contrato social e ata que autorizam a venda', 'Sem eles a venda pode ser anulada.'],
-        ['Vendedor casado: assinatura do cônjuge (outorga)', 'Exigida salvo regime de separação total de bens.'],
+        // CC art. 1.345 e Lei 4.591/64, art. 4º: a dívida segue a unidade. Só existe em condomínio.
+        ['Declaração de quitação do condomínio, assinada pelo síndico', 'Se o imóvel fica em condomínio. A dívida passa para quem compra; peça junto a ata que elegeu o síndico.'],
+        // CTN art. 130: o IPTU passa a quem compra, salvo prova de quitação na escritura.
+        ['Certidão negativa de débitos de IPTU', 'A dívida de IPTU do imóvel passa para quem compra.'],
+        // Decreto 93.240/86, art. 1º, IV: validade de 30 dias para a escritura.
+        ['Certidão de inteiro teor da matrícula, com até 30 dias na data da escritura', 'É ela que tem fé pública; a visualização deste relatório não tem.'],
+        // Provimento CNJ 188/2024: o cartório é obrigado a consultar antes do ato.
+        ['Consulta à CNIB (Central Nacional de Indisponibilidade de Bens) em nome de quem vende', 'O cartório de notas faz antes da escritura. Peça o resultado antes de pagar o sinal: aqui só vemos o bloqueio já registrado na matrícula.'],
+        ['Habite-se e averbação da construção', 'Se a área construída for diferente da que está na matrícula. A prefeitura dá o habite-se, e o cartório de imóveis averba.'],
+        ['Vendedor empresa: contrato social e, se ele exigir, a ata que autoriza a venda', 'Mostram quem pode assinar pela empresa. Sem esse poder, a venda pode ser anulada.'],
+        // CC art. 1.647, I: só a separação absoluta dispensa; na separação obrigatória os tribunais divergem (Súmula 377 do STF).
+        ['Vendedor casado: assinatura do cônjuge', 'Só a separação total escolhida em pacto antenupcial dispensa com segurança. Em união estável, peça também.'],
     ];
 
     /** "Pronto para anunciar": o que o dono deve ter em mãos antes de anunciar. */
     public const CHECKLIST_ANUNCIAR = [
-        ['Certidão negativa de débitos de IPTU', 'O comprador vai pedir: IPTU atrasado acompanha o imóvel.'],
-        ['Habite-se e averbação da construção', 'Necessários quando a área construída da matrícula diverge da anunciada.'],
+        ['Certidão negativa de débitos de IPTU', 'O comprador vai pedir: a dívida de IPTU passa para quem compra.'],
+        ['Habite-se e averbação da construção', 'Se a área construída for diferente da que está na matrícula. A prefeitura dá o habite-se, e o cartório de imóveis averba.'],
         ['Documentos do dono: RG, CPF e certidão de casamento ou nascimento', 'O comprador e o cartório vão pedir na escritura.'],
     ];
 
@@ -50,11 +55,32 @@ class MontarRelatorioImovel
     /**
      * A lista do PDF e da tela da Ficha. O item do IPTU só sai com a certidão de IPTU negativa em mãos.
      *
+     * Com os documentos de todos os que vendem, sai também o que não se aplica: ata de empresa quando todos são
+     * pessoa física, cônjuge quando todos são empresa. Faltou um documento, ficam os dois.
+     *
+     * @param  list<string>  $documentos
      * @return list<array{0: string, 1: string}>
      */
-    public static function checklist(string $modo, bool $iptuNegativa): array
+    public static function checklist(string $modo, bool $iptuNegativa, array $documentos = []): array
     {
-        return array_values(array_filter($modo === 'anunciar' ? self::CHECKLIST_ANUNCIAR : self::CHECKLIST, fn ($item) => ! ($iptuNegativa && str_contains($item[0], 'IPTU'))));
+        $tamanhos = array_map(fn ($d) => strlen((string) preg_replace('/[^A-Za-z0-9]/', '', (string) $d)), $documentos);
+        $todos = fn (int $tamanho) => $tamanhos !== [] && array_unique($tamanhos) === [$tamanho];
+
+        return array_values(array_filter($modo === 'anunciar' ? self::CHECKLIST_ANUNCIAR : self::CHECKLIST, fn ($item) => ! (
+            ($iptuNegativa && str_contains($item[0], 'IPTU'))
+            || ($todos(11) && str_starts_with($item[0], 'Vendedor empresa'))
+            || ($todos(14) && str_starts_with($item[0], 'Vendedor casado')))));
+    }
+
+    /** Só quando a matrícula confirma quem vende: sem isso, o dono pode ser outro, e não dá para saber se é empresa. @return list<string> */
+    private static function documentosDeQuemVende(array $conferencia): array
+    {
+        $vendedores = (array) ($conferencia['vendedores'] ?? []);
+        if (array_filter($vendedores, fn ($v) => ($v['resultado'] ?? null) !== ConferenciaVendedor::CONFERE) !== []) {
+            return [];
+        }
+
+        return array_map(fn ($p) => (string) ($p['documento'] ?? ''), [...$vendedores, ...(array) ($conferencia['nao_informados'] ?? [])]);
     }
 
     public function gerar(RelatorioPedido $pedido): void
@@ -216,7 +242,7 @@ class MontarRelatorioImovel
             'iptu_documento' => $iptuDocumento,
             'prefeituraSolicitada' => ! empty($opcoes['prefeitura']) || ! empty($opcoes['iptu']),
             'municipioImovel' => $imovel['municipio'] ?? '',
-            'checklist' => self::checklist($modo, $iptuNegativa),
+            'checklist' => self::checklist($modo, $iptuNegativa, self::documentosDeQuemVende((array) ($comp['conferencia'] ?? []))),
             'iptuNegativa' => $iptuNegativa,
             'semaforo' => $semaforo,
             'semResposta' => array_values(array_unique($semResposta)),
@@ -298,6 +324,8 @@ class MontarRelatorioImovel
                     'numero' => (string) ($r['processo'] ?? $r['numero'] ?? $r['numero_processo'] ?? ''),
                     'classe' => (string) ($r['classe'] ?? ''),
                     'distribuicao' => (string) $distribuicao,
+                    // Como a origem escreveu; quem mostra formata (LaudoImovel::processo).
+                    'valor' => $r['valor_acao'] ?? $r['valor_causa'] ?? $r['valor'] ?? null,
                     'anterior_transmissao' => $transmissao !== null && $data !== null ? $data->lessThan($transmissao) : null,
                 ];
             }

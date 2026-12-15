@@ -958,6 +958,8 @@ $fontesPublicasValidadas = [
     // RO: ABERTA em 09/12/2026 (Felipe). Robô próprio no nó CJF: captcha de imagem por OCR pago do 2Captcha
     // (US$ 0,0055), um envio por pedido, HTML oficial + PDF de impressão. CNPJ e CPF. Antes saía pela revenda.
     'cnd_estadual_direta_ro',
+    // PI: portal público do SIAT e PDF original. Abertura comercial depende da ativação do atendente.
+    // 'cnd_estadual_direta_pi',
     // TO: ABERTA em 14/12/2026 (Felipe; robô escrito em 10/12). Robô próprio no nó CJF: token do reCAPTCHA v2 pago no 2Captcha
     // (US$ 0,0155), um "Confirmar" por pedido, PDF oficial da origem. CNPJ e CPF. Antes saía pela revenda.
     'cnd_estadual_direta_to',
@@ -1734,6 +1736,30 @@ return [
         // o processo que a justificava, a repetição perdeu o motivo. Ligando o prazo, o ciclo
         // deixa de rodar as fontes sensíveis e a assinatura pede reafirmação.
         'monitoramento_validade_dias' => (int) env('ADVOCACIA_SENSIVEL_MONITORAMENTO_VALIDADE_DIAS', 0),
+
+        // Atalhos do campo "Motivo da consulta" (Felipe, 15/12/2026): os mesmos botões embaixo de
+        // TODO campo de motivo, em qualquer tela (`public/js/finalidade-contador.js`, via
+        // `App\Support\MotivoAtalhos`). `rotulo` é o que o botão diz, em UMA palavra sempre que der: com
+        // o nome comprido, seis botões ocupavam 314 px de altura no celular. `texto` é o que ele escreve,
+        // e precisa passar do `finalidade_min` sozinho. A ordem segue o uso real de 193 lotes
+        // (15/12/2026): compliance, contraparte de imóvel, sócio e parte contrária lideram.
+        // Texto que termina em "nº " deixa o cursor no ponto de completar o número.
+        'atalhos' => [
+            ['rotulo' => 'Parte contrária', 'texto' => 'Diligência da parte contrária no processo nº '],
+            ['rotulo' => 'Citação', 'texto' => 'Localização da parte para citação no processo nº '],
+            ['rotulo' => 'Execução', 'texto' => 'Pesquisa de bens para execução no processo nº '],
+            ['rotulo' => 'Imóvel', 'texto' => 'Análise de contraparte em locação/compra de imóvel'],
+            ['rotulo' => 'Sócio', 'texto' => 'Verificação de sócio antes da assinatura de contrato'],
+            ['rotulo' => 'Compliance', 'texto' => 'Compliance de cliente ou fornecedor antes de contratar'],
+        ],
+        // A Ficha (marca de imóveis) fala com corretor e comprador: atalhos do mundo do imóvel.
+        'atalhos_ficha' => [
+            ['rotulo' => 'Compra de imóvel', 'texto' => 'Análise do vendedor antes da compra de imóvel'],
+            ['rotulo' => 'Locação', 'texto' => 'Análise de locatário ou fiador para locação'],
+            ['rotulo' => 'Inventário', 'texto' => 'Levantamento de bens para inventário'],
+            ['rotulo' => 'Partilha no divórcio', 'texto' => 'Levantamento de bens para partilha no divórcio'],
+            ['rotulo' => 'Cobrança de dívida', 'texto' => 'Localização de bens para cobrança de dívida'],
+        ],
     ],
 
     // Campos adicionais do alvo exigidos antes de cobrar uma fonte PF. O controller valida de

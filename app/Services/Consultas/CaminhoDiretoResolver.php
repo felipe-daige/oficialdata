@@ -180,6 +180,7 @@ class CaminhoDiretoResolver
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaCeFonte $estadualCe = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaCeFonte,
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaAlFonte $estadualAl = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaAlFonte,
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte $estadualSc = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaScFonte,
+        private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaPiFonte $estadualDiretaPi = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaPiFonte,
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRoFonte $estadualRo = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRoFonte,
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaToFonte $estadualTo = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaToFonte,
         private \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRrFonte $estadualRr = new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRrFonte,
@@ -227,6 +228,7 @@ class CaminhoDiretoResolver
                 // SP e SC abriram em 08-09/12/2026 e faltavam aqui (a lista da tela também não tinha SC).
                 'SP' => $this->estadualSp,
                 'SC' => $this->estadualSc,
+                'PI' => $this->estadualDiretaPi,
                 'RO' => $this->estadualRo,
                 'TO' => $this->estadualTo,
                 // SE abriu em 09/12/2026 (robô com login A1 da casa, CNPJ e CPF).
@@ -284,6 +286,7 @@ class CaminhoDiretoResolver
                 'CE' => $this->estadualCe,
                 'AL' => $this->estadualAl,
                 'SC' => $this->estadualSc,
+                'PI' => $this->estadualDiretaPi,
                 'RO' => $this->estadualRo,
                 'TO' => $this->estadualTo,
                 'RR' => $this->estadualRr,
@@ -301,16 +304,6 @@ class CaminhoDiretoResolver
             if (! in_array(strtoupper((string) ($alvo['uf'] ?? '')), array_map('strtoupper', (array) config('api.cnd_estadual_revenda_ufs', [])), true)
                 || ! $fonte->aplicavelPara($alvo)) {
                 return $propria;
-            }
-
-            // 🔴 **O PI não sai pela chamada genérica, e isso foi medido em 10/11/2026.** Sondado o
-            // `sefaz/pi/certidao-debitos` de uma etapa, voltou `609` — é o mesmo defeito do lote
-            // 1015: aquela chamada só SOLICITA e nunca entrega. Quem entrega é a `CndEstadualPiFonte`,
-            // em duas etapas (`certidao-debitos` + `visualizar-cert`), sob a mesma chave e com gate
-            // próprio já aberto. Sem esta linha, autorizar o PI à revenda venderia a chamada que não
-            // entrega — exatamente o que o gate de duas etapas existe para evitar.
-            if ($this->estadualPi->pronta() && $this->estadualPi->aplicavelPara($alvo)) {
-                return $this->estadualPi;
             }
 
             return $fonte;
@@ -335,18 +328,15 @@ class CaminhoDiretoResolver
         //    InfoSimples, e fechá-lo de novo é a saída de emergência sem deploy. Uma UF por ramo de
         //    propósito: o par 1:1 de `CAMINHOS_DIRETOS` já é da de MG, e abrir exceção ali
         //    quebraria preço, card único, estorno e renovação (ver `CndEstadualDiretaPortalFonteBase`).
-        foreach ([$this->estadualGo, $this->estadualBa, $this->estadualMs, $this->estadualMt, $this->estadualMa, $this->estadualPr, $this->estadualAp, $this->estadualPe, $this->estadualSp, $this->estadualPb, $this->estadualDf, $this->estadualAm, $this->estadualCe, $this->estadualAl, $this->estadualSc, $this->estadualRr, $this->estadualSe, $this->estadualRo, $this->estadualTo] as $portal) {
+        foreach ([$this->estadualGo, $this->estadualBa, $this->estadualMs, $this->estadualMt, $this->estadualMa, $this->estadualPr, $this->estadualAp, $this->estadualPe, $this->estadualSp, $this->estadualPb, $this->estadualDf, $this->estadualAm, $this->estadualCe, $this->estadualAl, $this->estadualSc, $this->estadualRr, $this->estadualSe, $this->estadualRo, $this->estadualTo, $this->estadualDiretaPi] as $portal) {
             if ($fonte instanceof CndEstadualFonte && $portal->pronta() && $portal->aplicavelPara($alvo)) {
                 return $portal;
             }
         }
 
-        //  - ESTADUAL PI: mesma chave, pela InfoSimples, em DUAS etapas (a genérica só solicitava e
-        //    nunca entregava — lote 1015). Gate próprio; ver `CndEstadualPiFonte`.
-        if ($fonte instanceof CndEstadualFonte
-            && $this->estadualPi->pronta()
-            && $this->estadualPi->aplicavelPara($alvo)) {
-            return $this->estadualPi;
+        // A revenda do PI usa duas etapas enquanto o caminho próprio da web estiver fechado.
+        if ($fonte instanceof CndEstadualFonte && ($revendaPi = $this->cndEstadualPiEmDuasEtapas($alvo))) {
+            return $revendaPi;
         }
 
         if ($fonte instanceof CndFederalFonte
@@ -485,6 +475,13 @@ class CaminhoDiretoResolver
         }
 
         return $fonte;
+    }
+
+    /** Resolve o contrato de revenda também para pedidos já solicitados antes do caminho próprio. */
+    public function cndEstadualPiEmDuasEtapas(array $alvo): ?CndEstadualPiFonte
+    {
+        return $this->estadualPi->aplicavelPara($alvo) && $this->estadualPi->pronta()
+            ? $this->estadualPi : null;
     }
 
     /**

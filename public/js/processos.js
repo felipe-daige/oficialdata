@@ -3092,6 +3092,7 @@
             Array.prototype.forEach.call(selAssoc.options, function (o) { o.selected = o.defaultSelected; });
             inputNome.value = '';
             inputFinalidade.value = '';
+            if (window.campoMotivo) window.campoMotivo.atualizar(inputFinalidade);
             enviando = false;
 
             // Modal reaberto RESTAURA a última escolha de tribunais (§ `TRIBUNAIS_FORA`). Até

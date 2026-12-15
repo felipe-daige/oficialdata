@@ -918,8 +918,6 @@
 .invl-finalidade[hidden] { display: none; }
 .invl-finalidade-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .invl-finalidade-rotulo { color: var(--ui-text); font-size: 14px; font-weight: 700; }
-.invl-finalidade-contador { color: var(--ui-text-faint); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.invl-finalidade-contador.is-ok { color: var(--ui-tint-green-text); }
 .invl-finalidade-campo { min-height: 64px; padding: 10px 12px; resize: vertical; line-height: 1.45; }
 .invl-finalidade-nota { margin: 0; color: var(--ui-text-muted); font-size: 12.5px; line-height: 1.45; }
 
@@ -1385,10 +1383,10 @@
                  Declarada uma vez aqui, é herdada por cada pessoa guardada a partir do quadro
                  (`origem_ref.lgpd`), e não é pedida de novo nó a nó. --}}
             <div class="invl-campo-bloco" data-ident-finalidade-bloco hidden>
-                <label class="invl-rotulo" for="inv-ident-finalidade">Finalidade desta investigação</label>
+                <label class="invl-rotulo" for="inv-ident-finalidade">Motivo da investigação</label>
                 <textarea id="inv-ident-finalidade" class="invl-combo-campo invl-combo-campo-solto"
                           rows="2" maxlength="2000"
-                          placeholder="Ex.: localização patrimonial para cumprimento de sentença"></textarea>
+                          placeholder="Escreva ou use um atalho abaixo"></textarea>
                 <p class="invl-dica">
                     Com o nome preenchido, o alvo entra em <strong>Clientes</strong> ao abrir, e a lei
                     exige finalidade declarada para tratar dado pessoal (LGPD art. 11), com pelo menos
@@ -1918,13 +1916,13 @@
                  para a placa, cujo retorno é o CPF e o nome de quem é dono do carro. --}}
             <div data-alvo-nome-finalidade hidden class="invl-finalidade">
                 <div class="invl-finalidade-topo">
-                    <label class="invl-finalidade-rotulo" for="inv-alvo-nome-finalidade">Para que é esta investigação?</label>
-                    <span class="invl-finalidade-contador" data-finalidade-contador
-                          data-min="{{ $finalidadeMin ?? 10 }}">0/{{ $finalidadeMin ?? 10 }}</span>
+                    <label class="invl-finalidade-rotulo" for="inv-alvo-nome-finalidade">Motivo da investigação</label>
                 </div>
-                <textarea id="inv-alvo-nome-finalidade" data-sem-contador rows="2" maxlength="2000"
+                {{-- Contador e atalhos: a peça global de todo campo de motivo (`finalidade-contador.js`, 15/12/2026).
+                     O contador próprio daqui ("3/10", "Pronto") era o único diferente do resto do sistema. --}}
+                <textarea id="inv-alvo-nome-finalidade" rows="2" maxlength="2000" data-finalidade-min="{{ $finalidadeMin ?? 10 }}"
                           class="invl-combo-campo invl-combo-campo-solto invl-finalidade-campo"
-                          placeholder="Ex.: localização patrimonial para cumprimento de sentença"></textarea>
+                          placeholder="Escreva ou use um atalho abaixo"></textarea>
                 <p class="invl-finalidade-nota">
                     A LGPD exige a finalidade para tratar dado pessoal. Pedida uma vez, vale para a investigação inteira.
                 </p>

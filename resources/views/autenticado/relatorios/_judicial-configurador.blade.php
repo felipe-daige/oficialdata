@@ -13,7 +13,7 @@
                 <div class="judicial-campos">
                     <label>CPF ou CNPJ<input name="documento" required maxlength="24" autocomplete="off" placeholder="Informe o documento"></label>
                     <label>Nome ou razão social<input name="nome" required minlength="3" maxlength="200" autocomplete="off"></label>
-                    <label>Finalidade da consulta<textarea name="finalidade" required minlength="10" maxlength="1000" rows="2" placeholder="Descreva a finalidade desta análise"></textarea></label>
+                    <label>Motivo da consulta<textarea name="finalidade" required minlength="{{ (int) config('advocacia.sensivel.finalidade_min', 10) }}" maxlength="1000" rows="2" placeholder="Escreva ou use um atalho abaixo"></textarea></label>
                 </div>
                 <details class="judicial-dados-adicionais"><summary>Dados adicionais para certidões de pessoa física</summary><p>Preencha apenas os dados do alvo autorizado. Fontes sem os requisitos aparecem fora do orçamento, com o motivo.</p>
                     <div class="judicial-campos judicial-campos--duplos">

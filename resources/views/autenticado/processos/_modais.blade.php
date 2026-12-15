@@ -383,12 +383,13 @@
                      do sistema (art. 11, II, d) depende de uma finalidade declarada por quem
                      cadastra. Só aparece para CPF. --}}
                 <div id="bloco-finalidade-busca" class="hidden">
+                    <label for="input-finalidade-busca" class="block text-sm font-semibold text-gray-900 mb-1">Motivo do cadastro</label>
                     <textarea id="input-finalidade-busca" rows="2"
-                              placeholder="Finalidade do cadastro (ex.: cliente do processo nº ...)"
+                              placeholder="Escreva ou use um atalho abaixo"
                               class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400"></textarea>
                     <p class="text-sm text-gray-500 mt-1 leading-relaxed">
-                        Cadastro de pessoa física exige finalidade declarada (LGPD, art. 11, II, d
-, exercício regular de direitos). Fica registrado na trilha de auditoria.
+                        Pessoa física exige motivo declarado (LGPD, art. 11, II, d: exercício regular de direitos).
+                        Fica registrado na trilha de auditoria.
                     </p>
                 </div>
             </div>
