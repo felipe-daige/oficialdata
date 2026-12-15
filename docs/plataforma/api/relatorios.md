@@ -378,7 +378,7 @@ fica no parecer. Os gatilhos do fiador dizem quando o cônjuge precisa assinar a
 
 ### Posso comprar?: pessoas e processos achados na matrícula (14/12/2026)
 
-Em `modo=compra` e `modo=escritura` (o kit desde 14/12/2026), com o relatório pronto e montado depois da mudança (antes disso as chaves não vêm):
+Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bloco próprio), com o relatório pronto e montado depois da mudança (antes disso as chaves não vêm):
 
 - `resultado.pessoas[]`: `documento`, `nome`, `tipo_pessoa`, `papel` (`vendedor`, `co_dono`, `conjuge`,
   `dono_anterior`), `origem` (`informado` ou `matricula`), `vinculo` (ex.: `50% do imóvel`,
@@ -394,6 +394,8 @@ Em `modo=compra` e `modo=escritura` (o kit desde 14/12/2026), com o relatório p
   `credor`. Até 5 por pedido.
 
 ## Log
+
+- 2026-12-14: Pronto para anunciar (`modo=anunciar`) consulta o outro dono e o cônjuge (processos do TJ) e devolve `pessoas[]` e `processos_onus[]`.
 
 - 2026-12-14: vigia acompanha o outro dono e o cônjuge no começo e na véspera e relê o processo de cada ônus toda semana (avisos `processo_onus_andou`, `processo_onus_arquivado`).
 

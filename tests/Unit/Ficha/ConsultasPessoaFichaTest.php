@@ -68,19 +68,23 @@ function cpfComposicoes(): array
         ]],
         'kit-da-escritura' => ['ufs' => array_values(array_filter($todos, fn ($uf) => $imovel->escrituraAcesa($uf))), 'grupos' => [
             'Cada vendedor' => fn ($t, $uf) => $plano($imovel->pessoa('escritura', $t, $uf)),
+            'Outros donos e o cônjuge que a matrícula mostrar, até 3' => fn ($t, $uf) => $plano($imovel->pessoa('escritura', $t, $uf)),
         ]],
         'posso-alugar' => ['ufs' => $todos, 'grupos' => [
             'O inquilino' => $locacao,
             'O fiador, se houver' => fn ($t, $uf) => [...$locacao($t, $uf), 'registradores_matricula'],
+            'O cônjuge do fiador e os outros donos do imóvel dele, até 3' => fn ($t, $uf) => $plano($imovel->pessoa('compra', $t, $uf)),
         ]],
         'pronto-para-anunciar' => ['ufs' => $todos, 'grupos' => [
             'O dono' => fn ($t, $uf) => $plano($imovel->pessoa('anunciar', $t, $uf)),
+            'Outros donos e o cônjuge que a matrícula mostrar, até 3' => fn ($t, $uf) => $plano($imovel->pessoa('anunciar', $t, $uf)),
         ]],
         'imoveis-da-pessoa' => ['ufs' => array_values(array_filter($todos, fn ($uf) => (float) config("rpa.onr.cobertura_por_uf.$uf.valor", 0) > 0)), 'grupos' => [
             'A pessoa' => fn ($t, $uf) => array_merge($essencial->identificacao($t), $plano($bens->patrimonio($t, [$uf]))),
         ]],
         'vigia-ate-a-escritura' => ['ufs' => array_values(array_filter($todos, fn ($uf) => $imovel->vigiaAcesa($uf))), 'grupos' => [
             'O vendedor, toda semana' => fn ($t, $uf) => $plano($imovel->pessoa('vigia', $t, $uf)),
+            'Outros donos e o cônjuge que a matrícula mostrar, até 3, no começo e na véspera' => fn ($t, $uf) => $plano($imovel->pessoa('vigia', $t, $uf)),
         ]],
     ];
 }

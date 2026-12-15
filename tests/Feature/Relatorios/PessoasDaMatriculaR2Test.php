@@ -108,20 +108,39 @@ it('matrícula com co-dono e cônjuge em comunhão abre um lote de vendedor para
     Bus::assertNotDispatched(ConsultarProcessosOnusJob::class);
 });
 
-it('modo anunciar não chama o plano', function (string $modo) {
+it('Anunciar: depois da leitura abre o co-dono e o cônjuge com o pacote do anunciar e lê o processo da penhora', function () {
+    r2Catalogo(['tjms_esaj_primeiro_grau', 'tjms_esaj_segundo_grau', 'tjms_eproc_primeiro_grau', 'tjms_eproc_segundo_grau', 'protestos', 'registradores_matricula']);
     r2Leitor('concluida', pmLeitura(['onus_vigentes' => pmPenhora()]));
     $abertos = [];
     pmR2Lotes($abertos);
-    $pedido = pmPedido($this->dono, modo: $modo);
+    $pedido = pmPedido($this->dono, modo: 'anunciar');
+    $pacote = app(App\Services\Relatorios\ComposicaoImovel::class)->pessoa('anunciar', 'PF', 'MS');
 
     app(ExecutarRelatorioImovel::class)->executar($pedido);
     $comp = (array) $pedido->fresh()->composicao;
+    $pessoas = collect($comp['pessoas']);
 
-    expect(collect($comp['pessoas'] ?? [])->pluck('papel')->unique()->values()->all())->not->toContain('co_dono')->not->toContain('conjuge')
-        ->and(collect($abertos)->pluck('documento')->all())->not->toContain(R2_CPF2)->not->toContain(PM_CPF3)
-        ->and($comp)->not->toHaveKey('pessoas_fora')->not->toHaveKey('processos_onus');
-    Bus::assertNotDispatched(ConsultarProcessosOnusJob::class);
-})->with(['anunciar']);
+    expect($pacote)->not->toBe([])
+        ->and($pessoas->pluck('papel')->all())->toBe(['vendedor', 'co_dono', 'conjuge'])
+        ->and($pessoas->firstWhere('papel', 'conjuge')['fontes'])->toBe($pacote)
+        ->and($comp['processos_onus_status'])->toBe('pendente');
+    Bus::assertDispatched(ConsultarProcessosOnusJob::class, fn ($j) => $j->pedidoId === $pedido->id);
+});
+
+it('Anunciar: o PDF e o semáforo falam dos processos do outro dono, sem prometer certidão', function () {
+    $opcoes = ['modo' => 'anunciar', 'imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'],
+        'vendedores' => [['documento' => R2_CPF, 'nome' => 'MARIA DA SILVA']]];
+    $pedido = pmMontagem($this->dono, pmLeitura(), ['pessoas' => [pmVendedor(), pmCoDono()], 'opcoes' => $opcoes]);
+
+    $dados = app(App\Services\Relatorios\MontarRelatorioImovel::class)->dados($pedido);
+    $textos = collect($dados['semaforo']['gatilhos'])->pluck('texto');
+    $html = view('reports.relatorio.imovel', $dados + ['coberturaEntrega' => []])->render();
+
+    expect($textos)->toContain('PEDRO LIMA consta como dono na matrícula e não foi informado como vendedor. Consultamos os processos dele mesmo assim.')
+        ->and($html)->toContain('Consultamos as mesmas fontes do dono, no estado do imóvel.')
+        ->toContain('Consultamos os processos dele (seção Outros donos e cônjuge).')
+        ->not->toContain('—');
+});
 
 it('Vigia: depois da leitura abre o co-dono e o cônjuge com o pacote do vigia e lê o processo da penhora', function () {
     r2Catalogo(['tjms_esaj_primeiro_grau', 'tjms_esaj_segundo_grau', 'tjms_eproc_primeiro_grau', 'tjms_eproc_segundo_grau', 'protestos', 'registradores_matricula']);
