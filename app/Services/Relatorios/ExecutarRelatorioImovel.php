@@ -186,12 +186,12 @@ class ExecutarRelatorioImovel
         $uf = (string) $imovel['uf'];
         $modo = (string) ($opcoes['modo'] ?? 'compra');
 
-        // Só o Posso comprar? consulta quem a matrícula mostra (co-dono, cônjuge) e lê o processo da
+        // Posso comprar? e Kit consultam quem a matrícula mostra (co-dono, cônjuge) e leem o processo da
         // penhora. Leitura do acervo de antes do cônjuge é relida, sem cobrar de novo.
         $plano = null;
-        if ($modo === 'compra' && $leitura?->concluida()) {
+        if (in_array($modo, ['compra', 'escritura'], true) && $leitura?->concluida()) {
             $leitura = app(LeituraMatriculaService::class)->atualizarEsquema($leitura, isset($comp['referencia_parceiro']));
-            $plano = app(PessoasDaMatricula::class)->planejar((array) $leitura->leitura, $vendedores);
+            $plano = app(PessoasDaMatricula::class)->planejar((array) $leitura->leitura, $vendedores, $modo === 'escritura' ? 'escritura' : 'compra');
         }
         $dadosLeitura = $leitura?->concluida() ? (array) $leitura->leitura : [];
 
@@ -204,6 +204,8 @@ class ExecutarRelatorioImovel
 
         if ($modo !== 'escritura') {
             $this->abrirPessoas($pedido, $modo, $donos, $plano);
+        } elseif ($plano !== null) {
+            $this->abrirAchadosDoKit($pedido, $plano, $uf);
         }
 
         $comp = (array) $pedido->fresh()->composicao;
@@ -216,6 +218,42 @@ class ExecutarRelatorioImovel
         }
 
         $this->avancar($pedido, RelatorioPedido::ETAPA_PROCESSOS);
+    }
+
+    /**
+     * Abre um lote por pessoa que a matrícula mostrou, com o pacote do modo (o do vendedor), na UF do imóvel.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private function pessoasDoPlano(RelatorioPedido $pedido, string $modoPacote, array $planoPessoas, string $uf): array
+    {
+        $pessoas = [];
+        foreach ($planoPessoas as $p) {
+            $mapa = $this->composicao->pessoa($modoPacote, $p['tipo_pessoa'], $uf);
+            $lotes = [];
+            foreach ($mapa as $ufLote => $fontes) {
+                $lotes[] = $this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $p, (string) $ufLote), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id;
+                $pedido->refresh();
+            }
+            $pessoas[] = ['papel' => $p['papel'], 'origem' => 'matricula', 'vinculo' => $p['vinculo'], 'ato' => $p['ato'], 'documento' => $p['documento'],
+                'nome' => $p['nome'], 'tipo_pessoa' => $p['tipo_pessoa'], 'fontes' => $mapa, 'lotes' => $lotes];
+        }
+
+        return $pessoas;
+    }
+
+    /**
+     * Kit: os vendedores já abriram no primeiro passo (junto do inteiro teor); depois da leitura entram os
+     * achados, com o pacote do vendedor do Kit, e os processos dos ônus. A pessoa achada não é cobrada.
+     */
+    private function abrirAchadosDoKit(RelatorioPedido $pedido, array $plano, string $uf): void
+    {
+        $achados = $this->pessoasDoPlano($pedido, 'escritura', (array) $plano['pessoas'], $uf);
+        $comp = (array) $pedido->fresh()->composicao;
+        $comp['pessoas'] = array_merge((array) ($comp['pessoas'] ?? []), $achados);
+        $comp['pessoas_fora'] = $plano['fora'];
+        [$comp['processos_onus'], $comp['processos_onus_status']] = PessoasDaMatricula::processosParaGravar($plano);
+        $pedido->update(['composicao' => $comp]);
     }
 
     /**
@@ -244,16 +282,7 @@ class ExecutarRelatorioImovel
             }
             $pessoas[] = ['papel' => 'vendedor', 'origem' => 'informado', 'indice' => $i, 'documento' => $v['documento'], 'nome' => $v['nome'], 'tipo_pessoa' => $v['tipo_pessoa'], 'fontes' => $mapa, 'lotes' => $lotes];
         }
-        foreach ((array) ($plano['pessoas'] ?? []) as $p) {
-            $mapa = $this->composicao->pessoa('compra', $p['tipo_pessoa'], $uf);
-            $lotes = [];
-            foreach ($mapa as $ufLote => $fontes) {
-                $lotes[] = $this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $p, (string) $ufLote), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id;
-                $pedido->refresh();
-            }
-            $pessoas[] = ['papel' => $p['papel'], 'origem' => 'matricula', 'vinculo' => $p['vinculo'], 'ato' => $p['ato'], 'documento' => $p['documento'],
-                'nome' => $p['nome'], 'tipo_pessoa' => $p['tipo_pessoa'], 'fontes' => $mapa, 'lotes' => $lotes];
-        }
+        $pessoas = array_merge($pessoas, $this->pessoasDoPlano($pedido, 'compra', (array) ($plano['pessoas'] ?? []), $uf));
         foreach ($donos['consultar'] as $d) {
             $fontes = $this->composicao->donoAnterior($d['tipo_pessoa'], $uf);
             $lotes = $fontes === [] ? [] : [$this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $d, $uf), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id];
