@@ -78,3 +78,15 @@ it('a grade tem as 27 UFs sem casas repetidas', function () {
     expect(CoberturaFicha::GRADE)->toHaveCount(27)
         ->and(array_unique(array_map(fn ($p) => $p[0].'-'.$p[1], CoberturaFicha::GRADE)))->toHaveCount(27);
 });
+
+it('já tenho a matrícula: lemos o PDF de qualquer estado, sem cartório', function () {
+    $c = CoberturaFicha::de('leitura-matricula');
+
+    expect($c['modo'])->toBe('mapa')->and($c['atende'])->toHaveCount(27)->and($c['nota'])->toContain('qualquer estado');
+});
+
+it('toda consulta à venda tem cobertura: a página pública não quebra', function () {
+    foreach (App\Support\Ficha\DocumentosFicha::todos() as $doc) {
+        expect(fn () => CoberturaFicha::de($doc['slug']))->not->toThrow(InvalidArgumentException::class);
+    }
+});

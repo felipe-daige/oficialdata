@@ -2,10 +2,14 @@
 
 namespace App\Services\Api;
 
+use App\Models\Account;
 use App\Models\MatriculaLeitura;
 use App\Models\User;
 use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Cartorio\LeituraMatriculaService;
+use App\Support\Onr\AnexosOnr;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 /**
  * Leitura por IA inclusa na matrícula e no inteiro teor que o parceiro pediu com `leitura: true` (Ficha do Imóvel,
@@ -24,9 +28,59 @@ class LeituraDocumentoApi
     public function de(User $dono, string $arquivo): array
     {
         $conta = (int) $dono->ownedAccount?->id;
-        $leitura = LeituraMatriculaService::leituraDoArquivo($conta, $arquivo)
-            ?? $this->leituras->pedir($dono, null, 'documento', $arquivo);
 
+        return $this->estado(LeituraMatriculaService::leituraDoArquivo($conta, $arquivo)
+            ?? $this->leituras->pedir($dono, null, 'documento', $arquivo));
+    }
+
+    /**
+     * "Já tenho a matrícula": a leitura do PDF que o parceiro enviou em `/v1/anexos`. O arquivo é copiado para a pasta de
+     * documentos da conta, onde o leitor lê; o mesmo PDF devolve a mesma leitura (o hash é a trava).
+     *
+     * @throws RuntimeException mensagem pronta para o parceiro
+     */
+    public function pedir(Account $conta, string $anexo): MatriculaLeitura
+    {
+        $dono = $conta->owner ?? throw new RuntimeException('Conta sem dono.');
+        $pdf = AnexosOnr::pdfDaConta($dono, $anexo) ?? throw new RuntimeException('Não achamos este PDF. Envie de novo em /v1/anexos.');
+        $copia = 'comprovantes/'.$dono->id.'/leitura-'.$pdf['sha256'].'.pdf';
+        $disco = Storage::disk('local');
+        if (! $disco->exists($copia)) {
+            $disco->put($copia, (string) $disco->get($pdf['arquivo']));
+        }
+
+        return LeituraMatriculaService::leituraDoArquivo((int) $conta->id, $copia) ?? $this->leituras->pedir($dono, null, 'documento', $copia);
+    }
+
+    public function daConta(Account $conta, int $id): ?MatriculaLeitura
+    {
+        return MatriculaLeitura::where('account_id', $conta->id)->where('origem', 'documento')->find($id);
+    }
+
+    /**
+     * No formato de `DocumentosApi::situacao`: lendo = `processando`; sem leitura = `falhou` com tudo devolvido (não houve
+     * cartório, o parceiro devolve ao cliente dele).
+     *
+     * @return array<string, mixed>
+     */
+    public function situacao(MatriculaLeitura $leitura): array
+    {
+        $preco = round((float) config('cartorio.leitura_matricula.preco', 14.90), 2);
+        $estado = $this->estado($leitura);
+        $pronto = $estado['estado'] === 'concluida';
+
+        return ['protocolo' => (string) $leitura->id, 'status' => match ($estado['estado']) {
+            'concluida' => 'pronto', 'lendo' => 'processando', default => 'falhou'
+        },
+            'motivo' => $estado['estado'] === 'indisponivel' ? 'Não conseguimos ler este PDF com segurança. O valor volta inteiro.' : null,
+            'devolvido' => $estado['estado'] === 'indisponivel' ? $preco : 0.0, 'devolvido_cartorio' => null, 'preco' => $preco, 'em_conferencia' => false,
+            'prazo' => null, 'documento_url' => $pronto ? '/v1/documentos/leitura-matricula/'.$leitura->id.'/arquivo' : null,
+            'leitura' => $estado];
+    }
+
+    /** @return array<string, mixed> */
+    private function estado(MatriculaLeitura $leitura): array
+    {
         return match (true) {
             $leitura->concluida() => ['estado' => 'concluida'] + $this->projetar($leitura),
             // Ilegível ou falha: não se pede de novo a cada consulta. O motivo é técnico e não sai.

@@ -276,6 +276,10 @@ Route::prefix('v1')
             Route::post('/documentos/pesquisa-qualificada', 'pedirQualificada')->name('qualificada.pedir');
             // Cadeia dominial (F3): orçamento do cartório e aprovação.
             Route::post('/documentos/cadeia', 'pedirCadeia')->name('cadeia.pedir');
+            // "Já tenho a matrícula" (15/12/2026): o PDF que o cliente enviou em /v1/anexos, lido pela IA. Sem cartório.
+            Route::post('/documentos/leitura-matricula', 'pedirLeitura')->name('leitura.pedir');
+            Route::get('/documentos/leitura-matricula/{leitura}', 'acompanharLeitura')->where('leitura', '[0-9]+')->name('leitura.acompanhar');
+            Route::get('/documentos/leitura-matricula/{leitura}/arquivo', 'arquivoLeitura')->where('leitura', '[0-9]+')->name('leitura.arquivo');
             Route::post('/documentos/{protocolo}/aprovar', 'aprovar')->where('protocolo', '[0-9]+')->name('cadeia.aprovar');
             Route::get('/documentos/{protocolo}', 'acompanhar')->where('protocolo', '[0-9]+')->name('acompanhar');
             Route::get('/documentos/{protocolo}/arquivo', 'arquivo')->where('protocolo', '[0-9]+')->name('arquivo');

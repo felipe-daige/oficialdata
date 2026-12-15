@@ -28,10 +28,19 @@ class MotorApi implements MotorRelatorios
 {
     private const SEM_PRECO = 'Não conseguimos calcular o preço agora. Tente de novo em instantes.';
 
+    /** Piso do "Já tenho a matrícula" com o desconto do plano: a leitura custa centavos, mas não é de graça. */
+    public const PISO_LEITURA = 4.90;
+
     public function __construct(private SaldoService $saldo, private EntitlementService $entitlements) {}
 
     public function orcar(User $dono, array $pedido): array
     {
+        // "Já tenho a matrícula": preço fechado da Ficha, sem cartório; o plano dá o desconto com piso.
+        if ($this->documento($pedido) === 'leitura-matricula') {
+            $preco = round((float) config('cartorio.leitura_matricula.preco', 14.90), 2);
+
+            return $this->comDesconto($dono, ['nosso' => $preco, 'emolumento' => 0.0, 'total' => $preco, 'desconto_sobre' => $preco, 'piso' => self::PISO_LEITURA, 'liberado' => true]);
+        }
         [$rota, $corpo] = $this->corpo($pedido);
         try {
             $r = $this->http()->post("/v1/orcamento/{$rota}", $corpo);
@@ -278,6 +287,9 @@ class MotorApi implements MotorRelatorios
         if (($doc = $this->documento($pedido)) === 'cadeia') {
             return ['cadeia', ['imovel' => $pedido['imovel']] + array_filter(['solicitante' => $pedido['solicitante'] ?? null])];
         }
+        if ($doc === 'leitura-matricula') {
+            return ['documento/leitura-matricula', ['anexo' => data_get($pedido, 'leitura.anexo')]];
+        }
         if ($doc === 'qualificada') {
             return ['documento/pesquisa-qualificada', ['documento' => $pedido['pessoa']['documento'], 'nome' => $pedido['pessoa']['nome'], 'uf' => $pedido['uf'],
                 'municipio' => $pedido['qualificada']['municipio'], 'cartorios' => array_map('intval', (array) $pedido['qualificada']['cartorios'])]];
@@ -341,7 +353,11 @@ class MotorApi implements MotorRelatorios
 
     private function base(FichaPedido $pedido): string
     {
-        return $this->documento((array) $pedido->dados) !== null ? '/v1/documentos/' : '/v1/relatorios/';
+        return match ($this->documento((array) $pedido->dados)) {
+            null => '/v1/relatorios/',
+            'leitura-matricula' => '/v1/documentos/leitura-matricula/',
+            default => '/v1/documentos/',
+        };
     }
 
     private function motivo(Response $r): ?string

@@ -136,7 +136,9 @@ class AreaFicha
         $cidade = $porPessoa && $qual === null ? '' : trim(($qual['municipio'] ?? $cert['municipio'] ?? data_get($d, 'imovel.municipio') ?? data_get($d, 'monitor.municipio') ?? data_get($d, 'eprotocolo.municipio')).', '.$uf, ', ');
         $cartorio = trim((string) ($cert['cartorio'] ?? data_get($d, 'imovel.cartorio') ?? data_get($d, 'monitor.cartorio') ?? data_get($d, 'eprotocolo.cartorio')));
         $nomeCertidao = $cert !== null ? (\App\Support\Onr\CertidoesRiTipo::produto((string) ($cert['chave'] ?? ''))['nome'] ?? null) : null;
-        $matricula = $cert !== null ? ($cert['campos']['matricula'] ?? null) : (data_get($d, 'imovel.matricula') ?? data_get($d, 'monitor.matricula'));
+        $matricula = $cert !== null ? ($cert['campos']['matricula'] ?? null) : (data_get($d, 'imovel.matricula') ?? data_get($d, 'monitor.matricula') ?? data_get($d, 'motor.leitura.imovel.matricula'));
+        // "Já tenho a matrícula": o PDF do cliente, sem cartório; o número só depois da leitura.
+        $pdfDoCliente = isset($d['leitura']);
         // Certidão de IPTU: da prefeitura, pela inscrição.
         $iptu = isset($d['iptu']) ? (array) $d['iptu'] : null;
         if ($iptu !== null) {
@@ -168,15 +170,17 @@ class AreaFicha
                 $iptu !== null => 'Inscrição '.($iptu['inscricao'] ?? ''),
                 $porPessoa => ($bens ? 'Busca em ' : 'Pesquisa em ').$uf,
                 $matricula !== null => 'Matrícula '.$matricula,
+                $pdfDoCliente => 'Matrícula enviada',
                 isset($d['eprotocolo']) => (\App\Services\Consultas\Cartorio\EProtocolo::TIPOS_DOC[(string) data_get($d, 'eprotocolo.tipo_documento')] ?? 'Título').' para registro',
                 default => (string) $nomeCertidao,
             },
             'cidade' => $cidade,
             'prefeitura' => $iptu !== null,
-            'onde' => $iptu !== null ? 'Prefeitura de '.$cidade : ($modo === 'locacao' ? (isset($d['fiador']) || data_get($d, 'motor.resultado.fiador') !== null ? 'Inquilino e fiador' : 'Inquilino')
+            'pdfDoCliente' => $pdfDoCliente,
+            'onde' => $pdfDoCliente ? 'PDF enviado por você' : ($iptu !== null ? 'Prefeitura de '.$cidade : ($modo === 'locacao' ? (isset($d['fiador']) || data_get($d, 'motor.resultado.fiador') !== null ? 'Inquilino e fiador' : 'Inquilino')
                 : ($qual !== null ? ($n = count((array) ($qual['cartorios'] ?? []))).' '.($n === 1 ? 'cartório' : 'cartórios').' de registro de imóveis de '.$cidade
                 : ($porPessoa ? 'Busca por CPF ou CNPJ, '.max(1, count((array) ($d['ufs'] ?? [$uf]))).' '.(count((array) ($d['ufs'] ?? [$uf])) <= 1 ? 'estado' : 'estados')
-                : ($cartorio !== '' ? $cartorio.'º Registro de Imóveis de '.$cidade : $cidade)))),
+                : ($cartorio !== '' ? $cartorio.'º Registro de Imóveis de '.$cidade : $cidade))))),
             'data' => $this->dia($p->created_at),
             'pedidoEm' => $p->created_at?->timezone(self::FUSO)->format('d/m/Y'),
             // Histórico (10/12/2026): agrupado por mês, com o total do pedido na linha.
@@ -420,10 +424,16 @@ class AreaFicha
      */
     private function documentoEmProducao(array $c): array
     {
-        $agora = $c['prefeitura'] ? 'A prefeitura está emitindo a certidão' : 'O cartório está preparando o documento';
+        $agora = match (true) {
+            $c['pdfDoCliente'] => 'Lendo a matrícula. Costuma levar 1 ou 2 minutos',
+            $c['prefeitura'] => 'A prefeitura está emitindo a certidão',
+            default => 'O cartório está preparando o documento',
+        };
 
         return array_merge($c, ['tom' => 'info', 'selo' => '1 de 2', 'nota' => $agora, 'etapas' => [
-            ['n' => 1, 'nome' => $c['prefeitura'] ? 'Pedido à prefeitura' : 'Pedido ao cartório', 'estado' => 'agora', 'texto' => $agora],
+            ['n' => 1, 'nome' => match (true) {
+                $c['pdfDoCliente'] => 'Lendo o PDF', $c['prefeitura'] => 'Pedido à prefeitura', default => 'Pedido ao cartório'
+            }, 'estado' => 'agora', 'texto' => $agora],
             ['n' => 2, 'nome' => 'Documento pronto', 'estado' => 'depois', 'texto' => 'Depois'],
         ]]);
     }
@@ -481,7 +491,7 @@ class AreaFicha
             'tom' => 'verde', 'selo' => 'Pronto', 'carimbo' => 'Pronto', 'nota' => 'Pronto para baixar',
             'pronta' => 'pronto em '.(($p->avisado_pronto_em ?? $p->updated_at)?->timezone(self::FUSO)->format('d/m/Y')),
             'ate' => $expira?->timezone(self::FUSO)->format('d/m/Y'),
-            'paginas' => $c['prefeitura'] ? 'PDF da prefeitura' : 'PDF do cartório',
+            'paginas' => $c['pdfDoCliente'] ? 'O PDF que você enviou' : ($c['prefeitura'] ? 'PDF da prefeitura' : 'PDF do cartório'),
             'pdf' => MarcaFicha::url('/pedidos/'.$p->token.'/documento'),
             'feitos' => [], 'motivos' => [], 'mais' => 0,
             'leitura' => self::leitura($p),

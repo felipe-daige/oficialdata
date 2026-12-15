@@ -344,6 +344,68 @@ it('sem pedir a leitura, nada é lido e o campo vem nulo', function () {
     Queue::assertNothingPushed();
 });
 
+/* "Já tenho a matrícula" (15/12/2026): o PDF que o cliente da Ficha enviou, lido pela mesma IA, sem cartório. */
+
+function anexoLeitura(User $owner, string $bytes = '%PDF-1.4 matricula do cliente'): string
+{
+    $token = (string) Illuminate\Support\Str::uuid();
+    Storage::disk('local')->put("anexos-onr/{$owner->id}/{$token}.pdf", $bytes);
+    Storage::disk('local')->put("anexos-onr/{$owner->id}/{$token}.json", json_encode(['nome' => 'matricula.pdf', 'sha256' => hash('sha256', $bytes), 'tamanho' => strlen($bytes), 'ext' => 'pdf']));
+
+    return $token;
+}
+
+it('pede a leitura do PDF enviado: uma leitura a R$ 0, e o mesmo pedido devolve o mesmo protocolo', function () {
+    Queue::fake();
+    [, $owner, $t] = contaDocumentos();
+    $anexo = anexoLeitura($owner);
+
+    $a = $this->postJson('/v1/documentos/leitura-matricula', ['anexo' => $anexo, 'referencia' => 'ficha-1'], hDocumentos($t))->assertStatus(202)
+        ->assertJsonPath('data.0.status', 'processando')->assertJsonPath('data.0.documento_url', null)->json('data.0.protocolo');
+    $b = $this->postJson('/v1/documentos/leitura-matricula', ['anexo' => $anexo, 'referencia' => 'ficha-1'], hDocumentos($t))->assertStatus(202)->json('data.0.protocolo');
+
+    $linha = App\Models\MatriculaLeitura::sole();
+    expect($a)->toBe($b)->and($a)->toBe((string) $linha->id)->and($linha->origem)->toBe('documento')->and((float) $linha->valor_cobrado)->toBe(0.0)
+        ->and($linha->arquivo_path)->toStartWith("comprovantes/{$owner->id}/");
+    Queue::assertPushed(App\Jobs\LerMatriculaJob::class, 1);
+});
+
+it('acompanha: pronto com a leitura e o PDF; ilegível falha com tudo devolvido; leitura de outra conta é 404', function () {
+    Queue::fake();
+    [, $owner, $t] = contaDocumentos();
+    $id = $this->postJson('/v1/documentos/leitura-matricula', ['anexo' => anexoLeitura($owner), 'referencia' => 'ficha-2'], hDocumentos($t))->json('data.0.protocolo');
+    $linha = App\Models\MatriculaLeitura::sole();
+
+    $linha->update(['status' => 'concluida', 'alertas' => [], 'leitura' => ['imovel' => ['matricula' => '777'], 'proprietarios_atuais' => [['nome' => 'ANA', 'documento' => null, 'trecho' => 'x']],
+        'cadeia' => [], 'onus_vigentes' => [], 'onus_cancelados' => []]]);
+    $this->getJson("/v1/documentos/leitura-matricula/{$id}", hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.leitura.estado', 'concluida')->assertJsonPath('data.0.leitura.donos.0.nome', 'ANA')
+        ->assertJsonPath('data.0.documento_url', "/v1/documentos/leitura-matricula/{$id}/arquivo");
+    expect($this->get("/v1/documentos/leitura-matricula/{$id}/arquivo", hDocumentos($t))->assertOk()->streamedContent())->toBe('%PDF-1.4 matricula do cliente');
+
+    $linha->update(['status' => 'ilegivel', 'motivo' => 'detalhe técnico']);
+    $r = $this->getJson("/v1/documentos/leitura-matricula/{$id}", hDocumentos($t))->assertOk()->assertJsonPath('data.0.status', 'falhou');
+    expect($r->json('data.0.devolvido'))->toEqual($r->json('data.0.preco'))->and($r->json('data.0.preco'))->toBeGreaterThan(0)
+        ->and($r->getContent())->not->toContain('detalhe técnico');
+
+    [, , $outro] = contaDocumentos();
+    app('auth')->forgetGuards(); // o teste guarda o login da primeira conta entre as requisições
+    $this->getJson("/v1/documentos/leitura-matricula/{$id}", hDocumentos($outro))->assertNotFound();
+    $this->get("/v1/documentos/leitura-matricula/{$id}/arquivo", hDocumentos($outro))->assertNotFound();
+});
+
+it('anexo que não é da conta, não é PDF ou não existe é recusado sem ler nada', function () {
+    Queue::fake();
+    [, $owner, $t] = contaDocumentos();
+    $alheio = anexoLeitura(User::factory()->create());
+
+    $this->postJson('/v1/documentos/leitura-matricula', ['anexo' => $alheio, 'referencia' => 'ficha-3'], hDocumentos($t))->assertStatus(422);
+    $this->postJson('/v1/documentos/leitura-matricula', ['anexo' => (string) Illuminate\Support\Str::uuid(), 'referencia' => 'ficha-4'], hDocumentos($t))->assertStatus(422);
+    $this->postJson('/v1/documentos/leitura-matricula', ['anexo' => 'nao-e-uuid', 'referencia' => 'ficha-5'], hDocumentos($t))->assertStatus(422);
+    expect(App\Models\MatriculaLeitura::count())->toBe(0);
+    Queue::assertNothingPushed();
+});
+
 it('falhou sem cobrança do cartório devolve tudo', function () {
     [, $owner, $t] = contaDocumentos();
     $lote = loteDocumento($owner, 'registradores_matricula', ['mensagem' => 'Matrícula não encontrada no cartório.'], ['billable' => false, 'status' => 'fatal']);

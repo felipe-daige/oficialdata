@@ -145,7 +145,7 @@ class CompraFichaController extends Controller
             'privado' => true,
             'conta' => $conta,
             // Conta sem CPF ou CNPJ: pede quem é o solicitante do documento.
-            'pedeSolicitante' => $conta !== null && ! in_array($doc['campos'], ['pessoa', 'nacional', 'iptu'], true) && ! ($dono?->cnpj ?: $dono?->cpf),
+            'pedeSolicitante' => $conta !== null && ! in_array($doc['campos'], ['pessoa', 'nacional', 'iptu', 'leitura'], true) && ! ($dono?->cnpj ?: $dono?->cpf),
             // Certidão de IPTU: as cidades que a API atende, como no IPTU do Posso comprar?.
             'cidadesIptu' => $doc['campos'] === 'iptu' ? $this->motor->opcoes()['cidades_iptu'] : [],
             // Cadeia dominial: sem preço antes do pedido; o botão pede o orçamento ao cartório.
@@ -276,6 +276,22 @@ class CompraFichaController extends Controller
         }
 
         return response()->json(['titulo' => $titulo, 'nome' => $request->file('arquivo')->getClientOriginalName()]);
+    }
+
+    /** "Já tenho a matrícula": o PDF sobe pela API de anexos da OficialData e volta o código. Não cobra. */
+    public function arquivoLeitura(Request $request): JsonResponse
+    {
+        $this->exigirCompra();
+        $request->validate(['arquivo' => 'required|file|mimes:pdf|max:'.(\App\Support\Onr\AnexosOnr::LIMITE_ARQUIVO_MB * 1024)],
+            ['arquivo.required' => 'Escolha a matrícula em PDF.', 'arquivo.mimes' => 'A matrícula precisa ser um PDF.',
+                'arquivo.max' => 'O PDF pode ter até '.\App\Support\Onr\AnexosOnr::LIMITE_ARQUIVO_MB.' MB.']);
+        try {
+            $anexo = app(\App\Services\Ficha\Motor\MotorApi::class)->anexo($request->file('arquivo'));
+        } catch (RuntimeException $e) {
+            return response()->json(['erro' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['anexo' => $anexo, 'nome' => $request->file('arquivo')->getClientOriginalName()]);
     }
 
     /** A cotação da certidão por tipo: o preço, quando o robô terminou; senão `cotando`. Não cobra. */
@@ -539,6 +555,12 @@ class CompraFichaController extends Controller
                 'uf' => $doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? ['nullable'] : ['required', Rule::in(DocumentosFicha::ufsPessoa($doc['slug']))],
             ] + $comum, $mensagens + ['uf.required' => 'Escolha o estado.', 'uf.in' => 'Esta consulta não atende esse estado.',
                 'pessoa.nascimento.date_format' => 'Confira a data de nascimento.', 'pessoa.nascimento.before' => 'Confira a data de nascimento.'] + self::MENSAGENS_CAMPOS);
+        }
+        if ($doc !== null && $doc['campos'] === 'leitura') {
+            return $request->validate([
+                'leitura.anexo' => 'required|uuid',
+                'leitura.nome' => 'nullable|string|max:150',
+            ] + $comum, $mensagens + ['leitura.anexo.required' => 'Envie a matrícula em PDF.', 'leitura.anexo.uuid' => 'Envie a matrícula em PDF de novo.'] + self::MENSAGENS_CAMPOS);
         }
         if ($doc !== null && $doc['campos'] === 'iptu') {
             return $request->validate([
