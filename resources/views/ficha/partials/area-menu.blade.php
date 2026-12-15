@@ -63,13 +63,36 @@
     </div>
 </header>
 <nav class="a-nav-cel" aria-label="Minha conta, atalhos">
-    {{-- A barra de baixo tem cinco lugares: as certidões entram pelo botão no topo de Relatórios. --}}
+    {{-- Cinco lugares, como app de celular: "Nova ficha" redondo no meio; certidões, equipe e perfil ficam em "Mais". --}}
     @foreach ($itens as [$chave, $rota, $icone, $longo, $curto])
-        @continue(in_array($chave, ['documentos', 'perfil'], true))
+        @continue(! in_array($chave, ['relatorios', 'pedidos', 'plano'], true))
+        @if ($chave === 'plano')
+            <a class="a-nav-cel__nova" href="{{ $nova }}" @if ($aba === 'relatorios') data-relatorio @endif @if ($aba === 'nova') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
+        @endif
         <a href="{{ MarcaFicha::url($rota) }}" @if ($aba === $chave) aria-current="page" @endif>
             @include('ficha.partials.icone', ['nome' => $icone]){{ $curto }}
             @if ($chave === 'relatorios' && $esperando)<span class="a-conta"><span aria-hidden="true">{{ $m['esperando'] }}</span><span class="a-sr">, {{ $esperando }}</span></span>@endif
         </a>
     @endforeach
-    <a class="a-nav-cel__nova" href="{{ $nova }}" @if ($aba === 'relatorios') data-relatorio @endif @if ($aba === 'nova') aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
+    <details class="a-nav-cel__mais">
+        <summary @if (in_array($aba, ['documentos', 'equipe', 'perfil'], true)) class="a-nav-cel__mais-atual" @endif>@include('ficha.partials.icone', ['nome' => 'menu'])Mais</summary>
+        <div class="a-nav-cel__mais-lista">
+            @foreach ($itens as [$chave, $rota, $icone, $longo])
+                @continue(! in_array($chave, ['documentos', 'equipe', 'perfil'], true))
+                <a href="{{ MarcaFicha::url($rota) }}" @if ($aba === $chave) aria-current="page" @endif>@include('ficha.partials.icone', ['nome' => $icone]){{ $longo }}</a>
+            @endforeach
+        </div>
+    </details>
 </nav>
+<script>
+    // "Mais" fecha ao escolher um item, ao tocar fora e no Esc.
+    (function () {
+        var mais = document.querySelector('.a-nav-cel__mais');
+        if (!mais) return;
+        mais.addEventListener('click', function (e) { if (e.target.closest('a')) mais.open = false; });
+        document.addEventListener('click', function (e) { if (mais.open && !mais.contains(e.target)) mais.open = false; });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && mais.open) { mais.open = false; mais.querySelector('summary').focus(); }
+        });
+    })();
+</script>
