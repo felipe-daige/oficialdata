@@ -39,3 +39,11 @@ test('resultado registra custo real e consulta a mesma tarefa',async()=>{
   assert.deepEqual(rotas,[['createTask',undefined],['getTaskResult',123],['getTaskResult',123]]);
   assert.equal(eventos.at(-1).custo_usd,'0.006');
 });
+test('sem solução do classificador é código próprio; outro erro segue recusa',async()=>{
+  // 15/12/2026: ERROR_CAPTCHA_UNSOLVABLE na 1ª rodada encerrava a consulta, com 3 rodadas sobrando.
+  const rodar=async errorCode=>{const respostas=[{taskId:9,errorId:0},{errorId:12,errorCode}];
+    return classificar({type:'GridTask',rows:3,columns:3},{chave:'teste',registrar:()=>{},dormir:async()=>{},
+      fetchApi:async()=>({ok:true,json:async()=>respostas.shift()})});};
+  await assert.rejects(rodar('ERROR_CAPTCHA_UNSOLVABLE'),/CLASSIFICADOR_SEM_SOLUCAO/);
+  await assert.rejects(rodar('ERROR_ZERO_BALANCE'),/CLASSIFICADOR_RECUSOU/);
+});
