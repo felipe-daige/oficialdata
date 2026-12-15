@@ -3,6 +3,7 @@
 use App\Services\Captcha\TencentCaptcha;
 use App\Services\Consultas\Fontes\Advocacia\TjbaPjePrimeiroGrauFonte;
 use App\Services\Consultas\Fontes\Advocacia\TjbaPjeSegundoGrauFonte;
+use App\Services\Consultas\Providers\PjeConsultaPublicaProvider;
 use App\Services\Consultas\Providers\TjbaPjeProvider;
 use App\Services\Monitoramento\TribunalRouter;
 use Illuminate\Support\Facades\Http;
@@ -142,7 +143,7 @@ it('PJe não aceita processo divergente como confirmação do número consultado
 it('PJe mantém hipóteses nominais e avisa homônimos no normalizador', function () {
     Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeListaTeste());
     $f = new TjbaPjePrimeiroGrauFonte;
-    $r = app(TjbaPjeProvider::class)->consultar($f->slug(), ['nome_parte' => 'PESSOA EXEMPLO', 'somente_relacao' => true]);
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['nome_parte' => 'PESSOA EXEMPLO', 'somente_relacao' => true]);
     expect($r->status)->toBe('sucesso')->and($r->raw['data'][0]['processos'][0]['identidade_confirmada'])->toBeFalse()
         ->and($r->raw['data'][0]['relacao_truncada'])->toBeFalse()
         ->and($f->normalizar($r->raw)['tjba_pje_primeiro_grau']['mensagem'])->toContain('homônimos');
@@ -169,7 +170,7 @@ it('PJe em produção oferece acompanhamento mas bloqueia descoberta incompleta 
     expect($f->aceitaNumeroProcesso())->toBeTrue()->and($f->aceitaBuscaPorDocumento())->toBeFalse()
         ->and($f->aceitaBuscaPorOab())->toBeFalse()->and($f->aplicavelPara(['cpf' => '01234567890']))->toBeFalse()
         ->and($f->aplicavelPara(['processo' => '80000010020268050001']))->toBeTrue();
-    $r = app(TjbaPjeProvider::class)->consultar($f->slug(), ['documento' => '29979036000140']);
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140']);
     expect($r->status)->toBe('fatal')->and($r->price)->toBe(0.0);
     Http::assertNothingSent();
 });
@@ -252,7 +253,7 @@ it('dia único acima de 30 ou orçamento esgotado vira período pendente, nunca 
     config(['consultas.providers.tjba_pje.max_buscas_particao' => 1]);
     Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 30, 50, true));
     $f = new TjbaPjePrimeiroGrauFonte;
-    $r = app(TjbaPjeProvider::class)->consultar($f->slug(), ['documento' => '29979036000140', 'somente_relacao' => true]);
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true]);
     $d = $r->raw['data'][0];
     // 🔴 O buraco sai com TAMANHO, não como "pode faltar período": a origem declarou 50 (com corte,
     // logo piso) e entregou 30, então faltam ao menos 20. As duas fatias filhas nem foram buscadas,
@@ -304,7 +305,7 @@ it('PJe declara o tamanho do buraco pela fatia que a origem contou', function ()
     config(['consultas.providers.tjba_pje.max_buscas_particao' => 1]);
     Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 30, 42));
     $f = new TjbaPjePrimeiroGrauFonte;
-    $r = app(TjbaPjeProvider::class)->consultar($f->slug(), [
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', [
         'documento' => '29979036000140', 'somente_relacao' => true, 'autuacao_desde' => $hoje,
     ]);
     $d = $r->raw['data'][0];
@@ -337,7 +338,7 @@ it('vigilância pede só a autuação recente', function () {
     expect($f->params(['cnpj' => '29979036000140', 'autuacao_desde' => '2026-09-28'])['autuacao_desde'])->toBe('2026-09-28')
         ->and($f->params(['processo' => '80000010020268050001', 'autuacao_desde' => '2026-09-28']))->not->toHaveKey('autuacao_desde');
     Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 2, 2));
-    app(TjbaPjeProvider::class)->consultar($f->slug(), $f->params(['cnpj' => '29979036000140', 'autuacao_desde' => '2026-09-28', 'somente_relacao' => true]));
+    app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', $f->params(['cnpj' => '29979036000140', 'autuacao_desde' => '2026-09-28', 'somente_relacao' => true]));
     Http::assertSent(fn ($req) => $req->method() === 'POST' && $req['fPP:dataAutuacaoDecoration:dataAutuacaoInicioInputDate'] === '28/09/2026');
 });
 
@@ -469,3 +470,170 @@ it('teto de buscas do chamador só reduz o da config', function (int $config, in
     expect($d['buscas_realizadas'])->toBe(1)->and($r->price)->toBe(0.04)->and($d['relacao_truncada'])->toBeTrue()
         ->and(array_column($d['periodos_pendentes'], 'motivo'))->toBe(['nao_pesquisado', 'nao_pesquisado']);
 })->with(['pedido menor' => [40, 1], 'pedido maior não sobe' => [1, 40]]);
+
+it('publica os dois graus do TJBA no provider 2.x sem mudar as chaves comerciais', function () {
+    foreach ([new TjbaPjePrimeiroGrauFonte, new TjbaPjeSegundoGrauFonte] as $fonte) {
+        expect($fonte->provider())->toBe('pje_consulta_publica')
+            ->and($fonte->slug())->toBe('pje-consulta-publica/tjba/'.str_replace('_', '-', substr($fonte->chave(), 9)))
+            ->and($fonte->pronta())->toBeTrue()
+            ->and($fonte->aceitaBuscaPorDocumento())->toBeTrue()
+            ->and($fonte->aceitaBuscaPorOab())->toBeFalse()
+            ->and($fonte->aplicavelPara(['oab' => 'BA1234']))->toBeFalse()
+            ->and($fonte->custoCreditos())->toBe(0.04);
+    }
+});
+
+function respostaTjba2x(array $numeros, int $pagina = 1, int $ultima = 1, ?int $total = null, array $mensagens = []): array
+{
+    return [
+        'result' => array_map(fn ($numero) => ['numeroProcesso' => $numero, 'idProcesso' => 'ficha-'.$numero,
+            'classe' => 'Procedimento Comum', 'ultimaMovimentacao' => 'Conclusos (15/12/2026 09:15:00)'], $numeros),
+        'pageInfo' => ['current' => $pagina, 'last' => $ultima, 'count' => $total ?? count($numeros)],
+        'messages' => $mensagens,
+    ];
+}
+
+it('usa a chave dinâmica e reaproveita o ticket entre páginas pelo egresso do grau', function (int $grau) {
+    $this->app->forgetInstance(TencentCaptcha::class);
+    config([
+        'services.twocaptcha.intervalo_segundos' => 1,
+        'rpa.proxy_isp' => ['ativo' => true, 'host' => 'isp.test', 'porta' => 8080, 'usuario' => 'usuario', 'senha' => 'senha'],
+    ]);
+    $host = 'pje'.$grau.'g-consulta-api.tjba.jus.br';
+    $fonte = $grau === 1 ? new TjbaPjePrimeiroGrauFonte : new TjbaPjeSegundoGrauFonte;
+    Http::fake(function ($request, $options) use ($grau, $host) {
+        $uri = parse_url($request->url());
+        if ($uri['host'] === '2captcha.com') {
+            if ($uri['path'] === '/in.php') {
+                expect($request['app_id'])->toBe('123456789')
+                    ->and($request['pageurl'])->toBe('https://pje'.$grau.'g-consulta.tjba.jus.br')
+                    ->and($request['proxy'] ?? null)->toBe($grau === 2 ? 'usuario:senha@isp.test:8080' : null);
+
+                return Http::response(['status' => 1, 'request' => 'tarefa']);
+            }
+
+            return Http::response(['status' => 1, 'request' => [
+                'ret' => 0, 'appid' => '123456789', 'ticket' => 'ticket-2x', 'randstr' => '@teste',
+            ]]);
+        }
+
+        expect($uri['host'])->toBe($host)
+            ->and($request->header('Origin'))->toBe(['https://pje'.$grau.'g-consulta.tjba.jus.br']);
+        if ($grau === 2) {
+            expect($options['proxy'])->toBe('http://usuario:senha@isp.test:8080');
+        } else {
+            expect($options['proxy'] ?? null)->not->toBe('http://usuario:senha@isp.test:8080');
+        }
+
+        if ($uri['path'] === '/v1/captcha/configuracao') {
+            return Http::response(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']]);
+        }
+
+        parse_str($uri['query'], $query);
+        expect($uri['path'])->toBe('/v1/processos')
+            ->and($query['documento'])->toBe('63112970000107')
+            ->and($query['tencentTicket'])->toBe('ticket-2x')
+            ->and($query['tencentRandstr'])->toBe('@teste');
+        $pagina = (int) $query['page'] + 1;
+
+        return Http::response(respostaTjba2x(['800000'.$pagina.'-00.2026.8.05.0001'], $pagina, 2, 2));
+    });
+
+    $r = app(PjeConsultaPublicaProvider::class)->consultar($fonte->slug(), ['documento' => '63.112.970/0001-07']);
+    expect($r->status)->toBe('sucesso')->and($r->price)->toBe(0.04)
+        ->and($r->paginas)->toHaveCount(2)
+        ->and($r->paginas[0]['params'])->not->toHaveKeys(['tencentTicket', 'tencentRandstr'])
+        ->and($fonte->normalizar($r->raw)[$fonte->chave()]['registros'])->toHaveCount(2);
+    Http::assertSentCount(5);
+})->with([1, 2]);
+
+it('devolve lista parcial se a próxima página recusar o ticket e não compra outro', function () {
+    Http::fakeSequence()
+        ->push(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']])
+        ->push(respostaTjba2x(['8000001-00.2026.8.05.0001'], 1, 2, 2))
+        ->push(['messages' => ['A verificação de segurança (captcha) não foi validada']], 400);
+
+    $fonte = new TjbaPjePrimeiroGrauFonte;
+    $r = app(PjeConsultaPublicaProvider::class)->consultar($fonte->slug(), ['documento' => '63112970000107']);
+    $normalizado = $fonte->normalizar($r->raw)[$fonte->chave()];
+    expect($r->status)->toBe('sucesso')
+        ->and($r->price)->toBe(0.04)
+        ->and($normalizado['relacao_limitada'])->toBeTrue()
+        ->and($normalizado['nada_consta'])->toBeFalse()
+        ->and($normalizado['total_registros'])->toBe(2);
+    Http::assertSentCount(3);
+});
+
+it('não compra captcha de provedor desconhecido e não sai direto se o ISP estiver indisponível', function () {
+    $this->app->forgetInstance(TencentCaptcha::class);
+    config(['rpa.proxy_isp.ativo' => false]);
+    Http::fakeSequence()->push(['result' => ['provedor' => 'RECAPTCHA', 'chave' => 'nova']]);
+    $provider = app(PjeConsultaPublicaProvider::class);
+    $alvo = ['documento' => '63112970000107'];
+
+    expect($provider->consultar((new TjbaPjeSegundoGrauFonte)->slug(), $alvo)->status)->toBe('retry');
+    Http::assertNothingSent();
+    $r = $provider->consultar((new TjbaPjePrimeiroGrauFonte)->slug(), $alvo);
+    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.0);
+    Http::assertSentCount(1);
+});
+
+it('por número abre a ficha genérica do TJBA e mantém o contrato do monitoramento', function () {
+    $numero = '8000001-00.2026.8.05.0001';
+    Http::fakeSequence()
+        ->push(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']])
+        ->push(respostaTjba2x([$numero]))
+        ->push(['result' => ['jurisdicao' => 'Salvador', 'orgaoJulgador' => '1ª Vara', 'dataDistribuicao' => '2026-12-14']])
+        ->push(['result' => [['dataAtualizacao' => '15/12/2026 09:15:00', 'movimento' => 'Conclusos']]])
+        ->push(['result' => []])
+        ->push(['result' => []])
+        ->push(['result' => []]);
+
+    $fonte = new TjbaPjePrimeiroGrauFonte;
+    $r = app(PjeConsultaPublicaProvider::class)->consultar($fonte->slug(), $fonte->params(['processo' => $numero]));
+    expect($r->status)->toBe('sucesso')->and($r->price)->toBe(0.04);
+    $registro = $r->raw['data'][0]['processos'][0];
+    expect($registro)->toMatchArray(['grau' => 1, 'sistema_origem' => 'PJE1G', 'foro' => 'Salvador', 'vara' => '1ª Vara'])
+        ->and($fonte->movimentacoesDe($registro))->toBe([['data' => '2026-12-15', 'texto' => 'Conclusos']])
+        ->and($fonte->normalizar($r->raw)[$fonte->chave()]['status'])->toBe('Positiva');
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'numeroProcesso='.$numero)
+        && str_contains($request->url(), 'tencentTicket=ticket-teste'));
+    Http::assertSentCount(7);
+});
+
+it('consulta apenas as janelas de complemento que o orçamento cobre', function () {
+    Http::fakeSequence()
+        ->push(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']])
+        ->push(respostaTjba2x(['8000001-00.2026.8.05.0001']));
+    $periodos = [['de' => '2026-01-01', 'ate' => '2026-06-30'], ['de' => '2025-01-01', 'ate' => '2025-06-30']];
+    $r = app(PjeConsultaPublicaProvider::class)->consultar((new TjbaPjePrimeiroGrauFonte)->slug(),
+        ['documento' => '63112970000107', 'periodos' => $periodos, 'max_buscas' => 1, 'somente_relacao' => true]);
+
+    expect($r->status)->toBe('sucesso')->and($r->price)->toBe(0.04)
+        ->and($r->raw['data'][0]['periodos_pendentes'])->toBe([$periodos[1] + ['motivo' => 'nao_pesquisado']]);
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'dataAutuacaoInicio=2026-01-01')
+        && str_contains($request->url(), 'dataAutuacaoFim=2026-06-30'));
+    Http::assertSentCount(2);
+});
+
+it('a sonda de uma página cobra um captcha e entrega apenas a primeira relação', function () {
+    config(['consultas.providers.tjba_pje.max_fichas' => 3]);
+    Http::fakeSequence()
+        ->push(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']])
+        ->push(respostaTjba2x(['8000001-00.2026.8.05.0001'], 1, 2, 2));
+    $fonte = new TjbaPjePrimeiroGrauFonte;
+    $r = app(PjeConsultaPublicaProvider::class)->consultar($fonte->slug(),
+        ['documento' => '63112970000107', 'max_paginas' => 1, 'max_buscas' => 1, 'somente_relacao' => true]);
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->price)->toBe(0.04)
+        ->and($r->paginas)->toHaveCount(1)
+        ->and($fonte->normalizar($r->raw)[$fonte->chave()]['relacao_limitada'])->toBeTrue();
+    Http::assertSentCount(2);
+});
+
+it('a sonda de uma página exige autorização antes de fazer qualquer chamada', function () {
+    $this->artisan('tjba:processos --sistema=pje --grau=1 --cnpj=63112970000107 --uma-pagina')
+        ->assertFailed();
+    Http::assertNothingSent();
+});

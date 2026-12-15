@@ -2,10 +2,14 @@
 
 namespace App\Services\Consultas\Providers;
 
+use App\Services\Captcha\TencentCaptcha;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\PjeLegado\PonteNavegadorPje;
 use App\Support\Documento;
+use App\Support\Egresso\Egresso;
+use App\Support\Egresso\Saida;
+use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -58,6 +62,14 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
 
     private ?string $sessaoNavegador = null;
 
+    private ?Saida $saida = null;
+
+    private ?CookieJar $cookies = null;
+
+    private float $custoCaptcha = 0.0;
+
+    private ?float $prazo = null;
+
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $portal = $this->portalDe($slug);
@@ -66,8 +78,32 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
             return $this->falha('Tribunal sem portal `pje_consulta_publica` configurado.');
         }
 
+        if (isset($portal['config_consulta'])) {
+            $politica = (array) config($portal['config_consulta'], []);
+            $portal += [
+                'habilitado' => $politica['habilitado'] ?? false,
+                'busca_documento' => $politica['busca_partes_habilitada'] ?? false,
+                'custo_captcha' => $politica['custo_captcha'] ?? 0.04,
+                'max_fichas' => $politica['max_fichas'] ?? 3,
+                'max_buscas' => $politica['max_buscas_particao'] ?? 40,
+                'tempo_max_s' => $politica['tempo_max_s'] ?? 700,
+            ];
+        }
+
         $this->portalAtual = $portal;
         $this->sessaoNavegador = null;
+        $this->custoCaptcha = 0.0;
+        $this->cookies = ($portal['captcha'] ?? false) ? new CookieJar : null;
+        $this->saida = isset($portal['ponto_egresso']) ? Egresso::para($portal['ponto_egresso']) : null;
+        $this->prazo = isset($portal['tempo_max_s']) ? microtime(true) + $portal['tempo_max_s'] : null;
+
+        if (! ($portal['habilitado'] ?? true)) {
+            return $this->falha('A consulta pública deste portal do PJe está desabilitada.');
+        }
+
+        if ($this->saida?->recusa()) {
+            return $this->retry('A saída de rede configurada para este portal do PJe está indisponível.');
+        }
 
         if (! $this->aguardarRitmo(implode('.', array_slice(explode('/', $slug), 1, 2)))) {
             return new RespostaProvider('retry', 0, [], 'O tribunal limita o ritmo de consultas; tente de novo em instantes.', false, 0.0);
@@ -86,7 +122,6 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
     /** @param  array<string, mixed>  $portal */
     private function executar(array $portal, array $params): RespostaProvider
     {
-
         $tamanho = $this->tamanhoDaPagina($portal);
         $url = rtrim((string) $portal['url'], '/').'/v1/processos';
 
@@ -98,8 +133,14 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
          * tribunal e grau) e a consulta morria em `fatal` — tribunal "coberto" que falha sempre,
          * exatamente o que a base do eproc existe para impedir.
          */
-        if (($numero = $this->numeroCnj((string) ($params['processo'] ?? ''))) !== '') {
-            return $this->porNumero($url, $numero, $tamanho);
+        $processo = (string) ($params['processo'] ?? '');
+        $numero = $this->numeroCnj($processo);
+        $tribunal = $portal['codigo_tribunal'] ?? null;
+        if ($tribunal !== null && $processo !== '' && ($numero === '' || substr($numero, 16, 4) !== $tribunal)) {
+            return $this->falha('Informe um número CNJ deste tribunal.');
+        }
+        if ($numero !== '') {
+            return $this->porNumero($url, $numero, $tamanho, $params);
         }
 
         $documento = Documento::normalizar((string) ($params['documento'] ?? ''));
@@ -110,6 +151,18 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
 
         // 🔴 `page` é BASE ZERO na origem; o motor pagina a partir de 1. Sem o `-1` a primeira
         // página do cliente seria a segunda do tribunal e os 30 mais antigos sumiriam calados.
+        if (isset($portal['max_paginas'])) {
+            if (! ($portal['busca_documento'] ?? true)) {
+                return $this->falha('A busca por documento está desabilitada neste portal do PJe.');
+            }
+
+            if (! preg_match('/^\d{11}(?:\d{3})?$/D', $documento)) {
+                return $this->falha('Informe CPF ou CNPJ numérico.');
+            }
+
+            return $this->relacaoPaginada($url, $documento, $tamanho, $params);
+        }
+
         $pagina = max(1, (int) ($params['pagina'] ?? 1));
 
         $primeira = $this->buscar($url, ['page' => $pagina - 1, 'size' => $tamanho, 'documento' => $documento]);
@@ -176,6 +229,196 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
     }
 
     /**
+     * A configuração é lida a cada pesquisa. O ticket só é reutilizado entre páginas do
+     * mesmo filtro. Se a origem rejeitar uma página, a lista já recebida fica parcial.
+     *
+     * @return array<string, string>|RespostaProvider
+     */
+    private function resolverCaptcha(array $params): array|RespostaProvider
+    {
+        if (! ($this->portalAtual['captcha'] ?? false)) {
+            return [];
+        }
+
+        if ((int) ($params['max_buscas'] ?? 1) < 1) {
+            return $this->falha('O orçamento desta consulta não cobre a verificação de segurança do PJe.');
+        }
+
+        $base = rtrim((string) $this->portalAtual['url'], '/');
+        $frontend = (string) ($this->portalAtual['frontend'] ?? '');
+        $configuracao = $this->json($base.'/v1/captcha/configuracao');
+        $chave = $configuracao['chave'] ?? null;
+        $provedor = $configuracao['provedor'] ?? null;
+
+        if (! is_string($chave) || trim($chave) === '' || $frontend === '') {
+            return $this->retry('A consulta pública do PJe não informou uma configuração de captcha válida.');
+        }
+
+        if ($provedor !== 'TENCENT') {
+            return $this->retry('A consulta pública do PJe usa um provedor de captcha ainda sem suporte.');
+        }
+
+        $solucao = app(TencentCaptcha::class)->resolver($chave, $frontend, $this->saida?->campos());
+        if ($solucao === null) {
+            return $this->retry('O captcha da consulta pública do PJe não foi resolvido.');
+        }
+
+        $this->custoCaptcha += (float) ($this->portalAtual['custo_captcha'] ?? 0);
+
+        return ['tencentTicket' => $solucao['ticket'], 'tencentRandstr' => $solucao['randstr']];
+    }
+
+    private function relacaoPaginada(string $url, string $documento, int $tamanho, array $params): RespostaProvider
+    {
+        $complemento = array_key_exists('periodos', $params);
+        $hoje = now('America/Sao_Paulo')->toDateString();
+        $periodos = $complemento ? (array) $params['periodos'] : [
+            ['de' => $params['autuacao_desde'] ?? null, 'ate' => isset($params['autuacao_desde']) ? $hoje : null],
+        ];
+        if ($periodos === [] || count($periodos) > 50) {
+            return $this->falha('Períodos de autuação inválidos.');
+        }
+        foreach ($periodos as $periodo) {
+            if (! $complemento && ($periodo['de'] ?? null) === null) {
+                continue;
+            }
+            $de = $periodo['de'] ?? null;
+            $ate = $periodo['ate'] ?? null;
+            if (! is_string($de) || ! is_string($ate)
+                || ! preg_match('/^\d{4}-\d{2}-\d{2}$/D', $de) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/D', $ate) || $de > $ate) {
+                return $this->falha('Período de autuação inválido.');
+            }
+        }
+
+        $limitePaginas = max(1, min((int) $this->portalAtual['max_paginas'], (int) ($params['max_paginas'] ?? PHP_INT_MAX)));
+        $orcamento = min((int) ($this->portalAtual['max_buscas'] ?? 1), (int) ($params['max_buscas'] ?? PHP_INT_MAX));
+        if ($orcamento < 1) {
+            return $this->falha('O orçamento desta consulta não cobre a verificação de segurança do PJe.');
+        }
+
+        $inicio = max(1, (int) ($params['pagina'] ?? 1));
+        $relacao = $evidencias = $pendentes = [];
+        $respondidos = $total = 0;
+        $incompleta = false;
+        $erro = null;
+
+        foreach (array_values($periodos) as $i => $periodo) {
+            $de = $periodo['de'];
+            $ate = $periodo['ate'];
+            if ($i >= $orcamento || $erro !== null || ($i > 0 && $this->prazo !== null
+                && $this->prazo - microtime(true) <= (int) config('services.twocaptcha.espera_maxima_segundos', 180) + 60)) {
+                $pendentes[] = ['de' => $de, 'ate' => $ate, 'motivo' => 'nao_pesquisado'];
+
+                continue;
+            }
+
+            $query = ['size' => $tamanho, 'documento' => $documento];
+            if ($de !== null) {
+                $query += ['dataAutuacaoInicio' => $de, 'dataAutuacaoFim' => $ate];
+            }
+            $busca = $this->paginasDaBusca($url, $query, $inicio, $limitePaginas, $params);
+            if ($busca instanceof RespostaProvider) {
+                $erro = $busca;
+                $pendentes[] = ['de' => $de, 'ate' => $ate, 'motivo' => 'falhou'];
+
+                continue;
+            }
+
+            [$linhas, $paginas, $declarados, $faltam, $corteOrigem] = $busca;
+            $respondidos++;
+            $relacao = $this->somar($relacao, $linhas);
+            $evidencias = array_merge($evidencias, $paginas);
+            $total = max($total, $faltam ? $declarados : count($linhas));
+            $incompleta = $incompleta || $faltam;
+
+            if ($faltam && $complemento) {
+                $pendentes[] = ['de' => $de, 'ate' => $ate, 'declarados' => $declarados,
+                    'entregues' => count($linhas), 'limitada' => $corteOrigem, 'motivo' => 'contado'];
+            }
+        }
+
+        if ($relacao === [] && ($respondidos === 0 || $incompleta || $pendentes !== [])) {
+            return $erro ?? $this->retry(
+                'A consulta pública do PJe não confirmou uma relação completa.',
+                $respondidos > 0 ? 200 : 0,
+                $evidencias,
+            );
+        }
+
+        $processos = array_map(fn (array $p) => $this->processo($p), $relacao);
+        $truncadas = $this->completarFichas($url, $relacao, $processos, $documento, ($params['somente_relacao'] ?? false) ? 0 : null);
+
+        return new RespostaProvider(
+            $relacao === [] ? 'nao_encontrado' : 'sucesso',
+            200,
+            ['data' => [[
+                'processos' => $processos,
+                'pagina_atual' => 1,
+                'paginas' => 1,
+                'total_encontrado' => max($total, count($relacao)),
+                'fichas_truncadas' => $truncadas,
+                'relacao_paginada_incompleta' => $incompleta,
+                'relacao_truncada' => $pendentes !== [],
+                'periodos_pendentes' => $pendentes,
+            ]]],
+            null,
+            false,
+            $this->custoCaptcha,
+            $evidencias,
+            true,
+        );
+    }
+
+    private function paginasDaBusca(string $url, array $query, int $inicio, int $limite, array $params): array|RespostaProvider
+    {
+        $desafio = $this->resolverCaptcha($params);
+        if ($desafio instanceof RespostaProvider) {
+            return $desafio;
+        }
+
+        $relacao = $evidencias = [];
+        $total = 0;
+        $ultima = 0;
+        $corteOrigem = false;
+        $linhasRecebidas = 0;
+        for ($pagina = $inicio; $pagina < $inicio + $limite; $pagina++) {
+            $busca = $this->buscar($url, $query + ['page' => $pagina - 1], $desafio);
+            if ($busca instanceof RespostaProvider) {
+                if ($evidencias === []) {
+                    return $busca;
+                }
+
+                break;
+            }
+            [$linhas, $info, $paginas, $mensagens] = $busca;
+            if ($pagina > $inicio && ($info['last'] !== $ultima || $info['count'] !== $total)) {
+                break;
+            }
+
+            $novos = $this->somar($relacao, $linhas);
+            if ($pagina > $inicio && $novos === $relacao) {
+                break; // a origem repetiu a página
+            }
+            $relacao = $novos;
+            $linhasRecebidas += count($linhas);
+            $evidencias = array_merge($evidencias, $paginas);
+            $ultima = $info['last'];
+            $total = $info['count'];
+            foreach ($mensagens as $mensagem) {
+                $corteOrigem = $corteOrigem || (is_string($mensagem)
+                    && preg_match('/refine|somente os|apenas os|limitad|truncad/iu', $mensagem) === 1);
+            }
+            if ($pagina >= $ultima) {
+                break;
+            }
+        }
+
+        $incompleta = $corteOrigem || $total > $linhasRecebidas || ($ultima > 0 && $inicio + count($evidencias) - 1 < $ultima);
+
+        return [$relacao, $evidencias, $total, $incompleta, $corteOrigem];
+    }
+
+    /**
      * Abre a FICHA dos primeiros processos e enriquece a linha com o que a relação não traz.
      *
      * 🔴 **Sem isto a fonte não serve o monitoramento.** A relação carrega 6 campos e a ÚLTIMA
@@ -193,9 +436,9 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
      * @param  list<array<string, mixed>>  $processos  já mapeado, enriquecido POR REFERÊNCIA
      * @return int quantas ficaram sem abrir
      */
-    private function completarFichas(string $url, array $relacao, array &$processos, string $documentoAlvo = ''): int
+    private function completarFichas(string $url, array $relacao, array &$processos, string $documentoAlvo = '', ?int $limite = null): int
     {
-        $teto = max(0, (int) ($this->portalAtual['max_fichas'] ?? config('consultas.providers.pje_consulta_publica.max_fichas', 25)));
+        $teto = $limite ?? max(0, (int) ($this->portalAtual['max_fichas'] ?? config('consultas.providers.pje_consulta_publica.max_fichas', 25)));
         $abertas = 0;
 
         foreach ($relacao as $i => $bruto) {
@@ -216,6 +459,10 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
             }
 
             $abertas++;
+        }
+
+        if ($this->portalAtual['ficha_por_numero_obrigatoria'] ?? false) {
+            return count(array_filter($processos, fn (array $p) => $p['movimentacoes_nao_servidas'] ?? true));
         }
 
         return max(0, count($relacao) - $abertas);
@@ -256,6 +503,11 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
         // mesmo erro do `size` da relação, repetido dentro da ficha.
         $movimentos = $this->json($base.'/movimentacoes?page=0&size='.$this->tamanhoDaFicha());
         $trilha = is_array($movimentos) ? $this->movimentacoesDaFicha($movimentos) : [];
+
+        if ($this->portalAtual['ficha_por_numero_obrigatoria'] ?? false) {
+            $saida['movimentacoes_nao_servidas'] = ! is_array($dados) || $dados === []
+                || ! is_array($movimentos) || ! array_is_list($movimentos) || count($trilha) !== count($movimentos);
+        }
 
         // 🔴 Só SUBSTITUI quando há trilha lida. Ficha ilegível (contrato mudou, página de
         // manutenção, item sem data) devolveria lista vazia e apagaria a última movimentação que a
@@ -596,10 +848,14 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
     /**
      * UM processo, endereçado pelo número CNJ. É o caminho do monitoramento.
      */
-    private function porNumero(string $url, string $numero, int $tamanho): RespostaProvider
+    private function porNumero(string $url, string $numero, int $tamanho, array $params): RespostaProvider
     {
         $query = ['page' => 0, 'size' => $tamanho, 'numeroProcesso' => $numero];
-        $busca = $this->buscar($url, $query);
+        $desafio = $this->resolverCaptcha($params);
+        if ($desafio instanceof RespostaProvider) {
+            return $desafio;
+        }
+        $busca = $this->buscar($url, $query, $desafio);
 
         if ($busca instanceof RespostaProvider) {
             return $busca;
@@ -607,11 +863,20 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
 
         [$relacao, , $paginas] = $busca;
 
+        $obrigatoria = $this->portalAtual['ficha_por_numero_obrigatoria'] ?? false;
+        if ($obrigatoria && $relacao !== [] && (count($relacao) !== 1 || $busca[1]['count'] !== 1
+            || $this->numeroCnj($relacao[0]['numeroProcesso']) !== $numero)) {
+            return $this->retry('A consulta pública do PJe não confirmou o número consultado.', 200, $paginas);
+        }
+
         $processos = array_values(array_map(fn (array $p) => $this->processo($p), $relacao));
 
         // 🔴 A ficha importa MAIS aqui do que na busca por parte: este é o caminho do
         // monitoramento, e processo monitorado sem trilha de movimentação não monitora nada.
-        $this->completarFichas($url, $relacao, $processos);
+        $truncadas = $this->completarFichas($url, $relacao, $processos, limite: $obrigatoria ? 1 : null);
+        if ($obrigatoria && $truncadas > 0) {
+            return $this->retry('A consulta pública do PJe não serviu a ficha e as movimentações do processo.', 200, $paginas);
+        }
 
         return new RespostaProvider(
             $relacao === [] ? 'nao_encontrado' : 'sucesso',
@@ -624,7 +889,7 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
             ]]],
             null,
             false,
-            0.0,
+            $this->custoCaptcha,
             $paginas,
             true,
         );
@@ -731,29 +996,24 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
     }
 
     /**
-     * Uma busca na origem. Devolve `[relacao, pageInfo, paginas]` ou a `RespostaProvider` do erro.
+     * Uma busca na origem. Devolve `[relacao, pageInfo, paginas, mensagens]` ou a `RespostaProvider` do erro.
      *
      * @param  array<string, mixed>  $query
-     * @return array{0: list<array<string, mixed>>, 1: array<string, mixed>, 2: list<array<string, mixed>>}|RespostaProvider
+     * @return array{0: list<array<string, mixed>>, 1: array<string, mixed>, 2: list<array<string, mixed>>, 3: array}|RespostaProvider
      */
-    private function buscar(string $url, array $query): array|RespostaProvider
+    private function buscar(string $url, array $query, array $desafio = []): array|RespostaProvider
     {
         try {
-            $resposta = $this->obter($url, $query);
+            $resposta = $this->obter($url, $query + $desafio);
         } catch (\Throwable $e) {
-            // Transporte não é resposta: o breaker PRECISA enxergar isto como origem fora do ar.
-            return new RespostaProvider('retry', 0, [], 'A consulta pública do PJe não respondeu: '.$e->getMessage(), false, 0.0);
+            // A exceção do cliente HTTP pode conter o ticket na URL.
+            $detalhe = $desafio === [] ? ': '.$e->getMessage() : '.';
+
+            return $this->retry('A consulta pública do PJe não respondeu'.$detalhe);
         }
 
         if (! $resposta->successful()) {
-            return new RespostaProvider(
-                'retry',
-                $resposta->status(),
-                [],
-                'A consulta pública do PJe respondeu HTTP '.$resposta->status().'.',
-                false,
-                0.0,
-            );
+            return $this->retry('A consulta pública do PJe respondeu HTTP '.$resposta->status().'.', $resposta->status());
         }
 
         $corpo = $resposta->json();
@@ -763,22 +1023,40 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
         if (! is_array($corpo) || ! is_array($corpo['result'] ?? null) || ! array_is_list($corpo['result'])
             || count(array_filter($corpo['result'], fn ($item) => is_array($item)
                 && is_string($item['numeroProcesso'] ?? null) && trim($item['numeroProcesso']) !== '')) !== count($corpo['result'])) {
-            return new RespostaProvider(
-                'retry',
-                $resposta->status(),
-                [],
+            return $this->retry(
                 'A consulta pública do PJe respondeu num formato que não reconhecemos.',
-                false,
-                0.0,
+                $resposta->status(),
                 [$this->procedencia($url, $query, $resposta)],
             );
         }
 
+        $info = is_array($corpo['pageInfo'] ?? null) ? $corpo['pageInfo'] : [];
+        if (isset($this->portalAtual['max_paginas'])
+            && (($corpo['status'] ?? 'ok') !== 'ok' || ! $this->paginaConfirmada($info, $corpo['result'], $query['page'] + 1))) {
+            return $this->retry('A consulta pública do PJe não confirmou a paginação da pesquisa.', 200, [
+                $this->procedencia($url, $query, $resposta),
+            ]);
+        }
+
         return [
             $corpo['result'],
-            is_array($corpo['pageInfo'] ?? null) ? $corpo['pageInfo'] : [],
+            $info,
             [$this->procedencia($url, $query, $resposta)],
+            (array) ($corpo['messages'] ?? []),
         ];
+    }
+
+    private function paginaConfirmada(array $info, array $linhas, int $pagina): bool
+    {
+        $total = $info['count'] ?? null;
+        $ultima = $info['last'] ?? null;
+        if (! is_int($total) || ! is_int($ultima) || $total < count($linhas) || $ultima < 0) {
+            return false;
+        }
+
+        return $linhas === []
+            ? $total === 0 && $ultima <= 1
+            : ($info['current'] ?? null) === $pagina && $ultima >= $pagina;
     }
 
     /**
@@ -860,7 +1138,14 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
     {
         $partes = is_array($bruto['partes'] ?? null) ? $bruto['partes'] : [];
 
-        return array_filter([
+        $origem = [];
+        if (isset($this->portalAtual['grau'])) {
+            $grau = $this->portalAtual['grau'];
+            $origem = ['grau' => $grau, 'sistema_origem' => 'PJE'.$grau.'G',
+                'identidade_confirmada' => true, 'busca_nominal' => false, 'movimentacoes_nao_servidas' => true];
+        }
+
+        return $origem + array_filter([
             'processo' => (string) ($bruto['numeroProcesso'] ?? ''),
             'classe' => (string) ($bruto['classe'] ?? ''),
             'assunto' => (string) ($bruto['assunto'] ?? ''),
@@ -995,9 +1280,29 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
             return new Response(new PsrResponse($r['http'], ['Content-Type' => 'application/json'], $r['corpo']));
         }
 
-        return Http::timeout($timeout)
+        if ($this->prazo !== null) {
+            $restante = $this->prazo - microtime(true);
+            if ($restante <= 0) {
+                throw new \RuntimeException('Tempo da consulta ao PJe esgotado.');
+            }
+            $timeout = min($timeout, $restante);
+        }
+
+        $http = Http::timeout($timeout)
             ->acceptJson()
-            ->withHeaders(['User-Agent' => (string) config('consultas.providers.pje_consulta_publica.user_agent', 'Mozilla/5.0')])
+            ->withHeaders(['User-Agent' => (string) config('consultas.providers.pje_consulta_publica.user_agent', 'Mozilla/5.0')]);
+        if ($this->saida !== null) {
+            $http = $this->saida->aplicar($http);
+        }
+        if ($this->cookies !== null) {
+            $front = rtrim((string) ($this->portalAtual['frontend'] ?? ''), '/');
+            $http->withOptions(['cookies' => $this->cookies, 'allow_redirects' => false]);
+            if ($front !== '') {
+                $http->withHeaders(['Origin' => $front, 'Referer' => $front.'/']);
+            }
+        }
+
+        return $http
             // `null`, nunca `[]`: com array vazio o Guzzle SUBSTITUI a query da URL e a ficha perdia
             // `?page=0&size=500` (pegou no teste do TJDFT, 16/11/2026).
             ->get($url, $query === [] ? null : $query);
@@ -1022,6 +1327,11 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
         }
 
         return true;
+    }
+
+    private function retry(string $mensagem, int $http = 0, array $paginas = []): RespostaProvider
+    {
+        return new RespostaProvider('retry', $http, [], $mensagem, false, $this->custoCaptcha, $paginas);
     }
 
     private function falha(string $mensagem): RespostaProvider

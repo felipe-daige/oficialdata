@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, tjba, eproc, esaj, pje, contrato]
 ---
@@ -360,7 +360,52 @@ Inscrições com letra têm campo de complemento separado; o parser global ainda
 Neste alvo `60205`/`BA`, complemento vazio retornou os mesmos 575 processos e foi homologado
 no conector final. Não interpretar a letra N como inscrição suplementar sem prova própria.
 
-## PJe — consulta por número ativa em 2026-10-04
+## PJe Consulta Pública 2.x — 15/12/2026
+
+Desde o início de dezembro, a consulta pública PJe do TJBA usa a API 2.x. Na sonda gratuita
+de 15/12, o host RichFaces de 1º grau saiu do DNS e o de 2º grau respondeu 403 do egresso da VPS.
+
+| Grau | Frontend | API | Egresso |
+|---|---|---|---|
+| 1º | `pje1g-consulta.tjba.jus.br` | `pje1g-consulta-api.tjba.jus.br` | Direto |
+| 2º | `pje2g-consulta.tjba.jus.br` | `pje2g-consulta-api.tjba.jus.br` | ISP BR, `rpa.proxy_isp` |
+
+Os dois graus usam `PjeConsultaPublicaProvider` e preservam suas chaves
+`tjba_pje_primeiro_grau` e `tjba_pje_segundo_grau`. A entrada por documento usa
+`GET /v1/processos?page=0&documento=...`. A entrada por CNJ `8.05` usa
+`numeroProcesso` com máscara e abre a ficha da mesma resposta. A consulta por número
+exige ficha com dados e uma resposta legível de movimentações. A janela recente usa
+`dataAutuacaoInicio` e `dataAutuacaoFim` para a vigilância e a complementação das
+janelas guardadas em resultados anteriores. Cada janela de complemento usa um novo ticket
+dentro do orçamento da compra.
+
+O canário `http_tjba_pje_1g`/`http_tjba_pje_2g` lê apenas
+`/v1/captcha/configuracao`, pelo egresso do grau. Em 15/12, os dois retornaram
+`TENCENT` com a chave `189956587`. A chave é lida dinamicamente.
+O solver custa o valor configurado em `consultas.providers.tjba_pje.custo_captcha`
+(R$ 0,04 por solução na configuração padrão). A relação reutiliza o ticket em até 10 páginas.
+A recusa de uma página posterior preserva as anteriores e marca a relação parcial.
+
+A busca por nome/OAB e a partição automática do formulário RichFaces permanecem no código
+histórico de `TjbaPjeProvider`. As fontes 2.x expõem CNJ e CPF/CNPJ. Para OAB,
+a Certidão de Militância continua sendo a integração dedicada.
+
+### Smoke pendente
+
+Executar no ambiente com a versão integrada, após autorização do Felipe. Cada comando
+pede uma página de relação, sem abrir fichas, com orçamento de um captcha.
+
+~~~bash
+docker exec oficialdata-app-1 php artisan tjba:processos --sistema=pje --grau=1 --cnpj=63112970000107 --uma-pagina --permitir-paga
+docker exec oficialdata-app-1 php artisan tjba:processos --sistema=pje --grau=2 --cnpj=63112970000107 --uma-pagina --permitir-paga
+~~~
+
+A prova em HTTP simulado cobre custo, paginação, filtros de data e ficha. A origem real
+ainda precisa confirmar o aceite do captcha, o contrato do CNJ e da ficha, os filtros de
+data e a reutilização do ticket entre páginas. O smoke de uma página mede só o primeiro aceite.
+Ver o [contrato compartilhado 2.x](../../plataforma/rpa/pje-consulta-publica-v2.md).
+
+## PJe RichFaces — histórico desde 2026-10-04
 
 Nova porta pública localizada via índice web oficial: `https://pje1g-ccm.tjba.jus.br/pje/ConsultaPublica/listView.seam`.
 GET confirmado com formulário `fPP`, ação RichFaces e Google reCAPTCHA (sem Tencent).
@@ -450,11 +495,11 @@ Em 2026-10-04, menu eproc publicou pautas de audiências (inclui filtro OAB/UF) 
 
 ## Estado e evidência
 
-Integrações ativas: eproc 1º e SAJ histórico 1º/2º desde 2026-10-03; PJe 1º/2º por número
-desde 2026-10-04; Projudi público ativo de primeiro grau integrado na mesma data.
+Em 2026-10-04, o eproc 1º e SAJ histórico 1º/2º estavam ativos desde o dia anterior. PJe RichFaces
+por número nos dois graus e Projudi público de 1º grau foram integrados na mesma data.
 Gates `EPROC_TJBA_1G_HABILITADO=true` e `TJBA_SAJ_HABILITADO=true`; app, três workers e
 scheduler com config publicada. CPF positivo e CNPJ positivo no legado permanecem sem prova.
-Escopo entregue: eproc (piloto INSS), e-SAJ histórico, PJe por número e por partes (partição por data, desde 2026-10-05) e Projudi público ativo. Smokes reais e custo em
+Escopo homologado em outubro: eproc (piloto INSS), e-SAJ histórico, PJe RichFaces por número e por partes (partição por data, desde 2026-10-05) e Projudi público ativo. Smokes reais e custo em
 [smokes.md](smokes.md); portas em [catalogo.md](catalogo.md).
 
 | Eixo | eproc 1º grau | API oficial, apenas SAJPG/SAJSG |

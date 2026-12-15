@@ -10,9 +10,11 @@ use Illuminate\Console\Command;
 class TjbaProcessosCommand extends Command
 {
     protected $signature = 'tjba:processos {--sistema=eproc : eproc, saj, pje ou projudi} {--grau=1}
-        {--processo=} {--cpf=} {--cnpj=} {--nome=} {--oab=} {--somente-relacao} {--json}';
+        {--processo=} {--cpf=} {--cnpj=} {--nome=} {--oab=} {--somente-relacao} {--json}
+        {--uma-pagina : Sonda PJe por documento com uma página e até um captcha}
+        {--permitir-paga : Autoriza o custo do captcha da sonda de uma página}';
 
-    protected $description = 'Consulta TJBA: eproc/SAJ; PJe por número; Projudi ativo por número, CPF/CNPJ, OAB ou nome. Sistemas atuais usam captcha pago na pesquisa.';
+    protected $description = 'Consulta TJBA: eproc/SAJ; PJe por número ou CPF/CNPJ; Projudi ativo por número, CPF/CNPJ, OAB ou nome. Sistemas atuais usam captcha pago na pesquisa.';
 
     public function handle(FonteRegistry $registry, ProviderResolver $resolver): int
     {
@@ -31,6 +33,13 @@ class TjbaProcessosCommand extends Command
 
             return self::FAILURE;
         }
+        $umaPagina = (bool) $this->option('uma-pagina');
+        if ($umaPagina && ($sistema !== 'pje' || ! (isset($entrada['cnpj']) || isset($entrada['cpf'])) || ! $this->option('permitir-paga'))) {
+            $this->error('A sonda de uma página exige PJe, CPF/CNPJ e autorização com --permitir-paga.');
+
+            return self::FAILURE;
+        }
+
         $chave = 'tjba_'.$sistema.'_'.($grau === '1' ? 'primeiro' : 'segundo').'_grau';
         $fonte = $registry->get($chave);
         if ($fonte === null || ! $fonte->pronta()) {
@@ -38,7 +47,10 @@ class TjbaProcessosCommand extends Command
 
             return self::FAILURE;
         }
-        $params = $fonte->params($entrada) + ['somente_relacao' => (bool) $this->option('somente-relacao')];
+        $params = $fonte->params($entrada) + ['somente_relacao' => $umaPagina || (bool) $this->option('somente-relacao')];
+        if ($umaPagina) {
+            $params += ['max_paginas' => 1, 'max_buscas' => 1];
+        }
         $r = $resolver->resolver($fonte->provider())->consultar($fonte->slugPara($entrada), $params);
         $saida = ['fonte' => $chave, 'status' => $r->status, 'mensagem' => $r->mensagem,
             'processos' => count($r->raw['data'][0]['processos'] ?? []), 'custo_estimado_reais' => $r->price];
