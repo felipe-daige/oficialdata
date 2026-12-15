@@ -115,7 +115,13 @@ class FonteSaudeService
         // então está viva), ou nós recusamos antes de chamar (e então não se mediu nada). Nenhum
         // dos dois é evidência de queda. `origemRespondeu` continua valendo para o que o status
         // sozinho não expressa — ver `RpaCndtProvider::DOCUMENTO_RECUSADO`.
-        if ($resp->origemRespondeu === true || $resp->status === 'erro_participante') {
+        //
+        // 🔴 A flag só neutraliza o que NÃO é entrega. PDPJ, PJe, Projudi, TJPA e SPU afirmam
+        // `origemRespondeu` também no sucesso; tratado como neutro, o sucesso nunca reabria a
+        // fonte, e 31 fontes de processos ficaram `degradado` de novembro a 15/12/2026
+        // respondendo normal. Entrega (sucesso, nada consta, indeterminado) segue para baixo.
+        $entregou = in_array($resp->status, self::STATUS_ORIGEM_VIVA, true);
+        if (($resp->origemRespondeu === true && ! $entregou) || $resp->status === 'erro_participante') {
             return;
         }
 
