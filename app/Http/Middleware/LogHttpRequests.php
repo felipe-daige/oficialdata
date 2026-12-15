@@ -10,6 +10,15 @@ use Symfony\Component\HttpFoundation\Response;
 class LogHttpRequests
 {
     /**
+     * Atributo do request com que um controller rebaixa o nível da linha de log, quando o status alto é uma recusa
+     * combinada e não um defeito (o freio de robôs da consulta pública devolve 503 de propósito: 14 mil linhas ERROR
+     * por dia escondiam os erros de verdade, 15/12/2026). Só rebaixa: um nível acima do do status é ignorado.
+     */
+    public const NIVEL = 'log_http_nivel';
+
+    private const NIVEIS = ['info' => 0, 'notice' => 1, 'warning' => 2, 'error' => 3];
+
+    /**
      * Campos sensíveis que devem ser sanitizados nos logs.
      */
     private array $sensitiveFields = [
@@ -70,6 +79,10 @@ class LogHttpRequests
 
         // Determina o nível de log baseado no status code
         $logLevel = $this->getLogLevel($response->getStatusCode());
+        $pedido = $request->attributes->get(self::NIVEL);
+        if (is_string($pedido) && isset(self::NIVEIS[$pedido]) && self::NIVEIS[$pedido] < self::NIVEIS[$logLevel]) {
+            $logLevel = $pedido;
+        }
 
         // Loga TODA requisição HTTP/HTTPS diretamente no arquivo
         $this->writeToLogFile($request, $response, $requestData, $duration, $logLevel);

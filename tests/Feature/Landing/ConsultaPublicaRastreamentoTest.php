@@ -163,3 +163,44 @@ it('da orcamento proprio ao robo que nao e buscador verificado', function () {
 
     expect($primeira->getStatusCode())->toBe(200)->and($segunda->getStatusCode())->toBe(503);
 });
+
+/** O que o log recebeu desde `$antes` (o arquivo é grande: lê só o trecho novo). */
+function logRastreioDesde(int $antes): string
+{
+    clearstatcache();
+    $f = fopen(storage_path('logs/laravel.log'), 'rb');
+    fseek($f, $antes);
+    $novo = (string) stream_get_contents($f);
+    fclose($f);
+
+    return $novo;
+}
+
+function tamanhoLogRastreio(): int
+{
+    clearstatcache();
+
+    return file_exists(storage_path('logs/laravel.log')) ? filesize(storage_path('logs/laravel.log')) : 0;
+}
+
+it('o freio de robô não entra no log como erro: é recusa combinada, não defeito', function () {
+    config(['consultas.publico.origem_por_minuto_outros_robos' => 1]);
+    $antes = tamanhoLogRastreio();
+    $ua = ['User-Agent' => 'Mozilla/5.0 (compatible; Applebot/0.1)'];
+
+    $this->get('/consulta/11222333000181', $ua)->assertOk();
+    $this->get('/consulta/11444777000161', $ua)->assertStatus(503);
+
+    expect(logRastreioDesde($antes))->toMatch('~NOTICE: GET \\S+/consulta/11444777000161 \\| .*Status: 503~')
+        ->toMatch('~NOTICE: GET \\S+/consulta/11444777000161 - 503~')
+        ->not->toContain('ERROR: GET');
+});
+
+it('a origem fora do ar segue no log como erro', function () {
+    $this->mock(App\Services\Consultas\Providers\MinhaReceitaProvider::class)->shouldReceive('consultar')->andThrow(new RuntimeException('fora do ar'));
+    $antes = tamanhoLogRastreio();
+
+    $this->get('/consulta/19131243000197')->assertStatus(503);
+
+    expect(logRastreioDesde($antes))->toMatch('~ERROR: GET \\S+/consulta/19131243000197 \\| .*Status: 503~');
+});
