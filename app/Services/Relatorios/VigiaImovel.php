@@ -3,6 +3,7 @@
 namespace App\Services\Relatorios;
 
 use App\Jobs\EnviarAvisoWhatsappJob;
+use App\Jobs\Relatorios\ConsultarProcessosOnusJob;
 use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\ConsultaResultado;
 use App\Models\MatriculaLeitura;
@@ -30,6 +31,10 @@ use RuntimeException;
  *   dali vira alerta de novo.
  * - `rodadas[]`: `{n, data, situacao (base|ok|parcial), nao_conferidas}`; `alertas[]`: `{id, tipo,
  *   vendedor, texto, data}`, nunca com CPF/CNPJ.
+ * - Pessoas da matrícula (14/12/2026, decisão do Felipe): `base.achados` (por CPF/CNPJ: rotulo, processos,
+ *   protestos) e `pessoas_matricula` (quem reabrir), consultados só no começo e na véspera; `base.processos_onus`
+ *   (por número: situacao, ultima_movimentacao, ato, tipo_onus), relidos toda semana pelo job dos processos.
+ *   Vigia aberto antes disso não tem as chaves e segue igual.
  */
 class VigiaImovel
 {
@@ -53,18 +58,34 @@ class VigiaImovel
         $opcoes = (array) ($comp['opcoes'] ?? []);
 
         $vendedores = [];
+        $achados = [];
+        $pessoasMatricula = [];
         $nao = [];
         foreach ((array) ($comp['pessoas'] ?? []) as $p) {
-            if (($p['papel'] ?? null) !== 'vendedor') {
+            $daMatricula = ($p['origem'] ?? null) === 'matricula' && in_array($p['papel'] ?? null, ['co_dono', 'conjuge'], true);
+            if (($p['papel'] ?? null) !== 'vendedor' && ! $daMatricula) {
                 continue;
             }
             $r = $this->consultaDaPessoa((array) ($p['lotes'] ?? []), $this->fontesDe($p));
-            $vendedores[(int) ($p['indice'] ?? count($vendedores))] = ['nome' => (string) ($p['nome'] ?? ''), 'processos' => $r['processos'], 'protestos' => $r['protestos']];
             $nao = array_merge($nao, $r['nao_conferidas']);
+            if ($daMatricula) {
+                $achados[(string) $p['documento']] = ['rotulo' => self::rotuloAchado($p), 'processos' => $r['processos'], 'protestos' => $r['protestos']];
+                $pessoasMatricula[] = array_intersect_key($p, array_flip(['documento', 'nome', 'tipo_pessoa', 'papel', 'vinculo']));
+
+                continue;
+            }
+            $vendedores[(int) ($p['indice'] ?? count($vendedores))] = ['nome' => (string) ($p['nome'] ?? ''), 'processos' => $r['processos'], 'protestos' => $r['protestos']];
+        }
+        $processosOnus = [];
+        foreach ((array) ($comp['processos_onus'] ?? []) as $po) {
+            if (($po['consultado'] ?? false) === true) {
+                $processosOnus[(string) $po['numero']] = array_intersect_key($po, array_flip(['situacao', 'ultima_movimentacao', 'ato', 'tipo_onus', 'tribunal']));
+            }
         }
 
         $leitura = ! empty($comp['leitura_id']) ? MatriculaLeitura::find($comp['leitura_id']) : null;
-        $base = ['vendedores' => $vendedores, 'atos' => $leitura?->concluida() ? $this->chaves->atos((array) $leitura->leitura) : []];
+        $base = ['vendedores' => $vendedores, 'atos' => $leitura?->concluida() ? $this->chaves->atos((array) $leitura->leitura) : [],
+            'achados' => $achados, 'processos_onus' => $processosOnus];
 
         $inicio = CarbonImmutable::parse($pedido->created_at ?? now())->utc();
         $vespera = AgendaVigia::vespera(CarbonImmutable::parse((string) $opcoes['escritura_em']));
@@ -80,6 +101,7 @@ class VigiaImovel
             'rodadas' => [['n' => 0, 'data' => now()->toIso8601String(), 'situacao' => 'base', 'nao_conferidas' => array_values(array_unique($nao))]],
             'alertas' => [],
             'seq' => 0,
+            'pessoas_matricula' => $pessoasMatricula,
         ];
         $pedido->update([
             'composicao' => $comp,
@@ -111,6 +133,17 @@ class VigiaImovel
                     $this->esperar($pedido, 60);
 
                     return;
+                }
+                // O processo dos ônus relido nesta rodada: espera o job, até o teto; no teto, sai sem resposta.
+                if (data_get($v, 'aberta.processos_onus_status') === 'pendente') {
+                    $teto = max(1, (int) config('relatorios.imovel.processos_onus_timeout_min', 20));
+                    if (CarbonImmutable::parse((string) $v['aberta']['aberta_em'])->gt(now()->subMinutes($teto))) {
+                        $this->esperar($pedido, 60);
+
+                        return;
+                    }
+                    ConsultarProcessosOnusJob::fecharSemResposta($pedido->id, 'vigia.aberta.processos_onus');
+                    $pedido = $pedido->fresh();
                 }
                 $this->apurar($pedido);
                 if (! empty($v['aberta']['final'])) {
@@ -349,11 +382,39 @@ class VigiaImovel
             }
             $pessoas[$i] = ['lotes' => $ids, 'fontes' => $this->fontesDe(['fontes' => $mapa])];
         }
+        // Quem a matrícula mostrou entra só na véspera (no começo já entrou): semanal custaria mais que o vigia.
+        $achados = [];
+        foreach ($final ? (array) data_get($pedido->composicao, 'vigia.pessoas_matricula', []) : [] as $achado) {
+            $mapa = $this->composicao->pessoa('vigia', (string) $achado['tipo_pessoa'], $uf);
+            $ids = [];
+            foreach ($mapa as $ufLote => $fontes) {
+                $ids[] = $this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $achado, (string) $ufLote), $fontes, $etapa)->id;
+                $pedido->refresh();
+            }
+            $achados[(string) $achado['documento']] = ['lotes' => $ids, 'fontes' => $this->fontesDe(['fontes' => $mapa])];
+        }
+        // O processo de cada ônus, relido toda semana (os que responderam no começo).
+        $vazio = ['consultado' => false, 'motivo' => null, 'classe' => null, 'situacao' => null, 'valor' => null, 'partes' => [], 'ultima_movimentacao' => null];
+        $processos = [];
+        foreach ((array) data_get($pedido->composicao, 'vigia.vistos.processos_onus', []) as $numero => $po) {
+            $processos[] = ['numero' => (string) $numero, 'tribunal' => $po['tribunal'] ?? null] + $vazio + ['pendente' => true];
+        }
 
         $comp = (array) $pedido->fresh()->composicao;
-        $comp['vigia']['aberta'] = ['n' => $n, 'etapa' => $etapa, 'final' => $final, 'pessoas' => $pessoas, 'aberta_em' => now()->toIso8601String()];
+        $comp['vigia']['aberta'] = ['n' => $n, 'etapa' => $etapa, 'final' => $final, 'pessoas' => $pessoas, 'achados' => $achados,
+            'processos_onus' => $processos, 'processos_onus_status' => $processos === [] ? 'pronto' : 'pendente', 'aberta_em' => now()->toIso8601String()];
         $pedido->update(['composicao' => $comp]);
+        if ($processos !== []) {
+            // Com atraso: o job grava na composição; assim o resto deste passo já gravou o que tinha.
+            ConsultarProcessosOnusJob::dispatch($pedido->id, 'vigia.aberta.processos_onus')->delay(now()->addSeconds(30));
+        }
         $this->esperar($pedido, 60);
+    }
+
+    /** "JOAO PRADO, cônjuge de MARIA DA SILVA": o nome no alerta, nunca o CPF. */
+    private static function rotuloAchado(array $p): string
+    {
+        return trim((string) ($p['nome'] ?? '')).(filled($p['vinculo'] ?? null) ? ', '.$p['vinculo'] : '');
     }
 
     /** Compara a rodada fechada com tudo que já apareceu; o que é novo vira alerta (e WhatsApp). */
@@ -385,6 +446,45 @@ class VigiaImovel
             }
             $v['vistos']['vendedores'][$i] = $vistos;
             $nao = array_merge($nao, $r['nao_conferidas']);
+        }
+
+        // Véspera: quem a matrícula mostrou, contra o que já tinha aparecido dele.
+        foreach ((array) ($aberta['achados'] ?? []) as $doc => $p) {
+            $r = $this->consultaDaPessoa((array) $p['lotes'], (array) $p['fontes']);
+            $vistos = (array) ($v['vistos']['achados'][$doc] ?? ['rotulo' => '', 'processos' => [], 'protestos' => []]);
+            $rotulo = (string) ($vistos['rotulo'] ?? '');
+            foreach ($r['processos'] as $chave => $processo) {
+                if (! isset($vistos['processos'][$chave])) {
+                    $novos[] = ['tipo' => 'processo', 'vendedor' => $rotulo, 'dados' => $processo];
+                    $vistos['processos'][$chave] = $processo;
+                }
+            }
+            foreach ($r['protestos'] as $chave => $protesto) {
+                $antes = (int) ($vistos['protestos'][$chave]['quantidade'] ?? 0);
+                if ((int) $protesto['quantidade'] > $antes) {
+                    $novos[] = ['tipo' => 'protesto', 'vendedor' => $rotulo, 'dados' => $protesto + ['antes' => $antes]];
+                    $vistos['protestos'][$chave] = $protesto;
+                }
+            }
+            $v['vistos']['achados'][$doc] = $vistos;
+            $nao = array_merge($nao, $r['nao_conferidas']);
+        }
+
+        // Processo de cada ônus: arquivou ou andou desde a última leitura. Sem resposta: nada muda.
+        foreach ((array) ($aberta['processos_onus'] ?? []) as $po) {
+            $numero = (string) ($po['numero'] ?? '');
+            $antes = (array) ($v['vistos']['processos_onus'][$numero] ?? []);
+            if (($po['consultado'] ?? false) !== true || $antes === []) {
+                continue;
+            }
+            $dados = ['numero' => $numero, 'ato' => $antes['ato'] ?? null, 'tipo_onus' => $antes['tipo_onus'] ?? null,
+                'ultima_movimentacao' => $po['ultima_movimentacao'] ?? null];
+            if (($po['situacao'] ?? null) === 'arquivado' && ($antes['situacao'] ?? null) !== 'arquivado') {
+                $novos[] = ['tipo' => 'processo_onus_arquivado', 'dados' => $dados];
+            } elseif (! empty($po['ultima_movimentacao']) && $po['ultima_movimentacao'] != ($antes['ultima_movimentacao'] ?? null)) {
+                $novos[] = ['tipo' => 'processo_onus_andou', 'dados' => $dados];
+            }
+            $v['vistos']['processos_onus'][$numero] = array_replace($antes, array_intersect_key($po, array_flip(['situacao', 'ultima_movimentacao'])));
         }
 
         $criados = $this->registrarAlertas($v, $novos);

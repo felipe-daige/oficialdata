@@ -87,7 +87,8 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   até a OficialData conciliar e avisa de novo se o valor voltar (devolver pelo Asaas) ou se a matrícula
   chegar tarde (mandar ao comprador pelo e-mail). Portão em `todos` desde 07/12/2026. Nenhum pedido pago ainda.
 - [x] **Vigia até a escritura** (08/12/2026), R$ 49 + R$ 19 por vendedor a mais (até 4) + a matrícula do
-  início e a da véspera, só o cartório. Pedido pela API de relatórios (`modo=vigia`,
+  início e a da véspera, só o cartório. Desde 14/12/2026 acompanha também o outro dono e o cônjuge que a
+  matrícula mostra (no começo e na véspera, sem custo) e relê o processo da penhora toda semana. Pedido pela API de relatórios (`modo=vigia`,
   `docs/plataforma/api/relatorios.md`); o `MotorInterno` recusa. Formulário com o mapa (`vigia_ufs`), até 4
   vendedores (nome e CPF ou CNPJ), data da escritura (de hoje + 3 a hoje + 60 dias) e celular opcional para o
   WhatsApp. Sem 7 dias de folga entre o início e a véspera, o cartório não aceita a mesma matrícula de novo:
@@ -526,6 +527,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 14/12/2026: Vigia acompanha o outro dono e o cônjuge da matrícula no começo e na véspera (Felipe: semanal custaria mais que o produto) e relê o processo da penhora toda semana.
 - [x] 14/12/2026. Área no celular (pedido do Felipe): a barra de baixo fica Relatórios, Pedidos, Nova ficha, Plano e Mais. "Nova ficha" virou o botão redondo limão no meio, como app de iPhone; "Mais" abre Certidões avulsas, Equipe e Meu perfil, no desenho do "Mais" do admin, e fecha ao escolher, ao tocar fora e no Esc. Computador sem mudança.
 
 - [x] 14/12/2026: Kit da escritura junta as certidões do outro dono e dos cônjuges que a matrícula mostra (até 3, sem custo) e lê o processo da penhora; a API devolve `pessoas[]` e `processos_onus[]` também no kit.

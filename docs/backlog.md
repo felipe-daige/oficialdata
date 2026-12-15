@@ -2415,3 +2415,4 @@ tags: [backlog]
 - [x] 14/12/2026: Posso comprar? consulta o co-dono e o cônjuge que a matrícula mostra (até 3, sem custo a mais) e lê o processo da penhora; PDF, API e Ficha; detalhe em [R2](produtos/relatorios/r2-compra-imovel.md).
 - [x] 14/12/2026: fiador do Posso alugar? diz quando o cônjuge precisa assinar a fiança, consulta o cônjuge e os outros donos e lê o processo da penhora; detalhe em [R4](produtos/relatorios/r4-inquilino.md).
 - [x] 14/12/2026: Kit da escritura junta as certidões do outro dono e dos cônjuges que a matrícula mostra e lê o processo da penhora; detalhe em [Ficha](produtos/ficha-do-imovel.md).
+- [x] 14/12/2026: Vigia acompanha o outro dono e o cônjuge da matrícula no começo e na véspera e relê o processo da penhora toda semana; detalhe em [Ficha](produtos/ficha-do-imovel.md).

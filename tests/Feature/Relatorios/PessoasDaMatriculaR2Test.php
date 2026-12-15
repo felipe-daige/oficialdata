@@ -108,7 +108,7 @@ it('matrícula com co-dono e cônjuge em comunhão abre um lote de vendedor para
     Bus::assertNotDispatched(ConsultarProcessosOnusJob::class);
 });
 
-it('modo anunciar e vigia não chamam o plano', function (string $modo) {
+it('modo anunciar não chama o plano', function (string $modo) {
     r2Leitor('concluida', pmLeitura(['onus_vigentes' => pmPenhora()]));
     $abertos = [];
     pmR2Lotes($abertos);
@@ -121,7 +121,36 @@ it('modo anunciar e vigia não chamam o plano', function (string $modo) {
         ->and(collect($abertos)->pluck('documento')->all())->not->toContain(R2_CPF2)->not->toContain(PM_CPF3)
         ->and($comp)->not->toHaveKey('pessoas_fora')->not->toHaveKey('processos_onus');
     Bus::assertNotDispatched(ConsultarProcessosOnusJob::class);
-})->with(['anunciar', 'vigia']);
+})->with(['anunciar']);
+
+it('Vigia: depois da leitura abre o co-dono e o cônjuge com o pacote do vigia e lê o processo da penhora', function () {
+    r2Catalogo(['tjms_esaj_primeiro_grau', 'tjms_esaj_segundo_grau', 'tjms_eproc_primeiro_grau', 'tjms_eproc_segundo_grau', 'protestos', 'registradores_matricula']);
+    r2Leitor('concluida', pmLeitura(['onus_vigentes' => pmPenhora()]));
+    $abertos = [];
+    pmR2Lotes($abertos);
+    $pedido = pmPedido($this->dono, modo: 'vigia');
+    $pacote = app(App\Services\Relatorios\ComposicaoImovel::class)->pessoa('vigia', 'PF', 'MS');
+
+    app(ExecutarRelatorioImovel::class)->executar($pedido);
+    $comp = (array) $pedido->fresh()->composicao;
+    $pessoas = collect($comp['pessoas']);
+
+    expect($pacote)->not->toBe([])
+        ->and($pessoas->pluck('papel')->all())->toBe(['vendedor', 'co_dono', 'conjuge'])
+        ->and($pessoas->firstWhere('papel', 'conjuge')['fontes'])->toBe($pacote)
+        ->and($pessoas->firstWhere('papel', 'co_dono')['origem'])->toBe('matricula')
+        ->and(collect($abertos)->pluck('documento')->all())->toBe([R2_CPF, R2_CPF2, PM_CPF3])
+        ->and($comp['processos_onus_status'])->toBe('pendente');
+    Bus::assertDispatched(ConsultarProcessosOnusJob::class, fn ($j) => $j->pedidoId === $pedido->id && $j->caminho === 'processos_onus');
+});
+
+it('modo vigia: vendedor digitado a mais (paga R$ 19) não come vaga de achado', function () {
+    $docs = ['52998224725', '11144477735', '39053344705', '12345678909'];
+    $leitura = ['proprietarios_atuais' => [['nome' => 'A', 'documento' => $docs[0]], ['nome' => 'NOVA', 'documento' => '98765432100']], 'onus_vigentes' => []];
+    $informados = array_map(fn ($d) => ['documento' => $d, 'nome' => 'V'.$d], $docs);
+
+    expect(array_column((new App\Services\Relatorios\PessoasDaMatricula)->planejar($leitura, $informados, 'vigia')['pessoas'], 'nome'))->toBe(['NOVA']);
+});
 
 it('Kit: depois da leitura abre o co-dono e o cônjuge com o pacote do Kit, sem tocar nos vendedores já abertos', function () {
     r2Leitor('concluida', pmLeitura(['onus_vigentes' => pmPenhora()]));

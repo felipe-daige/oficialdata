@@ -41,6 +41,13 @@ class PrecoRelatorioImovel
         if (in_array($modo, ['compra', 'escritura'], true)) {
             $custo = round($custo + (int) config('relatorios.imovel.processos_onus_max', 5) * (float) config('relatorios.imovel.custo_processo_onus', 0.30), 2);
         }
+        // Vigia (Felipe, 14/12/2026): quem a matrícula mostra entra no começo e na véspera (2 rodadas); o
+        // processo de cada ônus, em toda rodada.
+        if ($modo === 'vigia') {
+            $pacote = CustoRelatorio::somar(array_merge(...array_values($this->composicao->pessoa('vigia', 'PF', $ufImovel) ?: [[]])));
+            $custo = round($custo + max(0, (int) config('relatorios.imovel.pessoas_matricula_max', 3)) * $pacote * 2
+                + max(0, (int) config('relatorios.imovel.processos_onus_max', 5)) * (float) config('relatorios.imovel.custo_processo_onus', 0.30) * max(1, $rodadas), 2);
+        }
 
         $regra = 'tabela';
         $descontoPct = null;
