@@ -5495,6 +5495,10 @@ return [
         // para todas as fontes, de propósito: teto por fonte seriam ~68 números para manter, cada
         // um uma chance de divergir em silêncio. Editável global, não por fonte.
         'backoff_minutos' => [5, 30, 60, 120, 240, 480, 960, 1920],
+        // Falha `retry` destas fontes não vira pendência: cada reteste custa captcha e a taxa por
+        // tentativa é baixa (SIGEF: 16 de 39 em 15/12/2026). Elas repetem só no job (teto global de
+        // `retry.auto.max_tentativas`) e o valor volta na hora. Pior caso: 3 tentativas, cerca de R$ 0,54.
+        'sem_pendencia' => ['sigef_parcelas', 'sigef_detalhes_parcela'],
 
         // Códigos PERMANENTES: não se curam por sonda (slug removido do catálogo / serviço não
         // habilitado na conta). Abrem o breaker mas nunca entram na escada — viram falha conclusiva

@@ -17,6 +17,15 @@ class RpaSigefParcelasProvider implements ConsultaProvider
         return 'rpa_sigef_parcelas';
     }
 
+    /**
+     * Falhas aleatórias do navegador: sessão gov.br vencida (o atendente reloga, mas o prazo do pedido
+     * acaba antes) e captcha recusado ou sem solução. Medido em 15/12/2026: 16 de 39 consultas
+     * terminaram bem. Viram `retry` para o auto-retry do job; a pendência fica fora
+     * (`consultas.saude.sem_pendencia`).
+     */
+    public const TRANSITORIAS = ['SESSAO_EXPIRADA', 'CAPTCHA_NAO_RESOLVIDO', 'CLASSIFICADOR_SEM_SOLUCAO',
+        'DESAFIO_NAO_SUPORTADO', 'DESAFIO_NAO_CARREGOU', 'DESAFIO_EXPIRADO', 'TIMEOUT'];
+
     public function consultar(string $slug, array $params): RespostaProvider
     {
         $documento = preg_replace('/\D/', '', (string) ($params['cpf'] ?? $params['cnpj'] ?? '')) ?? '';
@@ -37,8 +46,10 @@ class RpaSigefParcelasProvider implements ConsultaProvider
         }
         $dto = SigefParcelasResultadoV1::deRpa($r, $documento, $pagina);
         if ($dto === null) {
-            return $this->falha((string) ($r['codigo'] ?? 'FORMA_INESPERADA'),
-                'Não foi possível concluir a consulta no SIGEF. Nada foi cobrado.', 'fatal');
+            $codigo = (string) ($r['codigo'] ?? 'FORMA_INESPERADA');
+
+            return $this->falha($codigo, 'Não foi possível concluir a consulta no SIGEF. Nada foi cobrado.',
+                in_array($codigo, self::TRANSITORIAS, true) ? 'retry' : 'fatal');
         }
 
         // "VAZIO" já exige ausência explícita + alvo/página conferidos + comprovante.
