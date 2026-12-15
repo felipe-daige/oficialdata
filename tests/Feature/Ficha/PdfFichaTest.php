@@ -107,7 +107,7 @@ it('com a marca da imobiliária: a logo dela no topo, a Ficha como quem conferiu
     expect($html)->toContain('alt="Imobiliária Exemplo"')->toContain('data:image/png;base64,'.base64_encode($png))
         ->toContain('Conferido pela')->toContain('Preparado para você por Imobiliária Exemplo')->toContain('CRECI 1234-J')
         // A autenticidade continua sendo da Ficha.
-        ->toContain('contato@fichadoimovel.com.br');
+        ->not->toContain('contato@fichadoimovel.com.br');
 });
 
 it('marca da imobiliária sem logo: o nome no lugar; logo apagada do disco não derruba o PDF', function () {

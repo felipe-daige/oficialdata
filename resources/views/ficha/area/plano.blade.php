@@ -118,7 +118,7 @@
             <span class="a-saldo-cartao__icone">@include('ficha.partials.icone', ['nome' => 'predio'])</span>
             <div>
                 <h2 id="a-marca-titulo">Sua marca no PDF</h2>
-                <p class="a-fina">A logo da sua imobiliária no topo de cada página do relatório, com a Ficha como quem conferiu. Seu contato vai no fim. Documento do cartório ou da prefeitura sai sem marca.</p>
+                <p class="a-fina">A logo da sua imobiliária no topo de cada página do relatório e da consulta da pessoa, com a Ficha como quem conferiu. Seu contato vai no fim. Documento oficial sai sem marca.</p>
             </div>
         </div>
         @if (! $marcaLiberada)

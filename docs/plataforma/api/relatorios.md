@@ -432,6 +432,12 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
 
 ## Log
 
+- 2026-12-15: com `marca: ficha`, as seis consultas de pessoa saem em **laudo** (`LaudoPessoaPdf`, textos em `LaudoPessoa`, view
+  `reports.relatorio.pessoa`) com o original do órgão atrás, inteiro e sem marca, num PDF só. Sem a marca nada muda (a
+  certidão única segue sozinha). Original que o `pdfunite` não lê: sai ele sozinho (`original_so`). `marca_cliente` (nome,
+  contato, logo) vale aqui como nos relatórios, só junto de `marca: ficha`. Em `processos`: 8 cartões explicados, até 200 em
+  lista, CEAT com processo anexada até 40 páginas. O lado da pessoa só sai com rótulo da primeira instância; recurso e
+  embargos dizem "não informado".
 - 2026-12-15: `processos` passou a consultar a Justiça do Trabalho. O filtro de `DocumentosPessoaApi` só aceitava fonte do
   catálogo da tela e cortava as 30 CEATs por região, que a página da Ficha já prometia (70 de 100 fontes no CPF). No mesmo
   conserto, processo achado no PDPJ, em PJe de vários estados e na CEAT aparece em `pessoas[]` (antes ia para "outros"), e

@@ -391,7 +391,7 @@ class CompraFichaController extends Controller
         $caminho = (string) $pedido->pdf();
         abort_unless($pedido->status === FichaPedido::PRONTO && $caminho !== '' && Storage::disk('local')->exists($caminho), 404);
 
-        return $this->semCache(Storage::disk('local')->response($caminho, 'ficha-do-imovel-'.$pedido->id.'.pdf', ['Content-Type' => 'application/pdf'], 'attachment'));
+        return $this->semCache(Storage::disk('local')->response($caminho, $pedido->nomeArquivo(), ['Content-Type' => 'application/pdf'], 'attachment'));
     }
 
     /** @return array<string, mixed> o produto ou documento, se ele se vende pela Ficha; senão 404 */

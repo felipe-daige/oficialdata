@@ -81,7 +81,7 @@ it('processos: busca nacional, com o prazo, o aviso da primeira página e a list
     ]]);
     $html = $this->get(PESSOA_HOST.'/documentos/processos')->assertOk()
         ->assertSee('em todo o Brasil')->assertSee('Costuma sair em cerca de meia hora.')
-        ->assertSee('a primeira página de resultados de cada tribunal')
+        ->assertSee('lista todos os tribunais consultados')
         ->assertSee('Tribunais pesquisados')->assertSee('1 tribunal para pessoa física e 2 para empresa')
         ->assertSee('São Paulo')->assertSee('TJSP')->assertSee('TRF4 (só empresa)')
         ->assertDontSee('Você escolhe o estado no pedido')->assertDontSee('O estado da consulta')->getContent();

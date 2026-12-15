@@ -1,6 +1,6 @@
 @php $urlEditorial = \App\Support\Documento\Conferencia::url('rel', $hashEditorial); @endphp
 @if(($marcaPdf ?? null)?->ficha)
-<p class="nota" style="margin-top:6mm;">{{ $marcaPdf->nome }}. {{ \App\Support\Ficha\MarcaFicha::ASSINATURA }}, que confere a autenticidade no endereço abaixo. Dúvidas: {{ \App\Support\Ficha\MarcaFicha::emailContato() }}.</p>
+<p class="nota" style="margin-top:6mm;">{{ $marcaPdf->nome }}. {{ \App\Support\Ficha\MarcaFicha::ASSINATURA }}, que confere a autenticidade no endereço abaixo.@unless($marcaPdf->cliente) Dúvidas: {{ \App\Support\Ficha\MarcaFicha::emailContato() }}.@endunless</p>
 @endif
 <table class="fecho-editorial"><tr>
 <td style="width:82%;"><strong>Autenticidade</strong><br><a href="{{ $urlEditorial }}">{{ preg_replace('#^https?://#', '', $urlEditorial) }}</a></td>
