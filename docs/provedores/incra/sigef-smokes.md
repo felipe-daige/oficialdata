@@ -500,3 +500,17 @@ acionado. Login e smoke funcional ainda pendentes; não declarar homologação r
 Vigia sigef_atendente VIVO indica somente processo; fontes sigef_parcelas e
 sigef_detalhes_parcela fora/manual confirmadas no banco. Nenhuma autenticação ou consulta
 nova, custoR$0. Preservado perfil original; prova funcional continua pendente.
+
+## 2026-12-15: prova funcional depois do relogin sob demanda (OK do Felipe, teto R$ 0,30)
+
+Consulta `sigef_parcelas` no CNPJ da casa pelo provider de produção.
+
+| Hora (UTC) | Resultado |
+|---|---|
+| 20:12:54 | Navegador conectado; `SESSAO_EXPIRADA` às 20:13:28. O atendente relogou pelo certificado (livro `sigef`: aceito às 20:14:30, R$ 0,04 líquido), mas o prazo do pedido acabou 2 s depois e a consulta não foi refeita. Nada cobrado. |
+| 20:17:37 | Sessão viva, desafio reconhecido, 1 tarefa no 2Captcha: `ERROR_CAPTCHA_UNSOLVABLE`. A consulta terminou `CLASSIFICADOR_RECUSOU` na 1ª de 4 rodadas. Nada cobrado. |
+
+Em dezembro o ledger do atendente tinha 10 classificações prontas e 2 sem solução. Correção: "sem solução"
+vira `CLASSIFICADOR_SEM_SOLUCAO` e o navegador pede outro desafio dentro do mesmo teto de rodadas.
+Instalação conferida por hash: os 7 arquivos do relogin e `src/sigef` iguais ao repositório (só o
+`cdp-browser-ws.mjs` difere, com o parâmetro `endpoint` compatível do robô de SP).
