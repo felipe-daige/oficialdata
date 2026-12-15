@@ -920,6 +920,24 @@ Regras duras:
 
 Telas no padrão: `/app/dashboard`, `/app/notas/dashboard`, `/app/bi/dashboard`.
 
+### Arquivo enviando ou sendo lido: `<x-arquivo-andamento>` (2026-12-15)
+
+Uma folha animada só para todo envio e processamento de arquivo (Felipe, 15/12/2026), na OficialData e na Ficha. Por
+enquanto em uso na Ficha: campo de PDF, "Lendo o PDF" e "Estamos lendo a matrícula". Download terá a peça dele.
+
+```blade
+<link rel="stylesheet" href="{{ asset('css/arquivo-andamento.css') }}">   {{-- a tela carrega --}}
+<x-arquivo-andamento />                          {{-- enviar: a folha enche --}}
+<x-arquivo-andamento modo="ler" :tamanho="84" /> {{-- ler: a faixa passa e as linhas acendem --}}
+```
+
+- O quanto já subiu vem de `--aa-progresso` (0 a 1) no elemento ou num pai. Progresso real pede `XMLHttpRequest`:
+  `fetch` não conta envio. Modelo pronto em `public/js/ficha-campo-pdf.js`. Subiu tudo: troque `data-modo` para `ler`.
+- Cores: `color` (traço) e `--aa-cor` (o que acende). Movimento reduzido mostra a folha parada.
+- É enfeite (`aria-hidden`): o texto ao lado, num `role="status"`, é quem conta o andamento.
+- **Só para espera de minutos feita por nós.** Pedido parado em cartório por horas não leva animação: prometeria um
+  trabalho que não está acontecendo. E a tela não recarrega de tempos em tempos, senão a animação pisca do começo.
+
 ### Filtro sem botão "Filtrar"
 
 Tela com filtro AJAX aplica **na mudança do controle**, com debounce curto (250 ms) — não
@@ -1132,6 +1150,8 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 2026-04-15; novas entradas aqui exigem regressão específica reproduzida, não uma varredura genérica.
 
 ## Log de progresso
+
+- 2026-12-15: `<x-arquivo-andamento>`, a folha animada de envio e leitura de arquivo. Conferida em claro e escuro, 1100 e 390 px.
 
 - 2026-12-09 — O alternador global revela o novo tema em 400 ms a partir do centro do botão. Movimento reduzido, navegadores sem View Transitions e sincronização automática aplicam o tema imediatamente.
 
