@@ -96,6 +96,9 @@ class PlanoFichaController extends Controller
             'dono' => $this->assinaturas->dono($conta) ? null : $conta->accountOwner(),
             // Sem plano, os planos aparecem na própria tela (10/12/2026), em vez de um link para o início.
             'planos' => $this->assinaturas->planos(),
+            // Marca da imobiliária no PDF (15/12/2026): o formulário só para o dono com plano.
+            'marca' => app(\App\Services\Ficha\MarcaImobiliaria::class)->da($conta),
+            'marcaLiberada' => app(\App\Services\Ficha\MarcaImobiliaria::class)->liberada($conta),
         ]);
     }
 

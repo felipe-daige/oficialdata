@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Support\Reports;
+
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+
+/**
+ * Marca da imobiliária no PDF da Ficha (plano pago): a logo dela no topo de cada página e o contato no fim.
+ * A Ficha manda nome, contato e a logo em base64 no pedido; aqui a logo é refeita em PNG (o que não for
+ * imagem de verdade para aqui) e guardada pelo próprio conteúdo, então a mesma logo em mil pedidos é um
+ * arquivo só. O PDF lê o arquivo; se ele sumir, sai o nome no lugar.
+ */
+final class MarcaCliente
+{
+    /** O maior tamanho guardado, em pixels. A logo cabe nisto sem deformar. */
+    public const LARGURA_MAX = 600;
+
+    public const ALTURA_MAX = 200;
+
+    /** O espaço do cabeçalho do PDF, em pixels: a logo é desenhada dentro dele, na proporção dela. */
+    private const CAIXA = [170, 42];
+
+    private const PASTA = 'relatorios/marcas';
+
+    /**
+     * @param  array{nome: string, contato?: ?string, logo?: ?string}  $dados  logo em base64
+     * @return array{nome: string, contato: ?string, logo: ?string}
+     *
+     * @throws RuntimeException mensagem pronta para o cliente
+     */
+    public static function guardar(array $dados): array
+    {
+        $logo = null;
+        if (filled($dados['logo'] ?? null)) {
+            $bruto = base64_decode((string) $dados['logo'], true);
+            $png = self::png($bruto === false ? '' : $bruto);
+            $logo = self::PASTA.'/'.hash('sha256', $png).'.png';
+            Storage::disk('local')->put($logo, $png);
+        }
+
+        return ['nome' => trim((string) $dados['nome']), 'contato' => trim((string) ($dados['contato'] ?? '')) ?: null, 'logo' => $logo];
+    }
+
+    /**
+     * A imagem refeita em PNG, no tamanho máximo. Só PNG, JPG e WebP; qualquer outra coisa (SVG, PDF, texto) é recusada.
+     *
+     * @throws RuntimeException
+     */
+    public static function png(string $binario, int $larguraMax = self::LARGURA_MAX, int $alturaMax = self::ALTURA_MAX): string
+    {
+        $info = $binario === '' ? false : @getimagesizefromstring($binario);
+        if ($info === false || ! in_array($info[2], [IMAGETYPE_PNG, IMAGETYPE_JPEG, IMAGETYPE_WEBP], true) || $info[0] < 1 || $info[1] < 1) {
+            throw new RuntimeException('A logo precisa ser uma imagem PNG, JPG ou WebP.');
+        }
+        if ($info[0] * $info[1] > 40_000_000) {
+            throw new RuntimeException('A logo é grande demais. Envie uma imagem menor.');
+        }
+        $origem = @imagecreatefromstring($binario);
+        if ($origem === false) {
+            throw new RuntimeException('Não conseguimos ler a logo. Envie outra imagem.');
+        }
+        $escala = min(1, $larguraMax / $info[0], $alturaMax / $info[1]);
+        [$l, $a] = [max(1, (int) round($info[0] * $escala)), max(1, (int) round($info[1] * $escala))];
+        $destino = imagecreatetruecolor($l, $a);
+        imagealphablending($destino, false);
+        imagesavealpha($destino, true);
+        imagefill($destino, 0, 0, imagecolorallocatealpha($destino, 255, 255, 255, 127));
+        imagecopyresampled($destino, $origem, 0, 0, 0, 0, $l, $a, $info[0], $info[1]);
+        ob_start();
+        imagepng($destino, null, 9);
+
+        return (string) ob_get_clean();
+    }
+
+    /**
+     * A marca pronta para o PDF, ou null fora da Ficha. A logo vira data URI no tamanho da caixa do cabeçalho.
+     *
+     * @return array{nome: string, contato: ?string, logo: ?string, largura: int, altura: int}|null
+     */
+    public static function paraPdf(mixed $marca): ?array
+    {
+        if (! is_array($marca) || trim((string) ($marca['nome'] ?? '')) === '') {
+            return null;
+        }
+        $logo = null;
+        [$l, $a] = [0, 0];
+        $caminho = (string) ($marca['logo'] ?? '');
+        if ($caminho !== '' && str_starts_with($caminho, self::PASTA.'/') && Storage::disk('local')->exists($caminho)) {
+            $png = (string) Storage::disk('local')->get($caminho);
+            $info = @getimagesizefromstring($png);
+            if ($info !== false) {
+                $escala = min(self::CAIXA[0] / $info[0], self::CAIXA[1] / $info[1]);
+                [$l, $a] = [max(1, (int) round($info[0] * $escala)), max(1, (int) round($info[1] * $escala))];
+                $logo = 'data:image/png;base64,'.base64_encode($png);
+            }
+        }
+
+        return ['nome' => trim((string) $marca['nome']), 'contato' => trim((string) ($marca['contato'] ?? '')) ?: null, 'logo' => $logo, 'largura' => $l, 'altura' => $a];
+    }
+}

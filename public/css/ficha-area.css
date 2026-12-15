@@ -1071,3 +1071,17 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
     .pp-tabela th, .pp-tabela td { padding: 0; border: 0; }
     .pp-tabela tbody td:first-child { grid-column: 1 / -1; }
 }
+
+/* Marca da imobiliária no PDF (15/12/2026). A prévia é do papel, então fica clara também no tema escuro. */
+.a-sua-marca{display:grid;gap:14px;margin:16px 0;padding:18px 20px;border:1px solid var(--pauta);border-radius:18px;background:var(--folha)}
+.a-sua-marca__topo{display:flex;align-items:flex-start;gap:14px}.a-sua-marca__topo h2{font-size:18px}.a-sua-marca__topo p{margin-top:4px}
+.a-sua-marca__fora{display:flex;align-items:center;gap:8px;color:var(--suave);font-weight:600}
+.a-sua-marca__previa{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;border:1px solid #DADFDB;border-radius:10px;background:#FFFFFF;color:#1C2A22}
+.a-sua-marca__esq{min-width:0}.a-sua-marca__esq img{display:block;max-width:180px;max-height:44px;width:auto;height:auto}.a-sua-marca__esq strong{color:#10422E;font-size:17px;font-weight:800}
+.a-sua-marca__vaga{display:inline-block;padding:10px 14px;border:1px dashed #9AA59F;border-radius:8px;color:#56625B;font-size:14px;font-weight:600}
+.a-sua-marca__dir{display:grid;justify-items:end;text-align:right;font-size:14px;line-height:1.35;color:#56625B;white-space:nowrap}.a-sua-marca__dir b{color:#10422E}.a-sua-marca__dir span{font-size:14px}
+.a-sua-marca__fim{padding-left:12px;border-left:3px solid var(--pauta);color:var(--suave);font-size:15px}
+.a-sua-marca__form{display:grid;gap:12px;max-width:34rem}.a-sua-marca__form small{color:var(--suave);font-weight:500}
+.a-sua-marca__form input[type=file]{height:auto;padding:10px 12px;font-size:15px}
+.a-sua-marca__form input[type=file]::file-selector-button{margin-right:12px;padding:8px 14px;border:1px solid var(--pauta);border-radius:8px;background:var(--faixa);color:var(--titulo);font:inherit;font-weight:700;cursor:pointer}
+@media (max-width:600px){.a-sua-marca__previa{flex-direction:column;align-items:flex-start}.a-sua-marca__dir{justify-items:start;text-align:left}}

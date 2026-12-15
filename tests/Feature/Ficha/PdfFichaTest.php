@@ -7,10 +7,10 @@ use App\Support\Reports\MarcaPdf;
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 /** HTML do R2 com os avisos que falam com o cliente acesos. */
-function pdfFichaHtml(?string $marca): string
+function pdfFichaHtml(?string $marca, ?array $cliente = null): string
 {
     $pedido = RelatorioPedido::create(['user_id' => User::factory()->create()->id, 'tipo' => 'imovel', 'documento' => '52998224725', 'tipo_pessoa' => 'PF',
-        'finalidade' => 'x', 'status' => RelatorioPedido::STATUS_PROCESSANDO, 'composicao' => $marca === null ? [] : ['marca' => $marca, 'ficha_pedido' => 4321]]);
+        'finalidade' => 'x', 'status' => RelatorioPedido::STATUS_PROCESSANDO, 'composicao' => $marca === null ? [] : ['marca' => $marca, 'ficha_pedido' => 4321] + array_filter(['marca_cliente' => $cliente])]);
 
     return view('reports.relatorio.imovel', [
         'comCapa' => false, 'pedido' => $pedido, 'nome' => 'MARIA', 'imovel' => ['matricula' => '555', 'cartorio' => '1', 'municipio' => 'Campo Grande', 'uf' => 'MS'],
@@ -96,4 +96,36 @@ it('na Ficha, o relatório do imóvel é um laudo: pergunta, resposta, pontos co
 it('o laudo é só do relatório do imóvel na Ficha: a OficialData segue com o desenho dela', function () {
     expect(pdfFichaHtml(null))->not->toContain('laudo-')->not->toContain('POSSO COMPRAR')->toContain('Protocolo <span class="mono">ABCDEF123456')
         ->toContain('Checklist antes de assinar')->toContain('<span class="sec-n">01</span>');
+});
+
+it('com a marca da imobiliária: a logo dela no topo, a Ficha como quem conferiu e o contato no fim', function () {
+    Illuminate\Support\Facades\Storage::fake('local');
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+    Illuminate\Support\Facades\Storage::disk('local')->put('relatorios/marcas/x.png', $png);
+    $html = pdfFichaHtml('ficha', ['nome' => 'Imobiliária Exemplo', 'contato' => 'CRECI 1234-J', 'logo' => 'relatorios/marcas/x.png']);
+
+    expect($html)->toContain('alt="Imobiliária Exemplo"')->toContain('data:image/png;base64,'.base64_encode($png))
+        ->toContain('Conferido pela')->toContain('Preparado para você por Imobiliária Exemplo')->toContain('CRECI 1234-J')
+        // A autenticidade continua sendo da Ficha.
+        ->toContain('contato@fichadoimovel.com.br');
+});
+
+it('marca da imobiliária sem logo: o nome no lugar; logo apagada do disco não derruba o PDF', function () {
+    Illuminate\Support\Facades\Storage::fake('local');
+    $html = pdfFichaHtml('ficha', ['nome' => 'Imobiliária Exemplo', 'contato' => null, 'logo' => 'relatorios/marcas/sumiu.png']);
+
+    expect($html)->toContain('class="laudo-marca-nome"')->toContain('line-height:1.2;">Imobiliária Exemplo</div>')->toContain('Preparado para você por Imobiliária Exemplo.')->not->toContain('alt="Imobiliária Exemplo"');
+});
+
+it('sem a marca da imobiliária, o PDF da Ficha não muda', function () {
+    expect(pdfFichaHtml('ficha'))->not->toContain('Conferido pela')->not->toContain('Preparado para você por');
+});
+
+it('no PDF da Ficha, embaixo do logo não vai o nome do relatório (Felipe, 15/12/2026)', function () {
+    $html = pdfFichaHtml('ficha');
+    $topo = substr($html, strpos($html, 'alt="Ficha do Imóvel" width="116"'), 400);
+
+    expect($topo)->not->toContain('Compra de imóvel')->not->toContain('Posso comprar?')
+        // A OficialData segue com o título embaixo da marca.
+        ->and(pdfFichaHtml(null))->toContain('font-size:9pt; color:#526175; line-height:1.3;">Compra de imóvel');
 });

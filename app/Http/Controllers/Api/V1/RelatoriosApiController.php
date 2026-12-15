@@ -14,6 +14,7 @@ use App\Services\Relatorios\ComposicaoImovel;
 use App\Services\Relatorios\ExecutarFiadorLocacao;
 use App\Support\Api\EscoposApi;
 use App\Support\Api\RespostaApi;
+use App\Support\Reports\MarcaCliente;
 use App\Support\Reports\MarcaPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,9 +57,21 @@ class RelatoriosApiController extends Controller
         if ($marca !== null && ! in_array((int) $this->conta()->id, (array) config('api.relatorios.marca_ficha', []), true)) {
             return RespostaApi::erroTransporte(422, 'Marca não liberada.', ['Esta conta não pode pedir o relatório com esta marca.'], $request);
         }
+        // A marca da imobiliária vai dentro do PDF da Ficha, nunca sozinha.
+        $marcaCliente = null;
+        if (isset($dados['marca_cliente'])) {
+            if ($marca !== MarcaPdf::FICHA) {
+                return RespostaApi::erroTransporte(422, 'Marca não liberada.', ['A marca do cliente só vale junto da marca da Ficha.'], $request);
+            }
+            try {
+                $marcaCliente = MarcaCliente::guardar((array) $dados['marca_cliente']);
+            } catch (RuntimeException $e) {
+                return RespostaApi::erroTransporte(422, 'Pedido recusado.', [$e->getMessage()], $request);
+            }
+        }
 
         try {
-            $p = $this->relatorios->pedir($this->conta(), $tipo, $dados, (string) $dados['referencia'], $marca, isset($dados['emolumento_max']) ? (float) $dados['emolumento_max'] : null);
+            $p = $this->relatorios->pedir($this->conta(), $tipo, $dados, (string) $dados['referencia'], $marca, isset($dados['emolumento_max']) ? (float) $dados['emolumento_max'] : null, $marcaCliente);
         } catch (RuntimeException $e) {
             return in_array($e->getMessage(), ['saldo_insuficiente', 'falha_debito'], true)
                 ? RespostaApi::erroTransporte(402, 'Saldo insuficiente.', [], $request)
@@ -245,6 +258,8 @@ class RelatoriosApiController extends Controller
     private function validar(Request $request, string $tipo, bool $pedido): array
     {
         $comum = $pedido ? ['referencia' => ['required', 'string', 'max:80', 'regex:/^[A-Za-z0-9._-]+$/'], 'marca' => ['sometimes', Rule::in([MarcaPdf::FICHA])],
+            'marca_cliente' => ['sometimes', 'array'], 'marca_cliente.nome' => ['required_with:marca_cliente', 'string', 'max:80'],
+            'marca_cliente.contato' => ['nullable', 'string', 'max:120'], 'marca_cliente.logo' => ['nullable', 'string', 'max:3000000'],
             'emolumento_max' => ['sometimes', 'numeric', 'min:0']] : [];
 
         if ($tipo === 'inquilino') {

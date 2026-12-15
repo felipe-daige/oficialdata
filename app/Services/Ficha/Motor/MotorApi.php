@@ -120,6 +120,18 @@ class MotorApi implements MotorRelatorios
         $pedido->update(['status' => FichaPedido::EM_PRODUCAO, 'pago_em' => now()]);
     }
 
+    /**
+     * Marca da imobiliária do plano (15/12/2026): vai só no relatório, nunca no documento do cartório.
+     *
+     * @return array{marca_cliente?: array{nome: string, contato: ?string, logo: ?string}}
+     */
+    private function marcaCliente(FichaPedido $pedido): array
+    {
+        $marca = $pedido->user !== null ? app(\App\Services\Ficha\MarcaImobiliaria::class)->paraApi($pedido->user) : null;
+
+        return $marca === null ? [] : ['marca_cliente' => $marca];
+    }
+
     public function enviar(FichaPedido $pedido): void
     {
         if ($this->documento((array) $pedido->dados) === 'cadeia') {
@@ -138,7 +150,7 @@ class MotorApi implements MotorRelatorios
         // Certidão por tipo que ainda está sendo cotada volta sem protocolo: o `conferir` repete.
         $r = $this->http()->timeout(20)->post($documento ? '/v1/documentos/'.preg_replace('#^documento/#', '', $rota) : "/v1/relatorios/{$rota}",
             $corpo + ['referencia' => 'ficha-'.$pedido->id, 'emolumento_max' => $pedido->emolumento]
-            + ($documento ? array_filter(['cotacao' => $pedido->dados['cotacao'] ?? null]) : ['marca' => 'ficha']));
+            + ($documento ? array_filter(['cotacao' => $pedido->dados['cotacao'] ?? null]) : ['marca' => 'ficha'] + $this->marcaCliente($pedido)));
         if ($r->status() === 422) {
             throw new RecusaMotor($this->motivo($r) ?? 'A OficialData recusou o pedido.');
         }

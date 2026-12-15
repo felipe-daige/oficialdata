@@ -120,6 +120,10 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::post('/planos/{plano}/assinar', [PlanoFichaController::class, 'assinar'])->where('plano', $planos)->middleware('throttle:5,10,ficha-assinar')->name('planos.assinar');
     Route::get('/app/plano', [PlanoFichaController::class, 'meuPlano'])->name('conta.plano');
     Route::post('/app/plano/cancelar', [PlanoFichaController::class, 'cancelar'])->middleware('throttle:5,10,ficha-cancelar')->name('conta.plano.cancelar');
+    // Marca da imobiliária no PDF (plano pago, 15/12/2026): só o dono muda; a equipe vê a prévia.
+    Route::post('/app/plano/marca', [\App\Http\Controllers\Ficha\MarcaFichaController::class, 'salvar'])->middleware('throttle:10,10,ficha-marca')->name('conta.plano.marca');
+    Route::post('/app/plano/marca/remover', [\App\Http\Controllers\Ficha\MarcaFichaController::class, 'remover'])->middleware('throttle:10,10,ficha-marca')->name('conta.plano.marca.remover');
+    Route::get('/app/plano/marca/logo', [\App\Http\Controllers\Ficha\MarcaFichaController::class, 'logo'])->name('conta.plano.marca.logo');
     // Equipe do plano: o dono convida pelo e-mail, o colega entra pelo link. Também atrás de FICHA_COMPRA.
     Route::get('/app/equipe', [EquipeFichaController::class, 'equipe'])->name('conta.equipe');
     Route::post('/app/equipe/convidar', [EquipeFichaController::class, 'convidar'])->middleware('throttle:10,10,ficha-convidar')->name('conta.equipe.convidar');

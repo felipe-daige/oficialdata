@@ -1178,3 +1178,31 @@ it('certidão recusa data futura em português antes de cotar', function () {
 
     Http::assertNothingSent();
 });
+
+it('assinante com a marca da imobiliária: o relatório vai com ela', function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    $p = motorPedido();
+    $plan = SubscriptionPlan::where('codigo', 'ficha_corretor')->firstOrFail();
+    AccountSubscription::create(['user_id' => $p->user_id, 'subscription_plan_id' => $plan->id, 'status' => AccountSubscription::STATUS_ATIVA,
+        'ciclo' => 'mensal', 'creditos_inclusos_saldo' => 0, 'saldo_mensal_contratado' => 0, 'asaas_subscription_id' => 'sub_m', 'iniciada_em' => now(), 'renova_em' => now()->addMonth()]);
+    app(App\Services\Ficha\MarcaImobiliaria::class)->salvar($p->user->fresh(), ['nome' => 'Imobiliária Centro', 'contato' => 'CRECI 1234-J'], Illuminate\Http\UploadedFile::fake()->image('logo.png', 300, 100));
+    $p->update(['protocolo_oficialdata' => null]);
+    app(App\Services\Ficha\Motor\MotorApi::class)->enviar($p->fresh());
+
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/relatorios/relatorio-imovel') && $r['marca'] === 'ficha'
+        && ($r['marca_cliente']['nome'] ?? null) === 'Imobiliária Centro' && $r['marca_cliente']['contato'] === 'CRECI 1234-J' && strlen((string) $r['marca_cliente']['logo']) > 100);
+});
+
+it('documento do cartório sai sem a marca da imobiliária, mesmo de assinante com marca', function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    $u = User::factory()->create(['origem_cadastro' => 'ficha', 'email' => 'ana@exemplo.com', 'cpf' => '52998224725']);
+    $plan = SubscriptionPlan::where('codigo', 'ficha_corretor')->firstOrFail();
+    AccountSubscription::create(['user_id' => $u->id, 'subscription_plan_id' => $plan->id, 'status' => AccountSubscription::STATUS_ATIVA,
+        'ciclo' => 'mensal', 'creditos_inclusos_saldo' => 0, 'saldo_mensal_contratado' => 0, 'asaas_subscription_id' => 'sub_d', 'iniciada_em' => now(), 'renova_em' => now()->addMonth()]);
+    app(App\Services\Ficha\MarcaImobiliaria::class)->salvar($u, ['nome' => 'Imobiliária Centro'], null);
+
+    $p = motorDocPedido();
+    expect($p->user_id)->toBe($u->id);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/matricula'));
+    expect(collect(Http::recorded(fn ($r) => str_contains($r->url(), '/v1/documentos/') && isset($r['marca_cliente'])))->count())->toBe(0);
+});

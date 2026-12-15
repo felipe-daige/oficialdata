@@ -33,7 +33,7 @@ h3 { font-family: 'InterSemi'; font-weight: normal; font-size: 11pt; margin: 5mm
 <div style="height:0; font-size:0; line-height:0;">&nbsp;</div>
 <table class="hd"><tr>
 <td style="padding-bottom:2.5mm;">@include('reports.partials._marca-cabecalho', ['titulo' => trim($__env->yieldContent('titulo'))])</td>
-<td class="r" style="font-size:9pt; padding-bottom:2.5mm;">@hasSection('cabecalho_direita')@yield('cabecalho_direita')@else Protocolo <span class="mono">{{ $hashDoc }}</span>@endif</td>
+<td class="r" style="font-size:9pt; padding-bottom:2.5mm;">@if(($marcaPdf ?? null)?->cliente)<span style="font-size:8pt; color:#526175;">Conferido pela</span> <img src="{{ $marcaPdf->simbolo }}" alt="{{ $marcaPdf->nome }}" width="66" height="16" style="width:66px; height:16px; vertical-align:middle;"><br>@endif @hasSection('cabecalho_direita')@yield('cabecalho_direita')@else Protocolo <span class="mono">{{ $hashDoc }}</span>@endif</td>
 </tr></table>
 <div class="ft">@hasSection('rodape_identidade')
 @yield('rodape_identidade')
@@ -51,6 +51,7 @@ h3 { font-family: 'InterSemi'; font-weight: normal; font-size: 11pt; margin: 5mm
 @hasSection('rodape_nota')
 <p class="nota" style="margin-top:6mm;">@yield('rodape_nota')</p>
 @endif
+@include('reports.partials._marca-cliente-fecho')
 @hasSection('fecho')
 @yield('fecho')
 @else
