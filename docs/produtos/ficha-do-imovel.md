@@ -526,6 +526,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 14/12/2026. Área no celular (pedido do Felipe): a barra de baixo fica Relatórios, Pedidos, Nova ficha, Plano e Mais. "Nova ficha" virou o botão redondo limão no meio, como app de iPhone; "Mais" abre Certidões avulsas, Equipe e Meu perfil, no desenho do "Mais" do admin, e fecha ao escolher, ao tocar fora e no Esc. Computador sem mudança.
+
 - [x] 14/12/2026: Kit da escritura junta as certidões do outro dono e dos cônjuges que a matrícula mostra (até 3, sem custo) e lê o processo da penhora; a API devolve `pessoas[]` e `processos_onus[]` também no kit.
 
 - [x] 14/12/2026: Posso comprar? passa a consultar os outros donos e o cônjuge que a matrícula mostrar (até 3, sem custo a mais) e a ler o processo da penhora; a página e a lista "O que conferimos no CPF/CNPJ" dizem isso.
