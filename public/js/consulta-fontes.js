@@ -199,6 +199,13 @@
         var alvoNoModal = null;
         var retornoEdicaoParametros = null;
         var fonteEmEdicao = null;
+        // Janela aberta pelo próprio "Consultar agora" (Felipe, 15/12/2026): a pessoa já pediu a
+        // consulta, então o botão final da janela consulta em vez de só fechar. Antes ela escrevia
+        // o motivo, clicava Concluir e tinha de achar o "Consultar agora" de novo (lote 1567).
+        // `consultarAoConcluir` vale enquanto a janela está aberta; `executarAposDados` guarda o
+        // pedido até a cotação nova chegar, preso à versão da tela em que foi feito.
+        var consultarAoConcluir = false;
+        var executarAposDados = null;
         // Alvos que o usuário mandou seguir sem preencher (Pular, X, Esc, clique fora). Sem esta
         // memória a janela reabriria no `sincronizar` seguinte — e sincronizar roda a cada tecla.
         var janelaPulada = {};
@@ -3413,6 +3420,20 @@
                 executarAposPix = false;
                 if (confirmado && !btnExecutar.disabled) setTimeout(function () { btnExecutar.click(); }, 0);
             }
+            // "Consultar agora" da janela de dados: segue o clique assim que a cotação da tela em
+            // que ele foi dado chegar. Tela mexida depois (versão nova) cancela e o botão volta a
+            // esperar a pessoa. Saldo, Pix, confirmação de valor alto e cartório seguem com o
+            // handler do botão, igual ao clique à mão. Antes do atalho: os dois juntos abririam a
+            // confirmação do atalho e o clique enviaria por baixo dela.
+            if (executarAposDados !== null && cotacaoPiloto.estado !== 'pendente') {
+                var versaoPedida = executarAposDados;
+                executarAposDados = null;
+                if (versaoPedida === seqCalcularCusto && !pendencias && !btnExecutar.disabled) {
+                    atalhoPendente = null;
+                    setTimeout(function () { btnExecutar.click(); }, 0);
+                }
+            }
+            if (alvoNoModal) pintarChromeModalAlvo();
             seguirAtalho(pendencias, bloqueio);
         }
 
@@ -5270,6 +5291,9 @@
             // acontece mais é a janela voltar sozinha por cima de quem acabou de dispensá-la.
             if (alvoNoModal && pendenciasDoAlvo(alvoNoModal).length > 0) janelaPulada[alvoNoModal] = true;
             alvoNoModal = null;
+            // Voltar, X, Esc e clique fora desistem do pedido; só o "Consultar agora" da janela o
+            // leva adiante, e ele lê o valor antes de chegar aqui.
+            consultarAoConcluir = false;
             painelDadosAlvo(false);
             // Devolve o card à lista. Os valores já estão no alvo (cada tecla escreve em
             // `a.dadosPf`), então não há nada a salvar aqui — fechar nunca perde digitação.
@@ -5389,16 +5413,25 @@
             // tela, o aviso genérico obriga a caçar o asterisco.
             var faltam = pendenciasDoAlvo(alvoNoModal).map(rotuloCampo);
             if (fluxoPorAlvo && !sensivelOk()) faltam.push('Motivo da consulta');
+            // Último passo de uma janela aberta pelo "Consultar agora": o botão consulta, e o valor
+            // aparece aqui, porque o rodapé da tela que o mostrava está atrás da janela.
+            var consultarAqui = fluxoPorAlvo && consultarAoConcluir && !faltam.length
+                && !proximoAlvoPendente() && !quantidadeDadosPendentes();
+            var avisoValor = consultarAqui && cotacaoPiloto.estado !== 'confirmada' && cotacaoPiloto.estado !== 'pendente'
+                && cotacaoPiloto.mensagem;
             mAlvoDadosMotivo.textContent = faltam.length ? 'Falta preencher: ' + faltam.join(', ') + '.'
+                : consultarAqui ? 'Tudo preenchido. ' + (cotacaoPiloto.estado === 'confirmada' ? 'Total ' + brl(cotacaoPiloto.total) + '.'
+                    : (cotacaoPiloto.estado === 'pendente' ? 'Conferindo o valor…' : (avisoValor || '')))
                 : (fluxoPorAlvo ? (proximoAlvoPendente() ? 'Dados deste alvo completos. Continue para o próximo.' : 'Tudo preenchido. Conclua para voltar às fontes.') : '');
             mAlvoDadosMotivo.classList.toggle('hidden', !mAlvoDadosMotivo.textContent);
-            mAlvoDadosMotivo.style.backgroundColor = faltam.length ? 'var(--ui-tint-amber-bg)' : 'var(--ui-tint-green-bg)';
-            mAlvoDadosMotivo.style.color = faltam.length ? 'var(--ui-tint-amber-text)' : 'var(--ui-tint-green-text)';
+            var tomAlerta = faltam.length || avisoValor;
+            mAlvoDadosMotivo.style.backgroundColor = tomAlerta ? 'var(--ui-tint-amber-bg)' : 'var(--ui-tint-green-bg)';
+            mAlvoDadosMotivo.style.color = tomAlerta ? 'var(--ui-tint-amber-text)' : 'var(--ui-tint-green-text)';
 
             if (fluxoPorAlvo) mAlvoDadosProximo.disabled = faltam.length > 0 || !sensivelOk();
             mAlvoDadosProximo.textContent = mAlvoDadosProximo.disabled
                 ? 'Preencha os dados'
-                : (proximoAlvoPendente() ? 'Próximo alvo' : 'Concluir');
+                : (proximoAlvoPendente() ? 'Próximo alvo' : (consultarAqui ? rotuloExecutarPiloto : 'Concluir'));
             // O "↓ Role para ver mais" é o do componente (`x-modal-rolagem`), igual em todo modal.
             if (window.mpRolagemAtualizar) window.mpRolagemAtualizar();
         }
@@ -5428,7 +5461,17 @@
             mAlvoDadosProximo.addEventListener('click', function () {
                 if (fluxoPorAlvo && (pendenciasDoAlvo(alvoNoModal).length || !sensivelOk())) return;
                 var proximo = proximoAlvoPendente();
-                if (!proximo) { fecharDadosAlvo(); return; }
+                if (!proximo) {
+                    // Lido antes de fechar: `fecharDadosAlvo` apaga o pedido (Voltar e Esc também
+                    // passam por lá). A versão da tela vai junto, ver `executarAposDados`.
+                    var consultar = fluxoPorAlvo && consultarAoConcluir && !quantidadeDadosPendentes();
+                    fecharDadosAlvo();
+                    if (consultar) {
+                        executarAposDados = seqCalcularCusto;
+                        atualizarAcaoPiloto();
+                    }
+                    return;
+                }
                 // Avançar deixando este alvo incompleto também é pular: sem marcar, a fila central
                 // voltaria a ele assim que o próximo fechasse, e o usuário andaria em círculo.
                 if (alvoNoModal && pendenciasDoAlvo(alvoNoModal).length > 0) janelaPulada[alvoNoModal] = true;
@@ -7435,7 +7478,10 @@
             // seria a pior ordem possível.
             if (!btnExecutar.dataset.ocupado && excedeLimiteFontes(fontesMarcadas().length)) return;
             if (fluxoPorAlvo && !btnExecutar.dataset.ocupado && quantidadeDadosPendentes()) {
+                // Antes de abrir: a janela já nasce sabendo que o último botão dela consulta.
+                consultarAoConcluir = true;
                 abrirPendenciasPiloto();
+                if (!alvoNoModal) consultarAoConcluir = false;
                 return;
             }
             if (fluxoPorAlvo && !btnExecutar.dataset.ocupado && !btnExecutar.disabled

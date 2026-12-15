@@ -55,8 +55,16 @@ try {
             await modal.locator('input[type="number"]').fill('2024');
             await page.locator('#alvo-dados-selecionar').selectOption('cliente:2');
             await modal.locator('input[type="number"]').fill('2025');
+            // Aberta pelo botão de consultar, a janela consulta ao terminar (15/12/2026). As edições
+            // seguintes abrem pelo lápis e só fecham: nenhuma execução a mais até o fim do caso.
+            await page.waitForFunction(() => document.querySelector('#alvo-dados-proximo').textContent.trim() === 'Consultar agora');
             await page.locator('#alvo-dados-proximo').click();
             await modal.waitFor({ state: 'hidden' });
+            await page.waitForTimeout(900);
+            assert.equal(executions.length, 1);
+            // A execução simulada volta 422 e a tela avisa; fechar o aviso devolve a seleção.
+            await page.locator('#modal-aviso-ok').click();
+            await page.locator('#modal-aviso').waitFor({ state: 'hidden' });
             await page.locator('#cfa-ver-selecao').click();
             const editar = page.locator('#cfa-lista .cfa-editar[data-fonte="ibama_autuacoes"]');
             assert.equal(await editar.isVisible(), true);
@@ -84,7 +92,7 @@ try {
             await page.screenshot({ path: `${evidence}/${width}-${theme}-editar-revisao.png` });
             await page.waitForTimeout(500);
             assert(quotes.some(q => q.dados_pf?.[0]?.ano === '2022' && q.dados_pf?.[1]?.ano === '2025'));
-            assert.equal(executions.length, 0);
+            assert.equal(executions.length, 1);
             assert.deepEqual(errors, []);
             assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             await page.close();
@@ -123,10 +131,11 @@ try {
         await modal.locator('.cnd-ufs').evaluate(el => el.scrollIntoView({ block: 'start' }));
         await page.screenshot({ path: `${evidence}/${width}-${theme}-selecao.png` });
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        // Janela aberta pelo botão de consultar: o "Consultar agora" dela leva direto à confirmação
+        // das UFs, sem segundo clique no botão da tela (15/12/2026).
+        assert.equal((await page.locator('#alvo-dados-proximo').textContent()).trim(), 'Consultar agora');
         await page.locator('#alvo-dados-proximo').click();
         await modal.waitFor({ state: 'hidden' });
-        await page.waitForFunction(() => document.querySelector('#fontes-executar')?.textContent.includes('Consultar'));
-        await page.locator('#fontes-executar').click();
         await page.locator('#cfa-confirmar-modal').waitFor({ state: 'visible' });
         assert.equal(executions.length, 0);
         await page.screenshot({ path: `${evidence}/${width}-${theme}-revisao.png` });
