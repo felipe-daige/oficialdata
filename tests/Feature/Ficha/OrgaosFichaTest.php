@@ -28,7 +28,7 @@ it('deriva as marcas das fontes de cada ficha', function () {
     expect($comprar[0])->toBe('onr')
         ->and($comprar)->toContain('pgfn', 'cgu', 'ofac', 'onu')
         ->and(OrgaosFicha::marcasDaFicha('pronto-para-anunciar'))->toContain('onr', 'cnj', 'cjf', 'cenprot')
-        ->and(OrgaosFicha::marcasDaFicha('posso-alugar'))->toContain('onr')->not->toContain('receita_federal')
+        ->and(OrgaosFicha::marcasDaFicha('posso-alugar'))->toContain('onr', 'cenprot', 'pgfn')
         ->and(OrgaosFicha::marcasDaFicha('inexistente'))->toBe([]);
 });
 
