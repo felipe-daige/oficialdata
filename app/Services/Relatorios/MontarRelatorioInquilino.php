@@ -68,7 +68,8 @@ class MontarRelatorioInquilino
         $pedido->update([
             'status' => RelatorioPedido::STATUS_PRONTO,
             'semaforo' => $dados['parecer']['cor'],
-            'achados' => ['parecer' => $dados['parecer'], 'aluguel' => $dados['aluguel']] + ($dados['fiador'] !== null ? [
+            // O inquilino e o fiador, no formato do Posso comprar? (página Pessoas da Ficha, 15/12/2026).
+            'achados' => ['parecer' => $dados['parecer'], 'aluguel' => $dados['aluguel'], 'pessoas' => $dados['pessoasCartoes']] + ($dados['fiador'] !== null ? [
                 'fiador' => array_intersect_key($dados['fiador']['parecer'], array_flip(['cor', 'rotulo', 'gatilhos']))
                     // Cônjuge, outros donos e processos dos ônus (14/12/2026): só quando o fiador os planejou.
                     + ($dados['fiador']['planejou'] ? [
@@ -154,6 +155,11 @@ class MontarRelatorioInquilino
             'emitidoEm' => \App\Support\HoraBr::agora(),
             'marcaDagua' => false,
             'marcaPdf' => \App\Support\Reports\MarcaPdf::de($pedido),
+            'pessoasCartoes' => array_values(array_filter([
+                MontarRelatorioImovel::cartao(['documento' => $pedido->documento, 'nome' => $nome, 'tipo_pessoa' => $pedido->tipo_pessoa, 'papel' => 'inquilino',
+                    'linhas' => $linhas, 'processos' => $this->imovel->processos($linhas, $resultados, null), 'protestos' => $this->imovel->protestos($linhas, $resultados)], 'informado', null),
+                $fiador['cartao'] ?? null,
+            ])),
         ];
 
         $dados['leitura'] = $this->leitura->escrever([
@@ -302,6 +308,7 @@ class MontarRelatorioInquilino
             $res = GerarRelatorioJob::dadosDosLotes((array) ($p['lotes'] ?? []));
             $linhasAchado = $this->imovel->linhas((array) ($p['fontes'] ?? []), $res);
             $achados[] = $p + ['linhas' => $linhasAchado, 'processos' => $this->imovel->processos($linhasAchado, $res, null),
+                'protestos' => $this->imovel->protestos($linhasAchado, $res),
                 'semaforo' => $this->semaforoR1->avaliar(array_values($linhasAchado))];
         }
         $fora = (array) data_get($comp, 'fiador.pessoas_fora', []);
@@ -358,6 +365,9 @@ class MontarRelatorioInquilino
             'pessoas_fora' => array_map(fn ($f) => $f + ['motivo_texto' => PessoasDaMatricula::motivoTexto($f['motivo'] ?? null)], $fora),
             'processos_onus' => $processosOnus,
             'pessoas_achados' => MontarRelatorioImovel::pessoasAchados([], $achados, [], $fora, []),
+            'cartao' => MontarRelatorioImovel::cartao(['documento' => (string) $entrada['documento'], 'nome' => $nome, 'tipo_pessoa' => $tipoPessoa, 'papel' => 'fiador',
+                'linhas' => $fatos['linhas'], 'processos' => $this->imovel->processos($fatos['linhas'], $resultados, null),
+                'protestos' => $this->imovel->protestos($fatos['linhas'], $resultados)], 'informado', null),
             'pessoa' => [
                 'credito' => $fatos['credito'],
                 'renda' => $fatos['renda'],

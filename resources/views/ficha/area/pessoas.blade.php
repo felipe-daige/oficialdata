@@ -1,0 +1,66 @@
+@extends('ficha.layout', ['area' => 'pessoas'])
+@php
+    use App\Support\Ficha\FichaDaPessoa;
+    use App\Support\Ficha\MarcaFicha;
+    // Pessoas (canvas aprovado em 14/12/2026): toda pessoa ou empresa que entrou num pedido da conta. Busca pelo nome ou
+    // pelo documento inteiro, filtro por papel, e uma linha por pessoa com o selo do que foi consultado.
+    $tons = ['erro' => 'a-tom-vermelho', 'alerta' => 'a-tom-amarelo', 'ok' => 'a-tom-verde', 'vai' => 'a-tom-info', 'neutro' => 'a-tom-neutro'];
+    $url = fn (?string $papel) => MarcaFicha::url('/app/pessoas').(($q = http_build_query(array_filter(['papel' => $papel, 'q' => $busca]))) !== '' ? '?'.$q : '');
+@endphp
+
+@section('conteudo')
+    @if (session('status'))<p class="a-aviso" role="status">{{ session('status') }}</p>@endif
+
+    <header class="a-cab a-cab--linha pp-cab">
+        <h1>Pessoas</h1>
+        @if ($total > 0)
+            <form class="pp-busca" method="GET" action="{{ MarcaFicha::url('/app/pessoas') }}" role="search">
+                @if ($filtro)<input type="hidden" name="papel" value="{{ $filtro }}">@endif
+                <label class="a-busca"><span class="a-sr">Buscar pessoa</span>@include('ficha.partials.icone', ['nome' => 'lupa'])<input type="search" name="q" value="{{ $busca }}" placeholder="Nome, CPF ou CNPJ" autocomplete="off" maxlength="120"></label>
+            </form>
+        @endif
+    </header>
+
+    @if ($total === 0)
+        <section class="pp-vazio">
+            <span class="pp-vazio__icone" aria-hidden="true">@include('ficha.partials.icone', ['nome' => 'pessoas'])</span>
+            <h2>Ninguém por aqui ainda</h2>
+            <p>Toda pessoa ou empresa que entrar num pedido aparece aqui, com o que foi consultado e quando. Quem a leitura achar na matrícula, como outro dono ou o cônjuge, também.</p>
+            <a class="a-btn" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir') }}">@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
+        </section>
+    @else
+        <nav class="a-abas pp-filtros" aria-label="Filtrar por papel">
+            <a href="{{ $url(null) }}" @if (! $filtro) aria-current="page" @endif>Todas <span>{{ $total }}</span></a>
+            @foreach (FichaDaPessoa::FILTROS as $chave => [$rotulo])
+                @continue(($contagens[$chave] ?? 0) === 0 && $filtro !== $chave)
+                <a href="{{ $url($chave) }}" @if ($filtro === $chave) aria-current="page" @endif>{{ $rotulo }} <span>{{ $contagens[$chave] ?? 0 }}</span></a>
+            @endforeach
+        </nav>
+
+        @if ($pessoas->isEmpty())
+            <p class="pp-nada">Ninguém com essa busca. <a href="{{ MarcaFicha::url('/app/pessoas') }}">Ver todas</a></p>
+        @else
+            <ul class="pp-lista">
+                @foreach ($pessoas as $p)
+                    <li>
+                        <a class="pp-linha" href="{{ MarcaFicha::url('/app/pessoas/'.$p['id']) }}">
+                            <span class="pp-ini" aria-hidden="true">{{ $p['iniciais'] }}</span>
+                            <span class="pp-quem"><strong>{{ $p['nome'] }}</strong><span class="a-datilo">{{ $p['documento'] }}</span></span>
+                            <span class="pp-papel"><span>{{ $p['papel'] }}</span>@if ($p['achado'])<span class="pp-achado">Achado na matrícula</span>@endif</span>
+                            <span class="pp-selo"><span class="a-selo {{ $tons[$p['selo']['tom']] ?? 'a-tom-neutro' }}">{{ $p['selo']['texto'] }}</span></span>
+                            <span class="pp-quando">{{ $p['quando'] }}</span>
+                            <span class="pp-seta" aria-hidden="true">@include('ficha.partials.icone', ['nome' => 'seta'])</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+            @if ($pessoas->hasPages())
+                <nav class="pp-paginas" aria-label="Páginas">
+                    @if ($pessoas->previousPageUrl())<a class="a-link" href="{{ $pessoas->previousPageUrl() }}">Anteriores</a>@endif
+                    @if ($pessoas->nextPageUrl())<a class="a-link" href="{{ $pessoas->nextPageUrl() }}">Próximas</a>@endif
+                </nav>
+            @endif
+        @endif
+        <p class="a-fina pp-guarda">Só a sua conta vê. Com plano, a pessoa fica enquanto ele durar; sem plano, 6 meses depois do último pedido.</p>
+    @endif
+@endsection

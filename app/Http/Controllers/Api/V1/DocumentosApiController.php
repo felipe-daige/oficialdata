@@ -454,6 +454,8 @@ class DocumentosApiController extends Controller
             'monitor' => $s['monitor'] ?? null,
             // e-Protocolo: o protocolo no cartório e a situação (`andamento`, `exigencia`, `pagamento`, `devolvido`, `registrado`, `cancelado`).
             'protocolo_cartorio' => $s['protocolo'] ?? null,
+            // Consulta avulsa de pessoa pronta: a pessoa e o resultado de cada fonte, com o tema (15/12/2026).
+            'resultado' => isset($s['resultado']['pessoas']) ? ['pessoas' => \App\Services\Relatorios\LeitorResultados::comTema($s['resultado']['pessoas'])] : null,
         ];
     }
 

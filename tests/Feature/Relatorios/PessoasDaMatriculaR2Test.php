@@ -396,7 +396,7 @@ it('achados.pessoas e achados.processos_onus saem no formato do contrato e nunca
     // jsonb não guarda a ordem das chaves: compara o conjunto.
     $chaves = fn (array $a) => collect(array_keys($a))->sort()->values()->all();
     expect($pessoas->map($chaves)->unique()->values()->all())
-        ->toBe([$chaves(array_flip(['documento', 'nome', 'tipo_pessoa', 'papel', 'origem', 'vinculo', 'consultada', 'motivo', 'fontes', 'processos']))])
+        ->toBe([$chaves(array_flip(['documento', 'nome', 'tipo_pessoa', 'papel', 'origem', 'vinculo', 'consultada', 'motivo', 'fontes', 'processos', 'protestos']))])
         ->and($pessoas->map(fn ($p) => [$p['papel'], $p['origem'], $p['consultada'], $p['motivo']])->all())->toBe([
             ['vendedor', 'informado', true, null], ['co_dono', 'matricula', true, null],
             ['conjuge', 'matricula', false, 'separacao_de_bens'], ['dono_anterior', 'matricula', false, 'sem_documento'],

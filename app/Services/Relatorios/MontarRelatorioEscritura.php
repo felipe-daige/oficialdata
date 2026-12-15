@@ -214,7 +214,8 @@ class MontarRelatorioEscritura
             }
             $res = GerarRelatorioJob::dadosDosLotes((array) ($p['lotes'] ?? []));
             $linhas = $this->imovel->linhas((array) ($p['fontes'] ?? []), $res);
-            $pessoa = $p + ['linhas' => $linhas, 'processos' => $this->imovel->processos($linhas, $res, null)];
+            $pessoa = $p + ['linhas' => $linhas, 'processos' => $this->imovel->processos($linhas, $res, null),
+                'protestos' => $this->imovel->protestos($linhas, $res)];
             if (($p['papel'] ?? '') === 'vendedor') {
                 $vendedores[] = $pessoa;
             } else {

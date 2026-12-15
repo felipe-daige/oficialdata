@@ -154,7 +154,9 @@ it('sem fiador os achados não mudam', function () {
 
     app(MontarRelatorioInquilino::class)->gerar($pedido);
 
-    expect(array_keys((array) $pedido->fresh()->achados))->toEqualCanonicalizing(['parecer', 'aluguel']);
+    // `pessoas` (15/12/2026) leva só o inquilino quando não há fiador.
+    expect(array_keys((array) $pedido->fresh()->achados))->toEqualCanonicalizing(['parecer', 'aluguel', 'pessoas'])
+        ->and(collect(data_get($pedido->fresh()->achados, 'pessoas'))->pluck('papel')->all())->toBe(['inquilino']);
 });
 
 it('a matrícula do fiador entra anexa, sem o requerente, e o PDF cresce em páginas', function () {
@@ -270,6 +272,22 @@ it('fiador pessoa jurídica nunca leva o gatilho do cônjuge', function () {
     expect($gatilhos)->not->toContain('O fiador é casado');
 });
 
+it('achados.pessoas traz o inquilino e o fiador com as fontes, no formato do R2 (página Pessoas da Ficha)', function () {
+    $pedido = fiadorPedidoMontado();
+
+    app(MontarRelatorioInquilino::class)->gerar($pedido->fresh());
+    $pessoas = collect(data_get($pedido->fresh()->achados, 'pessoas'));
+    $chaves = fn (array $a) => collect(array_keys($a))->sort()->values()->all();
+
+    expect($pessoas->map(fn ($p) => [$p['papel'], $p['documento'], $p['origem'], $p['consultada']])->all())
+        ->toBe([['inquilino', $pedido->documento, 'informado', true], ['fiador', FiadorTeste::FIADOR, 'informado', true]])
+        ->and($pessoas->map($chaves)->unique()->values()->all())
+        ->toBe([$chaves(array_flip(['documento', 'nome', 'tipo_pessoa', 'papel', 'origem', 'vinculo', 'consultada', 'motivo', 'fontes', 'processos', 'protestos']))])
+        ->and(collect($pessoas[0]['fontes'])->pluck('grupo', 'chave')->all())->toMatchArray(['pgfn_devedores' => 'divida', 'tjms_esaj_primeiro_grau' => 'processos'])
+        ->and($pessoas[0]['nome'])->toBe('MARIA INQUILINA')
+        ->and(json_encode($pessoas->all()))->not->toContain('lotes');
+});
+
 it('achados.fiador grava pessoas e processos dos ônus no formato do R2, sem lote nem arquivo', function () {
     $pedido = fiadorPedidoMontado();
     $lote = FiadorTeste::lote($pedido, ExecutarFiadorLocacao::LOTES_PESSOAS_MATRICULA, [
@@ -293,7 +311,7 @@ it('achados.fiador grava pessoas e processos dos ônus no formato do R2, sem lot
     $chaves = fn (array $a) => collect(array_keys($a))->sort()->values()->all();
 
     expect($pessoas->map($chaves)->unique()->values()->all())
-        ->toBe([$chaves(array_flip(['documento', 'nome', 'tipo_pessoa', 'papel', 'origem', 'vinculo', 'consultada', 'motivo', 'fontes', 'processos']))])
+        ->toBe([$chaves(array_flip(['documento', 'nome', 'tipo_pessoa', 'papel', 'origem', 'vinculo', 'consultada', 'motivo', 'fontes', 'processos', 'protestos']))])
         ->and($pessoas->map(fn ($p) => [$p['papel'], $p['consultada'], $p['motivo']])->all())->toBe([['co_dono', true, null], ['co_dono', false, 'sem_documento']])
         ->and(data_get($achados, 'fiador.processos_onus'))->toEqual([$processo])
         ->and(collect(data_get($achados, 'fiador.gatilhos'))->pluck('texto')->implode(' '))->toContain('Outro dono PEDRO IRMAO')

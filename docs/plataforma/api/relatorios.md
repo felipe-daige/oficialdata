@@ -364,6 +364,9 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
   como recebido. Pedidos sem `marca` usam a marca da OficialData.
   A geração e a gravação do PDF contam como uma tentativa. Leituras concorrentes aguardam a tentativa em curso.
   Depois de três tentativas malsucedidas, a consulta encerra em `falhou` com devolução integral.
+- Pronto, `resultado.pessoas[]` traz a pessoa (`papel: pessoa`, nome e documento do pedido) e cada fonte do lote no
+  formato do Posso comprar? (`fontes[]` com `tema`, `processos[]`, `protestos[]`), para a página Pessoas da Ficha
+  (15/12/2026). Fora do `pronto`, `resultado` é `null`.
 - O nascimento vai no alvo do lote (`birthdate`) e fica em `consulta_resultados` da conta parceira, como no kit da
   escritura; a retenção da Ficha não alcança esse lado.
 - `GET /v1/relatorios/opcoes` publica `consultas_pessoa`: `{doc: {UF: {PF: preço|null, PJ: preço|null}}}`. `null` = não
@@ -376,6 +379,10 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
 Em `pessoas[]` vêm o cônjuge do fiador (papel `conjuge`) e os outros donos (`co_dono`); o próprio fiador
 fica no parecer. Os gatilhos do fiador dizem quando o cônjuge precisa assinar a fiança.
 
+Desde 15/12/2026, `resultado.pessoas[]` do Posso alugar? traz o inquilino (`papel: inquilino`) e o fiador
+(`papel: fiador`), no formato do Posso comprar? (abaixo), com as fontes de cada um. Relatório pronto antes disso
+não traz a chave.
+
 ### Posso comprar?: pessoas e processos achados na matrícula (14/12/2026)
 
 Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bloco próprio), com o relatório pronto e montado depois da mudança (antes disso as chaves não vêm):
@@ -383,8 +390,10 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
 - `resultado.pessoas[]`: `documento`, `nome`, `tipo_pessoa`, `papel` (`vendedor`, `co_dono`, `conjuge`,
   `dono_anterior`), `origem` (`informado` ou `matricula`), `vinculo` (ex.: `50% do imóvel`,
   `cônjuge de MARIA DA SILVA`), `consultada`, `motivo` (quem ficou de fora: `sem_documento`,
-  `acima_do_limite`, `separacao_de_bens`), `fontes[]{chave,rotulo,grupo,situacao,status_texto}` e
-  `processos[]{tribunal,numero,classe,distribuicao}`. Co-dono e cônjuge em comunhão entram no preço, até 3
+  `acima_do_limite`, `separacao_de_bens`), `fontes[]{chave,rotulo,grupo,tema,situacao,status_texto}`,
+  `processos[]{tribunal,numero,classe,distribuicao}` e `protestos[]{cartorio,cidade,uf,data,valor}` (até 30 títulos).
+  `tema` é o da ficha da pessoa: `processos`, `protestos`, `dividas`, `certidoes`, `sancoes` ou `null` (identificação,
+  crédito e o resto); vem também em relatório gravado antes de 15/12/2026, que não traz `protestos[]`. Co-dono e cônjuge em comunhão entram no preço, até 3
   pessoas a mais somando os vendedores informados.
 - `resultado.processos_onus[]`: o processo de cada penhora, arresto, sequestro, indisponibilidade ou ação
   averbada, lido uma vez pelo número: `numero` (20 dígitos), `tribunal` (código CNJ, ex.: `8.12`),
@@ -395,6 +404,9 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
 
 ## Log
 
+- 2026-12-15: consulta avulsa de pessoa pronta devolve `resultado.pessoas[]` com a pessoa e as fontes.
+- 2026-12-15: Posso alugar? devolve `resultado.pessoas[]` com o inquilino e o fiador.
+- 2026-12-15: `pessoas[].fontes[].tema` (processos, protestos, dividas, certidoes, sancoes ou null) e `pessoas[].protestos[]` (cartório, cidade, UF, data, valor), para a página Pessoas da Ficha.
 - 2026-12-14: Pronto para anunciar (`modo=anunciar`) consulta o outro dono e o cônjuge (processos do TJ) e devolve `pessoas[]` e `processos_onus[]`.
 
 - 2026-12-14: vigia acompanha o outro dono e o cônjuge no começo e na véspera e relê o processo de cada ônus toda semana (avisos `processo_onus_andou`, `processo_onus_arquivado`).
