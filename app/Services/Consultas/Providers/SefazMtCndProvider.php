@@ -4,9 +4,13 @@ namespace App\Services\Consultas\Providers;
 
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Pdf\DocumentoEstadualApi;
 use App\Services\Consultas\Pdf\TextoPdf;
+use App\Services\Rpa\RpaClient;
 use App\Support\Documento;
 use GuzzleHttp\Cookie\CookieJar;
+use GuzzleHttp\Psr7\Uri;
+use GuzzleHttp\Psr7\UriResolver;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Carbon;
@@ -57,7 +61,7 @@ class SefazMtCndProvider implements ConsultaProvider
      * do ASM. Recuperou sozinho em ~100 s. Confundir isto com "gate não abre" manda procurar bug no
      * lugar errado — por isso o desfecho diz que foi excesso de pedidos nossos.
      */
-    private const RECUSA_WAF = '/Request\s+Rejected|URL\s+was\s+rejected/i';
+    private const RECUSA_WAF = '/Request\s+Rejected|URL\s+was\s+rejected|Requisi[çc][ãa]o\s+Bloqueada|acesso foi temporariamente bloqueado/iu';
 
     /**
      * A tela de espera do requerimento: `<meta refresh>` com os segundos e, QUANDO HOUVER, a URL.
@@ -105,6 +109,10 @@ class SefazMtCndProvider implements ConsultaProvider
 
         if (! in_array($tipo, ['cnpj', 'cpf'], true) || $documento === '') {
             return $this->falha('fatal', 400, 'A certidão da SEFAZ-MT precisa de CNPJ ou CPF.');
+        }
+
+        if (trim((string) config('rpa.sefaz_mt.base_url', '')) !== '') {
+            return $this->consultarRpa($tipo, $documento, $params);
         }
 
         $cliente = $this->cliente(new CookieJar);
@@ -158,6 +166,54 @@ class SefazMtCndProvider implements ConsultaProvider
         }
 
         return $this->desfecho($resposta, $tipo, $documento, $vigente, $api);
+    }
+
+    private function consultarRpa(string $tipo, string $documento, array $params): RespostaProvider
+    {
+        $pedido = $params['pedido_id'] ?? null;
+        $responsavel = (string) ($params['responsavel_api_id'] ?? '');
+        $formato = $tipo === 'cpf' ? '/^\\d{11}$/D' : '/^[A-Z0-9]{12}\\d{2}$/D';
+        if (! is_string($pedido) || ! \Illuminate\Support\Str::isUuid($pedido)
+            || ! preg_match('/^[1-9]\\d{0,15}$/D', $responsavel) || ! preg_match($formato, $documento)) {
+            return $this->falha('fatal', 400, 'A emissão pelo robô da SEFAZ-MT exige documento e pedido vinculados ao responsável.');
+        }
+
+        $r = app(RpaClient::class)->sefazMtCertidao($documento, $pedido, $responsavel);
+        $http = (int) ($r['http'] ?? 0);
+
+        if (($r['estado'] ?? '') !== 'SUCESSO') {
+            $mensagem = match ($r['codigo'] ?? null) {
+                'MT_SEFAZ_SEGURA' => 'O Sefaz Segura bloqueou a operação.',
+                'MT_CAPTCHA_PRESENTE' => 'A SEFAZ-MT apresentou um CAPTCHA e a operação foi interrompida.',
+                default => 'O robô da SEFAZ-MT não entregou uma certidão conferível.',
+            };
+
+            return $this->falhaRpa($http, $mensagem);
+        }
+
+        $base64 = $r['pdf_base64'] ?? null;
+        $pdf = is_string($base64) && strlen($base64) <= 7_000_000 ? base64_decode($base64, true) : false;
+        if (($r['posts'] ?? null) !== 1 || ($r['formato_original'] ?? '') !== 'PDF' || ($r['pdf_tipo'] ?? '') !== 'ORIGINAL'
+            || ($r['documento_origem'] ?? '') !== $documento || ! is_string($r['sha256'] ?? null)
+            || ! is_string($pdf) || ! str_starts_with($pdf, '%PDF-') || strlen($pdf) > 5 * 1024 * 1024
+            || ! hash_equals($r['sha256'], hash('sha256', $pdf))) {
+            return $this->falhaRpa($http, 'A SEFAZ-MT não entregou um PDF original conferível.');
+        }
+
+        $raw = $this->rawPdf($pdf, $tipo, $documento);
+        if (empty($raw['certidao_codigo']) || ($r['certidao_numero'] ?? null) !== $raw['certidao_codigo']) {
+            return $this->falhaRpa($http, 'O número lido no PDF da SEFAZ-MT diverge do resultado do robô.');
+        }
+
+        $validado = DocumentoEstadualApi::conferir('MT', $pdf, $documento, $raw, $http);
+
+        return $validado->status === 'sucesso' ? $validado : $this->falhaRpa($http, (string) $validado->mensagem);
+    }
+
+    private function falhaRpa(int $http, string $mensagem): RespostaProvider
+    {
+        return new RespostaProvider('retry', $http, [], $mensagem.' Confira o pedido anterior.',
+            billable: false, price: 0.0, semRetentativa: true);
     }
 
     /**
@@ -319,25 +375,69 @@ class SefazMtCndProvider implements ConsultaProvider
             return null;
         }
 
-        if (preg_match(self::GATE, $pagina) !== 1) {
-            return $pagina;
-        }
-
-        if (($motivo = $this->passarGate($cliente)) !== null) {
-            $this->motivo = $motivo;
+        if (preg_match(self::RECUSA_WAF, $this->limpar($pagina)) === 1) {
+            $this->motivo = 'O Sefaz Segura bloqueou a entrada. Nenhum pedido foi enviado.';
 
             return null;
         }
 
-        $pagina = $this->obter($cliente, $entrada);
+        if (preg_match(self::GATE, $pagina) === 1) {
+            if (($motivo = $this->passarGate($cliente)) !== null) {
+                $this->motivo = $motivo;
 
-        if ($pagina === null || preg_match(self::GATE, $pagina) === 1) {
-            $this->motivo = 'A SEFAZ-MT liberou a verificação de segurança mas seguiu devolvendo a tela do captcha.';
+                return null;
+            }
+
+            $pagina = $this->obter($cliente, $entrada);
+            if ($pagina === null || preg_match(self::GATE, $pagina) === 1) {
+                $this->motivo = 'A SEFAZ-MT liberou a verificação de segurança mas seguiu devolvendo a tela do captcha.';
+
+                return null;
+            }
+        }
+
+        if (preg_match(self::RECUSA_WAF, $this->limpar($pagina)) === 1) {
+            $this->motivo = 'O Sefaz Segura bloqueou a entrada. Nenhum pedido foi enviado.';
+
+            return null;
+        }
+
+        if (! $this->conferirFormulario($pagina, $entrada)) {
+            $this->motivo = 'O formulário de emissão da SEFAZ-MT está ausente ou divergente. Nenhum pedido foi enviado.';
 
             return null;
         }
 
         return $pagina;
+    }
+
+    private function conferirFormulario(string $pagina, string $entrada): bool
+    {
+        if (trim($pagina) === '') {
+            return false;
+        }
+
+        $dom = new \DOMDocument;
+        if (! $dom->loadHTML($pagina, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
+            return false;
+        }
+
+        $xpath = new \DOMXPath($dom);
+        $form = $xpath->query('//form[@id="form" and @action and translate(@method, "POST", "post")="post"]'
+            .'[.//input[@name="origem" and @value="76"] and .//input[@name="numrDoctFinal"]'
+            .' and .//input[@name="tipoDocumento"] and .//input[@name="numeroDocumento"]'
+            .' and .//input[@name="botaoSubmit" and @type="submit"]]')->item(0);
+        if (! $form instanceof \DOMElement || $form->getAttribute('action') === '') {
+            return false;
+        }
+
+        $pedido = $this->url('pedido_url', 'https://www.sefaz.mt.gov.br/cnd/certidao/servlet/ServletRotdAberto');
+
+        try {
+            return (string) UriResolver::resolve(new Uri($entrada), new Uri($form->getAttribute('action'))) === $pedido;
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
     }
 
     /**

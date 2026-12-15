@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, origem, sefaz-mt, cnd-estadual, caminho-proprio]
 ---
@@ -25,16 +25,49 @@ Provider no registry: `sefaz_mt_cnd` (gratuito; `billable: false`, `price: 0`). 
 `CndEstadualDiretaMtFonte`, **fora do `FonteRegistry`** — quem a devolve é o
 `CaminhoDiretoResolver::efetiva()` para alvo `uf=MT`, quando o gate está aberto.
 
-🟢 **A melhor UF com captcha, e a única que sai de graça.** O portal fica atrás de um gate que, no
-navegador, roda Cloudflare Turnstile e cai para reCAPTCHA v3 — os dois pagos. O mesmo serviço aceita
-**Altcha**, que é prova de trabalho: a origem manda um desafio assinado e quem resolve é a nossa CPU,
-em ~100 ms. Medido e provado em 30/10/2026.
+O caminho próprio foi aberto em 10/11/2026. Em 15/12, o gate
+`cnd_estadual_direta_mt` continuava configurado no Laravel e a API por UF estava registrada.
+A configuração de roteamento é independente da disponibilidade da origem.
 
-🔴 **Gate `cnd_estadual_direta_mt` segue FECHADO** (linha comentada em `config/advocacia.php`) mesmo
-com a fonte homologada: a virada é **conjunta** com as demais CND estaduais (decisão de 30/10/2026).
-Enquanto isso, `cnd_estadual` com `uf=MT` continua saindo pela InfoSimples, a ~R$ 0,24 por ato.
+No incidente de 10/12 (lote 1535), o executor HTTP recebeu status 200 com a recusa do
+Sefaz Segura antes da entrega do formulário. O acesso histórico via Altcha e as emissões de
+outubro e novembro estão descritos abaixo e no [ledger](smokes.md).
 
-## Próximos passos e manutenção
+## Diagnóstico do Sefaz Segura em 15/12/2026
+
+A sonda em Chrome com perfil descartável abriu o formulário público em uma navegação.
+O documento principal retornou HTTP 200. Nenhuma recusa, etapa visível de verificação ou
+widget de CAPTCHA apareceu nos 7,6 s de observação. A etapa de emissão e a portabilidade
+da sessão ficaram sem prova. Detalhes no [ledger](smokes.md#sonda-de-navegação-em-15122026).
+
+A reprodução offline com a página de recusa em HTTP 200 provocou GET e tentativa de
+POST. Ambos foram interceptados localmente. O provider HTTP agora exige o formulário
+emissor antes de montar os campos do pedido.
+
+## Atendente Chrome
+
+O caminho próprio usa uma unit no nó CJF, porta 3031, e o padrão dos atendentes
+estaduais. O Chrome tem perfil descartável e preserva a identificação de automação.
+A presença do formulário é conferida antes de preencher e novamente antes do envio.
+Uma recusa do Sefaz Segura ou desafio ativo encerra o fluxo. A guarda de rede registra
+no disco a autorização consumida pelo único POST antes de liberá-lo.
+
+A reserva vincula UUID, documento e responsável. As duas rotas internas leem o
+resultado gravado em uma repetição da mesma intenção, sem reabrir o Chrome. O
+resultado e o PDF ficam em diretório privado. O robô captura os bytes originais do
+PDF no CDP. O Laravel confere o hash, o texto, o número e o documento antes de
+entregar. O journal registra código e etapa de falha, sem identificadores do alvo
+ou dados de sessão.
+
+Com `rpa.sefaz_mt.base_url` vazia, segue o executor HTTP. Com URL preenchida,
+o provider `sefaz_mt_cnd` chama o atendente e encerra em caso de falha nesse
+caminho. O gate comercial é o mesmo nos dois casos.
+
+- [x] Sonda de entrada e regressão do bloqueio HTTP.
+- [x] Atendente Chrome, reserva e conferência do PDF cobertos em simulação.
+- [ ] Release e emissão de prova, após OK do Felipe.
+
+## Evidência histórica e lacunas
 
 - [x] Contrato do servlet e do gate mapeado por GET público (30/10/2026).
 - [x] ✅ **O gate abre em HTTP puro**: `validate` com `provider: altcha` respondeu `{"valid":true}` e liberou o formulário real — R$ 0, sem emissão, com OK do Felipe.
@@ -48,6 +81,7 @@ Enquanto isso, `cnd_estadual` com `uf=MT` continua saindo pela InfoSimples, a ~R
 
 ## Log
 
+- 2026-12-15. Defesa do executor HTTP e atendente Chrome com PDF original implementados e testados localmente. Prova real pendente.
 - 2026-10-31 — ✅ **MT entrega.** Certidão NEGATIVA nº 0065617687 emitida no nosso CNPJ em 31,13 s,
   a R$ 0, com o gate de captcha aberto por prova de trabalho nossa. O que destravou foi parar de
   fingir ser Chrome: o F5 recusava o UA falso, e o `curl` honesto do mesmo contêiner passava. O ato

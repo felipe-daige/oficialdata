@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-31
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, contrato, sefaz-mt, cnd-estadual, altcha]
 ---
@@ -9,8 +9,19 @@ tags: [provedor, contrato, sefaz-mt, cnd-estadual, altcha]
 
 [Visão geral](README.md) · [Smokes](smokes.md) · [Spec por UF](../sefaz-estaduais/caminho-proprio.md) · [Portais por UF](../sefaz-estaduais/portais-uf.md)
 
-Hoje a chave `cnd_estadual` com `uf=MT` sai pela InfoSimples (~R$ 0,24). O servlet de MT é **público,
-sem login**, atrás de um gate de captcha — e o gate abre de graça.
+Este contrato registra o fluxo histórico homologado no servlet público. O caminho próprio
+entrou em produção em 10/11/2026. A recusa HTTP 200 do Sefaz Segura registrada no lote 1535
+ocorre antes do formulário. A situação da entrada em 15/12 está no [ledger](smokes.md).
+
+O [atendente Chrome](README.md#atendente-chrome) entra quando
+`rpa.sefaz_mt.base_url` está preenchida. O contrato interno é `POST /sefaz-mt/certidao`
+e `POST /sefaz-mt/recuperar`, com `documento`, `pedido_id` e `responsavel_id`.
+Bloco de recusa ou CAPTCHA ativo encerra a tentativa. O requerimento observado
+pode progredir pelo refresh nativo. Um segundo POST é bloqueado, inclusive em caso
+de certidão vigente. O PDF de origem chega por CDP, com SHA-256 e número conferidos
+novamente no Laravel. A recuperação lê os arquivos locais do pedido.
+
+As seções abaixo registram o comportamento histórico do cliente HTTP.
 
 🟢 **Homologado em 31/10/2026**: certidão NEGATIVA nº **0065617687** emitida no nosso CNPJ,
 solicitação **450212**, em **31,13 s**, a **R$ 0**. Ledger: [smokes](smokes.md).
@@ -175,8 +186,8 @@ mensagem — foi o que permitiu mapear a assincronia sem gastar atos adivinhando
 | Provider | [`SefazMtCndProvider`](../../../app/Services/Consultas/Providers/SefazMtCndProvider.php) (`sefaz_mt_cnd`) |
 | Fonte | [`CndEstadualDiretaMtFonte`](../../../app/Services/Consultas/Fontes/Advocacia/CndEstadualDiretaMtFonte.php), sobre [`CndEstadualDiretaPortalFonteBase`](../../../app/Services/Consultas/Fontes/Advocacia/CndEstadualDiretaPortalFonteBase.php) |
 | Troca de instância | `CaminhoDiretoResolver::efetiva()`, alvo `uf=MT` + `pronta()` |
-| Gate | `cnd_estadual_direta_mt` — **comentado** em `config/advocacia.php` |
-| Config | `consultas.providers.sefaz_mt` (URLs, `prova_maxima`, `origem`, `indice_modelo`, `restrita_regex`) |
+| Gate | `cnd_estadual_direta_mt` — configurado no Laravel em 15/12/2026 |
+| Config | `rpa.sefaz_mt.base_url` para o Chrome. `consultas.providers.sefaz_mt` para o executor HTTP. |
 | Testes | `tests/Feature/Consultas/CndEstadualDiretaMtTest.php` (27 casos, sem rede) |
 | Tempo | `consultas.tempos_fontes.cnd_estadual.sefaz_mt_cnd` — 31,1 s, 1 amostra |
 | Smoke | `php artisan cnd-estadual:smoke-direta MT --cnpj=… --confirmo` |
