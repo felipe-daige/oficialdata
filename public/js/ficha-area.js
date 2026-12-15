@@ -177,6 +177,11 @@
     }
     ligarFicha();
 
+    // Matrícula sendo explicada: a tela se atualiza sozinha enquanto a leitura não chega (o servidor para em 30 minutos).
+    setInterval(function () {
+        if (document.querySelector('[data-lendo]') && document.visibilityState === 'visible') window.location.reload();
+    }, 20000);
+
     // Histórico: busca e abas da situação na página aberta; o mês some quando nada dele sobra.
     var historico = document.getElementById('a-historico');
     if (historico) {

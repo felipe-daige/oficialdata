@@ -588,7 +588,8 @@ class DocumentosApi
                 array_merge($this->alvoPessoa($ref, $documento, $tipoPessoa, $nome, $uf), $alvo), [$chave], 'doc-'.$referencia,
                 ConsultaLote::ORIGEM_PARCEIRO,
                 ['documento_parceiro' => ['referencia' => $referencia, 'doc' => $doc, 'chave' => $chave,
-                    'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total']))]],
+                    'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total']))]
+                    + (($dados['leitura'] ?? false) && in_array($doc, LeituraDocumentoApi::DOCS, true) ? ['leitura' => true] : [])],
                 referenciaNoAlvo: $previa, log: ['documento' => $doc, 'referencia' => $referencia]);
         });
     }
@@ -827,7 +828,11 @@ class DocumentosApi
         $arquivo = $bloco['comprovante_arquivo'] ?? null;
         if (is_string($arquivo) && str_starts_with($arquivo, "comprovantes/{$lote->user_id}/") && ! str_contains($arquivo, '..')
             && Storage::disk('local')->exists($arquivo)) {
-            return array_merge($saida, ['status' => 'pronto', 'prazo' => null, 'arquivo' => $arquivo]);
+            // Leitura inclusa: o documento não espera por ela, e problema nela não tira o PDF do cliente.
+            $leitura = data_get($lote->resultado_resumo, 'documento_parceiro.leitura') === true
+                ? rescue(fn () => app(LeituraDocumentoApi::class)->de($lote->user, $arquivo), ['estado' => 'indisponivel'], report: true) : null;
+
+            return array_merge($saida, ['status' => 'pronto', 'prazo' => null, 'arquivo' => $arquivo, 'leitura' => $leitura]);
         }
 
         // Cadeia dominial: orçamento do cartório antes de qualquer pagamento.

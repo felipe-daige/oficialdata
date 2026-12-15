@@ -182,6 +182,8 @@ class MotorApi implements MotorRelatorios
             // A parte do devolvido que é cartório (volta inteira); nula na API antiga, que não a separava.
             'devolvido_cartorio' => isset($d['devolvido_cartorio']) ? (float) $d['devolvido_cartorio'] : null,
             'etapa' => $d['etapa'] ?? null, 'resultado' => is_array($d['resultado'] ?? null) ? $d['resultado'] : null,
+            // Leitura inclusa na matrícula: `lendo`, `concluida` ou `indisponivel`.
+            'leitura' => is_array($d['leitura'] ?? null) ? $d['leitura'] : null,
             // Vigia até a escritura: agenda, rodadas e avisos, em todo status.
             'vigia' => is_array($d['vigia'] ?? null) ? $d['vigia'] : null,
             // Monitor da matrícula: protocolo, período e, no fim, o motivo (`ocorrencia` ou `prazo`).
@@ -319,7 +321,9 @@ class MotorApi implements MotorRelatorios
         if ($doc !== null) {
             return ["documento/{$doc}", isset($pedido['pessoa'])
                 ? ['documento' => $pedido['pessoa']['documento'], 'nome' => $pedido['pessoa']['nome'], 'finalidade' => $pedido['pessoa']['finalidade'], 'uf' => $pedido['uf']]
-                : array_filter(['imovel' => $pedido['imovel'], 'solicitante' => $pedido['solicitante'] ?? null])];
+                // Matrícula e inteiro teor saem com a leitura inclusa (15/12/2026): o PDF vem na hora, ela vem depois.
+                : array_filter(['imovel' => $pedido['imovel'], 'solicitante' => $pedido['solicitante'] ?? null])
+                    + (in_array($doc, \App\Services\Api\LeituraDocumentoApi::DOCS, true) ? ['leitura' => true] : [])];
         }
 
         return match ($pedido['tipo'] ?? null) {

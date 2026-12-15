@@ -454,6 +454,8 @@ class DocumentosApiController extends Controller
             'monitor' => $s['monitor'] ?? null,
             // e-Protocolo: o protocolo no cartório e a situação (`andamento`, `exigencia`, `pagamento`, `devolvido`, `registrado`, `cancelado`).
             'protocolo_cartorio' => $s['protocolo'] ?? null,
+            // Matrícula e inteiro teor pedidos com `leitura: true`: `lendo`, `concluida` (com os dados) ou `indisponivel`.
+            'leitura' => $s['leitura'] ?? null,
             // Consulta avulsa de pessoa pronta: a pessoa e o resultado de cada fonte, com o tema (15/12/2026).
             'resultado' => isset($s['resultado']['pessoas']) ? ['pessoas' => \App\Services\Relatorios\LeitorResultados::comTema($s['resultado']['pessoas'])] : null,
         ];
@@ -518,6 +520,8 @@ class DocumentosApiController extends Controller
             // Quem pede só entra no pedido: o orçamento é do imóvel, e o parceiro cota antes de saber quem paga.
             'solicitante.documento' => [$pedido ? 'required' : 'nullable', 'string', 'max:20'],
             'solicitante.nome' => [$pedido ? 'required' : 'nullable', 'string', 'min:3', 'max:200'],
+            // Leitura por IA inclusa (15/12/2026): o PDF sai na hora e `leitura` chega depois, no mesmo GET.
+            'leitura' => ['sometimes', 'boolean'],
         ]));
     }
 }
