@@ -30,9 +30,10 @@ class SaudeRelatoriosApi
         $integracoes = $this->integracoes->listar($chaves)->whereIn('chave', $chaves)->keyBy('chave');
         $estados = $integracoes->pluck('status', 'chave')->all();
         $medidas = $this->tempos->ultimas24h($chaves, $agora);
+        $cobertas = $this->cobertasPorReserva($this->composicao->cadeiasDeReserva(), $estados);
         $produtos = [];
         foreach ($composicao as $chave => $produto) {
-            $produtos[] = ['chave' => $chave] + $this->situacao($produto, $estados) + $produto;
+            $produtos[] = ['chave' => $chave] + $this->situacao($produto, $estados, $cobertas) + $produto;
         }
         $fontes = $integracoes->sortKeys()->map(function (IntegracaoStatus $linha) use ($medidas) {
             $medida = $medidas[$linha->chave] ?? ['total' => 0, 'ok' => 0, 'falhas' => 0, 'tempo_mediano_s' => null];
@@ -63,7 +64,7 @@ class SaudeRelatoriosApi
      *
      * @return array{status: string, fora_para: list<string>}
      */
-    private function situacao(array $produto, array $estados): array
+    private function situacao(array $produto, array $estados, array $cobertas = []): array
     {
         $caidas = fn (array $chaves) => array_filter($chaves, fn (string $chave) => in_array($estados[$chave] ?? null,
             [IntegracaoStatus::STATUS_FORA, IntegracaoStatus::STATUS_MANUTENCAO], true));
@@ -72,11 +73,31 @@ class SaudeRelatoriosApi
             return ['status' => IntegracaoStatus::STATUS_FORA, 'fora_para' => $foraPara];
         }
         foreach ($produto['fontes'] as $chave) {
-            if (($estados[$chave] ?? null) !== IntegracaoStatus::STATUS_OPERACIONAL) {
+            if (($estados[$chave] ?? null) !== IntegracaoStatus::STATUS_OPERACIONAL && ! isset($cobertas[$chave])) {
                 return ['status' => IntegracaoStatus::STATUS_DEGRADADO, 'fora_para' => $foraPara];
             }
         }
 
         return ['status' => IntegracaoStatus::STATUS_OPERACIONAL, 'fora_para' => $foraPara];
+    }
+
+    /**
+     * Reserva parada com outra fonte da mesma cadeia operacional não degrada o produto: a composição
+     * pega a primeira disponível. A fonte continua listada em `fontes[]` com o status real.
+     *
+     * @param  list<list<string>>  $cadeias
+     * @return array<string, true>
+     */
+    private function cobertasPorReserva(array $cadeias, array $estados): array
+    {
+        $cobertas = [];
+        foreach ($cadeias as $cadeia) {
+            $operacionais = array_filter($cadeia, fn (string $chave) => ($estados[$chave] ?? null) === IntegracaoStatus::STATUS_OPERACIONAL);
+            if ($operacionais !== []) {
+                $cobertas += array_fill_keys(array_diff($cadeia, $operacionais), true);
+            }
+        }
+
+        return $cobertas;
     }
 }
