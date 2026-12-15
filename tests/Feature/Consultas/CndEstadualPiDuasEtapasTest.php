@@ -83,7 +83,11 @@ it('só PI e só liberada; o resolver troca a vendida apenas para alvo do Piauí
     expect($resolver->efetiva($vendida, $pi))->toBe($vendida);
 });
 
-it('verificar(): pedido gravado sob cnd_estadual acha a fonte do PI pela UF e entrega no card', function () {
+it('verificar(): pedido anterior do PI conclui pela revenda mesmo com o caminho próprio aberto', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', [
+        'cnd_estadual', CndEstadualPiFonte::GATE, \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaPiFonte::GATE,
+    ]);
+    config()->set('rpa.sefaz_pi.base_url', 'http://rpa-pi.test:3032');
     Storage::fake('local');
     $user = User::factory()->create();
     $lote = ConsultaLote::create(['user_id' => $user->id, 'status' => 'concluido', 'total_participantes' => 1]);

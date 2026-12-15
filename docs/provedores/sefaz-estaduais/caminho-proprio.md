@@ -30,6 +30,8 @@ tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 > Contrato, os sete mapas consertados, o preço por UF e os testes:
 > `docs/plataforma/api/cnd-estadual.md`. Ledger das sondagens de revenda: [`smokes.md`](smokes.md).
 
+**15/12/2026.** O [PI](../sefaz-pi/README.md) passou a ter caminho próprio público, ainda com gate fechado. A revenda em duas etapas segue na web até a ativação.
+
 **05/11,23h25:** [SP](../sefaz-sp/README.md) executou captura passiva sempausarGov/hCaptcha.
 2305foiQR:generate200/verify401, contador encerrava cedopor confundirpolling comlogin;JSONstatus
 não preservado,401pode serespera. RelatoQR0039300→CPF0000900 nãoéprova pareada.2315separadaCPF
@@ -293,7 +295,7 @@ Este quadro agrupa o estado para decidir a retomada; nenhuma UF foi encerrada po
 | CE | PróximaUF: Chromium/formulário eJS nativos, POSTconsultar/GETPDF contratados porleitura | Uma intenção/desafio/POST/download pareados; original/identidade/escopo/datas/equivalência antes de provider/API |
 | AL, RJ, SC, SE, RR, TO | Descobertas públicas datadas, sem original próprio homologado | Medir fluxo nativo/desafio/submit/entrega por UF; RR no host corrigido, SC no host final SAT, TO reimpressão não substitui emissor |
 | ES, PA, RN | GETs históricos com timeout/vazio | Revalidar alcance regular em Chromium e separar rede de origem antes de contrato; RN conferir domínio final UVT |
-| PI | Credenciamento SIAT negado em 19/10 | Obter acesso regular específico, preservando contrato atual de duas etapas; sem descoberta paga |
+| PI | Portal público do SIAT e PDF próprio medidos | Robô no nó CJF, porta 3032. Gate comercial fechado. [Contrato](../sefaz-pi/README.md) |
 
 ### Ordem dos próximos passos
 
@@ -563,7 +565,7 @@ Gates/abertura conjunta intactos; AC bloqueado/PR congelado. PE equivalência co
 | — | ES, RN, PA | 🔴 **diagnosticados em 31/10**, três causas distintas (ES: só o host da certidão fechado, o pai responde · RN: `/24` inteira fechada · PA: aceita TLS e emudece em todo caminho). Falta UM teste pela saída residencial para separar veto ao nosso ASN de origem fora do ar |
 | pausada | **RR** | O formulário GeneXus faz a verificação observada no navegador; caminho próprio não priorizado. Segue na revenda; reavaliar contrato ou acesso com a SEFAZ-RR se houver demanda |
 | concluída, gate fechado | **MA** | ✅ **EMITIU em 31/10** (certidão 269601/26, 9,25 s, R$ 0,0150 de OCR). Cadeia TLS completada pelo AIA com verificação estrita; JSF/RichFaces em **três passos A4J**, com o campo do documento trocando de nome no meio. 26 testes |
-| — | PI | credenciamento negado em 19/10: segue na InfoSimples em duas etapas |
+| PDF original | PI | CND própria pelo SIAT público. Atendente previsto na porta 3032, gate fechado. [Medições](../sefaz-pi/smokes.md) |
 
 ## Pronto por UF
 

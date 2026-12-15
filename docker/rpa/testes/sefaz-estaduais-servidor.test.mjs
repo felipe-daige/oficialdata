@@ -108,3 +108,21 @@ test('RR distingue processo disponível de emissão funcional e recupera sem fil
   assert.equal(r.emissao_nova, false);assert.deepEqual(chamadas, ['recuperar']);
   assert.equal((await fetch(url + '/sefaz-sp/preparar', { method: 'POST', headers })).status, 404);
 });
+
+test('PI isolado usa apenas sua fila emissora e recupera fora da fila', async t => {
+  const chamadas = [], s = criarServidorEstadual({ token, ufs: ['PI'],
+    pi: async () => { chamadas.push('emitir');return { estado: 'SUCESSO' }; },
+    recuperarPi: async () => { chamadas.push('recuperar');return { estado: 'SUCESSO', emissao_nova: false }; },
+    fila: async (grupo, _rotulo, f) => { chamadas.push(grupo);return f(); } });
+  await new Promise(r => s.listen(0, '127.0.0.1', r));
+  t.after(async () => { s.closeAllConnections();await new Promise(r => s.close(r)); });
+  const url = `http://127.0.0.1:${s.address().port}`, headers = { Authorization: `Bearer ${token}` };
+  const estado = await (await fetch(url + '/estado', { headers })).json();
+  assert.equal(estado.pi.estado, 'SEM_SESSAO');
+  assert.equal(estado.gate_aberto, false);
+  for (const rota of ['/sefaz-pi/certidao', '/sefaz-pi/recuperar']) {
+    assert.equal((await fetch(url + rota, { headers, method: 'POST' })).status, 200);
+  }
+  assert.equal((await fetch(url + '/sefaz-sp/preparar', { method: 'POST', headers })).status, 404);
+  assert.deepEqual(chamadas, ['sefaz-pi', 'emitir', 'recuperar']);
+});

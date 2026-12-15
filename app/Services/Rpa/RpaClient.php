@@ -845,6 +845,18 @@ class RpaClient
             (int) config('rpa.sefaz_to.timeout', 300));
     }
 
+    /** PI: uma solicitação pelo portal público, com filtro e PDF original da SEFAZ-PI. */
+    public function sefazPiCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
+    {
+        if (trim((string) config('rpa.sefaz_pi.base_url', '')) === '') {
+            return $this->falha('RPA_NAO_CONFIGURADO', 'O serviço PI não está configurado.');
+        }
+
+        return $this->chamar('post', '/sefaz-pi/'.($recuperar ? 'recuperar' : 'certidao'),
+            ['documento' => $documento, 'pedido_id' => $pedidoId, 'responsavel_id' => $responsavel],
+            (int) config('rpa.sefaz_pi.timeout', 480));
+    }
+
     /** RO (09/12/2026): robô próprio no nó CJF; CNPJ ou CPF, um envio por pedido. */
     public function sefazRoCertidao(string $documento, string $pedidoId, string $responsavel, bool $recuperar = false): array
     {
@@ -1888,6 +1900,9 @@ class RpaClient
         }
         if (str_starts_with($rota, '/sefaz-rr/')) {
             return (string) config('rpa.sefaz_rr.base_url', '');
+        }
+        if (str_starts_with($rota, '/sefaz-pi/')) {
+            return (string) config('rpa.sefaz_pi.base_url', '');
         }
         // RO (10/12/2026): sem esta linha o pedido ia ao nó principal e voltava 404 (ROTA_INEXISTENTE).
         if (str_starts_with($rota, '/sefaz-ro/')) {

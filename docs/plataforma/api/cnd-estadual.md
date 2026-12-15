@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-09
+atualizado: 2026-12-15
 owner: OficialData
 tags: [api, cnd-estadual, caddi, manutencao]
 ---
@@ -561,12 +561,7 @@ qualquer uma em venda. **Sete entregaram `200` faturado** (AC PA PE RJ RN RO TO)
 ES com `615` (API do provedor pausada), PR com `609`, PI com `609` na chamada de uma etapa. As três
 reprovadas não faturaram — `609` e `615` são gratuitos, o que torna barato sondar o que não serve.
 
-🔴 **O PI rendeu um conserto.** O `609` dele é da chamada de UMA etapa, que é exatamente o defeito do
-lote 1015 (*"só solicitava e nunca entregava"*); quem entrega é a `CndEstadualPiFonte`, em duas
-etapas, com gate próprio aberto desde 19/10. O `CaminhoDiretoResolver` passou a preferi-la neste
-canal — **sem isso, autorizar o PI venderia a chamada que não entrega.** O que falta para ele entrar
-é um ato real pelas duas etapas, que o `consulta:smoke-fonte` não exercita (ele chama a fonte do
-`FonteRegistry`, não a que o resolver escolhe).
+**PI, 15/12/2026.** O [caminho próprio no SIAT público](../../provedores/sefaz-pi/README.md) foi implementado e a rota por UF passa à base própria com gate fechado. A unificada seleciona o provider próprio do PI e recusa a execução comercial enquanto o gate estiver fechado.
 
 ### Duas regras da casa cederam, e só até onde foi autorizado
 

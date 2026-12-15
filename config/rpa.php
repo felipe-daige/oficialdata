@@ -835,6 +835,12 @@ return [
         'timeout' => (int) env('RPA_SEFAZ_TO_TIMEOUT', 300),
     ],
 
+    // PI: nó isolado, com até três reCAPTCHAs e duas consultas ao filtro.
+    'sefaz_pi' => [
+        'base_url' => env('RPA_SEFAZ_PI_BASE_URL', ''),
+        'timeout' => (int) env('RPA_SEFAZ_PI_TIMEOUT', 480),
+    ],
+
     // RO (09/12/2026): robô próprio no nó CJF.
     'sefaz_ro' => [
         'base_url' => env('RPA_SEFAZ_RO_BASE_URL', ''),

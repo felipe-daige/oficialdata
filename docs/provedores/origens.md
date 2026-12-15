@@ -80,6 +80,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [sefaz-pr](sefaz-pr/README.md) | 1 | [Catálogo](sefaz-pr/catalogo-operacional.md) |
 | [sefaz-pb](sefaz-pb/README.md) | ATF visitante/3019 implantado;própria+terceiro em fila/API1069/download original/R$0;gate fechado | [Catálogo](sefaz-pb/catalogo-operacional.md) |
 | [sefaz-pe](sefaz-pe/README.md) | dois alvosPortal/PDFs;GPFpróprio corresponde nesta negativaCNPJ semIE,restrição licitação;gate fechado/cobertura geral/TTL/volume pendentes | [Catálogo](sefaz-pe/catalogo-operacional.md) |
+| [sefaz-pi](sefaz-pi/README.md) | CND pública própria, PDF original medido, gate fechado | [Catálogo](sefaz-pi/catalogo-operacional.md) |
 | [sefaz-rs](sefaz-rs/README.md) | 1 | [Catálogo](sefaz-rs/catalogo-operacional.md) |
 | [sefaz-sp](sefaz-sp/README.md) | 1; revenda no ar; caminho próprio desligado em 23/11 (nó e timers parados, gate fechado) | [Catálogo](sefaz-sp/catalogo-operacional.md) |
 | [semad-mg](semad-mg/README.md) | 2 | [Catálogo](semad-mg/catalogo-operacional.md) |
