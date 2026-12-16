@@ -63,7 +63,7 @@
             .($apontSancoes === 0 ? ' · nenhuma sanção' : '');
 
     $conferenciaUrl = \App\Support\Documento\Conferencia::url('rel', $hash);
-    $qr = \App\Support\QrCode::pngDataUri($conferenciaUrl, 4, 4);
+    $qr = \App\Support\QrCode::pngDataUri($conferenciaUrl, 4, 4, ($marcaPdf ?? null)?->ficha ? \App\Support\Ficha\MarcaFicha::TINTA : null);
     $conferenciaTexto = preg_replace('#^https?://#', '', $conferenciaUrl);
 
     // Chip de resultado: rótulo canônico do MontarRelatorio::badge, com "Em andamento" à parte.

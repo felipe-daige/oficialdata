@@ -14,14 +14,15 @@
         var palco = visor.querySelector('[data-visor-palco]'), conta = visor.querySelector('[data-visor-conta]');
         var folhas = Array.from(palco.querySelectorAll('.t-visor__folha'));
         var aba = visor.dataset.aba;
-        var daAba = function (a) { return folhas.filter(function (f) { return f.dataset.tipo === a; }); };
+        // O relatório é o PDF inteiro; o documento original, só as folhas do órgão.
+        var daAba = function (a) { return a === 'ficha' ? folhas : folhas.filter(function (f) { return f.dataset.tipo === a; }); };
         var rotulo = function (a) { var b = visor.querySelector('[data-visor-aba="' + a + '"]') || visor.querySelector('.t-visor__titulo'); return b ? Array.from(b.childNodes).map(function (n) { return n.cloneNode(true); }) : []; };
-        var contar = function (n) { var t = daAba(aba).length; conta.textContent = t === 1 ? '1 página' : 'Página ' + n + ' de ' + t; };
+        var contar = function (n) { var t = daAba(aba).length; conta.textContent = t === 1 ? '1 página' : n + ' de ' + t; conta.title = t === 1 ? '' : 'Página ' + n + ' de ' + t; };
 
         var escolher = function (a) {
             aba = a;
             visor.dataset.aba = a;
-            folhas.forEach(function (f) { f.toggleAttribute('data-fora', f.dataset.tipo !== a); });
+            folhas.forEach(function (f) { f.toggleAttribute('data-fora', daAba(a).indexOf(f) < 0); });
             visor.querySelectorAll('[data-visor-aba]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.visorAba === a)); });
             palco.scrollTop = 0;
             contar(1);
@@ -79,7 +80,10 @@
         window.addEventListener('popstate', function () { if (dialogo.open) dialogo.close(); });
         visor.querySelector('[data-visor-cheia]').addEventListener('click', function () { abrir(aba, 0); });
         folhas.forEach(function (f) {
-            f.querySelector('[data-visor-abrir]').addEventListener('click', function () { abrir(f.dataset.tipo, daAba(f.dataset.tipo).indexOf(f)); });
+            f.querySelector('[data-visor-abrir]').addEventListener('click', function () { // A folha que está na aba aberta abre nela; a miniatura do celular, na aba dela.
+                var a = daAba(aba).indexOf(f) >= 0 ? aba : f.dataset.tipo;
+                abrir(a, daAba(a).indexOf(f));
+            });
         });
 
         // Enviar: no celular abre o menu de enviar (WhatsApp, e-mail) com o PDF; onde não dá, baixa.

@@ -90,10 +90,11 @@ final class QrCode
      * @param  int  $escala  pixels por módulo
      * @param  int  $margem  módulos de "quiet zone" (a norma exige 4; abaixo disso leitor falha)
      */
-    public static function pngDataUri(string $texto, int $escala = 4, int $margem = 4): string
+    /** @param  ?string  $tinta  cor dos módulos em `#rrggbb`; sem ela, o navy da OficialData (a Ficha usa o verde dela) */
+    public static function pngDataUri(string $texto, int $escala = 4, int $margem = 4, ?string $tinta = null): string
     {
         return 'data:image/png;base64,'.base64_encode(
-            self::png(self::matriz($texto), $escala, $margem)
+            self::png(self::matriz($texto), $escala, $margem, $tinta)
         );
     }
 
@@ -649,7 +650,7 @@ final class QrCode
      *
      * @param  array<int,array<int,bool>>  $matriz
      */
-    private static function png(array $matriz, int $escala, int $margem): string
+    private static function png(array $matriz, int $escala, int $margem, ?string $tinta = null): string
     {
         $modulos = count($matriz);
         $lado = ($modulos + 2 * $margem) * $escala;
@@ -676,7 +677,7 @@ final class QrCode
         }
 
         $ihdr = pack('NNCCCCC', $lado, $lado, 8, 3, 0, 0, 0);   // 8 bits, color type 3 (paleta)
-        $plte = "\xff\xff\xff".self::TINTA;                      // 0 = branco, 1 = tinta
+        $plte = "\xff\xff\xff".($tinta !== null && preg_match('/^#[0-9a-f]{6}$/i', $tinta) === 1 ? (string) hex2bin(substr($tinta, 1)) : self::TINTA); // 0 = branco, 1 = tinta
 
         return "\x89PNG\r\n\x1a\n"
             .self::chunkPng('IHDR', $ihdr)

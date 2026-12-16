@@ -85,7 +85,10 @@ it('a certidão abre com o original ao lado, em páginas, sem o PDF do navegador
         ->assertSee('/pedidos/'.$p->token.'/pagina/2', false)->assertSee('Pagamento e dados do pedido')->assertSee('Voltar aos pedidos')
         // O nome do PDF nosso leva a palavra da logo (Felipe, 16/12/2026).
         ->assertSee('Relatório <span class="t-marca-nome"><span class="fi-sr">ficha</span><svg class="fi-logo-palavra"', false)
-        ->assertSee('o relatório FichaDoImovel e o documento original')->assertDontSee('elatório da Ficha')->assertDontSee('fichadoimovel</')
+        ->assertSee('o relatório FichaDoImovel com o documento original no fim')->assertDontSee('elatório da Ficha')->assertDontSee('fichadoimovel</')
+        // O relatório vem primeiro; abre no original, com as folhas do relatório fora até a pessoa trocar de aba.
+        ->assertSeeInOrder(['data-visor-aba="ficha"', 'data-visor-aba="original"'], false)
+        ->assertSee('data-tipo="ficha" data-n="1"  data-fora', false)->assertDontSee('data-tipo="original" data-n="2"  data-fora', false)
         ->assertDontSee('<iframe', false)->assertDontSee('data-ver="pdf"', false)->getContent();
     $dados = json_decode(Str::before(Str::after($html, 'id="ficha-dados">'), '</script>'), true);
     expect($dados['comVisor'])->toBeTrue()->and($dados['marcaPdf'])->toBe(['gratis' => false, 'preco' => 'R$ 4,90', 'pronto' => null]);
@@ -213,4 +216,14 @@ it('laudo de várias folhas: todas são do relatório até a do validador; o res
         .'<div style="page-break-before: always"></div><p>Tribunal Regional. Certidao.</p>')->output());
 
     expect(array_column(PaginasPdf::de($p), 'tipo'))->toBe(['ficha', 'ficha', 'original', 'original']);
+});
+
+it('o QR do PDF da Ficha sai no verde dela; o da OficialData, no navy de sempre', function () {
+    $paleta = fn (string $uri) => substr(base64_decode(substr($uri, strlen('data:image/png;base64,'))), 0, 200);
+    expect($paleta(App\Support\QrCode::pngDataUri('https://fichadoimovel.com.br/v/x', 4, 4, App\Support\Ficha\MarcaFicha::TINTA)))->toContain("\x09\x25\x18")
+        ->and($paleta(App\Support\QrCode::pngDataUri('https://oficialdata.com.br/v/x')))->toContain("\x14\x29\x4a")->not->toContain("\x09\x25\x18");
+
+    $html = view('reports.relatorio._editorial-fecho', ['hashEditorial' => 'ABC123', 'marcaPdf' => App\Support\Reports\MarcaPdf::ficha(7)])->render();
+    preg_match('#src="(data:image/png;base64,[^"]+)"#', $html, $m);
+    expect($paleta($m[1]))->toContain("\x09\x25\x18");
 });
