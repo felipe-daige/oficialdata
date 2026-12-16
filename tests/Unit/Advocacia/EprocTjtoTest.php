@@ -44,10 +44,39 @@ it('não chama solver com gate desligado', function () {
     $r = (new TjtoEprocProvider(Mockery::mock(TjtoTransporte::class), new TjtoFichaParser, $solver))->consultar('eproc/tjto/primeiro-grau', ['documento' => '29979036000140']);
     expect($r->status)->toBe('retry');
 });
+it('sem a sessão de volta não gasta captcha nem abre o formulário', function () {
+    config(['consultas.providers.eproc.portais.tjto.primeiro-grau.habilitado' => true]);
+    $t = Mockery::mock(TjtoTransporte::class);
+    $t->shouldReceive('disponivel')->andReturn(true);
+    $t->shouldReceive('garantirSessao')->once()->with(1)->andReturn(false);
+    $t->shouldNotReceive('requisitar');
+    $solver = Mockery::mock(TwoCaptcha::class);
+    $solver->shouldNotReceive('resolverRecaptchaV2');
+    $r = (new TjtoEprocProvider($t, new TjtoFichaParser, $solver))->consultar('eproc/tjto/primeiro-grau', ['documento' => '29979036000140']);
+    expect($r->status)->toBe('retry')->and($r->mensagem)->toContain('sessão');
+});
+it('documento inválido não acorda o relogin', function () {
+    config(['consultas.providers.eproc.portais.tjto.primeiro-grau.habilitado' => true]);
+    $t = Mockery::mock(TjtoTransporte::class);
+    $t->shouldReceive('disponivel')->andReturn(true);
+    $t->shouldNotReceive('garantirSessao');
+    $r = (new TjtoEprocProvider($t, new TjtoFichaParser, Mockery::mock(TwoCaptcha::class)))->consultar('eproc/tjto/primeiro-grau', ['documento' => '123']);
+    expect($r->status)->toBe('retry');
+});
+it('garantir a sessão lê a resposta do atendente', function (array $resposta, bool $esperado) {
+    Storage::fake('local');
+    Storage::disk('local')->put('rpa/tjto/status.json', json_encode(['ts' => now()->toIso8601String(), 'graus' => [1 => true]]));
+    $id = '11111111-1111-4111-8111-111111111111';
+    Illuminate\Support\Str::createUuidsUsing(fn () => Ramsey\Uuid\Uuid::fromString($id));
+    Storage::disk('local')->put("rpa/tjto/respostas/{$id}.json", json_encode($resposta));
+    expect((new TjtoTransporte)->garantirSessao(1))->toBe($esperado);
+    Illuminate\Support\Str::createUuidsNormally();
+})->with([[['sessao' => true], true], [['erro' => 'TJTO indisponível ou sessão expirada.'], false]]);
 it('preserva total real e truncamento na relação por CNPJ', function (int $grau, int $total) {
     config(['consultas.providers.eproc.portais.tjto.'.($grau === 1 ? 'primeiro-grau' : 'segundo-grau').'.habilitado' => true]);
     $t = Mockery::mock(TjtoTransporte::class);
     $t->shouldReceive('disponivel')->with($grau)->andReturn(true);
+    $t->shouldReceive('garantirSessao')->once()->with($grau)->andReturn(true);
     $t->shouldReceive('requisitar')->with($grau, 'PREPARAR')->andReturn(['sitekey' => '6LeU9DIpAAAAAA1cd41V-SIHh7owOwzeBQ4i3724', 'url' => 'https://eproc'.$grau.'.tjto.jus.br/']);
     $t->shouldReceive('requisitar')->with($grau, 'BUSCAR', Mockery::type('array'))->andReturn(['http' => 200, 'corpo' => tjtoFixture('tjto_'.$grau.'g_relacao.json')]);
     $t->shouldReceive('requisitar')->with($grau, 'FICHA', Mockery::type('array'))->andReturn(['erro' => 'indisponivel']);

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-12-15
 owner: OficialData
 tags: [tjto, certidoes, contrato]
 ---
@@ -25,8 +25,15 @@ tags: [tjto, certidoes, contrato]
 > conferido, validade de 60 dias, **sem o titular da sessão impresso**. O link do PDF (`idCertidao` com
 > `hash`) abre **sem sessão** (200 em 1,8 s), então o PDF vem por HTTP direto; só o verificador (`acao=cj`)
 > exige login. Com a sessão caída depois do envio, a entrega sai com `verificada=false` em vez de `retry`,
-> que emitiria outra certidão. O CNPJ da casa vai ao requerimento manual (fora da base do CNJ). Prova em
+> que emitiria outra certidão (o #454 só fez isso no provider; a fonte ainda recusava, corrigido no mesmo dia). O CNPJ da casa vai ao requerimento manual (fora da base do CNJ). Prova em
 > [smokes](certidoes-smokes.md). A venda segue suspensa até decisão do Felipe.
+
+> **Relogin sob demanda e só pessoa física (15/12/2026, decisão do Felipe).** Cada pedido começa por
+> `TjtoTransporte::garantirSessao` (ação `GARANTIR` do atendente): sessão viva segue, sessão caída reloga
+> uma vez, e sem sessão nada é emitido (`retry`, nada cobrado). PJ fica fechada em `config/consultas.php`:
+> o PDF diz que empresa paga despesas e o CNPJ da casa foi ao requerimento manual, embora outra PJ tenha
+> saído automática em outubro. Acervos: o PDF cobre **só o eproc** do grau e exclui PROJUDI, SPROC, SEEU e
+> segredo; o requerimento manual é que junta eproc, SPROC e SEEU, sem prazo.
 
 [Catálogo](certidoes-catalogo.md) · [Provas](certidoes-smokes.md) · [Spec](certidoes-spec.md)
 

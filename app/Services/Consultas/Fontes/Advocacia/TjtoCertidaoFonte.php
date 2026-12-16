@@ -97,7 +97,9 @@ class TjtoCertidaoFonte implements FonteCoberturaAlvo, FonteComercial, FonteDocu
         $dados = (array) ($raw['data'][0] ?? []);
         $pdf = base64_decode((string) ($dados['comprovante_bytes_base64'] ?? ''), true);
         $d = CertidaoTjtoDocumento::de($pdf === false ? '' : $pdf);
-        if ($status !== 'sucesso' || ($dados['verificada'] ?? false) !== true
+        // `verificada=false` é o verificador fora do alcance (sessão caída depois da emissão), com o PDF já
+        // conferido pelo provider. Verificador que responde e não confirma nem chega aqui como sucesso.
+        if ($status !== 'sucesso' || ! is_bool($dados['verificada'] ?? null)
             || $d->grau !== $this->grau || $d->tipo !== $this->tipo || $d->veredito === null
             || $d->documento !== ($dados['documento_consultado'] ?? null)
             || $d->codigo !== ($dados['certidao_codigo'] ?? null)) {
@@ -112,11 +114,12 @@ class TjtoCertidaoFonte implements FonteCoberturaAlvo, FonteComercial, FonteDocu
         return $this->bloco(array_replace($d->paraArray(), [
             'status' => 'Negativa', 'status_consulta' => 'CONCLUIDA',
             'data_validade' => $d->validadeDias !== null && $data !== null ? $data->addDays($d->validadeDias)->format('d/m/Y') : null,
-            'verificador' => $dados['verificador'] ?? null, 'verificada' => true,
+            'verificador' => $dados['verificador'] ?? null, 'verificada' => $dados['verificada'],
             'comprovante_bytes_base64' => $dados['comprovante_bytes_base64'],
             'mensagem' => "O TJTO emitiu certidão negativa {$this->grau}º grau, automática sobre o eproc e polo passivo. "
                 .'Não abrange os demais acervos, segredo/sigilo nem as demais exclusões descritas no PDF. '
-                .'Pessoa jurídica se sujeita às despesas previstas pelo tribunal. Encaminhamento manual não é veredito.',
+                .'Pessoa jurídica se sujeita às despesas previstas pelo tribunal. Encaminhamento manual não é veredito.'
+                .($dados['verificada'] ? '' : ' O verificador do tribunal estava fora de alcance na emissão; confira a autenticidade pelo código no PDF.'),
             'emissao_data' => $emissao,
         ]));
     }

@@ -56,6 +56,9 @@ class TjtoCertidoesProvider implements ConsultaProvider
         if ($this->viaSessao() && ! $this->transporte()->disponivel($grau)) {
             return $this->falha('retry', 'A sessão gov.br do TJTO não está disponível; nada foi emitido.');
         }
+        if ($this->viaSessao() && ! $this->transporte()->garantirSessao($grau)) {
+            return $this->falha('retry', 'A sessão gov.br do TJTO não voltou a tempo; nada foi emitido.');
+        }
         $jar = new CookieJar;
         $form = $this->chamar($base.'externo_controlador.php?acao=cj_online', $jar);
         if ($form?->login) {

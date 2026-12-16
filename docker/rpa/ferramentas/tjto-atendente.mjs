@@ -60,8 +60,16 @@ const dormir=ms=>new Promise(r=>setTimeout(r,ms));
  * o emissor, a consulta local, o verificador e o PDF, relativos à base do grau, sem host nem `#`.
  * Fora dela a ação viraria um navegador genérico dentro da sessão do tribunal. */
 export const CAMINHO_CERTIDAO=/^externo_controlador\.php\?acao=(?:cj_online|cj_online_off|cj|visualizar_pdf_certidao_judicial)(?:&[A-Za-z_]+=[A-Za-z0-9_]*)*$/;
+/** Relogin só sob demanda (15/12/2026): manter o gov.br vivo o dia todo gastava o limite diário do
+ * freio sem nenhum pedido. `graus` publica quem ATENDE agora: sessão viva, ou caída com o relogin
+ * liberado. No intervalo mínimo o pedido vira pendência e tenta depois, então ainda atende; no limite
+ * diário e no teto de gasto, não. A sessão em si sai em `sessoes`. */
+export const grausQueAtendem=(sessoes,freio)=>{
+ const demanda=!!freio&&(freio.pode===true||freio.motivo==='INTERVALO_MINIMO');
+ return Object.fromEntries([1,2].map(g=>[g,sessoes[g]===true||demanda]));
+};
 export function validar(p){
- if(!/^[a-f0-9-]{36}$/.test(p?.id??'')||![1,2].includes(p.grau)||!['PREPARAR','BUSCAR','FICHA','PAGINA'].includes(p.acao))throw Error('pedido inválido');
+ if(!/^[a-f0-9-]{36}$/.test(p?.id??'')||![1,2].includes(p.grau)||!['PREPARAR','BUSCAR','FICHA','PAGINA','GARANTIR'].includes(p.acao))throw Error('pedido inválido');
  if(p.acao==='PAGINA'){
   if(!['GET','POST'].includes(p.metodo)||!CAMINHO_CERTIDAO.test(p.caminho??''))throw Error('página fora do emissor de certidões');
   const c=p.campos??{};
@@ -137,11 +145,15 @@ export async function executar(){
  // em "login humano necessário", segue o broker do tribunal até o Login Único e entra pelo
  // certificado, com o desafio resolvido na aba (`govbr-relogar-certificado.mjs`; freio e teto de
  // gasto no livro compartilhado). Fora do teto de 90 s dos pedidos: pode levar minutos.
- let relogin=null;
+ // Desde 15/12/2026 só um pedido (GARANTIR) reloga; o keep-alive segue, sem captcha.
+ let relogin=null,lerFreio=async()=>null;const sessoes={1:false,2:false};
  if(process.env.RPA_RELOGIN_AUTOMATICO==='1'&&process.env.TWOCAPTCHA_KEY){
-  const{criarReloginComFreio}=await import('./govbr-relogar-certificado.mjs');
+  const{criarReloginComFreio,freioRelogin,TETO_MENSAL_BRL}=await import('./govbr-relogar-certificado.mjs');
   relogin=criarReloginComFreio({dir:'/estado/govbr-manter',chave2c:process.env.TWOCAPTCHA_KEY,grupo:'tjto'});
+  lerFreio=async()=>{const t=await readFile('/estado/govbr-manter/relogin-livro.jsonl','utf8').catch(()=>'');
+   return freioRelogin(t.split('\n').filter(Boolean).map(l=>JSON.parse(l)),Date.now(),{tetoBrl:Number(process.env.RPA_RELOGIN_TETO_BRL)||TETO_MENSAL_BRL,grupo:'tjto'});};
  }
+ const publicar=async()=>atomico(join(raiz,'status.json'),{ts:new Date().toISOString(),graus:grausQueAtendem(sessoes,await lerFreio().catch(()=>null)),sessoes});
  const relogarGrau=async g=>{const q=await dono.abrir(b);try{return await comTeto((async()=>{
   const host=async()=>{try{return new URL(String(await q.avaliar('location.href'))).hostname;}catch{return '';}};
   await q.goto(entrada(g),{timeout:45000});
@@ -162,7 +174,22 @@ export async function executar(){
   for(let i=0;i<20&&(h=await host())!==`eproc${g}.tjto.jus.br`;i++)await dormir(1500);
   return{...r,ok:h===`eproc${g}.tjto.jus.br`,motivo:h===`eproc${g}.tjto.jus.br`?r.motivo:`gov.br aceitou, mas a cadeia parou em ${h||'?'}`};
  })(),600000,'relogin travou');}finally{await fechar(q);}};
+ // Batimento só enquanto o relogin roda (até 10 min, limite do `relogarGrau`): sem ele o Laravel dá
+ // o atendente por morto no meio do próprio pedido.
+ const garantir=async g=>{
+  if(ocupado(g))return{sessao:true,relogin:false};
+  try{await manter(g);sessoes[g]=true;return{sessao:true,relogin:false};}
+  catch(e){sessoes[g]=false;if(!relogin||!/login humano/.test(String(e?.message)))throw e;}
+  const bate=setInterval(()=>{publicar().catch(()=>undefined);},30000);
+  try{
+   const r=await relogarGrau(g);
+   console.error(JSON.stringify({ts:new Date().toISOString(),grau:g,tipo:'relogin',ok:r.ok,rodadas:r.rodadas??0,custoBrl:r.custoEstimadoBrl??0,etapa:String(r.motivo??'').slice(0,160)}));
+   if(!r.ok)throw Error('relogin não concluiu');
+   await manter(g);sessoes[g]=true;return{sessao:true,relogin:true};
+  }finally{clearInterval(bate);await publicar();}
+ };
  const atender=async p=>{
+ if(p.acao==='GARANTIR')return garantir(p.grau);
  if(p.acao==='PREPARAR'){
  if(ocupado(p.grau))throw Error('grau ocupado');
  await liberar(p.grau);const q=await dono.abrir(b);
@@ -237,14 +264,14 @@ export async function executar(){
  if(!await dono.fecharTodas(b))registrar('abas_proprias_abertas',`${dono.ids.size} sem fechar`);
  }
  for(const g of[...reservas.keys()])if(!ocupado(g))await liberar(g);
- if(Date.now()-ultimo>120000){const graus={};for(const g of[1,2]){try{const res=reservas.get(g);if(res){graus[g]=!!await comTeto(existeSeletor(res.q,'#cpf'),15000,'aba reservada não respondeu');continue;}await manter(g);graus[g]=true;}catch(e){registrar('keep_alive',e,{grau:g});graus[g]=false;
-  if(relogin&&/login humano/.test(String(e?.message))){try{const r=await relogarGrau(g);console.error(JSON.stringify({ts:new Date().toISOString(),grau:g,tipo:'relogin',ok:r.ok,rodadas:r.rodadas??0,custoBrl:r.custoEstimadoBrl??0,etapa:String(r.motivo??'').slice(0,160)}));if(r.ok){await manter(g);graus[g]=true;}}catch(e2){registrar('relogin',e2,{grau:g});}}
- }}await atomico(join(raiz,'status.json'),{ts:new Date().toISOString(),graus});ultimo=Date.now();}
+ if(Date.now()-ultimo>120000){for(const g of[1,2]){const antes=sessoes[g];try{const res=reservas.get(g);if(res){sessoes[g]=!!await comTeto(existeSeletor(res.q,'#cpf'),15000,'aba reservada não respondeu');continue;}await manter(g);sessoes[g]=true;}
+  catch(e){sessoes[g]=false;if(antes||!/login humano/.test(String(e?.message)))registrar('keep_alive',e,{grau:g});}
+ }await publicar();ultimo=Date.now();}
  for(const nome of(await readdir(join(raiz,'pedidos'))).filter(n=>n.endsWith('.json')).sort()){
  const arq=join(raiz,'pedidos',nome),em=arq+'.atendendo';let p;
  try{await rename(arq,em);}catch{continue;}
  try{
- p=validar(JSON.parse(await readFile(em,'utf8')));if(p.id+'.json'!==nome||Math.abs(Date.now()/1000-p.criado_em)>100)throw Error('vencido');
+ p=validar(JSON.parse(await readFile(em,'utf8')));if(p.id+'.json'!==nome||Math.abs(Date.now()/1000-p.criado_em)>(p.acao==='GARANTIR'?240:100))throw Error('vencido');
  await atomico(join(raiz,'respostas',nome),await atender(p));
  }catch(e){registrar(e.name,e,p);await atomico(join(raiz,'respostas',nome),{erro:'TJTO indisponível ou sessão expirada.'});}
  finally{await rm(em,{force:true});}

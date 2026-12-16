@@ -147,13 +147,22 @@ it('as nove chaves registradas têm card, sigla, órgão, modalidade e exemplo r
  * Atendente falso: serve as MESMAS fixtures da origem como o `tjto-atendente.mjs` devolveria, com o
  * redirecionamento já seguido pelo navegador e o PDF em base64.
  */
-function tjtoAtendenteFalso(?callable $pagina = null, bool $disponivel = true): \App\Services\Consultas\Eproc\TjtoTransporte
+function tjtoAtendenteFalso(?callable $pagina = null, bool $disponivel = true, bool $sessao = true): \App\Services\Consultas\Eproc\TjtoTransporte
 {
-    return new class($pagina, $disponivel) extends \App\Services\Consultas\Eproc\TjtoTransporte
+    return new class($pagina, $disponivel, $sessao) extends \App\Services\Consultas\Eproc\TjtoTransporte
     {
         public array $pedidos = [];
 
-        public function __construct(private $resposta, private bool $vivo) {}
+        public int $garantias = 0;
+
+        public function __construct(private $resposta, private bool $vivo, private bool $sessao) {}
+
+        public function garantirSessao(int $grau): bool
+        {
+            $this->garantias++;
+
+            return $this->sessao;
+        }
 
         public function disponivel(int $grau): bool
         {
@@ -219,8 +228,12 @@ it('via sessão gov.br: a sessão caindo depois da emissão entrega o PDF confer
     $r = (new TjtoCertidoesProvider($atendente))->consultar('tjto-certidoes/2/civel/emitir', ['cnpj' => '63112970000107', 'nome' => 'F. D. D. SERVICOS LTDA']);
 
     expect($r->status)->toBe('sucesso')
-        ->and($r->raw['data'][0]['verificada'])->toBeFalse()
-        ->and($r->raw['data'][0]['veredito'] ?? $r->raw['data'][0]['nada_consta'] ?? null)->not->toBeNull();
+        ->and($r->raw['data'][0]['verificada'])->toBeFalse();
+    // O cliente recebe a certidão: a fonte não pode transformar em indeterminado um PDF já conferido.
+    $bloco = (new TjtoCertidaoFonte('civel', 2))->normalizar($r->raw)['certidao_tjto_civel_2g'];
+    expect($bloco['status'])->toBe('Negativa')->and($bloco['nada_consta'])->toBeTrue()
+        ->and($bloco['verificada'])->toBeFalse()
+        ->and($bloco['mensagem'])->toContain('verificador do tribunal');
 });
 
 it('via sessão gov.br: verificador que responde e não confirma segue bloqueando a entrega', function () {
@@ -249,6 +262,17 @@ it('via sessão gov.br: página de login no lugar do formulário é retry sem em
     expect($r->status)->toBe('retry')
         ->and($r->raw['errors'][0])->toContain('sessão gov.br')
         ->and($atendente->pedidos)->toHaveCount(1);
+});
+
+it('via sessão gov.br: garante a sessão antes de emitir e, sem ela, não abre página nenhuma', function () {
+    config()->set('consultas.providers.tjto_certidoes.via_sessao', true);
+    $atendente = tjtoAtendenteFalso(sessao: false);
+
+    $r = (new TjtoCertidoesProvider($atendente))->consultar('tjto-certidoes/2/civel/emitir', ['cnpj' => '63112970000107', 'nome' => 'F. D. D. SERVICOS LTDA']);
+
+    expect($r->status)->toBe('retry')->and($r->raw['errors'][0])->toContain('nada foi emitido')
+        ->and($atendente->garantias)->toBe(1)->and($atendente->pedidos)->toBe([]);
+    Http::assertNothingSent();
 });
 
 it('via sessão gov.br: sem atendente de pé não chama a origem', function () {
