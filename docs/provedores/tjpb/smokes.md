@@ -40,3 +40,17 @@ O 2º grau responde, mas devagar demais (125 s num vazio) para entrar no ar; seg
 dessa rodada: (1) o solver ganha uma **segunda tentativa** quando recusa a tarefa; (2) a consulta que resolve
 desafio declara o custo em `price` (`pje_legado.custo_desafio`, R$ 0,04 por token, `billable: false`) e o
 `RegistroCustoProvedor` grava como gasto nosso em `provedor_custos`.
+
+## 2026-12-16: 1º grau lento depois do desafio (OK do Felipe, ~R$ 0,04)
+
+Um pedido nacional da Ficha (lote 1576) deixou a fonte `degradado` às 07:55, com a VPS sob limite de CPU.
+Remedido com o limite retirado, CNPJ da casa, 1º grau:
+
+| hora (SP) | caminho | resultado | tempo | custo |
+|---|---|---|---|---|
+| 08:53 | provider | `retry`: o desafio não publicou os parâmetros do Turnstile em 15 s | 27,7 s | R$ 0 |
+| 08:56 | `buscarDocumento` direto, para ler a exceção | desafio resolvido e página liberada, mas a releitura estourou os 45 s de navegação (`executarPesquisa` ainda ausente) | 109 s | 1 token, ~R$ 0,04 |
+
+O solver e a ponte funcionam; quem não carregou foi a página. O segundo custo não está em `provedor_custos`,
+porque a leitura direta não passa pelo `RegistroCustoProvedor`. A fonte segue `degradado` (vende com aviso) até
+uma consulta entregar. Última entrega registrada: 29/11/2026.
