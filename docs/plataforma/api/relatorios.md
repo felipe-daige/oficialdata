@@ -75,7 +75,9 @@ O status de cada fonte vem de `StatusIntegracoesService`, a mesma leitura de `/a
 Qualquer outra fonte fora do estado `operacional` degrada o produto, menos a reserva de uma cadeia
 (protestos: com datas, resumo nacional, CENPROT SP) em que outra fonte segue `operacional`: a
 composição pega a primeira disponível, então a reserva parada não muda a entrega (15/12/2026). Ela
-continua em `fontes[]` com o status real. Fonte essencial já em `degradado`
+continua em `fontes[]` com o status real. Em `documento:processos` a fonte própria `fora` também não degrada quando o PDPJ de
+reserva assume o tribunal e o grau dela (16/12/2026, TRF1 2º grau). Vale a regra da composição: com outra fonte própria de
+pé no mesmo grau a reserva não entra, e aí degrada. Os relatórios não fazem essa troca. Fonte essencial já em `degradado`
 também degrada o produto. As dependências essenciais seguem as travas de emissão e devolução do pedido.
 A certidão cível exigida no Kit e a busca estadual do Vigia dependem da UF. Elas ficam na lista de fontes.
 Para CNPJ, a CND Federal é obrigatória no Kit e o cadastro na Receita é obrigatório na busca de bens. Para o inquilino, a composição inclui

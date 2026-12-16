@@ -234,3 +234,18 @@ it('reserva caída não degrada o produto enquanto outra fonte da mesma cadeia e
     $this->travel(61)->seconds();
     expect($status())->toBe('degradado');
 });
+
+it('na busca nacional a reserva do PDPJ cobre a fonte própria fora, e só onde ela de fato assume', function (array $estados, array $cobertas) {
+    // 16/12/2026: o TRF1 2º grau (Cloudflare) degradava a consulta de Processos com o PDPJ respondendo no
+    // lugar. A composição só chama a reserva quando nenhuma outra fonte própria cobre o tribunal e o grau.
+    $obtidas = app(App\Services\Api\FontesRelatoriosParceiro::class)->cobertasNaBuscaNacional(array_keys($estados), $estados);
+
+    expect(array_keys($obtidas))->toBe($cobertas);
+})->with([
+    'reserva responde' => [['trf1_pje_primeiro_grau' => 'operacional', 'trf1_pje_segundo_grau' => 'fora', 'pdpj_processos_trf1_g2' => 'operacional'], ['trf1_pje_segundo_grau']],
+    'reserva também fora' => [['trf1_pje_primeiro_grau' => 'operacional', 'trf1_pje_segundo_grau' => 'fora', 'pdpj_processos_trf1_g2' => 'fora'], []],
+    'os dois graus fora pedem a reserva inteira' => [['trf1_pje_primeiro_grau' => 'fora', 'trf1_pje_segundo_grau' => 'fora', 'pdpj_processos_trf1' => 'operacional'], ['trf1_pje_primeiro_grau', 'trf1_pje_segundo_grau']],
+    'reserva de outro grau' => [['trf1_pje_primeiro_grau' => 'operacional', 'trf1_pje_segundo_grau' => 'fora', 'pdpj_processos_trf1_g1' => 'operacional'], []],
+    'degradada segue no plano' => [['trf1_pje_segundo_grau' => 'degradado', 'pdpj_processos_trf1_g2' => 'operacional'], []],
+    'outra própria cobre o grau e a reserva não entra' => [['tjba_pje_segundo_grau' => 'fora', 'tjba_saj_segundo_grau' => 'operacional', 'pdpj_processos_tjba_g2' => 'operacional'], []],
+]);

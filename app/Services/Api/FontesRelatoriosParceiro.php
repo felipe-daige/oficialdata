@@ -2,12 +2,15 @@
 
 namespace App\Services\Api;
 
+use App\Models\IntegracaoStatus;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Cartorio\CertidaoRiTipoPedido;
 use App\Services\Consultas\Cartorio\EProtocolo;
 use App\Services\Consultas\Cartorio\MonitorRegistral;
 use App\Services\Consultas\Cartorio\PesquisaQualificada;
+use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use App\Services\Consultas\Fontes\Advocacia\PesquisaPreviaBensFonte;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte;
 use App\Services\Monitoramento\ComposicaoVarreduraJudicial;
@@ -39,6 +42,45 @@ class FontesRelatoriosParceiro
     public function cadeiasDeReserva(): array
     {
         return [array_values((array) config('relatorios.composicao.protestos', []))];
+    }
+
+    /**
+     * Fontes próprias fora que o PDPJ cobre na busca nacional, pela regra da composição
+     * ({@see \App\Services\Monitoramento\ComposicaoVarreduraJudicial}): a reserva só assume o grau que nenhuma
+     * outra fonte própria de pé cobre. Os relatórios não fazem essa troca, então vale só para `NACIONAL`.
+     *
+     * @param  list<string>  $chaves
+     * @param  array<string, string>  $estados
+     * @return array<string, true>
+     */
+    public function cobertasNaBuscaNacional(array $chaves, array $estados): array
+    {
+        $proprias = $reservas = [];
+        foreach ($chaves as $chave) {
+            $fonte = $this->registry->get($chave);
+            if ($fonte instanceof PdpjProcessosFonte) {
+                if ($fonte->reserva() && ($estados[$chave] ?? null) === IntegracaoStatus::STATUS_OPERACIONAL) {
+                    $reservas[$fonte->segmento()][] = $fonte;
+                }
+            } elseif ($fonte instanceof FonteProcessual && count($fonte->tribunaisAtendidos()) === 1) {
+                $fora = in_array($estados[$chave] ?? null, [IntegracaoStatus::STATUS_FORA, IntegracaoStatus::STATUS_MANUTENCAO], true);
+                $proprias[$fonte->tribunaisAtendidos()[0]][$fora ? 'fora' : 'de_pe'][$chave] = $fonte->grausAtendidos();
+            }
+        }
+
+        $cobertas = [];
+        foreach ($proprias as $segmento => $grupo) {
+            $dePe = array_values(array_unique(array_merge(...array_values($grupo['de_pe'] ?? []))));
+            $graus = array_merge([], ...array_map(fn (PdpjProcessosFonte $r) => $r->grausAtendidos(),
+                array_filter($reservas[$segmento] ?? [], fn (PdpjProcessosFonte $r) => $r->cabeComoReserva($dePe ?: null))));
+            foreach ($grupo['fora'] ?? [] as $chave => $perdidos) {
+                if (array_intersect($perdidos, $dePe) === [] && array_diff($perdidos, $graus) === []) {
+                    $cobertas[$chave] = true;
+                }
+            }
+        }
+
+        return $cobertas;
     }
 
     /** @return array<string, array{fontes: list<string>, essenciais: list<string>}> */
