@@ -67,6 +67,9 @@ export function lerEntradaPe(portal, govbr, form, pesquisar) {
   if (location.pathname.startsWith('/lowcode/form/') && /Certidões e Cadastro|\bSair\b/i.test(document.body?.innerText ?? '')) {
     return { estado: 'PORTAL_AUTENTICADO' };
   }
+  // Medido em 16/12/2026: depois de Autorizar o gov.br devolve a /portalsefaz/lowcode/form/frm_psfz_home/default,
+  // que fica em branco. O formulário abre normalmente pelo endereço direto.
+  if (location.pathname.startsWith('/portalsefaz/lowcode/form/')) return { estado: 'PORTAL_AUTENTICADO' };
   return null;
 }
 
