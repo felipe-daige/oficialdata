@@ -542,6 +542,11 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 16/12/2026: PDFs dos pedidos 7 e 8 remontados com o código novo (pedido do Felipe): 7 com 2 páginas, 8 de 2 para 36, QR em
+  `fichadoimovel.com.br/v/`. `MotorApi::receber` não baixa de novo pedido que já tem PDF: a troca foi direta no `arquivo_path`.
+  O visor passou a contar como relatório todas as folhas até a do validador (`PaginasPdf`): a primeira folha do laudo do 8 caía
+  na aba do documento original.
+
 - [x] 16/12/2026: **comprovante oficial sempre no fim do PDF** (Felipe): `ComprovantesOficiais` junta tudo o que os órgãos
   emitiram nas consultas do pedido (busca de processos, Posso comprar?, Pronto para anunciar, Posso alugar? e Vigia; certidão
   avulsa, Kit e Imóveis da pessoa já juntavam). Só documento da origem: a página montada por nós (`comprovante_sintetico`),
