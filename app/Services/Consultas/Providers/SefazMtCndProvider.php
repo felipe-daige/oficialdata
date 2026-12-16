@@ -193,7 +193,7 @@ class SefazMtCndProvider implements ConsultaProvider
 
         $base64 = $r['pdf_base64'] ?? null;
         $pdf = is_string($base64) && strlen($base64) <= 7_000_000 ? base64_decode($base64, true) : false;
-        if (($r['posts'] ?? null) !== 1 || ($r['formato_original'] ?? '') !== 'PDF' || ($r['pdf_tipo'] ?? '') !== 'ORIGINAL'
+        if (! in_array($r['posts'] ?? null, [1, 2], true) || ($r['formato_original'] ?? '') !== 'PDF' || ($r['pdf_tipo'] ?? '') !== 'ORIGINAL'
             || ($r['documento_origem'] ?? '') !== $documento || ! is_string($r['sha256'] ?? null)
             || ! is_string($pdf) || ! str_starts_with($pdf, '%PDF-') || strlen($pdf) > 5 * 1024 * 1024
             || ! hash_equals($r['sha256'], hash('sha256', $pdf))) {

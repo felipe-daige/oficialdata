@@ -1109,7 +1109,7 @@ it('MT com Chrome recebe a intenção do job e entrega o PDF pelo caminho própr
     config(['rpa.sefaz_mt.base_url' => 'http://rpa-cjf:3031']);
     $pdf = pdfEstadualCincoUfs('MT');
     Http::fake(['http://rpa-cjf:3031/sefaz-mt/certidao' => Http::response([
-        'estado' => 'SUCESSO', 'posts' => 1, 'formato_original' => 'PDF', 'pdf_tipo' => 'ORIGINAL',
+        'estado' => 'SUCESSO', 'posts' => 2, 'formato_original' => 'PDF', 'pdf_tipo' => 'ORIGINAL',
         'documento_origem' => '63112970000107', 'certidao_numero' => '0065617687',
         'pdf_base64' => base64_encode($pdf), 'sha256' => hash('sha256', $pdf),
     ])]);
