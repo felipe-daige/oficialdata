@@ -8,7 +8,7 @@ use App\Support\TrialOferta;
  */
 it('oferece o trial do plano, sem saldo, sujeito à aprovação', function () {
     expect(TrialOferta::maximo())->toBe(0.0)
-        ->and(TrialOferta::valorEPrazo())->toBe('trial do plano '.TrialOferta::plano().' de 7 dias, sujeito à aprovação do administrador');
+        ->and(TrialOferta::valorEPrazo())->toBe('trial do plano '.TrialOferta::plano().' de 3 dias, sujeito à aprovação do administrador');
 });
 
 it('acompanha uma mudança de config sem tocar em blade', function () {

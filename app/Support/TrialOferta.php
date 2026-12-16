@@ -5,7 +5,7 @@ namespace App\Support;
 /** Oferta pública: pedido de trial sujeito à aprovação manual, sem saldo. */
 final class TrialOferta
 {
-    /** Trial manual de 7 dias (hoje o Escritório). O nome é legado (já foi o Empresarial e o Comercial) e está gravado no banco. */
+    /** Trial manual de `trial.validade_dias` dias (3 desde 16/12/2026; hoje o Escritório). O nome é legado (já foi o Empresarial e o Comercial) e está gravado no banco. */
     public const MANUAL_COMERCIAL = 'trial_empresarial_admin';
 
     /** Trial de integrador: o plano Integrador por 15 dias (Felipe, 11/11/2026). */

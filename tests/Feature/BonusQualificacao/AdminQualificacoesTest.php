@@ -53,7 +53,7 @@ it('não-admin não entra', function () {
     $this->actingAs($this->dono)->post("/app/admin/qualificacoes/{$this->q->id}/concluir", ['valor' => 40])->assertForbidden();
 });
 
-it('tria e aprova sete dias sem saldo', function () {
+it('tria e aprova três dias sem saldo', function () {
     $this->actingAs($this->admin)
         ->post("/app/admin/qualificacoes/{$this->q->id}/triar", ['status' => 'reuniao', 'reuniao_em' => '2026-10-06T15:00'])
         ->assertRedirect()->assertSessionHasNoErrors();

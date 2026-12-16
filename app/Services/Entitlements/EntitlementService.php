@@ -98,7 +98,7 @@ class EntitlementService
     }
 
     /**
-     * O trial manual é o plano de `trial.plano_manual_codigo` por 7 dias, sem nada a mais nem a
+     * O trial manual é o plano de `trial.plano_manual_codigo` por `trial.validade_dias` (3), sem nada a mais nem a
      * menos: o Escritório desde 09/12/2026 (Felipe), o Comercial de 13/10 a 09/12/2026. Antes disso
      * sobrepunha a oferta Empresarial e se apresentava como `enterprise`. Mantém o código do
      * plano-base para que cota, desconto acima da cota e preço por plano sejam exatamente os dele;

@@ -69,14 +69,14 @@ it('o trial de integrador já concedido segue com a taxa de cartório e o preço
         ->and(AcessoApi::liberado($dono->ownedAccount()->first()))->toBeTrue();
 });
 
-it('o trial padrão continua sendo o Comercial de 7 dias', function () {
+it('o trial padrão continua sendo o manual comercial, de 3 dias', function () {
     [$dono, $admin, $q] = pedidoDeTrialIntegrador();
 
     app(BonusQualificacaoService::class)->concluir($q, $admin);
     $dono->refresh();
 
     expect($dono->trial_source)->toBe(TrialOferta::MANUAL_COMERCIAL)
-        ->and(round($dono->trial_started_at->diffInDays($dono->trial_expires_at)))->toBe(7.0)
+        ->and(round($dono->trial_started_at->diffInDays($dono->trial_expires_at)))->toBe(3.0)
         ->and(EscadaPlanos::caps($dono)['categoria'] ?? null)->not->toBe(SubscriptionPlan::CATEGORIA_INTEGRADOR);
 });
 
