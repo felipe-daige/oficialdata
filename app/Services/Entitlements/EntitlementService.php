@@ -435,9 +435,9 @@ class EntitlementService
     }
 
     /**
-     * Cota ESPECIAL por mês (16/12/2026), ou `null` sem ela. Só existe com a cota diária. No trial
-     * manual vale o total do teste (`planos.cota_diaria.especiais_trial`), contado desde o início
-     * dele (`FranquiaCota::inicioDoCiclo`). Acordo grava `especiais_inclusas_mes` para ter a sua.
+     * Cota ESPECIAL por mês (16/12/2026), ou `null` sem ela. Só existe com a cota diária. O trial
+     * manual tem a MESMA do plano do teste (Felipe, 16/12/2026: "as mesmíssimas condições do plano"),
+     * contada desde o início dele (`FranquiaCota::inicioDoCiclo`). Acordo grava `especiais_inclusas_mes`.
      */
     public function especiaisInclusasMes(User $user): ?int
     {
@@ -449,7 +449,7 @@ class EntitlementService
             $owner = $user->accountOwner();
             $valor = $owner->hasActiveTrial() && \App\Support\TrialOferta::ehManual($owner->trial_source)
                 && ! ($owner->subscription?->vigente() && $owner->subscription?->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO)
-                ? config('planos.cota_diaria.especiais_trial')
+                ? config('planos.cota_diaria.especiais_mes.'.$this->planoTrialManual($owner->trial_source)->codigo)
                 : config('planos.cota_diaria.especiais_mes.'.$this->planoContratado($user)->codigo);
         }
 
