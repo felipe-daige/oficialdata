@@ -94,12 +94,15 @@ final class EixoFranquia
                 // Cota diária (08/12/2026): eixo próprio de cartório, que não gasta as consultas.
                 return self::CARTORIO;
             }
+            if ($diaria && \App\Support\Planos\EscadaPlanos::sempreEspecial($chave)) {
+                return self::ESPECIAIS;
+            }
             if (! ($diaria && in_array($chave, (array) config('planos.fontes_localizacao', []), true))
                 && \App\Support\Planos\EscadaPlanos::ordinaria($chave)) {
                 return self::CONSULTAS;
             }
 
-            // A localização sai da cota do dia e entra na especial, por mês (16/12/2026).
+            // A localização e a Skynet saem da cota do dia e entram na especial, por mês (16/12/2026).
             return $diaria && \App\Support\Planos\EscadaPlanos::especial($chave) ? self::ESPECIAIS : null;
         }
 

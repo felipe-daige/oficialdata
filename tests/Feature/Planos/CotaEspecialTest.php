@@ -161,3 +161,15 @@ test('plano pago não tem teto de custo', function () {
     expect(app(FranquiaCota::class)->verbaEspeciaisTrial($user))->toBeNull()
         ->and(collect(app(FranquiaCota::class)->alocar($user, celulasEspeciais('protestos', 20)))->filter()->count())->toBe(20);
 });
+
+test('toda consulta da Skynet vai para a especial, mesmo fora da lista', function () {
+    config()->set('planos.cota_diaria.especiais_listadas', []);
+    $skynet = collect(app(\App\Services\Consultas\FonteRegistry::class)->todas())
+        ->filter(fn ($f) => $f->provider() === 'skynet')->keys();
+
+    expect($skynet)->not->toBeEmpty();
+    foreach ($skynet as $chave) {
+        expect(EixoFranquia::de($chave, true, diaria: true))->toBe(EixoFranquia::ESPECIAIS, $chave)
+            ->and(EscadaPlanos::especial($chave))->toBeTrue();
+    }
+});

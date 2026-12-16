@@ -221,9 +221,9 @@ final class EscadaPlanos
             || $fonte instanceof \App\Services\Consultas\Contracts\FontePrecoDinamico) {
             return false;
         }
-        // Listada vem antes da cota do dia: a localização custa 0 no registro (mensalidade da ponte)
-        // e por isso consta da lista do dia, de onde a cota diária a tira (`EixoFranquia::de`).
-        if (in_array($chave, (array) config('planos.cota_diaria.especiais_listadas', []), true)) {
+        // Listada ou da Skynet vem antes da cota do dia: custa 0 no registro e por isso passaria na
+        // regra do dia, de onde a cota diária a tira (`EixoFranquia::de`).
+        if (self::sempreEspecial($chave)) {
             return true;
         }
         if (self::ordinaria($chave) || in_array($chave, (array) config('planos.fora_da_cota_do_dia', []), true)) {
@@ -232,6 +232,21 @@ final class EscadaPlanos
         $custo = config("advocacia.custo_maximo.{$chave}") ?? CustoFonte::de($chave);
 
         return $custo !== null && (float) $custo > 0.0 && (float) $custo <= (float) config('planos.cota_diaria.especial_custo_maximo', 2.0);
+    }
+
+    /**
+     * Vai SEMPRE para a cota especial, nunca para a do dia: listada à mão, ou consulta da Skynet
+     * (Felipe, 16/12/2026: "todas as consultas do Skynet são cota especial"; na prática custam só a
+     * mensalidade fixa, então não gastam o teto de custo do trial).
+     */
+    public static function sempreEspecial(string $chave): bool
+    {
+        if (in_array($chave, (array) config('planos.cota_diaria.especiais_listadas', []), true)) {
+            return true;
+        }
+        $fonte = app(\App\Services\Consultas\FonteRegistry::class)->get($chave);
+
+        return $fonte !== null && in_array($fonte->provider(), (array) config('planos.cota_diaria.provedores_especiais', []), true);
     }
 
     private static function entraPeloCusto(string $chave): bool
