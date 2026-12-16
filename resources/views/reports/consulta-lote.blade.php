@@ -42,7 +42,7 @@
             'resumo' => $apontCapa.' com apontamento · '.$pendCapa.' não '.($pendCapa === 1 ? 'confirmada' : 'confirmadas'),
         ]),
         'meta' => $metaCapa,
-        'conferenciaUrl' => \App\Support\Documento\Conferencia::url('lote', \App\Support\PdfReport::hashDocumento('lote', $lote->id, optional($lote->updated_at)->timestamp)),
+        'conferenciaUrl' => \App\Support\Documento\Conferencia::url('lote', \App\Support\PdfReport::hashDocumento('lote', $lote->id, optional($lote->updated_at)->timestamp), ficha: (bool) ($marcaPdf ?? null)?->ficha),
     ])
 @endsection
 @endunless

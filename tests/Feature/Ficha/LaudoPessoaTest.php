@@ -190,3 +190,67 @@ it('o arquivo baixado leva o nome da consulta e da pessoa', function () {
         ->and($p(['tipo' => 'documento', 'documento' => 'matricula']))->toBe('ficha-do-imovel-77.pdf')
         ->and($p(['tipo' => 'imovel']))->toBe('ficha-do-imovel-77.pdf');
 });
+
+/* Sempre o comprovante oficial no fim (Felipe, 16/12/2026). */
+
+function laudoOriginal(string $texto): string
+{
+    return Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>'.$texto.'</p>')->output();
+}
+
+function laudoPdfTexto(string $pdf): string
+{
+    $arquivo = tempnam(sys_get_temp_dir(), 'laudo');
+    file_put_contents($arquivo, $pdf);
+    $texto = (string) preg_replace('/\s+/u', ' ', (string) shell_exec('pdftotext '.escapeshellarg($arquivo).' -'));
+    unlink($arquivo);
+
+    return $texto;
+}
+
+it('processos: todo documento que o tribunal emitiu vai no fim, com ou sem processo; a página montada por nós, não', function () {
+    Storage::fake('local');
+    $chaves = ['ceat_trt_digital_nacional_trt1', 'ceat_trt_digital_nacional_trt2', 'tjsc_eproc_primeiro_grau'];
+    [$lote, $dados] = laudoPessoaLote([
+        'ceat_trt_digital_nacional_trt1' => laudoBloco([]) + ['comprovante_arquivo' => 'trt1.pdf'],
+        'ceat_trt_digital_nacional_trt2' => laudoBloco([laudoProcesso('10001234520248260100', 'Reclamação')]) + ['comprovante_arquivo' => 'trt2.pdf'],
+        'tjsc_eproc_primeiro_grau' => laudoBloco([]) + ['comprovante_arquivo' => 'tjsc.pdf', 'comprovante_sintetico' => true]]);
+    foreach (['CERTIDAO TRT1', 'CERTIDAO TRT2', 'PAGINA NOSSA'] as $i => $t) {
+        Storage::disk('local')->put($dados[$chaves[$i]]['comprovante_arquivo'], laudoOriginal($t));
+    }
+
+    $texto = laudoPdfTexto((string) app(LaudoPessoaPdf::class)->gerar($lote, 'processos', $dados, $chaves, MarcaPdf::ficha(77)));
+    expect($texto)->toContain('Os 2 documentos que os tribunais emitiram estão no fim deste PDF.')->toContain('CERTIDAO TRT1')->not->toContain('PAGINA NOSSA')
+        // Quem tem processo vem primeiro.
+        ->and(strpos($texto, 'CERTIDAO TRT2'))->toBeLessThan(strpos($texto, 'CERTIDAO TRT1'));
+});
+
+it('um documento quebrado não tira os outros do fim do PDF', function () {
+    Storage::fake('local');
+    $disco = Storage::disk('local');
+    $disco->put('bom.pdf', laudoOriginal('CERTIDAO BOA'));
+    $disco->put('ruim.pdf', '%PDF-1.4 quebrado');
+
+    $texto = laudoPdfTexto(App\Support\Reports\AnexosPdf::juntar(laudoOriginal('PRINCIPAL'), [$disco->path('ruim.pdf'), $disco->path('bom.pdf')]));
+    expect($texto)->toContain('PRINCIPAL')->toContain('CERTIDAO BOA');
+});
+
+it('relatório: junta o que os órgãos emitiram de cada pessoa, sem birô de crédito, sem cartório e sem página nossa', function () {
+    Storage::fake('local');
+    $com = fn (string $arq, array $s = []) => ['status' => 'Negativa', 'comprovante_arquivo' => $arq] + $s;
+    [$a, $da] = laudoPessoaLote(['protestos' => $com('a-protesto.pdf'), 'cndt' => $com('a-cndt.pdf'), 'credito_score_pf' => $com('a-score.pdf'),
+        'registradores_matricula' => $com('a-matricula.pdf'), 'pgfn_devedores' => $com('a-pgfn.pdf', ['comprovante_sintetico' => true])]);
+    foreach (array_keys($da) as $k) {
+        if (isset($da[$k]['comprovante_arquivo'])) {
+            Storage::disk('local')->put($da[$k]['comprovante_arquivo'], laudoOriginal($k));
+        }
+    }
+
+    $lista = app(App\Services\Relatorios\ComprovantesOficiais::class)->dosLotes([$a->id], (int) $a->user_id);
+    expect(array_column($lista, 'chave'))->toBe(['cndt', 'protestos'])->and(array_column($lista, 'paginas'))->toBe([1, 1]);
+});
+
+it('o validador do PDF da Ficha é o endereço dela; o da OficialData continua o dela', function () {
+    expect(laudoPessoaTexto('certidao-trabalhista', ['cndt' => ['status' => 'Negativa']], ['cndt']))->toContain('fichadoimovel.com.br/v/rel-')->not->toContain('oficialdata.com.br/v/');
+    expect(App\Support\Documento\Conferencia::url('rel', 'ABC123'))->not->toContain('fichadoimovel');
+});

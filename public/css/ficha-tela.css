@@ -68,6 +68,8 @@
 /* Numa coluna só, o visor rola com a página: preso no topo, ele passava por cima do quadro do pagamento (Felipe, 16/12/2026). */
 @media (max-width:1100px){.t-duo{grid-template-columns:minmax(0,1fr);grid-template-areas:"tela" "visor" "dados";padding-top:20px}.t-duo>.t-visor--lado{position:static}}
 
+/* "Relatório ficha do imóvel": a palavra da logo no meio do texto, sem partir na linha. */
+.t-marca-nome{white-space:nowrap}.t-marca-nome .fi-logo-palavra{height:1.45em;vertical-align:-.42em}
 /* O visor: folhas brancas num fundo de mesa, abas, zoom e tela cheia. */
 .t-visor{display:flex;flex-direction:column;border:1px solid var(--t-pauta);border-radius:16px;background:var(--t-folha);overflow:hidden}.t-visor[hidden]{display:none}
 .t-visor:not(.t-visor--lado){width:min(1000px,calc(100% - 32px));margin:20px auto 28px}
@@ -157,6 +159,7 @@
   .t-dados__lista dd{margin:0;text-align:right}
   .t-dados__acoes{flex-direction:column;align-items:stretch}.t-dados__acoes .a-btn{justify-content:center;min-height:50px}.t-dados__voltar{justify-content:center}
   .t-marca{padding:22px 18px}
+  .a .t-cheia__abas button{padding:0 8px;font-size:14px;white-space:nowrap}
 }
 @media (prefers-reduced-motion:reduce){.t-tela *{animation:none!important;transition:none!important}}
 @media print{.t-topo,.t-pe,.t-convite,.t-ver{display:none!important}}

@@ -33,7 +33,8 @@ final class RelatorioComMarca
 
         // Uma cópia em memória, com a marca: o pedido guardado não muda e nada aqui o grava.
         $copia = clone $pedido;
-        $copia->composicao = array_replace((array) $pedido->composicao, ['marca_cliente' => $marcaCliente]);
+        // `leitura_guardada`: o texto da leitura é o do relatório entregue; nada de pedir outro ao modelo.
+        $copia->composicao = array_replace((array) $pedido->composicao, ['marca_cliente' => $marcaCliente, 'leitura_guardada' => (string) $pedido->leitura_ia]);
         try {
             $bytes = match (true) {
                 $pedido->tipo === 'bens' => app(MontarRelatorioBens::class)->pdf($copia)[0],

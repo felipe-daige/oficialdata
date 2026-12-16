@@ -66,8 +66,12 @@ class MontarRelatorioVigia
             // A matrícula nunca vai com o requerente: sem a cópia limpa, tenta de novo na próxima passada.
             throw new \RuntimeException('A matrícula não pôde entrar no relatório final do vigia (arquivo ou cópia sem o requerente).');
         }
+        // Os documentos que os órgãos emitiram na última rodada de consultas (Felipe, 16/12/2026).
+        $oficiais = app(ComprovantesOficiais::class)->dosLotes(self::ultimaRodada($pedido), (int) $pedido->user_id);
+        $dados['comprovantesOficiais'] = count($oficiais);
         try {
-            $bytes = AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.vigia', $dados, (int) (AnexosPdf::paginas($copia) ?? 0)), [$copia]);
+            $bytes = AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.vigia', $dados, (int) (AnexosPdf::paginas($copia) ?? 0) + array_sum(array_column($oficiais, 'paginas'))),
+                [$copia, ...array_column($oficiais, 'caminho')]);
         } finally {
             if ($copia !== $caminho) {
                 DocumentoSemRequerente::descartar($copia, $caminho);
@@ -75,6 +79,18 @@ class MontarRelatorioVigia
         }
 
         return [$bytes, $dados];
+    }
+
+    /** @return list<int> os lotes da consulta final; sem ela, os da última semanal; sem nenhuma, os do começo */
+    private static function ultimaRodada(RelatorioPedido $pedido): array
+    {
+        if (($final = $pedido->lotesDa('vigia-final')) !== []) {
+            return $final;
+        }
+        $semanais = array_values(array_filter(array_keys((array) $pedido->lotes), fn ($e) => preg_match('/^vigia-r\d+$/', (string) $e) === 1));
+        natsort($semanais);
+
+        return $semanais !== [] ? $pedido->lotesDa((string) end($semanais)) : $pedido->todosLotes();
     }
 
     /** O payload do PDF. Público para teste. */

@@ -28,6 +28,9 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     // Logado só vê a área `/app` (Felipe, 13/12/2026): cada página do site tem par lá dentro, e o desvio
     // de um para o outro é do `FichaLogadoSoNaArea`, pelo nome da rota. Rota sem par passa direto.
     Route::get('/', [SiteFichaController::class, 'inicio'])->name('inicio');
+    // O QR no fim do PDF da Ficha (16/12/2026). Serve a quem recebeu o PDF, com ou sem conta.
+    Route::get('/v/{codigo}', \App\Http\Controllers\Ficha\ConferenciaFichaController::class)->where('codigo', '[A-Za-z0-9\-]{1,120}')
+        ->middleware('throttle:60,1,ficha-conferencia')->name('conferencia');
     Route::get('/produtos/{slug}', [SiteFichaController::class, 'produto'])->where('slug', '[a-z0-9-]+')->name('produto');
     // A lista de consultas avulsas virou seção do início (09/12/2026): o endereço antigo leva até ela.
     Route::get('/certidoes', function () {

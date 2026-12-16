@@ -1,5 +1,5 @@
 /* Ficha do Imóvel: o visor do PDF do pedido e a janela "Gerar com a minha marca" (16/12/2026).
- * As páginas chegam em imagem (App\Support\Ficha\PaginasPdf): abas para o documento original e o relatório fichadoimovel, zoom,
+ * As páginas chegam em imagem (App\Support\Ficha\PaginasPdf): abas para o documento original e o relatório FichaDoImovel, zoom,
  * contagem de páginas e tela cheia. No celular, ao lado do resultado, viram miniaturas que abrem em tela cheia.
  * A tela cheia entra no histórico: o voltar do celular fecha a janela, não a página. */
 (function () {
@@ -15,7 +15,7 @@
         var folhas = Array.from(palco.querySelectorAll('.t-visor__folha'));
         var aba = visor.dataset.aba;
         var daAba = function (a) { return folhas.filter(function (f) { return f.dataset.tipo === a; }); };
-        var rotulo = function (a) { var b = visor.querySelector('[data-visor-aba="' + a + '"]') || visor.querySelector('.t-visor__titulo'); return b ? b.textContent.trim() : ''; };
+        var rotulo = function (a) { var b = visor.querySelector('[data-visor-aba="' + a + '"]') || visor.querySelector('.t-visor__titulo'); return b ? Array.from(b.childNodes).map(function (n) { return n.cloneNode(true); }) : []; };
         var contar = function (n) { var t = daAba(aba).length; conta.textContent = t === 1 ? '1 página' : 'Página ' + n + ' de ' + t; };
 
         var escolher = function (a) {
@@ -57,7 +57,8 @@
                 return fig;
             }));
             dialogo.dataset.aba = a;
-            dialogo.querySelector('[data-cheia-titulo]').textContent = rotulo(a);
+            var t = dialogo.querySelector('[data-cheia-titulo]');
+            t.replaceChildren.apply(t, rotulo(a));
             var n = daAba(a).length;
             dialogo.querySelector('[data-cheia-conta]').textContent = n === 1 ? '1 página' : n + ' páginas';
             dialogo.querySelectorAll('[data-cheia-aba]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.cheiaAba === a)); });

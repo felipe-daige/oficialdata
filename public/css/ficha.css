@@ -413,6 +413,16 @@ html[data-theme="dark"] .fi-exemplo::before { background: #22382D; }
 .fi-faixa .fi-secao__apoio { font-size: 1.0625rem; }
 .fi-trilha { margin-bottom: 1rem; color: var(--fi-tinta-suave); font-size: .9375rem; }
 .fi-trilha a { text-underline-offset: 4px; }
+/* Conferência do QR do PDF (/v/{codigo}). */
+.fi-conferencia__selo { color: #B45309; }
+.fi-conferencia__selo--ok { color: #16A34A; }
+.fi-conferencia__selo .fi-icone { width: 44px; height: 44px; }
+.fi-conferencia { display: grid; margin: 0 0 1.5rem; border: 1px solid var(--fi-pauta); border-radius: 14px; }
+.fi-conferencia > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1.5rem; padding: 1rem 1.25rem; }
+.fi-conferencia > div + div { border-top: 1px solid var(--fi-pauta); }
+.fi-conferencia dt { color: var(--fi-tinta-suave); }
+.fi-conferencia dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.fi-conferencia ~ .fi-botao { margin-top: 1.25rem; }
 .fi-produto__pergunta { margin-top: .9rem; max-width: 46rem; color: var(--fi-tinta-suave); font-size: 1.125rem; overflow-wrap: anywhere; }
 
 /* Cartões dos planos */

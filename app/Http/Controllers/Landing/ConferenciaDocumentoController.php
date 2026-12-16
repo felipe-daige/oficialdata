@@ -19,6 +19,14 @@ final class ConferenciaDocumentoController extends Controller
     {
         $documento = Conferencia::verificar($codigo);
 
+        // A Ficha do Imóvel confere os PDFs dela no próprio endereço e pergunta aqui (16/12/2026): a chave que assina fica só
+        // neste app. O que sai é o mesmo da página, nada sobre o alvo.
+        if (request()->wantsJson()) {
+            return response()->json(['valido' => $documento !== null] + ($documento === null ? [] : [
+                'tipo' => $documento['tipo'], 'hash' => $documento['hash'], 'emitido_em' => $documento['emitido_em']->format('Y-m-d'),
+            ]))->header('X-Robots-Tag', 'noindex, nofollow')->header('Cache-Control', 'no-store, private');
+        }
+
         // Não passa pelo `renderLanding()` do LandingPageController de propósito: aquele helper
         // manda quem está logado para `/app/dashboard`, e o contador que escaneia o QR do próprio
         // relatório cairia no painel em vez da conferência.

@@ -29,6 +29,7 @@
             $conferenciaUrl = $conferenciaHash === '' ? null : \App\Support\Documento\Conferencia::url(
                 trim($__env->yieldContent('rodape_doc_tipo', 'doc')),
                 $conferenciaHash,
+                ficha: (bool) ($marcaPdf ?? null)?->ficha,
             );
             $nota = trim($__env->yieldContent('rodape_nota', ''));
             $metaCabecalho = trim($__env->yieldContent('meta', ''));

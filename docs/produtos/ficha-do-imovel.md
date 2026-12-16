@@ -542,6 +542,17 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 16/12/2026: **comprovante oficial sempre no fim do PDF** (Felipe): `ComprovantesOficiais` junta tudo o que os órgãos
+  emitiram nas consultas do pedido (busca de processos, Posso comprar?, Pronto para anunciar, Posso alugar? e Vigia; certidão
+  avulsa, Kit e Imóveis da pessoa já juntavam). Só documento da origem: a página montada por nós (`comprovante_sintetico`),
+  base privada e birô ficam fora, e o laudo diz que os outros tribunais só mostram o resultado na tela. Medido no pedido 8:
+  89 fontes, 27 certidões, de 2 para 36 páginas, 0,8 MB. Um documento quebrado ou protegido não tira os outros (`AnexosPdf`).
+- [x] 16/12/2026: **validador da Ficha**: o QR do PDF leva a `fichadoimovel.com.br/v/{codigo}` (`ConferenciaFichaController`), que
+  pergunta à OficialData, quem assina. Os PDFs antigos continuam conferindo no endereço da OficialData. Na tela, o nome do PDF
+  leva a palavra da logo ("Relatório ficha do imóvel", `partials/rotulo-relatorio`); só texto, "FichaDoImovel".
+- [x] 16/12/2026: remontar o relatório com a marca reaproveita o texto da leitura entregue (`leitura_guardada`); antes pedia outro
+  ao modelo. Ninguém tinha gerado PDF com marca até então.
+
 - [x] 16/12/2026: o PDF nosso se chama **"Relatório fichadoimovel"** na tela (aba do visor, nota e botão da certidão), não
   "Relatório da Ficha" (Felipe). "Pedir de novo" ganhou o ícone de refazer.
 

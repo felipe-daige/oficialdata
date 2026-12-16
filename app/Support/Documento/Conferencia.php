@@ -2,6 +2,7 @@
 
 namespace App\Support\Documento;
 
+use App\Support\Ficha\MarcaFicha;
 use App\Support\Marca;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
@@ -59,10 +60,16 @@ final class Conferencia
         return $corpo.'-'.self::assinar($corpo);
     }
 
-    /** URL pública completa que vai dentro do QR. */
-    public static function url(string $tipo, string $hash, ?CarbonImmutable $emitidoEm = null): string
+    /**
+     * URL pública completa que vai dentro do QR. PDF da Ficha do Imóvel confere no endereço dela (Felipe, 16/12/2026), que
+     * pergunta a este app: quem assina e quem confere é sempre a OficialData. O domínio é fixo porque o PDF é montado aqui,
+     * onde FICHA_URL pode estar vazia.
+     */
+    public static function url(string $tipo, string $hash, ?CarbonImmutable $emitidoEm = null, bool $ficha = false): string
     {
-        return Marca::url('v/'.self::codigo($tipo, $hash, $emitidoEm));
+        $caminho = 'v/'.self::codigo($tipo, $hash, $emitidoEm);
+
+        return $ficha ? 'https://'.MarcaFicha::DOMINIO.'/'.$caminho : Marca::url($caminho);
     }
 
     /**

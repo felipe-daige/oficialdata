@@ -101,6 +101,40 @@ final class AnexosPdf
     }
 
     /**
+     * Os arquivos que o `pdfunite` aceita: o que ele recusa (protegido contra cópia, por exemplo) é regravado pelo poppler.
+     *
+     * @param  list<string>  $arquivos
+     * @return list<string>
+     */
+    private static function consertados(array $arquivos, string $dir): array
+    {
+        $aceita = function (string $arquivo) use ($dir): bool {
+            $p = new Process(['pdfunite', $arquivo, $dir.'/teste.pdf']);
+            $p->setTimeout(60);
+            $p->run();
+
+            return $p->isSuccessful();
+        };
+        $bons = [];
+        foreach ($arquivos as $i => $arquivo) {
+            if ($aceita($arquivo)) {
+                $bons[] = $arquivo;
+
+                continue;
+            }
+            $novo = $dir."/novo-{$i}.pdf";
+            $p = new Process(['pdftocairo', '-pdf', $arquivo, $novo]);
+            $p->setTimeout(120);
+            $p->run();
+            if ($p->isSuccessful() && is_file($novo) && $aceita($novo)) {
+                $bons[] = $novo;
+            }
+        }
+
+        return $bons;
+    }
+
+    /**
      * Devolve o PDF principal seguido dos anexos, na ordem dada.
      *
      * Cada anexo é um caminho absoluto já validado por `caminho()`, ou
@@ -145,8 +179,17 @@ final class AnexosPdf
             $p->run();
             if (! $p->isSuccessful() || ! is_file($dir.'/final.pdf')) {
                 report(new \RuntimeException('pdfunite falhou: '.trim($p->getErrorOutput())));
-
-                return $principal;
+                // Um arquivo protegido ou quebrado derruba a junção inteira. Refaz só ele; sem conserto, só ele fica de fora.
+                $arquivos = self::consertados($arquivos, $dir);
+                if ($arquivos === []) {
+                    return $principal;
+                }
+                $p = new Process(['pdfunite', $dir.'/principal.pdf', ...$arquivos, $dir.'/final.pdf']);
+                $p->setTimeout(120);
+                $p->run();
+                if (! $p->isSuccessful() || ! is_file($dir.'/final.pdf')) {
+                    return $principal;
+                }
             }
 
             return (string) file_get_contents($dir.'/final.pdf');

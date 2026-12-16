@@ -40,6 +40,8 @@ class RestringeHostFicha
         'planos',
         'planos/*',
         'convite/*',
+        // O QR no fim do PDF da Ficha (16/12/2026).
+        'v/*',
         // Saúde e arquivos estáticos (na prática o servidor web entrega antes do PHP).
         'up',
         'robots.txt',
