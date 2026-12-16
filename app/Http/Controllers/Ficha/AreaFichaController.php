@@ -237,7 +237,6 @@ class AreaFichaController extends Controller
         return redirect()->to(MarcaFicha::url('/'));
     }
 
-    /** Meus relatórios (`/app/relatorios`): acompanhar cada pedido e ler o resultado ao lado. */
     /**
      * Pedidos (`/app/pedidos`): o que dá para pedir, o que espera o cliente e o histórico da conta. Com equipe, todos veem
      * todos, com quem pediu. Até 16/12/2026 havia duas listas iguais, "Meus relatórios" e "Meus pedidos".

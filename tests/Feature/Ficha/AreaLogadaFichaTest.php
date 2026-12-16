@@ -45,11 +45,11 @@ it('a ficha pronta mostra o carimbo, os motivos do semáforo e a lista de antes 
         ['cor' => 'amarelo', 'texto' => 'Vendedor MARIA DA SILVA: pontos de atenção nas certidões e processos.'],
     ]]]]);
 
-    $html = $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertOk()
-        ->assertSee('a-rail', false)->assertSee('Matrícula 48213')->assertSee('4º Registro de Imóveis de Campinas, SP')
+    $html = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
+        ->assertSee('t-topo', false)->assertSee('Matrícula 48213')->assertSee('4º Registro de Imóveis de Campinas, SP')
         ->assertSee('Amarelo')->assertSee('Hipoteca em vigor (R.6): condiciona a venda.')->assertSee('Antes de assinar, peça')
         ->assertSee('PDF de 38 páginas. Disponível até 03/06/2027.')->assertSee('2 pontos de atenção')
-        ->assertSee('data-aberto="true"', false)->assertDontSee('11144477735')->getContent();
+        ->assertSee('data-tela="simples"', false)->assertDontSee('11144477735')->getContent();
     expect($html)->not->toContain('—');
 });
 
@@ -62,15 +62,19 @@ it('a conta abre a ficha pela área; quem tem só o link vê a mesma ficha, sem 
         ->assertSee('Lendo e traduzindo os registros')->assertSee('aria-current="step"', false);
     $this->actingAs(alfConta(['email' => 'outra@exemplo.com']))->get($this->h.'/app/relatorios/'.$p->token)->assertOk()
         ->assertDontSee('a-rail', false)->assertDontSee('Criar a senha')->assertSee('Minha conta');
-    $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertOk()->assertSee('a-rail', false)->assertSee('2 de 4');
+    // Na conta, o endereço é o curto, com a trilha de volta a Pedidos; o longo leva a ele.
+    $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertRedirect($this->h.'/app/pedido/'.$p->codigo());
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()->assertSee('href="'.$this->h.'/app/pedidos">Pedidos</a>', false)
+        ->assertSee('data-nome="processando-relatorio"', false)->assertSee('data-andamento="'.$this->h.'/pedidos/'.$p->token.'/andamento"', false)
+        ->assertDontSee('Criar a senha');
 });
 
-it('o Pix pendente vira a faixa do topo da lista, com o prazo', function () {
+it('o Pix pendente vira a faixa limão de Pedidos, com o prazo, e conta no menu', function () {
     $u = alfConta();
-    alfPedido($u, FichaPedido::AGUARDANDO_PAGAMENTO);
+    $p = alfPedido($u, FichaPedido::AGUARDANDO_PAGAMENTO);
 
-    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('a-pendente', false)->assertSee('Falta um Pix de R$ 133,51')->assertSee('>Pagar<', false)
-        ->assertSee('Vale até amanhã')->assertSee('data-aberto="false"', false)->assertSee('<span aria-hidden="true">1</span>', false);
+    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('class="pd-espera" href="'.$this->h.'/app/pedido/'.$p->codigo().'"', false)
+        ->assertSee('Esperando você: falta um Pix de R$ 133,51')->assertSee('Pagar agora')->assertSee('Vale até amanhã')->assertSee('<span aria-hidden="true">1</span>', false);
 });
 
 it('marcar o que já foi pedido fica guardado no pedido, e só vale para ficha pronta', function () {
@@ -84,25 +88,26 @@ it('marcar o que já foi pedido fica guardado no pedido, e só vale para ficha p
     $this->postJson($url, ['item' => 2, 'feito' => false])->assertOk()->assertJson(['feitos' => [0]]);
     $this->postJson($url, ['item' => 'x', 'feito' => true])->assertStatus(422);
     expect($p->fresh()->dados['feitos'])->toBe([0])->and($p->fresh()->dados['imovel']['matricula'])->toBe('48213');
-    $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertSee('data-item="0" checked', false)->assertDontSee('data-item="1" checked', false);
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertSee('data-item="0" checked', false)->assertDontSee('data-item="1" checked', false);
 
     $outro = alfPedido($u, FichaPedido::EM_PRODUCAO);
     $this->postJson($this->h.'/pedidos/'.$outro->token.'/feito', ['item' => 0, 'feito' => true])->assertNotFound();
 });
 
-it('em Meus relatórios, cada cartão de ficha tem o que conferimos no CPF/CNPJ recolhido', function () {
-    $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()
-        ->assertDontSee('Expandir todos')->assertDontSee('a-cpf-expansao', false)
-        ->assertSee('<details class="fi-cpf"', false)->assertSee(\App\Support\Ficha\ConsultasPessoaFicha::RESUMO)
-        ->assertSeeInOrder(['O vendedor', 'Donos dos últimos 5 anos', 'O inquilino', 'Renda presumida, se for pessoa física', 'O fiador, se houver', 'O dono']);
+it('em Pedidos, cada relatório leva ao pedido e as certidões ficam na outra aba', function () {
+    $html = $this->actingAs(alfConta())->get($this->h.'/app/pedidos')->assertOk()
+        ->assertSee('value="relatorios" checked', false)->assertSee('href="'.$this->h.'/app/certidoes/inteiro-teor/pedir" data-relatorio', false)->getContent();
+    expect($html)->not->toContain('—');
+    // O que consultamos no CPF ou CNPJ de cada pessoa fica recolhido, antes de pedir.
+    $this->get($this->h.'/app/pedidos')->assertSee('<details class="fi-cpf"', false)->assertSee(\App\Support\Ficha\ConsultasPessoaFicha::RESUMO)
+        ->assertSeeInOrder(['O vendedor', 'Donos dos últimos 5 anos']);
+    $this->get($this->h.'/app/pedidos?aba=certidoes')->assertOk()->assertSee('value="certidoes" checked', false);
 });
 
-it('sem pedidos, a área oferece as três fichas com o preço', function () {
-    // Os cartões do início (10/12/2026): o que a ficha confere em ícones, o preço e Pedir.
-    $this->actingAs(alfConta())->get($this->h.'/app/relatorios')->assertOk()->assertSee('Meus relatórios')->assertSee('O que você vai verificar?')
-        ->assertSee('href="'.$this->h.'/app/relatorios/posso-comprar/pedir"', false)->assertSee('<strong>R$ 129</strong><span>+ emolumento</span>', false)
-        ->assertSeeInOrder(['Vou comprar ou vender', 'Vendedor', 'Matrícula', 'Processos', 'IPTU'])
-        ->assertDontSee('Acompanhar pedidos');
+it('sem pedidos, a área oferece as fichas com o preço e diz que o histórico está vazio', function () {
+    $this->actingAs(alfConta())->get($this->h.'/app/pedidos')->assertOk()->assertSee('<h1>Pedidos</h1>', false)->assertSee('Novo pedido')
+        ->assertSee('href="'.$this->h.'/app/relatorios/posso-comprar/pedir"', false)->assertSee('R$ 129 + emolumento')->assertSee('Vou comprar ou vender')
+        ->assertSee('Nenhum pedido na conta ainda.')->assertDontSee('id="pd-busca"', false);
 });
 
 it('com pedido de colega, a lista oferece o filtro Só os meus e mostra quem pediu', function () {
@@ -110,10 +115,10 @@ it('com pedido de colega, a lista oferece o filtro Só os meus e mostra quem ped
     $colega = User::factory()->create(['origem_cadastro' => 'ficha', 'name' => 'Bruno', 'sobrenome' => 'Reis']);
     alfPedido($dono, FichaPedido::PRONTO, ['autor_user_id' => $colega->id]);
 
-    $this->actingAs($dono)->get($this->h.'/app/relatorios')->assertOk()->assertSee('Só os meus')->assertSee('Pedido por Bruno Reis')->assertSee('>BR<', false);
+    $this->actingAs($dono)->get($this->h.'/app/pedidos')->assertOk()->assertSee('Só os meus')->assertSee('Quem pediu')->assertSee('Bruno Reis');
     $sozinha = alfConta(['email' => 'so@exemplo.com']);
     alfPedido($sozinha);
-    $this->actingAs($sozinha)->get($this->h.'/app/relatorios')->assertOk()->assertDontSee('Só os meus');
+    $this->actingAs($sozinha)->get($this->h.'/app/pedidos')->assertOk()->assertDontSee('Só os meus');
 });
 
 it('Plano e crédito diz o que o crédito ainda paga e liga cada ficha da régua ao extrato', function () {
@@ -158,7 +163,7 @@ it('motivo com CPF ou CNPJ no lugar do nome aparece sem o número', function () 
         ['cor' => 'amarelo', 'texto' => 'Ação contra 12.345.678/0001-95 já existia quando o imóvel foi transmitido.'],
     ]]]]);
 
-    $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertOk()->assertSee('alto risco nas certidões')
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()->assertSee('alto risco nas certidões')
         ->assertDontSee('11144477735')->assertDontSee('12.345.678/0001-95');
 });
 
@@ -181,12 +186,12 @@ it('vermelho em Pronto para anunciar fala com quem vende, e busca sem matrícula
     $u = alfConta();
     $p = alfPedido($u, FichaPedido::PRONTO, ['produto' => 'pronto-para-anunciar']);
     alfRelatorio($p, ['semaforo' => 'vermelho', 'achados' => ['semaforo' => ['cor' => 'vermelho', 'gatilhos' => [['cor' => 'vermelho', 'texto' => 'Penhora em vigor (Av.12).']]]]]);
-    $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertSee('Antes de anunciar, tenha em mãos')->assertDontSee('Antes de qualquer pagamento');
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertSee('Antes de anunciar, tenha em mãos')->assertDontSee('Antes de qualquer pagamento');
 
     $b = alfPedido($u, FichaPedido::PRONTO, ['produto' => 'imoveis-da-pessoa']);
     $b->update(['dados' => ['tipo' => 'bens', 'ufs' => ['SP']]]);
     alfRelatorio($b, ['tipo' => 'bens', 'achados' => ['termometro' => ['faixa' => 'localizados', 'contagens' => ['marca' => 1]]]]);
-    $this->get($this->h.'/app/relatorios/'.$b->token)->assertSee('1 marca registrada')->assertSee('nas bases consultadas')->assertDontSee('aparece em cartórios')->assertDontSee('Para confirmar');
+    $this->get($this->h.'/app/pedido/'.$b->codigo())->assertSee('1 marca registrada')->assertSee('nas bases consultadas')->assertDontSee('aparece em cartórios')->assertDontSee('Para confirmar');
 });
 
 it('com a certidão de IPTU negativa, o item do IPTU sai da lista da tela, como no PDF', function (string $produto, array $achados, bool $aparece) {
@@ -194,7 +199,7 @@ it('com a certidão de IPTU negativa, o item do IPTU sai da lista da tela, como 
     $p = alfPedido($u, FichaPedido::PRONTO, ['produto' => $produto]);
     alfRelatorio($p, ['semaforo' => 'verde', 'achados' => $achados + ['semaforo' => ['cor' => 'verde', 'gatilhos' => []]]]);
 
-    $r = $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertOk()->assertSee('Habite-se e averbação da construção');
+    $r = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()->assertSee('Habite-se e averbação da construção');
     $aparece ? $r->assertSee('Certidão negativa de débitos de IPTU') : $r->assertDontSee('Certidão negativa de débitos de IPTU');
 })->with([
     'compra, negativa' => ['posso-comprar', ['iptu_negativa' => true], false],
@@ -235,7 +240,7 @@ it('certidões avulsas: a área lista os documentos à venda e cada um abre o pe
         ->and($this->actingAs($u)->get($this->h.'/app/certidoes/certidao-onus/pedir')->assertOk()->getContent())->toMatch($aceso);
 });
 
-it('no celular, a barra põe Nova ficha no meio e leva certidões, equipe e perfil para Mais', function () {
+it('no celular, a barra põe Pedir no meio e leva equipe e perfil para Mais', function () {
     $u = alfConta();
     $barra = function (string $caminho) use ($u) {
         preg_match('#<nav class="a-nav-cel".*?</nav>#s', $this->actingAs($u)->get($this->h.$caminho)->assertOk()->getContent(), $m);
@@ -244,13 +249,13 @@ it('no celular, a barra põe Nova ficha no meio e leva certidões, equipe e perf
     };
     $texto = fn (string $html) => trim(preg_replace('/\s+/', ' ', strip_tags($html)));
 
-    $relatorios = $barra('/app/relatorios');
-    // Pessoas tomou o lugar do Plano na barra (15/12/2026); o plano foi para "Mais" e o saldo no topo leva a ele.
-    expect($texto($relatorios))->toBe('Relatórios Pessoas Nova ficha Pedidos Mais Certidões avulsas Plano e crédito Equipe Meu perfil')
+    $relatorios = $barra('/app/pedidos');
+    expect($texto($relatorios))->toBe('Pedidos Pessoas Pedir Plano Mais Equipe Meu perfil')
         ->and($relatorios)->not->toContain('a-nav-cel__mais-atual')
         ->and($barra('/app/equipe'))->toMatch('#<summary\s+class="a-nav-cel__mais-atual"\s*>#')
         ->toMatch('#href="'.preg_quote($this->h, '#').'/app/equipe"\s+aria-current="page"#')
-        ->and($barra('/app/plano'))->toMatch('#<summary\s+class="a-nav-cel__mais-atual"\s*>#');
+        ->and($barra('/app/plano'))->not->toContain('a-nav-cel__mais-atual')
+        ->and($barra('/app/certidoes'))->toMatch('#href="'.preg_quote($this->h, '#').'/app/pedidos"\s+aria-current="page"#');
 });
 
 it('abre o formulário da conta no painel com a cotação específica do documento', function () {
@@ -264,12 +269,13 @@ it('abre o formulário da conta no painel com a cotação específica do documen
     $this->get($this->h.'/app/certidoes/certidao-onus/pedir')->assertOk()->assertSee('<h2>Certidão de ônus e alienações</h2>', false);
 });
 
-it('certidões avulsas: pedidos, com ou sem pedido, levam a elas', function () {
+it('certidões avulsas: Pedidos leva a elas, com ou sem pedido na conta', function () {
     $u = alfConta();
-    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('O que você vai verificar?')
-        ->assertSee('id="a-avulsas-titulo">Certidões avulsas</p>', false)->assertSee('href="'.$this->h.'/app/certidoes/matricula/pedir"', false);
-    alfPedido($u);
-    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('id="a-avulsas-titulo">Certidões avulsas</p>', false);
+    foreach ([0, 1] as $n) {
+        $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('Certidões e consultas')
+            ->assertSee('href="'.$this->h.'/app/certidoes/matricula/pedir"', false)->assertSee('href="'.$this->h.'/app/certidoes"', false);
+        alfPedido($u);
+    }
 });
 
 it('certidões avulsas: sem login vai a entrar, e com a venda desligada não existe', function () {
@@ -280,9 +286,11 @@ it('certidões avulsas: sem login vai a entrar, e com a venda desligada não exi
 
 it('redireciona os links antigos da conta para a área autenticada', function () {
     $this->get($this->h.'/app/historico?page=2')->assertMovedPermanently()->assertRedirect($this->h.'/app/pedidos?page=2');
-    $this->get($this->h.'/conta/pedidos')->assertMovedPermanently()->assertRedirect($this->h.'/app/relatorios');
+    $this->get($this->h.'/conta/pedidos')->assertMovedPermanently()->assertRedirect($this->h.'/app/pedidos');
     $token = str_repeat('a', 40);
-    $this->get($this->h.'/app/pedidos/'.$token.'?x=1')->assertMovedPermanently()->assertRedirect($this->h.'/app/relatorios/'.$token.'?x=1');
+    // As duas listas iguais viraram uma (16/12/2026).
+    $this->get($this->h.'/app/relatorios')->assertMovedPermanently()->assertRedirect($this->h.'/app/pedidos');
+    $this->get($this->h.'/app/pedidos/'.$token)->assertNotFound();
     $this->get($this->h.'/conta/documentos')->assertMovedPermanently()->assertRedirect($this->h.'/app/certidoes');
     $this->get($this->h.'/conta/admin/pedidos?page=2')->assertMovedPermanently()->assertRedirect($this->h.'/app/admin/pedidos?page=2');
 });
@@ -290,14 +298,13 @@ it('redireciona os links antigos da conta para a área autenticada', function ()
 it('oferece criar relatório em painel mesmo quando a conta já tem pedidos', function () {
     $u = alfConta();
     alfPedido($u);
-    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()
-        ->assertSee('Pedir outra ficha')->assertSee('data-relatorio', false)->assertSee('Meus relatórios')->assertSee('Ver todos os pedidos')
-        ->assertSee('href="'.$this->h.'/app/pedidos"', false)->assertDontSee('/app/historico');
+    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('Novo pedido')->assertSee('data-relatorio', false)->assertSee('data-form-painel', false)
+        ->assertDontSee('/app/historico');
     $this->get($this->h.'/app/relatorios/posso-comprar/pedir?painel=1')->assertOk()
         ->assertSee('pedido-incorporado')->assertDontSee('class="a a-app"', false);
 });
 
-it('Meus pedidos pagina a conta do mais recente para o mais antigo', function () {
+it('Pedidos pagina a conta do mais recente para o mais antigo', function () {
     $url = $this->h.'/app/pedidos';
     $this->get($url)->assertRedirect();
     $user = alfConta();
@@ -307,10 +314,10 @@ it('Meus pedidos pagina a conta do mais recente para o mais antigo', function ()
     for ($i = 0; $i < 20; $i++) {
         $recente = alfPedido($user);
     }
-    $this->get($url)->assertOk()->assertSee($recente->token)->assertDontSee($antigo->token)
-        ->assertDontSee($outro->token)->assertSee('Mais antigos');
-    $this->get($url.'?page=2')->assertOk()->assertSee($antigo->token)->assertDontSee($recente->token)
-        ->assertDontSee($outro->token)->assertSee('Mais recentes');
+    $this->get($url)->assertOk()->assertSee($recente->codigo())->assertDontSee($antigo->codigo())
+        ->assertDontSee($outro->codigo())->assertSee('Mais antigos');
+    $this->get($url.'?page=2')->assertOk()->assertSee($antigo->codigo())->assertDontSee($recente->codigo())
+        ->assertDontSee($outro->codigo())->assertSee('Mais recentes');
 });
 
 /* Kit da escritura na área: a espera do cartório e a lista do que saiu. */
@@ -328,7 +335,7 @@ it('área mostra o kit aguardando o cartório', function () {
     alfRelatorio($p, ['status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa' => RelatorioPedido::ETAPA_IDENTIFICACAO, 'arquivo_path' => null,
         'composicao' => ['opcoes' => ['modo' => 'escritura']]]);
 
-    $html = $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertOk()
+    $html = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
         ->assertSee('Kit da escritura')->assertSee('Aguardando o cartório')->assertSee('Certidões do vendedor')
         ->assertDontSee('Lendo e traduzindo os registros')->getContent();
     expect($html)->not->toContain('—');
@@ -344,7 +351,7 @@ it('kit pronto diz quantos documentos saíram e onde pedir o que faltou, sem sem
             ['chave' => 'certidao_tjrj_civel', 'documento' => 'Certidão cível do Tribunal de Justiça', 'orgao' => 'TJRJ', 'pessoa' => 'MARIA DA SILVA', 'emissao' => null, 'resultado' => 'Não emitida', 'emitida' => false, 'orientacao' => 'Peça em TJRJ.'],
         ]]]);
 
-    $html = $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertOk()
+    $html = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
         ->assertSee('2 de 3 documentos emitidos')->assertSee('Certidão cível do Tribunal de Justiça')->assertSee('Peça em TJRJ.')
         ->assertDontSee('Antes de assinar, peça')->assertDontSee('Amarelo')->getContent();
     expect($html)->not->toContain('—')->not->toContain('11144477735');
@@ -357,9 +364,9 @@ it('catálogo da área mostra o Posso alugar? aberto e o kit só ao admin', func
     $cliente = alfConta();
     $admin = alfConta(['email' => 'admin@exemplo.com', 'is_admin' => true]);
 
-    $this->actingAs($cliente)->get($this->h.'/app/relatorios')->assertOk()
+    $this->actingAs($cliente)->get($this->h.'/app/pedidos')->assertOk()
         ->assertSee('/app/relatorios/posso-alugar/pedir', false)->assertDontSee('/app/relatorios/kit-da-escritura/pedir', false);
-    $html = $this->actingAs($admin)->get($this->h.'/app/relatorios')->assertOk()
+    $html = $this->actingAs($admin)->get($this->h.'/app/pedidos')->assertOk()
         ->assertSee('/app/relatorios/posso-alugar/pedir', false)->assertSee('/app/relatorios/kit-da-escritura/pedir', false)
         ->assertSee('Kit da escritura')->getContent();
     expect($html)->not->toContain('—');
@@ -369,7 +376,7 @@ it('todo relatório do catálogo aparece na área: disponível com link de pedid
     config(['app.ficha_posso_alugar' => 'todos', 'app.ficha_kit_escritura' => 'todos']);
     $u = alfConta();
     $this->actingAs($u);
-    $html = $this->get($this->h.'/app/relatorios')->assertOk()->getContent();
+    $html = $this->get($this->h.'/app/pedidos')->assertOk()->getContent();
     $produtos = App\Support\Ficha\ProdutosFicha::todos();
 
     foreach ($produtos as $p) {
@@ -405,20 +412,20 @@ it('vigia em andamento mostra até quando vigia, as consultas e os avisos, sem C
     $u = alfConta();
     $p = alfVigia($u);
 
-    $html = $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertOk()
+    $html = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
         ->assertSee('Vigiando até 29/01/2027')->assertSee('Próxima consulta em 22/12/2026')
         ->assertSee('processo que não aparecia na primeira consulta')->assertSee('Primeira consulta')->assertSee('Consulta semanal')
         ->assertSee('Protestos não respondeu')->assertDontSee('11144477735')->getContent();
     expect($html)->not->toContain('—');
 
-    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('1 aviso');
+    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('1 aviso');
 });
 
 it('vigia pronto lista os avisos e o PDF final', function () {
     $u = alfConta();
     $p = alfVigia($u, FichaPedido::PRONTO, ['resultado' => ['paginas' => 6]]);
 
-    $html = $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertOk()
+    $html = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
         ->assertSee('1 aviso no acompanhamento')->assertSee('processo que não aparecia na primeira consulta')
         ->assertSee('Baixar o PDF')->assertDontSee('11144477735')->getContent();
     expect($html)->not->toContain('—');
@@ -431,7 +438,7 @@ it('vigia em andamento oferece o monitor do cartório, com o imóvel e o vigia n
     $u = alfConta();
     $p = alfVigia($u);
 
-    $html = $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertOk()->assertSee('Incluir o monitor do cartório')->getContent();
+    $html = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()->assertSee('Incluir o monitor do cartório')->getContent();
     expect($html)->toContain(e('/app/certidoes/monitor-registral/pedir?'.http_build_query(['uf' => 'MG', 'municipio' => 'Belo Horizonte', 'cartorio' => '4',
         'matricula' => '48213', 'vigia' => $p->token])));
 });
@@ -446,7 +453,7 @@ it('o monitor pedido pelo vigia aparece nele com a situação, sem oferecer de n
             'monitor' => ['uf' => 'MG', 'municipio' => 'Belo Horizonte', 'cartorio' => 4, 'matricula' => '48213'],
             'motor' => ['monitor' => ['protocolo_onr' => 'MR1', 'inicio' => '09/12/2026', 'termino' => '08/01/2027']]]]);
 
-    $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertOk()
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
         ->assertSee('Monitor do cartório')->assertSee('Acompanhando até 08/01/2027')->assertDontSee('Incluir o monitor do cartório');
 });
 
@@ -458,24 +465,20 @@ it('vigia fora dos estados do monitor não oferece o monitor', function () {
     $d['imovel']['uf'] = 'BA';
     $p->update(['dados' => $d]);
 
-    $this->actingAs($u)->get($this->h.'/app/relatorios/'.$p->token)->assertOk()->assertDontSee('Incluir o monitor do cartório');
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()->assertDontSee('Incluir o monitor do cartório');
 });
 
 /* Área com menos texto (10/12/2026). */
 
-it('Meus pedidos agrupa por mês, com abas da situação e o valor de cada pedido', function () {
+it('Pedidos lista tipo, situação, data e valor, com filtros do que existe', function () {
     $u = alfConta();
-    alfPedido($u);
-    alfPedido($u, FichaPedido::AGUARDANDO_PAGAMENTO);
-    $meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-    $mes = $meses[(int) now()->timezone('America/Sao_Paulo')->format('n') - 1].' de '.now()->timezone('America/Sao_Paulo')->format('Y');
+    $p = alfPedido($u);
+    alfPedido($u, FichaPedido::EM_PRODUCAO);
 
-    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('<h1>Meus pedidos</h1>', false)
-        ->assertSeeInOrder(['href="'.$this->h.'/app/relatorios"', 'Meus relatórios', 'href="'.$this->h.'/app/pedidos"', 'Meus pedidos'], false)
-        ->assertSee('<h2>'.$mes.' <span data-conta>2 pedidos</span></h2>', false)
-        ->assertSee('<strong class="a-hist__valor">R$ 133,51</strong>', false)
-        ->assertSee('data-aba="todos"', false)->assertSee('data-aba="espera"', false)->assertSee('Falta pagar')
-        ->assertSee('id="a-hist-busca"', false);
+    $html = $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSeeInOrder(['href="'.$this->h.'/app/pedido/'.$p->codigo().'"', 'Matrícula 48213', 'Relatório'], false)
+        ->assertSee('Hoje, ')->assertSee('R$ 133,51')->assertSee('Processando')->assertSee('data-filtro="relatorio"', false)->assertSee('data-filtro="producao"', false)
+        ->assertSee('id="pd-busca"', false)->assertDontSee('data-filtro="certidao"', false)->assertDontSee('Só os meus')->getContent();
+    expect($html)->not->toContain('11144477735')->not->toContain('—');
 });
 
 it('sem plano, a tela do plano mostra os planos para assinar ali mesmo', function () {
@@ -505,13 +508,12 @@ it('certidões: as consultas da pessoa à venda numa aba própria, com o preço 
         ->assertSee('value="consulta" checked', false)->assertDontSee('value="imovel" checked', false);
 });
 
-it('relatórios: seção das consultas da pessoa com as que vendem; sem nenhuma, a seção some', function () {
+it('Pedidos: as consultas da pessoa que vendem aparecem; sem nenhuma, o grupo some', function () {
     app()->instance('ficha.consultas_pessoa', ['protestos' => ['SP' => ['PF' => 9.9, 'PJ' => 9.9]]]);
     $u = alfConta();
-    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()
-        ->assertSee('id="a-pessoa-titulo">Consultas da pessoa</p>', false)->assertSee('href="'.$this->h.'/app/certidoes?aba=consulta"', false)
-        ->assertSee('href="'.$this->h.'/app/certidoes/protestos/pedir"', false)->assertDontSee('/documentos/processos/pedir', false);
+    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('<h3 class="pd-grupo">Certidões da pessoa</h3>', false)->assertSee('a partir de R$ 9,90')
+        ->assertSee('href="'.$this->h.'/app/certidoes/protestos/pedir"', false)->assertDontSee('/certidoes/processos/pedir', false);
 
     app()->instance('ficha.consultas_pessoa', []);
-    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertDontSee('id="a-pessoa-titulo"', false);
+    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertDontSee('Certidões da pessoa');
 });

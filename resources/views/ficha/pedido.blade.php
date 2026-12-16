@@ -32,7 +32,7 @@
             @endif
             <span class="t-codigo" title="Código do pedido">{{ $c['codigo'] }}</span>
             @include('ficha.partials.tema')
-            @if (! $logado && config('app.ficha_compra'))<a class="a-topo-av__entrar" href="{{ MarcaFicha::url('/entrar') }}">Entrar</a>@endif
+            @if (! $daConta && config('app.ficha_compra'))<a class="a-topo-av__entrar" href="{{ MarcaFicha::url($logado ? '/app/pedidos' : '/entrar') }}">{{ $logado ? 'Minha conta' : 'Entrar' }}</a>@endif
         </header>
 
         <div id="ficha-tela" class="t-tela" data-tela="{{ $tela !== null ? 'abrindo' : 'simples' }}" data-nome="{{ $tela['nome'] ?? '' }}" data-status="{{ $statusTela }}"

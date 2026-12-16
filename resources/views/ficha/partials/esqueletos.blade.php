@@ -136,7 +136,3 @@
         <span class="esq esq-formulario-caixa"></span>
     </div>
 </template>
-
-<template data-esqueleto="ficha">
-    @include('ficha.partials.esqueleto-ficha')
-</template>

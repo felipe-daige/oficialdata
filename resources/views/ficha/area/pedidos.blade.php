@@ -58,6 +58,20 @@
                 </li>
             @endforeach
         </ul>
+        {{-- O que cada relatório confere e o que consultamos no CPF ou CNPJ de cada pessoa, antes de pedir. --}}
+        <details class="pd-confere" data-pd-aba="relatorios">
+            <summary>@include('ficha.partials.icone', ['nome' => 'info'])O que cada relatório confere</summary>
+            <div class="pd-confere__grade">
+                @foreach ($relatorios as $r)
+                    @continue(! $r['disponivel'])
+                    <div>
+                        <h3>{{ $r['nome'] }}</h3>
+                        <p>{{ $r['texto'] }}</p>
+                        @include('ficha.partials.consultas-pessoa', ['slug' => $r['slug'], 'compacto' => true])
+                    </div>
+                @endforeach
+            </div>
+        </details>
         <div class="pd-certidoes" data-pd-aba="certidoes">
             @foreach ($grupos as $nome => $lista)
                 <h3 class="pd-grupo">{{ $nome }}</h3>
