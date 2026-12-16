@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-16
 owner: OficialData
 tags: [judicial, tribunal, tjto]
 ---
@@ -150,5 +150,9 @@ chamado pelo `TjtoEprocProvider` e pelo `TjtoCertidoesProvider` depois de valida
 - `status.json`: `graus` diz se o grau **atende** (sessão viva, ou caída com o freio liberado); `sessoes` diz se a
   sessão está viva. No intervalo mínimo o grau ainda atende, porque o pedido vira pendência; no limite diário e
   no teto de gasto, não. O vigia e a `pronta()` continuam lendo `graus`.
+- Sem pedido, os dois graus são conferidos a cada 30 min (eram 2) e o batimento sai a cada minuto. A recarga de 2 em 2
+  minutos custava picos de 45 s de CPU e não estendia o gov.br. Medido em 16/12/2026, com a VPS sob limite da Hostinger.
+- A tela da frente do Chrome do TJTO não pode ficar com o cursor num campo: piscar redesenha a janela inteira por
+  software e custou 25% de um núcleo. Um clique em área vazia (`x11-toque --display :96 --clicar 440,700`) levou a 1%.
 - Espera do Laravel: 240 s (57 relogins aceitos: mediana 76 s, 90% em 160 s, máximo 207 s).
 - Implantar: o atendente novo **antes** do Laravel novo, ou todo pedido volta `retry`.

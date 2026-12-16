@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import{validar,criarDono,conectar,fecharAba,grausQueAtendem,buscarComReentrada}from'../ferramentas/tjto-atendente.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import{validar,criarDono,conectar,fecharAba,grausQueAtendem,buscarComReentrada,tarefasDoCiclo}from'../ferramentas/tjto-atendente.mjs';
 import {spawn,spawnSync} from 'node:child_process';import http from 'node:http';import {mkdtemp,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';import {tmpdir} from 'node:os';
 const base={id:'01234567-89ab-cdef-0123-456789abcdef',grau:1,acao:'BUSCAR',documento:'29979036000140',pagina:1};
@@ -229,4 +229,12 @@ test('envio que cai no login reentra e reenvia; resposta do emissor nunca é rep
  assert.deepEqual(await rodar([bom,login]),{r:bom,buscas:1,reentradas:0});
  assert.deepEqual(await rodar([login,login,login,bom]),{r:login,buscas:3,reentradas:2});
  const erro={http:500,url:bom.url};assert.deepEqual(await rodar([erro,bom]),{r:erro,buscas:1,reentradas:0});
+});
+test('sessão é conferida a cada 30 min e o batimento a cada minuto',()=>{
+ // 16/12/2026: recarregar os dois graus a cada 2 min custava picos de 45 s de CPU sem pedido nenhum.
+ const t0=10_000_000;
+ assert.deepEqual(tarefasDoCiclo({agora:t0,conferidoEm:0,batidoEm:0}),{conferir:true,bater:true});
+ assert.deepEqual(tarefasDoCiclo({agora:t0+59_000,conferidoEm:t0,batidoEm:t0}),{conferir:false,bater:false});
+ assert.deepEqual(tarefasDoCiclo({agora:t0+61_000,conferidoEm:t0,batidoEm:t0}),{conferir:false,bater:true});
+ assert.deepEqual(tarefasDoCiclo({agora:t0+1_801_000,conferidoEm:t0,batidoEm:t0+1_800_000}),{conferir:true,bater:true});
 });
