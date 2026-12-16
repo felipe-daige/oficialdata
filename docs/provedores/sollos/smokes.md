@@ -286,4 +286,4 @@ CNPJ da casa, `{"cpfCnpj": "63112970000107"}`, às 12:31:10 SP, `query_execution
 
 ## 2026-12-16 — preço do Quod no Investigação Ilimitado
 
-Regressão no app-test do piso comercial de R$ 0,95 para o cadastro Quod avulso. Nenhum ato ou custo de Sollos.
+Regressão no app-test do piso de fonte sensível de R$ 1,00 para o cadastro Quod avulso. Nenhum ato ou custo de Sollos.

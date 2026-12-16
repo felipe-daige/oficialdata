@@ -18,7 +18,7 @@ beforeEach(fn () => Http::preventStrayRequests());
 dataset('precos de investigacao', [
     'Investigação 5' => ['investigacao_50', 6.93, 2.09, 15.0, 33.15, [25.42, 25.42, 33.92]],
     'Investigação 15' => ['investigacao_100', 4.95, 1.50, 30.0, 27.30, [20.93, 20.93, 27.93]],
-    'Investigação Ilimitado' => ['investigacao_ilimitado', 2.97, 0.95, 50.0, 19.50, [14.95, 14.95, 19.95]],
+    'Investigação Ilimitado' => ['investigacao_ilimitado', 2.97, 1.00, 50.0, 19.50, [14.95, 14.95, 19.95]],
 ]);
 
 it('cobra localização e Quod pelo preço fora da cota, respeitando o piso', function (string $codigo, float $localizacao, float $quod) {

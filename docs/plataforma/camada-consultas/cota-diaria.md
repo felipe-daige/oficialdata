@@ -50,9 +50,9 @@ debitado, inclusive na devolução tardia. Visualização e inteiro teor seguem 
 A API, a Prévia Nacional e o relatório Busca de bens têm cobrança própria.
 
 O seeder grava `desconto_consultas` (30/50/70) como `margem_avulsa`. As consultas avulsas
-respeitam o piso de custo. O Quod avulso no Ilimitado sai a R$ 0,95, custo de R$ 0,79 mais
-a margem mínima de 20%, arredondado. A chave `desconto` conserva os percentuais de relatórios e taxas
-de cartório em 15/30/50.
+respeitam os pisos de custo e de fonte sensível. O cadastro Quod avulso no Ilimitado sai a
+R$ 1,00, o piso para dados pessoais de terceiros vigente desde 10/09/2026. A chave `desconto`
+conserva os percentuais de relatórios e taxas de cartório em 15/30/50.
 
 ## Contrato
 

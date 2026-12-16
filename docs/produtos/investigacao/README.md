@@ -9,7 +9,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Descontos nos planos de investigação — 16/12/2026
 
-- [x] Investigação 5, 15 e Ilimitado oferecem 30%, 50% e 70% nas consultas fora da cota, respeitando o piso de custo. Os relatórios e as taxas de cartório conservam 15%, 30% e 50%.
+- [x] Investigação 5, 15 e Ilimitado oferecem 30%, 50% e 70% nas consultas fora da cota, respeitando os pisos de custo e de fonte sensível. O cadastro Quod avulso no Ilimitado sai a R$ 1,00. Os relatórios e as taxas de cartório conservam 15%, 30% e 50%.
 
 Log 16/12/2026. Percentuais de consulta e relatório publicados nos cards e na proposta comercial. A grade e o contrato ficam na [cota diária](../../plataforma/camada-consultas/cota-diaria.md).
 

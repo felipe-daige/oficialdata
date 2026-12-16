@@ -7,8 +7,8 @@ tags: [provedor, sollos, contrato, credito, protesto]
 
 # Sollos Consultas — contrato da API
 
-Na tela, o cadastro Quod avulso fora da cota do Investigação Ilimitado usa o piso de custo
-com margem, R$ 0,95 na tabela de 16/12/2026. A finalidade declarada continua obrigatória.
+Na tela, o cadastro Quod avulso fora da cota do Investigação Ilimitado sai a R$ 1,00 pelo
+piso de fonte sensível. A finalidade declarada continua obrigatória.
 [Cota dos planos de investigação](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
 
 > **Catálogo e preços: [`catalogo.md`](catalogo.md).** Ledger de chamadas pagas: [`smokes.md`](smokes.md).
