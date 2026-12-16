@@ -222,19 +222,25 @@
     document.addEventListener('DOMContentLoaded', iniciar);
 })();
 
-/* Resultado: "Explicado" e "PDF" na mesma página. O PDF só carrega quando alguém pede. */
+/* Resultado: "Explicado" e "PDF" na mesma página. O PDF só carrega quando alguém pede. Na certidão o documento fica ao lado
+ * (js/ficha-visor.js) e "ver o PDF" abre a tela cheia. */
 (function () {
     'use strict';
-    var pdf = document.querySelector('[data-pdf]'), tela = document.getElementById('ficha-tela');
+    var pdf = document.querySelector('[data-visor]:not(.t-visor--lado), [data-pdf]'), tela = document.getElementById('ficha-tela');
     var botoes = Array.from(document.querySelectorAll('[data-ver]'));
-    if (!pdf || !tela) return;
     var ver = function (qual) {
+        if (!pdf || !tela) return;
         var abrir = qual === 'pdf', quadro = pdf.querySelector('iframe');
-        if (abrir && !quadro.src) quadro.src = quadro.dataset.src;
+        if (abrir && quadro && !quadro.src) quadro.src = quadro.dataset.src;
         pdf.hidden = !abrir;
         tela.hidden = abrir;
         botoes.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.ver === qual)); });
     };
     botoes.forEach(function (b) { b.addEventListener('click', function () { ver(b.dataset.ver); window.scrollTo(0, 0); }); });
-    window.FichaTela.verPdf = function () { ver('pdf'); window.scrollTo(0, 0); };
+    window.FichaTela.verPdf = function (aba) {
+        if (document.querySelector('.t-visor--lado') && window.FichaVisor && window.FichaVisor.abrir) { window.FichaVisor.abrir(aba || 'original'); return; }
+        if (window.FichaVisor && window.FichaVisor.escolher && aba) window.FichaVisor.escolher(aba);
+        ver('pdf');
+        window.scrollTo(0, 0);
+    };
 })();

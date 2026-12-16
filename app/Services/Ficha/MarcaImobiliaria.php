@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * Marca da imobiliária no PDF (plano pago da Ficha, 15/12/2026). O dono da conta envia a logo, o nome e
+ * Marca da imobiliária no PDF (15/12/2026; liberada para todos em 16/12/2026, com o PDF pago por quem não tem plano). O dono da conta envia a logo, o nome e
  * uma linha de contato em Plano e crédito; todo relatório pedido depois sai com a logo dela no topo, a
  * Ficha como quem conferiu e o contato no fim. Documento do cartório ou da prefeitura nunca leva marca.
  *
@@ -50,9 +50,6 @@ class MarcaImobiliaria
         if (! $this->assinaturas->dono($user)) {
             throw new RuntimeException('Só o dono da conta muda a marca do PDF.');
         }
-        if (! $this->liberada($user)) {
-            throw new RuntimeException('A marca no PDF faz parte dos planos.');
-        }
         $dono = $user->accountOwner()->id;
         $antes = $this->da($user);
         $caminho = $antes['logo'] ?? null;
@@ -64,8 +61,9 @@ class MarcaImobiliaria
                 Storage::disk('local')->delete($antes['logo']);
             }
         }
-        $marca = ['nome' => trim($dados['nome']), 'contato' => trim((string) ($dados['contato'] ?? '')) ?: null, 'logo' => $caminho,
-            'versao' => substr(hash('sha256', ($caminho ?? '').'|'.now()->timestamp), 0, 8)];
+        $marca = ['nome' => trim($dados['nome']), 'contato' => trim((string) ($dados['contato'] ?? '')) ?: null, 'logo' => $caminho];
+        // A versão muda com qualquer parte da marca: o PDF já gerado com ela (`PdfComMarca`) é refeito quando ela muda.
+        $marca['versao'] = substr(hash('sha256', $marca['nome'].'|'.$marca['contato'].'|'.($caminho ?? '').'|'.now()->timestamp), 0, 8);
         Storage::disk('local')->put(self::PASTA.'/'.$dono.'.json', (string) json_encode($marca, JSON_UNESCAPED_UNICODE));
     }
 
@@ -81,10 +79,10 @@ class MarcaImobiliaria
         Storage::disk('local')->delete(self::PASTA.'/'.$user->accountOwner()->id.'.json');
     }
 
-    /** O PNG da logo, para a prévia da tela; null sem plano ou sem logo. */
+    /** O PNG da logo, para a prévia da tela; null sem logo. */
     public function logo(User $user): ?string
     {
-        $logo = $this->liberada($user) ? ($this->da($user)['logo'] ?? null) : null;
+        $logo = $this->da($user)['logo'] ?? null;
 
         return $logo !== null && Storage::disk('local')->exists($logo) ? (string) Storage::disk('local')->get($logo) : null;
     }
@@ -96,7 +94,18 @@ class MarcaImobiliaria
      */
     public function paraApi(User $user): ?array
     {
-        $marca = $this->liberada($user) ? $this->da($user) : null;
+        return $this->liberada($user) ? $this->paraPdf($user) : null;
+    }
+
+    /**
+     * A marca salva, no formato da OficialData, com ou sem plano: "Gerar com a minha marca" (16/12/2026) é liberado para
+     * todos e cobra de quem não tem plano (`PdfComMarca`).
+     *
+     * @return array{nome: string, contato: ?string, logo: ?string}|null logo em base64
+     */
+    public function paraPdf(User $user): ?array
+    {
+        $marca = $this->da($user);
         if ($marca === null) {
             return null;
         }

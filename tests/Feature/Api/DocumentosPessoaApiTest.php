@@ -628,3 +628,49 @@ it('opcoes publica os tribunais da busca nacional para a página de processos', 
             ['uf' => 'RS', 'estado' => 'Rio Grande do Sul', 'tribunal' => 'TRF4', 'pf' => false, 'pj' => true],
         ]);
 });
+
+/* O laudo de novo, com a marca da imobiliária (16/12/2026): botão "Gerar com a minha marca" da Ficha. */
+
+function pdfTextoPessoaDoc(string $pdf): string
+{
+    $arquivo = tempnam(sys_get_temp_dir(), 'pessoa');
+    file_put_contents($arquivo, $pdf);
+    $texto = (string) shell_exec('pdftotext '.escapeshellarg($arquivo).' - 2>/dev/null');
+    unlink($arquivo);
+
+    return $texto;
+}
+
+it('remonta o laudo entregue com a marca da imobiliária, sem cobrar e sem trocar o PDF entregue', function () {
+    [$conta, $owner, $t] = contaPessoaDoc();
+    config(['api.relatorios.marca_ficha' => [$conta->id]]);
+    $lote = lotePessoaDoc($owner, 'processos', ['tjmg_eproc_primeiro_grau' => 3.9], ['tjmg_eproc_primeiro_grau' => ['processos' => [], 'total' => 0]],
+        ['tjmg_eproc_primeiro_grau' => ['status' => 'sucesso']]);
+    $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->resultado_resumo, ['documento_parceiro' => ['marca' => 'ficha', 'ficha_pedido' => 77]])]);
+    $saldo = (float) $owner->fresh()->credits;
+    $corpo = ['marca_cliente' => ['nome' => 'Casa Alta Imóveis', 'contato' => 'CRECI 1-J']];
+
+    $marcado = pdfTextoPessoaDoc($this->post('/v1/documentos/'.$lote->id.'/marca', $corpo, hPessoaDoc($t))->assertOk()->streamedContent());
+    expect($marcado)->toContain('Casa Alta Imóveis')->toContain('Conferido pela')->toContain('Pedido #77')->toContain('Preparado para você por Casa Alta Imóveis');
+    // O entregue continua só da Ficha, e a segunda chamada devolve o mesmo arquivo.
+    expect(pdfTextoPessoaDoc($this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($t))->assertOk()->streamedContent()))->not->toContain('Casa Alta');
+    $arquivos = Illuminate\Support\Facades\Storage::disk('local')->files("comprovantes/{$owner->id}");
+    $this->post('/v1/documentos/'.$lote->id.'/marca', $corpo, hPessoaDoc($t))->assertOk();
+    expect(Illuminate\Support\Facades\Storage::disk('local')->files("comprovantes/{$owner->id}"))->toBe($arquivos)
+        ->and((float) $owner->fresh()->credits)->toBe($saldo);
+});
+
+it('laudo com marca: só para a conta da Ficha, só com laudo da Ficha e com o nome da marca', function () {
+    [$conta, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'processos', ['tjmg_eproc_primeiro_grau' => 3.9], ['tjmg_eproc_primeiro_grau' => ['processos' => [], 'total' => 0]],
+        ['tjmg_eproc_primeiro_grau' => ['status' => 'sucesso']]);
+    $corpo = ['marca_cliente' => ['nome' => 'Casa Alta Imóveis']];
+
+    config(['api.relatorios.marca_ficha' => []]);
+    $this->postJson('/v1/documentos/'.$lote->id.'/marca', $corpo, hPessoaDoc($t))->assertStatus(422);
+    config(['api.relatorios.marca_ficha' => [$conta->id]]);
+    // Pedido sem a marca da Ficha não tem laudo para marcar.
+    $this->postJson('/v1/documentos/'.$lote->id.'/marca', $corpo, hPessoaDoc($t))->assertStatus(409);
+    $this->postJson('/v1/documentos/'.$lote->id.'/marca', ['marca_cliente' => ['contato' => 'x']], hPessoaDoc($t))->assertStatus(422);
+    $this->postJson('/v1/documentos/999999/marca', $corpo, hPessoaDoc($t))->assertNotFound();
+});

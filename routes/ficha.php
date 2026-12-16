@@ -67,6 +67,8 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
         Route::get('/pedidos/{token}/situacao', [CompraFichaController::class, 'situacao'])->name('pedido.situacao');
         Route::get('/pedidos/{token}/andamento', [CompraFichaController::class, 'andamento'])->withoutMiddleware('throttle:60,1,ficha-pedido')->middleware('throttle:120,1,ficha-andamento')->name('pedido.andamento');
         Route::get('/pedidos/{token}/documento', [CompraFichaController::class, 'documento'])->name('pedido.documento');
+        // O visor da tela (16/12/2026): cada página do PDF em imagem. Página longa pede muitas de uma vez.
+        Route::get('/pedidos/{token}/pagina/{n}', [CompraFichaController::class, 'pagina'])->where('n', '[0-9]{1,3}')->withoutMiddleware('throttle:60,1,ficha-pedido')->middleware('throttle:300,1,ficha-pagina')->name('pedido.pagina');
         Route::post('/pedidos/{token}/feito', [CompraFichaController::class, 'feito'])->name('pedido.feito');
         // Cadeia dominial: o "sim" do cliente ao orçamento do cartório (gera o Pix, ou paga com crédito e saldo).
         Route::post('/pedidos/{token}/aprovar', [CompraFichaController::class, 'aprovar'])->middleware('throttle:10,10,ficha-aprovar')->name('pedido.aprovar');
@@ -141,6 +143,9 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/app/planos', [PlanoFichaController::class, 'planos'])->name('conta.planos');
     // Cada pedido tem um endereço só, curto, do Pix ao resultado (16/12/2026). O código é o começo do token e só vale na conta.
     Route::get('/app/pedido/{codigo}', [CompraFichaController::class, 'pedidoDaConta'])->where('codigo', '[A-Za-z0-9]{12}')->middleware('throttle:60,1,ficha-pedido')->name('conta.pedido.codigo');
+    // "Gerar com a minha marca" (16/12/2026): o PDF da consulta de pessoa com a marca da imobiliária. Sem plano, cobra uma vez.
+    Route::post('/app/pedido/{codigo}/marca', [CompraFichaController::class, 'gerarMarca'])->where('codigo', '[A-Za-z0-9]{12}')->middleware('throttle:10,1,ficha-marca-pdf')->name('conta.pedido.marca');
+    Route::get('/app/pedido/{codigo}/marca.pdf', [CompraFichaController::class, 'marcaPdf'])->where('codigo', '[A-Za-z0-9]{12}')->middleware('throttle:60,1,ficha-pedido')->name('conta.pedido.marca.pdf');
     // Endereços antigos do pedido, com o token inteiro: levam ao curto.
     Route::get('/app/relatorios/{token}', [CompraFichaController::class, 'pedido'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,ficha-pedido')->name('conta.pedido');
     Route::get('/app/pedidos/{token}', [CompraFichaController::class, 'pedido'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,ficha-pedido');

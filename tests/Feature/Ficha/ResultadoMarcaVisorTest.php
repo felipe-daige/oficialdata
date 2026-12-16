@@ -1,0 +1,167 @@
+<?php
+
+use App\Models\AccountSubscription;
+use App\Models\FichaPedido;
+use App\Models\SubscriptionPlan;
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\Ficha\MarcaImobiliaria;
+use App\Support\Ficha\PaginasPdf;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+/*
+ * Tela do resultado (Felipe, 16/12/2026): o documento original aberto ao lado, em páginas; um botão abre o relatório da Ficha
+ * e outro gera o relatório com a marca da empresa. A marca é liberada para todos; sem plano, o PDF com ela é pago.
+ */
+
+function rmConta(?string $plano = null, string $email = 'imob@exemplo.com', float $saldo = 0): User
+{
+    $u = User::factory()->create(['origem_cadastro' => 'ficha', 'email' => $email, 'name' => 'Imob', 'cpf' => '52998224725', 'credits' => $saldo]);
+    app(AccountService::class)->ensureForOwner($u);
+    if ($plano !== null) {
+        $p = SubscriptionPlan::where('codigo', $plano)->firstOrFail();
+        AccountSubscription::create(['user_id' => $u->id, 'subscription_plan_id' => $p->id, 'status' => AccountSubscription::STATUS_ATIVA, 'ciclo' => 'mensal',
+            'creditos_inclusos_saldo' => 0, 'saldo_mensal_contratado' => 0, 'asaas_subscription_id' => 'sub_'.$u->id, 'iniciada_em' => now(), 'renova_em' => now()->addMonth()]);
+    }
+
+    return $u->fresh();
+}
+
+/** O PDF que a Ficha entrega na consulta de pessoa: o laudo dela na frente e o original do órgão atrás. */
+function rmPdf(): string
+{
+    return Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>Certidão trabalhista. Ficha do Imóvel. Autenticidade oficialdata.com.br/v/rel-1</p>'
+        .'<div style="page-break-before: always"></div><p>PODER JUDICIÁRIO. JUSTIÇA DO TRABALHO. Certidão negativa de débitos trabalhistas.</p>')->output();
+}
+
+function rmPedido(User $u, string $produto = 'documento-certidao-trabalhista'): FichaPedido
+{
+    $caminho = 'ficha/pdfs/'.Str::random(8).'.pdf';
+    Storage::disk('local')->put($caminho, rmPdf());
+
+    return FichaPedido::create(['token' => Str::random(40), 'produto' => $produto, 'user_id' => $u->id, 'autor_user_id' => $u->id, 'status' => FichaPedido::PRONTO,
+        'valor' => 4.9, 'protocolo_oficialdata' => 900, 'arquivo_path' => $caminho, 'pdf_expira_em' => now()->addMonths(6), 'pago_em' => now(),
+        'dados' => ['tipo' => 'documento', 'documento' => 'certidao-trabalhista', 'uf' => 'SP', 'pessoa' => ['documento' => '63112970000107', 'nome' => 'EMPRESA EXEMPLO LTDA'],
+            'motor' => ['resultado' => ['pessoas' => [['documento' => '63112970000107', 'nome' => 'EMPRESA EXEMPLO LTDA', 'papel' => 'pessoa', 'consultada' => true,
+                'fontes' => [['chave' => 'cndt', 'rotulo' => 'CNDT (débitos trabalhistas)', 'grupo' => 'trabalhista', 'situacao' => 'negativa',
+                    'status_texto' => 'Código 1/2026 · emitida em 16/12/2026 · vale até 14/06/2027']], 'processos' => [], 'protestos' => []]]]]]]);
+}
+
+function rmMarcaNaApi(int $status = 200): void
+{
+    Http::fake(['motor.teste/v1/documentos/900/marca' => Http::response($status === 200 ? rmPdf() : ['erro' => 'x'], $status, ['Content-Type' => $status === 200 ? 'application/pdf' : 'application/json'])]);
+}
+
+beforeEach(function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    Storage::fake('local');
+    Notification::fake();
+    Http::preventStrayRequests();
+    config(['app.papel' => 'ficha', 'app.ficha_compra' => true, 'app.ficha_motor.url' => 'https://motor.teste', 'app.ficha_motor.token' => 'tok', 'app.ficha_marca_preco' => 4.90]);
+    $this->h = 'https://fichadoimovel.com.br';
+});
+
+it('as páginas do PDF: o laudo da Ficha e o original do órgão, cada um com a sua imagem', function () {
+    $p = rmPedido(rmConta());
+
+    expect(PaginasPdf::de($p))->toBe([['n' => 1, 'tipo' => 'ficha'], ['n' => 2, 'tipo' => 'original']]);
+    $png = $this->get($this->h.'/pedidos/'.$p->token.'/pagina/2')->assertOk()->assertHeader('Content-Type', 'image/png')->streamedContent();
+    expect(substr($png, 0, 4))->toBe("\x89PNG")->and(getimagesizefromstring($png)[0])->toBe(1400);
+    $this->get($this->h.'/pedidos/'.$p->token.'/pagina/3')->assertNotFound();
+    $this->get($this->h.'/pedidos/'.$p->token.'/pagina/0')->assertNotFound();
+});
+
+it('a certidão abre com o original ao lado, em páginas, sem o PDF do navegador, e com os dois botões', function () {
+    $u = rmConta();
+    $p = rmPedido($u);
+
+    $html = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
+        ->assertSee('t-visor t-visor--lado', false)->assertSee('data-aba="original"', false)->assertSee('data-visor-aba="ficha"', false)
+        ->assertSee('/pedidos/'.$p->token.'/pagina/2', false)->assertSee('Pagamento e dados do pedido')->assertSee('Voltar aos pedidos')
+        ->assertDontSee('<iframe', false)->assertDontSee('data-ver="pdf"', false)->getContent();
+    $dados = json_decode(Str::before(Str::after($html, 'id="ficha-dados">'), '</script>'), true);
+    expect($dados['comVisor'])->toBeTrue()->and($dados['marcaPdf'])->toBe(['gratis' => false, 'preco' => 'R$ 4,90', 'pronto' => null]);
+    // Sem marca salva, a janela traz o formulário que volta a este pedido.
+    expect($html)->toContain('name="pedido" value="'.$p->codigo().'"')->not->toContain('—');
+});
+
+it('sem plano: gerar com a marca cobra uma vez do saldo, guarda o PDF e não cobra de novo', function () {
+    $u = rmConta(null, saldo: 10);
+    app(MarcaImobiliaria::class)->salvar($u, ['nome' => 'Casa Alta Imóveis'], null);
+    $p = rmPedido($u);
+    rmMarcaNaApi();
+
+    $this->actingAs($u)->postJson($this->h.'/app/pedido/'.$p->codigo().'/marca')->assertOk()->assertJsonPath('url', $p->naArea().'/marca.pdf');
+    expect((float) $u->fresh()->credits)->toBe(5.1);
+    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/documentos/900/marca' && $r['marca_cliente']['nome'] === 'Casa Alta Imóveis');
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo().'/marca.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+    // De novo: o mesmo PDF, sem cobrar e sem pedir à OficialData.
+    $this->actingAs($u)->postJson($this->h.'/app/pedido/'.$p->codigo().'/marca')->assertOk();
+    Http::assertSentCount(1);
+    // Trocou a logo: gera de novo, sem cobrar outra vez.
+    app(MarcaImobiliaria::class)->salvar($u, ['nome' => 'Casa Alta Imóveis', 'contato' => 'CRECI 1-J'], null);
+    $this->actingAs($u)->postJson($this->h.'/app/pedido/'.$p->codigo().'/marca')->assertOk();
+    expect((float) $u->fresh()->credits)->toBe(5.1);
+    Http::assertSentCount(2);
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()->assertSee('Abrir o PDF com a minha marca');
+});
+
+it('sem saldo: não gera, não pede à OficialData e diz como resolver', function () {
+    $u = rmConta();
+    app(MarcaImobiliaria::class)->salvar($u, ['nome' => 'Casa Alta Imóveis'], null);
+    $p = rmPedido($u);
+    rmMarcaNaApi();
+
+    $this->actingAs($u)->postJson($this->h.'/app/pedido/'.$p->codigo().'/marca')->assertStatus(422)
+        ->assertJsonPath('acao.rotulo', 'Adicionar saldo')->assertJsonPath('erro', fn ($e) => str_contains($e, 'R$ 4,90'));
+    Http::assertNothingSent();
+});
+
+it('no plano: sem custo', function () {
+    $u = rmConta('ficha_corretor');
+    app(MarcaImobiliaria::class)->salvar($u, ['nome' => 'Casa Alta Imóveis'], null);
+    $p = rmPedido($u);
+    rmMarcaNaApi();
+
+    $this->actingAs($u)->postJson($this->h.'/app/pedido/'.$p->codigo().'/marca')->assertOk();
+    expect((float) $u->fresh()->credits)->toBe(0.0);
+});
+
+it('a OficialData falhou: o valor volta e nada fica marcado como pago', function () {
+    $u = rmConta(null, saldo: 10);
+    app(MarcaImobiliaria::class)->salvar($u, ['nome' => 'Casa Alta Imóveis'], null);
+    $p = rmPedido($u);
+    rmMarcaNaApi(500);
+
+    $this->actingAs($u)->postJson($this->h.'/app/pedido/'.$p->codigo().'/marca')->assertStatus(422)->assertJsonPath('erro', fn ($e) => str_contains($e, 'Nada foi cobrado'));
+    expect((float) $u->fresh()->credits)->toBe(10.0)->and(data_get($p->fresh()->dados, 'marca_pdf.pago'))->toBeNull();
+});
+
+it('sem marca salva, pede para salvar; salvar sem plano volta ao pedido com a janela aberta', function () {
+    $u = rmConta(null, saldo: 10);
+    $p = rmPedido($u);
+
+    $this->actingAs($u)->postJson($this->h.'/app/pedido/'.$p->codigo().'/marca')->assertStatus(422)->assertJsonPath('erro', 'Salve a sua marca antes de gerar.');
+    $this->actingAs($u)->post($this->h.'/app/plano/marca', ['nome' => 'Casa Alta Imóveis', 'pedido' => $p->codigo()])->assertRedirect($this->h.'/app/pedido/'.$p->codigo().'#marca');
+    expect(app(MarcaImobiliaria::class)->da($u)['nome'])->toBe('Casa Alta Imóveis');
+});
+
+it('outra conta não gera nem baixa; relatório e pedido sem PDF não têm o botão', function () {
+    $u = rmConta(null, saldo: 10);
+    app(MarcaImobiliaria::class)->salvar($u, ['nome' => 'Casa Alta Imóveis'], null);
+    $p = rmPedido($u);
+    $outra = rmConta(null, 'outra@exemplo.com', 10);
+
+    $this->actingAs($outra)->postJson($this->h.'/app/pedido/'.$p->codigo().'/marca')->assertNotFound();
+    $this->actingAs($outra)->get($this->h.'/app/pedido/'.$p->codigo().'/marca.pdf')->assertNotFound();
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo().'/marca.pdf')->assertNotFound();
+
+    $p->update(['arquivo_path' => null]);
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()->assertDontSee('data-marca ', false)->assertDontSee('data-visor', false);
+});

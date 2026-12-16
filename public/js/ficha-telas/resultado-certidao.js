@@ -1,5 +1,6 @@
-/* Resultado de uma certidão ou documento avulso: o que ela diz em uma frase, o que garante e o que não mostra. O papel ao lado é
- * um resumo nosso; o original do órgão abre no PDF. */
+/* Resultado de uma certidão ou documento avulso: o que ela diz em uma frase, o que garante e o que não mostra. O original fica
+ * ao lado, no visor da página (js/ficha-visor.js); "Abrir o relatório da Ficha" abre o PDF nosso em tela cheia e "Gerar com a
+ * minha marca", a janela da marca (16/12/2026). */
 (function () {
     'use strict';
     var F = window.FichaTela, T = F.TOM, P = F.PAPEL;
@@ -23,16 +24,23 @@
                 consta: [['O que pedir', 'O comprovante de pagamento ou do acordo, com o número do processo ou do título que aparece no documento.'], ['Depois de resolver', 'Peça a certidão de novo. Com acordo em dia, algumas saem positivas com efeito de negativa e servem para a escritura.']],
                 naosaiu: [['O que pedir', 'Que a pessoa entre no portal do órgão com a conta gov.br, veja a pendência e emita a certidão por lá.'], ['Enquanto isso', 'Trate como "não sei", nunca como "deve".']],
                 pronta: d.comFe ? [['Para que serve', 'Tem fé pública: vale para a escritura, o banco e o cartório de notas.'], ['Atenção à data', 'Para a escritura, o inteiro teor vale 30 dias. Deixe para pedir perto da data.']] : [['Para que serve', 'Para ler e conferir antes de fechar negócio.'], ['O que ele não faz', 'Não tem fé pública. Para a escritura, peça a certidão de inteiro teor.']] }[v];
-            var devolvido = d.devolvido > 0;
+            var devolvido = d.devolvido > 0, m = d.marcaPdf || null, so = d.fontes.length === 1 ? String(d.fontes[0].texto || '') : '';
+            // Uma fonte só: o código, a emissão e a validade dela viram etiquetas; senão, o dia em que chegou.
+            var chips = so.indexOf(' · ') > 0 ? so.split(' · ').map(function (c) { return c.charAt(0).toUpperCase() + c.slice(1); }) : (dia ? ['Recebida em ' + dia] : []);
+            var selo = { nada: ['✓', '#E2EC6E', '#092518'], consta: ['!', '#F87171', '#3B0A0A'], naosaiu: ['?', '#B8C9BD', '#092518'], pronta: ['✓', '#E2EC6E', '#092518'] }[v];
+            var abrir = function () { if (window.FichaVisor && window.FichaVisor.abrir) window.FichaVisor.abrir('ficha'); else F.verPdf(); };
             return Object.assign(this.doEnvio(), {
-                titulo: titulo, texto: texto, cor: P[cor], carimbo: { nada: 'NADA CONSTA', consta: 'CONSTA', naosaiu: 'NÃO SAIU', pronta: d.comFe ? 'COM FÉ PÚBLICA' : 'EMITIDO' }[v], corpoCarimbo: v === 'consta' ? '50px' : d.comFe && v === 'pronta' ? '32px' : '38px',
-                orgaoPapel: String(cartorio ? d.emissor : d.orgao).toUpperCase(), nomePapel: String(d.ficha).toUpperCase(),
-                papel: [d.nome ? 'Nome: ' + d.nome.toUpperCase() : d.titulo, d.onde, dia ? 'Recebida em ' + dia : null].concat(d.fontes.slice(0, 3).map(function (f) { return f.nome + (f.texto ? ': ' + f.texto : ''); })).filter(Boolean),
-                codigoPapel: 'Resumo da Ficha do Imóvel. O documento original está no PDF.',
-                temPrazo: false, prazo: {}, semPrazo: devolvido, aviso: { forte: 'O que não saiu não foi cobrado.', texto: 'R$ ' + d.devolvido.toFixed(2).replace('.', ',') + ' voltaram para a conta.' },
+                eyebrow: String(d.ficha).toUpperCase(), titulo: titulo, simbolo: selo[0], cor: { fundoSelo: selo[1], tintaSelo: selo[2] },
+                texto: texto,
+                chips: chips.length ? chips : false,
+                semPrazo: devolvido, aviso: { forte: 'O que não saiu não foi cobrado.', texto: 'R$ ' + d.devolvido.toFixed(2).replace('.', ',') + ' voltaram para a conta.' },
+                subRelatorio: d.comVisor ? 'Nosso laudo e o documento original, num PDF só' : 'O PDF da Ficha',
+                abrirRelatorio: abrir,
+                marca: m ? { pronto: m.pronto || false, gerar: !m.pronto, sub: m.gratis ? 'Sua logo no topo, sem custo' : 'Sua logo no topo, por ' + m.preco } : { pronto: false, gerar: false },
+                comMarca: function () { if (window.FichaVisor && window.FichaVisor.marca) window.FichaVisor.marca(); },
                 blocos: blocos.map(function (b, i) { return { titulo: b[0], texto: b[1], risco: i ? '1px solid var(--t-pauta)' : '0' }; }),
                 fontes: d.fontes.length > 1 ? d.fontes.map(function (f, i) { var c = { nada: 'verde', consta: 'consta', naosaiu: 'cinza' }[f.situacao]; return { nome: f.nome, res: { nada: 'Nada consta', consta: 'Consta', naosaiu: 'Sem resposta' }[f.situacao], ponto: T[c].ponto, tinta: T[c].tinta, risco: i ? '1px solid var(--t-pauta)' : '0' }; }) : false,
-                deNovo: v === 'naosaiu' ? d.pedirDeNovo : false, verPdf: function () { F.verPdf(); }
+                deNovo: v === 'naosaiu' ? d.pedirDeNovo : false
             });
         }
     });

@@ -141,6 +141,22 @@ class MotorApi implements MotorRelatorios
         return $marca === null ? [] : ['marca_cliente' => $marca];
     }
 
+    /**
+     * "Gerar com a minha marca" (16/12/2026): o laudo da consulta de pessoa já entregue, de novo, com a marca da imobiliária.
+     * A OficialData não cobra; quem cobra, ou não, é a Ficha (`PdfComMarca`).
+     *
+     * @param  array{nome: string, contato: ?string, logo: ?string}  $marca  logo em base64
+     */
+    public function comMarca(FichaPedido $pedido, array $marca): string
+    {
+        $pdf = $this->http()->timeout(120)->post($this->base($pedido).$pedido->protocolo_oficialdata.'/marca', ['marca_cliente' => $marca])->throw()->body();
+        if (! str_starts_with($pdf, '%PDF-')) {
+            throw new RuntimeException('A OficialData não devolveu um PDF.');
+        }
+
+        return $pdf;
+    }
+
     public function enviar(FichaPedido $pedido): void
     {
         if ($this->documento((array) $pedido->dados) === 'cadeia') {
@@ -161,7 +177,8 @@ class MotorApi implements MotorRelatorios
             $corpo + ['referencia' => 'ficha-'.$pedido->id, 'emolumento_max' => $pedido->emolumento]
             + ($documento ? array_filter(['cotacao' => $pedido->dados['cotacao'] ?? null]) : ['marca' => 'ficha'])
             // A consulta de pessoa já leva `marca: ficha` no corpo.
-            + ($documento === null || \App\Services\Api\DocumentosPessoaApi::ehPessoa($documento) ? $this->marcaCliente($pedido) : []));
+            // A consulta de pessoa sai só com a marca da Ficha: a da imobiliária vem depois, no botão "Gerar com a minha marca".
+            + ($documento === null ? $this->marcaCliente($pedido) : []));
         if ($r->status() === 422) {
             throw new RecusaMotor($this->motivo($r) ?? 'A OficialData recusou o pedido.');
         }

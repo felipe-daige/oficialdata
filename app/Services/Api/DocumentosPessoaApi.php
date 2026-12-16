@@ -367,6 +367,38 @@ class DocumentosPessoaApi
     }
 
     /**
+     * O laudo de um pedido já entregue, montado de novo com a marca da imobiliária (Felipe, 16/12/2026: na Ficha, um botão
+     * abre o relatório dela e outro gera o relatório com a marca da própria empresa). Só existe para o laudo da Ficha, não
+     * cobra e não mexe no PDF entregue; fica guardado ao lado dele, um por marca, e a segunda chamada só o devolve.
+     *
+     * @param  array{nome: string, contato: ?string, logo: ?string}  $marcaCliente  já passada por `MarcaCliente::guardar`
+     * @return ?string o caminho no disco; null quando o pedido não tem laudo da Ficha pronto
+     */
+    public function comMarca(ConsultaLote $lote, array $marcaCliente): ?string
+    {
+        $dp = (array) data_get($lote->resultado_resumo, 'documento_parceiro', []);
+        if (($dp['marca'] ?? null) !== MarcaPdf::FICHA || ! empty($dp['original_so']) || $this->situacao($lote)['status'] !== 'pronto') {
+            return null;
+        }
+        $disco = Storage::disk('local');
+        $caminho = "comprovantes/{$lote->user_id}/consulta-pessoa-{$lote->id}-marca-".substr(hash('sha256', (string) json_encode($marcaCliente)), 0, 16).'.pdf';
+        if ($disco->exists($caminho)) {
+            return $caminho;
+        }
+        $dados = (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
+        $marca = MarcaPdf::ficha((int) ($dp['ficha_pedido'] ?? 0) ?: null, MarcaCliente::paraPdf($marcaCliente));
+        try {
+            $pdf = app(LaudoPessoaPdf::class)->gerar($lote, (string) $dp['doc'], $dados, (array) ($dp['chaves'] ?? []), $marca);
+        } catch (\Throwable $e) {
+            Log::warning('consulta de pessoa: laudo com a marca do cliente não saiu', ['lote' => $lote->id, 'erro' => $e->getMessage()]);
+
+            return null;
+        }
+
+        return $pdf !== null && $disco->put($caminho, $pdf) ? $caminho : null;
+    }
+
+    /**
      * Para `GET /v1/relatorios/opcoes`: os tribunais da busca nacional, para a página da consulta de processos. As
      * contagens por tipo de pessoa e uma linha por estado e tribunal (fora da busca não entra).
      *

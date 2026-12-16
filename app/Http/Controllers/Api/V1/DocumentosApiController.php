@@ -189,6 +189,39 @@ class DocumentosApiController extends Controller
         return Storage::disk('local')->download($linha->arquivo_path, "matricula-{$linha->id}.pdf", ['Cache-Control' => 'private, no-store']);
     }
 
+    /**
+     * O laudo da Ficha de um pedido de pessoa já entregue, de novo, com a marca da imobiliária (16/12/2026). Não cobra: quem
+     * cobra, ou não, é a Ficha. Só para a conta que pode pedir com a marca da Ficha.
+     */
+    public function comMarca(Request $request, string $protocolo): Response
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        $conta = $this->conta();
+        if (! in_array((int) $conta->id, (array) config('api.relatorios.marca_ficha', []), true)) {
+            return RespostaApi::erroTransporte(422, 'Marca não liberada.', ['Esta conta não pode pedir o documento com esta marca.'], $request);
+        }
+        $validador = \Illuminate\Support\Facades\Validator::make($request->all(), ['marca_cliente' => ['required', 'array']] + array_diff_key(MarcaCliente::REGRAS, ['marca_cliente' => true]));
+        if ($validador->fails()) {
+            return RespostaApi::erroTransporte(422, 'Marca inválida.', $validador->errors()->all(), $request);
+        }
+        $lote = $this->documentos->doProtocolo($conta, $protocolo);
+        if ($lote === null || ! DocumentosPessoaApi::ehPessoa((string) data_get($lote->resultado_resumo, 'documento_parceiro.doc'))) {
+            return $this->naoEncontrado($request);
+        }
+        try {
+            $caminho = $this->pessoa->comMarca($lote, MarcaCliente::guardar((array) $request->input('marca_cliente')));
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Marca inválida.', [$e->getMessage()], $request);
+        }
+        if ($caminho === null) {
+            return RespostaApi::erroTransporte(409, 'Sem laudo para a marca.', ['Este pedido não tem o laudo da Ficha pronto.'], $request);
+        }
+
+        return Storage::disk('local')->download($caminho, "documento-{$lote->id}-marca.pdf", ['Cache-Control' => 'private, no-store']);
+    }
+
     private function naoEncontrado(Request $request): JsonResponse
     {
         return RespostaApi::erroTransporte(404, 'Protocolo ou documento não encontrado.', [], $request);

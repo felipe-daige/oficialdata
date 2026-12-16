@@ -185,6 +185,7 @@ Pesquisa prévia, matrícula e inteiro teor avulsos, para a Ficha do Imóvel ven
 | `POST /v1/documentos/{doc}` | abre o lote a R$ 0, `202` com o protocolo; `referencia` (até 32) e `emolumento_max` obrigatórios | não |
 | `GET /v1/documentos/{protocolo}` | `status` (`processando`, `pronto`, `falhou`), `motivo`, `devolvido`, `preco`, `em_conferencia`, `prazo`, `documento_url` | não |
 | `GET /v1/documentos/{protocolo}/arquivo` | o documento arquivado; matrícula e certidão sem o requerente | não |
+| `POST /v1/documentos/{protocolo}/marca` | consulta de pessoa já entregue com `marca: ficha`: o laudo de novo, com `marca_cliente` (nome, contato, logo em base64); guardado por marca, o PDF entregue não muda; só para as contas de `api.relatorios.marca_ficha` (16/12/2026) | não |
 
 `{doc}`: `pesquisa-previa` (`documento`, `nome`, `uf`, `finalidade`), `matricula` e `inteiro-teor`
 (`imovel{matricula,cartorio,municipio,uf}`, `solicitante{documento,nome}`), e `certidao-iptu`
