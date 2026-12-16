@@ -73,7 +73,8 @@ caminho. O gate comercial é o mesmo nos dois casos.
 - [x] Primeira prova interrompida antes do envio. Falha de preenchimento reproduzida e corrigida offline.
 - [x] Prova da máscara passou pelo formulário e parou na tela de certidão vigente.
 - [x] Confirmação de emissão nova coberta com a fixture do portal e CDP simulado.
-- [ ] Release da confirmação e nova emissão de prova, após liberação do Felipe.
+- [x] Release e prova direta da confirmação entregaram o PDF original com dois POSTs.
+- [ ] Ativação do executor Chrome no Laravel após confirmação do deploy PHP.
 
 ## Evidência histórica e lacunas
 
@@ -89,6 +90,7 @@ caminho. O gate comercial é o mesmo nos dois casos.
 
 ## Log
 
+- 2026-12-16. A prova direta confirmou a CND negativa nº 0066303297 com dois POSTs. [Prova real](smokes.md#prova-da-confirmação-de-emissão-em-16122026-9h09-brt)
 - 2026-12-16. Confirmar “Emitir nova Certidão” na tela vigente passou a integrar a mesma intenção no Chrome. [Validação offline](smokes.md#validação-offline-da-confirmação-em-16122026)
 - 2026-12-15. Corrigida a divergência no preenchimento da CND após reproduzir a compensação atrasada do cursor. Nova prova pendente. [Evidência offline](smokes.md#reprodução-offline-do-preenchimento-em-15122026)
 - 2026-12-15. Defesa do executor HTTP e atendente Chrome com PDF original implementados e testados localmente. Prova real pendente.
