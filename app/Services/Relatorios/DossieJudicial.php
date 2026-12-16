@@ -146,7 +146,7 @@ class DossieJudicial
 
     /**
      * Preço do relatório = preço do catálogo para as mesmas fontes, com a cota do plano: mesma
-     * `precificar()` (piso por busca) e mesma `aplicarFranquia()` (1 busca = 1 da cota).
+     * `precificar()` (piso por busca) e mesma `aplicarFranquia()` (1 da cota a cada 5 tribunais).
      *
      * @param  list<array<string, mixed>>  $entradas
      * @return array{0: list<array<string, mixed>>, 1: list<string>} entradas com preço e fontes cobertas pela cota

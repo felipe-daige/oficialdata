@@ -499,6 +499,25 @@ window.initAssistente = () => {
         const preco = el('span', null, 'assistente__fonte-preco');
         if (f.preco === 'sob consulta') {
             preco.textContent = 'Sob consulta';
+        } else if (f.cota) {
+            // Contador da cota no lugar do preco, gemeo de `components/consultas/contador-cota.blade.php`
+            // (16/12/2026): `12/75 hoje` com vaga; cota usada, `75/75 • R$ 0,50`. Mudou la, mude aqui.
+            const c = f.cota;
+            const quando = c.quando || (c.diaria ? 'hoje' : 'no mês');
+            if (c.cheia) {
+                preco.append(el('span', `${c.usado}/${c.limite}`, 'assistente__fonte-preco-riscado'));
+                preco.append(el('span', '•', 'assistente__fonte-preco-nota'));
+                preco.append(el('strong', brl(c.valor)));
+                preco.title = (c.diaria
+                    ? `As ${c.limite} consultas de hoje já foram usadas. Até a meia-noite, cada consulta custa ${brl(c.valor)}.`
+                    : `As ${c.limite} consultas do ciclo já foram usadas. Até ${c.volta_em}, cada consulta custa ${brl(c.valor)}.`);
+            } else {
+                preco.append(el('strong', `${c.usado}/${c.limite}`, 'assistente__fonte-preco-cota'));
+                preco.append(el('span', quando, 'assistente__fonte-preco-nota'));
+                preco.title = `Você usou ${c.usado} de ${c.limite} consultas ${c.diaria ? 'hoje. A cota volta à meia-noite.' : 'neste ciclo. A cota volta em ' + c.volta_em + '.'}`
+                    + ` Quando acabar, cada consulta custa ${brl(c.valor)}.`;
+            }
+            if (c.tribunais_por_consulta) preco.title += ` Até ${c.tribunais_por_consulta} tribunais do mesmo documento contam 1 consulta.`;
         } else if (f.incluso_na_cota && Number(f.preco) > 0) {
             preco.append(el('s', brl(cheio || f.preco), 'assistente__fonte-preco-riscado'));
             preco.append(el('strong', brl(0), 'assistente__fonte-preco-cota'));
@@ -578,13 +597,23 @@ window.initAssistente = () => {
             // acabou de mostrar. Somando o avulso, o rodape fechava R$ 1,20 embaixo de duas
             // linhas de R$ 0,00. A contagem "na cota" fica escrita para o zero nao parecer
             // promessa — a cota e por alvo, acaba, e quem reconfere e a tela.
+            // Cota usada: soma o valor da consulta a mais, e os tribunais da busca por bloco
+            // (`tribunais_por_consulta` deles custam 1 valor), igual a cotacao da tela.
             let naCota = 0;
-            const total = marcadas.reduce((s, c) => {
+            const blocos = {};
+            let total = marcadas.reduce((s, c) => {
                 const f = fontes.find(x => x.chave === c.value) || {};
                 if (typeof f.preco !== 'number') return s;
-                if (f.incluso_na_cota && f.preco > 0) { naCota++; return s; }
+                if (f.cota && f.cota.cheia && f.cota.tribunais_por_consulta) {
+                    const b = blocos[f.cota.valor] = blocos[f.cota.valor] || { n: 0, por: f.cota.tribunais_por_consulta };
+                    b.n++;
+                    return s;
+                }
+                if (f.cota && f.cota.cheia) return s + Number(f.cota.valor);
+                if ((f.cota || f.incluso_na_cota) && f.preco > 0) { naCota++; return s; }
                 return s + f.preco;
             }, 0);
+            Object.entries(blocos).forEach(([v, b]) => { total += Math.ceil(b.n / b.por) * Number(v); });
             const alvo = alvoEscolhido ? ` · alvo ${alvoEscolhido.nome}` : '';
             // Ato de cartorio marcado sem preco fechado: o total e piso, e o rotulo diz isso.
             rotuloTotal.textContent = marcadas.some(c => (fontes.find(x => x.chave === c.value) || {}).a_partir_de) ? 'Total das marcadas, a partir de' : 'Total das marcadas';

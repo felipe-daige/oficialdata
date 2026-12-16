@@ -317,8 +317,8 @@ it('o colaborador não recebe confirmação que não é dele', function () {
         // O caminho continua aberto para ele: a lista está lá, e confirmar não cobra.
         ->and($doColaborador['candidatos'])->toHaveCount(1)
         ->and($doColaborador)->not->toHaveKey('_ator')
-        // Cota diária (08/12/2026): na escada a localização fica fora da cota, então a busca é um
-        // débito só, e o segundo membro não paga outro.
-        ->and(SaldoTransacao::where('type', 'consulta_lote')->count())->toBe(1)
-        ->and(App\Models\FranquiaConsumoRegistro::whereNull('estornado_em')->count())->toBe(0);
+        // Cota especial (16/12/2026): na escada a localização gasta 1 da especial, sem débito, e o
+        // segundo membro não gasta outra.
+        ->and(SaldoTransacao::where('type', 'consulta_lote')->count())->toBe(0)
+        ->and(App\Models\FranquiaConsumoRegistro::whereNull('estornado_em')->count())->toBe(1);
 });

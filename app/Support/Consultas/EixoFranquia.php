@@ -52,8 +52,14 @@ final class EixoFranquia
      */
     public const CARTORIO = 'cartorio';
 
+    /**
+     * Cota ESPECIAL por mês da escada diária (16/12/2026): fonte que custa dinheiro, mas pouco
+     * ({@see \App\Support\Planos\EscadaPlanos::especial}). No trial manual, 10 no total do teste.
+     */
+    public const ESPECIAIS = 'especiais';
+
     /** Todos os eixos com cota, na ordem em que a tela os mostra. */
-    public const TODOS = [self::CONSULTAS, self::CERTIDOES, self::PROTESTO_DIVIDA, self::LOCALIZACAO, self::CREDITO, self::CARTORIO];
+    public const TODOS = [self::CONSULTAS, self::CERTIDOES, self::PROTESTO_DIVIDA, self::LOCALIZACAO, self::CREDITO, self::CARTORIO, self::ESPECIAIS];
 
     /** Teto de custo (R$) para uma certidão contar no eixo de certidões. */
     public const CUSTO_MAX_CERTIDAO = 0.05;
@@ -84,15 +90,17 @@ final class EixoFranquia
             // Cartório ONR também gasta a cota de consultas (2026-10-15): dentro dela sai só pelo
             // emolumento (`PrecoOnr::condicao`, marca `_cota_onr`), fora dela volta a taxa. Só do
             // Escritório para cima (2026-10-27); abaixo, o cartório fica fora da cota.
-            if ($diaria && in_array($chave, (array) config('planos.fontes_localizacao', []), true)) {
-                return null;
-            }
             if ($cartorio && in_array($chave, PrecoOnr::FONTES, true)) {
                 // Cota diária (08/12/2026): eixo próprio de cartório, que não gasta as consultas.
                 return self::CARTORIO;
             }
+            if (! ($diaria && in_array($chave, (array) config('planos.fontes_localizacao', []), true))
+                && \App\Support\Planos\EscadaPlanos::ordinaria($chave)) {
+                return self::CONSULTAS;
+            }
 
-            return \App\Support\Planos\EscadaPlanos::ordinaria($chave) ? self::CONSULTAS : null;
+            // A localização sai da cota do dia e entra na especial, por mês (16/12/2026).
+            return $diaria && \App\Support\Planos\EscadaPlanos::especial($chave) ? self::ESPECIAIS : null;
         }
 
         // Emolumento de cartório é dinheiro de terceiro: nunca incluso em cota.

@@ -182,17 +182,65 @@ final class EscadaPlanos
         return $taxas + ['corporativo' => (array) config('planos.cota_diaria.taxas_cartorio_corporativo', [])];
     }
 
+    /**
+     * A fonte entra na cota de consultas do plano (a do dia, na escada)?
+     *
+     * Quem decide é o CUSTO (Felipe, 16/12/2026): fonte nova barata nasce na cota. A lista fechada de
+     * 09/10/2026 (`planos.ordinarias`) deixou 45 fontes de custo quase zero cobrando à parte de quem já
+     * paga o plano; ela segue valendo só para admitir fonte SENSÍVEL (localização, cota de acordo).
+     *
+     * 🔴 Custo R$ 0 não quer dizer grátis: robô que gasta emolumento também lê R$ 0 em {@see CustoFonte}.
+     * Repasse e tela própria de cartório ficam fora por CONTRATO; o resto sai por
+     * `planos.fora_da_cota_do_dia`.
+     */
     public static function ordinaria(string $chave): bool
     {
         if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
             return self::ordinaria('cnd_estadual');
         }
-        if (AcordoComercial::ehRepasse($chave) || ! in_array($chave, config('planos.ordinarias', []), true)) {
+        if (AcordoComercial::ehRepasse($chave)
+            || in_array($chave, (array) config('planos.fora_da_cota_do_dia', []), true)
+            || ! (in_array($chave, (array) config('planos.ordinarias', []), true) || self::entraPeloCusto($chave))) {
             return false;
         }
         $custo = config("advocacia.custo_maximo.{$chave}") ?? CustoFonte::de($chave);
 
         return $custo !== null && (float) $custo <= (float) config('planos.reserva_ordinaria', 0.05);
+    }
+
+    /**
+     * Entra na cota ESPECIAL por mês (16/12/2026)? A fonte fora da cota do dia que custa dinheiro,
+     * mas pouco: custo conhecido até `planos.cota_diaria.especial_custo_maximo`, ou listada. Nunca
+     * repasse de cartório nem produto de tela própria. Docs: docs/plataforma/camada-consultas/cota-diaria.md
+     */
+    public static function especial(string $chave): bool
+    {
+        $fonte = app(\App\Services\Consultas\FonteRegistry::class)->get($chave);
+        if ($fonte === null || AcordoComercial::ehRepasse($chave)
+            || $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria
+            || $fonte instanceof \App\Services\Consultas\Contracts\FontePrecoDinamico) {
+            return false;
+        }
+        // Listada vem antes da cota do dia: a localização custa 0 no registro (mensalidade da ponte)
+        // e por isso consta da lista do dia, de onde a cota diária a tira (`EixoFranquia::de`).
+        if (in_array($chave, (array) config('planos.cota_diaria.especiais_listadas', []), true)) {
+            return true;
+        }
+        if (self::ordinaria($chave) || in_array($chave, (array) config('planos.fora_da_cota_do_dia', []), true)) {
+            return false;
+        }
+        $custo = config("advocacia.custo_maximo.{$chave}") ?? CustoFonte::de($chave);
+
+        return $custo !== null && (float) $custo > 0.0 && (float) $custo <= (float) config('planos.cota_diaria.especial_custo_maximo', 2.0);
+    }
+
+    private static function entraPeloCusto(string $chave): bool
+    {
+        $fonte = app(\App\Services\Consultas\FonteRegistry::class)->get($chave);
+
+        return $fonte !== null
+            && ! $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria
+            && ! AcordoComercial::ehSensivel($chave);
     }
 
     public static function comImpostos(float $valor): float

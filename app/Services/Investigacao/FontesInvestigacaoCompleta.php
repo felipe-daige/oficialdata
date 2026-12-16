@@ -117,6 +117,10 @@ class FontesInvestigacaoCompleta
             'incluso_no_plano' => (bool) $cotacao['coberta'],
             // Fora da cota: o card do catálogo o mostra riscado ao lado do "R$ 0,00 na cota".
             'preco_tabela' => PrecoBuscaNacional::precoForaDaCota($dono),
+            // Acordo de cota mensal: o card mostra o contador da cota, como as outras (16/12/2026).
+            'cota' => $cotacao['coberta']
+                ? \App\Support\Consultas\ContadorCota::de($dono, \App\Support\Consultas\EixoFranquia::CONSULTAS, 1, PrecoBuscaNacional::precoForaDaCota($dono))
+                : null,
             'sensivel' => true,
             'especial' => true,
         ];

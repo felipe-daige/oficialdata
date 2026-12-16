@@ -12,7 +12,7 @@ use App\Support\Planos\EscadaPlanos;
  * A mesma consulta a um tribunal por CPF/CNPJ é vendida no catálogo, na busca de `/app/processos`,
  * no relatório judicial e na vigilância da parte. Nenhuma porta pode sair mais vantajosa que outra:
  * o tribunal tem um preço só (`busca_processual.preco_tribunal`), o piso de quem não assina é por
- * BUSCA e não por tribunal, e 1 busca gasta 1 da cota.
+ * BUSCA e não por tribunal, e cada 5 tribunais do alvo gastam 1 da cota (16/12/2026).
  *
  * 🔴 Só robô NOSSO. A categoria `processos` tem fontes da InfoSimples (`tjsp_primeiro_grau`,
  * `tjrj_processos`): vendê-las a R$ 0,25 seria vender abaixo do custo de revenda.

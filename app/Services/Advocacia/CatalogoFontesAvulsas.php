@@ -733,12 +733,24 @@ class CatalogoFontesAvulsas
                     && ! ($fonte instanceof FontePrecoDinamico)
                     && ! ($meta['solicita_orcamento'] ?? false)
                     && ($cotasRestantes[$eixo] ??= app(\App\Services\Consultas\FranquiaCota::class)->restante($usuario, $eixo)) >= $pesoCota;
+                // Contador no lugar do preço (16/12/2026). Só onde a cota de fato poupa o cliente: repasse,
+                // tela própria e orçamento seguem com preço; incluída no plano e grátis para todos, com "Incluso".
+                $porBloco = $eixo === \App\Support\Consultas\EixoFranquia::CONSULTAS && \App\Support\Consultas\BuscaProcessual::abrange($chave);
+                $cota = $usuario === null || $eixo === null || $fonte === null || $inclusoNoCard || $precoCheio <= 0.0
+                    || $fonte instanceof FontePrecoDinamico || $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria
+                    || ($meta['solicita_orcamento'] ?? false)
+                    ? null
+                    : \App\Support\Consultas\ContadorCota::de($usuario, $eixo, $pesoCota,
+                        // Na busca processual a próxima consulta é um BLOCO de tribunais, não um tribunal.
+                        $porBloco && $this->regraComercial($chave, $userId)['modo'] === 'cota_diaria' ? $this->precoDoBloco([$chave], (int) $userId) : $precoAnunciado,
+                        $porBloco, $cotasRestantes[$eixo] ??= app(\App\Services\Consultas\FranquiaCota::class)->restante($usuario, $eixo));
                 $fontes[] = [
                     'chave' => $chave,
                     'ordinaria' => \App\Support\Planos\EscadaPlanos::ordinaria($chave),
                     // Cota diária (08/12/2026): entra na cota do dia? Localização fica de fora.
                     'na_cota_diaria' => \App\Support\Consultas\EixoFranquia::de($chave, true, false, false, true) === \App\Support\Consultas\EixoFranquia::CONSULTAS,
                     'incluso_na_cota' => $inclusoNaCota,
+                    'cota' => $cota,
                     'incluso_no_plano' => $inclusoNoCard,
                     'cap_gratuito' => $precoAnunciado <= 0.0 && ! ($meta['solicita_orcamento'] ?? false) ? $capGratuito : null,
                     'nome' => \App\Support\NomeFonte::de($chave),
@@ -2444,7 +2456,8 @@ class CatalogoFontesAvulsas
      *
      * Os tribunais da seleção formam uma busca: o total dela é a soma dos unitários, nunca abaixo do
      * custo real com uma margem (`BuscaProcessual::piso`) nem, para quem não assina, de R$ 1,00. No
-     * topo a margem também é uma por busca. O rateio por `ratearFixo()` mantém o contrato do estorno
+     * topo a margem também é uma por busca. Na cota diária a conta é por bloco de
+     * tribunais. O rateio por `ratearFixo()` mantém o contrato do estorno
      * por fonte: cada tribunal devolve o que pagou. Acordo com cortesia, preço fixo ou custo por fonte
      * fica de fora — vale o acordo.
      *
@@ -2457,16 +2470,27 @@ class CatalogoFontesAvulsas
             return $precos;
         }
         $grupo = [];
+        $daCotaDiaria = [];
         $topo = true;
-        $diaria = true;
         foreach ($precos as $chave => $preco) {
             $modo = $this->regraComercial((string) $chave, $userId)['modo'];
             if (! \App\Support\Consultas\BuscaProcessual::abrange((string) $chave) || ! in_array($modo, ['normal', 'custo_mais', 'ordinarias', 'cota_diaria'], true)) {
                 continue;
             }
+            if ($modo === 'cota_diaria') {
+                $daCotaDiaria[$chave] = (float) $preco;
+
+                continue;
+            }
             $grupo[$chave] = (float) $preco;
             $topo = $topo && $modo === 'ordinarias';
-            $diaria = $diaria && $modo === 'cota_diaria';
+        }
+
+        // Cota diária: 1 excedente por bloco de tribunais, o mesmo bloco que gasta 1 da cota
+        // (`FranquiaCota::tribunaisPorConsulta`). O rateio fecha DENTRO do bloco: quando a cota cobre
+        // os primeiros, o que sobra soma exatamente os blocos que faltaram.
+        foreach (array_chunk($daCotaDiaria, \App\Services\Consultas\FranquiaCota::tribunaisPorConsulta(), true) as $bloco) {
+            $precos = array_replace($precos, $this->ratearFixo($bloco, round(array_sum($bloco), 2), $this->precoDoBloco(array_keys($bloco), $userId)));
         }
         if ($grupo === []) {
             return $precos;
@@ -2474,15 +2498,24 @@ class CatalogoFontesAvulsas
 
         $soma = round(array_sum($grupo), 2);
         $piso = \App\Support\Consultas\BuscaProcessual::piso(array_keys($grupo));
-        // Cota diária: a busca é UMA consulta — fora da cota, um excedente só (com o piso de custo).
-        $total = $diaria ? max((float) $this->excedentePara($userId), $piso) : ($topo ? $piso : max($soma, $piso, \App\Support\Consultas\AcordoComercial::semAssinaturaPaga($userId)
+        $total = $topo ? $piso : max($soma, $piso, \App\Support\Consultas\AcordoComercial::semAssinaturaPaga($userId)
             ? (float) config('advocacia.busca_processual.piso_nao_assinante', 1.00)
-            : 0.0));
+            : 0.0);
         if (round($total, 2) === $soma) {
             return $precos;
         }
 
         return array_replace($precos, $this->ratearFixo($grupo, $soma, round($total, 2)));
+    }
+
+    /**
+     * R$ de um bloco de tribunais além da cota do dia: o excedente, nunca abaixo do custo com uma margem.
+     *
+     * @param  list<string>  $chaves
+     */
+    private function precoDoBloco(array $chaves, int $userId): float
+    {
+        return round(max((float) $this->excedentePara($userId), \App\Support\Consultas\BuscaProcessual::piso($chaves)), 2);
     }
 
     /**
