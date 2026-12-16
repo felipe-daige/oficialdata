@@ -815,3 +815,12 @@ O teste do atendente usa o mesmo objeto SP para `GET /sefaz-sp/estado` e a decis
 Sessão válida e login no PE devolvem `SESSAO_SP_VIVA_PE_SEM_LOGIN`, com zero rodadas e zero cobrança.
 Tela de login confirmada na sonda SP permite consultar o freio do grupo `sefaz-pe`. Estado
 indeterminado bloqueia o relogin. Cenários simulados, sem nova navegação na origem ou gasto.
+
+- **21h25 a 21h27, BRT.** Primeira tentativa pelo caminho completo (provider com `pedido_id` UUID e
+  `responsavel_api_id`, atendente 3033 na release `083833e5`, Chrome do SP `:9346`). O SP estava
+  com a sessão expirada (`sessao_valida: false`), então o PE relogou no grupo `sefaz-pe`: 2 rodadas,
+  R$ 0,04, "Login Único aceitou". O perfil antigo do SP passou onde o perfil temporário dos smokes
+  da tarde não passava. Em seguida o robô parou em `CONSENTIMENTO_DIVERGENTE`, sem clicar: a tela
+  do gov.br traz a linha "Serviço: e-Fisco - Sefaz PE" e o filtro só aceitava "e-Fisco - Sefaz PE".
+  Nada emitido; o provider devolveu `fatal` sem cobrança. Filtro corrigido para aceitar o prefixo
+  "Serviço:".
