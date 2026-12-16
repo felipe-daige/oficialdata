@@ -1024,6 +1024,7 @@ class FerramentasAssistente
             $c = $f['cota'];
             $linha['cota'] = ['usado' => $c['usado'], 'limite' => $c['limite'], 'diaria' => $c['diaria'], 'cheia' => $c['cheia'], 'valor' => $c['valor']]
                 + ($c['diaria'] ? [] : ['quando' => $c['quando']])
+                + (($c['teto_trial'] ?? false) ? ['teto_trial' => true] : [])
                 + ($c['por_bloco'] ? ['tribunais_por_consulta' => \App\Services\Consultas\FranquiaCota::tribunaisPorConsulta()] : [])
                 + ($c['diaria'] ? [] : ['volta_em' => $c['volta_em']]);
         }
