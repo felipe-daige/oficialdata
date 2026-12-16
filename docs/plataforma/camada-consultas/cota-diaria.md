@@ -66,7 +66,8 @@ de provedor, ao contrário da localização (mensalidade fixa da ponte). Os cód
   (`CatalogoPerguntas::padrao`) marcam mais fontes, para todo plano.
 - **Cota especial por mês** (16/12/2026, eixo `EixoFranquia::ESPECIAIS`): fonte fora da cota do dia
   que custa dinheiro, mas pouco (custo conhecido até R$ 2,00, `planos.cota_diaria.especial_custo_maximo`),
-  ou listada (`especiais_listadas`: as 5 de localização e o PJe do TJBA). Nunca cartório nem tela
+  ou listada (`especiais_listadas`: as 5 de localização e o PJe do TJBA), ou de provedor em
+  `provedores_especiais` (Skynet: toda consulta dela é especial, Felipe 16/12/2026; só custa a mensalidade). Nunca cartório nem tela
   própria (`EscadaPlanos::especial`). Cota 10/25/75/150 por mês (`especiais_mes`, pelo código do plano;
   capability `especiais_inclusas_mes` vence), ciclo da assinatura; trial manual: a mesma do plano do
   teste (75 no Escritório, Felipe 16/12/2026), contada desde o início dele. Teto de custo nosso no trial: ao somar

@@ -335,6 +335,9 @@ return [
         'especial_custo_maximo' => 2.00,
         // Listadas à mão: localização (mensalidade fixa da ponte, custo 0 no registro) e o PJe do TJBA
         // (custo varia até R$ 1,60 com o captcha).
+        // Provedor cuja consulta vai sempre para a especial (Felipe, 16/12/2026): a Skynet só custa a
+        // mensalidade fixa, então fonte nova dela já nasce aqui.
+        'provedores_especiais' => ['skynet'],
         'especiais_listadas' => ['investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular',
             'tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau'],
         // Mensalidade do Comercial com a cota diária (era R$ 899): lida pelo seeder.
