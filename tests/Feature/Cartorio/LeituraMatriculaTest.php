@@ -496,3 +496,55 @@ it('alerta de consolidação fiduciária quando só o trecho do dono conta a ret
 
     expect(array_column($alertas, 'codigo'))->toContain('consolidacao_fiduciaria');
 });
+
+it('quem vende sem documento herda o que a matrícula deu a ele quando comprou, mesmo sem "qualificada" no trecho', function () {
+    $dados = leituraMatRetomada();
+    $dados['cadeia'][1]['trecho'] = 'R.-7/12.345 devedora BRUNA ALVES [...] consolidação em favor do BANCO EXEMPLO';
+    Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+
+    $l = app(LeituraMatricula::class)->ler(leituraMatArquivo())['leitura'];
+
+    expect($l['cadeia'][1]['transmitentes'][0]['documento'])->toBe('11144477735');
+});
+
+it('quem vende sem documento e sem compra registrada antes continua vazio', function () {
+    $dados = leituraMatRetomada();
+    $dados['cadeia'][1]['trecho'] = 'R.-7/12.345 devedora BRUNA ALVES [...] consolidação em favor do BANCO EXEMPLO';
+    $dados['cadeia'][0]['adquirentes'][0]['nome'] = 'OUTRA PESSOA';
+    $dados['cadeia'][0]['trecho'] = 'R.-5/12.345 JOANA PRADO, CPF 529.982.247-25, VENDEU a OUTRA PESSOA, CPF 111.444.777-35';
+    Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+
+    expect(app(LeituraMatricula::class)->ler(leituraMatArquivo())['leitura']['cadeia'][1]['transmitentes'][0]['documento'])->toBeNull();
+});
+
+it('a fiduciária do banco que consolidou a propriedade sai de em vigor; a de outro credor fica', function () {
+    $dados = leituraMatRetomada();
+    $fiduciaria = $dados['onus_cancelados'][0];
+    unset($fiduciaria['ato_cancelamento']);
+    $outra = ['ato' => 'R.-3/12.345', 'tipo' => 'alienacao_fiduciaria', 'data' => '10/01/2020', 'credor' => 'FUNDO FAR', 'trecho' => 'R.-3/12.345 ALIENAÇÃO FIDUCIÁRIA ao FUNDO FAR'];
+    $dados['onus_cancelados'] = [];
+    $dados['onus_vigentes'] = [$fiduciaria, $outra];
+    Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+
+    $leitor = app(LeituraMatricula::class);
+    $l = $leitor->ler(leituraMatArquivo())['leitura'];
+    $codigos = array_column($leitor->alertas($l), 'codigo');
+
+    expect(array_column($l['onus_vigentes'], 'ato'))->toBe(['R.-3/12.345'])
+        ->and($l['onus_cancelados'][0])->toMatchArray(['ato' => 'R.-6/12.345', 'ato_cancelamento' => 'R.-7/12.345', 'data_cancelamento' => '04/08/2026'])
+        ->and($l['onus_cancelados'][0]['observacao'])->toContain('consolidação')
+        ->and($codigos)->toContain('consolidacao_fiduciaria');
+});
+
+it('sem consolidação, a fiduciária do mesmo banco que é dono continua em vigor', function () {
+    $dados = leituraMatRetomada();
+    $fiduciaria = $dados['onus_cancelados'][0];
+    unset($fiduciaria['ato_cancelamento']);
+    $dados['onus_cancelados'] = [];
+    $dados['onus_vigentes'] = [$fiduciaria];
+    $dados['proprietarios_atuais'][0]['trecho'] = 'R.-7/12.345 VENDA ao BANCO EXEMPLO, anteriormente qualificado.';
+    $dados['proprietarios_atuais'][0]['forma_aquisicao'] = 'compra_e_venda';
+    Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+
+    expect(array_column(app(LeituraMatricula::class)->ler(leituraMatArquivo())['leitura']['onus_vigentes'], 'ato'))->toBe(['R.-6/12.345']);
+});

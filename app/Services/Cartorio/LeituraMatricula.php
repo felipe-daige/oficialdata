@@ -235,7 +235,7 @@ class LeituraMatricula
                 : $this->saida(self::STATUS_FALHOU, null, 0, 'Resposta da leitura fora do formato esperado.', $medicao);
         }
 
-        $leitura = self::completarQualificados(self::mesclar(array_column($validas, 'leitura')));
+        $leitura = self::extinguirPelaConsolidacao(self::completarQualificados(self::mesclar(array_column($validas, 'leitura'))));
         $recusados = (int) min(array_column($validas, 'recusados'));
         $medicao['sem_ato'] = (int) min(array_column($validas, 'sem_ato'));
         // Só para o smoke (`--bruto`): o que o modelo devolveu antes das travas. Não é gravado.
@@ -309,10 +309,8 @@ class LeituraMatricula
         foreach ($donos as $dono) {
             $atoDono = mb_strtoupper(preg_replace('/\s+/', '', (string) ($dono['ato'] ?? '')) ?? '');
             $porAto = $atoDono !== '' && array_filter($fiduciarias, fn ($o) => mb_strtoupper(preg_replace('/\s+/', '', (string) ($o['ato_cancelamento'] ?? '')) ?? '') === $atoDono) !== [];
-            $porForma = str_contains(mb_strtolower((string) ($dono['forma_aquisicao'] ?? '')), 'consolida');
-            // `FORMAS` não tem consolidação (o modelo devolve `outra`): vale o que o próprio ato escreve.
-            $porTrecho = preg_match('/consolida\S*\s+(?:d?a\s+)?propriedade/iu', (string) ($dono['trecho'] ?? '')) === 1;
-            if ($porAto || $porForma || $porTrecho) {
+            // `FORMAS` não tem consolidação (o modelo devolve `outra`): vale também o que o próprio ato escreve.
+            if ($porAto || self::veioDeConsolidacao($dono)) {
                 $alertas[] = [
                     'codigo' => 'consolidacao_fiduciaria',
                     'nivel' => 'amarelo',
@@ -795,7 +793,73 @@ class LeituraMatricula
             $leitura[$lista] = array_map(fn ($o) => $completar($o, $o['trecho'] ?? null, 'credor', 'credor_documento'), (array) ($leitura[$lista] ?? []));
         }
 
+        // Quem vende só vende o que comprou: vendedor sem documento herda o que a matrícula deu a ele no ato em que
+        // comprou, antes deste (a cadeia já vem em ordem). Mesmo nome e um documento só; sem compra anterior, fica vazio.
+        // Matrícula 28.651: o modelo abreviou com "[...]" justo o "anteriormente qualificada" da devedora no R.-7.
+        $compras = [];
+        foreach ($leitura['cadeia'] as $i => $t) {
+            foreach ((array) ($t['transmitentes'] ?? []) as $j => $p) {
+                $achados = array_keys($compras[$chave($p['nome'] ?? null)] ?? []);
+                if (($p['documento'] ?? null) === null && ! ($p['documento_ilegivel'] ?? false) && count($achados) === 1) {
+                    $leitura['cadeia'][$i]['transmitentes'][$j]['documento'] = (string) $achados[0];
+                }
+            }
+            foreach ((array) ($t['adquirentes'] ?? []) as $p) {
+                $doc = preg_replace('/\D/', '', (string) ($p['documento'] ?? '')) ?? '';
+                if ($chave($p['nome'] ?? null) !== '' && $doc !== '') {
+                    $compras[$chave($p['nome'] ?? null)][$doc] = true;
+                }
+            }
+        }
+
         return $leitura;
+    }
+
+    /**
+     * A consolidação da propriedade em favor do credor fiduciário extingue a fiduciária dele: o banco não é mais credor
+     * de garantia, é dono (Lei 9.514/97, art. 26). O cartório não averba esse cancelamento à parte, e o modelo, que só
+     * cancela com ato expresso, deixava a fiduciária em vigor ao lado do alerta de retomada (matrícula 28.651, R.-6).
+     * Só a do MESMO credor que virou dono, registrada antes da consolidação; a de outro credor continua em vigor.
+     *
+     * @param  array<string,mixed>  $leitura
+     * @return array<string,mixed>
+     */
+    public static function extinguirPelaConsolidacao(array $leitura): array
+    {
+        $chave = fn (mixed $nome): string => trim(preg_replace('/[^A-Z0-9]+/', ' ', mb_strtoupper(\Illuminate\Support\Str::ascii((string) $nome))) ?? '');
+        $digitos = fn (mixed $doc): string => preg_replace('/\D/', '', (string) $doc) ?? '';
+
+        foreach ((array) ($leitura['proprietarios_atuais'] ?? []) as $dono) {
+            if (! self::veioDeConsolidacao($dono)) {
+                continue;
+            }
+            $quando = self::data($dono['data_aquisicao'] ?? null);
+            $ficam = [];
+            foreach ((array) ($leitura['onus_vigentes'] ?? []) as $o) {
+                $porDoc = $digitos($o['credor_documento'] ?? null) !== '' && $digitos($dono['documento'] ?? null) !== '';
+                $mesmoCredor = $porDoc ? $digitos($o['credor_documento']) === $digitos($dono['documento'])
+                    : $chave($o['credor'] ?? null) !== '' && $chave($o['credor'] ?? null) === $chave($dono['nome'] ?? null);
+                $registro = self::data($o['data'] ?? null);
+                $antes = self::chaveAto((string) ($o['ato'] ?? '')) !== self::chaveAto((string) ($dono['ato'] ?? ''))
+                    && ($registro === null || $quando === null || $registro->lessThanOrEqualTo($quando));
+                if (($o['tipo'] ?? '') === 'alienacao_fiduciaria' && $mesmoCredor && $antes) {
+                    $leitura['onus_cancelados'][] = array_replace($o, ['ato_cancelamento' => $dono['ato'] ?? null, 'data_cancelamento' => $dono['data_aquisicao'] ?? null,
+                        'observacao' => 'Extinta pela consolidação da propriedade em favor do credor'.(filled($dono['ato'] ?? null) ? ' ('.$dono['ato'].')' : '').'.']);
+                } else {
+                    $ficam[] = $o;
+                }
+            }
+            $leitura['onus_vigentes'] = $ficam;
+        }
+
+        return $leitura;
+    }
+
+    /** O dono de hoje veio da consolidação da fiduciária: pela forma de aquisição ou pelo que o próprio ato escreve. */
+    private static function veioDeConsolidacao(array $dono): bool
+    {
+        return str_contains(mb_strtolower((string) ($dono['forma_aquisicao'] ?? '')), 'consolida')
+            || preg_match('/consolida\S*\s+(?:d?a\s+)?propriedade/iu', (string) ($dono['trecho'] ?? '')) === 1;
     }
 
     /**
