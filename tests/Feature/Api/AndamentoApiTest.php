@@ -36,6 +36,8 @@ it('a história da matrícula sai na ordem do cartório, com a baixa e sem CPF n
         // A consolidação já é um ato da cadeia: não vira uma segunda baixa.
         ->and($atos[4]['baixa_em'])->toBe('04/08/2026')
         ->and($atos[3]['para'])->toBe(['Vitoria Lima'])
+        // "outro" com a palavra restrição no texto vira Restrição, nunca "Outro".
+        ->and($atos[6]['titulo'])->toBe('Restrição')
         ->and(json_encode($atos, JSON_UNESCAPED_UNICODE))->not->toContain('529.982')->not->toContain('00.360.305')->toContain('(CPF)')->toContain('(CNPJ)');
 });
 

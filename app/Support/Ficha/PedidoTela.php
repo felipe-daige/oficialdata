@@ -71,7 +71,10 @@ class PedidoTela
         return [
             'ficha' => $c['ficha'], 'titulo' => $c['titulo'], 'onde' => $c['onde'], 'cidade' => $c['cidade'], 'modo' => $c['modo'],
             'nome' => LaudoImovel::nome(data_get($d, 'pessoa.nome')) ?: null,
+            // Como a tela chama a pessoa: o primeiro nome; empresa, o nome inteiro ("F. D. D. Serviços" não vira "F.").
+            'curto' => self::curto(data_get($d, 'pessoa.nome'), data_get($d, 'pessoa.documento')),
             'fiador' => LaudoImovel::nome(data_get($d, 'fiador.nome')) ?: null,
+            'fiadorCurto' => self::curto(data_get($d, 'fiador.nome'), data_get($d, 'fiador.documento')),
             'ufs' => array_values(array_filter((array) ($d['ufs'] ?? [$d['uf'] ?? null]))),
             'pdf' => $c['pdf'] ?? null, 'ate' => $c['ate'] ?? null, 'paginas' => $c['paginas'] ?? null, 'pronta' => $c['pronta'] ?? null,
             'feito' => $c['url'].'/feito', 'feitos' => $c['feitos'] ?? [], 'pedirDeNovo' => $c['pedirDeNovo'],
@@ -229,7 +232,7 @@ class PedidoTela
     /** @return list<array<string, mixed>> */
     private function perguntasLocacao(array $comum, ?array $a): array
     {
-        $primeiro = self::primeiro($comum['nome']) ?? 'A pessoa';
+        $primeiro = $comum['curto'] ?? 'A pessoa';
         $consultas = (array) ($a['consultas'] ?? []);
         $doFiador = fn (array $x) => str_starts_with((string) ($x['etapa'] ?? ''), 'fiador') || ($x['papel'] ?? null) !== null;
         $do = fn (array $temas, bool $fiador) => array_values(array_filter($consultas, fn ($x) => $doFiador($x) === $fiador && in_array($x['tema'] ?? null, $temas, true)));
@@ -239,7 +242,7 @@ class PedidoTela
             self::pergunta('A renda e o crédito cobrem o aluguel?', $do([null, 'sancoes'], false), null, 'consultando o crédito') + ['dono' => 'inquilino'],
         ];
         if ($comum['fiador'] !== null) {
-            $doFiadorPrimeiro = self::primeiro($comum['fiador']);
+            $doFiadorPrimeiro = $comum['fiadorCurto'] ?? 'o fiador';
             $matricula = collect($consultas)->contains(fn ($x) => ($x['etapa'] ?? null) === 'fiador_matricula' && ($x['estado'] ?? null) === 'feita');
             array_push($saida,
                 self::pergunta('O imóvel oferecido é mesmo de '.$doFiadorPrimeiro.'?', [], $matricula ? 'lendo a matrícula' : 'o cartório está emitindo') + ['dono' => 'fiador'],
@@ -376,7 +379,11 @@ class PedidoTela
     {
         $r = (array) data_get($p->dados, 'motor.resultado', []);
         $lida = data_get($p->dados, 'motor.leitura.estado');
-        if ($lida === 'concluida' && is_array(data_get($p->dados, 'motor.leitura.atos'))) {
+        if ($lida === 'concluida' && ! is_array(data_get($p->dados, 'motor.leitura.atos'))) {
+            // Lida antes de 16/12/2026, sem os atos: a ficha simples tem a explicação.
+            return null;
+        }
+        if ($lida === 'concluida') {
             return ['resultado-matricula', ['leitura' => $this->matricula($p), 'consultar' => data_get($c, 'leitura.consultar')]];
         }
         switch ($this->familia($p)) {
@@ -599,8 +606,14 @@ class PedidoTela
         ]);
     }
 
-    private static function primeiro(?string $nome): ?string
+    private static function curto(mixed $nome, mixed $documento): ?string
     {
-        return filled($nome) ? explode(' ', trim((string) $nome))[0] : null;
+        $nome = LaudoImovel::nome(is_string($nome) ? $nome : null);
+        if ($nome === '') {
+            return null;
+        }
+        $empresa = strlen((string) preg_replace('/[^A-Za-z0-9]/', '', (string) $documento)) === 14;
+
+        return $empresa ? trim((string) preg_replace('/\s+(LTDA|ME|EPP|EIRELI|S\.?\/?A\.?)\.?$/i', '', $nome)) : explode(' ', $nome)[0];
     }
 }

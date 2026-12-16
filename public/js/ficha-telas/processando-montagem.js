@@ -67,7 +67,7 @@
 
     F.definir('processando-locacao', class extends Montagem {
         valores() {
-            var d = this.dados, c = this.comum(), primeiro = (d.nome || '').split(' ')[0];
+            var d = this.dados, c = this.comum(), primeiro = d.curto;
             var pessoas = [{ nome: d.nome || 'Quem vai alugar', papel: 'Inquilino', dono: 'inquilino' }].concat(d.fiador ? [{ nome: d.fiador, papel: 'Fiador', dono: 'fiador' }] : []);
             return Object.assign(c, {
                 titulo: primeiro ? 'Posso alugar para ' + primeiro + '?' : 'Posso alugar para esta pessoa?', sub: d.fiador ? 'Fiador: ' + d.fiador : d.titulo, aba: String(d.ficha).toUpperCase(),

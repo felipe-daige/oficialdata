@@ -542,6 +542,9 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 16/12/2026: acertos das telas novas com pedidos reais: empresa é chamada pelo nome inteiro (era "F."), "Outro" da matrícula vira
+  Restrição ou Outro registro, consolidação diz que o credor ficou com o imóvel, e matrícula lida antes dos atos abre a ficha simples.
+
 - [x] 16/12/2026: **telas novas de pedir, processando e resultado** (aprovadas pelo Felipe em artifact): uma lista só em `/app/pedidos`,
   endereço curto por pedido, 8 telas de processamento ao vivo, 8 de resultado com o PDF na mesma página, claro, escuro e celular.
   A API da OficialData passou a devolver `andamento`, `laudo`, `conta`, `bens`, `tribunais` e os atos da matrícula com o trecho.

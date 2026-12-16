@@ -159,7 +159,8 @@ class LeituraDocumentoApi
             }
         }
         $onus = function (array $o, bool $vigente) use (&$atos, $tem) {
-            $nome = LeituraMatricula::TIPOS_ONUS[$o['tipo'] ?? ''] ?? 'Ônus';
+            // "outro" é o que não cabe nos tipos: o texto do cartório diz se é uma restrição.
+            $nome = ($o['tipo'] ?? '') === 'outro' ? (preg_match('/restri[cç]/iu', ($o['observacao'] ?? '').' '.($o['trecho'] ?? '')) === 1 ? 'Restrição' : 'Outro registro') : (LeituraMatricula::TIPOS_ONUS[$o['tipo'] ?? ''] ?? 'Ônus');
             $credor = filled($o['credor'] ?? null) ? \App\Support\Reports\LaudoImovel::nome($o['credor']) : null;
             $atos[] = ['ato' => $o['ato'] ?? null, 'data' => $o['data'] ?? null, 'tipo' => 'onus', 'titulo' => $nome, 'onus' => $o['tipo'] ?? null, 'credor' => $credor,
                 'valor' => \App\Support\Reports\TextoPdf::dinheiro($o['valor'] ?? null), 'vigente' => $vigente,

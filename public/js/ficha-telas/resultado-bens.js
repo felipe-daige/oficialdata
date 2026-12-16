@@ -9,7 +9,7 @@
     F.definir('resultado-bens', class extends F.Resultado {
         constructor(dados, pagina) { super(dados, pagina); this.state.lote = 0; }
         valores() {
-            var eu = this, d = this.dados, s = this.state, bens = d.bens, primeiro = (d.nome || 'a pessoa').split(' ')[0], dia = (d.pronta || '').replace(/^pront[ao] em /, '');
+            var eu = this, d = this.dados, s = this.state, bens = d.bens, primeiro = d.curto || 'a pessoa', dia = (d.pronta || '').replace(/^pront[ao] em /, '');
             var pistas = bens.filter(function (b) { return tipoDe(b) === 'pista'; }), imoveis = bens.filter(function (b) { return ['cofre'].indexOf(tipoDe(b)) < 0; }), b = bens[s.lote], tipo = b && tipoDe(b);
             var porUf = {}; bens.forEach(function (x) { if (x.uf) porUf[x.uf] = (porUf[x.uf] || 0) + 1; });
             var nome = function (x) { return x.matricula ? 'Matrícula ' + x.matricula : x.tipo === 'imovel_rural' ? (x.identificador && x.identificador.length < 28 ? x.identificador : 'Imóvel rural') : x.rotulo; };
