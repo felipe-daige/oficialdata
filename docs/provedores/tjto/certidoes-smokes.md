@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-16
 owner: OficialData
 tags: [tjto, certidoes, smoke, ledger]
 ---
@@ -148,3 +148,23 @@ consulta do tribunal não mostrava o campo `#cpf` em 10 s; voltou sozinha às 01
 
 Lentidão do tribunal naquela hora, com a VPS sob limite de CPU da Hostinger. PDFs cobrem só o e-Proc da instância
 ("AÇÕES E EXECUÇÕES CRIMINAIS"). Reabertas para PF: `certidao_tjto_criminal_1g` e `certidao_tjto_criminal_2g`.
+
+### As cinco que faltam, 1ª rodada (16/12, 13:53 a 14:02 UTC): nada emitido
+
+Autorizado pelo Felipe, CPF do dono, R$ 0 de origem. Antes, sem emitir: o formulário logado (`cj_online`) mostrou as
+competências 1 a 7 no 1º grau e 1 a 3 no 2º; o aviso de boleto só aparece para CNPJ em Falência e Execuções Fiscais.
+As duas sessões estavam vivas às 13:44.
+
+| Fonte | Resultado |
+|---|---|
+| `certidao_tjto_falencia_1g` | Formulário passou; o envio caiu no login e a reentrada achou a sessão morta (`login humano necessário`). `retry`, 27 s |
+| `certidao_tjto_execucao_fiscal_1g` | `GARANTIR` relogou: 6 rodadas do desafio do gov.br, 2 sem solução no 2Captcha, "gov.br não liberou", **R$ 0,12**. `retry`, 236 s |
+| `certidao_tjto_geral_1g` e `certidao_tjto_tutela_curatela_1g` | Freio do relogin (30 min entre tentativas). `retry` |
+| `certidao_tjto_geral_2g` | Envio caiu no login às 14:00 e a reentrada achou a sessão morta; repetida às 14:02, freio. `retry` |
+
+Nada cobrado de cliente, nenhuma certidão emitida. As duas sessões ficaram caídas: as quatro certidões já abertas e
+os processos do eproc do TJTO devolvem `retry` sem cobrança até um relogin passar. As cinco seguem pausadas.
+
+Relogin pedido de novo às 14:26 UTC, autorizado pelo Felipe, assim que o freio liberou: 6 rodadas, "gov.br não
+liberou", **R$ 0,12**. Total do dia no TJTO: R$ 0,24, nenhuma sessão de volta. No mesmo dia o relogin também falhou
+no PDPJ (principal e reserva) e nas certidões eproc do TJMS; só a SEFAZ-PE passou. As cinco não foram tentadas de novo.

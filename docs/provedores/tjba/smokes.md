@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-16
 owner: OficialData
 tags: [provedor, tjba, smokes]
 ---
@@ -1695,3 +1695,22 @@ Autorizado pelo Felipe, até três captchas. `tjba:processos --sistema=pje --gra
 
 Total de **100 CNJs distintos**, de 1980 a 2018, e quatro faixas `nao_pesquisado`. O cliente lê "Lista incompleta" com
 as faixas que faltaram. Filtros de data com ticket próprio: provados no 1º grau.
+
+## 2026-12-16: 2º grau dividido, número CNJ, ficha e filtro OAB
+
+Autorizado pelo Felipe, seis captchas e depois mais um. Sete pagos, R$ 0,28 estimado; uma tentativa sem solução do solver não
+foi cobrada.
+
+| Comando | Resultado |
+|---|---|
+| `tjba:processos --sistema=pje --grau=2 --cnpj=15139629000194 --max-captchas=3 --permitir-paga` | `sucesso`, 87 s, 100 CNJs distintos (1991 a 2005), 4 faixas `nao_pesquisado`, R$ 0,12 |
+| `tjba:processos --sistema=pje --grau=1 --processo=8004834-37.2018.8.05.0074` | 1ª: `retry` em 52 s, solver sem solução, R$ 0. 2ª: `sucesso`, 14 s, ficha com foro, vara, 19 movimentações e 3 peças, R$ 0,04 |
+| `tjba:processos --sistema=pje --grau=2 --processo=0149923-15.2005.8.05.0001` | `sucesso`, 33 s, ficha com colegiado, 100 movimentações e 32 peças, R$ 0,04 |
+| Sonda direta, 1º grau, `OAB=25510&estadoOAB=BA`, autuação 16/12/2025 a 16/12/2026 | captcha em 16 s; `200`, `count` 0, `size` 100, R$ 0,04 |
+| Sonda direta, 1º grau, `nomeAdvogado=MILENA GILA FONTES` (a mesma advogada), mesma janela | captcha em 33 s; `200`, `count` 50 com aviso de corte, CNJs de 2026, R$ 0,04 (7º captcha, autorizado à parte) |
+
+Sem captcha (grátis): a API reconhece `nomeParte`, `nomeAdvogado`, `OAB` + `estadoOAB`, `classeJudicial`; nome com
+uma palavra só é recusado antes do captcha. Detalhe em [sistemas](sistemas.md).
+
+Observação de passagem: `tjba:processos --processo=...` resolve captcha sem exigir `--permitir-paga`; a trava do
+comando só cobre a sonda por documento.
