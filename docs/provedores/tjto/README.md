@@ -60,6 +60,10 @@ Preservar Chrome `tjsp-eproc-processos` e rpa-1; não usar OAB pessoal do Felipe
 
 ## Log
 
+- 2026-12-16: as cinco certidões que faltavam (Falência, Execuções Fiscais, Geral e Tutela e Curatela de 1º grau; Geral
+  de 2º) reabertas para PF, com PDF negativo conferido em cada uma. O relogin gov.br falhava porque a grade do desafio
+  era recortada fora do lugar com a página rolada; corrigido em `cdp-browser-ws.mjs` ([provas](certidoes-smokes.md)).
+
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 
 - 2026-10-07 — Spec de certidões criada para retomada após clear; implementação pendente.

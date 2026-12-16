@@ -150,10 +150,19 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
         await cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 }, sessionId);
       },
       /** PNG em base64 da aba, ou do recorte `clip`. Recortar no próprio Chrome evita trafegar a
-       *  tela inteira e evita processar imagem aqui: o recorte é o que vai ao classificador. */
+       *  tela inteira e evita processar imagem aqui: o recorte é o que vai ao classificador.
+       *  `clip` vem em coordenada da JANELA (`getBoundingClientRect`); o Chrome recorta em coordenada
+       *  do DOCUMENTO, então a rolagem é somada aqui, como faz o Puppeteer. Sem isso, com a página do
+       *  gov.br rolada, o solver recebia a grade deslocada ou um recorte branco (16/12/2026). */
       async foto(clip = null) {
+        let recorte = null;
+        if (clip) {
+          const m = await cmd('Page.getLayoutMetrics', {}, sessionId);
+          const v = m?.cssVisualViewport ?? m?.visualViewport ?? {};
+          recorte = { ...clip, x: clip.x + (Number(v.pageX) || 0), y: clip.y + (Number(v.pageY) || 0), scale: 1 };
+        }
         const r = await cmd('Page.captureScreenshot', {
-          format: 'png', ...(clip ? { clip: { ...clip, scale: 1 } } : {}),
+          format: 'png', ...(recorte ? { clip: recorte } : {}),
         }, sessionId);
         return r?.data ?? '';
       },
