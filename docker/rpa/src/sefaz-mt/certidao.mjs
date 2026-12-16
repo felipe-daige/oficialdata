@@ -97,11 +97,32 @@ async function executarMt(page, plano, marcarEnvio, mudarEtapa, timeoutMs) {
     if (inicial.codigo || !inicial.formulario) return concluir({ codigo: inicial.codigo ?? 'MT_FORMULARIO_AUSENTE' });
 
     mudarEtapa('FORMULARIO');
-    await page.click(FORM_MT + ' input[name=tipoDocumento][value="' + plano.tipo + '"]');
+    const radio = FORM_MT + ' input[name=tipoDocumento][value="' + plano.tipo + '"]';
     const campo = FORM_MT + ' #numeroDocumento';
-    await page.type(campo, plano.documento);
-    if (normalizarMt(await page.$eval(campo, e => e.value)) !== plano.documento) {
-      return concluir({ codigo: 'MT_DOCUMENTO_DIVERGENTE' });
+    const mascara = plano.tipo === 'CNPJ' ? 'AA.AAA.AAA/AAAA-00' : '000.000.000-00';
+    await page.click(radio);
+    try {
+      await page.waitForFunction((seletorRadio, seletorCampo, esperada) => {
+        const entrada = document.querySelector(seletorCampo);
+        return document.querySelector(seletorRadio)?.checked && entrada?.maxLength === esperada.length
+          && window.jQuery?.(entrada).data('mask')?.mask === esperada;
+      }, { timeout: Math.min(timeoutMs, 5000) }, radio, campo, mascara);
+    } catch (e) {
+      if (e?.name !== 'TimeoutError') throw e;
+      const tela = rede.resultado() ?? await observarMt(page, plano.tipo).catch(() => null);
+      return concluir({ codigo: tela?.codigo ?? 'MT_MASCARA_NAO_PRONTA' });
+    }
+    // O plugin corrige o cursor com atraso a cada tecla. A máscara aplicada ao valor inteiro
+    // preserva a posição de cada caractere sem depender do intervalo entre eventos de teclado.
+    await page.$eval(campo, (entrada, documento) => {
+      entrada.value = window.jQuery(entrada).masked(documento);
+      entrada.dispatchEvent(new Event('input', { bubbles: true }));
+      entrada.dispatchEvent(new Event('change', { bubbles: true }));
+    }, plano.documento);
+    const lido = normalizarMt(await page.$eval(campo, e => e.value));
+    if (lido !== plano.documento) {
+      return concluir({ codigo: 'MT_DOCUMENTO_DIVERGENTE',
+        contagens: { caracteres_esperados: plano.documento.length, caracteres_lidos: lido.length } });
     }
     const pronto = rede.resultado() ?? await observarMt(page, plano.tipo);
     if (pronto.codigo || !pronto.formulario) return concluir({ codigo: pronto.codigo ?? 'MT_FORMULARIO_AUSENTE' });
@@ -136,8 +157,8 @@ export function criarAtendimentoMt({ base, emitir = false, comChrome, lerTexto =
   registrar = contexto => console.warn(JSON.stringify({ evento: 'SEFAZ_MT_FALHA', ...contexto })),
   timeoutMs = 90000 } = {}) {
   const pasta = plano => join(base, hash('MT:' + plano.pedido_id));
-  const erro = (codigo, etapa) => {
-    registrar({ etapa, codigo });
+  const erro = (codigo, etapa, contagens) => {
+    registrar({ etapa, codigo, ...contagens });
     return falha(codigo, etapa);
   };
 
@@ -182,7 +203,7 @@ export function criarAtendimentoMt({ base, emitir = false, comChrome, lerTexto =
         () => gravar(dir, 'envio.json', JSON.stringify({ iniciado_em: new Date().toISOString() })),
         atual => { etapa = atual; }, timeoutMs));
       if (r.codigo) {
-        resultado = { ...erro(r.codigo, etapa), posts: r.posts };
+        resultado = { ...erro(r.codigo, etapa, r.contagens), posts: r.posts };
       } else {
         etapa = 'CONFERENCIA';
         pdf = r.pdf;
