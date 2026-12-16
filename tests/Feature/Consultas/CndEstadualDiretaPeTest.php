@@ -11,6 +11,7 @@ use App\Services\Consultas\Providers\SefazPeCertidaoProvider;
 use App\Services\Consultas\SefazPe\CertidaoPeDocumento;
 use Dompdf\Dompdf;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -230,4 +231,21 @@ it('conserva a recusa de relogin com SP autenticado como falha sem cobrança ou 
         ->and($r->semRetentativa)->toBeTrue()
         ->and($r->raw)->toBe(['codigo' => 'SESSAO_SP_VIVA_PE_SEM_LOGIN']);
     Http::assertSentCount(1);
+});
+
+it('registra no log o código do robô quando o PE não entrega PDF, sem repassar ao cliente', function () {
+    Log::spy();
+    Http::fake(['http://rpa-pe.test:3033/sefaz-pe/certidao' => Http::response([
+        'estado' => 'FALHA', 'codigo' => 'RELOGIN_PE_SEM_RETORNO_AO_FORMULARIO', 'relogins' => 1, 'custo_estimado_brl' => 0.04,
+    ])]);
+    $r = app(SefazPeCertidaoProvider::class)->consultar('', [
+        'documento' => CNPJ_PE, 'pedido_id' => (string) Str::uuid(), 'responsavel_api_id' => '1',
+    ]);
+
+    expect($r->status)->toBe('fatal')
+        ->and($r->raw)->toBe([])
+        ->and($r->mensagem)->not->toContain('RELOGIN');
+    Log::shouldHaveReceived('warning')->once()->with('sefaz_pe.sem_pdf', [
+        'estado' => 'FALHA', 'codigo' => 'RELOGIN_PE_SEM_RETORNO_AO_FORMULARIO', 'relogins' => 1, 'custo_estimado_brl' => 0.04,
+    ]);
 });
