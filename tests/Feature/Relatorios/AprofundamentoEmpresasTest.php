@@ -37,7 +37,7 @@ it('orça adicional e aplica desconto sem mudar pedido sem aprofundamento', func
     expect($s->precificar($u, 'PF', ['SP'])['bruto'])->toBe(39.0)
         ->and($s->precificar($u, 'PF', ['SP'], empresas: 2)['total'])->toBe(58.8);
     $ent = Mockery::mock(EntitlementService::class)->makePartial();
-    $ent->shouldReceive('margemAvulsa')->andReturn(['tipo' => 'desconto', 'valor' => 20]);
+    $ent->shouldReceive('margemRelatorios')->andReturn(['tipo' => 'desconto', 'valor' => 20]);
     app()->instance(EntitlementService::class, $ent);
     $p = app(RelatorioPedidoService::class)->precificar($u, 'PF', ['SP'], empresas: 2);
     expect($p['total'])->toBe(47.04)->and($p['aprofundamento']['unitario'])->toBe(7.92);
@@ -46,7 +46,7 @@ it('orça adicional e aplica desconto sem mudar pedido sem aprofundamento', func
 it('respeita piso de custo e recusa tipo ou quantidade fora do escopo', function () {
     $u = User::factory()->create();
     $ent = Mockery::mock(EntitlementService::class)->makePartial();
-    $ent->shouldReceive('margemAvulsa')->andReturn(['tipo' => 'desconto', 'valor' => 100]);
+    $ent->shouldReceive('margemRelatorios')->andReturn(['tipo' => 'desconto', 'valor' => 100]);
     app()->instance(EntitlementService::class, $ent);
     $c = app(AprofundamentoEmpresas::class)->precificar($u, ['SP'], 2);
     expect($c['total'])->toBeGreaterThanOrEqual($c['custo_estimado']);
@@ -130,7 +130,7 @@ it('reserva de um PDF não é multiplicada pelas empresas aprofundadas', functio
     $ent->shouldReceive('planoContratado')->andReturn(new App\Models\SubscriptionPlan([
         'codigo' => 'corporativo', 'capabilities' => ['escada_ordinarias' => true, 'desconto_relatorios_pct' => 80],
     ]));
-    $ent->shouldReceive('margemAvulsa')->andReturnNull();
+    $ent->shouldReceive('margemRelatorios')->andReturnNull();
     app()->instance(EntitlementService::class, $ent);
     $antes = app(RelatorioPedidoService::class)->precificar($u, 'PF', ['SP'], empresas: 2);
     config(['relatorios.reserva_operacional.essencial' => ['ia_texto' => 1, 'processamento' => 2, 'armazenamento' => 3]]);

@@ -221,7 +221,7 @@ it('sem depósito com UF recusa antes de abrir pedido ou chamar ONR', function (
     app(App\Services\SaldoService::class)->add($u, 500);
     $ent = Mockery::mock(App\Services\Entitlements\EntitlementService::class)->makePartial();
     $ent->shouldReceive('planoContratado')->andReturn(new App\Models\SubscriptionPlan(['codigo' => 'free']));
-    $ent->shouldReceive('margemAvulsa')->andReturnNull();
+    $ent->shouldReceive('margemRelatorios')->andReturnNull();
     app()->instance(App\Services\Entitlements\EntitlementService::class, $ent);
     $s = app(App\Services\Relatorios\RelatorioPedidoService::class);
     expect(fn () => $s->abrir($u, $u, ['tipo' => 'bens', 'tipo_pessoa' => 'PJ', 'documento' => '00000000000191', 'ufs' => ['SP'], 'finalidade' => 'Execução judicial']))
@@ -232,7 +232,7 @@ it('sem depósito com UF recusa antes de abrir pedido ou chamar ONR', function (
 it('desconto na base e extras preserva preço por UF e total nacional', function () {
     $u = User::factory()->create();
     $ent = Mockery::mock(App\Services\Entitlements\EntitlementService::class)->makePartial();
-    $ent->shouldReceive('margemAvulsa')->andReturn(['tipo' => 'desconto', 'valor' => 20]);
+    $ent->shouldReceive('margemRelatorios')->andReturn(['tipo' => 'desconto', 'valor' => 20]);
     $p = (new App\Services\Relatorios\PrecoRelatorioBens(app(ComposicaoBens::class), app(App\Services\Relatorios\ComposicaoEssencial::class), $ent))->precificar($u, 'PJ', ['SP'], 2);
     expect($p['base_total'])->toBe(55.04)->and($p['total'])->toBe(round(55.04 + $p['precos_por_uf']['SP'], 2));
     $n = (new App\Services\Relatorios\PrecoRelatorioBens(app(ComposicaoBens::class), app(App\Services\Relatorios\ComposicaoEssencial::class), $ent))->precificar($u, 'PJ', array_keys($p['precos_por_uf']), 0);
@@ -367,7 +367,7 @@ it('aplica desconto da escada só ao relatório e preserva piso com impostos e p
     $ent->shouldReceive('planoContratado')->andReturn(new App\Models\SubscriptionPlan([
         'codigo' => 'corporativo', 'capabilities' => ['escada_ordinarias' => true, 'desconto_relatorios_pct' => 80],
     ]));
-    $ent->shouldReceive('margemAvulsa')->andReturnNull();
+    $ent->shouldReceive('margemRelatorios')->andReturnNull();
     app()->instance(App\Services\Entitlements\EntitlementService::class, $ent);
     $preco = app(App\Services\Relatorios\PrecoRelatorioBens::class);
     $normal = $preco->precificar($user, 'PJ', ['SP']);

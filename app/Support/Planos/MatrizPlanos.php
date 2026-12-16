@@ -55,7 +55,7 @@ class MatrizPlanos
             $assentos = $coluna['valores']['assentos'];
 
             return [
-                ['Extras e relatórios', (int) ($caps['desconto_relatorios_pct'] ?? 0).'% de desconto'],
+                ['Descontos da investigação', self::descontosInvestigacao($caps)],
                 ['Sócios', 'grátis'],
                 ['Ferramenta de investigação', ''],
                 ['Equipe', $assentos.' '.($assentos === 1 ? 'usuário' : 'usuários')],
@@ -147,6 +147,7 @@ class MatrizPlanos
             'Processos por OAB ilimitados' => ['', $valor, ' com processos ilimitados'],
             'Alertas por OAB' => ['', $valor, ', só alertas'],
             'Extras e relatórios' => ['', $valor, ' em consultas pagas e relatórios'],
+            'Descontos da investigação' => ['', '', $valor],
             'Demais relatórios' => ['', $valor, ' nos demais relatórios'],
             'Extraordinárias e excedentes' => preg_match('/^Custo \+ (R\$ [\d.,]+)/u', $valor, $c)
                 ? ['Consultas além da cota a ', 'custo + '.$c[1], ' + impostos']
@@ -515,6 +516,12 @@ class MatrizPlanos
      *
      * @param  array<string, mixed>  $caps
      */
+    public static function descontosInvestigacao(array $caps): string
+    {
+        return (self::descontoAvulsa($caps) ?? 0).'% nas consultas fora da cota e '
+            .(int) ($caps['desconto_relatorios_pct'] ?? 0).'% nos relatórios';
+    }
+
     public static function descontoAvulsa(array $caps): ?int
     {
         $m = (array) ($caps['margem_avulsa'] ?? []);
@@ -627,7 +634,9 @@ class MatrizPlanos
         if (($pd = $caps['protesto_divida_inclusas_mes'] ?? null) !== null) {
             $linhas[] = '+ '.$n($pd).' '.((int) $pd === 1 ? 'pesquisa' : 'pesquisas').' de protesto e dívida ativa por mês';
         }
-        if (($desconto = self::descontoAvulsa($caps)) !== null) {
+        if ($plano->categoria() === SubscriptionPlan::CATEGORIA_INVESTIGATIVO) {
+            $linhas[] = self::descontosInvestigacao($caps);
+        } elseif (($desconto = self::descontoAvulsa($caps)) !== null) {
             $linhas[] = 'Passou da cota? '.$desconto.'% de desconto nas consultas';
         }
         $assentos = (int) $plano->assentos_inclusos;

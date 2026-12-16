@@ -67,7 +67,7 @@ it('sem fiador o preço do R4 não muda', function () {
 
 it('desconto do plano não toca o emolumento do fiador', function () {
     $ent = Mockery::mock(App\Services\Entitlements\EntitlementService::class)->makePartial();
-    $ent->shouldReceive('margemAvulsa')->andReturn(['tipo' => 'desconto', 'valor' => 30]);
+    $ent->shouldReceive('margemRelatorios')->andReturn(['tipo' => 'desconto', 'valor' => 30]);
     app()->instance(App\Services\Entitlements\EntitlementService::class, $ent);
 
     $fiador = app(FiadorLocacao::class)->normalizar(FiadorTeste::fiador(), FiadorTeste::INQUILINO, fiadorDono());

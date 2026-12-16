@@ -8,7 +8,7 @@ use App\Support\Consultas\AcordoComercial;
 
 /**
  * Preço do R4 (§2): CPF R$ 29, CNPJ R$ 39, UF extra R$ 9,90 no Gratuito. Planos pagos levam a mesma
- * `margem_avulsa` do R1, o Corporativo assinado paga o custo, e ninguém paga abaixo do custo
+ * margem de relatórios do R1, o Corporativo assinado paga o custo, e ninguém paga abaixo do custo
  * estimado (pior caso, com o protesto de datas).
  *
  * Fiador (05/12/2026): + R$ 39 no bruto e as consultas dele no custo; o emolumento da matrícula do
@@ -46,7 +46,7 @@ class PrecoRelatorioInquilino
         if (AcordoComercial::corporativoAssinado((int) $owner->id)) {
             $regra = 'custo';
             $total = $custo;
-        } elseif (($margem = $this->entitlements->margemAvulsa($owner)) !== null) {
+        } elseif (($margem = $this->entitlements->margemRelatorios($owner)) !== null) {
             if ($margem['tipo'] === 'desconto') {
                 $regra = 'desconto';
                 $descontoPct = (float) $margem['valor'];

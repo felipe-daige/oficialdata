@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
  * no PDF como "não respondeu", sem estorno parcial.
  *
  * Preço (§2): Essencial R$ 39 com 1 UF + R$ 9,90 por UF extra no Gratuito; planos pagos levam o
- * MESMO percentual das consultas avulsas (`margem_avulsa`), o Corporativo assinado paga o custo, e
+ * percentual de relatórios do plano, o Corporativo assinado paga o custo, e
  * ninguém paga abaixo do custo estimado das fontes.
  */
 class RelatorioPedidoService
@@ -159,7 +159,7 @@ class RelatorioPedidoService
         if (AcordoComercial::corporativoAssinado((int) $owner->id)) {
             $regra = 'custo';
             $total = $custo;
-        } elseif (($margem = $this->entitlements->margemAvulsa($owner)) !== null) {
+        } elseif (($margem = $this->entitlements->margemRelatorios($owner)) !== null) {
             if ($margem['tipo'] === 'desconto') {
                 $regra = 'desconto';
                 $descontoPct = (float) $margem['valor'];

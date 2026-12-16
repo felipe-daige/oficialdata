@@ -50,10 +50,10 @@ it('preço do Gratuito: R$ 39 com 1 UF e R$ 9,90 por UF extra', function () {
         ->and($svc->precificar($user, 'PJ', [])['ufs'])->toBe(1);
 });
 
-it('plano com desconto aplica o mesmo percentual das consultas avulsas', function () {
+it('plano com desconto aplica o percentual de relatórios', function () {
     $user = relDonoComSaldo();
     $ent = Mockery::mock(EntitlementService::class)->makePartial();
-    $ent->shouldReceive('margemAvulsa')->andReturn(['tipo' => 'desconto', 'valor' => 20.0]);
+    $ent->shouldReceive('margemRelatorios')->andReturn(['tipo' => 'desconto', 'valor' => 20.0]);
     app()->instance(EntitlementService::class, $ent);
 
     $preco = app(RelatorioPedidoService::class)->precificar($user, 'PJ', ['SP', 'RJ', 'MG']);

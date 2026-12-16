@@ -239,7 +239,7 @@ class AreaFicha
         $owner = $user->accountOwner();
         $resumo = $this->assinaturas->resumo($user);
         $plano = $resumo['ativa'] ? $resumo['plano'] : null;
-        $desconto = $plano ? (int) ($plano->capability('margem_avulsa')['valor'] ?? 0) : 0;
+        $desconto = (int) ($plano?->margemRelatorios()['valor'] ?? 0);
         $precos = PrecosVitrine::todos();
         $cabe = fn (string $slug) => (int) floor($resumo['credito'] / max(0.01, round($precos[$slug]['base'] * (1 - $desconto / 100), 2)));
 

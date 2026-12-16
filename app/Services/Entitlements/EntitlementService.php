@@ -128,13 +128,18 @@ class EntitlementService
      */
     private function capabilityDePreco(User $user, string $key, mixed $default = null): mixed
     {
+        return $this->planoDePreco($user)->capability($key, $default);
+    }
+
+    private function planoDePreco(User $user): SubscriptionPlan
+    {
         $owner = $user->accountOwner();
         if ($owner->hasActiveTrial() && \App\Support\TrialOferta::ehManual($owner->trial_source)
             && ! ($owner->subscription?->vigente() && $owner->subscription?->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO)) {
-            return $this->planoTrialManual($owner->trial_source)->capability($key, $default);
+            return $this->planoTrialManual($owner->trial_source);
         }
 
-        return $this->planoContratado($user)->capability($key, $default);
+        return $this->planoContratado($user);
     }
 
     private function planoDaAssinatura(?AccountSubscription $subscription): SubscriptionPlan
@@ -495,8 +500,18 @@ class EntitlementService
      */
     public function margemAvulsa(User $user): ?array
     {
-        $margem = $this->capabilityDePreco($user, 'margem_avulsa');
+        return $this->validarMargem($this->capabilityDePreco($user, 'margem_avulsa'));
+    }
 
+    /** @return array{tipo: string, valor: float}|null */
+    public function margemRelatorios(User $user): ?array
+    {
+        return $this->validarMargem($this->planoDePreco($user)->margemRelatorios());
+    }
+
+    /** @return array{tipo: string, valor: float}|null */
+    private function validarMargem(mixed $margem): ?array
+    {
         if (! is_array($margem)
             || ! in_array($margem['tipo'] ?? null, ['fixo', 'pct', 'desconto'], true)
             || ! is_numeric($margem['valor'] ?? null)

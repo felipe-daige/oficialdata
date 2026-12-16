@@ -11,11 +11,11 @@ test('os três investigativos nascem com os números da spec e a base do Gratuit
 
     // Localização por DIA desde 08/12/2026 (5 e 15); o Ilimitado já era diário (uso justo de 50).
     $esperado = [
-        'investigacao_50' => [4900, 5, false, null, 3, 1, 15],
-        'investigacao_100' => [9900, 15, false, null, 5, 2, 30],
-        'investigacao_ilimitado' => [19900, null, true, 50, 10, 3, 50],
+        'investigacao_50' => [4900, 5, false, null, 3, 1, 15, 30],
+        'investigacao_100' => [9900, 15, false, null, 5, 2, 30, 50],
+        'investigacao_ilimitado' => [19900, null, true, 50, 10, 3, 50, 70],
     ];
-    foreach ($esperado as $codigo => [$mensal, $loc, $ilimitada, $teto, $credito, $assentos, $desconto]) {
+    foreach ($esperado as $codigo => [$mensal, $loc, $ilimitada, $teto, $credito, $assentos, $descontoRelatorios, $descontoConsultas]) {
         $p = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
         expect($p->categoria())->toBe(SubscriptionPlan::CATEGORIA_INVESTIGATIVO, $codigo)
             ->and($p->preco_mensal_centavos)->toBe($mensal)
@@ -27,13 +27,13 @@ test('os três investigativos nascem com os números da spec e a base do Gratuit
             ->and($p->capability('localizacao_ilimitada'))->toBe($ilimitada)
             ->and($p->capability('localizacao_teto_dia'))->toBe($teto)
             ->and($p->capability('credito_inclusas_mes'))->toBe($credito)
-            ->and($p->capability('desconto_relatorios_pct'))->toBe($desconto)
-            ->and($p->capability('margem_avulsa'))->toBe(['tipo' => 'desconto', 'valor' => $desconto])
             // Nada jurídico além do Gratuito.
             ->and($p->capability('escada_ordinarias'))->toBeNull()
             ->and($p->capability('consultas_inclusas_mes'))->toBeNull()
             ->and($p->capability('oabs_monitoradas'))->toBe($free->capability('oabs_monitoradas'))
             ->and($p->capability('api_tokens'))->toBeFalse();
+        expect([$p->capability('margem_avulsa'), $p->capability('desconto_relatorios_pct')])
+            ->toBe([['tipo' => 'desconto', 'valor' => $descontoConsultas], $descontoRelatorios], $codigo);
     }
     expect(SubscriptionPlan::where('codigo', 'essencial')->firstOrFail()->categoria())->toBe(SubscriptionPlan::CATEGORIA_JURIDICO);
 });

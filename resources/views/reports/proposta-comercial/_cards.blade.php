@@ -47,7 +47,7 @@
                     'Na cota, '.\App\Support\Planos\MatrizPlanos::PREVIA_NA_LOCALIZACAO.'.',
                     $caps['credito_inclusas_mes'].' consultas de crédito por mês',
                     $p['assentos'].' '.((string)$p['assentos']==='1' ? 'usuário' : 'usuários'),
-                    $caps['desconto_relatorios_pct'].'% em extras e relatórios elegíveis',
+                    \App\Support\Planos\MatrizPlanos::descontosInvestigacao($caps),
                     'Ferramenta de investigação incluída',
                 ],
                 'nota' => 'Contratação anual: '.$reais($p['anual']).'/ano.',

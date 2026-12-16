@@ -31,11 +31,11 @@ diária incluída (`AcordoComercial::condicoesDaOferta`). Trial manual empresta 
 
 ### Investigação (08/12/2026, fase 2)
 
-| Plano (`codigo`) | Preço | Localizações | Crédito | Desconto |
-|---|---|---|---|---|
-| Investigação 5 (`investigacao_50`) | R$ 49 | 5 por dia (era 50 por mês) | 3 por mês | 15% |
-| Investigação 15 (`investigacao_100`) | R$ 99 | 15 por dia (era 100 por mês) | 5 por mês | 30% |
-| Investigação Ilimitado (`investigacao_ilimitado`) | R$ 199 | uso justo de 50 por dia (sem mudança) | 10 por mês | 50% |
+| Plano (`codigo`) | Preço | Localizações | Crédito | Consultas fora da cota | Relatórios |
+|---|---|---|---|---|---|
+| Investigação 5 (`investigacao_50`) | R$ 49 | 5 por dia (era 50 por mês) | 3 por mês | 30% | 15% |
+| Investigação 15 (`investigacao_100`) | R$ 99 | 15 por dia (era 100 por mês) | 5 por mês | 50% | 30% |
+| Investigação Ilimitado (`investigacao_ilimitado`) | R$ 199 | uso justo de 50 por dia (sem mudança) | 10 por mês | 70% | 50% |
 
 `localizacao_inclusas_dia` no seeder (`planos.investigativos.*.localizacao_dia`). Além do dia, a
 localização sai pelo preço da fonte com o desconto do plano, como antes no fim do mês; o Ilimitado
@@ -48,6 +48,11 @@ investigativos. Depois de 5 ou 15 unidades no dia, a prévia volta ao preço avu
 Ilimitado, entra no teto de 50 e acima dele a tela recusa. O estorno devolve a unidade e o valor
 debitado, inclusive na devolução tardia. Visualização e inteiro teor seguem fora da localização.
 A API, a Prévia Nacional e o relatório Busca de bens têm cobrança própria.
+
+O seeder grava `desconto_consultas` (30/50/70) como `margem_avulsa`. As consultas avulsas
+respeitam os pisos de custo e de fonte sensível. O cadastro Quod avulso no Ilimitado sai a
+R$ 1,00, o piso para dados pessoais de terceiros vigente desde 10/09/2026. A chave `desconto`
+conserva os percentuais de relatórios e taxas de cartório em 15/30/50.
 
 ## Contrato
 
