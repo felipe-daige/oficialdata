@@ -64,9 +64,12 @@ it('o dono com plano salva nome, contato e a logo, refeita em PNG pequeno; a API
     expect($tipo)->toBe(IMAGETYPE_PNG)->and($l)->toBe(600)->and($a)->toBe(200);
 });
 
-it('sem plano, a marca não é salva nem vai para o PDF; plano que acabou leva a marca junto', function () {
+it('sem plano, a marca é salva (16/12/2026) mas não vai sozinha no relatório; plano que acabou leva a marca junto', function () {
     $svc = app(MarcaImobiliaria::class);
-    expect(fn () => $svc->salvar(marcaConta(null), ['nome' => 'Imobiliária Centro'], null))->toThrow(RuntimeException::class, 'A marca no PDF faz parte dos planos.');
+    $sem = marcaConta(null);
+    $svc->salvar($sem, ['nome' => 'Imobiliária Centro'], null);
+    // Sem plano: o relatório pedido sai só com a Ficha; a marca vem pelo botão "Gerar com a minha marca", que cobra.
+    expect($svc->paraApi($sem))->toBeNull()->and($svc->paraPdf($sem))->toBe(['nome' => 'Imobiliária Centro', 'contato' => null, 'logo' => null]);
 
     $dono = marcaConta('ficha_entrada', 'outra@exemplo.com');
     $svc->salvar($dono, ['nome' => 'Imobiliária Centro'], null);
@@ -94,19 +97,20 @@ it('arquivo que não é imagem é recusado com uma frase clara', function () {
     expect(app(MarcaImobiliaria::class)->da($dono))->toBeNull();
 });
 
-it('a tela de Plano e crédito: com plano, o formulário e a prévia; sem plano, o convite aos planos', function () {
+it('a tela de Plano e crédito: o formulário e a prévia para todos; sem plano, o preço do PDF com a marca', function () {
     $dono = marcaConta();
     $this->actingAs($dono)->get($this->h.'/app/plano')->assertOk()->assertSee('Sua marca no PDF')->assertSee('name="logo"', false)
         ->assertSee('name="nome"', false)->assertSee('name="contato"', false)->assertDontSee('—');
 
     $this->actingAs($dono)->post($this->h.'/app/plano/marca', ['nome' => 'Imobiliária Centro', 'contato' => 'CRECI 1234-J', 'logo' => marcaLogo()])
-        ->assertRedirect($this->h.'/app/plano#marca')->assertSessionHas('status', 'Pronto. Os próximos relatórios saem com a sua marca.');
+        ->assertRedirect($this->h.'/app/plano#marca')->assertSessionHas('status', 'Pronto. A sua marca está salva.');
     $this->actingAs($dono)->get($this->h.'/app/plano')->assertSee('value="Imobiliária Centro"', false)->assertSee('/app/plano/marca/logo?v=', false);
 
     $this->actingAs($dono)->post($this->h.'/app/plano/marca/remover')->assertRedirect($this->h.'/app/plano#marca');
     expect(app(MarcaImobiliaria::class)->da($dono))->toBeNull();
 
     $sem = marcaConta(null, 'sem@exemplo.com');
-    $this->actingAs($sem)->get($this->h.'/app/plano')->assertOk()->assertSee('Sua marca no PDF')->assertSee('Faz parte dos planos')->assertDontSee('name="logo"', false);
+    $this->actingAs($sem)->get($this->h.'/app/plano')->assertOk()->assertSee('Sua marca no PDF')->assertSee('name="logo"', false)
+        ->assertSee("Sem plano, cada PDF com a sua marca custa R$\u{00A0}4,90, pago com o saldo da conta.")->assertDontSee('Faz parte dos planos');
     $this->actingAs($sem)->get($this->h.'/app/plano/marca/logo')->assertNotFound();
 });

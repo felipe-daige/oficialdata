@@ -1281,7 +1281,7 @@ it('documento do cartório sai sem a marca da imobiliária, mesmo de assinante c
     expect(collect(Http::recorded(fn ($r) => str_contains($r->url(), '/v1/documentos/') && isset($r['marca_cliente'])))->count())->toBe(0);
 });
 
-it('consulta de pessoa de assinante com marca: o laudo vai com a marca da imobiliária', function () {
+it('consulta de pessoa de assinante com marca: o pedido sai só com a marca da Ficha (a da imobiliária vem no botão)', function () {
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
     pessoaFichaOrcamento();
     $u = User::factory()->create(['origem_cadastro' => 'ficha', 'email' => 'ana@exemplo.com', 'cpf' => '52998224725']);
@@ -1293,7 +1293,7 @@ it('consulta de pessoa de assinante com marca: o laudo vai com a marca da imobil
     $p->update(['user_id' => $u->id, 'protocolo_oficialdata' => null]);
     app(App\Services\Ficha\Motor\MotorApi::class)->enviar($p->fresh());
 
-    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/certidao-trabalhista') && $r['marca'] === 'ficha' && ($r['marca_cliente']['nome'] ?? null) === 'Imobiliária Centro');
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/certidao-trabalhista') && $r['marca'] === 'ficha' && ! isset($r['marca_cliente']));
 });
 
 /* Da página da pessoa (15/12/2026): "Tirar uma certidão" e "Usar numa ficha" levam a pessoa. A tela mostra o nome e o

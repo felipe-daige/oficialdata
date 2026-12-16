@@ -8,6 +8,7 @@ use App\Rules\CpfValido;
 use App\Rules\DocumentoValido;
 use App\Rules\TelefoneBr;
 use App\Services\Ficha\Motor\MotorRelatorios;
+use App\Services\Ficha\PdfComMarca;
 use App\Services\Ficha\PedidoFichaService;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Support\Documento;
@@ -15,6 +16,7 @@ use App\Support\Ficha\AreaFicha;
 use App\Support\Ficha\DocumentosFicha;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\OrigemFicha;
+use App\Support\Ficha\PaginasPdf;
 use App\Support\Ficha\PedidoTela;
 use App\Support\Ficha\ProdutosFicha;
 use Illuminate\Http\JsonResponse;
@@ -378,11 +380,21 @@ class CompraFichaController extends Controller
     private function telaDoPedido(FichaPedido $pedido, ?\App\Models\User $conta, bool $daConta): Response
     {
         $c = app(AreaFicha::class)->cartao($pedido, $daConta ? $conta : null);
+        $tela = app(PedidoTela::class)->de($pedido, $c);
+        // O visor de páginas (16/12/2026) e "Gerar com a minha marca", que é da conta (cobra dela e usa a marca dela).
+        $paginas = $c['estado'] === 'pronto' && ($c['pdf'] ?? null) ? PaginasPdf::de($pedido) : [];
+        $marca = $daConta && $conta !== null ? app(PdfComMarca::class)->estado($pedido, $conta) : null;
+        if ($tela !== null) {
+            $tela['dados']['marcaPdf'] = $marca !== null && $marca['pode'] ? ['gratis' => $marca['gratis'], 'preco' => $marca['preco'], 'pronto' => $marca['pronto']] : false;
+            $tela['dados']['comVisor'] = $paginas !== [];
+        }
 
         return $this->semCache(response()->view('ficha.pedido', [
             'titulo' => ($c['titulo'] ?: 'Pedido '.$pedido->id).' | '.MarcaFicha::NOME, 'descricao' => 'Acompanhe o seu pedido.', 'canonical' => MarcaFicha::url('/'), 'privado' => true,
             'c' => $c,
-            'tela' => app(PedidoTela::class)->de($pedido, $c),
+            'tela' => $tela,
+            'paginas' => $paginas,
+            'marcaPdf' => $marca !== null && $marca['pode'] ? $marca : null,
             'logado' => $conta !== null,
             'daConta' => $daConta,
         ]));
@@ -447,6 +459,54 @@ class CompraFichaController extends Controller
         return $this->semCache(Storage::disk('local')->response($caminho, $pedido->nomeArquivo(), ['Content-Type' => 'application/pdf'],
             // `?ver=1`: o PDF aberto dentro da página do pedido.
             request()->boolean('ver') ? 'inline' : 'attachment'));
+    }
+
+    /** Uma página do PDF do pedido, em imagem, para o visor da tela (16/12/2026). Quem tem o link do pedido tem o PDF. */
+    public function pagina(string $token, int $n): Response
+    {
+        $pedido = $this->achar($token);
+        abort_unless($pedido->status === FichaPedido::PRONTO, 404);
+        $png = PaginasPdf::imagem($pedido, $n) ?? abort(404);
+        $resposta = Storage::disk('local')->response($png, 'pagina-'.$n.'.png', ['Content-Type' => 'image/png']);
+        $resposta->headers->set('Cache-Control', 'private, max-age=86400');
+        $resposta->headers->set('Referrer-Policy', 'no-referrer');
+
+        return $resposta;
+    }
+
+    /** "Gerar com a minha marca": gera (ou devolve) o PDF com a marca da imobiliária e cobra quando é o caso. */
+    public function gerarMarca(string $codigo, PdfComMarca $marcas): JsonResponse
+    {
+        $pedido = $this->daConta($codigo);
+        try {
+            $marcas->gerar($pedido);
+        } catch (RuntimeException $e) {
+            return $this->semCache(response()->json(match ($e->getMessage()) {
+                PdfComMarca::SALDO => ['erro' => 'O saldo da conta não cobre os '.AreaFicha::brl(PdfComMarca::preco()).'. Adicione saldo ou assine um plano, em que o PDF com a sua marca sai grátis.',
+                    'acao' => ['rotulo' => 'Adicionar saldo', 'url' => MarcaFicha::url('/app/plano')]],
+                PdfComMarca::SEM_MARCA => ['erro' => 'Salve a sua marca antes de gerar.', 'acao' => null],
+                default => ['erro' => 'Não conseguimos gerar agora. Nada foi cobrado. Tente de novo em alguns minutos.', 'acao' => null],
+            }, 422));
+        }
+
+        return $this->semCache(response()->json(['url' => $pedido->naArea().'/marca.pdf']));
+    }
+
+    /** O PDF com a marca da imobiliária, aberto (ou baixado com `?baixar=1`). */
+    public function marcaPdf(string $codigo, PdfComMarca $marcas): Response
+    {
+        $pedido = $this->daConta($codigo);
+        $caminho = $marcas->pronto($pedido) ?? abort(404);
+        $nome = preg_replace('/\.pdf$/i', '', $pedido->nomeArquivo()).'-com-a-sua-marca.pdf';
+
+        return $this->semCache(Storage::disk('local')->response($caminho, $nome, ['Content-Type' => 'application/pdf'], request()->boolean('baixar') ? 'attachment' : 'inline'));
+    }
+
+    private function daConta(string $codigo): FichaPedido
+    {
+        $conta = $this->conta() ?? abort(404);
+
+        return FichaPedido::where('user_id', $conta->accountOwner()->id)->doCodigo($codigo)->firstOrFail();
     }
 
     /** @return array<string, mixed> o produto ou documento, se ele se vende pela Ficha; senão 404 */

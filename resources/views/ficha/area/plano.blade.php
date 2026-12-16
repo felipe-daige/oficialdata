@@ -121,10 +121,12 @@
                 <p class="a-fina">A logo da sua imobiliária no topo de cada página do relatório e da consulta da pessoa, com a Ficha como quem conferiu. Seu contato vai no fim. Documento oficial sai sem marca.</p>
             </div>
         </div>
-        @if (! $marcaLiberada)
-            <p class="a-sua-marca__fora">@include('ficha.partials.icone', ['nome' => 'cadeado'])Faz parte dos planos. Assine um plano para mandar o relatório com a sua marca.</p>
-            @if ($plano === null && $planos->isEmpty())<a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/app/planos') }}">Ver os planos</a>@endif
+        {{-- Liberada para todos desde 16/12/2026: no plano o PDF com a marca sai sem custo; sem plano, cada um é pago com o saldo. --}}
+        @if ($marcaLiberada)
+            <p class="a-fina">No seu plano, o PDF com a sua marca sai sem custo: nos resultados, use "Gerar com a minha marca".</p>
         @else
+            <p class="a-sua-marca__fora">@include('ficha.partials.icone', ['nome' => 'cadeado'])Sem plano, cada PDF com a sua marca custa {{ str_replace('R$ ', "R$\u{00A0}", \App\Support\Ficha\AreaFicha::brl(\App\Services\Ficha\PdfComMarca::preco())) }}, pago com o saldo da conta. No plano, sai sem custo.</p>
+        @endif
             <div class="a-sua-marca__previa" aria-label="Prévia do topo do relatório">
                 <div class="a-sua-marca__esq">
                     @if ($marca && $marca['logo'])
@@ -157,7 +159,6 @@
                     <form method="POST" action="{{ MarcaFicha::url('/app/plano/marca/remover') }}">@csrf<button class="a-link" type="submit">Tirar a marca dos próximos relatórios</button></form>
                 @endif
             @endif
-        @endif
     </section>
 
     @if ($p['pedacos']->isNotEmpty())

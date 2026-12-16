@@ -283,5 +283,7 @@ Route::prefix('v1')
             Route::post('/documentos/{protocolo}/aprovar', 'aprovar')->where('protocolo', '[0-9]+')->name('cadeia.aprovar');
             Route::get('/documentos/{protocolo}', 'acompanhar')->where('protocolo', '[0-9]+')->name('acompanhar');
             Route::get('/documentos/{protocolo}/arquivo', 'arquivo')->where('protocolo', '[0-9]+')->name('arquivo');
+            // O laudo da Ficha de novo, com a marca da imobiliária (16/12/2026). Não cobra.
+            Route::post('/documentos/{protocolo}/marca', 'comMarca')->where('protocolo', '[0-9]+')->name('marca');
         });
     });

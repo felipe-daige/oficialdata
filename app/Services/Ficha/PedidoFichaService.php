@@ -637,6 +637,11 @@ class PedidoFichaService
         // A cópia do PDF que a Ficha baixou da OficialData vence no mesmo prazo dela.
         FichaPedido::whereNotNull('arquivo_path')->where('pdf_expira_em', '<', now())->get()->each(function (FichaPedido $p) {
             Storage::disk('local')->delete($p->arquivo_path);
+            // Com ele vão as imagens das páginas e o PDF com a marca da imobiliária.
+            \App\Support\Ficha\PaginasPdf::apagar($p);
+            if (is_string($marca = data_get($p->dados, 'marca_pdf.arquivo'))) {
+                Storage::disk('local')->delete($marca);
+            }
             $p->update(['arquivo_path' => null]);
         });
         $apagados = 0;

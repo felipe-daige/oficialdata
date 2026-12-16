@@ -2,6 +2,10 @@
     Um pedido, num endereço só (16/12/2026): na área, `/app/pedido/{codigo}`; pelo link do e-mail, sem conta,
     `/pedidos/{token}`. A tela muda sozinha: Pix, processando, resultado. `$tela` (App\Support\Ficha\PedidoTela) diz qual
     molde abrir e com que dados; sem ela, ou sem JavaScript, vale a ficha simples (`ficha.area.ficha`), que está sempre aqui.
+
+    Resultado com PDF (16/12/2026): o visor mostra as páginas em imagem (App\Support\Ficha\PaginasPdf, js/ficha-visor.js).
+    Na certidão ele fica ao lado do resultado, no documento original; nos outros, no botão "PDF" do topo. "Gerar com a
+    minha marca" abre a janela da marca (App\Services\Ficha\PdfComMarca).
 --}}
 @extends('ficha.layout', ['telaCheia' => true, 'estiloArea' => true])
 @php
@@ -13,6 +17,15 @@
     $statusTela = CompraFichaController::statusDaTela($c);
     // Só pergunta o andamento enquanto há o que esperar.
     $espera = $c['estado'] === 'producao' || str_ends_with($statusTela, ':lendo');
+    $paginas = $paginas ?? [];
+    $marcaPdf = $marcaPdf ?? null;
+    $temVisor = $resultado && ($c['pdf'] ?? null) && $paginas !== [];
+    // A certidão mostra o documento ao lado do resultado; o resto, no botão "PDF" do topo.
+    $aoLado = $temVisor && ($tela['nome'] ?? null) === 'resultado-certidao';
+    $tipos = array_values(array_unique(array_column($paginas, 'tipo')));
+    $abaInicial = in_array('original', $tipos, true) ? 'original' : 'ficha';
+    $rotuloAba = ['original' => 'Documento original', 'ficha' => 'Relatório da Ficha'];
+    $versao = substr(sha1((string) ($c['pdf'] ?? '').count($paginas)), 0, 8);
 @endphp
 
 @section('conteudo')
@@ -24,10 +37,12 @@
                 <span>{{ $c['ficha'] }}</span>
             </nav>
             @if ($resultado && ($c['pdf'] ?? null))
-                <div class="t-ver" role="group" aria-label="Como ver">
-                    <button type="button" aria-pressed="true" data-ver="explicado">Explicado</button>
-                    <button type="button" aria-pressed="false" data-ver="pdf">PDF</button>
-                </div>
+                @unless ($aoLado)
+                    <div class="t-ver" role="group" aria-label="Como ver">
+                        <button type="button" aria-pressed="true" data-ver="explicado">Explicado</button>
+                        <button type="button" aria-pressed="false" data-ver="pdf">PDF</button>
+                    </div>
+                @endunless
                 <a class="t-baixar" href="{{ $c['pdf'] }}">@include('ficha.partials.icone', ['nome' => 'baixar'])<span>Baixar</span></a>
             @endif
             <span class="t-codigo" title="Código do pedido">{{ $c['codigo'] }}</span>
@@ -35,26 +50,99 @@
             @if (! $daConta && config('app.ficha_compra'))<a class="a-topo-av__entrar" href="{{ MarcaFicha::url($logado ? '/app/pedidos' : '/entrar') }}">{{ $logado ? 'Minha conta' : 'Entrar' }}</a>@endif
         </header>
 
-        <div id="ficha-tela" class="t-tela" data-tela="{{ $tela !== null ? 'abrindo' : 'simples' }}" data-nome="{{ $tela['nome'] ?? '' }}" data-status="{{ $statusTela }}"
-             @if ($espera) data-andamento="{{ $c['url'] }}/andamento" @endif>
-            <div class="t-palco" data-palco></div>
-            <div class="t-simples a-avulso__miolo">
-                @include('ficha.area.ficha', ['c' => $c, 'mostrarQuem' => $daConta])
+        <div @class(['t-duo' => $aoLado])>
+            <div id="ficha-tela" class="t-tela" data-tela="{{ $tela !== null ? 'abrindo' : 'simples' }}" data-nome="{{ $tela['nome'] ?? '' }}" data-status="{{ $statusTela }}"
+                 @if ($espera) data-andamento="{{ $c['url'] }}/andamento" @endif>
+                <div class="t-palco" data-palco></div>
+                <div class="t-simples a-avulso__miolo">
+                    @include('ficha.area.ficha', ['c' => $c, 'mostrarQuem' => $daConta])
+                </div>
             </div>
-        </div>
 
-        @if ($resultado)
-            @if ($c['pdf'] ?? null)
-                {{-- O PDF da Ficha dentro da página. No celular o navegador nem sempre abre PDF embutido: o botão resolve. --}}
+            @if ($temVisor)
+                {{-- O PDF em páginas. Sem JavaScript as imagens aparecem uma embaixo da outra, e o link abre o PDF. --}}
+                <section @class(['t-visor', 't-visor--lado' => $aoLado]) data-visor data-aba="{{ $abaInicial }}" data-pdf="{{ $c['pdf'] }}" aria-label="O documento" @unless ($aoLado) hidden @endunless>
+                    <div class="t-visor__barra">
+                        @if (count($tipos) > 1)
+                            <div class="t-visor__abas" role="group" aria-label="Qual documento">
+                                @foreach (['original', 'ficha'] as $tipo)
+                                    <button type="button" data-visor-aba="{{ $tipo }}" aria-pressed="{{ $tipo === $abaInicial ? 'true' : 'false' }}">{{ $rotuloAba[$tipo] }}</button>
+                                @endforeach
+                            </div>
+                        @else
+                            <strong class="t-visor__titulo">{{ $rotuloAba[$abaInicial] }}</strong>
+                        @endif
+                        <span class="t-visor__conta" data-visor-conta aria-live="polite"></span>
+                        <div class="t-visor__ferramentas">
+                            <button type="button" class="t-visor__botao" data-visor-zoom="-1" aria-label="Diminuir">−</button>
+                            <button type="button" class="t-visor__botao" data-visor-zoom="1" aria-label="Aumentar">+</button>
+                            <button type="button" class="t-visor__botao" data-visor-cheia aria-label="Ver em tela cheia">@include('ficha.partials.icone', ['nome' => 'olho'])</button>
+                        </div>
+                    </div>
+                    @if ($aoLado)<p class="t-visor__mini">O documento <span>Toque para abrir</span></p>@endif
+                    <div class="t-visor__palco" data-visor-palco tabindex="0" aria-label="Páginas do documento">
+                        @foreach ($paginas as $i => $pg)
+                            <figure class="t-visor__folha" data-tipo="{{ $pg['tipo'] }}" data-n="{{ $pg['n'] }}" @if (count($tipos) > 1 && $pg['tipo'] !== $abaInicial) data-fora @endif>
+                                <button type="button" class="t-visor__abrir" data-visor-abrir aria-label="Abrir a página {{ $pg['n'] }} em tela cheia">
+                                    <img src="{{ $c['url'] }}/pagina/{{ $pg['n'] }}?v={{ $versao }}" alt="Página {{ $pg['n'] }} de {{ count($paginas) }}: {{ mb_strtolower($rotuloAba[$pg['tipo']]) }}" width="1400" height="1980" @if ($i > 1) loading="lazy" @endif decoding="async">
+                                </button>
+                                @if ($i === array_search($pg['tipo'], array_column($paginas, 'tipo'), true))<figcaption>{{ $rotuloAba[$pg['tipo']] }}</figcaption>@endif
+                            </figure>
+                        @endforeach
+                    </div>
+                    <p class="t-visor__nota">{{ (count($paginas) === 1 ? '1 página' : count($paginas).' páginas').(count($tipos) > 1 ? ': o relatório da Ficha e o documento original, sem alteração' : '') }}.@if ($c['ate']) Guardado até {{ $c['ate'] }}.@endif <a href="{{ $c['pdf'] }}?ver=1" target="_blank" rel="noopener">Abrir o PDF em outra aba</a></p>
+                </section>
+                <dialog class="t-cheia" data-visor-dialogo aria-label="Documento em tela cheia">
+                    <div class="t-cheia__topo">
+                        <button type="button" class="t-cheia__fechar" data-visor-fechar aria-label="Fechar">@include('ficha.partials.icone', ['nome' => 'x'])</button>
+                        <strong data-cheia-titulo>{{ $rotuloAba[$abaInicial] }}</strong>
+                        <span data-cheia-conta></span>
+                    </div>
+                    <div class="t-cheia__palco" data-cheia-palco></div>
+                    <div class="t-cheia__pe">
+                        @if (count($tipos) > 1)
+                            <div class="t-cheia__abas" role="group" aria-label="Qual documento">
+                                @foreach (['original', 'ficha'] as $tipo)
+                                    <button type="button" data-cheia-aba="{{ $tipo }}">{{ $rotuloAba[$tipo] }}</button>
+                                @endforeach
+                            </div>
+                        @endif
+                        <div class="t-cheia__acoes">
+                            <button type="button" class="t-cheia__enviar" data-visor-enviar>Enviar</button>
+                            <a class="t-cheia__baixar" href="{{ $c['pdf'] }}">Baixar</a>
+                        </div>
+                    </div>
+                </dialog>
+            @elseif ($resultado && ($c['pdf'] ?? null))
+                {{-- Sem as páginas (o PDF não deu para ler): o PDF do navegador, como antes. --}}
                 <section class="t-pdf" data-pdf hidden aria-label="O PDF">
                     <p class="t-pdf__apoio">{{ $c['paginas'] }}.@if ($c['ate']) Disponível até {{ $c['ate'] }}.@endif <a href="{{ $c['pdf'] }}?ver=1" target="_blank" rel="noopener">Abrir em outra aba</a></p>
                     <iframe data-src="{{ $c['pdf'] }}?ver=1#view=FitH" title="PDF do pedido"></iframe>
                 </section>
             @endif
-            <div class="t-pe">
-                @include('ficha.partials.pagamento-pedido', ['mostrarQuem' => $daConta])
-                <p class="t-pe__acoes"><a class="a-link" href="{{ $c['pedirDeNovo'] }}">Pedir de novo</a>@if ($daConta)<a class="a-link" href="{{ MarcaFicha::url('/app/pedidos') }}">Voltar aos pedidos</a>@endif</p>
-            </div>
+
+            @if ($resultado)
+                <section class="t-dados" aria-labelledby="t-dados-titulo">
+                    <h2 id="t-dados-titulo">Pagamento e dados do pedido</h2>
+                    <dl class="t-dados__lista">
+                        @foreach ($c['valores'] as [$rotulo, $valor])
+                            <div><dt>{{ $rotulo }}</dt><dd>{{ $valor }}</dd></div>
+                        @endforeach
+                        @if (! $c['meu'] && $c['quem'] && $daConta)<div><dt>Quem pediu</dt><dd>{{ $c['quem'] }}</dd></div>@endif
+                        <div><dt>Feito em</dt><dd>{{ $c['pedidoEm'] }}</dd></div>
+                        @if ($c['ate'] ?? null)<div><dt>PDF guardado até</dt><dd>{{ $c['ate'] }}</dd></div>@endif
+                        <div><dt>Pedido</dt><dd><span class="a-datilo">nº {{ $c['id'] }} · {{ $c['codigo'] }}</span></dd></div>
+                    </dl>
+                    <div class="t-dados__acoes">
+                        <a class="a-btn a-btn--linha" href="{{ $c['pedirDeNovo'] }}">Pedir de novo</a>
+                        @if ($daConta)<a class="t-dados__voltar" href="{{ MarcaFicha::url('/app/pedidos') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])Voltar aos pedidos</a>@endif
+                    </div>
+                </section>
+            @endif
+        </div>
+
+        @if ($marcaPdf)
+            @include('ficha.partials.marca-pedido', ['m' => $marcaPdf])
         @endif
         @if (config('app.ficha_compra') && ! $logado)
             <aside class="a-convite t-convite">
@@ -77,6 +165,9 @@
     @if ($tela !== null)
         <script src="{{ $arquivo('js/ficha-tela.js') }}" defer></script>
         <script src="{{ $arquivo('js/ficha-telas/'.$tela['script'].'.js') }}" defer></script>
+    @endif
+    @if ($temVisor || $marcaPdf)
+        <script src="{{ $arquivo('js/ficha-visor.js') }}" defer></script>
     @endif
     <script src="{{ $arquivo('js/ficha-compra.js') }}" defer></script>
     <script src="{{ $arquivo('js/ficha-area.js') }}" defer></script>

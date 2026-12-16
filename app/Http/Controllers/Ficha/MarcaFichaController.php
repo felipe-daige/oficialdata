@@ -38,7 +38,7 @@ class MarcaFichaController extends Controller
             return $this->voltar()->withErrors(['logo' => $e->getMessage()])->withInput();
         }
 
-        return $this->voltar()->with('status', 'Pronto. Os próximos relatórios saem com a sua marca.');
+        return $this->voltar()->with('status', 'Pronto. A sua marca está salva.');
     }
 
     public function remover(): RedirectResponse
@@ -71,6 +71,12 @@ class MarcaFichaController extends Controller
 
     private function voltar(): RedirectResponse
     {
+        // Salva da janela "Gerar com a minha marca" do pedido: volta ao pedido, com a janela aberta.
+        $pedido = (string) request()->input('pedido', '');
+        if (preg_match('/^[A-Za-z0-9]{12}$/', $pedido) === 1) {
+            return redirect()->to(MarcaFicha::url('/app/pedido/'.$pedido).'#marca');
+        }
+
         return redirect()->to(MarcaFicha::url('/app/plano').'#marca');
     }
 }

@@ -542,6 +542,14 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 16/12/2026: **resultado da certidão com o documento ao lado e a marca da empresa** (Felipe): o PDF virou páginas em imagem
+  num visor nosso (`PaginasPdf`, `js/ficha-visor.js`: abas "Documento original" e "Relatório da Ficha", zoom, tela cheia; no
+  celular, miniaturas); na certidão o original abre sozinho à direita. Dois botões: "Abrir o relatório da Ficha" e "Gerar com
+  a minha marca" (`PdfComMarca`, que pede à OficialData `POST /v1/documentos/{protocolo}/marca`). A marca ficou liberada para
+  todos: no plano sai sem custo; sem plano, R$ 4,90 (`app.ficha_marca_preco`) do saldo, uma vez por pedido, devolvido se não
+  sair. A consulta de pessoa passou a sair só com a marca da Ficha (a da empresa vem pelo botão); o relatório de plano segue
+  saindo com ela. "Pagamento e dados do pedido" virou quadro aberto, com "Pedir de novo" e "Voltar aos pedidos" como botões.
+
 - [x] 16/12/2026: **página da pessoa no celular** (Felipe): o atalho do tema vem no pé da seção com a largura toda; a resposta de
   cada fonte é uma pílula; o que dá para pedir tem a marca do órgão (`OrgaosFicha`), o assunto em cima e o preço que nunca se
   parte ao lado do botão, e assuntos que levam ao mesmo formulário dividem a linha. O nome da gaveta vai em `data-titulo`, sem
