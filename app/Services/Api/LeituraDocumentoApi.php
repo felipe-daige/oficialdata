@@ -94,6 +94,36 @@ class LeituraDocumentoApi
         };
     }
 
+    /**
+     * Quem já foi dono, uma vez cada, com a última saída (`ate` e o ato dela), do mais antigo ao mais novo. Quem ainda é
+     * dono não entra: casa por documento ou por nome, porque o cartório nem sempre repete o documento.
+     *
+     * @param  array<string, mixed>  $l
+     * @return list<array{nome: ?string, documento: ?string, ate: ?string, ato: ?string}>
+     */
+    private static function donosAnteriores(array $l): array
+    {
+        $nome = fn ($p) => trim(preg_replace('/[^A-Z0-9]+/', ' ', mb_strtoupper(\Illuminate\Support\Str::ascii((string) ($p['nome'] ?? '')))) ?? '');
+        $mesma = fn (array $a, array $b) => (filled($a['documento'] ?? null) && filled($b['documento'] ?? null))
+            ? $a['documento'] === $b['documento'] : $nome($a) !== '' && $nome($a) === $nome($b);
+        $atuais = (array) ($l['proprietarios_atuais'] ?? []);
+        $saida = [];
+        foreach ((array) ($l['cadeia'] ?? []) as $t) {
+            foreach ((array) ($t['transmitentes'] ?? []) as $p) {
+                $p = (array) $p;
+                if (($nome($p) === '' && blank($p['documento'] ?? null)) || array_filter($atuais, fn ($d) => $mesma($p, (array) $d)) !== []) {
+                    continue;
+                }
+                $antes = array_filter($saida, fn ($s) => $mesma($p, $s));
+                $saida = array_diff_key($saida, $antes);
+                $saida[] = ['nome' => $p['nome'] ?? null, 'documento' => $p['documento'] ?? (array_values($antes)[0]['documento'] ?? null),
+                    'ate' => $t['data'] ?? null, 'ato' => $t['ato'] ?? null];
+            }
+        }
+
+        return array_values($saida);
+    }
+
     /** Só o que o cliente lê: sem o trecho copiado do documento nem o caminho do arquivo. @return array<string, mixed> */
     private function projetar(MatriculaLeitura $leitura): array
     {
@@ -109,6 +139,7 @@ class LeituraDocumentoApi
             'onus_vigentes' => array_values(array_map(fn ($o) => $onus((array) $o, ['credor', 'valor', 'data', 'ato']), (array) ($l['onus_vigentes'] ?? []))),
             'onus_cancelados' => array_values(array_map(fn ($o) => $onus((array) $o, ['credor', 'ato', 'ato_cancelamento']), (array) ($l['onus_cancelados'] ?? []))),
             'transmissoes' => count((array) ($l['cadeia'] ?? [])),
+            'donos_anteriores' => self::donosAnteriores($l),
             'alertas' => array_values(array_map(fn ($a) => $so((array) $a, ['codigo', 'nivel', 'texto', 'atos']), (array) $leitura->alertas)),
             'ressalva' => LeituraMatricula::RESSALVA,
         ];

@@ -425,3 +425,74 @@ it('sem a passagem do valor, o mesmo número cai: a trava não aceita número se
 
     expect(app(LeituraMatricula::class)->ler(leituraMatArquivo())['leitura']['cadeia'][0]['valor'])->toBeNull();
 });
+
+/**
+ * A forma da matrícula 28.651 de Lages (pedido 6 da Ficha, 15/12/2026), com nomes trocados: o cartório escreve "R.-1",
+ * com ponto E hífen, e o banco que retomou o imóvel aparece no último ato só como "anteriormente qualificada".
+ */
+function leituraMatRetomada(array $sobrepor = []): array
+{
+    return leituraMatValida($sobrepor + [
+        'proprietarios_atuais' => [
+            ['nome' => 'BANCO EXEMPLO', 'documento' => '', 'fracao' => 'totalidade', 'forma_aquisicao' => 'outra', 'data_aquisicao' => '04/08/2026', 'ato' => 'R.-7/12.345',
+                'trecho' => 'CONSOLIDAÇÃO DA PROPRIEDADE FIDUCIÁRIA do imóvel em favor do BANCO EXEMPLO, anteriormente qualificado.'],
+        ],
+        'cadeia' => [
+            ['ato' => 'R.-5/12.345', 'data' => '14/11/2024', 'forma' => 'compra_e_venda',
+                'transmitentes' => [['nome' => 'JOANA PRADO', 'documento' => '529.982.247-25']],
+                'adquirentes' => [['nome' => 'BRUNA ALVES', 'documento' => '111.444.777-35']],
+                'trecho' => 'R.-5/12.345 JOANA PRADO, CPF 529.982.247-25, VENDEU a BRUNA ALVES, CPF 111.444.777-35'],
+            ['ato' => 'R.-7/12.345', 'data' => '04/08/2026', 'forma' => 'outra',
+                'transmitentes' => [['nome' => 'BRUNA ALVES', 'documento' => '']],
+                'adquirentes' => [['nome' => 'BANCO EXEMPLO', 'documento' => '']],
+                'trecho' => 'R.-7/12.345 devedora BRUNA ALVES, anteriormente qualificada, consolidação em favor do BANCO EXEMPLO, anteriormente qualificado'],
+        ],
+        'onus_cancelados' => [
+            ['ato' => 'R.-6/12.345', 'tipo' => 'alienacao_fiduciaria', 'data' => '14/11/2024', 'credor' => 'BANCO EXEMPLO', 'credor_documento' => '11.222.333/0001-81',
+                'ato_cancelamento' => 'R.-7/12.345', 'trecho' => 'R.-6/12.345 ALIENAÇÃO FIDUCIÁRIA ao BANCO EXEMPLO, CNPJ 11.222.333/0001-81'],
+        ],
+    ]);
+}
+
+it('ato escrito com ponto e hífen ("R.-5") entra na cadeia e nos ônus', function () {
+    Http::fake(['*' => Http::response(leituraMatResposta(leituraMatRetomada()))]);
+
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+
+    expect(array_column($saida['leitura']['cadeia'], 'ato'))->toBe(['R.-5/12.345', 'R.-7/12.345'])
+        ->and(array_column($saida['leitura']['onus_cancelados'], 'ato'))->toBe(['R.-6/12.345'])
+        ->and($saida['medicao']['sem_ato'])->toBe(0);
+});
+
+it('parte "anteriormente qualificada" recebe o documento que a própria matrícula deu a ela em outro ato', function () {
+    Http::fake(['*' => Http::response(leituraMatResposta(leituraMatRetomada()))]);
+
+    $l = app(LeituraMatricula::class)->ler(leituraMatArquivo())['leitura'];
+
+    expect($l['proprietarios_atuais'][0]['documento'])->toBe('11222333000181')
+        ->and($l['cadeia'][1]['transmitentes'][0]['documento'])->toBe('11144477735')
+        ->and($l['cadeia'][1]['adquirentes'][0]['documento'])->toBe('11222333000181');
+});
+
+it('sem o "qualificado" no ato, ou com dois documentos para o mesmo nome, o documento continua vazio', function () {
+    $semFrase = leituraMatRetomada();
+    $semFrase['proprietarios_atuais'][0]['trecho'] = 'CONSOLIDAÇÃO DA PROPRIEDADE FIDUCIÁRIA em favor do BANCO EXEMPLO';
+    $semFrase['cadeia'] = [$semFrase['cadeia'][0]];
+    $doisDocs = leituraMatRetomada();
+    $doisDocs['onus_cancelados'][] = ['ato' => 'R.-2/12.345', 'tipo' => 'hipoteca', 'credor' => 'BANCO EXEMPLO', 'credor_documento' => '00.360.305/0001-04', 'ato_cancelamento' => 'Av.-3/12.345',
+        'trecho' => 'R.-2/12.345 hipoteca ao BANCO EXEMPLO, CNPJ 00.360.305/0001-04'];
+
+    foreach ([$semFrase, $doisDocs] as $dados) {
+        Http::swap(new Illuminate\Http\Client\Factory);
+        Http::fake(['*' => Http::response(leituraMatResposta($dados))]);
+        expect(app(LeituraMatricula::class)->ler(leituraMatArquivo())['leitura']['proprietarios_atuais'][0]['documento'])->toBeNull();
+    }
+});
+
+it('alerta de consolidação fiduciária quando só o trecho do dono conta a retomada', function () {
+    $alertas = app(LeituraMatricula::class)->alertas(['cadeia' => [], 'onus_vigentes' => [], 'onus_cancelados' => [],
+        'proprietarios_atuais' => [['nome' => 'BANCO EXEMPLO', 'documento' => null, 'ato' => 'R.-7/12.345', 'forma_aquisicao' => 'outra',
+            'trecho' => 'CONSOLIDAÇÃO DA PROPRIEDADE FIDUCIÁRIA do imóvel objeto desta matrícula em favor do BANCO EXEMPLO']]]);
+
+    expect(array_column($alertas, 'codigo'))->toContain('consolidacao_fiduciaria');
+});

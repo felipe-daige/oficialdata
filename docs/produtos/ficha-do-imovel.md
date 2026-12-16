@@ -527,6 +527,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 15/12/2026: matrícula lida leva à página Pessoas também quem já foi dono (papel `dono_anterior`, "até 14/11/2024"), de `leitura.donos_anteriores` da API. Antes só entrava o dono de hoje com documento, e a matrícula 28.651 não trouxe ninguém.
 - [x] 15/12/2026: **novidades no início**: "Outros donos e cônjuge, conferidos", "Vendedor e cônjuge" no exemplo e o link "Já tem o PDF da matrícula? Envie e receba explicada". "Sua marca no PDF" deixou de dizer "Em breve" (no ar desde o #436) e diz "no plano". O campo de PDF virou a peça única `x-campo-arquivo`, a mesma das telas da OficialData.
 
 - [x] 15/12/2026: **da página da pessoa para o pedido**: "Tirar uma certidão" e "Usar numa ficha" levam a pessoa (`?pessoa=`). Certidões mostra "Consultas para" com o nome; o formulário da consulta e o do Posso comprar? mostram nome e documento escondido, e o servidor troca `da_pessoa[pessoa|vendedor]` pelo documento guardado, só se a pessoa for da conta (`FichaDaPessoa::escolhida`/`daConta`). O CPF inteiro não vai à tela. Junto: "Já tenho a matrícula" perdeu o logo do ONR e diz "Você envia o PDF. A Ficha lê." (`OrgaosFicha::SEM_ORGAO`).

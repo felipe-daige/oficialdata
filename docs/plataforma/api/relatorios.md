@@ -389,8 +389,9 @@ pedida no primeiro `GET` depois disso, uma vez só. `leitura` no `GET /v1/docume
 - `null`: não foi pedida (ou o documento ainda não saiu);
 - `{estado: lendo}`: em andamento, costuma levar de 15 a 75 s;
 - `{estado: indisponivel}`: documento ilegível, longo demais ou falha nossa. O PDF vale; não se pede de novo;
-- `{estado: concluida, imovel, donos[], onus_vigentes[], onus_cancelados[], transmissoes, alertas[], ressalva}`. Sem o
-  trecho copiado do documento. `donos[]` traz `conjuge{nome,documento}` quando a matrícula mostra.
+- `{estado: concluida, imovel, donos[], onus_vigentes[], onus_cancelados[], transmissoes, donos_anteriores[], alertas[], ressalva}`.
+  Sem o trecho copiado do documento. `donos[]` traz `conjuge{nome,documento}` quando a matrícula mostra.
+  `donos_anteriores[]` (15/12/2026) traz `{nome, documento, ate, ato}`, uma vez por pessoa, com a última saída.
 
 A Ficha pede sempre (`MotorApi::corpo`) e acompanha o pedido pronto por até 30 minutos (`MINUTOS_LEITURA`).
 

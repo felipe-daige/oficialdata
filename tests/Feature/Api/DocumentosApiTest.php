@@ -324,6 +324,27 @@ it('leitura concluída sai com donos, ônus, alertas e a ressalva, sem trecho ne
         ->and(json_encode($l))->not->toContain('SEGREDO')->not->toContain('comprovantes');
 });
 
+it('leitura concluída traz quem já foi dono, uma vez cada, sem repetir o dono de hoje', function () {
+    Queue::fake();
+    [, $owner, $t] = contaDocumentos();
+    $lote = loteComLeitura($owner);
+    $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk();
+    $joana = ['nome' => 'JOANA PRADO', 'documento' => '52998224725'];
+    $banco = ['nome' => 'BANCO EXEMPLO', 'documento' => null];
+    App\Models\MatriculaLeitura::sole()->update(['status' => 'concluida', 'alertas' => [], 'leitura' => ['imovel' => ['matricula' => '555'],
+        'proprietarios_atuais' => [['nome' => 'Banco Exemplo', 'documento' => '11222333000181', 'ato' => 'R.-7/555']],
+        'cadeia' => [
+            ['ato' => 'R.-1/555', 'data' => '17/01/2013', 'transmitentes' => [$banco], 'adquirentes' => [$joana], 'trecho' => 'SEGREDO'],
+            ['ato' => 'R.-3/555', 'data' => '10/02/2015', 'transmitentes' => [$joana], 'adquirentes' => [], 'trecho' => 'SEGREDO'],
+            ['ato' => 'R.-5/555', 'data' => '14/11/2024', 'transmitentes' => [$joana, ['nome' => null, 'documento' => null]], 'adquirentes' => [], 'trecho' => 'SEGREDO'],
+        ], 'onus_vigentes' => [], 'onus_cancelados' => []]]);
+
+    $l = $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()->json('data.0.leitura');
+
+    expect($l['donos_anteriores'])->toBe([['nome' => 'JOANA PRADO', 'documento' => '52998224725', 'ate' => '14/11/2024', 'ato' => 'R.-5/555']])
+        ->and(json_encode($l))->not->toContain('SEGREDO');
+});
+
 it('documento ilegível ou leitura que falhou: indisponível, sem pedir de novo, e o PDF continua pronto', function (string $status) {
     Queue::fake();
     [, $owner, $t] = contaDocumentos();

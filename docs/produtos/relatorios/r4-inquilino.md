@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-14
+atualizado: 2026-12-15
 owner: Felipe
 tags: [produtos, relatorios, inquilino, locacao, credito, imobiliaria, design]
 ---
@@ -70,6 +70,7 @@ conta isenta passam pelo portão do fiador antes do público.
   situação cadastral da base entra no parecer da pessoa. A pessoa do fiador passa pelo mesmo `ParecerLocacao` do inquilino, com os textos no
   papel de fiador.
 - **Sugestão de garantia** (`SugestaoGarantia`): uma frase pela combinação dos dois pareceres.
+  🔴 Nunca manda somar garantias: duas no mesmo contrato são nulas (Lei 8.245/91, art. 37, parágrafo único).
   Copy entrou com o merge do PR A (06/12/2026).
 - **Aviso do cônjuge** (`ParecerFiador::AVISO_CONJUGE`, Felipe 06/12/2026): fiador PF leva no PDF a
   linha fixa da autorização do cônjuge (CC art. 1.647, III) quando a matrícula não diz o estado civil
@@ -323,6 +324,7 @@ pronto depois do restart). Suíte de Relatórios: 145 testes / 588 asserções.
 
 ## Log
 
+- 15/12/2026: inquilino de alto risco com fiador recebia "some seguro-fiança ou caução à fiança", o que a Lei do Inquilinato proíbe. A frase passa a mandar comparar e ficar com a garantia mais forte.
 - 2026-12-14: fiador lê a qualificação na matrícula (cônjuge precisa assinar a fiança, Súmula 332 do STJ), consulta o cônjuge e os outros donos e lê o processo da penhora; outro dono deixa de "precisar assinar"; API `resultado.fiador.pessoas[]` e `processos_onus[]`.
 
 - 2026-12-06 — API `relatorio-inquilino` com fiador; PDF do R4 com a marca e o número da Ficha.

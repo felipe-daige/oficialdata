@@ -34,6 +34,10 @@ it('protestos: pelos registros, ou pela quantidade do cartório quando não há 
     expect($c->protestos([])['respondeu'])->toBeFalse();
 });
 
+it('ato com ponto e hífen é o mesmo ato: "R.-5" e "R-5" não viram novidade', function () {
+    expect(ChavesVigia::normalizarAto('R.-5'))->toBe('R-5')->and(ChavesVigia::normalizarAto('Av. -3'))->toBe('AV-3');
+});
+
 it('atos da matrícula normalizados: R-3, AV-7 e o cancelamento', function () {
     $atos = app(ChavesVigia::class)->atos([
         'cadeia' => [['ato' => 'r 3'], ['ato' => 'R.5']],

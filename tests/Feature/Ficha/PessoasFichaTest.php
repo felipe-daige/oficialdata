@@ -157,3 +157,14 @@ it('ficha:pessoas-recolher traz os pedidos que já existiam; sem Pix pago não e
         ->and(FichaPessoaPedido::count())->toBe(2)
         ->and(FichaPessoa::whereNull('guardar_ate')->count())->toBe(0);
 });
+
+it('matrícula lida: o dono de hoje e quem já foi dono entram; sem documento, não', function () {
+    $leitura = ['estado' => 'concluida', 'donos' => [['nome' => 'BANCO EXEMPLO', 'documento' => '11222333000181', 'fracao' => 'totalidade do imóvel', 'conjuge' => null]],
+        'donos_anteriores' => [['nome' => 'JOANA PRADO', 'documento' => PF_CODONO, 'ato' => 'R.-5/12.345', 'ate' => '14/11/2024'], ['nome' => 'FUNDO SEM CNPJ', 'documento' => null, 'ato' => 'R.-1/12.345', 'ate' => null]]];
+    $p = pfPedido($this->conta, ['tipo' => 'documento', 'motor' => ['leitura' => $leitura]], 'documento-leitura-matricula', FichaPedido::PRONTO);
+
+    app(PessoasFicha::class)->recolherSeMudou($p);
+
+    expect(FichaPessoaPedido::orderBy('id')->get()->map(fn ($a) => [$a->pessoa->nome, $a->papel, $a->origem, $a->vinculo])->all())
+        ->toBe([['BANCO EXEMPLO', 'dono', 'matricula', 'totalidade do imóvel'], ['JOANA PRADO', 'dono_anterior', 'matricula', 'até 14/11/2024']]);
+});
