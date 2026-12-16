@@ -280,3 +280,38 @@ test('sessaoDeIframe RECUSA alvo page: é a trava do incidente de 09/10/2026', a
     await browser.disconnect();
   } finally { await rm(perfil, { recursive: true, force: true }); }
 });
+
+// 16/12/2026: o recorte vem de `getBoundingClientRect` (coordenada da JANELA), mas o `clip` do
+// `Page.captureScreenshot` é coordenada do DOCUMENTO. Com a página do gov.br rolada, o solver recebeu a
+// grade deslocada (cabeçalho em cima, 3ª linha cortada) ou um recorte todo branco, e o relogin falhou 12 rodadas.
+test('foto(clip) soma a rolagem da página: o recorte é da janela, o clip do Chrome é do documento', async () => {
+  const perfil = await mkdtemp(join(tmpdir(), 'cdp-foto-test-'));
+  class SocketRolado extends SocketSimulado {
+    send(json) {
+      const m = JSON.parse(json);
+      if (m.method === 'Page.getLayoutMetrics') {
+        this.enviados.push(m);
+        queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, result: { cssVisualViewport: { pageX: 7, pageY: 612 } } }) }));
+        return;
+      }
+      if (m.method === 'Page.captureScreenshot') {
+        this.enviados.push(m);
+        queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, result: { data: 'cG5n' } }) }));
+        return;
+      }
+      return super.send(json);
+    }
+  }
+  try {
+    await writeFile(join(perfil, 'DevToolsActivePort'), '9222\n/devtools/browser/teste\n');
+    const browser = await conectarPorPerfil({ perfil, WebSocketImpl: SocketRolado });
+    const page = await browser.newPage();
+    assert.equal(await page.foto({ x: 520, y: 207, width: 385, height: 385 }), 'cG5n');
+    const socket = SocketSimulado.conexoes.at(-1);
+    const fotos = () => socket.enviados.filter(m => m.method === 'Page.captureScreenshot');
+    assert.deepEqual(fotos()[0].params.clip, { x: 527, y: 819, width: 385, height: 385, scale: 1 });
+    await page.foto();
+    assert.equal(fotos()[1].params.clip, undefined);
+    await browser.disconnect();
+  } finally { await rm(perfil, { recursive: true, force: true }); }
+});
