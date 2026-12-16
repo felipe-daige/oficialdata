@@ -120,3 +120,18 @@ sessões vivas, sem relogin.
 Oito aberturas do formulário seguidas vieram logadas; só o envio cai, e volta a passar sozinho. Causa do lado do
 tribunal não isolada. Correção: tela de login no envio significa pedido não processado, então o atendente reentra
 pela sessão viva e reenvia, até três vezes. Qualquer outra resposta não é repetida.
+
+### Prova aprovada, depois do #464
+
+00:46 UTC, caminho completo (provider e `TjtoCertidaoFonte::normalizar`), CPF do dono, R$ 0:
+
+| Grau | Código | Veredito | Verificador | Tempo | Reentradas |
+|---|---|---|---|---|---|
+| 1º | `46ba0127` | Negativa, válida até 13/02/2027 | confirmou | 24 s | 1 |
+| 2º | `f4978e37` | Negativa, válida até 13/02/2027 | confirmou | 31 s | 2 |
+
+Os dois PDFs cobrem só o e-Proc da própria instância e excluem PROJUDI, SPROC, SEEU e segredo. Originais privados em
+`assets-privados/smokes/tjto-20261215/`. O relogin sob demanda não foi exercitado aqui: as duas sessões estavam vivas.
+
+Reabertas para PF: `certidao_tjto_civel_1g` e `certidao_tjto_civel_2g` (saíram da pausa do ambiente e voltaram ao
+controle automático). As outras sete seguem fora, até uma emissão conferida de cada.
