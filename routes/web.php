@@ -162,6 +162,14 @@ Route::get('/sitemap-empresas-{pagina}.xml', [\App\Http\Controllers\Landing\Site
 // é bind-mount). Aqui a diretiva Sitemap acompanha `APP_URL` sozinha.
 Route::get('/robots.txt', function () {
     $linhas = [
+        // 15/12/2026: o ExaSearchBot varreu /consulta/{cnpj} a ~2 por segundo, de muitos IPs, e derrubou a produção
+        // com a CPU limitada pela Hostinger. O Traefik já o recusa com 403 (serviço `bloqueio-robos`); isto pede que pare.
+        // Grupo próprio: o robô que casa um grupo ignora o `*`, então as áreas fechadas se repetem.
+        'User-agent: ExaSearchBot',
+        'Disallow: /consulta/',
+        'Disallow: /app/',
+        'Disallow: /api/',
+        '',
         'User-agent: *',
         'Disallow: /app/',
         'Disallow: /api/',

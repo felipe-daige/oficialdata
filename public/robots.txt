@@ -4,6 +4,11 @@
 # ressuscitaria a versão da imagem, que anuncia o sitemap num host legado incorreto (que nem é
 # nosso). Mantenha os dois em sincronia; quando a imagem for reconstruída sem o arquivo, este mount
 # pode sair e a rota assume sozinha.
+User-agent: ExaSearchBot
+Disallow: /consulta/
+Disallow: /app/
+Disallow: /api/
+
 User-agent: *
 Disallow: /app/
 Disallow: /api/

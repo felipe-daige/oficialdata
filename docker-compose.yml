@@ -1551,6 +1551,35 @@ services:
     profiles:
       - telegram
 
+  # Robô que derrubou a produção em 15/12/2026: o ExaSearchBot varreu /consulta/{cnpj} a ~2 pedidos por segundo,
+  # de muitos IPs (o limite da rota é por IP), com a CPU da VPS limitada pela Hostinger; app e postgres a 200%,
+  # quase tudo terminava em 499. O Traefik recusa com 403 antes de chegar ao app: a regra casa o User-Agent e a
+  # ipallowlist de 127.0.0.1 nega. O node só responde 403, por garantia, se algo passar. O robots.txt pede o mesmo.
+  # Subiu à mão no incidente (`docker run --name bloqueio-robos`, mesmos rótulos). Para o compose assumir:
+  # `docker rm -f bloqueio-robos && docker compose up -d --no-deps bloqueio-robos`.
+  bloqueio-robos:
+    image: node:22-alpine
+    restart: unless-stopped
+    user: node
+    read_only: true
+    mem_limit: 64m
+    cpus: 0.1
+    networks:
+      - traefik-public
+    command: ["node", "-e", "require('http').createServer((q,s)=>{s.writeHead(403,{'content-type':'text/plain'});s.end('Forbidden')}).listen(8080)"]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-public
+      - "traefik.http.routers.bloqueio-robos.rule=(Host(`oficialdata.com.br`) || Host(`www.oficialdata.com.br`)) && PathPrefix(`/consulta`) && HeaderRegexp(`User-Agent`, `(?i)ExaSearchBot`)"
+      - traefik.http.routers.bloqueio-robos.entrypoints=websecure
+      - traefik.http.routers.bloqueio-robos.priority=1000
+      - traefik.http.routers.bloqueio-robos.tls=true
+      - traefik.http.routers.bloqueio-robos.tls.certresolver=letsencrypt
+      - traefik.http.routers.bloqueio-robos.middlewares=bloqueio-robos-negar
+      - traefik.http.middlewares.bloqueio-robos-negar.ipallowlist.sourcerange=127.0.0.1/32
+      - traefik.http.routers.bloqueio-robos.service=bloqueio-robos
+      - traefik.http.services.bloqueio-robos.loadbalancer.server.port=8080
+
 volumes:
   # Estado do nó do TJES: perfil do Chrome logado no PJe + config do PJe Office.
   rpa_tjes_estado:
