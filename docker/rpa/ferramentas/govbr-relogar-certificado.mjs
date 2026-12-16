@@ -348,12 +348,12 @@ export const freioRelogin = (livro, agora, { tetoBrl = TETO_MENSAL_BRL, interval
 };
 
 /** Relogin com freio e livro, pronto para o keep-alive: `(page, rotulo) => resultado`. */
-export const criarReloginComFreio = ({ dir, chave2c, grupo = null, tetoBrl = Number(process.env.RPA_RELOGIN_TETO_BRL) || TETO_MENSAL_BRL, agora = () => Date.now(), entrar = entrarPeloCertificado }) => {
+export const criarReloginComFreio = ({ dir, chave2c, grupo = null, reservaBrl, tetoBrl = Number(process.env.RPA_RELOGIN_TETO_BRL) || TETO_MENSAL_BRL, agora = () => Date.now(), entrar = entrarPeloCertificado }) => {
   const arquivo = `${dir}/relogin-livro.jsonl`;
   const lerLivro = async () => (await readFile(arquivo, 'utf8').catch(() => '')).split('\n').filter(Boolean).map((l) => JSON.parse(l));
   const anotar = (linha) => appendFile(arquivo, `${JSON.stringify({ ts: new Date(agora()).toISOString(), ...linha })}\n`);
   return async (page, rotulo, nav = page) => {
-    const freio = freioRelogin(await lerLivro(), agora(), { tetoBrl, grupo });
+    const freio = freioRelogin(await lerLivro(), agora(), { tetoBrl, grupo, reservaBrl });
     if (!freio.pode) return { ok: false, rodadas: 0, custoEstimadoBrl: 0, motivo: `FREIO_${freio.motivo}` };
     await anotar({ fase: 'inicio', grupo, alvo: rotulo, custoBrl: freio.reservaBrl });
     let r = { ok: false, rodadas: 0, custoEstimadoBrl: 0, motivo: 'interrompido' };

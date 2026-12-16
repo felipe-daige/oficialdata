@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-07
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 ---
@@ -29,6 +29,11 @@ tags: [provedor, sefaz-estaduais, cnd-estadual, caminho-proprio, spec]
 >
 > Contrato, os sete mapas consertados, o preço por UF e os testes:
 > `docs/plataforma/api/cnd-estadual.md`. Ledger das sondagens de revenda: [`smokes.md`](smokes.md).
+
+**PE, 15/12/2026.** A [SEFAZ-PE](../sefaz-pe/README.md) tem caminho próprio para a
+Certidão de Regularidade Fiscal na porta 3033 do atendente do SP, para CNPJ e CPF.
+O gate segue fechado e a revenda de dívida ativa continua em venda. As medições da
+ponte humana e da equivalência GPF/Portal abaixo são históricas.
 
 **15/12/2026.** O [PI](../sefaz-pi/README.md) abriu o caminho próprio no SIAT público para CNPJ e CPF, após a recuperação de uma vigente e a emissão de uma negativa nova pelo provider.
 

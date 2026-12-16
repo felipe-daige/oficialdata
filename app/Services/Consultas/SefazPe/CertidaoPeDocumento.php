@@ -2,52 +2,75 @@
 
 namespace App\Services\Consultas\SefazPe;
 
-use App\Support\Documento;
-use Illuminate\Support\Carbon;
+use App\Services\Consultas\Pdf\TextoPdf;
 use Illuminate\Support\Str;
 
-/** Só a negativa de dívida ativa não inscrito medida em01/11/2026; não equivale à GCC. */
-class CertidaoPeDocumento
+final class CertidaoPeDocumento
 {
+    public static function dePdf(string $pdf, string $documento): ?array
+    {
+        return self::deTexto(TextoPdf::poppler($pdf), $documento)
+            ?? self::deTexto(TextoPdf::identityH($pdf, true), $documento);
+    }
+
     public static function deTexto(string $texto, string $documento): ?array
     {
-        $texto = preg_replace('/\s+/u', ' ', Str::ascii($texto)) ?? '';
-        if (! preg_match('/CERTIDAO NEGATIVA DE DEBITOS FISCAIS/i', $texto)
-            || ! preg_match('/Numero:\s*(\d{4}\.\d{12}-\d{2})\b/i', $texto, $numero)
-            || ! preg_match('/CNPJ:\s*([\d.\/-]+)/i', $texto, $alvo)
-            || Documento::normalizar($alvo[1]) !== $documento
-            // iText/RReport escreve datas em outro stream: o leitor interno as devolve
-            // antes do label de emissão e depois da frase ARE; poppler preserva o layout.
-            || ! preg_match('/(?|Data de Emissao:\s*(\d{2}\/\d{2}\/\d{4})|(\d{2}\/\d{2}\/\d{4})\s*Data de Emissao:)/i', $texto, $emissao)
-            || ! preg_match('/(?|Certidao e valida ate\s*(\d{2}\/\d{2}\/\d{4})|Certidao e valida ate\s*,\s*devendo ser confirmada a sua autenticidade atraves do servico "ARE\s+VIRTUAL" do Site www\.sefaz\.pe\.gov\.br\.\s*(\d{2}\/\d{2}\/\d{4}))/i', $texto, $validade)
-            || ! preg_match('/nao possui debitos em situacao irregular inscritos na Divida Ativa do Estado de Pernambuco/i', $texto)
-            || ! preg_match('/nao pertence a contribuinte com inscricao ativa/i', $texto)
-            || ! preg_match('/Invalida para Licitacao Publica/i', $texto)
-            || ! str_contains($texto, 'Certidao de Regularidade Fiscal')) {
+        $original = preg_replace('/\s+/u', ' ', $texto) ?? '';
+        $texto = strtoupper(Str::ascii($original));
+        if (! preg_match('/\bCERTIDAO (DE REGULARIDADE FISCAL|(?:NEGATIVA|POSITIVA) DE DEBITOS FISCAIS)\b/', $texto, $titulo)
+            || $titulo[1] !== 'DE REGULARIDADE FISCAL'
+            || ! preg_match('/\b(?:CPF\s*\/\s*CNPJ|CNPJ\s*\/\s*CPF|CNPJ|CPF)(?:\s+DO CONTRIBUINTE)?\s*:?\s*([\d.\/-]{11,18})(?![\d.\/-])/', $texto, $alvo)
+            || preg_replace('/\D/', '', $alvo[1]) !== $documento) {
             return null;
         }
 
-        try {
-            $data = Carbon::createFromFormat('!d/m/Y', $emissao[1], 'America/Sao_Paulo');
-            $fim = Carbon::createFromFormat('!d/m/Y', $validade[1], 'America/Sao_Paulo');
-            if ($data->format('d/m/Y') !== $emissao[1] || $fim->format('d/m/Y') !== $validade[1]
-                || $fim->lt($data) || ! str_starts_with($numero[1], $data->format('Y').'.')) {
-                return null;
-            }
-        } catch (\Throwable) {
+        $situacao = match (true) {
+            preg_match('/\b(?:CERTIDAO|SITUACAO(?: FISCAL)?:?)\s+POSITIVA(?: DE DEBITOS(?: FISCAIS)?)? COM EFEITOS? DE NEGATIVA\b/', $texto) === 1 => 'POSITIVA COM EFEITOS DE NEGATIVA',
+            preg_match('/\b(?:CERTIDAO|SITUACAO(?: FISCAL)?:?)\s+POSITIVA\b/', $texto) === 1 => 'POSITIVA',
+            preg_match('/\b(?:CERTIDAO|SITUACAO(?: FISCAL)?:?)\s+NEGATIVA\b/', $texto) === 1,
+            preg_match('/\b(?:SITUACAO REGULAR PERANTE A FAZENDA PUBLICA ESTADUAL|NAO (?:CONSTAM|EXISTEM|POSSUI) (?:PENDENCIAS|DEBITOS|IRREGULARIDADES))\b/', $texto) === 1 => 'NEGATIVA',
+            default => null,
+        };
+        if ($situacao === null) {
             return null;
         }
+
+        preg_match('/\b(?:DATA DE EMISSAO|EMITID[AO] EM|EMISSAO)\s*:?\s*(\d{2}\/\d{2}\/\d{4})\b/', $texto, $emissao);
+        preg_match('/\b(?:VALIDA ATE|VALIDADE(?: ATE)?)\s*:?\s*(\d{2}\/\d{2}\/\d{4})\b/', $texto, $validade);
+        preg_match('/\b(?:NUMERO(?: DA CERTIDAO)?|CODIGO DE CONTROLE)\s*:\s*([0-9][0-9.\/-]{3,39})\b/', $texto, $codigo);
+        preg_match('/\bCODIGO DE AUTENTICACAO\s*:\s*([0-9A-Z.-]{4,80})\b/', $texto, $autenticacao);
+        $emitida = self::data($emissao[1] ?? null);
+        $vence = self::data($validade[1] ?? null);
+        preg_match('/\b(?:(?<negativa>inválida|não (?:é )?válida|não se destina|não serve)\s+(?:para\s+)?|(?:válida para|pode ser utilizada (?:para|em)|serve para)\s+)(?:fins de\s+)?licitaç(?:ão|ões)\b[^.!?]{0,350}[.!?]?/iu', $original, $declaracao);
+        $textoLicitacao = $declaracao[0] ?? null;
+        $negativa = ! empty($declaracao['negativa']);
+        $condicional = $textoLicitacao !== null
+            && preg_match('/\b(?:NO QUE SE REFERE|QUANDO|APENAS|SOMENTE|SE|CASO|EXCETO)\b/', strtoupper(Str::ascii($textoLicitacao))) === 1;
+        $licitacao = $textoLicitacao === null || $condicional ? null : ! $negativa;
 
         return [
-            'documento' => $documento,
-            'situacao' => 'NEGATIVA',
-            'certidao_codigo' => $numero[1],
-            'data_emissao' => $data->toDateString(),
-            'data_validade' => $fim->toDateString(),
-            'escopo' => 'divida_ativa',
-            'invalida_licitacao' => true,
-            'sem_inscricao_ativa' => true,
-            'observacao_origem' => 'Inválida para Licitação Pública. Para licitação, o documento indicado pela origem é a Certidão de Regularidade Fiscal. O alvo não tem inscrição ativa no cadastro estadual. A certidão não compreende débitos com exigibilidade suspensa e não impede cobrança futura.',
+            'situacao' => $situacao,
+            'identidade_pdf_conferida' => true,
+            'escopo' => 'regularidade_fiscal',
+            'certidao_codigo' => $codigo[1] ?? null,
+            'autenticacao' => $autenticacao[1] ?? null,
+            'data_emissao' => $emitida,
+            'data_validade' => $vence && ($emitida === null || $vence >= $emitida) ? $vence : null,
+            'validade_calculada' => false,
+            'ressalva_licitacao' => $condicional || $negativa ? $textoLicitacao : null,
+            'valida_licitacao' => $licitacao,
+            'invalida_licitacao' => $licitacao === null ? null : ! $licitacao,
         ];
+    }
+
+    private static function data(?string $data): ?string
+    {
+        if ($data === null) {
+            return null;
+        }
+
+        $lida = \DateTimeImmutable::createFromFormat('!d/m/Y', $data);
+
+        return $lida && $lida->format('d/m/Y') === $data ? $lida->format('Y-m-d') : null;
     }
 }

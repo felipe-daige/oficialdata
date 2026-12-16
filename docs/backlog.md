@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 15/12/2026. [CRF própria de PE](provedores/sefaz-pe/README.md) integrada com gate fechado. Falta conferir o PDF de uma emissão real.
 - [ ] 15/12/2026. [PJe TJBA 2.x](provedores/tjba/sistemas.md#divisão-por-data-provada-na-origem-15122026): divisão por data provada no 1º grau; faltam o 2º grau, a busca por CNJ e a ficha na origem real.
 
 - [ ] PI: livro de captcha concilia gasto real (hoje só reserva US$ 0,06; teto efetivo ~50/mês).

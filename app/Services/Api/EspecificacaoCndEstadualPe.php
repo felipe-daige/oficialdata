@@ -2,18 +2,9 @@
 
 namespace App\Services\Api;
 
-/**
- * CND Estadual de Pernambuco — um endpoint só desta UF, entre as dez autorizadas em 10/11/2026.
- *
- * 🔴 **Tem caminho próprio ESCRITO e ainda assim entra aqui.** O documento que a
- * `CndEstadualDiretaPeFonte` emite é negativa de **dívida ativa**, que não serve para licitação —
- * escopo menor que o da `cnd_estadual` vendida. Por equivalência, o PE ficou fora do ramo de API do
- * resolver. ⚠️ A certidão da revenda em PE cobre dívida ativa **também**: a ressalva de licitação
- * vale para o documento do estado, não para o nosso caminho, e segue publicada na `mensagem`.
- *
- * Desenho, preço de revenda (R$ 0,66 / R$ 0,39) e a exceção de regra que isto representa:
- * {@see EspecificacaoCndEstadualRevendaPorUfBase}.
- */
+use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaPeFonte;
+
+/** Certidão de débitos de Pernambuco, com Regularidade Fiscal própria condicionada ao gate. */
 class EspecificacaoCndEstadualPe extends EspecificacaoCndEstadualRevendaPorUfBase
 {
     public const UF = 'PE';
@@ -21,4 +12,39 @@ class EspecificacaoCndEstadualPe extends EspecificacaoCndEstadualRevendaPorUfBas
     protected const ORGAO = 'SEFAZ-PE';
 
     protected const ESTADO = 'Pernambuco';
+
+    public function integravel(): bool
+    {
+        return (new CndEstadualDiretaPeFonte)->liberada() || parent::integravel();
+    }
+
+    public function resumo(): string
+    {
+        return (new CndEstadualDiretaPeFonte)->liberada()
+            ? 'Certidão de Regularidade Fiscal da SEFAZ-PE para CPF ou CNPJ, com o PDF oficial.'
+            : parent::resumo();
+    }
+
+    public function descricao(): array
+    {
+        if (! (new CndEstadualDiretaPeFonte)->liberada()) {
+            return parent::descricao();
+        }
+
+        return [
+            'Solicita a Certidão de Regularidade Fiscal da SEFAZ-PE pelo nosso acesso ao portal. A situação, a validade e as ressalvas vêm do PDF oficial.',
+            'Para escolher outra UF, use o endpoint unificado /v1/consultas/cnd-estadual.',
+        ];
+    }
+
+    public function notas(): array
+    {
+        if (! (new CndEstadualDiretaPeFonte)->liberada()) {
+            return parent::notas();
+        }
+
+        return [['titulo' => 'Emissão e acompanhamento', 'nivel' => 'info', 'paragrafos' => [
+            'A requisição aceita dá início à emissão. Consulte o protocolo para acompanhar o pedido e baixar o PDF.',
+        ]]];
+    }
 }

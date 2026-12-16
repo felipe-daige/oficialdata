@@ -113,6 +113,12 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
         await cmd('Page.enable', {}, sessionId);
         await cmd('Page.addScriptToEvaluateOnNewDocument', { source }, sessionId);
       },
+      /** Bloqueio de rede limitado à aba própria, inclusive durante redirecionamentos. */
+      async bloquearUrls(urls) {
+        if (!propria) throw Error('ABA_ALHEIA');
+        await cmd('Network.enable', {}, sessionId);
+        await cmd('Network.setBlockedURLs', { urls }, sessionId);
+      },
       async clicar(seletor) {
         const ponto = await page.avaliar(`(() => {
           const e = document.querySelector(${JSON.stringify(seletor)});
@@ -151,8 +157,15 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
         }, sessionId);
         return r?.data ?? '';
       },
-      async close() {
+      async close({ preservarUltima = false } = {}) {
         if (solta) return;
+        if (propria && preservarUltima) {
+          const { targetInfos } = await cmd('Target.getTargets');
+          if (!targetInfos.some(t => t.type === 'page' && t.targetId !== alvo.targetId)) {
+            await page.soltar();
+            return;
+          }
+        }
         solta = true;
         if (propria) await cmd('Target.closeTarget', { targetId: alvo.targetId });
         else await cmd('Target.detachFromTarget', { sessionId });

@@ -5,14 +5,12 @@ import { pathToFileURL } from 'node:url';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { criarRegistroPedidos } from './pedidos.mjs';
 
-export function criarServidorEstadual({ token, ap, sp, pe, pb, df, am, recuperarAm, ce, recuperarCe, al, recuperarAl, sc, recuperarSc, rr, recuperarRr, se, recuperarSe, ro, recuperarRo, to, recuperarTo, pi, recuperarPi, mt, recuperarMt, fila = async (_a, _b, f) => f(), revisao = 'desconhecida',
+export function criarServidorEstadual({ token, ap, sp, pe, peRegularidade, pb, df, am, recuperarAm, ce, recuperarCe, al, recuperarAl, sc, recuperarSc, rr, recuperarRr, se, recuperarSe, ro, recuperarRo, to, recuperarTo, pi, recuperarPi, mt, recuperarMt, fila = async (_a, _b, f) => f(), revisao = 'desconhecida',
   registrar = async (_uf, _corpo, executar) => executar(), ufs = ['AP', 'SP', 'PE', 'PB'] }) {
   if (typeof token !== 'string' || token.length < 16) throw Error('TOKEN_INTERNO_AUSENTE');
   if (!Array.isArray(ufs) || !ufs.length || ufs.some(uf => !['AP', 'SP', 'PE', 'PB', 'DF', 'AM', 'CE', 'AL', 'SC', 'RR', 'SE', 'RO', 'TO', 'PI', 'MT'].includes(uf)))
     throw Error('ESCOPO_ESTADUAL_INVALIDO');
   const rotas = {
-    'GET /estado': async () => ({ versao: 1, revisao, gate_aberto: false,
-      sp: sp.estado(), pe: pe.estado(), ap: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } }),
     'GET /sefaz-sp/estado': async () => sp.estado(),
     'POST /sefaz-sp/preparar': async () => sp.preparar(),
     'POST /sefaz-sp/sondar': async () => fila('sefaz-sp', 'sefaz-sp-sondar', () => sp.sondar()),
@@ -26,6 +24,13 @@ export function criarServidorEstadual({ token, ap, sp, pe, pb, df, am, recuperar
     'POST /sefaz-ap/certidao': async corpo => registrar('AP', corpo,
       () => fila('sefaz-ap', 'sefaz-ap-certidao', () => ap(corpo))),
   };
+  if (peRegularidade) {
+    delete rotas['POST /sefaz-pe/preparar'];
+    delete rotas['POST /sefaz-pe/sondar'];
+    rotas['GET /sefaz-pe/estado'] = async () => peRegularidade.estado();
+    rotas['POST /sefaz-pe/certidao'] = async corpo => registrar('PE', corpo,
+      () => fila('sefaz-pe', 'sefaz-pe-regularidade', () => peRegularidade.consultar(corpo)));
+  }
   if (pb) rotas['POST /sefaz-pb/certidao'] = async corpo => registrar('PB', corpo,
     () => fila('sefaz-pb', 'sefaz-pb-certidao', () => pb(corpo)));
   if (df) rotas['POST /sefaz-df/certidao'] = async corpo => registrar('DF', corpo,
@@ -59,7 +64,7 @@ export function criarServidorEstadual({ token, ap, sp, pe, pb, df, am, recuperar
   }
   rotas['GET /estado'] = async () => ({ versao: 1, revisao, gate_aberto: false,
     ...(ufs.includes('SP') ? { sp: sp.estado() } : {}),
-    ...(ufs.includes('PE') ? { pe: pe.estado() } : {}),
+    ...(ufs.includes('PE') ? { pe: (peRegularidade ?? pe).estado() } : {}),
     ...(ufs.includes('AP') ? { ap: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
     ...(ufs.includes('PB') && pb ? { pb: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
     ...(ufs.includes('DF') && df ? { df: { estado: 'SEM_SESSAO', funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' } } : {}),
@@ -107,9 +112,29 @@ export function criarServidorEstadual({ token, ap, sp, pe, pb, df, am, recuperar
   });
 }
 
+/** Ambas as portas usam a mesma fila. Um pedido do SP em espera impede a admissão do PE. */
+export function criarFilaSpPe(emFila) {
+  let pedidosSp = 0;
+  return {
+    spPendente: () => pedidosSp > 0,
+    async principal(conta, rotulo, executar) {
+      if (conta !== 'sefaz-sp') return emFila(conta, rotulo, executar);
+      pedidosSp++;
+      try { return await emFila(conta, rotulo, executar); }
+      finally { pedidosSp--; }
+    },
+    async pe(_conta, rotulo, executar) {
+      return emFila('sefaz-sp', rotulo, () => pedidosSp > 0
+        ? { estado: 'FALHA', codigo: 'PRIORIDADE_SP', recuperavel: false } : executar());
+    },
+  };
+}
+
 export async function iniciar() {
   const ufs = (process.env.RPA_ESTADUAIS_UFS ?? 'AP,SP,PE,PB').split(',');
   if (!ufs.length || ufs.some(uf => !['AP', 'SP', 'PE', 'PB', 'DF', 'AM', 'CE', 'AL', 'SC', 'RR', 'SE', 'RO', 'TO', 'PI', 'MT'].includes(uf))) throw Error('ESCOPO_ESTADUAL_INVALIDO');
+  const regularidadePe = process.env.RPA_SEFAZ_PE_REGULARIDADE === '1';
+  if (regularidadePe && !ufs.includes('SP')) throw Error('REGULARIDADE_PE_EXIGE_SP_NO_MESMO_PROCESSO');
   const [{ config }, { emFila }, { pedirCertidao }, { servicoSp }, { servicoPe }, { pedirCertidaoPb }, { pedirCertidaoDf }, { pedirCertidaoAm, recuperarCertidaoAm }, { pedirCertidaoCe, recuperarCertidaoCe }, { pedirCertidaoAl, recuperarCertidaoAl }, { pedirCertidaoSc, recuperarCertidaoSc }, { pedirCertidaoRr, recuperarCertidaoRr }, { pedirCertidaoSe, recuperarCertidaoSe }, { pedirCertidaoRo, recuperarCertidaoRo }, { pedirCertidaoTo, recuperarCertidaoTo }, { pedirCertidaoPi, recuperarCertidaoPi }, { pedirCertidaoMt, recuperarCertidaoMt }] = await Promise.all([
     import('../config.js'), import('../fila.js'), ufs.includes('AP') ? import('../sefaz-ap/certidao.mjs') : {},
     ufs.includes('SP') ? import('../sefaz-sp/servico.mjs') : {}, ufs.includes('PE') ? import('../sefaz-pe/servico.mjs') : {},
@@ -129,27 +154,56 @@ export async function iniciar() {
   const porta = Number(process.env.RPA_ESTADUAIS_PORTA ?? 3018);
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535 || porta === 3000) throw Error('PORTA_INVALIDA');
   const diretorio = process.env.RPA_ESTADUAIS_ESTADO_DIR ?? '/estado/sefaz-estaduais';
+  await mkdir(diretorio, { recursive: true, mode: 0o700 });
+  const filaSpPe = criarFilaSpPe(emFila);
+  const revisao = process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida';
   const servidor = criarServidorEstadual({ token: config.token, ap: pedirCertidao,
     sp: servicoSp, pe: servicoPe, pb: pedirCertidaoPb, df: pedirCertidaoDf, am: pedirCertidaoAm, recuperarAm: recuperarCertidaoAm,
     ce: pedirCertidaoCe, recuperarCe: recuperarCertidaoCe, al: pedirCertidaoAl, recuperarAl: recuperarCertidaoAl, sc: pedirCertidaoSc, recuperarSc: recuperarCertidaoSc, rr: pedirCertidaoRr, recuperarRr: recuperarCertidaoRr, se: pedirCertidaoSe, recuperarSe: recuperarCertidaoSe, ro: pedirCertidaoRo, recuperarRo: recuperarCertidaoRo, to: pedirCertidaoTo, recuperarTo: recuperarCertidaoTo, pi: pedirCertidaoPi, recuperarPi: recuperarCertidaoPi,
     mt: pedirCertidaoMt, recuperarMt: recuperarCertidaoMt,
-    fila: emFila, revisao: process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida',
-    registrar: criarRegistroPedidos(`${diretorio}/pedidos`), ufs });
-  servidor.requestTimeout = 180000;
-  await new Promise((resolve, reject) => { servidor.once('error', reject);servidor.listen(porta, '0.0.0.0', resolve); });
-  await mkdir(diretorio, { recursive: true, mode: 0o700 });
+    fila: filaSpPe.principal, revisao,
+    registrar: criarRegistroPedidos(diretorio + '/pedidos'), ufs });
+  const portaPe = Number(process.env.RPA_SEFAZ_PE_PORTA ?? 3033);
+  const servidores = [[servidor, porta]];
+  if (regularidadePe) {
+    if (!Number.isInteger(portaPe) || portaPe < 1024 || portaPe > 65535 || [3000, porta].includes(portaPe)) throw Error('PORTA_PE_INVALIDA');
+    const dirPe = process.env.RPA_SEFAZ_PE_REGULARIDADE_DIR ?? '/estado/sefaz-pe/regularidade';
+    const { criarRegularidadePe } = await import('../sefaz-pe/regularidade.mjs');
+    const peRegularidade = criarRegularidadePe({ sp: servicoSp, spPendente: filaSpPe.spPendente, evidencia: dirPe + '/relogin',
+      chave2c: process.env.TWOCAPTCHA_KEY, rodadasMax: Number(process.env.RPA_SEFAZ_PE_RELOGIN_MAX_RODADAS ?? 5) });
+    const servidorPe = criarServidorEstadual({ token: config.token, peRegularidade, fila: filaSpPe.pe, revisao,
+      registrar: criarRegistroPedidos(dirPe + '/pedidos', { cpfPe: true }), ufs: ['PE'] });
+    servidores.push([servidorPe, portaPe]);
+  }
+  try {
+    for (const [servidor, porta] of servidores) {
+      servidor.requestTimeout = 180000;
+      await new Promise((resolve, reject) => {
+        servidor.once('error', reject);
+        servidor.listen(porta, '0.0.0.0', resolve);
+      });
+    }
+  } catch (e) {
+    for (const [servidor] of servidores) if (servidor.listening) servidor.close();
+    throw e;
+  }
   const stat = (await readFile(`/proc/${process.pid}/stat`, 'utf8')).split(') ')[1].split(' ');
   await writeFile(`${diretorio}/atendente-processo.json`, JSON.stringify({ pid: process.pid,
     inicio_ticks: stat[19], arquivo: process.argv[1], revisao: process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida' }), { mode: 0o600 });
   let fechando = false;
-  const fechar = () => {
-    if (fechando) return;fechando = true;
-    servidor.close(async () => { await servicoSp?.soltar();await servicoPe?.soltar(); });
-    servidor.closeIdleConnections();
+  const fechar = async () => {
+    if (fechando) return;
+    fechando = true;
+    await Promise.all(servidores.map(([servidor]) => new Promise(resolve => {
+      servidor.close(resolve);
+      servidor.closeIdleConnections();
+    })));
+    await servicoSp?.soltar();
+    await servicoPe?.soltar();
   };
   process.on('SIGTERM', fechar);process.on('SIGINT', fechar);
   console.log(JSON.stringify({ evento: 'ESTADUAIS_ATENDENTE_INICIADO', porta,
-    revisao: process.env.RPA_ESTADUAIS_REVISAO ?? 'desconhecida', gate_aberto: false }));
+    revisao, ...(regularidadePe ? { porta_pe: portaPe } : {}), gate_aberto: false }));
   return servidor;
 }
 

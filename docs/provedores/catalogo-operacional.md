@@ -131,7 +131,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `certidao_obito` | [registro-civil](registro-civil/catalogo-operacional.md) | `assistido` | PF — desligada em 12/11/2026 |
 | `obito_registro` | [registro-civil](registro-civil/catalogo-operacional.md) | `assistido` | PF — desligada em 12/11/2026 |
 | `cartorio_pj_certidao` | [registro-pj](registro-pj/catalogo-operacional.md) | `assistido` | fora da vitrine |
-| `cnd_estadual` | [sefaz-estaduais](sefaz-estaduais/catalogo-operacional.md) | `infosimples` | PF, PJ |
+| `cnd_estadual` | [sefaz-estaduais](sefaz-estaduais/catalogo-operacional.md) | `infosimples`, com caminhos próprios por UF. [PE](sefaz-pe/catalogo-operacional.md) tem `sefaz_pe_regularidade` com gate fechado | PF, PJ |
 | `sintegra` | [sefaz-estaduais](sefaz-estaduais/catalogo-operacional.md) | `infosimples` | PJ |
 | `cnd_estadual_direta_mg` | [sefaz-mg](sefaz-mg/catalogo-operacional.md) | `sefaz_mg_cdt` | fora da vitrine |
 | `sefaz_mg_cadin` | [sefaz-mg](sefaz-mg/catalogo-operacional.md) | `infosimples` | PF, PJ |

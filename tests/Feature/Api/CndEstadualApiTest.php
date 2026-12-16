@@ -1131,3 +1131,52 @@ it('MT com Chrome recebe a intenção do job e entrega o PDF pelo caminho própr
         && $req['responsavel_id'] === (string) $owner->id
         && Illuminate\Support\Str::isUuid($req['pedido_id']));
 });
+
+it('PE percorre a API e o download com PDF da CRF ou estorna se o gate fechar antes do job', function (bool $fecharGate) {
+    admitirIntegradorEstadualNoTeste('PE');
+    config(['rpa.sefaz_pe.base_url' => 'http://rpa-pe.test:3033', 'consultas.infosimples_ativo' => true,
+        'consultas.infosimples_token' => 'somente-teste']);
+    [$owner, $token] = contaApiEstadual(false);
+    $saldo = app(SaldoService::class)->getBalance($owner);
+    $dompdf = new \Dompdf\Dompdf;
+    $dompdf->loadHtml('<meta charset="utf-8"><pre>CERTIDÃO DE REGULARIDADE FISCAL
+CNPJ: 63.112.970/0001-07
+Número da Certidão: 2026.000000000001-20
+Emitida em 15/12/2026
+Válida até 15/03/2027
+Situação regular perante a Fazenda Pública Estadual.</pre>');
+    $dompdf->render();
+    $pdf = $dompdf->output();
+    Http::preventStrayRequests();
+    Http::fake(['http://rpa-pe.test:3033/sefaz-pe/certidao' => Http::response([
+        'estado' => 'SUCESSO', 'formato_original' => 'PDF', 'pdf_tipo' => 'ORIGINAL',
+        'situacao' => 'NEGATIVA', 'protocolo' => 'PE-FIXTURE-123', 'irregularidades' => [],
+        'pdf_base64' => base64_encode($pdf), 'sha256' => hash('sha256', $pdf),
+    ])]);
+
+    $r = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual-pe', [
+        'cpf_cnpj' => '63112970000107', 'documento_oficial' => true,
+    ])->assertStatus(202);
+    $id = (int) $r->json('data.0.protocolo');
+    if ($fecharGate) {
+        config(['advocacia.fontes_publicas_liberadas' => []]);
+    }
+    executarJobEstadualApi($id);
+    Auth::forgetGuards();
+
+    if ($fecharGate) {
+        expect(app(SaldoService::class)->getBalance($owner->fresh()))->toBe($saldo);
+        Http::assertNothingSent();
+
+        return;
+    }
+
+    $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertOk()
+        ->assertJsonPath('data.0.status', 'Negativa')
+        ->assertJsonPath('data.0.data_validade', '2027-03-15')
+        ->assertJsonPath('data.0.escopo', 'regularidade_fiscal');
+    $arquivo = $this->withToken($token)->get('/v1/consultas/'.$id.'/documento')->assertOk()->assertDownload();
+    expect($arquivo->streamedContent())->toBe($pdf);
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($req) => $req['documento'] === '63112970000107' && Illuminate\Support\Str::isUuid($req['pedido_id']));
+})->with(['PDF arquivado' => false, 'gate fecha após aceite' => true]);

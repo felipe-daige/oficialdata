@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, evidencias, sefaz-pe]
 ---
@@ -786,3 +786,32 @@ Nada emitido, R$ 0 de emissão. Hipóteses em aberto: serviço da SEFAZ fora nes
 Turnstile recusado no servidor ou identidade do login por e-CNPJ. Próximo passo: repetir uma vez em
 horário comercial.
 
+## 15/12/2026: Regularidade Fiscal
+
+- **03h50, BRT.** No CNPJ da casa, o serviço do Portal devolveu HTTP 200 e
+  `context.response.data` com `base64PDF`, `listIrregularidades: []` e `protocolo`.
+  O resultado foi observado como negativo. O PDF não foi guardado. O relato não
+  preservou protocolo, SHA-256, texto, validade ou regra de licitação.
+- **08h12, BRT.** Sessão do Portal caída. O gov.br apresentou a variante sem
+  opção de certificado, com `client_id=efisco.sefaz.pe.gov.br`. A tentativa
+  seguinte foi barrada por `FREIO_INTERVALO_MINIMO`, sem rodadas nem emissão.
+- **15h26 a 15h28, BRT.** Primeiro smoke do próprio código, rota 3033 no
+  `oficialdata-rpa-1`, no CNPJ da casa. Chrome, perfil temporário e Xvfb
+  exclusivos, com A1 do NSS existente. O gov.br aceitou chegar ao hCaptcha,
+  mas depois de duas rodadas o relogin terminou ainda no gov.br, sem desafio
+  visível. Custo estimado de R$ 0,04. O fluxo parou antes da pesquisa,
+  sem certidão, protocolo, SHA-256 ou prazo de validade. Temporários removidos.
+
+- **15h57 a 15h59, BRT.** Segunda e última tentativa do código no CNPJ da casa,
+  após o intervalo regular do freio. Duas rodadas, R$ 0,04 estimados. A volta ao
+  Portal não chegou ao formulário e o atendente devolveu
+  `RELOGIN_PE_SEM_RETORNO_AO_FORMULARIO`. Total dos dois smokes próprios de R$ 0,08
+  estimados. Nenhum envio de pesquisa ou emissão. Sem PDF, protocolo, SHA-256,
+  situação documental ou validade. Os temporários da segunda tentativa foram removidos.
+
+### 15/12/2026: validação local da sessão compartilhada
+
+O teste do atendente usa o mesmo objeto SP para `GET /sefaz-sp/estado` e a decisão de login do PE.
+Sessão válida e login no PE devolvem `SESSAO_SP_VIVA_PE_SEM_LOGIN`, com zero rodadas e zero cobrança.
+Tela de login confirmada na sonda SP permite consultar o freio do grupo `sefaz-pe`. Estado
+indeterminado bloqueia o relogin. Cenários simulados, sem nova navegação na origem ou gasto.

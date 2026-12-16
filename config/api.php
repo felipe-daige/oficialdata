@@ -208,7 +208,7 @@ return [
         'sefaz_mg_cdt', 'sefaz_ma_cnd', 'sefaz_pr_cnd', 'sefaz_ms_pndfis',
         'sefaz_rs_csf', 'sefaz_mt_cnd', 'sefaz_go_certidao', 'sefaz_ba_dscre',
         'sefaz_al_certidao', 'sefaz_am_certidao', 'sefaz_ap_certidao', 'sefaz_ce_certidao',
-        'sefaz_df_certidao', 'sefaz_pb_certidao', 'sefaz_pe_certidao', 'sefaz_rr_certidao',
+        'sefaz_df_certidao', 'sefaz_pb_certidao', 'sefaz_pe_regularidade', 'sefaz_rr_certidao',
         'sefaz_sc_certidao', 'sefaz_se_certidao', 'sefaz_sp_certidao', 'sefaz_ro_certidao', 'sefaz_to_certidao', 'sefaz_pi_certidao',
         'webcidadao', 'pgfn_dados_abertos', 'listas_publicas', 'bcb_svr', 'ceat_direta',
         // Certidão de IPTU do imóvel: robôs próprios por sistema municipal (28/11/2026).

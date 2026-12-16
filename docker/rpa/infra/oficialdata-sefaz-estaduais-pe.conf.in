@@ -1,0 +1,7 @@
+[Service]
+# Drop-in do oficialdata-sefaz-estaduais.service. Uma instancia para SP e PE.
+ExecStart=
+ExecStart=/usr/bin/docker exec -u www-data --env-file /etc/oficialdata-sefaz-estaduais.env -e RPA_ESTADUAIS_PORTA=3018 -e RPA_ESTADUAIS_UFS=AP,SP,PE -e RPA_ESTADUAIS_REVISAO=@REVISAO@ -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-estaduais -e DISPLAY=:95 -e RPA_SEFAZ_SP_PERFIL=/estado/chromes/sefaz-sp-isolado-20261102/perfil -e RPA_SEFAZ_SP_CDP_HTTP=http://127.0.0.1:9346 -e RPA_SEFAZ_SP_ATOS_DIR=/estado/sefaz-sp/atos -e RPA_RELOGIN_AUTOMATICO=1 -e RPA_SEFAZ_SP_RELOGIN_MODULO=@RELEASE@/ferramentas/govbr-relogar-certificado.mjs -e RPA_SEFAZ_SP_CDP_MODULO=@RELEASE@/ferramentas/cdp-browser-ws.mjs -e RPA_SEFAZ_PE_PERFIL=/estado/chromes/sefaz-humano-20261101-2/perfil -e RPA_SEFAZ_PE_CDP_MODULO=@RELEASE@/ferramentas/cdp-browser-ws.mjs -e RPA_SEFAZ_PE_ATOS_DIR=/estado/sefaz-pe/atos -e RPA_SEFAZ_PE_REGULARIDADE=1 -e RPA_SEFAZ_PE_PORTA=3033 oficialdata-rpa-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/servidor.mjs
+ExecStop=
+ExecStop=/usr/bin/docker exec -u www-data -e RPA_ESTADUAIS_ESTADO_DIR=/estado/sefaz-estaduais oficialdata-rpa-1 /usr/local/bin/node @RELEASE@/src/sefaz-estaduais/parar.mjs
+TimeoutStopSec=700

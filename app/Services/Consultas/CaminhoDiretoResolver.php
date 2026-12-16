@@ -270,7 +270,12 @@ class CaminhoDiretoResolver
         // colateral. Quem está nela paga a FAIXA DE REVENDA (R$ 0,66 / R$ 0,39), e é
         // `FaixaPrecoApi` quem garante isso, perguntando ao resolver qual fonte de fato roda.
         if ($fonte instanceof CndEstadualFonte && ($alvo['canal'] ?? '') === 'api') {
-            $propria = match (strtoupper((string) ($alvo['uf'] ?? ''))) {
+            $uf = strtoupper(trim((string) ($alvo['uf'] ?? '')));
+            if ($uf === CndEstadualDiretaPeFonte::UF && ($alvo['_cnd_pe_propria'] ?? $this->estadualPe->liberada()) === true) {
+                return new \App\Services\Consultas\Fontes\CndEstadualApiFonte($this->estadualPe);
+            }
+
+            $propria = match ($uf) {
                 'MG' => $this->estadualMg,
                 'RS' => $this->estadualRs,
                 'GO' => $this->estadualGo,

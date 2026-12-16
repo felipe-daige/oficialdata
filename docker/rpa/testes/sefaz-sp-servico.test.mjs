@@ -157,6 +157,8 @@ test('sonda SP preserva inicialização Blazor e SSO mas bloqueia emissão e dow
     assert.equal(pedidoPermitidoNaSonda(base + rota + '?id=SEGREDO', 'POST'), true);
   }
   assert.equal(pedidoPermitidoNaSonda(base + '/EmitirECND', 'GET'), true);
+  assert.equal(pedidoPermitidoNaSonda('https://sso.acesso.gov.br/logout', 'GET'), false);
+  assert.equal(pedidoPermitidoNaSonda(base+'/signout', 'POST'), false);
   for (const [url, metodo] of [[base + '/EmitirECND', 'POST'],
     [base + '/EmitirECND/BaixarCertidao?token=SEGREDO', 'GET'],
     ['http://www4.fazenda.sp.gov.br' + RAIZ, 'GET'], ['https://externo.test/emitir', 'POST']]) {

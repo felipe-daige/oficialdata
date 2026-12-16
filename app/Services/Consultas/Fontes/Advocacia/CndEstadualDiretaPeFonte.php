@@ -3,9 +3,9 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\FonteNaoIdempotente;
+use App\Services\Consultas\Providers\SefazPeCertidaoProvider;
 
-/** Mesmo produto cnd_estadual; negativa PE de dívida ativa, inválida para licitação. */
-class CndEstadualDiretaPeFonte extends CndEstadualDiretaPortalFonteBase implements FonteNaoIdempotente
+final class CndEstadualDiretaPeFonte extends CndEstadualDiretaPortalFonteBase implements FonteNaoIdempotente
 {
     public const UF = 'PE';
 
@@ -13,47 +13,60 @@ class CndEstadualDiretaPeFonte extends CndEstadualDiretaPortalFonteBase implemen
 
     public function provider(): string
     {
-        return 'sefaz_pe_certidao';
+        return SefazPeCertidaoProvider::NOME;
     }
 
     public function slug(): string
     {
-        return 'sefaz-pe/certidao-negativa';
+        return 'sefaz-pe/certidao-regularidade-fiscal';
     }
 
-    public function aceitaPessoa(): array
+    public function liberada(): bool
     {
-        return ['PJ'];
+        return parent::pronta();
     }
 
     public function pronta(): bool
     {
-        return parent::pronta() && trim((string) config('rpa.sefaz_pe.base_url', '')) !== '';
+        return $this->liberada() && trim((string) config('rpa.sefaz_pe.base_url', '')) !== '';
     }
 
     public function aplicavelPara(array $alvo): bool
     {
-        return parent::aplicavelPara($alvo) && preg_match('/^\d{14}$/', $this->documento($alvo)) === 1;
+        return (($alvo['_cnd_pe_propria'] ?? false) !== true || $this->pronta())
+            && parent::aplicavelPara($alvo)
+            && SefazPeCertidaoProvider::documentoAceito($this->documento($alvo));
+    }
+
+    public function motivoIndisponivel(array $alvo): string
+    {
+        return ! $this->pronta()
+            ? 'A emissão própria da Certidão de Regularidade Fiscal da SEFAZ-PE está indisponível.'
+            : parent::motivoIndisponivel($alvo);
     }
 
     public function motivoSemReteste(): string
     {
-        return 'A SEFAZ-PE não entregou documento conferível. A emissão pode ter sido processada; não repetimos automaticamente. Confira a origem antes de autorizar novo ato. O valor desta consulta será devolvido.';
+        return 'A SEFAZ-PE não entregou uma certidão conferível. O pedido não será reenviado automaticamente.';
     }
 
     public function normalizar(array $raw, string $status = 'sucesso'): array
     {
-        if ($status === 'sucesso' && ($raw['situacao'] ?? '') !== 'NEGATIVA') {
-            return [];
+        $blocos = parent::normalizar($raw, $status);
+        if ($status === 'sucesso' && isset($blocos[$this->chave()])) {
+            $blocos[$this->chave()]['comprovante_arquivo'] = $raw['certidao_pdf_arquivo'] ?? null;
+            $blocos[$this->chave()]['comprovante_arquivado_em'] = $raw['certidao_pdf_arquivado_em'] ?? null;
+            foreach (['escopo', 'protocolo', 'irregularidades', 'validade_calculada', 'valida_licitacao', 'invalida_licitacao', 'ressalva_licitacao'] as $campo) {
+                $blocos[$this->chave()][$campo] = $raw[$campo] ?? null;
+            }
         }
 
-        $bloco = parent::normalizar($raw, $status);
-        if ($status === 'sucesso' && isset($bloco['cnd_estadual']) && ($raw['situacao'] ?? null) === 'NEGATIVA') {
-            $bloco['cnd_estadual']['escopo'] = 'divida_ativa';
-            $bloco['cnd_estadual']['invalida_licitacao'] = true;
-        }
+        return $blocos;
+    }
 
-        return $bloco;
+    protected function documento(array $alvo): string
+    {
+        return preg_replace('/[.\/-]/', '', trim((string) ($alvo['documento'] ?? $alvo['cnpj'] ?? $alvo['cpf'] ?? ''))) ?? '';
     }
 
     protected function orgao(): string
@@ -68,6 +81,14 @@ class CndEstadualDiretaPeFonte extends CndEstadualDiretaPortalFonteBase implemen
 
     protected function frase(array $raw): string
     {
-        return 'Certidão negativa da SEFAZ-PE: não constam débitos em situação irregular inscritos na Dívida Ativa do Estado de Pernambuco. '.($raw['observacao_origem'] ?? 'Inválida para Licitação Pública; para essa finalidade, a origem indica a Certidão de Regularidade Fiscal.');
+        $mensagem = 'Certidão de Regularidade Fiscal da SEFAZ-PE. Situação no PDF: '.$this->veredito($raw).'.';
+
+        if (! empty($raw['ressalva_licitacao'])) {
+            return $mensagem.' '.$raw['ressalva_licitacao'];
+        }
+
+        return ($raw['valida_licitacao'] ?? null) === true
+            ? $mensagem.' O documento declara validade para licitação.'
+            : $mensagem;
     }
 }

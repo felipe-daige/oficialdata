@@ -1,13 +1,86 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 ---
 
-# SEFAZ-PE — negativa própria em homologação
+# SEFAZ-PE: certidões estaduais
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
+
+## Retomada de 15/12/2026: Certidão de Regularidade Fiscal
+
+O caminho próprio novo emite a Certidão de Regularidade Fiscal (CRF) da Central de Serviços.
+O gate `cnd_estadual_direta_pe` fica fechado. Web e API continuam na revenda InfoSimples
+`sefaz/pe/certidao-debitos`, que entrega negativa de dívida ativa com ressalva de licitação.
+O histórico abaixo trata da negativa GPF/Portal e da ponte humana na porta 3018.
+
+### Contrato da CRF
+
+- Origem `https://atendimento.sefaz.pe.gov.br/`. A CRF abre uma aba própria no
+  Chrome do SP e reaproveita a sessão existente do Login Único. Se o PE cair no
+  login, o atendente confere a sessão SIDEB com a sonda do serviço SP e lê o
+  mesmo `estado()` de `GET /sefaz-sp/estado`. Com `sessao_valida=true`, devolve
+  `SESSAO_SP_VIVA_PE_SEM_LOGIN`, sem relogin nem cobrança. Se a leitura for
+  inconclusiva, devolve `SESSAO_SP_NAO_CONFERIDA`, também sem relogin.
+- Com `sessao_valida=false` e a opção de certificado presente, o PE pode
+  relogar pelo e-CNPJ via `criarReloginComFreio`, grupo `sefaz-pe` e livro
+  `/estado/govbr-manter/relogin-livro.jsonl`. Uma variante sem certificado
+  admite uma única entrada em nova aba. Só a tela de consentimento do gov.br
+  que identifica **e-Fisco - Sefaz PE** permite clicar **Autorizar**. A aba do
+  PE bloqueia as URLs de logout do portal e do gov.br.
+- Em **Certidões e Cadastro**, o formulário `frm_psfz_cert_regularidade_fiscal` usa 2
+  para CNPJ e 3 para CPF, ambos numéricos e com dígitos válidos. **Pesquisar** abre
+  `#modalBso`. O Turnstile invisível libera **Prosseguir** no Chrome em 11 a 25 s nas
+  medições. O robô espera o botão habilitar e clica uma vez, sem solver para o Turnstile.
+- A origem chama `POST /lowcode/faas/run/IntegracaoSefazCertidao` com
+  `{execute: "certidaoRegularidadeFiscal", data: {tp, nuDoc, tokenBso}}`.
+  A resposta medida traz `context.response.data` com `base64PDF`,
+  `listIrregularidades` e `protocolo`. Um `response.status=500`, mesmo dentro de HTTP
+  200, significa indisponibilidade, sem cobrança ao cliente nem veredito.
+- O atendente recebe `POST /sefaz-pe/certidao` com Bearer interno, `documento` e
+  `pedido_id` UUID v4/v5. A reserva em disco precede o atendimento. Repetir o ID
+  devolve a indicação de pedido já recebido, inclusive após reiniciar o serviço.
+  O robô só clica uma vez pelo mesmo ID.
+- `SUCESSO` devolve PDF original em `pdf_base64`, `sha256`, `protocolo`,
+  `irregularidades` e `situacao` extraída do PDF. Se a origem listar irregularidades
+  sem PDF, retorna `IRREGULARIDADES_SEM_PDF` com o protocolo disponível, sem situação
+  de certidão. O Laravel devolve o motivo e estorna a consulta nesse desfecho.
+- `CndEstadualDiretaPeFonte` usa `sefaz_pe_regularidade` e continua
+  `FonteNaoIdempotente`. O Laravel confere hash, identidade e situação, extrai
+  validade e eventual ressalva de licitação do texto e arquiva o PDF no disco privado
+  do responsável. Prazo ou regra de licitação ausente no texto fica sem confirmação.
+  Ressalvas limitadas a determinados objetos da licitação são preservadas no resultado,
+  conforme o [formato de CRF publicado](https://cachoeirinhaprev.pe.gov.br/wp-content/uploads/2025/11/14.02.2026-Certidao-de-Regularidade-Fiscal.pdf#page=1).
+
+### Operação
+
+O atendente estadual no container `oficialdata-rpa-1` mantém SP, AP e a
+ponte legada do PE na porta 3018. A CRF escuta na porta **3033** do mesmo
+processo. Ela usa o CDP local :9346 e o perfil já provisionado de SP em
+`/estado/chromes/sefaz-sp-isolado-20261102/perfil`. A conexão CDP do PE
+fecha suas próprias abas e preserva a última aba do navegador.
+
+A fila dá prioridade ao SP, e a trava
+`/estado/sefaz-sp/sonda-isolada/operacao.lock` aplica a exclusão também
+aos outros processos. O PE cede antes de relogar ou emitir se chegar
+um pedido do SP. A chave do 2Captcha vem de
+`/etc/oficialdata-sefaz-estaduais.env`. O livro compartilhado limita
+o gasto e cada pedido admite até cinco rodadas (R$ 0,10 estimados).
+
+Para a virada, publicar a release e aplicar
+`docker/rpa/infra/oficialdata-sefaz-estaduais-pe.conf.in` como drop-in de
+`oficialdata-sefaz-estaduais.service`. A atualização do atendente precisa
+de uma janela de manutenção do SP. Preparar `/estado/sefaz-pe/regularidade`
+para `www-data` com modo 0700 e conferir as portas 3018 e 3033,
+configurar `RPA_SEFAZ_PE_BASE_URL=http://rpa:3033` e abrir o gate somente
+após conferir o PDF real e aprovar a troca de escopo. Os contratos por UF
+e da unificada continuam sob a chave `cnd_estadual`. As tentativas com
+perfil separado são históricas. [Ledger de 15/12](smokes.md#15122026-regularidade-fiscal).
+
+- [x] Robô da CRF, integração Laravel, idempotência e parser cobertos com testes locais.
+- [ ] Confirmar emissão e PDF da CRF no atendente compartilhado antes da abertura comercial.
 
 ## Retomada para sessão nova — 03/11/2026
 
@@ -577,6 +650,10 @@ perfil persistente dedicado se a autenticação ou operação disputar estado co
 adotando a infraestrutura existente de leases. Login/captcha não provam inviabilidade.
 
 ## Log
+
+- 2026-12-15. CRF passa a reutilizar o Chrome do SP sob a mesma trava e lê o estado do SIDEB antes de relogar.
+
+- 2026-12-15. CRF própria integrada com gate fechado. Observações e smoke do atendente no [ledger](smokes.md#15122026-regularidade-fiscal).
 
 - 2026-11-02 — Sonda aplicada validada após Permitir;SSO recuperou semQR. Dois alvos reais
  2,52/2,51s/R$0,bytes/IDs isolados e replay recusado. SPA protegeu o ato anterior antes doPOST;

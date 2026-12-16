@@ -1,21 +1,21 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, catalogo, sefaz-pe]
 ---
 
-# SEFAZ-PE — catálogo operacional
+# SEFAZ-PE: catálogo operacional
 
 [Contrato e estado](README.md) · [Ledger](smokes.md)
 
-| Chave vendida | Executor atual | Caminho próprio |
+| Chave vendida | Executor atual | Caminho próprio preparado |
 |---|---|---|
-| `cnd_estadual`, `uf=PE` | Normal:`infosimples`,`sefaz/pe/certidao-debitos`;condicional:`sefaz_pe_certidao` | Gate`cnd_estadual_direta_pe` fechado; ponte implantada em`http://rpa:3018`,E2E própria/terceiro2,51/2,52s/PDFs originais;reuso medido com página nova,TTL/volume/equivalência comercial pendentes |
+| `cnd_estadual`, `uf=PE` | `infosimples`, `sefaz/pe/certidao-debitos`, negativa de dívida ativa com ressalva de licitação | `sefaz_pe_regularidade`, CRF da Central de Serviços para CNPJ ou CPF, atendente 3033, gate `cnd_estadual_direta_pe` fechado |
 
-Chave, preço, cota e card permanecem nas autoridades existentes. Não substituir negativa/narrativa
-por regularidade fiscal por semelhança de nome. Sem fallback pago após troca de executor;
-abertura das novas UFs conjunta. Ato próprio de01/11 teve custo externoR$0.
+A chave comercial permanece `cnd_estadual`. A confirmação de situação, prazo e uso
+para licitação depende do texto da CRF. O Turnstile é gratuito e o relogin pode consumir
+2Captcha. O histórico a seguir se refere à negativa GPF/Portal, com a ponte humana na 3018.
 
 Atualização02/11,20h25: original emitido no endereçoGPF publicado pela revenda, CNPJ próprio
 sem IE ativa, tem texto igual aoPortal exceto controle/instante; hash e limites noREADME/ledger.

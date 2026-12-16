@@ -797,10 +797,10 @@ return [
         'timeout' => (int) env('RPA_SEFAZ_SP_TIMEOUT', 150),
     ],
 
-    // PE: ponte implantada com sessão humana; não cair no nó genérico.
+    // PE: Certidão de Regularidade Fiscal no atendente dedicado.
     'sefaz_pe' => [
         'base_url' => env('RPA_SEFAZ_PE_BASE_URL', ''),
-        'timeout' => (int) env('RPA_SEFAZ_PE_TIMEOUT', 150),
+        'timeout' => (int) env('RPA_SEFAZ_PE_TIMEOUT', 540),
     ],
 
     // AL: manutenção e entrega de original medido; URL vazia não usa outro nó.

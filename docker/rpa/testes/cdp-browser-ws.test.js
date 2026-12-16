@@ -93,12 +93,19 @@ test('uma conexão consentida multiplexa abas, preserva aba humana e nunca fecha
     const humanas = await browser.pages();
     const nova = await browser.newPage();
     assert.deepEqual(await Promise.all([humanas[0].avaliar('1'), nova.avaliar('2')]), [42, 42]);
+    await assert.rejects(humanas[0].bloquearUrls(['*logout*']), /ABA_ALHEIA/);
+    await nova.bloquearUrls(['*logout*']);
     await humanas[0].close(); // somente detach: não fechar aba que o operador criou
-    await nova.close();
+    await nova.close({ preservarUltima: true });
     await browser.disconnect();
     assert.equal(SocketSimulado.conexoes.length, 1);
     const enviados = SocketSimulado.conexoes[0].enviados;
     assert.deepEqual(enviados.filter(m => m.method === 'Target.closeTarget').map(m => m.params.targetId), ['nova']);
+    const bloqueios = enviados.filter(m => m.method.startsWith('Network.'));
+    assert.deepEqual(bloqueios.map(m => [m.method, m.sessionId]), [
+      ['Network.enable', 'sessao-nova'], ['Network.setBlockedURLs', 'sessao-nova'],
+    ]);
+    assert.deepEqual(bloqueios[1].params.urls, ['*logout*']);
     assert.equal(enviados.some(m => m.method === 'Browser.close'), false);
     assert.equal(enviados.filter(m => m.method === 'Runtime.evaluate').every(m => m.sessionId?.startsWith('sessao-')), true);
   } finally { await rm(perfil, { recursive: true, force: true }); }
