@@ -275,6 +275,17 @@ it('via sessão gov.br: garante a sessão antes de emitir e, sem ela, não abre 
     Http::assertNothingSent();
 });
 
+it('via sessão gov.br: login no envio diz que nada foi emitido', function () {
+    config()->set('consultas.providers.tjto_certidoes.via_sessao', true);
+    $atendente = tjtoAtendenteFalso(fn ($base, $metodo, $caminho) => $metodo === 'GET'
+        ? ['http' => 200, 'url' => $base.$caminho, 'corpo' => tjtoCertFixture('formulario.html')]
+        : ['http' => 200, 'url' => $base.'externo_controlador.php?acao=tjto@md_tjto_logar_com_govbr/paginaLogin', 'corpo' => '<html>Entrar com gov.br</html>']);
+
+    $r = (new TjtoCertidoesProvider($atendente))->consultar('tjto-certidoes/2/civel/emitir', ['cnpj' => '63112970000107', 'nome' => 'F. D. D. SERVICOS LTDA']);
+
+    expect($r->status)->toBe('retry')->and($r->raw['errors'][0])->toContain('tela de login')->toContain('nada foi emitido');
+});
+
 it('via sessão gov.br: sem atendente de pé não chama a origem', function () {
     config()->set('consultas.providers.tjto_certidoes.via_sessao', true);
     $atendente = tjtoAtendenteFalso(disponivel: false);

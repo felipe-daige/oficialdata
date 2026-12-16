@@ -68,6 +68,11 @@ export const grausQueAtendem=(sessoes,freio)=>{
  const demanda=!!freio&&(freio.pode===true||freio.motivo==='INTERVALO_MINIMO');
  return Object.fromEntries([1,2].map(g=>[g,sessoes[g]===true||demanda]));
 };
+/** Cair na tela de login quer dizer que o tribunal NÃO processou o pedido: reentrar e reenviar é seguro.
+ * Qualquer outra resposta, erro inclusive, volta como veio: o envio pode ter emitido. */
+export const buscarComReentrada=async({buscar,reentrar,tentativas=3})=>{
+ for(let i=1;;i++){const r=await buscar();if(!/logar_com_govbr/.test(r?.url??'')||i>=tentativas)return r;await reentrar(i);}
+};
 export function validar(p){
  if(!/^[a-f0-9-]{36}$/.test(p?.id??'')||![1,2].includes(p.grau)||!['PREPARAR','BUSCAR','FICHA','PAGINA','GARANTIR'].includes(p.acao))throw Error('pedido inválido');
  if(p.acao==='PAGINA'){
@@ -235,6 +240,7 @@ export async function executar(){
  // como UTF-8 ("Certid�o"), apagando as frases que o PHP procura; quem decodifica é o PHP.
  if(p.acao==='PAGINA'){const teto=(p.teto_s??85)*1000,chave='__pagina_'+p.id.replace(/-/g,'');const q=await dono.abrir(b);try{return await comTeto((async()=>{
   await preparar(q,p.grau);
+  const buscar=async()=>{
   await avaliarFuncao(q,({url,metodo,campos,chave,ms})=>{window[chave]={fim:false};
    fetch(url,{method:metodo,credentials:'same-origin',redirect:'follow',signal:AbortSignal.timeout(ms),
     ...(metodo==='POST'?{headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(campos).toString()}:{})})
@@ -244,6 +250,8 @@ export async function executar(){
    .catch(e=>{window[chave]={fim:true,erro:String(e?.message??e)};});return true;
   },{url:baseCertidao(p.grau)+p.caminho,metodo:p.metodo,campos:p.campos??{},chave,ms:Math.max(20000,teto-15000)});
   for(;;){await dormir(1000);const st=await avaliarFuncao(q,({chave})=>window[chave]?.fim?window[chave]:null,{chave});if(st){if(st.erro)throw Error('emissor: '+st.erro);return st.res;}}
+  };
+  return buscarComReentrada({buscar,reentrar:async i=>{registrar('pagina_no_login',`reentrada ${i}`,p);await dormir(1500);await preparar(q,p.grau);}});
  })(),teto,'página do emissor travou');}finally{await fechar(q);}}
  // FICHA busca DENTRO da página: o `goto` do canal cru não devolve status, e a ficha depende do 200.
  // Mesma origem do `preparar`, então o cookie da sessão vai no pedido.

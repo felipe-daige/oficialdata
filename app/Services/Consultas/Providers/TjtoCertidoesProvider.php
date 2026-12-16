@@ -85,6 +85,9 @@ class TjtoCertidoesProvider implements ConsultaProvider
             $r = $this->chamar($base.'externo_controlador.php?acao=cj_online_off&acao_origem=&acao_retorno=cj_online_off', $jar, $campos + ['txtStrParte' => $entrada->nome]);
             $html = $this->html($r);
         }
+        if ($r?->login) {
+            return $this->falha('retry', 'O TJTO devolveu a tela de login no envio; nada foi emitido.');
+        }
         if ($html === null) {
             return $this->falha('retry', 'O TJTO não respondeu à emissão; nenhuma certidão foi confirmada.');
         }
