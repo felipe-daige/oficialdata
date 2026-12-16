@@ -7,6 +7,12 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
+## Taxas na tela dos planos Investigação — 16/12/2026
+
+Os descontos de consultas dos investigativos (30%, 50% e 70%) se aplicam às taxas de cartório na
+tela, com os pisos de `api.onr_taxas`. A [grade de taxas por ato](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2)
+inclui a prévia fora da cota de localização.
+
 ## Prévia avulsa nos planos Investigação — 16/12/2026
 
 Na tela, a prévia avulsa dentro da localização cobra o emolumento e usa uma unidade da cota. A

@@ -59,16 +59,16 @@
     <div class="port-page"></div>
     <div class="port-kicker">INVESTIGAÇÃO</div>
     <h1 class="port-title" id="investigativos">Encontre pessoas.<br>Conecte informações.</h1>
-    <p class="port-lead">Planos próprios para localização e consultas de crédito, com a ferramenta de investigação para organizar a pesquisa.</p>
+    <p class="port-lead">Localizações e consultas de crédito em cotas compartilhadas pela conta.</p>
     @include('reports.proposta-comercial._cards', ['familia' => 'investigativo'])
 
     <div class="port-page"></div>
     <div class="port-kicker">INVESTIGAÇÃO</div>
     <h1 class="port-title" id="investigacao-condicoes">As condições de cada plano.</h1>
     <p class="port-lead">Localização, crédito e equipe em um comparativo direto.</p>
-    <table class="table port-table"><thead><tr><th style="width:25%;">Plano</th><th style="width:18%;">Mensal</th><th style="width:23%;">Localizações</th><th style="width:16%;">Crédito / mês</th><th style="width:18%;">Descontos</th></tr></thead><tbody>
+    <table class="table port-table"><thead><tr><th style="width:24%;">Plano</th><th style="width:13%;">Mensal</th><th style="width:17%;">Localizações</th><th style="width:13%;">Crédito / mês</th><th style="width:20%;">Consultas e taxas de cartório</th><th style="width:13%;">Relatórios</th></tr></thead><tbody>
         @foreach($investigativos as $p)
-            <tr><td class="semi">{{ $p['nome'] }}</td><td class="port-money">{{ $reais($p['mensal']) }}</td><td>{{ ($p['caps']['localizacao_ilimitada'] ?? false) ? 'Ilimitadas¹' : (($p['caps']['localizacao_inclusas_dia'] ?? null) ? $p['caps']['localizacao_inclusas_dia'].'/dia' : ($p['caps']['localizacao_inclusas_mes'] ?? 0).'/mês') }}</td><td>{{ $p['caps']['credito_inclusas_mes'] ?? 0 }}</td><td>{{ \App\Support\Planos\MatrizPlanos::descontosInvestigacao($p['caps']) }}</td></tr>
+            <tr><td class="semi">{{ $p['nome'] }}</td><td class="port-money">{{ $reais($p['mensal']) }}</td><td>{{ ($p['caps']['localizacao_ilimitada'] ?? false) ? 'Ilimitadas¹' : (($p['caps']['localizacao_inclusas_dia'] ?? null) ? $p['caps']['localizacao_inclusas_dia'].'/dia' : ($p['caps']['localizacao_inclusas_mes'] ?? 0).'/mês') }}</td><td>{{ $p['caps']['credito_inclusas_mes'] ?? 0 }}</td><td>Até {{ \App\Support\Planos\MatrizPlanos::descontoAvulsa($p['caps']) ?? 0 }}%</td><td>{{ $p['caps']['desconto_relatorios_pct'] ?? 0 }}%</td></tr>
         @endforeach
     </tbody></table>
     <p class="port-note">¹ Uso justo de {{ collect($investigativos)->firstWhere('codigo', 'investigacao_ilimitado')['caps']['localizacao_teto_dia'] ?? '-' }} localizações por dia, compartilhadas pela conta; a janela renova à meia-noite de São Paulo.</p>
@@ -77,7 +77,7 @@
     <div class="port-box"><h3>Equipe e contratação anual</h3>
         @foreach($investigativos as $p)<p style="margin-bottom:5px;"><b>{{ $p['nome'] }}:</b> {{ $p['assentos'] }} {{ (string) $p['assentos'] === '1' ? 'usuário' : 'usuários' }}, {{ $reais($p['anual']) }} por ano.</p>@endforeach
     </div>
-    <p class="port-p">Os descontos respeitam os pisos de custo. As taxas de cartório seguem a tabela do plano. As consultas de crédito incluídas são uma cota de consultas; não representam saldo em reais.</p>
+    <p class="port-p">Descontos sobre consultas fora da cota, taxas de cartório na tela e relatórios, conforme os pisos de cada serviço. Emolumentos à parte.</p>
     <p class="port-note">Base do Gratuito: sem cota de consultas e sem saldo mensal incluído. A pesquisa e o uso dos dados devem respeitar a finalidade declarada.</p>
 
     <div class="port-page"></div>

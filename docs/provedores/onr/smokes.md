@@ -1724,3 +1724,9 @@ A conferência teve custo R$ 0 e não abriu novo pedido.
 ## 2026-12-16 — cota de localização da prévia avulsa
 
 Regressões de cobrança e estorno no app-test, com fila simulada e sem chamada à origem. Nenhum ato ou custo de ONR.
+
+## 2026-12-16 — taxas da tela nos planos Investigação
+
+Verificação local dos quatro atos em `PrecoOnr::condicao` e `PrecoOnr::paraPlano` para os três
+planos, com os pisos da API. Cobrança da prévia fora da localização conferida em lote de teste.
+Nenhuma chamada à origem ou custo de ONR.

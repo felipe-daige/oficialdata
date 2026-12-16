@@ -7,11 +7,12 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
-## Descontos nos planos de investigação — 16/12/2026
+## Crédito mensal e taxas de cartório nos planos de investigação — 16/12/2026
 
-- [x] Investigação 5, 15 e Ilimitado oferecem 30%, 50% e 70% nas consultas fora da cota, respeitando os pisos de custo e de fonte sensível. O cadastro Quod avulso no Ilimitado sai a R$ 1,00. Os relatórios e as taxas de cartório conservam 15%, 30% e 50%.
+- [x] Investigação 5, 15 e Ilimitado incluem 10, 30 e 60 consultas de crédito por mês, incluindo o cadastro Quod para buscar o endereço mais recente disponível.
+- [x] Os descontos de 30%, 50% e 70% valem para consultas fora da cota e para taxas de cartório na tela, respeitados os pisos. O cadastro Quod avulso no Ilimitado sai a R$ 1,00. Nos relatórios, valem 15%, 30% e 50%.
 
-Log 16/12/2026. Percentuais de consulta e relatório publicados nos cards e na proposta comercial. A grade e o contrato ficam na [cota diária](../../plataforma/camada-consultas/cota-diaria.md).
+Log 16/12/2026. Cotas de crédito e descontos da tela publicados na vitrine e na proposta comercial. A grade, as taxas por ato e o comando de pós-deploy ficam na [cota diária](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
 
 ## Pesquisa prévia na cota dos planos de investigação — 16/12/2026
 

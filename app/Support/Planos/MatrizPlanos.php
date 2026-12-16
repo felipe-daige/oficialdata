@@ -518,8 +518,8 @@ class MatrizPlanos
      */
     public static function descontosInvestigacao(array $caps): string
     {
-        return (self::descontoAvulsa($caps) ?? 0).'% nas consultas fora da cota e '
-            .(int) ($caps['desconto_relatorios_pct'] ?? 0).'% nos relatórios';
+        return 'Até '.(self::descontoAvulsa($caps) ?? 0).'% em consultas fora da cota e taxas de cartório. '
+            .(int) ($caps['desconto_relatorios_pct'] ?? 0).'% em relatórios.';
     }
 
     public static function descontoAvulsa(array $caps): ?int

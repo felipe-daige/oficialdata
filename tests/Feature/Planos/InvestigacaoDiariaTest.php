@@ -14,7 +14,7 @@ use Database\Seeders\SubscriptionPlanSeeder;
  * Investigação na lógica diária (08/12/2026). Os dois planos de franquia mensal (50 e 100 por mês)
  * passam a 5 e 15 localizações POR DIA, que zeram à meia-noite de São Paulo; além do dia, o preço
  * da fonte com o desconto do plano, como antes no fim do mês. O Ilimitado já era diário (uso justo
- * de 50 por dia) e não muda. Crédito segue mensal (3/5/10): cada consulta de crédito custa de verdade.
+ * de 50 por dia) e não muda. Crédito segue mensal (10/30/60): cada consulta de crédito custa de verdade.
  */
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -73,12 +73,12 @@ test('a cota de localização é do dia de São Paulo: o de ontem não conta', f
         ->and($cota->usoJustoEsgotado($u))->toBeFalse();
 });
 
-test('o crédito segue mensal', function () {
-    $u = contaInvestigacaoDiaria('investigacao_100');
+test('o crédito segue mensal', function (string $codigo, int $limite) {
+    $u = contaInvestigacaoDiaria($codigo);
 
-    expect(app(FranquiaCota::class)->limite($u, EixoFranquia::CREDITO))->toBe(5)
+    expect(app(FranquiaCota::class)->limite($u, EixoFranquia::CREDITO))->toBe($limite)
         ->and(app(FranquiaCota::class)->janelaDiaria($u, EixoFranquia::CREDITO))->toBeFalse();
-});
+})->with([['investigacao_50', 10], ['investigacao_100', 30], ['investigacao_ilimitado', 60]]);
 
 test('o medidor mostra a localização do dia', function () {
     $u = contaInvestigacaoDiaria('investigacao_100');
@@ -103,22 +103,42 @@ test('o medidor mostra a localização do dia', function () {
         ->assertSee('localizações hoje', false);
 });
 
-test('card, home e proposta dizem por dia', function () {
+test('vitrine e proposta mostram localização diária e crédito mensal', function () {
     (new SubscriptionPlanSeeder)->run();
     $c = MatrizPlanos::colunas(SubscriptionPlan::allActive());
 
-    expect(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '5', 'por' => '/dia', 'rotulo' => 'localizações na cota', 'nota' => 'todo dia, e 3 consultas de crédito por mês. Na cota, pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => '5'])
+    expect(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '5', 'por' => '/dia', 'rotulo' => 'localizações na cota', 'nota' => 'todo dia, e 10 consultas de crédito por mês. Na cota, pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => '5'])
         ->and(MatrizPlanos::cotaCard($c['investigacao_100'])['numero'])->toBe('15');
 
     // A home "Investigação" (09/12/2026) mostra só a escada; os planos Investigação moram em /precos.
     $html = $this->get('/precos')->assertOk()->getContent();
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
-    $card = (new DOMXPath($dom))->query('//*[@data-plano-card="investigacao_50"]')->item(0);
+    $xpath = new DOMXPath($dom);
+    $card = $xpath->query('//*[@data-plano-card="investigacao_50"]')->item(0);
     expect($card)->not->toBeNull();
     $texto = preg_replace('/\s+/', ' ', $card->textContent);
     expect($texto)->toContain('Investigação 5')->toContain('5/dia', 'pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório')->not->toContain('/mês localizações');
 
-    $pdf = preg_replace('/\s+/', ' ', strip_tags(view('reports.proposta-comercial', app(\App\Services\Comercial\PropostaComercialPdf::class)->dados())->render()));
+    $proposta = view('reports.proposta-comercial', app(\App\Services\Comercial\PropostaComercialPdf::class)->dados())->render();
+    $pdf = preg_replace('/\s+/', ' ', strip_tags($proposta));
     expect($pdf)->toContain('5/dia', 'pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório')->not->toContain('localizações por mês');
+
+    $domProposta = new DOMDocument;
+    @$domProposta->loadHTML('<?xml encoding="UTF-8">'.$proposta);
+    $comparativo = new DOMXPath($domProposta);
+    $linhas = '//*[@id="investigacao-condicoes"]/following-sibling::table[1]/tbody/tr';
+    $coluna = fn (int $n) => array_map(
+        fn ($celula) => trim($celula->textContent),
+        iterator_to_array($comparativo->query($linhas.'/td['.$n.']')),
+    );
+    expect($coluna(4))->toBe(['10', '30', '60'])
+        ->and($coluna(5))->toBe(['Até 30%', 'Até 50%', 'Até 70%'])
+        ->and($coluna(6))->toBe(['15%', '30%', '50%']);
+
+    foreach (['investigacao_50' => 10, 'investigacao_100' => 30, 'investigacao_ilimitado' => 60] as $codigo => $credito) {
+        $card = $xpath->query('//*[@data-plano-card="'.$codigo.'"]')->item(0);
+        expect($card?->textContent)->toContain($credito.' consultas de crédito por mês')
+            ->and($pdf)->toContain($credito.' consultas de crédito incluídas por mês');
+    }
 });

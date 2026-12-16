@@ -90,7 +90,7 @@ it('cobra o preço avulso pela sexta localização sem reservar localização', 
     $lote = ConsultaLote::where('tab_id', 'previa-sp')->sole();
 
     expect([(float) $lote->creditos_cobrados, FranquiaConsumoRegistro::where('consulta_lote_id', $lote->id)->where('eixo', 'localizacao')->count()])
-        ->toBe([33.04, 0]);
+        ->toBe([28.55, 0]);
 });
 
 it('estorna o emolumento e a localização uma vez', function (bool $tardio) {
@@ -130,7 +130,7 @@ it('mantém visualização e inteiro teor fora do eixo e com o preço avulso inv
     $preco = app(CatalogoFontesAvulsas::class)->precoDe($fonte, $alvo, $user->id);
 
     expect([$situacao['eixo'], $preco])->toBe([null, $esperado]);
-})->with([['registradores_matricula', 75.90], ['registradores_certidao', 84.40]]);
+})->with([['registradores_matricula', 71.41], ['registradores_certidao', 78.41]]);
 
 it('preserva eixo e cobrança da prévia nos degraus da escada', function (string $plano, ?string $eixo, float $valor) {
     $user = contaPreviaLocalizacao($plano);

@@ -128,10 +128,10 @@ final class PrecoOnr
             }
         }
 
-        // Plano CONTRATADO (trial não barateia o cartório). Nos investigativos, a taxa tem desconto próprio.
+        // Plano CONTRATADO (trial não barateia o cartório). Nos investigativos, a taxa segue o desconto das consultas.
         $user = $userId > 0 ? User::find($userId) : null;
         $plano = $user === null ? null : app(EntitlementService::class)->planoContratado($user->accountOwner());
-        $desconto = (float) config('planos.investigativos.'.$plano?->codigo.'.desconto',
+        $desconto = (float) config('planos.investigativos.'.$plano?->codigo.'.desconto_consultas',
             self::descontoDe($plano?->capability('margem_avulsa')));
 
         return self::menorComFaixa(self::comDesconto($fonte, $desconto), $faixa, $piso, $explicacao);
@@ -344,7 +344,7 @@ final class PrecoOnr
         return $partes === [] ? (string) $fim : implode(', ', $partes).' e '.$fim;
     }
 
-    /** A taxa da tela para um plano do catálogo, pelo `desconto` do plano em `config/planos.php`. */
+    /** A taxa da tela para um plano do catálogo, pelo desconto aplicável ao cartório em cada família. */
     public static function paraPlano(string $fonte, string $codigo): array
     {
         // Integrador tem taxa escrita, não desconto sobre a tabela da tela.
@@ -353,7 +353,7 @@ final class PrecoOnr
             return ['taxa' => (float) $taxa, 'cobertura_pct' => 0.0, 'operacional' => 0.0];
         }
 
-        $desconto = config("planos.escada.{$codigo}.desconto") ?? config("planos.investigativos.{$codigo}.desconto") ?? 0;
+        $desconto = config("planos.escada.{$codigo}.desconto") ?? config("planos.investigativos.{$codigo}.desconto_consultas") ?? 0;
 
         return self::comDesconto($fonte, (float) $desconto);
     }
