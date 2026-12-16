@@ -8,7 +8,9 @@ use App\Models\User;
 use App\Services\Ficha\CompradorFicha;
 use App\Services\Ficha\GoogleFicha;
 use App\Services\Ficha\LoginFicha;
+use App\Services\Ficha\PedidoFichaService;
 use App\Support\Ficha\AreaFicha;
+use App\Support\Ficha\ConsultasDaPessoa;
 use App\Support\Ficha\FichaDaPessoa;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\OrigemFicha;
@@ -299,6 +301,28 @@ class AreaFichaController extends Controller
         $ficha = FichaDaPessoa::ficha($user, $pessoa) ?? abort(404);
 
         return $this->tela('ficha.area.pessoa', ['titulo' => $ficha['nome'].' | '.MarcaFicha::NOME, 'p' => $ficha]);
+    }
+
+    /**
+     * Quantas fontes já responderam em cada tema que está sendo consultado, para a página aberta da pessoa. `marca` muda
+     * quando chega resultado novo: aí a página busca o conteúdo de novo.
+     */
+    public function pessoaAndamento(int $pessoa, PedidoFichaService $pedidos): Response
+    {
+        $this->exigir();
+        $user = Auth::user();
+        abort_unless($this->login->podeEntrar($user), 404);
+        $p = FichaDaPessoa::daConta($user, $pessoa) ?? abort(404);
+        $agora = ConsultasDaPessoa::agora($p->aparicoes()->with('pedido')->latest('updated_at')->latest('id')->get(), $p, fn (FichaPedido $x) => $pedidos->andamento($x));
+
+        $resposta = response()->json([
+            'temas' => array_map(fn (array $t) => ['feitas' => $t['feitas'], 'total' => $t['total']], $agora),
+            // Lida de novo: perguntar o andamento pode ter acabado de trazer o resultado.
+            'marca' => FichaDaPessoa::marca($p->aparicoes()->with('pedido')->latest('updated_at')->latest('id')->get()),
+        ]);
+        $resposta->headers->set('Cache-Control', 'no-store, private');
+
+        return $resposta;
     }
 
     /** O cliente apaga a pessoa e o que foi guardado dela (dono e equipe); o pedido continua. */

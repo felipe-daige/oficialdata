@@ -194,7 +194,7 @@
         if (mesmoItem) (formulario ? fechar : novo.querySelector('[data-solicitar]'))?.focus({ preventScroll: true });
     }
 
-    for (const link of links) {
+    function ligar(link) {
         link.addEventListener('click', event => {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
@@ -203,6 +203,13 @@
             sincronizar();
         });
     }
+    links.forEach(ligar);
+    // Página que troca o conteúdo sozinha (js/ficha-pessoa.js) liga os botões novos por aqui.
+    window.FichaPainel = {
+        ligar(raiz) {
+            raiz.querySelectorAll('[data-relatorio]').forEach(link => { links.push(link); ligar(link); });
+        }
+    };
 
     // O X fecha tudo: do formulário aberto a partir do resumo, são dois passos atrás.
     const fecharTudo = () => history.go(history.state?.formulario && history.state?.resumo ? -2 : -1);
