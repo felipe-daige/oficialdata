@@ -824,3 +824,20 @@ indeterminado bloqueia o relogin. Cenários simulados, sem nova navegação na o
   do gov.br traz a linha "Serviço: e-Fisco - Sefaz PE" e o filtro só aceitava "e-Fisco - Sefaz PE".
   Nada emitido; o provider devolveu `fatal` sem cobrança. Filtro corrigido para aceitar o prefixo
   "Serviço:".
+- **cerca de 22h, BRT.** Duas tentativas pelo caminho completo na release `e7d8c8a8` (filtro do
+  consentimento corrigido), sem relogin e sem gasto. As duas terminaram em `FORMULARIO_PE_INDISPONIVEL`
+  depois dos 45 s de espera. Na hora a culpa foi posta na carga do servidor (load perto de 99); a
+  medição de 16/12 mostrou a causa real, abaixo.
+
+### 16/12/2026: volta em branco depois de Autorizar
+
+- **08h50 a 08h52, BRT.** Caminho completo no CNPJ da casa, release `e7d8c8a8`, carga normal. O PE
+  relogou no grupo `sefaz-pe`: 2 rodadas, R$ 0,04, "Login Único aceitou". Depois de 45 s sem chegar
+  ao formulário, o atendente devolveu `RELOGIN_PE_SEM_RETORNO_AO_FORMULARIO`; o provider respondeu
+  `fatal` sem cobrança. Total dos relogins de PE pelo caminho completo: R$ 0,08.
+- **08h55 a 08h57, BRT.** Leitura sem emissão, numa aba do Chrome do SP. "Login com gov.br" foi direto
+  ao consentimento, sem novo login. Depois do clique em Autorizar, o gov.br devolveu
+  `/portalsefaz/lowcode/form/frm_psfz_home/default`, que ficou em branco por 40 s, e `lerEntradaPe`
+  não reconhecia esse caminho. O endereço direto do formulário mostrou o botão Pesquisar com a sessão
+  ativa. Correção: esse retorno conta como `PORTAL_AUTENTICADO`, e o robô abre o formulário. Sem
+  Pesquisar, sem PDF, R$ 0.

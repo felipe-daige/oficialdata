@@ -134,6 +134,28 @@ test('a tela de consentimento exige a origem gov.br e o nome exato do aplicativo
   assert.equal(estado(portal, 'e-Fisco - Sefaz PE'), 'CONSENTIMENTO_DIVERGENTE');
 });
 
+test('a volta em branco do portal depois de Autorizar leva ao formulário', async () => {
+  const portal = 'https://atendimento.sefaz.pe.gov.br';
+  const ler = (origem, caminho, texto = '') => runInNewContext('(' + lerEntradaPe.toString() + ')(...'
+    + JSON.stringify([portal, 'https://sso.acesso.gov.br', '/form', 'button']) + ')', {
+    document: { body: { innerText: texto }, querySelectorAll: () => [], querySelector: () => null },
+    location: { origin: origem, pathname: caminho },
+  });
+  assert.equal(ler(portal, '/portalsefaz/lowcode/form/frm_psfz_home/default').estado, 'PORTAL_AUTENTICADO');
+  assert.equal(ler(portal, '/lowcode/public/form/frm_psfz_home/default'), null);
+  assert.equal(ler('https://outro.gov.br', '/portalsefaz/lowcode/form/frm_psfz_home/default'), null);
+
+  const destinos = [];
+  const page = { goto: async destino => { destinos.push(destino); } };
+  const estados = [{ estado: 'PORTAL_AUTENTICADO' }, { estado: 'PORTAL_AUTENTICADO' }, { estado: 'FORMULARIO' }];
+  const resultado = await abrirFormularioPe({
+    novaAba: async () => page, lerEstado: async () => estados.shift(),
+    estadoSp: () => assert.fail('Sem consulta à sessão SP'), relogar: () => assert.fail('Sem relogin'),
+  });
+  assert.equal(resultado, page);
+  assert.deepEqual(destinos, [portal + '/', portal + '/lowcode/form/frm_psfz_cert_regularidade_fiscal/default']);
+});
+
 test('captura apenas o XHR do alvo e impede um segundo envio na mesma aba', () => {
   const origem = 'https://atendimento.sefaz.pe.gov.br';
   const rota = '/lowcode/faas/run/IntegracaoSefazCertidao';
