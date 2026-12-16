@@ -47,6 +47,23 @@ class PainelBuscaNacional
         return ($lote->resultado_resumo['api_slug'] ?? null) === \App\Services\Api\EspecificacaoBuscaProcessualNacional::SLUG;
     }
 
+    /**
+     * Só as pesquisas, uma por tribunal e grau, sem o consolidado nem o alcance: o andamento da consulta avulsa na API.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function pesquisas(ConsultaLote $lote): array
+    {
+        $dados = ConsultaResultado::where('consulta_lote_id', $lote->id)->get(['id', 'resultado_dados'])
+            ->reduce(fn (array $d, $r) => $d + (array) $r->resultado_dados, []);
+        $terminal = $lote->isFinalizado() || $lote->isErro();
+        $semDesfecho = $terminal ? [] : $this->projecao->semDesfecho($lote, $dados);
+        $agora = $terminal ? null : (Cache::get("progresso:{$lote->user_id}:{$lote->tab_id}")['fonte_chave'] ?? null);
+
+        return array_values(array_map(fn (array $t) => $this->pesquisa($t, $semDesfecho, $agora),
+            array_filter($this->projecao->projetar($lote, $dados, null)['tribunais'] ?? [], fn (array $t) => $t['estado'] !== 'nao_executado')));
+    }
+
     /** @return array<string, mixed> */
     public function montar(ConsultaLote $lote): array
     {

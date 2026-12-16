@@ -65,6 +65,7 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::middleware('throttle:60,1,ficha-pedido')->where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
         Route::get('/pedidos/{token}', [CompraFichaController::class, 'pedido'])->name('pedido');
         Route::get('/pedidos/{token}/situacao', [CompraFichaController::class, 'situacao'])->name('pedido.situacao');
+        Route::get('/pedidos/{token}/andamento', [CompraFichaController::class, 'andamento'])->withoutMiddleware('throttle:60,1,ficha-pedido')->middleware('throttle:120,1,ficha-andamento')->name('pedido.andamento');
         Route::get('/pedidos/{token}/documento', [CompraFichaController::class, 'documento'])->name('pedido.documento');
         Route::post('/pedidos/{token}/feito', [CompraFichaController::class, 'feito'])->name('pedido.feito');
         // Cadeia dominial: o "sim" do cliente ao orçamento do cartório (gera o Pix, ou paga com crédito e saldo).
@@ -88,7 +89,6 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::post('/app/sair', [AreaFichaController::class, 'sair'])->name('sair');
     // O nome no menu segue a rota (Felipe, 13/12/2026): "Meus relatórios" em `/app/relatorios` e "Meus pedidos"
     // em `/app/pedidos` (era "Histórico de pedidos" em `/app/historico`, que agora redireciona).
-    Route::get('/app/relatorios', [AreaFichaController::class, 'relatorios'])->name('conta.relatorios');
     Route::get('/app/pedidos', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
     // Página Pessoas (15/12/2026): todo CPF/CNPJ que entrou num pedido da conta.
     Route::get('/app/pessoas', [AreaFichaController::class, 'pessoas'])->name('conta.pessoas');
@@ -138,16 +138,20 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/app/relatorios/{produto}/pedir', [CompraFichaController::class, 'formulario'])->where('produto', $vendaveis)->name('conta.pedir');
     Route::get('/app/certidoes/{documento}/pedir', [CompraFichaController::class, 'formularioDocumento'])->where('documento', $documentos)->name('conta.documento.pedir');
     Route::get('/app/planos', [PlanoFichaController::class, 'planos'])->name('conta.planos');
-    // O pedido aberto é desenhado dentro de Meus relatórios, então mora sob a rota dela (13/12/2026; era `/app/pedidos/{token}`).
+    // Cada pedido tem um endereço só, curto, do Pix ao resultado (16/12/2026). O código é o começo do token e só vale na conta.
+    Route::get('/app/pedido/{codigo}', [CompraFichaController::class, 'pedidoDaConta'])->where('codigo', '[A-Za-z0-9]{12}')->middleware('throttle:60,1,ficha-pedido')->name('conta.pedido.codigo');
+    // Endereços antigos do pedido, com o token inteiro: levam ao curto.
     Route::get('/app/relatorios/{token}', [CompraFichaController::class, 'pedido'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,ficha-pedido')->name('conta.pedido');
-    Route::get('/app/pedidos/{token}', fn (string $token) => redirect()->to(MarcaFicha::url('/app/relatorios/'.$token).(request()->getQueryString() !== null ? '?'.request()->getQueryString() : ''), 301))->where('token', '[A-Za-z0-9]{40}');
+    Route::get('/app/pedidos/{token}', [CompraFichaController::class, 'pedido'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,ficha-pedido');
     Route::get('/app/senha', [AreaFichaController::class, 'esqueci'])->name('conta.senha');
-    Route::get('/app', fn () => redirect()->route('ficha.conta.relatorios'))->name('app');
+    Route::get('/app', fn () => redirect()->route('ficha.conta.pedidos'))->name('app');
     Route::get('/conta/admin/pedidos', fn () => redirect()->route('ficha.admin.pedidos', request()->query(), 301));
     foreach ([
         '/app/historico' => 'pedidos',
-        '/conta' => 'relatorios',
-        '/conta/pedidos' => 'relatorios',
+        '/conta' => 'pedidos',
+        '/conta/pedidos' => 'pedidos',
+        // "Meus relatórios" e "Meus pedidos" mostravam a mesma lista: ficou uma (16/12/2026).
+        '/app/relatorios' => 'pedidos',
         '/conta/documentos' => 'documentos',
         '/conta/perfil' => 'perfil',
         '/conta/plano' => 'plano',

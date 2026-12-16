@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Área logada da Ficha: entrar com e-mail e senha, criar conta, criar a senha, sair, "Meus relatórios" e "Meus pedidos". Liga com a venda. */
+/** Área logada da Ficha: entrar com e-mail e senha, criar conta, criar a senha, sair e "Pedidos". Liga com a venda. */
 class AreaFichaController extends Controller
 {
     private const RESPOSTA_SENHA = 'Se este e-mail tiver conta na Ficha do Imóvel, enviamos um link para criar a senha. Confira a caixa de entrada e o spam.';
@@ -40,7 +40,7 @@ class AreaFichaController extends Controller
     {
         $this->exigir();
         if ($this->login->podeEntrar(Auth::user())) {
-            return redirect()->to(MarcaFicha::url('/app/relatorios'));
+            return redirect()->to(MarcaFicha::url('/app/pedidos'));
         }
 
         return $this->telaComGoogle('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME]);
@@ -57,7 +57,7 @@ class AreaFichaController extends Controller
             Auth::login($resultado);
             $request->session()->regenerate();
 
-            return redirect()->to(MarcaFicha::url('/app/relatorios'));
+            return redirect()->to(MarcaFicha::url('/app/pedidos'));
         }
         if ($resultado === 'confirmar') {
             return $voltar->with('status', 'Confirme o seu e-mail para entrar. Enviamos um link para '.mb_strtolower(trim($dados['email'])).'.');
@@ -99,14 +99,14 @@ class AreaFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app/relatorios'));
+        return redirect()->to(MarcaFicha::url('/app/pedidos'));
     }
 
     public function criarConta(): Response
     {
         $this->exigir();
         if ($this->login->podeEntrar(Auth::user())) {
-            return redirect()->to(MarcaFicha::url('/app/relatorios'));
+            return redirect()->to(MarcaFicha::url('/app/pedidos'));
         }
 
         return $this->telaComGoogle('ficha.criar-conta', ['titulo' => 'Criar conta | '.MarcaFicha::NOME]);
@@ -181,7 +181,7 @@ class AreaFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app/relatorios'))->with('status', 'Senha salva. Da próxima vez, entre com o seu e-mail e esta senha.');
+        return redirect()->to(MarcaFicha::url('/app/pedidos'))->with('status', 'Senha salva. Da próxima vez, entre com o seu e-mail e esta senha.');
     }
 
     /** Link de confirmação do e-mail: abrir só mostra o botão. */
@@ -189,7 +189,7 @@ class AreaFichaController extends Controller
     {
         $this->exigir();
         if ($this->login->podeEntrar(Auth::user())) {
-            return redirect()->to(MarcaFicha::url('/app/relatorios'));
+            return redirect()->to(MarcaFicha::url('/app/pedidos'));
         }
         $user = $request->hasValidSignature() ? $this->login->quem($nonce, LoginFicha::CONFIRMAR) : null;
         if ($user === null) {
@@ -212,7 +212,7 @@ class AreaFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app/relatorios'));
+        return redirect()->to(MarcaFicha::url('/app/pedidos'));
     }
 
     private function linkInvalido(): Response
@@ -238,19 +238,10 @@ class AreaFichaController extends Controller
     }
 
     /** Meus relatórios (`/app/relatorios`): acompanhar cada pedido e ler o resultado ao lado. */
-    public function relatorios(): Response
-    {
-        $this->exigir();
-        $user = Auth::user();
-        if (! $this->login->podeEntrar($user)) {
-            return redirect()->to(MarcaFicha::url('/entrar'));
-        }
-
-        // Os pedidos da conta: com equipe, o dono e os colegas veem todos, com quem pediu.
-        return $this->tela('ficha.area.relatorios', ['titulo' => 'Meus relatórios | '.MarcaFicha::NOME] + app(AreaFicha::class)->telaPedidos($user));
-    }
-
-    /** Meus pedidos (`/app/pedidos`; era o "Histórico de pedidos" em `/app/historico` até 13/12/2026): por mês, com o valor. */
+    /**
+     * Pedidos (`/app/pedidos`): o que dá para pedir, o que espera o cliente e o histórico da conta. Com equipe, todos veem
+     * todos, com quem pediu. Até 16/12/2026 havia duas listas iguais, "Meus relatórios" e "Meus pedidos".
+     */
     public function pedidos(AreaFicha $area): Response
     {
         $this->exigir();
@@ -259,13 +250,13 @@ class AreaFichaController extends Controller
             return redirect()->to(MarcaFicha::url('/entrar'));
         }
 
-        $pedidos = FichaPedido::with(['autor', 'relatorio', 'pagamento'])
-            ->where('user_id', $user->accountOwner()->id)
-            ->latest('id')
-            ->simplePaginate(20)
-            ->through(fn (FichaPedido $pedido) => $area->cartao($pedido, $user));
+        $daConta = fn () => FichaPedido::with(['autor', 'relatorio', 'pagamento'])->where('user_id', $user->accountOwner()->id)->latest('id');
+        $pedidos = $daConta()->simplePaginate(20)->through(fn (FichaPedido $pedido) => $area->cartao($pedido, $user));
 
-        return $this->tela('ficha.area.pedidos', ['titulo' => 'Meus pedidos | '.MarcaFicha::NOME, 'pedidos' => $pedidos]);
+        return $this->tela('ficha.area.pedidos', ['titulo' => 'Pedidos | '.MarcaFicha::NOME, 'pedidos' => $pedidos,
+            // O que espera o Pix ou a aprovação aparece em toda página do histórico.
+            'esperando' => $daConta()->whereIn('status', [FichaPedido::AGUARDANDO_PAGAMENTO, FichaPedido::ORCADO])->limit(5)->get()
+                ->map(fn (FichaPedido $pedido) => $area->cartao($pedido, $user))->all()]);
     }
 
     /** Certidões avulsas: os documentos à venda, cada um levando ao pedido que já conhece a conta. */

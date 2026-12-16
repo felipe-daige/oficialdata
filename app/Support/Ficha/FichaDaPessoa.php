@@ -310,7 +310,7 @@ final class FichaDaPessoa
             'produto' => $pedido !== null ? ProdutosFicha::nomeDe($pedido->produto) : null,
             'imovel' => filled($imovel['matricula'] ?? null) ? 'Matrícula '.$imovel['matricula'].($lugar !== '' ? ', '.$lugar : '') : null,
             'data' => $pedido?->created_at?->timezone(AreaFicha::FUSO)->format('d/m/Y'),
-            'link' => $pedido !== null ? MarcaFicha::url('/app/relatorios/'.$pedido->token) : null,
+            'link' => $pedido?->naArea(),
         ];
     }
 

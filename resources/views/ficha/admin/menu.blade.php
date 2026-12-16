@@ -23,7 +23,7 @@
         @endforeach
     </nav>
     <div class="a-rail__pe">
-        <a class="a-admin-voltar" href="{{ route('ficha.conta.relatorios') }}">
+        <a class="a-admin-voltar" href="{{ route('ficha.conta.pedidos') }}">
             @include('ficha.partials.icone', ['nome' => 'voltar']) Voltar à minha área
         </a>
     </div>
@@ -45,7 +45,7 @@
             @foreach (array_slice($itensAdmin, 3) as [$chave, $nome, $icone])
                 @include('ficha.admin.menu-link')
             @endforeach
-            <a href="{{ route('ficha.conta.relatorios') }}">Voltar à minha área</a>
+            <a href="{{ route('ficha.conta.pedidos') }}">Voltar à minha área</a>
         </div>
     </details>
 </nav>

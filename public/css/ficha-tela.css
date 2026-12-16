@@ -1,0 +1,70 @@
+/* Ficha do Imóvel: a página do pedido (processando e resultado).
+ *
+ * Processando é sempre escuro. No resultado, a abertura é escura nos dois temas e o corpo segue o tema: os moldes usam as
+ * variáveis --t-*, definidas aqui para o claro e o escuro. */
+/* .t-claro: o papel do cartório, que é claro nos dois temas. */
+.t-pagina,.t-claro{
+  --t-tinta:#1C2A22;--t-texto:#3C4A42;--t-suave:#56625B;--t-titulo:#10422E;--t-papel:#F5F9F6;--t-folha:#FFFFFF;--t-cinza:#EEF2EF;--t-faixa:#EAF3EC;--t-pauta:#DADFDB;--t-pauta-f:#C9D3CC;
+  --t-verde:#14532D;--t-verde-f:#E7F6EC;--t-verde-b:#B7E2C4;--t-verde-p:#16A34A;
+  --t-amarelo:#78350F;--t-amarelo-f:#FEF3C7;--t-amarelo-b:#F3D489;--t-amarelo-p:#D97706;
+  --t-vermelho:#7F1D1D;--t-vermelho-f:#FDE8E8;--t-vermelho-b:#F4B4B4;--t-vermelho-p:#DC2626;
+  --t-info:#1E3A8A;--t-info-f:#EAF1FE;--t-info-b:#C5D8FB;--t-info-p:#2563EB;
+  --t-acao:#10422E;--t-acao-t:#FFFFFF;
+}
+.t-pagina{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;background:var(--t-papel)}
+[data-theme="dark"] .t-pagina{
+  --t-tinta:#E6EFE9;--t-texto:#C9D8CF;--t-suave:#A7B7AD;--t-titulo:#D3E9DB;--t-papel:#0B1712;--t-folha:#12211A;--t-cinza:#1A2C23;--t-faixa:#162B20;--t-pauta:#294034;--t-pauta-f:#3A5547;
+  --t-verde:#A7E3BF;--t-verde-f:#17372A;--t-verde-b:#2C5F45;--t-verde-p:#34C46E;
+  --t-amarelo:#F5CF8A;--t-amarelo-f:#3A2C14;--t-amarelo-b:#6A5223;--t-amarelo-p:#F0A53A;
+  --t-vermelho:#F7B4AD;--t-vermelho-f:#42211F;--t-vermelho-b:#74403C;--t-vermelho-p:#F0736A;
+  --t-info:#B4CDF8;--t-info-f:#1C2E4A;--t-info-b:#35507C;--t-info-p:#6C9DF2;
+  --t-acao:#E2EC6E;--t-acao-t:#10291D;
+}
+.t-pagina--escura,[data-theme="dark"] .t-pagina--escura{background:#092518;color:#FAFDFA}
+
+.t-claro{color:#1C2A22}
+
+/* Topo */
+.t-topo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px clamp(16px,3vw,40px);background:#071D13;color:#FAFDFA;border-bottom:1px solid #1E4433}
+.t-topo .a-marca{padding:0}.t-topo .fi-logo{height:28px}
+.t-trilha{display:flex;flex-wrap:wrap;gap:6px;min-width:0;font-size:15px;color:#B8C9BD}
+.a .t-trilha a{color:#E2EC6E;font-weight:700;text-decoration:none}.a .t-trilha a:hover{text-decoration:underline}
+.t-codigo{font-family:'Courier Prime','Courier New',monospace;font-size:14px;color:#B8C9BD}
+.t-topo .t-ver{margin-left:auto}.t-topo:not(:has(.t-ver)) .t-codigo{margin-left:auto}
+.t-ver{display:flex;gap:4px;padding:4px;border-radius:12px;background:#0F3324}
+.t-ver button{min-height:40px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:#D6E2DA;font-size:15px;font-weight:700}
+.t-ver button[aria-pressed="true"]{background:#E2EC6E;color:#092518}
+.a .t-baixar{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid #3B6B53;border-radius:10px;color:#FAFDFA;font-size:15px;font-weight:700;text-decoration:none}.t-baixar:hover{background:#0F3324}
+.t-topo .fi-tema{width:44px;height:44px;border:0;border-radius:10px;background:none;color:inherit}.t-topo .fi-tema:hover{background:#0F3324}
+.t-topo .a-topo-av__entrar{padding:12px 4px;color:#E2EC6E;font-weight:700;text-decoration:none}
+
+/* A tela viva e a ficha simples: uma ou outra. "abrindo" guarda o lugar por um instante; se o script não vier, a simples entra. */
+.t-tela{flex:1;display:flex;flex-direction:column;overflow-x:clip}.t-tela[hidden]{display:none}
+.t-palco{flex:1;display:flex;flex-direction:column}.t-palco>*{flex:1 0 auto}
+.t-tela[data-tela="viva"] .t-simples,.t-tela[data-tela="simples"] .t-palco{display:none}
+.t-tela[data-tela="abrindo"] .t-simples{animation:t-volta 0s 4s both}
+@keyframes t-volta{from{visibility:hidden}to{visibility:visible}}
+.t-simples{width:100%}
+.t-pagina--escura .t-simples{padding-top:32px}
+.t-tela :is(a,button,input,summary,label):focus-visible{outline:3px solid #7FA8F0;outline-offset:2px;border-radius:8px}
+.t-tela a.t-acao:hover{filter:brightness(1.06)}
+/* As cores dos títulos vêm de cada bloco (a abertura é escura nos dois temas), não da área. */
+.t-palco :is(h1,h2,h3){color:inherit}.t-palco button{font-family:inherit}.t-palco a:not([style*="color"]){color:var(--t-titulo)}
+
+/* PDF na página e o rodapé do resultado */
+.t-pdf{flex:1;display:flex;flex-direction:column;gap:12px;padding:18px clamp(12px,3vw,40px) 28px}.t-pdf[hidden]{display:none}
+.t-pdf__apoio{font-size:15px;color:var(--t-suave)}.a .t-pdf__apoio a{color:var(--t-titulo);font-weight:700}
+.t-pdf iframe{flex:1;width:100%;min-height:min(1100px,86vh);border:1px solid var(--t-pauta);border-radius:12px;background:var(--t-folha)}
+.t-pe{width:100%;max-width:1240px;margin:0 auto;padding:8px clamp(16px,3vw,40px) 40px;display:grid;gap:12px}
+.t-pe__acoes{display:flex;flex-wrap:wrap;gap:4px 24px}
+.t-convite{width:min(1120px,calc(100% - 32px));margin:0 auto 40px}
+@media (max-width:640px){
+  .t-topo{padding:10px 14px;gap:8px 12px}.t-trilha{order:5;flex-basis:100%}
+  .t-topo .t-codigo{display:none}.t-topo .fi-tema{margin-left:auto}
+  /* Com o botão do PDF, o tema desce para a linha da trilha. */
+  .t-topo:has(.t-ver) .t-trilha{flex:1 1 calc(100% - 60px)}.t-topo:has(.t-ver) .fi-tema{order:6}
+  .t-ver button{padding:0 12px}.t-baixar span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .a .t-baixar{padding:0 12px}.t-pdf iframe{min-height:72vh}
+}
+@media (prefers-reduced-motion:reduce){.t-tela *{animation:none!important;transition:none!important}}
+@media print{.t-topo,.t-pe,.t-convite,.t-ver{display:none!important}}

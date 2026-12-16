@@ -389,8 +389,10 @@ pedida no primeiro `GET` depois disso, uma vez só. `leitura` no `GET /v1/docume
 - `null`: não foi pedida (ou o documento ainda não saiu);
 - `{estado: lendo}`: em andamento, costuma levar de 15 a 75 s;
 - `{estado: indisponivel}`: documento ilegível, longo demais ou falha nossa. O PDF vale; não se pede de novo;
-- `{estado: concluida, imovel, donos[], onus_vigentes[], onus_cancelados[], transmissoes, donos_anteriores[], alertas[], ressalva}`.
-  Sem o trecho copiado do documento. `donos[]` traz `conjuge{nome,documento}` quando a matrícula mostra.
+- `{estado: concluida, imovel, donos[], onus_vigentes[], onus_cancelados[], transmissoes, donos_anteriores[], atos[], alertas[], ressalva}`.
+  `atos[]` (16/12/2026): a história na ordem do cartório, cada um com `ato`, `data`, `tipo` (`transmissao`, `onus` ou `baixa`), `titulo`,
+  `valor`, `de[]` e `para[]` (nomes), `credor`, `vigente`, `baixa_ato`, `baixa_em` e `trecho`, o texto copiado do documento, com CPF e CNPJ
+  trocados por "(CPF)" e "(CNPJ)" e no máximo 420 caracteres. `imovel` traz também `cartorio`, `descricao` e `area`. `donos[]` traz `conjuge{nome,documento}` quando a matrícula mostra.
   `donos_anteriores[]` (15/12/2026) traz `{nome, documento, ate, ato}`, uma vez por pessoa, com a última saída.
 
 A Ficha pede sempre (`MotorApi::corpo`) e acompanha o pedido pronto por até 30 minutos (`MINUTOS_LEITURA`).
@@ -434,7 +436,25 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
   tribunal não informa), `valor`, `partes[]`, `ultima_movimentacao{data,texto}`, `ato`, `tipo_onus`,
   `credor`. Até 5 por pedido.
 
+### Andamento e campos do resultado (16/12/2026)
+
+Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório montado antes desta data não traz as chaves novas.
+
+- `andamento` no `GET` de relatório e de documento, só enquanto está aberto (`AndamentoApi`). Relatório: `totais`, `etapas[]`, `ufs` e
+  `consultas[]{nome,sigla,uf,etapa,grupo,tema,estado,achou,em,pessoa,papel}`, com `estado` em `fila`, `agora`, `feita` ou `falhou`. Consulta de
+  pessoa: `tribunais[]{sigla,grau,esfera,ufs,estado,n}`, com `estado` em `fila`, `agora`, `nada`, `achou`, `conferir` ou `falhou`. Pesquisa no Brasil
+  inteiro: `ufs`. Documento do cartório: `cartorio{pedido_em,aceito_em,numero}`. Sem número de lote nem dado da origem.
+- `resultado.laudo` (imóvel, `compra` e `anunciar`): a primeira página do PDF em campos: `sinal`, `perguntas[]`, `pontos[]`, `lista[]`, `imovel`
+  (`LaudoImovel::tela`, os mesmos textos e cores).
+- `resultado.conta` (inquilino): `aluguel`, e de cada pessoa `renda`, `renda_texto`, `cobre` (vezes o aluguel), `score`, `score_faixa`, `despejos`; do fiador
+  também `outorga`, `conjuge_nome` e `outros_donos[]`.
+- `resultado.bens[]` e `resultado.fontes[]` (bens), `resultado.bens[]` e `resultado.ufs` (pesquisa prévia, um estado ou o Brasil), `resultado.tribunais[]`
+  (consulta de pessoa) e `resultado.situacao` (certidão de IPTU). `vinculo` vem nulo quando a fonte não disse.
+- `pessoas[].processos[]` ganhou `valor` e `uf`.
+
 ## Log
+
+- 2026-12-16: `andamento` no GET aberto e os campos das telas de resultado (`laudo`, `conta`, `bens`, `fontes`, `tribunais`, `atos[]` com trecho sem documento).
 
 - 2026-12-15: com `marca: ficha`, as seis consultas de pessoa saem em **laudo** (`LaudoPessoaPdf`, textos em `LaudoPessoa`, view
   `reports.relatorio.pessoa`) com o original do órgão atrás, inteiro e sem marca, num PDF só. Sem a marca nada muda (a
