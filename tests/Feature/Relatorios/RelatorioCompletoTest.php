@@ -77,7 +77,7 @@ it('cobra R$ 69 com uma UF e R$ 9,90 por extra, desconta com piso no custo', fun
     expect($p['bruto'])->toBe(69.0)->and($p['custo_estimado'])->toBe(round(1.8 + (float) \App\Support\Consultas\CustoFonte::de('cadastro_pf'), 2))
         ->and($s->precificar($u, 'PJ', ['SP', 'RJ'], 'SP', 'completo')['total'])->toBe(78.9);
     $ent = Mockery::mock(EntitlementService::class)->makePartial();
-    $ent->shouldReceive('margemAvulsa')->andReturn(['tipo' => 'desconto', 'valor' => 99]);
+    $ent->shouldReceive('margemRelatorios')->andReturn(['tipo' => 'desconto', 'valor' => 99]);
     app()->instance(EntitlementService::class, $ent);
     $p = app(RelatorioPedidoService::class)->precificar($u, 'PJ', ['SP'], 'SP', 'completo');
     expect($p['total'])->toBe($p['custo_estimado'])->and($p['custo_estimado'])->toBe(2.08);

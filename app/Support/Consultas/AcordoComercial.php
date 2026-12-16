@@ -334,10 +334,9 @@ final class AcordoComercial
      * ⚠️ `$userId` nulo mantém o piso: vitrine deslogada, estimativa administrativa e todo caminho
      * sem comprador conhecido seguem no valor conservador. Ausência de contexto nunca vira desconto.
      *
-     * ⚠️ Fonte SENSÍVEL mantém o piso em qualquer plano que não pague ao custo — ver
-     * {@see pisoSeAplica()}.
+     * ⚠️ O piso de fonte sensível segue a regra do plano em `pisoSensivelNoPlano()`.
      */
-    public static function piso(string $chave, float $valor, ?int $userId = null): float
+    public static function piso(string $chave, float $valor, ?int $userId = null, ?string $planoDescontoTela = null): float
     {
         if ($chave === CndEstadualAdministrativa::CHAVE) {
             return self::piso('cnd_estadual', $valor, $userId);
@@ -349,7 +348,9 @@ final class AcordoComercial
         // Tribunal da busca processual de preço único (10/11/2026): o R$ 1,00 é por BUSCA, aplicado
         // em `CatalogoFontesAvulsas::precificar()`. Por tribunal, 39 tribunais dariam R$ 39.
         $porBusca = BuscaProcessual::abrange($chave);
-        $valor = ! $porBusca && self::pisoSeAplica($userId, $chave) ? max(1.0, $valor) : $valor;
+        $valor = ! $porBusca && (self::pisoSensivelNoPlano($chave, $planoDescontoTela) || ! self::temAssinaturaPaga($userId))
+            ? max(1.0, $valor)
+            : $valor;
 
         // 🔴 Piso no CUSTO, para qualquer fonte e qualquer plano (D20, 2026-09-14). Vender abaixo
         // do que a fonte nos custa é prejuízo por chamada, e o catálogo tem caso vivo: medido em
@@ -365,27 +366,17 @@ final class AcordoComercial
         return round(max($valor, CustoFonte::de($chave) ?? 0.0), 2);
     }
 
-    /** Dado pessoal de terceiro: piso próprio, por decisão de 2026-09-10 — ver {@see pisoSeAplica()}. */
+    /** Dado pessoal de terceiro: piso próprio, por decisão de 2026-09-10 — ver {@see pisoSensivelNoPlano()}. */
     public static function ehSensivel(string $chave): bool
     {
         return array_key_exists($chave, (array) config('advocacia.fontes_sensiveis', []));
     }
 
-    /**
-     * O piso de R$ 1,00 se aplica a este comprador?
-     *
-     * Só para quem não tem assinatura ATIVA — Gratuito e trial. O trial resolve `enterprise` como
-     * benefício mas não cria assinatura, e essa distinção é a mesma que
-     * {@see corporativoAssinado()} já faz: quem não assina não recebe o que a assinatura paga.
-     */
-    private static function pisoSeAplica(?int $userId, string $chave): bool
+    /** Quod avulso no Investigação Ilimitado usa o piso de custo com margem (16/12/2026). */
+    public static function pisoSensivelNoPlano(string $chave, ?string $planoDescontoTela = null): bool
     {
-        // 🔴 Fonte SENSÍVEL guarda o piso em todo plano: é decisão de 2026-09-10, anterior e
-        // independente da escada de preço por fonte (D21, 2026-09-14). O piso ali não protege
-        // margem — existe porque dado pessoal de terceiro (antecedentes, mandado de prisão,
-        // investigação de CPF) não é isca de tabela. A escada nova baixou o preço das fontes
-        // COMUNS; ninguém pediu para baixar o dessas.
-        return self::ehSensivel($chave) || ! self::temAssinaturaPaga($userId);
+        return self::ehSensivel($chave)
+            && ! ($chave === 'cadastro_quod' && $planoDescontoTela === 'investigacao_ilimitado');
     }
 
     /** O piso de R$ 1,00 de quem não assina vale para este comprador? (por busca, na processual) */

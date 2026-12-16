@@ -77,14 +77,14 @@ it('R4 aplica o desconto do plano sem descer do custo', function () {
     relInqCatalogo();
     $user = User::factory()->create();
     $ent = Mockery::mock(App\Services\Entitlements\EntitlementService::class)->makePartial();
-    $ent->shouldReceive('margemAvulsa')->andReturn(['tipo' => 'desconto', 'valor' => 20]);
+    $ent->shouldReceive('margemRelatorios')->andReturn(['tipo' => 'desconto', 'valor' => 20]);
     app()->instance(App\Services\Entitlements\EntitlementService::class, $ent);
 
     $p = app(PrecoRelatorioInquilino::class)->precificar($user, 'PF', ['MS']);
     expect($p['total'])->toBe(23.2)->and($p['desconto_pct'])->toBe(20.0);
 
     $ent2 = Mockery::mock(App\Services\Entitlements\EntitlementService::class)->makePartial();
-    $ent2->shouldReceive('margemAvulsa')->andReturn(['tipo' => 'desconto', 'valor' => 100]);
+    $ent2->shouldReceive('margemRelatorios')->andReturn(['tipo' => 'desconto', 'valor' => 100]);
     app()->instance(App\Services\Entitlements\EntitlementService::class, $ent2);
     $piso = app(PrecoRelatorioInquilino::class)->precificar($user, 'PF', ['MS']);
     expect($piso['total'])->toBe($piso['custo_estimado']);
@@ -433,7 +433,7 @@ it('R4 usa desconto da escada com piso de custo e impostos', function () {
     $ent->shouldReceive('planoContratado')->andReturn(new App\Models\SubscriptionPlan([
         'codigo' => 'corporativo', 'capabilities' => ['escada_ordinarias' => true, 'desconto_relatorios_pct' => 80],
     ]));
-    $ent->shouldReceive('margemAvulsa')->andReturnNull();
+    $ent->shouldReceive('margemRelatorios')->andReturnNull();
     app()->instance(App\Services\Entitlements\EntitlementService::class, $ent);
     config(['advocacia.custo_impostos_taxas_pct' => 15, 'advocacia.custo_proprio.cnd_federal' => 10]);
     $orcamento = app(App\Services\Relatorios\PrecoRelatorioInquilino::class)->precificar($user, 'PF', ['MS']);

@@ -436,7 +436,7 @@ it('R2 usa desconto da escada com piso tributado só no serviço e preserva emol
     $ent->shouldReceive('planoContratado')->andReturn(new App\Models\SubscriptionPlan([
         'codigo' => 'corporativo', 'capabilities' => ['escada_ordinarias' => true, 'desconto_relatorios_pct' => 80],
     ]));
-    $ent->shouldReceive('margemAvulsa')->andReturnNull();
+    $ent->shouldReceive('margemRelatorios')->andReturnNull();
     app()->instance(App\Services\Entitlements\EntitlementService::class, $ent);
     config(['advocacia.custo_impostos_taxas_pct' => 15, 'advocacia.custo_proprio.cnd_federal' => 30]);
     $orcamento = app(App\Services\Relatorios\PrecoRelatorioImovel::class)->precificar($user, [['tipo_pessoa' => 'PF']], 'MS', false, 44.10);
@@ -548,7 +548,7 @@ it('reserva operacional entra no piso da escada sem dar desconto ao emolumento',
     $ent->shouldReceive('planoContratado')->andReturn(new App\Models\SubscriptionPlan([
         'codigo' => 'corporativo', 'capabilities' => ['escada_ordinarias' => true, 'desconto_relatorios_pct' => 80],
     ]));
-    $ent->shouldReceive('margemAvulsa')->andReturnNull();
+    $ent->shouldReceive('margemRelatorios')->andReturnNull();
     app()->instance(App\Services\Entitlements\EntitlementService::class, $ent);
     $precos = app(App\Services\Relatorios\PrecoRelatorioImovel::class);
     $antes = $precos->precificar($user, [['tipo_pessoa' => 'PF']], 'MS', false, 44.1);

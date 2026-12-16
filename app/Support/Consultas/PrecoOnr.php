@@ -128,11 +128,13 @@ final class PrecoOnr
             }
         }
 
-        // Plano CONTRATADO (trial não barateia o cartório): o mesmo desconto das consultas extras.
+        // Plano CONTRATADO (trial não barateia o cartório). Nos investigativos, a taxa tem desconto próprio.
         $user = $userId > 0 ? User::find($userId) : null;
-        $margem = $user === null ? null : app(EntitlementService::class)->planoContratado($user->accountOwner())->capability('margem_avulsa');
+        $plano = $user === null ? null : app(EntitlementService::class)->planoContratado($user->accountOwner());
+        $desconto = (float) config('planos.investigativos.'.$plano?->codigo.'.desconto',
+            self::descontoDe($plano?->capability('margem_avulsa')));
 
-        return self::menorComFaixa(self::comDesconto($fonte, self::descontoDe($margem)), $faixa, $piso, $explicacao);
+        return self::menorComFaixa(self::comDesconto($fonte, $desconto), $faixa, $piso, $explicacao);
     }
 
     /**

@@ -159,7 +159,7 @@ class ComparativoEconomia
         if ($custoPiso > 0.0) {
             $valor = max($valor, round($custoPiso * (1 + (float) config('advocacia.margem_minima_pct', 20) / 100), 2));
         }
-        if (array_key_exists($chave, (array) config('advocacia.fontes_sensiveis', []))) {
+        if (\App\Support\Consultas\AcordoComercial::pisoSensivelNoPlano($chave, $plano->codigo)) {
             $valor = max(1.0, $valor);
         }
 

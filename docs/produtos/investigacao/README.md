@@ -7,6 +7,12 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
+## Descontos nos planos de investigação — 16/12/2026
+
+- [x] Investigação 5, 15 e Ilimitado oferecem 30%, 50% e 70% nas consultas fora da cota, respeitando o piso de custo. Os relatórios e as taxas de cartório conservam 15%, 30% e 50%.
+
+Log 16/12/2026. Percentuais de consulta e relatório publicados nos cards e na proposta comercial. A grade e o contrato ficam na [cota diária](../../plataforma/camada-consultas/cota-diaria.md).
+
 ## Pesquisa prévia na cota dos planos de investigação — 16/12/2026
 
 - [x] No Investigação 5, 15 e Ilimitado, a pesquisa prévia de bens avulsa na tela usa uma localização e cobra só o emolumento do cartório. Após 5 ou 15 no dia, vale o preço avulso do plano. O Ilimitado recusa após 50 localizações no dia, incluindo as prévias.

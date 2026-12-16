@@ -357,9 +357,9 @@ return [
     // diário (uso justo `teto_dia`) e não muda. Crédito segue mensal: cada consulta tem custo de
     // provedor, a localização não (mensalidade fixa da ponte). Os códigos ficam; só o nome mudou.
     'investigativos' => [
-        'investigacao_50' => ['nome' => 'Investigação 5', 'mensal' => 4900, 'localizacao' => null, 'localizacao_dia' => 5, 'teto_dia' => null, 'credito' => 3, 'assentos' => 1, 'desconto' => 15, 'ordem' => 10],
-        'investigacao_100' => ['nome' => 'Investigação 15', 'mensal' => 9900, 'localizacao' => null, 'localizacao_dia' => 15, 'teto_dia' => null, 'credito' => 5, 'assentos' => 2, 'desconto' => 30, 'ordem' => 11],
-        'investigacao_ilimitado' => ['nome' => 'Investigação Ilimitado', 'mensal' => 19900, 'localizacao' => null, 'localizacao_dia' => null, 'teto_dia' => 50, 'credito' => 10, 'assentos' => 3, 'desconto' => 50, 'ordem' => 12],
+        'investigacao_50' => ['nome' => 'Investigação 5', 'mensal' => 4900, 'localizacao' => null, 'localizacao_dia' => 5, 'teto_dia' => null, 'credito' => 3, 'assentos' => 1, 'desconto' => 15, 'desconto_consultas' => 30, 'ordem' => 10],
+        'investigacao_100' => ['nome' => 'Investigação 15', 'mensal' => 9900, 'localizacao' => null, 'localizacao_dia' => 15, 'teto_dia' => null, 'credito' => 5, 'assentos' => 2, 'desconto' => 30, 'desconto_consultas' => 50, 'ordem' => 11],
+        'investigacao_ilimitado' => ['nome' => 'Investigação Ilimitado', 'mensal' => 19900, 'localizacao' => null, 'localizacao_dia' => null, 'teto_dia' => 50, 'credito' => 10, 'assentos' => 3, 'desconto' => 50, 'desconto_consultas' => 70, 'ordem' => 12],
     ],
     // As 5 fontes da ponte Skynet. Atos com emolumento usam a lista separada abaixo.
     'fontes_localizacao' => ['investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular'],

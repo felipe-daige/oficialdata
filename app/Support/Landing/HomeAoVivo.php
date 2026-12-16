@@ -41,7 +41,7 @@ final class HomeAoVivo
     {
         $rotulos = match (true) {
             (bool) $coluna['is_free'] => ['Alertas por OAB'],
-            ($coluna['categoria'] ?? 'juridico') === 'investigativo' => ['Extras e relatórios', 'Ferramenta de investigação', 'Equipe'],
+            ($coluna['categoria'] ?? 'juridico') === 'investigativo' => ['Descontos da investigação', 'Ferramenta de investigação', 'Equipe'],
             // Integrador: as três taxas; a economia contra o avulso vem de `cotaCard`.
             ($coluna['categoria'] ?? 'juridico') === \App\Models\SubscriptionPlan::CATEGORIA_INTEGRADOR => ['Pesquisa prévia', 'Matrícula', 'Inteiro teor'],
             default => ['Processos por OAB ilimitados', 'Processos acompanhados', 'Partes · semanal', 'Além da cota', 'Cartório sem taxa', 'Extras e relatórios', 'Extraordinárias e excedentes'],
@@ -75,7 +75,8 @@ final class HomeAoVivo
                 'teto_dia' => (int) ($caps['localizacao_teto_dia'] ?? 0),
                 'credito' => (int) ($caps['credito_inclusas_mes'] ?? 0),
                 'assentos' => $coluna['valores']['assentos'],
-                'desconto' => (int) ($caps['desconto_relatorios_pct'] ?? 0),
+                'desconto_consultas' => MatrizPlanos::descontoAvulsa($caps),
+                'desconto_relatorios' => (int) ($caps['desconto_relatorios_pct'] ?? 0),
                 'destaque' => $coluna['codigo'] === 'investigacao_100',
                 'publico' => match ($coluna['codigo']) {
                     'investigacao_50' => 'Para demandas pontuais.',

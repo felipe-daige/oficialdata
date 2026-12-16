@@ -80,7 +80,7 @@ class RelatoriosController extends Controller
         $cobertura = $this->mapaCobertura();
 
         $caps = EscadaPlanos::caps($owner);
-        $margem = app(EntitlementService::class)->margemAvulsa($owner);
+        $margem = app(EntitlementService::class)->margemRelatorios($owner);
         $descontoRelatoriosPct = ($caps['escada_ordinarias'] ?? false)
             ? (float) ($caps['desconto_relatorios_pct'] ?? 0)
             : (! AcordoComercial::corporativoAssinado((int) $owner->id) && ($margem['tipo'] ?? null) === 'desconto' ? (float) $margem['valor'] : 0);

@@ -100,7 +100,7 @@ class MotorApi implements MotorRelatorios
     {
         $nosso = (float) $p['nosso'];
         $sobre = (float) ($p['desconto_sobre'] ?? 0);
-        $margem = $dono->exists ? $this->entitlements->margemAvulsa($dono) : null;
+        $margem = $dono->exists ? $this->entitlements->margemRelatorios($dono) : null;
         if (($margem['tipo'] ?? null) === 'desconto' && $sobre > 0) {
             $com = min($sobre, max(round($sobre * (1 - (float) $margem['valor'] / 100), 2), (float) ($p['piso'] ?? 0)));
             $nosso = round($nosso - $sobre + $com, 2);

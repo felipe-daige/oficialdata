@@ -56,7 +56,7 @@ class PrecoRelatorioImovel
         if (AcordoComercial::corporativoAssinado((int) $owner->id)) {
             $regra = 'custo';
             $nosso = $custo;
-        } elseif (($margem = $this->entitlements->margemAvulsa($owner)) !== null) {
+        } elseif (($margem = $this->entitlements->margemRelatorios($owner)) !== null) {
             if ($margem['tipo'] === 'desconto') {
                 $regra = 'desconto';
                 $descontoPct = (float) $margem['valor'];

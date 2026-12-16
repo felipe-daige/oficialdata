@@ -109,6 +109,17 @@ class SubscriptionPlan extends Model
         return $this->capabilities[$key] ?? $default;
     }
 
+    public function margemRelatorios(): mixed
+    {
+        $margem = $this->capability('margem_avulsa');
+        $desconto = $this->capability('desconto_relatorios_pct');
+        if ($this->categoria() === self::CATEGORIA_INVESTIGATIVO && $desconto !== null) {
+            return ['tipo' => 'desconto', 'valor' => $desconto];
+        }
+
+        return $margem;
+    }
+
     public function precoCentavos(string $ciclo): int
     {
         return $ciclo === 'anual' ? (int) $this->preco_anual_centavos : (int) $this->preco_mensal_centavos;

@@ -1,11 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-12-07
+atualizado: 2026-12-16
 owner: Felipe
 tags: [provedor, sollos, contrato, credito, protesto]
 ---
 
 # Sollos Consultas — contrato da API
+
+Na tela, o cadastro Quod avulso fora da cota do Investigação Ilimitado usa o piso de custo
+com margem, R$ 0,95 na tabela de 16/12/2026. A finalidade declarada continua obrigatória.
+[Cota dos planos de investigação](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
 
 > **Catálogo e preços: [`catalogo.md`](catalogo.md).** Ledger de chamadas pagas: [`smokes.md`](smokes.md).
 > Levantado em 2026-10-07 da documentação pública (`https://api.reference.sollosit.dev.br/`, Mintlify),

@@ -31,7 +31,7 @@ class AprofundamentoEmpresas
         $total = $bruto;
         if (AcordoComercial::corporativoAssinado((int) $owner->id)) {
             $total = $custo;
-        } elseif (($margem = app(EntitlementService::class)->margemAvulsa($owner)) !== null) {
+        } elseif (($margem = app(EntitlementService::class)->margemRelatorios($owner)) !== null) {
             $total = $margem['tipo'] === 'desconto' ? $bruto * (1 - (float) $margem['valor'] / 100)
                 : min($bruto, $custo * (1 + (float) $margem['valor'] / 100));
         }

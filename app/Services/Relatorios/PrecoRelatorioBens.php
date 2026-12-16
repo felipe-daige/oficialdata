@@ -38,7 +38,7 @@ class PrecoRelatorioBens
         if (AcordoComercial::corporativoAssinado((int) $owner->id)) {
             $totalBase = $custo;
             $regra = 'custo';
-        } elseif (($m = $this->entitlements->margemAvulsa($owner)) !== null) {
+        } elseif (($m = $this->entitlements->margemRelatorios($owner)) !== null) {
             if ($m['tipo'] === 'desconto') {
                 $desconto = (float) $m['valor'];
                 $totalBase = $base * (1 - $desconto / 100);

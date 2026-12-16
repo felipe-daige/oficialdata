@@ -1136,7 +1136,14 @@ class CatalogoFontesAvulsas
                     $valor = max($valor, round($custoPiso * (1 + (float) config('advocacia.margem_minima_pct', 20) / 100), 2));
                 }
 
-                return \App\Support\Consultas\AcordoComercial::piso($chave, $valor, $userId);
+                $planoDesconto = null;
+                if ($chave === 'cadastro_quod' && $userId !== null
+                    && \App\Support\Consultas\AcordoComercial::para($userId) === null
+                    && ($comprador = \App\Models\User::find($userId)) !== null) {
+                    $planoDesconto = \App\Support\Planos\EscadaPlanos::codigo($comprador);
+                }
+
+                return \App\Support\Consultas\AcordoComercial::piso($chave, $valor, $userId, $planoDesconto);
             }
             if ($custo !== null) {
                 $m = $regra['margem'];
