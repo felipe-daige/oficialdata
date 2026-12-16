@@ -60,6 +60,6 @@ it('a validade do trial aprovado sai no fuso de São Paulo', function () {
     $pedido = $service->enviar($u, ['resolver_agora' => 'Monitoramento de partes']);
     $service->concluir($pedido, User::factory()->create(['is_admin' => true]));
     $this->actingAs($u->fresh())->get('/app/ganhe-saldo')->assertOk()
-        ->assertSee('16/10/2026 23:30')->assertDontSee('17/10/2026 02:30');
+        ->assertSee('12/10/2026 23:30')->assertDontSee('13/10/2026 02:30');
     expect((float) $u->fresh()->credits)->toBe(0.0);
 });

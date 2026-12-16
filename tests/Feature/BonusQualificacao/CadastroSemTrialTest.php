@@ -67,6 +67,6 @@ it('o boas-vindas convida para solicitar trial sem prometer saldo', function () 
 
     $html = (new BoasVindasNotification(40.0))->toMail($u)->render()->toHtml();
 
-    expect($html)->toContain('7 dias')->toContain('aprovação')->toContain('/app/ganhe-saldo')
+    expect($html)->toContain('3 dias')->toContain('aprovação')->toContain('/app/ganhe-saldo')
         ->not->toContain('Corporativo');
 });

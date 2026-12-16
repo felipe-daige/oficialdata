@@ -15,6 +15,6 @@ dataset('paginas que prometem o trial', [
     'preços' => '/precos',
 ]);
 
-it('anuncia o trial de sete dias sujeito à aprovação, sem promessa de saldo', function (string $url) {
-    $this->followingRedirects()->get($url)->assertOk()->assertSee('7 dias')->assertSee('aprova')->assertDontSee('ganhe até R$');
+it('anuncia o trial de três dias sujeito à aprovação, sem promessa de saldo', function (string $url) {
+    $this->followingRedirects()->get($url)->assertOk()->assertSee('3 dias')->assertSee('aprova')->assertDontSee('ganhe até R$');
 })->with('paginas que prometem o trial');

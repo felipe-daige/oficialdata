@@ -84,13 +84,13 @@ it('triagem só sai de respondido, e alterna entre reunião e whatsapp', functio
     $this->svc->triar($q, $this->admin, TrialQualificacao::CONCLUIDO);
 })->throws(BonusQualificacaoRecusado::class);
 
-it('concluir aprova sete dias sem saldo e só uma vez', function () {
+it('concluir aprova três dias sem saldo e só uma vez', function () {
     Notification::fake();
     $q = $this->svc->enviar($this->dono, respostasBonusValidas());
     $this->svc->concluir($q, $this->admin);
     $dono = $this->dono->fresh();
     expect($dono->hasActiveTrial())->toBeTrue()
-        ->and($dono->trial_expires_at->diffInDays($dono->trial_started_at, true))->toBe(7.0)
+        ->and($dono->trial_expires_at->diffInDays($dono->trial_started_at, true))->toBe(3.0)
         ->and((float) $dono->credits)->toBe(0.0)
         ->and($q->fresh()->status)->toBe(TrialQualificacao::CONCLUIDO);
     Notification::assertNothingSent();
