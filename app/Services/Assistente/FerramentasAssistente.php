@@ -1018,6 +1018,14 @@ class FerramentasAssistente
                 $linha[$flag] = true;
             }
         }
+        // Contador da cota (16/12/2026): o mesmo do card, para a Clara dizer "12 de 75 hoje" ou, com a
+        // cota usada, quanto custa a próxima. Só o que a frase precisa.
+        if (is_array($f['cota'] ?? null)) {
+            $c = $f['cota'];
+            $linha['cota'] = ['usado' => $c['usado'], 'limite' => $c['limite'], 'diaria' => $c['diaria'], 'cheia' => $c['cheia'], 'valor' => $c['valor']]
+                + ($c['por_bloco'] ? ['tribunais_por_consulta' => \App\Services\Consultas\FranquiaCota::tribunaisPorConsulta()] : [])
+                + ($c['diaria'] ? [] : ['volta_em' => $c['volta_em']]);
+        }
         // Preço de tabela só quando o plano de fato baixou o preço: é o que a tela risca ao lado
         // do valor desta conta. Repasse de cartório nunca desconta aqui, e sem diferença a chave
         // não vai (cada chave custa token).

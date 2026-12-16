@@ -825,6 +825,7 @@
                                 'preco_cheio' => null,
                                 'incluso_no_plano' => false,
                                 'incluso_na_cota' => (bool) $buscaNacional['incluso_no_plano'],
+                                'cota' => $buscaNacional['cota'] ?? null,
                                 'ordinaria' => true,
                                 'sensivel' => true,
                                 'tipos_pessoa' => ['PF', 'PJ'],
@@ -1182,7 +1183,7 @@
                                                  e a ORIGEM do dado à direita: base própria, integração direta ou fornecedor externo
                                                  (`OrigemExecucao`). Sem espaço, a origem desce de linha e fica à direita. --}}
                                             <span class="fonte-opt-rodape flex flex-shrink-0 flex-wrap items-center justify-between border-t border-gray-100" style="column-gap:12px;row-gap:4px;padding-top:12px">
-                                                <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:{{ (($fonte['incluso_na_cota'] ?? false) && ! ($fonte['incluso_no_plano'] ?? false) && ! ($fonte['preco_sob_consulta'] ?? false) && $fonte['preco'] > 0) ? 'min-content' : '0' }}">
+                                                <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:{{ ! empty($fonte['cota']) ? 'min-content' : '0' }}">
                                                 <span class="fonte-opt-preco flex-shrink-0 text-sm leading-tight">
                                                     @if(isset($fonte['preco_taxa']))
                                                         {{-- RI Digital (02/12/2026): o NOSSO preço é a taxa; o valor do cartório vem depois do pedido.
@@ -1205,14 +1206,8 @@
                                                         @else
                                                             <strong>Sob consulta</strong>
                                                         @endif
-                                                    @elseif(($fonte['incluso_na_cota'] ?? false) && ! ($fonte['incluso_no_plano'] ?? false) && $fonte['preco'] > 0)
-                                                        <span style="display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px" data-tip-titulo="Incluso na cota do seu plano" data-tip="Usa {{ $fonte['peso'] ?? 1 }} {{ ($fonte['peso'] ?? 1) === 1 ? 'consulta' : 'consultas' }} da cota por alvo, enquanto houver cota disponível. O total da seleção é confirmado na revisão antes de consultar.">
-                                                            {{-- Mesmo desenho do assistente (12/11/2026): risca a TABELA e mostra o zero da cota,
-                                                                 para a vantagem aparecer igual à da linha com desconto do plano. --}}
-                                                            <span class="text-sm text-gray-500 line-through" style="white-space:nowrap">{{ \App\Support\Dinheiro::brl((float) (($fonte['preco_cheio'] ?? 0) > $fonte['preco'] ? $fonte['preco_cheio'] : $fonte['preco'])) }}</span>
-                                                            <span style="white-space:nowrap"><strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">{{ \App\Support\Dinheiro::brl(0) }}</strong>
-                                                            <span class="text-sm text-gray-500">na cota</span></span>
-                                                        </span>
+                                                    @elseif(! empty($fonte['cota']))
+                                                        <x-consultas.contador-cota :cota="$fonte['cota']" />
                                                     @else
                                                         {!! $precoLabel($fonte['preco'], (bool) ($fonte['preco_a_partir_de'] ?? false), $fonte['preco_cheio'] ?? null, (float) ($fonte['desconto_plano_percentual'] ?? 0), (bool) ($fonte['incluso_no_plano'] ?? false)) !!}
                                                     @endif

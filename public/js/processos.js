@@ -2518,7 +2518,7 @@
             custo.textContent = cotacao ? brl(total) : (chave ? '-' : brl(0));
             confirmar.disabled = !chave || !cotacao || enviando;
             var cobertas = cotacao?.franquia_celulas_cobertas || 0;
-            // Preço único (10/11/2026): a busca inteira gasta 1 da cota, e é esse o número que conta.
+            // Preço único: 1 da cota a cada 5 tribunais do alvo (16/12/2026; antes a busca inteira gastava 1).
             var unidadesCota = cotacao?.franquia_unidades ?? null;
             var textoCota = unidadesCota !== null
                 ? 'Usa ' + unidadesCota + ' da cota do plano. '

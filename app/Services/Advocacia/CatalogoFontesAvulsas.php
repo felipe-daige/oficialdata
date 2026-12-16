@@ -733,12 +733,24 @@ class CatalogoFontesAvulsas
                     && ! ($fonte instanceof FontePrecoDinamico)
                     && ! ($meta['solicita_orcamento'] ?? false)
                     && ($cotasRestantes[$eixo] ??= app(\App\Services\Consultas\FranquiaCota::class)->restante($usuario, $eixo)) >= $pesoCota;
+                // Contador no lugar do preço (16/12/2026). Só onde a cota de fato poupa o cliente: repasse,
+                // tela própria e orçamento seguem com preço; incluída no plano e grátis para todos, com "Incluso".
+                $porBloco = $eixo === \App\Support\Consultas\EixoFranquia::CONSULTAS && \App\Support\Consultas\BuscaProcessual::abrange($chave);
+                $cota = $usuario === null || $eixo === null || $fonte === null || $inclusoNoCard || $precoCheio <= 0.0
+                    || $fonte instanceof FontePrecoDinamico || $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria
+                    || ($meta['solicita_orcamento'] ?? false)
+                    ? null
+                    : \App\Support\Consultas\ContadorCota::de($usuario, $eixo, $pesoCota,
+                        // Na busca processual a próxima consulta é um BLOCO de tribunais, não um tribunal.
+                        $porBloco && $this->regraComercial($chave, $userId)['modo'] === 'cota_diaria' ? $this->precoDoBloco([$chave], (int) $userId) : $precoAnunciado,
+                        $porBloco, $cotasRestantes[$eixo] ??= app(\App\Services\Consultas\FranquiaCota::class)->restante($usuario, $eixo));
                 $fontes[] = [
                     'chave' => $chave,
                     'ordinaria' => \App\Support\Planos\EscadaPlanos::ordinaria($chave),
                     // Cota diária (08/12/2026): entra na cota do dia? Localização fica de fora.
                     'na_cota_diaria' => \App\Support\Consultas\EixoFranquia::de($chave, true, false, false, true) === \App\Support\Consultas\EixoFranquia::CONSULTAS,
                     'incluso_na_cota' => $inclusoNaCota,
+                    'cota' => $cota,
                     'incluso_no_plano' => $inclusoNoCard,
                     'cap_gratuito' => $precoAnunciado <= 0.0 && ! ($meta['solicita_orcamento'] ?? false) ? $capGratuito : null,
                     'nome' => \App\Support\NomeFonte::de($chave),

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-09
+atualizado: 2026-12-16
 owner: Felipe / Claude
 tags: [consultas, planos, cota, franquia, preco, cartorio]
 ---
@@ -53,8 +53,23 @@ de provedor, ao contrário da localização (mensalidade fixa da ponte). Os cód
   (`EixoFranquia::CARTORIO`) cobre prévia, matrícula e inteiro teor, nunca a cadeia dominial.
 - **Fora da cota** (`CatalogoFontesAvulsas`, modo de regra `cota_diaria`): consulta da cota sai a
   R$ 0,50 na tela, nunca acima do preço do Gratuito da fonte; fonte sensível guarda o piso de R$ 1;
-  busca processual de preço único conta como UMA consulta (`max(0,50, piso de custo)`). Revenda e o
-  resto saem pelo preço do Gratuito, sem desconto de plano. Pela API vale o canal de sempre.
+  busca processual de preço único conta 1 consulta a cada 5 tribunais do mesmo alvo
+  (`planos.cota_diaria.tribunais_por_consulta`; até 16/12/2026 era a busca inteira), e cada bloco
+  além da cota custa `max(0,50, piso de custo do bloco)`. Revenda e o resto saem pelo preço do
+  Gratuito, sem desconto de plano. Pela API vale o canal de sempre.
+- **Quem entra na cota do dia** (16/12/2026): `EscadaPlanos::ordinaria()` decide pelo CUSTO, não por
+  lista. Entra a fonte do registro com custo até `planos.reserva_ordinaria` (R$ 0,05), fora repasse
+  de cartório, produto de tela própria (`FonteDaTelaPropria`, robô ONR que gasta emolumento) e fonte
+  sensível; `planos.ordinarias` segue valendo para as que já estavam nela. Tirar uma fonte barata da
+  cota é uma linha em `planos.fora_da_cota_do_dia`. Entraram 45 que cobravam à parte de quem paga o
+  plano (PJe, PDPJ, listas públicas, certidões TJES). Efeito: as perguntas prontas do catálogo
+  (`CatalogoPerguntas::padrao`) marcam mais fontes, para todo plano.
+- **Contador no card** (16/12/2026): fonte da cota mostra `12/75 hoje` (acordo mensal: `no mês`) no
+  lugar do preço; com a cota usada, `75/75 • R$ 0,50`. Dados em `App\Support\Consultas\ContadorCota`
+  (campo `cota` do `CatalogoFontesAvulsas::grupos()`), desenho em `components/consultas/contador-cota`,
+  gêmeo no chat da Clara (`linhaFonte` em `public/js/assistente.js`). Sem contador: sem plano, sem
+  cota declarada, incluída no plano ("Incluso"), grátis para todos, repasse e orçamento. Tribunal da
+  busca mostra o valor de um bloco.
 - **Localização fica fora da cota** (`planos.fontes_localizacao`): 10 por dia dariam 300 por mês no
   plano de R$ 49, acima do Investigação Ilimitado e do teto da ponte.
 - **Cartório**: dentro da cota diária de cartório, `PrecoOnr::taxaNaCota()` = 0 (só o emolumento);
@@ -112,3 +127,6 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
 - 09/12/2026: Parceiro = Comercial diário a R$ 509 (acordo grava a cota diária; formulário do acordo
   ganhou "Cota diária"); PDF Brasil Salomão reescrito; busca nacional fora da cota diária.
 - 09/12/2026: trial manual passa do Comercial para o Escritório (75 por dia, 3 atos de cartório).
+- 16/12/2026: cota do dia decidida pelo custo (45 fontes entram), 1 consulta a cada 5 tribunais e
+  contador da cota no card e na Clara (branch `claude/cota-dia-contador`, parte 1 de 2; a cota
+  especial mensal das caras é a parte 2).

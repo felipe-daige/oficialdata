@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-11
+atualizado: 2026-12-16
 owner: Felipe
 tags: [produtos, monitoramento-processos, preco, cota, relatorios, api]
 ---
@@ -42,8 +42,12 @@ pedido de relatório ou uma verificação de vigilância).
    todo plano, inclusive o topo. Nos 39 tribunais: C ≈ R$ 3,48 → piso ≈ **R$ 4,21**.
 4. **Topo (modo `ordinarias`, Empresarial/Parceiro)**: a margem de R$ 0,10 é **uma por busca**,
    não uma por tribunal. O total da busca é o piso do item 3.
-5. **1 busca = 1 da cota**, nas três portas da tela: as células processuais ordinárias do mesmo
-   alvo pedem uma unidade só, e ou todas cabem ou nenhuma cabe.
+5. **1 da cota a cada 5 tribunais** (era 1 busca = 1 da cota até 16/12/2026), nas três portas da
+   tela: as células processuais ordinárias do mesmo alvo formam blocos de 5, na ordem do pedido, e
+   cada bloco pede uma unidade; o bloco inteiro cabe ou fica de fora. No estorno, os tribunais
+   entregues ficam com 1 unidade a cada 5, nunca mais do que já tinham. Além da cota, cada bloco
+   custa `max(R$ 0,50, piso de custo do bloco)`. Marcar os 47 da cota gastava 1 consulta e custava
+   ~R$ 0,56 de origem; agora gasta 10.
 6. **Relatório judicial sem taxa de montagem** nas três classes (certidões, varredura e
    aprofundado): o relatório é a soma das fontes pelo preço do catálogo, **com** a cota do plano.
    A busca já entrega PDF de graça (`app.processos.relatorio-lote`); a taxa deixava o relatório pior

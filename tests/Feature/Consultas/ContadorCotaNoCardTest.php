@@ -1,0 +1,114 @@
+<?php
+
+use App\Models\Account;
+use App\Models\FranquiaConsumoRegistro;
+use App\Models\SubscriptionPlan;
+use App\Models\User;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+
+/*
+ * Card do catálogo com cota: contador no lugar do preço, e o valor só quando a cota acaba
+ * (Felipe, 16/12/2026). Spec: docs/superpowers/specs/2026-12-16-cota-especial-e-contador-no-card-design.md
+ */
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+beforeEach(function () {
+    config()->set('advocacia.busca_processual.preco_unico', true);
+});
+
+function contaDoContador(string $plano = 'escritorio'): User
+{
+    $user = usuarioNoPlano($plano);
+    Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta '.$user->id]);
+
+    return $user->fresh();
+}
+
+function gastarDoContador(User $user, int $unidades, $quando = null): void
+{
+    FranquiaConsumoRegistro::create(['account_id' => $user->accountOwner()->ownedAccount->id, 'eixo' => 'consultas',
+        'unidades' => $unidades, 'fonte_chave' => 'cndt', 'alvo_chave' => 'x', 'created_at' => $quando ?? now()]);
+}
+
+function cardDoContador(User $user, string $chave): array
+{
+    return collect(app(CatalogoFontesAvulsas::class)->grupos(null, $user->id))
+        ->flatMap(fn ($g) => $g['fontes'])->firstWhere('chave', $chave);
+}
+
+test('com vaga, o card leva quanto já foi usado hoje', function () {
+    $user = contaDoContador();
+    gastarDoContador($user, 12);
+
+    expect(cardDoContador($user, 'certidao_trf')['cota'])->toMatchArray(['usado' => 12, 'limite' => 75, 'diaria' => true, 'cheia' => false, 'valor' => 0.5]);
+
+    $this->actingAs($user)->get('/app/consultas')->assertOk()
+        ->assertSee('12/75', false)->assertSee('Cota do dia', false);
+});
+
+test('cota cheia: o contador fica e o valor da próxima aparece ao lado', function () {
+    $user = contaDoContador();
+    gastarDoContador($user, 75);
+
+    expect(cardDoContador($user, 'certidao_trf')['cota'])->toMatchArray(['usado' => 75, 'limite' => 75, 'cheia' => true, 'valor' => 0.5]);
+
+    $this->actingAs($user)->get('/app/consultas')->assertOk()
+        ->assertSee('75/75', false)->assertSee('Cota do dia usada', false)->assertDontSee('12/75', false);
+});
+
+test('tribunal da busca: o valor é o de um bloco de tribunais, não o de um só', function () {
+    $user = contaDoContador();
+    gastarDoContador($user, 75);
+
+    expect(cardDoContador($user, 'tjal_esaj_primeiro_grau')['cota'])->toMatchArray(['cheia' => true, 'valor' => 0.5, 'por_bloco' => true])
+        ->and(cardDoContador($user, 'certidao_trf')['cota']['por_bloco'])->toBeFalse();
+});
+
+test('sem plano, cartório, fonte fora da cota e fonte grátis para todos ficam sem contador', function (string $plano, string $chave) {
+    expect(cardDoContador(contaDoContador($plano), $chave)['cota'])->toBeNull();
+})->with([
+    ['free', 'certidao_trf'],
+    ['escritorio', 'registradores_matricula'],
+    ['escritorio', 'protestos'],
+    ['escritorio', 'cadastro'],
+]);
+
+test('sem usuário (vitrine pública) não há contador', function () {
+    $card = collect(app(CatalogoFontesAvulsas::class)->grupos())->flatMap(fn ($g) => $g['fontes'])->firstWhere('chave', 'certidao_trf');
+
+    expect($card['cota'])->toBeNull();
+});
+
+test('acordo de cota mensal conta o ciclo e diz quando volta', function () {
+    $user = contaDoContador('free');
+    (new \Database\Seeders\PlanoPersonalizadoSeeder)->run();
+    $user->subscription()->update([
+        'subscription_plan_id' => SubscriptionPlan::where('codigo', 'personalizado')->value('id'),
+        'acordo_personalizado' => json_encode(\App\Support\Consultas\AcordoComercial::condicoesDaOferta('empresarial')),
+    ]);
+    $user = $user->fresh();
+    gastarDoContador($user, 5, now()->subDays(2));
+
+    $cota = cardDoContador($user, 'certidao_trf')['cota'];
+    expect($cota)->toMatchArray(['usado' => 5, 'limite' => 480, 'diaria' => false, 'cheia' => false])
+        ->and($cota['volta_em'])->toMatch('/^\d{2}\/\d{2}$/');
+});
+
+test('a Clara recebe o mesmo contador do card', function () {
+    $user = contaDoContador();
+    gastarDoContador($user, 75);
+    $request = Illuminate\Http\Request::create('/app/assistente/mensagem', 'POST');
+    $session = app('session')->driver();
+    $session->setId('contador-cota');
+    $session->start();
+    $request->setLaravelSession($session);
+    $request->setUserResolver(fn () => $user);
+
+    $clara = fn (string $grupo) => collect(app(\App\Services\Assistente\FerramentasAssistente::class)
+        ->executar('catalogo_fontes', ['tipo_pessoa' => 'PJ', 'grupo' => $grupo, 'uf' => '', 'destaque' => []], $request)['fontes'] ?? [])
+        ->pluck('cota')->filter()->values();
+
+    expect($clara('judicial')->first())->toBe(['usado' => 75, 'limite' => 75, 'diaria' => true, 'cheia' => true, 'valor' => 0.5])
+        ->and($clara('processual')->firstWhere('tribunais_por_consulta', 5))->not->toBeNull();
+});
