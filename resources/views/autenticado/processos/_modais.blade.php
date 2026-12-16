@@ -595,7 +595,7 @@
                    item-singular="tribunal" item-plural="tribunais" rotulo-coluna="Na busca"
                    variante="denso" :z="60">
     <x-slot:resumo>
-        <p>As fontes <strong>da cota</strong> usam a cota do dia do seu plano, enquanto houver unidades disponíveis: uma por fonte e documento.</p>
+        <p>As fontes <strong>da cota</strong> usam a cota do dia do seu plano, enquanto houver: 1 consulta a cada {{ \App\Services\Consultas\FranquiaCota::tribunaisPorConsulta() }} tribunais por documento.</p>
         <p class="mt-2">Fontes à parte e consultas acima da cota usam saldo. Confira o valor na revisão antes de confirmar.</p>
     </x-slot:resumo>
     <x-slot:cobranca>
@@ -605,7 +605,7 @@
             @else
             <p><strong>{{ max(0, (int) $cotaDaBusca['limite'] - $cotaDaBusca['usado']) }} de {{ (int) $cotaDaBusca['limite'] }} ordinárias disponíveis</strong> neste ciclo.</p>
             @endif
-            <p>Uma unidade por fonte e documento, compartilhada com as outras consultas e certidões.</p>
+            <p>1 consulta a cada {{ \App\Services\Consultas\FranquiaCota::tribunaisPorConsulta() }} tribunais por documento. A cota é a mesma das outras consultas e certidões.</p>
         @else
             <p>Ordinárias usam a cota do plano, quando disponível. Consulte suas condições e o valor antes de confirmar.</p>
         @endif

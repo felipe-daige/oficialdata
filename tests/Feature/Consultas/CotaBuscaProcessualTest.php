@@ -7,7 +7,8 @@ use App\Services\Consultas\FranquiaCota;
 use App\Support\Consultas\EixoFranquia;
 
 /*
- * 1 busca = 1 da cota (Felipe, 10/11/2026) —
+ * 1 consulta da cota a cada 5 tribunais do mesmo alvo (Felipe, 16/12/2026; de 10/11 até ali, a busca
+ * inteira gastava 1) —
  * docs/produtos/monitoramento-processos/preco-unico-busca-processual.md.
  */
 
@@ -117,6 +118,97 @@ test('sem a flag cada tribunal gasta 1', function () {
     expect((int) FranquiaConsumoRegistro::sum('unidades'))->toBe(3);
 });
 
-test('unidades conta a busca como 1', function () {
+test('unidades conta a busca por bloco de tribunais', function () {
     expect(cotaBusca()->unidades(contaCotaBusca(), celulasCotaBusca('cliente:1', [...TRIBUNAIS_COTA_UNICA, 'certidao_stj'])))->toBe(2);
+});
+
+const DOZE_TRIBUNAIS = [
+    'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjal_esaj_primeiro_grau', 'tjal_esaj_segundo_grau', 'tjce_esaj_primeiro_grau',
+    'tjac_esaj_primeiro_grau', 'tjam_esaj_primeiro_grau', 'tjms_esaj_primeiro_grau', 'tjmg_eproc_primeiro_grau', 'tjmg_eproc_segundo_grau',
+    'tjsc_eproc_primeiro_grau', 'tjsc_eproc_segundo_grau',
+];
+
+/** Deixa só N consultas livres na conta. */
+function deixarLivres(User $user, int $livres): void
+{
+    FranquiaConsumoRegistro::create(['account_id' => Account::where('owner_user_id', $user->id)->value('id'),
+        'eixo' => EixoFranquia::CONSULTAS, 'unidades' => cotaBusca()->restante($user, EixoFranquia::CONSULTAS) - $livres,
+        'fonte_chave' => 'cadastro', 'alvo_chave' => 'cliente:99', 'created_at' => now()]);
+}
+
+function vivasDoAlvo(string $alvo = 'cliente:1'): int
+{
+    return (int) FranquiaConsumoRegistro::where('alvo_chave', $alvo)->whereNull('estornado_em')->sum('unidades');
+}
+
+test('cada 5 tribunais do mesmo alvo gastam 1', function (int $tribunais, int $unidades) {
+    $user = contaCotaBusca();
+    $antes = cotaBusca()->restante($user, EixoFranquia::CONSULTAS);
+    $celulas = celulasCotaBusca('cliente:1', array_slice(DOZE_TRIBUNAIS, 0, $tribunais));
+
+    expect(cotaBusca()->unidades($user, $celulas))->toBe($unidades);
+    cotaBusca()->reservar($user, 0, $celulas);
+
+    expect(vivasDoAlvo())->toBe($unidades)
+        ->and(cotaBusca()->restante($user, EixoFranquia::CONSULTAS))->toBe($antes - $unidades);
+})->with([[1, 1], [5, 1], [6, 2], [10, 2], [12, 3]]);
+
+test('com 1 consulta livre, 12 tribunais cobrem o primeiro bloco e deixam 7 de fora', function () {
+    $user = contaCotaBusca();
+    deixarLivres($user, 1);
+    $celulas = celulasCotaBusca('cliente:1', DOZE_TRIBUNAIS);
+
+    $cobertas = cotaBusca()->alocar($user, $celulas);
+    expect(array_values($cobertas))->toBe([...array_fill(0, 5, true), ...array_fill(0, 7, false)]);
+
+    cotaBusca()->reservar($user, 0, array_values(array_filter($celulas, fn ($c) => $cobertas[$c['alvo'].'|'.$c['fonte']])));
+    expect(vivasDoAlvo())->toBe(1)
+        ->and(cotaBusca()->restante($user, EixoFranquia::CONSULTAS))->toBe(0);
+});
+
+test('estorno parcial deixa 1 unidade a cada 5 tribunais que entregaram', function (int $falharam, int $sobram) {
+    $user = contaCotaBusca();
+    $dez = array_slice(DOZE_TRIBUNAIS, 0, 10);
+    cotaBusca()->reservar($user, 0, celulasCotaBusca('cliente:1', $dez));
+
+    // Um estorno por fonte, na ordem em que os robôs caem.
+    foreach (array_slice($dez, 0, $falharam) as $fonte) {
+        cotaBusca()->estornarFontes(FranquiaConsumoRegistro::where('alvo_chave', 'cliente:1'), [$fonte]);
+    }
+
+    expect(vivasDoAlvo())->toBe($sobram);
+})->with([[1, 2], [4, 2], [5, 1], [9, 1], [10, 0]]);
+
+test('estorno alternado entre blocos também fecha a conta', function () {
+    $user = contaCotaBusca();
+    $dez = array_slice(DOZE_TRIBUNAIS, 0, 10);
+    cotaBusca()->reservar($user, 0, celulasCotaBusca('cliente:1', $dez));
+
+    cotaBusca()->estornarFontes(FranquiaConsumoRegistro::where('alvo_chave', 'cliente:1'), [$dez[1], $dez[2], $dez[3], $dez[6], $dez[7], $dez[8]]);
+
+    expect(vivasDoAlvo())->toBe(1);
+});
+
+test('reserva anterior à regra (8 tribunais por 1 unidade) não ganha unidade no estorno', function () {
+    $user = contaCotaBusca();
+    $conta = Account::where('owner_user_id', $user->id)->value('id');
+    foreach (array_slice(DOZE_TRIBUNAIS, 0, 8) as $i => $fonte) {
+        FranquiaConsumoRegistro::create(['account_id' => $conta, 'eixo' => EixoFranquia::CONSULTAS, 'unidades' => $i === 0 ? 1 : 0,
+            'fonte_chave' => $fonte, 'alvo_chave' => 'cliente:1', 'created_at' => now()]);
+    }
+
+    cotaBusca()->estornarFontes(FranquiaConsumoRegistro::where('alvo_chave', 'cliente:1'), [DOZE_TRIBUNAIS[0]]);
+
+    expect(vivasDoAlvo())->toBe(1);
+});
+
+test('estorno de um alvo não mexe na busca de outro', function () {
+    $user = contaCotaBusca();
+    $seis = array_slice(DOZE_TRIBUNAIS, 0, 6);
+    cotaBusca()->reservar($user, 0, [...celulasCotaBusca('cliente:1', $seis), ...celulasCotaBusca('cliente:2', $seis)]);
+
+    cotaBusca()->estornarFontes(FranquiaConsumoRegistro::query(), []);
+    cotaBusca()->estornarFontes(FranquiaConsumoRegistro::where('alvo_chave', 'cliente:1'), [$seis[0]]);
+
+    expect(vivasDoAlvo('cliente:1'))->toBe(1)->and(vivasDoAlvo('cliente:2'))->toBe(2);
 });

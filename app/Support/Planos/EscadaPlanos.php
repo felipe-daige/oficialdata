@@ -182,17 +182,39 @@ final class EscadaPlanos
         return $taxas + ['corporativo' => (array) config('planos.cota_diaria.taxas_cartorio_corporativo', [])];
     }
 
+    /**
+     * A fonte entra na cota de consultas do plano (a do dia, na escada)?
+     *
+     * Quem decide é o CUSTO (Felipe, 16/12/2026): fonte nova barata nasce na cota. A lista fechada de
+     * 09/10/2026 (`planos.ordinarias`) deixou 45 fontes de custo quase zero cobrando à parte de quem já
+     * paga o plano; ela segue valendo só para admitir fonte SENSÍVEL (localização, cota de acordo).
+     *
+     * 🔴 Custo R$ 0 não quer dizer grátis: robô que gasta emolumento também lê R$ 0 em {@see CustoFonte}.
+     * Repasse e tela própria de cartório ficam fora por CONTRATO; o resto sai por
+     * `planos.fora_da_cota_do_dia`.
+     */
     public static function ordinaria(string $chave): bool
     {
         if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
             return self::ordinaria('cnd_estadual');
         }
-        if (AcordoComercial::ehRepasse($chave) || ! in_array($chave, config('planos.ordinarias', []), true)) {
+        if (AcordoComercial::ehRepasse($chave)
+            || in_array($chave, (array) config('planos.fora_da_cota_do_dia', []), true)
+            || ! (in_array($chave, (array) config('planos.ordinarias', []), true) || self::entraPeloCusto($chave))) {
             return false;
         }
         $custo = config("advocacia.custo_maximo.{$chave}") ?? CustoFonte::de($chave);
 
         return $custo !== null && (float) $custo <= (float) config('planos.reserva_ordinaria', 0.05);
+    }
+
+    private static function entraPeloCusto(string $chave): bool
+    {
+        $fonte = app(\App\Services\Consultas\FonteRegistry::class)->get($chave);
+
+        return $fonte !== null
+            && ! $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria
+            && ! AcordoComercial::ehSensivel($chave);
     }
 
     public static function comImpostos(float $valor): float

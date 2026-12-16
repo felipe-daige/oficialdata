@@ -186,7 +186,7 @@ test('certidão e consulta ordinária gastam a mesma cota, uma unidade cada', fu
         ->and(FranquiaConsumoRegistro::where('eixo', 'consultas')->sum('unidades'))->toBe(2);
 });
 
-test('fontes futuras e caras não entram automaticamente na cota; cartório ONR tem eixo próprio no Escritório e no Comercial', function () {
+test('fonte cara ou desconhecida não entra na cota; cartório ONR tem eixo próprio no Escritório e no Comercial', function () {
     // Cota diária (08/12/2026): o cartório da cota tem eixo PRÓPRIO, não gasta consultas.
     expect(EixoFranquia::de('registradores_matricula', true, cartorio: true))->toBe('cartorio')
         ->and(EixoFranquia::de('registradores_matricula', true))->toBeNull()

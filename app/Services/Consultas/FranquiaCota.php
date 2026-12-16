@@ -224,14 +224,13 @@ class FranquiaCota
 
         [$ordinarias, $investigativo, $cartorio, $diaria] = $this->modos($user);
         $resultado = [];
-        // 1 busca = 1 da cota (10/11/2026): a primeira célula da busca do alvo decide pelo grupo.
-        $buscas = [];
+        $blocos = [];
         foreach ($celulas as $celula) {
             $eixo = EixoFranquia::de($celula['fonte'], $ordinarias, $investigativo, $cartorio, $diaria);
             $unidades = EixoFranquia::unidades($celula['fonte'], $ordinarias, $investigativo);
-            $busca = self::daBusca($celula['fonte'], $eixo) ? $celula['alvo'] : null;
-            if ($busca !== null && array_key_exists($busca, $buscas)) {
-                $resultado[$celula['alvo'].'|'.$celula['fonte']] = $buscas[$busca];
+            $bloco = self::blocoDaBusca($celula, $eixo, $blocos);
+            if ($bloco !== null && $bloco['cabe'] !== null) {
+                $resultado[$celula['alvo'].'|'.$celula['fonte']] = $bloco['cabe'];
 
                 continue;
             }
@@ -240,8 +239,8 @@ class FranquiaCota
             if ($cabe) {
                 $restante[$eixo] -= $unidades;
             }
-            if ($busca !== null) {
-                $buscas[$busca] = $cabe;
+            if ($bloco !== null) {
+                $blocos[$celula['alvo']]['cabe'] = $cabe;
             }
 
             $resultado[$celula['alvo'].'|'.$celula['fonte']] = $cabe;
@@ -250,9 +249,35 @@ class FranquiaCota
         return $resultado;
     }
 
+    /** Quantos tribunais do mesmo alvo, no mesmo pedido, cabem em 1 consulta da cota (Felipe, 16/12/2026). */
+    public static function tribunaisPorConsulta(): int
+    {
+        return max(1, (int) config('planos.cota_diaria.tribunais_por_consulta', 5));
+    }
+
+    /**
+     * Em que pé está o bloco de tribunais desta célula: `null` = a célula não é da busca processual;
+     * `cabe` nulo = ela abre um bloco novo e é quem paga a unidade; senão segue a decisão do bloco.
+     *
+     * @param  array{alvo:string, fonte:string}  $celula
+     * @param  array<string, array{n:int, cabe:?bool}>  $blocos  estado por alvo, atualizado aqui
+     * @return array{n:int, cabe:?bool}|null
+     */
+    private static function blocoDaBusca(array $celula, ?string $eixo, array &$blocos): ?array
+    {
+        if (! self::daBusca($celula['fonte'], $eixo)) {
+            return null;
+        }
+        $n = $blocos[$celula['alvo']]['n'] ?? 0;
+        $cabe = $n % self::tribunaisPorConsulta() === 0 ? null : $blocos[$celula['alvo']]['cabe'];
+
+        return $blocos[$celula['alvo']] = ['n' => $n + 1, 'cabe' => $cabe];
+    }
+
     /**
      * A célula pertence à busca processual de preço único? Então ela e os outros tribunais do mesmo
-     * alvo, no mesmo pedido, gastam UMA unidade (Felipe, 10/11/2026).
+     * alvo, no mesmo pedido, gastam 1 unidade a cada {@see tribunaisPorConsulta}. Era UMA unidade para
+     * qualquer quantidade (10/11/2026), e os 47 tribunais da cota saíam por 1 consulta.
      */
     private static function daBusca(string $fonte, ?string $eixo): bool
     {
@@ -260,25 +285,26 @@ class FranquiaCota
     }
 
     /**
-     * Unidades que um conjunto de células cobertas consome — a busca processual do alvo conta 1.
+     * Unidades que um conjunto de células cobertas consome; a busca processual do alvo conta por bloco.
      *
      * @param  list<array{alvo:string, fonte:string}>  $cobertas
      */
     public function unidades(User $user, array $cobertas): int
     {
         [$ordinarias, $investigativo, $cartorio, $diaria] = $this->modos($user);
-        $buscas = [];
+        $blocos = [];
         $total = 0;
         foreach ($cobertas as $celula) {
             $eixo = EixoFranquia::de($celula['fonte'], $ordinarias, $investigativo, $cartorio, $diaria);
             if ($eixo === null) {
                 continue;
             }
-            if (self::daBusca($celula['fonte'], $eixo)) {
-                if (isset($buscas[$celula['alvo']])) {
+            $bloco = self::blocoDaBusca($celula, $eixo, $blocos);
+            if ($bloco !== null) {
+                if ($bloco['cabe'] !== null) {
                     continue;
                 }
-                $buscas[$celula['alvo']] = true;
+                $blocos[$celula['alvo']]['cabe'] = true;
             }
             $total += EixoFranquia::unidades($celula['fonte'], $ordinarias, $investigativo);
         }
@@ -288,9 +314,9 @@ class FranquiaCota
 
     /**
      * Estorna a cota das fontes dadas, dentro das linhas já filtradas pelo chamador (lote + alvo, ou
-     * ids de um pedido). Na busca processual a unidade é do GRUPO: se a linha que a carrega volta e
-     * outro tribunal do mesmo alvo segue entregue, a unidade passa para ele — a cota só volta
-     * quando a busca inteira falhou.
+     * ids de um pedido). Na busca processual a unidade é do BLOCO: depois do estorno, os tribunais que
+     * seguem entregues somam 1 unidade a cada {@see tribunaisPorConsulta}, nunca mais do que já
+     * somavam. A linha que carregava a unidade e caiu a passa para uma que ficou.
      *
      * @param  \Illuminate\Database\Eloquent\Builder<FranquiaConsumoRegistro>  $linhas
      * @param  list<string>  $fontes
@@ -304,26 +330,39 @@ class FranquiaCota
         DB::transaction(function () use ($linhas, $fontes) {
             $vivas = (clone $linhas)->whereNull('estornado_em')->lockForUpdate()->get();
             $estornar = $vivas->whereIn('fonte_chave', $fontes);
-            foreach ($estornar as $linha) {
-                if ((int) $linha->unidades < 1 || ! self::daBusca((string) $linha->fonte_chave, $linha->eixo)) {
+            $buscas = $vivas->filter(fn (FranquiaConsumoRegistro $v) => self::daBusca((string) $v->fonte_chave, $v->eixo))
+                ->groupBy(fn (FranquiaConsumoRegistro $v) => $v->consulta_lote_id.'|'.$v->alvo_chave);
+            foreach ($buscas as $linhasDaBusca) {
+                [$caem, $ficam] = $linhasDaBusca->partition(fn ($v) => in_array($v->fonte_chave, $fontes, true));
+                if ($caem->isEmpty()) {
                     continue;
                 }
-                $herdeira = $vivas->first(fn (FranquiaConsumoRegistro $v) => $v->id !== $linha->id
-                    && $v->alvo_chave === $linha->alvo_chave
-                    && $v->consulta_lote_id === $linha->consulta_lote_id
-                    && (int) $v->unidades === 0
-                    && ! in_array($v->fonte_chave, $fontes, true)
-                    && self::daBusca((string) $v->fonte_chave, $v->eixo));
-                if ($herdeira !== null) {
-                    $herdeira->update(['unidades' => $linha->unidades]);
-                    $herdeira->unidades = $linha->unidades;
-                    $linha->update(['unidades' => 0]);
-                }
+                $antes = (int) $linhasDaBusca->sum('unidades');
+                $peso = max(1, (int) $linhasDaBusca->max('unidades'));
+                $depois = min($antes, $peso * (int) ceil($ficam->count() / self::tribunaisPorConsulta()));
+                self::distribuir($ficam->sortByDesc('unidades')->values(), $depois, $peso);
+                self::distribuir($caem->sortByDesc('unidades')->values(), $antes - $depois, $peso);
             }
             if ($estornar->isNotEmpty()) {
                 FranquiaConsumoRegistro::whereIn('id', $estornar->pluck('id'))->update(['estornado_em' => now()]);
             }
         });
+    }
+
+    /**
+     * Reescreve as unidades das linhas, na ordem recebida, até somar `$total`.
+     *
+     * @param  \Illuminate\Support\Collection<int, FranquiaConsumoRegistro>  $linhas
+     */
+    private static function distribuir(\Illuminate\Support\Collection $linhas, int $total, int $peso): void
+    {
+        foreach ($linhas as $linha) {
+            $unidades = min($peso, max(0, $total));
+            $total -= $unidades;
+            if ((int) $linha->unidades !== $unidades) {
+                $linha->update(['unidades' => $unidades]);
+            }
+        }
     }
 
     /** @param  list<array{alvo:string, fonte:string}>  $cobertas */
@@ -347,21 +386,21 @@ class FranquiaCota
 
             [$ordinarias, $investigativo, $cartorio, $diaria] = $this->modos($user);
             $gravadas = 0;
-            // Mesma regra do `alocar()`: os tribunais seguintes da busca do alvo gravam 0 unidade.
-            $buscas = [];
+            // Mesma regra do `alocar()`: os tribunais seguintes do bloco do alvo gravam 0 unidade.
+            $blocos = [];
             foreach ($cobertas as $celula) {
                 $eixo = EixoFranquia::de($celula['fonte'], $ordinarias, $investigativo, $cartorio, $diaria);
                 $unidades = EixoFranquia::unidades($celula['fonte'], $ordinarias, $investigativo);
-                $busca = self::daBusca($celula['fonte'], $eixo) ? $celula['alvo'] : null;
-                if ($busca !== null && array_key_exists($busca, $buscas)) {
-                    if (! $buscas[$busca]) {
+                $bloco = self::blocoDaBusca($celula, $eixo, $blocos);
+                if ($bloco !== null && $bloco['cabe'] !== null) {
+                    if (! $bloco['cabe']) {
                         continue;
                     }
                     $unidades = 0;
                 } else {
                     $cabe = $eixo !== null && $restante[$eixo] >= $unidades;
-                    if ($busca !== null) {
-                        $buscas[$busca] = $cabe;
+                    if ($bloco !== null) {
+                        $blocos[$celula['alvo']]['cabe'] = $cabe;
                     }
                     if (! $cabe) {
                         continue;

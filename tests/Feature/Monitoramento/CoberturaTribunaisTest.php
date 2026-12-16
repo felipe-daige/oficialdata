@@ -18,7 +18,7 @@ beforeEach(function () {
 
 test('busca separa ordinarias dos valores recorrentes do monitoramento', function () {
     config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau']);
-    config()->set('planos.ordinarias', ['tjsp_esaj_primeiro_grau']);
+    config()->set('planos.fora_da_cota_do_dia', ['tjsp_esaj_segundo_grau']);
     config()->set('advocacia.custo_maximo.tjsp_esaj_primeiro_grau', 0.03);
     $html = $this->actingAs($this->user)->get('/app/processos')->assertOk()->getContent();
     $dom = new DOMDocument;
@@ -26,7 +26,7 @@ test('busca separa ordinarias dos valores recorrentes do monitoramento', functio
     $xpath = new DOMXPath($dom);
     $busca = $xpath->query('//*[@id="modal-cobertura-busca-processos"]')->item(0);
     $monitoramento = $xpath->query('//*[@id="modal-cobertura-processos"]')->item(0);
-    expect($busca->textContent)->toContain('Cobertura da busca', 'Ordinária', 'À parte', 'uma por fonte e documento')
+    expect($busca->textContent)->toContain('Cobertura da busca', 'Ordinária', 'À parte', '1 consulta a cada 5 tribunais por documento')
         ->not->toContain('Por verificação', 'R$ 0,20');
     expect($monitoramento->textContent)->toContain('Cobertura do monitoramento', 'acompanhamento por processo', 'não inclui essas verificações recorrentes');
     expect($xpath->query('//button[@aria-controls="modal-cobertura-busca-processos"]')->length)->toBe(1);

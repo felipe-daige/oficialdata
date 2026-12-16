@@ -79,7 +79,10 @@ return [
         ],
     ],
     'legado_acordos' => ['fontes_inclusas' => ['participacao_societaria', 'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjal_esaj_primeiro_grau', 'tjce_esaj_primeiro_grau', 'tjac_esaj_primeiro_grau', 'tjam_esaj_primeiro_grau', 'cndt', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'cetesb_licenciamento', 'cetesb_areas_contaminadas', 'siam_processos', 'cnd_municipal_direta', 'cnd_estadual_direta_mg', 'cnd_federal', 'certidao_tcu', 'tcu_cni_inidoneo', 'tcu_cni_inabilitado', 'ceaf'], 'oabs_monitoradas' => 10, 'certidoes_inclusas_mes' => 200, 'consultas_inclusas_mes' => 200, 'protesto_divida_inclusas_mes' => 100, 'processos_monitorados_inclusos' => 150],
-    // Decisão comercial de 09/10/2026: não incluir futuras fontes automaticamente.
+    // 🔴 Fonte nova NÃO precisa entrar aqui (Felipe, 16/12/2026): quem decide a cota é o custo, em
+    // `EscadaPlanos::ordinaria()`. Esta lista (fechada de 09/10 a 16/12/2026) só admite o que o custo
+    // não admite sozinho: fonte sensível, como as de localização na cota mensal de acordo.
+    // Barata que não deve entrar na cota: `fora_da_cota_do_dia`, logo abaixo.
     'ordinarias' => [
         'busca_cpf_por_nome',
         'titular_telefone',
@@ -272,6 +275,8 @@ return [
         'pm_sp_licenca_bombeiros',
         'avcb_imovel',
     ],
+    // Fontes que custam quase nada e mesmo assim ficam FORA da cota. Vazia desde 16/12/2026.
+    'fora_da_cota_do_dia' => [],
     'custo_max_ordinaria' => 0.10,
     'reserva_ordinaria' => 0.05,
     'custo_max_parte_verificacao' => 0.08,
@@ -307,6 +312,9 @@ return [
     'cota_diaria' => [
         // R$ por consulta da cota além do dia, na tela. Nunca acima do preço do Gratuito da fonte.
         'excedente' => 0.50,
+        // Tribunais do mesmo alvo, no mesmo pedido, que cabem em 1 consulta da cota (Felipe,
+        // 16/12/2026). Eram todos: marcar os 47 gastava 1 consulta e custava ~R$ 0,56.
+        'tribunais_por_consulta' => 5,
         // Pior caso (cota cheia 30 dias a R$ 0,04 + cartório a R$ 0,05 o ato) medido em 08/12/2026:
         // lucro de R$ 29,65 · 62,65 · 157,95 · 287,15 por mês depois de 15% de impostos e taxas.
         'escada' => [

@@ -109,7 +109,7 @@ it('distingue cota esgotada de plano sem cota', function (bool $temCota, string 
 
 it('explica fonte fora da cota mesmo quando o plano tem unidades', function () {
     [, $token] = contaJustificativa();
-    config(['planos.ordinarias' => array_diff(config('planos.ordinarias'), ['car_imovel'])]);
+    config(['planos.fora_da_cota_do_dia' => ['car_imovel']]);
 
     cotarCarJustificativa($this, $token)
         ->assertJsonPath('data.0.preco.total', (float) config('api.faixa_propria'))
