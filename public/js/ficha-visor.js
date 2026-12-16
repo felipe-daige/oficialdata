@@ -109,7 +109,8 @@
             if (novaAba) { a.target = '_blank'; a.rel = 'noopener'; }
             return a;
         };
-        api.marca = function () { marca.showModal(); };
+        api.marca = function () { if (dialogo && dialogo.open) dialogo.close(); marca.showModal(); };
+        document.querySelectorAll('[data-marca-abrir]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); api.marca(); }); });
         // Voltou de salvar a marca: a janela abre de novo, pronta para gerar.
         if (location.hash === '#marca') {
             history.replaceState(history.state, '', location.pathname + location.search);

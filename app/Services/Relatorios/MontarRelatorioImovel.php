@@ -86,6 +86,43 @@ class MontarRelatorioImovel
     public function gerar(RelatorioPedido $pedido): void
     {
         $inicioMedicao = MedicaoRelatorio::iniciar();
+        [$bytes, $dados] = $this->pdf($pedido);
+
+        $path = "arquivos/{$pedido->user_id}/relatorio-imovel-{$pedido->id}.pdf";
+        if (! Storage::disk('local')->put($path, $bytes)) {
+            throw new \RuntimeException('Não foi possível arquivar o relatório de compra de imóvel.');
+        }
+
+        $pedido->update([
+            'status' => RelatorioPedido::STATUS_PRONTO,
+            'semaforo' => $dados['semaforo']['cor'],
+            'achados' => ['semaforo' => $dados['semaforo'], 'conferencia' => $dados['conferencia'], 'leitura_id' => $dados['leituraModel']?->id,
+                'iptu_negativa' => $dados['iptuNegativa'], 'pessoas' => $dados['pessoasAchados'],
+                // A primeira página do PDF em campos, para a tela do parceiro (16/12/2026).
+                'laudo' => \App\Support\Reports\LaudoImovel::tela($dados, data_get($pedido->composicao, 'opcoes.modo') === 'anunciar'),
+                'processos_onus' => array_map(fn ($p) => array_diff_key($p, ['motivo_texto' => true, 'tribunal_sigla' => true, 'numero_formatado' => true]), $dados['processosOnus'])],
+            'leitura_ia' => $dados['leituraTexto']['texto'],
+            'arquivo_path' => $path,
+            'hash_doc' => $dados['hashDoc'],
+            'paginas' => AnexosPdf::contar($bytes) ?: null,
+            'concluido_em' => now(),
+            'erro' => null,
+        ]);
+        MedicaoRelatorio::registrar($pedido, $inicioMedicao, $dados['leituraTexto']);
+        app(RetencaoRelatorio::class)->registrar($pedido);
+        app(CoberturaRelatorio::class)->compensar($pedido);
+
+        Log::info('relatorio: imovel pronto', ['pedido' => $pedido->id, 'semaforo' => $dados['semaforo']['cor']]);
+    }
+
+    /**
+     * Os bytes do PDF e os dados que o montaram, sem gravar nada no pedido: o `gerar` grava, e o "Gerar com a minha marca"
+     * da Ficha (`RelatorioComMarca`, 16/12/2026) monta de novo com a marca da imobiliária.
+     *
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    public function pdf(RelatorioPedido $pedido): array
+    {
         $dados = $this->dados($pedido);
         $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
 
@@ -113,31 +150,7 @@ class MontarRelatorioImovel
             }
         }
 
-        $path = "arquivos/{$pedido->user_id}/relatorio-imovel-{$pedido->id}.pdf";
-        if (! Storage::disk('local')->put($path, $bytes)) {
-            throw new \RuntimeException('Não foi possível arquivar o relatório de compra de imóvel.');
-        }
-
-        $pedido->update([
-            'status' => RelatorioPedido::STATUS_PRONTO,
-            'semaforo' => $dados['semaforo']['cor'],
-            'achados' => ['semaforo' => $dados['semaforo'], 'conferencia' => $dados['conferencia'], 'leitura_id' => $dados['leituraModel']?->id,
-                'iptu_negativa' => $dados['iptuNegativa'], 'pessoas' => $dados['pessoasAchados'],
-                // A primeira página do PDF em campos, para a tela do parceiro (16/12/2026).
-                'laudo' => \App\Support\Reports\LaudoImovel::tela($dados, data_get($pedido->composicao, 'opcoes.modo') === 'anunciar'),
-                'processos_onus' => array_map(fn ($p) => array_diff_key($p, ['motivo_texto' => true, 'tribunal_sigla' => true, 'numero_formatado' => true]), $dados['processosOnus'])],
-            'leitura_ia' => $dados['leituraTexto']['texto'],
-            'arquivo_path' => $path,
-            'hash_doc' => $dados['hashDoc'],
-            'paginas' => AnexosPdf::contar($bytes) ?: null,
-            'concluido_em' => now(),
-            'erro' => null,
-        ]);
-        MedicaoRelatorio::registrar($pedido, $inicioMedicao, $dados['leituraTexto']);
-        app(RetencaoRelatorio::class)->registrar($pedido);
-        app(CoberturaRelatorio::class)->compensar($pedido);
-
-        Log::info('relatorio: imovel pronto', ['pedido' => $pedido->id, 'semaforo' => $dados['semaforo']['cor']]);
+        return [$bytes, $dados];
     }
 
     /** O payload do PDF. Público para teste. */

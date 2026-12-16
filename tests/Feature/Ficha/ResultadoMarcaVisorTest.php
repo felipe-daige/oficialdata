@@ -165,3 +165,38 @@ it('outra conta não gera nem baixa; relatório e pedido sem PDF não têm o bot
     $p->update(['arquivo_path' => null]);
     $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()->assertDontSee('data-marca ', false)->assertDontSee('data-visor', false);
 });
+
+/* Etapa 2 (16/12/2026): o botão ao lado de todo "Baixar", em todo relatório; o documento do cartório fica sem marca. */
+
+it('relatório: o botão fica ao lado do Baixar e na ficha simples, e gerar pede o relatório de novo com a marca', function () {
+    $u = rmConta(null, saldo: 10);
+    app(MarcaImobiliaria::class)->salvar($u, ['nome' => 'Casa Alta Imóveis'], null);
+    $p = rmPedido($u, 'posso-comprar');
+    $p->update(['dados' => ['modo' => 'compra', 'imovel' => ['matricula' => '48213', 'cartorio' => '2', 'municipio' => 'Campinas', 'uf' => 'SP'],
+        'vendedores' => [['documento' => '11144477735', 'nome' => 'MARIA SOUZA PRADO', 'nascimento' => '1971-03-14']]]]);
+    Http::fake(['motor.teste/v1/relatorios/900/marca' => Http::response(rmPdf(), 200, ['Content-Type' => 'application/pdf'])]);
+
+    // Sem a tela do resultado (só a ficha simples), o botão fica ao lado do "Baixar o PDF" dela.
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
+        ->assertSee('Baixar o PDF')->assertSee('href="#marca"  data-marca-abrir', false)->assertSee('data-marca data-gerar=', false);
+    // Com a tela, ao lado do "Baixar" do topo.
+    $cert = rmPedido($u);
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$cert->codigo())->assertOk()->assertSee('class="t-baixar t-baixar--marca" data-marca-abrir', false);
+    $this->actingAs($u)->postJson($this->h.'/app/pedido/'.$p->codigo().'/marca')->assertOk();
+    Http::assertSent(fn ($r) => $r->url() === 'https://motor.teste/v1/relatorios/900/marca' && $r['marca_cliente']['nome'] === 'Casa Alta Imóveis');
+    expect((float) $u->fresh()->credits)->toBe(5.1);
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()->assertSee('Abrir com a minha marca')
+        ->assertSee('href="'.$p->naArea().'/marca.pdf" target="_blank"', false);
+});
+
+it('documento do cartório não ganha o botão da marca', function () {
+    $u = rmConta(null, saldo: 10);
+    app(MarcaImobiliaria::class)->salvar($u, ['nome' => 'Casa Alta Imóveis'], null);
+    $p = rmPedido($u, 'documento-matricula');
+
+    // (O texto do botão está no molde da tela; quem decide se ele aparece é o servidor, com `marcaPdf`.)
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()->assertDontSee('t-baixar--marca', false)
+        ->assertDontSee('data-marca-abrir', false)->assertDontSee('data-marca data-gerar=', false)->assertSee('"marcaPdf":false', false);
+    $this->actingAs($u)->postJson($this->h.'/app/pedido/'.$p->codigo().'/marca')->assertStatus(422);
+    Http::assertNothingSent();
+});

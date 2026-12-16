@@ -1253,7 +1253,7 @@ it('certidão recusa data futura em português antes de cotar', function () {
     Http::assertNothingSent();
 });
 
-it('assinante com a marca da imobiliária: o relatório vai com ela', function () {
+it('assinante com a marca da imobiliária: o relatório sai só com a marca da Ficha (a dele vem pelo botão, 16/12/2026)', function () {
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
     $p = motorPedido();
     $plan = SubscriptionPlan::where('codigo', 'ficha_corretor')->firstOrFail();
@@ -1263,8 +1263,7 @@ it('assinante com a marca da imobiliária: o relatório vai com ela', function (
     $p->update(['protocolo_oficialdata' => null]);
     app(App\Services\Ficha\Motor\MotorApi::class)->enviar($p->fresh());
 
-    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/relatorios/relatorio-imovel') && $r['marca'] === 'ficha'
-        && ($r['marca_cliente']['nome'] ?? null) === 'Imobiliária Centro' && $r['marca_cliente']['contato'] === 'CRECI 1234-J' && strlen((string) $r['marca_cliente']['logo']) > 100);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/relatorios/relatorio-imovel') && $r['marca'] === 'ficha' && ! isset($r['marca_cliente']));
 });
 
 it('documento do cartório sai sem a marca da imobiliária, mesmo de assinante com marca', function () {

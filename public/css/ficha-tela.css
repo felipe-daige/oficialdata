@@ -35,6 +35,7 @@
 .t-ver button{min-height:40px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:#D6E2DA;font-size:15px;font-weight:700}
 .t-ver button[aria-pressed="true"]{background:#E2EC6E;color:#092518}
 .a .t-baixar{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid #3B6B53;border-radius:10px;color:#FAFDFA;font-size:15px;font-weight:700;text-decoration:none}.t-baixar:hover{background:#0F3324}
+.a .t-baixar--marca{border-color:#E2EC6E;background:transparent;color:#E2EC6E;font:inherit;font-size:15px;font-weight:700;cursor:pointer}.t-baixar--marca .fi-icone{width:18px;height:18px}
 .t-topo .fi-tema{width:44px;height:44px;border:0;border-radius:10px;background:none;color:inherit}.t-topo .fi-tema:hover{background:#0F3324}
 .t-topo .a-topo-av__entrar{padding:12px 4px;color:#E2EC6E;font-weight:700;text-decoration:none}
 
@@ -59,7 +60,7 @@
 .t-pe__acoes{display:flex;flex-wrap:wrap;gap:4px 24px}
 .t-convite{width:min(1120px,calc(100% - 32px));margin:0 auto 40px}
 /* Certidão: o resultado à esquerda e o documento à direita (16/12/2026). No celular, um embaixo do outro. */
-.t-topo:not(:has(.t-ver)):has(.t-baixar) .t-baixar{margin-left:auto}.t-topo:not(:has(.t-ver)):has(.t-baixar) .t-codigo{margin-left:0}
+.t-topo:not(:has(.t-ver)):has(.t-baixar) .t-baixar:not(.t-baixar--marca){margin-left:auto}.t-topo:not(:has(.t-ver)):has(.t-baixar) .t-codigo{margin-left:0}
 .t-cert{width:min(760px,100%);margin:0 auto;padding:32px clamp(16px,3vw,40px) 8px;box-sizing:border-box}
 .t-duo{width:100%;max-width:1360px;margin:0 auto;padding:32px clamp(16px,3vw,40px) 48px;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-areas:"tela visor" "dados visor";gap:24px 36px;align-items:start}
 .t-duo>.t-tela{grid-area:tela;min-width:0}.t-duo>.t-visor{grid-area:visor}.t-duo>.t-dados{grid-area:dados;margin:0;max-width:none;width:auto}
@@ -103,9 +104,9 @@
 .t-cheia__abas{display:flex;padding:4px;border-radius:11px;background:#26382E}
 .a .t-cheia__abas button{min-height:40px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:#D6E2DA;font-size:15px;font-weight:700;cursor:pointer}
 .a .t-cheia__abas button[aria-pressed="true"]{background:#E2EC6E;color:#092518}
-.t-cheia__acoes{display:flex;gap:10px}
+.t-cheia__acoes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.t-cheia__acoes>*{white-space:nowrap}.t-cheia__acoes>:nth-child(3){flex-basis:100%}
 .a .t-cheia__enviar,.a .t-cheia__baixar{display:inline-grid;place-items:center;min-width:110px;min-height:46px;padding:0 18px;border-radius:10px;font-size:15px;font-weight:800;text-decoration:none;cursor:pointer}
-.a .t-cheia__enviar{border:0;background:#E2EC6E;color:#092518}.a .t-cheia__baixar{border:1px solid #4A5C52;color:#FAFDFA}
+.a .t-cheia__enviar{border:0;background:#E2EC6E;color:#092518}.a .t-cheia__baixar{border:1px solid #4A5C52;background:transparent;color:#FAFDFA;font-family:inherit}
 
 /* Pagamento e dados do pedido: aberto, em grade, com os dois caminhos embaixo. */
 .t-dados{width:min(1240px,calc(100% - 32px));margin:8px auto 40px;box-sizing:border-box;padding:20px 22px;border:1px solid var(--t-pauta);border-radius:16px;background:var(--t-folha);display:flex;flex-direction:column;gap:16px}

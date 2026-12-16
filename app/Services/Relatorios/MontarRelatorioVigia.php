@@ -26,21 +26,7 @@ class MontarRelatorioVigia
     public function gerar(RelatorioPedido $pedido): void
     {
         $inicio = MedicaoRelatorio::iniciar();
-        $dados = $this->dados($pedido);
-
-        $caminho = AnexosPdf::caminho((string) $dados['anexo'], (int) $pedido->user_id);
-        $copia = $caminho !== null ? app(DocumentoSemRequerente::class)->paraEntrega($caminho, 'registradores_matricula') : null;
-        if ($copia === null) {
-            // A matrícula nunca vai com o requerente: sem a cópia limpa, tenta de novo na próxima passada.
-            throw new \RuntimeException('A matrícula não pôde entrar no relatório final do vigia (arquivo ou cópia sem o requerente).');
-        }
-        try {
-            $bytes = AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.vigia', $dados, (int) (AnexosPdf::paginas($copia) ?? 0)), [$copia]);
-        } finally {
-            if ($copia !== $caminho) {
-                DocumentoSemRequerente::descartar($copia, $caminho);
-            }
-        }
+        [$bytes, $dados] = $this->pdf($pedido);
 
         $path = "arquivos/{$pedido->user_id}/vigia-escritura-{$pedido->id}.pdf";
         if (! Storage::disk('local')->put($path, $bytes)) {
@@ -62,6 +48,33 @@ class MontarRelatorioVigia
         MedicaoRelatorio::registrar($pedido, $inicio, ['medicao' => ['solicitada' => false]]);
         app(RetencaoRelatorio::class)->registrar($pedido);
         app(CoberturaRelatorio::class)->compensar($pedido);
+    }
+
+    /**
+     * Os bytes do PDF e os dados que o montaram, sem gravar nada no pedido: o `gerar` grava, e o "Gerar com a minha marca"
+     * da Ficha (`RelatorioComMarca`, 16/12/2026) monta de novo com a marca da imobiliária.
+     *
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    public function pdf(RelatorioPedido $pedido): array
+    {
+        $dados = $this->dados($pedido);
+
+        $caminho = AnexosPdf::caminho((string) $dados['anexo'], (int) $pedido->user_id);
+        $copia = $caminho !== null ? app(DocumentoSemRequerente::class)->paraEntrega($caminho, 'registradores_matricula') : null;
+        if ($copia === null) {
+            // A matrícula nunca vai com o requerente: sem a cópia limpa, tenta de novo na próxima passada.
+            throw new \RuntimeException('A matrícula não pôde entrar no relatório final do vigia (arquivo ou cópia sem o requerente).');
+        }
+        try {
+            $bytes = AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.vigia', $dados, (int) (AnexosPdf::paginas($copia) ?? 0)), [$copia]);
+        } finally {
+            if ($copia !== $caminho) {
+                DocumentoSemRequerente::descartar($copia, $caminho);
+            }
+        }
+
+        return [$bytes, $dados];
     }
 
     /** O payload do PDF. Público para teste. */

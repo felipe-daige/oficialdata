@@ -130,18 +130,6 @@ class MotorApi implements MotorRelatorios
     }
 
     /**
-     * Marca da imobiliária do plano (15/12/2026): vai no relatório e no laudo da consulta de pessoa, nunca no documento do cartório.
-     *
-     * @return array{marca_cliente?: array{nome: string, contato: ?string, logo: ?string}}
-     */
-    private function marcaCliente(FichaPedido $pedido): array
-    {
-        $marca = $pedido->user !== null ? app(\App\Services\Ficha\MarcaImobiliaria::class)->paraApi($pedido->user) : null;
-
-        return $marca === null ? [] : ['marca_cliente' => $marca];
-    }
-
-    /**
      * "Gerar com a minha marca" (16/12/2026): o laudo da consulta de pessoa já entregue, de novo, com a marca da imobiliária.
      * A OficialData não cobra; quem cobra, ou não, é a Ficha (`PdfComMarca`).
      *
@@ -175,10 +163,9 @@ class MotorApi implements MotorRelatorios
         // Certidão por tipo que ainda está sendo cotada volta sem protocolo: o `conferir` repete.
         $r = $this->http()->timeout(20)->post($documento ? '/v1/documentos/'.preg_replace('#^documento/#', '', $rota) : "/v1/relatorios/{$rota}",
             $corpo + ['referencia' => 'ficha-'.$pedido->id, 'emolumento_max' => $pedido->emolumento]
-            + ($documento ? array_filter(['cotacao' => $pedido->dados['cotacao'] ?? null]) : ['marca' => 'ficha'])
-            // A consulta de pessoa já leva `marca: ficha` no corpo.
-            // A consulta de pessoa sai só com a marca da Ficha: a da imobiliária vem depois, no botão "Gerar com a minha marca".
-            + ($documento === null ? $this->marcaCliente($pedido) : []));
+            // A consulta de pessoa já leva `marca: ficha` no corpo. Sai só com a marca da Ficha: a da imobiliária vem depois, no
+            // botão "Gerar com a minha marca" (16/12/2026).
+            + ($documento ? array_filter(['cotacao' => $pedido->dados['cotacao'] ?? null]) : ['marca' => 'ficha']));
         if ($r->status() === 422) {
             throw new RecusaMotor($this->motivo($r) ?? 'A OficialData recusou o pedido.');
         }

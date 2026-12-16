@@ -108,6 +108,38 @@ class RelatoriosApiController extends Controller
     }
 
     /**
+     * O relatório da Ficha já pronto, de novo, com a marca da imobiliária (16/12/2026). Não cobra e não refaz consulta: quem
+     * cobra, ou não, é a Ficha. Só para a conta que pode pedir com a marca da Ficha.
+     */
+    public function comMarca(Request $request, string $protocolo, \App\Services\Relatorios\RelatorioComMarca $marcas): Response
+    {
+        if (($negado = $this->porta($request)) !== null) {
+            return $negado;
+        }
+        if (! in_array((int) $this->conta()->id, (array) config('api.relatorios.marca_ficha', []), true)) {
+            return RespostaApi::erroTransporte(422, 'Marca não liberada.', ['Esta conta não pode pedir o relatório com esta marca.'], $request);
+        }
+        $validador = \Illuminate\Support\Facades\Validator::make($request->all(), ['marca_cliente' => ['required', 'array']] + array_diff_key(MarcaCliente::REGRAS, ['marca_cliente' => true]));
+        if ($validador->fails()) {
+            return RespostaApi::erroTransporte(422, 'Marca inválida.', $validador->errors()->all(), $request);
+        }
+        $p = $this->doProtocolo($protocolo);
+        if ($p === null) {
+            return $this->naoEncontrado($request);
+        }
+        try {
+            $caminho = $marcas->gerar($p, MarcaCliente::guardar((array) $request->input('marca_cliente')));
+        } catch (RuntimeException $e) {
+            return RespostaApi::erroTransporte(422, 'Marca inválida.', [$e->getMessage()], $request);
+        }
+        if ($caminho === null) {
+            return RespostaApi::erroTransporte(409, 'Sem relatório para a marca.', ['Este pedido não tem o relatório da Ficha pronto.'], $request);
+        }
+
+        return Storage::disk('local')->download($caminho, "relatorio-{$p->id}-marca.pdf", ['Cache-Control' => 'private, no-store']);
+    }
+
+    /**
      * O que o parceiro precisa para montar o formulário dele: cidades com IPTU, preço por estado, o
      * mapa do kit da escritura (por UF: acesa, o que vem e o que não vem agora) e o das consultas de pessoa.
      */
