@@ -306,3 +306,30 @@ o replay dos bytes gravados e o bloqueio de um terceiro envio. Documento
 divergente na confirmação, nova tela de vigente e resposta inesperada
 encerram o fluxo. O Laravel conserva o suporte ao PDF entregue direto
 pelo primeiro POST. Release e nova prova aguardam liberação do Felipe.
+
+## Prova da confirmação de emissão em 16/12/2026, 9h09 BRT
+
+A release da main `c8a1970ee9e068706ff34e8f64df23c270dd4251` subiu
+no nó CJF, porta 3031, como revisão `c8a1970e-b6b090290217`. A checagem
+autenticada de `/estado` retornou HTTP 200 e confirmou a revisão. O manifesto
+teve 409 arquivos e SHA-256
+`b6b0902902174675a6e88fa69a1aadab5469f8ee20a7c89be98aa2fba63910f8`.
+
+Com carga de um minuto em 6,40, o app fez uma única chamada direta ao robô
+para o CNPJ da casa `63112970000107`, responsável 1 e pedido
+`b6e3c6f2-494b-4c65-a132-f6e936a31d79`. A reserva registrou primeiro
+`origem=76` e depois `origem=62`. O atendente retornou HTTP 200,
+`SUCESSO` e `posts: 2`, sem código de falha.
+
+O PDF original de 10.287 bytes contém a CND negativa nº `0066303297`,
+emitida em 16/12/2026 e válida até 13/02/2027. A leitura confirmou o CNPJ
+e o número. O SHA-256 calculado no arquivo arquivado coincide com o da resposta,
+`c5e76263db9314da4bf2067e67c90b9f4c9984db1d26c048f44a6c73c059caf5`.
+O arquivo está no volume privado em
+`/estado/sefaz-mt-api/atos/6fd57213f3cf234644805ffcccfe4c2ff88072353d65425e7893d4c67a7185ac/original.pdf`.
+
+O journal registrou uma execução de 60,176 s, sem `SEFAZ_MT_FALHA`.
+O Chrome da prova encerrou. A unit continuou ativa, com zero reinícios
+automáticos. O custo externo foi R$ 0. O `.env` preservou inode e data
+de modificação. A ativação no Laravel ficou pendente da confirmação
+do deploy PHP pelo Felipe.
