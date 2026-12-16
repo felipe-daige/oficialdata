@@ -37,7 +37,8 @@
         onde(ms) { var e = this.epocas.filter(function (x) { return ms >= x.ini; }).pop() || this.epocas[0]; return Math.min(100, e.l + (ms - e.ini) / Math.max(1, e.fim - e.ini) * e.w); }
         garantia(ms) { return this.dados.leitura.atos.filter(function (a) { return a.tipo === 'onus' && a.ms <= ms && (a.vigente || (dia(a.baixa_em) || Infinity) > ms); }); }
         frase(a) {
-            if (a.tipo === 'transmissao') return a.de.length ? juntar(a.de) + ' passou o imóvel para ' + juntar(a.para) : juntar(a.para) + (this.tomado && a === this.epocas[this.epocas.length - 1].ato ? ' ficou com o imóvel' : ' virou dono');
+            if (a.tipo === 'transmissao' && this.tomado && a === this.epocas[this.epocas.length - 1].ato) return juntar(a.para) + ' ficou com o imóvel';
+            if (a.tipo === 'transmissao') return a.de.length ? juntar(a.de) + ' passou o imóvel para ' + juntar(a.para) : juntar(a.para) + ' virou dono';
             if (a.tipo === 'baixa') return 'Cancelado: ' + a.titulo.replace(/^Baixa: /, '');
             return a.titulo + (a.credor ? ' a favor de ' + a.credor : '');
         }
@@ -59,10 +60,10 @@
                 : alerta ? [alerta.texto, 'Confira esse ponto no PDF do cartório antes de fechar negócio.'] : [l.semOnus, 'Antes de assinar, peça a matrícula de novo: ela pode mudar.'];
             var visto = {}, pessoas = [];
             l.donos.forEach(function (x) { visto[x.nome] = 1; pessoas.push({ nome: x.nome, papel: ['Dono hoje', x.fracao && !/total/i.test(x.fracao) ? x.fracao : null, x.conjuge ? 'casado com ' + x.conjuge : x.estado_civil].filter(Boolean).join(', '), hoje: true }); if (x.conjuge && !visto[x.conjuge]) { visto[x.conjuge] = 1; pessoas.push({ nome: x.conjuge, papel: 'Cônjuge de ' + x.nome.split(' ')[0] }); } });
-            this.epocas.slice().reverse().forEach(function (x) { x.nomes.forEach(function (nome) { if (visto[nome]) return; visto[nome] = 1; pessoas.push({ nome: nome, papel: x.de ? 'Dono de ' + new Date(x.ini).getFullYear() + ' a ' + new Date(x.fim).getFullYear() : 'Dono até ' + new Date(x.fim).getFullYear() }); }); });
-            var base = location.pathname.indexOf('/app/') === 0 ? '/app/certidoes/processos/pedir' : '/documentos/processos/pedir';
+            this.epocas.slice().reverse().forEach(function (x) { x.nomes.forEach(function (nome) { if (visto[nome]) return; visto[nome] = 1; pessoas.push({ nome: nome, papel: x.de ? 'Teve o imóvel de ' + new Date(x.ini).getFullYear() + ' a ' + new Date(x.fim).getFullYear() : 'Teve o imóvel até ' + new Date(x.fim).getFullYear() }); }); });
+            var naArea = location.pathname.indexOf('/app/') === 0, base = naArea ? '/app/certidoes/processos/pedir' : '/documentos/processos/pedir';
             return {
-                titulo: titulo, sub: ['Matrícula ' + (l.imovel.matricula || ''), l.imovel.area, l.imovel.endereco, l.imovel.cartorio].filter(Boolean).join(' · '),
+                titulo: titulo, sub: ['Matrícula ' + (l.imovel.matricula || ''), l.imovel.area, l.imovel.endereco, l.imovel.cartorio].filter(Boolean).map(function (t) { return t.replace(/[.\s]+$/, ''); }).join(' · '),
                 p: p, andar: function (ev) { var v = Number(ev.target.value), m = v >= 100 ? Date.now() : eu.quando(v), k = 0; l.atos.forEach(function (a, i) { if (a.ms <= m + 864e5) k = i; }); eu.setState({ p: v, ato: k }); },
                 quando: p >= 99.5 ? 'Hoje' : 'Em ' + extenso(ms), dono: (ultima ? 'O dono é ' : 'Era de ') + e.nome, como: leilao ? 'Ficou com o imóvel por falta de pagamento' : e.como, parede: cor[2],
                 divida: financiada && !leilao, leilao: leilao, textoDivida: leilao ? 'Só pode ser vendido em leilão' : onus.length ? onus[onus.length - 1].titulo + (onus[onus.length - 1].credor ? ': ' + onus[onus.length - 1].credor : '') : 'Sem dívida registrada',
@@ -74,7 +75,7 @@
                 atual: { inteiro: atual.ato || '', a: atual.trecho || 'A leitura não copiou o texto deste ato. Veja no PDF.', b: '', c: '', texto: l.atos.length ? this.explica(atual) : '' },
                 muda: Object.assign({ texto: muda[0], fazer: muda[1] }, T[tomMuda]),
                 pessoas: pessoas.slice(0, 12).map(function (x) { return { ini: F.iniciais(x.nome), nome: x.nome, papel: x.papel, fundo: x.hoje ? '#10422E' : 'var(--t-faixa)', tinta: x.hoje ? '#E2EC6E' : 'var(--t-titulo)', pesquisar: base }; }),
-                ressalva: 'Elas já estão na sua página Pessoas. ' + l.ressalva, verPdf: function () { F.verPdf(); }
+                ressalva: (naArea ? 'Quem tem CPF ou CNPJ na matrícula já está na sua página Pessoas. ' : '') + l.ressalva, verPdf: function () { F.verPdf(); }
             };
         }
     });

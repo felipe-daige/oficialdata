@@ -19,7 +19,7 @@
             return { ini: p.iniciais, nome: p.nome, papel: p.papel, nota: nota, fundoNota: T[cor] ? T[cor].fundo : T.cinza.fundo, tintaNota: T[cor] ? T[cor].tinta : T.cinza.tinta, forca: 1, itens: itens.concat(extra.map(function (x) { return L(x[0], x[1], x[2]); })) };
         }
         valores() {
-            var eu = this, d = this.dados, s = this.state, cor = d.semaforo, nome = (d.nome || 'esta pessoa').split(' ')[0], f = d.parecerFiador, cf = d.contaFiador || {}, inq = d.inquilino || {}, nomeF = d.fiador;
+            var eu = this, d = this.dados, s = this.state, cor = d.semaforo, nome = d.curto || 'esta pessoa', f = d.parecerFiador, cf = d.contaFiador || {}, inq = d.inquilino || {}, nomeF = d.fiador;
             var caucao = d.aluguel ? ' de até ' + brl(d.aluguel * 3) : '', base = [['Você', 'Dono ou imobiliária', 0], [d.nome || 'Inquilino', 'Inquilino', 1]], opcoes = [];
             var motivos = d.motivos.map(function (m) { return m.texto.replace(/\.$/, ''); }).slice(0, 2).join('. ');
             if (f) {

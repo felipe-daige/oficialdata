@@ -8,7 +8,7 @@
     F.definir('processando-bens', class extends F.Processando {
         constructor(dados, pagina) { super(dados, pagina); this.passo = 750; this.passosDaChegada = 7; }
         valores() {
-            var d = this.dados, chegou = Boolean(d.final), fim = this.acabou(), r = this.state.r, t = this.state.t, mapa = d.mapa || {}, primeiro = (d.nome || '').split(' ')[0] || 'essa pessoa';
+            var d = this.dados, chegou = Boolean(d.final), fim = this.acabou(), r = this.state.r, t = this.state.t, mapa = d.mapa || {}, primeiro = d.curto || 'essa pessoa';
             var pedidos = Object.keys(mapa).filter(function (u) { return mapa[u].estado !== 'fora'; }), bens = d.bens || [], porUf = {};
             if (chegou) bens.slice(0, Math.max(0, r) * 2).forEach(function (b) { if (b.uf) porUf[b.uf] = (porUf[b.uf] || 0) + 1; });
             var abertos = pedidos.filter(function (u) { return mapa[u].estado === 'agora' || mapa[u].estado === 'fila'; });

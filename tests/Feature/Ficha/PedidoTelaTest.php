@@ -191,3 +191,13 @@ it('Posso alugar?: as consultas do fiador contam nas perguntas dele, não nas do
         ->and($q['Marcos tem processos ou dívidas?'])->toMatchArray(['estado' => 'correndo', 'onde' => 'perguntando aos tribunais, 1 de 2', 'dono' => 'fiador'])
         ->and($q['O imóvel oferecido é mesmo de Marcos?']['onde'])->toBe('lendo a matrícula');
 });
+
+it('empresa é chamada pelo nome, não pela primeira letra', function () {
+    $tela = fn (string $nome, string $doc) => app(PedidoTela::class)->de($p = ptPedido(ptConta(uniqid().'@exemplo.com'), ['tipo' => 'documento', 'documento' => 'protestos', 'uf' => 'SP', 'pessoa' => ['nome' => $nome, 'documento' => $doc]], FichaPedido::PRONTO, 'documento-protestos'), app(AreaFicha::class)->cartao($p))['dados']['curto'];
+    expect($tela('F. D. D. SERVICOS LTDA', '63112970000107'))->toBe('F. D. D. Servicos')->and($tela('MARIA DA SILVA', '11144477735'))->toBe('Maria');
+});
+
+it('matrícula lida antes dos atos abre a ficha simples, que tem a explicação', function () {
+    $p = ptPedido(ptConta(), ['tipo' => 'documento', 'documento' => 'leitura-matricula', 'leitura' => ['anexo' => 'x'], 'motor' => ['leitura' => ['estado' => 'concluida', 'imovel' => ['matricula' => '1'], 'donos' => [['nome' => 'JOSE']]]]], FichaPedido::PRONTO, 'documento-leitura-matricula');
+    $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('data-tela="simples"', false)->assertSee('Quem é dono');
+});

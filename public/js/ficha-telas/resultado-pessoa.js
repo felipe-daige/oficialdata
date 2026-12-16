@@ -10,7 +10,7 @@
     F.definir('resultado-pessoa', class extends F.Resultado {
         constructor(dados, pagina) { super(dados, pagina); this.state.papel = 0; this.state.aberto = 0; this.state.ver = 8; }
         valores() {
-            var eu = this, d = this.dados, s = this.state, proc = d.processos, n = proc.length, primeiro = d.pessoa.nome.split(' ')[0], trib = d.tribunais || [];
+            var eu = this, d = this.dados, s = this.state, proc = d.processos, n = proc.length, primeiro = d.curto || d.pessoa.nome.split(' ')[0], trib = d.tribunais || [];
             var soma = proc.reduce(function (t, p) { return t + p.n; }, 0), maior = proc.reduce(function (m, p) { return Math.max(m, p.n); }, 0), comValor = proc.filter(function (p) { return p.n > 0; }).length;
             var despejo = proc.filter(function (p) { return /despejo/i.test(p.classe); }).length, achou = trib.filter(function (t) { return t.n > 0; }), sem = trib.filter(function (t) { return t.estado === 'falhou' || t.estado === 'conferir'; }).length;
             var quantos = n === 1 ? 'do processo' : 'dos ' + n + ' processos', certidao = 'Certidão de objeto e pé ' + quantos + ': diz quem cobra, quanto falta e se há penhora.';

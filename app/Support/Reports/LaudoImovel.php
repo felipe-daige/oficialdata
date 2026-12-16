@@ -92,8 +92,9 @@ final class LaudoImovel
         }
         $partes = preg_split('/\s+/u', $nome) ?: [];
 
-        return implode(' ', array_map(function (string $p, int $i) {
-            if (in_array($p, ['LTDA', 'ME', 'EPP', 'EIRELI', 'S.A.', 'S/A', 'SA', 'CIA'], true)) {
+        return implode(' ', array_map(function (string $p, int $i) use ($partes) {
+            // Sigla depois do hífen fica sigla: "Fundo de Arrendamento Residencial - FAR".
+            if (in_array($p, ['LTDA', 'ME', 'EPP', 'EIRELI', 'S.A.', 'S/A', 'SA', 'CIA'], true) || ($i > 0 && $partes[$i - 1] === '-' && mb_strlen($p) <= 5)) {
                 return $p;
             }
             $p = mb_strtolower($p);

@@ -14,7 +14,7 @@
 
     F.definir('resultado-certidao', class extends F.Resultado {
         valores() {
-            var d = this.dados, v = d.veredito, tema = TEMAS.find(function (t) { return t[0].test(d.ficha); }), quem = d.nome ? d.nome.split(' ')[0] : 'o imóvel', dia = (d.pronta || '').replace(/^pront[ao] em /, ''), oque = tema ? tema[1] : 'apontamento';
+            var d = this.dados, v = d.veredito, tema = TEMAS.find(function (t) { return t[0].test(d.ficha); }), quem = d.curto || 'o imóvel', dia = (d.pronta || '').replace(/^pront[ao] em /, ''), oque = tema ? tema[1] : 'apontamento';
             var cartorio = v === 'pronta' && !d.nome, cor = { nada: 'verde', consta: 'consta', naosaiu: 'cinza', pronta: 'verde' }[v], sem = d.fontes.filter(function (f) { return f.situacao === 'naosaiu'; }).length;
             var titulo = { nada: d.nome ? 'Nada consta para ' + quem : 'Nada consta: sem ' + oque, consta: d.nome ? 'Consta ' + oque + ' para ' + quem : 'Consta ' + oque, naosaiu: 'O órgão não emitiu pela internet', pronta: d.comFe ? 'O documento chegou, com fé pública' : 'O documento chegou' }[v];
             var texto = { nada: 'O órgão respondeu e não achou ' + oque + '.' + (sem ? ' ' + (sem === 1 ? 'Uma fonte não respondeu' : sem + ' fontes não responderam') + ': veja abaixo.' : ''), consta: 'O órgão respondeu que existe. Abra o documento original para ver o número e o valor, e peça a explicação antes de fechar negócio.',
