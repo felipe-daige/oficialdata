@@ -59,3 +59,11 @@ it('tira as exportações e a remoção da consulta pública do alcance do crawl
         ->toContain("Disallow: /consulta/*/remocao\n")
         ->not->toContain('Disallow: /consulta/\n');
 });
+
+it('o ExaSearchBot fica fora da consulta pública, e os outros robôs continuam lendo as páginas', function () {
+    // 15/12/2026: ~2 pedidos por segundo em /consulta/{cnpj}, de muitos IPs, derrubaram a produção.
+    $corpo = (string) $this->get('/robots.txt')->assertOk()->getContent();
+
+    expect($corpo)->toContain("User-agent: ExaSearchBot\nDisallow: /consulta/\nDisallow: /app/\nDisallow: /api/\n\nUser-agent: *\n")
+        ->and(explode("User-agent: *\n", $corpo)[1])->not->toContain("Disallow: /consulta/\n");
+});
