@@ -104,12 +104,12 @@ class ChavesVigia
         return $atos;
     }
 
-    /** "r 3", "R.5", "av7" viram "R-3", "R-5", "AV-7"; outro formato fica em maiúsculas, sem espaço. */
+    /** "r 3", "R.5", "R.-5", "av7" viram "R-3", "R-5", "R-5", "AV-7"; outro formato fica em maiúsculas, sem espaço. */
     public static function normalizarAto(?string $ato): string
     {
         $limpo = mb_strtoupper(preg_replace('/\s+/', '', (string) $ato) ?? '');
 
-        return preg_match('/^(AV|R)[.\-]?(\d+)$/', $limpo, $m) ? $m[1].'-'.$m[2] : $limpo;
+        return preg_match('/^(AV|R)[.\-]*(\d+)$/', $limpo, $m) ? $m[1].'-'.$m[2] : $limpo;
     }
 
     /** @param  array<string, string>  $atos */

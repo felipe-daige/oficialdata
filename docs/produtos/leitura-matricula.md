@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-14
+atualizado: 2026-12-15
 owner: Felipe
 tags: [produtos, cartorio, matricula, ia, relatorios]
 ---
@@ -223,6 +223,7 @@ Pedido junto com a matrícula (§3, checkbox): grava a intenção em
 
 ## Log
 
+- 15/12/2026: matrícula 28.651 (Lages) saiu sem cadeia, sem CNPJ e sem alerta. O cartório escreve "R.-5", com ponto e hífen, e `temAto` aceitava um separador só: três vendas e a fiduciária caíam como item sem ato, sem contar em `recusados`. Corrigido em `temAto` e em `ChavesVigia::normalizarAto`. `completarQualificados` leva à parte "anteriormente qualificada" o documento que a matrícula deu a ela em outro ato (mesmo nome, um documento só). O alerta `consolidacao_fiduciaria` passa a ler também o trecho do dono.
 - 2026-10-08 — spec criada; preço R$ 14,90 decidido pelo Felipe.
 - 2026-10-08 — v1 no ar, só admin. Entregue: tabela `matricula_leituras` (migration + `CREATE TABLE`
   em prod), `config/cartorio.php`, `App\Services\Cartorio\LeituraMatricula` (Gemini com PDF

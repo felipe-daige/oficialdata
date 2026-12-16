@@ -235,7 +235,7 @@ class LeituraMatricula
                 : $this->saida(self::STATUS_FALHOU, null, 0, 'Resposta da leitura fora do formato esperado.', $medicao);
         }
 
-        $leitura = self::mesclar(array_column($validas, 'leitura'));
+        $leitura = self::completarQualificados(self::mesclar(array_column($validas, 'leitura')));
         $recusados = (int) min(array_column($validas, 'recusados'));
         $medicao['sem_ato'] = (int) min(array_column($validas, 'sem_ato'));
         // Só para o smoke (`--bruto`): o que o modelo devolveu antes das travas. Não é gravado.
@@ -310,7 +310,9 @@ class LeituraMatricula
             $atoDono = mb_strtoupper(preg_replace('/\s+/', '', (string) ($dono['ato'] ?? '')) ?? '');
             $porAto = $atoDono !== '' && array_filter($fiduciarias, fn ($o) => mb_strtoupper(preg_replace('/\s+/', '', (string) ($o['ato_cancelamento'] ?? '')) ?? '') === $atoDono) !== [];
             $porForma = str_contains(mb_strtolower((string) ($dono['forma_aquisicao'] ?? '')), 'consolida');
-            if ($porAto || $porForma) {
+            // `FORMAS` não tem consolidação (o modelo devolve `outra`): vale o que o próprio ato escreve.
+            $porTrecho = preg_match('/consolida\S*\s+(?:d?a\s+)?propriedade/iu', (string) ($dono['trecho'] ?? '')) === 1;
+            if ($porAto || $porForma || $porTrecho) {
                 $alertas[] = [
                     'codigo' => 'consolidacao_fiduciaria',
                     'nivel' => 'amarelo',
@@ -739,6 +741,64 @@ class LeituraMatricula
     }
 
     /**
+     * O cartório qualifica a parte uma vez e depois escreve só "já qualificado" ou "anteriormente qualificada". O ato
+     * manda buscar o documento na própria matrícula, então ele vem do ato que o traz: mesmo nome, um documento só.
+     * Nome com dois documentos, documento ilegível ou ato sem essa frase continua vazio.
+     *
+     * @param  array<string,mixed>  $leitura
+     * @return array<string,mixed>
+     */
+    public static function completarQualificados(array $leitura): array
+    {
+        $chave = fn (mixed $nome): string => trim(preg_replace('/[^A-Z0-9]+/', ' ', mb_strtoupper(\Illuminate\Support\Str::ascii((string) $nome))) ?? '');
+        $documentos = [];
+        $anotar = function (mixed $nome, mixed $documento) use (&$documentos, $chave): void {
+            $doc = preg_replace('/\D/', '', (string) $documento) ?? '';
+            if ($chave($nome) !== '' && $doc !== '') {
+                $documentos[$chave($nome)][$doc] = true;
+            }
+        };
+        $completar = function (array $pessoa, mixed $trecho, string $nome = 'nome', string $documento = 'documento') use (&$documentos, $chave): array {
+            $achados = array_keys($documentos[$chave($pessoa[$nome] ?? null)] ?? []);
+            if (($pessoa[$documento] ?? null) === null && ! ($pessoa['documento_ilegivel'] ?? false) && count($achados) === 1
+                && preg_match('/qualificad[oa]s?/iu', (string) $trecho) === 1) {
+                $pessoa[$documento] = (string) $achados[0];
+            }
+
+            return $pessoa;
+        };
+        $listasOnus = ['onus_vigentes', 'onus_cancelados'];
+
+        foreach ((array) ($leitura['proprietarios_atuais'] ?? []) as $p) {
+            $anotar($p['nome'] ?? null, $p['documento'] ?? null);
+        }
+        foreach ((array) ($leitura['cadeia'] ?? []) as $t) {
+            foreach ([...(array) ($t['transmitentes'] ?? []), ...(array) ($t['adquirentes'] ?? [])] as $p) {
+                $anotar($p['nome'] ?? null, $p['documento'] ?? null);
+            }
+        }
+        foreach ($listasOnus as $lista) {
+            foreach ((array) ($leitura[$lista] ?? []) as $o) {
+                $anotar($o['credor'] ?? null, $o['credor_documento'] ?? null);
+            }
+        }
+
+        $leitura['proprietarios_atuais'] = array_map(fn ($p) => $completar($p, $p['trecho'] ?? null), (array) ($leitura['proprietarios_atuais'] ?? []));
+        $leitura['cadeia'] = array_map(function ($t) use ($completar) {
+            foreach (['transmitentes', 'adquirentes'] as $lado) {
+                $t[$lado] = array_map(fn ($p) => $completar($p, $t['trecho'] ?? null), (array) ($t[$lado] ?? []));
+            }
+
+            return $t;
+        }, (array) ($leitura['cadeia'] ?? []));
+        foreach ($listasOnus as $lista) {
+            $leitura[$lista] = array_map(fn ($o) => $completar($o, $o['trecho'] ?? null, 'credor', 'credor_documento'), (array) ($leitura[$lista] ?? []));
+        }
+
+        return $leitura;
+    }
+
+    /**
      * OpenAI Responses API: o PDF vai como `input_file` (o modelo recebe texto E imagem de cada
      * página, o que importa para matrícula escaneada) e a saída é JSON Schema ESTRITO — o modelo não
      * consegue devolver campo fora do contrato.
@@ -1130,8 +1190,9 @@ class LeituraMatricula
     /** @param array<string,mixed> $item */
     private function temAto(array $item): bool
     {
-        // Grafias reais: "R.3", "Av.5", "R-12", "AV.07", "R/Nº01" (Piraju, 1985), "Reg. 4", "Averbação 2".
-        return preg_match('/^\s*(R|AV|M|REG\w*|AVERB\w*)\s*[.\-\/]?\s*(N\s*[º°o.]?\s*)?0*\d+/iu', (string) ($item['ato'] ?? '')) === 1;
+        // Grafias reais: "R.3", "Av.5", "R-12", "AV.07", "R/Nº01" (Piraju, 1985), "Reg. 4", "Averbação 2" e
+        // "R.-5" (Lages, matrícula 28.651): com um separador só, a cadeia inteira dela caía como item sem ato.
+        return preg_match('/^\s*(R|AV|M|REG\w*|AVERB\w*)[\s.\-\/]*(N\s*[º°o.]?\s*)?0*\d+/iu', (string) ($item['ato'] ?? '')) === 1;
     }
 
     /**

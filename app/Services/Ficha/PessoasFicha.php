@@ -22,7 +22,7 @@ class PessoasFicha
     {
         $dados = (array) $p->dados;
         $marca = md5((string) json_encode([data_get($dados, 'motor.resultado.pessoas'), data_get($dados, 'motor.resultado.fiador.pessoas'),
-            data_get($dados, 'motor.leitura.donos')]));
+            data_get($dados, 'motor.leitura.donos'), data_get($dados, 'motor.leitura.donos_anteriores')]));
         if (($dados['pessoas_recolhidas'] ?? null) === $marca) {
             return;
         }
@@ -146,8 +146,12 @@ class PessoasFicha
         // Matrícula avulsa com a leitura inclusa: quem ela mostra, sem consulta nenhuma.
         foreach ((array) data_get($dados, 'motor.leitura.donos', []) as $d) {
             $fracao = trim((string) ($d['fracao'] ?? ''));
-            $juntar($d['documento'] ?? null, $d['nome'] ?? null, 'dono', 'matricula', $fracao !== '' ? mb_substr($fracao, 0, 40).' do imóvel' : null, null, null);
+            $juntar($d['documento'] ?? null, $d['nome'] ?? null, 'dono', 'matricula', $fracao === '' ? null : mb_substr($fracao, 0, 40).(str_contains(mb_strtolower($fracao), 'imóvel') ? '' : ' do imóvel'), null, null);
             $juntar(data_get($d, 'conjuge.documento'), data_get($d, 'conjuge.nome'), 'conjuge', 'matricula', mb_substr('cônjuge de '.($d['nome'] ?? 'um dos donos'), 0, 255), null, null);
+        }
+
+        foreach ((array) data_get($dados, 'motor.leitura.donos_anteriores', []) as $d) {
+            $juntar($d['documento'] ?? null, $d['nome'] ?? null, 'dono_anterior', 'matricula', filled($d['ate'] ?? null) ? 'até '.$d['ate'] : null, null, null);
         }
 
         foreach ((array) ($dados['vendedores'] ?? []) as $v) {
