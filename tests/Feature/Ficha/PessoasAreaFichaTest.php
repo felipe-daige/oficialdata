@@ -285,3 +285,14 @@ it('onde apareceu: um pedido por linha, com os papéis, a situação e Abrir Res
     $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$pessoa->id)->assertOk()->assertSee('1 pedido')->assertSee('Entrou como')->assertSee('Dono, 50% do imóvel')->assertSee('Achado na matrícula')->getContent();
     expect(substr_count($html, 'class="pp-onde__pedido"'))->toBe(1)->and($html)->toMatch('#pp-onde__abrir" href="'.preg_quote($p->naArea(), '#').'">Abrir Resultado</a>#');
 });
+
+it('tema sem consulta avulsa à venda leva ao Posso comprar?, que consulta os cinco', function () {
+    app()->instance('ficha.consultas_pessoa', ['protestos' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]]]);
+    paAvulsa($this->conta, 'certidao-trabalhista', FichaPedido::PRONTO, paFontes([['CNDT', 'trabalhista', 'negativa']]));
+    $t = collect(App\Support\Ficha\FichaDaPessoa::ficha($this->conta, FichaPessoa::sole()->id)['temas'])->keyBy('tema');
+
+    expect($t['dividas']['consultar'])->toHaveCount(1)->and($t['dividas']['consultar'][0]['url'])->toContain('/app/relatorios/posso-comprar/pedir?pessoa=')
+        ->and($t['protestos']['consultar'][0]['url'])->toContain('/app/certidoes/protestos/pedir')
+        // Já consultado e sem outra avulsa: nada a oferecer.
+        ->and($t['certidoes']['consultar'])->toBe([]);
+});

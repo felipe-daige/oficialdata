@@ -161,8 +161,8 @@ final class ConsultasDaPessoa
     }
 
     /**
-     * Como consultar o tema nesta pessoa: as avulsas à venda que ainda não foram tiradas, já com ela no formulário. Sanções
-     * levam ao Posso comprar?, o único que as consulta.
+     * Como consultar o tema nesta pessoa: as avulsas à venda que ainda não foram tiradas, já com ela no formulário. Tema
+     * nunca consultado e sem avulsa à venda leva ao Posso comprar?, que consulta os cinco.
      *
      * @param  list<array<string, mixed>>  $fontes  as fontes que já responderam
      * @return list<array{nome: string, url: string, preco: ?string}>
@@ -182,7 +182,8 @@ final class ConsultasDaPessoa
                 $saida[] = ['nome' => $doc['nome'], 'url' => MarcaFicha::url('/app/certidoes/'.$slug.'/pedir?pessoa='.$pessoa->id), 'preco' => (count(array_unique($precos)) > 1 ? 'a partir de ' : '').AreaFicha::brl((float) min($precos))];
             }
         }
-        if ($tema === 'sancoes' && ($comprar = ProdutosFicha::buscar('posso-comprar')) !== null && $comprar['disponivel']) {
+        // Sem avulsa à venda (sanções nunca tem; a da Receita às vezes sai do ar), quem consulta o tema é o Posso comprar?.
+        if ($saida === [] && $fontes === [] && ($comprar = ProdutosFicha::buscar('posso-comprar')) !== null && $comprar['disponivel']) {
             $saida[] = ['nome' => 'Vem na ficha Posso comprar?', 'url' => MarcaFicha::url('/app/relatorios/posso-comprar/pedir?pessoa='.$pessoa->id), 'preco' => null];
         }
 
