@@ -147,6 +147,8 @@ class RelatoriosApiController extends Controller
             'referencia' => data_get($p->composicao, 'referencia_parceiro'),
             'status' => $p->status,
             'etapa' => $p->etapa,
+            // Aberto: cada consulta com o estado dela, para o parceiro mostrar ao vivo. Problema aqui não derruba o acompanhamento.
+            'andamento' => rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->relatorio($p), null, report: true),
             'motivo' => $p->erro,
             'preco' => round((float) $p->preco_cobrado, 2),
             // Quanto do preço voltou; na conta isenta, quanto voltaria. É a base da devolução do parceiro.
@@ -180,6 +182,11 @@ class RelatoriosApiController extends Controller
                 ], fn ($v) => $v !== null) : null,
                 'garantia' => $p->tipo === 'inquilino' ? data_get($p->achados, 'garantia') : null,
                 'termometro' => data_get($p->achados, 'termometro'),
+                // 16/12/2026, para as telas do parceiro; relatório montado antes não traz as chaves.
+                'laudo' => self::compra($p) ? data_get($p->achados, 'laudo') : null,
+                'conta' => $p->tipo === 'inquilino' ? data_get($p->achados, 'conta') : null,
+                'bens' => $p->tipo === 'bens' ? data_get($p->achados, 'bens') : null,
+                'fontes' => $p->tipo === 'bens' ? data_get($p->achados, 'fontes') : null,
                 'iptu_negativa' => data_get($p->achados, 'iptu_negativa'),
                 // Kit da escritura: o checklist da capa. O caminho do arquivo no disco nunca sai daqui.
                 'documentos' => data_get($p->composicao, 'opcoes.modo') === 'escritura'

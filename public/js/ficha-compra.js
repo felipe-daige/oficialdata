@@ -316,6 +316,8 @@
             if (navigator.clipboard) navigator.clipboard.writeText(campo.value).then(feito, function () { campo.select(); });
             else { campo.select(); document.execCommand('copy'); feito(); }
         });
+        // A tela do pedido (js/ficha-tela.js) acompanha sozinha enquanto processa: recarregar aqui cortaria a chegada.
+        if (document.querySelector('#ficha-tela[data-andamento]')) return;
         var status = pedido.dataset.status;
         if (status === 'aguardando_pagamento' || status === 'em_producao') {
             vigia = setInterval(function () {

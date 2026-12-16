@@ -97,7 +97,7 @@
                 @include('ficha.partials.tema')
                 @if (config('app.ficha_compra'))
                     @if ($fiLogado)
-                        <a class="fi-botao fi-botao--contorno" href="{{ MarcaFicha::url('/app/relatorios') }}">Minha conta</a>
+                        <a class="fi-botao fi-botao--contorno" href="{{ MarcaFicha::url('/app/pedidos') }}">Minha conta</a>
                     @else
                         <a class="fi-botao fi-botao--contorno" href="{{ MarcaFicha::url('/entrar') }}">Entrar</a>
                         <a class="fi-botao fi-botao--topo fi-topo__criar" href="{{ MarcaFicha::url('/criar-conta') }}">Criar conta</a>

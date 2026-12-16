@@ -32,13 +32,49 @@ class MontarRelatorioBens
         if (! Storage::disk('local')->put($path, $bytes)) {
             throw new \RuntimeException('Não foi possível arquivar o relatório de bens.');
         }
-        $pedido->update(['status' => 'pronto', 'semaforo' => null, 'achados' => ['termometro' => $dados['termometro']],
+        $pedido->update(['status' => 'pronto', 'semaforo' => null, 'achados' => ['termometro' => $dados['termometro'], 'bens' => self::bensDaTela($dados),
+            // Cada base consultada e a resposta dela: "nada" também é resposta.
+            'fontes' => array_map(fn ($f) => ['nome' => (string) $f['fonte'], 'uf' => $f['uf'] ?? null, 'situacao' => $f['situacao'] ?? null], array_slice((array) $dados['fontes'], 0, 80))],
             'leitura_ia' => $dados['leitura']['texto'], 'arquivo_path' => $path, 'hash_doc' => $dados['hashDoc'],
             'paginas' => AnexosPdf::contar($bytes) ?: null, 'concluido_em' => now(), 'erro' => null]);
         MedicaoRelatorio::registrar($pedido, $inicioMedicao, $dados['leitura']);
         app(RetencaoRelatorio::class)->registrar($pedido);
         app(CoberturaRelatorio::class)->compensar($pedido);
         app(ExecutarRelatorioBens::class)->reconciliarUfs($pedido);
+    }
+
+    /**
+     * O que foi achado, em campos, para a tela do parceiro. Registro é indício: o vínculo só aparece quando a fonte diz.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function bensDaTela(array $dados): array
+    {
+        $saida = array_map(fn ($b) => self::bemDaTela((array) $b, 'pessoa'), (array) ($dados['bens'] ?? []));
+        foreach ((array) ($dados['basePropria'] ?? []) as $b) {
+            $saida[] = self::bemDaTela((array) $b, 'antes');
+        }
+        foreach ((array) ($dados['empresas'] ?? []) as $e) {
+            foreach ((array) ($e['bens'] ?? []) as $b) {
+                $saida[] = self::bemDaTela((array) $b, 'empresa') + ['empresa' => (string) ($e['razao_social'] ?? $e['nome'] ?? '')];
+            }
+        }
+
+        return array_slice($saida, 0, 200);
+    }
+
+    /** @return array<string, mixed> */
+    public static function bemDaTela(array $b, string $de): array
+    {
+        return [
+            'tipo' => $b['tipo'] ?? null, 'rotulo' => \App\Support\Bem::rotuloTipo($b['tipo'] ?? null),
+            'matricula' => filled($m = $b['matricula'] ?? data_get($b, 'detalhes.matricula')) ? (string) $m : null,
+            'identificador' => filled($b['identificador'] ?? null) ? (string) $b['identificador'] : null,
+            'cartorio' => $b['cartorio'] ?? data_get($b, 'detalhes.cartorio'), 'municipio' => $b['municipio'] ?? null, 'uf' => $b['uf'] ?? null,
+            'vinculo' => in_array($b['vinculo'] ?? null, [null, '', \App\Support\Bem::VINCULO_INDETERMINADO], true) ? null : (string) $b['vinculo'],
+            'area_ha' => data_get($b, 'detalhes.area_ha'), 'endereco' => is_string($b['endereco'] ?? null) ? $b['endereco'] : null,
+            'fonte' => \App\Support\NomeFonte::de((string) ($b['fonte'] ?? '')), 'consultado_em' => $b['consultado_em'] ?? null, 'de' => $de,
+        ];
     }
 
     public function dados(RelatorioPedido $pedido): array

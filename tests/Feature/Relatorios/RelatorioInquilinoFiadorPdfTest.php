@@ -155,7 +155,7 @@ it('sem fiador os achados não mudam', function () {
     app(MontarRelatorioInquilino::class)->gerar($pedido);
 
     // `pessoas` (15/12/2026) leva só o inquilino quando não há fiador.
-    expect(array_keys((array) $pedido->fresh()->achados))->toEqualCanonicalizing(['parecer', 'aluguel', 'pessoas'])
+    expect(array_keys((array) $pedido->fresh()->achados))->toEqualCanonicalizing(['parecer', 'aluguel', 'pessoas', 'conta'])
         ->and(collect(data_get($pedido->fresh()->achados, 'pessoas'))->pluck('papel')->all())->toBe(['inquilino']);
 });
 

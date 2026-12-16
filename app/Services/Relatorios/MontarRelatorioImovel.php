@@ -123,6 +123,8 @@ class MontarRelatorioImovel
             'semaforo' => $dados['semaforo']['cor'],
             'achados' => ['semaforo' => $dados['semaforo'], 'conferencia' => $dados['conferencia'], 'leitura_id' => $dados['leituraModel']?->id,
                 'iptu_negativa' => $dados['iptuNegativa'], 'pessoas' => $dados['pessoasAchados'],
+                // A primeira página do PDF em campos, para a tela do parceiro (16/12/2026).
+                'laudo' => \App\Support\Reports\LaudoImovel::tela($dados, data_get($pedido->composicao, 'opcoes.modo') === 'anunciar'),
                 'processos_onus' => array_map(fn ($p) => array_diff_key($p, ['motivo_texto' => true, 'tribunal_sigla' => true, 'numero_formatado' => true]), $dados['processosOnus'])],
             'leitura_ia' => $dados['leituraTexto']['texto'],
             'arquivo_path' => $path,
@@ -326,6 +328,7 @@ class MontarRelatorioImovel
                     'distribuicao' => (string) $distribuicao,
                     // Como a origem escreveu; quem mostra formata (LaudoImovel::processo).
                     'valor' => $r['valor_acao'] ?? $r['valor_causa'] ?? $r['valor'] ?? null,
+                    'uf' => $l['uf'] ?? null,
                     'anterior_transmissao' => $transmissao !== null && $data !== null ? $data->lessThan($transmissao) : null,
                 ];
             }
@@ -376,7 +379,7 @@ class MontarRelatorioImovel
             'fontes' => array_values(array_map(fn ($l) => ['chave' => $l['chave'], 'rotulo' => $l['rotulo'], 'grupo' => $l['grupo'],
                 'situacao' => $l['situacao'], 'status_texto' => $l['status_texto']], (array) ($p['linhas'] ?? []))),
             'processos' => array_values(array_map(fn ($x) => ['tribunal' => $x['tribunal'], 'numero' => $x['numero'], 'classe' => $x['classe'],
-                'distribuicao' => $x['distribuicao']], (array) ($p['processos'] ?? []))),
+                'distribuicao' => $x['distribuicao'], 'valor' => \App\Support\Reports\LaudoImovel::valor($x['valor'] ?? null), 'uf' => $x['uf'] ?? null], (array) ($p['processos'] ?? []))),
             'protestos' => array_values((array) ($p['protestos'] ?? [])),
         ];
     }

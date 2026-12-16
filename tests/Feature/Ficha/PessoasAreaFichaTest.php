@@ -53,19 +53,19 @@ beforeEach(function () {
     $this->conta = paConta();
 });
 
-it('o menu tem Pessoas logo abaixo de Meus relatórios, também no celular', function () {
-    $html = $this->actingAs($this->conta)->get($this->h.'/app/relatorios')->assertOk()->getContent();
+it('o menu tem Pessoas logo abaixo de Pedidos, também no celular', function () {
+    $html = $this->actingAs($this->conta)->get($this->h.'/app/pedidos')->assertOk()->getContent();
 
     $nav = substr($html, (int) strpos($html, 'class="a-nav"'));
-    $relatorios = strpos($nav, 'href="'.$this->h.'/app/relatorios"');
+    $pedidos = strpos($nav, 'href="'.$this->h.'/app/pedidos"');
     $pessoas = strpos($nav, 'href="'.$this->h.'/app/pessoas"');
-    // No menu lateral e na barra do celular; no lateral, logo depois de Meus relatórios.
+    // No menu lateral e na barra do celular; no lateral, logo depois de Pedidos.
     expect(substr_count($html, 'href="'.$this->h.'/app/pessoas"'))->toBe(2)
-        ->and($pessoas)->toBeGreaterThan($relatorios)
-        ->and(substr_count(substr($nav, $relatorios, $pessoas - $relatorios), 'href='))->toBe(1);
+        ->and($pessoas)->toBeGreaterThan($pedidos)
+        ->and(substr_count(substr($nav, $pedidos, $pessoas - $pedidos), 'href='))->toBe(1);
 });
 
-it('"Já tenho a matrícula" fica no topo de Pessoas e de Meus relatórios, nunca no menu', function () {
+it('"Já tenho a matrícula" fica no topo de Pessoas e de Pedidos, nunca no menu', function () {
     $ja = 'href="'.$this->h.'/app/certidoes/leitura-matricula/pedir"';
     $abrir = fn (string $caminho) => $this->actingAs($this->conta)->get($this->h.$caminho)->assertOk()->getContent();
     $parte = function (string $regex, string $html): string {
@@ -79,11 +79,11 @@ it('"Já tenho a matrícula" fica no topo de Pessoas e de Meus relatórios, nunc
     expect($parte('#<section class="pp-vazio">.*?</section>#s', $vazia))->toContain('Nova ficha')->toContain($ja)
         ->and(substr_count($vazia, $ja))->toBe(1);
 
-    // Meus relatórios: no topo, com ou sem pedido, e abre na gaveta (o nome em <strong> é o título dela).
-    $topo = fn () => $parte('#<header class="a-cab a-cab--linha">.*?</header>#s', $abrir('/app/relatorios'));
+    // Pedidos: no topo, com ou sem pedido, e abre na gaveta (o nome em <strong> é o título dela).
+    $topo = fn () => $parte('#<header class="a-cab a-cab--linha pd-cab">.*?</header>#s', $abrir('/app/pedidos'));
     $naGaveta = '#'.preg_quote($ja, '#').' data-relatorio>.*?<strong>Já tenho a matrícula</strong>#s';
     expect($topo())->toMatch($naGaveta)
-        ->and(substr_count($abrir('/app/relatorios'), $ja))->toBe(1)
+        ->and(substr_count($abrir('/app/pedidos'), $ja))->toBe(1)
         ->and($abrir('/app/certidoes/leitura-matricula/pedir?painel=1'))->toContain('js/campo-arquivo.js')->toContain('id="ficha-leitura"');
 
     // Com gente na lista: no topo, junto da busca, e continua quando a busca não acha ninguém.
@@ -94,7 +94,7 @@ it('"Já tenho a matrícula" fica no topo de Pessoas e de Meus relatórios, nunc
             ->and(substr_count($lista, $ja))->toBe(1);
     }
     expect($topo())->toMatch($naGaveta)
-        ->and(substr_count($abrir('/app/relatorios'), $ja))->toBe(1);
+        ->and(substr_count($abrir('/app/pedidos'), $ja))->toBe(1);
 });
 
 it('lista: nome, documento mascarado, papel, marca do achado, selo e o vazio', function () {
@@ -131,7 +131,7 @@ it('ficha da pessoa: os 5 temas, processos, protestos, onde apareceu e o que ped
         ->assertSeeInOrder(['Processos', 'Protestos', 'Dívidas', 'Certidões', 'Sanções'])
         ->assertSee('1 pode alcançar o imóvel')->assertSee('1 · R$ 12.000,00')
         ->assertSee('Execução de Título Extrajudicial')->assertSee('1º Tabelião de Protesto')
-        ->assertSee('Onde apareceu')->assertSee('Posso comprar?')->assertSee('Matrícula 48213')->assertSee($this->h.'/app/relatorios/'.$p->token, false)
+        ->assertSee('Onde apareceu')->assertSee('Posso comprar?')->assertSee('Matrícula 48213')->assertSee($this->h.'/app/pedido/'.$p->codigo(), false)
         ->assertSee('Antes de assinar')->assertSee('Apagar esta pessoa');
 
     expect($r->getContent())->not->toContain('11144477735')->not->toContain('—');

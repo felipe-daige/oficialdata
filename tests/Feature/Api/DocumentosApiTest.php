@@ -321,7 +321,9 @@ it('leitura concluída sai com donos, ônus, alertas e a ressalva, sem trecho ne
         ->and($l['onus_cancelados'][0])->toMatchArray(['tipo' => 'Hipoteca', 'ato_cancelamento' => 'Av.4'])
         ->and($l['transmissoes'])->toBe(2)->and($l['alertas'][0]['texto'])->toBe('Alienação em vigor.')
         ->and($l['ressalva'])->toContain('fé pública')
-        ->and(json_encode($l))->not->toContain('SEGREDO')->not->toContain('comprovantes');
+        // O trecho de cada ato sai em `atos` desde 16/12/2026; o caminho do arquivo, nunca.
+        ->and(json_encode(array_diff_key($l, ['atos' => 1])))->not->toContain('SEGREDO')
+        ->and(json_encode($l))->not->toContain('comprovantes');
 });
 
 it('leitura concluída traz quem já foi dono, uma vez cada, sem repetir o dono de hoje', function () {
@@ -342,7 +344,7 @@ it('leitura concluída traz quem já foi dono, uma vez cada, sem repetir o dono 
     $l = $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()->json('data.0.leitura');
 
     expect($l['donos_anteriores'])->toBe([['nome' => 'JOANA PRADO', 'documento' => '52998224725', 'ate' => '14/11/2024', 'ato' => 'R.-5/555']])
-        ->and(json_encode($l))->not->toContain('SEGREDO');
+        ->and(json_encode(array_diff_key($l, ['atos' => 1])))->not->toContain('SEGREDO');
 });
 
 it('documento ilegível ou leitura que falhou: indisponível, sem pedir de novo, e o PDF continua pronto', function (string $status) {

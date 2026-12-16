@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-16
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
@@ -289,13 +289,28 @@ deve coincidir com o da página real, como verifica `EsqueletoFichaTest`. O atri
 `data-sem-esqueleto` desliga o efeito no link ou grupo. A pré-busca fica em
 `ficha/partials/pre-busca.blade.php` e começa só no clique na área logada. As fontes têm `?v=1`.
 
-- **Relatórios e certidões** (`/app/relatorios`): fichário, lista à esquerda e ficha aberta à direita. Pix pendente é a
-  faixa limão do topo (a única coisa limão da lista); depois Em produção, Prontas e Encerradas. Busca e
-  "Só os meus" (só aparece com pedido de colega) filtram no navegador.
-- **Ficha aberta (`/app/relatorios/{token}`):** quem é da conta do pedido vê a ficha dentro da área,
-  com a lista. O link do e-mail em `/pedidos/{token}` leva o cliente logado à área. O visitante vê a
-  ficha do site (`ficha/pedido.blade.php`) com o convite para criar a senha. Clicar na lista busca a
-  página e troca só o conteúdo de `#a-detalhe`.
+- **Pedidos** (`/app/pedidos`, 16/12/2026): pedir e acompanhar na mesma tela. Em cima, "Novo pedido" com as abas Relatórios e
+  Certidões e consultas (`?aba=certidoes` abre na segunda), que abrem o formulário na gaveta; no meio, a faixa limão do que
+  espera o cliente (Pix, orçamento); embaixo, o histórico com busca e filtros. `/app/relatorios` mostrava a mesma lista e
+  redireciona para cá. `/app/certidoes` segue como a página que explica para que serve cada certidão e recebe `?pessoa=`.
+- **Um pedido, um endereço** (`/app/pedido/{codigo}`): o código são os 12 primeiros caracteres do token, buscados só dentro da
+  conta. É o mesmo endereço no Pix, no processamento e no resultado, e a tela troca sozinha. Sem conta, o link do e-mail
+  continua em `/pedidos/{token}`, com as mesmas telas; o dono que o abre logado cai no endereço curto. Os endereços antigos com
+  token (`/app/relatorios/{token}`, `/app/pedidos/{token}`) redirecionam.
+- **Telas do pedido** (`App\Support\Ficha\PedidoTela`): processando por família (`relatorio`, `kit`, `locacao`, `bens`, `processos`,
+  `certidao`, `cartorio`, `leitura`) e resultado por produto (`compra`, `anunciar`, `matricula`, `pessoa`, `bens`, `kit`, `locacao`,
+  `certidao`). O molde fica em `resources/views/ficha/telas/*.blade.php`, a lógica em `public/js/ficha-telas/*.js`, o motor que desenha
+  em `public/js/ficha-tela.js` e as cores dos dois temas em `public/css/ficha-tela.css`. Por baixo fica sempre a ficha simples
+  (`ficha/area/ficha.blade.php`): é ela que aparece sem JavaScript, se a tela falhar, nos estados sem tela própria (Pix, orçamento,
+  vigia, monitor, registro, atenção, expirado, apagado) e em pedido antigo, que não tem os dados novos.
+- **Ao vivo:** a página pergunta `GET /pedidos/{token}/andamento` a cada 4 s. `PedidoFichaService::andamento` lê o `andamento` da
+  OficialData com cache de 4 s e, se o resultado já chegou, acompanha o pedido na hora (trava por pedido, a mesma da tarefa de cada
+  minuto). A tela só mostra o que de fato rodou: enquanto roda, quantas consultas responderam; a resposta de cada pergunta
+  aparece na chegada.
+- **O que a tela não afirma:** a busca por documento não diz quem cobra e quem é cobrado; registro de imóvel é pista até a
+  matrícula confirmar; validade só do inteiro teor (30 dias) e da CNDT (180); "nada consta" só quando a fonte respondeu.
+- **Conferir o desenho:** `scripts/agente/container php tests/Frontend/fixtures/ficha-telas.php > telas.json` gera o HTML de todas as
+  telas com dados inventados, para fotografar em claro, escuro e celular.
 - **Ficha pronta:** carimbo pela cor do `semaforo` do relatório (busca de bens: faixa do
   `TermometroBens`), motivos = `achados.semaforo.gatilhos`, e a lista de antes de assinar =
   `MontarRelatorioImovel::checklist()`, a mesma do PDF: o item do IPTU sai com a certidão negativa
@@ -526,6 +541,15 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- [x] 16/12/2026: acertos das telas novas com pedidos reais: empresa é chamada pelo nome inteiro (era "F."), "Outro" da matrícula vira
+  Restrição ou Outro registro, consolidação diz que o credor ficou com o imóvel, e matrícula lida antes dos atos abre a ficha simples.
+
+- [x] 16/12/2026: **telas novas de pedir, processando e resultado** (aprovadas pelo Felipe em artifact): uma lista só em `/app/pedidos`,
+  endereço curto por pedido, 8 telas de processamento ao vivo, 8 de resultado com o PDF na mesma página, claro, escuro e celular.
+  A API da OficialData passou a devolver `andamento`, `laudo`, `conta`, `bens`, `tribunais` e os atos da matrícula com o trecho.
+  Ficaram de fora do desenho, porque não existem no produto: mandar e-mail ao tabelião, avisar antes de a certidão vencer, pedir
+  várias matrículas de uma vez e o código de conferência da certidão. No lugar: enviar ou baixar o PDF e o link do próximo pedido.
 
 - [x] 15/12/2026: matrícula lida leva à página Pessoas também quem já foi dono (papel `dono_anterior`, "até 14/11/2024"), de `leitura.donos_anteriores` da API. Antes só entrava o dono de hoje com documento, e a matrícula 28.651 não trouxe ninguém.
 - [x] 15/12/2026: **novidades no início**: "Outros donos e cônjuge, conferidos", "Vendedor e cônjuge" no exemplo e o link "Já tem o PDF da matrícula? Envie e receba explicada". "Sua marca no PDF" deixou de dizer "Em breve" (no ar desde o #436) e diz "no plano". O campo de PDF virou a peça única `x-campo-arquivo`, a mesma das telas da OficialData.

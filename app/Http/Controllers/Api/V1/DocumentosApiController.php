@@ -493,6 +493,8 @@ class DocumentosApiController extends Controller
             'preco' => $s['preco'],
             'em_conferencia' => $s['em_conferencia'],
             'prazo' => $s['prazo'],
+            // Aberto: cada tribunal, cada estado ou o caminho no cartório, para o parceiro mostrar ao vivo.
+            'andamento' => $s['status'] === 'processando' ? rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->documento($lote), null, report: true) : null,
             'documento_url' => $s['status'] === 'pronto' ? "/v1/documentos/{$lote->id}/arquivo" : null,
             // Cadeia dominial orçada: o valor que o cliente do parceiro aprova.
             'orcamento' => $s['orcamento'] ?? null,
@@ -503,7 +505,11 @@ class DocumentosApiController extends Controller
             // Matrícula e inteiro teor pedidos com `leitura: true`: `lendo`, `concluida` (com os dados) ou `indisponivel`.
             'leitura' => $s['leitura'] ?? null,
             // Consulta avulsa de pessoa pronta: a pessoa e o resultado de cada fonte, com o tema (15/12/2026).
-            'resultado' => isset($s['resultado']['pessoas']) ? ['pessoas' => \App\Services\Relatorios\LeitorResultados::comTema($s['resultado']['pessoas'])] : null,
+            // `tribunais`: onde procuramos e o que cada um respondeu.
+            'resultado' => isset($s['resultado']['pessoas']) ? array_filter(['pessoas' => \App\Services\Relatorios\LeitorResultados::comTema($s['resultado']['pessoas']),
+                'tribunais' => rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->tribunais($lote), null, report: true)], fn ($v) => $v !== null)
+                // Pesquisa prévia: o que apareceu. Certidão de IPTU: se consta débito.
+                : ($s['status'] === 'pronto' ? rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->resultado($lote), null, report: true) : null),
         ];
     }
 

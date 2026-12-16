@@ -35,6 +35,31 @@ class FichaPedido extends Model
 
     public const MOTIVO_PIX_TARDIO = 'Pago depois de expirar';
 
+    /** Tamanho do código do pedido no endereço da área. */
+    public const CODIGO = 12;
+
+    /**
+     * O código do pedido no endereço (`/app/pedido/{codigo}`): o começo do token sorteado. Só vale dentro da conta, que
+     * já se identificou; quem abre sem conta usa o token inteiro do e-mail.
+     */
+    public function codigo(): string
+    {
+        return substr((string) $this->token, 0, self::CODIGO);
+    }
+
+    /** O endereço do pedido na área, o mesmo do Pix ao resultado. */
+    public function naArea(): string
+    {
+        return \App\Support\Ficha\MarcaFicha::url('/app/pedido/'.$this->codigo());
+    }
+
+    /** @param  Builder<self>  $consulta */
+    public function scopeDoCodigo(Builder $consulta, string $codigo): Builder
+    {
+        // O código entra no LIKE: só letra e número, que é o que o token tem.
+        return $consulta->where('token', 'like', preg_replace('/[^A-Za-z0-9]/', '', $codigo).'%');
+    }
+
     /** O webhook marca pago_em também quando um Pix tardio fica no saldo sem abrir o pedido. */
     public function scopeVendas(Builder $consulta): Builder
     {

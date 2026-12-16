@@ -69,7 +69,7 @@ class MontarRelatorioInquilino
             'status' => RelatorioPedido::STATUS_PRONTO,
             'semaforo' => $dados['parecer']['cor'],
             // O inquilino e o fiador, no formato do Posso comprar? (página Pessoas da Ficha, 15/12/2026).
-            'achados' => ['parecer' => $dados['parecer'], 'aluguel' => $dados['aluguel'], 'pessoas' => $dados['pessoasCartoes']] + ($dados['fiador'] !== null ? [
+            'achados' => ['parecer' => $dados['parecer'], 'aluguel' => $dados['aluguel'], 'pessoas' => $dados['pessoasCartoes'], 'conta' => self::conta($dados)] + ($dados['fiador'] !== null ? [
                 'fiador' => array_intersect_key($dados['fiador']['parecer'], array_flip(['cor', 'rotulo', 'gatilhos']))
                     // Cônjuge, outros donos e processos dos ônus (14/12/2026): só quando o fiador os planejou.
                     + ($dados['fiador']['planejou'] ? [
@@ -91,6 +91,29 @@ class MontarRelatorioInquilino
         app(CoberturaRelatorio::class)->compensar($pedido);
 
         Log::info('relatorio: inquilino pronto', ['pedido' => $pedido->id, 'parecer' => $dados['parecer']['cor']]);
+    }
+
+    /**
+     * A conta do aluguel para a tela do parceiro: o aluguel, a renda estimada e quantas vezes ela cobre, o score e as
+     * ações de despejo em que a pessoa é ré. É o que a primeira página do PDF mostra.
+     *
+     * @return array<string, mixed>
+     */
+    private static function conta(array $dados): array
+    {
+        $pessoa = fn (array $parecer, ?array $renda, ?array $credito, ?array $locacao) => [
+            'renda' => $renda['valor'] ?? null, 'renda_texto' => $renda['valor_texto'] ?? null,
+            'cobre' => $parecer['renda_multiplo'] ?? null,
+            'score' => $credito['score'] ?? null, 'score_faixa' => $credito['faixa'] ?? null,
+            'despejos' => count((array) ($locacao['reu'] ?? [])),
+        ];
+        $f = $dados['fiador'] ?? null;
+
+        return ['aluguel' => $dados['aluguel'], 'sugestao' => $dados['parecer']['sugestao'] ?? null,
+            'inquilino' => $pessoa($dados['parecer'], $dados['renda'] ?? null, $dados['credito'] ?? null, $dados['locacao'] ?? null),
+            'fiador' => $f === null ? null : $pessoa(['renda_multiplo' => data_get($f, 'pessoa.renda_multiplo')], data_get($f, 'pessoa.renda'), data_get($f, 'pessoa.credito'), data_get($f, 'pessoa.locacao'))
+                // Quem assina a fiança além do fiador, pelo que a matrícula dele mostra.
+                + ['outorga' => $f['outorga'] ?? null, 'conjuge_nome' => $f['conjuge_nome'] ?? null, 'outros_donos' => array_values((array) ($f['outros_donos'] ?? []))]];
     }
 
     public function dados(RelatorioPedido $pedido): array

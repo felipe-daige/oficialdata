@@ -59,7 +59,7 @@ describe('Ficha do Imóvel', function () {
         $u = User::factory()->create(['origem_cadastro' => 'ficha']);
 
         foreach (['/', '/produtos/posso-comprar', '/?ficha=posso-comprar'] as $url) {
-            $this->actingAs($u)->get(LFP_FICHA.$url)->assertRedirect(LFP_FICHA.'/app/relatorios');
+            $this->actingAs($u)->get(LFP_FICHA.$url)->assertRedirect(LFP_FICHA.'/app/pedidos');
         }
         $this->actingAs($u)->get(LFP_FICHA.'/documentos/matricula')->assertRedirect(LFP_FICHA.'/app/certidoes');
         $this->actingAs($u)->get(LFP_FICHA.'/produtos/posso-comprar/pedir')->assertRedirect(LFP_FICHA.'/app/relatorios/posso-comprar/pedir');
@@ -91,8 +91,8 @@ describe('Ficha do Imóvel', function () {
         config(['app.papel' => 'ficha']);
         $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
 
-        $this->actingAs($admin)->get(LFP_FICHA.'/')->assertRedirect(LFP_FICHA.'/app/relatorios');
-        $this->actingAs($admin)->get(LFP_FICHA.'/produtos/posso-comprar')->assertRedirect(LFP_FICHA.'/app/relatorios');
+        $this->actingAs($admin)->get(LFP_FICHA.'/')->assertRedirect(LFP_FICHA.'/app/pedidos');
+        $this->actingAs($admin)->get(LFP_FICHA.'/produtos/posso-comprar')->assertRedirect(LFP_FICHA.'/app/pedidos');
     });
 
     it('conta da OficialData que cai no host da Ficha segue vendo a página', function () {

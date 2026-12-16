@@ -15,6 +15,7 @@ use App\Support\Ficha\AreaFicha;
 use App\Support\Ficha\DocumentosFicha;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\OrigemFicha;
+use App\Support\Ficha\PedidoTela;
 use App\Support\Ficha\ProdutosFicha;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -212,7 +213,7 @@ class CompraFichaController extends Controller
             return response()->json(['erro' => $e->getMessage()], 422);
         }
 
-        return response()->json(['url' => MarcaFicha::url(($conta ? '/app/relatorios/' : '/pedidos/').$pedido->token)]);
+        return response()->json(['url' => ($conta ? $pedido->naArea() : MarcaFicha::url('/pedidos/'.$pedido->token))]);
     }
 
     /** O "Aprovar e pagar" do orçamento da cadeia. Quem tem o link do pedido aprova; o dinheiro sai só no Pix ou no saldo. */
@@ -344,31 +345,81 @@ class CompraFichaController extends Controller
             return response()->json(['erro' => $e->getMessage()], 422);
         }
 
-        return response()->json(['url' => MarcaFicha::url(($conta ? '/app/relatorios/' : '/pedidos/').$pedido->token)]);
+        return response()->json(['url' => ($conta ? $pedido->naArea() : MarcaFicha::url('/pedidos/'.$pedido->token))]);
     }
 
     public function pedido(string $token): Response
     {
         $pedido = $this->achar($token);
-        $comum = ['titulo' => 'Pedido '.$pedido->id.' | '.MarcaFicha::NOME, 'descricao' => 'Acompanhe o seu pedido.', 'canonical' => MarcaFicha::url('/'), 'privado' => true];
-        $area = app(AreaFicha::class);
-
-        // Quem é da conta do pedido vê a ficha dentro da área, com a lista ao lado.
+        // Quem é da conta do pedido tem um endereço só, curto, do Pix ao resultado.
         $conta = $this->conta();
         if ($conta !== null && $pedido->user_id === $conta->accountOwner()->id) {
-            return $this->semCache(response()->view('ficha.area.relatorios', $comum + $area->telaPedidos($conta, $pedido->id)));
+            // O aviso de erro ao aprovar o orçamento atravessa o desvio.
+            session()->reflash();
+
+            return $this->semCache(redirect()->to($pedido->naArea()));
         }
 
-        return $this->semCache(response()->view('ficha.pedido', $comum + [
-            'c' => $area->cartao($pedido),
+        return $this->telaDoPedido($pedido, $conta, false);
+    }
+
+    /** O pedido na área: o mesmo endereço enquanto paga, enquanto roda e depois de pronto. De outra conta, 404. */
+    public function pedidoDaConta(string $codigo): Response
+    {
+        $conta = $this->conta();
+        if ($conta === null) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+        $pedido = FichaPedido::with(['pagamento', 'relatorio', 'autor'])->where('user_id', $conta->accountOwner()->id)->doCodigo($codigo)->firstOrFail();
+
+        return $this->telaDoPedido($pedido, $conta, true);
+    }
+
+    private function telaDoPedido(FichaPedido $pedido, ?\App\Models\User $conta, bool $daConta): Response
+    {
+        $c = app(AreaFicha::class)->cartao($pedido, $daConta ? $conta : null);
+
+        return $this->semCache(response()->view('ficha.pedido', [
+            'titulo' => ($c['titulo'] ?: 'Pedido '.$pedido->id).' | '.MarcaFicha::NOME, 'descricao' => 'Acompanhe o seu pedido.', 'canonical' => MarcaFicha::url('/'), 'privado' => true,
+            'c' => $c,
+            'tela' => app(PedidoTela::class)->de($pedido, $c),
             'logado' => $conta !== null,
+            'daConta' => $daConta,
         ]));
+    }
+
+    /**
+     * O andamento para a tela aberta. `status` diferente do que a página tem = ela recarrega no mesmo endereço. Quando o
+     * resultado chega com a tela de processamento aberta, `tela` traz o fim dela (`final`), e ela mostra a chegada antes
+     * de trocar.
+     */
+    public function andamento(string $token, PedidoFichaService $servico): JsonResponse
+    {
+        $pedido = $this->achar($token);
+        $vivo = $servico->andamento($pedido);
+        $pedido = $this->achar($token);
+        $c = app(AreaFicha::class)->cartao($pedido);
+        $tela = app(PedidoTela::class);
+        $chegou = $c['estado'] === 'pronto';
+
+        return $this->semCache(response()->json([
+            'status' => self::statusDaTela($c),
+            'final' => $chegou,
+            // Sem andamento novo a tela fica com o que já tem.
+            'tela' => $chegou ? $tela->chegada($pedido, $c) : ($vivo !== null ? ($tela->de($pedido, $c, $vivo)['dados'] ?? null) : null),
+        ]));
+    }
+
+    /** O que a página compara: o estado do pedido e se a leitura inclusa ainda está em andamento. */
+    public static function statusDaTela(array $c): string
+    {
+        return $c['estado'].(data_get($c, 'leitura.estado') === 'lendo' ? ':lendo' : '');
     }
 
     /** Marca ou desmarca um item do "antes de assinar". Fica no pedido, para toda a equipe ver. */
     public function feito(Request $request, string $token): JsonResponse
     {
-        $dados = $request->validate(['item' => 'required|integer|min:0|max:20', 'feito' => 'required|boolean']);
+        $dados = $request->validate(['item' => 'required|integer|min:0|max:99', 'feito' => 'required|boolean']);
         $pedido = $this->achar($token);
         abort_unless($pedido->status === FichaPedido::PRONTO, 404);
 
@@ -393,7 +444,9 @@ class CompraFichaController extends Controller
         $caminho = (string) $pedido->pdf();
         abort_unless($pedido->status === FichaPedido::PRONTO && $caminho !== '' && Storage::disk('local')->exists($caminho), 404);
 
-        return $this->semCache(Storage::disk('local')->response($caminho, $pedido->nomeArquivo(), ['Content-Type' => 'application/pdf'], 'attachment'));
+        return $this->semCache(Storage::disk('local')->response($caminho, $pedido->nomeArquivo(), ['Content-Type' => 'application/pdf'],
+            // `?ver=1`: o PDF aberto dentro da página do pedido.
+            request()->boolean('ver') ? 'inline' : 'attachment'));
     }
 
     /** @return array<string, mixed> o produto ou documento, se ele se vende pela Ficha; senão 404 */

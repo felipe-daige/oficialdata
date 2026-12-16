@@ -10,18 +10,18 @@ const html = `<!doctype html><meta charset="utf-8">
 <link rel="stylesheet" href="/css/ficha-area.css">
 <script src="/js/ficha-esqueleto.js" defer></script>
 <div class="a a-app">
-    <aside class="a-rail"><a class="a-btn" href="/app/relatorios/posso-comprar/pedir">Nova ficha</a>
+    <aside class="a-rail"><a class="a-btn" href="/app/pedidos#novo">Novo pedido</a>
     <nav class="a-nav">
-        <a href="/app/relatorios" aria-current="page">Meus relatórios</a>
-        <a href="/app/pedidos">Meus pedidos</a><a href="/app/plano">Plano e crédito</a>
+        <a href="/app/pessoas" aria-current="page">Pessoas</a>
+        <a href="/app/pedidos">Pedidos</a><a href="/app/plano">Plano e crédito</a>
     </nav></aside>
     <main class="a-main"><div class="a-tela">
-        <h1>Meus relatórios</h1><p id="original">Conteúdo original</p>
+        <h1>Pessoas</h1><p id="original">Conteúdo original</p>
         <a id="lento" href="/app/pedidos">Abrir pedidos</a>
         <a id="tratado" href="/app/pedidos">Clique tratado</a>
     </div></main>
     <template data-esqueleto="pedidos">
-        <header class="a-cab"><h1>Meus pedidos</h1></header>
+        <header class="a-cab"><h1>Pedidos</h1></header>
         <div class="esq-pagina" aria-hidden="true"><span class="esq esq-linha"></span></div>
     </template>
 </div>
@@ -64,7 +64,7 @@ after(async () => {
 beforeEach(async () => {
     page = await browser.newPage();
     atrasoPedidos = new Promise(resolve => { liberarPedidos = resolve; });
-    await page.goto(base + '/app/relatorios');
+    await page.goto(base + '/app/pessoas');
 });
 afterEach(async () => {
     liberarPedidos?.();
@@ -79,21 +79,21 @@ async function clicarSemResposta() {
 
 test('qual escolhe o desenho de cada destino da área', async () => {
     assert.deepEqual(await page.evaluate(() => [
-        '/app/relatorios', '/app/relatorios/' + 'a'.repeat(40), '/app/pedidos/' + 'B'.repeat(40),
+        '/app/pedido/Ab12Cd34Ef56',
         '/app/pedidos', '/app/certidoes', '/app/plano', '/app/planos', '/app/perfil',
         '/app/relatorios/posso-comprar/pedir', '/app/sair', '/', '/entrar', '/pedidos/' + 'a'.repeat(40),
     ].map(FichaEsqueleto.qual)), [
-        'relatorios', 'pedido', 'pedido', 'pedidos', 'certidoes', 'plano', 'generico', 'generico', 'generico',
+        null, 'pedidos', 'certidoes', 'plano', 'generico', 'generico', 'generico',
         null, null, null, null,
     ]);
 });
 
 test('secao prefere o caminho mais específico do menu', async () => {
     assert.deepEqual(await page.evaluate(() => {
-        const menu = ['/app/relatorios', '/app/pedidos', '/app/plano', '/app/relatorios/posso-comprar/pedir'];
-        return ['/app/relatorios/' + 'a'.repeat(40), '/app/planos', '/app/relatorios/posso-comprar/pedir']
+        const menu = ['/app/pessoas', '/app/pedidos', '/app/plano', '/app/relatorios/posso-comprar/pedir'];
+        return ['/app/pessoas/12', '/app/planos', '/app/relatorios/posso-comprar/pedir']
             .map(caminho => FichaEsqueleto.secao(caminho, menu));
-    }), ['/app/relatorios', null, '/app/relatorios/posso-comprar/pedir']);
+    }), ['/app/pessoas', null, '/app/relatorios/posso-comprar/pedir']);
 });
 
 test('destino filtra cliques modificados, links externos, downloads e a própria página', async () => {
@@ -113,7 +113,7 @@ test('destino filtra cliques modificados, links externos, downloads e a própria
     });
     assert.deepEqual(respostas, [
         pedidos, null, null, null, null, null, null, null, pedidos, null, null, null, null, null, null,
-        base + '/app/relatorios?aba=x',
+        base + '/app/pessoas?aba=x',
     ]);
 });
 
@@ -138,7 +138,7 @@ test('lenta: cinza do destino, título, menu e aria-busy', async () => {
     liberarPedidos();
     await page.waitForURL(pedidos);
     const estado = await page.evaluate(() => JSON.parse(sessionStorage.getItem('esqueleto-lento')));
-    assert.deepEqual(estado, ['Meus pedidos', true, 'Carregando', '/app/pedidos']);
+    assert.deepEqual(estado, ['Pedidos', true, 'Carregando', '/app/pedidos']);
 });
 
 test('rápida: nada pintado', async () => {
@@ -178,7 +178,7 @@ test('voltar pelo navegador restaura a página preservada', async () => {
         Boolean(document.querySelector('#original')),
         document.querySelector('.a-main').getAttribute('aria-busy'),
         document.querySelector('.a-nav [aria-current="page"]').pathname,
-    ]), [true, null, '/app/relatorios']);
+    ]), [true, null, '/app/pessoas']);
 });
 
 test('reduzir movimento para o brilho', async () => {

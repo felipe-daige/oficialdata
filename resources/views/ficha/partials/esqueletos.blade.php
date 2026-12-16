@@ -1,50 +1,6 @@
-@foreach (['relatorios' => 'false', 'pedido' => 'true'] as $desenho => $aberto)
-    <template data-esqueleto="{{ $desenho }}">
-        <header class="a-cab a-cab--linha">
-            <h1>Meus relatórios</h1>
-        </header>
-        <div class="esq-pagina a-fichario" data-aberto="{{ $aberto }}" aria-hidden="true">
-            <div class="a-lista">
-                <div class="a-filtros-relatorios">
-                    <span class="a-busca esq esq-btn"></span>
-                    <div class="a-abas esq-abas">
-                        @for ($i = 0; $i < 3; $i++)
-                            <span class="esq esq-selo"></span>
-                        @endfor
-                    </div>
-                </div>
-                <section>
-                    <div class="a-lista__grupo esq esq-rot"></div>
-                    <ul>
-                        @for ($i = 0; $i < 5; $i++)
-                            <li>
-                                <div class="a-item" @if ($i === 0) aria-current="true" @endif>
-                                    <span class="esq esq-ico"></span>
-                                    <div class="a-item__texto esq-pilha">
-                                        <span class="esq esq-linha esq-longa"></span>
-                                        <span class="esq esq-linha esq-metade"></span>
-                                    </div>
-                                    <div class="a-item__lado">
-                                        <span class="esq esq-selo"></span>
-                                        <span class="esq esq-linha esq-metade"></span>
-                                    </div>
-                                </div>
-                            </li>
-                        @endfor
-                    </ul>
-                </section>
-            </div>
-            <div class="a-detalhe">
-                <span class="a-voltar esq esq-linha"></span>
-                @include('ficha.partials.esqueleto-ficha')
-            </div>
-        </div>
-    </template>
-@endforeach
-
 <template data-esqueleto="pedidos">
     <header class="a-cab a-cab--linha">
-        <h1>Meus pedidos</h1>
+        <h1>Pedidos</h1>
         <span class="a-busca esq esq-btn" aria-hidden="true"></span>
     </header>
     <div class="esq-pagina a-historico" aria-hidden="true">
@@ -179,8 +135,4 @@
         @endfor
         <span class="esq esq-formulario-caixa"></span>
     </div>
-</template>
-
-<template data-esqueleto="ficha">
-    @include('ficha.partials.esqueleto-ficha')
 </template>

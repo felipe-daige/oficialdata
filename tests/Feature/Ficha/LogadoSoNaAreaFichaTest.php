@@ -37,10 +37,10 @@ it('logado, cliente ou admin, sai de toda página do site para a área, com a co
     $this->actingAs($u);
 
     foreach ([
-        '/' => '/app/relatorios',
-        '/?utm_source=x' => '/app/relatorios',
-        '/?ficha=posso-comprar&pedir=1' => '/app/relatorios',
-        '/produtos/posso-comprar' => '/app/relatorios',
+        '/' => '/app/pedidos',
+        '/?utm_source=x' => '/app/pedidos',
+        '/?ficha=posso-comprar&pedir=1' => '/app/pedidos',
+        '/produtos/posso-comprar' => '/app/pedidos',
         '/certidoes' => '/app/certidoes',
         '/documentos/matricula' => '/app/certidoes',
         '/produtos/posso-comprar/pedir?uf=SP' => '/app/relatorios/posso-comprar/pedir?uf=SP',
@@ -49,8 +49,8 @@ it('logado, cliente ou admin, sai de toda página do site para a área, com a co
         '/planos?plano=ficha_corretor' => '/app/planos?plano=ficha_corretor',
         '/pedidos/'.$p->token => '/app/relatorios/'.$p->token,
         '/senha' => '/app/senha',
-        '/entrar' => '/app/relatorios',
-        '/criar-conta' => '/app/relatorios',
+        '/entrar' => '/app/pedidos',
+        '/criar-conta' => '/app/pedidos',
     ] as $de => $para) {
         $this->get($this->h.$de)->assertRedirect($this->h.$para);
     }
@@ -87,9 +87,9 @@ it('nenhuma tela da área aponta para o site', function () {
     $outro = lsaPedido(lsaConta(['email' => 'outra@exemplo.com']));
     $this->actingAs($u);
 
-    foreach (['/app/relatorios', '/app/certidoes', '/app/pedidos', '/app/plano', '/app/equipe', '/app/perfil', '/app/planos',
+    foreach (['/app/pedidos', '/app/certidoes', '/app/plano', '/app/equipe', '/app/perfil', '/app/planos',
         '/app/planos?plano=ficha_corretor', '/app/senha', '/app/relatorios/posso-comprar/pedir', '/app/certidoes/matricula/pedir',
-        '/app/relatorios/'.$p->token, '/app/relatorios/'.$outro->token] as $tela) {
+        '/app/pedido/'.$p->codigo(), '/app/relatorios/'.$outro->token] as $tela) {
         $html = $this->get($this->h.$tela)->assertOk()->getContent();
         // Só o que se clica: o `<link rel="canonical">` aponta para o início e não leva ninguém a ele.
         preg_match_all('#<a\b[^>]*\bhref="'.preg_quote($this->h, '#').'(/[^"?\#]*)?[^"]*"#', $html, $m);
