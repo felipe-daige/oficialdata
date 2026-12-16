@@ -104,3 +104,19 @@ sessão caída e relogin automático recusado pelo gov.br no mesmo período).
 - O mesmo link do PDF, por HTTP direto e sem cookie: 200, `application/pdf`, 25.610 bytes, 1,8 s.
   O verificador `acao=cj` sem sessão: 302 para o login.
 - PDF privado em `assets-privados/smokes/tjto-20261215/`.
+
+## 2026-12-16 (UTC): prova depois do relogin sob demanda, envio cai no login
+
+Autorizado pelo Felipe: até duas certidões cíveis no CPF do dono, uma por grau. Atendente do #463 no ar, as duas
+sessões vivas, sem relogin.
+
+| Tentativa | Resultado |
+|---|---|
+| Provider, 1º grau | Formulário e envio passaram; a etapa do nome voltou sem página aproveitável. Nada confirmado |
+| Provider, 2º grau | Formulário passou; o envio voltou sem página aproveitável. Nada confirmado |
+| Passo a passo, 1º grau | Envio passou e pediu o nome; a etapa do nome não saiu (`Teto CDP Page.navigate`, servidor com carga 11 a 12) |
+| Passo a passo, 1º grau | Formulário logado; o envio, 3 s depois, voltou em `paginaLogin` |
+
+Oito aberturas do formulário seguidas vieram logadas; só o envio cai, e volta a passar sozinho. Causa do lado do
+tribunal não isolada. Correção: tela de login no envio significa pedido não processado, então o atendente reentra
+pela sessão viva e reenvia, até três vezes. Qualquer outra resposta não é repetida.

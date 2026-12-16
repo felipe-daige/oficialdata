@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import{validar,criarDono,conectar,fecharAba,grausQueAtendem}from'../ferramentas/tjto-atendente.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import{validar,criarDono,conectar,fecharAba,grausQueAtendem,buscarComReentrada}from'../ferramentas/tjto-atendente.mjs';
 import {spawn,spawnSync} from 'node:child_process';import http from 'node:http';import {mkdtemp,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';import {tmpdir} from 'node:os';
 const base={id:'01234567-89ab-cdef-0123-456789abcdef',grau:1,acao:'BUSCAR',documento:'29979036000140',pagina:1};
@@ -219,4 +219,14 @@ test('sessão caída ainda atende quando o relogin sob demanda pode rodar',()=>{
  assert.deepEqual(grausQueAtendem(caidas,{pode:false,motivo:'LIMITE_DIARIO'}),{1:false,2:false});
  assert.deepEqual(grausQueAtendem({1:true,2:false},{pode:false,motivo:'TETO_DE_GASTO'}),{1:true,2:false});
  assert.deepEqual(grausQueAtendem(caidas,null),{1:false,2:false});
+});
+test('envio que cai no login reentra e reenvia; resposta do emissor nunca é repetida',async()=>{
+ // 16/12/2026: o formulário abria logado e o POST seguinte voltava na tela de login, 2 de 4 vezes.
+ const login={http:200,url:'https://eproc1.tjto.jus.br/x/externo_controlador.php?acao=tjto@md_tjto_logar_com_govbr/paginaLogin'};
+ const bom={http:200,url:'https://eproc1.tjto.jus.br/x/externo_controlador.php?acao=cj_online_off'};
+ const rodar=async fila=>{let buscas=0,reentradas=0;const r=await buscarComReentrada({buscar:async()=>{buscas++;return fila.shift();},reentrar:async()=>{reentradas++;}});return{r,buscas,reentradas};};
+ assert.deepEqual(await rodar([login,bom]),{r:bom,buscas:2,reentradas:1});
+ assert.deepEqual(await rodar([bom,login]),{r:bom,buscas:1,reentradas:0});
+ assert.deepEqual(await rodar([login,login,login,bom]),{r:login,buscas:3,reentradas:2});
+ const erro={http:500,url:bom.url};assert.deepEqual(await rodar([erro,bom]),{r:erro,buscas:1,reentradas:0});
 });
