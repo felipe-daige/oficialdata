@@ -48,9 +48,10 @@ it('a ficha pronta mostra o carimbo, os motivos do semáforo e a lista de antes 
     $html = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
         ->assertSee('t-topo', false)->assertSee('Matrícula 48213')->assertSee('4º Registro de Imóveis de Campinas, SP')
         ->assertSee('Amarelo')->assertSee('Hipoteca em vigor (R.6): condiciona a venda.')->assertSee('Antes de assinar, peça')
-        ->assertSee('PDF de 38 páginas. Disponível até 03/06/2027.')->assertSee('2 pontos de atenção')
+        ->assertSee('PDF de 38 páginas. Disponível até 03/06/2027.')
         ->assertSee('data-tela="simples"', false)->assertDontSee('11144477735')->getContent();
     expect($html)->not->toContain('—');
+    $this->get($this->h.'/app/pedidos')->assertSee('title="2 pontos de atenção"', false);
 });
 
 it('a conta abre a ficha pela área; quem tem só o link vê a mesma ficha, sem o menu, com o convite para criar a senha', function () {
@@ -234,8 +235,8 @@ it('certidões avulsas: a área lista os documentos à venda e cada um abre o pe
         // A certidão de IPTU é da prefeitura: preço fechado, sem cartório.
         ->assertSee('href="'.$this->h.'/app/certidoes/certidao-iptu/pedir"', false)->assertSee('Sem emolumento. A prefeitura não cobra.')
         ->getContent();
-    // O item do menu acende nesta tela e no formulário do documento, que logado fica na área.
-    $aceso = '#href="'.preg_quote($this->h, '#').'/app/certidoes"\s+aria-current="page"#';
+    // As certidões são uma aba de Pedidos (16/12/2026): é ele que acende nesta tela e no formulário do documento.
+    $aceso = '#href="'.preg_quote($this->h, '#').'/app/pedidos"\s+aria-current="page"#';
     expect($html)->not->toContain('—')->toMatch($aceso)->toMatch('#a-doc-tile__preco">R\$ [\d.,]+ \+ emolumento</b>#')
         ->and($this->actingAs($u)->get($this->h.'/app/certidoes/certidao-onus/pedir')->assertOk()->getContent())->toMatch($aceso);
 });

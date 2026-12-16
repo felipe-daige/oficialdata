@@ -41,17 +41,15 @@ class AndamentoApi
         $consultas = [];
         foreach ($t['etapas'] as $e) {
             foreach ($e['origens'] as $o) {
-                if ($o['estado'] === 'nao_aplicada') {
-                    continue;
-                }
-                $consultas[] = [
-                    'nome' => $o['nome'], 'sigla' => $o['sigla'] ?: null, 'uf' => $o['uf'], 'etapa' => $o['etapa'],
-                    'grupo' => $this->leitor->grupoDe((string) $o['chave']),
-                    'tema' => LeitorResultados::temaDe($this->leitor->grupoDe((string) $o['chave'])),
-                    'estado' => self::estado((string) $o['estado']), 'achou' => (bool) $o['apontamento'], 'em' => $o['em'],
-                ] + ($pessoas[(int) $o['lote']] ?? ['pessoa' => null, 'papel' => null]);
+                $consultas[] = $this->consulta($o, $pessoas[(int) $o['lote']] ?? ['pessoa' => null, 'papel' => null]);
             }
         }
+        if ($pedido->tipo === 'inquilino') {
+            foreach ($this->trilha->doFiador($pedido) as $o) {
+                $consultas[] = $this->consulta($o, $pessoas[(int) $o['lote']] ?? ['pessoa' => data_get($pedido->composicao, 'fiador.nome'), 'papel' => 'fiador']);
+            }
+        }
+        $consultas = array_values(array_filter($consultas));
 
         return [
             'iniciado_em' => $t['iniciado_em'],
@@ -61,6 +59,18 @@ class AndamentoApi
             'ufs' => $t['ufs'] === [] ? null : $t['ufs'],
             'consultas' => array_slice($consultas, 0, self::MAX_CONSULTAS),
         ];
+    }
+
+    /** @return array<string, mixed>|null uma consulta para o parceiro; nulo quando ela não se aplica ao documento */
+    private function consulta(array $o, array $pessoa): ?array
+    {
+        if ($o['estado'] === 'nao_aplicada') {
+            return null;
+        }
+        $grupo = $this->leitor->grupoDe((string) $o['chave']);
+
+        return ['nome' => $o['nome'], 'sigla' => $o['sigla'] ?: null, 'uf' => $o['uf'], 'etapa' => $o['etapa'], 'grupo' => $grupo, 'tema' => LeitorResultados::temaDe($grupo),
+            'estado' => self::estado((string) $o['estado']), 'achou' => (bool) $o['apontamento'], 'em' => $o['em']] + $pessoa;
     }
 
     /** @return array<string, mixed>|null */

@@ -180,3 +180,14 @@ it('depois de 6 meses os campos das telas também saem do pedido', function () {
     $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
     expect((string) json_encode($p->fresh()->dados))->not->toContain('MARIA')->and($p->fresh()->dados['motor']['resultado'])->not->toHaveKeys(['laudo', 'conta', 'bens', 'tribunais', 'pessoas']);
 });
+
+it('Posso alugar?: as consultas do fiador contam nas perguntas dele, não nas do inquilino', function () {
+    $p = ptPedido(ptConta(), ['tipo' => 'locacao', 'uf' => 'SP', 'pessoa' => ['nome' => 'ANA ROCHA', 'documento' => '11144477735'], 'fiador' => ['nome' => 'MARCOS ROCHA', 'documento' => '52998224725']], FichaPedido::EM_PRODUCAO, 'posso-alugar');
+    $x = fn (string $etapa, string $estado, ?string $papel = null) => ['nome' => 'F', 'etapa' => $etapa, 'grupo' => 'processos', 'tema' => 'processos', 'estado' => $estado, 'achou' => false, 'papel' => $papel];
+    $tela = app(PedidoTela::class)->de($p, app(AreaFicha::class)->cartao($p), ['etapas' => [], 'consultas' => [$x('processos', 'feita'), $x('processos', 'feita'), $x('fiador', 'feita', 'fiador'), $x('fiador', 'fila', 'fiador'), $x('fiador_matricula', 'feita', 'fiador')]]);
+    $q = collect($tela['dados']['perguntas'])->keyBy('pergunta');
+
+    expect($tela['nome'])->toBe('processando-locacao')->and($q['Ana tem processos?'])->toMatchArray(['estado' => 'respondida', 'resposta' => '2 consultas feitas', 'dono' => 'inquilino'])
+        ->and($q['Marcos tem processos ou dívidas?'])->toMatchArray(['estado' => 'correndo', 'onde' => 'perguntando aos tribunais, 1 de 2', 'dono' => 'fiador'])
+        ->and($q['O imóvel oferecido é mesmo de Marcos?']['onde'])->toBe('lendo a matrícula');
+});

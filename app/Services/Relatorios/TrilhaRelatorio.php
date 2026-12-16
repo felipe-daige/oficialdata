@@ -124,6 +124,26 @@ class TrilhaRelatorio
     }
 
     /**
+     * As consultas do fiador do "Posso alugar?". Correm em lotes fora das etapas do relatório, então a trilha não as tem;
+     * o andamento da API as mostra à parte (16/12/2026).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function doFiador(RelatorioPedido $pedido): array
+    {
+        return Cache::remember("relatorio-trilha-fiador:{$pedido->id}", 3, function () use ($pedido) {
+            $origens = [];
+            foreach ([ExecutarFiadorLocacao::LOTES_MATRICULA, ExecutarFiadorLocacao::LOTES_PESSOA, ExecutarFiadorLocacao::LOTES_PESSOAS_MATRICULA] as $etapa) {
+                foreach ($pedido->lotesDa($etapa) as $lote) {
+                    $origens = array_merge($origens, rescue(fn () => $this->origensDoLote($lote, $etapa, false, [], (string) $pedido->tipo), [], report: true));
+                }
+            }
+
+            return $origens;
+        });
+    }
+
+    /**
      * @param  array<int, string>  $lotesUfs  lote → UF (Busca de bens)
      * @return list<array<string, mixed>>
      */

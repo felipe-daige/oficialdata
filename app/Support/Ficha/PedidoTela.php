@@ -240,10 +240,11 @@ class PedidoTela
         ];
         if ($comum['fiador'] !== null) {
             $doFiadorPrimeiro = self::primeiro($comum['fiador']);
+            $matricula = collect($consultas)->contains(fn ($x) => ($x['etapa'] ?? null) === 'fiador_matricula' && ($x['estado'] ?? null) === 'feita');
             array_push($saida,
-                self::pergunta('O imóvel oferecido é mesmo de '.$doFiadorPrimeiro.'?', [], 'o cartório está emitindo') + ['dono' => 'fiador'],
-                self::pergunta($doFiadorPrimeiro.' tem processos ou dívidas?', array_values(array_filter($consultas, $doFiador)), null) + ['dono' => 'fiador'],
-                self::pergunta('Quem precisa assinar a fiança?', [], 'esperando a matrícula') + ['dono' => 'fiador']);
+                self::pergunta('O imóvel oferecido é mesmo de '.$doFiadorPrimeiro.'?', [], $matricula ? 'lendo a matrícula' : 'o cartório está emitindo') + ['dono' => 'fiador'],
+                self::pergunta($doFiadorPrimeiro.' tem processos ou dívidas?', array_values(array_filter($consultas, fn ($x) => $doFiador($x) && ($x['etapa'] ?? null) !== 'fiador_matricula')), null) + ['dono' => 'fiador'],
+                self::pergunta('Quem precisa assinar a fiança?', [], $matricula ? 'lendo a matrícula' : 'esperando a matrícula') + ['dono' => 'fiador']);
         }
 
         return $saida;

@@ -77,8 +77,14 @@
         a.slice(b.length).forEach(function (f) { f.remove(); });
     }
 
+    // Qualquer erro devolve a ficha simples, com o acompanhamento dela (js/ficha-compra.js).
+    var caiu = false;
     function falhou(erro) {
-        if (caixa) caixa.dataset.tela = 'simples';
+        if (caiu || !caixa) return;
+        caiu = true;
+        caixa.dataset.tela = 'simples';
+        caixa.removeAttribute('data-andamento');
+        if (window.FichaPedido) window.FichaPedido.iniciar();
         if (window.console) console.error('ficha: a tela não abriu', erro);
     }
 
@@ -91,13 +97,17 @@
             var palco = caixa.querySelector('[data-palco]');
             viva = new telas[nome](JSON.parse(json.textContent), caixa.dataset);
             viva.pinta = function () {
-                var escopo = viva.valores(), saida = [];
-                molde.content.childNodes.forEach(function (n) { gerar(n, escopo, saida); });
-                var novo = palco.cloneNode(false);
-                saida.forEach(function (n) { novo.appendChild(n); });
-                casar(palco, novo);
+                if (caiu) return;
+                try {
+                    var escopo = viva.valores(), saida = [];
+                    molde.content.childNodes.forEach(function (n) { gerar(n, escopo, saida); });
+                    var novo = palco.cloneNode(false);
+                    saida.forEach(function (n) { novo.appendChild(n); });
+                    casar(palco, novo);
+                } catch (e) { falhou(e); }
             };
             viva.pinta();
+            if (caiu) return;
             caixa.dataset.tela = 'viva';
             viva.aoMontar();
             acompanhar();
@@ -108,15 +118,18 @@
      * e troca sozinha; o endereço é o mesmo. */
     var espera = 4000;
     function acompanhar() {
-        if (!caixa.dataset.andamento) return;
-        var status = caixa.dataset.status;
+        if (!caixa.dataset.andamento || caiu) return;
+        // Na página já pronta só falta a leitura da matrícula: quando ela chega, a página abre a explicação.
+        var status = caixa.dataset.status, pronta = status.indexOf('pronto') === 0;
         var perguntar = function () {
+            if (caiu) return;
             if (document.hidden) { setTimeout(perguntar, espera); return; }
             fetch(caixa.dataset.andamento, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
                 .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
                 .then(function (j) {
                     espera = 4000;
-                    if (j.status !== status && !j.final) { location.reload(); return; }
+                    if (j.status !== status && (pronta || !j.final)) { location.reload(); return; }
+                    if (pronta) { setTimeout(perguntar, espera * 2); return; }
                     if (j.tela) viva.recebe(j.tela);
                     if (!j.final) setTimeout(perguntar, espera);
                 })

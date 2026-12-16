@@ -26,7 +26,7 @@
     // Matrícula sendo explicada: pergunta de 20 em 20 segundos e só recarrega quando a leitura chegou (o servidor para em
     // 30 minutos). Recarregar a cada vez faria a animação piscar do começo.
     setInterval(function () {
-        if (!document.querySelector('[data-lendo]') || document.visibilityState !== 'visible') return;
+        if (!document.querySelector('[data-lendo]') || document.querySelector('#ficha-tela[data-andamento]') || document.visibilityState !== 'visible') return;
         fetch(window.location.href, { headers: { Accept: 'text/html' } })
             .then(function (r) { return r.ok ? r.text() : 'data-lendo'; })
             .then(function (html) { if (html.indexOf('data-lendo') === -1) window.location.reload(); })

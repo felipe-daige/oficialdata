@@ -157,7 +157,7 @@ it('o colega pede com o crédito e o saldo do dono; o pedido é da conta e guard
 
     // Os dois veem o pedido; o dono vê quem pediu.
     $this->actingAs($dono)->get($this->h.'/app/pedidos')->assertSee('Matrícula 555')->assertSee('Quem pediu')->assertSee('Bruno Corretor');
-    $this->actingAs($colega)->get($this->h.'/app/pedidos')->assertSee('Matrícula 555')->assertSee('Você');
+    $this->actingAs($colega)->get($this->h.'/app/pedidos')->assertSee('Matrícula 555')->assertDontSee('Quem pediu');
 });
 
 it('o colega não convida, não assina nem cancela o plano', function () {
