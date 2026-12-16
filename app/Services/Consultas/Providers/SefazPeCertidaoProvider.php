@@ -8,6 +8,7 @@ use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\SefazPe\CertidaoPeDocumento;
 use App\Services\Rpa\RpaClient;
 use App\Support\Documento;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 final class SefazPeCertidaoProvider implements ConsultaProvider
@@ -64,6 +65,15 @@ final class SefazPeCertidaoProvider implements ConsultaProvider
             || ($r['formato_original'] ?? null) !== 'PDF' || ($r['pdf_tipo'] ?? null) !== 'ORIGINAL'
             || $protocolo === '' || ! is_string($pdf) || ! str_starts_with($pdf, '%PDF-')
             || strlen($pdf) > 5 * 1024 * 1024 || ! hash_equals((string) ($r['sha256'] ?? ''), hash('sha256', $pdf))) {
+            // O motivo do robô não vai ao cliente; fica no log para conferência (16/12/2026).
+            $codigo = $r['codigo'] ?? null;
+            Log::warning('sefaz_pe.sem_pdf', [
+                'estado' => is_string($r['estado'] ?? null) ? Str::limit($r['estado'], 40, '') : null,
+                'codigo' => is_string($codigo) && preg_match('/^[A-Z0-9_]{1,80}$/D', $codigo) ? $codigo : null,
+                'relogins' => (int) ($r['relogins'] ?? 0),
+                'custo_estimado_brl' => (float) ($r['custo_estimado_brl'] ?? 0),
+            ]);
+
             return $this->falha('A SEFAZ-PE não entregou um PDF original conferível para este pedido.');
         }
 
