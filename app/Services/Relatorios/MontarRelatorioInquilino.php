@@ -45,21 +45,7 @@ class MontarRelatorioInquilino
     public function gerar(RelatorioPedido $pedido): void
     {
         $inicioMedicao = MedicaoRelatorio::iniciar();
-        $dados = $this->dados($pedido);
-        $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
-
-        // A matrícula do fiador entra sem os dados do requerente; se a cópia falhar, sai sem o anexo.
-        $original = AnexosPdf::caminho($dados['fiador']['documento_path'] ?? null, (int) $pedido->user_id);
-        $copia = $original !== null ? app(DocumentoSemRequerente::class)->paraEntrega($original, 'registradores_matricula') : null;
-        try {
-            $bytes = $copia !== null
-                ? AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.inquilino', $dados, (int) (AnexosPdf::paginas($copia) ?? 0)), [$copia])
-                : ParecerPdf::render('reports.relatorio.inquilino', $dados);
-        } finally {
-            if ($copia !== null && $original !== null) {
-                DocumentoSemRequerente::descartar($copia, $original);
-            }
-        }
+        [$bytes, $dados, $comAnexo] = $this->pdf($pedido);
         $path = "arquivos/{$pedido->user_id}/relatorio-inquilino-{$pedido->id}.pdf";
         if (! Storage::disk('local')->put($path, $bytes)) {
             throw new \RuntimeException('Não foi possível arquivar o relatório do inquilino.');
@@ -82,7 +68,7 @@ class MontarRelatorioInquilino
             'leitura_ia' => $dados['leitura']['texto'],
             'arquivo_path' => $path,
             'hash_doc' => $dados['hashDoc'],
-            'paginas' => ($copia !== null ? AnexosPdf::contar($bytes) : preg_match_all('#/Type\s*/Page[^s]#', $bytes)) ?: null,
+            'paginas' => ($comAnexo ? AnexosPdf::contar($bytes) : preg_match_all('#/Type\s*/Page[^s]#', $bytes)) ?: null,
             'concluido_em' => now(),
             'erro' => null,
         ]);
@@ -91,6 +77,33 @@ class MontarRelatorioInquilino
         app(CoberturaRelatorio::class)->compensar($pedido);
 
         Log::info('relatorio: inquilino pronto', ['pedido' => $pedido->id, 'parecer' => $dados['parecer']['cor']]);
+    }
+
+    /**
+     * Os bytes do PDF, os dados que o montaram e se a matrícula do fiador foi junto, sem gravar nada no pedido: o `gerar`
+     * grava, e o "Gerar com a minha marca" da Ficha (`RelatorioComMarca`, 16/12/2026) monta de novo com a marca.
+     *
+     * @return array{0: string, 1: array<string, mixed>, 2: bool}
+     */
+    public function pdf(RelatorioPedido $pedido): array
+    {
+        $dados = $this->dados($pedido);
+        $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
+
+        // A matrícula do fiador entra sem os dados do requerente; se a cópia falhar, sai sem o anexo.
+        $original = AnexosPdf::caminho($dados['fiador']['documento_path'] ?? null, (int) $pedido->user_id);
+        $copia = $original !== null ? app(DocumentoSemRequerente::class)->paraEntrega($original, 'registradores_matricula') : null;
+        try {
+            $bytes = $copia !== null
+                ? AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.inquilino', $dados, (int) (AnexosPdf::paginas($copia) ?? 0)), [$copia])
+                : ParecerPdf::render('reports.relatorio.inquilino', $dados);
+        } finally {
+            if ($copia !== null && $original !== null) {
+                DocumentoSemRequerente::descartar($copia, $original);
+            }
+        }
+
+        return [$bytes, $dados, $copia !== null];
     }
 
     /**

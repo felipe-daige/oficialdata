@@ -248,6 +248,8 @@ Route::prefix('v1')
             Route::post('/relatorios/relatorio-{tipo}', 'pedir')->where('tipo', 'imovel|bens|inquilino')->name('pedir');
             Route::get('/relatorios/{protocolo}', 'acompanhar')->where('protocolo', '[0-9]+')->name('acompanhar');
             Route::get('/relatorios/{protocolo}/documento', 'documento')->where('protocolo', '[0-9]+')->name('documento');
+            // O relatório da Ficha de novo, com a marca da imobiliária (16/12/2026). Não cobra.
+            Route::post('/relatorios/{protocolo}/marca', 'comMarca')->where('protocolo', '[0-9]+')->name('marca');
         });
         // Documentos do ONR avulsos, só para parceiro isento (mesmo doc, seção "Documentos").
         Route::controller(\App\Http\Controllers\Api\V1\DocumentosApiController::class)->name('documentos.')->group(function () {

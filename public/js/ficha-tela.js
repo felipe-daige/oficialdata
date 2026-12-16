@@ -200,7 +200,13 @@
                 return navigator.share({ files: [arquivo] });
             }).catch(function (e) { eu.setState({ enviar: '' }); if (!e || e.name !== 'AbortError') location.href = pdf; });
         }
-        doEnvio() { var eu = this; return { enviar: function () { eu.enviar(); }, rotuloEnviar: this.state.enviar || (navigator.canShare ? 'Enviar o PDF' : 'Baixar o PDF') }; }
+        // Enviar o PDF e, ao lado, "Gerar com a minha marca" (16/12/2026): o PDF da Ficha de novo, com a marca da empresa.
+        doEnvio() {
+            var eu = this, m = this.dados.marcaPdf || null;
+            return { enviar: function () { eu.enviar(); }, rotuloEnviar: this.state.enviar || (navigator.canShare ? 'Enviar o PDF' : 'Baixar o PDF'),
+                marca: m ? { pronto: m.pronto || false, gerar: !m.pronto, sub: m.gratis ? 'Sua logo no topo, sem custo' : 'Sua logo no topo, por ' + m.preco } : { pronto: false, gerar: false },
+                comMarca: function () { if (window.FichaVisor && window.FichaVisor.marca) window.FichaVisor.marca(); } };
+        }
     }
 
     function abrirResultado() { location.reload(); }

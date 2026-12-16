@@ -44,6 +44,14 @@
                     </div>
                 @endunless
                 <a class="t-baixar" href="{{ $c['pdf'] }}">@include('ficha.partials.icone', ['nome' => 'baixar'])<span>Baixar</span></a>
+                {{-- Ao lado de todo "Baixar": o mesmo PDF com a marca da empresa (16/12/2026). --}}
+                @if ($marcaPdf)
+                    @if ($marcaPdf['pronto'])
+                        <a class="t-baixar t-baixar--marca" href="{{ $marcaPdf['pronto'] }}" target="_blank" rel="noopener"><svg class="fi-icone" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-4-4-9 9"></path></svg><span>Com a minha marca</span></a>
+                    @else
+                        <button type="button" class="t-baixar t-baixar--marca" data-marca-abrir><svg class="fi-icone" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-4-4-9 9"></path></svg><span>Com a minha marca</span></button>
+                    @endif
+                @endif
             @endif
             <span class="t-codigo" title="Código do pedido">{{ $c['codigo'] }}</span>
             @include('ficha.partials.tema')
@@ -55,7 +63,7 @@
                  @if ($espera) data-andamento="{{ $c['url'] }}/andamento" @endif>
                 <div class="t-palco" data-palco></div>
                 <div class="t-simples a-avulso__miolo">
-                    @include('ficha.area.ficha', ['c' => $c, 'mostrarQuem' => $daConta])
+                    @include('ficha.area.ficha', ['c' => $c, 'mostrarQuem' => $daConta, 'marcaPdf' => $marcaPdf])
                 </div>
             </div>
 
@@ -110,6 +118,10 @@
                         <div class="t-cheia__acoes">
                             <button type="button" class="t-cheia__enviar" data-visor-enviar>Enviar</button>
                             <a class="t-cheia__baixar" href="{{ $c['pdf'] }}">Baixar</a>
+                            @if ($marcaPdf)
+                                @if ($marcaPdf['pronto'])<a class="t-cheia__baixar" href="{{ $marcaPdf['pronto'] }}" target="_blank" rel="noopener">Com a minha marca</a>
+                                @else<button type="button" class="t-cheia__baixar" data-marca-abrir>Com a minha marca</button>@endif
+                            @endif
                         </div>
                     </div>
                 </dialog>

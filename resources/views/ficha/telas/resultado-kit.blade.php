@@ -57,6 +57,8 @@
         <p style="margin: 0 0 14px; font-size: 15px; line-height: 1.5; color: #D6E2DA">O PDF do kit leva todas as certidões, na ordem em que o cartório de notas pede.</p>
         
         <button type="button" onclick="{{enviar}}" style="width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #E2EC6E; color: #092518; font-size: 16px; font-weight: 800; cursor: pointer">{{rotuloEnviar}}</button>
+        <sc-if value="{{marca.pronto}}"><a href="{{marca.pronto}}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; min-height: 48px; margin-top: 10px; border: 1px solid #E2EC6E; border-radius: 12px; color: #FAFDFA; font-weight: 800; text-decoration: none">Abrir com a minha marca</a></sc-if>
+        <sc-if value="{{marca.gerar}}"><button type="button" onclick="{{comMarca}}" style="width: 100%; min-height: 48px; margin-top: 10px; border: 1px solid #E2EC6E; border-radius: 12px; background: transparent; color: #FAFDFA; font-size: 16px; font-weight: 800; cursor: pointer">Gerar com a minha marca</button><p style="margin: 8px 0 0; font-size: 14px; color: #B8C9BD; text-align: center">{{marca.sub}}</p></sc-if>
       </section>
       <section aria-labelledby="f" style="background: var(--t-folha); border: 1px solid var(--t-pauta); border-radius: 18px; padding: 24px 24px 12px">
         <h2 id="f" style="margin: 0 0 8px; font-size: 21px; font-weight: 800">Falta juntar</h2>

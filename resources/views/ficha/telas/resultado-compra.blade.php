@@ -88,8 +88,10 @@
       </section>
       <section aria-labelledby="c" style="background: #10422E; color: #FAFDFA; border-radius: 18px; padding: 22px">
         <h2 id="c" style="margin: 0 0 6px; font-size: 19px; font-weight: 800">Mostrar ao cliente</h2>
-        <p style="margin: 0 0 16px; font-size: 15px; line-height: 1.5; color: #D6E2DA">O PDF traz tudo o que está nesta tela, com os comprovantes. Com a marca cadastrada no seu plano, ele sai com ela.</p>
+        <p style="margin: 0 0 16px; font-size: 15px; line-height: 1.5; color: #D6E2DA">O PDF traz tudo o que está nesta tela, com os comprovantes. Para mandar com a sua logo, gere com a sua marca.</p>
         <button type="button" onclick="{{enviar}}" style="width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #FAFDFA; color: #092518; font-weight: 800; cursor: pointer">{{rotuloEnviar}}</button>
+        <sc-if value="{{marca.pronto}}"><a href="{{marca.pronto}}" target="_blank" rel="noopener" style="display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box; min-height: 48px; margin-top: 10px; border: 1px solid #E2EC6E; border-radius: 12px; color: #FAFDFA; font-weight: 800; text-decoration: none">Abrir com a minha marca</a></sc-if>
+        <sc-if value="{{marca.gerar}}"><button type="button" onclick="{{comMarca}}" style="width: 100%; min-height: 48px; margin-top: 10px; border: 1px solid #E2EC6E; border-radius: 12px; background: transparent; color: #FAFDFA; font-size: 16px; font-weight: 800; cursor: pointer">Gerar com a minha marca</button><p style="margin: 8px 0 0; font-size: 14px; color: #B8C9BD; text-align: center">{{marca.sub}}</p></sc-if>
       </section>
     </aside>
   </div>

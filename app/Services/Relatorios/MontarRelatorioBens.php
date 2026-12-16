@@ -24,10 +24,7 @@ class MontarRelatorioBens
         foreach ((array) $pedido->ufs as $uf) {
             app(RelatorioPedidoService::class)->estornarUf($pedido, $uf);
         }
-        $dados = $this->dados($pedido);
-        $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
-        $dados = app(LocalizacaoBensPdf::class)->preparar($dados);
-        $bytes = $this->renderComAnexos($dados);
+        [$bytes, $dados] = $this->pdf($pedido);
         $path = "arquivos/{$pedido->user_id}/relatorio-bens-{$pedido->id}.pdf";
         if (! Storage::disk('local')->put($path, $bytes)) {
             throw new \RuntimeException('Não foi possível arquivar o relatório de bens.');
@@ -41,6 +38,21 @@ class MontarRelatorioBens
         app(RetencaoRelatorio::class)->registrar($pedido);
         app(CoberturaRelatorio::class)->compensar($pedido);
         app(ExecutarRelatorioBens::class)->reconciliarUfs($pedido);
+    }
+
+    /**
+     * Os bytes do PDF e os dados que o montaram, sem gravar nada no pedido: o `gerar` grava, e o "Gerar com a minha marca"
+     * da Ficha (`RelatorioComMarca`, 16/12/2026) monta de novo com a marca da imobiliária.
+     *
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    public function pdf(RelatorioPedido $pedido): array
+    {
+        $dados = $this->dados($pedido);
+        $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
+        $dados = app(LocalizacaoBensPdf::class)->preparar($dados);
+
+        return [$this->renderComAnexos($dados), $dados];
     }
 
     /**

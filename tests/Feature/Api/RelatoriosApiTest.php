@@ -623,3 +623,48 @@ it('marca da imobiliária: só junto da marca da Ficha, e só com imagem de verd
     $this->postJson('/v1/relatorios/relatorio-imovel', corpoImovel(['marca' => 'ficha', 'referencia' => 'ficha-7', 'marca_cliente' => ['nome' => 'Imobiliária Exemplo']]), hRelatorios($t))->assertStatus(202);
     expect(data_get(RelatorioPedido::latest('id')->first()->composicao, 'marca_cliente'))->toEqual(['nome' => 'Imobiliária Exemplo', 'contato' => null, 'logo' => null]);
 });
+
+/* O relatório de novo, com a marca da imobiliária (16/12/2026): botão "Gerar com a minha marca" da Ficha. */
+
+function relatorioProntoFicha(User $owner, array $composicao = ['marca' => 'ficha', 'ficha_pedido' => 4321]): RelatorioPedido
+{
+    $p = RelatorioPedido::create(['user_id' => $owner->id, 'tipo' => 'bens', 'documento' => '52998224725', 'tipo_pessoa' => 'PF', 'finalidade' => 'x', 'ufs' => ['SP'],
+        'status' => RelatorioPedido::STATUS_PRONTO, 'arquivo_path' => "arquivos/{$owner->id}/relatorio-bens-1.pdf", 'concluido_em' => now(),
+        'composicao' => $composicao + ['referencia_parceiro' => 'ficha-4321']]);
+    Storage::disk('local')->put($p->arquivo_path, '%PDF-1.4 entregue');
+
+    return $p;
+}
+
+it('remonta o relatório pronto com a marca da imobiliária, sem consulta, sem cobrança e sem mexer no pedido', function () {
+    [$conta, $owner, $t] = contaRelatorios();
+    config(['api.relatorios.marca_ficha' => [$conta->id]]);
+    $p = relatorioProntoFicha($owner);
+    $antes = $p->fresh()->only(['arquivo_path', 'status', 'composicao', 'updated_at']);
+    $corpo = ['marca_cliente' => ['nome' => 'Casa Alta Imóveis', 'contato' => 'CRECI 1-J']];
+
+    $pdf = $this->post('/v1/relatorios/'.$p->id.'/marca', $corpo, hRelatorios($t))->assertOk()->streamedContent();
+    $arquivo = tempnam(sys_get_temp_dir(), 'rel');
+    file_put_contents($arquivo, $pdf);
+    $texto = (string) shell_exec('pdftotext '.escapeshellarg($arquivo).' - 2>/dev/null');
+    unlink($arquivo);
+    expect($texto)->toContain('Casa Alta Imóveis')->toContain('Pedido #4321')
+        ->and($p->fresh()->only(['arquivo_path', 'status', 'composicao', 'updated_at']))->toEqual($antes)
+        ->and(Storage::disk('local')->get($p->arquivo_path))->toBe('%PDF-1.4 entregue')
+        ->and((float) $owner->fresh()->credits)->toBe(0.0);
+    Http::assertNothingSent();
+});
+
+it('relatório com marca: só para a conta da Ficha e só relatório da Ficha pronto', function () {
+    [$conta, $owner, $t] = contaRelatorios();
+    $corpo = ['marca_cliente' => ['nome' => 'Casa Alta Imóveis']];
+    $p = relatorioProntoFicha($owner);
+
+    config(['api.relatorios.marca_ficha' => []]);
+    $this->postJson('/v1/relatorios/'.$p->id.'/marca', $corpo, hRelatorios($t))->assertStatus(422);
+    config(['api.relatorios.marca_ficha' => [$conta->id]]);
+    $this->postJson('/v1/relatorios/'.relatorioProntoFicha($owner, [])->id.'/marca', $corpo, hRelatorios($t))->assertStatus(409);
+    $p->update(['status' => RelatorioPedido::STATUS_PROCESSANDO]);
+    $this->postJson('/v1/relatorios/'.$p->id.'/marca', $corpo, hRelatorios($t))->assertStatus(409);
+    $this->postJson('/v1/relatorios/999999/marca', $corpo, hRelatorios($t))->assertNotFound();
+});

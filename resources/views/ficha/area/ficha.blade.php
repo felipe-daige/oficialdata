@@ -41,6 +41,10 @@
                  resultado; e a lista de antes de assinar em caixas marcáveis (o porquê fica no PDF e no toque). --}}
             <div class="a-ficha__acoes">
                 <a class="a-btn" href="{{ $c['pdf'] }}">@include('ficha.partials.icone', ['nome' => 'baixar'])Baixar o PDF</a>
+                @if (! empty($marcaPdf))
+                    {{-- O mesmo PDF com a marca da empresa: abre o já gerado, ou a janela que gera (ficha/partials/marca-pedido). --}}
+                    <a class="a-btn a-btn--linha" href="{{ $marcaPdf['pronto'] ?? '#marca' }}" @if ($marcaPdf['pronto']) target="_blank" rel="noopener" @else data-marca-abrir @endif><svg class="fi-icone" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-4-4-9 9"></path></svg>{{ $marcaPdf['pronto'] ? 'Abrir com a minha marca' : 'Gerar com a minha marca' }}</a>
+                @endif
                 <a class="a-btn a-btn--linha" href="{{ $c['pedirDeNovo'] }}">@include('ficha.partials.icone', ['nome' => 'historico'])Pedir de novo</a>
                 <p class="a-ficha__meta">@include('ficha.partials.icone', ['nome' => 'documento']){{ $c['paginas'] }}.@if ($c['ate']) Disponível até {{ $c['ate'] }}.@endif</p>
             </div>

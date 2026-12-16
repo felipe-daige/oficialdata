@@ -24,7 +24,7 @@
                 consta: [['O que pedir', 'O comprovante de pagamento ou do acordo, com o número do processo ou do título que aparece no documento.'], ['Depois de resolver', 'Peça a certidão de novo. Com acordo em dia, algumas saem positivas com efeito de negativa e servem para a escritura.']],
                 naosaiu: [['O que pedir', 'Que a pessoa entre no portal do órgão com a conta gov.br, veja a pendência e emita a certidão por lá.'], ['Enquanto isso', 'Trate como "não sei", nunca como "deve".']],
                 pronta: d.comFe ? [['Para que serve', 'Tem fé pública: vale para a escritura, o banco e o cartório de notas.'], ['Atenção à data', 'Para a escritura, o inteiro teor vale 30 dias. Deixe para pedir perto da data.']] : [['Para que serve', 'Para ler e conferir antes de fechar negócio.'], ['O que ele não faz', 'Não tem fé pública. Para a escritura, peça a certidão de inteiro teor.']] }[v];
-            var devolvido = d.devolvido > 0, m = d.marcaPdf || null, so = d.fontes.length === 1 ? String(d.fontes[0].texto || '') : '';
+            var devolvido = d.devolvido > 0, so = d.fontes.length === 1 ? String(d.fontes[0].texto || '') : '';
             // Uma fonte só: o código, a emissão e a validade dela viram etiquetas; senão, o dia em que chegou.
             var chips = so.indexOf(' · ') > 0 ? so.split(' · ').map(function (c) { return c.charAt(0).toUpperCase() + c.slice(1); }) : (dia ? ['Recebida em ' + dia] : []);
             var selo = { nada: ['✓', '#E2EC6E', '#092518'], consta: ['!', '#F87171', '#3B0A0A'], naosaiu: ['?', '#B8C9BD', '#092518'], pronta: ['✓', '#E2EC6E', '#092518'] }[v];
@@ -36,8 +36,6 @@
                 semPrazo: devolvido, aviso: { forte: 'O que não saiu não foi cobrado.', texto: 'R$ ' + d.devolvido.toFixed(2).replace('.', ',') + ' voltaram para a conta.' },
                 subRelatorio: d.comVisor ? 'Nosso laudo e o documento original, num PDF só' : 'O PDF da Ficha',
                 abrirRelatorio: abrir,
-                marca: m ? { pronto: m.pronto || false, gerar: !m.pronto, sub: m.gratis ? 'Sua logo no topo, sem custo' : 'Sua logo no topo, por ' + m.preco } : { pronto: false, gerar: false },
-                comMarca: function () { if (window.FichaVisor && window.FichaVisor.marca) window.FichaVisor.marca(); },
                 blocos: blocos.map(function (b, i) { return { titulo: b[0], texto: b[1], risco: i ? '1px solid var(--t-pauta)' : '0' }; }),
                 fontes: d.fontes.length > 1 ? d.fontes.map(function (f, i) { var c = { nada: 'verde', consta: 'consta', naosaiu: 'cinza' }[f.situacao]; return { nome: f.nome, res: { nada: 'Nada consta', consta: 'Consta', naosaiu: 'Sem resposta' }[f.situacao], ponto: T[c].ponto, tinta: T[c].tinta, risco: i ? '1px solid var(--t-pauta)' : '0' }; }) : false,
                 deNovo: v === 'naosaiu' ? d.pedirDeNovo : false

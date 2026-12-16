@@ -37,6 +37,47 @@ class MontarRelatorioEscritura
     public function gerar(RelatorioPedido $pedido): void
     {
         $inicio = MedicaoRelatorio::iniciar();
+        [$bytes, $dados] = $this->pdf($pedido);
+
+        $path = "arquivos/{$pedido->user_id}/kit-escritura-{$pedido->id}.pdf";
+        if (! Storage::disk('local')->put($path, $bytes)) {
+            throw new \RuntimeException('Não foi possível arquivar o kit da escritura.');
+        }
+
+        $pedido->update([
+            'status' => RelatorioPedido::STATUS_PRONTO,
+            'semaforo' => null,
+            'achados' => ['documentos' => array_map(fn ($d) => array_diff_key($d, ['path' => 1, 'alvo' => 1]), $dados['documentos']), 'conferencia' => $dados['conferencia']]
+                // Pessoas e processos dos ônus (14/12/2026), no formato do R2: só quando o kit planejou.
+                + ($dados['planejou'] ? ['pessoas' => $this->pessoasAchados($pedido),
+                    'processos_onus' => array_map(fn ($p) => array_diff_key($p, ['motivo_texto' => true, 'tribunal_sigla' => true, 'numero_formatado' => true]),
+                        $dados['processosOnus'])] : []),
+            'arquivo_path' => $path,
+            'hash_doc' => $dados['hashDoc'],
+            'paginas' => AnexosPdf::contar($bytes) ?: null,
+            'concluido_em' => now(),
+            'erro' => null,
+        ]);
+        MedicaoRelatorio::registrar($pedido, $inicio, ['medicao' => ['solicitada' => false]]);
+        app(RetencaoRelatorio::class)->registrar($pedido);
+        // Certidão do vendedor fora da pasta (não saiu, ou o arquivo sumiu) conta como bloco ausente.
+        $comp = (array) $pedido->fresh()->composicao;
+        $comp['sem_pdf'] = array_values(array_unique(array_map(fn ($d) => Documento::normalizar((string) $d['alvo']).'|'.$d['chave'],
+            array_filter($dados['documentos'], fn ($d) => ! $d['emitida'] && filled($d['alvo'] ?? null)))));
+        $pedido->update(['composicao' => $comp]);
+        app(CoberturaRelatorio::class)->compensar($pedido);
+
+        Log::info('relatorio: kit da escritura pronto', ['pedido' => $pedido->id]);
+    }
+
+    /**
+     * Os bytes do PDF e os dados que o montaram, sem gravar nada no pedido: o `gerar` grava, e o "Gerar com a minha marca"
+     * da Ficha (`RelatorioComMarca`, 16/12/2026) monta de novo com a marca da imobiliária.
+     *
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    public function pdf(RelatorioPedido $pedido): array
+    {
         $dados = $this->dados($pedido);
 
         $anexos = [];
@@ -81,35 +122,7 @@ class MontarRelatorioEscritura
             }
         }
 
-        $path = "arquivos/{$pedido->user_id}/kit-escritura-{$pedido->id}.pdf";
-        if (! Storage::disk('local')->put($path, $bytes)) {
-            throw new \RuntimeException('Não foi possível arquivar o kit da escritura.');
-        }
-
-        $pedido->update([
-            'status' => RelatorioPedido::STATUS_PRONTO,
-            'semaforo' => null,
-            'achados' => ['documentos' => array_map(fn ($d) => array_diff_key($d, ['path' => 1, 'alvo' => 1]), $dados['documentos']), 'conferencia' => $dados['conferencia']]
-                // Pessoas e processos dos ônus (14/12/2026), no formato do R2: só quando o kit planejou.
-                + ($dados['planejou'] ? ['pessoas' => $this->pessoasAchados($pedido),
-                    'processos_onus' => array_map(fn ($p) => array_diff_key($p, ['motivo_texto' => true, 'tribunal_sigla' => true, 'numero_formatado' => true]),
-                        $dados['processosOnus'])] : []),
-            'arquivo_path' => $path,
-            'hash_doc' => $dados['hashDoc'],
-            'paginas' => AnexosPdf::contar($bytes) ?: null,
-            'concluido_em' => now(),
-            'erro' => null,
-        ]);
-        MedicaoRelatorio::registrar($pedido, $inicio, ['medicao' => ['solicitada' => false]]);
-        app(RetencaoRelatorio::class)->registrar($pedido);
-        // Certidão do vendedor fora da pasta (não saiu, ou o arquivo sumiu) conta como bloco ausente.
-        $comp = (array) $pedido->fresh()->composicao;
-        $comp['sem_pdf'] = array_values(array_unique(array_map(fn ($d) => Documento::normalizar((string) $d['alvo']).'|'.$d['chave'],
-            array_filter($dados['documentos'], fn ($d) => ! $d['emitida'] && filled($d['alvo'] ?? null)))));
-        $pedido->update(['composicao' => $comp]);
-        app(CoberturaRelatorio::class)->compensar($pedido);
-
-        Log::info('relatorio: kit da escritura pronto', ['pedido' => $pedido->id]);
+        return [$bytes, $dados];
     }
 
     /** O payload da capa. Público para teste. */

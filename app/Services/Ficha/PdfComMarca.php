@@ -21,8 +21,8 @@ use RuntimeException;
  * custa `app.ficha_marca_preco`, pago com o saldo da conta, uma vez por pedido (trocar a logo e gerar de novo não cobra outra
  * vez). Se não sair, o valor volta.
  *
- * Por ora só a consulta de pessoa (certidões avulsas e processos), que tem o laudo da Ficha; o relatório e o documento do
- * cartório ficam como estão.
+ * Vale para todo relatório e para a consulta de pessoa (certidões avulsas e processos). O documento do cartório (matrícula,
+ * inteiro teor, certidões do registro de imóveis) sai sempre sem marca.
  */
 final class PdfComMarca
 {
@@ -39,13 +39,18 @@ final class PdfComMarca
         return round(max(0.0, (float) config('app.ficha_marca_preco', 4.90)), 2);
     }
 
-    /** O pedido tem o laudo da Ficha pronto para ganhar a marca. */
+    /**
+     * O pedido tem o PDF da Ficha pronto para ganhar a marca: todo relatório (Posso comprar?, Pronto para anunciar, Kit da
+     * escritura, Posso alugar?, Imóveis da pessoa, Vigia) e a consulta de pessoa. O documento do cartório, não.
+     */
     public function cabe(FichaPedido $p): bool
     {
-        $slug = (string) (DocumentosFicha::doProduto((string) $p->produto)['slug'] ?? '');
+        $produto = (string) $p->produto;
+        $doc = str_starts_with($produto, DocumentosFicha::PREFIXO) ? substr($produto, strlen(DocumentosFicha::PREFIXO)) : null;
+        $tem = $doc !== null ? DocumentosPessoaApi::ehPessoa($doc) : array_key_exists($produto, PedidoFichaService::PRODUTOS);
 
-        return $p->status === FichaPedido::PRONTO && filled($p->pdf()) && $p->protocolo_oficialdata !== null
-            && $slug !== '' && DocumentosPessoaApi::ehPessoa($slug) && method_exists(app(MotorRelatorios::class), 'comMarca');
+        return $tem && $p->status === FichaPedido::PRONTO && filled($p->pdf()) && $p->protocolo_oficialdata !== null
+            && method_exists(app(MotorRelatorios::class), 'comMarca');
     }
 
     /**
