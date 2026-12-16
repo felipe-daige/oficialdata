@@ -1,0 +1,1 @@
+{{-- "Relatório ficha do imóvel" com a palavra da logo (Felipe, 16/12/2026). Uma linha só: quebra aqui viraria espaço no nome. --}}{{ $antes ?? 'Relatório' }} <span class="t-marca-nome"><span class="fi-sr">ficha</span>@include('ficha.partials.logo-palavra') do imóvel</span>

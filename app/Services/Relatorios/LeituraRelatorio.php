@@ -25,11 +25,16 @@ class LeituraRelatorio
 
     /**
      * @param  array<string, mixed>  $fatos  resumo montado por `MontarRelatorio::fatosParaLeitura()`
+     * @param  ?string  $guardada  o texto do relatório já entregue, quando ele é montado de novo com a marca da imobiliária
+     *                             (`RelatorioComMarca`): sai igual e sem chamar o modelo; vazio, sai a leitura por regra
      * @return array{texto: string, origem: string}
      */
-    public function escrever(array $fatos): array
+    public function escrever(array $fatos, ?string $guardada = null): array
     {
         $this->medicao = ['solicitada' => false, 'tokens_entrada' => 0, 'tokens_saida' => 0, 'custo_reais' => 0.0];
+        if ($guardada !== null) {
+            return ['texto' => trim($guardada) !== '' ? $guardada : $this->porRegra($fatos), 'origem' => 'guardada', 'medicao' => $this->medicao + ['segundos' => 0.0]];
+        }
         $inicioIa = hrtime(true);
         $porIa = $this->porIa($fatos);
         $this->medicao['segundos'] = $this->medicao['solicitada']

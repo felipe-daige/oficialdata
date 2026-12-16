@@ -56,4 +56,10 @@ foreach (['sem-marca' => [null, false], 'com-marca' => ['ficha_corretor', false]
     }
     $saida['visor-'.$caso] = ['html' => $html, 'andamento' => []];
 }
+// A página do QR: código bom e código que não confere.
+config(['app.papel' => '']);
+foreach (['ok' => App\Support\Documento\Conferencia::codigo('rel', '48E52573148D'), 'nao' => 'rel-48E52573148D-20261216-0000000000'] as $caso => $codigo) {
+    app()->instance('request', Illuminate\Http\Request::create('https://fichadoimovel.com.br/v/'.$codigo));
+    $saida['conferencia-'.$caso] = ['html' => app(App\Http\Controllers\Ficha\ConferenciaFichaController::class)($codigo)->getContent(), 'andamento' => []];
+}
 echo json_encode($saida, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

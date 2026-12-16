@@ -5,7 +5,7 @@
 @section('rodape_hash', $hashDoc)
 @section('rodape_doc_tipo', 'rel')
 @section('fecho')
-@php $conferenciaUrl = \App\Support\Documento\Conferencia::url('rel', $hashDoc); @endphp
+@php $conferenciaUrl = \App\Support\Documento\Conferencia::url('rel', $hashDoc, ficha: (bool) ($marcaPdf ?? null)?->ficha); @endphp
 <table class="fecho-bens"><tr>
 <td style="width:82%;"><strong>Autenticidade</strong><br><a href="{{ $conferenciaUrl }}">{{ preg_replace('#^https?://#', '', $conferenciaUrl) }}</a></td>
 <td class="qr" style="width:18%;"><img src="{{ \App\Support\QrCode::pngDataUri($conferenciaUrl, 4, 4) }}" width="78" height="78" alt="QR de conferência"></td>

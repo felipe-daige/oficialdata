@@ -35,7 +35,7 @@ function rmConta(?string $plano = null, string $email = 'imob@exemplo.com', floa
 /** O PDF que a Ficha entrega na consulta de pessoa: o laudo dela na frente e o original do órgão atrás. */
 function rmPdf(): string
 {
-    return Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>Certidão trabalhista. Ficha do Imóvel. Autenticidade oficialdata.com.br/v/rel-1</p>'
+    return Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>Certidão trabalhista. Ficha do Imóvel. Autenticidade fichadoimovel.com.br/v/rel-1</p>'
         .'<div style="page-break-before: always"></div><p>PODER JUDICIÁRIO. JUSTIÇA DO TRABALHO. Certidão negativa de débitos trabalhistas.</p>')->output();
 }
 
@@ -83,8 +83,9 @@ it('a certidão abre com o original ao lado, em páginas, sem o PDF do navegador
     $html = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
         ->assertSee('t-visor t-visor--lado', false)->assertSee('data-aba="original"', false)->assertSee('data-visor-aba="ficha"', false)
         ->assertSee('/pedidos/'.$p->token.'/pagina/2', false)->assertSee('Pagamento e dados do pedido')->assertSee('Voltar aos pedidos')
-        // O PDF nosso é o "Relatório fichadoimovel" (Felipe, 16/12/2026).
-        ->assertSee('Relatório fichadoimovel')->assertDontSee('elatório da Ficha')
+        // O nome do PDF nosso leva a palavra da logo (Felipe, 16/12/2026).
+        ->assertSee('Relatório <span class="t-marca-nome"><span class="fi-sr">ficha</span><svg class="fi-logo-palavra"', false)
+        ->assertSee('o relatório FichaDoImovel e o documento original')->assertDontSee('elatório da Ficha')->assertDontSee('fichadoimovel</')
         ->assertDontSee('<iframe', false)->assertDontSee('data-ver="pdf"', false)->getContent();
     $dados = json_decode(Str::before(Str::after($html, 'id="ficha-dados">'), '</script>'), true);
     expect($dados['comVisor'])->toBeTrue()->and($dados['marcaPdf'])->toBe(['gratis' => false, 'preco' => 'R$ 4,90', 'pronto' => null]);

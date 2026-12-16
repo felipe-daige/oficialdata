@@ -80,7 +80,7 @@ class MontarRelatorioInquilino
     }
 
     /**
-     * Os bytes do PDF, os dados que o montaram e se a matrícula do fiador foi junto, sem gravar nada no pedido: o `gerar`
+     * Os bytes do PDF, os dados que o montaram e se algum documento foi junto, sem gravar nada no pedido: o `gerar`
      * grava, e o "Gerar com a minha marca" da Ficha (`RelatorioComMarca`, 16/12/2026) monta de novo com a marca.
      *
      * @return array{0: string, 1: array<string, mixed>, 2: bool}
@@ -93,9 +93,14 @@ class MontarRelatorioInquilino
         // A matrícula do fiador entra sem os dados do requerente; se a cópia falhar, sai sem o anexo.
         $original = AnexosPdf::caminho($dados['fiador']['documento_path'] ?? null, (int) $pedido->user_id);
         $copia = $original !== null ? app(DocumentoSemRequerente::class)->paraEntrega($original, 'registradores_matricula') : null;
+        // Depois dela, tudo o que os órgãos emitiram do inquilino e do fiador (Felipe, 16/12/2026).
+        $oficiais = app(ComprovantesOficiais::class)->dosLotes($pedido->todosLotes(), (int) $pedido->user_id);
+        $dados['comprovantesOficiais'] = count($oficiais);
+        $anexos = [...($copia !== null ? [$copia] : []), ...array_column($oficiais, 'caminho')];
+        $paginasAnexas = ($copia !== null ? (int) (AnexosPdf::paginas($copia) ?? 0) : 0) + array_sum(array_column($oficiais, 'paginas'));
         try {
-            $bytes = $copia !== null
-                ? AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.inquilino', $dados, (int) (AnexosPdf::paginas($copia) ?? 0)), [$copia])
+            $bytes = $anexos !== []
+                ? AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.inquilino', $dados, $paginasAnexas), $anexos)
                 : ParecerPdf::render('reports.relatorio.inquilino', $dados);
         } finally {
             if ($copia !== null && $original !== null) {
@@ -103,7 +108,7 @@ class MontarRelatorioInquilino
             }
         }
 
-        return [$bytes, $dados, $copia !== null];
+        return [$bytes, $dados, $anexos !== []];
     }
 
     /**
@@ -205,7 +210,7 @@ class MontarRelatorioInquilino
             'parecer' => ['cor' => $parecer['cor'], 'rotulo' => $parecer['rotulo'], 'gatilhos' => array_map(fn ($g) => ['texto' => $g['texto']], $parecer['gatilhos'])],
             'renda_multiplo' => $parecer['renda_multiplo'],
             'score' => $credito['score'],
-        ] + ($fiador !== null ? ['fiador' => ['rotulo' => $fiador['parecer']['rotulo'], 'gatilhos' => array_map(fn ($g) => ['texto' => $g['texto']], $fiador['parecer']['gatilhos'])]] : []));
+        ] + ($fiador !== null ? ['fiador' => ['rotulo' => $fiador['parecer']['rotulo'], 'gatilhos' => array_map(fn ($g) => ['texto' => $g['texto']], $fiador['parecer']['gatilhos'])]] : []), data_get($pedido->composicao, 'leitura_guardada'));
 
         return $dados;
     }

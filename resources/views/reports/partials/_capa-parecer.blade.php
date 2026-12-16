@@ -17,7 +17,7 @@
 @php
     $hashCapa = trim($__env->yieldContent('rodape_hash', ''));
     if (! isset($conferenciaUrl) && $hashCapa !== '') {
-        $conferenciaUrl = \App\Support\Documento\Conferencia::url(trim($__env->yieldContent('rodape_doc_tipo', 'doc')), $hashCapa);
+        $conferenciaUrl = \App\Support\Documento\Conferencia::url(trim($__env->yieldContent('rodape_doc_tipo', 'doc')), $hashCapa, ficha: (bool) ($marcaPdf ?? null)?->ficha);
     }
     $meta = $meta ?? [];
     if ($hashCapa !== '' && ! in_array($hashCapa, $meta, true) && count($meta) < 6) {

@@ -40,7 +40,7 @@ final class PaginasPdf
         array_pop($paginas);
         $lista = [];
         foreach (array_values($paginas) as $i => $conteudo) {
-            $lista[] = ['n' => $i + 1, 'tipo' => preg_match('#oficialdata\.com\.br/v/|Ficha do Im[oó]vel|Conferido pela#u', $conteudo) ? 'ficha' : 'original'];
+            $lista[] = ['n' => $i + 1, 'tipo' => preg_match('#(?:oficialdata|fichadoimovel)\.com\.br/v/|Ficha do Im[oó]vel|Conferido pela#u', $conteudo) ? 'ficha' : 'original'];
         }
         if ($lista !== []) {
             $disco->put($meta, (string) json_encode($lista));

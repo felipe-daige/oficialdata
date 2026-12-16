@@ -206,7 +206,7 @@ class MontarRelatorioBens
             'pgfn' => $this->leitor->bloco($dadosAlvo, 'pgfn_devedores') ?? [],
             'anexos' => $this->anexos($pedido),
             'anexosIncorporados' => AnexosPdf::disponivel(),
-            'leitura' => $this->leitura->escrever($fatos),
+            'leitura' => $this->leitura->escrever($fatos, data_get($pedido->composicao, 'leitura_guardada')),
             'hashDoc' => PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento),
             'emitidoEm' => \App\Support\HoraBr::agora(), 'marcaDagua' => false, 'marcaPdf' => \App\Support\Reports\MarcaPdf::de($pedido),
             'avisoBasePropria' => BaseProprioBens::AVISO];

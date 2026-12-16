@@ -141,7 +141,11 @@ class MontarRelatorioImovel
         if (($caminho = AnexosPdf::caminho($dados['iptu_documento']['path'] ?? null, (int) $pedido->user_id)) !== null) {
             $anexos[] = $caminho;
         }
-        $paginasAnexas = array_sum(array_map(fn ($c) => (int) (AnexosPdf::paginas($c) ?? 0), $anexos));
+        // Por fim, tudo o que os órgãos emitiram de cada pessoa consultada (Felipe, 16/12/2026).
+        $oficiais = app(ComprovantesOficiais::class)->dosLotes($pedido->todosLotes(), (int) $pedido->user_id);
+        $dados['comprovantesOficiais'] = count($oficiais);
+        $paginasAnexas = array_sum(array_map(fn ($c) => (int) (AnexosPdf::paginas($c) ?? 0), $anexos)) + array_sum(array_column($oficiais, 'paginas'));
+        array_push($anexos, ...array_column($oficiais, 'caminho'));
         try {
             $bytes = AnexosPdf::juntar(ParecerPdf::render('reports.relatorio.imovel', $dados, $paginasAnexas), $anexos);
         } finally {
@@ -273,7 +277,7 @@ class MontarRelatorioImovel
             'tipo' => 'imovel',
             'alvo' => ['nome' => 'o imóvel da matrícula '.($imovel['matricula'] ?? '')],
             'semaforo' => ['cor' => $semaforo['cor'], 'gatilhos' => array_map(fn ($g) => ['texto' => $g['texto']], $semaforo['gatilhos'])],
-        ]);
+        ], data_get($pedido->composicao, 'leitura_guardada'));
 
         return $dados;
     }

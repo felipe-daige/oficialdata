@@ -213,7 +213,11 @@ final class LaudoPessoa
             'tribunais' => $tabela,
             'semNada' => self::emFaixas($semNada), 'semNadaTotal' => count($semNada),
             'limite' => 'Busca pelo '.$doc.'. Processo em segredo de justiça pode não aparecer.'
-                .($anexos > 0 ? ' As certidões trabalhistas com processo estão nas últimas páginas.' : ''),
+                .match (true) {
+                    $anexos === 0 => ' Estes tribunais mostram o resultado na tela e não emitem documento.',
+                    $anexos === 1 => ' O documento que um dos tribunais emitiu está no fim deste PDF. Os outros que responderam só mostram o resultado na tela.',
+                    default => " Os {$anexos} documentos que os tribunais emitiram estão no fim deste PDF. Os outros que responderam só mostram o resultado na tela.",
+                },
         ];
     }
 

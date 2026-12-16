@@ -55,7 +55,7 @@ h3 { font-family: 'InterSemi'; font-weight: normal; font-size: 11pt; margin: 5mm
 @hasSection('fecho')
 @yield('fecho')
 @else
-@include('reports.partials._fecho', ['conferenciaUrl' => \App\Support\Documento\Conferencia::url('rel', $hashDoc)])
+@include('reports.partials._fecho', ['conferenciaUrl' => \App\Support\Documento\Conferencia::url('rel', $hashDoc, ficha: (bool) ($marcaPdf ?? null)?->ficha)])
 @endif
 </body>
 </html>

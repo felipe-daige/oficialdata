@@ -640,6 +640,9 @@ it('remonta o relatório pronto com a marca da imobiliária, sem consulta, sem c
     [$conta, $owner, $t] = contaRelatorios();
     config(['api.relatorios.marca_ficha' => [$conta->id]]);
     $p = relatorioProntoFicha($owner);
+    // O texto da leitura é o do relatório entregue: com a chave do modelo ligada, nada é pedido a ele de novo.
+    config(['services.gemini.key' => 'x', 'services.gemini.base_url' => 'https://gemini.teste']);
+    $p->update(['leitura_ia' => 'Leitura que o cliente já recebeu.']);
     $antes = $p->fresh()->only(['arquivo_path', 'status', 'composicao', 'updated_at']);
     $corpo = ['marca_cliente' => ['nome' => 'Casa Alta Imóveis', 'contato' => 'CRECI 1-J']];
 

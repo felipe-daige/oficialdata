@@ -19,13 +19,11 @@ use App\Support\Reports\ParecerPdf;
  */
 class LaudoPessoaPdf
 {
-    /** Páginas de certidão trabalhista anexadas na busca nacional. Só as que têm processo; as negativas ficam na tabela. */
-    public const MAX_PAGINAS_ANEXAS = 40;
-
     public function __construct(
         private LeitorResultados $leitor,
         private MontarRelatorioImovel $montar,
         private ResultadoBuscaNacional $nacional,
+        private ComprovantesOficiais $comprovantes,
     ) {}
 
     /**
@@ -42,7 +40,8 @@ class LaudoPessoaPdf
         $documento = (string) ($alvo->documento ?? '');
         $nome = trim((string) ($alvo->nome ?? '')) ?: trim((string) ($alvo->razao_social ?? ''));
         $empresa = strlen($documento) === 14;
-        $anexos = $this->anexos($lote, $doc, $dados, $chaves);
+        // Tudo o que os órgãos emitiram, sempre (Felipe, 16/12/2026). Na busca nacional entram também as certidões sem processo.
+        $anexos = $this->comprovantes->dosDados($dados, $chaves, (int) $lote->user_id);
         if ($anexos !== [] && ! AnexosPdf::disponivel()) {
             return null;
         }
@@ -69,37 +68,8 @@ class LaudoPessoaPdf
         }
         $pdf = AnexosPdf::juntar($principal, array_column($anexos, 'caminho'));
 
-        // `juntar` devolve o principal quando a junção falha: laudo que promete o original e não o traz não sai.
-        return $pdf === $principal && $doc !== 'processos' ? null : $pdf;
-    }
-
-    /**
-     * Os originais que vão atrás do laudo. Na busca nacional, só a certidão trabalhista que tem processo.
-     *
-     * @param  list<string>  $chaves
-     * @return list<array{caminho: string, paginas: int}>
-     */
-    private function anexos(ConsultaLote $lote, string $doc, array $dados, array $chaves): array
-    {
-        $lista = [];
-        $total = 0;
-        foreach ($chaves as $chave) {
-            if ($doc === 'processos' && (! str_starts_with($chave, 'ceat_') || $this->leitor->situacao($dados, $chave) !== LeitorResultados::POSITIVA)) {
-                continue;
-            }
-            $caminho = AnexosPdf::caminho($this->leitor->comprovante($dados, $chave), (int) $lote->user_id);
-            if ($caminho === null || (string) file_get_contents($caminho, false, null, 0, 5) !== '%PDF-') {
-                continue;
-            }
-            $paginas = (int) (AnexosPdf::paginas($caminho) ?? 1);
-            if ($doc === 'processos' && $total + $paginas > self::MAX_PAGINAS_ANEXAS) {
-                continue;
-            }
-            $total += $paginas;
-            $lista[] = ['caminho' => $caminho, 'paginas' => $paginas];
-        }
-
-        return $lista;
+        // Laudo que promete o original e não o traz inteiro não sai. Na busca nacional o laudo vale por si.
+        return $doc !== 'processos' && AnexosPdf::contar($pdf) < AnexosPdf::contar($principal) + $paginas ? null : $pdf;
     }
 
     /**
