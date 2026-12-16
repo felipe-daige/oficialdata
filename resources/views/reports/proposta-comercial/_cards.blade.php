@@ -45,7 +45,7 @@
                 'unidade' => $ilimitado ? 'localizações · uso justo de '.$caps['localizacao_teto_dia'].' por dia' : (($caps['localizacao_inclusas_dia'] ?? null) ? 'localizações por dia' : 'localizações por mês'),
                 'beneficios' => [
                     'Na cota, '.\App\Support\Planos\MatrizPlanos::PREVIA_NA_LOCALIZACAO.'.',
-                    $caps['credito_inclusas_mes'].' consultas de crédito por mês',
+                    $caps['credito_inclusas_mes'].' consultas de crédito incluídas por mês',
                     $p['assentos'].' '.((string)$p['assentos']==='1' ? 'usuário' : 'usuários'),
                     \App\Support\Planos\MatrizPlanos::descontosInvestigacao($caps),
                     'Ferramenta de investigação incluída',
@@ -105,8 +105,6 @@
     <p class="port-note">O Empresarial tem um card próprio na próxima página. O Gratuito aparece no comparativo. Cotas por ciclo; descontos sujeitos aos pisos e às regras da fonte. Cartórios e API têm condições próprias.</p>
 @elseif($familia==='empresarial')
     <p class="port-note">Relatórios incluídos por ciclo: uma UF, sem adicionais. Descontos sujeitos aos pisos e às regras da fonte; cartórios e API têm condições próprias.</p>
-@elseif($familia==='investigativo')
-    <p class="port-note">Cotas compartilhadas pela conta. Crédito significa consultas de crédito incluídas, sem saldo em reais. A assinatura investigativa não inclui cota jurídica. Consulte as condições na próxima página.</p>
-@else
+@elseif($familia==='parceria')
     <p class="port-note">Condição exclusiva. Cota renovada todo dia à meia-noite de São Paulo. Relatórios incluídos: uma UF, sem adicionais. Descontos sujeitos aos pisos; emolumentos à parte. Comparativo detalhado na próxima página.</p>
 @endif

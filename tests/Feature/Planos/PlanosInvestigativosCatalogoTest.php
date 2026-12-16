@@ -11,9 +11,9 @@ test('os três investigativos nascem com os números da spec e a base do Gratuit
 
     // Localização por DIA desde 08/12/2026 (5 e 15); o Ilimitado já era diário (uso justo de 50).
     $esperado = [
-        'investigacao_50' => [4900, 5, false, null, 3, 1, 15, 30],
-        'investigacao_100' => [9900, 15, false, null, 5, 2, 30, 50],
-        'investigacao_ilimitado' => [19900, null, true, 50, 10, 3, 50, 70],
+        'investigacao_50' => [4900, 5, false, null, 10, 1, 15, 30],
+        'investigacao_100' => [9900, 15, false, null, 30, 2, 30, 50],
+        'investigacao_ilimitado' => [19900, null, true, 50, 60, 3, 50, 70],
     ];
     foreach ($esperado as $codigo => [$mensal, $loc, $ilimitada, $teto, $credito, $assentos, $descontoRelatorios, $descontoConsultas]) {
         $p = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();

@@ -31,16 +31,18 @@ diária incluída (`AcordoComercial::condicoesDaOferta`). Trial manual empresta 
 
 ### Investigação (08/12/2026, fase 2)
 
-| Plano (`codigo`) | Preço | Localizações | Crédito | Consultas fora da cota | Relatórios |
+| Plano (`codigo`) | Preço | Localizações | Crédito | Consultas fora da cota e taxas de cartório na tela | Relatórios |
 |---|---|---|---|---|---|
-| Investigação 5 (`investigacao_50`) | R$ 49 | 5 por dia (era 50 por mês) | 3 por mês | 30% | 15% |
-| Investigação 15 (`investigacao_100`) | R$ 99 | 15 por dia (era 100 por mês) | 5 por mês | 50% | 30% |
-| Investigação Ilimitado (`investigacao_ilimitado`) | R$ 199 | uso justo de 50 por dia (sem mudança) | 10 por mês | 70% | 50% |
+| Investigação 5 (`investigacao_50`) | R$ 49 | 5 por dia (era 50 por mês) | 10 por mês | 30% | 15% |
+| Investigação 15 (`investigacao_100`) | R$ 99 | 15 por dia (era 100 por mês) | 30 por mês | 50% | 30% |
+| Investigação Ilimitado (`investigacao_ilimitado`) | R$ 199 | uso justo de 50 por dia (sem mudança) | 60 por mês | 70% | 50% |
 
 `localizacao_inclusas_dia` no seeder (`planos.investigativos.*.localizacao_dia`). Além do dia, a
 localização sai pelo preço da fonte com o desconto do plano, como antes no fim do mês; o Ilimitado
-continua recusando além do uso justo. Crédito segue mensal: cada consulta de crédito tem custo real
-de provedor, ao contrário da localização (mensalidade fixa da ponte). Os códigos não mudaram.
+continua recusando além do uso justo. A cota de crédito é mensal e inclui o cadastro Quod para
+buscar o endereço mais recente disponível. A R$ 0,89 por consulta (custo máximo, pelo score),
+usar toda a cota custa até R$ 8,90, R$ 26,70 e R$ 53,40, frente às mensalidades de R$ 49, R$ 99
+e R$ 199.
 
 Desde 16/12/2026, a pesquisa prévia avulsa na tela (`pesquisa_previa_bens`) usa uma unidade de
 LOCALIZAÇÃO e cobra somente o emolumento. A lista `planos.cartorio_na_localizacao` é própria dos
@@ -51,8 +53,22 @@ A API, a Prévia Nacional e o relatório Busca de bens têm cobrança própria.
 
 O seeder grava `desconto_consultas` (30/50/70) como `margem_avulsa`. As consultas avulsas
 respeitam os pisos de custo e de fonte sensível. O cadastro Quod avulso no Ilimitado sai a
-R$ 1,00, o piso para dados pessoais de terceiros vigente desde 10/09/2026. A chave `desconto`
-conserva os percentuais de relatórios e taxas de cartório em 15/30/50.
+R$ 1,00, o piso para dados pessoais de terceiros vigente desde 10/09/2026. `PrecoOnr` usa
+`desconto_consultas` para as taxas de cartório na tela, respeitando os pisos de `api.onr_taxas`.
+A chave `desconto` continua definindo os percentuais dos relatórios (15/30/50).
+
+| Taxa na tela, sem emolumento | Investigação 5 | Investigação 15 | Investigação Ilimitado |
+|---|---:|---:|---:|
+| Visualização de matrícula | R$ 20,93 | R$ 14,95 | R$ 14,90 |
+| Certidão de inteiro teor | R$ 27,93 | R$ 19,95 | R$ 19,90 |
+| Pesquisa prévia fora da cota | R$ 20,93 | R$ 14,95 | R$ 9,90 |
+| Cadeia dominial | R$ 41,93 | R$ 29,95 | R$ 29,90 |
+
+Após o merge e o deploy, rode apenas o seeder dos investigativos para atualizar as cotas no banco.
+
+```bash
+docker exec -u www-data oficialdata-app-1 php artisan planos:semear investigacao_50 investigacao_100 investigacao_ilimitado
+```
 
 ## Contrato
 
@@ -137,6 +153,7 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
 - [x] Parceiro: Comercial diário com 15% de desconto, R$ 509. Empresarial fica "Sob consulta", acordo
       de cota mensal (Felipe, 09/12/2026).
 - [x] Planos Investigação na mesma lógica (fase 2, 08/12/2026).
+- [x] Crédito mensal em 10/30/60 e desconto das consultas nas taxas de cartório da tela (16/12/2026).
 - [x] Flag e textos mensais da escada removidos (fase 2, 08/12/2026).
 - [x] Busca nacional fora da cota diária, pelo preço dela (09/12/2026, decisão delegada pelo
       Felipe).
@@ -154,3 +171,4 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
 - 16/12/2026: cota do dia decidida pelo custo (45 fontes entram), 1 consulta a cada 5 tribunais e
   contador da cota no card e na Clara (parte 1); cota especial por mês, trial com a cota do plano (parte 2,
   enxuta: motor, card e Clara). Pedido urgente do Felipe para o trial da conta 194.
+- 16/12/2026: ampliada a cota de crédito dos investigativos e alinhado o desconto das taxas de cartório da tela ao das consultas.

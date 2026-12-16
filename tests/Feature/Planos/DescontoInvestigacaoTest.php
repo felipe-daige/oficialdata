@@ -16,9 +16,9 @@ uses(RefreshDatabase::class);
 beforeEach(fn () => Http::preventStrayRequests());
 
 dataset('precos de investigacao', [
-    'Investigação 5' => ['investigacao_50', 6.93, 2.09, 15.0, 33.15, [25.42, 25.42, 33.92]],
-    'Investigação 15' => ['investigacao_100', 4.95, 1.50, 30.0, 27.30, [20.93, 20.93, 27.93]],
-    'Investigação Ilimitado' => ['investigacao_ilimitado', 2.97, 1.00, 50.0, 19.50, [14.95, 14.95, 19.95]],
+    'Investigação 5' => ['investigacao_50', 6.93, 2.09, 15.0, 33.15, [20.93, 20.93, 27.93, 41.93]],
+    'Investigação 15' => ['investigacao_100', 4.95, 1.50, 30.0, 27.30, [14.95, 14.95, 19.95, 29.95]],
+    'Investigação Ilimitado' => ['investigacao_ilimitado', 2.97, 1.00, 50.0, 19.50, [9.90, 14.90, 19.90, 29.90]],
 ]);
 
 it('cobra localização e Quod pelo preço fora da cota, respeitando o piso', function (string $codigo, float $localizacao, float $quod) {
@@ -40,10 +40,10 @@ it('mantém o desconto e o preço do relatório Essencial', function (string $co
     expect([$preco['desconto_pct'], $preco['total']])->toBe([$desconto, $total]);
 })->with('precos de investigacao');
 
-it('mantém as taxas de cartório avulsas na cobrança e na tabela do plano', function (string $codigo, float $localizacao, float $quod, float $desconto, float $total, array $taxas) {
+it('aplica o desconto das consultas e o piso às taxas de cartório na cobrança e na tabela do plano', function (string $codigo, float $localizacao, float $quod, float $desconto, float $total, array $taxas) {
     $user = usuarioNoPlano($codigo);
-    $cobranca = array_map(fn ($fonte) => PrecoOnr::condicao($fonte, ['user_id' => $user->id])['taxa'], PrecoOnr::FONTES);
-    $tabela = array_map(fn ($fonte) => PrecoOnr::paraPlano($fonte, $codigo)['taxa'], PrecoOnr::FONTES);
+    $cobranca = array_map(fn ($fonte) => PrecoOnr::condicao($fonte, ['user_id' => $user->id])['taxa'], PrecoOnr::FONTES_COM_TAXA);
+    $tabela = array_map(fn ($fonte) => PrecoOnr::paraPlano($fonte, $codigo)['taxa'], PrecoOnr::FONTES_COM_TAXA);
 
     expect([$cobranca, $tabela])->toBe([$taxas, $taxas]);
 })->with('precos de investigacao');
@@ -57,9 +57,9 @@ it('mantém o preço fora da cota na escada jurídica', function (string $codigo
 it('mostra os dois percentuais em cada plano na vitrine, nos dados da home e na proposta', function () {
     (new SubscriptionPlanSeeder)->run();
     $esperado = [
-        'investigacao_50' => '30% nas consultas fora da cota e 15% nos relatórios',
-        'investigacao_100' => '50% nas consultas fora da cota e 30% nos relatórios',
-        'investigacao_ilimitado' => '70% nas consultas fora da cota e 50% nos relatórios',
+        'investigacao_50' => 'Até 30% em consultas fora da cota e taxas de cartório. 15% em relatórios.',
+        'investigacao_100' => 'Até 50% em consultas fora da cota e taxas de cartório. 30% em relatórios.',
+        'investigacao_ilimitado' => 'Até 70% em consultas fora da cota e taxas de cartório. 50% em relatórios.',
     ];
 
     $dom = new DOMDocument;

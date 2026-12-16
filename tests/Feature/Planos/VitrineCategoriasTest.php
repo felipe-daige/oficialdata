@@ -21,13 +21,13 @@ test('colunas carregam a categoria e se separam', function () {
     expect(MatrizPlanos::categorias($soJuridico))->toBe(['juridico' => 'Jurídico']);
 });
 
-test('a cota do card diz que as consultas são gratuitas, inclusive no ilimitado', function () {
+test('a cota do card diferencia consultas gratuitas e localizações na cota', function () {
     (new SubscriptionPlanSeeder)->run();
     $c = MatrizPlanos::colunas(SubscriptionPlan::allActive());
 
     expect(MatrizPlanos::cotaCard($c['essencial']))->toBe(['numero' => '10', 'por' => '/dia', 'rotulo' => 'consultas gratuitas', 'nota' => 'todo dia, inclusive certidões, sem custo por consulta', 'data' => '10'])
-        ->and(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '5', 'por' => '/dia', 'rotulo' => 'localizações gratuitas', 'nota' => 'todo dia, e 3 consultas de crédito por mês', 'data' => '5'])
-        ->and(MatrizPlanos::cotaCard($c['investigacao_ilimitado']))->toBe(['numero' => 'Ilimitadas', 'por' => '', 'rotulo' => 'localizações gratuitas', 'nota' => 'uso justo de 50 por dia · 10 consultas de crédito por mês', 'data' => 'ilimitada'])
+        ->and(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '5', 'por' => '/dia', 'rotulo' => 'localizações na cota', 'nota' => 'todo dia, e 10 consultas de crédito por mês. Na cota, pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => '5'])
+        ->and(MatrizPlanos::cotaCard($c['investigacao_ilimitado']))->toBe(['numero' => 'Ilimitadas', 'por' => '', 'rotulo' => 'localizações na cota', 'nota' => 'uso justo de 50 por dia · 60 consultas de crédito por mês. Na cota, pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => 'ilimitada'])
         ->and(MatrizPlanos::cotaCard($c['free']))->toBeNull();
 });
 
@@ -38,7 +38,7 @@ test('itens do card investigativo', function () {
         ->map(fn ($i) => implode('', MatrizPlanos::fraseItem($i[0], (string) $i[1])))->all();
 
     expect($frases)->toBe([
-        '30% de desconto em consultas pagas e relatórios',
+        'Até 50% em consultas fora da cota e taxas de cartório. 30% em relatórios.',
         'Empresas em que a pessoa é sócia, grátis',
         'Ferramenta de investigação, do CPF às empresas e bens',
         '2 usuários',
@@ -61,7 +61,7 @@ test('preços e /app/planos usam a vitrine com abas quando há duas categorias',
         $html = $this->get($url)->assertOk()->getContent();
         expect($html)->toContain('data-vitrine-aba="juridico"')->toContain('data-vitrine-aba="investigativo"')
             ->toContain('data-plano-card="investigacao_ilimitado"')
-            ->toContain('localizações gratuitas')
+            ->toContain('localizações na cota')
             ->toContain('data-plano-card="free"')
             ->toContain('data-plano-card="empresarial"');
         // Empresarial é card da trilha jurídica, depois do Comercial.

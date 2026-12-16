@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 16/12/2026. [Investigação: 10/30/60 consultas de crédito por mês e desconto de consultas nas taxas de cartório da tela](plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
+
 - [x] 16/12/2026. [Investigação: 30%, 50% e 70% nas consultas fora da cota](plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2), com relatórios a 15%, 30% e 50%.
 
 - [x] 16/12/2026. [Pesquisa prévia avulsa na localização dos Investigação](plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2), só pelo emolumento dentro da cota.
