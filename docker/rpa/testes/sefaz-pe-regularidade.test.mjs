@@ -126,6 +126,9 @@ test('a tela de consentimento exige a origem gov.br e o nome exato do aplicativo
     }).estado;
   }
   assert.equal(estado(govbr, 'e-Fisco - Sefaz PE'), 'CONSENTIMENTO_PE');
+  assert.equal(estado(govbr, 'Serviço: e-Fisco - Sefaz PE'), 'CONSENTIMENTO_PE');
+  assert.equal(estado(govbr, 'Serviço: e-Fisco - Sefaz SP'), 'CONSENTIMENTO_DIVERGENTE');
+  assert.equal(estado(govbr, 'Serviço: e-Fisco - Sefaz PE Terceiros'), 'CONSENTIMENTO_DIVERGENTE');
   assert.equal(estado(govbr, 'e-Fisco - Sefaz SP'), 'CONSENTIMENTO_DIVERGENTE');
   assert.equal(estado(govbr, 'e-Fisco - Sefaz PE Terceiros'), 'CONSENTIMENTO_DIVERGENTE');
   assert.equal(estado(portal, 'e-Fisco - Sefaz PE'), 'CONSENTIMENTO_DIVERGENTE');
