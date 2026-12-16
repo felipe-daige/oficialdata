@@ -1,11 +1,12 @@
-/** SIDEB no atendente estadual: conecta só Chrome dedicado já iniciado; não reloga. */
+/** SIDEB no atendente estadual, com conexão ao Chrome já iniciado. */
 import { open, realpath, mkdir, writeFile, unlink, readFile, readdir } from 'node:fs/promises';
 import { join, isAbsolute } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { planoSp, capturarSp } from './ato.mjs';
 import { sondarBrowserSp } from './sonda.mjs';
 import { comExclusaoSp } from './exclusao.mjs';
-import { reloginSpDoAmbiente, dentroDoHorarioSp } from './relogin.mjs';
+import { conectarPorPerfil } from '../../ferramentas/cdp-browser-ws.mjs';
+import { endpointDoChrome, reloginSpDoAmbiente, dentroDoHorarioSp } from './relogin.mjs';
 
 export function processoSpConfere(argv, perfil, porta) {
   const endereco = argv.find(x => x.startsWith('--remote-debugging-address='));
@@ -32,20 +33,29 @@ export class ServicoSp {
       const { default: puppeteer } = await import('puppeteer-core');
       return puppeteer.connect({ browserURL, defaultViewport: null, protocolTimeout: 20000 });
     }, capturar = capturarSp, verificarPerfil = verificarProcesso, exclusao = comExclusaoSp,
-    relogar, horario = dentroDoHorarioSp } = {}) {
-    Object.assign(this, { perfil, saida, endpoint, conectar, capturar, verificarPerfil, exclusao, horario });
+    relogar, horario = dentroDoHorarioSp,
+    conectarPe = async (perfil, endpoint) => conectarPorPerfil({
+      perfil, endpoint: await endpointDoChrome(endpoint), consentir: null, consentimentoMs: 2000, tetoMs: 7000,
+    }) } = {}) {
+    Object.assign(this, { perfil, saida, endpoint, conectar, capturar, verificarPerfil, exclusao, horario, conectarPe });
     // Sem as envs de produção (RPA_RELOGIN_AUTOMATICO, chave e módulos) fica nulo: espera o humano.
     this.relogar = relogar === undefined ? reloginSpDoAmbiente(process.env, { endpoint, perfil }) : relogar;
     this.browser = null;this.preparando = null;this.ocupado = false;this.bloqueado = false;this.fd = null;
+    this.sessaoValida = null;
+    this.sessaoObservadaEm = null;
   }
   estado() {
     return { estado: this.bloqueado ? 'CONFERIR_ATO_ANTERIOR' : this.preparando ? 'PREPARANDO'
       : this.browser?.connected ? 'CONEXAO_EXISTENTE' : 'AGUARDANDO_HUMANO', ocupado: this.ocupado,
-    gate_aberto: false, funcional: 'NAO_HOMOLOGADO_PARA_VOLUME' };
+      gate_aberto: false, funcional: 'NAO_HOMOLOGADO_PARA_VOLUME',
+      sessao_valida: this.browser?.connected ? this.sessaoValida : null,
+      sessao_observada_em: this.browser?.connected ? this.sessaoObservadaEm : null };
   }
   async soltar() {
     try { await this.browser?.disconnect(); } catch {}
     this.browser = null;
+    this.sessaoValida = null;
+    this.sessaoObservadaEm = null;
     if (this.fd) { await this.fd.close();this.fd = null;await unlink(this.trava).catch(() => {}); }
   }
   /** Um GET do formulário em aba própria. Não emite, não inicia conexão nem faz login. */
@@ -54,9 +64,47 @@ export class ServicoSp {
     if (!this.browser?.connected) return { estado: 'AGUARDANDO_HUMANO', emissao: false };
     this.ocupado = true;
     try {
-      return await this.exclusao(() => sondarBrowserSp(this.browser));
+      return await this.exclusao(() => this.sondarSessao());
     } finally { this.ocupado = false; }
   }
+  async sondarSessao() {
+    const resultado = await sondarBrowserSp(this.browser);
+    this.sessaoValida = resultado.estado === 'FORMULARIO_AUTENTICADO' ? true
+      : resultado.estado === 'AGUARDANDO_HUMANO' ? false : null;
+    this.sessaoObservadaEm = resultado.observado_em ?? new Date().toISOString();
+    return resultado;
+  }
+
+  /** Cede o Chrome sob a mesma trava interprocessos usada pelo emissor e pelas sondas. */
+  async comChromeParaPe(executar) {
+    const falha = codigo => ({ estado: 'FALHA', codigo, recuperavel: false });
+    if (this.ocupado) return falha('SESSAO_OCUPADA');
+    if (!this.browser?.connected) {
+      await this.preparar();
+      await this.preparando;
+    }
+    if (this.bloqueado) return falha('CONFERIR_ATO_ANTERIOR');
+    if (!this.browser?.connected) return falha('CHROME_SP_INDISPONIVEL');
+    if (this.ocupado) return falha('SESSAO_OCUPADA');
+    this.ocupado = true;
+    try {
+      const resultado = await this.exclusao(async () => {
+        const nav = await this.conectarPe(this.perfil(), this.endpoint());
+        try {
+          return await executar(nav, async () => {
+            await this.sondarSessao();
+            return this.estado();
+          });
+        } finally {
+          await nav.disconnect().catch(() => undefined);
+        }
+      });
+      return resultado.estado === 'SESSAO_OCUPADA' ? falha('SESSAO_OCUPADA') : resultado;
+    } finally {
+      this.ocupado = false;
+    }
+  }
+
   async preparar() {
     if (this.preparando || this.ocupado || this.browser?.connected || this.bloqueado) return this.estado();
     let u;

@@ -1,9 +1,7 @@
-import { execFile, spawn } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile } from 'node:fs/promises';
 import { isAbsolute } from 'node:path';
 import { setTimeout as dormir } from 'node:timers/promises';
-import { conectarPorPerfil } from '../../ferramentas/cdp-browser-ws.mjs';
 import { classificar, criarReloginComFreio, entrarPeloCertificado } from '../../ferramentas/govbr-relogar-certificado.mjs';
 
 const PORTAL = 'https://atendimento.sefaz.pe.gov.br';
@@ -13,6 +11,7 @@ const ROTA_EMISSAO = '/lowcode/faas/run/IntegracaoSefazCertidao';
 const PESQUISAR = 'button[ng-click="filtrar()"]';
 const LIMITE_PDF = 5 * 1024 * 1024;
 const GRUPO = 'sefaz-pe';
+const URLS_SAIDA = ['*logout*', '*Logout*', '*signout*', '*SignOut*', '*sign-out*'];
 
 const falha = (codigo, dados = {}) => ({ estado: 'FALHA', codigo, recuperavel: false, ...dados });
 const erro = codigo => Object.assign(Error(codigo), { codigo });
@@ -37,63 +36,6 @@ function consultaValida(doc) {
     return resto < 2 ? 0 : 11 - resto;
   };
   return digito(pesos) === Number(doc.at(-2)) && digito([pesos[0] + 1, ...pesos]) === Number(doc.at(-1));
-}
-
-function abrirChromePe(perfil, executavel) {
-  let processo;
-  let fim;
-  let portaAnterior;
-  const ativo = () => Boolean(processo?.pid && processo.exitCode === null && processo.signalCode === null);
-  const soltar = async () => {
-    if (!processo) return;
-    const filho = processo;
-    const encerrar = sinal => {
-      if (ativo()) {
-        try { process.kill(-filho.pid, sinal); } catch (e) { if (e.code !== 'ESRCH') throw e; }
-      }
-    };
-    encerrar('SIGTERM');
-    const espera = new AbortController();
-    if (!await Promise.race([fim.then(() => true), dormir(3000, false, { signal: espera.signal })])) {
-      encerrar('SIGKILL');
-      await fim;
-    }
-    espera.abort();
-    processo = undefined;
-  };
-
-  return {
-    ativo,
-    soltar,
-    async conectar() {
-      if (processo && !ativo()) await soltar();
-      if (!processo) {
-        await mkdir(perfil, { recursive: true, mode: 0o700 });
-        portaAnterior = await readFile(perfil + '/DevToolsActivePort', 'utf8').catch(() => null);
-        // Display exclusivo para os cliques CDP e o desafio, com o NSS já instalado no HOME.
-        processo = spawn('xvfb-run', ['-a', '-n', '110', '-s', '-screen 0 1440x900x24', executavel,
-          '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
-          '--user-data-dir=' + perfil, '--no-sandbox', '--disable-dev-shm-usage',
-          '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
-          '--disable-blink-features=AutomationControlled', '--window-size=1440,900', '--lang=pt-BR',
-          '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', 'about:blank'],
-        { detached: true, stdio: 'ignore' });
-        fim = new Promise(resolve => {
-          processo.once('error', resolve);
-          processo.once('exit', resolve);
-        });
-      }
-      const nav = await aguardar(async () => {
-        if (!ativo()) throw erro('CHROME_PE_ENCERRADO');
-        const portaAtual = await readFile(perfil + '/DevToolsActivePort', 'utf8').catch(() => null);
-        if (!portaAtual || portaAtual === portaAnterior) return null;
-        return conectarPorPerfil({ perfil, consentir: null, consentimentoMs: 2000, tetoMs: 7000 }).catch(() => null);
-      }, 20000).catch(() => null);
-      if (nav) return nav;
-      await soltar();
-      throw erro('CHROME_PE_INDISPONIVEL');
-    },
-  };
 }
 
 export function lerEntradaPe(portal, govbr, form, pesquisar) {
@@ -127,7 +69,7 @@ export function lerEntradaPe(portal, govbr, form, pesquisar) {
   return null;
 }
 
-export async function abrirFormularioPe({ nav, novaAba, relogar, somar, lerEstado, esperaMs = 45000 }) {
+export async function abrirFormularioPe({ nav, novaAba, relogar, somar, lerEstado, estadoSp, cederAoSp = () => {}, esperaMs = 45000 }) {
   for (let volta = 0; volta < 2; volta++) {
     const page = await novaAba();
     await ir(page, PORTAL + '/');
@@ -138,6 +80,7 @@ export async function abrirFormularioPe({ nav, novaAba, relogar, somar, lerEstad
     let repetirEntrada = false;
     let limite = Date.now() + esperaMs;
     while (Date.now() < limite) {
+      cederAoSp();
       const entrada = await lerEstado(page);
       if (entrada?.estado === 'FORMULARIO') return page;
       if (entrada?.estado === 'CONSENTIMENTO_DIVERGENTE') throw erro(entrada.estado);
@@ -153,10 +96,16 @@ export async function abrirFormularioPe({ nav, novaAba, relogar, somar, lerEstad
         autorizou = true;
         await page.clicarPonto(...entrada.ponto);
       }
+      if (['LOGIN', 'LOGIN_SEM_CERTIFICADO'].includes(entrada?.estado) && !tentouRelogar) {
+        const estado = await estadoSp();
+        cederAoSp();
+        if (estado.sessao_valida === true) throw erro('SESSAO_SP_VIVA_PE_SEM_LOGIN');
+        if (estado.sessao_valida !== false) throw erro('SESSAO_SP_NAO_CONFERIDA');
+      }
       if (entrada?.estado === 'LOGIN_SEM_CERTIFICADO' && !tentouRelogar) {
         if (volta === 1) throw erro('LOGIN_SEM_CERTIFICADO');
         repetirEntrada = true;
-        await page.close();
+        await page.close({ preservarUltima: true });
         break;
       }
       if (entrada?.estado === 'LOGIN' && !tentouRelogar) {
@@ -168,7 +117,7 @@ export async function abrirFormularioPe({ nav, novaAba, relogar, somar, lerEstad
         if (/não está no Login Único com a opção de certificado/i.test(r.motivo ?? '')) {
           if (volta === 1) throw erro('LOGIN_SEM_CERTIFICADO');
           repetirEntrada = true;
-          await page.close();
+          await page.close({ preservarUltima: true });
           break;
         }
         if (!r.ok) {
@@ -284,68 +233,83 @@ export async function interpretarCertidaoPe(r, extrairTexto = lerPdf) {
     pdf_base64: b64, sha256: createHash('sha256').update(pdf).digest('hex'), situacao: situacaoPe(await extrairTexto(pdf)) };
 }
 
-async function emitirPe(page, doc, tipo) {
+async function emitirPe(page, doc, tipo, cederAoSp) {
   const mascara = tipo === '3' ? doc.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')
     : doc.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
   const preencher = '(' + preencherPesquisa.toString() + ')(...' + JSON.stringify([PORTAL, FORM, PESQUISAR, tipo, doc, mascara]) + ')';
   if (!await ler(page, preencher)) return falha('PESQUISA_PE_NAO_CONFIRMADA');
 
-  const ponto = await aguardar(() => ler(page, '(() => { const modal = document.querySelector("#modalBso"); const b = modal?.querySelector("#idBtnConfirmaBso"); if (!b || b.disabled || !b.getClientRects().length || getComputedStyle(b).visibility !== "visible") return null; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()'), 50000);
+  const ponto = await aguardar(() => {
+    cederAoSp();
+    return ler(page, '(() => { const modal = document.querySelector("#modalBso"); const b = modal?.querySelector("#idBtnConfirmaBso"); if (!b || b.disabled || !b.getClientRects().length || getComputedStyle(b).visibility !== "visible") return null; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()');
+  }, 50000);
   if (!ponto) return falha('TURNSTILE_PE_NAO_LIBEROU');
+  cederAoSp();
   await page.clicarPonto(...ponto);
   const resposta = await aguardar(() => ler(page, 'window.resultadoCertidaoPe ?? null'), 60000);
   return interpretarCertidaoPe(resposta);
 }
 
-export function criarRegularidadePe({ perfil, chave2c, executavel, evidencia, rodadasMax = 5, navegador = abrirChromePe(perfil, executavel) }) {
-  if (!isAbsolute(perfil ?? '') || !isAbsolute(evidencia ?? '') || !chave2c
+export function criarRegularidadePe({ sp, chave2c, evidencia, rodadasMax = 5, spPendente = () => false,
+  criarRelogin = criarReloginComFreio }) {
+  if (!sp || !isAbsolute(evidencia ?? '') || !chave2c
       || !Number.isInteger(rodadasMax) || rodadasMax < 1 || rodadasMax > 5) throw Error('REGULARIDADE_PE_NAO_CONFIGURADA');
   let ocupado = false;
+  const cederAoSp = () => {
+    if (spPendente()) throw erro('PRIORIDADE_SP');
+  };
   return {
-    estado: () => ({ estado: navegador.ativo() ? 'CHROME_PE_ATIVO' : 'SOB_DEMANDA', ocupado }),
-    soltar: navegador.soltar,
+    estado: () => ({ estado: 'CHROME_COMPARTILHADO_SP', ocupado }),
     async consultar({ documento }) {
       const doc = String(documento ?? '').replace(/[.\/-]/g, '');
       if (!consultaValida(doc)) return falha('DOCUMENTO_PE_INVALIDO');
       if (ocupado) return falha('ATENDIMENTO_PE_OCUPADO');
       ocupado = true;
-      let nav;
-      const abas = [];
       let rodadas = 0;
       let custo = 0;
       let relogins = 0;
       const tipo = doc.length === 11 ? '3' : '2';
       try {
-        nav = await navegador.conectar();
-        const script = '(' + observarCertidaoPe.toString() + ')(...' + JSON.stringify([PORTAL, ROTA_EMISSAO, doc, tipo]) + ')';
-        const resultado = await abrirFormularioPe({
-          nav,
-          novaAba: async () => {
-            const page = await nav.newPage();
-            abas.push(page);
-            await page.aoAbrirDocumento(script);
-            return page;
-          },
-          lerEstado: page => ler(page, '(' + lerEntradaPe.toString() + ')(...' + JSON.stringify([PORTAL, GOVBR, FORM, PESQUISAR]) + ')'),
-          relogar: criarReloginComFreio({ dir: '/estado/govbr-manter', chave2c, grupo: GRUPO, reservaBrl: rodadasMax * 0.02,
-            entrar: async args => {
-              relogins++;
-              const prazo = AbortSignal.timeout(300000);
-              const classificarGrade = (chave, imagem, instrucao, referencia) => classificar(chave, imagem, instrucao, referencia,
-                (url, opcoes) => fetch(url, { ...opcoes, signal: AbortSignal.any([opcoes.signal, prazo]) }));
-              return entrarPeloCertificado({ ...args, rodadasMax: rodadasMax - rodadas, evidencia, classificarGrade });
-            } }),
-          somar: r => {
-            rodadas += r.rodadas ?? 0;
-            custo = Number((custo + (r.custoEstimadoBrl ?? 0)).toFixed(2));
-          },
+        cederAoSp();
+        return await sp.comChromeParaPe(async (nav, estadoSp) => {
+          const abas = [];
+          try {
+            const script = '(' + observarCertidaoPe.toString() + ')(...' + JSON.stringify([PORTAL, ROTA_EMISSAO, doc, tipo]) + ')';
+            const page = await abrirFormularioPe({
+              nav, estadoSp, cederAoSp,
+              novaAba: async () => {
+                const aba = await nav.newPage();
+                abas.push(aba);
+                await aba.bloquearUrls(URLS_SAIDA);
+                await aba.aoAbrirDocumento(script);
+                return aba;
+              },
+              lerEstado: aba => ler(aba, '(' + lerEntradaPe.toString() + ')(...' + JSON.stringify([PORTAL, GOVBR, FORM, PESQUISAR]) + ')'),
+              relogar: (...argumentos) => criarRelogin({ dir: '/estado/govbr-manter', chave2c, grupo: GRUPO, reservaBrl: rodadasMax * 0.02,
+                entrar: async args => {
+                  relogins++;
+                  const prazo = AbortSignal.timeout(300000);
+                  const classificarGrade = (chave, imagem, instrucao, referencia) => {
+                    cederAoSp();
+                    return classificar(chave, imagem, instrucao, referencia,
+                      (url, opcoes) => fetch(url, { ...opcoes, signal: AbortSignal.any([opcoes.signal, prazo]) }));
+                  };
+                  return entrarPeloCertificado({ ...args, rodadasMax: rodadasMax - rodadas, evidencia, classificarGrade });
+                } })(...argumentos),
+              somar: r => {
+                rodadas += r.rodadas ?? 0;
+                custo = Number((custo + (r.custoEstimadoBrl ?? 0)).toFixed(2));
+              },
+            });
+            cederAoSp();
+            return { ...await emitirPe(page, doc, tipo, cederAoSp), relogins, rodadas, custo_estimado_brl: custo };
+          } finally {
+            for (const page of abas) await page.close({ preservarUltima: true }).catch(() => undefined);
+          }
         });
-        return { ...await emitirPe(resultado, doc, tipo), relogins, rodadas, custo_estimado_brl: custo };
       } catch (e) {
         return falha(e.codigo ?? 'ATENDIMENTO_PE_INTERROMPIDO', { relogins, rodadas, custo_estimado_brl: custo });
       } finally {
-        for (const page of abas) await page.close().catch(() => undefined);
-        await nav?.disconnect().catch(() => undefined);
         ocupado = false;
       }
     },

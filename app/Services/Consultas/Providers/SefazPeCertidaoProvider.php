@@ -39,6 +39,11 @@ final class SefazPeCertidaoProvider implements ConsultaProvider
 
     public function conferirEntrega(array $r, string $doc, int $responsavel): RespostaProvider
     {
+        if (($r['codigo'] ?? null) === 'SESSAO_SP_VIVA_PE_SEM_LOGIN') {
+            return $this->falha('O portal da SEFAZ-PE solicitou login durante uma sessão válida do SP.',
+                raw: ['codigo' => $r['codigo']], httpCode: 503);
+        }
+
         if (($r['codigo'] ?? null) === 'ORIGEM_INDISPONIVEL' || ($r['origem_status'] ?? null) === 500
             || ($r['origem_http'] ?? null) === 500) {
             return $this->falha('O serviço de Certidão de Regularidade Fiscal da SEFAZ-PE está indisponível.', httpCode: 503);

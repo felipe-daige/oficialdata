@@ -5,7 +5,7 @@ const SSO = new Set(['sso.acesso.gov.br', 'idp.sp.gov.br', 'www.identityprd.faze
 
 export function pedidoPermitidoNaSonda(url, metodo) {
   let u;try { u = new URL(url); } catch { return false; }
-  if (!['https:', 'data:', 'about:'].includes(u.protocol)) return false;
+  if (!['https:', 'data:', 'about:'].includes(u.protocol) || /logout|sign-?out/i.test(u.pathname)) return false;
   if (u.origin === ORIGEM) {
     if (u.pathname.toLowerCase().includes('/baixarcertidao')) return false;
     if (['GET', 'HEAD'].includes(metodo)) return true;

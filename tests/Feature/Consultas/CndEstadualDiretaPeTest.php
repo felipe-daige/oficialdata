@@ -214,3 +214,20 @@ it('não reenvia o job PE nem abre pendência automática após falha', function
     $dados = (array) ConsultaResultado::where('consulta_lote_id', $loteId)->firstOrFail()->resultado_dados;
     expect($dados['_fontes_erro']['cnd_estadual'] ?? null)->not->toBeNull();
 })->with(['origem indisponível' => false, 'timeout' => true]);
+
+it('conserva a recusa de relogin com SP autenticado como falha sem cobrança ou retentativa', function () {
+    Http::fake(['http://rpa-pe.test:3033/sefaz-pe/certidao' => Http::response([
+        'estado' => 'FALHA', 'codigo' => 'SESSAO_SP_VIVA_PE_SEM_LOGIN', 'custo_estimado_brl' => 0,
+    ])]);
+    $r = app(SefazPeCertidaoProvider::class)->consultar('', [
+        'documento' => CNPJ_PE, 'pedido_id' => (string) Str::uuid(), 'responsavel_api_id' => '1',
+    ]);
+
+    expect($r->status)->toBe('fatal')
+        ->and($r->httpCode)->toBe(503)
+        ->and($r->billable)->toBeFalse()
+        ->and($r->price)->toBe(0.0)
+        ->and($r->semRetentativa)->toBeTrue()
+        ->and($r->raw)->toBe(['codigo' => 'SESSAO_SP_VIVA_PE_SEM_LOGIN']);
+    Http::assertSentCount(1);
+});

@@ -808,3 +808,10 @@ horário comercial.
   `RELOGIN_PE_SEM_RETORNO_AO_FORMULARIO`. Total dos dois smokes próprios de R$ 0,08
   estimados. Nenhum envio de pesquisa ou emissão. Sem PDF, protocolo, SHA-256,
   situação documental ou validade. Os temporários da segunda tentativa foram removidos.
+
+### 15/12/2026: validação local da sessão compartilhada
+
+O teste do atendente usa o mesmo objeto SP para `GET /sefaz-sp/estado` e a decisão de login do PE.
+Sessão válida e login no PE devolvem `SESSAO_SP_VIVA_PE_SEM_LOGIN`, com zero rodadas e zero cobrança.
+Tela de login confirmada na sonda SP permite consultar o freio do grupo `sefaz-pe`. Estado
+indeterminado bloqueia o relogin. Cenários simulados, sem nova navegação na origem ou gasto.

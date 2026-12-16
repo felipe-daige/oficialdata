@@ -18,11 +18,18 @@ O histórico abaixo trata da negativa GPF/Portal e da ponte humana na porta 3018
 
 ### Contrato da CRF
 
-- Origem `https://atendimento.sefaz.pe.gov.br/`. Login Único pelo e-CNPJ da casa, com
-  relogin sob demanda via `criarReloginComFreio`, grupo `sefaz-pe` e livro
-  `/estado/govbr-manter/relogin-livro.jsonl`. A tela de consentimento só permite
-  **Autorizar** quando identifica exatamente **e-Fisco - Sefaz PE**. Uma variante sem
-  opção de certificado admite uma única entrada limpa em nova aba, sujeita ao freio.
+- Origem `https://atendimento.sefaz.pe.gov.br/`. A CRF abre uma aba própria no
+  Chrome do SP e reaproveita a sessão existente do Login Único. Se o PE cair no
+  login, o atendente confere a sessão SIDEB com a sonda do serviço SP e lê o
+  mesmo `estado()` de `GET /sefaz-sp/estado`. Com `sessao_valida=true`, devolve
+  `SESSAO_SP_VIVA_PE_SEM_LOGIN`, sem relogin nem cobrança. Se a leitura for
+  inconclusiva, devolve `SESSAO_SP_NAO_CONFERIDA`, também sem relogin.
+- Com `sessao_valida=false` e a opção de certificado presente, o PE pode
+  relogar pelo e-CNPJ via `criarReloginComFreio`, grupo `sefaz-pe` e livro
+  `/estado/govbr-manter/relogin-livro.jsonl`. Uma variante sem certificado
+  admite uma única entrada em nova aba. Só a tela de consentimento do gov.br
+  que identifica **e-Fisco - Sefaz PE** permite clicar **Autorizar**. A aba do
+  PE bloqueia as URLs de logout do portal e do gov.br.
 - Em **Certidões e Cadastro**, o formulário `frm_psfz_cert_regularidade_fiscal` usa 2
   para CNPJ e 3 para CPF, ambos numéricos e com dígitos válidos. **Pesquisar** abre
   `#modalBso`. O Turnstile invisível libera **Prosseguir** no Chrome em 11 a 25 s nas
@@ -49,27 +56,31 @@ O histórico abaixo trata da negativa GPF/Portal e da ponte humana na porta 3018
 
 ### Operação
 
-O template `docker/rpa/infra/oficialdata-sefaz-pe.service.in` usa o container
-`oficialdata-rpa-1` na porta **3033**, com token interno, processo exclusivo e trava
-`flock`. Criar `/estado/sefaz-pe/regularidade` para `www-data` com modo 0700 antes
-de iniciar a unit. O atendente usa o perfil `/estado/sefaz-pe/regularidade/chrome` e abre um Chrome em Xvfb próprio na primeira demanda, mantém a sessão
-passivamente e admite uma operação por vez.
+O atendente estadual no container `oficialdata-rpa-1` mantém SP, AP e a
+ponte legada do PE na porta 3018. A CRF escuta na porta **3033** do mesmo
+processo. Ela usa o CDP local :9346 e o perfil já provisionado de SP em
+`/estado/chromes/sefaz-sp-isolado-20261102/perfil`. A conexão CDP do PE
+fecha suas próprias abas e preserva a última aba do navegador.
 
-O SP usa `HOME=/home/rpa`, banco NSS `/home/rpa/.pki/nssdb`, provisionado por
-`docker/rpa/src/certificado.js` com `pk12util`, e política Chrome
-`AutoSelectCertificateForUrls` instalada na imagem. O PE usa o mesmo NSS e a mesma
-política, com diretório de dados, display e CDP próprios. O A1 já existe no
-NSS de `www-data`. O perfil e as credenciais do SP permanecem em seu ambiente.
-A chave do 2Captcha vem de `/etc/oficialdata-sefaz-estaduais.env`. O livro compartilhado
-limita o gasto, e cada pedido admite até cinco rodadas (R$ 0,10 estimados).
+A fila dá prioridade ao SP, e a trava
+`/estado/sefaz-sp/sonda-isolada/operacao.lock` aplica a exclusão também
+aos outros processos. O PE cede antes de relogar ou emitir se chegar
+um pedido do SP. A chave do 2Captcha vem de
+`/etc/oficialdata-sefaz-estaduais.env`. O livro compartilhado limita
+o gasto e cada pedido admite até cinco rodadas (R$ 0,10 estimados).
 
-Para a virada, publicar a release, instalar a unit, verificar o atendimento na 3033,
-configurar `RPA_SEFAZ_PE_BASE_URL=http://rpa:3033` e abrir o gate somente após conferir
-o PDF real e aprovar a troca de escopo. Os contratos por UF e da unificada continuam
-sob a chave `cnd_estadual`. Ver o [ledger de 15/12](smokes.md#15122026-regularidade-fiscal).
+Para a virada, publicar a release e aplicar
+`docker/rpa/infra/oficialdata-sefaz-estaduais-pe.conf.in` como drop-in de
+`oficialdata-sefaz-estaduais.service`. A atualização do atendente precisa
+de uma janela de manutenção do SP. Preparar `/estado/sefaz-pe/regularidade`
+para `www-data` com modo 0700 e conferir as portas 3018 e 3033,
+configurar `RPA_SEFAZ_PE_BASE_URL=http://rpa:3033` e abrir o gate somente
+após conferir o PDF real e aprovar a troca de escopo. Os contratos por UF
+e da unificada continuam sob a chave `cnd_estadual`. As tentativas com
+perfil separado são históricas. [Ledger de 15/12](smokes.md#15122026-regularidade-fiscal).
 
 - [x] Robô da CRF, integração Laravel, idempotência e parser cobertos com testes locais.
-- [ ] Confirmar emissão e PDF do atendente dedicado antes da abertura comercial.
+- [ ] Confirmar emissão e PDF da CRF no atendente compartilhado antes da abertura comercial.
 
 ## Retomada para sessão nova — 03/11/2026
 
@@ -639,6 +650,8 @@ perfil persistente dedicado se a autenticação ou operação disputar estado co
 adotando a infraestrutura existente de leases. Login/captcha não provam inviabilidade.
 
 ## Log
+
+- 2026-12-15. CRF passa a reutilizar o Chrome do SP sob a mesma trava e lê o estado do SIDEB antes de relogar.
 
 - 2026-12-15. CRF própria integrada com gate fechado. Observações e smoke do atendente no [ledger](smokes.md#15122026-regularidade-fiscal).
 

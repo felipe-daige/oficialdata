@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-08
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 ---
@@ -8,6 +8,14 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 # SEFAZ-SP: caminho próprio (SIDEB) ABERTO em 08/12/2026 para CNPJ e CPF
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
+
+## Sessão compartilhada com a CRF PE
+
+O atendente da CRF PE é preparado na porta 3033 do mesmo processo que serve
+o SIDEB. O Chrome mantém o perfil do SP e a trava operacional é comum às
+duas rotas. A prioridade da fila é do SP. A CRF só considera relogin
+pelo grupo `sefaz-pe` quando a sonda do SP observa a tela de login.
+[Contrato e operação da CRF](../sefaz-pe/README.md).
 
 ## 23/11/2026: caminho próprio desligado, revenda segue vendendo
 

@@ -6,8 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { abrirFormularioPe, criarRegularidadePe, interpretarCertidaoPe, lerEntradaPe, observarCertidaoPe, situacaoPe } from '../src/sefaz-pe/regularidade.mjs';
+import { ServicoSp } from '../src/sefaz-sp/servico.mjs';
+import { comExclusaoSp } from '../src/sefaz-sp/exclusao.mjs';
 import { criarRegistroPedidos } from '../src/sefaz-estaduais/pedidos.mjs';
-import { criarServidorEstadual } from '../src/sefaz-estaduais/servidor.mjs';
+import { criarFilaSpPe, criarServidorEstadual } from '../src/sefaz-estaduais/servidor.mjs';
 
 test('a situação vem do texto e o PDF original retorna com protocolo e hash', async () => {
   const pdf = Buffer.from('%PDF-fixture');
@@ -61,7 +63,7 @@ test('variante sem certificado abre apenas uma nova aba e respeita o freio', asy
     relogar: async () => relogins++ === 0
       ? { ok: false, motivo: 'não está no Login Único com a opção de certificado' }
       : { ok: false, motivo: 'FREIO_INTERVALO_MINIMO' },
-    somar: () => {},
+    somar: () => {}, estadoSp: async () => ({ sessao_valida: false }),
   }), { codigo: 'FREIO_INTERVALO_MINIMO' });
   assert.equal(abas, 2);
   assert.equal(relogins, 2);
@@ -103,8 +105,8 @@ test('PE aceita CPF na reserva e não processa novamente após reiniciar o regis
 test('serviço PE limita a uma execução de Chrome por vez', async () => {
   let resolver;
   const conectar = new Promise(resolve => { resolver = resolve; });
-  const servico = criarRegularidadePe({ perfil: '/tmp/perfil-pe', evidencia: '/tmp/evidencia-pe', chave2c: 'fake',
-    navegador: { conectar: () => conectar, ativo: () => false, soltar: async () => {} } });
+  const servico = criarRegularidadePe({ evidencia: '/tmp/evidencia-pe', chave2c: 'fake',
+    sp: { comChromeParaPe: () => conectar } });
   const primeira = servico.consultar({ documento: '63112970000107' });
   assert.equal((await servico.consultar({ documento: '12345678909' })).codigo, 'ATENDIMENTO_PE_OCUPADO');
   resolver(null);
@@ -157,4 +159,103 @@ test('captura apenas o XHR do alvo e impede um segundo envio na mesma aba', () =
   assert.equal(janela.resultadoCertidaoPe.dados.protocolo, 'PE-TESTE');
   assert.equal(enviar(doc, 500).abortado, true);
   assert.equal(janela.resultadoCertidaoPe.status, 200);
+});
+
+for (const [nome, sonda, sessao, deveRelogar, codigo] of [
+  ['válida', { emissor: true, autenticado: true, formulario: true }, true, false, 'SESSAO_SP_VIVA_PE_SEM_LOGIN'],
+  ['expirada', { login: true }, false, true, 'FREIO_INTERVALO_MINIMO'],
+  ['indeterminada', { erroSso: true }, null, false, 'SESSAO_SP_NAO_CONFERIDA'],
+]) {
+  test('sessão SP '+nome+' decide o relogin PE e aparece no GET de SP', async t => {
+    const dir = await mkdtemp(join(tmpdir(), 'sefaz-pe-sp-'));
+    const movimentos = [];
+    let chamadasFreio = 0;
+    const pagePe = {
+      bloquearUrls: async urls => { assert(urls.includes('*logout*')); movimentos.push('bloqueio'); },
+      aoAbrirDocumento: async () => {},
+      goto: async url => { movimentos.push(url); },
+      avaliar: async () => ({ estado: 'LOGIN' }),
+      close: async opcoes => { assert.equal(opcoes.preservarUltima, true); movimentos.push('fechou PE'); },
+      clicarPonto: async () => assert.fail('Não clicar nesta entrada'),
+    };
+    const pageSp = {
+      setRequestInterception: async () => {}, on: () => {},
+      goto: async () => {
+        movimentos.push('sondou SP');
+        return { status: () => 200 };
+      },
+      waitForFunction: async () => {}, evaluate: async () => sonda,
+      close: async () => movimentos.push('fechou sonda'),
+    };
+    const browserSp = {
+      connected: true, newPage: async () => pageSp, disconnect: async () => assert.fail('PE deve preservar a conexão SP'),
+    };
+    const navPe = {
+      newPage: async () => pagePe,
+      disconnect: async () => movimentos.push('desconectou PE'),
+    };
+    const sp = new ServicoSp({
+      perfil: () => dir, endpoint: () => 'http://127.0.0.1:9346', relogar: () => assert.fail('Relogin do SP'),
+      exclusao: fn => comExclusaoSp(fn, { arquivo: join(dir, 'operacao.lock') }),
+      conectarPe: async (perfil, endpoint) => {
+        assert.equal(perfil, dir); assert.equal(endpoint, 'http://127.0.0.1:9346');
+        return navPe;
+      },
+    });
+    sp.browser = browserSp;
+    const pe = criarRegularidadePe({ sp, evidencia: dir, chave2c: 'fake', criarRelogin: opcoes => {
+      assert.equal(opcoes.grupo, 'sefaz-pe');
+      assert.equal(opcoes.dir, '/estado/govbr-manter');
+      return async (page, rotulo, nav) => {
+        chamadasFreio++;
+        assert.equal(page, pagePe); assert.equal(rotulo, 'sefazpe'); assert.equal(nav, navPe);
+        assert.equal((await sp.sondar()).estado, 'SESSAO_OCUPADA');
+        return { ok: false, motivo: 'FREIO_INTERVALO_MINIMO' };
+      };
+    } });
+    const token = 'somente-teste-sp-pe';
+    const servidor = criarServidorEstadual({ token, sp, peRegularidade: pe, ufs: ['SP', 'PE'] });
+    await new Promise(resolve => servidor.listen(0, '127.0.0.1', resolve));
+    t.after(async () => {
+      servidor.closeAllConnections();
+      await new Promise(resolve => servidor.close(resolve));
+      await rm(dir, { recursive: true, force: true });
+    });
+    const url = 'http://127.0.0.1:' + servidor.address().port;
+    const headers = { Authorization: 'Bearer ' + token };
+    const resposta = await fetch(url + '/sefaz-pe/certidao', { method: 'POST', headers,
+      body: JSON.stringify({ documento: '63112970000107', pedido_id: randomUUID() }) });
+    assert.deepEqual(await resposta.json(), { estado: 'FALHA', codigo, recuperavel: false,
+      relogins: 0, rodadas: 0, custo_estimado_brl: 0 });
+    assert.equal(chamadasFreio, deveRelogar ? 1 : 0);
+    assert.deepEqual(await (await fetch(url + '/sefaz-sp/estado', { headers })).json(), sp.estado());
+    assert.equal(sp.estado().sessao_valida, sessao);
+    assert.deepEqual(movimentos, ['bloqueio', 'https://atendimento.sefaz.pe.gov.br/', 'sondou SP',
+      'fechou sonda', 'fechou PE', 'desconectou PE']);
+  });
+}
+
+test('sessão PE reaproveitada chega ao formulário sem sondar ou relogar SP', async () => {
+  const page = { goto: async url => assert.equal(url, 'https://atendimento.sefaz.pe.gov.br/') };
+  const resultado = await abrirFormularioPe({
+    novaAba: async () => page, lerEstado: async () => ({ estado: 'FORMULARIO' }),
+    estadoSp: () => assert.fail('Sessão PE já aceita'), relogar: () => assert.fail('Sem relogin'),
+  });
+  assert.equal(resultado, page);
+});
+
+test('SP tem prioridade se chegar antes da admissão de PE na fila compartilhada', async () => {
+  let pendente = Promise.resolve();
+  const fila = criarFilaSpPe((conta, _rotulo, fn) => {
+    assert.equal(conta, 'sefaz-sp');
+    const atual = pendente.then(fn);
+    pendente = atual.catch(() => {});
+    return atual;
+  });
+  const pe = fila.pe('sefaz-pe', 'pe', () => assert.fail('SP já pediu atendimento'));
+  const sp = fila.principal('sefaz-sp', 'sp', () => 'SP_ATENDIDO');
+  assert.equal(fila.spPendente(), true);
+  assert.equal((await pe).codigo, 'PRIORIDADE_SP');
+  assert.equal(await sp, 'SP_ATENDIDO');
+  assert.equal(fila.spPendente(), false);
 });
