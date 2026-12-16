@@ -33,7 +33,9 @@ class SaudeRelatoriosApi
         $cobertas = $this->cobertasPorReserva($this->composicao->cadeiasDeReserva(), $estados);
         $produtos = [];
         foreach ($composicao as $chave => $produto) {
-            $produtos[] = ['chave' => $chave] + $this->situacao($produto, $estados, $cobertas) + $produto;
+            $doProduto = $chave === 'documento:'.DocumentosPessoaApi::NACIONAL
+                ? $cobertas + $this->composicao->cobertasNaBuscaNacional($produto['fontes'], $estados) : $cobertas;
+            $produtos[] = ['chave' => $chave] + $this->situacao($produto, $estados, $doProduto) + $produto;
         }
         $fontes = $integracoes->sortKeys()->map(function (IntegracaoStatus $linha) use ($medidas) {
             $medida = $medidas[$linha->chave] ?? ['total' => 0, 'ok' => 0, 'falhas' => 0, 'tempo_mediano_s' => null];
