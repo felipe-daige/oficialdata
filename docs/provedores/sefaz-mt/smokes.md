@@ -253,3 +253,19 @@ O journal registrou um início, um evento `SEFAZ_MT_FALHA` com o mesmo código e
 etapa, e um encerramento em 3,954 s. O Chrome descartável encerrou. A unit segue
 habilitada e ativa, com zero reinícios automáticos. O `.env` ficou intacto, sem
 `RPA_SEFAZ_MT_BASE_URL`.
+
+
+## Reprodução offline do preenchimento em 15/12/2026
+
+A fixture do formulário e as cópias locais do jQuery 3.6.0 e do jQuery Mask 1.14.16
+foram executadas em DOM emulado. O clique em CNPJ trocou o limite de 14 para 18.
+Com a máscara de CNPJ já aplicada, a sequência rápida de teclas produziu 14
+caracteres em ordem divergente para o CNPJ numérico. O plugin reinsere a pontuação
+e agenda a correção do cursor com atraso de 10 ms. A próxima tecla pode entrar
+antes dessa correção. Também houve divergência com CPF e CNPJ alfanumérico.
+O journal da prova anterior registrou a divergência final sem o valor do campo.
+
+Esperar a máscara do tipo selecionado e aplicar a formatação ao documento inteiro
+preservou o valor nos três formatos. A checagem final continua antes do POST.
+O novo log de divergência contém o código, a etapa e as duas contagens de
+caracteres. A reprodução ocorreu sem Chrome, acesso à origem ou emissão.

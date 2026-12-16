@@ -50,7 +50,8 @@ export function lerEntradaPe(portal, govbr, form, pesquisar) {
   const texto = document.body?.innerText ?? '';
   const autorizar = ponto(/^autorizar$/i);
   if (autorizar || /autoriza[çc][ãa]o para compartilhamento/i.test(texto)) {
-    const aplicacao = texto.split('\n').some(linha => /^e-Fisco\s*-\s*Sefaz PE$/i.test(linha.trim()));
+    // Tela medida em 15/12/2026: a linha vem como "Serviço: e-Fisco - Sefaz PE".
+    const aplicacao = texto.split('\n').some(linha => /^(?:Servi[çc]o:\s*)?e-Fisco\s*-\s*Sefaz PE$/i.test(linha.trim()));
     const permitido = location.origin === govbr && aplicacao;
     return { estado: permitido ? 'CONSENTIMENTO_PE' : 'CONSENTIMENTO_DIVERGENTE', ponto: autorizar };
   }
