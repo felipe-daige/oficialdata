@@ -165,6 +165,9 @@ Route::get('/robots.txt', function () {
         'User-agent: *',
         'Disallow: /app/',
         'Disallow: /api/',
+        // Exportações e remoção da consulta pública: o Googlebot gerava 1.000 a 1.700 por hora (15/12/2026).
+        'Disallow: /consulta/*/export/',
+        'Disallow: /consulta/*/remocao',
         'Allow: /',
         '',
         'Sitemap: '.\App\Support\Marca::url('/sitemap.xml'),
