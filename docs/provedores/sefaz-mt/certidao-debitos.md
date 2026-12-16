@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-15
+atualizado: 2026-12-16
 owner: OficialData
 tags: [provedor, contrato, sefaz-mt, cnd-estadual, altcha]
 ---
@@ -17,9 +17,11 @@ O [atendente Chrome](README.md#atendente-chrome) entra quando
 `rpa.sefaz_mt.base_url` está preenchida. O contrato interno é `POST /sefaz-mt/certidao`
 e `POST /sefaz-mt/recuperar`, com `documento`, `pedido_id` e `responsavel_id`.
 Bloco de recusa ou CAPTCHA ativo encerra a tentativa. O requerimento observado
-pode progredir pelo refresh nativo. Um segundo POST é bloqueado, inclusive em caso
-de certidão vigente. O PDF de origem chega por CDP, com SHA-256 e número conferidos
-novamente no Laravel. A recuperação lê os arquivos locais do pedido.
+pode progredir pelo refresh nativo. Na tela de certidão vigente, o link que chama
+`clickEmitirNova()` aciona um segundo POST com `origem=62` e o mesmo tipo e documento.
+O atendente reserva essa confirmação no pedido e bloqueia um terceiro POST.
+O PDF de origem chega por CDP, com SHA-256 e número conferidos novamente no Laravel.
+A recuperação lê os arquivos locais do pedido.
 
 As seções abaixo registram o comportamento histórico do cliente HTTP.
 
