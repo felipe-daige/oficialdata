@@ -1,5 +1,5 @@
 /* Resultado de uma certidão ou documento avulso: o que ela diz em uma frase, o que garante e o que não mostra. O original fica
- * ao lado, no visor da página (js/ficha-visor.js); "Abrir o relatório da Ficha" abre o PDF nosso em tela cheia e "Gerar com a
+ * ao lado, no visor da página (js/ficha-visor.js); "Abrir o relatório fichadoimovel" abre o PDF nosso em tela cheia e "Gerar com a
  * minha marca", a janela da marca (16/12/2026). */
 (function () {
     'use strict';

@@ -24,7 +24,8 @@
     $aoLado = $temVisor && ($tela['nome'] ?? null) === 'resultado-certidao';
     $tipos = array_values(array_unique(array_column($paginas, 'tipo')));
     $abaInicial = in_array('original', $tipos, true) ? 'original' : 'ficha';
-    $rotuloAba = ['original' => 'Documento original', 'ficha' => 'Relatório da Ficha'];
+    // "Relatório fichadoimovel" (Felipe, 16/12/2026), não "Relatório da Ficha".
+    $rotuloAba = ['original' => 'Documento original', 'ficha' => 'Relatório fichadoimovel'];
     $versao = substr(sha1((string) ($c['pdf'] ?? '').count($paginas)), 0, 8);
 @endphp
 
@@ -98,7 +99,7 @@
                             </figure>
                         @endforeach
                     </div>
-                    <p class="t-visor__nota">{{ (count($paginas) === 1 ? '1 página' : count($paginas).' páginas').(count($tipos) > 1 ? ': o relatório da Ficha e o documento original, sem alteração' : '') }}.@if ($c['ate']) Guardado até {{ $c['ate'] }}.@endif <a href="{{ $c['pdf'] }}?ver=1" target="_blank" rel="noopener">Abrir o PDF em outra aba</a></p>
+                    <p class="t-visor__nota">{{ (count($paginas) === 1 ? '1 página' : count($paginas).' páginas').(count($tipos) > 1 ? ': o relatório fichadoimovel e o documento original, sem alteração' : '') }}.@if ($c['ate']) Guardado até {{ $c['ate'] }}.@endif <a href="{{ $c['pdf'] }}?ver=1" target="_blank" rel="noopener">Abrir o PDF em outra aba</a></p>
                 </section>
                 <dialog class="t-cheia" data-visor-dialogo aria-label="Documento em tela cheia">
                     <div class="t-cheia__topo">
@@ -146,7 +147,7 @@
                         <div><dt>Pedido</dt><dd><span class="a-datilo">nº {{ $c['id'] }} · {{ $c['codigo'] }}</span></dd></div>
                     </dl>
                     <div class="t-dados__acoes">
-                        <a class="a-btn a-btn--linha" href="{{ $c['pedirDeNovo'] }}">Pedir de novo</a>
+                        <a class="a-btn a-btn--linha" href="{{ $c['pedirDeNovo'] }}">@include('ficha.partials.icone', ['nome' => 'historico'])Pedir de novo</a>
                         @if ($daConta)<a class="t-dados__voltar" href="{{ MarcaFicha::url('/app/pedidos') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])Voltar aos pedidos</a>@endif
                     </div>
                 </section>

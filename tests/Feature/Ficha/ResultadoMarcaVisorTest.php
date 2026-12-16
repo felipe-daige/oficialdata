@@ -83,6 +83,8 @@ it('a certidão abre com o original ao lado, em páginas, sem o PDF do navegador
     $html = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
         ->assertSee('t-visor t-visor--lado', false)->assertSee('data-aba="original"', false)->assertSee('data-visor-aba="ficha"', false)
         ->assertSee('/pedidos/'.$p->token.'/pagina/2', false)->assertSee('Pagamento e dados do pedido')->assertSee('Voltar aos pedidos')
+        // O PDF nosso é o "Relatório fichadoimovel" (Felipe, 16/12/2026).
+        ->assertSee('Relatório fichadoimovel')->assertDontSee('elatório da Ficha')
         ->assertDontSee('<iframe', false)->assertDontSee('data-ver="pdf"', false)->getContent();
     $dados = json_decode(Str::before(Str::after($html, 'id="ficha-dados">'), '</script>'), true);
     expect($dados['comVisor'])->toBeTrue()->and($dados['marcaPdf'])->toBe(['gratis' => false, 'preco' => 'R$ 4,90', 'pronto' => null]);
