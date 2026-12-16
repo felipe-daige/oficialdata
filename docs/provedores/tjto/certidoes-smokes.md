@@ -168,3 +168,34 @@ os processos do eproc do TJTO devolvem `retry` sem cobrança até um relogin pas
 Relogin pedido de novo às 14:26 UTC, autorizado pelo Felipe, assim que o freio liberou: 6 rodadas, "gov.br não
 liberou", **R$ 0,12**. Total do dia no TJTO: R$ 0,24, nenhuma sessão de volta. No mesmo dia o relogin também falhou
 no PDPJ (principal e reserva) e nas certidões eproc do TJMS; só a SEFAZ-PE passou. As cinco não foram tentadas de novo.
+
+### Causa do relogin recusado e as cinco emitidas (16/12, 18:17 a 18:31 UTC)
+
+Gasto liberado pelo Felipe. As evidências do relogin (`/estado/govbr-manter/relogin/*-grade.png`) mostraram a causa:
+na 1ª tentativa as seis grades enviadas ao 2Captcha eram **brancas** (1 kB); na 2ª, **deslocadas** (cabeçalho do desafio em
+cima, 3ª linha cortada). `foto(clip)` passava o retângulo do `getBoundingClientRect` (coordenada da janela) ao
+`Page.captureScreenshot`, que recorta em coordenada do documento, e a página do Login Único estava rolada. Os cliques
+(`Input.dispatchMouseEvent`, coordenada da janela) iam ao lugar certo, mas nos quadros que o solver escolheu sobre a
+imagem errada. Correção: somar `pageX/pageY` de `Page.getLayoutMetrics`, como o Puppeteer. Arquivo copiado ao `rpa-1` com o
+atendente TJTO reiniciado; os outros robôs que usam o módulo pegam a correção quando reiniciarem.
+
+Relogin seguinte: **aceito em 2 rodadas, R$ 0,04, 82 s**, grade alinhada; o 2º grau voltou em 4 s pelo SSO do tribunal.
+
+| Fonte | Código | Veredito | Verificador | Tempo |
+|---|---|---|---|---|
+| `certidao_tjto_falencia_1g` | `90cc69fd` | Negativa, válida até 14/02/2027 | confirmou | 37 s |
+| `certidao_tjto_execucao_fiscal_1g` | `3b35bada` | Negativa, válida até 14/02/2027 | confirmou | 30 s |
+| `certidao_tjto_geral_1g` | `289a92cf` | Negativa, válida até 14/02/2027 | confirmou | 25 s |
+| `certidao_tjto_geral_2g` | `628684e8` | Negativa, válida até 14/02/2027 | confirmou | 24 s |
+| `certidao_tjto_tutela_curatela_1g` | `29bc66c5` | Negativa, válida até 14/02/2027 | confirmou | 27 s |
+
+- Tutela falhou duas vezes antes (`Teto CDP Runtime.evaluate`, 160 s e 88 s). Passo a passo: o envio pede o nome
+  (`cj_online_off`, consulta ao CNJ indisponível para essa competência) e a etapa do nome emitiu em 8,9 s (`896a804c`,
+  sem PDF arquivado). Lentidão passageira do tribunal, não da modalidade.
+- A 1ª Geral 2º recusou em 0 s ("sessão não está disponível"): o `status.json` passou de 180 s sem publicar enquanto o
+  atendente estava preso na Tutela. Repetida, passou.
+- Os PDFs trazem o CPF do alvo, a instância, "NÃO CONSTAM", as exclusões de acervo (PROJUDI, SPROC, SEEU) e nenhum
+  solicitante. Originais em `assets-privados/smokes/tjto-20261216/`.
+
+Reabertas para PF: as cinco saíram de `CONSULTAS_FONTES_PAUSADAS` (cópia em `/root/env-backup-20261216-tjto-reabre`),
+`config:cache` em 15 contêineres, 11 workers com PID novo, `automatizar` nas cinco (`operacional/auto`).
