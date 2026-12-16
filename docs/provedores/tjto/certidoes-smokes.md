@@ -164,3 +164,7 @@ As duas sessões estavam vivas às 13:44.
 
 Nada cobrado de cliente, nenhuma certidão emitida. As duas sessões ficaram caídas: as quatro certidões já abertas e
 os processos do eproc do TJTO devolvem `retry` sem cobrança até um relogin passar. As cinco seguem pausadas.
+
+Relogin pedido de novo às 14:26 UTC, autorizado pelo Felipe, assim que o freio liberou: 6 rodadas, "gov.br não
+liberou", **R$ 0,12**. Total do dia no TJTO: R$ 0,24, nenhuma sessão de volta. No mesmo dia o relogin também falhou
+no PDPJ (principal e reserva) e nas certidões eproc do TJMS; só a SEFAZ-PE passou. As cinco não foram tentadas de novo.
