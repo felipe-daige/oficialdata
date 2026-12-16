@@ -29,7 +29,7 @@ final class EixoFranquia
      */
     public const PROTESTO_DIVIDA = 'protesto_divida';
 
-    /** Planos investigativos (2026-10-14): as 5 fontes de localização (`planos.fontes_localizacao`). */
+    /** Planos investigativos (2026-10-14): fontes de localização e pesquisa prévia de bens. */
     public const LOCALIZACAO = 'localizacao';
 
     /** Planos investigativos (2026-10-14): fontes de etapa `credito` (score, Quod, renda). */
@@ -79,7 +79,8 @@ final class EixoFranquia
         // desconto do plano. Vem antes da regra "sensível → null" de propósito: a cota de
         // localização É o produto deste plano.
         if ($investigativo) {
-            if (in_array($chave, (array) config('planos.fontes_localizacao', []), true)) {
+            if (in_array($chave, (array) config('planos.fontes_localizacao', []), true)
+                || in_array($chave, (array) config('planos.cartorio_na_localizacao', []), true)) {
                 return self::LOCALIZACAO;
             }
 

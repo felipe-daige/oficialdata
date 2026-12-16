@@ -361,8 +361,11 @@ return [
         'investigacao_100' => ['nome' => 'Investigação 15', 'mensal' => 9900, 'localizacao' => null, 'localizacao_dia' => 15, 'teto_dia' => null, 'credito' => 5, 'assentos' => 2, 'desconto' => 30, 'ordem' => 11],
         'investigacao_ilimitado' => ['nome' => 'Investigação Ilimitado', 'mensal' => 19900, 'localizacao' => null, 'localizacao_dia' => null, 'teto_dia' => 50, 'credito' => 10, 'assentos' => 3, 'desconto' => 50, 'ordem' => 12],
     ],
-    // As 5 fontes Skynet: a cota de localização dos investigativos.
+    // As 5 fontes da ponte Skynet. Atos com emolumento usam a lista separada abaixo.
     'fontes_localizacao' => ['investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular'],
+
+    // Na tela dos investigativos, usa localização e mantém o repasse ao cartório.
+    'cartorio_na_localizacao' => ['pesquisa_previa_bens'],
 
     // Planos INTEGRADORES (Felipe, 2026-10-30): quem revende cartório, não quem usa a tela. Base =
     // Gratuito, sem cota ordinária — o que o plano vende é a TAXA de atacado do cartório, válida na

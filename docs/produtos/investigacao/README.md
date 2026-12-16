@@ -1,11 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-11-26
+atualizado: 2026-12-16
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
 
 # Canvas de investigação — a rede de um CPF/CNPJ
+
+## Pesquisa prévia na cota dos planos de investigação — 16/12/2026
+
+- [x] No Investigação 5, 15 e Ilimitado, a pesquisa prévia de bens avulsa na tela usa uma localização e cobra só o emolumento do cartório. Após 5 ou 15 no dia, vale o preço avulso do plano. O Ilimitado recusa após 50 localizações no dia, incluindo as prévias.
+- [x] A devolução da prévia coberta repõe a localização e o valor debitado. Visualização de matrícula e inteiro teor seguem avulsos. O relatório Busca de bens (R3) cobra à parte no pedido e, por isso, suas prévias não consomem localização.
+
+Log 16/12/2026. Regra registrada na [cota diária](../../plataforma/camada-consultas/cota-diaria.md), com cobertura de preço, consumo, recusa e estorno no app-test.
 
 ## 🔴 Cadastro de outra conta no quadro + /grafo 3,9 s → 2,4 s — 26/10/2026
 

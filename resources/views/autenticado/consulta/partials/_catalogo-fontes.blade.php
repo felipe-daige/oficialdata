@@ -1036,8 +1036,12 @@
                                                 </span>
                                                 <span style="display:flex;min-width:0;flex-direction:column;align-items:flex-end;gap:6px">
                                                     <span class="fonte-opt-selos">
-                                                        <span class="fonte-opt-classificacao" style="background-color:var(--ui-surface-muted)"
-                                                               title="{{ ($fonte['na_cota_diaria'] ?? false) ? 'Consulta da cota do dia' : 'Consulta à parte, fora da cota' }}">{{ ($fonte['na_cota_diaria'] ?? false) ? 'Na cota' : 'À parte' }}</span>
+                                                        @if(($fonte['cartorio_na_localizacao'] ?? false) && !($modoMonitoramento ?? false))
+                                                            <span class="fonte-opt-classificacao" style="background-color:var(--ui-surface-muted)" title="Usa uma localização da cota do plano">Na localização</span>
+                                                        @else
+                                                            <span class="fonte-opt-classificacao" style="background-color:var(--ui-surface-muted)"
+                                                                   title="{{ ($fonte['na_cota_diaria'] ?? false) ? 'Consulta da cota do dia' : 'Consulta à parte, fora da cota' }}">{{ ($fonte['na_cota_diaria'] ?? false) ? 'Na cota' : 'À parte' }}</span>
+                                                        @endif
                                                         @if(\App\Support\Consultas\AcordoComercial::ehRepasse($fonte['chave']))
                                                             <span class="fonte-opt-repasse" style="background-color:var(--ui-surface-muted)">Emolumentos</span>
                                                         @endif
@@ -1166,6 +1170,9 @@
                                                 <span class="fonte-opt-descricao text-sm leading-snug text-gray-500"
                                                       style="margin-top:10px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex-shrink:0">{{ $fonte['descricao'] }}</span>
                                             @endif
+                                            @if(!empty($fonte['cartorio_na_localizacao']) && !($modoMonitoramento ?? false))
+                                                <span class="mt-1 text-sm leading-snug" style="color:var(--ui-text-muted);flex-shrink:0">Na cota de localização, só o emolumento do cartório.</span>
+                                            @endif
                                             {{-- Cobertura desta consulta na seleção de alvos ("Roda em 8 de 11 alvos").
                                                  Só aparece quando a cobertura é PARCIAL — antes, a fonte que não servia
                                                  a todos os alvos era desmarcada em silêncio, e a única pista era um
@@ -1209,6 +1216,9 @@
                                                     @elseif(! empty($fonte['cota']))
                                                         <x-consultas.contador-cota :cota="$fonte['cota']" />
                                                     @else
+                                                        @if(($fonte['cartorio_na_localizacao'] ?? false) && !($modoMonitoramento ?? false))
+                                                            <span style="color:var(--ui-text-muted)">Preço avulso</span><br>
+                                                        @endif
                                                         {!! $precoLabel($fonte['preco'], (bool) ($fonte['preco_a_partir_de'] ?? false), $fonte['preco_cheio'] ?? null, (float) ($fonte['desconto_plano_percentual'] ?? 0), (bool) ($fonte['incluso_no_plano'] ?? false)) !!}
                                                     @endif
                                                 </span>

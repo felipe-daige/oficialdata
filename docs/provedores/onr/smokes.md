@@ -1720,3 +1720,7 @@ teve pagamento registrado no domingo às 15h00min42s BRT e resposta registrada �
 A origem registrou 75 cartórios consultados, zero ocorrências, zero indisponibilidades e
 nenhuma resposta pendente. O GET da API retornou HTTP 200 às 15h16min28s com o resultado final.
 A conferência teve custo R$ 0 e não abriu novo pedido.
+
+## 2026-12-16 — cota de localização da prévia avulsa
+
+Regressões de cobrança e estorno no app-test, com fila simulada e sem chamada à origem. Nenhum ato ou custo de ONR.
