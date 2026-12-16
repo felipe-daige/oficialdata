@@ -49,6 +49,9 @@ emissor antes de montar os campos do pedido.
 O caminho próprio usa uma unit no nó CJF, porta 3031, e o padrão dos atendentes
 estaduais. O Chrome tem perfil descartável e preserva a identificação de automação.
 A presença do formulário é conferida antes de preencher e novamente antes do envio.
+Após selecionar CPF ou CNPJ, o atendente espera a máscara e o limite do campo
+correspondentes. Aplica a máscara ao valor inteiro, dispara os eventos do formulário
+e só avança quando o valor normalizado coincide com o documento do pedido.
 Uma recusa do Sefaz Segura ou desafio ativo encerra o fluxo. A guarda de rede registra
 no disco a autorização consumida pelo único POST antes de liberá-lo.
 
@@ -56,8 +59,8 @@ A reserva vincula UUID, documento e responsável. As duas rotas internas leem o
 resultado gravado em uma repetição da mesma intenção, sem reabrir o Chrome. O
 resultado e o PDF ficam em diretório privado. O robô captura os bytes originais do
 PDF no CDP. O Laravel confere o hash, o texto, o número e o documento antes de
-entregar. O journal registra código e etapa de falha, sem identificadores do alvo
-ou dados de sessão.
+entregar. O journal registra código e etapa de falha. Para divergência de
+preenchimento, registra apenas as contagens de caracteres esperados e lidos.
 
 Com `rpa.sefaz_mt.base_url` vazia, segue o executor HTTP. Com URL preenchida,
 o provider `sefaz_mt_cnd` chama o atendente e encerra em caso de falha nesse
@@ -65,7 +68,8 @@ caminho. O gate comercial é o mesmo nos dois casos.
 
 - [x] Sonda de entrada e regressão do bloqueio HTTP.
 - [x] Atendente Chrome, reserva e conferência do PDF cobertos em simulação.
-- [ ] Release e emissão de prova, após OK do Felipe.
+- [x] Primeira prova interrompida antes do envio. Falha de preenchimento reproduzida e corrigida offline.
+- [ ] Release da correção e nova emissão de prova, após liberação do Felipe.
 
 ## Evidência histórica e lacunas
 
@@ -81,6 +85,7 @@ caminho. O gate comercial é o mesmo nos dois casos.
 
 ## Log
 
+- 2026-12-15. Corrigida a divergência no preenchimento da CND após reproduzir a compensação atrasada do cursor. Nova prova pendente. [Evidência offline](smokes.md#reprodução-offline-do-preenchimento-em-15122026)
 - 2026-12-15. Defesa do executor HTTP e atendente Chrome com PDF original implementados e testados localmente. Prova real pendente.
 - 2026-10-31 — ✅ **MT entrega.** Certidão NEGATIVA nº 0065617687 emitida no nosso CNPJ em 31,13 s,
   a R$ 0, com o gate de captcha aberto por prova de trabalho nossa. O que destravou foi parar de

@@ -5,6 +5,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { criarAtendimentoMt } from '../src/sefaz-mt/certidao.mjs';
 import { ENTRADA_MT, SERVLET_MT } from '../src/sefaz-mt/rede.mjs';
 import { criarServidorEstadual } from '../src/sefaz-estaduais/servidor.mjs';
@@ -24,7 +25,8 @@ async function ambiente(t, opcoes = {}) {
 }
 
 function navegador({ primeiraTela = { formulario: true }, telaNoEnvio, respostaPdf = pdf, repetir = false, captchaNoClique = false,
-  documento = '63112970000107', captchaNoPost = '', travar, antesDoPost } = {}) {
+  documento = '63112970000107', captchaNoPost = '', travar, antesDoPost,
+  trocaMascaraPendente = false, valorLido } = {}) {
   const cdp = new EventEmitter();
   const comandos = [];
   const postar = { requestId: 'emissao-1', resourceType: 'Document', frameId: 'principal',
@@ -34,8 +36,22 @@ function navegador({ primeiraTela = { formulario: true }, telaNoEnvio, respostaP
     }).toString() } };
   let tipos = 0;
   let cliques = 0;
-  let valor = '';
   let tela = primeiraTela;
+  const eventos = [];
+  const radio = { checked: false };
+  const campo = {
+    value: '', maxLength: trocaMascaraPendente ? 14 : 18,
+    dispatchEvent(evento) { eventos.push(evento.type); },
+  };
+  let mascara = trocaMascaraPendente ? '000.000.000-00' : 'AA.AAA.AAA/AAAA-00';
+  const jquery = () => ({
+    data: chave => chave === 'mask' ? { mask: mascara } : undefined,
+    masked: doc => doc.replace(/^(..)(...)(...)(....)(..)$/, '$1.$2.$3/$4-$5'),
+  });
+  const executarNoDom = (fn, ...args) => runInNewContext('(' + fn + ')(...args)', {
+    args, Event, window: { jQuery: jquery },
+    document: { querySelector: seletor => seletor.includes('tipoDocumento') ? radio : campo },
+  });
   cdp.send = async (metodo, params) => {
     comandos.push({ metodo, params });
     if (metodo === 'Page.getFrameTree') return { frameTree: { frame: { id: 'principal' } } };
@@ -58,6 +74,7 @@ function navegador({ primeiraTela = { formulario: true }, telaNoEnvio, respostaP
     async click(seletor) {
       if (seletor.includes('tipoDocumento')) {
         tipos++;
+        radio.checked = true;
         if (telaNoEnvio) tela = telaNoEnvio;
         return;
       }
@@ -74,11 +91,21 @@ function navegador({ primeiraTela = { formulario: true }, telaNoEnvio, respostaP
           responseHeaders: [{ name: 'Content-Type', value: 'application/pdf' }] });
       }
     },
-    async type(_seletor, doc) { valor = doc; },
-    async $eval() { return valor; },
+    async type(_seletor, doc) { campo.value = trocaMascaraPendente ? doc.slice(0, 11) : doc; },
+    async waitForFunction(fn, _opcoes, ...args) {
+      if (trocaMascaraPendente) {
+        assert.equal(executarNoDom(fn, ...args), false);
+        mascara = 'AA.AAA.AAA/AAAA-00';
+        campo.maxLength = 18;
+      }
+      assert.equal(executarNoDom(fn, ...args), true);
+    },
+    async $eval(_seletor, fn, ...args) {
+      return executarNoDom(fn, args.length ? campo : { value: valorLido ?? campo.value }, ...args);
+    },
     async close() {},
   };
-  return { comandos, cliques: () => cliques, tipos: () => tipos, comChrome: async (_rotulo, executar) => executar(page) };
+  return { comandos, eventos, valor: () => campo.value, cliques: () => cliques, tipos: () => tipos, comChrome: async (_rotulo, executar) => executar(page) };
 }
 
 test('MT captura os bytes originais via CDP e recupera o pedido sem Chrome após reinício', async t => {
@@ -124,6 +151,28 @@ for (const [nome, opcoes, codigo, etapa] of [
     assert.equal(n.tipos(), etapa === 'ENTRADA' ? 0 : 1);
   });
 }
+
+test('MT espera a máscara do CNPJ e preenche os 14 caracteres de uma vez', async t => {
+  const p = pedido();
+  const n = navegador({ trocaMascaraPendente: true });
+  const a = await ambiente(t, { comChrome: n.comChrome });
+  const r = await a.atendimento.consultar(p);
+  assert.equal(r.estado, 'SUCESSO');
+  assert.equal(n.valor().replace(/[^A-Z0-9]/g, ''), p.documento);
+  assert.deepEqual(n.eventos, ['input', 'change']);
+  assert.equal(n.cliques(), 1);
+});
+
+test('MT interrompe se o valor final for diferente e registra somente as contagens', async t => {
+  const n = navegador({ valorLido: '44.230.464/0001-60' });
+  const a = await ambiente(t, { comChrome: n.comChrome });
+  const r = await a.atendimento.consultar(pedido());
+  assert.equal(r.codigo, 'MT_DOCUMENTO_DIVERGENTE');
+  assert.equal(r.posts, 0);
+  assert.equal(n.cliques(), 0);
+  assert.deepEqual(a.logs, [{ etapa: 'FORMULARIO', codigo: 'MT_DOCUMENTO_DIVERGENTE',
+    caracteres_esperados: 14, caracteres_lidos: 14 }]);
+});
 
 test('MT barra POST divergente e o segundo POST da mesma intenção', async t => {
   for (const [opcoes, codigo, posts, requestId] of [
