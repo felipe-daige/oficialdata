@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 export const ORIGEM = 'https://www4.fazenda.sp.gov.br';
 export const RAIZ = '/SIDEB/CertidaoNegativaDebitos';
+export const RESULTADO_CPEN = 'PositivaComEfeitoNegativo';
 export const CNPJ = '63112970000107';
 
 /** DV do CNPJ numérico; o SIDEB só recebe a base de 8 dígitos e não confere o resto. */
@@ -31,24 +32,64 @@ export function planoSp(documento) {
     custo_externo_previsto_reais: 0, fallback_pago: false, gate_aberto: false };
 }
 
-export function conferirDownload(href, base, origem = ORIGEM) {
+function dataHoraValida(texto) {
+  const partes = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2}):(\d{2})$/.exec(texto);
+  if (!partes) return false;
+  const [dia, mes, ano, hora, minuto, segundo] = partes.slice(1).map(Number);
+  const data = new Date(Date.UTC(ano, mes - 1, dia, hora, minuto, segundo));
+  return data.getUTCFullYear() === ano && data.getUTCMonth() === mes - 1 && data.getUTCDate() === dia
+    && data.getUTCHours() === hora && data.getUTCMinutes() === minuto && data.getUTCSeconds() === segundo;
+}
+
+export function conferirDownload(href, base, origem = ORIGEM, retorno = null) {
   const u = new URL(href);
+  const tipo = retorno?.get('resultado') ?? 'Negativa';
+  const dataEmissao = u.searchParams.get('dataEmissao') ?? '';
   if (u.origin !== origem || u.pathname !== `${RAIZ}/EmitirECND/BaixarCertidao`
-    || u.searchParams.get('numeroDocumento') !== base || u.searchParams.get('tipoCertidao') !== 'Negativa'
-    || !/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/.test(u.searchParams.get('dataEmissao') ?? '')
-    || !u.searchParams.get('idConsultaPGE')) throw Error('DOWNLOAD_NAO_CONFERIDO');
-  return { data_emissao_origem: u.searchParams.get('dataEmissao'), documento_base_origem: base };
+    || u.searchParams.get('numeroDocumento') !== base || u.searchParams.get('tipoCertidao') !== tipo
+    || !dataHoraValida(dataEmissao) || !u.searchParams.get('idConsultaPGE')
+    || (retorno && (dataEmissao !== retorno.get('dataHora')
+      || u.searchParams.get('idConsultaPGE') !== retorno.get('idConsultaPGE')))) throw Error('DOWNLOAD_NAO_CONFERIDO');
+  return { data_emissao_origem: dataEmissao, documento_base_origem: base };
 }
 
 /** Positiva só com URL, alvo, data e texto da origem coerentes; o idConsultaPGE não sai daqui. */
-export async function conferirPositiva(page, retorno, base) {
+async function conferirPositiva(page, retorno, base) {
   const dataHora = retorno.get('dataHora') ?? '';
   const texto = await page.evaluate(() => document.body?.innerText ?? '');
-  if (retorno.get('cnpj') !== base || !/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/.test(dataHora)
+  if (retorno.get('cnpj') !== base || !dataHoraValida(dataHora)
     || !texto.includes('Não foi possível emitir a Certidão Negativa') || !texto.includes(base)
     || !/débitos vinculados/i.test(texto)) throw Error('RESULTADO_NAO_CONFERIDO');
   return { positiva: true, documento_base_origem: base, data_consulta_origem: dataHora,
     cliques_emitir: 1, cliques_baixar: 0 };
+}
+
+async function localizarDownload(page, timeout, opcional) {
+  const jaPresente = await page.evaluate(() => {
+    const link = [...document.querySelectorAll('a')].some(a => a.innerText.trim() === 'Baixar eCND');
+    const detalhes = [...document.querySelectorAll('button')].find(e => /ver mais informações/i.test(e.innerText));
+    detalhes?.click();
+    return link;
+  });
+  try {
+    await page.waitForFunction(() => [...document.querySelectorAll('a')]
+      .some(a => a.innerText.trim() === 'Baixar eCND' && a.getClientRects().length),
+    { timeout: opcional && !jaPresente ? Math.min(timeout, 3000) : timeout });
+  } catch (e) {
+    if (!opcional || jaPresente || e.name !== 'TimeoutError') throw e;
+    const surgiu = await page.evaluate(() => [...document.querySelectorAll('a')]
+      .some(a => a.innerText.trim() === 'Baixar eCND'));
+    if (!surgiu) return null;
+    throw e;
+  }
+  const link = await page.evaluate(() => {
+    const a = [...document.querySelectorAll('a')].find(e => e.innerText.trim() === 'Baixar eCND' && e.getClientRects().length);
+    if (!a || !['', '_self'].includes(a.target)) return null;
+    a.setAttribute('data-oficialdata-sp-baixar', '1');
+    return a.href;
+  });
+  if (!link) throw Error('LINK_ORIGINAL_NAO_CONFERIDO');
+  return link;
 }
 
 export async function capturarSp(page, documento, { marcarInicio, timeout = 60000, origem = ORIGEM } = {}) {
@@ -85,24 +126,25 @@ export async function capturarSp(page, documento, { marcarInicio, timeout = 6000
     // Com débito vinculado o SIDEB não emite: volta `resultado=Positiva` e não há PDF para baixar
     // (medido em 07/12/2026 no lote 1268). É resposta da origem, não ato a conferir.
     const retorno = new URL(page.url()).searchParams;
-    if (retorno.get('resultado') === 'Positiva') return conferirPositiva(page, retorno, plano.documento_base);
-    const conferir = await page.evaluate(base => {
-      const t = document.body.innerText;
-      if (!t.includes('Certidão emitida com sucesso') || !t.includes(base)) return false;
-      const b = [...document.querySelectorAll('button')].find(e => /ver mais informações/.test(e.innerText));
-      if (b) b.click();
-      return true;
-    }, plano.documento_base);
-    if (!conferir) throw Error('RESULTADO_NAO_CONFERIDO');
-    await page.waitForFunction(() => [...document.querySelectorAll('a')]
-      .some(a => a.innerText.trim() === 'Baixar eCND' && a.getClientRects().length), { timeout });
-    const link = await page.evaluate(() => {
-      const a = [...document.querySelectorAll('a')].find(e => e.innerText.trim() === 'Baixar eCND');
-      if (!a || !['', '_self'].includes(a.target)) return null;
-      a.setAttribute('data-oficialdata-sp-baixar', '1');return a.href;
-    });
-    if (!link) throw Error('LINK_ORIGINAL_AUSENTE');
-    const contexto = conferirDownload(link, plano.documento_base, origem);
+    const resultado = retorno.get('resultado');
+    const base = plano.documento_base;
+    if (resultado === 'Positiva') return conferirPositiva(page, retorno, base);
+    if (!['Negativa', RESULTADO_CPEN].includes(resultado)) throw Error('RESULTADO_DESCONHECIDO');
+
+    const cpen = resultado === RESULTADO_CPEN;
+    const texto = await page.evaluate(() => document.body?.innerText ?? '');
+    const textoConfere = cpen
+      ? /certidão positiva (?:de efeito negativo|com efeitos? de negativa)\s+emitida com sucesso/i.test(texto)
+      : /certidão emitida com sucesso/i.test(texto);
+    const dataHora = retorno.get('dataHora') ?? '';
+    if (!textoConfere || !texto.includes(base)
+      || (cpen && (retorno.get('cnpj') !== base || !dataHoraValida(dataHora)))) throw Error('RESULTADO_NAO_CONFERIDO');
+    const link = await localizarDownload(page, timeout, cpen);
+    if (!link) return {
+      resultado_origem: resultado, documento_base_origem: base, data_emissao_origem: dataHora,
+      cliques_emitir: 1, cliques_baixar: 0,
+    };
+    const contexto = conferirDownload(link, base, origem, cpen ? retorno : null);
     cdp = await page.target().createCDPSession();
     let concluir;
     const original = new Promise(resolve => { concluir = resolve; });
@@ -122,7 +164,7 @@ export async function capturarSp(page, documento, { marcarInicio, timeout = 6000
     await page.click('[data-oficialdata-sp-baixar="1"]');
     const bytes = await original;
     if (!bytes) throw Error('DOCUMENTO_NAO_CAPTURADO_SEM_REPETICAO');
-    return { bytes, sha256: createHash('sha256').update(bytes).digest('hex'), ...contexto,
+    return { bytes, sha256: createHash('sha256').update(bytes).digest('hex'), ...contexto, resultado_origem: resultado,
       cliques_emitir: 1, cliques_baixar: 1 };
   } finally {
     clearTimeout(timer);page.off('dialog', dialogo);

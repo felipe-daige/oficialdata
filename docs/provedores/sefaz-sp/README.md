@@ -9,6 +9,43 @@ tags: [provedor, origem, sefaz-sp, cnd-estadual, govbr]
 
 [Origens](../origens.md) · [Spec estadual](../sefaz-estaduais/caminho-proprio.md)
 
+## 15/12/2026: positiva com efeito de negativa e trava por documento
+
+Às 14h47 BRT, o SIDEB retornou `PositivaComEfeitoNegativo` após a emissão. O robô
+anterior deixou um marcador global que bloqueou também os demais documentos.
+Na conferência da aba preservada, o texto confirmou a emissão e o link
+**Baixar eCND** estava no painel de detalhes. O tipo do link era
+`PositivaComEfeitoNegativo`, com o mesmo alvo, horário e identificador da emissão.
+A conferência foi só de leitura. A validação da transferência do PDF fica para
+depois do deploy. [Ledger](smokes.md#15122026-14h47-positiva-com-efeito-de-negativa).
+
+O atendente reconhece a positiva com efeito de negativa pela URL e pelo texto.
+Quando há link conferido, abre os detalhes e baixa o PDF original com um clique.
+Se a página confirmar a emissão e não oferecer link, entrega o desfecho sem PDF.
+O Laravel publica **Positiva com efeito de negativa** como prova de regularidade.
+O prazo vem do PDF quando informado. A norma prevê 90 dias em geral e 180 para
+o Cadastro Fiscal Positivo. Sem PDF, o resultado traz a data de emissão e o
+vencimento fica em branco. [Resolução Conjunta SFP-PGE 1/2026](https://www.doe.sp.gov.br/executivo/secretaria-da-fazenda-e-planejamento/resolucao-conjunta-sfp-pge-n-1-de-11-de-setembro-de-2026-20260911112812202121791).
+**Positiva** simples é resposta cobrável, sem emissão de certidão e sem PDF.
+
+A trava fica em `/estado/sefaz-sp/atos/a-conferir/cnpj-<base>.json` para CNPJ
+ou `/estado/sefaz-sp/atos/a-conferir/cpf-<documento>.json` para CPF. O arquivo
+privado contém `id` do ato e `documento` completo. O SIDEB emite pelo CNPJ base,
+então matriz e filiais compartilham a mesma trava. O marcador é gravado antes do
+clique de emissão e removido depois de persistir um resultado conferido. Uma
+emissão ambígua mantém o arquivo e a aba para conferência. Os demais alvos
+continuam na fila. A exclusão operacional do Chrome continua serial.
+
+Na primeira consulta após a troca de versão, um marcador global válido
+`ato-a-conferir.json` é migrado para o alvo sob a trava operacional do SP.
+Se o destino contiver outro ato, os dois registros ficam preservados para
+conferência. Um legado sem documento identificável permanece no disco para
+inspeção manual. Para liberar um alvo, conferir o ato pelo `id` na origem e
+arquivar o marcador correspondente junto dos artefatos, preservando a trilha.
+
+- [x] Cobrir em testes as duas positivas, o PDF e o isolamento do bloqueio.
+- [ ] Conferir a entrega real da certidão positiva com efeito de negativa após o deploy.
+
 ## Sessão compartilhada com a CRF PE
 
 O atendente da CRF PE é preparado na porta 3033 do mesmo processo que serve
@@ -2036,6 +2073,8 @@ Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar 
 
 ## Log
 
+- 2026-12-15. SIDEB passa a entregar a positiva com efeito de negativa e isola a trava pelo documento da origem.
+
 - 2026-11-02 — Recuperação humana e dois alvos reais viaLaravel2,58/2,60s/R$0;mesma
   sessão/abas isoladas,originais e replay conferidos. Sonda tardia voltou ao login,TTL nominal
   desconhecido. Gates fechados,sem benchmark de volume ou repetição emissora.
@@ -2472,8 +2511,9 @@ travava SP com `ato-a-conferir.json`.
 Desde então `capturarSp` reconhece a positiva quando URL (`resultado`, `cnpj` = base do alvo,
 `dataHora`) e texto da origem concordam, e o serviço devolve `estado: POSITIVA`,
 `certidao_emitida: false`, `motivo_origem: DEBITOS_VINCULADOS`, sem PDF e sem `idConsultaPGE`;
-o marcador sai e o pedido fica `CONCLUIDO`. O Laravel (`SefazSpCertidaoProvider`) ainda só
-entende `SUCESSO` com PDF negativo: `POSITIVA` cai em `retry` sem veredito. Gate segue fechado.
+o marcador sai e o pedido fica `CONCLUIDO`. Naquela versão, o transporte Laravel ainda
+levava a positiva a `retry`. O provider atual entrega **Positiva** e a API mantém a
+cobrança após confirmar a resposta da origem.
 
 ### 08/12/2026: relogin automático e fonte própria pronta (gate fechado)
 

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-06
+atualizado: 2026-12-15
 owner: OficialData
 tags: [provedor, evidencias, sefaz-sp]
 ---
@@ -1349,3 +1349,23 @@ as duas**. Não repetir a frase "64 min de silêncio bastam" como se fosse mecan
 - 08/12/2026, 14h51 — Primeiro pedido por CPF ao atendente 3018 (release `397ade6b`, CPF do dono)
   voltou `PEDIDO_INVALIDO` na fronteira, antes de qualquer ato: o registro de pedidos aceitava só 14
   dígitos. Nada emitido, R$ 0. Conserto: CPF passa na fronteira só para SP.
+
+## 15/12/2026, 14h47: positiva com efeito de negativa
+
+O pedido do incidente redirecionou para `CertidaoEmitida` com
+`resultado=PositivaComEfeitoNegativo` e `dataHora=15/12/2026 14:47:42` BRT.
+O atendente devolveu `RESULTADO_INDETERMINADO_SEM_REPETICAO` e registrou
+`ato-a-conferir.json`. Os pedidos seguintes recebiam `CONFERIR_ATO_ANTERIOR`
+inclusive para outros alvos.
+
+Conferência manual de leitura no Chrome do SP em 15/12, na aba já aberta.
+O texto informou a emissão da certidão positiva de efeito negativo e mostrou
+a base do alvo. O link **Baixar eCND** estava no DOM, recolhido no painel
+de detalhes. `tipoCertidao=PositivaComEfeitoNegativo`, base, horário e
+identificador coincidiam com a URL do resultado. A inspeção foi de leitura,
+sem abrir nova página, clicar, baixar ou emitir. Gasto adicional de R$ 0.
+O marcador em produção ficou preservado para a migração da versão.
+
+Os testes locais simularam o download por um clique, o resultado sem PDF e a
+positiva simples. A transferência real dos bytes da certidão do incidente
+segue sem medição nesta tarefa.

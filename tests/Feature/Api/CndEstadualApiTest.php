@@ -1180,3 +1180,36 @@ Situação regular perante a Fazenda Pública Estadual.</pre>');
     Http::assertSentCount(1);
     Http::assertSent(fn ($req) => $req['documento'] === '63112970000107' && Illuminate\Support\Str::isUuid($req['pedido_id']));
 })->with(['PDF arquivado' => false, 'gate fecha após aceite' => true]);
+
+it('SIDEB mantém a cobrança e publica o desfecho conferido sem PDF', function (array $desfecho, string $status) {
+    admitirIntegradorEstadualNoTeste('SP');
+    config(['rpa.sefaz_sp.base_url' => 'http://rpa-sp.test']);
+    Http::fake(['rpa-sp.test/sefaz-sp/certidao' => Http::response($desfecho + [
+        'documento_base_origem' => '63112970', 'origem_respondeu' => true,
+    ])]);
+    [$owner, $token] = contaApiEstadual(false);
+    $saldo = app(SaldoService::class)->getBalance($owner);
+    $aceite = $this->withToken($token)->postJson('/v1/consultas/cnd-estadual-sp', [
+        'cpf_cnpj' => '63112970000107',
+    ])->assertStatus(202);
+    $id = (int) $aceite->json('data.0.protocolo');
+    $preco = (float) $aceite->json('header.price');
+    executarJobEstadualApi($id);
+    Auth::forgetGuards();
+
+    $this->withToken($token)->getJson('/v1/consultas/'.$id)->assertOk()->assertJsonPath('code', 200)
+        ->assertJsonPath('data.0.status', $status)->assertJsonPath('data.0.documento_url', null)
+        ->assertJsonPath('header.billable', true);
+    expect($preco)->toBeGreaterThan(0)
+        ->and(round($saldo - app(SaldoService::class)->getBalance($owner->fresh()), 2))->toBe($preco);
+    Http::assertSentCount(1);
+})->with([
+    'positiva' => [[
+        'estado' => 'POSITIVA', 'certidao_emitida' => false, 'resultado_origem' => 'Positiva',
+        'data_consulta_origem' => '15/12/2026 14:47:42',
+    ], 'Positiva'],
+    'positiva com efeito de negativa' => [[
+        'estado' => 'POSITIVA_COM_EFEITO_NEGATIVA', 'certidao_emitida' => true,
+        'resultado_origem' => 'PositivaComEfeitoNegativo', 'data_emissao_origem' => '15/12/2026 14:47:42',
+    ], 'Positiva com efeito de negativa'],
+]);

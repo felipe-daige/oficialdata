@@ -6,7 +6,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * SIDEB: negativa consolidada medida; a data do PDF exige contexto do próprio download.
+ * SIDEB: a data do PDF é conferida com o contexto do próprio download.
  *
  * O formato da data impressa MUDOU: em 02/11/2026 o PDF trazia mês/dia (`11/02/2026` para o link
  * `dataEmissao=02/11/2026`); em 08/12/2026, tanto no CNPJ quanto no CPF, traz dia/mês, igual ao link.
@@ -14,22 +14,48 @@ use Illuminate\Support\Str;
  */
 class CertidaoSpDocumento
 {
+    public const SITUACAO_CPEN = 'POSITIVA COM EFEITO DE NEGATIVA';
+
+    public const RESULTADO_CPEN = 'PositivaComEfeitoNegativo';
+
+    public static function dataOrigem(mixed $origem): ?Carbon
+    {
+        if (! is_string($origem)) {
+            return null;
+        }
+
+        try {
+            $data = Carbon::createFromFormat('!d/m/Y H:i:s', $origem, 'America/Sao_Paulo');
+
+            return $data && $data->format('d/m/Y H:i:s') === $origem ? $data : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     public static function deTexto(string $texto, string $documento, array $contexto = []): ?array
     {
         $texto = preg_replace('/\s+/u', ' ', Str::ascii($texto)) ?? '';
         // CNPJ: o PDF imprime só a base (`CNPJ: 63.112.970`). CPF (desde 08/12/2026): os 11 dígitos.
         $cpf = preg_match('/^\d{11}$/', $documento) === 1;
         $base = $cpf ? $documento : substr($documento, 0, 8);
+        $cpen = ($contexto['resultado_origem'] ?? null) === self::RESULTADO_CPEN;
+        $titulo = $cpen
+            ? '/CERTIDAO POSITIVA (?:DE DEBITOS )?(?:COM EFEITOS? DE NEGATIVA|DE EFEITO NEGATIVO)(?: DE DEBITOS)?/i'
+            : '/CERTIDAO NEGATIVA DE DEBITOS RELATIVOS AOS TRIBUTOS ESTADUAIS E A DIVIDA ATIVA DO ESTADO DE SAO PAULO/';
+        preg_match('/\b(90|180)\s*(?:\([a-z\s]+\)\s*)?dias,?\s+contados da data (?:de sua expedicao|de sua emissao)\b/i', $texto, $dias);
+        $prazo = isset($dias[1]) ? (int) $dias[1] : null;
         if (! preg_match('/^(\d{11}|\d{14})$/', $documento)
             || ($contexto['documento_base_origem'] ?? null) !== $base
-            || ! str_contains($texto, 'CERTIDAO NEGATIVA DE DEBITOS RELATIVOS AOS TRIBUTOS ESTADUAIS E A DIVIDA ATIVA DO ESTADO DE SAO PAULO')
+            || ! preg_match($titulo, $texto)
             || ! preg_match($cpf ? '/CPF:\s*([\d.\-]+)/i' : '/CNPJ:\s*([\d.]+)/i', $texto, $impresso)
             || preg_replace('/\D/', '', $impresso[1]) !== $base
             || ! preg_match('/Certidao n(?:o|[º°])?/i', $texto)
-            || ! preg_match('/nao constam pendencias/i', $texto)
-            || ! str_contains($texto, '(SFP)') || ! str_contains($texto, '(PGE)')
-            || ! str_contains($texto, 'matriz e suas filiais')
-            || ! preg_match('/90 dias, contados da data de sua expedicao/i', $texto)) {
+            || ($cpen
+                ? ! preg_match('/\b(?:SFP|SEFAZ)\b/i', $texto) || ! preg_match('/\bPGE\b/i', $texto) || ! preg_match('/Estado de Sao Paulo/i', $texto)
+                : ! preg_match('/nao constam pendencias/i', $texto) || ! str_contains($texto, '(SFP)') || ! str_contains($texto, '(PGE)'))
+            || ((! $cpen || ! $cpf) && ! str_contains($texto, 'matriz e suas filiais'))
+            || (! $cpen && $prazo !== 90)) {
             return null;
         }
 
@@ -42,42 +68,34 @@ class CertidaoSpDocumento
         }
 
         $original = $datas[0];
-        $origem = $contexto['data_emissao_origem'] ?? '';
-        if (! is_string($origem)) {
+        $origem = $contexto['data_emissao_origem'] ?? null;
+        $data = self::dataOrigem($origem);
+        if ($data === null) {
             return null;
         }
 
-        try {
-            // O link `dataEmissao` é sempre dd/MM. O PDF vale se o MESMO instante estiver impresso em
-            // dd/MM (desde 12/2026) ou em MM/dd (medido em 11/2026). Sem par, nada de veredito ou vencimento.
-            $data = Carbon::createFromFormat('!d/m/Y H:i:s', $origem, 'America/Sao_Paulo');
-            if ($data->format('d/m/Y H:i:s') !== $origem) {
-                return null;
-            }
-            $formato = match (true) {
-                $original === $origem => 'd/m/Y H:i:s',
-                $original === $data->format('m/d/Y H:i:s') => 'm/d/Y H:i:s',
-                default => null,
-            };
-            if ($formato === null) {
-                return null;
-            }
-        } catch (\Throwable) {
+        // O link usa dia/mês. O original pode imprimir dia/mês ou mês/dia.
+        $formato = match ($original) {
+            $origem => 'd/m/Y H:i:s',
+            $data->format('m/d/Y H:i:s') => 'm/d/Y H:i:s',
+            default => null,
+        };
+        if ($formato === null) {
             return null;
         }
 
         return [
             'documento' => $documento, 'documento_base' => $base,
-            'situacao' => 'NEGATIVA', 'certidao_codigo' => strtoupper($codigos[0]),
+            'situacao' => $cpen ? self::SITUACAO_CPEN : 'NEGATIVA', 'certidao_codigo' => strtoupper($codigos[0]),
             'data_emissao' => $data->toDateString(),
-            'data_validade' => $data->copy()->addDays(90)->toDateString(),
+            'data_validade' => $prazo === null ? null : $data->copy()->addDays($prazo)->toDateString(),
             'data_emissao_pdf_original' => $original,
             'data_emissao_origem_original' => $origem,
             'data_pdf_formato' => $formato,
             'data_conferida_com_origem' => true,
-            'prazo_validade_dias' => 90, 'validade_calculada' => true,
+            'prazo_validade_dias' => $prazo, 'validade_calculada' => $prazo !== null,
             'escopo' => 'tributos_estaduais_e_divida_ativa',
-            'abrange_matriz_filiais' => true,
+            'abrange_matriz_filiais' => ! $cpen || ! $cpf,
             'observacao_origem' => $formato === 'm/d/Y H:i:s'
                 ? 'O PDF apresenta a data no formato mês/dia/ano, conferida com o campo dataEmissao do portal. O arquivo original foi preservado.'
                 : 'Data do PDF conferida com o campo dataEmissao do portal. O arquivo original foi preservado.',

@@ -82,7 +82,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [sefaz-pe](sefaz-pe/README.md) | Revenda de dívida ativa em venda. CRF própria para CPF/CNPJ em validação no atendente 3033, com gate fechado | [Catálogo](sefaz-pe/catalogo-operacional.md) |
 | [sefaz-pi](sefaz-pi/README.md) | CND pública própria para CNPJ e CPF, aberta em 15/12/2026 | [Catálogo](sefaz-pi/catalogo-operacional.md) |
 | [sefaz-rs](sefaz-rs/README.md) | 1 | [Catálogo](sefaz-rs/catalogo-operacional.md) |
-| [sefaz-sp](sefaz-sp/README.md) | 1; revenda no ar; caminho próprio desligado em 23/11 (nó e timers parados, gate fechado) | [Catálogo](sefaz-sp/catalogo-operacional.md) |
+| [sefaz-sp](sefaz-sp/README.md) | SIDEB próprio para CNPJ e CPF, com gate aberto desde 08/12/2026 | [Catálogo](sefaz-sp/catalogo-operacional.md) |
 | [semad-mg](semad-mg/README.md) | 2 | [Catálogo](semad-mg/catalogo-operacional.md) |
 | [ses-sp](ses-sp/README.md) | 1 | [Catálogo](ses-sp/catalogo-operacional.md) |
 | [sicar](sicar/README.md) | 2 | [Catálogo](sicar/catalogo-operacional.md) |

@@ -4,8 +4,9 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\FonteNaoIdempotente;
 use App\Services\Consultas\Providers\SefazSpCertidaoProvider;
+use App\Services\Consultas\SefazSp\CertidaoSpDocumento;
 
-/** Mesmo produto; SIDEB consolidado SFP/PGE, gate fechado. */
+/** Certidão estadual pelo SIDEB consolidado da SFP e da PGE. */
 class CndEstadualDiretaSpFonte extends CndEstadualDiretaPortalFonteBase implements FonteNaoIdempotente
 {
     public const UF = 'SP';
@@ -45,14 +46,21 @@ class CndEstadualDiretaSpFonte extends CndEstadualDiretaPortalFonteBase implemen
 
     public function normalizar(array $raw, string $status = 'sucesso'): array
     {
-        $negativa = ($raw['situacao'] ?? '') === 'NEGATIVA' && ($raw['data_conferida_com_origem'] ?? false) === true;
-        $positiva = ($raw['situacao'] ?? '') === 'POSITIVA' && ($raw['resultado_conferido_com_origem'] ?? false) === true;
-        if ($status === 'sucesso' && ! $negativa && ! $positiva) {
+        $pdfConferido = ($raw['data_conferida_com_origem'] ?? false) === true;
+        $resultadoConferido = ($raw['resultado_conferido_com_origem'] ?? false) === true;
+        $conferida = match ($raw['situacao'] ?? null) {
+            'NEGATIVA' => $pdfConferido,
+            'POSITIVA' => $resultadoConferido,
+            CertidaoSpDocumento::SITUACAO_CPEN => $pdfConferido || $resultadoConferido,
+            default => false,
+        };
+        if ($status === 'sucesso' && ! $conferida) {
             return [];
         }
 
         $bloco = parent::normalizar($raw, $status);
         if ($status === 'sucesso' && isset($bloco['cnd_estadual'])) {
+            $bloco['cnd_estadual']['situacao_origem'] = $raw['situacao'];
             foreach (['escopo', 'abrange_matriz_filiais', 'data_consulta_origem', 'data_emissao_pdf_original', 'data_emissao_origem_original', 'data_pdf_formato', 'data_conferida_com_origem', 'validade_calculada', 'prazo_validade_dias'] as $campo) {
                 $bloco['cnd_estadual'][$campo] = $raw[$campo] ?? null;
             }
@@ -78,6 +86,10 @@ class CndEstadualDiretaSpFonte extends CndEstadualDiretaPortalFonteBase implemen
 
             return 'Positiva: a SFP/PGE-SP não emitiu a certidão negativa porque há débitos tributários estaduais ou de dívida ativa vinculados ao '
                 .($cpf ? 'CPF' : 'CNPJ (matriz e filiais)').'. O detalhe só abre para o titular, representante ou procurador.';
+        }
+
+        if (($raw['situacao'] ?? '') === CertidaoSpDocumento::SITUACAO_CPEN) {
+            return 'Certidão positiva com efeito de negativa da SFP/PGE-SP, válida como prova de regularidade fiscal. '.($raw['observacao_origem'] ?? '');
         }
 
         return 'Certidão negativa de tributos estaduais da SFP e dívida ativa da PGE-SP, abrangendo matriz e filiais. '.($raw['observacao_origem'] ?? '');
