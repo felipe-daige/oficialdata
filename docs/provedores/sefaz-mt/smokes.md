@@ -269,3 +269,26 @@ Esperar a máscara do tipo selecionado e aplicar a formatação ao documento int
 preservou o valor nos três formatos. A checagem final continua antes do POST.
 O novo log de divergência contém o código, a etapa e as duas contagens de
 caracteres. A reprodução ocorreu sem Chrome, acesso à origem ou emissão.
+
+## Prova da correção da máscara em 15/12/2026, 21h44 BRT
+
+O MT subiu no nó CJF, porta 3031, com a revisão `8fd2c223-e6ed51051470` da
+main em `8fd2c223d6090e92eef7eae2abeca44ba6fdff78`. O `/estado` autenticado
+retornou HTTP 200. Manifesto de 409 arquivos, SHA-256
+`e6ed510514706c1c0c5f2d6b9e6f642514d41debe7b16d2bc50f7da82ff08908`.
+
+Com carga de um minuto em 7,86, o app chamou o atendente uma única vez para
+o CNPJ da casa `63112970000107`, responsável 1, pedido
+`43e1b91f-d642-459e-a9dc-3f16ac562a3b`. A conferência do documento no formulário
+passou e o checkpoint registrou um POST ao servlet.
+
+O atendente retornou HTTP 200 com `FALHA`, código `MT_CERTIDAO_VIGENTE` e etapa
+`RESULTADO`. O robô reconheceu a tela de certidão vigente e encerrou a tentativa.
+O checkpoint contém `envio.json` e registra `posts: 1`. A tentativa terminou sem
+PDF, portanto número, validade, conteúdo e SHA-256 da certidão ficaram sem
+conferência. Nenhum segundo envio ou reimpressão foi solicitado.
+
+O journal registrou um início, um `SEFAZ_MT_FALHA` com o mesmo código e etapa,
+e um encerramento em 13,243 s. O Chrome descartável fechou. A unit continua
+ativa e habilitada, com zero reinícios automáticos. O `.env` preservou o
+inode e a data de modificação e segue sem `RPA_SEFAZ_MT_BASE_URL`.
