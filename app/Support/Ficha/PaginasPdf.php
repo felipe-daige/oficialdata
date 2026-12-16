@@ -38,9 +38,19 @@ final class PaginasPdf
         // O pdftotext fecha cada página com uma quebra de página.
         $paginas = explode("\f", $texto->output());
         array_pop($paginas);
+        // O relatório vem inteiro na frente e acaba na página do validador; o que vem depois é o que os órgãos emitiram. Página
+        // a página não dá: a primeira folha de um laudo longo não tem marca nenhuma no texto (16/12/2026, pedido 8).
+        $paginas = array_values($paginas);
+        $fim = null;
+        foreach ($paginas as $i => $conteudo) {
+            if (preg_match('#(?:oficialdata|fichadoimovel)\.com\.br/v/#', $conteudo) === 1) {
+                $fim = $i;
+            }
+        }
         $lista = [];
-        foreach (array_values($paginas) as $i => $conteudo) {
-            $lista[] = ['n' => $i + 1, 'tipo' => preg_match('#(?:oficialdata|fichadoimovel)\.com\.br/v/|Ficha do Im[oó]vel|Conferido pela#u', $conteudo) ? 'ficha' : 'original'];
+        foreach ($paginas as $i => $conteudo) {
+            $nossa = $fim !== null ? $i <= $fim : preg_match('#Ficha do Im[oó]vel|Conferido pela#u', $conteudo) === 1;
+            $lista[] = ['n' => $i + 1, 'tipo' => $nossa ? 'ficha' : 'original'];
         }
         if ($lista !== []) {
             $disco->put($meta, (string) json_encode($lista));

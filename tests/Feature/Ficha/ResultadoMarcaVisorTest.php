@@ -203,3 +203,14 @@ it('documento do cartório não ganha o botão da marca', function () {
     $this->actingAs($u)->postJson($this->h.'/app/pedido/'.$p->codigo().'/marca')->assertStatus(422);
     Http::assertNothingSent();
 });
+
+it('laudo de várias folhas: todas são do relatório até a do validador; o resto é do órgão (pedido 8, 16/12/2026)', function () {
+    $u = rmConta();
+    $p = rmPedido($u, 'documento-processos');
+    Storage::disk('local')->put($p->arquivo_path, Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>Onde procuramos. TJAP, TJBA.</p>'
+        .'<div style="page-break-before: always"></div><p>Busca pelo CNPJ. Autenticidade fichadoimovel.com.br/v/rel-1</p>'
+        .'<div style="page-break-before: always"></div><p>PODER JUDICIARIO. Certidao de acoes trabalhistas.</p>'
+        .'<div style="page-break-before: always"></div><p>Tribunal Regional. Certidao.</p>')->output());
+
+    expect(array_column(PaginasPdf::de($p), 'tipo'))->toBe(['ficha', 'ficha', 'original', 'original']);
+});
