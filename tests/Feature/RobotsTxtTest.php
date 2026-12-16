@@ -49,3 +49,13 @@ it('bloqueia as áreas que não devem ser indexadas', function () {
         ->toContain('Disallow: /app/')
         ->toContain('Disallow: /api/');
 });
+
+it('tira as exportações e a remoção da consulta pública do alcance do crawler', function () {
+    // 15/12/2026: o Googlebot pedia 1.000 a 1.700 exportações por hora (PDF, CSV, JSON) e a tela de
+    // remoção, com a CPU da VPS limitada pela Hostinger. A página da consulta segue indexável.
+    $corpo = (string) $this->get('/robots.txt')->assertOk()->getContent();
+
+    expect($corpo)->toContain("Disallow: /consulta/*/export/\n")
+        ->toContain("Disallow: /consulta/*/remocao\n")
+        ->not->toContain('Disallow: /consulta/\n');
+});
