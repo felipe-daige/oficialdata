@@ -328,7 +328,9 @@ return [
         // preço do Gratuito. Lida por `EntitlementService::especiaisInclusasMes` (capability
         // `especiais_inclusas_mes` primeiro, depois esta tabela pelo código do plano).
         'especiais_mes' => ['essencial' => 10, 'profissional' => 25, 'escritorio' => 75, 'corporativo' => 150],
-        // O trial manual tem a mesma do plano do teste (Felipe, 16/12/2026), contada desde o início dele.
+        // O trial manual tem a mesma do plano do teste (Felipe, 16/12/2026), contada desde o início dele,
+        // mas trava quando o NOSSO custo nelas soma isto (R$): o card mostra "Limite do teste".
+        'teto_custo_especiais_trial' => 30.00,
         // Entra na especial a fonte de custo conhecido até isto, ou listada abaixo.
         'especial_custo_maximo' => 2.00,
         // Listadas à mão: localização (mensalidade fixa da ponte, custo 0 no registro) e o PJe do TJBA

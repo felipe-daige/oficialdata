@@ -36,7 +36,8 @@ function trialEspecial(): User
 function gastarEspeciais(User $user, int $unidades): void
 {
     FranquiaConsumoRegistro::create(['account_id' => $user->accountOwner()->ownedAccount->id, 'eixo' => EixoFranquia::ESPECIAIS,
-        'unidades' => $unidades, 'fonte_chave' => 'protestos', 'alvo_chave' => 'x', 'created_at' => now()]);
+        // Localização: custo 0, então só a contagem pesa (o teto de custo do trial tem teste próprio).
+        'unidades' => $unidades, 'fonte_chave' => 'investigativa_cpf', 'alvo_chave' => 'x', 'created_at' => now()]);
 }
 
 /** @param list<string> $fontes */
@@ -106,4 +107,57 @@ test('card da especial: contador no mês e, no trial, no teste', function () {
     expect($card($escritorio, 'protestos'))->toMatchArray(['eixo' => 'especiais', 'usado' => 3, 'limite' => 75, 'quando' => 'no mês', 'cheia' => false]);
 
     expect($card(trialEspecial(), 'protestos'))->toMatchArray(['usado' => 0, 'limite' => 75, 'quando' => 'no teste']);
+});
+
+/** Alvos distintos, uma especial cada. */
+function celulasEspeciais(string $fonte, int $n): array
+{
+    return array_map(fn ($i) => ['alvo' => 'cliente:'.$i, 'fonte' => $fonte], range(1, $n));
+}
+
+test('teto do trial: as especiais travam quando o nosso custo soma R$ 30', function () {
+    $user = trialEspecial();
+    // 17 protestos × R$ 1,80 = R$ 30,60: o 17º ainda entra (havia verba), o 18º não.
+    $cobertas = app(FranquiaCota::class)->alocar($user, celulasEspeciais('protestos', 20));
+
+    expect(collect($cobertas)->filter()->count())->toBe(17);
+});
+
+test('teto atingido: restante zero, card com "Limite do teste" e o preço', function () {
+    $user = trialEspecial();
+    $franquia = app(FranquiaCota::class);
+    $franquia->reservar($user, 0, celulasEspeciais('protestos', 17));
+
+    expect($franquia->tetoDoTrialAtingido($user))->toBeTrue()
+        ->and($franquia->restante($user, EixoFranquia::ESPECIAIS))->toBe(0)
+        ->and(cotarEspecial($user, ['protestos'])['protestos'])->toBeGreaterThan(0.0);
+
+    $card = collect(app(CatalogoFontesAvulsas::class)->grupos(null, $user->id))->flatMap(fn ($g) => $g['fontes'])->firstWhere('chave', 'protestos')['cota'];
+    expect($card)->toMatchArray(['teto_trial' => true, 'cheia' => true, 'usado' => 17, 'limite' => 75]);
+
+    $this->actingAs($user)->get('/app/consultas')->assertOk()->assertSee('Limite do teste', false);
+});
+
+test('localização não gasta a verba do teto (ponte de mensalidade fixa)', function () {
+    $user = trialEspecial();
+    app(FranquiaCota::class)->reservar($user, 0, celulasEspeciais('investigativa_cpf', 30));
+
+    expect(app(FranquiaCota::class)->verbaEspeciaisTrial($user))->toBe(30.0)
+        ->and(app(FranquiaCota::class)->restante($user, EixoFranquia::ESPECIAIS))->toBe(45);
+});
+
+test('estorno devolve a verba do teto', function () {
+    $user = trialEspecial();
+    $franquia = app(FranquiaCota::class);
+    $franquia->reservar($user, 0, celulasEspeciais('protestos', 17));
+    FranquiaConsumoRegistro::where('alvo_chave', 'cliente:1')->update(['estornado_em' => now()]);
+
+    expect($franquia->tetoDoTrialAtingido($user))->toBeFalse();
+});
+
+test('plano pago não tem teto de custo', function () {
+    $user = contaEspecial('escritorio');
+
+    expect(app(FranquiaCota::class)->verbaEspeciaisTrial($user))->toBeNull()
+        ->and(collect(app(FranquiaCota::class)->alocar($user, celulasEspeciais('protestos', 20)))->filter()->count())->toBe(20);
 });

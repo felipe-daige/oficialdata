@@ -504,7 +504,12 @@ window.initAssistente = () => {
             // (16/12/2026): `12/75 hoje` com vaga; cota usada, `75/75 • R$ 0,50`. Mudou la, mude aqui.
             const c = f.cota;
             const quando = c.quando || (c.diaria ? 'hoje' : 'no mês');
-            if (c.cheia) {
+            if (c.teto_trial) {
+                preco.append(el('span', 'Limite do teste', 'assistente__fonte-preco-riscado'));
+                preco.append(el('span', '•', 'assistente__fonte-preco-nota'));
+                preco.append(el('strong', brl(c.valor)));
+                preco.title = `Você chegou ao limite de consultas especiais do teste. Cada consulta a mais custa ${brl(c.valor)}.`;
+            } else if (c.cheia) {
                 preco.append(el('span', `${c.usado}/${c.limite}`, 'assistente__fonte-preco-riscado'));
                 preco.append(el('span', '•', 'assistente__fonte-preco-nota'));
                 preco.append(el('strong', brl(c.valor)));

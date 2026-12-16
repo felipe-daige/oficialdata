@@ -48,6 +48,9 @@ class FranquiaCota
         }
         $limite = $this->limite($user, $eixo);
         $desde = $this->janelaDiaria($user, $eixo) ? self::inicioDoDia() : self::inicioDoCiclo($user->accountOwner());
+        if ($eixo === EixoFranquia::ESPECIAIS && $this->tetoDoTrialAtingido($user)) {
+            return 0;
+        }
 
         return $limite === null ? 0 : max(0, $limite - $this->usado($conta->id, $eixo, $desde));
     }
@@ -224,6 +227,7 @@ class FranquiaCota
         }
 
         [$ordinarias, $investigativo, $cartorio, $diaria] = $this->modos($user);
+        $verba = $this->verbaEspeciaisTrial($user);
         $resultado = [];
         $blocos = [];
         foreach ($celulas as $celula) {
@@ -235,7 +239,7 @@ class FranquiaCota
 
                 continue;
             }
-            $cabe = $eixo !== null && $restante[$eixo] >= $unidades;
+            $cabe = $eixo !== null && $restante[$eixo] >= $unidades && self::cabeNaVerba($eixo, $celula['fonte'], $unidades, $verba);
 
             if ($cabe) {
                 $restante[$eixo] -= $unidades;
@@ -248,6 +252,56 @@ class FranquiaCota
         }
 
         return $resultado;
+    }
+
+    /**
+     * Teto de CUSTO NOSSO das especiais no trial manual (Felipe, 16/12/2026): o teste tem as 75 do
+     * Escritório, mas ao somar `planos.cota_diaria.teto_custo_especiais_trial` (R$ 30) de custo de
+     * provedor elas travam, e o card mostra "Limite do teste". Custo estimado pelo ledger (unidades ×
+     * custo da fonte), na hora da reserva, sem esperar o provedor. Localização custa 0 (ponte fixa).
+     * `null` fora do trial manual.
+     */
+    public function verbaEspeciaisTrial(User $user): ?float
+    {
+        $dono = $user->accountOwner();
+        $teto = config('planos.cota_diaria.teto_custo_especiais_trial');
+        $conta = $dono->ownedAccount;
+        if (! is_numeric($teto) || $conta === null || ! $dono->hasActiveTrial() || ! \App\Support\TrialOferta::ehManual($dono->trial_source)
+            || ($dono->subscription?->vigente() && $dono->subscription?->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO)) {
+            return null;
+        }
+        $gasto = FranquiaConsumoRegistro::where('account_id', $conta->id)->where('eixo', EixoFranquia::ESPECIAIS)
+            ->whereNull('estornado_em')->where('created_at', '>=', self::inicioDoCiclo($dono))
+            ->get(['fonte_chave', 'unidades'])
+            ->sum(fn (FranquiaConsumoRegistro $r) => (int) $r->unidades * self::custoEspecial((string) $r->fonte_chave));
+
+        return round((float) $teto - $gasto, 2);
+    }
+
+    public function tetoDoTrialAtingido(User $user): bool
+    {
+        $verba = $this->verbaEspeciaisTrial($user);
+
+        return $verba !== null && $verba <= 0.0;
+    }
+
+    private static function custoEspecial(string $chave): float
+    {
+        return (float) (config("advocacia.custo_maximo.{$chave}") ?? \App\Support\Consultas\CustoFonte::de($chave) ?? 0.0);
+    }
+
+    /** Especial do trial entra enquanto ainda há verba; a última pode passar um pouco do teto. */
+    private static function cabeNaVerba(?string $eixo, string $fonte, int $unidades, ?float &$verba): bool
+    {
+        if ($eixo !== EixoFranquia::ESPECIAIS || $verba === null) {
+            return true;
+        }
+        if ($verba <= 0.0) {
+            return false;
+        }
+        $verba -= $unidades * self::custoEspecial($fonte);
+
+        return true;
     }
 
     /** Quantos tribunais do mesmo alvo, no mesmo pedido, cabem em 1 consulta da cota (Felipe, 16/12/2026). */
@@ -384,6 +438,7 @@ class FranquiaCota
             foreach (EixoFranquia::TODOS as $eixo) {
                 $restante[$eixo] = $this->restante($user, $eixo);
             }
+            $verba = $this->verbaEspeciaisTrial($user);
 
             [$ordinarias, $investigativo, $cartorio, $diaria] = $this->modos($user);
             $gravadas = 0;
@@ -399,7 +454,7 @@ class FranquiaCota
                     }
                     $unidades = 0;
                 } else {
-                    $cabe = $eixo !== null && $restante[$eixo] >= $unidades;
+                    $cabe = $eixo !== null && $restante[$eixo] >= $unidades && self::cabeNaVerba($eixo, $celula['fonte'], $unidades, $verba);
                     if ($bloco !== null) {
                         $blocos[$celula['alvo']]['cabe'] = $cabe;
                     }

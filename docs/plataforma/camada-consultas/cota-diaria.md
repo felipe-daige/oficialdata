@@ -69,7 +69,9 @@ de provedor, ao contrário da localização (mensalidade fixa da ponte). Os cód
   ou listada (`especiais_listadas`: as 5 de localização e o PJe do TJBA). Nunca cartório nem tela
   própria (`EscadaPlanos::especial`). Cota 10/25/75/150 por mês (`especiais_mes`, pelo código do plano;
   capability `especiais_inclusas_mes` vence), ciclo da assinatura; trial manual: a mesma do plano do
-  teste (75 no Escritório, Felipe 16/12/2026), contada desde o início dele. Coberta sai a R$ 0; depois, preço do Gratuito. A localização
+  teste (75 no Escritório, Felipe 16/12/2026), contada desde o início dele. Teto de custo nosso no trial: ao somar
+  R$ 30 (`teto_custo_especiais_trial`, unidades × custo da fonte no ledger) as especiais travam e o
+  card mostra "Limite do teste • R$ X" (`FranquiaCota::verbaEspeciaisTrial`); localização custa 0. Coberta sai a R$ 0; depois, preço do Gratuito. A localização
   saiu da regra "fora da cota diária" e entrou aqui. Sem seeder: a tabela é lida pelo código.
   Fica para depois: medidor da Assinatura/topbar, vitrine, landing, PDF, `llms.txt`, campo do acordo,
   Parceiro (100), ordem "mais cara primeiro" e protesto/crédito sem depósito enquanto houver especial.

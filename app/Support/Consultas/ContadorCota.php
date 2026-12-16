@@ -34,6 +34,9 @@ final class ContadorCota
         $restante ??= $franquia->restante($usuario, $eixo);
         $diaria = $franquia->janelaDiaria($usuario, $eixo);
         $dono = $usuario->accountOwner();
+        // Teto de custo das especiais no trial (16/12/2026): trava antes da quantidade, e o card diz
+        // "Limite do teste" no lugar do contador, que ainda teria vaga.
+        $tetoTrial = $eixo === EixoFranquia::ESPECIAIS && $franquia->tetoDoTrialAtingido($usuario);
         $trial = ! $diaria && $dono->hasActiveTrial() && \App\Support\TrialOferta::ehManual($dono->trial_source);
         $volta = match (true) {
             $diaria => null,
@@ -43,12 +46,15 @@ final class ContadorCota
 
         return [
             'eixo' => $eixo,
-            'usado' => max(0, $limite - $restante),
+            'usado' => $tetoTrial && $dono->ownedAccount !== null
+                ? $franquia->usado($dono->ownedAccount->id, $eixo, FranquiaCota::inicioDoCiclo($dono))
+                : max(0, $limite - $restante),
             'limite' => $limite,
             'diaria' => $diaria,
             'trial' => $trial,
             'quando' => $diaria ? 'hoje' : ($trial ? 'no teste' : 'no mês'),
-            'cheia' => $restante < max(1, $peso),
+            'cheia' => $tetoTrial || $restante < max(1, $peso),
+            'teto_trial' => $tetoTrial,
             'valor' => round($valor, 2),
             'por_bloco' => $porBloco,
             'peso' => max(1, $peso),
