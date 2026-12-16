@@ -1,11 +1,16 @@
 ---
 status: em-andamento
-atualizado: 2026-12-13
+atualizado: 2026-12-16
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
 # ONR — fontes e integrações
+
+## Prévia avulsa nos planos Investigação — 16/12/2026
+
+Na tela, a prévia avulsa dentro da localização cobra o emolumento e usa uma unidade da cota. A
+regra comercial e os limites estão no [contrato de cota diária](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
 
 ## Prazos de retorno e expediente — 13/12/2026
 

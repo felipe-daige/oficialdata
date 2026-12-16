@@ -73,7 +73,7 @@
     </tbody></table>
     <p class="port-note">¹ Uso justo de {{ collect($investigativos)->firstWhere('codigo', 'investigacao_ilimitado')['caps']['localizacao_teto_dia'] ?? '-' }} localizações por dia, compartilhadas pela conta; a janela renova à meia-noite de São Paulo.</p>
     <h2 class="port-h">O que entra na localização</h2>
-    <p class="port-p">Localizações nos serviços elegíveis e habilitados na conta, conforme os dados e requisitos de cada pesquisa. As cotas são compartilhadas entre a tela de consultas e a investigação.</p>
+    <p class="port-p">Localizações nos serviços elegíveis e habilitados na conta, conforme os dados e requisitos de cada pesquisa. As cotas são compartilhadas entre a tela de consultas e a investigação. Também entra a {{ \App\Support\Planos\MatrizPlanos::PREVIA_NA_LOCALIZACAO }}.</p>
     <div class="port-box"><h3>Equipe e contratação anual</h3>
         @foreach($investigativos as $p)<p style="margin-bottom:5px;"><b>{{ $p['nome'] }}:</b> {{ $p['assentos'] }} {{ (string) $p['assentos'] === '1' ? 'usuário' : 'usuários' }}, {{ $reais($p['anual']) }} por ano.</p>@endforeach
     </div>

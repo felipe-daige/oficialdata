@@ -25,6 +25,8 @@ use Illuminate\Support\Collection;
  */
 class MatrizPlanos
 {
+    public const PREVIA_NA_LOCALIZACAO = 'pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório';
+
     /** Linhas do componente compartilhado pela home, preços e área autenticada. */
     public static function itensCard(array $coluna): array
     {
@@ -240,16 +242,17 @@ class MatrizPlanos
         if (($coluna['categoria'] ?? 'juridico') === 'investigativo') {
             $credito = (int) ($caps['credito_inclusas_mes'] ?? 0);
             $creditoTxt = $credito.' '.($credito === 1 ? 'consulta' : 'consultas').' de crédito por mês';
+            $previa = '. Na cota, '.self::PREVIA_NA_LOCALIZACAO.'.';
             if ($caps['localizacao_ilimitada'] ?? false) {
-                return ['numero' => 'Ilimitadas', 'por' => '', 'rotulo' => 'localizações gratuitas', 'nota' => 'uso justo de '.(int) ($caps['localizacao_teto_dia'] ?? 0).' por dia · '.$creditoTxt, 'data' => 'ilimitada'];
+                return ['numero' => 'Ilimitadas', 'por' => '', 'rotulo' => 'localizações na cota', 'nota' => 'uso justo de '.(int) ($caps['localizacao_teto_dia'] ?? 0).' por dia · '.$creditoTxt.$previa, 'data' => 'ilimitada'];
             }
             // Cota diária de localização (08/12/2026).
             if (($dia = (int) ($caps['localizacao_inclusas_dia'] ?? 0)) > 0) {
-                return ['numero' => (string) $dia, 'por' => '/dia', 'rotulo' => 'localizações gratuitas', 'nota' => 'todo dia, e '.$creditoTxt, 'data' => (string) $dia];
+                return ['numero' => (string) $dia, 'por' => '/dia', 'rotulo' => 'localizações na cota', 'nota' => 'todo dia, e '.$creditoTxt.$previa, 'data' => (string) $dia];
             }
             $n = (int) ($caps['localizacao_inclusas_mes'] ?? 0);
 
-            return $n > 0 ? ['numero' => (string) $n, 'por' => '/mês', 'rotulo' => 'localizações gratuitas', 'nota' => 'e '.$creditoTxt, 'data' => (string) $n] : null;
+            return $n > 0 ? ['numero' => (string) $n, 'por' => '/mês', 'rotulo' => 'localizações na cota', 'nota' => 'e '.$creditoTxt.$previa, 'data' => (string) $n] : null;
         }
         if (EscadaPlanos::diaria($caps)) {
             $dia = (string) (int) $caps['consultas_inclusas_dia'];

@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 16/12/2026. [Pesquisa prévia avulsa na localização dos Investigação](plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2), só pelo emolumento dentro da cota.
+
 - [x] 15/12/2026. [SIDEB SP](provedores/sefaz-sp/README.md) trata positiva com efeito de negativa e isola atos pendentes por documento. Prova do PDF em produção pendente.
 - [ ] 15/12/2026. [CRF própria de PE](provedores/sefaz-pe/README.md) integrada com gate fechado. Falta conferir o PDF de uma emissão real.
 - [ ] 15/12/2026. [PJe TJBA 2.x](provedores/tjba/sistemas.md#divisão-por-data-provada-na-origem-15122026): divisão por data provada no 1º grau; faltam o 2º grau, a busca por CNJ e a ficha na origem real.

@@ -750,6 +750,8 @@ class CatalogoFontesAvulsas
                     // Cota diária (08/12/2026): entra na cota do dia? Localização fica de fora.
                     'na_cota_diaria' => \App\Support\Consultas\EixoFranquia::de($chave, true, false, false, true) === \App\Support\Consultas\EixoFranquia::CONSULTAS,
                     'incluso_na_cota' => $inclusoNaCota,
+                    'cartorio_na_localizacao' => $eixo === \App\Support\Consultas\EixoFranquia::LOCALIZACAO
+                        && in_array($chave, (array) config('planos.cartorio_na_localizacao', []), true),
                     'cota' => $cota,
                     'incluso_no_plano' => $inclusoNoCard,
                     'cap_gratuito' => $precoAnunciado <= 0.0 && ! ($meta['solicita_orcamento'] ?? false) ? $capGratuito : null,

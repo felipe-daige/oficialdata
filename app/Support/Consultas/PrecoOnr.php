@@ -283,19 +283,18 @@ final class PrecoOnr
     }
 
     /**
-     * ⚠️ **Caminho LEGADO desde 2026-10-31.** O cartório virou extraordinário
-     * ({@see \App\Support\Planos\EscadaPlanos::cartorioNaCota}), então `aplicarFranquia` nunca
-     * mais cobre uma fonte ONR e este método não decide cobrança nova. Fica porque
-     * `cota_sem_taxa_contas` e a marca congelada `_cota_onr_taxa` ainda descrevem pedidos
-     * PROTOCOLADOS antes da virada, cujo estorno tem de devolver o que foi debitado.
-     *
-     * Taxa do cartório dentro da cota: a do degrau do plano (`planos.onr.taxas_por_degrau`), zero
-     * nas contas com promessa de custo. `null` = o plano não põe cartório na cota (hoje, nenhum).
+     * Na cota diária de cartório e na localização investigativa, a taxa é zero.
+     * Para os demais planos, conserva o degrau e as promessas de taxa por conta.
      */
     public static function taxaNaCota(string $fonte, User|int|null $user): ?float
     {
         $user = is_int($user) ? User::find($user) : $user;
         $caps = \App\Support\Planos\EscadaPlanos::caps($user);
+        if (($caps['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO
+            && in_array($fonte, (array) config('planos.cartorio_na_localizacao', []), true)) {
+            return 0.0;
+        }
+
         // Cota DIÁRIA de cartório (08/12/2026): dentro dela o ato sai só pelo emolumento.
         if ($user !== null && \App\Support\Planos\EscadaPlanos::cartorioNaCota($caps)) {
             return 0.0;

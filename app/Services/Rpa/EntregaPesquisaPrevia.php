@@ -3,9 +3,13 @@
 namespace App\Services\Rpa;
 
 use App\Models\ConsultaResultado;
+use App\Models\FranquiaConsumoRegistro;
 use App\Models\PesquisaPreviaPedido;
 use App\Services\Consultas\Fontes\Advocacia\PesquisaPreviaBensFonte;
+use App\Services\Consultas\FranquiaCota;
 use App\Services\SaldoService;
+use App\Support\Consultas\EixoFranquia;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -129,40 +133,61 @@ class EntregaPesquisaPrevia
      */
     private function devolver(PesquisaPreviaPedido $pedido, ConsultaResultado $linha, SaldoService $saldo): void
     {
-        $fonte = new PesquisaPreviaBensFonte;
-        $lote = $linha->lote;
-        $valor = $this->valorCobrado($linha, $fonte->chave());
+        $valor = DB::transaction(function () use ($pedido, $linha, $saldo) {
+            $fonte = 'pesquisa_previa_bens';
+            $linha = ConsultaResultado::lockForUpdate()->findOrFail($linha->id);
+            if (data_get($linha->resultado_dados, $fonte.'.devolvido_em') !== null) {
+                return null;
+            }
 
-        $this->gravarBloco($linha, $fonte->chave(), [
-            'status' => 'Não entregue',
-            'status_consulta' => 'INDISPONIVEL',
-            'identificadores' => ['numero_pedido' => $pedido->protocolo],
-            'pedido_id' => $pedido->id,
-            // Marca o estorno: é o que impede devolver duas vezes e mantém o card na varredura, para
-            // o resultado ainda ser entregue se chegar (`emEspera`).
-            'devolvido_em' => now()->toIso8601String(),
-            'valor_devolvido' => $valor,
-            // Sem culpar o ONR: no lote 889 ele respondeu, e quem não trouxe o resultado a tempo fomos nós.
-            // Sem protocolo, o pedido nunca chegou ao portal: nada virá depois, e o motivo é o dele.
-            'mensagem' => $pedido->tocouOPortal()
-                ? 'O resultado do pedido '.$pedido->protocolo.' não foi entregue dentro do prazo. '
-                    .'O valor voltou integralmente para o seu saldo. O pedido segue registrado do nosso '
-                    .'lado: se a resposta chegar depois, ela aparece aqui sem custo.'
-                : \App\Services\Consultas\Providers\RpaOnrProvider::mensagemFalha(
-                    ((array) ($pedido->erro ?? []))['codigo'] ?? null,
-                ),
-        ]);
+            $lote = $linha->lote;
+            $valor = $this->valorCobrado($linha, $fonte);
 
-        if ($valor > 0 && $lote?->user !== null) {
-            $saldo->add(
-                $lote->user,
-                $valor,
-                type: 'consulta_refund',
-                description: 'Estorno de R$ '.number_format($valor, 2, ',', '.')
-                    .($pedido->tocouOPortal() ? ', Pesquisa Prévia sem resposta do ONR' : ', Pesquisa Prévia não feita')
-                    ." no lote #{$lote->id}",
-                source: $lote,
-            );
+            $this->gravarBloco($linha, $fonte, [
+                'status' => 'Não entregue',
+                'status_consulta' => 'INDISPONIVEL',
+                'identificadores' => ['numero_pedido' => $pedido->protocolo],
+                'pedido_id' => $pedido->id,
+                // Marca o estorno: é o que impede devolver duas vezes e mantém o card na varredura, para
+                // o resultado ainda ser entregue se chegar (`emEspera`).
+                'devolvido_em' => now()->toIso8601String(),
+                'valor_devolvido' => $valor,
+                // Sem culpar o ONR: no lote 889 ele respondeu, e quem não trouxe o resultado a tempo fomos nós.
+                // Sem protocolo, o pedido nunca chegou ao portal: nada virá depois, e o motivo é o dele.
+                'mensagem' => $pedido->tocouOPortal()
+                    ? 'O resultado do pedido '.$pedido->protocolo.' não foi entregue dentro do prazo. '
+                        .'O valor voltou integralmente para o seu saldo. O pedido segue registrado do nosso '
+                        .'lado: se a resposta chegar depois, ela aparece aqui sem custo.'
+                    : \App\Services\Consultas\Providers\RpaOnrProvider::mensagemFalha(
+                        ((array) ($pedido->erro ?? []))['codigo'] ?? null,
+                    ),
+            ]);
+
+            if ($valor > 0 && $lote?->user !== null) {
+                $saldo->add(
+                    $lote->user,
+                    $valor,
+                    type: 'consulta_refund',
+                    description: 'Estorno de R$ '.number_format($valor, 2, ',', '.')
+                        .($pedido->tocouOPortal() ? ', Pesquisa Prévia sem resposta do ONR' : ', Pesquisa Prévia não feita')
+                        ." no lote #{$lote->id}",
+                    source: $lote,
+                );
+            }
+
+            if ($lote !== null) {
+                $alvo = $linha->cliente_id ? 'cliente:'.$linha->cliente_id : 'participante:'.$linha->participante_id;
+                app(FranquiaCota::class)->estornarFontes(
+                    FranquiaConsumoRegistro::query()->where('consulta_lote_id', $lote->id)
+                        ->where('alvo_chave', $alvo)->where('eixo', EixoFranquia::LOCALIZACAO),
+                    [$fonte],
+                );
+            }
+
+            return $valor;
+        });
+        if ($valor === null) {
+            return;
         }
 
         Log::warning('Pesquisa Prévia vencida sem resposta: cliente estornado', [

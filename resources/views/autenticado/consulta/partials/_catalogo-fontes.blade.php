@@ -1166,6 +1166,9 @@
                                                 <span class="fonte-opt-descricao text-sm leading-snug text-gray-500"
                                                       style="margin-top:10px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex-shrink:0">{{ $fonte['descricao'] }}</span>
                                             @endif
+                                            @if(!empty($fonte['cartorio_na_localizacao']) && !($modoMonitoramento ?? false))
+                                                <span class="mt-1 text-sm leading-snug" style="color:var(--ui-text-muted);flex-shrink:0">Na cota de localização, só o emolumento do cartório.</span>
+                                            @endif
                                             {{-- Cobertura desta consulta na seleção de alvos ("Roda em 8 de 11 alvos").
                                                  Só aparece quando a cobertura é PARCIAL — antes, a fonte que não servia
                                                  a todos os alvos era desmarcada em silêncio, e a única pista era um

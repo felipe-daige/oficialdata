@@ -107,7 +107,7 @@ test('card, home e proposta dizem por dia', function () {
     (new SubscriptionPlanSeeder)->run();
     $c = MatrizPlanos::colunas(SubscriptionPlan::allActive());
 
-    expect(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '5', 'por' => '/dia', 'rotulo' => 'localizações gratuitas', 'nota' => 'todo dia, e 3 consultas de crédito por mês', 'data' => '5'])
+    expect(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '5', 'por' => '/dia', 'rotulo' => 'localizações na cota', 'nota' => 'todo dia, e 3 consultas de crédito por mês. Na cota, pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => '5'])
         ->and(MatrizPlanos::cotaCard($c['investigacao_100'])['numero'])->toBe('15');
 
     // A home "Investigação" (09/12/2026) mostra só a escada; os planos Investigação moram em /precos.
@@ -117,8 +117,8 @@ test('card, home e proposta dizem por dia', function () {
     $card = (new DOMXPath($dom))->query('//*[@data-plano-card="investigacao_50"]')->item(0);
     expect($card)->not->toBeNull();
     $texto = preg_replace('/\s+/', ' ', $card->textContent);
-    expect($texto)->toContain('Investigação 5')->toContain('5/dia')->not->toContain('/mês localizações');
+    expect($texto)->toContain('Investigação 5')->toContain('5/dia', 'pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório')->not->toContain('/mês localizações');
 
     $pdf = preg_replace('/\s+/', ' ', strip_tags(view('reports.proposta-comercial', app(\App\Services\Comercial\PropostaComercialPdf::class)->dados())->render()));
-    expect($pdf)->toContain('5/dia')->not->toContain('localizações por mês');
+    expect($pdf)->toContain('5/dia', 'pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório')->not->toContain('localizações por mês');
 });

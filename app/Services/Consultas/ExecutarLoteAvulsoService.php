@@ -15,6 +15,9 @@ use App\Services\Consultas\Exceptions\SaldoInsuficiente;
 use App\Services\Consultas\Persistencia\PersistenciaCnpj;
 use App\Services\PricingCatalogService;
 use App\Services\SaldoService;
+use App\Support\Consultas\EixoFranquia;
+use App\Support\Consultas\MargemOnrResolver;
+use App\Support\Planos\EscadaPlanos;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 
@@ -636,6 +639,13 @@ class ExecutarLoteAvulsoService
                 if (($onr && ! isset($alvos[$chaveAlvo])) || ($foraDaCota && ! $onr)) {
                     continue;
                 }
+                // A prévia investigativa usa localização apenas na tela. A API da escada
+                // continua usando o eixo de cartório quando o plano tem essa cota.
+                if (($alvos[$chaveAlvo]['canal'] ?? null) === MargemOnrResolver::CANAL_API
+                    && in_array($fonte, (array) config('planos.cartorio_na_localizacao', []), true)
+                    && EscadaPlanos::investigativo($user)) {
+                    continue;
+                }
                 if ((float) $valor > 0) {
                     $celulas[] = ['alvo' => (string) $chaveAlvo, 'fonte' => (string) $fonte];
                 }
@@ -645,7 +655,7 @@ class ExecutarLoteAvulsoService
         $cobertas = $celulas === [] ? [] : $this->franquia->alocar($user, $celulas);
 
         // Uso justo do Ilimitado (spec 2026-10-14): localização que não coube no dia é RECUSADA,
-        // nunca cobrada como excedente — cobrar não protege o teto global da ponte.
+        // nunca cobrada como excedente, inclusive a prévia.
         if ($this->localizacaoForaDoDia($user, $celulas, $cobertas)) {
             throw new \App\Services\Consultas\Exceptions\UsoJustoAtingido(
                 (int) app(\App\Services\Entitlements\EntitlementService::class)->localizacaoTetoDia($user)
@@ -768,7 +778,8 @@ class ExecutarLoteAvulsoService
             return false;
         }
         foreach ($celulas as $c) {
-            if (in_array($c['fonte'], (array) config('planos.fontes_localizacao', []), true) && ! ($cobertas[$c['alvo'].'|'.$c['fonte']] ?? false)) {
+            if (EixoFranquia::de($c['fonte'], investigativo: true) === EixoFranquia::LOCALIZACAO
+                && ! ($cobertas[$c['alvo'].'|'.$c['fonte']] ?? false)) {
                 return true;
             }
         }

@@ -42,6 +42,13 @@ localização sai pelo preço da fonte com o desconto do plano, como antes no fi
 continua recusando além do uso justo. Crédito segue mensal: cada consulta de crédito tem custo real
 de provedor, ao contrário da localização (mensalidade fixa da ponte). Os códigos não mudaram.
 
+Desde 16/12/2026, a pesquisa prévia avulsa na tela (`pesquisa_previa_bens`) usa uma unidade de
+LOCALIZAÇÃO e cobra somente o emolumento. A lista `planos.cartorio_na_localizacao` é própria dos
+investigativos. Depois de 5 ou 15 unidades no dia, a prévia volta ao preço avulso do plano. No
+Ilimitado, entra no teto de 50 e acima dele a tela recusa. O estorno devolve a unidade e o valor
+debitado, inclusive na devolução tardia. Visualização e inteiro teor seguem fora da localização.
+A API, a Prévia Nacional e o relatório Busca de bens têm cobrança própria.
+
 ## Contrato
 
 - **Capabilities** (seeder): `consultas_inclusas_dia`, `cartorio_inclusos_dia`,
