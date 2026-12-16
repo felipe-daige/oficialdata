@@ -120,13 +120,16 @@ test('DF isolado serializa lote local, mantém alvo por pedido e bloqueia duplic
   assert.equal(estado.df.estado, 'SEM_SESSAO');assert.equal(estado.sp, undefined);assert.equal(estado.gate_aberto, false);
 });
 
-test('SP positiva conclui a reserva; replay não emite de novo', async t => {
-  const f = await fixture(t);const corpo = pedido();
-  assert.equal((await f.registrar('SP', corpo, async () => ({ estado: 'POSITIVA' }))).estado, 'POSITIVA');
-  const [arquivo] = await readdir(f.dir);
-  assert.equal(JSON.parse(await readFile(`${f.dir}/${arquivo}`, 'utf8')).estado, 'CONCLUIDO');
-  assert.equal((await f.registrar('SP', corpo, () => assert.fail('Não emitir'))).codigo, 'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
-});
+for (const estado of ['POSITIVA', 'POSITIVA_COM_EFEITO_NEGATIVA']) {
+  test(`SP ${estado} conclui a reserva e impede nova emissão`, async t => {
+    const f = await fixture(t);
+    const corpo = pedido();
+    assert.equal((await f.registrar('SP', corpo, async () => ({ estado }))).estado, estado);
+    const [arquivo] = await readdir(f.dir);
+    assert.equal(JSON.parse(await readFile(`${f.dir}/${arquivo}`, 'utf8')).estado, 'CONCLUIDO');
+    assert.equal((await f.registrar('SP', corpo, () => assert.fail('Não emitir'))).codigo, 'PEDIDO_JA_RECEBIDO_CONFERIR_RESULTADO');
+  });
+}
 
 test('CPF passa na fronteira só para SP; demais UFs seguem só CNPJ', async t => {
   const f = await fixture(t);let atos = 0;

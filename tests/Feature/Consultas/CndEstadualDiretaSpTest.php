@@ -289,3 +289,71 @@ it('CPF: positiva vira veredito pelo CPF e a frase fala em CPF', function () {
     expect($bloco['status'])->toBe('Positiva')->and($bloco['mensagem'])->toContain('ao CPF')->not->toContain('CNPJ');
     Http::assertSent(fn ($req) => $req['documento'] === '52998224725');
 });
+
+function envelopeCpenSp(array $trocas = []): array
+{
+    return $trocas + [
+        'estado' => 'POSITIVA_COM_EFEITO_NEGATIVA',
+        'resultado_origem' => CertidaoSpDocumento::RESULTADO_CPEN,
+        'certidao_emitida' => true,
+        'documento_base_origem' => '63112970',
+        'data_emissao_origem' => '15/12/2026 14:47:42',
+        'origem_respondeu' => true,
+    ];
+}
+
+it('CPEN confirmada sem PDF tem efeito de negativa e preserva a data da origem', function () {
+    Http::fake(['rpa-sp.test/sefaz-sp/certidao' => Http::response(envelopeCpenSp())]);
+    $r = app(SefazSpCertidaoProvider::class)->consultar('', ['documento' => '63112970000107']);
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['situacao'])->toBe(CertidaoSpDocumento::SITUACAO_CPEN)
+        ->and($r->raw['data_emissao'])->toBe('2026-12-15')
+        ->and($r->raw)->not->toHaveKeys(['data_validade', 'certidao_pdf_base64']);
+    $bloco = (new CndEstadualDiretaSpFonte)->normalizar($r->raw)['cnd_estadual'];
+    expect($bloco['status'])->toBe('Positiva com efeito de negativa')
+        ->and($bloco['mensagem'])->toContain('regularidade fiscal')
+        ->and($bloco)->not->toHaveKeys(['data_validade', 'comprovante_bytes_base64']);
+});
+
+it('CPEN com PDF confere o título, o documento, a data da origem e o hash', function () {
+    $documento = '63112970000107';
+    $texto = file_get_contents(base_path('tests/Fixtures/SefazSp/negativa-2026-12-08.txt'));
+    $texto = str_replace(
+        ['CERTIDÃO NEGATIVA', 'não constam pendências', '08/12/2026 10:23:23'],
+        ['CERTIDÃO POSITIVA COM EFEITOS DE NEGATIVA', 'constam débitos com exigibilidade suspensa', '15/12/2026 14:47:42'],
+        $texto,
+    );
+    $contexto = envelopeCpenSp();
+    $prazoEstendido = str_replace('90 dias', '180 (cento e oitenta) dias', $texto);
+    expect(CertidaoSpDocumento::deTexto($prazoEstendido, $documento, $contexto)['prazo_validade_dias'])->toBe(180);
+
+    $dompdf = new \Dompdf\Dompdf;
+    $dompdf->loadHtml('<meta charset="utf-8"><div style="width:490px;font-family:DejaVu Sans;font-size:10px">'.nl2br(e($texto)).'</div>');
+    $dompdf->render();
+    $pdf = $dompdf->output();
+    $envelope = envelopeCpenSp(['estado' => 'SUCESSO', 'pdf_base64' => base64_encode($pdf), 'sha256' => hash('sha256', $pdf)]);
+    Http::fake(['rpa-sp.test/sefaz-sp/certidao' => Http::sequence()
+        ->push($envelope)
+        ->push(array_replace($envelope, ['sha256' => str_repeat('0', 64)]))
+        ->push(envelopeSpReal() + ['resultado_origem' => CertidaoSpDocumento::RESULTADO_CPEN])]);
+
+    $provider = app(SefazSpCertidaoProvider::class);
+    $r = $provider->consultar('', ['documento' => $documento]);
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['certidao_pdf_base64'])->toBe(base64_encode($pdf))
+        ->and($r->raw['certidao_pdf_sha256'])->toBe(hash('sha256', $pdf))
+        ->and($r->raw['data_validade'])->toBe('2027-03-15')
+        ->and((new CndEstadualDiretaSpFonte)->normalizar($r->raw)['cnd_estadual']['status'])->toBe('Positiva com efeito de negativa')
+        ->and($provider->consultar('', ['documento' => $documento])->status)->toBe('retry')
+        ->and($provider->consultar('', ['documento' => $documento])->status)->toBe('retry');
+});
+
+it('CPEN sem PDF recusa alvo, resultado ou data divergentes', function (array $trocas) {
+    Http::fake(['rpa-sp.test/sefaz-sp/certidao' => Http::response(envelopeCpenSp($trocas))]);
+    $r = app(SefazSpCertidaoProvider::class)->consultar('', ['documento' => '63112970000107']);
+    expect($r->status)->toBe('retry')->and($r->raw)->not->toHaveKey('situacao');
+})->with([
+    'outro alvo' => [['documento_base_origem' => '18236120']],
+    'resultado divergente' => [['resultado_origem' => 'Positiva']],
+    'data inválida' => [['data_emissao_origem' => '31/02/2026 14:47:42']],
+]);

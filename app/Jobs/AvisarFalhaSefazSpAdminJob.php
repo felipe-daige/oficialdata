@@ -62,13 +62,15 @@ class AvisarFalhaSefazSpAdminJob implements ShouldQueue
         $linha = match ($motivo) {
             'RELOGIN_FALHOU' => 'CND estadual SP: o login automático no gov.br falhou.',
             'INALCANCAVEL' => 'CND estadual SP: o robô de SP (atendente 3018) não respondeu.',
-            'TRAVA' => 'CND estadual SP: o robô de SP está travado com um ato a conferir. Nenhuma CND de SP sai até liberar.',
+            'TRAVA' => 'CND estadual SP: há um ato a conferir. O mesmo documento fica bloqueado até a conferência.',
             default => 'CND estadual SP: falha no robô próprio.',
         };
 
         return $linha
             .($detalhe ? "\nMotivo: ".$detalhe : '')
-            ."\nPedidos de SP voltam para nova tentativa, sem cobrança."
+            .($motivo === 'TRAVA'
+                ? "\nO pedido afetado é estornado e aguarda conferência manual."
+                : "\nPedidos de SP voltam para nova tentativa, sem cobrança.")
             ."\nPróximo aviso deste tipo em no mínimo 1 hora.";
     }
 }

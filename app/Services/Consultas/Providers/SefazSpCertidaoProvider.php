@@ -51,6 +51,9 @@ class SefazSpCertidaoProvider implements ConsultaProvider
         if (($r['estado'] ?? '') === 'POSITIVA') {
             return $this->positiva($documento, $r);
         }
+        if (($r['estado'] ?? '') === 'POSITIVA_COM_EFEITO_NEGATIVA') {
+            return $this->positivaComEfeitoSemPdf($documento, $r);
+        }
         if ($codigo === 'FORA_DO_HORARIO_ORIGEM') {
             return $this->falha('retry', 'O SIDEB atende em dias úteis, das 6h às 21h. A consulta será refeita no horário da origem.', false);
         }
@@ -68,7 +71,9 @@ class SefazSpCertidaoProvider implements ConsultaProvider
             AvisarFalhaSefazSpAdminJob::avisar('TRAVA', $codigo);
         }
         $pdf = base64_decode((string) ($r['pdf_base64'] ?? ''), true);
-        if (($r['estado'] ?? '') !== 'SUCESSO' || ! is_string($pdf) || ! str_starts_with($pdf, '%PDF-')
+        if (($r['estado'] ?? '') !== 'SUCESSO'
+            || ! in_array($r['resultado_origem'] ?? 'Negativa', ['Negativa', CertidaoSpDocumento::RESULTADO_CPEN], true)
+            || ! is_string($pdf) || ! str_starts_with($pdf, '%PDF-')
             || strlen($pdf) > 5 * 1024 * 1024 || ! is_string($r['sha256'] ?? null)
             || ! hash_equals($r['sha256'], hash('sha256', $pdf))) {
             return $this->falha('retry', 'SP não entregou PDF original conferível; não repetimos a emissão automaticamente.', $respondeu);
@@ -85,6 +90,26 @@ class SefazSpCertidaoProvider implements ConsultaProvider
         ], billable: false, price: 0.0, origemRespondeu: true);
     }
 
+    private function positivaComEfeitoSemPdf(string $documento, array $r): RespostaProvider
+    {
+        $base = self::base($documento);
+        $emissao = CertidaoSpDocumento::dataOrigem($r['data_emissao_origem'] ?? null);
+        if (($r['documento_base_origem'] ?? null) !== $base || ($r['certidao_emitida'] ?? null) !== true
+            || ($r['resultado_origem'] ?? null) !== CertidaoSpDocumento::RESULTADO_CPEN
+            || ! empty($r['pdf_base64']) || $emissao === null) {
+            return $this->falha('retry', 'O resultado da certidão de SP não confere com o alvo ou a data da origem.', true);
+        }
+
+        return new RespostaProvider('sucesso', 200, [
+            'documento' => $documento, 'documento_base' => $base, 'tipo_consulta' => strlen($documento) === 11 ? 'cpf' : 'cnpj',
+            'situacao' => CertidaoSpDocumento::SITUACAO_CPEN, 'resultado_conferido_com_origem' => true,
+            'data_emissao' => $emissao->toDateString(),
+            'data_emissao_origem_original' => $r['data_emissao_origem'],
+            'escopo' => 'tributos_estaduais_e_divida_ativa', 'abrange_matriz_filiais' => strlen($documento) === 14,
+            'observacao_origem' => 'O SIDEB confirmou a emissão sem disponibilizar o PDF.',
+        ], billable: false, price: 0.0, origemRespondeu: true);
+    }
+
     /**
      * Com débito vinculado o SIDEB não emite: devolve `resultado=Positiva` e não há PDF. O robô só
      * diz POSITIVA quando URL (resultado, CNPJ base, data) e texto da origem concordam.
@@ -92,9 +117,10 @@ class SefazSpCertidaoProvider implements ConsultaProvider
     private function positiva(string $documento, array $r): RespostaProvider
     {
         $base = self::base($documento);
-        $data = (string) ($r['data_consulta_origem'] ?? '');
+        $data = $r['data_consulta_origem'] ?? null;
         if (($r['documento_base_origem'] ?? null) !== $base || ($r['certidao_emitida'] ?? null) !== false
-            || ! preg_match('/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/', $data)) {
+            || ($r['resultado_origem'] ?? null) !== 'Positiva' || ! empty($r['pdf_base64'])
+            || CertidaoSpDocumento::dataOrigem($data) === null) {
             return $this->falha('retry', 'SP respondeu sem certidão, mas o retorno não confere com o alvo. Nenhum veredito foi atribuído.', true);
         }
 
@@ -102,7 +128,7 @@ class SefazSpCertidaoProvider implements ConsultaProvider
             'documento' => $documento, 'documento_base' => $base, 'tipo_consulta' => strlen($documento) === 11 ? 'cpf' : 'cnpj',
             'situacao' => 'POSITIVA', 'resultado_conferido_com_origem' => true,
             'data_consulta_origem' => $data,
-            'escopo' => 'tributos_estaduais_e_divida_ativa', 'abrange_matriz_filiais' => true,
+            'escopo' => 'tributos_estaduais_e_divida_ativa', 'abrange_matriz_filiais' => strlen($documento) === 14,
             'observacao_origem' => 'O SIDEB não emitiu a certidão negativa: há débitos tributários estaduais ou de dívida ativa vinculados ao '
                 .(strlen($documento) === 11 ? 'CPF' : 'CNPJ').'. A lista só abre para o titular, representante ou procurador.',
         ], billable: false, price: 0.0, origemRespondeu: true);

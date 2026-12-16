@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, readFile } from 'node:fs/promises';
+import { EventEmitter } from 'node:events';
+import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { ServicoSp, processoSpConfere } from '../src/sefaz-sp/servico.mjs';
-import { conferirDownload, planoSp, CNPJ, ORIGEM, RAIZ } from '../src/sefaz-sp/ato.mjs';
+import { capturarSp, conferirDownload, planoSp, CNPJ, ORIGEM, RAIZ, RESULTADO_CPEN } from '../src/sefaz-sp/ato.mjs';
 import { pedidoPermitidoNaSonda, protegerSondaSp } from '../src/sefaz-sp/sonda.mjs';
 import { comExclusaoSp } from '../src/sefaz-sp/exclusao.mjs';
 
@@ -86,20 +87,35 @@ test('sucesso persiste original/contexto e fecha apenas a aba própria', async t
   const r = await f.s.consultar({ documento: CNPJ });assert.equal(r.estado, 'SUCESSO');
   assert.deepEqual(Buffer.from(r.pdf_base64, 'base64'), bytes);assert.equal(r.documento_base_origem, '63112970');
   assert.equal(f.fechadas(), 1);assert.equal(atos, 1);assert.equal(f.conexoes(), 1);
-  await assert.rejects(readFile(join(f.dir, 'atos/ato-a-conferir.json')), { code: 'ENOENT' });
+  await assert.rejects(readFile(join(f.dir, 'atos', 'a-conferir', 'cnpj-63112970.json')), { code: 'ENOENT' });
 });
 
-test('falha após marcador bloqueia próximos atos inclusive depois de reconectar', async t => {
-  let atos = 0;
-  const f = await fixture(t, async (_p, _d, opts) => { atos++;await opts.marcarInicio({ documento: CNPJ });throw Error('Resposta perdida'); });
-  await f.s.preparar();await f.s.preparando;
-  assert.equal((await f.s.consultar({ documento: CNPJ })).codigo, 'RESULTADO_INDETERMINADO_SEM_REPETICAO');
+test('resultado desconhecido isola o documento e sua filial após reinício, e outro alvo emite', async t => {
+  const outroCnpj = '44230464000160';
+  const filial = '63112970000280';
+  const atos = [];
+  const f = await fixture(t, async (p, doc, opts) => {
+    atos.push(doc);
+    const r = await sucessoSp(p, doc, opts);
+    if (doc === CNPJ) throw Error('RESULTADO_DESCONHECIDO');
+    return r;
+  });
+  const r = await f.s.consultar({ documento: CNPJ });
+  assert.equal(r.codigo, 'RESULTADO_INDETERMINADO_SEM_REPETICAO');
+  const trava = join(f.dir, 'atos', 'a-conferir', 'cnpj-63112970.json');
+  const registro = JSON.parse(await readFile(trava, 'utf8'));
+  assert.equal(registro.documento, CNPJ);
+  assert.match(registro.id, /^[a-f0-9-]{36}$/);
+  assert.equal(f.s.estado().estado, 'CONEXAO_EXISTENTE');
   assert.equal((await f.s.consultar({ documento: CNPJ })).codigo, 'CONFERIR_ATO_ANTERIOR');
-  assert.equal(f.fechadas(), 0);assert.equal(atos, 1);
+  assert.equal(f.fechadas(), 0);
   await f.s.soltar();
-  const outro = new ServicoSp(f.opts);await outro.preparar();await outro.preparando;
-  assert.equal(outro.estado().estado, 'CONFERIR_ATO_ANTERIOR');assert.equal(f.conexoes(), 1);
-  await outro.soltar();
+  const reiniciado = new ServicoSp(f.opts);
+  t.after(() => reiniciado.soltar());
+  assert.equal((await reiniciado.consultar({ documento: filial })).codigo, 'CONFERIR_ATO_ANTERIOR');
+  assert.equal((await reiniciado.consultar({ documento: outroCnpj })).estado, 'SUCESSO');
+  assert.deepEqual(atos, [CNPJ, outroCnpj]);
+  assert.deepEqual(JSON.parse(await readFile(trava, 'utf8')), registro);
 });
 
 test('consulta concorrente não cria segundo ato', async t => {
@@ -124,7 +140,7 @@ test('sondagem apenas lê formulário em aba própria, sem marcador ou captura',
   const r = await f.s.sondar();assert.equal(r.estado, 'FORMULARIO_AUTENTICADO');
   assert.equal(r.emissao, false);assert.equal(navegacoes, 1);assert.equal(fechadas, 1);
   assert.equal(esperasDom, 1);
-  await assert.rejects(readFile(join(f.dir, 'atos/ato-a-conferir.json')), { code: 'ENOENT' });
+  await assert.rejects(readFile(join(f.dir, 'atos', 'a-conferir', 'cnpj-63112970.json')), { code: 'ENOENT' });
 });
 
 test('SSO intermediário não é classificado como login concluído ou sessão expirada', async t => {
@@ -200,49 +216,76 @@ test('pedidos de dois alvos reutilizam uma conexão mas isolam abas e arquivos',
     assert.match(Buffer.from(r.pdf_base64, 'base64').toString(), new RegExp(documento));
   }
   const { readdir } = await import('node:fs/promises');
-  const dirs = await readdir(join(f.dir, 'atos'));
+  const dirs = (await readdir(join(f.dir, 'atos'))).filter(d => d !== 'a-conferir');
   assert.equal(dirs.length, 2);assert.equal(f.fechadas(), 2);assert.equal(f.conexoes(), 1);
   const bytes = await Promise.all(dirs.map(d => readFile(join(f.dir, 'atos', d, 'documento-original.pdf'), 'utf8')));
   for (const doc of documentos) assert.equal(bytes.filter(s => s.includes(doc)).length, 1);
 });
 
-test('reconecta o navegador dedicado antes da captura e preserva o marcador de ato', async t => {
-  const f = await fixture(t, () => { throw Error('Formulário indisponível'); });
+test('migra marcador global para o CPF inteiro e preserva o ato na reconexão', async t => {
+  const cpf = '52998224725';
+  const fixtureAtos = [];
+  const f = await fixture(t, async (p, doc, opts) => {
+    fixtureAtos.push(doc);
+    return sucessoSp(p, doc, opts);
+  });
   await f.s.preparar();
   await f.s.preparando;
+  const legado = join(f.dir, 'atos', 'ato-a-conferir.json');
+  const registro = { id: 'pedido-legado', documento: cpf };
+  await writeFile(legado, JSON.stringify(registro), { mode: 0o600 });
   f.s.browser.connected = false;
   f.s.conectar = async () => ({ connected: true, newPage: async () => ({ close: async () => {} }), disconnect: async () => {} });
-  assert.equal((await f.s.consultar({ documento: CNPJ })).codigo, 'PREFLIGHT_OU_SESSAO_NAO_CONFERIDO');
-  f.s.browser.connected = false;
-  await (await import('node:fs/promises')).writeFile(join(f.dir, 'atos', 'ato-a-conferir.json'), '{}');
-  assert.equal((await f.s.consultar({ documento: CNPJ })).codigo, 'CONFERIR_ATO_ANTERIOR');
+  assert.equal((await f.s.consultar({ documento: cpf })).codigo, 'CONFERIR_ATO_ANTERIOR');
+  assert.equal((await f.s.consultar({ documento: CNPJ })).estado, 'SUCESSO');
+  assert.deepEqual(fixtureAtos, [CNPJ]);
+  assert.deepEqual(JSON.parse(await readFile(join(f.dir, 'atos', 'a-conferir', 'cpf-'+cpf+'.json'), 'utf8')), registro);
+  await assert.rejects(readFile(legado), { code: 'ENOENT' });
 });
 
 // 07/12/2026, lote 1268: com débito vinculado o SIDEB volta `resultado=Positiva`, sem PDF.
 const TEXTO_POSITIVA = 'Resultado: Não foi possível emitir a Certidão Negativa de Débitos\npara o CNPJ 63112970\n'
   + 'Existem débitos vinculados ao documento pesquisado';
-function paginaEmissor(urlRetorno, textoRetorno) {
-  let url = 'about:blank', avaliacoes = 0;const cliques = [], selecoes = [], digitados = [];
+function paginaEmissor(urlRetorno, textoRetorno, href = null) {
+  let url = 'about:blank', avaliacoes = 0, detalhes = 0;
+  const cliques = [], selecoes = [], digitados = [];
+  const download = new EventEmitter();
+  download.send = async cmd => cmd === 'Fetch.getResponseBody' ? { body: PDF_SP.toString('base64'), base64Encoded: true } : {};
+  download.detach = async () => {};
+  const a = href ? { href, innerText: 'Baixar eCND', target: '', setAttribute: () => {},
+    getClientRects: () => detalhes ? [1] : [] } : null;
   const page = {
     on: () => {}, off: () => {}, url: () => url, waitForSelector: async () => {},
     goto: async u => { url = u; }, select: async (_s, v) => { selecoes.push(v); }, type: async (c, v) => { digitados.push([c, v]); },
     waitForNavigation: async () => { url = urlRetorno; },
-    click: async seletor => { cliques.push(seletor); },
+    waitForFunction: async () => {
+      if (!a || !detalhes) throw Object.assign(Error('Tempo esgotado'), { name: 'TimeoutError' });
+    },
+    click: async seletor => {
+      cliques.push(seletor);
+      if (seletor === '[data-oficialdata-sp-baixar="1"]') download.emit('Fetch.requestPaused', {
+        request: { url: href, method: 'GET' }, responseStatusCode: 200,
+      });
+    },
     evaluate: async (fn, ...args) => {
       avaliacoes++;
       if (avaliacoes === 1) return { form: true, autenticado: true, cnpj: true, alvo_vazio: true, csrf: true, sem_captcha_visivel: true };
       if (avaliacoes === 2) return true;
-      globalThis.document = { body: { innerText: textoRetorno } };
+      globalThis.document = { body: { innerText: textoRetorno },
+        querySelectorAll: seletor => seletor === 'a' ? (a ? [a] : [])
+          : [{ innerText: 'Clique aqui para ver mais informações', click: () => { detalhes++; } }] };
       try { return fn(...args); } finally { delete globalThis.document; }
     },
-    target: () => assert.fail('Positiva não abre CDP de download'),
+    target: () => {
+      if (!href) assert.fail('Resposta sem PDF não abre CDP de download');
+      return { createCDPSession: async () => download };
+    },
   };
   return { page, cliques, selecoes, digitados };
 }
 const URL_POSITIVA = `${ORIGEM}${RAIZ}/EmitirECND/CertidaoEmitida?cnpj=63112970&dataHora=07%2F12%2F2026%2018%3A59%3A17&resultado=Positiva&idConsultaPGE=2754658`;
 
 test('SIDEB positiva vira resposta da origem, sem download e sem identificador PGE', async () => {
-  const { capturarSp } = await import('../src/sefaz-sp/ato.mjs');
   const { page, cliques } = paginaEmissor(URL_POSITIVA, TEXTO_POSITIVA);let marcas = 0;
   const r = await capturarSp(page, CNPJ, { marcarInicio: async () => { marcas++; } });
   assert.deepEqual(r, { positiva: true, documento_base_origem: '63112970', data_consulta_origem: '07/12/2026 18:59:17',
@@ -252,12 +295,60 @@ test('SIDEB positiva vira resposta da origem, sem download e sem identificador P
 });
 
 test('positiva sem o texto da origem ou de outro alvo continua indeterminada', async () => {
-  const { capturarSp } = await import('../src/sefaz-sp/ato.mjs');
   for (const [url, texto] of [[URL_POSITIVA, 'Página qualquer'],
     [URL_POSITIVA.replace('cnpj=63112970', 'cnpj=18236120'), TEXTO_POSITIVA],
     [URL_POSITIVA.replace(/dataHora=[^&]+/, 'dataHora=ontem'), TEXTO_POSITIVA]]) {
     const { page } = paginaEmissor(url, texto);
     await assert.rejects(capturarSp(page, CNPJ, { marcarInicio: async () => {} }), /RESULTADO_NAO_CONFERIDO/);
+  }
+});
+
+const DATA_CPEN = '15/12/2026 14:47:42';
+const URL_CPEN = new URL(URL_POSITIVA);
+URL_CPEN.searchParams.set('resultado', RESULTADO_CPEN);
+URL_CPEN.searchParams.set('dataHora', DATA_CPEN);
+const LINK_CPEN = new URL(ORIGEM + RAIZ + '/EmitirECND/BaixarCertidao');
+LINK_CPEN.search = new URLSearchParams({ numeroDocumento: '63112970', tipoCertidao: RESULTADO_CPEN,
+  dataEmissao: DATA_CPEN, idConsultaPGE: URL_CPEN.searchParams.get('idConsultaPGE') });
+const TEXTO_CPEN = 'Resultado: Certidão Positiva de efeito negativo Emitida com sucesso para o CNPJ 63112970';
+
+test('CPEN confere URL e texto, baixa o PDF em um clique e libera a trava após arquivar', async t => {
+  const { page, cliques } = paginaEmissor(URL_CPEN.href, TEXTO_CPEN, LINK_CPEN.href);
+  const f = await fixture(t, (_p, doc, opcoes) => capturarSp(page, doc, opcoes));
+  const r = await f.s.consultar({ documento: CNPJ });
+  assert.equal(r.estado, 'SUCESSO');
+  assert.equal(r.resultado_origem, RESULTADO_CPEN);
+  assert.equal(r.data_emissao_origem, DATA_CPEN);
+  assert.deepEqual(Buffer.from(r.pdf_base64, 'base64'), PDF_SP);
+  assert.equal(r.sha256, createHash('sha256').update(PDF_SP).digest('hex'));
+  assert.deepEqual(cliques, ['#btnEmitir', '[data-oficialdata-sp-baixar="1"]']);
+  await assert.rejects(readFile(join(f.dir, 'atos', 'a-conferir', 'cnpj-63112970.json')), { code: 'ENOENT' });
+});
+
+test('CPEN sem link comunica a emissão confirmada e libera o documento', async t => {
+  const { page, cliques } = paginaEmissor(URL_CPEN.href, TEXTO_CPEN);
+  const f = await fixture(t, (_p, doc, opcoes) => capturarSp(page, doc, opcoes));
+  const r = await f.s.consultar({ documento: CNPJ });
+  assert.equal(r.estado, 'POSITIVA_COM_EFEITO_NEGATIVA');
+  assert.equal(r.certidao_emitida, true);
+  assert.equal(r.pdf_base64, undefined);
+  assert.deepEqual(cliques, ['#btnEmitir']);
+  const arquivo = join(f.dir, 'atos', 'a-conferir', 'cnpj-63112970.json');
+  await assert.rejects(readFile(arquivo), { code: 'ENOENT' });
+});
+
+test('CPEN divergente de texto, alvo, data ou link conserva a recusa', async () => {
+  const casos = [
+    [URL_CPEN.href, TEXTO_POSITIVA, LINK_CPEN.href],
+    [URL_CPEN.href.replace('cnpj=63112970', 'cnpj=18236120'), TEXTO_CPEN, LINK_CPEN.href],
+    [URL_CPEN.href.replace('15%2F12%2F2026', '31%2F02%2F2026'), TEXTO_CPEN, LINK_CPEN.href],
+    [URL_CPEN.href, TEXTO_CPEN, LINK_CPEN.href.replace('idConsultaPGE=2754658', 'idConsultaPGE=2345678')],
+    [URL_CPEN.href, TEXTO_CPEN, LINK_CPEN.href.replace('tipoCertidao=PositivaComEfeitoNegativo', 'tipoCertidao=Negativa')],
+  ];
+  for (const [url, texto, link] of casos) {
+    const { page, cliques } = paginaEmissor(url, texto, link);
+    await assert.rejects(capturarSp(page, CNPJ, { marcarInicio: async () => {} }), /NAO_CONFERIDO/);
+    assert.deepEqual(cliques, ['#btnEmitir']);
   }
 });
 
@@ -271,7 +362,7 @@ test('positiva solta o marcador, fecha a aba e não bloqueia o próximo pedido',
   const r = await f.s.consultar({ documento: CNPJ });
   assert.equal(r.estado, 'POSITIVA');assert.equal(r.certidao_emitida, false);assert.equal(r.motivo_origem, 'DEBITOS_VINCULADOS');
   assert.equal(r.pdf_base64, undefined);assert.equal(f.fechadas(), 1);
-  await assert.rejects(readFile(join(f.dir, 'atos/ato-a-conferir.json')), { code: 'ENOENT' });
+  await assert.rejects(readFile(join(f.dir, 'atos', 'a-conferir', 'cnpj-63112970.json')), { code: 'ENOENT' });
   assert.equal((await f.s.consultar({ documento: CNPJ })).estado, 'POSITIVA');assert.equal(atos, 2);
 });
 
@@ -300,7 +391,7 @@ test('relogin recusado devolve RELOGIN_FALHOU sem marcador e não trava o próxi
   const r = await f.s.consultar({ documento: CNPJ });
   assert.deepEqual([r.codigo, r.motivo, r.recuperavel, r.solicitacao_iniciada], ['RELOGIN_FALHOU', 'FREIO_LIMITE_DIARIO', true, false]);
   assert.equal(capturas, 1);assert.equal(f.fechadas(), 1);assert.equal(f.s.estado().estado, 'CONEXAO_EXISTENTE');
-  await assert.rejects(readFile(join(f.dir, 'atos/ato-a-conferir.json')), { code: 'ENOENT' });
+  await assert.rejects(readFile(join(f.dir, 'atos', 'a-conferir', 'cnpj-63112970.json')), { code: 'ENOENT' });
   f.s.relogar = async () => { throw Error('2captcha caiu'); };
   assert.equal((await f.s.consultar({ documento: CNPJ })).codigo, 'RELOGIN_FALHOU');
 });
@@ -382,7 +473,6 @@ test('relogin SP não gasta com sessão viva nem fora do Login Único', async ()
 });
 
 test('CPF: escolhe o tipo CPF, digita os 11 dígitos e confere a positiva pelo CPF inteiro', async () => {
-  const { capturarSp } = await import('../src/sefaz-sp/ato.mjs');
   const cpf = '52998224725';
   const url = `${ORIGEM}${RAIZ}/EmitirECND/CertidaoEmitida?cnpj=${cpf}&dataHora=08%2F12%2F2026%2014%3A00%3A00&resultado=Positiva&idConsultaPGE=1`;
   const texto = `Resultado: Não foi possível emitir a Certidão Negativa de Débitos\npara o CPF ${cpf}\nExistem débitos vinculados ao documento pesquisado`;
