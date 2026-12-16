@@ -133,7 +133,7 @@ class RelatoriosApiController extends Controller
             return RespostaApi::erroTransporte(422, 'Marca inválida.', [$e->getMessage()], $request);
         }
         if ($caminho === null) {
-            return RespostaApi::erroTransporte(409, 'Sem relatório para a marca.', ['Este pedido não tem o relatório da Ficha pronto.'], $request);
+            return RespostaApi::erroTransporte(409, 'Sem relatório para a marca.', ['Este pedido não tem o relatório fichadoimovel pronto.'], $request);
         }
 
         return Storage::disk('local')->download($caminho, "relatorio-{$p->id}-marca.pdf", ['Cache-Control' => 'private, no-store']);

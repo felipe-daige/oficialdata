@@ -35,7 +35,7 @@
   <div class="surge-2" style="display: flex; flex-direction: column; gap: 10px">
     <button type="button" class="t-cert__acao t-cert__acao--1" onclick="{{abrirRelatorio}}">
       <span class="t-cert__selo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2z"></path><path d="M14 2v6h6M8 13h8M8 17h5"></path></svg></span>
-      <span style="flex: 1"><strong style="font-size: 17px">Abrir o relatório da Ficha</strong><span class="t-cert__sub">{{subRelatorio}}</span></span>
+      <span style="flex: 1"><strong style="font-size: 17px">Abrir o relatório fichadoimovel</strong><span class="t-cert__sub">{{subRelatorio}}</span></span>
       <span aria-hidden="true" style="font-size: 20px">→</span>
     </button>
     <sc-if value="{{marca.pronto}}">

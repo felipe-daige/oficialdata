@@ -542,6 +542,9 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 16/12/2026: o PDF nosso se chama **"Relatório fichadoimovel"** na tela (aba do visor, nota e botão da certidão), não
+  "Relatório da Ficha" (Felipe). "Pedir de novo" ganhou o ícone de refazer.
+
 - [x] 16/12/2026: **"Com a minha marca" ao lado de todo "Baixar"** (Felipe: "4,90 em tudo, no máximo de lugares"): no topo do
   pedido, na tela cheia do visor, na ficha simples e nos botões de enviar do Posso comprar?, Pronto para anunciar e Kit. Vale
   para todo relatório e para a consulta de pessoa; documento do cartório segue sem marca. A OficialData remonta o relatório
@@ -550,8 +553,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   imobiliária: o PDF da Ficha é um, o com a marca é o outro. R$ 4,90 sem plano, sem custo no plano.
 
 - [x] 16/12/2026: **resultado da certidão com o documento ao lado e a marca da empresa** (Felipe): o PDF virou páginas em imagem
-  num visor nosso (`PaginasPdf`, `js/ficha-visor.js`: abas "Documento original" e "Relatório da Ficha", zoom, tela cheia; no
-  celular, miniaturas); na certidão o original abre sozinho à direita. Dois botões: "Abrir o relatório da Ficha" e "Gerar com
+  num visor nosso (`PaginasPdf`, `js/ficha-visor.js`: abas "Documento original" e "Relatório fichadoimovel", zoom, tela cheia; no
+  celular, miniaturas); na certidão o original abre sozinho à direita. Dois botões: "Abrir o relatório fichadoimovel" e "Gerar com
   a minha marca" (`PdfComMarca`, que pede à OficialData `POST /v1/documentos/{protocolo}/marca`). A marca ficou liberada para
   todos: no plano sai sem custo; sem plano, R$ 4,90 (`app.ficha_marca_preco`) do saldo, uma vez por pedido, devolvido se não
   sair. A consulta de pessoa passou a sair só com a marca da Ficha (a da empresa vem pelo botão); o relatório de plano segue

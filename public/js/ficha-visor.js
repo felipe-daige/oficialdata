@@ -1,5 +1,5 @@
 /* Ficha do Imóvel: o visor do PDF do pedido e a janela "Gerar com a minha marca" (16/12/2026).
- * As páginas chegam em imagem (App\Support\Ficha\PaginasPdf): abas para o documento original e o relatório da Ficha, zoom,
+ * As páginas chegam em imagem (App\Support\Ficha\PaginasPdf): abas para o documento original e o relatório fichadoimovel, zoom,
  * contagem de páginas e tela cheia. No celular, ao lado do resultado, viram miniaturas que abrem em tela cheia.
  * A tela cheia entra no histórico: o voltar do celular fecha a janela, não a página. */
 (function () {
