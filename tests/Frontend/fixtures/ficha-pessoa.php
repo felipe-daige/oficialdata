@@ -65,6 +65,6 @@ foreach (['rodando' => $pj, 'completa' => $maria, 'achada' => '52998224725'] as 
     $p = App\Models\FichaPessoa::where('documento', $doc)->where('user_id', $conta->id)->sole();
     $ficha = FichaDaPessoa::ficha($conta, $p->id);
     $saida['pessoa-'.$nome] = ['html' => view('ficha.area.pessoa', ['titulo' => $ficha['nome'], 'descricao' => 'x', 'canonical' => 'x', 'privado' => true, 'p' => $ficha, 'errors' => new Illuminate\Support\ViewErrorBag])->render(),
-        'andamento' => ['temas' => ['processos' => ['feitas' => 23, 'total' => 53]], 'marca' => $ficha['marca']]];
+        'andamento' => ['temas' => ['processos' => ['feitas' => 23, 'total' => 53]], 'pedidos' => (object) collect($ficha['onde'])->where('vivo', true)->mapWithKeys(fn ($o) => [$o['id'] => ['feitas' => 23, 'total' => 53]])->all(), 'marca' => $ficha['marca']]];
 }
 echo json_encode($saida, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

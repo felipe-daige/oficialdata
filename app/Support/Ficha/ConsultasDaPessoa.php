@@ -79,7 +79,7 @@ final class ConsultasDaPessoa
      *
      * @param  Collection<int, FichaPessoaPedido>  $aparicoes
      * @param  (callable(FichaPedido): ?array)|null  $andamento
-     * @return array<string, array{feitas: ?int, total: ?int, link: string, produto: string}>
+     * @return array<string, array{feitas: ?int, total: ?int, pedido: int, link: string, produto: string}>
      */
     public static function agora(Collection $aparicoes, FichaPessoa $pessoa, ?callable $andamento = null): array
     {
@@ -94,7 +94,7 @@ final class ConsultasDaPessoa
             foreach ($temas as $tema) {
                 [$feitas, $total] = self::contar($vivo, $tema, (string) $a->papel, (string) $pessoa->nome);
                 // Dois pedidos rodando no mesmo tema: vale o mais novo, que é o primeiro da lista.
-                $saida[$tema] ??= ['feitas' => $feitas, 'total' => $total, 'link' => $p->naArea(), 'produto' => (string) (ProdutosFicha::nomeDe((string) $p->produto) ?? 'Pedido')];
+                $saida[$tema] ??= ['feitas' => $feitas, 'total' => $total, 'pedido' => $p->id, 'link' => $p->naArea(), 'produto' => (string) (ProdutosFicha::nomeDe((string) $p->produto) ?? 'Pedido')];
             }
         }
 
@@ -165,7 +165,7 @@ final class ConsultasDaPessoa
      * nunca consultado e sem avulsa à venda leva ao Posso comprar?, que consulta os cinco.
      *
      * @param  list<array<string, mixed>>  $fontes  as fontes que já responderam
-     * @return list<array{nome: string, url: string, preco: ?string}>
+     * @return list<array{nome: string, url: string, preco: ?string, emissor: ?string, logos: list<array<string, mixed>>, icone: ?string}>
      */
     public static function paraConsultar(string $tema, FichaPessoa $pessoa, array $fontes = []): array
     {
@@ -179,12 +179,15 @@ final class ConsultasDaPessoa
             $precos = array_filter(array_column(DocumentosFicha::precosPessoa($slug), $pessoa->tipo === 'PJ' ? 'PJ' : 'PF'), 'is_numeric');
             // Não vende para este tipo de pessoa em estado nenhum: não oferece.
             if ($precos !== []) {
-                $saida[] = ['nome' => $doc['nome'], 'url' => MarcaFicha::url('/app/certidoes/'.$slug.'/pedir?pessoa='.$pessoa->id), 'preco' => (count(array_unique($precos)) > 1 ? 'a partir de ' : '').AreaFicha::brl((float) min($precos))];
+                $saida[] = ['nome' => $doc['nome'], 'url' => MarcaFicha::url('/app/certidoes/'.$slug.'/pedir?pessoa='.$pessoa->id), 'preco' => (count(array_unique($precos)) > 1 ? 'a partir de ' : '').AreaFicha::brl((float) min($precos)),
+                    'emissor' => OrgaosFicha::emissor($slug), 'logos' => OrgaosFicha::doDocumento($slug), 'icone' => null];
             }
         }
         // Sem avulsa à venda (sanções nunca tem; a da Receita às vezes sai do ar), quem consulta o tema é o Posso comprar?.
         if ($saida === [] && $fontes === [] && ($comprar = ProdutosFicha::buscar('posso-comprar')) !== null && $comprar['disponivel']) {
-            $saida[] = ['nome' => 'Vem na ficha Posso comprar?', 'url' => MarcaFicha::url('/app/relatorios/posso-comprar/pedir?pessoa='.$pessoa->id), 'preco' => null];
+            $preco = collect(ProdutosFicha::catalogoArea())->firstWhere('slug', 'posso-comprar')['preco'] ?? null;
+            $saida[] = ['nome' => 'Vem na ficha Posso comprar?', 'url' => MarcaFicha::url('/app/relatorios/posso-comprar/pedir?pessoa='.$pessoa->id), 'preco' => $preco,
+                'emissor' => 'Confere os 5 assuntos de uma vez', 'logos' => [], 'icone' => (string) $comprar['icone']];
         }
 
         return $saida;

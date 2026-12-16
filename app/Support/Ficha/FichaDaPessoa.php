@@ -260,7 +260,7 @@ final class FichaDaPessoa
             'protestos' => $j['protestos'],
             'protestos_total' => array_sum(array_map(fn ($x) => (float) ($x['valor'] ?? 0), $j['protestos'])),
             'onde' => self::onde($aparicoes, $user),
-            'antes' => self::antesDeAssinar($temas),
+            'antes' => self::antesDeAssinar($temas, self::semResposta($j['fontes'], $tribunais)),
             'conferida' => collect($temas)->contains(fn ($t) => $t['icone'] !== '-'),
             'guarda' => match (true) {
                 $vigente => 'Guardada enquanto seu plano estiver ativo.',
@@ -322,7 +322,7 @@ final class FichaDaPessoa
             $c = $area->cartao($pedido, $user);
 
             return [
-                'produto' => $c['ficha'], 'icone' => $c['icone'], 'titulo' => $c['titulo'], 'lugar' => $c['cidade'],
+                'id' => $pedido->id, 'produto' => $c['ficha'], 'icone' => $c['icone'], 'titulo' => $c['titulo'], 'lugar' => $c['cidade'],
                 'papeis' => $grupo->map(fn (FichaPessoaPedido $a) => ['nome' => self::PAPEIS[$a->papel] ?? ucfirst(str_replace('_', ' ', (string) $a->papel)), 'vinculo' => $a->vinculo, 'achado' => $a->origem === 'matricula'])->values()->all(),
                 'data' => $pedido->created_at?->timezone(AreaFicha::FUSO)->format('d/m/Y'), 'quando' => $pedido->created_at?->getTimestamp(),
                 'situacao' => $c['estado'] === 'producao' ? ($c['noCartorio'] ? 'No cartório' : 'Processando') : $c['selo'], 'tom' => $c['tom'], 'vivo' => $c['estado'] === 'producao',
@@ -396,20 +396,58 @@ final class FichaDaPessoa
         return md5((string) json_encode($aparicoes->map(fn (FichaPessoaPedido $a) => [$a->id, $a->pedido?->status, $a->consultas !== null, $a->updated_at?->getTimestamp()])->all()));
     }
 
-    /** O que pedir ao vendedor antes de assinar, pelo que pesou. @return list<string> */
-    public static function antesDeAssinar(array $temas): array
+    /**
+     * O que pedir antes de assinar, pelo que pesou, e o que vale consultar de novo porque não respondeu.
+     *
+     * @param  array{tema: ?string, n: int, tribunais: bool}  $semResposta
+     * @return list<array{titulo: string, texto: string, tom: string, acao?: array{rotulo: string, url: string, nome: string, gaveta: bool}}>
+     */
+    public static function antesDeAssinar(array $temas, array $semResposta = ['tema' => null, 'n' => 0, 'tribunais' => false]): array
     {
         $porTema = array_column($temas, 'icone', 'tema');
-        $pedir = array_filter([
-            ($porTema['processos'] ?? null) === 'x' ? 'Certidão de objeto e pé dos processos de cobrança' : null,
-            ($porTema['protestos'] ?? null) === 'x' ? 'Comprovante de baixa dos protestos' : null,
-            ($porTema['dividas'] ?? null) === 'x' ? 'Comprovante de quitação ou parcelamento da dívida' : null,
-            ($porTema['certidoes'] ?? null) === 'x' ? 'Certidão atualizada que explique a positiva' : null,
-            ($porTema['sancoes'] ?? null) === 'x' ? 'Conversa com um advogado antes de assinar' : null,
-            in_array('atencao', $porTema, true) ? 'As certidões que não responderam, tiradas de novo' : null,
-        ]);
+        $pesou = fn (string $tema) => ($porTema[$tema] ?? null) === 'x';
+        $itens = array_values(array_filter([
+            $pesou('processos') ? ['titulo' => 'Certidão de objeto e pé', 'texto' => 'Dos processos que podem alcançar o imóvel. Mostra em que pé está cada um.', 'tom' => 'erro'] : null,
+            $pesou('protestos') ? ['titulo' => 'Baixa dos protestos', 'texto' => 'Comprovante de pagamento ou carta de anuência do credor.', 'tom' => 'erro'] : null,
+            $pesou('dividas') ? ['titulo' => 'Quitação da dívida', 'texto' => 'Comprovante de pagamento ou do parcelamento em dia.', 'tom' => 'erro'] : null,
+            $pesou('certidoes') ? ['titulo' => 'Certidão que explique a positiva', 'texto' => 'Atualizada, com o que consta e a situação de cada item.', 'tom' => 'erro'] : null,
+            $pesou('sancoes') ? ['titulo' => 'Conversa com um advogado', 'texto' => 'Há sanção registrada. Vale entender o alcance antes de assinar.', 'tom' => 'erro'] : null,
+        ]));
+        if ($semResposta['n'] > 0) {
+            $t = collect($temas)->firstWhere('tema', $semResposta['tema']);
+            $de = $t['consultar'][0] ?? null;
+            $itens[] = ['titulo' => 'Consultar de novo o que não respondeu', 'tom' => 'alerta',
+                'texto' => ($semResposta['n'] === 1 ? ($semResposta['tribunais'] ? '1 tribunal não respondeu' : '1 fonte não respondeu') : $semResposta['n'].($semResposta['tribunais'] ? ' tribunais não responderam' : ' fontes não responderam')).'. Não quer dizer que há pendência.']
+                + ($de !== null ? ['acao' => ['rotulo' => 'Consultar de novo', 'url' => $de['url'], 'nome' => $de['nome'], 'gaveta' => true]]
+                    : ['acao' => ['rotulo' => 'Ver quais', 'url' => '#tema-'.$semResposta['tema'], 'nome' => '', 'gaveta' => false]]);
+        }
 
-        return array_values($pedir);
+        return $itens;
+    }
+
+    /**
+     * Quantas fontes não responderam e em que tema, o de mais casos primeiro. Em processos conta tribunal, não sistema:
+     * o 1º e o 2º grau do mesmo tribunal são um só.
+     *
+     * @return array{tema: ?string, n: int, tribunais: bool}
+     */
+    private static function semResposta(array $fontes, array $tribunais): array
+    {
+        $conta = [];
+        foreach ($fontes as $f) {
+            if (($f['situacao'] ?? null) === LeitorResultados::NAO_RESPONDEU) {
+                $tema = self::temaDa((array) $f);
+                $conta[$tema] = ($conta[$tema] ?? 0) + 1;
+            }
+        }
+        if (isset($conta['processos']) && $tribunais['total'] > 0) {
+            $conta['processos'] = count($tribunais['calados']);
+        }
+        $conta = array_filter($conta);
+        arsort($conta);
+        $tema = array_key_first($conta);
+
+        return ['tema' => $tema, 'n' => array_sum($conta), 'tribunais' => $tema === 'processos' && count($conta) === 1 && $tribunais['total'] > 0];
     }
 
     /** Tribunal com processo só é ✕ quando algum processo dele pode alcançar o imóvel, como na lista dos temas. */
