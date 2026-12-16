@@ -135,3 +135,16 @@ Os dois PDFs cobrem só o e-Proc da própria instância e excluem PROJUDI, SPROC
 
 Reabertas para PF: `certidao_tjto_civel_1g` e `certidao_tjto_civel_2g` (saíram da pausa do ambiente e voltaram ao
 controle automático). As outras sete seguem fora, até uma emissão conferida de cada.
+
+### Criminal, 1º e 2º grau (16/12, UTC)
+
+Autorizado pelo Felipe, CPF do dono, R$ 0. A 1ª rodada (01:01) não emitiu nada: as duas sessões estavam vivas, mas a
+consulta do tribunal não mostrava o campo `#cpf` em 10 s; voltou sozinha às 01:10, sem relogin. A 2ª rodada passou:
+
+| Grau | Código | Veredito | Verificador | Tempo |
+|---|---|---|---|---|
+| 1º | `322d88e4` | Negativa, válida até 13/02/2027 | confirmou | 268 s |
+| 2º | `197d95cc` | Negativa, válida até 13/02/2027 | confirmou | 209 s |
+
+Lentidão do tribunal naquela hora, com a VPS sob limite de CPU da Hostinger. PDFs cobrem só o e-Proc da instância
+("AÇÕES E EXECUÇÕES CRIMINAIS"). Reabertas para PF: `certidao_tjto_criminal_1g` e `certidao_tjto_criminal_2g`.
