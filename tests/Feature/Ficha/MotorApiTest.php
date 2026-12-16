@@ -1037,7 +1037,10 @@ function motorJaTenho(): array
 
 it('já tenho a matrícula: o formulário pede só o PDF, sem cartório e sem imóvel', function () {
     $html = $this->get('https://fichadoimovel.com.br/documentos/leitura-matricula/pedir')->assertOk()
-        ->assertSee('data-lm-arquivo', false)->assertSee('name="leitura[anexo]"', false)->assertSee('&quot;semCartorio&quot;:true', false)
+        // O campo de PDF da Ficha, com o limite que o servidor aceita, e não o botão cru do navegador.
+        ->assertSee('data-campo-pdf', false)->assertSee('class="arquivo-andamento" data-modo="enviar"', false)->assertSee('data-limite-mb="'.App\Support\Onr\AnexosOnr::LIMITE_ARQUIVO_MB.'"', false)
+        ->assertSee('Escolher o PDF')->assertSee('js/campo-arquivo.js', false)
+        ->assertSee('/documentos/leitura-matricula/arquivo"', false)->assertSee('name="leitura[anexo]"', false)->assertSee('&quot;semCartorio&quot;:true', false)
         ->assertDontSee('name="imovel[matricula]"', false)->getContent();
     expect($html)->not->toContain('—');
 });
@@ -1068,7 +1071,8 @@ it('já tenho a matrícula: pago, pede a leitura; pronta, guarda o PDF e mostra 
     motorPagar($p);
     expect($p->fresh()->protocolo_oficialdata)->toBe(900);
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/leitura-matricula') && $r['anexo'] === MOTOR_ANEXO && $r['referencia'] === 'ficha-'.$p->id);
-    $this->get($h.'/pedidos/'.$p->token)->assertOk()->assertSee('Lendo a matrícula')->assertDontSee('cartório está preparando');
+    $this->get($h.'/pedidos/'.$p->token)->assertOk()->assertSee('Lendo a matrícula')->assertDontSee('cartório está preparando')
+        ->assertSee('class="arquivo-andamento" data-modo="ler"', false);
 
     motorApi(['status' => ['status' => 'pronto', 'documento_url' => '/v1/documentos/leitura-matricula/900/arquivo', 'leitura' => ['estado' => 'concluida',
         'imovel' => ['matricula' => '48213'], 'donos' => [['nome' => 'MARIA SOUZA PRADO', 'documento' => null, 'fracao' => '100%', 'estado_civil' => null, 'regime_bens' => null, 'ato' => 'R.4', 'falecido' => false, 'conjuge' => null]],
@@ -1275,4 +1279,77 @@ it('documento do cartório sai sem a marca da imobiliária, mesmo de assinante c
     expect($p->user_id)->toBe($u->id);
     Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/matricula'));
     expect(collect(Http::recorded(fn ($r) => str_contains($r->url(), '/v1/documentos/') && isset($r['marca_cliente'])))->count())->toBe(0);
+});
+
+it('consulta de pessoa de assinante com marca: o laudo vai com a marca da imobiliária', function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    pessoaFichaOrcamento();
+    $u = User::factory()->create(['origem_cadastro' => 'ficha', 'email' => 'ana@exemplo.com', 'cpf' => '52998224725']);
+    AccountSubscription::create(['user_id' => $u->id, 'subscription_plan_id' => SubscriptionPlan::where('codigo', 'ficha_corretor')->firstOrFail()->id, 'status' => AccountSubscription::STATUS_ATIVA,
+        'ciclo' => 'mensal', 'creditos_inclusos_saldo' => 0, 'saldo_mensal_contratado' => 0, 'asaas_subscription_id' => 'sub_p', 'iniciada_em' => now(), 'renova_em' => now()->addMonth()]);
+    app(App\Services\Ficha\MarcaImobiliaria::class)->salvar($u, ['nome' => 'Imobiliária Centro'], null);
+
+    $p = app(PedidoFichaService::class)->criar(pessoaFichaDados(), '10.0.0.1', 'teste', 'documento-certidao-trabalhista');
+    $p->update(['user_id' => $u->id, 'protocolo_oficialdata' => null]);
+    app(App\Services\Ficha\Motor\MotorApi::class)->enviar($p->fresh());
+
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/certidao-trabalhista') && $r['marca'] === 'ficha' && ($r['marca_cliente']['nome'] ?? null) === 'Imobiliária Centro');
+});
+
+/* Da página da pessoa (15/12/2026): "Tirar uma certidão" e "Usar numa ficha" levam a pessoa. A tela mostra o nome e o
+ * documento escondido; o número inteiro só o servidor usa, e só se a pessoa for da conta. */
+
+function contaComPessoa(): array
+{
+    $u = User::factory()->create(['origem_cadastro' => 'ficha']);
+    app(App\Services\Accounts\AccountService::class)->ensureForOwner($u);
+    $p = App\Models\FichaPessoa::create(['user_id' => $u->id, 'documento' => '11144477735', 'tipo' => 'PF', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1980-05-10']);
+
+    return [$u->fresh(), $p];
+}
+
+it('da pessoa: os botões levam a pessoa e os formulários a mostram sem o CPF inteiro', function () {
+    pessoaFichaOrcamento();
+    [$u, $p] = contaComPessoa();
+    $h = 'https://fichadoimovel.com.br';
+    $abrir = fn (string $c) => $this->actingAs($u)->get($h.$c)->assertOk()->getContent();
+
+    expect($abrir('/app/pessoas/'.$p->id))->toContain('href="'.$h.'/app/certidoes?aba=consulta&amp;pessoa='.$p->id.'"')
+        ->toContain('href="'.$h.'/app/relatorios/posso-comprar/pedir?pessoa='.$p->id.'"');
+
+    $certidoes = $abrir('/app/certidoes?aba=consulta&pessoa='.$p->id);
+    expect($certidoes)->toContain('MARIA DA SILVA')->toContain('•••.444.777-••')->toContain('/app/certidoes/certidao-trabalhista/pedir?pessoa='.$p->id.'"')
+        ->not->toContain('11144477735')->not->toContain('111.444.777-35');
+
+    foreach (['/app/certidoes/certidao-trabalhista/pedir?pessoa=' => 'pessoa', '/app/relatorios/posso-comprar/pedir?pessoa=' => 'vendedor'] as $c => $campo) {
+        $html = $abrir($c.$p->id);
+        expect($html)->toContain('MARIA DA SILVA')->toContain('•••.444.777-••')->toContain('name="da_pessoa['.$campo.']" value="'.$p->id.'"')
+            ->not->toContain('name="'.$campo.'[documento]"')->not->toContain('11144477735')->not->toContain('111.444.777-35')->not->toContain('—');
+    }
+    // Sem a pessoa, ou com a de outra conta, o formulário é o de sempre.
+    [, $alheia] = contaComPessoa();
+    foreach (['', '?pessoa='.$alheia->id] as $q) {
+        expect($abrir('/app/certidoes/certidao-trabalhista/pedir'.$q))->toContain('name="pessoa[documento]"')->not->toContain('da_pessoa');
+    }
+});
+
+it('da pessoa: cota e pede com o documento guardado; pessoa de outra conta é recusada sem chamar a API', function () {
+    pessoaFichaOrcamento();
+    [$u, $p] = contaComPessoa();
+    $h = 'https://fichadoimovel.com.br';
+
+    $this->actingAs($u)->postJson($h.'/documentos/certidao-trabalhista/cotar', ['da_pessoa' => ['pessoa' => $p->id], 'uf' => 'SP'])->assertOk();
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/certidao-trabalhista') && $r['documento'] === '11144477735'
+        && $r['nome'] === 'MARIA DA SILVA' && $r['nascimento'] === '1980-05-10');
+
+    $this->actingAs($u)->postJson($h.'/produtos/posso-comprar/cotar', ['da_pessoa' => ['vendedor' => $p->id]] + Illuminate\Support\Arr::except(motorDados(), ['vendedor']))->assertOk();
+    Http::assertSent(fn ($r) => str_contains($r->url(), '/v1/orcamento/') && str_contains($r->body(), '11144477735') && ! str_contains($r->url(), 'certidao-trabalhista'));
+
+    [, $alheia] = contaComPessoa();
+    $antes = count(Http::recorded());
+    $this->actingAs($u)->postJson($h.'/documentos/certidao-trabalhista/cotar', ['da_pessoa' => ['pessoa' => $alheia->id], 'uf' => 'SP'])->assertStatus(422)
+        ->assertJsonFragment(['Essa pessoa não está na sua conta. Preencha os dados de novo.']);
+    app('auth')->forgetGuards(); // sem login: o teste guarda o da conta entre as requisições
+    $this->postJson($h.'/documentos/certidao-trabalhista/cotar', ['da_pessoa' => ['pessoa' => $p->id], 'uf' => 'SP'])->assertStatus(422);
+    expect(count(Http::recorded()))->toBe($antes);
 });

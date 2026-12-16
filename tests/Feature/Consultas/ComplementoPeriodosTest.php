@@ -10,6 +10,7 @@ use App\Services\Consultas\Fontes\Advocacia\TjbaPjePrimeiroGrauFonte;
 use App\Services\Consultas\Providers\PjeConsultaPublicaProvider;
 use App\Services\SaldoService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -217,4 +218,41 @@ it('o painel da busca nacional mostra o mesmo botão no tribunal incompleto', fu
         ->get(route('app.consulta.lote.show', ['id' => $resultado->consulta_lote_id]))
         ->assertOk()
         ->assertSee('Completar por R$ 2,00');
+});
+
+it('o job retoma a faixa da API 2.x com os limites de data e atualiza o mesmo card', function () {
+    config(['consultas.providers.tjba_pje.max_fichas' => 0, 'services.twocaptcha.intervalo_segundos' => 1]);
+    $janelas = [['de' => '2024-01-01', 'ate' => '2024-11-07', 'motivo' => 'nao_pesquisado']];
+    [$resultado, $user] = resultadoIncompleto($janelas);
+    app(SaldoService::class)->add($user, 10.0, type: 'manual_add', description: 'teste');
+    Queue::fake();
+    $lote = app(ComplementoPeriodosService::class)->iniciar($user, $resultado, 'tjba_pje_primeiro_grau');
+    $job = Queue::pushed(CompletarPeriodosJob::class)->first();
+    Http::preventStrayRequests();
+    Http::fake([
+        'pje1g-consulta-api.tjba.jus.br/v1/captcha/configuracao' => Http::response([
+            'result' => ['provedor' => 'TENCENT', 'chave' => '123456789'],
+        ]),
+        '2captcha.com/in.php' => Http::response(['status' => 1, 'request' => 'tarefa-1']),
+        '2captcha.com/res.php*' => Http::response(['status' => 1, 'request' => [
+            'ret' => 0, 'appid' => '123456789', 'ticket' => 'teste', 'randstr' => '@teste',
+        ]]),
+        'pje1g-consulta-api.tjba.jus.br/v1/processos?*' => function ($request) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+            expect($query)->toMatchArray(['dataAutuacaoInicio' => '2024-01-01', 'dataAutuacaoFim' => '2024-11-07',
+                'documento' => '19131243000197', 'tencentTicket' => 'teste']);
+
+            return Http::response(['result' => [['numeroProcesso' => '8000009-99.2024.8.05.0001']],
+                'pageInfo' => ['current' => 1, 'last' => 1, 'count' => 1], 'messages' => []]);
+        },
+    ]);
+
+    app()->call([$job, 'handle']);
+
+    Http::assertSentCount(4);
+    $bloco = $resultado->refresh()->resultado_dados['tjba_pje_primeiro_grau'];
+    expect($lote->refresh()->status)->toBe('concluido')
+        ->and(array_column($bloco['registros'], 'processo'))->toBe(['8000001-11.2020.8.05.0001', '8000009-99.2024.8.05.0001'])
+        ->and($bloco['periodos_pendentes'])->toBe([])
+        ->and($bloco['relacao_limitada'])->toBeFalse();
 });

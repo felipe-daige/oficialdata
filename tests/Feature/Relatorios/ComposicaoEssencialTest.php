@@ -149,6 +149,22 @@ it('processos da UF e federais por região', function () {
         ->and($c->processosFederais('SP', 'PJ'))->toBe([]);
 });
 
+it('PR consulta PDPJ e eproc por grau, e o Projudi fica fora de venda', function () {
+    // O Projudi do TJPR recusa todo captcha de robô desde 12/11/2026 e seguia à venda, sempre falhando.
+    // O PDPJ cobre o mesmo acervo, por grau, para CPF e CNPJ.
+    $c = relComposicaoCom(todasAsChavesDoR1());
+
+    foreach (['PF', 'PJ'] as $tipo) {
+        expect($c->processosDaUf('PR', $tipo))->toBe([
+            'pdpj_processos_tjpr_g1', 'pdpj_processos_tjpr_g2', 'tjpr_eproc_primeiro_grau', 'tjpr_eproc_segundo_grau',
+        ]);
+    }
+    foreach (['tjpr_projudi_primeiro_grau', 'tjpr_projudi_segundo_grau'] as $chave) {
+        expect(App\Services\Advocacia\CatalogoFontesAvulsas::emManutencao($chave))->toBeTrue()
+            ->and(config("advocacia.catalogo_fontes.{$chave}.motivo_manutencao"))->toContain('verificação anti-robô');
+    }
+});
+
 it('GO compõe negativas homologadas por pessoa e não anuncia falência PJ', function () {
     $c = app(ComposicaoEssencial::class)->comDisponiveis(todasAsChavesDoR1());
 

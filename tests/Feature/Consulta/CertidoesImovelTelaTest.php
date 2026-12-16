@@ -123,3 +123,15 @@ it('a lista diz em que pé está cada pedido', function () {
     $this->actingAs($u)->get(route('app.consulta.certidoes-imovel'))->assertOk()
         ->assertSee('Em emissão no cartório')->assertSee('P26120100001D')->assertSee('Certidão de ônus e alienações')->assertSee('Matrícula 19097');
 });
+
+it('as telas que recebem ou baixam arquivo têm a folha animada e o campo de arquivo do layout', function () {
+    $u = citDono();
+    $html = $this->actingAs($u)->get(route('app.consulta.certidoes-imovel'))->assertOk()->getContent();
+    expect($html)->toContain('css/arquivo-andamento.css')->toContain('js/campo-arquivo.js')
+        ->toMatch('#<template data-arquivo-andamento-modelo>\s*<span class="arquivo-andamento" data-modo="baixar"#')
+        ->toMatch('#<template data-campo-arquivo-modelo>\s*<div class="campo-arquivo" data-campo-pdf#')
+        // O modelo fica fora do #app, que o SPA troca a cada tela.
+        ->and(strpos($html, 'data-campo-arquivo-modelo'))->toBeGreaterThan(strrpos($html, '</main>'));
+    // Meus Arquivos: enquanto o navegador envia, a janela de espera com a folha subindo.
+    expect($this->actingAs($u)->get('/app/arquivos')->assertOk()->getContent())->toContain('data-envio-arquivos')->toContain("modo: 'enviar'");
+});

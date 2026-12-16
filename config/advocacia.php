@@ -2828,6 +2828,12 @@ return [
         // o PDPJ de reserva (`pdpj_processos_trf1_g2`) cobre o grau. Voltar: tirar a linha quando o host
         // responder 200 ao nosso servidor (docs/provedores/trf1/README.md).
         'trf1_pje_segundo_grau',
+        // Projudi do TJPR, 15/12/2026: reCAPTCHA por nota recusa todo token de robô desde 12/11 e a frente foi
+        // encerrada em 16/11. O breaker parava em `degradado`, que segue vendendo, e o canário só sonda fonte
+        // fora: ninguém tirava da venda. Cobertura: `pdpj_processos_tjpr_g1`/`_g2` e o eproc.
+        // Voltar: tirar as duas linhas quando houver porta nova (docs/provedores/tjpr/README.md).
+        'tjpr_projudi_primeiro_grau',
+        'tjpr_projudi_segundo_grau',
         // Decisão do Felipe, 2026-09-02. As duas são Direct Data: o provedor não devolve preço na
         // resposta, então o custo delas não é MEDIDO como o das InfoSimples — vem do contrato,
         // digitado à mão (R$ 1,80 e R$ 1,44 em `custo_provedor_tabela`). Vender com margem, ou ao
@@ -3422,6 +3428,12 @@ return [
             'uf_escopo' => ['BA'],
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [['rotulo' => 'Acervo histórico', 'peso' => 4, 'texto' => 'Consulta histórica: não oferece monitoramento de movimentações atuais. Documentos e OAB dependem da indexação do legado.']],
+        ],
+        'tjpr_projudi_primeiro_grau' => [
+            'motivo_manutencao' => 'Fora de venda: a consulta pública do Projudi do Paraná passou a recusar a nossa verificação anti-robô. Os processos do Paraná seguem disponíveis pela base nacional do CNJ e pelo eproc, nos dois graus.',
+        ],
+        'tjpr_projudi_segundo_grau' => [
+            'motivo_manutencao' => 'Fora de venda: a consulta pública do Projudi do Paraná passou a recusar a nossa verificação anti-robô. Os processos do Paraná seguem disponíveis pela base nacional do CNJ e pelo eproc, nos dois graus.',
         ],
         // TRT23 — fora de venda desde 2026-09-14 (ver `fontes_em_manutencao`). O texto diz a
         // REGIÃO, e não "o PJe": o cliente escolhe tribunal, e os outros 21 seguem vendendo.

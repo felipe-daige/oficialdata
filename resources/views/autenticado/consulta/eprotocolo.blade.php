@@ -49,10 +49,8 @@
                 <label>Data do título <input name="data_titulo" required maxlength="10" placeholder="dd/mm/aaaa" inputmode="numeric" autocomplete="off"></label>
                 <label>Livro (opcional) <input name="livro" maxlength="20" autocomplete="off"></label>
                 <label>Folhas (opcional) <input name="folhas" maxlength="20" autocomplete="off" placeholder="Ex.: 10-12"></label>
-                <label style="grid-column:1/-1">Título em PDF (até {{ \App\Support\Onr\AnexosOnr::LIMITE_ARQUIVO_MB }} MB)
-                    <input type="file" accept=".pdf,application/pdf" data-ep-titulo>
-                    <span class="tjgo-muted" data-ep-titulo-estado role="status" aria-live="polite"></span>
-                </label>
+                {{-- O campo de arquivo (x-campo-arquivo) é montado aqui pelo eprotocolo.js, a partir do modelo do layout. --}}
+                <div style="grid-column:1/-1" data-ep-titulo></div>
             </div>
             @foreach(['outorgantes' => 'Outorgantes (quem vende ou transmite)', 'outorgados' => 'Outorgados (quem compra ou recebe)'] as $chave => $rotulo)
                 <fieldset data-ep-partes="{{ $chave }}">

@@ -159,7 +159,7 @@
                     fiador.open = true;
                 }
             }
-            return !window.FichaMascaras || window.FichaMascaras.validar(form);
+            return (!window.CampoArquivo || window.CampoArquivo.pronto(form)) && (!window.FichaMascaras || window.FichaMascaras.validar(form));
         }
         cotar.addEventListener('click', function () {
             if (!camposValidos()) return;

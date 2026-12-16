@@ -26,6 +26,8 @@ beforeEach(function () {
         'pais' => 'country-br', 'sessao_ttl' => 'lifetime-30m',
     ]);
     config()->set('advocacia.fontes_publicas_liberadas', ['tjpr_projudi_primeiro_grau', 'tjpr_projudi_segundo_grau']);
+    // Em manutenção desde 15/12/2026. O que se testa aqui é a regra da fonte sem movimentações, não a venda dela.
+    config()->set('advocacia.fontes_em_manutencao', []);
 });
 
 test('as duas fontes do TJPR se declaram sem movimentações', function () {

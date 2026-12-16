@@ -9,9 +9,9 @@ tags: [judicial, tribunal, tjba]
 
 # TJBA — memória de cobertura
 
-Em 15/12/2026, o código migrou os dois graus do PJe para a Consulta Pública 2.x. A prova paga
-da nova API está pendente. Consulte o [contrato atual](sistemas.md#pje-consulta-pública-2x--15122026)
-antes de usar as medições RichFaces abaixo.
+Em 15/12/2026, a busca por documento foi confirmada nos dois graus da Consulta Pública 2.x.
+A divisão por autuação está implementada e testada com HTTP simulado. A prova real dos
+filtros com ticket próprio segue pendente. Consulte o [contrato atual](sistemas.md#pje-consulta-pública-2x--15122026).
 
 ## 🟢 07/11/2026 — SAJ consistente nos dois graus, Projudi com CNPJ, eproc com documento na ficha
 
@@ -225,6 +225,8 @@ Atualizado em 07/11/2026. Três de quatro fechados; o que falta está nomeado, n
   [`docs/backlog.md`](../../backlog.md); três decisões comerciais do Felipe listadas lá.
 
 ## Log
+
+- 2026-12-15 — Divisão por autuação no PJe 2.x dos dois graus com prioridade recente, teto de captchas e retomada pelo botão “Completar”. Prova na origem dos filtros de data pendente.
 
 - 2026-12-15 — PJe 1º/2º migrado em código para Consulta Pública 2.x, com Tencent dinâmico e ISP no 2º grau. Pendentes o smoke autorizado e a homologação de paginação e ficha na nova origem.
 

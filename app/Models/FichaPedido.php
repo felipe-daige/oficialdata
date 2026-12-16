@@ -106,6 +106,18 @@ class FichaPedido extends Model
         return $this->arquivo_path ?? $this->relatorio?->arquivo_path;
     }
 
+    /** O nome do arquivo baixado: "Processos - Maria da Silva.pdf" na consulta de pessoa; nos outros, o número do pedido. */
+    public function nomeArquivo(): string
+    {
+        $d = (array) $this->dados;
+        $doc = ($d['tipo'] ?? null) === 'documento' ? (string) (\App\Support\Ficha\DocumentosFicha::buscar((string) ($d['documento'] ?? ''))['doc'] ?? '') : '';
+        // Sem barra, aspas nem controle: o nome vem do cliente e vai no cabeçalho da resposta.
+        $nome = trim(\Illuminate\Support\Str::squish((string) preg_replace('/[^\p{L}\p{N} .&-]+/u', ' ', \App\Support\Reports\LaudoImovel::nome((string) data_get($d, 'pessoa.nome')))), ' .');
+        $consulta = \App\Support\Reports\LaudoPessoa::CONSULTAS[$doc] ?? null;
+
+        return $consulta !== null && $nome !== '' ? ($doc === 'processos' ? 'Processos' : $consulta).' - '.mb_substr($nome, 0, 80).'.pdf' : 'ficha-do-imovel-'.$this->id.'.pdf';
+    }
+
     public function pdfExpiraEm(): ?\Carbon\CarbonImmutable
     {
         $em = $this->pdf_expira_em?->toIso8601String() ?? data_get($this->relatorio?->composicao, 'retencao.expira_em');

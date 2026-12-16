@@ -340,7 +340,7 @@ Seis consultas de um CPF ou CNPJ, vendidas avulsas pela Ficha, pela mesma rota d
 | `certidao-justica-federal` | `certidao_trf` | a certidão |
 | `protestos` | só `protestos` (com datas, R$ 1,80 de custo medido); sem ela no ar, não vende | o PDF do lote |
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
-| `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes | o PDF do lote |
+| `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes em partes iguais (o centavo que sobra vai de um em um). Inclui a Justiça do Trabalho (CEAT por região, `FonteForaDoCatalogo`) desde 15/12/2026; em `pessoas[]` toda fonte sai no tema `processos` | o PDF do lote |
 
 | Rota | O que faz | Cobra |
 |---|---|---|
@@ -398,7 +398,10 @@ A Ficha pede sempre (`MotorApi::corpo`) e acompanha o pedido pronto por até 30 
 `POST /v1/anexos`) e `referencia`. O mesmo PDF devolve o mesmo protocolo (o hash é a trava). `GET
 /v1/documentos/leitura-matricula/{protocolo}` no formato dos documentos: `processando` lendo, `pronto` com `leitura` e
 `documento_url` (o PDF enviado), `falhou` com `devolvido` = `preco` quando ilegível. Sem cartório e sem débito; só para a
-conta parceira dos documentos.
+conta parceira dos documentos. **Prazo (15/12/2026):** o original de `/v1/anexos` é apagado 30 dias depois do envio (a
+não ser que um pedido em andamento o cite); a cópia lida e a leitura, 6 meses depois, e o protocolo passa a responder
+`expirado`, sem `leitura` nem `documento_url`. O mesmo PDF enviado de novo é lido outra vez no mesmo protocolo
+(`anexos:apagar-vencidos`, todo dia às 03:50, `PrazoArquivosEnviados`).
 
 ### Posso alugar?: pessoas e processos do imóvel do fiador (14/12/2026)
 
@@ -432,6 +435,18 @@ Em `modo=compra`, `modo=anunciar` e `modo=escritura` (14/12/2026; o vigia tem bl
 
 ## Log
 
+- 2026-12-15: com `marca: ficha`, as seis consultas de pessoa saem em **laudo** (`LaudoPessoaPdf`, textos em `LaudoPessoa`, view
+  `reports.relatorio.pessoa`) com o original do órgão atrás, inteiro e sem marca, num PDF só. Sem a marca nada muda (a
+  certidão única segue sozinha). Original que o `pdfunite` não lê: sai ele sozinho (`original_so`). `marca_cliente` (nome,
+  contato, logo) vale aqui como nos relatórios, só junto de `marca: ficha`. Em `processos`: 8 cartões explicados, até 200 em
+  lista, CEAT com processo anexada até 40 páginas. O lado da pessoa só sai com rótulo da primeira instância; recurso e
+  embargos dizem "não informado".
+- 2026-12-15: `processos` passou a consultar a Justiça do Trabalho. O filtro de `DocumentosPessoaApi` só aceitava fonte do
+  catálogo da tela e cortava as 30 CEATs por região, que a página da Ficha já prometia (70 de 100 fontes no CPF). No mesmo
+  conserto, processo achado no PDPJ, em PJe de vários estados e na CEAT aparece em `pessoas[]` (antes ia para "outros"), e
+  o rateio do preço fechado não pesa na última fonte. Medido em 8 buscas reais: CEAT de R$ 0,39 a R$ 0,49 por busca e
+  cerca de 8 min. Nenhum pedido real da Ficha até aqui.
+- 2026-12-15: prazo dos PDFs enviados pelo cliente: original em 30 dias, leitura em 6 meses (`expirado`).
 - 2026-12-15: `POST /v1/documentos/leitura-matricula`: leitura do PDF que o parceiro enviou em `/v1/anexos` ("Já tenho a matrícula" da Ficha).
 - 2026-12-15: `leitura: true` na matrícula e no inteiro teor: leitura por IA inclusa, sem débito, em `leitura` no GET do documento.
 - 2026-12-15: consulta avulsa de pessoa pronta devolve `resultado.pessoas[]` com a pessoa e as fontes.

@@ -130,7 +130,7 @@ class MotorApi implements MotorRelatorios
     }
 
     /**
-     * Marca da imobiliária do plano (15/12/2026): vai só no relatório, nunca no documento do cartório.
+     * Marca da imobiliária do plano (15/12/2026): vai no relatório e no laudo da consulta de pessoa, nunca no documento do cartório.
      *
      * @return array{marca_cliente?: array{nome: string, contato: ?string, logo: ?string}}
      */
@@ -159,7 +159,9 @@ class MotorApi implements MotorRelatorios
         // Certidão por tipo que ainda está sendo cotada volta sem protocolo: o `conferir` repete.
         $r = $this->http()->timeout(20)->post($documento ? '/v1/documentos/'.preg_replace('#^documento/#', '', $rota) : "/v1/relatorios/{$rota}",
             $corpo + ['referencia' => 'ficha-'.$pedido->id, 'emolumento_max' => $pedido->emolumento]
-            + ($documento ? array_filter(['cotacao' => $pedido->dados['cotacao'] ?? null]) : ['marca' => 'ficha'] + $this->marcaCliente($pedido)));
+            + ($documento ? array_filter(['cotacao' => $pedido->dados['cotacao'] ?? null]) : ['marca' => 'ficha'])
+            // A consulta de pessoa já leva `marca: ficha` no corpo.
+            + ($documento === null || \App\Services\Api\DocumentosPessoaApi::ehPessoa($documento) ? $this->marcaCliente($pedido) : []));
         if ($r->status() === 422) {
             throw new RecusaMotor($this->motivo($r) ?? 'A OficialData recusou o pedido.');
         }

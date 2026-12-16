@@ -21,6 +21,8 @@ it('motor arquiva PDF e registra validade; manual estorna integralmente uma úni
     Http::preventStrayRequests();
     $chave = 'certidao_tjto_civel_2g';
     config()->set('consultas.providers.tjto_certidoes.capacidades.2.civel.PJ', true);
+    // Este teste exercita o HTTP direto; o caminho pela sessão gov.br tem os seus em TjtoCertidoesTest.
+    config()->set('consultas.providers.tjto_certidoes.via_sessao', false);
     config()->set('advocacia.fontes_publicas_liberadas', [$chave]);
     config()->set('consultas.infosimples_ativo', false);
     $user = User::factory()->create(['credits' => 10]);

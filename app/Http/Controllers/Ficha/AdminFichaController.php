@@ -47,7 +47,7 @@ class AdminFichaController extends Controller
         $caminho = $this->caminhoPdf($pedido);
         abort_if($caminho === null, 404);
 
-        return Storage::disk('local')->download($caminho, 'ficha-do-imovel-'.$pedido->id.'.pdf', ['Content-Type' => 'application/pdf']);
+        return Storage::disk('local')->download($caminho, $pedido->nomeArquivo(), ['Content-Type' => 'application/pdf']);
     }
 
     public function agir(Request $request, string $pedido, string $acao): RedirectResponse

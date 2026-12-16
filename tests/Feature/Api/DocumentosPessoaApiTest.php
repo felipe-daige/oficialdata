@@ -457,10 +457,70 @@ it('PDF do lote com marca ficha: nome da Ficha, número do pedido dela, sem capa
     file_put_contents($arquivo, $this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($t))->assertOk()->streamedContent());
     $texto = (string) shell_exec('pdftotext '.escapeshellarg($arquivo).' - 2>/dev/null');
     unlink($arquivo);
-    expect($texto)->toContain('Ficha do Imóvel')->toContain('Consulta da pessoa · Pedido #77')->toContain('MARIA DA SILVA')
+    expect($texto)->toContain('Ficha do Imóvel')->toContain('Pedido #77')->toContain('PROCESSOS NA JUSTIÇA')->toContain('Maria da Silva')
         ->toContain('/v/rel-')
         ->not->toContain('Relatório de consulta ·')->not->toContain('Consultas e monitoramento')->not->toContain('Score de risco')
         ->not->toContain('Responsável pela emissão: OficialData');
+});
+
+/* Laudo com a marca da imobiliária (15/12/2026). */
+
+it('marca_cliente vai guardada no pedido, com a logo em arquivo, e só junto da marca da Ficha', function () {
+    Bus::fake();
+    [$conta, , $t] = contaPessoaDoc();
+    config(['api.relatorios.marca_ficha' => [$conta->id]]);
+    $img = imagecreatetruecolor(40, 20);
+    ob_start();
+    imagepng($img);
+    $marca = ['nome' => 'Casa Alta', 'contato' => 'CRECI 1-J', 'logo' => base64_encode((string) ob_get_clean())];
+
+    $protocolo = $this->postJson('/v1/documentos/protestos', corpoPessoaDoc(['referencia' => 'ficha-90', 'marca' => 'ficha', 'marca_cliente' => $marca]), hPessoaDoc($t))->assertStatus(202)->json('data.0.protocolo');
+    $guardada = data_get(App\Models\ConsultaLote::findOrFail((int) $protocolo)->resultado_resumo, 'documento_parceiro.marca_cliente');
+    expect($guardada)->toMatchArray(['nome' => 'Casa Alta', 'contato' => 'CRECI 1-J'])->and($guardada['logo'])->toStartWith('relatorios/marcas/');
+    Storage::disk('local')->assertExists($guardada['logo']);
+
+    $this->postJson('/v1/documentos/protestos', corpoPessoaDoc(['referencia' => 'ficha-91', 'marca_cliente' => $marca]), hPessoaDoc($t))->assertStatus(422);
+    $this->postJson('/v1/documentos/protestos', corpoPessoaDoc(['referencia' => 'ficha-92', 'marca' => 'ficha', 'marca_cliente' => ['nome' => 'X', 'logo' => base64_encode('<svg/>')]]), hPessoaDoc($t))->assertStatus(422);
+    expect(App\Models\ConsultaLote::count())->toBe(1);
+});
+
+it('certidão única na Ficha: laudo na frente; se o original não puder ser juntado, sai o original', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $caminho = "comprovantes/{$owner->id}/cndt.pdf";
+    $lote = lotePessoaDoc($owner, 'certidao-trabalhista', ['cndt' => 4.9],
+        ['cndt' => ['comprovante_arquivo' => $caminho, 'status' => 'Negativa']], ['cndt' => ['status' => 'sucesso']]);
+    $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->resultado_resumo, ['documento_parceiro' => ['marca' => 'ficha', 'ficha_pedido' => 77]])]);
+
+    // Arquivo que o `pdfunite` não lê: a 1ª leitura segue processando e a 2ª entrega o original, sem devolver nada.
+    Storage::disk('local')->put($caminho, '%PDF-1.4 cndt');
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'processando');
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0);
+    expect($this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($t))->assertOk()->streamedContent())->toBe('%PDF-1.4 cndt');
+
+    // Original de verdade: um PDF só, com as duas partes.
+    $resumo = (array) $lote->fresh()->resultado_resumo;
+    unset($resumo['documento_parceiro']['original_so']);
+    $lote->fresh()->update(['resultado_resumo' => $resumo]);
+    Storage::disk('local')->put($caminho, Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>CERTIDAO ORIGINAL</p>')->output());
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto');
+    $pdf = $this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($t))->assertOk()->streamedContent();
+    expect(App\Support\Reports\AnexosPdf::contar($pdf))->toBe(2);
+});
+
+it('laudo que quebra não custa a certidão: sai o original, sem devolver o pedido', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $caminho = "comprovantes/{$owner->id}/cndt.pdf";
+    Storage::disk('local')->put($caminho, '%PDF-1.4 cndt');
+    $lote = lotePessoaDoc($owner, 'certidao-trabalhista', ['cndt' => 4.9],
+        ['cndt' => ['comprovante_arquivo' => $caminho, 'status' => 'Negativa']], ['cndt' => ['status' => 'sucesso']]);
+    $lote->update(['resultado_resumo' => array_replace_recursive((array) $lote->resultado_resumo, ['documento_parceiro' => ['marca' => 'ficha', 'ficha_pedido' => 77]])]);
+    $this->mock(App\Services\Relatorios\LaudoPessoaPdf::class)->shouldReceive('gerar')->times(3)->andThrow(new RuntimeException('dompdf sem memória'));
+
+    foreach ([1, 2, 3] as $_) {
+        $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'processando');
+    }
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0);
+    expect($this->get('/v1/documentos/'.$lote->id.'/arquivo', hPessoaDoc($t))->assertOk()->streamedContent())->toBe('%PDF-1.4 cndt');
 });
 
 /* Processos = busca nacional (Felipe, 13/12/2026): os tribunais da busca processual nacional, sem estado, R$ 4,90 fechado. */
@@ -491,6 +551,42 @@ it('processos tem preço fechado de R$ 4,90, rateado entre os tribunais para dev
         ->and(round(array_sum($p['por_chave']), 2))->toBe(4.9)->and(array_keys($p['por_chave']))->toBe(NACIONAL_PESSOA)
         ->and(min($p['por_chave']))->toBeGreaterThan(1.2);
     expect(app(DocumentosPessoaApi::class)->mapa()['processos']['AC'])->toBe(['PF' => 4.9, 'PJ' => 4.9]);
+});
+
+/* Justiça do Trabalho (15/12/2026): a CEAT por região fica fora do catálogo da tela (`FonteForaDoCatalogo`), e o filtro a
+ * cortava: a página da Ficha prometia os TRTs e o pedido não os consultava. */
+
+it('processos inclui a Justiça do Trabalho, que fica fora do catálogo da tela', function () {
+    config(['services.twocaptcha.key' => 'x', 'advocacia.fontes_publicas_liberadas' => [...(array) config('advocacia.fontes_publicas_liberadas'), 'ceat_trt_digital_direta']]);
+    $fontes = [...NACIONAL_PESSOA, 'ceat_trt_digital_nacional_trt2', 'ceat_trt_digital_nacional_trt15'];
+    nacionalPessoa($fontes);
+    $api = app(DocumentosPessoaApi::class);
+    expect($api->chaves('processos', 'PJ', ''))->toBe($fontes)
+        ->and($api->chaves('processos', 'PF', ''))->toContain('ceat_trt_digital_nacional_trt2', 'ceat_trt_digital_nacional_trt15');
+
+    // Sem o captcha a fonte não está pronta: não entra, e ninguém paga por ela.
+    config(['services.twocaptcha.key' => '']);
+    expect($api->chaves('processos', 'PJ', ''))->toBe(NACIONAL_PESSOA);
+});
+
+it('o rateio do preço fechado divide o centavo que sobra, sem pesar numa fonte só', function () {
+    $chaves = array_map(fn ($n) => 'fonte_'.$n, range(1, 100));
+    $porChave = app(DocumentosPessoaApi::class)->preco($chaves, 'processos')['por_chave'];
+
+    expect(round(array_sum($porChave), 2))->toBe(4.9)->and(max($porChave))->toBe(0.05)->and(min($porChave))->toBe(0.04);
+});
+
+it('processos: todo tribunal da busca nacional entra no tema processos, com os processos achados', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'processos', ['pdpj_processos_tjrs' => 2.45, 'ceat_trt_digital_nacional_trt2' => 2.45],
+        ['pdpj_processos_tjrs' => ['status' => 'Positiva', 'processos' => [['processo' => '50012345620268210001', 'classe' => 'Procedimento Comum Cível']], 'total' => 1],
+            'ceat_trt_digital_nacional_trt2' => ['status' => 'Positiva', 'registros' => [['processo' => '10001234520245020001', 'vara' => '1ª Vara do Trabalho']], 'total_registros' => 1]],
+        ['pdpj_processos_tjrs' => ['status' => 'sucesso'], 'ceat_trt_digital_nacional_trt2' => ['status' => 'sucesso']]);
+
+    $pessoa = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->json('data.0.resultado.pessoas.0');
+
+    expect(collect($pessoa['fontes'])->pluck('tema')->unique()->all())->toBe(['processos'])
+        ->and(collect($pessoa['processos'])->pluck('numero')->all())->toEqualCanonicalizing(['50012345620268210001', '10001234520245020001']);
 });
 
 it('pedido de processos não pede estado e roda em fatias encadeadas na fila da busca nacional', function () {

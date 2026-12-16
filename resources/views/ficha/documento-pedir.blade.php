@@ -56,8 +56,8 @@
     @if ($certidao)
         <script src="{{ MarcaFicha::url('js/ficha-certidao.js') }}?v={{ filemtime(public_path('js/ficha-certidao.js')) }}" defer></script>
     @endif
-    @if ($leituraPdf)
-        <script src="{{ MarcaFicha::url('js/ficha-leitura-pdf.js') }}?v={{ filemtime(public_path('js/ficha-leitura-pdf.js')) }}" defer></script>
+    @if ($leituraPdf || $eprotocolo)
+        <script src="{{ MarcaFicha::url('js/campo-arquivo.js') }}?v={{ filemtime(public_path('js/campo-arquivo.js')) }}" defer></script>
     @endif
     @if ($eprotocolo)
         <script src="{{ MarcaFicha::url('js/ficha-eprotocolo.js') }}?v={{ filemtime(public_path('js/ficha-eprotocolo.js')) }}" defer></script>

@@ -286,7 +286,9 @@ return [
             'processos' => ['tjto_eproc_primeiro_grau', 'tjto_eproc_segundo_grau'],
         ],
         'SE' => ['certidoes' => [], 'processos' => ['tjse_eproc_primeiro_grau']],
-        'PR' => ['certidoes' => [], 'processos' => ['tjpr_projudi_primeiro_grau', 'tjpr_projudi_segundo_grau', 'tjpr_eproc_primeiro_grau', 'tjpr_eproc_segundo_grau']],
+        // 15/12/2026: o PDPJ cobre o acervo do Projudi, que recusa captcha de robô desde 12/11. Não repete o
+        // eproc: 1.085 números contra cerca de 800 do PDPJ, nenhum em comum (tjpr/eproc-smokes.md).
+        'PR' => ['certidoes' => [], 'processos' => ['pdpj_processos_tjpr_g1', 'pdpj_processos_tjpr_g2', 'tjpr_eproc_primeiro_grau', 'tjpr_eproc_segundo_grau']],
         'GO' => [
             // Negativas homologadas; criminal só PF no R1, e falência PJ permanece pendente.
             'certidoes' => [

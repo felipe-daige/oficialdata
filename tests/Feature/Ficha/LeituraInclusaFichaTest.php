@@ -65,7 +65,8 @@ it('tela: sem ônus em vigor a frase é a do leitor, nunca "livre"', function ()
 
 it('tela: lendo avisa que o PDF já está pronto; indisponível ou parada há mais de 30 minutos, diz que o PDF está completo', function () {
     $lendo = liPedido(['estado' => 'lendo']);
-    $this->get($this->h.'/pedidos/'.$lendo->token)->assertOk()->assertSee('Baixar o PDF')->assertSee('Estamos lendo a matrícula')->assertSee('data-lendo', false);
+    $this->get($this->h.'/pedidos/'.$lendo->token)->assertOk()->assertSee('Baixar o PDF')->assertSee('Estamos lendo a matrícula')->assertSee('data-lendo', false)
+        ->assertSee('class="arquivo-andamento" data-modo="ler"', false)->assertSee('css/arquivo-andamento.css', false);
 
     $lendo->update(['avisado_pronto_em' => now()->subMinutes(31)]);
     foreach ([$lendo, liPedido(['estado' => 'indisponivel'])] as $p) {

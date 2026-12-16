@@ -79,6 +79,7 @@ class CompraFichaController extends Controller
         $plano = $resumo && $resumo['ativa'] ? $resumo['plano'] : null;
 
         return $this->semCache(response()->view('ficha.pedir', [
+            'daPessoa' => $produto === 'posso-comprar' ? \App\Support\Ficha\FichaDaPessoa::escolhida($conta, $request->query('pessoa')) : null,
             'bens' => $bens,
             'locacao' => $locacao,
             'escritura' => $escritura,
@@ -133,6 +134,7 @@ class CompraFichaController extends Controller
         $ufInicial = in_array($request->query('uf'), ComposicaoEssencial::UFS, true) ? $request->query('uf') : '';
 
         return $this->semCache(response()->view('ficha.documento-pedir', [
+            'daPessoa' => $doc['campos'] === 'consulta-pessoa' ? \App\Support\Ficha\FichaDaPessoa::escolhida($conta, $request->query('pessoa')) : null,
             'doc' => $doc,
             'estimativa' => \App\Support\Ficha\PrecosVitrine::documento($doc),
             'desconto' => $plano ? (int) ($plano->capability('margem_avulsa')['valor'] ?? 0) : 0,
@@ -391,7 +393,7 @@ class CompraFichaController extends Controller
         $caminho = (string) $pedido->pdf();
         abort_unless($pedido->status === FichaPedido::PRONTO && $caminho !== '' && Storage::disk('local')->exists($caminho), 404);
 
-        return $this->semCache(Storage::disk('local')->response($caminho, 'ficha-do-imovel-'.$pedido->id.'.pdf', ['Content-Type' => 'application/pdf'], 'attachment'));
+        return $this->semCache(Storage::disk('local')->response($caminho, $pedido->nomeArquivo(), ['Content-Type' => 'application/pdf'], 'attachment'));
     }
 
     /** @return array<string, mixed> o produto ou documento, se ele se vende pela Ficha; senão 404 */
@@ -434,6 +436,25 @@ class CompraFichaController extends Controller
     }
 
     /** Quem entrou pela área da Ficha; conta da OficialData logada no mesmo navegador não conta. */
+    /**
+     * A pessoa escolhida na página dela (`da_pessoa[pessoa|vendedor]`): o servidor põe o nome e o documento guardados;
+     * o nascimento só se o formulário não trouxe. Pessoa de outra conta, ou sem login, é recusada.
+     */
+    private function aplicarPessoa(Request $request): void
+    {
+        foreach (array_intersect_key((array) $request->input('da_pessoa', []), ['pessoa' => 1, 'vendedor' => 1]) as $campo => $id) {
+            $p = \App\Support\Ficha\FichaDaPessoa::daConta($this->conta(), $id);
+            if ($p === null || blank($p->nome)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['da_pessoa' => 'Essa pessoa não está na sua conta. Preencha os dados de novo.']);
+            }
+            $dados = array_merge((array) $request->input($campo, []), ['nome' => $p->nome, 'documento' => $p->documento]);
+            if (blank($dados['nascimento'] ?? null) && $p->nascimento !== null) {
+                $dados['nascimento'] = $p->nascimento->format('Y-m-d');
+            }
+            $request->merge([$campo => $dados]);
+        }
+    }
+
     private function conta(): ?\App\Models\User
     {
         $user = \Illuminate\Support\Facades\Auth::user();
@@ -468,6 +489,7 @@ class CompraFichaController extends Controller
     /** @return array<string, mixed> */
     private function validar(Request $request, bool $pagar, string $produto, bool $visitante = true): array
     {
+        $this->aplicarPessoa($request);
         $hoje = now('America/Sao_Paulo')->toDateString();
         $nascimento = ['date_format:Y-m-d', "before:{$hoje}", 'after_or_equal:1900-01-01'];
         $comprador = $pagar && $visitante ? [

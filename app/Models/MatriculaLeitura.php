@@ -23,6 +23,9 @@ class MatriculaLeitura extends Model
 
     public const STATUS_FALHOU = 'falhou';
 
+    /** PDF enviado pelo cliente, apagado no prazo ({@see \App\Support\Onr\PrazoArquivosEnviados}): sem resultado. */
+    public const STATUS_APAGADA = 'apagada';
+
     /** Estados que ainda vão mudar sozinhos: o card faz polling enquanto a linha estiver aqui. */
     public const EM_ANDAMENTO = [self::STATUS_PENDENTE, self::STATUS_PROCESSANDO];
 
@@ -75,6 +78,11 @@ class MatriculaLeitura extends Model
     }
 
     /** `ilegivel` e `falhou`: nada a entregar, valor estornado. */
+    public function apagada(): bool
+    {
+        return $this->status === self::STATUS_APAGADA;
+    }
+
     public function semLeitura(): bool
     {
         return in_array($this->status, [self::STATUS_ILEGIVEL, self::STATUS_FALHOU], true);

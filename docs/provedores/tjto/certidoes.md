@@ -20,6 +20,14 @@ tags: [tjto, certidoes, contrato]
 > `pronta()` e "operacional" até alguém decidir. Último uso real: sucesso em 08/10. O "GET anônimo"
 > da Fase 1 abaixo é histórico. Sem teste de porta: um alvo que nunca passou não pode ser validado.
 
+> 🟢 **15/12/2026: emissão pela sessão gov.br provada no 1º grau.** Cível PF, CPF do dono: formulário,
+> envio e etapa do nome pela aba logada do `tjto-atendente` em cerca de 11 s; certidão negativa, código
+> conferido, validade de 60 dias, **sem o titular da sessão impresso**. O link do PDF (`idCertidao` com
+> `hash`) abre **sem sessão** (200 em 1,8 s), então o PDF vem por HTTP direto; só o verificador (`acao=cj`)
+> exige login. Com a sessão caída depois do envio, a entrega sai com `verificada=false` em vez de `retry`,
+> que emitiria outra certidão. O CNPJ da casa vai ao requerimento manual (fora da base do CNJ). Prova em
+> [smokes](certidoes-smokes.md). A venda segue suspensa até decisão do Felipe.
+
 [Catálogo](certidoes-catalogo.md) · [Provas](certidoes-smokes.md) · [Spec](certidoes-spec.md)
 
 ## Fase 1 — 07/10/2026

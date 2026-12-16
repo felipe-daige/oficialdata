@@ -116,7 +116,9 @@
             @break
 
         @case('producao')
-            <section>
+            <section @class(['a-lendo' => $c['pdfDoCliente']])>
+                {{-- Só quando somos nós lendo, em minutos. Pedido ao cartório leva horas: animação ali prometeria o que não é. --}}
+                @if ($c['pdfDoCliente'])<x-arquivo-andamento modo="ler" :tamanho="96" />@endif
                 <ol class="a-etapas">
                     @foreach ($c['etapas'] as $e)
                         <li data-e="{{ $e['estado'] }}" @if ($e['estado'] === 'agora') aria-current="step" @endif>

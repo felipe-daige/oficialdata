@@ -556,7 +556,7 @@ it('devolve lista parcial se a próxima página recusar o ticket e não compra o
         ->push(['messages' => ['A verificação de segurança (captcha) não foi validada']], 400);
 
     $fonte = new TjbaPjePrimeiroGrauFonte;
-    $r = app(PjeConsultaPublicaProvider::class)->consultar($fonte->slug(), ['documento' => '63112970000107']);
+    $r = app(PjeConsultaPublicaProvider::class)->consultar($fonte->slug(), ['documento' => '63112970000107', 'max_paginas' => 10]);
     $normalizado = $fonte->normalizar($r->raw)[$fonte->chave()];
     expect($r->status)->toBe('sucesso')
         ->and($r->price)->toBe(0.04)
@@ -575,7 +575,7 @@ it('relação no corte do portal sai como parcial mesmo sem aviso da origem', fu
         ->push(respostaTjba2x($numeros, 1, 1, $linhas));
 
     $fonte = new TjbaPjePrimeiroGrauFonte;
-    $r = app(PjeConsultaPublicaProvider::class)->consultar($fonte->slug(), ['documento' => '15139629000194', 'somente_relacao' => true]);
+    $r = app(PjeConsultaPublicaProvider::class)->consultar($fonte->slug(), ['documento' => '15139629000194', 'somente_relacao' => true, 'max_buscas' => 1]);
 
     expect($r->status)->toBe('sucesso')
         ->and($fonte->normalizar($r->raw)[$fonte->chave()]['relacao_limitada'])->toBe($parcial);
@@ -641,7 +641,7 @@ it('consulta apenas as janelas de complemento que o orçamento cobre', function 
         ['documento' => '63112970000107', 'periodos' => $periodos, 'max_buscas' => 1, 'somente_relacao' => true]);
 
     expect($r->status)->toBe('sucesso')->and($r->price)->toBe(0.04)
-        ->and($r->raw['data'][0]['periodos_pendentes'])->toBe([$periodos[1] + ['motivo' => 'nao_pesquisado']]);
+        ->and($r->raw['data'][0]['periodos_pendentes'])->toBe([$periodos[1] + ['declarados' => null, 'entregues' => 0, 'limitada' => null, 'motivo' => 'nao_pesquisado']]);
     Http::assertSent(fn ($request) => str_contains($request->url(), 'dataAutuacaoInicio=2026-01-01')
         && str_contains($request->url(), 'dataAutuacaoFim=2026-06-30'));
     Http::assertSentCount(2);
@@ -666,5 +666,188 @@ it('a sonda de uma página cobra um captcha e entrega apenas a primeira relaçã
 it('a sonda de uma página exige autorização antes de fazer qualquer chamada', function () {
     $this->artisan('tjba:processos --sistema=pje --grau=1 --cnpj=63112970000107 --uma-pagina')
         ->assertFailed();
+    Http::assertNothingSent();
+});
+
+/**
+ * A API simulada devolve os 50 mais antigos e recusa um ticket repetido com outro filtro.
+ * Acervo com a forma esperada de um alvo real: 10% de 1980 a 2011 e 90% de 2012 em diante.
+ */
+function simularCorteTjba2x(int $quantidade, array &$faixas, ?Closure $interceptar = null): void
+{
+    $acervo = [];
+    $antigos = intdiv($quantidade, 10);
+    foreach ([[$antigos, '1980-01-01', '2011-12-31'], [$quantidade - $antigos, '2012-01-01', '2026-12-15']] as [$total, $de, $ate]) {
+        $inicio = new DateTimeImmutable($de);
+        $dias = (int) $inicio->diff(new DateTimeImmutable($ate))->days + 1;
+        for ($i = 0; $i < $total; $i++) {
+            $acervo[sprintf('%07d-00.2026.8.05.0001', count($acervo) + 1)] = $inicio
+                ->modify('+'.(int) floor(($i + 0.5) * $dias / $total).' days')->format('Y-m-d');
+        }
+    }
+    $tickets = [];
+    Http::fake(function ($request) use ($acervo, &$faixas, &$tickets, $interceptar) {
+        $uri = parse_url($request->url());
+        if ($uri['path'] === '/v1/captcha/configuracao') {
+            return Http::response(['result' => ['provedor' => 'TENCENT', 'chave' => '123456789']]);
+        }
+
+        expect($uri['path'])->toBe('/v1/processos');
+        parse_str($uri['query'], $query);
+        $de = $query['dataAutuacaoInicio'] ?? '1900-01-01';
+        $ate = $query['dataAutuacaoFim'] ?? '2026-12-15';
+        $ticket = $query['tencentTicket'];
+        expect($tickets[$ticket] ?? [$de, $ate])->toBe([$de, $ate]);
+        $tickets[$ticket] = [$de, $ate];
+        $faixas[] = [$de, $ate];
+        if ($interceptar !== null && ($especial = $interceptar($de, $ate, count($faixas))) !== null) {
+            return $especial;
+        }
+
+        $numeros = array_keys(array_filter($acervo, fn (string $data) => $data >= $de && $data <= $ate));
+        $cortada = count($numeros) > 50;
+        $servidos = array_slice($numeros, 0, 50);
+
+        return Http::response(respostaTjba2x($servidos, 1, $servidos === [] ? 0 : 1, null,
+            $cortada ? ['Somente os 50 primeiros serão exibidos.'] : []));
+    });
+}
+
+function ticketsEmLotesTjba2x(array &$lotes): void
+{
+    $emitidos = 0;
+    \Pest\Laravel\mock(TencentCaptcha::class)
+        ->shouldReceive('resolverVarios')
+        ->andReturnUsing(function ($appId, $url, int $quantidade, $proxy, $prazo) use (&$lotes, &$emitidos) {
+            expect($appId)->toBe('123456789')->and($proxy)->toBeNull()->and($prazo)->toBeFloat();
+            $lotes[] = $quantidade;
+
+            $solucoes = [];
+            for ($i = 0; $i < $quantidade; $i++) {
+                $solucoes[] = ['ticket' => 'teste-'.++$emitidos, 'randstr' => '@teste'];
+            }
+
+            return $solucoes;
+        });
+}
+
+it('mede o custo da partição em acervo distribuído por data', function (int $acervo, array $lotesEsperados, int $entregues, int $pendentes = 0) {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-15 12:00:00', 'America/Sao_Paulo'));
+    $faixas = $lotes = [];
+    ticketsEmLotesTjba2x($lotes);
+    simularCorteTjba2x($acervo, $faixas);
+    $fonte = new TjbaPjePrimeiroGrauFonte;
+    $r = app(PjeConsultaPublicaProvider::class)->consultar($fonte->slug(), ['documento' => '63112970000107']);
+
+    $data = $r->raw['data'][0];
+    expect($r->status)->toBe('sucesso')
+        ->and($lotes)->toBe($lotesEsperados)
+        ->and($r->price)->toEqualWithDelta(array_sum($lotesEsperados) * 0.04, 0.00001)
+        ->and($data['faixas_pesquisadas'])->toHaveCount(array_sum($lotesEsperados))
+        ->and($data['relacao_raiz'])->toBe(['declarados' => min(50, $acervo), 'limitada' => $acervo >= 50]);
+    expect($data['processos'])->toHaveCount($entregues)
+        ->and($data['periodos_pendentes'])->toHaveCount($pendentes)
+        ->and($data['relacao_truncada'])->toBe($pendentes > 0);
+})->with([
+    '49 processos' => [49, [1], 49],
+    '50 sem aviso também divide' => [50, [1, 2], 50],
+    '60 processos' => [60, [1, 2], 60],
+    '200 processos' => [200, [1, 2, 4, 4, 2], 200],
+    '1000 processos' => [1000, [1, 2, 4, 8, 8, 8, 8, 1], 818, 7],
+]);
+
+it('com orçamento curto entrega primeiro o último ano', function () {
+    // A origem mostra os 50 mais antigos. Dividir 1900 a 2026 ao meio gastava os primeiros captchas
+    // em décadas quase vazias, e com dez nada do último ano chegava.
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-15 12:00:00', 'America/Sao_Paulo'));
+    $faixas = $lotes = [];
+    ticketsEmLotesTjba2x($lotes);
+    simularCorteTjba2x(300, $faixas);
+    $r = app(PjeConsultaPublicaProvider::class)->consultar((new TjbaPjePrimeiroGrauFonte)->slug(),
+        ['documento' => '63112970000107', 'max_buscas' => 10]);
+
+    // 270 processos de 2012 em diante: 18 por ano, os últimos da numeração simulada.
+    $numeros = array_column($r->raw['data'][0]['processos'], 'processo');
+    expect(array_sum($lotes))->toBe(10)
+        ->and($faixas[1])->toBe(['2021-12-16', '2026-12-15'])
+        ->and($numeros)->toContain(...array_map(fn (int $i) => sprintf('%07d-00.2026.8.05.0001', $i), range(283, 300)));
+});
+
+it('respeita o teto da config e deixa a faixa antiga para o botão Completar', function () {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-15 12:00:00', 'America/Sao_Paulo'));
+    config(['consultas.providers.tjba_pje.max_buscas_particao' => 2, 'consultas.providers.tjba_pje.buscas_paralelas' => 1]);
+    $faixas = $lotes = [];
+    ticketsEmLotesTjba2x($lotes);
+    simularCorteTjba2x(60, $faixas);
+    $fonte = new TjbaPjePrimeiroGrauFonte;
+    $provider = app(PjeConsultaPublicaProvider::class);
+    $r = $provider->consultar($fonte->slug(), ['documento' => '63112970000107', 'max_buscas' => 9]);
+
+    $bloco = $fonte->normalizar($r->raw, $r->status)[$fonte->chave()];
+    expect($r->price)->toBe(0.08)->and($lotes)->toBe([1, 1])
+        ->and($faixas[1][1])->toBe('2026-12-15')
+        ->and($bloco['total_registros'])->toBe(60)
+        ->and($bloco['relacao_limitada'])->toBeTrue()
+        ->and($bloco['periodos_pendentes'])->toHaveCount(1);
+    $pendente = $bloco['periodos_pendentes'][0];
+    expect($pendente)->toMatchArray(['de' => '1900-01-01', 'motivo' => 'nao_pesquisado']);
+
+    $novo = $provider->consultar($fonte->slug(), ['documento' => '63112970000107', 'max_buscas' => 1, 'periodos' => [$pendente]]);
+    $mesclado = $fonte->mesclarComplemento($bloco, $novo->raw, [$pendente]);
+    expect($novo->price)->toBe(0.04)->and($mesclado['total_registros'])->toBe(60)
+        ->and($mesclado['periodos_pendentes'])->toBe([])
+        ->and($mesclado['relacao_limitada'])->toBeFalse();
+});
+
+it('preserva a entrega quando uma faixa falha, cobra o ticket dela e pesquisa a irmã', function () {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-15 12:00:00', 'America/Sao_Paulo'));
+    $faixas = $lotes = [];
+    ticketsEmLotesTjba2x($lotes);
+    simularCorteTjba2x(60, $faixas, fn ($de, $ate, $ordem) => $ordem === 2 ? Http::response([], 502) : null);
+    $fonte = new TjbaPjePrimeiroGrauFonte;
+    $r = app(PjeConsultaPublicaProvider::class)->consultar($fonte->slug(), ['documento' => '63112970000107']);
+
+    $data = $r->raw['data'][0];
+    expect($r->status)->toBe('sucesso')->and($r->price)->toBe(0.12)
+        ->and($data['processos'])->toHaveCount(50)->and($data['periodos_pendentes'])->toHaveCount(1)
+        ->and($data['periodos_pendentes'][0])->toMatchArray(['ate' => '2026-12-15', 'motivo' => 'falhou'])
+        ->and(array_column($data['faixas_pesquisadas'], 'status'))->toBe(['parcial', 'retry', 'completa']);
+});
+
+it('dispensa a metade antiga quando a recente completa o total exato da primeira pesquisa', function () {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-15 12:00:00', 'America/Sao_Paulo'));
+    $faixas = $lotes = [];
+    ticketsEmLotesTjba2x($lotes);
+    simularCorteTjba2x(40, $faixas, function ($de, $ate, $ordem) {
+        if ($ordem === 1) {
+            $numeros = array_map(fn ($i) => sprintf('%07d-00.2026.8.05.0001', $i), range(1, 30));
+
+            return Http::response(respostaTjba2x($numeros, 1, 2, 40));
+        }
+
+        return $ordem === 2 ? Http::response([], 502) : null;
+    });
+    $fonte = new TjbaPjePrimeiroGrauFonte;
+    $r = app(PjeConsultaPublicaProvider::class)->consultar($fonte->slug(), ['documento' => '63112970000107']);
+
+    expect($lotes)->toBe([1, 1])->and($r->price)->toBe(0.08)
+        ->and($r->raw['data'][0]['processos'])->toHaveCount(40)
+        ->and($r->raw['data'][0]['periodos_pendentes'])->toBe([]);
+});
+
+it('interrompe antes de gastar quando o tempo máximo já esgotou', function () {
+    config(['consultas.providers.tjba_pje.tempo_max_s' => 0]);
+    Http::fake();
+    $fonte = new TjbaPjePrimeiroGrauFonte;
+    $r = app(PjeConsultaPublicaProvider::class)->consultar($fonte->slug(), ['documento' => '63112970000107']);
+
+    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.0)
+        ->and($r->raw['data'][0]['periodos_pendentes'][0]['motivo'])->toBe('nao_pesquisado');
+    Http::assertNothingSent();
+});
+
+it('smoke por data exige autorização e aceita apenas teto positivo', function () {
+    $this->artisan('tjba:processos --sistema=pje --cnpj=63112970000107 --max-captchas=3')->assertFailed();
+    $this->artisan('tjba:processos --sistema=pje --cnpj=63112970000107 --max-captchas=0 --permitir-paga')->assertFailed();
     Http::assertNothingSent();
 });

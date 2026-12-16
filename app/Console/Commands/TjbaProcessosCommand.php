@@ -12,7 +12,8 @@ class TjbaProcessosCommand extends Command
     protected $signature = 'tjba:processos {--sistema=eproc : eproc, saj, pje ou projudi} {--grau=1}
         {--processo=} {--cpf=} {--cnpj=} {--nome=} {--oab=} {--somente-relacao} {--json}
         {--uma-pagina : Sonda PJe por documento com uma página e até um captcha}
-        {--permitir-paga : Autoriza o custo do captcha da sonda de uma página}';
+        {--max-captchas= : Teto de captchas para a sonda PJe por datas}
+        {--permitir-paga : Autoriza o custo de captcha da sonda}';
 
     protected $description = 'Consulta TJBA: eproc/SAJ; PJe por número ou CPF/CNPJ; Projudi ativo por número, CPF/CNPJ, OAB ou nome. Sistemas atuais usam captcha pago na pesquisa.';
 
@@ -34,8 +35,15 @@ class TjbaProcessosCommand extends Command
             return self::FAILURE;
         }
         $umaPagina = (bool) $this->option('uma-pagina');
-        if ($umaPagina && ($sistema !== 'pje' || ! (isset($entrada['cnpj']) || isset($entrada['cpf'])) || ! $this->option('permitir-paga'))) {
-            $this->error('A sonda de uma página exige PJe, CPF/CNPJ e autorização com --permitir-paga.');
+        $teto = $this->option('max-captchas');
+        $sonda = $umaPagina || $teto !== null;
+        if ($sonda && ($sistema !== 'pje' || ! (isset($entrada['cnpj']) || isset($entrada['cpf'])) || ! $this->option('permitir-paga'))) {
+            $this->error('A sonda exige PJe, CPF/CNPJ e autorização com --permitir-paga.');
+
+            return self::FAILURE;
+        }
+        if ($teto !== null && ($umaPagina || filter_var($teto, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false)) {
+            $this->error('Use --max-captchas com inteiro positivo e sem --uma-pagina.');
 
             return self::FAILURE;
         }
@@ -47,13 +55,23 @@ class TjbaProcessosCommand extends Command
 
             return self::FAILURE;
         }
-        $params = $fonte->params($entrada) + ['somente_relacao' => $umaPagina || (bool) $this->option('somente-relacao')];
+        $params = $fonte->params($entrada) + ['somente_relacao' => $sonda || (bool) $this->option('somente-relacao')];
         if ($umaPagina) {
             $params += ['max_paginas' => 1, 'max_buscas' => 1];
+        } elseif ($teto !== null) {
+            $params += ['max_buscas' => (int) $teto];
         }
         $r = $resolver->resolver($fonte->provider())->consultar($fonte->slugPara($entrada), $params);
         $saida = ['fonte' => $chave, 'status' => $r->status, 'mensagem' => $r->mensagem,
             'processos' => count($r->raw['data'][0]['processos'] ?? []), 'custo_estimado_reais' => $r->price];
+        if ($teto !== null) {
+            $data = $r->raw['data'][0] ?? [];
+            $saida += [
+                'faixas_pesquisadas' => $data['faixas_pesquisadas'] ?? [],
+                'periodos_pendentes' => $data['periodos_pendentes'] ?? [],
+                'relacao_raiz' => $data['relacao_raiz'] ?? null,
+            ];
+        }
         if ($this->option('json')) {
             $saida['raw'] = $r->raw;
             $saida['normalizado'] = $fonte->normalizar($r->raw, $r->status);

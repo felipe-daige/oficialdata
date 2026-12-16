@@ -205,6 +205,9 @@ class ConsultaCnpjPublicaController extends Controller
             return null;
         }
 
+        // Recusa combinada, não defeito: no log fica como NOTICE, e os 503 de verdade (origem fora) seguem como ERROR.
+        $request->attributes->set(\App\Http\Middleware\LogHttpRequests::NIVEL, 'notice');
+
         return $this->pagina('paginas.consulta', [
             'title' => 'Consulta CNPJ temporariamente indisponível, '.Marca::nome(),
             'description' => 'Muitas consultas neste momento.',

@@ -6,6 +6,7 @@ use App\Services\Captcha\TencentCaptcha;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\PjeLegado\PonteNavegadorPje;
+use App\Services\Consultas\PjeParticaoPorAutuacao;
 use App\Support\Documento;
 use App\Support\Egresso\Egresso;
 use App\Support\Egresso\Saida;
@@ -87,6 +88,7 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
                 'custo_captcha' => $politica['custo_captcha'] ?? 0.04,
                 'max_fichas' => $politica['max_fichas'] ?? 3,
                 'max_buscas' => $politica['max_buscas_particao'] ?? 40,
+                'buscas_paralelas' => $politica['buscas_paralelas'] ?? 8,
                 'tempo_max_s' => $politica['tempo_max_s'] ?? 700,
             ];
         }
@@ -245,6 +247,23 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
             return $this->falha('O orçamento desta consulta não cobre a verificação de segurança do PJe.');
         }
 
+        $configuracao = $this->configuracaoCaptcha();
+        if ($configuracao instanceof RespostaProvider) {
+            return $configuracao;
+        }
+        [$chave, $frontend] = $configuracao;
+
+        // O 2º grau consulta pelo ISP e aceita o ticket do solver obtido sem proxy.
+        $solucao = app(TencentCaptcha::class)->resolver($chave, $frontend);
+        if ($solucao === null) {
+            return $this->retry('O captcha da consulta pública do PJe não foi resolvido.');
+        }
+
+        return $this->queryCaptcha($solucao);
+    }
+
+    private function configuracaoCaptcha(): array|RespostaProvider
+    {
         $base = rtrim((string) $this->portalAtual['url'], '/');
         $frontend = (string) ($this->portalAtual['frontend'] ?? '');
         $configuracao = $this->json($base.'/v1/captcha/configuracao');
@@ -259,13 +278,11 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
             return $this->retry('A consulta pública do PJe usa um provedor de captcha ainda sem suporte.');
         }
 
-        // Sem a nossa saída: a origem aceita ticket nascido em outro IP. Com o ISP entregue ao solver,
-        // o 2º grau do TJBA falhou nas duas tentativas de 15/12/2026; sem ele, respondeu em 1,3 s.
-        $solucao = app(TencentCaptcha::class)->resolver($chave, $frontend);
-        if ($solucao === null) {
-            return $this->retry('O captcha da consulta pública do PJe não foi resolvido.');
-        }
+        return [$chave, $frontend];
+    }
 
+    private function queryCaptcha(array $solucao): array
+    {
         $this->custoCaptcha += (float) ($this->portalAtual['custo_captcha'] ?? 0);
 
         return ['tencentTicket' => $solucao['ticket'], 'tencentRandstr' => $solucao['randstr']];
@@ -288,7 +305,7 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
             $de = $periodo['de'] ?? null;
             $ate = $periodo['ate'] ?? null;
             if (! is_string($de) || ! is_string($ate)
-                || ! preg_match('/^\d{4}-\d{2}-\d{2}$/D', $de) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/D', $ate) || $de > $ate) {
+                || ! $this->dataDeAutuacaoValida($de) || ! $this->dataDeAutuacaoValida($ate) || $de > $ate) {
                 return $this->falha('Período de autuação inválido.');
             }
         }
@@ -300,6 +317,16 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
         }
 
         $inicio = max(1, (int) ($params['pagina'] ?? 1));
+        if (($this->portalAtual['particionar_por_autuacao'] ?? false) && $inicio === 1 && ! isset($params['max_paginas'])) {
+            $janelas = array_map(fn (array $p) => [
+                'de' => $p['de'] ?? '1900-01-01',
+                'ate' => $p['ate'] ?? $hoje,
+                'filtrar' => $p['de'] !== null,
+            ], array_values($periodos));
+
+            return $this->relacaoParticionada($url, $documento, $tamanho, $limitePaginas, $janelas, $orcamento, $params);
+        }
+
         $relacao = $evidencias = $pendentes = [];
         $respondidos = $total = 0;
         $incompleta = false;
@@ -348,21 +375,96 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
             );
         }
 
+        return $this->respostaDaRelacao($url, $documento, $relacao, $evidencias, $params, [
+            'total_encontrado' => max($total, count($relacao)),
+            'relacao_paginada_incompleta' => $incompleta,
+            'relacao_truncada' => $pendentes !== [],
+            'periodos_pendentes' => $pendentes,
+        ]);
+    }
+
+    private function dataDeAutuacaoValida(string $data): bool
+    {
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $data, $partes) === 1
+            && checkdate((int) $partes[2], (int) $partes[3], (int) $partes[1]);
+    }
+
+    private function relacaoParticionada(string $url, string $documento, int $tamanho, int $limitePaginas, array $janelas, int $orcamento, array $params): RespostaProvider
+    {
+        $particao = (new PjeParticaoPorAutuacao)->executar(
+            $janelas,
+            $orcamento,
+            max(1, (int) ($this->portalAtual['buscas_paralelas'] ?? 8)),
+            $this->prazo,
+            fn (array $lote) => $this->buscarLoteDeAutuacoes($url, ['size' => $tamanho, 'documento' => $documento], $limitePaginas, $lote),
+        );
+        $linhas = $particao['linhas'];
+        $pendentes = $particao['periodos_pendentes'];
+        $raiz = $particao['relacao_raiz'];
+        $data = [
+            'total_encontrado' => $pendentes === [] ? count($linhas) : max(count($linhas), $raiz['declarados'] ?? 0),
+            'relacao_truncada' => $pendentes !== [],
+            'periodos_pendentes' => $pendentes,
+            'relacao_raiz' => $raiz,
+            'faixas_pesquisadas' => $particao['faixas_pesquisadas'],
+        ];
+
+        if ($linhas === [] && $pendentes !== []) {
+            $erro = $particao['erro'];
+
+            return new RespostaProvider('retry', $erro?->httpCode ?? ($particao['respondidos'] ? 200 : 0),
+                ['data' => [$data]], $erro?->mensagem ?? 'A consulta pública do PJe não confirmou uma relação completa.',
+                false, $this->custoCaptcha, $particao['evidencias']);
+        }
+
+        return $this->respostaDaRelacao($url, $documento, $linhas, $particao['evidencias'], $params, $data);
+    }
+
+    private function buscarLoteDeAutuacoes(string $url, array $filtro, int $limitePaginas, array $lote): array
+    {
+        $configuracao = $this->configuracaoCaptcha();
+        if ($configuracao instanceof RespostaProvider) {
+            return array_fill(0, count($lote), $configuracao);
+        }
+
+        [$chave, $frontend] = $configuracao;
+        $solucoes = app(TencentCaptcha::class)->resolverVarios($chave, $frontend, count($lote), prazo: $this->prazo);
+        $respostas = [];
+        foreach ($lote as $i => $faixa) {
+            $solucao = $solucoes[$i] ?? null;
+            $desafio = $solucao === null ? null : $this->queryCaptcha($solucao);
+            if ($this->prazo !== null && microtime(true) >= $this->prazo) {
+                $respostas[] = null;
+
+                continue;
+            }
+            if ($desafio === null) {
+                $respostas[] = $this->retry('O captcha da consulta pública do PJe não foi resolvido.');
+
+                continue;
+            }
+            $query = $faixa['filtrar'] ? $filtro + ['dataAutuacaoInicio' => $faixa['de'], 'dataAutuacaoFim' => $faixa['ate']] : $filtro;
+            $busca = $this->paginasDaBusca($url, $query, 1, $limitePaginas, [], $desafio);
+            $respostas[] = $busca instanceof RespostaProvider ? $busca
+                : array_combine(['linhas', 'evidencias', 'declarados', 'incompleta', 'cortada'], $busca);
+        }
+
+        return $respostas;
+    }
+
+    private function respostaDaRelacao(string $url, string $documento, array $relacao, array $evidencias, array $params, array $data): RespostaProvider
+    {
         $processos = array_map(fn (array $p) => $this->processo($p), $relacao);
         $truncadas = $this->completarFichas($url, $relacao, $processos, $documento, ($params['somente_relacao'] ?? false) ? 0 : null);
 
         return new RespostaProvider(
             $relacao === [] ? 'nao_encontrado' : 'sucesso',
             200,
-            ['data' => [[
+            ['data' => [$data + [
                 'processos' => $processos,
                 'pagina_atual' => 1,
                 'paginas' => 1,
-                'total_encontrado' => max($total, count($relacao)),
                 'fichas_truncadas' => $truncadas,
-                'relacao_paginada_incompleta' => $incompleta,
-                'relacao_truncada' => $pendentes !== [],
-                'periodos_pendentes' => $pendentes,
             ]]],
             null,
             false,
@@ -372,9 +474,9 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
         );
     }
 
-    private function paginasDaBusca(string $url, array $query, int $inicio, int $limite, array $params): array|RespostaProvider
+    private function paginasDaBusca(string $url, array $query, int $inicio, int $limite, array $params, ?array $desafio = null): array|RespostaProvider
     {
-        $desafio = $this->resolverCaptcha($params);
+        $desafio ??= $this->resolverCaptcha($params);
         if ($desafio instanceof RespostaProvider) {
             return $desafio;
         }

@@ -184,6 +184,8 @@ it('via sessão gov.br: as páginas vão pelo atendente logado e a certidão sai
     config()->set('consultas.providers.tjto_certidoes.via_sessao', true);
     $atendente = tjtoAtendenteFalso();
     $params = ['cnpj' => '63112970000107', 'nome' => 'F. D. D. SERVICOS LTDA'];
+    // O PDF abre sem sessão pelo link com hash (medido em 15/12/2026): vem por HTTP direto, fora do atendente.
+    Http::fake(['eproc2.tjto.jus.br/*' => Http::response(tjtoCertFixture('civel_2g_pj.pdf'), 200, ['Content-Type' => 'application/pdf'])]);
 
     $r = (new TjtoCertidoesProvider($atendente))->consultar('tjto-certidoes/2/civel/emitir', $params);
 
@@ -193,8 +195,48 @@ it('via sessão gov.br: as páginas vão pelo atendente logado e a certidão sai
     $off = collect($atendente->pedidos)->first(fn ($p) => str_contains($p['caminho'], 'acao=cj_online_off'));
     expect($off['metodo'])->toBe('POST')
         ->and($off['campos']['txtStrParte'])->toBe($params['nome'])
-        ->and($off['campos']['txtCpfCnpj'])->toBe($params['cnpj']);
-    Http::assertNothingSent();
+        ->and($off['campos']['txtCpfCnpj'])->toBe($params['cnpj'])
+        ->and(collect($atendente->pedidos)->pluck('caminho')->filter(fn ($c) => str_contains($c, 'visualizar_pdf')))->toBeEmpty();
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => str_contains($r->url(), 'acao=visualizar_pdf_certidao_judicial&idCertidao=965df408'));
+});
+
+it('via sessão gov.br: a sessão caindo depois da emissão entrega o PDF conferido, sem reemitir', function () {
+    // 15/12/2026: a sessão do 1º grau caiu 14 s depois do envio; o PDF bateu no login e a certidão
+    // emitida se perdia. Um `retry` aqui emitiria outra. O verificador exige sessão; o PDF não.
+    config()->set('consultas.providers.tjto_certidoes.via_sessao', true);
+    $atendente = tjtoAtendenteFalso(function ($base, $metodo, $caminho) {
+        parse_str((string) parse_url($caminho, PHP_URL_QUERY), $q);
+
+        return match ($q['acao']) {
+            'cj_online' => ['http' => 200, 'url' => $base.$caminho, 'corpo' => tjtoCertFixture($metodo === 'GET' ? 'formulario.html' : 'consulta_local.html')],
+            'cj_online_off' => ['http' => 200, 'url' => $base.$caminho, 'corpo' => tjtoCertFixture('emitida.html')],
+            'cj' => ['http' => 200, 'url' => $base.'externo_controlador.php?acao=tjto@md_tjto_logar_com_govbr/paginaLogin', 'corpo' => '<html>Entrar com gov.br</html>'],
+        };
+    });
+    Http::fake(['eproc2.tjto.jus.br/*' => Http::response(tjtoCertFixture('civel_2g_pj.pdf'), 200, ['Content-Type' => 'application/pdf'])]);
+
+    $r = (new TjtoCertidoesProvider($atendente))->consultar('tjto-certidoes/2/civel/emitir', ['cnpj' => '63112970000107', 'nome' => 'F. D. D. SERVICOS LTDA']);
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['data'][0]['verificada'])->toBeFalse()
+        ->and($r->raw['data'][0]['veredito'] ?? $r->raw['data'][0]['nada_consta'] ?? null)->not->toBeNull();
+});
+
+it('via sessão gov.br: verificador que responde e não confirma segue bloqueando a entrega', function () {
+    config()->set('consultas.providers.tjto_certidoes.via_sessao', true);
+    $atendente = tjtoAtendenteFalso(function ($base, $metodo, $caminho) {
+        parse_str((string) parse_url($caminho, PHP_URL_QUERY), $q);
+
+        return ['http' => 200, 'url' => $base.$caminho, 'corpo' => match ($q['acao']) {
+            'cj_online' => tjtoCertFixture($metodo === 'GET' ? 'formulario.html' : 'consulta_local.html'),
+            'cj_online_off' => tjtoCertFixture('emitida.html'),
+            'cj' => str_replace('965df408', '12345678', tjtoCertFixture('verificada.html')),
+        }];
+    });
+    Http::fake(['eproc2.tjto.jus.br/*' => Http::response(tjtoCertFixture('civel_2g_pj.pdf'), 200, ['Content-Type' => 'application/pdf'])]);
+
+    expect((new TjtoCertidoesProvider($atendente))->consultar('tjto-certidoes/2/civel/emitir', ['cnpj' => '63112970000107', 'nome' => 'F. D. D. SERVICOS LTDA'])->status)->toBe('retry');
 });
 
 it('via sessão gov.br: página de login no lugar do formulário é retry sem emitir', function () {

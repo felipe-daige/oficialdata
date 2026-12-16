@@ -79,13 +79,10 @@
                     </div>
                 </section>
             @elseif ($leituraPdf ?? false)
-                <section class="a-bloco" id="ficha-leitura" data-arquivo="{{ MarcaFicha::url('/documentos/leitura-matricula/arquivo') }}">
+                <section class="a-bloco" id="ficha-leitura">
                     <h2>A matrícula em PDF</h2>
                     <p>A matrícula ou a certidão de inteiro teor, como veio do cartório, com até 40 páginas. Depois de pagar, a explicação sai em 1 ou 2 minutos.</p>
-                    <label class="a-campo">O PDF da matrícula<input type="file" accept="application/pdf" data-lm-arquivo required></label>
-                    <p class="a-fina" data-lm-status aria-live="polite"></p>
-                    <input type="hidden" name="leitura[anexo]" value="">
-                    <input type="hidden" name="leitura[nome]" value="">
+                    @include('ficha.partials.campo-pdf', ['rotulo' => 'O PDF da matrícula', 'url' => MarcaFicha::url('/documentos/leitura-matricula/arquivo'), 'chave' => 'anexo', 'codigo' => 'leitura[anexo]', 'nome' => 'leitura[nome]'])
                 </section>
             @elseif ($iptu)
                 <section class="a-bloco">
@@ -123,8 +120,7 @@
                 </section>
             @elseif ($eprotocolo ?? false)
                 @php $ep = \App\Services\Consultas\Cartorio\EProtocolo::class; @endphp
-                <section class="a-bloco" id="ficha-eprotocolo" data-cascata="eprotocolo" data-cartorios="{{ MarcaFicha::url('/documentos/cartorios/') }}"
-                    data-titulo="{{ MarcaFicha::url('/documentos/protocolo-eletronico/titulo') }}">
+                <section class="a-bloco" id="ficha-eprotocolo" data-cascata="eprotocolo" data-cartorios="{{ MarcaFicha::url('/documentos/cartorios/') }}">
                     <h2>O cartório</h2>
                     <p>O título vai ao registro de imóveis da cidade do imóvel. A prenotação garante a ordem de chegada; o cartório analisa e calcula o registro depois, à parte.</p>
                     <div class="a-grade">
@@ -142,9 +138,8 @@
                         <label class="a-campo">Livro (se houver)<input name="eprotocolo[livro]" maxlength="20"></label>
                         <label class="a-campo">Folhas (se houver)<input name="eprotocolo[folhas]" maxlength="20"></label>
                     </div>
-                    <label class="a-campo">O título em PDF<input type="file" accept="application/pdf" data-ep-arquivo></label>
-                    <p class="a-dica" data-ep-status aria-live="polite">Assinado digitalmente pelas partes ou pelo tabelião, como o cartório pede.</p>
-                    <input type="hidden" name="eprotocolo[titulo]" value="">
+                    @include('ficha.partials.campo-pdf', ['rotulo' => 'O título em PDF', 'url' => MarcaFicha::url('/documentos/protocolo-eletronico/titulo'), 'chave' => 'titulo', 'codigo' => 'eprotocolo[titulo]', 'nome' => null,
+                        'dica' => 'Assinado digitalmente pelas partes ou pelo tabelião, como o cartório pede.'])
                 </section>
                 <section class="a-bloco">
                     <h2>As partes</h2>
@@ -175,10 +170,13 @@
             @elseif ($consultaPessoa ?? false)
                 <section class="a-bloco">
                     <h2>Quem você quer consultar</h2>
+                    @if ($daPessoa ?? null)@include('ficha.partials.pessoa-escolhida', ['campo' => 'pessoa'])@endif
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
-                        <label class="a-campo">Data de nascimento, se for pessoa física<input type="date" name="pessoa[nascimento]" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
+                        @unless ($daPessoa ?? null)
+                            <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
+                            <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
+                        @endunless
+                        <label class="a-campo">Data de nascimento, se for pessoa física<input type="date" name="pessoa[nascimento]" value="{{ $daPessoa['nascimento'] ?? '' }}" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
                         {{-- Processos é a busca nacional: sem estado. --}}
                         @if ($doc['slug'] !== \App\Services\Api\DocumentosPessoaApi::NACIONAL)
                             <label class="a-campo">Estado<select name="uf" required><option value="">Escolha</option>@foreach (DocumentosFicha::ufsPessoa($doc['slug']) as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
