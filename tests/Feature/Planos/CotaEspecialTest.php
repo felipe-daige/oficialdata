@@ -11,7 +11,7 @@ use App\Support\Planos\EscadaPlanos;
 
 /*
  * Cota especial por mês (Felipe, 16/12/2026): a fonte que custa dinheiro, mas pouco, entra no plano
- * com cota própria (10/25/75/150 por mês; trial manual 10 no total). Contrato:
+ * com cota própria (10/25/75/150 por mês; trial manual com a do plano do teste). Contrato:
  * docs/plataforma/camada-consultas/cota-diaria.md
  */
 
@@ -68,7 +68,7 @@ test('cota especial por mês da escada e do trial', function () {
         ->and($franquia->limite(contaEspecial('escritorio'), EixoFranquia::ESPECIAIS))->toBe(75)
         ->and($franquia->limite(contaEspecial('corporativo'), EixoFranquia::ESPECIAIS))->toBe(150)
         ->and($franquia->limite(contaEspecial('free'), EixoFranquia::ESPECIAIS))->toBeNull()
-        ->and($franquia->limite(trialEspecial(), EixoFranquia::ESPECIAIS))->toBe(10)
+        ->and($franquia->limite(trialEspecial(), EixoFranquia::ESPECIAIS))->toBe(75)
         ->and($franquia->janelaDiaria(contaEspecial('escritorio'), EixoFranquia::ESPECIAIS))->toBeFalse();
 });
 
@@ -81,14 +81,14 @@ test('no trial, localização e protesto saem a R$ 0 enquanto houver especial', 
 test('especial usada: volta o preço do Gratuito', function () {
     $user = trialEspecial();
     $gratis = app(CatalogoFontesAvulsas::class)->precificar(['protestos'], contaEspecial('free')->id)['precos']['protestos'];
-    gastarEspeciais($user, 10);
+    gastarEspeciais($user, 75);
 
     expect(cotarEspecial($user, ['protestos'])['protestos'])->toBe($gratis)->and($gratis)->toBeGreaterThan(0.0);
 });
 
 test('com 1 especial livre, só uma das duas entra', function () {
     $user = trialEspecial();
-    gastarEspeciais($user, 9);
+    gastarEspeciais($user, 74);
 
     $precos = cotarEspecial($user, ['investigativa_cpf', 'protestos']);
     expect(collect($precos)->filter(fn ($p) => $p === 0.0))->toHaveCount(1);
@@ -105,5 +105,5 @@ test('card da especial: contador no mês e, no trial, no teste', function () {
     gastarEspeciais($escritorio, 3);
     expect($card($escritorio, 'protestos'))->toMatchArray(['eixo' => 'especiais', 'usado' => 3, 'limite' => 75, 'quando' => 'no mês', 'cheia' => false]);
 
-    expect($card(trialEspecial(), 'protestos'))->toMatchArray(['usado' => 0, 'limite' => 10, 'quando' => 'no teste']);
+    expect($card(trialEspecial(), 'protestos'))->toMatchArray(['usado' => 0, 'limite' => 75, 'quando' => 'no teste']);
 });

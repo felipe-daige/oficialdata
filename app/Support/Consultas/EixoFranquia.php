@@ -54,7 +54,7 @@ final class EixoFranquia
 
     /**
      * Cota ESPECIAL por mês da escada diária (16/12/2026): fonte que custa dinheiro, mas pouco
-     * ({@see \App\Support\Planos\EscadaPlanos::especial}). No trial manual, 10 no total do teste.
+     * ({@see \App\Support\Planos\EscadaPlanos::especial}). O trial manual tem a do plano do teste.
      */
     public const ESPECIAIS = 'especiais';
 

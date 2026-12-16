@@ -68,8 +68,8 @@ de provedor, ao contrário da localização (mensalidade fixa da ponte). Os cód
   que custa dinheiro, mas pouco (custo conhecido até R$ 2,00, `planos.cota_diaria.especial_custo_maximo`),
   ou listada (`especiais_listadas`: as 5 de localização e o PJe do TJBA). Nunca cartório nem tela
   própria (`EscadaPlanos::especial`). Cota 10/25/75/150 por mês (`especiais_mes`, pelo código do plano;
-  capability `especiais_inclusas_mes` vence), ciclo da assinatura; trial manual: 10 no total do teste
-  (`especiais_trial`), desde o início dele. Coberta sai a R$ 0; depois, preço do Gratuito. A localização
+  capability `especiais_inclusas_mes` vence), ciclo da assinatura; trial manual: a mesma do plano do
+  teste (75 no Escritório, Felipe 16/12/2026), contada desde o início dele. Coberta sai a R$ 0; depois, preço do Gratuito. A localização
   saiu da regra "fora da cota diária" e entrou aqui. Sem seeder: a tabela é lida pelo código.
   Fica para depois: medidor da Assinatura/topbar, vitrine, landing, PDF, `llms.txt`, campo do acordo,
   Parceiro (100), ordem "mais cara primeiro" e protesto/crédito sem depósito enquanto houver especial.
@@ -137,5 +137,5 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
   ganhou "Cota diária"); PDF Brasil Salomão reescrito; busca nacional fora da cota diária.
 - 09/12/2026: trial manual passa do Comercial para o Escritório (75 por dia, 3 atos de cartório).
 - 16/12/2026: cota do dia decidida pelo custo (45 fontes entram), 1 consulta a cada 5 tribunais e
-  contador da cota no card e na Clara (parte 1); cota especial por mês, trial com 10 (parte 2,
+  contador da cota no card e na Clara (parte 1); cota especial por mês, trial com a cota do plano (parte 2,
   enxuta: motor, card e Clara). Pedido urgente do Felipe para o trial da conta 194.
