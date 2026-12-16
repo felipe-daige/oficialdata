@@ -21,28 +21,38 @@ final class ContadorCota
     /**
      * @param  float  $valor  R$ da próxima consulta quando a cota acabar
      * @param  int|null  $restante  já lido pelo chamador (memo por eixo), para não recontar o ledger
-     * @return array{usado:int, limite:int, diaria:bool, cheia:bool, valor:float, por_bloco:bool, peso:int, volta_em:?string}|null
+     * @return array{usado:int, limite:int, diaria:bool, trial:bool, quando:string, cheia:bool, valor:float, por_bloco:bool, peso:int, volta_em:?string}|null
      */
     public static function de(User $usuario, string $eixo, int $peso, float $valor, bool $porBloco = false, ?int $restante = null): ?array
     {
-        $medidor = FranquiaConsumo::paraUsuario($usuario->id);
-        $limite = (int) ($medidor[$eixo]['limite'] ?? 0);
+        $franquia = app(FranquiaCota::class);
+        $limite = (int) ($franquia->limite($usuario, $eixo) ?? 0);
         // Sem cota declarada não há contador: ausência de capability nunca vira "0/0".
         if ($limite <= 0) {
             return null;
         }
-        $restante ??= app(FranquiaCota::class)->restante($usuario, $eixo);
-        $diaria = (bool) ($medidor[$eixo]['diaria'] ?? $eixo === EixoFranquia::CARTORIO);
+        $restante ??= $franquia->restante($usuario, $eixo);
+        $diaria = $franquia->janelaDiaria($usuario, $eixo);
+        $dono = $usuario->accountOwner();
+        $trial = ! $diaria && $dono->hasActiveTrial() && \App\Support\TrialOferta::ehManual($dono->trial_source);
+        $volta = match (true) {
+            $diaria => null,
+            $trial => $dono->trial_expires_at?->copy(),
+            default => FranquiaCota::inicioDoCiclo($dono)->addMonthNoOverflow(),
+        };
 
         return [
+            'eixo' => $eixo,
             'usado' => max(0, $limite - $restante),
             'limite' => $limite,
             'diaria' => $diaria,
+            'trial' => $trial,
+            'quando' => $diaria ? 'hoje' : ($trial ? 'no teste' : 'no mês'),
             'cheia' => $restante < max(1, $peso),
             'valor' => round($valor, 2),
             'por_bloco' => $porBloco,
             'peso' => max(1, $peso),
-            'volta_em' => $diaria ? null : $medidor['renova_em']?->copy()->timezone('America/Sao_Paulo')->format('d/m'),
+            'volta_em' => $volta?->timezone('America/Sao_Paulo')->format('d/m'),
         ];
     }
 }

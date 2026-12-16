@@ -29,6 +29,7 @@ class FranquiaCota
             EixoFranquia::PROTESTO_DIVIDA => $this->ent->protestoDividaInclusoMes($user),
             EixoFranquia::LOCALIZACAO => $this->ent->localizacaoInclusasDia($user) ?? $this->ent->localizacaoInclusasMes($user),
             EixoFranquia::CREDITO => $this->ent->creditoInclusasMes($user),
+            EixoFranquia::ESPECIAIS => $this->ent->especiaisInclusasMes($user),
             default => null,
         };
     }

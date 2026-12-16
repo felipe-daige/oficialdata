@@ -503,7 +503,7 @@ window.initAssistente = () => {
             // Contador da cota no lugar do preco, gemeo de `components/consultas/contador-cota.blade.php`
             // (16/12/2026): `12/75 hoje` com vaga; cota usada, `75/75 • R$ 0,50`. Mudou la, mude aqui.
             const c = f.cota;
-            const quando = c.diaria ? 'hoje' : 'no mês';
+            const quando = c.quando || (c.diaria ? 'hoje' : 'no mês');
             if (c.cheia) {
                 preco.append(el('span', `${c.usado}/${c.limite}`, 'assistente__fonte-preco-riscado'));
                 preco.append(el('span', '•', 'assistente__fonte-preco-nota'));

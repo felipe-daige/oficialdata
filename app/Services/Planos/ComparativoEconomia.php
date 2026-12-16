@@ -120,6 +120,10 @@ class ComparativoEconomia
                 default => (int) ($caps['localizacao_inclusas_mes'] ?? 0),
             },
             EixoFranquia::CREDITO => (int) ($caps['credito_inclusas_mes'] ?? 0),
+            // Cota especial por mês (16/12/2026): só com a cota diária.
+            EixoFranquia::ESPECIAIS => \App\Support\Planos\EscadaPlanos::diaria($caps)
+                ? (int) ($caps['especiais_inclusas_mes'] ?? config('planos.cota_diaria.especiais_mes.'.$plano->codigo, 0))
+                : 0,
         ];
         $investigativo = ($caps['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO;
         $inclusas = (array) ($caps['fontes_inclusas'] ?? []);
@@ -132,7 +136,7 @@ class ComparativoEconomia
             $eixo = EixoFranquia::de($chave, (bool) ($caps['escada_ordinarias'] ?? false), $investigativo, \App\Support\Planos\EscadaPlanos::cartorioNaCota($caps), \App\Support\Planos\EscadaPlanos::diaria($caps));
             $unidades = EixoFranquia::unidades($chave, (bool) ($caps['escada_ordinarias'] ?? false), $investigativo);
             for ($i = 0; $i < $n; $i++) {
-                if ($eixo !== null && $restante[$eixo] >= $unidades) {
+                if ($eixo !== null && ($restante[$eixo] ?? 0) >= $unidades) {
                     $restante[$eixo] -= $unidades;
 
                     continue;

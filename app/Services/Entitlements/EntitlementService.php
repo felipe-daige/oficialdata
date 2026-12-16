@@ -434,6 +434,28 @@ class EntitlementService
         return $this->cotaDiariaDe($user, 'consultas_inclusas_dia');
     }
 
+    /**
+     * Cota ESPECIAL por mês (16/12/2026), ou `null` sem ela. Só existe com a cota diária. No trial
+     * manual vale o total do teste (`planos.cota_diaria.especiais_trial`), contado desde o início
+     * dele (`FranquiaCota::inicioDoCiclo`). Acordo grava `especiais_inclusas_mes` para ter a sua.
+     */
+    public function especiaisInclusasMes(User $user): ?int
+    {
+        if ($this->consultasInclusasDia($user) === null) {
+            return null;
+        }
+        $valor = $this->capabilityDePreco($user, 'especiais_inclusas_mes');
+        if (! is_numeric($valor)) {
+            $owner = $user->accountOwner();
+            $valor = $owner->hasActiveTrial() && \App\Support\TrialOferta::ehManual($owner->trial_source)
+                && ! ($owner->subscription?->vigente() && $owner->subscription?->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO)
+                ? config('planos.cota_diaria.especiais_trial')
+                : config('planos.cota_diaria.especiais_mes.'.$this->planoContratado($user)->codigo);
+        }
+
+        return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
+    }
+
     /** Atos de cartório por dia sem taxa (só emolumento), ou `null` sem cota diária de cartório. */
     public function cartorioInclusoDia(User $user): ?int
     {

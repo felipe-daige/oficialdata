@@ -31,11 +31,13 @@ test('investigativo: reserva da cota e estorno devolvem a unidade', function () 
     expect(app(FranquiaCota::class)->restante($u, EixoFranquia::LOCALIZACAO))->toBe(5);
 });
 
-test('jurídico com cota diária: localização fica fora da cota e paga o preço', function () {
+test('jurídico com cota diária: localização gasta a cota especial, não a do dia', function () {
     // Cota diária (08/12/2026): 10 localizações por dia no plano de R$ 49 dariam 300 por mês, acima
     // do Investigação. Localização saiu da cota da escada (`EixoFranquia::de`, `$diaria`).
     $u = contaCanvas('essencial');
-    expect(app(CotaNaInvestigacao::class)->reservar($u, 'investigativa_cpf', '12345678909'))->toBeNull()
+    // Desde 16/12/2026 ela entra na cota especial por mês (10 no Essencial).
+    expect(app(CotaNaInvestigacao::class)->reservar($u, 'investigativa_cpf', '12345678909'))->not->toBeNull()
+        ->and(FranquiaConsumoRegistro::where('eixo', EixoFranquia::ESPECIAIS)->count())->toBe(1)
         ->and(FranquiaConsumoRegistro::where('eixo', EixoFranquia::CONSULTAS)->count())->toBe(0);
 });
 

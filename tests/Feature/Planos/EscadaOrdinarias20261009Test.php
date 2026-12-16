@@ -180,7 +180,8 @@ test('certidão e consulta ordinária gastam a mesma cota, uma unidade cada', fu
     $user = $user->fresh();
     $celulas = [['alvo' => 'a', 'fonte' => 'certidao_stj'], ['alvo' => 'b', 'fonte' => 'cadastro'], ['alvo' => 'c', 'fonte' => 'certidao_stj'], ['alvo' => 'd', 'fonte' => 'cnd_federal']];
     $cota = app(FranquiaCota::class);
-    expect($cota->alocar($user, $celulas))->toBe(['a|certidao_stj' => true, 'b|cadastro' => true, 'c|certidao_stj' => false, 'd|cnd_federal' => false]);
+    // A CND federal (revenda) entra na cota especial desde 16/12/2026, à parte das consultas.
+    expect($cota->alocar($user, $celulas))->toBe(['a|certidao_stj' => true, 'b|cadastro' => true, 'c|certidao_stj' => false, 'd|cnd_federal' => true]);
     expect($cota->reservar($user, 0, array_slice($celulas, 0, 2)))->toBe(2)
         ->and($cota->alocar($user, [$celulas[2]])['c|certidao_stj'])->toBeFalse()
         ->and(FranquiaConsumoRegistro::where('eixo', 'consultas')->sum('unidades'))->toBe(2);

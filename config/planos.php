@@ -323,6 +323,19 @@ return [
             'escritorio' => ['consultas_dia' => 75, 'cartorio_dia' => 3],
             'corporativo' => ['consultas_dia' => 175, 'cartorio_dia' => 8],
         ],
+        // Cota ESPECIAL por mês (Felipe, 16/12/2026): a fonte que custa dinheiro por consulta, mas
+        // pouco, entra no plano com cota própria, mensal (`EixoFranquia::ESPECIAIS`). Depois dela,
+        // preço do Gratuito. Lida por `EntitlementService::especiaisInclusasMes` (capability
+        // `especiais_inclusas_mes` primeiro, depois esta tabela pelo código do plano).
+        'especiais_mes' => ['essencial' => 10, 'profissional' => 25, 'escritorio' => 75, 'corporativo' => 150],
+        // Trial manual: no total do teste, não por mês.
+        'especiais_trial' => 10,
+        // Entra na especial a fonte de custo conhecido até isto, ou listada abaixo.
+        'especial_custo_maximo' => 2.00,
+        // Listadas à mão: localização (mensalidade fixa da ponte, custo 0 no registro) e o PJe do TJBA
+        // (custo varia até R$ 1,60 com o captcha).
+        'especiais_listadas' => ['investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular',
+            'tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau'],
         // Mensalidade do Comercial com a cota diária (era R$ 899): lida pelo seeder.
         'mensal_corporativo' => 59900,
         // Vigia `planos:vigiar-cota-diaria`: avisa (não bloqueia) a conta que passa disso no dia.

@@ -70,7 +70,6 @@ test('sem plano, cartório, fonte fora da cota e fonte grátis para todos ficam 
 })->with([
     ['free', 'certidao_trf'],
     ['escritorio', 'registradores_matricula'],
-    ['escritorio', 'protestos'],
     ['escritorio', 'cadastro'],
 ]);
 

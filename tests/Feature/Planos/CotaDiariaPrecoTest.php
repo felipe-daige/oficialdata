@@ -59,12 +59,12 @@ test('revenda sai pelo preço do Gratuito, sem desconto do plano', function (str
         ->and($cat->precificar(['cnd_federal'], $user->id)['precos']['cnd_federal'])->toBe($gratuito);
 })->with(['essencial', 'corporativo']);
 
-test('fonte de localização fica fora da cota diária e paga o preço de tabela', function () {
+test('fonte de localização sai da cota do dia e entra na especial; o preço de tabela fica', function () {
     $user = contaPrecoDiaria('corporativo');
     $cat = app(CatalogoFontesAvulsas::class);
     $caps = \App\Support\Planos\EscadaPlanos::caps($user);
 
-    expect(\App\Support\Consultas\EixoFranquia::de('investigativa_cpf', true, false, false, \App\Support\Planos\EscadaPlanos::diaria($caps)))->toBeNull()
+    expect(\App\Support\Consultas\EixoFranquia::de('investigativa_cpf', true, false, false, \App\Support\Planos\EscadaPlanos::diaria($caps)))->toBe(\App\Support\Consultas\EixoFranquia::ESPECIAIS)
         ->and($cat->precoDe('investigativa_cpf', [], $user->id))->toBe($cat->precoDe('investigativa_cpf', [], null));
 });
 

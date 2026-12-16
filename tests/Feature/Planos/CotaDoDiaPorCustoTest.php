@@ -22,11 +22,17 @@ test('fonte de custo quase zero entra na cota do dia sem ninguém listar', funct
     'certidao_tjes', 'ofac_sancoes', 'onu_sancoes', 'icij_offshore_leaks', 'sit_trabalho_escravo',
 ]);
 
-test('revenda, custo variável, localização e dinheiro de terceiro ficam fora da cota do dia', function (string $chave) {
-    expect(EixoFranquia::de($chave, true, diaria: true))->toBeNull();
+test('revenda, custo variável e localização vão para a cota especial (16/12/2026)', function (string $chave) {
+    expect(EixoFranquia::de($chave, true, diaria: true))->toBe(EixoFranquia::ESPECIAIS);
 })->with([
     'protestos', 'ibama_embargos', 'credito_score_pf', 'tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau',
-    'investigativa_cpf', 'confirmacao_veicular', 'cetesb_cnd', 'svma_certidao_ambiental', 'registradores_matricula',
+    'investigativa_cpf', 'confirmacao_veicular',
+]);
+
+test('dinheiro de terceiro e fonte desconhecida ficam fora das duas cotas', function (string $chave) {
+    expect(EixoFranquia::de($chave, true, diaria: true))->toBeNull();
+})->with([
+    'cetesb_cnd', 'svma_certidao_ambiental', 'registradores_matricula',
     'registradores_eprotocolo', 'pesquisa_previa_nacional', 'fonte_futura',
 ]);
 

@@ -149,16 +149,16 @@ test('a cota volta a 75 à meia-noite de São Paulo e o que sobrou não acumula'
     expect(restanteTrialPonta($user))->toBe(75);
 });
 
-test('fonte fora da cota é paga no trial e não gasta unidade', function (string $fonte, float $preco) {
+test('protesto no trial sai da cota especial: R$ 0, 1 das 10, sem gastar a do dia', function () {
     $user = aprovarTrialPonta(contaTrialPonta());
     app(SaldoService::class)->add($user->fresh(), 50, 'purchase', 'Depósito de teste');
 
-    $r = consultarTrialPonta($user, [$fonte]);
+    $r = consultarTrialPonta($user, ['protestos']);
 
-    expect($r['custo_total'])->toBe($preco)->and(restanteTrialPonta($user))->toBe(75);
-})->with([
-    'Protestos' => ['protestos', 9.90],
-]);
+    expect($r['custo_total'])->toBe(0.0)
+        ->and(restanteTrialPonta($user))->toBe(75)
+        ->and(restanteTrialPonta($user, 'especiais'))->toBe(9);
+});
 
 test('sem nenhum depósito, o trial recusa protestos e cartório; o primeiro depósito abre', function (string $fonte) {
     $user = aprovarTrialPonta(contaTrialPonta());
