@@ -79,6 +79,13 @@ após conferir o PDF real e aprovar a troca de escopo. Os contratos por UF
 e da unificada continuam sob a chave `cnd_estadual`. As tentativas com
 perfil separado são históricas. [Ledger de 15/12](smokes.md#15122026-regularidade-fiscal).
 
+Diagnóstico de falha (16/12/2026): o registro do pedido em
+`/estado/sefaz-pe/regularidade/pedidos/<sha256>.json` guarda o `codigo` do robô quando o
+estado fica `CONFERIR_RESULTADO`, e o provider grava `sefaz_pe.sem_pdf` no `laravel.log` com
+`estado`, `codigo`, `relogins` e `custo_estimado_brl`. O cliente continua vendo só a mensagem
+genérica. Depois de Autorizar, o portal volta em branco em `/portalsefaz/lowcode/form/...`; o
+robô trata esse retorno como portal autenticado e abre o formulário pelo endereço direto (PR #480).
+
 - [x] Robô da CRF, integração Laravel, idempotência e parser cobertos com testes locais.
 - [ ] Confirmar emissão e PDF da CRF no atendente compartilhado antes da abertura comercial.
 

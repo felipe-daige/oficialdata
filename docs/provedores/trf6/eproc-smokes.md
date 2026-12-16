@@ -180,3 +180,9 @@ O formulário é o padrão do eproc (`rdoTipo=CPF`, `txtCpfCnpj` só dígitos) e
 **limite medido**, não de prova que falta: PF segue fora da varredura neste grau, com o motivo escrito
 em `varredura_judicial.pendencias`. O 1º grau do TRF6 acha PF normalmente (seção anterior). Custo das
 duas leituras por número e da busca: ~R$ 0,05.
+
+## 2026-12-16: 1º grau reaberto (OK do Felipe, R$ 0,015)
+
+`trf6_eproc_processos` foi a `degradado` às 07:44 no lote 1576, com a VPS sob limite de CPU ("o eproc não
+respondeu ao formulário"). Com o limite retirado, CNPJ da casa às 08:54: `nao_encontrado` em 25,8 s, um captcha,
+e a fonte voltou a `operacional`.

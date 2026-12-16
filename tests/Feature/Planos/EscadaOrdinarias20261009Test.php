@@ -265,7 +265,7 @@ test('formulário só registra pedido e enfileira aviso, sem liberar saldo ou tr
     Queue::assertPushed(AvisarPedidoTrialAdminJob::class, fn ($job) => $job->qualificacaoId === $pedido->id);
 });
 
-test('somente admin aprova sete dias do Escritório e a expiração remove as vantagens', function () {
+test('somente admin aprova três dias do Escritório e a expiração remove as vantagens', function () {
     Queue::fake();
     $user = User::factory()->create(['email_verified_at' => now(), 'trial_used' => false]);
     $service = app(BonusQualificacaoService::class);
@@ -273,7 +273,7 @@ test('somente admin aprova sete dias do Escritório e a expiração remove as va
     $admin = User::factory()->create(['is_admin' => true]);
     $service->concluir($pedido, $admin);
     $user = $user->fresh();
-    expect($user->trial_expires_at->diffInDays($user->trial_started_at, true))->toBe(7.0)
+    expect($user->trial_expires_at->diffInDays($user->trial_started_at, true))->toBe(3.0)
         ->and($user->hasActiveTrial())->toBeTrue()
         ->and(app(EntitlementService::class)->consultasInclusasDia($user))->toBe(75)
         ->and(app(EntitlementService::class)->oabsMonitoradasInclusas($user))->toBe(5)

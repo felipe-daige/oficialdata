@@ -52,6 +52,10 @@ final class FichaDaPessoa
             $ok = $situacoes[LeitorResultados::NEGATIVA] ?? 0;
             $semResposta = count($doTema) - $positivas - $ok;
             $semTexto = $semResposta > 0 ? $semResposta.' sem resposta' : null;
+            if ($tema === 'processos' && $semResposta > 0 && ($t = TribunaisDaPessoa::de($doTema))['total'] > 1) {
+                // Conta tribunal, não sistema: 1º e 2º grau do mesmo tribunal são um só.
+                $semTexto = count($t['calados']).' de '.$t['total'].' tribunais sem resposta';
+            }
 
             [$icone, $texto] = match (true) {
                 $doTema === [] => ['-', 'não consultado'],
@@ -219,20 +223,23 @@ final class FichaDaPessoa
     public static function ficha(User $user, int $id): ?array
     {
         $vigente = (bool) app(\App\Services\Ficha\AssinaturaFicha::class)->assinatura($user)?->vigente();
-        $p = FichaPessoa::where('user_id', $user->accountOwner()->id)->with(['aparicoes' => fn ($a) => $a->latest('updated_at')->latest('id'), 'aparicoes.pedido'])->find($id);
+        $p = FichaPessoa::where('user_id', $user->accountOwner()->id)->with(['aparicoes' => fn ($a) => $a->latest('updated_at')->latest('id'), 'aparicoes.pedido.autor', 'aparicoes.pedido.relatorio', 'aparicoes.pedido.pagamento'])->find($id);
         if ($p === null) {
             return null;
         }
         $aparicoes = $p->aparicoes;
-        $j = self::juntar($aparicoes->pluck('consultas')->all());
-        $temas = self::temas($j['fontes'], $j['processos'], $j['protestos']);
+        $j = self::juntar($aparicoes->map(fn (FichaPessoaPedido $a) => self::comOrigem($a))->all());
+        $agora = ConsultasDaPessoa::agora($aparicoes, $p);
+        $temas = self::comAtalhos(self::temas($j['fontes'], $j['processos'], $j['protestos']), $p, $j, $agora, ConsultasDaPessoa::soNoPdf($aparicoes, $p));
         $conferida = $aparicoes->first(fn ($a) => $a->consultas !== null);
+        $daTela = fn (array $fontes) => array_values(array_map(fn ($f) => ['rotulo' => (string) ($f['rotulo'] ?? $f['chave'] ?? ''), 'icone' => self::iconeDa((array) $f, $j['processos']),
+            'texto' => self::situacaoTexto((array) $f), 'link' => $f['_de']['link'] ?? null], $fontes));
         $porTema = [];
-        foreach (self::TEMAS as $tema => $rotulo) {
-            $porTema[$tema] = array_values(array_map(fn ($f) => ['rotulo' => (string) ($f['rotulo'] ?? $f['chave'] ?? ''), 'icone' => self::iconeDa((array) $f, $j['processos']),
-                'texto' => self::situacaoTexto((array) $f)], array_filter($j['fontes'], fn ($f) => self::temaDa((array) $f) === $tema
-                    && ($f['situacao'] ?? null) !== LeitorResultados::NAO_CONSULTADA)));
+        foreach (array_keys(self::TEMAS) as $tema) {
+            $porTema[$tema] = $daTela(self::doTema($j['fontes'], $tema));
         }
+        $tribunais = TribunaisDaPessoa::de(self::doTema($j['fontes'], 'processos'), $j['processos']);
+        $tribunais['outras'] = $daTela($tribunais['outras']);
 
         return [
             'id' => $p->id,
@@ -242,15 +249,18 @@ final class FichaDaPessoa
             'documento' => self::mascarar($p->documento),
             'nascimento' => $p->tipo === 'PF' ? $p->nascimento?->format('d/m/Y') : null,
             'conferida_em' => $conferida?->updated_at?->timezone(AreaFicha::FUSO)->format('d/m/Y'),
-            'selo' => self::selo($temas, ...self::emProducao($aparicoes, $j)),
+            // Consultando mais alguma coisa, o carimbo não diz "sem pendência" antes da hora; pendência já achada, sim.
+            'selo' => $agora !== [] && ! in_array('x', array_column($temas, 'icone'), true) ? self::SELOS['consultando'] : self::selo($temas, ...self::emProducao($aparicoes, $j)),
             'temas' => $temas,
+            'consultando' => $agora !== [],
+            'marca' => self::marca($aparicoes),
             'fontes' => $porTema,
-            'processos' => array_map(fn ($x) => ['classe' => (string) ($x['classe'] ?? '') ?: 'Processo', 'numero' => \App\Models\Processo::formatarNumero((string) ($x['numero'] ?? '')) ?? (string) ($x['numero'] ?? ''),
-                'tribunal' => (string) ($x['tribunal'] ?? ''), 'desde' => (string) ($x['distribuicao'] ?? ''), 'alcanca' => self::alcanca((array) $x)], $j['processos']),
+            'processos' => self::processosDaTela($j['processos']),
+            'tribunais' => $tribunais,
             'protestos' => $j['protestos'],
             'protestos_total' => array_sum(array_map(fn ($x) => (float) ($x['valor'] ?? 0), $j['protestos'])),
-            'onde' => $aparicoes->map(fn (FichaPessoaPedido $a) => self::onde($a))->values()->all(),
-            'antes' => self::antesDeAssinar($temas),
+            'onde' => self::onde($aparicoes, $user),
+            'antes' => self::antesDeAssinar($temas, self::semResposta($j['fontes'], $tribunais)),
             'conferida' => collect($temas)->contains(fn ($t) => $t['icone'] !== '-'),
             'guarda' => match (true) {
                 $vigente => 'Guardada enquanto seu plano estiver ativo.',
@@ -296,38 +306,148 @@ final class FichaDaPessoa
         return $produto !== null ? $papel.' · '.$produto : $papel;
     }
 
-    /** @return array{papel: string, produto: ?string, imovel: ?string, data: ?string, link: ?string} */
-    private static function onde(FichaPessoaPedido $a): array
+    /**
+     * Em que pedidos a pessoa apareceu, um por linha, do mais novo para o mais velho. Quem entrou com dois papéis no mesmo
+     * pedido (vendedor e dono, por exemplo) aparece uma vez, com os dois.
+     *
+     * @param  Collection<int, FichaPessoaPedido>  $aparicoes
+     * @return list<array<string, mixed>>
+     */
+    private static function onde(Collection $aparicoes, User $user): array
     {
-        $pedido = $a->pedido;
-        $imovel = (array) data_get($pedido?->dados, 'imovel', []);
-        $lugar = trim(implode('/', array_filter([(string) ($imovel['municipio'] ?? ''), (string) ($imovel['uf'] ?? '')])));
+        $area = app(AreaFicha::class);
 
-        return [
-            'papel' => self::PAPEIS[$a->papel] ?? $a->papel,
-            'vinculo' => $a->vinculo,
-            'achado' => $a->origem === 'matricula',
-            'produto' => $pedido !== null ? ProdutosFicha::nomeDe($pedido->produto) : null,
-            'imovel' => filled($imovel['matricula'] ?? null) ? 'Matrícula '.$imovel['matricula'].($lugar !== '' ? ', '.$lugar : '') : null,
-            'data' => $pedido?->created_at?->timezone(AreaFicha::FUSO)->format('d/m/Y'),
-            'link' => $pedido?->naArea(),
-        ];
+        return $aparicoes->filter(fn ($a) => $a->pedido !== null)->groupBy('ficha_pedido_id')->map(function (Collection $grupo) use ($area, $user) {
+            $pedido = $grupo->first()->pedido;
+            $c = $area->cartao($pedido, $user);
+
+            return [
+                'id' => $pedido->id, 'produto' => $c['ficha'], 'icone' => $c['icone'], 'titulo' => $c['titulo'], 'lugar' => $c['cidade'],
+                'papeis' => $grupo->map(fn (FichaPessoaPedido $a) => ['nome' => self::PAPEIS[$a->papel] ?? ucfirst(str_replace('_', ' ', (string) $a->papel)), 'vinculo' => $a->vinculo, 'achado' => $a->origem === 'matricula'])->values()->all(),
+                'data' => $pedido->created_at?->timezone(AreaFicha::FUSO)->format('d/m/Y'), 'quando' => $pedido->created_at?->getTimestamp(),
+                'situacao' => $c['estado'] === 'producao' ? ($c['noCartorio'] ? 'No cartório' : 'Processando') : $c['selo'], 'tom' => $c['tom'], 'vivo' => $c['estado'] === 'producao',
+                'link' => $c['link'], 'rotulo' => ConsultasDaPessoa::rotuloDoPedido($pedido),
+            ];
+        })->sortByDesc('quando')->values()->all();
     }
 
-    /** O que pedir ao vendedor antes de assinar, pelo que pesou. @return list<string> */
-    public static function antesDeAssinar(array $temas): array
+    /** As consultas da aparição com o pedido de onde vieram, para o dado levar ao resultado dele. */
+    private static function comOrigem(FichaPessoaPedido $a): ?array
+    {
+        if (! is_array($a->consultas)) {
+            return null;
+        }
+        $de = $a->pedido === null ? null : ['link' => $a->pedido->naArea(), 'rotulo' => ConsultasDaPessoa::rotuloDoPedido($a->pedido)];
+
+        return array_map(fn ($lista) => array_map(fn ($x) => (array) $x + ['_de' => $de], (array) $lista), $a->consultas);
+    }
+
+    /** @return list<array<string, mixed>> o que pode alcançar o imóvel primeiro; em cada parte, do mais novo para o mais velho */
+    private static function processosDaTela(array $processos): array
+    {
+        $lista = array_map(function ($x) {
+            $numero = (string) ($x['numero'] ?? '');
+            $desde = (string) ($x['distribuicao'] ?? '');
+
+            return ['classe' => (string) ($x['classe'] ?? '') ?: 'Processo', 'numero' => \App\Models\Processo::formatarNumero($numero) ?? $numero,
+                'tribunal' => TribunaisDaPessoa::sigla((string) ($x['tribunal'] ?? '')) ?? (string) ($x['tribunal'] ?? ''), 'desde' => $desde, 'alcanca' => self::alcanca((array) $x), 'link' => $x['_de']['link'] ?? null,
+                'ordem' => \App\Services\Cartorio\LeituraMatricula::data(mb_substr(trim($desde), 0, 10))?->getTimestamp() ?? 0];
+        }, $processos);
+        usort($lista, fn ($a, $b) => [$b['alcanca'], $b['ordem']] <=> [$a['alcanca'], $a['ordem']]);
+
+        return $lista;
+    }
+
+    /** @return list<array<string, mixed>> as fontes do tema que foram consultadas */
+    private static function doTema(array $fontes, string $tema): array
+    {
+        return array_values(array_filter($fontes, fn ($f) => self::temaDa((array) $f) === $tema && ($f['situacao'] ?? null) !== LeitorResultados::NAO_CONSULTADA));
+    }
+
+    /**
+     * Cada tema com o atalho dele: `agora` (consultando), `ver` (o resultado, nesta página), `abrir` (os pedidos de onde veio)
+     * e `consultar` (o que ainda dá para pedir). Tema consultado que só está no PDF do pedido diz onde ele está.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function comAtalhos(array $temas, FichaPessoa $p, array $j, array $agora, array $noPdf): array
+    {
+        return array_map(function (array $t) use ($p, $j, $agora, $noPdf) {
+            $fontes = self::doTema($j['fontes'], $t['tema']);
+            $pdf = $fontes === [] ? ($noPdf[$t['tema']] ?? null) : null;
+            $abrir = collect($fontes)->pluck('_de')->filter()->unique('link')->values()->all();
+
+            return [
+                'texto' => $pdf !== null ? 'veja no pedido' : $t['texto'],
+                'agora' => $agora[$t['tema']] ?? null, 'consultado' => $fontes !== [], 'abrir' => $pdf !== null ? [$pdf] : $abrir,
+                // Enquanto o tema está sendo consultado, pedir de novo só atrapalha.
+                'consultar' => isset($agora[$t['tema']]) ? [] : ConsultasDaPessoa::paraConsultar($t['tema'], $p, $fontes),
+            ] + $t;
+        }, $temas);
+    }
+
+    /**
+     * Muda quando algo novo chegou desta pessoa: a página aberta compara e se atualiza.
+     *
+     * @param  Collection<int, FichaPessoaPedido>  $aparicoes
+     */
+    public static function marca(Collection $aparicoes): string
+    {
+        return md5((string) json_encode($aparicoes->map(fn (FichaPessoaPedido $a) => [$a->id, $a->pedido?->status, $a->consultas !== null, $a->updated_at?->getTimestamp()])->all()));
+    }
+
+    /**
+     * O que pedir antes de assinar, pelo que pesou, e o que vale consultar de novo porque não respondeu.
+     *
+     * @param  array{tema: ?string, n: int, tribunais: bool}  $semResposta
+     * @return list<array{titulo: string, texto: string, tom: string, acao?: array{rotulo: string, url: string, nome: string, gaveta: bool}}>
+     */
+    public static function antesDeAssinar(array $temas, array $semResposta = ['tema' => null, 'n' => 0, 'tribunais' => false]): array
     {
         $porTema = array_column($temas, 'icone', 'tema');
-        $pedir = array_filter([
-            ($porTema['processos'] ?? null) === 'x' ? 'Certidão de objeto e pé dos processos de cobrança' : null,
-            ($porTema['protestos'] ?? null) === 'x' ? 'Comprovante de baixa dos protestos' : null,
-            ($porTema['dividas'] ?? null) === 'x' ? 'Comprovante de quitação ou parcelamento da dívida' : null,
-            ($porTema['certidoes'] ?? null) === 'x' ? 'Certidão atualizada que explique a positiva' : null,
-            ($porTema['sancoes'] ?? null) === 'x' ? 'Conversa com um advogado antes de assinar' : null,
-            in_array('atencao', $porTema, true) ? 'As certidões que não responderam, tiradas de novo' : null,
-        ]);
+        $pesou = fn (string $tema) => ($porTema[$tema] ?? null) === 'x';
+        $itens = array_values(array_filter([
+            $pesou('processos') ? ['titulo' => 'Certidão de objeto e pé', 'texto' => 'Dos processos que podem alcançar o imóvel. Mostra em que pé está cada um.', 'tom' => 'erro'] : null,
+            $pesou('protestos') ? ['titulo' => 'Baixa dos protestos', 'texto' => 'Comprovante de pagamento ou carta de anuência do credor.', 'tom' => 'erro'] : null,
+            $pesou('dividas') ? ['titulo' => 'Quitação da dívida', 'texto' => 'Comprovante de pagamento ou do parcelamento em dia.', 'tom' => 'erro'] : null,
+            $pesou('certidoes') ? ['titulo' => 'Certidão que explique a positiva', 'texto' => 'Atualizada, com o que consta e a situação de cada item.', 'tom' => 'erro'] : null,
+            $pesou('sancoes') ? ['titulo' => 'Conversa com um advogado', 'texto' => 'Há sanção registrada. Vale entender o alcance antes de assinar.', 'tom' => 'erro'] : null,
+        ]));
+        if ($semResposta['n'] > 0) {
+            $t = collect($temas)->firstWhere('tema', $semResposta['tema']);
+            $de = $t['consultar'][0] ?? null;
+            $itens[] = ['titulo' => 'Consultar de novo o que não respondeu', 'tom' => 'alerta',
+                'texto' => ($semResposta['n'] === 1 ? ($semResposta['tribunais'] ? '1 tribunal não respondeu' : '1 fonte não respondeu') : $semResposta['n'].($semResposta['tribunais'] ? ' tribunais não responderam' : ' fontes não responderam')).'. Não quer dizer que há pendência.']
+                + ($de !== null ? ['acao' => ['rotulo' => 'Consultar de novo', 'url' => $de['url'], 'nome' => $de['nome'], 'gaveta' => true]]
+                    : ['acao' => ['rotulo' => 'Ver quais', 'url' => '#tema-'.$semResposta['tema'], 'nome' => '', 'gaveta' => false]]);
+        }
 
-        return array_values($pedir);
+        return $itens;
+    }
+
+    /**
+     * Quantas fontes não responderam e em que tema, o de mais casos primeiro. Em processos conta tribunal, não sistema:
+     * o 1º e o 2º grau do mesmo tribunal são um só.
+     *
+     * @return array{tema: ?string, n: int, tribunais: bool}
+     */
+    private static function semResposta(array $fontes, array $tribunais): array
+    {
+        $conta = [];
+        foreach ($fontes as $f) {
+            if (($f['situacao'] ?? null) === LeitorResultados::NAO_RESPONDEU) {
+                $tema = self::temaDa((array) $f);
+                $conta[$tema] = ($conta[$tema] ?? 0) + 1;
+            }
+        }
+        if (isset($conta['processos']) && $tribunais['total'] > 0) {
+            $conta['processos'] = count($tribunais['calados']);
+        }
+        $conta = array_filter($conta);
+        arsort($conta);
+        $tema = array_key_first($conta);
+
+        return ['tema' => $tema, 'n' => array_sum($conta), 'tribunais' => $tema === 'processos' && count($conta) === 1 && $tribunais['total'] > 0];
     }
 
     /** Tribunal com processo só é ✕ quando algum processo dele pode alcançar o imóvel, como na lista dos temas. */

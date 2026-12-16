@@ -5,11 +5,12 @@ return [
     'saldo_reais' => 0.0,
     // Plano dos trials LEGADOS (anteriores a 30/09/2026), preservados até o vencimento.
     'plano_codigo' => 'enterprise',
-    // Trial manual aprovado pelo admin = o Escritório por 7 dias (Felipe, 09/12/2026; de
+    // Trial manual aprovado pelo admin = o Escritório por 3 dias (prazo de 3 dias desde 16/12/2026, era 7;
+    // o Escritório desde 09/12/2026, de
     // 13/10 a 09/12/2026 era o Comercial). O plano é lido na hora de cada pergunta, não gravado na
     // conta: trocar este código troca também os trials já em curso.
     'plano_manual_codigo' => 'escritorio',
-    'validade_dias' => 7,
+    'validade_dias' => 3,
     'aprovacao_manual' => true,
     'aviso_admin_whatsapp' => '5567999844366',
     'limite_consultas_gratuito' => (int) env('TRIAL_LIMITE_GRATUITO', 5),

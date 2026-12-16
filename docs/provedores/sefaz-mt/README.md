@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-16
 owner: OficialData
 tags: [provedor, origem, sefaz-mt, cnd-estadual, caminho-proprio]
 ---
@@ -52,8 +52,10 @@ A presença do formulário é conferida antes de preencher e novamente antes do 
 Após selecionar CPF ou CNPJ, o atendente espera a máscara e o limite do campo
 correspondentes. Aplica a máscara ao valor inteiro, dispara os eventos do formulário
 e só avança quando o valor normalizado coincide com o documento do pedido.
-Uma recusa do Sefaz Segura ou desafio ativo encerra o fluxo. A guarda de rede registra
-no disco a autorização consumida pelo único POST antes de liberá-lo.
+Uma recusa do Sefaz Segura ou desafio ativo encerra o fluxo. A guarda registra cada
+POST na reserva antes de liberá-lo. O primeiro usa `origem=76`. Na tela de certidão
+vigente, o atendente aciona uma vez o link “Emitir nova Certidão”, que usa `origem=62`.
+A guarda confere o tipo e o documento nessa confirmação e barra qualquer terceiro POST.
 
 A reserva vincula UUID, documento e responsável. As duas rotas internas leem o
 resultado gravado em uma repetição da mesma intenção, sem reabrir o Chrome. O
@@ -69,7 +71,10 @@ caminho. O gate comercial é o mesmo nos dois casos.
 - [x] Sonda de entrada e regressão do bloqueio HTTP.
 - [x] Atendente Chrome, reserva e conferência do PDF cobertos em simulação.
 - [x] Primeira prova interrompida antes do envio. Falha de preenchimento reproduzida e corrigida offline.
-- [ ] Release da correção e nova emissão de prova, após liberação do Felipe.
+- [x] Prova da máscara passou pelo formulário e parou na tela de certidão vigente.
+- [x] Confirmação de emissão nova coberta com a fixture do portal e CDP simulado.
+- [x] Release e prova direta da confirmação entregaram o PDF original com dois POSTs.
+- [ ] Ativação do executor Chrome no Laravel após confirmação do deploy PHP.
 
 ## Evidência histórica e lacunas
 
@@ -85,6 +90,8 @@ caminho. O gate comercial é o mesmo nos dois casos.
 
 ## Log
 
+- 2026-12-16. A prova direta confirmou a CND negativa nº 0066303297 com dois POSTs. [Prova real](smokes.md#prova-da-confirmação-de-emissão-em-16122026-9h09-brt)
+- 2026-12-16. Confirmar “Emitir nova Certidão” na tela vigente passou a integrar a mesma intenção no Chrome. [Validação offline](smokes.md#validação-offline-da-confirmação-em-16122026)
 - 2026-12-15. Corrigida a divergência no preenchimento da CND após reproduzir a compensação atrasada do cursor. Nova prova pendente. [Evidência offline](smokes.md#reprodução-offline-do-preenchimento-em-15122026)
 - 2026-12-15. Defesa do executor HTTP e atendente Chrome com PDF original implementados e testados localmente. Prova real pendente.
 - 2026-10-31 — ✅ **MT entrega.** Certidão NEGATIVA nº 0065617687 emitida no nosso CNPJ em 31,13 s,

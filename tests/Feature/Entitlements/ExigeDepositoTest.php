@@ -180,11 +180,17 @@ it('membros herdam a dispensa da conta do dono', function () {
         ->and(ExigeDeposito::bloqueada('registradores_matricula', $membro->id))->toBeTrue();
 });
 
-it('a dispensa operacional é restrita às contas e fontes autorizadas (Nelson 88, Jaime 123)', function () {
+it('a dispensa operacional é restrita às contas e fontes autorizadas (conta 194)', function () {
     $config = require config_path('advocacia.php');
     expect($config['fontes_dispensa_deposito_por_conta'] ?? null)
-        ->toBe([88 => ['pesquisa_previa_bens', 'registradores_matricula'], 123 => ['pesquisa_previa_bens', 'registradores_certidao']]);
+        ->toBe([
+            194 => [
+                'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao',
+                'protestos', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida',
+            ],
+        ]);
 });
+
 
 it('a lista de produção mora no nível raiz de config/advocacia.php', function () {
     // O baseline da suíte zera a lista (tests/Pest.php): sem este teste, a chave aninhada por

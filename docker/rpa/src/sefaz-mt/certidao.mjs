@@ -8,6 +8,7 @@ import { ENTRADA_MT, SERVLET_MT, normalizarMt, vigiarMt } from './rede.mjs';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const falha = (codigo, etapa) => ({ estado: 'FALHA', codigo, etapa, recuperavel: false });
 const FORM_MT = 'form#form';
+const EMITIR_NOVA_MT = FORM_MT + ' a[onclick="clickEmitirNova()"]';
 const CONTA_MT = 'sefaz-mt-certidao';
 
 function intencaoMt(corpo) {
@@ -53,7 +54,7 @@ function dadosDoPdf(texto, plano) {
 }
 
 async function observarMt(page, tipo) {
-  return page.evaluate((seletor, servlet, tipoPessoa) => {
+  return page.evaluate((seletor, servlet, tipoPessoa, acaoNova) => {
     const texto = (document.title + ' ' + (document.body?.innerText ?? '')).normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '').toLowerCase();
     if (/requisicao bloqueada|request rejected|url was rejected|acesso foi temporariamente bloqueado|sefaz segura/.test(texto)) {
@@ -67,14 +68,17 @@ async function observarMt(page, tipo) {
     const campo = f?.querySelector('input#numeroDocumento[name=numeroDocumento]');
     const documento = f?.querySelector('input[name=tipoDocumento][value="' + tipoPessoa + '"]');
     const botao = f?.querySelector('input[type=submit][name=botaoSubmit]');
+    const emissor = f?.action === servlet && f.getAttribute('method')?.toLowerCase() === 'post';
+    const linksNova = document.querySelectorAll(acaoNova);
     return {
-      formulario: f?.action === servlet && f.getAttribute('method')?.toLowerCase() === 'post'
-        && f.querySelector('input[name=origem][value="76"]')?.form === f
+      formulario: emissor && f.querySelector('input[name=origem][value="76"]')?.form === f
         && f.querySelector('input[name=numrDoctFinal]')?.form === f
         && campo?.form === f && documento?.form === f && botao?.form === f && !botao.disabled,
-      vigente: /no prazo de validade/.test(texto) && /caro contribuinte/.test(texto),
+      vigente: linksNova.length > 0 || (/no prazo de validade/.test(texto) && /caro contribuinte/.test(texto)),
+      emitirNova: emissor && linksNova.length === 1 && typeof window.clickEmitirNova === 'function',
+      requerimento: /\brequerimento\b/.test(texto) && Boolean(document.querySelector('meta[http-equiv="refresh" i]')),
     };
-  }, FORM_MT, SERVLET_MT, tipo);
+  }, FORM_MT, SERVLET_MT, tipo, EMITIR_NOVA_MT);
 }
 
 async function executarMt(page, plano, marcarEnvio, mudarEtapa, timeoutMs) {
@@ -84,6 +88,8 @@ async function executarMt(page, plano, marcarEnvio, mudarEtapa, timeoutMs) {
     rede.interromper('MT_FORMULARIO_RECUSADO');
     void dialogo.dismiss().catch(() => {});
   });
+  let navegacoes = 0;
+  page.on('domcontentloaded', () => { navegacoes++; });
   const concluir = r => ({ ...r, posts: rede.posts() });
   try {
     mudarEtapa('ENTRADA');
@@ -128,7 +134,7 @@ async function executarMt(page, plano, marcarEnvio, mudarEtapa, timeoutMs) {
     if (pronto.codigo || !pronto.formulario) return concluir({ codigo: pronto.codigo ?? 'MT_FORMULARIO_AUSENTE' });
 
     mudarEtapa('ENVIO');
-    rede.autorizar();
+    if (!rede.autorizar('76')) return concluir(rede.resultado() ?? { codigo: 'MT_ENVIO_NAO_AUTORIZADO' });
     try {
       await page.click(FORM_MT + ' input[name=botaoSubmit]');
     } catch (e) {
@@ -138,12 +144,32 @@ async function executarMt(page, plano, marcarEnvio, mudarEtapa, timeoutMs) {
     const envio = rede.resultado();
     if (envio?.codigo && rede.posts() === 0) return concluir(envio);
     mudarEtapa('RESULTADO');
+    let confirmarNaNavegacao = null;
     for (const fim = Date.now() + timeoutMs; Date.now() < fim;) {
       const resultado = rede.resultado();
       if (resultado) return concluir(resultado);
-      // A página pode trocar de contexto no refresh nativo do requerimento.
-      const tela = await observarMt(page, plano.tipo).catch(() => null);
-      if (tela?.codigo || tela?.vigente) return concluir({ codigo: tela.codigo ?? 'MT_CERTIDAO_VIGENTE' });
+
+      // O clique pode retornar antes de o documento vigente sair da tela.
+      if (confirmarNaNavegacao === null || navegacoes > confirmarNaNavegacao) {
+        const tela = await observarMt(page, plano.tipo).catch(() => null);
+        const capturado = rede.resultado();
+        if (capturado) return concluir(capturado);
+        if (tela?.codigo) return concluir({ codigo: tela.codigo });
+        if (tela?.vigente) {
+          if (confirmarNaNavegacao !== null || !tela.emitirNova || !rede.autorizar('62')) {
+            return concluir(rede.resultado() ?? { codigo: 'MT_CERTIDAO_VIGENTE' });
+          }
+          confirmarNaNavegacao = navegacoes;
+          try {
+            await page.click(EMITIR_NOVA_MT);
+          } catch (e) {
+            if (rede.resultado()) return concluir(rede.resultado());
+            throw e;
+          }
+        } else if (confirmarNaNavegacao !== null && tela && !tela.requerimento) {
+          return concluir({ codigo: 'MT_RESULTADO_INESPERADO' });
+        }
+      }
       await dormir(250);
     }
     return concluir({ codigo: 'MT_PDF_NAO_CAPTURADO' });
@@ -173,7 +199,7 @@ export function criarAtendimentoMt({ base, emitir = false, comChrome, lerTexto =
       const r = JSON.parse(await readFile(join(dir, 'resultado.json'), 'utf8'));
       if (r.estado === 'FALHA') return r;
       const pdf = await readFile(join(dir, 'original.pdf'));
-      if (r.estado !== 'SUCESSO' || r.documento_origem !== plano.documento || r.posts !== 1 || hash(pdf) !== r.sha256) {
+      if (r.estado !== 'SUCESSO' || r.documento_origem !== plano.documento || ![1, 2].includes(r.posts) || hash(pdf) !== r.sha256) {
         return erro('MT_RESULTADO_DIVERGENTE', 'RECUPERACAO');
       }
       return { ...r, pdf_base64: pdf.toString('base64') };
@@ -200,7 +226,8 @@ export function criarAtendimentoMt({ base, emitir = false, comChrome, lerTexto =
     let pdf;
     try {
       const r = await comChrome(CONTA_MT, page => executarMt(page, plano,
-        () => gravar(dir, 'envio.json', JSON.stringify({ iniciado_em: new Date().toISOString() })),
+        origem => gravar(dir, origem === '76' ? 'envio.json' : 'envio-nova.json',
+          JSON.stringify({ origem, iniciado_em: new Date().toISOString() })),
         atual => { etapa = atual; }, timeoutMs));
       if (r.codigo) {
         resultado = { ...erro(r.codigo, etapa, r.contagens), posts: r.posts };
@@ -209,7 +236,7 @@ export function criarAtendimentoMt({ base, emitir = false, comChrome, lerTexto =
         pdf = r.pdf;
         await gravar(dir, 'original.pdf', pdf);
         const dados = dadosDoPdf(await lerTexto(pdf), plano);
-        if (!dados || r.posts !== 1) resultado = { ...erro('MT_CERTIDAO_NAO_CONFERIDA', etapa), posts: r.posts };
+        if (!dados || ![1, 2].includes(r.posts)) resultado = { ...erro('MT_CERTIDAO_NAO_CONFERIDA', etapa), posts: r.posts };
         else {
           resultado = { estado: 'SUCESSO', ...dados, posts: r.posts, formato_original: 'PDF',
             pdf_tipo: 'ORIGINAL', sha256: hash(pdf) };

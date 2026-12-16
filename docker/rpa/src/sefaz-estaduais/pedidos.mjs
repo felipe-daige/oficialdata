@@ -30,7 +30,9 @@ export function criarRegistroPedidos(diretorio, { cpfPe = false } = {}) {
     const resultado = await executar();
     await writeFile(arquivo, JSON.stringify({ ...dados, concluido_em: new Date().toISOString(),
       estado: ['SUCESSO', 'POSITIVA', 'POSITIVA_COM_EFEITO_NEGATIVA', 'IRREGULARIDADES_SEM_PDF'].includes(resultado?.estado) ? 'CONCLUIDO' : 'CONFERIR_RESULTADO',
-      sha256: /^[a-f0-9]{64}$/.test(resultado?.sha256 ?? '') ? resultado.sha256 : null }), { mode: 0o600 });
+      sha256: /^[a-f0-9]{64}$/.test(resultado?.sha256 ?? '') ? resultado.sha256 : null,
+      // Motivo da falha para conferência posterior (16/12/2026: sem ele, o PE exigiu nova medição na origem).
+      codigo: /^[A-Z0-9_]{1,80}$/.test(resultado?.codigo ?? '') ? resultado.codigo : undefined }), { mode: 0o600 });
     return resultado;
   };
 }

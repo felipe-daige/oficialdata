@@ -2793,12 +2793,17 @@ return [
         'registradores_certidao_livro3_auxiliar', 'registradores_certidao_situacao_juridica', 'registradores_certidao_agronegocio'],
 
     // Dispensa operacional explícita por conta e fonte; não concede saldo nem muda preços.
-    // Nelson (conta 88): autorizado em 16/10/2026 para iniciar a integração sem mensalidade.
+    // Saíram em 16/12/2026 por não fazerem mais nada: a conta 123 já depositou (o depósito libera de
+    // vez) e a conta 88 segue com saldo zero, que já libera, sem uso desde 16/10. Volta a entrada se
+    // uma delas receber crédito manual sem depósito.
     'fontes_dispensa_deposito_por_conta' => [
-        88 => ['pesquisa_previa_bens', 'registradores_matricula'],
-        // Jaime/Prognum (conta 123): autorizado pelo Felipe em 23/11/2026, teste da API com o saldo de
-        // R$ 40 concedido em 19/11 (manual_add não conta como depósito). O saldo segue sendo o teto.
-        123 => ['pesquisa_previa_bens', 'registradores_certidao'],
+        // Conta 194: autorizado pelo Felipe em 16/12/2026. Trial do Escritório com saldo
+        // zero travava as fontes de bens; nenhuma destas gasta cota, então ele paga cada uma pelo Pix
+        // (emolumento incluso). Fica redundante quando a conta fizer o primeiro depósito.
+        194 => [
+            'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao',
+            'protestos', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida',
+        ],
     ],
 
     /*

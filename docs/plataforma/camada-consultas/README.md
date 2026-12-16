@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-08
+atualizado: 2026-12-16
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -102,6 +102,7 @@ Log: 18/10/2026 — Espera compartilhada para emissão e proteção contra execu
 
 - [x] 16/10/2026 — Dispensa assistida em `advocacia.fontes_dispensa_deposito_por_conta` por **ID da conta × chave comercial**, após a regra do acordo (negativa expressa do Cenprot preservada). `ExigeDeposito` resolve o dono e membros herdam o escopo. Dispensa não muda saldo, preço, plano, finalidade ou gates operacionais. Conta 88/Nelson autorizada somente para Pesquisa Prévia e Visualização, auditoria 109. Configuração restrita ativada nos seis containers e workers recarregados graciosamente. 21 testes do gate e 3 de acesso API aprovados, incluindo isolamento/revogação/herança. [Prova operacional](../../provedores/onr/smokes.md#2026-10-16--nelson-dispensa-do-primeiro-depósito-e-aviso).
 
+- [x] 16/12/2026: dispensa da conta 194 (trial do Escritório com saldo zero) para as 8 fontes de bens da vitrine que exigem depósito; nenhuma gasta cota, ele paga cada uma pelo Pix. Saíram as contas 123 (já depositou) e 88 (saldo zero já libera, sem uso desde 16/10).
 Log 16/10/2026 — Dispensa do histórico de depósito por conta/fonte para liberação assistida, sem criar compra, saldo ou contrato comercial fictício.
 
 - [x] `protestos`, `pesquisa_previa_bens`, `registradores_matricula` e `registradores_certidao` só abrem com **compra confirmada** do dono da conta (`credit_transactions.type = purchase`), **assinatura paga vigente** ou **acordo personalizado vigente** — no Cenprot, o `cenprot_liberado` do acordo decide nos dois sentidos. Trial, `trial_bonus` e `manual_add` não liberam; membros herdam o depósito do dono. Cenprot SP é outra fonte e não muda.

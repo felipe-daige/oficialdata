@@ -22,15 +22,17 @@
 
     const caminho = link => new URL(link.href).pathname;
     // O "Nova ficha" do menu leva ao mesmo endereço de um item do catálogo, mas sem nome: o topo usa o do item.
-    const itemDe = link => link.querySelector('strong') ? link
-        : links.find(item => item.querySelector('strong') && caminho(item) === caminho(link)) || link;
-    const nomeDe = link => itemDe(link).querySelector('strong')?.textContent.trim() || 'Novo relatório';
+    // Botão sem nome visível (a página da pessoa) traz o nome em data-titulo e o apoio em data-apoio.
+    const temNome = item => item.dataset.titulo || item.querySelector('strong');
+    const itemDe = link => temNome(link) ? link
+        : links.find(item => temNome(item) && caminho(item) === caminho(link)) || link;
+    const nomeDe = link => itemDe(link).dataset.titulo || itemDe(link).querySelector('strong')?.textContent.trim() || 'Novo relatório';
 
     // O topo: selo com o ícone do item, o nome e para que serve.
     function cabecalho(link) {
         const item = itemDe(link);
         titulo.textContent = nomeDe(item);
-        apoio.textContent = (item.querySelector('.a-doc-tile__curto') || item.querySelector('strong + span'))?.textContent.trim() || '';
+        apoio.textContent = item.dataset.apoio ?? ((item.querySelector('.a-doc-tile__curto') || item.querySelector('strong + span'))?.textContent.trim() || '');
         apoio.hidden = !apoio.textContent;
         // O ícone do documento (data-selo), não o primeiro que aparecer: o do prazo é um relógio.
         const icone = item.querySelector('[data-selo] .fi-icone') || item.querySelector('.fi-icone');
@@ -131,7 +133,7 @@
             try {
                 // Trocar de relatório pelas pílulas de dentro do formulário troca também o topo da gaveta.
                 const aqui = frame.contentWindow.location.pathname;
-                const par = links.find(item => item.querySelector('strong') && caminho(item) === aqui);
+                const par = links.find(item => temNome(item) && caminho(item) === aqui);
                 if (par) { cabecalho(par); frame.title = nomeDe(par); }
                 // E o esqueleto volta enquanto a página seguinte carrega.
                 frame.contentWindow.addEventListener('pagehide', () => { delete passo.dataset.pronto; });
@@ -194,7 +196,7 @@
         if (mesmoItem) (formulario ? fechar : novo.querySelector('[data-solicitar]'))?.focus({ preventScroll: true });
     }
 
-    for (const link of links) {
+    function ligar(link) {
         link.addEventListener('click', event => {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
@@ -203,6 +205,13 @@
             sincronizar();
         });
     }
+    links.forEach(ligar);
+    // Página que troca o conteúdo sozinha (js/ficha-pessoa.js) liga os botões novos por aqui.
+    window.FichaPainel = {
+        ligar(raiz) {
+            raiz.querySelectorAll('[data-relatorio]').forEach(link => { links.push(link); ligar(link); });
+        }
+    };
 
     // O X fecha tudo: do formulário aberto a partir do resumo, são dois passos atrás.
     const fecharTudo = () => history.go(history.state?.formulario && history.state?.resumo ? -2 : -1);

@@ -93,6 +93,7 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     // Página Pessoas (15/12/2026): todo CPF/CNPJ que entrou num pedido da conta.
     Route::get('/app/pessoas', [AreaFichaController::class, 'pessoas'])->name('conta.pessoas');
     Route::get('/app/pessoas/{pessoa}', [AreaFichaController::class, 'pessoa'])->whereNumber('pessoa')->name('conta.pessoa');
+    Route::get('/app/pessoas/{pessoa}/andamento', [AreaFichaController::class, 'pessoaAndamento'])->whereNumber('pessoa')->middleware('throttle:120,1,ficha-andamento')->name('conta.pessoa.andamento');
     Route::post('/app/pessoas/{pessoa}/apagar', [AreaFichaController::class, 'apagarPessoa'])->whereNumber('pessoa')->name('conta.pessoa.apagar');
     // Certidões avulsas da ONR pedidas de dentro da conta: a lista; o pedido é o `documento.pedir`, com a conta.
     Route::get('/app/certidoes', [AreaFichaController::class, 'documentos'])->name('conta.documentos');

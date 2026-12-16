@@ -28,3 +28,8 @@ parte que não é advogado (a ficha publica o documento) → busca por esse CPF 
 mesmo processo. CPFs não registrados aqui.
 
 Nada consta: o CNPJ da casa (`63112970000107`) no 1º grau voltou `nao_encontrado` em 1,2 s, pelo provider.
+
+## 2026-12-16: portal fora (R$ 0)
+
+`pje.tjap.jus.br` respondeu `503 No server is available` (balanceador do tribunal) em 5 de 6 aberturas, nos dois
+graus, entre 08:48 e 08:57. A fonte do 1º grau segue `degradado` até uma consulta entregar.

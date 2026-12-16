@@ -172,7 +172,8 @@ it('textos: cônjuge sem repetir a palavra, sem plano a guarda diz 6 meses, e pe
     $maria = FichaPessoa::where('documento', '11144477735')->sole();
     $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$maria->id)->assertOk()
         ->assertSee('Guardada por 6 meses depois do último pedido')->assertDontSee('enquanto seu plano estiver ativo')
-        ->assertSee('o resultado está no PDF dele')->assertDontSee('foi conferido ainda')->assertDontSee('não consultado');
+        ->assertSee('veja no pedido')->assertSee('O resultado está no pedido: Posso comprar?')->assertSee('Abrir Resultado')
+        ->assertDontSee('foi conferido ainda')->assertDontSee('não consultado');
 });
 
 it('Vigia: em produção a pessoa está sendo acompanhada, não "Consultando"; pronto, o resumo manda ao PDF', function () {
@@ -193,4 +194,146 @@ it('processo que não cobra dinheiro é atenção no resumo e também no detalhe
 
     $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$id)->assertOk()->assertSee('1 processo')->getContent();
     expect($html)->toContain('pp-tema--atencao')->not->toContain('pp-tema--x');
+});
+
+/* Atalhos e "consultando" por tema (pedido do Felipe, 16/12/2026). */
+
+function paAvulsa(App\Models\User $u, string $slug, string $status, array $motor = []): FichaPedido
+{
+    $p = FichaPedido::create(['token' => Illuminate\Support\Str::random(40), 'produto' => 'documento-'.$slug, 'user_id' => $u->id, 'autor_user_id' => $u->id, 'status' => $status, 'valor' => 4.9, 'protocolo_oficialdata' => 900, 'pago_em' => now(),
+        'arquivo_path' => $status === FichaPedido::PRONTO ? 'x.pdf' : null, 'dados' => ['tipo' => 'documento', 'documento' => $slug, 'pessoa' => ['documento' => '11144477735', 'nome' => 'MARIA SOUZA PRADO']] + ($motor === [] ? [] : ['motor' => ['resultado' => $motor]])]);
+    app(App\Services\Ficha\PessoasFicha::class)->recolher($p);
+
+    return $p;
+}
+
+function paFontes(array $fontes): array
+{
+    return ['pessoas' => [['documento' => '11144477735', 'nome' => 'MARIA SOUZA PRADO', 'papel' => 'pessoa', 'consultada' => true, 'processos' => [], 'protestos' => [],
+        'fontes' => array_map(fn ($f) => ['chave' => $f[0], 'rotulo' => $f[0], 'grupo' => $f[1], 'situacao' => $f[2], 'status_texto' => null], $fontes)]]];
+}
+
+it('cada tema tem o atalho dele: ver o que foi consultado, consultar o que falta, já com a pessoa no formulário', function () {
+    app()->instance('ficha.consultas_pessoa', array_fill_keys(['processos', 'protestos', 'debitos-federais', 'certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal'], ['SP' => ['PF' => 4.9, 'PJ' => 4.9], 'MG' => ['PF' => 9.9, 'PJ' => null]]));
+    $cert = paAvulsa($this->conta, 'certidao-trabalhista', FichaPedido::PRONTO, paFontes([['CNDT', 'trabalhista', 'negativa']]));
+    $id = FichaPessoa::sole()->id;
+
+    $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$id)->assertOk()
+        ->assertSee('href="#tema-certidoes" aria-label="Ver certidões"', false)
+        ->assertSee('href="'.$this->h.'/app/certidoes/protestos/pedir?pessoa='.$id.'" data-relatorio', false)
+        ->assertSee('href="'.$this->h.'/app/certidoes/processos/pedir?pessoa='.$id.'" data-relatorio', false)
+        // Sanções não se vendem avulsas: o Posso comprar? é quem consulta.
+        ->assertSee('href="'.$this->h.'/app/relatorios/posso-comprar/pedir?pessoa='.$id.'" data-relatorio', false)
+        ->assertSee("a partir de R$\u{00A0}4,90")->assertSee('data-form-painel', false)->assertDontSee('data-andamento', false)
+        // A certidão já tirada leva ao resultado; as outras duas seguem à venda, e ela não se repete na lista.
+        ->assertSee('href="'.$cert->naArea().'" aria-label="Abrir o resultado de certidões"', false)->assertSee('Certidão da Justiça Federal')
+        ->assertDontSee('/app/certidoes/certidao-trabalhista/pedir', false)->getContent();
+    // A resposta não se repete para quem lê com leitor de tela (nem para quem copia o texto).
+    expect(preg_replace('/\s+/', ' ', strip_tags($html)))->not->toContain('não consultado, não consultado')->not->toContain('abrir a ficha');
+});
+
+it('enquanto um pedido consulta a pessoa, o tema dele mostra que está consultando, e só ele', function () {
+    app()->instance('ficha.consultas_pessoa', ['processos' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]], 'protestos' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]]]);
+    $p = paAvulsa($this->conta, 'processos', FichaPedido::EM_PRODUCAO);
+    $id = FichaPessoa::sole()->id;
+
+    $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$id)->assertOk()->assertSee('Consultando agora')->assertSee('Acompanhar')
+        ->assertSee('data-andamento="'.$this->h.'/app/pessoas/'.$id.'/andamento"', false)->assertSee('href="'.$p->naArea().'"', false)
+        // Pedir de novo o que já está rodando só atrapalha.
+        ->assertDontSee('/app/certidoes/processos/pedir', false)->assertSee('/app/certidoes/protestos/pedir', false)->assertSee('Ainda consultando')->getContent();
+    expect(substr_count($html, 'pp-tema--agora'))->toBe(1)->and($html)->toMatch('#pp-tema--agora" data-tema="processos"#');
+});
+
+it('o andamento da pessoa conta as fontes e muda a marca quando o resultado chega', function () {
+    config(['app.papel' => 'ficha', 'app.ficha_motor.url' => 'https://motor.teste', 'app.ficha_motor.token' => 'tok']);
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+    Illuminate\Support\Facades\Http::fake(['motor.teste/*' => Illuminate\Support\Facades\Http::response(['data' => [['status' => 'processando', 'andamento' => ['tribunais' => [
+        ['sigla' => 'TJSP', 'estado' => 'nada'], ['sigla' => 'TJMG', 'estado' => 'agora'], ['sigla' => 'TJRJ', 'estado' => 'fila']]]]]])]);
+    $p = paAvulsa($this->conta, 'processos', FichaPedido::EM_PRODUCAO);
+    $id = FichaPessoa::sole()->id;
+
+    $r = $this->actingAs($this->conta)->getJson($this->h.'/app/pessoas/'.$id.'/andamento')->assertOk()->assertJsonPath('temas.processos', ['feitas' => 1, 'total' => 3]);
+    // O cartão do pedido em "Onde apareceu" anda junto.
+    $r->assertJsonPath('pedidos.'.$p->id, ['feitas' => 1, 'total' => 3]);
+    expect($r->json('marca'))->toBe(App\Support\Ficha\FichaDaPessoa::ficha($this->conta, $id)['marca']);
+    $p->update(['status' => FichaPedido::PRONTO, 'dados' => $p->dados + ['motor' => ['resultado' => paFontes([['TJSP / eproc: 1º grau', 'processos', 'negativa']])]]]);
+    app(App\Services\Ficha\PessoasFicha::class)->recolher($p->fresh());
+    expect($this->getJson($this->h.'/app/pessoas/'.$id.'/andamento')->assertOk()->assertJsonPath('temas', [])->json('marca'))->not->toBe($r->json('marca'));
+
+    $this->actingAs(paConta('outra@exemplo.com'))->getJson($this->h.'/app/pessoas/'.$id.'/andamento')->assertNotFound();
+});
+
+it('a busca no Brasil inteiro mostra um tribunal por casa, e quem não respondeu não vira "sem processo"', function () {
+    $fontes = [];
+    foreach ([['TJSP', 1, 'negativa'], ['TJBA', 2, 'nao_respondeu'], ['TJSP', 2, 'negativa'], ['TJBA', 1, 'negativa'], ['TRF6', 1, 'nao_respondeu'], ['TJAC', 1, 'negativa']] as [$t, $g, $s]) {
+        $fontes[] = ["{$t} / PJe: Processos do {$g}º grau", 'processos', $s];
+    }
+    $fontes[] = ['CEAT Digital: TRT10', 'processos', 'negativa'];
+    $fontes[] = ['CEAT Digital: TRT2', 'processos', 'negativa'];
+    paAvulsa($this->conta, 'processos', FichaPedido::PRONTO, paFontes($fontes));
+
+    $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.FichaPessoa::sole()->id)->assertOk()
+        ->assertSee('6 tribunais consultados')->assertSee('4 sem processo')->assertSee('1 em parte')->assertSee('1 sem resposta')
+        ->assertSee('2 de 6 tribunais sem resposta')->assertSee('2 tribunais não responderam')->assertSee('TJBA, TRF6')
+        ->assertSeeInOrder(['Justiça estadual', '>AC<', '>BA<', '>SP<', 'Justiça Federal', '>6ª<', 'Justiça do Trabalho', '>2ª<', '>10ª<'], false)->getContent();
+    expect($html)->not->toContain('TJSP / PJe')->toContain('title="TJBA, Bahia: respondeu em parte"');
+});
+
+it('onde apareceu: um pedido por linha, com os papéis, a situação e Abrir Resultado', function () {
+    $p = paPedido($this->conta, paResultado());
+    $pessoa = FichaPessoa::where('documento', '11144477735')->sole();
+    App\Models\FichaPessoaPedido::create(['ficha_pessoa_id' => $pessoa->id, 'ficha_pedido_id' => $p->id, 'papel' => 'dono', 'origem' => 'matricula', 'vinculo' => '50% do imóvel']);
+
+    $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$pessoa->id)->assertOk()->assertSee('1 pedido')->assertSee('Entrou como')->assertSee('Dono, 50% do imóvel')->assertSee('Achado na matrícula')->getContent();
+    expect(substr_count($html, 'class="pp-onde__pedido"'))->toBe(1)->and($html)->toMatch('#pp-onde__abrir" href="'.preg_quote($p->naArea(), '#').'">Abrir Resultado</a>#');
+});
+
+it('tema sem consulta avulsa à venda leva ao Posso comprar?, que consulta os cinco', function () {
+    app()->instance('ficha.consultas_pessoa', ['protestos' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]]]);
+    paAvulsa($this->conta, 'certidao-trabalhista', FichaPedido::PRONTO, paFontes([['CNDT', 'trabalhista', 'negativa']]));
+    $t = collect(App\Support\Ficha\FichaDaPessoa::ficha($this->conta, FichaPessoa::sole()->id)['temas'])->keyBy('tema');
+
+    expect($t['dividas']['consultar'])->toHaveCount(1)->and($t['dividas']['consultar'][0]['url'])->toContain('/app/relatorios/posso-comprar/pedir?pessoa=')
+        ->and($t['protestos']['consultar'][0]['url'])->toContain('/app/certidoes/protestos/pedir')
+        // Já consultado e sem outra avulsa: nada a oferecer.
+        ->and($t['certidoes']['consultar'])->toBe([]);
+});
+
+/* Celular e lateral (Felipe, 16/12/2026). */
+
+it('as ofertas levam a marca de quem emite e o preço inteiro, sem texto escondido no botão', function () {
+    app()->instance('ficha.consultas_pessoa', ['protestos' => ['SP' => ['PF' => 9.9, 'PJ' => 9.9]], 'certidao-trabalhista' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]]]);
+    paAvulsa($this->conta, 'certidao-trabalhista', FichaPedido::PRONTO, paFontes([['CNDT', 'trabalhista', 'negativa']]));
+    $id = FichaPessoa::sole()->id;
+
+    $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$id)->assertOk()
+        ->assertSee('data-titulo="Protestos em cartório"', false)->assertSee('Cartórios de protesto (Cenprot)')
+        ->assertSee("R$\u{00A0}9,90")->assertSee('class="fi-orgaos', false)->getContent();
+    // O nome ia escondido dentro do botão e saía repetido ao copiar ("Protestos em cartórioConsultar").
+    expect($html)->not->toContain('<strong class="a-sr">');
+    // Dívidas e sanções levam ao mesmo Posso comprar?: uma linha só, e o atalho de cada uma desce até ela.
+    expect(substr_count($html, 'aria-label="Consultar: Vem na ficha Posso comprar?"'))->toBe(1)
+        ->and($html)->toContain('Processos, dívidas e sanções')->toContain('id="tema-dividas"')->toContain('id="tema-sancoes"');
+});
+
+it('antes de assinar: o que pesou vira documento a pedir, e o que não respondeu tem o botão de consultar de novo', function () {
+    app()->instance('ficha.consultas_pessoa', ['processos' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]], 'protestos' => ['SP' => ['PF' => 9.9, 'PJ' => 9.9]]]);
+    $fontes = [['TJSP / PJe: Processos do 1º grau', 'processos', 'negativa'], ['TJBA / PJe: Processos do 1º grau', 'processos', 'nao_respondeu'], ['TJBA / PJe: Processos do 2º grau', 'processos', 'nao_respondeu'],
+        ['TRF6 / PJe: Processos do 1º grau', 'processos', 'nao_respondeu'], ['Protestos (Cenprot)', 'protesto', 'positiva']];
+    paAvulsa($this->conta, 'processos', FichaPedido::PRONTO, paFontes($fontes));
+
+    $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.FichaPessoa::sole()->id)->assertOk()
+        ->assertSee('Peça antes de assinar')->assertSee('Baixa dos protestos')->assertDontSee('tiradas de novo')
+        // Conta tribunal, não sistema: os dois graus do TJBA são um.
+        ->assertSee('2 tribunais não responderam. Não quer dizer que há pendência.')
+        ->assertSeeInOrder(['Consultar de novo o que não respondeu', 'data-titulo="Processos da pessoa"', 'Consultar de novo'], false);
+});
+
+it('em "Onde apareceu" o pedido que ainda consulta mostra o andamento no cartão dele', function () {
+    $p = paAvulsa($this->conta, 'processos', FichaPedido::EM_PRODUCAO);
+    $pronto = paAvulsa($this->conta, 'certidao-trabalhista', FichaPedido::PRONTO, paFontes([['CNDT', 'trabalhista', 'negativa']]));
+
+    $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.FichaPessoa::sole()->id)->assertOk()->getContent();
+    expect($html)->toMatch('#class="pp-onde--vivo" data-pedido="'.$p->id.'"#')->toContain('data-conta-pedido')
+        ->and(substr_count($html, 'pp-onde__vivo'))->toBe(1)->and($html)->toContain('data-pedido="'.$pronto->id.'"');
 });

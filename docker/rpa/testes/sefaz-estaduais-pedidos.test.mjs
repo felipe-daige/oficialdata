@@ -53,6 +53,15 @@ test('mesmo ID com outro alvo recusa sem vazar resultado; IDs distintos mantêm 
   assert.equal(atos, 2);assert.equal((await readdir(f.dir)).length, 2);
 });
 
+test('falha grava só o código do robô no registro do pedido', async t => {
+  const f = await fixture(t);
+  await f.registrar('PE', pedido(), async () => ({ estado: 'FALHA', codigo: 'RELOGIN_PE_SEM_RETORNO_AO_FORMULARIO', motivo: 'PRIVADO' }));
+  await f.registrar('PE', pedido(), async () => ({ estado: 'FALHA', codigo: 'texto livre <x>' }));
+  const registros = await Promise.all((await readdir(f.dir)).map(async n => JSON.parse(await readFile(f.dir + '/' + n, 'utf8'))));
+  assert.deepEqual(registros.map(r => r.codigo ?? '-').sort(), ['-', 'RELOGIN_PE_SEM_RETORNO_AO_FORMULARIO']);
+  assert.ok(registros.every(r => r.estado === 'CONFERIR_RESULTADO' && !('motivo' in r)));
+});
+
 test('queda da captura conserva reserva e bloqueia replay após reinício, sem TTL liberador', async t => {
   const f = await fixture(t), corpo = pedido();
   await assert.rejects(f.registrar('PE', corpo, async () => { throw Error('Resposta perdida'); }));

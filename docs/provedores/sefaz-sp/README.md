@@ -2073,6 +2073,12 @@ Não copiar perfil vivo, exportar cookies, reiniciar Chrome alheio ou implantar 
 
 ## Log
 
+- 2026-12-16. Versão do PR #462 no ar no atendente 3018 (AP, SP, PE): release `c7e80dc96f8372d5`, revisão
+  `c7e80dc9-6f8372d5e547`, tirada do `main` com manifesto SHA256 conferido; 69 testes Node passaram num contêiner sem rede.
+  Só o atendente reiniciou (`oficialdata-sefaz-estaduais.service` apontado para a pasta nova; a unidade anterior ficou em
+  `/root/backup-units/`, a release `e7d8c8a85865f450` segue no volume para voltar). Os Chromes logados não mudaram de PID.
+  Emissão de prova no CNPJ da casa pelo `cnd-estadual:smoke-direta SP`: negativa com PDF conferido em 15,6 s, R$ 0
+  ([smokes](smokes.md)). A positiva com efeito de negativa ainda não passou por pedido real nesta versão.
 - 2026-12-15. SIDEB passa a entregar a positiva com efeito de negativa e isola a trava pelo documento da origem.
 
 - 2026-11-02 — Recuperação humana e dois alvos reais viaLaravel2,58/2,60s/R$0;mesma

@@ -542,6 +542,19 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 16/12/2026: **página da pessoa no celular** (Felipe): o atalho do tema vem no pé da seção com a largura toda; a resposta de
+  cada fonte é uma pílula; o que dá para pedir tem a marca do órgão (`OrgaosFicha`), o assunto em cima e o preço que nunca se
+  parte ao lado do botão, e assuntos que levam ao mesmo formulário dividem a linha. O nome da gaveta vai em `data-titulo`, sem
+  texto escondido no botão (copiar saía "Protestos em cartórioConsultar"). "Onde apareceu" mostra o andamento do pedido que
+  ainda consulta (`pedidos` no `/andamento`). A lateral diz o estado ("Peça antes de assinar", "Nada pesou até agora") e
+  conta o que não respondeu por tribunal, com "Consultar de novo".
+
+- [x] 16/12/2026: **página da pessoa mais direta** (Felipe): cada tema tem o atalho dele (Ver, Abrir Resultado, Acompanhar ou
+  Consultar, que abre o formulário na gaveta já com a pessoa, `ConsultasDaPessoa`); enquanto um pedido roda, o tema mostra
+  quantas fontes responderam e a página se atualiza sozinha (`/app/pessoas/{id}/andamento`, `js/ficha-pessoa.js`). Processos
+  viraram uma casa por tribunal, por Justiça e em ordem, com 1º e 2º grau juntos (`TribunaisDaPessoa`): quem respondeu só em
+  parte nunca conta como "sem processo". "Onde apareceu" tem um pedido por linha, com a situação e "Abrir Resultado".
+
 - [x] 16/12/2026: acertos das telas novas com pedidos reais: empresa é chamada pelo nome inteiro (era "F."), "Outro" da matrícula vira
   Restrição ou Outro registro, consolidação diz que o credor ficou com o imóvel, e matrícula lida antes dos atos abre a ficha simples.
 

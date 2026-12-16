@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-10-07
+atualizado: 2026-12-16
 owner: OficialData
 tags: [judicial, tribunal, tjpb]
 ---
@@ -40,6 +40,7 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 
 ## Log
 
+- 2026-12-16: 1º grau `degradado`, desafio passa mas a página estoura 45 s ([smokes](smokes.md)).
 - 2026-11-16 — 2º grau remedido (125 s num vazio, fora); custo do desafio passa a ir para `provedor_custos`.
 - 2026-11-16 — Desafio do Cloudflare resolvido na aba (autorizado); 1º grau por CNPJ no ar ([smokes](smokes.md)).
 - 2026-11-16 — Consulta pública medida: desafio do Cloudflare não cede ao navegador honesto + residencial sem solver.

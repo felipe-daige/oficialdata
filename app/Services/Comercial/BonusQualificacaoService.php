@@ -115,7 +115,7 @@ class BonusQualificacaoService
     }
 
     /**
-     * Aprovação explícita, sem saldo. `$tipo` escolhe o trial: o do Comercial (7 dias, padrão) ou
+     * Aprovação explícita, sem saldo. `$tipo` escolhe o trial: o do Comercial (`trial.validade_dias`, padrão) ou
      * o de integrador (plano Integrador por 15 dias) — ver {@see \App\Support\TrialOferta::manuais()}.
      */
     public function concluir(TrialQualificacao $q, User $admin, float $valor = 0, ?string $observacao = null, string $tipo = \App\Support\TrialOferta::MANUAL_COMERCIAL): float
