@@ -388,7 +388,8 @@ A recusa de uma página posterior preserva as anteriores e marca a relação par
 
 O código histórico de `TjbaPjeProvider` mantém a busca por nome/OAB e a sua partição
 de faixas no formulário RichFaces. As fontes 2.x expõem CNJ e CPF/CNPJ. Para OAB,
-a Certidão de Militância continua sendo a integração dedicada.
+a Certidão de Militância continua sendo a integração dedicada. A API 2.x aceita filtros de nome e
+OAB (medido em 16/12, abaixo), mas o provider ainda não os usa.
 
 ### Medido na origem real (15/12/2026)
 
@@ -404,7 +405,8 @@ a Certidão de Militância continua sendo a integração dedicada.
 - **O ticket vale para o mesmo filtro:** quatro chamadas seguidas (páginas 1 e 2, dois `size`)
   passaram. As seis seguintes, com faixa de data, deram `400` de captcha. Contar **um captcha por
   faixa**. Limite de usos ou de tempo do ticket não foi isolado.
-- **Sem medir:** `dataAutuacaoInicio`/`dataAutuacaoFim` com captcha próprio, busca por CNJ e ficha.
+- **Medidos depois:** datas de autuação com captcha próprio nos dois graus (15 e 16/12), busca por CNJ e ficha nos
+  dois graus (16/12). Ver as seções abaixo.
 
 Provas em [smokes](smokes.md). Ver o [contrato compartilhado 2.x](../../plataforma/rpa/pje-consulta-publica-v2.md).
 
@@ -706,3 +708,25 @@ portal; repetição correta, falha não virou ausência.
 
 - 2026-10-03 — Três fontes e comando implementados/ativos; OAB SAJ corrigida para número+UF,
   contrato histórico isolado do acompanhamento e do acervo atual; CPF/CNPJ positivos pendentes.
+
+### 16/12/2026: 2º grau dividido, número CNJ, ficha e filtros de nome e OAB
+
+Autorizado pelo Felipe, seis captchas pagos (R$ 0,24 estimado), provas em [smokes](smokes.md).
+
+- **Divisão por data no 2º grau:** Coelba, três captchas, 87 s, **100 CNJs distintos** (1991 a 2005) e quatro faixas
+  declaradas como não pesquisadas. Mesmo comportamento do 1º grau; a faixa dos últimos 5 anos também trouxe CNJs
+  antigos. Alguns números do 2º grau trazem sufixo de recurso (`...8.05.0233R1`): não são CNJ de 20 dígitos e
+  `numeroCnj()` os recusa.
+- **Busca por número e ficha, dois graus:** um captcha cada. 1º grau (`8004834-37.2018.8.05.0074`), 14 s: foro, vara,
+  distribuição, partes com advogado, 19 movimentações e 3 peças. 2º grau (`0149923-15.2005.8.05.0001`), 33 s:
+  colegiado, 100 movimentações e 32 peças. `ficha_por_numero_obrigatoria` passou nos dois. O juiz não saiu: nenhum
+  movimento padronizado o nomeia nesses dois processos. Uma tentativa anterior do 1º grau morreu no solver
+  ("captcha não resolvido", sem custo) e passou na segunda.
+- **Filtros que a API reconhece** (sem captcha, a validação do servidor vem antes da checagem do captcha):
+  `nomeParte` e `nomeAdvogado` (exigem dois nomes), `OAB` (número, ou número-letra) com `estadoOAB`,
+  `classeJudicial` e `numeroProcessoReferencia`. Parâmetro inexistente cai em "Pelo menos um dos critérios de
+  pesquisa deve ser informado". O front limita a autuação a 12 meses quando a busca não tem número, parte nem
+  documento; o servidor não recusa faixa maior antes do captcha.
+- **Filtro OAB com captcha:** BA25510 (advogada da Coelba na ficha acima), 1º grau, autuação de 16/12/2025 a
+  16/12/2026: `200`, **0 processos**, `pageInfo.size` 100. Igual ao RichFaces em 05/10 (BA40895 vazio). Não prova
+  que o filtro está quebrado: falta a contraprova pelo `nomeAdvogado` na mesma janela (um captcha).

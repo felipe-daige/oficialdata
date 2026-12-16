@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-16
 owner: OficialData
 tags: [judicial, tribunal, tjba]
 ---
@@ -10,8 +10,10 @@ tags: [judicial, tribunal, tjba]
 # TJBA — memória de cobertura
 
 Em 15/12/2026, a busca por documento foi confirmada nos dois graus da Consulta Pública 2.x.
-A divisão por autuação está implementada e testada com HTTP simulado. A prova real dos
-filtros com ticket próprio segue pendente. Consulte o [contrato atual](sistemas.md#pje-consulta-pública-2x--15122026).
+Em 16/12, a divisão por autuação ficou provada nos dois graus (100 CNJs da Coelba em cada) e a
+busca por número CNJ abriu a ficha completa nos dois. A API reconhece filtros de nome e OAB, ainda
+sem uso no provider; o filtro OAB voltou vazio numa advogada da Coelba. Consulte o
+[contrato atual](sistemas.md#pje-consulta-pública-2x--15122026).
 
 ## 🟢 07/11/2026 — SAJ consistente nos dois graus, Projudi com CNPJ, eproc com documento na ficha
 
@@ -225,6 +227,10 @@ Atualizado em 07/11/2026. Três de quatro fechados; o que falta está nomeado, n
   [`docs/backlog.md`](../../backlog.md); três decisões comerciais do Felipe listadas lá.
 
 ## Log
+
+- 2026-12-16: PJe 2.x: divisão por data provada no 2º grau; número CNJ e ficha provados nos dois graus; filtros
+  `nomeParte`, `nomeAdvogado` e `OAB` reconhecidos pela API; OAB BA25510 vazia no último ano, contraprova pelo nome
+  do advogado pendente ([smokes](smokes.md)).
 
 - 2026-12-15 — Divisão por autuação no PJe 2.x dos dois graus com prioridade recente, teto de captchas e retomada pelo botão “Completar”. Prova na origem dos filtros de data pendente.
 
