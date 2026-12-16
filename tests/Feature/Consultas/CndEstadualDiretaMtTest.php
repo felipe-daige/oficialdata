@@ -577,8 +577,8 @@ function consultarRpaMtCom(array $resposta, string $documento = '63112970000107'
     ]);
 }
 
-it('usa o robô MT apenas com URL preenchida e confere o PDF original', function () {
-    $r = consultarRpaMtCom(entregaRpaMt());
+it('usa o robô MT apenas com URL preenchida e confere o PDF original', function (int $posts) {
+    $r = consultarRpaMtCom(['posts' => $posts] + entregaRpaMt());
 
     expect($r->status)->toBe('sucesso')
         ->and($r->raw['certidao_codigo'])->toBe('0065617687')
@@ -589,7 +589,7 @@ it('usa o robô MT apenas com URL preenchida e confere o PDF original', function
     Http::assertSent(fn ($req) => $req->url() === 'http://rpa-cjf:3031/sefaz-mt/certidao'
         && $req['documento'] === '63112970000107' && $req['responsavel_id'] === '42'
         && $req['pedido_id'] === '17520d33-ac49-4531-8a97-aa4b97cbfd64');
-});
+})->with([1, 2]);
 
 it('recusa envelope RPA MT divergente sem voltar ao HTTP', function (array $alteracao, string $documento) {
     $r = consultarRpaMtCom($alteracao + entregaRpaMt(), $documento);
@@ -601,6 +601,7 @@ it('recusa envelope RPA MT divergente sem voltar ao HTTP', function (array $alte
     'identidade no texto' => [['documento_origem' => '44230464000160'], '44230464000160'],
     'hash do original' => [['sha256' => str_repeat('f', 64)], '63112970000107'],
     'CAPTCHA' => [['estado' => 'FALHA', 'codigo' => 'MT_CAPTCHA_PRESENTE'], '63112970000107'],
+    'três envios' => [['posts' => 3], '63112970000107'],
 ]);
 
 it('mantém a verificação de identidade MT para CNPJ alfanumérico em PDF', function () {

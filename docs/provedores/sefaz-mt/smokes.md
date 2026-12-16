@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-15
+atualizado: 2026-12-16
 owner: OficialData
 tags: [provedor, evidencias, sefaz-mt]
 ---
@@ -292,3 +292,17 @@ O journal registrou um início, um `SEFAZ_MT_FALHA` com o mesmo código e etapa,
 e um encerramento em 13,243 s. O Chrome descartável fechou. A unit continua
 ativa e habilitada, com zero reinícios automáticos. O `.env` preservou o
 inode e a data de modificação e segue sem `RPA_SEFAZ_MT_BASE_URL`.
+
+
+## Validação offline da confirmação em 16/12/2026
+
+A fixture da tela de certidão vigente contém o link “Emitir nova Certidão”.
+O JavaScript da página muda `origem` para `62` e envia o formulário com o tipo
+e o documento em campos ocultos. O atendente aciona o link somente após
+o POST inicial `76`. A reserva guarda marcadores separados para `76` e `62`.
+
+Com CDP simulado, a regressão confirmou a captura do PDF com dois POSTs,
+o replay dos bytes gravados e o bloqueio de um terceiro envio. Documento
+divergente na confirmação, nova tela de vigente e resposta inesperada
+encerram o fluxo. O Laravel conserva o suporte ao PDF entregue direto
+pelo primeiro POST. Release e nova prova aguardam liberação do Felipe.

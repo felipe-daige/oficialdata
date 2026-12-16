@@ -13,6 +13,10 @@ import { criarServidorEstadual } from '../src/sefaz-estaduais/servidor.mjs';
 const pastaFixture = new URL('../../../tests/Fixtures/SefazMt/', import.meta.url);
 const pdf = await readFile(new URL('negativa.pdf', pastaFixture));
 const texto = await readFile(new URL('negativa-real.txt', pastaFixture), 'utf8');
+const htmlVigente = await readFile(new URL('dedup-certidao-vigente.html', pastaFixture), 'utf8');
+const acaoNova = htmlVigente.match(/<a [^>]*onclick="(clickEmitirNova\(\))"/)[1];
+const scriptNova = htmlVigente.match(/function clickEmitirNova\(\)\s*\{[^}]+\}/)[0];
+const seletorNova = 'form#form a[onclick="' + acaoNova + '"]';
 const pedido = () => ({ documento: '63112970000107', responsavel_id: '25', pedido_id: randomUUID() });
 
 async function ambiente(t, opcoes = {}) {
@@ -26,8 +30,10 @@ async function ambiente(t, opcoes = {}) {
 
 function navegador({ primeiraTela = { formulario: true }, telaNoEnvio, respostaPdf = pdf, repetir = false, captchaNoClique = false,
   documento = '63112970000107', captchaNoPost = '', travar, antesDoPost,
-  trocaMascaraPendente = false, valorLido } = {}) {
+  trocaMascaraPendente = false, valorLido, vigente = false, terceiraTentativa = false,
+  telaAposNova, documentoVigente = documento, antesDaNova } = {}) {
   const cdp = new EventEmitter();
+  const pagina = new EventEmitter();
   const comandos = [];
   const postar = { requestId: 'emissao-1', resourceType: 'Document', frameId: 'principal',
     request: { method: 'POST', url: SERVLET_MT, postData: new URLSearchParams({
@@ -57,13 +63,20 @@ function navegador({ primeiraTela = { formulario: true }, telaNoEnvio, respostaP
     if (metodo === 'Page.getFrameTree') return { frameTree: { frame: { id: 'principal' } } };
     if (metodo === 'Fetch.getResponseBody') return { body: respostaPdf.toString('base64'), base64Encoded: true };
     if (metodo === 'Fetch.continueRequest' && params.requestId === 'emissao-1') await antesDoPost?.();
+    if (metodo === 'Fetch.continueRequest' && params.requestId === 'emissao-nova') await antesDaNova?.();
   };
   const interceptar = async evento => {
     for (const escutar of cdp.listeners('Fetch.requestPaused')) await escutar(evento);
   };
+  const responderPdf = pedido => interceptar({ ...pedido, requestId: 'resposta-pdf', responseStatusCode: 200,
+    responseHeaders: [{ name: 'Content-Type', value: 'application/pdf' }] });
+  const navegarPara = novaTela => {
+    tela = novaTela;
+    pagina.emit('domcontentloaded');
+  };
   const page = {
     target: () => ({ createCDPSession: async () => cdp }),
-    on: () => {},
+    on: (nome, ouvir) => pagina.on(nome, ouvir),
     async goto(url) {
       assert.equal(url, ENTRADA_MT);
       assert.ok(comandos.some(c => c.metodo === 'Fetch.enable'
@@ -79,6 +92,27 @@ function navegador({ primeiraTela = { formulario: true }, telaNoEnvio, respostaP
         return;
       }
       cliques++;
+      if (seletor === seletorNova) {
+        const origem = { value: '76' };
+        let enviada;
+        const form = { submit() { enviada = origem.value; } };
+        runInNewContext(scriptNova + '\n' + acaoNova, {
+          document: { getElementById: id => id === 'origem' ? origem : form },
+        });
+
+        const campos = new URLSearchParams();
+        for (const [, nome, valor] of htmlVigente.matchAll(/<input type="hidden" id="[^"]+" name="([^"]+)"(?: value="([^"]*)")?\s*\/?>/g)) {
+          campos.append(nome, valor ?? '');
+        }
+        campos.set('origem', enviada);
+        campos.set('numrDoctFinal', documentoVigente);
+        const nova = { ...postar, requestId: 'emissao-nova', request: { ...postar.request, postData: campos.toString() } };
+        await interceptar(nova);
+        if (terceiraTentativa) await interceptar({ ...nova, requestId: 'emissao-3' });
+        if (telaAposNova) navegarPara(telaAposNova);
+        else await responderPdf(nova);
+        return;
+      }
       if (captchaNoClique) {
         await interceptar({ ...postar, requestId: 'captcha', resourceType: 'XHR',
           request: { method: 'POST', url: new URL('/auth/captcha/validate', SERVLET_MT).href } });
@@ -86,9 +120,10 @@ function navegador({ primeiraTela = { formulario: true }, telaNoEnvio, respostaP
       await interceptar(postar);
       if (repetir) {
         await interceptar({ ...postar, requestId: 'emissao-2' });
+      } else if (vigente) {
+        navegarPara({ vigente: true, emitirNova: true });
       } else {
-        await interceptar({ ...postar, requestId: 'resposta-pdf', responseStatusCode: 200,
-          responseHeaders: [{ name: 'Content-Type', value: 'application/pdf' }] });
+        await responderPdf(postar);
       }
     },
     async type(_seletor, doc) { campo.value = trocaMascaraPendente ? doc.slice(0, 11) : doc; },
@@ -173,6 +208,52 @@ test('MT interrompe se o valor final for diferente e registra somente as contage
   assert.deepEqual(a.logs, [{ etapa: 'FORMULARIO', codigo: 'MT_DOCUMENTO_DIVERGENTE',
     caracteres_esperados: 14, caracteres_lidos: 14 }]);
 });
+
+test('MT clica em Emitir nova na tela vigente, captura o PDF e recupera os dois envios', async t => {
+  const p = pedido();
+  let origemGravada;
+  const n = navegador({ vigente: true, antesDaNova: async () => {
+    const [dir] = await readdir(a.base);
+    const estado = JSON.parse(await readFile(join(a.base, dir, 'envio-nova.json'), 'utf8'));
+    origemGravada = estado.origem;
+  } });
+  const a = await ambiente(t, { comChrome: n.comChrome });
+  const r = await a.atendimento.consultar(p);
+
+  assert.equal(r.estado, 'SUCESSO');
+  assert.equal(r.posts, 2);
+  assert.equal(n.cliques(), 2);
+  assert.equal(origemGravada, '62');
+  assert.deepEqual(Buffer.from(r.pdf_base64, 'base64'), pdf);
+  const reiniciado = criarAtendimentoMt({ ...a.deps, comChrome: () => assert.fail('Replay abriu Chrome') });
+  assert.deepEqual(await reiniciado.consultar(p), r);
+});
+
+test('MT recusa terceiro POST mesmo depois da confirmação de Emitir nova', async t => {
+  const n = navegador({ vigente: true, terceiraTentativa: true });
+  const a = await ambiente(t, { comChrome: n.comChrome });
+  const r = await a.atendimento.consultar(pedido());
+
+  assert.equal(r.codigo, 'MT_ENVIO_REPETIDO_BLOQUEADO');
+  assert.equal(r.posts, 2);
+  assert.ok(n.comandos.some(c => c.metodo === 'Fetch.failRequest' && c.params.requestId === 'emissao-3'));
+});
+
+for (const [nome, opcoes, codigo, posts] of [
+  ['a confirmação troca o documento', { documentoVigente: '44230464000160' }, 'MT_PEDIDO_DIVERGENTE', 1],
+  ['a origem insiste na tela vigente', { telaAposNova: { vigente: true, emitirNova: true } }, 'MT_CERTIDAO_VIGENTE', 2],
+  ['a origem entrega tela desconhecida', { telaAposNova: {} }, 'MT_RESULTADO_INESPERADO', 2],
+]) {
+  test('MT encerra quando ' + nome, async t => {
+    const n = navegador({ vigente: true, ...opcoes });
+    const a = await ambiente(t, { comChrome: n.comChrome });
+    const r = await a.atendimento.consultar(pedido());
+
+    assert.equal(r.codigo, codigo);
+    assert.equal(r.posts, posts);
+    assert.equal(n.cliques(), 2);
+  });
+}
 
 test('MT barra POST divergente e o segundo POST da mesma intenção', async t => {
   for (const [opcoes, codigo, posts, requestId] of [
