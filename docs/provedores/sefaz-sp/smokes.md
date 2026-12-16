@@ -1369,3 +1369,9 @@ O marcador em produção ficou preservado para a migração da versão.
 Os testes locais simularam o download por um clique, o resultado sem PDF e a
 positiva simples. A transferência real dos bytes da certidão do incidente
 segue sem medição nesta tarefa.
+
+## 16/12/2026, 09h06: prova da versão do PR #462
+
+`cnd-estadual:smoke-direta SP --cnpj=63112970000107 --confirmo`, release `c7e80dc96f8372d5` no atendente 3018, sessão
+reconectada pelo `/sefaz-sp/preparar` sem relogin. Negativa, código `1299E8A7F3F02`, emitida 16/12/2026 09:06:14, validade
+16/03/2027, data do PDF conferida com o `dataEmissao` do portal, sha256 `bf72c00d…`. 15,6 s, R$ 0 de origem, sem captcha.

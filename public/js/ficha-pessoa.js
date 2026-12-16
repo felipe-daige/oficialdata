@@ -5,7 +5,14 @@
     var raiz = document.querySelector('[data-pessoa]'), espera = 5000;
     if (!raiz) return;
 
-    function contar(temas) {
+    function contar(temas, pedidos) {
+        raiz.querySelectorAll('[data-pedido]').forEach(function (e) {
+            var p = pedidos[e.dataset.pedido], texto = e.querySelector('[data-conta-pedido]'), barra = e.querySelector('[data-barra-pedido]');
+            if (!p || !p.total || !texto) return;
+            texto.textContent = ': ' + p.feitas + ' de ' + p.total + (p.total === 1 ? ' fonte respondeu' : ' fontes responderam');
+            barra.parentNode.removeAttribute('data-sem-conta');
+            barra.style.width = Math.max(4, Math.round(p.feitas / p.total * 100)) + '%';
+        });
         raiz.querySelectorAll('[data-tema]').forEach(function (e) {
             var t = temas[e.dataset.tema];
             if (!t || !t.total) return;
@@ -40,7 +47,7 @@
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
             .then(function (j) {
                 espera = 5000;
-                contar(j.temas || {});
+                contar(j.temas || {}, j.pedidos || {});
                 var gaveta = document.querySelector('[data-form-painel][open]');
                 return j.marca !== raiz.dataset.marca && !gaveta ? trocar() : null;
             })

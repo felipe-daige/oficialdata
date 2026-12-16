@@ -11,8 +11,8 @@
 @elseif ($t['abrir'] !== [] && ! $t['consultado'])
     <a class="pp-acao" href="{{ $t['abrir'][0]['link'] }}">{{ $t['abrir'][0]['rotulo'] }}</a>
 @elseif (! $t['consultado'] && count($t['consultar']) === 1)
-    {{-- Abre na gaveta; o <strong> é o título dela (js/ficha-painel.js). --}}
-    <a class="pp-acao pp-acao--pedir" href="{{ $t['consultar'][0]['url'] }}" data-relatorio aria-label="Consultar {{ mb_strtolower($t['rotulo']) }}"><strong class="a-sr">{{ $t['consultar'][0]['nome'] }}</strong>Consultar</a>
+    {{-- Abre na gaveta; data-titulo é o título dela (js/ficha-painel.js). --}}
+    <a class="pp-acao pp-acao--pedir" href="{{ $t['consultar'][0]['url'] }}" data-relatorio data-titulo="{{ $t['consultar'][0]['nome'] }}" data-apoio="{{ $t['consultar'][0]['emissor'] ?? '' }}" aria-label="Consultar {{ mb_strtolower($t['rotulo']) }}">Consultar</a>
 @elseif (! $t['consultado'] && $t['consultar'] !== [])
     <a class="pp-acao pp-acao--pedir" href="#tema-{{ $t['tema'] }}" aria-label="Consultar {{ mb_strtolower($t['rotulo']) }}">Consultar</a>
 @endif

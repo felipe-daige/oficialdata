@@ -317,6 +317,8 @@ class AreaFichaController extends Controller
 
         $resposta = response()->json([
             'temas' => array_map(fn (array $t) => ['feitas' => $t['feitas'], 'total' => $t['total']], $agora),
+            // O mesmo andamento por pedido, para o cartão dele em "Onde apareceu": soma os temas que ele consulta nesta pessoa.
+            'pedidos' => (object) collect($agora)->groupBy('pedido')->map(fn ($ts) => ['feitas' => $ts->sum('feitas'), 'total' => $ts->every(fn ($t) => $t['total'] !== null) ? $ts->sum('total') : null])->all(),
             // Lida de novo: perguntar o andamento pode ter acabado de trazer o resultado.
             'marca' => FichaDaPessoa::marca($p->aparicoes()->with('pedido')->latest('updated_at')->latest('id')->get()),
         ]);

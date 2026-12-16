@@ -33,7 +33,7 @@
     @if ($calados > 0)
         <div class="pp-trib__calados">
             <p><strong>{{ $calados === 1 ? '1 tribunal não respondeu' : $calados.' tribunais não responderam' }} por inteiro.</strong> {{ implode(', ', $tr['calados']) }}. Não quer dizer que há processo.</p>
-            @if ($deNovo)<a class="pp-acao" href="{{ $deNovo['url'] }}" data-relatorio><strong class="a-sr">{{ $deNovo['nome'] }}</strong>Consultar de novo</a>@endif
+            @if ($deNovo)<a class="pp-acao" href="{{ $deNovo['url'] }}" data-relatorio data-titulo="{{ $deNovo['nome'] }}">Consultar de novo</a>@endif
         </div>
     @endif
     <details class="pp-recolhe" @if ($tr['total'] <= 3) open @endif>

@@ -63,8 +63,10 @@
                 @endphp
                 <section class="pp-secao" id="tema-{{ $tema }}" aria-labelledby="pp-t-{{ $tema }}" data-tema="{{ $tema }}">
                     <header class="pp-secao__cab">
-                        <h2 id="pp-t-{{ $tema }}">{{ $t['rotulo'] }}</h2>
-                        @if ($t['consultado'])<span class="a-selo {{ $selo[$t['icone']] }}">{{ $t['texto'] }}</span>@endif
+                        <div class="pp-secao__titulo">
+                            <h2 id="pp-t-{{ $tema }}">{{ $t['rotulo'] }}</h2>
+                            @if ($t['consultado'])<span class="a-selo {{ $selo[$t['icone']] }}">{{ $t['texto'] }}</span>@endif
+                        </div>
                         @unless ($t['agora'])@include('ficha.partials.pessoa-acao', ['t' => $t, 'curto' => false])@endunless
                     </header>
                     @if ($t['agora'])
@@ -115,7 +117,7 @@
                         @if ($grupo->count() > 6)<details class="pp-recolhe"><summary>{{ $grupo->count() }} fontes {{ $resumo }}</summary>@endif
                         <ul class="pp-fontes">
                             @foreach ($grupo as $f)
-                                <li class="pp-tema--{{ $f['icone'] }}"><span class="pp-sinal a-datilo" aria-hidden="true">{{ $sinal[$f['icone']] }}</span><span>{{ $f['rotulo'] }}</span><span class="pp-fonte__resp">{{ $f['texto'] }}</span>@if ($variosPedidos && $f['link'])<a class="pp-linha-link" href="{{ $f['link'] }}" aria-label="Abrir o resultado de {{ $f['rotulo'] }}">Abrir</a>@endif</li>
+                                <li class="pp-tema--{{ $f['icone'] }}"><span class="pp-sinal a-datilo" aria-hidden="true">{{ $sinal[$f['icone']] }}</span><span class="pp-fonte__nome">{{ $f['rotulo'] }}</span><span class="pp-fonte__resp">{{ $f['texto'] }}</span>@if ($variosPedidos && $f['link'])<a class="pp-linha-link" href="{{ $f['link'] }}" aria-label="Abrir o resultado de {{ $f['rotulo'] }}">Abrir</a>@endif</li>
                             @endforeach
                         </ul>
                         @if ($grupo->count() > 6)</details>@endif
@@ -124,37 +126,44 @@
                         <p class="pp-falta">Ainda dá para tirar</p>
                         @include('ficha.partials.pessoa-consultar', ['itens' => $t['consultar']])
                     @endif
+                    {{-- No celular o atalho do tema vem no pé, depois do dado, com a largura toda. --}}
+                    @unless ($t['agora'])<div class="pp-secao__pe">@include('ficha.partials.pessoa-acao', ['t' => $t, 'curto' => false])</div>@endunless
                 </section>
             @endforeach
 
             @if ($semDado !== [])
+                @php
+                    // Uma linha por consulta. Assuntos que levam ao mesmo formulário (dívidas e sanções no Posso comprar?) dividem a linha.
+                    $ofertas = [];
+                    foreach ($semDado as $t) {
+                        $base = ['id' => 'tema-'.$t['tema'], 'temas' => [$t['rotulo']]];
+                        if ($t['abrir'] !== []) {
+                            $ofertas[] = $base + ['nome' => 'O resultado está no pedido: '.$t['abrir'][0]['produto'], 'url' => $t['abrir'][0]['link'], 'gaveta' => false, 'acao' => $t['abrir'][0]['rotulo'], 'icone' => 'documento'];
+                        } elseif ($t['consultar'] === []) {
+                            $ofertas[] = $base + ['nome' => 'Não está à venda agora', 'icone' => 'relogio'];
+                        } else {
+                            foreach ($t['consultar'] as $n => $c) {
+                                $junto = collect($ofertas)->search(fn ($o) => ($o['url'] ?? null) === $c['url']);
+                                if ($junto !== false) {
+                                    $ofertas[$junto]['temas'][] = mb_strtolower($t['rotulo']);
+                                    $ofertas[$junto]['ancoras'][] = 'tema-'.$t['tema'];
+                                } else {
+                                    $ofertas[] = ($n === 0 ? $base : ['temas' => [$t['rotulo']]]) + $c;
+                                }
+                            }
+                        }
+                    }
+                    foreach ($ofertas as &$o) {
+                        $o['tema'] = count($o['temas']) > 1 ? implode(', ', array_slice($o['temas'], 0, -1)).' e '.end($o['temas']) : $o['temas'][0];
+                    }
+                    unset($o);
+                @endphp
                 <section class="pp-secao" aria-labelledby="pp-sem-dado">
-                    <h2 id="pp-sem-dado">{{ $comDado === [] ? 'O que dá para consultar' : 'Ainda não consultado' }}</h2>
-                    <p class="a-fina pp-sem-dado">Nenhum pedido desta pessoa consultou estes assuntos. O formulário já abre com ela preenchida.</p>
-                    <ul class="pp-opcoes">
-                        @foreach ($semDado as $t)
-                            @php
-                                $uma = count($t['consultar']) === 1 ? $t['consultar'][0] : null;
-                                $apoio = match (true) {
-                                    $t['abrir'] !== [] => 'O resultado está no pedido: '.$t['abrir'][0]['produto'],
-                                    $uma !== null => implode(' · ', array_filter([$uma['nome'] !== $t['rotulo'] ? $uma['nome'] : null, $uma['preco']])),
-                                    $t['consultar'] === [] => 'Não está à venda agora.',
-                                    default => count($t['consultar']).' certidões para tirar',
-                                };
-                            @endphp
-                            <li id="tema-{{ $t['tema'] }}" data-tema="{{ $t['tema'] }}">
-                                <div class="pp-opcoes__cab">
-                                    <strong>{{ $t['rotulo'] }}</strong>
-                                    <span>{{ $apoio }}</span>
-                                </div>
-                                @if ($t['abrir'] !== [] || $uma)
-                                    @include('ficha.partials.pessoa-acao', ['t' => $t, 'curto' => true])
-                                @elseif ($t['consultar'] !== [])
-                                    @include('ficha.partials.pessoa-consultar', ['itens' => $t['consultar']])
-                                @endif
-                            </li>
-                        @endforeach
-                    </ul>
+                    <header class="pp-secao__cab">
+                        <div class="pp-secao__titulo"><h2 id="pp-sem-dado">{{ $comDado === [] ? 'O que dá para consultar' : 'Ainda não consultado' }}</h2></div>
+                    </header>
+                    <p class="a-fina pp-sem-dado">O formulário já abre com esta pessoa preenchida.</p>
+                    @include('ficha.partials.pessoa-consultar', ['itens' => $ofertas])
                 </section>
             @endif
 
@@ -162,17 +171,23 @@
                 <header class="pp-secao__cab"><h2 id="pp-onde">Onde apareceu</h2><span class="a-fina">{{ count($p['onde']) === 1 ? '1 pedido' : count($p['onde']).' pedidos' }}</span></header>
                 <ul class="pp-onde">
                     @foreach ($p['onde'] as $o)
-                        <li>
-                            <span class="pp-onde__icone">@include('ficha.partials.icone', ['nome' => $o['icone']])</span>
+                        <li @class(['pp-onde--vivo' => $o['vivo']]) data-pedido="{{ $o['id'] }}">
+                            <span class="pp-onde__icone" aria-hidden="true">@include('ficha.partials.icone', ['nome' => $o['icone']])</span>
                             <div class="pp-onde__pedido">
                                 <strong>{{ $o['produto'] }}</strong>
                                 <span>{{ $o['titulo'] }}@if ($o['lugar']), {{ $o['lugar'] }}@endif</span>
                             </div>
+                            <span class="pp-onde__situacao"><span class="a-selo a-tom-{{ $o['tom'] }}">@if ($o['vivo'])<span class="pp-gira pp-gira--p" aria-hidden="true"></span>@endif{{ $o['situacao'] }}</span></span>
                             <dl class="pp-onde__dados">
                                 <div><dt>Entrou como</dt><dd>@foreach ($o['papeis'] as $x)<span>{{ $x['nome'] }}@if ($x['vinculo']), {{ $x['vinculo'] }}@endif</span>@if ($x['achado'])<span class="pp-achado">Achado na matrícula</span>@endif @endforeach</dd></div>
                                 <div><dt>Pedido em</dt><dd>{{ $o['data'] }}</dd></div>
                             </dl>
-                            <span class="pp-onde__situacao"><span class="a-selo a-tom-{{ $o['tom'] }}">@if ($o['vivo'])<span class="pp-gira pp-gira--p" aria-hidden="true"></span>@endif{{ $o['situacao'] }}</span></span>
+                            @if ($o['vivo'])
+                                <div class="pp-onde__vivo" role="status">
+                                    <span class="pp-vivo__barra" data-sem-conta aria-hidden="true"><span data-barra-pedido></span></span>
+                                    <span class="pp-onde__conta"><strong>Consultando agora</strong><span data-conta-pedido>. Os resultados aparecem aqui assim que chegam.</span></span>
+                                </div>
+                            @endif
                             <a @class(['a-btn', 'pp-onde__abrir', 'a-btn--linha' => $o['rotulo'] !== 'Abrir Resultado']) href="{{ $o['link'] }}">{{ $o['rotulo'] }}</a>
                         </li>
                     @endforeach
@@ -182,20 +197,45 @@
 
         <aside class="pp-lado">
             @if ($p['conferida'] || $p['consultando'])
-            <section class="pp-cartao" aria-labelledby="pp-antes">
-                <h2 id="pp-antes">Antes de assinar</h2>
-                @if ($p['antes'] === [] && $p['consultando'])
-                    <p class="a-fina">Ainda estamos consultando. A lista se completa sozinha quando a resposta chegar.</p>
-                @elseif ($p['antes'] === [])
-                    <p class="a-fina">Pelo que já foi consultado, nada além dos documentos de sempre.</p>
-                @else
-                    <ul class="pp-antes">@foreach ($p['antes'] as $item)<li>@include('ficha.partials.icone', ['nome' => 'documento']){{ $item }}</li>@endforeach</ul>
-                @endif
-            </section>
+                @php
+                    $pesa = collect($p['antes'])->contains('tom', 'erro');
+                    $estado = match (true) {
+                        $pesa => ['tom' => 'erro', 'icone' => 'alerta', 'titulo' => 'Peça antes de assinar'],
+                        $p['antes'] !== [] => ['tom' => 'alerta', 'icone' => 'info', 'titulo' => 'Quase lá'],
+                        $p['consultando'] => ['tom' => 'vai', 'icone' => null, 'titulo' => 'Ainda consultando'],
+                        default => ['tom' => 'ok', 'icone' => 'certo-circulo', 'titulo' => 'Nada pesou até agora'],
+                    };
+                @endphp
+                <section class="pp-cartao pp-antes-cartao pp-antes--{{ $estado['tom'] }}" aria-labelledby="pp-antes">
+                    <p class="a-rotulo">Antes de assinar</p>
+                    <h2 id="pp-antes" class="pp-antes__estado">@if ($estado['icone'])@include('ficha.partials.icone', ['nome' => $estado['icone']])@else<span class="pp-gira" aria-hidden="true"></span>@endif{{ $estado['titulo'] }}</h2>
+                    @if ($p['antes'] === [])
+                        <p class="a-fina">{{ $p['consultando'] ? 'A lista se completa sozinha quando a resposta chegar.' : 'Pelo que já foi consultado, bastam os documentos de sempre.' }}</p>
+                    @else
+                        <ul class="pp-antes">
+                            @foreach ($p['antes'] as $item)
+                                <li class="pp-antes--{{ $item['tom'] }}">
+                                    @include('ficha.partials.icone', ['nome' => $item['tom'] === 'erro' ? 'documento' : 'historico'])
+                                    <div>
+                                        <strong>{{ $item['titulo'] }}</strong>
+                                        <span>{{ $item['texto'] }}</span>
+                                        @if (! empty($item['acao']))
+                                            <a class="pp-acao" href="{{ $item['acao']['url'] }}" @if ($item['acao']['gaveta']) data-relatorio data-titulo="{{ $item['acao']['nome'] }}" @endif>{{ $item['acao']['rotulo'] }}</a>
+                                        @endif
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                        @if ($p['consultando'])<p class="a-fina pp-antes__ainda"><span class="pp-gira pp-gira--p" aria-hidden="true"></span>Ainda consultando. A lista pode crescer.</p>@endif
+                    @endif
+                </section>
             @endif
-            <a class="a-btn" href="{{ MarcaFicha::url('/app/certidoes?aba=consulta&pessoa='.$p['id']) }}">@include('ficha.partials.icone', ['nome' => 'documento'])Tirar uma certidão</a>
-            <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir?pessoa='.$p['id']) }}">@include('ficha.partials.icone', ['nome' => 'mais'])Usar numa ficha</a>
-            <p class="a-fina pp-guarda">@include('ficha.partials.icone', ['nome' => 'cadeado'])<span><strong>Só você vê.</strong> {{ $p['guarda'] }}</span></p>
+            <section class="pp-cartao pp-mais" aria-labelledby="pp-mais">
+                <h2 id="pp-mais">Pedir mais desta pessoa</h2>
+                <a class="a-btn" href="{{ MarcaFicha::url('/app/certidoes?aba=consulta&pessoa='.$p['id']) }}">@include('ficha.partials.icone', ['nome' => 'documento'])Tirar uma certidão</a>
+                <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir?pessoa='.$p['id']) }}">@include('ficha.partials.icone', ['nome' => 'mais'])Usar numa ficha</a>
+                <p class="a-fina pp-guarda">@include('ficha.partials.icone', ['nome' => 'cadeado'])<span><strong>Só você vê.</strong> {{ $p['guarda'] }}</span></p>
+            </section>
             <details class="pp-apagar">
                 <summary>Apagar esta pessoa</summary>
                 <p class="a-fina">Sai da sua conta o que foi guardado dela. Os pedidos e os PDFs continuam.</p>
