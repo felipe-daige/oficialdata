@@ -711,7 +711,7 @@ portal; repetição correta, falha não virou ausência.
 
 ### 16/12/2026: 2º grau dividido, número CNJ, ficha e filtros de nome e OAB
 
-Autorizado pelo Felipe, seis captchas pagos (R$ 0,24 estimado), provas em [smokes](smokes.md).
+Autorizado pelo Felipe, sete captchas pagos (R$ 0,28 estimado), provas em [smokes](smokes.md).
 
 - **Divisão por data no 2º grau:** Coelba, três captchas, 87 s, **100 CNJs distintos** (1991 a 2005) e quatro faixas
   declaradas como não pesquisadas. Mesmo comportamento do 1º grau; a faixa dos últimos 5 anos também trouxe CNJs
@@ -727,6 +727,9 @@ Autorizado pelo Felipe, seis captchas pagos (R$ 0,24 estimado), provas em [smoke
   `classeJudicial` e `numeroProcessoReferencia`. Parâmetro inexistente cai em "Pelo menos um dos critérios de
   pesquisa deve ser informado". O front limita a autuação a 12 meses quando a busca não tem número, parte nem
   documento; o servidor não recusa faixa maior antes do captcha.
-- **Filtro OAB com captcha:** BA25510 (advogada da Coelba na ficha acima), 1º grau, autuação de 16/12/2025 a
-  16/12/2026: `200`, **0 processos**, `pageInfo.size` 100. Igual ao RichFaces em 05/10 (BA40895 vazio). Não prova
-  que o filtro está quebrado: falta a contraprova pelo `nomeAdvogado` na mesma janela (um captcha).
+- 🔴 **O filtro OAB não funciona na 2.x; o nome do advogado, sim.** BA25510 (advogada da Coelba na ficha acima),
+  1º grau, autuação de 16/12/2025 a 16/12/2026: `200`, **0 processos**. A mesma advogada por `nomeAdvogado`, mesma
+  janela: `200`, **50 processos e o aviso de corte** ("somente os 50 primeiros"), CNJs de 2026. Igual ao RichFaces em
+  05/10 (BA40895 vazio pela OAB). Busca por OAB na 2.x deve sair pelo nome do advogado, com a OAB conferida na ficha
+  (receita de `TjbaPjeProvider::conferirOabNaFicha`, nome pela Certidão de Militância), e herda o corte em 50 e a
+  divisão por data. `pageInfo.size` volta 100 qualquer que seja o `size` pedido.
