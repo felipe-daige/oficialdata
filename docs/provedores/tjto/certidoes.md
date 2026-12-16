@@ -7,7 +7,7 @@ tags: [tjto, certidoes, contrato]
 
 # TJTO — contrato medido de certidões
 
-> 🔴 **Venda SUSPENSA à mão em 20/10/2026, 19:31 BRT** (decisão do Felipe; `fora` + `origem=manual`,
+> 🔴 **Histórico, ainda vale para sete das nove: venda SUSPENSA à mão em 20/10/2026, 19:31 BRT** (decisão do Felipe; `fora` + `origem=manual`,
 > nenhum automático reabre). Nenhum lote, pedido, pendência ou assinatura aberta usava as 9 fontes; as 6
 > certidões já emitidas (do Felipe, válidas até 06/12) foram preservadas. **Reativar** só depois de
 > uma emissão real conferida (documento válido entregue), pelo console (`automatizar`); a porta voltar a
@@ -26,7 +26,8 @@ tags: [tjto, certidoes, contrato]
 > `hash`) abre **sem sessão** (200 em 1,8 s), então o PDF vem por HTTP direto; só o verificador (`acao=cj`)
 > exige login. Com a sessão caída depois do envio, a entrega sai com `verificada=false` em vez de `retry`,
 > que emitiria outra certidão (o #454 só fez isso no provider; a fonte ainda recusava, corrigido no mesmo dia). O CNPJ da casa vai ao requerimento manual (fora da base do CNJ). Prova em
-> [smokes](certidoes-smokes.md). A venda segue suspensa até decisão do Felipe.
+> [smokes](certidoes-smokes.md). **Cível de 1º e 2º grau reabertas para pessoa física** em 15/12 (21:50 de São Paulo),
+> com prova nos dois graus; as outras sete seguem suspensas.
 
 > **Relogin sob demanda e só pessoa física (15/12/2026, decisão do Felipe).** Cada pedido começa por
 > `TjtoTransporte::garantirSessao` (ação `GARANTIR` do atendente): sessão viva segue, sessão caída reloga
