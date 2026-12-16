@@ -87,7 +87,7 @@
             <td style="width:30%;"><span style="font-family:'InterSemi', sans-serif; color:#0f1a29;">{{ \App\Support\Marca::nome() }}</span><br>Consultas e monitoramento<br>em fontes oficiais</td>
             @if(!empty($conferenciaUrl))
                 <td style="width:55%; text-align:right; padding-right:4mm; white-space:nowrap;">Confira a autenticidade deste documento<br><span style="font-family:'DejaVu Sans Mono', monospace; font-size:7.5pt; color:#0f1a29;">{{ preg_replace('#^https?://#', '', $conferenciaUrl) }}</span></td>
-                <td style="width:15%; text-align:right;"><img src="{{ \App\Support\QrCode::pngDataUri($conferenciaUrl, 4, 4) }}" alt=""></td>
+                <td style="width:15%; text-align:right;"><img src="{{ \App\Support\QrCode::pngDataUri($conferenciaUrl, 4, 4, ($marcaPdf ?? null)?->ficha ? \App\Support\Ficha\MarcaFicha::TINTA : null) }}" alt=""></td>
             @endif
         </tr>
     </table>

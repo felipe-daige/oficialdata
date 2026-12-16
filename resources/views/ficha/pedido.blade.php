@@ -23,6 +23,8 @@
     // A certidão mostra o documento ao lado do resultado; o resto, no botão "PDF" do topo.
     $aoLado = $temVisor && ($tela['nome'] ?? null) === 'resultado-certidao';
     $tipos = array_values(array_unique(array_column($paginas, 'tipo')));
+    // O relatório é o PDF inteiro, com os comprovantes no fim (Felipe, 16/12/2026: "mesmo que seja redundante, quero completo");
+    // a aba do documento original mostra só o que o órgão emitiu. Abre no original, que é o que a pessoa quer ver primeiro.
     $abaInicial = in_array('original', $tipos, true) ? 'original' : 'ficha';
     // Na tela o nome leva a logo (partials/rotulo-relatorio); onde só cabe texto, FichaDoImovel (Felipe, 16/12/2026).
     $rotuloAba = ['original' => 'Documento original', 'ficha' => 'Relatório FichaDoImovel'];
@@ -74,7 +76,7 @@
                     <div class="t-visor__barra">
                         @if (count($tipos) > 1)
                             <div class="t-visor__abas" role="group" aria-label="Qual documento">
-                                @foreach (['original', 'ficha'] as $tipo)
+                                @foreach (['ficha', 'original'] as $tipo)
                                     <button type="button" data-visor-aba="{{ $tipo }}" aria-pressed="{{ $tipo === $abaInicial ? 'true' : 'false' }}">@if ($tipo === 'ficha')@include('ficha.partials.rotulo-relatorio') @else{{ $rotuloAba[$tipo] }}@endif</button>
                                 @endforeach
                             </div>
@@ -91,7 +93,7 @@
                     @if ($aoLado)<p class="t-visor__mini">O documento <span>Toque para abrir</span></p>@endif
                     <div class="t-visor__palco" data-visor-palco tabindex="0" aria-label="Páginas do documento">
                         @foreach ($paginas as $i => $pg)
-                            <figure class="t-visor__folha" data-tipo="{{ $pg['tipo'] }}" data-n="{{ $pg['n'] }}" @if (count($tipos) > 1 && $pg['tipo'] !== $abaInicial) data-fora @endif>
+                            <figure class="t-visor__folha" data-tipo="{{ $pg['tipo'] }}" data-n="{{ $pg['n'] }}" @if (count($tipos) > 1 && $abaInicial === 'original' && $pg['tipo'] !== 'original') data-fora @endif>
                                 <button type="button" class="t-visor__abrir" data-visor-abrir aria-label="Abrir a página {{ $pg['n'] }} em tela cheia">
                                     <img src="{{ $c['url'] }}/pagina/{{ $pg['n'] }}?v={{ $versao }}" alt="Página {{ $pg['n'] }} de {{ count($paginas) }}: {{ lcfirst($rotuloAba[$pg['tipo']]) }}" width="1400" height="1980" @if ($i > 1) loading="lazy" @endif decoding="async">
                                 </button>
@@ -99,7 +101,7 @@
                             </figure>
                         @endforeach
                     </div>
-                    <p class="t-visor__nota">{{ (count($paginas) === 1 ? '1 página' : count($paginas).' páginas').(count($tipos) > 1 ? ': o relatório FichaDoImovel e o documento original, sem alteração' : '') }}.@if ($c['ate']) Guardado até {{ $c['ate'] }}.@endif <a href="{{ $c['pdf'] }}?ver=1" target="_blank" rel="noopener">Abrir o PDF em outra aba</a></p>
+                    <p class="t-visor__nota">{{ (count($paginas) === 1 ? '1 página' : count($paginas).' páginas').(count($tipos) > 1 ? ': o relatório FichaDoImovel com o documento original no fim, sem alteração' : '') }}.@if ($c['ate']) Guardado até {{ $c['ate'] }}.@endif <a href="{{ $c['pdf'] }}?ver=1" target="_blank" rel="noopener">Abrir o PDF em outra aba</a></p>
                 </section>
                 <dialog class="t-cheia" data-visor-dialogo aria-label="Documento em tela cheia">
                     <div class="t-cheia__topo">
@@ -111,7 +113,7 @@
                     <div class="t-cheia__pe">
                         @if (count($tipos) > 1)
                             <div class="t-cheia__abas" role="group" aria-label="Qual documento">
-                                @foreach (['original', 'ficha'] as $tipo)
+                                @foreach (['ficha', 'original'] as $tipo)
                                     <button type="button" data-cheia-aba="{{ $tipo }}">@if ($tipo === 'ficha')@include('ficha.partials.rotulo-relatorio') @else{{ $rotuloAba[$tipo] }}@endif</button>
                                 @endforeach
                             </div>

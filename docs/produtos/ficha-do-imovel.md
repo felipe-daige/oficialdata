@@ -542,6 +542,10 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 16/12/2026: visor com "Relatório ficha do imóvel" primeiro e completo (o PDF inteiro, comprovantes no fim), "Documento
+  original" só com o que o órgão emitiu; abre no original (Felipe). QR de autenticidade dos PDFs da Ficha no verde dela
+  (`MarcaFicha::TINTA`, `QrCode::pngDataUri(..., $tinta)`); o da OficialData segue navy.
+
 - [x] 16/12/2026: PDFs dos pedidos 7 e 8 remontados com o código novo (pedido do Felipe): 7 com 2 páginas, 8 de 2 para 36, QR em
   `fichadoimovel.com.br/v/`. `MotorApi::receber` não baixa de novo pedido que já tem PDF: a troca foi direta no `arquivo_path`.
   O visor passou a contar como relatório todas as folhas até a do validador (`PaginasPdf`): a primeira folha do laudo do 8 caía

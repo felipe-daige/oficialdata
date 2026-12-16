@@ -29,6 +29,9 @@ final class MarcaFicha
     /** Assinatura do rodapé. A marca é associada à OficialData, não escondida (Felipe, 01/12/2026). */
     public const ASSINATURA = 'Um produto OficialData';
 
+    /** Verde-escuro da marca: o QR de autenticidade dos PDFs da Ficha (16/12/2026; era o navy da OficialData). */
+    public const TINTA = '#092518';
+
     public static function ativo(): bool
     {
         return self::dominio() !== '';

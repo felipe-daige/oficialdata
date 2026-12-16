@@ -8,7 +8,7 @@
 @php $conferenciaUrl = \App\Support\Documento\Conferencia::url('rel', $hashDoc, ficha: (bool) ($marcaPdf ?? null)?->ficha); @endphp
 <table class="fecho-bens"><tr>
 <td style="width:82%;"><strong>Autenticidade</strong><br><a href="{{ $conferenciaUrl }}">{{ preg_replace('#^https?://#', '', $conferenciaUrl) }}</a></td>
-<td class="qr" style="width:18%;"><img src="{{ \App\Support\QrCode::pngDataUri($conferenciaUrl, 4, 4) }}" width="78" height="78" alt="QR de conferência"></td>
+<td class="qr" style="width:18%;"><img src="{{ \App\Support\QrCode::pngDataUri($conferenciaUrl, 4, 4, ($marcaPdf ?? null)?->ficha ? \App\Support\Ficha\MarcaFicha::TINTA : null) }}" width="78" height="78" alt="QR de conferência"></td>
 </tr></table>
 @endsection
 @section('cobertura_no_conteudo', '1')
