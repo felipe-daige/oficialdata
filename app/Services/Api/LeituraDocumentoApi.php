@@ -124,7 +124,79 @@ class LeituraDocumentoApi
         return array_values($saida);
     }
 
-    /** Só o que o cliente lê: sem o trecho copiado do documento nem o caminho do arquivo. @return array<string, mixed> */
+    /** Máximo do trecho de cada ato que sai na API. */
+    private const TRECHO_MAX = 420;
+
+    /**
+     * A história do imóvel, ato por ato, na ordem do cartório (16/12/2026): quem vendeu, quem comprou, o ônus e a baixa
+     * dele, com o trecho que a leitura copiou. O trecho sai sem CPF nem CNPJ: é de quem aparece na matrícula, e não do
+     * cliente.
+     *
+     * @param  array<string, mixed>  $l
+     * @return list<array<string, mixed>>
+     */
+    public static function atos(array $l): array
+    {
+        $nomes = fn ($lista) => array_values(array_filter(array_map(fn ($p) => \App\Support\Reports\LaudoImovel::nome(((array) $p)['nome'] ?? null), (array) $lista)));
+        $atos = [];
+        foreach ((array) ($l['cadeia'] ?? []) as $t) {
+            $t = (array) $t;
+            $atos[] = ['ato' => $t['ato'] ?? null, 'data' => $t['data'] ?? null, 'tipo' => 'transmissao',
+                'titulo' => ($t['forma'] ?? '') === 'outra' ? 'Mudança de dono' : (LeituraMatricula::FORMAS[$t['forma'] ?? ''] ?? 'Mudança de dono'),
+                'valor' => \App\Support\Reports\TextoPdf::dinheiro($t['valor'] ?? null), 'de' => $nomes($t['transmitentes'] ?? []), 'para' => $nomes($t['adquirentes'] ?? []),
+                'trecho' => self::trecho($t['trecho'] ?? null)];
+        }
+        // Dono atual sem compra na cadeia (a abertura da matrícula ou a consolidação): o ato que o fez dono entra também.
+        $tem = function (?string $ato) use (&$atos) {
+            return filled($ato) && in_array($ato, array_column($atos, 'ato'), true);
+        };
+        foreach ((array) ($l['proprietarios_atuais'] ?? []) as $d) {
+            $d = (array) $d;
+            if (filled($d['ato'] ?? null) && ! $tem($d['ato'])) {
+                $atos[] = ['ato' => $d['ato'], 'data' => $d['data_aquisicao'] ?? null, 'tipo' => 'transmissao',
+                    'titulo' => filled($d['forma_aquisicao'] ?? null) ? (LeituraMatricula::FORMAS[$d['forma_aquisicao']] ?? (string) $d['forma_aquisicao']) : 'Mudança de dono',
+                    'valor' => null, 'de' => [], 'para' => $nomes([$d]), 'trecho' => self::trecho($d['trecho'] ?? null)];
+            }
+        }
+        $onus = function (array $o, bool $vigente) use (&$atos, $tem) {
+            $nome = LeituraMatricula::TIPOS_ONUS[$o['tipo'] ?? ''] ?? 'Ônus';
+            $credor = filled($o['credor'] ?? null) ? \App\Support\Reports\LaudoImovel::nome($o['credor']) : null;
+            $atos[] = ['ato' => $o['ato'] ?? null, 'data' => $o['data'] ?? null, 'tipo' => 'onus', 'titulo' => $nome, 'onus' => $o['tipo'] ?? null, 'credor' => $credor,
+                'valor' => \App\Support\Reports\TextoPdf::dinheiro($o['valor'] ?? null), 'vigente' => $vigente,
+                'baixa_ato' => $vigente ? null : ($o['ato_cancelamento'] ?? null), 'baixa_em' => $vigente ? null : ($o['data_cancelamento'] ?? null),
+                'observacao' => self::trecho($o['observacao'] ?? null), 'trecho' => self::trecho($o['trecho'] ?? null)];
+            if (! $vigente && filled($o['ato_cancelamento'] ?? null) && ! $tem($o['ato_cancelamento'])) {
+                $atos[] = ['ato' => $o['ato_cancelamento'], 'data' => $o['data_cancelamento'] ?? null, 'tipo' => 'baixa', 'titulo' => 'Baixa: '.mb_strtolower($nome),
+                    'credor' => $credor, 'baixa_de' => $o['ato'] ?? null, 'valor' => null, 'trecho' => null];
+            }
+        };
+        foreach ((array) ($l['onus_cancelados'] ?? []) as $o) {
+            $onus((array) $o, false);
+        }
+        foreach ((array) ($l['onus_vigentes'] ?? []) as $o) {
+            $onus((array) $o, true);
+        }
+
+        // "R.-7/28.651" e "AV.04": o número do ato é a ordem do cartório. Sem número, vale a data; no mesmo ato, o dono vem antes.
+        $numero = fn (array $a) => preg_match('/(\d+)/', (string) ($a['ato'] ?? ''), $m) === 1 ? (int) $m[1] : null;
+        $dia = fn (array $a) => LeituraMatricula::data((string) ($a['data'] ?? ''))?->format('Ymd') ?? '';
+        $ordem = ['transmissao' => 0, 'baixa' => 1, 'onus' => 2];
+        usort($atos, fn (array $a, array $b) => [$numero($a) ?? 0, $dia($a), $ordem[$a['tipo']]] <=> [$numero($b) ?? 0, $dia($b), $ordem[$b['tipo']]]);
+
+        return $atos;
+    }
+
+    private static function trecho(mixed $texto): ?string
+    {
+        if (! is_string($texto) || trim($texto) === '') {
+            return null;
+        }
+        $limpo = preg_replace(['/\d{2}\.?\d{3}\.?\d{3}\s*\/\s*\d{4}\s*-?\s*\d{2}/', '/\d{3}\s*\.?\s*\d{3}\s*\.?\s*\d{3}\s*-?\s*\d{2}(?!\d)/'], ['(CNPJ)', '(CPF)'], trim((string) preg_replace('/\s+/u', ' ', $texto)));
+
+        return \Illuminate\Support\Str::limit((string) $limpo, self::TRECHO_MAX, '...');
+    }
+
+    /** Só o que o cliente lê, sem o caminho do arquivo. @return array<string, mixed> */
     private function projetar(MatriculaLeitura $leitura): array
     {
         $l = (array) $leitura->leitura;
@@ -132,7 +204,7 @@ class LeituraDocumentoApi
         $onus = fn (array $o, array $campos) => ['tipo' => LeituraMatricula::TIPOS_ONUS[$o['tipo'] ?? ''] ?? 'Ônus'] + $so($o, $campos);
 
         return [
-            'imovel' => $so((array) ($l['imovel'] ?? []), ['matricula', 'endereco']),
+            'imovel' => $so((array) ($l['imovel'] ?? []), ['matricula', 'endereco', 'cartorio', 'descricao', 'area']),
             'donos' => array_values(array_map(fn ($d) => $so((array) $d, ['nome', 'documento', 'fracao', 'estado_civil', 'regime_bens', 'ato'])
                 + ['falecido' => (bool) ($d['falecido'] ?? false), 'conjuge' => is_array($d['conjuge'] ?? null) ? $so($d['conjuge'], ['nome', 'documento']) : null],
                 (array) ($l['proprietarios_atuais'] ?? []))),
@@ -140,6 +212,7 @@ class LeituraDocumentoApi
             'onus_cancelados' => array_values(array_map(fn ($o) => $onus((array) $o, ['credor', 'ato', 'ato_cancelamento']), (array) ($l['onus_cancelados'] ?? []))),
             'transmissoes' => count((array) ($l['cadeia'] ?? [])),
             'donos_anteriores' => self::donosAnteriores($l),
+            'atos' => self::atos($l),
             'alertas' => array_values(array_map(fn ($a) => $so((array) $a, ['codigo', 'nivel', 'texto', 'atos']), (array) $leitura->alertas)),
             'ressalva' => LeituraMatricula::RESSALVA,
         ];

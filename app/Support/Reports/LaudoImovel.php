@@ -314,6 +314,27 @@ final class LaudoImovel
         return $quadros;
     }
 
+    /**
+     * O laudo para a tela, com os mesmos textos e cores do PDF: o sinal, as perguntas, os pontos e a lista do que pedir.
+     *
+     * @param  array<string, mixed>  $d  o payload de MontarRelatorioImovel::dados()
+     * @return array{sinal: array<string, string>, perguntas: list<array<string, string>>, pontos: list<array<string, mixed>>, lista: list<array<string, mixed>>, imovel: array<string, ?string>}
+     */
+    public static function tela(array $d, bool $anunciar = false): array
+    {
+        $pontos = self::pontos($d, $anunciar);
+        $lido = (array) ($d['leituraDados']['imovel'] ?? []);
+
+        return [
+            'sinal' => self::sinal((array) $d['semaforo'], $pontos, $anunciar),
+            'perguntas' => self::quadros($d, $anunciar),
+            'pontos' => array_map(fn (array $p) => ['detalhe' => array_values(array_filter((array) $p['detalhe']))] + $p, $pontos),
+            'lista' => array_map(self::itemDaLista(...), (array) ($d['checklist'] ?? [])),
+            'imovel' => array_map(fn ($v) => filled($v) && is_scalar($v) ? (string) $v : null, array_intersect_key($lido, array_flip(['matricula', 'cartorio', 'endereco', 'descricao', 'area']))
+                + ['matricula' => null, 'cartorio' => null, 'endereco' => null, 'descricao' => null, 'area' => null]),
+        ];
+    }
+
     /** A cor da bolinha de uma linha de fonte, pela régua do semáforo. Positiva fora do risco é só para saber. */
     public static function corDaLinha(array $l): string
     {
@@ -526,6 +547,11 @@ final class LaudoImovel
     }
 
     /** "R$ 1.234,56", "1.234,56", "1234.56" ou 1234.5, sempre como "R$ 1.234,56". Zero e texto não são valor. */
+    public static function valor(mixed $valor): ?string
+    {
+        return self::valorDaAcao($valor);
+    }
+
     private static function valorDaAcao(mixed $valor): ?string
     {
         if (is_string($valor) && (! is_numeric(trim($valor)) || preg_match('/^\d{1,3}(\.\d{3})+$/', trim($valor)) === 1)) {

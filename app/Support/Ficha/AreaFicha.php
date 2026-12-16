@@ -59,36 +59,8 @@ class AreaFicha
 
     public function __construct(private AssinaturaFicha $assinaturas) {}
 
-    /** @return Collection<int, FichaPedido> os pedidos da conta, do mais novo para o mais velho */
-    public function pedidos(User $user): Collection
-    {
-        return FichaPedido::with(['autor', 'relatorio', 'pagamento'])->where('user_id', $user->accountOwner()->id)->latest('id')->limit(100)->get();
-    }
-
     /** Nome do mês na tela, sem depender do idioma do servidor. */
     private const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
-
-    /**
-     * A tela de pedidos: a lista e a ficha aberta. Sem `$abertoId`, abre a que espera um Pix ou a
-     * mais nova (no computador a ficha aparece ao lado; no celular, só a lista).
-     *
-     * @return array{cartoes: list<array<string, mixed>>, sel: ?array<string, mixed>, aberto: bool, equipe: bool}
-     */
-    public function telaPedidos(User $user, ?int $abertoId = null): array
-    {
-        $cartoes = $this->pedidos($user)->map(fn (FichaPedido $p) => $this->cartao($p, $user))->values()->all();
-        $sel = collect($cartoes)->firstWhere('id', $abertoId)
-            ?? collect($cartoes)->firstWhere('grupo', 'espera')
-            ?? ($cartoes[0] ?? null);
-
-        return [
-            'cartoes' => $cartoes,
-            'sel' => $sel,
-            'aberto' => $abertoId !== null,
-            // O filtro "Só os meus" só faz sentido quando há pedido de outra pessoa da equipe.
-            'equipe' => collect($cartoes)->contains(fn (array $c) => ! $c['meu']),
-        ];
-    }
 
     /**
      * Um pedido como a área mostra: na lista e aberto.
@@ -150,7 +122,12 @@ class AreaFicha
             'token' => $p->token,
             // `url` é a base do JSON do pedido (situação, feito) e do link do e-mail; `link` é a tela na área.
             'url' => MarcaFicha::url('/pedidos/'.$p->token),
-            'link' => MarcaFicha::url('/app/relatorios/'.$p->token),
+            'link' => $p->naArea(),
+            'codigo' => $p->codigo(),
+            // Para os filtros da lista: relatório, ou certidão e consulta.
+            'tipo' => $modo !== 'documento' ? 'relatorio' : 'certidao',
+            'tipoNome' => $modo !== 'documento' ? 'Relatório' : (($doc['campos'] ?? null) === 'leitura' ? 'Leitura' : (in_array($doc['campos'] ?? null, ['consulta-pessoa', 'pessoa', 'nacional', 'qualificada'], true) ? 'Consulta' : 'Certidão')),
+            'hora' => $this->quandoCompleto($p->created_at),
             'status' => $p->status,
             'estado' => $estado,
             'grupo' => match ($estado) {
@@ -168,14 +145,19 @@ class AreaFicha
                 $modo === 'locacao' => 'Locação em '.$uf,
                 $qual !== null => 'Pesquisa em '.$cidade,
                 $iptu !== null => 'Inscrição '.($iptu['inscricao'] ?? ''),
-                $porPessoa => ($bens ? 'Busca em ' : 'Pesquisa em ').$uf,
+                // A busca de processos é no Brasil inteiro: não tem estado.
+                $porPessoa => $uf === '' ? 'Busca no Brasil inteiro' : ($bens ? 'Busca em ' : 'Pesquisa em ').$uf,
                 $matricula !== null => 'Matrícula '.$matricula,
                 $pdfDoCliente => 'Matrícula enviada',
                 isset($d['eprotocolo']) => (\App\Services\Consultas\Cartorio\EProtocolo::TIPOS_DOC[(string) data_get($d, 'eprotocolo.tipo_documento')] ?? 'Título').' para registro',
                 default => (string) $nomeCertidao,
             },
             'cidade' => $cidade,
+            // O nome que o cliente digitou no pedido por pessoa: é como ele reconhece a linha.
+            'pessoa' => $porPessoa || $modo === 'locacao' ? (\App\Support\Reports\LaudoImovel::nome(data_get($d, 'pessoa.nome')) ?: null) : null,
             'prefeitura' => $iptu !== null,
+            // Documento que o cartório emite: a lista diz onde ele está.
+            'noCartorio' => $doc !== null && ! $porPessoa && $iptu === null && ! $pdfDoCliente,
             'pdfDoCliente' => $pdfDoCliente,
             'onde' => $pdfDoCliente ? 'PDF enviado por você' : ($iptu !== null ? 'Prefeitura de '.$cidade : ($modo === 'locacao' ? (isset($d['fiador']) || data_get($d, 'motor.resultado.fiador') !== null ? 'Inquilino e fiador' : 'Inquilino')
                 : ($qual !== null ? ($n = count((array) ($qual['cartorios'] ?? []))).' '.($n === 1 ? 'cartório' : 'cartórios').' de registro de imóveis de '.$cidade
@@ -328,7 +310,7 @@ class AreaFicha
     }
 
     /** Troca CPF e CNPJ, com ou sem pontuação, por um texto neutro. */
-    private static function semDocumento(string $texto): string
+    public static function semDocumento(string $texto): string
     {
         return (string) preg_replace('#\b(?:\d{3}\.?\d{3}\.?\d{3}-?\d{2}|[A-Z\d]{2}\.?[A-Z\d]{3}\.?[A-Z\d]{3}/?[A-Z\d]{4}-?\d{2})\b#', '(documento no PDF)', $texto);
     }
@@ -714,7 +696,7 @@ class AreaFicha
         if ($mon !== null) {
             $m = (array) data_get($mon->dados, 'motor.monitor', []);
 
-            return ['incluir' => false, 'url' => MarcaFicha::url('/app/relatorios/'.$mon->token), 'situacao' => match (true) {
+            return ['incluir' => false, 'url' => $mon->naArea(), 'situacao' => match (true) {
                 $mon->status === FichaPedido::AGUARDANDO_PAGAMENTO => 'Esperando o Pix',
                 $mon->status === FichaPedido::EM_PRODUCAO && filled($m['protocolo_onr'] ?? null) => 'Acompanhando até '.($m['termino'] ?? 'o fim do período'),
                 $mon->status === FichaPedido::EM_PRODUCAO => 'Ativando no cartório',
@@ -862,6 +844,12 @@ class AreaFicha
             isset($d['eprotocolo']) => (string) data_get($d, 'motor.protocolo.protocolo_onr', ''),
             default => (string) data_get($d, 'imovel.matricula'),
         };
+    }
+
+    /** "Hoje, 14:40", "Ontem, 09:12" ou "14/12, 17:05". */
+    private function quandoCompleto(?CarbonInterface $quando): string
+    {
+        return $quando === null ? '' : $this->dia($quando).', '.CarbonImmutable::parse($quando)->timezone(self::FUSO)->format('H:i');
     }
 
     private function dia(?CarbonInterface $quando): string

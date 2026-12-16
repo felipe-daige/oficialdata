@@ -204,6 +204,8 @@ class MotorApi implements MotorRelatorios
             'devolvido' => (float) ($d['devolvido'] ?? 0), 'preco' => (float) ($d['preco'] ?? 0),
             // A parte do devolvido que é cartório (volta inteira); nula na API antiga, que não a separava.
             'devolvido_cartorio' => isset($d['devolvido_cartorio']) ? (float) $d['devolvido_cartorio'] : null,
+            // Ao vivo, para a tela de processamento. Não fica guardado no pedido.
+            'andamento' => is_array($d['andamento'] ?? null) ? $d['andamento'] : null,
             'etapa' => $d['etapa'] ?? null, 'resultado' => is_array($d['resultado'] ?? null) ? $d['resultado'] : null,
             // Leitura inclusa na matrícula: `lendo`, `concluida` ou `indisponivel`.
             'leitura' => is_array($d['leitura'] ?? null) ? $d['leitura'] : null,

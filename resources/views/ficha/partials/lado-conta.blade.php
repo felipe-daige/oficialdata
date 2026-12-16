@@ -6,7 +6,7 @@
     $fiLogado = app(\App\Services\Ficha\LoginFicha::class)->podeEntrar(auth()->user());
 @endphp
 <aside class="fi-tela__lado">
-    <a class="fi-marca" href="{{ MarcaFicha::url($fiLogado ? '/app/relatorios' : '/') }}" aria-label="{{ MarcaFicha::NOME }}, {{ $fiLogado ? 'minha conta' : 'início' }}">
+    <a class="fi-marca" href="{{ MarcaFicha::url($fiLogado ? '/app/pedidos' : '/') }}" aria-label="{{ MarcaFicha::NOME }}, {{ $fiLogado ? 'minha conta' : 'início' }}">
         @include('ficha.partials.logo')
         <small class="fi-marca__assina">{{ MarcaFicha::ASSINATURA }}</small>
     </a>

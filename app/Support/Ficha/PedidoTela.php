@@ -1,0 +1,606 @@
+<?php
+
+namespace App\Support\Ficha;
+
+use App\Models\FichaPedido;
+use App\Services\Api\DocumentosPessoaApi;
+use App\Services\Ficha\PedidoFichaService;
+use App\Services\Relatorios\LeitorResultados;
+use App\Support\Reports\LaudoImovel;
+
+/**
+ * Qual tela o pedido abre e com que dados (16/12/2026). Cada pedido tem um endereço só (`/app/pedido/{codigo}`): enquanto
+ * roda, a tela de processamento do tipo dele; pronto, a tela de resultado. Os dados saem do que a OficialData devolveu
+ * (`andamento` ao vivo, `dados.motor` guardado). Nada aqui inventa: o que a API não disse fica de fora, e pedido sem os
+ * dados novos abre a ficha simples (`ficha.area.ficha`).
+ *
+ * CPF e CNPJ não passam por aqui: só nomes, como no resto da área.
+ */
+class PedidoTela
+{
+    /** Estados que têm tela própria de processamento. Os outros (Pix, orçamento, vigia, monitor...) usam a ficha simples. */
+    private const COM_PROCESSANDO = ['producao'];
+
+    private const POSITIVA = LeitorResultados::POSITIVA;
+
+    /**
+     * A tela e os dados do pedido, ou nulo quando a ficha simples é a tela.
+     *
+     * @param  array<string, mixed>  $c  AreaFicha::cartao()
+     * @param  array<string, mixed>|null  $andamento  o `andamento` da OficialData, quando já se sabe
+     * @return array{nome: string, script: string, escura: bool, dados: array<string, mixed>}|null
+     */
+    public function de(FichaPedido $p, array $c, ?array $andamento = null): ?array
+    {
+        if (in_array($c['estado'], self::COM_PROCESSANDO, true)) {
+            $familia = $this->familia($p);
+
+            return ['nome' => 'processando-'.$familia, 'script' => in_array($familia, ['relatorio', 'kit', 'locacao'], true) ? 'processando-montagem' : 'processando-'.$familia, 'escura' => true, 'dados' => $this->processando($p, $c, $andamento)];
+        }
+        if ($c['estado'] !== 'pronto') {
+            return null;
+        }
+        $resultado = $this->resultado($p, $c);
+
+        return $resultado === null ? null : ['nome' => $resultado[0], 'script' => in_array($resultado[0], ['resultado-compra', 'resultado-anunciar'], true) ? 'resultado-laudo' : $resultado[0], 'escura' => false, 'dados' => $this->comum($p, $c) + $resultado[1]];
+    }
+
+    /** A família do pedido: as telas de processamento mudam com o que está sendo feito. */
+    public function familia(FichaPedido $p): string
+    {
+        $modo = PedidoFichaService::modoDe((string) $p->produto);
+        if ($modo !== 'documento') {
+            return ['bens' => 'bens', 'locacao' => 'locacao', 'escritura' => 'kit'][$modo] ?? 'relatorio';
+        }
+        $doc = DocumentosFicha::doProduto((string) $p->produto);
+
+        return match (true) {
+            ($doc['campos'] ?? null) === 'leitura' => 'leitura',
+            ($doc['doc'] ?? null) === DocumentosPessoaApi::NACIONAL => 'processos',
+            in_array($doc['campos'] ?? null, ['consulta-pessoa', 'iptu'], true) => 'certidao',
+            in_array($doc['doc'] ?? null, ['pesquisa-previa', 'pesquisa-nacional'], true) => 'bens',
+            default => 'cartorio',
+        };
+    }
+
+    /** @return array<string, mixed> o que toda tela usa */
+    private function comum(FichaPedido $p, array $c): array
+    {
+        $d = (array) $p->dados;
+
+        return [
+            'ficha' => $c['ficha'], 'titulo' => $c['titulo'], 'onde' => $c['onde'], 'cidade' => $c['cidade'], 'modo' => $c['modo'],
+            'nome' => LaudoImovel::nome(data_get($d, 'pessoa.nome')) ?: null,
+            'fiador' => LaudoImovel::nome(data_get($d, 'fiador.nome')) ?: null,
+            'ufs' => array_values(array_filter((array) ($d['ufs'] ?? [$d['uf'] ?? null]))),
+            'pdf' => $c['pdf'] ?? null, 'ate' => $c['ate'] ?? null, 'paginas' => $c['paginas'] ?? null, 'pronta' => $c['pronta'] ?? null,
+            'feito' => $c['url'].'/feito', 'feitos' => $c['feitos'] ?? [], 'pedirDeNovo' => $c['pedirDeNovo'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $c
+     * @return array<string, mixed>
+     */
+    public function processando(FichaPedido $p, array $c, ?array $andamento): array
+    {
+        $familia = $this->familia($p);
+        $inicio = $p->pago_em ?? $p->created_at;
+        $comum = $this->comum($p, $c) + [
+            'inicio' => $inicio?->toIso8601String(), 'agora' => now()->toIso8601String(), 'final' => null,
+            'prazo' => DocumentosFicha::doProduto((string) $p->produto)['prazo'] ?? null,
+        ];
+
+        return $comum + match ($familia) {
+            'relatorio' => ['perguntas' => $this->perguntasImovel($c['modo'], $andamento)] + $this->fita($andamento),
+            'kit' => ['perguntas' => $this->perguntasKit($andamento)] + $this->fita($andamento),
+            'locacao' => ['perguntas' => $this->perguntasLocacao($comum, $andamento)] + $this->fita($andamento),
+            'bens' => ['fontes' => $this->fontesBens($c, $andamento), 'mapa' => $this->mapaBens($comum['ufs'], $andamento)],
+            'processos', 'certidao' => ['tribunais' => $this->tribunais((array) ($andamento['tribunais'] ?? [])), 'orgao' => $this->orgao($p)],
+            'cartorio' => ['cartorio' => (array) ($andamento['cartorio'] ?? []), 'emissor' => $this->emissor($p, $c),
+                // Certidão digital do registro de imóveis: 4 horas úteis (Lei 14.382/2022). As outras dependem do documento.
+                'horas' => ($p->dados['documento'] ?? null) === 'inteiro-teor' ? 4 : null,
+                'adiantar' => DocumentosFicha::vende(DocumentosFicha::buscar(DocumentosPessoaApi::NACIONAL)) ? MarcaFicha::url('/app/certidoes/'.DocumentosPessoaApi::NACIONAL.'/pedir') : null],
+            default => [],
+        };
+    }
+
+    /**
+     * O processamento com a resposta já chegada: as mesmas telas mostram o fim (o sinal acende, a pasta fecha, a certidão
+     * é carimbada) antes de o endereço trocar para o resultado.
+     *
+     * @param  array<string, mixed>  $c  o cartão já pronto
+     * @return array<string, mixed>
+     */
+    public function chegada(FichaPedido $p, array $c): array
+    {
+        $r = (array) data_get($p->dados, 'motor.resultado', []);
+        $tela = $this->processando($p, $c, null);
+        $final = ['tom' => $c['tom'] ?? 'info', 'frase' => $c['resumo'] ?? 'Está pronto.', 'botao' => 'Ver o resultado'];
+
+        return match ($this->familia($p)) {
+            'relatorio' => array_replace($tela, [
+                'perguntas' => array_map(fn ($q) => ['pergunta' => $q['pergunta'], 'onde' => '', 'estado' => 'respondida', 'resposta' => $q['resposta'], 'cor' => $q['cor']],
+                    (array) data_get($r, 'laudo.perguntas', [])) ?: $tela['perguntas'],
+                'final' => ['tom' => data_get($r, 'laudo.sinal.cor') ?? $final['tom'], 'frase' => data_get($r, 'laudo.sinal.titulo') ?? $final['frase'], 'botao' => 'Ver o porquê'],
+            ]),
+            'kit' => array_replace($tela, ['perguntas' => $this->documentosDoKit($r) ?: $tela['perguntas'],
+                'final' => ['tom' => 'limao', 'frase' => 'Pasta pronta: '.\Illuminate\Support\Str::lcfirst((string) ($c['nota'] ?? 'kit pronto')).'.', 'botao' => 'Abrir a pasta']]),
+            'locacao' => array_replace($tela, ['perguntas' => $this->respostasLocacao($tela, $r), 'final' => ['botao' => 'Ver o porquê', 'frase' => $c['resumo'] ?? 'O resultado está pronto.', 'tom' => $c['tom'] ?? 'info']]),
+            'bens' => array_replace($tela, ['bens' => $this->bens($r), 'final' => ['tom' => 'limao', 'frase' => $c['resumo'] ?? 'A pesquisa terminou.', 'botao' => 'Ver onde fica cada um']]),
+            'processos' => array_replace($tela, ['tribunais' => $this->tribunais((array) ($r['tribunais'] ?? [])), 'processos' => $this->processos($r),
+                'final' => ['tom' => 'limao', 'frase' => 'Todos os arquivos conferidos', 'botao' => 'Abrir a ficha da pessoa']]),
+            'certidao' => array_replace($tela, ['veredito' => $this->veredito($r, $c), 'final' => ['tom' => 'limao', 'frase' => 'Certidão recebida', 'botao' => 'Abrir a certidão']]),
+            'leitura' => array_replace($tela, ['leitura' => $this->matricula($p), 'final' => ['tom' => 'limao', 'frase' => 'Li a matrícula inteira', 'botao' => 'Ver a explicação']]),
+            default => array_replace($tela, ['final' => ['tom' => 'limao', 'frase' => 'O documento chegou', 'botao' => 'Abrir o documento']]),
+        };
+    }
+
+    /* ------------------------------------------------------------------ processando */
+
+    /** @return array{fita: list<array{e: string, a: bool}>, total: int, respondidas: int} uma casa por consulta */
+    private function fita(?array $a): array
+    {
+        $fita = array_map(fn ($x) => ['e' => (string) ($x['estado'] ?? 'fila'), 'a' => (bool) ($x['achou'] ?? false)], (array) ($a['consultas'] ?? []));
+
+        return ['fita' => $fita, 'total' => count($fita), 'respondidas' => count(array_filter($fita, fn ($x) => in_array($x['e'], ['feita', 'falhou'], true)))];
+    }
+
+    private static function etapa(?array $a, string $chave): string
+    {
+        return (string) (collect((array) ($a['etapas'] ?? []))->firstWhere('chave', $chave)['estado'] ?? 'pendente');
+    }
+
+    /**
+     * Uma pergunta com o que já se sabe dela. Enquanto roda, só dizemos quantas consultas responderam: a resposta vem
+     * inteira no fim, para não dar por certo o que a leitura da matrícula ainda pode mudar.
+     *
+     * @param  list<array<string, mixed>>  $consultas
+     * @return array{pergunta: string, onde: string, estado: string, resposta: ?string, cor: ?string}
+     */
+    private static function pergunta(string $pergunta, array $consultas, ?string $espera, string $procurando = 'perguntando aos tribunais'): array
+    {
+        $total = count($consultas);
+        $feitas = count(array_filter($consultas, fn ($x) => in_array($x['estado'] ?? '', ['feita', 'falhou'], true)));
+        if ($espera === null && $total > 0 && $feitas === $total) {
+            return ['pergunta' => $pergunta, 'onde' => '', 'estado' => 'respondida', 'resposta' => $total === 1 ? 'Conferido' : $total.' consultas feitas', 'cor' => 'cinza'];
+        }
+
+        return ['pergunta' => $pergunta, 'onde' => $espera ?? ($total > 0 ? $procurando.', '.$feitas.' de '.$total : $procurando), 'estado' => 'correndo', 'resposta' => null, 'cor' => null];
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function perguntasImovel(string $modo, ?array $a): array
+    {
+        $espera = match (true) {
+            self::etapa($a, 'identificacao') !== 'feita' => 'o cartório está emitindo a matrícula',
+            self::etapa($a, 'principal') !== 'feita' => 'lendo a matrícula',
+            default => null,
+        };
+        $consultas = (array) ($a['consultas'] ?? []);
+        $de = fn (array $papeis) => array_values(array_filter($consultas, fn ($x) => in_array($x['papel'] ?? null, $papeis, true)));
+        $quem = $de(['vendedor', 'co_dono', 'conjuge']);
+        $donos = array_values(array_filter($consultas, fn ($x) => str_starts_with((string) ($x['papel'] ?? ''), 'dono')));
+        $prefeitura = $de(['prefeitura']);
+        $lida = fn (string $pergunta) => ['pergunta' => $pergunta, 'onde' => $espera ?? 'conferindo com as certidões', 'estado' => 'correndo', 'resposta' => null, 'cor' => null];
+        $anunciar = $modo === 'anunciar';
+
+        return array_values(array_filter([
+            $lida($anunciar ? 'O dono confere com a matrícula?' : 'Quem vende é o dono?'),
+            $lida('A matrícula tem penhora ou dívida?'),
+            self::pergunta($anunciar ? 'O dono tem dívidas ou processos?' : 'Quem vende tem dívidas ou processos?', $quem, $quem === [] ? ($espera ?? 'na fila') : null),
+            $anunciar ? null : self::pergunta('Os donos anteriores têm processos?', $donos, $donos === [] ? ($espera ?? 'conferindo a lista de donos') : null),
+            $prefeitura === [] && $espera === null ? null : self::pergunta('O IPTU está em dia?', $prefeitura, $prefeitura === [] ? $espera : null, 'perguntando à prefeitura'),
+        ]));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function perguntasKit(?array $a): array
+    {
+        $saida = [['pergunta' => 'Inteiro teor da matrícula', 'onde' => 'o cartório está emitindo', 'estado' => 'correndo', 'resposta' => null, 'cor' => null]];
+        if (self::etapa($a, 'identificacao') === 'feita') {
+            $saida[0] = ['estado' => 'respondida', 'resposta' => 'Com fé pública', 'cor' => 'verde', 'onde' => ''] + $saida[0];
+        }
+        foreach ((array) ($a['consultas'] ?? []) as $x) {
+            if (($x['etapa'] ?? null) !== 'processos' || count($saida) >= 12) {
+                continue;
+            }
+            $feita = in_array($x['estado'], ['feita', 'falhou'], true);
+            $saida[] = ['pergunta' => trim((string) $x['nome'].(filled($x['pessoa'] ?? null) ? ', '.LaudoImovel::nome($x['pessoa']) : '')), 'onde' => $x['estado'] === 'agora' ? 'emitindo' : 'na fila',
+                'estado' => $feita ? 'respondida' : 'correndo', 'resposta' => $feita ? ($x['estado'] === 'feita' ? 'Na pasta' : 'Não saiu agora') : null, 'cor' => $feita ? ($x['estado'] === 'feita' ? 'verde' : 'cinza') : null];
+        }
+        if (count($saida) === 1) {
+            foreach (['Certidões do vendedor', 'Protestos em cartório'] as $nome) {
+                $saida[] = ['pergunta' => $nome, 'onde' => 'esperando o inteiro teor', 'estado' => 'correndo', 'resposta' => null, 'cor' => null];
+            }
+        }
+
+        return $saida;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function documentosDoKit(array $r): array
+    {
+        return array_map(fn ($d) => ['pergunta' => trim((string) ($d['documento'] ?? 'Documento').(filled($d['pessoa'] ?? null) ? ', '.LaudoImovel::nome($d['pessoa']) : '')), 'onde' => '', 'estado' => 'respondida',
+            'resposta' => empty($d['emitida']) ? 'Não saiu' : (string) ($d['resultado'] ?? 'Emitida'), 'cor' => empty($d['emitida']) ? 'amarelo' : 'verde'],
+            array_slice(array_filter((array) ($r['documentos'] ?? []), 'is_array'), 0, 12));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function perguntasLocacao(array $comum, ?array $a): array
+    {
+        $primeiro = self::primeiro($comum['nome']) ?? 'A pessoa';
+        $consultas = (array) ($a['consultas'] ?? []);
+        $doFiador = fn (array $x) => str_starts_with((string) ($x['etapa'] ?? ''), 'fiador') || ($x['papel'] ?? null) !== null;
+        $do = fn (array $temas, bool $fiador) => array_values(array_filter($consultas, fn ($x) => $doFiador($x) === $fiador && in_array($x['tema'] ?? null, $temas, true)));
+        $saida = [
+            self::pergunta($primeiro.' tem processos?', $do(['processos', 'certidoes'], false), null) + ['dono' => 'inquilino'],
+            self::pergunta($primeiro.' tem protestos ou dívidas?', $do(['protestos', 'dividas'], false), null, 'nos cartórios de protesto') + ['dono' => 'inquilino'],
+            self::pergunta('A renda e o crédito cobrem o aluguel?', $do([null, 'sancoes'], false), null, 'consultando o crédito') + ['dono' => 'inquilino'],
+        ];
+        if ($comum['fiador'] !== null) {
+            $doFiadorPrimeiro = self::primeiro($comum['fiador']);
+            $matricula = collect($consultas)->contains(fn ($x) => ($x['etapa'] ?? null) === 'fiador_matricula' && ($x['estado'] ?? null) === 'feita');
+            array_push($saida,
+                self::pergunta('O imóvel oferecido é mesmo de '.$doFiadorPrimeiro.'?', [], $matricula ? 'lendo a matrícula' : 'o cartório está emitindo') + ['dono' => 'fiador'],
+                self::pergunta($doFiadorPrimeiro.' tem processos ou dívidas?', array_values(array_filter($consultas, fn ($x) => $doFiador($x) && ($x['etapa'] ?? null) !== 'fiador_matricula')), null) + ['dono' => 'fiador'],
+                self::pergunta('Quem precisa assinar a fiança?', [], $matricula ? 'lendo a matrícula' : 'esperando a matrícula') + ['dono' => 'fiador']);
+        }
+
+        return $saida;
+    }
+
+    /** @return list<array<string, mixed>> as mesmas perguntas, com a resposta do relatório */
+    private function respostasLocacao(array $tela, array $r): array
+    {
+        $inq = (array) (collect((array) ($r['pessoas'] ?? []))->firstWhere('papel', 'inquilino') ?? []);
+        $conta = (array) ($r['conta'] ?? []);
+        $cobre = data_get($conta, 'inquilino.cobre');
+        $fiador = (array) data_get($conta, 'fiador', []);
+        $cor = (string) data_get($r, 'fiador.cor', 'amarelo');
+        $assina = array_values(array_filter([data_get($fiador, 'conjuge_nome')]));
+        $respostas = [
+            $this->respostaDoTema($inq, ['processos', 'certidoes'], count((array) ($inq['processos'] ?? []))),
+            $this->respostaDoTema($inq, ['protestos', 'dividas'], count((array) ($inq['protestos'] ?? []))),
+            is_numeric($cobre) ? [$cobre >= 3 ? 'verde' : ($cobre >= 2 ? 'amarelo' : 'vermelho'), 'Renda de '.str_replace('.', ',', (string) round((float) $cobre, 1)).' vezes o aluguel']
+                : ['cinza', data_get($conta, 'inquilino.score') !== null ? 'Score '.data_get($conta, 'inquilino.score') : 'Sem renda estimada'],
+            [$cor, $cor === 'vermelho' ? 'Veja o parecer' : 'Conferido na matrícula'],
+            [$cor, (string) (data_get($r, 'fiador.rotulo') ?: 'Conferido')],
+            ['info', $assina === [] ? 'Só o fiador' : 'O fiador e '.LaudoImovel::nome($assina[0])],
+        ];
+
+        return array_values(array_map(fn ($q, $i) => ['estado' => 'respondida', 'onde' => '', 'resposta' => $respostas[$i][1], 'cor' => $respostas[$i][0]] + $q, $tela['perguntas'], array_keys($tela['perguntas'])));
+    }
+
+    /** @return array{0: string, 1: string} cor e resposta de um tema da pessoa, sem dar verde ao que não respondeu */
+    private function respostaDoTema(array $pessoa, array $temas, int $achados): array
+    {
+        $fontes = array_filter((array) ($pessoa['fontes'] ?? []), fn ($f) => in_array($f['tema'] ?? null, $temas, true));
+        $situacoes = array_column($fontes, 'situacao');
+
+        return match (true) {
+            $achados > 0 => ['consta', $achados === 1 ? '1 encontrado' : $achados.' encontrados'],
+            in_array(self::POSITIVA, $situacoes, true) => ['consta', 'Consta'],
+            $fontes === [] => ['cinza', 'Não consultado'],
+            in_array(LeitorResultados::NAO_RESPONDEU, $situacoes, true), in_array(LeitorResultados::INDETERMINADA, $situacoes, true) => ['cinza', 'Faltou resposta'],
+            default => ['verde', 'Nada consta'],
+        };
+    }
+
+    /** @return list<array<string, mixed>> as bases da busca de bens, com o andamento de cada uma */
+    private function fontesBens(array $c, ?array $a): array
+    {
+        $consultas = (array) ($a['consultas'] ?? []);
+        $grupos = [
+            [['imoveis'], 'Cartórios de imóveis', 'Os estados que você escolheu'],
+            [['imoveis_uniao'], 'Imóveis da União', 'Patrimônio da União'],
+            [['rural'], 'Terras rurais', 'Cadastro de imóveis rurais'],
+            [['valores'], 'Valores a receber', 'Banco Central'],
+            [['marcas'], 'Marcas registradas', 'INPI'],
+            [['participacoes', 'identificacao'], 'Empresas da pessoa', 'Receita Federal e juntas'],
+        ];
+        if ($consultas === []) {
+            $ufs = (array) ($a['ufs'] ?? []);
+            $feitas = count(array_filter($ufs, fn ($u) => in_array($u['estado'] ?? '', ['feita', 'falhou'], true)));
+
+            return [['nome' => 'Cartórios de imóveis', 'onde' => $ufs !== [] ? $feitas.' de '.count($ufs).' estados responderam' : 'Registros de imóveis do estado', 'estado' => 'agora', 'achou' => false]];
+        }
+        $saida = [];
+        foreach ($grupos as [$chaves, $nome, $onde]) {
+            $minhas = array_filter($consultas, fn ($x) => in_array($x['grupo'] ?? '', $chaves, true));
+            if ($minhas === []) {
+                continue;
+            }
+            $estados = array_column($minhas, 'estado');
+            $feitas = count(array_filter($estados, fn ($e) => in_array($e, ['feita', 'falhou'], true)));
+            $saida[] = ['nome' => $nome, 'onde' => $onde, 'achou' => in_array(true, array_column($minhas, 'achou'), true),
+                'estado' => $feitas === count($estados) ? (in_array('feita', $estados, true) ? 'feita' : 'falhou') : (in_array('agora', $estados, true) || $feitas > 0 ? 'agora' : 'fila')];
+        }
+
+        return $saida;
+    }
+
+    /** @return array<string, array{c: int, l: int, estado: string}> o Brasil em quadrinhos, com os estados do pedido */
+    private function mapaBens(array $ufs, ?array $a): array
+    {
+        $saida = [];
+        foreach (CoberturaFicha::GRADE as $uf => [$coluna, $linha]) {
+            $estado = (string) data_get($a, "ufs.{$uf}.estado", '');
+            $saida[$uf] = ['c' => $coluna, 'l' => $linha, 'estado' => ! in_array($uf, $ufs, true) ? 'fora' : match ($estado) {
+                'ok', 'feita', 'atencao' => 'feita', 'consultando', 'agora' => 'agora', 'problema', 'falhou' => 'falhou', default => $a === null ? 'fila' : 'fila',
+            }];
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Um tribunal por gaveta: 1º e 2º grau do mesmo tribunal são um arquivo só.
+     *
+     * @return list<array{sigla: string, esfera: string, ufs: list<string>, estado: string, n: int}>
+     */
+    private function tribunais(array $linhas): array
+    {
+        $ordem = ['agora' => 5, 'achou' => 4, 'fila' => 3, 'conferir' => 2, 'falhou' => 1, 'nada' => 0];
+        $saida = [];
+        foreach ($linhas as $t) {
+            $sigla = (string) ($t['sigla'] ?? '');
+            $antes = $saida[$sigla] ?? null;
+            // Aberto em um grau e fechado no outro: a gaveta ainda está aberta. Fechado nos dois, vale o que achou.
+            $estado = (string) ($t['estado'] ?? 'fila');
+            if ($antes !== null && ($ordem[$antes['estado']] ?? 0) > ($ordem[$estado] ?? 0)) {
+                $estado = $antes['estado'];
+            }
+            $saida[$sigla] = ['sigla' => $sigla, 'esfera' => (string) ($t['esfera'] ?? 'superior'), 'ufs' => array_values((array) ($t['ufs'] ?? [])), 'estado' => $estado, 'n' => ($antes['n'] ?? 0) + (int) ($t['n'] ?? 0)];
+        }
+
+        return array_values($saida);
+    }
+
+    private function orgao(FichaPedido $p): string
+    {
+        $doc = DocumentosFicha::doProduto((string) $p->produto);
+
+        return (string) (OrgaosFicha::emissor((string) ($doc['slug'] ?? '')) ?? 'órgão emissor');
+    }
+
+    private function emissor(FichaPedido $p, array $c): string
+    {
+        return $c['cidade'] !== '' ? 'Cartório de '.explode(',', $c['cidade'])[0] : 'Cartório de imóveis';
+    }
+
+    /* ------------------------------------------------------------------ resultado */
+
+    /** @return array{0: string, 1: array<string, mixed>}|null */
+    private function resultado(FichaPedido $p, array $c): ?array
+    {
+        $r = (array) data_get($p->dados, 'motor.resultado', []);
+        $lida = data_get($p->dados, 'motor.leitura.estado');
+        if ($lida === 'concluida' && is_array(data_get($p->dados, 'motor.leitura.atos'))) {
+            return ['resultado-matricula', ['leitura' => $this->matricula($p), 'consultar' => data_get($c, 'leitura.consultar')]];
+        }
+        switch ($this->familia($p)) {
+            case 'relatorio':
+                return is_array($r['laudo'] ?? null) && $c['modo'] !== 'vigia'
+                    ? [$c['modo'] === 'anunciar' ? 'resultado-anunciar' : 'resultado-compra', ['laudo' => $this->laudo($r), 'pessoas' => $this->pessoas($r), 'processosOnus' => $this->processosOnus($r)]] : null;
+            case 'processos':
+                return ($pessoa = $this->pessoas($r)[0] ?? null) !== null
+                    ? ['resultado-pessoa', ['pessoa' => $pessoa, 'processos' => $this->processos($r), 'tribunais' => $this->tribunais((array) ($r['tribunais'] ?? []))]] : null;
+            case 'bens':
+                return isset($r['bens']) ? ['resultado-bens', ['bens' => $this->bens($r), 'faixa' => data_get($r, 'termometro.faixa'), 'cobertura' => (array) ($r['ufs'] ?? []), 'mapa' => CoberturaFicha::GRADE, 'resumo' => $c['resumo'] ?? null,
+                    'fontes' => array_values(array_map(fn ($f) => ['nome' => (string) ($f['nome'] ?? ''), 'uf' => $f['uf'] ?? null, 'situacao' => self::situacaoCurta($f['situacao'] ?? null)], (array) ($r['fontes'] ?? [])))]] : null;
+            case 'kit':
+                return ($r['documentos'] ?? []) !== [] ? ['resultado-kit', ['documentos' => $this->kit($r), 'nota' => $c['nota'] ?? null, 'pessoas' => $this->pessoas($r)]] : null;
+            case 'locacao':
+                return isset($r['conta']) ? ['resultado-locacao', $this->locacao($r, $c)] : null;
+            default:
+                return ['resultado-certidao', ['veredito' => $this->veredito($r, $c), 'fontes' => $this->fontes($r), 'emissor' => $this->emissor($p, $c), 'orgao' => $this->orgao($p),
+                    'comFe' => in_array('Com fé pública', DocumentosFichaPagina::de((string) (DocumentosFicha::doProduto((string) $p->produto)['slug'] ?? ''))['recebe'] ?? [], true),
+                    'lendo' => data_get($c, 'leitura.estado') === 'lendo', 'devolvido' => (float) $p->devolvido]];
+        }
+    }
+
+    /** O laudo do PDF. O motivo pode trazer o documento de quem não tem nome conferido: na tela ele não aparece. */
+    private function laudo(array $r): array
+    {
+        return self::limpar((array) $r['laudo']);
+    }
+
+    /** Tira CPF e CNPJ de todo texto de um bloco. */
+    private static function limpar(array $bloco): array
+    {
+        array_walk_recursive($bloco, function (&$v) {
+            if (is_string($v)) {
+                $v = AreaFicha::semDocumento($v);
+            }
+        });
+
+        return $bloco;
+    }
+
+    /** @return list<array<string, mixed>> as pessoas do resultado, sem documento */
+    private function pessoas(array $r): array
+    {
+        $papeis = ['vendedor' => 'Quem vende', 'co_dono' => 'Outro dono', 'conjuge' => 'Cônjuge do dono', 'inquilino' => 'Inquilino', 'fiador' => 'Fiador', 'pessoa' => 'Pessoa consultada'];
+
+        return array_values(array_map(function (array $p) use ($papeis) {
+            $fontes = (array) ($p['fontes'] ?? []);
+            $conta = array_count_values(array_map('strval', array_column($fontes, 'situacao')));
+
+            return ['nome' => LaudoImovel::nome($p['nome'] ?? null) ?: 'Nome não informado', 'iniciais' => FichaDaPessoa::iniciais(LaudoImovel::nome($p['nome'] ?? null) ?: '?'),
+                'papel' => $papeis[$p['papel'] ?? ''] ?? (str_starts_with((string) ($p['papel'] ?? ''), 'dono') ? 'Dono anterior' : 'Pessoa'), 'chave' => (string) ($p['papel'] ?? ''),
+                'consultada' => (bool) ($p['consultada'] ?? true), 'consultas' => count($fontes), 'consta' => $conta[self::POSITIVA] ?? 0, 'processos' => count((array) ($p['processos'] ?? [])),
+                // [cor, resposta] por assunto: "nada consta" só quando a fonte respondeu.
+                'temas' => ['processos' => $this->respostaDoTema($p, ['processos', 'certidoes'], count((array) ($p['processos'] ?? []))), 'protestos' => $this->respostaDoTema($p, ['protestos'], count((array) ($p['protestos'] ?? [])))],
+                'protestos' => count((array) ($p['protestos'] ?? [])), 'semResposta' => $conta[LeitorResultados::NAO_RESPONDEU] ?? 0,
+                'fontes' => array_values(array_map(fn ($f) => ['nome' => LaudoImovel::fonte((string) ($f['rotulo'] ?? '')), 'situacao' => self::situacaoCurta($f['situacao'] ?? null)], array_slice($fontes, 0, 40))),
+                'achados' => array_values(array_map(fn ($f) => ['rotulo' => LaudoImovel::fonte((string) ($f['rotulo'] ?? '')), 'texto' => AreaFicha::semDocumento((string) ($f['status_texto'] ?? ''))],
+                    array_slice(array_filter($fontes, fn ($f) => ($f['situacao'] ?? null) === self::POSITIVA), 0, 8)))];
+        }, array_filter((array) ($r['pessoas'] ?? []), 'is_array')));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function processosOnus(array $r): array
+    {
+        return array_values(array_map(fn ($p) => ['numero' => \App\Models\Processo::formatarNumero((string) ($p['numero'] ?? '')) ?? (string) ($p['numero'] ?? ''), 'classe' => (string) ($p['classe'] ?? ''), 'ato' => $p['ato'] ?? null,
+            'situacao' => $p['situacao'] ?? null], array_filter((array) ($r['processos_onus'] ?? []), 'is_array')));
+    }
+
+    /** @return list<array<string, mixed>> os processos da pessoa, do maior valor para o menor */
+    private function processos(array $r): array
+    {
+        $saida = [];
+        foreach ((array) data_get($r, 'pessoas.0.processos', []) as $x) {
+            $valor = $x['valor'] ?? null;
+            $numero = filled($valor) ? (float) str_replace(['R$', '.', ' ', ','], ['', '', '', '.'], (string) $valor) : 0.0;
+            $cnj = \App\Models\Processo::formatarNumero((string) ($x['numero'] ?? '')) ?? (string) ($x['numero'] ?? '');
+            $tribunal = trim(explode(':', LaudoImovel::fonte((string) ($x['tribunal'] ?? '')))[0]);
+            $saida[] = ['numero' => $cnj, 'tribunal' => trim(explode('/', $tribunal)[0]), 'classe' => (string) ($x['classe'] ?? '') ?: 'Processo', 'distribuicao' => (string) ($x['distribuicao'] ?? ''),
+                'ano' => preg_match('/\b(19|20)\d{2}\b/', (string) ($x['distribuicao'] ?? ''), $m) === 1 ? $m[0] : (preg_match('/\.(\d{4})\./', $cnj, $m) === 1 ? $m[1] : null), 'valor' => $valor, 'n' => $numero,
+                'fala' => self::emPalavras((string) ($x['classe'] ?? ''))];
+        }
+        usort($saida, fn ($a, $b) => $b['n'] <=> $a['n']);
+        $visto = [];
+
+        return array_values(array_filter($saida, function ($x) use (&$visto) {
+            $chave = preg_replace('/\D/', '', $x['numero']) ?: spl_object_id((object) $x);
+            if (isset($visto[$chave])) {
+                return false;
+            }
+
+            return $visto[$chave] = true;
+        }));
+    }
+
+    /** A classe do processo em palavras de todo dia. Sem certeza, fica a classe como o tribunal escreveu. */
+    private static function emPalavras(string $classe): ?string
+    {
+        $c = mb_strtolower(\Illuminate\Support\Str::ascii($classe));
+
+        return match (true) {
+            str_contains($c, 'execucao fiscal') => 'Cobrança de imposto ou taxa',
+            str_contains($c, 'despejo') => 'Ação de despejo',
+            str_contains($c, 'execucao de titulo') => 'Cobrança de dívida com documento assinado',
+            str_contains($c, 'busca e apreensao') => 'Financiamento em atraso',
+            str_contains($c, 'monitoria') => 'Cobrança de dívida',
+            str_contains($c, 'cumprimento de sentenca') => 'Já há decisão, falta cumprir',
+            str_contains($c, 'trabalh') => 'Ação trabalhista',
+            str_contains($c, 'juizado') => 'Causa pequena, no juizado',
+            str_contains($c, 'inventario') || str_contains($c, 'arrolamento') => 'Inventário',
+            str_contains($c, 'falencia') || str_contains($c, 'recuperacao judicial') => 'Falência ou recuperação',
+            default => null,
+        };
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function bens(array $r): array
+    {
+        return array_values(array_map(function (array $b) {
+            $cidade = trim((string) ($b['municipio'] ?? ''));
+            $cartorio = trim((string) ($b['cartorio'] ?? ''));
+
+            return ['tipo' => (string) ($b['tipo'] ?? ''), 'rotulo' => (string) ($b['rotulo'] ?? 'Bem'), 'matricula' => $b['matricula'] ?? null, 'identificador' => $b['identificador'] ?? null, 'cartorio' => $cartorio ?: null,
+                'cidade' => $cidade ?: null, 'uf' => $b['uf'] ?? null, 'lugar' => implode('/', array_filter([$cidade, $b['uf'] ?? null])) ?: null, 'vinculo' => $b['vinculo'] ?? null, 'area' => $b['area_ha'] ?? null,
+                'endereco' => $b['endereco'] ?? null, 'fonte' => (string) ($b['fonte'] ?? ''), 'de' => (string) ($b['de'] ?? 'pessoa'), 'empresa' => filled($b['empresa'] ?? null) ? LaudoImovel::nome($b['empresa']) : null,
+                'pedir' => $b['tipo'] === 'imovel_matriculado' && filled($b['matricula'] ?? null) ? MarcaFicha::url('/app/certidoes/matricula/pedir?'.http_build_query(array_filter(['uf' => $b['uf'] ?? null, 'matricula' => $b['matricula']]))) : null];
+        }, array_filter((array) ($r['bens'] ?? []), 'is_array')));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function kit(array $r): array
+    {
+        return array_values(array_map(function (array $d) {
+            [$dias, $porque] = self::validade((string) ($d['chave'] ?? ''));
+            $emissao = filled($d['emissao'] ?? null) ? \App\Services\Cartorio\LeituraMatricula::data((string) $d['emissao']) : null;
+
+            return ['documento' => (string) ($d['documento'] ?? 'Documento'), 'orgao' => (string) ($d['orgao'] ?? ''), 'pessoa' => LaudoImovel::nome($d['pessoa'] ?? null) ?: null, 'emitida' => ! empty($d['emitida']),
+                'resultado' => (string) ($d['resultado'] ?? ''), 'orientacao' => filled($d['orientacao'] ?? null) ? AreaFicha::semDocumento((string) $d['orientacao']) : null,
+                'emissao' => $emissao?->format('Y-m-d'), 'dias' => $dias, 'porque' => $porque];
+        }, array_filter((array) ($r['documentos'] ?? []), 'is_array')));
+    }
+
+    /**
+     * Por quantos dias cada certidão costuma valer para a escritura. Só o que tem regra: o inteiro teor é de 30 dias
+     * (Decreto 93.240/86, art. 1º, IV) e a CNDT, de 180 (CLT, art. 642-A). Nas outras quem diz é o tabelião.
+     *
+     * @return array{0: ?int, 1: string}
+     */
+    private static function validade(string $chave): array
+    {
+        return match (true) {
+            str_contains($chave, 'registradores') => [30, 'Vale 30 dias para a escritura'],
+            str_contains($chave, 'cndt') => [180, 'Vale 180 dias'],
+            default => [null, 'A validade está na certidão'],
+        };
+    }
+
+    /** @return array<string, mixed> */
+    private function locacao(array $r, array $c): array
+    {
+        $conta = (array) ($r['conta'] ?? []);
+        $f = data_get($r, 'fiador');
+        $motivos = fn ($g) => array_values(array_map(fn ($x) => ['cor' => $x['cor'] ?? null, 'texto' => AreaFicha::semDocumento((string) ($x['texto'] ?? ''))], (array) $g));
+        $fiadorConta = data_get($conta, 'fiador');
+
+        return ['semaforo' => $r['semaforo'] ?? null, 'rotulo' => $r['rotulo'] ?? null, 'motivos' => $motivos($r['gatilhos'] ?? []), 'garantia' => $r['garantia'] ?? null, 'pessoas' => $this->pessoas($r),
+            'aluguel' => $conta['aluguel'] ?? null, 'inquilino' => $conta['inquilino'] ?? null,
+            'parecerFiador' => is_array($f) ? ['cor' => $f['cor'] ?? null, 'rotulo' => $f['rotulo'] ?? null, 'motivos' => $motivos($f['gatilhos'] ?? [])] : null,
+            'contaFiador' => is_array($fiadorConta) ? array_replace($fiadorConta, ['conjuge_nome' => LaudoImovel::nome($fiadorConta['conjuge_nome'] ?? null) ?: null, 'outros_donos' => array_values(array_map(LaudoImovel::nome(...), (array) ($fiadorConta['outros_donos'] ?? [])))]) : null];
+    }
+
+    /**
+     * O veredito da certidão: `nada`, `consta`, `naosaiu` ou `pronta` (documento do cartório, que não é certidão de nada consta).
+     */
+    private function veredito(array $r, array $c): string
+    {
+        if (isset($r['situacao'])) {
+            return match ($r['situacao']) {
+                LeitorResultados::NEGATIVA => 'nada', self::POSITIVA => 'consta', LeitorResultados::INDETERMINADA => 'naosaiu', default => 'pronta'
+            };
+        }
+        $situacoes = array_column((array) data_get($r, 'pessoas.0.fontes', []), 'situacao');
+
+        return match (true) {
+            $situacoes === [] => 'pronta',
+            in_array(self::POSITIVA, $situacoes, true) => 'consta',
+            in_array(LeitorResultados::NEGATIVA, $situacoes, true) => 'nada',
+            default => 'naosaiu',
+        };
+    }
+
+    /** @return list<array{nome: string, situacao: string, texto: string}> */
+    private function fontes(array $r): array
+    {
+        return array_values(array_map(fn ($f) => ['nome' => LaudoImovel::fonte((string) ($f['rotulo'] ?? '')), 'texto' => AreaFicha::semDocumento((string) ($f['status_texto'] ?? '')),
+            'situacao' => self::situacaoCurta($f['situacao'] ?? null)], (array) data_get($r, 'pessoas.0.fontes', [])));
+    }
+
+    private static function situacaoCurta(mixed $situacao): string
+    {
+        return match ($situacao) {
+            LeitorResultados::NEGATIVA => 'nada', self::POSITIVA => 'consta', default => 'naosaiu'
+        };
+    }
+
+    /** @return array<string, mixed> a leitura da matrícula, com nomes no lugar de documentos */
+    private function matricula(FichaPedido $p): array
+    {
+        $l = (array) data_get($p->dados, 'motor.leitura', []);
+
+        return self::limpar([
+            'imovel' => (array) ($l['imovel'] ?? []),
+            'donos' => array_values(array_map(fn ($d) => ['nome' => LaudoImovel::nome($d['nome'] ?? null) ?: 'Nome ilegível', 'fracao' => $d['fracao'] ?? null, 'estado_civil' => $d['estado_civil'] ?? null, 'regime_bens' => $d['regime_bens'] ?? null,
+                'conjuge' => LaudoImovel::nome(data_get($d, 'conjuge.nome')) ?: null, 'falecido' => (bool) ($d['falecido'] ?? false), 'ato' => $d['ato'] ?? null], (array) ($l['donos'] ?? []))),
+            'atos' => array_values((array) ($l['atos'] ?? [])),
+            'vigentes' => count((array) ($l['onus_vigentes'] ?? [])), 'cancelados' => count((array) ($l['onus_cancelados'] ?? [])),
+            'alertas' => array_values(array_map(fn ($a) => ['codigo' => $a['codigo'] ?? null, 'nivel' => $a['nivel'] ?? null, 'texto' => (string) ($a['texto'] ?? ''), 'atos' => $a['atos'] ?? []], (array) ($l['alertas'] ?? []))),
+            'ressalva' => $l['ressalva'] ?? \App\Services\Cartorio\LeituraMatricula::RESSALVA,
+            'semOnus' => \App\Services\Cartorio\LeituraMatricula::SEM_ONUS,
+        ]);
+    }
+
+    private static function primeiro(?string $nome): ?string
+    {
+        return filled($nome) ? explode(' ', trim((string) $nome))[0] : null;
+    }
+}

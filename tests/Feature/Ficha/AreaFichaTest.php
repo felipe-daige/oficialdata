@@ -63,7 +63,7 @@ it('entra com e-mail e senha de conta da Ficha confirmada', function () {
     $u = areaConta(['password' => Hash::make('segredo123')]);
     $u->forceFill(['email_verified_at' => now()])->save();
 
-    $this->post($this->h.'/entrar', ['email' => 'ANA@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/app/relatorios');
+    $this->post($this->h.'/entrar', ['email' => 'ANA@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/app/pedidos');
     $this->assertAuthenticatedAs($u);
 });
 
@@ -121,12 +121,12 @@ it('criar conta guarda a senha, não entra antes de confirmar o e-mail e manda o
     $url = areaUltimoLink('carla@exemplo.com', 'confirmar');
     $this->get($url)->assertOk()->assertSee('Confirmar e entrar')->assertSee('carla@exemplo.com');
     $this->assertGuest();
-    $this->post($url)->assertRedirect($this->h.'/app/relatorios');
+    $this->post($url)->assertRedirect($this->h.'/app/pedidos');
     $this->assertAuthenticatedAs($u);
     expect($u->fresh()->email_verified_at)->not->toBeNull();
 
     auth()->logout();
-    $this->post($this->h.'/entrar', ['email' => 'carla@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/app/relatorios');
+    $this->post($this->h.'/entrar', ['email' => 'carla@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/app/pedidos');
 });
 
 it('criar conta exige nome, e-mail e senha de 8 letras, sem pedir a senha duas vezes nem marcar caixa', function () {
@@ -177,7 +177,7 @@ it('o link de senha: abrir não gasta; salvar a senha confirma o e-mail, entra e
     }
     $this->assertGuest();
 
-    $this->post($url, ['password' => 'segredo123', 'password_confirmation' => 'segredo123'])->assertRedirect($this->h.'/app/relatorios');
+    $this->post($url, ['password' => 'segredo123', 'password_confirmation' => 'segredo123'])->assertRedirect($this->h.'/app/pedidos');
     $this->assertAuthenticatedAs($u);
     expect(Hash::check('segredo123', $u->fresh()->password))->toBeTrue()->and($u->fresh()->email_verified_at)->not->toBeNull();
 
@@ -193,7 +193,7 @@ it('senha curta ou diferente da confirmação não gasta o link', function () {
     $this->post($url, ['password' => 'curta', 'password_confirmation' => 'curta'])->assertSessionHasErrors('password');
     $this->post($url, ['password' => 'segredo123', 'password_confirmation' => 'outra1234'])->assertSessionHasErrors('password');
     $this->assertGuest();
-    $this->post($url, ['password' => 'segredo123', 'password_confirmation' => 'segredo123'])->assertRedirect($this->h.'/app/relatorios');
+    $this->post($url, ['password' => 'segredo123', 'password_confirmation' => 'segredo123'])->assertRedirect($this->h.'/app/pedidos');
 });
 
 it('o link de um tipo não serve para o outro', function () {
@@ -240,31 +240,31 @@ it('link vencido ou adulterado não serve', function () {
 
 it('entrar na área não cria cadastro de empresa própria com o documento digitado na compra', function () {
     $u = areaConta(['cpf' => '52998224725']);
-    $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk();
+    $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk();
 
     expect(App\Models\Cliente::where('user_id', $u->id)->count())->toBe(0);
 });
 
-it('quem já entrou e abre entrar ou criar conta vai direto para Meus relatórios', function () {
+it('quem já entrou e abre entrar ou criar conta vai direto para Pedidos', function () {
     $this->actingAs(areaConta());
-    $this->get($this->h.'/entrar')->assertRedirect($this->h.'/app/relatorios');
-    $this->get($this->h.'/criar-conta')->assertRedirect($this->h.'/app/relatorios');
+    $this->get($this->h.'/entrar')->assertRedirect($this->h.'/app/pedidos');
+    $this->get($this->h.'/criar-conta')->assertRedirect($this->h.'/app/pedidos');
 });
 
-it('Meus relatórios exige login e mostra só os pedidos da conta', function () {
+it('Pedidos exige login e mostra só os pedidos da conta', function () {
     $u = areaConta();
     $outro = User::factory()->create(['origem_cadastro' => 'ficha']);
     $meu = areaPedido($u, '111');
     areaPedido($outro, '999');
 
-    $this->get($this->h.'/app/relatorios')->assertRedirect($this->h.'/entrar');
-    $r = $this->actingAs($u)->get($this->h.'/app/relatorios')->assertOk()->assertSee('Matrícula 111')->assertSee('Posso comprar?')->assertDontSee('Matrícula 999')
-        ->assertSee('href="'.$this->h.'/app/relatorios/'.$meu->token.'"', false)->assertSee('noindex,nofollow', false);
+    $this->get($this->h.'/app/pedidos')->assertRedirect($this->h.'/entrar');
+    $r = $this->actingAs($u)->get($this->h.'/app/pedidos')->assertOk()->assertSee('Matrícula 111')->assertSee('Posso comprar?')->assertDontSee('Matrícula 999')
+        ->assertSee('href="'.$this->h.'/app/pedido/'.$meu->codigo().'"', false)->assertSee('noindex,nofollow', false);
     expect($r->headers->get('Cache-Control'))->toContain('no-store')->and($r->getContent())->not->toContain('—');
 });
 
 it('conta da OficialData logada não abre a área da Ficha', function () {
-    $this->actingAs(User::factory()->create())->get($this->h.'/app/relatorios')->assertRedirect($this->h.'/entrar');
+    $this->actingAs(User::factory()->create())->get($this->h.'/app/pedidos')->assertRedirect($this->h.'/entrar');
 });
 
 it('sair encerra a sessão', function () {
@@ -277,13 +277,13 @@ it('com a venda desligada, entrar e conta não existem', function () {
     $this->get($this->h.'/entrar')->assertNotFound();
     $this->get($this->h.'/criar-conta')->assertNotFound();
     $this->get($this->h.'/senha')->assertNotFound();
-    $this->get($this->h.'/app/relatorios')->assertNotFound();
+    $this->get($this->h.'/app/pedidos')->assertNotFound();
     $this->get($this->h.'/')->assertDontSee('Entrar');
 });
 
 it('o menu mostra Entrar ou Minha conta', function () {
     $this->get($this->h.'/')->assertSee('href="'.$this->h.'/entrar"', false);
-    $this->actingAs(areaConta())->get($this->h.'/')->assertSee('href="'.$this->h.'/app/relatorios"', false);
+    $this->actingAs(areaConta())->get($this->h.'/')->assertSee('href="'.$this->h.'/app/pedidos"', false);
 });
 
 it('o e-mail do pedido feito sem conta ensina a criar a senha', function () {

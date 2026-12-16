@@ -4,7 +4,6 @@
     const ATRASO_MS = 150;
     const DEMORA_MS = 10000;
     const paginas = {
-        '/app/relatorios': 'relatorios',
         '/app/pedidos': 'pedidos',
         '/app/certidoes': 'certidoes',
         '/app/plano': 'plano',
@@ -15,7 +14,8 @@
     let original;
 
     function qual(caminho) {
-        if (/^\/app\/(relatorios|pedidos)\/[A-Za-z0-9]{40}$/.test(caminho)) return 'pedido';
+        // O pedido aberto ocupa a janela toda, sem o menu: desenhar a área no lugar dele mentiria.
+        if (/^\/app\/pedido\//.test(caminho)) return null;
         if (!caminho.startsWith('/app/') || caminho === '/app/sair') return null;
         return paginas[caminho] || 'generico';
     }
@@ -62,8 +62,7 @@
         tela.replaceChildren(desenho, status);
         main.setAttribute('aria-busy', 'true');
 
-        let caminho = new URL(url, location.href).pathname;
-        if (chave === 'pedido') caminho = caminho.replace(/^\/app\/pedidos\//, '/app/relatorios/');
+        const caminho = new URL(url, location.href).pathname;
         const ativo = secao(caminho, links.map(link => link.pathname));
         links.forEach(link => {
             if (link.pathname === ativo) link.setAttribute('aria-current', 'page');

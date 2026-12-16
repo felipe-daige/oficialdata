@@ -26,8 +26,8 @@ class FichaLogadoSoNaArea
 {
     /** Página do site => par na área, para quem está logado. */
     public const NA_AREA = [
-        'ficha.inicio' => '/app/relatorios',
-        'ficha.produto' => '/app/relatorios',
+        'ficha.inicio' => '/app/pedidos',
+        'ficha.produto' => '/app/pedidos',
         'ficha.certidoes' => '/app/certidoes',
         'ficha.documento' => '/app/certidoes',
         'ficha.pedir' => '/app/relatorios/{produto}/pedir',

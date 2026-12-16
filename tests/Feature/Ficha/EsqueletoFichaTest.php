@@ -17,10 +17,10 @@ beforeEach(function () {
     $this->h = 'https://fichadoimovel.com.br';
 });
 
-it('a área logada traz os sete desenhos e o script, sem id, link ou travessão', function () {
+it('a área logada traz os quatro desenhos e o script, sem id, link ou travessão', function () {
     $html = $this->actingAs(esqConta())->get($this->h.'/app/pedidos')->assertOk()->getContent();
     preg_match_all('#<template data-esqueleto="([a-z]+)">(.*?)</template>#s', $html, $m);
-    expect($m[1])->toEqualCanonicalizing(['relatorios', 'pedido', 'pedidos', 'certidoes', 'plano', 'generico', 'ficha']);
+    expect($m[1])->toEqualCanonicalizing(['pedidos', 'certidoes', 'plano', 'generico']);
     foreach ($m[2] as $t) {
         expect($t)->not->toContain(' id=')->not->toContain('<a ')->not->toContain('—')->toContain('aria-hidden="true"');
     }
@@ -29,7 +29,7 @@ it('a área logada traz os sete desenhos e o script, sem id, link ou travessão'
 
 it('cada desenho de página tem o título da página de verdade', function () {
     $u = esqConta();
-    foreach (['relatorios' => ['/app/relatorios', 'Meus relatórios'], 'pedidos' => ['/app/pedidos', 'Meus pedidos'],
+    foreach (['pedidos' => ['/app/pedidos', 'Pedidos'],
         'certidoes' => ['/app/certidoes', 'Certidões e pesquisas'], 'plano' => ['/app/plano', 'Plano e crédito']] as $k => [$rota, $titulo]) {
         $html = $this->actingAs($u)->get($this->h.$rota)->assertOk()->getContent();
         $pagina = preg_replace('#<template.*?</template>#s', '', $html);

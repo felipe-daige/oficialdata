@@ -8,7 +8,7 @@
     $tons = ['erro' => 'a-tom-vermelho', 'alerta' => 'a-tom-amarelo', 'ok' => 'a-tom-verde', 'vai' => 'a-tom-info', 'neutro' => 'a-tom-neutro'];
     $url = fn (?string $papel) => MarcaFicha::url('/app/pessoas').(($q = http_build_query(array_filter(['papel' => $papel, 'q' => $busca]))) !== '' ? '?'.$q : '');
     // "Já tenho a matrícula" (Felipe, 15/12/2026): fica aqui porque os donos e o cônjuge que a leitura mostra entram nesta
-    // lista. Fora do menu de propósito: lá, o único botão é Nova ficha.
+    // lista. Fora do menu de propósito: lá, o único botão é Novo pedido.
     $jaTenho = DocumentosFicha::urlJaTenho();
 @endphp
 

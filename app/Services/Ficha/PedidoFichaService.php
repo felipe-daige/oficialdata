@@ -61,6 +61,9 @@ class PedidoFichaService
     /** Quanto o pedido pronto espera a leitura inclusa; depois disso a tela diz que ela não saiu. */
     public const MINUTOS_LEITURA = 30;
 
+    /** Por quanto tempo a tela de processamento reaproveita o andamento já lido. */
+    private const SEGUNDOS_ANDAMENTO = 4;
+
     private const RECUSA = 'Não conseguimos vender o relatório deste imóvel agora. Fale com a gente pelo e-mail do rodapé.';
 
     public const JA_ABERTO = 'Já havia um relatório aberto deste imóvel e vendedor; o segundo pagamento ficou no saldo.';
@@ -548,12 +551,50 @@ class PedidoFichaService
             ->where(fn ($q) => $q->whereNotNull('relatorio_pedido_id')->orWhereNotNull('protocolo_oficialdata'))
             ->get()->each(function (FichaPedido $p) {
                 try {
-                    $this->acompanhar($p);
+                    $this->acompanharSozinho($p);
                 } catch (\Throwable $e) {
                     report($e); // Um pedido (ou a API) com problema não para os outros; volta no minuto seguinte.
                     $this->avisarParado($p, null);
                 }
             });
+    }
+
+    /** A tela aberta e a tarefa de cada minuto leem o mesmo pedido: um de cada vez. */
+    private function acompanharSozinho(FichaPedido $p): void
+    {
+        $vez = Cache::lock('ficha-acompanhar:'.$p->id, 120);
+        if (! $vez->get()) {
+            return;
+        }
+        try {
+            $this->acompanhar($p->fresh(['user', 'relatorio']) ?? $p);
+        } finally {
+            $vez->release();
+        }
+    }
+
+    /**
+     * O andamento ao vivo, para a tela de processamento. Guardado por poucos segundos: várias abas do mesmo pedido viram
+     * uma chamada só. Se a resposta já chegou do lado de lá, o pedido é acompanhado na hora, sem esperar o minuto da
+     * tarefa. Problema aqui não derruba a tela: ela segue com o que já mostrava.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function andamento(FichaPedido $p): ?array
+    {
+        if ($p->status !== FichaPedido::EM_PRODUCAO || ($p->relatorio_pedido_id === null && $p->protocolo_oficialdata === null)) {
+            return null;
+        }
+        $s = rescue(fn () => Cache::remember('ficha-andamento:'.$p->id, self::SEGUNDOS_ANDAMENTO, function () use ($p) {
+            $s = $this->motor->situacao($p);
+
+            return ['status' => $s['status'] ?? null, 'andamento' => $s['andamento'] ?? null];
+        }), null, report: true);
+        if (in_array($s['status'] ?? null, [RelatorioPedido::STATUS_PRONTO, RelatorioPedido::STATUS_FALHOU], true)) {
+            rescue(fn () => $this->acompanharSozinho($p), report: true);
+        }
+
+        return is_array($s['andamento'] ?? null) ? $s['andamento'] : null;
     }
 
     /**
@@ -605,7 +646,8 @@ class PedidoFichaService
                 ->orWhereNotNull('dados->certidao->campos')->orWhereNotNull('dados->motor->resultado->documentos')
                 // Quem a API devolveu (co-dono, cônjuge, inquilino, fiador) e as partes dos processos dos ônus (15/12/2026).
                 ->orWhereNotNull('dados->motor->resultado->pessoas')->orWhereNotNull('dados->motor->resultado->processos_onus')
-                ->orWhereNotNull('dados->motor->leitura')
+                ->orWhereNotNull('dados->motor->leitura')->orWhereNotNull('dados->motor->resultado->laudo')->orWhereNotNull('dados->motor->resultado->conta')
+                ->orWhereNotNull('dados->motor->resultado->bens')->orWhereNotNull('dados->motor->resultado->tribunais')
                 ->orWhereNotNull('dados->motor->resultado->fiador->pessoas')->orWhereNotNull('dados->motor->resultado->fiador->processos_onus'))
             ->chunkById(200, function ($pedidos) use (&$apagados) {
                 foreach ($pedidos as $p) {
@@ -614,7 +656,9 @@ class PedidoFichaService
                         unset($dados['vendedores'], $dados['pessoa'], $dados['fiador'], $dados['proprietario'], $dados['motor']['resultado']['gatilhos'],
                             $dados['motor']['resultado']['fiador']['gatilhos'], $dados['certidao']['campos'], $dados['motor']['resultado']['documentos'],
                             $dados['motor']['leitura'], $dados['motor']['resultado']['pessoas'], $dados['motor']['resultado']['processos_onus'],
-                            $dados['motor']['resultado']['fiador']['pessoas'], $dados['motor']['resultado']['fiador']['processos_onus']);
+                            $dados['motor']['resultado']['fiador']['pessoas'], $dados['motor']['resultado']['fiador']['processos_onus'],
+                            // Os campos das telas de resultado (16/12/2026) também citam as pessoas.
+                            $dados['motor']['resultado']['laudo'], $dados['motor']['resultado']['conta'], $dados['motor']['resultado']['bens'], $dados['motor']['resultado']['tribunais']);
 
                         return $dados;
                     });

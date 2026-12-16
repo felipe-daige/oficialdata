@@ -103,7 +103,7 @@ it('aceita criar conta, Google, pedir e pagar com a origem ausente ou inválida'
         ->assertRedirect($this->host.'/entrar');
     expect(User::where('email', 'carol@example.test')->firstOrFail()->origem_utm)->toBeNull();
     googleOrigemFicha();
-    $this->post($this->host.'/entrar/google', ['credential' => 'token-ficticio'] + $extras)->assertRedirect($this->host.'/app/relatorios');
+    $this->post($this->host.'/entrar/google', ['credential' => 'token-ficticio'] + $extras)->assertRedirect($this->host.'/app/pedidos');
     expect(User::where('email', 'bia@example.test')->firstOrFail()->origem_utm)->toBe(['cadastro' => 'google']);
     auth()->logout();
 
@@ -141,7 +141,7 @@ it('preserva cadastro google e grava a UTM da conta nova vinda de um anúncio', 
     googleOrigemFicha();
     $this->post($this->host.'/entrar/google', [
         'credential' => 'token-ficticio', 'origem_utm' => json_encode($this->utm + ['cadastro' => 'falso']),
-    ])->assertRedirect($this->host.'/app/relatorios');
+    ])->assertRedirect($this->host.'/app/pedidos');
 
     $user = User::where('email', 'bia@example.test')->firstOrFail();
     $this->assertAuthenticatedAs($user);
@@ -149,7 +149,7 @@ it('preserva cadastro google e grava a UTM da conta nova vinda de um anúncio', 
 
     auth()->logout();
     $this->post($this->host.'/entrar/google', ['credential' => 'token-ficticio', 'origem_utm' => '{"utm_source":"outro"}'])
-        ->assertRedirect($this->host.'/app/relatorios');
+        ->assertRedirect($this->host.'/app/pedidos');
     expect($user->fresh()->origem_utm)->toEqual($this->utm + ['cadastro' => 'google']);
 });
 
