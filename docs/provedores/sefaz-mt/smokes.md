@@ -233,3 +233,23 @@ Passaram 65 testes Node e 149 testes Pest, incluindo o fluxo simulado da API ao
 download. O CDP simulado serviu PDF original, casca HTML, CAPTCHA e tentativa de
 segundo POST. A unit foi verificada com `systemd-analyze verify` na porta 3031.
 A nova versão permanece sem release e sem emissão real.
+
+## Prova do atendente Chrome em 15/12/2026, 16h47 BRT
+
+A unit `oficialdata-sefaz-mt.service` subiu no nó CJF, porta 3031. O `/estado`
+autenticado retornou HTTP 200 com a revisão `ddc810c4-30b1ee0126f9`, montada da
+main em `ddc810c496cc1c4ba5ea67b136a233f9403221df`. O manifesto validado contém
+406 arquivos e tem SHA-256 `30b1ee0126f9d9ed8c8642bbe7aa76f411dea92aff068cbb41fba73130181505`.
+
+Com carga de um minuto em 5,91, o app fez uma chamada direta ao atendente para o
+CNPJ da casa `63112970000107`, responsável 1, intenção
+`7bf01dcf-41d4-47f6-b534-4894be60af91`. O atendente retornou HTTP 200 com
+`FALHA`, código `MT_DOCUMENTO_DIVERGENTE` e etapa `FORMULARIO`. A checagem do
+campo preenchido interrompeu a execução antes do envio. O checkpoint registrou
+zero POSTs e não contém marcador de envio nem PDF. Nenhuma certidão foi emitida
+e não houve repetição. Custo externo R$ 0.
+
+O journal registrou um início, um evento `SEFAZ_MT_FALHA` com o mesmo código e
+etapa, e um encerramento em 3,954 s. O Chrome descartável encerrou. A unit segue
+habilitada e ativa, com zero reinícios automáticos. O `.env` ficou intacto, sem
+`RPA_SEFAZ_MT_BASE_URL`.
