@@ -68,6 +68,12 @@ export const grausQueAtendem=(sessoes,freio)=>{
  const demanda=!!freio&&(freio.pode===true||freio.motivo==='INTERVALO_MINIMO');
  return Object.fromEntries([1,2].map(g=>[g,sessoes[g]===true||demanda]));
 };
+/** Quem garante a sessão é o pedido (GARANTIR) e o ping não estende o gov.br: conferir os dois graus sem
+ * pedido só informa `sessoes`. O batimento vai à parte, dentro dos 180 s que o Laravel exige. */
+export const tarefasDoCiclo=({agora,conferidoEm,batidoEm})=>{
+ const conferir=agora-conferidoEm>30*60000;
+ return{conferir,bater:conferir||agora-batidoEm>60000};
+};
 /** Cair na tela de login quer dizer que o tribunal NÃO processou o pedido: reentrar e reenviar é seguro.
  * Qualquer outra resposta, erro inclusive, volta como veio: o envio pode ter emitido. */
 export const buscarComReentrada=async({buscar,reentrar,tentativas=3})=>{
@@ -125,7 +131,7 @@ const pedeConsentimento=e=>/consentimento|CDP indispon/i.test(String(e?.message?
 export async function executar(){
  for(const d of ['pedidos','respostas'])await mkdir(join(raiz,d),{recursive:true,mode:0o700});
  const dono=await criarDono();const reservas=new Map();
- let b,suspeita=false,parar=false,ultimo=0,reconexao=0,esperaReconexao=ESPERA_RECONEXAO;
+ let b,suspeita=false,parar=false,conferidoEm=0,batidoEm=0,reconexao=0,esperaReconexao=ESPERA_RECONEXAO;
  process.once('SIGTERM',()=>{parar=true;});process.once('SIGINT',()=>{parar=true;});
  process.on('unhandledRejection',e=>{registrar('rejeicao_sem_dono',e);suspeita=true;});
  const ocupado=g=>{const r=reservas.get(g);return !!r&&Date.now()-r.ts<RESERVA;};
@@ -272,9 +278,11 @@ export async function executar(){
  if(!await dono.fecharTodas(b))registrar('abas_proprias_abertas',`${dono.ids.size} sem fechar`);
  }
  for(const g of[...reservas.keys()])if(!ocupado(g))await liberar(g);
- if(Date.now()-ultimo>120000){for(const g of[1,2]){const antes=sessoes[g];try{const res=reservas.get(g);if(res){sessoes[g]=!!await comTeto(existeSeletor(res.q,'#cpf'),15000,'aba reservada não respondeu');continue;}await manter(g);sessoes[g]=true;}
+ const ciclo=tarefasDoCiclo({agora:Date.now(),conferidoEm,batidoEm});
+ if(ciclo.conferir){for(const g of[1,2]){const antes=sessoes[g];try{const res=reservas.get(g);if(res){sessoes[g]=!!await comTeto(existeSeletor(res.q,'#cpf'),15000,'aba reservada não respondeu');continue;}await manter(g);sessoes[g]=true;}
   catch(e){sessoes[g]=false;if(antes||!/login humano/.test(String(e?.message)))registrar('keep_alive',e,{grau:g});}
- }await publicar();ultimo=Date.now();}
+ }conferidoEm=Date.now();}
+ if(ciclo.bater){await publicar();batidoEm=Date.now();}
  for(const nome of(await readdir(join(raiz,'pedidos'))).filter(n=>n.endsWith('.json')).sort()){
  const arq=join(raiz,'pedidos',nome),em=arq+'.atendendo';let p;
  try{await rename(arq,em);}catch{continue;}
