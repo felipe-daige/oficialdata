@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-22
+atualizado: 2026-12-15
 owner: OficialData
 tags: [judicial, tribunal, tjto]
 ---
@@ -140,3 +140,15 @@ Log30/10 — Conectividade recuperada na medição, sem causa determinada nem re
 - [x] `varredura_judicial.fontes` ganhou os dois graus, **só PJ**; busca nacional PJ com 85 fontes.
 - [ ] Teto da sessão gov.br do TJTO não medido: login às 22h45 de 16/11, anotar a hora da queda.
 - [ ] CPF segue sem prova positiva nos dois graus.
+
+## Relogin só sob demanda — 15/12/2026
+
+O atendente deixou de relogar no keep-alive. Em dezembro o TJTO foi o relogin mais caro da casa (R$ 5,80, 31
+aceitos e 36 recusados) e batia o limite diário do freio sem pedido nenhum. Agora `GARANTIR` é o único gatilho,
+chamado pelo `TjtoEprocProvider` e pelo `TjtoCertidoesProvider` depois de validar a entrada.
+
+- `status.json`: `graus` diz se o grau **atende** (sessão viva, ou caída com o freio liberado); `sessoes` diz se a
+  sessão está viva. No intervalo mínimo o grau ainda atende, porque o pedido vira pendência; no limite diário e
+  no teto de gasto, não. O vigia e a `pronta()` continuam lendo `graus`.
+- Espera do Laravel: 240 s (57 relogins aceitos: mediana 76 s, 90% em 160 s, máximo 207 s).
+- Implantar: o atendente novo **antes** do Laravel novo, ou todo pedido volta `retry`.

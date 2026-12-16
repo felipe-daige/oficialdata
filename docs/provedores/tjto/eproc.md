@@ -32,6 +32,8 @@ Implementação: `TjtoEprocPrimeiroGrauFonte`/`TjtoEprocSegundoGrauFonte` herdam
 
 `EPROC_TJTO_1G_HABILITADO` e `EPROC_TJTO_2G_HABILITADO` nascem **false**. Venda exige também heartbeat recente (180 s) com grau autenticado em `rpa/tjto/status.json`. Arquivos de pedido/resposta são privados, sem token/cookie no log.
 
+🔴 Desde 15/12/2026 o relogin gov.br só roda quando chega um pedido (ação `GARANTIR`, [README](README.md#relogin-só-sob-demanda--15122026)); `graus` no `status.json` diz se o grau atende, e `sessoes` se a sessão está viva.
+
 Keep-alive do atendente: dois minutos por grau. A sessão da aplicação pode expirar apesar do ping: após reentrada às 03:47 UTC, viva até 04:01:32 e caída às 04:03:34 (UTC, 06/10). Isso mede aproximadamente **14–16 minutos após a reentrada observada**, não prova o teto desde o login inicial. O broker TJTO reabriu o 1º sem login humano; atendente agora tenta essa reentrada uma vez por visita, só pelo link oficial. Se chegar ao gov.br ou perder marcador, grau sai da venda. O 2º permaneceu autenticado após cerca de duas horas; não inferir duração ilimitada.
 
 A sonda inicial lia antes de renderizar e marcou false indevidamente: não usar seus registros para duração. Sonda v2 arquivada privadamente. Nunca encerrar o Chrome `tjsp-eproc-processos` nem recriar o rpa-1.

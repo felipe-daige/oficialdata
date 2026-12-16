@@ -269,7 +269,7 @@ final class CatalogoSessoes
             'tjto' => [
                 'nome' => 'TJTO eproc (1º e 2º grau)', 'conta' => 'gov.br', 'chrome' => 'tjto_humano', 'modo' => 'atendente',
                 'sinais' => ['tjto_atendente', 'tjto_1g', 'tjto_2g'],
-                'mantem' => '`tjto-atendente.mjs` (batimento até 360 s), por WebSocket consentido', 'teto' => null,
+                'mantem' => '`tjto-atendente.mjs` (batimento até 360 s), por WebSocket consentido. Reloga só quando chega um pedido (15/12/2026): sessão caída sem pedido é normal', 'teto' => null,
                 'religa_sozinho' => true, 'experimental' => false,
                 'recuperar' => [
                     'processo_parado' => 'O religador do host sobe sozinho em até 2 min se o Chrome do TJTO estiver vivo. À mão: `docker/rpa/ferramentas/tjto-atendente.sh`. Primeira conexão de cada processo pede um clique em "Permitir" no VNC do :96; falha de consentimento espaça as tentativas em 5 min.',

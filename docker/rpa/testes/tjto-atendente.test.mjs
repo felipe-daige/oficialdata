@@ -1,4 +1,4 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import{validar,criarDono,conectar,fecharAba}from'../ferramentas/tjto-atendente.mjs';
+import {test} from 'node:test';import assert from 'node:assert/strict';import{validar,criarDono,conectar,fecharAba,grausQueAtendem}from'../ferramentas/tjto-atendente.mjs';
 import {spawn,spawnSync} from 'node:child_process';import http from 'node:http';import {mkdtemp,readFile,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';import {tmpdir} from 'node:os';
 const base={id:'01234567-89ab-cdef-0123-456789abcdef',grau:1,acao:'BUSCAR',documento:'29979036000140',pagina:1};
@@ -205,4 +205,18 @@ test('PAGINA aceita teto próprio entre 30 e 170 s, e só inteiro',()=>{
  const p=teto_s=>validar({id,grau:2,acao:'PAGINA',metodo:'GET',caminho:'externo_controlador.php?acao=cj_online',campos:{},teto_s});
  for(const t of[undefined,30,85,170])assert.doesNotThrow(()=>p(t),String(t));
  for(const t of[29,171,600,1.5,'90'])assert.throws(()=>p(t),undefined,String(t));
+});
+test('GARANTIR pede só id e grau válidos',()=>{
+ const id='11111111-1111-4111-8111-111111111111';
+ assert.equal(validar({id,grau:2,acao:'GARANTIR'}).grau,2);
+ assert.throws(()=>validar({id,grau:3,acao:'GARANTIR'}));
+});
+test('sessão caída ainda atende quando o relogin sob demanda pode rodar',()=>{
+ // 15/12/2026: manter a sessão o dia todo gastava o limite diário sem nenhum pedido.
+ const caidas={1:false,2:false};
+ assert.deepEqual(grausQueAtendem(caidas,{pode:true}),{1:true,2:true});
+ assert.deepEqual(grausQueAtendem(caidas,{pode:false,motivo:'INTERVALO_MINIMO'}),{1:true,2:true});
+ assert.deepEqual(grausQueAtendem(caidas,{pode:false,motivo:'LIMITE_DIARIO'}),{1:false,2:false});
+ assert.deepEqual(grausQueAtendem({1:true,2:false},{pode:false,motivo:'TETO_DE_GASTO'}),{1:true,2:false});
+ assert.deepEqual(grausQueAtendem(caidas,null),{1:false,2:false});
 });

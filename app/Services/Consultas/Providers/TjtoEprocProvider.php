@@ -30,6 +30,9 @@ class TjtoEprocProvider implements ConsultaProvider
             if (strlen($numero) !== 20) {
                 return $this->falha('Número de processo inválido.');
             }
+            if (! $this->transporte->garantirSessao($grau)) {
+                return $this->falha('A sessão pública do TJTO não voltou a tempo.');
+            }
             $p = $this->ficha($grau, $numero);
 
             return $p ? $this->sucesso([$p]) : $this->falha('O TJTO não serviu a ficha pública; pode ser necessária a chave do processo.');
@@ -38,6 +41,9 @@ class TjtoEprocProvider implements ConsultaProvider
         $doc = (string) ($params['documento'] ?? '');
         if (! preg_match('/^(\d{11}|\d{14})$/', $doc)) {
             return $this->falha('Informe CPF/CNPJ válido.');
+        }
+        if (! $this->transporte->garantirSessao($grau)) {
+            return $this->falha('A sessão pública do TJTO não voltou a tempo.');
         }
         $form = $this->transporte->requisitar($grau, 'PREPARAR');
         // A chave do reCAPTCHA é lida do iframe do próprio formulário, não fixada: em 16/11/2026 o

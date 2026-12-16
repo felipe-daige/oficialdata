@@ -9,6 +9,22 @@ class TjtoTransporte
 {
     private const RAIZ = 'rpa/tjto';
 
+    /**
+     * Relogin gov.br medido no livro do robô (57 aceitos): mediana de 76 s, 90% em até 160 s, máximo
+     * de 207 s. Passado o teto, o atendente termina sozinho e a próxima tentativa acha a sessão viva.
+     */
+    private const ESPERA_RELOGIN_S = 240;
+
+    /**
+     * Confere a sessão do grau e, caída, faz o atendente relogar (15/12/2026). Chamar antes do
+     * primeiro passo de um pedido real: é o único gatilho do relogin, que custa captcha.
+     */
+    public function garantirSessao(int $grau): bool
+    {
+        return ($this->requisitar($grau, 'GARANTIR', [], self::ESPERA_RELOGIN_S)['sessao'] ?? false) === true;
+    }
+
+    /** O grau atende agora: sessão viva, ou caída com o relogin sob demanda liberado pelo freio. */
     public function disponivel(int $grau): bool
     {
         $d = json_decode((string) Storage::disk('local')->get(self::RAIZ.'/status.json'), true);

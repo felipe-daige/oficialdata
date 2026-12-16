@@ -781,45 +781,48 @@ return [
             // Ligado por padrão desde 15/12/2026: cível PF de 1º grau emitida e conferida por este
             // caminho, e o PDF não imprime o titular da sessão. A venda segue fechada à parte.
             'via_sessao' => (bool) env('TJTO_CERTIDOES_VIA_SESSAO', true),
+            // Empresa fechada desde 15/12/2026 (Felipe): o PDF diz que PJ paga despesas e o CNPJ da casa foi
+            // ao requerimento manual. Em outubro outra PJ saiu automática, então a regra não é conhecida.
+            // Fixo aqui, e não no `.env`, até uma emissão PJ conferida.
             'capacidades' => [
                 1 => [
                     'civel' => [
                         'PF' => (bool) env('TJTO_CERTIDOES_CIVEL_1G_PF_HABILITADO', false),
-                        'PJ' => (bool) env('TJTO_CERTIDOES_CIVEL_1G_PJ_HABILITADO', false),
+                        'PJ' => false,
                     ],
                     'criminal' => [
                         'PF' => (bool) env('TJTO_CERTIDOES_CRIMINAL_1G_PF_HABILITADO', false),
-                        'PJ' => (bool) env('TJTO_CERTIDOES_CRIMINAL_1G_PJ_HABILITADO', false),
+                        'PJ' => false,
                     ],
                     'falencia' => [
                         'PF' => (bool) env('TJTO_CERTIDOES_FALENCIA_1G_PF_HABILITADO', false),
-                        'PJ' => (bool) env('TJTO_CERTIDOES_FALENCIA_1G_PJ_HABILITADO', false),
+                        'PJ' => false,
                     ],
                     'execucao_fiscal' => [
                         'PF' => (bool) env('TJTO_CERTIDOES_EXECUCAO_FISCAL_1G_PF_HABILITADO', false),
-                        'PJ' => (bool) env('TJTO_CERTIDOES_EXECUCAO_FISCAL_1G_PJ_HABILITADO', false),
+                        'PJ' => false,
                     ],
                     'geral' => [
                         'PF' => (bool) env('TJTO_CERTIDOES_GERAL_1G_PF_HABILITADO', false),
-                        'PJ' => (bool) env('TJTO_CERTIDOES_GERAL_1G_PJ_HABILITADO', false),
+                        'PJ' => false,
                     ],
                     'tutela_curatela' => [
                         'PF' => (bool) env('TJTO_CERTIDOES_TUTELA_CURATELA_1G_PF_HABILITADO', false),
-                        'PJ' => (bool) env('TJTO_CERTIDOES_TUTELA_CURATELA_1G_PJ_HABILITADO', false),
+                        'PJ' => false,
                     ],
                 ],
                 2 => [
                     'civel' => [
                         'PF' => (bool) env('TJTO_CERTIDOES_CIVEL_2G_PF_HABILITADO', false),
-                        'PJ' => (bool) env('TJTO_CERTIDOES_CIVEL_2G_PJ_HABILITADO', false),
+                        'PJ' => false,
                     ],
                     'criminal' => [
                         'PF' => (bool) env('TJTO_CERTIDOES_CRIMINAL_2G_PF_HABILITADO', false),
-                        'PJ' => (bool) env('TJTO_CERTIDOES_CRIMINAL_2G_PJ_HABILITADO', false),
+                        'PJ' => false,
                     ],
                     'geral' => [
                         'PF' => (bool) env('TJTO_CERTIDOES_GERAL_2G_PF_HABILITADO', false),
-                        'PJ' => (bool) env('TJTO_CERTIDOES_GERAL_2G_PJ_HABILITADO', false),
+                        'PJ' => false,
                     ],
                 ],
             ],
@@ -4524,6 +4527,13 @@ return [
             // centenas de páginas — EMBASA 446 em ~625 s e Bradesco 616 em ~708 s (medido em
             // 07/11/2026). Sem este extra o job morria aos 600 s com o captcha já pago.
             'tjba_projudi_primeiro_grau' => 300,
+            // TJTO: o relogin gov.br sob demanda leva 76 s na mediana e até 207 s (57 aceitos até 15/12/2026).
+            'certidao_tjto_civel_1g' => 240,
+            'certidao_tjto_civel_2g' => 240,
+            'certidao_tjto_criminal_1g' => 240,
+            'certidao_tjto_criminal_2g' => 240,
+            'tjto_eproc_primeiro_grau' => 240,
+            'tjto_eproc_segundo_grau' => 240,
         ],
     ],
 
