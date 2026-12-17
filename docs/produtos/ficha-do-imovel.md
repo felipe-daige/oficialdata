@@ -542,6 +542,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 17/12/2026 — Na Certidão Trabalhista, o resultado permanece em destaque e o nome ou razão social e o CPF ou CNPJ mascarado levam à ficha da pessoa da mesma conta. Sem cadastro ou no link público, mantém o veredito sem atalho.
+
 - [x] 17/12/2026 — Todas as páginas de pedido usam uma única inclusão de `ficha.partials.pagamento-pedido` no layout do pedido, inclusive a ficha simples e o acesso sem JavaScript. `AreaFicha` separa total, Pix pendente, orçamento, expiração e custo após devolução.
 
 - [x] 17/12/2026 — Resultado de processos com orientação e mensagem por papel (vendedor, comprador, inquilino, locador e fiador). O cartão de pagamento dos resultados separa dados do pedido e custo final, descontando a devolução somente na apresentação.

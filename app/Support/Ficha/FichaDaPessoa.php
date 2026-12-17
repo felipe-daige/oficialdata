@@ -501,6 +501,21 @@ final class FichaDaPessoa
             : ['id' => $p->id, 'nome' => $p->nome, 'documento' => self::mascarar($p->documento), 'nascimento' => $p->nascimento?->format('Y-m-d')];
     }
 
+    /** @return array{url: string, documento: string}|null */
+    public static function linkDaCertidao(FichaPedido $pedido): ?array
+    {
+        $doc = \App\Support\Documento::normalizar((string) data_get($pedido->dados, 'pessoa.documento'));
+        if (! in_array(strlen($doc), [11, 14], true)) {
+            return null;
+        }
+        $id = FichaPessoa::where('user_id', $pedido->user_id)->where('documento', $doc)->value('id');
+
+        return $id === null ? null : [
+            'url' => MarcaFicha::url('/app/pessoas/'.$id),
+            'documento' => (strlen($doc) === 11 ? 'CPF ' : 'CNPJ ').self::mascarar($doc),
+        ];
+    }
+
     public static function daConta(?User $user, mixed $id): ?FichaPessoa
     {
         return $user === null || ! is_numeric($id) ? null : FichaPessoa::where('user_id', $user->accountOwner()->id)->find((int) $id);
@@ -508,7 +523,7 @@ final class FichaDaPessoa
 
     public static function mascarar(string $documento): string
     {
-        $d = preg_replace('/\D/', '', $documento);
+        $d = \App\Support\Documento::normalizar($documento);
 
         return strlen($d) === 11
             ? '•••.'.substr($d, 3, 3).'.'.substr($d, 6, 3).'-••'
