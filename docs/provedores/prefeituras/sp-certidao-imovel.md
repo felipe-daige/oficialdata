@@ -178,4 +178,4 @@ Após `REGULAR.`, junta as linhas do complemento até o rodapé e preserva o tex
 
 A recusa de emissão para CNPJ encerra a sessão sem novo captcha. Com raiz confirmada, guarda a frase e as contagens de linhas com S em Pendências (`ccm_pendentes`) e valores não vazios em Pendentes (`debitos_pendentes`). Os endereços ficam na página. Alguma ocorrência indica Positiva, com `emitida=false`. Sem ocorrência ou sem confirmação da raiz, retorna INDETERMINADO sem PDF. Análise de débitos aberta também é INDETERMINADO.
 
-Ainda faltam medições para CPF, ausência de cadastro e F5. A prova de emissão pelo robô depende de autorização do Felipe.
+**No ar desde 17/12/2026.** A emissão pelo robô foi provada com o CNPJ da casa (Negativa com PDF, 46 s, duas rodadas de captcha; [ledger](smokes.md)) e São Paulo foi ligado em produção no mesmo dia, com a revenda municipal desligada (`CND_MUNICIPAL_SP_ATIVO=true`, `CND_MUNICIPAL_INFOSIMPLES_ATIVO=false`). Ainda faltam medições para CPF e ausência de cadastro; a F5 da CTM não ficou identificada no log do robô.
