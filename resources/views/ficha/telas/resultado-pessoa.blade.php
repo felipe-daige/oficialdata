@@ -1,81 +1,139 @@
+{{--
+    Resultado dos processos de uma pessoa (17/12/2026, aprovado pelo Felipe sobre o artifact da tela clara): quem é, o título
+    que responde (quantos tribunais responderam e o que acharam), etiquetas, os tribunais que não responderam com o valor
+    devolvido, os processos em "Cobranças" e "Outros", "Onde procuramos" por justiça e, ao lado, "E agora?" e "Complete a
+    ficha". Os textos saem de js/ficha-telas/resultado-pessoa.js; as cores, das variáveis --t-* (claro e escuro).
+--}}
 @verbatim
 <style>
 @keyframes surge{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
-@keyframes bate{0%{transform:rotate(-6deg) scale(2.3);opacity:0}60%{transform:rotate(-6deg) scale(.95);opacity:1}100%{transform:rotate(-6deg)}}
-.surge{animation:surge .45s ease-out both}.bate{animation:bate .45s .25s cubic-bezier(.2,.9,.3,1) both}
-@keyframes puxa{from{transform:none}to{transform:translateY(7px) scale(1.28)}}
-@media (max-width:640px){.encolhe{zoom:.5}}
-.puxa{animation:puxa .6s .3s cubic-bezier(.3,1.4,.5,1) both}
+.surge{animation:surge .45s ease-out both}.surge-2{animation:surge .45s .08s ease-out both}.surge-3{animation:surge .45s .16s ease-out both}
+.pp-i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pp-papel{flex:1;min-height:40px;border:0;border-radius:99px;background:transparent;color:var(--t-titulo);font-size:15px;font-weight:800;cursor:pointer}
+.pp-papel[aria-pressed="true"]{background:var(--t-folha);box-shadow:0 1px 3px rgba(16,66,46,.18)}
+[data-theme="dark"] .pp-papel[aria-pressed="true"]{background:var(--t-pauta-f);box-shadow:none}
+.pp-oferta:hover strong,.pp-ver:hover{text-decoration:underline}
+@media (max-width:640px){.pp-h1{font-size:30px!important}.pp-cx{padding-left:18px!important;padding-right:18px!important}}
 </style>
 <template id="ficha-molde">
 <div style="color: var(--t-tinta)">
-  <section aria-labelledby="t" style="background: #092518; color: #FAFDFA">
-    <div style="max-width: 1240px; margin: 0 auto; padding: 40px clamp(16px, 3vw, 40px) 40px; display: flex; flex-wrap: wrap; gap: 34px 64px; align-items: center">
-      <div style="flex: 1 1 min(100%, 420px)">
-        <h1 id="t" style="margin: 0; font-size: 46px; font-weight: 800; line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance">{{titulo}}</h1>
-        <p style="margin: 14px 0 0; font-size: 18px; line-height: 1.55; color: #B8C9BD">{{apoio}}</p>
-      </div>
-      <div style="flex: 0 1 min(100%, 620px); min-width: 0">
-        <div role="img" aria-label="{{ondeAlt}}" class="encolhe" style="display: grid; grid-template-columns: auto auto; justify-content: center; gap: 16px 24px; padding: 18px 22px 22px; border-radius: 18px; background: #0F3324">
-          <sc-for list="{{armarios}}" as="a">
-            <div><p style="margin: 0 0 7px; font-size: 14px; font-weight: 700; color: #B8C9BD; white-space: nowrap">{{a.nome}}</p><div style="display: grid; grid-template-columns: repeat({{a.cols}}, 39px); gap: 6px 7px">
-              <sc-for list="{{a.gavetas}}" as="g"><span class="{{g.classe}}" style="position: relative; z-index: {{g.z}}; height: 34px; border-radius: 6px; display: grid; place-items: center; font-family: 'Courier Prime', monospace; font-size: 14px; font-weight: 700; background: {{g.fundo}}; color: {{g.tinta}}">{{g.uf}}</span></sc-for>
-            </div></div>
-          </sc-for>
-        </div>
-        <p style="margin: 12px 0 0; font-size: 15px; color: #B8C9BD">{{onde}}</p>
-      </div>
+ <div style="width: 100%; max-width: 1240px; margin: 0 auto; box-sizing: border-box; padding: 36px clamp(16px, 3vw, 40px) 40px">
+
+  <section aria-labelledby="pp-t" class="surge" style="display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 12px; min-width: 0">
+      <span aria-hidden="true" style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--t-acao); color: var(--t-acao-t); display: grid; place-items: center; font-weight: 800; font-size: 15px">{{pessoa.iniciais}}</span>
+      <div style="min-width: 0"><p style="margin: 0; font-size: 17px; font-weight: 800; overflow-wrap: anywhere">{{pessoa.nome}}</p><p style="margin: 2px 0 0; font-family: 'Courier Prime', monospace; font-size: 14px; color: var(--t-suave)">{{pessoa.linha}}</p></div>
     </div>
+    <h1 id="pp-t" class="pp-h1" style="margin: 6px 0 0; font-size: 42px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: var(--t-titulo); text-wrap: balance">{{titulo}}</h1>
+    <sc-if value="{{apoio}}"><p style="margin: 0; max-width: 62ch; font-size: 18px; line-height: 1.5; color: var(--t-texto)">{{apoio}}</p></sc-if>
+    <ul style="list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px">
+      <sc-for list="{{etiquetas}}" as="e"><li style="display: flex; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 99px; background: {{e.fundo}}; border: 1px solid {{e.borda}}; color: {{e.tinta}}; font-size: 15px; font-weight: 700">
+        <sc-if value="{{e.i.balanca}}"><svg class="pp-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--t-titulo)"><path d="M12 3v18M7 21h10M3 7l9-2 9 2M5 7l-3 7h6l-3-7zm14 0-3 7h6l-3-7z"/></svg></sc-if>
+        <sc-if value="{{e.i.triangulo}}"><svg class="pp-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></sc-if>
+        <sc-if value="{{e.i.certo}}"><svg class="pp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></sc-if>
+        <sc-if value="{{e.i.alerta}}"><svg class="pp-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg></sc-if>
+        <sc-if value="{{e.i.dinheiro}}"><svg class="pp-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--t-titulo)"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg></sc-if>
+        {{e.t}}</li></sc-for>
+    </ul>
   </section>
 
-  <section aria-labelledby="o" style="background: #0F3324; color: #FAFDFA">
-    <div style="max-width: 1240px; margin: 0 auto; padding: 26px clamp(16px, 3vw, 40px) 30px">
-      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px">
-        <h2 id="o" style="margin: 0; font-size: 21px; font-weight: 800">O que você vai fazer com esta pessoa?</h2>
-        <div role="group" aria-labelledby="o" style="display: flex; flex-wrap: wrap; gap: 8px">
-          <sc-for list="{{papeis}}" as="p"><button type="button" aria-pressed="{{p.atual}}" onclick="{{p.escolher}}" style="min-height: 46px; padding: 0 20px; border-radius: 99px; border: 2px solid {{p.borda}}; background: {{p.fundo}}; color: {{p.tinta}}; font-size: 16px; font-weight: 800; cursor: pointer">{{p.nome}}</button></sc-for>
-        </div>
-      </div>
-      <p aria-live="polite" style="margin: 18px 0 0; max-width: 60ch; font-size: 21px; font-weight: 700; line-height: 1.45; min-height: 62px">{{leitura}}</p>
-    </div>
-  </section>
+  <div style="margin-top: 32px; display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+    <div style="flex: 999 1 min(100%, 600px); min-width: 0; display: flex; flex-direction: column; gap: 14px">
 
-  <div style="max-width: 1240px; margin: 0 auto; padding: 36px clamp(16px, 3vw, 40px) 64px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
-    <section aria-labelledby="p" style="flex: 999 1 min(100%, 640px); min-width: 0; display: flex; flex-direction: column; gap: 18px">
-      <h2 id="p" style="margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.01em">{{tituloLista}}</h2>
-      <sc-for list="{{processos}}" as="p">
-        <article style="position: relative; margin-top: 18px; background: var(--t-folha); border: 1px solid var(--t-pauta); border-radius: 0 18px 18px 18px">
-          <span style="position: absolute; left: -1px; top: -31px; height: 31px; box-sizing: border-box; padding: 6px 16px 0; border-radius: 10px 10px 0 0; background: {{p.aba}}; color: #FFFFFF; font-size: 15px; font-weight: 800">{{p.polo}}</span>
-          <button type="button" aria-expanded="{{p.aberto}}" onclick="{{p.abrir}}" style="width: 100%; padding: 20px 24px 18px; border: 0; border-radius: inherit; background: transparent; color: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 12px">
-            <span style="width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 18px"><strong style="font-size: 20px">{{p.titulo}}</strong><strong style="font-size: 20px; font-variant-numeric: tabular-nums">{{p.valor}}</strong></span>
-            <span aria-hidden="true" style="width: 100%; height: 12px; border-radius: 99px; background: var(--t-cinza)"><span style="display: block; width: {{p.tamanho}}; height: 12px; border-radius: 99px; background: {{p.aba}}"></span></span>
-            <span style="font-size: 15px; color: var(--t-suave)">{{p.resumo}}</span>
-          </button>
-          <sc-if value="{{p.aberto}}">
-            <div class="surge" style="padding: 4px 24px 24px; display: flex; flex-wrap: wrap; gap: 20px">
-              <dl style="flex: 1 1 min(100%, 260px); margin: 0; font-size: 15px"><sc-for list="{{p.dados}}" as="d"><div style="display: flex; gap: 14px; padding: 9px 0; border-top: 1px solid var(--t-pauta)"><dt style="flex: 0 0 92px; color: var(--t-suave)">{{d.a}}</dt><dd style="margin: 0; font-weight: 700; overflow-wrap: anywhere">{{d.b}}</dd></div></sc-for></dl>
-              <div style="flex: 1 1 min(100%, 260px); border-radius: 14px; background: var(--t-faixa); padding: 16px 18px"><p style="margin: 0 0 6px; font-size: 14px; font-weight: 800; color: var(--t-titulo)">O que falta saber</p><p style="margin: 0; font-size: 15px; line-height: 1.55">{{p.falta}}</p></div>
+      <sc-if value="{{aviso}}">
+        <section aria-labelledby="pp-aviso" class="surge-2 pp-cx" style="margin-bottom: 6px; background: var(--t-amarelo-f); border: 1px solid var(--t-amarelo-b); border-radius: 18px; padding: 22px 24px; display: flex; flex-wrap: wrap; gap: 16px 18px; align-items: flex-start">
+          <span aria-hidden="true" style="flex: none; width: 46px; height: 46px; border-radius: 12px; background: var(--t-amarelo-b); color: var(--t-amarelo); display: grid; place-items: center"><svg class="pp-i" viewBox="0 0 24 24" style="width: 24px; height: 24px"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+          <div style="flex: 1 1 240px; min-width: 0">
+            <h2 id="pp-aviso" style="margin: 0; font-size: 20px; font-weight: 800; color: var(--t-amarelo)">{{aviso.titulo}}</h2>
+            <sc-for list="{{aviso.frases}}" as="f"><p style="margin: 6px 0 0; font-size: 16px; line-height: 1.55; color: var(--t-tinta)">{{f}}</p></sc-for>
+            <sc-if value="{{aviso.devolvido}}"><p style="margin: 10px 0 0; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--t-tinta)"><svg class="pp-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--t-amarelo)"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>{{aviso.devolvido}}</p></sc-if>
+          </div>
+        </section>
+      </sc-if>
+
+      <sc-for list="{{grupos}}" as="g">
+        <h2 style="margin: 8px 0 0; font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 10px">{{g.nome}}<span style="padding: 3px 10px; border-radius: 99px; background: {{g.fundo}}; color: {{g.tinta}}; font-size: 14px; font-weight: 800">{{g.n}}</span></h2>
+        <sc-for list="{{g.itens}}" as="p">
+          <article class="surge pp-cx" style="background: var(--t-folha); border: 1px solid var(--t-pauta); border-radius: 18px; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; gap: 14px; align-items: flex-start">
+              <span aria-hidden="true" style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: {{p.iconeFundo}}; color: {{p.iconeTinta}}; display: grid; place-items: center"><svg class="pp-i" viewBox="0 0 24 24" style="width: 22px; height: 22px"><path d="M12 3v18M7 21h10M3 7l9-2 9 2M5 7l-3 7h6l-3-7zm14 0-3 7h6l-3-7z"/></svg></span>
+              <div style="flex: 1; min-width: 0">
+                <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; align-items: baseline"><h3 style="margin: 0; font-size: 19px; font-weight: 800; line-height: 1.3">{{p.titulo}}</h3><strong style="font-size: {{p.valorTam}}; font-weight: {{p.valorPeso}}; color: {{p.valorCor}}; font-variant-numeric: tabular-nums">{{p.valor}}</strong></div>
+                <sc-if value="{{p.classe}}"><p style="margin: 3px 0 0; font-size: 14px; color: var(--t-suave)">{{p.classe}}</p></sc-if>
+              </div>
             </div>
-          </sc-if>
-        </article>
+            <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+              <li style="display: flex; align-items: center; padding: 6px 12px; border-radius: 99px; background: {{p.ladoFundo}}; color: {{p.ladoTinta}}; font-size: 14px; font-weight: 800">{{p.lado}}</li>
+              <sc-if value="{{p.onde}}"><li style="display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 12px; border-radius: 99px; background: var(--t-cinza); color: var(--t-texto); font-size: 14px; font-weight: 600; overflow-wrap: anywhere"><svg class="pp-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>{{p.onde}}</li></sc-if>
+              <sc-if value="{{p.aberto}}"><li style="display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; background: var(--t-cinza); color: var(--t-texto); font-size: 14px; font-weight: 600"><svg class="pp-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/></svg>{{p.aberto}}</li></sc-if>
+            </ul>
+            <sc-if value="{{p.numero}}"><p style="margin: 0; padding-top: 12px; border-top: 1px solid var(--t-pauta); font-family: 'Courier Prime', monospace; font-size: 14px; color: var(--t-suave); overflow-wrap: anywhere"><span class="a-sr">Número do processo: </span>{{p.numero}}</p></sc-if>
+          </article>
+        </sc-for>
       </sc-for>
-      <sc-if value="{{nenhum}}"><div style="border-radius: 18px; background: var(--t-verde-f); color: var(--t-verde); padding: 22px 24px"><p style="margin: 0; font-size: 19px; font-weight: 800">Nenhum processo encontrado nos tribunais consultados.</p><p style="margin: 6px 0 0; font-size: 16px; line-height: 1.55">Não é certidão: processo em segredo de justiça ou cadastrado só pelo nome não aparece na busca por documento.</p></div></sc-if>
       <sc-if value="{{mais}}"><button type="button" onclick="{{verMais}}" style="align-self: flex-start; min-height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--t-pauta-f); background: var(--t-folha); color: var(--t-titulo); font-size: 16px; font-weight: 800; cursor: pointer">{{mais}}</button></sc-if>
-    </section>
 
-    <aside style="flex: 1 1 min(100%, 330px); display: flex; flex-direction: column; gap: 18px">
-      <section aria-labelledby="q" style="background: var(--t-folha); border: 1px solid var(--t-pauta); border-radius: 18px; padding: 22px">
-        <h2 id="q" style="margin: 0 0 10px; font-size: 21px; font-weight: 800">Peça a {{primeiro}}</h2>
-        <ul style="list-style: none; margin: 0; padding: 0"><sc-for list="{{pedir}}" as="i"><li class="surge" style="display: flex; gap: 13px; padding: 12px 0; border-top: 1px solid var(--t-pauta); font-size: 16px; line-height: 1.45"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="color: var(--t-titulo); flex: none; margin-top: 2px"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>{{i}}</span></li></sc-for></ul>
-        <button type="button" onclick="{{copiar}}" style="margin-top: 8px; width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: var(--t-acao); color: var(--t-acao-t); font-size: 16px; font-weight: 800; cursor: pointer">{{rotuloCopiar}}</button>
+      <section aria-labelledby="pp-onde" class="surge-3" style="margin-top: {{ondeMargem}}; background: var(--t-folha); border: 1px solid var(--t-pauta); border-radius: 18px; overflow: hidden">
+        <div class="pp-cx" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; padding: 14px 24px 12px; border-bottom: 3px solid var(--t-titulo)">
+          <h2 id="pp-onde" style="margin: 0; padding: 4px 0; font-size: 20px; font-weight: 800; color: var(--t-titulo)">Onde procuramos</h2>
+          <sc-if value="{{busca}}"><span style="font-family: 'Courier Prime', monospace; font-size: 14px; color: var(--t-suave)">{{busca}}</span></sc-if>
+          <sc-if value="{{verTribunais}}"><button type="button" class="pp-ver" aria-expanded="{{tribunaisAbertos}}" onclick="{{alternarTribunais}}" style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--t-titulo); font-size: 15px; font-weight: 800; cursor: pointer">{{rotuloTribunais}}<svg class="pp-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px; transform: {{giroTribunais}}; transition: transform .25s"><path d="m6 9 6 6 6-6"/></svg></button></sc-if>
+        </div>
+        <sc-for list="{{justicas}}" as="j">
+          <div class="pp-cx" style="padding: 16px 24px 18px; border-bottom: 1px solid var(--t-pauta)">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+              <span aria-hidden="true" style="flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--t-faixa); color: var(--t-titulo); display: grid; place-items: center"><svg class="pp-i" viewBox="0 0 24 24" style="width: 19px; height: 19px"><path d="M12 3v18M7 21h10M3 7l9-2 9 2M5 7l-3 7h6l-3-7zm14 0-3 7h6l-3-7z"/></svg></span>
+              <h3 style="margin: 0; font-size: 17px; font-weight: 800">{{j.nome}}</h3>
+              <span style="font-size: 15px; color: var(--t-suave)">{{j.total}}</span>
+              <span style="margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px">
+                <sc-for list="{{j.pilulas}}" as="x"><span style="padding: 5px 12px; border-radius: 99px; background: {{x.fundo}}; color: {{x.tinta}}; font-size: 14px; font-weight: 800; white-space: nowrap">{{x.t}}</span></sc-for>
+              </span>
+            </div>
+            <sc-if value="{{chips}}">
+              <ul style="list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+                <sc-for list="{{j.chips}}" as="c"><li title="{{c.dica}}" style="min-width: 46px; height: 38px; box-sizing: border-box; padding: 0 8px; border-radius: 9px; display: grid; place-items: center; font-family: 'Courier Prime', monospace; font-size: 15px; font-weight: 700; white-space: nowrap; background: {{c.fundo}}; color: {{c.tinta}}; border: {{c.borda}}">{{c.s}}<span class="a-sr">{{c.leitor}}</span></li></sc-for>
+              </ul>
+            </sc-if>
+          </div>
+        </sc-for>
+        <div class="pp-cx" style="padding: 16px 24px 20px; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; font-size: 14px; color: var(--t-texto)">
+          <sc-if value="{{chips}}"><sc-for list="{{legenda}}" as="l"><span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 18px; height: 18px; box-sizing: border-box; border-radius: 5px; background: {{l.fundo}}; border: {{l.borda}}"></span>{{l.t}}</span></sc-for></sc-if>
+          <span style="flex: 1 1 300px; display: flex; gap: 8px; align-items: flex-start; color: var(--t-suave); line-height: 1.5"><svg class="pp-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px; margin-top: 1px"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>Não é certidão: processo em segredo de justiça ou cadastrado só pelo nome não aparece na busca.</span>
+        </div>
       </section>
-      <section aria-labelledby="f" style="background: var(--t-faixa); border-radius: 18px; padding: 22px">
-        <h2 id="f" style="margin: 0 0 4px; font-size: 21px; font-weight: 800">O que ainda não vimos</h2>
-        <p style="margin: 0 0 12px; font-size: 15px; line-height: 1.5; color: var(--t-texto)">Estas consultas não fazem parte deste pedido.</p>
-        <sc-for list="{{faltam}}" as="x"><a href="{{x.url}}" style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; border-top: 1px solid var(--t-pauta); font-size: 16px; color: var(--t-tinta); text-decoration: none"><span>{{x.nome}}</span><strong style="color: var(--t-titulo)">Pedir</strong></a></sc-for>
+    </div>
+
+    <aside style="flex: 1 1 min(100%, 340px); min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <section aria-labelledby="pp-agora" class="surge-2" style="background: var(--t-folha); border: 1px solid var(--t-pauta); border-radius: 18px; padding: 22px">
+        <h2 id="pp-agora" style="margin: 0 0 14px; font-size: 20px; font-weight: 800">E agora?</h2>
+        <div role="group" aria-label="O que você vai fazer" style="display: flex; padding: 4px; border-radius: 99px; background: var(--t-faixa)">
+          <sc-for list="{{papeis}}" as="p"><button type="button" class="pp-papel" aria-pressed="{{p.atual}}" onclick="{{p.escolher}}">{{p.nome}}</button></sc-for>
+        </div>
+        <p aria-live="polite" style="margin: 16px 0 4px; font-size: 17px; font-weight: 800; line-height: 1.4">{{leitura}}</p>
+        <p style="margin: 0 0 6px; font-size: 15px; color: var(--t-suave)">{{pecaA}}</p>
+        <ul style="list-style: none; margin: 0; padding: 0">
+          <sc-for list="{{pedir}}" as="i"><li style="display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--t-pauta); font-size: 15px; line-height: 1.4"><span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--t-faixa); color: var(--t-titulo); display: grid; place-items: center"><svg class="pp-i" viewBox="0 0 24 24" style="width: 18px; height: 18px"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span><span>{{i}}</span></li></sc-for>
+        </ul>
+        <button type="button" onclick="{{copiar}}" style="margin-top: 12px; width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: var(--t-acao); color: var(--t-acao-t); font-size: 16px; font-weight: 800; cursor: pointer">{{rotuloCopiar}}</button>
+      </section>
+
+      <section aria-labelledby="pp-completa" class="surge-3" style="background: var(--t-faixa); border-radius: 18px; padding: 22px">
+        <h2 id="pp-completa" style="margin: 0 0 4px; font-size: 20px; font-weight: 800">Complete a ficha</h2>
+        <p style="margin: 0 0 8px; font-size: 15px; color: var(--t-texto)">Não fazem parte deste pedido.</p>
+        <sc-for list="{{ofertas}}" as="x"><a class="pp-oferta" href="{{x.url}}" style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; box-sizing: border-box; border-top: 1px solid var(--t-pauta-f); color: var(--t-tinta); text-decoration: none">
+          <span aria-hidden="true" style="flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--t-folha); color: var(--t-titulo); display: grid; place-items: center">
+            <sc-if value="{{x.i.recibo}}"><svg class="pp-i" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg></sc-if>
+            <sc-if value="{{x.i.certificado}}"><svg class="pp-i" viewBox="0 0 24 24"><path d="M13 21H5V3h10l4 4v4M14 3v5h5M8 11h5M8 15h3"/><circle cx="17" cy="15" r="3"/><path d="m15 17-1 5 3-2 3 2-1-5"/></svg></sc-if>
+            <sc-if value="{{x.i.dinheiro}}"><svg class="pp-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg></sc-if>
+            <sc-if value="{{x.i.casa}}"><svg class="pp-i" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></sc-if>
+          </span>
+          <span style="flex: 1; min-width: 0"><strong style="display: block; font-size: 15px">{{x.nome}}</strong><span style="display: block; font-size: 13px; line-height: 1.4; color: var(--t-suave)">{{x.dica}}</span></span>
+          <span style="flex: none; display: flex; align-items: center; gap: 4px; font-weight: 800; color: var(--t-titulo)">Pedir<svg class="pp-i" viewBox="0 0 24 24" aria-hidden="true" style="width: 16px; height: 16px"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span>
+        </a></sc-for>
       </section>
     </aside>
   </div>
+ </div>
 </div>
 </template>
 @endverbatim

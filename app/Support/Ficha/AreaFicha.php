@@ -796,6 +796,9 @@ class AreaFicha
             $linhas[] = ['Emolumento', self::brl($emolumento)];
         }
         $linhas[] = ['Total', self::brl((float) $p->valor)];
+        if ((float) $p->devolvido > 0) {
+            $linhas[] = ['Devolvido', self::brl((float) $p->devolvido)];
+        }
         if ($p->pagamento && round((float) $p->pagamento->valor, 2) !== round((float) $p->valor, 2)) {
             $linhas[] = ['No Pix', self::brl((float) $p->pagamento->valor)];
         } elseif (! $p->pagamento_id) {

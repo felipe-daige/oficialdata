@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-16
+atualizado: 2026-12-17
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
@@ -541,6 +541,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- [x] 17/12/2026 — Resultado de processos com cobertura por justiça, falhas nomeadas, devolução, foro e lado quando disponíveis e orientações para empresa. Conferido com dados simulados em 390 e 1280 px nos dois temas.
 
 - [x] 16/12/2026: visor com "Relatório ficha do imóvel" primeiro e completo (o PDF inteiro, comprovantes no fim), "Documento
   original" só com o que o órgão emitiu; abre no original (Felipe). QR de autenticidade dos PDFs da Ficha no verde dela

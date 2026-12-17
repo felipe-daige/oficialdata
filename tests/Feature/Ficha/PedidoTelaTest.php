@@ -201,3 +201,68 @@ it('matrícula lida antes dos atos abre a ficha simples, que tem a explicação'
     $p = ptPedido(ptConta(), ['tipo' => 'documento', 'documento' => 'leitura-matricula', 'leitura' => ['anexo' => 'x'], 'motor' => ['leitura' => ['estado' => 'concluida', 'imovel' => ['matricula' => '1'], 'donos' => [['nome' => 'JOSE']]]]], FichaPedido::PRONTO, 'documento-leitura-matricula');
     $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('data-tela="simples"', false)->assertSee('Quem é dono');
 });
+
+function ptTelaProcessos(array $pessoa, array $tribunais = [], float $devolvido = 0.0, array $pedido = []): array
+{
+    $p = ptPedido(ptConta(uniqid().'@exemplo.com'), $pedido + ['tipo' => 'documento', 'documento' => 'processos', 'pessoa' => ['nome' => 'JOSE LIMA', 'documento' => '11144477735'],
+        'motor' => ['resultado' => ['pessoas' => [$pessoa + ['nome' => 'JOSE LIMA', 'papel' => 'pessoa', 'fontes' => [], 'protestos' => []]], 'tribunais' => $tribunais]]], FichaPedido::PRONTO, 'documento-processos');
+    $p->forceFill(['devolvido' => $devolvido])->save();
+
+    return app(PedidoTela::class)->de($p->fresh(), app(AreaFicha::class)->cartao($p->fresh()))['dados'];
+}
+
+it('resultado de processos traz devolvido, faltaram e contagem', function () {
+    $t = fn ($sigla, $grau, $esfera, $ufs, $estado, $n = 0) => ['sigla' => $sigla, 'grau' => $grau, 'esfera' => $esfera, 'ufs' => $ufs, 'estado' => $estado, 'n' => $n];
+    $d = ptTelaProcessos(['processos' => []], [
+        $t('TJSP', '1', 'estadual', ['SP'], 'achou', 1), $t('TJBA', '1', 'estadual', ['BA'], 'falhou'), $t('TJBA', '2', 'estadual', ['BA'], 'falhou'),
+        $t('TRF3', '1', 'federal', ['MS', 'SP'], 'falhou'), $t('TRT9', '1', 'trabalhista', ['PR'], 'falhou'), $t('TJMG', '1', 'estadual', ['MG'], 'nada'),
+    ], 0.95);
+
+    expect($d['devolvido'])->toBe(0.95)->and($d['contagem'])->toBe(['total' => 5, 'nada' => 1, 'sem' => 3, 'com' => 1])
+        ->and(array_column($d['faltaram'], 'nome'))->toBe(['Bahia', 'TRF3 (MS e SP)', 'TRT9 (PR)'])
+        ->and($d['faltaram'][0]['sigla'])->toBe('TJBA');
+});
+
+it('o lado do processo vem do polo ou da classe', function () {
+    $d = ptTelaProcessos(['processos' => [
+        ['tribunal' => 'TJSP', 'numero' => '10000000020258260001', 'classe' => 'Execução Fiscal'],
+        ['tribunal' => 'TJSP', 'numero' => '10000000020258260002', 'classe' => 'Procedimento Comum Cível', 'polo' => 'Autor', 'local' => 'Foro de Campinas'],
+        ['tribunal' => 'TJSP', 'numero' => '10000000020258260003', 'classe' => 'Procedimento Comum Cível', 'polo' => 'Réu'],
+        ['tribunal' => 'TJSP', 'numero' => '10000000020258260004', 'classe' => 'Procedimento Comum Cível'],
+    ]]);
+    $x = collect($d['processos'])->mapWithKeys(fn ($p) => [substr(preg_replace('/\D/', '', $p['numero']), -1) => $p]);
+
+    expect($x['1'])->toMatchArray(['lado' => 'cobrado', 'cobranca' => true])
+        ->and($x['2'])->toMatchArray(['lado' => 'autor', 'cobranca' => false, 'local' => 'Foro de Campinas'])
+        ->and($x['3']['lado'])->toBe('processado')->and($x['4']['lado'])->toBeNull();
+});
+
+it('pessoa jurídica é marcada', function () {
+    expect(ptTelaProcessos([])['pessoa']['mascara'])->toBe('•••.444.777-••')
+        ->and(ptTelaProcessos([], [], 0, ['pessoa' => ['documento' => '12ABC345000167']])['pessoa']['mascara'])->toBe('••.ABC.345/0001-••')
+        ->and(ptTelaProcessos(['tipo_pessoa' => 'PJ', 'processos' => []])['pessoa']['pj'])->toBeTrue()
+        ->and(ptTelaProcessos(['processos' => []], [], 0.0, ['pessoa' => ['nome' => 'X LTDA', 'documento' => '63112970000107']])['pessoa']['pj'])->toBeTrue()
+        ->and(ptTelaProcessos(['processos' => []])['pessoa']['pj'])->toBeFalse();
+});
+
+it('pedido antigo sem local, polo e devolvido segue funcionando', function () {
+    $d = ptTelaProcessos(['processos' => [['tribunal' => 'TJSP', 'numero' => '10000000020258260001', 'classe' => 'Procedimento Comum Cível']]]);
+    expect($d['processos'][0]['local'])->toBeNull()->and($d['processos'][0]['lado'])->toBeNull()->and($d['devolvido'])->toBe(0.0)->and($d['faltaram'])->toBe([]);
+});
+
+it('o local e a classe do processo saem sem CPF ou CNPJ', function () {
+    $d = ptTelaProcessos(['processos' => [['tribunal' => 'TJSP', 'numero' => '10000000020258260001', 'classe' => 'Ação de 111.444.777-35', 'local' => 'Foro de Campinas · parte 111.444.777-35']]]);
+    expect(json_encode($d['processos']))->not->toContain('111.444.777-35')->and($d['processos'][0]['local'])->toContain('Foro de Campinas');
+});
+
+it('o rodapé do pagamento mostra o devolvido logo depois do total, e só quando há devolvido', function () {
+    $p = ptPedido(ptConta(uniqid().'@exemplo.com'));
+    $p->forceFill(['valor' => 4.90, 'emolumento' => 0, 'devolvido' => 0.95])->save();
+    $com = app(AreaFicha::class)->cartao($p->fresh())['valores'];
+    expect($com)->toContain(['Devolvido', 'R$ 0,95'])
+        ->and(array_search(['Devolvido', 'R$ 0,95'], $com, true))->toBe(array_search(['Total', 'R$ 4,90'], $com, true) + 1);
+
+    $p->forceFill(['devolvido' => 0])->save();
+    $sem = app(AreaFicha::class)->cartao($p->fresh())['valores'];
+    expect(array_column($sem, 0))->not->toContain('Devolvido');
+});

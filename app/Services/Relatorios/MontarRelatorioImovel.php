@@ -346,6 +346,9 @@ class MontarRelatorioImovel
                     // Como a origem escreveu; quem mostra formata (LaudoImovel::processo).
                     'valor' => $r['valor_acao'] ?? $r['valor_causa'] ?? $r['valor'] ?? null,
                     'uf' => $l['uf'] ?? null,
+                    // Foro e vara, e o lado da pessoa; mesma regra de MontarRelatorio::processo.
+                    'local' => (($local = trim(implode(' · ', array_filter([(string) ($r['foro'] ?? ''), (string) ($r['vara'] ?? $r['orgao_julgador'] ?? '')])))) !== '') ? $local : null,
+                    'polo' => (($polo = trim((string) ($r['parte_consultada'] ?? $r['polo'] ?? ''))) !== '') ? $polo : null,
                     'anterior_transmissao' => $transmissao !== null && $data !== null ? $data->lessThan($transmissao) : null,
                 ];
             }
@@ -396,7 +399,8 @@ class MontarRelatorioImovel
             'fontes' => array_values(array_map(fn ($l) => ['chave' => $l['chave'], 'rotulo' => $l['rotulo'], 'grupo' => $l['grupo'],
                 'situacao' => $l['situacao'], 'status_texto' => $l['status_texto']], (array) ($p['linhas'] ?? []))),
             'processos' => array_values(array_map(fn ($x) => ['tribunal' => $x['tribunal'], 'numero' => $x['numero'], 'classe' => $x['classe'],
-                'distribuicao' => $x['distribuicao'], 'valor' => \App\Support\Reports\LaudoImovel::valor($x['valor'] ?? null), 'uf' => $x['uf'] ?? null], (array) ($p['processos'] ?? []))),
+                'distribuicao' => $x['distribuicao'], 'valor' => \App\Support\Reports\LaudoImovel::valor($x['valor'] ?? null), 'uf' => $x['uf'] ?? null,
+                'local' => $x['local'] ?? null, 'polo' => $x['polo'] ?? null], (array) ($p['processos'] ?? []))),
             'protestos' => array_values((array) ($p['protestos'] ?? [])),
         ];
     }

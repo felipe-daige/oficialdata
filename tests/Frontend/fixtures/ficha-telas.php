@@ -66,6 +66,27 @@ $siglas = array_merge(array_map(fn ($u) => ['sigla' => $u === 'DF' ? 'TJDFT' : '
 $tribunais = fn (bool $fim) => array_map(fn ($t, $i) => $t + ['grau' => null, 'estado' => $t['sigla'] === 'TJSP' ? 'achou' : ($fim ? ($i === 9 ? 'falhou' : 'nada') : ($i < 24 ? 'nada' : ($i < 27 ? 'agora' : 'fila'))), 'n' => $t['sigla'] === 'TJSP' ? 3 : 0], $siglas, array_keys($siglas));
 $processos = [['tribunal' => 'TJSP / e-SAJ', 'numero' => '10123456720258260114', 'classe' => 'Execução de Título Extrajudicial', 'distribuicao' => '12/03/2025', 'valor' => 'R$ 39.870,00'],
     ['tribunal' => 'TJSP / e-SAJ', 'numero' => '10044556620268260114', 'classe' => 'Execução Fiscal', 'distribuicao' => '04/02/2026', 'valor' => 'R$ 8.430,00'], ['tribunal' => 'TJSP / e-SAJ', 'numero' => '10009988720248260650', 'classe' => 'Procedimento Comum Cível', 'distribuicao' => '21/08/2024', 'valor' => null]];
+// Resultado de processos (17/12/2026): sem processo com tribunais sem resposta (o pedido 8), empresa com processos e nenhum tribunal respondendo.
+$trib = fn (string $sigla, string $esfera, array $ufs, string $estado, int $n = 0) => ['sigla' => $sigla, 'grau' => null, 'esfera' => $esfera, 'ufs' => $ufs, 'estado' => $estado, 'n' => $n];
+$falhas = ['AP' => [], 'BA' => [], 'PB' => [], 'RN' => [], 'TO' => [], 'TRF3' => ['MS', 'SP'], 'TRF6' => ['MG'], 'TRT9' => ['PR'], 'TRT12' => ['SC'], 'TRT18' => ['GO']];
+$ufsMeta = ['TRF1' => ['DF'], 'TRF2' => ['RJ', 'ES'], 'TRF4' => ['RS', 'PR', 'SC'], 'TRF5' => ['PE'], 'TRT2' => ['SP'], 'TRT15' => ['SP']];
+$cinquentaETres = array_merge(
+    array_map(fn ($u) => $trib($u === 'DF' ? 'TJDFT' : 'TJ'.$u, 'estadual', [$u], isset($falhas[$u]) ? 'falhou' : 'nada'), ['AC', 'AL', 'AP', 'BA', 'CE', 'DF', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PR', 'RJ', 'RN', 'RO', 'RR', 'SC', 'SE', 'SP', 'TO']),
+    array_map(fn ($n) => $trib('TRF'.$n, 'federal', $falhas['TRF'.$n] ?? $ufsMeta['TRF'.$n] ?? [], isset($falhas['TRF'.$n]) ? 'falhou' : 'nada'), range(1, 6)),
+    array_map(fn ($n) => $trib('TRT'.$n, 'trabalhista', $falhas['TRT'.$n] ?? $ufsMeta['TRT'.$n] ?? [], isset($falhas['TRT'.$n]) ? 'falhou' : 'nada'), range(1, 24)));
+$empresa = ['documento' => '11222333000181', 'nome' => 'F. D. D. SERVICOS LTDA'];
+$processosPj = [['tribunal' => 'TJSP / e-SAJ', 'numero' => '10123456720258260114', 'classe' => 'Execução de Título Extrajudicial', 'distribuicao' => '12/03/2025', 'valor' => 'R$ 39.870,00', 'local' => 'Foro de Campinas · 2ª Vara Cível', 'polo' => 'Executado'],
+    ['tribunal' => 'TJSP / e-SAJ', 'numero' => '10044556620268260114', 'classe' => 'Execução Fiscal', 'distribuicao' => '04/02/2026', 'valor' => 'R$ 8.430,00', 'local' => 'Foro de Campinas · Vara da Fazenda Pública'],
+    ['tribunal' => 'TJSP / e-SAJ', 'numero' => '10009988720248260650', 'classe' => 'Procedimento Comum Cível', 'distribuicao' => '21/08/2024', 'valor' => null, 'local' => 'Foro de Valinhos · 1ª Vara', 'polo' => 'Autor'],
+    ['tribunal' => 'TRT2', 'numero' => '10005551220255020001', 'classe' => 'Ação Trabalhista - Rito Ordinário', 'distribuicao' => '02/06/2025', 'valor' => 'R$ 52.000,00', 'local' => '1ª Vara do Trabalho de São Paulo', 'polo' => 'Reclamado'],
+    ['tribunal' => 'TRT2', 'numero' => '10007771220245020012', 'classe' => 'Ação Trabalhista - Rito Sumaríssimo', 'distribuicao' => '15/10/2024', 'valor' => 'R$ 18.200,00', 'polo' => 'Reclamada'],
+    ['tribunal' => 'TJSP / e-SAJ', 'numero' => '10203040520238260100', 'classe' => 'Monitória', 'distribuicao' => '09/01/2023', 'valor' => 'R$ 6.120,00', 'local' => 'Foro Central Cível'],
+    ['tribunal' => 'TJSP / e-SAJ', 'numero' => '10506070820228260100', 'classe' => 'Despejo por Falta de Pagamento', 'distribuicao' => '30/05/2022', 'valor' => 'R$ 14.400,00', 'polo' => 'Réu'],
+    ['tribunal' => 'TJSP / e-SAJ', 'numero' => '10908070620218260100', 'classe' => 'Cumprimento de sentença', 'distribuicao' => '11/11/2021', 'valor' => 'R$ 2.310,00'],
+    ['tribunal' => 'TJSP / e-SAJ', 'numero' => '10111213420208260100', 'classe' => 'Embargos de Terceiro Cível', 'distribuicao' => '', 'valor' => null],
+    ['tribunal' => 'TRT2', 'numero' => '10001112220195020003', 'classe' => 'Carta Precatória', 'distribuicao' => '03/03/2019', 'valor' => null, 'polo' => 'Terceiro interessado']];
+$tribunaisPj = array_map(fn ($t) => $t['sigla'] === 'TJSP' ? ['estado' => 'achou', 'n' => 7] + $t : ($t['sigla'] === 'TRT2' ? ['estado' => 'achou', 'n' => 3] + $t : ($t['sigla'] === 'TJTO' ? ['estado' => 'falhou'] + $t : ['estado' => 'nada'] + $t)), $cinquentaETres);
+$nenhum = array_map(fn ($t) => ['estado' => 'falhou'] + $t, $cinquentaETres);
 $bens = [];
 foreach ([['12.340', 'Campinas', 'SP', '2º Registro de Imóveis'], ['12.341', 'Campinas', 'SP', '2º Registro de Imóveis'], ['8.117', 'Valinhos', 'SP', 'Registro de Imóveis'], ['3.902', 'Lavras', 'MG', '1º Ofício']] as [$m, $cidade, $uf, $cart]) {
     $bens[] = ['tipo' => 'imovel_matriculado', 'rotulo' => 'Imóvel matriculado', 'matricula' => $m, 'identificador' => $m, 'cartorio' => $cart, 'municipio' => $cidade, 'uf' => $uf, 'vinculo' => $m === '12.341' ? 'ex_proprietario' : null, 'area_ha' => null, 'endereco' => null, 'fonte' => 'Pesquisa prévia de bens', 'de' => 'pessoa'];
@@ -82,7 +103,7 @@ $andLoc = ['etapas' => $etapas('feita', 'atual'), 'consultas' => array_merge(arr
 $andKit = ['etapas' => $etapas('feita', 'feita'), 'consultas' => [$consulta('CNDT', 'vendedor', 'feita', 'trabalhista'), $consulta('Certidão cível do TJSP', 'vendedor', 'feita', 'tj_civel'), $consulta('Certidão da Justiça Federal', 'vendedor', 'agora', 'judicial_federal'), $consulta('Protestos', 'vendedor', 'fila', 'protesto')]];
 $leve = fn ($d) => ['tipo' => 'documento'] + $d;
 
-// caso => [produto, dados, status, andamento, resultado]
+// caso => [produto, dados, andamento, resultado, campos do pedido (opcional)]
 $casos = [
     'relatorio' => ['posso-comprar', ['tipo' => 'compra', 'imovel' => $imovel], $andImovel, ['semaforo' => 'amarelo', 'gatilhos' => [], 'laudo' => $laudo(false), 'pessoas' => [$pessoa('HELENA C. DUARTE', 'vendedor'), $pessoa('PAULO DUARTE', 'conjuge', ['processos' => []]), ['nome' => 'JOSÉ LIMA', 'papel' => 'dono_anterior', 'consultada' => false, 'motivo' => 'sem_documento', 'fontes' => [], 'processos' => [], 'protestos' => []]], 'paginas' => 38]],
     'anunciar' => ['pronto-para-anunciar', ['tipo' => 'anunciar', 'imovel' => $imovel], $andImovel, ['semaforo' => 'verde', 'gatilhos' => [], 'laudo' => $laudo(true), 'pessoas' => [$pessoa('HELENA C. DUARTE', 'vendedor', ['processos' => []])], 'paginas' => 22]],
@@ -93,6 +114,9 @@ $casos = [
     'bens' => ['imoveis-da-pessoa', ['tipo' => 'bens', 'ufs' => ['SP', 'MG', 'PR'], 'pessoa' => $parte], $andBens, ['termometro' => ['faixa' => 'localizados', 'contagens' => ['imovel_matriculado' => 4, 'imovel_rural' => 1]], 'bens' => $bens, 'fontes' => [['nome' => 'Pesquisa prévia de bens', 'uf' => 'SP', 'situacao' => 'positiva'], ['nome' => 'Pesquisa prévia de bens', 'uf' => 'MG', 'situacao' => 'positiva'], ['nome' => 'Pesquisa prévia de bens', 'uf' => 'PR', 'situacao' => 'negativa'], ['nome' => 'Imóveis da União', 'uf' => null, 'situacao' => 'negativa'], ['nome' => 'SIGEF: parcelas certificadas', 'uf' => null, 'situacao' => 'nao_respondeu']], 'paginas' => 14]],
     'bens-nada' => ['imoveis-da-pessoa', ['tipo' => 'bens', 'ufs' => ['SP'], 'pessoa' => $parte], $andBens, ['termometro' => ['faixa' => 'nada', 'contagens' => []], 'bens' => [], 'paginas' => 8]],
     'processos' => ['documento-processos', $leve(['documento' => 'processos', 'pessoa' => ['documento' => '52998224725', 'nome' => 'ROBERTO F. LIMA']]), ['tribunais' => $tribunais(false)], ['pessoas' => [['nome' => 'ROBERTO F. LIMA', 'papel' => 'pessoa', 'fontes' => $fontes, 'processos' => $processos, 'protestos' => []]], 'tribunais' => $tribunais(true)]],
+    'processos-limpo-falhas' => ['documento-processos', $leve(['documento' => 'processos', 'pessoa' => $empresa]), ['tribunais' => $cinquentaETres], ['pessoas' => [['nome' => $empresa['nome'], 'papel' => 'pessoa', 'tipo_pessoa' => 'PJ', 'fontes' => [], 'processos' => [], 'protestos' => []]], 'tribunais' => $cinquentaETres], ['devolvido' => 0.95]],
+    'processos-pj' => ['documento-processos', $leve(['documento' => 'processos', 'pessoa' => $empresa]), ['tribunais' => $tribunaisPj], ['pessoas' => [['nome' => $empresa['nome'], 'papel' => 'pessoa', 'tipo_pessoa' => 'PJ', 'fontes' => [], 'processos' => $processosPj, 'protestos' => []]], 'tribunais' => $tribunaisPj], ['devolvido' => 0.19]],
+    'processos-nenhum-respondeu' => ['documento-processos', $leve(['documento' => 'processos', 'pessoa' => ['documento' => '52998224725', 'nome' => 'ROBERTO F. LIMA']]), ['tribunais' => $nenhum], ['pessoas' => [['nome' => 'ROBERTO F. LIMA', 'papel' => 'pessoa', 'tipo_pessoa' => 'PF', 'fontes' => [], 'processos' => [], 'protestos' => []]], 'tribunais' => $nenhum], ['devolvido' => 4.9]],
     'certidao-nada' => ['documento-certidao-trabalhista', $leve(['documento' => 'certidao-trabalhista', 'uf' => 'SP', 'pessoa' => ['documento' => '52998224725', 'nome' => 'ROBERTO F. LIMA']]), ['tribunais' => [['sigla' => 'TST', 'grau' => null, 'esfera' => 'trabalhista', 'ufs' => [], 'estado' => 'agora', 'n' => 0]]], ['pessoas' => [['nome' => 'ROBERTO F. LIMA', 'papel' => 'pessoa', 'fontes' => [$fontes[2]], 'processos' => [], 'protestos' => []]]]],
     'certidao-consta' => ['documento-protestos', $leve(['documento' => 'protestos', 'uf' => 'SP', 'pessoa' => ['documento' => '52998224725', 'nome' => 'ROBERTO F. LIMA']]), ['tribunais' => []], ['pessoas' => [['nome' => 'ROBERTO F. LIMA', 'papel' => 'pessoa', 'fontes' => [$fonte('Protestos (Cenprot Nacional)', 'protesto', 'positiva', '2 títulos em 1 cartório')], 'processos' => [], 'protestos' => [['cartorio' => '1º Tabelionato', 'cidade' => 'Campinas', 'uf' => 'SP', 'data' => '10/05/2026', 'valor' => 1240.5], ['cartorio' => '1º Tabelionato', 'cidade' => 'Campinas', 'uf' => 'SP', 'data' => '02/07/2026', 'valor' => 980.0]]]]]],
     'certidao-naosaiu' => ['documento-debitos-federais', $leve(['documento' => 'debitos-federais', 'uf' => 'SP', 'pessoa' => ['documento' => '52998224725', 'nome' => 'ROBERTO F. LIMA']]), ['tribunais' => []], ['pessoas' => [['nome' => 'ROBERTO F. LIMA', 'papel' => 'pessoa', 'fontes' => [$fonte('CND Federal (Receita e PGFN)', 'fiscal', 'indeterminada', 'A Receita não emitiu a certidão pela internet')], 'processos' => [], 'protestos' => []]]]],
@@ -104,12 +128,13 @@ $area = app(AreaFicha::class);
 $telas = app(PedidoTela::class);
 $saida = [];
 $id = 900100;
-foreach ($casos as $caso => [$produto, $dados, $andamento, $resultado]) {
+foreach ($casos as $caso => $def) {
+    [$produto, $dados, $andamento, $resultado] = $def;
     foreach (['processando', 'resultado'] as $fase) {
         $pronto = $fase === 'resultado';
         $d = $dados + ['motor' => array_filter(['resultado' => $pronto ? $resultado : null, 'leitura' => $pronto && $caso === 'matricula' ? $leitura : null])];
         $p = (new FichaPedido)->forceFill(['id' => ++$id, 'token' => str_pad('k7M2x9Qa4FzT'.$id, 40, 'x'), 'produto' => $produto, 'user_id' => $conta->id, 'autor_user_id' => $conta->id, 'status' => $pronto ? FichaPedido::PRONTO : FichaPedido::EM_PRODUCAO,
-            'dados' => $d, 'valor' => 129.0, 'emolumento' => 44.1, 'devolvido' => 0, 'arquivo_path' => $pronto ? 'arquivos/1/x.pdf' : null, 'pdf_expira_em' => now()->addMonths(6), 'created_at' => now()->subHour(), 'pago_em' => now()->subMinutes(42), 'avisado_pronto_em' => now()]);
+            'dados' => $d, 'valor' => 129.0, 'emolumento' => 44.1, 'devolvido' => $def[4]['devolvido'] ?? 0, 'arquivo_path' => $pronto ? 'arquivos/1/x.pdf' : null, 'pdf_expira_em' => now()->addMonths(6), 'created_at' => now()->subHour(), 'pago_em' => now()->subMinutes(42), 'avisado_pronto_em' => now()]);
         $p->setRelation('autor', $conta)->setRelation('relatorio', null)->setRelation('pagamento', null)->setRelation('user', $conta);
         $c = $area->cartao($p, $conta);
         $tela = $telas->de($p, $c, $andamento);
