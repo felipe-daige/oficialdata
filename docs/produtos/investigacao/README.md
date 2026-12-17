@@ -7,23 +7,29 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
+## Preço de cartório nos investigativos — 17/12/2026
+
+- [x] Investigação 5, 15 e 50 pagam a tabela do Gratuito nos produtos do ONR. A prévia por estado dentro da cota de localização cobra só o emolumento. A prévia nacional cobra uma taxa por pedido, somada aos emolumentos de cada estado.
+
+Log 17/12/2026. Regra aplicada na cobrança, na vitrine e na proposta comercial. A taxa vem da configuração e entra em vigor no deploy. [Grade de taxas e escopo](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
+
 ## Investigação 50 — decisão de 16/12/2026
 
-- [x] O plano de R$ 199 agora se chama Investigação 50 e inclui 50 localizações por dia. A partir da 51ª, vale o preço avulso da fonte com o desconto de 70%. A consulta investigativa de CPF, cuja base é R$ 9,90, sai por R$ 2,97.
+- [x] O plano de R$ 199 agora se chama Investigação 50 e inclui 50 localizações por dia. A partir da 51ª, vale o preço avulso da fonte. A consulta investigativa de CPF, cuja base é R$ 9,90, sai por R$ 2,97 com o desconto de 70%.
 - [x] O código interno `investigacao_ilimitado` identifica o mesmo plano e as assinaturas ligadas a ele. O seeder publica o nome e a cota no banco após o deploy.
 
 Log 17/12/2026. Cobrança do excedente conferida pelo fluxo de consultas com fila simulada. [Grade e passo pós-deploy](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
 
-## Crédito mensal e taxas de cartório nos planos de investigação — 16/12/2026
+## Crédito mensal e descontos de consulta nos planos de investigação — 16/12/2026
 
 - [x] Investigação 5, 15 e 50 incluem 10, 30 e 60 consultas de crédito por mês, incluindo o cadastro Quod para buscar o endereço mais recente disponível.
-- [x] Os descontos de 30%, 50% e 70% valem para consultas fora da cota e para taxas de cartório na tela, respeitados os pisos. O cadastro Quod avulso no Investigação 50 sai a R$ 1,00. Nos relatórios, valem 15%, 30% e 50%.
+- [x] Os descontos de 30%, 50% e 70% valem para consultas fora da cota, respeitados os pisos e a regra de cartório acima. O cadastro Quod avulso no Investigação 50 sai a R$ 1,00. Nos relatórios, valem 15%, 30% e 50%.
 
 Log 16/12/2026. Cotas de crédito e descontos da tela publicados na vitrine e na proposta comercial. A grade, as taxas por ato e o comando de pós-deploy ficam na [cota diária](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
 
 ## Pesquisa prévia na cota dos planos de investigação — 16/12/2026
 
-- [x] No Investigação 5, 15 e 50, a pesquisa prévia de bens avulsa na tela usa uma localização e cobra só o emolumento do cartório dentro da cota. Após 5, 15 ou 50 localizações no dia, vale o preço avulso do plano.
+- [x] No Investigação 5, 15 e 50, a pesquisa prévia de bens avulsa na tela usa uma localização e cobra só o emolumento do cartório dentro da cota. Após 5, 15 ou 50 localizações no dia, vale a taxa do Gratuito mais o emolumento.
 - [x] A devolução da prévia coberta repõe a localização e o valor debitado. Visualização de matrícula e inteiro teor seguem avulsos. O relatório Busca de bens (R3) cobra à parte no pedido e, por isso, suas prévias não consomem localização.
 
 Log 16/12/2026. Regra registrada na [cota diária](../../plataforma/camada-consultas/cota-diaria.md), com cobertura de preço, consumo e estorno no app-test.

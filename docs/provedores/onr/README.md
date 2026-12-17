@@ -7,16 +7,21 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
-## Taxas na tela dos planos Investigação — 16/12/2026
+## Taxas dos planos Investigação — 17/12/2026
 
-Os descontos de consultas dos investigativos (30%, 50% e 70%) se aplicam às taxas de cartório na
-tela, com os pisos de `api.onr_taxas`. A [grade de taxas por ato](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2)
-inclui a prévia fora da cota de localização.
+- [x] Investigação 5, 15 e 50 pagam as taxas do Gratuito. A regra vale para a prévia por estado fora
+  da cota, matrícula, inteiro teor e cadeia dominial. A Prévia Nacional, a pesquisa qualificada, as
+  certidões por tipo, o Monitor Registral e o e-Protocolo usam as taxas correspondentes via `PrecoOnr`.
+  A prévia por estado dentro da cota de localização paga só o emolumento.
+
+Log 17/12/2026. Paridade de taxas verificada no app-test, com valores de cartório simulados.
+[Grade por ato](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2) e
+[ledger](smokes.md#2026-12-17--taxas-onr-dos-investigativos-na-tabela-do-gratuito).
 
 ## Prévia avulsa nos planos Investigação — 16/12/2026
 
 Na tela, a prévia avulsa dentro da localização cobra o emolumento e usa uma unidade da cota. Após
-as 5, 15 ou 50 localizações do plano, soma-se a taxa avulsa. A regra comercial e os limites estão no [contrato de cota diária](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
+as 5, 15 ou 50 localizações do plano, soma-se a taxa avulsa do Gratuito. A regra comercial e os limites estão no [contrato de cota diária](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
 
 ## Prazos de retorno e expediente — 13/12/2026
 

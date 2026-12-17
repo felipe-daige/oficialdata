@@ -47,7 +47,7 @@
                 'cota' => $ilimitado ? 'Ilimitadas' : ($dia ?? $caps['localizacao_inclusas_mes'] ?? 0),
                 'unidade' => $ilimitado ? 'localizações · uso justo de '.$caps['localizacao_teto_dia'].' por dia' : ($dia !== null ? 'localizações por dia' : 'localizações por mês'),
                 'beneficios' => [
-                    'Na cota, '.\App\Support\Planos\MatrizPlanos::PREVIA_NA_LOCALIZACAO.'.',
+                    \App\Support\Planos\MatrizPlanos::CARTORIO_INVESTIGACAO.' Prévia por estado na cota, só o emolumento.',
                     $caps['credito_inclusas_mes'].' consultas de crédito incluídas por mês',
                     $p['assentos'].' '.((string)$p['assentos']==='1' ? 'usuário' : 'usuários'),
                     \App\Support\Planos\MatrizPlanos::descontosInvestigacao($caps),

@@ -26,8 +26,8 @@ test('a cota do card diferencia consultas gratuitas e localizações na cota', f
     $c = MatrizPlanos::colunas(SubscriptionPlan::allActive());
 
     expect(MatrizPlanos::cotaCard($c['essencial']))->toBe(['numero' => '10', 'por' => '/dia', 'rotulo' => 'consultas gratuitas', 'nota' => 'todo dia, inclusive certidões, sem custo por consulta', 'data' => '10'])
-        ->and(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '5', 'por' => '/dia', 'rotulo' => 'localizações na cota', 'nota' => 'todo dia, e 10 consultas de crédito por mês. Na cota, pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => '5'])
-        ->and(MatrizPlanos::cotaCard($c['investigacao_ilimitado']))->toBe(['numero' => '50', 'por' => '/dia', 'rotulo' => 'localizações na cota', 'nota' => 'todo dia, e 60 consultas de crédito por mês. Na cota, pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => '50'])
+        ->and(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '5', 'por' => '/dia', 'rotulo' => 'localizações na cota', 'nota' => 'todo dia, e 10 consultas de crédito por mês. Cartório pelo preço do plano Gratuito. Na cota, pesquisa de matrículas por estado pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => '5'])
+        ->and(MatrizPlanos::cotaCard($c['investigacao_ilimitado']))->toBe(['numero' => '50', 'por' => '/dia', 'rotulo' => 'localizações na cota', 'nota' => 'todo dia, e 60 consultas de crédito por mês. Cartório pelo preço do plano Gratuito. Na cota, pesquisa de matrículas por estado pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => '50'])
         ->and(MatrizPlanos::cotaCard($c['free']))->toBeNull();
 });
 
@@ -38,7 +38,7 @@ test('itens do card investigativo', function () {
         ->map(fn ($i) => implode('', MatrizPlanos::fraseItem($i[0], (string) $i[1])))->all();
 
     expect($frases)->toBe([
-        'Até 50% em consultas fora da cota e taxas de cartório. 30% em relatórios.',
+        'Até 50% em consultas fora da cota. 30% em relatórios.',
         'Empresas em que a pessoa é sócia, grátis',
         'Ferramenta de investigação, do CPF às empresas e bens',
         '2 usuários',

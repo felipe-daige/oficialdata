@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 17/12/2026. [Cartório na Investigação pela tabela do Gratuito](plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2), com a prévia por estado na cota pagando só o emolumento.
+
 - [x] 17/12/2026. [Investigação 50](produtos/investigacao/README.md#investigação-50--decisão-de-16122026) com cota de 50 localizações por dia e preço avulso de plano a partir da 51ª.
 
 - [x] 16/12/2026. [Investigação: 10/30/60 consultas de crédito por mês e desconto de consultas nas taxas de cartório da tela](plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
