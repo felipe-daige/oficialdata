@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 17/12/2026. [Testes de CND estadual](../tests/TestCase.php) isolam as URLs dos robôs SEFAZ herdadas do ambiente de produção.
+
 - [x] 17/12/2026. [Investigação 50](produtos/investigacao/README.md#investigação-50--decisão-de-16122026) com cota de 50 localizações por dia e preço avulso de plano a partir da 51ª.
 
 - [x] 16/12/2026. [Investigação: 10/30/60 consultas de crédito por mês e desconto de consultas nas taxas de cartório da tela](plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
