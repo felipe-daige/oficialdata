@@ -19,13 +19,13 @@ use Illuminate\Support\Collection;
  */
 final class ConsultasDaPessoa
 {
-    /** Consultas avulsas que respondem cada tema. Sanções não se vende avulsa: vem no Posso comprar?. */
+    /** Consultas avulsas que respondem cada tema. */
     private const AVULSAS = [
         'processos' => ['processos'],
         'protestos' => ['protestos'],
-        'dividas' => ['debitos-federais'],
+        'dividas' => ['dividas', 'debitos-federais'],
         'certidoes' => ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal'],
-        'sancoes' => [],
+        'sancoes' => ['sancoes'],
     ];
 
     /** Qual grupo de `ConsultasPessoaFicha` vale para cada papel, por ficha. O fiador leva as mesmas do inquilino. */
@@ -172,6 +172,10 @@ final class ConsultasDaPessoa
         $grupos = array_map(fn ($f) => (string) ($f['grupo'] ?? ''), $fontes);
         $saida = [];
         foreach (self::AVULSAS[$tema] ?? [] as $slug) {
+            // A certidão federal é alternativa para pedidos antigos e quando a pesquisa não estiver à venda.
+            if ($slug === 'debitos-federais' && $saida !== []) {
+                continue;
+            }
             $doc = DocumentosFicha::buscar($slug);
             if (! DocumentosFicha::vende($doc) || (isset(self::CERTIDAO_FEITA[$slug]) && preg_grep(self::CERTIDAO_FEITA[$slug], $grupos) !== [])) {
                 continue;
@@ -183,7 +187,7 @@ final class ConsultasDaPessoa
                     'emissor' => OrgaosFicha::emissor($slug), 'logos' => OrgaosFicha::doDocumento($slug), 'icone' => DocumentosFichaPagina::ICONES[$slug] ?? 'documento', 'botao' => 'Consultar'];
             }
         }
-        // Sem avulsa à venda (sanções nunca tem; a da Receita às vezes sai do ar), quem consulta o tema é o Posso comprar?.
+        // Sem avulsa à venda, quem consulta o tema é o Posso comprar?.
         if ($saida === [] && $fontes === [] && ($comprar = ProdutosFicha::buscar('posso-comprar')) !== null && $comprar['disponivel']) {
             $preco = collect(ProdutosFicha::catalogoArea())->firstWhere('slug', 'posso-comprar')['preco'] ?? null;
             $saida[] = ['nome' => 'Vem na ficha Posso comprar?', 'url' => MarcaFicha::url('/app/relatorios/posso-comprar/pedir?pessoa='.$pessoa->id), 'preco' => $preco,

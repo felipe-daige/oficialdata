@@ -169,14 +169,27 @@
                 <input type="hidden" name="cotacao" value="">
             @elseif ($consultaPessoa ?? false)
                 <section class="a-bloco">
-                    <h2>Quem você quer consultar</h2>
+                    @if ($painel)
+                        <div class="gc-origem">
+                            @include('ficha.partials.orgaos', ['logos' => \App\Support\Ficha\OrgaosFicha::doDocumento($doc['slug']), 'tam' => 'm', 'max' => 3])
+                            <div>
+                                <strong>{{ \App\Support\Ficha\OrgaosFicha::emissor($doc['slug']) }}</strong>
+                                <span>@include('ficha.partials.icone', ['nome' => 'relogio']){{ \App\Support\Ficha\DocumentosFichaPagina::PRAZOS[$doc['slug']] }} <span>@include('ficha.partials.icone', ['nome' => 'documento']) PDF</span></span>
+                            </div>
+                        </div>
+                    @endif
+                    @unless ($painel && ($daPessoa ?? null))
+                        <h2>Quem você quer consultar</h2>
+                    @endunless
                     @if ($daPessoa ?? null)@include('ficha.partials.pessoa-escolhida', ['campo' => 'pessoa'])@endif
                     <div class="a-grade">
                         @unless ($daPessoa ?? null)
                             <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
                             <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
                         @endunless
-                        <label class="a-campo">Data de nascimento, se for pessoa física<input type="date" name="pessoa[nascimento]" value="{{ $daPessoa['nascimento'] ?? '' }}" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
+                        @if (! $painel || ($daPessoa['tipo'] ?? null) !== 'PJ')
+                            <label class="a-campo">{{ $painel && ($daPessoa ?? null) ? 'Data de nascimento' : 'Data de nascimento, se for pessoa física' }}<input type="date" name="pessoa[nascimento]" value="{{ $daPessoa['nascimento'] ?? '' }}" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
+                        @endif
                         {{-- Processos é a busca nacional: sem estado. --}}
                         @if ($doc['slug'] !== \App\Services\Api\DocumentosPessoaApi::NACIONAL)
                             <label class="a-campo">Estado<select name="uf" required><option value="">Escolha</option>@foreach (DocumentosFicha::ufsPessoa($doc['slug']) as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
@@ -238,7 +251,13 @@
         </div>
 
         <aside class="a-recibo">
-            <p class="a-recibo__topo"><strong>Resumo</strong><span id="recibo-situacao">Estimativa</span></p>
+            <p class="a-recibo__topo"><strong>
+                @if ($painel && ($consultaPessoa ?? false))
+                    @include('ficha.partials.icone', ['nome' => 'recibo']) Pagamento
+                @else
+                    Resumo
+                @endif
+            </strong><span id="recibo-situacao">Estimativa</span></p>
             <dl id="recibo-linhas" aria-live="polite"></dl>
             <p class="a-erro" id="ficha-erro" role="alert" hidden></p>
             <div class="a-recibo__pagar" id="ficha-pagamento" data-pos-cotacao hidden>

@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 17/12/2026 — Ficha vende Dívidas e Sanções avulsas e atualiza a gaveta de consultas da pessoa.
+
 - [x] 17/12/2026 — Ficha da pessoa distingue consulta avulsa de relatório e mostra o ícone na gaveta.
 
 - [x] 17/12/2026 — Ficha liga resultados a pessoas por documento da conta e facilita o caminho de volta aos pedidos.

@@ -30,7 +30,7 @@ use RuntimeException;
 
 /**
  * Consultas avulsas de pessoa para parceiro isento (Ficha do Imóvel, 11/12/2026): certidão trabalhista, cível do
- * TJ, Justiça Federal, protestos, débitos federais e processos, pela mesma rota dos documentos do ONR
+ * TJ, Justiça Federal, protestos, débitos federais, dívidas, sanções e processos, pela mesma rota dos documentos do ONR
  * (`/v1/documentos/{doc}`). Contrato em docs/plataforma/api/relatorios.md ("Consultas avulsas de pessoa").
  *
  * As chaves de cada consulta saem da composição do R1 (`ComposicaoEssencial`) para o tipo de pessoa e o estado,
@@ -44,7 +44,7 @@ use RuntimeException;
 class DocumentosPessoaApi
 {
     /** Os slugs da rota, na ordem do catálogo da Ficha. */
-    public const DOCS = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'processos'];
+    public const DOCS = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos'];
 
     /** Sem a marca da Ficha, as que entregam a própria certidão da origem quando só uma fonte respondeu; as outras, o PDF do lote. */
     private const CERTIDOES = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'debitos-federais'];
@@ -249,6 +249,7 @@ class DocumentosPessoaApi
             // Felipe, 13/12/2026: só a consulta com datas (R$ 1,80 medido), preço único; o resumo não entra nem de reserva.
             'protestos' => ['protestos'],
             'debitos-federais' => ['cnd_federal'],
+            'dividas', 'sancoes' => (array) config("relatorios.composicao.{$doc}.{$tipoPessoa}", []),
             self::NACIONAL => $fontesNacionais ?? ($this->nacional[$tipoPessoa] ??= app(EspecificacaoBuscaProcessualNacional::class)->fontesPara($tipoPessoa, 0)),
             default => [],
         };

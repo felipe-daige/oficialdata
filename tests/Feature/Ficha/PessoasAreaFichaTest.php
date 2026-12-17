@@ -340,3 +340,21 @@ it('em "Onde apareceu" o pedido que ainda consulta mostra o andamento no cartão
     expect($html)->toMatch('#class="pp-onde--vivo" data-pedido="'.$p->id.'"#')->toContain('data-conta-pedido')
         ->and(substr_count($html, 'pp-onde__vivo'))->toBe(1)->and($html)->toContain('data-pedido="'.$pronto->id.'"');
 });
+
+it('abre a consulta avulsa na gaveta e mostra a resposta no tema da mesma pessoa', function () {
+    app()->instance('ficha.consultas_pessoa', array_fill_keys(['dividas', 'sancoes', 'protestos', 'certidao-civel-tj'], ['SP' => ['PF' => 5.98, 'PJ' => 9.9]]));
+    paAvulsa($this->conta, 'certidao-trabalhista', FichaPedido::PRONTO, paFontes([['CNDT', 'trabalhista', 'negativa']]));
+    $id = FichaPessoa::sole()->id;
+    $url = $this->h.'/app/pessoas/'.$id;
+    $pagina = $this->actingAs($this->conta)->get($url)->assertOk();
+    foreach (['dividas', 'sancoes', 'protestos', 'certidao-civel-tj'] as $slug) {
+        $link = $this->h.'/app/certidoes/'.$slug.'/pedir?pessoa='.$id;
+        $pagina->assertSee($link, false);
+        $form = $this->get($link.'&painel=1')->assertOk()->assertSee('gaveta-consulta')
+            ->assertSee('gc-origem')->assertSee('da_pessoa[pessoa]', false)->assertDontSee('11144477735');
+    }
+    paAvulsa($this->conta, 'dividas', FichaPedido::PRONTO, paFontes([['PGFN', 'divida', 'positiva']]));
+    paAvulsa($this->conta, 'sancoes', FichaPedido::PRONTO, paFontes([['CEIS', 'sancao', 'positiva']]));
+    $this->get($url)->assertOk()->assertSee('href="#tema-dividas"', false)->assertSee('href="#tema-sancoes"', false)
+        ->assertSee('PGFN')->assertSee('CEIS')->assertSee('a conferir')->assertDontSee('Há sanção registrada');
+});

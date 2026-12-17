@@ -17,7 +17,7 @@ uses(RefreshDatabase::class);
 function chavesPessoaTodas(): array
 {
     $tj = (array) config('relatorios.tj');
-    $chaves = ['cndt', 'certidao_trf', 'cnd_federal', ...(array) config('relatorios.composicao.protestos')];
+    $chaves = ['cndt', 'certidao_trf', 'cnd_federal', ...(array) config('relatorios.composicao.protestos'), ...config('relatorios.composicao.dividas.PJ'), ...config('relatorios.composicao.sancoes.PJ')];
     foreach ($tj as $uf) {
         $chaves = [...$chaves, ...(array) ($uf['processos'] ?? []), ...(array) ($uf['certidoes']['civel'] ?? [])];
     }
@@ -57,7 +57,7 @@ it('cada consulta monta as chaves do estado e do tipo', function () {
         ->and($api->chaves('certidao-justica-federal', 'PF', 'SP'))->toBe(['certidao_trf'])
         ->and($api->chaves('protestos', 'PF', 'SP'))->toBe(['protestos'])
         ->and($api->chaves('debitos-federais', 'PJ', 'SP'))->toBe(['cnd_federal'])
-        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'processos'])
+        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos'])
         ->and(DocumentosPessoaApi::ehPessoa('protestos'))->toBeTrue()
         ->and(DocumentosPessoaApi::ehPessoa('matricula'))->toBeFalse();
 });
@@ -692,3 +692,16 @@ it('reconsulta só falhas do mesmo alvo pelo rateio original e nunca volta à bu
     $dp = App\Models\ConsultaLote::findOrFail($id)->resultado_resumo['documento_parceiro'];
     expect($dp['chaves'])->toBe([$erro])->and($dp['preco']['por_chave'])->toBe([$erro => 0.05]);
 });
+
+it('orça e abre o lote avulso com as fontes do tema e do tipo de pessoa', function (string $doc, string $tipo) {
+    Bus::fake();
+    [, , $token] = contaPessoaDoc();
+    $dados = corpoPessoaDoc($tipo === 'PJ' ? ['documento' => '11222333000181', 'nascimento' => null] : []);
+    $chaves = config("relatorios.composicao.{$doc}.{$tipo}");
+    $this->postJson('/v1/orcamento/documento/'.$doc, $dados, hPessoaDoc($token))->assertOk()->assertJsonPath('data.0.liberado', true);
+    $id = $this->postJson('/v1/documentos/'.$doc, $dados + ['referencia' => 'avulsa', 'emolumento_max' => 0], hPessoaDoc($token))
+        ->assertStatus(202)->json('data.0.protocolo');
+    $lote = App\Models\ConsultaLote::findOrFail($id);
+    expect($lote->fontes_selecionadas)->toBe($chaves)
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(round(count($chaves) * 4.9, 2));
+})->with(['dividas', 'sancoes'])->with(['PF', 'PJ']);

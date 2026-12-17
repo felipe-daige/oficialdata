@@ -1317,3 +1317,37 @@ a.pd-linha:hover{background:var(--papel)}.pd-linha__nome{display:grid;line-heigh
     .pp-gira, .pp-vivo__folha b, .pp-vivo__barra > span, .pp-espera li, .pp-tema:has(.pp-gira) .pp-pontos, .pp-onde--vivo .pp-onde__icone, .pp-chegou, .pp-secao:target, .pp-consultar > li:target { animation: none !important; }
     .pp-vivo__barra[data-sem-conta] > span { width: 100%; opacity: .45; }
 }
+
+/* Consultas da pessoa na gaveta. */
+.gaveta-consulta .a-nova { gap: 18px; }
+.gc-origem, .gc-origem span:not(.fi-orgaos, .fi-orgao), .gaveta-consulta .a-recibo__topo strong {
+    display: flex; align-items: center; gap: 8px;
+}
+.gc-origem {
+    gap: 14px; padding: 16px; margin-bottom: 18px; border-radius: 16px;
+    border: 1px solid var(--pauta); color: var(--titulo);
+    background: linear-gradient(110deg, var(--faixa), color-mix(in srgb, var(--limao) 13%, var(--folha)));
+}
+.gc-origem > div > span { flex-wrap: wrap; color: var(--suave); font-size: 14px; margin-top: 4px; }
+.gc-origem .fi-icone { width: 16px; height: 16px; }
+.gc-origem > div > span > span { white-space: nowrap; }
+.gaveta-consulta .a-escolhida { border: 0; background: transparent; padding: 2px 0; }
+.gaveta-consulta .a-escolhida .pp-ini { background: var(--titulo); color: var(--folha); border-radius: 50%; }
+.gaveta-consulta .a-escolhida__quem { flex-direction: column; }
+.gaveta-consulta .a-grade { margin-bottom: 0; }
+.gaveta-consulta .a-recibo { gap: 12px; padding: clamp(16px, 4vw, 24px); background: var(--faixa); }
+.gaveta-consulta .a-recibo__topo strong { color: var(--titulo); }
+.gaveta-consulta .a-recibo__topo .fi-icone { color: var(--verde); width: 22px; height: 22px; }
+.gaveta-consulta .a-recibo dl div:first-child { border-top: 1px dashed var(--pauta); padding-top: 14px; }
+.gaveta-consulta .a-recibo dl div:only-child dd { font-size: 24px; line-height: 1.15; }
+.gaveta-consulta .a-recibo .a-btn { min-height: 48px; }
+@media (min-width: 540px) {
+    .gaveta-consulta .a-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+    .gaveta-consulta .a-grade > :only-child { grid-column: 1 / -1; }
+}
+@media (max-width: 400px) {
+    .gc-origem { align-items: flex-start; gap: 10px; padding: 12px; }
+    .gc-origem .fi-orgaos { --o: 28px; }
+    .gaveta-consulta .a-escolhida { flex-wrap: wrap; }
+    .gaveta-consulta .a-escolhida__quem { min-width: 130px; }
+}

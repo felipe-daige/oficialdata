@@ -254,3 +254,12 @@ it('o validador do PDF da Ficha é o endereço dela; o da OficialData continua o
     expect(laudoPessoaTexto('certidao-trabalhista', ['cndt' => ['status' => 'Negativa']], ['cndt']))->toContain('fichadoimovel.com.br/v/rel-')->not->toContain('oficialdata.com.br/v/');
     expect(App\Support\Documento\Conferencia::url('rel', 'ABC123'))->not->toContain('fichadoimovel');
 });
+
+it('separa apontamentos de falhas nas novas avulsas', function () {
+    expect(laudoPessoaTexto('dividas', ['pgfn_devedores' => ['status' => 'Negativa']], ['pgfn_devedores', 'cadin_nacional']))
+        ->toContain('Consulta incompleta')->toContain('Não respondeu');
+    expect(laudoPessoaTexto('sancoes', ['ceis' => ['status' => 'Positiva', 'registros' => [['nome_informado' => 'NOME EXEMPLO']]]], ['ceis']))
+        ->toContain('Há registros a conferir')->toContain('homônimo')->toContain('NOME EXEMPLO');
+    expect(laudoPessoaTexto('dividas', ['pgfn_devedores' => ['status' => 'Positiva', 'total_divida' => 1020.34]], ['pgfn_devedores']))
+        ->toContain('1.020,34');
+});

@@ -37,6 +37,8 @@ final class OrgaosFicha
         'certidao-justica-federal' => ['cjf'],
         'protestos' => ['cenprot'],
         'debitos-federais' => ['receita_federal', 'pgfn'],
+        'dividas' => ['pgfn'],
+        'sancoes' => ['cgu', 'cnj', 'ofac', 'onu'],
         'processos' => ['cnj'],
     ];
 
@@ -55,6 +57,8 @@ final class OrgaosFicha
         'certidao-justica-federal' => 'Justiça Federal',
         'protestos' => 'Cartórios de protesto (Cenprot)',
         'debitos-federais' => 'Receita Federal e PGFN',
+        'dividas' => 'PGFN e Cadin Nacional',
+        'sancoes' => 'Cadastros nacionais e listas internacionais',
         'processos' => 'Tribunais de todo o Brasil',
     ];
 

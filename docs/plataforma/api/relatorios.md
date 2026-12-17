@@ -336,7 +336,7 @@ junto com a pesquisa nacional da tela (`PesquisaNacional::habilitadaPara`).
 
 **Reconsulta de processos (17/12/2026).** No orçamento, envie `reconsultar` com a referência original da mesma conta e do mesmo CPF/CNPJ. O servidor cruza as falhas do lote fechado com as fontes nacionais disponíveis para esse alvo. O orçamento devolve `fontes` e soma as parcelas originais de cada chave. No pedido, envie a mesma referência em `reconsultar`, a lista em `fontes`, o `preco_cotado` e uma nova `referencia`. A lista só restringe a seleção. Sem chaves elegíveis, a resposta é 422. O lote antigo permanece intacto.
 
-Seis consultas de um CPF ou CNPJ, vendidas avulsas pela Ficha, pela mesma rota dos documentos. Código:
+Oito consultas de um CPF ou CNPJ previstas para venda avulsa pela Ficha conforme a disponibilidade, pela mesma rota dos documentos. Código:
 `DocumentosPessoaApi` (chaves, preço, situação) e `ComposicaoImovel::saiComNomeENascimento`.
 
 | `{doc}` | Fontes, por tipo de pessoa e estado | Entrega |
@@ -345,6 +345,8 @@ Seis consultas de um CPF ou CNPJ, vendidas avulsas pela Ficha, pela mesma rota d
 | `certidao-civel-tj` | a cível do TJ do estado (`ComposicaoEssencial::certidoesTj`) | a certidão (o PDF do lote se o estado tiver mais de uma) |
 | `certidao-justica-federal` | `certidao_trf` | a certidão |
 | `protestos` | só `protestos` (com datas, R$ 1,80 de custo medido); sem ela no ar, não vende | o PDF do lote |
+| `dividas` | PGFN e Cadin Nacional em `relatorios.composicao.dividas`, por tipo | PDF por fonte, separado da certidão fiscal |
+| `sancoes` | CEIS, CNEP, improbidade, OFAC, ONU e, para PJ, trabalho escravo em `relatorios.composicao.sancoes` | PDF por fonte com correspondências a conferir |
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
 | `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes em partes iguais (o centavo que sobra vai de um em um). Inclui a Justiça do Trabalho (CEAT por região, `FonteForaDoCatalogo`) desde 15/12/2026; em `pessoas[]` toda fonte sai no tema `processos` | o PDF do lote |
 
@@ -459,6 +461,8 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 - `pessoas[].processos[]` ganhou `valor` e `uf`.
 
 ## Log
+
+- 17/12/2026 — Incluídas `dividas` e `sancoes` em opções, orçamento, pedido, PDF e retorno da pessoa. O total soma as fontes elegíveis do catálogo e a devolução segue o valor de cada uma.
 
 - 2026-12-16: `andamento` no GET aberto e os campos das telas de resultado (`laudo`, `conta`, `bens`, `fontes`, `tribunais`, `atos[]` com trecho sem documento).
 

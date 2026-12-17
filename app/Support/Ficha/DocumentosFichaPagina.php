@@ -15,7 +15,7 @@ final class DocumentosFichaPagina
         'Pesquisas de imóveis' => ['pesquisa-previa', 'pesquisa-nacional', 'pesquisa-qualificada', 'quem-foi-dono'],
         'Registro, monitor e IPTU' => ['protocolo-eletronico', 'monitor-registral', 'certidao-iptu'],
         // Consultas avulsas de pessoa (11/12/2026): só aparecem as que têm preço nas opções da API (`DocumentosFicha::vende`).
-        'Consultas da pessoa' => ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'processos'],
+        'Consultas da pessoa' => ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos'],
     ];
 
     /** Um ícone por consulta no catálogo do início (nomes de `ficha.partials.icone`), sem repetir. */
@@ -26,7 +26,7 @@ final class DocumentosFichaPagina
         'quem-foi-dono' => 'historico',
         'protocolo-eletronico' => 'enviar', 'monitor-registral' => 'sino', 'certidao-iptu' => 'recibo',
         'certidao-trabalhista' => 'predio', 'certidao-civel-tj' => 'balanca', 'certidao-justica-federal' => 'livro',
-        'protestos' => 'alerta', 'debitos-federais' => 'dinheiro', 'processos' => 'lista',
+        'protestos' => 'alerta', 'debitos-federais' => 'dinheiro', 'dividas' => 'recibo', 'sancoes' => 'escudo', 'processos' => 'lista',
     ];
 
     /** Abas do catálogo no celular (nome curto e ícone de cada grupo). */
@@ -45,7 +45,7 @@ final class DocumentosFichaPagina
         'quem-foi-dono' => 'Donos anteriores',
         'protocolo-eletronico' => 'Registro da escritura', 'monitor-registral' => 'Monitor da matrícula', 'certidao-iptu' => 'Certidão de IPTU',
         'certidao-trabalhista' => 'Trabalhista', 'certidao-civel-tj' => 'Certidão cível', 'certidao-justica-federal' => 'Justiça Federal',
-        'protestos' => 'Protestos', 'debitos-federais' => 'Débitos federais', 'processos' => 'Processos',
+        'protestos' => 'Protestos', 'debitos-federais' => 'Débitos federais', 'dividas' => 'Dívidas', 'sancoes' => 'Sanções', 'processos' => 'Processos',
     ];
 
     /** Prazo curto de cada consulta, no cartão da conta (/app/certidoes). O prazo inteiro fica no resumo. */
@@ -56,7 +56,7 @@ final class DocumentosFichaPagina
         'quem-foi-dono' => 'Orçamento em 3 dias', 'protocolo-eletronico' => 'Dias úteis', 'monitor-registral' => '30 dias',
         'certidao-iptu' => 'Minutos',
         'certidao-trabalhista' => 'Minutos', 'certidao-civel-tj' => 'Minutos a horas', 'certidao-justica-federal' => 'Minutos a horas',
-        'protestos' => 'Minutos', 'debitos-federais' => 'Minutos', 'processos' => 'Cerca de 30 min',
+        'protestos' => 'Minutos', 'debitos-federais' => 'Minutos', 'dividas' => 'Minutos', 'sancoes' => 'Minutos', 'processos' => 'Cerca de 30 min',
     ];
 
     private const RI = 'Cartório de registro de imóveis, pelo sistema oficial dos cartórios.';
@@ -232,6 +232,22 @@ final class DocumentosFichaPagina
                 'exemplo' => [['Pessoa', self::CPF_EXEMPLO], ['Protestos', '1 título'], ['Cartório', 'Tabelionato de Protesto de Campinas'], ['Protestado em', 'Março de 2025']],
                 'usos' => ['Ver se a pessoa tem dívida protestada antes do negócio.', 'Avaliar um inquilino ou um fiador.', 'Conferir uma empresa antes do contrato.'],
                 'precisa' => self::DA_PESSOA, 'fonte' => 'Cartórios de protesto do Brasil.', 'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
+            ],
+            'dividas' => [
+                'curto' => 'Dívida ativa e pendências no Cadin Nacional.',
+                'entrega' => 'O resultado por fonte em PDF',
+                'recebe' => ['Registros encontrados nas bases consultadas', 'Indicação de fontes sem resposta'],
+                'exemplo' => [['Pessoa', self::CPF_EXEMPLO], ['Dívida ativa', 'Nada consta'], ['Cadin Nacional', 'Consta']],
+                'usos' => ['Verificar pendências do vendedor antes da compra.', 'Conferir uma empresa antes do contrato.'],
+                'precisa' => self::DA_PESSOA, 'fonte' => 'PGFN e Cadin Nacional, conforme disponibilidade.', 'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
+            ],
+            'sancoes' => [
+                'curto' => 'Sanções nacionais e listas restritivas internacionais.',
+                'entrega' => 'O resultado por fonte em PDF',
+                'recebe' => ['Apontamentos nas bases consultadas', 'Possíveis coincidências de nome para conferir'],
+                'exemplo' => [['Pessoa', self::CPF_EXEMPLO], ['CEIS', 'Nada consta'], ['ONU', 'Nada consta']],
+                'usos' => ['Conferir o vendedor antes do negócio.', 'Verificar possíveis homônimos.'],
+                'precisa' => self::DA_PESSOA, 'fonte' => 'CEIS, CNEP, improbidade, OFAC e ONU. Para empresas, também trabalho escravo. Conforme disponibilidade.', 'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
             ],
             'debitos-federais' => [
                 'curto' => 'Débito com a Receita Federal ou dívida ativa da União.',

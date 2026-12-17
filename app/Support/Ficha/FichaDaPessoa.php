@@ -62,6 +62,7 @@ final class FichaDaPessoa
                 $tema === 'processos' => self::linhaProcessos($processos, $positivas, $semTexto),
                 $positivas > 0 && $tema === 'protestos' => ['x', $protestos === [] ? 'consta' : count($protestos).' · '.self::brl(array_sum(array_map(fn ($p) => (float) ($p['valor'] ?? 0), $protestos)))],
                 $positivas > 0 && $tema === 'certidoes' => ['x', implode(' · ', array_filter([$positivas.' positiva'.($positivas > 1 ? 's' : ''), $ok > 0 ? $ok.' ok' : null, $semTexto]))],
+                $positivas > 0 && $tema === 'sancoes' => ['atencao', 'a conferir'],
                 $positivas > 0 => ['x', 'consta'],
                 $semResposta > 0 => ['atencao', $tema === 'certidoes' && $ok > 0 ? $ok.' ok · '.$semTexto : $semTexto],
                 default => ['ok', $tema === 'certidoes' ? $ok.' ok' : 'nada consta'],
@@ -411,7 +412,7 @@ final class FichaDaPessoa
             $pesou('protestos') ? ['titulo' => 'Baixa dos protestos', 'texto' => 'Comprovante de pagamento ou carta de anuência do credor.', 'tom' => 'erro'] : null,
             $pesou('dividas') ? ['titulo' => 'Quitação da dívida', 'texto' => 'Comprovante de pagamento ou do parcelamento em dia.', 'tom' => 'erro'] : null,
             $pesou('certidoes') ? ['titulo' => 'Certidão que explique a positiva', 'texto' => 'Atualizada, com o que consta e a situação de cada item.', 'tom' => 'erro'] : null,
-            $pesou('sancoes') ? ['titulo' => 'Conversa com um advogado', 'texto' => 'Há sanção registrada. Vale entender o alcance antes de assinar.', 'tom' => 'erro'] : null,
+            collect($temas)->contains(fn ($t) => $t['tema'] === 'sancoes' && ($t['texto'] ?? '') === 'a conferir') ? ['titulo' => 'Conversa com um advogado', 'texto' => 'Confira a identidade e o alcance do registro antes de assinar.', 'tom' => 'erro'] : null,
         ]));
         if ($semResposta['n'] > 0) {
             $t = collect($temas)->firstWhere('tema', $semResposta['tema']);
@@ -454,8 +455,11 @@ final class FichaDaPessoa
     private static function iconeDa(array $fonte, array $processos): string
     {
         return match ((string) ($fonte['situacao'] ?? '')) {
-            LeitorResultados::POSITIVA => self::temaDa($fonte) !== 'processos'
-                || collect($processos)->contains(fn ($p) => ($p['tribunal'] ?? null) === ($fonte['rotulo'] ?? null) && self::alcanca((array) $p)) ? 'x' : 'atencao',
+            LeitorResultados::POSITIVA => match (self::temaDa($fonte)) {
+                'sancoes' => 'atencao',
+                'processos' => collect($processos)->contains(fn ($p) => ($p['tribunal'] ?? null) === ($fonte['rotulo'] ?? null) && self::alcanca((array) $p)) ? 'x' : 'atencao',
+                default => 'x',
+            },
             LeitorResultados::NEGATIVA => 'ok',
             default => 'atencao',
         };
@@ -464,7 +468,7 @@ final class FichaDaPessoa
     private static function situacaoTexto(array $fonte): string
     {
         return match ((string) ($fonte['situacao'] ?? '')) {
-            LeitorResultados::POSITIVA => 'consta',
+            LeitorResultados::POSITIVA => self::temaDa($fonte) === 'sancoes' ? 'a conferir' : 'consta',
             LeitorResultados::NEGATIVA => 'nada consta',
             LeitorResultados::INDETERMINADA => 'inconclusiva',
             default => 'não respondeu',
@@ -498,7 +502,7 @@ final class FichaDaPessoa
         $p = self::daConta($user, $id);
 
         return $p === null || blank($p->nome) ? null
-            : ['id' => $p->id, 'nome' => $p->nome, 'documento' => self::mascarar($p->documento), 'nascimento' => $p->nascimento?->format('Y-m-d')];
+            : ['id' => $p->id, 'tipo' => $p->tipo, 'nome' => $p->nome, 'documento' => self::mascarar($p->documento), 'nascimento' => $p->nascimento?->format('Y-m-d')];
     }
 
     /** Uma busca por pedido. O documento completo serve apenas para cruzar os registros da mesma conta. */
