@@ -47,11 +47,13 @@ class LaudoPessoaPdf
         }
         $linhas = array_values($this->montar->linhas(['' => $chaves], $dados));
 
+        $blocos = fn () => array_combine($chaves, array_map(fn ($c) => (array) $this->leitor->bloco($dados, $c), $chaves));
         $laudo = match ($doc) {
+            'dividas', 'sancoes' => LaudoPessoa::registros($doc, $linhas, $blocos()),
             'processos' => LaudoPessoa::processos($this->processos($lote, $dados, $chaves, $documento, $nome), $empresa, count($anexos)),
             'protestos' => LaudoPessoa::protestos($linhas[0], (array) $this->leitor->bloco($dados, $chaves[0]),
                 $this->montar->protestos($linhas, $dados), $empresa),
-            default => LaudoPessoa::certidoes($doc, $linhas, array_combine($chaves, array_map(fn ($c) => (array) $this->leitor->bloco($dados, $c), $chaves)), $empresa, count($anexos)),
+            default => LaudoPessoa::certidoes($doc, $linhas, $blocos(), $empresa, count($anexos)),
         };
 
         $paginas = array_sum(array_column($anexos, 'paginas'));

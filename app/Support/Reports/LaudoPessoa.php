@@ -31,6 +31,8 @@ final class LaudoPessoa
         'certidao-justica-federal' => 'Certidão da Justiça Federal',
         'protestos' => 'Protestos em cartório',
         'debitos-federais' => 'Débitos com a Receita Federal',
+        'dividas' => 'Dívidas e pendências federais',
+        'sancoes' => 'Sanções e listas restritivas',
         'processos' => 'Processos na Justiça',
     ];
 
@@ -387,6 +389,72 @@ final class LaudoPessoa
             'tribunais' => [], 'semNada' => [], 'semNadaTotal' => 0,
             'limite' => 'A consulta mostra os protestos registrados na data deste laudo.',
         ];
+    }
+
+    /** @param list<array<string, mixed>> $linhas */
+    public static function registros(string $doc, array $linhas, array $blocos): array
+    {
+        $sancoes = $doc === 'sancoes';
+        $estados = array_count_values(array_column($linhas, 'situacao'));
+        $achados = $estados[LeitorResultados::POSITIVA] ?? 0;
+        $faltam = count($linhas) - $achados - ($estados[LeitorResultados::NEGATIVA] ?? 0);
+        $incompleto = $faltam > 0 || $linhas === [];
+        $icone = $sancoes ? 'balanca' : 'recibo';
+        $cor = $achados || $incompleto ? 'amarelo' : 'verde';
+
+        return [
+            'onde' => $sancoes ? 'Cadastros de sanções e listas restritivas' : 'Dívida ativa e pendências federais',
+            'sinal' => ['cor' => $cor, 'titulo' => $achados ? 'Há registros a conferir' : ($incompleto ? 'Consulta incompleta' : 'Nada consta nas fontes consultadas'),
+                'frase' => $incompleto ? 'Há fontes sem resposta conclusiva.' : 'Resultado das bases consultadas na data do pedido.'],
+            'quadros' => [[$icone, 'Fontes com apontamentos', $cor, (string) $achados], ['relogio', 'Sem conclusão', $faltam ? 'amarelo' : 'verde', (string) $faltam]],
+            'tituloPontos' => 'Resultado por fonte',
+            'pontos' => array_map(function (array $l) use ($icone, $sancoes, $blocos) {
+                $positivo = $l['situacao'] === LeitorResultados::POSITIVA;
+
+                return [
+                    'cor' => $positivo && $sancoes ? 'amarelo' : self::cor($l), 'icone' => $icone,
+                    'titulo' => LaudoImovel::fonte($l['rotulo']),
+                    'selo' => $positivo && $sancoes ? 'A conferir' : LaudoImovel::resultado($l),
+                    'detalhe' => self::detalhesRegistro($l['chave'], $blocos[$l['chave']] ?? [], $positivo),
+                    'significa' => $positivo && $sancoes ? 'Confirme a identidade antes de atribuir o registro.' : null,
+                    'fazer' => null,
+                ];
+            }, $linhas),
+            'outros' => [], 'mais' => 0, 'protestos' => [], 'maisProtestos' => 0, 'tribunais' => [], 'semNada' => [], 'semNadaTotal' => 0,
+            'limite' => $sancoes ? 'Uma coincidência de nome pode ser de um homônimo.' : 'Esta consulta não substitui a certidão de regularidade fiscal.',
+        ];
+    }
+
+    /** @return list<string> */
+    private static function detalhesRegistro(string $chave, array $bloco, bool $positivo): array
+    {
+        if ($chave === 'pgfn_devedores') {
+            $total = $bloco['total_divida'] ?? null;
+
+            return array_values(array_filter([
+                $positivo && is_numeric($total) ? 'Total na PGFN de R$ '.number_format((float) $total, 2, ',', '.') : null,
+                ! empty($bloco['posicao']) ? 'Posição da base em '.(self::data($bloco['posicao']) ?? $bloco['posicao']) : null,
+            ]));
+        }
+        if (! $positivo) {
+            return [];
+        }
+        if ($chave === 'cadin_nacional') {
+            $dados = \App\Services\Relatorios\DestaqueRelatorio::de($chave, $bloco);
+
+            return array_values(array_filter([$dados['valor'], ...$dados['fatos']]));
+        }
+
+        $detalhes = [];
+        foreach ((array) ($bloco['registros'] ?? []) as $registro) {
+            $campos = array_intersect_key((array) $registro, array_flip(['nome_informado', 'nome', 'name', 'tipo', 'orgao_sancionador', 'processo', 'program', 'list', 'reference_number']));
+            $linha = implode(' · ', array_filter($campos, 'is_scalar'));
+            if ($linha !== '') {
+                $detalhes[] = $linha;
+            }
+        }
+
+        return $detalhes;
     }
 
     private static function cor(array $linha): string

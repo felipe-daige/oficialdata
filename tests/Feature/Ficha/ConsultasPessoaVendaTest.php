@@ -10,7 +10,7 @@ use App\Support\Ficha\DocumentosFichaPagina;
 
 const PESSOA_HOST = 'https://fichadoimovel.com.br';
 
-const CONSULTAS_PESSOA = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'processos'];
+const CONSULTAS_PESSOA = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos'];
 
 function opcoesPessoaFicha(array $mapa, array $tribunais = []): void
 {
@@ -22,7 +22,7 @@ function opcoesPessoaFicha(array $mapa, array $tribunais = []): void
     app()->forgetScopedInstances();
 }
 
-it('as 6 consultas de pessoa ficam no catálogo, com o preço das opções', function () {
+it('as 8 consultas de pessoa ficam no catálogo, com o preço das opções', function () {
     opcoesPessoaFicha(['certidao-trabalhista' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9], 'MG' => ['PF' => null, 'PJ' => 3.9]]]);
     $d = DocumentosFicha::buscar('certidao-trabalhista');
 

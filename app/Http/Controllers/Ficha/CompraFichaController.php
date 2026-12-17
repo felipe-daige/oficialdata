@@ -150,7 +150,7 @@ class CompraFichaController extends Controller
             'privado' => true,
             'conta' => $conta,
             // Conta sem CPF ou CNPJ: pede quem é o solicitante do documento.
-            'pedeSolicitante' => $conta !== null && ! in_array($doc['campos'], ['pessoa', 'nacional', 'iptu', 'leitura'], true) && ! ($dono?->cnpj ?: $dono?->cpf),
+            'pedeSolicitante' => $conta !== null && ! in_array($doc['campos'], ['pessoa', 'nacional', 'iptu', 'leitura', 'consulta-pessoa'], true) && ! ($dono?->cnpj ?: $dono?->cpf),
             // Certidão de IPTU: as cidades que a API atende, como no IPTU do Posso comprar?.
             'cidadesIptu' => $doc['campos'] === 'iptu' ? $this->motor->opcoes()['cidades_iptu'] : [],
             // Cadeia dominial: sem preço antes do pedido; o botão pede o orçamento ao cartório.

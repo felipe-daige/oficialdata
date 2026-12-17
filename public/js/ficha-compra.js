@@ -75,12 +75,28 @@
             if (r.locacao) return estimarLocacao();
             // Certidão de IPTU: preço fechado da prefeitura, sem cartório nem desconto.
             if (r.semCartorio) {
-                var fechado = [[r.rotulo || 'Documento', brl(r.base)], ['Total', brl(r.base), true]];
+                var base = r.base;
+                if (r.consultaPessoa) {
+                    var documento = form.elements.namedItem('pessoa[documento]')?.value.replace(/[^a-z0-9]/gi, '') || '';
+                    var tipo = r.tipo || (documento.length === 14 ? 'PJ' : documento.length === 11 ? 'PF' : null);
+                    var estado = form.elements.namedItem('uf')?.value;
+                    var valores = Object.entries(r.precos).filter(([uf]) => !estado || uf === estado)
+                        .flatMap(([, precos]) => tipo ? [precos[tipo]] : Object.values(precos))
+                        .filter(Number.isFinite);
+                    if (!valores.length) {
+                        pintar([]);
+                        nota.textContent = 'Consulta indisponível para este documento e estado.';
+                        return;
+                    }
+                    base = Math.min(...valores);
+                }
+                var fechado = r.consultaPessoa ? [[base < Math.max(...valores) ? 'A partir de' : 'Consulta', brl(base), true]]
+                    : [[r.rotulo || 'Documento', brl(base)], ['Total', brl(base), true]];
                 if (r.conta) {
-                    var doCred = Math.min(r.credito, r.base), doSal = Math.min(r.saldo, r.base - doCred);
+                    var doCred = Math.min(r.credito, base), doSal = Math.min(r.saldo, base - doCred);
                     if (doCred > 0) fechado.push(['Sai do crédito', brl(-doCred)]);
                     if (doSal > 0) fechado.push(['Sai do saldo', brl(-doSal)]);
-                    fechado.push(['Falta no Pix', brl(Math.max(0, r.base - doCred - doSal)), true]);
+                    if (!r.consultaPessoa || doCred || doSal) fechado.push(['Falta no Pix', brl(Math.max(0, base - doCred - doSal)), true]);
                 }
                 pintar(fechado);
                 nota.textContent = r.notaFechada || 'Preço fechado. A prefeitura não cobra taxa.';
@@ -184,6 +200,7 @@
                     if (p.da_conta) l.push(['Sai do crédito e do saldo', '- ' + p.da_conta]);
                     l.push(['Falta no Pix', p.pix || 'R$ 0,00', true]);
                 }
+                if (r.consultaPessoa && l.length === 3 && !p.da_conta && p.pix === p.total) l = [['Total no Pix', p.total, true]];
                 pintar(l);
                 posCotacao(true);
                 pagar.textContent = p.pix ? 'Gerar o Pix de ' + p.pix : (r.pedir || 'Pedir a ficha');

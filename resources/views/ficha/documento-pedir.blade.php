@@ -32,6 +32,14 @@
         'notaFechada' => $leituraPdf ? 'Preço fechado. Sem cartório: lemos o PDF que você enviar.' : ($consultaPessoa ? ($doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? 'Preço fechado. A busca é em todo o Brasil.'
             : 'O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.') : null),
         'destinoPedido' => $consultaPessoa ? 'a consulta começa' : null];
+    if ($consultaPessoa && $painel) {
+        $recibo['rotulo'] = 'Consulta';
+        $recibo['pedir'] = 'Confirmar consulta';
+        $recibo['consultaPessoa'] = true;
+        $recibo['precos'] = DocumentosFicha::precosPessoa($doc['slug']);
+        $recibo['tipo'] = $daPessoa['tipo'] ?? null;
+        $recibo['notaFechada'] = 'Confira o valor final antes de confirmar.';
+    }
     $pagar = $orcamento ? '/documentos/'.$doc['slug'].'/orcamento' : '/documentos/'.$doc['slug'].'/pagar';
     // A navegação mostra a mesma família: os documentos da matrícula ou as certidões por tipo.
     $familia = fn (array $d) => match ($d['campos']) { 'certidao' => 'certidao', 'consulta-pessoa' => 'pessoa', default => 'imovel' };
@@ -40,7 +48,7 @@
 
 @section('conteudo')
     @if ($painel)
-        <div class="a pedido-incorporado">
+        <div class="a pedido-incorporado{{ $consultaPessoa ? ' gaveta-consulta' : '' }}">
     @elseif ($conta)
         <header class="a-cab"><h1>Documento avulso</h1></header>
     @else

@@ -13,7 +13,7 @@
 @elseif (! $t['consultado'] && count($t['consultar']) === 1)
     @php($oferta = $t['consultar'][0])
     {{-- Abre na gaveta; data-titulo é o título dela (js/ficha-painel.js). --}}
-    <a class="pp-acao pp-acao--pedir" href="{{ $oferta['url'] }}" data-relatorio data-titulo="{{ $oferta['nome'] }}" data-apoio="{{ $oferta['emissor'] ?? '' }}" aria-label="{{ $oferta['botao'] }} sobre {{ mb_strtolower($t['rotulo']) }}">
+    <a class="pp-acao pp-acao--pedir" href="{{ $oferta['url'] }}" data-relatorio data-titulo="{{ $oferta['nome'] }}" data-apoio="{{ ($oferta['botao'] === 'Ver relatório') ? ($oferta['emissor'] ?? '') : '' }}" aria-label="{{ $oferta['botao'] }} sobre {{ mb_strtolower($t['rotulo']) }}">
         <span hidden data-selo>@include('ficha.partials.icone', ['nome' => $oferta['icone'] ?? 'documento'])</span>
         {{ $oferta['botao'] }}
     </a>

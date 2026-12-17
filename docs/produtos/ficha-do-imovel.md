@@ -61,6 +61,9 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 
 ## O que existe
 
+- [x] 17/12/2026 — Dívidas e Sanções avulsas em Pessoas e no catálogo. Consultar abre o formulário com a pessoa da conta. A gaveta exibe marcas, prazo, documento mascarado e estimativa por UF e tipo. A confirmação usa a cotação do servidor. Os resultados aparecem por fonte na seção do tema. Correspondências de sanções pedem conferência de identidade.
+- Dívidas prioriza PGFN e Cadin Nacional. Débitos federais continua uma certidão separada, oferecida como alternativa se a pesquisa estiver fora e a certidão disponível. Sem preço elegível, o atalho identifica o relatório. As opções da API ficam em cache por até uma hora na Ficha.
+
 - [x] 17/12/2026 — Na pessoa, “Consultar” abre a avulsa e “Ver relatório” identifica a oferta do Posso comprar? quando não há avulsa. O topo da gaveta usa o ícone do catálogo.
 
 - [x] Marca por host: `App\Support\Ficha\MarcaFicha` (lê `FICHA_URL`; vazio = desligada).
@@ -543,6 +546,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 17/12/2026 — Venda avulsa de Dívidas e Sanções, laudos por fonte e novo formulário lateral de consultas da pessoa.
 
 - 17/12/2026 — Diferenciados os atalhos de avulsas e relatório no resumo e nas ofertas da pessoa, com selo na gaveta.
 
