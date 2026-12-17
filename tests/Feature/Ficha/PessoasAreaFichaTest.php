@@ -309,10 +309,13 @@ it('as ofertas levam a marca de quem emite e o preço inteiro, sem texto escondi
     $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$id)->assertOk()
         ->assertSee('data-titulo="Protestos em cartório"', false)->assertSee('Cartórios de protesto (Cenprot)')
         ->assertSee("R$\u{00A0}9,90")->assertSee('class="fi-orgaos', false)->getContent();
+    expect($html)->toContain('aria-label="Ver relatório sobre sanções"')
+        ->toContain('aria-label="Consultar sobre protestos"')
+        ->toContain('hidden data-selo');
     // O nome ia escondido dentro do botão e saía repetido ao copiar ("Protestos em cartórioConsultar").
     expect($html)->not->toContain('<strong class="a-sr">');
     // Dívidas e sanções levam ao mesmo Posso comprar?: uma linha só, e o atalho de cada uma desce até ela.
-    expect(substr_count($html, 'aria-label="Consultar: Vem na ficha Posso comprar?"'))->toBe(1)
+    expect(substr_count($html, 'aria-label="Ver relatório: Vem na ficha Posso comprar?"'))->toBe(1)
         ->and($html)->toContain('Processos, dívidas e sanções')->toContain('id="tema-dividas"')->toContain('id="tema-sancoes"');
 });
 

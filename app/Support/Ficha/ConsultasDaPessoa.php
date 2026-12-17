@@ -165,7 +165,7 @@ final class ConsultasDaPessoa
      * nunca consultado e sem avulsa à venda leva ao Posso comprar?, que consulta os cinco.
      *
      * @param  list<array<string, mixed>>  $fontes  as fontes que já responderam
-     * @return list<array{nome: string, url: string, preco: ?string, emissor: ?string, logos: list<array<string, mixed>>, icone: ?string}>
+     * @return list<array{nome: string, url: string, preco: ?string, emissor: ?string, logos: list<array<string, mixed>>, icone: string, botao: string}>
      */
     public static function paraConsultar(string $tema, FichaPessoa $pessoa, array $fontes = []): array
     {
@@ -180,14 +180,14 @@ final class ConsultasDaPessoa
             // Não vende para este tipo de pessoa em estado nenhum: não oferece.
             if ($precos !== []) {
                 $saida[] = ['nome' => $doc['nome'], 'url' => MarcaFicha::url('/app/certidoes/'.$slug.'/pedir?pessoa='.$pessoa->id), 'preco' => (count(array_unique($precos)) > 1 ? 'a partir de ' : '').AreaFicha::brl((float) min($precos)),
-                    'emissor' => OrgaosFicha::emissor($slug), 'logos' => OrgaosFicha::doDocumento($slug), 'icone' => null];
+                    'emissor' => OrgaosFicha::emissor($slug), 'logos' => OrgaosFicha::doDocumento($slug), 'icone' => DocumentosFichaPagina::ICONES[$slug] ?? 'documento', 'botao' => 'Consultar'];
             }
         }
         // Sem avulsa à venda (sanções nunca tem; a da Receita às vezes sai do ar), quem consulta o tema é o Posso comprar?.
         if ($saida === [] && $fontes === [] && ($comprar = ProdutosFicha::buscar('posso-comprar')) !== null && $comprar['disponivel']) {
             $preco = collect(ProdutosFicha::catalogoArea())->firstWhere('slug', 'posso-comprar')['preco'] ?? null;
             $saida[] = ['nome' => 'Vem na ficha Posso comprar?', 'url' => MarcaFicha::url('/app/relatorios/posso-comprar/pedir?pessoa='.$pessoa->id), 'preco' => $preco,
-                'emissor' => 'Confere os 5 assuntos de uma vez', 'logos' => [], 'icone' => (string) $comprar['icone']];
+                'emissor' => 'Confere os 5 assuntos de uma vez', 'logos' => [], 'icone' => (string) $comprar['icone'], 'botao' => 'Ver relatório'];
         }
 
         return $saida;

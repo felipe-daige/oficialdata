@@ -61,6 +61,8 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 
 ## O que existe
 
+- [x] 17/12/2026 — Na pessoa, “Consultar” abre a avulsa e “Ver relatório” identifica a oferta do Posso comprar? quando não há avulsa. O topo da gaveta usa o ícone do catálogo.
+
 - [x] Marca por host: `App\Support\Ficha\MarcaFicha` (lê `FICHA_URL`; vazio = desligada).
 - [x] Páginas: início, `/produtos/{slug}` e `/certidoes` (`routes/ficha.php`,
   `SiteFichaController`, `resources/views/ficha/`, `public/css/ficha.css`).
@@ -541,6 +543,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 17/12/2026 — Diferenciados os atalhos de avulsas e relatório no resumo e nas ofertas da pessoa, com selo na gaveta.
 
 - [x] 17/12/2026 — Identificação compartilhada em todos os moldes de resultado e na ficha simples. Na área logada, `ficha.partials.identificacao-pessoa` lista uma ficha por documento da conta com seus papéis, sem criar cadastros. `<sc-fichas>` reaproveita o bloco da ficha simples. O topo de Pessoas leva a “Onde apareceu” e cada linha abre o pedido.
 

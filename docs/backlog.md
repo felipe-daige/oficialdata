@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 17/12/2026 — Ficha da pessoa distingue consulta avulsa de relatório e mostra o ícone na gaveta.
+
 - [x] 17/12/2026 — Ficha liga resultados a pessoas por documento da conta e facilita o caminho de volta aos pedidos.
 
 - [x] 17/12/2026 — Ficha da pessoa acessível pelo cartão da Certidão Trabalhista na área logada.
