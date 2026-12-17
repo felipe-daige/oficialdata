@@ -231,15 +231,21 @@ it('pedido da tela e de outra conta não aparecem na API', function () {
     $this->getJson("/v1/consultas/monitor-registral/{$p->id}", mrApiH($outro))->assertNotFound();
 });
 
-it('o preço é o do canal API: plano sem degrau de cartório paga a taxa da API, não a da tela', function () {
+it('o preço é o do canal API: plano de investigação paga pela API o mesmo que o Gratuito', function () {
     mrApiRobo();
     [, $owner, $t] = mrApiConta();
+    $ctx = ['user_id' => $owner->id, 'canal' => MargemOnrResolver::CANAL_API];
+    $gratuito = PrecoOnr::detalhar('registradores_certidao', 70.4, 0.0, $ctx)['total'];
     assinarPlanoTeste($owner, (string) array_key_first((array) config('planos.investigativos')));
-    $api = PrecoOnr::detalhar('registradores_certidao', 70.4, 0.0, ['user_id' => $owner->id, 'canal' => MargemOnrResolver::CANAL_API]);
-    expect($api['total'])->not->toEqual(PrecoOnr::detalhar('registradores_certidao', 70.4, 0.0, ['user_id' => $owner->id])['total']);
+    $api = PrecoOnr::detalhar('registradores_certidao', 70.4, 0.0, $ctx);
+    // Investigativo paga o ONR pela tabela do Gratuito, na tela e na API (Felipe, 17/12/2026).
+    expect($api['total'])->toEqual($gratuito);
 
     $p = mrApiCotado($this, $t);
     expect((float) $p->alvo_contexto['preco']['total'])->toEqual($api['total']);
+    // Prova de que o plano é lido: um plano com degrau de cartório paga menos que o Gratuito.
+    assinarPlanoTeste($owner, 'essencial');
+    expect(PrecoOnr::detalhar('registradores_certidao', 70.4, 0.0, $ctx)['total'])->toBeLessThan($gratuito);
 });
 
 it('a documentação ensina orçamento, pedido e acompanhamento, sem travessão e sem Idempotency-Key', function () {

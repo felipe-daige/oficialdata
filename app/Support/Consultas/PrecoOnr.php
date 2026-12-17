@@ -2,6 +2,7 @@
 
 namespace App\Support\Consultas;
 
+use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\Consultas\VolumeMensal;
 use App\Services\Entitlements\EntitlementService;
@@ -32,9 +33,8 @@ final class PrecoOnr
         // 🔴 Toda chamada pela API paga a operação UMA vez (Felipe, 2026-10-16): ou gasta 1 da cota,
         // ou a NOSSA parte não fica abaixo do piso `api.piso_taxa_cartorio`. Na cota, só o emolumento —
         // a assinatura já pagou captcha, robô e servidor; ao custo, a taxa some mas o piso fica.
-        $piso = ($alvo['canal'] ?? null) === MargemOnrResolver::CANAL_API
-            ? max(0.0, (float) config('api.piso_taxa_cartorio', 0.30))
-            : 0.0;
+        $canalApi = ($alvo['canal'] ?? null) === MargemOnrResolver::CANAL_API;
+        $piso = $canalApi ? max(0.0, (float) config('api.piso_taxa_cartorio', 0.30)) : 0.0;
 
         // Desde 2026-10-27 a cota cobra a taxa reduzida do degrau (`taxaNaCota`), congelada no alvo
         // em `_cota_onr_taxa` pelo débito; marca sem a taxa (pedido anterior) segue só emolumento.
@@ -104,35 +104,24 @@ final class PrecoOnr
             return ['taxa' => max($piso, $taxa), 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'execucao_absorvida' => true];
         }
 
-        if (($alvo['canal'] ?? null) === MargemOnrResolver::CANAL_API) {
-            // Pedido anterior ao reajuste: não recalcular a condição já aceita.
-            if (isset($alvo['_margem_onr_pct'])) {
-                return ['taxa' => 0.0, 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'percentual_legado' => (float) $alvo['_margem_onr_pct']];
-            }
-
-            // O piloto NÃO chega aqui: desde 2026-11-10 ele paga a taxa do Integrador, resolvida
-            // acima junto com o plano. Esta é a tabela de quem não tem plano nem piloto.
-            //
-            // 🔴 GRATUITO paga pela API o MESMO da tela (Felipe, 25/11/2026): 29,90/29,90/39,90 + emolumento
-            // e execução, e cai no fim do método junto com a tela. A tabela abaixo (9,90/14,90/19,90)
-            // ficou para quem tem plano contratado sem degrau (investigativo) e segue piso de
-            // `comDesconto`. Motivo: a API do Gratuito saía mais barata que a tela pelo mesmo ato, e
-            // quem automatizava a tela (conta 79) pagava o dobro de quem tinha token.
-            // Sem usuário (vitrine, guia, PDF de preços) é quem ainda não tem plano: preço da tela.
-            $dono = $userId > 0 ? User::find($userId)?->accountOwner() : null;
-            $plano = $dono === null ? null : app(EntitlementService::class)->planoContratado($dono);
-            if ($plano !== null && $plano->codigo !== \App\Models\SubscriptionPlan::CODIGO_FREE) {
-                $taxas = (array) config('api.onr_taxas', []);
-
-                return self::menorComFaixa(['taxa' => (float) ($taxas[$fonte] ?? 0), 'cobertura_pct' => 0.0, 'operacional' => 0.0], $faixa, $piso, $explicacao);
-            }
+        // Pedido anterior ao reajuste: mantém a condição já aceita.
+        if ($canalApi && isset($alvo['_margem_onr_pct'])) {
+            return ['taxa' => 0.0, 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'percentual_legado' => (float) $alvo['_margem_onr_pct']];
         }
 
-        // Plano CONTRATADO (trial não barateia o cartório). Nos investigativos, a taxa segue o desconto das consultas.
-        $user = $userId > 0 ? User::find($userId) : null;
-        $plano = $user === null ? null : app(EntitlementService::class)->planoContratado($user->accountOwner());
-        $desconto = (float) config('planos.investigativos.'.$plano?->codigo.'.desconto_consultas',
-            self::descontoDe($plano?->capability('margem_avulsa')));
+        // Só o plano contratado entra no preço do cartório. Investigativos usam a tabela do
+        // Gratuito na tela e na API (Felipe, 17/12/2026). Na API, a faixa de volume ainda se aplica.
+        $dono = $userId > 0 ? User::find($userId)?->accountOwner() : null;
+        $plano = $dono === null ? null : app(EntitlementService::class)->planoContratado($dono);
+        $investigativo = $plano?->categoria() === SubscriptionPlan::CATEGORIA_INVESTIGATIVO;
+        if ($canalApi && ! $investigativo && $plano !== null && $plano->codigo !== SubscriptionPlan::CODIGO_FREE) {
+            // Mantém a taxa do canal para os demais planos contratados sem degrau ou integrador.
+            $taxas = (array) config('api.onr_taxas', []);
+
+            return self::menorComFaixa(['taxa' => (float) ($taxas[$fonte] ?? 0), 'cobertura_pct' => 0.0, 'operacional' => 0.0], $faixa, $piso, $explicacao);
+        }
+
+        $desconto = $investigativo ? 0.0 : self::descontoDe($plano?->capability('margem_avulsa'));
 
         return self::menorComFaixa(self::comDesconto($fonte, $desconto), $faixa, $piso, $explicacao);
     }
@@ -353,15 +342,14 @@ final class PrecoOnr
             return ['taxa' => (float) $taxa, 'cobertura_pct' => 0.0, 'operacional' => 0.0];
         }
 
-        $desconto = config("planos.escada.{$codigo}.desconto") ?? config("planos.investigativos.{$codigo}.desconto_consultas") ?? 0;
+        $desconto = config("planos.escada.{$codigo}.desconto") ?? 0;
 
         return self::comDesconto($fonte, (float) $desconto);
     }
 
     /**
-     * Taxa regressiva da tela (Felipe, 2026-10-27): a taxa do Gratuito com o desconto do plano, o
-     * mesmo das consultas extras. Piso: a taxa da API (`api.onr_taxas`) — o assinante da tela nunca
-     * paga menos que o revendedor, e o robô atende os dois com a mesma capacidade.
+     * Taxa do Gratuito com o desconto de cartório aplicável. Usa `api.onr_taxas` como piso,
+     * limitado à taxa cheia.
      */
     private static function comDesconto(string $fonte, float $desconto): array
     {

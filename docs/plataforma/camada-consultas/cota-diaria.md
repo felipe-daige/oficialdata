@@ -31,15 +31,15 @@ diária incluída (`AcordoComercial::condicoesDaOferta`). Trial manual empresta 
 
 ### Investigação (08/12/2026, fase 2)
 
-| Plano (`codigo`) | Preço | Localizações | Crédito | Consultas fora da cota e taxas de cartório na tela | Relatórios |
+| Plano (`codigo`) | Preço | Localizações | Crédito | Consultas fora da cota (exceto ONR) | Relatórios |
 |---|---|---|---|---|---|
 | Investigação 5 (`investigacao_50`) | R$ 49 | 5 por dia (era 50 por mês) | 10 por mês | 30% | 15% |
 | Investigação 15 (`investigacao_100`) | R$ 99 | 15 por dia (era 100 por mês) | 30 por mês | 50% | 30% |
 | Investigação 50 (`investigacao_ilimitado`) | R$ 199 | 50 por dia | 60 por mês | 70% | 50% |
 
 `localizacao_inclusas_dia` no seeder (`planos.investigativos.*.localizacao_dia`). A cota renova à
-meia-noite de São Paulo. Após 5, 15 ou 50 localizações no dia, vale o preço da fonte com o desconto
-do plano. No Investigação 50, a consulta investigativa de CPF sai a R$ 2,97 (30% de R$ 9,90).
+meia-noite de São Paulo. Após 5, 15 ou 50 localizações no dia, a prévia por estado segue a tabela do
+Gratuito e as outras fontes de localização seguem o desconto de consultas. No Investigação 50, a consulta investigativa de CPF sai a R$ 2,97 (30% de R$ 9,90).
 O código `investigacao_ilimitado` foi preservado. A cota de crédito é mensal e inclui o cadastro Quod para
 buscar o endereço mais recente disponível. A R$ 0,89 por consulta (custo máximo, pelo score),
 usar toda a cota custa até R$ 8,90, R$ 26,70 e R$ 53,40, frente às mensalidades de R$ 49, R$ 99
@@ -47,24 +47,29 @@ e R$ 199.
 
 Desde 16/12/2026, a pesquisa prévia avulsa na tela (`pesquisa_previa_bens`) usa uma unidade de
 LOCALIZAÇÃO e cobra somente o emolumento. A lista `planos.cartorio_na_localizacao` é própria dos
-investigativos. Após 5, 15 ou 50 localizações no dia, a prévia cobra o emolumento mais a taxa
-avulsa do plano. O estorno devolve a unidade usada e o valor debitado, inclusive na devolução tardia. Visualização e inteiro teor seguem fora da localização.
-A API, a Prévia Nacional e o relatório Busca de bens têm cobrança própria.
+investigativos. No excedente, a prévia cobra o emolumento mais a taxa do Gratuito. O estorno devolve a
+unidade usada e o valor debitado, inclusive na devolução tardia. A cota cobre apenas a prévia por estado
+avulsa na tela. A API, a Prévia Nacional e o relatório Busca de bens não consomem essa cota.
 
 O seeder grava `desconto_consultas` (30/50/70) como `margem_avulsa`. As consultas avulsas
 respeitam os pisos de custo e de fonte sensível. O cadastro Quod avulso no Investigação 50 sai a
-R$ 1,00, o piso para dados pessoais de terceiros vigente desde 10/09/2026. `PrecoOnr` usa
-`desconto_consultas` para as taxas de cartório na tela, respeitando os pisos de `api.onr_taxas`.
-A chave `desconto` continua definindo os percentuais dos relatórios (15/30/50).
+R$ 1,00, o piso para dados pessoais de terceiros vigente desde 10/09/2026. A chave `desconto`
+continua definindo os percentuais dos relatórios (15/30/50).
 
-| Taxa na tela, sem emolumento | Investigação 5 | Investigação 15 | Investigação 50 |
-|---|---:|---:|---:|
-| Visualização de matrícula | R$ 20,93 | R$ 14,95 | R$ 14,90 |
-| Certidão de inteiro teor | R$ 27,93 | R$ 19,95 | R$ 19,90 |
-| Pesquisa prévia fora da cota | R$ 20,93 | R$ 14,95 | R$ 9,90 |
-| Cadeia dominial | R$ 41,93 | R$ 29,95 | R$ 29,90 |
+Desde 17/12/2026, `PrecoOnr` usa a tabela do Gratuito nos três investigativos. A Prévia Nacional
+usa a taxa da prévia por estado uma vez por pedido. A pesquisa qualificada usa essa mesma taxa, as
+certidões por tipo e o Monitor Registral usam a do inteiro teor, e o e-Protocolo usa a da cadeia
+dominial. Na API segue a faixa de volume do Gratuito.
 
-Após o merge e o deploy, rode o seeder seletivo para atualizar o nome e as cotas no banco.
+| Taxa na tela, sem emolumento | Gratuito e Investigação 5, 15 e 50 |
+|---|---:|
+| Pesquisa prévia por estado fora da cota | R$ 29,90 |
+| Visualização de matrícula | R$ 29,90 |
+| Certidão de inteiro teor | R$ 39,90 |
+| Cadeia dominial | R$ 59,90 |
+
+O deploy da taxa lê `planos.onr.taxas` e dispensa seeder. Para mudanças de nome ou cota, o seeder
+seletivo atualiza os três registros do catálogo no banco.
 
 ```bash
 docker exec -u www-data oficialdata-app-1 php artisan planos:semear investigacao_50 investigacao_100 investigacao_ilimitado
@@ -153,7 +158,8 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
 - [x] Parceiro: Comercial diário com 15% de desconto, R$ 509. Empresarial fica "Sob consulta", acordo
       de cota mensal (Felipe, 09/12/2026).
 - [x] Planos Investigação na mesma lógica (fase 2, 08/12/2026).
-- [x] Crédito mensal em 10/30/60 e desconto das consultas nas taxas de cartório da tela (16/12/2026).
+- [x] Crédito mensal em 10/30/60 (16/12/2026).
+- [x] Cartório pela tabela do Gratuito, com prévia por estado coberta pagando só o emolumento (17/12/2026).
 - [x] Investigação 50 com cota diária e preço avulso após a 50ª localização (decisão de 16/12/2026).
 - [x] Flag e textos mensais da escada removidos (fase 2, 08/12/2026).
 - [x] Busca nacional fora da cota diária, pelo preço dela (09/12/2026, decisão delegada pelo
@@ -174,3 +180,4 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
   enxuta: motor, card e Clara). Pedido urgente do Felipe para o trial da conta 194.
 - 16/12/2026: ampliada a cota de crédito dos investigativos e alinhado o desconto das taxas de cartório da tela ao das consultas.
 - 17/12/2026: Investigação 50 usa a mesma regra de excedente dos outros dois planos.
+- 17/12/2026: taxas ONR dos investigativos voltam à tabela do Gratuito. A prévia por estado mantém a cobertura de localização.

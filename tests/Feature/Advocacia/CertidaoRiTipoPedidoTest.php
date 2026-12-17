@@ -105,6 +105,20 @@ it('pedir cotação não cobra, alvo é a empresa própria e despacha a cotaçã
     expect(app(T::class)->pedirCotacao($u, ctDados(['campos' => ['matricula' => '19097']]))->id)->toBe($p->id);
 });
 
+it('certidões por tipo usam a taxa do Gratuito nos planos de investigação', function (string $plano, array $dados) {
+    $u = usuarioNoPlano($plano);
+    $u->forceFill(['cnpj' => '19131243000197', 'cpf' => null])->save();
+    $preco = ctCotada($u, $dados)->alvo_contexto['preco'];
+
+    expect($preco)->toMatchArray(['emolumento' => 57.57, 'taxa_servico' => 39.90, 'total' => 97.47]);
+})->with([
+    'ônus' => ['investigacao_50', []],
+    'condomínio' => ['investigacao_100', ['produto' => 'registradores_certidao_condominio', 'pedido_por' => '12', 'campos' => ['condominio' => 'Condomínio Teste']]],
+    'propriedade' => ['investigacao_ilimitado', ['produto' => 'registradores_certidao_propriedade', 'pedido_por' => '6',
+        'campos' => ['tipo_pessoa' => 'PF', 'nome' => 'Pessoa Teste', 'documento' => '52998224725']]],
+    'Livro 3' => ['investigacao_ilimitado', ['produto' => 'registradores_certidao_livro3_garantias', 'pedido_por' => '11', 'campos' => ['registro' => '12345']]],
+]);
+
 it('cotação tabelada fixa o preço com a taxa do inteiro teor e o prazo', function () {
     $p = ctCotada(ctDono());
     expect($p->estado)->toBe(T::COTADA)

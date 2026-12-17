@@ -104,7 +104,7 @@ test('vitrine e proposta mostram localização diária e crédito mensal', funct
     (new SubscriptionPlanSeeder)->run();
     $c = MatrizPlanos::colunas(SubscriptionPlan::allActive());
 
-    expect(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '5', 'por' => '/dia', 'rotulo' => 'localizações na cota', 'nota' => 'todo dia, e 10 consultas de crédito por mês. Na cota, pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => '5'])
+    expect(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '5', 'por' => '/dia', 'rotulo' => 'localizações na cota', 'nota' => 'todo dia, e 10 consultas de crédito por mês. Cartório pelo preço do plano Gratuito. Na cota, pesquisa de matrículas por estado pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => '5'])
         ->and(MatrizPlanos::cotaCard($c['investigacao_100'])['numero'])->toBe('15');
 
     // A home "Investigação" (09/12/2026) mostra só a escada; os planos Investigação moram em /precos.
@@ -115,11 +115,11 @@ test('vitrine e proposta mostram localização diária e crédito mensal', funct
     $card = $xpath->query('//*[@data-plano-card="investigacao_50"]')->item(0);
     expect($card)->not->toBeNull();
     $texto = preg_replace('/\s+/', ' ', $card->textContent);
-    expect($texto)->toContain('Investigação 5')->toContain('5/dia', 'pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório')->not->toContain('/mês localizações');
+    expect($texto)->toContain('Investigação 5')->toContain('5/dia', 'pesquisa de matrículas por estado pelo CPF/CNPJ, só o emolumento do cartório')->not->toContain('/mês localizações');
 
     $proposta = view('reports.proposta-comercial', app(\App\Services\Comercial\PropostaComercialPdf::class)->dados())->render();
     $pdf = preg_replace('/\s+/', ' ', strip_tags($proposta));
-    expect($pdf)->toContain('5/dia', 'pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório')->not->toContain('localizações por mês');
+    expect($pdf)->toContain('5/dia', 'pesquisa de matrículas por estado pelo CPF/CNPJ, só o emolumento do cartório')->not->toContain('localizações por mês');
 
     $domProposta = new DOMDocument;
     @$domProposta->loadHTML('<?xml encoding="UTF-8">'.$proposta);
