@@ -28,10 +28,12 @@
  <div style="width: 100%; max-width: 1240px; margin: 0 auto; box-sizing: border-box; padding: 36px clamp(16px, 3vw, 40px) 40px">
 
   <section aria-labelledby="pp-t" class="surge" style="display: flex; flex-direction: column; gap: 14px">
-    <div style="display: flex; align-items: center; gap: 12px; min-width: 0">
-      <span aria-hidden="true" style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--t-acao); color: var(--t-acao-t); display: grid; place-items: center; font-weight: 800; font-size: 15px">{{pessoa.iniciais}}</span>
-      <div style="min-width: 0"><p style="margin: 0; font-size: 17px; font-weight: 800; overflow-wrap: anywhere">{{pessoa.nome}}</p><p style="margin: 2px 0 0; font-family: 'Courier Prime', monospace; font-size: 14px; color: var(--t-suave)">{{pessoa.linha}}</p></div>
-    </div>
+    <sc-fichas>
+      <div style="display: flex; align-items: center; gap: 12px; min-width: 0">
+        <span aria-hidden="true" style="flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--t-acao); color: var(--t-acao-t); display: grid; place-items: center; font-weight: 800; font-size: 15px">{{pessoa.iniciais}}</span>
+        <div style="min-width: 0"><p style="margin: 0; font-size: 17px; font-weight: 800; overflow-wrap: anywhere">{{pessoa.nome}}</p><p style="margin: 2px 0 0; font-family: 'Courier Prime', monospace; font-size: 14px; color: var(--t-suave)">{{pessoa.linha}}</p></div>
+      </div>
+    </sc-fichas>
     <h1 id="pp-t" class="pp-h1" style="margin: 6px 0 0; font-size: 42px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: var(--t-titulo); text-wrap: balance">{{titulo}}</h1>
     <sc-if value="{{apoio}}"><p style="margin: 0; max-width: 62ch; font-size: 18px; line-height: 1.5; color: var(--t-texto)">{{apoio}}</p></sc-if>
     <ul style="list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px">

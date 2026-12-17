@@ -10,6 +10,7 @@
     'use strict';
     var telas = {};
     var caixa = document.getElementById('ficha-tela');
+    var identificacoes = caixa && caixa.querySelector('.t-simples [data-identificacoes]');
 
     class Tela {
         constructor(dados, pagina) { this.dados = dados; this.pagina = pagina; this.state = {}; }
@@ -35,6 +36,12 @@
         if (no.nodeType === 3) { saida.push(document.createTextNode(String(resolver(no.data, escopo) == null ? '' : resolver(no.data, escopo)))); return; }
         if (no.nodeType !== 1) return;
         var nome = no.localName;
+        // O Blade já escapou os nomes. Não os interpretar como expressões do molde.
+        if (nome === 'sc-fichas') {
+            if (identificacoes) saida.push(identificacoes.cloneNode(true));
+            else no.childNodes.forEach(function (f) { gerar(f, escopo, saida); });
+            return;
+        }
         if (nome === 'sc-if') {
             if (resolver(no.getAttribute('value'), escopo)) no.childNodes.forEach(function (f) { gerar(f, escopo, saida); });
             return;
@@ -96,6 +103,7 @@
             if (!nome || !telas[nome] || !molde || !json) throw new Error('sem molde: ' + nome);
             var palco = caixa.querySelector('[data-palco]');
             viva = new telas[nome](JSON.parse(json.textContent), caixa.dataset);
+            viva.temFichas = !!identificacoes;
             viva.pinta = function () {
                 if (caiu) return;
                 try {

@@ -22,6 +22,7 @@
       </svg>
     </div>
   </section>
+  <sc-fichas></sc-fichas>
 
   <div style="max-width: 1240px; margin: 0 auto; padding: 36px clamp(16px, 3vw, 40px) 64px; display: flex; flex-direction: column; gap: 34px">
     <div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: stretch">

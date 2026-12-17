@@ -413,9 +413,8 @@ class CompraFichaController extends Controller
         // O visor de páginas (16/12/2026) e "Gerar com a minha marca", que é da conta (cobra dela e usa a marca dela).
         $paginas = $c['estado'] === 'pronto' && ($c['pdf'] ?? null) ? PaginasPdf::de($pedido) : [];
         $marca = $daConta && $conta !== null ? app(PdfComMarca::class)->estado($pedido, $conta) : null;
-        if ($daConta && ($tela['nome'] ?? null) === 'resultado-certidao' && $pedido->produto === 'documento-certidao-trabalhista') {
-            $tela['dados']['fichaPessoa'] = \App\Support\Ficha\FichaDaPessoa::linkDaCertidao($pedido);
-        }
+        $identificacoes = $daConta && $c['estado'] === 'pronto'
+            ? \App\Support\Ficha\FichaDaPessoa::identificacoes($pedido) : [];
         if ($tela !== null) {
             $tela['dados']['marcaPdf'] = $marca !== null && $marca['pode'] ? ['gratis' => $marca['gratis'], 'preco' => $marca['preco'], 'pronto' => $marca['pronto']] : false;
             $tela['dados']['comVisor'] = $paginas !== [];
@@ -425,6 +424,7 @@ class CompraFichaController extends Controller
             'titulo' => ($c['titulo'] ?: 'Pedido '.$pedido->id).' | '.MarcaFicha::NOME, 'descricao' => 'Acompanhe o seu pedido.', 'canonical' => MarcaFicha::url('/'), 'privado' => true,
             'c' => $c,
             'tela' => $tela,
+            'identificacoes' => $identificacoes,
             'paginas' => $paginas,
             'marcaPdf' => $marca !== null && $marca['pode'] ? $marca : null,
             'logado' => $conta !== null,

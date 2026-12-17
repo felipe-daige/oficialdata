@@ -43,6 +43,7 @@
       </div>
     </div>
   </section>
+  <sc-fichas></sc-fichas>
 
   <div style="max-width: 1240px; margin: 0 auto; padding: 36px clamp(16px, 3vw, 40px) 64px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
     <section aria-labelledby="p" style="flex: 999 1 min(100%, 640px); min-width: 0; display: flex; flex-direction: column; gap: 16px">

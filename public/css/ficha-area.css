@@ -1136,6 +1136,12 @@ html:has(.pp-ficha) { scroll-behavior: smooth; }
 .pp-fontes .pp-tema--x .pp-fonte__resp { background: var(--vermelho-f); }
 .pp-fontes .pp-tema--atencao .pp-fonte__resp { background: var(--amarelo-f); }
 .a .pp-fontes .pp-linha-link { align-self: center; }
+.a .pp-ir-pedidos { display:inline-flex; align-items:center; min-height:44px; gap:8px; color:var(--titulo); font-size:15px; font-weight:700; text-underline-offset:4px; }
+#pp-onde { scroll-margin-top:96px; }
+.pp-onde > li { position:relative; }
+.a .pp-onde__abrir { position:static; }
+.pp-onde__abrir::after { content:""; position:absolute; inset:0; border-radius:14px; }
+.pp-onde__abrir:focus-visible::after,.pp-onde__abrir:hover::after { outline:2px solid var(--titulo); outline-offset:2px; }
 .pp-onde { display: grid; gap: 12px; }
 .pp-onde > li { grid-template-areas: "icone pedido situacao" "vivo vivo vivo" "dados dados abrir"; }
 .pp-onde__icone { grid-area: icone; }.pp-onde__pedido { grid-area: pedido; }.pp-onde__vivo { grid-area: vivo; }

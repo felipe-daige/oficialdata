@@ -43,6 +43,7 @@
       </div>
     </div>
   </section>
+  <sc-fichas></sc-fichas>
 
   <div style="max-width: 1240px; margin: 0 auto; padding: 36px clamp(16px, 3vw, 40px) 64px; display: flex; flex-direction: column; gap: 38px">
     <sc-if value="{{muda}}"><section aria-label="O que isso muda" style="display: flex; flex-wrap: wrap; gap: 0; border-radius: 18px; overflow: hidden; border: 1px solid {{muda.borda}}">

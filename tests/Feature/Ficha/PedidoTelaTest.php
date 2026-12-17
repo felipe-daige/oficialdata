@@ -328,3 +328,28 @@ it('reconsulta da conta exige preço confirmado e cria só um novo pedido com as
         ->and($original->fresh()->dados)->toEqual($original->dados);
     Http::assertSent(fn ($r) => ($r['fontes'] ?? null) === ['fonte_a'] && $r['reconsultar'] === 'ficha-'.$original->id && $r['documento'] === '11144477735');
 });
+
+it('agrupa papéis por documento, sem misturar homônimos nem revelar fichas em link público', function () {
+    $u = ptConta();
+    $r = ptLaudo();
+    $r['pessoas'][] = ['documento' => '52998224725', 'nome' => 'MARIA DA SILVA', 'papel' => 'co_dono'];
+    $r['pessoas'][] = ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'papel' => 'conjuge'];
+    $p = ptPedido($u, ['motor' => ['resultado' => $r]]);
+    app(App\Services\Ficha\PessoasFicha::class)->recolher($p);
+    $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertDontSee('data-identificacoes');
+    $html = $this->actingAs($u)->get($p->naArea())->assertOk()->assertSee('Vendedor · Cônjuge')
+        ->assertSee('Co-dono')->assertSee('CPF •••.982.247-••')->assertSee('CPF •••.444.777-••')
+        ->assertDontSee('11144477735')->assertDontSee('52998224725')->getContent();
+    expect(substr_count($html, 'class="t-identidade"'))->toBe(2);
+});
+
+it('inclui o fiador e os titulares identificados na matrícula sem procurar por nome', function () {
+    $u = ptConta();
+    $p = ptPedido($u, ['vendedores' => [], 'pessoa' => ['documento' => '11144477735', 'nome' => 'ANA'], 'fiador' => ['documento' => '52998224725', 'nome' => 'JOAO']], FichaPedido::PRONTO, 'posso-alugar');
+    $servico = app(App\Services\Ficha\PessoasFicha::class);
+    $servico->recolher($p);
+    $listar = fn ($p) => array_column(App\Support\Ficha\FichaDaPessoa::identificacoes($p), 'papel');
+    expect($listar($p))->toEqualCanonicalizing(['Inquilino', 'Fiador']);
+    $m = ptPedido($u, ['vendedores' => [], 'motor' => ['leitura' => ['donos' => [['nome' => 'ANA'], ['nome' => 'JOAO', 'documento' => '52998224725']], 'donos_anteriores' => [['documento' => '11144477735']]]]], FichaPedido::PRONTO, 'documento-leitura-matricula');
+    expect($listar($m))->toEqualCanonicalizing(['Dono', 'Dono anterior']);
+});

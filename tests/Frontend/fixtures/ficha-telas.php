@@ -48,7 +48,7 @@ $laudo = fn (bool $anunciar) => [
     'imovel' => ['matricula' => '45.812', 'cartorio' => '2º Registro de Imóveis de Campinas', 'endereco' => 'Rua das Palmeiras, 210, Jardim Flores, Campinas/SP', 'descricao' => 'Casa residencial com três dormitórios, sala, cozinha, dois banheiros e garagem, em terreno de 250 m².', 'area' => 'Terreno: 250,00 m²; construída: 142,30 m²'],
 ];
 $leitura = ['estado' => 'concluida', 'imovel' => ['matricula' => '31.207', 'endereco' => 'Rua das Acácias, 480, apto 207, Piracicaba/SP', 'cartorio' => '1º Registro de Imóveis de Piracicaba', 'descricao' => 'Apartamento nº 207 do Bloco C', 'area' => 'Privativa: 48,20 m²'],
-    'donos' => [['nome' => 'BANCO EXEMPLO S.A.', 'documento' => null, 'fracao' => 'Totalidade', 'estado_civil' => null, 'regime_bens' => null, 'ato' => 'R.7/31.207', 'falecido' => false, 'conjuge' => null]],
+    'donos' => [['nome' => 'BANCO EXEMPLO S.A.', 'documento' => '11222333000181', 'fracao' => 'Totalidade', 'estado_civil' => null, 'regime_bens' => null, 'ato' => 'R.7/31.207', 'falecido' => false, 'conjuge' => null]],
     'onus_vigentes' => [['tipo' => 'Ônus', 'credor' => 'BANCO EXEMPLO S.A.', 'valor' => null, 'data' => '04/08/2026', 'ato' => 'R.7/31.207']], 'onus_cancelados' => [['tipo' => 'Alienação fiduciária', 'credor' => 'FUNDO FAR', 'ato' => 'R.2', 'ato_cancelamento' => 'AV.4']],
     'donos_anteriores' => [], 'transmissoes' => 2, 'ressalva' => 'Leitura automática. O documento do cartório é o que vale.',
     'alertas' => [['codigo' => 'consolidacao_fiduciaria', 'nivel' => 'amarelo', 'texto' => 'Propriedade consolidada em nome do credor fiduciário (R.7): o imóvel foi tomado por falta de pagamento. A venda pelo credor segue os leilões da Lei 9.514/97; peça os editais e atas dos leilões.', 'atos' => ['R.7']]],
@@ -107,7 +107,7 @@ $leve = fn ($d) => ['tipo' => 'documento'] + $d;
 $casos = [
     'relatorio' => ['posso-comprar', ['tipo' => 'compra', 'imovel' => $imovel], $andImovel, ['semaforo' => 'amarelo', 'gatilhos' => [], 'laudo' => $laudo(false), 'pessoas' => [$pessoa('HELENA C. DUARTE', 'vendedor'), $pessoa('PAULO DUARTE', 'conjuge', ['processos' => []]), ['nome' => 'JOSÉ LIMA', 'papel' => 'dono_anterior', 'consultada' => false, 'motivo' => 'sem_documento', 'fontes' => [], 'processos' => [], 'protestos' => []]], 'paginas' => 38]],
     'anunciar' => ['pronto-para-anunciar', ['tipo' => 'anunciar', 'imovel' => $imovel], $andImovel, ['semaforo' => 'verde', 'gatilhos' => [], 'laudo' => $laudo(true), 'pessoas' => [$pessoa('HELENA C. DUARTE', 'vendedor', ['processos' => []])], 'paginas' => 22]],
-    'kit' => ['kit-da-escritura', ['tipo' => 'escritura', 'imovel' => $imovel], $andKit, ['documentos' => [$docKit('Inteiro teor da matrícula', 'registradores_certidao', '2º Registro de Imóveis de Campinas', 'Com fé pública', 2), $docKit('Certidão de IPTU', 'cnd_imovel_municipal', 'Prefeitura de Campinas', 'Negativa', 3), $docKit('Certidão trabalhista (CNDT)', 'cndt', 'Tribunal Superior do Trabalho', 'Negativa', 3), $docKit('Certidão cível estadual', 'certidao_tj_civel', 'Tribunal de Justiça de São Paulo', 'Negativa', 3), $docKit('Certidão da Justiça Federal', 'certidao_trf', 'Justiça Federal', 'Negativa', 3), $docKit('Protestos', 'protestos', 'tabelionato de protestos da cidade', '', 0, false)], 'paginas' => 41]],
+    'kit' => ['kit-da-escritura', ['tipo' => 'escritura', 'imovel' => $imovel, 'vendedores' => [$parte, $empresa]], $andKit, ['documentos' => [$docKit('Inteiro teor da matrícula', 'registradores_certidao', '2º Registro de Imóveis de Campinas', 'Com fé pública', 2), $docKit('Certidão de IPTU', 'cnd_imovel_municipal', 'Prefeitura de Campinas', 'Negativa', 3), $docKit('Certidão trabalhista (CNDT)', 'cndt', 'Tribunal Superior do Trabalho', 'Negativa', 3), $docKit('Certidão cível estadual', 'certidao_tj_civel', 'Tribunal de Justiça de São Paulo', 'Negativa', 3), $docKit('Certidão da Justiça Federal', 'certidao_trf', 'Justiça Federal', 'Negativa', 3), $docKit('Protestos', 'protestos', 'tabelionato de protestos da cidade', '', 0, false)], 'paginas' => 41]],
     'locacao' => ['posso-alugar', ['tipo' => 'locacao', 'uf' => 'SP', 'pessoa' => $parte, 'fiador' => ['documento' => '11144477735', 'nome' => 'MARCOS V. ROCHA']], $andLoc, ['semaforo' => 'amarelo', 'rotulo' => 'Alugar com garantia', 'gatilhos' => [['cor' => 'amarelo', 'texto' => 'Renda estimada de 2,6 vezes o aluguel']], 'garantia' => 'Garantia sugerida: o fiador que ela trouxe.', 'fiador' => ['cor' => 'verde', 'rotulo' => 'Fiador aceito', 'gatilhos' => []],
         'conta' => ['aluguel' => 1800.0, 'sugestao' => null, 'inquilino' => ['renda' => 4680.0, 'renda_texto' => 'R$ 4.680,00', 'cobre' => 2.6, 'score' => 712, 'score_faixa' => 'Baixo risco', 'despejos' => 0], 'fiador' => ['renda' => 9100.0, 'renda_texto' => 'R$ 9.100,00', 'cobre' => 5.1, 'score' => 840, 'score_faixa' => 'Baixo risco', 'despejos' => 0, 'outorga' => 'exigida', 'conjuge_nome' => 'SÔNIA ROCHA', 'outros_donos' => []]],
         'pessoas' => [$pessoa('ANA PAULA ROCHA', 'inquilino', ['processos' => [], 'fontes' => array_slice($fontes, 1)]), $pessoa('MARCOS V. ROCHA', 'fiador', ['processos' => []])], 'paginas' => 19]],
@@ -125,6 +125,15 @@ $casos = [
     'matricula' => ['documento-leitura-matricula', $leve(['documento' => 'leitura-matricula', 'leitura' => ['anexo' => 'x']]), ['iniciado_em' => now()->toIso8601String()], null],
 ];
 $area = app(AreaFicha::class);
+foreach (['52998224725', '11144477735', '11222333000181', '63112970000107'] as $doc) {
+    App\Models\FichaPessoa::create(['user_id' => $conta->id, 'nome' => 'Exemplo', 'documento' => $doc, 'tipo' => strlen($doc) === 14 ? 'PJ' : 'PF']);
+}
+foreach (['relatorio', 'anunciar', 'locacao'] as $tipo) {
+    $casos[$tipo][3]['pessoas'][0]['documento'] = '52998224725';
+    if (isset($casos[$tipo][3]['pessoas'][1])) {
+        $casos[$tipo][3]['pessoas'][1]['documento'] = '11144477735';
+    }
+}
 $casos['certidao-pj'] = $casos['certidao-nada'];
 $casos['certidao-pj'][1]['pessoa'] = $empresa;
 $casos['certidao-pj'][3]['pessoas'][0]['nome'] = $empresa['nome'];
@@ -142,12 +151,8 @@ foreach ($casos as $caso => $def) {
         $p->setRelation('autor', $conta)->setRelation('relatorio', null)->setRelation('pagamento', null)->setRelation('user', $conta);
         $c = $area->cartao($p, $conta);
         $tela = $telas->de($p, $c, $andamento);
-        if ($pronto && $produto === 'documento-certidao-trabalhista') {
-            $doc = $dados['pessoa']['documento'];
-            $tela['dados']['fichaPessoa'] = ['url' => '/app/pessoas/123',
-                'documento' => (strlen($doc) === 11 ? 'CPF ' : 'CNPJ ').\App\Support\Ficha\FichaDaPessoa::mascarar($doc)];
-        }
-        $saida[$caso.'-'.$fase] = ['html' => view('ficha.pedido', ['titulo' => $c['titulo'], 'descricao' => 'x', 'canonical' => 'x', 'privado' => true, 'c' => $c, 'tela' => $tela, 'logado' => true, 'daConta' => true, 'errors' => new Illuminate\Support\ViewErrorBag])->render(),
+        $identificacoes = $pronto ? App\Support\Ficha\FichaDaPessoa::identificacoes($p) : [];
+        $saida[$caso.'-'.$fase] = ['html' => view('ficha.pedido', ['titulo' => $c['titulo'], 'descricao' => 'x', 'canonical' => 'x', 'privado' => true, 'c' => $c, 'tela' => $tela, 'identificacoes' => $identificacoes, 'logado' => true, 'daConta' => true, 'errors' => new Illuminate\Support\ViewErrorBag])->render(),
             'andamento' => $pronto ? null : ['status' => 'producao', 'final' => false, 'tela' => $tela['dados'] ?? null]];
         if ($caso === 'relatorio' && $pronto) {
             foreach (['simples' => FichaPedido::PRONTO, 'pix' => FichaPedido::AGUARDANDO_PAGAMENTO, 'expirado' => FichaPedido::EXPIRADO] as $nome => $status) {

@@ -28,6 +28,9 @@
                         @if ($p['nascimento'])<div><dt>Nascimento</dt><dd>{{ $p['nascimento'] }}</dd></div>@endif
                         @if ($p['conferida_em'])<div><dt>Conferido em</dt><dd>{{ $p['conferida_em'] }}</dd></div>@endif
                     </dl>
+                    @if ($p['onde'])
+                        <a class="pp-ir-pedidos" href="#pp-onde">@include('ficha.partials.icone', ['nome' => 'historico'])Ver pedidos e resultados ({{ count($p['onde']) }})</a>
+                    @endif
                 </div>
                 <span class="a-selo a-selo--pronto {{ $tons[$p['selo']['tom']] ?? 'a-tom-neutro' }}">{{ $p['selo']['texto'] }}</span>
             </header>
@@ -168,7 +171,7 @@
             @endif
 
             <section class="pp-secao" aria-labelledby="pp-onde">
-                <header class="pp-secao__cab"><h2 id="pp-onde">Onde apareceu</h2><span class="a-fina">{{ count($p['onde']) === 1 ? '1 pedido' : count($p['onde']).' pedidos' }}</span></header>
+                <header class="pp-secao__cab"><h2 id="pp-onde" tabindex="-1">Onde apareceu</h2><span class="a-fina">{{ count($p['onde']) === 1 ? '1 pedido' : count($p['onde']).' pedidos' }}</span></header>
                 <ul class="pp-onde">
                     @foreach ($p['onde'] as $o)
                         <li @class(['pp-onde--vivo' => $o['vivo']]) data-pedido="{{ $o['id'] }}">

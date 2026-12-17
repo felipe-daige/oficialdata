@@ -66,6 +66,9 @@
                  @if ($espera) data-andamento="{{ $c['url'] }}/andamento" @endif>
                 <div class="t-palco" data-palco></div>
                 <div class="t-simples a-avulso__miolo">
+                    @if ($daConta && ! empty($identificacoes))
+                        @include('ficha.partials.identificacao-pessoa')
+                    @endif
                     @include('ficha.area.ficha', ['c' => $c, 'marcaPdf' => $marcaPdf])
                 </div>
             </div>
