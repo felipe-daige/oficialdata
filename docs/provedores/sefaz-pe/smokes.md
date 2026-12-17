@@ -860,3 +860,28 @@ indeterminado bloqueia o relogin. Cenários simulados, sem nova navegação na o
   (o Chrome é compartilhado com as abas do SP) antes da verificação e do clique, esperar 120 s pela
   resposta e separar `PROSSEGUIR_SEM_ENVIO` (pedido não saiu) de `RESULTADO_INDETERMINADO_SEM_REPETICAO`.
   As fotos de antes e depois devem ser da tela `:95` (onde roda o Chrome `:9346`), não da `:99`.
+
+### 17/12/2026: login devolvido ao SIDEB de SP
+
+- **12h38 a 12h41, BRT.** Release `1a83318e` (#501), reiniciada em horário de SP com OK do Felipe.
+  Caminho completo no CNPJ da casa. Relogin no grupo `sefaz-pe`: 2 rodadas, R$ 0,04, "Login Único
+  aceitou". O journal novo (`PE_SEM_FORMULARIO`) mostrou a causa: o login feito na aba do PE devolveu
+  a cadeia ao SIDEB de SP (`www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND`), porque o
+  Chrome e a sessão gov.br são do SP. A aba ficou fora do portal e o robô esperou até
+  `RELOGIN_PE_SEM_RETORNO_AO_FORMULARIO`. Sem emissão, sem cobrança. O script de prova no worker-1
+  morreu no meio (reinício dos workers por outra sessão); o resultado veio do registro do pedido.
+  Correção: página fora do portal e do gov.br vira `FORA_DO_PORTAL`, e o robô volta ao portal e entra
+  de novo (até 2 vezes). Total dos relogins de PE pelo caminho completo: R$ 0,16.
+- **12h43 a 12h45, BRT.** Caminho completo com gov.br vivo (sem relogin, R$ 0). O robô chegou ao
+  formulário, passou a verificação e clicou em Prosseguir, mas devolveu `PROSSEGUIR_SEM_ENVIO` (#501).
+- **12h45 a 12h46, BRT.** Script de referência com registro de XHR, `fetch` e cliques, no CNPJ da casa,
+  R$ 0. Verificação em 8 s, Prosseguir clicado, `POST /lowcode/faas/run/IntegracaoSefazCertidao`
+  HTTP 200 com `base64PDF`, `listIrregularidades: []` e protocolo. **PDF real**: Certidão de
+  Regularidade Fiscal nº 2026.000022873082-19, emitida em 17/12/2026 12h46, situação REGULAR (lida como
+  `NEGATIVA` pelo robô e pelo `CertidaoPeDocumento`), válida até 16/03/2027, com a ressalva de
+  licitação condicional a contribuinte localizado em PE; 70.453 bytes, SHA-256
+  `74bdb564c8f939604ec4370c31b7a818a0d20536f2b4efca1cf2719b3f56040c`. A causa da falha do robô
+  apareceu no corpo: o portal manda `{params: {execute, input_token}, data: {tp, nuDoc, tokenBso}}`, e o
+  observador só aceitava `execute` na raiz, então o pedido saía e a resposta era ignorada (vale
+  também para 16/12 21h11 e 17/12 12h43, que provavelmente emitiram na origem sem captura). Correção
+  no mesmo PR. Este PDF não abre o gate: falta a emissão pelo caminho completo do sistema.

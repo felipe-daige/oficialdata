@@ -60,7 +60,13 @@ export function lerEntradaPe(portal, govbr, form, pesquisar) {
       return { estado: document.querySelector('#login-certificate') ? 'LOGIN' : 'LOGIN_SEM_CERTIFICADO' };
     }
   }
-  if (location.origin !== portal) return null;
+  // Medido em 17/12/2026: o Chrome é do SP, e o login no gov.br feito na aba do PE pode devolver a
+  // cadeia ao SIDEB de SP. Fora do portal e do gov.br, a aba precisa voltar ao portal.
+  if (location.origin !== portal) {
+    const govbrQualquer = /(^|\.)acesso\.gov\.br$/i.test(location.hostname);
+    return !govbrQualquer && /^https?:$/.test(location.protocol) && document.readyState === 'complete'
+      ? { estado: 'FORA_DO_PORTAL' } : null;
+  }
   if (location.pathname === form && document.querySelector(pesquisar)?.getClientRects().length) return { estado: 'FORMULARIO' };
   const login = ponto(/^login com gov\.br$/i);
   if (login) return { estado: 'ENTRADA', ponto: login };
@@ -84,6 +90,7 @@ export async function abrirFormularioPe({ nav, novaAba, relogar, somar, lerEstad
     let entradas = 0;
     let ultimaEntrada = 0;
     let retornoDesde = 0;
+    let voltasAoPortal = 0;
     let ultimo = null;
     let autorizou = false;
     let tentouRelogar = false;
@@ -104,6 +111,16 @@ export async function abrirFormularioPe({ nav, novaAba, relogar, somar, lerEstad
         retornoDesde = 0;
         if (entradas > 1) limite = Math.max(limite, Date.now() + esperaMs);
         await page.clicarPonto(...entrada.ponto);
+      }
+      if (entrada?.estado === 'FORA_DO_PORTAL' && voltasAoPortal < 2) {
+        voltasAoPortal++;
+        ultimaEntrada = 0;
+        if (entradas >= entradasMax) entradas = entradasMax - 1;
+        autorizou = false;
+        abriuForm = false;
+        retornoDesde = 0;
+        limite = Math.max(limite, Date.now() + esperaMs);
+        await ir(page, PORTAL + '/');
       }
       if (entrada?.estado === 'PORTAL_AUTENTICADO' && !abriuForm) {
         retornoDesde ||= Date.now();
@@ -180,7 +197,11 @@ export function observarCertidaoPe(origem, rota, doc, tipo) {
   xhr.send = function (body) {
     if (this.certidaoPe && typeof body === 'string') {
       try {
-        const { execute, data } = JSON.parse(body);
+        // Medido em 17/12/2026: o portal manda {params: {execute, input_token}, data: {tp, nuDoc, tokenBso}};
+        // o formato antigo trazia execute na raiz.
+        const corpo = JSON.parse(body);
+        const execute = corpo?.params?.execute ?? corpo?.execute;
+        const data = corpo?.data;
         const alvo = String(data?.nuDoc ?? '').replace(/\D/g, '');
         const alvoConferido = typeof data?.nuDoc === 'number' ? alvo.padStart(doc.length, '0') : alvo;
         if (execute === 'certidaoRegularidadeFiscal' && String(data.tp) === tipo && alvoConferido === doc) {

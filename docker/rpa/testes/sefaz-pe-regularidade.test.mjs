@@ -217,6 +217,7 @@ test('captura apenas o XHR do alvo e impede um segundo envio na mesma aba', () =
   };
   enviar('12345678909', 500);
   assert.equal(janela.resultadoCertidaoPe, undefined);
+  assert.equal(janela.envioCertidaoPe, undefined);
   assert.equal(enviar(doc, 200).enviado, true);
   assert.equal(janela.resultadoCertidaoPe.dados.protocolo, 'PE-TESTE');
   assert.equal(enviar(doc, 500).abortado, true);
@@ -339,4 +340,62 @@ test('emissão traz a aba para a frente e separa pedido não enviado de resposta
     assert.equal(r.codigo, codigo);
     assert.deepEqual(passos, ['frente', 'frente', 'prosseguir']);
   }
+});
+
+test('login que devolve a aba ao SIDEB de SP volta ao portal do PE e entra de novo', async () => {
+  const portal = 'https://atendimento.sefaz.pe.gov.br';
+  const ler = (href, readyState = 'complete') => {
+    const u = new URL(href);
+    return runInNewContext('(' + lerEntradaPe.toString() + ')(...'
+      + JSON.stringify([portal, 'https://sso.acesso.gov.br', '/form', 'button']) + ')', {
+      document: { body: { innerText: '' }, readyState, querySelectorAll: () => [], querySelector: () => null },
+      location: { origin: u.origin, pathname: u.pathname, hostname: u.hostname, protocol: u.protocol },
+    });
+  };
+  assert.equal(ler('https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND').estado, 'FORA_DO_PORTAL');
+  assert.equal(ler('https://www4.fazenda.sp.gov.br/SIDEB/', 'loading'), null);
+  assert.equal(ler('https://certificado.sso.acesso.gov.br/login'), null);
+  assert.equal(ler('https://sso.acesso.gov.br/x'), null);
+  assert.equal(ler('about:blank'), null);
+
+  const destinos = [];
+  const cliques = [];
+  const page = { goto: async d => { destinos.push(d); }, clicarPonto: async (...p) => { cliques.push(p); } };
+  const roteiro = [{ estado: 'LOGIN' }, { estado: 'FORA_DO_PORTAL' }, { estado: 'ENTRADA', ponto: [1, 1] },
+    { estado: 'CONSENTIMENTO_PE', ponto: [2, 2] }, { estado: 'PORTAL_AUTENTICADO' }, { estado: 'FORMULARIO' }];
+  let relogins = 0;
+  const resultado = await abrirFormularioPe({
+    novaAba: async () => page, lerEstado: async () => roteiro.shift(), esperaRetornoMs: 0, intervaloEntradaMs: 0,
+    estadoSp: async () => ({ sessao_valida: false }), somar: () => {},
+    relogar: async () => { relogins++; return { ok: true, rodadas: 2 }; },
+  });
+  assert.equal(resultado, page);
+  assert.equal(relogins, 1);
+  assert.deepEqual(cliques, [[1, 1], [2, 2]]);
+  assert.deepEqual(destinos, [portal + '/', portal + '/', portal + '/lowcode/form/frm_psfz_cert_regularidade_fiscal/default']);
+});
+
+test('captura o corpo medido em 17/12, com execute dentro de params', () => {
+  const origem = 'https://atendimento.sefaz.pe.gov.br';
+  const rota = '/lowcode/faas/run/IntegracaoSefazCertidao';
+  const janela = {};
+  class Xhr extends EventTarget {
+    open() {}
+    send() { this.enviado = true; }
+    abort() { this.abortado = true; }
+  }
+  const doc = '63112970000107';
+  runInNewContext('(' + observarCertidaoPe.toString() + ')(...' + JSON.stringify([origem, rota, doc, '2']) + ')', {
+    location: { origin: origem, href: origem + '/form' }, XMLHttpRequest: Xhr, window: janela, URL, Date,
+  });
+  const xhr = new Xhr();
+  xhr.open('POST', rota);
+  xhr.send(JSON.stringify({ params: { execute: 'certidaoRegularidadeFiscal', input_token: 'x' },
+    data: { tp: '2', nuDoc: doc, tokenBso: 'y' } }));
+  assert.equal(typeof janela.envioCertidaoPe, 'number');
+  xhr.status = 200;
+  xhr.responseText = JSON.stringify({ context: { response: { status: 200, data: { protocolo: '2026.000022873082-19', base64PDF: 'JVBERi0=' } } } });
+  xhr.dispatchEvent(new Event('loadend'));
+  assert.equal(janela.resultadoCertidaoPe.status, 200);
+  assert.equal(janela.resultadoCertidaoPe.dados.protocolo, '2026.000022873082-19');
 });
