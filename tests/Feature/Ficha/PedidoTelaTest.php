@@ -252,3 +252,15 @@ it('o local e a classe do processo saem sem CPF ou CNPJ', function () {
     $d = ptTelaProcessos(['processos' => [['tribunal' => 'TJSP', 'numero' => '10000000020258260001', 'classe' => 'Ação de 111.444.777-35', 'local' => 'Foro de Campinas · parte 111.444.777-35']]]);
     expect(json_encode($d['processos']))->not->toContain('111.444.777-35')->and($d['processos'][0]['local'])->toContain('Foro de Campinas');
 });
+
+it('o rodapé do pagamento mostra o devolvido logo depois do total, e só quando há devolvido', function () {
+    $p = ptPedido(ptConta(uniqid().'@exemplo.com'));
+    $p->forceFill(['valor' => 4.90, 'emolumento' => 0, 'devolvido' => 0.95])->save();
+    $com = app(AreaFicha::class)->cartao($p->fresh())['valores'];
+    expect($com)->toContain(['Devolvido', 'R$ 0,95'])
+        ->and(array_search(['Devolvido', 'R$ 0,95'], $com, true))->toBe(array_search(['Total', 'R$ 4,90'], $com, true) + 1);
+
+    $p->forceFill(['devolvido' => 0])->save();
+    $sem = app(AreaFicha::class)->cartao($p->fresh())['valores'];
+    expect(array_column($sem, 0))->not->toContain('Devolvido');
+});
