@@ -217,6 +217,7 @@ test('captura apenas o XHR do alvo e impede um segundo envio na mesma aba', () =
   };
   enviar('12345678909', 500);
   assert.equal(janela.resultadoCertidaoPe, undefined);
+  assert.equal(janela.envioCertidaoPe, undefined);
   assert.equal(enviar(doc, 200).enviado, true);
   assert.equal(janela.resultadoCertidaoPe.dados.protocolo, 'PE-TESTE');
   assert.equal(enviar(doc, 500).abortado, true);
@@ -372,4 +373,29 @@ test('login que devolve a aba ao SIDEB de SP volta ao portal do PE e entra de no
   assert.equal(relogins, 1);
   assert.deepEqual(cliques, [[1, 1], [2, 2]]);
   assert.deepEqual(destinos, [portal + '/', portal + '/', portal + '/lowcode/form/frm_psfz_cert_regularidade_fiscal/default']);
+});
+
+test('captura o corpo medido em 17/12, com execute dentro de params', () => {
+  const origem = 'https://atendimento.sefaz.pe.gov.br';
+  const rota = '/lowcode/faas/run/IntegracaoSefazCertidao';
+  const janela = {};
+  class Xhr extends EventTarget {
+    open() {}
+    send() { this.enviado = true; }
+    abort() { this.abortado = true; }
+  }
+  const doc = '63112970000107';
+  runInNewContext('(' + observarCertidaoPe.toString() + ')(...' + JSON.stringify([origem, rota, doc, '2']) + ')', {
+    location: { origin: origem, href: origem + '/form' }, XMLHttpRequest: Xhr, window: janela, URL, Date,
+  });
+  const xhr = new Xhr();
+  xhr.open('POST', rota);
+  xhr.send(JSON.stringify({ params: { execute: 'certidaoRegularidadeFiscal', input_token: 'x' },
+    data: { tp: '2', nuDoc: doc, tokenBso: 'y' } }));
+  assert.equal(typeof janela.envioCertidaoPe, 'number');
+  xhr.status = 200;
+  xhr.responseText = JSON.stringify({ context: { response: { status: 200, data: { protocolo: '2026.000022873082-19', base64PDF: 'JVBERi0=' } } } });
+  xhr.dispatchEvent(new Event('loadend'));
+  assert.equal(janela.resultadoCertidaoPe.status, 200);
+  assert.equal(janela.resultadoCertidaoPe.dados.protocolo, '2026.000022873082-19');
 });

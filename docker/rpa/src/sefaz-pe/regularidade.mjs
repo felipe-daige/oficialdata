@@ -197,7 +197,11 @@ export function observarCertidaoPe(origem, rota, doc, tipo) {
   xhr.send = function (body) {
     if (this.certidaoPe && typeof body === 'string') {
       try {
-        const { execute, data } = JSON.parse(body);
+        // Medido em 17/12/2026: o portal manda {params: {execute, input_token}, data: {tp, nuDoc, tokenBso}};
+        // o formato antigo trazia execute na raiz.
+        const corpo = JSON.parse(body);
+        const execute = corpo?.params?.execute ?? corpo?.execute;
+        const data = corpo?.data;
         const alvo = String(data?.nuDoc ?? '').replace(/\D/g, '');
         const alvoConferido = typeof data?.nuDoc === 'number' ? alvo.padStart(doc.length, '0') : alvo;
         if (execute === 'certidaoRegularidadeFiscal' && String(data.tp) === tipo && alvoConferido === doc) {

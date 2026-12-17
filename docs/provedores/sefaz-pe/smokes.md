@@ -872,3 +872,16 @@ indeterminado bloqueia o relogin. Cenários simulados, sem nova navegação na o
   morreu no meio (reinício dos workers por outra sessão); o resultado veio do registro do pedido.
   Correção: página fora do portal e do gov.br vira `FORA_DO_PORTAL`, e o robô volta ao portal e entra
   de novo (até 2 vezes). Total dos relogins de PE pelo caminho completo: R$ 0,16.
+- **12h43 a 12h45, BRT.** Caminho completo com gov.br vivo (sem relogin, R$ 0). O robô chegou ao
+  formulário, passou a verificação e clicou em Prosseguir, mas devolveu `PROSSEGUIR_SEM_ENVIO` (#501).
+- **12h45 a 12h46, BRT.** Script de referência com registro de XHR, `fetch` e cliques, no CNPJ da casa,
+  R$ 0. Verificação em 8 s, Prosseguir clicado, `POST /lowcode/faas/run/IntegracaoSefazCertidao`
+  HTTP 200 com `base64PDF`, `listIrregularidades: []` e protocolo. **PDF real**: Certidão de
+  Regularidade Fiscal nº 2026.000022873082-19, emitida em 17/12/2026 12h46, situação REGULAR (lida como
+  `NEGATIVA` pelo robô e pelo `CertidaoPeDocumento`), válida até 16/03/2027, com a ressalva de
+  licitação condicional a contribuinte localizado em PE; 70.453 bytes, SHA-256
+  `74bdb564c8f939604ec4370c31b7a818a0d20536f2b4efca1cf2719b3f56040c`. A causa da falha do robô
+  apareceu no corpo: o portal manda `{params: {execute, input_token}, data: {tp, nuDoc, tokenBso}}`, e o
+  observador só aceitava `execute` na raiz, então o pedido saía e a resposta era ignorada (vale
+  também para 16/12 21h11 e 17/12 12h43, que provavelmente emitiram na origem sem captura). Correção
+  no mesmo PR. Este PDF não abre o gate: falta a emissão pelo caminho completo do sistema.
