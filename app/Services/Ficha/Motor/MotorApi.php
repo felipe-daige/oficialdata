@@ -66,7 +66,15 @@ class MotorApi implements MotorRelatorios
             throw new RuntimeException(self::SEM_PRECO);
         }
 
-        return $this->comDesconto($dono, $p);
+        $preco = $this->comDesconto($dono, $p);
+        if (isset($pedido['reconsultar'])) {
+            if (empty($p['fontes']) || ! is_array($p['fontes'])) {
+                throw new RuntimeException(self::SEM_PRECO);
+            }
+            $preco['fontes'] = $p['fontes'];
+        }
+
+        return $preco;
     }
 
     public function cotacao(User $dono, int $id): array
@@ -348,6 +356,7 @@ class MotorApi implements MotorRelatorios
             // `marca: ficha`: o PDF do lote sai com a marca e o número do pedido da Ficha.
             // Processos é a busca nacional: sem estado.
             return ["documento/{$doc}", ['documento' => $p['documento'], 'nome' => $p['nome'], 'marca' => 'ficha']
+                + array_intersect_key($pedido, ['reconsultar' => true, 'fontes' => true])
                 + array_filter(['uf' => $pedido['uf'] ?? null, 'nascimento' => $p['nascimento'] ?? null, 'preco_cotado' => $pedido['cotado'] ?? null], fn ($v) => $v !== null && $v !== '')];
         }
         if ($doc !== null) {

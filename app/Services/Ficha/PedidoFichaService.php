@@ -82,9 +82,10 @@ class PedidoFichaService
      *
      * @return array{nosso: float, emolumento: float, total: float, pix: float}
      */
-    public function cotar(array $dados, string $produto = 'posso-comprar', ?User $conta = null): array
+    public function cotar(array $dados, string $produto = 'posso-comprar', ?User $conta = null, ?FichaPedido $original = null): array
     {
-        $preco = $this->motor->orcar($conta?->accountOwner() ?? new User, $this->pedido($dados, $produto));
+        $preco = $this->motor->orcar($conta?->accountOwner() ?? new User, $this->pedido($dados, $produto)
+            + ($original ? ['reconsultar' => 'ficha-'.$original->id] : []));
         $this->recusaDaPessoa($produto, $preco);
         // Certidão por tipo: o cartório é cotado pelo robô e o preço chega por `cotacao()`.
         if ($preco['cotando'] ?? false) {
@@ -111,13 +112,16 @@ class PedidoFichaService
     }
 
     /** @throws RuntimeException mensagem pronta para a tela */
-    public function criar(array $dados, ?string $ip, ?string $userAgent, string $produto = 'posso-comprar', ?User $conta = null, ?array $origem = null): FichaPedido
+    public function criar(array $dados, ?string $ip, ?string $userAgent, string $produto = 'posso-comprar', ?User $conta = null, ?array $origem = null, ?FichaPedido $original = null, ?string $confirmacao = null): FichaPedido
     {
         if (FichaPedido::where('created_at', '>', now()->subDay())->count() >= (int) config('app.ficha_teto_pedidos_dia', 50)) {
             throw new RuntimeException('Muitos pedidos hoje. Tente de novo amanhã ou fale com a gente pelo e-mail do rodapé.');
         }
 
         $pedidoR2 = $this->pedido($dados, $produto, $conta, true);
+        if ($original) {
+            $pedidoR2['reconsultar'] = 'ficha-'.$original->id;
+        }
         // Certidão por tipo e pesquisa qualificada: o preço é o da cotação que o cliente viu (o robô não cota de novo aqui).
         $preco = isset($pedidoR2['certidao']) || isset($pedidoR2['qualificada']) || isset($pedidoR2['monitor']) || isset($pedidoR2['eprotocolo'])
             ? $this->motor->cotacao($conta?->accountOwner() ?? new User, (int) ($pedidoR2['cotacao'] ?? 0))
@@ -136,14 +140,27 @@ class PedidoFichaService
             throw new RuntimeException(self::RECUSA);
         }
 
+        if ($original) {
+            $pedidoR2['fontes'] = $preco['fontes'] ?? throw new RuntimeException(self::RECUSA);
+        }
+
         // O pedido é da CONTA (o dono paga e toda a equipe vê); `autor` é quem pediu e recebe os e-mails.
         $autor = $conta ?? $this->compradores->garantir($dados['comprador'], $ip, $userAgent, $origem);
         $user = $autor->accountOwner();
 
-        $pedido = DB::transaction(function () use ($user, $autor, $dados, $pedidoR2, $preco, $produto, $conta, $origem) {
+        $pedido = DB::transaction(function () use ($user, $autor, $dados, $pedidoR2, $preco, $produto, $conta, $origem, $original, $confirmacao) {
             // Duplo clique: serializa por comprador e devolve o pedido que já existe (o Pix, ou o
             // pago com crédito e saldo).
             User::whereKey($user->id)->lockForUpdate()->first();
+            if ($original) {
+                if ($novo = $original->reconsulta()) {
+                    return $novo;
+                }
+                $atual = $preco + ['pix' => $this->pix($user, $preco)];
+                if ($confirmacao !== self::confirmacao($original, $atual)) {
+                    throw new RuntimeException('As fontes ou o pagamento mudaram. Confira o preço novamente.');
+                }
+            }
             $aberto = FichaPedido::where('user_id', $user->id)
                 ->where(fn ($q) => $q->where('status', FichaPedido::AGUARDANDO_PAGAMENTO)
                     ->orWhere(fn ($q) => $q->where('status', FichaPedido::EM_PRODUCAO)->whereNull('pagamento_id')))
@@ -479,6 +496,11 @@ class PedidoFichaService
                 default => self::RECUSA,
             });
         }
+    }
+
+    public static function confirmacao(FichaPedido $original, array $preco): string
+    {
+        return hash_hmac('sha256', json_encode([$original->id, $preco['fontes'] ?? [], $preco['total'], $preco['pix']], JSON_THROW_ON_ERROR), config('app.key'));
     }
 
     /**
