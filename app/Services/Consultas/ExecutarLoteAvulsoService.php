@@ -654,8 +654,7 @@ class ExecutarLoteAvulsoService
 
         $cobertas = $celulas === [] ? [] : $this->franquia->alocar($user, $celulas);
 
-        // Uso justo do Ilimitado (spec 2026-10-14): localização que não coube no dia é RECUSADA,
-        // nunca cobrada como excedente, inclusive a prévia.
+        // Planos com uso justo recusam localizações acima do teto diário, inclusive a prévia.
         if ($this->localizacaoForaDoDia($user, $celulas, $cobertas)) {
             throw new \App\Services\Consultas\Exceptions\UsoJustoAtingido(
                 (int) app(\App\Services\Entitlements\EntitlementService::class)->localizacaoTetoDia($user)
@@ -766,8 +765,7 @@ class ExecutarLoteAvulsoService
     }
 
     /**
-     * O Ilimitado pediu localização que não coube no uso justo do dia? (cobre também o dia já
-     * esgotado: aí nenhuma célula de localização coube).
+     * Verifica se alguma localização ultrapassa o teto diário de um plano com uso justo.
      *
      * @param  list<array{alvo:string,fonte:string}>  $celulas
      * @param  array<string, bool>  $cobertas

@@ -99,7 +99,7 @@ class FranquiaCota
         ];
     }
 
-    /** O Ilimitado bateu o uso justo do dia? Falso para qualquer outro plano. */
+    /** O teto diário de um plano com uso justo foi atingido? */
     public function usoJustoEsgotado(User $user): bool
     {
         return $this->ent->localizacaoIlimitada($user) && $this->restante($user, EixoFranquia::LOCALIZACAO) === 0;

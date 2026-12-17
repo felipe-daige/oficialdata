@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-16
+atualizado: 2026-12-17
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -9,13 +9,13 @@ tags: [consultas, motor, fonte, provider, estorno, breaker]
 
 A escada ganha cota de consultas POR DIA (10/25/75/175), excedente de R$ 0,50 na tela, revenda pelo
 preço do Gratuito e atos de cartório sem taxa no Escritório (3) e no Comercial (8). No ar desde
-08/12/2026; a flag que a escondia saiu do código no mesmo dia. Investigação 5 e 15 localizações por
-dia (Ilimitado sem mudança). Contrato e grade: [cota-diaria.md](cota-diaria.md).
+08/12/2026; a flag que a escondia saiu do código no mesmo dia. Investigação 5, 15 e 50 têm cota de
+localizações por dia e preço avulso de plano no excedente. Contrato e grade: [cota-diaria.md](cota-diaria.md).
 
 Log: 08/12/2026: implementado atrás da flag, com vigia `planos:vigiar-cota-diaria`; fase 2 tirou a
 flag e os textos mensais e pôs o Investigação na cota diária.
 
-- [x] 16/12/2026. Prévia avulsa na tela dos investigativos consome uma localização e cobra só o emolumento. O uso justo do Ilimitado e o estorno usam o mesmo eixo. [Contrato](cota-diaria.md#investigação-08122026-fase-2).
+- [x] 16/12/2026. Prévia avulsa na tela dos investigativos consome uma localização e cobra só o emolumento. Fora da cota de localização, vale o preço avulso do plano. O estorno repõe a unidade quando usada. [Contrato](cota-diaria.md#investigação-08122026-fase-2).
 
 ## Dompdf que falha deixa o worker sem `pcre.jit` — 30/11/2026
 

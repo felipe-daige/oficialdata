@@ -4250,7 +4250,7 @@ class ConsultaController extends Controller
                 'cap_gratuito' => $e->cap,
             ], Response::HTTP_PAYMENT_REQUIRED);
         } catch (\App\Services\Consultas\Exceptions\UsoJustoAtingido $e) {
-            // Investigação Ilimitado acima do uso justo do dia (2026-10-14): recusa sem cobrar.
+            // Plano com uso justo acima do teto do dia: recusa antes da cobrança.
             return response()->json([
                 'success' => false,
                 'error' => $e->getMessage(),

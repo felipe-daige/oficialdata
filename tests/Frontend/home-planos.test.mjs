@@ -71,7 +71,9 @@ try {
                 }
                 if (width < 640) assert.ok(metrics.cards.every(card => Math.abs(card.x - metrics.cards[0].x) < 1));
                 if (category === 'investigativo') {
-                    assert.match(await panel.locator('[data-home-plano="investigacao_ilimitado"]').innerText(), /uso justo de 50 por dia/);
+                    const investigacao50 = await panel.locator('[data-home-plano="investigacao_ilimitado"]').innerText();
+                    assert.match(investigacao50, /Investigação 50/);
+                    assert.match(investigacao50, /50\s*(?:\/dia|localizações por dia)/);
                     assert.doesNotMatch(await panel.innerText(), /OAB|combinações de partes|Cálculos judiciais/);
                 }
                 await section.screenshot({path: `${out}${width}-${theme}-${category}.png`, style: '.lp-header {visibility:hidden !important}'});

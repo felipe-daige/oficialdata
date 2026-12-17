@@ -68,10 +68,10 @@
     <p class="port-lead">Localização, crédito e equipe em um comparativo direto.</p>
     <table class="table port-table"><thead><tr><th style="width:24%;">Plano</th><th style="width:13%;">Mensal</th><th style="width:17%;">Localizações</th><th style="width:13%;">Crédito / mês</th><th style="width:20%;">Consultas e taxas de cartório</th><th style="width:13%;">Relatórios</th></tr></thead><tbody>
         @foreach($investigativos as $p)
-            <tr><td class="semi">{{ $p['nome'] }}</td><td class="port-money">{{ $reais($p['mensal']) }}</td><td>{{ ($p['caps']['localizacao_ilimitada'] ?? false) ? 'Ilimitadas¹' : (($p['caps']['localizacao_inclusas_dia'] ?? null) ? $p['caps']['localizacao_inclusas_dia'].'/dia' : ($p['caps']['localizacao_inclusas_mes'] ?? 0).'/mês') }}</td><td>{{ $p['caps']['credito_inclusas_mes'] ?? 0 }}</td><td>Até {{ \App\Support\Planos\MatrizPlanos::descontoAvulsa($p['caps']) ?? 0 }}%</td><td>{{ $p['caps']['desconto_relatorios_pct'] ?? 0 }}%</td></tr>
+            <tr><td class="semi">{{ $p['nome'] }}</td><td class="port-money">{{ $reais($p['mensal']) }}</td><td>{{ ($p['caps']['localizacao_ilimitada'] ?? false) ? 'Ilimitadas · '.($p['caps']['localizacao_teto_dia'] ?? 0).'/dia' : (($p['caps']['localizacao_inclusas_dia'] ?? null) ? $p['caps']['localizacao_inclusas_dia'].'/dia' : ($p['caps']['localizacao_inclusas_mes'] ?? 0).'/mês') }}</td><td>{{ $p['caps']['credito_inclusas_mes'] ?? 0 }}</td><td>Até {{ \App\Support\Planos\MatrizPlanos::descontoAvulsa($p['caps']) ?? 0 }}%</td><td>{{ $p['caps']['desconto_relatorios_pct'] ?? 0 }}%</td></tr>
         @endforeach
     </tbody></table>
-    <p class="port-note">¹ Uso justo de {{ collect($investigativos)->firstWhere('codigo', 'investigacao_ilimitado')['caps']['localizacao_teto_dia'] ?? '-' }} localizações por dia, compartilhadas pela conta; a janela renova à meia-noite de São Paulo.</p>
+    <p class="port-note">As cotas diárias renovam à meia-noite de São Paulo. As localizações excedentes seguem o preço avulso do plano.</p>
     <h2 class="port-h">O que entra na localização</h2>
     <p class="port-p">Localizações nos serviços elegíveis e habilitados na conta, conforme os dados e requisitos de cada pesquisa. As cotas são compartilhadas entre a tela de consultas e a investigação. Também entra a {{ \App\Support\Planos\MatrizPlanos::PREVIA_NA_LOCALIZACAO }}.</p>
     <div class="port-box"><h3>Equipe e contratação anual</h3>

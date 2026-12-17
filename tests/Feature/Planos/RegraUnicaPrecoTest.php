@@ -8,16 +8,16 @@ use App\Support\Consultas\CustoFonte;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-dataset('planos pagos com desconto único', [
-    'Investigação 50' => ['investigacao_50', 15], 'Investigação 100' => ['investigacao_100', 30],
-    'Investigação Ilimitado' => ['investigacao_ilimitado', 50],
+dataset('desconto de consultas por plano investigativo', [
+    'Investigação 5' => ['investigacao_50', 30], 'Investigação 15' => ['investigacao_100', 50],
+    'Investigação 50' => ['investigacao_ilimitado', 70],
 ]);
 
 dataset('desconto de relatórios por plano', [
     'Essencial' => ['essencial', 15], 'Profissional' => ['profissional', 30],
     'Escritório' => ['escritorio', 50], 'Comercial' => ['corporativo', 80],
-    'Investigação 50' => ['investigacao_50', 15], 'Investigação 100' => ['investigacao_100', 30],
-    'Investigação Ilimitado' => ['investigacao_ilimitado', 50],
+    'Investigação 5' => ['investigacao_50', 15], 'Investigação 15' => ['investigacao_100', 30],
+    'Investigação 50' => ['investigacao_ilimitado', 50],
 ]);
 
 dataset('escada com cota diária', ['essencial', 'profissional', 'escritorio', 'corporativo']);
@@ -85,7 +85,7 @@ test('todo item pago fora da cota custa tabela − desconto do plano', function 
     }
 
     expect($desvios)->toBe([]);
-})->with('planos pagos com desconto único');
+})->with('desconto de consultas por plano investigativo');
 
 test('relatórios usam o mesmo desconto do plano', function (string $codigo, int $desconto) {
     $u = usuarioNoPlano($codigo);

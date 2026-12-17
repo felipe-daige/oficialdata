@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-16
+atualizado: 2026-12-17
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
@@ -15,8 +15,8 @@ inclui a prévia fora da cota de localização.
 
 ## Prévia avulsa nos planos Investigação — 16/12/2026
 
-Na tela, a prévia avulsa dentro da localização cobra o emolumento e usa uma unidade da cota. A
-regra comercial e os limites estão no [contrato de cota diária](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
+Na tela, a prévia avulsa dentro da localização cobra o emolumento e usa uma unidade da cota. Após
+as 5, 15 ou 50 localizações do plano, soma-se a taxa avulsa. A regra comercial e os limites estão no [contrato de cota diária](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
 
 ## Prazos de retorno e expediente — 13/12/2026
 

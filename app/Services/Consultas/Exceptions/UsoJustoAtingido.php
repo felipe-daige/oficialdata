@@ -3,8 +3,7 @@
 namespace App\Services\Consultas\Exceptions;
 
 /**
- * Localização do plano Investigação Ilimitado acima do uso justo do dia (spec 2026-10-14 §2).
- * Recusa SEM cobrar: a ponte do Telegram tem teto global de 600/dia para a conta inteira.
+ * Tentativa de localização acima do teto diário de um plano com uso justo.
  */
 class UsoJustoAtingido extends \RuntimeException
 {

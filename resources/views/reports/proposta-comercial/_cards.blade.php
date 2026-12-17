@@ -37,12 +37,15 @@
         ];
     } elseif ($familia === 'investigativo') {
         foreach ($investigativos as $p) {
-            $caps = $p['caps']; $ilimitado = (bool) ($caps['localizacao_ilimitada'] ?? false);
+            $caps = $p['caps'];
+            $dia = $caps['localizacao_inclusas_dia'] ?? null;
+            $ilimitado = (bool) ($caps['localizacao_ilimitada'] ?? false);
+            $destaque = $p['codigo'] === 'investigacao_ilimitado';
             $cards[] = [
-                'nome' => $p['nome'], 'preco' => $p['mensal'], 'destaque' => $ilimitado,
-                'etiqueta' => $ilimitado ? 'MAIS CAPACIDADE' : 'INVESTIGAÇÃO',
-                'cota' => $ilimitado ? 'Ilimitadas' : (($caps['localizacao_inclusas_dia'] ?? null) ?: $caps['localizacao_inclusas_mes']),
-                'unidade' => $ilimitado ? 'localizações · uso justo de '.$caps['localizacao_teto_dia'].' por dia' : (($caps['localizacao_inclusas_dia'] ?? null) ? 'localizações por dia' : 'localizações por mês'),
+                'nome' => $p['nome'], 'preco' => $p['mensal'], 'destaque' => $destaque,
+                'etiqueta' => $destaque ? 'MAIS CAPACIDADE' : 'INVESTIGAÇÃO',
+                'cota' => $ilimitado ? 'Ilimitadas' : ($dia ?? $caps['localizacao_inclusas_mes'] ?? 0),
+                'unidade' => $ilimitado ? 'localizações · uso justo de '.$caps['localizacao_teto_dia'].' por dia' : ($dia !== null ? 'localizações por dia' : 'localizações por mês'),
                 'beneficios' => [
                     'Na cota, '.\App\Support\Planos\MatrizPlanos::PREVIA_NA_LOCALIZACAO.'.',
                     $caps['credito_inclusas_mes'].' consultas de crédito incluídas por mês',

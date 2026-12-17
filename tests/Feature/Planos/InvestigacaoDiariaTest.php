@@ -11,10 +11,8 @@ use App\Support\Planos\MatrizPlanos;
 use Database\Seeders\SubscriptionPlanSeeder;
 
 /*
- * Investigação na lógica diária (08/12/2026). Os dois planos de franquia mensal (50 e 100 por mês)
- * passam a 5 e 15 localizações POR DIA, que zeram à meia-noite de São Paulo; além do dia, o preço
- * da fonte com o desconto do plano, como antes no fim do mês. O Ilimitado já era diário (uso justo
- * de 50 por dia) e não muda. Crédito segue mensal (10/30/60): cada consulta de crédito custa de verdade.
+ * Os planos Investigação 5, 15 e 50 renovam localizações à meia-noite de São Paulo.
+ * Consultas de crédito usam a janela mensal.
  */
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
@@ -27,24 +25,22 @@ function contaInvestigacaoDiaria(string $codigo)
     return $u->fresh();
 }
 
-test('os investigativos de franquia passam a 5 e 15 localizações por dia', function () {
+test('os investigativos cobrem 5, 15 e 50 localizações por dia', function () {
     (new SubscriptionPlanSeeder)->run();
 
     $esperado = [
         'investigacao_50' => ['Investigação 5', 5],
         'investigacao_100' => ['Investigação 15', 15],
+        'investigacao_ilimitado' => ['Investigação 50', 50],
     ];
     foreach ($esperado as $codigo => [$nome, $dia]) {
         $p = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
         expect($p->nome)->toBe($nome)
             ->and($p->capability('localizacao_inclusas_dia'))->toBe($dia)
             ->and($p->capability('localizacao_inclusas_mes'))->toBeNull()
-            ->and($p->capability('localizacao_ilimitada'))->toBeFalse();
+            ->and($p->capability('localizacao_ilimitada'))->toBeFalse()
+            ->and($p->capability('localizacao_teto_dia'))->toBeNull();
     }
-    $ilimitado = SubscriptionPlan::where('codigo', 'investigacao_ilimitado')->firstOrFail();
-    expect($ilimitado->capability('localizacao_ilimitada'))->toBeTrue()
-        ->and($ilimitado->capability('localizacao_teto_dia'))->toBe(50)
-        ->and($ilimitado->capability('localizacao_inclusas_dia'))->toBeNull();
 });
 
 test('a cota de localização é do dia de São Paulo: o de ontem não conta', function () {
@@ -81,7 +77,7 @@ test('o crédito segue mensal', function (string $codigo, int $limite) {
 })->with([['investigacao_50', 10], ['investigacao_100', 30], ['investigacao_ilimitado', 60]]);
 
 test('o medidor mostra a localização do dia', function () {
-    $u = contaInvestigacaoDiaria('investigacao_100');
+    $u = contaInvestigacaoDiaria('investigacao_ilimitado');
     $conta = $u->ownedAccount()->first();
     FranquiaConsumoRegistro::create([
         'account_id' => $conta->id, 'eixo' => EixoFranquia::LOCALIZACAO, 'unidades' => 2,
@@ -95,12 +91,13 @@ test('o medidor mostra a localização do dia', function () {
 
     $f = FranquiaConsumo::paraUsuario($u->id);
 
-    expect($f['localizacao']['limite'])->toBe(15)
+    expect($f['localizacao']['limite'])->toBe(50)
         ->and($f['localizacao']['usado'])->toBe(2);
 
     $this->actingAs($u)->get('/app/saldo')->assertOk()
-        ->assertSeeText('13 de 15 restantes')
-        ->assertSee('localizações hoje', false);
+        ->assertSeeText('48 de 50 restantes')
+        ->assertSee('localizações hoje', false)
+        ->assertDontSee('localizações hoje (uso justo)', false);
 });
 
 test('vitrine e proposta mostram localização diária e crédito mensal', function () {
@@ -132,9 +129,18 @@ test('vitrine e proposta mostram localização diária e crédito mensal', funct
         fn ($celula) => trim($celula->textContent),
         iterator_to_array($comparativo->query($linhas.'/td['.$n.']')),
     );
-    expect($coluna(4))->toBe(['10', '30', '60'])
+    expect($coluna(1))->toBe(['Investigação 5', 'Investigação 15', 'Investigação 50'])
+        ->and($coluna(3))->toBe(['5/dia', '15/dia', '50/dia'])
+        ->and($coluna(4))->toBe(['10', '30', '60'])
         ->and($coluna(5))->toBe(['Até 30%', 'Até 50%', 'Até 70%'])
         ->and($coluna(6))->toBe(['15%', '30%', '50%']);
+
+    expect($xpath->query('//*[@data-plano-card="investigacao_ilimitado"]')->item(0)?->textContent)
+        ->toContain('Investigação 50', '50/dia')->not->toContain('uso justo', 'Ilimitado');
+    $cardPdf = $comparativo->query('//h2[normalize-space()="Investigação 50"]/following-sibling::div[@class="pc-quota"][1]')->item(0);
+    expect($comparativo->evaluate('normalize-space(strong)', $cardPdf))->toBe('50')
+        ->and($comparativo->evaluate('normalize-space(div)', $cardPdf))->toBe('localizações por dia')
+        ->and($pdf)->not->toContain('Investigação Ilimitado', 'Uso justo de 50');
 
     foreach (['investigacao_50' => 10, 'investigacao_100' => 30, 'investigacao_ilimitado' => 60] as $codigo => $credito) {
         $card = $xpath->query('//*[@data-plano-card="'.$codigo.'"]')->item(0);

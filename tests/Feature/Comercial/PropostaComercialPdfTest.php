@@ -31,8 +31,8 @@ function textoDaProposta(bool $brasilSalomao = false): string
 it('traz os planos da vitrine e deixa o Integrador fora dos planos jurídicos', function () {
     $dados = app(PropostaComercialPdf::class)->dados();
 
-    // Nomes pela cota diária de localização desde 08/12/2026 (eram 50 e 100 por mês).
-    expect(array_column($dados['investigativos'], 'nome'))->toBe(['Investigação 5', 'Investigação 15', 'Investigação Ilimitado'])
+    // Nomes da vitrine pela cota diária de localização.
+    expect(array_column($dados['investigativos'], 'nome'))->toBe(['Investigação 5', 'Investigação 15', 'Investigação 50'])
         ->and(array_column($dados['juridicos'], 'codigo'))->toContain('essencial', 'profissional', 'escritorio')
         ->and(array_column($dados['juridicos'], 'codigo'))->not->toContain('integrador')
         ->and(array_column($dados['investigativos'], 'codigo'))->not->toContain('integrador');
