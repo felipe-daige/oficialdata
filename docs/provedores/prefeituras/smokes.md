@@ -600,3 +600,7 @@ Sem um par inscrição + CPF/CNPJ do dono não há como provar o caminho; não m
 ## 17/12/2026 · São Paulo · CTM
 
 Postback informado pelo solicitante, sem emissão. Testes locais com respostas simuladas, sem resolver captcha pago. Pendentes com OK do Felipe o PDF real e seus campos, F5, recusa por débito e ausência de cadastro. Gate desligado por padrão.
+
+### 17/12/2026 · Revisão documental da CTM
+
+A revisão conferiu o rótulo e a raiz em seis PDFs de CNPJ arquivados e identificou três complementos de positiva com efeito de negativa. A recusa arquivada confirma a frase e as duas colunas de pendências. O teste de DOM usa células fictícias. Sem emissão nova ou captcha pago. CPF, contribuinte sem cadastro e F5 continuam sem medição. O gate de SP permanece desligado por padrão.

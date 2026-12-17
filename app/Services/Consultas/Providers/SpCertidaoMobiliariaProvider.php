@@ -27,6 +27,22 @@ class SpCertidaoMobiliariaProvider extends SpDucProvider
         $estado = $resposta['estado'] ?? null;
         $mensagem = trim((string) ($resposta['mensagem'] ?? ''));
         if ($estado === 'VAZIO') {
+            if (in_array($resposta['motivo'] ?? null, ['RECUSA_CTM', 'TITULAR_NAO_CONFIRMADO'], true)) {
+                $contagens = [];
+                if ($resposta['motivo'] === 'RECUSA_CTM') {
+                    foreach (['ccm_pendentes', 'debitos_pendentes'] as $campo) {
+                        $contagens[$campo] = (int) ($resposta['contagens'][$campo] ?? 0);
+                    }
+                }
+
+                return new RespostaProvider('sucesso', 200, $contexto + [
+                    'status' => array_sum($contagens) > 0 ? 'Positiva' : 'INDETERMINADO',
+                    'emitida' => false,
+                    'mensagem' => $mensagem,
+                    'contagens' => $contagens,
+                ], $mensagem, false, 0.0, origemRespondeu: true);
+            }
+
             if (preg_match('/solicita[çc][ãa]o de an[áa]lise|an[áa]lise de d[ée]bitos aberta/iu', $mensagem)) {
                 return new RespostaProvider('sucesso', 200, $contexto + ['status' => 'INDETERMINADO', 'mensagem' => $mensagem], $mensagem, false, 0.0, origemRespondeu: true);
             }
@@ -41,14 +57,19 @@ class SpCertidaoMobiliariaProvider extends SpDucProvider
             return $this->falha('retry', (int) ($resposta['http'] ?? 0), 'Não foi possível confirmar a certidão mobiliária do contribuinte.');
         }
 
-        // Campos comuns do DUC. O formato da CTM ainda aguarda prova real.
         $pdf = CertidaoImovelSpDocumento::deTexto($texto);
-        $regular = $pdf->situacao() === 'REGULAR' || preg_match('/^\h*Situa[çc][ãa]o:\h*REGULAR\.?\h*$/imu', $texto);
+        preg_match('/Certidão Número:\h*(\d+\h*-\h*\d{4})/iu', $texto, $numero);
+        preg_match('/Código de Autenticidade:\h*([A-Z0-9]+)/iu', $texto, $codigo);
+        preg_match('/^\h*Contribuinte:\h*(.+)$/imu', $texto, $nome);
+        [$status, $complemento] = self::situacao($texto);
 
         return new RespostaProvider('sucesso', 200, $contexto + [
-            'status' => $regular ? 'Negativa' : 'INDETERMINADO',
-            'numero_controle' => $pdf->numero(),
-            'chave_autenticidade' => $pdf->codigoAutenticidade(),
+            'emitida' => true,
+            'status' => $status,
+            'mensagem' => $complemento,
+            'contribuinte' => isset($nome[1]) ? trim($nome[1]) : null,
+            'numero_controle' => $numero[1] ?? null,
+            'chave_autenticidade' => $codigo[1] ?? null,
             'emissao_data' => $pdf->emissao(),
             'data_validade' => $pdf->validade(),
             'certidao_pdf_base64' => base64_encode($bytes),
@@ -56,21 +77,36 @@ class SpCertidaoMobiliariaProvider extends SpDucProvider
         ], billable: false, price: 0.0, origemRespondeu: true);
     }
 
+    private static function situacao(string $texto): array
+    {
+        $linha = preg_replace('/\s+/u', ' ', $texto);
+        if (! preg_match('/presente data é:\s*REGULAR\.\s*(.*?)(?=A aceitação desta certidão|Código de Autenticidade:|$)/iu', $linha, $m)) {
+            return ['INDETERMINADO', null];
+        }
+
+        $complemento = trim($m[1]);
+        if ($complemento === '') {
+            return ['Negativa', null];
+        }
+
+        $efeitoNegativo = preg_match('/^Certidão positiva com efeitos de negativa emitida nos termos do artigo 151\b/iu', $complemento)
+            || preg_match('/^Certificamos que o contribuinte possui créditos tributários que não constituem óbice para a certidão positiva com efeitos de negativa/iu', $complemento)
+            || preg_match('/^Certificamos que constam autos de infração inscritos em dívida ativa que não constituem óbice para a expedição da CPD-EN/iu', $complemento);
+
+        return [$efeitoNegativo ? 'Positiva com efeito de negativa' : 'INDETERMINADO', $complemento];
+    }
+
     private static function confere(string $texto, string $documento): bool
     {
-        $cpf = strlen($documento) === 11;
-        if (preg_match_all('~^\h*(CPF|CNPJ)(?:\h*\(?Raiz\)?)?\h*:\h*([^\r\n]*)~imu', $texto, $m) !== 1
-            || strtoupper($m[1][0]) !== ($cpf ? 'CPF' : 'CNPJ')) {
+        if (preg_match_all('~^\h*CPF/CNPJ(?:\h+Raiz)?\h*:\h*([0-9./-]+)\h*$~imu', $texto, $m) !== 1) {
             return false;
         }
 
-        $padrao = $cpf ? '\d{3}\.?\d{3}\.?\d{3}-?\d{2}' : '\d{2}\.?\d{3}\.?\d{3}(?:/?\d{4}-?\d{2})?';
-        if (! preg_match('~^'.$padrao.'$~D', trim($m[2][0]))) {
-            return false;
+        $lido = preg_replace('/\D/', '', $m[1][0]);
+        if (strlen($documento) === 11) {
+            return $lido === $documento;
         }
 
-        $lido = preg_replace('/\D/', '', $m[2][0]);
-
-        return $cpf ? $lido === $documento : substr($lido, 0, 8) === substr($documento, 0, 8);
+        return in_array(strlen($lido), [8, 14], true) && substr($lido, 0, 8) === substr($documento, 0, 8);
     }
 }

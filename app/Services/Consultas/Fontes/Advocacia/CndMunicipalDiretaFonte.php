@@ -130,7 +130,9 @@ class CndMunicipalDiretaFonte implements Fonte, FonteDocumentoOficialDaOrigem, F
                 'contribuinte' => $raw['contribuinte'] ?? null,
                 'endereco' => $raw['endereco'] ?? null,
                 'url_validacao' => $raw['url_validacao'] ?? null,
-                'mensagem' => $this->frase($raw),
+                'emitida' => $raw['emitida'] ?? null,
+                'contagens' => $raw['contagens'] ?? null,
+                'mensagem' => isset($raw['emitida']) && ! empty($raw['mensagem']) ? $raw['mensagem'] : $this->frase($raw),
                 // Lido e APAGADO pelo job depois de arquivar o PDF — nunca chega ao banco.
                 'comprovante_bytes_base64' => $raw['certidao_pdf_base64'] ?? null,
                 'comprovante_sha256' => $raw['certidao_pdf_sha256'] ?? null,

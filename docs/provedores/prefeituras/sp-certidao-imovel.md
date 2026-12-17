@@ -165,4 +165,12 @@ A fonte comercial permanece `cnd_municipal`. A direta usa `prefeitura_municipal`
 
 O mesmo POST /sp-iptu/certidao recebe tipo mobiliaria e documento com 11 ou 14 dígitos. O tipo 1 dispara postback. A seleção de CPF limpa os campos. O robô confere o valor mascarado antes do clique. SpDucProvider compartilha trava, cota horária e laço de captcha com o IPTU. É necessário atualizar a imagem do robô antes da prova.
 
-Só entregar PDF identificado por CPF completo ou raiz do CNPJ. Aceitar REGULAR como Negativa. Análise aberta ou situação desconhecida resulta em INDETERMINADO. Sem cadastro resulta em nao_encontrado. Tela desconhecida ou titular não confirmado resulta em retry sem PDF. Os padrões de texto são hipóteses até a prova real.
+### Leitura medida em comprovantes arquivados
+
+A API classifica `prefeitura_municipal` como próprio em `api.provedores_proprios`. O leitor da CTM exige uma única linha `CPF/CNPJ Raiz:` ou `CPF/CNPJ:`. Aceita a barra final da raiz. Para CNPJ, compara os oito primeiros dígitos de um valor com 8 ou 14 dígitos. Para CPF, exige igualdade dos 11. Sem confirmação, retém o PDF e retorna retry. Preserva o ano em `Certidão Número`, o contribuinte, a liberação, a validade e o Código de Autenticidade. A leitura do IPTU permanece independente.
+
+Após `REGULAR.`, junta as linhas do complemento até o rodapé e preserva o texto em `mensagem`. Sem complemento, o resultado é Negativa. As três ressalvas medidas (artigo 151, créditos que não constituem óbice e autos inscritos em dívida ativa sem óbice à CPD-EN) indicam Positiva com efeito de negativa. Complemento ou situação desconhecida resulta em INDETERMINADO com o PDF identificado.
+
+A recusa de emissão para CNPJ encerra a sessão sem novo captcha. Com raiz confirmada, guarda a frase e as contagens de linhas com S em Pendências (`ccm_pendentes`) e valores não vazios em Pendentes (`debitos_pendentes`). Os endereços ficam na página. Alguma ocorrência indica Positiva, com `emitida=false`. Sem ocorrência ou sem confirmação da raiz, retorna INDETERMINADO sem PDF. Análise de débitos aberta também é INDETERMINADO.
+
+Ainda faltam medições para CPF, ausência de cadastro e F5. A prova de emissão pelo robô depende de autorização do Felipe.

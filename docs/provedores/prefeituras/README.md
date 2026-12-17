@@ -119,9 +119,12 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 - [x] Marca local dos 73 municípios distintos dos dois caminhos, resolvida por cidade + UF no resultado compartilhado; [acervo, precedência e validação](../../produtos/consulta-cnpj/README.md#marcas-oficiais-nas-cnds--15102026). Inventário de imagens não prova disponibilidade ou emissão da CND.
 
 - [x] CTM de São Paulo por CPF ou CNPJ implementada com ativação independente. [Contrato do DUC](sp-certidao-imovel.md).
-- [ ] Medir emissão e recusas com autorização antes de ativar São Paulo.
+- [x] Layout da CTM de CNPJ e recusa medidos em documentos arquivados.
+- [ ] Medir CPF, ausência de cadastro e F5. Provar a emissão do robô com autorização antes de ativar São Paulo.
 
 ## Log
+
+- 17/12/2026 — Revisão da CTM pelos comprovantes arquivados, com leitura das ressalvas, recusa por pendências e classificação própria na API.
 
 - 17/12/2026 — CTM compartilha a vaga do IPTU. Revenda municipal pode ser desligada sem retirar as cidades próprias.
 

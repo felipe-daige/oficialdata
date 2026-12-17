@@ -81,7 +81,42 @@ export async function conferirDocumento(page, alvo) {
   }
 }
 
-export function avisoMobiliario(texto) {
-  const aviso = /solicita[çc][ãa]o de an[áa]lise de d[ée]bitos aberta|contribuinte (?:sem cadastro|n[ãa]o cadastrado)/i;
-  return texto.replace(/\s+/g, ' ').match(aviso)?.[0] ?? null;
+// Executada no navegador. Só a frase e as contagens saem da página.
+export function lerTelaMobiliaria(documento, pagina = document) {
+  const texto = (pagina.body?.innerText ?? '').replace(/\s+/g, ' ');
+  const frase = texto.match(/Não foi poss[ií]vel emitir a certidão para o CNPJ informado\.(?: Para solicitar a certidão, o contribuinte deverá verificar eventuais pendências)?/i);
+  if (!frase) {
+    const aviso = /solicita[çc][ãa]o de an[áa]lise de d[ée]bitos aberta|contribuinte (?:sem cadastro|n[ãa]o cadastrado)/i;
+    const mensagem = texto.match(aviso)?.[0];
+    return mensagem ? { mensagem } : null;
+  }
+
+  const raizes = [...texto.matchAll(/CNPJ raiz:\s*([0-9./-]+)/gi)];
+  const raiz = raizes[0]?.[1].replace(/\D/g, '');
+  if (documento.length !== 14 || raizes.length !== 1 || raiz !== documento.slice(0, 8)) {
+    return { motivo: 'TITULAR_NAO_CONFIRMADO', mensagem: 'Não foi possível confirmar a raiz do CNPJ na recusa.' };
+  }
+
+  const contagens = { ccm_pendentes: 0, debitos_pendentes: 0 };
+  for (const tabela of pagina.querySelectorAll('table')) {
+    let coluna = -1;
+    let ccm = false;
+    for (const linha of tabela.rows) {
+      const celulas = Array.from(linha.cells, c => c.innerText.trim());
+      const indice = celulas.findIndex(c => /^(pendências|pendentes)$/i.test(c));
+      if (indice >= 0) {
+        coluna = indice;
+        ccm = /^pendências$/i.test(celulas[indice]);
+        continue;
+      }
+      const valor = celulas[coluna];
+      if (!valor) continue;
+      if (ccm) {
+        if (/^S$/i.test(valor)) contagens.ccm_pendentes++;
+      } else {
+        contagens.debitos_pendentes++;
+      }
+    }
+  }
+  return { motivo: 'RECUSA_CTM', mensagem: frase[0], contagens };
 }

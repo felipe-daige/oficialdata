@@ -24,7 +24,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
 import { log } from '../log.js';
 import { abrirChromeHonesto } from '../navegador-honesto.js';
-import { avisoMobiliario, alvoMobiliario, conferirDocumento, preencherMobiliaria, classificarDialogo, prazoVencido, recusaPorDebito, resumoTela, sqlDigitos } from './leitura.js';
+import { lerTelaMobiliaria, alvoMobiliario, conferirDocumento, preencherMobiliaria, classificarDialogo, prazoVencido, recusaPorDebito, resumoTela, sqlDigitos } from './leitura.js';
 
 const URL = 'https://duc.prefeitura.sp.gov.br/certidoes/forms_anonimo/frmConsultaEmissaoCertificado.aspx';
 const TIPO_IPTU = '2';
@@ -149,14 +149,22 @@ const observar = async (id, sessao) => {
       return { estado: ESTADO.VAZIO, mensagem };
     }
 
-    const tela = await page.evaluate(() => document.body?.innerText ?? '').catch(() => '');
-    const mensagemTela = sessao.alvo ? avisoMobiliario(tela) : recusaPorDebito(page.url(), tela);
-    if (mensagemTela) {
-      sessoes.delete(id);
-      await encerrar(sessao);
-      if (sessao.alvo) return { estado: ESTADO.VAZIO, mensagem: mensagemTela };
-      log.info('sp-iptu: recusa por débito', { sessao: id, ms: Date.now() - sessao.t0 });
-      return { estado: ESTADO.VAZIO, mensagem: mensagemTela, motivo: 'DEBITO' };
+    if (sessao.alvo) {
+      const resultado = await page.evaluate(lerTelaMobiliaria, sessao.alvo.documento).catch(() => null);
+      if (resultado) {
+        sessoes.delete(id);
+        await encerrar(sessao);
+        return { estado: ESTADO.VAZIO, ...resultado };
+      }
+    } else {
+      const tela = await page.evaluate(() => document.body?.innerText ?? '').catch(() => '');
+      const debito = recusaPorDebito(page.url(), tela);
+      if (debito) {
+        sessoes.delete(id);
+        await encerrar(sessao);
+        log.info('sp-iptu: recusa por débito', { sessao: id, ms: Date.now() - sessao.t0 });
+        return { estado: ESTADO.VAZIO, mensagem: debito, motivo: 'DEBITO' };
+      }
     }
 
     const desafio = await page.$(SEL.f5Botao).catch(() => null);
