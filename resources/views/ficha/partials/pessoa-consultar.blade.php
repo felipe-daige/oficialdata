@@ -23,7 +23,10 @@
                 {{-- O valor nunca se parte: "R$ 9,90" e "+ emolumento" andam juntos; no celular só quebra antes ou depois do valor. --}}
                 @if (! empty($i['preco']))<span class="pp-consultar__preco">{{ str_replace(['R$ ', '+ '], ["R$\u{00A0}", "+\u{00A0}"], $i['preco']) }}</span>@endif
                 @if (($i['gaveta'] ?? true) && ! empty($i['url']))
-                    <a class="pp-acao pp-acao--pedir" href="{{ $i['url'] }}" data-relatorio data-titulo="{{ $i['nome'] }}" data-apoio="{{ $i['emissor'] ?? '' }}" aria-label="Consultar: {{ $i['nome'] }}">Consultar</a>
+                    <a class="pp-acao pp-acao--pedir" href="{{ $i['url'] }}" data-relatorio data-titulo="{{ $i['nome'] }}" data-apoio="{{ $i['emissor'] ?? '' }}" aria-label="{{ $i['botao'] }}: {{ $i['nome'] }}">
+                        <span hidden data-selo>@include('ficha.partials.icone', ['nome' => $i['icone'] ?? 'documento'])</span>
+                        {{ $i['botao'] }}
+                    </a>
                 @elseif (! empty($i['url']))
                     <a class="pp-acao" href="{{ $i['url'] }}">{{ $i['acao'] ?? 'Abrir' }}</a>
                 @endif
