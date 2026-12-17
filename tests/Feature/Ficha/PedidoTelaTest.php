@@ -247,3 +247,8 @@ it('pedido antigo sem local, polo e devolvido segue funcionando', function () {
     $d = ptTelaProcessos(['processos' => [['tribunal' => 'TJSP', 'numero' => '10000000020258260001', 'classe' => 'Procedimento Comum Cível']]]);
     expect($d['processos'][0]['local'])->toBeNull()->and($d['processos'][0]['lado'])->toBeNull()->and($d['devolvido'])->toBe(0.0)->and($d['faltaram'])->toBe([]);
 });
+
+it('o local e a classe do processo saem sem CPF ou CNPJ', function () {
+    $d = ptTelaProcessos(['processos' => [['tribunal' => 'TJSP', 'numero' => '10000000020258260001', 'classe' => 'Ação de 111.444.777-35', 'local' => 'Foro de Campinas · parte 111.444.777-35']]]);
+    expect(json_encode($d['processos']))->not->toContain('111.444.777-35')->and($d['processos'][0]['local'])->toContain('Foro de Campinas');
+});

@@ -517,9 +517,9 @@ class PedidoTela
             $numero = filled($valor) ? (float) str_replace(['R$', '.', ' ', ','], ['', '', '', '.'], (string) $valor) : 0.0;
             $cnj = \App\Models\Processo::formatarNumero((string) ($x['numero'] ?? '')) ?? (string) ($x['numero'] ?? '');
             $tribunal = trim(explode(':', LaudoImovel::fonte((string) ($x['tribunal'] ?? '')))[0]);
-            $saida[] = ['numero' => $cnj, 'tribunal' => trim(explode('/', $tribunal)[0]), 'classe' => (string) ($x['classe'] ?? '') ?: 'Processo', 'distribuicao' => (string) ($x['distribuicao'] ?? ''),
+            $saida[] = ['numero' => $cnj, 'tribunal' => trim(explode('/', $tribunal)[0]), 'classe' => AreaFicha::semDocumento((string) ($x['classe'] ?? '')) ?: 'Processo', 'distribuicao' => (string) ($x['distribuicao'] ?? ''),
                 'ano' => preg_match('/\b(19|20)\d{2}\b/', (string) ($x['distribuicao'] ?? ''), $m) === 1 ? $m[0] : (preg_match('/\.(\d{4})\./', $cnj, $m) === 1 ? $m[1] : null), 'valor' => $valor, 'n' => $numero,
-                'fala' => self::emPalavras((string) ($x['classe'] ?? '')), 'local' => filled($x['local'] ?? null) ? (string) $x['local'] : null,
+                'fala' => self::emPalavras((string) ($x['classe'] ?? '')), 'local' => filled($x['local'] ?? null) ? AreaFicha::semDocumento((string) $x['local']) : null,
                 'cobranca' => $cobranca = preg_match('/despejo|execu|cobran|monit|busca e apre|cumprimento/i', (string) ($x['classe'] ?? '')) === 1,
                 'lado' => self::lado($x['polo'] ?? null, (string) ($x['classe'] ?? ''), $cobranca)];
         }
