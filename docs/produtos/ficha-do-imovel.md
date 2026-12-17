@@ -542,6 +542,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 17/12/2026 — Resultado de processos com orientação e mensagem por papel (vendedor, comprador, inquilino, locador e fiador). O cartão de pagamento dos resultados separa dados do pedido e custo final, descontando a devolução somente na apresentação.
+
 - [x] 17/12/2026 — No resultado de processos com devolução parcial, a conta pode cotar só as fontes que falharam e ainda estão disponíveis. O aceite dos termos e a confirmação do preço criam outro pedido com saldo ou Pix. O resultado original permanece intacto e dá acesso ao novo pedido. [Contrato da API](../plataforma/api/relatorios.md#consultas-avulsas-de-pessoa-11122026).
 
 - [x] 17/12/2026 — Resultado de processos com cobertura por justiça, falhas nomeadas, devolução, foro e lado quando disponíveis e orientações para empresa. Conferido com dados simulados em 390 e 1280 px nos dois temas.

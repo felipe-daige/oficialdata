@@ -1,6 +1,6 @@
 /* Resultado dos processos de uma pessoa (17/12/2026). O título responde quantos tribunais responderam e o que acharam; os que
  * não responderam vêm nomeados, com o valor que voltou para a conta; os processos ficam em "Cobranças" e "Outros", com o lado
- * da pessoa só quando o tribunal diz; "Onde procuramos" mostra cada justiça. A lateral troca o que pedir para comprar, alugar
+ * da pessoa só quando o tribunal diz; "Onde procuramos" mostra cada justiça. o quadro adapta o que pedir para comprar, alugar
  * ou aceitar como fiador, e empresa não recebe pedido de certidão de casamento. Pedido antigo, sem as chaves novas, abre igual. */
 (function () {
     'use strict';
@@ -48,7 +48,7 @@
         }
         valores() {
             var eu = this, d = this.dados, s = this.state, pessoa = d.pessoa || {}, pj = Boolean(pessoa.pj), proc = d.processos || [], n = proc.length, trib = d.tribunais || [];
-            var nome = pessoa.nome || d.nome || 'Nome não informado', primeiro = d.curto || nome.split(' ')[0], quem = pj ? 'a empresa' : primeiro;
+            var nome = pessoa.nome || d.nome || 'Nome não informado', primeiro = d.curto || nome.split(' ')[0];
             var c = d.contagem || { total: trib.length, sem: trib.filter(semResposta).length, com: trib.filter(comProcesso).length, nada: trib.filter(function (t) { return !semResposta(t) && !comProcesso(t) && t.estado === 'nada'; }).length };
             var faltaram = d.faltaram || trib.filter(semResposta).map(function (t) { return { sigla: t.sigla, nome: t.sigla }; });
             var devolvido = Number(d.devolvido) || 0;
@@ -80,7 +80,7 @@
                 titulo = 'Nenhum processo em ' + c.nada + ' de ' + c.total + ' tribunais';
                 apoio = (c.sem === 1 ? 'O outro não respondeu.' : 'Os outros ' + c.sem + ' não responderam.') + ' Isso não quer dizer que há processo, só que não deu para ver.';
             }
-            var nenhumRespondeu = !n && c.total > 0 && !c.nada && !c.com;
+
 
             var etiqueta = function (texto, cor, icone) { var t = cor ? tom(cor) : null; return { t: texto, fundo: t ? t.fundo : 'var(--t-folha)', borda: t ? t.borda : 'var(--t-pauta)', tinta: t ? t.tinta : 'var(--t-tinta)', i: marca(icone) }; };
             var etiquetas = [
@@ -140,21 +140,28 @@
             }).filter(Boolean);
             var legenda = [['com', c.com], ['nada', c.nada], ['sem', c.sem]].filter(function (x) { return x[1] > 0; }).map(function (x) { var k = CHIP[x[0]]; return { t: k[0], fundo: 'var(--t-' + k[1] + ')', borda: k[3] }; });
 
-            // E agora? Os textos de antes; empresa troca casamento e cônjuge por contrato social e quem assina.
-            var quantos = n === 1 ? 'do processo' : 'dos ' + n + ' processos', certidao = 'Certidão de objeto e pé ' + quantos + ': diz quem cobra, quanto falta e se há penhora.';
-            var onde = c.sem ? 'nos tribunais que responderam' : 'nos tribunais consultados', semVer = 'Os tribunais não responderam: ainda não dá para dizer se há processo.';
-            var garantia = 'Uma garantia só: fiador, seguro-fiança ou caução.', renda = pj ? 'Faturamento ou balanço recente.' : 'Comprovante de renda dos últimos 3 meses.';
-            var contrato = 'Contrato social e a última alteração.', assina = 'Documento de quem assina pela empresa.', imovel = 'Matrícula atualizada do imóvel que ' + quem + ' vende.';
-            var papeis = n ? [
-                ['Comprar', 'Se algum processo for cobrança contra ' + quem + ', o credor pode pedir a penhora do imóvel à venda. Descubra antes de pagar o sinal.', [certidao, imovel, pj ? contrato : 'Comprovante de acordo, se a dívida já foi negociada.']],
-                ['Alugar', despejo ? 'Atenção: há ' + (despejo === 1 ? 'uma ação' : despejo + ' ações') + ' de despejo na lista. Veja se ' + quem + (pj ? ' era inquilina.' : ' era inquilino.') : 'Não achamos ação de despejo na lista. Com processo em aberto, peça garantia.', [renda, garantia, certidao]],
-                ['Fiador', 'Processo de cobrança contra o fiador disputa os mesmos bens que garantiriam o aluguel.' + (pj ? ' Confira se o contrato social permite a fiança.' : ''), pj ? ['Contrato social que autorize a fiança.', certidao, assina] : ['Matrícula do imóvel oferecido na fiança.', certidao, 'Assinatura do cônjuge, se for casado.']]
-            ] : [
-                ['Comprar', (nenhumRespondeu ? semVer : 'Nenhum processo ' + onde + '.') + ' Falta olhar a matrícula do imóvel.', pj ? [imovel, contrato, assina] : [imovel, 'Certidão de casamento, se for casado.']],
-                ['Alugar', (nenhumRespondeu ? semVer : 'Nenhum processo ' + onde + ', nem ação de despejo.') + (pj ? ' Falta conferir o faturamento.' : ' Falta conferir a renda.'), pj ? [renda, garantia, contrato] : [renda, garantia]],
-                ['Fiador', (nenhumRespondeu ? semVer : 'Nenhum processo ' + onde + '.') + (pj ? ' Empresa como fiadora: confira se o contrato social permite.' : ' Falta ver se o imóvel oferecido é mesmo da pessoa.'), pj ? ['Contrato social que autorize a fiança.', 'Matrícula do imóvel oferecido na fiança.', assina] : ['Matrícula do imóvel oferecido na fiança.', 'Assinatura do cônjuge, se for casado.']]
+            // O papel é o da pessoa pesquisada. A seleção só muda a orientação e a mensagem.
+            var renda = pj ? 'Balanço ou faturamento recente.' : 'Comprovantes de renda dos últimos 3 meses.';
+            var assina = pj ? 'Contrato social atualizado e identificação de quem assina.' : 'Documento de identificação.';
+            var matricula = 'Matrícula atualizada do imóvel.';
+            var papeis = [
+                ['Vendedor', 'Antes do sinal, confira se quem vende consta na matrícula.', [matricula, pj ? assina : 'Certidão de casamento, se for casado.']],
+                ['Comprador', 'Confira como o comprador pretende pagar antes de combinar os prazos.', ['Proposta com valor, entrada e datas de pagamento.', 'Aprovação do crédito, se houver financiamento.', assina]],
+                ['Inquilino', despejo ? 'Confira o papel do inquilino na ação de despejo antes de decidir.' : 'Compare o aluguel e os encargos com a capacidade de pagamento.', [renda, 'Indicação da garantia proposta para a locação.', assina]],
+                ['Locador', 'Confira quem pode assinar o contrato e receber o aluguel.', [matricula, 'Procuração, se outra pessoa administrar o imóvel.', assina]],
+                ['Fiador', pj ? 'Confira quem pode assinar a fiança pela empresa.' : 'Confira a renda do fiador e a titularidade do imóvel indicado.', [renda, pj ? 'Contrato social que autorize a fiança.' : 'Matrícula do imóvel indicado na fiança, se houver.', pj ? 'Documento de quem assina pela empresa.' : 'Certidão de casamento, se for casado.']]
             ];
+            var opcao = function (i) {
+                return { nome: papeis[i][0], atual: s.papel === i ? 'true' : 'false',
+                    escolher: function () { eu.setState({ papel: i, copiado: false }); } };
+            };
             var atual = papeis[s.papel] || papeis[0], base = location.pathname.indexOf('/app/') === 0 ? '/app/certidoes/' : '/documentos/';
+            if (n) {
+                atual[1] += ' Veja também o andamento ' + (n === 1 ? 'do processo.' : 'dos processos.');
+                atual[2].unshift(n === 1 ? 'Certidão de objeto e pé do processo.' : 'Certidões de objeto e pé dos processos.');
+            } else if (c.sem) {
+                atual[1] += ' Nem todos os tribunais responderam.';
+            }
             var data = (String(d.pronta || '').match(/\d{2}\/\d{2}\/\d{4}/) || [])[0];
 
             return {
@@ -170,8 +177,8 @@
                 verTribunais: n > 0 && justicas.length > 0, tribunaisAbertos: s.chips ? 'true' : 'false', rotuloTribunais: s.chips ? 'Esconder tribunal por tribunal' : 'Ver tribunal por tribunal', giroTribunais: s.chips ? 'rotate(180deg)' : 'none',
                 alternarTribunais: function () { eu.setState({ chips: !s.chips }); },
                 justicas: justicas, chips: chips, legenda: legenda,
-                papeis: papeis.map(function (x, i) { return { nome: x[0], atual: s.papel === i ? 'true' : 'false', escolher: function () { eu.setState({ papel: i, copiado: false }); } }; }),
-                leitura: atual[1], pedir: atual[2], pecaA: pj ? 'Peça à empresa:' : 'Peça a ' + primeiro + ':', rotuloCopiar: s.copiado ? 'Copiado' : 'Copiar como mensagem',
+                alvo: pj ? 'da empresa' : 'da pessoa', venda: [0, 1].map(opcao), aluguel: [2, 3, 4].map(opcao),
+                leitura: atual[1], pedir: atual[2], pecaA: pj ? 'Peça à empresa:' : 'Peça a ' + primeiro + ':', rotuloCopiar: s.copiado ? 'Mensagem copiada' : 'Copiar pedido de documentos',
                 copiar: function () {
                     var texto = (pj ? 'Olá! Para seguir com o negócio, preciso destes documentos da empresa:\n' : 'Olá, ' + primeiro + '! Para seguir com o negócio, preciso destes documentos:\n')
                         + atual[2].map(function (x) { return '• ' + x.replace(/: diz .*$/, '').replace(/\.$/, ''); }).join('\n');

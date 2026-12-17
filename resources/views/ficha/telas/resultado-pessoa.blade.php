@@ -14,9 +14,12 @@
 @keyframes surge{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
 .surge{animation:surge .45s ease-out both}.surge-2{animation:surge .45s .08s ease-out both}.surge-3{animation:surge .45s .16s ease-out both}
 .pp-i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.pp-papel{flex:1;min-height:40px;border:0;border-radius:99px;background:transparent;color:var(--t-titulo);font-size:15px;font-weight:800;cursor:pointer}
-.pp-papel[aria-pressed="true"]{background:var(--t-folha);box-shadow:0 1px 3px rgba(16,66,46,.18)}
-[data-theme="dark"] .pp-papel[aria-pressed="true"]{background:var(--t-pauta-f);box-shadow:none}
+.pp-grupo{display:flex;flex-wrap:wrap;gap:5px}
+.pp-grupo h3{width:100%;display:flex;align-items:center;gap:7px;margin:14px 0 3px;font-size:14px;color:var(--t-suave)}
+.pp-papel{display:flex;justify-content:center;align-items:center;flex:1 0 auto;min-height:44px;padding:6px 9px;border:1px solid var(--t-pauta-f);border-radius:11px;background:var(--t-folha);color:var(--t-titulo);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.pp-papel:hover{border-color:currentColor}
+.pp-papel[aria-pressed="true"]{background:var(--t-acao);color:var(--t-acao-t);border-color:transparent}
+.pp-papel:focus-visible{outline:2px solid var(--t-tinta);outline-offset:2px}
 .pp-oferta:hover strong,.pp-ver:hover{text-decoration:underline}
 @media (max-width:640px){.pp-h1{font-size:30px!important}.pp-cx{padding-left:18px!important;padding-right:18px!important}}
 </style>
@@ -127,11 +130,16 @@
 
     <aside style="flex: 1 1 min(100%, 340px); min-width: 0; display: flex; flex-direction: column; gap: 20px">
       <section aria-labelledby="pp-agora" class="surge-2" style="background: var(--t-folha); border: 1px solid var(--t-pauta); border-radius: 18px; padding: 22px">
-        <h2 id="pp-agora" style="margin: 0 0 14px; font-size: 20px; font-weight: 800">E agora?</h2>
-        <div role="group" aria-label="O que você vai fazer" style="display: flex; padding: 4px; border-radius: 99px; background: var(--t-faixa)">
-          <sc-for list="{{papeis}}" as="p"><button type="button" class="pp-papel" aria-pressed="{{p.atual}}" onclick="{{p.escolher}}">{{p.nome}}</button></sc-for>
+        <h2 id="pp-agora" style="margin:0;font-size:20px;font-weight:800">Qual é o papel {{alvo}}?</h2>
+        <div class="pp-grupo" role="group" aria-labelledby="pp-venda">
+          <h3 id="pp-venda"><svg class="pp-i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11H3zM9 21v-8h6v8"/></svg>Compra e venda</h3>
+          <sc-for list="{{venda}}" as="p"><button type="button" class="pp-papel" aria-pressed="{{p.atual}}" onclick="{{p.escolher}}">{{p.nome}}</button></sc-for>
         </div>
-        <p aria-live="polite" style="margin: 16px 0 4px; font-size: 17px; font-weight: 800; line-height: 1.4">{{leitura}}</p>
+        <div class="pp-grupo" role="group" aria-labelledby="pp-aluguel">
+          <h3 id="pp-aluguel"><svg class="pp-i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="8" r="6"/><path d="m11 11-9 9v2h5v-3h3v-3l3-3M17 7h.1"/></svg>Aluguel</h3>
+          <sc-for list="{{aluguel}}" as="p"><button type="button" class="pp-papel" aria-pressed="{{p.atual}}" onclick="{{p.escolher}}">{{p.nome}}</button></sc-for>
+        </div>
+        <p aria-live="polite" style="margin: 16px 0; font-size: 16px; font-weight: 500; line-height: 1.4">{{leitura}}</p>
         <p style="margin: 0 0 6px; font-size: 15px; color: var(--t-suave)">{{pecaA}}</p>
         <ul style="list-style: none; margin: 0; padding: 0">
           <sc-for list="{{pedir}}" as="i"><li style="display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--t-pauta); font-size: 15px; line-height: 1.4"><span aria-hidden="true" style="flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--t-faixa); color: var(--t-titulo); display: grid; place-items: center"><svg class="pp-i" viewBox="0 0 24 24" style="width: 18px; height: 18px"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span><span>{{i}}</span></li></sc-for>
