@@ -80,7 +80,7 @@ class SpCertidaoMobiliariaProvider extends SpDucProvider
     private static function situacao(string $texto): array
     {
         $linha = preg_replace('/\s+/u', ' ', $texto);
-        if (! preg_match('/presente data é:\s*REGULAR\.\s*(.*?)(?=A aceitação desta certidão|Código de Autenticidade:|$)/iu', $linha, $m)) {
+        if (! preg_match('/presente data é:\s*REGULAR\.\s*(.*?)(?=A aceitação desta certidão|Certidão expedida com base|Certidão emitida às|Código de Autenticidade:|$)/iu', $linha, $m)) {
             return ['INDETERMINADO', null];
         }
 

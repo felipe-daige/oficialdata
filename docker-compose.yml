@@ -1344,7 +1344,7 @@ services:
   #   docker build -f docker/rpa/Dockerfile.sp-iptu -t felipedaige/oficialdata:rpa-20261129-sp-iptu-a-amd64 docker/rpa
   #   docker compose --profile rpa up -d --no-deps rpa-sp-iptu
   rpa-sp-iptu:
-    image: felipedaige/oficialdata:rpa-20261129-sp-iptu-a-amd64
+    image: felipedaige/oficialdata:rpa-20261217-sp-iptu-b-amd64
     restart: unless-stopped
     init: true
     mem_limit: 1g

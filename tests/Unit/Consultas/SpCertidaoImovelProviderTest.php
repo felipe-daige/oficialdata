@@ -417,6 +417,44 @@ it('lê campos e preserva o complemento da CTM normalizada', function ($compleme
     ['Outro complemento.', 'INDETERMINADO'],
 ]);
 
+it('o rodapé da portaria logo após o REGULAR não vira complemento da CTM', function ($complemento, $status, $mensagem) {
+    $texto = <<<TXT
+    Certidão Número:             1234567 - 2026
+    CPF/CNPJ Raiz:              12.345.678/
+    Contribuinte:               EMPRESA EXEMPLO S.A.
+    Liberação:                  21/07/2026
+    Validade:                   17/01/2027
+    abrangidos por esta certidão, até a presente data é:
+    REGULAR.{$complemento}
+
+     Certidão expedida com base na Portaria Conjunta SF/PGM nº 4, de 12 de abril de 2017, Instrução Normativa SF/SUREM nº 3, de 6 de abril de 2015,
+     Decreto 50.691, de 29 de junho de 2009.
+     Certidão emitida às 01:01:19 horas do dia 16/09/2026 (hora e data de Brasília).
+     Código de Autenticidade: A1B2C3D4
+    TXT;
+    $rpa = Mockery::mock(RpaClient::class);
+    $rpa->shouldReceive('spCertidaoMobiliaria')->once()->andReturn(spSucesso($texto));
+    $r = (new App\Services\Consultas\Providers\SpCertidaoMobiliariaProvider($rpa))->consultar('sp/ctm', ['documento' => '12345678000190']);
+    $bloco = (new App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte)->normalizar($r->raw)['cnd_municipal_direta'];
+
+    expect($r->raw['status'])->toBe($status)
+        ->and($r->raw['mensagem'])->toBe($mensagem)
+        ->and($bloco['status'])->toBe($status)
+        ->and($bloco['chave_autenticidade'])->toBe('A1B2C3D4')
+        ->and((string) $bloco['mensagem'])->not->toContain('Certidão expedida')
+        ->and((string) $bloco['mensagem'])->not->toContain('Certidão emitida às');
+    if ($mensagem !== null) {
+        expect($bloco['mensagem'])->toEndWith('25/10/1966.');
+    }
+})->with([
+    'regular limpa' => ['', 'Negativa', null],
+    'efeito de negativa' => [
+        ' Certidão positiva com efeitos de negativa emitida nos termos do artigo 151, da lei 5.172 de 25/10/1966.',
+        'Positiva com efeito de negativa',
+        'Certidão positiva com efeitos de negativa emitida nos termos do artigo 151, da lei 5.172 de 25/10/1966.',
+    ],
+]);
+
 it('encerra a recusa da CTM sem repetir a emissão', function ($ccm, $debitos, $status) {
     $rpa = Mockery::mock(RpaClient::class);
     $contagens = ['ccm_pendentes' => $ccm, 'debitos_pendentes' => $debitos];

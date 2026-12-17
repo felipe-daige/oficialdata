@@ -159,6 +159,11 @@ para isso: a imagem no ar diverge da árvore e recriar mata os três Chromes gov
 confiável. O caminho é imagem DELTA (`FROM` a imagem do ar + `src/sp-iptu/` + `servidor.js` dela
 com as rotas) num serviço próprio roteado por `RpaClient::baseUrlDe`, como o `rpa-cjf`.
 
+**Imagem da CTM (17/12/2026):** a versão do robô com a Certidão Tributária Mobiliária roda na tag
+`rpa-20261217-sp-iptu-b-amd64`, construída `FROM felipedaige/oficialdata:rpa-20261129-sp-iptu-a-amd64`
+copiando só `docker/rpa/src/sp-iptu/`. O `docker-compose.yml` aponta o `rpa-sp-iptu` para ela. O comando
+de build acima, com a tag de 29/11, fica como histórico da primeira imagem.
+
 ## CTM por CPF ou CNPJ · 17/12/2026
 
 A fonte comercial permanece `cnd_municipal`. A direta usa `prefeitura_municipal` e escolhe pelo sistema do município. Piumhi continua no WebCidadão. São Paulo usa o DUC com CND_MUNICIPAL_SP_ATIVO=true (padrão false). Quando ambos atendem, a direta vence e a cobertura conta a cidade uma vez. CND_MUNICIPAL_INFOSIMPLES_ATIVO=false retira apenas a revenda municipal (padrão true). Com a revenda ativa e o DUC desligado, SP segue as regras da revenda.
