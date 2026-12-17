@@ -210,6 +210,22 @@ class ConsultaKitSeeder extends Seeder
                 'desconto_percentual' => 10,
                 'ordem' => 30,
             ],
+
+            // ENDEREÇO ATUALIZADO (17/12/2026, etapa 2 do "Endereço mais provável"). As duas fontes
+            // num clique: a localização traz endereços, telefones e parentes; o bureau traz a data
+            // em que a pessoa foi vista em cada endereço. O resultado mostra o mais provável
+            // (`EnderecoMaisProvavel`). Preço = soma das partes, sem desconto: no plano, cada uma
+            // gasta a própria cota (1 de localização + 1 de crédito). Não é produto novo nem mais
+            // caro, para não brigar com a cota dos planos de investigação.
+            [
+                'slug' => 'endereco-atualizado',
+                'nome' => 'Endereço atualizado',
+                'descricao' => 'Contatos e endereços pelo CPF junto do bureau de crédito, num clique só. '
+                    .'O resultado mostra o endereço mais recente, com a data em que a pessoa foi vista ali.',
+                'fontes' => ['investigativa_cpf', 'cadastro_quod'],
+                'desconto_percentual' => 0,
+                'ordem' => 31,
+            ],
         ];
 
         foreach ($kits as $kit) {

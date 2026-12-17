@@ -9,6 +9,7 @@ use App\Services\Consultas\Contracts\FontePaginada;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase;
 use App\Services\Consultas\ValoresReceber\TelaSvr;
 use App\Services\Investigacao\AlvosDoCadastro;
+use App\Services\Investigacao\Cruzamento\EnderecoMaisProvavel;
 use App\Services\Rfb\NomeCanonico;
 use App\Support\CertidaoBadge;
 use App\Support\Cnpj;
@@ -54,6 +55,9 @@ class ResultadoDetalhePresenter
      * @var array<string, array<string, mixed>>
      */
     private array $cruzamentoCadastro = [];
+
+    /** @var array<int, array<string, mixed>|null> Endereço mais provável por resultado (dois cards leem o mesmo). */
+    private array $enderecoProvavel = [];
 
     /** Documento do ALVO do resultado — nunca é "cruzamento": o card inteiro já é dele. */
     private ?string $documentoDoAlvo = null;
@@ -2466,6 +2470,9 @@ class ResultadoDetalhePresenter
                     continue;
                 }
                 $bloco['comprovante_sintetico'] = ! empty($dados[$chave]['comprovante_sintetico']);
+                if ($chave === EnderecoMaisProvavel::BUREAU || $chave === EnderecoMaisProvavel::LOCALIZACAO) {
+                    $bloco = $this->comEnderecoProvavel($bloco, $chave, $dados, $resultado);
+                }
                 // 🔴 Painel de espera para CERTIDÃO em fila — aqui, e não dentro de
                 // `blocoCertidao()`, porque aquele construtor não recebe o `ConsultaResultado` (só
                 // o id) e a próxima etapa vive no `certidao_pedidos`. Enganchado no ponto em que
@@ -4556,6 +4563,61 @@ class ResultadoDetalhePresenter
     }
 
     /** Ficha agregada de descoberta: sem badge de regularidade e sem promessa de fé pública. */
+    /**
+     * "Endereço mais provável" e o convite para a fonte que falta (17/12/2026).
+     *
+     * O bloco sai UMA vez por resultado: no card do bureau quando ele está aqui, porque é ele que
+     * traz a data; senão no da busca de localização. O convite vai no card da fonte consultada e
+     * aponta a outra: a localização convida para o bureau (endereço com data) e o bureau convida
+     * para a localização (mais endereços, telefones e parentes). Só pré-marca a consulta: o preço
+     * aparece na tela antes de confirmar.
+     */
+    private function comEnderecoProvavel(array $bloco, string $chave, array $dados, ConsultaResultado $resultado): array
+    {
+        $id = (int) $resultado->getKey();
+        if (! array_key_exists($id, $this->enderecoProvavel)) {
+            $this->enderecoProvavel[$id] = app(EnderecoMaisProvavel::class)->doResultado($resultado);
+        }
+        $cruzamento = $this->enderecoProvavel[$id];
+        if ($cruzamento === null) {
+            return $bloco;
+        }
+
+        $bureauAqui = is_array($dados[EnderecoMaisProvavel::BUREAU] ?? null) && $dados[EnderecoMaisProvavel::BUREAU] !== [];
+        $cardDoBloco = $bureauAqui ? EnderecoMaisProvavel::BUREAU : EnderecoMaisProvavel::LOCALIZACAO;
+        if ($chave === $cardDoBloco && $cruzamento['principal'] !== null) {
+            $bloco['endereco_provavel'] = $cruzamento;
+        }
+
+        $convite = match (true) {
+            $chave === EnderecoMaisProvavel::LOCALIZACAO && ! $cruzamento['tem_bureau'] => [
+                'fonte' => EnderecoMaisProvavel::BUREAU,
+                'titulo' => 'Qual desses endereços é o mais recente?',
+                'texto' => 'O bureau de crédito mostra quando a pessoa foi vista em cada endereço e se o CPF consta como falecido na Receita.',
+                'rotulo' => 'Ver endereços com data',
+                'icone' => 'calendario',
+            ],
+            $chave === EnderecoMaisProvavel::BUREAU && ! $cruzamento['tem_localizacao'] => [
+                'fonte' => EnderecoMaisProvavel::LOCALIZACAO,
+                'titulo' => 'Quer mais endereços, telefones e parentes?',
+                'texto' => 'A busca de localização traz outros endereços, telefones, e-mails e possíveis parentes.',
+                'rotulo' => 'Ver mais endereços e contatos',
+                'icone' => 'contatos',
+            ],
+            default => null,
+        };
+
+        $userId = (int) ($resultado->lote?->user_id ?? 0);
+        if ($convite !== null
+            && app(\App\Services\Consultas\FonteRegistry::class)->get($convite['fonte'])?->pronta()
+            && ! \App\Support\Consultas\ExigeDeposito::bloqueada($convite['fonte'], $userId ?: null)) {
+            $convite['url'] = '/app/consultas?'.http_build_query(['fonte' => $convite['fonte'], 'documento' => $cruzamento['documento']]);
+            $bloco['convite'] = $convite;
+        }
+
+        return $bloco;
+    }
+
     private function blocoInvestigativaCpf(array $d, int|string|null $resultadoId = null, ?ConsultaResultado $resultado = null): array
     {
         $itens = [

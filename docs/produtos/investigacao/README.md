@@ -7,6 +7,16 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
+## Endereço mais provável e convite entre bureau e localização — 17/12/2026
+
+- [x] No resultado da consulta de CPF, o bloco "Endereço mais provável" junta o que a busca de localização, o bureau de crédito e o dono do telefone já trouxeram para o mesmo CPF, na mesma conta, inclusive de lotes diferentes. O mesmo endereço escrito de jeitos diferentes vira um só (`EnderecoComparavel`: rua e número, cidade conferida, unidade compatível; CEP sozinho não junta, porque cidade pequena tem CEP único). A ordem é a data em que o bureau viu a pessoa ali (`visto_em`); sem data nenhuma, nenhum endereço é eleito. Leitura pura: não consulta, não cobra.
+- [x] O bloco sai uma vez por resultado: no card do bureau quando ele está no lote, senão no da localização.
+- [x] Convite para a fonte que falta, no card da que foi consultada: a localização chama o bureau ("Ver endereços com data") e o bureau chama a localização ("Ver mais endereços e contatos"). Só pré-marca a consulta (`/app/consultas?fonte=…&documento=…`); some se a fonte não está pronta ou se a conta ainda não pode comprá-la (`ExigeDeposito`).
+- [x] Desenho da Ficha (pedido do Felipe, 17/12/2026): ícone em quadrado suave, endereço em ficha com cada dado no seu rótulo (logradouro, número, complemento, bairro, cidade, UF, CEP, por `EnderecoMaisProvavel::campos`; sem cidade nem CEP reconhecíveis, o texto inteiro num campo só), data em selo, bases como itens ("Aparece em") e os outros endereços recentes numa tabela, que vira ficha por linha no celular. O convite é uma linha com ícone e botão, como o "Consultar" da Ficha. Estilo próprio em `_endereco-estilo` (variáveis do tema, sem classe nova de Tailwind) e ícones Lucide em `_endereco-icone`.
+- [x] Etapa 2: kit "Endereço atualizado" (`endereco-atualizado`, localização + bureau num clique), pela soma das partes e sem desconto. No plano, cada fonte gasta a própria cota. Criado pelo `ConsultaKitSeeder` (firstOrCreate, não sobrescreve edição do admin).
+
+Log 17/12/2026. Pedido do lead Filipe ("preciso saber o mais recente pra ver onde citar a pessoa"). Código em `app/Services/Investigacao/Cruzamento/` (`EnderecoMaisProvavel`, `EnderecoComparavel`, data do bureau no `ExtratorAtomos`) e `ResultadoDetalhePresenter::comEnderecoProvavel`. Conferido em claro e escuro, desktop e celular.
+
 ## Preço de cartório nos investigativos — 17/12/2026
 
 - [x] Investigação 5, 15 e 50 pagam a tabela do Gratuito nos produtos do ONR. A prévia por estado dentro da cota de localização cobra só o emolumento. A prévia nacional cobra uma taxa por pedido, somada aos emolumentos de cada estado.

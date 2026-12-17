@@ -965,6 +965,10 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                         </div>
                                     @endif
 
+                                    @if(!empty($bloco['endereco_provavel']['principal']))
+                                        @include('autenticado.consulta.partials._endereco-provavel', ['enderecoProvavel' => $bloco['endereco_provavel']])
+                                    @endif
+
                                     @foreach(($bloco['listas'] ?? []) as $lista)
                                         {{-- Lista longa (relação processual passa de 100 linhas) empurra tudo o que
                                              vem depois — inclusive a compra de páginas — para fora da tela. Acima do
@@ -1054,6 +1058,10 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                             @endif
                                         </div>
                                     @endforeach
+
+                                    @if(!empty($bloco['convite']))
+                                        @include('autenticado.consulta.partials._convite-fonte', ['convite' => $bloco['convite']])
+                                    @endif
 
                                     @if(!empty($bloco['acoes_cadastro']))
                                         {{-- A SAÍDA do documento descoberto. Sem ela o CPF que a consulta produziu

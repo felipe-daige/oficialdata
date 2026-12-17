@@ -69,7 +69,9 @@ class ExtratorAtomos
             }
             $tipo = $reg['tipo'] ?? null;
             if ($tipo === 'Endereço') {
-                $atomos[] = new AtomoFonte('endereco', $contato, $f);
+                // `visto_em` (dd/mm/aaaa) é a última vez que o bureau viu a pessoa ali: é o que
+                // elege o endereço mais provável. A ordem da lista não indica recência.
+                $atomos[] = new AtomoFonte('endereco', $contato, $f, array_filter(['visto_em' => $this->dataIso($reg['visto_em'] ?? null)]));
             } elseif ($tipo === 'Telefone') {
                 $atomos[] = new AtomoFonte('telefone', $contato, $f);
             }
@@ -142,6 +144,16 @@ class ExtratorAtomos
             'cidade' => $cidade,
             'complemento' => $complemento,
         ], fn ($v) => $v !== ''));
+    }
+
+    /** "03/12/2026" → "2026-12-03"; qualquer outra coisa → null. */
+    private function dataIso(mixed $v): ?string
+    {
+        if (! is_string($v) || ! preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', trim($v), $m)) {
+            return null;
+        }
+
+        return checkdate((int) $m[2], (int) $m[1], (int) $m[3]) ? $m[3].'-'.$m[2].'-'.$m[1] : null;
     }
 
     private function str(mixed $v): string
