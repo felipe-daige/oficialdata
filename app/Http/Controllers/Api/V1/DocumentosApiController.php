@@ -563,6 +563,13 @@ class DocumentosApiController extends Controller
         $comum = $pedido ? ['referencia' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/'], 'emolumento_max' => ['required', 'numeric', 'min:0']] : [];
         if (DocumentosPessoaApi::ehPessoa($doc)) {
             // Consultas avulsas de pessoa (11/12/2026): o nascimento é pedido só quando a fonte do CPF exige (o orçamento diz).
+            if ($doc === DocumentosPessoaApi::NACIONAL) {
+                $comum += [
+                    'reconsultar' => ['required_with:fontes', 'string', 'max:80'],
+                    'fontes' => ['sometimes', 'array', 'min:1', 'max:500'],
+                    'fontes.*' => ['string', 'distinct', 'max:160'],
+                ];
+            }
             // Sem cartório: `emolumento_max` é opcional; `preco_cotado` é o total do orçamento que o parceiro cobrou.
             // `marca: ficha`: o PDF do lote sai com a marca da Ficha do Imóvel e o número do pedido dela.
             if ($pedido) {

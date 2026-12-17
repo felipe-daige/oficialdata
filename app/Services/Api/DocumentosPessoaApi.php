@@ -80,10 +80,44 @@ class DocumentosPessoaApi
     public function orcar(Account $conta, string $doc, array $dados): array
     {
         [$documento, $tipo, , $uf, $nascimento] = $this->pessoa($dados);
-        $chaves = $this->chaves($doc, $tipo, $uf);
+        [$chaves, $preco] = $this->selecionar($conta, $doc, $dados, $documento, $tipo, $uf);
         $motivo = $this->motivo($chaves, $tipo, $nascimento);
 
-        return array_diff_key($this->preco($chaves, $doc), ['por_chave' => true]) + ['liberado' => $motivo === null, 'motivo' => $motivo];
+        return array_diff_key($preco, ['por_chave' => true]) + ['liberado' => $motivo === null, 'motivo' => $motivo];
+    }
+
+    /** A referência pertence à conta parceira. A lista e o rateio vêm do lote fechado, nunca do navegador. */
+    private function selecionar(Account $conta, string $doc, array $dados, string $documento, string $tipo, string $uf): array
+    {
+        $ativas = $this->chaves($doc, $tipo, $uf);
+        if (! isset($dados['reconsultar'])) {
+            return [$ativas, $this->preco($ativas, $doc)];
+        }
+
+        $original = DocumentosApi::daReferencia($conta, $dados['reconsultar']);
+        $dp = data_get($original?->resultado_resumo, 'documento_parceiro');
+        $erro = 'Não há fontes disponíveis para repetir neste pedido.';
+        if ($doc !== self::NACIONAL || ($dp['doc'] ?? null) !== self::NACIONAL
+            || ! in_array($original->status, [ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_FINALIZADO], true)
+            || ! $this->lotes->fechados([$original->id])) {
+            throw new RuntimeException($erro);
+        }
+        $r = ConsultaResultado::with(['cliente', 'participante'])->where('consulta_lote_id', $original->id)->first();
+        if (! $r || Documento::normalizar((string) (($r->cliente ?? $r->participante)?->documento ?? '')) !== $documento || ! is_array($r->resultado_dados)) {
+            throw new RuntimeException($erro);
+        }
+        $falhas = CertidaoPedido::where('consulta_lote_id', $original->id)->where('estado', CertidaoPedido::FALHOU)->pluck('tipo')->all();
+        $rateio = array_intersect_key((array) data_get($dp, 'preco.por_chave', []), array_flip($ativas));
+        $rateio = array_filter($rateio, fn ($valor, $chave) => $valor > 0 && ! $this->entregue($r->resultado_dados, $chave, $falhas), ARRAY_FILTER_USE_BOTH);
+        if (isset($dados['fontes'])) {
+            $rateio = array_intersect_key($rateio, array_flip($dados['fontes']));
+        }
+        if (! $rateio) {
+            throw new RuntimeException($erro);
+        }
+        $chaves = array_keys($rateio);
+
+        return [$chaves, $this->preco($chaves, $doc, $rateio) + ['fontes' => $chaves]];
     }
 
     /**
@@ -102,11 +136,10 @@ class DocumentosPessoaApi
                 return $existente;
             }
             [$documento, $tipo, $nome, $uf, $nascimento] = $this->pessoa($dados);
-            $chaves = $this->chaves($doc, $tipo, $uf);
+            [$chaves, $preco] = $this->selecionar($conta, $doc, $dados, $documento, $tipo, $uf);
             if (($motivo = $this->motivo($chaves, $tipo, $nascimento)) !== null) {
                 throw new RuntimeException($motivo);
             }
-            $preco = $this->preco($chaves, $doc);
             $cotado = is_numeric($dados['preco_cotado'] ?? null) ? round((float) $dados['preco_cotado'], 2) : null;
             $semFonte = $cotado === null ? 0.0 : max(0.0, round($cotado - $preco['total'], 2));
             $preco['total'] = round($preco['total'] + $semFonte, 2);
@@ -231,11 +264,13 @@ class DocumentosPessoaApi
      * @param  list<string>  $chaves
      * @return array{taxa: float, execucao: float, nosso: float, emolumento: float, total: float, desconto_sobre: float, piso: float, por_chave: array<string, float>}
      */
-    public function preco(array $chaves, ?string $doc = null): array
+    public function preco(array $chaves, ?string $doc = null, ?array $rateio = null): array
     {
         $fixo = $doc === null ? null : config("api.consultas_pessoa.preco_fixo.{$doc}");
         $porChave = [];
-        if (is_numeric($fixo) && $chaves !== []) {
+        if ($rateio !== null) {
+            $porChave = $rateio;
+        } elseif (is_numeric($fixo) && $chaves !== []) {
             // Em centavos, e o que sobra da divisão vai de um em um: a soma é sempre o preço fechado, e nenhuma fonte
             // fica com uma parte maior que as outras (com 100 tribunais, a última levaria R$ 0,94 dos R$ 4,90).
             $centavos = (int) round((float) $fixo * 100);

@@ -6,6 +6,11 @@
 --}}
 @verbatim
 <style>
+    .pp-repetir { display:inline-flex; align-items:center; margin:12px 8px 0 0; min-height:44px; padding:10px 14px; font:inherit; font-weight:700; background:var(--t-acao); color:var(--t-acao-t); border:1px solid transparent; border-radius:12px; cursor:pointer; }
+    .pp-repetir:hover { text-decoration:underline; }
+    .pp-repetir:focus-visible { outline:2px solid var(--t-tinta); outline-offset:3px; }
+    .pp-repetir[aria-disabled=true] { cursor:wait; opacity:.8; }
+    .pp-cancelar { color:var(--t-tinta); background:transparent; border-color:currentColor; }
 @keyframes surge{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
 .surge{animation:surge .45s ease-out both}.surge-2{animation:surge .45s .08s ease-out both}.surge-3{animation:surge .45s .16s ease-out both}
 .pp-i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -47,6 +52,23 @@
             <h2 id="pp-aviso" style="margin: 0; font-size: 20px; font-weight: 800; color: var(--t-amarelo)">{{aviso.titulo}}</h2>
             <sc-for list="{{aviso.frases}}" as="f"><p style="margin: 6px 0 0; font-size: 16px; line-height: 1.55; color: var(--t-tinta)">{{f}}</p></sc-for>
             <sc-if value="{{aviso.devolvido}}"><p style="margin: 10px 0 0; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--t-tinta)"><svg class="pp-i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--t-amarelo)"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>{{aviso.devolvido}}</p></sc-if>
+            <sc-if value="{{novoPedido}}"><a href="{{novoPedido}}" class="pp-repetir">Abrir novo pedido</a></sc-if>
+            <sc-if value="{{repetir}}">
+              <div aria-live="polite">
+                <sc-if value="{{custo}}"><p style="margin: 12px 0 0">{{custo}}</p></sc-if>
+                <sc-if value="{{erro}}"><p role="alert">{{erro}}</p></sc-if>
+              </div>
+              <form onsubmit="{{consultar}}">
+                <sc-if value="{{custo}}">
+                  <label style="display:flex; gap:8px; align-items:baseline; margin-top:12px">
+                    <input type="checkbox" name="aceite_termos" required>
+                    <span>Li e aceito os <a href="{{termos}}" target="_blank" rel="noopener">termos de uso</a> e a <a href="{{privacidade}}" target="_blank" rel="noopener">política de privacidade</a>.</span>
+                  </label>
+                </sc-if>
+                <button type="submit" class="pp-repetir" aria-disabled="{{ocupado}}" disabled="{{bloquear}}">{{acao}}</button>
+                <sc-if value="{{cancelar}}"><button type="button" class="pp-repetir pp-cancelar" onclick="{{desistir}}">Cancelar</button></sc-if>
+              </form>
+            </sc-if>
           </div>
         </section>
       </sc-if>

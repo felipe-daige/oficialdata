@@ -38,6 +38,12 @@ class FichaPedido extends Model
     /** Tamanho do código do pedido no endereço da área. */
     public const CODIGO = 12;
 
+    public function reconsulta(): ?self
+    {
+        return self::where('user_id', $this->user_id)->where('produto', 'documento-processos')
+            ->where('dados->reconsultar', 'ficha-'.$this->id)->where('status', '!=', self::EXPIRADO)->latest('id')->first();
+    }
+
     /**
      * O código do pedido no endereço (`/app/pedido/{codigo}`): o começo do token sorteado. Só vale dentro da conta, que
      * já se identificou; quem abre sem conta usa o token inteiro do e-mail.

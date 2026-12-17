@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-17
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -333,6 +333,8 @@ junto com a pesquisa nacional da tela (`PesquisaNacional::habilitadaPara`).
   cartório, que o parceiro devolve inteiro (sem a proporção do desconto do plano).
 
 ### Consultas avulsas de pessoa (11/12/2026)
+
+**Reconsulta de processos (17/12/2026).** No orçamento, envie `reconsultar` com a referência original da mesma conta e do mesmo CPF/CNPJ. O servidor cruza as falhas do lote fechado com as fontes nacionais disponíveis para esse alvo. O orçamento devolve `fontes` e soma as parcelas originais de cada chave. No pedido, envie a mesma referência em `reconsultar`, a lista em `fontes`, o `preco_cotado` e uma nova `referencia`. A lista só restringe a seleção. Sem chaves elegíveis, a resposta é 422. O lote antigo permanece intacto.
 
 Seis consultas de um CPF ou CNPJ, vendidas avulsas pela Ficha, pela mesma rota dos documentos. Código:
 `DocumentosPessoaApi` (chaves, preço, situação) e `ComposicaoImovel::saiComNomeENascimento`.

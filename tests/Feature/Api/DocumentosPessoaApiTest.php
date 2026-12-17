@@ -674,3 +674,21 @@ it('laudo com marca: só para a conta da Ficha, só com laudo da Ficha e com o n
     $this->postJson('/v1/documentos/'.$lote->id.'/marca', ['marca_cliente' => ['contato' => 'x']], hPessoaDoc($t))->assertStatus(422);
     $this->postJson('/v1/documentos/999999/marca', $corpo, hPessoaDoc($t))->assertNotFound();
 });
+
+it('reconsulta só falhas do mesmo alvo pelo rateio original e nunca volta à busca inteira', function () {
+    Bus::fake();
+    nacionalPessoa();
+    [, $owner, $t] = contaPessoaDoc();
+    [$ok, $erro] = NACIONAL_PESSOA;
+    $lote = lotePessoaDoc($owner, 'processos', [$ok => 0.06, $erro => 0.05, 'fora' => 0.05],
+        [$ok => ['status' => 'Negativa', 'processos' => []]], [$ok => ['status' => 'sucesso'], $erro => ['status' => 'erro']]);
+    $dados = corpoPessoaDoc(['reconsultar' => substr($lote->tab_id, 4)]);
+    $url = '/v1/orcamento/documento/processos';
+    $this->postJson($url, $dados, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.total', 0.05)->assertJsonPath('data.0.fontes', [$erro]);
+    $this->postJson($url, $dados + ['fontes' => [$ok]], hPessoaDoc($t))->assertStatus(422);
+    $this->postJson($url, ['documento' => '11222333000181'] + $dados, hPessoaDoc($t))->assertStatus(422);
+    $this->postJson($url, ['reconsultar' => 'inexistente'] + $dados, hPessoaDoc($t))->assertStatus(422);
+    $id = $this->postJson('/v1/documentos/processos', $dados + ['referencia' => 'nova', 'fontes' => [$ok, $erro]], hPessoaDoc($t))->assertStatus(202)->json('data.0.protocolo');
+    $dp = App\Models\ConsultaLote::findOrFail($id)->resultado_resumo['documento_parceiro'];
+    expect($dp['chaves'])->toBe([$erro])->and($dp['preco']['por_chave'])->toBe([$erro => 0.05]);
+});

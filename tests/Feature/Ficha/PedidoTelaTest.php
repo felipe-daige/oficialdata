@@ -266,3 +266,26 @@ it('o rodapé do pagamento mostra o devolvido logo depois do total, e só quando
     $sem = app(AreaFicha::class)->cartao($p->fresh())['valores'];
     expect(array_column($sem, 0))->not->toContain('Devolvido');
 });
+
+it('reconsulta da conta exige preço confirmado e cria só um novo pedido com as fontes cotadas', function () {
+    $u = ptConta();
+    app()->instance('ficha.consultas_pessoa', ['processos' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]]]);
+    $u->forceFill(['credits' => 10])->save();
+    $original = ptPedido($u, ['tipo' => 'documento', 'documento' => 'processos', 'pessoa' => ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1980-05-10']], FichaPedido::PRONTO, 'documento-processos');
+    $url = $original->naArea().'/reconsultar';
+    $this->actingAs($u)->postJson($url)->assertNotFound();
+    $original->update(['devolvido' => 0.95]);
+    $this->actingAs(ptConta('fora@exemplo.com'))->postJson($url)->assertNotFound();
+    Http::fake(['*/v1/documentos/processos' => Http::response(['data' => [['protocolo' => 901]]], 202), '*/v1/orcamento/documento/processos' => Http::response(['data' => [['nosso' => 0.95, 'total' => 0.95, 'emolumento' => 0, 'liberado' => true, 'fontes' => ['fonte_a']]]])]);
+    $chave = $this->actingAs($u)->postJson($url, ['fontes' => ['outra']])->assertOk()->assertJsonPath('total', 'R$ 0,95')->json('confirmacao');
+    $this->postJson($url, ['confirmacao' => $chave])->assertStatus(422);
+    $this->postJson($url, ['aceite_termos' => true, 'confirmacao' => str_repeat('a', 64)])->assertStatus(422);
+    expect($original->reconsulta())->toBeNull();
+    $novo = $this->postJson($url, ['aceite_termos' => true, 'confirmacao' => $chave])->assertOk()->json('url');
+    $this->postJson($url, ['confirmacao' => $chave])->assertOk()->assertJsonPath('url', $novo);
+    expect($original->reconsulta()->dados['fontes'])->toBe(['fonte_a'])
+        ->and($original->reconsulta()->naArea())->toBe($novo)
+        ->and((float) $u->fresh()->credits)->toBe(9.05)
+        ->and($original->fresh()->dados)->toEqual($original->dados);
+    Http::assertSent(fn ($r) => ($r['fontes'] ?? null) === ['fonte_a'] && $r['reconsultar'] === 'ficha-'.$original->id && $r['documento'] === '11144477735');
+});

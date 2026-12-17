@@ -453,6 +453,9 @@ class PedidoTela
                 $tribunais = $this->tribunais((array) ($r['tribunais'] ?? []));
 
                 return ['resultado-pessoa', ['pessoa' => $pessoa, 'processos' => $this->processos($r), 'tribunais' => $tribunais, 'devolvido' => (float) $p->devolvido,
+                    'reconsultar' => $p->devolvido > 0 && filled(data_get($p->dados, 'pessoa.documento')) && config('app.ficha_compra') ? $p->naArea().'/reconsultar' : null,
+                    'termos' => MarcaFicha::urlOficialData('/termos'), 'privacidade' => MarcaFicha::urlOficialData('/privacidade'),
+                    'novoPedido' => $p->exists && $p->devolvido > 0 ? $p->reconsulta()?->naArea() : null,
                     'faltaram' => $this->faltaram($tribunais), 'contagem' => $this->contagem($tribunais)]];
             case 'bens':
                 return isset($r['bens']) ? ['resultado-bens', ['bens' => $this->bens($r), 'faixa' => data_get($r, 'termometro.faixa'), 'cobertura' => (array) ($r['ufs'] ?? []), 'mapa' => CoberturaFicha::GRADE, 'resumo' => $c['resumo'] ?? null,

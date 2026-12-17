@@ -28,6 +28,24 @@
 
     F.definir('resultado-pessoa', class extends F.Resultado {
         constructor(dados, pagina) { super(dados, pagina); this.state.papel = 0; this.state.ver = 8; this.state.chips = false; }
+        async reconsultar() {
+            if (this.state.enviando) return;
+            var chave = this.state.cotacao?.confirmacao;
+            this.setState({ enviando: true, erro: '' });
+            try {
+                var resposta = await fetch(this.dados.reconsultar, {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+                    body: JSON.stringify(chave ? { confirmacao: chave, aceite_termos: true } : {})
+                });
+                var dados = await resposta.json();
+                if (dados.url) { location.assign(dados.url); return; }
+                if (!resposta.ok || !dados.confirmacao) throw new Error(dados.erro || 'Não conseguimos conferir o pedido. Atualize a página.');
+                this.setState({ cotacao: dados, enviando: false });
+            } catch (e) {
+                this.setState({ cotacao: null, enviando: false, erro: e instanceof SyntaxError || e instanceof TypeError ? 'Confira sua conexão e tente novamente.' : e.message });
+            }
+        }
         valores() {
             var eu = this, d = this.dados, s = this.state, pessoa = d.pessoa || {}, pj = Boolean(pessoa.pj), proc = d.processos || [], n = proc.length, trib = d.tribunais || [];
             var nome = pessoa.nome || d.nome || 'Nome não informado', primeiro = d.curto || nome.split(' ')[0], quem = pj ? 'a empresa' : primeiro;
@@ -79,11 +97,20 @@
             var porEsfera = { estadual: [], federal: [], trabalhista: [], superior: [] };
             faltaram.forEach(function (f) { (porEsfera[esferaDe[f.sigla]] || porEsfera.superior).push(f.nome || f.sigla); });
             var sem = c.sem || faltaram.length;
+            var naConta = location.pathname.startsWith('/app/pedido/');
+            var repetir = naConta && d.reconsultar && !d.novoPedido;
+            var cotacao = s.cotacao, custo = '';
+            if (cotacao) {
+                custo = 'Novo pedido só das fontes disponíveis que falharam. Total de ' + cotacao.total + '. ';
+                if (!cotacao.pix) custo += 'O valor sairá da sua conta.';
+                else if (cotacao.da_conta) custo += cotacao.da_conta + ' da conta. ';
+                if (cotacao.pix) custo += 'Pix de ' + cotacao.pix + '.' + (cotacao.minimo ? ' O excedente fica no saldo.' : '');
+            }
             var aviso = faltaram.length ? {
                 titulo: sem === 1 ? '1 tribunal não respondeu' : sem + ' tribunais não responderam',
                 frases: Object.keys(porEsfera).filter(function (e) { return porEsfera[e].length; }).map(function (e) { return PREFIXO[e] + juntar(porEsfera[e]) + '.'; }),
                 devolvido: devolvido > 0 ? brl(devolvido) + (sem === 1 ? ' desse tribunal voltou para a sua conta.' : ' desses tribunais voltaram para a sua conta.') : ''
-            } : null;
+            } : devolvido && (repetir || d.novoPedido) ? { titulo: 'Consulta parcial', frases: ['Algumas fontes ficaram sem resposta.'], devolvido: brl(devolvido) + ' devolvidos à sua conta.' } : null;
 
             var ordem = cobrancas.concat(todos.filter(function (x) { return !x.cob; })), vistos = ordem.slice(0, s.ver);
             var cartao = function (x) {
@@ -133,6 +160,11 @@
             return {
                 pessoa: { iniciais: pessoa.iniciais || F.iniciais(nome), nome: nome, linha: [pj ? 'Empresa' : 'Pessoa', pessoa.mascara, data].filter(Boolean).join(' · ') },
                 titulo: titulo, apoio: apoio, etiquetas: etiquetas, aviso: aviso,
+                novoPedido: naConta && d.novoPedido, repetir: repetir, custo: custo, erro: s.erro || '',
+                acao: s.enviando ? 'Aguarde…' : cotacao ? 'Confirmar ' + cotacao.total.replace(' ', '\u00a0') : 'Consultar de novo só as falhas',
+                termos: d.termos, privacidade: d.privacidade, bloquear: !!s.enviando,
+                consultar: function (e) { e.preventDefault(); if (!cotacao || e.currentTarget.elements.aceite_termos.checked) eu.reconsultar(); }, cancelar: cotacao && !s.enviando,
+                desistir: function () { eu.setState({ cotacao: null }); }, ocupado: s.enviando ? 'true' : 'false',
                 grupos: grupos, mais: n > s.ver ? 'Ver mais ' + Math.min(20, n - s.ver) + ' de ' + n : '', verMais: function () { eu.setState({ ver: s.ver + 20 }); },
                 ondeMargem: n ? '10px' : '0', busca: n ? '' : 'busca pelo ' + (pj ? 'CNPJ' : 'CPF'),
                 verTribunais: n > 0 && justicas.length > 0, tribunaisAbertos: s.chips ? 'true' : 'false', rotuloTribunais: s.chips ? 'Esconder tribunal por tribunal' : 'Ver tribunal por tribunal', giroTribunais: s.chips ? 'rotate(180deg)' : 'none',

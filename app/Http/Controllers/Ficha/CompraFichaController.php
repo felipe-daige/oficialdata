@@ -350,6 +350,35 @@ class CompraFichaController extends Controller
         return response()->json(['url' => ($conta ? $pedido->naArea() : MarcaFicha::url('/pedidos/'.$pedido->token))]);
     }
 
+    public function reconsultar(Request $request, string $codigo): JsonResponse
+    {
+        $this->exigirCompra();
+        $original = $this->daConta($codigo);
+        abort_unless($original->produto === 'documento-processos' && $original->status === FichaPedido::PRONTO && $original->devolvido > 0, 404);
+        if ($novo = $original->reconsulta()) {
+            return response()->json(['url' => $novo->naArea()]);
+        }
+        $this->produto($original->produto);
+        $dados = ['pessoa' => $original->dados['pessoa'] ?? []];
+        $conta = $this->conta();
+        $confirmacao = $request->validate(['confirmacao' => ['sometimes', 'string', 'size:64']])['confirmacao'] ?? null;
+        try {
+            if ($confirmacao === null) {
+                $preco = $this->pedidos->cotar($dados, $original->produto, $conta, $original);
+                $resposta = $this->respostaPreco($preco, $conta)->getData(true);
+
+                return response()->json($resposta + ['confirmacao' => PedidoFichaService::confirmacao($original, $preco)]);
+            }
+            $request->validate(['aceite_termos' => 'accepted']);
+            $novo = $this->pedidos->criar($dados, $request->ip(), $request->userAgent(), $original->produto, $conta,
+                original: $original, confirmacao: $confirmacao);
+
+            return response()->json(['url' => $novo->naArea()]);
+        } catch (RuntimeException $e) {
+            return response()->json(['erro' => $e->getMessage()], 422);
+        }
+    }
+
     public function pedido(string $token): Response
     {
         $pedido = $this->achar($token);
