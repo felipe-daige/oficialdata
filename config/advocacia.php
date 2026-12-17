@@ -978,9 +978,12 @@ $fontesPublicasValidadas = [
     // atendente `rpa:3018`; o `pronta()` também exige `rpa.sefaz_ap.base_url`, e o gate abre a API
     // `cnd-estadual-ap` junto. Volume sustentado não medido. docs/provedores/sefaz-ap/README.md
     'cnd_estadual_direta_ap',
-    // PE: negativa de dívida ativa, inválida para licitação; só CNPJ próprio medido.
-    // Provider/rota preparados; sessão contínua/terceiros pendentes. Abertura conjunta.
-    // 'cnd_estadual_direta_pe',
+    // PE: Certidão de Regularidade Fiscal própria, ABERTA em 17/12/2026 depois da emissão pelo
+    // caminho completo no CNPJ da casa (nº 2026.000022873482-53, REGULAR, até 16/03/2027). Atendente
+    // `rpa:3033` no Chrome compartilhado do SP, relogin gov.br sob demanda no grupo `sefaz-pe`.
+    // O PDF pode trazer ressalva de licitação. Fechar = comentar a linha (route:cache).
+    // docs/provedores/sefaz-pe/README.md
+    'cnd_estadual_direta_pe',
     // SP: SIDEB próprio ABERTO (Felipe, 08/12/2026), CNPJ e CPF. Relogin automático no gov.br pelo
     // e-CNPJ + 2Captcha quando a sessão (teto de 1 h) cai; negativa e positiva conferidas com a origem.
     // Fechar = comentar a linha (route:cache). docs/provedores/sefaz-sp/README.md

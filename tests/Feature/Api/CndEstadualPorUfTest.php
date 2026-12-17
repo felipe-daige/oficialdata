@@ -320,7 +320,10 @@ it('não há slug repetido no catálogo', function () {
  * chamada de R$ 0,28. Agora a faixa pergunta ao resolver qual fonte roda no alvo.
  */
 it('preço é por UF: faixa própria no caminho nosso, faixa de revenda nas dez', function () {
-    config(['rpa.sefaz_pi.base_url' => 'http://rpa-pi.test:3032']);
+    config(['rpa.sefaz_pi.base_url' => 'http://rpa-pi.test:3032', 'rpa.sefaz_pe.base_url' => 'http://rpa-pe.test:3033']);
+    // PE saiu da revenda em 17/12/2026: com o gate da Regularidade Fiscal aberto, roda o caminho nosso.
+    $pePropria = (new \App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaPeFonte)->pronta();
+    expect($pePropria)->toBeTrue();
     foreach (familiaPorUf() as $slug => $spec) {
         if (! $spec->integravel()) {
             // Spec sem endpoint não publica preço (`EspecificacaoApiBase::precos()`): a página
@@ -330,7 +333,7 @@ it('preço é por UF: faixa própria no caminho nosso, faixa de revenda nas dez'
             continue;
         }
 
-        $esperado = in_array($spec::UF, UFS_REVENDA, true)
+        $esperado = in_array($spec::UF, UFS_REVENDA, true) && ! ($spec::UF === 'PE' && $pePropria)
             ? (float) config('api.preco_revenda_avulsa')
             : (float) config('api.faixa_propria_avulsa');
 
@@ -390,8 +393,11 @@ it('oferece a CND do PI pela base própria para PF e PJ e fixa a UF da rota', fu
         ->and(config('api.provedores_proprios'))->toContain('sefaz_pi_certidao');
 });
 
-it('mantém o contrato PE de revenda até abrir a Regularidade Fiscal própria', function () {
+it('mantém o contrato PE de revenda com o gate fechado e troca para a Regularidade Fiscal ao abrir', function () {
     config(['rpa.sefaz_pe.base_url' => 'http://rpa-pe.test:3033']);
+    $liberadas = (array) config('advocacia.fontes_publicas_liberadas');
+    expect($liberadas)->toContain('cnd_estadual_direta_pe');
+    config(['advocacia.fontes_publicas_liberadas' => array_values(array_diff($liberadas, ['cnd_estadual_direta_pe']))]);
     $spec = app(EspecificacaoCndEstadualPe::class);
     $alvo = ['uf' => 'PE', 'canal' => 'api', 'documento' => '63112970000107'];
     $resolver = app(\App\Services\Consultas\CaminhoDiretoResolver::class);
