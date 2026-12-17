@@ -73,11 +73,18 @@ export function lerEntradaPe(portal, govbr, form, pesquisar) {
   return null;
 }
 
-export async function abrirFormularioPe({ nav, novaAba, relogar, somar, lerEstado, estadoSp, cederAoSp = () => {}, esperaMs = 45000 }) {
+export async function abrirFormularioPe({ nav, novaAba, relogar, somar, lerEstado, estadoSp, cederAoSp = () => {},
+  esperaMs = 45000, esperaRetornoMs = 4000, entradasMax = 3, intervaloEntradaMs = 8000 }) {
   for (let volta = 0; volta < 2; volta++) {
     const page = await novaAba();
     await ir(page, PORTAL + '/');
-    let entrou = false;
+    // Medido em 16/12/2026: com a sessão do portal vencida, a volta em branco de /portalsefaz/ é
+    // onde o portal cria a sessão; sair dela na hora devolve a home com "Login com gov.br" de novo.
+    // Por isso espera-se um pouco no retorno e a entrada pode ser repetida, com teto.
+    let entradas = 0;
+    let ultimaEntrada = 0;
+    let retornoDesde = 0;
+    let ultimo = null;
     let autorizou = false;
     let tentouRelogar = false;
     let abriuForm = false;
@@ -86,15 +93,24 @@ export async function abrirFormularioPe({ nav, novaAba, relogar, somar, lerEstad
     while (Date.now() < limite) {
       cederAoSp();
       const entrada = await lerEstado(page);
+      ultimo = entrada?.estado ?? 'DESCONHECIDO';
       if (entrada?.estado === 'FORMULARIO') return page;
       if (entrada?.estado === 'CONSENTIMENTO_DIVERGENTE') throw erro(entrada.estado);
-      if (entrada?.estado === 'ENTRADA' && !entrou) {
-        entrou = true;
+      if (entrada?.estado === 'ENTRADA' && entradas < entradasMax && Date.now() - ultimaEntrada >= intervaloEntradaMs) {
+        entradas++;
+        ultimaEntrada = Date.now();
+        autorizou = false;
+        abriuForm = false;
+        retornoDesde = 0;
+        if (entradas > 1) limite = Math.max(limite, Date.now() + esperaMs);
         await page.clicarPonto(...entrada.ponto);
       }
       if (entrada?.estado === 'PORTAL_AUTENTICADO' && !abriuForm) {
-        abriuForm = true;
-        await ir(page, PORTAL + FORM);
+        retornoDesde ||= Date.now();
+        if (Date.now() - retornoDesde >= esperaRetornoMs) {
+          abriuForm = true;
+          await ir(page, PORTAL + FORM);
+        }
       }
       if (entrada?.estado === 'CONSENTIMENTO_PE' && entrada.ponto && !autorizou) {
         autorizou = true;
@@ -131,7 +147,7 @@ export async function abrirFormularioPe({ nav, novaAba, relogar, somar, lerEstad
             return ['CONSENTIMENTO_PE', 'CONSENTIMENTO_DIVERGENTE', 'PORTAL_AUTENTICADO', 'FORMULARIO'].includes(depois?.estado);
           }, 10000);
           if (!chegou && r.rodadas > 0 && /^nenhum desafio visível/i.test(r.motivo ?? '')) {
-            entrou = false;
+            ultimaEntrada = 0;
             await ir(page, PORTAL + '/');
           } else if (!chegou) {
             throw erro('RELOGIN_PE_FALHOU');
@@ -140,7 +156,12 @@ export async function abrirFormularioPe({ nav, novaAba, relogar, somar, lerEstad
       }
       await dormir(500);
     }
-    if (!repetirEntrada) throw erro(tentouRelogar ? 'RELOGIN_PE_SEM_RETORNO_AO_FORMULARIO' : 'FORMULARIO_PE_INDISPONIVEL');
+    if (!repetirEntrada) {
+      const onde = typeof page.avaliar === 'function' ? await ler(page, 'location.origin + location.pathname') : null;
+      console.warn(JSON.stringify({ evento: 'PE_SEM_FORMULARIO', ultimo, entradas, autorizou, abriuForm,
+        onde: typeof onde === 'string' ? onde.slice(0, 160) : null }));
+      throw erro(tentouRelogar ? 'RELOGIN_PE_SEM_RETORNO_AO_FORMULARIO' : 'FORMULARIO_PE_INDISPONIVEL');
+    }
   }
   throw erro('FORMULARIO_PE_INDISPONIVEL');
 }
