@@ -140,6 +140,14 @@ foreach ($casos as $caso => $def) {
         $tela = $telas->de($p, $c, $andamento);
         $saida[$caso.'-'.$fase] = ['html' => view('ficha.pedido', ['titulo' => $c['titulo'], 'descricao' => 'x', 'canonical' => 'x', 'privado' => true, 'c' => $c, 'tela' => $tela, 'logado' => true, 'daConta' => true, 'errors' => new Illuminate\Support\ViewErrorBag])->render(),
             'andamento' => $pronto ? null : ['status' => 'producao', 'final' => false, 'tela' => $tela['dados'] ?? null]];
+        if ($caso === 'relatorio' && $pronto) {
+            foreach (['simples' => FichaPedido::PRONTO, 'pix' => FichaPedido::AGUARDANDO_PAGAMENTO, 'expirado' => FichaPedido::EXPIRADO] as $nome => $status) {
+                $modelo = clone $p;
+                $modelo->status = $status;
+                $c = $area->cartao($modelo, $conta);
+                $saida[$nome] = ['html' => view('ficha.pedido', ['titulo' => $c['titulo'], 'descricao' => 'x', 'canonical' => 'x', 'privado' => true, 'c' => $c, 'tela' => null, 'logado' => true, 'daConta' => true, 'errors' => new Illuminate\Support\ViewErrorBag])->render()];
+            }
+        }
         if ($pronto) {
             $saida[$caso.'-processando']['chegada'] = ['status' => 'pronto', 'final' => true, 'tela' => $telas->chegada($p, $c)];
         }

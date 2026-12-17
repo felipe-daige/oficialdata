@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 17/12/2026 — Cartão único de pagamento e dados do pedido em todas as telas da Ficha.
+
 - [x] 17/12/2026. [CTM de São Paulo](provedores/prefeituras/sp-certidao-imovel.md) com PDF e recusa medidos em arquivo; emissão do robô provada e São Paulo NO AR no mesmo dia, revenda municipal desligada.
 - [x] 17/12/2026. [Testes de CND estadual](../tests/TestCase.php) isolam as URLs dos robôs SEFAZ herdadas do ambiente de produção.
 - [x] 17/12/2026 — Ficha mostra orientações por papel no negócio e custo final após devolução.

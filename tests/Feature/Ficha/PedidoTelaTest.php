@@ -255,6 +255,38 @@ it('o local e a classe do processo saem sem CPF ou CNPJ', function () {
     expect(json_encode($d['processos']))->not->toContain('111.444.777-35')->and($d['processos'][0]['local'])->toContain('Foro de Campinas');
 });
 
+it('mostra um único cartão também no pedido simples e no link público', function () {
+    $u = ptConta();
+    foreach ([[], ['motor' => ['resultado' => ptLaudo()]]] as $dados) {
+        $p = ptPedido($u, $dados);
+        $p->update(['devolvido' => 0.95]);
+        $html = $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('Custo final')
+            ->assertSee('R$ 172,15')->assertDontSee('Quem pediu')->assertDontSee('Voltar aos pedidos')->getContent();
+        expect(substr_count($html, 'Pagamento e dados do pedido'))->toBe(1)
+            ->and(substr_count($html, 'Pedir de novo'))->toBe(1);
+    }
+});
+
+it('não indica pagamento em espera, orçamento ou expiração', function (string $status, string $rotulo) {
+    $p = ptPedido(ptConta(), [], $status);
+    $p->update(['pago_em' => null]);
+    if ($status === FichaPedido::AGUARDANDO_PAGAMENTO) {
+        $p->setRelation('pagamento', (object) ['valor' => 30, 'payload' => []]);
+    }
+    $c = app(AreaFicha::class)->cartao($p);
+    if ($status === FichaPedido::AGUARDANDO_PAGAMENTO) {
+        expect($c['resumoPagamento'])->toContain(['Pix a pagar', 'R$ 30,00'])
+            ->and($c['custoFinal'])->toBe('R$ 173,10');
+    }
+    expect($c['rotuloPagamento'])->toBe($rotulo)
+        ->and(array_column($c['resumoPagamento'], 0))->not->toContain('Pago com');
+})->with([
+    [FichaPedido::AGUARDANDO_PAGAMENTO, 'Total do pedido'],
+    [FichaPedido::AGUARDANDO_ORCAMENTO, 'Orçamento'],
+    [FichaPedido::ORCADO, 'Orçamento'],
+    [FichaPedido::EXPIRADO, 'Nada cobrado'],
+]);
+
 it('o rodapé do pagamento mostra o devolvido logo depois do total, e só quando há devolvido', function () {
     $p = ptPedido(ptConta(uniqid().'@exemplo.com'));
     $p->forceFill(['valor' => 4.90, 'emolumento' => 0, 'devolvido' => 0.95])->save();
@@ -262,15 +294,15 @@ it('o rodapé do pagamento mostra o devolvido logo depois do total, e só quando
     expect($cartao['custoFinal'])->toBe('R$ 3,95')
         ->and($cartao['resumoPagamento'])->toContain(['Valor original', 'R$ 4,90'], ['Devolvido', 'R$ 0,95'])
         ->and(array_column($cartao['resumoPagamento'], 0))->not->toContain('Total', 'Ficha');
-    $com = $cartao['valores'];
+    $com = $cartao['resumoPagamento'];
     expect($com)->toContain(['Devolvido', 'R$ 0,95'])
-        ->and(array_search(['Devolvido', 'R$ 0,95'], $com, true))->toBe(array_search(['Total', 'R$ 4,90'], $com, true) + 1);
+        ->and(array_search(['Devolvido', 'R$ 0,95'], $com, true))->toBe(array_search(['Valor original', 'R$ 4,90'], $com, true) + 1);
 
     $p->forceFill(['devolvido' => 0])->save();
     $cartao = app(AreaFicha::class)->cartao($p->fresh());
     expect($cartao['custoFinal'])->toBe('R$ 4,90')
         ->and(array_column($cartao['resumoPagamento'], 0))->toBe(['Pago com']);
-    $sem = $cartao['valores'];
+    $sem = $cartao['resumoPagamento'];
     expect(array_column($sem, 0))->not->toContain('Devolvido');
 });
 

@@ -172,10 +172,18 @@ class AreaFicha
             'quem' => $autor ? (trim($autor->name.' '.$autor->sobrenome) ?: $autor->email) : null,
             'iniciais' => $this->iniciais($autor),
             'pedirDeNovo' => MarcaFicha::url(($doc !== null ? '/app/certidoes/'.$doc['slug'] : '/app/relatorios/'.$produto).'/pedir'.($bens ? '' : ($uf !== '' ? '?uf='.$uf : ''))),
-            'valores' => $this->valores($p),
-            'custoFinal' => self::brl(max(0, round((float) $p->valor - (float) $p->devolvido, 2))),
-            'houveDevolucao' => $p->devolvido > 0,
-            'resumoPagamento' => $this->valores($p, resumo: true),
+            'rotuloPagamento' => match ($estado) {
+                'orcamento', 'orcado' => 'Orçamento',
+                'pix' => 'Total do pedido',
+                'expirado' => 'Nada cobrado',
+                default => $p->devolvido > 0 ? 'Custo final' : 'Total do pedido',
+            },
+            'custoFinal' => match ($estado) {
+                'orcamento' => 'A definir',
+                'expirado' => self::brl(0),
+                default => self::brl(max(0, round((float) $p->valor - (float) $p->devolvido, 2))),
+            },
+            'resumoPagamento' => $this->valores($p, $estado),
             'tom' => 'info',
             'selo' => '',
             'nota' => '',
@@ -791,27 +799,35 @@ class AreaFicha
     }
 
     /** @return list<array{0: string, 1: string}> rótulo e valor, para "Pagamento e dados do pedido" */
-    private function valores(FichaPedido $p, bool $resumo = false): array
+    private function valores(FichaPedido $p, string $estado): array
     {
+        if (in_array($estado, ['expirado', 'orcamento'], true)) {
+            return [];
+        }
+
+        $linhas = [];
         $emolumento = (float) $p->emolumento;
-        $linhas = [[PedidoFichaService::modoDe((string) $p->produto) === 'documento' ? 'Documento' : 'Ficha', self::brl((float) $p->valor - $emolumento)]];
         if ($emolumento > 0) {
+            $linhas[] = [PedidoFichaService::modoDe((string) $p->produto) === 'documento' ? 'Documento' : 'Ficha', self::brl((float) $p->valor - $emolumento)];
             $linhas[] = ['Emolumento', self::brl($emolumento)];
         }
-        if ($resumo && $emolumento <= 0) {
-            $linhas = [];
+        if ($estado === 'orcado') {
+            return $linhas;
         }
-        if (! $resumo || $p->devolvido > 0) {
-            $linhas[] = [$resumo ? 'Valor original' : 'Total', self::brl((float) $p->valor)];
-        }
-        if ((float) $p->devolvido > 0) {
+        if ($p->devolvido > 0) {
+            $linhas[] = ['Valor original', self::brl((float) $p->valor)];
             $linhas[] = ['Devolvido', self::brl((float) $p->devolvido)];
+        }
+        if ($estado === 'pix') {
+            $linhas[] = ['Pix a pagar', self::brl((float) ($p->pagamento?->valor ?? $p->valor))];
+
+            return $linhas;
         }
         if ($p->pagamento && round((float) $p->pagamento->valor, 2) !== round((float) $p->valor, 2)) {
             $linhas[] = ['No Pix', self::brl((float) $p->pagamento->valor)];
         } elseif (! $p->pagamento_id) {
             $linhas[] = ['Pago com', 'Crédito do plano e saldo da conta'];
-        } elseif ($resumo && $p->pagamento) {
+        } elseif ($p->pagamento) {
             $linhas[] = ['Pago com', 'Pix'];
         }
 
