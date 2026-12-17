@@ -189,6 +189,61 @@ it('não manda boas-vindas para quem já está conversando', function () {
     Http::assertNothingSent();
 });
 
+it('conta nova no mesmo telefone não recebe outra boas-vindas', function (string $telefone) {
+    // 🔴 Bug de 2026-12-16: a mesma pessoa abriu três contas (708, 712, 740) com um número só e
+    // recebeu três vezes a mesma mensagem. Os dois descartes olhavam o `user_id`, e conta nova tem
+    // id novo. Quem recebe a mensagem é o NÚMERO, então é por ele que se pergunta.
+    dentroDaJanela();
+    // Mesmo número, então mesmo jid; id de mensagem novo a cada envio, como a origem faz.
+    Http::fake([
+        '*/message/sendText/*' => Http::sequence()
+            ->push(['key' => ['remoteJid' => '714477220011@lid', 'id' => 'MSG-L1']], 200)
+            ->push(['key' => ['remoteJid' => '714477220011@lid', 'id' => 'MSG-L2']], 200),
+    ]);
+
+    (new EnviarBoasVindasLeadJob($this->lead->id, $this->ator->id, 'Olá, Joana!'))->handle();
+    expect(WhatsappMensagem::count())->toBe(1);
+
+    $contaNova = User::factory()->create([
+        'is_admin' => false,
+        'perfil' => User::PERFIL_CLIENTE,
+        'telefone' => $telefone,
+    ]);
+
+    $job = new EnviarBoasVindasLeadJob($contaNova->id, $this->ator->id, 'Olá, Joana!');
+    $job->handle();
+
+    Http::assertSentCount(1);
+    expect(WhatsappMensagem::count())->toBe(1);
+    // Descartado, não adiado; e a conversa continua na conta que já estava vinculada.
+    expect($job->reagendadoPara)->toBeNull();
+    expect(WhatsappConversa::sole()->lead_user_id)->toBe($this->lead->id);
+})->with([
+    'mesma grafia' => '(67) 99123-4567',
+    'só dígitos' => '67991234567',
+    'sem o nono dígito' => '(67) 9123-4567',
+]);
+
+it('telefone diferente continua recebendo a boas-vindas', function () {
+    dentroDaJanela();
+    Http::fake([
+        '*/message/sendText/*' => Http::sequence()
+            ->push(['key' => ['remoteJid' => '714477220011@lid', 'id' => 'MSG-L1']], 200)
+            ->push(['key' => ['remoteJid' => '714477220022@lid', 'id' => 'MSG-L2']], 200),
+    ]);
+
+    $outro = User::factory()->create([
+        'is_admin' => false,
+        'perfil' => User::PERFIL_CLIENTE,
+        'telefone' => '(67) 99888-7766',
+    ]);
+
+    (new EnviarBoasVindasLeadJob($this->lead->id, $this->ator->id, 'Olá!'))->handle();
+    (new EnviarBoasVindasLeadJob($outro->id, $this->ator->id, 'Olá!'))->handle();
+
+    expect(WhatsappMensagem::count())->toBe(2);
+});
+
 it('falha de um lead não derruba os outros nem repete o envio', function () {
     // Número sem WhatsApp no meio do lote. O job termina sem exceção (senão o Bus::batch
     // cancelaria o resto) e NÃO reagenda — retentar às cegas é o que duplica mensagem e é o
