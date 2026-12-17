@@ -151,14 +151,77 @@ class EnderecoMaisProvavel
         return null;
     }
 
-    /** @return array{endereco: string, visto_em: ?string, bases: int, fontes: list<string>} */
+    /** @return array{endereco: string, campos: ?array<string, ?string>, visto_em: ?string, bases: int, fontes: list<string>} */
     private function exibir(array $g): array
     {
+        $endereco = trim((string) preg_replace('/(?:\s*-\s*){2,}/', ' - ', (string) $g['endereco']));
+
         return [
-            'endereco' => trim((string) preg_replace('/\s+-\s+-\s+/', ' - ', (string) $g['endereco'])),
+            'endereco' => $endereco,
+            'campos' => self::campos($endereco),
             'visto_em' => $g['visto_em'] === null ? null : CarbonImmutable::parse($g['visto_em'])->format('d/m/Y'),
             'bases' => count($g['fontes']),
             'fontes' => array_values(array_map(fn ($f) => self::FONTES[$f], array_keys($g['fontes']))),
+        ];
+    }
+
+    /**
+     * Separa o texto da fonte nos campos de um endereço, para a tela mostrar cada um com o seu rótulo.
+     * Os dois formatos que chegam:
+     * "RUA X, 10 - AP 1 - CENTRO - SAO PAULO/SP - CEP 01409-000" (bureau) e
+     * "R X, 10 - APTO 1 - CENTRO, SAO PAULO-SP 01409000" (localização).
+     * Sem cidade nem CEP reconhecíveis devolve `null`, e a tela mostra o texto inteiro.
+     *
+     * @return array{logradouro: string, numero: ?string, complemento: ?string, bairro: ?string, cidade: ?string, uf: ?string, cep: ?string}|null
+     */
+    public static function campos(string $texto): ?array
+    {
+        $resto = trim($texto);
+        $cep = null;
+        if (preg_match('/[\s,-]*(?:CEP:?\s*)?(?<!\d)(\d{5})-?(\d{3})\s*$/iu', $resto, $m)) {
+            $cep = $m[1].'-'.$m[2];
+            $resto = mb_substr($resto, 0, mb_strlen($resto) - mb_strlen($m[0]));
+        }
+        $cidade = null;
+        $uf = null;
+        if (preg_match('/[\s,-]*(\p{Lu}[\p{Lu} \'.]*?)\s*[\/-]\s*(\p{Lu}{2})\s*$/u', $resto, $m)) {
+            [$cidade, $uf] = [trim($m[1]), $m[2]];
+            $resto = mb_substr($resto, 0, mb_strlen($resto) - mb_strlen($m[0]));
+        }
+
+        $segmentos = array_values(array_filter(
+            array_map('trim', preg_split('/\s+-\s+|\s*,\s+(?=\p{L}{3,}(?:\s|$))/u', trim($resto, " \t-,")) ?: []),
+            fn ($s) => $s !== '',
+        ));
+        if ($segmentos === [] || ($cidade === null && $cep === null)) {
+            return null;
+        }
+
+        // O último pedaço é o bairro quando não é número nem complemento (AP 13B, CASA 2, BL A).
+        $bairro = null;
+        $ultimo = end($segmentos);
+        if (count($segmentos) > 1 && ! preg_match('/\d/', $ultimo)
+            && ! preg_match('/^(?:AP|APT|APTO|APARTAMENTO|BL|BLOCO|CS|CASA|SL|SALA|LJ|LOJA|CJ|CONJ|CONJUNTO|LT|LOTE|QD|QUADRA|FUNDOS|FDS)\b/u', $ultimo)) {
+            $bairro = array_pop($segmentos);
+        }
+
+        // "RUA X, 10" traz o número junto; "RUA X - 10" traz no pedaço seguinte.
+        $logradouro = array_shift($segmentos);
+        $numero = null;
+        if (preg_match('/^(.*?)[,\s]+(\d+[A-Z]?|S\/?N)$/u', $logradouro, $m) && trim($m[1], ' ,') !== '') {
+            [$logradouro, $numero] = [trim($m[1], ' ,'), $m[2]];
+        } elseif ($segmentos !== [] && preg_match('/^(?:\d+[A-Z]?|S\/?N)$/u', $segmentos[0])) {
+            $numero = array_shift($segmentos);
+        }
+
+        return [
+            'logradouro' => $logradouro,
+            'numero' => $numero,
+            'complemento' => $segmentos === [] ? null : implode(', ', $segmentos),
+            'bairro' => $bairro,
+            'cidade' => $cidade,
+            'uf' => $uf,
+            'cep' => $cep,
         ];
     }
 

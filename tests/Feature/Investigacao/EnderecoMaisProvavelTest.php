@@ -233,12 +233,46 @@ it('desenha o bloco e o convite na tela do resultado', function () {
     $resultado = epResultado($user, epAlvo($user), ['cadastro_quod' => epBureau([['RUA A, 1 - CENTRO - CAMPINAS/SP - CEP 13010-000', '03/12/2026']])]);
     $bloco = epBloco($resultado, 'cadastro_quod');
 
-    $html = view('autenticado.consulta.partials._endereco-provavel', ['enderecoProvavel' => $bloco['endereco_provavel']])->render()
-        .view('autenticado.consulta.partials._convite-fonte', ['convite' => $bloco['convite']])->render();
+    // Uma renderização só, como a página: o bloco e o convite juntos.
+    $html = Illuminate\Support\Facades\Blade::render(
+        "@include('autenticado.consulta.partials._endereco-provavel')@include('autenticado.consulta.partials._convite-fonte')",
+        ['enderecoProvavel' => $bloco['endereco_provavel'], 'convite' => $bloco['convite']],
+    );
 
     expect($html)->toContain('Endereço mais provável')
         ->toContain('Visto em 03/12/2026')
         ->toContain('confirme por diligência antes de citar')
         ->toContain('Ver mais endereços e contatos')
+        ->toContain('<dt>Logradouro</dt><dd>RUA A</dd>')
+        ->toContain('<dt>Número</dt><dd>1</dd>')
+        ->toContain('<dt>Bairro</dt><dd>CENTRO</dd>')
+        ->toContain('<dt>Cidade</dt><dd>CAMPINAS</dd>')
+        ->toContain('<dt>UF</dt><dd>SP</dd>')
+        ->toContain('<dt>CEP</dt><dd>13010-000</dd>')
+        ->not->toContain(' · ')
+        ->toContain('Bureau de crédito')
         ->not->toContain('—');
+    // O estilo vai uma vez só, mesmo com o bloco e o convite na mesma tela.
+    expect(substr_count($html, '.ep-bloco{'))->toBe(1);
+});
+
+it('separa o endereço nos campos que a tela mostra com rótulo', function (string $texto, ?array $campos) {
+    expect(EnderecoMaisProvavel::campos($texto))->toBe($campos);
+})->with([
+    'bureau com complemento' => ['RUA PEIXOTO GOMIDE, 1014 - AP 13B - JARDIM PAULISTA - SAO PAULO/SP - CEP 01409-000', ['logradouro' => 'RUA PEIXOTO GOMIDE', 'numero' => '1014', 'complemento' => 'AP 13B', 'bairro' => 'JARDIM PAULISTA', 'cidade' => 'SAO PAULO', 'uf' => 'SP', 'cep' => '01409-000']],
+    'bureau sem complemento' => ['AVENIDA PAULISTA, 900 - BELA VISTA - SAO PAULO/SP - CEP 01310-100', ['logradouro' => 'AVENIDA PAULISTA', 'numero' => '900', 'complemento' => null, 'bairro' => 'BELA VISTA', 'cidade' => 'SAO PAULO', 'uf' => 'SP', 'cep' => '01310-100']],
+    'localização' => ['R PEIXOTO GOMIDE, 1014 - APTO 13B - JARDIM PAULISTA, SAO PAULO-SP 01409000', ['logradouro' => 'R PEIXOTO GOMIDE', 'numero' => '1014', 'complemento' => 'APTO 13B', 'bairro' => 'JARDIM PAULISTA', 'cidade' => 'SAO PAULO', 'uf' => 'SP', 'cep' => '01409-000']],
+    'número depois do hífen' => ['RUA B - 20 - CASA 2 - CAMPINAS/SP', ['logradouro' => 'RUA B', 'numero' => '20', 'complemento' => 'CASA 2', 'bairro' => null, 'cidade' => 'CAMPINAS', 'uf' => 'SP', 'cep' => null]],
+    'cidade com acento' => ['RUA C, 5 - CENTRO - SÃO JOSÉ DOS CAMPOS/SP - CEP 12210-000', ['logradouro' => 'RUA C', 'numero' => '5', 'complemento' => null, 'bairro' => 'CENTRO', 'cidade' => 'SÃO JOSÉ DOS CAMPOS', 'uf' => 'SP', 'cep' => '12210-000']],
+    'sem número' => ['RUA D - CENTRO - CAMPINAS/SP', ['logradouro' => 'RUA D', 'numero' => null, 'complemento' => null, 'bairro' => 'CENTRO', 'cidade' => 'CAMPINAS', 'uf' => 'SP', 'cep' => null]],
+    'sem cidade nem CEP' => ['RUA SEM CIDADE, 10', null],
+]);
+
+it('sem campos reconhecíveis, mostra o endereço inteiro num campo só', function () {
+    $user = User::factory()->create();
+    $resultado = epResultado($user, epAlvo($user), ['cadastro_quod' => epBureau([['RUA SEM CIDADE, 10', '03/12/2026']])]);
+
+    $html = view('autenticado.consulta.partials._endereco-provavel', ['enderecoProvavel' => epBloco($resultado, 'cadastro_quod')['endereco_provavel']])->render();
+
+    expect($html)->toContain('<dt>Endereço</dt><dd>RUA SEM CIDADE, 10</dd>')->not->toContain('<dt>Logradouro</dt>');
 });

@@ -4593,14 +4593,16 @@ class ResultadoDetalhePresenter
             $chave === EnderecoMaisProvavel::LOCALIZACAO && ! $cruzamento['tem_bureau'] => [
                 'fonte' => EnderecoMaisProvavel::BUREAU,
                 'titulo' => 'Qual desses endereços é o mais recente?',
-                'texto' => 'O bureau de crédito mostra a data em que a pessoa foi vista em cada endereço, e se o CPF consta como falecido na Receita.',
+                'texto' => 'O bureau de crédito mostra quando a pessoa foi vista em cada endereço e se o CPF consta como falecido na Receita.',
                 'rotulo' => 'Ver endereços com data',
+                'icone' => 'calendario',
             ],
             $chave === EnderecoMaisProvavel::BUREAU && ! $cruzamento['tem_localizacao'] => [
                 'fonte' => EnderecoMaisProvavel::LOCALIZACAO,
                 'titulo' => 'Quer mais endereços, telefones e parentes?',
-                'texto' => 'A busca de localização traz outros endereços, telefones, e-mails e possíveis parentes deste CPF.',
+                'texto' => 'A busca de localização traz outros endereços, telefones, e-mails e possíveis parentes.',
                 'rotulo' => 'Ver mais endereços e contatos',
+                'icone' => 'contatos',
             ],
             default => null,
         };
