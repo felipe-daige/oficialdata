@@ -173,6 +173,9 @@ class AreaFicha
             'iniciais' => $this->iniciais($autor),
             'pedirDeNovo' => MarcaFicha::url(($doc !== null ? '/app/certidoes/'.$doc['slug'] : '/app/relatorios/'.$produto).'/pedir'.($bens ? '' : ($uf !== '' ? '?uf='.$uf : ''))),
             'valores' => $this->valores($p),
+            'custoFinal' => self::brl(max(0, round((float) $p->valor - (float) $p->devolvido, 2))),
+            'houveDevolucao' => $p->devolvido > 0,
+            'resumoPagamento' => $this->valores($p, resumo: true),
             'tom' => 'info',
             'selo' => '',
             'nota' => '',
@@ -788,14 +791,19 @@ class AreaFicha
     }
 
     /** @return list<array{0: string, 1: string}> rótulo e valor, para "Pagamento e dados do pedido" */
-    private function valores(FichaPedido $p): array
+    private function valores(FichaPedido $p, bool $resumo = false): array
     {
         $emolumento = (float) $p->emolumento;
         $linhas = [[PedidoFichaService::modoDe((string) $p->produto) === 'documento' ? 'Documento' : 'Ficha', self::brl((float) $p->valor - $emolumento)]];
         if ($emolumento > 0) {
             $linhas[] = ['Emolumento', self::brl($emolumento)];
         }
-        $linhas[] = ['Total', self::brl((float) $p->valor)];
+        if ($resumo && $emolumento <= 0) {
+            $linhas = [];
+        }
+        if (! $resumo || $p->devolvido > 0) {
+            $linhas[] = [$resumo ? 'Valor original' : 'Total', self::brl((float) $p->valor)];
+        }
         if ((float) $p->devolvido > 0) {
             $linhas[] = ['Devolvido', self::brl((float) $p->devolvido)];
         }
@@ -803,6 +811,8 @@ class AreaFicha
             $linhas[] = ['No Pix', self::brl((float) $p->pagamento->valor)];
         } elseif (! $p->pagamento_id) {
             $linhas[] = ['Pago com', 'Crédito do plano e saldo da conta'];
+        } elseif ($resumo && $p->pagamento) {
+            $linhas[] = ['Pago com', 'Pix'];
         }
 
         return $linhas;

@@ -134,7 +134,7 @@ foreach ($casos as $caso => $def) {
         $pronto = $fase === 'resultado';
         $d = $dados + ['motor' => array_filter(['resultado' => $pronto ? $resultado : null, 'leitura' => $pronto && $caso === 'matricula' ? $leitura : null])];
         $p = (new FichaPedido)->forceFill(['id' => ++$id, 'token' => str_pad('k7M2x9Qa4FzT'.$id, 40, 'x'), 'produto' => $produto, 'user_id' => $conta->id, 'autor_user_id' => $conta->id, 'status' => $pronto ? FichaPedido::PRONTO : FichaPedido::EM_PRODUCAO,
-            'dados' => $d, 'valor' => 129.0, 'emolumento' => 44.1, 'devolvido' => $def[4]['devolvido'] ?? 0, 'arquivo_path' => $pronto ? 'arquivos/1/x.pdf' : null, 'pdf_expira_em' => now()->addMonths(6), 'created_at' => now()->subHour(), 'pago_em' => now()->subMinutes(42), 'avisado_pronto_em' => now()]);
+            'dados' => $d, 'valor' => $produto === 'documento-processos' ? 4.9 : 129.0, 'emolumento' => $produto === 'documento-processos' ? 0 : 44.1, 'devolvido' => $def[4]['devolvido'] ?? 0, 'arquivo_path' => $pronto ? 'arquivos/1/x.pdf' : null, 'pdf_expira_em' => now()->addMonths(6), 'created_at' => now()->subHour(), 'pago_em' => now()->subMinutes(42), 'avisado_pronto_em' => now()]);
         $p->setRelation('autor', $conta)->setRelation('relatorio', null)->setRelation('pagamento', null)->setRelation('user', $conta);
         $c = $area->cartao($p, $conta);
         $tela = $telas->de($p, $c, $andamento);

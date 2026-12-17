@@ -7,6 +7,7 @@ tags: [backlog]
 
 - [x] 17/12/2026. [CTM de São Paulo](provedores/prefeituras/sp-certidao-imovel.md) com PDF e recusa medidos em arquivo; emissão do robô provada e São Paulo NO AR no mesmo dia, revenda municipal desligada.
 - [x] 17/12/2026. [Testes de CND estadual](../tests/TestCase.php) isolam as URLs dos robôs SEFAZ herdadas do ambiente de produção.
+- [x] 17/12/2026 — Ficha mostra orientações por papel no negócio e custo final após devolução.
 - [x] 17/12/2026 — Ficha permite novo pedido só das fontes processuais sem resposta pelo valor proporcional.
 
 - [x] 17/12/2026. [Cartório na Investigação pela tabela do Gratuito](plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2), com a prévia por estado na cota pagando só o emolumento.

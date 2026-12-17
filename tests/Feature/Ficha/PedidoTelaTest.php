@@ -258,12 +258,19 @@ it('o local e a classe do processo saem sem CPF ou CNPJ', function () {
 it('o rodapé do pagamento mostra o devolvido logo depois do total, e só quando há devolvido', function () {
     $p = ptPedido(ptConta(uniqid().'@exemplo.com'));
     $p->forceFill(['valor' => 4.90, 'emolumento' => 0, 'devolvido' => 0.95])->save();
-    $com = app(AreaFicha::class)->cartao($p->fresh())['valores'];
+    $cartao = app(AreaFicha::class)->cartao($p->fresh());
+    expect($cartao['custoFinal'])->toBe('R$ 3,95')
+        ->and($cartao['resumoPagamento'])->toContain(['Valor original', 'R$ 4,90'], ['Devolvido', 'R$ 0,95'])
+        ->and(array_column($cartao['resumoPagamento'], 0))->not->toContain('Total', 'Ficha');
+    $com = $cartao['valores'];
     expect($com)->toContain(['Devolvido', 'R$ 0,95'])
         ->and(array_search(['Devolvido', 'R$ 0,95'], $com, true))->toBe(array_search(['Total', 'R$ 4,90'], $com, true) + 1);
 
     $p->forceFill(['devolvido' => 0])->save();
-    $sem = app(AreaFicha::class)->cartao($p->fresh())['valores'];
+    $cartao = app(AreaFicha::class)->cartao($p->fresh());
+    expect($cartao['custoFinal'])->toBe('R$ 4,90')
+        ->and(array_column($cartao['resumoPagamento'], 0))->toBe(['Pago com']);
+    $sem = $cartao['valores'];
     expect(array_column($sem, 0))->not->toContain('Devolvido');
 });
 

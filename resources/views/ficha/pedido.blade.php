@@ -138,16 +138,32 @@
 
             @if ($resultado)
                 <section class="t-dados" aria-labelledby="t-dados-titulo">
-                    <h2 id="t-dados-titulo">Pagamento e dados do pedido</h2>
-                    <dl class="t-dados__lista">
-                        @foreach ($c['valores'] as [$rotulo, $valor])
-                            <div><dt>{{ $rotulo }}</dt><dd>{{ $valor }}</dd></div>
-                        @endforeach
-                        @if (! $c['meu'] && $c['quem'] && $daConta)<div><dt>Quem pediu</dt><dd>{{ $c['quem'] }}</dd></div>@endif
-                        <div><dt>Feito em</dt><dd>{{ $c['pedidoEm'] }}</dd></div>
-                        @if ($c['ate'] ?? null)<div><dt>PDF guardado até</dt><dd>{{ $c['ate'] }}</dd></div>@endif
-                        <div><dt>Pedido</dt><dd><span class="a-datilo">nº {{ $c['id'] }} · {{ $c['codigo'] }}</span></dd></div>
-                    </dl>
+                    <h2 id="t-dados-titulo">@include('ficha.partials.icone', ['nome' => 'recibo'])Pagamento e dados do pedido</h2>
+                    <div class="t-dados__colunas">
+                        <div class="t-dados__resumo">
+                            <div class="t-dados__total">
+                                <span>{{ $c['houveDevolucao'] ? 'Custo final' : 'Total do pedido' }}</span>
+                                <strong>{{ $c['custoFinal'] }}</strong>
+                            </div>
+                            <dl class="t-dados__lista">
+                                @foreach ($c['resumoPagamento'] as [$rotulo, $valor])
+                                    <div @class(['t-dados__credito' => $rotulo === 'Devolvido'])>
+                                        <dt>{{ $rotulo }}</dt><dd>{{ $rotulo === 'Devolvido' ? '− ' : '' }}{{ $valor }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        </div>
+                        <dl class="t-dados__lista t-dados__info">
+                            <div><dt>@include('ficha.partials.icone', ['nome' => 'documento'])Pedido</dt><dd>nº {{ $c['id'] }} · <span class="a-datilo">{{ $c['codigo'] }}</span></dd></div>
+                            <div><dt>@include('ficha.partials.icone', ['nome' => 'relogio'])Feito em</dt><dd>{{ $c['pedidoEm'] }}</dd></div>
+                            @if (! $c['meu'] && $c['quem'] && $daConta)
+                                <div><dt>@include('ficha.partials.icone', ['nome' => 'perfil'])Quem pediu</dt><dd>{{ $c['quem'] }}</dd></div>
+                            @endif
+                            @if ($c['ate'] ?? null)
+                                <div><dt>@include('ficha.partials.icone', ['nome' => 'pasta'])PDF guardado até</dt><dd>{{ $c['ate'] }}</dd></div>
+                            @endif
+                        </dl>
+                    </div>
                     <div class="t-dados__acoes">
                         <a class="a-btn a-btn--linha" href="{{ $c['pedirDeNovo'] }}">@include('ficha.partials.icone', ['nome' => 'historico'])Pedir de novo</a>
                         @if ($daConta)<a class="t-dados__voltar" href="{{ MarcaFicha::url('/app/pedidos') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])Voltar aos pedidos</a>@endif
