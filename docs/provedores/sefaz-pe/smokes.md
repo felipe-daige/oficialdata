@@ -860,3 +860,15 @@ indeterminado bloqueia o relogin. Cenários simulados, sem nova navegação na o
   (o Chrome é compartilhado com as abas do SP) antes da verificação e do clique, esperar 120 s pela
   resposta e separar `PROSSEGUIR_SEM_ENVIO` (pedido não saiu) de `RESULTADO_INDETERMINADO_SEM_REPETICAO`.
   As fotos de antes e depois devem ser da tela `:95` (onde roda o Chrome `:9346`), não da `:99`.
+
+### 17/12/2026: login devolvido ao SIDEB de SP
+
+- **12h38 a 12h41, BRT.** Release `1a83318e` (#501), reiniciada em horário de SP com OK do Felipe.
+  Caminho completo no CNPJ da casa. Relogin no grupo `sefaz-pe`: 2 rodadas, R$ 0,04, "Login Único
+  aceitou". O journal novo (`PE_SEM_FORMULARIO`) mostrou a causa: o login feito na aba do PE devolveu
+  a cadeia ao SIDEB de SP (`www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND`), porque o
+  Chrome e a sessão gov.br são do SP. A aba ficou fora do portal e o robô esperou até
+  `RELOGIN_PE_SEM_RETORNO_AO_FORMULARIO`. Sem emissão, sem cobrança. O script de prova no worker-1
+  morreu no meio (reinício dos workers por outra sessão); o resultado veio do registro do pedido.
+  Correção: página fora do portal e do gov.br vira `FORA_DO_PORTAL`, e o robô volta ao portal e entra
+  de novo (até 2 vezes). Total dos relogins de PE pelo caminho completo: R$ 0,16.

@@ -340,3 +340,36 @@ test('emissão traz a aba para a frente e separa pedido não enviado de resposta
     assert.deepEqual(passos, ['frente', 'frente', 'prosseguir']);
   }
 });
+
+test('login que devolve a aba ao SIDEB de SP volta ao portal do PE e entra de novo', async () => {
+  const portal = 'https://atendimento.sefaz.pe.gov.br';
+  const ler = (href, readyState = 'complete') => {
+    const u = new URL(href);
+    return runInNewContext('(' + lerEntradaPe.toString() + ')(...'
+      + JSON.stringify([portal, 'https://sso.acesso.gov.br', '/form', 'button']) + ')', {
+      document: { body: { innerText: '' }, readyState, querySelectorAll: () => [], querySelector: () => null },
+      location: { origin: u.origin, pathname: u.pathname, hostname: u.hostname, protocol: u.protocol },
+    });
+  };
+  assert.equal(ler('https://www4.fazenda.sp.gov.br/SIDEB/CertidaoNegativaDebitos/EmitirECND').estado, 'FORA_DO_PORTAL');
+  assert.equal(ler('https://www4.fazenda.sp.gov.br/SIDEB/', 'loading'), null);
+  assert.equal(ler('https://certificado.sso.acesso.gov.br/login'), null);
+  assert.equal(ler('https://sso.acesso.gov.br/x'), null);
+  assert.equal(ler('about:blank'), null);
+
+  const destinos = [];
+  const cliques = [];
+  const page = { goto: async d => { destinos.push(d); }, clicarPonto: async (...p) => { cliques.push(p); } };
+  const roteiro = [{ estado: 'LOGIN' }, { estado: 'FORA_DO_PORTAL' }, { estado: 'ENTRADA', ponto: [1, 1] },
+    { estado: 'CONSENTIMENTO_PE', ponto: [2, 2] }, { estado: 'PORTAL_AUTENTICADO' }, { estado: 'FORMULARIO' }];
+  let relogins = 0;
+  const resultado = await abrirFormularioPe({
+    novaAba: async () => page, lerEstado: async () => roteiro.shift(), esperaRetornoMs: 0, intervaloEntradaMs: 0,
+    estadoSp: async () => ({ sessao_valida: false }), somar: () => {},
+    relogar: async () => { relogins++; return { ok: true, rodadas: 2 }; },
+  });
+  assert.equal(resultado, page);
+  assert.equal(relogins, 1);
+  assert.deepEqual(cliques, [[1, 1], [2, 2]]);
+  assert.deepEqual(destinos, [portal + '/', portal + '/', portal + '/lowcode/form/frm_psfz_cert_regularidade_fiscal/default']);
+});
