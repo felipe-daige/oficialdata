@@ -5,36 +5,13 @@ namespace App\Services\Consultas\Cobertura;
 use App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte;
 use App\Services\Consultas\Fontes\CndMunicipalFonte;
 
-/**
- * Cobertura da CND Municipal COMO O COMPRADOR A ENXERGA: uma lista só, com os dois caminhos de
- * execução dentro dela.
- *
- * Por que existe: o produto é "certidão de débitos da prefeitura de X". Quem executa — o provedor
- * (InfoSimples, 72 municípios) ou a integração própria da prefeitura (WebCidadão, hoje só
- * Piumhi/MG) — é cadeia de suprimento nossa, não decisão de compra. Enquanto foram dois cards, a
- * pergunta que traz o usuário à vitrine ("a minha cidade entra?") exigia conferir duas listas, e
- * nenhum dos dois cards mostrava a sua.
- *
- * 🔴 As duas listas são DISJUNTAS por construção: o caminho direto só é raspado para município que
- * o provedor não cobre. `sobreposicao()` mede isso a cada render em vez de confiar na regra — no
- * dia em que o provedor incluir uma cidade que já temos direto, o painel precisa contar UMA, e a
- * ordem de preferência (direta ganha) deixa de ser hipótese.
- *
- * 🔴 A cobertura de PF é OUTRA, e muito menor: só 3 dos 72 endpoints do provedor têm `cpf` no
- * contrato (`consultas.cnd_municipal.slugs_pf`), enquanto o caminho direto aceita CPF em toda a
- * sua cobertura. Por isso `porUf()` recebe o tipo de pessoa e o painel tem abas — é a mesma
- * divergência que fez o painel do ONR nascer com "visualização × certidão".
- *
- * Nenhum número aqui é digitado: tudo sai de `CndMunicipalFonte::coberturaPorUf()` e
- * `CndMunicipalDiretaFonte::coberturaPorUf()`, as mesmas funções que os `aplicavelPara()` das duas
- * fontes consultam para decidir se rodam. Painel e motor não podem divergir.
- */
+/** Cobertura por UF e cidade normalizada. A integração própria ativa substitui a revenda na sobreposição. */
 class CoberturaCndMunicipal
 {
     /** Executado pelo provedor (InfoSimples). */
     public const ORIGEM_PROVEDOR = 'provedor';
 
-    /** Executado pela nossa integração no sistema da própria prefeitura (WebCidadão). */
+    /** Executado pela nossa integração no sistema da própria prefeitura. */
     public const ORIGEM_DIRETA = 'direta';
 
     /**
@@ -49,13 +26,7 @@ class CoberturaCndMunicipal
      */
     public static function porUf(?string $tipoPessoa = null): array
     {
-        static $memo = [];
-
         $chave = strtoupper((string) $tipoPessoa) === 'PF' ? 'PF' : 'TODOS';
-
-        if (isset($memo[$chave])) {
-            return $memo[$chave];
-        }
 
         $porUf = [];
 
@@ -102,7 +73,7 @@ class CoberturaCndMunicipal
             $porUf[$uf] = $cidades;
         }
 
-        return $memo[$chave] = $porUf;
+        return $porUf;
     }
 
     /**

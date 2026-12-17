@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { classificarDialogo, prazoVencido, recusaPorDebito, resumoTela, sqlDigitos } from '../src/sp-iptu/leitura.js';
+import { avisoMobiliario, alvoMobiliario, conferirDocumento, preencherMobiliaria, classificarDialogo, prazoVencido, recusaPorDebito, resumoTela, sqlDigitos } from '../src/sp-iptu/leitura.js';
 
 /**
  * Certidão de IPTU de SP (certidão anônima do DUC), contra o que foi MEDIDO em 27/11/2026.
@@ -69,4 +69,29 @@ test('formulário e certidão não são recusa por débito', () => {
   const form = 'https://duc.prefeitura.sp.gov.br/certidoes/forms_anonimo/frmConsultaEmissaoCertificado.aspx';
   assert.equal(recusaPorDebito(form, 'Emissão de Certidão Conjunta de Tributos Municipais Informe o número do SQL'), null);
   assert.equal(recusaPorDebito(form, ''), null);
+});
+
+test('CTM troca o tipo antes de digitar e confere a máscara antes da emissão', async () => {
+  assert.throws(() => alvoMobiliario('123'));
+  for (const mascara of ['123.456.789-01', '12.345.678/0001-90']) {
+    const alvo = alvoMobiliario(mascara.replace(/\D/g, ''));
+    let tipo = 'CNPJ', valor = '';
+    const page = {
+      waitForSelector() {}, click() {},
+      select(_, novo) { tipo = novo; valor = ''; },
+      $eval(sel, fn) { return fn({ value: sel === alvo.campo ? valor : tipo }); },
+      keyboard: { press() {}, type(d) { assert.equal(d, alvo.documento); valor = mascara; } },
+    };
+    await preencherMobiliaria(page, alvo);
+    assert.equal(tipo, mascara.includes('/') ? 'CNPJ' : 'CPF');
+    await conferirDocumento(page, alvo);
+    valor = '';
+    await assert.rejects(conferirDocumento(page, alvo));
+  }
+});
+
+test('CTM só reconhece avisos específicos, sem inferir dívida', () => {
+  assert.equal(avisoMobiliario('Solicitação de análise de débitos aberta.'), 'Solicitação de análise de débitos aberta');
+  assert.equal(avisoMobiliario('Contribuinte sem cadastro'), 'Contribuinte sem cadastro');
+  assert.equal(avisoMobiliario('Não foi possível emitir a certidão.'), null);
 });

@@ -4,19 +4,7 @@ namespace App\Services\Api;
 
 use App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte;
 
-/**
- * CND Municipal pelo sistema da PRÓPRIA prefeitura (WebCidadão / Memory Informática).
- *
- * 🔴 **Existe para o município que o provedor não cobre.** A `cnd_municipal` revendida atende 72
- * prefeituras; fora dessa lista o cliente não tinha caminho nenhum. Piumhi/MG entrou quando um
- * cliente pediu, e as duas listas são disjuntas por construção.
- *
- * Município novo aqui é UMA LINHA de config, não classe nova — desde que a prefeitura rode
- * WebCidadão, que é o mesmo sistema em dezenas de cidades. É o que torna esta API interessante de
- * vender: a cobertura cresce sem obra.
- *
- * Contrato medido e armadilhas: `docs/plataforma/camada-consultas/webcidadao.md`.
- */
+/** CND Municipal nos sistemas próprios das prefeituras ativas. */
 class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
 {
     public function slug(): string
@@ -40,7 +28,7 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
      *    `docs/plataforma/camada-consultas/webcidadao.md`). Pedir um alvo de Piumhi para repetir hoje
      *    seria consultar terceiro, que é justamente o que a regra do alvo próprio proíbe.
      *
-     * 🔴 **Cobertura = Piumhi/MG, e só.** Município fora da lista é recusado na entrada, sem cobrar
+     * 🔴 **Cobertura dinâmica por configuração.** Município fora da lista é recusado na entrada, sem cobrar
      * ({@see CndMunicipalDiretaFonte::coberturaPorUf()}), e o parâmetro `municipio` é obrigatório
      * justamente para que ninguém receba a certidão da cidade errada. Cidade nova é uma linha de
      * config depois do smoke dela — não desenvolvimento.
@@ -78,8 +66,8 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
                 .'autenticidade e QR de validação no portal municipal.',
             'A origem é pública e gratuita. O preço cobre a automação do formulário, a resolução do '
                 .'captcha, o parsing do PDF e o arquivamento, não o dado.',
-            '🔴 A cobertura é a lista abaixo, e só ela. Cada município é uma instalação diferente do '
-                .'mesmo sistema, e só entra na lista depois de medido de ponta a ponta.',
+            '🔴 A cobertura é a lista abaixo, e só ela. Cada município tem seu '
+                .'sistema e só entra na lista depois de medido de ponta a ponta.',
         ];
     }
 
@@ -90,7 +78,7 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
 
     protected function nomeOrgao(): string
     {
-        return 'Prefeituras municipais (WebCidadão)';
+        return 'Prefeituras municipais';
     }
 
     public function parametros(): array
@@ -171,7 +159,7 @@ class EspecificacaoCndMunicipalDireta extends EspecificacaoApiBase
                 'titulo' => 'Cobertura é lista fechada, e cresce por município',
                 'nivel' => 'critico',
                 'paragrafos' => [
-                    'Esta API não atende "qualquer prefeitura". Ela atende as instalações de WebCidadão que '
+                    'Esta API não atende "qualquer prefeitura". Ela atende as prefeituras que '
                         .'foram medidas de ponta a ponta, uma a uma, a lista está publicada nesta página.',
                     'Município fora da lista é recusado ANTES de qualquer cobrança. Nunca substituímos por '
                         .'cidade vizinha: uma certidão da prefeitura errada é um documento válido e inútil.',

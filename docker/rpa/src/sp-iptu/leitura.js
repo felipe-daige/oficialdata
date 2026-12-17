@@ -53,3 +53,35 @@ export const recusaPorDebito = (url, texto) => {
 
   return null;
 };
+
+export function alvoMobiliario(documento) {
+  if (!/^(?:\d{11}|\d{14})$/.test(String(documento ?? ''))) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'Informe CPF ou CNPJ em dígitos.');
+  }
+  const tipo = String(documento).length === 11 ? 'CPF' : 'CNPJ';
+  return { tipo, campo: '#ctl00_ConteudoPrincipal_txt' + tipo, documento: String(documento) };
+}
+
+export async function preencherMobiliaria(page, alvo) {
+  const seletor = '#ctl00_ConteudoPrincipal_ddlTipoDocumento';
+  await page.waitForSelector(seletor);
+  if (await page.$eval(seletor, el => el.value) !== alvo.tipo) {
+    await page.select(seletor, alvo.tipo);
+  }
+  await page.waitForSelector(alvo.campo, { visible: true });
+  await page.click(alvo.campo, { clickCount: 3 });
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type(alvo.documento, { delay: 60 });
+}
+
+export async function conferirDocumento(page, alvo) {
+  const valor = await page.$eval(alvo.campo, el => el.value);
+  if (valor.replace(/\D/g, '') !== alvo.documento) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'Documento divergente no formulário da prefeitura.');
+  }
+}
+
+export function avisoMobiliario(texto) {
+  const aviso = /solicita[çc][ãa]o de an[áa]lise de d[ée]bitos aberta|contribuinte (?:sem cadastro|n[ãa]o cadastrado)/i;
+  return texto.replace(/\s+/g, ' ').match(aviso)?.[0] ?? null;
+}

@@ -116,7 +116,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `pref_sp_valor_referencia` | [prefeitura-sp](prefeitura-sp/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `svma_certidao_ambiental` | [prefeitura-sp](prefeitura-sp/catalogo-operacional.md) | `assistido` | PF, PJ |
 | `cnd_municipal` | [prefeituras](prefeituras/catalogo-operacional.md) | `infosimples` | PF, PJ |
-| `cnd_municipal_direta` | [prefeituras](prefeituras/catalogo-operacional.md) | `webcidadao` | fora da vitrine |
+| `cnd_municipal_direta` | [prefeituras](prefeituras/catalogo-operacional.md) | `prefeitura_municipal` | fora da vitrine |
 | `cnd_imovel_municipal` | [prefeituras](prefeituras/catalogo-operacional.md) | `prefeitura_imovel` | vitrine (Registro de imóveis) |
 | `situacao_fiscal_imovel` | [prefeituras](prefeituras/prescon.md) | `prefeitura_situacao` (`prescon`) | vitrine (Registro de imóveis), PF e PJ |
 | `cadastro` | [receita-federal](receita-federal/catalogo-operacional.md) | `minhareceita` | PJ |

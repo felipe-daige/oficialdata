@@ -77,13 +77,6 @@ it('o job roteia o município direto para a prefeitura e não chama o provedor',
     Http::assertNotSent(fn ($r) => str_contains($r->url(), 'api.infosimples.com'));
 });
 
-it('as duas coberturas são disjuntas — ninguém é pago duas vezes pela mesma cidade', function () {
-    // Enquanto for vazia, a ordem de preferência do painel é hipótese sem consequência. No dia em
-    // que o provedor incluir uma cidade que já temos direto, este teste falha e obriga a decidir
-    // qual caminho responde antes de a vitrine passar a contá-la duas vezes.
-    expect(CoberturaCndMunicipal::sobreposicao())->toBe([]);
-});
-
 it('a cobertura da vitrine é a soma dos dois caminhos, e a de CPF é menor', function () {
     $resumo = CoberturaCndMunicipal::resumo();
 
@@ -104,4 +97,35 @@ it('Piumhi aparece na cobertura unificada marcado como caminho direto', function
         // Belo Horizonte é do provedor e continua ao lado dele, na mesma lista: para quem compra é
         // a mesma certidão.
         ->and($mg['Belo Horizonte']['origem'])->toBe(CoberturaCndMunicipal::ORIGEM_PROVEDOR);
+});
+
+it('prioriza SP direta na sobreposição e respeita as duas chaves independentes', function () {
+    $alvo = ['documento' => '12345678901', 'uf' => 'SP', 'municipio' => 'São Paulo'];
+    $fonte = new CndMunicipalFonte;
+    $resolver = new App\Services\Consultas\CaminhoDiretoResolver;
+    $gate = 'consultas.cnd_municipal_direta.municipios.sp:sao-paulo.ativo';
+    config([$gate => false]);
+    expect($resolver->efetiva($fonte, $alvo))->toBe($fonte)
+        ->and(CndMunicipalDiretaFonte::cobertura())->not->toContain('São Paulo/SP');
+
+    config([$gate => true]);
+    $direta = $resolver->efetiva($fonte, $alvo);
+    expect($direta)->toBeInstanceOf(CndMunicipalDiretaFonte::class)
+        ->and($direta->params($alvo)['sistema'])->toBe('sp_certidao_anonima')
+        ->and(CoberturaCndMunicipal::sobreposicao())->toContain('São Paulo/SP')
+        ->and(collect(CoberturaCndMunicipal::porUf('PF')['SP'])->where('cidade', 'São Paulo')->pluck('origem')->all())->toBe(['direta']);
+
+    config(['consultas.cnd_municipal.infosimples_ativo' => false, 'consultas.infosimples_ativo' => false]);
+    $fora = array_replace($alvo, ['municipio' => 'São Carlos']);
+    expect($fonte->pronta())->toBeTrue()
+        ->and($fonte->aplicavelPara($fora))->toBeFalse()
+        ->and($fonte->foraDeCobertura($fora))->not->toBeNull()
+        ->and($fonte->slugPara($fora))->toBe('')
+        ->and(CoberturaCndMunicipal::resumo()['provedor'])->toBe(0)
+        ->and($fonte->aplicavelPara($alvo))->toBeTrue()
+        ->and($fonte->aplicavelPara(array_replace($alvo, ['municipio' => 'Piumhi', 'uf' => 'MG'])))->toBeTrue();
+
+    config([$gate => false]);
+    expect($fonte->aplicavelPara($alvo))->toBeFalse()
+        ->and(CoberturaCndMunicipal::porUf())->not->toHaveKey('SP');
 });

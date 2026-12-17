@@ -24,7 +24,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
 import { log } from '../log.js';
 import { abrirChromeHonesto } from '../navegador-honesto.js';
-import { classificarDialogo, prazoVencido, recusaPorDebito, resumoTela, sqlDigitos } from './leitura.js';
+import { avisoMobiliario, alvoMobiliario, conferirDocumento, preencherMobiliaria, classificarDialogo, prazoVencido, recusaPorDebito, resumoTela, sqlDigitos } from './leitura.js';
 
 const URL = 'https://duc.prefeitura.sp.gov.br/certidoes/forms_anonimo/frmConsultaEmissaoCertificado.aspx';
 const TIPO_IPTU = '2';
@@ -149,16 +149,14 @@ const observar = async (id, sessao) => {
       return { estado: ESTADO.VAZIO, mensagem };
     }
 
-    // SP não emite positiva pela internet: a recusa por débito é uma TELA, sem PDF nem diálogo.
-    const debito = recusaPorDebito(
-      page.url(),
-      await page.evaluate(() => document.body?.innerText ?? '').catch(() => ''),
-    );
-    if (debito) {
+    const tela = await page.evaluate(() => document.body?.innerText ?? '').catch(() => '');
+    const mensagemTela = sessao.alvo ? avisoMobiliario(tela) : recusaPorDebito(page.url(), tela);
+    if (mensagemTela) {
       sessoes.delete(id);
       await encerrar(sessao);
+      if (sessao.alvo) return { estado: ESTADO.VAZIO, mensagem: mensagemTela };
       log.info('sp-iptu: recusa por débito', { sessao: id, ms: Date.now() - sessao.t0 });
-      return { estado: ESTADO.VAZIO, mensagem: debito, motivo: 'DEBITO' };
+      return { estado: ESTADO.VAZIO, mensagem: mensagemTela, motivo: 'DEBITO' };
     }
 
     const desafio = await page.$(SEL.f5Botao).catch(() => null);
@@ -174,14 +172,15 @@ const observar = async (id, sessao) => {
 
   // Sem desfecho reconhecido: leva um trecho da tela, para a fase de provas ver o que a prefeitura
   // mostrou (ex.: aviso de SQL inexistente na própria página, e não em diálogo).
-  const tela = resumoTela(await page.evaluate(() => document.body?.innerText ?? '').catch(() => ''));
+  const tela = sessao.alvo ? 'CTM sem desfecho reconhecido' : resumoTela(await page.evaluate(() => document.body?.innerText ?? '').catch(() => ''));
   log.aviso('sp-iptu: sem desfecho reconhecido', { sessao: id, tela });
   throw new FalhaRpa(CODIGO.TIMEOUT, `A Prefeitura de São Paulo não devolveu a certidão nem um desafio. Tela: ${tela}`, { recuperavel: true });
 };
 
-/** Abre a aba, escolhe a Certidão Tributária de IPTU e devolve o captcha do formulário. */
-export const pedirCertidao = async ({ sql, prazo }) => {
-  const digitos = sqlDigitos(sql);
+/** Abre a aba, escolhe IPTU ou CTM e devolve o captcha do formulário. */
+export const pedirCertidao = async ({ sql, prazo, tipo: modalidade, documento }) => {
+  const alvo = modalidade === 'mobiliaria' ? alvoMobiliario(documento) : null;
+  const digitos = alvo ? null : sqlDigitos(sql);
   if (prazoVencido(prazo)) {
     throw new FalhaRpa(CODIGO.TIMEOUT, 'o pedido de certidão de SP esperou na fila além do prazo do Laravel', { recuperavel: true });
   }
@@ -196,7 +195,7 @@ export const pedirCertidao = async ({ sql, prazo }) => {
   mkdirSync(pasta, { recursive: true });
   const { navegador, fechar } = await abrirChromeHonesto('sp-iptu');
   const sessao = {
-    navegador, fechar, pasta, page: null, sql: digitos, sqlDigitado: false,
+    navegador, fechar, pasta, page: null, alvo, sql: digitos, sqlDigitado: false,
     dialogo: null, etapa: 'form', expiraEm: Date.now() + TETO_MS, t0: Date.now(),
   };
 
@@ -231,9 +230,10 @@ export const pedirCertidao = async ({ sql, prazo }) => {
 
     await Promise.all([
       page.waitForNavigation({ waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => null),
-      page.select(SEL.tipo, TIPO_IPTU),
+      page.select(SEL.tipo, alvo ? '1' : TIPO_IPTU),
     ]);
 
+    if (alvo) await preencherMobiliaria(page, alvo);
     const imagem = await capturaDoCaptcha(page);
     sessoes.set(id, sessao);
     log.info('sp-iptu: captcha do formulário pendente', { sessao: id });
@@ -268,13 +268,14 @@ export const responderCaptcha = async ({ sessao: id, resposta, prazo }) => {
       await page.keyboard.type(codigo, { delay: 110 });
       await clicar(page, await page.$(SEL.f5Botao), 'botão do desafio da F5');
     } else {
-      if (!sessao.sqlDigitado) {
+      if (!sessao.alvo && !sessao.sqlDigitado) {
         await page.click(SEL.sql);
         await page.keyboard.type(sessao.sql, { delay: 60 });
         sessao.sqlDigitado = true;
       }
       await page.click(SEL.codigo, { clickCount: 3 });
       await page.keyboard.type(codigo, { delay: 80 });
+      if (sessao.alvo) await conferirDocumento(page, sessao.alvo);
       await clicar(page, await page.$(SEL.emitir), 'botão Emitir');
     }
 

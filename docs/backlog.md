@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-17
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 17/12/2026. [CTM de São Paulo](provedores/prefeituras/sp-certidao-imovel.md) implementada atrás de gate, prova real pendente.
 - [x] 17/12/2026. [Testes de CND estadual](../tests/TestCase.php) isolam as URLs dos robôs SEFAZ herdadas do ambiente de produção.
 
 - [x] 17/12/2026. [Cartório na Investigação pela tabela do Gratuito](plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2), com a prévia por estado na cota pagando só o emolumento.

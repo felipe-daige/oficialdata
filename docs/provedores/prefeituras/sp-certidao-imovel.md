@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-29
+atualizado: 2026-12-17
 owner: Claude
 tags: [provedor, contrato, prefeituras, iptu, sao-paulo, rpa]
 ---
@@ -158,3 +158,11 @@ serviço próprio. `CND_IMOVEL_SP_ATIVO=false` no `.env` fecha a cidade sem depl
 para isso: a imagem no ar diverge da árvore e recriar mata os três Chromes gov.br de dispositivo
 confiável. O caminho é imagem DELTA (`FROM` a imagem do ar + `src/sp-iptu/` + `servidor.js` dela
 com as rotas) num serviço próprio roteado por `RpaClient::baseUrlDe`, como o `rpa-cjf`.
+
+## CTM por CPF ou CNPJ · 17/12/2026
+
+A fonte comercial permanece `cnd_municipal`. A direta usa `prefeitura_municipal` e escolhe pelo sistema do município. Piumhi continua no WebCidadão. São Paulo usa o DUC com CND_MUNICIPAL_SP_ATIVO=true (padrão false). Quando ambos atendem, a direta vence e a cobertura conta a cidade uma vez. CND_MUNICIPAL_INFOSIMPLES_ATIVO=false retira apenas a revenda municipal (padrão true). Com a revenda ativa e o DUC desligado, SP segue as regras da revenda.
+
+O mesmo POST /sp-iptu/certidao recebe tipo mobiliaria e documento com 11 ou 14 dígitos. O tipo 1 dispara postback. A seleção de CPF limpa os campos. O robô confere o valor mascarado antes do clique. SpDucProvider compartilha trava, cota horária e laço de captcha com o IPTU. É necessário atualizar a imagem do robô antes da prova.
+
+Só entregar PDF identificado por CPF completo ou raiz do CNPJ. Aceitar REGULAR como Negativa. Análise aberta ou situação desconhecida resulta em INDETERMINADO. Sem cadastro resulta em nao_encontrado. Tela desconhecida ou titular não confirmado resulta em retry sem PDF. Os padrões de texto são hipóteses até a prova real.

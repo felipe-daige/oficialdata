@@ -361,3 +361,34 @@ it('sem nó próprio configurado, SP segue no rpa base', function () {
 
     Http::assertSent(fn (Request $r) => $r->url() === 'http://rpa:3000/sp-iptu/certidao');
 });
+
+it('confere o titular e só libera a CTM identificada', function ($doc, $texto, $esperado) {
+    $rpa = Mockery::mock(RpaClient::class);
+    $rpa->shouldReceive('spCertidaoMobiliaria')->once()->with($doc)->andReturn(spSucesso($texto));
+    $provider = new App\Services\Consultas\Providers\SpCertidaoMobiliariaProvider($rpa);
+    app()->instance($provider::class, $provider);
+    $rota = app(App\Services\Consultas\ProviderResolver::class)->resolver('prefeitura_municipal');
+    $r = $rota->consultar('sp/ctm', ['sistema' => 'sp_certidao_anonima', 'documento' => $doc]);
+    expect($r->raw['status'] ?? $r->status)->toBe($esperado)
+        ->and(isset($r->raw['certidao_pdf_base64']))->toBe($esperado !== 'retry')
+        ->and(RateLimiter::attempts('sp-iptu-certidao'))->toBe(1);
+})->with([
+    ['12345678000190', "CNPJ Raiz: 12.345.678\nSituação: Regular", 'Negativa'],
+    ['12345678901', "CPF: 123.456.789-01\nSituação: IRREGULAR", 'INDETERMINADO'],
+    ['12345678901', "CPF: 123.456.789-02\nSituação: Regular", 'retry'],
+    ['12345678000190', "CNPJ: 99.345.678/0001-90\nSituação: Regular", 'retry'],
+    ['12345678000190', "CNPJ: 12.345.678/0002-00\nSituação: REGULAR", 'Negativa'],
+    ['12345678000190', "CNPJ: 12.345.678\nCPF: 12345678901\nSituação: Regular", 'retry'],
+    ['12345678000190', 'Situação: Regular', 'retry'],
+]);
+
+it('não presume débito nem regularidade sem emissão da CTM', function ($mensagem, $esperado) {
+    $rpa = Mockery::mock(RpaClient::class);
+    $rpa->shouldReceive('spCertidaoMobiliaria')->andReturn(['estado' => 'VAZIO', 'mensagem' => $mensagem, 'motivo' => 'DEBITO']);
+    $r = (new App\Services\Consultas\Providers\SpCertidaoMobiliariaProvider($rpa))->consultar('sp/ctm', ['documento' => '12345678901']);
+    expect($r->raw['status'] ?? $r->status)->toBe($esperado);
+})->with([
+    ['Solicitação de análise de débitos aberta', 'INDETERMINADO'],
+    ['Sem cadastro', 'nao_encontrado'],
+    ['Outra tela', 'retry'],
+]);

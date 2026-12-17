@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-30
+atualizado: 2026-12-17
 owner: OficialData
 tags: [provedor, evidencias, prefeituras]
 ---
@@ -596,3 +596,7 @@ página). POST simples, sem navegador: o reCAPTCHA saiu no 2Captcha em 47 s (~R$
   Certidão de débitos e o resto ficam atrás de login.
 
 Sem um par inscrição + CPF/CNPJ do dono não há como provar o caminho; não montado.
+
+## 17/12/2026 · São Paulo · CTM
+
+Postback informado pelo solicitante, sem emissão. Testes locais com respostas simuladas, sem resolver captcha pago. Pendentes com OK do Felipe o PDF real e seus campos, F5, recusa por débito e ausência de cadastro. Gate desligado por padrão.

@@ -1170,11 +1170,17 @@ class RpaClient
     }
 
     /**
-     * IPTU de SP: abre o formulário anônimo do DUC e devolve o captcha do formulário
+     * DUC de SP: abre o formulário anônimo do DUC e devolve o captcha do formulário
      * (`CAPTCHA_PENDENTE`, `tipo` `form`), com a aba viva no robô por até 3 min.
      *
      * @return array<string, mixed>
      */
+    public function spCertidaoMobiliaria(string $documento): array
+    {
+        return $this->chamar('post', '/sp-iptu/certidao', ['tipo' => 'mobiliaria', 'documento' => $documento, 'prazo' => $this->prazoSpIptu()],
+            (int) config('rpa.sp_iptu.timeout', 150));
+    }
+
     public function spIptuCertidao(string $sql): array
     {
         return $this->chamar('post', '/sp-iptu/certidao', ['sql' => $sql, 'prazo' => $this->prazoSpIptu()],
