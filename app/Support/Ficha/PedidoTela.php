@@ -7,6 +7,7 @@ use App\Services\Api\DocumentosPessoaApi;
 use App\Services\Ficha\PedidoFichaService;
 use App\Services\Relatorios\LeitorResultados;
 use App\Support\Reports\LaudoImovel;
+use App\Support\Uf;
 
 /**
  * Qual tela o pedido abre e com que dados (16/12/2026). Cada pedido tem um endereço só (`/app/pedido/{codigo}`): enquanto
@@ -360,6 +361,53 @@ class PedidoTela
         return array_values($saida);
     }
 
+    /**
+     * Os tribunais que não responderam, na ordem estadual, federal, trabalhista, superior.
+     *
+     * @param  list<array{sigla: string, esfera: string, ufs: list<string>, estado: string, n: int}>  $tribunais
+     * @return list<array{sigla: string, nome: string}>
+     */
+    private function faltaram(array $tribunais): array
+    {
+        $ordem = ['estadual' => 0, 'federal' => 1, 'trabalhista' => 2, 'superior' => 3];
+        $faltou = array_values(array_filter($tribunais, fn ($t) => in_array($t['estado'], ['falhou', 'conferir'], true)));
+        usort($faltou, fn ($a, $b) => ($ordem[$a['esfera']] ?? 9) <=> ($ordem[$b['esfera']] ?? 9));
+
+        return array_map(function ($t) {
+            $ufs = $t['ufs'];
+            if ($t['esfera'] === 'estadual' && count($ufs) === 1) {
+                $nome = Uf::nome($ufs[0]);
+            } elseif ($t['esfera'] !== 'estadual' && $ufs !== []) {
+                $lista = count($ufs) > 1 ? implode(', ', array_slice($ufs, 0, -1)).' e '.end($ufs) : $ufs[0];
+                $nome = $t['sigla'].' ('.$lista.')';
+            } else {
+                $nome = $t['sigla'];
+            }
+
+            return ['sigla' => $t['sigla'], 'nome' => $nome];
+        }, $faltou);
+    }
+
+    /**
+     * @param  list<array{estado: string, n: int}>  $tribunais  já com os graus juntos
+     * @return array{total: int, nada: int, sem: int, com: int}
+     */
+    private function contagem(array $tribunais): array
+    {
+        $c = ['total' => count($tribunais), 'nada' => 0, 'sem' => 0, 'com' => 0];
+        foreach ($tribunais as $t) {
+            if (in_array($t['estado'], ['falhou', 'conferir'], true)) {
+                $c['sem']++;
+            } elseif ($t['estado'] === 'achou' || $t['n'] > 0) {
+                $c['com']++;
+            } elseif ($t['estado'] === 'nada') {
+                $c['nada']++;
+            }
+        }
+
+        return $c;
+    }
+
     private function orgao(FichaPedido $p): string
     {
         $doc = DocumentosFicha::doProduto((string) $p->produto);
@@ -391,8 +439,15 @@ class PedidoTela
                 return is_array($r['laudo'] ?? null) && $c['modo'] !== 'vigia'
                     ? [$c['modo'] === 'anunciar' ? 'resultado-anunciar' : 'resultado-compra', ['laudo' => $this->laudo($r), 'pessoas' => $this->pessoas($r), 'processosOnus' => $this->processosOnus($r)]] : null;
             case 'processos':
-                return ($pessoa = $this->pessoas($r)[0] ?? null) !== null
-                    ? ['resultado-pessoa', ['pessoa' => $pessoa, 'processos' => $this->processos($r), 'tribunais' => $this->tribunais((array) ($r['tribunais'] ?? []))]] : null;
+                if (($pessoa = $this->pessoas($r)[0] ?? null) === null) {
+                    return null;
+                }
+                $tipo = data_get($r, 'pessoas.0.tipo_pessoa');
+                $pessoa['pj'] = $tipo !== null ? $tipo === 'PJ' : strlen(preg_replace('/\D/', '', (string) data_get($p->dados, 'pessoa.documento', ''))) === 14;
+                $tribunais = $this->tribunais((array) ($r['tribunais'] ?? []));
+
+                return ['resultado-pessoa', ['pessoa' => $pessoa, 'processos' => $this->processos($r), 'tribunais' => $tribunais, 'devolvido' => (float) $p->devolvido,
+                    'faltaram' => $this->faltaram($tribunais), 'contagem' => $this->contagem($tribunais)]];
             case 'bens':
                 return isset($r['bens']) ? ['resultado-bens', ['bens' => $this->bens($r), 'faixa' => data_get($r, 'termometro.faixa'), 'cobertura' => (array) ($r['ufs'] ?? []), 'mapa' => CoberturaFicha::GRADE, 'resumo' => $c['resumo'] ?? null,
                     'fontes' => array_values(array_map(fn ($f) => ['nome' => (string) ($f['nome'] ?? ''), 'uf' => $f['uf'] ?? null, 'situacao' => self::situacaoCurta($f['situacao'] ?? null)], (array) ($r['fontes'] ?? [])))]] : null;
@@ -464,7 +519,9 @@ class PedidoTela
             $tribunal = trim(explode(':', LaudoImovel::fonte((string) ($x['tribunal'] ?? '')))[0]);
             $saida[] = ['numero' => $cnj, 'tribunal' => trim(explode('/', $tribunal)[0]), 'classe' => (string) ($x['classe'] ?? '') ?: 'Processo', 'distribuicao' => (string) ($x['distribuicao'] ?? ''),
                 'ano' => preg_match('/\b(19|20)\d{2}\b/', (string) ($x['distribuicao'] ?? ''), $m) === 1 ? $m[0] : (preg_match('/\.(\d{4})\./', $cnj, $m) === 1 ? $m[1] : null), 'valor' => $valor, 'n' => $numero,
-                'fala' => self::emPalavras((string) ($x['classe'] ?? ''))];
+                'fala' => self::emPalavras((string) ($x['classe'] ?? '')), 'local' => filled($x['local'] ?? null) ? (string) $x['local'] : null,
+                'cobranca' => $cobranca = preg_match('/despejo|execu|cobran|monit|busca e apre|cumprimento/i', (string) ($x['classe'] ?? '')) === 1,
+                'lado' => self::lado($x['polo'] ?? null, (string) ($x['classe'] ?? ''), $cobranca)];
         }
         usort($saida, fn ($a, $b) => $b['n'] <=> $a['n']);
         $visto = [];
@@ -477,6 +534,20 @@ class PedidoTela
 
             return $visto[$chave] = true;
         }));
+    }
+
+    /** De que lado a pessoa está: o polo, quando o tribunal diz; sem ele, só a execução fiscal diz. */
+    private static function lado(mixed $polo, string $classe, bool $cobranca): ?string
+    {
+        $polo = trim((string) $polo);
+        if ($polo !== '' && preg_match('/passiv|r[eé]u|executad|requerid|reclamad|impetrad/iu', $polo) === 1) {
+            return $cobranca ? 'cobrado' : 'processado';
+        }
+        if ($polo !== '' && preg_match('/ativ|autor|exequente|requerente|reclamante|impetrante/iu', $polo) === 1) {
+            return 'autor';
+        }
+
+        return $polo === '' && preg_match('/execu[cç][aã]o fiscal/iu', $classe) === 1 ? 'cobrado' : null;
     }
 
     /** A classe do processo em palavras de todo dia. Sem certeza, fica a classe como o tribunal escreveu. */
