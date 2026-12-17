@@ -5,7 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
-import { abrirFormularioPe, criarRegularidadePe, interpretarCertidaoPe, lerEntradaPe, observarCertidaoPe, situacaoPe } from '../src/sefaz-pe/regularidade.mjs';
+import { abrirFormularioPe, criarRegularidadePe, emitirPe, interpretarCertidaoPe, lerEntradaPe, observarCertidaoPe, situacaoPe } from '../src/sefaz-pe/regularidade.mjs';
 import { ServicoSp } from '../src/sefaz-sp/servico.mjs';
 import { comExclusaoSp } from '../src/sefaz-sp/exclusao.mjs';
 import { criarRegistroPedidos } from '../src/sefaz-estaduais/pedidos.mjs';
@@ -149,11 +149,48 @@ test('a volta em branco do portal depois de Autorizar leva ao formulário', asyn
   const page = { goto: async destino => { destinos.push(destino); } };
   const estados = [{ estado: 'PORTAL_AUTENTICADO' }, { estado: 'PORTAL_AUTENTICADO' }, { estado: 'FORMULARIO' }];
   const resultado = await abrirFormularioPe({
-    novaAba: async () => page, lerEstado: async () => estados.shift(),
+    novaAba: async () => page, lerEstado: async () => estados.shift(), esperaRetornoMs: 0,
     estadoSp: () => assert.fail('Sem consulta à sessão SP'), relogar: () => assert.fail('Sem relogin'),
   });
   assert.equal(resultado, page);
   assert.deepEqual(destinos, [portal + '/', portal + '/lowcode/form/frm_psfz_cert_regularidade_fiscal/default']);
+});
+
+test('espera no retorno em branco antes de abrir o formulário', async () => {
+  const destinos = [];
+  const inicio = Date.now();
+  let foiEm = null;
+  const page = { goto: async destino => { destinos.push(destino); if (destino.endsWith('/default')) foiEm = Date.now() - inicio; } };
+  const resultado = await abrirFormularioPe({
+    novaAba: async () => page, esperaRetornoMs: 1200,
+    lerEstado: async () => (foiEm === null ? { estado: 'PORTAL_AUTENTICADO' } : { estado: 'FORMULARIO' }),
+    estadoSp: () => assert.fail('Sem consulta à sessão SP'), relogar: () => assert.fail('Sem relogin'),
+  });
+  assert.equal(resultado, page);
+  assert.equal(destinos.length, 2);
+  assert.ok(foiEm >= 1200, 'abriu o formulário cedo demais: ' + foiEm);
+});
+
+test('home com Login com gov.br depois do retorno repete a entrada, com teto', async () => {
+  const cliques = [];
+  const page = { goto: async () => {}, clicarPonto: async (...p) => { cliques.push(p); } };
+  const roteiro = [{ estado: 'ENTRADA', ponto: [1, 1] }, { estado: 'CONSENTIMENTO_PE', ponto: [2, 2] },
+    { estado: 'PORTAL_AUTENTICADO' }, { estado: 'ENTRADA', ponto: [1, 1] }, { estado: 'CONSENTIMENTO_PE', ponto: [2, 2] },
+    { estado: 'PORTAL_AUTENTICADO' }, { estado: 'FORMULARIO' }];
+  const resultado = await abrirFormularioPe({
+    novaAba: async () => page, lerEstado: async () => roteiro.shift(), esperaRetornoMs: 0, intervaloEntradaMs: 0,
+    estadoSp: () => assert.fail('Sem consulta à sessão SP'), relogar: () => assert.fail('Sem relogin'),
+  });
+  assert.equal(resultado, page);
+  assert.deepEqual(cliques, [[1, 1], [2, 2], [1, 1], [2, 2]]);
+
+  let entradas = 0;
+  await assert.rejects(abrirFormularioPe({
+    novaAba: async () => ({ goto: async () => {}, clicarPonto: async () => { entradas++; }, close: async () => {} }),
+    lerEstado: async () => ({ estado: 'ENTRADA', ponto: [1, 1] }), esperaMs: 1200, intervaloEntradaMs: 0, entradasMax: 3,
+    estadoSp: () => assert.fail('Sem consulta à sessão SP'), relogar: () => assert.fail('Sem relogin'),
+  }), { codigo: 'FORMULARIO_PE_INDISPONIVEL' });
+  assert.equal(entradas, 3, 'para na terceira entrada');
 });
 
 test('captura apenas o XHR do alvo e impede um segundo envio na mesma aba', () => {
@@ -283,4 +320,23 @@ test('SP tem prioridade se chegar antes da admissão de PE na fila compartilhada
   assert.equal((await pe).codigo, 'PRIORIDADE_SP');
   assert.equal(await sp, 'SP_ATENDIDO');
   assert.equal(fila.spPendente(), false);
+});
+
+test('emissão traz a aba para a frente e separa pedido não enviado de resposta perdida', async () => {
+  for (const [enviou, codigo] of [[false, 'PROSSEGUIR_SEM_ENVIO'], [true, 'RESULTADO_INDETERMINADO_SEM_REPETICAO']]) {
+    const passos = [];
+    const page = {
+      bringToFront: async () => { passos.push('frente'); },
+      clicarPonto: async () => { passos.push('prosseguir'); },
+      avaliar: async expressao => {
+        if (expressao.startsWith('(function preencherPesquisa') || expressao.includes('preencherPesquisa')) return true;
+        if (expressao.includes('#idBtnConfirmaBso')) return [10, 10];
+        if (expressao.includes('envioCertidaoPe')) return enviou ? 123 : null;
+        return null;
+      },
+    };
+    const r = await emitirPe(page, '63112970000107', '2', () => {}, { esperaBotaoMs: 100, esperaRespostaMs: 100 });
+    assert.equal(r.codigo, codigo);
+    assert.deepEqual(passos, ['frente', 'frente', 'prosseguir']);
+  }
 });

@@ -841,3 +841,22 @@ indeterminado bloqueia o relogin. Cenários simulados, sem nova navegação na o
   não reconhecia esse caminho. O endereço direto do formulário mostrou o botão Pesquisar com a sessão
   ativa. Correção: esse retorno conta como `PORTAL_AUTENTICADO`, e o robô abre o formulário. Sem
   Pesquisar, sem PDF, R$ 0.
+- **21h05 a 21h07, BRT.** Caminho completo no CNPJ da casa, release `8e0c3469` (com #480 e #481).
+  Relogin no grupo `sefaz-pe`: 2 rodadas, R$ 0,04, "Login Único aceitou". Depois, 45 s sem
+  formulário: `RELOGIN_PE_SEM_RETORNO_AO_FORMULARIO`, agora gravado no registro do pedido e no log
+  `sefaz_pe.sem_pdf`. Sem emissão, sem cobrança. Total dos relogins de PE pelo caminho completo: R$ 0,12.
+- **21h10 a 21h12, BRT.** Leitura sem emissão, gov.br vivo: o formulário abre direto, e
+  Login → Autorizar → `/portalsefaz/` em branco → formulário funciona em 2 s. A falha fica, então,
+  no caminho com sessão do portal vencida: o retorno em branco é onde o portal cria a sessão, e sair
+  dele na hora devolve a home com "Login com gov.br", que o robô só clicava uma vez. Correção: esperar
+  4 s no retorno, repetir a entrada até 3 vezes e registrar no journal `PE_SEM_FORMULARIO` com o
+  último estado e o endereço, se ainda assim faltar o formulário. R$ 0.
+- **21h11 a 21h12, BRT.** Caminho completo com gov.br e portal vivos, release `8e0c3469`, sem relogin
+  (R$ 0). O robô chegou ao formulário, pesquisou e clicou em Prosseguir depois da verificação, mas
+  não captou resposta em 60 s: `RESULTADO_INDETERMINADO_SEM_REPETICAO`. Não se sabe se o pedido saiu.
+- **21h13 a 21h14, BRT.** Script de referência de 15/12 com registro de rede, no CNPJ da casa. A
+  verificação da Cloudflare ficou em "Verificando..." por 40 s e Prosseguir não habilitou; nenhum
+  POST de emissão. Sem PDF, R$ 0. Paramos de insistir na noite. Correção: trazer a aba para a frente
+  (o Chrome é compartilhado com as abas do SP) antes da verificação e do clique, esperar 120 s pela
+  resposta e separar `PROSSEGUIR_SEM_ENVIO` (pedido não saiu) de `RESULTADO_INDETERMINADO_SEM_REPETICAO`.
+  As fotos de antes e depois devem ser da tela `:95` (onde roda o Chrome `:9346`), não da `:99`.
