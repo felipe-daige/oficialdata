@@ -604,3 +604,23 @@ Postback informado pelo solicitante, sem emissão. Testes locais com respostas s
 ### 17/12/2026 · Revisão documental da CTM
 
 A revisão conferiu o rótulo e a raiz em seis PDFs de CNPJ arquivados e identificou três complementos de positiva com efeito de negativa. A recusa arquivada confirma a frase e as duas colunas de pendências. O teste de DOM usa células fictícias. Sem emissão nova ou captcha pago. CPF, contribuinte sem cadastro e F5 continuam sem medição. O gate de SP permanece desligado por padrão.
+
+### 17/12/2026 · Prova paga da emissão da CTM (CNPJ da casa)
+
+Autorizada pelo Felipe para uma única emissão, depois do merge do PR #509 e da troca do `rpa-sp-iptu`
+para a imagem `rpa-20261217-sp-iptu-b-amd64`. Chamada direta ao `SpCertidaoMobiliariaProvider`
+(`tinker` no `app-1`, fora de lote), alvo CNPJ da casa.
+
+- Resultado: `sucesso`, `emitida=true`, status Negativa (sem complemento após `REGULAR.`), raiz do
+  CNPJ conferida no PDF, certidão nº 2805794 - 2026, emitida em 17/12/2026, validade 15/06/2027.
+  PDF de 108.650 bytes com `%PDF`, SHA-256 `8702d40204b23fc31e55e400a2f8d5a43edb34ace3f455dc8035f4cc7d5c8ad8`.
+- Tempo: 46,4 s no provider (formulário 18,3 s, captcha 2,1 s, captcha final e PDF 14,5 s no robô).
+- Captcha: duas rodadas de imagem no 2Captcha, cerca de R$ 0,02. O robô não registra o tipo da
+  segunda (F5 ou repetição do formulário), então a F5 da CTM segue sem medição própria.
+- Limitação: o PDF não foi arquivado (chamada fora do job). CPF e contribuinte sem cadastro seguem
+  sem medição.
+
+Com a prova, `CND_MUNICIPAL_SP_ATIVO=true` e `CND_MUNICIPAL_INFOSIMPLES_ATIVO=false` entraram no
+`.env` de produção no mesmo dia, com `config:cache` e workers com PID novo. O card `cnd_municipal`,
+`fora` desde 10/12/2026 pelo `603` permanente da revenda, voltou ao controle automático pela ação do
+admin (`IntegracaoStatusEditor::automatizar`).

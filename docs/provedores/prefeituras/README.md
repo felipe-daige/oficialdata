@@ -120,9 +120,12 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 
 - [x] CTM de São Paulo por CPF ou CNPJ implementada com ativação independente. [Contrato do DUC](sp-certidao-imovel.md).
 - [x] Layout da CTM de CNPJ e recusa medidos em documentos arquivados.
-- [ ] Medir CPF, ausência de cadastro e F5. Provar a emissão do robô com autorização antes de ativar São Paulo.
+- [x] Emissão da CTM pelo robô provada com o CNPJ da casa e São Paulo ligado em produção (17/12/2026). [Ledger](smokes.md).
+- [ ] Medir CPF, ausência de cadastro e F5.
 
 ## Log
+
+- 17/12/2026: CTM de São Paulo NO AR. Prova paga com o CNPJ da casa (Negativa com PDF, 46 s, ~R$ 0,02 de captcha), `CND_MUNICIPAL_SP_ATIVO=true` e revenda municipal desligada (`CND_MUNICIPAL_INFOSIMPLES_ATIVO=false`); card `cnd_municipal` devolvido ao automático.
 
 - 17/12/2026 — Revisão da CTM pelos comprovantes arquivados, com leitura das ressalvas, recusa por pendências e classificação própria na API.
 
