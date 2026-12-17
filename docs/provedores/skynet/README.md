@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-11-13
+atualizado: 2026-12-17
 owner: OficialData
 tags: [provedor, telegram, investigacao, dados-sensiveis]
 ---
@@ -8,6 +8,11 @@ tags: [provedor, telegram, investigacao, dados-sensiveis]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # Skynet — contrato observado
+
+## Cota do Investigação 50 — decisão de 16/12/2026
+
+A consulta investigativa de CPF sai a R$ 2,97 após as 50 localizações do dia, pelo desconto de
+70% sobre R$ 9,90. [Contrato da cota](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
 
 ## Comprovante no relatório e imagens completas — 16/10/2026
 

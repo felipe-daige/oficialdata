@@ -27,7 +27,7 @@ test('a cota do card diferencia consultas gratuitas e localizações na cota', f
 
     expect(MatrizPlanos::cotaCard($c['essencial']))->toBe(['numero' => '10', 'por' => '/dia', 'rotulo' => 'consultas gratuitas', 'nota' => 'todo dia, inclusive certidões, sem custo por consulta', 'data' => '10'])
         ->and(MatrizPlanos::cotaCard($c['investigacao_50']))->toBe(['numero' => '5', 'por' => '/dia', 'rotulo' => 'localizações na cota', 'nota' => 'todo dia, e 10 consultas de crédito por mês. Na cota, pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => '5'])
-        ->and(MatrizPlanos::cotaCard($c['investigacao_ilimitado']))->toBe(['numero' => 'Ilimitadas', 'por' => '', 'rotulo' => 'localizações na cota', 'nota' => 'uso justo de 50 por dia · 60 consultas de crédito por mês. Na cota, pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => 'ilimitada'])
+        ->and(MatrizPlanos::cotaCard($c['investigacao_ilimitado']))->toBe(['numero' => '50', 'por' => '/dia', 'rotulo' => 'localizações na cota', 'nota' => 'todo dia, e 60 consultas de crédito por mês. Na cota, pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório.', 'data' => '50'])
         ->and(MatrizPlanos::cotaCard($c['free']))->toBeNull();
 });
 
@@ -72,7 +72,8 @@ test('preços e /app/planos usam a vitrine com abas quando há duas categorias',
     $u = usuarioNoPlano('essencial');
     App\Models\Account::firstOrCreate(['owner_user_id' => $u->id], ['nome' => 'x']);
     $html = $this->actingAs($u)->get(route('app.planos'))->assertOk()->getContent();
-    expect($html)->toContain('data-vitrine-aba="investigativo"')
+    expect($html)->toContain('data-vitrine-aba="investigativo"', '>Investigação 50<')
+        ->not->toContain('Investigação Ilimitado', 'uso justo de 50')
         // Matriz comparativa continua só jurídica.
         ->and(substr_count($html, 'data-plano-col="investigacao_50"'))->toBe(0);
 });

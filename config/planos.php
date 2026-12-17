@@ -351,15 +351,13 @@ return [
     ],
 
     // Planos INVESTIGATIVOS (2026-10-14, spec docs/superpowers/specs/2026-10-14-planos-investigativos-design.md):
-    // para quem só quer CPF. Base = Gratuito + estas cotas. `localizacao` null = ilimitada, com `teto_dia`.
-    // Lógica diária (08/12/2026, fase 2 da cota diária): `localizacao_dia` zera à meia-noite de São
-    // Paulo; eram 50 e 100 por mês (`localizacao`, que segue lida para plano mensal). O Ilimitado já era
-    // diário (uso justo `teto_dia`) e não muda. Crédito segue mensal: cada consulta tem custo de
-    // provedor, a localização não (mensalidade fixa da ponte). Os códigos ficam; só o nome mudou.
+    // Base = Gratuito + estas cotas. `localizacao_dia` renova à meia-noite de São Paulo;
+    // acima da cota vale o preço da fonte com o desconto do plano. Crédito por mês.
+    // `localizacao` (mensal) e `teto_dia` (uso justo) permanecem para planos legados.
     'investigativos' => [
         'investigacao_50' => ['nome' => 'Investigação 5', 'mensal' => 4900, 'localizacao' => null, 'localizacao_dia' => 5, 'teto_dia' => null, 'credito' => 10, 'assentos' => 1, 'desconto' => 15, 'desconto_consultas' => 30, 'ordem' => 10],
         'investigacao_100' => ['nome' => 'Investigação 15', 'mensal' => 9900, 'localizacao' => null, 'localizacao_dia' => 15, 'teto_dia' => null, 'credito' => 30, 'assentos' => 2, 'desconto' => 30, 'desconto_consultas' => 50, 'ordem' => 11],
-        'investigacao_ilimitado' => ['nome' => 'Investigação Ilimitado', 'mensal' => 19900, 'localizacao' => null, 'localizacao_dia' => null, 'teto_dia' => 50, 'credito' => 60, 'assentos' => 3, 'desconto' => 50, 'desconto_consultas' => 70, 'ordem' => 12],
+        'investigacao_ilimitado' => ['nome' => 'Investigação 50', 'mensal' => 19900, 'localizacao' => null, 'localizacao_dia' => 50, 'teto_dia' => null, 'credito' => 60, 'assentos' => 3, 'desconto' => 50, 'desconto_consultas' => 70, 'ordem' => 12],
     ],
     // As 5 fontes da ponte Skynet. Atos com emolumento usam a lista separada abaixo.
     'fontes_localizacao' => ['investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular'],

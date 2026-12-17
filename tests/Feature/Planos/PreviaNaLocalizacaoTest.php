@@ -55,7 +55,7 @@ function ocuparLocalizacoes(User $user, int $unidades): void
 function pedidoPreviaLocalizacao(User $user, string $tab = 'previa-sp'): array
 {
     $id = \App\Models\Participante::create([
-        'user_id' => $user->id, 'cliente_id' => donoTeste($user->id), 'documento' => $tab === 'previa-teto' ? '33000167000101' : '19131243000197',
+        'user_id' => $user->id, 'cliente_id' => donoTeste($user->id), 'documento' => $tab === 'previa-excedente' ? '33000167000101' : '19131243000197',
         'razao_social' => 'ALVO DE TESTE', 'uf' => 'SP',
     ])->id;
 
@@ -141,16 +141,18 @@ it('preserva eixo e cobrança da prévia nos degraus da escada', function (strin
     expect([$situacao['eixo'], (float) $lote->creditos_cobrados])->toBe([$eixo, $valor]);
 })->with([['essencial', null, 13.62], ['profissional', null, 11.62], ['escritorio', 'cartorio', 7.62]]);
 
-it('permite a quinquagésima prévia e devolve o aviso de uso justo na próxima', function () {
+it('a 50ª prévia cobra só emolumento e a 51ª cobra a taxa avulsa do Investigação 50', function () {
     $user = contaPreviaLocalizacao('investigacao_ilimitado');
     ocuparLocalizacoes($user, 49);
-    $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', pedidoPreviaLocalizacao($user))->assertOk();
-    $recusa = $this->postJson('/app/consulta/nova/fontes/executar', pedidoPreviaLocalizacao($user, 'previa-teto'));
-    $recusa->assertStatus(429)->assertJsonPath('uso_justo.teto', 50)
-        ->assertJsonPath('error', 'Você usou as 50 localizações de hoje, o limite de uso justo do seu plano. Elas voltam à meia-noite.');
+    $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', pedidoPreviaLocalizacao($user))
+        ->assertOk()->assertJsonPath('valor_cobrado_reais', 7.62);
+    $this->postJson('/app/consulta/nova/fontes/executar', pedidoPreviaLocalizacao($user, 'previa-excedente'))
+        ->assertOk()->assertJsonPath('valor_cobrado_reais', 17.52);
 
-    expect([(float) $user->fresh()->credits, app(FranquiaCota::class)->restante($user, 'localizacao'), ConsultaLote::where('user_id', $user->id)->count()])
-        ->toBe([92.38, 0, 1]);
+    $excedente = ConsultaLote::where('tab_id', 'previa-excedente')->sole();
+    expect((float) $user->fresh()->credits)->toBe(74.86)
+        ->and(app(FranquiaCota::class)->restante($user, 'localizacao'))->toBe(0)
+        ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $excedente->id)->where('eixo', 'localizacao')->exists())->toBeFalse();
 });
 
 it('mantém a condição do canal API fora da localização', function () {

@@ -1,25 +1,32 @@
 ---
 status: em-andamento
-atualizado: 2026-12-16
+atualizado: 2026-12-17
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
 
 # Canvas de investigação — a rede de um CPF/CNPJ
 
+## Investigação 50 — decisão de 16/12/2026
+
+- [x] O plano de R$ 199 agora se chama Investigação 50 e inclui 50 localizações por dia. A partir da 51ª, vale o preço avulso da fonte com o desconto de 70%. A consulta investigativa de CPF, cuja base é R$ 9,90, sai por R$ 2,97.
+- [x] O código interno `investigacao_ilimitado` identifica o mesmo plano e as assinaturas ligadas a ele. O seeder publica o nome e a cota no banco após o deploy.
+
+Log 17/12/2026. Cobrança do excedente conferida pelo fluxo de consultas com fila simulada. [Grade e passo pós-deploy](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
+
 ## Crédito mensal e taxas de cartório nos planos de investigação — 16/12/2026
 
-- [x] Investigação 5, 15 e Ilimitado incluem 10, 30 e 60 consultas de crédito por mês, incluindo o cadastro Quod para buscar o endereço mais recente disponível.
-- [x] Os descontos de 30%, 50% e 70% valem para consultas fora da cota e para taxas de cartório na tela, respeitados os pisos. O cadastro Quod avulso no Ilimitado sai a R$ 1,00. Nos relatórios, valem 15%, 30% e 50%.
+- [x] Investigação 5, 15 e 50 incluem 10, 30 e 60 consultas de crédito por mês, incluindo o cadastro Quod para buscar o endereço mais recente disponível.
+- [x] Os descontos de 30%, 50% e 70% valem para consultas fora da cota e para taxas de cartório na tela, respeitados os pisos. O cadastro Quod avulso no Investigação 50 sai a R$ 1,00. Nos relatórios, valem 15%, 30% e 50%.
 
 Log 16/12/2026. Cotas de crédito e descontos da tela publicados na vitrine e na proposta comercial. A grade, as taxas por ato e o comando de pós-deploy ficam na [cota diária](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
 
 ## Pesquisa prévia na cota dos planos de investigação — 16/12/2026
 
-- [x] No Investigação 5, 15 e Ilimitado, a pesquisa prévia de bens avulsa na tela usa uma localização e cobra só o emolumento do cartório. Após 5 ou 15 no dia, vale o preço avulso do plano. O Ilimitado recusa após 50 localizações no dia, incluindo as prévias.
+- [x] No Investigação 5, 15 e 50, a pesquisa prévia de bens avulsa na tela usa uma localização e cobra só o emolumento do cartório dentro da cota. Após 5, 15 ou 50 localizações no dia, vale o preço avulso do plano.
 - [x] A devolução da prévia coberta repõe a localização e o valor debitado. Visualização de matrícula e inteiro teor seguem avulsos. O relatório Busca de bens (R3) cobra à parte no pedido e, por isso, suas prévias não consomem localização.
 
-Log 16/12/2026. Regra registrada na [cota diária](../../plataforma/camada-consultas/cota-diaria.md), com cobertura de preço, consumo, recusa e estorno no app-test.
+Log 16/12/2026. Regra registrada na [cota diária](../../plataforma/camada-consultas/cota-diaria.md), com cobertura de preço, consumo e estorno no app-test.
 
 ## 🔴 Cadastro de outra conta no quadro + /grafo 3,9 s → 2,4 s — 26/10/2026
 

@@ -112,8 +112,7 @@ class ComparativoEconomia
             EixoFranquia::CONSULTAS => \App\Support\Planos\EscadaPlanos::cotaMensalEquivalente($caps),
             EixoFranquia::CERTIDOES => (int) ($caps['certidoes_inclusas_mes'] ?? 0),
             EixoFranquia::PROTESTO_DIVIDA => (int) ($caps['protesto_divida_inclusas_mes'] ?? 0),
-            // Investigativos (2026-10-14): no mês, o Ilimitado rende no máximo o uso justo × 30, e a
-            // cota diária (08/12/2026) o dia × 30. Teto, como `cotaMensalEquivalente()`.
+            // Cota mensal equivalente de localização: 30 dias da cota ou do teto diário.
             EixoFranquia::LOCALIZACAO => match (true) {
                 (bool) ($caps['localizacao_ilimitada'] ?? false) => (int) ($caps['localizacao_teto_dia'] ?? 0) * 30,
                 (int) ($caps['localizacao_inclusas_dia'] ?? 0) > 0 => (int) $caps['localizacao_inclusas_dia'] * 30,

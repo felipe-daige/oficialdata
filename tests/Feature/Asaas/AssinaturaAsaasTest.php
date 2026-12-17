@@ -88,7 +88,7 @@ it('cria cliente e assinatura UNDEFINED com valor do catálogo e devolve a fatur
     expect(AccountSubscription::where('user_id', $user->id)->exists())->toBeFalse();
 });
 
-it('assinar pela tela sem chave de gateway nenhuma abre a fatura do Asaas', function () {
+it('assinar pela tela abre a fatura do Asaas com o nome e o código do plano', function (string $codigo, string $nome, float $valor) {
     // Só Asaas desde 2026-10-20: nem o config legado nem o parâmetro do painel decidem mais.
     $user = User::factory()->create(['cpf' => '24971563792']);
     Http::fake([
@@ -97,9 +97,13 @@ it('assinar pela tela sem chave de gateway nenhuma abre a fatura do Asaas', func
         '*/v3/subscriptions/sub_novo/payments*' => Http::response(['data' => [cobrancaAsaas(['id' => 'pay_novo', 'status' => 'PENDING', 'invoiceUrl' => 'https://www.asaas.com/i/novo'])]]),
     ]);
 
-    actingAs($user)->postJson(route('app.assinatura.criar'), ['plano' => 'essencial', 'ciclo' => 'mensal'])
+    actingAs($user)->postJson(route('app.assinatura.criar'), ['plano' => $codigo, 'ciclo' => 'mensal'])
         ->assertOk()->assertJsonPath('invoice_url', 'https://www.asaas.com/i/novo');
-});
+    Http::assertSent(fn ($req) => $req->method() === 'POST' && str_ends_with($req->url(), '/v3/subscriptions')
+        && $req['description'] === "OficialData {$nome} (mensal)"
+        && (float) $req['value'] === $valor
+        && $req['externalReference'] === referenciaAsaas($user, $codigo));
+})->with([['essencial', 'Essencial', 49.0], ['investigacao_ilimitado', 'Investigação 50', 199.0]]);
 
 it('planos não carregam o SDK nem o Brick do Mercado Pago, e o anual caro sai pelo site', function () {
     $user = User::factory()->create(['cpf' => '24971563792']);

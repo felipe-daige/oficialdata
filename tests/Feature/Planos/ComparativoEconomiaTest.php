@@ -38,6 +38,16 @@ it('reprecifica o uso real pelo Gratuito e por plano, com cota e desconto', func
         ->and($r['melhor']['total'])->toBe(collect($r['planos'])->min('total'));
 });
 
+it('estima o preço do Investigação 50 com 50 localizações por dia', function () {
+    $user = User::factory()->create();
+    loteComparativo($user, ['investigativa_cpf'], 1501);
+
+    $comparativo = app(ComparativoEconomia::class)->paraUsuario($user);
+    $plano = collect($comparativo['planos'])->firstWhere('codigo', 'investigacao_ilimitado');
+
+    expect($plano)->toMatchArray(['nome' => 'Investigação 50', 'mensalidade' => 199.0, 'consultas' => 2.97, 'total' => 201.97]);
+});
+
 it('não recomenda plano quando o Gratuito sai mais barato', function () {
     $user = User::factory()->create();
     loteComparativo($user, ['cnd_federal'], 2);

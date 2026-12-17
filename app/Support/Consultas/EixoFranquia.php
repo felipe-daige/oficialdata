@@ -68,7 +68,7 @@ final class EixoFranquia
     /**
      * `$diaria`: o plano vende cota DIÁRIA ({@see \App\Support\Planos\EscadaPlanos::diaria}). Aí as
      * fontes de localização (`planos.fontes_localizacao`) saem da cota: 10 por dia dariam 300
-     * localizações por mês no plano de R$ 49, acima do Investigação Ilimitado e do teto da ponte.
+     * localizações por mês no plano de R$ 49 e concorreriam com as cotas de Investigação.
      */
     public static function de(string $chave, bool $ordinarias = false, bool $investigativo = false, bool $cartorio = false, bool $diaria = false): ?string
     {

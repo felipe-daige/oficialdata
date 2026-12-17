@@ -3,7 +3,6 @@
 use App\Models\Account;
 use App\Models\FranquiaConsumoRegistro;
 use App\Services\Consultas\CotaNaInvestigacao;
-use App\Services\Consultas\Exceptions\UsoJustoAtingido;
 use App\Services\Consultas\FranquiaCota;
 use App\Services\SaldoService;
 use App\Support\Consultas\EixoFranquia;
@@ -45,14 +44,14 @@ test('Gratuito não tem cota: reserva devolve null e paga o preço', function ()
     expect(app(CotaNaInvestigacao::class)->reservar(contaCanvas('free'), 'investigativa_cpf', '12345678909'))->toBeNull();
 });
 
-test('Ilimitado sem unidade no dia: recusa antes de qualquer débito', function () {
+test('Investigação 50 sem unidade no dia: a reserva deixa a localização para cobrança avulsa', function () {
     $u = contaCanvas('investigacao_ilimitado');
     for ($i = 0; $i < 50; $i++) {
         app(FranquiaCota::class)->reservarUma($u, 'investigativa_cpf', 'cpf'.$i);
     }
     $saldoAntes = app(SaldoService::class)->getBalance($u);
 
-    expect(fn () => app(CotaNaInvestigacao::class)->reservar($u, 'titular_telefone', 'tel:1'))->toThrow(UsoJustoAtingido::class)
+    expect(app(CotaNaInvestigacao::class)->reservar($u, 'titular_telefone', 'tel:1'))->toBeNull()
         ->and(app(SaldoService::class)->getBalance($u))->toBe($saldoAntes);
 });
 
