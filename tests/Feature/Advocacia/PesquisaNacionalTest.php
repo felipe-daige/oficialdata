@@ -81,6 +81,17 @@ it('preço: a taxa entra uma vez, cada estado leva o próprio emolumento e estad
         ->and(N::total($p, ['SP']))->toBe(round($p['taxa'] + $p['ufs']['SP'], 2));
 });
 
+it('a prévia nacional usa a taxa do Gratuito em todos os planos de investigação', function (string $plano) {
+    $u = usuarioNoPlano($plano);
+    foreach ([null, 'api'] as $canal) {
+        $precos = app(N::class)->precos($u, $canal);
+
+        expect($precos)->toBe(N::precosDe(0, $canal))
+            ->and($precos['taxa'])->toBe(29.90)
+            ->and(N::total($precos, ['SP', 'RJ']))->toBe(89.70);
+    }
+})->with(['investigacao_50', 'investigacao_100', 'investigacao_ilimitado']);
+
 it('confirmar debita a taxa e cada estado à parte, abre um lote a R$ 0 por estado e não cobra de novo no duplo clique', function () {
     $u = pnDono();
     $dados = pnDados($u);

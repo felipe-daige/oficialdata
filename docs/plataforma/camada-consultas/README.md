@@ -15,7 +15,7 @@ localizações por dia e preço avulso de plano no excedente. Contrato e grade: 
 Log: 08/12/2026: implementado atrás da flag, com vigia `planos:vigiar-cota-diaria`; fase 2 tirou a
 flag e os textos mensais e pôs o Investigação na cota diária.
 
-- [x] 16/12/2026. Prévia avulsa na tela dos investigativos consome uma localização e cobra só o emolumento. Fora da cota de localização, vale o preço avulso do plano. O estorno repõe a unidade quando usada. [Contrato](cota-diaria.md#investigação-08122026-fase-2).
+- [x] 16/12/2026. Prévia avulsa na tela dos investigativos consome uma localização e cobra só o emolumento. Fora da cota de localização, vale o preço do Gratuito desde 17/12/2026. O estorno repõe a unidade quando usada. [Contrato](cota-diaria.md#investigação-08122026-fase-2).
 
 ## Dompdf que falha deixa o worker sem `pcre.jit` — 30/11/2026
 

@@ -1736,3 +1736,10 @@ Nenhuma chamada à origem ou custo de ONR.
 No app-test, a 50ª localização por Prévia SP cobrou R$ 7,62 de emolumento. A 51ª cobrou
 R$ 17,52 (emolumento + taxa de R$ 9,90) e ficou fora do consumo da cota. Fila simulada,
 sem ato na origem.
+
+## 2026-12-17 — taxas ONR dos investigativos na tabela do Gratuito
+
+Verificação local nos três planos Investigação. A prévia SP dentro da cota cobrou só o
+emolumento de R$ 7,62. Fora da cota, somou a taxa de R$ 29,90. Matrícula, inteiro teor e cadeia
+dominial usaram as taxas do Gratuito. Pesquisa nacional e certidões por tipo verificadas com
+cotações simuladas. Sem chamada à origem e sem ato pago.

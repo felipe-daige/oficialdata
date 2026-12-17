@@ -81,7 +81,7 @@ it('cobra só o emolumento e consome uma localização na tela sem exigir depós
     Bus::assertBatched(fn ($batch) => $batch->jobs->contains(fn ($job) => $job instanceof ProcessarConsultaJob
         && $job->precosVenda['pesquisa_previa_bens'] === 7.62
         && $job->alvo['_cota_onr_taxa']['pesquisa_previa_bens'] === 0.0));
-})->with([['investigacao_50', 5], ['investigacao_100', 15]]);
+})->with([['investigacao_50', 5], ['investigacao_100', 15], ['investigacao_ilimitado', 50]]);
 
 it('cobra o preço avulso pela sexta localização sem reservar localização', function () {
     $user = contaPreviaLocalizacao();
@@ -90,7 +90,7 @@ it('cobra o preço avulso pela sexta localização sem reservar localização', 
     $lote = ConsultaLote::where('tab_id', 'previa-sp')->sole();
 
     expect([(float) $lote->creditos_cobrados, FranquiaConsumoRegistro::where('consulta_lote_id', $lote->id)->where('eixo', 'localizacao')->count()])
-        ->toBe([28.55, 0]);
+        ->toBe([37.52, 0]);
 });
 
 it('estorna o emolumento e a localização uma vez', function (bool $tardio) {
@@ -121,8 +121,8 @@ it('estorna o emolumento e a localização uma vez', function (bool $tardio) {
     expect([(float) $user->fresh()->credits, app(FranquiaCota::class)->restante($user, 'localizacao')])->toBe([100.0, 5]);
 })->with(['falha no lote' => [false], 'falha após acompanhar' => [true]]);
 
-it('mantém visualização e inteiro teor fora do eixo e com o preço avulso investigativo', function (string $fonte, float $esperado) {
-    $user = contaPreviaLocalizacao();
+it('cobra visualização e inteiro teor pelo preço do Gratuito fora da localização', function (string $plano, string $fonte, float $esperado) {
+    $user = contaPreviaLocalizacao($plano);
     $this->mock(CotacaoRiDigital::class)->shouldReceive('emolumento')->andReturn(50.0);
     app(CotacaoRiDigital::class)->shouldReceive('prazoTexto')->andReturn(null);
     $alvo = ['imovel_uf' => 'SP', 'imovel_municipio' => 'São Paulo', 'imovel_cartorio' => '1', 'imovel_matricula' => '12345'];
@@ -130,7 +130,8 @@ it('mantém visualização e inteiro teor fora do eixo e com o preço avulso inv
     $preco = app(CatalogoFontesAvulsas::class)->precoDe($fonte, $alvo, $user->id);
 
     expect([$situacao['eixo'], $preco])->toBe([null, $esperado]);
-})->with([['registradores_matricula', 71.41], ['registradores_certidao', 78.41]]);
+})->with(['investigacao_50', 'investigacao_100', 'investigacao_ilimitado'])
+    ->with([['registradores_matricula', 80.38], ['registradores_certidao', 90.38]]);
 
 it('preserva eixo e cobrança da prévia nos degraus da escada', function (string $plano, ?string $eixo, float $valor) {
     $user = contaPreviaLocalizacao($plano);
@@ -147,10 +148,10 @@ it('a 50ª prévia cobra só emolumento e a 51ª cobra a taxa avulsa do Investig
     $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', pedidoPreviaLocalizacao($user))
         ->assertOk()->assertJsonPath('valor_cobrado_reais', 7.62);
     $this->postJson('/app/consulta/nova/fontes/executar', pedidoPreviaLocalizacao($user, 'previa-excedente'))
-        ->assertOk()->assertJsonPath('valor_cobrado_reais', 17.52);
+        ->assertOk()->assertJsonPath('valor_cobrado_reais', 37.52);
 
     $excedente = ConsultaLote::where('tab_id', 'previa-excedente')->sole();
-    expect((float) $user->fresh()->credits)->toBe(74.86)
+    expect((float) $user->fresh()->credits)->toBe(54.86)
         ->and(app(FranquiaCota::class)->restante($user, 'localizacao'))->toBe(0)
         ->and(FranquiaConsumoRegistro::where('consulta_lote_id', $excedente->id)->where('eixo', 'localizacao')->exists())->toBeFalse();
 });

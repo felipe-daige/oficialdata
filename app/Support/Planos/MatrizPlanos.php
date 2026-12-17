@@ -25,7 +25,9 @@ use Illuminate\Support\Collection;
  */
 class MatrizPlanos
 {
-    public const PREVIA_NA_LOCALIZACAO = 'pesquisa de matrículas pelo CPF/CNPJ, só o emolumento do cartório';
+    public const PREVIA_NA_LOCALIZACAO = 'pesquisa de matrículas por estado pelo CPF/CNPJ, só o emolumento do cartório';
+
+    public const CARTORIO_INVESTIGACAO = 'Cartório pelo preço do plano Gratuito.';
 
     /** Linhas do componente compartilhado pela home, preços e área autenticada. */
     public static function itensCard(array $coluna): array
@@ -243,7 +245,7 @@ class MatrizPlanos
         if (($coluna['categoria'] ?? 'juridico') === 'investigativo') {
             $credito = (int) ($caps['credito_inclusas_mes'] ?? 0);
             $creditoTxt = $credito.' '.($credito === 1 ? 'consulta' : 'consultas').' de crédito por mês';
-            $previa = '. Na cota, '.self::PREVIA_NA_LOCALIZACAO.'.';
+            $previa = '. '.self::CARTORIO_INVESTIGACAO.' Na cota, '.self::PREVIA_NA_LOCALIZACAO.'.';
             if ($caps['localizacao_ilimitada'] ?? false) {
                 return ['numero' => 'Ilimitadas', 'por' => '', 'rotulo' => 'localizações na cota', 'nota' => 'uso justo de '.(int) ($caps['localizacao_teto_dia'] ?? 0).' por dia · '.$creditoTxt.$previa, 'data' => 'ilimitada'];
             }
@@ -518,7 +520,7 @@ class MatrizPlanos
      */
     public static function descontosInvestigacao(array $caps): string
     {
-        return 'Até '.(self::descontoAvulsa($caps) ?? 0).'% em consultas fora da cota e taxas de cartório. '
+        return 'Até '.(self::descontoAvulsa($caps) ?? 0).'% em consultas fora da cota. '
             .(int) ($caps['desconto_relatorios_pct'] ?? 0).'% em relatórios.';
     }
 
