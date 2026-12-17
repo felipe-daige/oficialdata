@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-17
 owner: OficialData
 tags: [provedor, origem, sefaz-pe, cnd-estadual, govbr]
 ---
@@ -87,7 +87,7 @@ genérica. Depois de Autorizar, o portal volta em branco em `/portalsefaz/lowcod
 robô trata esse retorno como portal autenticado e abre o formulário pelo endereço direto (PR #480).
 
 - [x] Robô da CRF, integração Laravel, idempotência e parser cobertos com testes locais.
-- [ ] Confirmar emissão e PDF da CRF no atendente compartilhado antes da abertura comercial.
+- [x] Emissão e PDF da CRF pelo caminho completo no atendente compartilhado (17/12/2026, nº 2026.000022873482-53). Gate `cnd_estadual_direta_pe` aberto; `RPA_SEFAZ_PE_BASE_URL=http://rpa:3033`.
 
 ## Retomada para sessão nova — 03/11/2026
 

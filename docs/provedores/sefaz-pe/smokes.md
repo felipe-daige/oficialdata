@@ -885,3 +885,16 @@ indeterminado bloqueia o relogin. Cenários simulados, sem nova navegação na o
   observador só aceitava `execute` na raiz, então o pedido saía e a resposta era ignorada (vale
   também para 16/12 21h11 e 17/12 12h43, que provavelmente emitiram na origem sem captura). Correção
   no mesmo PR. Este PDF não abre o gate: falta a emissão pelo caminho completo do sistema.
+- **12h49 a 12h50, BRT.** Release `18942d76` (#504), reiniciada em horário de SP com OK do Felipe.
+  Caminho completo, gov.br vivo, R$ 0. O robô fez o caminho inteiro em 27 s e captou a resposta, mas
+  a origem respondeu erro: `ORIGEM_INDISPONIVEL`, 4 min depois da emissão pelo script.
+- **13h22, BRT. EMISSÃO PELO CAMINHO COMPLETO.** Provider `sefaz_pe_regularidade` pelo
+  `ProviderResolver`, com `pedido_id` UUID e `responsavel_api_id`, atendente `rpa:3033` na release
+  `18942d76`, CNPJ da casa, sem relogin, R$ 0, 29,6 s. Certidão de Regularidade Fiscal
+  nº **2026.000022873482-53**, protocolo `202600002287348253`, emitida em 17/12/2026, situação REGULAR
+  (`Negativa` no bloco), válida até **16/03/2027** (data do PDF, `validade_calculada: false`), sem
+  irregularidades, ressalva de licitação condicional a contribuinte localizado em PE. SHA-256
+  `110d480d33f089093d7af2ad7a8b4b4d8ab1f470979d04b2e4a52e8c8d2731c5`, arquivado em
+  `comprovantes/1/2026/12/`. Registro do pedido `CONCLUIDO`. Em seguida, `RPA_SEFAZ_PE_BASE_URL`
+  passou de `http://rpa:3018` para `http://rpa:3033` (backup `/root/env-20261217-antes-pe`),
+  `config:cache` em 15 contêineres e os 11 workers com PID novo. Gate aberto neste commit.

@@ -11,7 +11,7 @@ tags: [provedor, catalogo, sefaz-pe]
 
 | Chave vendida | Executor atual | Caminho próprio preparado |
 |---|---|---|
-| `cnd_estadual`, `uf=PE` | `infosimples`, `sefaz/pe/certidao-debitos`, negativa de dívida ativa com ressalva de licitação | `sefaz_pe_regularidade`, CRF da Central de Serviços para CNPJ ou CPF, atendente 3033, gate `cnd_estadual_direta_pe` fechado |
+| `cnd_estadual`, `uf=PE` | `infosimples`, `sefaz/pe/certidao-debitos`, negativa de dívida ativa com ressalva de licitação | `sefaz_pe_regularidade`, CRF da Central de Serviços para CNPJ ou CPF, atendente 3033, gate `cnd_estadual_direta_pe` aberto desde 17/12/2026 (caminho próprio substitui a revenda) |
 
 A chave comercial permanece `cnd_estadual`. A confirmação de situação, prazo e uso
 para licitação depende do texto da CRF. O Turnstile é gratuito e o relogin pode consumir
