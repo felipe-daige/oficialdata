@@ -52,20 +52,18 @@ test('cartório não gasta a cota de consultas de plano nenhum', function (strin
     }
 })->with([['essencial', false], ['profissional', false], ['escritorio', true], ['corporativo', true]]);
 
-/**
- * 🔴 `null`, não apenas "diferente de CONSULTAS": sair do eixo de consultas e cair em OUTRO eixo
- * passaria a consumir a cota de localização ou de crédito — o mesmo defeito com outro nome.
- */
-test('ONR não entra em eixo de cota nenhum, nas três formas de plano', function () {
+test('só a pesquisa prévia no investigativo usa a cota de localização entre os atos ONR', function () {
     (new SubscriptionPlanSeeder)->run();
     // Profissional: sem cota diária de cartório (Escritório e Comercial têm eixo próprio, acima).
     $caps = EscadaPlanos::caps(usuarioExtraordinario('profissional'));
     expect($caps['escada_ordinarias'] ?? false)->toBeTrue()
         ->and((int) ($caps['consultas_inclusas_mes'] ?? 0))->toBeGreaterThan(0);
 
-    foreach (PrecoOnr::FONTES as $fonte) {
+    foreach (PrecoOnr::FONTES_COM_TAXA as $fonte) {
+        $eixoInvestigativo = $fonte === 'pesquisa_previa_bens' ? EixoFranquia::LOCALIZACAO : null;
+
         expect(EixoFranquia::de($fonte, true, false, EscadaPlanos::cartorioNaCota($caps)))->toBeNull()
-            ->and(EixoFranquia::de($fonte, false, true, false))->toBeNull()
+            ->and(EixoFranquia::de($fonte, false, true, false))->toBe($eixoInvestigativo)
             ->and(EixoFranquia::de($fonte, false, false, false))->toBeNull();
     }
 });
