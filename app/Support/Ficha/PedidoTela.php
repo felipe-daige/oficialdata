@@ -443,7 +443,13 @@ class PedidoTela
                     return null;
                 }
                 $tipo = data_get($r, 'pessoas.0.tipo_pessoa');
-                $pessoa['pj'] = $tipo !== null ? $tipo === 'PJ' : strlen(preg_replace('/\D/', '', (string) data_get($p->dados, 'pessoa.documento', ''))) === 14;
+                $doc = preg_replace('/[^A-Z0-9]/', '', strtoupper((string) data_get($p->dados, 'pessoa.documento', '')));
+                $pessoa['pj'] = $tipo !== null ? $tipo === 'PJ' : strlen($doc) === 14;
+                $pessoa['mascara'] = match (strlen($doc)) {
+                    11 => FichaDaPessoa::mascarar($doc),
+                    14 => '••.'.substr($doc, 2, 3).'.'.substr($doc, 5, 3).'/'.substr($doc, 8, 4).'-••',
+                    default => null,
+                };
                 $tribunais = $this->tribunais((array) ($r['tribunais'] ?? []));
 
                 return ['resultado-pessoa', ['pessoa' => $pessoa, 'processos' => $this->processos($r), 'tribunais' => $tribunais, 'devolvido' => (float) $p->devolvido,

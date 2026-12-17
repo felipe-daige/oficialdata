@@ -238,7 +238,9 @@ it('o lado do processo vem do polo ou da classe', function () {
 });
 
 it('pessoa jurídica é marcada', function () {
-    expect(ptTelaProcessos(['tipo_pessoa' => 'PJ', 'processos' => []])['pessoa']['pj'])->toBeTrue()
+    expect(ptTelaProcessos([])['pessoa']['mascara'])->toBe('•••.444.777-••')
+        ->and(ptTelaProcessos([], [], 0, ['pessoa' => ['documento' => '12ABC345000167']])['pessoa']['mascara'])->toBe('••.ABC.345/0001-••')
+        ->and(ptTelaProcessos(['tipo_pessoa' => 'PJ', 'processos' => []])['pessoa']['pj'])->toBeTrue()
         ->and(ptTelaProcessos(['processos' => []], [], 0.0, ['pessoa' => ['nome' => 'X LTDA', 'documento' => '63112970000107']])['pessoa']['pj'])->toBeTrue()
         ->and(ptTelaProcessos(['processos' => []])['pessoa']['pj'])->toBeFalse();
 });
