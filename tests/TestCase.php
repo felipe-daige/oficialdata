@@ -25,6 +25,14 @@ abstract class TestCase extends BaseTestCase
         // de produção responde `401`. Quem testa o token o redefine no próprio corpo.
         config()->set('rpa.token', 'token-da-suite-de-testes');
 
+        // O .env de produção também escolhe o executor estadual. Cada teste que usa RPA
+        // configura a URL explicitamente junto com o Http::fake.
+        foreach (array_keys(config('rpa')) as $chave) {
+            if (str_starts_with($chave, 'sefaz_')) {
+                config()->set("rpa.{$chave}.base_url", '');
+            }
+        }
+
         // O token da IPRoyal também COMPRA proxy pela API de revenda, e o painel de provedores o lê
         // a cada render: vazio, o cartão usa o cálculo pela data e nenhum teste sai para a rede.
         // Quem testa a leitura da API o redefine junto com `Http::fake`.
