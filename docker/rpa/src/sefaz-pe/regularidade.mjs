@@ -186,6 +186,7 @@ export function observarCertidaoPe(origem, rota, doc, tipo) {
         if (execute === 'certidaoRegularidadeFiscal' && String(data.tp) === tipo && alvoConferido === doc) {
           if (enviado) return this.abort();
           enviado = true;
+          window.envioCertidaoPe = Date.now();
           this.addEventListener('loadend', () => {
             if (window.resultadoCertidaoPe) return;
             let resposta;
@@ -258,20 +259,25 @@ export async function interpretarCertidaoPe(r, extrairTexto = lerPdf) {
     pdf_base64: b64, sha256: createHash('sha256').update(pdf).digest('hex'), situacao: situacaoPe(await extrairTexto(pdf)) };
 }
 
-async function emitirPe(page, doc, tipo, cederAoSp) {
+export async function emitirPe(page, doc, tipo, cederAoSp, { esperaBotaoMs = 50000, esperaRespostaMs = 120000 } = {}) {
   const mascara = tipo === '3' ? doc.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')
     : doc.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
   const preencher = '(' + preencherPesquisa.toString() + ')(...' + JSON.stringify([PORTAL, FORM, PESQUISAR, tipo, doc, mascara]) + ')';
   if (!await ler(page, preencher)) return falha('PESQUISA_PE_NAO_CONFIRMADA');
+  // A verificação da Cloudflare (Turnstile) não anda em aba escondida; o Chrome é compartilhado com o SP.
+  await page.bringToFront?.().catch(() => undefined);
 
   const ponto = await aguardar(() => {
     cederAoSp();
     return ler(page, '(() => { const modal = document.querySelector("#modalBso"); const b = modal?.querySelector("#idBtnConfirmaBso"); if (!b || b.disabled || !b.getClientRects().length || getComputedStyle(b).visibility !== "visible") return null; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()');
-  }, 50000);
+  }, esperaBotaoMs);
   if (!ponto) return falha('TURNSTILE_PE_NAO_LIBEROU');
   cederAoSp();
+  await page.bringToFront?.().catch(() => undefined);
   await page.clicarPonto(...ponto);
-  const resposta = await aguardar(() => ler(page, 'window.resultadoCertidaoPe ?? null'), 60000);
+  // 16/12/2026: 60 s sem resposta, sem saber se o pedido saiu. Agora espera 120 s e separa os casos.
+  const resposta = await aguardar(() => ler(page, 'window.resultadoCertidaoPe ?? null'), esperaRespostaMs);
+  if (!resposta && !await ler(page, 'window.envioCertidaoPe ?? null')) return falha('PROSSEGUIR_SEM_ENVIO');
   return interpretarCertidaoPe(resposta);
 }
 

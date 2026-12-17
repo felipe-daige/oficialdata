@@ -5,7 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
-import { abrirFormularioPe, criarRegularidadePe, interpretarCertidaoPe, lerEntradaPe, observarCertidaoPe, situacaoPe } from '../src/sefaz-pe/regularidade.mjs';
+import { abrirFormularioPe, criarRegularidadePe, emitirPe, interpretarCertidaoPe, lerEntradaPe, observarCertidaoPe, situacaoPe } from '../src/sefaz-pe/regularidade.mjs';
 import { ServicoSp } from '../src/sefaz-sp/servico.mjs';
 import { comExclusaoSp } from '../src/sefaz-sp/exclusao.mjs';
 import { criarRegistroPedidos } from '../src/sefaz-estaduais/pedidos.mjs';
@@ -320,4 +320,23 @@ test('SP tem prioridade se chegar antes da admissão de PE na fila compartilhada
   assert.equal((await pe).codigo, 'PRIORIDADE_SP');
   assert.equal(await sp, 'SP_ATENDIDO');
   assert.equal(fila.spPendente(), false);
+});
+
+test('emissão traz a aba para a frente e separa pedido não enviado de resposta perdida', async () => {
+  for (const [enviou, codigo] of [[false, 'PROSSEGUIR_SEM_ENVIO'], [true, 'RESULTADO_INDETERMINADO_SEM_REPETICAO']]) {
+    const passos = [];
+    const page = {
+      bringToFront: async () => { passos.push('frente'); },
+      clicarPonto: async () => { passos.push('prosseguir'); },
+      avaliar: async expressao => {
+        if (expressao.startsWith('(function preencherPesquisa') || expressao.includes('preencherPesquisa')) return true;
+        if (expressao.includes('#idBtnConfirmaBso')) return [10, 10];
+        if (expressao.includes('envioCertidaoPe')) return enviou ? 123 : null;
+        return null;
+      },
+    };
+    const r = await emitirPe(page, '63112970000107', '2', () => {}, { esperaBotaoMs: 100, esperaRespostaMs: 100 });
+    assert.equal(r.codigo, codigo);
+    assert.deepEqual(passos, ['frente', 'frente', 'prosseguir']);
+  }
 });
