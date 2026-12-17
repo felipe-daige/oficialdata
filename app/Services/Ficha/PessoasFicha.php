@@ -104,6 +104,18 @@ class PessoasFicha
         return count($itens);
     }
 
+    /** Agrupa apenas a identificação, sem repassar os resultados individuais para a tela. */
+    public function participantes(FichaPedido $pedido): \Illuminate\Support\Collection
+    {
+        $itens = collect($this->itens($pedido));
+        if (data_get($pedido->dados, 'pessoa.documento') && PedidoFichaService::modoDe($pedido->produto) !== 'locacao') {
+            $doc = Documento::normalizar(data_get($pedido->dados, 'pessoa.documento'));
+            $itens = $itens->whereStrict('documento', $doc);
+        }
+
+        return $itens->map(fn ($item) => array_intersect_key($item, array_flip(['documento', 'nome', 'papel'])))->groupBy('documento');
+    }
+
     /**
      * Quem entrou no pedido, por documento e papel. O resultado da API vem primeiro (traz as consultas); o digitado
      * completa nome, nascimento e quem a API ainda não devolveu (pedido em produção ou relatório antigo).

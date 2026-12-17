@@ -501,19 +501,34 @@ final class FichaDaPessoa
             : ['id' => $p->id, 'nome' => $p->nome, 'documento' => self::mascarar($p->documento), 'nascimento' => $p->nascimento?->format('Y-m-d')];
     }
 
-    /** @return array{url: string, documento: string}|null */
-    public static function linkDaCertidao(FichaPedido $pedido): ?array
+    /** Uma busca por pedido. O documento completo serve apenas para cruzar os registros da mesma conta. */
+    public static function identificacoes(FichaPedido $pedido): array
     {
-        $doc = \App\Support\Documento::normalizar((string) data_get($pedido->dados, 'pessoa.documento'));
-        if (! in_array(strlen($doc), [11, 14], true)) {
-            return null;
+        $grupos = app(\App\Services\Ficha\PessoasFicha::class)->participantes($pedido);
+        if ($grupos->isEmpty()) {
+            return [];
         }
-        $id = FichaPessoa::where('user_id', $pedido->user_id)->where('documento', $doc)->value('id');
 
-        return $id === null ? null : [
-            'url' => MarcaFicha::url('/app/pessoas/'.$id),
-            'documento' => (strlen($doc) === 11 ? 'CPF ' : 'CNPJ ').self::mascarar($doc),
-        ];
+        $pessoas = FichaPessoa::where('user_id', $pedido->user_id)
+            ->whereIn('documento', $grupos->map(fn ($itens) => $itens->first()['documento'])->values()->all())->get()->keyBy('documento');
+        $saida = [];
+        foreach ($grupos as $itens) {
+            $pessoa = $pessoas->get($itens->first()['documento']);
+            if (! $pessoa) {
+                continue;
+            }
+            $pj = $pessoa->tipo === 'PJ';
+            $papeis = $itens->pluck('papel')->map(fn ($papel) => self::PAPEIS[$papel] ?? null)->filter()->unique();
+            $saida[] = [
+                'url' => MarcaFicha::url('/app/pessoas/'.$pessoa->id),
+                'nome' => \App\Support\Reports\LaudoImovel::nome($itens->pluck('nome')->filter()->first() ?: $pessoa->nome) ?: 'Sem nome',
+                'documento' => ($pj ? 'CNPJ ' : 'CPF ').self::mascarar($pessoa->documento),
+                'papel' => $papeis->reject(fn ($papel) => $papel === 'Consultada')->implode(' · '),
+                'pj' => $pj,
+            ];
+        }
+
+        return $saida;
     }
 
     public static function daConta(?User $user, mixed $id): ?FichaPessoa

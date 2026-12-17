@@ -13,6 +13,7 @@
     <div style="max-width: 1240px; margin: 0 auto; padding: 38px clamp(16px, 3vw, 40px) 0">
       <h1 id="t" style="margin: 0; font-size: 44px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance">{{titulo}}</h1>
       <p style="margin: 12px 0 0; font-size: 17px; line-height: 1.5; color: #B8C9BD">{{sub}}</p>
+      <div class="t-bens-escuro" style="margin-top:16px"><sc-fichas></sc-fichas></div>
       <div style="overflow-x: auto; margin-top: 14px">
         <div role="group" aria-label="O que apareceu" style="min-width: {{larguraRua}}; display: grid; grid-template-columns: repeat({{casas}}, minmax(0, 1fr))">
           <sc-for list="{{lotes}}" as="l">

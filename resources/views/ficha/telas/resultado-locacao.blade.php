@@ -34,6 +34,7 @@
       </div>
     </div>
   </section>
+  <sc-fichas></sc-fichas>
 
   <div style="max-width: 1240px; margin: 0 auto; padding: 40px clamp(16px, 3vw, 40px) 64px; display: flex; flex-direction: column; gap: 36px">
     <sc-if value="{{temRenda}}"><section aria-labelledby="r" style="background: var(--t-folha); border: 1px solid var(--t-pauta); border-radius: 20px; padding: 28px 30px">

@@ -238,16 +238,15 @@ it('a trabalhista abre só a ficha da conta e oculta o documento no link públic
     App\Models\FichaPessoa::create(['user_id' => User::factory()->create()->id] + $atributos);
     $ler = fn ($html) => json_decode(Str::before(Str::after($html, 'id="ficha-dados">'), '</script>'), true);
     $this->actingAs($u);
-    expect($ler($this->get($p->naArea())->assertOk()->getContent())['fichaPessoa'])->toBeNull();
+    $this->get($p->naArea())->assertOk()->assertDontSee('data-identificacoes');
     $alvo = App\Models\FichaPessoa::create(['user_id' => $u->id] + $atributos);
     $html = $this->get($p->naArea())->assertOk()->assertDontSee($doc)->getContent();
     $tela = $ler($html);
     expect($tela['veredito'])->toBe('nada')
-        ->and($tela['fichaPessoa']['url'])->toBe($this->h.'/app/pessoas/'.$alvo->id)
-        ->and($tela['fichaPessoa']['documento'])->toBe($mascara);
+        ->and($html)->toContain('href="'.$this->h.'/app/pessoas/'.$alvo->id.'"', $mascara, 'Ver ficha');
     auth()->logout();
     $publico = $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertDontSee($doc)->getContent();
-    expect($ler($publico))->not->toHaveKey('fichaPessoa');
+    expect($publico)->not->toContain('data-identificacoes', '/app/pessoas/'.$alvo->id);
 })->with([
     ['63112970000107', 'PJ', 'CNPJ ••.112.970/0001-••'],
     ['11144477735', 'PF', 'CPF •••.444.777-••'],

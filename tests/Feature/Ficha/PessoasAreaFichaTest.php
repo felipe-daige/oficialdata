@@ -284,7 +284,7 @@ it('onde apareceu: um pedido por linha, com os papéis, a situação e Abrir Res
     $pessoa = FichaPessoa::where('documento', '11144477735')->sole();
     App\Models\FichaPessoaPedido::create(['ficha_pessoa_id' => $pessoa->id, 'ficha_pedido_id' => $p->id, 'papel' => 'dono', 'origem' => 'matricula', 'vinculo' => '50% do imóvel']);
 
-    $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$pessoa->id)->assertOk()->assertSee('1 pedido')->assertSee('Entrou como')->assertSee('Dono, 50% do imóvel')->assertSee('Achado na matrícula')->getContent();
+    $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$pessoa->id)->assertOk()->assertSee('href="#pp-onde"', false)->assertSee('1 pedido')->assertSee('Entrou como')->assertSee('Dono, 50% do imóvel')->assertSee('Achado na matrícula')->getContent();
     expect(substr_count($html, 'class="pp-onde__pedido"'))->toBe(1)->and($html)->toMatch('#pp-onde__abrir" href="'.preg_quote($p->naArea(), '#').'">Abrir Resultado</a>#');
 });
 

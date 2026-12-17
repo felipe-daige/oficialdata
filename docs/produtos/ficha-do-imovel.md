@@ -542,6 +542,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- [x] 17/12/2026 — Identificação compartilhada em todos os moldes de resultado e na ficha simples. Na área logada, `ficha.partials.identificacao-pessoa` lista uma ficha por documento da conta com seus papéis, sem criar cadastros. `<sc-fichas>` reaproveita o bloco da ficha simples. O topo de Pessoas leva a “Onde apareceu” e cada linha abre o pedido.
+
 - [x] 17/12/2026 — Na Certidão Trabalhista, o resultado permanece em destaque e o nome ou razão social e o CPF ou CNPJ mascarado levam à ficha da pessoa da mesma conta. Sem cadastro ou no link público, mantém o veredito sem atalho.
 
 - [x] 17/12/2026 — Todas as páginas de pedido usam uma única inclusão de `ficha.partials.pagamento-pedido` no layout do pedido, inclusive a ficha simples e o acesso sem JavaScript. `AreaFicha` separa total, Pix pendente, orçamento, expiração e custo após devolução.
