@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-07
+atualizado: 2026-12-17
 owner: OficialData
 tags: [provedor, origem, prefeituras]
 ---
@@ -118,7 +118,15 @@ Velha (captcha de imagem), ~R$ 0,02 em SP (dois captchas de imagem). A prefeitur
 - [ ] **Certidão de débitos do imóvel (IPTU) (26 e 27/11/2026).** `cnd_imovel_municipal` roteada por sistema municipal (`prefeitura_imovel`): Tributos Web (Vila Velha, Cariacica), São Paulo (DUC anônimo) e Belo Horizonte (CNDOnline). Fonte aberta em 28/11 para as cidades com emissão real, **Vila Velha e Belo Horizonte**; Cariacica (sem emissão real) e São Paulo (robô sem serviço próprio, prova de SQL inexistente e positiva) seguem `ativo=false`. Vendida avulsa na vitrine desde 28/11 (Registro de imóveis; cidade escolhida numa lista com só as abertas, campo `imovel_prefeitura` = chave do mapa, e inscrição do carnê). API: `certidao-iptu` (geral) e `certidao-iptu-{cidade}` (cidade na rota), fechados até a prova por cidade (`api.cnd_imovel_cidades_provadas`). No R2 (compra de imóvel) desde 28/11: campos opcionais de cidade e inscrição, certidão no bloco da prefeitura e PDF anexo. Contratos em [tributos-web.md](tributos-web.md), [sp-certidao-imovel.md](sp-certidao-imovel.md) e [pbh-cnd-online.md](pbh-cnd-online.md).
 - [x] Marca local dos 73 municípios distintos dos dois caminhos, resolvida por cidade + UF no resultado compartilhado; [acervo, precedência e validação](../../produtos/consulta-cnpj/README.md#marcas-oficiais-nas-cnds--15102026). Inventário de imagens não prova disponibilidade ou emissão da CND.
 
+- [x] CTM de São Paulo por CPF ou CNPJ implementada com ativação independente. [Contrato do DUC](sp-certidao-imovel.md).
+- [x] Layout da CTM de CNPJ e recusa medidos em documentos arquivados.
+- [ ] Medir CPF, ausência de cadastro e F5. Provar a emissão do robô com autorização antes de ativar São Paulo.
+
 ## Log
+
+- 17/12/2026 — Revisão da CTM pelos comprovantes arquivados, com leitura das ressalvas, recusa por pendências e classificação própria na API.
+
+- 17/12/2026 — CTM compartilha a vaga do IPTU. Revenda municipal pode ser desligada sem retirar as cidades próprias.
 
 - 2026-12-07: API do IPTU publica `documento_oficial` (sem ele não há PDF) e o bloco ganhou `status_consulta`; cliente da API (conta 165) recebia as certidões emitidas sem PDF e o app dele as marcava como não concluídas.
 - 2026-12-07: seção de retomada no doc de cobertura (42 cidades, 31,9%; próximos: Tributos Web com o CNPJ da Caixa, São Bernardo, Santo André, Ribeirão Preto).

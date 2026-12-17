@@ -6,28 +6,7 @@ use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem;
 use App\Services\Consultas\Contracts\FonteDocumentoVigente;
 
-/**
- * CND Municipal emitida DIRETO no sistema da prefeitura, para municípios que o provedor não cobre.
- *
- * A `cnd_municipal` (InfoSimples) atende 78 prefeituras. Fora dessa lista não havia caminho nenhum
- * — nem pago: o cliente ouvia "não temos" e ia ao site da prefeitura na mão. Esta fonte fecha esse
- * buraco onde a prefeitura publica a certidão de graça no próprio sistema.
- *
- * **Cobertura: `config('consultas.cnd_municipal_direta.municipios')`.** Hoje Piumhi/MG, que foi o
- * pedido que originou a fonte. Município novo do mesmo sistema (WebCidadão, da Memory) entra com
- * UMA LINHA de config — o código do município (`codAux`) é o que muda.
- *
- * 🔴 **É certidão de verdade, com documento da ORIGEM.** Diferente da CETESB e do SIAM, que
- * respondem uma tela e obrigam a um comprovante nosso, aqui a prefeitura emite PDF com número de
- * controle, chave de autenticidade e QR de validação. Por isso a fonte alimenta `certidoes`
- * (alertas de vencimento incluídos) e o arquivo entregue é o oficial, não uma transcrição.
- *
- * ✅ **CPF e CNPJ** — o formulário da origem tem um campo só, rotulado "CPF/CNPJ", e a busca é a
- * mesma nos dois. Não há gate de env por pessoa: não existe chamada paga a proteger.
- *
- * ⚠️ **Consome resolução de captcha** (dinheiro nosso, ~US$ 0,0008), embora a origem seja gratuita.
- * O preço cobrado do cliente é o da CND municipal e já embute isso com folga.
- */
+/** CND por CPF ou CNPJ. A configuração ativa escolhe WebCidadão ou o DUC de São Paulo. */
 class CndMunicipalDiretaFonte implements Fonte, FonteDocumentoOficialDaOrigem, FonteDocumentoVigente
 {
     public function chave(): string
@@ -42,7 +21,7 @@ class CndMunicipalDiretaFonte implements Fonte, FonteDocumentoOficialDaOrigem, F
 
     public function provider(): string
     {
-        return 'webcidadao';
+        return 'prefeitura_municipal';
     }
 
     public function slug(): string
@@ -52,7 +31,7 @@ class CndMunicipalDiretaFonte implements Fonte, FonteDocumentoOficialDaOrigem, F
 
     public function slugPara(array $alvo): string
     {
-        return $this->slug();
+        return ($this->municipioDoAlvo($alvo)['sistema'] ?? '') === 'sp_certidao_anonima' ? 'sp/ctm' : $this->slug();
     }
 
     public function params(array $alvo): array
@@ -61,6 +40,7 @@ class CndMunicipalDiretaFonte implements Fonte, FonteDocumentoOficialDaOrigem, F
 
         return [
             'documento' => $this->documento($alvo),
+            'sistema' => $municipio['sistema'] ?? 'webcidadao',
             'cod_aux' => (string) ($municipio['cod_aux'] ?? ''),
             'municipio' => (string) ($municipio['nome'] ?? ($alvo['municipio'] ?? '')),
             'uf' => strtoupper((string) ($municipio['uf'] ?? ($alvo['uf'] ?? ''))),
@@ -146,11 +126,13 @@ class CndMunicipalDiretaFonte implements Fonte, FonteDocumentoOficialDaOrigem, F
                 'certidao_codigo' => $raw['numero_controle'] ?? null,
                 'chave_autenticidade' => $raw['chave_autenticidade'] ?? null,
                 'emissao_data' => $raw['emissao_data'] ?? null,
-                'data_validade' => $this->validade($raw),
+                'data_validade' => $raw['data_validade'] ?? $this->validade($raw),
                 'contribuinte' => $raw['contribuinte'] ?? null,
                 'endereco' => $raw['endereco'] ?? null,
                 'url_validacao' => $raw['url_validacao'] ?? null,
-                'mensagem' => $this->frase($raw),
+                'emitida' => $raw['emitida'] ?? null,
+                'contagens' => $raw['contagens'] ?? null,
+                'mensagem' => isset($raw['emitida']) && ! empty($raw['mensagem']) ? $raw['mensagem'] : $this->frase($raw),
                 // Lido e APAGADO pelo job depois de arquivar o PDF — nunca chega ao banco.
                 'comprovante_bytes_base64' => $raw['certidao_pdf_base64'] ?? null,
                 'comprovante_sha256' => $raw['certidao_pdf_sha256'] ?? null,
@@ -239,7 +221,16 @@ class CndMunicipalDiretaFonte implements Fonte, FonteDocumentoOficialDaOrigem, F
 
         $municipio = config('consultas.cnd_municipal_direta.municipios')[$uf.':'.$cidade] ?? null;
 
-        return is_array($municipio) && ($municipio['cod_aux'] ?? '') !== '' ? $municipio : null;
+        return self::ativo($municipio) ? $municipio : null;
+    }
+
+    private static function ativo(mixed $municipio): bool
+    {
+        return is_array($municipio) && ($municipio['ativo'] ?? true) && match ($municipio['sistema'] ?? 'webcidadao') {
+            'webcidadao' => ($municipio['cod_aux'] ?? '') !== '',
+            'sp_certidao_anonima' => true,
+            default => false,
+        };
     }
 
     /** "São Paulo" → "sao-paulo". Mesma normalização da `cnd_municipal`, para os mapas casarem. */
@@ -267,9 +258,7 @@ class CndMunicipalDiretaFonte implements Fonte, FonteDocumentoOficialDaOrigem, F
         $porUf = [];
 
         foreach ((array) config('consultas.cnd_municipal_direta.municipios', []) as $municipio) {
-            if (! is_array($municipio)
-                || ($municipio['nome'] ?? '') === ''
-                || ($municipio['cod_aux'] ?? '') === '') {
+            if (! self::ativo($municipio) || ($municipio['nome'] ?? '') === '') {
                 continue;
             }
 

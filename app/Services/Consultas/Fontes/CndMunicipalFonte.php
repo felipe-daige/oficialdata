@@ -4,6 +4,16 @@ namespace App\Services\Consultas\Fontes;
 
 class CndMunicipalFonte extends FonteCertidaoInfoSimples implements \App\Services\Consultas\Contracts\FonteCoberturaAlvo, \App\Services\Consultas\Contracts\FonteDocumentoOficialDaOrigem
 {
+    public function pronta(): bool
+    {
+        return self::revendaAtiva() ? parent::pronta() : $this->direta()::cobertura() !== [];
+    }
+
+    private static function revendaAtiva(): bool
+    {
+        return (bool) config('consultas.cnd_municipal.infosimples_ativo', true);
+    }
+
     public function chave(): string
     {
         return 'cnd_municipal';
@@ -366,6 +376,9 @@ class CndMunicipalFonte extends FonteCertidaoInfoSimples implements \App\Service
             return null;
         }
 
+        if (! self::revendaAtiva()) {
+            return null;
+        }
         $slug = config('consultas.cnd_municipal.slugs')[$uf.':'.$cidade] ?? null;
 
         // Endpoint mapeado mas fora do ar na origem → trata como sem cobertura: INDISPONIVEL sem
@@ -395,6 +408,9 @@ class CndMunicipalFonte extends FonteCertidaoInfoSimples implements \App\Service
      */
     public static function coberturaPorUf(): array
     {
+        if (! self::revendaAtiva()) {
+            return [];
+        }
         $porSlug = [];
 
         foreach ((array) config('consultas.cnd_municipal.slugs', []) as $chave => $slug) {

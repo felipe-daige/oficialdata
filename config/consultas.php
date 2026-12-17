@@ -4621,6 +4621,7 @@ return [
      */
     'cnd_municipal_direta' => [
         'municipios' => [
+            'sp:sao-paulo' => ['nome' => 'São Paulo', 'uf' => 'SP', 'sistema' => 'sp_certidao_anonima', 'ativo' => (bool) env('CND_MUNICIPAL_SP_ATIVO', false)],
             'mg:piumhi' => ['cod_aux' => env('WEBCIDADAO_COD_PIUMHI', '9CHJUT'), 'nome' => 'Piumhi', 'uf' => 'MG', 'sistema' => 'webcidadao'],
         ],
     ],
@@ -4816,6 +4817,7 @@ return [
     ],
 
     'cnd_municipal' => [
+        'infosimples_ativo' => (bool) env('CND_MUNICIPAL_INFOSIMPLES_ATIVO', true),
         // Municípios cujo endpoint EXISTE no catálogo mas está fora do ar agora (pausado ou
         // indisponível na origem, snapshot do painel de 2026-07-29). Enquanto listados, a CND fica
         // INDISPONIVEL **sem cobrar** e some da vitrine de cobertura — melhor que prometer uma

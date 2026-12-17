@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { classificarDialogo, prazoVencido, recusaPorDebito, resumoTela, sqlDigitos } from '../src/sp-iptu/leitura.js';
+import { lerTelaMobiliaria, alvoMobiliario, conferirDocumento, preencherMobiliaria, classificarDialogo, prazoVencido, recusaPorDebito, resumoTela, sqlDigitos } from '../src/sp-iptu/leitura.js';
 
 /**
  * Certidão de IPTU de SP (certidão anônima do DUC), contra o que foi MEDIDO em 27/11/2026.
@@ -69,4 +69,48 @@ test('formulário e certidão não são recusa por débito', () => {
   const form = 'https://duc.prefeitura.sp.gov.br/certidoes/forms_anonimo/frmConsultaEmissaoCertificado.aspx';
   assert.equal(recusaPorDebito(form, 'Emissão de Certidão Conjunta de Tributos Municipais Informe o número do SQL'), null);
   assert.equal(recusaPorDebito(form, ''), null);
+});
+
+test('CTM troca o tipo antes de digitar e confere a máscara antes da emissão', async () => {
+  assert.throws(() => alvoMobiliario('123'));
+  for (const mascara of ['123.456.789-01', '12.345.678/0001-90']) {
+    const alvo = alvoMobiliario(mascara.replace(/\D/g, ''));
+    let tipo = 'CNPJ', valor = '';
+    const page = {
+      waitForSelector() {}, click() {},
+      select(_, novo) { tipo = novo; valor = ''; },
+      $eval(sel, fn) { return fn({ value: sel === alvo.campo ? valor : tipo }); },
+      keyboard: { press() {}, type(d) { assert.equal(d, alvo.documento); valor = mascara; } },
+    };
+    await preencherMobiliaria(page, alvo);
+    assert.equal(tipo, mascara.includes('/') ? 'CNPJ' : 'CPF');
+    await conferirDocumento(page, alvo);
+    valor = '';
+    await assert.rejects(conferirDocumento(page, alvo));
+  }
+});
+
+test('CTM só reconhece avisos específicos, sem inferir dívida', () => {
+  const avisoMobiliario = innerText => lerTelaMobiliaria('12345678000190', { body: { innerText } })?.mensagem ?? null;
+  assert.equal(avisoMobiliario('Solicitação de análise de débitos aberta.'), 'Solicitação de análise de débitos aberta');
+  assert.equal(avisoMobiliario('Contribuinte sem cadastro'), 'Contribuinte sem cadastro');
+  assert.equal(avisoMobiliario('Não foi possível emitir a certidão.'), null);
+});
+
+test('recusa CTM confere raiz e conta apenas células das colunas de pendências', () => {
+  const tabela = linhas => ({ rows: linhas.map(valores => ({ cells: valores.map(innerText => ({ innerText })) })) });
+  const pagina = {
+    body: { innerText: 'CNPJ raiz: 12.345.678/ \n Não foi possivel emitir a certidão para o CNPJ informado. Para solicitar a certidão, o contribuinte deverá verificar eventuais pendências...' },
+    querySelectorAll: () => [
+      tabela([['CCM', 'Endereço', 'Pendências'], ['1', 'Rua Fictícia', ' S '], ['2', 'S', 'N']]),
+      tabela([['Débitos ligados ao CPF/CNPJ'], ['Débitos', 'Pendentes'], ['ITBI', ' '], ['PAT/PPI/PISN/PRD/TDM', '1'], ['AII', '2']]),
+    ],
+  };
+  const r = lerTelaMobiliaria('12345678000190', pagina);
+  assert.equal(r.motivo, 'RECUSA_CTM');
+  assert.deepEqual(r.contagens, { ccm_pendentes: 1, debitos_pendentes: 2 });
+  assert.ok(!JSON.stringify(r).includes('Rua Fictícia'));
+  assert.equal(lerTelaMobiliaria('99999999000190', pagina).motivo, 'TITULAR_NAO_CONFIRMADO');
+  pagina.querySelectorAll = () => [tabela([['CCM', 'Endereço', 'Pendências'], ['1', 'S', 'N']]), tabela([['Débitos', 'Pendentes'], ['ITBI', '']])];
+  assert.deepEqual(lerTelaMobiliaria('12345678000190', pagina).contagens, { ccm_pendentes: 0, debitos_pendentes: 0 });
 });

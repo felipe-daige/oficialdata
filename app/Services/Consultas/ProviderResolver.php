@@ -237,6 +237,7 @@ class ProviderResolver
             // Sistema tributário de prefeitura (WebCidadão/Memory). Como CETESB e SIAM: público,
             // gratuito e sem login — a diferença é que ele EMITE documento, e o formulário tem
             // captcha, resolvido pelo CapSolver a custo nosso.
+            'prefeitura_municipal' => app(Providers\PrefeituraMunicipalProvider::class),
             'webcidadao' => app(WebCidadaoProvider::class),
             // Tributos Web (Smarapd/SIL): certidão de débitos do IMÓVEL na prefeitura, pela
             // inscrição. Mesmo perfil do WebCidadão, com captcha de imagem no lugar do reCAPTCHA.

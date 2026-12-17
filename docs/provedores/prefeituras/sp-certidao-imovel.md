@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-29
+atualizado: 2026-12-17
 owner: Claude
 tags: [provedor, contrato, prefeituras, iptu, sao-paulo, rpa]
 ---
@@ -158,3 +158,24 @@ serviço próprio. `CND_IMOVEL_SP_ATIVO=false` no `.env` fecha a cidade sem depl
 para isso: a imagem no ar diverge da árvore e recriar mata os três Chromes gov.br de dispositivo
 confiável. O caminho é imagem DELTA (`FROM` a imagem do ar + `src/sp-iptu/` + `servidor.js` dela
 com as rotas) num serviço próprio roteado por `RpaClient::baseUrlDe`, como o `rpa-cjf`.
+
+**Imagem da CTM (17/12/2026):** a versão do robô com a Certidão Tributária Mobiliária roda na tag
+`rpa-20261217-sp-iptu-b-amd64`, construída `FROM felipedaige/oficialdata:rpa-20261129-sp-iptu-a-amd64`
+copiando só `docker/rpa/src/sp-iptu/`. O `docker-compose.yml` aponta o `rpa-sp-iptu` para ela. O comando
+de build acima, com a tag de 29/11, fica como histórico da primeira imagem.
+
+## CTM por CPF ou CNPJ · 17/12/2026
+
+A fonte comercial permanece `cnd_municipal`. A direta usa `prefeitura_municipal` e escolhe pelo sistema do município. Piumhi continua no WebCidadão. São Paulo usa o DUC com CND_MUNICIPAL_SP_ATIVO=true (padrão false). Quando ambos atendem, a direta vence e a cobertura conta a cidade uma vez. CND_MUNICIPAL_INFOSIMPLES_ATIVO=false retira apenas a revenda municipal (padrão true). Com a revenda ativa e o DUC desligado, SP segue as regras da revenda.
+
+O mesmo POST /sp-iptu/certidao recebe tipo mobiliaria e documento com 11 ou 14 dígitos. O tipo 1 dispara postback. A seleção de CPF limpa os campos. O robô confere o valor mascarado antes do clique. SpDucProvider compartilha trava, cota horária e laço de captcha com o IPTU. É necessário atualizar a imagem do robô antes da prova.
+
+### Leitura medida em comprovantes arquivados
+
+A API classifica `prefeitura_municipal` como próprio em `api.provedores_proprios`. O leitor da CTM exige uma única linha `CPF/CNPJ Raiz:` ou `CPF/CNPJ:`. Aceita a barra final da raiz. Para CNPJ, compara os oito primeiros dígitos de um valor com 8 ou 14 dígitos. Para CPF, exige igualdade dos 11. Sem confirmação, retém o PDF e retorna retry. Preserva o ano em `Certidão Número`, o contribuinte, a liberação, a validade e o Código de Autenticidade. A leitura do IPTU permanece independente.
+
+Após `REGULAR.`, junta as linhas do complemento até o rodapé e preserva o texto em `mensagem`. Sem complemento, o resultado é Negativa. As três ressalvas medidas (artigo 151, créditos que não constituem óbice e autos inscritos em dívida ativa sem óbice à CPD-EN) indicam Positiva com efeito de negativa. Complemento ou situação desconhecida resulta em INDETERMINADO com o PDF identificado.
+
+A recusa de emissão para CNPJ encerra a sessão sem novo captcha. Com raiz confirmada, guarda a frase e as contagens de linhas com S em Pendências (`ccm_pendentes`) e valores não vazios em Pendentes (`debitos_pendentes`). Os endereços ficam na página. Alguma ocorrência indica Positiva, com `emitida=false`. Sem ocorrência ou sem confirmação da raiz, retorna INDETERMINADO sem PDF. Análise de débitos aberta também é INDETERMINADO.
+
+Ainda faltam medições para CPF, ausência de cadastro e F5. A prova de emissão pelo robô depende de autorização do Felipe.
