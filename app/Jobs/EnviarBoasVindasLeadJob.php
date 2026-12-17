@@ -4,7 +4,6 @@ namespace App\Jobs;
 
 use App\Models\ContatoMarketing;
 use App\Models\User;
-use App\Models\WhatsappConversa;
 use App\Services\Whatsapp\EnvioWhatsappException;
 use App\Services\Whatsapp\IniciarConversaService;
 use App\Support\HoraBr;
@@ -100,7 +99,7 @@ class EnviarBoasVindasLeadJob implements ShouldQueue
         }
 
         // Descartes: já aconteceu o que este job ia fazer. Não reagenda — voltaria para sempre.
-        if ($this->jaAbordado() || $this->jaConversando()) {
+        if ($this->jaAbordado() || $this->jaConversando($lead)) {
             return;
         }
 
@@ -141,10 +140,17 @@ class EnviarBoasVindasLeadJob implements ShouldQueue
         return ContatoMarketing::where('user_id', $this->leadId)->exists();
     }
 
-    /** O lead escreveu primeiro: texto de primeiro contato no meio de conversa em andamento. */
-    private function jaConversando(): bool
+    /**
+     * Já existe conversa com esta pessoa, pelo cadastro OU pelo número.
+     *
+     * 🔴 Só o `user_id` não basta: quem abre uma segunda conta com o mesmo telefone tem id novo e
+     * recebia a boas-vindas outra vez (contas 708, 712 e 740, 2026-12-16). A regra é a mesma das
+     * duas portas manuais, e por isso vem do serviço em vez de ser reescrita aqui.
+     */
+    private function jaConversando(User $lead): bool
     {
-        return WhatsappConversa::where('lead_user_id', $this->leadId)->exists();
+        return app(IniciarConversaService::class)
+            ->conversaJaExiste(TelefoneBr::canonico($lead->telefone), $lead->id) !== null;
     }
 
     /**

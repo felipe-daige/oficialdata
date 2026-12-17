@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-01
+atualizado: 2026-12-17
 owner: Felipe / Claude
 tags: [plataforma, marketing, whatsapp]
 ---
@@ -450,6 +450,13 @@ porque quem responde é gente. `marketing.boas_vindas.ator_id` (padrão 1) é o 
 inbox. O envio individual pela ficha continua. Sem retroativo para quem se cadastrou antes.
 Pendência: o JS do mutirão em `public/js/marketing-fila.js` ficou morto (inerte, à prova de elemento
 ausente). Testes: `tests/Feature/Marketing/BoasVindasAutomaticaTest.php`.
+
+🔴 **Uma boas-vindas por TELEFONE, não por conta (17/12/2026).** O descarte do job olhava só o
+`user_id`; quem abria outra conta com o mesmo número recebia a mensagem de novo (contas 708, 712 e
+740, três vezes; contas 659 e 681, duas). Agora usa `IniciarConversaService::conversaJaExiste()`, a
+mesma guarda do envio manual, que casa por cadastro ou pelo telefone canônico. A conversa segue
+vinculada à conta que já estava nela, e a conta nova fica sem registro de abordagem. Testes:
+`tests/Feature/Marketing/DisparoBoasVindasJobTest.php`.
 
 ## Boas-vindas sem o vai-e-vem, e em lote (2026-09-24) — mutirão removido em 18/11/2026
 

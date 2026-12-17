@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-21
+atualizado: 2026-12-17
 owner: felipe
 tags: [whatsapp, evolution, chat, comercial, suporte]
 ---
@@ -789,7 +789,8 @@ concorrência nenhuma — foi clicar, achar que não foi, e clicar de novo. Nenh
 `disabled` pega isso.
 
 A guarda é de **ESTADO**, em `IniciarConversaService::conversaJaExiste()`: quem já tem conversa já
-foi abordado, e "iniciar" deixou de ser a operação certa para essa pessoa. Vale para as duas portas
+foi abordado, e "iniciar" deixou de ser a operação certa para essa pessoa. Vale também para a
+boas-vindas automática do cadastro (desde 17/12/2026) e para as duas portas manuais
 (rascunho de lead e modal de nova conversa), com respostas diferentes — redirect com aviso para o
 formulário, JSON `ja_existia: true` para quem chama por `fetch`. A trava do botão entrou junto, mas
 como **conforto**: 1,4s sem sinal na tela é o que produz o segundo clique.
