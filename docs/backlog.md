@@ -2442,3 +2442,4 @@ tags: [backlog]
 - [x] 14/12/2026: Pronto para anunciar consulta o outro dono e o cônjuge da matrícula e lê o processo da penhora (fecha a parte 3 das pessoas da matrícula); detalhe em [Ficha](produtos/ficha-do-imovel.md).
 - [x] 15/12/2026: página Pessoas da Ficha (lista da conta, ficha da pessoa com os 5 temas, guarda por plano) e retenção do pedido que passa a apagar `pessoas[]` e `processos_onus[]`; detalhe em [Ficha](produtos/ficha-do-imovel.md).
 - [x] 15/12/2026. Ficha do Imóvel: selo “Admin” mais compacto nas telas de clientes. [Registro](produtos/ficha-do-imovel.md#log).
+- [x] 17/12/2026. Endereço mais provável no resultado do CPF, convite entre bureau e localização e kit "Endereço atualizado". [Registro](produtos/investigacao/README.md#endereço-mais-provável-e-convite-entre-bureau-e-localização--17122026).
