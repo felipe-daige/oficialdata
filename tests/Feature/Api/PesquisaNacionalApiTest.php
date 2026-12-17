@@ -163,16 +163,22 @@ it('a documentação ensina orçamento, pedido e acompanhamento, sem travessão 
     expect(array_column($spec->parametros(), 'nome'))->toBe(['cpf_cnpj', 'nome', 'ufs', 'versao']);
 });
 
-it('o preço é o do canal API: plano sem degrau de cartório paga a taxa da API, não a da tela', function () {
+it('o preço é o do canal API: plano de investigação paga pela API o mesmo que o Gratuito', function () {
     [, $owner, $t] = pnApiConta();
+    $gratuito = app(N::class)->precos($owner, MargemOnrResolver::CANAL_API)['taxa'];
     assinarPlanoTeste($owner, (string) array_key_first((array) config('planos.investigativos')));
     $api = app(N::class)->precos($owner, MargemOnrResolver::CANAL_API);
-    expect($api['taxa'])->not->toEqual(app(N::class)->precos($owner)['taxa']);
+    // Investigativo paga o ONR pela tabela do Gratuito, na tela e na API (Felipe, 17/12/2026).
+    expect($api['taxa'])->toEqual($gratuito);
 
     $this->postJson('/v1/orcamento/pesquisa-previa-nacional', ['ufs' => ['SP']], pnApiH($t))->assertOk()
         ->assertJsonPath('data.0.versao', $api['versao']);
     $this->postJson('/v1/consultas/pesquisa-previa-nacional', ['cpf_cnpj' => '19131243000197', 'ufs' => ['SP'], 'versao' => $api['versao']], pnApiH($t))
         ->assertStatus(202)->assertJsonPath('header.price', N::total($api, ['SP']));
+
+    // Prova de que o plano é lido: um plano com degrau de cartório paga menos que o Gratuito.
+    assinarPlanoTeste($owner, 'essencial');
+    expect(app(N::class)->precos($owner, MargemOnrResolver::CANAL_API)['taxa'])->toBeLessThan($gratuito);
 });
 
 it('pedido feito pela tela não aparece na API', function () {

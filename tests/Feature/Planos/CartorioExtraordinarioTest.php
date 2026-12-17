@@ -64,8 +64,13 @@ test('ONR não entra em eixo de cota nenhum, nas três formas de plano', functio
         ->and((int) ($caps['consultas_inclusas_mes'] ?? 0))->toBeGreaterThan(0);
 
     foreach (PrecoOnr::FONTES as $fonte) {
+        // Única exceção, de propósito (PR #495, 16/12/2026): a pesquisa prévia por estado entra na
+        // cota de LOCALIZAÇÃO dos planos de investigação e cobra só o emolumento.
+        $noInvestigativo = in_array($fonte, (array) config('planos.cartorio_na_localizacao', []), true)
+            ? EixoFranquia::LOCALIZACAO
+            : null;
         expect(EixoFranquia::de($fonte, true, false, EscadaPlanos::cartorioNaCota($caps)))->toBeNull()
-            ->and(EixoFranquia::de($fonte, false, true, false))->toBeNull()
+            ->and(EixoFranquia::de($fonte, false, true, false))->toBe($noInvestigativo)
             ->and(EixoFranquia::de($fonte, false, false, false))->toBeNull();
     }
 });
