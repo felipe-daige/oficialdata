@@ -125,6 +125,10 @@ $casos = [
     'matricula' => ['documento-leitura-matricula', $leve(['documento' => 'leitura-matricula', 'leitura' => ['anexo' => 'x']]), ['iniciado_em' => now()->toIso8601String()], null],
 ];
 $area = app(AreaFicha::class);
+$casos['certidao-pj'] = $casos['certidao-nada'];
+$casos['certidao-pj'][1]['pessoa'] = $empresa;
+$casos['certidao-pj'][3]['pessoas'][0]['nome'] = $empresa['nome'];
+
 $telas = app(PedidoTela::class);
 $saida = [];
 $id = 900100;
@@ -138,6 +142,11 @@ foreach ($casos as $caso => $def) {
         $p->setRelation('autor', $conta)->setRelation('relatorio', null)->setRelation('pagamento', null)->setRelation('user', $conta);
         $c = $area->cartao($p, $conta);
         $tela = $telas->de($p, $c, $andamento);
+        if ($pronto && $produto === 'documento-certidao-trabalhista') {
+            $doc = $dados['pessoa']['documento'];
+            $tela['dados']['fichaPessoa'] = ['url' => '/app/pessoas/123',
+                'documento' => (strlen($doc) === 11 ? 'CPF ' : 'CNPJ ').\App\Support\Ficha\FichaDaPessoa::mascarar($doc)];
+        }
         $saida[$caso.'-'.$fase] = ['html' => view('ficha.pedido', ['titulo' => $c['titulo'], 'descricao' => 'x', 'canonical' => 'x', 'privado' => true, 'c' => $c, 'tela' => $tela, 'logado' => true, 'daConta' => true, 'errors' => new Illuminate\Support\ViewErrorBag])->render(),
             'andamento' => $pronto ? null : ['status' => 'producao', 'final' => false, 'tela' => $tela['dados'] ?? null]];
         if ($caso === 'relatorio' && $pronto) {

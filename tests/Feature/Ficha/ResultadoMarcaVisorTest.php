@@ -227,3 +227,28 @@ it('o QR do PDF da Ficha sai no verde dela; o da OficialData, no navy de sempre'
     preg_match('#src="(data:image/png;base64,[^"]+)"#', $html, $m);
     expect($paleta($m[1]))->toContain("\x09\x25\x18");
 });
+
+it('a trabalhista abre só a ficha da conta e oculta o documento no link público', function ($doc, $tipo, $mascara) {
+    $u = rmConta();
+    $p = rmPedido($u);
+    $dados = $p->dados;
+    $dados['pessoa']['documento'] = $doc;
+    $p->update(['dados' => $dados]);
+    $atributos = ['documento' => $doc, 'nome' => 'Exemplo', 'tipo' => $tipo];
+    App\Models\FichaPessoa::create(['user_id' => User::factory()->create()->id] + $atributos);
+    $ler = fn ($html) => json_decode(Str::before(Str::after($html, 'id="ficha-dados">'), '</script>'), true);
+    $this->actingAs($u);
+    expect($ler($this->get($p->naArea())->assertOk()->getContent())['fichaPessoa'])->toBeNull();
+    $alvo = App\Models\FichaPessoa::create(['user_id' => $u->id] + $atributos);
+    $html = $this->get($p->naArea())->assertOk()->assertDontSee($doc)->getContent();
+    $tela = $ler($html);
+    expect($tela['veredito'])->toBe('nada')
+        ->and($tela['fichaPessoa']['url'])->toBe($this->h.'/app/pessoas/'.$alvo->id)
+        ->and($tela['fichaPessoa']['documento'])->toBe($mascara);
+    auth()->logout();
+    $publico = $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertDontSee($doc)->getContent();
+    expect($ler($publico))->not->toHaveKey('fichaPessoa');
+})->with([
+    ['63112970000107', 'PJ', 'CNPJ ••.112.970/0001-••'],
+    ['11144477735', 'PF', 'CPF •••.444.777-••'],
+]);

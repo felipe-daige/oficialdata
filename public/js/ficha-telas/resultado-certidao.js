@@ -18,6 +18,9 @@
             var d = this.dados, v = d.veredito, tema = TEMAS.find(function (t) { return t[0].test(d.ficha); }), quem = d.curto || 'o imóvel', dia = (d.pronta || '').replace(/^pront[ao] em /, ''), oque = tema ? tema[1] : 'apontamento';
             var cartorio = v === 'pronta' && !d.nome, cor = { nada: 'verde', consta: 'consta', naosaiu: 'cinza', pronta: 'verde' }[v], sem = d.fontes.filter(function (f) { return f.situacao === 'naosaiu'; }).length;
             var titulo = { nada: d.nome ? 'Nada consta para ' + quem : 'Nada consta: sem ' + oque, consta: d.nome ? 'Consta ' + oque + ' para ' + quem : 'Consta ' + oque, naosaiu: 'O órgão não emitiu pela internet', pronta: d.comFe ? 'O documento chegou, com fé pública' : 'O documento chegou' }[v];
+            if (d.fichaPessoa && (v === 'nada' || v === 'consta')) {
+                titulo = v === 'nada' ? 'Nada consta' : 'Consta ' + oque;
+            }
             var texto = { nada: 'O órgão respondeu e não achou ' + oque + '.' + (sem ? ' ' + (sem === 1 ? 'Uma fonte não respondeu' : sem + ' fontes não responderam') + ': veja abaixo.' : ''), consta: 'O órgão respondeu que existe. Abra o documento original para ver o número e o valor, e peça a explicação antes de fechar negócio.',
                 naosaiu: 'Isso não quer dizer que há dívida. Quer dizer que falta um dado no cadastro, e quem resolve é a própria pessoa, no órgão.', pronta: d.lendo ? 'O PDF do cartório já está aqui. Estamos lendo a matrícula: em 1 ou 2 minutos esta página mostra a explicação.' : 'É o original do cartório, sem alteração. Guarde o PDF: ele fica neste endereço' + (d.ate ? ' até ' + d.ate : '') + '.' }[v];
             var blocos = { nada: [['O que ela garante', tema ? tema[2] : 'Nada encontrado nas bases consultadas, na data da emissão.'], ['O que ela não mostra', tema ? tema[3] : 'O que foi registrado depois da data da emissão.']],
@@ -31,6 +34,7 @@
             var abrir = function () { if (window.FichaVisor && window.FichaVisor.abrir) window.FichaVisor.abrir('ficha'); else F.verPdf(); };
             return Object.assign(this.doEnvio(), {
                 eyebrow: String(d.ficha).toUpperCase(), titulo: titulo, simbolo: selo[0], cor: { fundoSelo: selo[1], tintaSelo: selo[2] },
+                fichaPessoa: d.fichaPessoa && { nome: d.nome || 'Pessoa consultada', documento: d.fichaPessoa.documento, url: d.fichaPessoa.url },
                 texto: texto,
                 chips: chips.length ? chips : false,
                 semPrazo: devolvido, aviso: { forte: 'O que não saiu não foi cobrado.', texto: 'R$ ' + d.devolvido.toFixed(2).replace('.', ',') + ' voltaram para a conta.' },

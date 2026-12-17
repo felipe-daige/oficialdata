@@ -7,6 +7,14 @@
 <style>
 @keyframes surge{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
 .surge{animation:surge .45s ease-out both}.surge-2{animation:surge .45s .08s ease-out both}.surge-3{animation:surge .45s .16s ease-out both}
+.a .t-cert__pessoa{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #517460;border-radius:14px;background:#123829;color:#FAFDFA;text-decoration:none;min-height:48px}
+.a .t-cert__pessoa:hover,.a .t-cert__pessoa:focus-visible{background:#1B4936;border-color:#E2EC6E}
+.a .t-cert__pessoa:focus-visible{outline:3px solid #E2EC6E;outline-offset:3px}
+.a .t-cert__pessoa strong{display:block;color:#FAFDFA;font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+.t-cert__doc{display:block;margin-top:4px;color:#D6E2DA;font-size:15px;font-variant-numeric:tabular-nums}
+.t-cert__atalho{display:flex;align-items:center;gap:6px;color:#E2EC6E;font-size:15px;font-weight:700}
+.t-cert__pessoa:hover .t-cert__atalho{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){.a .t-cert__pessoa{flex-wrap:wrap;gap:10px}.t-cert__atalho{width:100%;justify-content:space-between}}
 .t-cert__acao{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;box-sizing:border-box;padding:12px 18px;border-radius:14px;font:inherit;text-align:left;text-decoration:none;cursor:pointer}
 .t-cert__acao:hover{filter:brightness(1.05)}.t-cert__acao:focus-visible{outline:3px solid #7FA8F0;outline-offset:2px}
 .t-cert__acao--1{border:0;background:var(--t-acao);color:var(--t-acao-t)}
@@ -26,6 +34,12 @@
       <span aria-hidden="true" style="flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 99px; background: {{cor.fundoSelo}}; color: {{cor.tintaSelo}}; font-size: 26px; font-weight: 800">{{simbolo}}</span>
       <h1 class="t-cert__titulo" style="margin: 0; font-size: 36px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance">{{titulo}}</h1>
     </div>
+    <sc-if value="{{fichaPessoa}}">
+      <a class="t-cert__pessoa" href="{{fichaPessoa.url}}">
+        <span style="flex:1;min-width:0"><strong>{{fichaPessoa.nome}}</strong><span class="t-cert__doc">{{fichaPessoa.documento}}</span></span>
+        <span class="t-cert__atalho">Ver ficha<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></span>
+      </a>
+    </sc-if>
     <p style="margin: 0; font-size: 18px; line-height: 1.55; color: #D6E2DA">{{texto}}</p>
     <sc-if value="{{chips}}"><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{chips}}" as="ch"><span style="padding: 6px 12px; border-radius: 99px; background: #0F3324; font-size: 14px; font-weight: 700">{{ch}}</span></sc-for></div></sc-if>
   </article>
