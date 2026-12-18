@@ -1272,3 +1272,6 @@ a.pd-linha:hover{background:var(--faixa)}.a a.pd-linha:focus-visible{outline-off
     font-weight: 700;
 }
 .rl-cena [data-gesto="tirantes"] { transform-origin: 0 32px; }
+.rl-cena [data-gesto="aviso"] { transform-origin: 188px 59px; }
+.rl-cena [data-gesto^="folha"] { transform-origin: 42px 84px; }
+.rl-cena [data-gesto="marcador"] { transform-origin: 173px 88px; }
