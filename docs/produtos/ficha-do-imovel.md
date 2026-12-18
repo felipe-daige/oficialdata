@@ -60,6 +60,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 - Os robôs do ONR que faltam (monitor registral, e-protocolo) são de outra frente.
 
 ## O que existe
+- [x] 17/12/2026 — Sanções reúne os comprovantes da Ficha por fonte antes dos anexos, com horário de Brasília, resultado, link público e validação do relatório.
 
 - [x] 17/12/2026 — Protestos, Dívidas e Sanções seguem sem UF na Ficha, como Processos. A gaveta indica “Consulta nacional”. A seleção de estado continua nas certidões.
 
@@ -549,6 +550,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 - [x] 17/12/2026 — Pessoas exibe as marcas dos órgãos junto às fontes consultadas e na tabela por tribunal.
+- 17/12/2026 — Laudo de Sanções usa resultados arquivados e sinaliza cada documento anexado. PDFs já armazenados exigem reemissão para incorporar o quadro.
 
 - 17/12/2026 — Retirada a UF das consultas nacionais no formulário, na cotação e no pedido. O histórico informa a abrangência.
 

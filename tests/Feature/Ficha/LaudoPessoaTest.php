@@ -263,3 +263,25 @@ it('separa apontamentos de falhas nas novas avulsas', function () {
     expect(laudoPessoaTexto('dividas', ['pgfn_devedores' => ['status' => 'Positiva', 'total_divida' => 1020.34]], ['pgfn_devedores']))
         ->toContain('1.020,34');
 });
+
+it('distingue a consulta de sanções da Ficha do anexo do CNJ e preserva a hora da fonte', function () {
+    Storage::fake('local');
+    $chaves = config('relatorios.composicao.sancoes.PJ');
+    $bases = array_fill_keys($chaves, laudoBloco([]));
+    $bases['ceis'] += ['comprovante_sintetico' => true, 'comprovante_arquivo' => 'sintetico.pdf'];
+    $bases['improbidade'] += ['comprovante_arquivo' => 'cnj.pdf', 'certidao_oficial' => false];
+    $bases['ofac_sancoes'] = laudoBloco([['nome_informado' => 'EXEMPLO']]);
+    unset($bases['onu_sancoes']);
+    $bases['_fontes_meta']['ceis'] = ['em' => '2026-12-18T01:13:29+00:00', 'status' => 'nao_encontrado'];
+    [$lote, $dados] = laudoPessoaLote($bases, '11222333000181');
+    foreach (['ceis' => 'PAGINA INTERNA', 'improbidade' => 'ORIGINAL CNJ'] as $k => $texto) {
+        Storage::disk('local')->put($dados[$k]['comprovante_arquivo'], laudoOriginal($texto));
+    }
+
+    $pdf = app(LaudoPessoaPdf::class)->gerar($lote, 'sancoes', $dados, $chaves, MarcaPdf::ficha(77));
+    $texto = explode('Comprovantes de consulta', laudoPdfTexto($pdf));
+    expect($texto)->toHaveCount(2);
+    expect($texto[1])->toContain('11.222.333/0001-81', '17/12/2026 22:13:29', 'CEIS', 'CNEP', 'MTE', 'OFAC', 'ONU',
+        'A conferir', 'Sem conclusão', 'Documento em anexo', 'ORIGINAL CNJ')->not->toContain('PAGINA INTERNA');
+    expect(substr_count($texto[1], 'Documento em anexo'))->toBe(1);
+});
