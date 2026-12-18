@@ -2,7 +2,11 @@
     const movimentoReduzido = matchMedia('(prefers-reduced-motion: reduce)');
     const toque = matchMedia('(hover: none)');
     const gestos = {
-        lupa: [[.5, 'translate(-19px, -5px)']],
+        lupa: [
+            [.28, 'translate(-30px, -12px)'],
+            [.52, 'translate(-36px, 7px)'],
+            [.8, 'translate(0, 0)'],
+        ],
         caneta: [
             [.18, 'translate(-13px, -7px)'],
             [.31, 'translate(-9px, -1px)'],
@@ -31,15 +35,29 @@
 
     // Os dois tirantes têm 17 unidades. A placa acompanha as pontas enquanto os apoios ficam fixos.
     function balancoDaPlaca(gesto) {
-        return [[0, 0], [.26, 16], [.54, -8], [.76, 3.5], [.91, -1], [1, 0]].map(([offset, graus]) => {
+        const extremos = [[0, 0], [.21, 28], [.48, -12], [.71, 6], [.89, -2], [1, 0]];
+        // Amostrar o arco evita que o navegador interpole a matriz e a translação por caminhos distintos.
+        return Array.from({ length: 121 }, (_, i) => {
+            const offset = i / 120;
+            const indice = extremos.findIndex(([t]) => t >= offset);
+            const [fim, ate] = extremos[indice];
+            const [inicio, de] = extremos[indice - 1] ?? [0, 0];
+            const fase = fim ? (offset - inicio) / (fim - inicio) : 0;
+            const graus = de + (ate - de) * (1 - Math.cos(Math.PI * fase)) / 2;
             const angulo = graus * Math.PI / 180;
             const x = Math.sin(angulo);
             const y = Math.cos(angulo);
             const transform = gesto === 'tirantes'
                 ? `matrix(1, 0, ${x}, ${y}, 0, 0)`
                 : `translate(${17 * x}px, ${17 * (y - 1)}px)`;
-            return { offset, transform, easing: 'ease-in-out' };
+            return { offset, transform };
         });
+    }
+
+    function executar(elemento, quadros, duration) {
+        const animacao = elemento.animate(quadros, { duration, delay: 160 });
+        emCurso.add(animacao);
+        animacao.onfinish = animacao.oncancel = () => emCurso.delete(animacao);
     }
 
     function animar(cena) {
@@ -52,9 +70,23 @@
                 ...gestos[gesto].map(([offset, transform]) => ({ offset, transform, easing: 'ease-in-out' })),
                 { transform: 'none' },
             ];
-            const animacao = parte.animate(quadros, { duration: placaSuspensa ? 2300 : 1850, delay: 160 });
-            emCurso.add(animacao);
-            animacao.onfinish = animacao.oncancel = () => emCurso.delete(animacao);
+            executar(parte, quadros, placaSuspensa ? 2300 : 1850);
+            if (gesto === 'lupa') {
+                const check = parte.querySelector('.check');
+                const tamanho = check.getTotalLength();
+                executar(check, [0, 1, 1, 0].map((fracao, i) => ({
+                    offset: [0, .16, .72, 1][i],
+                    strokeDasharray: String(tamanho),
+                    strokeDashoffset: String(fracao * tamanho),
+                })), 1850);
+            }
+            if (gesto === 'placa') {
+                executar(parte.querySelector('text'), [
+                    { transform: 'none', easing: 'ease-out' },
+                    { transform: 'scale(1.12)', offset: .35, easing: 'ease-in-out' },
+                    { transform: 'none' },
+                ], 1000);
+            }
         }
     }
 
