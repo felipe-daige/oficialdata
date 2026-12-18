@@ -10,6 +10,7 @@
     $lido = ['x' => 'pesa', 'atencao' => 'olhar com atenção', 'ok' => 'nada consta', '-' => 'não consultado'];
     $selo = ['x' => 'a-tom-vermelho', 'atencao' => 'a-tom-amarelo', 'ok' => 'a-tom-verde', '-' => 'a-tom-neutro'];
     $brl = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.');
+    $pedidosPorLink = array_column($p['onde'], null, 'link');
     $comDado = array_filter($p['temas'], fn ($t) => $t['consultado'] || $t['agora']);
     $semDado = array_filter($p['temas'], fn ($t) => ! $t['consultado'] && ! $t['agora']);
 @endphp
@@ -196,7 +197,10 @@
                                     <span class="pp-onde__conta"><strong>Consultando agora</strong><span data-conta-pedido>. Os resultados aparecem aqui assim que chegam.</span></span>
                                 </div>
                             @endif
-                            <a @class(['a-btn', 'pp-onde__abrir', 'a-btn--linha' => $o['rotulo'] !== 'Abrir Resultado']) href="{{ $o['link'] }}">{{ $o['rotulo'] }}</a>
+                            <div class="pp-onde__acoes">
+                                <a @class(['a-btn', 'pp-onde__abrir', 'a-btn--linha' => $o['rotulo'] !== 'Abrir Resultado']) href="{{ $o['link'] }}">{{ $o['rotulo'] }}</a>
+                                @include('ficha.partials.pessoa-reconsultar', ['pedido' => $o])
+                            </div>
                         </li>
                     @endforeach
                 </ul>

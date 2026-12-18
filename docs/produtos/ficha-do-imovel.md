@@ -7,6 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 17/12/2026 — Na ficha da pessoa, “Reconsultar” ao lado de “Abrir Resultado” abre a gaveta da avulsa com a pessoa preenchida. Vale para temas com um pedido e para o histórico, enquanto a consulta estiver à venda e o tema sem execução em curso.
 - [x] 17/12/2026 — Visor expandido exibe apenas as páginas do PDF, com navegação, zoom e ações do relatório.
 - [x] 17/12/2026 — O visor sempre abre no relatório completo. Certidões com várias fontes têm a segunda aba “Comprovantes das consultas”, com um registro por fonte e os originais disponíveis.
 

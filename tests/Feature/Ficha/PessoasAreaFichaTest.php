@@ -235,7 +235,8 @@ it('cada tema tem o atalho dele: ver o que foi consultado, consultar o que falta
         ->assertSee("a partir de R$\u{00A0}4,90")->assertSee('data-form-painel', false)->assertDontSee('data-andamento', false)
         // A certidão já tirada leva ao resultado; as outras duas seguem à venda, e ela não se repete na lista.
         ->assertSee('href="'.$cert->naArea().'" aria-label="Abrir o resultado de certidões"', false)->assertSee('Certidão da Justiça Federal')
-        ->assertDontSee('/app/certidoes/certidao-trabalhista/pedir', false)->getContent();
+        ->assertSee('Reconsultar')->getContent();
+    expect(substr_count($html, '/app/certidoes/certidao-trabalhista/pedir?pessoa='.$id.'" data-relatorio'))->toBe(3);
     // A resposta não se repete para quem lê com leitor de tela (nem para quem copia o texto).
     expect(preg_replace('/\s+/', ' ', strip_tags($html)))->not->toContain('não consultado, não consultado')->not->toContain('abrir a ficha');
 });
