@@ -11,7 +11,7 @@
 @php
     use App\Http\Controllers\Ficha\CompraFichaController;
     use App\Support\Ficha\MarcaFicha;
-    $repetir = $daConta && $c['tipo'] === 'certidao' && $c['estado'] === 'pronto';
+    $repetir = $daConta && $c['modo'] === 'documento' && $c['estado'] === 'pronto';
     $escura = $tela['escura'] ?? false;
     $resultado = $tela !== null && ! $escura;
     $arquivo = fn (string $caminho) => MarcaFicha::url($caminho).'?v='.filemtime(public_path($caminho));

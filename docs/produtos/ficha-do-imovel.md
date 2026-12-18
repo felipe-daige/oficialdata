@@ -62,6 +62,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 - Os robôs do ONR que faltam (monitor registral, e-protocolo) são de outra frente.
 
 ## O que existe
+- [x] 17/12/2026 — Relatórios e Consultas têm vitrines próprias. Meus pedidos mantém o Pix pendente e a opção de repetir consultas prontas.
 - [x] 17/12/2026 — Sanções reúne os comprovantes da Ficha por fonte antes dos anexos, com horário de Brasília, resultado, link público e validação do relatório.
 
 - [x] 17/12/2026 — Protestos, Dívidas e Sanções seguem sem UF na Ficha, como Processos. A gaveta indica “Consulta nacional”. A seleção de estado continua nas certidões.

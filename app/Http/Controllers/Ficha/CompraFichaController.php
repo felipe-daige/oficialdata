@@ -421,7 +421,7 @@ class CompraFichaController extends Controller
     private function telaDoPedido(FichaPedido $pedido, ?\App\Models\User $conta, bool $daConta): Response
     {
         $c = app(AreaFicha::class)->cartao($pedido, $daConta ? $conta : null);
-        if ($daConta && $c['tipo'] === 'certidao' && $c['estado'] === 'pronto') {
+        if ($daConta && $c['modo'] === 'documento' && $c['estado'] === 'pronto') {
             $c['pedirDeNovo'] .= (str_contains($c['pedirDeNovo'], '?') ? '&' : '?').'repetir='.$pedido->codigo();
         }
         $tela = app(PedidoTela::class)->de($pedido, $c);
