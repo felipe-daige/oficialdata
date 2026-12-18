@@ -353,3 +353,16 @@ it('inclui o fiador e os titulares identificados na matrícula sem procurar por 
     $m = ptPedido($u, ['vendedores' => [], 'motor' => ['leitura' => ['donos' => [['nome' => 'ANA'], ['nome' => 'JOAO', 'documento' => '52998224725']], 'donos_anteriores' => [['documento' => '11144477735']]]]], FichaPedido::PRONTO, 'documento-leitura-matricula');
     expect($listar($m))->toEqualCanonicalizing(['Dono', 'Dono anterior']);
 });
+
+it('repete a consulta na gaveta com o documento da conta sem expor o CPF', function () {
+    app()->instance('ficha.consultas_pessoa', ['processos' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]], 'protestos' => ['SP' => ['PF' => 9.9]]]);
+    Http::fake(['*/opcoes' => Http::response([]), '*/v1/orcamento/documento/processos' => Http::response(['data' => [['nosso' => 0.95, 'total' => 0.95, 'emolumento' => 0, 'liberado' => true, 'fontes' => ['fonte_a']]]])]);
+    $u = ptConta();
+    $p = ptPedido($u, ['pessoa' => ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1980-05-10'], 'imovel' => []], FichaPedido::PRONTO, 'documento-processos');
+    $url = $this->h.'/app/certidoes/processos/pedir?repetir='.$p->codigo();
+    $this->actingAs($u)->get($p->naArea())->assertOk()->assertSee($url)->assertSee('data-form-painel')->assertSee('data-relatorio');
+    $this->get($url.'&painel=1')->assertOk()->assertSee('MARIA DA SILVA')->assertSee('•••.444.777-••')->assertSee('1980-05-10')->assertDontSee('11144477735')->assertSee('name="repetir"', false);
+    $this->postJson($this->h.'/documentos/processos/cotar', ['repetir' => $p->codigo(), 'pessoa' => ['nascimento' => '1980-05-10']])->assertOk();
+    $this->get(str_replace('processos', 'protestos', $url))->assertNotFound();
+    $this->actingAs(ptConta('outra@exemplo.com'))->get($url)->assertNotFound();
+});

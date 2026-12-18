@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 17/12/2026 — Ficha permite repetir a consulta para o mesmo documento sem sair do resultado.
 - [x] 17/12/2026 — Ficha reúne comprovantes de Sanções por fonte e identifica anexos no PDF.
 - [x] 17/12/2026 — Ficha oferece Protestos, Dívidas e Sanções sem pedir estado.
 

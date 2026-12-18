@@ -28,7 +28,7 @@
     @if ($c['estado'] === 'pronto' || $daConta)
         <div class="t-dados__acoes">
             @if ($c['estado'] === 'pronto')
-                <a class="a-btn a-btn--linha" href="{{ $c['pedirDeNovo'] }}">@include('ficha.partials.icone', ['nome' => 'historico'])Pedir de novo</a>
+                <a class="a-btn a-btn--linha" href="{{ $c['pedirDeNovo'] }}" @if ($repetir) data-relatorio data-titulo="{{ $c['ficha'] }}" @endif>@include('ficha.partials.icone', ['nome' => 'historico'])Pedir de novo</a>
             @endif
             @if ($daConta)<a class="t-dados__voltar" href="{{ \App\Support\Ficha\MarcaFicha::url('/app/pedidos') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])Voltar aos pedidos</a>@endif
         </div>
