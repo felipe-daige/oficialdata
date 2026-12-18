@@ -322,7 +322,7 @@ final class FichaDaPessoa
             $pedido = $grupo->first()->pedido;
             $c = $area->cartao($pedido, $user);
             $reconsultar = null;
-            if ($pedido->status === FichaPedido::PRONTO && $c['tipo'] === 'certidao') {
+            if ($pedido->status === FichaPedido::PRONTO && $c['tipo'] === 'consulta') {
                 $doc = DocumentosFicha::doProduto($pedido->produto);
                 $temas = ConsultasDaPessoa::temasDe($pedido, $grupo->first()->papel, $pessoa->tipo === 'PJ');
                 if (($doc['campos'] ?? null) === 'consulta-pessoa' && $temas !== [] && ! array_intersect_key($agora, array_flip($temas))
