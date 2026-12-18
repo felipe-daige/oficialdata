@@ -16,6 +16,7 @@
 @endphp
 
 @section('conteudo')
+    @if (session('status'))<p class="a-aviso" role="status">{{ session('status') }}</p>@endif
     <a class="pp-voltar" href="{{ MarcaFicha::url('/app/pessoas') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])Pessoas</a>
 
     <div class="pp-ficha" data-pessoa data-marca="{{ $p['marca'] }}" @if ($p['consultando']) data-andamento="{{ MarcaFicha::url('/app/pessoas/'.$p['id'].'/andamento') }}" @endif>
@@ -29,6 +30,7 @@
                         @if ($p['nascimento'])<div><dt>Nascimento</dt><dd>{{ $p['nascimento'] }}</dd></div>@endif
                         @if ($p['conferida_em'])<div><dt>Conferido em</dt><dd>{{ $p['conferida_em'] }}</dd></div>@endif
                     </dl>
+                    <a class="pp-ir-pedidos" href="{{ MarcaFicha::url('/app/pessoas/'.$p['id'].'/editar') }}" data-relatorio data-titulo="Editar pessoa">Editar</a>
                     @if ($p['onde'])
                         <a class="pp-ir-pedidos" href="#pp-onde">@include('ficha.partials.icone', ['nome' => 'historico'])Ver pedidos e resultados ({{ count($p['onde']) }})</a>
                     @endif
@@ -176,6 +178,7 @@
                 </section>
             @endif
 
+            @if ($p['onde'])
             <section class="pp-secao" aria-labelledby="pp-onde">
                 <header class="pp-secao__cab"><h2 id="pp-onde" tabindex="-1">Onde apareceu</h2><span class="a-fina">{{ count($p['onde']) === 1 ? '1 pedido' : count($p['onde']).' pedidos' }}</span></header>
                 <ul class="pp-onde">
@@ -205,6 +208,7 @@
                     @endforeach
                 </ul>
             </section>
+            @endif
         </article>
 
         <aside class="pp-lado">

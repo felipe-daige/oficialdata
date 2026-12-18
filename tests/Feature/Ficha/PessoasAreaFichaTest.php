@@ -74,9 +74,9 @@ it('"Já tenho a matrícula" fica no topo de Pessoas, de Relatórios e de Consul
         return $m[0];
     };
 
-    // Vazia: segundo botão, ao lado de Nova ficha. Só ali, sem repetir no topo nem no menu.
+    // Vazia: ao lado de Nova ficha. Só ali, sem repetir no topo nem no menu.
     $vazia = $abrir('/app/pessoas');
-    expect($parte('#<section class="pp-vazio">.*?</section>#s', $vazia))->toContain('Nova ficha')->toContain($ja)
+    expect($parte('#<section class="pp-vazio">.*?</section>#s', $vazia))->toContain('Adicionar pessoa')->toContain('Nova ficha')->toContain($ja)
         ->and(substr_count($vazia, $ja))->toBe(1);
 
     // Onde se pede: no topo, uma vez só, e abre na gaveta (o nome em <strong> é o título dela). Meus pedidos só lista.
@@ -372,4 +372,79 @@ it('abre a consulta avulsa na gaveta e mostra a resposta no tema da mesma pessoa
     paAvulsa($this->conta, 'sancoes', FichaPedido::PRONTO, paFontes([['CEIS', 'sancao', 'positiva']]));
     $this->get($url)->assertOk()->assertSee('href="#tema-dividas"', false)->assertSee('href="#tema-sancoes"', false)
         ->assertSee('PGFN')->assertSee('CEIS')->assertSee('a conferir')->assertDontSee('Há sanção registrada');
+});
+
+it('cadastra e edita sem pedido nem HTTP e abre a avulsa preenchida', function () {
+    Illuminate\Support\Facades\Http::fake();
+    $url = $this->h.'/app/pessoas';
+    $this->actingAs($this->conta)->get($url.'/nova')->assertOk()->assertSee('CPF ou CNPJ');
+    $this->post($url, ['documento' => '111.444.777-35', 'nome' => 'Ana Lima'])->assertSessionHas('status', 'Pessoa cadastrada.');
+    $p = FichaPessoa::sole();
+    expect($p->documento)->toBe('11144477735')->and($p->tipo)->toBe('PF');
+    $url .= '/'.$p->id;
+    $this->get($url.'/editar?painel=1')->assertOk()->assertSee('Ana Lima')->assertDontSee($p->documento);
+    $this->postJson($url, ['nome' => 'Ana Silva', 'nascimento' => '1990-02-01'])->assertOk()->assertJsonPath('url', $url);
+    expect($p->fresh()->nascimento->toDateString())->toBe('1990-02-01');
+    $this->post($url, ['nome' => 'Outra', 'documento' => '52998224725'])->assertSessionHasErrors('documento');
+    expect(FichaPedido::count())->toBe(0);
+    Illuminate\Support\Facades\Http::assertNothingSent();
+    app()->instance('ficha.consultas_pessoa', ['protestos' => ['SP' => ['PF' => 5.98]]]);
+    $link = $this->h.'/app/certidoes/protestos/pedir?pessoa='.$p->id;
+    $this->get($url)->assertOk()->assertDontSee('Onde apareceu')->assertSee('6 meses a partir do cadastro')->assertSee($link, false)
+        ->assertSeeInOrder(['Processos', 'Protestos', 'Dívidas', 'Certidões', 'Sanções']);
+    $this->get($link.'&painel=1')->assertOk()->assertSee('da_pessoa[pessoa]', false)->assertSee('Ana Silva')->assertDontSee($p->documento);
+});
+
+it('cadastra CNPJ com letras sem nascimento', function () {
+    $url = $this->h.'/app/pessoas';
+    $dados = ['documento' => '12.ABC.345/01DE-35', 'nome' => 'Empresa ABC'];
+    $this->actingAs($this->conta)->postJson($url, $dados + ['nascimento' => '1990-01-01'])->assertJsonValidationErrors('nascimento');
+    $this->postJson($url, $dados)->assertOk();
+    $this->get($url.'?q=12ABC34501DE35')->assertSee('Empresa ABC');
+    expect(FichaPessoa::sole()->documento)->toBe('12ABC34501DE35')->and(FichaPessoa::sole()->tipo)->toBe('PJ');
+});
+
+it('recusa dados inválidos no cadastro', function ($campo, $valor) {
+    $this->actingAs($this->conta)->postJson($this->h.'/app/pessoas', [$campo => $valor] + ['documento' => '11144477735', 'nome' => 'Ana Lima'])
+        ->assertUnprocessable()->assertJsonValidationErrors($campo);
+    expect(FichaPessoa::count())->toBe(0);
+})->with([['documento', '11144477734'], ['nome', ''], ['nascimento', now()->addDay()->toDateString()]]);
+
+it('completa somente lacunas e mantém o mesmo documento independente em outra conta', function () {
+    $url = $this->h.'/app/pessoas';
+    $dados = ['documento' => '11144477735', 'nome' => 'Ana Lima'];
+    $this->actingAs($this->conta)->post($url, $dados);
+    $p = FichaPessoa::sole();
+    foreach (['1990-01-01', '1998-02-03'] as $data) {
+        $this->post($url, ['nome' => 'Outro nome', 'nascimento' => $data] + $dados)
+            ->assertRedirect($url.'/'.$p->id)->assertSessionHas('status', 'Esta pessoa já estava na sua conta.');
+    }
+    expect(FichaPessoa::sole()->nome)->toBe('Ana Lima')->and($p->fresh()->nascimento->toDateString())->toBe('1990-01-01');
+    $this->actingAs(paConta('outra@example.org'))->get($url.'/'.$p->id.'/editar')->assertNotFound();
+    $this->post($url.'/'.$p->id, $dados)->assertNotFound();
+    $this->post($url, $dados)->assertSessionHas('status', 'Pessoa cadastrada.');
+    expect(FichaPessoa::count())->toBe(2);
+});
+
+it('visitante não cadastra e colega cadastra na conta do dono', function () {
+    $dados = ['documento' => '11144477735', 'nome' => 'Ana Lima'];
+    $this->post($this->h.'/app/pessoas', $dados)->assertNotFound();
+    expect(FichaPessoa::count())->toBe(0);
+    $colega = User::factory()->create(['origem_cadastro' => 'ficha']);
+    AccountMember::create(['account_id' => app(AccountService::class)->ensureForOwner($this->conta)->account_id, 'user_id' => $colega->id,
+        'papel' => AccountMember::PAPEL_OPERADOR, 'entrou_em' => now()]);
+    $this->actingAs($colega)->post($this->h.'/app/pessoas', $dados)->assertRedirect();
+    expect(FichaPessoa::sole()->user_id)->toBe($this->conta->id);
+});
+
+it('ordena pela aparição ou cadastro e filtra só cadastradas sem pedido', function () {
+    $url = $this->h.'/app/pessoas';
+    $this->actingAs($this->conta)->post($url, ['documento' => '52998224725', 'nome' => 'Ana Lima']);
+    $this->travel(1)->day();
+    paPedido($this->conta);
+    $this->travel(1)->day();
+    $this->post($url, ['documento' => '12ABC34501DE35', 'nome' => 'Empresa ABC']);
+    $this->get($url)->assertOk()->assertSeeInOrder(['Empresa ABC', 'MARIA SOUZA PRADO', 'Ana Lima']);
+    $this->get($url.'?papel=cadastradas')->assertOk()->assertSee('Cadastradas <span>2</span>', false)->assertDontSee('MARIA SOUZA PRADO')
+        ->assertSeeInOrder(['Empresa ABC', 'Cadastrada', now('America/Sao_Paulo')->format('d/m/Y'), 'Ana Lima']);
 });

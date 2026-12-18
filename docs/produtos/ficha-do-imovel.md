@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 18/12/2026 Cadastro gratuito de CPF ou CNPJ em Pessoas, sem pedido ou matrícula. A equipe pode editar nome e nascimento e iniciar consultas com a ficha preenchida. Sem plano nem pedido, a guarda é de 6 meses a partir do cadastro.
+
 - [x] 18/12/2026 — Formulários compactos nas gavetas de Consultas, Relatórios e consultas da pessoa.
 
 - [x] 18/12/2026: consultas **Contatos e endereços** (R$ 19,90), **Localização completa** (R$ 24,90) e **CPF pelo nome completo** (R$ 9,90), só para a conta que o admin libera, sem parentes.
@@ -595,6 +597,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 18/12/2026 A lista ganhou o filtro Cadastradas e usa a data do cadastro quando não há aparições. O cadastro repetido só completa campos vazios na mesma conta.
 - 18/12/2026 — Ajustamos a largura de datas, UF e documentos nas gavetas. No celular, os controles têm 48 px de altura e os pares de campos quebram a linha conforme o espaço.
 
 - 18/12/2026: `/app/consultas` ganhou o card Endereço mais recente no grupo Da pessoa. Resultado em tela própria (`telas/resultado-endereco`), com copiar, enviar e PDF em laudo.

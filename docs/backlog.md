@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 18/12/2026 Ficha do Imóvel ganhou cadastro gratuito e edição de pessoas sem pedido, com guarda desde o cadastro.
+
 - [x] 18/12/2026 — Ficha do Imóvel com datas compactas e campos curtos lado a lado nas gavetas de pedidos.
 - [ ] 18/12/2026: Ficha, Endereço mais recente: 1º pedido pago e confirmação da Sollos sobre a revenda da Quod, depois `FICHA_ENDERECO_RECENTE=todos` ([detalhe](produtos/ficha-do-imovel.md)).
 - [ ] 18/12/2026: Ficha, localizar pessoa: no ar, fontes liberadas na conta 161 e tela de fontes com o estado real; falta o 1º pedido pago ([detalhe](produtos/ficha-do-imovel.md)).

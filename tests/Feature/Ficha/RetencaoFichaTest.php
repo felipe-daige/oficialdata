@@ -189,11 +189,28 @@ it('com plano vigente a pessoa fica sem prazo; o plano acabou, ganha 6 meses a p
     $sub = App\Models\AccountSubscription::create(['user_id' => $conta->id, 'subscription_plan_id' => $plano->id, 'status' => App\Models\AccountSubscription::STATUS_ATIVA,
         'ciclo' => 'mensal', 'renova_em' => now()->addMonth()]);
     $pessoa = retencaoPessoa($conta, now()->subYears(2), now()->subDay());
+    $manual = App\Models\FichaPessoa::create(['user_id' => $conta->id, 'tipo' => 'PF', 'documento' => '11144477735', 'nome' => 'Ana Silva', 'guardar_ate' => now()->subDay()]);
+    $manual->created_at = now()->subYear();
+    $manual->save();
 
     $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
     expect($pessoa->fresh()->guardar_ate)->toBeNull();
+    expect($manual->fresh()->guardar_ate)->toBeNull();
 
     $sub->update(['status' => App\Models\AccountSubscription::STATUS_CANCELADA]);
     $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
     expect($pessoa->fresh()->guardar_ate->toDateString())->toBe(now()->addMonthsNoOverflow(6)->toDateString());
+});
+
+it('guarda o cadastro sem pedido por seis meses desde a criação', function () {
+    $conta = User::factory()->create(['origem_cadastro' => 'ficha']);
+    $pessoa = App\Models\FichaPessoa::create(['user_id' => $conta->id, 'tipo' => 'PF', 'documento' => '11144477735', 'nome' => 'Ana Silva']);
+    $fim = $pessoa->created_at->addMonthsNoOverflow(6);
+    $this->travel(1)->day();
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+    $this->assertModelExists($pessoa);
+    expect($pessoa->fresh()->guardar_ate->equalTo($fim))->toBeTrue();
+    $this->travelTo($fim->addDay());
+    $this->artisan('ficha:apagar-dados-vencidos')->assertSuccessful();
+    $this->assertModelMissing($pessoa);
 });

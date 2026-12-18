@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Pessoa da página Pessoas da Ficha (15/12/2026): um CPF/CNPJ que entrou num pedido da conta. Só a conta (dono e
+ * Pessoa da página Pessoas da Ficha (15/12/2026): um CPF/CNPJ cadastrado ou encontrado em pedido da conta. Só a conta (dono e
  * equipe) vê; o mesmo documento em outra conta é outra pessoa. `user_id` é o dono da conta.
  */
 class FichaPessoa extends Model
