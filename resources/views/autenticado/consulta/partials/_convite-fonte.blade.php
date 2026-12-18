@@ -4,7 +4,7 @@
      o preço aparece na tela antes de confirmar. --}}
 @include('autenticado.consulta.partials._endereco-estilo')
 <div class="ep-convite" data-convite-fonte="{{ $convite['fonte'] }}">
-    <span class="ep-icone ep-icone--acao">@include('autenticado.consulta.partials._endereco-icone', ['nome' => $convite['icone'] ?? 'calendario', 'px' => 21])</span>
+    <span class="ep-icone ep-icone--acao">@include('autenticado.consulta.partials._endereco-icone', ['nome' => $convite['icone'] ?? 'calendario', 'px' => 18])</span>
     <div class="ep-convite__texto">
         <p class="ep-convite__titulo">{{ $convite['titulo'] }}</p>
         <p class="ep-convite__apoio">{{ $convite['texto'] }}</p>
