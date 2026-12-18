@@ -1265,3 +1265,23 @@ a.pd-linha:hover{background:var(--faixa)}.a a.pd-linha:focus-visible{outline-off
     .gaveta-consulta .a-escolhida { flex-wrap: wrap; }
     .gaveta-consulta .a-escolhida__quem { min-width: 130px; }
 }
+
+@keyframes ficha-lupa-compra {
+    0% { transform: translate(-72px, -18px); }
+    45% { transform: translate(-29px, 8px); }
+    78% { transform: translate(20px, -6px); }
+    100% { transform: translate(0, 0); }
+}
+@keyframes ficha-confere-compra {
+    from { stroke-dasharray: 0 60; }
+    to { stroke-dasharray: 50 60; }
+}
+@keyframes ficha-casa-compra {
+    from { transform: translateY(-18px); opacity: .45; }
+    to { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .rl-card:is(:hover, :focus-within, .rl-visivel) .rl-compra .house { animation: ficha-casa-compra .55s ease-out; }
+    .rl-card:is(:hover, :focus-within, .rl-visivel) .rl-compra .lens { animation: ficha-lupa-compra 1.55s ease-in-out; }
+    .rl-card:is(:hover, :focus-within, .rl-visivel) .rl-compra .check { animation: ficha-confere-compra .4s 1.32s both; }
+}

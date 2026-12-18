@@ -3,9 +3,43 @@
     Desenho fixo, sobre o palco escuro nos dois temas. Relatório sem cena mostra o ícone dele.
 --}}
 @switch($slug)
-    {{-- A estrada até a chave, com o semáforo do resultado e o ponto que fecha o caminho. --}}
+    {{-- Casa isométrica examinada pela lupa. --}}
     @case('posso-comprar')
-        <svg viewBox="0 10 344 140" aria-hidden="true"><rect x="22" y="22" width="76" height="28" rx="14" fill="#04190E" stroke="#2A5A44"/><circle cx="38" cy="36" r="8" fill="#4A1815"/><circle cx="60" cy="36" r="8.5" fill="#F5B83D"/><circle cx="82" cy="36" r="8" fill="#12402B"/><path d="M22 124h300" stroke="#1B4733" stroke-width="13" stroke-linecap="round"/><path d="M22 124h92" stroke="#E2EC6E" stroke-width="3" stroke-linecap="round"/><path d="M122 124h196" stroke="#86CFA5" stroke-width="2" stroke-dasharray="6 6"/><path d="M114 118c-9-12-12-16-12-22a12 12 0 0 1 24 0c0 6-3 10-12 22z" fill="#E2EC6E"/><circle cx="114" cy="96" r="4.5" fill="#092518"/><rect x="156" y="88" width="9" height="38" rx="3" fill="#DCE8E0"/><rect x="162" y="94" width="56" height="9" rx="4.5" fill="#F0655E"/><path d="M168 95l5 8" stroke="#FFF" stroke-width="3.4"/><path d="M181 95l5 8" stroke="#FFF" stroke-width="3.4"/><path d="M194 95l5 8" stroke="#FFF" stroke-width="3.4"/><path d="M207 95l5 8" stroke="#FFF" stroke-width="3.4"/><g transform="translate(244 42) scale(0.98)" fill="none" stroke="#F4FAF6" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 28h72v54H4z" fill="#1B4733" stroke="none"/><path d="M33 82V54h16v28M14 40h12v12H14zM55 40h12v12H55z"/><path d="M-6 34 40 0l46 34"/><path d="M4 28v54h72V28"/></g></svg>
+        <svg class="rl-compra" viewBox="0 0 344 140" aria-hidden="true" style="color:#e2ec6e">
+            <g stroke="#508064" opacity=".35">
+                <path d="M0 36L221 140M0 65L160 140M0 94L98 140M344 36L123 140M344 65L184 140M344 94L246 140"/>
+            </g>
+            <path d="M46 84L172 36 298 84V95L172 139 46 95Z" fill="#376b55"/>
+            <path d="M46 84L172 36 298 84 172 129Z" fill="#84bb88"/>
+            <path d="M125 88L151 96 98 112 78 105Z" fill="#e2ead3"/>
+            <g class="house">
+                <path d="M112 89V51L150 22 189 54V110Z" fill="#f7ecd0"/>
+                <path d="M189 110L238 89V36L189 54Z" fill="#cbcfab"/>
+                <path d="M103 54L149 15 201 3 159 42Z" fill="#65a58a"/>
+                <path d="M149 15L201 3 247 39 191 61Z" fill="#285b48"/>
+                <path d="M104 54L149 15 192 61 247 39" stroke="#092d20" stroke-width="5" fill="none"/>
+                <path d="M139 96V64L155 69V101M166 71L181 76V90L166 85M198 70L211 65V82L198 87M218 63L231 58V75L218 80" fill="#285949"/>
+                <circle cx="149" cy="45" r="6" fill="#46755d"/>
+            </g>
+            <g transform="translate(89 74)">
+                <ellipse rx="16" ry="5" fill="#376445"/>
+                <path d="M0 0V-25" stroke="#4b4731" stroke-width="4"/>
+                <ellipse cy="-24" rx="12" ry="20" fill="#458363"/>
+                <ellipse cx="-4" cy="-28" rx="8" ry="15" fill="#a6d372"/>
+            </g>
+            <g transform="translate(256 85)">
+                <ellipse rx="16" ry="5" fill="#376445"/>
+                <path d="M0 0V-25" stroke="#4b4731" stroke-width="4"/>
+                <ellipse cy="-24" rx="12" ry="20" fill="#458363"/>
+                <ellipse cx="-4" cy="-28" rx="8" ry="15" fill="#a6d372"/>
+            </g>
+            <g class="lens">
+                <path d="M209 87L241 119" stroke="#092518" stroke-width="14" stroke-linecap="round"/>
+                <path d="M209 87L241 119" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
+                <circle cx="190" cy="68" r="29" fill="#113e32" fill-opacity=".78" stroke="currentColor" stroke-width="5"/>
+                <path class="check" d="M177 68L187 78 204 58" fill="none" stroke="white" stroke-width="5" stroke-linecap="round"/>
+            </g>
+        </svg>
         @break
     {{-- O imóvel com a placa de venda conferida. --}}
     @case('pronto-para-anunciar')
