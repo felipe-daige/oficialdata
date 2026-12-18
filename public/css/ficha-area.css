@@ -1039,7 +1039,10 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .pp-secao__cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
 .pp-secao__cab h2 { margin: 0; }
 .pp-secao__titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
-.pp-secao__cab .pp-acao { margin-left: auto; }
+.pp-secao__cab > .pp-acao, .pp-secao__cab .pp-acoes-resultado { margin-left: auto; }
+.pp-acoes-resultado, .pp-onde__acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.pp-onde__acoes { grid-area: abrir; align-self: end; }
+.pp-onde__acoes .pp-reconsultar { position: relative; z-index: 1; }
 .pp-secao__pe { display: none; }
 .pp-secao__cab .a-fina { margin-left: auto; }
 /* O cartão "consultando agora": a folha é varrida por um feixe, e a barra anda com as fontes que respondem. */
@@ -1212,7 +1215,8 @@ html:has(.pp-ficha) { scroll-behavior: smooth; }
     .pp-resumo .pp-tema__nome { grid-column: 2; align-self: end; }
     .pp-resumo .pp-tema__resp { grid-column: 2; align-self: start; text-align: left; font-size: 15px; }
     .pp-resumo .pp-acao { grid-column: 3; grid-row: 1 / 3; min-height: 44px; }
-    .pp-secao__cab > .pp-acao { display: none; }
+    .pp-secao__cab > .pp-acao, .pp-secao__cab .pp-acoes-resultado { display: none; }
+    .pp-onde__acoes .pp-reconsultar { width: 100%; min-height: 48px; }
     .pp-secao__titulo .a-selo { white-space: normal; }
     .pp-secao__pe { display: block; margin-top: 16px; }
     .pp-secao__pe .pp-acao { width: 100%; min-height: 48px; }

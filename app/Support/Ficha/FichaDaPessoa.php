@@ -260,7 +260,7 @@ final class FichaDaPessoa
             'tribunais' => $tribunais,
             'protestos' => $j['protestos'],
             'protestos_total' => array_sum(array_map(fn ($x) => (float) ($x['valor'] ?? 0), $j['protestos'])),
-            'onde' => self::onde($aparicoes, $user),
+            'onde' => self::onde($aparicoes, $user, $p, $agora),
             'antes' => self::antesDeAssinar($temas, self::semResposta($j['fontes'], $tribunais)),
             'conferida' => collect($temas)->contains(fn ($t) => $t['icone'] !== '-'),
             'guarda' => match (true) {
@@ -314,20 +314,29 @@ final class FichaDaPessoa
      * @param  Collection<int, FichaPessoaPedido>  $aparicoes
      * @return list<array<string, mixed>>
      */
-    private static function onde(Collection $aparicoes, User $user): array
+    private static function onde(Collection $aparicoes, User $user, FichaPessoa $pessoa, array $agora): array
     {
         $area = app(AreaFicha::class);
 
-        return $aparicoes->filter(fn ($a) => $a->pedido !== null)->groupBy('ficha_pedido_id')->map(function (Collection $grupo) use ($area, $user) {
+        return $aparicoes->filter(fn ($a) => $a->pedido !== null)->groupBy('ficha_pedido_id')->map(function (Collection $grupo) use ($area, $user, $pessoa, $agora) {
             $pedido = $grupo->first()->pedido;
             $c = $area->cartao($pedido, $user);
+            $reconsultar = null;
+            if ($pedido->status === FichaPedido::PRONTO && $c['tipo'] === 'certidao') {
+                $doc = DocumentosFicha::doProduto($pedido->produto);
+                $temas = ConsultasDaPessoa::temasDe($pedido, $grupo->first()->papel, $pessoa->tipo === 'PJ');
+                if (($doc['campos'] ?? null) === 'consulta-pessoa' && $temas !== [] && ! array_intersect_key($agora, array_flip($temas))
+                    && DocumentosFicha::vende($doc) && array_filter(array_column(DocumentosFicha::precosPessoa($doc['slug']), $pessoa->tipo), 'is_numeric')) {
+                    $reconsultar = MarcaFicha::url('/app/certidoes/'.$doc['slug'].'/pedir?pessoa='.$pessoa->id);
+                }
+            }
 
             return [
                 'id' => $pedido->id, 'produto' => $c['ficha'], 'icone' => $c['icone'], 'titulo' => $c['titulo'], 'lugar' => $c['cidade'],
                 'papeis' => $grupo->map(fn (FichaPessoaPedido $a) => ['nome' => self::PAPEIS[$a->papel] ?? ucfirst(str_replace('_', ' ', (string) $a->papel)), 'vinculo' => $a->vinculo, 'achado' => $a->origem === 'matricula'])->values()->all(),
                 'data' => $pedido->created_at?->timezone(AreaFicha::FUSO)->format('d/m/Y'), 'quando' => $pedido->created_at?->getTimestamp(),
                 'situacao' => $c['estado'] === 'producao' ? ($c['noCartorio'] ? 'No cartório' : 'Processando') : $c['selo'], 'tom' => $c['tom'], 'vivo' => $c['estado'] === 'producao',
-                'link' => $c['link'], 'rotulo' => ConsultasDaPessoa::rotuloDoPedido($pedido),
+                'reconsultar' => $reconsultar, 'link' => $c['link'], 'rotulo' => ConsultasDaPessoa::rotuloDoPedido($pedido),
             ];
         })->sortByDesc('quando')->values()->all();
     }
