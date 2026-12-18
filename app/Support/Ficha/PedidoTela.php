@@ -499,7 +499,7 @@ class PedidoTela
         $campos = array_map(fn ($q) => ['icone' => $q[0], 'rotulo' => $q[1], 'valor' => $q[3]], $l['quadros']);
 
         return [
-            'sinal' => $l['sinal'], 'campos' => $campos, 'fonte' => $l['onde'], 'limite' => $l['limite'],
+            'sinal' => $l['sinal'], 'campos' => $campos, 'limite' => $l['limite'],
             'avisos' => array_map(fn ($a) => ['titulo' => $a['titulo'], 'texto' => $a['significa'].' '.$a['fazer']], $l['pontos']),
             'tituloOutros' => $l['tituloOutros'], 'outros' => $linhas($l['outrosEnderecos']), 'telefones' => $linhas($l['telefones']),
             // Para colar no contrato ou na notificação: uma linha só, sem a data.

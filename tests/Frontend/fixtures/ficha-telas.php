@@ -13,6 +13,7 @@ if (! str_starts_with((string) config('database.connections.pgsql.database'), 'o
 }
 config()->set('app.ficha_url', 'https://fichadoimovel.com.br');
 config()->set('app.ficha_compra', true);
+config()->set('app.ficha_endereco_recente', 'todos');
 
 use App\Models\FichaPedido;
 use App\Support\Ficha\AreaFicha;
@@ -124,6 +125,14 @@ $casos = [
     'inteiro-teor' => ['documento-inteiro-teor', $leve(['documento' => 'inteiro-teor', 'imovel' => $imovel]), ['cartorio' => ['pedido_em' => now()->subMinutes(40)->toIso8601String(), 'aceito_em' => now()->subMinutes(38)->toIso8601String(), 'numero' => 'S123']], []],
     'matricula' => ['documento-leitura-matricula', $leve(['documento' => 'leitura-matricula', 'leitura' => ['anexo' => 'x']]), ['iniciado_em' => now()->toIso8601String()], null],
 ];
+$endereco = fn (array $s = []) => ['endereco' => $s + ['situacao' => 'achou', 'principal' => ['rua' => 'Rua das Palmeiras, 418', 'complemento' => 'Ap 72', 'bairro' => 'Vila Nova', 'cidade' => 'Campinas/SP', 'cep' => '13000-000', 'visto_em' => '12/11/2026'],
+    'outros' => [['rua' => 'Avenida Central, 1500', 'complemento' => 'Bloco B, Ap 12', 'bairro' => 'Centro', 'cidade' => 'Valinhos/SP', 'cep' => '13270-000', 'visto_em' => '20/10/2026'], ['rua' => 'Rua Um, 9', 'complemento' => null, 'bairro' => 'Jardim Alto', 'cidade' => 'Campinas/SP', 'cep' => null, 'visto_em' => '02/09/2026']],
+    'total' => 5, 'antigo' => false, 'telefones' => [['numero' => '(19) 90000-0001', 'visto_em' => '12/11/2026'], ['numero' => '(19) 3000-0002', 'visto_em' => null]], 'nome_confere' => true, 'falecido' => false],
+    'pessoas' => [['nome' => 'ROBERTO F. LIMA', 'papel' => 'pessoa', 'tipo_pessoa' => 'PF', 'consultada' => false, 'fontes' => [], 'processos' => [], 'protestos' => []]], 'paginas' => 1];
+foreach (['endereco' => [], 'endereco-conferir' => ['antigo' => true, 'principal' => ['rua' => 'Rua das Palmeiras, 418', 'complemento' => null, 'bairro' => 'Vila Nova', 'cidade' => 'Campinas/SP', 'cep' => '13000-000', 'visto_em' => '03/05/2024'], 'nome_confere' => false, 'falecido' => true, 'outros' => [], 'telefones' => []],
+    'endereco-vazio' => ['situacao' => 'sem_cadastro', 'principal' => null, 'outros' => [], 'total' => 0, 'telefones' => [], 'nome_confere' => null]] as $caso => $s) {
+    $casos[$caso] = ['documento-endereco-recente', $leve(['documento' => 'endereco-recente', 'uf' => '', 'pessoa' => ['documento' => '52998224725', 'nome' => 'ROBERTO F. LIMA', 'finalidade' => 'Contato com o dono para proposta']]), ['tribunais' => []], $endereco($s)];
+}
 $area = app(AreaFicha::class);
 foreach (['52998224725', '11144477735', '11222333000181', '63112970000107'] as $doc) {
     App\Models\FichaPessoa::create(['user_id' => $conta->id, 'nome' => 'Exemplo', 'documento' => $doc, 'tipo' => strlen($doc) === 14 ? 'PJ' : 'PF']);
@@ -147,7 +156,7 @@ foreach ($casos as $caso => $def) {
         $pronto = $fase === 'resultado';
         $d = $dados + ['motor' => array_filter(['resultado' => $pronto ? $resultado : null, 'leitura' => $pronto && $caso === 'matricula' ? $leitura : null])];
         $p = (new FichaPedido)->forceFill(['id' => ++$id, 'token' => str_pad('k7M2x9Qa4FzT'.$id, 40, 'x'), 'produto' => $produto, 'user_id' => $conta->id, 'autor_user_id' => $conta->id, 'status' => $pronto ? FichaPedido::PRONTO : FichaPedido::EM_PRODUCAO,
-            'dados' => $d, 'valor' => $produto === 'documento-processos' ? 4.9 : 129.0, 'emolumento' => $produto === 'documento-processos' ? 0 : 44.1, 'devolvido' => $def[4]['devolvido'] ?? 0, 'arquivo_path' => $pronto ? 'arquivos/1/x.pdf' : null, 'pdf_expira_em' => now()->addMonths(6), 'created_at' => now()->subHour(), 'pago_em' => now()->subMinutes(42), 'avisado_pronto_em' => now()]);
+            'dados' => $d, 'valor' => ['documento-processos' => 4.9, 'documento-endereco-recente' => 2.99][$produto] ?? 129.0, 'emolumento' => in_array($produto, ['documento-processos', 'documento-endereco-recente'], true) ? 0 : 44.1, 'devolvido' => $def[4]['devolvido'] ?? 0, 'arquivo_path' => $pronto ? 'arquivos/1/x.pdf' : null, 'pdf_expira_em' => now()->addMonths(6), 'created_at' => now()->subHour(), 'pago_em' => now()->subMinutes(42), 'avisado_pronto_em' => now()]);
         $p->setRelation('autor', $conta)->setRelation('relatorio', null)->setRelation('pagamento', null)->setRelation('user', $conta);
         $c = $area->cartao($p, $conta);
         $tela = $telas->de($p, $c, $andamento);

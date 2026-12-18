@@ -75,7 +75,7 @@ class EspecificacaoInvestigativaCpf extends EspecificacaoSkynetBase
             ['caminho' => 'titulo_eleitoral', 'tipo' => 'string', 'descricao' => 'Título de eleitor.', 'nulo' => true],
             ['caminho' => 'pis', 'tipo' => 'string', 'descricao' => 'PIS/PASEP.', 'nulo' => true],
             ['caminho' => 'status_receita', 'tipo' => 'string', 'descricao' => 'Situação do CPF como a base registra. Não substitui a consulta oficial da Receita.', 'nulo' => true],
-            ['caminho' => 'enderecos[]', 'tipo' => 'array', 'descricao' => 'Endereços conhecidos, do mais recente ao mais antigo segundo a base. Não há garantia de que o primeiro seja o atual.'],
+            ['caminho' => 'enderecos[]', 'tipo' => 'array', 'descricao' => 'Endereços conhecidos, sem data e na ordem em que a base devolve. A ordem não indica qual é o mais recente.'],
             ['caminho' => 'telefones[]', 'tipo' => 'array', 'descricao' => 'Telefones com operadora quando a base informa.'],
             ['caminho' => 'emails[]', 'tipo' => 'array', 'descricao' => 'E-mails vinculados.'],
             ['caminho' => 'parentes[]', 'tipo' => 'array', 'descricao' => 'Parentes com grau de parentesco. 🔴 São terceiros que não são parte, trate com o mesmo cuidado do alvo.'],
@@ -117,11 +117,11 @@ class EspecificacaoInvestigativaCpf extends EspecificacaoSkynetBase
     {
         return array_merge($this->notasDaPonte(), [
             [
-                'titulo' => 'O endereço mais recente não é necessariamente o atual',
+                'titulo' => 'A lista de endereços não diz qual é o mais recente',
                 'nivel' => 'atencao',
                 'paragrafos' => [
-                    'A base ordena por recência do CADASTRO, não por mudança real. Um endereço de dez anos '
-                        .'atrás recadastrado ontem sobe para o topo.',
+                    'A base não informa a data de cada endereço, e a ordem da lista não é por recência: o primeiro '
+                        .'item pode ser um endereço antigo.',
                     'Quando o objetivo é diligência de citação, vale mandar mais de um endereço no mandado, é '
                         .'para isso que a lista completa volta, e não só o primeiro item.',
                 ],

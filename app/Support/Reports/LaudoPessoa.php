@@ -437,7 +437,7 @@ final class LaudoPessoa
             'tituloOutros' => $p === null ? 'Endereços na base' : 'Outros endereços recentes',
             'telefones' => array_map(fn ($t) => [$t['numero'], $t['visto_em'] ?? 'Sem data'], $telefones),
             'outros' => [], 'mais' => 0, 'protestos' => [], 'maisProtestos' => 0, 'tribunais' => [], 'semNada' => [], 'semNadaTotal' => 0,
-            'limite' => 'Informação de bureau de crédito, base privada. Não é certidão. A data é a última vez que a base viu '.$alvo.' ali, não a prova de que continua no lugar. Use só para o motivo informado no pedido.',
+            'limite' => 'Informação da Quod, bureau de crédito, que é base privada. Não é certidão. '.($p === null ? '' : 'A data é a última vez que a base viu '.$alvo.' ali, não a prova de que continua no lugar. ').'Use só para o motivo informado no pedido.',
         ];
     }
 

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-17
+atualizado: 2026-12-18
 owner: OficialData
 tags: [provedor, telegram, investigacao, dados-sensiveis]
 ---
@@ -153,6 +153,11 @@ Todo comando de dado pessoal exige a finalidade LGPD declarada e persistida na t
 mascarado nos logs. Candidatos de `/nome`, quando o caminho é o nó mascarado do canvas, são filtrados
 por nome canônico e pela máscara publicada pela Receita antes de chegar à tela. “Possíveis vizinhos”
 do `/cpf3` são ruído: não são parseados nem persistidos.
+
+Os endereços do `/cpf3` vêm **sem data**, e a ordem da lista não é por recência: nunca apresentar o primeiro como o mais
+recente. Quem responde "endereço mais recente" é a Quod (`cadastro_quod`), que data cada endereço. Por isso, e porque a
+origem não é licenciada e traz parentes (terceiros), `investigativa_cpf` e `busca_cpf_por_nome` ficam fora da Ficha do
+Imóvel (decisão do Felipe, 17/12/2026). Na OficialData, as duas fontes se complementam.
 
 ## Comandos ligados no produto (2026-08-27)
 

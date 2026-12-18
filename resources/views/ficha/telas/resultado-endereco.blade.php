@@ -13,7 +13,7 @@
 .t-end__botao:hover{filter:brightness(1.05)}
 .t-end__linha{display:grid;grid-template-columns:1fr auto;gap:4px 24px;align-items:baseline;margin:0;padding:14px 24px;border-top:1px solid var(--t-pauta);font-size:16px;line-height:1.5}
 .t-end__linha span{font-size:15px;color:var(--t-suave);font-variant-numeric:tabular-nums}
-@media (max-width:640px){.t-end__titulo{font-size:29px!important}.t-end__cartao{padding:24px 20px!important}.t-end__linha{grid-template-columns:1fr;padding:14px 20px}.t-end__botao{width:100%}}
+@media (max-width:640px){.t-end__titulo{font-size:29px!important}.t-end__cartao{padding:24px 20px!important}.t-end__campos{grid-template-columns:1fr 1fr;gap:18px 16px}.t-end__linha{grid-template-columns:1fr}.t-end__botao{width:100%}}
 </style>
 <template id="ficha-molde">
 <div style="color: var(--t-tinta); width: 100%; max-width: 860px; box-sizing: border-box; margin: 0 auto; padding: 32px clamp(16px, 3vw, 40px) 64px; display: flex; flex-direction: column; gap: 18px">
@@ -38,7 +38,7 @@
 
   <sc-for list="{{listas}}" as="l"><section class="surge-3" style="background: var(--t-folha); border: 1px solid var(--t-pauta); border-radius: 16px; overflow: hidden">
     <h2 style="margin: 0; padding: 18px 24px 14px; font-size: 19px; font-weight: 800; color: var(--t-titulo)">{{l.titulo}}</h2>
-    <sc-for list="{{l.linhas}}" as="x"><p class="t-end__linha"><strong style="font-weight: 700; overflow-wrap: anywhere">{{x.valor}}</strong><span>{{x.visto}}</span></p></sc-for>
+    <sc-for list="{{l.linhas}}" as="x"><p class="t-end__linha"><strong style="font-weight: 700; overflow-wrap: anywhere">{{x.valor}}<b style="font-weight: inherit; white-space: nowrap">{{x.cep}}</b></strong><span>{{x.visto}}</span></p></sc-for>
   </section></sc-for>
 
   <section class="surge-3" style="background: var(--t-folha); border: 1px solid var(--t-pauta); border-radius: 16px; padding: 18px 24px">

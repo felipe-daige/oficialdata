@@ -75,7 +75,7 @@ const medir = seletor => {
     };
 };
 
-for (const [tela, seletor, quantos] of [['relatorios', '.rl-card', 6], ['relatorios-em-breve', '.rl-card', 6], ['consultas', '.cs-folha', 20], ['consultas-pessoa', '.cs-folha', 20]]) {
+for (const [tela, seletor, quantos] of [['relatorios', '.rl-card', 6], ['relatorios-em-breve', '.rl-card', 6], ['consultas', '.cs-folha', 21], ['consultas-pessoa', '.cs-folha', 21]]) {
     test(tela + ': todos os cards com o mesmo tamanho, sem texto cortado', async () => {
         for (const tema of ['light', 'dark']) {
             const page = await browser.newPage({ colorScheme: tema });

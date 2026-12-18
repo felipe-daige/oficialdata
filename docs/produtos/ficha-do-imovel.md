@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 18/12/2026: consulta avulsa **Endereço mais recente** (Quod, PF e PJ, R$ 2,99), com login confirmado e motivo obrigatórios, resultado só para a conta do pedido. Atrás do portão `FICHA_ENDERECO_RECENTE=admin`.
+- [ ] Endereço mais recente: 1º pedido pago do Felipe e confirmação por escrito da Sollos sobre a revenda da Quod. Só depois, `FICHA_ENDERECO_RECENTE=todos`.
 - [x] 18/12/2026 — Lupa percorre a casa e desenha a confirmação. Placa destaca VENDE-SE e acompanha os tirantes em arco. Chromium claro e escuro, 390 e 1366 px.
 - [x] 18/12/2026 — Relatórios da Ficha com gesto de assinatura, aviso oscilante, documentos em leque e salto do marcador. Conferidos no Chromium em 390 e 1366 px, claro e escuro, com cancelamento por movimento reduzido.
 - [x] 17/12/2026 — Nos temas e no histórico da pessoa, Reconsultar (lupa) vem antes de Abrir Resultado (olho), inclusive na navegação pelo teclado.
@@ -114,6 +116,19 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   avisos; `ficha:conferir-pedidos` lê o vigia de 15 em 15 minutos (`MINUTOS_VIGIA`) e manda um e-mail por
   aviso novo (`VigiaAlertaFichaNotification`, pelo `id`); vigiando não gera aviso de pedido parado. Portão
   `FICHA_VIGIA` (`admin` até o 1º pedido pago do Felipe).
+- [x] **Endereço mais recente** (18/12/2026), R$ 2,99, sem cartório e sem estado: um CPF ou CNPJ, só pela Quod. Mostra o
+  endereço de data mais nova na base ("Visto na base em"), os outros vistos até 90 dias antes e até 5 telefones. É dado
+  pessoal de bureau, por isso:
+  - 🔴 cotar e pagar exigem conta com e-mail confirmado e motivo (`DocumentosFicha::exigeLogin`); visitante vai para Entrar e
+    volta ao pedido;
+  - 🔴 o link `/pedidos/{token}` sozinho não abre a página, o andamento nem o PDF. Só a conta do pedido;
+  - a tela, o PDF e o e-mail nunca dizem "endereço atual"; nome diferente na base avisa sem mostrar o outro nome; titular
+    falecido e data com mais de 12 meses também avisam;
+  - sem cadastro é resposta e cobra, e a página diz isso antes do pedido;
+  - não entra em risco nem em "Sem apontamentos" da página da pessoa.
+  Portão `FICHA_ENDERECO_RECENTE` (`admin` até o 1º pedido pago e a confirmação da Sollos sobre a revenda). As fontes da Skynet
+  (`busca_cpf_por_nome` e `investigativa_cpf`) ficam fora da Ficha: não têm data por endereço nem origem licenciada, e
+  trazem parentes, que são terceiros.
 - [x] **Kit da escritura** (07/12/2026), R$ 99 + cartório, R$ 29 por vendedor a mais (até 4): inteiro
   teor com fé pública, certidões de cada vendedor (CNDT, cível do TJ, cível federal, consulta nacional de
   protestos; no estado do imóvel e no de domicílio) e IPTU onde a prefeitura é atendida. Desde 14/12/2026
@@ -568,6 +583,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+- 18/12/2026: `/app/consultas` ganhou o card Endereço mais recente no grupo Da pessoa. Resultado em tela própria (`telas/resultado-endereco`), com copiar, enviar e PDF em laudo.
 - 18/12/2026 — A placa VENDE-SE acompanha os dois tirantes fixos na travessa e balança com amplitude decrescente.
 - 18/12/2026 — Os seis relatórios têm cenas ilustradas com movimento suave que parte do repouso e volta à posição inicial. A preferência por movimento reduzido mantém as cenas estáticas.
 - 17/12/2026 — O card Posso comprar? mostra a casa isométrica com lupa ao passar o mouse, focar ou entrar na tela no celular. Respeita movimento reduzido.

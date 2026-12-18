@@ -83,7 +83,19 @@ it('portão fechado só o admin vê; aberto, aparece para todos', function () {
 
     $this->actingAs(erfConta('admin@exemplo.com', ['is_admin' => true]));
     $this->get($this->pedir)->assertOk();
-    $this->get($this->h.'/app/certidoes')->assertOk()->assertSee('/app/certidoes/endereco-recente/pedir', false)->assertSee('Fonte: Quod, bureau de crédito');
+    $this->get($this->h.'/app/consultas')->assertOk()->assertSee('/app/certidoes/endereco-recente/pedir', false)->assertSee('Fonte: Quod, bureau de crédito');
+});
+
+it('na tela Consultas da conta aparece em Da pessoa, com um preço só, e some com o portão fechado', function () {
+    $u = erfConta();
+    $card = collect(App\Support\Ficha\VitrineConsultas::grupos(array_filter(DocumentosFicha::todos(), fn ($d) => DocumentosFicha::vende($d)))['pessoa']['cards'])->firstWhere('slug', 'endereco-recente');
+    expect($card)->toMatchArray(['nome' => 'Endereço mais recente', 'antes' => null, 'valor' => 'R$ 2,99', 'depois' => null, 'logo' => null, 'fe' => false]);
+    $html = $this->actingAs($u)->get($this->h.'/app/consultas')->assertOk()->assertSee('/app/certidoes/endereco-recente/pedir', false)
+        ->assertSee('Fonte: Quod, bureau de crédito')->assertDontSee('Emitido por: Quod')->getContent();
+    expect(substr($html, (int) strpos($html, 'id="resumo-endereco-recente"'), 6000))->toContain('Pedir consulta')->toContain('Consulta nacional.');
+
+    config(['app.ficha_endereco_recente' => 'admin']);
+    $this->get($this->h.'/app/consultas')->assertOk()->assertDontSee('/app/certidoes/endereco-recente/pedir', false);
 });
 
 it('a página diz de onde vem, que precisa de conta e que sem cadastro também cobra', function () {
@@ -100,7 +112,7 @@ it('sem conta vai entrar e volta ao pedido; a senha certa leva direto', function
     $this->post($this->h.'/entrar', ['email' => $u->email, 'password' => 'segredo-123'])->assertRedirect($this->pedir);
     // O destino vale uma vez.
     auth()->logout();
-    $this->post($this->h.'/entrar', ['email' => $u->email, 'password' => 'segredo-123'])->assertRedirect($this->h.'/app/pedidos');
+    $this->post($this->h.'/entrar', ['email' => $u->email, 'password' => 'segredo-123'])->assertRedirect($this->h.'/app');
 });
 
 it('sem conta ou com e-mail sem confirmar não cota nem paga', function () {

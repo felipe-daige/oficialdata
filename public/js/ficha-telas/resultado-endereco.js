@@ -4,7 +4,8 @@
     'use strict';
     var F = window.FichaTela;
     var SELO = { info: ['#E2EC6E', '#092518'], amarelo: ['#FCD34D', '#3B2503'], cinza: ['#B8C9BD', '#092518'] };
-    var visto = function (x) { return { valor: x.valor, visto: /^\d/.test(x.visto) ? 'Visto em ' + x.visto : x.visto }; };
+    // O CEP vai à parte para não quebrar no hífen.
+    var visto = function (x) { var i = x.valor.lastIndexOf('CEP '), c = i < 0 ? x.valor.length : i; return { valor: x.valor.slice(0, c), cep: x.valor.slice(c), visto: /^\d/.test(x.visto) ? 'Visto em ' + x.visto : x.visto }; };
 
     F.definir('resultado-endereco', class extends F.Resultado {
         copiar() {
@@ -20,7 +21,7 @@
             return Object.assign(this.doEnvio(), {
                 selo: { texto: d.sinal.rotulo, fundo: s[0], tinta: s[1] }, titulo: rua ? rua.valor : d.sinal.titulo, frase: d.sinal.frase,
                 campos: resto.length ? resto : false,
-                avisos: d.avisos, listas: listas, limite: 'Fonte: ' + d.fonte + '. ' + d.limite,
+                avisos: d.avisos, listas: listas, limite: d.limite,
                 podeCopiar: Boolean(d.copiar), rotuloCopiar: this.state.copiou || 'Copiar o endereço', copiar: function () { eu.copiar(); }
             });
         }

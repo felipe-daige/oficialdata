@@ -42,6 +42,7 @@ final class VitrineConsultas
         'pessoa' => [
             'processos' => ['Processos', 'No Brasil inteiro, nos tribunais que buscam por CPF ou CNPJ.'],
             'protestos' => ['Protestos', 'Título protestado em cartório.'],
+            'endereco-recente' => ['Endereço mais recente', 'Onde a base viu a pessoa por último, com a data.'],
             'certidao-trabalhista' => ['Certidão trabalhista', 'Dívida reconhecida na Justiça do Trabalho.'],
             'certidao-civel-tj' => ['Certidão cível', 'Ação no Tribunal de Justiça do estado.'],
             'certidao-justica-federal' => ['Justiça Federal', 'Ação federal, como execução fiscal.'],
@@ -119,8 +120,8 @@ final class VitrineConsultas
             'logo' => OrgaosFicha::doDocumento($d['slug'])[0] ?? null,
             'fe' => in_array('Com fé pública', $pagina['recebe'], true),
             'valor' => $valor !== null ? AreaFicha::brl((float) $valor) : null,
-            // A busca de processos tem um preço só, no Brasil inteiro; as outras da pessoa mudam com o estado e o tipo.
-            'antes' => $daPessoa && $d['slug'] !== DocumentosPessoaApi::NACIONAL ? 'a partir de' : null,
+            // Processos e endereço têm um preço só, no Brasil inteiro; as outras da pessoa mudam com o estado e o tipo.
+            'antes' => $daPessoa && ! in_array($d['slug'], [DocumentosPessoaApi::NACIONAL, DocumentosPessoaApi::ENDERECO], true) ? 'a partir de' : null,
             'depois' => ! $daPessoa && $d['cartorio'] && $valor !== null ? '+ emolumento' : null,
             'prazo' => DocumentosFichaPagina::PRAZOS[$d['slug']] ?? $d['prazo'],
             'documento' => $d, 'pagina' => $pagina,

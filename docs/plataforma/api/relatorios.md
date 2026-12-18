@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-18
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -336,7 +336,7 @@ junto com a pesquisa nacional da tela (`PesquisaNacional::habilitadaPara`).
 
 **Reconsulta de processos (17/12/2026).** No orçamento, envie `reconsultar` com a referência original da mesma conta e do mesmo CPF/CNPJ. O servidor cruza as falhas do lote fechado com as fontes nacionais disponíveis para esse alvo. O orçamento devolve `fontes` e soma as parcelas originais de cada chave. No pedido, envie a mesma referência em `reconsultar`, a lista em `fontes`, o `preco_cotado` e uma nova `referencia`. A lista só restringe a seleção. Sem chaves elegíveis, a resposta é 422. O lote antigo permanece intacto.
 
-Oito consultas de um CPF ou CNPJ previstas para venda avulsa pela Ficha conforme a disponibilidade, pela mesma rota dos documentos. Código:
+Nove consultas de um CPF ou CNPJ previstas para venda avulsa pela Ficha conforme a disponibilidade, pela mesma rota dos documentos. Código:
 `DocumentosPessoaApi` (chaves, preço, situação) e `ComposicaoImovel::saiComNomeENascimento`.
 
 | `{doc}` | Fontes, por tipo de pessoa e estado | Entrega |
@@ -347,6 +347,7 @@ Oito consultas de um CPF ou CNPJ previstas para venda avulsa pela Ficha conforme
 | `protestos` | só `protestos` (com datas, R$ 1,80 de custo medido); sem ela no ar, não vende | o PDF do lote |
 | `dividas` | PGFN e Cadin Nacional em `relatorios.composicao.dividas`, por tipo | PDF por fonte, separado da certidão fiscal |
 | `sancoes` | CEIS, CNEP, improbidade, OFAC, ONU e, para PJ, trabalho escravo em `relatorios.composicao.sancoes` | PDF por fonte com correspondências a conferir |
+| `endereco-recente` | só `cadastro_quod`, PF e PJ, R$ 2,99 (18/12/2026) | o endereço mais recente com a data em que a base o viu, em laudo; exige `finalidade` |
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
 | `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes em partes iguais (o centavo que sobra vai de um em um). Inclui a Justiça do Trabalho (CEAT por região, `FonteForaDoCatalogo`) desde 15/12/2026; em `pessoas[]` toda fonte sai no tema `processos` | o PDF do lote |
 
@@ -356,7 +357,7 @@ Oito consultas de um CPF ou CNPJ previstas para venda avulsa pela Ficha conforme
 | `POST /v1/documentos/{doc}` | abre o lote: `referencia` (até 32), `emolumento_max` (opcional, ignorado), `preco_cotado` (opcional: o `total` do orçamento); `202` com `protocolo` | não (conta isenta) |
 
 Corpo: `documento`, `nome` (3 a 200), `uf` (das 27) e `nascimento` (`AAAA-MM-DD`, opcional).
-A UF é opcional para `processos`, `protestos`, `dividas` e `sancoes` no orçamento e no pedido. A Ficha a omite.
+A UF é opcional para `processos`, `protestos`, `dividas`, `sancoes` e `endereco-recente` no orçamento e no pedido. A Ficha a omite.
 Em Dívidas, a base local da PGFN pode usar uma UF enviada por um parceiro para desempatar homônimos com CPF parcial.
 Sem desempate, a fonte pode devolver resultado ambíguo. Só entra fonte no ar, que
 aceita o tipo e, no CPF, que emite com nome e nascimento (o que a Ficha pergunta). `liberado: false` com
@@ -387,6 +388,17 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
   (15/12/2026). Fora do `pronto`, `resultado` é `null`.
 - O nascimento vai no alvo do lote (`birthdate`) e fica em `consulta_resultados` da conta parceira, como no kit da
   escritura; a retenção da Ficha não alcança esse lado.
+- **`endereco-recente`** (18/12/2026, `App\Services\Relatorios\EnderecoRecentePessoa`): dado pessoal de bureau. O pedido exige
+  `finalidade` (10 a 500 letras), gravada em `consulta_lotes.sensivel_finalidade`; sem ela, `422`
+  `Escreva o motivo da consulta.` `resultado.endereco` traz:
+  - `situacao`: `achou`, `sem_data` (tem endereço, sem data), `sem_endereco` ou `sem_cadastro`. Sem cadastro é resposta e cobra; fonte
+    fora do ar devolve tudo.
+  - `principal` (`rua`, `complemento`, `bairro`, `cidade`, `cep`, `visto_em`): o de `visto_em` mais novo. Não é "o atual".
+  - `outros`: vistos até 90 dias antes do principal, sem repetir; `total` conta os endereços da base; `antigo` diz que a data
+    passou de 12 meses; `telefones` traz até 5, com a data.
+  - `nome_confere` (`true`, `false` ou `null`): compara com o nome do pedido. O nome que a base traz nunca sai na resposta.
+  - `falecido`: a base indica titular falecido.
+  Endereço não é assunto de risco: em `pessoas[]` a pessoa vem com `consultada: false` e sem `fontes`.
 - `GET /v1/relatorios/opcoes` publica `consultas_pessoa`: `{doc: {UF: {PF: preço|null, PJ: preço|null}}}`. `null` = não
   vende ali; a Ficha esconde a consulta que não tem preço em lugar nenhum.
 
@@ -464,6 +476,8 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 - `pessoas[].processos[]` ganhou `valor` e `uf`.
 
 ## Log
+
+- 18/12/2026: nova consulta avulsa `endereco-recente`, só com a Quod, com `finalidade` obrigatória no pedido.
 
 - 17/12/2026 — UF opcional para as avulsas nacionais de Protestos, Dívidas e Sanções.
 

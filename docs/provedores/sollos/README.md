@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-18
 owner: Felipe
 tags: [provedor, sollos, contrato, credito, protesto]
 ---
@@ -166,6 +166,11 @@ decide são as negativações. Como sensível, a categoria de preço seria `inve
 `CatalogoFontesAvulsas::categoriaDePreco()` devolve `simples` para a etapa `credito`, e o preço
 da spec vale. O custo de tabela do Quod é o maior dos dois ids (R$ 0,79); o ledger do provedor
 registra o preço real por id.
+
+**Quod na Ficha do Imóvel (18/12/2026):** `cadastro_quod` atende a consulta avulsa "Endereço mais recente", pela API de
+documentos (`endereco-recente`, [contrato](../../plataforma/api/relatorios.md#consultas-avulsas-de-pessoa-11122026)). É a única
+fonte dela: a data por endereço só existe na Quod. 🔴 **Pendente:** a Sollos confirmar por escrito que o contrato permite
+revender a Quod ao cliente final da Ficha. Até lá, portão `FICHA_ENDERECO_RECENTE=admin`.
 
 A diferença vendida é a data, e está no nome dos cards ("— com a data de cada protesto" ×
 "— resumo, sem datas"). Nenhuma das duas informa o credor. `protestos` trocou de provedor mantendo a
