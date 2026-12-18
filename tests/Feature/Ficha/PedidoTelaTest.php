@@ -168,7 +168,9 @@ it('os dois graus do mesmo tribunal são uma gaveta: aberta enquanto um deles ro
         'tribunais' => [['sigla' => 'TJSP', 'grau' => '1', 'esfera' => 'estadual', 'ufs' => ['SP'], 'estado' => 'achou', 'n' => 2], ['sigla' => 'TJSP', 'grau' => '2', 'esfera' => 'estadual', 'ufs' => ['SP'], 'estado' => 'nada', 'n' => 0]]]]], FichaPedido::PRONTO, 'documento-processos');
     $d = ptJson($this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('data-nome="resultado-pessoa"', false)->getContent());
 
-    expect($d['tribunais'])->toBe([['sigla' => 'TJSP', 'esfera' => 'estadual', 'ufs' => ['SP'], 'estado' => 'achou', 'n' => 2]])
+    expect($d['tribunais'])->toHaveCount(1)
+        ->and($d['tribunais'][0]['logo']['src'])->toStartWith('/')
+        ->and($d['tribunais'][0])->toMatchArray(['sigla' => 'TJSP', 'esfera' => 'estadual', 'ufs' => ['SP'], 'estado' => 'achou', 'n' => 2])
         // O mesmo processo achado em dois sistemas conta uma vez.
         ->and($d['processos'])->toHaveCount(1)->and($d['processos'][0])->toMatchArray(['n' => 1200.5, 'ano' => '2025', 'fala' => 'Cobrança de imposto ou taxa', 'tribunal' => 'TJSP'])
         ->and($d['nome'])->toBe('Jose Lima');
@@ -365,4 +367,14 @@ it('repete a consulta na gaveta com o documento da conta sem expor o CPF', funct
     $this->postJson($this->h.'/documentos/processos/cotar', ['repetir' => $p->codigo(), 'pessoa' => ['nascimento' => '1980-05-10']])->assertOk();
     $this->get(str_replace('processos', 'protestos', $url))->assertNotFound();
     $this->actingAs(ptConta('outra@exemplo.com'))->get($url)->assertNotFound();
+});
+
+it('identifica a marca pela chave da fonte e usa iniciais sem marca cadastrada', function () {
+    $fontes = [['chave' => 'cndt', 'rotulo' => 'CNDT'] + ptFonte('trabalhista', 'negativa'), ptFonte('outro', 'nao_respondeu')];
+    $p = ptPedido(ptConta(), ['tipo' => 'documento', 'documento' => 'certidao-trabalhista',
+        'motor' => ['resultado' => ['pessoas' => [['fontes' => $fontes]]]]], FichaPedido::PRONTO, 'documento-certidao-trabalhista');
+    $dados = app(PedidoTela::class)->de($p, app(AreaFicha::class)->cartao($p))['dados'];
+
+    expect($dados['fontes'][0]['logo']['src'])->toStartWith('/')
+        ->and($dados['fontes'][1]['logo']['iniciais'])->toBe('FX');
 });

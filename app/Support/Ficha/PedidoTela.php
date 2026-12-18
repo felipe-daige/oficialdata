@@ -452,6 +452,10 @@ class PedidoTela
                 };
                 $tribunais = $this->tribunais((array) ($r['tribunais'] ?? []));
 
+                foreach ($tribunais as $i => $tribunal) {
+                    $tribunais[$i]['logo'] = OrgaosFicha::logos([strtolower($tribunal['sigla'])])[0] ?? null;
+                }
+
                 return ['resultado-pessoa', ['pessoa' => $pessoa, 'processos' => $this->processos($r), 'tribunais' => $tribunais, 'devolvido' => (float) $p->devolvido,
                     'reconsultar' => $p->devolvido > 0 && filled(data_get($p->dados, 'pessoa.documento')) && config('app.ficha_compra') ? $p->naArea().'/reconsultar' : null,
                     'termos' => MarcaFicha::urlOficialData('/termos'), 'privacidade' => MarcaFicha::urlOficialData('/privacidade'),
@@ -459,7 +463,7 @@ class PedidoTela
                     'faltaram' => $this->faltaram($tribunais), 'contagem' => $this->contagem($tribunais)]];
             case 'bens':
                 return isset($r['bens']) ? ['resultado-bens', ['bens' => $this->bens($r), 'faixa' => data_get($r, 'termometro.faixa'), 'cobertura' => (array) ($r['ufs'] ?? []), 'mapa' => CoberturaFicha::GRADE, 'resumo' => $c['resumo'] ?? null,
-                    'fontes' => array_values(array_map(fn ($f) => ['nome' => (string) ($f['nome'] ?? ''), 'uf' => $f['uf'] ?? null, 'situacao' => self::situacaoCurta($f['situacao'] ?? null)], (array) ($r['fontes'] ?? [])))]] : null;
+                    'fontes' => array_values(array_map(fn ($f) => ['logo' => self::logoFonte($f), 'nome' => (string) ($f['nome'] ?? ''), 'uf' => $f['uf'] ?? null, 'situacao' => self::situacaoCurta($f['situacao'] ?? null)], (array) ($r['fontes'] ?? [])))]] : null;
             case 'kit':
                 return ($r['documentos'] ?? []) !== [] ? ['resultado-kit', ['documentos' => $this->kit($r), 'nota' => $c['nota'] ?? null, 'pessoas' => $this->pessoas($r)]] : null;
             case 'locacao':
@@ -504,8 +508,8 @@ class PedidoTela
                 // [cor, resposta] por assunto: "nada consta" só quando a fonte respondeu.
                 'temas' => ['processos' => $this->respostaDoTema($p, ['processos', 'certidoes'], count((array) ($p['processos'] ?? []))), 'protestos' => $this->respostaDoTema($p, ['protestos'], count((array) ($p['protestos'] ?? [])))],
                 'protestos' => count((array) ($p['protestos'] ?? [])), 'semResposta' => $conta[LeitorResultados::NAO_RESPONDEU] ?? 0,
-                'fontes' => array_values(array_map(fn ($f) => ['nome' => LaudoImovel::fonte((string) ($f['rotulo'] ?? '')), 'situacao' => self::situacaoCurta($f['situacao'] ?? null)], array_slice($fontes, 0, 40))),
-                'achados' => array_values(array_map(fn ($f) => ['rotulo' => LaudoImovel::fonte((string) ($f['rotulo'] ?? '')), 'texto' => AreaFicha::semDocumento((string) ($f['status_texto'] ?? ''))],
+                'fontes' => array_values(array_map(fn ($f) => ['logo' => self::logoFonte($f), 'nome' => LaudoImovel::fonte((string) ($f['rotulo'] ?? '')), 'situacao' => self::situacaoCurta($f['situacao'] ?? null)], array_slice($fontes, 0, 40))),
+                'achados' => array_values(array_map(fn ($f) => ['logo' => self::logoFonte($f), 'rotulo' => LaudoImovel::fonte((string) ($f['rotulo'] ?? '')), 'texto' => AreaFicha::semDocumento((string) ($f['status_texto'] ?? ''))],
                     array_slice(array_filter($fontes, fn ($f) => ($f['situacao'] ?? null) === self::POSITIVA), 0, 8)))];
         }, array_filter((array) ($r['pessoas'] ?? []), 'is_array')));
     }
@@ -655,10 +659,15 @@ class PedidoTela
         };
     }
 
-    /** @return list<array{nome: string, situacao: string, texto: string}> */
+    /** @return array{nome: string, src: ?string, iniciais?: string} */
+    private static function logoFonte(array $fonte): array
+    {
+        return OrgaosFicha::daFonte((string) ($fonte['chave'] ?? ''), (string) ($fonte['rotulo'] ?? $fonte['nome'] ?? ''));
+    }
+
     private function fontes(array $r): array
     {
-        return array_values(array_map(fn ($f) => ['nome' => LaudoImovel::fonte((string) ($f['rotulo'] ?? '')), 'texto' => AreaFicha::semDocumento((string) ($f['status_texto'] ?? '')),
+        return array_values(array_map(fn ($f) => ['logo' => self::logoFonte($f), 'nome' => LaudoImovel::fonte((string) ($f['rotulo'] ?? '')), 'texto' => AreaFicha::semDocumento((string) ($f['status_texto'] ?? '')),
             'situacao' => self::situacaoCurta($f['situacao'] ?? null)], (array) data_get($r, 'pessoas.0.fontes', [])));
     }
 

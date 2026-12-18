@@ -118,7 +118,7 @@
             </div>
             <sc-if value="{{chips}}">
               <ul style="list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
-                <sc-for list="{{j.chips}}" as="c"><li title="{{c.dica}}" style="min-width: 46px; height: 38px; box-sizing: border-box; padding: 0 8px; border-radius: 9px; display: grid; place-items: center; font-family: 'Courier Prime', monospace; font-size: 15px; font-weight: 700; white-space: nowrap; background: {{c.fundo}}; color: {{c.tinta}}; border: {{c.borda}}">{{c.s}}<span class="a-sr">{{c.leitor}}</span></li></sc-for>
+                <sc-for list="{{j.chips}}" as="c"><li title="{{c.dica}}" style="min-width: 46px; height: 38px; box-sizing: border-box; padding: 0 8px; border-radius: 9px; display: flex; align-items: center; gap: 6px; justify-content: center; font-family: 'Courier Prime', monospace; font-size: 15px; font-weight: 700; white-space: nowrap; background: {{c.fundo}}; color: {{c.tinta}}; border: {{c.borda}}"><sc-if value="{{c.logo}}"><span class="t-orgao" aria-hidden="true" title="{{c.logo.nome}}"><sc-if value="{{c.logo.src}}"><img src="{{c.logo.src}}" alt=""></sc-if>{{c.logo.iniciais}}</span></sc-if>{{c.s}}<span class="a-sr">{{c.leitor}}</span></li></sc-for>
               </ul>
             </sc-if>
           </div>

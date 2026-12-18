@@ -136,7 +136,7 @@
                 return { nome: j[1], total: plural(ts.length, j[2], j[3]),
                     pilulas: [achou.length ? pilula((achou.length === 1 ? um(achou[0]) : achou.length) + ' com processo', 'vermelho') : null, nada.length ? pilula(nada.length + ' nada consta', 'verde') : null,
                         faltou.length ? pilula((faltou.length === 1 ? um(faltou[0]) : faltou.length) + ' sem resposta', 'amarelo') : null].filter(Boolean),
-                    chips: ts.map(function (t) { var k = CHIP[tipoChip(t)]; return { s: curta(t), dica: t.sigla + ': ' + k[0].toLowerCase(), leitor: ', ' + t.sigla + ', ' + k[0].toLowerCase(), fundo: 'var(--t-' + k[1] + ')', tinta: 'var(--t-' + k[2] + ')', borda: k[3] }; }) };
+                    chips: ts.map(function (t) { var k = CHIP[tipoChip(t)]; return { logo: t.logo, s: curta(t), dica: t.sigla + ': ' + k[0].toLowerCase(), leitor: ', ' + t.sigla + ', ' + k[0].toLowerCase(), fundo: 'var(--t-' + k[1] + ')', tinta: 'var(--t-' + k[2] + ')', borda: k[3] }; }) };
             }).filter(Boolean);
             var legenda = [['com', c.com], ['nada', c.nada], ['sem', c.sem]].filter(function (x) { return x[1] > 0; }).map(function (x) { var k = CHIP[x[0]]; return { t: k[0], fundo: 'var(--t-' + k[1] + ')', borda: k[3] }; });
 
