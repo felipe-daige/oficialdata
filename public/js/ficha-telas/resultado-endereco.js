@@ -23,7 +23,7 @@
             var rotulo = function (qual, normal) { return eu.state.copiou && eu.state.qual === qual ? eu.state.copiou : normal; };
             return Object.assign(this.doEnvio(), {
                 selo: { texto: d.sinal.rotulo, fundo: s[0], tinta: s[1] }, titulo: rua ? rua.valor : d.sinal.titulo, frase: d.sinal.frase, consulta: d.ficha.toUpperCase(),
-                candidatos: d.candidatos.map(function (p, i) { return { nome: p.nome, campos: p.campos, rotulo: rotulo(i, 'Copiar o CPF'), copiar: function () { eu.copiar(p.cpf, i, 'CPF copiado'); } }; }),
+                candidatos: d.candidatos.map(function (p, i) { return { criar: p.criar, csrf: document.querySelector('meta[name="csrf-token"]')?.content, nome: p.nome, campos: p.campos, rotulo: rotulo(i, 'Copiar o CPF'), copiar: function () { eu.copiar(p.cpf, i, 'CPF copiado'); } }; }),
                 campos: resto.length ? resto : false,
                 avisos: d.avisos, listas: listas, limite: d.limite,
                 podeCopiar: Boolean(d.copiar), rotuloCopiar: rotulo('endereco', 'Copiar o endereço'), copiar: function () { eu.copiar(d.copiar, 'endereco', 'Endereço copiado'); }

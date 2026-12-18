@@ -344,6 +344,20 @@ class AreaFichaController extends Controller
             + FichaDaPessoa::lista($user, $busca, $filtro));
     }
 
+    public function pessoaDoPedido(string $token, int $posicao, PessoasFicha $pessoas): RedirectResponse
+    {
+        $this->exigir();
+        $user = Auth::user();
+        abort_unless($this->login->podeEntrar($user), 404);
+        $pedido = FichaPedido::where('token', $token)->where('status', FichaPedido::PRONTO)
+            ->where('user_id', $user->accountOwner()->id)->firstOrFail();
+        $alvo = \App\Support\Ficha\DadosDaPessoa::alvo($pedido, $posicao) ?? abort(404);
+        $registro = $pessoas->cadastrar($user, ...$alvo);
+
+        return redirect()->to(MarcaFicha::url('/app/pessoas/'.$registro->id))
+            ->with('status', $registro->wasRecentlyCreated ? 'Pessoa cadastrada.' : 'Esta pessoa já estava na sua conta.');
+    }
+
     public function formPessoa(Request $request, ?int $pessoa = null): Response
     {
         $this->exigir();

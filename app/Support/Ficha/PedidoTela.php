@@ -513,9 +513,9 @@ class PedidoTela
 
         return [
             'sinal' => $l['sinal'], 'campos' => [], 'limite' => $l['limite'], 'avisos' => [], 'tituloOutros' => '', 'outros' => [], 'telefones' => [], 'emails' => [],
-            'candidatos' => array_map(fn (array $x) => ['nome' => $x['nome'] ?? 'Sem nome na base', 'cpf' => $x['cpf'],
+            'candidatos' => array_map(fn (array $x, int $i) => ['criar' => DadosDaPessoa::criar($p, $i), 'nome' => $x['nome'] ?? 'Sem nome na base', 'cpf' => $x['cpf'],
                 'campos' => array_values(array_filter([['rotulo' => 'CPF', 'valor' => $x['cpf']],
-                    ['rotulo' => 'Nascimento', 'valor' => $x['nascimento'] ?? 'A base não informa'], ($x['sexo'] ?? null) !== null ? ['rotulo' => 'Sexo', 'valor' => $x['sexo']] : null]))], $l['candidatos']),
+                    ['rotulo' => 'Nascimento', 'valor' => $x['nascimento'] ?? 'A base não informa'], ($x['sexo'] ?? null) !== null ? ['rotulo' => 'Sexo', 'valor' => $x['sexo']] : null]))], $l['candidatos'], array_keys($l['candidatos'])),
             'copiar' => null, 'devolvido' => (float) $p->devolvido,
         ];
     }

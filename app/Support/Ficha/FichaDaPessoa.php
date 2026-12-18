@@ -205,7 +205,8 @@ final class FichaDaPessoa
     private static function linha(FichaPessoa $p): array
     {
         $aparicoes = $p->aparicoes;
-        $j = self::juntar($aparicoes->pluck('consultas')->all());
+        $resumo = DadosDaPessoa::paraResumo($aparicoes);
+        $j = self::juntar($resumo->pluck('consultas')->all());
         $temas = self::temas($j['fontes'], $j['processos'], $j['protestos']);
         $ultima = $aparicoes->first();
 
@@ -217,7 +218,7 @@ final class FichaDaPessoa
             'cadastrada' => $ultima === null,
             'papel' => $ultima !== null ? self::papelTexto($ultima) : 'Cadastrada',
             'achado' => $aparicoes->contains('origem', 'matricula'),
-            'selo' => $aparicoes->isEmpty() ? self::SELOS['cadastrada'] : self::selo($temas, ...self::emProducao($aparicoes, $j)),
+            'selo' => $resumo->isEmpty() ? self::SELOS['cadastrada'] : self::selo($temas, ...self::emProducao($resumo, $j)),
             'quando' => $ultima?->updated_at === null ? $p->created_at->timezone(AreaFicha::FUSO)->format('d/m/Y')
                 : ($ultima->updated_at->gt(now()->subMinute()) ? 'agora' : $ultima->updated_at->locale('pt_BR')->diffForHumans()),
         ];
@@ -236,9 +237,10 @@ final class FichaDaPessoa
             return null;
         }
         $aparicoes = $p->aparicoes;
-        $j = self::juntar($aparicoes->map(fn (FichaPessoaPedido $a) => self::comOrigem($a))->all());
-        $agora = ConsultasDaPessoa::agora($aparicoes, $p);
-        $temas = self::comAtalhos(self::temas($j['fontes'], $j['processos'], $j['protestos']), $p, $j, $agora, ConsultasDaPessoa::soNoPdf($aparicoes, $p));
+        $resumo = DadosDaPessoa::paraResumo($aparicoes);
+        $j = self::juntar($resumo->map(fn (FichaPessoaPedido $a) => self::comOrigem($a))->all());
+        $agora = ConsultasDaPessoa::agora($resumo, $p);
+        $temas = self::comAtalhos(self::temas($j['fontes'], $j['processos'], $j['protestos']), $p, $j, $agora, ConsultasDaPessoa::soNoPdf($resumo, $p));
         $conferida = $aparicoes->first(fn ($a) => $a->consultas !== null);
         $daTela = fn (array $fontes) => array_values(array_map(fn ($f) => ['chave' => (string) ($f['chave'] ?? ''), 'rotulo' => (string) ($f['rotulo'] ?? $f['chave'] ?? ''), 'icone' => self::iconeDa((array) $f, $j['processos']),
             'texto' => self::situacaoTexto((array) $f), 'link' => $f['_de']['link'] ?? null], $fontes));
@@ -258,7 +260,7 @@ final class FichaDaPessoa
             'nascimento' => $p->tipo === 'PF' ? $p->nascimento?->format('d/m/Y') : null,
             'conferida_em' => $conferida?->updated_at?->timezone(AreaFicha::FUSO)->format('d/m/Y'),
             // Consultando mais alguma coisa, o carimbo não diz "sem pendência" antes da hora; pendência já achada, sim.
-            'selo' => $agora !== [] && ! in_array('x', array_column($temas, 'icone'), true) ? self::SELOS['consultando'] : ($aparicoes->isEmpty() ? self::SELOS['cadastrada'] : self::selo($temas, ...self::emProducao($aparicoes, $j))),
+            'selo' => $agora !== [] && ! in_array('x', array_column($temas, 'icone'), true) ? self::SELOS['consultando'] : ($resumo->isEmpty() ? self::SELOS['cadastrada'] : self::selo($temas, ...self::emProducao($resumo, $j))),
             'temas' => $temas,
             'consultando' => $agora !== [],
             'marca' => self::marca($aparicoes),
@@ -267,6 +269,7 @@ final class FichaDaPessoa
             'tribunais' => $tribunais,
             'protestos' => $j['protestos'],
             'protestos_total' => array_sum(array_map(fn ($x) => (float) ($x['valor'] ?? 0), $j['protestos'])),
+            'blocos' => DadosDaPessoa::blocos($p),
             'onde' => self::onde($aparicoes, $user, $p, $agora),
             'antes' => self::antesDeAssinar($temas, self::semResposta($j['fontes'], $tribunais)),
             'conferida' => collect($temas)->contains(fn ($t) => $t['icone'] !== '-'),

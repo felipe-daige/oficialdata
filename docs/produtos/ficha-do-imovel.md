@@ -139,8 +139,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
     ("Liberar localizar pessoas"); fica no registro de ações. Quem não foi liberado recebe 404. Admin vê sempre.
   - 🔴 parentes nunca aparecem (a API não manda). A fonte também não data o endereço, e a tela não diz qual é o mais recente.
   - login confirmado, motivo, link fechado e cobrança de "sem cadastro" como no Endereço mais recente.
-  - CPF pelo nome: um cartão por pessoa, com CPF, nascimento e "Copiar o CPF"; avisa que nome igual não é a mesma pessoa. Não
-    cria página em Pessoas, porque ninguém foi escolhido. A retenção apaga os candidatos junto com os dados do pedido.
+  - CPF pelo nome: um cartão por pessoa, com CPF, nascimento e "Copiar o CPF"; avisa que nome igual não é a mesma pessoa. Só o clique em “Criar ficha” cadastra a pessoa escolhida na conta do pedido. A retenção apaga os candidatos junto com os dados do pedido.
 - [x] **Voltar ao pedido depois de criar a conta** (18/12/2026): o destino vai junto do link do e-mail (confirmar ou trocar a
   senha), então funciona também quando a pessoa abre o e-mail em outro aparelho. Só aceita endereço da área (`/app/...`).
 - [x] **Kit da escritura** (07/12/2026), R$ 99 + cartório, R$ 29 por vendedor a mais (até 4): inteiro
@@ -597,6 +596,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+- [x] 18/12/2026 A ficha lê os contatos nos pedidos da conta até a retenção, sem alterar os cinco temas. “Só tenho o nome” respeita a venda e cada candidato identificado pode ser cadastrado pelo resultado guardado.
 - [x] 18/12/2026 Pessoas sem pedido mostram “Não consultada” e a orientação de guarda. A gaveta fecha pelo fundo e limpa o erro ao corrigir o campo.
 
 - 18/12/2026 A lista ganhou o filtro Cadastradas e usa a data do cadastro quando não há aparições. O cadastro repetido só completa campos vazios na mesma conta.
