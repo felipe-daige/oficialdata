@@ -7,6 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 18/12/2026 — Lupa percorre a casa e desenha a confirmação. Placa destaca VENDE-SE e acompanha os tirantes em arco. Chromium claro e escuro, 390 e 1366 px.
 - [x] 18/12/2026 — Relatórios da Ficha com gesto de assinatura, aviso oscilante, documentos em leque e salto do marcador. Conferidos no Chromium em 390 e 1366 px, claro e escuro, com cancelamento por movimento reduzido.
 - [x] 17/12/2026 — Nos temas e no histórico da pessoa, Reconsultar (lupa) vem antes de Abrir Resultado (olho), inclusive na navegação pelo teclado.
 - [x] 17/12/2026 — Na ficha da pessoa, “Reconsultar” ao lado de “Abrir Resultado” abre a gaveta da avulsa com a pessoa preenchida. Vale para temas com um pedido e para o histórico, enquanto a consulta estiver à venda e o tema sem execução em curso.
