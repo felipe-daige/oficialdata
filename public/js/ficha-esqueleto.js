@@ -4,11 +4,13 @@
     const ATRASO_MS = 150;
     const DEMORA_MS = 10000;
     const paginas = {
+        '/app/relatorios': 'relatorios',
+        '/app/consultas': 'consultas',
+        '/app/certidoes': 'consultas',
         '/app/pedidos': 'pedidos',
-        '/app/certidoes': 'certidoes',
         '/app/plano': 'plano',
     };
-    const menu = '.a-nav a, .a-nav-cel a, .a-rail > .a-btn, .a-perfil-link';
+    const menu = '.a-nav a, .a-nav-cel a, .a-perfil-link';
     let inicio;
     let demora;
     let original;
@@ -31,7 +33,9 @@
         return para.href;
     }
 
+    // O pedido de cada consulta segue em /app/certidoes/{slug}/pedir, mas no menu ele é de Consultas.
     function secao(caminho, caminhos) {
+        caminho = caminho.replace(/^\/app\/certidoes(?=\/|$)/, '/app/consultas');
         return caminhos.reduce((melhor, candidato) => {
             const casa = caminho === candidato || caminho.startsWith(candidato + '/');
             return casa && (!melhor || candidato.length > melhor.length) ? candidato : melhor;

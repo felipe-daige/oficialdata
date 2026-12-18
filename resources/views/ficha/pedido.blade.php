@@ -11,7 +11,7 @@
 @php
     use App\Http\Controllers\Ficha\CompraFichaController;
     use App\Support\Ficha\MarcaFicha;
-    $repetir = $daConta && $c['tipo'] === 'certidao' && $c['estado'] === 'pronto';
+    $repetir = $daConta && $c['modo'] === 'documento' && $c['estado'] === 'pronto';
     $escura = $tela['escura'] ?? false;
     $resultado = $tela !== null && ! $escura;
     $arquivo = fn (string $caminho) => MarcaFicha::url($caminho).'?v='.filemtime(public_path($caminho));
@@ -40,7 +40,7 @@
 @section('conteudo')
     <div @class(['a', 'a--avulso', 't-pagina', 't-pagina--escura' => $escura])>
         <header class="t-topo">
-            <a class="a-marca" href="{{ MarcaFicha::url($logado ? '/app/pedidos' : '/') }}" aria-label="{{ MarcaFicha::NOME }}, {{ $logado ? 'pedidos' : 'início' }}">@include('ficha.partials.logo')</a>
+            <a class="a-marca" href="{{ MarcaFicha::url($logado ? '/app' : '/') }}" aria-label="{{ MarcaFicha::NOME }}, {{ $logado ? 'pedidos' : 'início' }}">@include('ficha.partials.logo')</a>
             <nav class="t-trilha" aria-label="Trilha">
                 @if ($daConta)<a href="{{ MarcaFicha::url('/app/pedidos') }}">Pedidos</a><span aria-hidden="true">›</span>@endif
                 <span>{{ $c['ficha'] }}</span>
@@ -64,7 +64,7 @@
             @endif
             <span class="t-codigo" title="Código do pedido">{{ $c['codigo'] }}</span>
             @include('ficha.partials.tema')
-            @if (! $daConta && config('app.ficha_compra'))<a class="a-topo-av__entrar" href="{{ MarcaFicha::url($logado ? '/app/pedidos' : '/entrar') }}">{{ $logado ? 'Minha conta' : 'Entrar' }}</a>@endif
+            @if (! $daConta && config('app.ficha_compra'))<a class="a-topo-av__entrar" href="{{ MarcaFicha::url($logado ? '/app' : '/entrar') }}">{{ $logado ? 'Minha conta' : 'Entrar' }}</a>@endif
         </header>
 
         <div @class(['t-duo' => $aoLado])>

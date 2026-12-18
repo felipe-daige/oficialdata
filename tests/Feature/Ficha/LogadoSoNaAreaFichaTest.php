@@ -37,20 +37,20 @@ it('logado, cliente ou admin, sai de toda página do site para a área, com a co
     $this->actingAs($u);
 
     foreach ([
-        '/' => '/app/pedidos',
-        '/?utm_source=x' => '/app/pedidos',
-        '/?ficha=posso-comprar&pedir=1' => '/app/pedidos',
-        '/produtos/posso-comprar' => '/app/pedidos',
-        '/certidoes' => '/app/certidoes',
-        '/documentos/matricula' => '/app/certidoes',
+        '/' => '/app',
+        '/?utm_source=x' => '/app',
+        '/?ficha=posso-comprar&pedir=1' => '/app',
+        '/produtos/posso-comprar' => '/app/relatorios?ver=todos',
+        '/certidoes' => '/app/consultas',
+        '/documentos/matricula' => '/app/consultas',
         '/produtos/posso-comprar/pedir?uf=SP' => '/app/relatorios/posso-comprar/pedir?uf=SP',
         '/documentos/matricula/pedir' => '/app/certidoes/matricula/pedir',
         '/planos' => '/app/planos',
         '/planos?plano=ficha_corretor' => '/app/planos?plano=ficha_corretor',
         '/pedidos/'.$p->token => '/app/relatorios/'.$p->token,
         '/senha' => '/app/senha',
-        '/entrar' => '/app/pedidos',
-        '/criar-conta' => '/app/pedidos',
+        '/entrar' => '/app',
+        '/criar-conta' => '/app',
     ] as $de => $para) {
         $this->get($this->h.$de)->assertRedirect($this->h.$para);
     }
@@ -87,7 +87,7 @@ it('nenhuma tela da área aponta para o site', function () {
     $outro = lsaPedido(lsaConta(['email' => 'outra@exemplo.com']));
     $this->actingAs($u);
 
-    foreach (['/app/pedidos', '/app/certidoes', '/app/plano', '/app/equipe', '/app/perfil', '/app/planos',
+    foreach (['/app/pedidos', '/app/relatorios', '/app/consultas', '/app/plano', '/app/equipe', '/app/perfil', '/app/planos',
         '/app/planos?plano=ficha_corretor', '/app/senha', '/app/relatorios/posso-comprar/pedir', '/app/certidoes/matricula/pedir',
         '/app/pedido/'.$p->codigo(), '/app/relatorios/'.$outro->token] as $tela) {
         $html = $this->get($this->h.$tela)->assertOk()->getContent();

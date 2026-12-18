@@ -11,16 +11,19 @@ use App\Services\Ficha\LoginFicha;
 use App\Services\Ficha\PedidoFichaService;
 use App\Support\Ficha\AreaFicha;
 use App\Support\Ficha\ConsultasDaPessoa;
+use App\Support\Ficha\DocumentosFicha;
 use App\Support\Ficha\FichaDaPessoa;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\Ficha\OrigemFicha;
+use App\Support\Ficha\VitrineConsultas;
+use App\Support\Ficha\VitrineRelatorios;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Área logada da Ficha: entrar com e-mail e senha, criar conta, criar a senha, sair e "Pedidos". Liga com a venda. */
+/** Área logada da Ficha: entrar com e-mail e senha, criar conta, criar a senha, sair, Relatórios, Consultas e Meus pedidos. Liga com a venda. */
 class AreaFichaController extends Controller
 {
     private const RESPOSTA_SENHA = 'Se este e-mail tiver conta na Ficha do Imóvel, enviamos um link para criar a senha. Confira a caixa de entrada e o spam.';
@@ -42,7 +45,7 @@ class AreaFichaController extends Controller
     {
         $this->exigir();
         if ($this->login->podeEntrar(Auth::user())) {
-            return redirect()->to(MarcaFicha::url('/app/pedidos'));
+            return redirect()->to(MarcaFicha::url('/app'));
         }
 
         return $this->telaComGoogle('ficha.entrar', ['titulo' => 'Entrar | '.MarcaFicha::NOME]);
@@ -59,7 +62,7 @@ class AreaFichaController extends Controller
             Auth::login($resultado);
             $request->session()->regenerate();
 
-            return redirect()->to(MarcaFicha::url('/app/pedidos'));
+            return redirect()->to(MarcaFicha::url('/app'));
         }
         if ($resultado === 'confirmar') {
             return $voltar->with('status', 'Confirme o seu e-mail para entrar. Enviamos um link para '.mb_strtolower(trim($dados['email'])).'.');
@@ -101,14 +104,14 @@ class AreaFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app/pedidos'));
+        return redirect()->to(MarcaFicha::url('/app'));
     }
 
     public function criarConta(): Response
     {
         $this->exigir();
         if ($this->login->podeEntrar(Auth::user())) {
-            return redirect()->to(MarcaFicha::url('/app/pedidos'));
+            return redirect()->to(MarcaFicha::url('/app'));
         }
 
         return $this->telaComGoogle('ficha.criar-conta', ['titulo' => 'Criar conta | '.MarcaFicha::NOME]);
@@ -183,7 +186,7 @@ class AreaFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app/pedidos'))->with('status', 'Senha salva. Da próxima vez, entre com o seu e-mail e esta senha.');
+        return redirect()->to(MarcaFicha::url('/app'))->with('status', 'Senha salva. Da próxima vez, entre com o seu e-mail e esta senha.');
     }
 
     /** Link de confirmação do e-mail: abrir só mostra o botão. */
@@ -191,7 +194,7 @@ class AreaFichaController extends Controller
     {
         $this->exigir();
         if ($this->login->podeEntrar(Auth::user())) {
-            return redirect()->to(MarcaFicha::url('/app/pedidos'));
+            return redirect()->to(MarcaFicha::url('/app'));
         }
         $user = $request->hasValidSignature() ? $this->login->quem($nonce, LoginFicha::CONFIRMAR) : null;
         if ($user === null) {
@@ -214,7 +217,7 @@ class AreaFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app/pedidos'));
+        return redirect()->to(MarcaFicha::url('/app'));
     }
 
     private function linkInvalido(): Response
@@ -239,10 +242,51 @@ class AreaFichaController extends Controller
         return redirect()->to(MarcaFicha::url('/'));
     }
 
-    /**
-     * Pedidos (`/app/pedidos`): o que dá para pedir, o que espera o cliente e o histórico da conta. Com equipe, todos veem
-     * todos, com quem pediu. Até 16/12/2026 havia duas listas iguais, "Meus relatórios" e "Meus pedidos".
-     */
+    /** A entrada da conta: quem nunca pediu vê o que dá para pedir; quem já pediu, os pedidos. */
+    public function inicio(Request $request): Response
+    {
+        $this->exigir();
+        $user = Auth::user();
+        // O aviso ("Senha salva", "Este link não vale mais") atravessa o desvio.
+        $request->session()->reflash();
+        if (! $this->login->podeEntrar($user)) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+        $pediu = FichaPedido::where('user_id', $user->accountOwner()->id)->exists();
+
+        return redirect()->to(MarcaFicha::url($pediu ? '/app/pedidos' : MarcaFicha::RELATORIOS));
+    }
+
+    /** Relatórios (`/app/relatorios`): os seis, cada um com o que confere, os órgãos e o preço. */
+    public function relatorios(): Response
+    {
+        $this->exigir();
+        if (! $this->login->podeEntrar(Auth::user())) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+
+        return $this->tela('ficha.area.relatorios', ['titulo' => 'Relatórios | '.MarcaFicha::NOME,
+            'relatorios' => VitrineRelatorios::todos(), 'aPartirDe' => VitrineConsultas::aPartirDe()]);
+    }
+
+    /** Consultas (`/app/consultas`): certidões, matrícula e pesquisas avulsas, cada uma levando ao pedido que já conhece a conta. */
+    public function consultas(Request $request): Response
+    {
+        $this->exigir();
+        $user = Auth::user();
+        if (! $this->login->podeEntrar($user)) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+        // Veio da página da pessoa: as consultas dela sobem e levam a pessoa ao formulário.
+        $daPessoa = FichaDaPessoa::escolhida($user, $request->query('pessoa'));
+        $documentos = array_values(array_filter(DocumentosFicha::todos(), fn (array $d) => DocumentosFicha::vende($d)));
+
+        return $this->tela('ficha.area.consultas', ['titulo' => 'Consultas | '.MarcaFicha::NOME, 'daPessoa' => $daPessoa,
+            'grupos' => VitrineConsultas::grupos($documentos, $daPessoa !== null ? 'pessoa' : null),
+            'relatorio' => collect(VitrineRelatorios::todos())->firstWhere('slug', 'posso-comprar')]);
+    }
+
+    /** Meus pedidos (`/app/pedidos`): o que espera o cliente e o histórico da conta. Com equipe, todos veem todos, com quem pediu. */
     public function pedidos(AreaFicha $area): Response
     {
         $this->exigir();
@@ -254,25 +298,10 @@ class AreaFichaController extends Controller
         $daConta = fn () => FichaPedido::with(['autor', 'relatorio', 'pagamento'])->where('user_id', $user->accountOwner()->id)->latest('id');
         $pedidos = $daConta()->simplePaginate(20)->through(fn (FichaPedido $pedido) => $area->cartao($pedido, $user));
 
-        return $this->tela('ficha.area.pedidos', ['titulo' => 'Pedidos | '.MarcaFicha::NOME, 'pedidos' => $pedidos,
+        return $this->tela('ficha.area.pedidos', ['titulo' => 'Meus pedidos | '.MarcaFicha::NOME, 'pedidos' => $pedidos,
             // O que espera o Pix ou a aprovação aparece em toda página do histórico.
             'esperando' => $daConta()->whereIn('status', [FichaPedido::AGUARDANDO_PAGAMENTO, FichaPedido::ORCADO])->limit(5)->get()
                 ->map(fn (FichaPedido $pedido) => $area->cartao($pedido, $user))->all()]);
-    }
-
-    /** Certidões avulsas: os documentos à venda, cada um levando ao pedido que já conhece a conta. */
-    public function documentos(Request $request): Response
-    {
-        $this->exigir();
-        $user = Auth::user();
-        if (! $this->login->podeEntrar($user)) {
-            return redirect()->to(MarcaFicha::url('/entrar'));
-        }
-
-        return $this->tela('ficha.area.documentos', ['titulo' => 'Certidões e pesquisas | '.MarcaFicha::NOME,
-            // Veio da página da pessoa: as consultas dela levam a pessoa ao formulário.
-            'daPessoa' => FichaDaPessoa::escolhida($user, $request->query('pessoa')),
-            'documentos' => array_values(array_filter(\App\Support\Ficha\DocumentosFicha::todos(), fn (array $d) => \App\Support\Ficha\DocumentosFicha::vende($d)))]);
     }
 
     /** Pessoas (`/app/pessoas`, 15/12/2026): quem entrou nos pedidos da conta, com busca e filtro por papel. */
