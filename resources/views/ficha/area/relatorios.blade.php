@@ -73,6 +73,6 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ MarcaFicha::url('js/ficha-miniatura-compra.js') }}?v={{ filemtime(public_path('js/ficha-miniatura-compra.js')) }}" defer></script>
+    <script src="{{ MarcaFicha::url('js/ficha-miniaturas.js') }}?v={{ filemtime(public_path('js/ficha-miniaturas.js')) }}" defer></script>
     <script src="{{ MarcaFicha::url('js/ficha-painel.js') }}?v={{ filemtime(public_path('js/ficha-painel.js')) }}" defer></script>
 @endpush
