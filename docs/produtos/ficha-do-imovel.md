@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 18/12/2026 — Formulários compactos nas gavetas de Consultas, Relatórios e consultas da pessoa.
+
 - [x] 18/12/2026: consultas **Contatos e endereços** (R$ 19,90), **Localização completa** (R$ 24,90) e **CPF pelo nome completo** (R$ 9,90), só para a conta que o admin libera, sem parentes.
 - [ ] Na OficialData, liberar `investigativa_cpf` e `busca_cpf_por_nome` para a conta parceira da Ficha (161). Antes disso as três não aparecem para ninguém.
 - [x] 18/12/2026: consulta avulsa **Endereço mais recente** (Quod, PF e PJ, R$ 9,90), com login confirmado e motivo obrigatórios, resultado só para a conta do pedido. Atrás do portão `FICHA_ENDERECO_RECENTE=admin`.
@@ -593,6 +595,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+- 18/12/2026 — Ajustamos a largura de datas, UF e documentos nas gavetas. No celular, os controles têm 48 px de altura e os pares de campos quebram a linha conforme o espaço.
+
 - 18/12/2026: `/app/consultas` ganhou o card Endereço mais recente no grupo Da pessoa. Resultado em tela própria (`telas/resultado-endereco`), com copiar, enviar e PDF em laudo.
 - [x] 18/12/2026 — Certidão avulsa da Justiça Federal pede todas as regiões do CJF sem selecionar UF. O retorno pode ser parcial. A certidão cível do TJ continua estadual.
 - 18/12/2026 — A placa VENDE-SE acompanha os dois tirantes fixos na travessa e balança com amplitude decrescente.

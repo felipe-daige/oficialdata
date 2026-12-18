@@ -1276,3 +1276,35 @@ a.pd-linha:hover{background:var(--faixa)}.a a.pd-linha:focus-visible{outline-off
 .rl-cena [data-gesto="aviso"] { transform-origin: 188px 59px; }
 .rl-cena [data-gesto^="folha"] { transform-origin: 42px 84px; }
 .rl-cena [data-gesto="marcador"] { transform-origin: 173px 88px; }
+
+/* A largura aqui é a do iframe do pedido. Preserva as páginas de compra fora da gaveta. */
+.pedido-incorporado .a-campo { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.pedido-incorporado .a-campo input[type="date"] { max-width: 184px; }
+html[data-theme="dark"] .pedido-incorporado input[type="date"] { color-scheme: dark; }
+.pedido-incorporado .a-campo select:is([name="uf"], [name$="[uf]"]) { max-width: 120px; }
+.pedido-incorporado .a-campo input[data-mascara="documento"] { max-width: 244px; }
+.pedido-incorporado .a-campo input[data-mascara="matricula"] { max-width: 220px; }
+.pedido-incorporado .a-campo input[data-mascara="cartorio"] { max-width: 144px; }
+
+@media (max-width: 760px) {
+    .pedido-incorporado .a-bloco { margin-top: 24px; padding-top: 18px; }
+    .pedido-incorporado .a-campo :is(input, select) { height: 48px; padding-inline: 10px; }
+    .pedido-incorporado :is(.a-grade, .a-aovivo > div:first-child) { gap: 12px; }
+
+    /* Pares curtos só dividem a linha quando cabem, inclusive dentro do cartão de vendedor. */
+    .pedido-incorporado :is(.a-grade, .a-aovivo > div:first-child):has(
+        input[type="date"], input[data-mascara="cartorio"], select[name="uf"], select[name$="[uf]"]
+    ) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+    }
+    .pedido-incorporado .a-campo:has(input[type="date"]):has(+ .a-campo select:is([name="uf"], [name$="[uf]"])) {
+        flex: 0 1 clamp(168px, calc(100% - 124px), 184px);
+    }
+    .pedido-incorporado .a-campo:has(select:is([name="uf"], [name$="[uf]"])) { flex: 0 1 112px; }
+    .pedido-incorporado .a-campo:has(select[name$="[municipio]"]) { flex: 1 1 238px; }
+    .pedido-incorporado .a-campo:has(input[name$="[municipio]"], input[name="aluguel"]) { flex: 1 1 156px; }
+    .pedido-incorporado .a-campo:has(input:is([data-mascara="cartorio"], [data-mascara="matricula"],
+        [name$="[livro]"], [name$="[folha]"], [name$="[folhas]"])) { flex: 1 1 max(124px, calc(50% - 6px)); }
+}
