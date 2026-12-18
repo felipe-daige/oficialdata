@@ -188,16 +188,17 @@ it('lê a oferta do CTA da config do trial, nunca de texto escrito no desenho', 
     // O CTA circula por e-mail muito depois de a peça ser gerada. Número escrito no Blade vira
     // promessa vencida no dia em que o trial mudar — é o mesmo princípio da manchete.
     // 🔴 Desde 2026-09-30 o trial NÃO concede saldo: a oferta não tem campo de saldo para o
-    // desenho prometer. O trial é o plano Comercial (R$ 899) desde 2026-10-13, com o nome lido de
-    // `TrialOferta::plano()` (aqui sem planos semeados, cai no literal).
+    // desenho prometer. O plano do trial muda com o tempo (Comercial em 13/10/2026, Escritório desde
+    // 09/12/2026): o nome vem de `TrialOferta::plano()`, lido de `trial.plano_manual_codigo`, e o
+    // teste confere contra ele, sem o nome escrito aqui.
     expect($peca['oferta'])->not->toHaveKey('saldo')
         ->and($peca['oferta']['dias'])->toBe(11)
-        ->and($peca['oferta']['plano'])->toBe('Comercial')
+        ->and($peca['oferta']['plano'])->toBe(\App\Support\TrialOferta::plano())
         ->and($peca['oferta']['aprovacao_manual'])->toBeTrue();
 
     $html = view('reports.catalogo-comercial', ['peca' => $peca])->render();
 
-    expect($html)->toContain('11 dias do Comercial')
+    expect($html)->toContain('11 dias do '.\App\Support\TrialOferta::plano())
         ->and($html)->not->toMatch('/R\$\s*\d+[^<]*de saldo|saldo de R\$|ganhe saldo/iu');
 });
 
