@@ -23,9 +23,13 @@
     // Consulta avulsa de pessoa: sem cartório; o preço depende do estado e do tipo de pessoa (a cotação diz).
     $consultaPessoa = $doc['campos'] === 'consulta-pessoa';
     $semEstado = $consultaPessoa && \App\Services\Api\DocumentosPessoaApi::semEstado($doc['slug']);
-    // Endereço mais recente (dado pessoal de bureau): motivo no lugar do nascimento, e a cobrança sem cadastro dita antes.
+    // Localizar pessoa (dado pessoal): motivo no lugar do nascimento, e a cobrança sem cadastro dita antes.
     $comMotivo = DocumentosFicha::exigeLogin($doc['produto']);
+    // CPF pelo nome: só o nome entra. As da base de localização atendem só CPF.
+    $porNome = $doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NOME;
+    $soCpf = \App\Services\Api\DocumentosPessoaApi::exigeLiberacao($doc['slug']);
     $notaPessoa = match (true) {
+        $porNome => 'Preço fechado. Se a base não achar ninguém, a consulta é cobrada mesmo assim.',
         $comMotivo => 'Preço fechado. Se a base não tiver cadastro, a consulta é cobrada mesmo assim.',
         $doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL => 'Preço fechado. A busca é em todo o Brasil.',
         $semEstado => 'Consulta nacional. Confira o valor antes de pagar.',

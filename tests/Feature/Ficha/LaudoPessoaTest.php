@@ -18,7 +18,7 @@ function laudoPessoaLote(array $dados, string $documento = '11144477735', string
 {
     $dono = App\Models\User::factory()->create();
     $lote = ConsultaLote::create(['user_id' => $dono->id, 'status' => ConsultaLote::STATUS_CONCLUIDO, 'total_participantes' => 1, 'creditos_cobrados' => 0,
-        'origem' => ConsultaLote::ORIGEM_PARCEIRO, 'tab_id' => 'doc-x', 'fontes_selecionadas' => [], 'resultado_resumo' => ['documento_parceiro' => []]]);
+        'origem' => ConsultaLote::ORIGEM_PARCEIRO, 'tab_id' => 'doc-x', 'fontes_selecionadas' => [], 'resultado_resumo' => ['documento_parceiro' => ['nome_busca' => $nome]]]);
     $cliente = App\Models\Cliente::create(['user_id' => $dono->id, 'tipo_pessoa' => strlen($documento) === 14 ? 'PJ' : 'PF', 'documento' => $documento, 'nome' => $nome, 'razao_social' => $nome, 'ativo' => true]);
     $dados = array_map(fn ($b) => is_array($b) && isset($b['comprovante_arquivo']) ? ['comprovante_arquivo' => "comprovantes/{$dono->id}/".$b['comprovante_arquivo']] + $b : $b, $dados);
     ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'cliente_id' => $cliente->id, 'alvo_tipo' => 'cliente', 'resultado_dados' => $dados,
@@ -30,7 +30,8 @@ function laudoPessoaLote(array $dados, string $documento = '11144477735', string
 function laudoPessoaTexto(string $doc, array $dados, array $chaves, ?array $cliente = null, array $alvo = []): string
 {
     [$lote, $dados] = laudoPessoaLote($dados, ...$alvo);
-    $pdf = app(LaudoPessoaPdf::class)->gerar($lote, $doc, $dados, $chaves, MarcaPdf::ficha(77, $cliente));
+    $localizacao = app(App\Services\Api\DocumentosPessoaApi::class)->localizacao($lote, ['doc' => $doc, 'chaves' => $chaves], $dados, array_values(array_intersect($chaves, array_keys($dados))));
+    $pdf = app(LaudoPessoaPdf::class)->gerar($lote, $doc, $dados, $chaves, MarcaPdf::ficha(77, $cliente), $localizacao);
     $arq = tempnam(sys_get_temp_dir(), 'laudo');
     file_put_contents($arq, (string) $pdf);
     $texto = (string) shell_exec('pdftotext -layout '.escapeshellarg($arq).' - 2>/dev/null');
@@ -313,4 +314,53 @@ it('endereço: nome diferente avisa sem mostrar o da base, data velha e base vaz
 
     expect($velho)->toContain('DATA ANTIGA')->toContain('O nome na base é outro')->toContain('titular falecido')->not->toContain('JOAQUIM')->not->toContain('Joaquim')
         ->and($vazio)->toContain('A base não tem cadastro deste documento')->not->toContain('Nada consta')->not->toContain('O endereço mais');
+});
+
+/* Base de localização (18/12/2026): só endereços, telefones e e-mails da própria pessoa. */
+function laudoLocalizacao(array $s = []): array
+{
+    return ['investigativa_cpf' => $s + ['status' => 'Positiva', 'nome' => 'MARIA DA SILVA', 'nascimento' => '10/05/1980', 'mae' => 'MAE SEGREDO', 'pai' => 'PAI SEGREDO', 'pis' => '12345678900',
+        'titulo_eleitoral' => '998877665544', 'comprovante_arquivo' => 'comprovantes/1/parentes.pdf',
+        'enderecos' => ['AV BRASIL, 900 - CENTRO, SANTOS-SP 11010000', 'R DAS FLORES, 120 - AP 31 - JARDIM PAULISTA, SAO PAULO-SP 01409000'],
+        'telefones' => [['numero' => '11988887777', 'tipo' => 'proprietario', 'operadora' => 'VIVO'], ['numero' => '11955554444', 'tipo' => 'referencial']],
+        'emails' => ['MARIA@EXEMPLO.COM', 'sem-arroba'], 'parentes' => [['nome' => 'FILHO SEGREDO', 'parentesco' => 'FILHO(A)', 'cpf' => '52998224725']]]];
+}
+
+it('contatos e endereços: sai sem data, sem dizer qual é o mais recente e sem parente nenhum', function () {
+    $texto = laudoPessoaTexto('contatos-enderecos', laudoLocalizacao(), ['investigativa_cpf']);
+
+    expect($texto)->toContain('CONTATOS E ENDEREÇOS')->toContain('Encontramos 2 endereços')->toContain('Av Brasil, 900')->toContain('01409-000')
+        ->toContain('(11) 98888-7777')->toContain('maria@exemplo.com')->toContain('não diz a data')
+        ->not->toContain('Visto na base em')->not->toContain('Sem data')->not->toContain('SEGREDO')->not->toContain('Segredo')->not->toContain('12345678900')
+        ->not->toContain('998877665544')->not->toContain('95555-4444')->not->toContain('529.982')->not->toContain('sem-arroba')->not->toContain('atual')->not->toContain('—');
+});
+
+it('localização completa: a data da Quod elege o endereço, e o mesmo lugar nas duas bases vira um só', function () {
+    $this->travelTo('2026-12-18 12:00:00');
+    $texto = laudoPessoaTexto('endereco-completo', laudoLocalizacao() + laudoQuod([
+        ['tipo' => 'Endereço', 'contato' => 'RUA DAS FLORES, 120 - AP 31 - JARDIM PAULISTA - SAO PAULO/SP - CEP 01409-000', 'visto_em' => '12/11/2026'],
+        ['tipo' => 'Telefone', 'contato' => '(11) 98888-7777', 'visto_em' => '01/02/2025'],
+    ]), ['investigativa_cpf', 'cadastro_quod']);
+
+    expect($texto)->toContain('LOCALIZAÇÃO COMPLETA')->toContain('Visto na base em 12/11/2026')->toContain('Duas bases')->toContain('Outros endereços')
+        ->toContain('Av Brasil, 900')->toContain('Sem data')->toContain('maria@exemplo.com')->not->toContain('Segredo')->not->toContain('não respondeu')
+        ->and(substr_count($texto, '01409-000'))->toBe(1)->and(substr_count($texto, '98888-7777'))->toBe(1);
+});
+
+it('localização completa: base que não respondeu é dita, com a devolução', function () {
+    expect(laudoPessoaTexto('endereco-completo', laudoLocalizacao(), ['investigativa_cpf', 'cadastro_quod']))
+        ->toContain('Uma das bases não respondeu')->toContain('só com a base de localização')->toContain('foi devolvido');
+});
+
+it('CPF pelo nome: todos os candidatos, sem dizer qual é, e sem o documento da casa', function () {
+    $bloco = ['status' => 'Positiva', 'total_origem' => 40, 'candidatos' => [
+        ['cpf' => '52998224725', 'nome' => 'MARIA DA SILVA', 'nascimento' => '01/01/1990', 'sexo' => 'F - FEMININO'],
+        ['cpf' => '11144477735', 'nome' => 'MARIA DA SILVA', 'nascimento' => '10/05/1980', 'sexo' => 'F - FEMININO'],
+        ['cpf' => '00000000000', 'nome' => 'INVALIDO', 'nascimento' => null, 'sexo' => null]]];
+    $texto = laudoPessoaTexto('cpf-pelo-nome', ['busca_cpf_por_nome' => $bloco], ['busca_cpf_por_nome'], null, ['63112970000107']);
+
+    expect($texto)->toContain('CPF PELO NOME')->toContain('2 pessoas com este nome')->toContain('529.982.247-25')->toContain('111.444.777-35')->toContain('01/01/1990')
+        ->toContain('Feminino')->toContain('A base achou 40')->toContain('Nome igual não é a mesma pessoa')->not->toContain('63.112.970')->not->toContain('Invalido')->not->toContain('CNPJ');
+    expect(laudoPessoaTexto('cpf-pelo-nome', ['busca_cpf_por_nome' => ['nada_consta' => true, 'candidatos' => []]], ['busca_cpf_por_nome'], null, ['63112970000107']))
+        ->toContain('não achou ninguém com este nome');
 });

@@ -36,7 +36,7 @@ class LoginFicha
     /**
      * @return User|string a conta, ou `freio`, `confirmar` (senha certa, e-mail sem confirmar) ou `errado`
      */
-    public function tentar(string $email, string $senha): User|string
+    public function tentar(string $email, string $senha, ?string $destino = null): User|string
     {
         $email = mb_strtolower(trim($email));
         $freio = 'ficha-login:'.sha1($email);
@@ -54,7 +54,7 @@ class LoginFicha
         }
         RateLimiter::clear($freio);
         if ($user->email_verified_at === null) {
-            $this->enviar($user, self::CONFIRMAR);
+            $this->enviar($user, self::CONFIRMAR, $destino);
 
             return 'confirmar';
         }
@@ -63,23 +63,26 @@ class LoginFicha
     }
 
     /** Esqueci a senha: só conta da Ficha ativa recebe; quem pede não sabe se havia conta. */
-    public function pedirSenha(string $email): void
+    public function pedirSenha(string $email, ?string $destino = null): void
     {
         $user = $this->conta(mb_strtolower(trim($email)));
         if ($user !== null) {
-            $this->enviar($user, self::SENHA);
+            $this->enviar($user, self::SENHA, $destino);
         }
     }
 
-    /** Manda o link do tipo pedido, com freio por e-mail: ninguém enche a caixa de outra pessoa. */
-    public function enviar(User $user, string $tipo): bool
+    /**
+     * Manda o link do tipo pedido, com freio por e-mail: ninguém enche a caixa de outra pessoa. `$destino` é a tela em que
+     * a pessoa estava (caminho nosso, posto pela sessão): vai com o link, para ela continuar dali também em outro aparelho.
+     */
+    public function enviar(User $user, string $tipo, ?string $destino = null): bool
     {
         if (! RateLimiter::attempt('ficha-entrar:'.sha1(mb_strtolower($user->email)), 3, fn () => true, 600)) {
             return false;
         }
 
         $nonce = Str::random(40);
-        Cache::put(self::CHAVE.$nonce, ['id' => $user->id, 'tipo' => $tipo], now()->addMinutes(self::MINUTOS));
+        Cache::put(self::CHAVE.$nonce, ['id' => $user->id, 'tipo' => $tipo, 'destino' => $destino], now()->addMinutes(self::MINUTOS));
         $rota = $tipo === self::SENHA ? 'ficha.senha.link' : 'ficha.entrar.link';
         $url = URL::temporarySignedRoute($rota, now()->addMinutes(self::MINUTOS), ['nonce' => $nonce]);
         $user->notify(new LinkEntrarFichaNotification($url, $tipo));
@@ -97,6 +100,14 @@ class LoginFicha
         $user = User::find($dados['id'] ?? null);
 
         return $this->podeEntrar($user) ? $user : null;
+    }
+
+    /** A tela em que a pessoa estava quando pediu o link. Ler antes de `consumir`, que apaga o link. */
+    public function destino(string $nonce): ?string
+    {
+        $destino = data_get(Cache::get(self::CHAVE.$nonce), 'destino');
+
+        return is_string($destino) && str_starts_with($destino, '/app/') ? $destino : null;
     }
 
     /**

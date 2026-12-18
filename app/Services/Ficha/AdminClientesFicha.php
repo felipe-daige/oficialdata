@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Admin\AdminAcaoService;
 use App\Services\SaldoService;
 use App\Support\Documento;
+use App\Support\FonteSensivel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -31,8 +32,13 @@ class AdminClientesFicha
         'senha' => 'Mandar link de senha',
         'bloquear' => 'Bloquear',
         'desbloquear' => 'Desbloquear',
+        'liberar-localizacao' => 'Liberar localizar pessoas',
+        'retirar-localizacao' => 'Retirar localizar pessoas',
         'nota' => 'Nota',
     ];
+
+    /** O que a liberação abre na conta do cliente: contatos e endereços, localização completa e CPF pelo nome (18/12/2026). */
+    public const LOCALIZACAO = ['investigativa_cpf', 'busca_cpf_por_nome'];
 
     public function __construct(
         private AdminAcaoService $auditoria,
@@ -133,12 +139,17 @@ class AdminClientesFicha
     private function acoes(User $admin, User $cliente): array
     {
         $bloqueado = $cliente->bloqueado_em !== null;
+        // A liberação é da conta: só aparece na ficha do titular, e a equipe herda.
+        $titular = $cliente->accountOwner()->is($cliente) && $cliente->ownedAccount()->exists();
+        $liberada = array_diff(self::LOCALIZACAO, array_keys(FonteSensivel::mapaDe($cliente))) === [];
 
         return array_intersect_key(self::ACOES, array_filter([
             'credito' => $cliente->accountOwner()->is($cliente),
             'senha' => $this->login->podeEntrar($cliente),
             'bloquear' => ! $bloqueado && ! $cliente->is_admin && ! $cliente->is($admin),
             'desbloquear' => $bloqueado,
+            'liberar-localizacao' => $titular && ! $liberada,
+            'retirar-localizacao' => $titular && $liberada,
             'nota' => true,
         ]));
     }
@@ -162,6 +173,10 @@ class AdminClientesFicha
                 'credito' => $this->auditoria->creditar($admin, $alvo, (float) $dados['valor'], $motivo),
                 'bloquear' => $this->auditoria->bloquear($admin, $alvo, $motivo),
                 'desbloquear' => $this->auditoria->desbloquear($admin, $alvo, $motivo),
+                'liberar-localizacao' => $this->auditoria->definirFontesSensiveis($admin, $alvo,
+                    array_merge(array_keys(FonteSensivel::mapaDe($alvo)), self::LOCALIZACAO), $motivo),
+                'retirar-localizacao' => $this->auditoria->definirFontesSensiveis($admin, $alvo,
+                    array_values(array_diff(array_keys(FonteSensivel::mapaDe($alvo)), self::LOCALIZACAO)), $motivo),
                 'nota' => $this->auditoria->registrar($admin, $alvo, 'ficha_cliente_nota', $motivo),
             };
         });
@@ -170,6 +185,8 @@ class AdminClientesFicha
             'credito' => 'Crédito adicionado ao saldo.',
             'bloquear' => 'Acesso do cliente bloqueado.',
             'desbloquear' => 'Acesso do cliente desbloqueado.',
+            'liberar-localizacao' => 'Cliente liberado para localizar pessoas.',
+            'retirar-localizacao' => 'Liberação de localizar pessoas retirada.',
             'nota' => 'Nota registrada.',
         };
     }

@@ -27,6 +27,12 @@ function fichaPessoaTodasAVenda(): void
     app()->instance('ficha.consultas_pessoa', array_fill_keys(DocumentosFichaPagina::GRUPOS['Consultas da pessoa'], $ufs));
 }
 
+/** O que o visitante vê: as de localizar pessoa só aparecem para conta liberada (LocalizarPessoaFichaTest). */
+function fichaAbertas(): array
+{
+    return array_values(array_filter(DocumentosFicha::todos(), fn (array $d) => ! App\Services\Api\DocumentosPessoaApi::exigeLiberacao($d['slug'])));
+}
+
 it('início: marca, topo, escolha de ficha, consultas, como funciona, diferenciais, planos e dúvidas', function () {
     config(['app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'todos']);
     $r = $this->get(FICHA_HOST.'/')->assertOk()
@@ -59,7 +65,7 @@ it('o nome da página é o do controlador, não o de um laço da view', function
         $esperado['/produtos/'.$p['slug']] = $p['nome'].' | '.MarcaFicha::NOME;
     }
     foreach (array_merge(...array_values(DocumentosFichaPagina::GRUPOS)) as $slug) {
-        if ($d = DocumentosFicha::buscar($slug)) {
+        if (($d = DocumentosFicha::buscar($slug)) && in_array($d, fichaAbertas(), true)) {
             $esperado['/documentos/'.$slug] = $d['nome'].' | '.MarcaFicha::NOME;
         }
     }
@@ -125,8 +131,11 @@ it('consultas avulsas no início: 4 grupos, cada uma leva à sua página, sem pr
     fichaPessoaTodasAVenda();
     $r = $this->get(FICHA_HOST.'/')->assertOk()
         ->assertSeeTextInOrder(['Matrícula e certidões', 'Pesquisas de imóveis', 'Registro, monitor e IPTU', 'Consultas da pessoa']);
-    foreach (DocumentosFicha::todos() as $d) {
+    foreach (fichaAbertas() as $d) {
         $r->assertSee('href="'.FICHA_HOST.'/documentos/'.$d['slug'].'"', false);
+    }
+    foreach (App\Services\Api\DocumentosPessoaApi::COM_LIBERACAO as $slug) {
+        $r->assertDontSee('/documentos/'.$slug.'"', false);
     }
 });
 
@@ -513,7 +522,7 @@ it('consultas avulsas do início: logo de quem emite ou, sem órgão, o seu íco
     $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
     preg_match('#<section[^>]*id="documentos".*?</section>#s', $html, $secao);
     foreach ($slugs as $slug) {
-        if (! (DocumentosFicha::buscar($slug)['disponivel'] ?? false)) {
+        if (! (DocumentosFicha::buscar($slug)['disponivel'] ?? false) || App\Services\Api\DocumentosPessoaApi::exigeLiberacao($slug)) {
             continue;
         }
         // Documento com órgão leva o logo de quem emite (OrgaosFicha); sem órgão, o ícone próprio.
@@ -738,7 +747,7 @@ it('página do vigia só oferece estado aceso no mapa do vigia', function () {
 it('cada consulta avulsa tem página com usos, exemplo, cobertura e pedido', function () {
     config(['app.ficha_compra' => true]);
     fichaPessoaTodasAVenda();
-    foreach (DocumentosFicha::todos() as $d) {
+    foreach (fichaAbertas() as $d) {
         $html = $this->get(FICHA_HOST.'/documentos/'.$d['slug'])->assertOk()
             ->assertSee('<h1>'.$d['nome'].'</h1>', false)
             ->assertSeeTextInOrder(['Você recebe', 'Para que serve', 'Tenha em mãos', 'Prazo', 'De onde vem', 'Onde atende'])

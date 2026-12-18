@@ -55,7 +55,7 @@
     @endif
     <button type="button" class="a-btn a-btn--cheio" data-solicitar>{{ match (true) {
         str_starts_with($d['slug'], 'pesquisa') => 'Pedir pesquisa',
-        in_array($d['slug'], ['protestos', 'processos', 'dividas', 'sancoes', 'endereco-recente'], true) => 'Pedir consulta',
+        in_array($d['slug'], ['protestos', 'processos', 'dividas', 'sancoes'], true) || \App\Services\Api\DocumentosPessoaApi::localiza($d['slug']) => 'Pedir consulta',
         $d['slug'] === 'inteiro-teor' || str_starts_with($d['slug'], 'certidao') || $d['slug'] === 'debitos-federais' => 'Pedir certidão',
         default => 'Pedir documento',
     } }}</button>

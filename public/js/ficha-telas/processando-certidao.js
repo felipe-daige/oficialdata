@@ -1,11 +1,11 @@
 /* Processando de uma certidão avulsa (tribunal, Receita, protesto, prefeitura): a máquina espera a resposta e imprime
- * quando ela chega. O papel traz o que sabemos do pedido, e o carimbo é o resultado da certidão. Com `consulta` (endereço
- * mais recente), a base responde um dado e não emite certidão: os textos são os dela. */
+ * quando ela chega. O papel traz o que sabemos do pedido, e o carimbo é o resultado da certidão. Com `consulta` (localizar
+ * pessoa), a base responde um dado e não emite certidão: os textos são os dela (`PedidoTela::TEXTOS_LOCALIZAR`). */
 (function () {
     'use strict';
     var F = window.FichaTela;
     var CARIMBOS = { nada: ['NADA CONSTA', '#16A34A', '#14532D'], consta: ['CONSTA', '#DC2626', '#7F1D1D'], naosaiu: ['NÃO SAIU', '#7B8A82', '#33443B'], pronta: ['EMITIDA', '#16A34A', '#14532D'],
-        achou: ['ENCONTRADO', '#2563EB', '#1E3A8A'], semendereco: ['SEM ENDEREÇO', '#7B8A82', '#33443B'] };
+        achou: ['ENCONTRADO', '#2563EB', '#1E3A8A'] };
 
     F.definir('processando-certidao', class extends F.Processando {
         constructor(dados, pagina) { super(dados, pagina); this.passo = 500; this.passosDaChegada = 11; }
@@ -14,11 +14,11 @@
             var fechados = orgaos.filter(function (o) { return ['agora', 'fila'].indexOf(o.estado) < 0; }).length;
             var etapa = pronta ? 4 : chegou ? 3 : fechados || orgaos.some(function (o) { return o.estado === 'agora'; }) || t > 8 ? 2 : t > 3 ? 1 : 0;
             var L = function (txt, corpo, peso, lado) { return { t: txt, corpo: corpo || '15px', peso: peso || 400, lado: lado || 'left' }; };
-            var visivel = chegou ? Math.min(580, r * 58) : 0, v = CARIMBOS[d.veredito] || CARIMBOS.pronta, nome = String(d.ficha).toUpperCase(), curta = nome.length > 34;
+            var visivel = chegou ? Math.min(580, r * 58) : 0, v = d.veredito === 'vazio' && d.consulta ? [d.consulta.carimbo, '#7B8A82', '#33443B'] : CARIMBOS[d.veredito] || CARIMBOS.pronta, nome = String(d.ficha).toUpperCase(), curta = nome.length > 34;
             return {
                 pronta: pronta, andando: !pronta, abrir: this.abrir(), prazo: this.prazo(),
                 botao: d.consulta ? 'Ver o resultado' : 'Abrir a certidão', guardada: d.consulta ? 'o resultado fica nesta mesma página' : 'a certidão fica neste mesmo endereço',
-                titulo: d.consulta ? (pronta ? (d.veredito === 'achou' ? 'A base tem endereço' : 'A base respondeu: sem endereço') : 'Procurando o endereço mais recente') : pronta ? { nada: 'Certidão recebida: nada consta', consta: 'Certidão recebida: consta', naosaiu: 'O órgão não emitiu a certidão' }[d.veredito] || 'Certidão recebida' : 'Emitindo: ' + String(d.ficha).toLowerCase().replace(/^./, function (x) { return x; }),
+                titulo: d.consulta ? (pronta ? d.consulta[d.veredito === 'achou' ? 'achou' : 'vazio'] : d.consulta.procurando) : pronta ? { nada: 'Certidão recebida: nada consta', consta: 'Certidão recebida: consta', naosaiu: 'O órgão não emitiu a certidão' }[d.veredito] || 'Certidão recebida' : 'Emitindo: ' + String(d.ficha).toLowerCase().replace(/^./, function (x) { return x; }),
                 sub: [d.nome || d.titulo, orgaos.length > 1 ? fechados + ' de ' + orgaos.length + ' órgãos responderam' : d.orgao].filter(Boolean).join(' · '),
                 saida: 'translateY(' + (590 - visivel) + 'px)', classeMaquina: etapa === 3 ? 'treme' : '', classeLed: pronta ? '' : 'pisca', led: pronta ? '#22C55E' : '#F59E0B',
                 visor: (d.consulta ? ['Abrindo a base', 'Informando os dados', 'Esperando a resposta', 'Recebendo o resultado', 'Guardado no seu pedido'] : ['Abrindo o site do órgão', 'Informando os dados', 'Esperando a resposta', 'Recebendo a certidão', 'Guardada no seu pedido'])[etapa],

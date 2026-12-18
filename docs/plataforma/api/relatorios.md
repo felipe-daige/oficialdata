@@ -336,7 +336,7 @@ junto com a pesquisa nacional da tela (`PesquisaNacional::habilitadaPara`).
 
 **Reconsulta de processos (17/12/2026).** No orçamento, envie `reconsultar` com a referência original da mesma conta e do mesmo CPF/CNPJ. O servidor cruza as falhas do lote fechado com as fontes nacionais disponíveis para esse alvo. O orçamento devolve `fontes` e soma as parcelas originais de cada chave. No pedido, envie a mesma referência em `reconsultar`, a lista em `fontes`, o `preco_cotado` e uma nova `referencia`. A lista só restringe a seleção. Sem chaves elegíveis, a resposta é 422. O lote antigo permanece intacto.
 
-Nove consultas de um CPF ou CNPJ previstas para venda avulsa pela Ficha conforme a disponibilidade, pela mesma rota dos documentos. Código:
+Doze consultas de pessoa previstas para venda avulsa pela Ficha conforme a disponibilidade, pela mesma rota dos documentos. Código:
 `DocumentosPessoaApi` (chaves, preço, situação) e `ComposicaoImovel::saiComNomeENascimento`.
 
 | `{doc}` | Fontes, por tipo de pessoa e estado | Entrega |
@@ -347,7 +347,10 @@ Nove consultas de um CPF ou CNPJ previstas para venda avulsa pela Ficha conforme
 | `protestos` | só `protestos` (com datas, R$ 1,80 de custo medido); sem ela no ar, não vende | o PDF do lote |
 | `dividas` | PGFN e Cadin Nacional em `relatorios.composicao.dividas`, por tipo | PDF por fonte, separado da certidão fiscal |
 | `sancoes` | CEIS, CNEP, improbidade, OFAC, ONU e, para PJ, trabalho escravo em `relatorios.composicao.sancoes` | PDF por fonte com correspondências a conferir |
-| `endereco-recente` | só `cadastro_quod`, PF e PJ, R$ 2,99 (18/12/2026) | o endereço mais recente com a data em que a base o viu, em laudo; exige `finalidade` |
+| `endereco-recente` | só `cadastro_quod`, PF e PJ, R$ 9,90 (18/12/2026) | o endereço mais recente com a data em que a base o viu, em laudo; exige `finalidade` |
+| `contatos-enderecos` | só `investigativa_cpf`, PF, R$ 19,90 (18/12/2026) | endereços sem data, telefones e e-mails, em laudo; exige `finalidade` e conta liberada |
+| `endereco-completo` | `cadastro_quod` + `investigativa_cpf`, PF, R$ 24,90 fechado (18/12/2026) | as duas juntas, com a data da Quod; exige `finalidade` e conta liberada |
+| `cpf-pelo-nome` | só `busca_cpf_por_nome`, R$ 9,90 (18/12/2026) | as pessoas que a base tem com aquele nome, em laudo; corpo sem `documento`; exige `finalidade` e conta liberada |
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
 | `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes em partes iguais (o centavo que sobra vai de um em um). Inclui a Justiça do Trabalho (CEAT por região, `FonteForaDoCatalogo`) desde 15/12/2026; em `pessoas[]` toda fonte sai no tema `processos` | o PDF do lote |
 
@@ -357,7 +360,7 @@ Nove consultas de um CPF ou CNPJ previstas para venda avulsa pela Ficha conforme
 | `POST /v1/documentos/{doc}` | abre o lote: `referencia` (até 32), `emolumento_max` (opcional, ignorado), `preco_cotado` (opcional: o `total` do orçamento); `202` com `protocolo` | não (conta isenta) |
 
 Corpo: `documento`, `nome` (3 a 200), `uf` (das 27) e `nascimento` (`AAAA-MM-DD`, opcional).
-A UF é opcional para `certidao-justica-federal`, `processos`, `protestos`, `dividas`, `sancoes` e `endereco-recente` no orçamento e no pedido. A Ficha a omite.
+A UF é opcional para `certidao-justica-federal`, `processos`, `protestos`, `dividas`, `sancoes` e as quatro de localizar pessoa no orçamento e no pedido. A Ficha a omite.
 Em Dívidas, a base local da PGFN pode usar uma UF enviada por um parceiro para desempatar homônimos com CPF parcial.
 Sem desempate, a fonte pode devolver resultado ambíguo. Só entra fonte no ar, que
 aceita o tipo e, no CPF, que emite com nome e nascimento (o que a Ficha pergunta). `liberado: false` com
@@ -398,6 +401,19 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
     passou de 12 meses; `telefones` traz até 5, com a data.
   - `nome_confere` (`true`, `false` ou `null`): compara com o nome do pedido. O nome que a base traz nunca sai na resposta.
   - `falecido`: a base indica titular falecido.
+  - `emails`, `bases` (`quod`, `localizacao`) e `faltou` (a base que não respondeu) vêm nas três de endereço.
+- **`contatos-enderecos`, `endereco-completo` e `cpf-pelo-nome`** (18/12/2026, `DocumentosPessoaApi::COM_LIBERACAO`):
+  - 🔴 só para a conta parceira liberada nas chaves da base de localização (`FonteSensivel`, ficha do usuário no admin).
+    Sem a liberação, `opcoes` publica `null`, o orçamento volta `liberado: false` e o pedido é `422`. Não vende pela metade:
+    se falta a liberação ou uma das bases está fora do ar, a consulta inteira some.
+  - 🔴 **parente nunca sai**, nem no JSON, nem no laudo. Telefone marcado pela base como referencial (de terceiro) também não.
+  - A base de localização não data o endereço: `situacao` vem `sem_data` e `principal` nulo. Na completa, o principal é o da
+    Quod e `bases` diz em quantas bases ele apareceu.
+  - Na completa, uma base que não responde devolve a parte dela (R$ 8,27 da Quod, R$ 16,63 da localização).
+  - `cpf-pelo-nome` devolve `resultado.candidatos`: `situacao` (`achou`, `nada`), `total_base` e `lista[]` (`nome`, `cpf`,
+    `nascimento`, `sexo`). Nome igual não é a mesma pessoa: a API não escolhe nenhuma. O pedido com `documento` é `422`.
+  - O único PDF é o laudo. O comprovante da fonte traz parentes, então nunca segue como anexo; se o laudo não se monta, a
+    consulta falha e devolve tudo.
   Endereço não é assunto de risco: em `pessoas[]` a pessoa vem com `consultada: false` e sem `fontes`.
 - `GET /v1/relatorios/opcoes` publica `consultas_pessoa`: `{doc: {UF: {PF: preço|null, PJ: preço|null}}}`. `null` = não
   vende ali; a Ficha esconde a consulta que não tem preço em lugar nenhum.
@@ -477,6 +493,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 ## Log
 
+- 18/12/2026: novas consultas `contatos-enderecos`, `endereco-completo` e `cpf-pelo-nome`, só para conta liberada; preço de localizar pessoa passa a R$ 19,90, R$ 9,90 e R$ 24,90.
 - 18/12/2026: nova consulta avulsa `endereco-recente`, só com a Quod, com `finalidade` obrigatória no pedido.
 
 - 17/12/2026 — UF opcional para as avulsas nacionais de Protestos, Dívidas e Sanções.

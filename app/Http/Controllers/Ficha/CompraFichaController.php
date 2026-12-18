@@ -7,6 +7,7 @@ use App\Models\FichaPedido;
 use App\Rules\CpfValido;
 use App\Rules\DocumentoValido;
 use App\Rules\TelefoneBr;
+use App\Services\Api\DocumentosPessoaApi;
 use App\Services\Ficha\Motor\MotorRelatorios;
 use App\Services\Ficha\PdfComMarca;
 use App\Services\Ficha\PedidoFichaService;
@@ -155,7 +156,7 @@ class CompraFichaController extends Controller
         return $this->semCache(response()->view('ficha.documento-pedir', [
             'imovelAnterior' => $anterior['imovel'] ?? [],
             'ufsAnteriores' => $anterior['ufs'] ?? [$ufInicial],
-            'daPessoa' => $origem ?? ($doc['campos'] === 'consulta-pessoa' ? \App\Support\Ficha\FichaDaPessoa::escolhida($conta, $request->query('pessoa')) : null),
+            'daPessoa' => $origem ?? ($doc['campos'] === 'consulta-pessoa' && $doc['slug'] !== DocumentosPessoaApi::NOME ? \App\Support\Ficha\FichaDaPessoa::escolhida($conta, $request->query('pessoa')) : null),
             'doc' => $doc,
             'estimativa' => \App\Support\Ficha\PrecosVitrine::documento($doc),
             'desconto' => (int) ($plano?->margemRelatorios()['valor'] ?? 0),
@@ -799,12 +800,25 @@ class CompraFichaController extends Controller
         if ($doc !== null && $doc['campos'] === 'consulta-pessoa') {
             $min = (int) config('advocacia.sensivel.finalidade_min', 10);
 
-            return $request->validate((DocumentosFicha::exigeLogin($produto) ? ['pessoa.finalidade' => "required|string|min:{$min}|max:500"] : []) + [
-                'pessoa.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+            $porNome = $doc['slug'] === DocumentosPessoaApi::NOME;
+
+            return $request->validate((DocumentosFicha::exigeLogin($produto) ? ['pessoa.finalidade' => "required|string|min:{$min}|max:500"] : []) + ($porNome ? [
+                // Só o nome entra, e com sobrenome: um nome só traria gente demais.
+                'pessoa.nome' => ['bail', 'required', 'string', 'min:3', 'max:200', function (string $a, mixed $v, \Closure $falhar) {
+                    if (\App\Support\Telegram\ComandoSkynet::Nome->normalizar((string) $v) === null) {
+                        $falhar('Escreva o nome completo, com sobrenome e só letras.');
+                    }
+                }],
+            ] : []) + [
+                'pessoa.documento' => $porNome ? 'prohibited' : ['bail', 'required', 'string', 'max:20', new DocumentoValido, function (string $a, mixed $v, \Closure $falhar) use ($doc) {
+                    if (DocumentosPessoaApi::exigeLiberacao($doc['slug']) && strlen(\App\Support\Documento::normalizar((string) $v)) !== 11) {
+                        $falhar('Esta consulta é só para CPF.');
+                    }
+                }],
                 'pessoa.nome' => 'required|string|min:3|max:200|regex:/\pL/u',
                 'pessoa.nascimento' => ['nullable', ...$nascimento],
                 // A Ficha não exige uma UF nas consultas nacionais.
-                'uf' => \App\Services\Api\DocumentosPessoaApi::semEstado($doc['slug']) ? ['nullable'] : ['required', Rule::in(DocumentosFicha::ufsPessoa($doc['slug']))],
+                'uf' => DocumentosPessoaApi::semEstado($doc['slug']) ? ['nullable'] : ['required', Rule::in(DocumentosFicha::ufsPessoa($doc['slug']))],
             ] + $comum, $mensagens + ['uf.required' => 'Escolha o estado.', 'uf.in' => 'Esta consulta não atende esse estado.',
                 'pessoa.finalidade.required' => 'Escreva o motivo da consulta.', 'pessoa.finalidade.min' => "Conte em pelo menos {$min} letras o motivo da consulta.",
                 'pessoa.nascimento.date_format' => 'Confira a data de nascimento.', 'pessoa.nascimento.before' => 'Confira a data de nascimento.'] + self::MENSAGENS_CAMPOS);

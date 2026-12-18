@@ -51,8 +51,12 @@ final class DocumentosFicha
             ['dividas', 'Dívidas e pendências federais', 'Registros de dívida ativa na PGFN e pendências no Cadin Nacional.', 'dividas', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
             ['sancoes', 'Sanções e listas restritivas', 'Registros em cadastros públicos e possíveis correspondências em listas internacionais.', 'sancoes', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
             ['processos', 'Processos da pessoa', 'Os processos em que o CPF ou CNPJ aparece, em todo o Brasil, nos tribunais que pesquisam por CPF ou CNPJ.', 'processos', 'consulta-pessoa', null, 'Costuma sair em cerca de meia hora.'],
-            // Dado pessoal de bureau (17/12/2026): só a Quod, com login confirmado e motivo (`exigeLogin`), atrás do portão `ficha_endereco_recente`.
+            // Localizar pessoa (17 e 18/12/2026): dado pessoal, só com login confirmado e motivo (`exigeLogin`). A Quod fica atrás do
+            // portão `ficha_endereco_recente`; a base de localização, só para a conta que o admin da Ficha liberou (`liberado`).
             [DocumentosPessoaApi::ENDERECO, 'Endereço mais recente', 'O endereço mais novo da pessoa ou da empresa numa base de crédito, com a data em que foi visto lá, e os telefones.', DocumentosPessoaApi::ENDERECO, 'consulta-pessoa', null, 'Costuma sair em minutos.'],
+            [DocumentosPessoaApi::CONTATOS, 'Contatos e endereços', 'Os endereços, telefones e e-mails ligados ao CPF numa base privada. Ela não diz a data de cada um.', DocumentosPessoaApi::CONTATOS, 'consulta-pessoa', null, 'Costuma sair em minutos.'],
+            [DocumentosPessoaApi::COMPLETO, 'Localização completa', 'As duas bases juntas: o endereço mais recente, com a data, e os outros endereços, telefones e e-mails do CPF.', DocumentosPessoaApi::COMPLETO, 'consulta-pessoa', null, 'Costuma sair em minutos.'],
+            [DocumentosPessoaApi::NOME, 'CPF pelo nome', 'Quem tem este nome numa base privada, com CPF, data de nascimento e sexo, para você conferir qual é a pessoa.', DocumentosPessoaApi::NOME, 'consulta-pessoa', null, 'Costuma sair em minutos.'],
         ];
 
         return array_map(fn (array $l) => [
@@ -123,7 +127,14 @@ final class DocumentosFicha
     public static function vende(?array $doc): bool
     {
         return $doc !== null && $doc['disponivel'] && ($doc['campos'] !== 'consulta-pessoa' || self::aPartirDe($doc['slug']) !== null)
-            && ($doc['slug'] !== DocumentosPessoaApi::ENDERECO || self::enderecoRecente());
+            && self::liberado($doc['slug']);
+    }
+
+    /** Localizar pessoa: as que usam a Quod passam pelo portão dela; as da base de localização, pela liberação da conta que olha agora. */
+    private static function liberado(string $slug): bool
+    {
+        return (! in_array($slug, [DocumentosPessoaApi::ENDERECO, DocumentosPessoaApi::COMPLETO], true) || self::enderecoRecente())
+            && DocumentosPessoaApi::contaLiberada($slug, auth()->user());
     }
 
     /** Endereço mais recente: portão `app.ficha_endereco_recente`, como os de `ProdutosFicha`. */
@@ -135,12 +146,12 @@ final class DocumentosFicha
     }
 
     /**
-     * Dado pessoal de bureau: pede-se só com a conta de e-mail confirmado e com o motivo, e o resultado abre só para a
+     * Localizar pessoa é dado pessoal: pede-se só com a conta de e-mail confirmado e com o motivo, e o resultado abre só para a
      * conta do pedido. O link do pedido, sozinho, não vale aqui.
      */
     public static function exigeLogin(string $produto): bool
     {
-        return $produto === self::PREFIXO.DocumentosPessoaApi::ENDERECO;
+        return str_starts_with($produto, self::PREFIXO) && DocumentosPessoaApi::localiza(substr($produto, strlen(self::PREFIXO)));
     }
 
     /** O botão "Já tenho a matrícula" do topo de Relatórios, Consultas e Pessoas; null se sair de venda. */

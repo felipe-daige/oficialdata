@@ -511,7 +511,7 @@ class AreaFicha
     private function documentoPronto(array $c, FichaPedido $p): array
     {
         $expira = $p->pdfExpiraEm();
-        // Endereço mais recente: não é documento de cartório, e achar endereço não é bom nem ruim.
+        // Localizar pessoa: não é documento de cartório, e achar não é bom nem ruim.
         $consulta = DocumentosFicha::exigeLogin((string) $p->produto);
 
         return array_merge($c, [
@@ -522,7 +522,7 @@ class AreaFicha
             'pdf' => MarcaFicha::url('/pedidos/'.$p->token.'/documento'),
             'feitos' => [], 'motivos' => [], 'mais' => 0,
             'leitura' => self::leitura($p),
-            'resumo' => $consulta ? 'A consulta de endereço está pronta. O resultado está no PDF.' : ($c['prefeitura'] ? 'A certidão da prefeitura está pronta.' : 'O documento do cartório está pronto.'),
+            'resumo' => $consulta ? 'A consulta está pronta. O resultado está no PDF.' : ($c['prefeitura'] ? 'A certidão da prefeitura está pronta.' : 'O documento do cartório está pronto.'),
             'tituloFazer' => '', 'fazer' => [],
         ]);
     }

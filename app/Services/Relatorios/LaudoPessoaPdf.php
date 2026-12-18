@@ -5,6 +5,7 @@ namespace App\Services\Relatorios;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Services\Api\BuscaNacional\ResultadoBuscaNacional;
+use App\Services\Api\DocumentosPessoaApi;
 use App\Support\Documento;
 use App\Support\HoraBr;
 use App\Support\PdfReport;
@@ -56,7 +57,6 @@ class LaudoPessoaPdf
         private MontarRelatorioImovel $montar,
         private ResultadoBuscaNacional $nacional,
         private ComprovantesOficiais $comprovantes,
-        private EnderecoRecentePessoa $enderecos,
     ) {}
 
     /**
@@ -65,25 +65,38 @@ class LaudoPessoaPdf
      *
      * @param  array<string, mixed>  $dados  `resultado_dados` do alvo
      * @param  list<string>  $chaves
+     * @param  array{endereco?: array<string, mixed>, candidatos?: array<string, mixed>}  $localizacao  o resultado em campos das consultas de localizar pessoa
      */
-    public function gerar(ConsultaLote $lote, string $doc, array $dados, array $chaves, MarcaPdf $marca): ?string
+    public function gerar(ConsultaLote $lote, string $doc, array $dados, array $chaves, MarcaPdf $marca, array $localizacao = []): ?string
     {
         $r = ConsultaResultado::with(['cliente', 'participante'])->where('consulta_lote_id', $lote->id)->first();
         $alvo = $r?->cliente ?? $r?->participante;
         $documento = (string) ($alvo->documento ?? '');
         $nome = trim((string) ($alvo->nome ?? '')) ?: trim((string) ($alvo->razao_social ?? ''));
         $empresa = strlen($documento) === 14;
+        if (isset($localizacao['candidatos'])) {
+            // CPF pelo nome: o alvo do lote é a própria casa; o laudo é do nome procurado.
+            [$nome, $documento, $empresa] = [(string) data_get($lote->resultado_resumo, 'documento_parceiro.nome_busca', ''), '', false];
+        }
         // Tudo o que os órgãos emitiram, sempre (Felipe, 16/12/2026). Na busca nacional entram também as certidões sem processo.
-        $anexos = $this->comprovantes->dosDados($dados, $chaves, (int) $lote->user_id);
+        // 🔴 Menos nas de localizar pessoa: o comprovante daquela base traz parentes, filiação e PIS, que a Ficha não entrega.
+        $localiza = DocumentosPessoaApi::localiza($doc);
+        if ($localiza && $localizacao === []) {
+            throw new \LogicException('Consulta de localizar pessoa sem o resultado em campos.');
+        }
+        $anexos = $localiza ? [] : $this->comprovantes->dosDados($dados, $chaves, (int) $lote->user_id);
         if ($anexos !== [] && ! AnexosPdf::disponivel()) {
             return null;
         }
-        $linhas = array_values($this->montar->linhas(['' => $chaves], $dados));
+        $linhas = $localiza ? [] : array_values($this->montar->linhas(['' => $chaves], $dados));
 
         $blocos = fn () => array_combine($chaves, array_map(fn ($c) => (array) $this->leitor->bloco($dados, $c), $chaves));
-        $laudo = match ($doc) {
+        $laudo = match (true) {
+            isset($localizacao['candidatos']) => LaudoPessoa::candidatos($localizacao['candidatos']),
+            isset($localizacao['endereco']) => LaudoPessoa::endereco($localizacao['endereco'], $empresa),
+            default => null,
+        } ?? match ($doc) {
             'dividas', 'sancoes' => LaudoPessoa::registros($doc, $linhas, $blocos()),
-            'endereco-recente' => LaudoPessoa::endereco($this->enderecos->montar((array) $this->leitor->bloco($dados, $chaves[0]), $documento, $nome), $empresa),
             'processos' => LaudoPessoa::processos($this->processos($lote, $dados, $chaves, $documento, $nome), $empresa, count($anexos)),
             'protestos' => LaudoPessoa::protestos($linhas[0], (array) $this->leitor->bloco($dados, $chaves[0]),
                 $this->montar->protestos($linhas, $dados), $empresa),

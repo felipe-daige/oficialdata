@@ -11,7 +11,7 @@
 @section('titulo', $consulta)
 @section('cobertura_no_conteudo', '1')
 @section('rodape_identidade')
-{{ $consulta }}@if($nome !== '') · {{ \Illuminate\Support\Str::limit($nome, 40) }}@endif · {{ $rotuloDocumento }} {{ $documento }}@if($marcaPdf->pedido) · Pedido #{{ $marcaPdf->pedido }}@endif
+{{ implode(' · ', array_filter([$consulta, $nome !== '' ? \Illuminate\Support\Str::limit($nome, 40) : null, $documento !== '' ? $rotuloDocumento.' '.$documento : null, $marcaPdf->pedido ? 'Pedido #'.$marcaPdf->pedido : null])) }}
 @endsection
 @push('estilos')
 @include('reports.relatorio._editorial-estilos')
@@ -28,7 +28,7 @@
 @section('conteudo')
 <p class="laudo-kicker">{{ mb_strtoupper($consulta) }}</p>
 <h1 class="laudo-nome" @style(['font-size: 19pt' => mb_strlen($nome) > 34])>{{ $nome ?: $rotuloDocumento.' '.$documento }}</h1>
-@if($nome !== '')<p class="laudo-onde">{{ $rotuloDocumento }} {{ $documento }}</p>@endif
+@if($nome !== '' && $documento !== '')<p class="laudo-onde">{{ $rotuloDocumento }} {{ $documento }}</p>@endif
 <p class="laudo-meta">{{ $onde }} · Emitido em {{ $emitidoEm }}</p>
 
 <div class="laudo-sinal" style="background-color: {{ $cor['fundo'] }}; border-color: {{ $cor['borda'] }};"><table class="laudo-sinal-t"><tr>
@@ -73,16 +73,27 @@
 @if($loop->first)</div>@endif
 @endforeach
 
-@foreach([[$tituloOutros ?? '', 'Endereço', $outrosEnderecos ?? [], 'casa'], ['Telefones', 'Telefone', $telefones ?? [], 'perfil']] as [$tituloTabela, $coluna, $linhasTabela, $iconeTabela])
+@foreach([[$tituloOutros ?? '', 'Endereço', $outrosEnderecos ?? [], 'casa'], ['Telefones', 'Telefone', $telefones ?? [], 'perfil'], ['E-mails', 'E-mail', $emails ?? [], 'enviar']] as [$tituloTabela, $coluna, $linhasTabela, $iconeTabela])
 @if($linhasTabela !== [])
 <h2 class="laudo-h laudo-h-pontos"><img class="laudo-h-icone" src="{{ $icone($iconeTabela) }}" alt="" width="17" height="17" style="width: 4.6mm; height: 4.6mm;"> {{ $tituloTabela }}</h2>
-<table class="table"><thead><tr><th style="width:74%">{{ $coluna }}</th><th style="width:26%">Visto na base em</th></tr></thead><tbody>
+{{-- Base que não diz data nenhuma não tem a coluna da data. --}}
+@php $comData = array_filter(array_column($linhasTabela, 1)) !== []; @endphp
+<table class="table"><thead><tr><th style="width:{{ $comData ? 74 : 100 }}%">{{ $coluna }}</th>@if($comData)<th style="width:26%">Visto na base em</th>@endif</tr></thead><tbody>
 @foreach($linhasTabela as [$valor, $visto])
-<tr><td>{{ $valor }}</td><td>{{ $visto }}</td></tr>
+<tr><td>{{ $valor }}</td>@if($comData)<td>{{ $visto }}</td>@endif</tr>
 @endforeach
 </tbody></table>
 @endif
 @endforeach
+
+@if(($candidatos ?? []) !== [])
+<h2 class="laudo-h laudo-h-pontos"><img class="laudo-h-icone" src="{{ $icone('perfil') }}" alt="" width="17" height="17" style="width: 4.6mm; height: 4.6mm;"> Quem tem este nome</h2>
+<table class="table"><thead><tr><th style="width:42%">Nome</th><th style="width:24%">CPF</th><th style="width:17%">Nascimento</th><th style="width:17%">Sexo</th></tr></thead><tbody>
+@foreach($candidatos as $c)
+<tr><td>{{ $c['nome'] ?? '-' }}</td><td>{{ $c['cpf'] }}</td><td>{{ $c['nascimento'] ?? '-' }}</td><td>{{ $c['sexo'] ?? '-' }}</td></tr>
+@endforeach
+</tbody></table>
+@endif
 
 @if($outros !== [])
 <p class="laudo-processos-t">Os outros processos</p>

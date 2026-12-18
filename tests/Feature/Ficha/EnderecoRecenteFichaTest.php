@@ -39,7 +39,7 @@ function erfPedido(User $u, array $endereco = [], string $status = FichaPedido::
     Storage::disk('local')->put('arquivos/1/er.pdf', '%PDF-1.4 endereco');
     $pronto = $status === FichaPedido::PRONTO;
 
-    return FichaPedido::create(['token' => Str::random(40), 'produto' => 'documento-endereco-recente', 'user_id' => $u->id, 'autor_user_id' => $u->id, 'status' => $status, 'valor' => 2.99, 'emolumento' => 0,
+    return FichaPedido::create(['token' => Str::random(40), 'produto' => 'documento-endereco-recente', 'user_id' => $u->id, 'autor_user_id' => $u->id, 'status' => $status, 'valor' => 9.90, 'emolumento' => 0,
         'pago_em' => now(), 'protocolo_oficialdata' => 900, 'arquivo_path' => $pronto ? 'arquivos/1/er.pdf' : null, 'avisado_pronto_em' => $pronto ? now() : null,
         'dados' => ['tipo' => 'documento', 'documento' => 'endereco-recente', 'uf' => '', 'pessoa' => ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'finalidade' => 'Localizar a dona para uma proposta'],
             'motor' => ['resultado' => $pronto ? ['endereco' => erfEndereco($endereco), 'pessoas' => [['documento' => '11144477735', 'nome' => 'MARIA DA SILVA', 'tipo_pessoa' => 'PF', 'papel' => 'pessoa',
@@ -62,8 +62,8 @@ beforeEach(function () {
     $resposta = fn (array $d, int $code = 200) => Http::response(['code' => $code, 'header' => ['price' => 0, 'billable' => false], 'data' => [$d], 'errors' => []], $code);
     Http::fake([
         'motor.teste/v1/relatorios/opcoes' => $resposta(['cidades_iptu' => [], 'precos_por_uf' => [], 'escritura_ufs' => [], 'vigia_ufs' => [],
-            'consultas_pessoa' => ['endereco-recente' => array_fill_keys(['SP', 'MG'], ['PF' => 2.99, 'PJ' => 2.99])]]),
-        'motor.teste/v1/orcamento/documento/endereco-recente' => $resposta(['nosso' => 2.99, 'emolumento' => 0.0, 'total' => 2.99, 'desconto_sobre' => 2.99, 'piso' => 1.0, 'liberado' => true, 'motivo' => null]),
+            'consultas_pessoa' => ['endereco-recente' => array_fill_keys(['SP', 'MG'], ['PF' => 9.90, 'PJ' => 9.90])]]),
+        'motor.teste/v1/orcamento/documento/endereco-recente' => $resposta(['nosso' => 9.90, 'emolumento' => 0.0, 'total' => 9.90, 'desconto_sobre' => 9.90, 'piso' => 1.0, 'liberado' => true, 'motivo' => null]),
         'motor.teste/v1/documentos/endereco-recente' => $resposta(['protocolo' => '900', 'status' => 'processando'], 202),
         '*/v3/customers*' => Http::response(['id' => 'cus_f', 'data' => []]),
         '*/v3/payments/*' => Http::response(['id' => 'pay_f', 'payload' => 'PIX', 'encodedImage' => 'x', 'expirationDate' => '2027-01-01 00:00:00']),
@@ -89,7 +89,7 @@ it('portão fechado só o admin vê; aberto, aparece para todos', function () {
 it('na tela Consultas da conta aparece em Da pessoa, com um preço só, e some com o portão fechado', function () {
     $u = erfConta();
     $card = collect(App\Support\Ficha\VitrineConsultas::grupos(array_filter(DocumentosFicha::todos(), fn ($d) => DocumentosFicha::vende($d)))['pessoa']['cards'])->firstWhere('slug', 'endereco-recente');
-    expect($card)->toMatchArray(['nome' => 'Endereço mais recente', 'antes' => null, 'valor' => 'R$ 2,99', 'depois' => null, 'logo' => null, 'fe' => false]);
+    expect($card)->toMatchArray(['nome' => 'Endereço mais recente', 'antes' => null, 'valor' => 'R$ 9,90', 'depois' => null, 'logo' => null, 'fe' => false]);
     $html = $this->actingAs($u)->get($this->h.'/app/consultas')->assertOk()->assertSee('/app/certidoes/endereco-recente/pedir', false)
         ->assertSee('Fonte: Quod, bureau de crédito')->assertDontSee('Emitido por: Quod')->getContent();
     expect(substr($html, (int) strpos($html, 'id="resumo-endereco-recente"'), 6000))->toContain('Pedir consulta')->toContain('Consulta nacional.');
@@ -132,7 +132,7 @@ it('o motivo é obrigatório e segue para a OficialData, sem pedir nascimento', 
     $this->actingAs($u)->get($this->pedir)->assertOk()->assertSee('name="pessoa[finalidade]"', false)->assertDontSee('name="pessoa[nascimento]"', false)->assertSee('é cobrada mesmo assim');
     $this->postJson($this->h.'/documentos/endereco-recente/cotar', erfCorpo(['pessoa' => ['finalidade' => '']]))->assertStatus(422)->assertJsonPath('errors', ['pessoa.finalidade' => ['Escreva o motivo da consulta.']]);
     $this->postJson($this->h.'/documentos/endereco-recente/cotar', erfCorpo(['pessoa' => ['finalidade' => 'curto']]))->assertStatus(422);
-    $this->postJson($this->h.'/documentos/endereco-recente/cotar', erfCorpo())->assertOk()->assertJsonPath('total', 'R$ 2,99');
+    $this->postJson($this->h.'/documentos/endereco-recente/cotar', erfCorpo())->assertOk()->assertJsonPath('total', 'R$ 9,90');
 
     app(App\Services\SaldoService::class)->add($u, 10, 'manual_add', 'teste');
     $this->postJson($this->h.'/documentos/endereco-recente/pagar', erfCorpo())->assertOk();
@@ -190,7 +190,7 @@ it('a tela mostra o endereço em ficha, com a data, sem CPF e sem dizer que é o
 it('processando e chegada falam de consulta, não de certidão', function () {
     $p = erfPedido(erfConta(), [], FichaPedido::EM_PRODUCAO);
     $tela = app(PedidoTela::class)->de($p, app(AreaFicha::class)->cartao($p));
-    expect($tela['nome'])->toBe('processando-certidao')->and($tela['dados']['consulta'])->toBeTrue();
+    expect($tela['nome'])->toBe('processando-certidao')->and($tela['dados']['consulta']['procurando'])->toBe('Procurando o endereço mais recente');
 
     $chegada = function (array $e) {
         $p = erfPedido(erfConta(Str::random(6).'@exemplo.com'), $e);
@@ -198,7 +198,7 @@ it('processando e chegada falam de consulta, não de certidão', function () {
         return app(PedidoTela::class)->chegada($p, app(AreaFicha::class)->cartao($p));
     };
     expect($chegada([])['veredito'])->toBe('achou')->and($chegada([])['final']['frase'])->toBe('Resposta recebida')
-        ->and($chegada(['situacao' => 'sem_cadastro', 'principal' => null, 'outros' => [], 'telefones' => []])['veredito'])->toBe('semendereco');
+        ->and($chegada(['situacao' => 'sem_cadastro', 'principal' => null, 'outros' => [], 'telefones' => []])['veredito'])->toBe('vazio');
 });
 
 it('sem cadastro a tela explica, sem campo vazio', function () {
@@ -214,7 +214,7 @@ it('o aviso por e-mail manda entrar na conta, sem prometer que o link abre sozin
     $mail = (new RelatorioFichaProntoNotification($p))->toMail($u);
     $texto = json_encode($mail->toArray() + ['v' => $mail->viewData, 's' => $mail->subject], JSON_UNESCAPED_UNICODE);
 
-    expect($texto)->toContain('A consulta de endereço ficou pronta')->toContain('só para a sua conta')->not->toContain('quem tiver acesso a ele')->not->toContain('—');
+    expect($texto)->toContain('A sua consulta ficou pronta')->toContain('só para a sua conta')->not->toContain('quem tiver acesso a ele')->not->toContain('—');
 });
 
 it('a retenção apaga o endereço junto com a pessoa, e a página segue abrindo', function () {
@@ -226,4 +226,40 @@ it('a retenção apaga o endereço junto com a pessoa, e a página segue abrindo
     $dados = $p->refresh()->dados;
     expect(data_get($dados, 'motor.resultado.endereco'))->toBeNull()->and($dados)->not->toHaveKey('pessoa');
     $this->actingAs($u)->get($p->naArea())->assertOk()->assertDontSee('data-nome="resultado-endereco"', false);
+});
+
+it('quem confirma o e-mail em outro aparelho continua de onde parou', function () {
+    $this->get($this->h.'/documentos/endereco-recente/pedir')->assertRedirect($this->h.'/entrar');
+    $this->post($this->h.'/criar-conta', ['nome' => 'Nova Pessoa', 'email' => 'nova@exemplo.com', 'password' => 'segredo-123'])->assertRedirect($this->h.'/entrar');
+    $u = User::where('email', 'nova@exemplo.com')->sole();
+    $link = null;
+    Notification::assertSentTo($u, App\Notifications\Ficha\LinkEntrarFichaNotification::class, function ($n) use (&$link) {
+        $link = $n->url;
+
+        return true;
+    });
+
+    // Outro aparelho: sessão vazia, só o link do e-mail.
+    $this->flushSession();
+    auth()->logout();
+    $this->post($link)->assertRedirect($this->pedir);
+    expect($u->refresh()->email_verified_at)->not->toBeNull();
+});
+
+it('trocar a senha pelo e-mail também volta ao pedido, e destino de fora da área não vale', function () {
+    $u = erfConta();
+    $login = app(App\Services\Ficha\LoginFicha::class);
+    $abrir = function (?string $destino) use ($u, $login) {
+        Notification::fake();
+        Illuminate\Support\Facades\RateLimiter::clear('ficha-entrar:'.sha1($u->email));
+        $login->pedirSenha($u->email, $destino);
+        $link = Notification::sent($u, App\Notifications\Ficha\LinkEntrarFichaNotification::class)->first()->url;
+        auth()->logout();
+
+        return $this->post($link, ['password' => 'segredo-456', 'password_confirmation' => 'segredo-456']);
+    };
+
+    $abrir('/app/certidoes/endereco-recente/pedir')->assertRedirect($this->pedir);
+    $abrir('https://outro.exemplo/app/')->assertRedirect($this->h.'/app');
+    $abrir(null)->assertRedirect($this->h.'/app');
 });

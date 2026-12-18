@@ -24,6 +24,9 @@ use Illuminate\Support\Facades\Auth;
 Illuminate\Support\Facades\DB::beginTransaction();
 register_shutdown_function(fn () => Illuminate\Support\Facades\DB::rollBack());
 $conta = App\Models\User::factory()->create(['name' => 'Marina', 'sobrenome' => 'Prado', 'email' => 'marina@exemplo.com.br']);
+// Liberada para localizar pessoas: é a conta que vê todas as consultas.
+app(App\Services\Accounts\AccountService::class)->ensureForOwner($conta);
+$conta->ownedAccount()->first()->forceFill(['fontes_sensiveis_liberadas' => array_fill_keys(App\Services\Ficha\AdminClientesFicha::LOCALIZACAO, ['em' => now()->toIso8601String(), 'por' => 1])])->save();
 $imovel = ['matricula' => '45.812', 'municipio' => 'Campinas', 'uf' => 'SP', 'cartorio' => '2'];
 $fonte = fn (string $rotulo, string $grupo, string $situacao, string $texto = '') => ['chave' => 'x', 'rotulo' => $rotulo, 'grupo' => $grupo, 'tema' => App\Services\Relatorios\LeitorResultados::temaDe($grupo), 'situacao' => $situacao, 'status_texto' => $texto];
 $fontes = [$fonte('TJSP / e-SAJ: Processos do 1º grau (São Paulo)', 'processos', 'positiva', '1 processo'), $fonte('Protestos (Cenprot Nacional)', 'protesto', 'negativa', 'Nada consta'), $fonte('CNDT: Débitos trabalhistas', 'trabalhista', 'negativa', 'Negativa'),
@@ -133,6 +136,20 @@ foreach (['endereco' => [], 'endereco-conferir' => ['antigo' => true, 'principal
     'endereco-vazio' => ['situacao' => 'sem_cadastro', 'principal' => null, 'outros' => [], 'total' => 0, 'telefones' => [], 'nome_confere' => null]] as $caso => $s) {
     $casos[$caso] = ['documento-endereco-recente', $leve(['documento' => 'endereco-recente', 'uf' => '', 'pessoa' => ['documento' => '52998224725', 'nome' => 'ROBERTO F. LIMA', 'finalidade' => 'Contato com o dono para proposta']]), ['tribunais' => []], $endereco($s)];
 }
+// Localizar pessoa (18/12/2026): a base de localização sozinha, as duas juntas e o CPF pelo nome.
+$local = ['bases' => ['localizacao'], 'faltou' => [], 'emails' => ['roberto.lima@exemplo.com.br', 'contato@exemplo.com.br']];
+$semData = fn (array $x) => array_map(fn ($v) => ['visto_em' => null] + $v, $x);
+$base = $endereco()['endereco'];
+foreach (['contatos' => ['contatos-enderecos', ['situacao' => 'sem_data', 'principal' => null, 'outros' => $semData($base['outros']), 'total' => 2, 'telefones' => $semData($base['telefones'])] + $local],
+    'localizacao' => ['endereco-completo', ['principal' => $base['principal'] + ['bases' => 2], 'outros' => [$base['outros'][0], ['visto_em' => null] + $base['outros'][1]], 'bases' => ['quod', 'localizacao']] + $local],
+    'localizacao-faltou' => ['endereco-completo', ['situacao' => 'sem_data', 'principal' => null, 'outros' => $semData($base['outros']), 'total' => 2, 'telefones' => [], 'faltou' => ['quod']] + $local]] as $caso => [$doc, $s]) {
+    $casos[$caso] = ['documento-'.$doc, $leve(['documento' => $doc, 'uf' => '', 'pessoa' => ['documento' => '52998224725', 'nome' => 'ROBERTO F. LIMA', 'finalidade' => 'Contato com o dono para proposta']]), ['tribunais' => []], $endereco($s)];
+}
+$candidato = fn (string $cpf, ?string $nasc, ?string $sexo) => ['nome' => 'Maria Aparecida dos Santos', 'cpf' => $cpf, 'nascimento' => $nasc, 'sexo' => $sexo];
+foreach (['cpf-nome' => [$candidato('529.982.247-25', '01/01/1990', 'Feminino'), $candidato('111.444.777-35', '10/05/1968', 'Feminino'), $candidato('390.533.447-05', null, null)], 'cpf-nome-nada' => []] as $caso => $lista) {
+    $casos[$caso] = ['documento-cpf-pelo-nome', $leve(['documento' => 'cpf-pelo-nome', 'uf' => '', 'pessoa' => ['nome' => 'MARIA APARECIDA DOS SANTOS', 'finalidade' => 'Achar o dono do imóvel']]), ['tribunais' => []],
+        ['candidatos' => ['situacao' => $lista === [] ? 'nada' : 'achou', 'total_base' => $lista === [] ? 0 : 38, 'lista' => $lista], 'pessoas' => [], 'paginas' => 1]];
+}
 $area = app(AreaFicha::class);
 foreach (['52998224725', '11144477735', '11222333000181', '63112970000107'] as $doc) {
     App\Models\FichaPessoa::create(['user_id' => $conta->id, 'nome' => 'Exemplo', 'documento' => $doc, 'tipo' => strlen($doc) === 14 ? 'PJ' : 'PF']);
@@ -156,7 +173,7 @@ foreach ($casos as $caso => $def) {
         $pronto = $fase === 'resultado';
         $d = $dados + ['motor' => array_filter(['resultado' => $pronto ? $resultado : null, 'leitura' => $pronto && $caso === 'matricula' ? $leitura : null])];
         $p = (new FichaPedido)->forceFill(['id' => ++$id, 'token' => str_pad('k7M2x9Qa4FzT'.$id, 40, 'x'), 'produto' => $produto, 'user_id' => $conta->id, 'autor_user_id' => $conta->id, 'status' => $pronto ? FichaPedido::PRONTO : FichaPedido::EM_PRODUCAO,
-            'dados' => $d, 'valor' => ['documento-processos' => 4.9, 'documento-endereco-recente' => 2.99][$produto] ?? 129.0, 'emolumento' => in_array($produto, ['documento-processos', 'documento-endereco-recente'], true) ? 0 : 44.1, 'devolvido' => $def[4]['devolvido'] ?? 0, 'arquivo_path' => $pronto ? 'arquivos/1/x.pdf' : null, 'pdf_expira_em' => now()->addMonths(6), 'created_at' => now()->subHour(), 'pago_em' => now()->subMinutes(42), 'avisado_pronto_em' => now()]);
+            'dados' => $d, 'valor' => ['documento-processos' => 4.9, 'documento-endereco-recente' => 9.9, 'documento-contatos-enderecos' => 19.9, 'documento-endereco-completo' => 24.9, 'documento-cpf-pelo-nome' => 9.9][$produto] ?? 129.0, 'emolumento' => $produto === 'documento-processos' || App\Support\Ficha\DocumentosFicha::exigeLogin($produto) ? 0 : 44.1, 'devolvido' => $def[4]['devolvido'] ?? 0, 'arquivo_path' => $pronto ? 'arquivos/1/x.pdf' : null, 'pdf_expira_em' => now()->addMonths(6), 'created_at' => now()->subHour(), 'pago_em' => now()->subMinutes(42), 'avisado_pronto_em' => now()]);
         $p->setRelation('autor', $conta)->setRelation('relatorio', null)->setRelation('pagamento', null)->setRelation('user', $conta);
         $c = $area->cartao($p, $conta);
         $tela = $telas->de($p, $c, $andamento);
@@ -195,6 +212,8 @@ foreach (['lista' => $lista, 'lista-vazia' => []] as $nome => $itens) {
 }
 // As vitrines: Relatórios (com tudo aberto e com os que ainda são "Em breve") e Consultas (com tudo à venda, e vindo da página da pessoa).
 app()->instance('ficha.consultas_pessoa', array_fill_keys(array_keys(App\Support\Ficha\VitrineConsultas::CARDS['pessoa']), ['SP' => ['PF' => 4.9, 'PJ' => 4.9], 'MG' => ['PF' => 12.9, 'PJ' => 4.9]]));
+$localizar = fn (float $v) => ['SP' => ['PF' => $v, 'PJ' => null]];
+app()->instance('ficha.consultas_pessoa', ['endereco-recente' => $localizar(9.9), 'contatos-enderecos' => $localizar(19.9), 'endereco-completo' => $localizar(24.9), 'cpf-pelo-nome' => $localizar(9.9)] + app('ficha.consultas_pessoa'));
 $base = ['descricao' => 'x', 'canonical' => 'x', 'privado' => true, 'errors' => new Illuminate\Support\ViewErrorBag];
 foreach (['relatorios' => 'todos', 'relatorios-em-breve' => 'admin'] as $nome => $portao) {
     foreach (['ficha_posso_alugar', 'ficha_kit_escritura', 'ficha_vigia'] as $chave) {

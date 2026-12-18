@@ -7,7 +7,9 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
-- [x] 18/12/2026: consulta avulsa **Endereço mais recente** (Quod, PF e PJ, R$ 2,99), com login confirmado e motivo obrigatórios, resultado só para a conta do pedido. Atrás do portão `FICHA_ENDERECO_RECENTE=admin`.
+- [x] 18/12/2026: consultas **Contatos e endereços** (R$ 19,90), **Localização completa** (R$ 24,90) e **CPF pelo nome completo** (R$ 9,90), só para a conta que o admin libera, sem parentes.
+- [ ] Na OficialData, liberar `investigativa_cpf` e `busca_cpf_por_nome` para a conta parceira da Ficha (161). Antes disso as três não aparecem para ninguém.
+- [x] 18/12/2026: consulta avulsa **Endereço mais recente** (Quod, PF e PJ, R$ 9,90), com login confirmado e motivo obrigatórios, resultado só para a conta do pedido. Atrás do portão `FICHA_ENDERECO_RECENTE=admin`.
 - [ ] Endereço mais recente: 1º pedido pago do Felipe e confirmação por escrito da Sollos sobre a revenda da Quod. Só depois, `FICHA_ENDERECO_RECENTE=todos`.
 - [x] 18/12/2026 — Lupa percorre a casa e desenha a confirmação. Placa destaca VENDE-SE e acompanha os tirantes em arco. Chromium claro e escuro, 390 e 1366 px.
 - [x] 18/12/2026 — Relatórios da Ficha com gesto de assinatura, aviso oscilante, documentos em leque e salto do marcador. Conferidos no Chromium em 390 e 1366 px, claro e escuro, com cancelamento por movimento reduzido.
@@ -116,7 +118,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   avisos; `ficha:conferir-pedidos` lê o vigia de 15 em 15 minutos (`MINUTOS_VIGIA`) e manda um e-mail por
   aviso novo (`VigiaAlertaFichaNotification`, pelo `id`); vigiando não gera aviso de pedido parado. Portão
   `FICHA_VIGIA` (`admin` até o 1º pedido pago do Felipe).
-- [x] **Endereço mais recente** (18/12/2026), R$ 2,99, sem cartório e sem estado: um CPF ou CNPJ, só pela Quod. Mostra o
+- [x] **Endereço mais recente** (18/12/2026), R$ 9,90, sem cartório e sem estado: um CPF ou CNPJ, só pela Quod. Mostra o
   endereço de data mais nova na base ("Visto na base em"), os outros vistos até 90 dias antes e até 5 telefones. É dado
   pessoal de bureau, por isso:
   - 🔴 cotar e pagar exigem conta com e-mail confirmado e motivo (`DocumentosFicha::exigeLogin`); visitante vai para Entrar e
@@ -126,9 +128,17 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
     falecido e data com mais de 12 meses também avisam;
   - sem cadastro é resposta e cobra, e a página diz isso antes do pedido;
   - não entra em risco nem em "Sem apontamentos" da página da pessoa.
-  Portão `FICHA_ENDERECO_RECENTE` (`admin` até o 1º pedido pago e a confirmação da Sollos sobre a revenda). As fontes da Skynet
-  (`busca_cpf_por_nome` e `investigativa_cpf`) ficam fora da Ficha: não têm data por endereço nem origem licenciada, e
-  trazem parentes, que são terceiros.
+  Portão `FICHA_ENDERECO_RECENTE` (`admin` até o 1º pedido pago e a confirmação da Sollos sobre a revenda).
+- [x] **Localizar pessoa** (18/12/2026, decisão do Felipe, que troca a de 17/12): `contatos-enderecos` (R$ 19,90),
+  `endereco-completo` (Quod + localização, R$ 24,90, também atrás do portão acima) e `cpf-pelo-nome` (R$ 9,90).
+  - 🔴 só a conta liberada vê, cota e paga. O admin libera e retira em Clientes, na ficha do titular, com motivo
+    ("Liberar localizar pessoas"); fica no registro de ações. Quem não foi liberado recebe 404. Admin vê sempre.
+  - 🔴 parentes nunca aparecem (a API não manda). A fonte também não data o endereço, e a tela não diz qual é o mais recente.
+  - login confirmado, motivo, link fechado e cobrança de "sem cadastro" como no Endereço mais recente.
+  - CPF pelo nome: um cartão por pessoa, com CPF, nascimento e "Copiar o CPF"; avisa que nome igual não é a mesma pessoa. Não
+    cria página em Pessoas, porque ninguém foi escolhido. A retenção apaga os candidatos junto com os dados do pedido.
+- [x] **Voltar ao pedido depois de criar a conta** (18/12/2026): o destino vai junto do link do e-mail (confirmar ou trocar a
+  senha), então funciona também quando a pessoa abre o e-mail em outro aparelho. Só aceita endereço da área (`/app/...`).
 - [x] **Kit da escritura** (07/12/2026), R$ 99 + cartório, R$ 29 por vendedor a mais (até 4): inteiro
   teor com fé pública, certidões de cada vendedor (CNDT, cível do TJ, cível federal, consulta nacional de
   protestos; no estado do imóvel e no de domicílio) e IPTU onde a prefeitura é atendida. Desde 14/12/2026

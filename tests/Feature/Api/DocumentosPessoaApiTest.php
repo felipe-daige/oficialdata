@@ -58,7 +58,7 @@ it('cada consulta monta as chaves do estado e do tipo', function () {
         ->and($api->chaves('certidao-justica-federal', 'PF', ''))->toBe(['certidao_trf'])
         ->and($api->chaves('protestos', 'PF', 'SP'))->toBe(['protestos'])
         ->and($api->chaves('debitos-federais', 'PJ', 'SP'))->toBe(['cnd_federal'])
-        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente'])
+        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente', 'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome'])
         ->and($api->chaves('endereco-recente', 'PF', ''))->toBe(['cadastro_quod'])->and($api->chaves('endereco-recente', 'PJ', ''))->toBe(['cadastro_quod'])
         ->and(DocumentosPessoaApi::ehPessoa('protestos'))->toBeTrue()
         ->and(DocumentosPessoaApi::ehPessoa('matricula'))->toBeFalse();
@@ -742,7 +742,7 @@ it('endereço mais recente: orça sem estado nem nascimento e só abre com o mot
 
 it('endereço mais recente: devolve os campos, sem apontamento na pessoa e sem o nome da base', function () {
     [, $owner, $t] = contaPessoaDoc();
-    $lote = lotePessoaDoc($owner, 'endereco-recente', ['cadastro_quod' => 2.99], ['cadastro_quod' => ['status' => 'Positiva', 'nada_consta' => false, 'nome' => 'JOAQUIM PEREIRA LOPES',
+    $lote = lotePessoaDoc($owner, 'endereco-recente', ['cadastro_quod' => 9.90], ['cadastro_quod' => ['status' => 'Positiva', 'nada_consta' => false, 'nome' => 'JOAQUIM PEREIRA LOPES',
         'registros' => [['tipo' => 'Endereço', 'contato' => 'RUA VELHA, 1 - CENTRO - CAMPINAS/SP - CEP 13010-000', 'visto_em' => '02/03/2020'],
             ['tipo' => 'Endereço', 'contato' => 'RUA DAS FLORES, 120 - CENTRO - SANTOS/SP - CEP 11010-000', 'visto_em' => '12/11/2026']], 'total_registros' => 2]],
         ['cadastro_quod' => ['status' => 'sucesso']]);
@@ -757,10 +757,151 @@ it('endereço mais recente: devolve os campos, sem apontamento na pessoa e sem o
 
 it('endereço mais recente: sem cadastro é resposta e se cobra; resposta sem conclusão devolve', function () {
     [, $owner, $t] = contaPessoaDoc();
-    $sem = lotePessoaDoc($owner, 'endereco-recente', ['cadastro_quod' => 2.99], ['cadastro_quod' => ['status' => 'Negativa', 'nada_consta' => true, 'registros' => []]], ['cadastro_quod' => ['status' => 'sucesso']]);
+    $sem = lotePessoaDoc($owner, 'endereco-recente', ['cadastro_quod' => 9.90], ['cadastro_quod' => ['status' => 'Negativa', 'nada_consta' => true, 'registros' => []]], ['cadastro_quod' => ['status' => 'sucesso']]);
     $this->getJson('/v1/documentos/'.$sem->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0)
         ->assertJsonPath('data.0.resultado.endereco.situacao', 'sem_cadastro');
 
     App\Models\ConsultaResultado::where('consulta_lote_id', $sem->id)->update(['resultado_dados' => json_encode(['cadastro_quod' => ['status' => 'INDETERMINADO', 'mensagem' => 'x'], '_fontes_meta' => ['cadastro_quod' => ['status' => 'sucesso']]])]);
-    $this->getJson('/v1/documentos/'.$sem->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.devolvido', 2.99);
+    $this->getJson('/v1/documentos/'.$sem->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.devolvido', 9.9);
+});
+
+/* Base de localização (18/12/2026): contatos e endereços, as duas juntas e CPF pelo nome. Só conta liberada, sem parentes. */
+
+const LOCALIZACAO_FONTES = ['contatos-enderecos' => ['investigativa_cpf'], 'endereco-completo' => ['investigativa_cpf', 'cadastro_quod'], 'cpf-pelo-nome' => ['busca_cpf_por_nome']];
+
+function ligarLocalizacao(?App\Models\Account $conta = null): void
+{
+    config(['telegram.ponte.ativa' => true, 'telegram.skynet.comandos.cpf' => true, 'telegram.skynet.comandos.nome' => true]);
+    catalogoPessoa(null, ['investigativa_cpf' => 19.90, 'cadastro_quod' => 9.90, 'busca_cpf_por_nome' => 9.90]);
+    $conta?->forceFill(['fontes_sensiveis_liberadas' => array_fill_keys(['investigativa_cpf', 'busca_cpf_por_nome'], ['em' => now()->toIso8601String(), 'por' => 1])])->save();
+}
+
+/** Em produção a API roda fora do console, e ali o catálogo barra fonte liberada por conta quando não há pessoa logada. */
+function comoNoServidor(): void
+{
+    (new ReflectionProperty(Illuminate\Foundation\Application::class, 'isRunningInConsole'))->setValue(app(), false);
+}
+
+function corpoLocalizacao(string $doc): array
+{
+    return $doc === 'cpf-pelo-nome' ? ['nome' => 'JOSE PEREIRA LIMA'] : ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA'];
+}
+
+it('localizar pessoa: sem a fonte liberada na conta não orça, não abre e não aparece nas opções', function (string $doc) {
+    Bus::fake();
+    [$conta, , $t] = contaPessoaDoc();
+    ligarLocalizacao();
+    $dados = corpoLocalizacao($doc);
+    $this->postJson('/v1/orcamento/documento/'.$doc, $dados, hPessoaDoc($t))->assertStatus(422)->assertJsonPath('errors.0', 'Esta consulta não está liberada para esta conta.');
+    $this->postJson('/v1/documentos/'.$doc, $dados + ['referencia' => 'f-1', 'finalidade' => 'Localizar o dono do imóvel'], hPessoaDoc($t))->assertStatus(422);
+    expect(App\Models\ConsultaLote::count())->toBe(0)
+        ->and($this->getJson('/v1/relatorios/opcoes', hPessoaDoc($t))->assertOk()->json('data.0.consultas_pessoa.'.$doc.'.SP'))->toBe(['PF' => null, 'PJ' => null]);
+
+    ligarLocalizacao($conta);
+    expect($this->getJson('/v1/relatorios/opcoes', hPessoaDoc($t))->assertOk()->json('data.0.consultas_pessoa.'.$doc.'.SP.PF'))->toBeGreaterThan(9.0);
+})->with(['contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome']);
+
+it('localizar pessoa: conta liberada paga R$ 19,90, R$ 24,90 e R$ 9,90, com a parte de cada base', function (string $doc, float $total, array $partes) {
+    Bus::fake();
+    [$conta, , $t] = contaPessoaDoc();
+    ligarLocalizacao($conta);
+    comoNoServidor();
+    $dados = corpoLocalizacao($doc);
+    $this->postJson('/v1/orcamento/documento/'.$doc, $dados, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.liberado', true)->assertJsonPath('data.0.total', $total);
+    $this->postJson('/v1/documentos/'.$doc, $dados + ['referencia' => 'f-1'], hPessoaDoc($t))->assertStatus(422)->assertJsonValidationErrors('finalidade');
+
+    $id = $this->postJson('/v1/documentos/'.$doc, $dados + ['referencia' => 'f-1', 'finalidade' => 'Localizar o dono do imóvel'], hPessoaDoc($t))->assertStatus(202)->json('data.0.protocolo');
+    $lote = App\Models\ConsultaLote::findOrFail($id);
+    expect($lote->fontes_selecionadas)->toBe(LOCALIZACAO_FONTES[$doc])->and($lote->sensivel_finalidade)->toBe('Localizar o dono do imóvel')
+        ->and(data_get($lote->resultado_resumo, 'documento_parceiro.preco.por_chave'))->toEqual($partes)
+        // Sem a marca da Ficha o PDF seria o genérico do lote, com parentes.
+        ->and(data_get($lote->resultado_resumo, 'documento_parceiro.marca'))->toBe('ficha');
+})->with([
+    ['contatos-enderecos', 19.9, ['investigativa_cpf' => 19.90]],
+    ['endereco-completo', 24.9, ['investigativa_cpf' => 16.63, 'cadastro_quod' => 8.27]],
+    ['cpf-pelo-nome', 9.9, ['busca_cpf_por_nome' => 9.90]],
+]);
+
+it('localizar pessoa: só CPF nas de localização, e CPF pelo nome pede nome completo e nenhum documento', function () {
+    [$conta, , $t] = contaPessoaDoc();
+    ligarLocalizacao($conta);
+    foreach (['contatos-enderecos', 'endereco-completo'] as $doc) {
+        $this->postJson('/v1/orcamento/documento/'.$doc, ['documento' => '11222333000181', 'nome' => 'ACME LTDA'], hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.liberado', false);
+    }
+    $this->postJson('/v1/orcamento/documento/cpf-pelo-nome', ['nome' => 'MARIA'], hPessoaDoc($t))->assertStatus(422)->assertJsonPath('errors.0', 'Escreva o nome completo da pessoa.');
+    $this->postJson('/v1/orcamento/documento/cpf-pelo-nome', corpoPessoaDoc(), hPessoaDoc($t))->assertStatus(422)->assertJsonValidationErrors('documento');
+});
+
+it('localizar pessoa: base fora do ar tira a consulta inteira da venda', function () {
+    [$conta, , $t] = contaPessoaDoc();
+    ligarLocalizacao($conta);
+    config(['telegram.skynet.comandos.cpf' => false]);
+    $this->postJson('/v1/orcamento/documento/endereco-completo', corpoLocalizacao('endereco-completo'), hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.liberado', false);
+});
+
+it('CPF pelo nome: o lote leva o nome procurado e o documento da casa, e não cadastra ninguém com o nome procurado', function () {
+    Bus::fake();
+    [$conta, $owner, $t] = contaPessoaDoc();
+    ligarLocalizacao($conta);
+    $this->postJson('/v1/documentos/cpf-pelo-nome', ['nome' => 'JOSE PEREIRA LIMA', 'referencia' => 'f-1', 'finalidade' => 'Achar o dono do imóvel'], hPessoaDoc($t))->assertStatus(202);
+
+    Bus::assertBatched(function ($lote) {
+        $job = $lote->jobs->flatten()->first();
+
+        return $job->alvo['nome_busca'] === 'JOSE PEREIRA LIMA' && $job->alvo['documento'] === '63112970000107';
+    });
+    expect(App\Models\Cliente::where('user_id', $owner->id)->pluck('nome')->merge(App\Models\Participante::where('user_id', $owner->id)->pluck('razao_social'))->implode(' '))->not->toContain('PEREIRA');
+});
+
+function loteLocalizacao(App\Models\User $owner, string $doc, array $blocos, array $porChave): App\Models\ConsultaLote
+{
+    $lote = lotePessoaDoc($owner, $doc, $porChave, $blocos, array_map(fn () => ['status' => 'sucesso'], $blocos));
+    $resumo = $lote->resultado_resumo;
+    $resumo['documento_parceiro'] += ['marca' => 'ficha', 'ficha_pedido' => 7];
+    $lote->update(['resultado_resumo' => $resumo]);
+
+    return $lote;
+}
+
+const BLOCO_LOCALIZACAO = ['status' => 'Positiva', 'nome' => 'MARIA DA SILVA', 'mae' => 'MAE SEGREDO', 'pis' => '12345678900', 'enderecos' => ['AV BRASIL, 900 - CENTRO, SANTOS-SP 11010000'],
+    'telefones' => [['numero' => '11988887777', 'tipo' => 'proprietario']], 'emails' => ['maria@exemplo.com'], 'parentes' => [['nome' => 'FILHO SEGREDO', 'cpf' => '52998224725']]];
+
+it('localizar pessoa: a resposta traz endereços, telefones e e-mails, e nenhum parente', function () {
+    [$conta, $owner, $t] = contaPessoaDoc();
+    ligarLocalizacao($conta);
+    $lote = loteLocalizacao($owner, 'contatos-enderecos', ['investigativa_cpf' => BLOCO_LOCALIZACAO], ['investigativa_cpf' => 19.90]);
+    $r = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0);
+
+    expect($r->json('data.0.resultado.endereco'))->toMatchArray(['situacao' => 'sem_data', 'principal' => null, 'total' => 1, 'emails' => ['maria@exemplo.com'], 'bases' => ['localizacao'], 'faltou' => []])
+        ->and($r->getContent())->not->toContain('SEGREDO')->not->toContain('12345678900')->not->toContain('52998224725')->not->toContain('parente')
+        ->and($r->json('data.0.resultado'))->not->toHaveKey('tribunais');
+});
+
+it('localizar pessoa: sem o laudo não sai o PDF genérico, que traz parentes; o pedido volta', function () {
+    [$conta, $owner, $t] = contaPessoaDoc();
+    ligarLocalizacao($conta);
+    $this->mock(App\Services\Relatorios\LaudoPessoaPdf::class)->shouldReceive('gerar')->andThrow(new RuntimeException('laudo quebrado'));
+    $this->mock(App\Services\ConsultaReportService::class)->shouldNotReceive('gerarPdf');
+    $lote = loteLocalizacao($owner, 'contatos-enderecos', ['investigativa_cpf' => BLOCO_LOCALIZACAO], ['investigativa_cpf' => 19.90]);
+    foreach (range(1, DocumentosPessoaApi::TENTATIVAS_PDF) as $i) {
+        $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'processando');
+    }
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.devolvido', 19.9);
+});
+
+it('localização completa: base que falhou volta pela parte dela, e o resultado diz qual faltou', function () {
+    [$conta, $owner, $t] = contaPessoaDoc();
+    ligarLocalizacao($conta);
+    $lote = loteLocalizacao($owner, 'endereco-completo', ['investigativa_cpf' => BLOCO_LOCALIZACAO], ['investigativa_cpf' => 16.63, 'cadastro_quod' => 8.27]);
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 8.27)
+        ->assertJsonPath('data.0.resultado.endereco.faltou', ['quod']);
+});
+
+it('CPF pelo nome: devolve os candidatos e nenhuma pessoa consultada', function () {
+    [$conta, $owner, $t] = contaPessoaDoc();
+    ligarLocalizacao($conta);
+    $lote = loteLocalizacao($owner, 'cpf-pelo-nome', ['busca_cpf_por_nome' => ['status' => 'Positiva', 'total_origem' => 1,
+        'candidatos' => [['cpf' => '52998224725', 'nome' => 'JOSE PEREIRA LIMA', 'nascimento' => '01/01/1990', 'sexo' => 'M - MASCULINO']]]], ['busca_cpf_por_nome' => 9.90]);
+    $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.resultado.pessoas', [])
+        ->assertJsonPath('data.0.resultado.candidatos.lista.0', ['nome' => 'Jose Pereira Lima', 'cpf' => '529.982.247-25', 'nascimento' => '01/01/1990', 'sexo' => 'Masculino']);
 });

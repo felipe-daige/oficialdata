@@ -540,9 +540,9 @@ class DocumentosApiController extends Controller
             // Consulta avulsa de pessoa pronta: a pessoa e o resultado de cada fonte, com o tema (15/12/2026).
             // `tribunais`: onde procuramos e o que cada um respondeu.
             'resultado' => isset($s['resultado']['pessoas']) ? array_filter(['pessoas' => \App\Services\Relatorios\LeitorResultados::comTema($s['resultado']['pessoas']),
-                // Endereço mais recente: o resultado em campos, sem tribunal nenhum.
-                'endereco' => $s['resultado']['endereco'] ?? null,
-                'tribunais' => isset($s['resultado']['endereco']) ? null : rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->tribunais($lote), null, report: true)], fn ($v) => $v !== null)
+                // Localizar pessoa: o resultado em campos, sem tribunal nenhum.
+                'endereco' => $s['resultado']['endereco'] ?? null, 'candidatos' => $s['resultado']['candidatos'] ?? null,
+                'tribunais' => isset($s['resultado']['endereco']) || isset($s['resultado']['candidatos']) ? null : rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->tribunais($lote), null, report: true)], fn ($v) => $v !== null)
                 // Pesquisa prévia: o que apareceu. Certidão de IPTU: se consta débito.
                 : ($s['status'] === 'pronto' ? rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->resultado($lote), null, report: true) : null),
         ];
@@ -583,13 +583,14 @@ class DocumentosApiController extends Controller
             }
 
             return $request->validate($comum + [
-                'documento' => ['required', 'string', 'max:20'],
+                // CPF pelo nome: só o nome entra.
+                'documento' => [$doc === DocumentosPessoaApi::NOME ? 'prohibited' : 'required', 'string', 'max:20'],
                 'nome' => ['required', 'string', 'min:3', 'max:200'],
                 // A PGFN pode usar uma UF opcional para desempatar homônimos.
                 'uf' => [DocumentosPessoaApi::semEstado($doc) ? 'nullable' : 'required', Rule::in(ComposicaoEssencial::UFS)],
                 'nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
-            ] + ($doc === DocumentosPessoaApi::ENDERECO ? [
-                // Dado pessoal de bureau: o motivo de quem pede vai gravado no lote.
+            ] + (DocumentosPessoaApi::localiza($doc) ? [
+                // Dado pessoal: o motivo de quem pede vai gravado no lote.
                 'finalidade' => [$pedido ? 'required' : 'nullable', 'string', 'min:'.(int) config('advocacia.sensivel.finalidade_min', 10), 'max:500'],
             ] : []));
         }

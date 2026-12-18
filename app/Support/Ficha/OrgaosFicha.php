@@ -46,7 +46,7 @@ final class OrgaosFicha
      * Sem órgão emissor (15/12/2026): o cliente envia o PDF e a Ficha lê. A marca do ONR ali dizia que o cartório emitia;
      * a tela mostra o ícone do documento.
      */
-    public const SEM_ORGAO = ['leitura-matricula', 'endereco-recente'];
+    public const SEM_ORGAO = ['leitura-matricula', 'endereco-recente', 'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome'];
 
     /** Quem fala com o cliente pelo documento (a linha embaixo do nome). */
     public const EMISSORES = [
@@ -62,6 +62,9 @@ final class OrgaosFicha
         'processos' => 'Tribunais de todo o Brasil',
         // Bureau privado, sem marca nossa para mostrar: só o nome.
         'endereco-recente' => 'Quod, bureau de crédito',
+        'contatos-enderecos' => 'Base privada de localização',
+        'endereco-completo' => 'Quod e base privada de localização',
+        'cpf-pelo-nome' => 'Base privada de localização',
     ];
 
     /** Fontes do imóvel principal de cada ficha. */
