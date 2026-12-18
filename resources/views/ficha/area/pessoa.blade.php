@@ -120,7 +120,12 @@
                         @if ($grupo->count() > 6)<details class="pp-recolhe"><summary>{{ $grupo->count() }} fontes {{ $resumo }}</summary>@endif
                         <ul class="pp-fontes">
                             @foreach ($grupo as $f)
-                                <li class="pp-tema--{{ $f['icone'] }}"><span class="pp-sinal a-datilo" aria-hidden="true">{{ $sinal[$f['icone']] }}</span><span class="pp-fonte__nome">{{ $f['rotulo'] }}</span><span class="pp-fonte__resp">{{ $f['texto'] }}</span>@if ($variosPedidos && $f['link'])<a class="pp-linha-link" href="{{ $f['link'] }}" aria-label="Abrir o resultado de {{ $f['rotulo'] }}">Abrir</a>@endif</li>
+                                <li class="pp-tema--{{ $f['icone'] }}"><span class="pp-sinal a-datilo" aria-hidden="true">{{ $sinal[$f['icone']] }}</span>
+                                    <span class="pp-fonte__nome">
+                                        @include('ficha.partials.orgaos', ['logos' => [\App\Support\Ficha\OrgaosFicha::daFonte($f['chave'], $f['rotulo'])], 'tam' => 'p'])
+                                        <span>{{ $f['rotulo'] }}</span>
+                                    </span>
+                                    <span class="pp-fonte__resp">{{ $f['texto'] }}</span>@if ($variosPedidos && $f['link'])<a class="pp-linha-link" href="{{ $f['link'] }}" aria-label="Abrir o resultado de {{ $f['rotulo'] }}">Abrir</a>@endif</li>
                             @endforeach
                         </ul>
                         @if ($grupo->count() > 6)</details>@endif

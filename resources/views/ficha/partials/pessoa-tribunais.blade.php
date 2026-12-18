@@ -45,7 +45,10 @@
                     <thead><tr><th scope="col">Tribunal</th><th scope="col">1º grau</th><th scope="col">2º grau</th></tr></thead>
                     <tbody>
                         @foreach ($g['tribunais'] as $x)
-                            <tr><th scope="row">{{ $x['sigla'] }}@if (! str_contains($x['nome'], 'Região') && $x['nome'] !== $x['sigla'])<span>{{ $x['nome'] }}</span>@endif</th>@foreach (['grau1', 'grau2'] as $grau)<td class="pp-trib--{{ $x[$grau] ?? 'nada' }}">@if ($x[$grau] !== null)<span aria-hidden="true">{{ $marca[$x[$grau]] }}</span><span class="a-sr">{{ $palavra[$x[$grau]] }}</span>@else<span class="a-sr">não consultado</span><span aria-hidden="true">–</span>@endif</td>@endforeach</tr>
+                            <tr><th scope="row"><div class="pp-fonte__nome">
+                                @include('ficha.partials.orgaos', ['logos' => \App\Support\Ficha\OrgaosFicha::logos([strtolower($x['sigla'])]), 'tam' => 'p'])
+                                <div>{{ $x['sigla'] }}@if (! str_contains($x['nome'], 'Região') && $x['nome'] !== $x['sigla'])<span>{{ $x['nome'] }}</span>@endif</div>
+                            </div></th>@foreach (['grau1', 'grau2'] as $grau)<td class="pp-trib--{{ $x[$grau] ?? 'nada' }}">@if ($x[$grau] !== null)<span aria-hidden="true">{{ $marca[$x[$grau]] }}</span><span class="a-sr">{{ $palavra[$x[$grau]] }}</span>@else<span class="a-sr">não consultado</span><span aria-hidden="true">–</span>@endif</td>@endforeach</tr>
                         @endforeach
                     </tbody>
                 </table>

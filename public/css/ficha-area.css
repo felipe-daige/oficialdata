@@ -1090,7 +1090,7 @@ html:has(.pp-ficha) { scroll-behavior: smooth; }
 .pp-trib__lista thead th { color: var(--suave); font-size: 14px; }
 .pp-trib__lista :is(td, thead th:not(:first-child)) { width: 4.2rem; text-align: center; white-space: nowrap; }
 .pp-trib__lista td { color: var(--c); }
-.pp-trib__lista tbody th span { margin-left: 8px; color: var(--suave); font-weight: 500; }
+.pp-trib__lista tbody th div > span:not(.fi-orgaos) { margin-left: 8px; color: var(--suave); font-weight: 500; }
 .pp-trib__lista table { break-inside: avoid; }
 /* Lista longa recolhida, o que falta consultar e onde a pessoa apareceu. */
 .pp-recolhe { margin-top: 8px; }
@@ -1130,7 +1130,7 @@ html:has(.pp-ficha) { scroll-behavior: smooth; }
 .pp-tabela tfoot th, .pp-tabela tfoot td { color: var(--tinta); font-weight: 800; border-bottom: 0; }
 .pp-fontes li { display: grid; grid-template-columns: 1.3em minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; padding: 9px 0; border-bottom: 1px dashed var(--pauta); }
 .pp-fontes li:has(.pp-linha-link) { grid-template-columns: 1.3em minmax(0, 1fr) auto auto; }
-.pp-fonte__nome { line-height: 1.35; overflow-wrap: anywhere; }
+.pp-fonte__nome { display: flex; align-items: center; gap: 8px; line-height: 1.35; overflow-wrap: anywhere; }
 .pp-fonte__resp { padding: 3px 10px; border-radius: 99px; background: var(--faixa); color: var(--suave); font-size: 14px; font-weight: 800; white-space: nowrap; }
 .pp-fontes .pp-tema--ok .pp-fonte__resp { background: var(--verde-f); }
 .pp-fontes .pp-tema--x .pp-fonte__resp { background: var(--vermelho-f); }
@@ -1217,6 +1217,9 @@ html:has(.pp-ficha) { scroll-behavior: smooth; }
     .pp-secao__pe { display: block; margin-top: 16px; }
     .pp-secao__pe .pp-acao { width: 100%; min-height: 48px; }
     .pp-fontes li { padding: 10px 0; }
+    .pp-fontes li, .pp-fontes li:has(.pp-linha-link) { grid-template-columns: 1.3em minmax(0, 1fr) auto; }
+    .pp-fonte__nome { grid-column: 2 / -1; }
+    .pp-fonte__resp { grid-column: 2; justify-self: start; white-space: normal; }
     .pp-consultar > li { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "marca texto texto" ". preco botao"; gap: 8px 12px; padding: 12px; }
     .pp-consultar > li:not(:has(.pp-consultar__preco)) { grid-template-areas: "marca texto texto" ". . botao"; }
     .pp-consultar__preco { justify-self: start; text-align: left; white-space: normal; }
