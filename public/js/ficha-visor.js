@@ -17,7 +17,6 @@
         var registros = palco.querySelector('[data-registros]');
         // O relatório é o PDF inteiro; o documento original, só as folhas do órgão.
         var daAba = function (a) { return a === 'ficha' ? folhas : folhas.filter(function (f) { return f.dataset.tipo === a; }); };
-        var rotulo = function (a) { var b = visor.querySelector('[data-visor-aba="' + a + '"]') || visor.querySelector('.t-visor__titulo'); return b ? Array.from(b.childNodes).map(function (n) { return n.cloneNode(true); }) : []; };
         var resumo = function (a) { return registros && a === 'original' ? registros.querySelectorAll('.t-registro').length + ' fontes' : ''; };
         var contar = function (n) {
             if (resumo(aba)) {
@@ -64,38 +63,83 @@
         }
         contar(1);
 
-        // Tela cheia: as páginas da aba, uma embaixo da outra, na largura da tela.
+        // No visor expandido só entram páginas do PDF. A lista de fontes fica no pedido.
         var cheia = dialogo.querySelector('[data-cheia-palco]');
-        var pinta = function (a) {
-            cheia.replaceChildren.apply(cheia, daAba(a).map(function (f) {
-                var fig = document.createElement('figure'), img = f.querySelector('img').cloneNode();
-                img.removeAttribute('loading');
-                fig.appendChild(img);
-                return fig;
-            }));
-            if (registros && a === 'original') {
-                var copia = registros.cloneNode(true);
-                copia.hidden = false;
-                cheia.prepend(copia);
+        var contador = dialogo.querySelector('[data-cheia-conta]');
+        var anterior = dialogo.querySelector('[data-passo="-1"]'), proxima = dialogo.querySelector('[data-passo="1"]');
+        var pagina = 0, escala = 2, posicaoEscolhida = null;
+        function atualizarPagina() {
+            var total = cheia.children.length;
+            if (!total) return;
+            var atual = Math.min(pagina, total - 1);
+            // Várias páginas podem caber juntas. Preserve a escolhida até a pessoa rolar.
+            if (cheia.scrollTop !== posicaoEscolhida && cheia.scrollHeight > cheia.clientHeight) {
+                posicaoEscolhida = null;
+                // Em telas altas ou com zoom reduzido, o meio da tela pode já estar na folha seguinte.
+                var limite = cheia.getBoundingClientRect().top + Math.min(cheia.clientHeight / 2, 100);
+                while (atual > 0 && cheia.children[atual].getBoundingClientRect().top > limite) atual--;
+                while (atual < total - 1 && cheia.children[atual + 1].getBoundingClientRect().top <= limite) atual++;
+                if (cheia.scrollTop + cheia.clientHeight >= cheia.scrollHeight - 1) atual = total - 1;
             }
-            dialogo.dataset.aba = a;
-            var t = dialogo.querySelector('[data-cheia-titulo]');
-            t.replaceChildren.apply(t, rotulo(a));
-            var n = daAba(a).length;
-            dialogo.querySelector('[data-cheia-conta]').textContent = resumo(a) || (n === 1 ? '1 página' : n + ' páginas');
-            dialogo.querySelectorAll('[data-cheia-aba]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.cheiaAba === a)); });
-            cheia.scrollTop = 0;
-        };
-        var abrir = function (a, indice) {
-            pinta(a);
+            pagina = atual;
+            var texto = (atual + 1) + ' de ' + total;
+            if (contador.textContent !== texto) contador.textContent = texto;
+            anterior.disabled = atual === 0;
+            proxima.disabled = atual === total - 1;
+        }
+        function ir(indice) {
+            var folha = cheia.children[indice];
+            if (!folha) return;
+            pagina = indice;
+            cheia.scrollTop = folha.offsetTop - cheia.firstElementChild.offsetTop;
+            posicaoEscolhida = cheia.scrollTop;
+            atualizarPagina();
+        }
+        cheia.addEventListener('scroll', atualizarPagina, { passive: true });
+        window.addEventListener('resize', function () { if (dialogo.open) atualizarPagina(); });
+        anterior.addEventListener('click', function () { ir(pagina - 1); });
+        proxima.addEventListener('click', function () { ir(pagina + 1); });
+        function ampliar(nivel) {
+            var folha = cheia.children[pagina];
+            var fracao = folha ? (cheia.scrollTop - folha.offsetTop) / folha.offsetHeight : 0;
+            escala = nivel;
+            cheia.style.setProperty('--escala', ZOOM[escala]);
+            dialogo.querySelector('[data-escala="0"]').textContent = Math.round(ZOOM[escala] * 100) + '%';
+            dialogo.querySelector('[data-escala="-1"]').disabled = escala === 0;
+            dialogo.querySelector('[data-escala="1"]').disabled = escala === ZOOM.length - 1;
+            if (folha) cheia.scrollTop = folha.offsetTop + fracao * folha.offsetHeight;
+            posicaoEscolhida = cheia.scrollTop;
+            cheia.scrollLeft = (cheia.scrollWidth - cheia.clientWidth) / 2;
+            atualizarPagina();
+        }
+        dialogo.querySelectorAll('[data-escala]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var passo = Number(b.dataset.escala);
+                ampliar(passo ? escala + passo : 2);
+            });
+        });
+        function abrir(a, indice) {
+            if (!daAba(a).length) a = 'ficha';
             if (!dialogo.open) {
                 dialogo.showModal();
                 history.pushState({ visor: true }, '');
             }
-            var alvo = cheia.querySelectorAll('figure')[indice || 0];
-            if (alvo && indice != null) alvo.scrollIntoView({ block: 'start' });
-        };
-        dialogo.querySelectorAll('[data-cheia-aba]').forEach(function (b) { b.addEventListener('click', function () { pinta(b.dataset.cheiaAba); }); });
+            dialogo.dataset.aba = a;
+            dialogo.querySelectorAll('[data-cheia-aba]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.cheiaAba === a)); });
+            cheia.replaceChildren();
+            pagina = 0;
+            ampliar(2);
+            daAba(a).forEach(function (f) {
+                var fig = document.createElement('figure'), img = f.querySelector('img').cloneNode();
+                img.loading = 'lazy';
+                fig.appendChild(img);
+                cheia.appendChild(fig);
+            });
+            ir(indice || 0);
+        }
+        dialogo.querySelectorAll('[data-cheia-aba]').forEach(function (b) {
+            b.addEventListener('click', function () { abrir(b.dataset.cheiaAba); });
+        });
         dialogo.querySelector('[data-visor-fechar]').addEventListener('click', function () { dialogo.close(); });
         dialogo.addEventListener('close', function () { if (history.state && history.state.visor) history.back(); });
         window.addEventListener('popstate', function () { if (dialogo.open) dialogo.close(); });
@@ -107,23 +151,21 @@
             });
         });
 
-        [palco, cheia].forEach(function (area) {
-            area.addEventListener('click', function (e) {
-                if (e.target.closest('[data-ver-anexo]')) abrir('original', 0);
-            });
+        palco.addEventListener('click', function (e) {
+            if (e.target.closest('[data-ver-anexo]')) abrir('original', 0);
         });
 
         // Enviar: no celular abre o menu de enviar (WhatsApp, e-mail) com o PDF; onde não dá, baixa.
-        var enviar = dialogo.querySelector('[data-visor-enviar]'), pdf = visor.dataset.pdf;
+        var enviar = dialogo.querySelector('[data-visor-enviar]'), textoEnviar = enviar.querySelector('span'), pdf = visor.dataset.pdf;
         enviar.addEventListener('click', function () {
             if (!navigator.canShare || !window.File) { location.href = pdf; return; }
-            enviar.textContent = 'Preparando';
+            textoEnviar.textContent = 'Preparando';
             fetch(pdf, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(); return r.blob(); }).then(function (b) {
                 var arquivo = new File([b], 'ficha-do-imovel.pdf', { type: 'application/pdf' });
                 if (!navigator.canShare({ files: [arquivo] })) throw new Error();
-                enviar.textContent = 'Enviar';
+                textoEnviar.textContent = 'Enviar';
                 return navigator.share({ files: [arquivo] });
-            }).catch(function (e) { enviar.textContent = 'Enviar'; if (!e || e.name !== 'AbortError') location.href = pdf; });
+            }).catch(function (e) { textoEnviar.textContent = 'Enviar'; if (!e || e.name !== 'AbortError') location.href = pdf; });
         });
 
         api.abrir = function (a) { abrir(daAba(a).length ? a : aba, 0); };

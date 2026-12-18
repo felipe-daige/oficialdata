@@ -137,29 +137,41 @@
                     <p class="t-visor__nota">{{ (count($paginas) === 1 ? '1 página' : count($paginas).' páginas').(count($tipos) > 1 ? ': o relatório FichaDoImovel com o documento original no fim, sem alteração' : '') }}.@if ($c['ate']) Guardado até {{ $c['ate'] }}.@endif <a href="{{ $c['pdf'] }}?ver=1" target="_blank" rel="noopener">Abrir o PDF em outra aba</a></p>
                 </section>
                 <dialog class="t-cheia" data-visor-dialogo aria-label="Documento em tela cheia">
-                    <div class="t-cheia__topo">
-                        <button type="button" class="t-cheia__fechar" data-visor-fechar aria-label="Fechar">@include('ficha.partials.icone', ['nome' => 'x'])</button>
-                        <strong data-cheia-titulo>@if ($abaInicial === 'ficha')@include('ficha.partials.rotulo-relatorio') @else{{ $rotuloAba[$abaInicial] }}@endif</strong>
-                        <span data-cheia-conta></span>
-                    </div>
-                    <div class="t-cheia__palco" data-cheia-palco></div>
-                    <div class="t-cheia__pe">
-                        @if ($duasAbas)
-                            <div class="t-cheia__abas" role="group" aria-label="Qual documento">
-                                @foreach (['ficha', 'original'] as $tipo)
-                                    <button type="button" data-cheia-aba="{{ $tipo }}">@if ($tipo === 'ficha')@include('ficha.partials.rotulo-relatorio') @else{{ $rotuloAba[$tipo] }}@endif</button>
-                                @endforeach
+                    <header class="t-cheia__topo">
+                        @if ($originais && $duasAbas)
+                            <div class="t-cheia__abas" role="group" aria-label="Páginas exibidas">
+                                <button type="button" data-cheia-aba="ficha" title="Relatório completo da Ficha do Imóvel">@include('ficha.partials.icone', ['nome' => 'livro'])Relatório</button>
+                                <button type="button" data-cheia-aba="original" title="Somente documentos originais">@include('ficha.partials.icone', ['nome' => 'documento'])Originais</button>
                             </div>
+                        @else
+                            <strong>@include('ficha.partials.rotulo-relatorio')</strong>
                         @endif
-                        <div class="t-cheia__acoes">
-                            <button type="button" class="t-cheia__enviar" data-visor-enviar>Enviar</button>
-                            <a class="t-cheia__baixar" href="{{ $c['pdf'] }}">Baixar</a>
+                        <div class="t-cheia__acoes" role="group" aria-label="Ações do relatório completo">
                             @if ($marcaPdf)
-                                @if ($marcaPdf['pronto'])<a class="t-cheia__baixar" href="{{ $marcaPdf['pronto'] }}" target="_blank" rel="noopener">Com a minha marca</a>
-                                @else<button type="button" class="t-cheia__baixar" data-marca-abrir>Com a minha marca</button>@endif
+                                @if ($marcaPdf['pronto'])
+                                    <a href="{{ $marcaPdf['pronto'] }}" target="_blank" rel="noopener" title="Abrir relatório com a minha marca">@include('ficha.partials.icone', ['nome' => 'certificado'])Minha marca</a>
+                                @else
+                                    <button type="button" data-marca-abrir title="Gerar relatório com a minha marca">@include('ficha.partials.icone', ['nome' => 'certificado'])Minha marca</button>
+                                @endif
                             @endif
+                            <button type="button" data-visor-enviar title="Enviar relatório completo">@include('ficha.partials.icone', ['nome' => 'enviar'])<span>Enviar</span></button>
+                            <a class="t-cheia__baixar" href="{{ $c['pdf'] }}" title="Baixar relatório completo">@include('ficha.partials.icone', ['nome' => 'baixar'])Baixar PDF</a>
                         </div>
-                    </div>
+                        <button type="button" class="t-cheia__fechar" data-visor-fechar aria-label="Fechar visor" autofocus>@include('ficha.partials.icone', ['nome' => 'x'])</button>
+                    </header>
+                    <div class="t-cheia__palco" data-cheia-palco tabindex="0" aria-label="Páginas do documento"></div>
+                    <footer class="t-cheia__pe">
+                        <div role="group" aria-label="Navegar pelas páginas">
+                            <button type="button" data-passo="-1" aria-label="Página anterior">@include('ficha.partials.icone', ['nome' => 'voltar'])</button>
+                            <span data-cheia-conta aria-live="polite"></span>
+                            <button type="button" data-passo="1" aria-label="Próxima página">@include('ficha.partials.icone', ['nome' => 'voltar'])</button>
+                        </div>
+                        <div role="group" aria-label="Zoom">
+                            <button type="button" data-escala="-1" aria-label="Diminuir zoom">−</button>
+                            <button type="button" data-escala="0" aria-label="Restaurar zoom">100%</button>
+                            <button type="button" data-escala="1" aria-label="Aumentar zoom">+</button>
+                        </div>
+                    </footer>
                 </dialog>
             @elseif ($resultado && ($c['pdf'] ?? null))
                 {{-- Sem as páginas (o PDF não deu para ler): o PDF do navegador, como antes. --}}
