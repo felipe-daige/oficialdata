@@ -55,6 +55,12 @@ function fonteSaudeRelatorios(string $chave, string $status, array $dados = []):
     ]);
 }
 
+function ligarBasesDePessoa(): void
+{
+    config(['telegram.ponte.ativa' => true, 'telegram.skynet.comandos.cpf' => true, 'telegram.skynet.comandos.nome' => true,
+        'consultas.sollos_ativo' => true, 'consultas.providers.sollos.token' => 'sk_teste']);
+}
+
 it('exige token, conta autorizada e escopo de todos os relatórios antes de ler a saúde', function () {
     $this->mock(TemposFontesService::class)->shouldNotReceive('ultimas24h');
 
@@ -249,3 +255,36 @@ it('na busca nacional a reserva do PDPJ cobre a fonte própria fora, e só onde 
     'degradada segue no plano' => [['trf1_pje_segundo_grau' => 'degradado', 'pdpj_processos_trf1_g2' => 'operacional'], []],
     'outra própria cobre o grau e a reserva não entra' => [['tjba_pje_segundo_grau' => 'fora', 'tjba_saj_segundo_grau' => 'operacional', 'pdpj_processos_tjba_g2' => 'operacional'], []],
 ]);
+
+it('fonte que só conta liberada usa aparece com o estado real, não como manutenção', function (bool $operacional) {
+    ligarBasesDePessoa();
+    $token = tokenSaudeRelatorios();
+    $status = $operacional ? IntegracaoStatus::STATUS_OPERACIONAL : IntegracaoStatus::STATUS_FORA;
+    foreach (['investigativa_cpf', 'busca_cpf_por_nome', 'cadastro_quod'] as $chave) {
+        fonteSaudeRelatorios($chave, $status);
+    }
+    // Em produção a API não é console: sem isto a trava por conta se abre sozinha e o teste não prova nada.
+    (new ReflectionProperty(Illuminate\Foundation\Application::class, 'isRunningInConsole'))->setValue(app(), false);
+
+    $dados = $this->withToken($token)->getJson($this->rota)->assertOk()->json('data');
+    $fontes = collect($dados['fontes'])->keyBy('chave');
+    $produtos = collect($dados['produtos'])->keyBy('chave');
+    foreach (['investigativa_cpf', 'busca_cpf_por_nome'] as $chave) {
+        expect($fontes[$chave]['status'])->toBe($status)->and($fontes[$chave]['mensagem'])->toBeNull();
+    }
+    foreach (['contatos-enderecos', 'cpf-pelo-nome', 'endereco-recente', 'endereco-completo'] as $doc) {
+        expect($produtos['documento:'.$doc]['status'])->toBe($operacional ? 'operacional' : 'fora', $doc);
+    }
+})->with(['operacional' => true, 'fora do ar' => false]);
+
+it('as duas bases juntas ficam fora quando só uma delas cai, e a outra consulta segue', function () {
+    ligarBasesDePessoa();
+    $token = tokenSaudeRelatorios();
+    fonteSaudeRelatorios('investigativa_cpf', IntegracaoStatus::STATUS_FORA);
+    fonteSaudeRelatorios('cadastro_quod', IntegracaoStatus::STATUS_OPERACIONAL);
+    $produtos = collect($this->withToken($token)->getJson($this->rota)->assertOk()->json('data.produtos'))->keyBy('chave');
+
+    expect($produtos['documento:endereco-completo']['status'])->toBe('fora')
+        ->and($produtos['documento:contatos-enderecos']['status'])->toBe('fora')
+        ->and($produtos['documento:endereco-recente']['status'])->toBe('operacional');
+});

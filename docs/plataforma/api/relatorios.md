@@ -84,6 +84,10 @@ A certidão cível exigida no Kit e a busca estadual do Vigia dependem da UF. El
 Para CNPJ, a CND Federal é obrigatória no Kit e o cadastro na Receita é obrigatório na busca de bens. Para o inquilino, a composição inclui
 o fiador opcional e a lista de essenciais fica vazia.
 
+Fonte que só conta liberada usa (`FonteSensivel`) aparece com o estado real dela: falta de liberação não é defeito
+(18/12/2026; até então a API, que não tem usuário logado, a dava como `manutencao`). Nas consultas de localizar pessoa
+todas as fontes são essenciais, porque o preço é fechado: as duas bases juntas ficam `fora` se uma delas cair.
+
 `ultimas_24h` traz `total`, `ok` e `falhas` de `fonte_chamadas`, com os mesmos critérios de
 `TemposFontesService`: exclui tentativas não aplicáveis, e `retry`, `fatal` e `excecao` contam como falha.
 `tempo_mediano_s` mede as chamadas respondidas nesse intervalo, em segundos. A mediana fica nula sem
