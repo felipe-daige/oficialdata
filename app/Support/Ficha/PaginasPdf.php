@@ -19,7 +19,7 @@ final class PaginasPdf
     /** Largura da imagem: nítida numa tela de 2x com a folha a 700 px. */
     private const LARGURA = 1400;
 
-    /** @return list<array{n: int, tipo: string}> `tipo` é `ficha` ou `original` */
+    /** @return list<array{n: int, tipo: string, registros?: array}> `tipo` é `ficha` ou `original` */
     public static function de(FichaPedido $p): array
     {
         $pdf = (string) $p->pdf();
@@ -27,11 +27,12 @@ final class PaginasPdf
         if ($pdf === '' || ! $disco->exists($pdf)) {
             return [];
         }
-        $meta = self::pasta($p, $pdf).'/paginas.json';
+        $sancoes = $p->produto === 'documento-sancoes';
+        $meta = self::pasta($p, $pdf).($sancoes ? '/paginas-v2.json' : '/paginas.json');
         if ($disco->exists($meta) && is_array($lista = json_decode((string) $disco->get($meta), true))) {
             return $lista;
         }
-        $texto = Process::timeout(30)->run(['pdftotext', '-enc', 'UTF-8', $disco->path($pdf), '-']);
+        $texto = Process::timeout(30)->run(['pdftotext', ...($sancoes ? ['-layout'] : []), '-enc', 'UTF-8', $disco->path($pdf), '-']);
         if (! $texto->successful()) {
             return [];
         }
@@ -52,11 +53,36 @@ final class PaginasPdf
             $nossa = $fim !== null ? $i <= $fim : preg_match('#Ficha do Im[oó]vel|Conferido pela#u', $conteudo) === 1;
             $lista[] = ['n' => $i + 1, 'tipo' => $nossa ? 'ficha' : 'original'];
         }
+        if ($sancoes && $fim !== null) {
+            foreach (array_slice($paginas, 0, $fim + 1) as $i => $pagina) {
+                if (str_contains($pagina, 'Comprovantes de consulta')) {
+                    $lista[$i]['registros'] = self::registros($pagina);
+                }
+            }
+        }
         if ($lista !== []) {
             $disco->put($meta, (string) json_encode($lista));
         }
 
         return $lista;
+    }
+
+    /** Só usa horários identificados no quadro da Ficha. Não atribui a hora de emissão às consultas antigas. */
+    private static function registros(string $pagina): array
+    {
+        $chaves = ['CEIS' => 'ceis', 'CNEP' => 'cnep', 'CNJ' => 'improbidade', 'MTE' => 'sit_trabalho_escravo',
+            'OFAC' => 'ofac_sancoes', 'ONU' => 'onu_sancoes'];
+        $quadro = explode('Comprovantes de consulta', $pagina, 2)[1];
+        $linhas = preg_split('/(?=^\h*(?:CEIS|CNEP|CNJ|MTE|OFAC|ONU)\b)/m', $quadro);
+        $registros = [];
+        foreach ($linhas as $linha) {
+            if (preg_match('/^\h*(\w+)\b/', $linha, $nome) && isset($chaves[$nome[1]])) {
+                preg_match('~\b\d{2}/\d{2}/\d{4}\h+\d{2}:\d{2}:\d{2}\b(?!:)~', $linha, $hora);
+                $registros[$chaves[$nome[1]]] = ['hora' => str_contains($linha, 'Sem horário registrado') ? null : ($hora[0] ?? null), 'anexo' => str_contains($linha, 'Documento em anexo')];
+            }
+        }
+
+        return $registros;
     }
 
     /** O caminho da imagem da página `n`, feita na primeira vez que alguém pede; null se a página não existe. */
