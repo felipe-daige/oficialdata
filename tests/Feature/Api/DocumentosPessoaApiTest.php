@@ -697,6 +697,7 @@ it('orça e abre o lote avulso com as fontes do tema e do tipo de pessoa', funct
     Bus::fake();
     [, , $token] = contaPessoaDoc();
     $dados = corpoPessoaDoc($tipo === 'PJ' ? ['documento' => '11222333000181', 'nascimento' => null] : []);
+    unset($dados['uf']);
     $chaves = config("relatorios.composicao.{$doc}.{$tipo}");
     $this->postJson('/v1/orcamento/documento/'.$doc, $dados, hPessoaDoc($token))->assertOk()->assertJsonPath('data.0.liberado', true);
     $id = $this->postJson('/v1/documentos/'.$doc, $dados + ['referencia' => 'avulsa', 'emolumento_max' => 0], hPessoaDoc($token))
@@ -705,3 +706,13 @@ it('orça e abre o lote avulso com as fontes do tema e do tipo de pessoa', funct
     expect($lote->fontes_selecionadas)->toBe($chaves)
         ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(round(count($chaves) * 4.9, 2));
 })->with(['dividas', 'sancoes'])->with(['PF', 'PJ']);
+
+it('aceita protestos sem UF desde o orçamento e mantém a UF da certidão estadual', function () {
+    Bus::fake();
+    [, , $token] = contaPessoaDoc();
+    $dados = corpoPessoaDoc();
+    unset($dados['uf']);
+    $this->postJson('/v1/orcamento/documento/protestos', $dados, hPessoaDoc($token))->assertOk()->assertJsonPath('data.0.liberado', true);
+    $this->postJson('/v1/documentos/protestos', $dados + ['referencia' => 'sem-uf'], hPessoaDoc($token))->assertStatus(202);
+    $this->postJson('/v1/orcamento/documento/certidao-civel-tj', $dados, hPessoaDoc($token))->assertStatus(422);
+});

@@ -1329,6 +1329,8 @@ a.pd-linha:hover{background:var(--papel)}.pd-linha__nome{display:grid;line-heigh
     background: linear-gradient(110deg, var(--faixa), color-mix(in srgb, var(--limao) 13%, var(--folha)));
 }
 .gc-origem > div > span { flex-wrap: wrap; color: var(--suave); font-size: 14px; margin-top: 4px; }
+.gc-origem > div > .gc-nacional { color: var(--titulo); font-weight: 700; }
+.gaveta-consulta .a-grade:not(:has(.a-campo)) { display: none; }
 .gc-origem .fi-icone { width: 16px; height: 16px; }
 .gc-origem > div > span > span { white-space: nowrap; }
 .gaveta-consulta .a-escolhida { border: 0; background: transparent; padding: 2px 0; }

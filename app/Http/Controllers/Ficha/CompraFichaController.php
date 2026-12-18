@@ -718,8 +718,8 @@ class CompraFichaController extends Controller
                 'pessoa.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
                 'pessoa.nome' => 'required|string|min:3|max:200|regex:/\pL/u',
                 'pessoa.nascimento' => ['nullable', ...$nascimento],
-                // Processos é a busca nacional: sem estado.
-                'uf' => $doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? ['nullable'] : ['required', Rule::in(DocumentosFicha::ufsPessoa($doc['slug']))],
+                // A Ficha não exige uma UF nas consultas nacionais.
+                'uf' => \App\Services\Api\DocumentosPessoaApi::semEstado($doc['slug']) ? ['nullable'] : ['required', Rule::in(DocumentosFicha::ufsPessoa($doc['slug']))],
             ] + $comum, $mensagens + ['uf.required' => 'Escolha o estado.', 'uf.in' => 'Esta consulta não atende esse estado.',
                 'pessoa.nascimento.date_format' => 'Confira a data de nascimento.', 'pessoa.nascimento.before' => 'Confira a data de nascimento.'] + self::MENSAGENS_CAMPOS);
         }

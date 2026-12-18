@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-17
 owner: OficialData
 tags: [provedor, origem, cenprot]
 ---
@@ -21,7 +21,7 @@ não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provi
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
 concluir quem executa a consulta.
 
-Providers declarados no registry: `directdata`, `infosimples`.
+A consulta nacional `protestos` usa [Sollos](../sollos/README.md) #217 por CPF ou CNPJ (`cpfCnpj`), sem UF. A UF do cartório aparece na resposta. A consulta estadual `cenprot_sp_protestos` é distinta e usa InfoSimples.
 
 Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
 estão no catálogo operacional. Nenhuma homologação foi inventada por esta organização.

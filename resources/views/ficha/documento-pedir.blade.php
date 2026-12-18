@@ -22,6 +22,12 @@
     $leituraPdf = $doc['campos'] === 'leitura';
     // Consulta avulsa de pessoa: sem cartório; o preço depende do estado e do tipo de pessoa (a cotação diz).
     $consultaPessoa = $doc['campos'] === 'consulta-pessoa';
+    $semEstado = $consultaPessoa && \App\Services\Api\DocumentosPessoaApi::semEstado($doc['slug']);
+    $notaPessoa = match (true) {
+        $doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL => 'Preço fechado. A busca é em todo o Brasil.',
+        $semEstado => 'Consulta nacional. Confira o valor antes de pagar.',
+        default => 'O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.',
+    };
     // Certidão por tipo e pesquisa qualificada: sem estimativa do cartório (o robô cota os cartórios escolhidos).
     $recibo = ['base' => $estimativa['base'], 'ufs' => $estimativa['ufs'], 'execucao' => $estimativa['execucao'], 'desconto' => $desconto, 'bens' => false,
         'conta' => (bool) $conta, 'credito' => $credito, 'saldo' => $saldo, 'rotulo' => 'Documento', 'pedir' => 'Pedir o documento', 'multiUf' => $nacional,
@@ -29,8 +35,7 @@
         'orcamento' => $orcamento, 'textoCartorio' => $orcamento ? 'O cartório informa o valor' : ($qualificada ? 'Cotado nos cartórios escolhidos' : null),
         'rotuloCartorio' => $qualificada ? 'Emolumentos' : null, 'semCartorio' => $iptu || $consultaPessoa || $leituraPdf,
         // Sem cartório, o texto padrão do recibo fala da prefeitura (IPTU); a consulta da pessoa diz o dela.
-        'notaFechada' => $leituraPdf ? 'Preço fechado. Sem cartório: lemos o PDF que você enviar.' : ($consultaPessoa ? ($doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? 'Preço fechado. A busca é em todo o Brasil.'
-            : 'O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.') : null),
+        'notaFechada' => $leituraPdf ? 'Preço fechado. Sem cartório: lemos o PDF que você enviar.' : ($consultaPessoa ? $notaPessoa : null),
         'destinoPedido' => $consultaPessoa ? 'a consulta começa' : null];
     if ($consultaPessoa && $painel) {
         $recibo['rotulo'] = 'Consulta';

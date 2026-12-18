@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-12-17
 owner: OficialData
 tags: [provedor, catalogo, inventario]
 ---
@@ -28,7 +28,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `crf_fgts` | [caixa](caixa/catalogo-operacional.md) | `rpa_crf_fgts` | PF, PJ |
 | `carf_processo` | [carf](carf/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `cenprot_sp_protestos` | [cenprot](cenprot/catalogo-operacional.md) | `infosimples` | PF, PJ |
-| `protestos` | [cenprot](cenprot/catalogo-operacional.md) | `directdata` | PF, PJ |
+| `protestos` | [cenprot](cenprot/catalogo-operacional.md) | `sollos` | PF, PJ |
 | `cetesb_areas_contaminadas` | [cetesb](cetesb/catalogo-operacional.md) | `datageo` | PF, PJ |
 | `cetesb_cnd` | [cetesb](cetesb/catalogo-operacional.md) | `assistido` | PF, PJ |
 | `cetesb_licenciamento` | [cetesb](cetesb/catalogo-operacional.md) | `cetesb` | PJ |

@@ -1065,7 +1065,7 @@ class PedidoFichaService
                 throw new RuntimeException('Informe a data de nascimento.');
             }
 
-            return ['tipo' => 'documento', 'documento' => $doc['slug'], 'uf' => $doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? '' : strtoupper($texto('uf')),
+            return ['tipo' => 'documento', 'documento' => $doc['slug'], 'uf' => \App\Services\Api\DocumentosPessoaApi::semEstado($doc['slug']) ? '' : strtoupper($texto('uf')),
                 'pessoa' => ['documento' => $documento, 'nome' => $texto('pessoa.nome')] + ($cpf ? ['nascimento' => $texto('pessoa.nascimento')] : [])];
         }
         if ($doc['campos'] === 'pessoa') {

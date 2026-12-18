@@ -109,7 +109,7 @@
                                                     <p class="a-doc-preco__valor">{{ $valor }}</p>
                                                     <p class="a-doc-nota">
                                                         @if ($d['campos'] === 'consulta-pessoa')
-                                                            Sem emolumento. {{ $d['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? 'Preço fechado, busca em todo o Brasil.' : 'O preço muda com o estado e com o tipo de pessoa.' }} O total, com o desconto do seu plano, aparece antes de pagar.
+                                                            Sem emolumento. {{ \App\Services\Api\DocumentosPessoaApi::semEstado($d['slug']) ? 'Consulta nacional.' : 'O preço muda com o estado e com o tipo de pessoa.' }} O total, com o desconto do seu plano, aparece antes de pagar.
                                                         @elseif (! $d['cartorio'])
                                                             Sem emolumento. A prefeitura não cobra.
                                                         @elseif ($d['campos'] === 'cadeia')

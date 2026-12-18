@@ -583,8 +583,8 @@ class DocumentosApiController extends Controller
             return $request->validate($comum + [
                 'documento' => ['required', 'string', 'max:20'],
                 'nome' => ['required', 'string', 'min:3', 'max:200'],
-                // Processos é a busca nacional: o estado não muda nada.
-                'uf' => [$doc === DocumentosPessoaApi::NACIONAL ? 'nullable' : 'required', Rule::in(ComposicaoEssencial::UFS)],
+                // A PGFN pode usar uma UF opcional para desempatar homônimos.
+                'uf' => [DocumentosPessoaApi::semEstado($doc) ? 'nullable' : 'required', Rule::in(ComposicaoEssencial::UFS)],
                 'nascimento' => ['nullable', 'date_format:Y-m-d', 'before:today'],
             ]);
         }

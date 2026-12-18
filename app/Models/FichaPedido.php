@@ -122,7 +122,11 @@ class FichaPedido extends Model
             return trim('IPTU, inscrição '.($d['iptu']['inscricao'] ?? '').', '.($d['iptu']['municipio'] ?? '').', '.($d['iptu']['uf'] ?? ''), ', ');
         }
         if (($d['tipo'] ?? null) === 'documento' && isset($d['pessoa']) && (\App\Support\Ficha\DocumentosFicha::buscar((string) ($d['documento'] ?? ''))['campos'] ?? null) === 'consulta-pessoa') {
-            return ($d['documento'] ?? null) === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? 'Busca nacional de processos' : 'Consulta em '.($d['uf'] ?? '');
+            if ($d['documento'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL) {
+                return 'Busca nacional de processos';
+            }
+
+            return \App\Services\Api\DocumentosPessoaApi::semEstado($d['documento']) ? 'Consulta nacional' : 'Consulta em '.($d['uf'] ?? '');
         }
         if (($d['tipo'] ?? null) === 'documento' && isset($d['pessoa'])) {
             return 'Pesquisa em '.($d['uf'] ?? '');
