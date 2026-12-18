@@ -53,10 +53,12 @@
                 <path d="M12 86V57L26 62V92M52 61L63 57V72L52 76M69 55L79 51V66L69 70" fill="#22513d"/>
             </g>
             <path d="M66 112V32H158" stroke="#b0c59c" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <path data-gesto="tirantes" d="M84 32V49M144 32V49" stroke="#dcead3" stroke-width="2" stroke-linecap="round"/>
             <g data-gesto="placa">
-                <path d="M84 33V46M144 33V46" stroke="#dcead3" stroke-width="2"/>
-                <rect x="72" y="46" width="86" height="41" rx="4" fill="#e2ec6e"/>
-                <text x="115" y="71" text-anchor="middle" fill="#143527">VENDE-SE</text>
+                <rect x="71" y="47" width="88" height="42" rx="4" fill="#889748"/>
+                <rect x="71" y="45" width="88" height="41" rx="4" fill="#e2ec6e"/>
+                <g fill="#698346"><circle cx="84" cy="49" r="2"/><circle cx="144" cy="49" r="2"/></g>
+                <text x="115" y="70" text-anchor="middle" fill="#143527">VENDE-SE</text>
             </g>
         </svg>
         @break
