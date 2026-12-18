@@ -160,7 +160,7 @@ it('consulta somente a introspecção gratuita e mantém o cache de cada verific
             ->assertSee('Falha no envio para [URL]')->assertDontSee('Erro antigo')->assertDontSee('trecho da pilha')
             ->assertDontSee('credencial-ficha-teste')->assertDontSee('chave-asaas-teste')->assertDontSee('cliente-google-teste')
             ->assertSeeInOrder(['Portões', 'Compra', 'Ligada', 'Kit da escritura', 'Todos', 'Vigia', 'Só admin',
-                'Posso alugar?', 'Fechado', 'Indexação', 'Ligada', 'Google', 'Ligado']);
+                'Posso alugar?', 'Fechado', 'Endereço mais recente', 'Só admin', 'Indexação', 'Ligada', 'Google', 'Ligado']);
         Http::assertSent(fn ($req) => $req->method() === 'GET' && $req->url() === 'https://motor.example/v1/token'
             && $req->hasHeader('Authorization', 'Bearer credencial-ficha-teste'));
 

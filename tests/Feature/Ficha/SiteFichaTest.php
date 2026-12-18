@@ -22,6 +22,7 @@ const FICHA_HOST = 'https://fichadoimovel.com.br';
 /** As consultas de pessoa à venda nos 27 estados: no ambiente de teste a API não publica preço para elas. */
 function fichaPessoaTodasAVenda(): void
 {
+    config(['app.ficha_endereco_recente' => 'todos']);
     $ufs = array_fill_keys(array_keys(App\Support\Ficha\CoberturaFicha::GRADE), ['PF' => 4.9, 'PJ' => 4.9]);
     app()->instance('ficha.consultas_pessoa', array_fill_keys(DocumentosFichaPagina::GRUPOS['Consultas da pessoa'], $ufs));
 }

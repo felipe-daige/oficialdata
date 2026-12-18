@@ -44,7 +44,7 @@
         <li>@include('ficha.partials.icone', ['nome' => 'certo-circulo'])<span><b>Você recebe</b><span>{{ $pagina['entrega'] }}</span>@foreach (array_diff($pagina['recebe'], ['Com fé pública', 'Sem emolumento']) as $item)<span>{{ $item }}</span>@endforeach</span></li>
     </ul>
     @if ($emissorDoc)
-        <p class="a-doc-emissor">@include('ficha.partials.orgaos', ['logos' => OrgaosFicha::doDocumento($d['slug']), 'tam' => 'p'])Emitido por: {{ $emissorDoc }}</p>
+        <p class="a-doc-emissor">@include('ficha.partials.orgaos', ['logos' => OrgaosFicha::doDocumento($d['slug']), 'tam' => 'p']){{ \App\Support\Ficha\DocumentosFicha::exigeLogin($d['produto']) ? 'Fonte' : 'Emitido por' }}: {{ $emissorDoc }}</p>
     @endif
     @if ($atalho)
         @php($outro = $cards[$atalho[0]])
@@ -55,7 +55,7 @@
     @endif
     <button type="button" class="a-btn a-btn--cheio" data-solicitar>{{ match (true) {
         str_starts_with($d['slug'], 'pesquisa') => 'Pedir pesquisa',
-        in_array($d['slug'], ['protestos', 'processos', 'dividas', 'sancoes'], true) => 'Pedir consulta',
+        in_array($d['slug'], ['protestos', 'processos', 'dividas', 'sancoes', 'endereco-recente'], true) => 'Pedir consulta',
         $d['slug'] === 'inteiro-teor' || str_starts_with($d['slug'], 'certidao') || $d['slug'] === 'debitos-federais' => 'Pedir certidão',
         default => 'Pedir documento',
     } }}</button>

@@ -29,7 +29,7 @@ final class DocumentosFichaPagina
         'protocolo-eletronico' => 'enviar', 'monitor-registral' => 'sino', 'certidao-iptu' => 'recibo',
         'certidao-trabalhista' => 'predio', 'certidao-civel-tj' => 'balanca', 'certidao-justica-federal' => 'livro',
         'protestos' => 'alerta', 'debitos-federais' => 'dinheiro', 'dividas' => 'porcento', 'sancoes' => 'triangulo', 'processos' => 'lista',
-        'endereco-recente' => 'mapa',
+        'endereco-recente' => 'alfinete',
     ];
 
     /** Abas do catálogo no celular (nome curto e ícone de cada grupo). */
