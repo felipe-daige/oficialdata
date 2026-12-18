@@ -251,3 +251,41 @@ it('a trabalhista abre só a ficha da conta e oculta o documento no link públic
     ['63112970000107', 'PJ', 'CNPJ ••.112.970/0001-••'],
     ['11144477735', 'PF', 'CPF •••.444.777-••'],
 ]);
+
+it('mostra os seis registros de Sanções e mantém o anexo do CNJ separado do relatório', function () {
+    $p = rmPedido($u = rmConta(), 'documento-sancoes');
+    $dados = $p->dados;
+    $dados['documento'] = 'sancoes';
+    $fontes = ['ceis' => 'CEIS', 'cnep' => 'CNEP', 'improbidade' => 'CNJ', 'sit_trabalho_escravo' => 'MTE', 'ofac_sancoes' => 'OFAC', 'onu_sancoes' => 'ONU'];
+    $linhas = [];
+    $html = '<p>Comprovantes de consulta</p>';
+    foreach ($fontes as $chave => $nome) {
+        $linhas[] = ['chave' => $chave, 'rotulo' => $nome, 'situacao' => 'negativa'];
+        $html .= '<p>'.$nome.' 17/12/2026 22:54:2'.count($linhas).($nome === 'CNJ' ? ' Documento em anexo' : '').'</p>';
+    }
+    $dados['motor']['resultado']['pessoas'][0]['fontes'] = $linhas;
+    $p->update(['dados' => $dados]);
+    Storage::disk('local')->put($p->arquivo_path, Barryvdh\DomPDF\Facade\Pdf::loadHTML($html.'<p>fichadoimovel.com.br/v/teste</p><p style="page-break-before:always">CNJ</p>')->output());
+
+    $resposta = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk();
+    $resposta->assertSee('Comprovantes das consultas')->assertSee('6 fontes consultadas')
+        ->assertSeeInOrder(['22:54:21', '22:54:22', '22:54:23', 'Ver documento original', '22:54:24', '22:54:25', '22:54:26']);
+    expect(substr_count($resposta->getContent(), 'data-ver-anexo'))->toBe(1);
+    Http::assertNothingSent();
+});
+
+it('mantém os registros mesmo sem originais ou horário no PDF antigo', function () {
+    $p = rmPedido($u = rmConta(), 'documento-sancoes');
+    $dados = $p->dados;
+    $dados['documento'] = 'sancoes';
+    $dados['motor']['resultado']['pessoas'][0]['fontes'] = [
+        ['chave' => 'ceis', 'rotulo' => 'CEIS', 'situacao' => 'negativa'],
+        ['chave' => 'cnep', 'rotulo' => 'CNEP', 'situacao' => 'nao_respondeu'],
+    ];
+    $p->update(['dados' => $dados]);
+    Storage::disk('local')->put($p->arquivo_path, Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>fichadoimovel.com.br/v/teste</p>')->output());
+
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
+        ->assertSee('2 fontes consultadas')->assertSee('Horário não registrado')->assertSee('Sem resposta')
+        ->assertSee('data-visor-aba="original"', false)->assertDontSee('data-ver-anexo', false);
+});
