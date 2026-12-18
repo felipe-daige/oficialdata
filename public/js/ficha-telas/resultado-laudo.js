@@ -17,7 +17,7 @@
     class Laudo extends F.Resultado {
         constructor(dados, pagina) { super(dados, pagina); this.state.aberta = -1; var p = dados.laudo.perguntas.findIndex(function (q) { return q.cor !== 'verde'; }); if (p >= 0) this.state.aberta = p; }
         prova(icone, pontos) {
-            var d = this.dados, linha = function (nome, cor, res) { return { nome: nome, res: res, ponto: F.PAPEL[cor].ponto, tinta: F.PAPEL[cor].tinta }; };
+            var d = this.dados, linha = function (nome, cor, res, logo) { return { logo: logo, nome: nome, res: res, ponto: F.PAPEL[cor].ponto, tinta: F.PAPEL[cor].tinta }; };
             var daPessoa = function (p) { return linha(p.nome + ', ' + p.consultas + (p.consultas === 1 ? ' consulta' : ' consultas'), p.consta ? 'consta' : p.semResposta ? 'cinza' : 'verde', p.consta ? p.consta + (p.consta === 1 ? ' apontamento' : ' apontamentos') : p.semResposta ? 'Faltou resposta' : 'Nada consta'); };
             var lista = [], fonte = '';
             if (icone === 'balanca' || icone === 'historico') {
@@ -25,8 +25,8 @@
                 fonte = icone === 'balanca' ? 'O que consultamos de quem assina' : 'O que consultamos de quem já foi dono';
                 gente.forEach(function (p) {
                     lista.push(daPessoa(p));
-                    p.achados.slice(0, 4).forEach(function (a) { lista.push(linha(a.rotulo, 'consta', 'Consta')); });
-                    if (gente.length === 1) p.fontes.filter(function (f) { return f.situacao !== 'consta'; }).slice(0, 6).forEach(function (f) { lista.push(linha(f.nome, f.situacao === 'nada' ? 'verde' : 'cinza', f.situacao === 'nada' ? 'Nada consta' : 'Sem resposta')); });
+                    p.achados.slice(0, 4).forEach(function (a) { lista.push(linha(a.rotulo, 'consta', 'Consta', a.logo)); });
+                    if (gente.length === 1) p.fontes.filter(function (f) { return f.situacao !== 'consta'; }).slice(0, 6).forEach(function (f) { lista.push(linha(f.nome, f.situacao === 'nada' ? 'verde' : 'cinza', f.situacao === 'nada' ? 'Nada consta' : 'Sem resposta', f.logo)); });
                 });
             } else if (icone === 'documento') {
                 fonte = 'O que a leitura da matrícula achou';

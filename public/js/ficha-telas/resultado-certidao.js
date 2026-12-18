@@ -33,14 +33,14 @@
             var selo = { nada: ['✓', '#E2EC6E', '#092518'], consta: ['!', '#F87171', '#3B0A0A'], naosaiu: ['?', '#B8C9BD', '#092518'], pronta: ['✓', '#E2EC6E', '#092518'] }[v];
             var abrir = function () { if (window.FichaVisor && window.FichaVisor.abrir) window.FichaVisor.abrir('ficha'); else F.verPdf(); };
             return Object.assign(this.doEnvio(), {
-                eyebrow: String(d.ficha).toUpperCase(), titulo: titulo, simbolo: selo[0], cor: { fundoSelo: selo[1], tintaSelo: selo[2] },
+                logo: d.fontes.length === 1 ? d.fontes[0].logo : null, eyebrow: String(d.ficha).toUpperCase(), titulo: titulo, simbolo: selo[0], cor: { fundoSelo: selo[1], tintaSelo: selo[2] },
                 texto: texto,
                 chips: chips.length ? chips : false,
                 semPrazo: devolvido, aviso: { forte: 'O que não saiu não foi cobrado.', texto: 'R$ ' + d.devolvido.toFixed(2).replace('.', ',') + ' voltaram para a conta.' },
                 subRelatorio: d.comVisor ? 'Nosso laudo e o documento original, num PDF só' : 'O PDF da Ficha',
                 abrirRelatorio: abrir,
                 blocos: blocos.map(function (b, i) { return { titulo: b[0], texto: b[1], risco: i ? '1px solid var(--t-pauta)' : '0' }; }),
-                fontes: d.fontes.length > 1 ? d.fontes.map(function (f, i) { var c = { nada: 'verde', consta: 'consta', naosaiu: 'cinza' }[f.situacao]; return { nome: f.nome, res: { nada: 'Nada consta', consta: 'Consta', naosaiu: 'Sem resposta' }[f.situacao], ponto: T[c].ponto, tinta: T[c].tinta, risco: i ? '1px solid var(--t-pauta)' : '0' }; }) : false,
+                fontes: d.fontes.length > 1 ? d.fontes.map(function (f, i) { var c = { nada: 'verde', consta: 'consta', naosaiu: 'cinza' }[f.situacao]; return { logo: f.logo, nome: f.nome, res: { nada: 'Nada consta', consta: 'Consta', naosaiu: 'Sem resposta' }[f.situacao], ponto: T[c].ponto, tinta: T[c].tinta, risco: i ? '1px solid var(--t-pauta)' : '0' }; }) : false,
                 deNovo: v === 'naosaiu' ? d.pedirDeNovo : false
             });
         }
