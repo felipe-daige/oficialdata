@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-17
+atualizado: 2026-12-18
 owner: Felipe / Claude
 tags: [consultas, planos, cota, franquia, preco, cartorio]
 ---
@@ -115,6 +115,13 @@ docker exec -u www-data oficialdata-app-1 php artisan planos:semear investigacao
   gêmeo no chat da Clara (`linhaFonte` em `public/js/assistente.js`). Sem contador: sem plano, sem
   cota declarada, incluída no plano ("Incluso"), grátis para todos, repasse e orçamento. Tribunal da
   busca mostra o valor de um bloco.
+- **Kit, selo e soma da tela seguem a cota** (18/12/2026): o card do kit mostra o preço de quem vê
+  (`CatalogoFontesAvulsas::kitParaComprador`: desconto do plano + regra do kit) e a cota alocada como
+  na revisão (`FranquiaCota::alocar`, um alvo): "Na cota do plano" quando cabe inteiro, "R$ X/alvo +
+  N na cota" quando cabe em parte. O selo do card de fonte diz "Na cota" sempre que há contador (antes
+  lia só a regra da escada e dizia "À parte" sobre a localização do investigativo). O rodapé da etapa 1
+  e a faixa da etapa 2 alocam a cota no navegador com `data-cota-eixo/restante/peso` do card. A
+  revisão continua sendo o número que vale.
 - **Localização fica fora da cota** (`planos.fontes_localizacao`): 10 por dia dariam 300 por mês no
   plano de R$ 49 e concorreriam com as cotas de Investigação.
 - **Cartório**: dentro da cota diária de cartório, `PrecoOnr::taxaNaCota()` = 0 (só o emolumento);
@@ -181,3 +188,4 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
 - 16/12/2026: ampliada a cota de crédito dos investigativos e alinhado o desconto das taxas de cartório da tela ao das consultas.
 - 17/12/2026: Investigação 50 usa a mesma regra de excedente dos outros dois planos.
 - 17/12/2026: taxas ONR dos investigativos voltam à tabela do Gratuito. A prévia por estado mantém a cobertura de localização.
+- 18/12/2026: kit, selo do card e soma da tela passam a mostrar a cota (Investigação 15 via R$ 12,89 no kit "Endereço atualizado", R$ 6,45 no rodapé e R$ 0,00 na revisão).

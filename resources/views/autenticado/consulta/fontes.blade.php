@@ -233,7 +233,7 @@
                     <strong id="etapa2-contagem" class="text-sm font-semibold text-gray-900">0</strong>
                     <span class="text-sm text-gray-500">·</span>
                     <span id="etapa2-preco" class="font-mono text-sm text-gray-600">R$ 0,00</span>
-                    <span class="text-sm text-gray-500">por alvo</span>
+                    <span id="etapa2-preco-sufixo" class="text-sm text-gray-500">por alvo</span>
                 </div>
                 {{-- `hidden flex`: sem a classe `flex` o container é `block` e cada chip (que não
                      quebra palavra) cai numa linha própria — cinco consultas viravam cinco linhas.

@@ -2119,7 +2119,6 @@
             renderFontesDoPiloto();
             var nFontes = fontesMarcadas().length;
             var nAlvos = Object.keys(alvos).length;
-            var precoUnitario = fontesMarcadas().reduce(function (s, cb) { return s + parseFloat(cb.dataset.preco || '0'); }, 0);
 
             paineis.forEach(function (painel) {
                 painel.style.display = fluxoPorAlvo
@@ -2199,7 +2198,9 @@
                 if (fluxoPorAlvo) {
                     atualizarAcaoPiloto();
                 } else if (etapaAtual === 1) {
-                    barraInfo.textContent = nFontes + (nFontes === 1 ? ' consulta' : ' consultas') + ' · ' + brl(precoUnitario) + ' por alvo';
+                    var rotuloLocal = rotuloPrecoLocal(precoLocalPorAlvo(fontesMarcadas()));
+                    barraInfo.textContent = nFontes + (nFontes === 1 ? ' consulta' : ' consultas') + ' · '
+                        + rotuloLocal.valor + (rotuloLocal.sufixo ? ' ' + rotuloLocal.sufixo : '');
                 } else if (etapaAtual === 2) {
                     barraInfo.textContent = nFontes + (nFontes === 1 ? ' consulta' : ' consultas') + ' × '
                         + nAlvos + (nAlvos === 1 ? ' alvo' : ' alvos');
@@ -2497,15 +2498,57 @@
             });
         }
 
-        // Espelho da seleção no cabeçalho da etapa 2: contagem + preço bruto local (soma dos
-        // data-preco marcados). O preço autoritativo continua sendo o do calcular-custo.
+        // Soma local da seleção POR ALVO, com a cota do plano já alocada (18/12/2026). O card traz
+        // eixo, quanto sobra e o peso (`data-cota-*`); aloca-se na ordem da seleção, como o
+        // `FranquiaCota::alocar` da revisão. Sem isto o rodapé dizia "R$ 6,45 por alvo" a quem tinha
+        // as duas consultas na cota e a revisão dava R$ 0,00. O preço autoritativo continua sendo o
+        // do calcular-custo, que conhece todos os alvos.
+        function precoLocalPorAlvo(fontes) {
+            var sobra = {};
+            var naCota = 0;
+            var preco = 0;
+            fontes.forEach(function (cb) {
+                var eixo = cb.dataset.cotaEixo;
+                var peso = parseInt(cb.dataset.cotaPeso || '1', 10) || 1;
+                if (eixo) {
+                    if (!(eixo in sobra)) sobra[eixo] = parseInt(cb.dataset.cotaRestante || '0', 10) || 0;
+                    if (sobra[eixo] >= peso) {
+                        sobra[eixo] -= peso;
+                        naCota++;
+                        return;
+                    }
+                }
+                preco += parseFloat(cb.dataset.preco || '0');
+            });
+            return { preco: preco, naCota: naCota, total: fontes.length };
+        }
+
+        function rotuloPrecoLocal(p) {
+            if (p.total > 0 && p.naCota === p.total) return { valor: 'na cota do plano', sufixo: '' };
+            return { valor: brl(p.preco), sufixo: 'por alvo' + (p.naCota > 0 ? ', mais ' + p.naCota + ' na cota' : '') };
+        }
+
+        // Espelho da seleção no cabeçalho da etapa 2: contagem + preço local com a cota alocada
+        // (`precoLocalPorAlvo`). O preço autoritativo continua sendo o do calcular-custo.
         function atualizarContadoresSelecao() {
             var fontes = fontesMarcadas();
-            var preco = fontes.reduce(function (s, cb) { return s + parseFloat(cb.dataset.preco || '0'); }, 0);
+            var rotulo = rotuloPrecoLocal(precoLocalPorAlvo(fontes));
             var cont = document.getElementById('etapa2-contagem');
             var pv = document.getElementById('etapa2-preco');
+            var sufixo = document.getElementById('etapa2-preco-sufixo');
             if (cont) cont.textContent = String(fontes.length);
-            if (pv) pv.textContent = brl(preco);
+            if (pv) {
+                pv.textContent = rotulo.valor;
+                // "na cota do plano" é frase, não valor: sem a fonte de número e na cor da cota.
+                var tudoNaCota = rotulo.sufixo === '' && fontes.length > 0;
+                pv.classList.toggle('font-mono', !tudoNaCota);
+                pv.style.color = tudoNaCota ? 'var(--ui-tint-green-text)' : '';
+                pv.style.fontWeight = tudoNaCota ? '600' : '';
+            }
+            if (sufixo) {
+                sufixo.textContent = rotulo.sufixo;
+                sufixo.hidden = rotulo.sufixo === '';
+            }
         }
 
         // Realça (inline style — garante render sem depender de variante Tailwind nova) o card da
