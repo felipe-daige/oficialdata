@@ -390,7 +390,7 @@ it('cadastra e edita sem pedido nem HTTP e abre a avulsa preenchida', function (
     Illuminate\Support\Facades\Http::assertNothingSent();
     app()->instance('ficha.consultas_pessoa', ['protestos' => ['SP' => ['PF' => 5.98]]]);
     $link = $this->h.'/app/certidoes/protestos/pedir?pessoa='.$p->id;
-    $this->get($url)->assertOk()->assertDontSee('Onde apareceu')->assertSee('6 meses a partir do cadastro')->assertSee($link, false)
+    $this->get($url)->assertOk()->assertSee('Não consultada')->assertDontSee('Onde apareceu')->assertSee('6 meses a partir do cadastro')->assertSee($link, false)
         ->assertSeeInOrder(['Processos', 'Protestos', 'Dívidas', 'Certidões', 'Sanções']);
     $this->get($link.'&painel=1')->assertOk()->assertSee('da_pessoa[pessoa]', false)->assertSee('Ana Silva')->assertDontSee($p->documento);
 });
@@ -445,6 +445,6 @@ it('ordena pela aparição ou cadastro e filtra só cadastradas sem pedido', fun
     $this->travel(1)->day();
     $this->post($url, ['documento' => '12ABC34501DE35', 'nome' => 'Empresa ABC']);
     $this->get($url)->assertOk()->assertSeeInOrder(['Empresa ABC', 'MARIA SOUZA PRADO', 'Ana Lima']);
-    $this->get($url.'?papel=cadastradas')->assertOk()->assertSee('Cadastradas <span>2</span>', false)->assertDontSee('MARIA SOUZA PRADO')
+    $this->get($url.'?papel=cadastradas')->assertOk()->assertSee('Não consultada')->assertSee('Cadastradas <span>2</span>', false)->assertDontSee('MARIA SOUZA PRADO')
         ->assertSeeInOrder(['Empresa ABC', 'Cadastrada', now('America/Sao_Paulo')->format('d/m/Y'), 'Ana Lima']);
 });

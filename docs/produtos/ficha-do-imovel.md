@@ -597,6 +597,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+- [x] 18/12/2026 Pessoas sem pedido mostram “Não consultada” e a orientação de guarda. A gaveta fecha pelo fundo e limpa o erro ao corrigir o campo.
 
 - 18/12/2026 A lista ganhou o filtro Cadastradas e usa a data do cadastro quando não há aparições. O cadastro repetido só completa campos vazios na mesma conta.
 - 18/12/2026 — Ajustamos a largura de datas, UF e documentos nas gavetas. No celular, os controles têm 48 px de altura e os pares de campos quebram a linha conforme o espaço.

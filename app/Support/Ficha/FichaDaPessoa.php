@@ -31,6 +31,7 @@ final class FichaDaPessoa
         'consultando' => ['texto' => 'Consultando', 'tom' => 'vai'],
         'acompanhando' => ['texto' => 'Acompanhando', 'tom' => 'vai'],
         'nenhuma' => ['texto' => 'Sem resumo', 'tom' => 'neutro'],
+        'cadastrada' => ['texto' => 'Não consultada', 'tom' => 'neutro'],
     ];
 
     /**
@@ -216,7 +217,7 @@ final class FichaDaPessoa
             'cadastrada' => $ultima === null,
             'papel' => $ultima !== null ? self::papelTexto($ultima) : 'Cadastrada',
             'achado' => $aparicoes->contains('origem', 'matricula'),
-            'selo' => self::selo($temas, ...self::emProducao($aparicoes, $j)),
+            'selo' => $aparicoes->isEmpty() ? self::SELOS['cadastrada'] : self::selo($temas, ...self::emProducao($aparicoes, $j)),
             'quando' => $ultima?->updated_at === null ? $p->created_at->timezone(AreaFicha::FUSO)->format('d/m/Y')
                 : ($ultima->updated_at->gt(now()->subMinute()) ? 'agora' : $ultima->updated_at->locale('pt_BR')->diffForHumans()),
         ];
@@ -257,7 +258,7 @@ final class FichaDaPessoa
             'nascimento' => $p->tipo === 'PF' ? $p->nascimento?->format('d/m/Y') : null,
             'conferida_em' => $conferida?->updated_at?->timezone(AreaFicha::FUSO)->format('d/m/Y'),
             // Consultando mais alguma coisa, o carimbo não diz "sem pendência" antes da hora; pendência já achada, sim.
-            'selo' => $agora !== [] && ! in_array('x', array_column($temas, 'icone'), true) ? self::SELOS['consultando'] : self::selo($temas, ...self::emProducao($aparicoes, $j)),
+            'selo' => $agora !== [] && ! in_array('x', array_column($temas, 'icone'), true) ? self::SELOS['consultando'] : ($aparicoes->isEmpty() ? self::SELOS['cadastrada'] : self::selo($temas, ...self::emProducao($aparicoes, $j))),
             'temas' => $temas,
             'consultando' => $agora !== [],
             'marca' => self::marca($aparicoes),
@@ -272,7 +273,7 @@ final class FichaDaPessoa
             'guarda' => match (true) {
                 $vigente => 'Guardada enquanto seu plano estiver ativo.',
                 $p->guardar_ate !== null => 'Guardada até '.$p->guardar_ate->timezone(AreaFicha::FUSO)->format('d/m/Y').'. Assine um plano para manter.',
-                $aparicoes->isEmpty() => 'Guardada por 6 meses a partir do cadastro.',
+                $aparicoes->isEmpty() => 'Guardada por 6 meses a partir do cadastro. Assine um plano para manter.',
                 default => 'Guardada por 6 meses depois do último pedido. Assine um plano para manter.',
             },
         ];

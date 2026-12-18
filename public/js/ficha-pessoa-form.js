@@ -11,6 +11,12 @@
         ajustar();
     }
 
+    form.addEventListener('input', ({ target }) => {
+        if (!target.matches('input[aria-describedby]')) return;
+        target.removeAttribute('aria-invalid');
+        document.getElementById('erro-' + target.name).textContent = '';
+    });
+
     const botao = form.querySelector('button');
     const rotulo = botao.textContent;
     const falha = form.querySelector('[data-falha]');
