@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\CertidaoPedido;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
+use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Api\BuscaNacional\CoberturaBuscaNacional;
 use App\Services\ConsultaReportService;
@@ -13,16 +14,21 @@ use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\Contracts\FonteForaDoCatalogo;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Relatorios\AlvoRelatorio;
+use App\Services\Relatorios\CandidatosPorNome;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\ComposicaoImovel;
+use App\Services\Relatorios\EnderecoRecentePessoa;
 use App\Services\Relatorios\LaudoPessoaPdf;
 use App\Services\Relatorios\LeitorResultados;
 use App\Services\Relatorios\LoteRelatorio;
 use App\Support\Documento;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\FonteSensivel;
+use App\Support\JanelaFonte;
 use App\Support\Marca;
 use App\Support\Reports\MarcaCliente;
 use App\Support\Reports\MarcaPdf;
+use App\Support\Telegram\ComandoSkynet;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -30,7 +36,7 @@ use RuntimeException;
 
 /**
  * Consultas avulsas de pessoa para parceiro isento (Ficha do Imóvel, 11/12/2026): certidão trabalhista, cível do
- * TJ, Justiça Federal, protestos, débitos federais, dívidas, sanções e processos, pela mesma rota dos documentos do ONR
+ * TJ, Justiça Federal, protestos, débitos federais, dívidas, sanções, processos e localizar pessoa (endereço, contatos e CPF pelo nome), pela mesma rota dos documentos do ONR
  * (`/v1/documentos/{doc}`). Contrato em docs/plataforma/api/relatorios.md ("Consultas avulsas de pessoa").
  *
  * As chaves de cada consulta saem da composição do R1 (`ComposicaoEssencial`) para o tipo de pessoa e o estado,
@@ -44,7 +50,8 @@ use RuntimeException;
 class DocumentosPessoaApi
 {
     /** Os slugs da rota, na ordem do catálogo da Ficha. */
-    public const DOCS = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos'];
+    public const DOCS = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente',
+        'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome'];
 
     /** Sem a marca da Ficha, as que entregam a própria certidão da origem quando só uma fonte respondeu; as outras, o PDF do lote. */
     private const CERTIDOES = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'debitos-federais'];
@@ -61,10 +68,56 @@ class DocumentosPessoaApi
     /** A consulta que é a busca nacional: sem estado, em fatias, preço fechado. */
     public const NACIONAL = 'processos';
 
+    /**
+     * O endereço mais recente de um CPF ou CNPJ, no bureau Quod (17/12/2026). É dado pessoal, não certidão: exige o motivo
+     * de quem pede, que vai gravado no lote, e o resultado sai em `resultado.endereco`, sem fonte no cartão da pessoa
+     * (achar um endereço não é apontamento).
+     */
+    public const ENDERECO = 'endereco-recente';
+
+    /** Contatos e endereços de um CPF na base de localização (Skynet), sem parentes nem filiação. Só CPF. */
+    public const CONTATOS = 'contatos-enderecos';
+
+    /** As duas bases juntas, por preço fechado: a Quod dá a data, a de localização dá os contatos. Só CPF. */
+    public const COMPLETO = 'endereco-completo';
+
+    /** O CPF a partir do nome completo. Não tem documento de entrada: o resultado sai em `resultado.candidatos`. */
+    public const NOME = 'cpf-pelo-nome';
+
+    /** Localizar pessoa: motivo obrigatório, sem estado, sem apontamento no cartão da pessoa. */
+    public const LOCALIZAR = [self::ENDERECO, self::CONTATOS, self::COMPLETO, self::NOME];
+
+    /**
+     * 🔴 As que usam a base de localização (Felipe, 18/12/2026): a conta do parceiro precisa ter a fonte liberada em
+     * `accounts.fontes_sensiveis_liberadas` (`FonteSensivel`), e o parceiro libera os clientes dele um a um. O laudo é o
+     * único PDF que sai: o comprovante da fonte e o PDF genérico do lote trazem parentes.
+     */
+    public const COM_LIBERACAO = [self::CONTATOS, self::COMPLETO, self::NOME];
+
+    private const FONTES_LOCALIZAR = [self::ENDERECO => ['cadastro_quod'], self::CONTATOS => ['investigativa_cpf'],
+        self::COMPLETO => ['investigativa_cpf', 'cadastro_quod'], self::NOME => ['busca_cpf_por_nome']];
+
+    /** O nome da fonte no andamento, para não anunciar dado que não entregamos. */
+    public const ROTULOS = ['cadastro_quod' => 'Quod, bureau de crédito', 'investigativa_cpf' => 'Base de localização', 'busca_cpf_por_nome' => 'Base de localização'];
+
+    private const SEM_MOTIVO = 'Escreva o motivo da consulta.';
+
+    private const SEM_LIBERACAO = 'Esta consulta não está liberada para esta conta.';
+
     /** A abrangência não muda a fila e o rateio exclusivos da busca processual. */
     public static function semEstado(string $doc): bool
     {
-        return in_array($doc, [self::NACIONAL, 'certidao-justica-federal', 'protestos', 'dividas', 'sancoes'], true);
+        return in_array($doc, [self::NACIONAL, 'certidao-justica-federal', 'protestos', 'dividas', 'sancoes', ...self::LOCALIZAR], true);
+    }
+
+    public static function localiza(string $doc): bool
+    {
+        return in_array($doc, self::LOCALIZAR, true);
+    }
+
+    public static function exigeLiberacao(string $doc): bool
+    {
+        return in_array($doc, self::COM_LIBERACAO, true);
     }
 
     /** @var array<string, list<string>> fontes da busca nacional por tipo de pessoa (a composição custa ~0,5 s) */
@@ -85,7 +138,7 @@ class DocumentosPessoaApi
      */
     public function orcar(Account $conta, string $doc, array $dados): array
     {
-        [$documento, $tipo, , $uf, $nascimento] = $this->pessoa($dados);
+        [$documento, $tipo, , $uf, $nascimento] = $this->pessoa($dados, $doc);
         [$chaves, $preco] = $this->selecionar($conta, $doc, $dados, $documento, $tipo, $uf);
         $motivo = $this->motivo($chaves, $tipo, $nascimento);
 
@@ -95,6 +148,9 @@ class DocumentosPessoaApi
     /** A referência pertence à conta parceira. A lista e o rateio vêm do lote fechado, nunca do navegador. */
     private function selecionar(Account $conta, string $doc, array $dados, string $documento, string $tipo, string $uf): array
     {
+        if (! self::contaLiberada($doc, $conta->owner)) {
+            throw new RuntimeException(self::SEM_LIBERACAO);
+        }
         $ativas = $this->chaves($doc, $tipo, $uf);
         if (! isset($dados['reconsultar'])) {
             return [$ativas, $this->preco($ativas, $doc)];
@@ -141,32 +197,44 @@ class DocumentosPessoaApi
             if (($existente = DocumentosApi::daReferencia($conta, $referencia)) !== null) {
                 return $existente;
             }
-            [$documento, $tipo, $nome, $uf, $nascimento] = $this->pessoa($dados);
+            [$documento, $tipo, $nome, $uf, $nascimento] = $this->pessoa($dados, $doc);
             [$chaves, $preco] = $this->selecionar($conta, $doc, $dados, $documento, $tipo, $uf);
             if (($motivo = $this->motivo($chaves, $tipo, $nascimento)) !== null) {
                 throw new RuntimeException($motivo);
             }
+            $finalidade = self::localiza($doc) ? trim((string) ($dados['finalidade'] ?? '')) : self::FINALIDADE;
+            if ($finalidade === '') {
+                throw new RuntimeException(self::SEM_MOTIVO);
+            }
             $cotado = is_numeric($dados['preco_cotado'] ?? null) ? round((float) $dados['preco_cotado'], 2) : null;
             $semFonte = $cotado === null ? 0.0 : max(0.0, round($cotado - $preco['total'], 2));
             $preco['total'] = round($preco['total'] + $semFonte, 2);
-            $ref = $this->alvos->resolver($conta->owner, $documento, $tipo, $nome !== '' ? $nome : null, self::FINALIDADE);
+            $ref = $this->alvos->resolver($conta->owner, $documento, $tipo, $nome !== '' ? $nome : null, $finalidade);
             $alvo = ['user_id' => (int) $conta->owner_user_id, 'birthdate' => $tipo === 'PF' ? $nascimento : '']
                 + DocumentosApi::alvoPessoa($ref, $documento, $tipo, $nome, $uf);
+            $porNome = $doc === self::NOME ? trim((string) $dados['nome']) : null;
+            if ($porNome !== null) {
+                $alvo['nome_busca'] = $porNome;
+            }
+            // O laudo é o único PDF destas, com ou sem a marca pedida.
+            $marcaFicha = ($dados['marca'] ?? null) === MarcaPdf::FICHA || self::exigeLiberacao($doc);
             $nacional = $doc === self::NACIONAL;
             if ($nacional) {
                 // Como a busca nacional da API: cada tribunal arquivaria um PDF que ninguém vê; o PDF é o do lote.
                 $alvo['documento_oficial'] = false;
             }
 
-            return $this->lotes->abrirLote((int) $conta->owner_user_id, $tipo, self::FINALIDADE, $alvo, $chaves, 'doc-'.$referencia,
+            return $this->lotes->abrirLote((int) $conta->owner_user_id, $tipo, $finalidade, $alvo, $chaves, 'doc-'.$referencia,
                 ConsultaLote::ORIGEM_PARCEIRO,
                 ['documento_parceiro' => ['referencia' => $referencia, 'doc' => $doc, 'pessoa' => true, 'chaves' => $chaves]
-                    + (($dados['marca'] ?? null) === MarcaPdf::FICHA ? ['marca' => MarcaPdf::FICHA, 'ficha_pedido' => (int) preg_replace('/\D/', '', $referencia)]
+                    + array_filter(['nome_busca' => $porNome])
+                    + ($marcaFicha ? ['marca' => MarcaPdf::FICHA, 'ficha_pedido' => (int) preg_replace('/\D/', '', $referencia)]
                         + array_filter(['marca_cliente' => $marcaCliente]) : [])
                     + [
                         'preco' => array_intersect_key($preco, array_flip(['taxa', 'execucao', 'emolumento', 'total', 'por_chave'])) + ['sem_fonte' => $semFonte]]],
                 log: ['documento' => $doc, 'referencia' => $referencia],
-                fatiado: $nacional, fila: $nacional ? (string) config('api.busca_nacional.fila', 'api-busca') : null);
+                fatiado: $nacional, fila: $nacional ? (string) config('api.busca_nacional.fila', 'api-busca') : null,
+                conferidas: self::exigeLiberacao($doc) ? $chaves : []);
         });
     }
 
@@ -204,7 +272,7 @@ class DocumentosPessoaApi
         }
 
         return array_merge($saida, ['status' => 'pronto', 'devolvido' => $devolvido, 'arquivo' => $arquivo,
-            'fonte' => count($entregues) === 1 ? $entregues[0] : null, 'resultado' => ['pessoas' => $this->pessoas($lote, array_keys($porChave), $dados)]]);
+            'fonte' => count($entregues) === 1 ? $entregues[0] : null, 'resultado' => ['pessoas' => $this->pessoas($lote, array_keys($porChave), $dados)] + $this->localizacao($lote, $dp, $dados, $entregues)]);
     }
 
     /**
@@ -216,23 +284,61 @@ class DocumentosPessoaApi
      */
     private function pessoas(ConsultaLote $lote, array $chaves, array $dados): array
     {
+        $doc = (string) data_get($lote->resultado_resumo, 'documento_parceiro.doc');
         $r = ConsultaResultado::with(['cliente', 'participante'])->where('consulta_lote_id', $lote->id)->first();
         $alvo = $r?->cliente ?? $r?->participante;
         $documento = (string) ($alvo->documento ?? '');
-        if ($documento === '') {
+        // CPF pelo nome: o alvo do lote é a própria casa, não há pessoa consultada.
+        if ($documento === '' || $doc === self::NOME) {
             return [];
         }
         $montar = app(\App\Services\Relatorios\MontarRelatorioImovel::class);
         $linhas = $montar->linhas(['' => $chaves], $dados);
-        if (data_get($lote->resultado_resumo, 'documento_parceiro.doc') === self::NACIONAL) {
+        if ($doc === self::NACIONAL) {
             // Na busca nacional, toda fonte é de processos. O grupo do leitor só conhece as do Posso comprar?, e o resto
             // (PDPJ, PJe de vários estados, CEAT) cairia em "outros": o processo achado sumia da página da pessoa.
             $linhas = array_map(fn (array $l) => array_replace($l, ['grupo' => 'processos']), $linhas);
         }
 
-        return [\App\Services\Relatorios\MontarRelatorioImovel::cartao(['documento' => $documento, 'nome' => (string) ($alvo->nome ?? $alvo->razao_social ?? ''),
+        $endereco = self::localiza($doc);
+        if ($endereco) {
+            // Cadastro achado é `Positiva` na fonte: no cartão da pessoa sairia "Consta". O resultado vai em `endereco`.
+            $linhas = [];
+        }
+
+        return [[...\App\Services\Relatorios\MontarRelatorioImovel::cartao(['documento' => $documento, 'nome' => (string) ($alvo->nome ?? $alvo->razao_social ?? ''),
             'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ', 'papel' => 'pessoa', 'linhas' => $linhas,
-            'processos' => $montar->processos($linhas, $dados, null), 'protestos' => $montar->protestos($linhas, $dados)], 'informado', null)];
+            'processos' => $montar->processos($linhas, $dados, null), 'protestos' => $montar->protestos($linhas, $dados)], 'informado', null), 'consultada' => ! $endereco]];
+    }
+
+    /**
+     * O resultado em campos das consultas de localizar pessoa, o mesmo que o PDF lê.
+     *
+     * @param  list<string>  $entregues
+     * @return array{endereco?: array<string, mixed>, candidatos?: array<string, mixed>}
+     */
+    public function localizacao(ConsultaLote $lote, array $dp, array $dados, array $entregues): array
+    {
+        $doc = (string) ($dp['doc'] ?? '');
+        if (! self::localiza($doc)) {
+            return [];
+        }
+        $blocos = array_combine($entregues, array_map(fn (string $c) => (array) $this->leitor->bloco($dados, $c), $entregues));
+        if ($doc === self::NOME) {
+            return ['candidatos' => CandidatosPorNome::montar($blocos['busca_cpf_por_nome'] ?? [])];
+        }
+        $r = ConsultaResultado::with(['cliente', 'participante'])->where('consulta_lote_id', $lote->id)->first();
+        $alvo = $r?->cliente ?? $r?->participante;
+
+        return ['endereco' => app(EnderecoRecentePessoa::class)->dasBases($blocos, (array) ($dp['chaves'] ?? []), (string) ($alvo->documento ?? ''),
+            (string) ($alvo->nome ?? $alvo->razao_social ?? ''))];
+    }
+
+    /** Esta conta pode pedir esta consulta? As da base de localização, só com a fonte liberada nela. A Ficha pergunta o mesmo dos clientes dela. */
+    public static function contaLiberada(string $doc, ?User $dono): bool
+    {
+        return ! self::exigeLiberacao($doc) || ($dono !== null
+            && collect(self::FONTES_LOCALIZAR[$doc])->every(fn (string $c) => FonteSensivel::liberadaPara($dono, $c)));
     }
 
     public static function ehPessoa(string $doc): bool
@@ -255,12 +361,35 @@ class DocumentosPessoaApi
             // Felipe, 13/12/2026: só a consulta com datas (R$ 1,80 medido), preço único; o resumo não entra nem de reserva.
             'protestos' => ['protestos'],
             'debitos-federais' => ['cnd_federal'],
+            self::ENDERECO, self::CONTATOS, self::COMPLETO, self::NOME => self::FONTES_LOCALIZAR[$doc],
             'dividas', 'sancoes' => (array) config("relatorios.composicao.{$doc}.{$tipoPessoa}", []),
             self::NACIONAL => $fontesNacionais ?? ($this->nacional[$tipoPessoa] ??= app(EspecificacaoBuscaProcessualNacional::class)->fontesPara($tipoPessoa, 0)),
             default => [],
         };
 
+        if (self::exigeLiberacao($doc)) {
+            return $this->todasNoAr($candidatas, $tipoPessoa);
+        }
+
         return $this->filtrar($candidatas, $tipoPessoa);
+    }
+
+    /**
+     * As consultas da base de localização: todas as fontes no ar ou nenhuma, porque o preço é fechado. O catálogo da tela
+     * decide pela pessoa logada, e na API não há pessoa; aqui vale a fonte, e quem decide a conta é `contaLiberada`.
+     *
+     * @param  list<string>  $chaves
+     * @return list<string>
+     */
+    private function todasNoAr(array $chaves, string $tipoPessoa): array
+    {
+        $registro = app(FonteRegistry::class);
+        $noAr = $this->catalogo->chavesDisponiveis();
+        $ok = fn (string $c) => $this->catalogo->aceitaTipo($c, $tipoPessoa) && (FonteSensivel::exigeLiberacao($c)
+            ? $registro->get($c)?->pronta() === true && ! $registro->indisponivel($c) && ! CatalogoFontesAvulsas::emManutencao($c) && ! JanelaFonte::emJanelaFechada($c)
+            : in_array($c, $noAr, true));
+
+        return collect($chaves)->every($ok) ? $chaves : [];
     }
 
     /**
@@ -277,6 +406,15 @@ class DocumentosPessoaApi
         $porChave = [];
         if ($rateio !== null) {
             $porChave = $rateio;
+        } elseif (is_numeric($fixo) && $chaves !== [] && self::localiza((string) $doc)) {
+            // Duas bases de preço diferente: cada uma leva a parte proporcional ao preço avulso dela, para a devolução de
+            // quem não respondeu ser justa. Os centavos que sobram ficam com a última.
+            $avulso = array_combine($chaves, array_map(fn (string $c) => $this->catalogo->precoGratuitoDe($c), $chaves));
+            $soma = array_sum($avulso);
+            foreach ($avulso as $c => $v) {
+                $porChave[$c] = $c === array_key_last($avulso) ? round((float) $fixo - array_sum($porChave), 2)
+                    : round((float) $fixo * ($soma > 0 ? $v / $soma : 1 / count($avulso)), 2);
+            }
         } elseif (is_numeric($fixo) && $chaves !== []) {
             // Em centavos, e o que sobra da divisão vai de um em um: a soma é sempre o preço fechado, e nenhuma fonte
             // fica com uma parte maior que as outras (com 100 tribunais, a última levaria R$ 0,94 dos R$ 4,90).
@@ -298,14 +436,20 @@ class DocumentosPessoaApi
     }
 
     /**
-     * Para `GET /v1/relatorios/opcoes`: o preço de cada consulta por estado e tipo; `null` onde não vende.
+     * Para `GET /v1/relatorios/opcoes`: o preço de cada consulta por estado e tipo; `null` onde não vende. As da base de
+     * localização só aparecem para a conta liberada; sem dono informado, não aparecem.
      *
      * @return array<string, array<string, array{PF: ?float, PJ: ?float}>>
      */
-    public function mapa(): array
+    public function mapa(?User $dono = null): array
     {
         $saida = [];
         foreach (self::DOCS as $doc) {
+            if (! self::contaLiberada($doc, $dono)) {
+                $saida[$doc] = array_fill_keys(ComposicaoEssencial::UFS, ['PF' => null, 'PJ' => null]);
+
+                continue;
+            }
             foreach (ComposicaoEssencial::UFS as $uf) {
                 foreach (['PF', 'PJ'] as $tipo) {
                     $chaves = $this->chaves($doc, $tipo, $uf);
@@ -332,6 +476,10 @@ class DocumentosPessoaApi
             return false;
         }
         $bloco = (array) $this->leitor->bloco($dados, $chave);
+        if ($chave === 'cadastro_quod' && ($bloco['status'] ?? null) === 'INDETERMINADO') {
+            // A base respondeu sem dizer se há cadastro: não é resposta. "Sem cadastro" (`Negativa`) é, e se cobra.
+            return false;
+        }
 
         return ($bloco['status_consulta'] ?? null) !== 'INDISPONIVEL' && ($bloco['status'] ?? null) !== 'AUTORIZACAO_PENDENTE';
     }
@@ -362,7 +510,7 @@ class DocumentosPessoaApi
             }
         }
 
-        return Cache::lock('consulta-pessoa-pdf:'.$lote->id, 300)->get(function () use ($lote, $caminho, $disco, $dados, $laudo) {
+        return Cache::lock('consulta-pessoa-pdf:'.$lote->id, 300)->get(function () use ($lote, $caminho, $disco, $dados, $laudo, $entregues) {
             $resumo = (array) $lote->refresh()->resultado_resumo;
             $dp = $resumo['documento_parceiro'];
             if (($dp['arquivo'] ?? null) === $caminho && $disco->exists($caminho)) {
@@ -379,7 +527,8 @@ class DocumentosPessoaApi
             try {
                 $marca = ($dp['marca'] ?? null) === MarcaPdf::FICHA
                     ? MarcaPdf::ficha((int) ($dp['ficha_pedido'] ?? 0) ?: null, MarcaCliente::paraPdf($dp['marca_cliente'] ?? null)) : null;
-                $pdf = $laudo ? app(LaudoPessoaPdf::class)->gerar($lote, (string) $dp['doc'], $dados, (array) $dp['chaves'], $marca) : null;
+                $pdf = $laudo ? app(LaudoPessoaPdf::class)->gerar($lote, (string) $dp['doc'], $dados, (array) $dp['chaves'], $marca,
+                    $this->localizacao($lote, $dp, $dados, $entregues)) : null;
                 if ($laudo && $pdf === null) {
                     // O original não pôde ser juntado: a próxima leitura entrega o original.
                     $resumo = (array) $lote->refresh()->resultado_resumo;
@@ -388,6 +537,10 @@ class DocumentosPessoaApi
                     Log::warning('consulta de pessoa: original não juntado ao laudo, segue sozinho', ['lote' => $lote->id]);
 
                     return [null, false];
+                }
+                if ($pdf === null && self::exigeLiberacao((string) ($dp['doc'] ?? ''))) {
+                    // O PDF genérico do lote imprime a ficha inteira da base, com parentes: sem laudo, o pedido volta.
+                    throw new RuntimeException('Sem o laudo não há PDF para esta consulta.');
                 }
                 $pdf ??= app(ConsultaReportService::class)->gerarPdf($lote, null, $marca !== null
                     ? ['emitente' => MarcaFicha::NOME, 'marcaPdf' => $marca] : ['emitente' => Marca::nome()])->output();
@@ -419,7 +572,7 @@ class DocumentosPessoaApi
     public function comMarca(ConsultaLote $lote, array $marcaCliente): ?string
     {
         $dp = (array) data_get($lote->resultado_resumo, 'documento_parceiro', []);
-        if (($dp['marca'] ?? null) !== MarcaPdf::FICHA || ! empty($dp['original_so']) || $this->situacao($lote)['status'] !== 'pronto') {
+        if (($dp['marca'] ?? null) !== MarcaPdf::FICHA || ! empty($dp['original_so']) || ($s = $this->situacao($lote))['status'] !== 'pronto') {
             return null;
         }
         $disco = Storage::disk('local');
@@ -430,7 +583,8 @@ class DocumentosPessoaApi
         $dados = (array) (ConsultaResultado::where('consulta_lote_id', $lote->id)->value('resultado_dados') ?? []);
         $marca = MarcaPdf::ficha((int) ($dp['ficha_pedido'] ?? 0) ?: null, MarcaCliente::paraPdf($marcaCliente));
         try {
-            $pdf = app(LaudoPessoaPdf::class)->gerar($lote, (string) $dp['doc'], $dados, (array) ($dp['chaves'] ?? []), $marca);
+            $pdf = app(LaudoPessoaPdf::class)->gerar($lote, (string) $dp['doc'], $dados, (array) ($dp['chaves'] ?? []), $marca,
+                array_intersect_key($s['resultado'], ['endereco' => true, 'candidatos' => true]));
         } catch (\Throwable $e) {
             Log::warning('consulta de pessoa: laudo com a marca do cliente não saiu', ['lote' => $lote->id, 'erro' => $e->getMessage()]);
 
@@ -466,8 +620,16 @@ class DocumentosPessoaApi
      *
      * @throws RuntimeException
      */
-    private function pessoa(array $dados): array
+    private function pessoa(array $dados, string $doc = ''): array
     {
+        if ($doc === self::NOME) {
+            // O lote precisa de um documento: vai o da própria casa, que não é consultado nem aparece no resultado.
+            if (ComandoSkynet::Nome->normalizar((string) ($dados['nome'] ?? '')) === null) {
+                throw new RuntimeException('Escreva o nome completo da pessoa.');
+            }
+
+            return [Documento::normalizar(Marca::cnpj()), 'PJ', Marca::nome(), '', ''];
+        }
         $documento = Documento::normalizar((string) ($dados['documento'] ?? ''));
         if (! Documento::valido($documento)) {
             throw new RuntimeException('Confira o CPF ou CNPJ.');

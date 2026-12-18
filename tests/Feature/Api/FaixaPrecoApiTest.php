@@ -118,9 +118,10 @@ it('a faixa vence o piso sensivel so na lista escrita', function () {
     expect($catalogo->precoDe('certidao_tjmg_criminal', $api, null, $cond))->toBe(0.33);
 
     // As sensíveis de custo REAL continuam no piso — é o que a exceção não pode derrubar.
-    foreach (['investigativa_cpf', 'titular_telefone', 'confirmacao_veicular'] as $chave) {
+    // A `investigativa_cpf` tem preço próprio, o mesmo da tela (R$ 19,90, 18/12/2026).
+    foreach (['investigativa_cpf' => 19.90, 'titular_telefone' => 1.00, 'confirmacao_veicular' => 1.00] as $chave => $preco) {
         $cond = null;
-        expect($catalogo->precoDe($chave, $api, null, $cond))->toBe(1.00, $chave);
+        expect($catalogo->precoDe($chave, $api, null, $cond))->toBe($preco, $chave);
     }
 
     // Fora da lista, a criminal volta ao piso: é a lista que decide, não o nome da fonte.

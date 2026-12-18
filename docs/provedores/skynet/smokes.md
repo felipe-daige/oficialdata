@@ -46,7 +46,7 @@ no outro devolve candidatos sem documento — e a fonte, que descarta candidato 
 existe para travar.
 
 O fornecedor não expõe custo monetário por chamada; o custo observável é uma unidade do plano
-contratado. Preço ao cliente não é custo do fornecedor: a venda dos dois fluxos ativos é R$ 1,00.
+contratado. Preço ao cliente não é custo do fornecedor: a venda é R$ 19,90 (`/cpf3`) e R$ 9,90 (`/nome`) desde 18/12/2026.
 
 
 - 2026-10-08 — Validação local do atalho nominal em Consultas com dados sintéticos; nenhuma chamada ao bot, nenhum consumo do plano. Não constitui novo smoke da origem.

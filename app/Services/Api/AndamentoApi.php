@@ -101,7 +101,7 @@ class AndamentoApi
     public function tribunais(ConsultaLote $lote): array
     {
         $ler = fn () => array_map(fn (array $p) => [
-            'sigla' => $p['sigla'] ?: \App\Support\NomeFonte::de((string) $p['fonte']), 'grau' => $p['grau'], 'esfera' => $p['esfera'], 'ufs' => $p['ufs'],
+            'sigla' => $p['sigla'] ?: (DocumentosPessoaApi::ROTULOS[$p['fonte']] ?? \App\Support\NomeFonte::de((string) $p['fonte'])), 'grau' => $p['grau'], 'esfera' => $p['esfera'], 'ufs' => $p['ufs'],
             'estado' => match ($p['estado']) {
                 'processo' => 'achou', 'nada' => 'nada', 'inconclusivo' => 'conferir', 'pesquisando' => 'agora', 'fila' => 'fila', default => 'falhou',
             },

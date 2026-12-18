@@ -39,7 +39,27 @@ class AreaFichaController extends Controller
         'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
     ];
 
+    /** Na sessão: o caminho da área a que a pessoa volta depois de entrar (posto por nós, não pela URL). */
+    public const DESTINO = 'ficha.destino';
+
     public function __construct(private LoginFicha $login) {}
+
+    /** Volta à tela em que a pessoa estava: a do link do e-mail, que vale em qualquer aparelho, ou a desta sessão. */
+    private function depoisDeEntrar(Request $request, ?string $doLink = null): RedirectResponse
+    {
+        $daSessao = $request->session()->pull(self::DESTINO);
+        $destino = $doLink ?? $daSessao;
+
+        return redirect()->to(MarcaFicha::url(is_string($destino) && str_starts_with($destino, '/app/') ? $destino : '/app'));
+    }
+
+    /** A tela em que a pessoa estava, para ir junto no link do e-mail. */
+    private function destinoAtual(Request $request): ?string
+    {
+        $destino = $request->session()->get(self::DESTINO);
+
+        return is_string($destino) ? $destino : null;
+    }
 
     public function entrar(): Response
     {
@@ -55,14 +75,14 @@ class AreaFichaController extends Controller
     {
         $this->exigir();
         $dados = $request->validate(['email' => 'required|email:rfc|max:190', 'password' => 'required|string|max:200'], self::MENSAGENS);
-        $resultado = $this->login->tentar($dados['email'], $dados['password']);
+        $resultado = $this->login->tentar($dados['email'], $dados['password'], $this->destinoAtual($request));
         $voltar = redirect()->to(MarcaFicha::url('/entrar'));
 
         if ($resultado instanceof User) {
             Auth::login($resultado);
             $request->session()->regenerate();
 
-            return redirect()->to(MarcaFicha::url('/app'));
+            return $this->depoisDeEntrar($request);
         }
         if ($resultado === 'confirmar') {
             return $voltar->with('status', 'Confirme o seu e-mail para entrar. Enviamos um link para '.mb_strtolower(trim($dados['email'])).'.');
@@ -104,7 +124,7 @@ class AreaFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app'));
+        return $this->depoisDeEntrar($request);
     }
 
     public function criarConta(): Response
@@ -132,10 +152,10 @@ class AreaFichaController extends Controller
 
         $user = $compradores->cadastrar(['nome' => $dados['nome'], 'email' => $email], $dados['password'], $request->ip(), $request->userAgent(), OrigemFicha::doFormulario($request->input('origem_utm')));
         if ($user !== null) {
-            $this->login->enviar($user, LoginFicha::CONFIRMAR);
+            $this->login->enviar($user, LoginFicha::CONFIRMAR, $this->destinoAtual($request));
         } else {
             // Já existe: a dona de uma conta da Ficha recebe o link de criar senha; a senha dela não muda.
-            $this->login->pedirSenha($email);
+            $this->login->pedirSenha($email, $this->destinoAtual($request));
         }
 
         return redirect()->to(MarcaFicha::url('/entrar'))->with('status', 'Enviamos um link para '.$email.'. Abra o e-mail para confirmar a conta e entrar.');
@@ -152,7 +172,7 @@ class AreaFichaController extends Controller
     {
         $this->exigir();
         $dados = $request->validate(['email' => 'required|email:rfc|max:190'], self::MENSAGENS);
-        $this->login->pedirSenha($dados['email']);
+        $this->login->pedirSenha($dados['email'], $this->destinoAtual($request));
 
         return redirect()->to(MarcaFicha::url('/senha'))->with('status', self::RESPOSTA_SENHA);
     }
@@ -177,6 +197,7 @@ class AreaFichaController extends Controller
             return $this->senhaInvalida();
         }
         $dados = $request->validate(['password' => 'required|string|min:8|max:200|confirmed'], self::MENSAGENS);
+        $destino = $this->login->destino($nonce);
         $user = $this->login->consumir($nonce, LoginFicha::SENHA);
         if ($user === null) {
             return $this->senhaInvalida();
@@ -186,7 +207,7 @@ class AreaFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app'))->with('status', 'Senha salva. Da próxima vez, entre com o seu e-mail e esta senha.');
+        return $this->depoisDeEntrar($request, $destino)->with('status', 'Senha salva. Da próxima vez, entre com o seu e-mail e esta senha.');
     }
 
     /** Link de confirmação do e-mail: abrir só mostra o botão. */
@@ -209,6 +230,7 @@ class AreaFichaController extends Controller
     public function confirmar(Request $request, string $nonce): Response
     {
         $this->exigir();
+        $destino = $this->login->destino($nonce);
         $user = $request->hasValidSignature() ? $this->login->consumir($nonce, LoginFicha::CONFIRMAR) : null;
         if ($user === null) {
             return $this->linkInvalido();
@@ -217,7 +239,7 @@ class AreaFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app'));
+        return $this->depoisDeEntrar($request, $destino);
     }
 
     private function linkInvalido(): Response

@@ -45,8 +45,8 @@
         </sc-for>
       </ol>
       <div style="min-height: 72px">
-        <sc-if value="{{pronta}}"><a class="surge" href="#" onclick="{{abrir}}" style="display: inline-flex; align-items: center; min-height: 50px; padding: 0 24px; border-radius: 12px; background: #E2EC6E; color: #092518; font-weight: 800; text-decoration: none">Abrir a certidão</a></sc-if>
-        <sc-if value="{{andando}}"><p style="margin: 0; font-size: 15px; line-height: 1.55; color: #B8C9BD">{{prazo}} Pode fechar a página: avisamos por e-mail e a certidão fica neste mesmo endereço.</p></sc-if>
+        <sc-if value="{{pronta}}"><a class="surge" href="#" onclick="{{abrir}}" style="display: inline-flex; align-items: center; min-height: 50px; padding: 0 24px; border-radius: 12px; background: #E2EC6E; color: #092518; font-weight: 800; text-decoration: none">{{botao}}</a></sc-if>
+        <sc-if value="{{andando}}"><p style="margin: 0; font-size: 15px; line-height: 1.55; color: #B8C9BD">{{prazo}} Pode fechar a página: avisamos por e-mail e {{guardada}}.</p></sc-if>
       </div>
     </section>
   </div>

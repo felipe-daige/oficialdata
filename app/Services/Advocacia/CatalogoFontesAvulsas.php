@@ -2280,7 +2280,9 @@ class CatalogoFontesAvulsas
             return $unitarios;
         }
 
-        $elegiveis = array_filter(
+        // Conjunto com preço decidido (`kits_desconto_em_tudo`): o percentual vale em todas as fontes,
+        // para o débito ser o total que o card anuncia.
+        $elegiveis = in_array($kit->slug, (array) config('advocacia.kits_desconto_em_tudo', []), true) ? [] : array_filter(
             $unitarios,
             fn ($_, $chave) => $this->precoJaEDoPlano($chave) || $this->precoSemDesconto($chave),
             ARRAY_FILTER_USE_BOTH,

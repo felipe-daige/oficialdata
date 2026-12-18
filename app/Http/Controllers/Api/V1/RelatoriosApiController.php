@@ -152,7 +152,7 @@ class RelatoriosApiController extends Controller
             'vigia_ufs' => $imovel->mapaVigia(),
             // Consultas avulsas de pessoa: preço por estado e tipo (PF/PJ); null onde não vende. Se o mapa falhar, sai vazio
             // (a Ficha mostra "em breve"): as opções de IPTU, kit e vigia não podem cair junto.
-            'consultas_pessoa' => rescue(fn () => $pessoa->mapa(), [], report: true),
+            'consultas_pessoa' => rescue(fn () => $pessoa->mapa($this->conta()->owner), [], report: true),
             'consultas_pessoa_tribunais' => rescue(fn () => $pessoa->tribunaisNacional(), [], report: true),
         ]], $request);
     }

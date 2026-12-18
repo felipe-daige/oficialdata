@@ -118,7 +118,7 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
         Route::get('/clientes', [AdminClientesFichaController::class, 'clientes'])->name('clientes');
         Route::get('/clientes/{user}', [AdminClientesFichaController::class, 'cliente'])->whereNumber('user')->name('cliente');
         Route::post('/clientes/{user}/{acao}', [AdminClientesFichaController::class, 'agir'])
-            ->whereNumber('user')->whereIn('acao', ['credito', 'senha', 'bloquear', 'desbloquear', 'nota'])
+            ->whereNumber('user')->whereIn('acao', ['credito', 'senha', 'bloquear', 'desbloquear', 'liberar-localizacao', 'retirar-localizacao', 'nota'])
             ->middleware('throttle:20,1,ficha-admin-clientes')->name('cliente.acao');
         Route::get('/origem', [AdminNumerosFichaController::class, 'origem'])->name('origem');
         Route::get('/dinheiro', [AdminNumerosFichaController::class, 'dinheiro'])->name('dinheiro');

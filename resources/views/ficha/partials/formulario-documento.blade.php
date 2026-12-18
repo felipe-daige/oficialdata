@@ -186,21 +186,25 @@
                         </div>
                     @endif
                     @unless ($painel && ($daPessoa ?? null))
-                        <h2>Quem você quer consultar</h2>
+                        <h2>{{ ($porNome ?? false) ? 'Quem você procura' : 'Quem você quer consultar' }}</h2>
                     @endunless
                     @if ($daPessoa ?? null)@include('ficha.partials.pessoa-escolhida', ['campo' => 'pessoa'])@endif
                     <div class="a-grade">
                         @unless ($daPessoa ?? null)
                             <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
-                            <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
+                            @unless ($porNome ?? false)<label class="a-campo">{{ ($soCpf ?? false) ? 'CPF' : 'CPF ou CNPJ' }}<input name="pessoa[documento]" data-mascara="documento" required></label>@endunless
                         @endunless
-                        @if (! $painel || ($daPessoa['tipo'] ?? null) !== 'PJ')
+                        @if (! ($comMotivo ?? false) && (! $painel || ($daPessoa['tipo'] ?? null) !== 'PJ'))
                             <label class="a-campo">{{ $painel && ($daPessoa ?? null) ? 'Data de nascimento' : 'Data de nascimento, se for pessoa física' }}<input type="date" name="pessoa[nascimento]" value="{{ $daPessoa['nascimento'] ?? '' }}" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
                         @endif
                         @unless ($semEstado)
                             <label class="a-campo">Estado<select name="uf" required><option value="">Escolha</option>@foreach (DocumentosFicha::ufsPessoa($doc['slug']) as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
                         @endunless
                     </div>
+                    @if ($comMotivo ?? false)
+                        <label class="a-campo">Motivo da consulta<textarea name="pessoa[finalidade]" rows="2" minlength="{{ $finalidadeMin }}" maxlength="500" required placeholder="Escreva ou use um atalho abaixo"></textarea></label>
+                        <p class="a-fina">{{ ($porNome ?? false) ? 'O CPF é dado pessoal.' : 'Endereço e telefone são dados pessoais.' }} O motivo fica guardado com o pedido.</p>
+                    @endif
                 </section>
             @elseif (! $pessoa && ! ($nacional ?? false))
                 <section class="a-bloco">

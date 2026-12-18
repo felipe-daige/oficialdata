@@ -100,7 +100,6 @@ test('lote que falha ao nascer devolve a cota que reservou', function () {
 test('CPF já pago na pré-consulta não disputa a cota e o abatimento guarda o valor real', function () {
     config()->set('telegram.ponte.ativa', true);
     config()->set('telegram.skynet.comandos.cpf', true);
-    config()->set('telegram.skynet.precos.cpf', 1.00);
     config()->set('advocacia.fontes_publicas_liberadas', ['investigativa_cpf']);
 
     $user = contaComCotasLoteReserva(consultas: 1000, certidoes: 0);
@@ -125,7 +124,7 @@ test('CPF já pago na pré-consulta não disputa a cota e o abatimento guarda o 
     expect(\App\Support\Consultas\EixoFranquia::de('investigativa_cpf'))->toBeNull()
         ->and(FranquiaConsumoRegistro::where('fonte_chave', 'investigativa_cpf')->count())->toBe(0)
         ->and($r['custo_total'])->toBe(0.0)
-        ->and($r['precos_por_alvo']['participante:'.$participante->id]['abatimento_preconsulta_reais'])->toBe(1.0);
+        ->and($r['precos_por_alvo']['participante:'.$participante->id]['abatimento_preconsulta_reais'])->toBe(19.9);
 });
 
 test('fonte de preço zero não consome cota', function () {

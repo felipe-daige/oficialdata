@@ -720,7 +720,8 @@ Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem 
 > as duas certidões do TJMG, as duas CNDs diretas (SEFAZ-MG por mTLS e prefeitura por WebCidadão), as
 > três ambientais (CETESB licenciamento, áreas contaminadas e SIAM-MG), a participação societária do
 > dump da RFB e as cinco investigativas da ponte de Telegram. A escada de R$ 1,00 agora tem fonte
-> publicada para exercê-la.
+> publicada para exercê-la. (18/12/2026: ficha por CPF a R$ 19,90, CPF pelo nome e Quod a R$ 9,90, em
+> `api.precos_por_fonte`, iguais aos da tela; as demais seguem em R$ 1,00.)
 >
 > 🔴 **Treze são CARD, não endpoint.** As rotas nascem uma por slug a partir do catálogo, então o
 > catálogo é o roteador — e registrar uma spec ligava `POST /v1/consultas/{slug}`, que cobra, junto

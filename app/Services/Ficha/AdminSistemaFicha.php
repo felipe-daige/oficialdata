@@ -152,6 +152,7 @@ class AdminSistemaFicha
                 'Kit da escritura' => $this->rotuloPortao(config('app.ficha_kit_escritura')),
                 'Vigia' => $this->rotuloPortao(config('app.ficha_vigia')),
                 'Posso alugar?' => $this->rotuloPortao(config('app.ficha_posso_alugar')),
+                'Endereço mais recente' => $this->rotuloPortao(config('app.ficha_endereco_recente')),
                 'Indexação' => config('app.ficha_indexar') ? 'Ligada' : 'Desligada',
                 'Google' => GoogleFicha::ligado() ? 'Ligado' : 'Desligado',
             ],

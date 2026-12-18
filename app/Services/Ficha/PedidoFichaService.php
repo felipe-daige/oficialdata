@@ -674,7 +674,7 @@ class PedidoFichaService
                 // Quem a API devolveu (co-dono, cônjuge, inquilino, fiador) e as partes dos processos dos ônus (15/12/2026).
                 ->orWhereNotNull('dados->motor->resultado->pessoas')->orWhereNotNull('dados->motor->resultado->processos_onus')
                 ->orWhereNotNull('dados->motor->leitura')->orWhereNotNull('dados->motor->resultado->laudo')->orWhereNotNull('dados->motor->resultado->conta')
-                ->orWhereNotNull('dados->motor->resultado->bens')->orWhereNotNull('dados->motor->resultado->tribunais')
+                ->orWhereNotNull('dados->motor->resultado->bens')->orWhereNotNull('dados->motor->resultado->tribunais')->orWhereNotNull('dados->motor->resultado->endereco')->orWhereNotNull('dados->motor->resultado->candidatos')
                 ->orWhereNotNull('dados->motor->resultado->fiador->pessoas')->orWhereNotNull('dados->motor->resultado->fiador->processos_onus'))
             ->chunkById(200, function ($pedidos) use (&$apagados) {
                 foreach ($pedidos as $p) {
@@ -685,7 +685,8 @@ class PedidoFichaService
                             $dados['motor']['leitura'], $dados['motor']['resultado']['pessoas'], $dados['motor']['resultado']['processos_onus'],
                             $dados['motor']['resultado']['fiador']['pessoas'], $dados['motor']['resultado']['fiador']['processos_onus'],
                             // Os campos das telas de resultado (16/12/2026) também citam as pessoas.
-                            $dados['motor']['resultado']['laudo'], $dados['motor']['resultado']['conta'], $dados['motor']['resultado']['bens'], $dados['motor']['resultado']['tribunais']);
+                            $dados['motor']['resultado']['laudo'], $dados['motor']['resultado']['conta'], $dados['motor']['resultado']['bens'], $dados['motor']['resultado']['tribunais'],
+                            $dados['motor']['resultado']['endereco'], $dados['motor']['resultado']['candidatos']);
 
                         return $dados;
                     });
@@ -1056,9 +1057,18 @@ class PedidoFichaService
         }
         if ($doc['campos'] === 'consulta-pessoa') {
             // Consulta avulsa de pessoa: a fonte do CPF pode pedir o nascimento; ele fica em `pessoa`, que a retenção apaga.
+            if ($doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NOME) {
+                return ['tipo' => 'documento', 'documento' => $doc['slug'], 'uf' => '',
+                    'pessoa' => ['nome' => $texto('pessoa.nome'), 'finalidade' => $texto('pessoa.finalidade')]];
+            }
             $documento = Documento::normalizar($texto('pessoa.documento'));
             if (! Documento::valido($documento)) {
                 throw new RuntimeException('Confira o CPF ou CNPJ da pessoa.');
+            }
+            // Localizar pessoa: a base não usa o nascimento; o motivo vai com o pedido e fica gravado na OficialData.
+            if (DocumentosFicha::exigeLogin($doc['produto'])) {
+                return ['tipo' => 'documento', 'documento' => $doc['slug'], 'uf' => '',
+                    'pessoa' => ['documento' => $documento, 'nome' => $texto('pessoa.nome'), 'finalidade' => $texto('pessoa.finalidade')]];
             }
             $cpf = strlen($documento) === 11;
             if ($cpf && $texto('pessoa.nascimento') === '') {

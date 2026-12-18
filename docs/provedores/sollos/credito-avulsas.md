@@ -59,7 +59,7 @@ onde a pessoa/empresa está). Fora da prévia de próximos passos (`na_previa`).
 | 2 | `credito_score_pj` | #88 · `cnpj` (BVS Define Risco Positivo + Score PJ) | R$ 1,29 | **R$ 4,90** | PJ | "Score de crédito e risco — CNPJ" |
 | 3 | `cheque_sem_fundo` | #55 `cpf` / #62 `cnpj` (CCF) | R$ 0,20 | **R$ 2,99** | PF/PJ | "Cheques sem fundo (CCF)" |
 | 4 | `renda_presumida` | #83 · `cpf` (Classe Econômica e Renda PF) | R$ 0,12 | **R$ 2,99** | PF | "Renda presumida e classe econômica" |
-| 5 | `cadastro_quod` | #118 `cpf` / #119 `cnpj` (Quod Cadastral) | R$ 0,59 / 0,79 | **R$ 2,99** | PF/PJ | "Cadastro em bureau de crédito (Quod)" |
+| 5 | `cadastro_quod` | #118 `cpf` / #119 `cnpj` (Quod Cadastral) | R$ 0,59 / 0,79 | **R$ 9,90** (18/12/2026; nasceu a R$ 2,99) | PF/PJ | "Cadastro em bureau de crédito (Quod)" |
 | 6 | `restricoes_socios_pj` | #57 · `cnpj` (SCPC Net Portal Restrições PJ — "Define Limite Premium + Restrições dos Sócios") | R$ 2,49 | **R$ 7,90** | PJ | "Restrições financeiras da empresa e dos sócios" |
 
 Fora deste trabalho: SCR Bacen (#75/#26 — exige autorização do titular, decisão pendente), veículos

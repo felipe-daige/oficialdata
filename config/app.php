@@ -98,6 +98,8 @@ return [
     'ficha_kit_escritura' => env('FICHA_KIT_ESCRITURA', 'admin'),
     // Vigia até a escritura (modo vigia do R2 pela API): mesmo portão; `admin` até o 1º pedido pago do Felipe.
     'ficha_vigia' => env('FICHA_VIGIA', 'admin'),
+    // Endereço mais recente (Quod): mesmo portão; `admin` até a Sollos confirmar por escrito a revenda da Quod.
+    'ficha_endereco_recente' => env('FICHA_ENDERECO_RECENTE', 'admin'),
     // Freios contra robô no formulário público da Ficha (pedidos com Pix por dia, cotações por minuto).
     // "Gerar com a minha marca" sem plano (Felipe, 16/12/2026: "fica liberada, mas sem plano paga"), uma vez por pedido.
     'ficha_marca_preco' => (float) env('FICHA_MARCA_PRECO', 4.90),

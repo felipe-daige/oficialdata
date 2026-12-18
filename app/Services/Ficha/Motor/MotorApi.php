@@ -354,10 +354,10 @@ class MotorApi implements MotorRelatorios
             $p = (array) $pedido['pessoa'];
 
             // `marca: ficha`: o PDF do lote sai com a marca e o número do pedido da Ficha.
-            // As consultas nacionais seguem sem UF.
-            return ["documento/{$doc}", ['documento' => $p['documento'], 'nome' => $p['nome'], 'marca' => 'ficha']
+            // As consultas nacionais seguem sem UF; o CPF pelo nome, sem documento.
+            return ["documento/{$doc}", array_filter(['documento' => $p['documento'] ?? null]) + ['nome' => $p['nome'], 'marca' => 'ficha']
                 + array_intersect_key($pedido, ['reconsultar' => true, 'fontes' => true])
-                + array_filter(['uf' => $pedido['uf'] ?? null, 'nascimento' => $p['nascimento'] ?? null, 'preco_cotado' => $pedido['cotado'] ?? null], fn ($v) => $v !== null && $v !== '')];
+                + array_filter(['uf' => $pedido['uf'] ?? null, 'nascimento' => $p['nascimento'] ?? null, 'finalidade' => $p['finalidade'] ?? null, 'preco_cotado' => $pedido['cotado'] ?? null], fn ($v) => $v !== null && $v !== '')];
         }
         if ($doc !== null) {
             return ["documento/{$doc}", isset($pedido['pessoa'])
