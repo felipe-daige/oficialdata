@@ -39,7 +39,7 @@ diária incluída (`AcordoComercial::condicoesDaOferta`). Trial manual empresta 
 
 `localizacao_inclusas_dia` no seeder (`planos.investigativos.*.localizacao_dia`). A cota renova à
 meia-noite de São Paulo. Após 5, 15 ou 50 localizações no dia, a prévia por estado segue a tabela do
-Gratuito e as outras fontes de localização seguem o desconto de consultas. No Investigação 50, a consulta investigativa de CPF sai a R$ 2,97 (30% de R$ 9,90).
+Gratuito e as outras fontes de localização seguem o desconto de consultas. No Investigação 50, a consulta investigativa de CPF sai a R$ 5,97 (30% de R$ 19,90, preço de 18/12/2026) e o cadastro Quod, a R$ 2,97 (30% de R$ 9,90).
 O código `investigacao_ilimitado` foi preservado. A cota de crédito é mensal e inclui o cadastro Quod para
 buscar o endereço mais recente disponível. A R$ 0,89 por consulta (custo máximo, pelo score),
 usar toda a cota custa até R$ 8,90, R$ 26,70 e R$ 53,40, frente às mensalidades de R$ 49, R$ 99

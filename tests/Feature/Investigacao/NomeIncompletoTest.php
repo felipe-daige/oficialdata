@@ -48,7 +48,7 @@ function perfilComNome(string $nome, ?string $oficial = null): void
 }
 
 it('nome de uma palavra não é identidade conhecida: a descoberta chama o bot', function () {
-    $user = User::factory()->create(['is_admin' => true, 'credits' => 10.00]);
+    $user = User::factory()->create(['is_admin' => true, 'credits' => 30.00]);
     perfilComNome('Gabriel');
     botDevolvendoNomeInteiro();
 
@@ -65,7 +65,7 @@ it('nome de uma palavra não é identidade conhecida: a descoberta chama o bot',
 });
 
 it('nome oficial da Receita continua sendo identidade conhecida, sem bot', function () {
-    $user = User::factory()->create(['is_admin' => true, 'credits' => 10.00]);
+    $user = User::factory()->create(['is_admin' => true, 'credits' => 30.00]);
     perfilComNome('Gabriel', 'GABRIEL LUCAS BRUNHANI FAGUNDES');
     botDevolvendoNomeInteiro(0);
 
@@ -79,7 +79,7 @@ it('nome oficial da Receita continua sendo identidade conhecida, sem bot', funct
 });
 
 it('a descoberta completa a ficha abreviada, e não mexe em ficha de outro nome', function () {
-    $user = User::factory()->create(['is_admin' => true, 'credits' => 10.00]);
+    $user = User::factory()->create(['is_admin' => true, 'credits' => 30.00]);
     $abreviada = Participante::create([
         'cliente_id' => donoTeste($user->id), 'user_id' => $user->id,
         'documento' => CPF_INCOMPLETO, 'razao_social' => 'Gabriel', 'nome_fantasia' => 'Gabriel',
@@ -108,7 +108,7 @@ it('prefill da consulta nova não trata nome de uma palavra como conhecido', fun
 });
 
 it('o quadro deixa descobrir o nome de nó que só tem o primeiro nome', function () {
-    $user = User::factory()->create(['is_admin' => true, 'credits' => 10.00]);
+    $user = User::factory()->create(['is_admin' => true, 'credits' => 30.00]);
     $investigacao = Investigacao::create([
         'user_id' => $user->id,
         'nome' => 'Gabriel',

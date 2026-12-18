@@ -17,9 +17,9 @@ uses(RefreshDatabase::class);
 beforeEach(fn () => Http::preventStrayRequests());
 
 dataset('precos de investigacao', [
-    'Investigação 5' => ['investigacao_50', 6.93, 2.09, 15.0, 33.15],
-    'Investigação 15' => ['investigacao_100', 4.95, 1.50, 30.0, 27.30],
-    'Investigação 50' => ['investigacao_ilimitado', 2.97, 1.00, 50.0, 19.50],
+    'Investigação 5' => ['investigacao_50', 13.93, 6.93, 15.0, 33.15],
+    'Investigação 15' => ['investigacao_100', 9.95, 4.95, 30.0, 27.30],
+    'Investigação 50' => ['investigacao_ilimitado', 5.97, 2.97, 50.0, 19.50],
 ]);
 
 it('cobra localização e Quod pelo preço fora da cota, respeitando o piso', function (string $codigo, float $localizacao, float $quod) {
@@ -61,7 +61,7 @@ it('usa as taxas do Gratuito nos quatro atos avulsos do ONR na tela e na API', f
 it('mantém o preço fora da cota na escada jurídica', function (string $codigo) {
     $user = usuarioNoPlano($codigo);
 
-    expect(app(CatalogoFontesAvulsas::class)->precoDe('investigativa_cpf', [], $user->id))->toBe(9.90);
+    expect(app(CatalogoFontesAvulsas::class)->precoDe('investigativa_cpf', [], $user->id))->toBe(19.90);
 })->with(['essencial', 'escritorio']);
 
 it('mostra os dois percentuais em cada plano na vitrine, nos dados da home e na proposta', function () {

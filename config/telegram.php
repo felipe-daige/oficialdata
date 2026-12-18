@@ -72,7 +72,8 @@ return [
         // plano do bot: é o valor que sai do saldo OficialData por tentativa concluída.
         'precos' => [
             'nome' => (float) env('SKYNET_PRECO_NOME', 1.00),
-            'cpf' => (float) env('SKYNET_PRECO_CPF', 1.00),
+            // 18/12/2026: igual a `advocacia.precos.investigativa_cpf`, que é quem decide o preço.
+            'cpf' => (float) env('SKYNET_PRECO_CPF', 19.90),
             // Confirmação de proprietário pela placa. É o preço CHEIO; quem tem assinatura paga a
             // escada de `advocacia.precos_por_plano.confirmacao_veicular` (R$ 0,40 a R$ 0,80), que
             // vence este número em `CatalogoFontesAvulsas::precoDe()`.

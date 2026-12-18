@@ -416,6 +416,10 @@ return [
     'precos_por_fonte' => [
         'protestos_resumo' => 1.49,
         'protestos' => 4.49,
+        // Localizar pessoa (Felipe, 18/12/2026): o mesmo preço da tela, sem degrau de volume.
+        'investigativa_cpf' => 19.90,
+        'busca_cpf_por_nome' => 9.90,
+        'cadastro_quod' => 9.90,
     ],
 
     /*
@@ -539,6 +543,8 @@ return [
     'consultas_pessoa' => [
         'preco_fixo' => [
             'processos' => (float) env('API_PESSOA_PRECO_PROCESSOS', 4.90),
+            // As duas bases de localização juntas (Felipe, 18/12/2026): R$ 24,90, menos que a soma.
+            'endereco-completo' => (float) env('API_PESSOA_PRECO_ENDERECO_COMPLETO', 24.90),
         ],
     ],
 

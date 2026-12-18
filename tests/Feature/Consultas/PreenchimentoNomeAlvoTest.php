@@ -62,7 +62,7 @@ function skynetPreenchendoCpf(): void
 }
 
 it('preenche CNPJ novo pela ficha pública sem cobrar nem criar alvo', function () {
-    $user = User::factory()->create(['credits' => 8.00]);
+    $user = User::factory()->create(['credits' => 30.00]);
     app()->instance(FichaCadastralPublica::class, new class extends FichaCadastralPublica
     {
         public function __construct() {}
@@ -88,12 +88,12 @@ it('preenche CNPJ novo pela ficha pública sem cobrar nem criar alvo', function 
         ->assertJsonPath('gratuito', true)
         ->assertJsonPath('origem', 'Receita Federal via Minha Receita');
 
-    expect((float) $user->fresh()->credits)->toBe(8.0)
+    expect((float) $user->fresh()->credits)->toBe(30.0)
         ->and(Participante::query()->count())->toBe(0);
 });
 
 it('reaproveita gratuitamente a identidade PF já conhecida', function () {
-    $user = User::factory()->create(['credits' => 8.00]);
+    $user = User::factory()->create(['credits' => 30.00]);
     PrivCpfCadastro::create([
         'user_id' => $user->id,
         'cpf' => CPF_PREFILL_ALVO,
@@ -111,11 +111,11 @@ it('reaproveita gratuitamente a identidade PF já conhecida', function () {
         ->assertJsonPath('dados_pf.birthdate', '1980-05-03')
         ->assertJsonPath('origem', 'Já conhecido nesta conta');
 
-    expect((float) $user->fresh()->credits)->toBe(8.0);
+    expect((float) $user->fresh()->credits)->toBe(30.0);
 });
 
 it('oferece o preço sem consultar e só cobra após o clique explícito', function () {
-    $user = User::factory()->create(['credits' => 8.00]);
+    $user = User::factory()->create(['credits' => 30.00]);
 
     $this->actingAs($user)->postJson('/app/consulta/nova/alvo/prefill', [
         'documento' => CPF_PREFILL_ALVO,
@@ -123,9 +123,9 @@ it('oferece o preço sem consultar e só cobra após o clique explícito', funct
     ])->assertOk()
         ->assertJsonPath('status', 'oferecer_consulta')
         ->assertJsonPath('consulta_cpf.disponivel', true)
-        ->assertJsonPath('consulta_cpf.preco_reais', 1);
+        ->assertJsonPath('consulta_cpf.preco_reais', 19.9);
 
-    expect((float) $user->fresh()->credits)->toBe(8.0);
+    expect((float) $user->fresh()->credits)->toBe(30.0);
 
     skynetPreenchendoCpf();
     $resposta = $this->actingAs($user)->postJson('/app/consulta/nova/alvo/descobrir-cpf', [
@@ -140,7 +140,7 @@ it('oferece o preço sem consultar e só cobra após o clique explícito', funct
 
     $token = (string) $resposta->json('preconsulta_token');
     expect(strlen($token))->toBe(64)
-        ->and((float) $user->fresh()->credits)->toBe(7.0)
+        ->and((float) $user->fresh()->credits)->toBe(10.1)
         ->and(app(PreconsultaCpfStore::class)->obter(
             $user,
             $token,
@@ -156,7 +156,7 @@ it('oferece o preço sem consultar e só cobra após o clique explícito', funct
         'tab_id' => 'fontes-paga-cpf',
     ])->assertOk()->assertJsonPath('preconsulta_token', $token);
 
-    expect((float) $user->fresh()->credits)->toBe(7.0);
+    expect((float) $user->fresh()->credits)->toBe(10.1);
 
     // Outra ação/aba usa outra idempotência. O perfil durável fecha a segunda compra mesmo assim.
     $this->actingAs($user)->postJson('/app/consulta/nova/alvo/descobrir-cpf', [
@@ -169,12 +169,12 @@ it('oferece o preço sem consultar e só cobra após o clique explícito', funct
         ->assertJsonPath('do_cache', true)
         ->assertJsonPath('preconsulta_token', null);
 
-    expect((float) $user->fresh()->credits)->toBe(7.0);
+    expect((float) $user->fresh()->credits)->toBe(10.1);
 });
 
 it('reaproveita a ficha paga no lote sem cobrar a fonte novamente', function () {
     Bus::fake();
-    $user = User::factory()->create(['credits' => 8.00]);
+    $user = User::factory()->create(['credits' => 30.00]);
     $participante = Participante::create([
         'cliente_id' => donoTeste($user->id),
         'user_id' => $user->id,
@@ -206,8 +206,8 @@ it('reaproveita a ficha paga no lote sem cobrar a fonte novamente', function () 
         ]],
     ])->assertOk()
         ->assertJsonPath('custo_total_reais', 0)
-        ->assertJsonPath('abatimento_preconsultas_reais', 1)
-        ->assertJsonPath('desconto_total_reais', 1)
+        ->assertJsonPath('abatimento_preconsultas_reais', 19.9)
+        ->assertJsonPath('desconto_total_reais', 19.9)
         ->assertJsonPath('cap_gratuito', null);
 
     $execucao = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
@@ -227,7 +227,7 @@ it('reaproveita a ficha paga no lote sem cobrar a fonte novamente', function () 
         ->assertJsonPath('valor_cobrado_reais', 0);
 
     $lote = ConsultaLote::findOrFail($execucao->json('consulta_lote_id'));
-    expect((float) $user->fresh()->credits)->toBe(7.0)
+    expect((float) $user->fresh()->credits)->toBe(10.1)
         ->and((float) $lote->creditos_cobrados)->toBe(0.0);
 
     Bus::assertBatched(function ($batch) use ($token) {
@@ -249,7 +249,7 @@ it('reaproveita a ficha paga no lote sem cobrar a fonte novamente', function () 
 
 it('persiste a ficha preconsultada no lote sem chamar novamente o provedor', function () {
     \Illuminate\Support\Facades\Storage::fake('local');
-    $user = User::factory()->create(['credits' => 8.00]);
+    $user = User::factory()->create(['credits' => 30.00]);
     $participante = Participante::create([
         'cliente_id' => donoTeste($user->id),
         'user_id' => $user->id,
@@ -292,12 +292,12 @@ it('persiste a ficha preconsultada no lote sem chamar novamente o provedor', fun
         ->and($resultado->resultado_dados['investigativa_cpf']['nome'] ?? null)
         ->toBe('LUCIA ELIZABETE DEVECCHI')
         ->and($resultado->resultado_dados['investigativa_cpf']['pai'] ?? null)->toBe('JOSE DEVECCHI')
-        ->and((float) $user->fresh()->credits)->toBe(7.0);
+        ->and((float) $user->fresh()->credits)->toBe(10.1);
 });
 
 it('recusa token de outra aba antes de debitar o lote', function () {
     Bus::fake();
-    $user = User::factory()->create(['credits' => 8.00]);
+    $user = User::factory()->create(['credits' => 30.00]);
     $participante = Participante::create([
         'cliente_id' => donoTeste($user->id),
         'user_id' => $user->id,
@@ -329,7 +329,7 @@ it('recusa token de outra aba antes de debitar o lote', function () {
         ]],
     ])->assertStatus(422)->assertJsonPath('preconsulta_invalida', true);
 
-    expect((float) $user->fresh()->credits)->toBe(7.0)
+    expect((float) $user->fresh()->credits)->toBe(10.1)
         ->and(ConsultaLote::query()->count())->toBe(0);
 });
 
@@ -374,7 +374,7 @@ it('devolve a sede da Receita (UF e município do IBGE) para a tela sugerir onde
     // A CND Estadual, a Municipal e o SINTEGRA dependem do LUGAR. Sem a sede conhecida antes de
     // executar, o usuário chuta o município (obrigatório na CND Municipal) e a escolha dele vence
     // a Receita dentro do job — foi o lote 930: empresa de Itajaí/SC consultada em Dourados/MS.
-    $user = User::factory()->create(['credits' => 8.00]);
+    $user = User::factory()->create(['credits' => 30.00]);
     app()->instance(FichaCadastralPublica::class, new class extends FichaCadastralPublica
     {
         public function __construct() {}
@@ -398,5 +398,18 @@ it('devolve a sede da Receita (UF e município do IBGE) para a tela sugerir onde
         // Grafia da lista do IBGE: é a que o campo da tela aceita e o POST valida.
         ->assertJsonPath('sede.municipio', 'Itajaí');
 
+    expect((float) $user->fresh()->credits)->toBe(30.0);
+});
+
+it('sem saldo para o preço, recusa com o valor que falta e não chama a origem', function () {
+    $user = User::factory()->create(['credits' => 8.00]);
+    $skynet = Mockery::mock(App\Services\Telegram\SkynetService::class);
+    $skynet->shouldNotReceive('consultar');
+    app()->instance(App\Services\Telegram\SkynetService::class, $skynet);
+
+    $this->actingAs($user)->postJson('/app/consulta/nova/alvo/descobrir-cpf', [
+        'documento' => CPF_PREFILL_ALVO, 'finalidade' => FINALIDADE_PREFILL_ALVO,
+        'idempotency_key' => 'cpf-prefill-sem-saldo-001', 'tab_id' => 'fontes-sem-saldo',
+    ])->assertStatus(402)->assertJsonPath('valor_necessario_reais', 19.9)->assertJsonPath('saldo_disponivel_reais', 8);
     expect((float) $user->fresh()->credits)->toBe(8.0);
 });

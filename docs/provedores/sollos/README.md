@@ -7,8 +7,8 @@ tags: [provedor, sollos, contrato, credito, protesto]
 
 # Sollos Consultas — contrato da API
 
-Na tela, o cadastro Quod avulso fora da cota do Investigação 50 sai a R$ 1,00 pelo
-piso de fonte sensível. A finalidade declarada continua obrigatória.
+Na tela, o cadastro Quod avulso fora da cota do Investigação 50 sai a R$ 2,97
+(30% de R$ 9,90, preço de 18/12/2026). A finalidade declarada continua obrigatória.
 [Cota dos planos de investigação](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
 
 > **Catálogo e preços: [`catalogo.md`](catalogo.md).** Ledger de chamadas pagas: [`smokes.md`](smokes.md).
@@ -154,7 +154,7 @@ do que a Sollos cobra.
 | `cadin_nacional` | #52 (`cpf`) / #59 (`cnpj`) | R$ 0,19 | R$ 2,99 | dívida ativa da União (SIDA/PGFN), FGTS, Previdência, BB, Bacen e ANM: total, por origem e uma linha por inscrição (nº, situação, estado — ex. parcelada no SISPAR —, em juízo, UF, data, valor). **Só a dívida é gravada**; o cadastro que vem junto é descartado |
 | `credito_score_pf` | #49 (`cpf`) | R$ 0,89 | R$ 9,90 | score (estimativa da origem) + faixa e as negativações SCPC (informante, data do débito, data de inclusão, praça, UF, valor). Só PF |
 | `credito_score_pj` | #88 (`cnpj`) | R$ 1,29 | R$ 9,90 | o mesmo para CNPJ (score sem faixa). **Não traz protesto** — a `NET-146` veio vazia num CNPJ com 7 protestos. Só PJ |
-| `cadastro_quod` | #118 (`cpf`) / #119 (`cnpj`) | R$ 0,59 / 0,79 | R$ 2,99 | cadastro no bureau Quod: nome (e fantasia), nascimento ou abertura, situação do documento, endereços e telefones com a data em que a base os viu. Sem e-mail, gênero, sócios ou empresas ligadas |
+| `cadastro_quod` | #118 (`cpf`) / #119 (`cnpj`) | R$ 0,59 / 0,79 | R$ 9,90 | cadastro no bureau Quod: nome (e fantasia), nascimento ou abertura, situação do documento, endereços e telefones com a data em que a base os viu. Sem e-mail, gênero, sócios ou empresas ligadas |
 | `renda_presumida` | #83 (`cpf`) | R$ 0,12 | R$ 2,99 | classe econômica, renda presumida e familiar, fonte de renda e profissão — estimativa da origem. **Cobre parte dos CPFs** (1 de 3 no smoke); sem dado volta classe `X`, é cobrado e sai como "sem informação" (Negativa), nunca renda zero. Só PF |
 
 **Crédito (2026-10-07, [`credito-avulsas.md`](credito-avulsas.md)):** grupo próprio na vitrine,

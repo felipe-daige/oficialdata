@@ -32,7 +32,7 @@ test('preço do Gratuito é o da spec — a categoria de investigação não pas
     // Score a R$ 9,90 desde 2026-10-08 (mercado: SPC R$ 11,90+, Serasa R$ 35, risco CNPJ R$ 11,30+).
     expect($catalogo->precoGratuitoDe('credito_score_pf'))->toBe(9.90)
         ->and($catalogo->precoGratuitoDe('credito_score_pj'))->toBe(9.90)
-        ->and($catalogo->precoGratuitoDe('cadastro_quod'))->toBe(2.99)
+        ->and($catalogo->precoGratuitoDe('cadastro_quod'))->toBe(9.90)
         ->and($catalogo->precoGratuitoDe('renda_presumida'))->toBe(2.99)
         ->and($catalogo->categoriaDePreco('credito_score_pf'))->toBe('simples');
 });

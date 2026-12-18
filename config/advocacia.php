@@ -1454,6 +1454,11 @@ return [
         'confirmacao_veicular',
     ],
 
+    // Kits cujo percentual vale em TODAS as fontes, inclusive as que o desconto de kit pula por já
+    // terem preço de plano ou preço absoluto. "Endereço atualizado" (Felipe, 18/12/2026): as duas
+    // bases de localização juntas saem a R$ 24,90, e não a R$ 29,80.
+    'kits_desconto_em_tudo' => ['endereco-atualizado'],
+
     // Preço comercial ABSOLUTO fora de inclusão explícita: não leva kit nem desconto percentual.
     // A decisão para `/nome` e `/cpf3` foi R$ 1,00 nos planos que não incluem Skynet (2026-08-26).
     // No Corporativo (`enterprise`), as cinco fontes Skynet estão em `fontes_inclusas` e custam
@@ -7347,7 +7352,9 @@ return [
         'analise_fiscal' => 0.00,
         // CCC (SVRS): origem gratuita. Preço de venda ainda não decidido — R$ 0 na janela de admin.
         'ccc_ie' => 0.00,
-        'investigativa_cpf' => 1.00,
+        // Localizar pessoa (Felipe, 18/12/2026): R$ 19,90 avulso, o dobro da categoria `investigacao`.
+        // A cota dos planos não muda; fora dela, o desconto do plano incide sobre este preço.
+        'investigativa_cpf' => 19.90,
         // 🔴 R$ 1,00 é o MESMO preço que `BuscarCpfPorNome` cobra dentro da investigação
         // (`telegram.skynet.precos.nome`). Os dois caminhos fazem a mesma chamada ao mesmo bot;
         // divergir aqui faria a superfície escolhida mudar o preço da pergunta.
@@ -7476,11 +7483,12 @@ return [
         // CADIN Nacional pela Sollos (#52/#59, custo R$ 0,19), 2026-10-07.
         'cadin_nacional' => 2.99,
         // Bureau de crédito pela Sollos: score PF/PJ (custo 0,89 / 1,29) a R$ 9,90 desde 2026-10-08
-        // (mercado: SPC R$ 11,90+, Serasa R$ 35, risco CNPJ R$ 11,30+) e o cadastro Quod (custo até
-        // 0,79) a R$ 2,99 (mercado R$ 2,00–2,89). Preço CHEIO (Gratuito).
+        // (mercado: SPC R$ 11,90+, Serasa R$ 35, risco CNPJ R$ 11,30+). O cadastro Quod (custo até
+        // 0,79) traz o endereço com data e vale como localização: R$ 9,90 desde 18/12/2026
+        // (Felipe; era R$ 2,99). Preço CHEIO (Gratuito).
         'credito_score_pf' => 9.90,
         'credito_score_pj' => 9.90,
-        'cadastro_quod' => 2.99,
+        'cadastro_quod' => 9.90,
         'renda_presumida' => 2.99,
 
         // Histórico Veicular Nacional (Direct Data, custo de tabela R$ 1,80). Fora do padrão

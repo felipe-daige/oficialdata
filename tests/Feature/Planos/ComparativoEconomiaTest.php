@@ -45,7 +45,7 @@ it('estima o preço do Investigação 50 com 50 localizações por dia', functio
     $comparativo = app(ComparativoEconomia::class)->paraUsuario($user);
     $plano = collect($comparativo['planos'])->firstWhere('codigo', 'investigacao_ilimitado');
 
-    expect($plano)->toMatchArray(['nome' => 'Investigação 50', 'mensalidade' => 199.0, 'consultas' => 2.97, 'total' => 201.97]);
+    expect($plano)->toMatchArray(['nome' => 'Investigação 50', 'mensalidade' => 199.0, 'consultas' => 5.97, 'total' => 204.97]);
 });
 
 it('não recomenda plano quando o Gratuito sai mais barato', function () {

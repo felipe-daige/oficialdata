@@ -2551,20 +2551,8 @@ class ConsultaController extends Controller
             ], Response::HTTP_SERVICE_UNAVAILABLE);
         }
 
-        $preco = round($catalogo->precoDe(
-            'investigativa_cpf',
-            [],
-            (int) $user->accountOwner()->id,
-        ), 2);
-        if ($preco > 0 && ! $this->saldoService->hasEnough($user, $preco)) {
-            return response()->json([
-                'success' => false,
-                'error' => $this->saldoService->motivoIndisponibilidade($user, $preco) ?? 'Saldo insuficiente.',
-                'valor_necessario_reais' => $preco,
-                'saldo_disponivel_reais' => (float) $this->saldoService->getBalance($user),
-            ], Response::HTTP_PAYMENT_REQUIRED);
-        }
-
+        // O saldo se confere lá dentro, na hora de cobrar: repetir um pedido já pago, CPF já conhecido e busca
+        // dentro da cota do plano não custam nada e não podem ser recusados por saldo.
         try {
             $resultado = app(\App\Services\Investigacao\DescobrirIdentidadePorCpf::class)->executar(
                 $user,
@@ -2573,6 +2561,13 @@ class ConsultaController extends Controller
                 $validated['idempotency_key'],
                 $validated['tab_id'],
             );
+        } catch (\App\Services\Consultas\Exceptions\SaldoInsuficiente $e) {
+            return response()->json([
+                'success' => false,
+                'error' => $e->getMessage(),
+                'valor_necessario_reais' => $e->valorNecessario,
+                'saldo_disponivel_reais' => $e->saldoDisponivel,
+            ], Response::HTTP_PAYMENT_REQUIRED);
         } catch (\Throwable $e) {
             report($e);
 
