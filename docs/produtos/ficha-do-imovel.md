@@ -7,6 +7,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 17/12/2026 — Certidões com várias fontes abrem em “Comprovantes das consultas”, com um registro por fonte e os originais disponíveis.
+
 - [x] 17/12/2026 — Ficha mostra os logos dos órgãos nos resultados de pedidos, com iniciais para fontes sem marca.
 - [x] 17/12/2026 — Na área, “Pedir de novo” abre a gaveta sobre o resultado da consulta com a pessoa do pedido e o documento mascarado.
 - [x] 14/12/2026: Máscaras e validação em todo campo digitável do site e da área (CPF/CNPJ com dígito verificador e CNPJ com letra, matrícula, cartório, aluguel, telefone, datas, nome), em `public/js/ficha-mascaras.js`. O servidor também valida os campos dos pedidos.
@@ -551,6 +553,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 17/12/2026 — O visor de Sanções lê horários e indicações de anexos do quadro arquivado no PDF. Sem horário identificado, informa a ausência. O relatório continua completo.
 
 - 17/12/2026 — As telas de resultado usam OrgaosFicha pela chave da fonte ou sigla do tribunal.
 - 17/12/2026 — A repetição valida conta, produto e pedido pronto na abertura, cotação e compra. O preço é recalculado antes da confirmação.
