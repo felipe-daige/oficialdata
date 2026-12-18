@@ -107,4 +107,28 @@
 @endif
 @endif
 <p class="laudo-fonte">{{ $junto($limite) }}</p>
+@if(!empty($comprovantesSancoes))
+<div style="page-break-inside: avoid; margin-top: 6mm;">
+    <h2 class="laudo-h">Comprovantes de consulta</h2>
+    <p class="laudo-ponto-t">{{ $rotuloDocumento }} {{ $documento }}</p>
+    <p class="laudo-ponto-d">A Ficha do Imóvel registra abaixo os resultados obtidos nas bases de sanções. Estes registros não substituem certidões emitidas pelos órgãos.</p>
+    <table class="table" style="margin-top: 5mm;">
+        <thead><tr><th>Base de consulta</th><th>Data e hora de Brasília</th><th>Resultado</th></tr></thead>
+        <tbody>
+        @foreach($comprovantesSancoes as $registro)
+            <tr>
+                <td><strong>{{ $registro['nome'] }}</strong>
+                    @if($registro['url'])
+                        <br><a style="color: #10422E; font-size: 9pt;" href="{{ $registro['url'] }}">{{ parse_url($registro['url'], PHP_URL_HOST) }}</a>
+                    @endif
+                </td>
+                <td>{{ $registro['hora'] ?? 'Sem horário registrado' }}</td>
+                <td>{{ $registro['resultado'] }}@if($registro['anexo'])<br><strong>Documento em anexo</strong>@endif</td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+    <p class="laudo-fonte">Os links abrem as bases públicas, que podem mudar após a pesquisa. Para conferir este relatório, use o QR Code ou o endereço abaixo.</p>
+</div>
+@endif
 @endsection
