@@ -71,7 +71,7 @@ return [
         // Preço de venda decidido para os dois passos do fluxo investigativo. Não é o custo do
         // plano do bot: é o valor que sai do saldo OficialData por tentativa concluída.
         'precos' => [
-            'nome' => (float) env('SKYNET_PRECO_NOME', 1.00),
+            'nome' => (float) env('SKYNET_PRECO_NOME', 9.90),
             // 18/12/2026: igual a `advocacia.precos.investigativa_cpf`, que é quem decide o preço.
             'cpf' => (float) env('SKYNET_PRECO_CPF', 19.90),
             // Confirmação de proprietário pela placa. É o preço CHEIO; quem tem assinatura paga a

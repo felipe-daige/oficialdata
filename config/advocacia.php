@@ -1463,7 +1463,7 @@ return [
     // A decisão para `/nome` e `/cpf3` foi R$ 1,00 nos planos que não incluem Skynet (2026-08-26).
     // No Corporativo (`enterprise`), as cinco fontes Skynet estão em `fontes_inclusas` e custam
     // R$ 0,00 em qualquer superfície (decisão 2026-09-01). A inclusão vence esta trava; nos demais
-    // planos ela preserva o mesmo R$ 1,00 na vitrine e dentro da investigação.
+    // planos ela preserva o mesmo preço na vitrine e dentro da investigação (R$ 19,90 e R$ 9,90 desde 18/12/2026).
     'precos_sem_desconto' => [
         'investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email',
         // O `precoDe()` já devolve o preço do plano (desconto percentual); não descontar de novo.
@@ -7355,11 +7355,11 @@ return [
         // Localizar pessoa (Felipe, 18/12/2026): R$ 19,90 avulso, o dobro da categoria `investigacao`.
         // A cota dos planos não muda; fora dela, o desconto do plano incide sobre este preço.
         'investigativa_cpf' => 19.90,
-        // 🔴 R$ 1,00 é o MESMO preço que `BuscarCpfPorNome` cobra dentro da investigação
+        // 🔴 R$ 9,90 (18/12/2026; era R$ 1,00) é o MESMO preço que `BuscarCpfPorNome` cobra dentro da investigação
         // (`telegram.skynet.precos.nome`). Os dois caminhos fazem a mesma chamada ao mesmo bot;
         // divergir aqui faria a superfície escolhida mudar o preço da pergunta.
-        'busca_cpf_por_nome' => 1.00,
-        // Mesma ponte, mesmo plano do bot, mesma chamada única: R$ 1,00 nas três. Preço diferente
+        'busca_cpf_por_nome' => 9.90,
+        // Mesma ponte, mesmo plano do bot, mesma chamada única: R$ 1,00 nas duas. Preço diferente
         // entre elas sugeriria qualidade diferente de dado, e o que muda é a PERGUNTA, não o custo.
         'titular_telefone' => 1.00,
         'titular_email' => 1.00,

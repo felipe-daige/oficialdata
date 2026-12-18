@@ -149,9 +149,9 @@ it('normaliza o nome do jeito que o bot recebe', function () {
 // (`BuscarCpfPorNome`, que lê `telegram.skynet.precos.nome`). Preços diferentes fariam a tela
 // escolhida mudar o custo da pergunta — arbitragem de superfície.
 it('custa o mesmo na vitrine e dentro da investigação', function () {
-    expect(config('advocacia.precos.busca_cpf_por_nome'))->toBe(1.00)
-        ->and((float) config('telegram.skynet.precos.nome'))->toBe(1.00)
-        ->and((new BuscaCpfPorNomeFonte)->custoCreditos())->toBe(1.00)
+    expect(config('advocacia.precos.busca_cpf_por_nome'))->toBe(9.90)
+        ->and((float) config('telegram.skynet.precos.nome'))->toBe(9.90)
+        ->and((new BuscaCpfPorNomeFonte)->custoCreditos())->toBe(9.90)
         // Skynet é plano próprio, fora da economia InfoSimples: escapa do piso de R$ 0,40 fixo…
         ->and(config('advocacia.preco_plano_excecoes'))->toContain('busca_cpf_por_nome')
         // …e é preço ABSOLUTO, como o `/cpf3`: desconto só na vitrine reabriria a arbitragem.
