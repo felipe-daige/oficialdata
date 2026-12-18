@@ -352,12 +352,12 @@ it('em "Onde apareceu" o pedido que ainda consulta mostra o andamento no cartão
 });
 
 it('abre a consulta avulsa na gaveta e mostra a resposta no tema da mesma pessoa', function () {
-    app()->instance('ficha.consultas_pessoa', array_fill_keys(['dividas', 'sancoes', 'protestos', 'certidao-civel-tj'], ['SP' => ['PF' => 5.98, 'PJ' => 9.9]]));
+    app()->instance('ficha.consultas_pessoa', array_fill_keys(['dividas', 'sancoes', 'protestos', 'certidao-civel-tj', 'certidao-justica-federal'], ['SP' => ['PF' => 5.98, 'PJ' => 9.9]]));
     paAvulsa($this->conta, 'certidao-trabalhista', FichaPedido::PRONTO, paFontes([['CNDT', 'trabalhista', 'negativa']]));
     $id = FichaPessoa::sole()->id;
     $url = $this->h.'/app/pessoas/'.$id;
     $pagina = $this->actingAs($this->conta)->get($url)->assertOk();
-    foreach (['dividas', 'sancoes', 'protestos', 'certidao-civel-tj'] as $slug) {
+    foreach (['dividas', 'sancoes', 'protestos', 'certidao-civel-tj', 'certidao-justica-federal'] as $slug) {
         $link = $this->h.'/app/certidoes/'.$slug.'/pedir?pessoa='.$id;
         $pagina->assertSee($link, false);
         $form = $this->get($link.'&painel=1')->assertOk()->assertSee('gaveta-consulta')
