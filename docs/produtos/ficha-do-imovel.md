@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-18
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
@@ -566,6 +566,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+- 18/12/2026 — Os seis relatórios têm cenas ilustradas com movimento suave que parte do repouso e volta à posição inicial. A preferência por movimento reduzido mantém as cenas estáticas.
 - 17/12/2026 — O card Posso comprar? mostra a casa isométrica com lupa ao passar o mouse, focar ou entrar na tela no celular. Respeita movimento reduzido.
 
 - 17/12/2026 — A lista de comprovantes fica no pedido. Ver abre os originais. Sem anexos, a expansão abre o relatório completo. Enviar e Baixar usam o PDF completo.

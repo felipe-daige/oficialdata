@@ -33,7 +33,7 @@
                 <ellipse cy="-24" rx="12" ry="20" fill="#458363"/>
                 <ellipse cx="-4" cy="-28" rx="8" ry="15" fill="#a6d372"/>
             </g>
-            <g class="lens">
+            <g data-gesto="lupa">
                 <path d="M209 87L241 119" stroke="#092518" stroke-width="14" stroke-linecap="round"/>
                 <path d="M209 87L241 119" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>
                 <circle cx="190" cy="68" r="29" fill="#113e32" fill-opacity=".78" stroke="currentColor" stroke-width="5"/>
@@ -41,25 +41,114 @@
             </g>
         </svg>
         @break
-    {{-- O imóvel com a placa de venda conferida. --}}
     @case('pronto-para-anunciar')
-        <svg viewBox="0 10 344 140" aria-hidden="true"><path d="M22 132h300" stroke="#E2EC6E" stroke-width="3" stroke-linecap="round"/><g transform="translate(196 25) scale(1.3)" fill="none" stroke="#F4FAF6" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 28h72v54H4z" fill="#1B4733" stroke="none"/><path d="M33 82V54h16v28M14 40h12v12H14zM55 40h12v12H55z"/><path d="M-6 34 40 0l46 34"/><path d="M4 28v54h72V28"/></g><path d="M52 132V42M44 48h96" stroke="#F4FAF6" stroke-width="2.6" stroke-linecap="round"/><path d="M70 48v12M126 48v12" stroke="#F4FAF6" stroke-width="2"/><rect x="60" y="58" width="78" height="46" rx="5" fill="#E2EC6E"/><text x="99" y="78" font-family="Manrope, sans-serif" font-size="13.5" font-weight="800" fill="#092518" text-anchor="middle">VENDE-SE</text><text x="99" y="95" font-family="Manrope, sans-serif" font-size="12" font-weight="700" fill="#092518" text-anchor="middle">conferido</text></svg>
+        <svg viewBox="0 0 344 140" aria-hidden="true" class="rl-cena">
+            <path d="M28 101L163 55 311 97 174 137Z" fill="#709674"/>
+            <path d="M28 101L174 137 311 97V102L174 142 28 107Z" fill="#39664e"/>
+            <g transform="translate(155 21) scale(0.93)">
+                <path d="M0 36L41 7 84 35V83L41 99 0 83Z" fill="#f1e6bd"/>
+                <path d="M41 99V52L84 35V83Z" fill="#b0c59c"/>
+                <path d="M-6 37L28 4 64 -8 95 30 44 49 27 13Z" fill="#39715a"/>
+                <path d="M-6 37L27 6 44 49" fill="none" stroke="#88af8f" stroke-width="3"/>
+                <path d="M12 86V57L26 62V92M52 61L63 57V72L52 76M69 55L79 51V66L69 70" fill="#22513d"/>
+            </g>
+            <path d="M66 112V32H158" stroke="#b0c59c" stroke-width="6" fill="none" stroke-linecap="round"/>
+            <g data-gesto="placa">
+                <path d="M84 33V46M144 33V46" stroke="#dcead3" stroke-width="2"/>
+                <rect x="72" y="46" width="86" height="41" rx="4" fill="#e2ec6e"/>
+                <text x="115" y="71" text-anchor="middle" fill="#143527">VENDE-SE</text>
+            </g>
+        </svg>
         @break
-    {{-- A garantia sugerida e o contrato com inquilino e fiador. --}}
     @case('posso-alugar')
-        <svg viewBox="0 10 344 140" aria-hidden="true"><text x="24" y="44" font-family="Manrope, sans-serif" font-size="13" font-weight="700" fill="#F4FAF6" text-anchor="start">Garantia do contrato</text><rect x="24" y="56" width="104" height="28" rx="14" fill="#E2EC6E"/><text x="76" y="75" font-family="Manrope, sans-serif" font-size="13" font-weight="800" fill="#092518" text-anchor="middle">Fiador</text><rect x="24" y="92" width="104" height="28" rx="14" fill="none" stroke="#3B6B55"/><text x="76" y="111" font-family="Manrope, sans-serif" font-size="13" font-weight="600" fill="#F4FAF6" text-anchor="middle">Seguro-fiança</text><path d="M172 22h150v128H172z" fill="#FFF"/><text x="247" y="42" font-family="Courier Prime, monospace" font-size="12" font-weight="700" fill="#1c2a22" text-anchor="middle">CONTRATO DE LOCAÇÃO</text><path d="M188 72c5-13 9-13 8-3s5-14 10-9-1 12 5 7 5-9 11-4 14-3 26-2" fill="none" stroke="#8FA6CF" stroke-width="1.7" stroke-linecap="round"/><path d="M186 77h122" stroke="#1c2a22" stroke-width="1"/><text x="186" y="91" font-family="Manrope, sans-serif" font-size="12" font-weight="700" fill="#1c2a22" text-anchor="start">Inquilino</text><path d="M188 119c5-13 9-13 8-3s5-14 10-9-1 12 5 7 5-9 11-4 14-3 26-2" fill="none" stroke="#8FA6CF" stroke-width="1.7" stroke-linecap="round"/><path d="M186 124h122" stroke="#1c2a22" stroke-width="1"/><text x="186" y="138" font-family="Manrope, sans-serif" font-size="12" font-weight="700" fill="#1c2a22" text-anchor="start">Fiador</text></svg>
+        <svg viewBox="0 0 344 140" aria-hidden="true" class="rl-cena">
+            <path d="M62 48L201 8 285 96 145 134Z" fill="#597c66"/>
+            <path d="M58 42L199 3 280 90 142 128Z" fill="#d1d9b4"/>
+            <g transform="translate(78 38) rotate(-12) skewX(12)">
+                <rect width="148" height="89" rx="4" fill="#fbf3db"/>
+                <text x="12" y="22" fill="#234a37">Contrato de locação</text>
+                <path d="M12 33H130M12 41H112M12 49H119M12 72H98" stroke="#b5bba7" stroke-width="2"/>
+                <path d="M18 67q10-18 9-4t14-4q4 10 18 2" fill="none" stroke="#46785d" stroke-width="2"/>
+            </g>
+            <g data-gesto="caneta">
+                <path d="M163 85L222 29 229 36 170 91 158 95Z" fill="#e2ec6e"/>
+                <path d="M170 91L229 36 232 39 174 94 158 95Z" fill="#8daa6a"/>
+                <path d="M222 30L229 23 238 32 231 40Z" fill="#a6c6ae"/>
+                <path d="M158 95L164 86 170 91Z" fill="#d6ddd2"/>
+            </g>
+        </svg>
         @break
-    {{-- A linha do tempo do sinal à escritura, com o aviso. --}}
     @case('vigia-ate-a-escritura')
-        <svg viewBox="0 10 344 140" aria-hidden="true"><path d="M36 92h268" stroke="#1B4733" stroke-width="10" stroke-linecap="round"/><path d="M36 92h178" stroke="#E2EC6E" stroke-width="3" stroke-linecap="round"/><circle cx="36" cy="92" r="11" fill="#86CFA5"/><path d="m31.5 92 3.2 3.4 6-6.6" fill="none" stroke="#092518" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="81" cy="92" r="11" fill="#86CFA5"/><path d="m76.5 92 3.2 3.4 6-6.6" fill="none" stroke="#092518" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="126" cy="92" r="11" fill="#86CFA5"/><path d="m121.5 92 3.2 3.4 6-6.6" fill="none" stroke="#092518" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="171" cy="92" r="11" fill="#86CFA5"/><path d="m166.5 92 3.2 3.4 6-6.6" fill="none" stroke="#092518" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="216" cy="92" r="13" fill="#E2EC6E"/><g transform="translate(206.5 82.5) scale(.8)" fill="none" stroke="#092518" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></g><circle cx="261" cy="92" r="9" fill="#092518" stroke="#86CFA5" stroke-width="2" stroke-dasharray="4 4"/><circle cx="304" cy="92" r="11" fill="#092518" stroke="#F4FAF6" stroke-width="2.4"/><rect x="132" y="30" width="168" height="36" rx="8" fill="#FFF"/><path d="M210 65l6 9 6-9z" fill="#FFF"/><text x="216" y="52.5" font-family="Manrope, sans-serif" font-size="13" font-weight="800" fill="#1c2a22" text-anchor="middle">Novo protesto no CPF</text><text x="36" y="126" font-family="Manrope, sans-serif" font-size="13" font-weight="700" fill="#F4FAF6" text-anchor="middle">Sinal</text><text x="304" y="126" font-family="Manrope, sans-serif" font-size="13" font-weight="700" fill="#F4FAF6" text-anchor="middle">Escritura</text><text x="126" y="126" font-family="Manrope, sans-serif" font-size="13" font-weight="600" fill="#86CFA5" text-anchor="middle">toda semana</text></svg>
+        <svg viewBox="0 0 344 140" aria-hidden="true" class="rl-cena">
+            <path d="M36 103L115 59 188 90 283 37" fill="none" stroke="#37604a" stroke-width="12" stroke-linejoin="round"/>
+            <path d="M36 100L115 56 188 87 283 34" fill="none" stroke="#b8cd91" stroke-width="2" stroke-dasharray="5 5"/>
+            <g fill="#93b692"><ellipse cx="36" cy="100" rx="9" ry="5"/><ellipse cx="115" cy="56" rx="9" ry="5"/><ellipse cx="283" cy="34" rx="9" ry="5"/></g>
+            <ellipse cx="188" cy="87" rx="18" ry="7" fill="#60886b"/>
+            <g data-gesto="aviso">
+                <path d="M160 46q0-8 8-8h40q8 0 8 8v18q0 7-8 7h-13l-9 10v-10h-18q-8 0-8-7Z" fill="#e2ec6e"/>
+                <path d="M180 60q4-4 4-10a5 5 0 0 1 10 0q0 6 4 10Zm7 3h4" fill="none" stroke="#224534" stroke-width="2"/>
+            </g>
+            <text x="23" y="127" fill="#ebf1dc">Sinal</text><text x="236" y="64" fill="#ebf1dc">Escritura</text>
+        </svg>
         @break
-    {{-- As certidões emitidas e carimbadas. --}}
     @case('kit-da-escritura')
-        <svg viewBox="0 10 344 140" aria-hidden="true"><g transform="rotate(-7 76 90)"><rect x="34" y="28" width="86" height="108" rx="3" fill="#FFF"/><path d="M46 64h62M46 74h62M46 84h44" stroke="#CBD6CF" stroke-width="3"/><text x="46" y="48" font-family="Manrope, sans-serif" font-size="11.5" font-weight="800" fill="#1c2a22" text-anchor="start">Trabalhista</text></g><g transform="rotate(-12 36 102)"><rect x="36" y="102" width="74" height="20" rx="3" fill="#FFF" stroke="#15803D" stroke-width="2"/><text x="73.0" y="116.2" font-family="Courier Prime, monospace" font-size="12" font-weight="700" fill="#15803D" text-anchor="middle">NEGATIVA</text></g><g transform="rotate(7 254 90)"><rect x="212" y="28" width="86" height="108" rx="3" fill="#FFF"/><path d="M224 64h62M224 74h62M224 84h44" stroke="#CBD6CF" stroke-width="3"/><text x="224" y="48" font-family="Manrope, sans-serif" font-size="11.5" font-weight="800" fill="#1c2a22" text-anchor="start">IPTU</text></g><g transform="rotate(2 226 102)"><rect x="226" y="102" width="74" height="20" rx="3" fill="#FFF" stroke="#15803D" stroke-width="2"/><text x="263.0" y="116.2" font-family="Courier Prime, monospace" font-size="12" font-weight="700" fill="#15803D" text-anchor="middle">NEGATIVA</text></g><g transform="rotate(0 168 90)"><rect x="126" y="28" width="86" height="108" rx="3" fill="#FFF"/><path d="M138 64h62M138 74h62M138 84h44" stroke="#CBD6CF" stroke-width="3"/><text x="138" y="48" font-family="Manrope, sans-serif" font-size="11.5" font-weight="800" fill="#1c2a22" text-anchor="start">Inteiro teor</text></g><g transform="rotate(-5 130 102)"><rect x="130" y="102" width="84" height="20" rx="3" fill="#FFF" stroke="#15803D" stroke-width="2"/><text x="172.0" y="116.2" font-family="Courier Prime, monospace" font-size="12" font-weight="700" fill="#15803D" text-anchor="middle">FÉ PÚBLICA</text></g></svg>
+        <svg viewBox="0 0 344 140" aria-hidden="true" class="rl-cena">
+            <path d="M51 49L113 32 130 39 253 17 288 92 93 132Z" fill="#739675"/>
+            <g transform="translate(55 37) rotate(-11)">
+                <g data-gesto="folha-esquerda">
+                    <rect x="2" y="3" width="90" height="85" rx="3" fill="#668a72"/>
+                    <rect width="90" height="85" rx="3" fill="#dce5c8"/>
+                    <text x="7" y="20" fill="#244633">Trabalhista</text>
+                    <path d="M9 31H77M9 39H66M9 47H72" stroke="#b6c6ad" stroke-width="2"/>
+                    <circle cx="65" cy="65" r="10" fill="none" stroke="#64846a"/><path d="m60 65 4 4 7-8" fill="none" stroke="#64846a" stroke-width="2"/>
+                </g>
+            </g>
+            <g transform="translate(220 20) rotate(9)">
+                <g data-gesto="folha-direita">
+                    <rect x="2" y="3" width="90" height="85" rx="3" fill="#668a72"/>
+                    <rect width="90" height="85" rx="3" fill="#e7ebd1"/>
+                    <text x="7" y="20" fill="#244633">IPTU</text>
+                    <path d="M9 31H77M9 39H66M9 47H72" stroke="#b6c6ad" stroke-width="2"/>
+                    <circle cx="65" cy="65" r="10" fill="none" stroke="#64846a"/><path d="m60 65 4 4 7-8" fill="none" stroke="#64846a" stroke-width="2"/>
+                </g>
+            </g>
+            <g transform="translate(125 19) rotate(-3)">
+                <g data-gesto="folha">
+                    <rect x="2" y="3" width="90" height="85" rx="3" fill="#668a72"/>
+                    <rect width="90" height="85" rx="3" fill="#fbf4dd"/>
+                    <text x="7" y="20" fill="#244633">Inteiro teor</text>
+                    <path d="M9 31H77M9 39H66M9 47H72" stroke="#b6c6ad" stroke-width="2"/>
+                    <circle cx="65" cy="65" r="10" fill="none" stroke="#64846a"/><path d="m60 65 4 4 7-8" fill="none" stroke="#64846a" stroke-width="2"/>
+                </g>
+            </g>
+            <path d="M60 103L263 74 255 105 88 135Z" fill="#97b286"/>
+        </svg>
         @break
-    {{-- O que a busca encontra: com matrícula, a confirmar, rural e a receber. --}}
     @case('imoveis-da-pessoa')
-        <svg viewBox="0 10 344 140" aria-hidden="true"><path d="M22 118h300" stroke="#1B4733" stroke-width="4" stroke-linecap="round"/><g transform="translate(34 48) scale(0.82)" fill="none" stroke="#F4FAF6" stroke-width="2.93" stroke-linecap="round" stroke-linejoin="round"><path d="M4 28h72v54H4z" fill="#1B4733" stroke="none"/><path d="M33 82V54h16v28M14 40h12v12H14zM55 40h12v12H55z"/><path d="M-6 34 40 0l46 34"/><path d="M4 28v54h72V28"/></g><g transform="translate(128 48) scale(0.82)" fill="none" stroke="#F4FAF6" stroke-width="2.93" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 6"><text x="40" y="68" font-family="Manrope, sans-serif" font-size="34" font-weight="800" fill="#FFF" stroke="none" text-anchor="middle">?</text><path d="M-6 34 40 0l46 34"/><path d="M4 28v54h72V28"/></g><g fill="none" stroke="#86CFA5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M204 116c10-20 32-22 44 0M232 102c8-12 24-10 30 14M236 92V74m0 8c-9 0-12-6-12-11 9 0 12 5 12 11zm0-5c0-8 5-12 12-12 0 8-4 12-12 12z"/></g><g fill="none" stroke="#E2EC6E" stroke-width="2.2"><rect x="274" y="66" width="46" height="46" rx="5"/><circle cx="297" cy="89" r="11"/><path d="M297 78v22M286 89h22M281 112v5M313 112v5"/></g><text x="67" y="138" font-family="Manrope, sans-serif" font-size="12" font-weight="700" fill="#F4FAF6" text-anchor="middle">Matrícula</text><text x="161" y="138" font-family="Manrope, sans-serif" font-size="12" font-weight="700" fill="#E2EC6E" text-anchor="middle">Confirmar</text><text x="235" y="138" font-family="Manrope, sans-serif" font-size="12" font-weight="700" fill="#F4FAF6" text-anchor="middle">Rural</text><text x="297" y="138" font-family="Manrope, sans-serif" font-size="12" font-weight="700" fill="#F4FAF6" text-anchor="middle">A receber</text></svg>
+        <svg viewBox="0 0 344 140" aria-hidden="true" class="rl-cena">
+            <path d="M28 94L160 26 316 77 182 137Z" fill="#86a981"/>
+            <path d="M28 94L182 137 316 77V82L182 142 28 99Z" fill="#44705b"/>
+            <path d="M81 108L214 44M108 52L257 103" stroke="#d6ddbc" stroke-width="7"/>
+            <g transform="translate(93 38) scale(0.47)">
+                <path d="M0 36L41 7 84 35V83L41 99 0 83Z" fill="#f1e6bd"/>
+                <path d="M41 99V52L84 35V83Z" fill="#b0c59c"/>
+                <path d="M-6 37L28 4 64 -8 95 30 44 49 27 13Z" fill="#39715a"/>
+                <path d="M-6 37L27 6 44 49" fill="none" stroke="#88af8f" stroke-width="3"/>
+                <path d="M12 86V57L26 62V92M52 61L63 57V72L52 76M69 55L79 51V66L69 70" fill="#22513d"/>
+            </g>
+            <g transform="translate(203 52) scale(0.36)">
+                <path d="M0 36L41 7 84 35V83L41 99 0 83Z" fill="#f1e6bd"/>
+                <path d="M41 99V52L84 35V83Z" fill="#b0c59c"/>
+                <path d="M-6 37L28 4 64 -8 95 30 44 49 27 13Z" fill="#39715a"/>
+                <path d="M-6 37L27 6 44 49" fill="none" stroke="#88af8f" stroke-width="3"/>
+                <path d="M12 86V57L26 62V92M52 61L63 57V72L52 76M69 55L79 51V66L69 70" fill="#22513d"/>
+            </g>
+            <ellipse cx="173" cy="89" rx="11" ry="4" fill="#587a62"/>
+            <g data-gesto="marcador">
+                <path d="M173 88q-15-19-15-28a15 15 0 1 1 30 0q0 9-15 28Z" fill="#e2ec6e"/>
+                <circle cx="173" cy="60" r="6" fill="#36563e"/>
+            </g>
+        </svg>
         @break
     @default
         <span class="rl-card__semcena">@include('ficha.partials.icone', ['nome' => $icone])</span>

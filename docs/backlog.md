@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 18/12/2026 — Miniaturas dos seis relatórios da Ficha animadas a partir da posição de repouso.
 - [x] 17/12/2026 — Miniatura animada do relatório Posso comprar? na Ficha.
 - [x] 17/12/2026 — Ficha da pessoa exibe Reconsultar à esquerda e Abrir Resultado à direita, ambos com ícones.
 - [x] 17/12/2026 — Ficha da pessoa permite reconsultar avulsas pelo tema ou histórico de pedidos.
