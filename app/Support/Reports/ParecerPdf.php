@@ -77,6 +77,48 @@ final class ParecerPdf
         return $css;
     }
 
+    /** Fundo da capa escura (aprovada na proposta do Filipe, 16/12/2026; em todo PDF desde 18/12). */
+    public const CAPA = '#0b1730';
+
+    /**
+     * Símbolo OD branco a 8% de opacidade, para a marca d'água da capa escura. O dompdf não tem
+     * `opacity` confiável, então a transparência vai no próprio PNG. Gerado do símbolo branco da
+     * marca (`binary_files/logo`), uma vez por processo.
+     */
+    public static function marcaDaguaDataUri(): string
+    {
+        static $uri = null;
+        if ($uri !== null) {
+            return $uri;
+        }
+
+        $origem = @imagecreatefrompng(public_path('binary_files/logo/oficialdata-symbol-white.png'));
+        if ($origem === false) {
+            return $uri = '';
+        }
+        $lado = 384;
+        $img = imagecreatetruecolor($lado, $lado);
+        imagealphablending($img, false);
+        imagesavealpha($img, true);
+        imagefill($img, 0, 0, imagecolorallocatealpha($img, 255, 255, 255, 127));
+        imagecopyresampled($img, $origem, 0, 0, 0, 0, $lado, $lado, imagesx($origem), imagesy($origem));
+        for ($x = 0; $x < $lado; $x++) {
+            for ($y = 0; $y < $lado; $y++) {
+                $alfa = (imagecolorat($img, $x, $y) >> 24) & 0x7F;
+                if ($alfa < 127) {
+                    imagesetpixel($img, $x, $y, imagecolorallocatealpha($img, 255, 255, 255, 127 - (int) round((127 - $alfa) * 0.08)));
+                }
+            }
+        }
+        ob_start();
+        imagepng($img);
+        $png = (string) ob_get_clean();
+        imagedestroy($img);
+        imagedestroy($origem);
+
+        return $uri = 'data:image/png;base64,'.base64_encode($png);
+    }
+
     /** Ladrilho da grade de planta da marca: 24px navy com uma linha de 1px no topo e à esquerda. */
     public static function gradeDataUri(): string
     {

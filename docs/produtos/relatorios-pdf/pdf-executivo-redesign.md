@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-11-13
+atualizado: 2026-12-18
 owner: OficialData
 tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
 ---
@@ -20,6 +20,13 @@ Pedido do Felipe a partir do `consulta_lote_1135` (31 pesquisas processuais, 30 
 - [x] Listas em campos: `App\Support\Reports\ListaEstruturadaPdf` lê a linha "Rótulo: valor · Rótulo: valor" do presenter e o PDF mostra tabela (até 5 colunas curtas) ou ficha por registro (processos). Lista sem rótulo segue linha simples; restrição/gravame/bloqueio sobe para antes dos campos, em destaque.
 - [x] Busca por telefone, placa, e-mail ou nome (`App\Support\Consultas\BuscaReversa`): capa, cabeçalho e miolo abrem pelo TERMO pesquisado, com "Encontrado: …" no topo; sem contagem de fontes nem quadro. Vale quando o lote inteiro é busca por argumento.
 - [x] Cadastro do solicitante não aparece mais nesses lotes, na tela e no PDF (`ResultadoDetalhePresenter::blocos`). O motor já não o consulta desde 06/11/2026 (`dados_receita.alvo_nao_e_assunto`); o card vinha do dado gravado em lotes antigos (871, 1059).
+- [x] **Capa escura em todo PDF** (18/12/2026, Felipe): `partials/_capa-parecer` virou página inteira navy
+  (`ParecerPdf::CAPA` #0b1730) com o símbolo OD em marca d'água a 8% (`ParecerPdf::marcaDaguaDataUri`,
+  gerado do símbolo branco, sem arquivo novo), título branco e o resumo num cartão branco preso à base
+  (selo em pílula com a cor do selo + ficha), QR num quadrado branco no rodapé. Desenho aprovado na
+  proposta do Filipe (16/12/2026). Mesmos parâmetros: as 10 views que usam a capa (lote, dossiês,
+  processo, busca nacional, proposta, guia e catálogo de APIs, relatório de investigação) mudaram sem
+  editar nenhuma. Conferido em consulta, dossiê com risco, processo e proposta (selo + 6 linhas).
 - [x] Capa (`partials/_capa-parecer`, compartilhada): metadados em ficha de uma coluna, rótulo à esquerda e valor inteiro à direita, no lugar das 3 colunas em que o rótulo quebrava, o valor era cortado e a 2ª linha descia sobre o rodapé. Rodapé da capa com endereço de conferência em uma linha. No lote: Protocolo primeiro, Contratação sem o prefixo "À la carte". Revisão visual só na capa do lote; dossiê, processo e R1 herdam e passaram nos testes.
 - [x] Comprovante arquivado (`reports/consulta-evidencia`): cabeçalho com nome de catálogo da fonte (era o nome do arquivo), alvo e documento rotulados, código/consulta/emissão à direita; campos em grade de três; ressalva de cada campo vira nota numerada ao pé da seção; restrição em destaque no topo; CPF/CNPJ e telefone formatados; listas rotuladas em tabela; ressalva e QR num bloco indivisível (`fecho_proprio` no layout). Busca por telefone/placa/e-mail/nome abre pelo termo e por quem foi encontrado (`busca` no contexto, vindo do `ProcessarConsultaJob`), e a hora da consulta deixa de sair "Não informada". Vale para comprovantes NOVOS; os arquivados não são regerados.
 - [x] Lotes pesados conferidos (997: 27 fontes; 1030 e 763: 4 documentos; 1133: 31 fontes): destaque com muitos apontamentos quebra entre páginas em vez de pular inteiro; assuntos novos (Meio ambiente, Patrimônio e participações, Imóveis) e certidões de tribunal fora do mapa saem de "Outras consultas"; campos curtos do detalhamento em três colunas.

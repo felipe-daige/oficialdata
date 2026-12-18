@@ -104,8 +104,14 @@ test('sem cota (plano sem a capability) o preview continua cobrando o preço che
         ->and($preview->json('franquia_celulas_cobertas'))->toBe(0);
 });
 
-test('fonte extraordinária (paga à revenda) não gasta a cota: o preview cobra e bloqueia sem saldo', function () {
+test('fonte extraordinária (paga à revenda) não gasta a cota do dia: sem cota especial, o preview cobra e bloqueia sem saldo', function () {
     [$user, $pid] = assinanteComCotaSemSaldo(consultasInclusas: 10);
+    // Desde 16/12/2026 a extraordinária barata (custo até R$ 2) cai na cota especial do mês
+    // (`EixoFranquia::ESPECIAIS`), e a `cnd_federal` é uma delas. Zerar a especial isola o que este
+    // teste prova: fora da cota do dia e sem especial, ela cobra.
+    $plano = $user->subscription->plan;
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['especiais_inclusas_mes' => 0])]);
+    $user = $user->fresh();
 
     $preview = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
         'fontes' => ['cnd_federal'],
