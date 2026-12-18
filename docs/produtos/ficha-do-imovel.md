@@ -566,6 +566,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+- 17/12/2026 — O card Posso comprar? mostra a casa isométrica com lupa ao passar o mouse, focar ou entrar na tela no celular. Respeita movimento reduzido.
 
 - 17/12/2026 — A lista de comprovantes fica no pedido. Ver abre os originais. Sem anexos, a expansão abre o relatório completo. Enviar e Baixar usam o PDF completo.
 
