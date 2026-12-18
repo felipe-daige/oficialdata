@@ -511,16 +511,18 @@ class AreaFicha
     private function documentoPronto(array $c, FichaPedido $p): array
     {
         $expira = $p->pdfExpiraEm();
+        // Endereço mais recente: não é documento de cartório, e achar endereço não é bom nem ruim.
+        $consulta = DocumentosFicha::exigeLogin((string) $p->produto);
 
         return array_merge($c, [
-            'tom' => 'verde', 'selo' => 'Pronto', 'carimbo' => 'Pronto', 'nota' => 'Pronto para baixar',
+            'tom' => $consulta ? 'info' : 'verde', 'selo' => 'Pronto', 'carimbo' => 'Pronto', 'nota' => 'Pronto para baixar',
             'pronta' => 'pronto em '.(($p->avisado_pronto_em ?? $p->updated_at)?->timezone(self::FUSO)->format('d/m/Y')),
             'ate' => $expira?->timezone(self::FUSO)->format('d/m/Y'),
-            'paginas' => $c['pdfDoCliente'] ? 'O PDF que você enviou' : ($c['prefeitura'] ? 'PDF da prefeitura' : 'PDF do cartório'),
+            'paginas' => $consulta ? 'PDF da consulta' : ($c['pdfDoCliente'] ? 'O PDF que você enviou' : ($c['prefeitura'] ? 'PDF da prefeitura' : 'PDF do cartório')),
             'pdf' => MarcaFicha::url('/pedidos/'.$p->token.'/documento'),
             'feitos' => [], 'motivos' => [], 'mais' => 0,
             'leitura' => self::leitura($p),
-            'resumo' => $c['prefeitura'] ? 'A certidão da prefeitura está pronta.' : 'O documento do cartório está pronto.',
+            'resumo' => $consulta ? 'A consulta de endereço está pronta. O resultado está no PDF.' : ($c['prefeitura'] ? 'A certidão da prefeitura está pronta.' : 'O documento do cartório está pronto.'),
             'tituloFazer' => '', 'fazer' => [],
         ]);
     }

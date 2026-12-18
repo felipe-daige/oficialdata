@@ -23,7 +23,10 @@
     // Consulta avulsa de pessoa: sem cartório; o preço depende do estado e do tipo de pessoa (a cotação diz).
     $consultaPessoa = $doc['campos'] === 'consulta-pessoa';
     $semEstado = $consultaPessoa && \App\Services\Api\DocumentosPessoaApi::semEstado($doc['slug']);
+    // Endereço mais recente (dado pessoal de bureau): motivo no lugar do nascimento, e a cobrança sem cadastro dita antes.
+    $comMotivo = DocumentosFicha::exigeLogin($doc['produto']);
     $notaPessoa = match (true) {
+        $comMotivo => 'Preço fechado. Se a base não tiver cadastro, a consulta é cobrada mesmo assim.',
         $doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL => 'Preço fechado. A busca é em todo o Brasil.',
         $semEstado => 'Consulta nacional. Confira o valor antes de pagar.',
         default => 'O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.',
@@ -43,7 +46,7 @@
         $recibo['consultaPessoa'] = true;
         $recibo['precos'] = DocumentosFicha::precosPessoa($doc['slug']);
         $recibo['tipo'] = $daPessoa['tipo'] ?? null;
-        $recibo['notaFechada'] = 'Confira o valor final antes de confirmar.';
+        $recibo['notaFechada'] = $comMotivo ? $notaPessoa : 'Confira o valor final antes de confirmar.';
     }
     $pagar = $orcamento ? '/documentos/'.$doc['slug'].'/orcamento' : '/documentos/'.$doc['slug'].'/pagar';
     // A navegação mostra a mesma família: os documentos da matrícula ou as certidões por tipo.

@@ -24,6 +24,11 @@ class RelatorioFichaProntoNotification extends Notification implements ShouldQue
     {
         // Documento avulso do cartório não é relatório: o e-mail diz o que ficou pronto.
         $documento = \App\Support\Ficha\DocumentosFicha::doProduto((string) $this->pedido->produto);
+        if ($documento !== null && \App\Support\Ficha\DocumentosFicha::exigeLogin((string) $this->pedido->produto)) {
+            return EmailFicha::montar('A consulta de endereço ficou pronta', 'A sua consulta ficou pronta',
+                'Entre na sua conta para ver o resultado e baixar o PDF. Ele fica disponível por 6 meses, só para a sua conta.',
+                'Ver o resultado', MarcaFicha::url('/pedidos/'.$this->pedido->token));
+        }
         if ($documento !== null) {
             return EmailFicha::montar($documento['nome'].' ficou pronta', 'O seu documento ficou pronto',
                 'Abra o link para baixar o PDF. Guarde uma cópia: ele fica disponível por 6 meses. O link é só seu: quem tiver acesso a ele consegue abrir o documento.',

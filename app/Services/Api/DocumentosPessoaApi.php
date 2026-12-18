@@ -244,14 +244,15 @@ class DocumentosPessoaApi
             $linhas = array_map(fn (array $l) => array_replace($l, ['grupo' => 'processos']), $linhas);
         }
 
-        if (data_get($lote->resultado_resumo, 'documento_parceiro.doc') === self::ENDERECO) {
+        $endereco = data_get($lote->resultado_resumo, 'documento_parceiro.doc') === self::ENDERECO;
+        if ($endereco) {
             // Cadastro achado é `Positiva` na fonte: no cartão da pessoa sairia "Consta". O resultado vai em `endereco`.
             $linhas = [];
         }
 
-        return [\App\Services\Relatorios\MontarRelatorioImovel::cartao(['documento' => $documento, 'nome' => (string) ($alvo->nome ?? $alvo->razao_social ?? ''),
+        return [[...\App\Services\Relatorios\MontarRelatorioImovel::cartao(['documento' => $documento, 'nome' => (string) ($alvo->nome ?? $alvo->razao_social ?? ''),
             'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ', 'papel' => 'pessoa', 'linhas' => $linhas,
-            'processos' => $montar->processos($linhas, $dados, null), 'protestos' => $montar->protestos($linhas, $dados)], 'informado', null)];
+            'processos' => $montar->processos($linhas, $dados, null), 'protestos' => $montar->protestos($linhas, $dados)], 'informado', null), 'consultada' => ! $endereco]];
     }
 
     /** @return array<string, mixed> no formato de `EnderecoRecentePessoa::montar` */

@@ -7,6 +7,7 @@ use App\Services\Api\DocumentosPessoaApi;
 use App\Services\Ficha\PedidoFichaService;
 use App\Services\Relatorios\LeitorResultados;
 use App\Support\Reports\LaudoImovel;
+use App\Support\Reports\LaudoPessoa;
 use App\Support\Uf;
 
 /**
@@ -100,7 +101,8 @@ class PedidoTela
             'kit' => ['perguntas' => $this->perguntasKit($andamento)] + $this->fita($andamento),
             'locacao' => ['perguntas' => $this->perguntasLocacao($comum, $andamento)] + $this->fita($andamento),
             'bens' => ['fontes' => $this->fontesBens($c, $andamento), 'mapa' => $this->mapaBens($comum['ufs'], $andamento)],
-            'processos', 'certidao' => ['tribunais' => $this->tribunais((array) ($andamento['tribunais'] ?? [])), 'orgao' => $this->orgao($p)],
+            // `consulta`: a base responde um dado, não emite certidão; a tela fala disso.
+            'processos', 'certidao' => ['tribunais' => $this->tribunais((array) ($andamento['tribunais'] ?? [])), 'orgao' => $this->orgao($p), 'consulta' => DocumentosFicha::exigeLogin((string) $p->produto)],
             'cartorio' => ['cartorio' => (array) ($andamento['cartorio'] ?? []), 'emissor' => $this->emissor($p, $c),
                 // Certidão digital do registro de imóveis: 4 horas úteis (Lei 14.382/2022). As outras dependem do documento.
                 'horas' => ($p->dados['documento'] ?? null) === 'inteiro-teor' ? 4 : null,
@@ -121,6 +123,11 @@ class PedidoTela
         $r = (array) data_get($p->dados, 'motor.resultado', []);
         $tela = $this->processando($p, $c, null);
         $final = ['tom' => $c['tom'] ?? 'info', 'frase' => $c['resumo'] ?? 'Está pronto.', 'botao' => 'Ver o resultado'];
+
+        if (DocumentosFicha::exigeLogin((string) $p->produto)) {
+            return array_replace($tela, ['veredito' => in_array(data_get($r, 'endereco.situacao'), ['achou', 'sem_data'], true) ? 'achou' : 'semendereco',
+                'final' => ['tom' => 'limao', 'frase' => 'Resposta recebida', 'botao' => 'Ver o resultado']]);
+        }
 
         return match ($this->familia($p)) {
             'relatorio' => array_replace($tela, [
@@ -434,6 +441,10 @@ class PedidoTela
         if ($lida === 'concluida') {
             return ['resultado-matricula', ['leitura' => $this->matricula($p), 'consultar' => data_get($c, 'leitura.consultar')]];
         }
+        if (DocumentosFicha::exigeLogin((string) $p->produto)) {
+            // Sem o endereço (dado vencido e apagado) vale a ficha simples.
+            return is_array($r['endereco'] ?? null) ? ['resultado-endereco', $this->endereco($p, $r['endereco'])] : null;
+        }
         switch ($this->familia($p)) {
             case 'relatorio':
                 return is_array($r['laudo'] ?? null) && $c['modo'] !== 'vigia'
@@ -473,6 +484,29 @@ class PedidoTela
                     'comFe' => in_array('Com fé pública', DocumentosFichaPagina::de((string) (DocumentosFicha::doProduto((string) $p->produto)['slug'] ?? ''))['recebe'] ?? [], true),
                     'lendo' => data_get($c, 'leitura.estado') === 'lendo', 'devolvido' => (float) $p->devolvido]];
         }
+    }
+
+    /**
+     * O endereço mais recente, com os mesmos textos do PDF.
+     *
+     * @param  array<string, mixed>  $e  `resultado.endereco` da API
+     * @return array<string, mixed>
+     */
+    private function endereco(FichaPedido $p, array $e): array
+    {
+        $l = LaudoPessoa::endereco($e, strlen((string) preg_replace('/[^A-Za-z0-9]/', '', (string) data_get($p->dados, 'pessoa.documento'))) === 14);
+        $linhas = fn (array $x) => array_map(fn ($v) => ['valor' => $v[0], 'visto' => $v[1]], $x);
+        $campos = array_map(fn ($q) => ['icone' => $q[0], 'rotulo' => $q[1], 'valor' => $q[3]], $l['quadros']);
+
+        return [
+            'sinal' => $l['sinal'], 'campos' => $campos, 'fonte' => $l['onde'], 'limite' => $l['limite'],
+            'avisos' => array_map(fn ($a) => ['titulo' => $a['titulo'], 'texto' => $a['significa'].' '.$a['fazer']], $l['pontos']),
+            'tituloOutros' => $l['tituloOutros'], 'outros' => $linhas($l['outrosEnderecos']), 'telefones' => $linhas($l['telefones']),
+            // Para colar no contrato ou na notificação: uma linha só, sem a data.
+            'copiar' => $campos === [] ? null : implode(', ', array_map(fn ($c) => $c['rotulo'] === 'CEP' ? 'CEP '.$c['valor'] : $c['valor'],
+                array_filter($campos, fn ($c) => $c['rotulo'] !== 'Visto na base em'))),
+            'devolvido' => (float) $p->devolvido,
+        ];
     }
 
     /** O laudo do PDF. O motivo pode trazer o documento de quem não tem nome conferido: na tela ele não aparece. */

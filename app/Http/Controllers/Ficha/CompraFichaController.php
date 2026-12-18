@@ -36,6 +36,9 @@ class CompraFichaController extends Controller
     /** A declaração do Posso alugar?: a análise de crédito do inquilino só com a autorização dele (LGPD). */
     public const ACEITE_LOCACAO = 'O inquilino autorizou esta análise para fins de locação.';
 
+    /** Consulta de dado pessoal: sem conta não se pede nem se vê. */
+    private const SEM_CONTA = 'Entre na sua conta para continuar.';
+
     private const MENSAGENS_CAMPOS = [
         '*.nome.regex' => 'Escreva o nome com letras, não o número do documento.',
         '*.cartorio.regex' => 'Informe só o número do cartório, como 2.',
@@ -131,6 +134,9 @@ class CompraFichaController extends Controller
         $doc = DocumentosFicha::doProduto(DocumentosFicha::PREFIXO.$documento) ?? abort(404);
         abort_unless(DocumentosFicha::vende($doc), 404);
         $conta = $this->conta();
+        if (($porta = $this->semConta($doc['produto'], '/app/certidoes/'.$documento.'/pedir')) !== null) {
+            return $porta;
+        }
         $resumo = $conta ? app(\App\Services\Ficha\AssinaturaFicha::class)->resumo($conta) : null;
         $plano = $resumo && $resumo['ativa'] ? $resumo['plano'] : null;
         $dono = $conta?->accountOwner();
@@ -257,6 +263,9 @@ class CompraFichaController extends Controller
     {
         $this->exigirCompra();
         $this->produto($produto);
+        if ($this->faltaLogin($produto)) {
+            return response()->json(['erro' => self::SEM_CONTA], 403);
+        }
         $conta = $this->conta();
         $dados = $this->validar($request, false, $produto);
         // Cada cotação nova consulta o RI Digital pelo mesmo IP de saída dos clientes pagantes.
@@ -350,6 +359,9 @@ class CompraFichaController extends Controller
     {
         $this->exigirCompra();
         $this->produto($produto);
+        if ($this->faltaLogin($produto)) {
+            return response()->json(['erro' => self::SEM_CONTA], 403);
+        }
         $conta = $this->conta();
         $dados = $this->validar($request, true, $produto, $conta === null);
 
@@ -393,6 +405,11 @@ class CompraFichaController extends Controller
 
     public function pedido(string $token): Response
     {
+        // Pedido que só abre com a conta: quem não entrou vai entrar e volta nele; outra conta não vê.
+        $pedido = $this->buscar($token);
+        if (DocumentosFicha::exigeLogin((string) $pedido->produto) && $this->conta() === null) {
+            return $this->irEntrar('/app/pedido/'.$pedido->codigo());
+        }
         $pedido = $this->achar($token);
         // Quem é da conta do pedido tem um endereço só, curto, do Pix ao resultado.
         $conta = $this->conta();
@@ -411,7 +428,8 @@ class CompraFichaController extends Controller
     {
         $conta = $this->conta();
         if ($conta === null) {
-            return redirect()->to(MarcaFicha::url('/entrar'));
+            // De volta a este pedido depois de entrar: é o endereço do aviso por e-mail.
+            return $this->irEntrar('/app/pedido/'.$codigo);
         }
         $pedido = FichaPedido::with(['pagamento', 'relatorio', 'autor'])->where('user_id', $conta->accountOwner()->id)->doCodigo($codigo)->firstOrFail();
 
@@ -637,9 +655,42 @@ class CompraFichaController extends Controller
         abort_unless((bool) config('app.ficha_compra'), 404);
     }
 
-    private function achar(string $token): FichaPedido
+    private function buscar(string $token): FichaPedido
     {
         return FichaPedido::with(['pagamento', 'relatorio'])->where('token', $token)->firstOrFail();
+    }
+
+    /** Quem tem o link vê o pedido, menos o de dado pessoal de bureau, que só abre para a conta dele. */
+    private function achar(string $token): FichaPedido
+    {
+        $pedido = $this->buscar($token);
+        abort_if(DocumentosFicha::exigeLogin((string) $pedido->produto) && $pedido->user_id !== $this->conta()?->accountOwner()->id, 404);
+
+        return $pedido;
+    }
+
+    private function faltaLogin(string $produto): bool
+    {
+        return DocumentosFicha::exigeLogin($produto) && $this->conta()?->email_verified_at === null;
+    }
+
+    /** A tela que falta para pedir o que exige conta: entrar, ou confirmar o e-mail. Nulo quando não falta nada. */
+    private function semConta(string $produto, string $destino): ?Response
+    {
+        if (! $this->faltaLogin($produto)) {
+            return null;
+        }
+
+        return $this->conta() === null ? $this->irEntrar($destino)
+            : redirect()->to(MarcaFicha::url('/app/senha'))->with('status', 'Confirme o seu e-mail para pedir esta consulta. Enviamos o link por aqui.');
+    }
+
+    /** Vai à tela de entrar e volta a `$destino` (caminho nosso, nunca o que veio na URL) depois do login. */
+    private function irEntrar(string $destino): Response
+    {
+        session()->put(AreaFichaController::DESTINO, $destino);
+
+        return $this->semCache(redirect()->to(MarcaFicha::url('/entrar'))->with('status', self::SEM_CONTA));
     }
 
     /** O token é a chave do pedido: não fica em cache nem segue no Referer dos links do rodapé. */
@@ -746,13 +797,16 @@ class CompraFichaController extends Controller
             ] + $comum, $mensagens + ['monitor.uf.in' => 'O monitor atende só os estados da lista.', 'cotacao.required' => 'Veja o valor exato antes de pedir.'] + self::MENSAGENS_CAMPOS);
         }
         if ($doc !== null && $doc['campos'] === 'consulta-pessoa') {
-            return $request->validate([
+            $min = (int) config('advocacia.sensivel.finalidade_min', 10);
+
+            return $request->validate((DocumentosFicha::exigeLogin($produto) ? ['pessoa.finalidade' => "required|string|min:{$min}|max:500"] : []) + [
                 'pessoa.documento' => ['bail', 'required', 'string', 'max:20', new DocumentoValido],
                 'pessoa.nome' => 'required|string|min:3|max:200|regex:/\pL/u',
                 'pessoa.nascimento' => ['nullable', ...$nascimento],
                 // A Ficha não exige uma UF nas consultas nacionais.
                 'uf' => \App\Services\Api\DocumentosPessoaApi::semEstado($doc['slug']) ? ['nullable'] : ['required', Rule::in(DocumentosFicha::ufsPessoa($doc['slug']))],
             ] + $comum, $mensagens + ['uf.required' => 'Escolha o estado.', 'uf.in' => 'Esta consulta não atende esse estado.',
+                'pessoa.finalidade.required' => 'Escreva o motivo da consulta.', 'pessoa.finalidade.min' => "Conte em pelo menos {$min} letras o motivo da consulta.",
                 'pessoa.nascimento.date_format' => 'Confira a data de nascimento.', 'pessoa.nascimento.before' => 'Confira a data de nascimento.'] + self::MENSAGENS_CAMPOS);
         }
         if ($doc !== null && $doc['campos'] === 'leitura') {

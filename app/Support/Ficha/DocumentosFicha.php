@@ -2,6 +2,8 @@
 
 namespace App\Support\Ficha;
 
+use App\Services\Api\DocumentosPessoaApi;
+
 /**
  * Os documentos avulsos da Ficha: os do ONR que já se compram (pesquisa prévia, matrícula, inteiro teor)
  * e os que ainda vêm (sem botão). Preço = o do Gratuito da OficialData (Felipe, 03/12/2026): a taxa de
@@ -49,6 +51,8 @@ final class DocumentosFicha
             ['dividas', 'Dívidas e pendências federais', 'Registros de dívida ativa na PGFN e pendências no Cadin Nacional.', 'dividas', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
             ['sancoes', 'Sanções e listas restritivas', 'Registros em cadastros públicos e possíveis correspondências em listas internacionais.', 'sancoes', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
             ['processos', 'Processos da pessoa', 'Os processos em que o CPF ou CNPJ aparece, em todo o Brasil, nos tribunais que pesquisam por CPF ou CNPJ.', 'processos', 'consulta-pessoa', null, 'Costuma sair em cerca de meia hora.'],
+            // Dado pessoal de bureau (17/12/2026): só a Quod, com login confirmado e motivo (`exigeLogin`), atrás do portão `ficha_endereco_recente`.
+            [DocumentosPessoaApi::ENDERECO, 'Endereço mais recente', 'O endereço mais novo da pessoa ou da empresa numa base de crédito, com a data em que foi visto lá, e os telefones.', DocumentosPessoaApi::ENDERECO, 'consulta-pessoa', null, 'Costuma sair em minutos.'],
         ];
 
         return array_map(fn (array $l) => [
@@ -118,7 +122,25 @@ final class DocumentosFicha
 
     public static function vende(?array $doc): bool
     {
-        return $doc !== null && $doc['disponivel'] && ($doc['campos'] !== 'consulta-pessoa' || self::aPartirDe($doc['slug']) !== null);
+        return $doc !== null && $doc['disponivel'] && ($doc['campos'] !== 'consulta-pessoa' || self::aPartirDe($doc['slug']) !== null)
+            && ($doc['slug'] !== DocumentosPessoaApi::ENDERECO || self::enderecoRecente());
+    }
+
+    /** Endereço mais recente: portão `app.ficha_endereco_recente`, como os de `ProdutosFicha`. */
+    private static function enderecoRecente(): bool
+    {
+        $portao = config('app.ficha_endereco_recente', 'admin');
+
+        return $portao === 'todos' || ($portao === 'admin' && app(\App\Services\Ficha\LoginFicha::class)->admin(auth()->user()));
+    }
+
+    /**
+     * Dado pessoal de bureau: pede-se só com a conta de e-mail confirmado e com o motivo, e o resultado abre só para a
+     * conta do pedido. O link do pedido, sozinho, não vale aqui.
+     */
+    public static function exigeLogin(string $produto): bool
+    {
+        return $produto === self::PREFIXO.DocumentosPessoaApi::ENDERECO;
     }
 
     /** O botão "Já tenho a matrícula" do topo de Relatórios, Consultas e Pessoas; null se sair de venda. */

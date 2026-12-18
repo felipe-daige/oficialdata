@@ -39,7 +39,17 @@ class AreaFichaController extends Controller
         'aceite_termos.accepted' => 'Aceite os termos de uso para continuar.',
     ];
 
+    /** Na sessão: o caminho da área a que a pessoa volta depois de entrar (posto por nós, não pela URL). */
+    public const DESTINO = 'ficha.destino';
+
     public function __construct(private LoginFicha $login) {}
+
+    private function depoisDeEntrar(Request $request): RedirectResponse
+    {
+        $destino = $request->session()->pull(self::DESTINO);
+
+        return redirect()->to(MarcaFicha::url(is_string($destino) && str_starts_with($destino, '/app/') ? $destino : '/app'));
+    }
 
     public function entrar(): Response
     {
@@ -62,7 +72,7 @@ class AreaFichaController extends Controller
             Auth::login($resultado);
             $request->session()->regenerate();
 
-            return redirect()->to(MarcaFicha::url('/app'));
+            return $this->depoisDeEntrar($request);
         }
         if ($resultado === 'confirmar') {
             return $voltar->with('status', 'Confirme o seu e-mail para entrar. Enviamos um link para '.mb_strtolower(trim($dados['email'])).'.');
@@ -104,7 +114,7 @@ class AreaFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app'));
+        return $this->depoisDeEntrar($request);
     }
 
     public function criarConta(): Response
@@ -217,7 +227,7 @@ class AreaFichaController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->to(MarcaFicha::url('/app'));
+        return $this->depoisDeEntrar($request);
     }
 
     private function linkInvalido(): Response
