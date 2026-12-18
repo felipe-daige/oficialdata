@@ -136,8 +136,20 @@ class CompraFichaController extends Controller
         $dono = $conta?->accountOwner();
         $ufInicial = in_array($request->query('uf'), ComposicaoEssencial::UFS, true) ? $request->query('uf') : '';
 
+        $anterior = $request->has('repetir') ? $this->dadosAnteriores($request, DocumentosFicha::PREFIXO.$documento) : [];
+        $pessoa = $anterior['pessoa'] ?? null;
+        $origem = filled($pessoa['documento'] ?? null) && filled($pessoa['nome'] ?? null) ? [
+            'pedido' => $request->query('repetir'),
+            'nome' => $pessoa['nome'],
+            'documento' => \App\Support\Ficha\FichaDaPessoa::mascarar($pessoa['documento']),
+            'tipo' => strlen(\App\Support\Documento::normalizar($pessoa['documento'])) === 11 ? 'PF' : 'PJ',
+            'nascimento' => $pessoa['nascimento'] ?? null,
+        ] : null;
+
         return $this->semCache(response()->view('ficha.documento-pedir', [
-            'daPessoa' => $doc['campos'] === 'consulta-pessoa' ? \App\Support\Ficha\FichaDaPessoa::escolhida($conta, $request->query('pessoa')) : null,
+            'imovelAnterior' => $anterior['imovel'] ?? [],
+            'ufsAnteriores' => $anterior['ufs'] ?? [$ufInicial],
+            'daPessoa' => $origem ?? ($doc['campos'] === 'consulta-pessoa' ? \App\Support\Ficha\FichaDaPessoa::escolhida($conta, $request->query('pessoa')) : null),
             'doc' => $doc,
             'estimativa' => \App\Support\Ficha\PrecosVitrine::documento($doc),
             'desconto' => (int) ($plano?->margemRelatorios()['valor'] ?? 0),
@@ -409,6 +421,9 @@ class CompraFichaController extends Controller
     private function telaDoPedido(FichaPedido $pedido, ?\App\Models\User $conta, bool $daConta): Response
     {
         $c = app(AreaFicha::class)->cartao($pedido, $daConta ? $conta : null);
+        if ($daConta && $c['tipo'] === 'certidao' && $c['estado'] === 'pronto') {
+            $c['pedirDeNovo'] .= (str_contains($c['pedirDeNovo'], '?') ? '&' : '?').'repetir='.$pedido->codigo();
+        }
         $tela = app(PedidoTela::class)->de($pedido, $c);
         // O visor de páginas (16/12/2026) e "Gerar com a minha marca", que é da conta (cobra dela e usa a marca dela).
         $paginas = $c['estado'] === 'pronto' && ($c['pdf'] ?? null) ? PaginasPdf::de($pedido) : [];
@@ -534,6 +549,16 @@ class CompraFichaController extends Controller
         return $this->semCache(Storage::disk('local')->response($caminho, $nome, ['Content-Type' => 'application/pdf'], request()->boolean('baixar') ? 'attachment' : 'inline'));
     }
 
+    private function dadosAnteriores(Request $request, string $produto): array
+    {
+        $codigo = $request->input('repetir');
+        abort_unless(is_string($codigo) && strlen($codigo) === FichaPedido::CODIGO && ctype_alnum($codigo), 404);
+        $pedido = $this->daConta($codigo);
+        abort_unless($pedido->produto === $produto && $pedido->status === FichaPedido::PRONTO, 404);
+
+        return $pedido->dados ?? [];
+    }
+
     private function daConta(string $codigo): FichaPedido
     {
         $conta = $this->conta() ?? abort(404);
@@ -635,6 +660,13 @@ class CompraFichaController extends Controller
     private function validar(Request $request, bool $pagar, string $produto, bool $visitante = true): array
     {
         $this->aplicarPessoa($request);
+        if ($request->has('repetir')) {
+            $pessoa = $this->dadosAnteriores($request, $produto)['pessoa'] ?? [];
+            abort_unless(filled($pessoa['documento'] ?? null), 404);
+            $request->merge(['pessoa' => array_replace((array) $request->input('pessoa'), [
+                'nome' => $pessoa['nome'], 'documento' => $pessoa['documento'],
+            ])]);
+        }
         $hoje = now('America/Sao_Paulo')->toDateString();
         $nascimento = ['date_format:Y-m-d', "before:{$hoje}", 'after_or_equal:1900-01-01'];
         $comprador = $pagar && $visitante ? [

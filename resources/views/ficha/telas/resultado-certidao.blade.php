@@ -57,7 +57,7 @@
         <span aria-hidden="true" style="font-size: 20px">→</span>
       </button>
     </sc-if>
-    <div class="t-cert__links"><button type="button" onclick="{{enviar}}">{{rotuloEnviar}}</button><sc-if value="{{deNovo}}"><a href="{{deNovo}}">Pedir de novo</a></sc-if></div>
+    <div class="t-cert__links"><button type="button" onclick="{{enviar}}">{{rotuloEnviar}}</button><sc-if value="{{deNovo}}"><a href="{{deNovo}}" data-relatorio data-titulo="Pedir de novo">Pedir de novo</a></sc-if></div>
   </div>
 
   <section class="surge-3" style="background: var(--t-folha); border: 1px solid var(--t-pauta); border-radius: 16px; overflow: hidden">

@@ -61,8 +61,12 @@
                 <section class="a-bloco">
                     <h2>Quem você procura</h2>
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
+                        @if ($daPessoa ?? null)
+                            @include('ficha.partials.pessoa-escolhida', ['campo' => 'pessoa'])
+                        @else
+                            <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
+                            <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
+                        @endif
                     </div>
                     <label class="a-campo">Motivo do pedido<textarea name="pessoa[finalidade]" rows="2" minlength="{{ $finalidadeMin }}" required placeholder="Escreva ou use um atalho abaixo"></textarea></label>
                 </section>
@@ -204,9 +208,9 @@
                     <p>Os números estão na matrícula. O dono ou a imobiliária tem uma cópia.</p>
                     <div class="a-aovivo">
                         <div>
-                            <label class="a-campo">Número da matrícula<input name="imovel[matricula]" data-mascara="matricula" inputmode="numeric" data-doc="mat" required></label>
-                            <label class="a-campo">Número do cartório<input name="imovel[cartorio]" data-mascara="cartorio" inputmode="numeric" placeholder="Ex.: 2" data-doc="cart" required></label>
-                            <label class="a-campo">Cidade do cartório<input name="imovel[municipio]" data-doc="cid" required></label>
+                            <label class="a-campo">Número da matrícula<input name="imovel[matricula]" value="{{ $imovelAnterior['matricula'] ?? '' }}" data-mascara="matricula" inputmode="numeric" data-doc="mat" required></label>
+                            <label class="a-campo">Número do cartório<input name="imovel[cartorio]" value="{{ $imovelAnterior['cartorio'] ?? '' }}" data-mascara="cartorio" inputmode="numeric" placeholder="Ex.: 2" data-doc="cart" required></label>
+                            <label class="a-campo">Cidade do cartório<input name="imovel[municipio]" value="{{ $imovelAnterior['municipio'] ?? '' }}" data-doc="cid" required></label>
                             <label class="a-campo">Estado<select name="imovel[uf]" data-doc="uf" required><option value="">Escolha</option>@foreach ($ufs as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
                         </div>
                         <figure class="a-doc" aria-hidden="true">
@@ -225,8 +229,12 @@
                 <section class="a-bloco">
                     <h2>Quem você procura</h2>
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
+                        @if ($daPessoa ?? null)
+                            @include('ficha.partials.pessoa-escolhida', ['campo' => 'pessoa'])
+                        @else
+                            <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
+                            <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
+                        @endif
                     </div>
                     <label class="a-campo">Motivo do pedido<textarea name="pessoa[finalidade]" rows="2" minlength="{{ $finalidadeMin }}" required placeholder="Escreva ou use um atalho abaixo"></textarea></label>
                 </section>
@@ -235,7 +243,7 @@
                     <p>Cada valor é o emolumento do cartório daquele estado. A nossa taxa é uma só, para todos os estados.</p>
                     <div class="a-ufs">
                         @foreach ($estimativa['ufs'] as $uf => $valor)
-                            <label><input type="checkbox" name="ufs[]" value="{{ $uf }}" @checked($uf === $ufInicial)><strong>{{ $uf }}</strong>{{ \App\Support\Ficha\PrecosVitrine::brl($valor['taxa']) }}</label>
+                            <label><input type="checkbox" name="ufs[]" value="{{ $uf }}" @checked(in_array($uf, $ufsAnteriores, true))><strong>{{ $uf }}</strong>{{ \App\Support\Ficha\PrecosVitrine::brl($valor['taxa']) }}</label>
                         @endforeach
                     </div>
                 </section>
@@ -243,8 +251,12 @@
                 <section class="a-bloco">
                     <h2>Quem você procura</h2>
                     <div class="a-grade">
-                        <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
-                        <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
+                        @if ($daPessoa ?? null)
+                            @include('ficha.partials.pessoa-escolhida', ['campo' => 'pessoa'])
+                        @else
+                            <label class="a-campo">Nome completo<input name="pessoa[nome]" data-mascara="nome" required></label>
+                            <label class="a-campo">CPF ou CNPJ<input name="pessoa[documento]" data-mascara="documento" required></label>
+                        @endif
                         <label class="a-campo">Estado<select name="uf" required><option value="">Escolha</option>@foreach (array_keys($estimativa['ufs']) as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
                     </div>
                     <label class="a-campo">Motivo do pedido<textarea name="pessoa[finalidade]" rows="2" minlength="{{ $finalidadeMin }}" required placeholder="Escreva ou use um atalho abaixo"></textarea></label>

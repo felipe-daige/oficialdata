@@ -11,6 +11,7 @@
 @php
     use App\Http\Controllers\Ficha\CompraFichaController;
     use App\Support\Ficha\MarcaFicha;
+    $repetir = $daConta && $c['tipo'] === 'certidao' && $c['estado'] === 'pronto';
     $escura = $tela['escura'] ?? false;
     $resultado = $tela !== null && ! $escura;
     $arquivo = fn (string $caminho) => MarcaFicha::url($caminho).'?v='.filemtime(public_path($caminho));
@@ -154,6 +155,9 @@
                 <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/senha') }}">Criar a senha</a>
             </aside>
         @endif
+        @if ($repetir)
+            @include('ficha.partials.gaveta', ['fechar' => 'Fechar e voltar ao resultado'])
+        @endif
     </div>
     <link rel="stylesheet" href="{{ $arquivo('css/ficha-tela.css') }}">
     @if ($tela !== null)
@@ -172,4 +176,7 @@
     @endif
     <script src="{{ $arquivo('js/ficha-compra.js') }}" defer></script>
     <script src="{{ $arquivo('js/ficha-area.js') }}" defer></script>
+    @if ($repetir)
+        <script src="{{ $arquivo('js/ficha-painel.js') }}" defer></script>
+    @endif
 @endpush
