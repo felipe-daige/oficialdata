@@ -1,0 +1,77 @@
+<?php
+
+use App\Models\FichaPedido;
+use App\Models\FichaPessoa;
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\Ficha\PedidoFichaService;
+use App\Services\Ficha\PessoasFicha;
+use App\Support\Ficha\AreaFicha;
+use App\Support\Ficha\PedidoTela;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+beforeEach(function () {
+    config(['app.papel' => 'ficha', 'app.ficha_compra' => true, 'app.ficha_motor.url' => 'https://motor.teste', 'app.ficha_motor.token' => 'tok']);
+    Notification::fake();
+    $this->h = 'https://fichadoimovel.com.br';
+    $this->u = User::factory()->create(['origem_cadastro' => 'ficha', 'name' => 'Ana Lima', 'credits' => 0]);
+    app(AccountService::class)->ensureForOwner($this->u);
+    Http::preventStrayRequests();
+    $resposta = fn ($dados, $status = 200) => Http::response(['code' => $status, 'header' => ['price' => 0, 'billable' => false], 'data' => [$dados], 'errors' => []], $status);
+    Http::fake([
+        'motor.teste/v1/relatorios/opcoes' => $resposta(['consultas_pessoa' => ['empresas-socio' => ['SP' => ['PF' => 2.9, 'PJ' => 2.9]]]]),
+        'motor.teste/v1/orcamento/documento/empresas-socio' => $resposta(['nosso' => 2.9, 'total' => 2.9, 'emolumento' => 0, 'desconto_sobre' => 0, 'piso' => 0, 'liberado' => true]),
+        'motor.teste/v1/documentos/empresas-socio' => $resposta(['protocolo' => '903', 'status' => 'processando'], 202),
+        'motor.teste/v1/documentos/903' => $resposta(['protocolo' => '903', 'status' => 'processando']),
+    ]);
+});
+
+function empresasPedido(User $u, string $status = FichaPedido::PRONTO): FichaPedido
+{
+    return FichaPedido::create(['user_id' => $u->id, 'autor_user_id' => $u->id, 'token' => Str::random(40), 'produto' => 'documento-empresas-socio', 'status' => $status,
+        'pago_em' => now(), 'valor' => 2.90, 'protocolo_oficialdata' => 903, 'arquivo_path' => 'arquivos/1/teste.pdf', 'avisado_pronto_em' => now(),
+        'dados' => ['tipo' => 'documento', 'documento' => 'empresas-socio', 'uf' => '', 'pessoa' => ['nome' => 'Ana Lima', 'documento' => '11144477735'],
+            'motor' => ['resultado' => ['empresas' => ['situacao' => 'achou', 'competencia' => '2026-10', 'confianca' => 'INDICIO',
+                'ativas' => [['cnpj' => '11222333000181', 'razao_social' => 'Empresa Aurora', 'situacao' => 'Ativa', 'qualificacao' => 'Sócia', 'entrada' => '2019-10-01', 'municipio' => 'Santos', 'uf' => 'SP', 'socios' => [['nome' => 'SEGREDO']]]],
+                'encerradas' => [['cnpj' => '04252011000110', 'saida_detectada_em' => '2026-08']]]]]]]);
+}
+
+it('empresas na vitrine e na gaveta sem UF, nascimento nem liberação', function ($doc) {
+    $this->get($this->h.'/documentos/empresas-socio')->assertOk()->assertSee('Receita Federal')->assertSee('nenhuma empresa');
+    $this->actingAs($this->u)->get($this->h.'/app/consultas')->assertOk()->assertSee('empresas-socio/pedir')->assertSee('R$ 2,90');
+    $this->get($this->h.'/app/certidoes/empresas-socio/pedir?painel=1')->assertOk()->assertSee('nenhuma empresa')->assertDontSee('name="uf"', false)->assertDontSee('pessoa[nascimento]', false);
+    $dados = ['pessoa' => ['nome' => 'Ana Lima', 'documento' => $doc], 'aceite_termos' => '1'];
+    $this->postJson($this->h.'/documentos/empresas-socio/cotar', $dados)->assertOk()->assertJsonPath('total', 'R$ 2,90');
+    app(App\Services\SaldoService::class)->add($this->u, 10, 'manual_add', 'teste');
+    $this->postJson($this->h.'/documentos/empresas-socio/pagar', $dados)->assertOk();
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/empresas-socio') && $r['documento'] === $doc && ! isset($r['uf']) && ! isset($r['nascimento']));
+})->with(['11144477735', '11222333000181']);
+
+it('empresas sem outros sócios, cadastro só por clique e retenção também sem outro dado', function () {
+    $p = empresasPedido($this->u);
+    app(PessoasFicha::class)->recolher($p);
+    $url = $this->h.'/app/pessoas/'.FichaPessoa::sole()->id;
+    $this->actingAs($this->u)->get($url)->assertOk()->assertSee('Empresa Aurora')->assertSee('Não consultada')->assertSee('Possível vínculo')->assertDontSee('SEGREDO');
+    $this->get($p->naArea())->assertOk()->assertSee('resultado-empresas')->assertSee('Empresa Aurora')->assertDontSee('SEGREDO');
+    expect(FichaPessoa::count())->toBe(1);
+    $criar = $this->h.'/app/pessoas/pedido/'.$p->token.'/';
+    $this->post($criar.'1')->assertNotFound();
+    $this->post($criar.'0', ['cnpj' => '04252011000110'])->assertRedirect();
+    $this->post($criar.'0')->assertRedirect();
+    expect(FichaPedido::count())->toBe(1)->and(FichaPessoa::count())->toBe(2)->and(FichaPessoa::where('tipo', 'PJ')->sole()->documento)->toBe('11222333000181');
+    $p->forceFill(['created_at' => now()->subYear(), 'dados' => ['motor' => ['resultado' => ['empresas' => data_get($p->dados, 'motor.resultado.empresas')]]]])->save();
+    app(PedidoFichaService::class)->apagarDadosVencidos();
+    expect(data_get($p->fresh()->dados, 'motor.resultado.empresas'))->toBeNull();
+    $this->get($url)->assertDontSee('Empresa Aurora');
+    $this->post($criar.'0')->assertNotFound();
+});
+
+it('a espera da consulta de empresas identifica a Receita Federal', function () {
+    $p = empresasPedido($this->u, FichaPedido::EM_PRODUCAO);
+    $tela = app(PedidoTela::class)->de($p, app(AreaFicha::class)->cartao($p));
+    expect($tela['dados']['consulta']['procurando'])->toContain('Receita Federal');
+});

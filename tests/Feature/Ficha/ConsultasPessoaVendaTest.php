@@ -11,7 +11,7 @@ use App\Support\Ficha\DocumentosFichaPagina;
 const PESSOA_HOST = 'https://fichadoimovel.com.br';
 
 const CONSULTAS_PESSOA = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente',
-    'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome'];
+    'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', 'empresas-socio'];
 
 function opcoesPessoaFicha(array $mapa, array $tribunais = []): void
 {
@@ -39,7 +39,7 @@ it('as 12 consultas de pessoa ficam no catálogo, com o preço das opções', fu
     foreach (CONSULTAS_PESSOA as $slug) {
         $p = DocumentosFichaPagina::de($slug);
         expect(DocumentosFicha::buscar($slug)['campos'])->toBe('consulta-pessoa')->and($p['grupo'])->toBe('Consultas da pessoa')
-            ->and($p['ficha'])->toBe('posso-comprar')
+            ->and($p['ficha'])->toBe($slug === 'empresas-socio' ? null : 'posso-comprar')
             ->and(json_encode([$p, DocumentosFicha::buscar($slug)], JSON_UNESCAPED_UNICODE))->not->toContain('—');
     }
 });

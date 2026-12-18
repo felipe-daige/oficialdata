@@ -542,6 +542,7 @@ return [
     // Processos é a busca nacional (Felipe, 13/12/2026): R$ 4,90 por busca, rateado entre os tribunais.
     'consultas_pessoa' => [
         'preco_fixo' => [
+            'empresas-socio' => (float) env('API_PESSOA_PRECO_EMPRESAS_SOCIO', 2.90),
             'processos' => (float) env('API_PESSOA_PRECO_PROCESSOS', 4.90),
             // As duas bases de localização juntas (Felipe, 18/12/2026): R$ 24,90, menos que a soma.
             'endereco-completo' => (float) env('API_PESSOA_PRECO_ENDERECO_COMPLETO', 24.90),

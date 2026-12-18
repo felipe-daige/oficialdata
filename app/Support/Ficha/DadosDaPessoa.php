@@ -16,6 +16,14 @@ final class DadosDaPessoa
 
     public static function alvo(FichaPedido $pedido, int $posicao): ?array
     {
+        if ($pedido->produto === 'documento-empresas-socio') {
+            $dados = data_get($pedido->dados, 'motor.resultado.empresas');
+            $empresa = array_merge($dados['ativas'] ?? [], $dados['encerradas'] ?? [])[$posicao] ?? null;
+            $cnpj = Documento::normalizar($empresa['cnpj'] ?? '');
+
+            return Documento::ehCnpj($cnpj) && Documento::valido($cnpj) && filled($empresa['razao_social'] ?? null)
+                ? [$cnpj, $empresa['razao_social'], null] : null;
+        }
         if ($pedido->produto !== 'documento-cpf-pelo-nome') {
             return null;
         }
@@ -42,16 +50,28 @@ final class DadosDaPessoa
         return self::alvo($pedido, $posicao) ? MarcaFicha::url('/app/pessoas/pedido/'.$pedido->token.'/'.$posicao) : null;
     }
 
+    public static function empresas(FichaPedido $pedido, array $dados): array
+    {
+        $laudo = LaudoPessoa::empresas($dados);
+        $laudo['base'] = $laudo['onde'];
+        $dono = auth()->user()?->accountOwner()?->id;
+        foreach ($laudo['empresas'] as $i => $empresa) {
+            $laudo['empresas'][$i]['criar'] = $dono && $dono === $pedido->user_id ? self::criar($pedido, $i) : null;
+        }
+
+        return $laudo;
+    }
+
     /** Só as aparições que alimentam os cinco temas e o selo. */
     public static function paraResumo(Collection $aparicoes): Collection
     {
-        return $aparicoes->reject(fn ($a) => in_array($a->pedido?->produto, array_map(fn ($slug) => DocumentosFicha::PREFIXO.$slug, self::CONTATOS), true));
+        return $aparicoes->reject(fn ($a) => in_array($a->pedido?->produto, array_map(fn ($slug) => DocumentosFicha::PREFIXO.$slug, [...self::CONTATOS, DocumentosPessoaApi::EMPRESAS]), true));
     }
 
     public static function blocos(FichaPessoa $pessoa): array
     {
         $blocos = [];
-        foreach (['Contatos e endereços' => self::CONTATOS] as $titulo => $slugs) {
+        foreach (['Contatos e endereços' => self::CONTATOS, 'Empresas' => [DocumentosPessoaApi::EMPRESAS]] as $titulo => $slugs) {
             $ofertas = $resultados = [];
             foreach ($slugs as $slug) {
                 $doc = DocumentosFicha::buscar($slug);
@@ -69,13 +89,14 @@ final class DadosDaPessoa
                     continue;
                 }
                 $vivo = $pedido->status === FichaPedido::EM_PRODUCAO;
-                $dados = data_get($pedido->dados, 'motor.resultado.endereco');
+                $societaria = $pedido->produto === 'documento-empresas-socio';
+                $dados = data_get($pedido->dados, $societaria ? 'motor.resultado.empresas' : 'motor.resultado.endereco');
                 if (! $vivo && ($pedido->status !== FichaPedido::PRONTO || ! is_array($dados) || ! $dados)) {
                     continue;
                 }
                 $resultados[] = ['url' => $pedido->naArea(), 'nome' => DocumentosFicha::doProduto($pedido->produto)['nome'],
                     'data' => ($pedido->pago_em ?? $pedido->created_at)->timezone(AreaFicha::FUSO)->format('d/m/Y'),
-                    'laudo' => $vivo ? null : LaudoPessoa::endereco($dados, $pessoa->tipo === 'PJ')];
+                    'laudo' => $vivo ? null : ($societaria ? self::empresas($pedido, $dados) : LaudoPessoa::endereco($dados, $pessoa->tipo === 'PJ'))];
             }
             if ($ofertas || $resultados) {
                 $blocos[] = compact('titulo', 'ofertas', 'resultados');

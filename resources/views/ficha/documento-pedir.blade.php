@@ -29,6 +29,7 @@
     $porNome = $doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NOME;
     $soCpf = \App\Services\Api\DocumentosPessoaApi::exigeLiberacao($doc['slug']);
     $notaPessoa = match (true) {
+        $doc['slug'] === 'empresas-socio' => 'Preço fechado. A consulta é cobrada mesmo quando nenhuma empresa é encontrada. Se a base não responder, o valor é devolvido.',
         $porNome => 'Preço fechado. Se a base não achar ninguém, a consulta é cobrada mesmo assim.',
         $comMotivo => 'Preço fechado. Se a base não tiver cadastro, a consulta é cobrada mesmo assim.',
         $doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL => 'Preço fechado. A busca é em todo o Brasil.',
@@ -50,7 +51,7 @@
         $recibo['consultaPessoa'] = true;
         $recibo['precos'] = DocumentosFicha::precosPessoa($doc['slug']);
         $recibo['tipo'] = $daPessoa['tipo'] ?? null;
-        $recibo['notaFechada'] = $comMotivo ? $notaPessoa : 'Confira o valor final antes de confirmar.';
+        $recibo['notaFechada'] = ($comMotivo || $doc['slug'] === 'empresas-socio') ? $notaPessoa : 'Confira o valor final antes de confirmar.';
     }
     $pagar = $orcamento ? '/documentos/'.$doc['slug'].'/orcamento' : '/documentos/'.$doc['slug'].'/pagar';
     // A navegação mostra a mesma família: os documentos da matrícula ou as certidões por tipo.

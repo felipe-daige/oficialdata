@@ -24,7 +24,9 @@
         <div class="a-doc-preco">
             <p class="a-doc-preco__valor">{{ $preco }}</p>
             <p class="a-doc-nota">
-                @if ($d['campos'] === 'consulta-pessoa')
+                @if ($d['slug'] === 'empresas-socio')
+                    {{ $pagina['nota'] }}
+                @elseif ($d['campos'] === 'consulta-pessoa')
                     Sem emolumento. {{ \App\Services\Api\DocumentosPessoaApi::semEstado($d['slug']) ? 'Consulta nacional.' : 'O preço muda com o estado e com o tipo de pessoa.' }} O total, com o desconto do seu plano, aparece antes de pagar.
                 @elseif (! $d['cartorio'])
                     Sem emolumento. A prefeitura não cobra.
@@ -55,7 +57,7 @@
     @endif
     <button type="button" class="a-btn a-btn--cheio" data-solicitar>{{ match (true) {
         str_starts_with($d['slug'], 'pesquisa') => 'Pedir pesquisa',
-        in_array($d['slug'], ['protestos', 'processos', 'dividas', 'sancoes'], true) || \App\Services\Api\DocumentosPessoaApi::localiza($d['slug']) => 'Pedir consulta',
+        in_array($d['slug'], ['protestos', 'processos', 'dividas', 'sancoes', 'empresas-socio'], true) || \App\Services\Api\DocumentosPessoaApi::localiza($d['slug']) => 'Pedir consulta',
         $d['slug'] === 'inteiro-teor' || str_starts_with($d['slug'], 'certidao') || $d['slug'] === 'debitos-federais' => 'Pedir certidão',
         default => 'Pedir documento',
     } }}</button>

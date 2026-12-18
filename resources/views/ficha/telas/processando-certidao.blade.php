@@ -34,6 +34,7 @@
 
     <section aria-labelledby="cert-t" style="flex: 0 1 480px; display: flex; flex-direction: column; gap: 26px">
       <div>
+        <sc-if value="{{logo}}"><img src="{{logo}}" width="88" alt="Receita Federal" style="background:white;border-radius:8px;padding:6px"></sc-if>
         <h1 id="cert-t" style="margin: 0; font-size: clamp(28px, 4.4vw, 42px); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance">{{titulo}}</h1>
         <p style="margin: 12px 0 0; font-size: 17px; line-height: 1.5; color: #B8C9BD">{{sub}}</p>
       </div>

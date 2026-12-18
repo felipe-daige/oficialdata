@@ -19,15 +19,31 @@
                     @foreach ($laudo['pontos'] as $aviso)
                         <p><strong>{{ $aviso['titulo'] }}</strong> {{ $aviso['significa'] }} {{ $aviso['fazer'] }}</p>
                     @endforeach
-                    @foreach ([$laudo['tituloOutros'] => $laudo['outrosEnderecos'], 'Telefones' => $laudo['telefones'], 'E-mails' => $laudo['emails']] as $titulo => $linhas)
-                        @if ($linhas)
-                            <dl><div><dt>{{ $titulo }}</dt>
-                                @foreach ($linhas as [$valor, $data])
-                                    <dd>{{ $valor }} @if ($data)<span class="a-fina">{{ is_numeric($data[0]) ? 'Visto em '.$data : $data }}</span>@endif</dd>
+                    @if (isset($laudo['empresas']))
+                        <p>{{ $laudo['sinal']['rotulo'] }}</p>
+                        @foreach ($laudo['empresas'] as $empresa)
+                            <h4>{{ $empresa['nome'] }}</h4>
+                            <p>{{ $empresa['vinculo'] }}</p>
+                            <dl>
+                                @foreach ($empresa['campos'] as $campo)
+                                    <div><dt>{{ $campo['rotulo'] }}</dt><dd>{{ $campo['valor'] }}</dd></div>
                                 @endforeach
-                            </div></dl>
-                        @endif
-                    @endforeach
+                            </dl>
+                            @if ($empresa['criar'])
+                                <form method="POST" action="{{ $empresa['criar'] }}">@csrf<button class="a-btn" type="submit">Criar ficha</button></form>
+                            @endif
+                        @endforeach
+                    @else
+                        @foreach ([$laudo['tituloOutros'] => $laudo['outrosEnderecos'], 'Telefones' => $laudo['telefones'], 'E-mails' => $laudo['emails']] as $titulo => $linhas)
+                            @if ($linhas)
+                                <dl><div><dt>{{ $titulo }}</dt>
+                                    @foreach ($linhas as [$valor, $data])
+                                        <dd>{{ $valor }} @if ($data)<span class="a-fina">{{ is_numeric($data[0]) ? 'Visto em '.$data : $data }}</span>@endif</dd>
+                                    @endforeach
+                                </div></dl>
+                            @endif
+                        @endforeach
+                    @endif
                     <p class="a-fina">{{ $laudo['limite'] }}</p>
                     <a class="a-link" href="{{ $resultado['url'] }}">Abrir Resultado</a>
                 @else

@@ -31,6 +31,7 @@ final class LaudoPessoa
         'certidao-justica-federal' => 'Certidão da Justiça Federal',
         'protestos' => 'Protestos em cartório',
         'debitos-federais' => 'Débitos com a Receita Federal',
+        'empresas-socio' => 'Empresas em que é sócio',
         'dividas' => 'Dívidas e pendências federais',
         'sancoes' => 'Sanções e listas restritivas',
         'processos' => 'Processos na Justiça',
@@ -478,6 +479,46 @@ final class LaudoPessoa
                 ? 'Informação de base privada'.($quod ? ', uma delas a Quod, bureau de crédito' : ' de localização').'. Não é certidão. '
                 : 'Informação da Quod, bureau de crédito, que é base privada. Não é certidão. ')
                 .($p === null ? '' : 'A data é a última vez que a base viu '.$alvo.' ali, não a prova de que continua no lugar. ').'Use só para o motivo informado no pedido.',
+        ];
+    }
+
+    /** Mesmos campos e avisos na ficha, na página do pedido e no PDF. */
+    public static function empresas(array $dados): array
+    {
+        $mes = static fn ($v) => preg_match('/^(\d{4})[-\/]?(\d{2})/', (string) $v, $m) ? $m[2].'/'.$m[1] : 'Não informado';
+        $exato = ($dados['confianca'] ?? '') === 'EXATO';
+        $lista = [];
+        foreach (['ativas' => 'Vínculo na base', 'encerradas' => 'Vínculo encerrado'] as $grupo => $rotulo) {
+            foreach ($dados[$grupo] ?? [] as $empresa) {
+                $nome = $empresa['razao_social'] ?? null;
+                $entrada = $empresa['entrada'] ?? '';
+                $campos = ['CNPJ' => \App\Support\Documento::formatar($empresa['cnpj'] ?? '')];
+                if (filled($nome)) {
+                    $campos += array_filter([
+                        'Situação da empresa' => $empresa['situacao'] ?? null,
+                        'Qualificação' => $empresa['qualificacao'] ?? null,
+                        'Entrada' => $entrada ? preg_replace('/^(\d{4})-(\d{2})-(\d{2})$/', '$3/$2/$1', $entrada) : null,
+                        'Município e UF' => implode('/', array_filter([$empresa['municipio'] ?? null, $empresa['uf'] ?? null])),
+                    ]);
+                }
+                if ($grupo === 'encerradas') {
+                    $campos['Saída detectada'] = $mes($empresa['saida_detectada_em'] ?? null);
+                }
+                $lista[] = ['nome' => $nome ?: 'Empresa não detalhada', 'vinculo' => $rotulo,
+                    'campos' => array_map(fn ($k, $v) => ['rotulo' => $k, 'valor' => $v], array_keys($campos), array_values($campos))];
+            }
+        }
+        $competencia = $mes($dados['competencia'] ?? null);
+        $confianca = $exato ? 'Vínculo exato' : 'Possível vínculo';
+
+        return [
+            'onde' => 'Receita Federal · Base de '.$competencia,
+            'sinal' => ['cor' => 'info', 'rotulo' => $confianca,
+                'titulo' => $lista ? (count($lista) === 1 ? '1 empresa encontrada' : count($lista).' empresas encontradas') : 'Nenhuma empresa encontrada',
+                'frase' => $exato ? 'A busca usa o CNPJ completo.' : 'A Receita publica só parte do CPF e a busca combina essa parte com o nome completo.'],
+            'empresas' => $lista, 'quadros' => [], 'pontos' => [], 'outros' => [], 'mais' => 0,
+            'protestos' => [], 'maisProtestos' => 0, 'tribunais' => [], 'semNada' => [], 'semNadaTotal' => 0,
+            'limite' => 'A base é mensal. A saída indica o mês em que o vínculo deixou de aparecer. Até 8 empresas recebem detalhes. As demais aparecem pelo CNPJ.',
         ];
     }
 

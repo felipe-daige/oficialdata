@@ -102,7 +102,7 @@ class PedidoTela
             'locacao' => ['perguntas' => $this->perguntasLocacao($comum, $andamento)] + $this->fita($andamento),
             'bens' => ['fontes' => $this->fontesBens($c, $andamento), 'mapa' => $this->mapaBens($comum['ufs'], $andamento)],
             // `consulta`: a base responde um dado, não emite certidão; a tela fala disso.
-            'processos', 'certidao' => ['tribunais' => $this->tribunais((array) ($andamento['tribunais'] ?? [])), 'orgao' => $this->orgao($p), 'consulta' => DocumentosFicha::exigeLogin((string) $p->produto) ? self::TEXTOS_LOCALIZAR[\Illuminate\Support\Str::after((string) $p->produto, 'documento-')] : null],
+            'processos', 'certidao' => ['tribunais' => $this->tribunais((array) ($andamento['tribunais'] ?? [])), 'orgao' => $this->orgao($p), 'consulta' => self::TEXTOS_CONSULTA[\Illuminate\Support\Str::after((string) $p->produto, 'documento-')] ?? null],
             'cartorio' => ['cartorio' => (array) ($andamento['cartorio'] ?? []), 'emissor' => $this->emissor($p, $c),
                 // Certidão digital do registro de imóveis: 4 horas úteis (Lei 14.382/2022). As outras dependem do documento.
                 'horas' => ($p->dados['documento'] ?? null) === 'inteiro-teor' ? 4 : null,
@@ -124,8 +124,8 @@ class PedidoTela
         $tela = $this->processando($p, $c, null);
         $final = ['tom' => $c['tom'] ?? 'info', 'frase' => $c['resumo'] ?? 'Está pronto.', 'botao' => 'Ver o resultado'];
 
-        if (DocumentosFicha::exigeLogin((string) $p->produto)) {
-            $achou = in_array(data_get($r, 'endereco.situacao'), ['achou', 'sem_data'], true) || data_get($r, 'candidatos.situacao') === 'achou'
+        if (DocumentosFicha::exigeLogin((string) $p->produto) || $p->produto === 'documento-empresas-socio') {
+            $achou = data_get($r, 'empresas.situacao') === 'achou' || in_array(data_get($r, 'endereco.situacao'), ['achou', 'sem_data'], true) || data_get($r, 'candidatos.situacao') === 'achou'
                 || array_filter([data_get($r, 'endereco.telefones'), data_get($r, 'endereco.emails')]) !== [];
 
             return array_replace($tela, ['veredito' => $achou ? 'achou' : 'vazio',
@@ -444,6 +444,9 @@ class PedidoTela
         if ($lida === 'concluida') {
             return ['resultado-matricula', ['leitura' => $this->matricula($p), 'consultar' => data_get($c, 'leitura.consultar')]];
         }
+        if ($p->produto === 'documento-empresas-socio') {
+            return is_array($r['empresas'] ?? null) ? ['resultado-empresas', DadosDaPessoa::empresas($p, $r['empresas'])] : null;
+        }
         if (DocumentosFicha::exigeLogin((string) $p->produto)) {
             // Sem o dado (vencido e apagado) vale a ficha simples.
             return match (true) {
@@ -494,7 +497,8 @@ class PedidoTela
     }
 
     /** O que a tela diz enquanto a base responde: procurando, achou, não achou e o carimbo de não achou. */
-    private const TEXTOS_LOCALIZAR = [
+    private const TEXTOS_CONSULTA = [
+        DocumentosPessoaApi::EMPRESAS => ['procurando' => 'Buscando empresas na Receita Federal', 'achou' => 'A busca encontrou empresas', 'vazio' => 'Nenhuma empresa encontrada', 'carimbo' => 'SEM VÍNCULOS', 'logo' => '/images/orgaos/mini/receita-federal.webp'],
         DocumentosPessoaApi::ENDERECO => ['procurando' => 'Procurando o endereço mais recente', 'achou' => 'A base tem endereço', 'vazio' => 'A base respondeu: sem endereço', 'carimbo' => 'SEM ENDEREÇO'],
         DocumentosPessoaApi::CONTATOS => ['procurando' => 'Procurando os contatos e endereços', 'achou' => 'A base tem contatos desta pessoa', 'vazio' => 'A base respondeu: sem cadastro', 'carimbo' => 'SEM CADASTRO'],
         DocumentosPessoaApi::COMPLETO => ['procurando' => 'Procurando nas duas bases', 'achou' => 'As bases têm dados desta pessoa', 'vazio' => 'As bases responderam: sem cadastro', 'carimbo' => 'SEM CADASTRO'],

@@ -17,7 +17,7 @@
             var visivel = chegou ? Math.min(580, r * 58) : 0, v = d.veredito === 'vazio' && d.consulta ? [d.consulta.carimbo, '#7B8A82', '#33443B'] : CARIMBOS[d.veredito] || CARIMBOS.pronta, nome = String(d.ficha).toUpperCase(), curta = nome.length > 34;
             return {
                 pronta: pronta, andando: !pronta, abrir: this.abrir(), prazo: this.prazo(),
-                botao: d.consulta ? 'Ver o resultado' : 'Abrir a certidão', guardada: d.consulta ? 'o resultado fica nesta mesma página' : 'a certidão fica neste mesmo endereço',
+                logo: d.consulta?.logo, botao: d.consulta ? 'Ver o resultado' : 'Abrir a certidão', guardada: d.consulta ? 'o resultado fica nesta mesma página' : 'a certidão fica neste mesmo endereço',
                 titulo: d.consulta ? (pronta ? d.consulta[d.veredito === 'achou' ? 'achou' : 'vazio'] : d.consulta.procurando) : pronta ? { nada: 'Certidão recebida: nada consta', consta: 'Certidão recebida: consta', naosaiu: 'O órgão não emitiu a certidão' }[d.veredito] || 'Certidão recebida' : 'Emitindo: ' + String(d.ficha).toLowerCase().replace(/^./, function (x) { return x; }),
                 sub: [d.nome || d.titulo, orgaos.length > 1 ? fechados + ' de ' + orgaos.length + ' órgãos responderam' : d.orgao].filter(Boolean).join(' · '),
                 saida: 'translateY(' + (590 - visivel) + 'px)', classeMaquina: etapa === 3 ? 'treme' : '', classeLed: pronta ? '' : 'pisca', led: pronta ? '#22C55E' : '#F59E0B',

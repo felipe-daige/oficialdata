@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-18
 owner: OficialData
 tags: [provedor, evidencias, receita-federal]
 ---
@@ -22,3 +22,7 @@ não autoriza afirmar que o serviço nunca foi testado.
 
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
+
+## 18/12/2026 | Empresas em que é sócio
+
+Somente fixtures locais de CPF e CNPJ na API e na Ficha. Conferidos preço, retorno vazio, devolução por indisponibilidade e ausência dos demais sócios no JSON e no texto extraído do PDF. Sem chamada real ou paga e sem validação da carga em produção.
