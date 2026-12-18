@@ -94,7 +94,8 @@ class DocumentosPessoaApi
      */
     public const COM_LIBERACAO = [self::CONTATOS, self::COMPLETO, self::NOME];
 
-    private const FONTES_LOCALIZAR = [self::ENDERECO => ['cadastro_quod'], self::CONTATOS => ['investigativa_cpf'],
+    /** O preço é fechado: cada consulta só sai com TODAS as fontes dela no ar. */
+    public const FONTES_LOCALIZAR = [self::ENDERECO => ['cadastro_quod'], self::CONTATOS => ['investigativa_cpf'],
         self::COMPLETO => ['investigativa_cpf', 'cadastro_quod'], self::NOME => ['busca_cpf_por_nome']];
 
     /** O nome da fonte no andamento, para não anunciar dado que não entregamos. */

@@ -65,9 +65,12 @@ final class StatusIntegracoesService
                 // `manutencao` no CATÁLOGO significa que a fonte ainda não foi lançada
                 // (`Fonte::pronta()=false`), não que um serviço vendido caiu. A marca transitória
                 // permite à página separar roadmap de incidente sem esconder nenhuma fonte.
-                $linha->catalogo_em_desenvolvimento = in_array($item['estado'] ?? null, ['manutencao', 'em_breve'], true);
+                // Fonte que só falta liberar para a conta (18/12/2026) está no ar: quem não pode
+                // comprá-la, ou a API sem usuário logado, não a transforma em manutenção.
+                $estado = ($item['so_falta_liberar_conta'] ?? false) ? 'disponivel' : (string) ($item['estado'] ?? 'disponivel');
+                $linha->catalogo_em_desenvolvimento = in_array($estado, ['manutencao', 'em_breve'], true);
 
-                $statusDoGate = match ((string) ($item['estado'] ?? 'disponivel')) {
+                $statusDoGate = match ($estado) {
                     'indisponivel' => IntegracaoStatus::STATUS_FORA,
                     'manutencao', 'em_breve' => IntegracaoStatus::STATUS_MANUTENCAO,
                     default => null,

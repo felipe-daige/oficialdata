@@ -124,6 +124,17 @@ it('fonte não pronta fica na aba de desenvolvimento sem alterar o banco', funct
         ->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
 });
 
+it('fonte que só conta liberada usa não aparece como em desenvolvimento para as outras contas', function () {
+    config(['telegram.ponte.ativa' => true, 'telegram.skynet.comandos.cpf' => true]);
+    $status = fn () => $this->actingAs($this->user)->get('/app/status')->getContent();
+
+    expect($status())->toMatch('/data-nome="[^"]*investigativa_cpf"\s+data-status="operacional"/');
+
+    // Desligada de verdade, volta para a aba de desenvolvimento: a conta não é o motivo.
+    config(['telegram.skynet.comandos.cpf' => false]);
+    expect($status())->toMatch('/data-nome="[^"]*investigativa_cpf"\s+data-status="desenvolvimento"/');
+});
+
 it('fonte futura do catálogo aparece na aba de desenvolvimento mesmo sem linha semeada', function () {
     config()->set('advocacia.grupos.status_teste', [
         'label' => 'Fontes futuras',

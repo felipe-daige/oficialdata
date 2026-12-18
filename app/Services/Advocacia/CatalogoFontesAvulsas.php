@@ -816,6 +816,9 @@ class CatalogoFontesAvulsas
                     'estado' => $estado = $orcamento ? 'orcamento' : $this->estadoDe($selecionavel, $pausada, $fonte !== null),
                     'estado_label' => self::ESTADO_LABEL[$estado],
                     'em_manutencao' => ! $pronta && ! $orcamento,
+                    // A fonte roda; o único impedimento é ESTA conta não ter a liberação (`FonteSensivel`).
+                    // Quem lê saúde (`StatusIntegracoesService`) não pode tomar isso por defeito.
+                    'so_falta_liberar_conta' => $pronta && ! $emJanela && $semLiberacao,
                     'pausada' => $pausada,
                     'requer_autenticacao' => (bool) ($meta['requer_autenticacao'] ?? false),
                     'motivo_manutencao' => $orcamento ? null : ($semDeposito

@@ -10,7 +10,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 - [x] 18/12/2026 — Formulários compactos nas gavetas de Consultas, Relatórios e consultas da pessoa.
 
 - [x] 18/12/2026: consultas **Contatos e endereços** (R$ 19,90), **Localização completa** (R$ 24,90) e **CPF pelo nome completo** (R$ 9,90), só para a conta que o admin libera, sem parentes.
-- [ ] Na OficialData, liberar `investigativa_cpf` e `busca_cpf_por_nome` para a conta parceira da Ficha (161). Antes disso as três não aparecem para ninguém.
+- [x] Na OficialData, liberar `investigativa_cpf` e `busca_cpf_por_nome` para a conta parceira da Ficha (161): feito em 18/12/2026, junto do PR #539 no ar.
 - [x] 18/12/2026: consulta avulsa **Endereço mais recente** (Quod, PF e PJ, R$ 9,90), com login confirmado e motivo obrigatórios, resultado só para a conta do pedido. Atrás do portão `FICHA_ENDERECO_RECENTE=admin`.
 - [ ] Endereço mais recente: 1º pedido pago do Felipe e confirmação por escrito da Sollos sobre a revenda da Quod. Só depois, `FICHA_ENDERECO_RECENTE=todos`.
 - [x] 18/12/2026 — Lupa percorre a casa e desenha a confirmação. Placa destaca VENDE-SE e acompanha os tirantes em arco. Chromium claro e escuro, 390 e 1366 px.

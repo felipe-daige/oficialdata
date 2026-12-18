@@ -155,6 +155,13 @@ class FontesRelatoriosParceiro
         $nacional = app(EspecificacaoBuscaProcessualNacional::class);
         $produtos = [];
         foreach (DocumentosPessoaApi::DOCS as $doc) {
+            if (DocumentosPessoaApi::localiza($doc)) {
+                // `chaves()` devolve vazio com a fonte fora do ar, e aqui isso viraria "operacional". Todas são trava.
+                $fontes = DocumentosPessoaApi::FONTES_LOCALIZAR[$doc];
+                $produtos['documento:'.$doc] = $this->produto($fontes, $fontes);
+
+                continue;
+            }
             $fontes = [];
             foreach (self::TIPOS as $tipo) {
                 if ($doc === DocumentosPessoaApi::NACIONAL) {
