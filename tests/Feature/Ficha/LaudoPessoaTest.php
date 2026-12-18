@@ -285,3 +285,32 @@ it('distingue a consulta de sanções da Ficha do anexo do CNJ e preserva a hora
         'A conferir', 'Sem conclusão', 'Documento em anexo', 'ORIGINAL CNJ')->not->toContain('PAGINA INTERNA');
     expect(substr_count($texto[1], 'Documento em anexo'))->toBe(1);
 });
+
+/* Endereço mais recente (17/12/2026). */
+function laudoQuod(array $registros, array $s = []): array
+{
+    return ['cadastro_quod' => $s + ['status' => 'Positiva', 'nada_consta' => false, 'nome' => 'MARIA DA SILVA', 'registros' => $registros]];
+}
+
+it('endereço: a ficha do endereço com a data, os outros recentes e os telefones, sem dizer que é o atual', function () {
+    $this->travelTo('2026-12-17 12:00:00');
+    $texto = laudoPessoaTexto('endereco-recente', laudoQuod([
+        ['tipo' => 'Endereço', 'contato' => 'RUA DAS FLORES, 120 - AP 31 - JARDIM PAULISTA - SAO PAULO/SP - CEP 01409-000', 'visto_em' => '12/11/2026'],
+        ['tipo' => 'Endereço', 'contato' => 'AV BRASIL, 900 - CENTRO - SANTOS/SP - CEP 11010-000', 'visto_em' => '20/10/2026'],
+        ['tipo' => 'Telefone', 'contato' => '(11) 98888-7777', 'visto_em' => '01/02/2025'],
+    ]), ['cadastro_quod']);
+
+    expect($texto)->toContain('ENDEREÇO MAIS RECENTE')->toContain('Visto na base em 12/11/2026')->toContain('Rua das Flores, 120')->toContain('01409-000')
+        ->toContain('Outros endereços recentes')->toContain('Santos/SP')->toContain('20/10/2026')->toContain('(11) 98888-7777')
+        ->toContain('Não é certidão')->not->toContain('atual')->not->toContain('O que conferimos')->not->toContain('Consta')->not->toContain('—');
+});
+
+it('endereço: nome diferente avisa sem mostrar o da base, data velha e base vazia dizem o que são', function () {
+    $this->travelTo('2026-12-17 12:00:00');
+    $velho = laudoPessoaTexto('endereco-recente', laudoQuod([['tipo' => 'Endereço', 'contato' => 'RUA A, 1 - CENTRO - CAMPINAS/SP - CEP 13010-000', 'visto_em' => '02/03/2021']],
+        ['nome' => 'JOAQUIM PEREIRA LOPES', 'situacao_origem' => 'Titular falecido']), ['cadastro_quod']);
+    $vazio = laudoPessoaTexto('endereco-recente', ['cadastro_quod' => ['status' => 'Negativa', 'nada_consta' => true, 'registros' => []]], ['cadastro_quod']);
+
+    expect($velho)->toContain('DATA ANTIGA')->toContain('O nome na base é outro')->toContain('titular falecido')->not->toContain('JOAQUIM')->not->toContain('Joaquim')
+        ->and($vazio)->toContain('A base não tem cadastro deste documento')->not->toContain('Nada consta')->not->toContain('O endereço mais');
+});

@@ -40,18 +40,21 @@
     </td>
 </tr></table></div>
 
-<h2 class="laudo-h"><img class="laudo-h-icone" src="{{ $icone('certo-circulo') }}" alt="" width="17" height="17" style="width: 4.6mm; height: 4.6mm;"> O que conferimos</h2>
+@if($quadros !== [])
+<h2 class="laudo-h"><img class="laudo-h-icone" src="{{ $icone(isset($tituloQuadros) ? 'mapa' : 'certo-circulo') }}" alt="" width="17" height="17" style="width: 4.6mm; height: 4.6mm;"> {{ $tituloQuadros ?? 'O que conferimos' }}</h2>
 <table class="laudo-quadros">
 @foreach(array_chunk($quadros, 2) as $linha)
 <tr>@foreach($linha as $i => [$ic, $pergunta, $c, $resposta])
 <td class="{{ $loop->last ? 'ultimo' : '' }}"><div class="quadro"><table class="quadro-t"><tr>
     <td class="quadro-icone"><img src="{{ $icone($ic, '#56625B') }}" alt="" width="15" height="15" style="width: 4mm; height: 4mm;"></td>
     <td><p class="quadro-pergunta">{{ $pergunta }}</p>
-    <p class="quadro-resposta" style="color: {{ $cores[$c]['texto'] }};"><span class="ponto" style="background-color: {{ $cores[$c]['ponto'] }};"></span>{{ $resposta }}</p></td>
+    {{-- Sem cor: é um dado (rua, CEP), não um resultado. --}}
+    <p class="quadro-resposta" style="color: {{ $c === null ? '#16241C' : $cores[$c]['texto'] }};">@if($c !== null)<span class="ponto" style="background-color: {{ $cores[$c]['ponto'] }};"></span>@endif{{ $resposta }}</p></td>
 </tr></table></div></td>
 @endforeach</tr>
 @endforeach
 </table>
+@endif
 
 @foreach($pontos as $p)
 @php $c = $cores[$p['cor']]; @endphp
@@ -68,6 +71,17 @@
     </td>
 </tr></table></div>
 @if($loop->first)</div>@endif
+@endforeach
+
+@foreach([[$tituloOutros ?? '', 'Endereço', $outrosEnderecos ?? [], 'casa'], ['Telefones', 'Telefone', $telefones ?? [], 'perfil']] as [$tituloTabela, $coluna, $linhasTabela, $iconeTabela])
+@if($linhasTabela !== [])
+<h2 class="laudo-h laudo-h-pontos"><img class="laudo-h-icone" src="{{ $icone($iconeTabela) }}" alt="" width="17" height="17" style="width: 4.6mm; height: 4.6mm;"> {{ $tituloTabela }}</h2>
+<table class="table"><thead><tr><th style="width:74%">{{ $coluna }}</th><th style="width:26%">Visto na base em</th></tr></thead><tbody>
+@foreach($linhasTabela as [$valor, $visto])
+<tr><td>{{ $valor }}</td><td>{{ $visto }}</td></tr>
+@endforeach
+</tbody></table>
+@endif
 @endforeach
 
 @if($outros !== [])

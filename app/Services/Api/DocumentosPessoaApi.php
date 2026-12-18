@@ -15,6 +15,7 @@ use App\Services\Consultas\FonteRegistry;
 use App\Services\Relatorios\AlvoRelatorio;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\ComposicaoImovel;
+use App\Services\Relatorios\EnderecoRecentePessoa;
 use App\Services\Relatorios\LaudoPessoaPdf;
 use App\Services\Relatorios\LeitorResultados;
 use App\Services\Relatorios\LoteRelatorio;
@@ -30,7 +31,7 @@ use RuntimeException;
 
 /**
  * Consultas avulsas de pessoa para parceiro isento (Ficha do Imóvel, 11/12/2026): certidão trabalhista, cível do
- * TJ, Justiça Federal, protestos, débitos federais, dívidas, sanções e processos, pela mesma rota dos documentos do ONR
+ * TJ, Justiça Federal, protestos, débitos federais, dívidas, sanções, processos e endereço mais recente, pela mesma rota dos documentos do ONR
  * (`/v1/documentos/{doc}`). Contrato em docs/plataforma/api/relatorios.md ("Consultas avulsas de pessoa").
  *
  * As chaves de cada consulta saem da composição do R1 (`ComposicaoEssencial`) para o tipo de pessoa e o estado,
@@ -44,7 +45,7 @@ use RuntimeException;
 class DocumentosPessoaApi
 {
     /** Os slugs da rota, na ordem do catálogo da Ficha. */
-    public const DOCS = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos'];
+    public const DOCS = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente'];
 
     /** Sem a marca da Ficha, as que entregam a própria certidão da origem quando só uma fonte respondeu; as outras, o PDF do lote. */
     private const CERTIDOES = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'debitos-federais'];
@@ -61,10 +62,19 @@ class DocumentosPessoaApi
     /** A consulta que é a busca nacional: sem estado, em fatias, preço fechado. */
     public const NACIONAL = 'processos';
 
+    /**
+     * O endereço mais recente de um CPF ou CNPJ, no bureau Quod (17/12/2026). É dado pessoal, não certidão: exige o motivo
+     * de quem pede, que vai gravado no lote, e o resultado sai em `resultado.endereco`, sem fonte no cartão da pessoa
+     * (achar um endereço não é apontamento). A busca de localização (Skynet) não entra: sem data e sem contrato de revenda.
+     */
+    public const ENDERECO = 'endereco-recente';
+
+    private const SEM_MOTIVO = 'Escreva o motivo da consulta.';
+
     /** A abrangência não muda a fila e o rateio exclusivos da busca processual. */
     public static function semEstado(string $doc): bool
     {
-        return in_array($doc, [self::NACIONAL, 'protestos', 'dividas', 'sancoes'], true);
+        return in_array($doc, [self::NACIONAL, 'protestos', 'dividas', 'sancoes', self::ENDERECO], true);
     }
 
     /** @var array<string, list<string>> fontes da busca nacional por tipo de pessoa (a composição custa ~0,5 s) */
@@ -146,10 +156,14 @@ class DocumentosPessoaApi
             if (($motivo = $this->motivo($chaves, $tipo, $nascimento)) !== null) {
                 throw new RuntimeException($motivo);
             }
+            $finalidade = $doc === self::ENDERECO ? trim((string) ($dados['finalidade'] ?? '')) : self::FINALIDADE;
+            if ($finalidade === '') {
+                throw new RuntimeException(self::SEM_MOTIVO);
+            }
             $cotado = is_numeric($dados['preco_cotado'] ?? null) ? round((float) $dados['preco_cotado'], 2) : null;
             $semFonte = $cotado === null ? 0.0 : max(0.0, round($cotado - $preco['total'], 2));
             $preco['total'] = round($preco['total'] + $semFonte, 2);
-            $ref = $this->alvos->resolver($conta->owner, $documento, $tipo, $nome !== '' ? $nome : null, self::FINALIDADE);
+            $ref = $this->alvos->resolver($conta->owner, $documento, $tipo, $nome !== '' ? $nome : null, $finalidade);
             $alvo = ['user_id' => (int) $conta->owner_user_id, 'birthdate' => $tipo === 'PF' ? $nascimento : '']
                 + DocumentosApi::alvoPessoa($ref, $documento, $tipo, $nome, $uf);
             $nacional = $doc === self::NACIONAL;
@@ -158,7 +172,7 @@ class DocumentosPessoaApi
                 $alvo['documento_oficial'] = false;
             }
 
-            return $this->lotes->abrirLote((int) $conta->owner_user_id, $tipo, self::FINALIDADE, $alvo, $chaves, 'doc-'.$referencia,
+            return $this->lotes->abrirLote((int) $conta->owner_user_id, $tipo, $finalidade, $alvo, $chaves, 'doc-'.$referencia,
                 ConsultaLote::ORIGEM_PARCEIRO,
                 ['documento_parceiro' => ['referencia' => $referencia, 'doc' => $doc, 'pessoa' => true, 'chaves' => $chaves]
                     + (($dados['marca'] ?? null) === MarcaPdf::FICHA ? ['marca' => MarcaPdf::FICHA, 'ficha_pedido' => (int) preg_replace('/\D/', '', $referencia)]
@@ -204,7 +218,7 @@ class DocumentosPessoaApi
         }
 
         return array_merge($saida, ['status' => 'pronto', 'devolvido' => $devolvido, 'arquivo' => $arquivo,
-            'fonte' => count($entregues) === 1 ? $entregues[0] : null, 'resultado' => ['pessoas' => $this->pessoas($lote, array_keys($porChave), $dados)]]);
+            'fonte' => count($entregues) === 1 ? $entregues[0] : null, 'resultado' => ['pessoas' => $this->pessoas($lote, array_keys($porChave), $dados)] + (($dp['doc'] ?? null) === self::ENDERECO ? ['endereco' => $this->endereco($lote, $dados)] : [])]);
     }
 
     /**
@@ -230,9 +244,24 @@ class DocumentosPessoaApi
             $linhas = array_map(fn (array $l) => array_replace($l, ['grupo' => 'processos']), $linhas);
         }
 
+        if (data_get($lote->resultado_resumo, 'documento_parceiro.doc') === self::ENDERECO) {
+            // Cadastro achado é `Positiva` na fonte: no cartão da pessoa sairia "Consta". O resultado vai em `endereco`.
+            $linhas = [];
+        }
+
         return [\App\Services\Relatorios\MontarRelatorioImovel::cartao(['documento' => $documento, 'nome' => (string) ($alvo->nome ?? $alvo->razao_social ?? ''),
             'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ', 'papel' => 'pessoa', 'linhas' => $linhas,
             'processos' => $montar->processos($linhas, $dados, null), 'protestos' => $montar->protestos($linhas, $dados)], 'informado', null)];
+    }
+
+    /** @return array<string, mixed> no formato de `EnderecoRecentePessoa::montar` */
+    private function endereco(ConsultaLote $lote, array $dados): array
+    {
+        $r = ConsultaResultado::with(['cliente', 'participante'])->where('consulta_lote_id', $lote->id)->first();
+        $alvo = $r?->cliente ?? $r?->participante;
+
+        return app(EnderecoRecentePessoa::class)->montar((array) $this->leitor->bloco($dados, 'cadastro_quod'), (string) ($alvo->documento ?? ''),
+            (string) ($alvo->nome ?? $alvo->razao_social ?? ''));
     }
 
     public static function ehPessoa(string $doc): bool
@@ -255,6 +284,7 @@ class DocumentosPessoaApi
             // Felipe, 13/12/2026: só a consulta com datas (R$ 1,80 medido), preço único; o resumo não entra nem de reserva.
             'protestos' => ['protestos'],
             'debitos-federais' => ['cnd_federal'],
+            self::ENDERECO => ['cadastro_quod'],
             'dividas', 'sancoes' => (array) config("relatorios.composicao.{$doc}.{$tipoPessoa}", []),
             self::NACIONAL => $fontesNacionais ?? ($this->nacional[$tipoPessoa] ??= app(EspecificacaoBuscaProcessualNacional::class)->fontesPara($tipoPessoa, 0)),
             default => [],
@@ -332,6 +362,10 @@ class DocumentosPessoaApi
             return false;
         }
         $bloco = (array) $this->leitor->bloco($dados, $chave);
+        if ($chave === 'cadastro_quod' && ($bloco['status'] ?? null) === 'INDETERMINADO') {
+            // A base respondeu sem dizer se há cadastro: não é resposta. "Sem cadastro" (`Negativa`) é, e se cobra.
+            return false;
+        }
 
         return ($bloco['status_consulta'] ?? null) !== 'INDISPONIVEL' && ($bloco['status'] ?? null) !== 'AUTORIZACAO_PENDENTE';
     }

@@ -34,6 +34,7 @@ final class LaudoPessoa
         'dividas' => 'Dívidas e pendências federais',
         'sancoes' => 'Sanções e listas restritivas',
         'processos' => 'Processos na Justiça',
+        'endereco-recente' => 'Endereço mais recente',
     ];
 
     private const ADVOGADO = 'Peça a certidão do processo e mostre a um advogado.';
@@ -388,6 +389,55 @@ final class LaudoPessoa
             'maisProtestos' => $titulos === [] ? 0 : max(0, $n - count($titulos)),
             'tribunais' => [], 'semNada' => [], 'semNadaTotal' => 0,
             'limite' => 'A consulta mostra os protestos registrados na data deste laudo.',
+        ];
+    }
+
+    /**
+     * Endereço mais recente (17/12/2026). O PDF e a tela da Ficha usam os mesmos textos. Achar endereço não é apontamento:
+     * nada aqui é verde nem vermelho, e nunca se diz "atual", só a data em que a base viu a pessoa ali.
+     *
+     * @param  array<string, mixed>  $e  o que `EnderecoRecentePessoa::montar` devolve
+     * @return array<string, mixed>
+     */
+    public static function endereco(array $e, bool $empresa): array
+    {
+        $alvo = $empresa ? 'a empresa' : 'a pessoa';
+        $p = $e['principal'] ?? null;
+        $telefones = (array) ($e['telefones'] ?? []);
+        $linha = fn (array $x) => [implode(', ', array_filter([$x['rua'], $x['complemento'], $x['bairro'], $x['cidade'], $x['cep'] !== null ? 'CEP '.$x['cep'] : null])), $x['visto_em'] ?? 'Sem data'];
+        $avisos = array_values(array_filter([
+            ($e['nome_confere'] ?? null) === false ? ['cor' => 'amarelo', 'icone' => 'perfil', 'selo' => 'Confira', 'titulo' => 'O nome na base é outro', 'detalhe' => [],
+                'significa' => 'A base traz um nome diferente do que você informou para este '.($empresa ? 'CNPJ' : 'CPF').'. Pode ser mudança de nome ou número trocado.',
+                'fazer' => 'Confira o número no documento antes de usar o endereço.'] : null,
+            ($e['falecido'] ?? false) ? ['cor' => 'amarelo', 'icone' => 'alerta', 'selo' => 'Confira', 'titulo' => 'A base indica titular falecido', 'detalhe' => [],
+                'significa' => 'O endereço pode ser o da última residência.', 'fazer' => 'Procure o inventariante ou a família.'] : null,
+        ]));
+
+        return [
+            'onde' => 'Quod, bureau de crédito',
+            'sinal' => match ($e['situacao'] ?? null) {
+                'achou' => ['titulo' => 'Visto na base em '.($p['visto_em'] ?? ''), ...($e['antigo'] ?? false)
+                    ? ['cor' => 'amarelo', 'rotulo' => 'Data antiga', 'frase' => 'É o mais recente desta base, mas a data tem mais de um ano. Confirme antes de ir ou de notificar.']
+                    : ['cor' => 'info', 'rotulo' => 'Encontrado', 'frase' => 'É o endereço mais recente desta base. Confirme antes de ir ou de notificar.']],
+                'sem_data' => ['cor' => 'amarelo', 'rotulo' => 'Sem data', 'titulo' => 'Há endereço, mas sem data', 'frase' => 'Não dá para dizer qual é o mais recente. Veja abaixo os que a base traz.'],
+                'sem_endereco' => ['cor' => 'cinza', 'rotulo' => 'Sem endereço', 'titulo' => 'A base não tem endereço', 'frase' => 'Há cadastro deste documento, mas sem endereço'.($telefones === [] ? '.' : '. Veja os telefones abaixo.')],
+                default => ['cor' => 'cinza', 'rotulo' => 'Sem cadastro', 'titulo' => 'A base não tem cadastro deste documento', 'frase' => 'Confira o número. Nem todo mundo tem cadastro em bureau de crédito.'],
+            },
+            'tituloQuadros' => 'O endereço',
+            'quadros' => $p === null ? [] : array_values(array_filter([
+                ['casa', 'Rua e número', null, $p['rua']],
+                $p['complemento'] !== null ? ['predio', 'Complemento', null, $p['complemento']] : null,
+                $p['bairro'] !== null ? ['mapa', 'Bairro', null, $p['bairro']] : null,
+                $p['cidade'] !== null ? ['mapa', 'Cidade', null, $p['cidade']] : null,
+                $p['cep'] !== null ? ['enviar', 'CEP', null, $p['cep']] : null,
+                ['relogio', 'Visto na base em', null, $p['visto_em']],
+            ])),
+            'tituloPontos' => 'Antes de usar', 'pontos' => $avisos,
+            'outrosEnderecos' => array_map($linha, (array) ($e['outros'] ?? [])),
+            'tituloOutros' => $p === null ? 'Endereços na base' : 'Outros endereços recentes',
+            'telefones' => array_map(fn ($t) => [$t['numero'], $t['visto_em'] ?? 'Sem data'], $telefones),
+            'outros' => [], 'mais' => 0, 'protestos' => [], 'maisProtestos' => 0, 'tribunais' => [], 'semNada' => [], 'semNadaTotal' => 0,
+            'limite' => 'Informação de bureau de crédito, base privada. Não é certidão. A data é a última vez que a base viu '.$alvo.' ali, não a prova de que continua no lugar. Use só para o motivo informado no pedido.',
         ];
     }
 

@@ -17,7 +17,7 @@ uses(RefreshDatabase::class);
 function chavesPessoaTodas(): array
 {
     $tj = (array) config('relatorios.tj');
-    $chaves = ['cndt', 'certidao_trf', 'cnd_federal', ...(array) config('relatorios.composicao.protestos'), ...config('relatorios.composicao.dividas.PJ'), ...config('relatorios.composicao.sancoes.PJ')];
+    $chaves = ['cndt', 'certidao_trf', 'cnd_federal', 'cadastro_quod', ...(array) config('relatorios.composicao.protestos'), ...config('relatorios.composicao.dividas.PJ'), ...config('relatorios.composicao.sancoes.PJ')];
     foreach ($tj as $uf) {
         $chaves = [...$chaves, ...(array) ($uf['processos'] ?? []), ...(array) ($uf['certidoes']['civel'] ?? [])];
     }
@@ -57,7 +57,8 @@ it('cada consulta monta as chaves do estado e do tipo', function () {
         ->and($api->chaves('certidao-justica-federal', 'PF', 'SP'))->toBe(['certidao_trf'])
         ->and($api->chaves('protestos', 'PF', 'SP'))->toBe(['protestos'])
         ->and($api->chaves('debitos-federais', 'PJ', 'SP'))->toBe(['cnd_federal'])
-        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos'])
+        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente'])
+        ->and($api->chaves('endereco-recente', 'PF', ''))->toBe(['cadastro_quod'])->and($api->chaves('endereco-recente', 'PJ', ''))->toBe(['cadastro_quod'])
         ->and(DocumentosPessoaApi::ehPessoa('protestos'))->toBeTrue()
         ->and(DocumentosPessoaApi::ehPessoa('matricula'))->toBeFalse();
 });
@@ -715,4 +716,48 @@ it('aceita protestos sem UF desde o orçamento e mantém a UF da certidão estad
     $this->postJson('/v1/orcamento/documento/protestos', $dados, hPessoaDoc($token))->assertOk()->assertJsonPath('data.0.liberado', true);
     $this->postJson('/v1/documentos/protestos', $dados + ['referencia' => 'sem-uf'], hPessoaDoc($token))->assertStatus(202);
     $this->postJson('/v1/orcamento/documento/certidao-civel-tj', $dados, hPessoaDoc($token))->assertStatus(422);
+});
+
+/* Endereço mais recente (17/12/2026): só a Quod, com o motivo de quem pede gravado no lote. */
+
+it('endereço mais recente: orça sem estado nem nascimento e só abre com o motivo', function () {
+    Bus::fake();
+    [, , $t] = contaPessoaDoc();
+    $dados = ['documento' => '11144477735', 'nome' => 'MARIA DA SILVA'];
+    $this->postJson('/v1/orcamento/documento/endereco-recente', $dados, hPessoaDoc($t))->assertOk()
+        ->assertJsonPath('data.0.liberado', true)->assertJsonPath('data.0.total', 4.9);
+
+    $this->postJson('/v1/documentos/endereco-recente', $dados + ['referencia' => 'ficha-1'], hPessoaDoc($t))->assertStatus(422);
+    $this->postJson('/v1/documentos/endereco-recente', $dados + ['referencia' => 'ficha-1', 'finalidade' => 'curto'], hPessoaDoc($t))->assertStatus(422);
+    expect(App\Models\ConsultaLote::count())->toBe(0);
+
+    $id = $this->postJson('/v1/documentos/endereco-recente', $dados + ['referencia' => 'ficha-1', 'finalidade' => 'Localizar o dono do imóvel para proposta'], hPessoaDoc($t))
+        ->assertStatus(202)->json('data.0.protocolo');
+    $lote = App\Models\ConsultaLote::findOrFail($id);
+    expect($lote->fontes_selecionadas)->toBe(['cadastro_quod'])->and($lote->sensivel_finalidade)->toBe('Localizar o dono do imóvel para proposta');
+});
+
+it('endereço mais recente: devolve os campos, sem apontamento na pessoa e sem o nome da base', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = lotePessoaDoc($owner, 'endereco-recente', ['cadastro_quod' => 2.99], ['cadastro_quod' => ['status' => 'Positiva', 'nada_consta' => false, 'nome' => 'JOAQUIM PEREIRA LOPES',
+        'registros' => [['tipo' => 'Endereço', 'contato' => 'RUA VELHA, 1 - CENTRO - CAMPINAS/SP - CEP 13010-000', 'visto_em' => '02/03/2020'],
+            ['tipo' => 'Endereço', 'contato' => 'RUA DAS FLORES, 120 - CENTRO - SANTOS/SP - CEP 11010-000', 'visto_em' => '12/11/2026']], 'total_registros' => 2]],
+        ['cadastro_quod' => ['status' => 'sucesso']]);
+
+    $r = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0)->json('data.0.resultado');
+
+    expect($r['endereco'])->toMatchArray(['situacao' => 'achou', 'total' => 2, 'nome_confere' => false])
+        ->and($r['endereco']['principal'])->toMatchArray(['rua' => 'Rua das Flores, 120', 'cidade' => 'Santos/SP', 'visto_em' => '12/11/2026'])
+        ->and($r['pessoas'][0])->toMatchArray(['documento' => '11144477735', 'fontes' => []])
+        ->and($r)->not->toHaveKey('tribunais')->and(json_encode($r))->not->toContain('JOAQUIM');
+});
+
+it('endereço mais recente: sem cadastro é resposta e se cobra; resposta sem conclusão devolve', function () {
+    [, $owner, $t] = contaPessoaDoc();
+    $sem = lotePessoaDoc($owner, 'endereco-recente', ['cadastro_quod' => 2.99], ['cadastro_quod' => ['status' => 'Negativa', 'nada_consta' => true, 'registros' => []]], ['cadastro_quod' => ['status' => 'sucesso']]);
+    $this->getJson('/v1/documentos/'.$sem->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.devolvido', 0.0)
+        ->assertJsonPath('data.0.resultado.endereco.situacao', 'sem_cadastro');
+
+    App\Models\ConsultaResultado::where('consulta_lote_id', $sem->id)->update(['resultado_dados' => json_encode(['cadastro_quod' => ['status' => 'INDETERMINADO', 'mensagem' => 'x'], '_fontes_meta' => ['cadastro_quod' => ['status' => 'sucesso']]])]);
+    $this->getJson('/v1/documentos/'.$sem->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'falhou')->assertJsonPath('data.0.devolvido', 2.99);
 });

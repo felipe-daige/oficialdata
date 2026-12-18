@@ -56,6 +56,7 @@ class LaudoPessoaPdf
         private MontarRelatorioImovel $montar,
         private ResultadoBuscaNacional $nacional,
         private ComprovantesOficiais $comprovantes,
+        private EnderecoRecentePessoa $enderecos,
     ) {}
 
     /**
@@ -82,6 +83,7 @@ class LaudoPessoaPdf
         $blocos = fn () => array_combine($chaves, array_map(fn ($c) => (array) $this->leitor->bloco($dados, $c), $chaves));
         $laudo = match ($doc) {
             'dividas', 'sancoes' => LaudoPessoa::registros($doc, $linhas, $blocos()),
+            'endereco-recente' => LaudoPessoa::endereco($this->enderecos->montar((array) $this->leitor->bloco($dados, $chaves[0]), $documento, $nome), $empresa),
             'processos' => LaudoPessoa::processos($this->processos($lote, $dados, $chaves, $documento, $nome), $empresa, count($anexos)),
             'protestos' => LaudoPessoa::protestos($linhas[0], (array) $this->leitor->bloco($dados, $chaves[0]),
                 $this->montar->protestos($linhas, $dados), $empresa),
