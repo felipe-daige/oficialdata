@@ -268,7 +268,9 @@ it('mostra os seis registros de Sanções e mantém o anexo do CNJ separado do r
     Storage::disk('local')->put($p->arquivo_path, Barryvdh\DomPDF\Facade\Pdf::loadHTML($html.'<p>fichadoimovel.com.br/v/teste</p><p style="page-break-before:always">CNJ</p>')->output());
 
     $resposta = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk();
-    $resposta->assertSee('data-visor-aba="ficha" aria-pressed="true"', false)
+    $resposta->assertSee('data-cheia-aba="original"', false)
+        ->assertSee('aria-label="Próxima página"', false)->assertSee('aria-label="Aumentar zoom"', false)
+        ->assertSee('data-visor-aba="ficha" aria-pressed="true"', false)
         ->assertSee('data-visor-aba="original" aria-pressed="false"', false)
         ->assertSee('data-registros hidden', false)
         ->assertSee('Comprovantes das consultas')->assertSee('6 fontes consultadas')
@@ -290,5 +292,6 @@ it('mantém os registros mesmo sem originais ou horário no PDF antigo', functio
 
     $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
         ->assertSee('2 fontes consultadas')->assertSee('Horário não registrado')->assertSee('Sem resposta')
-        ->assertSee('data-visor-aba="original"', false)->assertDontSee('data-ver-anexo', false);
+        ->assertSee('data-visor-aba="original"', false)->assertDontSee('data-ver-anexo', false)
+        ->assertDontSee('data-cheia-aba="original"', false);
 });

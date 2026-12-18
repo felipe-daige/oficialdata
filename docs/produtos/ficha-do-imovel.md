@@ -8,6 +8,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 # Ficha do Imóvel
 
 - [x] 17/12/2026 — Na ficha da pessoa, “Reconsultar” ao lado de “Abrir Resultado” abre a gaveta da avulsa com a pessoa preenchida. Vale para temas com um pedido e para o histórico, enquanto a consulta estiver à venda e o tema sem execução em curso.
+- [x] 17/12/2026 — Visor expandido exibe apenas as páginas do PDF, com navegação, zoom e ações do relatório.
 - [x] 17/12/2026 — O visor sempre abre no relatório completo. Certidões com várias fontes têm a segunda aba “Comprovantes das consultas”, com um registro por fonte e os originais disponíveis.
 
 - [x] 17/12/2026 — Ficha mostra os logos dos órgãos nos resultados de pedidos, com iniciais para fontes sem marca.
@@ -564,6 +565,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 17/12/2026 — A lista de comprovantes fica no pedido. Ver abre os originais. Sem anexos, a expansão abre o relatório completo. Enviar e Baixar usam o PDF completo.
 
 - 17/12/2026 — O resultado abre no relatório da Ficha do Imóvel inclusive ao voltar pelo histórico. Na aba de comprovantes, o botão Ver ocupa uma coluna própria apenas nas fontes com anexo.
 
