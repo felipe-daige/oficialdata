@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 18/12/2026 — Skynet respondeu à consulta por placa sem registro, conforme ledger do provedor.
 - [x] 18/12/2026 — AppConsultaAi confirmou indisponibilidade das três bases veiculares por ID de consulta.
 - [ ] 18/12/2026 — AppConsultaAi precisa reconhecer HTTP 200 com status pending minúsculo e distinguir NO_RECORD de falha técnica.
 - [x] 18/12/2026 — [AppConsultaAi](provedores/appconsultaai/smokes.md) devolveu HTTP 502 na Base Nacional após recarga.
