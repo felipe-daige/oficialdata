@@ -276,3 +276,25 @@ it('sem campos reconhecíveis, mostra o endereço inteiro num campo só', functi
 
     expect($html)->toContain('<dt>Endereço</dt><dd>RUA SEM CIDADE, 10</dd>')->not->toContain('<dt>Logradouro</dt>');
 });
+
+it('na página do lote, o convite vem antes da lista de endereços', function () {
+    $user = User::factory()->create();
+    $alvo = epAlvo($user);
+    $plano = App\Models\MonitoramentoPlano::porCodigo('gratuito') ?? App\Models\MonitoramentoPlano::firstOrFail();
+    $lote = ConsultaLote::create(['user_id' => $user->id, 'plano_id' => $plano->id, 'status' => ConsultaLote::STATUS_FINALIZADO, 'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'tab-ep', 'processado_em' => now()]);
+    $lote->participantes()->attach([$alvo->id]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id,
+        'participante_id' => $alvo->id,
+        'status' => ConsultaResultado::STATUS_SUCESSO,
+        'consultado_em' => now(),
+        'resultado_dados' => ['investigativa_cpf' => epLocalizacao(['RUA DAS FLORES, 50 - CENTRO, CAMPINAS-SP 13010000'])],
+    ]);
+
+    $html = $this->actingAs($user)->get('/app/consulta/lote/'.$lote->id)->assertOk()->getContent();
+
+    $convite = strpos($html, 'data-convite-fonte="cadastro_quod"');
+    expect($convite)->not->toBeFalse()
+        ->and($convite)->toBeLessThan(strpos($html, 'RUA DAS FLORES'))
+        ->and($html)->toContain('Descubra qual endereço é o mais recente');
+});

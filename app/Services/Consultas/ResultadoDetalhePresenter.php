@@ -4592,15 +4592,15 @@ class ResultadoDetalhePresenter
         $convite = match (true) {
             $chave === EnderecoMaisProvavel::LOCALIZACAO && ! $cruzamento['tem_bureau'] => [
                 'fonte' => EnderecoMaisProvavel::BUREAU,
-                'titulo' => 'Qual desses endereços é o mais recente?',
+                'titulo' => 'Descubra qual endereço é o mais recente',
                 'texto' => 'O bureau de crédito mostra quando a pessoa foi vista em cada endereço e se o CPF consta como falecido na Receita.',
                 'rotulo' => 'Ver endereços com data',
                 'icone' => 'calendario',
             ],
             $chave === EnderecoMaisProvavel::BUREAU && ! $cruzamento['tem_localizacao'] => [
                 'fonte' => EnderecoMaisProvavel::LOCALIZACAO,
-                'titulo' => 'Quer mais endereços, telefones e parentes?',
-                'texto' => 'A busca de localização traz outros endereços, telefones, e-mails e possíveis parentes.',
+                'titulo' => 'Encontre mais endereços, telefones e parentes',
+                'texto' => 'A busca de localização traz outros endereços, telefones, e-mails e possíveis parentes desta pessoa.',
                 'rotulo' => 'Ver mais endereços e contatos',
                 'icone' => 'contatos',
             ],
