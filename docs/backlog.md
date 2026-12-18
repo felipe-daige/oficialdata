@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 17/12/2026 — Visor expandido exibe apenas as páginas do PDF, com navegação, zoom e ações do relatório.
 - [x] 17/12/2026 — Resultado abre no relatório completo da Ficha e alinha o botão de anexo na lista de comprovantes.
 - [x] 17/12/2026 — Visor da Ficha reúne comprovantes de cada fonte e anexos originais.
 - [x] 17/12/2026 — Ficha mostra os logos dos órgãos nos resultados de pedidos, com iniciais para fontes sem marca.
