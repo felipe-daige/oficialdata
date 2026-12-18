@@ -19,6 +19,38 @@ use App\Support\Reports\ParecerPdf;
  */
 class LaudoPessoaPdf
 {
+    /** Registra o que foi consultado, sem usar a hora da reemissão como data da pesquisa. */
+    private function comprovantesSancoes(array $linhas, array $dados, array $anexos): array
+    {
+        $sites = [
+            'ceis' => ['CEIS', 'https://portaldatransparencia.gov.br/sancoes/consulta'],
+            'cnep' => ['CNEP', 'https://portaldatransparencia.gov.br/sancoes/consulta'],
+            'improbidade' => ['CNJ · Improbidade', 'https://www.cnj.jus.br/improbidade_adm/consultar_requerido.php'],
+            'sit_trabalho_escravo' => ['MTE · Trabalho escravo', config('listas_publicas.sites.mte_escravo')],
+            'ofac_sancoes' => ['OFAC · Lista SDN', config('listas_publicas.sites.ofac')],
+            'onu_sancoes' => ['ONU · Lista consolidada', config('listas_publicas.sites.onu')],
+        ];
+        $registros = [];
+        foreach ($linhas as $linha) {
+            $chave = $linha['chave'];
+            [$nome, $url] = $sites[$chave] ?? [$linha['rotulo'], null];
+            $meta = $this->leitor->metaDe($dados, $chave);
+            $registros[] = [
+                'nome' => $nome, 'url' => $url,
+                'hora' => HoraBr::de($meta['fim'] ?? $meta['em'] ?? null, 'd/m/Y H:i:s'),
+                'resultado' => match ($linha['situacao']) {
+                    LeitorResultados::POSITIVA => 'A conferir',
+                    LeitorResultados::NEGATIVA => 'Nada consta',
+                    LeitorResultados::NAO_CONSULTADA => 'Não consultada',
+                    default => 'Sem conclusão',
+                },
+                'anexo' => in_array($chave, array_column($anexos, 'chave'), true),
+            ];
+        }
+
+        return $registros;
+    }
+
     public function __construct(
         private LeitorResultados $leitor,
         private MontarRelatorioImovel $montar,
@@ -55,6 +87,10 @@ class LaudoPessoaPdf
                 $this->montar->protestos($linhas, $dados), $empresa),
             default => LaudoPessoa::certidoes($doc, $linhas, $blocos(), $empresa, count($anexos)),
         };
+
+        if ($doc === 'sancoes') {
+            $laudo['comprovantesSancoes'] = $this->comprovantesSancoes($linhas, $dados, $anexos);
+        }
 
         $paginas = array_sum(array_column($anexos, 'paginas'));
         $principal = ParecerPdf::render('reports.relatorio.pessoa', $laudo + [
