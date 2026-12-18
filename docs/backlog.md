@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-18
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 18/12/2026 — Animações de locação, vigia, kit e imóveis da pessoa na Ficha.
 - [x] 18/12/2026 — Balanço amortecido da placa do relatório Pronto para anunciar.
 - [x] 18/12/2026 — Miniaturas dos seis relatórios da Ficha animadas a partir da posição de repouso.
 - [x] 17/12/2026 — Miniatura animada do relatório Posso comprar? na Ficha.
