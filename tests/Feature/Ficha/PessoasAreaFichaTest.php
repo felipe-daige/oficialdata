@@ -237,6 +237,7 @@ it('cada tema tem o atalho dele: ver o que foi consultado, consultar o que falta
         ->assertSee('href="'.$cert->naArea().'" aria-label="Abrir o resultado de certidões"', false)->assertSee('Certidão da Justiça Federal')
         ->assertSee('Reconsultar')->getContent();
     expect(substr_count($html, '/app/certidoes/certidao-trabalhista/pedir?pessoa='.$id.'" data-relatorio'))->toBe(3);
+    expect(preg_match_all('~<a class="pp-acao pp-reconsultar"[^>]*>\s*<svg[^>]*>.*?</svg>\s*Reconsultar</a>\s*<a [^>]*>\s*<svg[^>]*>.*?</svg>\s*Abrir Resultado</a>~s', $html))->toBe(3);
     // A resposta não se repete para quem lê com leitor de tela (nem para quem copia o texto).
     expect(preg_replace('/\s+/', ' ', strip_tags($html)))->not->toContain('não consultado, não consultado')->not->toContain('abrir a ficha');
 });
@@ -294,7 +295,7 @@ it('onde apareceu: um pedido por linha, com os papéis, a situação e Abrir Res
     App\Models\FichaPessoaPedido::create(['ficha_pessoa_id' => $pessoa->id, 'ficha_pedido_id' => $p->id, 'papel' => 'dono', 'origem' => 'matricula', 'vinculo' => '50% do imóvel']);
 
     $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.$pessoa->id)->assertOk()->assertSee('href="#pp-onde"', false)->assertSee('1 pedido')->assertSee('Entrou como')->assertSee('Dono, 50% do imóvel')->assertSee('Achado na matrícula')->getContent();
-    expect(substr_count($html, 'class="pp-onde__pedido"'))->toBe(1)->and($html)->toMatch('#pp-onde__abrir" href="'.preg_quote($p->naArea(), '#').'">Abrir Resultado</a>#');
+    expect(substr_count($html, 'class="pp-onde__pedido"'))->toBe(1)->and($html)->toMatch('#pp-onde__abrir" href="'.preg_quote($p->naArea(), '#').'">\s*<svg[^>]*>.*?</svg>\s*Abrir Resultado</a>#s');
 });
 
 it('tema sem consulta avulsa à venda leva ao Posso comprar?, que consulta os cinco', function () {

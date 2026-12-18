@@ -198,8 +198,8 @@
                                 </div>
                             @endif
                             <div class="pp-onde__acoes">
-                                <a @class(['a-btn', 'pp-onde__abrir', 'a-btn--linha' => $o['rotulo'] !== 'Abrir Resultado']) href="{{ $o['link'] }}">{{ $o['rotulo'] }}</a>
                                 @include('ficha.partials.pessoa-reconsultar', ['pedido' => $o])
+                                <a @class(['a-btn', 'pp-onde__abrir', 'a-btn--linha' => $o['rotulo'] !== 'Abrir Resultado']) href="{{ $o['link'] }}">@if ($o['rotulo'] === 'Abrir Resultado')@include('ficha.partials.icone', ['nome' => 'olho']) @endif{{ $o['rotulo'] }}</a>
                             </div>
                         </li>
                     @endforeach

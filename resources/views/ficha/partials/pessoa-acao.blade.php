@@ -8,8 +8,8 @@
     <a class="pp-acao" href="#tema-{{ $t['tema'] }}" aria-label="Ver {{ mb_strtolower($t['rotulo']) }}">Ver</a>
 @elseif ($t['consultado'] && count($t['abrir']) === 1)
     <div class="pp-acoes-resultado">
-        <a class="pp-acao" href="{{ $t['abrir'][0]['link'] }}" aria-label="Abrir o resultado de {{ mb_strtolower($t['rotulo']) }}">{{ $t['abrir'][0]['rotulo'] }} @include('ficha.partials.icone', ['nome' => 'seta'])</a>
         @include('ficha.partials.pessoa-reconsultar', ['pedido' => $pedidosPorLink[$t['abrir'][0]['link']] ?? null])
+        <a class="pp-acao" href="{{ $t['abrir'][0]['link'] }}" aria-label="Abrir o resultado de {{ mb_strtolower($t['rotulo']) }}">@include('ficha.partials.icone', ['nome' => 'olho']) {{ $t['abrir'][0]['rotulo'] }}</a>
     </div>
 @elseif ($t['abrir'] !== [] && ! $t['consultado'])
     <a class="pp-acao" href="{{ $t['abrir'][0]['link'] }}">{{ $t['abrir'][0]['rotulo'] }}</a>
