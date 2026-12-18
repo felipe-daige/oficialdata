@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 18/12/2026 — AppConsultaAi precisa reconhecer HTTP 200 com status pending minúsculo e distinguir NO_RECORD de falha técnica.
 - [x] 18/12/2026 — [AppConsultaAi](provedores/appconsultaai/smokes.md) devolveu HTTP 502 na Base Nacional após recarga.
 - [x] 18/12/2026 — Ficha apresenta a certidão unificada da Justiça Federal como nacional, sem seletor de UF.
 - [x] 18/12/2026 — Animações de Posso comprar e Pronto para anunciar na Ficha.

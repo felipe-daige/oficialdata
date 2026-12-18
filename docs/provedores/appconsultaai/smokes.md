@@ -16,3 +16,7 @@ Ledger **append-only** do que já foi provado com dinheiro. Linha nova ao fim, n
 ## 2026-12-18 — Base Nacional
 
 `veicular/consulta-veicular` via Laravel, preço de catálogo R$ 1,70. Primeiro HTTP 402 por saldo insuficiente. Após recarga, duas tentativas com HTTP 502 por indisponibilidade temporária, sem dados nem `cost_cents`. Cobrança não confirmada.
+
+## 2026-12-18 — Buskar Cadastral
+
+Um POST em `veicular/buskar-cadastral` com `include_pdf=false`. Provider registrou fatal com HTTP 200 sem data. GET pelo mesmo query_id retornou HTTP 200 com status `pending` e depois `failed`, error_code `NO_RECORD`. Sem registro nessa base. cost_cents=490 mesmo na falha, débito líquido não verificado. Não repetir o POST.
