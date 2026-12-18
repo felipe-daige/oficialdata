@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-27
+atualizado: 2026-12-18
 owner: Claude
 tags: [provedor, directdata, contrato, openapi]
 ---
@@ -238,6 +238,10 @@ de data nem de status. Sem isso `Bem.vinculo` não tem como ser resolvido e tudo
 ❌ Sem flag de gravame: saber se o veículo presta custa +R$ 1,90 por placa.
 
 **Pendência de smoke:** periodicidade da base. A irmã `Frotas` admite ser **anual**.
+
+### ConsultaVeicular — nacional por PLACA
+
+OpenAPI verificado em 18/12/2026. O [teste por placa](smokes.md#2026-12-18--consultas-por-placa) falhou também na estadual e na FIPE. Não interpretar falha como ausência de registro.
 
 ### `GET /api/ConsultaVeicularEstadual` — `PLACA` — R$ 1,90 — ✅ fecha
 
