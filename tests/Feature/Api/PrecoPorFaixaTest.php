@@ -93,7 +93,7 @@ it('mantem o piso de fonte sensivel, que custa mais que a faixa', function () {
     // sensível. A faixa de revenda (R$ 0,39) é MENOR que isso: se ela virasse o preço, a chamada
     // sairia abaixo do custo. Para fonte sensível a faixa volta a ser só piso.
     expect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)
-        ->precificar(['investigativa_cpf'], $user->id, $canal)['total'])
+        ->precificar(['titular_telefone'], $user->id, $canal)['total'])
         ->toBe(1.0)
-        ->and(FaixaPrecoApi::precoCobreCusto('investigativa_cpf'))->toBeFalse();
+        ->and(FaixaPrecoApi::precoCobreCusto('titular_telefone'))->toBeFalse();
 });

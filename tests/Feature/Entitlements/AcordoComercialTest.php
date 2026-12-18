@@ -56,7 +56,7 @@ it('distingue trial com piso de um real da assinatura Corporativo ao custo', fun
 
                 continue;
             }
-            expect($precos['precos']['investigativa_cpf'])->toBe($trial ? 1.0 : 0.0);
+            expect($precos['precos']['investigativa_cpf'])->toBe($trial ? 19.9 : 0.0);
             $trial
                 ? expect($precos['precos']['crf_fgts'])->toBeGreaterThan(round(CustoFonte::de('crf_fgts'), 2))
                 : expect($precos['precos']['crf_fgts'])->toBe(round(CustoFonte::de('crf_fgts'), 2));

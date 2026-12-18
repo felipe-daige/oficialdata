@@ -2,6 +2,8 @@
 
 namespace App\Support\Ficha;
 
+use App\Services\Api\DocumentosPessoaApi;
+
 /**
  * Textos da página de cada consulta avulsa (`/documentos/{slug}`), no desenho aprovado em 09/12/2026.
  * O nome, a descrição e o prazo continuam em `DocumentosFicha`; a cobertura, em `CoberturaFicha`.
@@ -15,7 +17,7 @@ final class DocumentosFichaPagina
         'Pesquisas de imóveis' => ['pesquisa-previa', 'pesquisa-nacional', 'pesquisa-qualificada', 'quem-foi-dono'],
         'Registro, monitor e IPTU' => ['protocolo-eletronico', 'monitor-registral', 'certidao-iptu'],
         // Consultas avulsas de pessoa (11/12/2026): só aparecem as que têm preço nas opções da API (`DocumentosFicha::vende`).
-        'Consultas da pessoa' => ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos'],
+        'Consultas da pessoa' => ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente', 'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome'],
     ];
 
     /** Um ícone por consulta no catálogo do início (nomes de `ficha.partials.icone`), sem repetir. */
@@ -27,6 +29,7 @@ final class DocumentosFichaPagina
         'protocolo-eletronico' => 'enviar', 'monitor-registral' => 'sino', 'certidao-iptu' => 'recibo',
         'certidao-trabalhista' => 'predio', 'certidao-civel-tj' => 'balanca', 'certidao-justica-federal' => 'livro',
         'protestos' => 'alerta', 'debitos-federais' => 'dinheiro', 'dividas' => 'porcento', 'sancoes' => 'triangulo', 'processos' => 'lista',
+        'endereco-recente' => 'alfinete', 'contatos-enderecos' => 'telefone', 'endereco-completo' => 'alvo', 'cpf-pelo-nome' => 'perfil',
     ];
 
     /** Abas do catálogo no celular (nome curto e ícone de cada grupo). */
@@ -46,6 +49,7 @@ final class DocumentosFichaPagina
         'protocolo-eletronico' => 'Registro da escritura', 'monitor-registral' => 'Monitor da matrícula', 'certidao-iptu' => 'Certidão de IPTU',
         'certidao-trabalhista' => 'Trabalhista', 'certidao-civel-tj' => 'Certidão cível', 'certidao-justica-federal' => 'Justiça Federal',
         'protestos' => 'Protestos', 'debitos-federais' => 'Débitos federais', 'dividas' => 'Dívidas', 'sancoes' => 'Sanções', 'processos' => 'Processos',
+        'endereco-recente' => 'Endereço recente', 'contatos-enderecos' => 'Contatos', 'endereco-completo' => 'Localização completa', 'cpf-pelo-nome' => 'CPF pelo nome',
     ];
 
     /** Prazo curto de cada consulta, no cartão da conta (/app/certidoes). O prazo inteiro fica no resumo. */
@@ -57,6 +61,7 @@ final class DocumentosFichaPagina
         'certidao-iptu' => 'Minutos',
         'certidao-trabalhista' => 'Minutos', 'certidao-civel-tj' => 'Minutos a horas', 'certidao-justica-federal' => 'Minutos a horas',
         'protestos' => 'Minutos', 'debitos-federais' => 'Minutos', 'dividas' => 'Minutos', 'sancoes' => 'Minutos', 'processos' => 'Cerca de 30 min',
+        'endereco-recente' => 'Minutos', 'contatos-enderecos' => 'Minutos', 'endereco-completo' => 'Minutos', 'cpf-pelo-nome' => 'Minutos',
     ];
 
     private const RI = 'Cartório de registro de imóveis, pelo sistema oficial dos cartórios.';
@@ -72,6 +77,11 @@ final class DocumentosFichaPagina
 
     /** Consultas nacionais sem seleção de estado. */
     private const DA_PESSOA_NACIONAL = ['Nome e CPF ou CNPJ da pessoa', 'A data de nascimento, se for pessoa física'];
+
+    /** Localizar pessoa pelo CPF. */
+    private const DE_LOCALIZAR = ['Nome e CPF da pessoa', 'O motivo da consulta', 'Uma conta com o e-mail confirmado'];
+
+    private const SEM_CADASTRO = 'O preço aparece antes do Pix. Se a base não tiver cadastro da pessoa, a consulta é cobrada mesmo assim.';
 
     private const TRAZ_VENDEDOR = 'a matrícula explicada e a situação do vendedor.';
 
@@ -266,6 +276,46 @@ final class DocumentosFichaPagina
                 'usos' => ['Ver se o vendedor responde a processo que pode atingir o imóvel.', 'Conhecer o histórico de uma pessoa antes do contrato.', 'Avaliar um inquilino ou um fiador.'],
                 'precisa' => self::DA_PESSOA_NACIONAL, 'fonte' => 'Os tribunais de todo o Brasil que pesquisam por CPF ou CNPJ, pelos sites oficiais. A lista está abaixo.', 'ficha' => 'posso-comprar',
                 'traz' => self::TRAZ_VENDEDOR,
+            ],
+            DocumentosPessoaApi::ENDERECO => [
+                'curto' => 'Onde a pessoa ou a empresa foi vista por último, com a data.',
+                'entrega' => 'O resultado na tela e em PDF',
+                'recebe' => ['O endereço mais recente da base, com a data em que foi visto', 'Outros endereços vistos perto dessa data e até 5 telefones',
+                    'Aviso quando a data é antiga ou o nome não confere'],
+                'exemplo' => [['Pessoa', self::CPF_EXEMPLO], ['Cidade', 'Campinas/SP'], ['Visto na base em', '12/11/2026']],
+                'usos' => ['Falar com o dono do imóvel para uma proposta.', 'Mandar uma notificação ou cobrar um contrato.', 'Conferir o endereço que a pessoa informou.'],
+                'precisa' => ['Nome e CPF ou CNPJ da pessoa', 'O motivo da consulta', 'Uma conta com o e-mail confirmado'],
+                'fonte' => 'Quod, bureau de crédito. É base privada, não é certidão.',
+                'nota' => self::SEM_CADASTRO,
+                'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
+            ],
+            DocumentosPessoaApi::CONTATOS => [
+                'curto' => 'Endereços, telefones e e-mails ligados ao CPF.',
+                'entrega' => 'O resultado na tela e em PDF',
+                'recebe' => ['Até 10 endereços, até 10 telefones e e-mails', 'A base não diz a data nem qual é o mais recente', 'Aviso quando o nome não confere'],
+                'exemplo' => [['Pessoa', self::CPF_EXEMPLO], ['Endereços', '3 encontrados'], ['Telefones', '2 encontrados']],
+                'usos' => ['Falar com o dono do imóvel para uma proposta.', 'Achar outro contato quando o telefone não atende.', 'Mandar uma notificação ou cobrar um contrato.'],
+                'precisa' => self::DE_LOCALIZAR, 'fonte' => 'Base privada de localização. Não é certidão.', 'nota' => self::SEM_CADASTRO,
+                'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
+            ],
+            DocumentosPessoaApi::COMPLETO => [
+                'curto' => 'O endereço com data e todos os contatos, das duas bases.',
+                'entrega' => 'O resultado na tela e em PDF',
+                'recebe' => ['O endereço mais recente, com a data em que foi visto', 'Os outros endereços, telefones e e-mails das duas bases', 'Se uma base não responder, o valor dela volta'],
+                'exemplo' => [['Pessoa', self::CPF_EXEMPLO], ['Endereço', 'Campinas/SP, visto em 12/11/2026'], ['Aparece em', 'Duas bases']],
+                'usos' => ['Localizar o dono que mudou de endereço.', 'Confirmar um endereço em duas bases antes de notificar.', 'Reunir todos os contatos numa consulta só.'],
+                'precisa' => self::DE_LOCALIZAR, 'fonte' => 'Quod, bureau de crédito, e base privada de localização. Não é certidão.', 'nota' => self::SEM_CADASTRO,
+                'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
+            ],
+            DocumentosPessoaApi::NOME => [
+                'curto' => 'Quem tem este nome, com CPF e nascimento.',
+                'entrega' => 'A lista na tela e em PDF',
+                'recebe' => ['O CPF, a data de nascimento e o sexo de cada pessoa com o nome', 'Nome igual não é a mesma pessoa: você confere pelo nascimento'],
+                'exemplo' => [['Nome', 'Maria Exemplo da Silva'], ['Encontradas', '2 pessoas'], ['CPF', '***.482.117-**']],
+                'usos' => ['Achar o CPF do dono que aparece só pelo nome.', 'Separar pessoas com o mesmo nome.', 'Ter o CPF para pedir as outras consultas.'],
+                'precisa' => ['O nome completo da pessoa', 'O motivo da consulta', 'Uma conta com o e-mail confirmado'],
+                'fonte' => 'Base privada de localização. Não é certidão.', 'nota' => 'O preço aparece antes do Pix. Se a base não achar ninguém, a consulta é cobrada mesmo assim.',
+                'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
             ],
         ];
     }

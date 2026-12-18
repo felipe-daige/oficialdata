@@ -29,7 +29,7 @@ test('dentro da cota a localização e o crédito saem a R$ 0; o resto paga', fu
         ->and($r['precos_por_alvo']['alvo1']['total'])->toBe(9.9);
 });
 
-test('Investigação 50 cobra R$ 2,97 pela 51ª localização do dia', function () {
+test('Investigação 50 cobra R$ 5,97 pela 51ª localização do dia', function () {
     Http::preventStrayRequests();
     Bus::fake();
     $this->freezeTime();
@@ -49,7 +49,7 @@ test('Investigação 50 cobra R$ 2,97 pela 51ª localização do dia', function 
     ]);
     $cliente = donoTeste($user->id);
     $this->actingAs($user);
-    foreach (['52998224725' => 0, '24971563792' => 2.97] as $cpf => $preco) {
+    foreach (['52998224725' => 0, '24971563792' => 5.97] as $cpf => $preco) {
         $participante = Participante::create([
             'cliente_id' => $cliente, 'user_id' => $user->id, 'documento' => $cpf,
             'tipo_documento' => 'PF', 'razao_social' => 'Pessoa de Teste',
@@ -67,10 +67,10 @@ test('Investigação 50 cobra R$ 2,97 pela 51ª localização do dia', function 
             ->toBe($preco === 0 ? 1 : 0);
     }
 
-    expect((float) $user->fresh()->credits)->toBe(17.03)
+    expect((float) $user->fresh()->credits)->toBe(14.03)
         ->and(app(FranquiaCota::class)->restante($user, EixoFranquia::LOCALIZACAO))->toBe(0);
     Bus::assertBatched(fn ($batch) => $batch->jobs->contains(fn ($job) => $job instanceof ProcessarConsultaJob
-        && $job->precosVenda['investigativa_cpf'] === 2.97));
+        && $job->precosVenda['investigativa_cpf'] === 5.97));
 });
 
 test('lote investigativo trava a conta antes de precificar e libera ao falhar', function (string $codigo) {

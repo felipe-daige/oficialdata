@@ -21,11 +21,13 @@ class AplicabilidadeMatriz
      * @param  list<string>  $fontes  chaves selecionadas pelo usuário
      * @param  iterable<array<string, mixed>>  $alvos  alvos já montados (com `tipo`, `id` e, quando houver, `tipo_pessoa`)
      * @param  Modo  $modo  quanto exigir do alvo e a que custo — ver `Modo`
+     * @param  list<string>  $conferidas  fontes que quem chama JÁ conferiu no ar e liberadas para a conta. O catálogo decide
+     *                                    a liberação por conta pela pessoa logada, e na API não há pessoa (`DocumentosPessoaApi`).
      */
-    public function montar(array $fontes, iterable $alvos, Modo $modo = Modo::EXECUCAO): Matriz
+    public function montar(array $fontes, iterable $alvos, Modo $modo = Modo::EXECUCAO, array $conferidas = []): Matriz
     {
         $fontes = array_values(array_unique(array_map('strval', $fontes)));
-        $disponiveis = $this->catalogo->chavesDisponiveis();
+        $disponiveis = array_values(array_unique([...$this->catalogo->chavesDisponiveis(), ...$conferidas]));
 
         $linhas = [];
         $ordem = [];

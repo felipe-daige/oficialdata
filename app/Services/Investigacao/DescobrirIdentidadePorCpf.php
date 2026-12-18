@@ -4,6 +4,7 @@ namespace App\Services\Investigacao;
 
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\Exceptions\SaldoInsuficiente;
 use App\Services\Consultas\NomeOficialNaFicha;
 use App\Services\Consultas\PreconsultaCpfStore;
 use App\Services\PrivCpfDataService;
@@ -123,7 +124,7 @@ class DescobrirIdentidadePorCpf
                 'consulta_lote',
                 'Descoberta de identidade por CPF na abertura de investigação',
             )) {
-                throw new RuntimeException($this->saldo->motivoIndisponibilidade($user, $preco)
+                throw new SaldoInsuficiente($preco, (float) $this->saldo->getBalance($user), $this->saldo->motivoIndisponibilidade($user, $preco)
                     ?? 'Não foi possível descontar o saldo desta consulta.');
             }
 

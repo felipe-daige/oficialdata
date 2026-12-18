@@ -93,6 +93,47 @@ class EnderecoMaisProvavel
      */
     public function montar(array $porFonte, string $documento = ''): array
     {
+        $grupos = $this->grupos($porFonte);
+        $principal = ($grupos[0]['visto_em'] ?? null) !== null ? $grupos[0] : null;
+        $recentes = [];
+        if ($principal !== null) {
+            $corte = CarbonImmutable::parse($principal['visto_em'])->subDays(self::JANELA_RECENTE_DIAS)->toDateString();
+            foreach (array_slice($grupos, 1) as $g) {
+                if ($g['visto_em'] !== null && $g['visto_em'] >= $corte) {
+                    $recentes[] = $this->exibir($g);
+                }
+            }
+        }
+
+        return [
+            'documento' => $documento,
+            'principal' => $principal === null ? null : $this->exibir($principal),
+            'tambem_recentes' => array_slice($recentes, 0, 2),
+            'total' => count($grupos),
+            'sem_data' => $grupos !== [] && $principal === null,
+            'tem_bureau' => isset($porFonte[self::BUREAU]),
+            'tem_localizacao' => isset($porFonte[self::LOCALIZACAO]),
+        ];
+    }
+
+    /**
+     * Todos os endereços, um por lugar: os com data primeiro, do mais novo ao mais velho; depois os sem data, sem dizer
+     * qual é o mais novo. É a lista da consulta vendida na Ficha (18/12/2026).
+     *
+     * @param  array<string, array<string, mixed>>  $porFonte
+     * @return list<array{endereco: string, campos: ?array<string, ?string>, visto_em: ?string, bases: int, fontes: list<string>}>
+     */
+    public function lista(array $porFonte): array
+    {
+        return array_map(fn (array $g) => $this->exibir($g), $this->grupos($porFonte));
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $porFonte
+     * @return list<array<string, mixed>>
+     */
+    private function grupos(array $porFonte): array
+    {
         $extrator = new ExtratorAtomos;
         $grupos = [];
         foreach ($porFonte as $fonte => $bloco) {
@@ -117,26 +158,7 @@ class EnderecoMaisProvavel
 
         usort($grupos, fn ($a, $b) => [$b['visto_em'] ?? '', count($b['fontes'])] <=> [$a['visto_em'] ?? '', count($a['fontes'])]);
 
-        $principal = ($grupos[0]['visto_em'] ?? null) !== null ? $grupos[0] : null;
-        $recentes = [];
-        if ($principal !== null) {
-            $corte = CarbonImmutable::parse($principal['visto_em'])->subDays(self::JANELA_RECENTE_DIAS)->toDateString();
-            foreach (array_slice($grupos, 1) as $g) {
-                if ($g['visto_em'] !== null && $g['visto_em'] >= $corte) {
-                    $recentes[] = $this->exibir($g);
-                }
-            }
-        }
-
-        return [
-            'documento' => $documento,
-            'principal' => $principal === null ? null : $this->exibir($principal),
-            'tambem_recentes' => array_slice($recentes, 0, 2),
-            'total' => count($grupos),
-            'sem_data' => $grupos !== [] && $principal === null,
-            'tem_bureau' => isset($porFonte[self::BUREAU]),
-            'tem_localizacao' => isset($porFonte[self::LOCALIZACAO]),
-        ];
+        return $grupos;
     }
 
     /** @param list<array<string, mixed>> $grupos */

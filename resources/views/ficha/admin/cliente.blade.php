@@ -109,6 +109,11 @@
                             </label>
                             <p class="a-fina" id="limite-credito">De R$ 0,01 a R$ 1.000,00 por crédito.</p>
                         @endif
+                        @if ($acao === 'liberar-localizacao')
+                            <p class="a-fina">Abre para a conta: contatos e endereços, localização completa e CPF pelo nome. Escreva quem é o cliente e por que ele precisa.</p>
+                        @elseif ($acao === 'retirar-localizacao')
+                            <p class="a-fina">A conta deixa de pedir estas consultas. Os pedidos já feitos continuam com ela.</p>
+                        @endif
                         @if ($acao !== 'senha')
                             <label class="a-campo">{{ $acao === 'nota' ? 'Nota' : 'Motivo' }}
                                 <textarea name="motivo" maxlength="1000" required>{{ $formulario === $acao ? $motivoAnterior : '' }}</textarea>
@@ -172,6 +177,7 @@
                         <div>
                             <strong>{{ match ($log->acao) {
                                 'ficha_cliente_nota' => 'Nota',
+                                'fontes_sensiveis_definir' => array_intersect((array) data_get($log->detalhe, 'depois'), \App\Services\Ficha\AdminClientesFicha::LOCALIZACAO) !== [] ? 'Localizar pessoas liberado' : 'Localizar pessoas retirado',
                                 'ficha_cliente_senha' => data_get($log->detalhe, 'enviado') ? 'Link de senha enviado' : 'Envio do link de senha limitado',
                                 default => $log->acao_label,
                             } }}</strong>

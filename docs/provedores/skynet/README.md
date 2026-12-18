@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-17
+atualizado: 2026-12-18
 owner: OficialData
 tags: [provedor, telegram, investigacao, dados-sensiveis]
 ---
@@ -11,8 +11,8 @@ tags: [provedor, telegram, investigacao, dados-sensiveis]
 
 ## Cota do Investigação 50 — decisão de 16/12/2026
 
-A consulta investigativa de CPF sai a R$ 2,97 após as 50 localizações do dia, pelo desconto de
-70% sobre R$ 9,90. [Contrato da cota](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
+A consulta investigativa de CPF sai a R$ 5,97 após as 50 localizações do dia, pelo desconto de
+70% sobre R$ 19,90 (preço de 18/12/2026; era R$ 9,90). [Contrato da cota](../../plataforma/camada-consultas/cota-diaria.md#investigação-08122026-fase-2).
 
 ## Comprovante no relatório e imagens completas — 16/10/2026
 
@@ -154,10 +154,16 @@ mascarado nos logs. Candidatos de `/nome`, quando o caminho é o nó mascarado d
 por nome canônico e pela máscara publicada pela Receita antes de chegar à tela. “Possíveis vizinhos”
 do `/cpf3` são ruído: não são parseados nem persistidos.
 
+Os endereços do `/cpf3` vêm **sem data**, e a ordem da lista não é por recência: nunca apresentar o primeiro como o mais
+recente. Quem responde "endereço mais recente" é a Quod (`cadastro_quod`), que data cada endereço. As duas
+fontes se complementam. Na Ficha do Imóvel, `investigativa_cpf` e `busca_cpf_por_nome` entram sem parentes e só para a conta
+liberada uma a uma (decisão do Felipe, 18/12/2026, que troca a de 17/12).
+
 ## Comandos ligados no produto (2026-08-27)
 
-Os **cinco** comandos com resposta medida estão no ar, todos a **R$ 1,00** e todos como fonte
-sensível com **gate próprio por comando** — ligar um não publica os outros:
+Os **cinco** comandos com resposta medida estão no ar, todos como fonte sensível (preço de 18/12/2026:
+`/cpf3` R$ 19,90 e `/nome` R$ 9,90, na tela e na API; os outros três, R$ 1,00), com
+**gate próprio por comando**: ligar um não publica os outros:
 
 | Comando | Chave da fonte | Gate | Onde é vendido |
 |---|---|---|---|
@@ -174,7 +180,7 @@ medida.
 é a venda avulsa da chamada crua; dentro do canvas quem responde é
 `App\Services\Investigacao\BuscarCpfPorNome`, que filtra os candidatos pelos dígitos publicados pela
 Receita, confirma sozinho quando sobra um só e grava a identidade em `identidades_declaradas`. O
-preço é o MESMO nos dois (R$ 1,00) para que a superfície escolhida não vire arbitragem, e o modal
+preço é o MESMO nos dois (R$ 9,90) para que a superfície escolhida não vire arbitragem, e o modal
 “ver catálogo” do canvas **esconde** a fonte crua (`InvestigacaoController::CATALOGO_FORA_DO_CANVAS`)
 — dois controles para o mesmo clique na mesma tela é o padrão que o produto já rejeitou.
 

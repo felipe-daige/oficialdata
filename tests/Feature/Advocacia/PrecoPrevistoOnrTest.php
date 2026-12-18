@@ -149,8 +149,9 @@ it('sem preço previsto quando a faixa não cobre o custo do provedor', function
     expect(\Illuminate\Support\Arr::only(PrecoVitrineApi::previsto($es), ['avulso', 'atacado', 'emolumento', 'previsto']))->toBe(['avulso' => 0.66, 'atacado' => 0.39, 'emolumento' => false, 'previsto' => true]);
     config(['advocacia.custo_provedor.cnd_estadual' => 5.0]);
     expect(PrecoVitrineApi::previsto($es))->toBeNull()
-        // Investigativa: a faixa de revenda não cobre o custo de hoje, então nem nasce com preço.
-        ->and(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('ficha-investigativa-cpf')))->toBeNull();
+        // Investigativa: a faixa de revenda não cobre o custo de hoje, então nem nasce com preço. A ficha por CPF tem preço próprio (18/12/2026).
+        ->and(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('titular-telefone')))->toBeNull()
+        ->and(PrecoVitrineApi::previsto(app(CatalogoApisProprias::class)->porSlug('ficha-investigativa-cpf'))['avulso'])->toBe(19.9);
 });
 
 it('previsto não vale para API aberta nem para spec sem fonte', function () {

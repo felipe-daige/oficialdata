@@ -56,12 +56,13 @@ class LoteRelatorio
      * @param  array<string, mixed>  $resumo
      * @param  (callable(ConsultaLote): void)|null  $antesDoJob
      * @param  array<string, mixed>  $log
+     * @param  list<string>  $conferidas  ver `AplicabilidadeMatriz::montar`
      */
     public function abrirLote(int $userId, string $tipoPessoa, ?string $finalidade, array $alvo, array $fontes, string $tabId, string $origem,
         array $resumo = [], bool $referenciaNoAlvo = false, ?callable $antesDoJob = null, ?string $nomeBatch = null, array $log = [],
-        bool $fatiado = false, ?string $fila = null): ConsultaLote
+        bool $fatiado = false, ?string $fila = null, array $conferidas = []): ConsultaLote
     {
-        $matriz = $this->matriz->montar($fontes, [$alvo], Modo::OFERTA);
+        $matriz = $this->matriz->montar($fontes, [$alvo], Modo::OFERTA, $conferidas);
         $aplicaveis = $matriz->fontesDe($alvo);
         $sensivel = $this->catalogo->selecaoTemSensivel($aplicaveis);
 

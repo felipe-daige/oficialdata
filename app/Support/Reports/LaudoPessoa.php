@@ -34,6 +34,10 @@ final class LaudoPessoa
         'dividas' => 'Dívidas e pendências federais',
         'sancoes' => 'Sanções e listas restritivas',
         'processos' => 'Processos na Justiça',
+        'endereco-recente' => 'Endereço mais recente',
+        'contatos-enderecos' => 'Contatos e endereços',
+        'endereco-completo' => 'Localização completa',
+        'cpf-pelo-nome' => 'CPF pelo nome',
     ];
 
     private const ADVOGADO = 'Peça a certidão do processo e mostre a um advogado.';
@@ -388,6 +392,117 @@ final class LaudoPessoa
             'maisProtestos' => $titulos === [] ? 0 : max(0, $n - count($titulos)),
             'tribunais' => [], 'semNada' => [], 'semNadaTotal' => 0,
             'limite' => 'A consulta mostra os protestos registrados na data deste laudo.',
+        ];
+    }
+
+    /**
+     * Endereço mais recente (17/12/2026), contatos e endereços e localização completa (18/12/2026). O PDF e a tela da Ficha
+     * usam os mesmos textos. Achar endereço não é apontamento: nada aqui é verde nem vermelho, e nunca se diz "atual", só a
+     * data em que a base viu a pessoa ali. A base de localização não traz data nem ordem, e o texto diz isso.
+     *
+     * @param  array<string, mixed>  $e  o que `EnderecoRecentePessoa::dasBases` devolve
+     * @return array<string, mixed>
+     */
+    public static function endereco(array $e, bool $empresa): array
+    {
+        $alvo = $empresa ? 'a empresa' : 'a pessoa';
+        $doc = $empresa ? 'CNPJ' : 'CPF';
+        $p = $e['principal'] ?? null;
+        $outros = (array) ($e['outros'] ?? []);
+        $telefones = (array) ($e['telefones'] ?? []);
+        $emails = (array) ($e['emails'] ?? []);
+        $bases = (array) ($e['bases'] ?? ['quod']);
+        $local = in_array('localizacao', $bases, true);
+        $quod = in_array('quod', $bases, true);
+        $faltou = (array) ($e['faltou'] ?? []);
+        $total = (int) ($e['total'] ?? count($outros));
+        // Sem a Quod nenhuma linha tem data: a coluna some em vez de repetir "Sem data".
+        $data = fn (array $x) => $x['visto_em'] ?? ($quod ? 'Sem data' : null);
+        $linha = fn (array $x) => [implode(', ', array_filter([$x['rua'], $x['complemento'], $x['bairro'], $x['cidade'], $x['cep'] !== null ? 'CEP '.$x['cep'] : null])), $data($x)];
+        $contatos = match (true) {
+            $telefones !== [] && $emails !== [] => '. Veja os telefones e e-mails abaixo.',
+            $telefones !== [] => '. Veja os telefones abaixo.',
+            $emails !== [] => '. Veja os e-mails abaixo.',
+            default => '.',
+        };
+        $avisos = array_values(array_filter([
+            $faltou !== [] ? ['cor' => 'amarelo', 'icone' => 'alerta', 'selo' => 'Incompleto', 'titulo' => 'Uma das bases não respondeu', 'detalhe' => [],
+                'significa' => 'Este resultado saiu só com '.($quod ? 'a Quod' : 'a base de localização').'. O valor da que faltou foi devolvido.',
+                'fazer' => 'Se precisar das duas, peça de novo mais tarde.'] : null,
+            ($e['nome_confere'] ?? null) === false ? ['cor' => 'amarelo', 'icone' => 'perfil', 'selo' => 'Confira', 'titulo' => 'O nome na base é outro', 'detalhe' => [],
+                'significa' => 'A base traz um nome diferente do que você informou para este '.$doc.'. Pode ser mudança de nome ou número trocado.',
+                'fazer' => 'Confira o número no documento antes de usar o endereço.'] : null,
+            ($e['falecido'] ?? false) ? ['cor' => 'amarelo', 'icone' => 'alerta', 'selo' => 'Confira', 'titulo' => 'A base indica titular falecido', 'detalhe' => [],
+                'significa' => 'O endereço pode ser o da última residência.', 'fazer' => 'Procure o inventariante ou a família.'] : null,
+        ]));
+
+        return [
+            'onde' => match (true) {
+                $local && $quod => 'Quod, bureau de crédito, e base privada de localização',
+                $local => 'Base privada de localização',
+                default => 'Quod, bureau de crédito',
+            },
+            'sinal' => match ($e['situacao'] ?? null) {
+                'achou' => ['titulo' => 'Visto na base em '.($p['visto_em'] ?? ''), ...($e['antigo'] ?? false)
+                    ? ['cor' => 'amarelo', 'rotulo' => 'Data antiga', 'frase' => 'É o mais recente '.($local ? 'entre os que têm data' : 'desta base').', mas a data tem mais de um ano. Confirme antes de ir ou de notificar.']
+                    : ['cor' => 'info', 'rotulo' => 'Encontrado', 'frase' => 'É o endereço mais recente '.($local ? 'entre os que têm data' : 'desta base').'. Confirme antes de ir ou de notificar.']],
+                'sem_data' => $quod
+                    ? ['cor' => 'amarelo', 'rotulo' => 'Sem data', 'titulo' => 'Há endereço, mas sem data', 'frase' => 'Não dá para dizer qual é o mais recente. Veja abaixo os que a base traz.']
+                    : ['cor' => 'info', 'rotulo' => 'Encontrado', 'titulo' => $total === 1 ? 'Encontramos 1 endereço' : 'Encontramos '.$total.' endereços',
+                        'frase' => 'Esta base não diz a data, nem qual é o mais recente. Confirme antes de ir ou de notificar.'],
+                'sem_endereco' => ['cor' => 'cinza', 'rotulo' => 'Sem endereço', 'titulo' => 'A base não tem endereço', 'frase' => 'Há cadastro deste documento, mas sem endereço'.$contatos],
+                default => ['cor' => 'cinza', 'rotulo' => 'Sem cadastro', 'titulo' => 'A base não tem cadastro deste documento',
+                    'frase' => 'Confira o número. Nem todo mundo tem cadastro '.($local ? 'nesta base.' : 'em bureau de crédito.')],
+            },
+            'tituloQuadros' => 'O endereço',
+            'quadros' => $p === null ? [] : array_values(array_filter([
+                ['casa', 'Rua e número', null, $p['rua']],
+                $p['complemento'] !== null ? ['predio', 'Complemento', null, $p['complemento']] : null,
+                $p['bairro'] !== null ? ['mapa', 'Bairro', null, $p['bairro']] : null,
+                $p['cidade'] !== null ? ['mapa', 'Cidade', null, $p['cidade']] : null,
+                $p['cep'] !== null ? ['enviar', 'CEP', null, $p['cep']] : null,
+                ['relogio', 'Visto na base em', null, $p['visto_em']],
+                $local && $quod ? ['lista', 'Aparece em', null, ($p['bases'] ?? 1) > 1 ? 'Duas bases' : 'Uma base'] : null,
+            ])),
+            'tituloPontos' => 'Antes de usar', 'pontos' => $avisos,
+            'outrosEnderecos' => array_map($linha, $outros),
+            'tituloOutros' => match (true) {
+                $p === null => 'Endereços na base',
+                $local => 'Outros endereços',
+                default => 'Outros endereços recentes',
+            },
+            'telefones' => array_map(fn ($t) => [$t['numero'], $data($t)], $telefones),
+            'emails' => array_map(fn (string $x) => [$x, null], $emails),
+            'outros' => [], 'mais' => 0, 'protestos' => [], 'maisProtestos' => 0, 'tribunais' => [], 'semNada' => [], 'semNadaTotal' => 0,
+            'limite' => ($local
+                ? 'Informação de base privada'.($quod ? ', uma delas a Quod, bureau de crédito' : ' de localização').'. Não é certidão. '
+                : 'Informação da Quod, bureau de crédito, que é base privada. Não é certidão. ')
+                .($p === null ? '' : 'A data é a última vez que a base viu '.$alvo.' ali, não a prova de que continua no lugar. ').'Use só para o motivo informado no pedido.',
+        ];
+    }
+
+    /**
+     * CPF pelo nome (18/12/2026): todos os candidatos, sem dizer qual é o procurado. A tela usa os mesmos textos.
+     *
+     * @param  array<string, mixed>  $c  o que `CandidatosPorNome::montar` devolve
+     * @return array<string, mixed>
+     */
+    public static function candidatos(array $c): array
+    {
+        $lista = (array) ($c['lista'] ?? []);
+        $n = count($lista);
+        $mais = (int) ($c['total_base'] ?? 0) > $n;
+
+        return [
+            'onde' => 'Base privada de localização',
+            'sinal' => $n === 0
+                ? ['cor' => 'cinza', 'rotulo' => 'Nada encontrado', 'titulo' => 'A base não achou ninguém com este nome', 'frase' => 'Confira a grafia e tente o nome completo, sem abreviar.']
+                : ['cor' => $n === 1 ? 'info' : 'amarelo', 'rotulo' => $n === 1 ? 'Encontrado' : 'Confira qual é', 'titulo' => $n === 1 ? '1 pessoa com este nome' : $n.' pessoas com este nome',
+                    'frase' => 'Nome igual não é a mesma pessoa. Confira a data de nascimento antes de usar o CPF.'
+                        .($mais ? ' A base achou '.number_format((int) $c['total_base'], 0, ',', '.').' e mostrou só estas: um nome mais completo reduz a lista.' : '')],
+            'quadros' => [], 'pontos' => [], 'candidatos' => $lista,
+            'outros' => [], 'mais' => 0, 'protestos' => [], 'maisProtestos' => 0, 'tribunais' => [], 'semNada' => [], 'semNadaTotal' => 0,
+            'limite' => 'Informação de base privada. Não é certidão e não prova que o CPF é de quem você procura. Use só para o motivo informado no pedido.',
         ];
     }
 

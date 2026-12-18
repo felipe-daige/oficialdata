@@ -22,6 +22,7 @@ beforeEach(function () {
     config()->set('telegram.skynet.precos.nome', 1.00);
     // Preço fixo nesta suíte de débito, estorno e idempotência.
     config()->set('advocacia.preco_gratuito_por_categoria.investigacao', 1.00);
+    config()->set('advocacia.precos.busca_cpf_por_nome', 1.00);
 });
 
 function contextoBuscaCpf(): array
