@@ -55,6 +55,7 @@ it('cada consulta monta as chaves do estado e do tipo', function () {
 
     expect($api->chaves('certidao-trabalhista', 'PJ', 'SP'))->toBe(['cndt'])
         ->and($api->chaves('certidao-justica-federal', 'PF', 'SP'))->toBe(['certidao_trf'])
+        ->and($api->chaves('certidao-justica-federal', 'PF', ''))->toBe(['certidao_trf'])
         ->and($api->chaves('protestos', 'PF', 'SP'))->toBe(['protestos'])
         ->and($api->chaves('debitos-federais', 'PJ', 'SP'))->toBe(['cnd_federal'])
         ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos'])
@@ -707,12 +708,14 @@ it('orça e abre o lote avulso com as fontes do tema e do tipo de pessoa', funct
         ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(round(count($chaves) * 4.9, 2));
 })->with(['dividas', 'sancoes'])->with(['PF', 'PJ']);
 
-it('aceita protestos sem UF desde o orçamento e mantém a UF da certidão estadual', function () {
+it('aceita protestos e certidão federal sem UF desde o orçamento e mantém a UF da certidão estadual', function () {
     Bus::fake();
     [, , $token] = contaPessoaDoc();
     $dados = corpoPessoaDoc();
     unset($dados['uf']);
     $this->postJson('/v1/orcamento/documento/protestos', $dados, hPessoaDoc($token))->assertOk()->assertJsonPath('data.0.liberado', true);
+    $this->postJson('/v1/orcamento/documento/certidao-justica-federal', $dados, hPessoaDoc($token))->assertOk()->assertJsonPath('data.0.liberado', true);
+    $this->postJson('/v1/documentos/certidao-justica-federal', $dados + ['referencia' => 'cjf-sem-uf'], hPessoaDoc($token))->assertStatus(202);
     $this->postJson('/v1/documentos/protestos', $dados + ['referencia' => 'sem-uf'], hPessoaDoc($token))->assertStatus(202);
     $this->postJson('/v1/orcamento/documento/certidao-civel-tj', $dados, hPessoaDoc($token))->assertStatus(422);
 });
