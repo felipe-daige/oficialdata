@@ -65,7 +65,7 @@
                   <div class="t-claro" style="flex: 1 1 min(100%, 320px); border-radius: 3px 14px 14px 14px; background: #FFFEF6; border: 1px solid #E4E2C8; padding: 18px 20px; box-shadow: 0 10px 24px rgba(28,42,34,0.08)">
                     <p style="margin: 0 0 10px; font-size: 14px; font-weight: 800; color: var(--t-titulo)">{{q.fonte}}</p>
                     <sc-if value="{{q.trecho}}"><p style="margin: 0; font-family: 'Courier Prime', monospace; font-size: 16px; line-height: 1.75">{{q.trecho.a}}<span style="background: #E2EC6E; padding: 2px 4px; border-radius: 3px; font-weight: 700">{{q.trecho.b}}</span>{{q.trecho.c}}</p></sc-if>
-                    <sc-for list="{{q.lista}}" as="i"><p style="margin: 0; padding: 10px 0; border-top: 1px dashed #D6D3B4; display: flex; align-items: center; gap: 10px; font-size: 15px"><span style="flex: none; width: 10px; height: 10px; border-radius: 99px; background: {{i.ponto}}"></span><span style="flex: 1">{{i.nome}}</span><strong style="color: {{i.tinta}}">{{i.res}}</strong></p></sc-for>
+                    <sc-for list="{{q.lista}}" as="i"><p style="margin: 0; padding: 10px 0; border-top: 1px dashed #D6D3B4; display: flex; align-items: center; gap: 10px; font-size: 15px"><span style="flex: none; width: 10px; height: 10px; border-radius: 99px; background: {{i.ponto}}"></span><span class="t-fonte"><sc-if value="{{i.logo}}"><span class="t-orgao" aria-hidden="true" title="{{i.logo.nome}}"><sc-if value="{{i.logo.src}}"><img src="{{i.logo.src}}" alt=""></sc-if>{{i.logo.iniciais}}</span></sc-if><span>{{i.nome}}</span></span><strong style="color: {{i.tinta}}">{{i.res}}</strong></p></sc-for>
                   </div>
                 </div>
               </sc-if>

@@ -196,3 +196,7 @@
   .t-pessoas .t-identidade{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px}
   .t-identidade__ver{grid-column:2;justify-content:space-between}
 }
+
+.t-fonte { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.t-orgao { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 1px #142c2026; color: #193829; font: 700 14px var(--font-sans, sans-serif); letter-spacing: normal; }
+.t-orgao img { width: 24px; height: 24px; object-fit: contain; }

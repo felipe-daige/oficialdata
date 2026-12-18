@@ -21,7 +21,7 @@
 <template id="ficha-molde">
 <div class="t-cert" style="color: var(--t-tinta); display: flex; flex-direction: column; gap: 18px">
   <article class="t-cert__veredito surge" aria-label="O resultado" style="background: #092518; color: #FAFDFA; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
-    <p style="margin: 0; font-family: 'Courier Prime', monospace; font-size: 15px; font-weight: 700; letter-spacing: 0.06em; color: #B8C9BD">{{eyebrow}}</p>
+    <p style="margin: 0; font-family: 'Courier Prime', monospace; font-size: 15px; font-weight: 700; letter-spacing: 0.06em; color: #B8C9BD"><span class="t-fonte"><sc-if value="{{logo}}"><span class="t-orgao" aria-hidden="true" title="{{logo.nome}}"><sc-if value="{{logo.src}}"><img src="{{logo.src}}" alt=""></sc-if>{{logo.iniciais}}</span></sc-if>{{eyebrow}}</span></p>
     <div style="display: flex; align-items: center; gap: 14px">
       <span aria-hidden="true" style="flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 99px; background: {{cor.fundoSelo}}; color: {{cor.tintaSelo}}; font-size: 26px; font-weight: 800">{{simbolo}}</span>
       <h1 class="t-cert__titulo" style="margin: 0; font-size: 36px; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance">{{titulo}}</h1>
@@ -65,7 +65,7 @@
   </section>
 
   <sc-if value="{{fontes}}"><section aria-label="As fontes consultadas" style="background: var(--t-folha); border: 1px solid var(--t-pauta); border-radius: 16px; overflow: hidden">
-    <sc-for list="{{fontes}}" as="f"><p style="margin: 0; min-height: 54px; box-sizing: border-box; padding: 10px 22px; border-top: {{f.risco}}; display: flex; align-items: center; gap: 12px; font-size: 16px"><span style="flex: none; width: 11px; height: 11px; border-radius: 99px; background: {{f.ponto}}"></span><span style="flex: 1">{{f.nome}}</span><strong style="color: {{f.tinta}}; text-align: right">{{f.res}}</strong></p></sc-for>
+    <sc-for list="{{fontes}}" as="f"><p style="margin: 0; min-height: 54px; box-sizing: border-box; padding: 10px 22px; border-top: {{f.risco}}; display: flex; align-items: center; gap: 12px; font-size: 16px"><span style="flex: none; width: 11px; height: 11px; border-radius: 99px; background: {{f.ponto}}"></span><span class="t-fonte"><sc-if value="{{f.logo}}"><span class="t-orgao" aria-hidden="true" title="{{f.logo.nome}}"><sc-if value="{{f.logo.src}}"><img src="{{f.logo.src}}" alt=""></sc-if>{{f.logo.iniciais}}</span></sc-if><span>{{f.nome}}</span></span><strong style="color: {{f.tinta}}; text-align: right">{{f.res}}</strong></p></sc-for>
   </section></sc-if>
 </div>
 </template>

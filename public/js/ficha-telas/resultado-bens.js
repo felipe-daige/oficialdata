@@ -19,7 +19,7 @@
                     sitio: 'Está no cadastro de imóveis rurais' + (b.area ? ', com ' + String(b.area).replace('.', ',') + ' hectares' : '') + '. É pista forte, não prova: quem prova é a matrícula.', cofre: b.tipo === 'credito' ? 'O Banco Central informa que existe valor a receber. O quanto só aparece para a própria pessoa.' : 'Marca registrada em nome da pessoa no INPI.' }[tipo],
                 fonte: [b.cartorio, b.fonte, b.empresa ? 'em nome da empresa ' + b.empresa : null, b.de === 'antes' ? 'visto em pesquisa anterior' : null].filter(Boolean).join(' · '), pedir: tipo === 'pista' || tipo === 'dona' ? b.pedir : null
             };
-            var cob = Object.keys(d.cobertura || {}), fontes = d.fontes.length ? d.fontes.map(function (f) { return { nome: f.nome, onde: f.uf || 'Todo o país', res: f.situacao === 'consta' ? 'Apareceu' : f.situacao === 'nada' ? 'Nada' : 'Não respondeu', f: f.situacao }; })
+            var cob = Object.keys(d.cobertura || {}), fontes = d.fontes.length ? d.fontes.map(function (f) { return { logo: f.logo, nome: f.nome, onde: f.uf || 'Todo o país', res: f.situacao === 'consta' ? 'Apareceu' : f.situacao === 'nada' ? 'Nada' : 'Não respondeu', f: f.situacao }; })
                 : cob.map(function (u) { return { nome: 'Cartórios de ' + u, onde: d.cobertura[u].cartorios ? d.cobertura[u].cartorios + ' cartórios consultados' : 'Pesquisa pelo documento', res: porUf[u] ? porUf[u] + (porUf[u] === 1 ? ' registro' : ' registros') : 'Nada', f: porUf[u] ? 'consta' : 'nada' }; });
             var pesquisados = d.ufs.length ? d.ufs : cob;
             return {
@@ -34,7 +34,7 @@
                 }),
                 det: det,
                 temFontes: fontes.length > 0,
-                fontes: fontes.map(function (f, i) { return { nome: f.nome, onde: f.onde, res: f.res, tinta: f.f === 'consta' ? 'var(--t-titulo)' : 'var(--t-suave)', risco: i ? '1px solid var(--t-pauta)' : '0' }; }),
+                fontes: fontes.map(function (f, i) { return { logo: f.logo, nome: f.nome, onde: f.onde, res: f.res, tinta: f.f === 'consta' ? 'var(--t-titulo)' : 'var(--t-suave)', risco: i ? '1px solid var(--t-pauta)' : '0' }; }),
                 falta: pistas.length > 0 && Boolean(pistas[0].pedir), primeira: pistas.length ? pistas[0].pedir : '#',
                 faltaTexto: pistas.length === 1 ? 'Falta confirmar 1 matrícula para saber de quem é.' : 'Faltam ' + pistas.length + ' matrículas para saber o que é mesmo de ' + primeiro + '.',
                 mapaAlt: 'Estados pesquisados: ' + pesquisados.map(function (u) { return u + (porUf[u] ? ' com ' + porUf[u] : ' sem nada'); }).join(', '),
