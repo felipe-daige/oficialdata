@@ -61,6 +61,12 @@ class DocumentosPessoaApi
     /** A consulta que é a busca nacional: sem estado, em fatias, preço fechado. */
     public const NACIONAL = 'processos';
 
+    /** A abrangência não muda a fila e o rateio exclusivos da busca processual. */
+    public static function semEstado(string $doc): bool
+    {
+        return in_array($doc, [self::NACIONAL, 'protestos', 'dividas', 'sancoes'], true);
+    }
+
     /** @var array<string, list<string>> fontes da busca nacional por tipo de pessoa (a composição custa ~0,5 s) */
     private array $nacional = [];
 

@@ -61,6 +61,8 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 
 ## O que existe
 
+- [x] 17/12/2026 — Protestos, Dívidas e Sanções seguem sem UF na Ficha, como Processos. A gaveta indica “Consulta nacional”. A seleção de estado continua nas certidões.
+
 - [x] 17/12/2026 — Dívidas e Sanções avulsas em Pessoas e no catálogo. Consultar abre o formulário com a pessoa da conta. A gaveta exibe marcas, prazo, documento mascarado e estimativa por UF e tipo. A confirmação usa a cotação do servidor. Os resultados aparecem por fonte na seção do tema. Correspondências de sanções pedem conferência de identidade.
 - Dívidas prioriza PGFN e Cadin Nacional. Débitos federais continua uma certidão separada, oferecida como alternativa se a pesquisa estiver fora e a certidão disponível. Sem preço elegível, o atalho identifica o relatório. As opções da API ficam em cache por até uma hora na Ficha.
 
@@ -546,6 +548,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 17/12/2026 — Retirada a UF das consultas nacionais no formulário, na cotação e no pedido. O histórico informa a abrangência.
 
 - 17/12/2026 — Venda avulsa de Dívidas e Sanções, laudos por fonte e novo formulário lateral de consultas da pessoa.
 

@@ -352,6 +352,11 @@ it('abre a consulta avulsa na gaveta e mostra a resposta no tema da mesma pessoa
         $pagina->assertSee($link, false);
         $form = $this->get($link.'&painel=1')->assertOk()->assertSee('gaveta-consulta')
             ->assertSee('gc-origem')->assertSee('da_pessoa[pessoa]', false)->assertDontSee('11144477735');
+        if ($slug === 'certidao-civel-tj') {
+            $form->assertSee('name="uf"', false)->assertDontSee('Consulta nacional');
+        } else {
+            $form->assertDontSee('name="uf"', false)->assertSee('Consulta nacional');
+        }
     }
     paAvulsa($this->conta, 'dividas', FichaPedido::PRONTO, paFontes([['PGFN', 'divida', 'positiva']]));
     paAvulsa($this->conta, 'sancoes', FichaPedido::PRONTO, paFontes([['CEIS', 'sancao', 'positiva']]));

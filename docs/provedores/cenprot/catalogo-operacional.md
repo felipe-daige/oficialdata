@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-17
 owner: OficialData
 tags: [provedor, catalogo, cenprot]
 ---
@@ -16,7 +16,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
-| [protestos](../../../app/Services/Consultas/Fontes/Advocacia/ProtestosFonte.php) | `directdata` | Terceiro | sim | não / não | — |
+| [protestos](../../../app/Services/Consultas/Fontes/Advocacia/ProtestosFonte.php) | `sollos` #217 (17/12/2026) | Terceiro | não reavaliada | depende do alvo e da conta | — |
 | [cenprot_sp_protestos](../../../app/Services/Consultas/Fontes/Advocacia/CenprotSpProtestosFonte.php) | `infosimples` | Terceiro | sim | não / não | — |
 
 ## Evidência e regras compartilhadas

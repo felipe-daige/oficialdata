@@ -174,6 +174,9 @@
                             @include('ficha.partials.orgaos', ['logos' => \App\Support\Ficha\OrgaosFicha::doDocumento($doc['slug']), 'tam' => 'm', 'max' => 3])
                             <div>
                                 <strong>{{ \App\Support\Ficha\OrgaosFicha::emissor($doc['slug']) }}</strong>
+                                @if ($semEstado)
+                                    <span class="gc-nacional">@include('ficha.partials.icone', ['nome' => 'mapa']) Consulta nacional</span>
+                                @endif
                                 <span>@include('ficha.partials.icone', ['nome' => 'relogio']){{ \App\Support\Ficha\DocumentosFichaPagina::PRAZOS[$doc['slug']] }} <span>@include('ficha.partials.icone', ['nome' => 'documento']) PDF</span></span>
                             </div>
                         </div>
@@ -190,10 +193,9 @@
                         @if (! $painel || ($daPessoa['tipo'] ?? null) !== 'PJ')
                             <label class="a-campo">{{ $painel && ($daPessoa ?? null) ? 'Data de nascimento' : 'Data de nascimento, se for pessoa física' }}<input type="date" name="pessoa[nascimento]" value="{{ $daPessoa['nascimento'] ?? '' }}" min="1900-01-01" max="{{ now('America/Sao_Paulo')->subDay()->toDateString() }}"></label>
                         @endif
-                        {{-- Processos é a busca nacional: sem estado. --}}
-                        @if ($doc['slug'] !== \App\Services\Api\DocumentosPessoaApi::NACIONAL)
+                        @unless ($semEstado)
                             <label class="a-campo">Estado<select name="uf" required><option value="">Escolha</option>@foreach (DocumentosFicha::ufsPessoa($doc['slug']) as $uf)<option @selected($uf === $ufInicial)>{{ $uf }}</option>@endforeach</select></label>
-                        @endif
+                        @endunless
                     </div>
                 </section>
             @elseif (! $pessoa && ! ($nacional ?? false))
@@ -276,6 +278,6 @@
             </div>
             <button class="a-btn a-btn--cheio" type="button" id="ficha-cotar">Ver o valor exato</button>
             <button class="a-btn a-btn--cheio" type="submit" id="ficha-pagar" hidden>{{ $orcamento ? 'Pedir o orçamento (grátis)' : ($conta ? 'Pedir o documento' : 'Gerar o Pix') }}</button>
-            <p class="a-fina" id="recibo-nota">{{ $orcamento ? 'O cartório informa o valor em até 3 dias úteis. Nada é cobrado antes da sua aprovação.' : ($iptu ? 'Preço fechado. A prefeitura não cobra taxa.' : (($consultaPessoa ?? false) ? ($doc['slug'] === \App\Services\Api\DocumentosPessoaApi::NACIONAL ? 'Preço fechado. A busca é em todo o Brasil.' : 'O preço muda com o estado e com o tipo de pessoa. Você vê o valor exato antes de pagar.') : 'O valor exato vem do cartório antes de você pagar.')) }}</p>
+            <p class="a-fina" id="recibo-nota">{{ $orcamento ? 'O cartório informa o valor em até 3 dias úteis. Nada é cobrado antes da sua aprovação.' : ($iptu ? 'Preço fechado. A prefeitura não cobra taxa.' : (($consultaPessoa ?? false) ? $recibo['notaFechada'] : 'O valor exato vem do cartório antes de você pagar.')) }}</p>
         </aside>
     </form>

@@ -1352,3 +1352,16 @@ it('da pessoa: cota e pede com o documento guardado; pessoa de outra conta é re
     $this->postJson($h.'/documentos/certidao-trabalhista/cotar', ['da_pessoa' => ['pessoa' => $p->id], 'uf' => 'SP'])->assertStatus(422);
     expect(count(Http::recorded()))->toBe($antes);
 });
+
+it('consulta nacional sem UF no formulário, na cotação e no pedido', function (string $slug) {
+    pessoaFichaOrcamento();
+    app()->instance('ficha.consultas_pessoa', [$slug => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]]]);
+    $url = 'https://fichadoimovel.com.br/documentos/'.$slug;
+    $dados = pessoaFichaDados();
+    unset($dados['uf']);
+    $this->get($url.'/pedir')->assertOk()->assertDontSee('name="uf"', false)->assertSee('Consulta nacional');
+    $this->postJson($url.'/cotar', $dados)->assertOk();
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/orcamento/documento/'.$slug) && ! isset($r['uf']));
+    $p = app(PedidoFichaService::class)->criar($dados, '10.0.0.1', 'teste', 'documento-'.$slug);
+    expect($p->dados['uf'])->toBe('')->and($p->descricao())->toBe('Consulta nacional');
+})->with(['protestos', 'dividas', 'sancoes']);

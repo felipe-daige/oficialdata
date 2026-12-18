@@ -59,7 +59,7 @@ final class CoberturaFicha
             \App\Services\Api\DocumentosPessoaApi::NACIONAL => self::mapa(array_values(array_unique(array_column((array) (DocumentosFicha::tribunaisNacional()['linhas'] ?? []), 'uf'))) ?: DocumentosFicha::ufsPessoa($slug), [],
                 'Busca em todo o Brasil, nos tribunais da lista abaixo.'),
             default => (DocumentosFicha::buscar($slug)['campos'] ?? null) === 'consulta-pessoa'
-                ? self::mapa(DocumentosFicha::ufsPessoa($slug), [], 'Você escolhe o estado no pedido. O preço aparece antes do Pix.')
+                ? self::mapa(DocumentosFicha::ufsPessoa($slug), [], \App\Services\Api\DocumentosPessoaApi::semEstado($slug) ? 'Consulta nacional.' : 'Você escolhe o estado no pedido. O preço aparece antes do Pix.')
                 : throw new \InvalidArgumentException("Consulta sem cobertura: {$slug}"),
         };
     }

@@ -355,7 +355,10 @@ Oito consultas de um CPF ou CNPJ previstas para venda avulsa pela Ficha conforme
 | `POST /v1/orcamento/documento/{doc}` | preço do Gratuito somado nas fontes (`total`), `emolumento` 0, `piso` = custo das fontes, `liberado` e `motivo` | não |
 | `POST /v1/documentos/{doc}` | abre o lote: `referencia` (até 32), `emolumento_max` (opcional, ignorado), `preco_cotado` (opcional: o `total` do orçamento); `202` com `protocolo` | não (conta isenta) |
 
-Corpo: `documento`, `nome` (3 a 200), `uf` (das 27) e `nascimento` (`AAAA-MM-DD`, opcional). Só entra fonte no ar, que
+Corpo: `documento`, `nome` (3 a 200), `uf` (das 27) e `nascimento` (`AAAA-MM-DD`, opcional).
+A UF é opcional para `processos`, `protestos`, `dividas` e `sancoes` no orçamento e no pedido. A Ficha a omite.
+Em Dívidas, a base local da PGFN pode usar uma UF enviada por um parceiro para desempatar homônimos com CPF parcial.
+Sem desempate, a fonte pode devolver resultado ambíguo. Só entra fonte no ar, que
 aceita o tipo e, no CPF, que emite com nome e nascimento (o que a Ficha pergunta). `liberado: false` com
 `Esta consulta não está disponível para este CPF ou CNPJ neste estado.` quando não sobra fonte, e com
 `Informe a data de nascimento.` quando a fonte do CPF exige e o corpo não trouxe; o pedido recusa (`422`) pelos mesmos
@@ -461,6 +464,8 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 - `pessoas[].processos[]` ganhou `valor` e `uf`.
 
 ## Log
+
+- 17/12/2026 — UF opcional para as avulsas nacionais de Protestos, Dívidas e Sanções.
 
 - 17/12/2026 — Incluídas `dividas` e `sancoes` em opções, orçamento, pedido, PDF e retorno da pessoa. O total soma as fontes elegíveis do catálogo e a devolução segue o valor de cada uma.
 

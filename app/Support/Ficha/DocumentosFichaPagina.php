@@ -70,7 +70,7 @@ final class DocumentosFichaPagina
     /** O que a consulta de pessoa pede no formulário. */
     private const DA_PESSOA = ['Nome e CPF ou CNPJ da pessoa', 'A data de nascimento, se for pessoa física', 'O estado da consulta'];
 
-    /** Processos é a busca nacional: sem estado. */
+    /** Consultas nacionais sem seleção de estado. */
     private const DA_PESSOA_NACIONAL = ['Nome e CPF ou CNPJ da pessoa', 'A data de nascimento, se for pessoa física'];
 
     private const TRAZ_VENDEDOR = 'a matrícula explicada e a situação do vendedor.';
@@ -231,7 +231,7 @@ final class DocumentosFichaPagina
                 'recebe' => ['Os protestos encontrados, com cartório e data', 'Nada consta, quando não há protesto'],
                 'exemplo' => [['Pessoa', self::CPF_EXEMPLO], ['Protestos', '1 título'], ['Cartório', 'Tabelionato de Protesto de Campinas'], ['Protestado em', 'Março de 2025']],
                 'usos' => ['Ver se a pessoa tem dívida protestada antes do negócio.', 'Avaliar um inquilino ou um fiador.', 'Conferir uma empresa antes do contrato.'],
-                'precisa' => self::DA_PESSOA, 'fonte' => 'Cartórios de protesto do Brasil.', 'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
+                'precisa' => self::DA_PESSOA_NACIONAL, 'fonte' => 'Cartórios de protesto do Brasil.', 'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
             ],
             'dividas' => [
                 'curto' => 'Dívida ativa e pendências no Cadin Nacional.',
@@ -239,7 +239,7 @@ final class DocumentosFichaPagina
                 'recebe' => ['Registros encontrados nas bases consultadas', 'Indicação de fontes sem resposta'],
                 'exemplo' => [['Pessoa', self::CPF_EXEMPLO], ['Dívida ativa', 'Nada consta'], ['Cadin Nacional', 'Consta']],
                 'usos' => ['Verificar pendências do vendedor antes da compra.', 'Conferir uma empresa antes do contrato.'],
-                'precisa' => self::DA_PESSOA, 'fonte' => 'PGFN e Cadin Nacional, conforme disponibilidade.', 'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
+                'precisa' => self::DA_PESSOA_NACIONAL, 'fonte' => 'PGFN e Cadin Nacional, conforme disponibilidade.', 'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
             ],
             'sancoes' => [
                 'curto' => 'Sanções nacionais e listas restritivas internacionais.',
@@ -247,7 +247,7 @@ final class DocumentosFichaPagina
                 'recebe' => ['Apontamentos nas bases consultadas', 'Possíveis coincidências de nome para conferir'],
                 'exemplo' => [['Pessoa', self::CPF_EXEMPLO], ['CEIS', 'Nada consta'], ['ONU', 'Nada consta']],
                 'usos' => ['Conferir o vendedor antes do negócio.', 'Verificar possíveis homônimos.'],
-                'precisa' => self::DA_PESSOA, 'fonte' => 'CEIS, CNEP, improbidade, OFAC e ONU. Para empresas, também trabalho escravo. Conforme disponibilidade.', 'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
+                'precisa' => self::DA_PESSOA_NACIONAL, 'fonte' => 'CEIS, CNEP, improbidade, OFAC e ONU. Para empresas, também trabalho escravo. Conforme disponibilidade.', 'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
             ],
             'debitos-federais' => [
                 'curto' => 'Débito com a Receita Federal ou dívida ativa da União.',
