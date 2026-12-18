@@ -26,10 +26,10 @@ class FichaLogadoSoNaArea
 {
     /** Página do site => par na área, para quem está logado. */
     public const NA_AREA = [
-        'ficha.inicio' => '/app/pedidos',
-        'ficha.produto' => '/app/pedidos',
-        'ficha.certidoes' => '/app/certidoes',
-        'ficha.documento' => '/app/certidoes',
+        'ficha.inicio' => '/app',
+        'ficha.produto' => MarcaFicha::RELATORIOS,
+        'ficha.certidoes' => '/app/consultas',
+        'ficha.documento' => '/app/consultas',
         'ficha.pedir' => '/app/relatorios/{produto}/pedir',
         'ficha.documento.pedir' => '/app/certidoes/{documento}/pedir',
         'ficha.planos' => '/app/planos',
@@ -37,7 +37,7 @@ class FichaLogadoSoNaArea
         'ficha.senha' => '/app/senha',
     ];
 
-    /** Só marketing: o logado cai na lista da área, sem a consulta do site (`?ficha=`, utm). */
+    /** Só marketing: o logado cai na tela da área, sem a consulta do site (`?ficha=`, utm). */
     private const SO_MARKETING = ['ficha.inicio', 'ficha.produto', 'ficha.certidoes', 'ficha.documento'];
 
     /** Par na área => página do site, para o visitante. */

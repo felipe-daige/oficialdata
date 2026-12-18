@@ -92,16 +92,19 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/entrar/{nonce}', [AreaFichaController::class, 'link'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.link');
     Route::post('/entrar/{nonce}', [AreaFichaController::class, 'confirmar'])->where('nonce', '[A-Za-z0-9]{40}')->middleware('throttle:20,10,ficha-entrar-link')->name('entrar.confirmar');
     Route::post('/app/sair', [AreaFichaController::class, 'sair'])->name('sair');
-    // O nome no menu segue a rota (Felipe, 13/12/2026): "Meus relatórios" em `/app/relatorios` e "Meus pedidos"
-    // em `/app/pedidos` (era "Histórico de pedidos" em `/app/historico`, que agora redireciona).
+    // Três telas (Felipe, 17/12/2026): Relatórios e Consultas vendem, Meus pedidos acompanha. O nome no menu segue a rota.
+    Route::get('/app', [AreaFichaController::class, 'inicio'])->name('app');
+    Route::get('/app/relatorios', [AreaFichaController::class, 'relatorios'])->name('conta.relatorios');
+    Route::get('/app/consultas', [AreaFichaController::class, 'consultas'])->name('conta.consultas');
     Route::get('/app/pedidos', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
     // Página Pessoas (15/12/2026): todo CPF/CNPJ que entrou num pedido da conta.
     Route::get('/app/pessoas', [AreaFichaController::class, 'pessoas'])->name('conta.pessoas');
     Route::get('/app/pessoas/{pessoa}', [AreaFichaController::class, 'pessoa'])->whereNumber('pessoa')->name('conta.pessoa');
     Route::get('/app/pessoas/{pessoa}/andamento', [AreaFichaController::class, 'pessoaAndamento'])->whereNumber('pessoa')->middleware('throttle:120,1,ficha-andamento')->name('conta.pessoa.andamento');
     Route::post('/app/pessoas/{pessoa}/apagar', [AreaFichaController::class, 'apagarPessoa'])->whereNumber('pessoa')->name('conta.pessoa.apagar');
-    // Certidões avulsas da ONR pedidas de dentro da conta: a lista; o pedido é o `documento.pedir`, com a conta.
-    Route::get('/app/certidoes', [AreaFichaController::class, 'documentos'])->name('conta.documentos');
+    // A lista mudou de nome em 17/12/2026; o pedido de cada uma segue em `/app/certidoes/{slug}/pedir`. 302, e não 301: o
+    // navegador guarda o 301 para sempre, e foi isso que obrigou o menu a usar `/app/relatorios?ver=todos`.
+    Route::get('/app/certidoes', fn () => redirect()->route('ficha.conta.consultas', request()->query()))->name('conta.documentos');
     Route::get('/app/perfil', [AreaFichaController::class, 'perfil'])->name('conta.perfil');
     Route::post('/app/perfil', [AreaFichaController::class, 'salvarPerfil'])->name('conta.perfil.salvar');
     Route::prefix('/app/admin')->name('admin.')->middleware(AdminFicha::class)->group(function () {
@@ -154,15 +157,12 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/app/relatorios/{token}', [CompraFichaController::class, 'pedido'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,ficha-pedido')->name('conta.pedido');
     Route::get('/app/pedidos/{token}', [CompraFichaController::class, 'pedido'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:60,1,ficha-pedido');
     Route::get('/app/senha', [AreaFichaController::class, 'esqueci'])->name('conta.senha');
-    Route::get('/app', fn () => redirect()->route('ficha.conta.pedidos'))->name('app');
     Route::get('/conta/admin/pedidos', fn () => redirect()->route('ficha.admin.pedidos', request()->query(), 301));
     foreach ([
         '/app/historico' => 'pedidos',
         '/conta' => 'pedidos',
         '/conta/pedidos' => 'pedidos',
-        // "Meus relatórios" e "Meus pedidos" mostravam a mesma lista: ficou uma (16/12/2026).
-        '/app/relatorios' => 'pedidos',
-        '/conta/documentos' => 'documentos',
+        '/conta/documentos' => 'consultas',
         '/conta/perfil' => 'perfil',
         '/conta/plano' => 'plano',
         '/conta/equipe' => 'equipe',

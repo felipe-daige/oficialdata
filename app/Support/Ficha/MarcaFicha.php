@@ -26,6 +26,12 @@ final class MarcaFicha
     /** A chamada do topo do início e da imagem de compartilhamento (09/12/2026). */
     public const CHAMADA = 'Antes de captar, vender ou alugar, puxe a ficha.';
 
+    /**
+     * A tela Relatórios da conta. O parâmetro não muda a tela: até 17/12/2026 `/app/relatorios` respondia 301 para Meus
+     * pedidos, e o navegador de quem passou por lá guardou o desvio. Com ele, o endereço é outro e o desvio não vale.
+     */
+    public const RELATORIOS = '/app/relatorios?ver=todos';
+
     /** Assinatura do rodapé. A marca é associada à OficialData, não escondida (Felipe, 01/12/2026). */
     public const ASSINATURA = 'Um produto OficialData';
 

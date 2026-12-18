@@ -17,10 +17,10 @@ beforeEach(function () {
     $this->h = 'https://fichadoimovel.com.br';
 });
 
-it('a área logada traz os quatro desenhos e o script, sem id, link ou travessão', function () {
+it('a área logada traz os cinco desenhos e o script, sem id, link ou travessão', function () {
     $html = $this->actingAs(esqConta())->get($this->h.'/app/pedidos')->assertOk()->getContent();
     preg_match_all('#<template data-esqueleto="([a-z]+)">(.*?)</template>#s', $html, $m);
-    expect($m[1])->toEqualCanonicalizing(['pedidos', 'certidoes', 'plano', 'generico']);
+    expect($m[1])->toEqualCanonicalizing(['relatorios', 'consultas', 'pedidos', 'plano', 'generico']);
     foreach ($m[2] as $t) {
         expect($t)->not->toContain(' id=')->not->toContain('<a ')->not->toContain('—')->toContain('aria-hidden="true"');
     }
@@ -29,8 +29,8 @@ it('a área logada traz os quatro desenhos e o script, sem id, link ou travessã
 
 it('cada desenho de página tem o título da página de verdade', function () {
     $u = esqConta();
-    foreach (['pedidos' => ['/app/pedidos', 'Pedidos'],
-        'certidoes' => ['/app/certidoes', 'Certidões e pesquisas'], 'plano' => ['/app/plano', 'Plano e crédito']] as $k => [$rota, $titulo]) {
+    foreach (['relatorios' => ['/app/relatorios', 'Relatórios'], 'consultas' => ['/app/consultas', 'Consultas'],
+        'pedidos' => ['/app/pedidos', 'Meus pedidos'], 'plano' => ['/app/plano', 'Plano e crédito']] as $k => [$rota, $titulo]) {
         $html = $this->actingAs($u)->get($this->h.$rota)->assertOk()->getContent();
         $pagina = preg_replace('#<template.*?</template>#s', '', $html);
         expect($pagina)->toContain('<h1>'.$titulo.'</h1>');
@@ -50,7 +50,7 @@ it('pré-busca: site no mouse parado, área no clique, nunca link de uso único,
         expect(preg_match('#<script type="speculationrules">(.*?)</script>#s', $r->assertOk()->getContent(), $m))->toBe(1);
         $p = json_decode($m[1], true, 512, JSON_THROW_ON_ERROR)['prefetch'];
         expect($p)->toHaveCount(2)->and($p[0]['eagerness'])->toBe('moderate')->and($p[1]['eagerness'])->toBe('conservative');
-        foreach (['"/entrar/*"', '"/senha/*"', '"/convite/*"', '"/pedidos/*"', '"/documentos/cartorios/*"', '"/documentos/*/cotacao/*"', '"/app/sair"', '[download]', '[target]', '[data-relatorio]', '.a-docs a'] as $x) {
+        foreach (['"/entrar/*"', '"/senha/*"', '"/convite/*"', '"/pedidos/*"', '"/documentos/cartorios/*"', '"/documentos/*/cotacao/*"', '"/app/sair"', '[download]', '[target]', '[data-relatorio]'] as $x) {
             expect($m[1])->toContain($x);
         }
     }

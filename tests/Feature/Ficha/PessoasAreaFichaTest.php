@@ -65,7 +65,7 @@ it('o menu tem Pessoas logo abaixo de Pedidos, também no celular', function () 
         ->and(substr_count(substr($nav, $pedidos, $pessoas - $pedidos), 'href='))->toBe(1);
 });
 
-it('"Já tenho a matrícula" fica no topo de Pessoas e de Pedidos, nunca no menu', function () {
+it('"Já tenho a matrícula" fica no topo de Pessoas, de Relatórios e de Consultas, nunca no menu', function () {
     $ja = 'href="'.$this->h.'/app/certidoes/leitura-matricula/pedir"';
     $abrir = fn (string $caminho) => $this->actingAs($this->conta)->get($this->h.$caminho)->assertOk()->getContent();
     $parte = function (string $regex, string $html): string {
@@ -79,11 +79,14 @@ it('"Já tenho a matrícula" fica no topo de Pessoas e de Pedidos, nunca no menu
     expect($parte('#<section class="pp-vazio">.*?</section>#s', $vazia))->toContain('Nova ficha')->toContain($ja)
         ->and(substr_count($vazia, $ja))->toBe(1);
 
-    // Pedidos: no topo, com ou sem pedido, e abre na gaveta (o nome em <strong> é o título dela).
-    $topo = fn () => $parte('#<header class="a-cab a-cab--linha pd-cab">.*?</header>#s', $abrir('/app/pedidos'));
+    // Onde se pede: no topo, uma vez só, e abre na gaveta (o nome em <strong> é o título dela). Meus pedidos só lista.
     $naGaveta = '#'.preg_quote($ja, '#').' data-relatorio>.*?<strong>Já tenho a matrícula</strong>#s';
-    expect($topo())->toMatch($naGaveta)
-        ->and(substr_count($abrir('/app/pedidos'), $ja))->toBe(1)
+    foreach (['/app/relatorios', '/app/consultas'] as $caminho) {
+        $tela = $abrir($caminho);
+        expect($parte('#<header class="a-cab vt-cab">.*?</header>#s', $tela))->toMatch($naGaveta)
+            ->and(substr_count($tela, $ja))->toBe(1);
+    }
+    expect($abrir('/app/pedidos'))->not->toContain($ja)
         ->and($abrir('/app/certidoes/leitura-matricula/pedir?painel=1'))->toContain('js/campo-arquivo.js')->toContain('id="ficha-leitura"');
 
     // Com gente na lista: no topo, junto da busca, e continua quando a busca não acha ninguém.
@@ -93,8 +96,6 @@ it('"Já tenho a matrícula" fica no topo de Pessoas e de Pedidos, nunca no menu
         expect($parte('#<header class="a-cab a-cab--linha pp-cab">.*?</header>#s', $lista))->toContain($ja)
             ->and(substr_count($lista, $ja))->toBe(1);
     }
-    expect($topo())->toMatch($naGaveta)
-        ->and(substr_count($abrir('/app/pedidos'), $ja))->toBe(1);
 });
 
 it('lista: nome, documento mascarado, papel, marca do achado, selo e o vazio', function () {

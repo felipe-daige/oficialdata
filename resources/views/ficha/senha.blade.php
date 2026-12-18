@@ -10,7 +10,7 @@
         @include('ficha.partials.lado-conta')
         <div class="fi-tela__centro">
             <p class="fi-tela__topo">
-                <a class="fi-marca" href="{{ MarcaFicha::url($fiLogado ? '/app/pedidos' : '/') }}" aria-label="{{ MarcaFicha::NOME }}, {{ $fiLogado ? 'minha conta' : 'início' }}">@include('ficha.partials.logo')</a>
+                <a class="fi-marca" href="{{ MarcaFicha::url($fiLogado ? '/app' : '/') }}" aria-label="{{ MarcaFicha::NOME }}, {{ $fiLogado ? 'minha conta' : 'início' }}">@include('ficha.partials.logo')</a>
                 @if ($fiLogado)
                     <a class="fi-tela__voltar" href="{{ MarcaFicha::url('/app/perfil') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])<span>Voltar<span class="fi-tela__site"> ao perfil</span></span></a>
                 @else

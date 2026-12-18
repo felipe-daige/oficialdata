@@ -1313,10 +1313,10 @@ it('da pessoa: os botões levam a pessoa e os formulários a mostram sem o CPF i
     $h = 'https://fichadoimovel.com.br';
     $abrir = fn (string $c) => $this->actingAs($u)->get($h.$c)->assertOk()->getContent();
 
-    expect($abrir('/app/pessoas/'.$p->id))->toContain('href="'.$h.'/app/certidoes?aba=consulta&amp;pessoa='.$p->id.'"')
+    expect($abrir('/app/pessoas/'.$p->id))->toContain('href="'.$h.'/app/consultas?pessoa='.$p->id.'"')
         ->toContain('href="'.$h.'/app/relatorios/posso-comprar/pedir?pessoa='.$p->id.'"');
 
-    $certidoes = $abrir('/app/certidoes?aba=consulta&pessoa='.$p->id);
+    $certidoes = $abrir('/app/consultas?pessoa='.$p->id);
     expect($certidoes)->toContain('MARIA DA SILVA')->toContain('•••.444.777-••')->toContain('/app/certidoes/certidao-trabalhista/pedir?pessoa='.$p->id.'"')
         ->not->toContain('11144477735')->not->toContain('111.444.777-35');
 
