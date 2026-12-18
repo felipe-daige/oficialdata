@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-18
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -11,9 +11,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 - [x] No resultado da consulta de CPF, o bloco "Endereço mais provável" junta o que a busca de localização, o bureau de crédito e o dono do telefone já trouxeram para o mesmo CPF, na mesma conta, inclusive de lotes diferentes. O mesmo endereço escrito de jeitos diferentes vira um só (`EnderecoComparavel`: rua e número, cidade conferida, unidade compatível; CEP sozinho não junta, porque cidade pequena tem CEP único). A ordem é a data em que o bureau viu a pessoa ali (`visto_em`); sem data nenhuma, nenhum endereço é eleito. Leitura pura: não consulta, não cobra.
 - [x] O bloco sai uma vez por resultado: no card do bureau quando ele está no lote, senão no da localização.
-- [x] Convite para a fonte que falta, no card da que foi consultada: a localização chama o bureau ("Ver endereços com data") e o bureau chama a localização ("Ver mais endereços e contatos"). Só pré-marca a consulta (`/app/consultas?fonte=…&documento=…`); some se a fonte não está pronta ou se a conta ainda não pode comprá-la (`ExigeDeposito`).
+- [x] Convite para a fonte que falta, no card da que foi consultada: a localização chama o bureau ("Ver endereços com data") e o bureau chama a localização ("Ver mais contatos"). Só pré-marca a consulta (`/app/consultas?fonte=…&documento=…`); some se a fonte não está pronta ou se a conta ainda não pode comprá-la (`ExigeDeposito`).
 - [x] Desenho da Ficha (pedido do Felipe, 17/12/2026): ícone em quadrado suave, endereço em ficha com cada dado no seu rótulo (logradouro, número, complemento, bairro, cidade, UF, CEP, por `EnderecoMaisProvavel::campos`; sem cidade nem CEP reconhecíveis, o texto inteiro num campo só), data em selo, bases como itens ("Aparece em") e os outros endereços recentes numa tabela, que vira ficha por linha no celular. O convite é uma linha com ícone e botão, como o "Consultar" da Ficha. Estilo próprio em `_endereco-estilo` (variáveis do tema, sem classe nova de Tailwind) e ícones Lucide em `_endereco-icone`.
 - [x] Convite no topo do card, antes das listas, com botão cheio na cor de ação e título de ganho ("Descubra qual endereço é o mais recente", "Encontre mais endereços, telefones e parentes"); no pé do card ninguém o via (Felipe, 17/12/2026).
+- [x] Convite enxuto e layout pela largura do card (18/12/2026): apoio em uma linha ("Com a data de cada endereço e aviso de óbito", "A busca de localização também traz e-mails"), botão "Ver mais contatos", ícone de 36 px. Convite e bloco trocam para o layout estreito por `@container` (largura do próprio card), não por `@media` da tela: entre 900 e 1100 px a coluna do card fica estreita e o botão cobria o texto e as letras do bloco empilhavam.
 - [x] Etapa 2: kit "Endereço atualizado" (`endereco-atualizado`, localização + bureau num clique), pela soma das partes e sem desconto. No plano, cada fonte gasta a própria cota. Criado pelo `ConsultaKitSeeder` (firstOrCreate, não sobrescreve edição do admin).
 
 Log 17/12/2026. Pedido do lead Filipe ("preciso saber o mais recente pra ver onde citar a pessoa"). Código em `app/Services/Investigacao/Cruzamento/` (`EnderecoMaisProvavel`, `EnderecoComparavel`, data do bureau no `ExtratorAtomos`) e `ResultadoDetalhePresenter::comEnderecoProvavel`. Conferido em claro e escuro, desktop e celular.

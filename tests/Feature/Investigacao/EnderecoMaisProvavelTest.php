@@ -242,7 +242,7 @@ it('desenha o bloco e o convite na tela do resultado', function () {
     expect($html)->toContain('Endereço mais provável')
         ->toContain('Visto em 03/12/2026')
         ->toContain('confirme por diligência antes de citar')
-        ->toContain('Ver mais endereços e contatos')
+        ->toContain('Ver mais contatos')
         ->toContain('<dt>Logradouro</dt><dd>RUA A</dd>')
         ->toContain('<dt>Número</dt><dd>1</dd>')
         ->toContain('<dt>Bairro</dt><dd>CENTRO</dd>')
@@ -254,6 +254,11 @@ it('desenha o bloco e o convite na tela do resultado', function () {
         ->not->toContain('—');
     // O estilo vai uma vez só, mesmo com o bloco e o convite na mesma tela.
     expect(substr_count($html, '.ep-bloco{'))->toBe(1);
+    // O layout estreito segue a largura do card, não a da tela: entre 900 e 1100 px a coluna do
+    // card fica estreita e, pela largura da tela, o botão cobria o texto e as letras empilhavam.
+    expect($html)->toContain('@container (max-width:540px)')
+        ->toContain('@container (max-width:560px)')
+        ->not->toContain('@media (max-width:560px)');
 });
 
 it('separa o endereço nos campos que a tela mostra com rótulo', function (string $texto, ?array $campos) {
