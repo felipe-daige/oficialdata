@@ -58,7 +58,7 @@ function fonteSaudeRelatorios(string $chave, string $status, array $dados = []):
 function ligarBasesDePessoa(): void
 {
     config(['telegram.ponte.ativa' => true, 'telegram.skynet.comandos.cpf' => true, 'telegram.skynet.comandos.nome' => true,
-        'consultas.providers.sollos.ativo' => true, 'consultas.providers.sollos.token' => 'sk_teste']);
+        'consultas.sollos_ativo' => true, 'consultas.providers.sollos.token' => 'sk_teste']);
 }
 
 it('exige token, conta autorizada e escopo de todos os relatórios antes de ler a saúde', function () {

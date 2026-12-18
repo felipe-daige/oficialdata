@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 // O card do kit, o selo do card de fonte e a soma local da tela falam o mesmo preço da revisão
-// (18/12/2026): quem tem Investigação 15 via R$ 12,89 no kit "Endereço atualizado", R$ 6,45 no
+// (18/12/2026): quem tem Investigação 15 via R$ 24,90 no kit "Endereço atualizado", R$ 12,45 no
 // rodapé e R$ 0,00 na revisão, porque as duas consultas entram na cota dele.
 
 beforeEach(function () {
@@ -33,8 +33,8 @@ function kitEnderecoPara(int $userId): array
 it('no plano com cota, o kit sai na cota e com o preço do plano', function () {
     $kit = kitEnderecoPara(usuarioNoPlano('investigacao_100')->id);
 
-    expect($kit['preco_total'])->toBe(12.89)
-        ->and($kit['preco_comprador'])->toBe(6.45)
+    expect($kit['preco_total'])->toBe(24.90)
+        ->and($kit['preco_comprador'])->toBe(12.45)
         ->and($kit['na_cota'])->toBe(2)
         ->and($kit['preco_fora_da_cota'])->toBe(0.0);
 });
@@ -55,7 +55,7 @@ it('com a localização do dia usada, só o bureau sai na cota', function () {
     $kit = kitEnderecoPara($user->id);
 
     expect($kit['na_cota'])->toBe(1)
-        ->and($kit['preco_fora_da_cota'])->toBe(4.95);
+        ->and($kit['preco_fora_da_cota'])->toBe(8.31);
 });
 
 it('na tela, o kit diz "Na cota do plano" e o card de localização leva a cota para o rodapé', function () {
