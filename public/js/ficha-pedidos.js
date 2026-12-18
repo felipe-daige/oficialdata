@@ -1,4 +1,4 @@
-/* Ficha do Imóvel, tela Pedidos: busca e filtros do histórico, na página aberta. As abas de "Novo pedido" são CSS. */
+/* Ficha do Imóvel, Meus pedidos: busca e filtros do histórico, na página aberta. */
 (function () {
     'use strict';
     document.querySelectorAll('[data-js]').forEach(function (e) { e.hidden = false; });

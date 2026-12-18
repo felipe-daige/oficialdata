@@ -63,7 +63,7 @@ it('entra com e-mail e senha de conta da Ficha confirmada', function () {
     $u = areaConta(['password' => Hash::make('segredo123')]);
     $u->forceFill(['email_verified_at' => now()])->save();
 
-    $this->post($this->h.'/entrar', ['email' => 'ANA@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/app/pedidos');
+    $this->post($this->h.'/entrar', ['email' => 'ANA@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/app');
     $this->assertAuthenticatedAs($u);
 });
 
@@ -121,12 +121,12 @@ it('criar conta guarda a senha, não entra antes de confirmar o e-mail e manda o
     $url = areaUltimoLink('carla@exemplo.com', 'confirmar');
     $this->get($url)->assertOk()->assertSee('Confirmar e entrar')->assertSee('carla@exemplo.com');
     $this->assertGuest();
-    $this->post($url)->assertRedirect($this->h.'/app/pedidos');
+    $this->post($url)->assertRedirect($this->h.'/app');
     $this->assertAuthenticatedAs($u);
     expect($u->fresh()->email_verified_at)->not->toBeNull();
 
     auth()->logout();
-    $this->post($this->h.'/entrar', ['email' => 'carla@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/app/pedidos');
+    $this->post($this->h.'/entrar', ['email' => 'carla@exemplo.com', 'password' => 'segredo123'])->assertRedirect($this->h.'/app');
 });
 
 it('criar conta exige nome, e-mail e senha de 8 letras, sem pedir a senha duas vezes nem marcar caixa', function () {
@@ -177,7 +177,7 @@ it('o link de senha: abrir não gasta; salvar a senha confirma o e-mail, entra e
     }
     $this->assertGuest();
 
-    $this->post($url, ['password' => 'segredo123', 'password_confirmation' => 'segredo123'])->assertRedirect($this->h.'/app/pedidos');
+    $this->post($url, ['password' => 'segredo123', 'password_confirmation' => 'segredo123'])->assertRedirect($this->h.'/app');
     $this->assertAuthenticatedAs($u);
     expect(Hash::check('segredo123', $u->fresh()->password))->toBeTrue()->and($u->fresh()->email_verified_at)->not->toBeNull();
 
@@ -193,7 +193,7 @@ it('senha curta ou diferente da confirmação não gasta o link', function () {
     $this->post($url, ['password' => 'curta', 'password_confirmation' => 'curta'])->assertSessionHasErrors('password');
     $this->post($url, ['password' => 'segredo123', 'password_confirmation' => 'outra1234'])->assertSessionHasErrors('password');
     $this->assertGuest();
-    $this->post($url, ['password' => 'segredo123', 'password_confirmation' => 'segredo123'])->assertRedirect($this->h.'/app/pedidos');
+    $this->post($url, ['password' => 'segredo123', 'password_confirmation' => 'segredo123'])->assertRedirect($this->h.'/app');
 });
 
 it('o link de um tipo não serve para o outro', function () {
@@ -247,8 +247,8 @@ it('entrar na área não cria cadastro de empresa própria com o documento digit
 
 it('quem já entrou e abre entrar ou criar conta vai direto para Pedidos', function () {
     $this->actingAs(areaConta());
-    $this->get($this->h.'/entrar')->assertRedirect($this->h.'/app/pedidos');
-    $this->get($this->h.'/criar-conta')->assertRedirect($this->h.'/app/pedidos');
+    $this->get($this->h.'/entrar')->assertRedirect($this->h.'/app');
+    $this->get($this->h.'/criar-conta')->assertRedirect($this->h.'/app');
 });
 
 it('Pedidos exige login e mostra só os pedidos da conta', function () {
@@ -283,7 +283,7 @@ it('com a venda desligada, entrar e conta não existem', function () {
 
 it('o menu mostra Entrar ou Minha conta', function () {
     $this->get($this->h.'/')->assertSee('href="'.$this->h.'/entrar"', false);
-    $this->actingAs(areaConta())->get($this->h.'/')->assertSee('href="'.$this->h.'/app/pedidos"', false);
+    $this->actingAs(areaConta())->get($this->h.'/')->assertSee('href="'.$this->h.'/app"', false);
 });
 
 it('o e-mail do pedido feito sem conta ensina a criar a senha', function () {

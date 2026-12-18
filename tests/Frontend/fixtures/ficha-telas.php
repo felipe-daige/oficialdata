@@ -184,4 +184,19 @@ foreach (['lista' => $lista, 'lista-vazia' => []] as $nome => $itens) {
         'pedidos' => new Illuminate\Pagination\Paginator($itens, 20, 1), 'esperando' => $itens === [] ? [] : [$esperando]])->render();
     $saida[$nome] = ['html' => $html, 'andamento' => null];
 }
+// As vitrines: Relatórios (com tudo aberto e com os que ainda são "Em breve") e Consultas (com tudo à venda, e vindo da página da pessoa).
+app()->instance('ficha.consultas_pessoa', array_fill_keys(array_keys(App\Support\Ficha\VitrineConsultas::CARDS['pessoa']), ['SP' => ['PF' => 4.9, 'PJ' => 4.9], 'MG' => ['PF' => 12.9, 'PJ' => 4.9]]));
+$base = ['descricao' => 'x', 'canonical' => 'x', 'privado' => true, 'errors' => new Illuminate\Support\ViewErrorBag];
+foreach (['relatorios' => 'todos', 'relatorios-em-breve' => 'admin'] as $nome => $portao) {
+    foreach (['ficha_posso_alugar', 'ficha_kit_escritura', 'ficha_vigia'] as $chave) {
+        config()->set('app.'.$chave, $chave === 'ficha_posso_alugar' ? 'todos' : $portao);
+    }
+    $relatorios = App\Support\Ficha\VitrineRelatorios::todos();
+    $saida[$nome] = ['html' => view('ficha.area.relatorios', $base + ['titulo' => 'Relatórios', 'relatorios' => $relatorios, 'aPartirDe' => App\Support\Ficha\VitrineConsultas::aPartirDe()])->render(), 'andamento' => null];
+}
+$documentos = array_values(array_filter(App\Support\Ficha\DocumentosFicha::todos(), fn (array $d) => App\Support\Ficha\DocumentosFicha::vende($d)));
+foreach (['consultas' => null, 'consultas-pessoa' => ['id' => 'abc', 'nome' => 'Helena Cristina Duarte', 'documento' => '529.982.247-25']] as $nome => $daPessoa) {
+    $saida[$nome] = ['html' => view('ficha.area.consultas', $base + ['titulo' => 'Consultas', 'daPessoa' => $daPessoa, 'relatorio' => $relatorios[0],
+        'grupos' => App\Support\Ficha\VitrineConsultas::grupos($documentos, $daPessoa !== null ? 'pessoa' : null)])->render(), 'andamento' => null];
+}
 echo json_encode($saida, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

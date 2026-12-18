@@ -124,9 +124,11 @@ class AreaFicha
             'url' => MarcaFicha::url('/pedidos/'.$p->token),
             'link' => $p->naArea(),
             'codigo' => $p->codigo(),
-            // Para os filtros da lista: relatório, ou certidão e consulta.
-            'tipo' => $modo !== 'documento' ? 'relatorio' : 'certidao',
-            'tipoNome' => $modo !== 'documento' ? 'Relatório' : (($doc['campos'] ?? null) === 'leitura' ? 'Leitura' : (in_array($doc['campos'] ?? null, ['consulta-pessoa', 'pessoa', 'nacional', 'qualificada'], true) ? 'Consulta' : 'Certidão')),
+            // Dois tipos, os mesmos do menu: relatório (vários órgãos, explicado) ou consulta (um documento só).
+            'tipo' => $modo !== 'documento' ? 'relatorio' : 'consulta',
+            'tipoNome' => $modo !== 'documento' ? 'Relatório' : 'Consulta',
+            // Na lista, a consulta leva o logo de quem emite; sem órgão, o ícone.
+            'logo' => $doc !== null ? (OrgaosFicha::doDocumento($doc['slug'])[0] ?? null) : null,
             'hora' => $this->quandoCompleto($p->created_at),
             'status' => $p->status,
             'estado' => $estado,
@@ -153,6 +155,8 @@ class AreaFicha
                 default => (string) $nomeCertidao,
             },
             'cidade' => $cidade,
+            // Coluna "Onde" da lista: a cidade, os estados da busca, ou o Brasil quando a busca não tem estado.
+            'local' => $cidade !== '' ? $cidade : ($uf !== '' ? $uf : ($porPessoa ? 'Brasil inteiro' : '')),
             // O nome que o cliente digitou no pedido por pessoa: é como ele reconhece a linha.
             'pessoa' => $porPessoa || $modo === 'locacao' ? (\App\Support\Reports\LaudoImovel::nome(data_get($d, 'pessoa.nome')) ?: null) : null,
             'prefeitura' => $iptu !== null,
@@ -214,6 +218,34 @@ class AreaFicha
             'expirado' => array_merge($c, ['tom' => 'neutro', 'selo' => 'Expirou', 'nota' => $p->pagamento_id === null && $modo === 'documento'
                 ? 'O orçamento venceu sem aprovação, ou o cartório cancelou' : 'O Pix não foi pago em 24 horas']),
             default => array_merge($c, ['tom' => 'neutro', 'selo' => 'Apagado', 'nota' => 'O PDF passou dos 6 meses e foi apagado']),
+        };
+    }
+
+    /**
+     * A situação na lista de Meus pedidos. O relatório pronto diz o resultado que o pedido já guarda; o resto diz em
+     * que pé está.
+     *
+     * @param  array<string, mixed>  $c  `cartao()`
+     */
+    public static function situacao(array $c): string
+    {
+        if ($c['estado'] === 'producao') {
+            return $c['noCartorio'] ? 'No cartório' : 'Processando';
+        }
+        if ($c['estado'] !== 'pronto') {
+            return $c['estado'] === 'pix' ? 'Falta o Pix' : (string) $c['selo'];
+        }
+        $n = count($c['motivos'] ?? []) + (int) ($c['mais'] ?? 0);
+
+        return match ($c['modo']) {
+            'compra', 'anunciar' => match ($c['tom']) {
+                RelatorioPedido::SEMAFORO_VERDE => 'Sem apontamentos',
+                RelatorioPedido::SEMAFORO_AMARELO => $n > 0 ? $n.($n === 1 ? ' ponto a resolver' : ' pontos a resolver') : 'Pontos a resolver',
+                RelatorioPedido::SEMAFORO_VERMELHO => 'Impedimento grave',
+                default => 'Pronto',
+            },
+            'locacao', 'bens' => (string) ($c['carimbo'] ?? '') ?: 'Pronto',
+            default => 'Pronto',
         };
     }
 
