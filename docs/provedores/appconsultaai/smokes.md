@@ -20,3 +20,7 @@ Ledger **append-only** do que já foi provado com dinheiro. Linha nova ao fim, n
 ## 2026-12-18 — Buskar Cadastral
 
 Um POST em `veicular/buskar-cadastral` com `include_pdf=false`. Provider registrou fatal com HTTP 200 sem data. GET pelo mesmo query_id retornou HTTP 200 com status `pending` e depois `failed`, error_code `NO_RECORD`. Sem registro nessa base. cost_cents=490 mesmo na falha, débito líquido não verificado. Não repetir o POST.
+
+## 2026-12-18 — Três bases veiculares por placa
+
+Mesmo alvo, um POST por módulo nesta rodada, sem PDF. `auto-base-nacional` e `auto-base-estadual` retornaram 202 PENDING, `consulta-veicular` retornou 502 com query_id. GET por ID confirmou failed / PROVIDER_UNAVAILABLE nas três. cost_cents de 230, 230 e 170 respectivamente, sem confirmação de débito. Resultado inconclusivo para a placa.
