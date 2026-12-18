@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 17/12/2026 — Pessoas exibe as marcas dos órgãos junto às fontes consultadas e na tabela por tribunal.
 - [x] 17/12/2026 — Ficha oferece Protestos, Dívidas e Sanções sem pedir estado.
 
 - [x] 17/12/2026 — Ficha vende Dívidas e Sanções avulsas e atualiza a gaveta de consultas da pessoa.
