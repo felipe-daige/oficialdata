@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 18/12/2026 — Testadas três consultas por placa na Direct Data, sem retorno veicular. Ver [smokes](provedores/directdata/smokes.md).
 - [x] 18/12/2026 — Ficha apresenta a certidão unificada da Justiça Federal como nacional, sem seletor de UF.
 - [x] 18/12/2026 — Animações de Posso comprar e Pronto para anunciar na Ficha.
 - [x] 18/12/2026 — Animações de locação, vigia, kit e imóveis da pessoa na Ficha.
