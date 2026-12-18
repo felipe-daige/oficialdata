@@ -343,7 +343,7 @@ Nove consultas de um CPF ou CNPJ previstas para venda avulsa pela Ficha conforme
 |---|---|---|
 | `certidao-trabalhista` | `cndt` | a certidão |
 | `certidao-civel-tj` | a cível do TJ do estado (`ComposicaoEssencial::certidoesTj`) | a certidão (o PDF do lote se o estado tiver mais de uma) |
-| `certidao-justica-federal` | `certidao_trf` | a certidão |
+| `certidao-justica-federal` | `certidao_trf` | certidão unificada nacional do CJF, mesmo com UF informada |
 | `protestos` | só `protestos` (com datas, R$ 1,80 de custo medido); sem ela no ar, não vende | o PDF do lote |
 | `dividas` | PGFN e Cadin Nacional em `relatorios.composicao.dividas`, por tipo | PDF por fonte, separado da certidão fiscal |
 | `sancoes` | CEIS, CNEP, improbidade, OFAC, ONU e, para PJ, trabalho escravo em `relatorios.composicao.sancoes` | PDF por fonte com correspondências a conferir |
@@ -357,7 +357,7 @@ Nove consultas de um CPF ou CNPJ previstas para venda avulsa pela Ficha conforme
 | `POST /v1/documentos/{doc}` | abre o lote: `referencia` (até 32), `emolumento_max` (opcional, ignorado), `preco_cotado` (opcional: o `total` do orçamento); `202` com `protocolo` | não (conta isenta) |
 
 Corpo: `documento`, `nome` (3 a 200), `uf` (das 27) e `nascimento` (`AAAA-MM-DD`, opcional).
-A UF é opcional para `processos`, `protestos`, `dividas`, `sancoes` e `endereco-recente` no orçamento e no pedido. A Ficha a omite.
+A UF é opcional para `certidao-justica-federal`, `processos`, `protestos`, `dividas`, `sancoes` e `endereco-recente` no orçamento e no pedido. A Ficha a omite.
 Em Dívidas, a base local da PGFN pode usar uma UF enviada por um parceiro para desempatar homônimos com CPF parcial.
 Sem desempate, a fonte pode devolver resultado ambíguo. Só entra fonte no ar, que
 aceita o tipo e, no CPF, que emite com nome e nascimento (o que a Ficha pergunta). `liberado: false` com

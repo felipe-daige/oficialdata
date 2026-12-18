@@ -74,7 +74,7 @@ class DocumentosPessoaApi
     /** A abrangência não muda a fila e o rateio exclusivos da busca processual. */
     public static function semEstado(string $doc): bool
     {
-        return in_array($doc, [self::NACIONAL, 'protestos', 'dividas', 'sancoes', self::ENDERECO], true);
+        return in_array($doc, [self::NACIONAL, 'certidao-justica-federal', 'protestos', 'dividas', 'sancoes', self::ENDERECO], true);
     }
 
     /** @var array<string, list<string>> fontes da busca nacional por tipo de pessoa (a composição custa ~0,5 s) */

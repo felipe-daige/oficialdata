@@ -87,3 +87,11 @@ it('processos: busca nacional, com o prazo, o aviso da primeira página e a list
         ->assertDontSee('Você escolhe o estado no pedido')->assertDontSee('O estado da consulta')->getContent();
     expect($html)->not->toContain('no PR, SC, RS e MG')->not->toContain('—');
 });
+
+it('apresenta a certidão federal unificada sem pedir estado', function () {
+    config(['app.ficha_compra' => true]);
+    opcoesPessoaFicha(['certidao-justica-federal' => ['SP' => ['PF' => 4.9, 'PJ' => 4.9]]]);
+    $url = PESSOA_HOST.'/documentos/certidao-justica-federal';
+    $this->get($url)->assertOk()->assertSee('todas as regiões')->assertDontSee('O estado da consulta');
+    $this->get($url.'/pedir')->assertOk()->assertSee('Consulta nacional')->assertDontSee('name="uf"', false);
+});

@@ -3,7 +3,7 @@
      tema (claro e escuro). CSS aqui, e não Tailwind, porque classe nova do Tailwind exige build. --}}
 @once
 <style>
-.ep-bloco{display:grid;gap:14px;padding:16px;border:1px solid var(--ui-tint-green-border);border-radius:12px;background:var(--ui-surface)}
+.ep-bloco{container-type:inline-size;display:grid;gap:14px;padding:16px;border:1px solid var(--ui-tint-green-border);border-radius:12px;background:var(--ui-surface)}
 .ep-cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .ep-icone{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--ui-tint-green-bg);color:var(--ui-tint-green-text)}
 .ep-icone--acao{background:var(--ui-tint-action-bg);color:var(--ui-action)}
@@ -30,15 +30,19 @@
 .ep-tabela td:last-child,.ep-tabela th:last-child{padding-right:0;white-space:nowrap;text-align:right}
 .ep-nota{display:flex;gap:8px;align-items:flex-start;margin:0;padding-top:12px;border-top:1px solid var(--ui-border-soft);font-size:14px;line-height:1.45;color:var(--ui-text-muted)}
 .ep-nota svg{flex:none;margin-top:1px}
-.ep-convite{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"icone texto botao";gap:10px 16px;align-items:center;padding:14px 14px 14px 16px;border:1px solid var(--ui-tint-action-border);border-radius:12px;background:var(--ui-tint-action-bg)}
-.ep-convite .ep-icone{grid-area:icone;width:44px;height:44px;background:var(--ui-surface);color:var(--ui-action)}
-.ep-convite__texto{grid-area:texto;display:grid;gap:2px;min-width:0}
-.ep-convite__titulo{margin:0;font-size:16px;font-weight:700;line-height:1.35;color:var(--ui-text)}
-.ep-convite__apoio{margin:0;font-size:14px;line-height:1.45;color:var(--ui-text-soft)}
-.ep-convite a.ep-acao{grid-area:botao;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--ui-action-solido);color:#fff;font-size:15px;font-weight:700;text-decoration:none;white-space:nowrap}
+.ep-convite{container-type:inline-size;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;border:1px solid var(--ui-tint-action-border);border-radius:12px;background:var(--ui-tint-action-bg)}
+.ep-convite .ep-icone{width:36px;height:36px;background:var(--ui-surface);color:var(--ui-action)}
+.ep-convite__texto{flex:1 1 0;display:grid;gap:2px;min-width:0}
+.ep-convite__titulo{margin:0;font-size:15px;font-weight:700;line-height:1.35;color:var(--ui-text)}
+.ep-convite__apoio{margin:0;font-size:14px;line-height:1.4;color:var(--ui-text-soft)}
+.ep-convite a.ep-acao{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:10px;background:var(--ui-action-solido);color:#fff;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
 .ep-convite a.ep-acao:hover{filter:brightness(1.15)}
 .ep-convite a.ep-acao:focus-visible{outline:3px solid var(--ui-focus);outline-offset:2px}
-@media (max-width:560px){
+/* Pela largura do PRÓPRIO convite, não da tela: entre 900 e 1100 px a coluna do card fica
+   estreita e o botão, sem quebrar linha, passava por cima do texto (Felipe, 18/12/2026). */
+@container (max-width:540px){.ep-convite a.ep-acao{flex:1 1 100%;min-height:44px}}
+/* Pela largura do bloco, não da tela (mesmo defeito do convite: a 900 px as letras empilhavam). */
+@container (max-width:560px){
     .ep-rotulo{flex-basis:calc(100% - 52px)}
     .ep-cab .ep-selo{margin-left:52px}
     .ep-campos{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"log log" "num comp" "bai bai" "cid uf" "cep cep";padding:12px 14px}
@@ -50,8 +54,6 @@
     .ep-tabela td,.ep-tabela td:last-child{display:block;padding:0;text-align:left;white-space:normal}
     .ep-tabela td:first-child{grid-column:1 / -1}
     .ep-tabela td::before{content:attr(data-rotulo);display:block;font-size:14px;font-weight:500;color:var(--ui-text-muted)}
-    .ep-convite{grid-template-areas:"icone texto" "botao botao";grid-template-columns:44px minmax(0,1fr);align-items:start}
-    .ep-convite a.ep-acao{width:100%}
 }
 </style>
 @endonce

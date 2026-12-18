@@ -7,6 +7,7 @@ tags: [backlog]
 
 - [ ] 18/12/2026: Ficha, Endereço mais recente: 1º pedido pago e confirmação da Sollos sobre a revenda da Quod, depois `FICHA_ENDERECO_RECENTE=todos` ([detalhe](produtos/ficha-do-imovel.md)).
 - [x] 18/12/2026: Ficha ganha a consulta avulsa Endereço mais recente, só com a Quod, atrás do portão.
+- [x] 18/12/2026 — Ficha apresenta a certidão unificada da Justiça Federal como nacional, sem seletor de UF.
 - [x] 18/12/2026 — Animações de Posso comprar e Pronto para anunciar na Ficha.
 - [x] 18/12/2026 — Animações de locação, vigia, kit e imóveis da pessoa na Ficha.
 - [x] 18/12/2026 — Balanço amortecido da placa do relatório Pronto para anunciar.

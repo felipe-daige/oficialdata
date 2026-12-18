@@ -584,6 +584,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 - 18/12/2026: `/app/consultas` ganhou o card Endereço mais recente no grupo Da pessoa. Resultado em tela própria (`telas/resultado-endereco`), com copiar, enviar e PDF em laudo.
+- [x] 18/12/2026 — Certidão avulsa da Justiça Federal pede todas as regiões do CJF sem selecionar UF. O retorno pode ser parcial. A certidão cível do TJ continua estadual.
 - 18/12/2026 — A placa VENDE-SE acompanha os dois tirantes fixos na travessa e balança com amplitude decrescente.
 - 18/12/2026 — Os seis relatórios têm cenas ilustradas com movimento suave que parte do repouso e volta à posição inicial. A preferência por movimento reduzido mantém as cenas estáticas.
 - 17/12/2026 — O card Posso comprar? mostra a casa isométrica com lupa ao passar o mouse, focar ou entrar na tela no celular. Respeita movimento reduzido.

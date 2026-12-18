@@ -224,10 +224,10 @@ final class DocumentosFichaPagina
             'certidao-justica-federal' => [
                 'curto' => 'Ação na Justiça Federal, como execução fiscal.',
                 'entrega' => 'A certidão em PDF',
-                'recebe' => ['A certidão da Justiça Federal da região, com um laudo que explica o resultado', 'Ações contra a pessoa, inclusive da União'],
-                'exemplo' => [['Região', 'Tribunal Regional Federal da 6ª Região'], ['Pessoa', self::CPF_EXEMPLO], ['Resultado', 'Nada consta']],
+                'recebe' => ['A certidão unificada da Justiça Federal e um laudo com o resultado por região', 'Ações contra a pessoa, inclusive da União'],
+                'exemplo' => [['Abrangência', 'Nacional'], ['Pessoa', self::CPF_EXEMPLO], ['Resultado', 'Nada consta']],
                 'usos' => ['Ver se há execução fiscal da União contra o vendedor.', 'Juntar à documentação da escritura.', 'Conferir uma empresa antes do contrato.'],
-                'precisa' => self::DA_PESSOA, 'fonte' => 'Tribunal Regional Federal da região do estado escolhido, pelo site oficial.', 'ficha' => 'posso-comprar',
+                'precisa' => self::DA_PESSOA_NACIONAL, 'fonte' => 'Conselho da Justiça Federal (CJF). A consulta abrange todas as regiões e pode ter resultado parcial.', 'ficha' => 'posso-comprar',
                 'traz' => self::TRAZ_VENDEDOR,
             ],
             'protestos' => [
