@@ -7,7 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
-- [x] 17/12/2026 — Certidões com várias fontes abrem em “Comprovantes das consultas”, com um registro por fonte e os originais disponíveis.
+- [x] 17/12/2026 — O visor sempre abre no relatório completo. Certidões com várias fontes têm a segunda aba “Comprovantes das consultas”, com um registro por fonte e os originais disponíveis.
 
 - [x] 17/12/2026 — Ficha mostra os logos dos órgãos nos resultados de pedidos, com iniciais para fontes sem marca.
 - [x] 17/12/2026 — Na área, “Pedir de novo” abre a gaveta sobre o resultado da consulta com a pessoa do pedido e o documento mascarado.
@@ -564,6 +564,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- 17/12/2026 — O resultado abre no relatório da Ficha do Imóvel inclusive ao voltar pelo histórico. Na aba de comprovantes, o botão Ver ocupa uma coluna própria apenas nas fontes com anexo.
+
 - 17/12/2026 — A área ganhou as telas Relatórios e Consultas, e Pedidos virou Meus pedidos, só com o histórico. Cards do mesmo
   tamanho em toda largura, medidos por teste no navegador. Menu e barra do celular mostram o que se vende primeiro.
 - 17/12/2026 — O visor de Sanções lê horários e indicações de anexos do quadro arquivado no PDF. Sem horário identificado, informa a ausência. O relatório continua completo.
@@ -592,7 +594,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 - [x] 17/12/2026 — Resultado de processos com cobertura por justiça, falhas nomeadas, devolução, foro e lado quando disponíveis e orientações para empresa. Conferido com dados simulados em 390 e 1280 px nos dois temas.
 
 - [x] 16/12/2026: visor com "Relatório ficha do imóvel" primeiro e completo (o PDF inteiro, comprovantes no fim), "Documento
-  original" só com o que o órgão emitiu; abre no original (Felipe). QR de autenticidade dos PDFs da Ficha no verde dela
+  original" só com o que o órgão emitiu; abertura alterada para o relatório em 17/12. QR de autenticidade dos PDFs da Ficha no verde dela
   (`MarcaFicha::TINTA`, `QrCode::pngDataUri(..., $tinta)`); o da OficialData segue navy.
 
 - [x] 16/12/2026: PDFs dos pedidos 7 e 8 remontados com o código novo (pedido do Felipe): 7 com 2 páginas, 8 de 2 para 36, QR em

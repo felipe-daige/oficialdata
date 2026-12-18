@@ -4,7 +4,7 @@
     molde abrir e com que dados; sem ela, ou sem JavaScript, vale a ficha simples (`ficha.area.ficha`), que está sempre aqui.
 
     Resultado com PDF (16/12/2026): o visor mostra as páginas em imagem (App\Support\Ficha\PaginasPdf, js/ficha-visor.js).
-    Na certidão ele fica ao lado do resultado, no documento original; nos outros, no botão "PDF" do topo. "Gerar com a
+    Na certidão ele fica ao lado do resultado, no relatório completo; nos outros, no botão "PDF" do topo. "Gerar com a
     minha marca" abre a janela da marca (App\Services\Ficha\PdfComMarca).
 --}}
 @extends('ficha.layout', ['telaCheia' => true, 'estiloArea' => true])
@@ -29,9 +29,8 @@
     $originais = in_array('original', $tipos, true);
     $duasAbas = $comprovantes || count($tipos) > 1;
     $registros = array_replace([], ...array_column($paginas, 'registros'));
-    // O relatório é o PDF inteiro, com os comprovantes no fim (Felipe, 16/12/2026: "mesmo que seja redundante, quero completo");
-    // a aba do documento original mostra só o que o órgão emitiu. Abre no original, que é o que a pessoa quer ver primeiro.
-    $abaInicial = $comprovantes || $originais ? 'original' : 'ficha';
+    // O relatório completo inclui os originais no fim. A segunda aba filtra os comprovantes.
+    $abaInicial = 'ficha';
     // Na tela o nome leva a logo (partials/rotulo-relatorio); onde só cabe texto, FichaDoImovel (Felipe, 16/12/2026).
     $rotuloAba = ['original' => $comprovantes ? 'Comprovantes das consultas' : 'Documento original', 'ficha' => 'Relatório FichaDoImovel'];
     $versao = substr(sha1((string) ($c['pdf'] ?? '').count($paginas)), 0, 8);
@@ -102,7 +101,7 @@
                     @if ($aoLado && ! $comprovantes)<p class="t-visor__mini">O documento <span>Toque para abrir</span></p>@endif
                     <div class="t-visor__palco" data-visor-palco tabindex="0" aria-label="Páginas do documento">
                         @if ($comprovantes)
-                            <section class="t-registros" data-registros>
+                            <section class="t-registros" data-registros hidden>
                                 <h2>{{ count($fontes) }} fontes consultadas</h2>
                                 <p>Registros da Ficha do Imóvel. Horários de Brasília.</p>
                                 @foreach ($fontes as $fonte)
@@ -112,18 +111,22 @@
                                         <div>
                                             <strong>{{ $fonte['nome'] }}</strong>
                                             <span>{{ $registro['hora'] ?? 'Horário não registrado' }}</span>
-                                            @if ($originais && !empty($registro['anexo']))
-                                                <button type="button" data-ver-anexo>Ver {{ count(array_filter(array_column($registros, 'anexo'))) === 1 ? 'documento original' : 'documentos originais' }}</button>
-                                            @endif
                                         </div>
                                         <b>{{ ['nada' => 'Nada consta', 'consta' => 'A conferir', 'naosaiu' => 'Sem resposta'][$fonte['situacao']] }}</b>
+                                        @if ($originais && !empty($registro['anexo']))
+                                            @php $acao = count(array_filter(array_column($registros, 'anexo'))) === 1 ? 'Ver documento original' : 'Ver documentos originais'; @endphp
+                                            <button type="button" data-ver-anexo title="{{ $acao }}" aria-label="{{ $acao }} — {{ $fonte['nome'] }}">
+                                                @include('ficha.partials.icone', ['nome' => 'documento'])
+                                                <span>Ver</span>
+                                            </button>
+                                        @endif
                                     </div>
                                 @endforeach
                                 <p>{{ $originais ? 'Documentos originais dos órgãos abaixo.' : 'Este relatório não inclui documentos originais dos órgãos.' }}</p>
                             </section>
                         @endif
                         @foreach ($paginas as $i => $pg)
-                            <figure class="t-visor__folha" data-tipo="{{ $pg['tipo'] }}" data-n="{{ $pg['n'] }}" @if ($duasAbas && $abaInicial === 'original' && $pg['tipo'] !== 'original') data-fora @endif>
+                            <figure class="t-visor__folha" data-tipo="{{ $pg['tipo'] }}" data-n="{{ $pg['n'] }}">
                                 <button type="button" class="t-visor__abrir" data-visor-abrir aria-label="Abrir a página {{ $pg['n'] }} em tela cheia">
                                     <img src="{{ $c['url'] }}/pagina/{{ $pg['n'] }}?v={{ $versao }}" alt="Página {{ $pg['n'] }} de {{ count($paginas) }}: {{ lcfirst($rotuloAba[$pg['tipo']]) }}" width="1400" height="1980" @if ($i > 1) loading="lazy" @endif decoding="async">
                                 </button>

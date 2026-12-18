@@ -35,9 +35,15 @@
             folhas.forEach(function (f) { f.toggleAttribute('data-fora', daAba(a).indexOf(f) < 0); });
             visor.querySelectorAll('[data-visor-aba]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.visorAba === a)); });
             palco.scrollTop = 0;
+            palco.scrollLeft = 0;
             contar(1);
         };
         visor.querySelectorAll('[data-visor-aba]').forEach(function (b) { b.addEventListener('click', function () { escolher(b.dataset.visorAba); }); });
+
+        // Ao voltar pelo histórico, o navegador pode restaurar a última aba e a rolagem.
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) escolher('ficha');
+        });
 
         var menos = visor.querySelector('[data-visor-zoom="-1"]'), mais = visor.querySelector('[data-visor-zoom="1"]');
         [menos, mais].forEach(function (b) {
