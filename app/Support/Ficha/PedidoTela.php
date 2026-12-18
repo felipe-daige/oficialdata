@@ -667,7 +667,7 @@ class PedidoTela
 
     private function fontes(array $r): array
     {
-        return array_values(array_map(fn ($f) => ['logo' => self::logoFonte($f), 'nome' => LaudoImovel::fonte((string) ($f['rotulo'] ?? '')), 'texto' => AreaFicha::semDocumento((string) ($f['status_texto'] ?? '')),
+        return array_values(array_map(fn ($f) => ['chave' => (string) ($f['chave'] ?? ''), 'logo' => self::logoFonte($f), 'nome' => LaudoImovel::fonte((string) ($f['rotulo'] ?? '')), 'texto' => AreaFicha::semDocumento((string) ($f['status_texto'] ?? '')),
             'situacao' => self::situacaoCurta($f['situacao'] ?? null)], (array) data_get($r, 'pessoas.0.fontes', [])));
     }
 

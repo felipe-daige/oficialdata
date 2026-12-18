@@ -121,7 +121,7 @@ final class DocumentosFicha
         return $doc !== null && $doc['disponivel'] && ($doc['campos'] !== 'consulta-pessoa' || self::aPartirDe($doc['slug']) !== null);
     }
 
-    /** O botão "Já tenho a matrícula" do topo de Pessoas e de Pedidos; null se sair de venda. */
+    /** O botão "Já tenho a matrícula" do topo de Relatórios, Consultas e Pessoas; null se sair de venda. */
     public static function urlJaTenho(): ?string
     {
         return self::vende(self::buscar('leitura-matricula')) ? MarcaFicha::url('/app/certidoes/leitura-matricula/pedir') : null;

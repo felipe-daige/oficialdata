@@ -228,7 +228,7 @@ it('portão admin esconde o kit de quem não é admin', function () {
 
     $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
     // Logado, nem o admin vê o site (13/12/2026): confere o kit pelo pedido na área.
-    $this->actingAs($admin)->get($this->h.'/produtos/kit-da-escritura')->assertRedirect($this->h.'/app/pedidos');
+    $this->actingAs($admin)->get($this->h.'/produtos/kit-da-escritura')->assertRedirect($this->h.App\Support\Ficha\MarcaFicha::RELATORIOS);
     $this->get($this->h.'/app/relatorios/kit-da-escritura/pedir')->assertOk()
         ->assertSee('name="vendedores[0][nome]"', false);
     expect(App\Support\Ficha\PrecosVitrine::todos()['kit-da-escritura'])->toMatchArray(['base' => 99.0, 'extra' => 29.0]);

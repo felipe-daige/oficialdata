@@ -1,13 +1,11 @@
-/* Ficha do Imóvel: a gaveta dos pedidos, em certidões e em relatórios.
- * Certidões: no computador o resumo fica ao lado da lista e a gaveta abre só o formulário; no celular a gaveta
- * mostra o resumo e, em "Solicitar", o formulário. Relatórios: a gaveta abre direto o formulário.
+/* Ficha do Imóvel: a gaveta dos pedidos, em Consultas, em Relatórios e na página da pessoa.
+ * Consultas: a gaveta mostra o resumo e, em "Pedir", o formulário. Relatórios: abre direto o formulário.
  * Cada passo entra no histórico do navegador: o voltar do celular desfaz um passo, o X fecha a gaveta inteira.
  * Movimento: a gaveta entra deslizando e sai mais rápido; com movimento reduzido ela só aparece e some. */
 (() => {
     const painel = document.querySelector('[data-form-painel]');
     if (!painel || !painel.showModal) return;
-    const links = Array.from(document.querySelectorAll('.a-docs a, [data-relatorio]'));
-    const detalhe = document.querySelector('[data-doc-detalhe]');
+    const links = Array.from(document.querySelectorAll('[data-relatorio]'));
     const corpo = painel.querySelector('[data-painel-corpo]');
     const topo = painel.querySelector('.pedido-painel__topo');
     const titulo = painel.querySelector('h2');
@@ -15,7 +13,6 @@
     const selo = painel.querySelector('[data-painel-selo]');
     const fechar = painel.querySelector('[data-painel-fechar]');
     const anterior = painel.querySelector('[data-painel-voltar]');
-    const desktop = window.matchMedia('(min-width: 1000px)');
     const folha = window.matchMedia('(max-width: 760px)');
     const calmo = window.matchMedia('(prefers-reduced-motion: reduce)');
     const SAIDA_MS = 240; // a duração de gaveta-sai no ficha-area.css, com folga
@@ -32,24 +29,11 @@
     function cabecalho(link) {
         const item = itemDe(link);
         titulo.textContent = nomeDe(item);
-        apoio.textContent = item.dataset.apoio ?? ((item.querySelector('.a-doc-tile__curto') || item.querySelector('strong + span'))?.textContent.trim() || '');
+        apoio.textContent = item.dataset.apoio ?? (item.querySelector('strong + span')?.textContent.trim() || '');
         apoio.hidden = !apoio.textContent;
         // O ícone do documento (data-selo), não o primeiro que aparecer: o do prazo é um relógio.
         const icone = item.querySelector('[data-selo] .fi-icone') || item.querySelector('.fi-icone');
         selo.replaceChildren(...(icone ? [icone.cloneNode(true)] : []));
-    }
-
-    // Computador, certidões: o resumo ao lado da lista. O "Solicitar" dele abre a gaveta já no formulário.
-    function selecionar(link) {
-        const resumo = document.getElementById(link.dataset.resumo);
-        detalhe.replaceChildren(resumo.content.cloneNode(true));
-        links.forEach(item => item.removeAttribute('aria-current'));
-        link.setAttribute('aria-current', 'true');
-        detalhe.querySelector('[data-solicitar]').addEventListener('click', () => {
-            history.pushState({ pedido: link.href, formulario: true }, '');
-            sincronizar();
-        });
-        ligarAtalho(detalhe, outro => { selecionar(outro); focarTitulo(detalhe.querySelector('.a-doc-nome')); });
     }
 
     // Depois do atalho, quem usa teclado continua no documento novo, e não no começo da página.
@@ -71,7 +55,7 @@
         });
     }
 
-    // Resumo dentro da gaveta (celular): o texto rola e o botão de solicitar fica preso no pé.
+    // Resumo: o texto rola e o botão de solicitar fica preso no pé.
     function passoResumo(link) {
         const passo = document.createElement('div');
         passo.className = 'pedido-painel__passo';
@@ -176,8 +160,6 @@
         const link = estado?.pedido && links.find(item => item.href === estado.pedido);
         if (!link) return recolher();
         const formulario = Boolean(estado.formulario) || !link.dataset.resumo;
-        // Computador, certidões: o resumo mora ao lado da lista, não na gaveta.
-        if (!formulario && detalhe && desktop.matches) { recolher(); selecionar(link); return; }
         const passo = formulario ? 'formulario' : 'resumo';
         const aberta = painel.open && !('saindo' in painel.dataset);
         if (aberta && painel.dataset.link === link.href && painel.dataset.passo === passo) return;
@@ -200,7 +182,6 @@
         link.addEventListener('click', event => {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            if (detalhe && desktop.matches) { selecionar(link); return; }
             history.pushState({ pedido: link.href }, '');
             sincronizar();
         });
@@ -247,14 +228,5 @@
     topo.addEventListener('pointerup', soltar);
     topo.addEventListener('pointercancel', soltar);
 
-    // Aberta noutra aba (?aba=), o resumo começa no primeiro item dela; na do imóvel, no inteiro teor.
-    const abaAberta = document.querySelector('input[name="a-docs-grupo"]:checked');
-    const daAba = abaAberta && abaAberta.value !== 'imovel' ? document.querySelector('[data-docs-grupo="' + abaAberta.value + '"] .a-docs a') : null;
-    if (detalhe && links.length) selecionar(daAba || links.find(link => link.dataset.resumo === 'resumo-inteiro-teor') || links[0]);
-    // Troca de aba (computador): o resumo ao lado passa ao primeiro item da aba escolhida.
-    document.querySelectorAll('input[name="a-docs-grupo"]').forEach(aba => aba.addEventListener('change', () => {
-        const primeiro = document.querySelector('[data-docs-grupo="' + aba.value + '"] .a-docs a');
-        if (detalhe && desktop.matches && primeiro) selecionar(primeiro);
-    }));
     sincronizar();
 })();

@@ -14,20 +14,36 @@
         var palco = visor.querySelector('[data-visor-palco]'), conta = visor.querySelector('[data-visor-conta]');
         var folhas = Array.from(palco.querySelectorAll('.t-visor__folha'));
         var aba = visor.dataset.aba;
+        var registros = palco.querySelector('[data-registros]');
         // O relatório é o PDF inteiro; o documento original, só as folhas do órgão.
         var daAba = function (a) { return a === 'ficha' ? folhas : folhas.filter(function (f) { return f.dataset.tipo === a; }); };
         var rotulo = function (a) { var b = visor.querySelector('[data-visor-aba="' + a + '"]') || visor.querySelector('.t-visor__titulo'); return b ? Array.from(b.childNodes).map(function (n) { return n.cloneNode(true); }) : []; };
-        var contar = function (n) { var t = daAba(aba).length; conta.textContent = t === 1 ? '1 página' : n + ' de ' + t; conta.title = t === 1 ? '' : 'Página ' + n + ' de ' + t; };
+        var resumo = function (a) { return registros && a === 'original' ? registros.querySelectorAll('.t-registro').length + ' fontes' : ''; };
+        var contar = function (n) {
+            if (resumo(aba)) {
+                conta.textContent = resumo(aba);
+                conta.title = '';
+                return;
+            }
+            var t = daAba(aba).length; conta.textContent = !t ? '' : t === 1 ? '1 página' : n + ' de ' + t; conta.title = t <= 1 ? '' : 'Página ' + n + ' de ' + t;
+        };
 
         var escolher = function (a) {
             aba = a;
+            if (registros) registros.hidden = a !== 'original';
             visor.dataset.aba = a;
             folhas.forEach(function (f) { f.toggleAttribute('data-fora', daAba(a).indexOf(f) < 0); });
             visor.querySelectorAll('[data-visor-aba]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.visorAba === a)); });
             palco.scrollTop = 0;
+            palco.scrollLeft = 0;
             contar(1);
         };
         visor.querySelectorAll('[data-visor-aba]').forEach(function (b) { b.addEventListener('click', function () { escolher(b.dataset.visorAba); }); });
+
+        // Ao voltar pelo histórico, o navegador pode restaurar a última aba e a rolagem.
+        window.addEventListener('pageshow', function (e) {
+            if (e.persisted) escolher('ficha');
+        });
 
         var menos = visor.querySelector('[data-visor-zoom="-1"]'), mais = visor.querySelector('[data-visor-zoom="1"]');
         [menos, mais].forEach(function (b) {
@@ -57,11 +73,16 @@
                 fig.appendChild(img);
                 return fig;
             }));
+            if (registros && a === 'original') {
+                var copia = registros.cloneNode(true);
+                copia.hidden = false;
+                cheia.prepend(copia);
+            }
             dialogo.dataset.aba = a;
             var t = dialogo.querySelector('[data-cheia-titulo]');
             t.replaceChildren.apply(t, rotulo(a));
             var n = daAba(a).length;
-            dialogo.querySelector('[data-cheia-conta]').textContent = n === 1 ? '1 página' : n + ' páginas';
+            dialogo.querySelector('[data-cheia-conta]').textContent = resumo(a) || (n === 1 ? '1 página' : n + ' páginas');
             dialogo.querySelectorAll('[data-cheia-aba]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.cheiaAba === a)); });
             cheia.scrollTop = 0;
         };
@@ -71,18 +92,24 @@
                 dialogo.showModal();
                 history.pushState({ visor: true }, '');
             }
-            var alvo = cheia.children[indice || 0];
-            if (alvo && indice) alvo.scrollIntoView({ block: 'start' });
+            var alvo = cheia.querySelectorAll('figure')[indice || 0];
+            if (alvo && indice != null) alvo.scrollIntoView({ block: 'start' });
         };
         dialogo.querySelectorAll('[data-cheia-aba]').forEach(function (b) { b.addEventListener('click', function () { pinta(b.dataset.cheiaAba); }); });
         dialogo.querySelector('[data-visor-fechar]').addEventListener('click', function () { dialogo.close(); });
         dialogo.addEventListener('close', function () { if (history.state && history.state.visor) history.back(); });
         window.addEventListener('popstate', function () { if (dialogo.open) dialogo.close(); });
-        visor.querySelector('[data-visor-cheia]').addEventListener('click', function () { abrir(aba, 0); });
+        visor.querySelector('[data-visor-cheia]').addEventListener('click', function () { abrir(aba); });
         folhas.forEach(function (f) {
             f.querySelector('[data-visor-abrir]').addEventListener('click', function () { // A folha que está na aba aberta abre nela; a miniatura do celular, na aba dela.
                 var a = daAba(aba).indexOf(f) >= 0 ? aba : f.dataset.tipo;
                 abrir(a, daAba(a).indexOf(f));
+            });
+        });
+
+        [palco, cheia].forEach(function (area) {
+            area.addEventListener('click', function (e) {
+                if (e.target.closest('[data-ver-anexo]')) abrir('original', 0);
             });
         });
 

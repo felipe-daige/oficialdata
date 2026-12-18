@@ -356,7 +356,7 @@ it('topo: tema, Entrar e Criar conta para quem não entrou; no menu do celular, 
 
     // Logado só vê a área (`FichaLogadoSoNaArea`, 13/12/2026): o início e os planos do site levam para dentro dela.
     $cliente = User::factory()->create(['origem_cadastro' => 'ficha', 'email_verified_at' => now()]);
-    $this->actingAs($cliente)->get(FICHA_HOST.'/')->assertRedirect(FICHA_HOST.'/app/pedidos');
+    $this->actingAs($cliente)->get(FICHA_HOST.'/')->assertRedirect(FICHA_HOST.'/app');
     $this->actingAs($cliente)->get(FICHA_HOST.'/planos')->assertRedirect(FICHA_HOST.'/app/planos');
     $logado = $this->actingAs($cliente)->get(FICHA_HOST.'/app/planos')->assertOk()->getContent();
     expect($logado)->toContain('class="a a-app"')->not->toContain('fi-topo')->not->toContain('fi-rodape');
@@ -470,7 +470,7 @@ it('posso-alugar aberto ao admin da Ficha e, com o portão em todos, a qualquer 
     config(['app.papel' => 'ficha', 'app.ficha_compra' => true, 'app.ficha_posso_alugar' => 'admin']);
     $admin = User::factory()->create(['is_admin' => true, 'origem_cadastro' => 'ficha']);
     $this->actingAs($admin)->get(FICHA_HOST.'/app/relatorios/posso-alugar/pedir')->assertOk();
-    $this->actingAs($admin)->get(FICHA_HOST.'/produtos/posso-alugar')->assertRedirect(FICHA_HOST.'/app/pedidos');
+    $this->actingAs($admin)->get(FICHA_HOST.'/produtos/posso-alugar')->assertRedirect(FICHA_HOST.MarcaFicha::RELATORIOS);
 
     auth()->logout();
     config(['app.ficha_posso_alugar' => 'todos']);

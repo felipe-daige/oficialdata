@@ -70,7 +70,7 @@ it('Entrar e Criar conta dizem ao Google só de que site vem o pedido; o link co
 it('e-mail novo vira conta da Ficha já confirmada, com conta própria e aceite registrado, e entra', function () {
     googleFichaFake(googleFichaToken());
 
-    $this->post($this->h.'/entrar/google', ['credential' => 'token-bom'])->assertRedirect($this->h.'/app/pedidos');
+    $this->post($this->h.'/entrar/google', ['credential' => 'token-bom'])->assertRedirect($this->h.'/app');
 
     $u = User::where('email', 'bia@exemplo.com')->firstOrFail();
     expect($u->origem_cadastro)->toBe('ficha')
@@ -87,7 +87,7 @@ it('conta da Ficha que já existe entra nela, sem criar outra, e o e-mail passa 
     $u = User::factory()->create(['origem_cadastro' => 'ficha', 'email' => 'bia@exemplo.com', 'email_verified_at' => null]);
     googleFichaFake(googleFichaToken());
 
-    $this->post($this->h.'/entrar/google', ['credential' => 'token-bom'])->assertRedirect($this->h.'/app/pedidos');
+    $this->post($this->h.'/entrar/google', ['credential' => 'token-bom'])->assertRedirect($this->h.'/app');
 
     expect(User::whereRaw('lower(email) = ?', ['bia@exemplo.com'])->count())->toBe(1)
         ->and($u->fresh()->email_verified_at)->not->toBeNull();

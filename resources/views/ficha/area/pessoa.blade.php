@@ -244,7 +244,7 @@
             @endif
             <section class="pp-cartao pp-mais" aria-labelledby="pp-mais">
                 <h2 id="pp-mais">Pedir mais desta pessoa</h2>
-                <a class="a-btn" href="{{ MarcaFicha::url('/app/certidoes?aba=consulta&pessoa='.$p['id']) }}">@include('ficha.partials.icone', ['nome' => 'documento'])Tirar uma certidão</a>
+                <a class="a-btn" href="{{ MarcaFicha::url('/app/consultas?pessoa='.$p['id']) }}">@include('ficha.partials.icone', ['nome' => 'documento'])Tirar uma certidão</a>
                 <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir?pessoa='.$p['id']) }}">@include('ficha.partials.icone', ['nome' => 'mais'])Usar numa ficha</a>
                 <p class="a-fina pp-guarda">@include('ficha.partials.icone', ['nome' => 'cadeado'])<span><strong>Só você vê.</strong> {{ $p['guarda'] }}</span></p>
             </section>

@@ -10,7 +10,7 @@ const html = `<!doctype html><meta charset="utf-8">
 <link rel="stylesheet" href="/css/ficha-area.css">
 <script src="/js/ficha-esqueleto.js" defer></script>
 <div class="a a-app">
-    <aside class="a-rail"><a class="a-btn" href="/app/pedidos#novo">Novo pedido</a>
+    <aside class="a-rail">
     <nav class="a-nav">
         <a href="/app/pessoas" aria-current="page">Pessoas</a>
         <a href="/app/pedidos">Pedidos</a><a href="/app/plano">Plano e crédito</a>
@@ -80,20 +80,20 @@ async function clicarSemResposta() {
 test('qual escolhe o desenho de cada destino da área', async () => {
     assert.deepEqual(await page.evaluate(() => [
         '/app/pedido/Ab12Cd34Ef56',
-        '/app/pedidos', '/app/certidoes', '/app/plano', '/app/planos', '/app/perfil',
+        '/app/pedidos', '/app/relatorios', '/app/consultas', '/app/certidoes', '/app/plano', '/app/planos', '/app/perfil',
         '/app/relatorios/posso-comprar/pedir', '/app/sair', '/', '/entrar', '/pedidos/' + 'a'.repeat(40),
     ].map(FichaEsqueleto.qual)), [
-        null, 'pedidos', 'certidoes', 'plano', 'generico', 'generico', 'generico',
+        null, 'pedidos', 'relatorios', 'consultas', 'consultas', 'plano', 'generico', 'generico', 'generico',
         null, null, null, null,
     ]);
 });
 
 test('secao prefere o caminho mais específico do menu', async () => {
     assert.deepEqual(await page.evaluate(() => {
-        const menu = ['/app/pessoas', '/app/pedidos', '/app/plano', '/app/relatorios/posso-comprar/pedir'];
-        return ['/app/pessoas/12', '/app/planos', '/app/relatorios/posso-comprar/pedir']
+        const menu = ['/app/relatorios', '/app/consultas', '/app/pessoas', '/app/pedidos', '/app/plano'];
+        return ['/app/pessoas/12', '/app/planos', '/app/relatorios/posso-comprar/pedir', '/app/certidoes/matricula/pedir']
             .map(caminho => FichaEsqueleto.secao(caminho, menu));
-    }), ['/app/pessoas', null, '/app/relatorios/posso-comprar/pedir']);
+    }), ['/app/pessoas', null, '/app/relatorios', '/app/consultas']);
 });
 
 test('destino filtra cliques modificados, links externos, downloads e a própria página', async () => {

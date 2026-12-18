@@ -72,9 +72,9 @@ it('usa a marca da fonte no admin e as iniciais quando ela não tem marca', func
 it('"Já tenho a matrícula" não aparece como emitido pelo cartório', function () {
     config(['app.ficha_compra' => true]);
     $u = App\Models\User::factory()->create(['origem_cadastro' => 'ficha']);
-    $html = $this->actingAs($u)->get('https://fichadoimovel.com.br/app/certidoes')->assertOk()->getContent();
-    preg_match('#<a data-resumo="resumo-leitura-matricula".*?</a>#s', $html, $tile);
-    expect($tile[0] ?? '')->toContain('Você envia o PDF. A Ficha lê.')->not->toContain('fi-orgao')->not->toContain('ONR')
+    $html = $this->actingAs($u)->get('https://fichadoimovel.com.br/app/consultas')->assertOk()->getContent();
+    preg_match('#<a [^>]*/app/certidoes/leitura-matricula/pedir".*?</a>#s', $html, $tile);
+    expect($tile[0] ?? '')->toContain('Já tenho a matrícula')->not->toContain('fi-orgao')->not->toContain('ONR')
         ->and(OrgaosFicha::emissor('leitura-matricula'))->not->toContain('cartório');
     // No catálogo do site, ícone no lugar do logo do ONR.
     preg_match('#href="https://fichadoimovel.com.br/documentos/leitura-matricula".*?</a>#s', $this->get('https://fichadoimovel.com.br/')->getContent(), $site);

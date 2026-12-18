@@ -8,6 +8,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 # Ficha do Imóvel
 
 - [x] 17/12/2026 — Na ficha da pessoa, “Reconsultar” ao lado de “Abrir Resultado” abre a gaveta da avulsa com a pessoa preenchida. Vale para temas com um pedido e para o histórico, enquanto a consulta estiver à venda e o tema sem execução em curso.
+- [x] 17/12/2026 — O visor sempre abre no relatório completo. Certidões com várias fontes têm a segunda aba “Comprovantes das consultas”, com um registro por fonte e os originais disponíveis.
+
 - [x] 17/12/2026 — Ficha mostra os logos dos órgãos nos resultados de pedidos, com iniciais para fontes sem marca.
 - [x] 17/12/2026 — Na área, “Pedir de novo” abre a gaveta sobre o resultado da consulta com a pessoa do pedido e o documento mascarado.
 - [x] 14/12/2026: Máscaras e validação em todo campo digitável do site e da área (CPF/CNPJ com dígito verificador e CNPJ com letra, matrícula, cartório, aluguel, telefone, datas, nome), em `public/js/ficha-mascaras.js`. O servidor também valida os campos dos pedidos.
@@ -49,7 +51,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 ## Decisões do Felipe (01/12/2026)
 
 - Seis produtos e uma loja de certidões no lançamento; leilão ficou fora. Lista e textos:
-  `App\Support\Ficha\ProdutosFicha`. O catálogo "O que você quer verificar?" da área (`/app/relatorios`)
+  `App\Support\Ficha\ProdutosFicha`. A tela Relatórios da área (`/app/relatorios`)
   e o seletor do formulário de pedido derivam dessa lista (`ProdutosFicha::catalogoArea()`): produto novo
   aparece sozinho, à venda com preço ou "Em breve" sem pedido, respeitando os portões (08/12/2026).
 - Compra avulsa fácil (Pix ou cartão) e assinatura em pacote de pedidos. A taxa do cartório nunca
@@ -63,6 +65,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
 - Os robôs do ONR que faltam (monitor registral, e-protocolo) são de outra frente.
 
 ## O que existe
+- [x] 17/12/2026 — Relatórios e Consultas têm vitrines próprias. Meus pedidos mantém o Pix pendente e a opção de repetir consultas prontas.
 - [x] 17/12/2026 — Sanções reúne os comprovantes da Ficha por fonte antes dos anexos, com horário de Brasília, resultado, link público e validação do relatório.
 
 - [x] 17/12/2026 — Protestos, Dívidas e Sanções seguem sem UF na Ficha, como Processos. A gaveta indica “Consulta nacional”. A seleção de estado continua nas certidões.
@@ -300,10 +303,19 @@ deve coincidir com o da página real, como verifica `EsqueletoFichaTest`. O atri
 `data-sem-esqueleto` desliga o efeito no link ou grupo. A pré-busca fica em
 `ficha/partials/pre-busca.blade.php` e começa só no clique na área logada. As fontes têm `?v=1`.
 
-- **Pedidos** (`/app/pedidos`, 16/12/2026): pedir e acompanhar na mesma tela. Em cima, "Novo pedido" com as abas Relatórios e
-  Certidões e consultas (`?aba=certidoes` abre na segunda), que abrem o formulário na gaveta; no meio, a faixa limão do que
-  espera o cliente (Pix, orçamento); embaixo, o histórico com busca e filtros. `/app/relatorios` mostrava a mesma lista e
-  redireciona para cá. `/app/certidoes` segue como a página que explica para que serve cada certidão e recebe `?pessoa=`.
+- **Relatórios, Consultas e Meus pedidos** (17/12/2026, desenho aprovado pelo Felipe): o que se vende tem duas telas, e o
+  histórico, a sua. `/app` decide a entrada: quem nunca pediu cai em Relatórios; quem já pediu, em Meus pedidos.
+  - **Relatórios** (`/app/relatorios`): um card por relatório, com a situação do cliente, a miniatura do resultado
+    (`partials/cena-relatorio`), quatro itens conferidos, os órgãos e o preço. Textos e ordem em `VitrineRelatorios`. Os links usam
+    `MarcaFicha::RELATORIOS` (`?ver=todos`): até 17/12 esse endereço respondia 301, e o navegador de quem passou guardou o desvio.
+  - **Consultas** (`/app/consultas`): certidões, matrícula e pesquisas em três grupos (Do imóvel, Da pessoa, Imóveis da pessoa),
+    com nome curto e frase em `VitrineConsultas`. A folha abre a gaveta com o resumo e, em "Pedir", o formulário. Recebe `?pessoa=`,
+    e aí o grupo Da pessoa vem primeiro. O pedido de cada uma segue em `/app/certidoes/{slug}/pedir`; `/app/certidoes` redireciona.
+  - **Meus pedidos** (`/app/pedidos`): a faixa limão do que espera o cliente (Pix, orçamento) e o histórico com busca e filtros.
+    O relatório pronto já diz o resultado na lista (`AreaFicha::situacao()`).
+  - 🔴 **Todos os cards têm o mesmo tamanho e a mesma largura, no celular e no computador.** Em Consultas a área do nome e da
+    frase é fixa no CSS, por isso há limite de letras (`NOME_MAX`, `FRASE_MAX`); documento novo à venda exige uma linha em
+    `VitrineConsultas::CARDS`. `VitrineFichaTest` cobra os limites, e `tests/Frontend/ficha-cards-iguais.test.mjs` mede no navegador.
 - **Um pedido, um endereço** (`/app/pedido/{codigo}`): o código são os 12 primeiros caracteres do token, buscados só dentro da
   conta. É o mesmo endereço no Pix, no processamento e no resultado, e a tela troca sozinha. Sem conta, o link do e-mail
   continua em `/pedidos/{token}`, com as mesmas telas; o dono que o abre logado cai no endereço curto. Os endereços antigos com
@@ -553,6 +565,12 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- 17/12/2026 — O resultado abre no relatório da Ficha do Imóvel inclusive ao voltar pelo histórico. Na aba de comprovantes, o botão Ver ocupa uma coluna própria apenas nas fontes com anexo.
+
+- 17/12/2026 — A área ganhou as telas Relatórios e Consultas, e Pedidos virou Meus pedidos, só com o histórico. Cards do mesmo
+  tamanho em toda largura, medidos por teste no navegador. Menu e barra do celular mostram o que se vende primeiro.
+- 17/12/2026 — O visor de Sanções lê horários e indicações de anexos do quadro arquivado no PDF. Sem horário identificado, informa a ausência. O relatório continua completo.
+
 - 17/12/2026 — As telas de resultado usam OrgaosFicha pela chave da fonte ou sigla do tribunal.
 - 17/12/2026 — A repetição valida conta, produto e pedido pronto na abertura, cotação e compra. O preço é recalculado antes da confirmação.
 - [x] 17/12/2026 — Pessoas exibe as marcas dos órgãos junto às fontes consultadas e na tabela por tribunal.
@@ -577,7 +595,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 - [x] 17/12/2026 — Resultado de processos com cobertura por justiça, falhas nomeadas, devolução, foro e lado quando disponíveis e orientações para empresa. Conferido com dados simulados em 390 e 1280 px nos dois temas.
 
 - [x] 16/12/2026: visor com "Relatório ficha do imóvel" primeiro e completo (o PDF inteiro, comprovantes no fim), "Documento
-  original" só com o que o órgão emitiu; abre no original (Felipe). QR de autenticidade dos PDFs da Ficha no verde dela
+  original" só com o que o órgão emitiu; abertura alterada para o relatório em 17/12. QR de autenticidade dos PDFs da Ficha no verde dela
   (`MarcaFicha::TINTA`, `QrCode::pngDataUri(..., $tinta)`); o da OficialData segue navy.
 
 - [x] 16/12/2026: PDFs dos pedidos 7 e 8 remontados com o código novo (pedido do Felipe): 7 com 2 páginas, 8 de 2 para 36, QR em

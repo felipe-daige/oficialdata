@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 /*
- * Tela do resultado (Felipe, 16/12/2026): o documento original aberto ao lado, em páginas; um botão abre o relatório da Ficha
+ * Tela do resultado (Felipe, 16/12/2026): o relatório completo aberto ao lado, em páginas; um botão abre o relatório da Ficha
  * e outro gera o relatório com a marca da empresa. A marca é liberada para todos; sem plano, o PDF com ela é pago.
  */
 
@@ -76,19 +76,19 @@ it('as páginas do PDF: o laudo da Ficha e o original do órgão, cada um com a 
     $this->get($this->h.'/pedidos/'.$p->token.'/pagina/0')->assertNotFound();
 });
 
-it('a certidão abre com o original ao lado, em páginas, sem o PDF do navegador, e com os dois botões', function () {
+it('a certidão abre com o relatório completo ao lado, em páginas, sem o PDF do navegador, e com os dois botões', function () {
     $u = rmConta();
     $p = rmPedido($u);
 
     $html = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
-        ->assertSee('t-visor t-visor--lado', false)->assertSee('data-aba="original"', false)->assertSee('data-visor-aba="ficha"', false)
+        ->assertSee('t-visor t-visor--lado', false)->assertSee('data-aba="ficha"', false)->assertSee('data-visor-aba="ficha"', false)
         ->assertSee('/pedidos/'.$p->token.'/pagina/2', false)->assertSee('Pagamento e dados do pedido')->assertSee('Voltar aos pedidos')
         // O nome do PDF nosso leva a palavra da logo (Felipe, 16/12/2026).
         ->assertSee('Relatório <span class="t-marca-nome"><span class="fi-sr">ficha</span><svg class="fi-logo-palavra"', false)
         ->assertSee('o relatório FichaDoImovel com o documento original no fim')->assertDontSee('elatório da Ficha')->assertDontSee('fichadoimovel</')
-        // O relatório vem primeiro; abre no original, com as folhas do relatório fora até a pessoa trocar de aba.
+        // O relatório abre com todas as páginas, incluindo o original.
         ->assertSeeInOrder(['data-visor-aba="ficha"', 'data-visor-aba="original"'], false)
-        ->assertSee('data-tipo="ficha" data-n="1"  data-fora', false)->assertDontSee('data-tipo="original" data-n="2"  data-fora', false)
+        ->assertSeeInOrder(['data-tipo="ficha" data-n="1">', 'data-tipo="original" data-n="2">'], false)
         ->assertDontSee('<iframe', false)->assertDontSee('data-ver="pdf"', false)->getContent();
     $dados = json_decode(Str::before(Str::after($html, 'id="ficha-dados">'), '</script>'), true);
     expect($dados['comVisor'])->toBeTrue()->and($dados['marcaPdf'])->toBe(['gratis' => false, 'preco' => 'R$ 4,90', 'pronto' => null]);
@@ -251,3 +251,44 @@ it('a trabalhista abre só a ficha da conta e oculta o documento no link públic
     ['63112970000107', 'PJ', 'CNPJ ••.112.970/0001-••'],
     ['11144477735', 'PF', 'CPF •••.444.777-••'],
 ]);
+
+it('mostra os seis registros de Sanções e mantém o anexo do CNJ separado do relatório', function () {
+    $p = rmPedido($u = rmConta(), 'documento-sancoes');
+    $dados = $p->dados;
+    $dados['documento'] = 'sancoes';
+    $fontes = ['ceis' => 'CEIS', 'cnep' => 'CNEP', 'improbidade' => 'CNJ', 'sit_trabalho_escravo' => 'MTE', 'ofac_sancoes' => 'OFAC', 'onu_sancoes' => 'ONU'];
+    $linhas = [];
+    $html = '<p>Comprovantes de consulta</p>';
+    foreach ($fontes as $chave => $nome) {
+        $linhas[] = ['chave' => $chave, 'rotulo' => $nome, 'situacao' => 'negativa'];
+        $html .= '<p>'.$nome.' 17/12/2026 22:54:2'.count($linhas).($nome === 'CNJ' ? ' Documento em anexo' : '').'</p>';
+    }
+    $dados['motor']['resultado']['pessoas'][0]['fontes'] = $linhas;
+    $p->update(['dados' => $dados]);
+    Storage::disk('local')->put($p->arquivo_path, Barryvdh\DomPDF\Facade\Pdf::loadHTML($html.'<p>fichadoimovel.com.br/v/teste</p><p style="page-break-before:always">CNJ</p>')->output());
+
+    $resposta = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk();
+    $resposta->assertSee('data-visor-aba="ficha" aria-pressed="true"', false)
+        ->assertSee('data-visor-aba="original" aria-pressed="false"', false)
+        ->assertSee('data-registros hidden', false)
+        ->assertSee('Comprovantes das consultas')->assertSee('6 fontes consultadas')
+        ->assertSeeInOrder(['22:54:21', '22:54:22', '22:54:23', 'aria-label="Ver documento original — CNJ"', '22:54:24', '22:54:25', '22:54:26'], false);
+    expect(substr_count($resposta->getContent(), 'data-ver-anexo'))->toBe(1);
+    Http::assertNothingSent();
+});
+
+it('mantém os registros mesmo sem originais ou horário no PDF antigo', function () {
+    $p = rmPedido($u = rmConta(), 'documento-sancoes');
+    $dados = $p->dados;
+    $dados['documento'] = 'sancoes';
+    $dados['motor']['resultado']['pessoas'][0]['fontes'] = [
+        ['chave' => 'ceis', 'rotulo' => 'CEIS', 'situacao' => 'negativa'],
+        ['chave' => 'cnep', 'rotulo' => 'CNEP', 'situacao' => 'nao_respondeu'],
+    ];
+    $p->update(['dados' => $dados]);
+    Storage::disk('local')->put($p->arquivo_path, Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>fichadoimovel.com.br/v/teste</p>')->output());
+
+    $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
+        ->assertSee('2 fontes consultadas')->assertSee('Horário não registrado')->assertSee('Sem resposta')
+        ->assertSee('data-visor-aba="original"', false)->assertDontSee('data-ver-anexo', false);
+});

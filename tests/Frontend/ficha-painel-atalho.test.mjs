@@ -4,26 +4,23 @@ import { createServer } from 'node:http';
 import { after, afterEach, before, test } from 'node:test';
 import { chromium } from '/var/www/html/video/node_modules/playwright/index.mjs';
 
-// O atalho "Só quer ler? Matrícula" troca o resumo. Quem usa teclado não pode cair no começo da página:
-// no computador o foco vai ao nome do documento novo, na gaveta do celular ao título dela.
+// Em Consultas, a folha abre a gaveta com o resumo, em qualquer largura. O atalho "Só quer ler? Matrícula" troca o resumo,
+// e quem usa teclado não pode cair no começo da página: o foco vai ao título da gaveta.
 const resumo = (slug, nome, outro, outroNome) => `
 <template id="resumo-${slug}">
     <div class="a-doc-resumo">
         <h2 class="a-doc-nome">${nome}</h2>
         <a class="a-doc-atalho" data-atalho="resumo-${outro}" href="/app/certidoes/${outro}/pedir">Ver ${outroNome}</a>
-        <button type="button" class="a-btn" data-solicitar>Solicitar</button>
+        <button type="button" class="a-btn" data-solicitar>Pedir certidão</button>
     </div>
 </template>`;
 
 const html = `<!doctype html><meta charset="utf-8">
 <main>
-    <div class="a-docs">
-        <a id="c-matricula" href="/app/certidoes/matricula/pedir" data-resumo="resumo-matricula"><strong>Matrícula do imóvel</strong><span class="a-doc-tile__curto">Para ler.</span></a>
-        <a id="c-inteiro" href="/app/certidoes/inteiro-teor/pedir" data-resumo="resumo-inteiro-teor"><strong>Certidão de inteiro teor</strong><span class="a-doc-tile__curto">Com fé pública.</span></a>
-    </div>
+    <a id="c-matricula" href="/app/certidoes/matricula/pedir" data-relatorio data-resumo="resumo-matricula" data-titulo="Matrícula do imóvel" data-apoio="Para ler."><strong>Matrícula</strong></a>
+    <a id="c-inteiro" href="/app/certidoes/inteiro-teor/pedir" data-relatorio data-resumo="resumo-inteiro-teor" data-titulo="Certidão de inteiro teor" data-apoio="Com fé pública."><strong>Inteiro teor</strong></a>
     ${resumo('matricula', 'Matrícula do imóvel', 'inteiro-teor', 'Certidão de inteiro teor')}
     ${resumo('inteiro-teor', 'Certidão de inteiro teor', 'matricula', 'Matrícula do imóvel')}
-    <div class="a-doc-detalhe" data-doc-detalhe></div>
 </main>
 <dialog data-form-painel class="pedido-painel" aria-labelledby="pedido-titulo">
     <header class="pedido-painel__topo">
@@ -67,32 +64,26 @@ const focado = () => page.evaluate(() => {
     return { tag: el.tagName, id: el.id, texto: el.textContent.trim(), naGaveta: Boolean(el.closest('dialog')) };
 });
 
-test('no computador, o atalho pelo teclado leva o foco ao nome do documento novo', async () => {
-    page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    await page.goto(base + '/app/certidoes');
-    // O resumo começa no inteiro teor; o atalho dele leva à matrícula.
-    await page.locator('[data-doc-detalhe] [data-atalho]').focus();
-    await page.keyboard.press('Enter');
-    assert.equal(await page.locator('[data-doc-detalhe] .a-doc-nome').textContent(), 'Matrícula do imóvel');
-    assert.deepEqual(await focado(), { tag: 'H2', id: '', texto: 'Matrícula do imóvel', naGaveta: false });
-});
+for (const [onde, viewport] of [['no computador', { width: 1280, height: 900 }], ['no celular', { width: 390, height: 844 }]]) {
+    test(onde + ', a folha abre a gaveta no resumo, com o nome inteiro e a frase do card', async () => {
+        page = await browser.newPage({ viewport });
+        await page.goto(base + '/app/consultas');
+        await page.locator('#c-matricula').click();
+        assert.equal(await page.evaluate(() => document.querySelector('dialog').open), true);
+        assert.equal(await page.locator('#pedido-titulo').textContent(), 'Matrícula do imóvel');
+        assert.equal(await page.locator('[data-painel-apoio]').textContent(), 'Para ler.');
+        assert.equal(await page.locator('dialog [data-solicitar]').count(), 1);
+        assert.equal(await page.locator('dialog iframe').count(), 0);
+    });
 
-test('na gaveta do celular, o atalho pelo teclado leva o foco ao título da gaveta', async () => {
-    page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    await page.goto(base + '/app/certidoes');
-    await page.locator('#c-matricula').click();
-    await page.locator('dialog [data-atalho]').focus();
-    await page.keyboard.press('Enter');
-    assert.equal(await page.locator('#pedido-titulo').textContent(), 'Certidão de inteiro teor');
-    assert.equal(await page.evaluate(() => document.querySelector('dialog').open), true);
-    assert.deepEqual(await focado(), { tag: 'H2', id: 'pedido-titulo', texto: 'Certidão de inteiro teor', naGaveta: true });
-});
-
-test('clicar num cartão no computador não tira o foco do cartão', async () => {
-    page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    await page.goto(base + '/app/certidoes');
-    await page.locator('#c-matricula').focus();
-    await page.keyboard.press('Enter');
-    assert.equal(await page.locator('[data-doc-detalhe] .a-doc-nome').textContent(), 'Matrícula do imóvel');
-    assert.equal((await focado()).id, 'c-matricula');
-});
+    test(onde + ', o atalho pelo teclado leva o foco ao título da gaveta', async () => {
+        page = await browser.newPage({ viewport });
+        await page.goto(base + '/app/consultas');
+        await page.locator('#c-matricula').click();
+        await page.locator('dialog [data-atalho]').focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await page.locator('#pedido-titulo').textContent(), 'Certidão de inteiro teor');
+        assert.equal(await page.evaluate(() => document.querySelector('dialog').open), true);
+        assert.deepEqual(await focado(), { tag: 'H2', id: 'pedido-titulo', texto: 'Certidão de inteiro teor', naGaveta: true });
+    });
+}
