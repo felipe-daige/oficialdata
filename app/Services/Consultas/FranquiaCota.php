@@ -99,6 +99,21 @@ class FranquiaCota
         ];
     }
 
+    /**
+     * Unidades livres de todos os eixos, para alocar vários conjuntos com uma leitura só.
+     *
+     * @return array<string, int>
+     */
+    public function restantes(User $user): array
+    {
+        $restante = [];
+        foreach (EixoFranquia::TODOS as $eixo) {
+            $restante[$eixo] = $this->restante($user, $eixo);
+        }
+
+        return $restante;
+    }
+
     /** O teto diário de um plano com uso justo foi atingido? */
     public function usoJustoEsgotado(User $user): bool
     {
@@ -219,12 +234,11 @@ class FranquiaCota
      * @param  list<array{alvo:string, fonte:string}>  $celulas  em ordem de prioridade
      * @return array<string, bool> `"{alvo}|{fonte}" => coberta`
      */
-    public function alocar(User $user, array $celulas): array
+    public function alocar(User $user, array $celulas, ?array $restante = null): array
     {
-        $restante = [];
-        foreach (EixoFranquia::TODOS as $eixo) {
-            $restante[$eixo] = $this->restante($user, $eixo);
-        }
+        // `$restante` já lido: a vitrine de kits aloca um kit por vez e leria as mesmas cotas a
+        // cada card (`restantes()`). Cópia local, então quem passa não vê o desconto.
+        $restante ??= $this->restantes($user);
 
         [$ordinarias, $investigativo, $cartorio, $diaria] = $this->modos($user);
         $verba = $this->verbaEspeciaisTrial($user);

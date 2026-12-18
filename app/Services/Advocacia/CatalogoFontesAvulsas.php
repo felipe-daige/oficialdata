@@ -747,9 +747,24 @@ class CatalogoFontesAvulsas
                 $fontes[] = [
                     'chave' => $chave,
                     'ordinaria' => \App\Support\Planos\EscadaPlanos::ordinaria($chave),
-                    // Cota diária (08/12/2026): entra na cota do dia? Localização fica de fora.
-                    'na_cota_diaria' => \App\Support\Consultas\EixoFranquia::de($chave, true, false, false, true) === \App\Support\Consultas\EixoFranquia::CONSULTAS,
+                    // Selo "Na cota" / "À parte" (18/12/2026): segue o contador do card. Quando o
+                    // plano de quem vê tem cota para a fonte (localização e crédito no investigativo,
+                    // especiais na escada), o selo diz "Na cota"; antes ele lia só a regra da cota
+                    // diária da escada e dizia "À parte" em cima de um contador "0/15 hoje".
+                    'na_cota_diaria' => $cota !== null
+                        || \App\Support\Consultas\EixoFranquia::de($chave, true, false, false, true) === \App\Support\Consultas\EixoFranquia::CONSULTAS,
+                    'selo_cota_titulo' => match (true) {
+                        $cota === null => null,
+                        (bool) $cota['diaria'] => 'Consulta da cota do dia',
+                        $cota['eixo'] === \App\Support\Consultas\EixoFranquia::ESPECIAIS => 'Consulta da cota especial do mês',
+                        default => 'Consulta da cota do plano',
+                    },
                     'incluso_na_cota' => $inclusoNaCota,
+                    // A tela soma a seleção antes de cotar no servidor (rodapé e faixa da etapa 2).
+                    // Com o eixo, o que sobra dele e o peso, ela aloca a cota como `FranquiaCota::alocar`
+                    // e não anuncia "R$ 6,45 por alvo" para o que a revisão vai dar R$ 0,00.
+                    'cota_eixo' => $inclusoNaCota ? $eixo : null,
+                    'cota_restante' => $inclusoNaCota ? (int) $cotasRestantes[$eixo] : null,
                     'cartorio_na_localizacao' => $eixo === \App\Support\Consultas\EixoFranquia::LOCALIZACAO
                         && in_array($chave, (array) config('planos.cartorio_na_localizacao', []), true),
                     'cota' => $cota,
@@ -2137,6 +2152,9 @@ class CatalogoFontesAvulsas
     public function kits(int $userId): array
     {
         $out = [];
+        $usuario = \App\Models\User::find($userId);
+        $franquia = app(\App\Services\Consultas\FranquiaCota::class);
+        $restantes = $usuario ? $franquia->restantes($usuario) : null;
         foreach ($this->kitsAtivosPara($userId) as $kit) {
             // Preço do PRÓPRIO kit (resumoKit = totalDoKit), nunca via precificar/kitPara: dois kits
             // visíveis com o mesmo conjunto de fontes fariam o kitPara devolver o de menor total, e
@@ -2157,7 +2175,7 @@ class CatalogoFontesAvulsas
                 'preco_bruto' => $resumo['bruto'],
                 'preco_total' => $resumo['total'],
                 'sistema' => (bool) $kit->sistema,
-            ];
+            ] + $this->kitParaComprador($kit, $resumo['fontes'], $userId, $usuario, $restantes);
         }
 
         // Vitrine é ESCADA em dois degraus, não a `ordem` do admin:
@@ -2169,6 +2187,46 @@ class CatalogoFontesAvulsas
             <=> [! $b['sistema'], $b['preco_total']]);
 
         return $out;
+    }
+
+    /**
+     * O que o kit custa para QUEM VÊ o card (18/12/2026). `preco_total` é o preço do kit em si, o
+     * mesmo do admin, e o card mostrava R$ 12,89 a quem tem Investigação 15 enquanto a revisão
+     * dava R$ 0,00: as duas consultas entram na cota dele. Aqui o unitário sai com o desconto do
+     * plano (`precoDe`), o kit aplica a regra dele (`precosComKit`) e a cota é alocada como na
+     * revisão (`FranquiaCota::alocar`, um alvo). Repasse nunca entra na cota: emolumento é de terceiro.
+     *
+     * @param  list<string>  $fontes
+     * @param  array<string, int>|null  $restantes
+     * @return array{preco_comprador: float, preco_comprador_bruto: float, na_cota: int, preco_fora_da_cota: float}
+     */
+    private function kitParaComprador(\App\Models\ConsultaKit $kit, array $fontes, int $userId, ?\App\Models\User $usuario, ?array $restantes): array
+    {
+        $unitarios = [];
+        foreach ($fontes as $chave) {
+            $unitarios[$chave] = $this->precoDe($chave, [], $userId);
+        }
+        $bruto = round(array_sum($unitarios), 2);
+        $precos = $this->precosComKit($unitarios, $bruto, $kit);
+        $cabe = $usuario && $fontes !== []
+            ? app(\App\Services\Consultas\FranquiaCota::class)->alocar($usuario, array_map(fn (string $c) => ['alvo' => 'kit', 'fonte' => $c], $fontes), $restantes)
+            : [];
+        $naCota = 0;
+        $fora = 0.0;
+        foreach ($precos as $chave => $preco) {
+            if (($cabe['kit|'.$chave] ?? false) && $preco > 0 && ! \App\Support\Consultas\AcordoComercial::ehRepasse($chave)) {
+                $naCota++;
+            } else {
+                $fora += $preco;
+            }
+        }
+
+        return [
+            'preco_comprador' => round(array_sum($precos), 2),
+            'preco_comprador_bruto' => $bruto,
+            'na_cota' => $naCota,
+            'preco_fora_da_cota' => round($fora, 2),
+        ];
     }
 
     /**

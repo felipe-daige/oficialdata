@@ -455,7 +455,12 @@
                                     $kitTitulo = ($kit['descricao'] ?: $kit['nome'])
                                         .' · '.count($kit['fontes']).($kitNoKit > count($kit['fontes']) ? ' de '.$kitNoKit : '')
                                         .' '.(count($kit['fontes']) === 1 ? 'consulta' : 'consultas')
-                                        .' · '.($kit['preco_total'] <= 0 ? 'incluso' : \App\Support\Dinheiro::brl($kit['preco_total']).' por alvo');
+                                        .' · '.match (true) {
+                                            isset($kit['preco_comprador']) && ($kit['na_cota'] ?? 0) > 0 && $kit['na_cota'] === count($kit['fontes']) => 'na cota do plano',
+                                            isset($kit['preco_comprador']) && ($kit['na_cota'] ?? 0) > 0 => \App\Support\Dinheiro::brl($kit['preco_fora_da_cota']).' por alvo, mais '.$kit['na_cota'].' na cota',
+                                            isset($kit['preco_comprador']) => $kit['preco_comprador'] <= 0 ? 'incluso' : \App\Support\Dinheiro::brl($kit['preco_comprador']).' por alvo',
+                                            default => $kit['preco_total'] <= 0 ? 'incluso' : \App\Support\Dinheiro::brl($kit['preco_total']).' por alvo',
+                                        };
                                     $kitNomes = $listaNomes($kit['fontes']);
                                     $kitTitulo .= "\n\n".implode("\n", array_map(fn ($n) => '· '.$n, $kitNomes));
                                     foreach ($kitBarradas as $b) {
@@ -524,8 +529,32 @@
                                              "−10%" numa varredura e o preço riscado na outra, sem juntar
                                              as duas. Agora percentual, preço de tabela e preço cobrado
                                              saem na mesma linha, na ordem em que se lê a conta. --}}
+                                        {{-- Preço de QUEM VÊ (18/12/2026, `kitParaComprador`): com o desconto do plano e a cota
+                                             alocada como na revisão. Antes o card dava o preço do kit em si (R$ 12,89) a quem
+                                             tinha as duas consultas na cota e ia pagar R$ 0,00. --}}
+                                        @php
+                                            $kitComprador = isset($kit['preco_comprador']);
+                                            $kitNaCota = (int) ($kit['na_cota'] ?? 0);
+                                            $kitTodoNaCota = $kitComprador && $kitNaCota > 0 && $kitNaCota === count($kit['fontes']);
+                                        @endphp
                                         <span class="kit-preco">
-                                            @if($kit['preco_total'] <= 0)
+                                            @if($kitTodoNaCota)
+                                                <span class="font-mono text-sm text-gray-500 line-through">{{ \App\Support\Dinheiro::brl($kit['preco_comprador']) }}</span>
+                                                <strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">Na cota do plano</strong>
+                                            @elseif($kitComprador && $kitNaCota > 0)
+                                                <strong class="font-mono text-[15px] font-bold text-gray-900">{{ \App\Support\Dinheiro::brl($kit['preco_fora_da_cota']) }}</strong><span class="text-sm text-gray-500">/alvo</span>
+                                                <span class="text-sm font-semibold" style="color:var(--ui-tint-green-text)">+ {{ $kitNaCota }} na cota</span>
+                                            @elseif($kitComprador && $kit['preco_comprador'] <= 0)
+                                                <strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">Incluso</strong>
+                                            @elseif($kitComprador && abs($kit['preco_comprador'] - $kit['preco_total']) >= 0.01)
+                                                @if($kit['desconto_percentual'] > 0)
+                                                    <span class="kit-desconto">−{{ number_format($kit['desconto_percentual'], 0, ',', '.') }}%</span>
+                                                @endif
+                                                @if($kit['preco_comprador_bruto'] > $kit['preco_comprador'])
+                                                    <span class="font-mono text-sm text-gray-500 line-through">{{ \App\Support\Dinheiro::brl($kit['preco_comprador_bruto']) }}</span>
+                                                @endif
+                                                <strong class="font-mono text-[15px] font-bold text-gray-900">{{ \App\Support\Dinheiro::brl($kit['preco_comprador']) }}</strong><span class="text-sm text-gray-500">/alvo</span>
+                                            @elseif($kit['preco_total'] <= 0)
                                                 <strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">Incluso</strong>
                                             @else
                                                 @if($kit['desconto_percentual'] > 0)
@@ -928,7 +957,7 @@
                                             // mora aqui, com a descrição inteira que o card corta em duas linhas.
                                             $tooltipNome = collect([
                                                 $fonte['descricao'] ?? null,
-                                                'Aceita: '.$documentosLabel.' · Consulta '.(($fonte['na_cota_diaria'] ?? false) ? 'da cota do dia' : 'à parte, fora da cota'),
+                                                'Aceita: '.$documentosLabel.' · '.(($fonte['na_cota_diaria'] ?? false) ? ($fonte['selo_cota_titulo'] ?? 'Consulta da cota do dia') : 'Consulta à parte, fora da cota'),
                                                 $chipsComuns->isNotEmpty()
                                                     ? "Observações:\n".$chipsComuns->map(fn ($c) => '· '.$c['rotulo'].($c['texto'] !== '' ? ' - '.$c['texto'] : ''))->implode("\n")
                                                     : null,
@@ -1040,7 +1069,7 @@
                                                             <span class="fonte-opt-classificacao" style="background-color:var(--ui-surface-muted)" title="Usa uma localização da cota do plano">Na localização</span>
                                                         @else
                                                             <span class="fonte-opt-classificacao" style="background-color:var(--ui-surface-muted)"
-                                                                   title="{{ ($fonte['na_cota_diaria'] ?? false) ? 'Consulta da cota do dia' : 'Consulta à parte, fora da cota' }}">{{ ($fonte['na_cota_diaria'] ?? false) ? 'Na cota' : 'À parte' }}</span>
+                                                                   title="{{ ($fonte['na_cota_diaria'] ?? false) ? ($fonte['selo_cota_titulo'] ?? 'Consulta da cota do dia') : 'Consulta à parte, fora da cota' }}">{{ ($fonte['na_cota_diaria'] ?? false) ? 'Na cota' : 'À parte' }}</span>
                                                         @endif
                                                         @if(\App\Support\Consultas\AcordoComercial::ehRepasse($fonte['chave']))
                                                             <span class="fonte-opt-repasse" style="background-color:var(--ui-surface-muted)">Emolumentos</span>
@@ -1145,6 +1174,9 @@
                                                            data-pesquisa-processual="{{ $chaveGrupo === 'processual' ? '1' : '0' }}"
                                                            {{-- Preço de repasse: o `data-preco` é PISO, não valor final. --}}
                                                            data-preco-a-partir-de="{{ !empty($fonte['preco_a_partir_de']) ? '1' : '0' }}"
+                                                           {{-- Cota do plano para a soma local (rodapé e etapa 2): eixo, o que sobra dele e
+                                                                o peso. A tela aloca como a revisão (`FranquiaCota::alocar`). --}}
+                                                           @if(! empty($fonte['cota_eixo'])) data-cota-eixo="{{ $fonte['cota_eixo'] }}" data-cota-restante="{{ (int) $fonte['cota_restante'] }}" data-cota-peso="{{ max(1, (int) ($fonte['peso'] ?? 1)) }}" @endif
                                                            {{ $selecionavel ? '' : 'disabled' }}
                                                            style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
                                                 </span>
