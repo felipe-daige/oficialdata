@@ -552,6 +552,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 ## Log
 
 - 17/12/2026 — A repetição valida conta, produto e pedido pronto na abertura, cotação e compra. O preço é recalculado antes da confirmação.
+- [x] 17/12/2026 — Pessoas exibe as marcas dos órgãos junto às fontes consultadas e na tabela por tribunal.
 - 17/12/2026 — Laudo de Sanções usa resultados arquivados e sinaliza cada documento anexado. PDFs já armazenados exigem reemissão para incorporar o quadro.
 
 - 17/12/2026 — Retirada a UF das consultas nacionais no formulário, na cotação e no pedido. O histórico informa a abrangência.

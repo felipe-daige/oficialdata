@@ -233,7 +233,7 @@ final class FichaDaPessoa
         $agora = ConsultasDaPessoa::agora($aparicoes, $p);
         $temas = self::comAtalhos(self::temas($j['fontes'], $j['processos'], $j['protestos']), $p, $j, $agora, ConsultasDaPessoa::soNoPdf($aparicoes, $p));
         $conferida = $aparicoes->first(fn ($a) => $a->consultas !== null);
-        $daTela = fn (array $fontes) => array_values(array_map(fn ($f) => ['rotulo' => (string) ($f['rotulo'] ?? $f['chave'] ?? ''), 'icone' => self::iconeDa((array) $f, $j['processos']),
+        $daTela = fn (array $fontes) => array_values(array_map(fn ($f) => ['chave' => (string) ($f['chave'] ?? ''), 'rotulo' => (string) ($f['rotulo'] ?? $f['chave'] ?? ''), 'icone' => self::iconeDa((array) $f, $j['processos']),
             'texto' => self::situacaoTexto((array) $f), 'link' => $f['_de']['link'] ?? null], $fontes));
         $porTema = [];
         foreach (array_keys(self::TEMAS) as $tema) {

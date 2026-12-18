@@ -213,6 +213,13 @@ function paFontes(array $fontes): array
         'fontes' => array_map(fn ($f) => ['chave' => $f[0], 'rotulo' => $f[0], 'grupo' => $f[1], 'situacao' => $f[2], 'status_texto' => null], $fontes)]]];
 }
 
+it('mostra a marca do TST junto ao resultado da CNDT', function () {
+    paAvulsa($this->conta, 'certidao-trabalhista', FichaPedido::PRONTO, paFontes([['cndt', 'trabalhista', 'negativa']]));
+    $html = $this->actingAs($this->conta)->get($this->h.'/app/pessoas/'.FichaPessoa::sole()->id)->assertOk()->getContent();
+
+    expect($html)->toMatch('~class="pp-fonte__nome">\s*<span[^>]*>\s*<span[^>]*title="Tribunal Superior do Trabalho \(TST\)"><img[^>]+></span>\s*</span>\s*<span>cndt</span>~');
+});
+
 it('cada tema tem o atalho dele: ver o que foi consultado, consultar o que falta, já com a pessoa no formulário', function () {
     app()->instance('ficha.consultas_pessoa', array_fill_keys(['processos', 'protestos', 'debitos-federais', 'certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal'], ['SP' => ['PF' => 4.9, 'PJ' => 4.9], 'MG' => ['PF' => 9.9, 'PJ' => null]]));
     $cert = paAvulsa($this->conta, 'certidao-trabalhista', FichaPedido::PRONTO, paFontes([['CNDT', 'trabalhista', 'negativa']]));
