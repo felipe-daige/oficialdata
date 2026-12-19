@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — Ficha do Imóvel aplica preços exclusivos em duas consultas, retira o simulador e ajusta o cabeçalho e o card Sanções.
 - [x] 19/12/2026 — [Controle de consultas por provedor](plataforma/camada-consultas/README.md) com uma chave individual por nome de execução.
 
 - [ ] 19/12/2026 — [Pessoas](plataforma/identidade/pessoas.md) — migrar cadastros para ficha única por conta e documento com origens automáticas.

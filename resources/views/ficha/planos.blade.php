@@ -9,7 +9,7 @@
     <header class="fi-faixa">
         <div class="fi-largura">
             <h1>Receba mais crédito do que paga.</h1>
-            <p class="fi-secao__apoio">Escolha seu plano e economize em cada consulta.</p>
+            <p class="fi-secao__apoio">Use o crédito em consultas e relatórios com preços de assinante.</p>
         </div>
     </header>
     <section class="fi-secao">

@@ -41,7 +41,7 @@ class PlanoFichaController extends Controller
 
         return $this->tela('ficha.planos', [
             'titulo' => 'Planos | '.MarcaFicha::NOME,
-            'descricao' => 'Assinatura mensal da Ficha do Imóvel: crédito para os relatórios e desconto em todo pedido.',
+            'descricao' => 'Assinatura mensal da Ficha do Imóvel: crédito mensal, descontos nos relatórios e consultas com preços exclusivos.',
             'canonical' => MarcaFicha::url('/planos'),
             'planos' => $this->assinaturas->planos(),
             'conta' => $conta,

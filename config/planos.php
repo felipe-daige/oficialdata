@@ -388,9 +388,15 @@ return [
         ],
     ],
 
+    // Preços finais em reais para os quatro planos da Ficha, sem somar o desconto percentual.
+    'consultas_ficha' => [
+        'empresas-socio' => 0.99,
+        'certidao-trabalhista' => 3.49,
+    ],
+
     // Ficha do Imóvel (Felipe, 02/12/2026): a mensalidade compra crédito em reais (`credito`, maior
     // que a mensalidade) que paga só a parte nossa dos pedidos; o cartório sai do Pix ou do saldo
-    // depositado. O desconto vale em todo pedido do assinante. Sobra de um ciclo passa para o
+    // depositado. As consultas com preço exclusivo seguem a tabela acima. Sobra de um ciclo passa para o
     // seguinte e a de antes disso vence (rollover 1x). Valores em centavos e reais, como os outros.
     'ficha' => [
         'ficha_entrada' => ['nome' => 'Essencial', 'ordem' => 201, 'mensal' => 9900, 'credito' => 129, 'assentos' => 1, 'desconto' => 10],

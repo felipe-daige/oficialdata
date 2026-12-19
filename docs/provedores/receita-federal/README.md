@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-18
+atualizado: 2026-12-19
 owner: OficialData
 tags: [provedor, origem, receita-federal]
 ---
@@ -38,3 +38,5 @@ Providers declarados no registry: `infosimples`, `minhareceita`, `rfb_certidoes`
 ## Log
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
+
+- 19/12/2026 — A consulta de participação societária usa a tabela de assinantes da Ficha. [Regras comerciais](../../produtos/ficha-do-imovel.md). A integração e a cobrança da API permanecem iguais.

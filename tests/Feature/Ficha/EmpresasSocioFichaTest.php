@@ -23,8 +23,12 @@ beforeEach(function () {
     Http::preventStrayRequests();
     $resposta = fn ($dados, $status = 200) => Http::response(['code' => $status, 'header' => ['price' => 0, 'billable' => false], 'data' => [$dados], 'errors' => []], $status);
     Http::fake([
-        'motor.teste/v1/relatorios/opcoes' => $resposta(['consultas_pessoa' => ['empresas-socio' => ['SP' => ['PF' => 2.9, 'PJ' => 2.9]]]]),
+        'motor.teste/v1/relatorios/opcoes' => $resposta(['consultas_pessoa' => [
+            'empresas-socio' => ['SP' => ['PF' => 2.9, 'PJ' => 2.9]],
+            'certidao-trabalhista' => ['SP' => ['PF' => 4.9, 'PJ' => null]],
+        ]]),
         'motor.teste/v1/orcamento/documento/empresas-socio' => $resposta(['nosso' => 2.9, 'total' => 2.9, 'emolumento' => 0, 'desconto_sobre' => 0, 'piso' => 0, 'liberado' => true]),
+        'motor.teste/v1/orcamento/documento/certidao-trabalhista' => $resposta(['nosso' => 4.9, 'total' => 4.9, 'emolumento' => 0, 'desconto_sobre' => 4.9, 'piso' => 0.4, 'liberado' => true]),
         'motor.teste/v1/documentos/empresas-socio' => $resposta(['protocolo' => '903', 'status' => 'processando'], 202),
         'motor.teste/v1/documentos/903' => $resposta(['protocolo' => '903', 'status' => 'processando']),
     ]);
@@ -107,4 +111,48 @@ it('encerra a espera sem anunciar ausência de vínculos se a Receita falhar', f
     $cartao = app(AreaFicha::class)->cartao($p);
     expect($cartao['estado'])->toBe('atencao')
         ->and(app(PedidoTela::class)->de($p, $cartao))->toBeNull();
+});
+
+function empresasAssinar(User $usuario, string $codigo): App\Models\AccountSubscription
+{
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    $plano = App\Models\SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
+
+    return App\Models\AccountSubscription::create(['user_id' => $usuario->id, 'subscription_plan_id' => $plano->id,
+        'status' => App\Models\AccountSubscription::STATUS_ATIVA, 'ciclo' => 'mensal', 'creditos_inclusos_saldo' => 0,
+        'saldo_mensal_contratado' => $plano->creditos_inclusos, 'asaas_subscription_id' => 'sub_f', 'iniciada_em' => now(), 'renova_em' => now()->addMonth()]);
+}
+
+it('preço exclusivo na vitrine, gaveta, cotação e débito sem alterar a referência do parceiro', function (string $codigo) {
+    empresasAssinar($this->u, $codigo);
+    $this->u->update(['credits' => 10, 'credito_campanha_restante' => 10, 'credito_campanha_expira_em' => now()->addMonth()]);
+    $this->actingAs($this->u->fresh())->get($this->h.'/app/consultas')->assertOk()->assertSee('R$ 0,99')->assertSee('R$ 3,49');
+    $this->get($this->h.'/app/certidoes/empresas-socio/pedir?painel=1')->assertOk()->assertSee('0.99');
+    expect(App\Support\Ficha\DocumentosFicha::precoPessoa('certidao-trabalhista', 'SP', 'PJ'))->toBeNull();
+    $dados = ['pessoa' => ['nome' => 'Ana Lima', 'documento' => '11144477735', 'nascimento' => '1990-01-01'], 'aceite_termos' => '1'];
+    $this->postJson($this->h.'/documentos/certidao-trabalhista/cotar', $dados + ['uf' => 'SP'])->assertOk()->assertJsonPath('total', 'R$ 3,49');
+    $this->postJson($this->h.'/documentos/empresas-socio/cotar', $dados)->assertOk()->assertJsonPath('total', 'R$ 0,99');
+    $this->postJson($this->h.'/documentos/empresas-socio/pagar', $dados)->assertOk();
+    expect((float) FichaPedido::sole()->valor)->toBe(0.99)->and((float) $this->u->fresh()->credito_campanha_restante)->toBe(9.01);
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/v1/documentos/empresas-socio') && $r['preco_cotado'] == 2.9);
+})->with(App\Services\Ficha\AssinaturaFicha::PLANOS);
+
+it('o preço exclusivo termina quando a assinatura vence', function () {
+    empresasAssinar($this->u, 'ficha_corretor')->update(['cancela_em' => now()->subMinute()]);
+    $this->actingAs($this->u)->get($this->h.'/app/consultas')->assertOk()->assertSee('R$ 2,90')->assertDontSee('R$ 0,99');
+});
+
+it('os quatro planos anunciam o mínimo disponível e indicam a consulta que custa esse valor', function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    foreach (['/', '/planos?plano=ficha_corretor', '/app/plano'] as $rota) {
+        if ($rota === '/app/plano') {
+            $this->actingAs($this->u);
+        }
+        $html = $this->get($this->h.$rota)->assertOk()->getContent();
+        expect(substr_count($html, 'Consultas a partir de <strong class="fi-nowrap">R$ 0,99'))->toBe(4)
+            ->and($html)->toContain('Empresas em que é sócio por', 'Certidão trabalhista por', 'R$ 3,49', '15% de desconto nos relatórios')
+            ->and(Str::between($html, '<ul class="fi-assinaturas">', 'fi-vitrine__nota'))->not->toContain('Sem fidelidade');
+    }
+    app()->instance('ficha.consultas_pessoa', ['certidao-trabalhista' => ['SP' => ['PF' => 4.9]]]);
+    $this->get($this->h.'/app/plano')->assertOk()->assertDontSee('R$ 0,99')->assertSee('R$ 3,49');
 });

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-18
+atualizado: 2026-12-19
 owner: OficialData
 tags: [provedor, evidencias, receita-federal]
 ---
@@ -26,3 +26,7 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 ## 18/12/2026 | Empresas em que é sócio
 
 Somente fixtures locais de CPF e CNPJ na API e na Ficha. Conferidos preço, retorno vazio, devolução por indisponibilidade e ausência dos demais sócios no JSON e no texto extraído do PDF. Sem chamada real ou paga e sem validação da carga em produção.
+
+## 2026-12-19 — Preço de assinante da Ficha
+
+A consulta de participação societária usa a tabela de assinantes da Ficha. Catálogo consultado em leitura. Cotação simulada em teste de aplicação, sem emissão nem chamada paga.

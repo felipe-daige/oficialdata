@@ -164,6 +164,7 @@ it('o colega não convida, não assina nem cancela o plano', function () {
     $dono = equipeDono();
     $colega = equipeAceitar($this, equipeConvidar($this, $dono));
 
+    expect(App\Support\Ficha\ConsultasAssinante::preco($colega, 'empresas-socio'))->toBe(0.99);
     $this->actingAs($colega)->get($this->h.'/app/equipe')->assertOk()
         ->assertSeeInOrder(['Meu perfil,', 'Bruno Corretor', 'Plano Imobiliária'])
         ->assertSee('imob@exemplo.com')->assertDontSee('name="email"', false);
