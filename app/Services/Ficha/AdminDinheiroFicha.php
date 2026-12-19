@@ -15,6 +15,17 @@ class AdminDinheiroFicha
 {
     public const PERIODOS = ['hoje' => 'Hoje', '7' => '7 dias', 'mes' => 'Este mês', 'mes-passado' => 'Mês passado'];
 
+    public function recebimentosPorPlano(): Collection
+    {
+        return MercadoPagoPayment::query()
+            ->join('users', 'users.id', '=', 'mercado_pago_payments.user_id')
+            ->where('users.origem_cadastro', CompradorFicha::ORIGEM)
+            ->where('tipo', 'subscription')->where('gateway', MercadoPagoPayment::GATEWAY_ASAAS)
+            ->whereIn('pacote', AssinaturaFicha::PLANOS)->whereNotNull('credited_at')
+            ->selectRaw('pacote, count(*) as cobrancas, sum(valor) as recebido')
+            ->groupBy('pacote')->toBase()->get()->keyBy('pacote');
+    }
+
     public function relatorio(string $periodo): array
     {
         [$inicio, $fim] = PeriodoAdminFicha::janela($periodo);

@@ -52,7 +52,7 @@ function pedidoNumerosFicha(User $user, array $campos = []): FichaPedido
     ]);
 }
 
-it('protege as duas telas e mantém os links da casca dentro da área', function (string $tela) {
+it('protege as telas e mantém os links da casca dentro da área', function (string $tela) {
     Http::fake(['https://motor.example/v1/token' => Http::response([], 200)]);
     $url = $this->host.'/app/admin/'.$tela;
     $this->get($url)->assertRedirect($this->host.'/entrar');
@@ -73,7 +73,7 @@ it('protege as duas telas e mantém os links da casca dentro da área', function
         expect($link === '#conteudo' || str_starts_with($link, $this->host.'/app'))->toBeTrue($link);
     }
     expect($html)->not->toContain('—');
-})->with(['dinheiro', 'sistema']);
+})->with(['dinheiro', 'dinheiro/margens', 'sistema']);
 
 it('soma caixa, custos e devoluções pelas datas locais sem contar crédito de plano duas vezes', function () {
     $admin = contaNumerosFicha(['is_admin' => true]);
@@ -230,4 +230,18 @@ it('envia a fila atual mesmo sem venda e sem cadastro no dia anterior', function
     $this->artisan('ficha:resumo-admin')->assertSuccessful();
     Notification::assertSentTo($admin, ResumoAdminFichaNotification::class,
         fn ($nota) => $nota->vendas === 0 && $nota->contas === 0 && $nota->fila === 1);
+});
+
+it('separa a oferta simulada das mensalidades creditadas da Ficha', function () {
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    $campos = ['tipo' => 'subscription', 'pacote' => 'ficha_corretor', 'valor' => 149];
+    pagamentoNumerosFicha(contaNumerosFicha(), $campos);
+    pagamentoNumerosFicha(contaNumerosFicha(), ['credited_at' => null] + $campos);
+    pagamentoNumerosFicha(contaNumerosFicha(['origem_cadastro' => null]), $campos);
+
+    $this->actingAs(contaNumerosFicha(['is_admin' => true]))
+        ->get($this->host.'/app/admin/dinheiro/margens')->assertOk()
+        ->assertSee('Testar bônus trimestral')->assertSee('Margens dos planos')->assertSee('R$ 149,00 recebidos')
+        ->assertSeeInOrder(['Essencial', 'Corretor', 'Imobiliária', 'Empresarial'])
+        ->assertSee('data-trimestre="[189,199,1]"', false)->assertSee('value="199"', false)->assertDontSee('R$ 298,00');
 });

@@ -1000,3 +1000,24 @@
         border-top: 1px solid var(--pauta);
     }
 }
+
+/* Simulador de contribuição mensal */
+.mf .a-admin-caixa { display: grid; gap: 14px; align-content: start; }
+.mf-campos, .mf-planos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.mf-planos { margin-top: 16px; }
+.mf > section > .mf-campos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.mf .a-campo { min-width: 0; align-content: end; }
+.mf .a-campo :is(input, select) { height: 44px; }
+.mf .a-campo input:invalid { border: 2px solid var(--vermelho); }
+.mf-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.mf-acoes .a-btn { white-space: normal; }
+.mf [data-resultado] { display: grid; gap: 10px; }
+.mf [data-estado] { padding: 12px; color: var(--verde); background: var(--verde-f); border-radius: 10px; font-size: 14px; }
+.mf [data-estado="Abaixo da meta"] { color: var(--vermelho); background: var(--vermelho-f); }
+.mf [data-estado="Piso atingido"] { color: var(--amarelo); background: var(--amarelo-f); }
+.mf [data-estado] strong { display: block; font-size: 20px; }
+.mf summary { cursor: pointer; font-weight: 700; }
+@container (max-width: 740px) {
+    .mf-planos { grid-template-columns: minmax(0, 1fr); }
+    .mf-acoes .a-btn { width: 100%; padding-inline: 10px; }
+}

@@ -18,6 +18,7 @@
 @section('conteudo')
     <header class="a-cab">
         <h1>Dinheiro</h1>
+        <a class="a-btn a-btn--linha" href="{{ route('ficha.admin.margens') }}">Simular margens</a>
         <form class="a-admin-periodo" method="get" action="{{ route('ficha.admin.dinheiro') }}">
             <label class="a-campo">Período
                 <select name="periodo">

@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — Admin da Ficha ganhou o simulador de margens em Dinheiro, com cenários de bônus mensal, trimestral e concentração de custos.
 - [x] 19/12/2026 — Ficha do Imóvel destaca a economia potencial e simula relatórios por plano em `/app/plano`.
 - [x] 19/12/2026 — Ficha do Imóvel removeu “Sua marca no PDF” de Plano e crédito.
 - [x] 19/12/2026 — Cabeçalho da ficha da pessoa com ícone de perfil para CPF e de prédio para CNPJ.

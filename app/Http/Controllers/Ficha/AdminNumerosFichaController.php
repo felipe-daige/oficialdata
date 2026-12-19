@@ -7,6 +7,7 @@ use App\Services\Ficha\AdminDinheiroFicha;
 use App\Services\Ficha\AdminFontesFicha;
 use App\Services\Ficha\AdminOrigemFicha;
 use App\Services\Ficha\AdminSistemaFicha;
+use App\Services\Ficha\AssinaturaFicha;
 use App\Support\Ficha\PaginaAdminFicha;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,6 +30,14 @@ class AdminNumerosFichaController extends Controller
         }
 
         return $this->pagina->exibir('origem', 'Origem', $this->origem->relatorio($periodo, $request->boolean('sem_compra')));
+    }
+
+    public function margens(AssinaturaFicha $assinaturas): Response
+    {
+        return $this->pagina->exibir('margens', 'Margens dos planos', [
+            'planos' => $assinaturas->planos(),
+            'recebimentos' => $this->dinheiro->recebimentosPorPlano(),
+        ], 'dinheiro');
     }
 
     public function dinheiro(Request $request): Response
