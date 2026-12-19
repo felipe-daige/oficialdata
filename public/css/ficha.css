@@ -940,7 +940,8 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
 .fi-previa__cena h3 { color: #fff; font-size: clamp(1.4rem, 2.2vw, 2rem); margin: 1rem auto .4rem; }
 .fi-previa__codigo { font: 700 1rem 'Courier Prime', monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--fi-limao); }
 .fi-previa__cena > svg { display: block; width: 100%; max-width: 480px; margin: 1.25rem auto 0; }
-.fi-previa__cena > .fi-icone { width: 100px; height: 100px; margin-block: 2rem; color: var(--fi-limao); }
+.fi-previa__totais { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 1rem auto; }
+.fi-previa__totais .fi-previa__selo { font-size: 1rem; padding: .4rem .75rem; }
 .fi-previa__vinculo { display: flex; justify-content: center; align-items: center; gap: 1rem; margin: 2rem auto; font-size: 2rem; color: var(--fi-limao); }
 .fi-previa__vinculo b { display: grid; place-items: center; width: 2.6em; height: 2.6em; border-radius: 50%; color: #10422e; background: #d6efdc; }
 .fi-previa__vinculo b:last-child { background: #ffedce; }
@@ -953,6 +954,8 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
     display: flex; align-items: center; gap: .35rem; color: var(--fi-carimbo); background: var(--fi-carimbo-fundo);
 }
 .fi-previa__selo { padding: .25rem .6rem; border-radius: 99px; font-size: .875rem; font-weight: 800; white-space: nowrap; }
+.fi-previa__selo--positiva { color: var(--fi-alerta); background: var(--fi-alerta-fundo); }
+.fi-previa__certidao[open]:has(.fi-previa__selo--positiva) { border-color: var(--fi-alerta); }
 .fi-previa__situacao { padding: 1rem; gap: .8rem; border-radius: 14px; }
 .fi-previa__situacao > svg { width: 2.5rem; height: 2.5rem; }
 .fi-previa__situacao h3 { margin: 0 0 .25rem; color: inherit; font-size: 1.4rem; }

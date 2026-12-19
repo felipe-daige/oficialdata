@@ -14,12 +14,17 @@
     $orgaos = [
         'tst' => ['Trabalhista', 'Justiça do Trabalho', OrgaosFicha::logos(['tst'])],
         'tjms' => ['Cível estadual', 'TJMS', OrgaosFicha::logos(['tjms'])],
+        'cjf' => ['Justiça Federal', 'CJF', OrgaosFicha::logos(['cjf'])],
     ];
     $certidoes = [
-        ['jose', 'tst', 'José não consta no Banco Nacional de Devedores Trabalhistas na data da emissão.'],
-        ['jose', 'tjms', 'A certidão não aponta ações cíveis contra José na comarca consultada.'],
-        ['ana', 'tst', 'Ana não consta no Banco Nacional de Devedores Trabalhistas na data da emissão.'],
+        ['jose', 'tjms', true, 'A certidão aponta uma ação de cobrança contra José. Confira o valor e a situação atual do processo.'],
+        ['ana', 'cjf', true, 'A Justiça Federal registra uma execução fiscal contra Ana. Confira se a cobrança continua em andamento.'],
+        ['jose', 'tst', false, 'José não consta no Banco Nacional de Devedores Trabalhistas na data da emissão.'],
+        ['jose', 'cjf', false, 'A certidão não aponta ações contra José na Justiça Federal na data da emissão.'],
+        ['ana', 'tst', false, 'Ana não consta no Banco Nacional de Devedores Trabalhistas na data da emissão.'],
+        ['ana', 'tjms', false, 'A certidão não aponta ações cíveis contra Ana na comarca consultada.'],
     ];
+    $positivas = count(array_filter(array_column($certidoes, 2)));
     $atos = [
         ['chave', '2015', 'José comprou a casa', 'R.3'],
         ['documento', '2015', 'Hipoteca registrada', 'R.4'],
@@ -78,19 +83,22 @@
             <div class="fi-previa__painel" id="previa-certidoes">
                 <div class="fi-previa__cena">
                     <p class="fi-previa__codigo">Vendedor e cônjuge</p>
-                    @include('ficha.partials.icone', ['nome' => 'certo-circulo'])
-                    <h3>3 certidões negativas</h3>
-                    <p>Nada consta nas consultas deste exemplo.</p>
+                    <h3>{{ count($certidoes) }} certidões verificadas</h3>
+                    <div class="fi-previa__totais">
+                        <span class="fi-previa__selo fi-previa__selo--positiva">@include('ficha.partials.icone', ['nome' => 'alerta']) {{ $positivas }} positivas</span>
+                        <span class="fi-previa__selo">@include('ficha.partials.icone', ['nome' => 'certo']) {{ count($certidoes) - $positivas }} negativas</span>
+                    </div>
+                    <p>Abra as certidões positivas para ver o que foi encontrado e o que conferir.</p>
                 </div>
                 <div class="fi-previa__papel">
                     <h3>O que foi verificado?</h3>
-                    @foreach ($certidoes as [$titular, $marca, $texto])
+                    @foreach ($certidoes as [$titular, $marca, $positiva, $texto])
                         @php [$tipo, $orgao, $logos] = $orgaos[$marca]; @endphp
                         <details class="fi-previa__certidao" name="previa-certidao" @if ($loop->first) open @endif>
                             <summary>
                                 @include('ficha.partials.orgaos', ['logos' => $logos, 'tam' => 'g'])
                                 <span>{{ $tipo }}<small>{{ $orgao }}<i> · </i><span>{{ $pessoas[$titular][0] }}</span></small></span>
-                                <span class="fi-previa__selo">@include('ficha.partials.icone', ['nome' => 'certo']) Negativa</span>
+                                <span @class(['fi-previa__selo', 'fi-previa__selo--positiva' => $positiva])>@include('ficha.partials.icone', ['nome' => $positiva ? 'alerta' : 'certo']) {{ $positiva ? 'Positiva' : 'Negativa' }}</span>
                             </summary>
                             <div>
                                 <p>{{ $texto }}</p>
@@ -115,13 +123,13 @@
                                 <b aria-hidden="true">{{ $iniciais }}</b>
                                 <div><h3>{{ $nome }}</h3><small>{{ $papel }}</small></div>
                             </div>
-                            @foreach ($certidoes as [$titular, $marca])
+                            @foreach ($certidoes as [$titular, $marca, $positiva])
                                 @if ($titular === $id)
                                     @php [$tipo, $orgao, $logos] = $orgaos[$marca]; @endphp
                                     <p>
                                         @include('ficha.partials.orgaos', ['logos' => $logos, 'tam' => 'm', 'descrever' => true])
                                         <strong>{{ $tipo }}</strong>
-                                        <span class="fi-previa__selo">@include('ficha.partials.icone', ['nome' => 'certo']) Nada consta</span>
+                                        <span @class(['fi-previa__selo', 'fi-previa__selo--positiva' => $positiva])>@include('ficha.partials.icone', ['nome' => $positiva ? 'alerta' : 'certo']) {{ $positiva ? 'Positiva' : 'Negativa' }}</span>
                                     </p>
                                 @endif
                             @endforeach
