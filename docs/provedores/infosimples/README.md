@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-12-19
 owner: Claude
 tags: [provedor, infosimples, contrato, pago]
 ---
+
+- [x] 19/12/2026 — A chave `CONSULTAS_PROVEDOR_INFOSIMPLES_ATIVO=false` bloqueia também o uso direto de `InfoSimplesProvider::consultar`. A habilitação preexistente `CONSULTAS_INFOSIMPLES_ATIVO` continua controlando a prontidão das fontes que a usam. Ver [controle por provedor](../../plataforma/camada-consultas/README.md).
 
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 

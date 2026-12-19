@@ -66,6 +66,8 @@ test('preço próprio da tabela vence a categoria só quando é MAIOR', function
 
 test('fonte infosimples nao pronta fica em manutencao e nao entra na selecao', function () {
     config()->set('consultas.infosimples_ativo', false);
+    // Isolar a revenda. A cobertura própria municipal funciona mesmo com a InfoSimples desligada.
+    config()->set('consultas.cnd_municipal.infosimples_ativo', true);
     // `certidao_tcu` também não responde a este gate desde 2026-09-05: migrou pro webservice
     // público do TCU (`tcu_certidoes`), que não depende de InfoSimples nem de token. Pinar de
     // volta pra `infosimples` mede o gate que este teste existe para medir — mesma técnica do

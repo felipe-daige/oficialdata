@@ -1,5 +1,12 @@
 <?php
 
+// O mesmo registro que resolve as chamadas define as chaves individuais do ambiente.
+$provedoresAtivos = [];
+foreach (array_keys(\App\Services\Consultas\ProviderResolver::PROVEDORES) as $nomeProvedor) {
+    $chaveProvedor = 'CONSULTAS_PROVEDOR_'.strtoupper($nomeProvedor).'_ATIVO';
+    $provedoresAtivos[$nomeProvedor] = filter_var(env($chaveProvedor, true), FILTER_VALIDATE_BOOLEAN);
+}
+
 return [
 
     /*
@@ -3315,6 +3322,8 @@ return [
         fn ($c) => preg_replace('/[^0-9]/', '', (string) $c),
         explode(',', (string) env('CONSULTAS_INFOSIMPLES_TESTE_CPFS', ''))
     ))),
+
+    'provedores_ativos' => $provedoresAtivos,
 
     // Fontes TEMPORARIAMENTE pausadas na origem (InfoSimples pausa o endpoint globalmente quando
     // o site oficial está instável/em manutenção — ex.: tst/banco-falencias=falencias,

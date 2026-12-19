@@ -78,6 +78,7 @@ it('o job roteia o município direto para a prefeitura e não chama o provedor',
 });
 
 it('a cobertura da vitrine é a soma dos dois caminhos, e a de CPF é menor', function () {
+    config(['consultas.cnd_municipal.infosimples_ativo' => true]);
     $resumo = CoberturaCndMunicipal::resumo();
 
     expect($resumo['municipios'])->toBe($resumo['provedor'] + $resumo['direta'])
@@ -89,6 +90,7 @@ it('a cobertura da vitrine é a soma dos dois caminhos, e a de CPF é menor', fu
 });
 
 it('Piumhi aparece na cobertura unificada marcado como caminho direto', function () {
+    config(['consultas.cnd_municipal.infosimples_ativo' => true]);
     $mg = collect(CoberturaCndMunicipal::porUf()['MG'] ?? [])->keyBy('cidade');
 
     expect($mg->has('Piumhi'))->toBeTrue()
@@ -103,6 +105,7 @@ it('prioriza SP direta na sobreposição e respeita as duas chaves independentes
     $alvo = ['documento' => '12345678901', 'uf' => 'SP', 'municipio' => 'São Paulo'];
     $fonte = new CndMunicipalFonte;
     $resolver = new App\Services\Consultas\CaminhoDiretoResolver;
+    config(['consultas.cnd_municipal.infosimples_ativo' => true]);
     $gate = 'consultas.cnd_municipal_direta.municipios.sp:sao-paulo.ativo';
     config([$gate => false]);
     expect($resolver->efetiva($fonte, $alvo))->toBe($fonte)

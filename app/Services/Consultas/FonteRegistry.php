@@ -205,7 +205,30 @@ class FonteRegistry
      */
     public function pausada(string $chave): bool
     {
-        return in_array($chave, (array) config('consultas.fontes_pausadas', []), true);
+        if (in_array($chave, (array) config('consultas.fontes_pausadas', []), true)) {
+            return true;
+        }
+
+        $fonte = $this->get($chave);
+        if (! PausaProvedor::alguma() || ! $fonte || ! PausaProvedor::ativa($fonte->provider())) {
+            return false;
+        }
+
+        // Sem alvo, preservar alternativas próprias. A matriz confere a rota de cada alvo.
+        $direta = $this->get(CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? '');
+        if (! $direta || PausaProvedor::ativa($direta->provider())
+            || in_array($direta->chave(), (array) config('consultas.fontes_pausadas', []), true)) {
+            return true;
+        }
+
+        // A consulta unificada usa a cobertura das prefeituras mesmo sem publicar a direta avulsa.
+        if ($direta instanceof Fontes\Advocacia\CndMunicipalDiretaFonte) {
+            return $direta::cobertura() === [];
+        }
+
+        return $direta instanceof Contracts\FonteCertidaoDireta
+            ? ! $direta->protocoloPronto()
+            : ! $direta->pronta();
     }
 
     /**

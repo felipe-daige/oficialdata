@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-19
 owner: OficialData
 tags: [provedor, evidencias, prefeituras]
 ---
@@ -624,3 +624,7 @@ Com a prova, `CND_MUNICIPAL_SP_ATIVO=true` e `CND_MUNICIPAL_INFOSIMPLES_ATIVO=fa
 `.env` de produção no mesmo dia, com `config:cache` e workers com PID novo. O card `cnd_municipal`,
 `fora` desde 10/12/2026 pelo `603` permanente da revenda, voltou ao controle automático pela ação do
 admin (`IntegracaoStatusEditor::automatizar`).
+
+## 19/12/2026 — Teste local de pausa
+
+A pausa da InfoSimples retira da cobertura da CND municipal as cidades exclusivas da revenda. A cobertura direta permanece sujeita ao provedor `prefeitura_municipal` e à configuração de cada cidade. Validação em `PausaProvedorTest` com HTTP simulado. Sem chamada externa, custo ou nova homologação.

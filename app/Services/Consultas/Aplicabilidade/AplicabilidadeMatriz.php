@@ -3,6 +3,7 @@
 namespace App\Services\Consultas\Aplicabilidade;
 
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\PausaProvedor;
 use App\Support\Documento;
 
 /**
@@ -158,6 +159,13 @@ class AplicabilidadeMatriz
         bool $exigirEntradaCompleta,
     ): ?array {
         $nome = \App\Support\NomeFonte::de($chave);
+
+        if (PausaProvedor::alguma() && ($fonte = $this->catalogo->fonteDe($chave))) {
+            $efetiva = app(\App\Services\Consultas\CaminhoDiretoResolver::class)->efetiva($fonte, $alvo);
+            if (PausaProvedor::ativa($efetiva->provider())) {
+                return $this->exclusao(Matriz::INDISPONIVEL, PausaProvedor::MOTIVO);
+            }
+        }
 
         if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
             if (! \App\Support\Consultas\CndEstadualAdministrativa::permitida()

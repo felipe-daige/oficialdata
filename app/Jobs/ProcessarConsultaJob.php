@@ -12,6 +12,7 @@ use App\Services\Consultas\Fontes\Advocacia\PrefSpCcmFonte;
 use App\Services\Consultas\Fontes\CndFederalFonte;
 use App\Services\Consultas\Fontes\CndMunicipalFonte;
 use App\Services\Consultas\InscricaoMunicipalResolver;
+use App\Services\Consultas\PausaProvedor;
 use App\Services\Consultas\Persistencia\PersistenciaCnpj;
 use App\Services\Consultas\ThrottleProvider;
 use App\Support\Consultas\MetadadosFonte;
@@ -765,11 +766,13 @@ class ProcessarConsultaJob implements ShouldQueue
             // Cobertura do provedor indisponível p/ este alvo (ex: UF/cidade fora do mapa, ou
             // município que exige IM sem IM no perfil) → pula sem chamar nem cobrar; persiste como
             // INDISPONIVEL com o MOTIVO (não é falha estornável).
-            if (! $fonte->aplicavelPara($alvo)) {
+            $pausado = PausaProvedor::ativa($fonte->provider());
+            if ($pausado || ! $fonte->aplicavelPara($alvo)) {
+                $motivo = $pausado ? PausaProvedor::MOTIVO : $fonte->motivoIndisponivel($alvo);
                 $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, new ResultadoFonte(
                     $fonte->chave(),
-                    $fonte->normalizar(['_motivo' => $fonte->motivoIndisponivel($alvo)], 'nao_aplicavel'),
-                    'nao_aplicavel', 0, $fonte->motivoIndisponivel($alvo),
+                    $fonte->normalizar(['_motivo' => $motivo], 'nao_aplicavel'),
+                    'nao_aplicavel', 0, $motivo,
                 ));
 
                 // "Sem cobrar" é verdade no lote de PLANO, onde o débito acontece por fonte

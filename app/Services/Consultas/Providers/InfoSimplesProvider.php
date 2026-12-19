@@ -5,6 +5,7 @@ namespace App\Services\Consultas\Providers;
 use App\Services\Consultas\ClassificadorCodigo;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\PausaProvedor;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -19,6 +20,10 @@ class InfoSimplesProvider implements ConsultaProvider
 
     public function consultar(string $slug, array $params): RespostaProvider
     {
+        if (PausaProvedor::ativa($this->nome())) {
+            return PausaProvedor::recusa();
+        }
+
         // GUARD DE TESTE: bloqueia (sem chamar/cobrar) CPF/CNPJ fora da allowlist do respectivo
         // tipo quando ela está configurada. Protege o saldo durante os testes pagos.
         if (! $this->documentoPermitido($params)) {

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-13
+atualizado: 2026-12-19
 owner: Claude
 tags: [infosimples, provedor, smoke, pago, ledger]
 ---
@@ -673,3 +673,7 @@ registra escopo, evidência privada e limites após migração oficial ao SIDEB 
 ## 2026-10-19 — PE: diagnóstico histórico e configuração, sem novo smoke pago
 
 Releitura do resultado do lote 1014: `cnd_estadual`, `606/fatal`, `billable=true`, mensagem exigindo login/senha ou A1. Trata-se da chamada já feita em18/10SP, não nova despesa. Produção antes: lista MG e parâmetros PE somente cnpj/uf; depois: MG/PE e chaves login_cpf/login_senha presentes. Valores secretos não registrados. A1 inativo; login configurado. Aplicabilidade local verdadeira não comprova emissão. 102 testes/237 asserções aprovados no banco isolado; custo novo R$0, nenhuma reconsulta/cobrança/estorno.
+
+## 19/12/2026 — Teste local de pausa
+
+A chave `CONSULTAS_PROVEDOR_INFOSIMPLES_ATIVO=false` bloqueia também o uso direto de `InfoSimplesProvider::consultar`. A habilitação preexistente `CONSULTAS_INFOSIMPLES_ATIVO` continua controlando a prontidão das fontes que a usam. Validação em `PausaProvedorTest` com HTTP simulado. Sem chamada externa, custo ou nova homologação.
