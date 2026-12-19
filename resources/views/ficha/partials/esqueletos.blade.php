@@ -68,18 +68,23 @@
         <h1>Plano e crédito</h1>
     </header>
     <div class="esq-pagina" aria-hidden="true">
-        <div class="a-sem-plano">
+        <div class="a-plano-linha">
             <div class="a-sem-plano__faixa esq-plano-faixa">
                 <div class="a-plano-hero__principal">
                     <span class="esq esq-rot"></span>
                     <span class="esq esq-tit"></span>
                 </div>
-                <div class="esq-abas a-abas">
-                    <span class="esq esq-selo"></span>
-                    <span class="esq esq-selo"></span>
-                    <span class="esq esq-selo"></span>
+            </div>
+            <div class="a-saldo-cartao">
+                <span class="esq esq-ico"></span>
+                <div class="esq-pilha">
+                    <span class="esq esq-rot"></span>
+                    <span class="esq esq-tit"></span>
+                    <span class="esq esq-linha esq-metade"></span>
                 </div>
             </div>
+        </div>
+        <div class="a-sem-plano">
             <ul class="fi-assinaturas">
                 @for ($i = 0; $i < 4; $i++)
                     <li class="fi-assinatura">
@@ -92,16 +97,6 @@
                     </li>
                 @endfor
             </ul>
-        </div>
-        <div class="a-plano-linha">
-            <div class="a-saldo-cartao">
-                <span class="esq esq-ico"></span>
-                <div class="esq-pilha">
-                    <span class="esq esq-rot"></span>
-                    <span class="esq esq-tit"></span>
-                    <span class="esq esq-linha esq-metade"></span>
-                </div>
-            </div>
         </div>
     </div>
 </template>

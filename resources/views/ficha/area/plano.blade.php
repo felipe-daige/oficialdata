@@ -55,21 +55,13 @@
         </section>
     @endif
 
-    @if (! $plano && ! $dono)
-        <section class="a-sem-plano" aria-labelledby="a-sem-plano-titulo">
+    <div class="a-plano-linha">
+        @if (! $plano && ! $dono)
             <div class="a-sem-plano__faixa">
                 <h2 id="a-sem-plano-titulo">Receba mais crédito do que paga.</h2>
                 <p>Use o crédito em consultas e relatórios com preços de assinante.</p>
             </div>
-            @if ($planos->isNotEmpty())
-                @include('ficha.partials.plano', ['contexto' => 'area'])
-            @else
-                <a class="a-btn" href="{{ MarcaFicha::url('/app/planos') }}">Ver os planos</a>
-            @endif
-        </section>
-    @endif
-
-    <div class="a-plano-linha">
+        @endif
         <section class="a-saldo-cartao">
             <span class="a-saldo-cartao__icone">@include('ficha.partials.icone', ['nome' => 'dinheiro'])</span>
             <div><h2>Saldo da conta</h2><p class="a-quantia">{{ $brl($resumo['saldo']) }}</p><p class="a-fina">Paga o emolumento do cartório. Se faltar, a diferença vai no Pix do pedido.</p></div>
@@ -89,6 +81,16 @@
             </section>
         @endif
     </div>
+
+    @if (! $plano && ! $dono)
+        <section class="a-sem-plano" aria-labelledby="a-sem-plano-titulo">
+            @if ($planos->isNotEmpty())
+                @include('ficha.partials.plano', ['contexto' => 'area'])
+            @else
+                <a class="a-btn" href="{{ MarcaFicha::url('/app/planos') }}">Ver os planos</a>
+            @endif
+        </section>
+    @endif
 
     @if ($p['pedacos']->isNotEmpty())
         <section class="a-regua">
