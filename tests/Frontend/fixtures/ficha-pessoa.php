@@ -60,6 +60,17 @@ $pedido($maria, 'MARIA SOUZA PRADO', 'posso-comprar', FichaPedido::PRONTO, ['mod
 // 3. Achada na matrícula, nunca consultada.
 $pedido('52998224725', 'JOÃO PRADO', 'documento-leitura-matricula', FichaPedido::PRONTO, ['tipo' => 'documento', 'documento' => 'leitura-matricula', 'leitura' => ['anexo' => 'x'], 'motor' => ['leitura' => ['estado' => 'concluida', 'imovel' => ['matricula' => '28.651'], 'donos' => [['nome' => 'JOÃO PRADO', 'documento' => '52998224725', 'fracao' => '50%', 'ato' => 'R.5']]]]], 2);
 
+// 4. Os imóveis ligados à Maria: um de cada ligação e de cada maquete.
+$lida = fn (array $im, array $dono, array $informado, bool $antigo = false) => ['tipo' => 'documento', 'documento' => 'matricula', 'imovel' => $informado, 'motor' => ['leitura' => ['estado' => 'concluida', 'atos' => [], 'imovel' => $im, $antigo ? 'donos_anteriores' : 'donos' => [$dono + ['nome' => 'MARIA SOUZA PRADO', 'documento' => $maria]]]]];
+$pedido($maria, 'MARIA SOUZA PRADO', 'documento-matricula', FichaPedido::PRONTO, $lida(['matricula' => '45.812', 'cartorio' => '2º Registro de Imóveis de Campinas-SP', 'endereco' => 'Rua das Palmeiras, nº 210, Cambuí, Campinas-SP.', 'descricao' => 'Apartamento nº 72, no 7º andar'], ['fracao' => '50%'], ['matricula' => '45812', 'cartorio' => '2', 'municipio' => 'Campinas', 'uf' => 'SP']), 7);
+$pedido($maria, 'MARIA SOUZA PRADO', 'documento-matricula', FichaPedido::PRONTO, $lida(['matricula' => '12.977', 'cartorio' => '1º Registro de Imóveis de Limeira-SP', 'endereco' => 'Rua das Acácias, 480, Limeira-SP', 'descricao' => 'Casa de moradia'], ['ate' => '04/03/2021'], ['matricula' => '12977', 'cartorio' => '1', 'municipio' => 'Limeira', 'uf' => 'SP'], true), 16);
+$pedido($maria, 'MARIA SOUZA PRADO', 'documento-matricula', FichaPedido::PRONTO, $lida(['matricula' => '33.004', 'cartorio' => '1º Registro de Imóveis de Valinhos-SP', 'endereco' => 'Avenida Central, lote 14, Valinhos-SP', 'descricao' => 'Lote de terreno nº 14 da quadra C'], ['fracao' => 'Totalidade do imóvel'], ['matricula' => '33004', 'cartorio' => '1', 'municipio' => 'Valinhos', 'uf' => 'SP']), 18);
+$bem = fn (array $b) => $b + ['tipo' => 'imovel_matriculado', 'matricula' => null, 'identificador' => null, 'cartorio' => null, 'uf' => 'SP', 'vinculo' => null, 'area_ha' => null, 'endereco' => null, 'consultado_em' => now()->subDays(6)->toIso8601String(), 'de' => 'pessoa'];
+$pedido($maria, 'MARIA SOUZA PRADO', 'documento-pesquisa-nacional', FichaPedido::PRONTO, ['tipo' => 'documento', 'documento' => 'pesquisa-nacional', 'ufs' => ['SP', 'MG'], 'pessoa' => ['documento' => $maria, 'nome' => 'MARIA SOUZA PRADO', 'finalidade' => 'Compra de imóvel'], 'motor' => ['resultado' => ['ufs' => ['SP' => ['situacao' => 'positiva'], 'MG' => ['situacao' => 'negativa']], 'bens' => [
+    $bem(['matricula' => '61440', 'cartorio' => '2º Registro de Imóveis', 'municipio' => 'Piracicaba']), $bem(['matricula' => '8305', 'cartorio' => '1º Registro de Imóveis', 'municipio' => 'Limeira']),
+    $bem(['matricula' => '90115', 'cartorio' => '1º Registro de Imóveis', 'municipio' => 'Campinas', 'de' => 'empresa', 'empresa' => 'PRADO PARTICIPACOES LTDA']),
+    $bem(['tipo' => 'imovel_rural', 'identificador' => 'SP-3512407-8F2A41C790DE4B1FA6D20C55E1B7A903', 'municipio' => 'Cordeirópolis', 'area_ha' => 12.4])]]]], 6);
+
 $saida = [];
 foreach (['rodando' => $pj, 'completa' => $maria, 'achada' => '52998224725'] as $nome => $doc) {
     $p = App\Models\FichaPessoa::where('documento', $doc)->where('user_id', $conta->id)->sole();

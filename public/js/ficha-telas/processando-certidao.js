@@ -1,32 +1,45 @@
-/* Processando de uma certidão avulsa (tribunal, Receita, protesto, prefeitura): a máquina espera a resposta e imprime
- * quando ela chega. O papel traz o que sabemos do pedido, e o carimbo é o resultado da certidão. Com `consulta` (localizar
- * pessoa), a base responde um dado e não emite certidão: os textos são os dela (`PedidoTela::TEXTOS_LOCALIZAR`). */
+/* Processando de uma certidão avulsa (tribunal, Receita, protesto, prefeitura) e do CPF pelo nome: a lista do órgão corre
+ * em ordem, a faixa com o nome procura o lugar dele e, quando a resposta chega, as linhas se abrem e o veredito aparece
+ * ali. As linhas são barras: nenhum nome de terceiro aparece. Os textos de cada lista são os de `PedidoTela::LISTAS`; no
+ * CPF pelo nome, os de `TEXTOS_LOCALIZAR`. */
 (function () {
     'use strict';
     var F = window.FichaTela;
-    var CARIMBOS = { nada: ['NADA CONSTA', '#16A34A', '#14532D'], consta: ['CONSTA', '#DC2626', '#7F1D1D'], naosaiu: ['NÃO SAIU', '#7B8A82', '#33443B'], pronta: ['EMITIDA', '#16A34A', '#14532D'],
-        achou: ['ENCONTRADO', '#2563EB', '#1E3A8A'] };
+    var LARGA = [46, 61, 38, 55, 43, 66, 50, 35, 58, 41], CURTA = [18, 12, 22, 15, 20, 10, 17], ALTURA = 44, SOBRA = 9;
+    // [na faixa, embaixo do veredito, cor da faixa, cor da letra]
+    var VEREDITOS = {
+        nada: ['Nada consta', 'O nome não está na lista', '#A7E3BF', '#092518'], consta: ['Consta', 'O nome está na lista', '#F9C6C0', '#6B1410'],
+        naosaiu: ['Não emitida', 'O órgão não deu resposta certa', '#D8E1DB', '#092518'], pronta: ['Emitida', 'O documento chegou', '#A7E3BF', '#092518'],
+        achou: ['Encontrado', 'A base tem este nome', '#A7E3BF', '#092518'], vazio: ['Ninguém', 'A base não tem este nome', '#D8E1DB', '#092518']
+    };
 
     F.definir('processando-certidao', class extends F.Processando {
-        constructor(dados, pagina) { super(dados, pagina); this.passo = 500; this.passosDaChegada = 11; }
+        constructor(dados, pagina) { super(dados, pagina); this.passo = 720; this.passosDaChegada = 3; }
         valores() {
-            var d = this.dados, chegou = Boolean(d.final), pronta = this.acabou(), r = this.state.r, t = this.state.t, orgaos = d.tribunais || [];
-            var fechados = orgaos.filter(function (o) { return ['agora', 'fila'].indexOf(o.estado) < 0; }).length;
-            var etapa = pronta ? 4 : chegou ? 3 : fechados || orgaos.some(function (o) { return o.estado === 'agora'; }) || t > 8 ? 2 : t > 3 ? 1 : 0;
-            var L = function (txt, corpo, peso, lado) { return { t: txt, corpo: corpo || '15px', peso: peso || 400, lado: lado || 'left' }; };
-            var visivel = chegou ? Math.min(580, r * 58) : 0, v = d.veredito === 'vazio' && d.consulta ? [d.consulta.carimbo, '#7B8A82', '#33443B'] : CARIMBOS[d.veredito] || CARIMBOS.pronta, nome = String(d.ficha).toUpperCase(), curta = nome.length > 34;
+            var d = this.dados, quem = d.quem || {}, lista = d.lista || {}, nome = String(quem.nome || d.titulo || d.ficha || ''), t = this.state.t;
+            var chegou = Boolean(d.final), pronta = this.acabou(), imovel = quem.rotulo === 'Inscrição do IPTU';
+            // A inscrição do IPTU é número: a lista dela vai de 0 a 9.
+            var abc = imovel ? '0123456789' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', fim = abc.length - 1;
+            var inicial = nome.normalize('NFD').toUpperCase().replace(/[^A-Z0-9]/g, '').charAt(0), alvo = abc.indexOf(inicial) < 0 ? Math.floor(abc.length / 2) : abc.indexOf(inicial);
+            // Vai e volta pela lista enquanto a resposta não vem, sem parar no lugar do nome.
+            var volta = (t * (imovel ? 1 : 3) + 1) % (fim * 2), letra = chegou || F.calmo ? alvo : volta > fim ? fim * 2 - volta : volta;
+            var corte = letra * 3 + (chegou ? 2 : 1), meia = pronta ? 72 : 37, alta = pronta ? 132 : 62, linhas = [];
+            for (var i = -SOBRA; i < abc.length * 3 + SOBRA; i++) {
+                var l = Math.floor(i / 3), perto = l === letra, k = i + SOBRA;
+                linhas.push({ letra: abc[l] || '', a: LARGA[(k * 7) % 10] + '%', b: CURTA[(k * 5) % 7] + '%', tinta: perto ? '#10422E' : '#7C8C83', barra: perto ? '#B9C9BF' : '#D5DFD8', abre: (i < corte ? -meia : meia) + 'px' });
+            }
+            var v = VEREDITOS[d.veredito] || VEREDITOS.pronta, orgaos = d.tribunais || [], par = imovel ? 1 : 2;
+            var responderam = orgaos.filter(function (o) { return o.estado === 'nada' || o.estado === 'achou'; }).length;
+            var fimTitulo = d.consulta ? d.consulta[d.veredito === 'achou' ? 'achou' : 'vazio'] : { nada: lista.nada, consta: lista.consta, naosaiu: 'O órgão não emitiu a certidão' }[d.veredito] || 'O documento chegou';
             return {
-                pronta: pronta, andando: !pronta, abrir: this.abrir(), prazo: this.prazo(),
-                botao: d.consulta ? 'Ver o resultado' : 'Abrir a certidão', guardada: d.consulta ? 'o resultado fica nesta mesma página' : 'a certidão fica neste mesmo endereço',
-                titulo: d.consulta ? (pronta ? d.consulta[d.veredito === 'achou' ? 'achou' : 'vazio'] : d.consulta.procurando) : pronta ? { nada: 'Certidão recebida: nada consta', consta: 'Certidão recebida: consta', naosaiu: 'O órgão não emitiu a certidão' }[d.veredito] || 'Certidão recebida' : 'Emitindo: ' + String(d.ficha).toLowerCase().replace(/^./, function (x) { return x; }),
-                sub: [d.nome || d.titulo, orgaos.length > 1 ? fechados + ' de ' + orgaos.length + ' órgãos responderam' : d.orgao].filter(Boolean).join(' · '),
-                saida: 'translateY(' + (590 - visivel) + 'px)', classeMaquina: etapa === 3 ? 'treme' : '', classeLed: pronta ? '' : 'pisca', led: pronta ? '#22C55E' : '#F59E0B',
-                visor: (d.consulta ? ['Abrindo a base', 'Informando os dados', 'Esperando a resposta', 'Recebendo o resultado', 'Guardado no seu pedido'] : ['Abrindo o site do órgão', 'Informando os dados', 'Esperando a resposta', 'Recebendo a certidão', 'Guardada no seu pedido'])[etapa],
-                etapas: [d.consulta ? 'Abrir a base' : 'Abrir o site do órgão', 'Informar os dados', 'Esperar a resposta', 'Receber e guardar o PDF'].map(function (n, i) { return { nome: n, tinta: i <= etapa ? '#FAFDFA' : '#8FA99B', bola: i < etapa ? '#86EFAC' : i === etapa ? '#E2EC6E' : '#2F6148' }; }),
-                carimbo: { texto: v[0], borda: v[1], tinta: v[2] },
-                texto: [L(String(d.orgao || '').toUpperCase().slice(0, 40), '15px', 700, 'center'), L(nome.slice(0, curta ? 38 : 34), curta ? '15px' : '18px', 700, 'center'), L(''),
-                    L(d.nome ? 'Nome: ' + d.nome.toUpperCase().slice(0, 34) : d.titulo), L('Pedido: ' + new Date(d.inicio).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ', ' + F.hora(d.inicio)), L((d.consulta ? 'Resposta: ' : 'Recebida: ') + (chegou ? F.hora(Date.now()) : '')), L(''),
-                    L(d.consulta ? 'O resultado completo' : 'O documento original do órgão'), L('está no PDF deste pedido.'), L('')]
+                pronta: pronta, andando: !pronta, abrir: this.abrir(), prazo: this.prazo(), linhas: linhas, veredito: v[0], regua: pronta ? v[2] : '#E2EC6E', escrita: pronta ? v[3] : '#092518',
+                subir: (-(corte + SOBRA) * ALTURA) + 'px', tempo: chegou ? '1.2s' : '.55s', alta: alta + 'px', meio: (-alta / 2) + 'px',
+                abas: Array.from({ length: abc.length / par }, function (_, n) { var a = Math.floor(letra / par) === n; return { nome: abc.substr(n * par, par), larga: a ? '40px' : '32px', fundo: a ? '#E2EC6E' : '#1C4D38', tinta: a ? '#092518' : '#B8C9BD' }; }),
+                naRegua: !pronta ? nome : d.veredito === 'nada' && responderam < orgaos.length ? 'Nas listas que responderam' : imovel ? v[1].replace('O nome', 'A inscrição') : v[1], corpo: pronta || nome.length > 28 ? '16px' : nome.length > 18 ? '19px' : '22px',
+                titulo: pronta ? fimTitulo : chegou ? 'A resposta chegou' : d.consulta ? d.consulta.procurando : imovel ? 'Procurando a inscrição na lista' : 'Procurando o nome na lista',
+                botao: d.consulta || d.veredito === 'naosaiu' ? 'Ver o resultado' : lista.botao || 'Abrir a certidão',
+                dados: [{ rotulo: quem.rotulo || 'Pedido', valor: nome }, { rotulo: d.consulta ? 'Onde procuramos' : 'Lista', valor: lista.onde || d.orgao }]
+                    .concat(orgaos.length > 1 ? [{ rotulo: 'Responderam', valor: responderam + ' de ' + orgaos.length + ' listas' }] : []).filter(function (x) { return x.valor; })
             };
         }
     });
