@@ -33,18 +33,61 @@ final class AcervoInvestigativo
         return $id;
     }
 
+    private function redeLocal(int $conta, string $doc): array
+    {
+        // O motor legado remove letras dos documentos. Uma raiz alfanumérica nunca vira CPF.
+        $rede = ctype_digit($doc) ? $this->grafo->derivarLocal($conta, $doc, 2) : [
+            'raiz' => 'pj_'.$doc, 'nos' => [['id' => 'pj_'.$doc, 'documento' => $doc, 'rotulo' => Documento::formatar($doc), 'estado' => 'raiz', 'tipo_pessoa' => 'PJ', 'sub' => Documento::formatar($doc)]],
+            'arestas' => [], 'truncado' => false,
+        ];
+        $rede['raiz'] = (strlen($doc) === 11 ? 'pf_' : 'pj_').$doc;
+
+        return $rede;
+    }
+
+    /** A ficha lê apenas o acervo local e registra a procedência dos documentos ligados. */
+    public function perfil(int $conta, object $pessoa): array
+    {
+        $rede = $this->redeLocal($conta, $pessoa->documento);
+        if (app(\App\Support\AccountContext::class)->permits('processos')) {
+            $this->processos($conta, $rede);
+        }
+        $raiz = $rede['raiz'];
+        $nos = collect($rede['nos'])->keyBy('id');
+        $pessoas = [$raiz => $pessoa->id];
+        foreach ($rede['arestas'] as $a) {
+            if ($a['de'] !== $raiz && $a['para'] !== $raiz) {
+                continue;
+            }
+            $id = $a['de'] === $raiz ? $a['para'] : $a['de'];
+            $no = $nos->get($id);
+            if (! in_array($no['tipo_pessoa'] ?? '', ['PF', 'PJ'], true) || ! Documento::valido($no['documento'] ?? '')) {
+                continue;
+            }
+            foreach (array_unique($a['fontes'] ?? [$a['fonte'] ?? $a['origem'] ?? 'acervo']) as $fonte) {
+                $pessoas[$id] = $this->registrar($conta, $no['documento'], $no['rotulo'] ?? null, 'vinculo', $a['id'], $fonte ?: 'acervo', $a['rotulo'] ?? 'Vínculo', null, $pessoa->id);
+            }
+        }
+        foreach ($rede['nos'] as &$no) {
+            if (($no['tipo_informacao'] ?? '') === 'localizacao') {
+                $partes = \App\Support\Mapas\EnderecoTexto::partes((string) ($no['sub'] ?? ''));
+                $no['cidade'] = $partes['municipio'] ?? $partes['cidade'] ?? null;
+                $no['uf'] = $partes['uf'] ?? null;
+            }
+        }
+        unset($no);
+        $caso = Investigacao::where(['user_id' => $conta, 'alvo_tipo' => 'documento', 'alvo_documento' => $pessoa->documento])->latest('updated_at')->value('id');
+
+        return compact('rede', 'pessoas', 'caso');
+    }
+
     public function abrir(int $conta, int $id): array
     {
         return DB::transaction(function () use ($conta, $id) {
             $caso = Investigacao::where('user_id', $conta)->lockForUpdate()->findOrFail($id);
             $doc = Documento::normalizar($caso->alvo_documento);
             abort_unless($caso->alvo_tipo === 'documento' && Documento::valido($doc), 422, 'Abra a identificação provisória na versão anterior.');
-            // O motor legado remove letras dos documentos. Uma raiz alfanumérica nunca vira CPF.
-            $rede = ctype_digit($doc) ? $this->grafo->derivarLocal($conta, $doc, 2) : [
-                'raiz' => 'pj_'.$doc, 'nos' => [['id' => 'pj_'.$doc, 'documento' => $doc, 'rotulo' => Documento::formatar($doc), 'estado' => 'raiz', 'tipo_pessoa' => 'PJ', 'sub' => Documento::formatar($doc)]],
-                'arestas' => [], 'truncado' => false,
-            ];
-            $rede['raiz'] = (strlen($doc) === 11 ? 'pf_' : 'pj_').$doc;
+            $rede = $this->redeLocal($conta, $doc);
             $chave = ['user_id' => $conta, 'investigacao_id' => $id];
             $pessoas = [];
             foreach ($rede['nos'] as $no) {

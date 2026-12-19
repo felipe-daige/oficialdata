@@ -13,7 +13,7 @@ A migration existente `2026_01_30_100000_create_consulta_resultados_table.php` u
 
 | Tabela | Escopo |
 |---|---|
-| `pessoas` | Documento único por conta |
+| `pessoas` | Documento único por conta, `perfil` JSONB para nota e marcas de contatos e `perfil_revisao` inteiro para concorrência. Aplicar os dois ALTER aditivos do SQL nas instalações existentes antes de publicar |
 | `pessoa_origens` | Evento por conta, partida, papel, fonte, referência e caso opcional |
 | `investigacao_pessoa` | Participação no caso e indicador de raiz |
 | `investigacao_relacoes` | Origem, cruzamento ou vínculo manual com evidência JSONB e encerramento histórico |

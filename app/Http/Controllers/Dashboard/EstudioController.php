@@ -134,10 +134,34 @@ class EstudioController
         return response()->json($acervo->abrir($this->conta(), $id))->header('Cache-Control', 'private, no-store');
     }
 
+    public function perfil(int $id, AcervoInvestigativo $acervo)
+    {
+        $u = $this->conta();
+        $pessoa = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail();
+        $dados = $acervo->perfil($u, $pessoa);
+
+        return response()->json($dados + ['estado' => json_decode($pessoa->perfil), 'revisao' => $pessoa->perfil_revisao])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function salvarPerfil(int $id, Request $request)
+    {
+        $u = $this->conta();
+        $dados = $request->validate(['revisao' => 'required|integer|min:0', 'nota' => 'nullable|string|max:10000',
+            'marcas' => 'present|array|max:500', 'marcas.*' => 'in:confirmado,descartado']);
+        $q = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id]);
+        abort_unless($q->exists(), 404);
+        $perfil = json_encode(['nota' => $dados['nota'] ?? '', 'marcas' => $dados['marcas']], JSON_THROW_ON_ERROR);
+        abort_if(strlen($perfil) > 150000, 422);
+        $revisao = $dados['revisao'] + 1;
+        abort_unless($q->where('perfil_revisao', $dados['revisao'])->update(['perfil' => $perfil, 'perfil_revisao' => $revisao]), 409, 'Perfil alterado em outra janela. Reabra a ficha antes de editar.');
+
+        return response()->json(compact('revisao'));
+    }
+
     public function ficha(int $id, FichaPessoa $fichas, CatalogoFontesAvulsas $catalogo)
     {
         $u = $this->conta();
-        $p = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail();
+        $p = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail(['id', 'nome', 'documento']);
         $origens = DB::table('pessoa_origens as o')->leftJoin('investigacoes as i', 'o.investigacao_id', '=', 'i.id')
             ->leftJoin('consulta_resultados as r', function ($join) {
                 $join->on(DB::raw('r.id::text'), '=', 'o.referencia')->whereNull('o.investigacao_id');

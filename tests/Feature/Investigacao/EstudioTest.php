@@ -68,6 +68,11 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     $url = ESTUDIO.'/caso/'.$res['id'];
     $this->postJson($url)->assertOk()->assertJsonCount(1, 'pistas')->assertJsonPath('rede.raiz', 'pf_'.$cpf);
     $this->getJson(ESTUDIO.'/ficha/'.$res['pessoas']['pf_'.$cpf])->assertOk()->assertJsonPath('p.documento', $cpf)->assertJsonStructure(['marcas' => ['cadastro_quod']]);
+    $perfil = ESTUDIO.'/perfil/'.$res['pessoas']['pf_'.$cpf];
+    $this->postJson($perfil)->assertOk()->assertJsonPath('caso', $res['id'])->assertJsonPath('pessoas.pf_'.$irmao, $res['pessoas']['pf_'.$irmao]);
+    $origens = DB::table('pessoa_origens')->count();
+    $this->postJson($perfil)->assertOk();
+    $this->assertDatabaseCount('pessoa_origens', $origens);
     $link = ['de' => $res['pessoas']['pf_'.$cpf], 'para' => $res['pessoas']['pf_'.$irmao], 'rotulo' => 'Participação a conferir'];
     $this->postJson($url.'/vinculo', $link)->assertOk();
     $this->postJson($url.'/vinculo', $link)->assertOk();
@@ -93,5 +98,21 @@ it('reaplica o delta e cruza casos diferentes sem ligar o mesmo documento a si p
     expect($casos[0]['pistas'])->toBeEmpty()
         ->and($casos[1]['pistas'][0]['outros_casos'][0]['id'])->toBe($casos[0]['id']);
     $this->postJson(ESTUDIO.'/caso/'.$casos[0]['id'])->assertJsonPath('pistas.0.outros_casos.0.id', $casos[1]['id']);
+    Http::assertNothingSent();
+});
+
+it('abre perfil sem criar caso e mantém notas e marcas isoladas por conta e revisão', function () {
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => '52998224725']);
+    $url = ESTUDIO.'/perfil/'.$id;
+    $this->postJson($url)->assertOk()->assertJsonPath('rede.raiz', 'pf_52998224725')->assertJsonPath('caso', null);
+    $dados = ['nota' => 'Nota da ficha', 'marcas' => ['info_telefone_demo' => 'confirmado'], 'revisao' => 0];
+    $this->putJson($url, $dados)->assertOk()->assertJsonPath('revisao', 1);
+    $this->putJson($url, $dados)->assertConflict();
+    $this->postJson($url)->assertJsonPath('estado.nota', 'Nota da ficha')->assertJsonPath('estado.marcas.info_telefone_demo', 'confirmado');
+    $this->getJson(ESTUDIO.'/ficha/'.$id)->assertJsonMissingPath('p.perfil');
+    $this->assertDatabaseCount('investigacoes', 0);
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $this->postJson($url)->assertNotFound();
+    $this->putJson($url, $dados)->assertNotFound();
     Http::assertNothingSent();
 });

@@ -7,6 +7,8 @@ tags: [plataforma, sidebar]
 
 ## Navegação do produto
 
+- [x] 19/12/2026 — A barra do piloto expande com mouse ou foco por teclado e recolhe ao sair. Em telas pequenas, o botão de menu abre a navegação sobre o conteúdo. Escape fecha a barra.
+
 - [x] 19/12/2026 — Novo quadro · Piloto abre a área de investigação em página completa. A rota exige administrador titular com permissão de consultas.
 
 - [x] 10/12/2026 — Início, Consultar, Investigação, Relatórios, Histórico e Clara abrem diretamente. Jurídico reúne Processos, OAB e Cálculos. Escritório reúne Tarefas, Mensagens, Clientes, Arquivos e Equipe. As permissões do ator determinam os destinos visíveis.
