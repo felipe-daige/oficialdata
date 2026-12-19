@@ -149,7 +149,7 @@ it('cada família tem molde e script, e o molde não traz dado de exemplo', func
         $tela = $telas->de($p, app(AreaFicha::class)->cartao($p));
         $familias[$tela['nome']] = $tela['script'];
     }
-    expect(array_keys($familias))->toEqualCanonicalizing(['processando-relatorio', 'processando-kit', 'processando-locacao', 'processando-bens', 'processando-processos', 'processando-certidao', 'processando-cartorio', 'processando-leitura']);
+    expect(array_keys($familias))->toEqualCanonicalizing(['processando-relatorio', 'processando-kit', 'processando-locacao', 'processando-bens', 'processando-processos', 'processando-certidao', 'processando-endereco', 'processando-cartorio', 'processando-leitura']);
     foreach ($familias as $script) {
         expect(public_path("js/ficha-telas/{$script}.js"))->toBeFile();
     }

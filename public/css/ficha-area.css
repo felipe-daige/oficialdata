@@ -1049,6 +1049,58 @@ html:has(.pp-ficha) { scroll-behavior: smooth; }
     .pp-ficha { grid-template-columns: 1fr; }
     .pp-lado { position: static; }
 }
+/* Imóveis ligados ao documento (18/12/2026): um cartão por imóvel, todos do mesmo tamanho, com a maquete do tipo no palco
+ * escuro, que é escuro nos dois temas como em /app/relatorios. */
+.pp-im-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 -3px 14px; padding: 3px; }
+.pp-im-filtros[hidden] { display: none; }
+.pp-im-filtros button { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--pauta); border-radius: 99px; background: var(--folha); color: var(--titulo); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.pp-im-filtros button:hover { border-color: var(--titulo); }
+.pp-im-filtros button[aria-pressed="true"] { border-color: var(--acao); background: var(--acao); color: var(--acao-t); }
+.pp-im-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 18px; }
+.pp-im { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--pauta); border-radius: 16px; background: var(--folha); overflow: hidden; }
+.pp-im[hidden] { display: none; }
+.pp-im-grade--curta > :nth-child(n+13) { display: none; }
+/* O topo do palco é do selo: a maquete começa embaixo dele, por mais estreito que o cartão fique. */
+.pp-im__palco { position: relative; padding: 34px 12px 10px; background: #092518; }
+.pp-im__palco svg { display: block; width: 100%; height: auto; }
+.pp-im__selo { position: absolute; left: 14px; top: 14px; padding: 4px 10px; border-radius: 6px; color: #092518; font-size: 14px; font-weight: 800; line-height: 1.5; white-space: nowrap; }
+.pp-im__corpo { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 16px 18px 18px; }
+.pp-im__corpo h3 { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.pp-im__lugar { margin: 2px 0 0; color: var(--suave); font-size: 15px; }
+.pp-im__corpo dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; }
+.pp-im__corpo dl > div { min-width: 0; }
+.pp-im__corpo dl > .pp-im__largo { grid-column: 1 / -1; }
+.pp-im__corpo dt { color: var(--suave); font-size: 14px; }
+.pp-im__corpo dd { margin: 1px 0 0; font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+/* O 999 dá a sobra toda à origem; quando o botão não cabe ao lado, ele desce e ocupa a linha. */
+.pp-im__pe { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: auto; }
+.pp-im__pe > span { flex: 999 1 112px; color: var(--suave); font-size: 14px; line-height: 1.35; }
+.pp-im__pe .pp-acao { flex: 1 0 auto; min-height: 44px; }
+.pp-im-mais { width: 100%; min-height: 48px; margin-top: 14px; border: 1px solid var(--pauta); border-radius: 10px; background: transparent; color: var(--titulo); font-size: 15px; font-weight: 800; }
+.pp-im-mais:hover { border-color: var(--titulo); background: var(--faixa); }
+.pp-im-mais[hidden] { display: none; }
+.pp-im-busca { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 18px; padding: 16px 18px; border-radius: 12px; background: var(--faixa); }
+.pp-im-busca p { flex: 1 1 240px; margin: 0; }
+.pp-im-busca strong { color: var(--titulo); }
+.pp-secao__cab + .pp-im-busca { margin-top: 0; }
+/* A maquete mexe com o mouse: o marcador pula, a placa balança, a luz pisca. */
+@keyframes mq-pula { 0%, 100% { transform: none; } 30% { transform: translateY(-14px); } 55% { transform: translateY(0); } 75% { transform: translateY(-5px); } }
+@keyframes mq-balanca { 0%, 100% { transform: none; } 25% { transform: rotate(7deg); } 50% { transform: rotate(-5deg); } 75% { transform: rotate(2deg); } }
+@keyframes mq-acende { 0%, 100% { opacity: 1; } 35%, 60% { opacity: .25; } }
+.pp-im :is(.pula, .balanca) { transform-box: fill-box; transform-origin: 50% 0; }
+@media (prefers-reduced-motion: no-preference) {
+    .pp-im:hover .pula { animation: mq-pula .9s ease-in-out; }
+    .pp-im:hover .balanca { animation: mq-balanca 1.1s ease-in-out; }
+    .pp-im:hover .acende { animation: mq-acende .9s ease-in-out; }
+}
+@media (max-width: 720px) {
+    .pp-im-grade { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 14px; }
+    .pp-im-grade--curta > :nth-child(n+5) { display: none; }
+    .pp-im-filtros { flex-wrap: nowrap; overflow-x: auto; }
+    .pp-im__palco { padding: 30px 6px 6px; }
+    .pp-im__palco svg { max-height: 148px; }
+    .pp-im-busca .a-btn { width: 100%; }
+}
 @media (max-width: 720px) {
     .pp-cab .pp-busca { flex-basis: 100%; order: 1; }
     .pp-filtros { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }

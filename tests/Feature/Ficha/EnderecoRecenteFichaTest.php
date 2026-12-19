@@ -190,7 +190,7 @@ it('a tela mostra o endereço em ficha, com a data, sem CPF e sem dizer que é o
 it('processando e chegada falam de consulta, não de certidão', function () {
     $p = erfPedido(erfConta(), [], FichaPedido::EM_PRODUCAO);
     $tela = app(PedidoTela::class)->de($p, app(AreaFicha::class)->cartao($p));
-    expect($tela['nome'])->toBe('processando-certidao')->and($tela['dados']['consulta']['procurando'])->toBe('Procurando o endereço mais recente');
+    expect($tela['nome'])->toBe('processando-endereco')->and($tela['dados']['consulta']['procurando'])->toBe('Procurando o endereço mais recente');
 
     $chegada = function (array $e) {
         $p = erfPedido(erfConta(Str::random(6).'@exemplo.com'), $e);
@@ -198,6 +198,9 @@ it('processando e chegada falam de consulta, não de certidão', function () {
         return app(PedidoTela::class)->chegada($p, app(AreaFicha::class)->cartao($p));
     };
     expect($chegada([])['veredito'])->toBe('achou')->and($chegada([])['final']['frase'])->toBe('Resposta recebida')
+        // A placa do mapa: só existe depois que a resposta chega.
+        ->and($tela['dados'])->not->toHaveKey('placa')->and(json_encode($tela['dados'], JSON_UNESCAPED_UNICODE))->not->toContain('Rua das Flores')
+        ->and($chegada([])['placa'])->toBe(['titulo' => 'Rua das Flores, 120', 'apoio' => 'Jardim Paulista, Sao Paulo/SP', 'visto' => '12/11/2026'])
         ->and($chegada(['situacao' => 'sem_cadastro', 'principal' => null, 'outros' => [], 'telefones' => []])['veredito'])->toBe('vazio');
 });
 
