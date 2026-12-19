@@ -7,6 +7,8 @@ tags: [provedor, sollos, contrato, credito, protesto]
 
 # Sollos Consultas — contrato da API
 
+No histórico da ficha, a presença do bloco `cadastro_quod` identifica a fonte mesmo em lote antigo sem fontes selecionadas ou metadados. O estado do resultado continua sendo avaliado separadamente.
+
 O [quadro de investigação](../../produtos/investigacao/README.md) lê `registros[].visto_em` dos telefones e endereços de `cadastro_quod` já salvos. A data representa a observação do contato pelo bureau. Abrir o quadro não executa uma nova consulta Quod.
 
 Na tela, o cadastro Quod avulso fora da cota do Investigação 50 sai a R$ 2,97

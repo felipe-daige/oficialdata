@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="/css/estudio.css?v={{ filemtime(public_path('css/estudio.css')) }}">
 <script src="/js/estudio.js?v={{ filemtime(public_path('js/estudio.js')) }}" defer></script>
 </head>
-<body>
+<body data-account="{{ $conta }}">
 <aside id="rail">
 <button id="brand" title="Expandir menu"><img src="/binary_files/logo/oficialdata-symbol-white.png" alt="OficialData"><strong>OficialData</strong></button>
 <nav id="routes"></nav>

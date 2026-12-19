@@ -9,12 +9,16 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 19/12/2026 — Consultas, Análise e Origens com marcas institucionais, filtros e navegação até as evidências.
+
 - [x] 19/12/2026 — Integrar navegação, Pessoas, quadro e ficha em `/app/investigacao/estudio` para o administrador titular com permissão de consultas.
 - [x] 19/12/2026 — [Delta de banco](../../plataforma/schema.md) aplicado e piloto publicado no PR #567. Renderização e listagem verificadas no Laravel com contexto administrativo.
 - [x] 19/12/2026 — Redesenhar o início do piloto e a ficha para grandes listas. Cobertura em `tests/Browser/estudio.mjs`.
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+19/12/2026 — Consultas lista apenas fontes selecionáveis para o documento e a conta. Favoritas guarda chaves locais por conta no navegador. Histórico abre o último resultado disponível por fonte da seleção. Origens dá acesso aos demais resultados, comprovantes e caminhos de descoberta. A marca segue o catálogo e as miniaturas locais. Onde falta uma marca, aparece um ícone. Análise separa pistas, vínculos manuais e mudanças do caso, com busca a partir de três pistas. Testes em `tests/Browser/estudio.mjs`.
 
 19/12/2026 — A entrada permite retomar os 100 casos mais recentes por nome, documento, número e tipo. A data é a atualização do caso. O total de fichas reflete as pessoas já associadas no piloto. Outros tipos de busca continuam na entrada anterior. Em Contatos, dois telefones, um e-mail e um endereço aparecem primeiro, priorizando datas conhecidas dentro de cada grupo. A busca inclui linhas recolhidas. Vínculos separa família e empresas e destaca o papel. Bens agrupa por tipo. Justiça mostra assunto e valor quando disponíveis. Resultados com comprovante têm atalho para o arquivo. Sem dados filtra categorias vazias, sem inferir resultado negativo.
 

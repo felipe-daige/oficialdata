@@ -55,7 +55,7 @@ class FichaPessoa
             $chaves = array_unique(array_merge(
                 (array) ($resultado->lote?->fontes_selecionadas ?? []),
                 array_keys((array) ($dados['_fontes_meta'] ?? [])),
-                array_values(array_filter(array_keys($dados), fn ($chave) => isset(self::ORIGENS[$chave]))),
+                array_values(array_filter(array_keys($dados), fn ($chave) => isset(self::ORIGENS[$chave]) || $chave === 'cadastro_quod')),
             ));
             foreach ($chaves as $chave) {
                 if (! is_string($chave) || str_starts_with($chave, '_')) {

@@ -8,6 +8,7 @@ use App\Services\Investigacao\AcervoInvestigativo;
 use App\Services\Investigacao\FichaPessoa;
 use App\Support\AccountContext;
 use App\Support\Documento;
+use App\Support\LogoMiniatura;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -24,9 +25,7 @@ class EstudioController
 
     public function index()
     {
-        $this->conta();
-
-        return response()->view('autenticado.investigacao.estudio')->header('Cache-Control', 'private, no-store');
+        return response()->view('autenticado.investigacao.estudio', ['conta' => $this->conta()])->header('Cache-Control', 'private, no-store');
     }
 
     public function lista(Request $request)
@@ -135,7 +134,7 @@ class EstudioController
         return response()->json($acervo->abrir($this->conta(), $id))->header('Cache-Control', 'private, no-store');
     }
 
-    public function ficha(int $id, FichaPessoa $fichas)
+    public function ficha(int $id, FichaPessoa $fichas, CatalogoFontesAvulsas $catalogo)
     {
         $u = $this->conta();
         $p = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail();
@@ -151,7 +150,18 @@ class EstudioController
             'identidade' => collect($f['identidade'])->pluck('itens')->collapse()->unique('label')->values(),
             'historico' => collect($f['historico'])->map(fn ($h) => array_intersect_key($h, array_flip(['chave', 'origem', 'estado', 'resultado_rotulo', 'consultado_em', 'detalhes_url', 'comprovante_url', 'comprovante_estado'])))];
 
-        return response()->json(compact('p', 'origens', 'dados'))->header('Cache-Control', 'private, no-store');
+        $marcas = collect($dados['historico'])->pluck('chave')->merge($origens->pluck('fonte'))
+            ->filter(fn ($chave) => is_string($chave) && preg_match('/^[a-z0-9_]+$/D', $chave))
+            ->unique()->mapWithKeys(fn ($chave) => [$chave => $this->marca($catalogo->marcaOrgao($chave))]);
+
+        return response()->json(compact('p', 'origens', 'dados', 'marcas'))->header('Cache-Control', 'private, no-store');
+    }
+
+    private function marca(array $marca): array
+    {
+        $logo = LogoMiniatura::caminho($marca['logo'] ?? null);
+
+        return ['nome' => $marca['nome'] ?? null, 'logo' => $logo ? '/'.ltrim($logo, '/') : null, 'fundo' => $marca['logo_fundo'] ?? null];
     }
 
     public function catalogo(int $id, CatalogoFontesAvulsas $catalogo)
@@ -164,7 +174,9 @@ class EstudioController
                 if (! $f['selecionavel']) {
                     continue;
                 }
-                $itens[] = ['nome' => $f['nome'], 'grupo' => $grupo['label'], 'chave' => $f['chave'], 'url' => '/app/consultas?'.http_build_query(['documento' => $doc, 'fonte' => $f['chave']])];
+                $itens[] = ['nome' => $f['nome'], 'grupo' => $grupo['label'], 'chave' => $f['chave'],
+                    'marca' => $this->marca(['nome' => $f['orgao_nome'], 'logo' => $f['orgao_logo'], 'logo_fundo' => $f['orgao_logo_fundo']]),
+                    'esfera' => $f['esfera_label'], 'url' => '/app/consultas?'.http_build_query(['documento' => $doc, 'fonte' => $f['chave']])];
             }
         }
 
