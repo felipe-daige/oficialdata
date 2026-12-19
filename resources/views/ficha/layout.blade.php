@@ -87,7 +87,9 @@
         <div class="fi-largura fi-topo__linha">
             <a class="fi-marca" href="{{ MarcaFicha::url('/') }}" aria-label="{{ MarcaFicha::NOME }}, início">
                 @include('ficha.partials.logo')
-                <small class="fi-marca__assina">{{ MarcaFicha::ASSINATURA }}</small>
+                @unless (request()->is('/'))
+                    <small class="fi-marca__assina">{{ MarcaFicha::ASSINATURA }}</small>
+                @endunless
             </a>
             <nav class="fi-nav" aria-label="Principal">@include('ficha.partials.menu')</nav>
             @php $fiLogado = config('app.ficha_compra') && app(\App\Services\Ficha\LoginFicha::class)->podeEntrar(auth()->user()); @endphp

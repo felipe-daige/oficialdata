@@ -495,9 +495,8 @@ it('sem plano, a tela do plano mostra os planos para assinar ali mesmo', functio
     $pagina->assertDontSee('Um produto OficialData')->assertDontSee('Economize até')
         ->assertSeeInOrder(['>Essencial<', 'R$ 99', 'R$ 129',
             'Recomendado', '>Corretor<', 'R$ 149', 'Crédito mensal total', 'R$ 199',
-            '>Imobiliária<', '>Empresarial<', 'Quantos relatórios o crédito do mês cobre?',
-            '2 relatórios', '3 relatórios', '1 relatório', '4 relatórios', '10 relatórios', '4 relatórios', '12 relatórios',
-            '27 relatórios', '12 relatórios', '32 relatórios'], false)
+            '>Imobiliária<', '>Empresarial<'], false)
+        ->assertDontSee('Quantos relatórios o crédito do mês cobre?')->assertDontSee('data-rende', false)
         ->assertSee('href="'.$this->h.'/app/planos?plano=ficha_corretor"', false)->assertDontSee('Ver os planos');
 });
 

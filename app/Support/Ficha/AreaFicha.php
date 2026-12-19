@@ -324,7 +324,6 @@ class AreaFicha
             'resumo' => $resumo,
             'plano' => $plano,
             'desconto' => $desconto,
-            'bases' => $valores,
             'comprar' => $cabe('posso-comprar'),
             'anunciar' => $cabe('pronto-para-anunciar'),
             'pedacos' => $pedacos,

@@ -51,6 +51,7 @@ it('início: marca, topo, escolha de ficha, consultas, como funciona, diferencia
         $r->assertSee($p['nome']);
     }
     $html = $r->getContent();
+    expect(Str::between($html, '<header class="fi-topo">', '</header>'))->not->toContain('Um produto OficialData');
     expect($html)->not->toContain('—')->not->toContain('score')->not->toContain('fichas grátis')
         ->and(substr_count($html, 'class="rl-card"'))->toBe(count(ProdutosFicha::todos()))
         ->and($html)->toContain('js/ficha-miniaturas.js', 'class="rl-card__confere"', 'class="rl-card__orgaos"')->not->toContain('data-relatorio ')

@@ -164,7 +164,21 @@ final class DocumentosFicha
     /** @return array<string, array{PF: ?float, PJ: ?float}> preço por estado e tipo, das opções da API (uma leitura por requisição) */
     public static function precosPessoa(string $slug): array
     {
-        return (array) (app('ficha.consultas_pessoa')[$slug] ?? []);
+        $precos = (array) (app('ficha.consultas_pessoa')[$slug] ?? []);
+        if (! $precos) {
+            return [];
+        }
+
+        $exclusivo = ConsultasAssinante::preco(auth()->user(), $slug);
+        if ($exclusivo !== null) {
+            array_walk_recursive($precos, static function (&$valor) use ($exclusivo) {
+                if (is_numeric($valor)) {
+                    $valor = min((float) $valor, $exclusivo);
+                }
+            });
+        }
+
+        return $precos;
     }
 
     public static function precoPessoa(string $slug, string $uf, string $tipo): ?float

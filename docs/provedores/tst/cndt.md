@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-10
+atualizado: 2026-12-19
 owner: OficialData
 tags: [provedor, cndt, tst, rpa, contrato, api]
 ---
@@ -156,3 +156,5 @@ Aberta para a conta 86 (imobiliária, dossiê de compra e venda: CNDT do vendedo
 - `RPA_CNDT_TENTATIVAS_CAPTCHA` (default 4).
 - `CONSULTAS_CNDT_PROVIDER` (`infosimples` | `rpa_cndt`, default de código `infosimples`) — produção
   em `rpa_cndt` desde 2026-09-01; `infosimples` é o rollback sem deploy.
+
+- 19/12/2026 — A certidão trabalhista usa a tabela de assinantes da Ficha. [Regras comerciais](../../produtos/ficha-do-imovel.md). A integração e a cobrança da API permanecem iguais.
