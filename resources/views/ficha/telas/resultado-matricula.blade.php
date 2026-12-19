@@ -11,9 +11,9 @@
                 <sc-for list="{{campos}}" as="c"><div><dt>{{c.rotulo}}</dt><dd>{{c.valor}}</dd></div></sc-for>
             </dl>
             <dl class="t-mat-respostas">
-                <div class="{{riscoClasse}}"><dt>Como pode ser vendido</dt><dd>{{como}}</dd></div>
-                <div><dt>Quem pode vender</dt><dd>{{quem}}</dd></div>
-                <div><dt>Dívida na matrícula</dt><dd>{{divida}}</dd></div>
+                <sc-if value="{{como}}"><div class="{{riscoClasse}}"><dt>Como pode ser vendido</dt><dd>{{como}}</dd></div></sc-if>
+                <sc-if value="{{quem}}"><div><dt>Quem pode vender</dt><dd>{{quem}}</dd></div></sc-if>
+                <sc-if value="{{divida}}"><div><dt>Dívida na matrícula</dt><dd>{{divida}}</dd></div></sc-if>
                 <div class="{{dataClasse}}"><dt>Data do documento</dt><dd>{{data}}</dd><sc-if value="{{venceu}}"><dd class="t-mat-prazo">{{venceu}}</dd></sc-if></div>
             </dl>
         </div>
@@ -35,10 +35,10 @@
             </ul>
         </section>
         <section>
-            <div class="t-mat-cab"><h2>De dono em dono</h2><p>Toque numa linha para ler o texto do cartório</p></div>
+            <div class="t-mat-cab"><h2>De dono em dono</h2><sc-if value="{{temAtos}}"><p>Toque numa linha para ler o texto do cartório</p></sc-if></div>
             <ol>
                 <sc-for list="{{donos}}" as="d">
-                    <li class="t-mat-dono">
+                    <li class="{{d.classe}}">
                         <span class="t-mat-ini" aria-hidden="true">{{d.iniciais}}</span>
                         <div>
                             <div class="t-mat-quem">
@@ -57,18 +57,20 @@
                                             <span>{{a.data}}</span><strong>{{a.frase}}</strong>
                                             <sc-if value="{{a.etiqueta}}"><em class="{{a.tom}}">{{a.etiqueta}}</em></sc-if>
                                         </button>
-                                        <sc-if value="{{a.mostrar}}">
-                                            <div class="t-mat-papel">
-                                                <div><h4>{{a.codigo}}</h4><p>{{a.trecho}}</p></div>
-                                                <div><strong>Em português</strong><p>{{a.explica}}</p>
-                                                    <sc-if value="{{pdf}}"><button type="button" class="t-mat-acao" onclick="{{verPdf}}">Ver no PDF</button></sc-if>
-                                                </div>
-                                            </div>
-                                        </sc-if>
+                                        <sc-for list="{{a.papel}}" as="papel">
+@endverbatim
+                                            @include('ficha.partials.matricula-papel')
+@verbatim
+                                        </sc-for>
                                     </li>
                                 </sc-for>
                             </ul>
                         </sc-if>
+                        <sc-for list="{{d.papel}}" as="papel">
+@endverbatim
+                            @include('ficha.partials.matricula-papel')
+@verbatim
+                        </sc-for>
                     </li>
                 </sc-for>
             </ol>

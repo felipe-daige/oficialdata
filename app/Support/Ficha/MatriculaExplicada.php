@@ -76,6 +76,7 @@ final class MatriculaExplicada
         $leilao = $consolidado && $vigentes->contains(fn ($a) => self::leilao($a));
         $banco = $donos->count() === 1 && preg_match('/^(?:banco\b|caixa econômica federal\b)/iu', $nome);
         $credora = $banco ? 'o banco' : ($nome ?: 'a credora');
+        $artigo = ! $banco ? '' : (preg_match('/^caixa\b/iu', $nome) ? 'a ' : 'o ');
         $bloqueio = $vigentes->first(fn ($a) => isset(self::BLOQUEIOS[$a['onus']]));
         $impede = $vigentes->contains('onus', 'inalienabilidade');
         $falecido = $tem('titular_falecido') || $donos->contains('falecido', true);
@@ -110,7 +111,9 @@ final class MatriculaExplicada
         $historico = self::historico($p, $l, $daConta, $consolidado);
         $anterior = $historico[1]['nome'] ?? null;
         $quando = $historico[0]['inicio'] ?? null;
-        $aviso = $consolidado ? ['titulo' => "Alguém está te oferecendo $este?", 'texto' => ($nome ? 'Só '.($banco ? 'o ' : '')."$nome assina a venda. " : '').($anterior ? $anterior.' deixou de ser titular'.($quando ? " em $quando" : '').'.' : '')] : null;
+        $aviso = $consolidado ? ['titulo' => "Alguém está te oferecendo $este?", 'texto' => ($nome ? "Só $artigo$nome assina a venda. " : '').($anterior ? $anterior.' deixou de ser titular'.($quando ? " em $quando" : '').'.' : '')] : null;
+        $area = trim((string) ($i['area'] ?? ''));
+        $privativa = preg_match('/privativa\D{0,12}(\d[\d.,]*\s*m(?:²|2)?)/iu', $area, $m) ? $m[1] : null;
         // Os números são persistidos no pedido. Ocultar uma pergunta não renumera as outras.
         $perguntas = [];
         $pergunta = function (int $id, string $texto, string $dica = '', ?string $botao = null, ?string $url = null) use (&$perguntas) {
@@ -129,8 +132,9 @@ final class MatriculaExplicada
         $pergunta(4, 'Mudou algo depois '.($dia ? 'de '.$dia : 'da emissão').'?', 'Só uma matrícula nova mostra.', 'Pedir atualizada', self::pedir('matricula', [
             'uf' => $imovel['uf'], 'municipio' => $imovel['cidade'], 'cartorio' => $p->dados['imovel']['cartorio'] ?? $cartorio[1] ?? null, 'matricula' => preg_replace('/\D/', '', (string) $imovel['matricula']),
         ]));
-        if ($tem('titular_pj')) {
-            $pergunta(5, 'Quem assina pela empresa?');
+        // Banco em leilão: quem vende é o leilão do edital, e o aviso do topo já diz quem assina.
+        if ($tem('titular_pj') && ! ($leilao && $banco)) {
+            $pergunta(5, 'Quem assina pela empresa?', $banco ? 'Peça a procuração de quem vai assinar.' : 'Peça o contrato social e a ata que autorizam a venda.');
         }
         if ($consolidado && ! $leilao) {
             $pergunta(6, 'Os leilões já aconteceram?');
@@ -160,12 +164,24 @@ final class MatriculaExplicada
         return [
             'titulo' => $titulo, 'aviso' => $aviso, 'placa' => $placa, 'maquete' => ['loja' => 'sala', 'vaga' => 'apartamento'][$tipo] ?? $tipo ?? 'casa',
             'trilha' => filled($numero) ? 'Matrícula '.$numero : 'Matrícula',
-            'campos' => collect(['Imóvel' => $i['descricao'] ?? null, 'Endereço' => $imovel['endereco'], 'Área privativa' => $i['area'] ?? null, 'Cartório' => $imovel['cartorio']])->filter()->map(fn ($valor, $rotulo) => compact('rotulo', 'valor'))->values()->all(),
-            'como' => $como, 'risco' => $leilao || $bloqueio || $impede, 'quem' => $falecido || $impede ? null : $nome,
-            'divida' => $dividas->isEmpty() ? ($bloqueio || ! $nome ? null : 'Nenhuma em vigor') : $dividas->map(fn ($a) => trim(($a['valor'] ?? '').' '.($a['credor'] ?? '')) ?: 'Em vigor')->implode(', '),
+            'campos' => collect(['Imóvel' => $i['descricao'] ?? null, 'Endereço' => $imovel['endereco'], ($privativa ? 'Área privativa' : 'Área') => $privativa ?? $area, 'Cartório' => $imovel['cartorio']])->filter()->map(fn ($valor, $rotulo) => compact('rotulo', 'valor'))->values()->all(),
+            'como' => $como, 'risco' => $leilao || $bloqueio || $impede, 'quem' => $falecido || $impede ? null : ($nome ?: 'Dono não identificado'),
+            'divida' => $dividas->isEmpty() ? ($bloqueio || ! $nome ? null : 'Nenhuma em vigor') : ($dividas->map(fn ($a) => self::reais($a['valor'] ?? null))->filter()->implode(' e ') ?: 'Em vigor'),
             'data' => $dia ?? 'Não encontramos no documento', 'venceu' => $venceu ? 'Venceu em '.$fim->format('d/m/Y') : null,
             'perguntas' => array_values($perguntas), 'historico' => $historico,
         ];
+    }
+
+    /** A leitura copia "R$135.000,00" e "R$ 138.790,30" como estão no papel. Na tela, um jeito só. */
+    private static function reais(?string $valor): string
+    {
+        return preg_replace('/^R\$\s*/u', 'R$ ', trim((string) $valor));
+    }
+
+    /** "R.-7/28.651" vira "R.7": o número da matrícula já está no topo. */
+    private static function codigo(?string $ato): string
+    {
+        return preg_replace('/^([a-z]+)[.-]+/i', '$1.', Str::before((string) $ato, '/'));
     }
 
     private static function pedir(string $slug, array $campos): ?string
@@ -226,12 +242,12 @@ final class MatriculaExplicada
                     $links[] = ['nome' => $quem, 'url' => MarcaFicha::url('/app/pessoas/'.$id)];
                 }
             }
-            $valor = $entrada['valor'] ?? null;
-            if (preg_match('/^R\$\s*([\d.]+(?:,\d{1,2})?)$/u', trim((string) $valor), $m)) {
+            $valor = self::reais($entrada['valor'] ?? null) ?: null;
+            if (preg_match('/^R\$ ([\d.]+(?:,\d{1,2})?)$/u', (string) $valor, $m)) {
                 $valores[$k] = (float) str_replace(['.', ','], ['', '.'], $m[1]);
             }
             $saida[] = ['nome' => $nome, 'links' => $links, 'inicio' => $inicio, 'ato' => $entrada['ato'] ?? null,
-                'periodo' => $k === 0 ? ($nome ? 'Dono atual'.($inicio ? " desde $inicio" : '') : '') : trim(($inicio ? "De $inicio " : '').($fim ? "até $fim" : '')),
+                'periodo' => $k === 0 ? ($nome ? 'Dono atual'.($inicio ? " desde $inicio" : '') : '') : Str::ucfirst(trim(($inicio ? "De $inicio " : '').($fim ? "até $fim" : ''))),
                 'valor' => $valor, 'rotulo' => ($entrada['titulo'] ?? null) === 'Compra e venda' && ! ($consolidado && ! $k) ? 'Comprou por' : 'Valor no registro',
                 'atos' => array_reverse($periodo['atos'])];
         }
@@ -259,24 +275,24 @@ final class MatriculaExplicada
             $explica = 'O imóvel passou para '.(implode(' e ', $a['para'] ?? []) ?: 'o novo dono').'.';
         } elseif ($a['tipo'] === 'baixa') {
             $frase = 'O cartório cancelou um registro';
-            $explica = 'O registro '.($a['baixa_de'] ?? 'anterior').' deixou de valer.';
+            $explica = 'O registro '.(self::codigo($a['baixa_de'] ?? null) ?: 'anterior').' deixou de valer.';
         } else {
             $leilao = self::leilao($a);
             $frase = match (true) {
                 $leilao && ($a['vigente'] ?? false) => 'Só pode vender em leilão público',
                 $leilao => 'A venda exigia leilão público',
-                in_array($tipo, self::GARANTIAS, true) => 'Deu o imóvel em garantia'.(filled($a['valor'] ?? null) ? ' de '.$a['valor'] : ''),
+                in_array($tipo, self::GARANTIAS, true) => 'Deu o imóvel em garantia'.(filled($a['valor'] ?? null) ? ' de '.self::reais($a['valor']) : ''),
                 $tipo === 'compromisso_compra_venda' => 'Prometeu vender o imóvel'.($credor ? " a $credor" : ''),
                 default => 'O cartório registrou '.(self::BLOQUEIOS[$tipo] ?? self::REGISTROS[$tipo] ?? 'outra condição').($credor ? " em favor de $credor" : ''),
             };
             $naoPaga = $tipo === 'alienacao_fiduciaria' && filled($a['baixa_ato'] ?? null) && $a['baixa_ato'] === ($consolidacao['ato'] ?? null);
             $etiqueta = ($a['vigente'] ?? false) ? 'Em vigor' : ($naoPaga ? 'Não paga' : 'Cancelada');
-            $explica = ($a['vigente'] ?? false) ? ($leilao ? 'O registro exige leilão para a venda.' : 'Não encontramos o cancelamento deste registro.'.($credor ? " Em favor de $credor." : ''))
-                : ($naoPaga ? 'O credor ficou com o imóvel' : 'O registro deixou de valer').(filled($a['baixa_em'] ?? null) ? ' em '.$a['baixa_em'] : '').(filled($a['baixa_ato'] ?? null) ? ' no ato '.$a['baixa_ato'] : '').'.';
+            $explica = ($a['vigente'] ?? false) ? ($leilao ? 'Se ninguém comprar nos leilões, a venda direta pode ser liberada, e isso aparece na matrícula.' : 'Não encontramos o cancelamento deste registro.'.($credor ? " Em favor de $credor." : ''))
+                : ($naoPaga ? 'O credor ficou com o imóvel' : 'O registro deixou de valer').(filled($a['baixa_em'] ?? null) ? ' em '.$a['baixa_em'] : '').(filled($a['baixa_ato'] ?? null) ? ' no ato '.self::codigo($a['baixa_ato']) : '').'.';
         }
 
         return [
-            'codigo' => preg_replace('/^([a-z]+)[.-]+/i', '$1.', Str::before((string) ($a['ato'] ?? ''), '/')),
+            'codigo' => self::codigo($a['ato'] ?? null),
             'data' => LeituraMatricula::data($a['data'] ?? null)?->format('d/m/Y') ?? ($a['data'] ?? null),
             'trecho' => $a['trecho'] ?? null,
         ] + compact('frase', 'etiqueta', 'explica');

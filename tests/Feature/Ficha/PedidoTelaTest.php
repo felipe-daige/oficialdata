@@ -491,3 +491,47 @@ it('sem restrição vigente não presume leilão nem banco e só vence com prazo
             ->and($m['historico'][0])->not->toHaveKey('barra');
     }
 });
+
+/** O formato que o cartório manda de verdade (medidas juntas, "R$" colado, ato com a matrícula), com nomes inventados. */
+function ptMatriculaCartorio(): array
+{
+    return ['documento' => ['emitido_em' => '2026-10-19', 'validade_dias' => 30],
+        'imovel' => ['matricula' => '41.207', 'cartorio' => '1º Ofício de Registro de Imóveis', 'endereco' => 'Rua das Laranjeiras, nº 610, Bairro Promorar, Campinas-SP.',
+            'descricao' => 'Apartamento nº 304, localizado no 3º pavimento do Bloco “F”, do Condomínio Residencial das Flores.',
+            'area' => 'Privativa: 46,50 m²; comum: 6,9290 m²; total: 53,4290 m²; fração ideal do terreno: 0,004167%.'],
+        'donos' => [['nome' => 'CAIXA ECONÔMICA FEDERAL', 'documento' => '00360305000104', 'ato' => 'R.-7/41.207']],
+        'alertas' => [['codigo' => 'consolidacao_fiduciaria'], ['codigo' => 'titular_pj'], ['codigo' => 'onus_sem_cancelamento']],
+        'atos' => [
+            ['tipo' => 'transmissao', 'ato' => 'R.-1/41.207', 'data' => '26/10/2012', 'titulo' => 'Compra e venda', 'de' => ['Fundo Habitacional'], 'para' => ['Marina Alves de Souza'], 'valor' => 'R$ 45.650,57', 'trecho' => 'R.-1/41.207: VENDA E COMPRA DIRETA DE IMÓVEL RESIDENCIAL [...]'],
+            ['tipo' => 'onus', 'ato' => 'R.-2/41.207', 'data' => '17/01/2013', 'onus' => 'alienacao_fiduciaria', 'vigente' => false, 'valor' => 'R$ 45.650,57', 'baixa_ato' => 'AV.-4/41.207', 'baixa_em' => '14/11/2024'],
+            ['tipo' => 'baixa', 'ato' => 'AV.-4/41.207', 'data' => '14/11/2024', 'baixa_de' => 'R.-2/41.207'],
+            ['tipo' => 'transmissao', 'ato' => 'R.-5/41.207', 'data' => '01/11/2024', 'titulo' => 'Compra e venda', 'de' => ['Marina Alves de Souza'], 'para' => ['Paula Reis Lima'], 'valor' => 'R$135.000,00', 'trecho' => 'R.-5/41.207: INSTRUMENTO PARTICULAR DE VENDA E COMPRA [...] a proprietária, MARINA ALVES DE SOUZA [...] vende pelo preço total, certo e ajustado de R$135.000,00.'],
+            ['tipo' => 'onus', 'ato' => 'R.-6/41.207', 'data' => '14/11/2024', 'onus' => 'alienacao_fiduciaria', 'vigente' => false, 'credor' => 'Caixa Econômica Federal', 'valor' => 'R$106.712,32', 'baixa_ato' => 'R.-7/41.207', 'baixa_em' => '04/08/2026', 'trecho' => 'R.-6/41.207: ALIENAÇÃO FIDUCIÁRIA. [...] obteve da credora/fiduciária: CAIXA ECONÔMICA FEDERAL [...] o valor de R$106.712,32.'],
+            ['tipo' => 'transmissao', 'ato' => 'R.-7/41.207', 'data' => '04/08/2026', 'titulo' => 'Outra', 'de' => ['Paula Reis Lima'], 'para' => ['Caixa Econômica Federal'], 'valor' => 'R$ 138.790,30', 'trecho' => 'R.-7/41.207: CONSOLIDAÇÃO DA PROPRIEDADE FIDUCIÁRIA. [...] em favor da CAIXA ECONÔMICA FEDERAL.'],
+            ['tipo' => 'onus', 'ato' => 'R.-7/41.207', 'data' => '04/08/2026', 'onus' => 'outro', 'vigente' => true, 'trecho' => 'sendo que sobre a propriedade ora consolidada incide a restrição de disponibilidade, ou seja, a proprietária somente poderá alienar o imóvel levando-o a público leilão.'],
+        ]];
+}
+
+it('escreve num jeito só o que o cartório manda em vários formatos', function () {
+    $this->travelTo(now()->setDate(2026, 12, 18));
+    $u = ptConta();
+    $p = ptPedido($u, ptMatricula(ptMatriculaCartorio()), FichaPedido::PRONTO, 'documento-leitura-matricula');
+    $m = app(PedidoTela::class)->de($p, app(AreaFicha::class)->cartao($p))['dados']['matricula'];
+    $campos = array_column($m['campos'], 'valor', 'rotulo');
+    expect($m['titulo'])->toBe('Só o banco pode vender este apartamento, e em leilão.')
+        ->and($m['aviso']['texto'])->toBe('Só a Caixa Econômica Federal assina a venda. Paula Reis Lima deixou de ser titular em 04/08/2026.')
+        ->and($campos['Área privativa'])->toBe('46,50 m²')
+        ->and(array_column($m['perguntas'], 'id'))->toBe([1, 2, 3, 4])
+        ->and($m['venceu'])->toBe('Venceu em 18/11/2026')
+        ->and(array_column($m['historico'], 'valor'))->toBe(['R$ 138.790,30', 'R$ 135.000,00', 'R$ 45.650,57', null])
+        ->and(array_column($m['historico'], 'periodo'))->toBe(['Dono atual desde 04/08/2026', 'De 01/11/2024 até 04/08/2026', 'De 26/10/2012 até 01/11/2024', 'Até 26/10/2012'])
+        ->and($m['historico'][1]['barra'])->toBe('56.42%')
+        ->and($m['historico'][1]['atos'][0]['frase'])->toBe('Deu o imóvel em garantia de R$ 106.712,32')
+        ->and($m['historico'][1]['atos'][0]['explica'])->toBe('O credor ficou com o imóvel em 04/08/2026 no ato R.7.')
+        ->and($m['historico'][2]['atos'][0]['explica'])->toBe('O registro deixou de valer em 14/11/2024 no ato AV.4.');
+
+    $terreno = ptMatriculaCartorio();
+    $terreno['imovel'] = ['descricao' => 'Terreno 12', 'area' => '360,00 m²'];
+    $p = ptPedido($u, ptMatricula($terreno), FichaPedido::PRONTO, 'documento-leitura-matricula');
+    expect(array_column(app(PedidoTela::class)->de($p, app(AreaFicha::class)->cartao($p))['dados']['matricula']['campos'], 'valor', 'rotulo'))->toMatchArray(['Área' => '360,00 m²']);
+});
