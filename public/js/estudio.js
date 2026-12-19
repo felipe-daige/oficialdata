@@ -18,6 +18,10 @@
     const esc = (v) =>
         escapeHtml(String(v ?? "").replace(/skynet/gi, "Fonte privada"));
     const paths = {
+        calendar:
+            "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M3 10h18M8 3v4m8-4v4M8 14h2m4 0h2m-8 3h2",
+        list: "M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1",
+
         check: "m4 12 5 5L20 6",
         cross: "m6 6 12 12M6 18 18 6",
         bell: "M18 9a6 6 0 0 0-12 0c0 6-3 7-3 7h18s-3-1-3-7M10 20q2 2 4 0",
@@ -447,6 +451,142 @@
                 el.innerHTML = `<div class="empty">${esc(e.message)} <a class="link" href="/app/investigacao">Abrir versão atual</a></div>`;
         }
     }
+    function contactActions(value, edge = null, status = null) {
+        const action = (code, text, glyph) => {
+            const marked = status === code;
+            const title = marked ? "Desfazer marcação" : text;
+            return `<button title="${title}" aria-label="${title} contato" aria-pressed="${marked}" ${edge ? `data-mark="${code}" data-edge="${esc(edge)}"` : `data-choice="${code}"`}>${icon(glyph)}<span>${text}</span></button>`;
+        };
+        return `<div class="pfTools" role="group" aria-label="Ações de ${esc(value)}">${value ? `<button title="Copiar" aria-label="Copiar ${esc(value)}" data-copy="${esc(value)}">${icon("copiar")}<span>Copiar</span></button>` : ""}${action("confirmado", "Confirmar", "check")}${action("descartado", "Descartar", "cross")}</div>`;
+    }
+    async function copyContact(b) {
+        try {
+            await navigator.clipboard.writeText(b.dataset.copy);
+            if (!b.isConnected || b.classList.contains("copied")) return;
+            b.classList.add("copied");
+            const original = b.innerHTML;
+            b.innerHTML =
+                icon("check") +
+                (b.querySelector("span") ? "<span>Copiado</span>" : "");
+            setTimeout(() => {
+                b.classList.remove("copied");
+                b.innerHTML = original;
+            }, 1600);
+        } catch {
+            toast("Não foi possível copiar");
+        }
+    }
+    function contactText(value, address) {
+        if (!address) return esc(value);
+        const pieces = String(value || "").split(
+            /\s+·\s+(?=[^·]+\/[a-z]{2}(?:\s|$))/i,
+        );
+        const format = (part) =>
+            esc(part).replace(
+                /\b\d{5}-?\d{3}\b/g,
+                '<span class="cep">$&</span>',
+            );
+        return (
+            format(pieces[0]) +
+            (pieces.length > 1
+                ? `<span class="cityLine">${format(pieces.slice(1).join(" · "))}</span>`
+                : "")
+        );
+    }
+    function seenDate(date, recent = false) {
+        return date
+            ? `<span class="seenDate ${recent ? "recent" : ""}" title="Data informada pela fonte">${icon("calendar")}${esc(date)}</span>`
+            : '<span class="undated">Sem data</span>';
+    }
+    function profileNav() {
+        const paper = $(".profile");
+        const destinations = [["pessoa", "Início da ficha", paper]];
+        for (const section of all(".pfSection, .pfSide section")) {
+            const title = section.querySelector("h2").textContent;
+            const rows = [...section.querySelectorAll(".pfRow")];
+            if (rows.length && rows[0].querySelector(".pfContact")) {
+                for (const row of rows)
+                    destinations.push([
+                        row.dataset.kind,
+                        row.querySelector(".pfLabel").textContent,
+                        row,
+                    ]);
+            } else
+                destinations.push([
+                    section.querySelector(".pfRow")?.dataset.kind || "doc",
+                    title,
+                    section,
+                ]);
+        }
+        const nav = $("#pfNav"),
+            dialog = $("#pfJump");
+        dialog.innerHTML = `<div class="line"><h2>Ir para</h2><button aria-label="Fechar">${icon("cross")}</button></div>
+            ${destinations.map(([k, title], i) => `<button class="jumpTo" data-jump="${i}">${icon(k)}<span class="grow">${esc(title)}</span>${icon("arrow")}</button>`).join("")}`;
+        function jump(target) {
+            const content = $("#content");
+            const top =
+                target.getBoundingClientRect().top -
+                content.getBoundingClientRect().top +
+                content.scrollTop -
+                nav.offsetHeight -
+                12;
+            content.scrollTop = Math.max(0, top);
+        }
+        nav.querySelector("[data-index]").onclick = () => dialog.showModal();
+        nav.querySelector("[data-alert]").onclick = () =>
+            jump($(".pfSide section"));
+        nav.querySelector("[data-note]").onclick = () => {
+            jump($("#pfNote").closest("section"));
+            $("#pfNote").focus({ preventScroll: true });
+        };
+        dialog.onclick = (e) => {
+            const b = e.target.closest("button");
+            if (!b) return;
+            dialog.close();
+            if (b.dataset.jump) jump(destinations[Number(b.dataset.jump)][2]);
+        };
+    }
+    wide.addEventListener("change", profileLimits);
+    function profileLimits() {
+        for (const row of all(".pfRow")) {
+            const items = [...row.querySelectorAll(".pfItem")];
+            const contact = !!row.querySelector(".pfContact");
+            const limit =
+                contact && !wide.matches ? 1 : Number(row.dataset.limit);
+            let button = row.querySelector(".pfMore");
+            if (items.length <= limit) {
+                items.forEach((el) => (el.hidden = false));
+                if (button) button.hidden = true;
+                continue;
+            }
+            if (!button) {
+                button = document.createElement("button");
+                button.className = "link pfMore";
+                row.querySelector(".pfData").append(button);
+            }
+            button.hidden = false;
+            const noun = {
+                home: "endereços",
+                telefone: "telefones",
+                email: "e-mails",
+            }[row.dataset.kind];
+            const update = (expanded) => {
+                items.forEach((el, i) => (el.hidden = i >= limit && !expanded));
+                button.setAttribute("aria-expanded", String(expanded));
+                const more =
+                    contact && !wide.matches
+                        ? `Ver todos os ${items.length} ${noun}`
+                        : `Ver mais ${items.length - limit}`;
+                button.innerHTML = `${expanded ? "Mostrar menos" : more}${icon("arrow")}`;
+            };
+            update(button.getAttribute("aria-expanded") === "true");
+            button.onclick = () => {
+                const expand = button.getAttribute("aria-expanded") !== "true";
+                update(expand);
+                if (!expand) row.scrollIntoView({ block: "nearest" });
+            };
+        }
+    }
     function profilePage(el, f, data) {
         const { rede, pessoas, caso, estado } = data,
             { p, dados: d } = f;
@@ -507,7 +647,7 @@
             `<span class="pfHint">${icon("link")}${esc(text)}</span>`;
         const row = (glyph, title, items, limit = 3) =>
             items.length
-                ? `<div class="pfRow"><div class="pfLabel"><span class="ico">${icon(glyph)}</span>${esc(title)}</div><div class="pfData">${items.map((item, i) => `<div class="pfItem" ${i >= limit ? "hidden" : ""}>${item}</div>`).join("")}${items.length > limit ? `<button class="link pfMore" aria-expanded="false">Ver mais ${items.length - limit}</button>` : ""}</div></div>`
+                ? `<div class="pfRow" data-kind="${glyph}" data-limit="${limit}"><div class="pfLabel"><span class="ico">${icon(glyph)}</span>${esc(title)}</div><div class="pfData">${items.map((item) => `<div class="pfItem">${item}</div>`).join("")}</div></div>`
                 : "";
         const section = (title, body) =>
             body
@@ -536,12 +676,10 @@
                             places.set(place, e.visto_em || "Sem data");
                     }
                     return `<div class="pfContact" data-contact-id="${esc(n.id)}">
-                    <div class="grow">${info(label(n), shortSource(e))}
+                    <div class="grow"><span class="pfValue">${contactText(label(n), k === "home")}</span><small>${esc(shortSource(e))}</small>
                     ${e.fontes?.length > 1 ? badge(e.fontes.length + " fontes") : ""}${shared ? hint(shared) : ""}<span class="pfState"></span></div>
-                    <small class="pfDate ${!i && e.visto_em ? "recent" : ""}">${esc(e.visto_em || "Sem data")}</small>
-                    <div class="pfTools"><button title="Copiar" aria-label="Copiar ${esc(label(n))}" data-clipboard="${esc(label(n))}">${icon("copiar")}</button>
-                    <button title="Confirmar" aria-label="Confirmar contato" data-choice="confirmado">${icon("check")}</button>
-                    <button title="Não serve" aria-label="Descartar contato" data-choice="descartado">${icon("cross")}</button></div></div>`;
+                    <div class="pfDate">${seenDate(e.visto_em, !i)}</div>
+                    ${contactActions(label(n))}</div>`;
                 }),
             );
         };
@@ -693,7 +831,7 @@
         $("#actions").innerHTML =
             btn("rede", "Abrir no quadro", 'id="toBoard"', "secondary") +
             btn("busca", "Consultar", 'id="pfConsult"', "primary");
-        el.innerHTML = `<div class="profile"><article class="pfPaper">
+        el.innerHTML = `<nav id="pfNav" aria-label="Atalhos da ficha"><button data-index>${icon("list")}Seções</button><button data-alert>${icon("link")}Destaques</button><button data-note>${icon("doc")}Notas</button></nav><dialog id="pfJump" aria-label="Seções da ficha"></dialog><div class="profile"><article class="pfPaper">
         <div class="pfTop"><span class="avatar">${/^\d/.test(name) ? icon(pj ? "empresa" : "pessoa") : esc(initials(name))}</span>
         <div class="grow"><h1>${esc(name)}</h1><small>${esc(titleDoc)}${d.resumo?.idade ? " · " + esc(d.resumo.idade) + " anos" : ""}</small></div>
         <div class="pfActions"><a href="${monitor}" class="secondary">${icon("bell")}Acompanhar</a>
@@ -726,7 +864,10 @@
                             ])
                   )
                       .slice(0, 5)
-                      .map(([city, date]) => `<li>${info(city, date)}</li>`)
+                      .map(
+                          ([city, date]) =>
+                              `<li>${info(city)}${seenDate(date === "Sem data" ? null : date)}</li>`,
+                      )
                       .join(
                           "",
                       )}</ol><small>Datas informadas pelas fontes.</small></section>`
@@ -736,6 +877,7 @@
         <div class="line"><small id="pfSaved" role="status">Só na sua conta</small><button class="link" id="saveNote">Salvar</button></div></section>
         <section><h2>Origens</h2>${f.origens.map((o) => `<div class="pfOrigin">${info(o.papel, [src(o.fonte), shortDate(o.created_at), o.partida && "Via " + o.partida].filter(Boolean).join(" · "))}${o.lote || o.investigacao_id ? `<a class="link" href="${o.lote ? "/app/consulta/lote/" + Number(o.lote) : "#caso/" + Number(o.investigacao_id)}">${esc(o.nome || "Ver consulta")} ${icon("arrow")}</a>` : ""}</div>`).join("")}</section>
         </aside></div><dialog id="sourceDialog"><div class="line"><h2>Consultas</h2><button id="closeSources" aria-label="Fechar catálogo">${icon("cross")}</button></div><div id="sheet"></div></dialog>`;
+        profileNav();
         const note = $("#pfNote"),
             saved = $("#pfSaved"),
             save = $("#saveNote");
@@ -744,16 +886,21 @@
             all(".pfContact").forEach((el) => {
                 const status = marks[el.dataset.contactId];
                 el.dataset.status = status || "";
-                for (const b of el.querySelectorAll("[data-choice]"))
-                    b.setAttribute(
-                        "aria-pressed",
-                        String(status === b.dataset.choice),
-                    );
+                for (const b of el.querySelectorAll("[data-choice]")) {
+                    const selected = status === b.dataset.choice;
+                    b.setAttribute("aria-pressed", String(selected));
+                    b.title = selected
+                        ? "Desfazer marcação"
+                        : b.dataset.choice === "confirmado"
+                          ? "Confirmar"
+                          : "Descartar";
+                    b.setAttribute("aria-label", b.title + " contato");
+                }
                 el.querySelector(".pfState").innerHTML = status
                     ? badge(
                           status === "confirmado"
                               ? "Você confirmou"
-                              : "Não serve",
+                              : "Descartado",
                           status === "confirmado" ? "green" : "orange",
                       )
                     : "";
@@ -801,29 +948,10 @@
                         b.dataset.choice,
                     )),
         );
-        all("[data-clipboard]").forEach(
-            (b) =>
-                (b.onclick = async () => {
-                    try {
-                        await navigator.clipboard.writeText(
-                            b.dataset.clipboard,
-                        );
-                        toast("Copiado");
-                    } catch {
-                        toast("Não foi possível copiar");
-                    }
-                }),
+        all(".pfTools [data-copy]").forEach(
+            (b) => (b.onclick = () => copyContact(b)),
         );
-        all(".pfMore").forEach((b) => {
-            const initial = b.textContent;
-            const extra = [...b.parentNode.querySelectorAll(".pfItem[hidden]")];
-            b.onclick = () => {
-                const show = b.getAttribute("aria-expanded") !== "true";
-                extra.forEach((el) => (el.hidden = !show));
-                b.setAttribute("aria-expanded", String(show));
-                b.textContent = show ? "Mostrar menos" : initial;
-            };
-        });
+        profileLimits();
         $("#pfPrint").onclick = () => window.print();
         $("#toBoard").onclick = () => {
             if (caso) location.hash = "caso/" + caso;
@@ -902,7 +1030,9 @@
         $("#content").innerHTML =
             `<div class="board"><div class="space"><div id="viewport"><div id="world"></div></div>
  <div class="tools top">${["Rede", "Conexões", "Endereços", "Bens", "Processos"].map((t) => `<button data-filter="${t}">${t}</button>`).join("")}</div>
- <div class="tools bottom"><button title="Diminuir" id="out">${icon("minus")}</button><span id="scale"></span><button title="Ampliar" id="in">${icon("plus")}</button><button title="Enquadrar" id="fit">${icon("expandir")}</button><button title="Organizar" id="organize">${icon("organizar")}</button></div>
+ <dialog id="nodePicker"><div class="line"><h2>Itens do quadro</h2><button aria-label="Fechar lista">${icon("cross")}</button></div>
+ <div class="lookup">${icon("busca")}<input type="search" aria-label="Buscar no quadro" placeholder="Nome, contato ou processo"></div><div id="nodeResults"></div></dialog>
+ <div class="tools bottom"><button id="browseNodes">${icon("list")}Lista</button><button title="Diminuir" id="out">${icon("minus")}</button><span id="scale"></span><button title="Ampliar" id="in">${icon("plus")}</button><button title="Enquadrar" id="fit">${icon("expandir")}</button><button title="Organizar" id="organize">${icon("organizar")}</button></div>
  <div class="tools legend"><i></i>Registro <i></i>Pista</div></div><section id="drawer" hidden></section></div>`;
         all("[data-filter]").forEach(
             (b) =>
@@ -911,6 +1041,48 @@
                     draw();
                 }),
         );
+        const picker = $("#nodePicker"),
+            input = picker.querySelector("input");
+        function searchNodes() {
+            const norm = (v) => normalizeText(v).replace(/[\s().,-]/g, "");
+            const query = norm(input.value);
+            const results = a.rede.nos.filter((n) =>
+                norm(
+                    [
+                        label(n),
+                        n.rotulo,
+                        n.sub,
+                        n.documento,
+                        n.meta?.Assunto,
+                    ].join(" "),
+                ).includes(query),
+            );
+            $("#nodeResults").innerHTML =
+                results
+                    .map(
+                        (n) =>
+                            `<button data-pick="${esc(n.id)}"><span class="ico">${icon(kind(n))}</span><span class="grow">${esc(label(n))}<small>${esc(n.id === a.rede.raiz ? "Investigado" : n.tipo_informacao ? n.rotulo : n.sub)}</small></span>${icon("arrow")}</button>`,
+                    )
+                    .join("") ||
+                '<div class="quiet">Nenhum item encontrado.</div>';
+        }
+        picker.querySelector("button").onclick = () => picker.close();
+        input.oninput = searchNodes;
+        $("#browseNodes").onclick = () => {
+            input.value = "";
+            searchNodes();
+            picker.showModal();
+        };
+        $("#nodeResults").onclick = (e) => {
+            const id = e.target.closest("[data-pick]")?.dataset.pick;
+            if (!id) return;
+            picker.close();
+            if (!coords[id]) {
+                filter = "Rede";
+                draw();
+            }
+            select(id);
+        };
         $("#in").onclick = () => scale(1.18);
         $("#out").onclick = () => scale(0.85);
         $("#fit").onclick = fit;
@@ -920,13 +1092,46 @@
             persist();
         };
         const vp = $("#viewport");
-        let drag;
+        let drag, pinch;
+        const touches = new Map();
+        function gesture() {
+            const [p, q] = [...touches.values()],
+                box = vp.getBoundingClientRect();
+            return {
+                x: (p.x + q.x) / 2 - box.left,
+                y: (p.y + q.y) / 2 - box.top,
+                d: Math.max(1, Math.hypot(p.x - q.x, p.y - q.y)),
+            };
+        }
+        function cancelDrag() {
+            if (drag?.id && drag.moved) {
+                coords[drag.id] = drag.start;
+                place(drag.node);
+                lines();
+            }
+            drag = null;
+        }
         vp.onwheel = (e) => {
             e.preventDefault();
             scale(e.deltaY > 0 ? 0.9 : 1.1);
         };
         vp.onpointerdown = (e) => {
             if (e.button !== 0) return;
+            if (e.pointerType === "touch") {
+                touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                if (touches.size > 1) {
+                    vp.setPointerCapture(e.pointerId);
+                    cancelDrag();
+                    const g = gesture();
+                    pinch = {
+                        d: g.d,
+                        zoom,
+                        u: (g.x - x) / zoom,
+                        v: (g.y - y) / zoom,
+                    };
+                    return;
+                }
+            }
             const node = e.target.closest("[data-id]"),
                 id = node?.dataset.id;
             drag = {
@@ -939,6 +1144,19 @@
             vp.setPointerCapture(e.pointerId);
         };
         vp.onpointermove = (e) => {
+            if (touches.has(e.pointerId))
+                touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (pinch && touches.size >= 2) {
+                const g = gesture();
+                zoom = Math.max(
+                    0.15,
+                    Math.min(2, (pinch.zoom * g.d) / pinch.d),
+                );
+                x = g.x - pinch.u * zoom;
+                y = g.y - pinch.v * zoom;
+                transform();
+                return;
+            }
             if (!drag) return;
             let dx = e.clientX - drag.x,
                 dy = e.clientY - drag.y;
@@ -957,7 +1175,12 @@
             place(drag.node);
             lines();
         };
-        vp.onpointerup = () => {
+        vp.onpointerup = (e) => {
+            touches.delete(e.pointerId);
+            if (pinch) {
+                if (!touches.size) pinch = null;
+                return;
+            }
             if (drag?.id) {
                 if (drag.moved) {
                     a.layout.posicoes = {
@@ -969,7 +1192,11 @@
             }
             drag = null;
         };
-        vp.onpointercancel = () => (drag = null);
+        vp.onpointercancel = (e) => {
+            touches.delete(e.pointerId);
+            if (!touches.size) pinch = null;
+            cancelDrag();
+        };
         selected = a.open || a.rede.raiz;
         if (innerWidth > 820 || a.open) select(selected);
         draw();
@@ -1153,7 +1380,7 @@
                 ? "Parentesco informado para " + value + " · " + role
                 : role;
         const info = contact
-            ? [source, edge.visto_em]
+            ? [source]
             : [
                   source,
                   edge.desde && "Desde " + edge.desde,
@@ -1166,9 +1393,9 @@
         return `<div class="item record">
         <button class="grow datum" data-go="${esc(n.id)}">
         ${!contact && via ? `<span class="role">${esc(via)}</span>` : ""}
-        <span>${esc(value)}</span>
+        <span>${contactText(value, kind(n) === "home")}</span>
         ${process && n.meta?.Assunto ? `<small>${esc(n.meta.Assunto)}</small>` : ""}
-        <small title="${esc(edge.fonte_rotulo || source)}">${esc(info.filter(Boolean).join(" · "))}</small>
+        <small title="${esc(edge.fonte_rotulo || source)}">${esc(info.filter(Boolean).join(" · "))}</small>${contact && edge.visto_em ? seenDate(edge.visto_em) : ""}
         ${mark ? badge(mark === "confirmado" ? "Confirmado por você" : "Descartado", mark === "confirmado" ? "green" : "gray") : ""}</button>
         ${amount ? `<span class="money"><small>Valor da causa</small>${esc(amount)}</span>` : ""}
         ${contact ? `<button title="Copiar" aria-label="Copiar ${esc(value)}" data-copy="${esc(value)}">${icon("copiar")}</button>` : ""}
@@ -1900,7 +2127,7 @@
                         .map(
                             (edge) =>
                                 related(edge, id) +
-                                `<small>${esc(edge.explicacao)}</small><div class="filter">${["confirmado", "descartado"].map((key, i) => `<button class="${a.layout.marcas?.[edge.id] === key ? "selected" : "secondary"}" data-mark="${key}" data-edge="${esc(edge.id)}">${i ? "Descartar" : "Confirmar"}</button>`).join("")}</div>`,
+                                `<small>${esc(edge.explicacao)}</small>${contactActions(["telefone", "email", "home"].includes(kind(n)) ? label(n) : "", edge.id, a.layout.marcas?.[edge.id])}`,
                         )
                         .join("") +
                     `<button class="link" data-go="${esc(a.rede.raiz)}">Voltar à ficha principal</button>`;
@@ -1947,16 +2174,8 @@
             all("[data-go]").forEach(
                 (b) => (b.onclick = () => select(b.dataset.go)),
             );
-            all("[data-copy]").forEach(
-                (b) =>
-                    (b.onclick = async () => {
-                        try {
-                            await navigator.clipboard.writeText(b.dataset.copy);
-                            toast("Copiado");
-                        } catch {
-                            toast("Não foi possível copiar");
-                        }
-                    }),
+            all("#sheet [data-copy]").forEach(
+                (b) => (b.onclick = () => copyContact(b)),
             );
         } catch (e) {
             if (req === requestId && $("#sheet"))

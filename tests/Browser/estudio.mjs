@@ -85,6 +85,9 @@ const brand = {
     nome: "Receita Federal",
     logo: "/images/orgaos/receita-federal.svg",
 };
+const longAddress =
+    "Rua das Flores, 17 · Apto. 104, Jardim das Palmeiras · Campinas/SP · 13000-000";
+rede.nos.find((n) => n.sub === "Rua das Flores, 17").sub = longAddress;
 const responses = {
     catalogo: [
         {
@@ -218,8 +221,11 @@ const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
 });
 try {
-    for (const width of [390, 1440]) {
-        const p = await browser.newPage({ viewport: { width, height: 900 } });
+    for (const width of [320, 390, 820, 1440]) {
+        const p = await browser.newPage({
+            viewport: { width, height: width === 320 ? 690 : 900 },
+            hasTouch: width <= 820,
+        });
         p.setDefaultTimeout(4500);
         const errors = [];
         p.on("pageerror", (err) => errors.push(err.message));
@@ -246,10 +252,41 @@ try {
             const data = responses[path.split("/")[4]];
             return data ? route.fulfill({ json: data }) : route.abort();
         });
+        await p.addInitScript(() =>
+            Object.defineProperty(navigator, "clipboard", {
+                value: {
+                    writeText: async (text) => {
+                        window.lastCopy = text;
+                    },
+                },
+            }),
+        );
         await p.goto("http://localhost/app/investigacao/estudio");
         await p.fill("#caseSearch", "529.982");
         await p.click(".case");
-        if (width === 390) await p.click(".root");
+        if (width <= 820) {
+            await p.waitForSelector(".root");
+            const client = await p.context().newCDPSession(p);
+            const touch = (type, xs) =>
+                client.send("Input.dispatchTouchEvent", {
+                    type,
+                    touchPoints: xs.map((x, id) => ({ x, y: 300, id })),
+                });
+            const scale = () =>
+                p.locator("#scale").evaluate((el) => parseInt(el.textContent));
+            const zoom = await scale();
+            await touch("touchStart", [80, 190]);
+            await touch("touchMove", [45, 230]);
+            await touch("touchEnd", []);
+            assert.ok((await scale()) > zoom, "Zoom por pinça");
+            await p.click("#browseNodes");
+            await p.fill("#nodePicker input", "flores 12");
+            assert.equal(await p.locator("[data-pick]").count(), 1);
+            await p.click("[data-pick]");
+            await p.waitForSelector("#sheet [data-mark]");
+            await p.click("#close");
+        }
+        if (width <= 820) await p.click(".root");
         await p.waitForSelector(".subset");
         assert.equal(await p.locator(".record:visible").count(), 4);
         assert.deepEqual(
@@ -369,7 +406,7 @@ try {
         await p.click("[data-mode=records]");
         assert.equal(await p.locator("[href='/pdf']:visible").count(), 1);
         await p.click("#close");
-        if (width === 390) await p.click("#menu");
+        if (width <= 820) await p.click("#menu");
         await p.click("#theme");
         await p.click(".root");
         for (const [key, name] of [
@@ -399,7 +436,7 @@ try {
         );
         await p.reload();
         await p.waitForSelector(".root");
-        if (width === 390) await p.click(".root");
+        if (width <= 820) await p.click(".root");
         await tab("Análise");
         await p.selectOption("#leadKind", "home");
         assert.equal(await p.locator(".lead:visible").count(), 1);
@@ -422,7 +459,7 @@ try {
                 });
         };
         await shot("dark");
-        if (width === 390) await p.click("#menu");
+        if (width <= 820) await p.click("#menu");
         else {
             await p.hover("#rail #brand");
             await p.waitForSelector("#rail strong");
@@ -435,6 +472,80 @@ try {
         await p.click("[data-row]");
         await p.waitForSelector(".profile");
         await shot("light");
+        const first = p.locator(".pfContact").first();
+        const actions = first.locator(".pfTools button");
+        assert.equal(
+            await first
+                .locator(".seenDate")
+                .evaluate((el) => getComputedStyle(el).fontSize),
+            "16px",
+        );
+        const dims = await actions.evaluateAll((els) =>
+            els.map((el) => el.getBoundingClientRect().toJSON()),
+        );
+        assert.equal(dims.length, 3);
+        assert.ok(
+            dims.every(
+                (d) =>
+                    d.y === dims[0].y && d.height >= (width <= 820 ? 44 : 40),
+            ),
+        );
+        await actions.first().click();
+        assert.equal(await p.evaluate(() => window.lastCopy), longAddress);
+        if (width <= 820) {
+            await p.click("[data-index]");
+            await p.click(".jumpTo:has-text('Telefones')");
+            assert.ok(
+                await p
+                    .locator(".pfRow[data-kind=telefone]")
+                    .evaluate(
+                        (el) =>
+                            el.getBoundingClientRect().top >=
+                            document
+                                .querySelector("#pfNav")
+                                .getBoundingClientRect().bottom -
+                                1,
+                    ),
+            );
+            const addresses = p.locator(
+                ".pfRow[data-kind=home]:has(.pfContact)",
+            );
+            assert.equal(await addresses.locator(".pfItem:visible").count(), 1);
+            await addresses.locator(".pfMore").click();
+            assert.equal(
+                await addresses.locator(".pfItem:visible").count(),
+                17,
+            );
+            await addresses.locator(".pfMore").click();
+            if (width === 390) {
+                await p.setViewportSize({ width: 844, height: 390 });
+                await p.waitForFunction(
+                    () =>
+                        document.querySelectorAll(
+                            ".pfRow[data-kind=home]:has(.pfContact) .pfItem:not([hidden])",
+                        ).length === 3,
+                );
+                await p.setViewportSize({ width: 390, height: 900 });
+                await p.waitForFunction(
+                    () =>
+                        document.querySelectorAll(
+                            ".pfRow[data-kind=home]:has(.pfContact) .pfItem:not([hidden])",
+                        ).length === 1,
+                );
+            }
+            await p.click("[data-note]");
+            assert.ok(
+                await p
+                    .locator("#pfNote")
+                    .evaluate((el) => el === document.activeElement),
+            );
+        }
+        await actions.last().click();
+        await p.waitForSelector(".pfContact[data-status=descartado]");
+        await actions.last().click();
+        await p.waitForSelector(".pfContact[data-status=descartado]", {
+            state: "detached",
+        });
         await p.locator("[data-choice=confirmado]").first().click();
         await p.waitForSelector(".pfState .badge");
         await p.fill("#pfNote", "Nota de teste");

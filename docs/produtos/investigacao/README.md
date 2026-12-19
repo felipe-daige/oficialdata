@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 19/12/2026 — Ficha responsiva com atalhos de seção, datas de 16 px e ações alinhadas para copiar, confirmar ou descartar contatos.
+
 - [x] 19/12/2026 — Perfil completo em Pessoas e no cabeçalho da ficha lateral. Acesso por `/app/investigacao/estudio#perfil/{id}` com o ID da pessoa na conta.
 
 - [x] 19/12/2026 — Consultas, Análise e Origens com marcas institucionais, filtros e navegação até as evidências.
@@ -19,6 +21,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 19/12/2026 — Ficha com listas expansíveis, cidade e CEP separados do logradouro e ações compartilhadas com o painel. Quadro com lista pesquisável e zoom por gesto. Validação em 320, 390, 820 e 1440 px nos dois temas com `tests/Browser/estudio.mjs`.
 
 19/12/2026 — O perfil lê a rede local sem criar um caso, registra a origem de documentos diretamente ligados e permite abrir o quadro. As notas e marcações do documento têm revisão própria. O PDF usa a impressão do navegador e exclui as notas. Por onde passou lista os locais observados, sem inferir deslocamentos.
 

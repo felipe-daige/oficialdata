@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — [Investigação](produtos/investigacao/README.md) com navegação móvel, datas legíveis e ações alinhadas por contato.
+
 - [x] 19/12/2026 — [Perfil do documento](produtos/investigacao/README.md) independente do quadro, com notas por conta e menu automático no piloto.
 
 - [x] 19/12/2026 — [Investigação](produtos/investigacao/README.md) com filtros de fontes, favoritos locais, pistas por contato e origens pesquisáveis.
