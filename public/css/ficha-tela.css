@@ -341,3 +341,35 @@
   .t-mat-atos strong{grid-column:1/-1;grid-row:2}
   .t-mat-atos em{grid-column:2;grid-row:1}
 }
+
+/* Compartilhamento da matrícula */
+.mat-publica .t-mat-passos li{display:block}
+.mat-publica footer{text-align:center;color:var(--t-suave);padding:24px;font-size:16px}
+.mat-publica .t-topo strong{flex:1;overflow-wrap:anywhere}
+.mat-movel{display:none}
+.t-pagina .mat-enviar,#mat-link button,#mat-link a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:0;border-radius:12px;font:inherit;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer;overflow-wrap:anywhere}
+.t-pagina .mat-enviar,#mat-link .mat-enviar{background:#e2ec6e;color:#102918}
+.t-pagina .mat-enviar:hover,#mat-link .mat-enviar:hover{background:#f1fa99}
+.mat-contato{max-width:50%}
+#mat-link{width:min(450px,94vw);border:1px solid var(--t-pauta);border-radius:22px;padding:24px;background:var(--t-folha);color:var(--t-tinta);margin:auto;font-size:16px}
+#mat-link::backdrop{background:#03150f99}
+#mat-link h2{font-size:22px;margin:6px 0 12px}
+#mat-link label,#mat-link input{display:block;width:100%;font-size:16px}
+#mat-link label{margin:16px 0;font-weight:600}
+#mat-link input{margin-top:6px;padding:12px;border:1px solid var(--t-suave);border-radius:10px;background:var(--t-papel);color:inherit}
+#mat-link button,#mat-link a{background:var(--t-faixa);color:var(--t-titulo);width:100%;margin-top:5px}
+#mat-link [data-fechar]{float:right;width:44px;font-size:24px;margin:0;padding:0}
+#mat-link [data-desligar]{background:transparent;color:var(--t-vermelho)}
+#mat-link :is(button,a):hover{text-decoration:underline}
+#mat-link button:disabled{cursor:wait;opacity:.65}
+#mat-link :focus-visible,.mat-enviar:focus-visible{outline:3px solid #3498db;outline-offset:2px}
+#mat-link [role=status]:not(:empty){margin-top:12px}
+@media(max-width:800px){
+  .t-pagina .mat-desktop{display:none}
+  .mat-movel,.mat-contato{display:flex;gap:10px;position:fixed;inset:auto 0 0;z-index:25;background:#071d13;max-width:none;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  .mat-movel .mat-enviar:first-child,.mat-contato a{flex:1}
+  .mat-movel [data-mat-pdf]{background:white}
+  .t-pagina:has(.mat-movel),.mat-publica{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  .mat-publica footer{padding-bottom:60px}
+  .t-pagina:has(.t-tela[hidden]) .mat-movel{display:none}
+}

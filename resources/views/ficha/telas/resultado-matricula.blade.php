@@ -23,13 +23,25 @@
             <section class="t-mat-aviso"><h2>{{aviso.titulo}}</h2><p>{{aviso.texto}}</p></section>
         </sc-if>
         <section>
-            <div class="t-mat-cab"><h2>O que a matrícula não responde</h2><p aria-live="polite">{{vistos}} de {{perguntas.length}} vistos</p></div>
+            <div class="t-mat-cab"><h2>O que a matrícula não responde</h2>@endverbatim
+                        @unless ($publica ?? false)
+                            @verbatim<p aria-live="polite">{{vistos}} de {{perguntas.length}} vistos</p>@endverbatim
+                        @endunless
+@verbatim
+</div>
             <ul class="t-mat-passos">
                 <sc-for list="{{perguntas}}" as="p">
                     <li>
-                        <input type="checkbox" id="mat-p{{p.id}}" checked="{{p.visto}}" onchange="{{p.marcar}}">
+                        @endverbatim
+                        @if ($publica ?? false)
+                            @verbatim<div><strong>{{p.texto}}</strong><span>{{p.dica}}</span></div>@endverbatim
+                        @else
+                            @verbatim<input type="checkbox" id="mat-p{{p.id}}" checked="{{p.visto}}" onchange="{{p.marcar}}">
                         <label for="mat-p{{p.id}}"><strong>{{p.texto}}</strong><span>{{p.dica}}</span></label>
-                        <sc-if value="{{p.url}}"><a class="t-mat-acao" href="{{p.url}}" data-relatorio data-titulo="{{p.botao}}">{{p.botao}}</a></sc-if>
+                        <sc-if value="{{p.url}}"><a class="t-mat-acao" href="{{p.url}}" data-relatorio data-titulo="{{p.botao}}">{{p.botao}}</a></sc-if>@endverbatim
+                        @endif
+@verbatim
+
                     </li>
                 </sc-for>
             </ul>
@@ -43,7 +55,12 @@
                         <div>
                             <div class="t-mat-quem">
                                 <div><h3>{{d.nome}}</h3><p>{{d.periodo}}</p></div>
-                                <sc-for list="{{d.links}}" as="l"><a class="t-mat-acao" href="{{l.url}}" aria-label="Ver ficha de {{l.nome}}">Ver ficha<sc-if value="{{d.varios}}"> de {{l.nome}}</sc-if></a></sc-for>
+                                @endverbatim
+                        @unless ($publica ?? false)
+                            @verbatim<sc-for list="{{d.links}}" as="l"><a class="t-mat-acao" href="{{l.url}}" aria-label="Ver ficha de {{l.nome}}">Ver ficha<sc-if value="{{d.varios}}"> de {{l.nome}}</sc-if></a></sc-for>@endverbatim
+                        @endunless
+@verbatim
+
                             </div>
                             <sc-if value="{{d.valor}}">
                                 <p class="t-mat-valor"><span>{{d.rotulo}}</span><sc-if value="{{d.barra}}"><i style="width:{{d.barra}}" aria-hidden="true"></i></sc-if><b>{{d.valor}}</b></p>

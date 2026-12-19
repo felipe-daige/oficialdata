@@ -535,3 +535,70 @@ it('escreve num jeito só o que o cartório manda em vários formatos', function
     $p = ptPedido($u, ptMatricula($terreno), FichaPedido::PRONTO, 'documento-leitura-matricula');
     expect(array_column(app(PedidoTela::class)->de($p, app(AreaFicha::class)->cartao($p))['dados']['matricula']['campos'], 'valor', 'rotulo'))->toMatchArray(['Área' => '360,00 m²']);
 });
+
+it('mantém o link da matrícula separado do pedido e permite desligar', function () {
+    $u = ptConta();
+    $l = ptMatriculaCartorio();
+    $l['atos'][0]['trecho'] .= ' CPF 111.444.777-35 CNPJ 00.360.305/0001-04 ana@exemplo.com';
+    $p = ptPedido($u, ptMatricula($l), FichaPedido::PRONTO, 'documento-leitura-matricula');
+    $acao = $p->naArea().'/cliente';
+    $dados = ['nome' => 'Luz Imóveis', 'whatsapp' => '(11) 91234-5678'];
+    $this->postJson($acao, $dados)->assertUnauthorized();
+    $this->actingAs(ptConta('fora@exemplo.com'))->postJson($acao, $dados)->assertNotFound();
+    $this->actingAs($u)->postJson($acao, ['nome' => ' ', 'whatsapp' => '00912345678'])->assertJsonValidationErrors(['nome', 'whatsapp']);
+    $this->get($p->naArea())->assertOk()->assertSee('Mandar para o cliente');
+    expect($p->refresh()->dados)->not->toHaveKey('cliente');
+    $url = $this->postJson($acao, $dados)->assertOk()->json('url');
+    $token = basename($url);
+    expect($token)->toMatch('/^[a-zA-Z0-9]{40}$/');
+    $this->get($p->naArea())->assertOk()->assertSee($url);
+    $this->postJson($acao, ['nome' => 'Lia', 'whatsapp' => '11988887777'])->assertJsonPath('url', $url);
+    auth()->logout();
+    $r = $this->get($url)->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertSee('Enviado por Lia')->assertSee('wa.me/5511988887777')->assertSee('VENDA E COMPRA DIRETA');
+    expect($r->headers->get('Cache-Control'))->toContain('no-store');
+    foreach (['11144477735', '111.444.777-35', '00360305000104', '00.360.305/0001-04', '173,10', '173.10', $p->codigo(), $p->token, $u->email, '/documento', $p->arquivo_path, '/feito', 'Ver ficha', 'PDF', 'checkbox', 'Pedir atualizada', 'Tirar certidão'] as $privado) {
+        $r->assertDontSee($privado, false);
+    }
+    $base = $this->h.'/pedidos/'.$token;
+    foreach (['', '/documento', '/pagina/1', '/situacao', '/andamento'] as $fim) {
+        $this->get($base.$fim)->assertNotFound();
+    }
+    $this->postJson($base.'/feito', ['item' => 1, 'feito' => true])->assertNotFound();
+    $this->actingAs($u)->deleteJson($acao)->assertOk();
+    $this->get($url)->assertNotFound();
+    $novo = $this->postJson($acao, $dados)->assertOk()->json('url');
+    expect($novo)->not->toBe($url);
+    $p->update(['produto' => 'posso-comprar']);
+    $this->get($novo)->assertNotFound();
+    $this->postJson($acao, $dados)->assertNotFound();
+});
+
+it('restringe o compartilhamento da matrícula emitida à leitura concluída e à conta', function () {
+    $u = ptConta();
+    $p = ptPedido($u, ['documento' => 'matricula'] + ptMatricula(ptMatriculaCartorio()), FichaPedido::PRONTO, 'documento-matricula');
+    $acao = $p->naArea().'/cliente';
+    $dados = ['nome' => 'Ana', 'whatsapp' => '11912345678'];
+    $this->actingAs($u)->postJson($acao, ['nome' => str_repeat('a', 81)] + $dados)->assertJsonValidationErrors('nome');
+    $url = $this->postJson($acao, $dados)->assertOk()->json('url');
+    expect($p->refresh()->dados['cliente'])->toMatchArray(['nome' => 'Ana', 'autor_user_id' => $u->id, 'token' => basename($url), 'whatsapp' => '11912345678'])->toHaveKey('criado_em');
+    $this->actingAs(ptConta('outra@exemplo.com'))->deleteJson($acao)->assertNotFound();
+    $this->get($url)->assertOk();
+    $this->get($this->h.'/ver/'.$p->token)->assertNotFound();
+    $p->alterarDados(function ($dados) {
+        $dados['motor']['leitura']['estado'] = 'lendo';
+
+        return $dados;
+    });
+    $this->get($url)->assertNotFound();
+    $this->actingAs($u)->postJson($acao, $dados)->assertNotFound();
+    $p->delete();
+    $this->get($url)->assertNotFound();
+});
+
+it('orienta o cliente sem remeter ao PDF quando não identifica o dono', function () {
+    $u = ptConta();
+    $p = ptPedido($u, ptMatricula(['donos' => []]), FichaPedido::PRONTO, 'documento-leitura-matricula');
+    $url = $this->actingAs($u)->postJson($p->naArea().'/cliente', ['nome' => 'Ana', 'whatsapp' => '11912345678'])->assertOk()->json('url');
+    $this->get($url)->assertOk()->assertSee('Confira com o cartório')->assertDontSee('PDF');
+    $this->get($p->naArea())->assertOk()->assertSee('Confira no PDF');
+});

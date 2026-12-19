@@ -48,7 +48,7 @@ final class MatriculaExplicada
             && ! preg_match('/sem restri|cancelad|dispensad|levantamento da restri|leiloes negativos|leilao realizado|venda direta/', $texto);
     }
 
-    public static function de(FichaPedido $p, bool $daConta): array
+    public static function de(FichaPedido $p, bool $daConta, bool $publica = false): array
     {
         $l = $p->dados['motor']['leitura'];
         $doc = self::documento($p, $l);
@@ -91,7 +91,7 @@ final class MatriculaExplicada
             $impede => 'Há uma cláusula que impede a venda.',
             $falecido => 'O dono faleceu. A venda passa pelo inventário.',
             (bool) $promessa => 'Este imóvel já foi prometido'.(filled($promessa['credor'] ?? null) ? ' a '.$promessa['credor'] : ' para venda').'.',
-            $nome === '' => 'Não conseguimos confirmar quem é o dono. Confira no PDF.',
+            $nome === '' => 'Não conseguimos confirmar quem é o dono.'.($publica ? ' Confira com o cartório.' : ' Confira no PDF.'),
             $dividas->isNotEmpty() => "O imóvel é de $nome, mas garante uma dívida.",
             $outros->isNotEmpty() => "O imóvel é de $nome, com ".$registro($outros->first()).' em vigor.',
             default => "O imóvel é de $nome. Nenhuma dívida em vigor na matrícula.",
