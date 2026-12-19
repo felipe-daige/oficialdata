@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Services\Investigacao;
+
+use App\Models\Investigacao;
+use App\Support\Documento;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+final class AcervoInvestigativo
+{
+    public function __construct(private GrafoService $grafo) {}
+
+    public function registrar(int $conta, string $doc, ?string $nome, string $tipo, string $ref, string $fonte, string $papel, ?int $caso = null, ?int $partida = null): int
+    {
+        $doc = Documento::normalizar($doc);
+        if (! Documento::valido($doc)) {
+            throw new \InvalidArgumentException('Documento inválido');
+        }
+        $chave = ['user_id' => $conta, 'documento' => $doc];
+        DB::table('pessoas')->insertOrIgnore($chave);
+        $pessoa = DB::table('pessoas')->where($chave);
+        $id = (int) $pessoa->value('id');
+        if (trim((string) $nome) !== '' && $nome !== Documento::formatar($doc) && $nome !== $doc) {
+            $pessoa->whereNull('nome')->update(['nome' => trim($nome)]);
+        }
+        DB::table('pessoa_origens')->insertOrIgnore([
+            'user_id' => $conta, 'pessoa_id' => $id, 'investigacao_id' => $caso,
+            'partida' => $partida, 'tipo' => $tipo, 'referencia' => $ref, 'fonte' => $fonte, 'papel' => $papel,
+            'evento' => hash('sha256', json_encode([$id, $tipo, $ref, $fonte, $papel, $caso, $partida], JSON_THROW_ON_ERROR)),
+        ]);
+
+        return $id;
+    }
+
+    public function abrir(int $conta, int $id): array
+    {
+        return DB::transaction(function () use ($conta, $id) {
+            $caso = Investigacao::where('user_id', $conta)->lockForUpdate()->findOrFail($id);
+            $doc = Documento::normalizar($caso->alvo_documento);
+            abort_unless($caso->alvo_tipo === 'documento' && Documento::valido($doc), 422, 'Abra a identificação provisória na versão anterior.');
+            // O motor legado remove letras dos documentos. Uma raiz alfanumérica nunca vira CPF.
+            $rede = ctype_digit($doc) ? $this->grafo->derivarLocal($conta, $doc, 2) : [
+                'raiz' => 'pj_'.$doc, 'nos' => [['id' => 'pj_'.$doc, 'documento' => $doc, 'rotulo' => Documento::formatar($doc), 'estado' => 'raiz', 'tipo_pessoa' => 'PJ', 'sub' => Documento::formatar($doc)]],
+                'arestas' => [], 'truncado' => false,
+            ];
+            $rede['raiz'] = (strlen($doc) === 11 ? 'pf_' : 'pj_').$doc;
+            $chave = ['user_id' => $conta, 'investigacao_id' => $id];
+            $pessoas = [];
+            foreach ($rede['nos'] as $no) {
+                $d = $no['documento'] ?? '';
+                if (! Documento::valido($d) || ! in_array($no['tipo_pessoa'] ?? null, ['PF', 'PJ'], true)) {
+                    continue;
+                }
+                $raiz = $no['id'] === $rede['raiz'];
+                $pessoas[$no['id']] = $this->registrar($conta, $d, $no['rotulo'] ?? null, 'caso', (string) $id, $raiz ? 'Busca direta' : 'Quadro', $raiz ? 'Alvo' : 'Descoberta', $id);
+                DB::table('investigacao_pessoa')->upsert([$chave + ['pessoa_id' => $pessoas[$no['id']], 'raiz' => $raiz]], ['user_id', 'investigacao_id', 'pessoa_id'], ['raiz']);
+            }
+            if (app(\App\Support\AccountContext::class)->permits('processos')) {
+                $this->processos($conta, $rede);
+            }
+            $nos = collect($rede['nos'])->keyBy('id');
+            $arestas = [];
+            $contatos = [];
+            foreach ($rede['arestas'] as $a) {
+                $de = $a['de'];
+                $para = $a['para'];
+                if (! isset($nos[$de],$nos[$para])) {
+                    continue;
+                }
+                $fontes = $a['fontes'] ?? [$a['fonte'] ?? $a['origem'] ?? 'acervo'];
+                foreach (array_unique(array_filter($fontes)) as $fonte) {
+                    if (isset($pessoas[$para])) {
+                        $this->registrar($conta, $nos[$para]['documento'], null, 'vinculo', $a['id'], $fonte, $a['rotulo'] ?? $a['vinculo'], $id, $pessoas[$de] ?? null);
+                    }
+                }
+                $evidencia = ['fontes' => $fontes, 'data' => $a['visto_em'] ?? null, 'desde' => $a['desde'] ?? null, 'ate' => $a['ate'] ?? null, 'confianca' => $a['confianca'] ?? null, 'rotulo' => $a['rotulo'] ?? $a['vinculo'], 'de' => $nos[$de]['rotulo'], 'para' => ! empty($nos[$para]['tipo_informacao']) ? ($nos[$para]['sub'] ?? $nos[$para]['rotulo']) : $nos[$para]['rotulo']];
+                $evento = $this->relacao($arestas, $chave, $de, $para, $a['vinculo'], 'origem', $evidencia);
+                if (isset($pessoas[$de]) && in_array($nos[$para]['tipo_informacao'] ?? '', ['telefone', 'email', 'localizacao', 'endereco'], true)) {
+                    $contatos[$para][$de] = $evento;
+                }
+            }
+            // Um único ponto em comum pode conectar N pessoas. Preservar os caminhos sem criar N² pares.
+            $pistas = [];
+            // Só comparar as observações ainda presentes no último quadro de cada caso da conta.
+            $externas = DB::table('investigacao_relacoes as r')
+                ->join('investigacoes as i', 'r.investigacao_id', '=', 'i.id')
+                ->where('r.user_id', $conta)->where('r.investigacao_id', '<>', $id)
+                ->whereNull('r.encerrada_em')->where('r.natureza', 'origem')
+                ->whereIn('r.para', array_keys($contatos))->orderBy('r.id')
+                ->get(['r.de', 'r.para', 'r.evento', 'i.id', 'i.nome', 'r.created_at'])
+                ->groupBy('para');
+            foreach ($contatos as $meio => $apoios) {
+                $outras = collect($externas->get($meio, []))->filter(fn ($r) => ! isset($apoios[$r->de]) && preg_match('/^(pf|pj)_/', $r->de))->values();
+                if (count($apoios) < 2 && $outras->isEmpty()) {
+                    continue;
+                }
+                ksort($apoios);
+                $tipo = $nos[$meio]['tipo_informacao'];
+                $pistas[] = ['meio' => $meio, 'pessoas' => array_keys($apoios), 'tipo' => $tipo, 'outros_casos' => $outras->unique('id')->values()->map(fn ($r) => ['id' => $r->id, 'nome' => $r->nome, 'observado' => $r->created_at])];
+                foreach ($apoios as $de => $evento) {
+                    $this->relacao($arestas, $chave, $de, $meio, $tipo.'_compartilhado', 'cruzamento', [
+                        'regra' => 'contato_comum_v1', 'apoios' => array_values($apoios),
+                        'externos' => $outras->map(fn ($r) => ['caso' => $r->id, 'evento' => $r->evento])->all(),
+                        'de' => $nos[$de]['rotulo'], 'para' => $nos[$meio]['rotulo'], 'rotulo' => 'Contato em comum',
+                    ]);
+                }
+            }
+            foreach ($caso->arestasManuais() as $a) {
+                $this->relacao($arestas, $chave, $a['de'], $a['para'], 'manual', 'manual', $a);
+            }
+            $manuais = DB::table('investigacao_relacoes')->where($chave)->where('natureza', 'manual')->whereNull('encerrada_em')->get();
+            foreach ($manuais as $manual) {
+                $dados = json_decode($manual->evidencia, true);
+                if (! isset($dados['autor'])) {
+                    continue;
+                }
+                $this->relacao($arestas, $chave, $manual->de, $manual->para, $manual->tipo, 'manual', $dados);
+                if (isset($nos[$manual->de],$nos[$manual->para])) {
+                    $rede['arestas'][] = ['id' => 'manual_'.$manual->id, 'de' => $manual->de, 'para' => $manual->para, 'vinculo' => 'manual', 'rotulo' => $dados['rotulo'], 'manual' => true, 'origem' => 'Anotação do caso'];
+                }
+            }
+            $ativas = DB::table('investigacao_relacoes')->where($chave)->whereNull('encerrada_em');
+            $anteriores = $ativas->pluck('evento')->all();
+            if (! $rede['truncado']) {
+                foreach (array_chunk(array_diff($anteriores, array_keys($arestas)), 500) as $lote) {
+                    (clone $ativas)->whereIn('evento', $lote)->update(['encerrada_em' => now()]);
+                }
+            }
+            foreach (array_chunk(array_diff_key($arestas, array_flip($anteriores)), 300) as $lote) {
+                DB::table('investigacao_relacoes')->insert($lote);
+            }
+            DB::table('investigacao_painel')->insertOrIgnore($chave);
+            $painel = DB::table('investigacao_painel')->where($chave)->first();
+            $historico = DB::table('investigacao_relacoes')->where($chave)->whereNotNull('encerrada_em')->latest('id')->limit(100)->get()->map(fn ($r) => ['data' => $r->encerrada_em, 'tipo' => $r->tipo, 'registro' => json_decode($r->evidencia, true)]);
+            $rede = $this->grafo->mesclar($rede, $caso);
+
+            return ['id' => $id, 'nome' => $caso->nome, 'rede' => $rede, 'pessoas' => $pessoas, 'pistas' => $pistas, 'historico' => $historico, 'layout' => json_decode($painel->layout), 'revisao' => $painel->revisao];
+        });
+    }
+
+    public function vincular(int $conta, int $id, array $dados): void
+    {
+        DB::transaction(function () use ($conta, $id, $dados) {
+            Investigacao::where('user_id', $conta)->lockForUpdate()->findOrFail($id);
+            $chave = ['user_id' => $conta, 'investigacao_id' => $id];
+            $docs = DB::table('investigacao_pessoa as ip')->join('pessoas as p', 'p.id', '=', 'ip.pessoa_id')
+                ->where('ip.user_id', $conta)->where('ip.investigacao_id', $id)
+                ->whereIn('ip.pessoa_id', [$dados['de'], $dados['para']])->pluck('p.documento', 'p.id');
+            abort_unless($docs->count() === 2, 404);
+            $no = fn ($d) => (strlen($d) === 11 ? 'pf_' : 'pj_').$d;
+            $lista = [];
+            $this->relacao($lista, $chave, $no($docs[$dados['de']]), $no($docs[$dados['para']]), 'manual', 'manual',
+                ['autor' => $conta, 'rotulo' => trim($dados['rotulo'])]);
+            DB::table('investigacao_relacoes')->insertOrIgnore(array_values($lista));
+        });
+    }
+
+    private function relacao(array &$lista, array $chave, string $de, string $para, string $tipo, string $natureza, array $dados): string
+    {
+        ksort($dados);
+        $evidencia = json_encode($dados, JSON_THROW_ON_ERROR);
+        $evento = hash('sha256', json_encode([$de, $para, $tipo, $natureza, $evidencia], JSON_THROW_ON_ERROR));
+        $lista[$evento] = $chave + compact('evento', 'de', 'para', 'tipo', 'natureza', 'evidencia');
+
+        return $evento;
+    }
+
+    private function processos(int $conta, array &$rede): void
+    {
+        if (! Schema::hasTable('processo_documentos')) {
+            return;
+        }
+        $ids = collect($rede['nos'])->whereNotNull('documento')->pluck('id', 'documento');
+        $itens = DB::table('processo_documentos as d')->join('processos as p', 'p.id', '=', 'd.processo_id')
+            ->where('p.user_id', $conta)->where('d.user_id', $conta)->whereNull('p.excluido_em')
+            ->whereIn('d.documento', $ids->keys())->orderByDesc('d.id')->limit(101)
+            ->get(['d.documento', 'd.papel', 'd.identidade', 'p.id', 'p.numero_cnj', 'p.classe', 'p.assunto', 'p.valor_acao', 'p.tribunal']);
+        if ($itens->count() > 100) {
+            $rede['truncado'] = true;
+        }
+        $vistos = [];
+        foreach ($itens->take(100) as $p) {
+            $para = 'processo_'.$p->id;
+            $de = $ids[$p->documento];
+            if (! isset($vistos[$para])) {
+                $rede['nos'][] = ['id' => $para, 'rotulo' => $p->classe ?: 'Processo', 'sub' => $p->numero_cnj, 'estado' => 'processo', 'meta' => ['Assunto' => $p->assunto, 'Tribunal' => $p->tribunal, 'Valor da causa' => $p->valor_acao === null ? null : 'R$ '.number_format((float) $p->valor_acao, 2, ',', '.')]];
+                $vistos[$para] = true;
+            }
+            $rede['arestas'][] = ['id' => $de.'_'.$para, 'de' => $de, 'para' => $para, 'vinculo' => 'parte', 'rotulo' => $p->papel ?: 'Parte', 'origem' => 'Processos', 'confianca' => $p->identidade, 'hipotese' => true];
+        }
+    }
+}

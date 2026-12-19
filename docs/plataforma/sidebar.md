@@ -1,11 +1,13 @@
 ---
 status: concluido
-atualizado: 2026-12-11
+atualizado: 2026-12-19
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
 
 ## Navegação do produto
+
+- [x] 19/12/2026 — Novo quadro · Piloto abre a área de investigação em página completa. A rota exige administrador titular com permissão de consultas.
 
 - [x] 10/12/2026 — Início, Consultar, Investigação, Relatórios, Histórico e Clara abrem diretamente. Jurídico reúne Processos, OAB e Cálculos. Escritório reúne Tarefas, Mensagens, Clientes, Arquivos e Equipe. As permissões do ator determinam os destinos visíveis.
 - Histórico reúne consultas, vencimentos e monitoramento de CNPJ. Investigação abre o acervo de bens. Processos, Relatórios e Clientes também têm abas próprias. Vigilância, Prazos e Radar seguem acessíveis pelo Ctrl+K conforme a permissão.

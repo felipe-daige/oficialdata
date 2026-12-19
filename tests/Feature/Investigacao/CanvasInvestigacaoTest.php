@@ -3562,6 +3562,8 @@ it('oferece cinco buscas patrimoniais e dois documentos registrais à la carte',
 });
 
 it('mantém fontes estaduais visíveis e só habilita conforme UF oficial e domicílio brasileiro', function () {
+    // Cenário com revenda disponível mesmo quando o ambiente real está pausado.
+    config(['consultas.provedores_ativos.infosimples' => true]);
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'token-de-teste');
     config()->set('consultas.govbr.login_cpf', '08403652178');
@@ -5936,6 +5938,8 @@ it('o card da consulta feita UMA vez tambem oferece reconsultar', function () {
 });
 
 it('fonte que so espera a data de nascimento continua ofertada, com o campo no painel', function () {
+    // Cenário com revenda disponível mesmo quando o ambiente real está pausado.
+    config(['consultas.provedores_ativos.infosimples' => true]);
     // 🔴 `CndFederalFonte::aplicavelPara()` reprova PF sem nascimento. O painel do nó imprimia esse
     // motivo como beco sem saída — sem botão e sem campo — enquanto `/app/consultas` pergunta a
     // data e segue. Falta de dado que o painel colhe não é indisponibilidade.
@@ -6173,6 +6177,8 @@ it('o grupo soma os bens que as consultas trouxeram, contando uma vez o que duas
 });
 
 it('nenhum card de CNPJ pede data de nascimento — requisito de PF nao vale para PJ', function () {
+    // Cenário com revenda disponível mesmo quando o ambiente real está pausado.
+    config(['consultas.provedores_ativos.infosimples' => true]);
     // 🔴 O catálogo devolve `advocacia.requisitos_pf` cru, sem olhar o tipo do alvo, e o painel do
     // nó somava esse mapa para todo mundo. Resultado na tela: o card "Valores a receber (Banco
     // Central)" e o da CND Federal pediam a DATA DE NASCIMENTO de um CNPJ. `/app/consultas` sempre

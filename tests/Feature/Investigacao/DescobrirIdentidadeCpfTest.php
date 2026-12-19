@@ -19,7 +19,8 @@ beforeEach(function () {
     config()->set('telegram.ponte.ativa', true);
     config()->set('telegram.skynet.comandos.cpf', true);
     config()->set('telegram.skynet.precos.cpf', 1.00);
-    // Preço fixo nesta suíte de débito, estorno e idempotência.
+    // Preço fixo nesta suíte de débito, estorno e idempotência. O catálogo usa o maior dos dois.
+    config()->set('advocacia.precos.investigativa_cpf', 1.00);
     config()->set('advocacia.preco_gratuito_por_categoria.investigacao', 1.00);
 });
 

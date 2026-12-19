@@ -233,6 +233,8 @@ return new class extends Migration
             $table->index(['user_id', 'updated_at']);
         });
 
+        \Illuminate\Support\Facades\DB::unprepared(file_get_contents(database_path('sql/pessoas_investigacao.sql')));
+
         // "Este sócio que a Receita publica mascarado é este CPF" — declaração DO USUÁRIO.
         //
         // 🔴 Mora fora de `investigacoes.grafo` de propósito: é conhecimento sobre uma pessoa, não
@@ -267,6 +269,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('identidades_declaradas');
+        foreach (['investigacao_painel', 'investigacao_relacoes', 'pessoa_origens', 'investigacao_pessoa', 'pessoas'] as $tabela) {
+            Schema::dropIfExists($tabela);
+        }
         Schema::dropIfExists('investigacoes');
         Schema::dropIfExists('bens_encontrados');
         Schema::dropIfExists('certidao_emails_quarentena');

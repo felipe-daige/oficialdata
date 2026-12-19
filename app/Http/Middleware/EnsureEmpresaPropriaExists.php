@@ -23,7 +23,7 @@ class EnsureEmpresaPropriaExists
     {
         // Conta da Ficha do Imóvel: o CPF/CNPJ foi digitado na compra, sem conferência, e pode ser de
         // outra pessoa. Não vira cadastro de empresa própria.
-        if (! Auth::check() || $request->is('api/*') || Auth::user()->origem_cadastro === \App\Services\Ficha\CompradorFicha::ORIGEM) {
+        if (! Auth::check() || $request->is('api/*', 'app/investigacao/estudio', 'app/investigacao/estudio/*') || Auth::user()->origem_cadastro === \App\Services\Ficha\CompradorFicha::ORIGEM) {
             return $next($request);
         }
 

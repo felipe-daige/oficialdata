@@ -7,7 +7,23 @@ tags: [identidade, investigacao, pessoas]
 
 # Pessoas no OficialData
 
-**Decisão de produto de 19/12.** Cada CPF ou CNPJ válido que aparece numa ficha ganha uma única entrada na conta. Cada aparição conserva sua origem. A implementação e a conversão do banco estão pendentes.
+**Decisão de produto de 19/12.** Cada CPF ou CNPJ válido que aparece numa ficha ganha uma única entrada na conta. Cada aparição conserva sua origem. O [piloto administrativo](../../produtos/investigacao/README.md) implementa o primeiro recorte. A conversão completa das dependências antigas segue pendente.
+
+## Cobertura do piloto e destino das relações
+
+A lista recolhe alvos de consultas bem-sucedidas em páginas, além de parentes e titulares identificados pelos extratores suportados. Ao abrir o caso, o quadro incorpora as pessoas identificadas na rede local. A primeira ocorrência registrada pelo piloto pode ser posterior à consulta original. As seções seguintes descrevem o produto alvo.
+
+| Entidades | Regra e limites |
+|---|---|
+| Conta, caso e PF/PJ | Documento válido completo identifica a pessoa na conta. Raiz e descoberta são papéis no caso. Nome, máscara e documento parcial não autorizam fusão. CNPJ alfanumérico ainda tem expansão limitada na rede antiga. |
+| Família e sociedade | Preservar direção, qualificação e fonte. Distinguir sócio, ex-sócio, administrador e parentesco sugerido. A cobertura depende do extrator. |
+| Telefone, e-mail e endereço | O mesmo nó de contato em pessoas distintas gera uma pista pela regra `contato_comum_v1`. Guardar eventos de apoio, inclusive de outros quadros da conta. Revisar normalização de complemento e unidade antes de ampliar a cobertura. |
+| Processos e partes | Vincular por documento quando disponível. Nome igual não identifica a parte. Preservar papel, assunto, CNJ e valor quando retornados. Ser autor não comprova crédito. |
+| Bens e direitos | Ainda falta estruturar matrícula, imóvel urbano, rural ou da União, veículo, marca, crédito, posto e participação societária. Separar indício, propriedade, usufruto e sucessão registral com evidência datada. |
+| Consultas e certidões | Conservar o resultado de origem. Ausência de registro, falha e consulta não realizada são estados diferentes. A emissão continua no fluxo existente. |
+| Revisões e alertas | Arestas de fonte, cruzamentos e vínculos manuais têm naturezas distintas. Layout, marcas e notas usam revisão por caso. Auditoria individual de edições e alertas automáticos de mudança ficam para a próxima etapa. |
+
+O cruzamento considera a última rede materializada de cada caso. Reabrir atualiza as pistas. Uma leitura truncada não encerra relações ausentes. Excluir fisicamente o caso remove seus registros dependentes por cascata. A ficha e as origens independentes continuam disponíveis. Antes da migração geral, definir retenção para exclusões e reconciliar as 34 chaves legadas.
 
 ## O que o investigador vê
 

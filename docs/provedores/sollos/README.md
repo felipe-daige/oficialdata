@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-12-18
+atualizado: 2026-12-19
 owner: Felipe
 tags: [provedor, sollos, contrato, credito, protesto]
 ---
 
 # Sollos Consultas — contrato da API
+
+O [quadro de investigação](../../produtos/investigacao/README.md) lê `registros[].visto_em` dos telefones e endereços de `cadastro_quod` já salvos. A data representa a observação do contato pelo bureau. Abrir o quadro não executa uma nova consulta Quod.
 
 Na tela, o cadastro Quod avulso fora da cota do Investigação 50 sai a R$ 2,97
 (30% de R$ 9,90, preço de 18/12/2026). A finalidade declarada continua obrigatória.

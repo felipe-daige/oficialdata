@@ -1,0 +1,94 @@
+<?php
+
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\Participante;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+const ESTUDIO = '/app/investigacao/estudio';
+beforeEach(function () {
+    Http::preventStrayRequests();
+    config(['mapas.ativo' => false, 'rfb.enriquecimento_max' => 0]);
+    $this->admin = User::factory()->create(['is_admin' => true]);
+    $this->actingAs($this->admin);
+});
+it('restringe o piloto ao admin titular', function () {
+    $this->actingAs(User::factory()->create())->getJson(ESTUDIO.'/lista')->assertForbidden();
+});
+it('reabre a mesma ficha em dois casos e protege edição concorrente', function () {
+    $this->get(ESTUDIO)->assertOk()->assertSee('estudio.js');
+    $this->postJson(ESTUDIO.'/novo', ['documento' => '***982247**'])->assertUnprocessable();
+    $this->postJson(ESTUDIO.'/novo', ['documento' => '52998224725'])->assertUnprocessable();
+    $dados = ['documento' => '529.982.247-25', 'finalidade' => 'Teste de acesso do titular'];
+    $res = $this->postJson(ESTUDIO.'/novo', $dados)->assertOk()->json();
+    $url = ESTUDIO.'/caso/'.$res['id'];
+    $this->postJson($url)->assertOk();
+    $this->postJson(ESTUDIO.'/novo', $dados + ['nome' => 'Segundo caso'])->assertOk();
+    $this->assertDatabaseCount('pessoas', 1);
+    $this->assertDatabaseCount('investigacao_pessoa', 2);
+    $this->assertDatabaseCount('clientes', 0);
+    $this->assertDatabaseCount('participantes', 0);
+    expect(DB::table('investigacao_pessoa')->where('raiz', true)->count())->toBe(2);
+    $this->getJson(ESTUDIO.'/lista?q=982')->assertOk()->assertJsonCount(1, 'pessoas');
+    $id = DB::table('pessoas')->value('id');
+    $this->getJson(ESTUDIO.'/ficha/'.$id)->assertOk()->assertJsonCount(2, 'origens');
+    $this->getJson(ESTUDIO.'/catalogo/'.$id)->assertOk();
+    $payload = ['layout' => ['nota' => 'Anotação interna'], 'revisao' => 0];
+    $this->putJson($url, $payload)->assertOk();
+    $this->putJson($url, $payload)->assertConflict();
+    $this->postJson($url)->assertJsonPath('layout.nota', 'Anotação interna');
+    $this->actingAs(User::factory()->create(['is_admin' => true]));
+    $this->postJson($url)->assertNotFound();
+    $this->getJson(ESTUDIO.'/ficha/'.$id)->assertNotFound();
+    Http::assertNothingSent();
+});
+it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
+    $cpf = '52998224725';
+    $irmao = '11144477735';
+    foreach ([$cpf, $irmao] as $doc) {
+        $p = Participante::create(['user_id' => $this->admin->id, 'documento' => $doc, 'cliente_id' => donoTeste($this->admin->id), 'razao_social' => 'Teste '.$doc]);
+        $dados = ['cadastro_quod' => ['status' => 'Positiva', 'registros' => [['tipo' => 'Telefone', 'contato' => '(11) 98765-4321', 'visto_em' => '03/12/2026']]]];
+        if ($cpf === $doc) {
+            $dados['investigativa_cpf'] = ['status' => 'Positiva', 'parentes' => [['nome' => 'Irmão Teste', 'cpf' => $irmao, 'parentesco' => 'IRMAO']]];
+        }
+        $l = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 1]);
+        $cr = ConsultaResultado::create(['consulta_lote_id' => $l->id, 'participante_id' => $p->id, 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(), 'resultado_dados' => $dados]);
+    }
+    $this->postJson(ESTUDIO.'/sincronizar', ['apos' => 0])->assertOk()->assertJsonPath('mais', false);
+    $this->postJson(ESTUDIO.'/sincronizar', ['apos' => 0])->assertOk();
+    $this->assertDatabaseCount('pessoas', 2);
+    $this->assertDatabaseCount('pessoa_origens', 3);
+    $res = $this->postJson(ESTUDIO.'/novo', ['documento' => $cpf, 'finalidade' => 'Teste de origem e vínculo'])->assertOk()->json();
+    $url = ESTUDIO.'/caso/'.$res['id'];
+    $this->postJson($url)->assertOk()->assertJsonCount(1, 'pistas')->assertJsonPath('rede.raiz', 'pf_'.$cpf);
+    $this->getJson(ESTUDIO.'/ficha/'.$res['pessoas']['pf_'.$cpf])->assertOk()->assertJsonPath('p.documento', $cpf);
+    $link = ['de' => $res['pessoas']['pf_'.$cpf], 'para' => $res['pessoas']['pf_'.$irmao], 'rotulo' => 'Participação a conferir'];
+    $this->postJson($url.'/vinculo', $link)->assertOk();
+    $this->postJson($url.'/vinculo', $link)->assertOk();
+    $this->postJson($url.'/vinculo', array_replace($link, ['para' => 9999999]))->assertNotFound();
+    expect(DB::table('investigacao_relacoes')->where('natureza', 'manual')->count())->toBe(1);
+    $this->assertDatabaseCount('pessoas', 2);
+    expect(DB::table('investigacao_relacoes')->where('natureza', 'cruzamento')->count())->toBe(2);
+    $cr->update(['resultado_dados' => ['cadastro_quod' => ['status' => 'Negativa', 'registros' => []]]]);
+    $this->postJson($url)->assertOk()->assertJsonCount(0, 'pistas');
+    expect(DB::table('investigacao_relacoes')->where('natureza', 'cruzamento')->whereNotNull('encerrada_em')->count())->toBe(2);
+    Http::assertNothingSent();
+});
+
+it('reaplica o delta e cruza casos diferentes sem ligar o mesmo documento a si próprio', function () {
+    DB::unprepared(file_get_contents(database_path('sql/pessoas_investigacao.sql')));
+    $casos = [];
+    foreach (['52998224725', '11144477735'] as $doc) {
+        $l = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 1]);
+        $p = Participante::create(['user_id' => $this->admin->id, 'documento' => $doc, 'cliente_id' => donoTeste($this->admin->id), 'razao_social' => 'Teste']);
+        ConsultaResultado::create(['consulta_lote_id' => $l->id, 'participante_id' => $p->id, 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(), 'resultado_dados' => ['cadastro_quod' => ['status' => 'Positiva', 'registros' => [['tipo' => 'Telefone', 'contato' => '11987654321']]]]]);
+        $casos[] = $this->postJson(ESTUDIO.'/novo', ['documento' => $doc, 'finalidade' => 'Teste de cruzamento entre casos'])->assertOk()->json();
+    }
+    expect($casos[0]['pistas'])->toBeEmpty()
+        ->and($casos[1]['pistas'][0]['outros_casos'][0]['id'])->toBe($casos[0]['id']);
+    $this->postJson(ESTUDIO.'/caso/'.$casos[0]['id'])->assertJsonPath('pistas.0.outros_casos.0.id', $casos[1]['id']);
+    Http::assertNothingSent();
+});
