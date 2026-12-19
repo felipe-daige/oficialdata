@@ -440,9 +440,20 @@ deve coincidir com o da página real, como verifica `EsqueletoFichaTest`. O atri
 - [x] PR 5a. A OficialData publica a [saúde dos relatórios e documentos do parceiro](../plataforma/api/relatorios.md#saúde-das-fontes).
 - **Fontes** (`/app/admin/fontes`, PR 5b) lê essa rota (`AdminFontesFicha`, teto de 3 s, cache de 60 s, última leitura boa guardada para quando a API cair). Cada produto à venda aparece com o pior status dos produtos da API que ele usa, as fontes com problema, para quem não sai (`fora_para`) e os pedidos parados dele na fila. Embaixo, as fontes com problema (todas em "Mostrar todas"), com situação, desde, chamadas das últimas 24 h, tempo típico e em quais produtos entram. Produto fora acende uma faixa no Hoje, um ponto no menu (só pelo cache, sem chamar a API em toda página) e a linha "Produtos com fonte fora" no resumo das 08:00. A Ficha só lê: o status se muda no admin de integrações da OficialData.
 
-## Como ligar
+## Separação do código (19/12/2026)
 
-A Ficha roda no contêiner próprio `app-ficha` (mesmo código e banco, outro PHP-FPM e nginx). O
+- [x] A [aplicação independente](https://github.com/felipe-daige/fichadoimovel/pull/1) parte da revisão 44ec5c3e8. Cada repositório tem seu próprio Composer, Docker, testes, documentação e arquivos de trabalho.
+- [ ] A produção ainda monta o código da OficialData. A virada requer aprovação, backup, restauração ensaiada e parada coordenada de app-ficha, worker-ficha e scheduler-ficha. Seguir o [roteiro de virada e retorno](https://github.com/felipe-daige/fichadoimovel/blob/migracao/isolamento/docs/produtos/ficha-do-imovel.md#virada-na-vps-atual).
+- [ ] Depois da estabilização, retirar os três serviços antigos do Compose, o tratamento de deploy, o frontend, as rotas e demais componentes exclusivos desta marca na origem. Preservar os contratos de API, a segregação do Asaas e a compatibilidade dos registros históricos.
+
+Durante a transição, conferir origin/main após fetch com `scripts/deploy/conferir-extracao-ficha /var/www/trabalho/fichadoimovel/codex-isolamento`. O comando compara o histórico da origem com a lista de arquivos do checkout independente. Saída 1 indica arquivos para revisão. Não inclui branches não integradas, alterações locais, configurações privadas, dados ou alterações indiretas da API. Manter as tarefas da Ficha em worktrees do repositório próprio e registrar correções necessárias nos dois lados enquanto o legado estiver no ar.
+
+O primeiro ensaio da imagem independente usou PostgreSQL temporário, HTTP simulado para provedores e nenhuma credencial real. Passaram 634 testes e o smoke HTTP com a imagem sem dependências de desenvolvimento. O ensaio não comprova pagamentos reais nem restauração do banco atual.
+
+## Ativação inicial de 01/12/2026 (histórico)
+
+
+Até a separação de banco em 03/12, a Ficha usava o contêiner `app-ficha` com o mesmo código e banco. O
 `FICHA_URL` mora só no `environment` dele, então ligar a vitrine não mexe no `.env` nem recria o
 `app` da OficialData. O `puxar` refaz config e rotas também nele.
 
@@ -616,6 +627,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 19/12/2026 — Extração do Laravel em repositório privado da Ficha, com conferência de mudanças posteriores. Produção permanece no Compose original até a virada.
 
 - 19/12/2026 — O seletor de titular em Certidões mantém os detalhes de cada pessoa. Em Pessoas, os seis resultados ficam em linhas compactas com logo e situação.
 
