@@ -7,6 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 19/12/2026 — Ficha do Imóvel destaca a economia potencial e simula relatórios por plano em `/app/plano`.
 - [x] 19/12/2026 — Cabeçalho da ficha da pessoa com ícone de perfil para CPF e de prédio para CNPJ.
 - [x] 19/12/2026 — A ficha da pessoa exibe ícones nos títulos dos cinco temas e dos imóveis ligados ao CPF ou CNPJ.
 - [x] 18/12/2026: Matrícula explicada mostra a emissão e o prazo escrito, quem pode vender, perguntas de conferência e histórico de dono em dono com o texto dos atos. No computador o papel do cartório abre na largura toda, resposta sem dado some e o vermelho só marca perigo.
@@ -555,14 +556,14 @@ para gastar em qualquer produto. Valores em `config('planos.ficha')`, linhas em 
 
 | Plano | Mensalidade | Crédito do mês | Desconto em todo pedido | Usuários |
 |---|---|---|---|---|
-| Entrada | R$ 99 | R$ 129 | 10% | 1 |
-| Corretor | R$ 149 | R$ 199 | 10% | 1 |
-| Imobiliária | R$ 349 | R$ 499 | 15% | 3 |
-| Rede | R$ 799 | R$ 1.199 | 20% | 10 |
+| Essencial | R$ 99 | R$ 129 | 10% | 1 |
+| Corretor | R$ 149 | R$ 199 | 15% | 1 |
+| Imobiliária | R$ 349 | R$ 499 | 20% | 3 |
+| Empresarial | R$ 799 | R$ 1.199 | 25% | 10 |
 
 - 🔴 **O crédito nunca paga cartório.** Ele entra como crédito de campanha do `SaldoService`, que só
   cobre a parte nossa; o débito do R2 e do R3 passa o emolumento como `parcelaSemCortesia`. O
-  cartório sai do saldo depositado ou de um Pix no pedido. Sem isto o bônus do plano Rede (R$ 400)
+  cartório sai do saldo depositado ou de um Pix no pedido. Sem isto o bônus do plano Empresarial (R$ 400)
   pagaria cartório com dinheiro nosso.
 - **Validade:** na renovação, a sobra acima de um mês de crédito vence (`aparaCreditoCampanha`,
   rollover 1x) e o balde vale até o fim do ciclo seguinte. Quem para de pagar usa o que tem por uns
@@ -608,6 +609,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- 19/12/2026 — Essencial e Empresarial preservam os códigos `ficha_entrada` e `ficha_rede`. Para contas sem plano, o equivalente avulso é o crédito dividido por (1 − desconto), com economia percentual arredondada para baixo. O simulador usa o preço-base com desconto em centavos, sem cartório nem adicionais.
 - 19/12/2026 — A configuração da marca do PDF saiu de Plano e crédito e continua em Meu perfil.
 - 19/12/2026 — O ícone acompanha o tipo e o nome da pessoa, usando o campo `pj` da ficha.
 

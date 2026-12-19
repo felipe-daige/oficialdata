@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — Ficha do Imóvel destaca a economia potencial e simula relatórios por plano em `/app/plano`.
 - [x] 19/12/2026 — Ficha do Imóvel removeu “Sua marca no PDF” de Plano e crédito.
 - [x] 19/12/2026 — Cabeçalho da ficha da pessoa com ícone de perfil para CPF e de prédio para CNPJ.
 - [x] 19/12/2026 — A ficha da pessoa exibe ícones nos títulos dos cinco temas e dos imóveis ligados ao CPF ou CNPJ.

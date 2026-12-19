@@ -284,7 +284,8 @@ class AreaFicha
         $plano = $resumo['ativa'] ? $resumo['plano'] : null;
         $desconto = (int) ($plano?->margemRelatorios()['valor'] ?? 0);
         $precos = PrecosVitrine::todos();
-        $cabe = fn (string $slug) => (int) floor($resumo['credito'] / max(0.01, round($precos[$slug]['base'] * (1 - $desconto / 100), 2)));
+        $valores = array_map(fn ($produto) => $produto['base'], $precos);
+        $cabe = fn (string $slug) => PrecosVitrine::quantidade($resumo['credito'], $valores[$slug], $desconto);
 
         // A régua precisa de tudo desde o último crédito do plano; a tabela mostra isso ou os 20 últimos.
         $inicio = SaldoTransacao::where('user_id', $owner->id)->where('type', 'credito_campanha')->max('id');
@@ -323,6 +324,7 @@ class AreaFicha
             'resumo' => $resumo,
             'plano' => $plano,
             'desconto' => $desconto,
+            'bases' => $valores,
             'comprar' => $cabe('posso-comprar'),
             'anunciar' => $cabe('pronto-para-anunciar'),
             'pedacos' => $pedacos,

@@ -81,6 +81,13 @@ final class PrecosVitrine
             'ufs' => self::cartorioPorUf($doc['slug'] === 'inteiro-teor' ? 'certidao' : 'visualizacao')];
     }
 
+    public static function quantidade(float $credito, float $base, int $desconto): int
+    {
+        $centavos = (int) round($base * (100 - $desconto));
+
+        return $centavos > 0 ? intdiv((int) round(max(0, $credito) * 100), $centavos) : 0;
+    }
+
     public static function brl(float $valor): string
     {
         return 'R$ '.number_format($valor, fmod(round($valor, 2), 1.0) === 0.0 ? 0 : 2, ',', '.');
