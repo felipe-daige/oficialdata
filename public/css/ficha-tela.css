@@ -141,13 +141,13 @@
 }
 
 /* Pagamento e dados do pedido: faixa flexível e duas colunas no celular. */
-.t-dados{width:calc(min(100%,1240px) - 2 * clamp(16px,3vw,40px));margin:8px auto 40px;box-sizing:border-box;padding:18px 22px;border:1px solid var(--t-pauta);border-radius:16px;background:var(--t-folha);display:flex;flex-wrap:wrap;align-items:center;gap:14px 36px;overflow-wrap:anywhere}
+.t-dados{width:calc(min(100%,1240px) - 2 * clamp(16px,3vw,40px));margin:8px auto 40px;box-sizing:border-box;padding:18px 22px;border:1px solid var(--t-pauta);border-radius:16px;background:var(--t-folha);display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px 36px;overflow-wrap:anywhere}
 .t-dados dl{display:contents}
 .t-dados dt{color:var(--t-suave);font-size:14px;font-weight:600}
-.t-dados dd{margin:2px 0 0;color:var(--t-tinta);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.t-dados dd{margin:2px 0 0;color:var(--t-tinta);font-size:16px;font-weight:700;line-height:24px;font-variant-numeric:tabular-nums}
 .t-dados__total dd{font-size:19px;color:var(--t-titulo)}
 .t-dados__credito :is(dt,dd){color:var(--t-verde)}
-.t-dados .a-btn{margin-left:auto}
+.t-dados .a-btn{margin-left:auto;align-self:center}
 
 /* A janela da marca. */
 .t-marca{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);box-sizing:border-box;padding:28px;border:0;border-radius:18px;background:var(--t-folha);color:var(--t-tinta);box-shadow:0 30px 80px rgba(4,22,13,.35)}

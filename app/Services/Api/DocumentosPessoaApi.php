@@ -51,7 +51,9 @@ class DocumentosPessoaApi
 {
     /** Os slugs da rota, na ordem do catálogo da Ficha. */
     public const DOCS = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente',
-        'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome'];
+        'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', self::EMPRESAS];
+
+    public const EMPRESAS = 'empresas-socio';
 
     /** Sem a marca da Ficha, as que entregam a própria certidão da origem quando só uma fonte respondeu; as outras, o PDF do lote. */
     private const CERTIDOES = ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'debitos-federais'];
@@ -108,7 +110,7 @@ class DocumentosPessoaApi
     /** A abrangência não muda a fila e o rateio exclusivos da busca processual. */
     public static function semEstado(string $doc): bool
     {
-        return in_array($doc, [self::NACIONAL, 'certidao-justica-federal', 'protestos', 'dividas', 'sancoes', ...self::LOCALIZAR], true);
+        return in_array($doc, [self::NACIONAL, 'certidao-justica-federal', 'protestos', 'dividas', 'sancoes', self::EMPRESAS, ...self::LOCALIZAR], true);
     }
 
     public static function localiza(string $doc): bool
@@ -218,7 +220,7 @@ class DocumentosPessoaApi
                 $alvo['nome_busca'] = $porNome;
             }
             // O laudo é o único PDF destas, com ou sem a marca pedida.
-            $marcaFicha = ($dados['marca'] ?? null) === MarcaPdf::FICHA || self::exigeLiberacao($doc);
+            $marcaFicha = ($dados['marca'] ?? null) === MarcaPdf::FICHA || self::exigeLiberacao($doc) || $doc === self::EMPRESAS;
             $nacional = $doc === self::NACIONAL;
             if ($nacional) {
                 // Como a busca nacional da API: cada tribunal arquivaria um PDF que ninguém vê; o PDF é o do lote.
@@ -294,33 +296,36 @@ class DocumentosPessoaApi
             return [];
         }
         $montar = app(\App\Services\Relatorios\MontarRelatorioImovel::class);
-        $linhas = $montar->linhas(['' => $chaves], $dados);
+        // Cadastro e vínculos têm resposta própria. A situação da fonte não é um apontamento.
+        $complementar = self::localiza($doc) || $doc === self::EMPRESAS;
+        $linhas = $complementar ? [] : $montar->linhas(['' => $chaves], $dados);
         if ($doc === self::NACIONAL) {
             // Na busca nacional, toda fonte é de processos. O grupo do leitor só conhece as do Posso comprar?, e o resto
             // (PDPJ, PJe de vários estados, CEAT) cairia em "outros": o processo achado sumia da página da pessoa.
             $linhas = array_map(fn (array $l) => array_replace($l, ['grupo' => 'processos']), $linhas);
         }
 
-        $endereco = self::localiza($doc);
-        if ($endereco) {
-            // Cadastro achado é `Positiva` na fonte: no cartão da pessoa sairia "Consta". O resultado vai em `endereco`.
-            $linhas = [];
-        }
-
         return [[...\App\Services\Relatorios\MontarRelatorioImovel::cartao(['documento' => $documento, 'nome' => (string) ($alvo->nome ?? $alvo->razao_social ?? ''),
             'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ', 'papel' => 'pessoa', 'linhas' => $linhas,
-            'processos' => $montar->processos($linhas, $dados, null), 'protestos' => $montar->protestos($linhas, $dados)], 'informado', null), 'consultada' => ! $endereco]];
+            'processos' => $montar->processos($linhas, $dados, null), 'protestos' => $montar->protestos($linhas, $dados)], 'informado', null), 'consultada' => ! $complementar]];
     }
 
     /**
-     * O resultado em campos das consultas de localizar pessoa, o mesmo que o PDF lê.
+     * O resultado em campos das consultas de localização e participação societária, o mesmo que o PDF lê.
      *
      * @param  list<string>  $entregues
-     * @return array{endereco?: array<string, mixed>, candidatos?: array<string, mixed>}
+     * @return array{endereco?: array<string, mixed>, candidatos?: array<string, mixed>, empresas?: array<string, mixed>}
      */
     public function localizacao(ConsultaLote $lote, array $dp, array $dados, array $entregues): array
     {
         $doc = (string) ($dp['doc'] ?? '');
+        if ($doc === self::EMPRESAS) {
+            $r = ConsultaResultado::with(['cliente', 'participante'])->where('consulta_lote_id', $lote->id)->first();
+            $documento = ($r?->cliente ?? $r?->participante)?->documento;
+            $bloco = (array) $this->leitor->bloco($dados, 'participacao_societaria');
+
+            return ['empresas' => EmpresasSocio::montar($bloco, Documento::ehCnpj($documento))];
+        }
         if (! self::localiza($doc)) {
             return [];
         }
@@ -363,6 +368,7 @@ class DocumentosPessoaApi
             'protestos' => ['protestos'],
             'debitos-federais' => ['cnd_federal'],
             self::ENDERECO, self::CONTATOS, self::COMPLETO, self::NOME => self::FONTES_LOCALIZAR[$doc],
+            self::EMPRESAS => ['participacao_societaria'],
             'dividas', 'sancoes' => (array) config("relatorios.composicao.{$doc}.{$tipoPessoa}", []),
             self::NACIONAL => $fontesNacionais ?? ($this->nacional[$tipoPessoa] ??= app(EspecificacaoBuscaProcessualNacional::class)->fontesPara($tipoPessoa, 0)),
             default => [],
@@ -433,7 +439,7 @@ class DocumentosPessoaApi
         $piso = round(array_sum(array_map(fn (string $c) => $this->catalogo->custoDe($c), $chaves)), 2);
 
         return ['taxa' => $total, 'execucao' => 0.0, 'nosso' => $total, 'emolumento' => 0.0, 'total' => $total,
-            'desconto_sobre' => $total, 'piso' => min($piso, $total), 'por_chave' => $porChave];
+            'desconto_sobre' => $doc === self::EMPRESAS ? 0.0 : $total, 'piso' => min($piso, $total), 'por_chave' => $porChave];
     }
 
     /**
@@ -477,6 +483,9 @@ class DocumentosPessoaApi
             return false;
         }
         $bloco = (array) $this->leitor->bloco($dados, $chave);
+        if ($chave === 'participacao_societaria') {
+            return in_array($bloco['status'] ?? null, ['Positiva', 'Negativa'], true);
+        }
         if ($chave === 'cadastro_quod' && ($bloco['status'] ?? null) === 'INDETERMINADO') {
             // A base respondeu sem dizer se há cadastro: não é resposta. "Sem cadastro" (`Negativa`) é, e se cobra.
             return false;
@@ -539,7 +548,7 @@ class DocumentosPessoaApi
 
                     return [null, false];
                 }
-                if ($pdf === null && self::exigeLiberacao((string) ($dp['doc'] ?? ''))) {
+                if ($pdf === null && (self::exigeLiberacao((string) ($dp['doc'] ?? '')) || ($dp['doc'] ?? '') === self::EMPRESAS)) {
                     // O PDF genérico do lote imprime a ficha inteira da base, com parentes: sem laudo, o pedido volta.
                     throw new RuntimeException('Sem o laudo não há PDF para esta consulta.');
                 }
@@ -585,7 +594,7 @@ class DocumentosPessoaApi
         $marca = MarcaPdf::ficha((int) ($dp['ficha_pedido'] ?? 0) ?: null, MarcaCliente::paraPdf($marcaCliente));
         try {
             $pdf = app(LaudoPessoaPdf::class)->gerar($lote, (string) $dp['doc'], $dados, (array) ($dp['chaves'] ?? []), $marca,
-                array_intersect_key($s['resultado'], ['endereco' => true, 'candidatos' => true]));
+                array_intersect_key($s['resultado'], ['endereco' => true, 'candidatos' => true, 'empresas' => true]));
         } catch (\Throwable $e) {
             Log::warning('consulta de pessoa: laudo com a marca do cliente não saiu', ['lote' => $lote->id, 'erro' => $e->getMessage()]);
 

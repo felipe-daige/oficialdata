@@ -50,6 +50,7 @@ final class VitrineConsultas
             'certidao-civel-tj' => ['Certidão cível', 'Ação no Tribunal de Justiça do estado.'],
             'certidao-justica-federal' => ['Justiça Federal', 'Ação federal, como execução fiscal.'],
             'debitos-federais' => ['Débitos federais', 'Receita Federal e dívida ativa da União.'],
+            'empresas-socio' => ['Empresas em que é sócio', 'Participações na base mensal da Receita Federal.'],
             'dividas' => ['Dívidas federais', 'Dívida ativa da União e Cadin.'],
             'sancoes' => ['Sanções', 'Cadastros nacionais e listas internacionais.'],
         ],
@@ -124,7 +125,7 @@ final class VitrineConsultas
             'fe' => in_array('Com fé pública', $pagina['recebe'], true),
             'valor' => $valor !== null ? AreaFicha::brl((float) $valor) : null,
             // Processos e localizar pessoa têm um preço só, no Brasil inteiro; as outras da pessoa mudam com o estado e o tipo.
-            'antes' => $daPessoa && $d['slug'] !== DocumentosPessoaApi::NACIONAL && ! DocumentosPessoaApi::localiza($d['slug']) ? 'a partir de' : null,
+            'antes' => $daPessoa && ! in_array($d['slug'], [DocumentosPessoaApi::NACIONAL, DocumentosPessoaApi::EMPRESAS], true) && ! DocumentosPessoaApi::localiza($d['slug']) ? 'a partir de' : null,
             'depois' => ! $daPessoa && $d['cartorio'] && $valor !== null ? '+ emolumento' : null,
             'prazo' => DocumentosFichaPagina::PRAZOS[$d['slug']] ?? $d['prazo'],
             'documento' => $d, 'pagina' => $pagina,

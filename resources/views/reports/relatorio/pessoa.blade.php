@@ -26,6 +26,10 @@
 @include('reports.relatorio._editorial-fecho', ['hashEditorial' => $hashDoc])
 @endsection
 @section('conteudo')
+@if (isset($empresas))
+    <img src="{{ \App\Support\LogoPdf::doArquivo('receita-federal.jpg') }}" height="32" alt="Receita Federal">
+    <p class="laudo-meta">{{ $sinal['rotulo'] }}</p>
+@endif
 <p class="laudo-kicker">{{ mb_strtoupper($consulta) }}</p>
 <h1 class="laudo-nome" @style(['font-size: 19pt' => mb_strlen($nome) > 34])>{{ $nome ?: $rotuloDocumento.' '.$documento }}</h1>
 @if($nome !== '' && $documento !== '')<p class="laudo-onde">{{ $rotuloDocumento }} {{ $documento }}</p>@endif
@@ -86,6 +90,17 @@
 @endif
 @endforeach
 
+@foreach ($empresas ?? [] as $empresa)
+    <div class="laudo-junto">
+        <h2 class="laudo-h">{{ $empresa['nome'] }}</h2>
+        <p class="laudo-meta">{{ $empresa['vinculo'] }}</p>
+        <table class="table">
+        @foreach ($empresa['campos'] as $campo)
+            <tr><td style="width:35%">{{ $campo['rotulo'] }}</td><td>{{ $campo['valor'] }}</td></tr>
+        @endforeach
+        </table>
+    </div>
+@endforeach
 @if(($candidatos ?? []) !== [])
 <h2 class="laudo-h laudo-h-pontos"><img class="laudo-h-icone" src="{{ $icone('perfil') }}" alt="" width="17" height="17" style="width: 4.6mm; height: 4.6mm;"> Quem tem este nome</h2>
 <table class="table"><thead><tr><th style="width:42%">Nome</th><th style="width:24%">CPF</th><th style="width:17%">Nascimento</th><th style="width:17%">Sexo</th></tr></thead><tbody>

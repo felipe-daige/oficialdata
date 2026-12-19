@@ -1,11 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-10-05
+atualizado: 2026-12-18
 owner: Claude
 tags: [plataforma, rfb, dados-abertos, societario, carga-mensal]
 ---
 
 # Dump da RFB — quadro societário e contatos cadastrais dentro de casa
+
+## Uso na Ficha do Imóvel
+
+A consulta `empresas-socio` usa a base mensal nacional a custo de fonte zero. A API separa o indício de CPF parcial com nome do vínculo por CNPJ completo e omite o quadro de outros sócios. A qualificação é do vínculo pesquisado. O limite de detalhes é compartilhado entre vínculos ativos e encerrados. [Campos e preço da avulsa](../../plataforma/api/relatorios.md).
 
 ## Contexto
 

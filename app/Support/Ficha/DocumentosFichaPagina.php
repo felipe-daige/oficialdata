@@ -17,7 +17,7 @@ final class DocumentosFichaPagina
         'Pesquisas de imóveis' => ['pesquisa-previa', 'pesquisa-nacional', 'pesquisa-qualificada', 'quem-foi-dono'],
         'Registro, monitor e IPTU' => ['protocolo-eletronico', 'monitor-registral', 'certidao-iptu'],
         // Consultas avulsas de pessoa (11/12/2026): só aparecem as que têm preço nas opções da API (`DocumentosFicha::vende`).
-        'Consultas da pessoa' => ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente', 'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome'],
+        'Consultas da pessoa' => ['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente', 'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', 'empresas-socio'],
     ];
 
     /** Um ícone por consulta no catálogo do início (nomes de `ficha.partials.icone`), sem repetir. */
@@ -28,7 +28,7 @@ final class DocumentosFichaPagina
         'quem-foi-dono' => 'historico',
         'protocolo-eletronico' => 'enviar', 'monitor-registral' => 'sino', 'certidao-iptu' => 'recibo',
         'certidao-trabalhista' => 'predio', 'certidao-civel-tj' => 'balanca', 'certidao-justica-federal' => 'livro',
-        'protestos' => 'alerta', 'debitos-federais' => 'dinheiro', 'dividas' => 'porcento', 'sancoes' => 'triangulo', 'processos' => 'lista',
+        'protestos' => 'alerta', 'debitos-federais' => 'dinheiro', 'dividas' => 'porcento', 'empresas-socio' => 'maleta', 'sancoes' => 'triangulo', 'processos' => 'lista',
         'endereco-recente' => 'alfinete', 'contatos-enderecos' => 'telefone', 'endereco-completo' => 'alvo', 'cpf-pelo-nome' => 'perfil',
     ];
 
@@ -48,7 +48,7 @@ final class DocumentosFichaPagina
         'quem-foi-dono' => 'Donos anteriores',
         'protocolo-eletronico' => 'Registro da escritura', 'monitor-registral' => 'Monitor da matrícula', 'certidao-iptu' => 'Certidão de IPTU',
         'certidao-trabalhista' => 'Trabalhista', 'certidao-civel-tj' => 'Certidão cível', 'certidao-justica-federal' => 'Justiça Federal',
-        'protestos' => 'Protestos', 'debitos-federais' => 'Débitos federais', 'dividas' => 'Dívidas', 'sancoes' => 'Sanções', 'processos' => 'Processos',
+        'protestos' => 'Protestos', 'debitos-federais' => 'Débitos federais', 'dividas' => 'Dívidas', 'empresas-socio' => 'Empresas', 'sancoes' => 'Sanções', 'processos' => 'Processos',
         'endereco-recente' => 'Endereço recente', 'contatos-enderecos' => 'Contatos', 'endereco-completo' => 'Localização completa', 'cpf-pelo-nome' => 'CPF pelo nome',
     ];
 
@@ -60,7 +60,7 @@ final class DocumentosFichaPagina
         'quem-foi-dono' => 'Orçamento em 3 dias', 'protocolo-eletronico' => 'Dias úteis', 'monitor-registral' => '30 dias',
         'certidao-iptu' => 'Minutos',
         'certidao-trabalhista' => 'Minutos', 'certidao-civel-tj' => 'Minutos a horas', 'certidao-justica-federal' => 'Minutos a horas',
-        'protestos' => 'Minutos', 'debitos-federais' => 'Minutos', 'dividas' => 'Minutos', 'sancoes' => 'Minutos', 'processos' => 'Cerca de 30 min',
+        'protestos' => 'Minutos', 'debitos-federais' => 'Minutos', 'dividas' => 'Minutos', 'empresas-socio' => 'Minutos', 'sancoes' => 'Minutos', 'processos' => 'Cerca de 30 min',
         'endereco-recente' => 'Minutos', 'contatos-enderecos' => 'Minutos', 'endereco-completo' => 'Minutos', 'cpf-pelo-nome' => 'Minutos',
     ];
 
@@ -242,6 +242,16 @@ final class DocumentosFichaPagina
                 'exemplo' => [['Pessoa', self::CPF_EXEMPLO], ['Protestos', '1 título'], ['Cartório', 'Tabelionato de Protesto de Campinas'], ['Protestado em', 'Março de 2025']],
                 'usos' => ['Ver se a pessoa tem dívida protestada antes do negócio.', 'Avaliar um inquilino ou um fiador.', 'Conferir uma empresa antes do contrato.'],
                 'precisa' => self::DA_PESSOA_NACIONAL, 'fonte' => 'Cartórios de protesto do Brasil.', 'ficha' => 'posso-comprar', 'traz' => self::TRAZ_VENDEDOR,
+            ],
+            'empresas-socio' => [
+                'curto' => 'Empresas em que a pessoa ou empresa aparece como sócia.',
+                'entrega' => 'Participações societárias em PDF',
+                'recebe' => ['Vínculos na base e saídas detectadas por mês', 'Até 8 empresas detalhadas. As demais aparecem pelo CNPJ.'],
+                'exemplo' => [['Pessoa', self::CPF_EXEMPLO], ['Possível vínculo', 'Empresa Aurora'], ['Qualificação', 'Sócio']],
+                'usos' => ['Conhecer as empresas ligadas ao vendedor.', 'Conferir participações antes de negociar.'],
+                'precisa' => ['Nome completo e CPF ou razão social e CNPJ'],
+                'fonte' => 'Receita Federal. Para CPF, a busca combina o nome e a parte do CPF publicada pela Receita. Para CNPJ, o vínculo é exato.',
+                'nota' => 'A consulta é cobrada mesmo quando nenhuma empresa é encontrada. Se a base não responder, o valor é devolvido.',
             ],
             'dividas' => [
                 'curto' => 'Dívida ativa e pendências no Cadin Nacional.',

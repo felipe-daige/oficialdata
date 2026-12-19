@@ -65,7 +65,7 @@ class LaudoPessoaPdf
      *
      * @param  array<string, mixed>  $dados  `resultado_dados` do alvo
      * @param  list<string>  $chaves
-     * @param  array{endereco?: array<string, mixed>, candidatos?: array<string, mixed>}  $localizacao  o resultado em campos das consultas de localizar pessoa
+     * @param  array{endereco?: array<string, mixed>, candidatos?: array<string, mixed>, empresas?: array<string, mixed>}  $localizacao  o resultado em campos das consultas de localizar pessoa
      */
     public function gerar(ConsultaLote $lote, string $doc, array $dados, array $chaves, MarcaPdf $marca, array $localizacao = []): ?string
     {
@@ -80,7 +80,8 @@ class LaudoPessoaPdf
         }
         // Tudo o que os órgãos emitiram, sempre (Felipe, 16/12/2026). Na busca nacional entram também as certidões sem processo.
         // 🔴 Menos nas de localizar pessoa: o comprovante daquela base traz parentes, filiação e PIS, que a Ficha não entrega.
-        $localiza = DocumentosPessoaApi::localiza($doc);
+        // O bloco bruto de participação traz também os demais sócios. Só o recorte da API pode sair.
+        $localiza = DocumentosPessoaApi::localiza($doc) || $doc === DocumentosPessoaApi::EMPRESAS;
         if ($localiza && $localizacao === []) {
             throw new \LogicException('Consulta de localizar pessoa sem o resultado em campos.');
         }
@@ -92,6 +93,7 @@ class LaudoPessoaPdf
 
         $blocos = fn () => array_combine($chaves, array_map(fn ($c) => (array) $this->leitor->bloco($dados, $c), $chaves));
         $laudo = match (true) {
+            isset($localizacao['empresas']) => LaudoPessoa::empresas($localizacao['empresas']),
             isset($localizacao['candidatos']) => LaudoPessoa::candidatos($localizacao['candidatos']),
             isset($localizacao['endereco']) => LaudoPessoa::endereco($localizacao['endereco'], $empresa),
             default => null,

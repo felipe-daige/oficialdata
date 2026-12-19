@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-10
+atualizado: 2026-12-18
 owner: Claude
 tags: [plataforma, schema, banco, referencia]
 ---
@@ -40,7 +40,7 @@ tags: [plataforma, schema, banco, referencia]
 | `consulta_pendencias` | 0 | `ConsultaPendencia` | Pendura da saúde das fontes |
 | `relatorio_pedidos` | 1 (2026-10-07) | `RelatorioPedido` | Pedido do R1 (relatório de pessoa ou empresa, [`produtos/relatorios/r1-pessoa-empresa.md`](../produtos/relatorios/r1-pessoa-empresa.md)). Cobra UMA vez (`preco_cobrado`, `type = relatorio`); os lotes que abre ficam em `lotes` por etapa e nascem a R$ 0 com `consulta_lotes.origem = 'relatorio'`. Guarda o resultado (`semaforo`, `achados`, `arquivo_path`, `hash_doc`). Criada na migration de `consulta_lotes` + `CREATE TABLE` manual em prod. Desde02/11, três tipos `judicial_*` usam as mesmas colunas; `tipo` varchar(20) conferido no runtime, sem DDL. [Dossiê judicial](../produtos/relatorios/README.md#dossiê-judicial-com-três-modalidades-e-mapa--02112026) |
 | `ficha_pedidos` | 0 (2026-12-01) | `FichaPedido` | Compra avulsa da Ficha do Imóvel: liga o Pix (`pagamento_id` = `mercado_pago_payments.id`) ao `relatorio_pedidos`; `user_id` é a conta que paga e `autor_user_id` quem pediu (equipe do plano); o comprador acompanha pelo `token`; na instalação própria da Ficha, `protocolo_oficialdata` liga ao relatório da API, `arquivo_path`/`pdf_expira_em` guardam a cópia do PDF e `devolvido` o que já voltou ao saldo ([`produtos/ficha-do-imovel.md`](../produtos/ficha-do-imovel.md)) |
-| `ficha_pessoas` | 0 (2026-12-15) | `FichaPessoa` | Página Pessoas da Ficha: um CPF/CNPJ que entrou num pedido da conta (`user_id` = dono; único por conta e documento, nunca entre contas), com nome, nascimento e `guardar_ate` (nulo com plano vigente; vencido, a pessoa é apagada) ([`produtos/ficha-do-imovel.md`](../produtos/ficha-do-imovel.md)) |
+| `ficha_pessoas` | 0 (2026-12-15) | `FichaPessoa` | Página Pessoas da Ficha: um CPF/CNPJ cadastrado ou encontrado em pedido da conta (`user_id` = dono; único por conta e documento, nunca entre contas), com nome, nascimento e `guardar_ate` (nulo com plano vigente; vencido, a pessoa é apagada) ([`produtos/ficha-do-imovel.md`](../produtos/ficha-do-imovel.md)) |
 | `ficha_pessoa_pedidos` | 0 (2026-12-15) | `FichaPessoaPedido` | Cada vez que a pessoa apareceu num pedido: `papel`, `origem` (`informado`/`matricula`), `vinculo` e `consultas` jsonb (fontes, processos e protestos que a API devolveu naquela vez) |
 | `matricula_leituras` | 0 (2026-10-08) | `MatriculaLeitura` | Leitura da matrícula por IA ([`produtos/leitura-matricula.md`](../produtos/leitura-matricula.md)). Uma linha por documento lido na conta: `UNIQUE (account_id, arquivo_sha256)` impede ler/cobrar o mesmo PDF duas vezes. Guarda `leitura`/`alertas` (jsonb), medição do Gemini (`tokens_*`, `custo_reais`, `segundos`) e o débito (`valor_cobrado`, `type = leitura_matricula`; estorno `leitura_matricula_refund`). `consulta_resultado_id` sem FK (a tabela nasce depois). Criada na migration de `consulta_lotes` + `CREATE TABLE` manual em prod Status `apagada` (15/12/2026): PDF enviado pelo cliente, apagado com o resultado 6 meses depois (`PrazoArquivosEnviados`). |
 | `fonte_precos` | 0 | `FontePreco` | Override de preço por fonte (admin). Vazia = todos no preço do catálogo |

@@ -32,6 +32,7 @@
     </div>
 
     <section aria-labelledby="cert-t" style="flex: 0 1 420px; min-width: min(100%, 288px); display: flex; flex-direction: column; gap: 22px">
+      <sc-if value="{{logo}}"><img src="{{logo}}" alt="Receita Federal" style="width:56px;padding:8px;background:white;border-radius:12px"></sc-if>
       <h1 id="cert-t" aria-live="polite" style="margin: 0; min-height: 2.2em; font-size: clamp(27px, 3.6vw, 42px); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance">{{titulo}}</h1>
       <dl style="margin: 0; display: grid; gap: 14px">
         <sc-for list="{{dados}}" as="d">

@@ -512,7 +512,7 @@ class AreaFicha
     {
         $expira = $p->pdfExpiraEm();
         // Localizar pessoa: não é documento de cartório, e achar não é bom nem ruim.
-        $consulta = DocumentosFicha::exigeLogin((string) $p->produto);
+        $consulta = DocumentosFicha::exigeLogin((string) $p->produto) || $p->produto === 'documento-empresas-socio';
 
         return array_merge($c, [
             'tom' => $consulta ? 'info' : 'verde', 'selo' => 'Pronto', 'carimbo' => 'Pronto', 'nota' => 'Pronto para baixar',

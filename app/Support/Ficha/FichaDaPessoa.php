@@ -31,6 +31,7 @@ final class FichaDaPessoa
         'consultando' => ['texto' => 'Consultando', 'tom' => 'vai'],
         'acompanhando' => ['texto' => 'Acompanhando', 'tom' => 'vai'],
         'nenhuma' => ['texto' => 'Sem resumo', 'tom' => 'neutro'],
+        'cadastrada' => ['texto' => 'Não consultada', 'tom' => 'neutro'],
     ];
 
     /**
@@ -154,6 +155,7 @@ final class FichaDaPessoa
 
     /** Filtros da lista: chave na URL => [rótulo, papéis]. */
     public const FILTROS = [
+        'cadastradas' => ['Cadastradas', []],
         'vendedor' => ['Vendedores', ['vendedor']],
         'dono' => ['Donos', ['dono']],
         'co_dono' => ['Co-donos', ['co_dono']],
@@ -167,7 +169,7 @@ final class FichaDaPessoa
         'inquilino' => 'Inquilino', 'fiador' => 'Fiador', 'pessoa' => 'Consultada'];
 
     /**
-     * A lista da conta: busca pelo nome ou pelo documento inteiro (11 ou 14 dígitos) e filtro por papel.
+     * A lista da conta: busca pelo nome ou pelo documento inteiro (CPF ou CNPJ) e filtro por papel.
      *
      * @return array{pessoas: Paginator, contagens: array<string, int>, total: int}
      */
@@ -175,22 +177,26 @@ final class FichaDaPessoa
     {
         $conta = $user->accountOwner()->id;
         $busca = trim((string) $busca);
-        $digitos = preg_replace('/\D/', '', $busca);
+        $documento = \App\Support\Documento::normalizar($busca);
         $papeis = self::FILTROS[$filtro][1] ?? null;
 
         $pessoas = FichaPessoa::where('user_id', $conta)
-            ->when($busca !== '', fn ($q) => in_array(strlen($digitos), [11, 14], true)
-                ? $q->where('documento', $digitos)
+            ->when($busca !== '', fn ($q) => in_array(strlen($documento), [11, 14], true) && \App\Support\Documento::valido($documento)
+                ? $q->where('documento', $documento)
                 : $q->where('nome', 'ilike', '%'.addcslashes($busca, '%_\\').'%'))
-            ->when($papeis !== null, fn ($q) => $q->whereHas('aparicoes', fn ($a) => $a->whereIn('papel', $papeis)))
+            ->when($papeis === [], fn ($q) => $q->doesntHave('aparicoes'))
+            ->when(! empty($papeis), fn ($q) => $q->whereHas('aparicoes', fn ($a) => $a->whereIn('papel', $papeis)))
             ->with(['aparicoes' => fn ($a) => $a->latest('updated_at')->latest('id'), 'aparicoes.pedido:id,token,produto,status,dados,created_at'])
-            ->withMax('aparicoes', 'updated_at')->orderByDesc('aparicoes_max_updated_at')->orderByDesc('id')
+            ->orderByDesc(FichaPessoaPedido::selectRaw('coalesce(max(updated_at), ficha_pessoas.created_at)')
+                ->whereColumn('ficha_pessoa_id', 'ficha_pessoas.id'))->orderByDesc('id')
             ->simplePaginate(30)->withQueryString()
             ->through(fn (FichaPessoa $p) => self::linha($p));
 
         $porPapel = FichaPessoaPedido::query()->join('ficha_pessoas', 'ficha_pessoas.id', '=', 'ficha_pessoa_pedidos.ficha_pessoa_id')
             ->where('ficha_pessoas.user_id', $conta)->selectRaw('papel, count(distinct ficha_pessoa_id) as n')->groupBy('papel')->pluck('n', 'papel');
         $contagens = array_map(fn (array $f) => (int) collect($f[1])->sum(fn ($papel) => (int) ($porPapel[$papel] ?? 0)), self::FILTROS);
+
+        $contagens['cadastradas'] = FichaPessoa::where('user_id', $conta)->doesntHave('aparicoes')->count();
 
         return ['pessoas' => $pessoas, 'contagens' => $contagens, 'total' => FichaPessoa::where('user_id', $conta)->count()];
     }
@@ -199,7 +205,8 @@ final class FichaDaPessoa
     private static function linha(FichaPessoa $p): array
     {
         $aparicoes = $p->aparicoes;
-        $j = self::juntar($aparicoes->pluck('consultas')->all());
+        $resumo = DadosDaPessoa::paraResumo($aparicoes);
+        $j = self::juntar($resumo->pluck('consultas')->all());
         $temas = self::temas($j['fontes'], $j['processos'], $j['protestos']);
         $ultima = $aparicoes->first();
 
@@ -208,10 +215,11 @@ final class FichaDaPessoa
             'iniciais' => self::iniciais((string) $p->nome),
             'nome' => $p->nome ?: 'Sem nome',
             'documento' => self::mascarar($p->documento),
-            'papel' => $ultima !== null ? self::papelTexto($ultima) : '',
+            'cadastrada' => $ultima === null,
+            'papel' => $ultima !== null ? self::papelTexto($ultima) : 'Cadastrada',
             'achado' => $aparicoes->contains('origem', 'matricula'),
-            'selo' => self::selo($temas, ...self::emProducao($aparicoes, $j)),
-            'quando' => $ultima?->updated_at === null ? null
+            'selo' => $aparicoes->isEmpty() ? self::SELOS['cadastrada'] : self::selo($temas, ...self::emProducao($resumo, $j)),
+            'quando' => $ultima?->updated_at === null ? $p->created_at->timezone(AreaFicha::FUSO)->format('d/m/Y')
                 : ($ultima->updated_at->gt(now()->subMinute()) ? 'agora' : $ultima->updated_at->locale('pt_BR')->diffForHumans()),
         ];
     }
@@ -229,9 +237,10 @@ final class FichaDaPessoa
             return null;
         }
         $aparicoes = $p->aparicoes;
-        $j = self::juntar($aparicoes->map(fn (FichaPessoaPedido $a) => self::comOrigem($a))->all());
-        $agora = ConsultasDaPessoa::agora($aparicoes, $p);
-        $temas = self::comAtalhos(self::temas($j['fontes'], $j['processos'], $j['protestos']), $p, $j, $agora, ConsultasDaPessoa::soNoPdf($aparicoes, $p));
+        $resumo = DadosDaPessoa::paraResumo($aparicoes);
+        $j = self::juntar($resumo->map(fn (FichaPessoaPedido $a) => self::comOrigem($a))->all());
+        $agora = ConsultasDaPessoa::agora($resumo, $p);
+        $temas = self::comAtalhos(self::temas($j['fontes'], $j['processos'], $j['protestos']), $p, $j, $agora, ConsultasDaPessoa::soNoPdf($resumo, $p));
         $conferida = $aparicoes->first(fn ($a) => $a->consultas !== null);
         $daTela = fn (array $fontes) => array_values(array_map(fn ($f) => ['chave' => (string) ($f['chave'] ?? ''), 'rotulo' => (string) ($f['rotulo'] ?? $f['chave'] ?? ''), 'icone' => self::iconeDa((array) $f, $j['processos']),
             'texto' => self::situacaoTexto((array) $f), 'link' => $f['_de']['link'] ?? null], $fontes));
@@ -251,7 +260,7 @@ final class FichaDaPessoa
             'nascimento' => $p->tipo === 'PF' ? $p->nascimento?->format('d/m/Y') : null,
             'conferida_em' => $conferida?->updated_at?->timezone(AreaFicha::FUSO)->format('d/m/Y'),
             // Consultando mais alguma coisa, o carimbo não diz "sem pendência" antes da hora; pendência já achada, sim.
-            'selo' => $agora !== [] && ! in_array('x', array_column($temas, 'icone'), true) ? self::SELOS['consultando'] : self::selo($temas, ...self::emProducao($aparicoes, $j)),
+            'selo' => $agora !== [] && ! in_array('x', array_column($temas, 'icone'), true) ? self::SELOS['consultando'] : ($aparicoes->isEmpty() ? self::SELOS['cadastrada'] : self::selo($temas, ...self::emProducao($resumo, $j))),
             'temas' => $temas,
             'consultando' => $agora !== [],
             'marca' => self::marca($aparicoes),
@@ -260,6 +269,7 @@ final class FichaDaPessoa
             'tribunais' => $tribunais,
             'protestos' => $j['protestos'],
             'protestos_total' => array_sum(array_map(fn ($x) => (float) ($x['valor'] ?? 0), $j['protestos'])),
+            'blocos' => DadosDaPessoa::blocos($p),
             'imoveis' => ImoveisDaPessoa::de($aparicoes, $p),
             'onde' => self::onde($aparicoes, $user, $p, $agora),
             'antes' => self::antesDeAssinar($temas, self::semResposta($j['fontes'], $tribunais)),
@@ -267,6 +277,7 @@ final class FichaDaPessoa
             'guarda' => match (true) {
                 $vigente => 'Guardada enquanto seu plano estiver ativo.',
                 $p->guardar_ate !== null => 'Guardada até '.$p->guardar_ate->timezone(AreaFicha::FUSO)->format('d/m/Y').'. Assine um plano para manter.',
+                $aparicoes->isEmpty() => 'Guardada por 6 meses a partir do cadastro. Assine um plano para manter.',
                 default => 'Guardada por 6 meses depois do último pedido. Assine um plano para manter.',
             },
         ];

@@ -204,3 +204,55 @@ it('a retenção apaga também os candidatos', function () {
     app(App\Services\Ficha\PedidoFichaService::class)->apagarDadosVencidos();
     expect(json_encode($p->refresh()->dados))->not->toContain('529.982')->not->toContain('MARIA');
 });
+
+it('cria só a pessoa escolhida pelo índice do pedido da conta e ignora dados do navegador', function () {
+    $u = lpfConta();
+    $p = lpfPedido($u, 'cpf-pelo-nome', ['candidatos' => ['lista' => [
+        ['nome' => 'Ana Lima', 'cpf' => '529.982.247-25', 'nascimento' => '02/03/1990'],
+        ['nome' => null, 'cpf' => '111.444.777-35'],
+    ]]]);
+    $url = $this->h.'/app/pessoas/pedido/'.$p->token.'/0';
+    $this->post($url)->assertNotFound();
+    $this->actingAs(lpfConta('outra@example.org'))->post($url)->assertNotFound();
+    $d = lpfTela($this->actingAs($u)->get($p->naArea())->assertOk()->getContent());
+    expect($d['candidatos'][0]['criar'])->toBe($url)->and($d['candidatos'][1]['criar'])->toBeNull();
+    $this->post(substr($url, 0, -1).'1')->assertNotFound();
+    $this->post(substr($url, 0, -1).'8')->assertNotFound();
+    expect(FichaPessoa::count())->toBe(0);
+    $this->post($url, ['cpf' => '11144477735', 'nome' => 'Outro nome'])->assertRedirect();
+    $pessoa = FichaPessoa::sole();
+    expect($pessoa->documento)->toBe('52998224725')->and($pessoa->nome)->toBe('Ana Lima')->and($pessoa->nascimento->toDateString())->toBe('1990-03-02');
+    $this->post($url)->assertRedirect($this->h.'/app/pessoas/'.$pessoa->id);
+    expect(FichaPessoa::count())->toBe(1)->and(FichaPedido::count())->toBe(1);
+    $p->forceFill(['created_at' => now()->subYear()])->save();
+    app(App\Services\Ficha\PedidoFichaService::class)->apagarDadosVencidos();
+    $this->post($url)->assertNotFound();
+});
+
+it('mostra contatos só da própria conta até a retenção e fica sem resumo', function () {
+    config(['app.ficha_endereco_recente' => 'admin']);
+    $u = lpfConta();
+    $pessoa = app(PessoasFicha::class)->cadastrar($u, '11144477735', 'Maria da Silva', null);
+    $url = $this->h.'/app/pessoas/'.$pessoa->id;
+    $this->actingAs($u)->get($url)->assertDontSee('Contatos e endereços')->assertSee('Não consultada');
+    $this->get($this->h.'/app/pessoas/nova')->assertDontSee('Só tenho o nome');
+    $this->actingAs(lpfLiberar($u)->fresh())->get($this->h.'/app/pessoas/nova')->assertSee('Só tenho o nome');
+    $this->get($url)->assertSee('19,90')->assertSee('contatos-enderecos/pedir?pessoa='.$pessoa->id);
+    foreach ([$u, lpfConta('outra@example.org')] as $conta) {
+        $pedido = lpfPedido($conta, 'contatos-enderecos', ['endereco' => ['situacao' => 'sem_data', 'bases' => ['localizacao'], 'emails' => [$conta->email]]]);
+        app(PessoasFicha::class)->recolher($pedido);
+        $pedido->forceFill(['created_at' => now()->subYear()])->save();
+    }
+    $this->get($url)->assertOk()->assertSee('Sem resumo')->assertSee('Base privada de localização')->assertSee('ana@exemplo.com')->assertDontSee('outra@example.org');
+    app(App\Services\Ficha\PedidoFichaService::class)->apagarDadosVencidos();
+    $this->get($url)->assertDontSee('ana@exemplo.com');
+});
+
+it('acompanha localização em produção sem criar um tema', function () {
+    $u = lpfConta();
+    $p = lpfPedido($u, 'contatos-enderecos', [], FichaPedido::EM_PRODUCAO);
+    app(PessoasFicha::class)->recolher($p);
+    $this->actingAs($u)->get($this->h.'/app/pessoas/'.FichaPessoa::sole()->id)->assertOk()->assertSee('Consultando')
+        ->assertSee('Acompanhar')->assertSee($p->naArea(), false)->assertSee('Sem resumo');
+    $this->get($this->h.'/app/pessoas')->assertSee('Sem resumo');
+});
