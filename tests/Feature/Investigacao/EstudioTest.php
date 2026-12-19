@@ -32,7 +32,10 @@ it('reabre a mesma ficha em dois casos e protege edição concorrente', function
     $this->assertDatabaseCount('clientes', 0);
     $this->assertDatabaseCount('participantes', 0);
     expect(DB::table('investigacao_pessoa')->where('raiz', true)->count())->toBe(2);
-    $this->getJson(ESTUDIO.'/lista?q=982')->assertOk()->assertJsonCount(1, 'pessoas');
+    $this->getJson(ESTUDIO.'/lista?q=982')->assertOk()->assertJsonCount(1, 'pessoas')
+        ->assertJsonPath('casos.0.nome', 'Segundo caso')
+        ->assertJsonPath('casos.0.fichas', 1)
+        ->assertJsonStructure(['casos' => [['updated_at']]]);
     $id = DB::table('pessoas')->value('id');
     $this->getJson(ESTUDIO.'/ficha/'.$id)->assertOk()->assertJsonCount(2, 'origens');
     $this->getJson(ESTUDIO.'/catalogo/'.$id)->assertOk();

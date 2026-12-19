@@ -52,7 +52,11 @@ class EstudioController
             ->groupBy('p.id')->orderByDesc('ultima')->orderByDesc('p.id')
             ->selectRaw('p.id,p.documento,p.nome,max(o.created_at) ultima,count(*) origens,(array_agg(o.papel order by o.id desc))[1] papel,(array_agg(o.fonte order by o.id desc))[1] fonte')
             ->simplePaginate(40);
-        $casos = Investigacao::where('user_id', $u)->latest('updated_at')->limit(100)->get(['id', 'nome', 'alvo_tipo', 'alvo_documento']);
+        $casos = Investigacao::where('user_id', $u)->latest('updated_at')->latest('id')->limit(100)
+            ->select(['id', 'nome', 'alvo_tipo', 'alvo_documento', 'updated_at'])
+            ->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
+                ->whereColumn('investigacao_id', 'investigacoes.id'), 'fichas')
+            ->get();
 
         return response()->json(['pessoas' => $lista->items(), 'mais' => $lista->hasMorePages(), 'casos' => $casos])->header('Cache-Control', 'private, no-store');
     }
@@ -145,7 +149,7 @@ class EstudioController
         $dados = ['resumo' => $f['resumo'], 'renda' => ($f['renda']['estado'] === 'Consultado' ? ($f['renda']['dados']['renda_presumida'] ?? null) : null), 'situacao' => $f['cpf']['situacao'] ?? $f['cpf_investigativo']['situacao'] ?? null,
             'obito' => $f['obitos'] !== [] ? 'Óbito registrado' : (($f['cpf']['dados']['consta_obito'] ?? null) === false ? 'Sem registro de óbito' : null),
             'identidade' => collect($f['identidade'])->pluck('itens')->collapse()->unique('label')->values(),
-            'historico' => collect($f['historico'])->map(fn ($h) => array_intersect_key($h, array_flip(['origem', 'estado', 'resultado_rotulo', 'consultado_em', 'detalhes_url'])))];
+            'historico' => collect($f['historico'])->map(fn ($h) => array_intersect_key($h, array_flip(['chave', 'origem', 'estado', 'resultado_rotulo', 'consultado_em', 'detalhes_url', 'comprovante_url', 'comprovante_estado'])))];
 
         return response()->json(compact('p', 'origens', 'dados'))->header('Cache-Control', 'private, no-store');
     }
