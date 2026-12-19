@@ -7,6 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 18/12/2026: dados e pagamento do pedido em uma faixa compacta, com código separado e duas colunas no celular.
 - [x] 18/12/2026 **Empresas em que é sócio** (`empresas-socio`). Consulta nacional de R$ 2,90 para CPF e CNPJ, sem UF, nascimento ou liberação individual. Mesmo sem vínculos há cobrança. Se a base falhar, o valor volta. A ficha lê as empresas do pedido até a retenção de seis meses, sem alterar o risco dos cinco temas. “Criar ficha” só aparece para a conta do pedido quando há razão social e CNPJ válido.
 
 - [x] 18/12/2026: na ficha da pessoa, o cartão de imóvel ficou deitado, um por linha (maquete à esquerda, dados à direita): com um imóvel só, metade da tela ficava vazia.

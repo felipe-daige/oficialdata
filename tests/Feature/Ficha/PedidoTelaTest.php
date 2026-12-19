@@ -263,7 +263,7 @@ it('mostra um único cartão também no pedido simples e no link público', func
         $p = ptPedido($u, $dados);
         $p->update(['devolvido' => 0.95]);
         $html = $this->get($this->h.'/pedidos/'.$p->token)->assertOk()->assertSee('Custo final')
-            ->assertSee('R$ 172,15')->assertDontSee('Quem pediu')->assertDontSee('Voltar aos pedidos')->getContent();
+            ->assertSeeInOrder(['<dt>Pedido</dt><dd>nº '.$p->id.'</dd>', '<dt>Código</dt><dd>'.$p->codigo().'</dd>', '<dt>Feito em</dt>', 'Custo final', 'R$ 172,15', 'Emolumento', 'R$ 44,10', 'Devolvido', '− R$ 0,95'], false)->assertDontSee('Quem pediu')->assertDontSee('Voltar aos pedidos')->getContent();
         expect(substr_count($html, 'Pagamento e dados do pedido'))->toBe(1)
             ->and(substr_count($html, 'Pedir de novo'))->toBe(1);
     }
@@ -276,7 +276,10 @@ it('não indica pagamento em espera, orçamento ou expiração', function (strin
         $p->setRelation('pagamento', (object) ['valor' => 30, 'payload' => []]);
     }
     $c = app(AreaFicha::class)->cartao($p);
+    $html = view('ficha.partials.pagamento-pedido', ['c' => $c, 'daConta' => true, 'repetir' => false])->render();
+    expect($html)->toContain('<dt>'.$rotulo.'</dt>')->not->toContain('Pedir de novo', 'Voltar aos pedidos');
     if ($status === FichaPedido::AGUARDANDO_PAGAMENTO) {
+        expect($html)->toContain('<dt>Pix a pagar</dt><dd>R$ 30,00</dd>');
         expect($c['resumoPagamento'])->toContain(['Pix a pagar', 'R$ 30,00'])
             ->and($c['custoFinal'])->toBe('R$ 173,10');
     }

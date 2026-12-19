@@ -82,7 +82,7 @@ it('a certidão abre com o relatório completo ao lado, em páginas, sem o PDF d
 
     $html = $this->actingAs($u)->get($this->h.'/app/pedido/'.$p->codigo())->assertOk()
         ->assertSee('t-visor t-visor--lado', false)->assertSee('data-aba="ficha"', false)->assertSee('data-visor-aba="ficha"', false)
-        ->assertSee('/pedidos/'.$p->token.'/pagina/2', false)->assertSee('Pagamento e dados do pedido')->assertSee('Voltar aos pedidos')
+        ->assertSee('/pedidos/'.$p->token.'/pagina/2', false)->assertSee('Pagamento e dados do pedido')->assertDontSee('Voltar aos pedidos')
         // O nome do PDF nosso leva a palavra da logo (Felipe, 16/12/2026).
         ->assertSee('Relatório <span class="t-marca-nome"><span class="fi-sr">ficha</span><svg class="fi-logo-palavra"', false)
         ->assertSee('o relatório FichaDoImovel com o documento original no fim')->assertDontSee('elatório da Ficha')->assertDontSee('fichadoimovel</')
