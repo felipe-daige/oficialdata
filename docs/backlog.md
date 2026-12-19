@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 19/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md#separação-do-código-19122026) extraída para repositório independente. Virar serviços e retirar o legado após validação.
 - [x] 19/12/2026 — [Investigação](produtos/investigacao/README.md) com busca de casos, contatos agrupados e ficha adaptada às seis categorias.
 - [x] 19/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md) compactou a prévia das seis certidões com seleção de titular.
 - [x] 19/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md) apresenta certidões positivas e negativas por pessoa na landing.

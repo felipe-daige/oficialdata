@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Lista alterações da OficialData que precisam ser revisadas antes de virar a Ficha.
+# Leitura de Git exclusivamente. Não lê configuração privada nem compara bancos.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+ficha=${1:?Informe o caminho do checkout independente da Ficha}
+alvo=${2:-origin/main}
+base=44ec5c3e8c81cee965e706570eb9821ec0e86215
+git merge-base --is-ancestor "$base" "$alvo" || { echo "Revisão fora da linha de extração" >&2; exit 2; }
+git -C "$ficha" cat-file -e HEAD:tests/Feature/IsolamentoTest.php
+if [[ $(git -C "$ficha" rev-parse --show-toplevel) == "$(git rev-parse --show-toplevel)" ]]; then
+    echo "Informe a cópia independente da Ficha" >&2
+    exit 2
+fi
+lista=$(mktemp)
+trap 'rm -f "$lista"' EXIT
+git diff --no-renames --name-only -z "$base" "$alvo" >"$lista"
+pendente=0
+while IFS= read -r -d '' arquivo; do
+    case "$arquivo" in
+        docs/*) continue ;;
+        */Ficha/*|*/ficha/*|public/js/ficha*|public/css/ficha*|routes/*ficha*.php|app/Models/Ficha*.php) ;;
+        *) git -C "$ficha" cat-file -e "HEAD:$arquivo" 2>/dev/null || continue ;;
+    esac
+    printf 'Revisar na Ficha: %s\n' "$arquivo"
+    pendente=1
+done <"$lista"
+if (( ! pendente )); then
+    echo "Sem mudanças nos caminhos verificados desde a extração."
+fi
+exit "$pendente"
