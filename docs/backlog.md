@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md) ganhou prévia interativa da matrícula, certidões e pessoas na landing.
 - [x] 19/12/2026 — Ficha do Imóvel aplica preços exclusivos em duas consultas, retira o simulador e ajusta o cabeçalho e o card Sanções.
 - [x] 19/12/2026 — [Controle de consultas por provedor](plataforma/camada-consultas/README.md) com uma chave individual por nome de execução.
 

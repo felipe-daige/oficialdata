@@ -155,41 +155,7 @@
         </div>
     </section>
 
-    {{-- Mostra em vez de dizer: o texto do cartório, difícil de ler, e a ficha que explica. Dados inventados. --}}
-    <section class="fi-adiar fi-secao fi-secao--folha" aria-labelledby="titulo-diferenca">
-        <div class="fi-largura fi-traduz">
-            <div class="fi-traduz__lado">
-                <h2 id="titulo-diferenca">Imóvel e pessoas no mesmo pedido.</h2>
-                <ul class="fi-etiquetas fi-etiquetas--coluna">
-                    <li>@include('ficha.partials.icone', ['nome' => 'mapa']){{ $estadosMatricula }} estados</li>
-                    {{-- Novidades de 15/12/2026: as pessoas da matrícula entram no pedido, e quem já tem o PDF manda para ler. --}}
-                    <li>@include('ficha.partials.icone', ['nome' => 'escudo'])Outros donos e cônjuge, conferidos</li>
-                    <li>@include('ficha.partials.icone', ['nome' => 'documento'])Sua marca no PDF, no plano</li>
-                </ul>
-                <a class="fi-link fi-traduz__ja" href="{{ MarcaFicha::url('/documentos/leitura-matricula') }}">Já tem o PDF da matrícula? Envie e receba explicada @include('ficha.partials.icone', ['nome' => 'seta'])</a>
-            </div>
-            <div class="fi-traduz__par">
-                <figure class="fi-traduz__matricula">
-                    <figcaption>Matrícula do cartório</figcaption>
-                    <div class="fi-datilo">
-                        <p><b>R.3/17.902</b> VENDA E COMPRA. Por escritura de 04/03/2015, JOSÉ EXEMPLO DA SILVA adquiriu o imóvel objeto desta matrícula.</p>
-                        <p><b>R.4/17.902</b> HIPOTECA em favor de BANCO EXEMPLO S.A., em garantia da dívida contraída pelo proprietário.</p>
-                        <p><b>AV.5/17.902</b> CANCELAMENTO da hipoteca registrada sob o R.4, nos termos do instrumento de 11/08/2023.</p>
-                    </div>
-                </figure>
-                <p class="fi-traduz__seta"><span>@include('ficha.partials.icone', ['nome' => 'seta', 'traco' => '2.4'])</span>Explicada</p>
-                <div class="fi-traduz__ficha">
-                    <p class="fi-traduz__rotulo"><span>ficha</span>Na ficha</p>
-                    <ul>
-                        @foreach ([['Dono atual', 'Confere'], ['Hipoteca de 2015', 'Cancelada'], ['Ônus hoje', 'Nenhum'], ['Vendedor e cônjuge', 'Nada consta']] as [$itemFicha, $achadoFicha])
-                            <li class="fi-tom--verde">@include('ficha.partials.icone', ['nome' => 'certo-circulo', 'traco' => '2'])<strong>{{ $itemFicha }}</strong><em>{{ $achadoFicha }}</em></li>
-                        @endforeach
-                    </ul>
-                </div>
-                <p class="fi-traduz__nota">Exemplo ilustrativo, com dados inventados.</p>
-            </div>
-        </div>
-    </section>
+    @include('ficha.partials.previa-pedido')
 
     @if ($venda && $planos->isNotEmpty())
         <section class="fi-adiar fi-secao fi-secao--menta" id="planos" aria-labelledby="titulo-planos">
