@@ -219,6 +219,13 @@ foreach (['relatorios' => 'todos', 'relatorios-em-breve' => 'admin'] as $nome =>
     foreach (['ficha_posso_alugar', 'ficha_kit_escritura', 'ficha_vigia'] as $chave) {
         config()->set('app.'.$chave, $chave === 'ficha_posso_alugar' ? 'todos' : $portao);
     }
+    if ($portao === 'todos') {
+        $saida['inicio'] = ['html' => view('ficha.inicio', $base + [
+            'titulo' => 'Ficha do Imóvel',
+            'relatorios' => App\Support\Ficha\VitrineRelatorios::todos(publico: true),
+            'planos' => collect(),
+        ])->render(), 'andamento' => null];
+    }
     $relatorios = App\Support\Ficha\VitrineRelatorios::todos();
     $saida[$nome] = ['html' => view('ficha.area.relatorios', $base + ['titulo' => 'Relatórios', 'relatorios' => $relatorios, 'aPartirDe' => App\Support\Ficha\VitrineConsultas::aPartirDe()])->render(), 'andamento' => null];
 }

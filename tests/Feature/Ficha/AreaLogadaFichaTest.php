@@ -492,10 +492,12 @@ it('Meus pedidos lista tipo, situação, data e valor, com filtros do que existe
 it('sem plano, a tela do plano mostra os planos para assinar ali mesmo', function () {
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
     $pagina = $this->actingAs(alfConta())->get($this->h.'/app/plano')->assertOk();
-    $pagina->assertSeeInOrder(['Economize até 30%', '>Essencial<', 'R$ 99', 'R$ 129', '+R$ 30', '2 relatórios',
-        'Economize até 36%', '>Corretor<', 'R$ 149', 'R$ 234,12', 'R$ 199', '+R$ 50', '3 relatórios', '1 relatório', '4 relatórios',
-        'Economize até 44%', '>Imobiliária<', '10 relatórios', '4 relatórios', '12 relatórios',
-        'Economize até 50%', '>Empresarial<', '27 relatórios', '12 relatórios', '32 relatórios'], false)
+    $pagina->assertDontSee('Um produto OficialData')->assertDontSee('Economize até')
+        ->assertSeeInOrder(['>Essencial<', 'R$ 99', 'R$ 129',
+            'Recomendado', '>Corretor<', 'R$ 149', 'Crédito mensal total', 'R$ 199',
+            '>Imobiliária<', '>Empresarial<', 'Quantos relatórios o crédito do mês cobre?',
+            '2 relatórios', '3 relatórios', '1 relatório', '4 relatórios', '10 relatórios', '4 relatórios', '12 relatórios',
+            '27 relatórios', '12 relatórios', '32 relatórios'], false)
         ->assertSee('href="'.$this->h.'/app/planos?plano=ficha_corretor"', false)->assertDontSee('Ver os planos');
 });
 

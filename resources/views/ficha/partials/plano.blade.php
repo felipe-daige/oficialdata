@@ -1,12 +1,53 @@
-{{-- Cartão de um plano da Ficha: o mesmo no início e em /planos. A ação (Assinar, Seu plano) fica com quem inclui. --}}
+{{-- A mesma oferta no início, em Plano e crédito e na contratação. --}}
 @php
-    $brl = fn (float $v) => 'R$ '.number_format($v, fmod($v, 1.0) == 0.0 ? 0 : 2, ',', '.');
-    $titulo = $nivel ?? 'h2';
-    $desconto = (int) ($plano->capability('margem_avulsa')['valor'] ?? 0);
-    $usuarios = (int) $plano->assentos_inclusos;
+    use App\Support\Ficha\MarcaFicha;
+    use App\Support\Ficha\PrecosVitrine;
+
+    $perfis = [
+        'ficha_entrada' => 'Para quem consulta imóveis de vez em quando.',
+        'ficha_corretor' => 'Para quem negocia imóveis todos os meses.',
+        'ficha_imobiliaria' => 'Para equipes que trabalham juntas.',
+        'ficha_rede' => 'Para operações com muitas consultas.',
+    ];
+    $nivel = $contexto === 'contratacao' ? 'h2' : 'h3';
 @endphp
-<{{ $titulo }} class="fi-ficha__nome">{{ $plano->nome }}</{{ $titulo }}>
-<p class="fi-plano__preco"><strong>{{ $brl($plano->preco_mensal_centavos / 100) }}</strong> por mês</p>
-<p class="fi-plano__credito">Recebe <strong>{{ $brl((float) $plano->creditos_inclusos) }}</strong> em crédito</p>
-<p class="fi-ficha__pergunta">{{ $desconto }}% de desconto em todo pedido</p>
-<p class="fi-ficha__pergunta">{{ $usuarios }} {{ $usuarios === 1 ? 'usuário' : 'usuários' }}</p>
+<div class="fi-vitrine">
+    <ul class="fi-assinaturas">
+        @foreach ($planos as $opcao)
+            @php
+                $mensal = $opcao->preco_mensal_centavos / 100;
+                $credito = (float) $opcao->creditos_inclusos;
+                $usuarios = (int) $opcao->assentos_inclusos;
+                $desconto = (int) ($opcao->margemRelatorios()['valor'] ?? 0);
+                $destaque = $opcao->codigo === 'ficha_corretor';
+            @endphp
+            <li @class(['fi-assinatura', 'fi-assinatura--destaque' => $destaque])>
+                @if ($destaque)
+                    <span class="fi-assinatura__selo">Recomendado</span>
+                @endif
+                <div class="fi-assinatura__perfil">
+                    <{{ $nivel }}>{{ $opcao->nome }}</{{ $nivel }}>
+                    <p>{{ $perfis[$opcao->codigo] ?? '' }}</p>
+                </div>
+                <p class="fi-assinatura__preco"><strong>{{ PrecosVitrine::brl($mensal) }}</strong> /mês</p>
+                <p class="fi-assinatura__credito">Crédito mensal total<strong>{{ PrecosVitrine::brl($credito) }}</strong></p>
+                <ul>
+                    @if ($desconto > 0)
+                        <li>@include('ficha.partials.icone', ['nome' => 'porcento']){{ $desconto }}% de desconto</li>
+                    @endif
+                    <li>@include('ficha.partials.icone', ['nome' => 'documento'])PDF com sua marca</li>
+                    <li>@include('ficha.partials.icone', ['nome' => 'equipe']){{ $usuarios }} {{ $usuarios === 1 ? 'usuário' : 'usuários' }}</li>
+                    <li>@include('ficha.partials.icone', ['nome' => 'certo-circulo'])Sem fidelidade</li>
+                </ul>
+                @if ($contexto !== 'contratacao')
+                    <a class="fi-botao" href="{{ MarcaFicha::url(($contexto === 'area' ? '/app/planos' : '/planos').'?plano='.$opcao->codigo) }}">Assinar {{ $opcao->nome }}</a>
+                @elseif ($atual === $opcao->codigo)
+                    <span class="fi-assinatura__atual">Seu plano</span>
+                @elseif (! $dono)
+                    <button class="fi-botao" type="button" data-plano="{{ $opcao->codigo }}" data-nome="{{ $opcao->nome }}">{{ $atual ? 'Trocar para' : 'Assinar' }} {{ $opcao->nome }}</button>
+                @endif
+            </li>
+        @endforeach
+    </ul>
+    <p class="fi-vitrine__nota">Use o crédito em consultas e relatórios. O que sobrar vale até o fim do próximo ciclo. Emolumentos do cartório à parte.</p>
+</div>
