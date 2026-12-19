@@ -152,7 +152,7 @@
     </script>
     @endunless
     @endif
-    @if (in_array($area ?? null, ['relatorios', 'documentos'], true))
+    @if (in_array($area ?? null, ['relatorios', 'documentos', 'pessoas'], true))
         <script src="{{ MarcaFicha::url('js/ficha-fundo-painel.js') }}?v={{ filemtime(public_path('js/ficha-fundo-painel.js')) }}" defer></script>
     @endif
     @if (($area ?? null) && ! ($painel ?? false))

@@ -8,6 +8,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 # Ficha do Imóvel
 
 - [x] 18/12/2026: na ficha da pessoa, o cartão de imóvel ficou deitado, um por linha (maquete à esquerda, dados à direita): com um imóvel só, metade da tela ficava vazia.
+- [x] 18/12/2026 Cadastro gratuito de CPF ou CNPJ em Pessoas, sem pedido ou matrícula. A equipe pode editar nome e nascimento e iniciar consultas com a ficha preenchida. Sem plano nem pedido, a guarda é de 6 meses a partir do cadastro.
+
 - [x] 18/12/2026: **Imóveis ligados ao documento** na ficha da pessoa (`App\Support\Ficha\ImoveisDaPessoa`): matrícula, cartório, inscrição do IPTU e cadastro rural de tudo que a conta já pediu, sem consultar nada. Matrícula lida diz "Dono hoje", "Do cônjuge" ou "Já foi dono"; pesquisa nos cartórios e dado digitado no pedido ficam em "Falta confirmar". Cada imóvel tem a maquete do tipo dele (`partials/maquete-imovel`), no traço de `/app/relatorios`.
 - [x] 18/12/2026: telas de espera novas. Certidões, protestos, dívidas, sanções, IPTU e CPF pelo nome: lista em ordem alfabética, com o veredito no lugar do nome (`processando-certidao`). Endereço, contatos e localização: mapa que desce até a casa (`processando-endereco`). Busca de processos: versão própria para o celular, com todos os tribunais numa tela.
 - [x] 18/12/2026 — Formulários compactos nas gavetas de Consultas, Relatórios e consultas da pessoa.
@@ -598,6 +600,9 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+- [x] 18/12/2026 Pessoas sem pedido mostram “Não consultada” e a orientação de guarda. A gaveta fecha pelo fundo e limpa o erro ao corrigir o campo.
+
+- 18/12/2026 A lista ganhou o filtro Cadastradas e usa a data do cadastro quando não há aparições. O cadastro repetido só completa campos vazios na mesma conta.
 - 18/12/2026 — Ajustamos a largura de datas, UF e documentos nas gavetas. No celular, os controles têm 48 px de altura e os pares de campos quebram a linha conforme o espaço.
 
 - 18/12/2026: `/app/consultas` ganhou o card Endereço mais recente no grupo Da pessoa. Resultado em tela própria (`telas/resultado-endereco`), com copiar, enviar e PDF em laudo.

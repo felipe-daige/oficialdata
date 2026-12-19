@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Ficha;
 use App\Http\Controllers\Controller;
 use App\Models\FichaPedido;
 use App\Models\User;
+use App\Rules\DocumentoValido;
 use App\Services\Ficha\CompradorFicha;
 use App\Services\Ficha\GoogleFicha;
 use App\Services\Ficha\LoginFicha;
 use App\Services\Ficha\PedidoFichaService;
+use App\Services\Ficha\PessoasFicha;
+use App\Support\Documento;
 use App\Support\Ficha\AreaFicha;
 use App\Support\Ficha\ConsultasDaPessoa;
 use App\Support\Ficha\DocumentosFicha;
@@ -339,6 +342,57 @@ class AreaFichaController extends Controller
 
         return $this->tela('ficha.area.pessoas', ['titulo' => 'Pessoas | '.MarcaFicha::NOME, 'filtro' => $filtro, 'busca' => $busca]
             + FichaDaPessoa::lista($user, $busca, $filtro));
+    }
+
+    public function formPessoa(Request $request, ?int $pessoa = null): Response
+    {
+        $this->exigir();
+        $user = Auth::user();
+        if (! $this->login->podeEntrar($user)) {
+            return redirect()->to(MarcaFicha::url('/entrar'));
+        }
+        $registro = $pessoa === null ? null : (FichaDaPessoa::daConta($user, $pessoa) ?? abort(404));
+
+        return $this->tela('ficha.area.pessoa-form', [
+            'titulo' => ($registro ? 'Editar pessoa' : 'Adicionar pessoa').' | '.MarcaFicha::NOME,
+            'painel' => $request->boolean('painel'),
+            'registro' => $registro,
+        ]);
+    }
+
+    public function salvarPessoa(Request $request, PessoasFicha $pessoas, ?int $pessoa = null): Response
+    {
+        $this->exigir();
+        $user = Auth::user();
+        abort_unless($this->login->podeEntrar($user), 404);
+        $registro = $pessoa === null ? null : (FichaDaPessoa::daConta($user, $pessoa) ?? abort(404));
+        $documento = $registro?->documento ?? $request->input('documento');
+        $cpf = is_string($documento) && Documento::ehCpf($documento);
+        $dados = $request->validate([
+            'documento' => $registro ? 'prohibited' : ['bail', 'required', 'string', 'max:20', new DocumentoValido],
+            'nome' => 'required|string|min:3|max:200|regex:/\pL/u',
+            'nascimento' => $cpf ? ['nullable', 'date_format:Y-m-d', 'before:'.now(AreaFicha::FUSO)->toDateString(), 'after_or_equal:1900-01-01'] : 'prohibited',
+        ], [
+            'documento.required' => 'Informe o CPF ou CNPJ.',
+            'nome.required' => 'Informe o nome ou a razão social.',
+            'nome.min' => 'Use pelo menos 3 caracteres.',
+            'nome.regex' => 'Escreva o nome com letras.',
+            'nascimento.*' => 'Confira a data de nascimento.',
+        ]);
+
+        $nascimento = $cpf ? ($dados['nascimento'] ?? null) : null;
+        if ($registro) {
+            $registro->update(['nome' => $dados['nome'], 'nascimento' => $nascimento]);
+            $aviso = 'Pessoa atualizada.';
+        } else {
+            $registro = $pessoas->cadastrar($user, Documento::normalizar($documento), $dados['nome'], $nascimento);
+            $aviso = $registro->wasRecentlyCreated ? 'Pessoa cadastrada.' : 'Esta pessoa já estava na sua conta.';
+        }
+
+        $url = MarcaFicha::url('/app/pessoas/'.$registro->id);
+        $request->session()->flash('status', $aviso);
+
+        return $request->expectsJson() ? response()->json(['url' => $url]) : redirect()->to($url);
     }
 
     /** A ficha de uma pessoa da conta; de outra conta, 404. */
