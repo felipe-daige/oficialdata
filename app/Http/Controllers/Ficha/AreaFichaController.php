@@ -456,7 +456,7 @@ class AreaFichaController extends Controller
         return redirect()->to(MarcaFicha::url('/app/pessoas'))->with('status', 'Pessoa apagada.');
     }
 
-    public function perfil(): Response
+    public function perfil(\App\Services\Ficha\MarcaImobiliaria $marcas, \App\Services\Ficha\AssinaturaFicha $assinaturas): Response
     {
         $this->exigir();
         $user = Auth::user();
@@ -464,7 +464,13 @@ class AreaFichaController extends Controller
             return redirect()->to(MarcaFicha::url('/entrar'));
         }
 
-        return $this->tela('ficha.area.perfil', ['titulo' => 'Meu perfil | '.MarcaFicha::NOME, 'user' => $user]);
+        return $this->tela('ficha.area.perfil', [
+            'titulo' => 'Meu perfil | '.MarcaFicha::NOME,
+            'user' => $user,
+            'marca' => $marcas->da($user),
+            'marcaLiberada' => $marcas->liberada($user),
+            'dono' => ! $assinaturas->dono($user),
+        ]);
     }
 
     public function salvarPerfil(Request $request): RedirectResponse

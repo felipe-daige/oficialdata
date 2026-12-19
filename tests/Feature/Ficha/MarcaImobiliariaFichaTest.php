@@ -114,3 +114,16 @@ it('a tela de Plano e crédito: o formulário e a prévia para todos; sem plano,
         ->assertSee("Sem plano, cada PDF com a sua marca custa R$\u{00A0}4,90, pago com o saldo da conta.")->assertDontSee('Faz parte dos planos');
     $this->actingAs($sem)->get($this->h.'/app/plano/marca/logo')->assertNotFound();
 });
+
+it('separa a marca dos dados pessoais no perfil e restringe a edição ao titular', function () {
+    $dono = marcaConta();
+    $perfil = $this->h.'/app/perfil';
+    $url = $this->h.'/app/plano/marca';
+    $this->actingAs($dono)->post($url, ['origem' => 'perfil', 'nome' => 'X'])
+        ->assertRedirect($perfil.'#marca')->assertSessionHasErrors('nome', null, 'marca');
+    $this->get($perfil)->assertOk()->assertSee('value="Imobiliária"', false)->assertSee('value="X"', false);
+    $this->post($url, ['origem' => 'perfil', 'nome' => 'Casa Verde'])->assertRedirect($perfil.'#marca');
+    $this->get($perfil)->assertSee('Casa Verde')->assertSee('Salvar a marca');
+    $this->actingAs(marcaColega($dono))->get($perfil)->assertSee('Casa Verde')->assertDontSee('Salvar a marca');
+    $this->actingAs($dono)->post($url.'/remover', ['origem' => 'perfil'])->assertRedirect($perfil.'#marca');
+});
