@@ -443,12 +443,12 @@ deve coincidir com o da página real, como verifica `EsqueletoFichaTest`. O atri
 ## Separação do código (19/12/2026)
 
 - [x] A [aplicação independente](https://github.com/felipe-daige/fichadoimovel/pull/1) parte da revisão 44ec5c3e8. Cada repositório tem seu próprio Composer, Docker, testes, documentação e arquivos de trabalho.
-- [ ] A produção ainda monta o código da OficialData. A virada requer aprovação, backup, restauração ensaiada e parada coordenada de app-ficha, worker-ficha e scheduler-ficha. Seguir o [roteiro de virada e retorno](https://github.com/felipe-daige/fichadoimovel/blob/migracao/isolamento/docs/produtos/ficha-do-imovel.md#virada-na-vps-atual).
+- [x] Em 19/12/2026, tráfego, worker e agenda passaram a /var/www/fichadoimovel. A Ficha roda em imagem própria e usa a API para relatórios. Os três serviços do perfil ficha-legado estão parados, com reinício desativado. [Roteiro de reversão](https://github.com/felipe-daige/fichadoimovel/blob/main/docs/produtos/ficha-do-imovel.md#virada-na-vps-atual).
 - [ ] Depois da estabilização, retirar os três serviços antigos do Compose, o tratamento de deploy, o frontend, as rotas e demais componentes exclusivos desta marca na origem. Preservar os contratos de API, a segregação do Asaas e a compatibilidade dos registros históricos.
 
-Durante a transição, conferir origin/main após fetch com `scripts/deploy/conferir-extracao-ficha /var/www/trabalho/fichadoimovel/codex-isolamento`. O comando compara o histórico da origem com a lista de arquivos do checkout independente. Saída 1 indica arquivos para revisão. Não inclui branches não integradas, alterações locais, configurações privadas, dados ou alterações indiretas da API. Manter as tarefas da Ficha em worktrees do repositório próprio e registrar correções necessárias nos dois lados enquanto o legado estiver no ar.
+Desenvolver a Ficha em worktrees de felipe-daige/fichadoimovel. A ferramenta scripts/deploy/conferir-extracao-ficha serviu para conferir a extração inicial. Mudanças futuras na aplicação seguem pelo repositório próprio.
 
-O primeiro ensaio da imagem independente usou PostgreSQL temporário, HTTP simulado para provedores e nenhuma credencial real. Passaram 634 testes e o smoke HTTP com a imagem sem dependências de desenvolvimento. O ensaio não comprova pagamentos reais nem restauração do banco atual.
+O primeiro ensaio da imagem independente usou PostgreSQL temporário, HTTP simulado para provedores e nenhuma credencial real. Passaram 634 testes e o smoke HTTP com a imagem sem dependências de desenvolvimento. Antes da virada foram ensaiadas restauração do backup cifrado e reversão. Após a virada foram conferidos os saldos, os pedidos e nove PDFs. Nenhuma cobrança real de teste.
 
 ## Ativação inicial de 01/12/2026 (histórico)
 
@@ -630,7 +630,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 - 19/12/2026 — Serviços antigos sob perfil ficha-legado para evitar partida acidental no Compose padrão. Backup e retorno conferidos em rede isolada.
 
-- 19/12/2026 — Extração do Laravel em repositório privado da Ficha, com conferência de mudanças posteriores. Produção permanece no Compose original até a virada.
+- 19/12/2026 — Extração do Laravel em repositório privado da Ficha, com conferência de mudanças posteriores. Virada concluída, incluindo o ajuste do caminho do ambiente no backup diário.
 
 - 19/12/2026 — O seletor de titular em Certidões mantém os detalhes de cada pessoa. Em Pessoas, os seis resultados ficam em linhas compactas com logo e situação.
 
