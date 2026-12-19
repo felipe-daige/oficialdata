@@ -18,6 +18,11 @@
     const esc = (v) =>
         escapeHtml(String(v ?? "").replace(/skynet/gi, "Fonte privada"));
     const paths = {
+        check: "m4 12 5 5L20 6",
+        cross: "m6 6 12 12M6 18 18 6",
+        bell: "M18 9a6 6 0 0 0-12 0c0 6-3 7-3 7h18s-3-1-3-7M10 20q2 2 4 0",
+        download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+
         star: "m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9Z",
         filter: "M3 7h4m4 0h10M3 17h10m4 0h4M9 5v4M15 15v4",
         clock: "M21 12A9 9 0 1 1 3 12a9 9 0 1 1 18 0M12 7v5l3 2",
@@ -110,16 +115,52 @@
     $("#theme").innerHTML = icon("sun") + "<span>Alternar tema</span>";
     $("#back").innerHTML = icon("back") + "<span>Versão atual</span>";
     $("#menu").innerHTML = icon("menu");
+    const rail = $("#rail"),
+        wide = matchMedia("(min-width:821px)");
+    function railOpen(open) {
+        document.body.classList.toggle("expanded", open);
+        for (const b of [$("#brand"), $("#menu")]) {
+            b.setAttribute("aria-expanded", String(open));
+            b.setAttribute("aria-controls", "rail");
+            b.title = open ? "Recolher menu" : "Expandir menu";
+        }
+    }
+    railOpen(false);
+    wide.addEventListener("change", () => railOpen(false));
+    rail.onpointerenter = (e) => {
+        if (wide.matches && e.pointerType === "mouse") railOpen(true);
+    };
+    rail.onpointerleave = (e) => {
+        if (wide.matches && e.pointerType === "mouse") railOpen(false);
+    };
+    rail.onfocusin = (e) => {
+        if (wide.matches && e.target.matches(":focus-visible")) railOpen(true);
+    };
+    rail.onfocusout = (e) => {
+        if (!rail.contains(e.relatedTarget)) railOpen(false);
+    };
     $("#brand").onclick = $("#menu").onclick = () =>
-        document.body.classList.toggle("expanded");
+        railOpen(!document.body.classList.contains("expanded"));
     $("#theme").onclick = () => {
         dark = document.body.classList.toggle("dark");
         localStorage.setItem("od-estudio-tema", dark ? "dark" : "light");
-        document.body.classList.remove("expanded");
+        if (!wide.matches) railOpen(false);
     };
+    document.addEventListener("keydown", (e) => {
+        if (
+            e.key === "Escape" &&
+            document.body.classList.contains("expanded")
+        ) {
+            if (!wide.matches) $("#menu").focus();
+            railOpen(false);
+        }
+    });
     document.addEventListener("click", (e) => {
-        if (!e.target.closest("#brand,#menu,#theme"))
-            document.body.classList.remove("expanded");
+        if (
+            !e.target.closest("#rail,#menu") ||
+            (!wide.matches && e.target.closest("#routes a"))
+        )
+            railOpen(false);
     });
     function toast(msg) {
         clearTimeout(timer);
@@ -143,7 +184,7 @@
             throw Error(
                 Object.values(v.errors || {}).flat()[0] ||
                     (r.status === 409
-                        ? "O caso foi alterado em outra janela. Reabra para editar."
+                        ? "Registro alterado em outra janela. Reabra para editar."
                         : "Não foi possível abrir. Confira sua sessão e tente novamente."),
             );
         return v;
@@ -300,13 +341,30 @@
         all("#routes a").forEach((a) =>
             a.classList.toggle(
                 "selected",
-                a.hash === "#" + (name === "caso" ? "casos" : name),
+                a.hash ===
+                    "#" +
+                        (name === "perfil"
+                            ? "pessoas"
+                            : name === "caso"
+                              ? "casos"
+                              : name),
             ),
         );
         const el = $("#content");
         el.innerHTML = '<div class="empty">Abrindo acervo…</div>';
         active = null;
         try {
+            if (name === "perfil" && /^\d+$/.test(id)) {
+                topbar("Pessoas", "Perfil");
+                const [f, profile] = await Promise.all([
+                    api("/ficha/" + id),
+                    api("/perfil/" + id, {}),
+                ]);
+                if (turn !== ticket) return;
+                el.scrollTop = 0;
+                profilePage(el, f, profile);
+                return;
+            }
             if (name === "caso" && /^\d+$/.test(id)) {
                 const payload = data || (await api("/caso/" + id, {}));
                 if (turn !== ticket) return;
@@ -342,45 +400,12 @@
                                     item.documento || item.alvo_documento,
                                 ),
                                 nome = item.nome || doc;
-                            return `<button class="row" data-row="${j}"><span class="avatar">${item.nome ? esc(initials(nome)) : icon(doc.length === 14 ? "pessoa" : "empresa")}</span><div><b>${esc(nome)}</b><small>${esc(doc)}</small></div><div>${esc(item.papel)}<small>${esc(src(item.fonte))} · ${item.origens} ${Number(item.origens) === 1 ? "registro" : "registros"}</small></div>${icon("arrow")}</button>`;
+                            return `<a class="row" data-row="${j}" href="#perfil/${Number(item.id)}"><span class="avatar">${item.nome ? esc(initials(nome)) : icon(doc.length === 14 ? "pessoa" : "empresa")}</span><div><b>${esc(nome)}</b><small>${esc(doc)}</small></div><div>${esc(item.papel)}<small>${esc(src(item.fonte))} · ${item.origens} ${Number(item.origens) === 1 ? "registro" : "registros"}</small></div>${icon("arrow")}</a>`;
                         })
                         .join("") ||
                     `<div class="empty">${"Nenhuma ficha encontrada. Abra um caso para incluir suas descobertas."}</div>`
                 }</div>
  <div class="line">${page > 1 ? '<button id="prev">Anterior</button>' : ""}${r.mais ? '<button id="next">Próxima</button>' : ""}</div>`;
-                all("[data-row]").forEach(
-                    (b) =>
-                        (b.onclick = async () => {
-                            const item = items[b.dataset.row];
-                            try {
-                                const f = await api("/ficha/" + item.id);
-                                const origin = f.origens.find(
-                                    (o) => o.investigacao_id,
-                                );
-                                if (!origin) {
-                                    standalone(f);
-                                    return;
-                                }
-                                const data = await api(
-                                    "/caso/" + origin.investigacao_id,
-                                    {},
-                                );
-                                const node = Object.keys(data.pessoas).find(
-                                    (k) =>
-                                        data.pessoas[k] === item.id &&
-                                        data.rede.nos.some((v) => v.id === k),
-                                );
-                                if (!node) {
-                                    standalone(f);
-                                    return;
-                                }
-                                data.open = node;
-                                showCase(data);
-                            } catch (e) {
-                                toast(e.message);
-                            }
-                        }),
-                );
                 if ($("#prev"))
                     $("#prev").onclick = () => {
                         page--;
@@ -422,47 +447,427 @@
                 el.innerHTML = `<div class="empty">${esc(e.message)} <a class="link" href="/app/investigacao">Abrir versão atual</a></div>`;
         }
     }
-    function standalone(f) {
-        const p = f.p;
-        const el = document.createElement("dialog");
-        document.body.append(el);
-        el.style.maxHeight = "85dvh";
-        el.innerHTML =
-            '<div class="line"><h2>' +
-            esc(p.nome || fmt(p.documento)) +
-            '</h2><button class="close" aria-label="Fechar">×</button></div><small>' +
-            esc(fmt(p.documento)) +
-            '</small><br><button class="primary">Abrir no quadro</button> <a class="link" href="/app/consultas?documento=' +
-            encodeURIComponent(p.documento) +
-            '">Consultar</a><h3 style="margin-top:20px">Identificação</h3>' +
-            f.dados.identidade.map((v) => simple(v.label, v.valor)).join("") +
-            '<h3 style="margin-top:20px">Origens</h3>' +
-            f.origens
-                .map(
-                    (o) =>
-                        '<a class="item" href="' +
-                        (o.lote
-                            ? "/app/consulta/lote/" + Number(o.lote)
-                            : "#caso/" + Number(o.investigacao_id)) +
-                        '"><div class="grow">' +
-                        esc(o.papel) +
-                        "<small>" +
-                        esc(src(o.fonte)) +
-                        " " +
-                        esc(o.partida || fmt(o.partida_doc)) +
-                        "</small></div>" +
-                        icon("arrow") +
-                        "</a>",
-                )
-                .join("");
-        el.querySelector(".close").onclick = () => el.close();
-        el.querySelector(".primary").onclick = () => {
-            el.close();
-            start(p.documento);
+    function profilePage(el, f, data) {
+        const { rede, pessoas, caso, estado } = data,
+            { p, dados: d } = f;
+        const nodes = new Map(rede.nos.map((n) => [n.id, n]));
+        const root = nodes.get(rede.raiz) || {};
+        const pj = p.documento.length === 14;
+        const name =
+            p.nome ||
+            d.resumo?.nome ||
+            root.rotulo ||
+            (pj ? "Empresa" : "Pessoa");
+        const path = "/perfil/" + p.id,
+            marks = { ...estado.marcas };
+        const titleDoc = (pj ? "CNPJ " : "CPF ") + fmt(p.documento);
+        const groups = {
+            home: [],
+            telefone: [],
+            email: [],
+            family: [],
+            company: [],
+            others: [],
+            law: [],
+            asset: [],
         };
-        el.querySelectorAll("a").forEach((b) => (b.onclick = () => el.close()));
-        el.onclose = () => el.remove();
-        el.showModal();
+        const linksByNode = new Map();
+        for (const e of rede.arestas) {
+            for (const key of [e.de, e.para]) {
+                if (!linksByNode.has(key)) linksByNode.set(key, []);
+                linksByNode.get(key).push(e);
+            }
+        }
+        const adjacent = (edge, key) =>
+            nodes.get(edge.de === key ? edge.para : edge.de);
+        for (const e of linksByNode.get(rede.raiz) || []) {
+            const n = adjacent(e, rede.raiz);
+            if (!n) continue;
+            const k = kind(n);
+            const group =
+                n.estado === "bem"
+                    ? "asset"
+                    : n.estado === "processo"
+                      ? "law"
+                      : ["home", "telefone", "email"].includes(k)
+                        ? k
+                        : /parente|familiar/.test(e.vinculo)
+                          ? "family"
+                          : n.tipo_pessoa === "PJ" ||
+                              /socio|societ|administrador/.test(e.vinculo)
+                            ? "company"
+                            : "others";
+            groups[group].push({ e, n });
+        }
+        const alerts = [],
+            places = new Map();
+        const info = (value, detail) =>
+            `<span class="pfValue">${esc(value)}</span>${detail ? `<small>${esc(detail)}</small>` : ""}`;
+        const hint = (text) =>
+            `<span class="pfHint">${icon("link")}${esc(text)}</span>`;
+        const row = (glyph, title, items, limit = 3) =>
+            items.length
+                ? `<div class="pfRow"><div class="pfLabel"><span class="ico">${icon(glyph)}</span>${esc(title)}</div><div class="pfData">${items.map((item, i) => `<div class="pfItem" ${i >= limit ? "hidden" : ""}>${item}</div>`).join("")}${items.length > limit ? `<button class="link pfMore" aria-expanded="false">Ver mais ${items.length - limit}</button>` : ""}</div></div>`
+                : "";
+        const section = (title, body) =>
+            body
+                ? `<section class="pfSection"><h2>${title}</h2>${body}</section>`
+                : "";
+        const contacts = (k, title) => {
+            const items = groups[k].sort((a, b) => dateKey(b.e) - dateKey(a.e));
+            return row(
+                k,
+                title,
+                items.map(({ n, e }, i) => {
+                    const others = (linksByNode.get(n.id) || [])
+                        .map((edge) => adjacent(edge, n.id))
+                        .filter(
+                            (v) => v && v.id !== rede.raiz && v.tipo_pessoa,
+                        );
+                    const shared = others.length
+                        ? `Em comum com ${others[0].rotulo}${others.length > 1 ? " e mais " + (others.length - 1) : ""}`
+                        : "";
+                    if (shared) alerts.push([k, title + " em comum", shared]);
+                    if (k === "home" && n.cidade) {
+                        const place = [n.cidade, n.uf]
+                            .filter(Boolean)
+                            .join("/");
+                        if (!places.has(place))
+                            places.set(place, e.visto_em || "Sem data");
+                    }
+                    return `<div class="pfContact" data-contact-id="${esc(n.id)}">
+                    <div class="grow">${info(label(n), shortSource(e))}
+                    ${e.fontes?.length > 1 ? badge(e.fontes.length + " fontes") : ""}${shared ? hint(shared) : ""}<span class="pfState"></span></div>
+                    <small class="pfDate ${!i && e.visto_em ? "recent" : ""}">${esc(e.visto_em || "Sem data")}</small>
+                    <div class="pfTools"><button title="Copiar" aria-label="Copiar ${esc(label(n))}" data-clipboard="${esc(label(n))}">${icon("copiar")}</button>
+                    <button title="Confirmar" aria-label="Confirmar contato" data-choice="confirmado">${icon("check")}</button>
+                    <button title="Não serve" aria-label="Descartar contato" data-choice="descartado">${icon("cross")}</button></div></div>`;
+                }),
+            );
+        };
+        const relatedRow = (k, title, ic) =>
+            row(
+                ic,
+                title,
+                groups[k].map(({ n, e }) => {
+                    const href = pessoas[n.id]
+                        ? "#perfil/" + pessoas[n.id]
+                        : n.estado === "processo" && /^processo_\d+$/.test(n.id)
+                          ? "/app/processos/" + n.id.split("_")[1]
+                          : null;
+                    const sub = [
+                        e.rotulo,
+                        n.estado === "processo"
+                            ? n.meta?.Tribunal
+                            : shortSource(e),
+                        e.confianca_rotulo,
+                        e.ate
+                            ? "Até " + e.ate
+                            : e.desde
+                              ? "Desde " + e.desde
+                              : null,
+                    ].filter(Boolean);
+                    const details = [
+                        n.meta?.Assunto,
+                        n.sub,
+                        n.meta?.["Valor da causa"],
+                    ]
+                        .filter(Boolean)
+                        .join(" · ");
+                    if (k === "law")
+                        alerts.push([
+                            "processo",
+                            n.rotulo,
+                            [
+                                e.rotulo,
+                                n.meta?.Tribunal,
+                                n.meta?.["Valor da causa"],
+                            ]
+                                .filter(Boolean)
+                                .join(" · "),
+                        ]);
+                    const firm =
+                        k === "family" &&
+                        (linksByNode.get(n.id) || [])
+                            .map((edge) => adjacent(edge, n.id))
+                            .find(
+                                (v) =>
+                                    v?.tipo_pessoa === "PJ" &&
+                                    v.id !== rede.raiz,
+                            );
+                    const tag = href ? "a" : "div";
+                    return `<${tag} class="pfRelation" ${href ? `href="${href}"` : ""}><div class="grow">${info(n.rotulo, sub.join(" · "))}${details ? `<small>${esc(details)}</small>` : ""}${firm ? hint("Vínculo com " + firm.rotulo) : ""}</div>${href ? icon("arrow") : ""}</${tag}>`;
+                }),
+            );
+        const status = d.situacao || root.meta?.situacao_cadastral;
+        const tags = [
+            status &&
+                badge(
+                    (pj ? "CNPJ " : "CPF ") + status,
+                    /^(ativa|regular)$/i.test(status) ? "green" : "orange",
+                ),
+            !pj &&
+                d.obito &&
+                badge(
+                    d.obito,
+                    d.obito === "Óbito registrado" ? "orange" : "green",
+                ),
+            groups.law.length &&
+                badge(
+                    groups.law.length +
+                        (groups.law.length === 1 ? " processo" : " processos"),
+                    "orange",
+                ),
+        ].filter(Boolean);
+        if (d.obito === "Óbito registrado")
+            alerts.push([
+                "doc",
+                "Óbito registrado",
+                "Confira o resultado de origem.",
+            ]);
+        if (status && !/^(ativa|regular)$/i.test(status))
+            alerts.push(["doc", "Situação cadastral", status]);
+        const results = new Map();
+        for (const h of d.historico || [])
+            if (!results.has(h.chave)) results.set(h.chave, h);
+        const resultRows = [...results.values()].map((h) => {
+            const result = h.resultado_rotulo || h.estado;
+            const ok =
+                /^(consulta negativa|negativa|sem registros?|nada consta|sem inscrição)$/i.test(
+                    result,
+                );
+            if (/pgfn|divida_ativa/.test(h.chave) && ok)
+                tags.push(badge("Dívida ativa · " + result, "green"));
+            return `<a class="pfRelation" href="${escapeHtml(h.detalhes_url)}">${mark(f.marcas?.[h.chave])}<div class="grow">${info(h.origem, h.consultado_em)}</div>${badge(result, ok ? "green" : "gray")}${icon("arrow")}</a>`;
+        });
+        const identity = [
+            ...d.identidade,
+            ...Object.entries(root.meta || {})
+                .filter(([, v]) => v && typeof v !== "object")
+                .map(([key, valor]) => ({ label: src(key), valor })),
+        ];
+        const body =
+            section(
+                "Onde encontrar",
+                contacts("home", "Endereços") +
+                    contacts("telefone", "Telefones") +
+                    contacts("email", "E-mails"),
+            ) +
+            section(
+                pj ? "Sócios e empresas" : "Família e empresas",
+                relatedRow("family", "Parentes", "pessoa") +
+                    relatedRow(
+                        "company",
+                        pj ? "Sociedades" : "Empresas",
+                        "empresa",
+                    ) +
+                    relatedRow("others", "Vínculos", "rede"),
+            ) +
+            section(
+                pj ? "Cadastro empresarial" : "Identificação e renda",
+                row(
+                    "doc",
+                    "Dados",
+                    identity
+                        .filter((v) => v.valor && v.valor !== name)
+                        .map((v) => info(v.valor, v.label)),
+                    5,
+                ) +
+                    (d.renda != null
+                        ? row("doc", "Renda", [
+                              info(d.renda, "Estimativa · renda presumida"),
+                          ])
+                        : ""),
+            ) +
+            section("Patrimônio", relatedRow("asset", "Bens", "home")) +
+            section(
+                "Dinheiro e Justiça",
+                relatedRow("law", "Processos", "processo") +
+                    row("doc", "Consultas", resultRows),
+            );
+        const monitor =
+            "/app/monitoramento/contratar?documento=" +
+            encodeURIComponent(p.documento);
+        $("#title").innerHTML =
+            `<a href="#pessoas" class="link">${icon("back")} Pessoas</a>`;
+        $("#actions").innerHTML =
+            btn("rede", "Abrir no quadro", 'id="toBoard"', "secondary") +
+            btn("busca", "Consultar", 'id="pfConsult"', "primary");
+        el.innerHTML = `<div class="profile"><article class="pfPaper">
+        <div class="pfTop"><span class="avatar">${/^\d/.test(name) ? icon(pj ? "empresa" : "pessoa") : esc(initials(name))}</span>
+        <div class="grow"><h1>${esc(name)}</h1><small>${esc(titleDoc)}${d.resumo?.idade ? " · " + esc(d.resumo.idade) + " anos" : ""}</small></div>
+        <div class="pfActions"><a href="${monitor}" class="secondary">${icon("bell")}Acompanhar</a>
+        <button id="pfPrint" class="primary" title="Imprimir ou salvar como PDF">${icon("download")}PDF</button></div></div>
+        <div class="tags">${tags.join("")}</div>
+        ${rede.truncado ? '<div class="notice">Dados parciais nesta ficha.</div>' : ""}
+        ${body || '<div class="quiet">Ainda não há resultados para este documento. Escolha uma consulta abaixo.</div>'}
+        <section class="pfSection pfOffers"><div class="line"><h2>Ainda não consultado</h2><button class="link" id="allSources">Ver todas ${icon("arrow")}</button></div><div id="pfOptions">Buscando fontes disponíveis…</div></section>
+        </article>
+        <aside class="pfSide">
+        <section><h2>Vale olhar</h2>${
+            alerts
+                .slice(0, 5)
+                .map(
+                    ([k, title, sub]) =>
+                        `<div class="pfAlert"><span class="ico">${icon(k)}</span><div>${info(title, sub)}</div></div>`,
+                )
+                .join("") ||
+            "<small>Nenhum destaque nos dados disponíveis.</small>"
+        }</section>
+        ${
+            groups.home.length
+                ? `<section><h2>Por onde passou</h2><ol class="pfPlaces">${(places.size
+                      ? [...places]
+                      : groups.home
+                            .slice(0, 4)
+                            .map(({ n, e }) => [
+                                label(n),
+                                e.visto_em || "Sem data",
+                            ])
+                  )
+                      .slice(0, 5)
+                      .map(([city, date]) => `<li>${info(city, date)}</li>`)
+                      .join(
+                          "",
+                      )}</ol><small>Datas informadas pelas fontes.</small></section>`
+                : ""
+        }
+        <section><h2>Suas anotações</h2><textarea id="pfNote" aria-label="Anotações da ficha" maxlength="10000" placeholder="Escreva uma anotação…">${esc(estado.nota)}</textarea>
+        <div class="line"><small id="pfSaved" role="status">Só na sua conta</small><button class="link" id="saveNote">Salvar</button></div></section>
+        <section><h2>Origens</h2>${f.origens.map((o) => `<div class="pfOrigin">${info(o.papel, [src(o.fonte), shortDate(o.created_at), o.partida && "Via " + o.partida].filter(Boolean).join(" · "))}${o.lote || o.investigacao_id ? `<a class="link" href="${o.lote ? "/app/consulta/lote/" + Number(o.lote) : "#caso/" + Number(o.investigacao_id)}">${esc(o.nome || "Ver consulta")} ${icon("arrow")}</a>` : ""}</div>`).join("")}</section>
+        </aside></div><dialog id="sourceDialog"><div class="line"><h2>Consultas</h2><button id="closeSources" aria-label="Fechar catálogo">${icon("cross")}</button></div><div id="sheet"></div></dialog>`;
+        const note = $("#pfNote"),
+            saved = $("#pfSaved"),
+            save = $("#saveNote");
+        let revision = data.revisao;
+        const displayMarks = () =>
+            all(".pfContact").forEach((el) => {
+                const status = marks[el.dataset.contactId];
+                el.dataset.status = status || "";
+                for (const b of el.querySelectorAll("[data-choice]"))
+                    b.setAttribute(
+                        "aria-pressed",
+                        String(status === b.dataset.choice),
+                    );
+                el.querySelector(".pfState").innerHTML = status
+                    ? badge(
+                          status === "confirmado"
+                              ? "Você confirmou"
+                              : "Não serve",
+                          status === "confirmado" ? "green" : "orange",
+                      )
+                    : "";
+            });
+        async function storeProfile(key, value) {
+            const old = marks[key];
+            if (key) {
+                if (value === old) delete marks[key];
+                else marks[key] = value;
+                displayMarks();
+            }
+            const buttons = [save, ...all("[data-choice]")];
+            buttons.forEach((b) => (b.disabled = true));
+            const text = note.value;
+            saved.textContent = "Salvando…";
+            try {
+                const result = await api(
+                    path,
+                    { nota: text, marcas: marks, revisao: revision },
+                    "PUT",
+                );
+                revision = result.revisao;
+                saved.textContent =
+                    note.value === text ? "Salvo" : "Alterações pendentes";
+            } catch (err) {
+                if (key) {
+                    if (old) marks[key] = old;
+                    else delete marks[key];
+                    if (saved.isConnected) displayMarks();
+                }
+                saved.textContent = "Não salvo";
+                toast(err.message);
+            } finally {
+                buttons.forEach((b) => (b.disabled = false));
+            }
+        }
+        displayMarks();
+        note.oninput = () => (saved.textContent = "Alterações pendentes");
+        save.onclick = () => storeProfile();
+        all("[data-choice]").forEach(
+            (b) =>
+                (b.onclick = () =>
+                    storeProfile(
+                        b.closest(".pfContact").dataset.contactId,
+                        b.dataset.choice,
+                    )),
+        );
+        all("[data-clipboard]").forEach(
+            (b) =>
+                (b.onclick = async () => {
+                    try {
+                        await navigator.clipboard.writeText(
+                            b.dataset.clipboard,
+                        );
+                        toast("Copiado");
+                    } catch {
+                        toast("Não foi possível copiar");
+                    }
+                }),
+        );
+        all(".pfMore").forEach((b) => {
+            const initial = b.textContent;
+            const extra = [...b.parentNode.querySelectorAll(".pfItem[hidden]")];
+            b.onclick = () => {
+                const show = b.getAttribute("aria-expanded") !== "true";
+                extra.forEach((el) => (el.hidden = !show));
+                b.setAttribute("aria-expanded", String(show));
+                b.textContent = show ? "Mostrar menos" : initial;
+            };
+        });
+        $("#pfPrint").onclick = () => window.print();
+        $("#toBoard").onclick = () => {
+            if (caso) location.hash = "caso/" + caso;
+            else start(p.documento);
+        };
+        const dialog = $("#sourceDialog"),
+            offers = $("#pfOptions");
+        const stock = api("/catalogo/" + p.id);
+        stock
+            .then((catalog) => {
+                const available = catalog.filter((c) => !results.has(c.chave));
+                offers.innerHTML =
+                    available
+                        .slice(0, 8)
+                        .map(
+                            (c) =>
+                                `<a class="pfOffer" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, c.marca?.nome || c.grupo)}</div>${icon("arrow")}</a>`,
+                        )
+                        .join("") ||
+                    "<small>Sem novas fontes disponíveis.</small>";
+            })
+            .catch(
+                () =>
+                    (offers.innerHTML =
+                        "<small>Não foi possível carregar as fontes.</small>"),
+            );
+        $("#closeSources").onclick = () => dialog.close();
+        $("#allSources").onclick = $("#pfConsult").onclick = async () => {
+            try {
+                const cat = await stock;
+                if (!dialog.isConnected) return;
+                catalogSheet(
+                    dialog.querySelector("#sheet"),
+                    cat,
+                    "",
+                    f,
+                    linksByNode.get(rede.raiz) || [],
+                );
+                dialog.showModal();
+                $("#find").focus();
+            } catch (e) {
+                toast(e.message);
+            }
+        };
     }
     const nodeBy = (id) => active.rede.nos.find((n) => n.id === id);
     const edges = (id) =>
@@ -1207,7 +1612,7 @@
         const pid = a.pessoas[id],
             title = label(n),
             doc = fmt(n.documento);
-        dr.innerHTML = `<div class="head"><div class="line"><span class="avatar">${pid && n.rotulo !== doc ? esc(initials(n.rotulo)) : icon(kind(n))}</span><div class="grow"><h2>${esc(title)}</h2><small id="sub">${esc(doc || n.rotulo)}</small></div><button class="close" id="close" aria-label="Fechar ficha">×</button></div><div class="tags" id="tags"></div></div>
+        dr.innerHTML = `<div class="head"><div class="line"><span class="avatar">${pid && n.rotulo !== doc ? esc(initials(n.rotulo)) : icon(kind(n))}</span><div class="grow"><h2>${esc(title)}</h2><small id="sub">${esc(doc || n.rotulo)}</small></div>${pid ? `<a class="profileLink" href="#perfil/${Number(pid)}" title="Abrir perfil completo" aria-label="Abrir perfil completo">${icon("expandir")}<span>Perfil</span></a>` : ""}<button class="close" id="close" aria-label="Fechar ficha">×</button></div><div class="tags" id="tags"></div></div>
  <div class="tabs">${tabs
      .filter((v) => pid || !["Origens", "Consultas"].includes(v))
      .map(

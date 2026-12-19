@@ -1013,6 +1013,8 @@ Route::middleware([
                 Route::post('sincronizar', 'sincronizar')->name('sincronizar');
                 Route::post('novo', 'novo')->name('novo');
                 Route::post('caso/{id}', 'caso')->whereNumber('id')->name('caso');
+                Route::post('perfil/{id}', 'perfil')->whereNumber('id')->name('perfil');
+                Route::put('perfil/{id}', 'salvarPerfil')->whereNumber('id')->name('perfil.salvar');
                 Route::get('ficha/{id}', 'ficha')->whereNumber('id')->name('ficha');
                 Route::get('catalogo/{id}', 'catalogo')->whereNumber('id')->name('catalogo');
                 Route::post('caso/{id}/vinculo', 'vinculo')->whereNumber('id')->name('vinculo');

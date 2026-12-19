@@ -11,6 +11,8 @@ tags: [identidade, investigacao, pessoas]
 
 ## Cobertura do piloto e destino das relações
 
+O perfil é independente de caso. A abertura registra os documentos completos diretamente relacionados e preserva o caminho de origem. A nota e as validações de contato pertencem à pessoa naquela conta, separadas do painel dos casos.
+
 A lista recolhe alvos de consultas bem-sucedidas em páginas, além de parentes e titulares identificados pelos extratores suportados. Ao abrir o caso, o quadro incorpora as pessoas identificadas na rede local. A primeira ocorrência registrada pelo piloto pode ser posterior à consulta original. As seções seguintes descrevem o produto alvo.
 
 | Entidades | Regra e limites |

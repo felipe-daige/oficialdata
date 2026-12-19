@@ -201,6 +201,19 @@ const responses = {
         ],
     },
 };
+responses.ficha.p.id = 1;
+responses.ficha.dados.resumo = { idade: 42 };
+responses.lista.pessoas = [
+    { ...responses.ficha.p, papel: "Alvo", fonte: "Busca direta", origens: 3 },
+];
+responses.sincronizar = { mais: false };
+responses.perfil = {
+    rede,
+    pessoas: responses.caso.pessoas,
+    estado: {},
+    revisao: 0,
+    caso: 1,
+};
 const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH,
 });
@@ -208,6 +221,9 @@ try {
     for (const width of [390, 1440]) {
         const p = await browser.newPage({ viewport: { width, height: 900 } });
         p.setDefaultTimeout(4500);
+        const errors = [];
+        p.on("pageerror", (err) => errors.push(err.message));
+        let stored;
         await p.route("**/*", (route) => {
             const path = new URL(route.request().url()).pathname;
             if (/^\/(css|js|images|binary_files)\//.test(path))
@@ -220,6 +236,13 @@ try {
                         "utf8",
                     ).replace(/{{.*?}}/g, "test"),
                 });
+            if (
+                path.endsWith("/perfil/1") &&
+                route.request().method() === "PUT"
+            ) {
+                stored = route.request().postDataJSON();
+                return route.fulfill({ json: { revisao: stored.revisao + 1 } });
+            }
             const data = responses[path.split("/")[4]];
             return data ? route.fulfill({ json: data }) : route.abort();
         });
@@ -382,6 +405,49 @@ try {
         assert.equal(await p.locator(".lead:visible").count(), 1);
         await p.fill("#leadFind", "ausente");
         await p.waitForSelector("#leadEmpty");
+        await p.click(".profileLink");
+        await p.waitForSelector(".profile");
+        const shot = async (theme) => {
+            await p.mouse.move(width - 3, 5);
+            assert.ok(
+                await p.evaluate(
+                    () =>
+                        document.querySelector("#content").scrollWidth <=
+                        document.querySelector("#content").clientWidth,
+                ),
+            );
+            if (process.env.ESTUDIO_CAPTURAS)
+                await p.screenshot({
+                    path: `${process.env.ESTUDIO_CAPTURAS}/perfil-${width}-${theme}.png`,
+                });
+        };
+        await shot("dark");
+        if (width === 390) await p.click("#menu");
+        else {
+            await p.hover("#rail #brand");
+            await p.waitForSelector("#rail strong");
+            await p.mouse.move(540, 50);
+            await p.waitForSelector("#rail strong", { state: "hidden" });
+            await p.hover("#rail #brand");
+        }
+        await p.click("#theme");
+        await p.goto("http://localhost/app/investigacao/estudio#pessoas");
+        await p.click("[data-row]");
+        await p.waitForSelector(".profile");
+        await shot("light");
+        await p.locator("[data-choice=confirmado]").first().click();
+        await p.waitForSelector(".pfState .badge");
+        await p.fill("#pfNote", "Nota de teste");
+        await p.click("#saveNote");
+        await p.getByText("Salvo", { exact: true }).waitFor();
+        assert.equal(stored.nota, "Nota de teste");
+        assert.equal(Object.values(stored.marcas)[0], "confirmado");
+        await p.click("#pfConsult");
+        await p.waitForSelector(".sourceRow");
+        await p.click("#closeSources");
+        await p.click("#toBoard");
+        await p.waitForSelector(".root");
+        assert.deepEqual(errors, []);
         await p.close();
         console.log(width, "ok");
     }

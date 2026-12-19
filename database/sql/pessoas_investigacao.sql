@@ -5,6 +5,8 @@ CREATE TABLE IF NOT EXISTS pessoas (
  nome text, created_at timestamp NOT NULL DEFAULT now(),
  UNIQUE(user_id,documento), UNIQUE(user_id,id)
 );
+ALTER TABLE pessoas ADD COLUMN IF NOT EXISTS perfil jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE pessoas ADD COLUMN IF NOT EXISTS perfil_revisao integer NOT NULL DEFAULT 0;
 CREATE UNIQUE INDEX IF NOT EXISTS investigacoes_conta_id ON investigacoes(user_id,id);
 CREATE TABLE IF NOT EXISTS investigacao_pessoa (
  user_id bigint NOT NULL, investigacao_id bigint NOT NULL, pessoa_id bigint NOT NULL,

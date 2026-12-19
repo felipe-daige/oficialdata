@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — [Perfil do documento](produtos/investigacao/README.md) independente do quadro, com notas por conta e menu automático no piloto.
+
 - [x] 19/12/2026 — [Investigação](produtos/investigacao/README.md) com filtros de fontes, favoritos locais, pistas por contato e origens pesquisáveis.
 - [ ] 19/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md#separação-do-código-19122026) extraída para repositório independente. Virar serviços e retirar o legado após validação.
 - [x] 19/12/2026 — [Investigação](produtos/investigacao/README.md) com busca de casos, contatos agrupados e ficha adaptada às seis categorias.

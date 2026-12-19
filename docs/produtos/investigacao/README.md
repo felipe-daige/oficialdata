@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 19/12/2026 — Perfil completo em Pessoas e no cabeçalho da ficha lateral. Acesso por `/app/investigacao/estudio#perfil/{id}` com o ID da pessoa na conta.
+
 - [x] 19/12/2026 — Consultas, Análise e Origens com marcas institucionais, filtros e navegação até as evidências.
 
 - [x] 19/12/2026 — Integrar navegação, Pessoas, quadro e ficha em `/app/investigacao/estudio` para o administrador titular com permissão de consultas.
@@ -17,6 +19,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+19/12/2026 — O perfil lê a rede local sem criar um caso, registra a origem de documentos diretamente ligados e permite abrir o quadro. As notas e marcações do documento têm revisão própria. O PDF usa a impressão do navegador e exclui as notas. Por onde passou lista os locais observados, sem inferir deslocamentos.
 
 19/12/2026 — Consultas lista apenas fontes selecionáveis para o documento e a conta. Favoritas guarda chaves locais por conta no navegador. Histórico abre o último resultado disponível por fonte da seleção. Origens dá acesso aos demais resultados, comprovantes e caminhos de descoberta. A marca segue o catálogo e as miniaturas locais. Onde falta uma marca, aparece um ícone. Análise separa pistas, vínculos manuais e mudanças do caso, com busca a partir de três pistas. Testes em `tests/Browser/estudio.mjs`.
 

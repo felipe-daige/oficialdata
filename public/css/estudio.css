@@ -1371,3 +1371,433 @@ strong {
     transform: none;
     color: inherit;
 }
+
+/* Perfil canônico */
+#rail {
+    overflow-x: hidden;
+    transition: width 0.16s ease;
+}
+#rail nav,
+#rail footer {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+}
+#rail :is(a, button) {
+    flex-shrink: 0;
+}
+#rail svg {
+    flex: none;
+}
+#drawer .profileLink {
+    padding: 8px;
+    color: var(--blue);
+}
+.profile {
+    max-width: 1320px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(245px, 21vw, 312px);
+    align-items: start;
+    gap: 20px;
+    padding: 26px clamp(18px, 3vw, 48px) 72px;
+    margin: auto;
+    overflow-wrap: anywhere;
+}
+.pfPaper,
+.pfSide section {
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    border-radius: 17px;
+    padding: clamp(18px, 2vw, 32px);
+    min-width: 0;
+}
+.pfSide {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+.pfSide section {
+    padding: 19px;
+}
+.pfTop,
+.pfActions,
+.pfContact,
+.pfTools,
+.pfLabel,
+.pfRelation,
+.pfAlert,
+.pfOffer,
+.pfHint,
+.pfOrigin .link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.pfTop {
+    flex-wrap: wrap;
+    gap: 15px;
+}
+.pfTop h1 {
+    font-size: clamp(22px, 2vw, 30px);
+    font-weight: 610;
+    line-height: 1.18;
+    margin-bottom: 4px;
+}
+.pfTop .avatar {
+    width: 66px;
+    height: 66px;
+    font-size: 23px;
+    border-radius: 19px;
+}
+.pfTop .grow {
+    min-width: min(215px, 100%);
+}
+.pfPaper .tags {
+    margin-top: 18px;
+}
+.pfActions {
+    gap: 7px;
+}
+.pfActions .secondary {
+    color: var(--blue);
+    background: var(--pale);
+    border-color: transparent;
+}
+.pfSection {
+    margin-top: 31px;
+}
+.pfSection > h2,
+.pfOffers > .line {
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--edge);
+    letter-spacing: -0.03em;
+}
+.pfRow {
+    display: grid;
+    grid-template-columns: minmax(130px, 24%) minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--edge);
+}
+.pfLabel {
+    align-self: start;
+    font-size: 14px;
+    color: var(--sub);
+    font-weight: 530;
+    gap: 9px;
+}
+.pfLabel .ico,
+.pfAlert .ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+}
+.pfContact,
+.pfRelation {
+    justify-content: flex-start;
+    width: 100%;
+    font-size: 16px;
+    line-height: 1.38;
+}
+.pfRelation {
+    padding: 3px 0;
+}
+.pfRelation > svg {
+    color: var(--blue);
+}
+.pfValue {
+    font-weight: 520;
+    display: block;
+}
+.profile small {
+    font-weight: 410;
+    margin-top: 2px;
+}
+.pfItem + .pfItem {
+    margin-top: 14px;
+}
+.pfContact small {
+    display: block;
+}
+.pfContact .pfDate {
+    white-space: nowrap;
+}
+.pfTools {
+    gap: 2px;
+}
+.pfTools button {
+    color: var(--sub);
+    padding: 7px;
+}
+.pfTools button svg,
+.pfHint svg {
+    width: 16px;
+    height: 16px;
+}
+.pfTools [data-choice="confirmado"][aria-pressed="true"],
+.pfTools [data-choice="confirmado"]:hover {
+    background: #d9f6ed;
+    color: #00675d;
+}
+.pfTools [data-choice="descartado"][aria-pressed="true"],
+.pfTools [data-choice="descartado"]:hover {
+    background: #ffe6e2;
+    color: #9b2d28;
+}
+.pfContact[data-status="descartado"] .pfValue {
+    text-decoration: line-through;
+    color: var(--sub);
+}
+.recent {
+    color: #087263;
+}
+.dark .recent {
+    color: #6de2ba;
+}
+.pfHint {
+    display: inline-flex;
+    gap: 5px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: #fff0d4;
+    color: #864900;
+    font-size: 14px;
+    margin-top: 4px;
+}
+.dark .pfHint {
+    background: #443323;
+    color: #ffce83;
+}
+.pfState .badge,
+.pfContact .badge {
+    margin: 5px 3px 0 0;
+}
+.pfAlert {
+    align-items: flex-start;
+    margin-top: 16px;
+    font-size: 15px;
+}
+.pfAlert .ico {
+    background: #fff0d4;
+    color: #864900;
+}
+.pfSide h2 {
+    font-size: 17px;
+    letter-spacing: -0.02em;
+    margin-bottom: 10px;
+}
+.pfPlaces {
+    list-style: none;
+    padding: 0 0 0 6px;
+}
+.pfPlaces li {
+    position: relative;
+    font-size: 15px;
+    padding: 0 0 16px 18px;
+    border-left: 1px dashed var(--line);
+}
+.pfPlaces li:last-child {
+    padding-bottom: 0;
+    border-color: transparent;
+}
+.pfPlaces li:before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: -6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 0 4px var(--pale);
+}
+.pfPlaces li:first-child:before {
+    background: #20a485;
+}
+.pfOrigin {
+    padding: 9px 0;
+    font-size: 15px;
+    border-bottom: 1px solid var(--edge);
+}
+.pfOrigin:last-child {
+    border: 0;
+}
+#pfNote {
+    min-height: 115px;
+}
+#pfOptions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+}
+.pfOffer {
+    justify-content: flex-start;
+    border: 1px dashed var(--line);
+    min-width: 0;
+    padding: 12px;
+}
+.pfOffer > svg {
+    color: var(--blue);
+}
+#sourceDialog {
+    padding: 18px;
+    width: min(500px, 96vw);
+    overflow: hidden;
+}
+#sourceDialog #sheet {
+    padding: 0;
+    height: min(74dvh, 740px);
+}
+#sourceDialog .catalogTools {
+    padding-top: 12px;
+}
+@media (max-width: 1130px) {
+    .profile {
+        padding: 20px 16px 55px;
+        gap: 14px;
+    }
+    .pfTop .grow {
+        min-width: calc(100% - 85px);
+    }
+    .pfRow {
+        display: block;
+    }
+    .pfLabel {
+        margin-bottom: 10px;
+    }
+    .pfTop .avatar {
+        width: 54px;
+        height: 54px;
+    }
+}
+@media (max-width: 940px) {
+    .profile {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .pfSide {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 620px) {
+    .profile {
+        padding: 12px 9px 40px;
+    }
+    .pfPaper {
+        padding: 16px 13px;
+    }
+    .pfTop {
+        gap: 10px;
+    }
+    .pfTop h1 {
+        font-size: 21px;
+    }
+    .pfContact {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px;
+    }
+    .pfContact > .grow {
+        grid-column: 1/-1;
+    }
+    .pfTools button {
+        min-height: 38px;
+        width: 38px;
+    }
+    .pfRelation {
+        flex-wrap: wrap;
+    }
+    .pfRelation .grow {
+        min-width: 48%;
+    }
+    #pfOptions,
+    .pfSide {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .pfSection {
+        margin-top: 23px;
+    }
+    .pfActions a,
+    .pfActions button {
+        padding: 8px 10px;
+    }
+    .pfOffers h2 {
+        font-size: 16px;
+    }
+    .pfOffers .link {
+        white-space: nowrap;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #rail {
+        transition: none;
+    }
+}
+@media print {
+    body:has(.profile) {
+        --ink: #13283b;
+        --paper: #fff;
+        --edge: #cbd7e3;
+        --bg: #fff;
+        --sub: #49596a;
+        --blue: #174476;
+        color-scheme: light;
+    }
+    body:has(.profile)
+        :is(
+            #rail,
+            header,
+            .pfActions,
+            .pfTools,
+            .pfMore,
+            .pfOffers,
+            .pfSide section:has(#pfNote),
+            .pfOrigin .link,
+            #toast
+        ) {
+        display: none !important;
+    }
+    body:has(.profile) :is(main, #content, .profile, .pfSide) {
+        display: block;
+        margin: 0;
+        padding: 0;
+        height: auto;
+        overflow: visible;
+    }
+    .profile .pfItem[hidden] {
+        display: block !important;
+    }
+    .pfItem,
+    .pfSide section,
+    .pfSection h2 {
+        break-inside: avoid;
+    }
+    .profile .recent {
+        color: #087263;
+    }
+    .pfPaper,
+    .pfSide section {
+        border: 0;
+    }
+}
+
+#drawer .profileLink {
+    gap: 5px;
+    background: var(--pale);
+    padding: 7px 8px;
+}
+#drawer .profileLink svg {
+    width: 16px;
+    height: 16px;
+}
+@media (max-width: 380px) {
+    #drawer .profileLink span {
+        display: none;
+    }
+}
+.pfTop .grow,
+.pfData,
+.pfRow,
+.pfTools,
+.pfSection {
+    min-width: 0;
+}
