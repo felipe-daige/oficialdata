@@ -346,7 +346,7 @@ final class ImoveisDaPessoa
             },
             'nome' => $titulo !== '' ? $titulo : ($soMatricula ? 'Matrícula '.$matricula : 'Imóvel com IPTU'),
             'lugar' => implode('/', array_filter([$i['cidade'] === null ? null : LaudoImovel::nome($i['cidade']), strtoupper((string) $i['uf']) ?: null])) ?: null,
-            'dados' => array_values(array_map(fn ($d) => ['rotulo' => $d[0], 'valor' => $d[1], 'largo' => mb_strlen($d[1]) > 24 || in_array($d[0], ['Empresa', 'Dono', 'Endereço', 'Área'], true) || ($d[0] === 'Cartório' && $soMatricula)], $dados)),
+            'dados' => array_values(array_map(fn ($d) => ['rotulo' => $d[0], 'valor' => $d[1]], $dados)),
             'origem' => $i['origem'].' '.($i['quando']?->timezone(AreaFicha::FUSO)->format('d/m/Y') ?? ''),
             'acao' => $vende ? ['rotulo' => 'Pedir a matrícula', 'gaveta' => true, 'url' => MarcaFicha::url('/app/certidoes/matricula/pedir?'.http_build_query(array_filter([
                 'uf' => strtoupper((string) $i['uf']), 'municipio' => $i['cidade'], 'cartorio' => $i['numero'], 'matricula' => preg_replace('/\D/', '', $i['matricula'])])))]

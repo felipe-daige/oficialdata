@@ -9,6 +9,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 - [x] 18/12/2026 **Empresas em que é sócio** (`empresas-socio`). Consulta nacional de R$ 2,90 para CPF e CNPJ, sem UF, nascimento ou liberação individual. Mesmo sem vínculos há cobrança. Se a base falhar, o valor volta. A ficha lê as empresas do pedido até a retenção de seis meses, sem alterar o risco dos cinco temas. “Criar ficha” só aparece para a conta do pedido quando há razão social e CNPJ válido.
 
+- [x] 18/12/2026: na ficha da pessoa, o cartão de imóvel ficou deitado, um por linha (maquete à esquerda, dados à direita): com um imóvel só, metade da tela ficava vazia.
 - [x] 18/12/2026 Cadastro gratuito de CPF ou CNPJ em Pessoas, sem pedido ou matrícula. A equipe pode editar nome e nascimento e iniciar consultas com a ficha preenchida. Sem plano nem pedido, a guarda é de 6 meses a partir do cadastro.
 
 - [x] 18/12/2026: **Imóveis ligados ao documento** na ficha da pessoa (`App\Support\Ficha\ImoveisDaPessoa`): matrícula, cartório, inscrição do IPTU e cadastro rural de tudo que a conta já pediu, sem consultar nada. Matrícula lida diz "Dono hoje", "Do cônjuge" ou "Já foi dono"; pesquisa nos cartórios e dado digitado no pedido ficam em "Falta confirmar". Cada imóvel tem a maquete do tipo dele (`partials/maquete-imovel`), no traço de `/app/relatorios`.
