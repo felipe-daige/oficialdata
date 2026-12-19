@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-18
 owner: OficialData
 tags: [provedor, origem, receita-federal]
 ---
@@ -17,6 +17,7 @@ tags: [provedor, origem, receita-federal]
 - [Smokes](smokes.md): referência às provas existentes e regra para novas medições.
 - [cadastro-pf](cadastro-pf.md): contrato/contexto técnico existente; observar sua data.
 - [cnd-federal](cnd-federal.md): contrato/contexto técnico existente; observar sua data.
+- A avulsa `empresas-socio` da Ficha usa `participacao_societaria` no provider próprio `rfb_dump`. [Contrato do parceiro](../../plataforma/api/relatorios.md).
 - [dump-rfb](dump-rfb.md): contrato/contexto técnico existente; observar sua data.
 
 ## Contrato e autoridade

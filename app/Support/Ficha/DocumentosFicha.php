@@ -48,6 +48,7 @@ final class DocumentosFicha
             ['certidao-justica-federal', 'Certidão da Justiça Federal', 'Se há ação contra a pessoa na Justiça Federal, como execução fiscal da União.', 'certidao-justica-federal', 'consulta-pessoa', null, 'Costuma sair em minutos; em algumas regiões, em algumas horas.'],
             ['protestos', 'Protestos em cartório', 'Se a pessoa tem título protestado nos cartórios de protesto do Brasil.', 'protestos', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
             ['debitos-federais', 'Débitos com a Receita Federal', 'Se a pessoa tem débito com a Receita Federal ou dívida ativa da União.', 'debitos-federais', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
+            [DocumentosPessoaApi::EMPRESAS, 'Empresas em que é sócio', 'Participações da pessoa ou empresa na base mensal da Receita Federal.', DocumentosPessoaApi::EMPRESAS, 'consulta-pessoa', null, 'Costuma sair em minutos.'],
             ['dividas', 'Dívidas e pendências federais', 'Registros de dívida ativa na PGFN e pendências no Cadin Nacional.', 'dividas', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
             ['sancoes', 'Sanções e listas restritivas', 'Registros em cadastros públicos e possíveis correspondências em listas internacionais.', 'sancoes', 'consulta-pessoa', null, 'Costuma sair em minutos.'],
             ['processos', 'Processos da pessoa', 'Os processos em que o CPF ou CNPJ aparece, em todo o Brasil, nos tribunais que pesquisam por CPF ou CNPJ.', 'processos', 'consulta-pessoa', null, 'Costuma sair em cerca de meia hora.'],

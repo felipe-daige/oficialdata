@@ -542,7 +542,8 @@ class DocumentosApiController extends Controller
             'resultado' => isset($s['resultado']['pessoas']) ? array_filter(['pessoas' => \App\Services\Relatorios\LeitorResultados::comTema($s['resultado']['pessoas']),
                 // Localizar pessoa: o resultado em campos, sem tribunal nenhum.
                 'endereco' => $s['resultado']['endereco'] ?? null, 'candidatos' => $s['resultado']['candidatos'] ?? null,
-                'tribunais' => isset($s['resultado']['endereco']) || isset($s['resultado']['candidatos']) ? null : rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->tribunais($lote), null, report: true)], fn ($v) => $v !== null)
+                'empresas' => $s['resultado']['empresas'] ?? null,
+                'tribunais' => isset($s['resultado']['empresas']) || isset($s['resultado']['endereco']) || isset($s['resultado']['candidatos']) ? null : rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->tribunais($lote), null, report: true)], fn ($v) => $v !== null)
                 // Pesquisa prévia: o que apareceu. Certidão de IPTU: se consta débito.
                 : ($s['status'] === 'pronto' ? rescue(fn () => app(\App\Services\Api\AndamentoApi::class)->resultado($lote), null, report: true) : null),
         ];

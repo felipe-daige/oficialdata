@@ -58,7 +58,7 @@ it('cada consulta monta as chaves do estado e do tipo', function () {
         ->and($api->chaves('certidao-justica-federal', 'PF', ''))->toBe(['certidao_trf'])
         ->and($api->chaves('protestos', 'PF', 'SP'))->toBe(['protestos'])
         ->and($api->chaves('debitos-federais', 'PJ', 'SP'))->toBe(['cnd_federal'])
-        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente', 'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome'])
+        ->and(DocumentosPessoaApi::DOCS)->toBe(['certidao-trabalhista', 'certidao-civel-tj', 'certidao-justica-federal', 'protestos', 'debitos-federais', 'dividas', 'sancoes', 'processos', 'endereco-recente', 'contatos-enderecos', 'endereco-completo', 'cpf-pelo-nome', 'empresas-socio'])
         ->and($api->chaves('endereco-recente', 'PF', ''))->toBe(['cadastro_quod'])->and($api->chaves('endereco-recente', 'PJ', ''))->toBe(['cadastro_quod'])
         ->and(DocumentosPessoaApi::ehPessoa('protestos'))->toBeTrue()
         ->and(DocumentosPessoaApi::ehPessoa('matricula'))->toBeFalse();
@@ -905,3 +905,45 @@ it('CPF pelo nome: devolve os candidatos e nenhuma pessoa consultada', function 
     $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')->assertJsonPath('data.0.resultado.pessoas', [])
         ->assertJsonPath('data.0.resultado.candidatos.lista.0', ['nome' => 'Jose Pereira Lima', 'cpf' => '529.982.247-25', 'nascimento' => '01/01/1990', 'sexo' => 'Masculino']);
 });
+
+it('empresas do sócio para CPF e CNPJ têm preço fechado sem UF ou nascimento', function () {
+    catalogoPessoa(['participacao_societaria']);
+    [, , $token] = contaPessoaDoc();
+    $api = app(DocumentosPessoaApi::class);
+    foreach (['PF' => '11144477735', 'PJ' => '11222333000181'] as $tipo => $doc) {
+        expect($api->chaves('empresas-socio', $tipo, ''))->toBe(['participacao_societaria']);
+        $this->postJson('/v1/orcamento/documento/empresas-socio', ['documento' => $doc, 'nome' => 'Ana Lima'], hPessoaDoc($token))->assertOk()->assertJsonPath('data.0.total', 2.9)->assertJsonPath('data.0.desconto_sobre', 0.0)->assertJsonPath('data.0.liberado', true);
+    }
+});
+
+it('empresas do sócio restringe os campos da API e do PDF ao vínculo consultado', function ($doc, $confianca, $rotulo) {
+    [, $owner, $t] = contaPessoaDoc();
+    $empresa = ['cnpj' => '11222333000181', 'razao_social' => 'Empresa Aurora', 'qualificacao_descricao' => 'Administrador', 'data_entrada' => '2010-10-15',
+        'municipio' => 'Santos', 'uf' => 'SP', 'situacao_cadastral' => 'Ativa', 'socios' => [['nome' => 'SEGREDO']], 'nome_socio' => 'SEGREDO'];
+    $lote = loteLocalizacao($owner, 'empresas-socio', ['participacao_societaria' => ['status' => 'Positiva', 'competencia' => '2026-10', 'participacoes' => [$empresa],
+        'encerradas' => [['cnpj' => '04252011000110', 'saida_detectada_em' => '2026-09']]]], ['participacao_societaria' => 2.9]);
+    if ($doc === 'PJ') {
+        App\Models\ConsultaResultado::where('consulta_lote_id', $lote->id)->first()->cliente->update(['tipo_pessoa' => 'PJ', 'documento' => '04252011000110']);
+    }
+    $r = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.status', 'pronto')
+        ->assertJsonPath('data.0.resultado.empresas.confianca', $confianca)->assertJsonPath('data.0.resultado.pessoas.0.consultada', false)
+        ->assertJsonPath('data.0.resultado.pessoas.0.fontes', [])->assertJsonPath('data.0.resultado.empresas.ativas.0.razao_social', 'Empresa Aurora');
+    expect($r->getContent())->not->toContain('SEGREDO');
+    $pdf = Storage::disk('local')->get("comprovantes/{$owner->id}/consulta-pessoa-{$lote->id}.pdf");
+    expect(str_contains($pdf, file_get_contents(public_path('images/orgaos/pdf/receita-federal.jpg'))))->toBeTrue();
+    $texto = pdfTextoPessoaDoc($pdf);
+    expect($texto)->toContain('Empresa Aurora', $rotulo, '10/2026', '09/2026', 'Empresa não detalhada')->not->toContain('SEGREDO');
+})->with([['PF', 'INDICIO', 'Possível vínculo'], ['PJ', 'EXATO', 'Vínculo exato']]);
+
+it('empresas do sócio cobra sem vínculo e devolve com base indisponível', function ($status, $devolvido) {
+    [, $owner, $t] = contaPessoaDoc();
+    $lote = loteLocalizacao($owner, 'empresas-socio', ['participacao_societaria' => ['status' => $status, 'competencia' => '2026-10', 'participacoes' => [], 'encerradas' => []]], ['participacao_societaria' => 2.9]);
+    $r = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.devolvido', $devolvido);
+    if (! $devolvido) {
+        $r->assertJsonPath('data.0.resultado.empresas.situacao', 'nada')->assertJsonPath('data.0.status', 'pronto');
+        $pdf = Storage::disk('local')->get("comprovantes/{$owner->id}/consulta-pessoa-{$lote->id}.pdf");
+        expect(pdfTextoPessoaDoc($pdf))->toContain('Nenhum vínculo')->not->toContain('Possível vínculo', 'Vínculo exato');
+    } else {
+        $r->assertJsonPath('data.0.status', 'falhou');
+    }
+})->with([['Negativa', 0.0], ['INDISPONIVEL', 2.9]]);

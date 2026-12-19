@@ -105,7 +105,7 @@ class PedidoTela
             'locacao' => ['perguntas' => $this->perguntasLocacao($comum, $andamento)] + $this->fita($andamento),
             'bens' => ['fontes' => $this->fontesBens($c, $andamento), 'mapa' => $this->mapaBens($comum['ufs'], $andamento)],
             // `consulta`: a base responde um dado, não emite certidão; a tela fala disso.
-            'processos', 'certidao', 'endereco' => ['tribunais' => $this->tribunais((array) ($andamento['tribunais'] ?? [])), 'orgao' => $this->orgao($p), 'consulta' => DocumentosFicha::exigeLogin((string) $p->produto) ? self::TEXTOS_LOCALIZAR[Str::after((string) $p->produto, 'documento-')] : null]
+            'processos', 'certidao', 'endereco' => ['tribunais' => $this->tribunais((array) ($andamento['tribunais'] ?? [])), 'orgao' => $this->orgao($p), 'consulta' => self::TEXTOS_CONSULTA[Str::after((string) $p->produto, 'documento-')] ?? null]
                 + ($familia === 'processos' ? [] : ['quem' => $this->quem($p), 'lista' => self::LISTAS[Str::after((string) $p->produto, 'documento-')] ?? null]),
             'cartorio' => ['cartorio' => (array) ($andamento['cartorio'] ?? []), 'emissor' => $this->emissor($p, $c),
                 // Certidão digital do registro de imóveis: 4 horas úteis (Lei 14.382/2022). As outras dependem do documento.
@@ -128,8 +128,8 @@ class PedidoTela
         $tela = $this->processando($p, $c, null);
         $final = ['tom' => $c['tom'] ?? 'info', 'frase' => $c['resumo'] ?? 'Está pronto.', 'botao' => 'Ver o resultado'];
 
-        if (DocumentosFicha::exigeLogin((string) $p->produto)) {
-            $achou = in_array(data_get($r, 'endereco.situacao'), ['achou', 'sem_data'], true) || data_get($r, 'candidatos.situacao') === 'achou'
+        if (DocumentosFicha::exigeLogin((string) $p->produto) || $p->produto === 'documento-empresas-socio') {
+            $achou = data_get($r, 'empresas.situacao') === 'achou' || in_array(data_get($r, 'endereco.situacao'), ['achou', 'sem_data'], true) || data_get($r, 'candidatos.situacao') === 'achou'
                 || array_filter([data_get($r, 'endereco.telefones'), data_get($r, 'endereco.emails')]) !== [];
 
             return array_replace($tela, ['veredito' => $achou ? 'achou' : 'vazio', 'placa' => $achou ? $this->placa((array) ($r['endereco'] ?? [])) : null,
@@ -481,6 +481,9 @@ class PedidoTela
         if ($lida === 'concluida') {
             return ['resultado-matricula', ['leitura' => $this->matricula($p), 'consultar' => data_get($c, 'leitura.consultar')]];
         }
+        if ($p->produto === 'documento-empresas-socio') {
+            return is_array($r['empresas'] ?? null) ? ['resultado-empresas', DadosDaPessoa::empresas($p, $r['empresas'])] : null;
+        }
         if (DocumentosFicha::exigeLogin((string) $p->produto)) {
             // Sem o dado (vencido e apagado) vale a ficha simples.
             return match (true) {
@@ -530,12 +533,12 @@ class PedidoTela
         }
     }
 
-    /** O que a tela diz enquanto a base responde: procurando, achou, não achou e o carimbo de não achou. */
     /**
      * A espera das certidões: em que lista o nome é procurado e o que a resposta quer dizer. Como no laudo, a negativa diz o
      * que o órgão achou ("nenhuma dívida encontrada"), nunca que não existe.
      */
     private const LISTAS = [
+        DocumentosPessoaApi::EMPRESAS => ['onde' => 'Receita Federal', 'achou' => 'Há empresas', 'vazio' => 'Nenhum vínculo'],
         'certidao-trabalhista' => ['onde' => 'Devedores da Justiça do Trabalho, do TST', 'nada' => 'Nenhuma dívida encontrada na Justiça do Trabalho', 'consta' => 'Há dívida na Justiça do Trabalho', 'botao' => 'Abrir a certidão'],
         'certidao-civel-tj' => ['onde' => 'Ações cíveis do Tribunal de Justiça', 'nada' => 'Nenhuma ação cível encontrada no tribunal', 'consta' => 'Há ação cível no tribunal', 'botao' => 'Abrir a certidão'],
         'certidao-justica-federal' => ['onde' => 'Ações da Justiça Federal', 'nada' => 'Nenhuma ação encontrada na Justiça Federal', 'consta' => 'Há ação na Justiça Federal', 'botao' => 'Abrir a certidão'],
@@ -546,7 +549,8 @@ class PedidoTela
         'certidao-iptu' => ['onde' => 'Dívidas de IPTU da prefeitura', 'nada' => 'Nenhuma dívida de IPTU encontrada', 'consta' => 'Há dívida de IPTU', 'botao' => 'Abrir a certidão'],
     ];
 
-    private const TEXTOS_LOCALIZAR = [
+    private const TEXTOS_CONSULTA = [
+        DocumentosPessoaApi::EMPRESAS => ['procurando' => 'Buscando empresas na Receita Federal', 'achou' => 'A busca encontrou empresas', 'vazio' => 'Nenhuma empresa encontrada', 'logo' => '/images/orgaos/mini/receita-federal.webp'],
         DocumentosPessoaApi::ENDERECO => ['procurando' => 'Procurando o endereço mais recente', 'achou' => 'A base tem endereço', 'vazio' => 'A base respondeu: sem endereço', 'carimbo' => 'SEM ENDEREÇO'],
         DocumentosPessoaApi::CONTATOS => ['procurando' => 'Procurando os contatos e endereços', 'achou' => 'A base tem contatos desta pessoa', 'vazio' => 'A base respondeu: sem cadastro', 'carimbo' => 'SEM CADASTRO'],
         DocumentosPessoaApi::COMPLETO => ['procurando' => 'Procurando nas duas bases', 'achou' => 'As bases têm dados desta pessoa', 'vazio' => 'As bases responderam: sem cadastro', 'carimbo' => 'SEM CADASTRO'],
@@ -565,9 +569,9 @@ class PedidoTela
 
         return [
             'sinal' => $l['sinal'], 'campos' => [], 'limite' => $l['limite'], 'avisos' => [], 'tituloOutros' => '', 'outros' => [], 'telefones' => [], 'emails' => [],
-            'candidatos' => array_map(fn (array $x) => ['nome' => $x['nome'] ?? 'Sem nome na base', 'cpf' => $x['cpf'],
+            'candidatos' => array_map(fn (array $x, int $i) => ['criar' => DadosDaPessoa::criar($p, $i), 'nome' => $x['nome'] ?? 'Sem nome na base', 'cpf' => $x['cpf'],
                 'campos' => array_values(array_filter([['rotulo' => 'CPF', 'valor' => $x['cpf']],
-                    ['rotulo' => 'Nascimento', 'valor' => $x['nascimento'] ?? 'A base não informa'], ($x['sexo'] ?? null) !== null ? ['rotulo' => 'Sexo', 'valor' => $x['sexo']] : null]))], $l['candidatos']),
+                    ['rotulo' => 'Nascimento', 'valor' => $x['nascimento'] ?? 'A base não informa'], ($x['sexo'] ?? null) !== null ? ['rotulo' => 'Sexo', 'valor' => $x['sexo']] : null]))], $l['candidatos'], array_keys($l['candidatos'])),
             'copiar' => null, 'devolvido' => (float) $p->devolvido,
         ];
     }

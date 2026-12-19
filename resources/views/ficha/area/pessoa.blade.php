@@ -31,10 +31,12 @@
                         @if ($p['nascimento'])<div><dt>Nascimento</dt><dd>{{ $p['nascimento'] }}</dd></div>@endif
                         @if ($p['conferida_em'])<div><dt>Conferido em</dt><dd>{{ $p['conferida_em'] }}</dd></div>@endif
                     </dl>
-                    <a class="pp-ir-pedidos" href="{{ MarcaFicha::url('/app/pessoas/'.$p['id'].'/editar') }}" data-relatorio data-titulo="Editar pessoa">Editar</a>
-                    @if ($p['onde'])
-                        <a class="pp-ir-pedidos" href="#pp-onde">@include('ficha.partials.icone', ['nome' => 'historico'])Ver pedidos e resultados ({{ count($p['onde']) }})</a>
-                    @endif
+                    <div class="pp-acoes-pessoa">
+                        <a class="pp-ir-pedidos" href="{{ MarcaFicha::url('/app/pessoas/'.$p['id'].'/editar') }}" data-relatorio data-titulo="Editar pessoa">Editar</a>
+                        @if ($p['onde'])
+                            <a class="pp-ir-pedidos" href="#pp-onde">@include('ficha.partials.icone', ['nome' => 'historico'])Ver pedidos e resultados ({{ count($p['onde']) }})</a>
+                        @endif
+                    </div>
                 </div>
                 <span class="a-selo a-selo--pronto {{ $tons[$p['selo']['tom']] ?? 'a-tom-neutro' }}">{{ $p['selo']['texto'] }}</span>
             </header>
@@ -193,6 +195,7 @@
                 </section>
             @endif
 
+            @include('ficha.partials.dados-da-pessoa')
             @if ($p['onde'])
             <section class="pp-secao" aria-labelledby="pp-onde">
                 <header class="pp-secao__cab"><h2 id="pp-onde" tabindex="-1">Onde apareceu</h2><span class="a-fina">{{ count($p['onde']) === 1 ? '1 pedido' : count($p['onde']).' pedidos' }}</span></header>

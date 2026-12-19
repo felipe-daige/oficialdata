@@ -7,6 +7,9 @@
             <div class="fi-doc__texto">
                 <p class="fi-trilha"><a href="{{ MarcaFicha::url('/') }}">Início</a> / <a href="{{ MarcaFicha::url('/') }}#documentos">Consultas avulsas</a></p>
                 <span class="fi-selo">{{ $pagina['grupo'] }}</span>
+                @if ($doc['slug'] === 'empresas-socio')
+                    @include('ficha.partials.orgaos', ['logos' => \App\Support\Ficha\OrgaosFicha::doDocumento($doc['slug'])])
+                @endif
                 <h1>{{ $doc['nome'] }}</h1>
                 <p class="fi-produto__pergunta">{{ $doc['descricao'] }}</p>
                 <ul class="fi-doc__recebe">

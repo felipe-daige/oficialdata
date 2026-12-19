@@ -349,6 +349,7 @@ Doze consultas de pessoa previstas para venda avulsa pela Ficha conforme a dispo
 | `certidao-civel-tj` | a cível do TJ do estado (`ComposicaoEssencial::certidoesTj`) | a certidão (o PDF do lote se o estado tiver mais de uma) |
 | `certidao-justica-federal` | `certidao_trf` | certidão unificada nacional do CJF, mesmo com UF informada |
 | `protestos` | só `protestos` (com datas, R$ 1,80 de custo medido); sem ela no ar, não vende | o PDF do lote |
+| `empresas-socio` | `participacao_societaria`, CPF e CNPJ, R$ 2,90 | vínculos da base mensal da Receita, sem os demais sócios |
 | `dividas` | PGFN e Cadin Nacional em `relatorios.composicao.dividas`, por tipo | PDF por fonte, separado da certidão fiscal |
 | `sancoes` | CEIS, CNEP, improbidade, OFAC, ONU e, para PJ, trabalho escravo em `relatorios.composicao.sancoes` | PDF por fonte com correspondências a conferir |
 | `endereco-recente` | só `cadastro_quod`, PF e PJ, R$ 9,90 (18/12/2026) | o endereço mais recente com a data em que a base o viu, em laudo; exige `finalidade` |
@@ -364,7 +365,7 @@ Doze consultas de pessoa previstas para venda avulsa pela Ficha conforme a dispo
 | `POST /v1/documentos/{doc}` | abre o lote: `referencia` (até 32), `emolumento_max` (opcional, ignorado), `preco_cotado` (opcional: o `total` do orçamento); `202` com `protocolo` | não (conta isenta) |
 
 Corpo: `documento`, `nome` (3 a 200), `uf` (das 27) e `nascimento` (`AAAA-MM-DD`, opcional).
-A UF é opcional para `certidao-justica-federal`, `processos`, `protestos`, `dividas`, `sancoes` e as quatro de localizar pessoa no orçamento e no pedido. A Ficha a omite.
+A UF é opcional para `certidao-justica-federal`, `processos`, `protestos`, `dividas`, `sancoes`, `empresas-socio` e as quatro de localizar pessoa no orçamento e no pedido. A Ficha a omite.
 Em Dívidas, a base local da PGFN pode usar uma UF enviada por um parceiro para desempatar homônimos com CPF parcial.
 Sem desempate, a fonte pode devolver resultado ambíguo. Só entra fonte no ar, que
 aceita o tipo e, no CPF, que emite com nome e nascimento (o que a Ficha pergunta). `liberado: false` com
@@ -406,6 +407,9 @@ motivos. Documento inválido é `422` (`Confira o CPF ou CNPJ.`).
   - `nome_confere` (`true`, `false` ou `null`): compara com o nome do pedido. O nome que a base traz nunca sai na resposta.
   - `falecido`: a base indica titular falecido.
   - `emails`, `bases` (`quod`, `localizacao`) e `faltou` (a base que não respondeu) vêm nas três de endereço.
+- **`empresas-socio`** (18/12/2026). Nome e documento bastam. Preço fechado em `api.consultas_pessoa.preco_fixo` (`API_PESSOA_PRECO_EMPRESAS_SOCIO`, padrão R$ 2,90), sem desconto. A falta de vínculo é cobrada. Falha da fonte após o pedido devolve o total. Em `resultado.pessoas`, a pessoa fica com `consultada=false` e sem linhas de risco.
+  - `resultado.empresas` contém `situacao` (`achou` ou `nada`), `competencia` (mês da base), `confianca` (`INDICIO` para CPF parcial e nome, `EXATO` para CNPJ), `ativas` e `encerradas`.
+  - Cada item traz `cnpj`, `razao_social`, `situacao`, `qualificacao`, `entrada`, `saida_detectada_em`, `municipio` e `uf`. Dados ausentes são nulos. Até oito empresas detalhadas nas duas listas juntas. Saída indica o mês em que o vínculo sumiu da base. O laudo usa apenas esses campos, inclusive na versão com marca do cliente.
 - **`contatos-enderecos`, `endereco-completo` e `cpf-pelo-nome`** (18/12/2026, `DocumentosPessoaApi::COM_LIBERACAO`):
   - 🔴 só para a conta parceira liberada nas chaves da base de localização (`FonteSensivel`, ficha do usuário no admin).
     Sem a liberação, `opcoes` publica `null`, o orçamento volta `liberado: false` e o pedido é `422`. Não vende pela metade:
