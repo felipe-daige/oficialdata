@@ -1,8 +1,10 @@
 {{-- A mesma oferta no início, em Plano e crédito e na contratação. --}}
 @php
+    use App\Support\Ficha\ConsultasAssinante;
     use App\Support\Ficha\MarcaFicha;
     use App\Support\Ficha\PrecosVitrine;
 
+    $ofertas = $planos->isNotEmpty() ? ConsultasAssinante::ofertas() : [];
     $perfis = [
         'ficha_entrada' => 'Para quem consulta imóveis de vez em quando.',
         'ficha_corretor' => 'Para quem negocia imóveis todos os meses.',
@@ -33,11 +35,13 @@
                 <p class="fi-assinatura__credito">Crédito mensal total<strong>{{ PrecosVitrine::brl($credito) }}</strong></p>
                 <ul>
                     @if ($desconto > 0)
-                        <li>@include('ficha.partials.icone', ['nome' => 'porcento']){{ $desconto }}% de desconto</li>
+                        <li>@include('ficha.partials.icone', ['nome' => 'porcento']){{ $desconto }}% de desconto nos relatórios</li>
+                    @endif
+                    @if ($ofertas)
+                        <li>@include('ficha.partials.icone', ['nome' => 'lupa'])<span>Consultas a partir de <strong class="fi-nowrap">{{ PrecosVitrine::brl(min($ofertas)) }}</strong></span></li>
                     @endif
                     <li>@include('ficha.partials.icone', ['nome' => 'documento'])PDF com sua marca</li>
                     <li>@include('ficha.partials.icone', ['nome' => 'equipe']){{ $usuarios }} {{ $usuarios === 1 ? 'usuário' : 'usuários' }}</li>
-                    <li>@include('ficha.partials.icone', ['nome' => 'certo-circulo'])Sem fidelidade</li>
                 </ul>
                 @if ($contexto !== 'contratacao')
                     <a class="fi-botao" href="{{ MarcaFicha::url(($contexto === 'area' ? '/app/planos' : '/planos').'?plano='.$opcao->codigo) }}">Assinar {{ $opcao->nome }}</a>
@@ -49,5 +53,12 @@
             </li>
         @endforeach
     </ul>
-    <p class="fi-vitrine__nota">Use o crédito em consultas e relatórios. O que sobrar vale até o fim do próximo ciclo. Emolumentos do cartório à parte.</p>
+    @if ($ofertas)
+        <p class="fi-vitrine__ofertas">
+            @foreach ($ofertas as $consulta => $valor)
+                <span>{{ $consulta }} por <strong class="fi-nowrap">{{ PrecosVitrine::brl($valor) }}</strong></span>
+            @endforeach
+        </p>
+    @endif
+    <p class="fi-vitrine__nota"><strong>Sem fidelidade.</strong> Use o crédito em consultas e relatórios. O que sobrar vale até o fim do próximo ciclo. Emolumentos do cartório à parte.</p>
 </div>

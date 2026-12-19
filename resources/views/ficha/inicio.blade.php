@@ -162,7 +162,7 @@
             <div class="fi-largura">
                 <div class="fi-secao__cab">
                     <h2 id="titulo-planos">Receba mais crédito do que paga.</h2>
-                    <p>Escolha seu plano e economize em cada consulta.</p>
+                    <p>Use o crédito em consultas e relatórios com preços de assinante.</p>
                 </div>
                 @include('ficha.partials.plano', ['contexto' => 'inicio'])
             </div>

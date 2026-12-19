@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-14
+atualizado: 2026-12-19
 owner: OficialData
 tags: [provedor, cndt, tst, smokes, ledger]
 ---
@@ -193,3 +193,7 @@ cada POST abre consulta nova com protocolo e débito próprios; GET acompanha o 
 Compatibilidade com identificador explícito opcional mantida.44 testes/539 asserções e3/22 da
 Pesquisa Prévia, Node/Postman e24 cenas claro/escuro desktop/celular, sem rede real. Sem TST/OCR,
 custo R$0. [Contrato vigente](../../plataforma/api/README.md#cada-post-inicia-uma-nova-consulta--18102026).
+
+## 2026-12-19 — Preço de assinante da Ficha
+
+A certidão trabalhista usa a tabela de assinantes da Ficha. Catálogo consultado em leitura. Cotação simulada em teste de aplicação, sem emissão nem chamada paga.

@@ -8,13 +8,14 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 # Ficha do Imóvel
 
 - [x] 19/12/2026 — A seção “Imóvel e pessoas no mesmo pedido.” apresenta uma prévia interativa da matrícula explicada, das certidões e dos vínculos entre as pessoas.
+- [x] 19/12/2026 — Ficha do Imóvel aplica preços exclusivos em duas consultas, retira o simulador e ajusta o cabeçalho e o card Sanções.
 - [x] 19/12/2026 — Ficha do Imóvel compartilha os cards de planos e relatórios entre site e conta, destaca o crédito mensal total e simplifica a barra lateral.
 - [x] 19/12/2026 — Ficha do Imóvel destaca a economia potencial e simula relatórios por plano em `/app/plano`.
 - [x] 19/12/2026 — Cabeçalho da ficha da pessoa com ícone de perfil para CPF e de prédio para CNPJ.
 - [x] 19/12/2026 — A ficha da pessoa exibe ícones nos títulos dos cinco temas e dos imóveis ligados ao CPF ou CNPJ.
 - [x] 18/12/2026: Matrícula explicada mostra a emissão e o prazo escrito, quem pode vender, perguntas de conferência e histórico de dono em dono com o texto dos atos. No computador o papel do cartório abre na largura toda, resposta sem dado some e o vermelho só marca perigo.
 - [x] 18/12/2026: dados e pagamento do pedido em uma faixa compacta, com código separado e duas colunas no celular.
-- [x] 18/12/2026 **Empresas em que é sócio** (`empresas-socio`). Consulta nacional de R$ 2,90 para CPF e CNPJ, sem UF, nascimento ou liberação individual. Mesmo sem vínculos há cobrança. Se a base falhar, o valor volta. A ficha lê as empresas do pedido até a retenção de seis meses, sem alterar o risco dos cinco temas. “Criar ficha” só aparece para a conta do pedido quando há razão social e CNPJ válido.
+- [x] 18/12/2026 **Empresas em que é sócio** (`empresas-socio`). Consulta nacional de R$ 2,90 no avulso e R$ 0,99 para assinantes, para CPF e CNPJ, sem UF, nascimento ou liberação individual. Mesmo sem vínculos há cobrança. Se a base falhar, o valor volta. A ficha lê as empresas do pedido até a retenção de seis meses, sem alterar o risco dos cinco temas. “Criar ficha” só aparece para a conta do pedido quando há razão social e CNPJ válido.
 
 - [x] 18/12/2026: na ficha da pessoa, o cartão de imóvel ficou deitado, um por linha (maquete à esquerda, dados à direita): com um imóvel só, metade da tela ficava vazia.
 - [x] 18/12/2026 Cadastro gratuito de CPF ou CNPJ em Pessoas, sem pedido ou matrícula. A equipe pode editar nome e nascimento e iniciar consultas com a ficha preenchida. Sem plano nem pedido, a guarda é de 6 meses a partir do cadastro.
@@ -570,6 +571,7 @@ para gastar em qualquer produto. Valores em `config('planos.ficha')`, linhas em 
 - **Validade:** na renovação, a sobra acima de um mês de crédito vence (`aparaCreditoCampanha`,
   rollover 1x) e o balde vale até o fim do ciclo seguinte. Quem para de pagar usa o que tem por uns
   60 dias; o `trial:expirar-saldo` apaga o resto.
+- **Consultas com preço de assinante** em `planos.consultas_ficha`. Os quatro planos vigentes e suas equipes pagam R$ 0,99 em Empresas em que é sócio e R$ 3,49 em Certidão trabalhista. A tabela não acumula desconto percentual. A cotação respeita o piso da API e preserva o preço original para executar e calcular devoluções. O menor valor anunciado acompanha as opções disponíveis. Emolumentos seguem à parte.
 - **Desconto:** `margem_avulsa` do plano, o mesmo mecanismo da OficialData, só na parte nossa.
 - **Pedido logado:** sem repetir os dados de comprador, com o desconto; crédito e saldo primeiro, Pix
   só do que falta (mínimo de R$ 5 do Asaas; a diferença fica no saldo). Cobrindo tudo, o relatório
@@ -612,6 +614,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 ## Log
 
 - 19/12/2026 — O início usa um caso fictício em três abas com a maquete da área, histórico de atos e certidões por pessoa. A prévia funciona com HTML e CSS, sem consulta externa ou dados da conta.
+- 19/12/2026 — A vitrine e o débito usam os preços de assinante. Sem fidelidade fica abaixo dos cards e o simulador saiu de Plano e crédito. A página inicial aproxima os logos de Sanções e mantém a identificação da OficialData no rodapé.
 
 - 19/12/2026 — O início, Plano e crédito e a contratação exibem a mensalidade e o crédito mensal total, sem apresentar a diferença como bônus adicional. A simulação por relatório fica abaixo dos planos na conta. O início compartilha as miniaturas e os órgãos de Relatórios, com links públicos e sem preços avulsos. A barra lateral mantém apenas a marca Ficha do Imóvel.
 

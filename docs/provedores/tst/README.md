@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-01
+atualizado: 2026-12-19
 owner: OficialData
 tags: [judicial, tribunal, tst]
 ---
@@ -51,3 +51,5 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 - 2026-10-16 — CNDT aberta na API pública (`/v1/consultas/cndt`, beta, R$ 0,30); contrato e decisão em [cndt.md](cndt.md#api-pública-post-v1consultascndt--aberta-em-2026-10-16-beta); roteiro de review de 03/09 congelado.
+
+- 19/12/2026 — A certidão trabalhista usa a tabela de assinantes da Ficha. [Regras comerciais](../../produtos/ficha-do-imovel.md). A integração e a cobrança da API permanecem iguais.

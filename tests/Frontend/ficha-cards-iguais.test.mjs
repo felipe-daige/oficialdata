@@ -116,3 +116,27 @@ test('a barra de baixo do celular mostra os cinco nomes inteiros', async () => {
     }
     await page.close();
 });
+
+test('início mantém os quatro logos e o nome Sanções dentro do cartão', async () => {
+    for (const tema of ['light', 'dark']) {
+        const page = await browser.newPage({ colorScheme: tema });
+        await page.goto(base + 'inicio');
+        await page.evaluate(() => document.fonts.ready);
+        const card = page.locator('.fi-catalogo a[href$="/sancoes"]');
+        const grupo = await card.evaluate(a => a.closest('[data-grupo]').dataset.grupo);
+        await page.locator(`.fi-catalogo__abas input[value="${grupo}"]`).evaluate(input => input.checked = true);
+        for (const largura of [...LARGURAS, 761, 1101]) {
+            await page.setViewportSize({ width: largura, height: 900 });
+            const dentro = await card.evaluate(a => {
+                const caixa = a.getBoundingClientRect();
+                const itens = [...a.querySelectorAll('.fi-orgao, strong')];
+                return caixa.width > 0 && itens.length === 5 && itens.every(item => {
+                    const r = item.getBoundingClientRect();
+                    return r.left >= caixa.left && r.right <= caixa.right && r.top >= caixa.top && r.bottom <= caixa.bottom;
+                });
+            });
+            assert.ok(dentro, `Sanções em ${largura}px, ${tema}`);
+        }
+        await page.close();
+    }
+});

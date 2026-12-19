@@ -663,23 +663,6 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .a-sem-plano { display: grid; gap: 16px; margin-bottom: 16px; }
 .a-sem-plano__faixa { padding: 22px 24px; border-radius: 20px; background: var(--rail); color: #FAFDFA; }
 .a-sem-plano__faixa h2 { color: var(--limao); font-size: 25px; margin-bottom: 6px; }
-.a-simulador { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0; padding: 0; border: 0; min-width: 0; }
-.a-simulador legend { padding: 0; margin-bottom: 10px; font-weight: 800; }
-.a-simulador label { padding: 10px 14px; border: 1px solid var(--pauta); background: var(--folha); border-radius: 24px; cursor: pointer; font-size: 14px; font-weight: 700; }
-.a-simulador label:hover { border-color: var(--verde); }
-.a-simulador label:has(:checked) { background: var(--acao); color: var(--acao-t); }
-.a-simulador label:has(:focus-visible) { outline: 3px solid var(--foco); outline-offset: 2px; }
-.a-simulador input { position: absolute; opacity: 0; }
-.a-simulador__resultados { display: grid; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
-.a-simulador__resultados li { padding: 14px; border-radius: 12px; background: var(--faixa); }
-.a-simulador__resultados strong { display: block; font-size: 14px; color: var(--suave); }
-.a-simulador__resultados [data-rende] { font-size: 18px; font-weight: 800; color: var(--titulo); }
-@container (max-width: 780px) {
-    .a-simulador__resultados { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.a-sem-plano:has([value="pronto-para-anunciar"]:checked) [data-rende]:not([data-rende="pronto-para-anunciar"]),
-.a-sem-plano:has([value="posso-comprar"]:checked) [data-rende]:not([data-rende="posso-comprar"]),
-.a-sem-plano:has([value="imoveis-da-pessoa"]:checked) [data-rende]:not([data-rende="imoveis-da-pessoa"]) { display: none; }
 .a-plano-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; margin-bottom: 16px; }
 .a-plano-linha:not(:has(.a-plano-acoes)) { grid-template-columns: minmax(0, 1fr); }
 .a-saldo-cartao { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border: 1px solid var(--pauta); border-radius: 18px; background: var(--folha); }

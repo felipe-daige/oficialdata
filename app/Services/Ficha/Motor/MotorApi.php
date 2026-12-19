@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\Relatorios\RelatorioPedidoService;
 use App\Services\SaldoService;
+use App\Support\Ficha\ConsultasAssinante;
 use App\Support\Ficha\ProdutosFicha;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\PendingRequest;
@@ -67,6 +68,11 @@ class MotorApi implements MotorRelatorios
         }
 
         $preco = $this->comDesconto($dono, $p);
+        $exclusivo = ConsultasAssinante::preco($dono, $this->documento($pedido) ?? '');
+        if ($exclusivo !== null && $preco['emolumento'] === 0.0 && isset($p['piso'])) {
+            // Mantém a cotação original da API e respeita o piso, sem acumular descontos.
+            $preco['total'] = $preco['nosso'] = min($preco['nosso'], max($exclusivo, (float) $p['piso']));
+        }
         if (isset($pedido['reconsultar'])) {
             if (empty($p['fontes']) || ! is_array($p['fontes'])) {
                 throw new RuntimeException(self::SEM_PRECO);
