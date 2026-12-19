@@ -3,7 +3,7 @@
     use App\Support\Ficha\DocumentosFicha;
     use App\Support\Ficha\FichaDaPessoa;
     use App\Support\Ficha\MarcaFicha;
-    // Pessoas (canvas aprovado em 14/12/2026): toda pessoa ou empresa que entrou num pedido da conta. Busca pelo nome ou
+    // Pessoas (canvas aprovado em 14/12/2026): cadastros e participantes de pedidos da conta. Busca pelo nome ou
     // pelo documento inteiro, filtro por papel, e uma linha por pessoa com o selo do que foi consultado.
     $tons = ['erro' => 'a-tom-vermelho', 'alerta' => 'a-tom-amarelo', 'ok' => 'a-tom-verde', 'vai' => 'a-tom-info', 'neutro' => 'a-tom-neutro'];
     $url = fn (?string $papel) => MarcaFicha::url('/app/pessoas').(($q = http_build_query(array_filter(['papel' => $papel, 'q' => $busca]))) !== '' ? '?'.$q : '');
@@ -22,6 +22,7 @@
                 @if ($filtro)<input type="hidden" name="papel" value="{{ $filtro }}">@endif
                 <label class="a-busca"><span class="a-sr">Buscar pessoa</span>@include('ficha.partials.icone', ['nome' => 'lupa'])<input type="search" name="q" value="{{ $busca }}" placeholder="Nome, CPF ou CNPJ" autocomplete="off" maxlength="120"></label>
             </form>
+            <a class="a-btn" href="{{ MarcaFicha::url('/app/pessoas/nova') }}" data-relatorio data-titulo="Adicionar pessoa">@include('ficha.partials.icone', ['nome' => 'mais'])Adicionar pessoa</a>
             @if ($jaTenho)<a class="a-btn a-btn--leve" href="{{ $jaTenho }}">@include('ficha.partials.icone', ['nome' => 'lupa-lista'])Já tenho a matrícula</a>@endif
         @endif
     </header>
@@ -30,9 +31,10 @@
         <section class="pp-vazio">
             <span class="pp-vazio__icone" aria-hidden="true">@include('ficha.partials.icone', ['nome' => 'pessoas'])</span>
             <h2>Ninguém por aqui ainda</h2>
-            <p>Toda pessoa ou empresa que entrar num pedido aparece aqui, com o que foi consultado e quando. Quem a leitura achar na matrícula, como outro dono ou o cônjuge, também.</p>
+            <p>Cadastre uma pessoa ou empresa de graça com CPF ou CNPJ. Você pode consultar depois. Quem aparecer nos pedidos e nas matrículas também entra aqui.</p>
             <div class="pp-vazio__acoes">
-                <a class="a-btn" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir') }}">@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
+                <a class="a-btn" href="{{ MarcaFicha::url('/app/pessoas/nova') }}" data-relatorio data-titulo="Adicionar pessoa">@include('ficha.partials.icone', ['nome' => 'mais'])Adicionar pessoa</a>
+                <a class="a-btn a-btn--linha" href="{{ MarcaFicha::url('/app/relatorios/posso-comprar/pedir') }}">@include('ficha.partials.icone', ['nome' => 'mais'])Nova ficha</a>
                 @if ($jaTenho)<a class="a-btn a-btn--leve" href="{{ $jaTenho }}">@include('ficha.partials.icone', ['nome' => 'lupa-lista'])Já tenho a matrícula</a>@endif
             </div>
         </section>
@@ -56,7 +58,7 @@
                             <span class="pp-quem"><strong>{{ $p['nome'] }}</strong><span class="a-datilo">{{ $p['documento'] }}</span></span>
                             <span class="pp-papel"><span>{{ $p['papel'] }}</span>@if ($p['achado'])<span class="pp-achado">Achado na matrícula</span>@endif</span>
                             <span class="pp-selo"><span class="a-selo {{ $tons[$p['selo']['tom']] ?? 'a-tom-neutro' }}">{{ $p['selo']['texto'] }}</span></span>
-                            <span class="pp-quando">{{ $p['quando'] }}</span>
+                            <span @class(['pp-quando', 'pp-cadastro' => $p['cadastrada']])>{{ $p['quando'] }}</span>
                             <span class="pp-seta" aria-hidden="true">@include('ficha.partials.icone', ['nome' => 'seta'])</span>
                         </a>
                     </li>
@@ -69,6 +71,11 @@
                 </nav>
             @endif
         @endif
-        <p class="a-fina pp-guarda">Só a sua conta vê. Com plano, a pessoa fica enquanto ele durar; sem plano, 6 meses depois do último pedido.</p>
+        <p class="a-fina pp-guarda">Só a sua conta vê. Com plano, a pessoa fica enquanto ele durar. Sem plano, fica por 6 meses a partir do último pedido ou, se não houver pedido, do cadastro.</p>
     @endif
+    @include('ficha.partials.gaveta', ['fechar' => 'Fechar e voltar à lista'])
 @endsection
+
+@push('scripts')
+    <script src="{{ MarcaFicha::url('js/ficha-painel.js') }}?v={{ filemtime(public_path('js/ficha-painel.js')) }}" defer></script>
+@endpush

@@ -17,6 +17,26 @@ use Illuminate\Support\Facades\Schema;
  */
 class PessoasFicha
 {
+    public function cadastrar(User $user, string $documento, string $nome, ?string $nascimento): FichaPessoa
+    {
+        return DB::transaction(function () use ($user, $documento, $nome, $nascimento) {
+            $dados = compact('nome', 'nascimento');
+            // O índice único resolve inserções simultâneas. Bloquear a linha antes de completar lacunas.
+            $pessoa = FichaPessoa::query()->lockForUpdate()->firstOrCreate(
+                ['user_id' => $user->accountOwner()->id, 'documento' => $documento],
+                ['tipo' => Documento::ehCpf($documento) ? 'PF' : 'PJ'] + $dados
+            );
+            if (! $pessoa->wasRecentlyCreated) {
+                $pessoa->fill(array_filter($dados, fn ($valor, $campo) => filled($valor) && blank($pessoa->$campo), ARRAY_FILTER_USE_BOTH));
+                if ($pessoa->isDirty()) {
+                    $pessoa->save();
+                }
+            }
+
+            return $pessoa;
+        });
+    }
+
     /** Recolhe na primeira vez e quando as pessoas do resultado mudam; a marca em `dados` é um hash, sem dado pessoal. */
     public function recolherSeMudou(FichaPedido $p): void
     {
@@ -31,7 +51,7 @@ class PessoasFicha
     }
 
     /**
-     * Guarda (Felipe, 11/12/2026): plano vigente = fica (`guardar_ate` nulo); sem plano = último pedido + 6 meses; o plano
+     * Guarda (Felipe, 11/12/2026): plano vigente = fica (`guardar_ate` nulo); sem plano = último pedido (ou cadastro sem pedido) + 6 meses; o plano
      * acabou = 6 meses a partir de quando a Ficha percebe. O prazo só cresce. Vencida, a pessoa é apagada com o que foi
      * guardado dela. Conta apagada leva tudo pela chave estrangeira.
      *
@@ -61,7 +81,7 @@ class PessoasFicha
                 ->chunkById(200, function ($pessoas) use ($sub, &$apagadas) {
                     foreach ($pessoas as $p) {
                         $prazos = array_filter([
-                            $p->ultimo_pedido !== null ? \Carbon\CarbonImmutable::parse($p->ultimo_pedido)->addMonthsNoOverflow(PedidoFichaService::MESES_DADOS) : null,
+                            \Carbon\CarbonImmutable::parse($p->ultimo_pedido ?? $p->created_at)->addMonthsNoOverflow(PedidoFichaService::MESES_DADOS),
                             $p->guardar_ate?->toImmutable(),
                             // Estava guardada pelo plano, que acabou: 6 meses a partir de agora.
                             $sub !== null && $p->guardar_ate === null ? now()->toImmutable()->addMonthsNoOverflow(PedidoFichaService::MESES_DADOS) : null,
