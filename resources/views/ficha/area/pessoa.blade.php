@@ -6,6 +6,13 @@
     // Desde 16/12/2026 cada tema tem o atalho dele (ver, consultar, acompanhar) e mostra quando está sendo consultado
     // (js/ficha-pessoa.js atualiza a página sozinha).
     $tons = ['erro' => 'a-tom-vermelho', 'alerta' => 'a-tom-amarelo', 'ok' => 'a-tom-verde', 'vai' => 'a-tom-info', 'neutro' => 'a-tom-neutro'];
+    $iconesTema = [
+        'processos' => 'balanca',
+        'protestos' => 'recibo',
+        'dividas' => 'dinheiro',
+        'certidoes' => 'certificado',
+        'sancoes' => 'escudo',
+    ];
     $sinal = ['x' => '✕', 'atencao' => '!', 'ok' => '✓', '-' => '–'];
     $lido = ['x' => 'pesa', 'atencao' => 'olhar com atenção', 'ok' => 'nada consta', '-' => 'não consultado'];
     $selo = ['x' => 'a-tom-vermelho', 'atencao' => 'a-tom-amarelo', 'ok' => 'a-tom-verde', '-' => 'a-tom-neutro'];
@@ -85,7 +92,10 @@
                 <section class="pp-secao" id="tema-{{ $tema }}" aria-labelledby="pp-t-{{ $tema }}" data-tema="{{ $tema }}">
                     <header class="pp-secao__cab">
                         <div class="pp-secao__titulo">
-                            <h2 id="pp-t-{{ $tema }}">{{ $t['rotulo'] }}</h2>
+                            <h2 id="pp-t-{{ $tema }}">
+                                @include('ficha.partials.icone', ['nome' => $iconesTema[$tema]])
+                                {{ $t['rotulo'] }}
+                            </h2>
                             @if ($t['consultado'])<span class="a-selo {{ $selo[$t['icone']] }}">{{ $t['texto'] }}</span>@endif
                         </div>
                         @unless ($t['agora'])@include('ficha.partials.pessoa-acao', ['t' => $t, 'curto' => false])@endunless

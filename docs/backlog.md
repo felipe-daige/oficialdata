@@ -1,10 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-18
+atualizado: 2026-12-19
 owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — A ficha da pessoa exibe ícones nos títulos dos cinco temas e dos imóveis ligados ao CPF ou CNPJ.
 - [x] 18/12/2026 — Ficha do Imóvel ganhou configuração de marca e prévia do PDF em Meu perfil.
 - [x] 18/12/2026 Ficha do Imóvel ganhou cadastro gratuito e edição de pessoas sem pedido, com guarda desde o cadastro.
 
