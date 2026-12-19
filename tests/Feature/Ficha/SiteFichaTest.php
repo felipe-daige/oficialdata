@@ -104,7 +104,8 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
 
     config(['app.ficha_compra' => false]);
     $this->get(FICHA_HOST.'/')->assertOk()->assertDontSee('id="planos"', false)->assertDontSee('R$ 799')
-        ->assertSee('Os pedidos ainda não estão abertos');
+        ->assertSee('Os pedidos ainda não estão abertos')
+        ->assertDontSeeText('Puxar uma ficha');
 });
 
 it('o menu leva às seções do início, em qualquer página, sem as páginas de planos e de consultas', function () {
@@ -622,7 +623,9 @@ it('como funciona, matrícula explicada, perguntas e fechamento com menos texto'
     config(['app.ficha_compra' => true]);
     $html = $this->get(FICHA_HOST.'/')->assertOk()
         ->assertSeeTextInOrder(['Escolha a ficha', 'Pague no Pix ou no plano', 'Assinante usa o crédito do mês', 'Receba o PDF',
-            'R.4/17.902', 'Explicada', 'Dono atual', 'Confere', 'Hipoteca de 2015', 'Cancelada', 'Ônus hoje', 'Nenhum', 'Vendedor', 'Nada consta',
+            'Matrícula nº 17.902', 'Quem pode vender?', 'Hipoteca registrada', 'Hipoteca cancelada',
+            'Ver trecho da matrícula', 'R.4/17.902', 'Vendedor e cônjuge', '3 certidões negativas',
+            'Justiça do Trabalho', 'TJMS', 'Quem está na negociação?', 'Proprietário e vendedor', 'Cônjuge do vendedor',
             'Exemplo ilustrativo, com dados inventados.',
             'O que vem numa ficha?', 'Preciso do número da matrícula?', 'Quanto tempo leva?', 'De onde vêm os dados?',
             'A ficha substitui um advogado?', 'Posso mandar para o meu cliente?',
@@ -817,6 +820,9 @@ it('o menu segue a mesma ordem das seções do início', function () {
 it('o início conta as novidades: outros donos e cônjuge, "Já tenho a matrícula" e a marca no PDF, que já existe', function () {
     $html = $this->get(FICHA_HOST.'/')->assertOk()->getContent();
     preg_match('#<section[^>]*aria-labelledby="titulo-diferenca".*?</section>#s', $html, $secao);
+    foreach (['matricula', 'certidoes', 'pessoas'] as $aba) {
+        expect($secao[0] ?? '')->toContain('aria-controls="previa-'.$aba.'"', 'id="previa-'.$aba.'"');
+    }
     expect($secao[0] ?? '')->toContain('Outros donos e cônjuge, conferidos')->toContain('Vendedor e cônjuge')
         ->toContain('href="'.FICHA_HOST.'/documentos/leitura-matricula"')->toContain('Já tem o PDF da matrícula?')
         ->and($html)->toContain('Sua marca no PDF, no plano')

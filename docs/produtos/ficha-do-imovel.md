@@ -7,6 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 19/12/2026 — A seção “Imóvel e pessoas no mesmo pedido.” apresenta uma prévia interativa da matrícula explicada, das certidões e dos vínculos entre as pessoas.
 - [x] 19/12/2026 — Ficha do Imóvel compartilha os cards de planos e relatórios entre site e conta, destaca o crédito mensal total e simplifica a barra lateral.
 - [x] 19/12/2026 — Ficha do Imóvel destaca a economia potencial e simula relatórios por plano em `/app/plano`.
 - [x] 19/12/2026 — Cabeçalho da ficha da pessoa com ícone de perfil para CPF e de prédio para CNPJ.
@@ -609,6 +610,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 19/12/2026 — O início usa um caso fictício em três abas com a maquete da área, histórico de atos e certidões por pessoa. A prévia funciona com HTML e CSS, sem consulta externa ou dados da conta.
 
 - 19/12/2026 — O início, Plano e crédito e a contratação exibem a mensalidade e o crédito mensal total, sem apresentar a diferença como bônus adicional. A simulação por relatório fica abaixo dos planos na conta. O início compartilha as miniaturas e os órgãos de Relatórios, com links públicos e sem preços avulsos. A barra lateral mantém apenas a marca Ficha do Imóvel.
 

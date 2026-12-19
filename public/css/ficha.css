@@ -683,7 +683,6 @@ button.fi-botao:disabled { opacity: .6; cursor: progress; }
 .fi-etiquetas li { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem .8rem; border: 1px solid var(--fi-pauta); border-radius: 999px; background: color-mix(in srgb, var(--fi-folha) 80%, transparent); font-size: .875rem; font-weight: 600; line-height: 1.3; }
 .fi-etiquetas .fi-icone { color: var(--fi-titulo); }
 .fi-etiquetas .fi-selo { padding: .05rem .45rem; font-size: .875rem; }
-.fi-etiquetas--coluna { flex-direction: column; align-items: flex-start; }
 
 /* Topo: título, os 3 sinais, o palco com as folhas, botão e 3 selos com ícone. */
 .fi-abre { background-color: var(--fi-papel); border-bottom: 1px solid var(--fi-pauta); }
@@ -916,26 +915,85 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
 .fi-passos__folha span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--tom); }
 .fi-passos__folha b { position: absolute; top: -1.15rem; right: -.85rem; padding: .1rem .45rem; border: 2px solid var(--tom); border-radius: 5px; background: var(--tom-fundo); color: var(--tom); font-size: .875rem; text-transform: uppercase; transform: rotate(-9deg); }
 
-/* Imóvel e pessoas: o trecho da matrícula, a seta "Explicada" e a ficha. Dados inventados. */
-.fi-traduz { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 3rem; align-items: center; }
-.fi-traduz__lado { display: flex; flex-direction: column; gap: 1.25rem; }
-.fi-traduz__par { display: grid; grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1fr); gap: .75rem 1rem; align-items: center; }
-.fi-traduz__matricula { position: relative; height: 190px; margin: 0; padding: .9rem 1rem; overflow: hidden; border: 1px solid var(--fi-pauta); border-radius: 10px; background: var(--fi-folha); }
-.fi-traduz__matricula::after { content: ""; position: absolute; inset: auto 0 0; height: 56px; background: linear-gradient(transparent, var(--fi-folha)); }
-.fi-traduz__matricula figcaption { margin-bottom: .5rem; color: var(--fi-tinta-suave); font-size: .875rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.fi-traduz__matricula p { margin-bottom: .5rem; color: var(--fi-tinta-suave); font-size: .875rem; line-height: 1.4; }
-.fi-traduz__seta { display: flex; flex-direction: column; align-items: center; gap: .4rem; color: var(--fi-titulo); font-size: .875rem; font-weight: 800; }
-.fi-traduz__seta span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #10422E; color: var(--fi-limao); }
-.fi-traduz__seta .fi-icone { width: 22px; height: 22px; }
-.fi-traduz__ficha { padding: .9rem 1rem .4rem; border: 2px solid var(--fi-titulo); border-radius: 12px; background: var(--fi-folha); box-shadow: 0 16px 32px rgba(9, 37, 24, .12); }
-.fi-traduz__rotulo { display: flex; align-items: center; gap: .5rem; margin-bottom: .25rem; color: var(--fi-carimbo); font-size: .875rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.fi-traduz__rotulo span { padding: .05rem .45rem; border-radius: 6px; background: var(--fi-limao); color: #10422E; letter-spacing: 0; text-transform: none; }
-.fi-traduz__ficha ul { list-style: none; margin: 0; padding: 0; }
-.fi-traduz__ficha li { display: flex; align-items: center; gap: .6rem; padding: .55rem 0; border-top: 1px solid var(--fi-pauta); color: var(--tom); }
-.fi-traduz__ficha li strong { flex: 1; color: var(--fi-tinta); font-size: .9375rem; }
-.fi-traduz__ficha li em { padding: .15rem .55rem; border-radius: 6px; background: var(--tom-fundo); font-size: .875rem; font-style: normal; font-weight: 700; white-space: nowrap; }
-.fi-traduz__nota { grid-column: 1 / -1; color: var(--fi-tinta-suave); font-size: .875rem; }
-
+/* Prévia do pedido. O palco mantém o verde do resultado nos dois temas. */
+.fi-previa { text-align: center; }
+.fi-previa__apoio { margin: .75rem auto 2rem; color: var(--fi-tinta-suave); text-wrap: balance; font-size: 1.125rem; }
+.fi-previa__quadro {
+    padding: clamp(1rem, 3vw, 2.5rem) clamp(1rem, 4vw, 3rem) 1.25rem;
+    border-radius: 24px; color: var(--fi-hero-texto); background: radial-gradient(ellipse at 22% 48%, #18543c, transparent 48%), #092518;
+    box-shadow: 0 16px 34px #0925181c; border: 1px solid #28513e;
+}
+.fi-previa__abas { display: flex; width: fit-content; margin: 0 auto; padding: 5px; border: 1px solid #39634e; border-radius: 16px; background: #051e14; }
+.fi-previa__abas label { position: relative; cursor: pointer; }
+.fi-previa__abas label > span {
+    display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .5rem 1.35rem; min-height: 46px;
+    border-radius: 11px; font-weight: 700; color: #d4e6dc;
+}
+.fi-previa__abas label:hover > span { background: #214b39; }
+.fi-previa__abas input:checked + span { background: var(--fi-limao); color: #092518; }
+.fi-previa__abas input:focus-visible + span { outline: 3px solid white; outline-offset: 2px; }
+.fi-previa__painel { display: none; grid-template-columns: 45fr 55fr; gap: 3%; margin-top: 2rem; align-items: center; min-height: 365px; }
+.fi-previa__quadro:has([value="matricula"]:checked) #previa-matricula,
+.fi-previa__quadro:has([value="certidoes"]:checked) #previa-certidoes,
+.fi-previa__quadro:has([value="pessoas"]:checked) #previa-pessoas { display: grid; }
+.fi-previa__cena { color: #c4dbcf; }
+.fi-previa__cena h3 { color: #fff; font-size: clamp(1.4rem, 2.2vw, 2rem); margin: 1rem auto .4rem; }
+.fi-previa__codigo { font: 700 1rem 'Courier Prime', monospace; letter-spacing: .07em; text-transform: uppercase; color: var(--fi-limao); }
+.fi-previa__cena > svg { display: block; width: 100%; max-width: 480px; margin: 1.25rem auto 0; }
+.fi-previa__cena > .fi-icone { width: 100px; height: 100px; margin-block: 2rem; color: var(--fi-limao); }
+.fi-previa__vinculo { display: flex; justify-content: center; align-items: center; gap: 1rem; margin: 2rem auto; font-size: 2rem; color: var(--fi-limao); }
+.fi-previa__vinculo b { display: grid; place-items: center; width: 2.6em; height: 2.6em; border-radius: 50%; color: #10422e; background: #d6efdc; }
+.fi-previa__vinculo b:last-child { background: #ffedce; }
+.fi-previa__papel {
+    padding: clamp(1.25rem, 2.5vw, 2rem); text-align: left; border-radius: 18px; border: 1px solid var(--fi-pauta);
+    background: var(--fi-folha); color: var(--fi-tinta); box-shadow: 0 12px 24px #02130c33;
+}
+.fi-previa__papel h3 { margin-bottom: .45rem; font-size: clamp(1.25rem, 2vw, 1.625rem); }
+.fi-previa__selo, .fi-previa__pessoa strong { display: flex; gap: .4rem; align-items: center; color: var(--fi-carimbo); font-weight: 800; }
+.fi-previa__selo { width: fit-content; margin-bottom: 1rem; padding: .35rem .75rem; border-radius: 10px; background: var(--fi-carimbo-fundo); font-size: .875rem; }
+.fi-previa__atos { list-style: none; margin: 1rem 0; padding: 0; }
+.fi-previa__atos li { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .8rem; padding: .35rem 0 .35rem 1.5rem; }
+.fi-previa__atos li::before { content: ""; position: absolute; left: 5px; height: 100%; width: 2px; background: var(--fi-pauta); }
+.fi-previa__atos li:first-child::before { top: 50%; height: 50%; }
+.fi-previa__atos li:last-child::before { bottom: 50%; height: 50%; }
+.fi-previa__atos li::after { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--fi-folha); border: 2px solid var(--fi-carimbo); }
+.fi-previa__atos li:last-child::after { background: var(--fi-carimbo); }
+.fi-previa__atos time { font-weight: 800; }
+.fi-previa small { display: block; font-size: .875rem; color: var(--fi-tinta-suave); font-weight: 600; }
+.fi-previa details, .fi-previa__pessoa + .fi-previa__pessoa { border-top: 1px solid var(--fi-pauta); margin-top: .85rem; padding-top: .6rem; }
+.fi-previa summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: .5rem; cursor: pointer; color: var(--fi-titulo); font-weight: 800; list-style: none; }
+.fi-previa summary::-webkit-details-marker { display: none; }
+.fi-previa summary::after { content: "+"; font-size: 1.4rem; }
+.fi-previa [open] summary::after { content: "−"; }
+.fi-previa summary:hover { text-decoration: underline; }
+.fi-previa details p { margin: .5rem 0; }
+.fi-previa .fi-datilo { padding: 1rem; background: var(--fi-faixa); border-radius: 8px; }
+.fi-previa__pessoa strong { margin-top: .5rem; }
+.fi-previa__nota { margin-top: 1.35rem; color: #bed1c5; font-size: .875rem; }
+.fi-previa .fi-etiquetas, .fi-previa__acoes { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem; }
+.fi-previa__acoes { gap: 1rem 1.5rem; }
+.fi-previa__acoes .fi-botao { margin: 0; gap: .6rem; border-radius: 10px; }
+@media (max-width: 850px) {
+    .fi-previa__painel { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .fi-previa__cena > svg { max-width: 350px; }
+    .fi-previa__longo { display: none; }
+}
+@media (max-width: 540px) {
+    .fi-previa__quadro { padding: .75rem; border-radius: 18px; }
+    .fi-previa__abas { width: 100%; }
+    .fi-previa__abas label { flex: 1; }
+    .fi-previa__abas label > span { flex-direction: column; padding: .5rem 0; gap: .2rem; font-size: .875rem; }
+    .fi-previa__papel { padding: 1rem; border-radius: 12px; }
+    .fi-previa__atos li { gap: .4rem; padding-left: 1rem; }
+    .fi-previa__vinculo { font-size: 1.5rem; }
+    .fi-previa__acoes .fi-botao { width: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .fi-previa__painel { animation: fi-previa-entra .28s ease-out; }
+    .fi-previa__cena > svg { transition: transform .35s ease; }
+    .fi-previa__cena:hover > svg { transform: translateY(-5px); }
+}
+@keyframes fi-previa-entra { from { opacity: 0; transform: translateY(6px); } }
 /* Planos compartilhados entre site, área da conta e contratação. */
 .fi-vitrine { container-type: inline-size; }
 .fi-assinaturas { list-style: none; margin: 0; padding: 18px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 14px; }
@@ -1034,12 +1092,6 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
 }
 @media (max-width: 940px) {
     .fi-abre__grade { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "titulo" "sinais" "palco" "acoes" "selos"; gap: 1rem; padding-block: 1.25rem 1.75rem; }
-    .fi-traduz { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-    .fi-traduz__lado { display: contents; }
-    .fi-traduz__lado h2 { order: 0; }
-    .fi-traduz__par { order: 1; }
-    .fi-traduz__lado .fi-etiquetas { order: 2; flex-direction: row; }
-    .fi-traduz__lado .fi-traduz__ja { order: 3; }
     .fi-final__grade { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; }
     .fi-final__texto { padding-block: 2.5rem 1.5rem; }
     .fi-final__palco { height: 300px; }
@@ -1086,10 +1138,6 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
     .fi-passos__tela > * { scale: .82; }
     .fi-passos__texto { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; }
     .fi-passos h3 { font-size: 1.125rem; }
-    .fi-traduz__par { grid-template-columns: minmax(0, 1fr); }
-    .fi-traduz__seta { flex-direction: row; justify-self: center; gap: .5rem; padding: .3rem .9rem .3rem .35rem; border-radius: 999px; background: #10422E; color: var(--fi-limao); }
-    .fi-traduz__seta span { width: 26px; height: 26px; background: transparent; }
-    .fi-traduz__seta .fi-icone { width: 18px; height: 18px; transform: rotate(90deg); }
     .fi-final .fi-botao--limao { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .fi-catalogo li a { transition: none; } }
@@ -1148,9 +1196,3 @@ html[data-theme="dark"] .fi-abre__grifo { background: linear-gradient(transparen
 .fi-orgaos-faixa>span:first-child{flex-basis:100%;font-size:14px;font-weight:700;opacity:.8}
 .fi-orgaos-faixa .fi-orgaos--p{--o:32px;max-width:100%}
 [data-theme="dark"] .fi-orgaos-faixa{border-top-color:rgba(211,233,219,.18)}
-
-/* "Já tem o PDF da matrícula?" no início (15/12/2026): link com a seta, que anda no hover como a dos botões. */
-.fi-traduz__ja { display: inline-flex; align-items: center; gap: .4rem; color: inherit; }
-.fi-traduz__ja .fi-icone { transition: transform .15s ease; }
-.fi-traduz__ja:hover .fi-icone { transform: translateX(3px); }
-@media (prefers-reduced-motion: reduce) { .fi-traduz__ja .fi-icone { transition: none; } }
