@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-19
 owner: OficialData
 tags: [provedor, origem, prefeituras]
 ---
+
+- [x] 19/12/2026 — A pausa da InfoSimples retira da cobertura da CND municipal as cidades exclusivas da revenda. A cobertura direta permanece sujeita ao provedor `prefeitura_municipal` e à configuração de cada cidade. Ver [controle por provedor](../../plataforma/camada-consultas/README.md).
 
 > **Seletor multi-origem:** este diretório descreve fontes que escolhem município, UF ou regional. Não representa um órgão único; contratos locais específicos ficam na instituição correspondente.
 

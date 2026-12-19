@@ -6,6 +6,7 @@ use App\Models\FonteChamada;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\PausaProvedor;
 use App\Services\Consultas\Saude\FonteSaudeService;
 use App\Services\Provedores\RegistroCustoProvedor;
 use App\Services\Provedores\RegistroTempoChamada;
@@ -45,6 +46,10 @@ final class ProviderObservado implements \App\Services\Consultas\Contracts\Provi
 
     public function consultar(string $slug, array $params): RespostaProvider
     {
+        if (PausaProvedor::ativa($this->nome())) {
+            return PausaProvedor::recusa();
+        }
+
         // Slug sem fonte conhecida (endpoint chamado fora do catálogo, ex.: probe de descoberta)
         // não tem linha em `integracao_statuses` — não há status a publicar.
         $chave = $this->registry->chavePorSlug($slug, $this->interno->nome());

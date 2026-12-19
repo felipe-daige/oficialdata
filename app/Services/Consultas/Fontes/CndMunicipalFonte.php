@@ -11,7 +11,8 @@ class CndMunicipalFonte extends FonteCertidaoInfoSimples implements \App\Service
 
     private static function revendaAtiva(): bool
     {
-        return (bool) config('consultas.cnd_municipal.infosimples_ativo', true);
+        return (bool) config('consultas.cnd_municipal.infosimples_ativo', true)
+            && ! \App\Services\Consultas\PausaProvedor::ativa('infosimples');
     }
 
     public function chave(): string

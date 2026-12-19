@@ -1,9 +1,25 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-19
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
+
+## Controle por provedor
+
+- [x] 19/12/2026 — Chaves individuais para os 113 provedores do `ProviderResolver`. A lista alfabética fica no fim do `.env.example`. Uma nova entrada no registro já recebe a chave no Laravel. Inclua também o exemplo correspondente.
+
+Para suspender somente a InfoSimples no ambiente do OficialData, defina
+
+```dotenv
+CONSULTAS_PROVEDOR_INFOSIMPLES_ATIVO=false
+```
+
+A regra é `CONSULTAS_PROVEDOR_<NOME>_ATIVO`, com o nome de execução em maiúsculas. Ausência ou `true` mantém os controles existentes, inclusive token, habilitação da integração, cobertura, autorização e pausa por fonte. Use `false` para bloquear. A alteração requer recarregar a configuração em cache e reiniciar os workers pelo fluxo de deploy. Para retomar, volte a `true` e repita o procedimento. A configuração é por ambiente e não depende de consulta de saldo.
+
+O catálogo preserva caminhos próprios mapeados. A matriz verifica o provedor efetivo por alvo antes de cotar. O job reavalia a pausa e usa o fluxo de devolução do adiantamento. `ProviderObservado::consultar` recusa a chamada antes de registrar custo ou voto de saúde. A InfoSimples também verifica a pausa na classe concreta porque existem comandos que a recebem diretamente. A regra geral cobre chamadas pelo resolver. Integrações externas ao motor e chamadas a classes concretas fora dele precisam de verificação própria. Uma chamada já enviada não pode ser cancelada pela chave.
+
+Teste de referência em `tests/Feature/Consultas/PausaProvedorTest.php`.
 
 ## Cota diária de consultas — 08/12/2026
 
