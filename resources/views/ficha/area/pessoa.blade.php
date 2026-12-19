@@ -13,12 +13,13 @@
     $pedidosPorLink = array_column($p['onde'], null, 'link');
     $comDado = array_filter($p['temas'], fn ($t) => $t['consultado'] || $t['agora']);
     $semDado = array_filter($p['temas'], fn ($t) => ! $t['consultado'] && ! $t['agora']);
+    $im = $p['imoveis'];
 @endphp
 
 @section('conteudo')
     <a class="pp-voltar" href="{{ MarcaFicha::url('/app/pessoas') }}">@include('ficha.partials.icone', ['nome' => 'voltar'])Pessoas</a>
 
-    <div class="pp-ficha" data-pessoa data-marca="{{ $p['marca'] }}" @if ($p['consultando']) data-andamento="{{ MarcaFicha::url('/app/pessoas/'.$p['id'].'/andamento') }}" @endif>
+    <div class="pp-ficha" data-pessoa data-marca="{{ $p['marca'] }}" @if ($p['consultando'] || $im['agora']) data-andamento="{{ MarcaFicha::url('/app/pessoas/'.$p['id'].'/andamento') }}" @endif>
         <article class="pp-folha">
             <header class="pp-topo">
                 <div>
@@ -54,6 +55,18 @@
                             @include('ficha.partials.pessoa-acao', ['t' => $t, 'curto' => true])
                         </li>
                     @endforeach
+                    {{-- Imóveis não é aprovação nem pendência: só diz quantos apareceram e quantos falta confirmar. --}}
+                    <li class="pp-tema pp-tema--{{ $im['agora'] && $im['total'] === 0 ? 'agora' : ($im['confirmar'] > 0 ? 'atencao' : ($im['total'] > 0 ? 'ok' : 'nada')) }}">
+                        @if ($im['agora'])<span class="pp-gira" aria-hidden="true"></span>@else<span class="pp-sinal" aria-hidden="true">{{ $im['confirmar'] > 0 ? '!' : ($im['total'] > 0 ? '✓' : '–') }}</span>@endif
+                        <span class="pp-tema__nome">Imóveis</span>
+                        <span class="pp-pontos" aria-hidden="true"></span>
+                        <span class="pp-tema__resp">{{ $im['resumo'] }}</span>
+                        @if ($im['total'] > 0 || ! $im['procurar'] || $im['agora'])
+                            <a class="pp-acao" href="#tema-imoveis" aria-label="Ver imóveis">Ver</a>
+                        @else
+                            <a class="pp-acao pp-acao--pedir" href="{{ $im['procurar']['url'] }}" data-relatorio data-titulo="{{ $im['procurar']['nome'] }}" aria-label="Procurar imóveis nos cartórios">Consultar</a>
+                        @endif
+                    </li>
                 </ul>
             </section>
 
@@ -139,6 +152,8 @@
                     @unless ($t['agora'])<div class="pp-secao__pe">@include('ficha.partials.pessoa-acao', ['t' => $t, 'curto' => false])</div>@endunless
                 </section>
             @endforeach
+
+            @include('ficha.partials.pessoa-imoveis')
 
             @if ($semDado !== [])
                 @php
