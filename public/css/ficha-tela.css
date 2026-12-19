@@ -140,24 +140,14 @@
   .a .t-cheia .t-cheia__pe button{min-width:36px}
 }
 
-/* Pagamento e dados do pedido: aberto, em grade, com os dois caminhos embaixo. */
-.t-dados{width:min(1240px,calc(100% - 32px));margin:8px auto 40px;box-sizing:border-box;padding:20px 22px;border:1px solid var(--t-pauta);border-radius:16px;background:var(--t-folha);display:flex;flex-direction:column;gap:16px}
-.a .t-dados h2{display:flex;align-items:center;gap:10px;margin:0;color:var(--t-titulo);font-size:19px}
-.t-dados h2 svg{box-sizing:content-box;padding:9px;background:var(--t-faixa);border-radius:11px;flex:none}
-.t-dados__colunas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start;gap:16px 32px}
-.t-dados__resumo{padding:14px 18px;background:var(--t-faixa);border-radius:14px}
-.t-dados__total,.t-dados__lista>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px 14px;flex-wrap:wrap}
-.t-dados__total{align-items:center;font-weight:700;color:var(--t-titulo);padding-bottom:10px;border-bottom:1px solid var(--t-pauta)}
-.t-dados__total strong{font-size:25px;font-variant-numeric:tabular-nums}
-.t-dados__lista{margin:0}
-.t-dados__lista>div{padding:9px 0}
-.t-dados__lista>div:last-child{padding-bottom:0}
-.t-dados__info>div+div{border-top:1px solid var(--t-pauta)}
-.t-dados__lista dt{display:flex;align-items:center;gap:8px;color:var(--t-suave);font-size:14px;font-weight:600}
-.t-dados__lista dd{margin:0 0 0 auto;text-align:right;color:var(--t-tinta);font-size:16px;font-weight:600;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.t-dados__credito :is(dt,dd){color:var(--t-verde);font-weight:700}
-.t-dados__acoes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-top:16px;border-top:1px solid var(--t-pauta)}
-.a .t-dados__voltar{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--t-titulo);font-weight:700;text-decoration:none}.t-dados__voltar:hover{text-decoration:underline}
+/* Pagamento e dados do pedido: faixa flexível e duas colunas no celular. */
+.t-dados{width:calc(min(100%,1240px) - 2 * clamp(16px,3vw,40px));margin:8px auto 40px;box-sizing:border-box;padding:18px 22px;border:1px solid var(--t-pauta);border-radius:16px;background:var(--t-folha);display:flex;flex-wrap:wrap;align-items:center;gap:14px 36px;overflow-wrap:anywhere}
+.t-dados dl{display:contents}
+.t-dados dt{color:var(--t-suave);font-size:14px;font-weight:600}
+.t-dados dd{margin:2px 0 0;color:var(--t-tinta);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.t-dados__total dd{font-size:19px;color:var(--t-titulo)}
+.t-dados__credito :is(dt,dd){color:var(--t-verde)}
+.t-dados .a-btn{margin-left:auto}
 
 /* A janela da marca. */
 .t-marca{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);box-sizing:border-box;padding:28px;border:0;border-radius:18px;background:var(--t-folha);color:var(--t-tinta);box-shadow:0 30px 80px rgba(4,22,13,.35)}
@@ -194,9 +184,8 @@
   .t-visor--lado .t-visor__folha,.t-visor--lado .t-visor__folha[data-fora]{display:block;width:148px;scroll-snap-align:start}
   .t-visor--lado .t-visor__folha figcaption{display:block;margin-top:8px;color:var(--t-titulo);font-size:14px;font-weight:800}
   .t-visor__palco{padding:12px;gap:12px}
-  .t-dados{padding:18px 16px}.t-dados__resumo{padding:12px}
-  .t-dados__lista dd{font-size:15px}.t-dados__lista>div{gap:4px 8px}
-  .t-dados__acoes{flex-direction:column;align-items:stretch}.t-dados__acoes .a-btn{justify-content:center;min-height:50px}.t-dados__voltar{justify-content:center}
+  .t-dados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;padding:16px;align-items:start}
+  .t-dados .a-btn{grid-column:1/-1;margin:0;height:50px}
   .t-marca{padding:22px 18px}
 }
 @media (prefers-reduced-motion:reduce){.t-tela *{animation:none!important;transition:none!important}}

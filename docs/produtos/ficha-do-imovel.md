@@ -7,6 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 18/12/2026: dados e pagamento do pedido em uma faixa compacta, com código separado e duas colunas no celular.
 - [x] 18/12/2026: na ficha da pessoa, o cartão de imóvel ficou deitado, um por linha (maquete à esquerda, dados à direita): com um imóvel só, metade da tela ficava vazia.
 - [x] 18/12/2026: **Imóveis ligados ao documento** na ficha da pessoa (`App\Support\Ficha\ImoveisDaPessoa`): matrícula, cartório, inscrição do IPTU e cadastro rural de tudo que a conta já pediu, sem consultar nada. Matrícula lida diz "Dono hoje", "Do cônjuge" ou "Já foi dono"; pesquisa nos cartórios e dado digitado no pedido ficam em "Falta confirmar". Cada imóvel tem a maquete do tipo dele (`partials/maquete-imovel`), no traço de `/app/relatorios`.
 - [x] 18/12/2026: telas de espera novas. Certidões, protestos, dívidas, sanções, IPTU e CPF pelo nome: lista em ordem alfabética, com o veredito no lugar do nome (`processando-certidao`). Endereço, contatos e localização: mapa que desce até a casa (`processando-endereco`). Busca de processos: versão própria para o celular, com todos os tribunais numa tela.
