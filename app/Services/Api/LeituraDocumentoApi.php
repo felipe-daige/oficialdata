@@ -205,6 +205,7 @@ class LeituraDocumentoApi
         $onus = fn (array $o, array $campos) => ['tipo' => LeituraMatricula::TIPOS_ONUS[$o['tipo'] ?? ''] ?? 'Ônus'] + $so($o, $campos);
 
         return [
+            'documento' => $so((array) ($l['documento'] ?? []), ['emitido_em', 'validade_dias']),
             'imovel' => $so((array) ($l['imovel'] ?? []), ['matricula', 'endereco', 'cartorio', 'descricao', 'area']),
             'donos' => array_values(array_map(fn ($d) => $so((array) $d, ['nome', 'documento', 'fracao', 'estado_civil', 'regime_bens', 'ato'])
                 + ['falecido' => (bool) ($d['falecido'] ?? false), 'conjuge' => is_array($d['conjuge'] ?? null) ? $so($d['conjuge'], ['nome', 'documento']) : null],

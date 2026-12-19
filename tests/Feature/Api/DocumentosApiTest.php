@@ -305,7 +305,8 @@ it('leitura concluída sai com donos, ônus, alertas e a ressalva, sem trecho ne
     $lote = loteComLeitura($owner);
     $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk();
     App\Models\MatriculaLeitura::sole()->update(['status' => 'concluida', 'alertas' => [['codigo' => 'alienacao_fiduciaria', 'nivel' => 'amarelo', 'texto' => 'Alienação em vigor.', 'atos' => ['R.5']]],
-        'leitura' => ['imovel' => ['matricula' => '555', 'endereco' => 'Rua A, 10', 'trecho' => 'SEGREDO'],
+        'leitura' => ['documento' => ['emitido_em' => '2026-10-19', 'validade_dias' => 30, 'trecho' => 'SEGREDO'],
+            'imovel' => ['matricula' => '555', 'endereco' => 'Rua A, 10', 'trecho' => 'SEGREDO'],
             'proprietarios_atuais' => [['nome' => 'MARIA PRADO', 'documento' => '11144477735', 'fracao' => '50%', 'ato' => 'R.4', 'falecido' => false, 'estado_civil' => 'casada',
                 'regime_bens' => 'comunhão parcial', 'conjuge' => ['nome' => 'JOAO PRADO', 'documento' => null, 'trecho' => 'SEGREDO'], 'trecho' => 'SEGREDO']],
             'cadeia' => [['ato' => 'R.2'], ['ato' => 'R.4']],
@@ -315,6 +316,7 @@ it('leitura concluída sai com donos, ônus, alertas e a ressalva, sem trecho ne
     $l = $this->getJson('/v1/documentos/'.$lote->id, hDocumentos($t))->assertOk()->json('data.0.leitura');
 
     expect($l['estado'])->toBe('concluida')
+        ->and($l['documento'])->toBe(['emitido_em' => '2026-10-19', 'validade_dias' => 30])
         ->and($l['donos'][0])->toMatchArray(['nome' => 'MARIA PRADO', 'documento' => '11144477735', 'fracao' => '50%', 'estado_civil' => 'casada', 'regime_bens' => 'comunhão parcial', 'ato' => 'R.4'])
         ->and($l['donos'][0]['conjuge'])->toBe(['nome' => 'JOAO PRADO', 'documento' => null])
         ->and($l['onus_vigentes'][0])->toMatchArray(['tipo' => 'Penhora', 'credor' => 'BANCO X', 'valor' => 'R$ 86.400,00', 'ato' => 'Av.5'])

@@ -45,7 +45,15 @@ class PedidoTela
         }
         $resultado = $this->resultado($p, $c);
 
-        return $resultado === null ? null : ['nome' => $resultado[0], 'script' => in_array($resultado[0], ['resultado-compra', 'resultado-anunciar'], true) ? 'resultado-laudo' : $resultado[0], 'escura' => false, 'dados' => $this->comum($p, $c) + $resultado[1]];
+        if ($resultado === null) {
+            return null;
+        }
+        $dados = $this->comum($p, $c);
+        if ($resultado[0] === 'resultado-matricula') {
+            $dados = array_intersect_key($dados, array_flip(['pdf', 'feito', 'feitos']));
+        }
+
+        return ['nome' => $resultado[0], 'script' => in_array($resultado[0], ['resultado-compra', 'resultado-anunciar'], true) ? 'resultado-laudo' : $resultado[0], 'escura' => false, 'dados' => $dados + $resultado[1]];
     }
 
     /** A família do pedido: as telas de processamento mudam com o que está sendo feito. */
@@ -479,7 +487,7 @@ class PedidoTela
             return null;
         }
         if ($lida === 'concluida') {
-            return ['resultado-matricula', ['leitura' => $this->matricula($p), 'consultar' => data_get($c, 'leitura.consultar')]];
+            return ['resultado-matricula', ['matricula' => self::limpar(MatriculaExplicada::de($p, $c['daConta'] ?? false))]];
         }
         if ($p->produto === 'documento-empresas-socio') {
             return is_array($r['empresas'] ?? null) ? ['resultado-empresas', DadosDaPessoa::empresas($p, $r['empresas'])] : null;
