@@ -1363,3 +1363,9 @@ html[data-theme="dark"] .pedido-incorporado input[type="date"] { color-scheme: d
     .pedido-incorporado .a-campo:has(input:is([data-mascara="cartorio"], [data-mascara="matricula"],
         [name$="[livro]"], [name$="[folha]"], [name$="[folhas]"])) { flex: 1 1 max(124px, calc(50% - 6px)); }
 }
+
+.pp-complemento, .pp-complemento article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; overflow-wrap: anywhere; }
+.pp-complemento dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(180px,100%),1fr)); gap: 12px; }
+.pp-complemento dt { font-size: 14px; color: var(--suave); }
+.pp-complemento dd { margin: 3px 0; font-weight: 700; }
+.pp-oferta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--pauta); }

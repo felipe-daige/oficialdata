@@ -98,6 +98,7 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/app/consultas', [AreaFichaController::class, 'consultas'])->name('conta.consultas');
     Route::get('/app/pedidos', [AreaFichaController::class, 'pedidos'])->name('conta.pedidos');
     // Pessoas cadastradas ou encontradas em pedidos da conta.
+    Route::post('/app/pessoas/pedido/{token}/{posicao}', [AreaFichaController::class, 'pessoaDoPedido'])->whereNumber('posicao')->middleware('throttle:30,1,ficha-pessoa')->name('conta.pessoa.pedido');
     Route::get('/app/pessoas/nova', [AreaFichaController::class, 'formPessoa'])->name('conta.pessoa.nova');
     Route::post('/app/pessoas', [AreaFichaController::class, 'salvarPessoa'])->middleware('throttle:30,1,ficha-pessoa')->name('conta.pessoa.criar');
     Route::get('/app/pessoas/{pessoa}/editar', [AreaFichaController::class, 'formPessoa'])->whereNumber('pessoa')->name('conta.pessoa.editar');

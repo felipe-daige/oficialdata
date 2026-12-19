@@ -193,6 +193,7 @@
                 </section>
             @endif
 
+            @include('ficha.partials.dados-da-pessoa')
             @if ($p['onde'])
             <section class="pp-secao" aria-labelledby="pp-onde">
                 <header class="pp-secao__cab"><h2 id="pp-onde" tabindex="-1">Onde apareceu</h2><span class="a-fina">{{ count($p['onde']) === 1 ? '1 pedido' : count($p['onde']).' pedidos' }}</span></header>

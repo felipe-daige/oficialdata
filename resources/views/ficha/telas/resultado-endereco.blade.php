@@ -12,13 +12,13 @@
 .t-end__botao{display:inline-flex;align-items:center;justify-content:center;min-height:50px;box-sizing:border-box;padding:0 22px;border-radius:12px;font:700 16px 'Manrope',system-ui,sans-serif;cursor:pointer}
 .t-end__botao--1{border:0;background:var(--t-acao);color:var(--t-acao-t)}.t-end__botao--2{border:2px solid var(--t-acao);background:var(--t-folha);color:var(--t-titulo)}
 .t-end__botao:hover{filter:brightness(1.05)}
-.t-end__pessoa{display:grid;grid-template-columns:1fr auto;gap:14px 24px;align-items:end;background:var(--t-folha);border:1px solid var(--t-pauta);border-radius:16px;padding:20px 24px}
+.t-end__pessoa{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px, 180px);gap:14px 24px;align-items:end;background:var(--t-folha);border:1px solid var(--t-pauta);border-radius:16px;padding:20px 24px}
 .t-end__pessoa h2{grid-column:1/-1;margin:0;font-size:19px;font-weight:800;color:var(--t-titulo);overflow-wrap:anywhere}
 .t-end__pessoa dl{display:flex;flex-wrap:wrap;gap:14px 32px;margin:0}.t-end__pessoa dt{font-size:14px;font-weight:600;color:var(--t-suave)}
 .t-end__pessoa dd{margin:2px 0 0;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
 .t-end__linha{display:grid;grid-template-columns:1fr auto;gap:4px 24px;align-items:baseline;margin:0;padding:14px 24px;border-top:1px solid var(--t-pauta);font-size:16px;line-height:1.5}
 .t-end__linha span{font-size:15px;color:var(--t-suave);font-variant-numeric:tabular-nums}
-@media (max-width:640px){.t-end__titulo{font-size:29px!important}.t-end__cartao{padding:24px 20px!important}.t-end__campos{grid-template-columns:1fr 1fr;gap:18px 16px}.t-end__linha{grid-template-columns:1fr}.t-end__pessoa{grid-template-columns:1fr;padding:18px 20px}.t-end__botao{width:100%}}
+@media (max-width:640px){.t-end__titulo{font-size:29px!important}.t-end__cartao{padding:24px 20px!important}.t-end__campos{grid-template-columns:1fr 1fr;gap:18px 16px}.t-end__linha{grid-template-columns:1fr}.t-end__pessoa{grid-template-columns:1fr;padding:18px 20px}.t-end__botao,.t-end__pessoa form{width:100%}}
 </style>
 <template id="ficha-molde">
 <div style="color: var(--t-tinta); width: 100%; max-width: 860px; box-sizing: border-box; margin: 0 auto; padding: 32px clamp(16px, 3vw, 40px) 64px; display: flex; flex-direction: column; gap: 18px">
@@ -44,7 +44,10 @@
   <sc-for list="{{candidatos}}" as="p"><section class="surge-3 t-end__pessoa">
     <h2>{{p.nome}}</h2>
     <dl><sc-for list="{{p.campos}}" as="c"><div><dt>{{c.rotulo}}</dt><dd>{{c.valor}}</dd></div></sc-for></dl>
+    <div style="display:flex;flex-wrap:wrap;gap:10px">
+    <sc-if value="{{p.criar}}"><form method="post" action="{{p.criar}}"><input type="hidden" name="_token" value="{{p.csrf}}"><button type="submit" class="t-end__botao t-end__botao--1">Criar ficha</button></form></sc-if>
     <button type="button" class="t-end__botao t-end__botao--2" onclick="{{p.copiar}}" aria-live="polite">{{p.rotulo}}</button>
+    </div>
   </section></sc-for>
 
   <sc-for list="{{listas}}" as="l"><section class="surge-3" style="background: var(--t-folha); border: 1px solid var(--t-pauta); border-radius: 16px; overflow: hidden">

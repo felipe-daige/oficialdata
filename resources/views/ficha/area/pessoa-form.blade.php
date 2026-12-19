@@ -15,6 +15,9 @@
         @if ($registro)
             <p class="a-datilo">{{ $registro->tipo === 'PF' ? 'CPF' : 'CNPJ' }} {{ FichaDaPessoa::mascarar($registro->documento) }}</p>
         @else
+            @if (\App\Services\Api\DocumentosPessoaApi::contaLiberada('cpf-pelo-nome', auth()->user()) && \App\Support\Ficha\DocumentosFicha::vende(\App\Support\Ficha\DocumentosFicha::buscar('cpf-pelo-nome')))
+                <a class="a-link" target="_top" href="{{ MarcaFicha::url('/app/certidoes/cpf-pelo-nome/pedir') }}">Só tenho o nome</a>
+            @endif
             <p>O cadastro é grátis. Você pode pedir consultas depois.</p>
         @endif
         <form method="POST" action="{{ $url }}" class="a-perfil-form" data-pessoa-form novalidate>
