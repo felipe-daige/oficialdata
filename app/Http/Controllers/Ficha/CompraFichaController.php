@@ -154,9 +154,11 @@ class CompraFichaController extends Controller
         ] : null;
 
         return $this->semCache(response()->view('ficha.documento-pedir', [
-            'imovelAnterior' => $anterior['imovel'] ?? [],
+            // Imóvel já conhecido (o cartão "Falta confirmar" da ficha da pessoa, a busca de imóveis): vem no endereço.
+            'imovelAnterior' => $anterior['imovel'] ?? array_filter(array_map(fn ($v) => is_string($v) ? mb_substr(trim($v), 0, 100) : '',
+                array_intersect_key($request->query(), array_flip(['municipio', 'cartorio', 'matricula'])))),
             'ufsAnteriores' => $anterior['ufs'] ?? [$ufInicial],
-            'daPessoa' => $origem ?? ($doc['campos'] === 'consulta-pessoa' && $doc['slug'] !== DocumentosPessoaApi::NOME ? \App\Support\Ficha\FichaDaPessoa::escolhida($conta, $request->query('pessoa')) : null),
+            'daPessoa' => $origem ?? (in_array($doc['campos'], ['consulta-pessoa', 'nacional', 'pessoa'], true) && $doc['slug'] !== DocumentosPessoaApi::NOME ? \App\Support\Ficha\FichaDaPessoa::escolhida($conta, $request->query('pessoa')) : null),
             'doc' => $doc,
             'estimativa' => \App\Support\Ficha\PrecosVitrine::documento($doc),
             'desconto' => (int) ($plano?->margemRelatorios()['valor'] ?? 0),

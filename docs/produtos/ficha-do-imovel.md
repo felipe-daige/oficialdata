@@ -11,6 +11,8 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 - [x] 18/12/2026 Cadastro gratuito de CPF ou CNPJ em Pessoas, sem pedido ou matrícula. A equipe pode editar nome e nascimento e iniciar consultas com a ficha preenchida. Sem plano nem pedido, a guarda é de 6 meses a partir do cadastro.
 
+- [x] 18/12/2026: **Imóveis ligados ao documento** na ficha da pessoa (`App\Support\Ficha\ImoveisDaPessoa`): matrícula, cartório, inscrição do IPTU e cadastro rural de tudo que a conta já pediu, sem consultar nada. Matrícula lida diz "Dono hoje", "Do cônjuge" ou "Já foi dono"; pesquisa nos cartórios e dado digitado no pedido ficam em "Falta confirmar". Cada imóvel tem a maquete do tipo dele (`partials/maquete-imovel`), no traço de `/app/relatorios`.
+- [x] 18/12/2026: telas de espera novas. Certidões, protestos, dívidas, sanções, IPTU e CPF pelo nome: lista em ordem alfabética, com o veredito no lugar do nome (`processando-certidao`). Endereço, contatos e localização: mapa que desce até a casa (`processando-endereco`). Busca de processos: versão própria para o celular, com todos os tribunais numa tela.
 - [x] 18/12/2026 — Formulários compactos nas gavetas de Consultas, Relatórios e consultas da pessoa.
 
 - [x] 18/12/2026: consultas **Contatos e endereços** (R$ 19,90), **Localização completa** (R$ 24,90) e **CPF pelo nome completo** (R$ 9,90), só para a conta que o admin libera, sem parentes.

@@ -1,9 +1,41 @@
 /* Ficha do Imóvel, página da pessoa: enquanto um pedido consulta esta pessoa, mostra quantas fontes já responderam e, quando o
- * resultado chega, troca o conteúdo sem recarregar. Com a gaveta aberta a troca espera: ninguém perde o que está digitando. */
+ * resultado chega, troca o conteúdo sem recarregar. Com a gaveta aberta a troca espera: ninguém perde o que está digitando.
+ * Também filtra os cartões de imóveis e recolhe a lista longa atrás do "Ver mais". */
 (function () {
     'use strict';
     var raiz = document.querySelector('[data-pessoa]'), espera = 5000;
     if (!raiz) return;
+
+    function imoveis() {
+        var secao = raiz.querySelector('[data-imoveis]'), grade = secao && secao.querySelector('[data-im-grade]'), filtros = secao && secao.querySelector('[data-im-filtros]'), mais = secao && secao.querySelector('[data-im-mais]');
+        if (!grade) return;
+        var cartoes = Array.from(grade.children);
+        var recolher = function () {
+            var fora = grade.classList.contains('pp-im-grade--curta') ? cartoes.filter(function (c) { return !c.hidden && getComputedStyle(c).display === 'none'; }).length : 0;
+            mais.hidden = !fora;
+            mais.textContent = fora === 1 ? 'Ver mais 1 imóvel' : 'Ver mais ' + fora + ' imóveis';
+        };
+        grade.classList.add('pp-im-grade--curta');
+        recolher();
+        window.addEventListener('resize', recolher);
+        mais.addEventListener('click', function () {
+            var primeiro = cartoes.filter(function (c) { return getComputedStyle(c).display === 'none'; })[0];
+            grade.classList.remove('pp-im-grade--curta');
+            recolher();
+            if (primeiro) primeiro.querySelector('a').focus({ preventScroll: true });
+        });
+        if (!filtros) return;
+        filtros.hidden = false;
+        filtros.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-im-filtro]'), qual = b && b.dataset.imFiltro;
+            if (!b) return;
+            filtros.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+            cartoes.forEach(function (c) { c.hidden = qual !== 'todos' && c.dataset.im !== qual; });
+            grade.classList.toggle('pp-im-grade--curta', qual === 'todos');
+            recolher();
+        });
+    }
+    imoveis();
 
     function contar(temas, pedidos) {
         raiz.querySelectorAll('[data-pedido]').forEach(function (e) {
@@ -37,6 +69,7 @@
                 raiz.replaceWith(document.adoptNode(nova));
                 raiz = nova;
                 if (window.FichaPainel) window.FichaPainel.ligar(raiz);
+                imoveis();
             });
     }
 
