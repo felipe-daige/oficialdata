@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
-/** A marca da imobiliária no PDF, em Plano e crédito: salvar, remover e a prévia da logo. */
+/** A marca da imobiliária no PDF, no perfil e em Plano e crédito: salvar, remover e a prévia da logo. */
 class MarcaFichaController extends Controller
 {
     public function __construct(private MarcaImobiliaria $marcas, private LoginFicha $login) {}
@@ -20,36 +20,44 @@ class MarcaFichaController extends Controller
     public function salvar(Request $request): RedirectResponse
     {
         $user = $this->conta();
-        $dados = $request->validate([
+        $perfil = $request->input('origem') === 'perfil';
+        $validator = validator($request->all(), [
             'nome' => ['required', 'string', 'min:2', 'max:80'],
             'contato' => ['nullable', 'string', 'max:120'],
             'logo' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:4096'],
         ], [
             'nome.required' => 'Escreva o nome da imobiliária.',
+            'nome.min' => 'Use pelo menos duas letras no nome.',
             'nome.max' => 'Use até 80 letras no nome.',
             'contato.max' => 'Use até 120 letras no contato.',
             'logo.mimes' => 'A logo precisa ser uma imagem PNG, JPG ou WebP.',
             'logo.max' => 'A logo pode ter até 4 MB.',
         ]);
 
+        if ($perfil && $validator->fails()) {
+            return $this->voltar()->withErrors($validator, 'marca')->withInput();
+        }
+        $dados = $validator->validate();
+
         try {
             $this->marcas->salvar($user, $dados, $request->file('logo'));
         } catch (RuntimeException $e) {
-            return $this->voltar()->withErrors(['logo' => $e->getMessage()])->withInput();
+            return $this->voltar()->withErrors(['logo' => $e->getMessage()], $perfil ? 'marca' : 'default')->withInput();
         }
 
-        return $this->voltar()->with('status', 'Pronto. A sua marca está salva.');
+        return $this->voltar()->with($perfil ? 'statusMarca' : 'status', 'Pronto. A sua marca está salva.');
     }
 
-    public function remover(): RedirectResponse
+    public function remover(Request $request): RedirectResponse
     {
+        $aviso = $request->input('origem') === 'perfil' ? 'statusMarca' : 'status';
         try {
             $this->marcas->remover($this->conta());
         } catch (RuntimeException $e) {
-            return $this->voltar()->with('status', $e->getMessage());
+            return $this->voltar()->with($aviso, $e->getMessage());
         }
 
-        return $this->voltar()->with('status', 'Marca removida. Os próximos relatórios saem só com a marca da Ficha.');
+        return $this->voltar()->with($aviso, 'Marca removida. Os próximos relatórios saem só com a marca da Ficha.');
     }
 
     public function logo(): Response
@@ -75,6 +83,10 @@ class MarcaFichaController extends Controller
         $pedido = (string) request()->input('pedido', '');
         if (preg_match('/^[A-Za-z0-9]{12}$/', $pedido) === 1) {
             return redirect()->to(MarcaFicha::url('/app/pedido/'.$pedido).'#marca');
+        }
+
+        if (request()->input('origem') === 'perfil') {
+            return redirect()->to(MarcaFicha::url('/app/perfil').'#marca');
         }
 
         return redirect()->to(MarcaFicha::url('/app/plano').'#marca');

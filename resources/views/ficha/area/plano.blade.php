@@ -113,53 +113,7 @@
         @endif
     </div>
 
-    <section class="a-sua-marca" id="marca" aria-labelledby="a-marca-titulo">
-        <div class="a-sua-marca__topo">
-            <span class="a-saldo-cartao__icone">@include('ficha.partials.icone', ['nome' => 'predio'])</span>
-            <div>
-                <h2 id="a-marca-titulo">Sua marca no PDF</h2>
-                <p class="a-fina">A logo da sua imobiliária no topo de cada página do relatório e da consulta da pessoa, com a Ficha como quem conferiu. Seu contato vai no fim. Documento oficial sai sem marca.</p>
-            </div>
-        </div>
-        {{-- Liberada para todos desde 16/12/2026: no plano o PDF com a marca sai sem custo; sem plano, cada um é pago com o saldo. --}}
-        @if ($marcaLiberada)
-            <p class="a-fina">No seu plano, o PDF com a sua marca sai sem custo: nos resultados, use "Gerar com a minha marca".</p>
-        @else
-            <p class="a-sua-marca__fora">@include('ficha.partials.icone', ['nome' => 'cadeado'])Sem plano, cada PDF com a sua marca custa {{ str_replace('R$ ', "R$\u{00A0}", \App\Support\Ficha\AreaFicha::brl(\App\Services\Ficha\PdfComMarca::preco())) }}, pago com o saldo da conta. No plano, sai sem custo.</p>
-        @endif
-            <div class="a-sua-marca__previa" aria-label="Prévia do topo do relatório">
-                <div class="a-sua-marca__esq">
-                    @if ($marca && $marca['logo'])
-                        <img src="{{ MarcaFicha::url('/app/plano/marca/logo') }}?v={{ $marca['versao'] }}" alt="{{ $marca['nome'] }}">
-                    @elseif ($marca)
-                        <strong>{{ $marca['nome'] }}</strong>
-                    @else
-                        <span class="a-sua-marca__vaga">Sua logo aqui</span>
-                    @endif
-                </div>
-                <div class="a-sua-marca__dir"><small>Conferido pela</small> <b>Ficha do Imóvel</b><span>Matrícula 12.345</span></div>
-            </div>
-            @if ($marca)
-                <p class="a-sua-marca__fim">Preparado para você por {{ $marca['nome'] }}.@if ($marca['contato']) {{ $marca['contato'] }}@endif</p>
-            @endif
-            @if ($dono)
-                <p class="a-fina">Só o dono da conta muda a marca.</p>
-            @else
-                <form class="a-sua-marca__form" method="POST" action="{{ MarcaFicha::url('/app/plano/marca') }}" enctype="multipart/form-data">
-                    @csrf
-                    <label class="a-campo">Nome da imobiliária<input type="text" name="nome" maxlength="80" value="{{ old('nome', $marca['nome'] ?? '') }}" required></label>
-                    <label class="a-campo"><span>Contato <small>(opcional)</small></span><input type="text" name="contato" maxlength="120" placeholder="CRECI 1234-J · (67) 99999-0000" value="{{ old('contato', $marca['contato'] ?? '') }}"></label>
-                    <label class="a-campo"><span>Logo <small>(PNG, JPG ou WebP, até 4 MB)</small></span><input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>
-                    @error('logo')<p class="a-erro" role="alert">{{ $message }}</p>@enderror
-                    @error('nome')<p class="a-erro" role="alert">{{ $message }}</p>@enderror
-                    @error('contato')<p class="a-erro" role="alert">{{ $message }}</p>@enderror
-                    <button class="a-btn" type="submit">Salvar a marca</button>
-                </form>
-                @if ($marca)
-                    <form method="POST" action="{{ MarcaFicha::url('/app/plano/marca/remover') }}">@csrf<button class="a-link" type="submit">Tirar a marca dos próximos relatórios</button></form>
-                @endif
-            @endif
-    </section>
+    @include('ficha.partials.marca-perfil', ['noPerfil' => false])
 
     @if ($p['pedacos']->isNotEmpty())
         <section class="a-regua">

@@ -195,6 +195,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   Pendente, menor: teto diário de links por e-mail, tempo de resposta igual para e-mail com e sem conta.
 - [x] Nome e plano da conta no acesso a Meu perfil pelo menu.
 - [x] Perfil com edição de nome, saldo no menu e busca administrativa com filtros e paginação.
+- [x] Perfil com marca da imobiliária, prévia do PDF e edição exclusiva do titular.
 - [x] Todas as abas da área logada herdam do layout a largura e as margens responsivas.
 - [x] Equipe do plano (02/12/2026): ver "Equipe" abaixo.
 - [x] Documentos avulsos do ONR à venda (03/12/2026, Felipe: "todas as consultas do ONR fora dos relatórios, com o
@@ -395,7 +396,7 @@ deve coincidir com o da página real, como verifica `EsqueletoFichaTest`. O atri
   meses apaga também os motivos, que podem citar o vendedor pelo nome.
 - **Na tela, CPF e CNPJ de terceiro não aparecem** (`semDocumento`). O nome do vendedor pode aparecer num
   motivo, como no PDF que o mesmo link baixa.
-- **Meu perfil** (`/app/perfil`): nome e sobrenome da própria pessoa, e-mail de acesso e link para trocar a senha. O nome no rodapé do menu (no topo no celular) abre o perfil e mostra embaixo o plano vigente do titular ou “Sem assinatura”. O menu mostra o saldo da conta mesmo quando zerado e discrimina o crédito do plano.
+- **Meu perfil** (`/app/perfil`): nome e sobrenome da própria pessoa, e-mail de acesso e link para trocar a senha. Em “Sua marca no PDF”, o titular configura nome, contato e logo também disponíveis em Plano e crédito. A equipe vê a prévia. O nome no rodapé do menu (no topo no celular) abre o perfil e mostra embaixo o plano vigente do titular ou “Sem assinatura”. O menu mostra o saldo da conta mesmo quando zerado e discrimina o crédito do plano.
 - **Continuar com Google** (10/12/2026, ideia de um amigo do Felipe: "muita gente nem preenche"): botão
   oficial do Google (Google Identity Services) no topo de `/entrar` e `/criar-conta`, com "ou com e-mail"
   embaixo (`ficha/partials/google.blade.php`). O token volta para a página e sai num POST normal para
@@ -603,6 +604,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- [x] 18/12/2026 — Perfil reorganizado com acesso, dados pessoais e marca do PDF em seções responsivas, com validação independente.
 - [x] 18/12/2026 Empresas usa a espera em lista da Receita e o logo no PDF. A ficha mostra até cinco empresas por consulta. Só quem não tem pedidos recebe o selo “Não consultada”.
 - 18/12/2026 A consulta de participações passou a usar o recorte da Receita Federal no resultado, no PDF e em Pessoas, sem os demais sócios. [Contrato da API](../plataforma/api/relatorios.md).
 - [x] 18/12/2026 A ficha lê os contatos nos pedidos da conta até a retenção, sem alterar os cinco temas. “Só tenho o nome” respeita a venda e cada candidato identificado pode ser cadastrado pelo resultado guardado.

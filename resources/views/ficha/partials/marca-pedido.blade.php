@@ -32,7 +32,7 @@
             @endif
         </div>
         <p class="t-marca__aviso" data-marca-aviso role="status"></p>
-        @if ($m['dono'])<a class="t-marca__trocar" href="{{ MarcaFicha::url('/app/plano#marca') }}">Trocar a logo ou o contato</a>@endif
+        @if ($m['dono'])<a class="t-marca__trocar" href="{{ MarcaFicha::url('/app/perfil#marca') }}">Trocar a logo ou o contato</a>@endif
     @elseif ($m['dono'])
         <p class="t-marca__texto">A logo vai no topo de cada página e o seu contato no fim. Fica salva para os próximos pedidos.
             @if ($m['gratis']) No seu plano, sai sem custo.@else Cada PDF com a sua marca custa {{ $preco }}, pago com o saldo da conta. No plano, sai sem custo.@endif</p>
