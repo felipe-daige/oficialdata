@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — [Investigação](produtos/investigacao/README.md) aproveita telefones e endereços Quod já salvos, com data por vínculo no quadro.
+
 - [x] 19/12/2026 — Ficha do Imóvel destaca a economia potencial e simula relatórios por plano em `/app/plano`.
 - [x] 19/12/2026 — Ficha do Imóvel removeu “Sua marca no PDF” de Plano e crédito.
 - [x] 19/12/2026 — Cabeçalho da ficha da pessoa com ícone de perfil para CPF e de prédio para CNPJ.

@@ -63,7 +63,7 @@ class ExtratorAtomos
             if (! is_array($reg)) {
                 continue;
             }
-            $contato = trim((string) ($reg['contato'] ?? ''));
+            $contato = is_string($reg['contato'] ?? null) ? trim($reg['contato']) : '';
             if ($contato === '') {
                 continue;
             }
@@ -73,7 +73,7 @@ class ExtratorAtomos
                 // elege o endereço mais provável. A ordem da lista não indica recência.
                 $atomos[] = new AtomoFonte('endereco', $contato, $f, array_filter(['visto_em' => $this->dataIso($reg['visto_em'] ?? null)]));
             } elseif ($tipo === 'Telefone') {
-                $atomos[] = new AtomoFonte('telefone', $contato, $f);
+                $atomos[] = new AtomoFonte('telefone', $contato, $f, array_filter(['visto_em' => $this->dataIso($reg['visto_em'] ?? null)]));
             }
         }
 

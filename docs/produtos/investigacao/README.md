@@ -1,11 +1,19 @@
 ---
 status: em-andamento
-atualizado: 2026-12-18
+atualizado: 2026-12-19
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
 
 # Canvas de investigação — a rede de um CPF/CNPJ
+
+## Contatos Quod no quadro — 19/12/2026
+
+- [x] O grafo de CPF e CNPJ aproveita o último bloco salvo de `cadastro_quod` da conta. Apenas o bloco positivo gera contatos. A leitura reaproveita a busca por nível e respeita o limite de nós depois de desenhar pessoas e bens.
+- [x] O card, a pasta e a lista mostram quando a Quod viu o contato. Datas inválidas ficam sem data. Cada vínculo de um contato compartilhado guarda a própria data. A fonte privada e a Quod podem sustentar uma única ligação, sempre como indício.
+- [x] O endereço incompleto fica restrito ao titular. Complementos diferentes nos endereços Quod ficam separados. A prévia usa o mecanismo de mapas existente quando há cidade e número.
+
+Log de 19/12/2026 — Projeção local de contatos Quod coberta por `tests/Feature/Investigacao/QuodNoQuadroTest.php`. Validação visual com dados sintéticos, sem reconsulta.
 
 ## Endereço mais provável e convite entre bureau e localização — 17/12/2026
 
