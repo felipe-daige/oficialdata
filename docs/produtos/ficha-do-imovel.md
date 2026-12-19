@@ -1,12 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-12-18
+atualizado: 2026-12-19
 owner: Felipe
 tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 ---
 
 # Ficha do Imóvel
 
+- [x] 19/12/2026 — A ficha da pessoa exibe ícones nos títulos dos cinco temas e dos imóveis ligados ao CPF ou CNPJ.
 - [x] 18/12/2026: Matrícula explicada mostra a emissão e o prazo escrito, quem pode vender, perguntas de conferência e histórico de dono em dono com o texto dos atos. No computador o papel do cartório abre na largura toda, resposta sem dado some e o vermelho só marca perigo.
 - [x] 18/12/2026: dados e pagamento do pedido em uma faixa compacta, com código separado e duas colunas no celular.
 - [x] 18/12/2026 **Empresas em que é sócio** (`empresas-socio`). Consulta nacional de R$ 2,90 para CPF e CNPJ, sem UF, nascimento ou liberação individual. Mesmo sem vínculos há cobrança. Se a base falhar, o valor volta. A ficha lê as empresas do pedido até a retenção de seis meses, sem alterar o risco dos cinco temas. “Criar ficha” só aparece para a conta do pedido quando há razão social e CNPJ válido.
@@ -604,6 +605,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 19/12/2026 — Os títulos usam os ícones decorativos da Ficha e preservam os sinais de resultado.
 
 - [x] 18/12/2026 — Perfil reorganizado com acesso, dados pessoais e marca do PDF em seções responsivas, com validação independente.
 - [x] 18/12/2026 Empresas usa a espera em lista da Receita e o logo no PDF. A ficha mostra até cinco empresas por consulta. Só quem não tem pedidos recebe o selo “Não consultada”.

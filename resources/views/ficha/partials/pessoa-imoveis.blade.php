@@ -4,7 +4,12 @@
 --}}
 @php use App\Support\Ficha\ImoveisDaPessoa; @endphp
 <section class="pp-secao pp-imoveis" id="tema-imoveis" aria-labelledby="pp-t-imoveis" data-imoveis>
-    <header class="pp-secao__cab"><h2 id="pp-t-imoveis">Imóveis ligados a este {{ $p['pj'] ? 'CNPJ' : 'CPF' }}</h2></header>
+    <header class="pp-secao__cab">
+        <h2 id="pp-t-imoveis">
+            @include('ficha.partials.icone', ['nome' => 'casa'])
+            Imóveis ligados a este {{ $p['pj'] ? 'CNPJ' : 'CPF' }}
+        </h2>
+    </header>
     @if ($im['filtros'])
         <div class="pp-im-filtros" role="group" aria-label="Filtrar os imóveis" data-im-filtros hidden>
             @foreach ($im['filtros'] as $f)
