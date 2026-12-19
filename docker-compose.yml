@@ -188,15 +188,10 @@ services:
       - "traefik.http.middlewares.to-oficialdata.redirectregex.replacement=https://oficialdata.com.br$$1"
       - "traefik.http.middlewares.to-oficialdata.redirectregex.permanent=true"
 
-  # Ficha do Imóvel (fichadoimovel.com.br), contêiner PRÓPRIO desde 01/12/2026, pedido do Felipe.
-  # Mesmo código e mesmo banco da OficialData (a Ficha é vitrine do mesmo motor), mas outro PHP-FPM,
-  # outro nginx e a config dela: `FICHA_URL` mora SÓ aqui, então ligar a Ficha não mexe no `.env`
-  # nem recria o `app`. O Traefik manda para cá só os hosts da Ficha; quem fecha o resto do host é o
-  # `RestringeHostFicha`. Doc: docs/produtos/ficha-do-imovel.md.
-  # 🔴 O entrypoint roda `migrate --force` em PRODUÇÃO ao subir: conferir `migrate:status` antes.
-  # 🔴 A venda precisa de `FICHA_URL` também em app/worker/scheduler (webhook do Asaas, scheduler e
-  # e-mails rodam lá): até isso, só a vitrine funciona.
+  # Apenas para retorno coordenado durante a separação. Ver docs/produtos/ficha-do-imovel.md.
+  # Nunca subir junto com o projeto fichadoimovel. O entrypoint antigo executa migrations.
   app-ficha:
+    profiles: [ficha-legado]
     image: felipedaige/oficialdata:app-20261123-nginx-amd64
     restart: unless-stopped
     networks:
@@ -254,13 +249,13 @@ services:
       - "traefik.http.middlewares.fi-www-to-nonwww.redirectregex.permanent=true"
 
   # Fila e agenda da instalação própria da Ficha (APP_PAPEL=ficha, banco `ficha`). Só sobem na virada,
-  # com o perfil: `docker compose --profile ficha up -d worker-ficha scheduler-ficha`. Montam `.env.ficha`
+  # com o perfil: `docker compose --profile ficha-legado up -d worker-ficha scheduler-ficha`. Montam `.env.ficha`
   # direto, de propósito: subir um destes com a configuração da OficialData poria a fila dela para rodar.
   worker-ficha:
     image: felipedaige/oficialdata:app-20261123-nginx-amd64
     restart: unless-stopped
     user: "www-data"
-    profiles: [ficha]
+    profiles: [ficha-legado]
     command: php artisan queue:work --queue=default --verbose --tries=3 --timeout=300
     networks:
       - traefik-public
@@ -284,7 +279,7 @@ services:
   scheduler-ficha:
     image: felipedaige/oficialdata:app-20261123-nginx-amd64
     restart: unless-stopped
-    profiles: [ficha]
+    profiles: [ficha-legado]
     command: php artisan schedule:work
     networks:
       - traefik-public

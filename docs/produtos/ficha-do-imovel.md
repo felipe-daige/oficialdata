@@ -628,6 +628,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- 19/12/2026 — Serviços antigos sob perfil ficha-legado para evitar partida acidental no Compose padrão. Backup e retorno conferidos em rede isolada.
+
 - 19/12/2026 — Extração do Laravel em repositório privado da Ficha, com conferência de mudanças posteriores. Produção permanece no Compose original até a virada.
 
 - 19/12/2026 — O seletor de titular em Certidões mantém os detalhes de cada pessoa. Em Pessoas, os seis resultados ficam em linhas compactas com logo e situação.
