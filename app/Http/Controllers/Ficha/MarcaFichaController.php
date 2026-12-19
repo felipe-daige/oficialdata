@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
-/** A marca da imobiliária no PDF, no perfil e em Plano e crédito: salvar, remover e a prévia da logo. */
+/** A marca da imobiliária no PDF, no perfil e no pedido: salvar, remover e a prévia da logo. */
 class MarcaFichaController extends Controller
 {
     public function __construct(private MarcaImobiliaria $marcas, private LoginFicha $login) {}
@@ -85,10 +85,6 @@ class MarcaFichaController extends Controller
             return redirect()->to(MarcaFicha::url('/app/pedido/'.$pedido).'#marca');
         }
 
-        if (request()->input('origem') === 'perfil') {
-            return redirect()->to(MarcaFicha::url('/app/perfil').'#marca');
-        }
-
-        return redirect()->to(MarcaFicha::url('/app/plano').'#marca');
+        return redirect()->to(MarcaFicha::url('/app/perfil').'#marca');
     }
 }

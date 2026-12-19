@@ -97,20 +97,25 @@ it('arquivo que não é imagem é recusado com uma frase clara', function () {
     expect(app(MarcaImobiliaria::class)->da($dono))->toBeNull();
 });
 
-it('a tela de Plano e crédito: o formulário e a prévia para todos; sem plano, o preço do PDF com a marca', function () {
+it('mantém a marca no perfil e fora de Plano e crédito com e sem assinatura', function () {
     $dono = marcaConta();
-    $this->actingAs($dono)->get($this->h.'/app/plano')->assertOk()->assertSee('Sua marca no PDF')->assertSee('name="logo"', false)
-        ->assertSee('name="nome"', false)->assertSee('name="contato"', false)->assertDontSee('—');
+    $sem = marcaConta(null, 'sem@exemplo.com');
+    foreach ([$dono, $sem] as $conta) {
+        $this->actingAs($conta)->get($this->h.'/app/plano')->assertOk()
+            ->assertDontSee('Sua marca no PDF')->assertDontSee('name="logo"', false)->assertDontSee('—');
+    }
+
+    $this->actingAs($dono)->get($this->h.'/app/perfil')->assertOk()->assertSee('Sua marca no PDF')->assertSee('name="logo"', false)
+        ->assertSee('name="nome"', false)->assertSee('name="contato"', false);
 
     $this->actingAs($dono)->post($this->h.'/app/plano/marca', ['nome' => 'Imobiliária Centro', 'contato' => 'CRECI 1234-J', 'logo' => marcaLogo()])
-        ->assertRedirect($this->h.'/app/plano#marca')->assertSessionHas('status', 'Pronto. A sua marca está salva.');
-    $this->actingAs($dono)->get($this->h.'/app/plano')->assertSee('value="Imobiliária Centro"', false)->assertSee('/app/plano/marca/logo?v=', false);
+        ->assertRedirect($this->h.'/app/perfil#marca')->assertSessionHas('status', 'Pronto. A sua marca está salva.');
+    $this->actingAs($dono)->get($this->h.'/app/perfil')->assertSee('value="Imobiliária Centro"', false)->assertSee('/app/plano/marca/logo?v=', false);
 
-    $this->actingAs($dono)->post($this->h.'/app/plano/marca/remover')->assertRedirect($this->h.'/app/plano#marca');
+    $this->actingAs($dono)->post($this->h.'/app/plano/marca/remover')->assertRedirect($this->h.'/app/perfil#marca');
     expect(app(MarcaImobiliaria::class)->da($dono))->toBeNull();
 
-    $sem = marcaConta(null, 'sem@exemplo.com');
-    $this->actingAs($sem)->get($this->h.'/app/plano')->assertOk()->assertSee('Sua marca no PDF')->assertSee('name="logo"', false)
+    $this->actingAs($sem)->get($this->h.'/app/perfil')->assertOk()->assertSee('Sua marca no PDF')->assertSee('name="logo"', false)
         ->assertSee("Sem plano, cada PDF com a sua marca custa R$\u{00A0}4,90, pago com o saldo da conta.")->assertDontSee('Faz parte dos planos');
     $this->actingAs($sem)->get($this->h.'/app/plano/marca/logo')->assertNotFound();
 });

@@ -197,6 +197,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   Pendente, menor: teto diário de links por e-mail, tempo de resposta igual para e-mail com e sem conta.
 - [x] Nome e plano da conta no acesso a Meu perfil pelo menu.
 - [x] Perfil com edição de nome, saldo no menu e busca administrativa com filtros e paginação.
+- [x] Plano e crédito sem o formulário e a prévia da marca do PDF.
 - [x] Perfil com marca da imobiliária, prévia do PDF e edição exclusiva do titular.
 - [x] Todas as abas da área logada herdam do layout a largura e as margens responsivas.
 - [x] Equipe do plano (02/12/2026): ver "Equipe" abaixo.
@@ -398,7 +399,7 @@ deve coincidir com o da página real, como verifica `EsqueletoFichaTest`. O atri
   meses apaga também os motivos, que podem citar o vendedor pelo nome.
 - **Na tela, CPF e CNPJ de terceiro não aparecem** (`semDocumento`). O nome do vendedor pode aparecer num
   motivo, como no PDF que o mesmo link baixa.
-- **Meu perfil** (`/app/perfil`): nome e sobrenome da própria pessoa, e-mail de acesso e link para trocar a senha. Em “Sua marca no PDF”, o titular configura nome, contato e logo também disponíveis em Plano e crédito. A equipe vê a prévia. O nome no rodapé do menu (no topo no celular) abre o perfil e mostra embaixo o plano vigente do titular ou “Sem assinatura”. O menu mostra o saldo da conta mesmo quando zerado e discrimina o crédito do plano.
+- **Meu perfil** (`/app/perfil`): nome e sobrenome da própria pessoa, e-mail de acesso e link para trocar a senha. Em “Sua marca no PDF”, o titular configura nome, contato e logo. A equipe vê a prévia. O nome no rodapé do menu (no topo no celular) abre o perfil e mostra embaixo o plano vigente do titular ou “Sem assinatura”. O menu mostra o saldo da conta mesmo quando zerado e discrimina o crédito do plano.
 - **Continuar com Google** (10/12/2026, ideia de um amigo do Felipe: "muita gente nem preenche"): botão
   oficial do Google (Google Identity Services) no topo de `/entrar` e `/criar-conta`, com "ou com e-mail"
   embaixo (`ficha/partials/google.blade.php`). O token volta para a página e sai num POST normal para
@@ -607,6 +608,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
 
 ## Log
 
+- 19/12/2026 — A configuração da marca do PDF saiu de Plano e crédito e continua em Meu perfil.
 - 19/12/2026 — O ícone acompanha o tipo e o nome da pessoa, usando o campo `pj` da ficha.
 
 - 19/12/2026 — Os títulos usam os ícones decorativos da Ficha e preservam os sinais de resultado.

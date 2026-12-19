@@ -113,8 +113,6 @@
         @endif
     </div>
 
-    @include('ficha.partials.marca-perfil', ['noPerfil' => false])
-
     @if ($p['pedacos']->isNotEmpty())
         <section class="a-regua">
             <h2>Uso do crédito neste mês</h2>
