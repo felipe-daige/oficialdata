@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 19/12/2026 — [Pessoas](plataforma/identidade/pessoas.md) — migrar cadastros para ficha única por conta e documento com origens automáticas.
 - [x] 19/12/2026 — Ficha do Imóvel destaca a economia potencial e simula relatórios por plano em `/app/plano`.
 - [x] 19/12/2026 — Ficha do Imóvel removeu “Sua marca no PDF” de Plano e crédito.
 - [x] 19/12/2026 — Cabeçalho da ficha da pessoa com ícone de perfil para CPF e de prédio para CNPJ.

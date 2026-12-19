@@ -1,11 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-08-31
+atualizado: 2026-12-19
 owner: Felipe / Claude
 tags: [plataforma, identidade]
 ---
 
-# Identidade do alvo — Cliente × Participante
+# Identidade do alvo
+
+- [x] 19/12/2026 — [Plano de Pessoas e origens](pessoas.md) com 34 FKs conferidas no banco de teste. Conversão pendente.
+
+## Histórico do modelo Cliente × Participante
+
+A seção abaixo registra o modelo anterior à retirada dos módulos contábeis em 10/12. A aplicação ainda depende dos dois cadastros.
 
 > **Status:** F0 ✅ (2026-08-01) · F1 ✅ (2026-08-06, 14 commits `da31af8`..`a1af911`) · F5 ✅ (2026-08-06) · F2 ✅ (2026-08-07, 11 commits `95f158b`..`cb5dd73`) · F3 🟡 **caminho não destrutivo entregue por CLI** (2026-08-18). Falta a tela com preview (balde 2).
 > **Owner:** Felipe / Claude
@@ -18,9 +24,7 @@ tags: [plataforma, identidade]
 certificado digital. **Participante** é entidade **observada**: recebe consulta, certidão, score,
 processo. A diferença não é hierárquica — é sobre onde o dado tem coluna para morar.
 
-Isso está medido, não opinado: **32 FKs apontam para `clientes`** contra **14 para `participantes`**
-(era 13 até `vigilancias_parte` entrar em 2026-08-06),
-e o conjunto de 13 é quase subconjunto do de 32. Toda assimetria deste documento decorre daí.
+A contagem histórica de 32 e 14 FKs mudou para 21 em `clientes` e 13 em `participantes` no schema de teste de 19/12.
 
 ### Só participante tem dono; cliente não
 
