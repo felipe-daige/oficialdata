@@ -7,6 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 19/12/2026 — Cabeçalho da ficha da pessoa com ícone de perfil para CPF e de prédio para CNPJ.
 - [x] 19/12/2026 — A ficha da pessoa exibe ícones nos títulos dos cinco temas e dos imóveis ligados ao CPF ou CNPJ.
 - [x] 18/12/2026: Matrícula explicada mostra a emissão e o prazo escrito, quem pode vender, perguntas de conferência e histórico de dono em dono com o texto dos atos. No computador o papel do cartório abre na largura toda, resposta sem dado some e o vermelho só marca perigo.
 - [x] 18/12/2026: dados e pagamento do pedido em uma faixa compacta, com código separado e duas colunas no celular.
@@ -605,6 +606,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 19/12/2026 — O ícone acompanha o tipo e o nome da pessoa, usando o campo `pj` da ficha.
 
 - 19/12/2026 — Os títulos usam os ícones decorativos da Ficha e preservam os sinais de resultado.
 
