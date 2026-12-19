@@ -131,6 +131,12 @@
             $investigacaoLiberada = \App\Support\BuscaBens::liberadaPara($__atorMenu);
         @endphp
         @if($investigacaoLiberada || \App\Support\BuscaBens::acervoLiberadoPara($__atorMenu))
+        @if($__atorMenu?->is_admin && $__ehDono && $investigacaoLiberada)
+        <a class="sidebar__item" href="/app/investigacao/estudio" title="Abrir nova investigação">
+            <svg class="sidebar__item-icon" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>
+            <span class="sidebar__item-label">Novo quadro · Piloto</span>
+        </a>
+        @endif
         <x-sidebar.item :href="$investigacaoLiberada ? '/app/investigacao' : '/app/bens'" data-active-paths="/app/bens">
             <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 5a2 2 0 100 4 2 2 0 000-4zM5 15a2 2 0 100 4 2 2 0 000-4zm14 0a2 2 0 100 4 2 2 0 000-4zM11 8.5l-5 7m7-7l5 7M7 17h10"/></svg></x-slot:icon>
             Investigação

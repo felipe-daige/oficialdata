@@ -7,6 +7,8 @@ tags: [plataforma, identidade]
 
 # Identidade do alvo
 
+- [x] 19/12/2026 — Piloto de [Pessoas](pessoas.md) com origens por conta e histórico de relações por caso. A conversão geral segue aberta.
+
 - [x] 19/12/2026 — [Plano de Pessoas e origens](pessoas.md) com 34 FKs conferidas no banco de teste. Conversão pendente.
 
 ## Histórico do modelo Cliente × Participante

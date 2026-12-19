@@ -1006,6 +1006,19 @@ Route::middleware([
     Route::prefix('app/investigacao')->name('app.investigacao.')->group(function () {
         $ctrl = \App\Http\Controllers\Dashboard\InvestigacaoController::class;
 
+        Route::prefix('estudio')->name('estudio.')->middleware(\App\Http\Middleware\EnsureAdmin::class)
+            ->controller(\App\Http\Controllers\Dashboard\EstudioController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('lista', 'lista')->name('lista');
+                Route::post('sincronizar', 'sincronizar')->name('sincronizar');
+                Route::post('novo', 'novo')->name('novo');
+                Route::post('caso/{id}', 'caso')->whereNumber('id')->name('caso');
+                Route::get('ficha/{id}', 'ficha')->whereNumber('id')->name('ficha');
+                Route::get('catalogo/{id}', 'catalogo')->whereNumber('id')->name('catalogo');
+                Route::post('caso/{id}/vinculo', 'vinculo')->whereNumber('id')->name('vinculo');
+                Route::put('caso/{id}', 'salvar')->whereNumber('id')->name('salvar');
+            });
+
         Route::get('/', [$ctrl, 'index'])->name('index');
         Route::post('/', [$ctrl, 'criar'])->name('criar');
         // Busca-viva do campo de abertura e prévia da rede. Leitura pura do acervo da conta:

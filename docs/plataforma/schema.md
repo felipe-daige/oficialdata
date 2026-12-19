@@ -1,11 +1,23 @@
 ---
 status: concluido
-atualizado: 2026-12-18
+atualizado: 2026-12-19
 owner: Claude
 tags: [plataforma, schema, banco, referencia]
 ---
 
 # Mapa do schema — toda tabela, seu dono e onde está documentada
+
+## Investigação · piloto de 19/12/2026
+
+A migration existente `2026_01_30_100000_create_consulta_resultados_table.php` usa `database/sql/pessoas_investigacao.sql`. Em base existente aplicar esse SQL idempotente em transação antes da publicação. Conferir as cinco tabelas e índices. O delta é aditivo e não converte registros antigos. Acesso via `AcervoInvestigativo` e `EstudioController`.
+
+| Tabela | Escopo |
+|---|---|
+| `pessoas` | Documento único por conta |
+| `pessoa_origens` | Evento por conta, partida, papel, fonte, referência e caso opcional |
+| `investigacao_pessoa` | Participação no caso e indicador de raiz |
+| `investigacao_relacoes` | Origem, cruzamento ou vínculo manual com evidência JSONB e encerramento histórico |
+| `investigacao_painel` | Layout, notas e marcações com revisão para controlar gravações concorrentes |
 
 > **Para quem precisa responder "onde esse dado mora?" sem abrir migration.** Levantado de
 > `pg_tables` em **2026-08-15**: 83 tabelas, das quais 8 são de infraestrutura do Laravel

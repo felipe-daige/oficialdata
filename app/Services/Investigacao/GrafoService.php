@@ -10,6 +10,8 @@ use App\Models\IdentidadeDeclarada;
 use App\Models\Investigacao;
 use App\Models\Participante;
 use App\Services\Consultas\ResultadoDetalhePresenter;
+use App\Services\Investigacao\Cruzamento\EnderecoMaisProvavel;
+use App\Services\Investigacao\Cruzamento\ExtratorAtomos;
 use App\Services\Patrimonio\DonosDeVeiculo;
 use App\Services\Patrimonio\OfertasPatrimonio;
 use App\Services\Rfb\ContatoEstabelecimento;
@@ -352,6 +354,7 @@ class GrafoService
         // Satélite + fachada do endereço cadastral. Custo é nosso e fica no tier gratuito do
         // Google; desligado por `mapas.ativo`, o nó de localização apenas não ganha imagem.
         private PreviaLocalizacao $previaLocalizacao,
+        private ExtratorAtomos $extrator = new ExtratorAtomos,
     ) {}
 
     /**
@@ -668,6 +671,7 @@ class GrafoService
         $arestas = [];
         $visitados = [];
         $fila = [$raiz];
+        $quod = [];
         $truncado = false;
         /** @var array<string, true> $chavesResolvidas máscara|nome já perguntada à identidade */
         $chavesResolvidas = [];
@@ -696,7 +700,7 @@ class GrafoService
             $cadastros = $this->comContatosLocais($docs, $alvos, $cadastros);
             $obitos = $this->obitosPorDocumento($userId, $docs);
             $investigativas = $this->investigativasPorDocumento($userId, $docs);
-            $resumosPf = $this->blocosPorDocumento($userId, $docs, ['cadastro_pf', 'renda_presumida']);
+            $resumosPf = $this->blocosPorDocumento($userId, $docs, ['cadastro_pf', 'renda_presumida', 'cadastro_quod']);
             $reversas = $this->buscasReversasPorDocumento($userId, $docs);
             // Uma query por nível: quais dos parentes citados nas fichas deste nível já são
             // cliente ou participante de quem está consultando.
@@ -737,6 +741,9 @@ class GrafoService
                 );
 
                 $nos[$id] = $this->comResumoPf($nos[$id], $resumosPf[$doc] ?? []);
+                if (isset($resumosPf[$doc]['cadastro_quod'])) {
+                    $quod[$id] = $resumosPf[$doc]['cadastro_quod'];
+                }
 
                 if (($reversas[$doc] ?? []) !== []) {
                     $this->adicionarBuscasReversas(
@@ -893,7 +900,16 @@ class GrafoService
         // A saída por teto (`break`) pula a resolução do nível. Sem esta passada o sócio
         // identificado ficaria mascarado e suas arestas apontariam para um id que não existe mais.
         $this->resolverIdentidadesPendentes($userId, $nos, $arestas, $chavesResolvidas);
-        $this->pendurarBensNaoCaminhados($userId, $nos, $arestas, $visitados, $truncado);
+        $this->pendurarBensNaoCaminhados($userId, $nos, $arestas, $visitados, $truncado, $quod);
+        // Contatos são folhas. Só ocupam o orçamento que sobrou depois de pessoas e bens.
+        foreach ($quod as $dono => $bloco) {
+            if (isset($nos[$dono])) {
+                $this->adicionarContatosQuod($nos, $arestas, $dono, $bloco, $truncado);
+            }
+        }
+        if ($quod !== []) {
+            $this->resumirContatosQuod($nos, $arestas);
+        }
         $arestas = $this->marcarEspolio($nos, $arestas);
 
         return [
@@ -932,6 +948,7 @@ class GrafoService
         array &$arestas,
         array $visitados,
         bool &$truncado,
+        array &$quod,
     ): void {
         /** @var array<string, string> $pendentes documento => id do nó */
         $pendentes = [];
@@ -951,11 +968,14 @@ class GrafoService
         }
 
         $bens = $this->bensPorDocumento($userId, array_keys($pendentes));
-        $resumosPf = $this->blocosPorDocumento($userId, array_keys($pendentes), ['cadastro_pf', 'renda_presumida']);
+        $resumosPf = $this->blocosPorDocumento($userId, array_keys($pendentes), ['cadastro_pf', 'renda_presumida', 'cadastro_quod']);
         $donosVeiculo = $this->donosDeVeiculo->paraBens($userId, collect($bens)->flatten(1)->all());
 
         foreach ($pendentes as $documento => $id) {
             $nos[$id] = $this->comResumoPf($nos[$id], $resumosPf[$documento] ?? []);
+            if (isset($resumosPf[$documento]['cadastro_quod'])) {
+                $quod[$id] = $resumosPf[$documento]['cadastro_quod'];
+            }
             $nivel = ((int) ($nos[$id]['nivel'] ?? 0)) + 1;
 
             foreach ($bens[$documento] ?? [] as $bem) {
@@ -1775,7 +1795,7 @@ class GrafoService
                     ? (string) ($no['sub'] ?? $no['rotulo'] ?? '')
                     : (string) ($no['rotulo'] ?? ''),
                 'sub' => $ehInformacao
-                    ? implode(' · ', array_filter(array_map('strval', array_values((array) ($no['meta'] ?? [])))))
+                    ? (isset($no['meta']['quod']) ? 'Quod · ' : '').implode(' · ', array_filter(array_map('strval', array_values((array) ($no['meta'] ?? [])))))
                     : $this->texto($no['sub'] ?? null),
                 'relacao' => $this->texto($item['aresta']['qualificacao'] ?? null)
                     ?? $this->texto($item['aresta']['vinculo_rotulo'] ?? null),
@@ -1821,6 +1841,12 @@ class GrafoService
         ];
 
         $arestaGrupo = $base;
+        // A data de um membro não representa toda a pasta.
+        if (collect($itens)->contains('aresta.origem', 'cadastro_quod')) {
+            unset($arestaGrupo['visto_em'], $arestaGrupo['fontes']);
+            $arestaGrupo['fonte'] = $arestaGrupo['fonte_rotulo'] = null;
+            $arestaGrupo['explicacao'] = 'Confira a origem e a data em cada contato da pasta.';
+        }
         $arestaGrupo['id'] = 'e_'.$dono.'__'.$grupoId.'__'.($base['vinculo'] ?? 'grupo');
         $arestaGrupo['para'] = $grupoId;
         // O rótulo escrito na linha some: o card já se chama "Telefones · 10", e repetir "Telefone
@@ -2598,32 +2624,8 @@ class GrafoService
         foreach ($itens as $item) {
             $id = $this->idInformacao($item['tipo'], $item['valor']);
 
-            if (! isset($nos[$id]) && count($nos) >= self::MAX_NOS) {
-                $truncado = true;
-
+            if (! $this->adicionarNoContato($nos, $id, $item, $nivel, $truncado)) {
                 continue;
-            }
-
-            $nos[$id] ??= [
-                'id' => $id,
-                'estado' => self::NO_INFORMACAO,
-                'nivel' => $nivel,
-                'documento' => null,
-                'mascara' => null,
-                'tipo_pessoa' => null,
-                'tipo_informacao' => $item['tipo'],
-                'rotulo' => $item['rotulo'],
-                'sub' => $item['valor'],
-                'alvo' => null,
-                'bem' => null,
-                'previa' => $item['previa'] ?? null,
-                'meta' => $item['meta'],
-            ];
-
-            // Mesma regra do caminho cadastral: dois donos no mesmo endereço compartilham o nó, e
-            // a passagem que trouxe prévia vence a que veio vazia.
-            if (($nos[$id]['previa'] ?? null) === null && ($item['previa'] ?? null) !== null) {
-                $nos[$id]['previa'] = $item['previa'];
             }
 
             $aresta = $this->aresta(
@@ -2747,6 +2749,135 @@ class GrafoService
                 ],
             );
             $arestas[$aresta['id']] ??= $aresta;
+        }
+    }
+
+    // O card é compartilhado entre titulares. Só exibir nele a data quando não há ambiguidade.
+    private function resumirContatosQuod(array &$nos, array $arestas): void
+    {
+        $donos = $datas = [];
+        foreach ($arestas as $aresta) {
+            $id = $aresta['para'];
+            if (! in_array($nos[$id]['tipo_informacao'] ?? null, ['telefone', 'localizacao'], true)) {
+                continue;
+            }
+            $donos[$id][$aresta['de']] = true;
+            if (($aresta['origem'] ?? null) === 'cadastro_quod') {
+                $datas[$id] = $aresta['visto_em'];
+            }
+        }
+        foreach ($datas as $id => $data) {
+            $resumo = count($donos[$id]) > 1 ? 'Ver vínculos' : ($data ? 'Visto em '.$data : 'Sem data');
+            $nos[$id]['meta'] = ['quod' => $resumo] + ($nos[$id]['meta'] ?? []);
+        }
+    }
+
+    private function adicionarNoContato(array &$nos, string $id, array $item, int $nivel, bool &$truncado): bool
+    {
+        if (! isset($nos[$id]) && count($nos) >= self::MAX_NOS) {
+            $truncado = true;
+
+            return false;
+        }
+
+        $nos[$id] ??= [
+            'id' => $id,
+            'estado' => self::NO_INFORMACAO,
+            'nivel' => $nivel,
+            'documento' => null,
+            'mascara' => null,
+            'tipo_pessoa' => null,
+            'tipo_informacao' => $item['tipo'],
+            'rotulo' => $item['rotulo'],
+            'sub' => $item['valor'],
+            'alvo' => null,
+            'bem' => null,
+            'previa' => $item['previa'] ?? null,
+            'meta' => $item['meta'],
+        ];
+
+        // Mesma regra do caminho cadastral: dois donos no mesmo endereço compartilham o nó, e
+        // a passagem que trouxe prévia vence a que veio vazia.
+        if (($nos[$id]['previa'] ?? null) === null && ($item['previa'] ?? null) !== null) {
+            $nos[$id]['previa'] = $item['previa'];
+        }
+
+        return true;
+    }
+
+    private function adicionarContatosQuod(array &$nos, array &$arestas, string $dono, array $bloco, bool &$truncado): void
+    {
+        if (($bloco['status'] ?? null) !== 'Positiva' || ! empty($bloco['nada_consta'])) {
+            return;
+        }
+
+        $itens = [];
+        foreach ($this->extrator->extrair('cadastro_quod', $bloco) as $atomo) {
+            $partes = null;
+            if ($atomo->tipo === 'telefone') {
+                if (! in_array(strlen(TelefoneBr::canonico($atomo->valor)), [10, 11], true)) {
+                    continue;
+                }
+                $tipo = 'telefone';
+                $valor = $this->telefoneFormatado($atomo->valor);
+            } elseif ($atomo->tipo === 'endereco') {
+                $tipo = 'localizacao';
+                $valor = $atomo->valor;
+                $campos = EnderecoMaisProvavel::campos(mb_strtoupper($valor));
+                if (! empty($campos['cidade']) && preg_match('/^\d/', $campos['numero'] ?? '')) {
+                    $partes = $campos;
+                    $partes['municipio'] = $campos['cidade'];
+                    $valor = EnderecoTexto::formatar($partes);
+                }
+            } else {
+                continue;
+            }
+
+            $id = $this->idInformacao($tipo, $valor);
+            // Sem rua numerada e cidade, o texto só vale para este titular. Um CEP não liga pessoas.
+            if ($tipo === 'localizacao' && $partes === null) {
+                $id = $this->idInformacao('localizacao', $dono.'|'.$id);
+            }
+            // A chave histórica do mapa identifica o prédio. Não atribuir uma unidade a outra.
+            if ($partes !== null) {
+                $existente = EnderecoTexto::partes($nos[$id]['sub'] ?? '');
+                $unidade = mb_strtoupper(trim($partes['complemento'] ?? ''));
+                $anterior = mb_strtoupper(trim($existente['complemento'] ?? ''));
+                if ($unidade !== $anterior || ! ctype_digit($partes['numero'])) {
+                    $id = $this->idInformacao('localizacao', $id.'|'.$partes['numero'].'|'.$unidade);
+                }
+            }
+            $data = $atomo->dados['visto_em'] ?? '';
+            if (! isset($itens[$id]) || $data > $itens[$id]['data']) {
+                $itens[$id] = compact('tipo', 'valor', 'data', 'partes');
+            }
+        }
+
+        uasort($itens, fn ($a, $b) => $b['data'] <=> $a['data']);
+        foreach ($itens as $id => $item) {
+            $telefone = $item['tipo'] === 'telefone';
+            $item['rotulo'] = $telefone ? 'Telefone' : 'Localização';
+            $item['meta'] = [];
+            if (! $this->adicionarNoContato($nos, $id, $item, $nos[$dono]['nivel'] + 1, $truncado)) {
+                continue;
+            }
+            if ($item['partes'] !== null) {
+                $nos[$id]['previa'] ??= $this->previaLocalizacao->preparar($item['partes']);
+            }
+
+            $vinculo = $telefone ? 'telefone_investigativo' : 'endereco_investigativo';
+            $aresta = $this->aresta($dono, $id, $vinculo, Bem::CONFIANCA_INDICIO, 'cadastro_quod', ['fonte' => 'cadastro_quod']);
+            $anterior = $arestas[$aresta['id']] ?? null;
+            $aresta['fontes'] = $anterior ? [$anterior['fonte'], 'cadastro_quod'] : ['cadastro_quod'];
+            $aresta['fonte_rotulo'] = $anterior ? 'Fonte privada + Quod' : 'Quod';
+            $aresta['visto_em'] = $this->data($item['data']);
+            $aresta['explicacao'] = $telefone
+                ? 'O telefone aparece associado ao documento. A associação não comprova titularidade da linha.'
+                : 'O endereço aparece associado ao documento. A associação não comprova residência atual nem propriedade.';
+            if ($aresta['visto_em']) {
+                $aresta['explicacao'] .= ' A Quod viu este contato em '.$aresta['visto_em'].'.';
+            }
+            $arestas[$aresta['id']] = $aresta;
         }
     }
 

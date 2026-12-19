@@ -1,11 +1,28 @@
 ---
 status: em-andamento
-atualizado: 2026-12-18
+atualizado: 2026-12-19
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
 
 # Canvas de investigação — a rede de um CPF/CNPJ
+
+## Piloto administrativo
+
+- [x] 19/12/2026 — Integrar navegação, Pessoas, quadro e ficha em `/app/investigacao/estudio` para o administrador titular com permissão de consultas.
+- [ ] Aplicar o [delta de banco](../../plataforma/schema.md) antes da publicação, validar com a conta administrativa e reconciliar o [legado](../../plataforma/identidade/pessoas.md) antes da expansão.
+
+### Log de progresso
+
+19/12/2026 — A aba Análise liga casos pelo contato compartilhado e indica quando a observação foi registrada. O quadro persiste posições, marcas, notas e relações manuais. A sincronização usa dados da conta. Uma consulta nova continua no fluxo de confirmação existente. A incorporação da Quod no grafo compartilhado também afeta o quadro anterior.
+
+## Contatos Quod no quadro — 19/12/2026
+
+- [x] O grafo de CPF e CNPJ aproveita o último bloco salvo de `cadastro_quod` da conta. Apenas o bloco positivo gera contatos. A leitura reaproveita a busca por nível e respeita o limite de nós depois de desenhar pessoas e bens.
+- [x] O card, a pasta e a lista mostram quando a Quod viu o contato. Datas inválidas ficam sem data. Cada vínculo de um contato compartilhado guarda a própria data. A fonte privada e a Quod podem sustentar uma única ligação, sempre como indício.
+- [x] O endereço incompleto fica restrito ao titular. Complementos diferentes nos endereços Quod ficam separados. A prévia usa o mecanismo de mapas existente quando há cidade e número.
+
+Log de 19/12/2026 — Projeção local de contatos Quod coberta por `tests/Feature/Investigacao/QuodNoQuadroTest.php`. Validação visual com dados sintéticos, sem reconsulta.
 
 ## Endereço mais provável e convite entre bureau e localização — 17/12/2026
 

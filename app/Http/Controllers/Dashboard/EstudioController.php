@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard;
+
+use App\Models\Investigacao;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Investigacao\AcervoInvestigativo;
+use App\Services\Investigacao\FichaPessoa;
+use App\Support\AccountContext;
+use App\Support\Documento;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class EstudioController
+{
+    private function conta(): int
+    {
+        $ctx = app(AccountContext::class);
+        abort_unless($ctx->isOwner() && $ctx->actor()->is_admin && $ctx->actor()->id === auth()->id() && $ctx->permits('consultas'), 403);
+
+        return $ctx->owner()->id;
+    }
+
+    public function index()
+    {
+        $this->conta();
+
+        return response()->view('autenticado.investigacao.estudio')->header('Cache-Control', 'private, no-store');
+    }
+
+    public function lista(Request $request)
+    {
+        $u = $this->conta();
+        $q = mb_substr(trim($request->string('q')->toString()), 0, 100);
+        $lista = DB::table('pessoas as p')->where('p.user_id', $u)
+            ->join('pessoa_origens as o', 'o.pessoa_id', '=', 'p.id')
+            ->leftJoin('investigacoes as i', 'o.investigacao_id', '=', 'i.id')
+            ->when($q !== '', function ($b) use ($q) {
+                $b->where(function ($b) use ($q) {
+                    foreach (['p.nome', 'o.fonte', 'o.papel', 'i.nome'] as $campo) {
+                        $b->orWhere($campo, 'ilike', "%$q%");
+                    }
+                    $doc = preg_replace('/[.\/\s-]/', '', strtoupper($q));
+                    if ($doc !== '') {
+                        $b->orWhere('p.documento', 'like', "%$doc%");
+                    }
+                });
+            })
+            ->when(in_array($request->tipo, ['PF', 'PJ'], true), fn ($b) => $b->whereRaw('length(p.documento)=?', [$request->tipo === 'PF' ? 11 : 14]))
+            ->when($request->tipo === 'rede', fn ($b) => $b->where('o.tipo', 'vinculo'))
+            ->groupBy('p.id')->orderByDesc('ultima')->orderByDesc('p.id')
+            ->selectRaw('p.id,p.documento,p.nome,max(o.created_at) ultima,count(*) origens,(array_agg(o.papel order by o.id desc))[1] papel,(array_agg(o.fonte order by o.id desc))[1] fonte')
+            ->simplePaginate(40);
+        $casos = Investigacao::where('user_id', $u)->latest('updated_at')->limit(100)->get(['id', 'nome', 'alvo_tipo', 'alvo_documento']);
+
+        return response()->json(['pessoas' => $lista->items(), 'mais' => $lista->hasMorePages(), 'casos' => $casos])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function sincronizar(Request $request, AcervoInvestigativo $acervo)
+    {
+        $conta = $this->conta();
+        $inicio = $request->validate(['apos' => 'required|integer|min:0'])['apos'];
+
+        return DB::transaction(function () use ($conta, $inicio, $acervo) {
+            $lotes = DB::table('consulta_resultados as r')
+                ->join('consulta_lotes as l', 'l.id', '=', 'r.consulta_lote_id')
+                ->leftJoin('participantes as p', 'r.participante_id', '=', 'p.id')
+                ->leftJoin('clientes as c', 'r.cliente_id', '=', 'c.id')
+                ->where('l.user_id', $conta)->where('r.status', 'sucesso')->where('r.id', '>', $inicio)
+                ->where(fn ($q) => $q->whereNull('r.participante_id')->orWhere('p.user_id', $conta))
+                ->where(fn ($q) => $q->whereNull('r.cliente_id')->orWhere('c.user_id', $conta))
+                ->orderBy('r.id')->limit(100)
+                ->selectRaw("r.id, r.consulta_lote_id, coalesce(nullif(r.alvo_documento,''),p.documento,c.documento) documento,
+                 p.documento participante_doc,c.documento cliente_doc,p.razao_social participante_nome,c.razao_social cliente_nome,
+                 r.resultado_dados->'investigativa_cpf'->'parentes' parentes, r.resultado_dados->'titular_telefone'->>'titular_documento' titular")->get();
+            foreach ($lotes as $r) {
+                $doc = Documento::normalizar($r->documento);
+                if (! Documento::valido($doc)) {
+                    continue;
+                }
+                $nome = Documento::normalizar($r->participante_doc) === $doc ? $r->participante_nome : (Documento::normalizar($r->cliente_doc) === $doc ? $r->cliente_nome : null);
+                $id = $acervo->registrar($conta, $doc, $nome, 'resultado', (string) $r->id, 'Consulta '.$r->consulta_lote_id, 'Consultado');
+                foreach ((array) json_decode($r->parentes ?? '[]', true) as $item) {
+                    $cpf = $item['cpf'] ?? null;
+                    if (is_string($cpf) && Documento::ehCpf($cpf) && Documento::valido($cpf)) {
+                        $acervo->registrar($conta, $cpf, is_string($item['nome'] ?? null) ? $item['nome'] : null, 'vinculo', (string) $r->id, 'investigativa_cpf', 'Possível parente', null, $id);
+                    }
+                }
+                if (Documento::valido($r->titular)) {
+                    $acervo->registrar($conta, $r->titular, null, 'vinculo', (string) $r->id, 'titular_telefone', 'Titular indicado', null, $id);
+                }
+            }
+
+            return response()->json(['apos' => $lotes->last()?->id ?? $inicio, 'mais' => $lotes->count() === 100]);
+        });
+    }
+
+    public function novo(Request $request, AcervoInvestigativo $acervo)
+    {
+        $u = $this->conta();
+        $dados = $request->validate(['documento' => 'required|string|max:20', 'nome' => 'nullable|string|max:120', 'finalidade' => 'nullable|string|max:2000']);
+        $doc = strtoupper(preg_replace('/[.\/\s-]/', '', $dados['documento']));
+        if (! Documento::valido($doc) || Documento::normalizar($doc) !== $doc) {
+            throw ValidationException::withMessages(['documento' => 'Confira o CPF ou CNPJ completo.']);
+        }
+        $motivo = trim($dados['finalidade'] ?? '');
+        $nome = trim($dados['nome'] ?? '');
+        $id = DB::transaction(function () use ($u, $doc, $motivo, $nome) {
+            DB::select('select pg_advisory_xact_lock(hashtext(?))', ["estudio:$u"]);
+            $anterior = Investigacao::where(['user_id' => $u, 'alvo_tipo' => 'documento', 'alvo_documento' => $doc])->latest('id')->first();
+            if ($anterior && $nome === '') {
+                return $anterior->id;
+            }
+            if (Investigacao::where('user_id', $u)->count() >= 100) {
+                throw ValidationException::withMessages(['nome' => 'Limite de 100 casos. Retome um caso existente.']);
+            }
+            $min = (int) config('advocacia.sensivel.finalidade_min', 10);
+            if (strlen($doc) === 11 && mb_strlen($motivo) < $min) {
+                throw ValidationException::withMessages(['finalidade' => "Descreva a finalidade em pelo menos $min caracteres."]);
+            }
+
+            return Investigacao::create(['user_id' => $u, 'nome' => $nome ?: Documento::formatar($doc), 'alvo_tipo' => 'documento', 'alvo_documento' => $doc, 'finalidade_lgpd' => $motivo ?: null])->id;
+        });
+
+        return $this->caso($acervo, $id);
+    }
+
+    public function caso(AcervoInvestigativo $acervo, int $id)
+    {
+        return response()->json($acervo->abrir($this->conta(), $id))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function ficha(int $id, FichaPessoa $fichas)
+    {
+        $u = $this->conta();
+        $p = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail();
+        $origens = DB::table('pessoa_origens as o')->leftJoin('investigacoes as i', 'o.investigacao_id', '=', 'i.id')
+            ->leftJoin('consulta_resultados as r', function ($join) {
+                $join->on(DB::raw('r.id::text'), '=', 'o.referencia')->whereNull('o.investigacao_id');
+            })->leftJoin('consulta_lotes as l', fn ($join) => $join->on('l.id', '=', 'r.consulta_lote_id')->where('l.user_id', $u))
+            ->leftJoin('pessoas as p', 'o.partida', '=', 'p.id')->where(['o.user_id' => $u, 'o.pessoa_id' => $id])->latest('o.id')
+            ->get(['l.id as lote', 'o.fonte', 'o.tipo', 'o.papel', 'o.created_at', 'i.nome', 'o.investigacao_id', 'p.nome as partida', 'p.documento as partida_doc']);
+        $f = $fichas->paraDocumento($u, $p->documento);
+        $dados = ['resumo' => $f['resumo'], 'renda' => ($f['renda']['estado'] === 'Consultado' ? ($f['renda']['dados']['renda_presumida'] ?? null) : null), 'situacao' => $f['cpf']['situacao'] ?? $f['cpf_investigativo']['situacao'] ?? null,
+            'obito' => $f['obitos'] !== [] ? 'Óbito registrado' : (($f['cpf']['dados']['consta_obito'] ?? null) === false ? 'Sem registro de óbito' : null),
+            'identidade' => collect($f['identidade'])->pluck('itens')->collapse()->unique('label')->values(),
+            'historico' => collect($f['historico'])->map(fn ($h) => array_intersect_key($h, array_flip(['origem', 'estado', 'resultado_rotulo', 'consultado_em', 'detalhes_url'])))];
+
+        return response()->json(compact('p', 'origens', 'dados'))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function catalogo(int $id, CatalogoFontesAvulsas $catalogo)
+    {
+        $u = $this->conta();
+        $doc = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail()->documento;
+        $itens = [];
+        foreach ($catalogo->grupos(strlen($doc) === 11 ? 'PF' : 'PJ', $u) as $grupo) {
+            foreach ($grupo['fontes'] as $f) {
+                if (! $f['selecionavel']) {
+                    continue;
+                }
+                $itens[] = ['nome' => $f['nome'], 'grupo' => $grupo['label'], 'chave' => $f['chave'], 'url' => '/app/consultas?'.http_build_query(['documento' => $doc, 'fonte' => $f['chave']])];
+            }
+        }
+
+        return response()->json($itens)->header('Cache-Control', 'private, no-store');
+    }
+
+    public function vinculo(Request $request, AcervoInvestigativo $acervo, int $id)
+    {
+        $dados = $request->validate(['de' => 'required|integer', 'para' => 'required|integer|different:de', 'rotulo' => 'required|string|min:2|max:120']);
+        $acervo->vincular($this->conta(), $id, $dados);
+
+        return $this->caso($acervo, $id);
+    }
+
+    public function salvar(Request $request, int $id)
+    {
+        $u = $this->conta();
+        $dados = $request->validate(['revisao' => 'required|integer|min:0', 'layout' => 'required|array:nota,posicoes,marcas', 'layout.nota' => 'nullable|string|max:10000', 'layout.posicoes' => 'array|max:500', 'layout.posicoes.*' => 'array:x,y', 'layout.posicoes.*.x' => 'required|numeric|between:-30000,30000', 'layout.posicoes.*.y' => 'required|numeric|between:-30000,30000', 'layout.marcas' => 'array|max:500', 'layout.marcas.*' => 'in:confirmado,descartado']);
+        $query = DB::table('investigacao_painel')->where(['user_id' => $u, 'investigacao_id' => $id]);
+        abort_unless($query->exists(), 404);
+        $layout = json_encode($dados['layout'], JSON_THROW_ON_ERROR);
+        abort_if(strlen($layout) > 100000, 422);
+        abort_unless($query->where('revisao', $dados['revisao'])->update(['layout' => $layout, 'revisao' => $dados['revisao'] + 1]), 409, 'Este caso mudou em outra janela. Reabra antes de editar.');
+
+        return response()->json(['revisao' => $dados['revisao'] + 1]);
+    }
+}

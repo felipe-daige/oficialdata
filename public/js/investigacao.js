@@ -3886,7 +3886,8 @@
                 var real = st.porId[no.id];
                 var elemento = st.elementos[real ? real.id : pasta ? pasta.id : no.id];
                 if ((real && real.oculto) || (elemento && elemento.classList.contains('is-filtrado'))) { return; }
-                var texto = identificaVizinho(no);
+                // Na pasta fechada o valor do contato está em rotulo, e a origem está em sub.
+                var texto = pasta && !real && no.estado === 'informacao' ? no.rotulo : identificaVizinho(no);
                 if (termo && normalizar([texto, no.rotulo, no.sub, no.documento].join(' ')).indexOf(termo) < 0) { return; }
                 vistos.add(no.id);
                 categorias[categoriaDaLista(no)][1].push({ no: no, pasta: pasta, texto: texto });
@@ -3910,9 +3911,10 @@
                     return '<details data-inv-lista-grupo="' + chave + '"' + (aberto ? ' open' : '') + '><summary>'
                         + categoria[0] + ' · ' + total + '</summary><ul>' + itens.map(function (item) {
                             var real = st.porId[item.no.id];
+                            var detalhe = origemContatoQuod(item.no) || item.no.sub || '';
                             return '<li><button type="button" data-inv-lista-no="' + esc(real ? item.no.id : item.pasta.id)
                                 + '" data-inv-lista-item="' + esc(item.no.id) + '">' + esc(item.texto)
-                                + '<small>' + esc(item.pasta ? item.pasta.rotulo + ' · ' + (item.no.sub || '') : item.no.sub || '')
+                                + '<small>' + esc(item.pasta ? [item.pasta.rotulo, detalhe].filter(Boolean).join(' · ') : detalhe)
                                 + '</small></button></li>';
                         }).join('') + (itens.length ? '' : '<li>Nenhum item com os filtros atuais.</li>') + '</ul></details>';
                 }).join('');
@@ -8771,6 +8773,10 @@
             var mes = texto.match(/^(\d{4})-(\d{2})$/);
 
             return mes ? mes[2] + '/' + mes[1] : texto;
+        }
+
+        function origemContatoQuod(no) {
+            return no.estado === 'informacao' && no.meta && no.meta.quod ? 'Quod · ' + no.meta.quod : '';
         }
 
         /**
