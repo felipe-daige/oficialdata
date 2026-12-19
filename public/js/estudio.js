@@ -90,8 +90,8 @@
     let dark = localStorage.getItem("od-estudio-tema") === "dark";
     document.body.classList.toggle("dark", dark);
     $("#routes").innerHTML = [
-        ["home", "Início", "#inicio"],
-        ["rede", "Investigações", "#casos"],
+        ["home", "Investigar", "#inicio"],
+        ["rede", "Meus casos", "#casos"],
         ["pessoa", "Pessoas", "#pessoas"],
         ["busca", "Consultas", "/app/consultas"],
         ["processo", "Processos", "/app/processos"],
@@ -150,7 +150,10 @@
         form.elements.documento.value = doc;
         $("#invalid").textContent = "";
         $("#newCase").showModal();
-        form.elements.documento.focus();
+        (doc && compactDocument(doc).length === 11
+            ? form.elements.finalidade
+            : form.elements.documento
+        ).focus();
     }
     $(".close").onclick = () => $("#newCase").close();
     $("#create").onsubmit = async (e) => {
@@ -188,6 +191,105 @@
         render().catch((e) => toast(e.message));
     }
     window.addEventListener("hashchange", route);
+
+    const normalizeText = (value) =>
+        String(value ?? "")
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+    const compactDocument = (value) =>
+        value.replace(/[.\s/-]/g, "").toUpperCase();
+    const category = (item) =>
+        item.alvo_tipo === "documento"
+            ? item.alvo_documento?.length === 11
+                ? "CPF"
+                : "CNPJ"
+            : {
+                  nome: "Nome",
+                  razao_social: "Razão social",
+                  cpf_mascarado: "CPF parcial",
+                  telefone: "Telefone",
+                  email: "E-mail",
+                  placa: "Placa",
+              }[item.alvo_tipo] || "Outro";
+    function entrance(cases, home) {
+        const pageEl = $("#content");
+        pageEl.innerHTML = `<div class="page landing">
+        ${
+            home
+                ? `<section class="launch"><div class="orbit" aria-hidden="true"><span>${icon("pessoa")}</span><span>${icon("empresa")}</span><span>${icon("rede")}</span></div>
+        <h2>Quem você quer investigar?</h2>
+        <form id="quick"><div class="lookup">${icon("busca")}<input type="search" maxlength="20" aria-label="CPF ou CNPJ" placeholder="Digite um CPF ou CNPJ" required autocomplete="off"></div><button class="primary">Continuar ${icon("arrow")}</button></form>
+        <a class="link" href="/app/investigacao">Começar por nome, telefone, e-mail ou placa ${icon("arrow")}</a></section>`
+                : ""
+        }
+        <div class="casebar"><h2>${home ? "Retomar investigação" : "Meus casos"} <span>${cases.length}</span></h2>
+        <div class="casefilters"><div class="lookup">${icon("busca")}<input id="caseSearch" type="search" aria-label="Buscar casos" placeholder="Nome, CPF, CNPJ ou nº"></div>
+        <select id="caseType" aria-label="Tipo de caso"><option value="">Todos</option>${[...new Set(cases.map(category))].map((v) => `<option>${v}</option>`).join("")}</select></div></div>
+        <div id="results" aria-live="polite"></div></div>`;
+        if (home)
+            $("#quick").onsubmit = (e) => {
+                e.preventDefault();
+                const value = $("#quick input").value.trim();
+                const found = cases.find(
+                    (c) =>
+                        c.alvo_documento &&
+                        c.alvo_documento === compactDocument(value),
+                );
+                if (found) location.hash = "caso/" + found.id;
+                else start(value);
+            };
+        const date = new Intl.DateTimeFormat("pt-BR", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            timeZone: "America/Sao_Paulo",
+        });
+        function filter() {
+            const q = normalizeText($("#caseSearch").value.trim()),
+                type = $("#caseType").value;
+            const filtered = cases.filter(
+                (c) =>
+                    (!type || type === category(c)) &&
+                    (normalizeText(c.nome).includes(q) ||
+                        String(c.id) === q.replace(/^#/, "") ||
+                        (c.alvo_documento &&
+                            compactDocument(q) &&
+                            c.alvo_documento.includes(compactDocument(q)))),
+            );
+            $("#results").innerHTML = `<div class="panel">${
+                filtered
+                    .map((c) => {
+                        const doc = fmt(c.alvo_documento),
+                            name = c.nome || doc || "Caso " + c.id,
+                            kind = category(c);
+                        const detail = [
+                            kind,
+                            doc && doc !== name ? doc : "",
+                            "#" + c.id,
+                        ]
+                            .filter(Boolean)
+                            .join(" · ");
+                        return `<a class="row case" href="${c.alvo_tipo === "documento" ? "#caso/" : "/app/investigacao/"}${Number(c.id)}">
+                <span class="avatar">${icon(kind === "CNPJ" ? "empresa" : kind === "CPF" ? "pessoa" : "rede")}</span>
+                <div><span>${esc(name)}</span><small>${esc(detail)}</small></div>
+                ${Number(c.fichas) ? `<small class="total">${Number(c.fichas)} ${Number(c.fichas) === 1 ? "ficha" : "fichas"}</small>` : ""}
+                <small class="when" title="Última atualização">${c.updated_at ? date.format(new Date(c.updated_at)) : ""}</small>${icon("arrow")}</a>`;
+                    })
+                    .join("") ||
+                `<div class="empty">${cases.length ? "Nenhum caso com esses filtros." : "Seus casos vão aparecer aqui."}<button class="link" id="resetCases">${cases.length ? "Limpar filtros" : "Nova investigação"}</button></div>`
+            }</div>`;
+            if ($("#resetCases"))
+                $("#resetCases").onclick = () => {
+                    if (!cases.length) return start();
+                    $("#caseSearch").value = "";
+                    $("#caseType").value = "";
+                    filter();
+                };
+        }
+        $("#caseSearch").oninput = $("#caseType").onchange = filter;
+        filter();
+    }
     async function render(data) {
         const turn = ++ticket;
         const [name, id] = (location.hash.slice(1) || "inicio").split("/");
@@ -212,17 +314,15 @@
                 home = name === "inicio";
             topbar(
                 "OficialData · Piloto",
-                people ? "Pessoas" : home ? "Início" : "Investigações",
+                people ? "Pessoas" : home ? "Investigações" : "Meus casos",
             );
-            el.innerHTML = `<div class="page">${home ? '<div class="hero"><small>Investigação</small><h1>Quem você quer investigar?</h1><form id="quick"><input required aria-label="CPF ou CNPJ" placeholder="Digite um CPF ou CNPJ" maxlength="20"><button class="primary">Abrir ficha ' + icon("arrow") + "</button></form></div>" : ""}
- <div class="line"><h2>${people ? "Pessoas e empresas" : "Casos recentes"}</h2><a class="link" href="${people ? "#casos" : "#pessoas"}">${people ? "Investigações" : "Ver pessoas"} ${icon("arrow")}</a></div>
- ${people ? `<div class="filter"><input id="search" placeholder="Nome, documento, origem ou caso" value="${esc(q)}"><select id="type" aria-label="Filtrar pessoas"><option value="">Todas</option><option value="PF">Pessoas físicas</option><option value="PJ">Empresas</option><option value="rede">Descobertas</option></select></div>` : ""}
- <div id="results"></div></div>`;
-            if (home)
-                $("#quick").onsubmit = (e) => {
-                    e.preventDefault();
-                    start($("#quick input").value);
-                };
+            if (!people) {
+                const r = await api("/lista");
+                if (ticket === turn) entrance(r.casos, home);
+                return;
+            }
+            el.innerHTML = `<div class="page"><div class="line"><h2>Pessoas e empresas</h2><a class="link" href="#casos">Investigações ${icon("arrow")}</a></div>
+            <div class="filter"><input id="search" placeholder="Nome, documento, origem ou caso" value="${esc(q)}"><select id="type" aria-label="Filtrar pessoas"><option value="">Todas</option><option value="PF">Pessoas físicas</option><option value="PJ">Empresas</option><option value="rede">Descobertas</option></select></div><div id="results"></div></div>`;
             let req = 0;
             async function list() {
                 const n = ++req;
@@ -230,7 +330,7 @@
                     "/lista?" + new URLSearchParams({ q, tipo: type, page }),
                 );
                 if (ticket !== turn || req !== n) return;
-                const items = people ? r.pessoas : r.casos;
+                const items = r.pessoas;
                 $("#results").innerHTML = `<div class="panel">${
                     items
                         .map((item, j) => {
@@ -238,23 +338,16 @@
                                     item.documento || item.alvo_documento,
                                 ),
                                 nome = item.nome || doc;
-                            return `<button class="row" data-row="${j}"><span class="avatar">${item.nome ? esc(initials(nome)) : icon(doc.length === 14 ? "pessoa" : "empresa")}</span><div><b>${esc(nome)}</b><small>${esc(people ? doc : "Caso " + item.id + " · " + doc)}</small></div>${people ? `<div>${esc(item.papel)}<small>${esc(src(item.fonte))} · ${item.origens} ${Number(item.origens) === 1 ? "registro" : "registros"}</small></div>` : ""}${icon("arrow")}</button>`;
+                            return `<button class="row" data-row="${j}"><span class="avatar">${item.nome ? esc(initials(nome)) : icon(doc.length === 14 ? "pessoa" : "empresa")}</span><div><b>${esc(nome)}</b><small>${esc(doc)}</small></div><div>${esc(item.papel)}<small>${esc(src(item.fonte))} · ${item.origens} ${Number(item.origens) === 1 ? "registro" : "registros"}</small></div>${icon("arrow")}</button>`;
                         })
                         .join("") ||
-                    `<div class="empty">${people ? "Nenhuma ficha encontrada. Abra um caso para incluir suas descobertas." : "Abra uma investigação para começar."}</div>`
+                    `<div class="empty">${"Nenhuma ficha encontrada. Abra um caso para incluir suas descobertas."}</div>`
                 }</div>
- ${people ? `<div class="line">${page > 1 ? '<button id="prev">Anterior</button>' : ""}${r.mais ? '<button id="next">Próxima</button>' : ""}</div>` : ""}`;
+ <div class="line">${page > 1 ? '<button id="prev">Anterior</button>' : ""}${r.mais ? '<button id="next">Próxima</button>' : ""}</div>`;
                 all("[data-row]").forEach(
                     (b) =>
                         (b.onclick = async () => {
                             const item = items[b.dataset.row];
-                            if (!people) {
-                                if (item.alvo_tipo !== "documento")
-                                    location.href =
-                                        "/app/investigacao/" + item.id;
-                                else location.hash = "caso/" + item.id;
-                                return;
-                            }
                             try {
                                 const f = await api("/ficha/" + item.id);
                                 const origin = f.origens.find(
@@ -295,7 +388,7 @@
                         list().catch((e) => toast(e.message));
                     };
             }
-            if (people) {
+            {
                 let delay;
                 $("#type").value = type;
                 $("#type").onchange = $("#search").oninput = () => {
@@ -309,7 +402,7 @@
                     );
                 };
             }
-            if (people && !synced) {
+            if (!synced) {
                 let cursor = { apos: 0, mais: true };
                 while (cursor.mais && turn === ticket) {
                     $("#results").innerHTML =
@@ -619,31 +712,189 @@
     }
     let requestId = 0;
     function simple(k, v) {
-        return `<div class="item"><div class="grow"><small>${esc(k)}</small>${esc(v)}</div></div>`;
+        return `<div class="item identity"><small>${esc(k)}</small><span class="grow">${esc(v)}</span></div>`;
     }
     const entries = (obj) =>
         Object.entries(obj || {})
             .filter(([, v]) => v != null && v !== "" && typeof v !== "object")
             .map(([k, v]) => simple(src(k), v))
             .join("");
-    function related(a, id) {
-        const n = other(a, id);
-        if (!n) return "";
-        const status = active.layout.marcas?.[a.id];
-        const value = label(n),
-            source = a.fonte_rotulo || src(a.fonte || a.origem),
-            desc = [
-                a.manual ? "Manual · " + a.rotulo : a.rotulo,
-                source,
-                a.visto_em,
-            ]
-                .filter(Boolean)
-                .join(" · ");
-        return `<div class="item"><button data-go="${esc(n.id)}" class="grow" style="display:block;font-size:16px"><b>${esc(value)}</b><small>${esc(desc)}</small>${status ? badge(status === "confirmado" ? "Confirmado por você" : "Descartado", status === "confirmado" ? "green" : "gray") : ""}</button>
- ${["home", "telefone", "email"].includes(kind(n)) ? `<button title="Copiar" data-copy="${esc(value)}">${icon("copiar")}</button>` : ""}<button title="Ver detalhes" data-go="${esc(n.id)}">${icon("arrow")}</button></div>`;
+
+    function shortSource(edge) {
+        const key = edge.fonte || edge.origem;
+        if (edge.fontes?.length > 1) return edge.fonte_rotulo;
+        if (key === "cadastro_local") return "Receita Federal";
+        if (["investigativa_cpf", "cadastro", "cadastro_quod"].includes(key))
+            return src(key);
+        return edge.fonte_rotulo || src(key);
     }
-    function section(k, title, rows, search, open = false) {
-        return `<details ${open ? "open" : ""}><summary><span class="ico">${icon(k)}</span><div class="grow">${title}<small>${rows.length ? rows.length + (rows.length === 1 ? " registro" : " registros") : "Consultar fontes"}</small></div>${icon("arrow")}</summary>${rows.join("")}<button class="link" data-query="${search}">${icon("busca")}Consultar ${title.toLowerCase()}</button></details>`;
+    function related(edge, id) {
+        const n = other(edge, id);
+        if (!n) return "";
+        const mark = active.layout.marcas?.[edge.id];
+        const value = label(n);
+        const contact = ["telefone", "home", "email"].includes(kind(n));
+        const process = n.estado === "processo";
+        const role = edge.manual ? "Manual · " + edge.rotulo : edge.rotulo;
+        const source = process
+            ? n.meta?.Tribunal || "Processos"
+            : shortSource(edge);
+        const via =
+            edge.vinculo === "parente_possivel" && edge.para === id
+                ? "Parentesco informado para " + value + " · " + role
+                : role;
+        const info = contact
+            ? [source, edge.visto_em]
+            : [
+                  source,
+                  edge.desde && "Desde " + edge.desde,
+                  edge.ate && "Até " + edge.ate,
+                  !process && edge.confianca_rotulo,
+                  process && n.sub,
+                  !process && n.estado === "bem" && n.sub,
+              ];
+        const amount = process && n.meta?.["Valor da causa"];
+        return `<div class="item record">
+        <button class="grow datum" data-go="${esc(n.id)}">
+        ${!contact && via ? `<span class="role">${esc(via)}</span>` : ""}
+        <span>${esc(value)}</span>
+        ${process && n.meta?.Assunto ? `<small>${esc(n.meta.Assunto)}</small>` : ""}
+        <small title="${esc(edge.fonte_rotulo || source)}">${esc(info.filter(Boolean).join(" · "))}</small>
+        ${mark ? badge(mark === "confirmado" ? "Confirmado por você" : "Descartado", mark === "confirmado" ? "green" : "gray") : ""}</button>
+        ${amount ? `<span class="money"><small>Valor da causa</small>${esc(amount)}</span>` : ""}
+        ${contact ? `<button title="Copiar" aria-label="Copiar ${esc(value)}" data-copy="${esc(value)}">${icon("copiar")}</button>` : ""}
+        <button title="Ver detalhes" aria-label="Detalhes de ${esc(value)}" data-go="${esc(n.id)}">${icon("arrow")}</button></div>`;
+    }
+    function dateKey(edge) {
+        const date = edge.visto_em?.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        return date ? Number(date[3] + date[2] + date[1]) : 0;
+    }
+    function section(k, title, groups, search, open = false) {
+        const hints = {
+            telefone: "Telefones, e-mails e endereços",
+            rede: "Família e relações societárias",
+            pessoa: "Nascimento, filiação e renda",
+            empresa: "Dados cadastrais e atividade",
+            home: "Imóveis, veículos e outros ativos",
+            processo: "Processos, protestos e dívida ativa",
+            doc: "Emissões e comprovantes",
+        };
+        const filled = groups.filter((g) => g[1].length);
+        const hint =
+            filled
+                .filter(([name]) => name)
+                .map(([name, rows]) => name + " (" + rows.length + ")")
+                .join(" · ") || hints[k];
+        return `<details data-kind="${k}" data-empty="${!filled.length}" ${open ? "open" : ""}>
+        <summary><span class="ico">${icon(k)}</span><div class="grow">${title}<small>${esc(hint)}</small></div>${icon("arrow")}</summary>
+        ${filled
+            .map(
+                ([
+                    name,
+                    rows,
+                    limit = 4,
+                ]) => `<div class="subset" data-limit="${limit}">
+          ${name ? `<div class="subheading">${esc(name)} <span>${rows.length}</span></div>` : ""}
+          <div class="records">${rows.join("")}</div>
+          ${rows.length > limit ? `<button class="more" aria-expanded="false" data-label="Ver mais ${rows.length - limit}">Ver mais ${rows.length - limit}</button>` : ""}</div>`,
+            )
+            .join("")}
+        <button class="link sources" data-query="${search}">${icon("busca")}Consultar ${title.toLowerCase()}${icon("arrow")}</button></details>`;
+    }
+    function setupSheet() {
+        const groups = all("#sheet details");
+        const initial = groups.map((el) => el.open);
+        for (const el of groups)
+            el.querySelector("summary").addEventListener("click", () => {
+                if (
+                    el.open ||
+                    $("#find").value ||
+                    $("#pending").getAttribute("aria-pressed") === "true"
+                )
+                    return;
+                for (const sibling of groups)
+                    if (sibling !== el) sibling.open = false;
+                requestAnimationFrame(() =>
+                    el
+                        .querySelector("summary")
+                        .scrollIntoView({ block: "nearest" }),
+                );
+            });
+        const normalize = (s) => normalizeText(s).replace(/[\s().,/-]/g, "");
+        $("#pending").hidden = !groups.some(
+            (el) => el.dataset.empty === "true",
+        );
+        const empty = document.createElement("small");
+        empty.textContent = "Nenhum resultado na ficha.";
+        empty.hidden = true;
+        groups.at(-1).after(empty);
+        function filterRows(group, term) {
+            const more = group.querySelector(".more");
+            const heading =
+                group.querySelector(".subheading")?.textContent || "";
+            const rows = [...group.querySelector(".records").children];
+            const expanded = more?.getAttribute("aria-expanded") === "true";
+            let hits = 0;
+            rows.forEach((row, i) => {
+                const match =
+                    !term ||
+                    normalize(heading).includes(term) ||
+                    normalize(row.textContent).includes(term);
+                row.hidden = term
+                    ? !match
+                    : !expanded && i >= Number(group.dataset.limit);
+                if (match) hits++;
+            });
+            group.hidden = !hits;
+            if (more) more.hidden = !!term;
+        }
+        for (const group of all("#sheet .subset")) {
+            const more = group.querySelector(".more");
+            if (more)
+                more.onclick = () => {
+                    const expand =
+                        more.getAttribute("aria-expanded") !== "true";
+                    more.setAttribute("aria-expanded", String(expand));
+                    more.textContent = expand
+                        ? "Mostrar menos"
+                        : more.dataset.label;
+                    filterRows(group, "");
+                    if (!expand) group.scrollIntoView({ block: "nearest" });
+                };
+            filterRows(group, "");
+        }
+        function applyFilter() {
+            const term = normalize($("#find").value.trim());
+            const pending =
+                $("#pending").getAttribute("aria-pressed") === "true";
+            groups.forEach((el, i) => {
+                const title = normalize(
+                    el.querySelector("summary .grow").firstChild.textContent,
+                );
+                const allMatch = !term || title.includes(term);
+                const subsets = [...el.querySelectorAll(".subset")];
+                subsets.forEach((g) => filterRows(g, allMatch ? "" : term));
+                el.hidden =
+                    (pending && el.dataset.empty !== "true") ||
+                    (!allMatch &&
+                        !subsets.some((g) => !g.hidden) &&
+                        !normalize(
+                            el.querySelector("summary").textContent,
+                        ).includes(term));
+                el.open = term || pending ? !el.hidden : initial[i];
+            });
+            empty.hidden = groups.some((el) => !el.hidden);
+            $("#sheet").scrollTop = 0;
+        }
+        $("#find").oninput = applyFilter;
+        $("#pending").onclick = (e) => {
+            const b = e.currentTarget;
+            b.setAttribute(
+                "aria-pressed",
+                String(b.getAttribute("aria-pressed") !== "true"),
+            );
+            applyFilter();
+        };
     }
     async function select(id, t = "Ficha", query = "") {
         const a = active,
@@ -692,13 +943,19 @@
                     throw Error("Documento divergente. Reabra o caso.");
                 const sit = d.situacao || n.meta?.situacao_cadastral;
                 $(".head h2").textContent = f.p.nome || d.resumo?.nome || title;
+                if (f.p.nome || d.resumo?.nome)
+                    $(".head .avatar").textContent = initials(
+                        $(".head h2").textContent,
+                    );
                 $("#sub").textContent =
                     (n.tipo_pessoa === "PJ" ? "CNPJ " : "CPF ") +
                     doc +
                     (d.resumo?.idade ? " · " + d.resumo.idade + " anos" : "");
                 tags.innerHTML =
                     badge(
-                        sit || "Situação não consultada",
+                        sit
+                            ? (n.tipo_pessoa === "PJ" ? "CNPJ " : "CPF ") + sit
+                            : "Situação não consultada",
                         !sit
                             ? "gray"
                             : /^(regular|ativa)$/i.test(sit)
@@ -717,10 +974,16 @@
             const notice = a.rede.truncado
                 ? '<div class="notice">Quadro parcial. Consulte o acervo para ver outros resultados.</div>'
                 : "";
-            const history = (d.historico || []).map(
-                (h) =>
-                    `<a class="item" href="${escapeHtml(h.detalhes_url)}"><div class="grow">${esc(h.origem)}<small>${esc(h.consultado_em)}</small>${badge(h.resultado_rotulo || h.estado, /^(negativa|sem registros|nada consta)$/i.test(h.resultado_rotulo) ? "green" : "gray")}</div>${icon("arrow")}</a>`,
-            );
+            const history = (d.historico || []).map((h) => {
+                const result = h.resultado_rotulo || h.estado;
+                const clear =
+                    /^(consulta negativa|negativa|sem registros?|nada consta|sem inscrição)$/i.test(
+                        result,
+                    );
+                return `<div class="item outcome"><a class="grow" href="${escapeHtml(h.detalhes_url)}">${esc(h.origem)}<small>${esc(h.consultado_em)}</small>
+                    ${badge(result, clear ? "green" : "gray")}${h.comprovante_estado ? `<small>${esc(h.comprovante_estado)}</small>` : ""}</a>
+                    ${h.comprovante_url ? `<a class="link" href="${escapeHtml(h.comprovante_url)}" target="_blank" rel="noopener">${icon("doc")}Comprovante</a>` : icon("arrow")}</div>`;
+            });
             if (t === "Notas") {
                 sheet.innerHTML = `<h3>Caderno do caso</h3><textarea id="note" maxlength="10000" aria-label="Anotações do caso" placeholder="Registre o que precisa verificar…">${esc(a.layout.nota)}</textarea><button class="primary" id="save">Salvar anotação</button>`;
                 $("#save").onclick = () => {
@@ -812,18 +1075,14 @@
                 }
             } else if (t === "Consultas") {
                 sheet.innerHTML = `<input type="search" id="find" aria-label="Pesquisar fontes" placeholder="Buscar no catálogo" value="${esc(query)}"><div id="list"></div>`;
-                const norm = (s) =>
-                    s
-                        .toLowerCase()
-                        .normalize("NFD")
-                        .replace(/[\u0300-\u036f]/g, "");
+
                 const update = () => {
                     $("#list").innerHTML =
                         cat
                             .filter((c) =>
-                                norm(
+                                normalizeText(
                                     c.nome + " " + c.grupo + " " + c.chave,
-                                ).includes(norm($("#find").value)),
+                                ).includes(normalizeText($("#find").value)),
                             )
                             .map(
                                 (c) =>
@@ -835,89 +1094,137 @@
                 $("#find").oninput = update;
                 update();
             } else if (pid) {
-                const contacts = [],
-                    family = [],
-                    assets = [],
-                    laws = [];
+                const buckets = {
+                    telefone: [],
+                    email: [],
+                    home: [],
+                    family: [],
+                    business: [],
+                    other: [],
+                    assets: [],
+                    laws: [],
+                };
                 for (const edge of links) {
                     const target = other(edge, id);
                     if (!target) continue;
-                    const list = ["home", "telefone", "email"].includes(
-                        kind(target),
-                    )
-                        ? contacts
-                        : target.estado === "processo"
-                          ? laws
-                          : target.estado === "bem"
-                            ? assets
-                            : family;
-                    list.push(related(edge, id));
+                    const k = kind(target);
+                    const bucket =
+                        target.estado === "processo"
+                            ? "laws"
+                            : target.estado === "bem"
+                              ? "assets"
+                              : ["telefone", "home", "email"].includes(k)
+                                ? k
+                                : /parente|familiar/.test(edge.vinculo)
+                                  ? "family"
+                                  : target.tipo_pessoa === "PJ" ||
+                                      /socio|societ|administrador/.test(
+                                          edge.vinculo,
+                                      )
+                                    ? "business"
+                                    : "other";
+                    buckets[bucket].push(edge);
                 }
+                const rows = (k) => buckets[k].map((e) => related(e, id));
+                for (const k of ["telefone", "email", "home"])
+                    buckets[k].sort((a, b) => dateKey(b) - dateKey(a));
+                const contacts = [
+                    ["Telefones", rows("telefone"), 2],
+                    ["E-mails", rows("email"), 1],
+                    ["Endereços", rows("home"), 1],
+                ];
+                const family = [
+                    ["Família", rows("family")],
+                    ["Empresas e sócios", rows("business")],
+                    ["Outros vínculos", rows("other")],
+                ];
+                const hasContacts = contacts.some((g) => g[1].length);
                 const identity = (d.identidade || [])
                     .map((v) => simple(v.label, v.valor))
-                    .concat(entries(n.meta) || []);
-                if (d.renda)
-                    identity.push(
-                        simple("Renda presumida · estimativa", d.renda),
+                    .concat(
+                        Object.entries(n.meta || {})
+                            .filter(
+                                ([, v]) =>
+                                    v != null &&
+                                    v !== "" &&
+                                    typeof v !== "object",
+                            )
+                            .map(([k, v]) => simple(src(k), v)),
                     );
-                const debts = history.filter((_, i) =>
-                    /protesto|dívida|pgfn|restrição/i.test(
-                        d.historico[i].origem,
-                    ),
-                );
-                const cert = history.filter((_, i) =>
-                    /certid|cnd|fgts/i.test(d.historico[i].origem),
-                );
+                const income =
+                    d.renda != null && d.renda !== ""
+                        ? [simple("Renda presumida · estimativa", d.renda)]
+                        : [];
+                const debts = [],
+                    cert = [],
+                    protests = [];
+                history.forEach((entry, i) => {
+                    const h = d.historico[i],
+                        key = normalizeText([h.origem, h.chave].join(" "));
+                    if (/certid|cnd|fgts/.test(key)) cert.push(entry);
+                    else if (/protesto|cenprot/.test(key)) protests.push(entry);
+                    else if (
+                        /divida|pgfn|restricao|negativacao|score/.test(key)
+                    )
+                        debts.push(entry);
+                });
+                const assets = new Map();
+                for (const edge of buckets.assets) {
+                    const asset = other(edge, id).bem;
+                    const type = asset?.tipo_rotulo || "Outros bens";
+                    if (!assets.has(type)) assets.set(type, []);
+                    assets.get(type).push(related(edge, id));
+                }
                 const count = a.pistas.filter((p) =>
                     p.pessoas.includes(id),
                 ).length;
                 sheet.innerHTML =
                     notice +
-                    `<div class="filter"><input id="find" type="search" placeholder="Buscar na ficha" aria-label="Buscar na ficha"><button class="link" data-query="certid">${icon("doc")}Certidões</button></div>` +
+                    `<div class="sheettools"><div class="lookup">${icon("busca")}<input id="find" type="search" placeholder="Buscar" aria-label="Buscar na ficha"></div><button id="pending" aria-pressed="false" title="Categorias sem dados na ficha">Sem dados</button><button class="link" data-query="certid">Certidões</button></div>` +
                     (count
-                        ? `<button class="notice" id="hits">${icon("link")}${count} ${count === 1 ? "contato" : "contatos"} em comum · Ver pistas</button>`
+                        ? `<button id="hits">${icon("link")}${count} ${count === 1 ? "contato em comum" : "contatos em comum"}${icon("arrow")}</button>`
                         : "") +
                     section(
                         "telefone",
                         "Contatos",
                         contacts,
                         "telefone",
-                        !!contacts.length,
+                        hasContacts,
                     ) +
                     section(
                         "rede",
                         "Vínculos",
                         family,
                         "vinculo",
-                        !contacts.length && !!family.length,
+                        !hasContacts && family.some((g) => g[1].length),
                     ) +
                     section(
-                        "pessoa",
+                        n.tipo_pessoa === "PJ" ? "empresa" : "pessoa",
                         n.tipo_pessoa === "PJ"
                             ? "Cadastro empresarial"
                             : "Identificação e renda",
-                        identity,
+                        [
+                            ["", identity, 6],
+                            ["Renda", income],
+                        ],
                         "cadastro",
                     ) +
-                    section("home", "Bens", assets, "imovel") +
+                    section("home", "Bens", [...assets], "imovel") +
                     section(
                         "processo",
                         "Justiça e dívidas",
-                        laws.concat(debts),
+                        [
+                            ["Processos", rows("laws")],
+                            ["Protestos", protests],
+                            ["Dívidas e crédito", debts],
+                        ],
                         "processo",
                     ) +
-                    section("doc", "Certidões", cert, "certid") +
+                    section("doc", "Certidões", [["", cert]], "certid") +
                     `<a class="link" href="/app/investigacao/${a.id}">Abrir ferramentas da versão atual ${icon("arrow")}</a>`;
                 if ($("#hits"))
                     $("#hits").onclick = () => select(id, "Análise");
-                $("#find").oninput = (e) =>
-                    all("#sheet details").forEach((el) => {
-                        const term = e.target.value.trim().toLowerCase();
-                        el.hidden = !el.textContent
-                            .toLowerCase()
-                            .includes(term);
-                        el.open = !!term && !el.hidden;
-                    });
+                setupSheet();
             } else {
                 const process =
                     n.estado === "processo" && /^processo_\d+$/.test(n.id);

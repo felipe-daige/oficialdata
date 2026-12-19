@@ -10,9 +10,13 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 ## Piloto administrativo
 
 - [x] 19/12/2026 — Integrar navegação, Pessoas, quadro e ficha em `/app/investigacao/estudio` para o administrador titular com permissão de consultas.
-- [ ] Aplicar o [delta de banco](../../plataforma/schema.md) antes da publicação, validar com a conta administrativa e reconciliar o [legado](../../plataforma/identidade/pessoas.md) antes da expansão.
+- [x] 19/12/2026 — [Delta de banco](../../plataforma/schema.md) aplicado e piloto publicado no PR #567. Renderização e listagem verificadas no Laravel com contexto administrativo.
+- [x] 19/12/2026 — Redesenhar o início do piloto e a ficha para grandes listas. Cobertura em `tests/Browser/estudio.mjs`.
+- [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+19/12/2026 — A entrada permite retomar os 100 casos mais recentes por nome, documento, número e tipo. A data é a atualização do caso. O total de fichas reflete as pessoas já associadas no piloto. Outros tipos de busca continuam na entrada anterior. Em Contatos, dois telefones, um e-mail e um endereço aparecem primeiro, priorizando datas conhecidas dentro de cada grupo. A busca inclui linhas recolhidas. Vínculos separa família e empresas e destaca o papel. Bens agrupa por tipo. Justiça mostra assunto e valor quando disponíveis. Resultados com comprovante têm atalho para o arquivo. Sem dados filtra categorias vazias, sem inferir resultado negativo.
 
 19/12/2026 — A aba Análise liga casos pelo contato compartilhado e indica quando a observação foi registrada. O quadro persiste posições, marcas, notas e relações manuais. A sincronização usa dados da conta. Uma consulta nova continua no fluxo de confirmação existente. A incorporação da Quod no grafo compartilhado também afeta o quadro anterior.
 
