@@ -1368,3 +1368,9 @@ html[data-theme="dark"] .pedido-incorporado input[type="date"] { color-scheme: d
 .pp-complemento dt { font-size: 14px; color: var(--suave); }
 .pp-complemento dd { margin: 3px 0; font-weight: 700; }
 .pp-oferta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--pauta); }
+
+.pp-acoes-pessoa { display:flex; flex-wrap:wrap; align-items:center; gap:4px 24px; }
+.pp-so-nome { display:inline-block; margin-bottom:16px; }
+.pp-complemento .a-btn--leve { color:var(--titulo); }
+.pp-empresa { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:12px; border-top:1px solid var(--pauta); }
+.pp-empresa p { margin:4px 0; }

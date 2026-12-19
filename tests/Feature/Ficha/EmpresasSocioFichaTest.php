@@ -55,7 +55,7 @@ it('empresas sem outros sócios, cadastro só por clique e retenção também se
     $p = empresasPedido($this->u);
     app(PessoasFicha::class)->recolher($p);
     $url = $this->h.'/app/pessoas/'.FichaPessoa::sole()->id;
-    $this->actingAs($this->u)->get($url)->assertOk()->assertSee('Empresa Aurora')->assertSee('Não consultada')->assertSee('Possível vínculo')->assertDontSee('SEGREDO');
+    $this->actingAs($this->u)->get($url)->assertOk()->assertSee('Empresa Aurora')->assertSee('Sem resumo')->assertSee('Possível vínculo')->assertDontSee('SEGREDO');
     $this->get($p->naArea())->assertOk()->assertSee('resultado-empresas')->assertSee('Empresa Aurora')->assertDontSee('SEGREDO');
     expect(FichaPessoa::count())->toBe(1);
     $criar = $this->h.'/app/pessoas/pedido/'.$p->token.'/';
@@ -73,5 +73,38 @@ it('empresas sem outros sócios, cadastro só por clique e retenção também se
 it('a espera da consulta de empresas identifica a Receita Federal', function () {
     $p = empresasPedido($this->u, FichaPedido::EM_PRODUCAO);
     $tela = app(PedidoTela::class)->de($p, app(AreaFicha::class)->cartao($p));
-    expect($tela['dados']['consulta']['procurando'])->toContain('Receita Federal');
+    expect($tela['nome'])->toBe('processando-certidao')
+        ->and($tela['dados']['consulta']['logo'])->toBe('/images/orgaos/mini/receita-federal.webp')
+        ->and($tela['dados']['consulta']['procurando'])->toContain('Receita Federal');
+});
+
+it('mostra até cinco empresas na ficha e distingue o fim da espera', function (int $n) {
+    $p = empresasPedido($this->u);
+    $dados = $p->dados;
+    $e = &$dados['motor']['resultado']['empresas'];
+    $e['encerradas'] = [];
+    $e['ativas'] = array_fill(0, $n, $e['ativas'][0]);
+    $e['situacao'] = $n ? 'achou' : 'nada';
+    $p->update(['dados' => $dados]);
+    app(PessoasFicha::class)->recolher($p);
+    $this->actingAs($this->u)->get($this->h.'/app/pessoas')->assertSee('Sem resumo');
+    $ficha = $this->get($this->h.'/app/pessoas/'.FichaPessoa::sole()->id)->assertOk()->assertDontSee('Santos/SP');
+    $fim = app(PedidoTela::class)->chegada($p, app(AreaFicha::class)->cartao($p));
+    expect($fim['veredito'])->toBe($n ? 'achou' : 'vazio')
+        ->and($fim['lista']['onde'])->toBe('Receita Federal')
+        ->and($fim['quem']['nome'])->toBe('Ana Lima')
+        ->and(substr_count($ficha->getContent(), 'class="pp-empresa"'))->toBe(min(5, $n));
+    if ($n > 5) {
+        $ficha->assertSee("Ver todas as $n empresas");
+    } elseif (! $n) {
+        $ficha->assertSee('Nenhum vínculo')->assertDontSee('Possível vínculo');
+    }
+})->with([0, 5, 12]);
+
+it('encerra a espera sem anunciar ausência de vínculos se a Receita falhar', function () {
+    $p = empresasPedido($this->u, FichaPedido::ATENCAO);
+    $p->update(['devolvido' => 2.90, 'arquivo_path' => null, 'dados' => ['pessoa' => $p->dados['pessoa']]]);
+    $cartao = app(AreaFicha::class)->cartao($p);
+    expect($cartao['estado'])->toBe('atencao')
+        ->and(app(PedidoTela::class)->de($p, $cartao))->toBeNull();
 });

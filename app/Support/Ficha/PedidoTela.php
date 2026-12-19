@@ -533,13 +533,12 @@ class PedidoTela
         }
     }
 
-    /** O que a tela diz enquanto a base responde: procurando, achou, não achou e o carimbo de não achou. */
     /**
      * A espera das certidões: em que lista o nome é procurado e o que a resposta quer dizer. Como no laudo, a negativa diz o
      * que o órgão achou ("nenhuma dívida encontrada"), nunca que não existe.
      */
     private const LISTAS = [
-        DocumentosPessoaApi::EMPRESAS => ['onde' => 'Receita Federal', 'achou' => 'Empresas encontradas', 'vazio' => 'Nenhum vínculo'],
+        DocumentosPessoaApi::EMPRESAS => ['onde' => 'Receita Federal', 'achou' => 'Há empresas', 'vazio' => 'Nenhum vínculo'],
         'certidao-trabalhista' => ['onde' => 'Devedores da Justiça do Trabalho, do TST', 'nada' => 'Nenhuma dívida encontrada na Justiça do Trabalho', 'consta' => 'Há dívida na Justiça do Trabalho', 'botao' => 'Abrir a certidão'],
         'certidao-civel-tj' => ['onde' => 'Ações cíveis do Tribunal de Justiça', 'nada' => 'Nenhuma ação cível encontrada no tribunal', 'consta' => 'Há ação cível no tribunal', 'botao' => 'Abrir a certidão'],
         'certidao-justica-federal' => ['onde' => 'Ações da Justiça Federal', 'nada' => 'Nenhuma ação encontrada na Justiça Federal', 'consta' => 'Há ação na Justiça Federal', 'botao' => 'Abrir a certidão'],

@@ -4,7 +4,9 @@
         @foreach ($bloco['resultados'] as $resultado)
             @php $laudo = $resultado['laudo']; @endphp
             <article class="a-painel-conta">
-                <h3>{{ $resultado['nome'] }}</h3>
+                @if ($resultado['nome'] !== $bloco['titulo'])
+                    <h3>{{ $resultado['nome'] }}</h3>
+                @endif
                 <dl>
                     <div><dt>Data da consulta</dt><dd>{{ $resultado['data'] }}</dd></div>
                     @if ($laudo)
@@ -21,17 +23,18 @@
                     @endforeach
                     @if (isset($laudo['empresas']))
                         <p>{{ $laudo['sinal']['rotulo'] }}</p>
-                        @foreach ($laudo['empresas'] as $empresa)
-                            <h4>{{ $empresa['nome'] }}</h4>
-                            <p>{{ $empresa['vinculo'] }}</p>
-                            <dl>
-                                @foreach ($empresa['campos'] as $campo)
-                                    <div><dt>{{ $campo['rotulo'] }}</dt><dd>{{ $campo['valor'] }}</dd></div>
-                                @endforeach
-                            </dl>
-                            @if ($empresa['criar'])
-                                <form method="POST" action="{{ $empresa['criar'] }}">@csrf<button class="a-btn" type="submit">Criar ficha</button></form>
-                            @endif
+                        @foreach (array_slice($laudo['empresas'], 0, 5) as $empresa)
+                            @php $campos = array_column($empresa['campos'], 'valor', 'rotulo'); @endphp
+                            <div class="pp-empresa">
+                                <div>
+                                    <h4>{{ $empresa['nome'] }}</h4>
+                                    <p>{{ $campos['CNPJ'] }}</p>
+                                    <p>{{ implode(' · ', array_filter([$campos['Qualificação'] ?? null, $campos['Situação da empresa'] ?? null])) }}</p>
+                                </div>
+                                @if ($empresa['criar'])
+                                    <form method="POST" action="{{ $empresa['criar'] }}">@csrf<button class="a-btn a-btn--leve" type="submit">Criar ficha</button></form>
+                                @endif
+                            </div>
                         @endforeach
                     @else
                         @foreach ([$laudo['tituloOutros'] => $laudo['outrosEnderecos'], 'Telefones' => $laudo['telefones'], 'E-mails' => $laudo['emails']] as $titulo => $linhas)
@@ -43,9 +46,10 @@
                                 </div></dl>
                             @endif
                         @endforeach
+                        <p class="a-fina">{{ $laudo['limite'] }}</p>
                     @endif
-                    <p class="a-fina">{{ $laudo['limite'] }}</p>
-                    <a class="a-link" href="{{ $resultado['url'] }}">Abrir Resultado</a>
+                    @php $total = count($laudo['empresas'] ?? []); @endphp
+                    <a class="a-link" href="{{ $resultado['url'] }}">{{ $total > 5 ? "Ver todas as $total empresas" : 'Abrir Resultado' }}</a>
                 @else
                     <p>Consultando</p>
                     <a class="a-link" href="{{ $resultado['url'] }}">Acompanhar</a>

@@ -218,7 +218,7 @@ final class FichaDaPessoa
             'cadastrada' => $ultima === null,
             'papel' => $ultima !== null ? self::papelTexto($ultima) : 'Cadastrada',
             'achado' => $aparicoes->contains('origem', 'matricula'),
-            'selo' => $resumo->isEmpty() ? self::SELOS['cadastrada'] : self::selo($temas, ...self::emProducao($resumo, $j)),
+            'selo' => $aparicoes->isEmpty() ? self::SELOS['cadastrada'] : self::selo($temas, ...self::emProducao($resumo, $j)),
             'quando' => $ultima?->updated_at === null ? $p->created_at->timezone(AreaFicha::FUSO)->format('d/m/Y')
                 : ($ultima->updated_at->gt(now()->subMinute()) ? 'agora' : $ultima->updated_at->locale('pt_BR')->diffForHumans()),
         ];
@@ -260,7 +260,7 @@ final class FichaDaPessoa
             'nascimento' => $p->tipo === 'PF' ? $p->nascimento?->format('d/m/Y') : null,
             'conferida_em' => $conferida?->updated_at?->timezone(AreaFicha::FUSO)->format('d/m/Y'),
             // Consultando mais alguma coisa, o carimbo não diz "sem pendência" antes da hora; pendência já achada, sim.
-            'selo' => $agora !== [] && ! in_array('x', array_column($temas, 'icone'), true) ? self::SELOS['consultando'] : ($resumo->isEmpty() ? self::SELOS['cadastrada'] : self::selo($temas, ...self::emProducao($resumo, $j))),
+            'selo' => $agora !== [] && ! in_array('x', array_column($temas, 'icone'), true) ? self::SELOS['consultando'] : ($aparicoes->isEmpty() ? self::SELOS['cadastrada'] : self::selo($temas, ...self::emProducao($resumo, $j))),
             'temas' => $temas,
             'consultando' => $agora !== [],
             'marca' => self::marca($aparicoes),

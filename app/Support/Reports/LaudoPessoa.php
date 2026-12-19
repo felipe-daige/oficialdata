@@ -509,7 +509,7 @@ final class LaudoPessoa
             }
         }
         $competencia = $mes($dados['competencia'] ?? null);
-        $confianca = $exato ? 'Vínculo exato' : 'Possível vínculo';
+        $confianca = ! $lista ? 'Nenhum vínculo' : ($exato ? 'Vínculo exato' : 'Possível vínculo');
 
         return [
             'onde' => 'Receita Federal · Base de '.$competencia,

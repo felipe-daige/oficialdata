@@ -30,12 +30,13 @@
             }
             var v = VEREDITOS[d.veredito] || VEREDITOS.pronta, orgaos = d.tribunais || [], par = imovel ? 1 : 2;
             var responderam = orgaos.filter(function (o) { return o.estado === 'nada' || o.estado === 'achou'; }).length;
+            var faixa = d.consulta && lista[d.veredito];
             var fimTitulo = d.consulta ? d.consulta[d.veredito === 'achou' ? 'achou' : 'vazio'] : { nada: lista.nada, consta: lista.consta, naosaiu: 'O órgão não emitiu a certidão' }[d.veredito] || 'O documento chegou';
             return {
-                logo: d.consulta && d.consulta.logo, pronta: pronta, andando: !pronta, abrir: this.abrir(), prazo: this.prazo(), linhas: linhas, veredito: lista[d.veredito] || v[0], regua: pronta ? v[2] : '#E2EC6E', escrita: pronta ? v[3] : '#092518',
+                logo: d.consulta && d.consulta.logo, pronta: pronta, andando: !pronta, abrir: this.abrir(), prazo: this.prazo(), linhas: linhas, veredito: faixa || v[0], regua: pronta ? v[2] : '#E2EC6E', escrita: pronta ? v[3] : '#092518',
                 subir: (-(corte + SOBRA) * ALTURA) + 'px', tempo: chegou ? '1.2s' : '.55s', alta: alta + 'px', meio: (-alta / 2) + 'px',
                 abas: Array.from({ length: abc.length / par }, function (_, n) { var a = Math.floor(letra / par) === n; return { nome: abc.substr(n * par, par), larga: a ? '40px' : '32px', fundo: a ? '#E2EC6E' : '#1C4D38', tinta: a ? '#092518' : '#B8C9BD' }; }),
-                naRegua: !pronta ? nome : lista[d.veredito] ? lista.onde : d.veredito === 'nada' && responderam < orgaos.length ? 'Nas listas que responderam' : imovel ? v[1].replace('O nome', 'A inscrição') : v[1], corpo: pronta || nome.length > 28 ? '16px' : nome.length > 18 ? '19px' : '22px',
+                naRegua: !pronta ? nome : faixa ? lista.onde : d.veredito === 'nada' && responderam < orgaos.length ? 'Nas listas que responderam' : imovel ? v[1].replace('O nome', 'A inscrição') : v[1], corpo: pronta || nome.length > 28 ? '16px' : nome.length > 18 ? '19px' : '22px',
                 titulo: pronta ? fimTitulo : chegou ? 'A resposta chegou' : d.consulta ? d.consulta.procurando : imovel ? 'Procurando a inscrição na lista' : 'Procurando o nome na lista',
                 botao: d.consulta || d.veredito === 'naosaiu' ? 'Ver o resultado' : lista.botao || 'Abrir a certidão',
                 dados: [{ rotulo: quem.rotulo || 'Pedido', valor: nome }, { rotulo: d.consulta ? 'Onde procuramos' : 'Lista', valor: lista.onde || d.orgao }]

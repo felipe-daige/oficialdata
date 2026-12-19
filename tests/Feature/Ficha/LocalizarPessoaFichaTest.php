@@ -229,7 +229,7 @@ it('cria só a pessoa escolhida pelo índice do pedido da conta e ignora dados d
     $this->post($url)->assertNotFound();
 });
 
-it('mostra contatos só da própria conta até a retenção e preserva o selo', function () {
+it('mostra contatos só da própria conta até a retenção e fica sem resumo', function () {
     config(['app.ficha_endereco_recente' => 'admin']);
     $u = lpfConta();
     $pessoa = app(PessoasFicha::class)->cadastrar($u, '11144477735', 'Maria da Silva', null);
@@ -243,16 +243,16 @@ it('mostra contatos só da própria conta até a retenção e preserva o selo', 
         app(PessoasFicha::class)->recolher($pedido);
         $pedido->forceFill(['created_at' => now()->subYear()])->save();
     }
-    $this->get($url)->assertOk()->assertSee('Não consultada')->assertSee('Base privada de localização')->assertSee('ana@exemplo.com')->assertDontSee('outra@example.org');
+    $this->get($url)->assertOk()->assertSee('Sem resumo')->assertSee('Base privada de localização')->assertSee('ana@exemplo.com')->assertDontSee('outra@example.org');
     app(App\Services\Ficha\PedidoFichaService::class)->apagarDadosVencidos();
     $this->get($url)->assertDontSee('ana@exemplo.com');
 });
 
-it('acompanha localização em produção sem trocar o selo nem criar um tema', function () {
+it('acompanha localização em produção sem criar um tema', function () {
     $u = lpfConta();
     $p = lpfPedido($u, 'contatos-enderecos', [], FichaPedido::EM_PRODUCAO);
     app(PessoasFicha::class)->recolher($p);
     $this->actingAs($u)->get($this->h.'/app/pessoas/'.FichaPessoa::sole()->id)->assertOk()->assertSee('Consultando')
-        ->assertSee('Acompanhar')->assertSee($p->naArea(), false)->assertSee('Não consultada');
-    $this->get($this->h.'/app/pessoas')->assertSee('Não consultada');
+        ->assertSee('Acompanhar')->assertSee($p->naArea(), false)->assertSee('Sem resumo');
+    $this->get($this->h.'/app/pessoas')->assertSee('Sem resumo');
 });

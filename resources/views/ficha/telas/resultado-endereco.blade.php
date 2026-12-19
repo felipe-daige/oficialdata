@@ -12,6 +12,7 @@
 .t-end__botao{display:inline-flex;align-items:center;justify-content:center;min-height:50px;box-sizing:border-box;padding:0 22px;border-radius:12px;font:700 16px 'Manrope',system-ui,sans-serif;cursor:pointer}
 .t-end__botao--1{border:0;background:var(--t-acao);color:var(--t-acao-t)}.t-end__botao--2{border:2px solid var(--t-acao);background:var(--t-folha);color:var(--t-titulo)}
 .t-end__botao:hover{filter:brightness(1.05)}
+.t-end__acoes-pessoa{display:grid;gap:10px}.t-end__acoes-pessoa button{width:100%}
 .t-end__pessoa{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px, 180px);gap:14px 24px;align-items:end;background:var(--t-folha);border:1px solid var(--t-pauta);border-radius:16px;padding:20px 24px}
 .t-end__pessoa h2{grid-column:1/-1;margin:0;font-size:19px;font-weight:800;color:var(--t-titulo);overflow-wrap:anywhere}
 .t-end__pessoa dl{display:flex;flex-wrap:wrap;gap:14px 32px;margin:0}.t-end__pessoa dt{font-size:14px;font-weight:600;color:var(--t-suave)}
@@ -44,7 +45,7 @@
   <sc-for list="{{candidatos}}" as="p"><section class="surge-3 t-end__pessoa">
     <h2>{{p.nome}}</h2>
     <dl><sc-for list="{{p.campos}}" as="c"><div><dt>{{c.rotulo}}</dt><dd>{{c.valor}}</dd></div></sc-for></dl>
-    <div style="display:flex;flex-wrap:wrap;gap:10px">
+    <div class="t-end__acoes-pessoa">
     <sc-if value="{{p.criar}}"><form method="post" action="{{p.criar}}"><input type="hidden" name="_token" value="{{p.csrf}}"><button type="submit" class="t-end__botao t-end__botao--1">Criar ficha</button></form></sc-if>
     <button type="button" class="t-end__botao t-end__botao--2" onclick="{{p.copiar}}" aria-live="polite">{{p.rotulo}}</button>
     </div>

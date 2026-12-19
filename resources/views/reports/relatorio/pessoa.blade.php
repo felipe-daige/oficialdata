@@ -27,7 +27,7 @@
 @endsection
 @section('conteudo')
 @if (isset($empresas))
-    <img src="{{ public_path('images/orgaos/pdf/receita-federal.jpg') }}" height="32" alt="Receita Federal">
+    <img src="{{ \App\Support\LogoPdf::doArquivo('receita-federal.jpg') }}" height="32" alt="Receita Federal">
     <p class="laudo-meta">{{ $sinal['rotulo'] }}</p>
 @endif
 <p class="laudo-kicker">{{ mb_strtoupper($consulta) }}</p>

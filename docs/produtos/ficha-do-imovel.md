@@ -7,7 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
-- [x] 18/12/2026 **Empresas em que é sócio** (`empresas-socio`). Consulta nacional de R$ 2,90 para CPF e CNPJ, sem UF, nascimento ou liberação individual. Mesmo sem vínculos há cobrança. Se a base falhar, o valor volta. A ficha lê as empresas do pedido até a retenção de seis meses, fora do selo e dos temas. “Criar ficha” só aparece para a conta do pedido quando há razão social e CNPJ válido.
+- [x] 18/12/2026 **Empresas em que é sócio** (`empresas-socio`). Consulta nacional de R$ 2,90 para CPF e CNPJ, sem UF, nascimento ou liberação individual. Mesmo sem vínculos há cobrança. Se a base falhar, o valor volta. A ficha lê as empresas do pedido até a retenção de seis meses, sem alterar o risco dos cinco temas. “Criar ficha” só aparece para a conta do pedido quando há razão social e CNPJ válido.
 
 - [x] 18/12/2026 Cadastro gratuito de CPF ou CNPJ em Pessoas, sem pedido ou matrícula. A equipe pode editar nome e nascimento e iniciar consultas com a ficha preenchida. Sem plano nem pedido, a guarda é de 6 meses a partir do cadastro.
 
@@ -600,6 +600,7 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+- [x] 18/12/2026 Empresas usa a espera em lista da Receita e o logo no PDF. A ficha mostra até cinco empresas por consulta. Só quem não tem pedidos recebe o selo “Não consultada”.
 - 18/12/2026 A consulta de participações passou a usar o recorte da Receita Federal no resultado, no PDF e em Pessoas, sem os demais sócios. [Contrato da API](../plataforma/api/relatorios.md).
 - [x] 18/12/2026 A ficha lê os contatos nos pedidos da conta até a retenção, sem alterar os cinco temas. “Só tenho o nome” respeita a venda e cada candidato identificado pode ser cadastrado pelo resultado guardado.
 - [x] 18/12/2026 Pessoas sem pedido mostram “Não consultada” e a orientação de guarda. A gaveta fecha pelo fundo e limpa o erro ao corrigir o campo.

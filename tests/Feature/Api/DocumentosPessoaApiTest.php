@@ -929,7 +929,9 @@ it('empresas do sócio restringe os campos da API e do PDF ao vínculo consultad
         ->assertJsonPath('data.0.resultado.empresas.confianca', $confianca)->assertJsonPath('data.0.resultado.pessoas.0.consultada', false)
         ->assertJsonPath('data.0.resultado.pessoas.0.fontes', [])->assertJsonPath('data.0.resultado.empresas.ativas.0.razao_social', 'Empresa Aurora');
     expect($r->getContent())->not->toContain('SEGREDO');
-    $texto = pdfTextoPessoaDoc(Storage::disk('local')->get("comprovantes/{$owner->id}/consulta-pessoa-{$lote->id}.pdf"));
+    $pdf = Storage::disk('local')->get("comprovantes/{$owner->id}/consulta-pessoa-{$lote->id}.pdf");
+    expect(str_contains($pdf, file_get_contents(public_path('images/orgaos/pdf/receita-federal.jpg'))))->toBeTrue();
+    $texto = pdfTextoPessoaDoc($pdf);
     expect($texto)->toContain('Empresa Aurora', $rotulo, '10/2026', '09/2026', 'Empresa não detalhada')->not->toContain('SEGREDO');
 })->with([['PF', 'INDICIO', 'Possível vínculo'], ['PJ', 'EXATO', 'Vínculo exato']]);
 
@@ -939,6 +941,8 @@ it('empresas do sócio cobra sem vínculo e devolve com base indisponível', fun
     $r = $this->getJson('/v1/documentos/'.$lote->id, hPessoaDoc($t))->assertOk()->assertJsonPath('data.0.devolvido', $devolvido);
     if (! $devolvido) {
         $r->assertJsonPath('data.0.resultado.empresas.situacao', 'nada')->assertJsonPath('data.0.status', 'pronto');
+        $pdf = Storage::disk('local')->get("comprovantes/{$owner->id}/consulta-pessoa-{$lote->id}.pdf");
+        expect(pdfTextoPessoaDoc($pdf))->toContain('Nenhum vínculo')->not->toContain('Possível vínculo', 'Vínculo exato');
     } else {
         $r->assertJsonPath('data.0.status', 'falhou');
     }
