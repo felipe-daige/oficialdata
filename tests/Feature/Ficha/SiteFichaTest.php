@@ -95,9 +95,9 @@ it('com a venda ligada, o início mostra os quatro planos e cada um abre a assin
         ->assertSeeTextInOrder(['Antes de captar, vender ou alugar,', 'O que você vai fazer?', 'Precisa só de um documento?', 'Pesquisa qualificada', 'Certidão de IPTU', 'Da matrícula ao PDF', 'Faz ficha toda semana?'])
         ->assertDontSee('@include', false)
         ->assertSee('id="planos"', false)
-        ->assertSeeInOrder(['>Entrada<', 'R$ 99', '+R$ 30', 'R$ 129', '10% de desconto', '1 usuário',
+        ->assertSeeInOrder(['>Essencial<', 'R$ 99', '+R$ 30', 'R$ 129', '10% de desconto', '1 usuário',
             '>Corretor<', 'R$ 149', '+R$ 50', 'R$ 199', '15% de desconto', '>Imobiliária<', 'R$ 349', '+R$ 150', 'R$ 499', '20% de desconto', '3 usuários',
-            '>Rede<', 'R$ 799', '+R$ 400', 'R$ 1.199', '25% de desconto', '10 usuários'], false)
+            '>Empresarial<', 'R$ 799', '+R$ 400', 'R$ 1.199', '25% de desconto', '10 usuários'], false)
         ->assertSee('href="'.FICHA_HOST.'/planos?plano=ficha_corretor"', false)
         ->assertSeeTextInOrder(['Faz ficha toda semana? Assine.', 'Sem fidelidade', 'Crédito acumula', 'Emolumento à parte']);
 
