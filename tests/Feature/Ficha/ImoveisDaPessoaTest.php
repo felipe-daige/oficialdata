@@ -161,7 +161,7 @@ it('a inscrição da certidão de IPTU entra como pista de quem foi informado co
     idpPrevia($this->conta, []);
     idpPedido($this->conta, 'documento-certidao-iptu', ['tipo' => 'documento', 'documento' => 'certidao-iptu', 'iptu' => ['prefeitura' => 'sp:campinas', 'inscricao' => '0871.015.000', 'municipio' => 'Campinas', 'uf' => 'SP'], 'proprietario' => ['documento' => IDP_MARIA, 'nome' => 'MARIA']]);
     $item = idpDe($this->conta)['itens'][0];
-    expect($item)->toMatchArray(['ligacao' => 'pista', 'nome' => 'Imóvel com IPTU', 'lugar' => 'Campinas/SP'])->and($item['dados'])->toBe([['rotulo' => 'Inscrição do IPTU', 'valor' => '0871.015.000', 'largo' => false]]);
+    expect($item)->toMatchArray(['ligacao' => 'pista', 'nome' => 'Imóvel com IPTU', 'lugar' => 'Campinas/SP'])->and($item['dados'])->toBe([['rotulo' => 'Inscrição do IPTU', 'valor' => '0871.015.000']]);
 });
 
 it('diz onde já se procurou, sem contar o estado que não respondeu', function () {

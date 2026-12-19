@@ -27,7 +27,7 @@
                         </div>
                         <dl>
                             @foreach ($i['dados'] as $d)
-                                <div @class(['pp-im__largo' => $d['largo']])><dt>{{ $d['rotulo'] }}</dt><dd>{{ $d['valor'] }}</dd></div>
+                                <div><dt>{{ $d['rotulo'] }}</dt><dd>{{ $d['valor'] }}</dd></div>
                             @endforeach
                         </dl>
                         <div class="pp-im__pe">
