@@ -270,6 +270,7 @@ final class FichaDaPessoa
             'protestos' => $j['protestos'],
             'protestos_total' => array_sum(array_map(fn ($x) => (float) ($x['valor'] ?? 0), $j['protestos'])),
             'blocos' => DadosDaPessoa::blocos($p),
+            'imoveis' => ImoveisDaPessoa::de($aparicoes, $p),
             'onde' => self::onde($aparicoes, $user, $p, $agora),
             'antes' => self::antesDeAssinar($temas, self::semResposta($j['fontes'], $tribunais)),
             'conferida' => collect($temas)->contains(fn ($t) => $t['icone'] !== '-'),

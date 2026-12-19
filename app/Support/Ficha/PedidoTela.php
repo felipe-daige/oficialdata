@@ -9,6 +9,7 @@ use App\Services\Relatorios\LeitorResultados;
 use App\Support\Reports\LaudoImovel;
 use App\Support\Reports\LaudoPessoa;
 use App\Support\Uf;
+use Illuminate\Support\Str;
 
 /**
  * Qual tela o pedido abre e com que dados (16/12/2026). Cada pedido tem um endereço só (`/app/pedido/{codigo}`): enquanto
@@ -59,6 +60,8 @@ class PedidoTela
         return match (true) {
             ($doc['campos'] ?? null) === 'leitura' => 'leitura',
             ($doc['doc'] ?? null) === DocumentosPessoaApi::NACIONAL => 'processos',
+            // Localizar pessoa responde um lugar: a espera é o mapa. O CPF pelo nome procura numa lista, como as certidões.
+            DocumentosFicha::exigeLogin((string) $p->produto) && ($doc['slug'] ?? null) !== DocumentosPessoaApi::NOME => 'endereco',
             in_array($doc['campos'] ?? null, ['consulta-pessoa', 'iptu'], true) => 'certidao',
             in_array($doc['doc'] ?? null, ['pesquisa-previa', 'pesquisa-nacional'], true) => 'bens',
             default => 'cartorio',
@@ -102,7 +105,8 @@ class PedidoTela
             'locacao' => ['perguntas' => $this->perguntasLocacao($comum, $andamento)] + $this->fita($andamento),
             'bens' => ['fontes' => $this->fontesBens($c, $andamento), 'mapa' => $this->mapaBens($comum['ufs'], $andamento)],
             // `consulta`: a base responde um dado, não emite certidão; a tela fala disso.
-            'processos', 'certidao' => ['tribunais' => $this->tribunais((array) ($andamento['tribunais'] ?? [])), 'orgao' => $this->orgao($p), 'consulta' => DocumentosFicha::exigeLogin((string) $p->produto) ? self::TEXTOS_LOCALIZAR[\Illuminate\Support\Str::after((string) $p->produto, 'documento-')] : null],
+            'processos', 'certidao', 'endereco' => ['tribunais' => $this->tribunais((array) ($andamento['tribunais'] ?? [])), 'orgao' => $this->orgao($p), 'consulta' => DocumentosFicha::exigeLogin((string) $p->produto) ? self::TEXTOS_LOCALIZAR[Str::after((string) $p->produto, 'documento-')] : null]
+                + ($familia === 'processos' ? [] : ['quem' => $this->quem($p), 'lista' => self::LISTAS[Str::after((string) $p->produto, 'documento-')] ?? null]),
             'cartorio' => ['cartorio' => (array) ($andamento['cartorio'] ?? []), 'emissor' => $this->emissor($p, $c),
                 // Certidão digital do registro de imóveis: 4 horas úteis (Lei 14.382/2022). As outras dependem do documento.
                 'horas' => ($p->dados['documento'] ?? null) === 'inteiro-teor' ? 4 : null,
@@ -128,7 +132,7 @@ class PedidoTela
             $achou = in_array(data_get($r, 'endereco.situacao'), ['achou', 'sem_data'], true) || data_get($r, 'candidatos.situacao') === 'achou'
                 || array_filter([data_get($r, 'endereco.telefones'), data_get($r, 'endereco.emails')]) !== [];
 
-            return array_replace($tela, ['veredito' => $achou ? 'achou' : 'vazio',
+            return array_replace($tela, ['veredito' => $achou ? 'achou' : 'vazio', 'placa' => $achou ? $this->placa((array) ($r['endereco'] ?? [])) : null,
                 'final' => ['tom' => 'limao', 'frase' => 'Resposta recebida', 'botao' => 'Ver o resultado']]);
         }
 
@@ -139,7 +143,7 @@ class PedidoTela
                 'final' => ['tom' => data_get($r, 'laudo.sinal.cor') ?? $final['tom'], 'frase' => data_get($r, 'laudo.sinal.titulo') ?? $final['frase'], 'botao' => 'Ver o porquê'],
             ]),
             'kit' => array_replace($tela, ['perguntas' => $this->documentosDoKit($r) ?: $tela['perguntas'],
-                'final' => ['tom' => 'limao', 'frase' => 'Pasta pronta: '.\Illuminate\Support\Str::lcfirst((string) ($c['nota'] ?? 'kit pronto')).'.', 'botao' => 'Abrir a pasta']]),
+                'final' => ['tom' => 'limao', 'frase' => 'Pasta pronta: '.Str::lcfirst((string) ($c['nota'] ?? 'kit pronto')).'.', 'botao' => 'Abrir a pasta']]),
             'locacao' => array_replace($tela, ['perguntas' => $this->respostasLocacao($tela, $r), 'final' => ['botao' => 'Ver o porquê', 'frase' => $c['resumo'] ?? 'O resultado está pronto.', 'tom' => $c['tom'] ?? 'info']]),
             'bens' => array_replace($tela, ['bens' => $this->bens($r), 'final' => ['tom' => 'limao', 'frase' => $c['resumo'] ?? 'A pesquisa terminou.', 'botao' => 'Ver onde fica cada um']]),
             'processos' => array_replace($tela, ['tribunais' => $this->tribunais((array) ($r['tribunais'] ?? [])), 'processos' => $this->processos($r),
@@ -425,6 +429,39 @@ class PedidoTela
         return (string) (OrgaosFicha::emissor((string) ($doc['slug'] ?? '')) ?? 'órgão emissor');
     }
 
+    /** Quem está sendo procurado: a pessoa, a empresa ou, na certidão de IPTU, a inscrição do imóvel. */
+    private function quem(FichaPedido $p): array
+    {
+        if (filled($inscricao = data_get($p->dados, 'iptu.inscricao'))) {
+            return ['rotulo' => 'Inscrição do IPTU', 'nome' => (string) $inscricao];
+        }
+        $documento = (string) preg_replace('/[^A-Za-z0-9]/', '', (string) data_get($p->dados, 'pessoa.documento'));
+
+        return ['rotulo' => strlen($documento) === 14 ? 'Empresa' : 'Pessoa', 'nome' => LaudoImovel::nome(data_get($p->dados, 'pessoa.nome')) ?: null];
+    }
+
+    /**
+     * A placa de rua do fim do mapa: o endereço mais novo da base ou, quando ela não diz a data, quantos contatos trouxe.
+     *
+     * @param  array<string, mixed>  $e  `resultado.endereco` da API
+     * @return array{titulo: string, apoio: string, visto: ?string}|null
+     */
+    private function placa(array $e): ?array
+    {
+        $principal = (array) ($e['principal'] ?? []);
+        if (filled($principal['rua'] ?? null)) {
+            return ['titulo' => (string) $principal['rua'], 'apoio' => implode(', ', array_filter([$principal['bairro'] ?? null, $principal['cidade'] ?? null])), 'visto' => $principal['visto_em'] ?? null];
+        }
+        $partes = [];
+        foreach ([['outros', 'endereço', 'endereços'], ['telefones', 'telefone', 'telefones'], ['emails', 'e-mail', 'e-mails']] as [$chave, $um, $varios]) {
+            if (($n = count((array) ($e[$chave] ?? []))) > 0) {
+                $partes[] = $n.' '.($n === 1 ? $um : $varios);
+            }
+        }
+
+        return $partes === [] ? null : ['titulo' => array_shift($partes), 'apoio' => implode(' e ', $partes), 'visto' => null];
+    }
+
     private function emissor(FichaPedido $p, array $c): string
     {
         return $c['cidade'] !== '' ? 'Cartório de '.explode(',', $c['cidade'])[0] : 'Cartório de imóveis';
@@ -494,6 +531,21 @@ class PedidoTela
     }
 
     /** O que a tela diz enquanto a base responde: procurando, achou, não achou e o carimbo de não achou. */
+    /**
+     * A espera das certidões: em que lista o nome é procurado e o que a resposta quer dizer. Como no laudo, a negativa diz o
+     * que o órgão achou ("nenhuma dívida encontrada"), nunca que não existe.
+     */
+    private const LISTAS = [
+        'certidao-trabalhista' => ['onde' => 'Devedores da Justiça do Trabalho, do TST', 'nada' => 'Nenhuma dívida encontrada na Justiça do Trabalho', 'consta' => 'Há dívida na Justiça do Trabalho', 'botao' => 'Abrir a certidão'],
+        'certidao-civel-tj' => ['onde' => 'Ações cíveis do Tribunal de Justiça', 'nada' => 'Nenhuma ação cível encontrada no tribunal', 'consta' => 'Há ação cível no tribunal', 'botao' => 'Abrir a certidão'],
+        'certidao-justica-federal' => ['onde' => 'Ações da Justiça Federal', 'nada' => 'Nenhuma ação encontrada na Justiça Federal', 'consta' => 'Há ação na Justiça Federal', 'botao' => 'Abrir a certidão'],
+        'protestos' => ['onde' => 'Protestos dos cartórios do Brasil', 'nada' => 'Nenhum protesto encontrado em cartório', 'consta' => 'Há protesto em cartório', 'botao' => 'Ver o resultado'],
+        'debitos-federais' => ['onde' => 'Dívidas com a Receita Federal e a União', 'nada' => 'Nenhuma dívida encontrada com a União', 'consta' => 'Há dívida com a União', 'botao' => 'Abrir a certidão'],
+        'dividas' => ['onde' => 'Dívida Ativa da União e Cadin', 'nada' => 'Nenhuma dívida nas listas da União', 'consta' => 'Há dívida nas listas da União', 'botao' => 'Ver o resultado'],
+        'sancoes' => ['onde' => 'Punições e sanções, do Brasil e de fora', 'nada' => 'Nenhuma sanção encontrada', 'consta' => 'Há sanção nas listas', 'botao' => 'Ver o resultado'],
+        'certidao-iptu' => ['onde' => 'Dívidas de IPTU da prefeitura', 'nada' => 'Nenhuma dívida de IPTU encontrada', 'consta' => 'Há dívida de IPTU', 'botao' => 'Abrir a certidão'],
+    ];
+
     private const TEXTOS_LOCALIZAR = [
         DocumentosPessoaApi::ENDERECO => ['procurando' => 'Procurando o endereço mais recente', 'achou' => 'A base tem endereço', 'vazio' => 'A base respondeu: sem endereço', 'carimbo' => 'SEM ENDEREÇO'],
         DocumentosPessoaApi::CONTATOS => ['procurando' => 'Procurando os contatos e endereços', 'achou' => 'A base tem contatos desta pessoa', 'vazio' => 'A base respondeu: sem cadastro', 'carimbo' => 'SEM CADASTRO'],
@@ -634,7 +686,7 @@ class PedidoTela
     /** A classe do processo em palavras de todo dia. Sem certeza, fica a classe como o tribunal escreveu. */
     private static function emPalavras(string $classe): ?string
     {
-        $c = mb_strtolower(\Illuminate\Support\Str::ascii($classe));
+        $c = mb_strtolower(Str::ascii($classe));
 
         return match (true) {
             str_contains($c, 'execucao fiscal') => 'Cobrança de imposto ou taxa',
