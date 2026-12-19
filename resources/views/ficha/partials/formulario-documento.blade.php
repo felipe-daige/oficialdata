@@ -93,8 +93,8 @@
                     <h2>O imóvel</h2>
                     <p>A inscrição está no carnê do IPTU. Quando a prefeitura pede outro número, a lista diz qual.</p>
                     <div class="a-grade">
-                        <label class="a-campo">Cidade do imóvel<select name="iptu[prefeitura]" required><option value="">Escolha</option>@foreach ($cidadesIptu as $cidade)<option value="{{ $cidade['valor'] }}">{{ $cidade['rotulo'] ?? $cidade['label'] ?? $cidade['valor'] }}</option>@endforeach</select></label>
-                        <label class="a-campo">Inscrição do imóvel, como no carnê<input name="iptu[inscricao]" required></label>
+                        <label class="a-campo">Cidade do imóvel<select name="iptu[prefeitura]" required><option value="">Escolha</option>@foreach ($cidadesIptu as $cidade)<option value="{{ $cidade['valor'] }}" @selected(request()->query('prefeitura') === $cidade['valor'])>{{ $cidade['rotulo'] ?? $cidade['label'] ?? $cidade['valor'] }}</option>@endforeach</select></label>
+                        <label class="a-campo">Inscrição do imóvel, como no carnê<input name="iptu[inscricao]" value="{{ is_string(request()->query('inscricao')) ? mb_substr(request()->query('inscricao'), 0, 40) : '' }}" required></label>
                     </div>
                 </section>
                 <section class="a-bloco">

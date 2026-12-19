@@ -445,11 +445,11 @@ class CompraFichaController extends Controller
         if ($daConta && $c['modo'] === 'documento' && $c['estado'] === 'pronto') {
             $c['pedirDeNovo'] .= (str_contains($c['pedirDeNovo'], '?') ? '&' : '?').'repetir='.$pedido->codigo();
         }
-        $tela = app(PedidoTela::class)->de($pedido, $c);
+        $tela = app(PedidoTela::class)->de($pedido, $c + ['daConta' => $daConta]);
         // O visor de páginas (16/12/2026) e "Gerar com a minha marca", que é da conta (cobra dela e usa a marca dela).
         $paginas = $c['estado'] === 'pronto' && ($c['pdf'] ?? null) ? PaginasPdf::de($pedido) : [];
         $marca = $daConta && $conta !== null ? app(PdfComMarca::class)->estado($pedido, $conta) : null;
-        $identificacoes = $daConta && $c['estado'] === 'pronto'
+        $identificacoes = ($tela['nome'] ?? null) !== 'resultado-matricula' && $daConta && $c['estado'] === 'pronto'
             ? \App\Support\Ficha\FichaDaPessoa::identificacoes($pedido) : [];
         if ($tela !== null) {
             $tela['dados']['marcaPdf'] = $marca !== null && $marca['pode'] ? ['gratis' => $marca['gratis'], 'preco' => $marca['preco'], 'pronto' => $marca['pronto']] : false;

@@ -232,7 +232,7 @@ final class ImoveisDaPessoa
      * @param  array<string, mixed>  $informado  imovel do pedido (matricula, cartorio, municipio, uf)
      * @return array<string, mixed>
      */
-    private static function lido(array $lido, array $informado): array
+    public static function lido(array $lido, array $informado): array
     {
         $cartorio = trim((string) ($lido['cartorio'] ?? ''));
         $endereco = trim((string) ($lido['endereco'] ?? ''));

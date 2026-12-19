@@ -42,7 +42,7 @@
             <a class="a-marca" href="{{ MarcaFicha::url($logado ? '/app' : '/') }}" aria-label="{{ MarcaFicha::NOME }}, {{ $logado ? 'pedidos' : 'início' }}">@include('ficha.partials.logo')</a>
             <nav class="t-trilha" aria-label="Trilha">
                 @if ($daConta)<a href="{{ MarcaFicha::url('/app/pedidos') }}">Pedidos</a><span aria-hidden="true">›</span>@endif
-                <span>{{ $c['ficha'] }}</span>
+                <span>{{ $tela['dados']['matricula']['trilha'] ?? $c['ficha'] }}</span>
             </nav>
             @if ($resultado && ($c['pdf'] ?? null))
                 @unless ($aoLado)

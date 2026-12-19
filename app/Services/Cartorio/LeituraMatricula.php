@@ -2,6 +2,7 @@
 
 namespace App\Services\Cartorio;
 
+use App\Support\Cartorio\EmissaoMatricula;
 use App\Support\Cnpj;
 use App\Support\Cpf;
 use Carbon\CarbonImmutable;
@@ -248,6 +249,10 @@ class LeituraMatricula
             return $this->saida(self::STATUS_ILEGIVEL, null, $recusados, 'Nenhum ato do registro foi identificado no documento.', $medicao);
         }
 
+        $texto = EmissaoMatricula::texto($disco->path($arquivoPath));
+        $ultimo = EmissaoMatricula::ultimoAto($leitura);
+        $leitura['documento'] = $texto !== '' ? EmissaoMatricula::extrair($texto, $ultimo)
+            : EmissaoMatricula::doEscaneado(array_column($validas, 'bruto'), $ultimo);
         $leitura['versao_esquema'] = self::VERSAO_ESQUEMA;
 
         return $this->saida(self::STATUS_CONCLUIDA, $leitura, $recusados, null, $medicao);
@@ -1422,6 +1427,12 @@ class LeituraMatricula
         Você transcreve uma matrícula de imóvel do Registro de Imóveis brasileiro, enviada como PDF
         escaneado. O resultado vai para um advogado ou comprador conferir ato por ato.
 
+        Se o texto exigir venda em leilão, copie essa passagem na restrição do tipo "outro".
+        Se a restrição foi cancelada, registre-a apenas em onus_cancelados.
+        Em documento, copie a emissão da certidão (emitido_em em DD/MM/AAAA), validade_dias somente
+        se expressa em dias e trecho literal com a indicação da emissão e do prazo, mantendo as
+        quebras de linha. Não use datas de atos. Deixe nulo o que não estiver escrito.
+
         REGRAS QUE NÃO SE QUEBRAM:
 
         1. Transcreva. Não infira, não complete, não deduza. O que não estiver escrito no documento
@@ -1519,6 +1530,7 @@ class LeituraMatricula
             'properties' => [
                 'legivel' => ['type' => 'BOOLEAN'],
                 'motivo_ilegivel' => $texto,
+                'documento' => ['type' => 'OBJECT', 'properties' => ['emitido_em' => $texto, 'validade_dias' => $texto, 'trecho' => $texto]],
                 'imovel' => [
                     'type' => 'OBJECT',
                     'properties' => [

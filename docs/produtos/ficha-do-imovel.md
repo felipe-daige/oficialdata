@@ -7,6 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 18/12/2026: Matrícula explicada mostra a emissão e o prazo escrito, quem pode vender, perguntas de conferência e histórico de dono em dono com o texto dos atos. No computador o papel do cartório abre na largura toda, resposta sem dado some e o vermelho só marca perigo.
 - [x] 18/12/2026: dados e pagamento do pedido em uma faixa compacta, com código separado e duas colunas no celular.
 - [x] 18/12/2026 **Empresas em que é sócio** (`empresas-socio`). Consulta nacional de R$ 2,90 para CPF e CNPJ, sem UF, nascimento ou liberação individual. Mesmo sem vínculos há cobrança. Se a base falhar, o valor volta. A ficha lê as empresas do pedido até a retenção de seis meses, sem alterar o risco dos cinco temas. “Criar ficha” só aparece para a conta do pedido quando há razão social e CNPJ válido.
 

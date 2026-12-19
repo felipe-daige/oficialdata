@@ -548,3 +548,11 @@ it('sem consolidação, a fiduciária do mesmo banco que é dono continua em vig
 
     expect(array_column(app(LeituraMatricula::class)->ler(leituraMatArquivo())['leitura']['onus_vigentes'], 'ato'))->toBe(['R.-6/12.345']);
 });
+
+it('confere os campos da certidão escaneada com o trecho da leitura', function () {
+    $this->travelTo(now()->setDate(2026, 12, 18));
+    $doc = ['emitido_em' => '19/10/2026', 'validade_dias' => '15', 'trecho' => 'Emitida em 19/10/2026. Certidão válida por 15 dias.'];
+    Http::fake(['*' => Http::response(leituraMatResposta(leituraMatValida(['documento' => $doc])))]);
+    $saida = app(LeituraMatricula::class)->ler(leituraMatArquivo());
+    expect($saida['leitura']['documento'])->toBe(['emitido_em' => '2026-10-19', 'validade_dias' => 15]);
+});

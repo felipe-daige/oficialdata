@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-20
+atualizado: 2026-12-18
 owner: Felipe
 tags: [api, cartorio, matricula, ia, preco]
 ---
@@ -60,6 +60,18 @@ pedida.
 Resposta concluída (`data[0]`): `protocolo`, `leitura_id`, `estado`, `consultar_em`, `concluida_em`,
 `leitura` (`imovel`, `proprietarios_atuais`, `cadeia`, `onus_vigentes`, `onus_cancelados`),
 `alertas`, `campos_recusados` e `aviso` ("não substitui a certidão nem a conferência profissional").
+
+### Emissão do documento (18/12/2026)
+
+A projeção de `LeituraDocumentoApi` inclui `leitura.documento` com `emitido_em` (AAAA-MM-DD) e
+`validade_dias` (inteiro). Cada campo pode ser nulo. A validade exige prazo escrito na certidão.
+`EmissaoMatricula` usa o texto de `pdftotext -layout` e escolhe a emissão mais recente entre o
+último ato e hoje em São Paulo. Datas de atos não contam como emissão. Sem camada de texto,
+os campos opcionais da leitura precisam conferir com o trecho literal e concordar entre as
+leituras. O trecho da emissão não sai na projeção.
+
+O esquema segue na versão 2. A Ficha tenta uma vez o PDF guardado de pedidos sem o campo,
+salvando em `dados.motor.leitura.documento` inclusive a ausência de data, sem nova chamada à IA.
 
 ## Invariantes
 

@@ -291,3 +291,12 @@ it('leitura concluída atualiza o Score de Risco do alvo no eixo Imóvel', funct
         ->and($score->eixos['imovel']['classificacao'])->toBe('baixo')
         ->and($score->eixos['imovel']['motivos'])->toBe([]);
 });
+
+it('preserva a leitura de versão 2 sem emissão e sem chamar a IA', function () {
+    Illuminate\Support\Facades\Http::fake();
+    $anterior = new MatriculaLeitura(['status' => 'concluida', 'leitura' => ['versao_esquema' => 2]]);
+    expect($anterior->concluida())->toBeTrue()
+        ->and(LeituraMatricula::VERSAO_ESQUEMA)->toBe(2)
+        ->and(app(LeituraMatriculaService::class)->atualizarEsquema($anterior))->toBe($anterior);
+    Illuminate\Support\Facades\Http::assertNothingSent();
+});
