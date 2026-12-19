@@ -625,8 +625,8 @@ it('como funciona, matrícula explicada, perguntas e fechamento com menos texto'
     $html = $this->get(FICHA_HOST.'/')->assertOk()
         ->assertSeeTextInOrder(['Escolha a ficha', 'Pague no Pix ou no plano', 'Assinante usa o crédito do mês', 'Receba o PDF',
             'Matrícula nº 17.902', 'Sem ônus ativos', 'Quem pode vender?', 'José da Silva', 'Proprietário atual', 'Hipoteca registrada', 'Hipoteca cancelada',
-            'Ver trecho da matrícula', 'R.4/17.902', 'Vendedor e cônjuge', '3 certidões negativas',
-            'Justiça do Trabalho', 'TJMS', 'Quem está na negociação?', 'Proprietário e vendedor', 'Cônjuge do vendedor',
+            'Ver trecho da matrícula', 'R.4/17.902', 'Vendedor e cônjuge', '6 certidões verificadas', '2 positivas', '4 negativas',
+            'TJMS', 'ação de cobrança contra José', 'Justiça Federal', 'execução fiscal contra Ana', 'Justiça do Trabalho', 'Quem está na negociação?', 'Proprietário e vendedor', 'Cônjuge do vendedor',
             'Exemplo ilustrativo, com dados inventados.',
             'O que vem numa ficha?', 'Preciso do número da matrícula?', 'Quanto tempo leva?', 'De onde vêm os dados?',
             'A ficha substitui um advogado?', 'Posso mandar para o meu cliente?',
@@ -824,16 +824,21 @@ it('o início conta as novidades: outros donos e cônjuge, "Já tenho a matrícu
     foreach (['matricula', 'certidoes', 'pessoas'] as $aba) {
         expect($secao[0] ?? '')->toContain('aria-controls="previa-'.$aba.'"', 'id="previa-'.$aba.'"');
     }
-    $logos = OrgaosFicha::logos(['tst', 'tjms']);
-    expect($logos)->toHaveCount(2);
+    $logos = OrgaosFicha::logos(['tst', 'tjms', 'cjf']);
+    expect($logos)->toHaveCount(3);
     foreach (['certidoes', 'pessoas'] as $aba) {
         $painel = Str::before(Str::after($secao[0], 'id="previa-'.$aba.'"'), 'class="fi-previa__painel"');
+        expect(substr_count($painel, ' Positiva</span>'))->toBe(2)
+            ->and(substr_count($painel, ' Negativa</span>'))->toBe(4);
         foreach ($logos as $logo) {
-            expect($painel)->toContain('src="'.$logo['src'].'"');
+            expect(substr_count($painel, 'src="'.$logo['src'].'"'))->toBe(2);
         }
     }
-    expect(substr_count($secao[0], 'name="previa-certidao"'))->toBe(3)
-        ->and(substr_count($secao[0], 'class="fi-previa__pessoa"'))->toBe(2);
+    foreach (['jose', 'ana'] as $id) {
+        expect($secao[0])->toContain('name="previa-titular" value="'.$id.'"')
+            ->and(substr_count($secao[0], 'name="previa-certidao-'.$id.'"'))->toBe(3);
+    }
+    expect(substr_count($secao[0], 'class="fi-previa__pessoa"'))->toBe(2);
     expect($secao[0] ?? '')->toContain('Outros donos e cônjuge, conferidos')->toContain('Vendedor e cônjuge')
         ->toContain('href="'.FICHA_HOST.'/documentos/leitura-matricula"')->toContain('Já tem o PDF da matrícula?')
         ->and($html)->toContain('Sua marca no PDF, no plano')
