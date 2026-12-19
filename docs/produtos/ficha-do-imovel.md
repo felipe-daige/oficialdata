@@ -7,6 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 19/12/2026 — Plano e crédito reúne o saldo da conta e a chamada da assinatura acima dos planos.
 - [x] 19/12/2026 — Ficha do Imóvel aplica preços exclusivos em duas consultas, retira o simulador e ajusta o cabeçalho e o card Sanções.
 - [x] 19/12/2026 — Ficha do Imóvel compartilha os cards de planos e relatórios entre site e conta, destaca o crédito mensal total e simplifica a barra lateral.
 - [x] 19/12/2026 — Ficha do Imóvel destaca a economia potencial e simula relatórios por plano em `/app/plano`.
@@ -611,6 +612,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 19/12/2026 — O saldo aparece ao lado de “Receba mais crédito do que paga” e logo abaixo da chamada em telas estreitas. O carregamento segue a mesma ordem.
 
 - 19/12/2026 — A vitrine e o débito usam os preços de assinante. Sem fidelidade fica abaixo dos cards e o simulador saiu de Plano e crédito. A página inicial aproxima os logos de Sanções e mantém a identificação da OficialData no rodapé.
 

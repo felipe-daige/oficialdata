@@ -660,11 +660,17 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .a-plano-hero__dar strong { font-size: 20px; line-height: 1.1; }
 .a-plano-hero__dar em { color: #B8C9BD; font-size: 14px; font-style: normal; }
 .a .fi-largura:has(> .fi-vitrine) { width: 100%; }
-.a-sem-plano { display: grid; gap: 16px; margin-bottom: 16px; }
-.a-sem-plano__faixa { padding: 22px 24px; border-radius: 20px; background: var(--rail); color: #FAFDFA; }
+.a-sem-plano { margin-bottom: 16px; }
+.a-sem-plano__faixa { display: grid; align-content: center; padding: 22px 24px; border-radius: 20px; background: var(--rail); color: #FAFDFA; }
 .a-sem-plano__faixa h2 { color: var(--limao); font-size: 25px; margin-bottom: 6px; }
 .a-plano-linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; margin-bottom: 16px; }
-.a-plano-linha:not(:has(.a-plano-acoes)) { grid-template-columns: minmax(0, 1fr); }
+.a-plano-linha:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 740px) {
+    .a-plano-linha:has(.a-sem-plano__faixa) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 739px) {
+    .a-plano-linha:has(.a-sem-plano__faixa) { grid-template-columns: minmax(0, 1fr); }
+}
 .a-saldo-cartao { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border: 1px solid var(--pauta); border-radius: 18px; background: var(--folha); }
 .a-saldo-cartao__icone { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--faixa); color: var(--titulo); }
 .a-saldo-cartao h2 { color: var(--suave); font-size: 14px; font-weight: 600; }
@@ -771,12 +777,10 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .esq-plano-faixa .a-plano-hero__principal { min-height: 61px; align-content: center; }
 .esq-pagina .fi-assinaturas > li { min-height: 440px; }
 .esq-pagina .fi-assinaturas .esq-btn { margin-top: auto; }
-.esq-plano-faixa .esq-abas { padding: 0; border-radius: 0; background: none; overflow: visible; }
 .esq-plano-faixa .esq { background-color: #1E3A2B; }
 .esq-plano-credito { height: 58px; border-radius: 10px; }
 @media (max-width: 760px) {
     .esq-plano-faixa .a-plano-hero__principal { min-height: 88px; }
-    .esq-plano-faixa .esq-selo { width: 132px; height: 34px; }
 }
 .esq-formulario { display: grid; gap: 8px; max-width: 42rem; }
 .esq-formulario .esq-tit { width: 46%; margin-bottom: 6px; }
@@ -788,7 +792,6 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 /* .esq liga display:block; devolve o que a página de verdade esconde, senão a linha cresce. */
 @media (max-width: 760px) {
     .esq-pagina .a-voltar.esq { display: block; width: 110px; }
-    .esq-plano-faixa .esq-abas { display: grid; justify-items: start; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
     .esq, .pedido-painel__esqueleto span, #recibo-linhas[aria-busy="true"] :is(dt, dd) { animation: none; }

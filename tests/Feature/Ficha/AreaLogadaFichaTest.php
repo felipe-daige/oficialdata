@@ -491,9 +491,9 @@ it('Meus pedidos lista tipo, situação, data e valor, com filtros do que existe
 
 it('sem plano, a tela do plano mostra os planos para assinar ali mesmo', function () {
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
-    $pagina = $this->actingAs(alfConta())->get($this->h.'/app/plano')->assertOk();
+    $pagina = $this->actingAs(alfConta(['credits' => 9908.61]))->get($this->h.'/app/plano')->assertOk();
     $pagina->assertDontSee('Um produto OficialData')->assertDontSee('Economize até')
-        ->assertSeeInOrder(['>Essencial<', 'R$ 99', 'R$ 129',
+        ->assertSeeInOrder(['Receba mais crédito do que paga.', 'Saldo da conta</h2>', 'R$ 9.908,61', 'Paga o emolumento do cartório.', '>Essencial<', 'R$ 99', 'R$ 129',
             'Recomendado', '>Corretor<', 'R$ 149', 'Crédito mensal total', 'R$ 199',
             '>Imobiliária<', '>Empresarial<'], false)
         ->assertDontSee('Quantos relatórios o crédito do mês cobre?')->assertDontSee('data-rende', false)
