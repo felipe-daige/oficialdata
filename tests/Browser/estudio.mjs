@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 const root = {
     id: "pf_demo",
     documento: "52998224725",
-    rotulo: "Pessoa exemplo",
+    rotulo: "Marina Teles Andrade",
     tipo_pessoa: "PF",
     estado: "raiz",
     nivel: 0,
@@ -42,7 +42,12 @@ for (const [tipo, total] of [
                   ? "teste" + i + "@example.org"
                   : "Rua das Flores, " + i;
         add(
-            { tipo_informacao: tipo, estado: "informacao", rotulo: tipo, sub },
+            {
+                tipo_informacao: tipo,
+                estado: "informacao",
+                rotulo: tipo === "telefone" ? "Telefone" : tipo,
+                sub,
+            },
             tipo,
             i === total
                 ? { fonte: "cadastro_quod", visto_em: "19/12/2026" }
@@ -50,11 +55,11 @@ for (const [tipo, total] of [
         );
     }
 }
-add({ tipo_pessoa: "PF", rotulo: "Familiar exemplo" }, "Mãe", {
+add({ tipo_pessoa: "PF", rotulo: "Helena Teles" }, "Mãe", {
     vinculo: "parente_possivel",
     confianca_rotulo: "Indício",
 });
-add({ tipo_pessoa: "PJ", rotulo: "Empresa exemplo" }, "Presidente", {
+add({ tipo_pessoa: "PJ", rotulo: "Atlas Comércio" }, "Presidente", {
     fonte: "cadastro",
 });
 add(
@@ -69,31 +74,131 @@ add(
     },
     "Autora",
 );
+rede.arestas.push({
+    id: "compartilhado",
+    de: "info_28",
+    para: "info_7",
+    rotulo: "Telefone",
+    fonte: "investigativa_cpf",
+});
+const brand = {
+    nome: "Receita Federal",
+    logo: "/images/orgaos/receita-federal.svg",
+};
 const responses = {
+    catalogo: [
+        {
+            chave: "cadastro_pf",
+            nome: "Situação do CPF",
+            grupo: "Cadastro",
+            esfera: "Federal",
+            marca: brand,
+            url: "/consulta",
+        },
+        {
+            chave: "cadastro_quod",
+            nome: "Endereços e telefones",
+            grupo: "Contatos",
+            esfera: "Privada",
+            marca: { nome: "Quod" },
+            url: "/quod",
+        },
+        {
+            chave: "protestos",
+            nome: "Protestos",
+            grupo: "Dívidas",
+            esfera: "Nacional",
+            marca: { nome: "Cenprot", logo: "/images/orgaos/cenprot.png" },
+            url: "/protestos",
+        },
+        {
+            chave: "pgfn",
+            nome: "Dívida ativa",
+            grupo: "Dívidas",
+            esfera: "Federal",
+            marca: { nome: "PGFN", logo: "/images/orgaos/mini/pgfn.webp" },
+            url: "/pgfn",
+        },
+        {
+            chave: "tjsp",
+            nome: "Processos estaduais",
+            grupo: "Justiça",
+            esfera: "Estadual",
+            marca: { nome: "TJSP", logo: "/images/orgaos/tjsp.png" },
+            url: "/tjsp",
+        },
+    ],
+
     lista: { casos: [caso] },
     caso: {
         ...caso,
         rede,
-        pessoas: { pf_demo: 1 },
+        pessoas: { pf_demo: 1, info_28: 2 },
         layout: {},
-        pistas: [],
-        historico: [],
+        pistas: [
+            {
+                meio: "info_7",
+                pessoas: ["pf_demo", "info_28"],
+                outros_casos: [
+                    { id: 42, nome: "Caso Horizonte", observado: "2026-12-18" },
+                ],
+            },
+        ],
+        historico: [
+            {
+                data: "2026-12-15",
+                registro: {
+                    de: "Pessoa exemplo",
+                    rotulo: "Telefone",
+                    para: "(11) 90000-0000",
+                },
+            },
+        ],
     },
     ficha: {
         p: { nome: root.rotulo, documento: root.documento },
         dados: {
+            situacao: "Regular",
+            obito: "Sem registro de óbito",
             identidade: [{ label: "Nascimento", valor: "01/01/1980" }],
             renda: "R$ 100",
             historico: [
                 {
-                    origem: "Certidão",
+                    chave: "cadastro_pf",
+                    origem: "Certidão federal",
+                    consultado_em: "17/12/2026",
+                    estado: "Consultado",
                     resultado_rotulo: "Consulta negativa",
                     detalhes_url: "/detalhe",
                     comprovante_url: "/pdf",
                 },
             ],
         },
-        origens: [],
+        marcas: { cadastro_pf: brand },
+        origens: [
+            {
+                nome: "Caso de exemplo",
+                investigacao_id: 1,
+                fonte: "Busca direta",
+                papel: "Alvo",
+                created_at: "2026-12-18",
+            },
+            {
+                lote: 21,
+                fonte: "cadastro_pf",
+                papel: "Consultado",
+                created_at: "2026-12-17",
+            },
+            {
+                nome: "Caso Horizonte",
+                investigacao_id: 42,
+                partida: "Empresa exemplo",
+                partida_doc: "123",
+                fonte: "investigativa_cpf",
+                papel: "Vínculo",
+                created_at: "2026-12-15",
+            },
+        ],
     },
 };
 const browser = await chromium.launch({
@@ -105,7 +210,7 @@ try {
         p.setDefaultTimeout(4500);
         await p.route("**/*", (route) => {
             const path = new URL(route.request().url()).pathname;
-            if (/^\/(css|js|binary_files)\//.test(path))
+            if (/^\/(css|js|images|binary_files)\//.test(path))
                 return route.fulfill({ path: "public" + path });
             if (path.endsWith("estudio"))
                 return route.fulfill({
@@ -167,6 +272,116 @@ try {
             ),
             true,
         );
+
+        const tab = async (name) => {
+            await p.click(`[data-tab="${name}"]`);
+            await p.waitForSelector("#sheet > *");
+        };
+        async function check(name) {
+            await p.mouse.move(0, 0);
+            assert.equal(
+                await p
+                    .locator("#sheet")
+                    .evaluate((el) => el.scrollWidth <= el.clientWidth),
+                true,
+                name,
+            );
+            await p
+                .locator("#sheet img:visible")
+                .evaluateAll((imgs) =>
+                    Promise.all(
+                        imgs
+                            .filter(
+                                (im) =>
+                                    im.getBoundingClientRect().y < innerHeight,
+                            )
+                            .map((im) => im.decode()),
+                    ),
+                );
+            if (process.env.ESTUDIO_CAPTURAS)
+                await p.locator("#drawer").screenshot({
+                    path: `${process.env.ESTUDIO_CAPTURAS}/aba-${width}-${name}.png`,
+                });
+        }
+        await tab("Consultas");
+        await check("consultas");
+        assert.equal(await p.locator("#list .stamp img:visible").count(), 4);
+        await p.fill("#find", "receita situacao");
+        assert.equal(await p.locator(".sourceRow").count(), 1);
+        await p.click("[data-star=cadastro_pf]");
+        await p.click("#reset");
+        await p.click("[data-mode=fav]");
+        assert.equal(await p.locator(".sourceRow").count(), 1);
+        await p.click("[data-mode=past]");
+        assert.equal(
+            await p.locator(".sourceOpen").getAttribute("href"),
+            "/detalhe",
+        );
+        await p.click("#reset");
+        await p.click("#refine");
+        await p.selectOption("#category", "Dívidas");
+        await p.selectOption("#scope", "Federal");
+        assert.equal(
+            await p.locator(".sourceOpen").getAttribute("href"),
+            "/pgfn",
+        );
+        await p.click("#reset");
+        await p.selectOption("#state", "board");
+        assert.equal(
+            await p.locator(".sourceOpen").getAttribute("href"),
+            "/quod",
+        );
+        await tab("Análise");
+        await check("analise");
+        assert.equal(await p.locator(".lead [href='#caso/42']").count(), 1);
+        await p.click(".changes summary");
+        await p.waitForSelector(".change");
+        await p.click(".newLink summary");
+        await p.waitForSelector("#rel input");
+        await tab("Origens");
+        await check("origens");
+        await p.fill("#originFind", "horizonte");
+        assert.equal(await p.locator(".trail:visible").count(), 1);
+        await p.fill("#originFind", "");
+        await p.click("[data-mode=records]");
+        assert.equal(await p.locator("[href='/pdf']:visible").count(), 1);
+        await p.click("#close");
+        if (width === 390) await p.click("#menu");
+        await p.click("#theme");
+        await p.click(".root");
+        for (const [key, name] of [
+            ["Consultas", "consultas"],
+            ["Análise", "analise"],
+            ["Origens", "origens"],
+        ]) {
+            await tab(key);
+            await check(name + "-dark");
+            if (key === "Consultas")
+                assert.equal(
+                    await p.locator(".star[aria-pressed=true]").count(),
+                    1,
+                );
+        }
+        await p.click("#close");
+        await p.route("**/estudio/caso/1", (r) =>
+            r.fulfill({
+                json: {
+                    ...responses.caso,
+                    pistas: ["info_7", "info_9", "info_12"].map((meio) => ({
+                        ...responses.caso.pistas[0],
+                        meio,
+                    })),
+                },
+            }),
+        );
+        await p.reload();
+        await p.waitForSelector(".root");
+        if (width === 390) await p.click(".root");
+        await tab("Análise");
+        await p.selectOption("#leadKind", "home");
+        assert.equal(await p.locator(".lead:visible").count(), 1);
+        await p.fill("#leadFind", "ausente");
+        await p.waitForSelector("#leadEmpty");
         await p.close();
         console.log(width, "ok");
     }

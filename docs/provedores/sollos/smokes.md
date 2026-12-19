@@ -291,3 +291,7 @@ Regressão no app-test do piso de fonte sensível de R$ 1,00 para o cadastro Quo
 ## 19/12/2026 — Registro de validação local do quadro
 
 Somente dados sintéticos de CPF e CNPJ em `QuodNoQuadroTest`. Nenhuma chamada à Sollos ou cobrança. A validação cobre a leitura de resultados salvos e não altera a homologação do provedor.
+
+## 19/12/2026 — Histórico do piloto
+
+Regressão local em `EstudioTest` com lote sintético sem lista de fontes e com o bloco `cadastro_quod`. A ficha reconheceu a origem. Sem chamada ao provedor e sem cobrança.

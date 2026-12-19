@@ -38,7 +38,7 @@ it('reabre a mesma ficha em dois casos e protege edição concorrente', function
         ->assertJsonStructure(['casos' => [['updated_at']]]);
     $id = DB::table('pessoas')->value('id');
     $this->getJson(ESTUDIO.'/ficha/'.$id)->assertOk()->assertJsonCount(2, 'origens');
-    $this->getJson(ESTUDIO.'/catalogo/'.$id)->assertOk();
+    $this->getJson(ESTUDIO.'/catalogo/'.$id)->assertOk()->assertJsonStructure(['*' => ['chave', 'grupo', 'esfera', 'marca' => ['nome', 'logo', 'fundo']]]);
     $payload = ['layout' => ['nota' => 'Anotação interna'], 'revisao' => 0];
     $this->putJson($url, $payload)->assertOk();
     $this->putJson($url, $payload)->assertConflict();
@@ -67,7 +67,7 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     $res = $this->postJson(ESTUDIO.'/novo', ['documento' => $cpf, 'finalidade' => 'Teste de origem e vínculo'])->assertOk()->json();
     $url = ESTUDIO.'/caso/'.$res['id'];
     $this->postJson($url)->assertOk()->assertJsonCount(1, 'pistas')->assertJsonPath('rede.raiz', 'pf_'.$cpf);
-    $this->getJson(ESTUDIO.'/ficha/'.$res['pessoas']['pf_'.$cpf])->assertOk()->assertJsonPath('p.documento', $cpf);
+    $this->getJson(ESTUDIO.'/ficha/'.$res['pessoas']['pf_'.$cpf])->assertOk()->assertJsonPath('p.documento', $cpf)->assertJsonStructure(['marcas' => ['cadastro_quod']]);
     $link = ['de' => $res['pessoas']['pf_'.$cpf], 'para' => $res['pessoas']['pf_'.$irmao], 'rotulo' => 'Participação a conferir'];
     $this->postJson($url.'/vinculo', $link)->assertOk();
     $this->postJson($url.'/vinculo', $link)->assertOk();
