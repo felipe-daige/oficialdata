@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md) destaca os atos da matrícula e os logos dos tribunais por certidão e pessoa na prévia.
 - [x] 19/12/2026 — Plano e crédito reúne o saldo da conta e a chamada da assinatura acima dos planos.
 - [x] 19/12/2026 — [Ficha do Imóvel](produtos/ficha-do-imovel.md) ganhou prévia interativa da matrícula, certidões e pessoas na landing.
 - [x] 19/12/2026 — Ficha do Imóvel aplica preços exclusivos em duas consultas, retira o simulador e ajusta o cabeçalho e o card Sanções.
