@@ -14,6 +14,7 @@ use App\Support\Ficha\OrigemFicha;
 use App\Support\Ficha\PaginaFicha;
 use App\Support\Ficha\PrecosVitrine;
 use App\Support\Ficha\ProdutosFicha;
+use App\Support\Ficha\VitrineRelatorios;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -46,7 +47,7 @@ class SiteFichaController extends Controller
             'titulo' => MarcaFicha::NOME.': o imóvel e quem assina, conferidos antes do negócio',
             'descricao' => 'Matrícula de qualquer estado e quem assina conferidos num PDF com sinal verde, amarelo ou vermelho. Para corretores e imobiliárias.',
             'canonical' => MarcaFicha::url('/'),
-            'produtos' => ProdutosFicha::todos(),
+            'relatorios' => VitrineRelatorios::todos(publico: true),
             // Os planos só aparecem quando dá para assinar: com a venda desligada, /planos não existe.
             'planos' => config('app.ficha_compra') ? app(AssinaturaFicha::class)->planos() : collect(),
         ]);

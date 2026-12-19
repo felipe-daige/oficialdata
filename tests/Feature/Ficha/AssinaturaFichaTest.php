@@ -204,6 +204,13 @@ it('a página de planos mostra os quatro; com a venda desligada ela não existe'
     $this->get($this->h.'/planos')->assertNotFound();
 });
 
+it('a contratação mostra a mensalidade e o crédito total vigentes sem somar um bônus', function () {
+    SubscriptionPlan::where('codigo', 'ficha_corretor')->update(['preco_mensal_centavos' => 15900, 'creditos_inclusos' => 203]);
+    $this->get($this->h.'/planos?plano=ficha_corretor')->assertOk()
+        ->assertSeeInOrder(['Recomendado', '>Corretor<', 'R$ 159', 'Crédito mensal total', 'R$ 203', 'data-plano="ficha_corretor"'], false)
+        ->assertDontSee('extras todo mês')->assertDontSee('extras por mês');
+});
+
 it('visitante assina: cria a conta da Ficha e vai para a fatura do Asaas', function () {
     $this->postJson($this->h.'/planos/ficha_corretor/assinar', [
         'comprador' => ['nome' => 'Ana Souza', 'email' => 'ana@exemplo.com', 'documento' => '529.982.247-25'], 'aceite_termos' => '1',

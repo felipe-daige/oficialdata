@@ -22,7 +22,6 @@
     <div class="a-rail__topo">
         <a class="a-marca" href="{{ MarcaFicha::url('/app') }}">
             @include('ficha.partials.logo')
-            <small>{{ MarcaFicha::ASSINATURA }}</small>
         </a>
         @include('ficha.partials.tema')
     </div>

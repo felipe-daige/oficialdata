@@ -11,7 +11,7 @@ import { chromium } from '/var/www/html/video/node_modules/playwright/index.mjs'
 const raiz = fileURLToPath(new URL('../..', import.meta.url));
 const telas = JSON.parse(process.env.FICHA_TELAS ? readFileSync(process.env.FICHA_TELAS, 'utf8')
     : execFileSync(raiz + '/scripts/agente/container', ['php', 'tests/Frontend/fixtures/ficha-telas.php'], { cwd: raiz, maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] }));
-const LARGURAS = [320, 360, 390, 430, 600, 700, 861, 1024, 1100, 1280, 1366, 1440, 1920];
+const LARGURAS = [320, 360, 390, 430, 600, 700, 820, 861, 1024, 1100, 1280, 1366, 1440, 1920];
 const tipos = { css: 'text/css', js: 'text/javascript', woff2: 'font/woff2', svg: 'image/svg+xml', png: 'image/png' };
 
 const servidor = createServer((req, res) => {
@@ -46,7 +46,7 @@ const medir = seletor => {
     const cards = [...document.querySelectorAll(seletor)].filter(c => !c.closest('template'));
     // Os textos visíveis de um elemento e onde cada um foi desenhado; o que é só para leitor de tela fica de fora.
     const fora = (e, caixa) => {
-        const textos = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, n => n.data.trim() && !n.parentElement.closest('.a-sr, [hidden]') ? 1 : 2);
+        const textos = document.createTreeWalker(e, NodeFilter.SHOW_TEXT, n => n.data.trim() && !n.parentElement.closest('.a-sr, .fi-sr, [hidden]') ? 1 : 2);
         const saiu = [];
         for (let n; (n = textos.nextNode());) {
             const r = document.createRange();
@@ -75,7 +75,7 @@ const medir = seletor => {
     };
 };
 
-for (const [tela, seletor, quantos] of [['relatorios', '.rl-card', 6], ['relatorios-em-breve', '.rl-card', 6], ['consultas', '.cs-folha', 24], ['consultas-pessoa', '.cs-folha', 24]]) {
+for (const [tela, seletor, quantos] of [['inicio', '.rl-card', 6], ['relatorios', '.rl-card', 6], ['relatorios-em-breve', '.rl-card', 6], ['consultas', '.cs-folha', 25], ['consultas-pessoa', '.cs-folha', 25]]) {
     test(tela + ': todos os cards com o mesmo tamanho, sem texto cortado', async () => {
         for (const tema of ['light', 'dark']) {
             const page = await browser.newPage({ colorScheme: tema });

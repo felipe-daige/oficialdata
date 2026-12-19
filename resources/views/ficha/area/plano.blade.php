@@ -59,10 +59,11 @@
     @if (! $plano && ! $dono)
         <section class="a-sem-plano" aria-labelledby="a-sem-plano-titulo">
             <div class="a-sem-plano__faixa">
-                <h2 id="a-sem-plano-titulo">Pague menos por relatório</h2>
-                <p>Receba mais crédito do que paga. O desconto em cada pedido continua mesmo quando o crédito acaba.</p>
+                <h2 id="a-sem-plano-titulo">Receba mais crédito do que paga.</h2>
+                <p>Escolha seu plano e economize em cada consulta.</p>
             </div>
             @if ($planos->isNotEmpty())
+                @include('ficha.partials.plano', ['contexto' => 'area'])
                 @php
                     $tipos = ['pronto-para-anunciar' => 'Pronto para anunciar', 'posso-comprar' => 'Posso comprar?', 'imoveis-da-pessoa' => 'Imóveis da pessoa'];
                 @endphp
@@ -71,43 +72,20 @@
                     @foreach ($tipos as $slug => $nome)
                         <label><input type="radio" name="relatorio" value="{{ $slug }}" @checked($loop->first)> {{ $nome }}</label>
                     @endforeach
+                    <ul class="a-simulador__resultados">
+                        @foreach ($planos as $opcao)
+                            @php($desconto = (int) ($opcao->margemRelatorios()['valor'] ?? 0))
+                            <li>
+                                <strong>{{ $opcao->nome }}</strong>
+                                @foreach ($tipos as $slug => $nome)
+                                    @php($n = PrecosVitrine::quantidade((float) $opcao->creditos_inclusos, $p['bases'][$slug], $desconto))
+                                    <span data-rende="{{ $slug }}">{{ $n }} {{ $n === 1 ? 'relatório' : 'relatórios' }}<span class="a-sr"> {{ $nome }}</span></span>
+                                @endforeach
+                            </li>
+                        @endforeach
+                    </ul>
+                    <p class="a-fina">Estimativa com o crédito do mês e o desconto do plano, usando apenas o relatório escolhido. Cartório e adicionais à parte.</p>
                 </fieldset>
-                <ul class="a-planos-area">
-                    @foreach ($planos as $opcao)
-                        @php
-                            $preco = $opcao->preco_mensal_centavos / 100;
-                            $credito = (float) $opcao->creditos_inclusos;
-                            $vagas = (int) $opcao->assentos_inclusos;
-                            $desconto = (int) ($opcao->margemRelatorios()['valor'] ?? 0);
-                            $equivalente = $credito / max(0.01, 1 - $desconto / 100);
-                            $economia = $equivalente > 0 ? floor(100 * (1 - $preco / $equivalente)) : 0;
-                            $destaque = $opcao->codigo === 'ficha_corretor';
-                        @endphp
-                        <li @class(['a-recomendado' => $destaque])>
-                            @if ($economia > 0)
-                                <strong class="a-economia">Economize até {{ $economia }}%</strong>
-                            @endif
-                            <h3>{{ $opcao->nome }}</h3>
-                            <p class="a-preco"><strong>{{ PrecosVitrine::brl($preco) }}</strong> /mês</p>
-                            <p class="a-fina">Equivale a {{ PrecosVitrine::brl($equivalente) }} no avulso</p>
-                            <div class="a-credito-mes">
-                                <strong>{{ PrecosVitrine::brl($credito) }} em crédito</strong>
-                                @if ($credito > $preco)<span>+{{ PrecosVitrine::brl($credito - $preco) }} extras por mês</span>@endif
-                            </div>
-                            @foreach ($tipos as $slug => $nome)
-                                @php($n = PrecosVitrine::quantidade($credito, $p['bases'][$slug], $desconto))
-                                <p data-rende="{{ $slug }}"><strong>{{ $n }} {{ $n === 1 ? 'relatório' : 'relatórios' }}</strong> {{ $nome }}</p>
-                            @endforeach
-                            <ul>
-                                <li>@include('ficha.partials.icone', ['nome' => 'porcento']){{ $desconto }}% de desconto</li>
-                                <li>@include('ficha.partials.icone', ['nome' => 'equipe']){{ $vagas }} {{ $vagas === 1 ? 'usuário' : 'usuários' }}</li>
-                            </ul>
-                            <a class="a-btn" href="{{ MarcaFicha::url('/app/planos?plano='.$opcao->codigo) }}">Assinar {{ $opcao->nome }}</a>
-                        </li>
-                    @endforeach
-                </ul>
-                <p class="a-fina">Economia estimada com uso integral do crédito em relatórios com desconto. A simulação considera apenas o tipo escolhido. Cartório e adicionais à parte.</p>
-                <p class="a-fina">O crédito que sobrar vale até o fim do próximo ciclo. Cancele quando quiser.</p>
             @else
                 <a class="a-btn" href="{{ MarcaFicha::url('/app/planos') }}">Ver os planos</a>
             @endif

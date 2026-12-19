@@ -4,13 +4,9 @@
     use App\Support\Ficha\CoberturaFicha;
     use App\Support\Ficha\EscolhaFicha;
     use App\Support\Ficha\MarcaFicha;
-    use App\Support\Ficha\PrecosVitrine;
     use App\Support\Ficha\TopoFicha;
     $venda = (bool) config('app.ficha_compra');
-    $brl = fn (float $v) => PrecosVitrine::brl($v);
     // Início com menos texto (desenho aprovado no canvas, 10/12/2026): imagem, ícone e movimento no lugar de frase.
-    $escolha = EscolhaFicha::porGrupo($produtos);
-    $bens = collect($produtos)->firstWhere('slug', EscolhaFicha::BENS);
     $estadosMatricula = count(CoberturaFicha::de('matricula')['atende']);
 @endphp
 
@@ -93,41 +89,7 @@
         <div class="fi-largura">
             <p class="fi-rotulo">Fichas</p>
             <h2 id="titulo-fichas">O que você vai fazer?</h2>
-            <div class="fi-cartoes">
-                @foreach ($escolha['antes'] ?? [] as $slug => $p)
-                    <article class="fi-cartao">
-                        <p class="fi-cartao__cab"><span class="fi-cartao__icone">@include('ficha.partials.icone', ['nome' => $p['icone']])</span>{{ $p['rotulo'] }}</p>
-                        <div class="fi-cartao__corpo">
-                            <h3><a href="{{ MarcaFicha::url('/produtos/'.$slug) }}">{{ $p['nome'] }}</a>@unless ($p['disponivel']) <span class="fi-selo fi-selo--neutro">Em breve</span>@endunless</h3>
-                            <ul class="fi-cartao__confere" aria-label="O que a ficha confere">
-                                @foreach ($p['confere'] as [$iconeConfere, $rotuloConfere])
-                                    <li>@include('ficha.partials.icone', ['nome' => $iconeConfere]){{ $rotuloConfere }}</li>
-                                @endforeach
-                            </ul>
-                            @include('ficha.partials.consultas-pessoa', ['slug' => $slug, 'compacto' => true])
-                            @include('ficha.partials.orgaos-faixa', ['slug' => $slug])
-                            @if ($venda && $p['disponivel'])
-                                <a class="fi-botao fi-cartao__botao" href="{{ MarcaFicha::url('/produtos/'.$slug.'/pedir') }}">Pedir esta ficha @include('ficha.partials.icone', ['nome' => 'seta'])</a>
-                            @else
-                                <a class="fi-botao fi-botao--linha fi-cartao__botao" href="{{ MarcaFicha::url('/produtos/'.$slug) }}">Ver a ficha</a>
-                            @endif
-                        </div>
-                    </article>
-                @endforeach
-            </div>
-            <div class="fi-depois">
-                @if (! empty($escolha['depois']))
-                    <p class="fi-depois__rotulo">{{ EscolhaFicha::GRUPOS['depois'] }}</p>
-                    <ul class="fi-depois__lista">
-                        @foreach ($escolha['depois'] as $slug => $p)
-                            <li><a href="{{ MarcaFicha::url('/produtos/'.$slug) }}">@include('ficha.partials.icone', ['nome' => $p['icone']]){{ $p['nome'] }}@unless ($p['disponivel'])<span class="fi-selo fi-selo--neutro">Em breve</span>@endunless</a></li>
-                        @endforeach
-                    </ul>
-                @endif
-                @if ($bens)
-                    <a class="fi-depois__bens" href="{{ MarcaFicha::url('/produtos/'.EscolhaFicha::BENS) }}">@include('ficha.partials.icone', ['nome' => 'lupa'])<strong>{{ $bens['nome'] }}</strong>@include('ficha.partials.icone', ['nome' => 'seta'])</a>
-                @endif
-            </div>
+            @include('ficha.partials.cards-relatorios', ['publico' => true])
         </div>
     </section>
 
@@ -233,32 +195,10 @@
         <section class="fi-adiar fi-secao fi-secao--menta" id="planos" aria-labelledby="titulo-planos">
             <div class="fi-largura">
                 <div class="fi-secao__cab">
-                    <h2 id="titulo-planos">Faz ficha toda semana? Assine.</h2>
-                    <ul class="fi-etiquetas">
-                        <li>@include('ficha.partials.icone', ['nome' => 'certo-circulo'])Sem fidelidade</li>
-                        <li>@include('ficha.partials.icone', ['nome' => 'historico'])Crédito acumula</li>
-                        <li>@include('ficha.partials.icone', ['nome' => 'recibo'])Emolumento à parte</li>
-                    </ul>
+                    <h2 id="titulo-planos">Receba mais crédito do que paga.</h2>
+                    <p>Escolha seu plano e economize em cada consulta.</p>
                 </div>
-                <ul class="fi-assinaturas">
-                    @foreach ($planos as $plano)
-                        @php
-                            $usuarios = (int) $plano->assentos_inclusos;
-                            $mensal = $plano->preco_mensal_centavos / 100;
-                            $credito = (float) $plano->creditos_inclusos;
-                        @endphp
-                        <li class="fi-assinatura">
-                            <h3>{{ $plano->nome }}</h3>
-                            <p class="fi-assinatura__preco"><strong>{{ $brl($mensal) }}</strong><span>/mês</span></p>
-                            <p class="fi-assinatura__credito"><span>Crédito @if ($credito > $mensal)<b>+{{ $brl($credito - $mensal) }}</b>@endif</span><strong>{{ $brl($credito) }}</strong></p>
-                            <ul>
-                                <li>@include('ficha.partials.icone', ['nome' => 'porcento']){{ (int) ($plano->capability('margem_avulsa')['valor'] ?? 0) }}% de desconto</li>
-                                <li>@include('ficha.partials.icone', ['nome' => 'equipe']){{ $usuarios }} {{ $usuarios === 1 ? 'usuário' : 'usuários' }}</li>
-                            </ul>
-                            <a class="fi-botao" href="{{ MarcaFicha::url('/planos?plano='.$plano->codigo) }}" aria-label="Assinar o plano {{ $plano->nome }}">Assinar</a>
-                        </li>
-                    @endforeach
-                </ul>
+                @include('ficha.partials.plano', ['contexto' => 'inicio'])
             </div>
         </section>
     @endif

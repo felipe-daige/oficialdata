@@ -80,9 +80,9 @@
                     <span class="esq esq-selo"></span>
                 </div>
             </div>
-            <ul class="a-planos-area">
+            <ul class="fi-assinaturas">
                 @for ($i = 0; $i < 4; $i++)
-                    <li>
+                    <li class="fi-assinatura">
                         <span class="esq esq-linha esq-metade"></span>
                         <span class="esq esq-tit"></span>
                         <span class="esq esq-plano-credito"></span>

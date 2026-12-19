@@ -8,25 +8,13 @@
 @section('conteudo')
     <header class="fi-faixa">
         <div class="fi-largura">
-            <h1>Planos para quem confere imóvel todo mês</h1>
-            <p class="fi-secao__apoio">Você paga a mensalidade e recebe mais do que isso em crédito para os relatórios. Todo pedido do assinante sai com desconto.</p>
+            <h1>Receba mais crédito do que paga.</h1>
+            <p class="fi-secao__apoio">Escolha seu plano e economize em cada consulta.</p>
         </div>
     </header>
     <section class="fi-secao">
         <div class="fi-largura">
-            <ul class="fi-fichas fi-fichas--planos">
-                @foreach ($planos as $plano)
-                    <li class="fi-ficha fi-plano">
-                        @include('ficha.partials.plano', ['plano' => $plano])
-                        @if ($atual === $plano->codigo)
-                            <p class="fi-selo">Seu plano</p>
-                        @elseif ($dono)
-                        @else
-                            <button class="fi-botao fi-plano__botao" type="button" data-plano="{{ $plano->codigo }}" data-nome="{{ $plano->nome }}">{{ $atual ? 'Trocar para este' : 'Assinar' }}</button>
-                        @endif
-                    </li>
-                @endforeach
-            </ul>
+            @include('ficha.partials.plano', ['contexto' => 'contratacao'])
 
             @if ($dono)
                 <p class="fi-form__ajuda">O plano é do dono da conta, {{ $dono->email }}. Só o dono assina ou troca de plano.</p>
@@ -57,7 +45,7 @@
 
             <h2 class="fi-plano__regras-titulo">Como funciona</h2>
             <ul class="fi-avulsas">
-                <li><strong>O emolumento do cartório é à parte</strong><span>O crédito paga o relatório. O emolumento sai do saldo que você depositar ou de um Pix no próprio pedido.</span></li>
+                <li><strong>O emolumento do cartório é à parte</strong><span>O crédito paga consultas e relatórios. O emolumento sai do saldo que você depositar ou de um Pix no próprio pedido.</span></li>
                 <li><strong>Sobrou crédito?</strong><span>Ele passa para o mês seguinte. O que sobrar por mais de um mês vence.</span></li>
                 <li><strong>Sem fidelidade</strong><span>Cancele quando quiser em Meu plano. O plano e o crédito seguem até o fim do mês já pago.</span></li>
                 <li><strong>Mensalidade</strong><span>No cartão, ela é cobrada sozinha todo mês. No Pix ou boleto, chega uma fatura por e-mail.</span></li>
