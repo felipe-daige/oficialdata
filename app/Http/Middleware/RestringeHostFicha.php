@@ -30,6 +30,7 @@ class RestringeHostFicha
         'certidoes',
         'documentos/*',
         'pedidos/*',
+        'ver/*',
         'entrar',
         'entrar/*',
         'criar-conta',

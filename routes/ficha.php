@@ -66,6 +66,7 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/documentos/{documento}/cotacao/{id}', [CompraFichaController::class, 'cotacaoDocumento'])->where(['documento' => $documentos, 'id' => '[0-9]+'])
         ->middleware('throttle:60,1,ficha-cotacao')->name('documento.cotacao');
     Route::middleware('throttle:60,1,ficha-pedido')->where(['token' => '[A-Za-z0-9]{40}'])->group(function () {
+        Route::get('/ver/{token}', [CompraFichaController::class, 'verCliente'])->where('token', '[a-zA-Z0-9]{40}')->name('cliente.ver');
         Route::get('/pedidos/{token}', [CompraFichaController::class, 'pedido'])->name('pedido');
         Route::get('/pedidos/{token}/situacao', [CompraFichaController::class, 'situacao'])->name('pedido.situacao');
         Route::get('/pedidos/{token}/andamento', [CompraFichaController::class, 'andamento'])->withoutMiddleware('throttle:60,1,ficha-pedido')->middleware('throttle:120,1,ficha-andamento')->name('pedido.andamento');
@@ -153,6 +154,7 @@ Route::domain(MarcaFicha::dominio())->name('ficha.')->middleware(FichaLogadoSoNa
     Route::get('/app/certidoes/{documento}/pedir', [CompraFichaController::class, 'formularioDocumento'])->where('documento', $documentos)->name('conta.documento.pedir');
     Route::get('/app/planos', [PlanoFichaController::class, 'planos'])->name('conta.planos');
     // Cada pedido tem um endereço só, curto, do Pix ao resultado (16/12/2026). O código é o começo do token e só vale na conta.
+    Route::match(['post', 'delete'], '/app/pedido/{codigo}/cliente', [CompraFichaController::class, 'cliente'])->where('codigo', '[A-Za-z0-9]{12}')->middleware('throttle:15,1,ficha-cliente')->name('conta.pedido.cliente');
     Route::get('/app/pedido/{codigo}', [CompraFichaController::class, 'pedidoDaConta'])->where('codigo', '[A-Za-z0-9]{12}')->middleware('throttle:60,1,ficha-pedido')->name('conta.pedido.codigo');
     Route::post('/app/pedido/{codigo}/reconsultar', [CompraFichaController::class, 'reconsultar'])->where('codigo', '[A-Za-z0-9]{12}')->middleware('throttle:10,1,ficha-reconsulta')->name('conta.pedido.reconsultar');
     // "Gerar com a minha marca" (16/12/2026): o PDF da consulta de pessoa com a marca da imobiliária. Sem plano, cobra uma vez.

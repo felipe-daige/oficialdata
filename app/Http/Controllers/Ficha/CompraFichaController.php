@@ -8,6 +8,7 @@ use App\Rules\CpfValido;
 use App\Rules\DocumentoValido;
 use App\Rules\TelefoneBr;
 use App\Services\Api\DocumentosPessoaApi;
+use App\Services\Ficha\MarcaImobiliaria;
 use App\Services\Ficha\Motor\MotorRelatorios;
 use App\Services\Ficha\PdfComMarca;
 use App\Services\Ficha\PedidoFichaService;
@@ -16,6 +17,7 @@ use App\Support\Documento;
 use App\Support\Ficha\AreaFicha;
 use App\Support\Ficha\DocumentosFicha;
 use App\Support\Ficha\MarcaFicha;
+use App\Support\Ficha\MatriculaCliente;
 use App\Support\Ficha\OrigemFicha;
 use App\Support\Ficha\PaginasPdf;
 use App\Support\Ficha\PedidoTela;
@@ -24,6 +26,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
@@ -439,6 +442,45 @@ class CompraFichaController extends Controller
         return $this->telaDoPedido($pedido, $conta, true);
     }
 
+    public function cliente(Request $request, string $codigo): Response
+    {
+        $autor = $this->conta();
+        abort_unless($autor, 401);
+        $pedido = FichaPedido::where('user_id', $autor->accountOwner()->id)->doCodigo($codigo)->firstOrFail();
+        abort_unless(MatriculaCliente::disponivel($pedido), 404);
+        $desligar = $request->isMethod('delete');
+        $entrada = $desligar ? [] : $request->validate([
+            'nome' => ['required', 'string', 'max:80'],
+            'whatsapp' => ['required', 'string', new \App\Rules\TelefoneBr],
+        ]);
+        $pedido->alterarDados(function (array $dados) use ($autor, $entrada, $desligar) {
+            if ($desligar) {
+                unset($dados['cliente']);
+            } else {
+                $numero = preg_replace('/\D/', '', $entrada['whatsapp']);
+                $dados['cliente'] = [
+                    'token' => $dados['cliente']['token'] ?? Str::random(40),
+                    'nome' => trim($entrada['nome']),
+                    'whatsapp' => strlen($numero) > 11 ? substr($numero, 2) : $numero,
+                    'criado_em' => $dados['cliente']['criado_em'] ?? now()->toIso8601String(),
+                    'autor_user_id' => $dados['cliente']['autor_user_id'] ?? $autor->id,
+                ];
+            }
+
+            return $dados;
+        });
+
+        return $this->semCache(response()->json(['url' => MatriculaCliente::url($pedido)]));
+    }
+
+    public function verCliente(string $token): Response
+    {
+        $pedido = FichaPedido::where('dados->cliente->token', $token)->firstOrFail();
+        abort_unless(MatriculaCliente::disponivel($pedido), 404);
+
+        return $this->semCache(response()->view('ficha.cliente', MatriculaCliente::pagina($pedido))->header('X-Robots-Tag', 'noindex, nofollow'));
+    }
+
     private function telaDoPedido(FichaPedido $pedido, ?\App\Models\User $conta, bool $daConta): Response
     {
         $c = app(AreaFicha::class)->cartao($pedido, $daConta ? $conta : null);
@@ -453,6 +495,15 @@ class CompraFichaController extends Controller
             ? \App\Support\Ficha\FichaDaPessoa::identificacoes($pedido) : [];
         if ($tela !== null) {
             $tela['dados']['marcaPdf'] = $marca !== null && $marca['pode'] ? ['gratis' => $marca['gratis'], 'preco' => $marca['preco'], 'pronto' => $marca['pronto']] : false;
+            if ($daConta && $conta && $tela['nome'] === 'resultado-matricula' && MatriculaCliente::disponivel($pedido)) {
+                $cliente = $pedido->dados['cliente'] ?? [];
+                $tela['compartilhar'] = [
+                    'acao' => $pedido->naArea().'/cliente',
+                    'url' => MatriculaCliente::url($pedido),
+                    'nome' => $cliente['nome'] ?? app(MarcaImobiliaria::class)->da($conta)['nome'] ?? $conta->name,
+                    'whatsapp' => $cliente['whatsapp'] ?? $conta->telefone,
+                ];
+            }
             $tela['dados']['comVisor'] = $paginas !== [];
         }
 

@@ -44,6 +44,9 @@
                 @if ($daConta)<a href="{{ MarcaFicha::url('/app/pedidos') }}">Pedidos</a><span aria-hidden="true">›</span>@endif
                 <span>{{ $tela['dados']['matricula']['trilha'] ?? $c['ficha'] }}</span>
             </nav>
+            @isset($tela["compartilhar"])
+                <button type="button" class="mat-enviar mat-desktop" data-mandar>Mandar para o cliente</button>
+            @endisset
             @if ($resultado && ($c['pdf'] ?? null))
                 @unless ($aoLado)
                     <div class="t-ver" role="group" aria-label="Como ver">
@@ -65,6 +68,9 @@
             @include('ficha.partials.tema')
             @if (! $daConta && config('app.ficha_compra'))<a class="a-topo-av__entrar" href="{{ MarcaFicha::url($logado ? '/app' : '/entrar') }}">{{ $logado ? 'Minha conta' : 'Entrar' }}</a>@endif
         </header>
+        @isset($tela["compartilhar"])
+            @include("ficha.partials.mandar", ["link" => $tela["compartilhar"]])
+        @endisset
 
         <div @class(['t-duo' => $aoLado])>
             <div id="ficha-tela" class="t-tela" data-tela="{{ $tela !== null ? 'abrindo' : 'simples' }}" data-nome="{{ $tela['nome'] ?? '' }}" data-status="{{ $statusTela }}"
