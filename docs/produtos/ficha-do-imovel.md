@@ -7,6 +7,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+- [x] 19/12/2026 — A prévia mostra três certidões por vez e mantém os dois cartões de pessoas compactos.
 - [x] 19/12/2026 — Certidões e Pessoas mostram seis certidões fictícias, com uma positiva e duas negativas por pessoa.
 - [x] 19/12/2026 — A prévia separa a situação da matrícula do histórico e identifica as certidões com os logos do TST e do TJMS por pessoa.
 - [x] 19/12/2026 — Plano e crédito reúne o saldo da conta e a chamada da assinatura acima dos planos.
@@ -615,6 +616,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 19/12/2026 — O seletor de titular em Certidões mantém os detalhes de cada pessoa. Em Pessoas, os seis resultados ficam em linhas compactas com logo e situação.
 
 - 19/12/2026 — A prévia inclui a Justiça Federal e destaca em âmbar as duas certidões positivas, com explicações do que conferir.
 

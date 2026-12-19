@@ -91,13 +91,20 @@
                     <p>Abra as certidões positivas para ver o que foi encontrado e o que conferir.</p>
                 </div>
                 <div class="fi-previa__papel">
-                    <h3>O que foi verificado?</h3>
+                    <div class="fi-previa__filtro" role="radiogroup" aria-label="Ver certidões de">
+                        @foreach ($pessoas as $id => [$nome])
+                            <label>
+                                <input class="fi-sr" type="radio" name="previa-titular" value="{{ $id }}" @checked($loop->first)>
+                                <span>{{ $nome }}</span>
+                            </label>
+                        @endforeach
+                    </div>
                     @foreach ($certidoes as [$titular, $marca, $positiva, $texto])
                         @php [$tipo, $orgao, $logos] = $orgaos[$marca]; @endphp
-                        <details class="fi-previa__certidao" name="previa-certidao" @if ($loop->first) open @endif>
+                        <details class="fi-previa__certidao" data-titular="{{ $titular }}" name="previa-certidao-{{ $titular }}" @if ($positiva) open @endif>
                             <summary>
-                                @include('ficha.partials.orgaos', ['logos' => $logos, 'tam' => 'g'])
-                                <span>{{ $tipo }}<small>{{ $orgao }}<i> · </i><span>{{ $pessoas[$titular][0] }}</span></small></span>
+                                @include('ficha.partials.orgaos', ['logos' => $logos, 'tam' => 'm'])
+                                <span>{{ $tipo }}<small>{{ $orgao }}</small></span>
                                 <span @class(['fi-previa__selo', 'fi-previa__selo--positiva' => $positiva])>@include('ficha.partials.icone', ['nome' => $positiva ? 'alerta' : 'certo']) {{ $positiva ? 'Positiva' : 'Negativa' }}</span>
                             </summary>
                             <div>
@@ -127,7 +134,7 @@
                                 @if ($titular === $id)
                                     @php [$tipo, $orgao, $logos] = $orgaos[$marca]; @endphp
                                     <p>
-                                        @include('ficha.partials.orgaos', ['logos' => $logos, 'tam' => 'm', 'descrever' => true])
+                                        @include('ficha.partials.orgaos', ['logos' => $logos, 'tam' => 'p', 'descrever' => true])
                                         <strong>{{ $tipo }}</strong>
                                         <span @class(['fi-previa__selo', 'fi-previa__selo--positiva' => $positiva])>@include('ficha.partials.icone', ['nome' => $positiva ? 'alerta' : 'certo']) {{ $positiva ? 'Positiva' : 'Negativa' }}</span>
                                     </p>

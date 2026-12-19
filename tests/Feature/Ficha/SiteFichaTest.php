@@ -834,8 +834,11 @@ it('o início conta as novidades: outros donos e cônjuge, "Já tenho a matrícu
             expect(substr_count($painel, 'src="'.$logo['src'].'"'))->toBe(2);
         }
     }
-    expect(substr_count($secao[0], 'name="previa-certidao"'))->toBe(6)
-        ->and(substr_count($secao[0], 'class="fi-previa__pessoa"'))->toBe(2);
+    foreach (['jose', 'ana'] as $id) {
+        expect($secao[0])->toContain('name="previa-titular" value="'.$id.'"')
+            ->and(substr_count($secao[0], 'name="previa-certidao-'.$id.'"'))->toBe(3);
+    }
+    expect(substr_count($secao[0], 'class="fi-previa__pessoa"'))->toBe(2);
     expect($secao[0] ?? '')->toContain('Outros donos e cônjuge, conferidos')->toContain('Vendedor e cônjuge')
         ->toContain('href="'.FICHA_HOST.'/documentos/leitura-matricula"')->toContain('Já tem o PDF da matrícula?')
         ->and($html)->toContain('Sua marca no PDF, no plano')
