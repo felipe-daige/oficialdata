@@ -854,6 +854,9 @@ html:has(.pedido-painel[open]) { overflow: hidden; }
 .pp-ficha { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 32px; align-items: start; }
 .pp-folha { padding: 32px; border: 1px solid var(--pauta); border-radius: 16px; background: var(--folha); }
 .pp-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px 24px; flex-wrap: wrap; }
+.pp-identidade { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px; }
+.pp-identidade__icone { display: grid; place-items: center; height: 44px; border-radius: 12px; color: var(--verde); background: color-mix(in srgb, currentColor 10%, transparent); }
+.pp-identidade__icone .fi-icone { width: 24px; height: 24px; }
 .pp-topo h1 { margin-top: 4px; font-size: 30px; overflow-wrap: anywhere; }
 .pp-dados { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 12px; }
 .pp-dados dt { color: var(--suave); font-size: 13px; font-weight: 700; }

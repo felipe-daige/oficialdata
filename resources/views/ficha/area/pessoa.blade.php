@@ -31,8 +31,15 @@
         <article class="pp-folha">
             <header class="pp-topo">
                 <div>
-                    <p class="a-rotulo">{{ $p['tipo'] }}</p>
-                    <h1>{{ $p['nome'] }}</h1>
+                    <div class="pp-identidade">
+                        <span class="pp-identidade__icone">
+                            @include('ficha.partials.icone', ['nome' => $p['pj'] ? 'predio' : 'perfil'])
+                        </span>
+                        <div>
+                            <p class="a-rotulo">{{ $p['tipo'] }}</p>
+                            <h1>{{ $p['nome'] }}</h1>
+                        </div>
+                    </div>
                     <dl class="pp-dados">
                         <div><dt>{{ $p['pj'] ? 'CNPJ' : 'CPF' }}</dt><dd class="a-datilo">{{ $p['documento'] }}</dd></div>
                         @if ($p['nascimento'])<div><dt>Nascimento</dt><dd>{{ $p['nascimento'] }}</dd></div>@endif
