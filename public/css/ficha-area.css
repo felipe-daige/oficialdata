@@ -1375,3 +1375,19 @@ html[data-theme="dark"] .pedido-incorporado input[type="date"] { color-scheme: d
 .pp-complemento .a-btn--leve { color:var(--titulo); }
 .pp-empresa { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:12px; border-top:1px solid var(--pauta); }
 .pp-empresa p { margin:4px 0; }
+
+/* Perfil e personalização dos relatórios */
+.a-perfil { align-items: stretch; }
+.a-perfil-titulo { display: flex; align-items: center; gap: 12px; }
+.a-acesso { align-content: space-between; }
+.a-perfil + .a-sua-marca { margin-top: 20px; padding: clamp(18px, 2.2vw, 30px); border-radius: 14px; scroll-margin-top: 80px; }
+.a-marca-grade { display: grid; gap: 24px; align-items: start; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--pauta); padding-top: 22px; }
+.a-marca-papel { order: 1; display: grid; gap: 16px; padding: 20px; border-radius: 12px; background: var(--faixa); overflow-wrap: anywhere; }
+.a-marca-papel .a-sua-marca__previa { min-height: 112px; border-top: 4px solid #14543d; box-shadow: 0 4px 12px #102d2010; }
+.a-marca-papel .a-sua-marca__esq img { max-width: min(100%, 180px); }
+.a-marca-grade .a-campo, .a-marca-grade input { min-width: 0; max-width: 100%; }
+.a-marca-grade .a-link { margin-top: 16px; }
+@media (max-width: 1050px) {
+    .a-marca-grade { grid-template-columns: minmax(0, 1fr); }
+    .a-marca-grade .a-sua-marca__form { max-width: none; }
+}

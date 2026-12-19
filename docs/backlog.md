@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 18/12/2026 — Ficha do Imóvel ganhou configuração de marca e prévia do PDF em Meu perfil.
 - [x] 18/12/2026 Ficha do Imóvel ganhou cadastro gratuito e edição de pessoas sem pedido, com guarda desde o cadastro.
 
 - [x] 18/12/2026 — Ficha do Imóvel com datas compactas e campos curtos lado a lado nas gavetas de pedidos.
