@@ -1,36 +1,38 @@
+<button type="button" id="menu" aria-label="Abrir menu" aria-controls="rail" aria-expanded="false"></button>
 <button type="button" id="railShade" aria-label="Fechar menu" tabindex="-1"></button>
 <aside id="rail" aria-label="OficialData">
     <button id="brand" title="Expandir menu">
         <img src="/binary_files/logo/oficialdata-symbol-white.png" alt="OficialData">
         <strong>OficialData</strong>
     </button>
-    <nav id="routes" aria-label="Estúdio"></nav>
-    <nav class="accountLinks" aria-label="Minha conta">
-        @if (!isset($accountContext) || $accountContext->permits('tarefas'))
-            <a href="/app/tarefas?estudio=1" title="Tarefas">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7 12 3 3 7-7"/></svg>
-                <span>Tarefas</span>
-            </a>
-        @endif
-        @if (!isset($accountContext) || $accountContext->canManageTeam())
-            <a href="/app/perfil/equipe?estudio=1" title="Equipe">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 5 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6m2 4q4 1 4 6"/></svg>
-                <span>Equipe</span>
-            </a>
-        @endif
-        @if (!isset($accountContext) || $accountContext->isOwner())
-            <a href="/app/planos?estudio=1" title="Planos e preços">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg>
-                <span>Planos e preços</span>
-            </a>
-        @endif
-        <a href="/app/dashboard" title="Versão atual" id="back"></a>
-    </nav>
+    <div class="studioLinks">
+        <nav id="routes" aria-label="Estúdio"></nav>
+        <nav class="accountLinks" aria-label="Minha conta">
+            @if (!isset($accountContext) || $accountContext->permits('tarefas'))
+                <a href="/app/tarefas?estudio=1" title="Tarefas">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7 12 3 3 7-7"/></svg>
+                    <span>Tarefas</span>
+                </a>
+            @endif
+            @if (!isset($accountContext) || $accountContext->canManageTeam())
+                <a href="/app/perfil/equipe?estudio=1" title="Equipe">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 5 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6m2 4q4 1 4 6"/></svg>
+                    <span>Equipe</span>
+                </a>
+            @endif
+            @if (!isset($accountContext) || $accountContext->isOwner())
+                <a href="/app/planos?estudio=1" title="Planos e preços">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg>
+                    <span>Planos e preços</span>
+                </a>
+            @endif
+            <a href="/app/dashboard" title="Versão atual" id="back"></a>
+        </nav>
+    </div>
     <footer>
         @if (!isset($accountContext) || $accountContext->isOwner())
-            <a class="planCard" href="/app/saldo" title="Plano, cotas e saldo">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10v10zM15 2v7h7a9 9 0 0 0-7-7Z"/></svg>
-                <span class="planName">{{ \App\Support\Planos\NomePlano::de(auth()->user()->accountOwner()) }}</span>
+            <a class="studioPlan" href="/app/saldo" title="Plano, cotas e saldo">
+                <span class="studioPlanName">{{ \App\Support\Planos\NomePlano::de(auth()->user()->accountOwner()) }}</span>
                 <x-franquia-consumo variante="estudio" :usuario="auth()->user()->accountOwner()" />
             </a>
         @endif

@@ -7,14 +7,10 @@ export function componentes(html) {
         .replace(/@if .*|@endif|@csrf/g, "")
         .replace(/{{ .*NomePlano.* }}/, "Empresarial")
         .replace(/<x-franquia-consumo .*\/>/, `
-            <span class="quotaTitle">Cotas disponíveis</span>
-            <span class="quota"><span>Consultas hoje (inclui certidões)</span><strong>18 / 25</strong>
-            <span class="quotaTrack"><span style="width:72%"></span></span></span>`);
+            <svg class="studioMeter" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/></svg>
+            <span class="studioQuota"><span>Consultas hoje</span><span><b>18</b> / 25</span></span>
+            <span class="studioTrack"><span style="width:72%"></span></span>
+            <span class="studioHint">Disponíveis até meia-noite</span>`);
     return html.replace("<x-estudio.sidebar />", sidebar)
-        .replace(/<x-estudio.header([^>]*)>([\s\S]*?)<\/x-estudio.header>/g,
-            (_, attrs, slot) => view("header")
-                .replace(/@props.*/, "")
-                .replace("{{ $tema }}", attrs.match(/tema="(.*?)"/)?.[1] || "theme")
-                .replace("{{ $attributes }}", attrs)
-                .replace("{{ $slot }}", slot));
+        .replace("<x-estudio.header />", view("header"));
 }

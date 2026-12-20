@@ -13,20 +13,18 @@
     @foreach(['estudio-paineis','estudio'] as $js)
         <script defer src="/js/{{ $js }}.js?v={{ filemtime(public_path("js/$js.js")) }}"></script>
     @endforeach
+    <link rel="stylesheet" href="/css/estudio-navegacao.css?v={{ filemtime(public_path('css/estudio-navegacao.css')) }}">
 </head>
 <body data-painel="{{ $titulo }}">
 <x-estudio.sidebar />
+<x-estudio.header />
 <div class="workspace" role="main">
-    <div class="topbar">
-        <x-estudio.header class="line wrap">
-            <button id="menu" hidden></button>
-            <button id="acervoMenu" aria-label="Menu da OficialData"><span data-icon="menu"></span><img src="/binary_files/logo/oficialdata-symbol-white.png" alt="">OficialData</button>
-            @yield('acao')
-        </x-estudio.header>
-    </div>
     <div class="wrap">
         <div class="line intro">
-            <div><h1>{{ $titulo }}</h1><p>{{ $descricao }}</p></div>
+            <div class="panelIntro">
+                <div class="panelHeading"><h1>{{ $titulo }}</h1>@yield('acao')</div>
+                <p>{{ $descricao }}</p>
+            </div>
             <div id="summary">@yield('resumo')</div>
         </div>
         @if(session('success'))<p role="status">{{ session('success') }}</p>@endif

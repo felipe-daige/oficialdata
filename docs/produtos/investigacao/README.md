@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Acervo, catálogo, ficha e quadro usam o mesmo cabeçalho externo ao conteúdo dinâmico.
+
+Log 20/12/2026 — O catálogo acompanha o tema da página pelo elemento raiz no Shadow DOM.
+
 - [x] 20/12/2026 — [Navegação compartilhada](../../plataforma/sidebar.md#navegação-do-estúdio) e salto de página em Pessoas, seleção de fichas, catálogo e histórico. A lista usa 40 pessoas, o seletor usa 5 e o catálogo mostra até 12 consultas por página.
 
 Log 20/12/2026 — Testados o seletor no painel e na lista e a troca de tema nos dois tamanhos de dispositivo.

@@ -79,15 +79,9 @@ class RelatoriosController extends Controller
 
         $cobertura = $this->mapaCobertura();
 
-        $caps = EscadaPlanos::caps($owner);
-        $margem = app(EntitlementService::class)->margemRelatorios($owner);
-        $descontoRelatoriosPct = ($caps['escada_ordinarias'] ?? false)
-            ? (float) ($caps['desconto_relatorios_pct'] ?? 0)
-            : (! AcordoComercial::corporativoAssinado((int) $owner->id) && ($margem['tipo'] ?? null) === 'desconto' ? (float) $margem['valor'] : 0);
-
         $data = [
             'tipoInicial' => $request->query('tipo'),
-            'descontoRelatoriosPct' => $descontoRelatoriosPct,
+            'descontoRelatoriosPct' => $this->descontoRelatorios($owner),
             'completoLiberado' => RelatorioPedidoService::completoLiberado($this->ator()),
             'precoCompleto' => (float) config('relatorios.precos.completo'),
             'bensLiberado' => RelatorioPedidoService::bensLiberado($this->ator()),
@@ -156,6 +150,22 @@ class RelatoriosController extends Controller
             if ($paginacao->currentPage() > $paginacao->lastPage()) {
                 return redirect()->to($paginacao->url($paginacao->lastPage()));
             }
+
+            $data['descontoRelatoriosPct'] = $this->descontoRelatorios($this->owner());
+            $paginacao->fragment('pedidos');
+            $data['precoJudicial'] = $this->ator()?->is_admin
+                ? min(array_column(\App\Services\Relatorios\DossieJudicial::CLASSES, 'servico')) : null;
+            $data['ofertas'] = array_filter([
+                'essencial' => (float) config('relatorios.precos.essencial'),
+                'completo' => RelatorioPedidoService::completoLiberado($this->ator())
+                    ? (float) config('relatorios.precos.completo') : null,
+                'bens' => RelatorioPedidoService::bensLiberado($this->ator())
+                    ? (float) config('relatorios.bens.precos.base', 49) : null,
+                'inquilino' => RelatorioPedidoService::inquilinoLiberado($this->ator())
+                    ? min((float) config('relatorios.inquilino.precos.PF', 29), (float) config('relatorios.inquilino.precos.PJ', 39)) : null,
+                'imovel' => \App\Services\Relatorios\PedidoRelatorioImovel::liberadoPara($this->ator())
+                    ? (float) config('relatorios.imovel.precos.base', 129) : null,
+            ], fn ($preco) => $preco !== null);
 
             return response()->view('autenticado.investigacao.relatorios', $data)->header('Cache-Control', 'private, no-store');
         }
@@ -586,6 +596,16 @@ class RelatoriosController extends Controller
         }
 
         return [$documento, '', 'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos).'];
+    }
+
+    private function descontoRelatorios(User $owner): float
+    {
+        $caps = EscadaPlanos::caps($owner);
+        $margem = app(EntitlementService::class)->margemRelatorios($owner);
+
+        return ($caps['escada_ordinarias'] ?? false)
+            ? (float) ($caps['desconto_relatorios_pct'] ?? 0)
+            : (! AcordoComercial::corporativoAssinado((int) $owner->id) && ($margem['tipo'] ?? null) === 'desconto' ? (float) $margem['valor'] : 0);
     }
 
     private function owner(): User

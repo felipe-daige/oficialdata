@@ -82,7 +82,7 @@
         gray: ["#f9fafb", "#6b7280", "#1e282f", "#a3b4bf"],
     };
     const badgeStyle = (tone) => {
-        const colors = badgeColors[tone], i = dark ? 2 : 0;
+        const colors = badgeColors[tone], i = document.body.classList.contains("dark") ? 2 : 0;
         return `background-color:${colors[i]};color:${colors[i + 1]}`;
     };
     const badge = (v, t = "blue") =>
@@ -222,31 +222,11 @@
             $(".board > #drawer #close")?.click();
         backdrop = boardClick = null;
     }, true);
-    let dark = localStorage.getItem("od-estudio-tema") === "dark";
-    document.body.classList.toggle("dark", dark);
-    const { railOpen, wide } = window.navegacaoEstudio(icon);
-    function themeLabel() {
-        for (const button of all("#theme, #vTheme")) {
-            button.innerHTML = icon(dark ? "sun" : "moon");
-            button.title = dark ? "Tema claro" : "Tema escuro";
-        }
-    }
-    themeLabel();
-    $("#theme").onclick = () => {
-        dark = document.body.classList.toggle("dark");
+    const { railOpen, wide } = window.navegacaoEstudio((dark) => {
         for (const tag of all(".badge[data-tone]"))
             tag.style.cssText = badgeStyle(tag.dataset.tone);
-        localStorage.setItem("od-estudio-tema", dark ? "dark" : "light");
-        themeLabel();
-        const themeButton = $("#odstudio [data-act=theme]");
-        if (themeButton) themeButton.innerHTML = icon(dark ? "sun" : "moon");
-        const catalogue = $("#workspace")?.shadowRoot;
-        if (catalogue) {
-            catalogue.querySelector(".surface").classList.toggle("dark", dark);
-            catalogue.querySelector("#theme").innerHTML = icon(dark ? "sun" : "moon");
-        }
-        if (!wide.matches) railOpen(false);
-    };
+        $("#workspace")?.shadowRoot?.querySelector(".surface")?.classList.toggle("dark", dark);
+    });
     $("#routes").addEventListener("click", (e) => {
         const link = e.target.closest('a[href^="#"]');
         if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -436,12 +416,7 @@
               }[item.alvo_tipo] || "Outro";
     const workspace = window.estudioAcervo({
         api, esc, fmt, initials, src, goals, category, compactDocument, normalizeText,
-        start, toast, icon, paths, toggleTheme: () => $("#theme").click(),
-        toggleMenu: () => {
-            railOpen(!document.body.classList.contains("expanded"));
-            if (!wide.matches && document.body.classList.contains("expanded"))
-                $("#routes .selected")?.focus();
-        },
+        start, toast, icon, paths,
     });
     async function render(data) {
         $("#content").onscroll = null;
@@ -1126,15 +1101,15 @@
                     `<div><div class="stem"></div><div class="vNode"><span class="symbol">${icon(["pin", "telefone", "empresa"][i])}</span><small>${graphLabels[i]}</small><b>${item ? esc(label(item.n)) : "Sem informação"}</b>${item ? `${nodeDocumentLine(item.n)}<small>${esc([shortSource(item.e), item.e.visto_em].filter(Boolean).join(" · "))}</small><button data-evidence="${i}">Ver origem</button>` : ""}</div>${i === 1 ? sharedNode : ""}</div>`,
             )
             .join("");
-        el.innerHTML = `<div id="pfV4"><div class="vHeader"><button id="profileMenu" aria-label="Menu" aria-controls="rail" aria-expanded="false">${icon("menu")}</button><img alt="OD" src="/binary_files/logo/oficialdata-symbol-white.png"><strong>OficialData</strong><small class="crumb">　/　 Pessoas　 /　 Ficha investigativa</small>
-        <div class="push" id="vReturn"><a href="#pessoas">Pessoas</a></div>
+        el.innerHTML = `<div id="pfV4"><div class="profileTools">
+        <div id="vReturn"><a href="#pessoas">Pessoas</a></div>
         <details class="vOptions"><summary aria-label="Mais ações">${icon("more")}</summary><div>
         <button id="pfConsult">${icon("busca")}Consultar</button>
         <a href="${monitor}">${icon("bell")}Acompanhar</a>
         <button id="pfPrint">${icon("download")}PDF</button>
         <a href="#casos">Meus casos</a><a href="#inicio">Início</a>
         </div></details>
-        <button id="vTheme" aria-label="Alternar tema">${icon("sun")}</button></div>
+        </div>
         <div class="vMain"><article class="vHero">
         <div class="vFlex"><div class="vAvatar">${/^\d/.test(name) ? icon(pj ? "empresa" : "pessoa") : esc(initials(name))}</div>
         <div class="pfIdentity"><small class="pfKicker">${pj ? "Pessoa jurídica" : "Pessoa física"}</small><div class="pfName"><h1>${esc(name)}</h1>${nameBadge()}</div><div class="vDocument"><button data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${esc(titleDoc)} sem pontuação">${esc(titleDoc)}<i>${icon("copiar")}</i></button>${!conflictingBirth && d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}</div></div>
@@ -1227,10 +1202,6 @@
         el.querySelector("#pfV4").addEventListener("click", (event) => {
             if (!options.contains(event.target)) options.open = false;
         });
-        $("#profileMenu").onclick = () =>
-            railOpen(!document.body.classList.contains("expanded"));
-        themeLabel();
-        $("#vTheme").onclick = () => $("#theme").click();
         function view(index) {
             for (const screen of all("#pfV4 [data-page]"))
                 screen.hidden = Number(screen.dataset.page) !== index;

@@ -1,17 +1,47 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Relatórios', 'descricao' => 'Acompanhe seus pedidos e baixe os relatórios disponíveis.'])
-
-@section('acao')
-    <a class="primary" id="add" href="{{ route('app.relatorios.index') }}" aria-label="Novo relatório">
-        <span data-icon="plus"></span>Novo<span class="pc">relatório</span>
-    </a>
-@endsection
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Relatórios', 'descricao' => 'Escolha um relatório e confira o valor final antes de confirmar a compra.'])
 
 @section('resumo')
-    <b>{{ $paginacao->total() }}</b> {{ $paginacao->total() === 1 ? 'pedido' : 'pedidos' }}
+    <a href="#pedidos">Meus pedidos ({{ $paginacao->total() }}) ↓</a>
 @endsection
 
 @section('painel')
-    <form class="reportFilters" method="get" action="{{ route('app.relatorios.historico') }}">
+    @php
+        $descricoes = [
+            'essencial' => 'Cadastro, certidões, processos e restrições de um CPF ou CNPJ em um estado.',
+            'completo' => 'Tudo do Essencial, mais score, negativações e renda estimada para CPF.',
+            'bens' => 'Indícios de patrimônio e vínculos com até cinco empresas. Cartórios são cobrados à parte.',
+            'imovel' => 'Matrícula, vendedor e riscos da compra de um imóvel. A taxa do cartório é cobrada à parte.',
+            'inquilino' => 'Crédito, processos de locação e parecer de risco para alugar a uma pessoa ou empresa.',
+        ];
+    @endphp
+    <section class="reportOffers" aria-label="Comprar relatório">
+        @foreach($ofertas as $tipo => $preco)
+            <article>
+                <h2>{{ $tipos[$tipo] }}</h2>
+                <p>{{ $descricoes[$tipo] }}</p>
+                <div class="offerPrice">
+                    A partir de
+                    @include('autenticado.relatorios._preco', ['precoOriginal' => $preco])
+                </div>
+                <a class="primary" href="{{ route('app.relatorios.index', ['tipo' => $tipo]) }}">
+                    Escolher {{ $tipos[$tipo] }}
+                </a>
+            </article>
+        @endforeach
+        @if($precoJudicial !== null)
+            <article>
+                <h2>Judicial</h2>
+                <p>Certidões e processos de um CPF ou CNPJ. As fontes são cobradas conforme o orçamento.</p>
+                <div class="offerPrice">
+                    Serviço a partir de
+                    <strong>R$ {{ number_format($precoJudicial, 2, ',', '.') }}</strong>
+                </div>
+                <a class="primary" href="{{ route('app.relatorios.judicial') }}">Escolher Judicial</a>
+            </article>
+        @endif
+    </section>
+    <h2 id="pedidos">Meus pedidos</h2>
+    <form class="reportFilters" method="get" action="{{ route('app.relatorios.historico') }}#pedidos">
         <input type="hidden" name="estudio" value="1">
         <label class="search">
             <span data-icon="busca"></span>
@@ -34,7 +64,7 @@
         <div class="flex">
             <button class="primary">Filtrar</button>
             @if(array_filter($filtros))
-                <a href="{{ route('app.relatorios.historico', ['estudio' => 1]) }}">Limpar</a>
+                <a href="{{ route('app.relatorios.historico', ['estudio' => 1]) }}#pedidos">Limpar</a>
             @endif
         </div>
     </form>
@@ -64,7 +94,6 @@
         @empty
             <div class="empty">
                 <h2>{{ array_filter($filtros) ? 'Nenhum relatório encontrado' : 'Você ainda não pediu relatórios' }}</h2>
-                @unless(array_filter($filtros))<a class="primary" href="{{ route('app.relatorios.index') }}">Escolher relatório</a>@endunless
             </div>
         @endforelse
     </div>

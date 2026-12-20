@@ -1161,7 +1161,7 @@ window.initRelatorios = function () {
         if (estadoPedido?.pedidoId === pedidoSelecionado.id) aplicarCampos(formDados, estadoPedido.dadosPedido);
         acompanhar(pedidoSelecionado);
     }
-    else if (!restaurarEstado()) {
+    else if (raiz.dataset.tipoInicial || !restaurarEstado()) {
         irParaPasso(1, false);
         var atalhosRelatorio = { essencial: 'rel-novo', completo: 'rel-novo-completo', bens: 'rel-novo-bens', inquilino: 'rel-novo-inquilino', imovel: 'rel-novo-imovel' };
         var botaoInicial = porId(atalhosRelatorio[raiz.dataset.tipoInicial] || '');

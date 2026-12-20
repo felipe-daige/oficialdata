@@ -61,12 +61,7 @@ const paths = {
     link: "M9 14l6-6M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3",
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k] || paths.doc}"/></svg>`;
-let dark = false;
-try {
-    dark = localStorage.getItem("od-estudio-tema") === "dark";
-} catch {}
-document.body.classList.toggle("dark", dark);
-const { railOpen, wide } = window.navegacaoEstudio(icon);
+const { railOpen } = window.navegacaoEstudio();
 
 // Datas e rótulos da carteira
 const months =
@@ -2696,23 +2691,6 @@ function initialSection() {
     if (key === "search") return { key, type: "Parte", q: "" };
     return { key, id: id ?? (key === "inbox" ? null : 0) };
 }
-function changeTheme() {
-    dark = document.body.classList.toggle("dark");
-    try {
-        localStorage.setItem("od-estudio-tema", dark ? "dark" : "light");
-    } catch {}
-    themeLabel();
-    if (!wide.matches) railOpen(false);
-}
-function themeLabel() {
-    const title = dark ? "Tema claro" : "Tema escuro";
-    $("#theme").innerHTML = i(dark ? "sun" : "moon");
-    $("#theme").title = title;
-}
-$("#theme").onclick = changeTheme;
-themeLabel();
-$("#back").href = "/app/processos";
-$("#railShade").onclick = () => railOpen(false);
 const portfolioLink = $('#routes a[href="#processos"]');
 portfolioLink.classList.add("selected");
 portfolioLink.setAttribute("aria-current", "location");

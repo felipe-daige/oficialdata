@@ -128,7 +128,8 @@ it('identifica o TJMS no comprovante, na página arquivada e na versão anterior
 });
 
 it('mantém a navegação e as ações de conta nos painéis do Estúdio', function ($rota, $titulo, $acao) {
-    $this->get($rota.'?estudio=1')->assertOk()
+    $pagina = $this->get($rota.'?estudio=1')->assertOk();
+    $pagina->assertSee('id="studioHeader"', false)
         ->assertSee('<h1>'.$titulo.'</h1>', false)
         ->assertSee('estudio-navegacao.js')->assertSee(route($acao), false)
         ->assertDontSee('Ver condições e saldo');

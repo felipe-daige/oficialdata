@@ -14,8 +14,6 @@ window.estudioAcervo = function ({
     toast,
     icon,
     paths,
-    toggleTheme,
-    toggleMenu,
 }) {
     const art =
         '<svg class="art" viewBox="0 0 360 240" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g fill="none" stroke="currentColor" opacity=".24"><circle cx="235" cy="121" r="76" stroke-dasharray="3 5"/><circle cx="235" cy="121" r="120"/><circle cx="235" cy="121" r="156" stroke-dasharray="2 6"/><path d="M0 0 131 61 235 121 186 202 64 149 131 61 195 -20M131 61 287 43 348 165 186 202 248 263M287 43 382 65M235 121 395 233M186 202 80 263M287 43 260 -10"/></g><path d="M131 61 235 121 287 43M235 121 186 202M235 121 348 165" stroke="currentColor" fill="none" stroke-width="1.7"/>' +
@@ -204,7 +202,7 @@ window.estudioAcervo = function ({
         peopleQuery = "",
         caseType = "",
         caseQuery = "";
-    const consultas = window.estudioConsultas({api, icon, paths, esc, action, link, pair, toggleMenu, toggleTheme, toast, openPanel, panel, closePanel, root});
+    const consultas = window.estudioConsultas({api, icon, paths, esc, action, link, pair, toast, openPanel, panel, closePanel, root});
     function leave() {
         epoch++;
         clearTimeout(delay);
@@ -214,8 +212,7 @@ window.estudioAcervo = function ({
         caseData = null;
     }
     function chrome() {
-        return `<div class="bar"><svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><linearGradient id="manila" x2="0%" y2="100%"><stop stop-color="#ffe198"/><stop offset="1" stop-color="#f4bb55"/></linearGradient></defs></svg>
- ${document.getElementById("acervoHeader").innerHTML}</div>
+        return `<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><linearGradient id="manila" x2="0%" y2="100%"><stop stop-color="#ffe198"/><stop offset="1" stop-color="#f4bb55"/></linearGradient></defs></svg>
  <div class="wrap page" id="workspace"></div><dialog class="drawer" aria-labelledby="drawerTitle"></dialog>`;
     }
     function home() {
@@ -224,7 +221,7 @@ window.estudioAcervo = function ({
  <div class="chips goals">${goals.map((g, i) => action("goal:" + i, icon(g.icon) + names[i], "", `data-goal="${g.key}"`)).join("")}</div></div>
  <div class="registry">${heading("Registro de imóveis <span>ONR</span>", action("fees:3", "Ver emolumentos " + icon("arrow")))}
  <div class="shortcuts">${property.map(([title, sub], i) => action("fees:" + i, drawings[i] + pair(title, sub), "service")).join("")}</div></div>
- <div class="cols"><div>${heading("Casos recentes", link("#casos", "Ver todos " + arrow))}<div class="box" id="recent" aria-live="polite">Carregando…</div></div>
+ <div class="cols"><div>${heading("Casos recentes", link("#casos", "Ver todos " + arrow))}${action("new", icon("plus") + "Novo caso", "link newcase")}<div class="box" id="recent" aria-live="polite">Carregando…</div></div>
  <div class="features">${heading("Consultas em destaque", link("#consultas", "Ver todas " + arrow))}<div class="box">${highlights.map(([title, sub, file], i) => action("highlight:" + i, `<span class="provider"><img src="${file}" alt=""></span>` + pair(title, sub) + arrow, "line")).join("")}</div></div></div>`;
     }
     const phoneLabel = (value) => value.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
@@ -303,7 +300,7 @@ window.estudioAcervo = function ({
         const kind = people ? "peopleType" : "caseType";
         return `<div class="shelf"><h1>${people ? "Pessoas e empresas" : "Casos"}</h1>
  <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select><p>${people ? "Abra a ficha para ver contatos, vínculos e o histórico de consultas." : "Abra o caso para revisar as próximas ações ou vá direto ao quadro."}</p></div>
- <div class="flex tools">${people ? field("Nome, CPF, CNPJ ou caso", "search") : field("Buscar nos casos", "caseSearch", "", "Buscar por nome, documento, placa, telefone ou número do caso")}<div id="filters">${chips(filters, current, kind)}</div></div>
+ ${people ? "" : action("new", icon("plus") + "Novo caso", "primary newcase")}<div class="flex tools">${people ? field("Nome, CPF, CNPJ ou caso", "search") : field("Buscar nos casos", "caseSearch", "", "Buscar por nome, documento, placa, telefone ou número do caso")}<div id="filters">${chips(filters, current, kind)}</div></div>
  <div class="box indexlist" id="results" aria-live="polite">Carregando…</div>`;
     }
     async function sync() {
@@ -362,8 +359,6 @@ window.estudioAcervo = function ({
             name === "resumo" && /^\d+$/.test(id) ? name : sections.includes(name) ? name : "inicio";
         root.hidden = false;
         root.innerHTML = chrome();
-        $("#acervoTheme").innerHTML = icon(document.body.classList.contains("dark") ? "sun" : "moon");
-        $(".newcase").insertAdjacentHTML("afterbegin", icon("plus"));
         const main = $("#workspace");
         window.scrollTo(0, 0);
         try {
@@ -376,7 +371,6 @@ window.estudioAcervo = function ({
                 return;
             }
             if (activeRoute === "consultas") {
-                $(".bar").remove();
                 main.className = "catalogHost";
                 await consultas.show(main);
                 return;
@@ -800,12 +794,6 @@ window.estudioAcervo = function ({
         const [name, param] = key.split(":"),
             i = Number(param);
         switch (name) {
-            case "theme":
-                toggleTheme();
-                break;
-            case "menu":
-                toggleMenu();
-                break;
             case "new":
                 openNew(d, d?.g != null ? goals[d.g] : null);
                 break;

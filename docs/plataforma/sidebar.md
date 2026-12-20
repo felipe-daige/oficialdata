@@ -9,6 +9,10 @@ tags: [plataforma, sidebar]
 
 ### Navegação do Estúdio
 
+- [x] 20/12/2026 — Os três layouts usam os mesmos dois componentes sem slots. Apenas o tema fica no cabeçalho. O botão móvel pertence à sidebar. O indicador circular de consultas se abre em saldo disponível, limite e período no rodapé.
+
+Log 20/12/2026 — Posição do tema conferida no navegador nos cinco painéis e nos dois temas. Os estilos comuns ficam em `estudio-navegacao.css`.
+
 - [x] 20/12/2026 — O piloto usa `x-estudio.sidebar`, `x-estudio.header` e `estudio-navegacao.js`. O tema fica no cabeçalho. O menu mostra perfil, saída por POST, plano e cotas livres de `FranquiaConsumo`. A barra expande por foco, ponteiro ou toque e fecha com Escape.
 - Relatórios, Tarefas, Equipe e Planos e preços usam as rotas autenticadas com `estudio=1`. O piloto exige titular administrador com acesso a consultas, além das permissões de cada tela. A comparação mensal em `/app/planos?estudio=1` usa `MatrizPlanos` e encaminha a contratação para a tela atual.
 - `estudio-paginacao.js` registra `od-paginacao`. Listas locais chamam `paginacaoEstudio(atual, total)` e tratam o evento `paginar` com páginas a partir de 1. Views Blade usam `x-estudio.paginacao` com paginador e filtros na URL. Acima de 100 páginas o controle recebe o número digitado.

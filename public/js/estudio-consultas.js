@@ -6,8 +6,6 @@ window.estudioConsultas = function ({
   esc,
   action,
   link,
-  toggleMenu,
-  toggleTheme,
   toast,
   pair,
   openPanel,
@@ -76,7 +74,7 @@ window.estudioConsultas = function ({
     try {
       const [data, fichas] = await Promise.all([api("/consultas"), api("/consultas/fichas")]);
       if (main.isConnected)
-        window.estudioCatalogo({ shadow, data, fichas, api, request, open, toggleMenu, toggleTheme, toast });
+        window.estudioCatalogo({ shadow, data, fichas, api, request, open, toast });
     } catch (e) {
       shadow.querySelector("#list").textContent = e.message;
     }

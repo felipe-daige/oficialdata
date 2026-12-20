@@ -17,36 +17,8 @@ body {
     width: min(1080px, 100% - 64px);
     margin: auto;
 }
-.topbar {
-    background: var(--paper);
-    border-bottom: 1px solid var(--edge);
-}
-.topbar .line {
-    height: 64px;
-}
-#acervoMenu {
-    padding: 0;
-    font-size: 20px;
-    letter-spacing: -0.035em;
-    font-weight: 720;
-    gap: 7px;
-    margin-right: auto;
-}
-#acervoMenu img {
-    width: 36px;
-    height: 36px;
-    padding: 3px;
-    object-fit: contain;
-    background: #102642;
-    border-radius: 10px;
-    box-shadow: 0 0 0 1px #90baff55;
-}
-#acervoMenu svg,
 .mob {
     display: none;
-}
-#theme {
-    padding: 10px;
 }
 h1 {
     font-size: 30px;
@@ -355,32 +327,11 @@ iframe {
     .workspace {
         margin: 0;
     }
-    body:not(.expanded) #rail {
-        display: none;
-    }
 
-    #acervoMenu svg {
-        display: block;
-    }
 }
 @media (max-width: 600px) {
     .wrap {
         width: calc(100% - 28px);
-    }
-    #acervoMenu {
-        font-size: 17px;
-        gap: 5px;
-    }
-    #acervoMenu img {
-        height: 28px;
-        width: 28px;
-    }
-    #theme {
-        padding: 7px;
-    }
-    .topbar .line {
-        gap: 4px;
-        height: 58px;
     }
     #add {
         padding: 9px;
@@ -445,11 +396,6 @@ iframe {
         border-radius: 0;
     }
 }
-@media (max-width: 365px) {
-    #acervoMenu img {
-        display: none;
-    }
-}
 @media (max-width: 460px) {
     body:has(#list:not(.mon)) #chips {
         display: grid;
@@ -463,9 +409,6 @@ iframe {
     }
 }
 
-#menu {
-    display: none;
-}
 [hidden] {
     display: none !important;
 }
@@ -536,9 +479,6 @@ dialog .warn {
     display: grid;
 }
 .entry .end {
-    display: flex;
-}
-#acervoMenu span {
     display: flex;
 }
 dialog summary {
@@ -1325,3 +1265,25 @@ body[data-painel]:has(dialog[open]) { overflow: hidden; }
 .studioPlans ul { padding-left: 20px; line-height: 1.65; }
 .studioPlans li::marker { color: var(--blue); }
 .studioPlans a { margin-top: auto; }
+.panelIntro { flex: 1; min-width: 0; }
+.panelHeading { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+.reportOffers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+    gap: 16px;
+}
+.reportOffers article {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    background: var(--paper);
+}
+.reportOffers p { margin: 0; }
+.offerPrice { margin-top: auto; color: var(--sub); font-size: 14px; }
+.offerPrice strong { display: block; color: var(--ink); font-size: 23px; }
+.reportOffers a { justify-content: center; font-size: 14px; text-align: center; }
+#pedidos { margin: 32px 0 16px; scroll-margin-top: calc(var(--studio-height) + 16px); }

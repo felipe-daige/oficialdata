@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com tema no cabeçalho único, cotas no rodapé lateral e escolha de relatório antes do histórico.
 - [x] 20/12/2026 — [Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com cabeçalho, menu lateral, cotas, paginação comum e telas de Relatórios, Tarefas, Equipe e Planos e preços.
 
 - [x] 20/12/2026 — [Casos do Estúdio](produtos/investigacao/README.md) separa resumo, ficha e quadro e abre alvos provisórios na nova rede.

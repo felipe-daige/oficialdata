@@ -13,18 +13,16 @@
     <link rel="stylesheet" href="/css/estudio-processos.css?v={{ filemtime(public_path('css/estudio-processos.css')) }}">
     <script id="dados-estudio" type="application/json">{!! Illuminate\Support\Js::encode($dados) !!}</script>
     <script src="/js/estudio-processos.js?v={{ filemtime(public_path('js/estudio-processos.js')) }}" defer></script>
+    <link rel="stylesheet" href="/css/estudio-navegacao.css?v={{ filemtime(public_path('css/estudio-navegacao.css')) }}">
 </head>
 <body>
     <x-estudio.sidebar />
+    <x-estudio.header />
     <main>
-        <x-estudio.header id="appbar">
-            <div class="identity">
-                <button id="menu" aria-label="Abrir menu"></button>
-                <button class="wordmark" onclick="visit('home')">Estúdio</button>
-            </div>
+        <div id="appbar">
             <nav class="sectionNav" aria-label="Processos"></nav>
             <div class="flex quick"></div>
-        </x-estudio.header>
+        </div>
         <section id="content" aria-label="Área de trabalho">
             <noscript>Ative o JavaScript ou <a href="{{ route('app.processos.index') }}">abra a versão atual de Processos</a>.</noscript>
         </section>

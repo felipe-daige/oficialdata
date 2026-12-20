@@ -7,6 +7,10 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
+- [x] 20/12/2026 — As abas e ações de Processos ficam no conteúdo, abaixo do controle de tema compartilhado.
+
+Log 20/12/2026 — Verificados os seis tamanhos do teste de navegador, inclusive OAB e alertas em 1024 × 575.
+
 - [x] 20/12/2026 — A carteira, a agenda, a caixa, a trilha, os documentos e os quadros usam o [seletor compartilhado](../../plataforma/sidebar.md#navegação-do-estúdio).
 
 Log 20/12/2026 — Validados o total de páginas da caixa, a troca de página no seletor de quadros e o cabeçalho com tema.

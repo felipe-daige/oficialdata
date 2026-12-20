@@ -91,10 +91,15 @@ it('abre o histórico no Estúdio apenas para o titular administrador e preserva
     foreach (range(1, 21) as $i) {
         $pedido = pedidoHistoricoRelatorio($admin, ['nome_informado' => 'Empresa de Serviços e Participações '.$i]);
     }
-    $this->actingAs($admin)->get($url.'&status=fila')->assertOk()
+    $pagina = $this->actingAs($admin)->get($url)->assertOk();
+    $pagina->assertSeeInOrder(['Escolher Essencial', 'id="pedidos"', 'class="reportFilters"'], false)
+        ->assertSee(route('app.relatorios.index', ['tipo' => 'essencial']), false)
+        ->assertSee(route('app.relatorios.judicial'), false)
+        ->assertSee('Escolher Judicial');
+    $this->get($url.'&status=fila')->assertOk()
         ->assertViewIs('autenticado.investigacao.relatorios')
         ->assertSee('id="rail"', false)->assertSee('od-paginacao')
-        ->assertSee('estudio=1&status=fila&page=2')
+        ->assertSee('estudio=1&status=fila&page=2#pedidos')
         ->assertSee(route('app.relatorios.index', ['pedido' => $pedido->id]), false)
         ->assertDontSee('Empresa de outra conta')->assertDontSee('Baixar PDF');
     $this->get($url.'&status=pronto')->assertOk()->assertSee('Nenhum relatório encontrado');
