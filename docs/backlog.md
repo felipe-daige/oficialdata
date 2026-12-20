@@ -21,6 +21,8 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Estúdio no celular](produtos/investigacao/README.md#piloto-administrativo) com cadastro adaptado ao teclado, filtros legíveis e [navegação por toque](plataforma/sidebar.md#navegação-do-estúdio) em paisagem.
 
+- [x] 20/12/2026 — [TJAP PJe de 1º grau](provedores/tjap/smokes.md#2026-12-20-retomada-do-primeiro-grau) voltou ao estado operacional após consulta pública por CNPJ a R$ 0,00.
+
 - [x] 20/12/2026 — [Consumo do plano](plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas) em Consultas, fichas, Estúdio, Investigação, Busca de Bens, Clara e descoberta de CPF em Relatórios.
 
 - [x] 20/12/2026 — [Caminho de navegação à esquerda](plataforma/sidebar.md#navegação-do-estúdio) e [cadastro de pessoa ou empresa](produtos/investigacao/README.md#piloto-administrativo) sem abrir caso ou executar consulta.
