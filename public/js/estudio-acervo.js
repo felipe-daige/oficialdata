@@ -261,11 +261,17 @@ window.estudioAcervo = function ({
             && compactDocument(c.nome) !== c.alvo_documento ? c.nome : "";
         const meta = ["#" + c.id, title, c.tarefa].filter(Boolean).join(" · ");
         const identity = `<span class="grow stack"><b>${esc(name)}</b><span class="sub caseDocument">${esc(detail)}</span><span class="sub caseMeta">${esc(meta)}</span></span>`;
+        const button = (href, glyph, label, cls = "") =>
+            link(href, icon(glyph) + `<span><span class="verb">Abrir </span>${label}</span>`,
+                "link " + cls, `aria-label="Abrir ${label.toLowerCase()}"`);
+        const profileIcon = c.alvo_documento?.length === 14 ? "empresa" : "pessoa";
         return `<div class="caseEntry">${link(url, folderArt + identity + status(c.situacao) + '<span class="place sub">' + day(c.updated_at) + "</span>", "line", `aria-label="${esc(label)}"`)}
- <div class="caseActions">
-    ${link(url, icon("folder") + "Abrir caso")}
-    ${c.ficha_id ? link("#perfil/" + Number(c.ficha_id), icon("pessoa") + "Abrir ficha") : ""}
-    ${link("#caso/" + Number(c.id), icon("rede") + "Abrir quadro", "link canvasGo")}
+ <div class="caseActions" role="group" aria-label="Ações do caso #${Number(c.id)}">
+    ${button(url, "folder", "Caso")}
+    ${c.ficha_id
+        ? button("#perfil/" + Number(c.ficha_id), profileIcon, "Ficha")
+        : `<span class="noProfile">${icon(profileIcon)}Sem ficha</span>`}
+    ${button("#caso/" + Number(c.id), "rede", "Quadro", "canvasGo")}
  </div></div>`;
     }
     function renderCases() {
