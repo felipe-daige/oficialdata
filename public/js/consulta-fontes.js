@@ -7256,7 +7256,10 @@
                 // rascunho da sessão é da última consulta montada nesta aba — outra, talvez de
                 // outro alvo — e trocaria a seleção do lote sem ninguém perceber.
                 var reconsultaDoLote = prefill.reconsulta && prefill.reconsulta.lote_id ? prefill.reconsulta : null;
-                if (fluxoPorAlvo && !reconsultaDoLote) {
+                var regiao = prefill.imovel || {};
+                var cndRegional = !reconsultaDoLote && prefill.fontes?.length === 1 && UFS.indexOf(regiao.uf) !== -1
+                    && (prefill.fontes[0] === 'cnd_estadual' || (prefill.fontes[0] === 'cnd_municipal' && regiao.municipio));
+                if (fluxoPorAlvo && !reconsultaDoLote && !cndRegional) {
                     try {
                         var fontesSalvas = JSON.parse(sessionStorage.getItem(chaveRascunhoAlvos + ':fontes') || 'null');
                         if (Array.isArray(fontesSalvas)) prefill.fontes = fontesSalvas.filter(function (chave) { return typeof chave === 'string' && /^[a-z0-9_]+$/.test(chave); });
@@ -7268,7 +7271,7 @@
                     try {
                         var entradaSalva = JSON.parse(sessionStorage.getItem(chaveRascunhoAlvos + ':entrada') || 'null');
                         var camposEntrada = { registradores_matricula: 'imovel_matricula', registradores_certidao: 'imovel_matricula', titular_telefone: 'telefone', titular_email: 'email', confirmacao_veicular: 'placa' };
-                        if (entradaSalva && Date.now() - entradaSalva.em < 300000
+                        if (!cndRegional && entradaSalva && Date.now() - entradaSalva.em < 300000
                             && camposEntrada[entradaSalva.fonte] === entradaSalva.campo
                             && typeof entradaSalva.valor === 'string' && entradaSalva.valor.length <= 120
                             && (prefill.alvos || []).length === 1
@@ -7364,6 +7367,19 @@
                     }
                     alvos[chave] = a;
                 });
+
+                // A região escolhida na ficha prevalece sobre o rascunho de um único alvo.
+                var refs = Object.keys(alvos);
+                if (refs.length === 1 && cndRegional) {
+                    var dadosCnd = alvos[refs[0]].dadosPf;
+                    if (prefill.fontes[0] === 'cnd_estadual') {
+                        dadosCnd.uf = regiao.uf;
+                        dadosCnd.cnd_estadual_ufs = [regiao.uf];
+                    } else if (prefill.fontes[0] === 'cnd_municipal' && regiao.municipio) {
+                        dadosCnd.uf = regiao.uf;
+                        dadosCnd.municipio = regiao.municipio;
+                    }
+                }
 
                 // `?frequencia=mensal` — quem chegou pelo "Monitorar esta seleção" da tela do
                 // lote já decidiu repetir. O servidor só passa chave válida (e nunca `uma_vez`

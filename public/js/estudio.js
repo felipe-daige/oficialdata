@@ -627,15 +627,9 @@
             const done = section.querySelectorAll("[data-completed]").length;
             b.title = done + " de " + total + " consultas concluídas, incluindo indisponíveis no total";
             b.innerHTML =
-                icon(
-                    ["pin", "pessoa", "home", "processo", "doc"][
-                        sections.indexOf(section)
-                    ],
-                ) +
-                esc(title) +
-                "<span>" +
-                done + "/" + total +
-                "</span>";
+                icon(section.dataset.kind) + esc(title) +
+                (total ? `<span>${done}/${total}</span>` : "");
+            if (!total) b.title = title;
             b.onclick = () => jump(section);
             menu.append(b);
             if (rows.some((r) => r.querySelector(".pfContact")))
@@ -788,8 +782,8 @@
             items.length
                 ? `<div class="pfRow" data-kind="${glyph}" data-limit="${limit}"><div class="pfLabel"><span class="symbol">${icon(title === "Endereços" || title === "Sede" ? "pin" : glyph)}</span>${esc(title)}</div><div class="pfData">${items.map((item) => `<div class="pfItem">${item}</div>`).join("")}</div></div>`
                 : "";
-        const section = (title, body) =>
-            `<article class="pfSection vSheet"><div class="vHeading"><h2>${title}</h2>${title === "Onde encontrar" && groups.home.length ? `<button id="pfAddressHistory" class="plain">${icon("clock")} Histórico</button>` : ""}</div>${body}</article>`;
+        const section = (glyph, title, body) =>
+            `<article class="pfSection vSheet" data-kind="${glyph}"><div class="vHeading"><h2>${title}</h2>${title === "Onde encontrar" && groups.home.length ? `<button id="pfAddressHistory" class="plain">${icon("clock")} Histórico</button>` : ""}</div>${body}</article>`;
         const sharedWith = (n) =>
             (linksByNode.get(n.id) || [])
                 .map((edge) => adjacent(edge, n.id))
@@ -845,6 +839,7 @@
                         n.meta?.Assunto,
                         nodeDocument(n) || n.sub,
                         n.meta?.["Valor da causa"],
+                        href && n.tipo_pessoa === "PJ" ? "Cadastro e sócios" : null,
                     ]
                         .filter(Boolean)
                         .join(" · ");
@@ -878,10 +873,24 @@
             if (h.estado === "Consultado" && !completed.has(h.chave))
                 completed.set(h.chave, h);
         }
+        // Sempre a última tentativa de cada fonte. O histórico anterior fica na seção.
+        const highlights = new Map([
+            ["pgfn_devedores", "PGFN"],
+            ["cadin_nacional", "CADIN Nacional"],
+            ["protestos", "Protestos"],
+        ]);
+        for (const [key, h] of results)
+            if (h.indicador?.estado === "irregular" && !highlights.has(key))
+                highlights.set(key, h.origem);
+        const signals = [...highlights].map(([key, title]) => {
+            const h = results.get(key);
+            if (!h) return "";
+            const date = h.consultado_em?.split(" ")[0];
+            return `<a class="pfSignal" data-source="${esc(key)}" href="${escapeHtml(h.detalhes_url)}">
+                <span>${esc(title)}${icon("arrow")}</span>
+                <span>${resultBadge(h)}${date ? `<small>${esc(date)}</small>` : ""}</span></a>`;
+        }).join("");
         const resultLink = (h) => {
-            if (h.chave === "pgfn_devedores" && results.get(h.chave) === h &&
-                ["regular", "irregular"].includes(h.indicador?.estado))
-                tags.push(resultBadge(h, "PGFN · "));
             return `<a class="pfRelation pfResult" href="${escapeHtml(h.detalhes_url)}">${mark(f.marcas?.[h.chave])}<div class="grow">${info(h.origem, h.consultado_em)}${resultBadge(h)}</div>${icon("arrow")}</a>`;
         };
         // A lista da ficha independe da vitrine. Apenas o catálogo atual libera a ação.
@@ -895,64 +904,100 @@
             return `<div class="pfRow offerLine" data-kind="${glyph}" data-preset="${key}" data-offer>${label}<span class="offerInfo">${source}</span><span class="pfAvailability">Carregando…</span></div>`;
         }
         const identity = identityFields(d, root, groups.family.map(({ e }) => e), adjacent);
+        const isJudicial = (key) => /^(tj|trf|pdpj_processos_|certidao_(tj|trf))/.test(key);
+        const judicial = [
+            ["Estadual", /^(tj|certidao_tj|pdpj_processos_tj)/],
+            ["Federal", /^(trf|certidao_trf|pdpj_processos_trf)/],
+            ["Execuções fiscais", /execucao_fiscal/],
+            ["Execuções patrimoniais", /execucao_patrimonial/],
+            ["Inventários", /inventario/],
+            ["Falência e insolvência", /falencia|insolvencia/],
+            ["Cíveis", /civel/],
+            ["Criminais", /criminal|folha_corrida/],
+        ];
+        const matchesCourt = (index, key) => isJudicial(key) && judicial[index][1].test(key);
+        const shortcuts = (title, glyph, content) =>
+            `<div class="pfRow pfChoices" data-offer data-kind="${glyph}"><div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div><div class="pfLinks">${content}</div></div>`;
+        const judicialLinks = judicial.map(([title], i) =>
+            `<button type="button" disabled data-judicial="${i}">${title}${icon("arrow")}</button>`).join("");
+        const localLinks = (data.locais || []).length
+            ? shortcuts("Endereços da ficha", "pin", '<span id="pfPlaces">Carregando regiões…</span>') : "";
+        const debts = [
+            ["pgfn_devedores", "PGFN", "Lista de devedores da União"],
+            ["cadin_nacional", "CADIN Nacional", "Dívida ativa da União, FGTS e Previdência"],
+            ["protestos", "Protestos", "Protestos nacionais"],
+            [pj ? "credito_score_pj" : "credito_score_pf", "Crédito", "Score e negativações"],
+            ["pge_sp_divida_ativa", "PGE · SP", "Dívida ativa estadual"],
+            ["sefaz_sp_cadin", "CADIN · SP", "Estado de São Paulo"],
+            ["pref_sp_cadin", "CADIN municipal", "Município de São Paulo"],
+            ["sefaz_mg_cadin", "CADIN · MG", "Estado de Minas Gerais"],
+            ["sefaz_mg_protesto", "Protestos · MG", "Protestos de dívida ativa"],
+        ];
+        const fiscal = [
+            ["cnd_federal", "CND Federal", "Receita Federal e PGFN"],
+            ["cnd_estadual", "CND Estadual", "Selecione o estado"],
+            ["cnd_municipal", "CND Municipal", "Selecione a UF e o município"],
+            ["cndt", "CNDT", "Justiça do Trabalho"],
+            ["mte_certidao_debitos", "Débitos no MTE", "Ministério do Trabalho e Emprego"],
+            ["pge_sp_cndt", "CND da PGE · SP", "Débitos tributários estaduais"],
+        ];
+        const assets = [
+            ["pesquisa_previa_bens", "Imóveis", "Pesquisa de matrículas"],
+            ["registradores_matricula", "Matrícula", "Visualização no registro de imóveis"],
+            ["registradores_certidao", "Inteiro teor", "Certidão da matrícula"],
+            ["bcb_valores_receber", "Valores a receber", "Banco Central"],
+            ["inpi_marcas_titular", "Marcas", "INPI · Marcas por titular"],
+            ["confirmacao_veicular", "Veículo por placa", "Confirmação de propriedade"],
+            ["sigef_parcelas", "SIGEF", "Parcelas rurais"],
+            ["car_imovel", "CAR", "Imóvel rural pelo código do CAR"],
+        ];
+        const integrity = [
+            ["improbidade", "Improbidade", "CNJ"],
+            ["ceis", "CEIS", "Inidôneos e suspensos"],
+            ["cnep", "CNEP", "Empresas punidas"],
+            ["tcu_contas_irregulares", "TCU", "Contas irregulares"],
+            ["ofac_sancoes", "OFAC", "Sanções internacionais"],
+            ["onu_sancoes", "ONU", "Sanções internacionais"],
+            ["icij_offshore_leaks", "Offshore Leaks", "ICIJ"],
+        ];
+        const rowsFor = (entries, glyph) =>
+            entries.map(([key, title, source]) => preset(key, title, glyph, source)).join("");
+        const historyRows = (court) => row("doc", "Histórico", [...results.values()]
+            .filter((h) => isJudicial(h.chave) === court && (!presets.has(h.chave) || completed.get(h.chave) !== h))
+            .map(resultLink));
         const body =
-            section(
-                "Onde encontrar",
+            section("pin", "Onde encontrar",
                 contacts("home", pj ? "Sede" : "Endereços") +
-                    contacts("telefone", "Telefones") +
-                    contacts("email", "E-mails") +
-                    preset("cadastro_quod", "Localização", "pin", "Cadastro Quod") +
-                    (pj ? "" : preset("investigativa_cpf", "Contatos e parentes", "email", "Contatos, endereços e parentes pelo CPF")),
-            ) +
-            section(
-                pj ? "Cadastro e sócios" : "Identidade e vínculos",
-                (pj ? "" : preset("cadastro_pf", "Situação do CPF", "doc", "Receita Federal")) +
-                row(
-                    "doc",
-                    pj ? "CNPJ" : "Dados pessoais",
-                    [
-                        pj && status ? info(status) : "",
-                        ...identity
-                            .filter((v) => v.valor && v.valor !== name)
-                            .map((v) => info(v.valor, v.label)),
-                    ].filter(Boolean),
-                    1,
-                ) +
-                    relatedRow("family", "Parentes", "pessoa") +
-                    relatedRow(
-                        "company",
-                        pj ? "Sócios e empresas" : "Empresas",
-                        "empresa",
-                    ) +
-                    relatedRow("others", "Vínculos", "rede") +
-                    (pj ? preset("cadastro", "Consulta CNPJ", "doc", "Cadastro de empresa") : "") +
-                    preset("participacao_societaria", "Empresas", "empresa", "Participação societária na base nacional da Receita"),
-            ) +
-            section(
-                "Patrimônio",
-                relatedRow("asset", "Bens", "home") +
-                    preset("pesquisa_previa_bens", "Imóveis", "home", "Pesquisa de matrículas"),
-            ) +
-            section(
-                "Justiça e dívidas",
+                contacts("telefone", "Telefones") + contacts("email", "E-mails") +
+                preset("cadastro_quod", "Localização", "pin", "Cadastro Quod")) +
+            section("pessoa", pj ? "Cadastro da empresa" : "Identidade e dados pessoais",
+                (pj ? preset("cadastro", "CNPJ e sócios", "doc", "Cadastro e quadro societário")
+                    : preset("cadastro_pf", "Situação do CPF", "doc", "Receita Federal")) +
+                row("doc", pj ? "CNPJ" : "Dados pessoais", [
+                    pj && status ? info(status) : "",
+                    ...identity.filter((v) => v.valor && v.valor !== name).map((v) => info(v.valor, v.label)),
+                ].filter(Boolean), 1)) +
+            section("users", pj ? "Relacionamentos" : "Família e relacionamentos",
+                relatedRow("family", "Parentes", "pessoa") +
+                relatedRow("others", "Vínculos", "rede") +
+                (pj ? "" : preset("investigativa_cpf", "Contatos e parentes", "email", "Contatos, endereços e parentes pelo CPF"))) +
+            section("empresa", "Empresas e vínculos societários",
+                relatedRow("company", pj ? "Sócios e empresas" : "Empresas", "empresa") +
+                preset("participacao_societaria", "Empresas", "empresa", "Participação societária na base nacional da Receita") +
+                preset("jucesp_nire_socio", "JUCESP", "doc", "Empresas do sócio em São Paulo")) +
+            section("home", "Patrimônio e ativos", relatedRow("asset", "Bens", "home") + rowsFor(assets, "home")) +
+            section("wallet", "Perfil econômico",
+                (d.renda != null ? row("wallet", "Renda presumida", [info(d.renda, "Estimativa")]) : "") +
+                (pj ? "" : preset("renda_presumida", "Renda presumida", "wallet", "Renda presumida e classe econômica"))) +
+            section("wallet", "Dívidas e restrições", rowsFor(debts, "wallet")) +
+            section("doc", "Regularidade fiscal e trabalhista", localLinks + rowsFor(fiscal, "doc")) +
+            section("processo", "Processos judiciais",
                 relatedRow("law", "Processos", "processo") +
-                    preset("tjsp_eproc_distribuicao_primeiro_grau", "Processos", "processo", "TJSP · eproc · Distribuição de 1º grau") +
-                    preset("protestos", "Protestos", "wallet", "Protestos nacionais") +
-                    preset("pgfn_devedores", "Dívida ativa", "doc", "Lista de devedores da PGFN"),
-            ) +
-            section(
-                "Outras consultas",
-                (d.renda != null
-                    ? row("wallet", "Renda presumida", [
-                          info(d.renda, "Estimativa"),
-                      ])
-                    : "") +
-                    (pj ? "" : preset("renda_presumida", "Renda presumida", "wallet", "Renda presumida e classe econômica")) +
-                    preset("cnd_federal", "Certidões", "doc", "Certidão federal") +
-                    row("doc", "Consultas", [...results.values()]
-                        .filter((h) => !presets.has(h.chave) || completed.get(h.chave) !== h)
-                        .map(resultLink)),
-            );
+                preset("tjsp_eproc_distribuicao_primeiro_grau", "TJSP", "processo", "eproc · Distribuição de 1º grau") +
+                historyRows(true) + shortcuts("Por finalidade", "busca", judicialLinks)) +
+            section("list", "Integridade e sanções", rowsFor(integrity, "doc")) +
+            section("doc", "Outras consultas", historyRows(false));
+        const progress = [...presets].filter((key) => completed.has(key)).length;
         const monitor =
             "/app/monitoramento/contratar?documento=" +
             encodeURIComponent(p.documento);
@@ -1008,8 +1053,14 @@
         <button id="vTheme" aria-label="Alternar tema">${icon("sun")}</button></div>
         <div class="vMain"><article class="vHero">
         <div class="vFlex"><div class="vAvatar">${/^\d/.test(name) ? icon(pj ? "empresa" : "pessoa") : esc(initials(name))}</div>
-        <div><h1>${esc(name)}</h1><div class="vDocument"><button data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${esc(titleDoc)} sem pontuação">${esc(titleDoc)}<i>${icon("copiar")}</i></button>${d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}</div></div>
-        <div class="push vTags">${tags.join("")}</div></div>
+        <div class="pfIdentity"><small class="pfKicker">${pj ? "Pessoa jurídica" : "Pessoa física"}</small><h1>${esc(name)}</h1><div class="vDocument"><button data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${esc(titleDoc)} sem pontuação">${esc(titleDoc)}<i>${icon("copiar")}</i></button>${d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}</div></div>
+        <div class="pfOverview">
+            <div class="vTags">${tags.join("")}</div>
+            <button type="button" id="pfSummaryConsult" class="primary">${icon("busca")}Nova consulta</button>
+        </div></div>
+        ${signals ? `<div class="pfSignals" aria-label="Últimos resultados por fonte">${signals}</div>` : ""}
+        <div class="pfMeter"><span><b>${progress} de ${presets.size}</b> consultas previstas concluídas</span>
+            <progress max="${presets.size}" value="${progress}" aria-label="Consultas previstas concluídas"></progress></div>
         <div class="vTabs">${["Ficha", "Quadro", "Origens", "Anotações"].map((t, i) => `<button class="${i ? "" : "on"}" data-view="${i}" aria-pressed="${!i}">${icon(["list", "rede", "doc", "note"][i])}${t}</button>`).join("")}</div></article>
         <div data-page="0">
         <div class="vBar pfFilters" id="pfNav">
@@ -1308,6 +1359,28 @@
         const stock = api("/catalogo/" + p.id);
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
+            for (const button of el.querySelectorAll("[data-judicial]")) {
+                button.disabled = !catalog?.some((c) => matchesCourt(button.dataset.judicial, c.chave));
+                if (button.disabled) {
+                    button.title = "Indisponível";
+                    button.querySelector("svg")?.remove();
+                    button.insertAdjacentHTML("beforeend", icon("indisponivel"));
+                }
+            }
+            const places = el.querySelector("#pfPlaces");
+            if (places) {
+                const links = (data.locais || []).flatMap(({ chave, uf, municipio }) => {
+                    const source = byKey.get(chave);
+                    if (!source) return [];
+                    const url = new URL(source.url, location.origin);
+                    url.searchParams.set("uf", uf);
+                    if (municipio) url.searchParams.set("municipio", municipio);
+                    const title = municipio ? municipio + "/" + uf : uf;
+                    return [`<a href="${escapeHtml(url.pathname + url.search)}">CND · ${esc(title)}${icon("arrow")}</a>`];
+                });
+                if (links.length) places.outerHTML = links.join("");
+                else places.closest(".pfRow").remove();
+            }
             for (const item of el.querySelectorAll("[data-preset]")) {
                 const key = item.dataset.preset;
                 const c = byKey.get(key);
@@ -1346,7 +1419,13 @@
             profileLimits();
         });
         $("#closeSources").onclick = () => dialog.close();
-        $("#allSources").onclick = $("#pfConsult").onclick = async () => {
+        $("#allSources").onclick = $("#pfConsult").onclick = $("#pfSummaryConsult").onclick = () => openCatalog();
+        for (const button of el.querySelectorAll("[data-judicial]")) {
+            const [title] = judicial[button.dataset.judicial];
+            button.onclick = () => openCatalog({ title, icon: "processo", accepts: (c) =>
+                matchesCourt(button.dataset.judicial, c.chave) });
+        }
+        async function openCatalog(goal) {
             options.open = false;
             try {
                 const cat = await stock;
@@ -1357,6 +1436,7 @@
                     "",
                     f,
                     linksByNode.get(rede.raiz) || [],
+                    goal,
                 );
                 dialog.showModal();
                 $("#find").focus();
@@ -2001,9 +2081,8 @@
                     ),
                 );
                 return (
-                    (!goal ||
-                        goal.sources?.includes(c.chave) ||
-                        goal.match.test(text)) &&
+                    (!goal || (goal.accepts ? goal.accepts(c)
+                        : goal.sources?.includes(c.chave) || goal.match.test(text))) &&
                     terms.every((t) => text.includes(t))
                 );
             });

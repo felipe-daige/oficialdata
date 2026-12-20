@@ -1,11 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-20
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
+
+## Atalhos de certidões do Estúdio
+
+- [x] 20/12/2026 — Para um alvo e uma CND, a seleção explícita do [Estúdio](../investigacao/README.md) preenche a UF da estadual ou UF e município da municipal na revisão. O usuário pode alterar a escolha antes de executar.
 
 ## Ordem da consulta avulsa
 

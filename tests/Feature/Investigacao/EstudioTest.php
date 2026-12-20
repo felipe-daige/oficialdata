@@ -294,3 +294,31 @@ it('preserva repetições no histórico, filtra comprovantes e restringe a conta
     $this->actingAs(User::factory()->create())->postJson($url)->assertForbidden();
     Http::assertNothingSent();
 });
+
+it('leva o município escolhido à revisão da CND municipal e isola as outras fontes', function () {
+    Participante::create(['user_id' => $this->admin->id, 'documento' => '19131243000197', 'cliente_id' => donoTeste($this->admin->id), 'razao_social' => 'Teste']);
+    foreach (['cnd_municipal', 'cnd_estadual'] as $fonte) {
+        $this->followingRedirects()->get("/app/consultas?fonte={$fonte}&documento=19131243000197&uf=SP&municipio=Campinas")
+            ->assertOk()
+            ->assertSee($fonte === 'cnd_municipal' ? '"imovel":{"uf":"SP","municipio":"Campinas"}' : '"imovel":{"uf":"SP"}', false);
+    }
+    Http::assertNothingSent();
+});
+
+it('sugere a UF apenas uma vez para endereços diretos da ficha', function () {
+    $doc = '52998224725';
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => $doc]);
+    $p = Participante::create(['user_id' => $this->admin->id, 'documento' => $doc, 'cliente_id' => donoTeste($this->admin->id), 'razao_social' => 'Teste']);
+    $lote = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 1]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id, 'participante_id' => $p->id,
+        'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(),
+        'resultado_dados' => ['cadastro_quod' => ['status' => 'Positiva', 'registros' => [
+            ['tipo' => 'Endereço', 'contato' => 'Rua das Flores, 100 - Centro - Curitiba/PR - CEP 80000-000'],
+            ['tipo' => 'Endereço', 'contato' => 'Rua das Palmeiras, 101 - Centro - Curitiba/PR - CEP 80001-000'],
+        ]]],
+    ]);
+    $locais = $this->postJson(ESTUDIO.'/perfil/'.$id)->assertOk()->json('locais');
+    expect(collect($locais)->where('chave', 'cnd_estadual')->pluck('uf')->all())->toBe(['PR']);
+    Http::assertNothingSent();
+});

@@ -5,13 +5,17 @@ namespace App\Http\Controllers\Dashboard;
 use App\Models\ConsultaResultado;
 use App\Models\Investigacao;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\Cartorio\EmolumentosOnr;
+use App\Services\Consultas\Fontes\CndEstadualFonte;
+use App\Services\Consultas\Fontes\CndMunicipalFonte;
 use App\Services\Consultas\HistoricoPorIdentificador;
 use App\Services\Investigacao\AcervoInvestigativo;
 use App\Services\Investigacao\FichaPessoa;
 use App\Support\AccountContext;
 use App\Support\Documento;
 use App\Support\LogoMiniatura;
+use App\Support\Uf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -389,12 +393,42 @@ class EstudioController
         $u = $this->conta();
         $pessoa = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail();
         $dados = $acervo->perfil($u, $pessoa);
+        $dados['locais'] = $this->locaisCnd($dados['rede'], $pessoa->documento, $u);
         $dados['marcas'] = collect($dados['rede']['arestas'])
             ->flatMap(fn ($aresta) => array_merge([$aresta['fonte'] ?? $aresta['origem'] ?? null], $aresta['fontes'] ?? []))
             ->filter(fn ($chave) => is_string($chave) && preg_match('/^[a-z0-9_]+$/D', $chave))
             ->unique()->mapWithKeys(fn ($chave) => [$chave => $this->marcaFonte($catalogo, $chave)]);
 
         return response()->json($dados + ['estado' => json_decode($pessoa->perfil), 'revisao' => $pessoa->perfil_revisao])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function locaisCnd(array $rede, string $documento, int $conta): array
+    {
+        $locais = [];
+        $nos = collect($rede['nos'])->keyBy('id');
+        foreach ($rede['arestas'] as $aresta) {
+            if ($aresta['de'] !== $rede['raiz'] && $aresta['para'] !== $rede['raiz']) {
+                continue;
+            }
+            $no = $nos->get($aresta['de'] === $rede['raiz'] ? $aresta['para'] : $aresta['de']);
+            if (($no['tipo_informacao'] ?? '') !== 'localizacao' || ! Uf::valida($no['uf'] ?? null)) {
+                continue;
+            }
+            $uf = Uf::normalizar($no['uf']);
+            $municipio = trim((string) ($no['cidade'] ?? ''));
+            $alvo = ['documento' => $documento, 'user_id' => $conta, 'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ', 'uf' => $uf];
+            if (! array_key_exists($uf, $locais)) {
+                $fonte = app(CaminhoDiretoResolver::class)->efetiva(app(CndEstadualFonte::class), $alvo);
+                $locais[$uf] = $fonte->aplicavelPara($alvo) ? ['chave' => 'cnd_estadual', 'uf' => $uf] : null;
+            }
+            $id = $uf.'/'.mb_strtolower($municipio);
+            if ($municipio !== '' && ! array_key_exists($id, $locais)) {
+                $locais[$id] = app(CndMunicipalFonte::class)->aplicavelPara($alvo + ['municipio' => $municipio])
+                    ? ['chave' => 'cnd_municipal', 'uf' => $uf, 'municipio' => $municipio] : null;
+            }
+        }
+
+        return array_values(array_filter($locais));
     }
 
     public function salvarPerfil(int $id, Request $request)

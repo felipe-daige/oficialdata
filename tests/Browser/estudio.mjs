@@ -825,6 +825,7 @@ try {
         await p.fill("#pfFind", "Helena Teles");
         await p.locator('.pfContact a[href="#perfil/2"]').first().click();
         await p.click("#pfReturn");
+        await p.waitForSelector("#pfReturn", { state: "detached" });
         await p.waitForSelector("#pfFind");
         assert.equal(await p.inputValue("#pfFind"), "Helena Teles");
         await p.fill("#pfFind", "Rua das Flores, 12");
@@ -887,13 +888,15 @@ try {
         // Sem vínculos, a sugestão de empresas usa a base nacional mesmo com JUCESP disponível.
         const catalog = [
             ...responses.catalogo.filter((c) => c.chave !== "cadastro_pf"),
+            { chave: "cnd_estadual", nome: "CND Estadual", url: "/estadual?fonte=cnd_estadual" },
+            { chave: "cnd_municipal", nome: "CND Municipal", url: "/municipal?fonte=cnd_municipal" },
             { chave: "jucesp_nire_socio", nome: "JUCESP", url: "/jucesp" },
             { chave: "participacao_societaria", marca: brand, nome: "Participação societária (Receita Federal, base nacional)", url: "/rfb", preco_label: "Grátis" },
             { chave: "tjsp_eproc_distribuicao_primeiro_grau", nome: "TJSP · 1º grau", url: "/distribuicao" },
         ];
         await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }));
         await p.route("**/estudio/perfil/1", (r) => r.fulfill({ json: {
-            ...responses.perfil, rede: { ...rede,
+            ...responses.perfil, locais: [{ chave: "cnd_estadual", uf: "SP" }, { chave: "cnd_municipal", uf: "SP", municipio: "São Paulo" }], rede: { ...rede,
                 arestas: rede.arestas.map((e) => e.rotulo === "Mãe" ? { ...e, vinculo: "mae_informada" } : e),
                 nos: [
                 { ...root, meta: {
@@ -917,8 +920,8 @@ try {
                     { ...responses.ficha.dados.historico[0], estado: "Consulta indisponível", resultado_rotulo: null },
                     ...responses.ficha.dados.historico,
                     { chave: "protestos", origem: "Protestos", estado: "Consulta indisponível", detalhes_url: "/erro", indicador: { estado: "atencao", hex: "#b45309", label: "Consulta indisponível" } },
-                    { chave: "pgfn_devedores", origem: "Dívida ativa da União", estado: "Consultado", detalhes_url: "/pgfn-anterior", indicador: { estado: "regular", hex: "#047857", label: "Regular" } },
-                    { chave: "cadin_nacional", origem: "CADIN Nacional", estado: "Consultado", detalhes_url: "/cadin", indicador: { estado: "irregular", hex: "#dc2626", label: "Irregular" } },
+                    { chave: "pgfn_devedores", origem: "Dívida ativa da União", estado: "Consultado", consultado_em: "19/12/2026 15:30", detalhes_url: "/pgfn-anterior", indicador: { estado: "irregular", hex: "#dc2626", label: "Irregular" } },
+                    { chave: "cadin_nacional", origem: "CADIN Nacional", estado: "Consultado", consultado_em: "20/12/2026 15:30", detalhes_url: "/cadin", indicador: { estado: "irregular", hex: "#dc2626", label: "Irregular" } },
                     { chave: "investigativa_cpf", origem: "Fonte privada", estado: "Consultado", detalhes_url: "/contatos", indicador: { estado: "informativo", hex: "#64748b", label: "Consulta concluída" } },
                     { chave: "cadastro_quod", origem: "Quod", estado: "Consulta em andamento", detalhes_url: "/pendente" },
                 ],
@@ -928,11 +931,22 @@ try {
         const company = p.locator('.offerLine[data-kind="empresa"]');
         await company.locator('a[href="/rfb"]').waitFor();
         const progress = () => p.locator(".pfIndex button span").allTextContents();
-        const expected = ["1/2", "1/2", "0/1", "1/3", "0/2"];
+        const expected = ["0/1", "1/1", "1/1", "0/2", "0/8", "0/1", "2/9", "0/6", "0/1", "0/7"];
+        for (const [key, href] of [["pgfn_devedores", "/pgfn-anterior"], ["cadin_nacional", "/cadin"]]) {
+            const signal = p.locator(`.pfSignal[data-source="${key}"]`);
+            assert.equal(await signal.getAttribute("href"), href);
+            assert.equal(await signal.locator(".sourceStatus").innerText(), "Irregular");
+            assert.equal(await signal.locator("i").getAttribute("style"), "background-color:#dc2626");
+        }
+        assert.equal(await p.locator('.pfSignal[data-source="cadin_nacional"] small').innerText(), "20/12/2026");
+        assert.ok(await p.locator('[data-judicial="1"]').isDisabled());
+        assert.equal(await p.locator(".pfMeter b").innerText(), "4 de 37");
+        assert.equal(await p.locator('.pfLinks a[href="/estadual?fonte=cnd_estadual&uf=SP"]').count(), 1);
+        assert.equal(await p.locator('.pfLinks a[href="/municipal?fonte=cnd_municipal&uf=SP&municipio=S%C3%A3o+Paulo"]').count(), 1);
         assert.deepEqual(await progress(), expected);
         for (const [href, state, hex] of [
             ["/cadin", "irregular", "#dc2626"],
-            ["/pgfn-anterior", "regular", "#047857"],
+            ["/pgfn-anterior", "irregular", "#dc2626"],
             ["/erro", "atencao", "#b45309"],
             ["/contatos", "informativo", "#64748b"],
         ]) {
@@ -949,8 +963,9 @@ try {
         assert.equal(await personal.locator(".pfItem").count(), 3);
         assert.equal(await personal.locator("xpath=preceding-sibling::*[1]").getAttribute("data-preset"), "cadastro_pf");
         const details = await personal.locator("..").textContent();
-        for (const value of ["01/01/1980", "02/01/1980", "Casada", "Helena Teles"])
+        for (const value of ["01/01/1980", "02/01/1980", "Casada"])
             assert.equal(details.toLowerCase().split(value.toLowerCase()).length, 2);
+        assert.equal(await p.locator(".pfRelation").getByText("Helena Teles", { exact: true }).count(), 1);
         assert.doesNotMatch(details, /SEM DESCRIÇÃO/i);
         assert.equal(await federal.locator("a").count(), 0);
         await p.locator('[data-preset=cadastro_pf] a[href="/detalhe"]').waitFor();
@@ -975,6 +990,13 @@ try {
                 });
             await p.click("#vTheme");
         }
+        await p.click("#pfSummaryConsult");
+        await p.waitForSelector("#find");
+        await p.keyboard.press("Escape");
+        await p.click("[data-judicial=\"0\"]");
+        await p.waitForSelector('.sourceOpen[href="/distribuicao"]');
+        assert.equal(await p.locator("#match").innerText(), "2 fontes");
+        await p.keyboard.press("Escape");
         catalog.push(responses.catalogo[0]);
         catalog.push({ chave: "cnd_federal", nome: "Certidão federal", url: "/federal", preco_label: "R$ 3,00" });
         await p.reload();
@@ -996,7 +1018,7 @@ try {
         await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: [] }));
         await p.reload();
         await p.locator("[data-preset=cadastro]").getByText("Indisponível").waitFor();
-        assert.deepEqual(await progress(), ["0/1", "0/2", "0/1", "0/3", "0/1"]);
+        assert.deepEqual(await progress(), ["0/1","0/1","0/2","0/8","0/9","0/6","0/1","0/7"]);
         assert.equal(await p.locator("[data-preset=cadastro_pf], [data-preset=investigativa_cpf], [data-preset=renda_presumida]").count(), 0);
         assert.deepEqual(errors, []);
         await p.close();

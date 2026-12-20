@@ -35,6 +35,7 @@ use App\Support\Documento;
 use App\Support\PapelParticipante;
 use App\Support\Reports\RelatorioPresetRegistry;
 use App\Support\Reports\SenhaPdf;
+use App\Support\Uf;
 use App\Support\VinculoParticipante;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -1270,6 +1271,12 @@ class ConsultaController extends Controller
                     continue;
                 }
                 $imovelPrefill[$campo] = in_array($campo, ['imovel_uf', 'uf', 'uf_sede'], true) ? strtoupper($valor) : $valor;
+            }
+
+            $municipio = $request->query('municipio');
+            if ($fontePrefill === 'cnd_municipal' && Uf::valida($imovelPrefill['uf'] ?? null)
+                && is_string($municipio) && preg_match("/^[\\p{L} .'-]{1,80}$/uD", trim($municipio))) {
+                $imovelPrefill['municipio'] = trim($municipio);
             }
 
             // Resolve os `tipo:id` do `?alvo=`. Ownership obrigatório (o `where user_id` é o
