@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 19/12/2026 — A ficha de `#perfil/{id}` usa o cabeçalho do estudo v4 e quatro abas. Ficha reúne resultados, consultas habilitadas por categoria, índice e Caderno. Quadro mostra os vínculos disponíveis e abre o quadro completo. Origens identifica dados, consultas e casos. Anotações reúne tentativas e notas privadas. O menu superior mantém acesso às consultas, impressão e acompanhamento.
+
 - [x] 19/12/2026 — Perfil do titular administrador com índice, busca inclusive nos itens recolhidos, filtros Tudo, Resultados e Consultar, preços de vitrine e volta à ficha de origem. Em **Registrar**, a tentativa pode confirmar ou descartar o contato ou registrar ausência de resposta. O perfil guarda as últimas 50 alterações de contato com horário do servidor, inclusive tentativas repetidas. Desfazer restaura a última marca. As notas e o histórico ficam na conta em `pessoas.perfil`, separados das marcações do quadro. A cobrança continua na revisão da consulta.
 
 - [x] 19/12/2026 — Início com seis atalhos para localização, patrimônio, dívidas, vínculos, processos e certidões. A seleção abre o quadro na seção da ficha principal e permite filtrar o catálogo sem executar consultas.
@@ -25,6 +27,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 19/12/2026 — Layout da ficha alinhado ao estudo v4. O primeiro contato de cada categoria aparece de imediato e os demais ficam em Ver mais. Testes de navegação e responsividade em `tests/Browser/estudio.mjs`.
 
 - 19/12/2026 — Perfil v4 no piloto com navegação por contato compartilhado, registro de tentativas e controle de revisão. Cobertura em `EstudioTest.php` e `tests/Browser/estudio.mjs`.
 
