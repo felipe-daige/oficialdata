@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — Acesso direto a Início, Casos e Pessoas pelas barras laterais do [Estúdio](produtos/investigacao/README.md) e da plataforma.
 - [x] 19/12/2026 — [Estúdio](produtos/investigacao/README.md) com entrada única em Casos para buscas por outros tipos de alvo.
 - [x] 19/12/2026 — [Estúdio](produtos/investigacao/README.md) com sidebar restaurada e cartões de Casos e Pessoas no celular.
 - [x] 19/12/2026 — [Estúdio](produtos/investigacao/README.md) com menu e indicadores compartilhados, marcas em Origens e preços sem quebra.

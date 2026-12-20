@@ -301,6 +301,24 @@ try {
         await p.goto("http://localhost/app/investigacao/estudio");
         await p.waitForSelector(".goals");
         const act = (key) => p.click('[data-act="' + key + '"]');
+        const navigateRail = async (destination, trigger = "#acervoMenu") => {
+            const link = '#routes a[href="#' + destination + '"]';
+            if (width <= 820) {
+                await p.tap(trigger);
+                await p.waitForSelector("#rail strong");
+                // Um toque pode tirar o foco do link anterior antes de ativar o próximo.
+                await p.evaluate(() => document.activeElement.blur());
+                assert.ok(await p.isVisible(link));
+                await p.tap(link);
+            } else {
+                await p.hover("#rail #brand");
+                await p.click(link);
+                await p.mouse.move(540, 50);
+            }
+            await p.waitForURL("**/estudio#" + destination);
+            await p.waitForSelector("#rail strong", { state: "hidden" });
+            assert.equal(await p.getAttribute("#routes .selected", "href"), "#" + destination);
+        };
         const capture = async (name) => {
             await p.evaluate(() => document.fonts.ready);
             assert(
@@ -343,7 +361,7 @@ try {
             await capture("resumo-" + theme);
             await act("clue:0");
             await act("close");
-            await p.click(".nav [href='#casos']");
+            await navigateRail("casos");
             await p.waitForSelector(".caseEntry");
             assert.equal(await p.locator('#routes [href="/app/investigacao"]').count(), 0);
             const placa = p.locator('.caseActions a[href="/app/investigacao/42"]');
@@ -364,7 +382,9 @@ try {
                 await act("resetCases");
                 assert.equal(await p.inputValue("#mobileFilter"), "");
             }
-            await p.click(".nav [href='#pessoas']");
+            await p.click(".canvasGo");
+            await p.waitForSelector(".root");
+            await navigateRail("pessoas", "#menu");
             await p.waitForSelector("[data-row]");
             await capture("pessoas-" + theme);
             if (width < 756) {
@@ -373,7 +393,7 @@ try {
                 await p.selectOption("#mobileFilter", "");
                 await p.waitForSelector("[data-row]");
             }
-            await p.click(".nav [href='#inicio']");
+            await navigateRail("inicio");
             await act("theme");
             await p.evaluate(async () => {
                 await Promise.all(
@@ -653,7 +673,7 @@ try {
         else await p.mouse.move(540, 50);
         await p.waitForSelector("#rail strong", { state: "hidden" });
         await p.click("#vTheme");
-        await p.goto("http://localhost/app/investigacao/estudio#pessoas");
+        await navigateRail("pessoas", "#profileMenu");
         await p.click("[data-row]");
         await p.waitForSelector(".profile");
         await shot("light");

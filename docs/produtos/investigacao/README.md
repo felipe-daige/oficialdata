@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 19/12/2026 — Início, Casos e Pessoas acessíveis pela sidebar da plataforma e pela barra lateral do Estúdio.
+
 - [x] 19/12/2026 — Casos de outros tipos abrem por **Casos → Abrir caso**. A sidebar do Estúdio não oferece uma segunda página de busca.
 
 - [x] 19/12/2026 — Menu lateral compartilhado em Início, Casos, Pessoas e resumo. No celular, o botão de menu abre a navegação e as listas usam filtro compacto e cartões com ações diretas.
@@ -34,6 +36,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 19/12/2026 — Cobertura de navegação por toque a partir do resumo, quadro, perfil e listas em Chromium.
 
 - 19/12/2026 — Centralizada a abertura de casos existentes e removida a ação duplicada para casos sem resumo.
 
