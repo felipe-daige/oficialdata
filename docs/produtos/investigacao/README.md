@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 19/12/2026 — Cabeçalho sem as abas duplicadas de Início, Casos e Pessoas. A navegação fica na barra lateral.
+
 - [x] 19/12/2026 — Início, Casos e Pessoas acessíveis pela sidebar da plataforma e pela barra lateral do Estúdio.
 
 - [x] 19/12/2026 — Casos de outros tipos abrem por **Casos → Abrir caso**. A sidebar do Estúdio não oferece uma segunda página de busca.
@@ -36,6 +38,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 19/12/2026 — Removida a navegação horizontal do acervo e atualizado o teste de abertura pela sidebar.
 
 - 19/12/2026 — Cobertura de navegação por toque a partir do resumo, quadro, perfil e listas em Chromium.
 

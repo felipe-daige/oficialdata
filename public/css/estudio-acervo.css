@@ -108,6 +108,9 @@
     background: var(--paper);
     border-bottom: 1px solid var(--edge);
 }
+#odstudio .bar .wrap {
+    height: 64px;
+}
 #odstudio .wrap {
     max-width: 1190px;
     margin: auto;
@@ -122,23 +125,6 @@
 #odstudio .brand img {
     width: 32px;
     filter: brightness(0) saturate(100%) invert(40%) sepia(92%) saturate(3098%) hue-rotate(210deg);
-}
-#odstudio .nav {
-    display: flex;
-    gap: 16px;
-}
-#odstudio .nav a {
-    height: 70px;
-    padding: 0 12px;
-    border-bottom: 3px solid transparent;
-    font-size: 15px;
-    font-weight: 540;
-    color: var(--sub);
-}
-#odstudio .nav .on {
-    border-color: var(--blue);
-    color: var(--blue);
-    font-weight: 650;
 }
 #odstudio .round {
     width: 40px;
@@ -358,9 +344,6 @@
         gap: 14px;
         grid-template-columns: 1.1fr 1fr;
     }
-    #odstudio .nav {
-        gap: 0;
-    }
     #odstudio .hero .field {
         max-width: 80%;
     }
@@ -382,20 +365,8 @@
         padding-inline: 16px;
     }
     #odstudio .bar .wrap {
-        flex-wrap: wrap;
-        padding-top: 12px;
+        height: 60px;
         gap: 2px;
-    }
-    #odstudio .nav {
-        order: 3;
-        width: 100%;
-    }
-    #odstudio .nav a {
-        flex: 1;
-        height: 48px;
-        padding: 0 4px;
-        gap: 5px;
-        font-size: 14px;
     }
     #odstudio .page {
         padding-top: 18px;
@@ -905,7 +876,7 @@
     #odstudio:has(.hero) {
         --s: clamp(5px, calc(7vh - 38px), 27px);
     }
-    #odstudio:has(.hero) .nav a {
+    #odstudio:has(.hero) .bar .wrap {
         height: clamp(48px, 7.4vh, 68px);
     }
     #odstudio .page:has(.hero) {
@@ -1613,7 +1584,7 @@
     }
 }
 @media (min-width: 900px) and (max-height: 680px) {
-    #odstudio .nav a {
+    #odstudio .bar .wrap {
         height: 50px;
     }
     #odstudio .page:not(:has(.hero)) .hint {
@@ -1656,9 +1627,6 @@ body.dark #odstudio {
     padding-inline: 4%;
     max-width: 1190px;
 }
-#odstudio .nav a {
-    padding-block: 0;
-}
 #odstudio .tools {
     border: none;
     background: none;
@@ -1696,9 +1664,6 @@ body.dark #odstudio {
 }
 #odstudio .bar .brand {
     white-space: nowrap;
-}
-#odstudio .nav .on:hover {
-    background: var(--tint);
 }
 #odstudio .caseEntry,
 #odstudio .caseActions,
