@@ -22,6 +22,7 @@
         users:'M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 7m1 4q4 1 4 6',
         moon:'M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z',
         flag:'M5 22V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0',
+        note: "M13 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M9 15l4-1L22 5l-3-3-9 9-1 4Z",
         pin: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
         wallet: "M4 7l14-4v4M4 7h16v13H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM20 11h-5a2.5 2.5 0 1 0 0 5h5",
         certificate:
@@ -332,6 +333,7 @@
         start, toast, icon, paths, toggleTheme: () => $("#theme").click(),
     });
     async function render(data) {
+        $("#content").onscroll = null;
         const turn = ++ticket;
         const [name, id, objective] = (
             location.hash.slice(1) || "inicio"
@@ -449,6 +451,12 @@
             for (const row of section.querySelectorAll(".pfRow")) {
                 const group =
                     title + " " + row.querySelector(".pfLabel").textContent;
+                if (row.hasAttribute("data-offer")) {
+                    row.hidden =
+                        mode === "results" ||
+                        !compact(group + row.textContent).includes(q);
+                    continue;
+                }
                 if (q) {
                     for (const item of row.querySelectorAll(".pfItem"))
                         item.hidden = !compact(
@@ -457,90 +465,106 @@
                     const more = row.querySelector(".pfMore");
                     if (more) more.hidden = true;
                 }
-                row.hidden = !row.querySelector(".pfItem:not([hidden])");
+                row.hidden =
+                    mode === "new" ||
+                    !row.querySelector(".pfItem:not([hidden])");
             }
-            section.hidden =
-                mode === "new" ||
-                !section.querySelector(".pfRow:not([hidden])");
+            section.hidden = !section.querySelector(".pfRow:not([hidden])");
         }
         const list = all(".pfOffer");
         let matches = 0;
         for (const item of list) {
             const match = compact(item.textContent).includes(q);
-            item.hidden = !match || (!q && mode === "all" && matches >= 8);
+            item.hidden = !match || (!q && mode === "all");
             if (match) matches++;
         }
         $(".pfOffers").hidden = mode === "results" || (!!q && !matches);
-        if ($("#pfBlank")) $("#pfBlank").hidden = !!q || mode !== "all";
-        $("#pfEmpty").hidden = !!$(".pfSection:not([hidden])");
+
+        $("#pfEmpty").hidden = !!$(
+            ".pfSection:not([hidden]), .pfOffers:not([hidden])",
+        );
     }
     function profileNav() {
-        const paper = $(".profile");
-        const destinations = [["pessoa", "Início da ficha", paper]];
-        for (const section of all(".pfSection, .pfSide section")) {
-            const title = section.querySelector("h2").textContent;
-            const rows = [...section.querySelectorAll(".pfRow")];
-            if (rows.length && rows[0].querySelector(".pfContact")) {
-                for (const row of rows)
-                    destinations.push([
-                        row.dataset.kind,
-                        row.querySelector(".pfLabel").textContent,
-                        row,
-                    ]);
-            } else
-                destinations.push([
-                    section.querySelector(".pfRow")?.dataset.kind || "doc",
-                    title,
-                    section,
-                ]);
-        }
         const nav = $("#pfNav"),
-            dialog = $("#pfJump");
-        dialog.innerHTML = `<div class="line"><h2>Ir para</h2><button aria-label="Fechar">${icon("cross")}</button></div>
-            ${destinations.map(([k, title], i) => `<button class="jumpTo" data-jump="${i}">${icon(k)}<span class="grow">${esc(title)}</span>${icon("arrow")}</button>`).join("")}`;
-        function jump(target) {
-            if (target.closest("[hidden]")) $("#pfClear").click();
-            const content = $("#content");
-            const top =
-                target.getBoundingClientRect().top -
-                content.getBoundingClientRect().top +
-                content.scrollTop -
-                nav.offsetHeight -
-                12;
-            content.scrollTop = Math.max(0, top);
-        }
-        for (const section of all(".pfSection")) {
+            dialog = $("#pfJump"),
+            content = $("#content");
+        const sections = all(".pfSection");
+        const targets = [];
+        const menu = $(".pfIndex");
+        menu.replaceChildren();
+        for (const section of sections) {
+            const rows = [...section.querySelectorAll(".pfRow")];
+            if (!rows.length) continue;
+            const title = section.querySelector("h2").textContent;
             const b = document.createElement("button");
             b.innerHTML =
-                icon(section.querySelector(".pfRow")?.dataset.kind || "busca") +
-                esc(section.querySelector("h2").textContent);
-            b.onclick = () => {
-                $("#pfClear").click();
-                jump(section);
-            };
-            $(".pfIndex").append(b);
+                icon(
+                    ["pin", "pessoa", "home", "processo", "doc"][
+                        sections.indexOf(section)
+                    ],
+                ) +
+                esc(title) +
+                "<span>" +
+                rows.filter((r) => !r.hasAttribute("data-offer")).length +
+                "/" +
+                rows.length +
+                "</span>";
+            b.onclick = () => jump(section);
+            menu.append(b);
+            if (rows.some((r) => r.querySelector(".pfContact")))
+                targets.push(...rows);
+            else targets.push(section);
         }
+        function jump(target) {
+            if (target.closest("[hidden]")) $("#pfClear").click();
+            content.scrollTop +=
+                target.getBoundingClientRect().top -
+                content.getBoundingClientRect().top -
+                nav.offsetHeight -
+                12;
+        }
+        dialog.innerHTML =
+            `<div class="line"><h2>Nesta ficha</h2><button aria-label="Fechar">${icon("cross")}</button></div>` +
+            targets
+                .map(
+                    (t, i) =>
+                        `<button class="jumpTo" data-jump="${i}">${icon(t.dataset.kind || "doc")}${esc(t.querySelector("h2,.pfLabel").textContent)}</button>`,
+                )
+                .join("");
         nav.querySelector("[data-index]").onclick = () => dialog.showModal();
-        nav.querySelector("[data-alert]").onclick = () =>
-            jump($(".pfSide section"));
-        nav.querySelector("[data-note]").onclick = () => {
-            jump($("#pfNote").closest("section"));
-            $("#pfNote").focus({ preventScroll: true });
-        };
         dialog.onclick = (e) => {
             const b = e.target.closest("button");
             if (!b) return;
             dialog.close();
-            if (b.dataset.jump) jump(destinations[Number(b.dataset.jump)][2]);
+            if (b.dataset.jump) jump(targets[Number(b.dataset.jump)]);
         };
+        const highlight = () => {
+            const y = nav.getBoundingClientRect().bottom + 48;
+            const current =
+                sections
+                    .filter(
+                        (s) => !s.hidden && s.getBoundingClientRect().top <= y,
+                    )
+                    .at(-1) || sections.find((s) => !s.hidden);
+            for (const b of menu.children)
+                b.classList.toggle(
+                    "on",
+                    !!current &&
+                        b.textContent.startsWith(
+                            current.querySelector("h2").textContent,
+                        ),
+                );
+        };
+        content.onscroll = highlight;
+        highlight();
     }
     wide.addEventListener("change", profileLimits);
     function profileLimits() {
         for (const row of all(".pfRow")) {
+            if (row.hasAttribute("data-offer")) continue;
             const items = [...row.querySelectorAll(".pfItem")];
             const contact = !!row.querySelector(".pfContact");
-            const limit =
-                contact && !wide.matches ? 1 : Number(row.dataset.limit);
+            const limit = contact ? 1 : Number(row.dataset.limit);
             let button = row.querySelector(".pfMore");
             if (items.length <= limit) {
                 items.forEach((el) => (el.hidden = false));
@@ -629,46 +653,41 @@
                             : "others";
             groups[group].push({ e, n });
         }
-        const alerts = [],
-            places = new Map();
         const info = (value, detail) =>
             `<span class="pfValue">${esc(value)}</span>${detail ? `<small>${esc(detail)}</small>` : ""}`;
         const hint = (text) =>
-            `<span class="pfHint">${icon("link")}${esc(text)}</span>`;
+            `<span class="vInline">${icon("link")}${esc(text)}</span>`;
         const row = (glyph, title, items, limit = 3) =>
             items.length
-                ? `<div class="pfRow" data-kind="${glyph}" data-limit="${limit}"><div class="pfLabel"><span class="ico">${icon(glyph)}</span>${esc(title)}</div><div class="pfData">${items.map((item) => `<div class="pfItem">${item}</div>`).join("")}</div></div>`
+                ? `<div class="pfRow" data-kind="${glyph}" data-limit="${limit}"><div class="pfLabel"><span class="symbol">${icon(title === "Endereços" || title === "Sede" ? "pin" : glyph)}</span>${esc(title)}</div><div class="pfData">${items.map((item) => `<div class="pfItem">${item}</div>`).join("")}</div></div>`
                 : "";
         const section = (title, body) =>
-            body
-                ? `<section class="pfSection"><h2>${title}</h2>${body}</section>`
-                : "";
+            `<article class="pfSection vSheet"><div class="vHeading"><h2>${title}</h2>${title === "Onde encontrar" && groups.home.length ? `<button id="pfAddressHistory" class="plain">${icon("clock")} Histórico</button>` : ""}</div>${body}</article>`;
+        const sharedWith = (n) =>
+            (linksByNode.get(n.id) || [])
+                .map((edge) => adjacent(edge, n.id))
+                .filter((v) => v && v.id !== rede.raiz && v.tipo_pessoa);
+        const sourceLabel = (edge) => {
+            const text = esc(shortSource(edge));
+            const logo = f.marcas?.[edge.fonte]?.logo;
+            return logo?.startsWith("/images/")
+                ? `<span class="pfHeaderSource"><img src="${escapeHtml(logo)}" alt="">${text}</span>`
+                : text;
+        };
         const contacts = (k, title) => {
             const items = groups[k].sort((a, b) => dateKey(b.e) - dateKey(a.e));
             return row(
                 k,
                 title,
-                items.map(({ n, e }, i) => {
-                    const others = (linksByNode.get(n.id) || [])
-                        .map((edge) => adjacent(edge, n.id))
-                        .filter(
-                            (v) => v && v.id !== rede.raiz && v.tipo_pessoa,
-                        );
+                items.map(({ n, e }) => {
+                    const others = sharedWith(n);
                     const shared = others.length
-                        ? `Em comum com ${others[0].rotulo}${others.length > 1 ? " e mais " + (others.length - 1) : ""}`
+                        ? `${k === "telefone" ? "Telefone" : k === "home" ? "Endereço" : "E-mail"} em comum com ${others[0].rotulo}${others.length > 1 ? " e mais " + (others.length - 1) : ""}`
                         : "";
-                    if (shared) alerts.push([k, title + " em comum", shared]);
-                    if (k === "home" && n.cidade) {
-                        const place = [n.cidade, n.uf]
-                            .filter(Boolean)
-                            .join("/");
-                        if (!places.has(place))
-                            places.set(place, e.visto_em || "Sem data");
-                    }
                     return `<div class="pfContact" data-contact-id="${esc(n.id)}">
-                    <div class="grow"><span class="pfValue">${contactText(label(n), k === "home")}</span><small>${esc(shortSource(e))}</small>
-                    ${e.fontes?.length > 1 ? badge(e.fontes.length + " fontes") : ""}${shared && pessoas[others[0].id] ? `<a href="#perfil/${Number(pessoas[others[0].id])}">${hint(shared)}${icon("arrow")}</a>` : shared ? hint(shared) : ""}<span class="pfState"></span></div>
-                    <div class="pfDate">${seenDate(e.visto_em, !i)}</div>
+                    <div class="grow"><span class="pfValue">${contactText(label(n), k === "home")}</span><small>${sourceLabel(e)}${e.visto_em ? ` · <span class="seenDate">${esc(e.visto_em)}</span>` : ""}</small>
+                    ${e.fontes?.length > 1 ? badge(e.fontes.length + " origens") : ""}${shared && pessoas[others[0].id] ? `<a href="#perfil/${Number(pessoas[others[0].id])}">${hint(shared)}${icon("arrow")}</a>` : shared ? hint(shared) : ""}<span class="pfState"></span></div>
+
                     ${contactActions(label(n))}</div>`;
                 }),
             );
@@ -702,18 +721,6 @@
                     ]
                         .filter(Boolean)
                         .join(" · ");
-                    if (k === "law")
-                        alerts.push([
-                            "processo",
-                            n.rotulo,
-                            [
-                                e.rotulo,
-                                n.meta?.Tribunal,
-                                n.meta?.["Valor da causa"],
-                            ]
-                                .filter(Boolean)
-                                .join(" · "),
-                        ]);
                     const firm =
                         k === "family" &&
                         (linksByNode.get(n.id) || [])
@@ -747,14 +754,6 @@
                     "orange",
                 ),
         ].filter(Boolean);
-        if (d.obito === "Óbito registrado")
-            alerts.push([
-                "doc",
-                "Óbito registrado",
-                "Confira o resultado de origem.",
-            ]);
-        if (status && !/^(ativa|regular)$/i.test(status))
-            alerts.push(["doc", "Situação cadastral", status]);
         const results = new Map();
         for (const h of d.historico || [])
             if (!results.has(h.chave)) results.set(h.chave, h);
@@ -777,64 +776,125 @@
         const body =
             section(
                 "Onde encontrar",
-                contacts("home", "Endereços") +
+                contacts("home", pj ? "Sede" : "Endereços") +
                     contacts("telefone", "Telefones") +
                     contacts("email", "E-mails"),
             ) +
             section(
-                pj ? "Sócios e empresas" : "Família e empresas",
-                relatedRow("family", "Parentes", "pessoa") +
+                pj ? "Cadastro e sócios" : "Identidade e vínculos",
+                row(
+                    "doc",
+                    pj ? "CNPJ" : "CPF",
+                    [
+                        status || d.obito
+                            ? info(status || "Situação não informada", d.obito)
+                            : "",
+                        ...identity
+                            .filter((v) => v.valor && v.valor !== name)
+                            .map((v) => info(v.valor, v.label)),
+                    ].filter(Boolean),
+                    1,
+                ) +
+                    relatedRow("family", "Parentes", "pessoa") +
                     relatedRow(
                         "company",
-                        pj ? "Sociedades" : "Empresas",
+                        pj ? "Sócios e empresas" : "Empresas",
                         "empresa",
                     ) +
                     relatedRow("others", "Vínculos", "rede"),
             ) +
-            section(
-                pj ? "Cadastro empresarial" : "Identificação e renda",
-                row(
-                    "doc",
-                    "Dados",
-                    identity
-                        .filter((v) => v.valor && v.valor !== name)
-                        .map((v) => info(v.valor, v.label)),
-                    5,
-                ) +
-                    (d.renda != null
-                        ? row("doc", "Renda", [
-                              info(d.renda, "Estimativa · renda presumida"),
-                          ])
-                        : ""),
-            ) +
             section("Patrimônio", relatedRow("asset", "Bens", "home")) +
             section(
-                "Dinheiro e Justiça",
-                relatedRow("law", "Processos", "processo") +
-                    row("doc", "Consultas", resultRows),
+                "Justiça e dívidas",
+                relatedRow("law", "Processos", "processo"),
+            ) +
+            section(
+                "Outras consultas",
+                (d.renda != null
+                    ? row("wallet", "Renda presumida", [
+                          info(d.renda, "Estimativa"),
+                      ])
+                    : "") + row("doc", "Consultas", resultRows),
             );
         const monitor =
             "/app/monitoramento/contratar?documento=" +
             encodeURIComponent(p.documento);
-        $("#title").innerHTML =
-            `<a href="#pessoas" class="link">${icon("back")} Pessoas</a>`;
-        $("#actions").innerHTML =
-            btn("rede", "Abrir no quadro", 'id="toBoard"', "secondary") +
-            btn("busca", "Consultar", 'id="pfConsult"', "primary");
-        el.innerHTML = `<nav id="pfNav" aria-label="Atalhos da ficha"><button data-index>${icon("list")}Seções</button><button data-alert>${icon("link")}Destaques</button><button data-note>${icon("doc")}Notas</button></nav><dialog id="pfJump" aria-label="Seções da ficha"></dialog><div class="profile"><div class="pfHero">
-        <div class="pfTop"><span class="avatar">${/^\d/.test(name) ? icon(pj ? "empresa" : "pessoa") : esc(initials(name))}</span>
-        <div class="grow"><h1>${esc(name)}</h1><small>${esc(titleDoc)}${d.resumo?.idade ? " · " + esc(d.resumo.idade) + " anos" : ""}</small></div>
-        <div class="pfActions"><a href="${monitor}" class="secondary">${icon("bell")}Acompanhar</a>
-        <button id="pfPrint" class="primary" title="Imprimir ou salvar como PDF">${icon("download")}PDF</button></div></div>
-        <div class="tags">${tags.join("")}</div>
-        <div class="pfShort"><button class="link" id="pfOverview">${icon("list")} Ficha</button><button class="link" id="pfBoard">${icon("rede")} Quadro</button><button class="link" id="pfOrigins">${icon("doc")} Origens</button><button class="link" id="pfNotes">${icon("doc")} Anotações</button></div>
-        </div><article class="pfPaper">
-        <div class="pfFilters">
-            <div role="group" aria-label="Mostrar na ficha"><button data-mode="all" aria-pressed="true">Tudo</button><button data-mode="results" aria-pressed="false">Resultados</button><button data-mode="new" aria-pressed="false">Consultar</button></div>
-            <input type="search" id="pfFind" placeholder="Buscar na ficha" aria-label="Buscar na ficha">
-        </div>
-
-        <div id="pfEmpty" hidden>Nenhum item neste filtro. <button id="pfClear" class="link">Mostrar tudo</button></div>
+        const masked = titleDoc
+            .replace(/^(CPF )\d{3}(\.\d{3}\.\d{3}-)\d{2}/, "$1•••$2••")
+            .replace(/^(CNPJ )\w{2}(\..*-)\d{2}/, "$1••$2••");
+        const originRows = f.origens
+            .map(
+                (o) =>
+                    `<div class="pfOrigin">${info(o.papel, [src(o.fonte), shortDate(o.created_at), o.partida && "Via " + o.partida].filter(Boolean).join(" · "))}${o.lote || o.investigacao_id ? `<a class="link" href="${o.lote ? "/app/consulta/lote/" + Number(o.lote) : "#caso/" + Number(o.investigacao_id)}">${esc(o.nome || "Ver consulta")} ${icon("arrow")}</a>` : ""}</div>`,
+            )
+            .join("");
+        const graph = [
+            groups.home[0],
+            groups.telefone[0],
+            groups.company[0] || groups.family[0] || groups.asset[0],
+        ];
+        const graphLabels = [
+            "Endereços",
+            "Telefones",
+            groups.company.length
+                ? "Empresas"
+                : groups.family.length
+                  ? "Parentes"
+                  : "Bens",
+        ];
+        const sharedPhone = graph[1] && sharedWith(graph[1].n)[0];
+        const sharedNode = sharedPhone
+            ? `<div class="stem vShared"></div><div class="vNode"><span class="warn">Telefone em comum</span><b>${esc(sharedPhone.rotulo)}</b><small>Indício de vínculo</small>${pessoas[sharedPhone.id] ? `<a class="link" href="#perfil/${Number(pessoas[sharedPhone.id])}">Abrir ficha</a>` : ""}</div>`
+            : "";
+        const graphNodes = graph
+            .map(
+                (item, i) =>
+                    `<div><div class="stem"></div><div class="vNode"><span class="symbol">${icon(["pin", "telefone", "empresa"][i])}</span><small>${graphLabels[i]}</small><b>${item ? esc(label(item.n)) : "Sem informação"}</b>${item ? `<small>${esc([shortSource(item.e), item.e.visto_em].filter(Boolean).join(" · "))}</small><button data-evidence="${i}">Ver origem</button>` : ""}</div>${i === 1 ? sharedNode : ""}</div>`,
+            )
+            .join("");
+        el.innerHTML = `<div id="pfV4"><div class="vHeader"><img alt="OD" src="/binary_files/logo/oficialdata-symbol-white.png"><strong>OficialData</strong><small class="crumb">　/　 Pessoas　 /　 Ficha investigativa</small>
+        <div class="push" id="vReturn"><a href="#pessoas">Pessoas</a></div>
+        <details class="vOptions"><summary aria-label="Mais ações">${icon("menu")}</summary><div>
+        <button id="pfConsult">${icon("busca")}Consultar</button>
+        <a href="${monitor}">${icon("bell")}Acompanhar</a>
+        <button id="pfPrint">${icon("download")}PDF</button>
+        <a href="#casos">Meus casos</a><a href="#inicio">Início</a>
+        </div></details>
+        <button id="vTheme" aria-label="Alternar tema">${icon("sun")}</button></div>
+        <div class="vMain"><article class="vHero">
+        <div class="vFlex"><div class="vAvatar">${/^\d/.test(name) ? icon(pj ? "empresa" : "pessoa") : esc(initials(name))}</div>
+        <div><h1>${esc(name)}</h1><details class="vDocument"><summary title="Ver documento completo">${esc(masked)}${d.resumo?.idade ? "　·　" + esc(d.resumo.idade) + " anos" : ""}</summary>${esc(titleDoc)}</details></div>
+        <div class="push vTags">${tags.join("")}</div></div>
+        <div class="vTabs">${["Ficha", "Quadro", "Origens", "Anotações"].map((t, i) => `<button class="${i ? "" : "on"}" data-view="${i}" aria-pressed="${!i}">${icon(["list", "rede", "doc", "note"][i])}${t}</button>`).join("")}</div></article>
+        <div data-page="0">
+        <div class="vBar pfFilters" id="pfNav">
+        <div class="modes" role="group" aria-label="Mostrar na ficha"><button data-mode="all" aria-pressed="true">Tudo</button><button data-mode="results" aria-pressed="false">Resultados</button><button data-mode="new" aria-pressed="false">Consultar</button></div>
+        <label class="vFind">${icon("busca")}<input type="search" id="pfFind" placeholder="Buscar na ficha" aria-label="Buscar na ficha"></label>
+        <button class="indexBtn" data-index aria-label="Ir para uma seção">${icon("list")}</button></div>
+        <div class="vLayout profile"><div class="pfPaper">
+        <div id="pfEmpty" hidden>Nenhum item neste filtro. <button id="pfClear">Mostrar tudo</button></div>
+        ${rede.truncado ? '<div class="notice">Dados parciais nesta ficha.</div>' : ""}
+        ${body}<article class="pfOffers vSheet"><div class="vHeading"><h2>Mais consultas</h2><button id="allSources" class="plain">Ver todas ${icon("arrow")}</button></div><div id="pfOptions">Carregando catálogo…</div></article>
+        </div><aside><section><h3 class="vFlex">${icon("list")}Nesta ficha</h3><nav class="pfIndex"></nav></section>
+        <section class="vLog"><h3 class="vFlex">${icon("note")}Caderno</h3><div id="pfRecent"></div><button class="vInline" id="openNotes">Abrir anotações ${icon("arrow")}</button></section>
+        </aside></div></div>
+        <div data-page="1" hidden><div class="boardBar"><h2>Vínculos em destaque</h2><button id="toBoard" class="primary">${icon("expandir")}Abrir quadro investigativo</button></div>
+        <article class="vGraph"><div class="vNode center"><b>${esc(name)}</b><br>${esc(masked)}</div><div class="stem"></div><div class="branches">${graphNodes}</div></article></div>
+        <article data-page="2" class="vSheet more" id="pfSources" hidden><div class="vHeading"><h2>Origens por informação</h2></div>${Object.values(
+            groups,
+        )
+            .flat()
+            .map(
+                ({ n, e }) =>
+                    `<div class="evidence" data-proof="${esc(n.id)}"><div><b>${esc(label(n))}</b><small>${esc(e.fonte_rotulo || shortSource(e))}</small></div><small>${esc(e.visto_em || "")}</small></div>`,
+            )
+            .join("")}
+        <h2>Consultas e casos</h2>${originRows || "<p>Nenhuma origem registrada.</p>"}</article>
+        <article data-page="3" class="vSheet notebook" hidden><div class="vHeading"><h2>Anotações da investigação</h2></div>
+        <div id="pfHistory"></div><p>Registre tentativas de contato, visitas e próximos passos.</p><textarea id="pfNote" aria-label="Anotações da ficha" maxlength="10000" placeholder="Escreva uma anotação…">${esc(estado.nota)}</textarea>
+        <div class="line"><small id="pfSaved" role="status">Só na sua conta</small><button id="saveNote" class="primary">Salvar</button></div></article>
+        </div></div>
+        <dialog id="pfJump" aria-label="Seções da ficha"></dialog>
         <dialog id="pfRegister" aria-label="Registrar tentativa">
             <form method="dialog" class="line"><h2>Registrar tentativa</h2><button aria-label="Fechar">${icon("cross")}</button></form>
             <p id="pfTarget"></p>
@@ -842,47 +902,7 @@
             <button class="secondary" data-choice="sem_resposta">${icon("calendar")}Sem resposta</button>
             <button class="secondary" data-choice="descartado">${icon("cross")}Descartar contato</button>
         </dialog>
-        ${rede.truncado ? '<div class="notice">Dados parciais nesta ficha.</div>' : ""}
-        ${body || '<div class="quiet" id="pfBlank">Ainda não há resultados para este documento. Escolha uma consulta abaixo.</div>'}
-        <section class="pfSection pfOffers"><div class="line"><h2>Ainda não consultado</h2><button class="link" id="allSources">Ver todas ${icon("arrow")}</button></div><div id="pfOptions">Buscando fontes disponíveis…</div></section>
-        </article>
-        <aside class="pfSide">
-        <div class="pfIndex"><h2>Nesta ficha</h2></div>
-        <section><h2>Vale olhar</h2>${
-            alerts
-                .slice(0, 5)
-                .map(
-                    ([k, title, sub]) =>
-                        `<div class="pfAlert"><span class="ico">${icon(k)}</span><div>${info(title, sub)}</div></div>`,
-                )
-                .join("") ||
-            "<small>Nenhum destaque nos dados disponíveis.</small>"
-        }</section>
-        ${
-            groups.home.length
-                ? `<section><h2>Endereços registrados</h2><ol class="pfPlaces">${(places.size
-                      ? [...places]
-                      : groups.home
-                            .slice(0, 4)
-                            .map(({ n, e }) => [
-                                label(n),
-                                e.visto_em || "Sem data",
-                            ])
-                  )
-                      .slice(0, 5)
-                      .map(
-                          ([city, date]) =>
-                              `<li>${info(city)}${seenDate(date === "Sem data" ? null : date)}</li>`,
-                      )
-                      .join(
-                          "",
-                      )}</ol><small>Datas informadas pelas fontes.</small></section>`
-                : ""
-        }
-        <section><h2>Suas anotações</h2><textarea id="pfNote" aria-label="Anotações da ficha" maxlength="10000" placeholder="Escreva uma anotação…">${esc(estado.nota)}</textarea>
-        <div class="line"><small id="pfSaved" role="status">Só na sua conta</small><button class="link" id="saveNote">Salvar</button></div></section>
-        <details hidden><summary>Tentativas de contato</summary><div id="pfHistory"></div></details><section id="pfSources"><h2>Origens</h2>${f.origens.map((o) => `<div class="pfOrigin">${info(o.papel, [src(o.fonte), shortDate(o.created_at), o.partida && "Via " + o.partida].filter(Boolean).join(" · "))}${o.lote || o.investigacao_id ? `<a class="link" href="${o.lote ? "/app/consulta/lote/" + Number(o.lote) : "#caso/" + Number(o.investigacao_id)}">${esc(o.nome || "Ver consulta")} ${icon("arrow")}</a>` : ""}</div>`).join("")}</section>
-        </aside></div><dialog id="sourceDialog"><div class="line"><h2>Consultas</h2><button id="closeSources" aria-label="Fechar catálogo">${icon("cross")}</button></div><div id="sheet"></div></dialog>`;
+        <dialog id="sourceDialog"><div class="line"><h2>Consultas</h2><button id="closeSources" aria-label="Fechar catálogo">${icon("cross")}</button></div><div id="sheet"></div></dialog>`;
         profileNav();
         const note = $("#pfNote"),
             saved = $("#pfSaved"),
@@ -901,22 +921,57 @@
             find.value = "";
             apply("all");
         };
-        $("#pfOverview").onclick = () => {
-            $("#pfClear").click();
-            find.focus();
+        const options = $(".vOptions");
+        options.onkeydown = (e) => {
+            if (e.key === "Escape") {
+                options.open = false;
+                options.querySelector("summary").focus();
+            }
         };
-        $("#pfBoard").onclick = () => $("#toBoard").click();
-        $("#pfOrigins").onclick = () => $("#pfSources").scrollIntoView();
-        $("#pfNotes").onclick = () => $("#pfNote").focus();
+        el.querySelector("#pfV4").addEventListener("click", (event) => {
+            if (!options.contains(event.target)) options.open = false;
+        });
+        $("#vTheme").onclick = () => $("#theme").click();
+        function view(index) {
+            for (const screen of all("#pfV4 [data-page]"))
+                screen.hidden = Number(screen.dataset.page) !== index;
+            for (const b of all("#pfV4 [data-view]")) {
+                const on = Number(b.dataset.view) === index;
+                b.classList.toggle("on", on);
+                b.setAttribute("aria-pressed", String(on));
+            }
+            el.scrollTop = 0;
+            if (index === 3) note.focus({ preventScroll: true });
+        }
+        for (const b of all("#pfV4 [data-view]"))
+            b.onclick = () => view(Number(b.dataset.view));
+        $("#openNotes").onclick = () => view(3);
+        for (const b of all("[data-evidence]"))
+            b.onclick = () => {
+                view(2);
+                const key = graph[Number(b.dataset.evidence)].n.id;
+                all("[data-proof]")
+                    .find((item) => item.dataset.proof === key)
+                    ?.scrollIntoView({ block: "center" });
+            };
+        const historyButton = $("#pfAddressHistory");
+        if (historyButton)
+            historyButton.onclick = () => {
+                const more = $(
+                    ".pfRow[data-kind=home]:has(.pfContact) .pfMore",
+                );
+                if (more && !more.hidden) more.click();
+                else view(2);
+            };
         const previous = profileTrail.at(-1);
         if (previous?.to === location.hash) {
-            $("#title").innerHTML =
+            $("#vReturn").innerHTML =
                 '<button class="link" id="pfReturn">' +
                 icon("back") +
                 "Ficha anterior</button>";
             $("#pfReturn").onclick = () => history.back();
         }
-        for (const link of all('.pfPaper a[href^="#perfil/"]'))
+        for (const link of all('#pfV4 a[href^="#perfil/"]'))
             link.addEventListener("click", (event) => {
                 if (
                     event.ctrlKey ||
@@ -1024,7 +1079,20 @@
                     );
                 })
                 .join("");
-            $("#pfHistory").parentElement.hidden = !log.length;
+            const recent = $("#pfRecent");
+            recent.replaceChildren(
+                ...all("#pfHistory .pfEntry")
+                    .slice(0, 3)
+                    .map((item) => item.cloneNode(true)),
+            );
+            if (!log.length)
+                recent.innerHTML =
+                    "<small>Registre uma tentativa no endereço ou no telefone para acompanhar o que já foi feito.</small>";
+            if (note.value) {
+                const excerpt = document.createElement("small");
+                excerpt.textContent = note.value.slice(0, 100);
+                recent.append(excerpt);
+            }
         }
         async function storeProfile(
             key,
@@ -1079,7 +1147,11 @@
             (b) => (b.onclick = () => copyContact(b)),
         );
         profileLimits();
-        $("#pfPrint").onclick = () => window.print();
+        $("#pfPrint").onclick = () => {
+            options.open = false;
+            view(0);
+            window.print();
+        };
         $("#toBoard").onclick = () => {
             if (caso) location.hash = "caso/" + caso;
             else start(p.documento);
@@ -1090,15 +1162,94 @@
         stock
             .then((catalog) => {
                 const available = catalog.filter((c) => !results.has(c.chave));
-                offers.innerHTML =
-                    available
-                        .map(
-                            (c) =>
-                                `<a class="pfOffer" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, [c.marca?.nome || c.grupo, c.preco_label].filter(Boolean).join(" · "))}</div>${icon("arrow")}</a>`,
-                        )
-                        .join("") ||
-                    "<small>Sem novas fontes disponíveis.</small>";
-                if (offers.isConnected) filterProfile();
+                if (!offers.isConnected) return;
+                const blocks = all(".pfSection");
+                const used = new Set();
+                const selected = [
+                    [
+                        0,
+                        "Localização",
+                        "pin",
+                        /^cadastro_quod$/,
+                        !groups.home.length && !groups.telefone.length,
+                    ],
+                    [
+                        0,
+                        "E-mails",
+                        "email",
+                        /^investigativa_cpf$/,
+                        !groups.email.length,
+                    ],
+                    [
+                        1,
+                        pj ? "CNPJ" : "CPF",
+                        "doc",
+                        /^(cadastro|cadastro_pf|receita_cpf|receita_cnpj)$/,
+                        !status,
+                    ],
+                    [
+                        1,
+                        "Parentes",
+                        "pessoa",
+                        /^investigativa_cpf$/,
+                        !pj && !groups.family.length,
+                    ],
+                    [
+                        1,
+                        "Empresas",
+                        "empresa",
+                        /^jucesp_nire_socio$/,
+                        !groups.company.length,
+                    ],
+                    [2, "Imóveis", "home", /^pesquisa_previa_bens$/],
+
+                    [
+                        3,
+                        "Processos",
+                        "processo",
+                        /^tjsp(_processos|_eproc_distribuicao)?$/,
+                        !groups.law.length,
+                    ],
+                    [3, "Protestos", "wallet", /^protestos$/],
+                    [3, "Dívida ativa", "doc", /^(pgfn_devedores|pgfn)$/],
+                    [
+                        4,
+                        "Renda presumida",
+                        "wallet",
+                        /^renda_presumida$/,
+                        d.renda == null,
+                    ],
+                    [4, "Certidões", "doc", /^cnd_federal(_direta)?$/],
+                ];
+                for (const [
+                    index,
+                    title,
+                    glyph,
+                    pattern,
+                    show = true,
+                ] of selected) {
+                    if (!show) continue;
+                    const c = available.find(
+                        (c) => !used.has(c.chave) && pattern.test(c.chave),
+                    );
+                    if (!c) continue;
+                    used.add(c.chave);
+                    const item = document.createElement("div");
+                    item.className = "pfRow offerLine";
+                    item.dataset.kind = glyph;
+                    item.dataset.offer = "";
+                    item.innerHTML = `<div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div><span class="offerInfo">${c.marca?.logo ? mark(c.marca) : ""}${esc(c.nome)}</span><a class="offerPrice" href="${escapeHtml(c.url)}">${icon("busca")}${esc(c.preco_label || "Consultar")}</a>`;
+                    blocks[index].append(item);
+                }
+                offers.innerHTML = available
+                    .filter((c) => !used.has(c.chave))
+                    .map(
+                        (c) =>
+                            `<a class="pfOffer" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, [c.marca?.nome || c.grupo, c.preco_label].filter(Boolean).join(" · "))}</div>${icon("arrow")}</a>`,
+                    )
+                    .join("");
+                profileNav();
+                filterProfile();
             })
             .catch(
                 () =>
@@ -1107,6 +1258,7 @@
             );
         $("#closeSources").onclick = () => dialog.close();
         $("#allSources").onclick = $("#pfConsult").onclick = async () => {
+            options.open = false;
             try {
                 const cat = await stock;
                 if (!dialog.isConnected) return;

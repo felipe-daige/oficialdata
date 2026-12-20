@@ -603,26 +603,25 @@ try {
                 });
         };
         await shot("dark");
-        if (width <= 820) await p.click("#menu");
-        else {
-            await p.hover("#rail #brand");
-            await p.waitForSelector("#rail strong");
-            await p.mouse.move(540, 50);
-            await p.waitForSelector("#rail strong", { state: "hidden" });
-            await p.hover("#rail #brand");
-        }
-        await p.click("#theme");
+        await p.click("#vTheme");
         await p.goto("http://localhost/app/investigacao/estudio#pessoas");
         await p.click("[data-row]");
         await p.waitForSelector(".profile");
         await shot("light");
+        await p.click("[data-view='1']");
+        await p.waitForSelector(".vGraph .vShared");
+        await p.click("[data-evidence='0']");
+        await p.waitForSelector("#pfSources");
+        await p.click("[data-view='0']");
+        assert.ok(await p.locator(".pfIndex button").count());
+
         const first = p.locator(".pfContact").first();
         const actions = first.locator(".pfTools button");
         assert.equal(
             await first
                 .locator(".seenDate")
                 .evaluate((el) => getComputedStyle(el).fontSize),
-            "16px",
+            "14px",
         );
         const dims = await actions.evaluateAll((els) =>
             els.map((el) => el.getBoundingClientRect().toJSON()),
@@ -667,7 +666,7 @@ try {
                     () =>
                         document.querySelectorAll(
                             ".pfRow[data-kind=home]:has(.pfContact) .pfItem:not([hidden])",
-                        ).length === 3,
+                        ).length === 1,
                 );
                 await p.setViewportSize({ width: 390, height: 900 });
                 await p.waitForFunction(
@@ -677,13 +676,14 @@ try {
                         ).length === 1,
                 );
             }
-            await p.click("[data-note]");
+            await p.click("[data-view='3']");
             assert.ok(
                 await p
                     .locator("#pfNote")
                     .evaluate((el) => el === document.activeElement),
             );
         }
+        await p.click("[data-view='0']");
         await p.fill("#pfFind", "Helena Teles");
         await p.locator('.pfContact a[href="#perfil/2"]').first().click();
         await p.click("#pfReturn");
@@ -693,6 +693,7 @@ try {
         await p.waitForSelector(".pfContact:has-text('Rua das Flores, 12')");
         await p.fill("#pfFind", "");
         await p.click("[data-mode=new]");
+        await p.waitForSelector('.offerLine a[href="/protestos"]');
         assert.equal(await p.locator(".pfContact:visible").count(), 0);
         await p.click("[data-mode=results]");
         assert.equal(await p.locator(".pfOffers:visible").count(), 0);
@@ -711,14 +712,17 @@ try {
         await actions.last().click();
         await p.locator("[data-choice=confirmado]").first().click();
         await p.waitForSelector(".pfState .badge");
+        await p.click("[data-view='3']");
         await p.fill("#pfNote", "Nota de teste");
         await p.click("#saveNote");
         await p.getByText("Salvo", { exact: true }).waitFor();
         assert.equal(stored.nota, "Nota de teste");
         assert.equal(Object.values(stored.marcas)[0], "confirmado");
+        await p.click(".vOptions summary");
         await p.click("#pfConsult");
         await p.waitForSelector(".sourceRow");
         await p.click("#closeSources");
+        await p.click("[data-view='1']");
         await p.click("#toBoard");
         await p.waitForSelector(".root");
         assert.deepEqual(errors, []);

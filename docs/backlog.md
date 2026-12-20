@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [x] 19/12/2026 — [Estúdio administrativo](produtos/investigacao/README.md) com Início, Casos, Pessoas e atalhos para quadro e perfil.
+- [x] 19/12/2026 — [Perfil do Estúdio](produtos/investigacao/README.md) com cabeçalho e abas do estudo v4, consultas nas categorias e Caderno lateral.
 - [x] 19/12/2026 — [Estúdio](produtos/investigacao/README.md) com busca na ficha, preços de vitrine, retorno por vínculo e histórico de tentativas por contato no piloto administrativo.
 - [x] 19/12/2026 — [Guias de trabalho](produtos/ficha-do-imovel.md) alinhados à pasta pai, aos dois projetos e à separação de bancos e deploys.
 - [x] 19/12/2026 — [Início da investigação](produtos/investigacao/README.md) com atalhos por objetivo para casos novos e existentes.
