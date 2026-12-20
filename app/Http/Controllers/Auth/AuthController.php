@@ -780,6 +780,15 @@ class AuthController extends Controller
 
             DB::commit();
 
+            // Quem veio da Ficha pode ter escolhido criar conta nessa mesma tela de login.
+            // Uma consulta digitada pelo visitante continua tendo prioridade.
+            if (\App\Support\ConviteFicha::veioDaFicha($request->session()->get('url.intended'))) {
+                $request->session()->forget('url.intended');
+                if ($destinoConsulta === null) {
+                    $destino = route('app.saldo.bonus');
+                }
+            }
+
             // Jornada anônima -> pessoa (nunca lança; ver ColarVisitante).
             app(\App\Services\Analista\ColarVisitante::class)->colar($user, $request);
 

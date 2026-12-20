@@ -92,6 +92,11 @@
     @elseif(($initialView ?? '') === 'paginas.publico')
         <link rel="stylesheet" href="{{ asset('css/publico.css') }}?v={{ filemtime(public_path('css/publico.css')) }}">
     @endif
+    <link rel="stylesheet" href="{{ asset('css/navegacao-publica.css') }}?v={{ filemtime(public_path('css/navegacao-publica.css')) }}">
+    <script src="{{ asset('js/navegacao-publica.js') }}?v={{ filemtime(public_path('js/navegacao-publica.js')) }}" defer></script>
+    @if (\App\Support\ConviteFicha::habilitado() && (in_array($initialView ?? '', ['paginas.inicio', 'solucoes.imoveis'], true) || ($pagina['slug'] ?? '') === 'imobiliarias'))
+        <link rel="stylesheet" href="{{ asset('css/convite-ficha.css') }}?v={{ filemtime(public_path('css/convite-ficha.css')) }}">
+    @endif
     <!-- Configuração e scripts carregados somente quando a página usa o recurso. -->
     <script>
         window.systemSupportConfig = @json([
@@ -109,9 +114,11 @@
     @endif
     <script src="{{ asset('js/toast.js') }}?v={{ filemtime(public_path('js/toast.js')) }}" defer></script>
 </head>
-<body class="public-site {{ $themeClass ?? 'bg-surface text-slate-900 font-sans antialiased' }}">
+<body id="inicio-pagina" class="public-site {{ $themeClass ?? 'bg-surface text-slate-900 font-sans antialiased' }}">
     {{-- Progresso de navegação. Cobre o clique que resolve antes do esqueleto aparecer. --}}
     <div id="motion-progresso" class="motion-progresso" aria-hidden="true"></div>
+    @php($navegacao = \App\Support\Landing\NavegacaoPublica::site())
+    @include('landing_page.partials.home.icones-assuntos')
     @include('landing_page.partials.header')
 
     <!-- Toast Container -->

@@ -14,6 +14,7 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 A home (`resources/views/landing_page/paginas/inicio.blade.php`) usa o exemplo fictício de Maria A. Souza para explicar como seguir um vínculo do CPF ao CNPJ.
 
+- [x] 20/12/2026 — O menu Plataforma abre a ficha, os assuntos, os produtos processuais e a vitrine de imóveis. Para quem usa os quatro perfis de `PaginasPublico`. `NavegacaoPublica` define os destinos para os dois tamanhos de tela e o rodapé. A documentação da API usa o mesmo cabeçalho com links técnicos e entrada própria.
 - [x] 20/12/2026 — Em “O que você descobre”, o botão de grade e lupa abre o catálogo em “Todas”. Os botões brancos de cada assunto mantêm o filtro específico. O convite final combina a pasta da OficialData com cadastro e contato.
 - [x] 20/12/2026 — Depois do convite inicial, a faixa de fontes oficiais apresenta os órgãos antes da ficha interativa de Maria. Seguem “Como funciona”, “O que você descobre”, públicos, produtos processuais, API, planos, dúvidas e convite para investigar.
 - [x] 20/12/2026 — “Quem você quer investigar?” abre a home. “Iniciar investigação” leva ao cadastro gratuito e preserva o perfil nas páginas por público. O visitante também pode consultar um CNPJ sem cadastro, falar com um especialista ou abrir a ficha com PDF.
@@ -26,6 +27,14 @@ A home (`resources/views/landing_page/paginas/inicio.blade.php`) usa o exemplo f
 - “Como funciona” retoma “Do documento ao comprovante.” com três telas em HTML. Elas mostram a entrada do documento, a seleção de consultas e a origem do resultado. O exemplo lembra que o preço aparece antes da confirmação, pois varia conforme a consulta e o plano. Sem JavaScript, as etapas aparecem em sequência e os links para os exemplos continuam acessíveis.
 - O componente `x-landing-contato` usa `support.comercial_whatsapp_url` para o link “Falar com especialista” e o atalho compacto da barra móvel. O botão azul continua reservado para o cadastro.
 - O topo, os exemplos de Maria e o fechamento compartilham `FichaFechamento::para('home')`. Ao mudar uma ficha, confira também o PDF de exemplo da página. A home e as quatro páginas por público usam `ResumoFontesPublicas::catalogoComDestaques()` nas contagens e no modal. Valores a receber fica fora desse recorte. O catálogo de preços mantém a consulta.
+
+## Indicação da Ficha do Imóvel
+
+- [x] 20/12/2026 — Na home, o convite aparece ao selecionar “2 imóveis” no exemplo de Maria. Em `/imobiliarias` aparece depois das opções de cartório e em `/solucoes/imoveis` depois das buscas por imóvel. As ações da OficialData permanecem disponíveis.
+- Na conta, imóveis com matrícula no acervo e resultados com matrícula levam ao relatório de compra. A leitura concluída sugere o Kit da escritura. Durante o processamento ou após falha da leitura o convite não aparece. Dispensar vale para os convites da conta neste navegador, inclusive nas telas carregadas pelo SPA.
+- `App\Support\ConviteFicha` permite apenas destinos da Ficha e parâmetros fixos de campanha. Não inclui nome, CPF, CNPJ, matrícula, protocolo ou endereço de origem. O link externo abre em outra aba, sem `data-link`. Saldos e assinaturas continuam independentes.
+- `FICHA_INDICACAO=servicos` é o padrão de lançamento. `desligada` ou qualquer valor desconhecido oculta os convites de saída. Só usar `teste` depois de confirmar as adesões abertas na Ficha em `/experimentar?origem=oficialdata`. Para encerrar, voltar a `servicos` antes de fechar as novas adesões na Ficha e renovar os caches pelo fluxo de deploy.
+- No sentido inverso, a Ficha envia o interessado para `/app/ganhe-saldo` com a origem da indicação. O login e o cadastro da OficialData preservam o acesso ao [pedido de teste sujeito à aprovação](bonus-qualificacao.md). O cadastro não concede saldo ou benefícios.
 
 ## Histórico das seções
 
@@ -102,6 +111,9 @@ usuário 1.
 
 ## Log
 
+- 20/12/2026 — Indicação da Ficha na seleção de imóveis, nas vitrines e no resultado. Retorno da Ficha ao pedido de teste da OficialData depois de login ou cadastro.
+
+- 20/12/2026 — Cabeçalho público com menus ilustrados e rodapé por grupos, recolhíveis no celular. Os links permanecem disponíveis sem JavaScript no rodapé.
 - 20/12/2026 — Seção de Processos na home com cinco opções, navegação por teclado e exemplos nos dois temas.
 - 20/12/2026 — Versão B de “Como funciona”, desenho vetorial com três balões, faixa de verificações sem ocorrência e correção da sobreposição azul ao alternar entre produtos processuais.
 - 20/12/2026 — Marca oficial nos exemplos, seis resultados por assunto e ficha de Maria mais compacta com nova maquete e fontes por campo.

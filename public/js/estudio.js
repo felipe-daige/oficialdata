@@ -966,7 +966,7 @@
             section("pin", "Onde encontrar",
                 contacts("home", pj ? "Sede" : "Endereços") +
                 contacts("telefone", "Telefones") + contacts("email", "E-mails")) +
-            section("pessoa", pj ? "Cadastro da Empresa" : "Identidade e Dados Pessoais",
+            section(pj ? "empresa" : "pessoa", pj ? "Cadastro da Empresa" : "Identidade e Dados Pessoais",
                 (pj ? preset("cadastro", "CNPJ e Sócios", "doc", "Cadastro e quadro societário")
                     : preset("cadastro_pf", "Situação do CPF", "doc", "Receita Federal")) +
                 (pj ? row("doc", "CNPJ", [

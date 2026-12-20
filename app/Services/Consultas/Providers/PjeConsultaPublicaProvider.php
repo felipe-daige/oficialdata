@@ -10,6 +10,7 @@ use App\Services\Consultas\PjeParticaoPorAutuacao;
 use App\Support\Documento;
 use App\Support\Egresso\Egresso;
 use App\Support\Egresso\Saida;
+use App\Support\Oab;
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\Response;
@@ -127,6 +128,10 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
     {
         $tamanho = $this->tamanhoDaPagina($portal);
         $url = rtrim((string) $portal['url'], '/').'/v1/processos';
+
+        if (isset($params['nome_advogado'])) {
+            return $this->porAdvogado($url, $tamanho, $params);
+        }
 
         /*
          * 🔴 ENDEREÇAR UM PROCESSO vem antes de varrer a parte — e é o que faz esta fonte servir o
@@ -288,6 +293,32 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
         return ['tencentTicket' => $solucao['ticket'], 'tencentRandstr' => $solucao['randstr']];
     }
 
+    /** Exclusivo da carteira BA. O nome da Militância localiza candidatos, nunca prova o vínculo. */
+    private function porAdvogado(string $url, int $tamanho, array $params): RespostaProvider
+    {
+        $nome = trim((string) $params['nome_advogado']);
+        $oab = Oab::de($params['oab'] ?? null);
+        if (($this->portalAtual['codigo_tribunal'] ?? null) !== '8.05' || ($params['carteira_oab'] ?? false) !== true
+            || $oab === null || ! preg_match('/^\S+\s+\S+/u', $nome)
+            || ! empty($params['processo']) || ! empty($params['documento'])) {
+            return $this->falha('A carteira do TJBA exige a OAB sem complemento e o nome completo da Militância.');
+        }
+
+        $orcamento = min((int) $this->portalAtual['max_buscas'], (int) ($params['max_buscas'] ?? 1));
+        $tempo = min((int) $this->portalAtual['tempo_max_s'], (int) ($params['tempo_max_s'] ?? PHP_INT_MAX));
+        if ($orcamento < 1 || $tempo < 1 || (int) config('consultas.providers.tjba_pje.max_conferencias_ficha', 300) < 1) {
+            return $this->falha('A carteira não tem orçamento para pesquisar e conferir as fichas do TJBA.');
+        }
+        $this->prazo = min($this->prazo, microtime(true) + $tempo);
+
+        // O formulário admite 12 meses por nome. A Militância cobre o histórico desde 1900.
+        $hoje = now('America/Sao_Paulo');
+        $janela = ['de' => $hoje->copy()->subYearNoOverflow()->toDateString(), 'ate' => $hoje->toDateString(), 'filtrar' => true];
+
+        return $this->relacaoParticionada($url, ['size' => $tamanho, 'nomeAdvogado' => $nome],
+            $this->portalAtual['max_paginas'], [$janela], $orcamento, $params, $oab);
+    }
+
     private function relacaoPaginada(string $url, string $documento, int $tamanho, array $params): RespostaProvider
     {
         $complemento = array_key_exists('periodos', $params);
@@ -324,7 +355,7 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
                 'filtrar' => $p['de'] !== null,
             ], array_values($periodos));
 
-            return $this->relacaoParticionada($url, $documento, $tamanho, $limitePaginas, $janelas, $orcamento, $params);
+            return $this->relacaoParticionada($url, ['size' => $tamanho, 'documento' => $documento], $limitePaginas, $janelas, $orcamento, $params);
         }
 
         $relacao = $evidencias = $pendentes = [];
@@ -389,14 +420,14 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
             && checkdate((int) $partes[2], (int) $partes[3], (int) $partes[1]);
     }
 
-    private function relacaoParticionada(string $url, string $documento, int $tamanho, int $limitePaginas, array $janelas, int $orcamento, array $params): RespostaProvider
+    private function relacaoParticionada(string $url, array $filtro, int $limitePaginas, array $janelas, int $orcamento, array $params, ?Oab $oab = null): RespostaProvider
     {
         $particao = (new PjeParticaoPorAutuacao)->executar(
             $janelas,
             $orcamento,
             max(1, (int) ($this->portalAtual['buscas_paralelas'] ?? 8)),
             $this->prazo,
-            fn (array $lote) => $this->buscarLoteDeAutuacoes($url, ['size' => $tamanho, 'documento' => $documento], $limitePaginas, $lote),
+            fn (array $lote) => $this->buscarLoteDeAutuacoes($url, $filtro, $limitePaginas, $lote),
         );
         $linhas = $particao['linhas'];
         $pendentes = $particao['periodos_pendentes'];
@@ -414,10 +445,92 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
 
             return new RespostaProvider('retry', $erro?->httpCode ?? ($particao['respondidos'] ? 200 : 0),
                 ['data' => [$data]], $erro?->mensagem ?? 'A consulta pública do PJe não confirmou uma relação completa.',
-                false, $this->custoCaptcha, $particao['evidencias']);
+                false, $this->custoCaptcha, $oab === null ? $particao['evidencias'] : []);
         }
 
-        return $this->respostaDaRelacao($url, $documento, $linhas, $particao['evidencias'], $params, $data);
+        if ($oab !== null) {
+            return $this->conferirOabNaFicha($url, $linhas, $oab, $data);
+        }
+
+        return $this->respostaDaRelacao($url, $filtro['documento'], $linhas, $particao['evidencias'], $params, $data);
+    }
+
+    /** Não devolver candidatos, nomes ou identificadores efêmeros à carteira. */
+    private function conferirOabNaFicha(string $url, array $linhas, Oab $oab, array $data): RespostaProvider
+    {
+        $limite = (int) config('consultas.providers.tjba_pje.max_conferencias_ficha', 300);
+        $processos = [];
+        $descartados = $pendentes = 0;
+        foreach ($linhas as $i => $linha) {
+            $cnj = $linha['numeroProcesso'];
+            $id = $linha['idProcesso'] ?? null;
+            if (! preg_match('/^(?:\d{13}805\d{4}|\d{7}-\d{2}\.\d{4}\.8\.05\.\d{4})(?:R[1-3])?$/D', $cnj)
+                || (! is_string($id) && ! is_int($id)) || trim((string) $id) === ''
+                || $i >= $limite || microtime(true) >= $this->prazo) {
+                $pendentes++;
+
+                continue;
+            }
+            $confere = $this->oabNosPolos($url.'/'.rawurlencode((string) $id), $oab);
+            if ($confere === null) {
+                $pendentes++;
+            } elseif (! $confere) {
+                $descartados++;
+            } else {
+                // Os recursos R1 a R3 usam o mesmo CNJ base que a Militância.
+                $numero = $this->numeroCnj(preg_replace('/R[1-3]$/D', '', $cnj));
+                $processos[$numero] = ['processo' => $numero, 'oab_na_ficha' => true, 'identidade_confirmada' => true];
+            }
+        }
+
+        $data['processos'] = array_values($processos);
+        $data['total_encontrado'] = count($processos);
+        $data['homonimos_descartados'] = $descartados;
+        $data['fichas_truncadas'] = $pendentes;
+        $data['relacao_truncada'] = $data['relacao_truncada'] || $pendentes > 0;
+        $status = $processos !== [] ? 'sucesso' : ($data['relacao_truncada'] ? 'retry' : 'nao_encontrado');
+
+        return new RespostaProvider($status, 200, ['data' => [$data]],
+            $status === 'retry' ? 'O PJe não confirmou a relação da OAB.' : null, false, $this->custoCaptcha, [], true);
+    }
+
+    /** A ficha não exige novo captcha. Sem os dois polos legíveis só uma confirmação é conclusiva. */
+    private function oabNosPolos(string $base, Oab $oab): ?bool
+    {
+        // Compare a matrícula inteira. BA25 não casa com BA25.510, nem BA25510 com BA25510 A.
+        $padrao = '/\bOAB\s*([A-Z]{2}\s*[\d.]+(?:[\s\/-]*[A-Z]\b)?)(?=\s*(?:[-(,;]|$))/iu';
+        $integra = true;
+        $leuInscricao = false;
+        foreach (['poloAtivo', 'poloPassivo'] as $polo) {
+            $partes = $this->json($base.'/'.$polo.'?page=0&size='.$this->tamanhoDaFicha(), exigirListaCompleta: true);
+            if ($partes === null) {
+                $integra = false;
+
+                continue;
+            }
+            foreach ($partes as $parte) {
+                if (! is_array($parte) || ! is_string($parte['tipo'] ?? null)) {
+                    $integra = false;
+
+                    continue;
+                }
+                if (! preg_match('/ADVOGAD|PROCURADOR|DEFENSOR/i', $parte['tipo'])) {
+                    continue;
+                }
+                if (! is_string($parte['participante'] ?? null) || ! preg_match($padrao, $parte['participante'], $m)
+                    || ($inscricao = Oab::completa($m[1])) === null) {
+                    $integra = false;
+
+                    continue;
+                }
+                $leuInscricao = true;
+                if ($inscricao->paraDjen() === $oab->paraDjen()) {
+                    return true;
+                }
+            }
+        }
+
+        return $integra && $leuInscricao ? false : null;
     }
 
     private function buscarLoteDeAutuacoes(string $url, array $filtro, int $limitePaginas, array $lote): array
@@ -425,6 +538,11 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
         $configuracao = $this->configuracaoCaptcha();
         if ($configuracao instanceof RespostaProvider) {
             return array_fill(0, count($lote), $configuracao);
+        }
+
+        // A configuração também levou tempo. Não encomende outro lote perto do fim da carteira.
+        if (isset($filtro['nomeAdvogado']) && $this->prazo - microtime(true) <= max(30, (int) config('services.twocaptcha.intervalo_segundos', 5))) {
+            return array_fill(0, count($lote), null);
         }
 
         [$chave, $frontend] = $configuracao;
@@ -937,7 +1055,7 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
      *
      * @return mixed
      */
-    private function json(string $url)
+    private function json(string $url, bool $exigirListaCompleta = false)
     {
         try {
             $resposta = $this->obter($url);
@@ -951,7 +1069,14 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
 
         $corpo = $resposta->json();
 
-        return is_array($corpo) ? ($corpo['result'] ?? null) : null;
+        $resultado = is_array($corpo) ? ($corpo['result'] ?? null) : null;
+        if ($exigirListaCompleta && (! is_array($resultado) || ! array_is_list($resultado)
+            || ($corpo['status'] ?? 'ok') !== 'ok' || ($corpo['pageInfo']['last'] ?? 1) > 1
+            || ($corpo['pageInfo']['count'] ?? count($resultado)) !== count($resultado))) {
+            return null;
+        }
+
+        return $resultado;
     }
 
     /**

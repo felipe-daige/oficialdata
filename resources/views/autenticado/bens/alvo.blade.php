@@ -1020,6 +1020,9 @@
                     </ul>
                 </section>
             @endforeach
+            @if(collect($bens)->contains(fn ($bem) => in_array($bem->tipo, Bem::TIPOS_IMOVEL_COM_MATRICULA, true) && filled($matriculaBase($bem))))
+                <x-convite-ficha origem="bens" />
+            @endif
         </div>
     @endif
 

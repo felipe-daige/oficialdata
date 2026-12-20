@@ -5,13 +5,23 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Navegação da API](plataforma/api/README.md) com a fonte Inter e os scripts servidos pelo domínio da documentação.
+
+- [x] 20/12/2026 — [Indicação da Ficha do Imóvel](produtos/landing.md#indicação-da-ficha-do-imóvel) nas vitrines e nos resultados, com retorno ao formulário da OficialData após login ou cadastro.
+
+- [x] 20/12/2026 — [Navegação pública](produtos/landing.md) com cabeçalho compartilhado com a documentação da API, menus ilustrados e rodapé por grupos.
+
 - [x] 20/12/2026 — [Home](produtos/landing.md) com botão para o catálogo geral e convite final compacto com ilustração da investigação.
 
 - [x] 20/12/2026 — [Nomes e documentos no Estúdio](plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) com grafia uniforme em Investigação, Processos e painéis da área logada.
 
 - [x] 20/12/2026 — [Identificação de fichas no Estúdio](plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) com silhueta para pessoas e prédio para empresas em perfis, miniaturas e painéis.
 
+- [x] 20/12/2026 — O [índice da ficha de Investigação](produtos/investigacao/README.md#piloto-administrativo) usa o ícone de pessoa ou empresa do cabeçalho no computador e no celular.
+
 - [x] 20/12/2026 — [Home de investigação](produtos/landing.md) com fontes junto ao CTA, ficha de Maria após a abertura, perguntas ilustradas e convite final.
+
+- [x] 20/12/2026 — [TJPB de 1º grau](provedores/tjpb/README.md) aproveita a página pública carregada na aba e limita a uma tarefa por sessão. Prova real pendente.
 
 - [x] 20/12/2026 — [Imagem do RPA](plataforma/rpa/rebuild-rpa-1.md#4-o-build) com recorte corrigido, proxy e PJe preservados para a próxima recriação autorizada.
 
@@ -42,6 +52,8 @@ tags: [backlog]
 - [x] 20/12/2026 — [Menu do Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com saldo de consultas especiais e indicação do ciclo mensal ou do período de teste.
 
 - [x] 20/12/2026 — [Cabeçalho do Estúdio](plataforma/sidebar.md#navegação-do-estúdio) reúne título, ação principal, retorno nos detalhes e tema em desktop e celular.
+
+- [x] 20/12/2026 — [Carteira OAB do TJBA](provedores/tjba/sistemas.md#carteira-oab-no-pje-2x) no Jurídico e no monitoramento, com confirmação na ficha e trava de captcha no comando.
 
 - [x] 20/12/2026 — [Histórico do Estúdio](produtos/investigacao/README.md) com botão destacado e rótulo simplificado.
 
