@@ -34,6 +34,8 @@
 
         check: "m4 12 5 5L20 6",
         cross: "m6 6 12 12M6 18 18 6",
+        identidade: "M3 4h18v16H3zM13 9h5m-5 5h5M10 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 16a3 3 0 0 1 6 0",
+        registro: "M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M7 3v18M10 8h6m-6 4h5",
         renovar: "M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5",
         indisponivel: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M5.64 5.64l12.72 12.72",
         bell: "M18 9a6 6 0 0 0-12 0c0 6-3 7-3 7h18s-3-1-3-7M10 20q2 2 4 0",
@@ -126,9 +128,12 @@
         }
         return fields;
     }
-    function identityBadges(pj, status, obito) {
+    function identityBadges(pj, status, obito, interactive = false) {
+        const tag = (key, glyph, label, tone) => interactive
+            ? `<button class="badge pfCheck" type="button" data-check="${key}" aria-haspopup="dialog" data-tone="${tone}" style="${badgeStyle(tone)}">${icon(glyph)}${esc(label)}${icon("arrow")}</button>`
+            : badge(label, tone);
         return (
-            badge(
+            tag("cadastro", pj ? "empresa" : "identidade",
                 status
                     ? (pj ? "CNPJ " : "CPF ") + status
                     : "Situação não consultada",
@@ -140,7 +145,7 @@
             ) +
             (pj
                 ? ""
-                : badge(
+                : tag("obito", "registro",
                       obito || "Óbito não informado",
                       obito === "Óbito registrado" ? "orange" : "gray",
                   ))
@@ -597,14 +602,35 @@
             }
             section.hidden = !section.querySelector(".pfRow:not([hidden])");
         }
-        const list = all(".pfOffer");
+        const extra = $(".pfOffers");
+        const explore = $("#pfExplore");
+        explore.closest("label").hidden = !!q || !$(".pfTopic");
+        const local = q ? "" : compact(explore.value);
         let matches = 0;
-        for (const item of list) {
-            const match = compact(item.textContent).includes(q);
-            item.hidden = !match || (!q && mode === "all");
-            if (match) matches++;
+        for (const group of all(".pfTopic")) {
+            let count = 0;
+            const heading = group.querySelector("strong").textContent;
+            for (const item of group.querySelectorAll(".pfOffer")) {
+                const text = compact(heading + " " + item.textContent);
+                const match = text.includes(q) && text.includes(local);
+                if (match) count++;
+                item.hidden = !match || (count > 5 && !group.hasAttribute("data-expanded"));
+            }
+            group.hidden = !count;
+            group.querySelector("b").textContent = count;
+            const more = group.querySelector("button");
+            more.hidden = count <= 5;
+            more.textContent = group.hasAttribute("data-expanded") ? "Mostrar menos" : `Ver mais ${count - 5}`;
+            if (q || local) group.open = !!count;
+            else if (group.dataset.searching) group.open = false;
+            group.dataset.searching = q || local ? "1" : "";
+            matches += count;
         }
-        $(".pfOffers").hidden = mode === "results" || (!!q && !matches);
+        const empty = $("#pfExtraEmpty");
+        empty.hidden = matches > 0 || !extra.dataset.loaded;
+        empty.textContent = local ? "Nenhuma fonte encontrada. Tente outro termo." : "Não há outras fontes disponíveis para esta ficha.";
+        $("#pfExtraCount").textContent = matches ? matches + (matches === 1 ? " fonte" : " fontes") : "";
+        extra.hidden = mode === "results" || (!!q && !matches);
 
         $("#pfEmpty").hidden = !!$(
             ".pfSection:not([hidden]), .pfOffers:not([hidden])",
@@ -614,13 +640,13 @@
         const nav = $("#pfNav"),
             dialog = $("#pfJump"),
             content = $("#content");
-        const sections = all(".pfSection");
+        const sections = all(".pfSection, .pfOffers");
         const targets = [];
         const menu = $(".pfIndex");
         menu.replaceChildren();
         for (const section of sections) {
             const rows = [...section.querySelectorAll(".pfRow")];
-            if (!rows.length) continue;
+            if (!rows.length && !section.classList.contains("pfOffers")) continue;
             const title = section.querySelector("h2").textContent;
             const b = document.createElement("button");
             const total = section.querySelectorAll("[data-preset]").length;
@@ -661,10 +687,11 @@
         };
         const highlight = () => {
             const y = nav.getBoundingClientRect().bottom + 48;
+            const atBottom = content.scrollHeight - content.scrollTop - content.clientHeight <= 2;
             const current =
                 sections
                     .filter(
-                        (s) => !s.hidden && s.getBoundingClientRect().top <= y,
+                        (s) => !s.hidden && (atBottom || s.getBoundingClientRect().top <= y),
                     )
                     .at(-1) || sections.find((s) => !s.hidden);
             for (const b of menu.children)
@@ -858,7 +885,7 @@
             );
         const status = pj ? root.meta?.situacao_cadastral : d.situacao;
         const tags = [
-            identityBadges(pj, status, d.obito),
+            identityBadges(pj, status, d.obito, true),
             groups.law.length &&
                 badge(
                     groups.law.length +
@@ -1051,7 +1078,14 @@
         <div class="vLayout profile"><div class="pfPaper">
         <div id="pfEmpty" hidden>Nenhum item neste filtro. <button id="pfClear">Mostrar tudo</button></div>
         ${rede.truncado ? '<div class="notice">Dados parciais nesta ficha.</div>' : ""}
-        ${body}<article class="pfOffers vSheet"><div class="vHeading"><h2>Mais consultas</h2><button id="allSources" class="plain">Ver todas ${icon("arrow")}</button></div><div id="pfOptions">Carregando catálogo…</div></article>
+        ${body}<article class="pfOffers vSheet" data-kind="organizar">
+            <div class="vHeading"><h2>Explorar por assunto</h2><small id="pfExtraCount" role="status"></small></div>
+            <p>Consultas disponíveis fora dos atalhos, sem histórico nesta ficha.</p>
+            <label class="vFind">${icon("busca")}<input id="pfExplore" type="search" placeholder="Buscar por fonte ou órgão" aria-label="Buscar nas fontes complementares"></label>
+            <div id="pfOptions">Carregando catálogo…</div>
+            <p id="pfExtraEmpty" hidden></p>
+            <button id="allSources" class="plain">Catálogo completo ${icon("arrow")}</button>
+        </article>
         </div><aside><section><h3 class="vFlex">${icon("list")}Nesta ficha</h3><p class="pfProgress">Consultas concluídas / previstas, incluindo indisponíveis</p><nav class="pfIndex"></nav></section>
         <section class="vLog"><h3 class="vFlex">${icon("note")}Caderno</h3><div id="pfRecent"></div><button class="vInline" id="openNotes">Abrir anotações ${icon("arrow")}</button></section>
         </aside></div></div>
@@ -1070,7 +1104,11 @@
         <article data-page="3" class="vSheet notebook" hidden><div class="vHeading"><h2>Anotações da investigação</h2></div>
         <div id="pfHistory"></div><p>Registre tentativas de contato, visitas e próximos passos.</p><textarea id="pfNote" aria-label="Anotações da ficha" maxlength="10000" placeholder="Escreva uma anotação…">${esc(estado.nota)}</textarea>
         <div class="line"><small id="pfSaved" role="status">Só na sua conta</small><button id="saveNote" class="primary">Salvar</button></div></article>
-        </div></div>
+        </div>
+        <dialog id="pfCheckDialog" aria-labelledby="pfCheckTitle">
+            <form method="dialog" class="line"><h2 id="pfCheckTitle"></h2><button aria-label="Fechar">${icon("cross")}</button></form>
+            <div id="pfCheckBody"></div>
+        </dialog></div>
         <dialog id="pfJump" aria-label="Seções da ficha"></dialog>
         <dialog id="pfRegister" aria-label="Registrar tentativa">
             <form method="dialog" class="line"><h2>Registrar tentativa</h2><button aria-label="Fechar">${icon("cross")}</button></form>
@@ -1091,11 +1129,16 @@
                 b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
             profileLimits();
         };
-        find.oninput = profileLimits;
+        find.oninput = () => {
+            $("#pfExplore").value = "";
+            profileLimits();
+        };
+        $("#pfExplore").oninput = filterProfile;
         for (const b of all(".pfFilters [data-mode]"))
             b.onclick = () => apply(b.dataset.mode);
         $("#pfClear").onclick = () => {
             find.value = "";
+            $("#pfExplore").value = "";
             apply("all");
         };
         const options = $(".vOptions");
@@ -1338,6 +1381,37 @@
         const dialog = $("#sourceDialog"),
             offers = $("#pfOptions");
         const stock = api("/catalogo/" + p.id);
+        const checkDialog = $("#pfCheckDialog");
+        const checkBody = $("#pfCheckBody");
+        for (const button of el.querySelectorAll("[data-check]")) {
+            button.onclick = async () => {
+                const death = button.dataset.check === "obito";
+                const title = death ? "Consulta de óbito" : pj ? "Situação do CNPJ" : "Situação do CPF";
+                $("#pfCheckTitle").textContent = title;
+                checkBody.textContent = "Carregando…";
+                checkDialog.showModal();
+                const catalog = await stock.catch(() => null);
+                if (!checkDialog.open) return;
+                const sources = death
+                    ? [["obito", "Óbito por CPF"], ["obito_registro", "Localizar registro de óbito"]]
+                    : [[pj ? "cadastro" : "cadastro_pf", title]];
+                if (death && completed.has("obito_parentescos"))
+                    sources.push(["obito_parentescos", "Óbito e parentesco"]);
+                if (death && (catalog?.some((c) => c.chave === "cadastro_pf") || (d.obito && completed.has("cadastro_pf"))))
+                    sources.push(["cadastro_pf", "CPF na Receita · indicação do ano de óbito"]);
+                const links = sources.map(([key, label]) => {
+                    const source = catalog?.find((c) => c.chave === key);
+                    const past = completed.get(key);
+                    const pending = results.get(key)?.estado === "Consulta em andamento";
+                    const reason = pending ? "Em andamento" : catalog ? "Indisponível" : "Catálogo não carregado";
+                    const action = source && !pending
+                        ? `<a href="${escapeHtml(source.url)}">${icon("busca")}${past ? "Reconsultar" : "Consultar"}${source.preco_label ? " · " + esc(source.preco_label) : ""}</a>`
+                        : `<button disabled>${icon(pending ? "clock" : "indisponivel")}${reason}</button>`;
+                    return `<section><strong>${esc(label)}</strong>${past ? `<a href="${escapeHtml(past.detalhes_url)}">Ver resultado ${esc(past.consultado_em)}${icon("arrow")}</a>` : ""}${action}</section>`;
+                });
+                checkBody.innerHTML = `<p>${esc(button.textContent)}</p>` + links.join("");
+            };
+        }
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
             for (const button of el.querySelectorAll("[data-judicial]")) {
@@ -1383,6 +1457,7 @@
                 }
             }
             if (!catalog) {
+                $("#allSources").hidden = true;
                 offers.innerHTML = "<small>Não foi possível carregar as fontes.</small>";
                 return;
             }
@@ -1393,13 +1468,31 @@
                 "sefaz_sp_cadin", "pref_sp_cadin", "sefaz_mg_cadin", "sefaz_mg_protesto",
                 "pge_sp_cndt", "car_imovel", "car_demonstrativo",
             ]);
-            offers.innerHTML = catalog
-                .filter((c) => !presets.has(c.chave) && !results.has(c.chave) && !catalogOnly.has(c.chave))
-                .map(
-                    (c) =>
-                        `<a class="pfOffer" title="${esc(c.nome)}" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, c.marca?.nome || c.grupo)}${c.preco_label ? `<small class="offerAmount">${esc(c.preco_label)}</small>` : ""}</div>${icon("arrow")}</a>`,
-                )
-                .join("");
+            const topics = new Map();
+            for (const c of catalog) {
+                if (presets.has(c.chave) || results.has(c.chave) || catalogOnly.has(c.chave)) continue;
+                const title = c.grupo || "Outras fontes";
+                if (!topics.has(title)) topics.set(title, []);
+                topics.get(title).push(c);
+            }
+            $(".pfOffers").dataset.loaded = "1";
+            offers.innerHTML = [...topics].sort(([a], [b]) => a.localeCompare(b, "pt-BR")).map(([title, items]) => {
+                const glyph = /judic|process|justi/i.test(title) ? "processo"
+                    : /imóv|rural|patrim/i.test(title) ? "home"
+                    : /crédito|passivo|dívida/i.test(title) ? "wallet"
+                    : /pessoa/i.test(title) ? "pessoa" : "doc";
+                const links = items.map((c) =>
+                    `<a class="pfOffer" title="${esc(c.nome)}" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount">${esc(c.preco_label)}</small>` : ""}</div>${icon("arrow")}</a>`
+                ).join("");
+                return `<details class="pfTopic"><summary>${icon(glyph)}<strong>${esc(title)}</strong><b></b>${icon("arrow")}</summary>${links}<button class="plain" type="button"></button></details>`;
+            }).join("");
+            offers.onclick = (event) => {
+                const button = event.target.closest(".pfTopic button");
+                if (!button) return;
+                const topic = button.closest("details");
+                if (!topic.toggleAttribute("data-expanded")) topic.querySelector("summary").focus();
+                filterProfile();
+            };
         }
         stock.catch(() => null).then((catalog) => {
             if (!offers.isConnected) return;

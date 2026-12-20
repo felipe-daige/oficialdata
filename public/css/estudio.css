@@ -3737,7 +3737,105 @@ body.dark #pfV4 {
     color: var(--a);
 }
 #pfV4 #pfOptions {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    align-items: start;
+}
+#pfV4 .pfOffers p, #pfV4 #pfExtraCount {
+    color: var(--m);
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 12px 0;
+}
+#pfV4 #pfExtraCount { white-space: nowrap; margin: 0; }
+#pfV4 .pfOffers .vFind { width: 100%; max-width: none; margin: 0; }
+#pfV4 .pfOffers .vFind input { flex: 1; min-width: 0; }
+#pfV4 .pfTopic {
+    border: 1px solid var(--b);
+    border-radius: 10px;
+    min-width: 0;
+}
+#pfV4 .pfTopic[open] { grid-column: 1/-1; }
+#pfV4 .pfTopic summary {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 52px;
+    border-radius: 9px;
+    padding: 10px 12px;
+    color: var(--t);
+}
+#pfV4 .pfTopic strong { font-size: 15px; font-weight: 550; }
+#pfV4 .pfTopic summary svg { width: 18px; height: 18px; color: var(--a); flex: none; }
+#pfV4 .pfTopic b {
+    margin-left: auto;
+    min-width: 26px;
+    text-align: center;
+    color: var(--m);
+    font-size: 14px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+}
+#pfV4 .pfTopic[open] summary svg:last-child { transform: rotate(90deg); }
+#pfV4 .pfTopic[open] summary, #pfV4 .pfTopic :is(summary,a):is(:hover,:focus-visible) {
+    background: var(--soft);
+}
+#pfV4 .pfTopic .pfOffer {
+    border: 0;
+    border-top: 1px solid var(--b);
+    color: var(--t);
+    padding: 12px;
+}
+#pfV4 .pfTopic .pfOffer .pfValue { white-space: normal; overflow-wrap: anywhere; }
+#pfV4 .pfTopic .pfOffer .grow { min-width: 0; }
+#pfV4 .pfTopic button, #pfV4 #allSources { min-height: 44px; margin: 4px auto; }
+#pfV4 .pfCheck {
+    gap: 6px;
+    min-height: 36px;
+    border: 1px solid var(--b);
+    text-align: left;
+}
+#pfV4 .pfCheck svg { flex: none; width: 17px; height: 17px; }
+#pfV4 .pfCheck svg:last-child { width: 14px; margin-left: auto; }
+#pfV4 .pfCheck[data-tone="gray"] { color: var(--t) !important; }
+#pfV4 .pfCheck:is(:hover,:focus-visible) { border-color: var(--a); }
+#pfV4 #pfCheckDialog {
+    padding: 18px;
+    max-height: 85dvh;
+    background: var(--p);
+    color: var(--t);
+    border: 1px solid var(--b);
+    border-radius: 16px;
+}
+#pfCheckBody p { margin: 0; color: var(--m); font-size: 14px; }
+#pfCheckDialog form { justify-content: space-between; }
+#pfCheckDialog form button { width: 40px; height: 40px; }
+#pfCheckBody section {
+    display: grid;
+    gap: 8px;
+    border-top: 1px solid var(--b);
+    margin-top: 12px;
+    padding-top: 14px;
+}
+#pfCheckBody :is(a, button) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 6px 10px;
+    font-size: 14px;
+    min-height: 44px;
+    border-radius: 8px;
+    color: var(--a);
+    background: var(--soft);
+}
+#pfV4 #pfCheckBody button:disabled { color: var(--m); background: var(--bg); opacity: 1; }
+#pfCheckBody a:is(:hover,:focus-visible) { outline: 1px solid var(--a); }
+@media (max-width: 820px) {
+    #pfV4 .pfCheck { min-height: 44px; }
+}
+@media (max-width: 540px) {
+    #pfV4 .vTags { display: contents; }
+    #pfV4 .pfCheck { flex: 1 0 100%; justify-content: flex-start; }
 }
 #pfV4 .pfPaper {
     container-type: inline-size;
