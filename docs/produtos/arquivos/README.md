@@ -1,11 +1,17 @@
 ---
 status: concluido
-atualizado: 2026-11-14
+atualizado: 2026-12-20
 owner: Codex
 tags: [produtos, arquivos]
 ---
 
 # Meus Arquivos e gestão de armazenamento
+
+## Documentos no Estúdio
+
+- [x] 20/12/2026 — Em `/app/arquivos?estudio=1`, a lista mostra origem, data, ação de download e quantidade de anexos nos relatórios. O acesso à gestão de espaço fica ao lado do consumo. Busca e filtros mantêm a consulta GET.
+
+Log de 20/12/2026 — Revisão no Chromium com arquivos fictícios em celular e desktop nos dois temas, incluindo busca vazia, nomes longos e seleção de arquivo.
 
 ## Filtros automáticos — 14/11/2026
 

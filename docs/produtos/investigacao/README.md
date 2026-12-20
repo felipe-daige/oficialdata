@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) organiza a lista em colunas no desktop e mantém o download junto ao nome no celular.
+
+Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com dados de teste.
+
 - [x] 20/12/2026 — Parentes exibe o grau de parentesco e a origem uma vez por vínculo, preservando Indício e o acesso às evidências. Quando já há parentes e consulta concluída, Contatos e parentes abre o resultado e a opção de reconsulta com preço. A negativa nacional confirmada aparece como Sem protestos em verde.
 
 - [x] 20/12/2026 — As marcas da ficha ocupam uma moldura de 40 × 32 px à esquerda do conteúdo, com 8 px de distância e proporção preservada. Contatos e Origens agrupam as marcas distintas em uma coluna. Os links de Dados pessoais mostram a marca ao lado do nome da fonte quando disponível.
