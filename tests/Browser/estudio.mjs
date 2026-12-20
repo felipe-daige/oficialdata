@@ -1002,6 +1002,16 @@ try {
         assert.equal(await where.locator(".pfRow").count(), 3);
         assert.equal(await where.locator(".pfRow[data-kind=home] .pfContact").count(), 17);
         assert.equal(await where.locator(".pfRow[data-kind=telefone] .pfContact").count(), 7);
+        for (const kind of ["home", "telefone", "email"]) {
+            const contact = where.locator(`.pfRow[data-kind=${kind}] .pfContact`).first();
+            assert.equal(await contact.locator('.stamp img[src$="quod-estudio.png"]').count(), 1);
+            assert.ok(await contact.evaluate((el) => {
+                const logo = el.querySelector(".stamp").getBoundingClientRect();
+                const value = el.querySelector(".pfValue").getBoundingClientRect();
+                return logo.width === 40 && logo.height === 32 && logo.right < value.left && Math.abs(logo.top - value.top) < 2;
+            }));
+        }
+        assert.equal(await personal.locator('a[href="/origem-quod"] > .stamp img').count(), 1);
         assert.equal(await where.locator(".pfRow[data-kind=email] .pfAgreement").count(), 0);
         assert.deepEqual(await where.locator(".pfAgreement").allTextContents(), ["2 fontes", "2 fontes"]);
         assert.equal(await p.locator('.pfSection[data-kind=users] .pfAgreement').innerText(), "2 fontes");
