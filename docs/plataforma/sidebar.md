@@ -9,6 +9,10 @@ tags: [plataforma, sidebar]
 
 ### Navegação do Estúdio
 
+- [x] 20/12/2026 — **Especiais** mostra o saldo de consultas especiais abaixo das cotas diárias. O calendário indica a renovação mensal no ciclo da assinatura. No teste manual, mostra o período de teste e avisa se o limite for atingido.
+
+Log 20/12/2026 — O Estúdio pede o saldo a `FranquiaConsumo::especiais()`, que lê o limite e as unidades livres em `FranquiaCota`. A linha só aparece em planos com essa [cota](camada-consultas/cota-diaria.md#contrato).
+
 - [x] 20/12/2026 — O cartão do plano mostra quantas unidades restam de cada cota. A barra representa a parcela disponível e fica âmbar a partir de 80% de uso. Consultas e atos de cartório sem taxa compartilham o aviso de meia-noite quando ambos são diários. Cotas do ciclo e vagas de monitoramento ficam separadas.
 
 Log 20/12/2026 — Pest cobriu os saldos do Comercial, planos mensais e a ausência de cotas. Conferidos no Chromium o acesso ao saldo, o foco e a abertura por toque nos dois temas.

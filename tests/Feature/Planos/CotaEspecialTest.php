@@ -138,6 +138,20 @@ test('teto atingido: restante zero, card com "Limite do teste" e o preço', func
     $this->actingAs($user)->get('/app/consultas')->assertOk()->assertSee('Limite do teste', false);
 });
 
+test('o Estúdio mostra as especiais do teste e respeita seu limite antecipado', function (bool $esgotado) {
+    $user = trialEspecial();
+    if ($esgotado) {
+        app(FranquiaCota::class)->reservar($user, 0, celulasEspeciais('protestos', 17));
+    } else {
+        gastarEspeciais($user, 3);
+    }
+
+    $this->actingAs($user)->blade('<x-estudio.sidebar />')
+        ->assertSeeTextInOrder(['Especiais', $esgotado ? '0 de 75' : '72 de 75', $esgotado ? 'Limite do teste atingido' : 'Durante o teste'])
+        ->assertDontSeeText('Renovação mensal')
+        ->assertDontSeeText('R$');
+})->with([false, true]);
+
 test('localização não gasta a verba do teto (ponte de mensalidade fixa)', function () {
     $user = trialEspecial();
     app(FranquiaCota::class)->reservar($user, 0, celulasEspeciais('investigativa_cpf', 30));

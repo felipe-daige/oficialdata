@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Menu do Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com saldo de consultas especiais e indicação do ciclo mensal ou do período de teste.
+
 - [x] 20/12/2026 — [Histórico do Estúdio](produtos/investigacao/README.md) com botão destacado e rótulo simplificado.
 
 - [x] 20/12/2026 — [Consultas no Estúdio](produtos/investigacao/README.md) abre com o catálogo completo e rolagem independente no desktop.

@@ -109,6 +109,7 @@ test('a barra do Estúdio mostra o que resta de cada cota diária do Comercial',
     $sidebar->assertSeeTextInOrder([
         'Plano Comercial', 'Consultas', max(0, 175 - $consultas).' de 175',
         'Cartório sem taxa', max(0, 8 - $atos).' de 8', $aviso,
+        'Especiais', '150 de 150', 'Renovação mensal',
     ])->assertSeeInOrder(['href="/app/saldo"', 'width: '.$barraConsultas.'%', 'width: '.$barraAtos.'%'], false);
 
     expect(substr_count((string) $sidebar, 'meia-noite'))->toBe(1)
@@ -121,16 +122,47 @@ test('a barra do Estúdio mostra o que resta de cada cota diária do Comercial',
     'sem saldo negativo' => [176, 8, 0, 0, 2, 'Renovação à meia-noite'],
 ]);
 
+test('as especiais do Estúdio consideram o ciclo da conta e os estornos, sem afetar as cotas do dia', function ($usadas, $livres, $percentual, $alertas) {
+    $user = assinanteNaTela('corporativo');
+    $user->subscription->update(['iniciada_em' => now()->subDays(10), 'renova_em' => now()->addDays(20)]);
+    foreach ([[$usadas, 3, null], [8, 2, now()], [20, 35, null]] as [$unidades, $dias, $estorno]) {
+        FranquiaConsumoRegistro::create([
+            'account_id' => $user->ownedAccount->id,
+            'eixo' => EixoFranquia::ESPECIAIS,
+            'unidades' => $unidades,
+            'fonte_chave' => 'investigativa_cpf',
+            'alvo_chave' => 'PF:'.$dias,
+            'created_at' => now()->subDays($dias),
+            'estornado_em' => $estorno,
+        ]);
+    }
+
+    $sidebar = $this->actingAs($user)->blade('<x-estudio.sidebar />');
+    $sidebar->assertSeeTextInOrder([
+        '175 de 175', '8 de 8', 'Disponíveis até meia-noite',
+        'Especiais', $livres.' de 150', 'Renovação mensal',
+    ])->assertSeeInOrder(['Consultas especiais', 'width: '.$percentual.'%'], false)
+        ->assertDontSeeText('R$');
+
+    expect(substr_count((string) $sidebar, 'studioQuotaLow'))->toBe($alertas);
+})->with([
+    'consumo em outro dia' => [30, 120, 80, 0],
+    'aviso aos 80%' => [120, 30, 20, 1],
+    'esgotada' => [150, 0, 0, 1],
+]);
+
 test('a barra do Estúdio mantém o período do plano e omite cotas não contratadas', function ($plano, $aviso, $barras) {
     $sidebar = $this->actingAs(assinanteNaTela($plano))->blade('<x-estudio.sidebar />');
     $sidebar->assertSeeText($aviso)->assertDontSeeText('Cartório sem taxa');
 
     expect(substr_count((string) $sidebar, 'class="studioTrack"'))->toBe($barras);
-    if ($plano !== 'essencial') {
-        $sidebar->assertDontSeeText('meia-noite');
+    if ($plano === 'essencial') {
+        $sidebar->assertSeeTextInOrder(['Especiais', '10 de 10', 'Renovação mensal']);
+    } else {
+        $sidebar->assertDontSeeText('meia-noite')->assertDontSeeText('Especiais');
     }
 })->with([
-    'só consultas diárias' => ['essencial', 'Disponíveis até meia-noite', 1],
+    'consultas diárias e especiais mensais' => ['essencial', 'Disponíveis até meia-noite', 2],
     'consultas mensais e vagas para processos' => ['enterprise', 'Disponíveis neste ciclo', 2],
     'sem franquia' => ['free', 'Ver saldo e condições', 0],
 ]);

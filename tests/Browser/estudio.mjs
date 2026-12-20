@@ -251,7 +251,7 @@ const browser = await chromium.launch({
 try {
     for (const width of [320, 390, 820, 1440]) {
         const p = await browser.newPage({
-            viewport: { width, height: width === 320 ? 690 : 900 },
+            viewport: { width, height: width === 320 ? 690 : width === 390 ? 844 : 900 },
             hasTouch: width <= 820,
         });
         p.setDefaultTimeout(12000);
@@ -430,12 +430,18 @@ try {
             assert.equal(await plan.getAttribute("href"), "/app/saldo");
             assert.ok(await plan.evaluate((el) => {
                 const quotas = [...el.querySelectorAll(".studioQuota")];
-                return el.scrollWidth <= el.clientWidth && quotas.length === 2 && quotas.every((quota) => {
+                return el.scrollWidth <= el.clientWidth && quotas.length === 3 && quotas.every((quota) => {
                     const [label, amount, track] = [...quota.children].map(child => child.getBoundingClientRect());
                     return label.bottom <= track.top && amount.bottom <= track.top
                         && Math.abs(label.y - amount.y) < 4 && Math.abs(amount.right - track.right) < 1;
                 });
             }));
+            if (width === 390 || width === 1440) {
+                if (width === 1440) await p.setViewportSize({ width: 1280, height: 720 });
+                assert.ok(await p.locator("#rail .studioLinks").evaluate(el => el.scrollHeight <= el.clientHeight));
+                assert.ok(await p.locator("#rail footer").evaluate(el => el.scrollHeight <= el.clientHeight));
+                if (width === 1440) await p.setViewportSize({ width, height: 900 });
+            }
             await capture("menu-" + theme);
             if (width <= 820) await p.keyboard.press("Escape");
             else await p.mouse.move(540, 50);

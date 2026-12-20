@@ -16,7 +16,12 @@ export function componentes(html) {
                 <span>Cartório sem taxa</span><span class="studioAmount"><b>3</b> de 8</span>
                 <span class="studioTrack"><span style="width:37.5%"></span></span>
             </span>
-            <span class="studioHint"><svg aria-hidden="true"></svg>Disponíveis até meia-noite</span>`);
+            <span class="studioHint"><svg aria-hidden="true"></svg>Disponíveis até meia-noite</span>
+            <span class="studioQuota" title="Consultas especiais">
+                <span>Especiais</span><span class="studioAmount"><b>120</b> de 150</span>
+                <span class="studioTrack"><span style="width:80%"></span></span>
+            </span>
+            <span class="studioHint"><svg aria-hidden="true"></svg>Renovação mensal</span>`);
     return html.replace("<x-estudio.sidebar />", sidebar)
         .replace("<x-estudio.header />", view("header"));
 }
