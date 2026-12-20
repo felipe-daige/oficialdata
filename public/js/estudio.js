@@ -1064,7 +1064,6 @@
         <div class="pfIdentity"><small class="pfKicker">${pj ? "Pessoa jurídica" : "Pessoa física"}</small><h1>${esc(name)}</h1><div class="vDocument"><button data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${esc(titleDoc)} sem pontuação">${esc(titleDoc)}<i>${icon("copiar")}</i></button>${d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}</div></div>
         <div class="pfOverview">
             <div class="vTags">${tags.join("")}</div>
-            <button type="button" id="pfSummaryConsult" class="primary">${icon("busca")}Nova consulta</button>
         </div></div>
         ${signals ? `<div class="pfSignals" aria-label="Consultas com resultado irregular">${signals}</div>` : ""}
         <div class="pfMeter"><span><b>${progress} de ${presets.size}</b> consultas previstas concluídas</span>
@@ -1073,8 +1072,9 @@
         <div data-page="0">
         <div class="vBar pfFilters" id="pfNav">
         <div class="modes" role="group" aria-label="Mostrar na ficha"><button data-mode="all" aria-pressed="true">Tudo</button><button data-mode="results" aria-pressed="false">Resultados</button><button data-mode="new" aria-pressed="false">Consultar</button></div>
-        <label class="vFind">${icon("busca")}<input type="search" id="pfFind" placeholder="Buscar na ficha" aria-label="Buscar na ficha"></label>
-        <button class="indexBtn" data-index aria-label="Ir para uma seção">${icon("list")}</button></div>
+        <label class="vFind">${icon("busca")}<input type="search" id="pfFind" placeholder="Buscar" aria-label="Buscar na ficha"></label>
+        <button class="indexBtn" data-index aria-label="Ir para uma seção">${icon("list")}</button>
+        <button type="button" id="pfSummaryConsult" class="primary" aria-haspopup="dialog">${icon("plus")}Nova consulta</button></div>
         <div class="vLayout profile"><div class="pfPaper">
         <div id="pfEmpty" hidden>Nenhum item neste filtro. <button id="pfClear">Mostrar tudo</button></div>
         ${rede.truncado ? '<div class="notice">Dados parciais nesta ficha.</div>' : ""}

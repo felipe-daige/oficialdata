@@ -1025,7 +1025,18 @@ try {
                 });
             await p.click("#vTheme");
         }
-        await p.click("#pfSummaryConsult");
+        // A ação continua acessível ao chegar ao final da ficha.
+        await p.locator("#allSources").scrollIntoViewIfNeeded();
+        const action = p.locator("#pfNav #pfSummaryConsult");
+        assert.equal(await action.innerText(), "Nova consulta");
+        assert.ok(await action.evaluate((button) => {
+            const rect = button.getBoundingClientRect();
+            const search = document.querySelector("#pfFind").getBoundingClientRect();
+            return rect.top >= 0 && rect.bottom <= innerHeight && rect.right <= innerWidth &&
+                rect.left >= search.right && rect.top < search.bottom && rect.bottom > search.top &&
+                button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+        }));
+        await action.click();
         await p.locator('.sourceOpen[href="/jucesp"]').waitFor();
         await p.locator('.sourceOpen[href="/car"]').waitFor();
         await p.waitForSelector("#find");
