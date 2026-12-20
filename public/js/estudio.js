@@ -1947,7 +1947,7 @@
                         isRoot = n.id === root,
                         edge = edges(n.id)[0];
                     const type = isRoot
-                        ? "Investigado"
+                        ? (n.raiz_provisoria ? "A identificar" : "Investigado")
                         : {
                               home: "Endereço",
                               pessoa: "Pessoa",
@@ -2862,7 +2862,9 @@
                                 `<small>${esc(edge.explicacao)}</small>${contactActions(["telefone", "email", "home"].includes(kind(n)) ? label(n) : "", edge.id, a.layout.marcas?.[edge.id])}`,
                         )
                         .join("") +
-                    `<button class="link" data-go="${esc(a.rede.raiz)}">Voltar à ficha principal</button>`;
+                    (n.raiz_provisoria && id === a.rede.raiz
+                        ? `<a class="link" href="/app/investigacao/${Number(a.id)}">Continuar identificação no quadro clássico</a>`
+                        : `<button class="link" data-go="${esc(a.rede.raiz)}">Voltar à ficha principal</button>`);
                 if ($("#photo"))
                     $("#photo").onclick = async () => {
                         try {
