@@ -130,6 +130,12 @@ class EstudioController
                 $itens[] = [
                     'chave' => $chave, 'nome' => $f['nome'], 'grupo' => $grupo['label'],
                     'descricao' => $f['descricao'] ?? '', 'marca' => $this->marcaFonte($catalogo, $chave),
+                    'valor' => $f['preco_sob_consulta'] ? null : ($f['preco'] ?? null),
+                    'minimo' => (bool) $f['preco_a_partir_de'],
+                    'estado' => $ativa ? 'disponivel' : ($f['selecionavel'] ? 'indisponivel' : $f['estado']),
+                    'tipos' => $f['tipos_pessoa'] ?: $f['tipos_pessoa_planejados'],
+                    'esfera' => $f['esfera_label'], 'requisitos' => $f['requisitos_alvo'] ?? [],
+                    'pf' => $f['requisitos_pf'] ?? [],
                     'disponivel' => $ativa, 'preco' => $ativa ? $this->precoVitrine($f) : ($f['selecionavel'] ? 'Restrita' : $f['estado_label']),
                 ];
             }
@@ -142,6 +148,49 @@ class EstudioController
             'precoNome' => $nome['preco'] ?? null,
             'minimo' => (int) config('advocacia.sensivel.finalidade_min', 10),
         ])->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Fichas da conta e resultados recentes. Nunca expõe o JSON bruto da consulta. */
+    public function fichasConsulta(Request $request, FichaPessoa $fichas, \App\Services\Consultas\HistoricoPorIdentificador $historico)
+    {
+        $conta = $this->conta();
+        $dados = $request->validate(['q' => 'nullable|string|max:120', 'page' => 'nullable|integer|min:1|max:100000']);
+        $busca = trim($dados['q'] ?? '');
+        $documento = strtoupper(preg_replace('/[.\s\/-]/', '', $busca));
+
+        $carteira = DB::table('pessoas')->where('user_id', $conta)
+            ->selectRaw('documento, nome, created_at as data');
+        $clientes = DB::table('clientes')->where('user_id', $conta)->where('is_empresa_propria', false)
+            ->selectRaw(Documento::sqlChave('documento')." as documento, coalesce(nullif(razao_social, ''), nome) as nome, updated_at as data");
+        $participantes = DB::table('participantes')->where('user_id', $conta)
+            ->selectRaw("documento, razao_social as nome, updated_at as data");
+        $lista = DB::query()->fromSub($carteira->unionAll($clientes)->unionAll($participantes), 'a')
+            ->whereRaw("documento ~ '^(\\d{11}|[A-Z0-9]{12}\\d{2})$'")
+            ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('nome', 'ilike', "%$busca%")
+                ->when($documento !== '', fn ($b) => $b->orWhere('documento', 'like', "%$documento%"))))
+            ->selectRaw("documento, max(nullif(nome, '')) as nome, max(data) as ultima")
+            ->groupBy('documento')->orderByDesc('ultima')->orderBy('documento')->simplePaginate(30);
+        $docs = collect($lista->items())->pluck('documento');
+        $ids = DB::table('pessoas')->where('user_id', $conta)->whereIn('documento', $docs)->pluck('id', 'documento');
+        $doc = Documento::sqlChave("coalesce(nullif(r.alvo_documento,''), p.documento, c.documento)");
+        $resultados = \App\Models\ConsultaResultado::query()->from('consulta_resultados as r')
+            ->leftJoin('participantes as p', 'r.participante_id', '=', 'p.id')
+            ->leftJoin('clientes as c', 'r.cliente_id', '=', 'c.id')
+            ->whereIn('r.consulta_lote_id', $historico->lotesVisiveis($request->user()))
+            ->where(fn ($q) => $q->whereNull('r.participante_id')->orWhere('p.user_id', $conta))
+            ->where(fn ($q) => $q->whereNull('r.cliente_id')->orWhere('c.user_id', $conta))
+            ->whereIn(DB::raw($doc), $docs)->where('r.status', 'sucesso')
+            ->selectRaw("r.*, $doc as documento_ficha")->orderByDesc('r.id')->limit(100)->get()
+            ->groupBy('documento_ficha');
+
+        $pessoas = collect($lista->items())->map(function ($p) use ($ids, $resultados, $conta, $fichas) {
+            $resumos = $resultados->get($p->documento, collect())
+                ->flatMap(fn ($r) => $fichas->previasConsulta($conta, $r))->unique('chave')->values();
+
+            return ['id' => $ids[$p->documento] ?? null, 'nome' => $p->nome, 'documento' => $p->documento, 'historico' => $resumos];
+        });
+
+        return response()->json(['pessoas' => $pessoas, 'mais' => $lista->hasMorePages()])->header('Cache-Control', 'private, no-store');
     }
 
     public function emolumentos()
