@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — **Pessoas** e o seletor mostram as fichas salvas durante a sincronização. Com o acervo vazio, o primeiro lote pode aparecer antes de terminar a importação. Falhas preservam a lista e oferecem nova tentativa. O catálogo e os exemplos só carregam ao abrir Consultas.
+
+  `GET estudio/lista` aceita `modo=lista` (40 fichas), `seletor` (5 fichas), `recentes` (4 casos) e `casos` (até 100 casos). Sem modo, mantém a resposta conjunta. `POST estudio/sincronizar` informa `apos`, `mais` e `alterado`. Processa um bloco de até 100 resultados na abertura e até cinco blocos por continuação. O cache por conta guarda por 24 h a assinatura das versões de cada bloco no PostgreSQL. Mudanças em resultados antigos, participantes e clientes invalidam a assinatura. A gravação em lote preserva os nomes preenchidos e a identidade de cada origem.
+
 - [x] 20/12/2026 — No celular, **Nova ficha** acompanha a área visível quando o teclado abre. Os campos ficam lado a lado se o painel estiver largo e baixo. Em alturas mínimas, o painel prioriza os campos, **Cancelar** e **Salvar ficha**. Os filtros de Pessoas e Casos usam o seletor nativo com texto de 16 px. Ao girar o celular, a dica de busca se adapta à largura e conserva o texto digitado e o filtro escolhido.
 
 Log 20/12/2026 — Validados em Chromium, WebKit e Firefox a busca do Início e o filtro **Pessoas físicas** em 320 px, o retorno à lista e a rotação. A simulação do teclado alterou a altura e o deslocamento de `visualViewport` e conferiu o campo em foco, as duas ações e o reenvio após erro.
@@ -164,6 +168,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Carga de Pessoas verificada em `EstudioTest.php` e `tests/Browser/estudio-pessoas.mjs`. Com 500 resultados e 100 casos sintéticos, a primeira página passou de 29.480 para 6.398 bytes de JSON e a segunda sincronização de 6 para 1 requisição. No Chromium, em sete aberturas alternadas por versão com respostas simuladas de 120 ms por lote e 35 ms pela lista, a mediana até a primeira ficha passou de 1.246 para 405 ms em 390 px e de 1.108 para 393 ms em 1.440 px.
 
 - 20/12/2026 — Validada a ordem do foco do plano para o perfil e a saída. No celular, Tab após **Sair** volta ao início do menu.
 

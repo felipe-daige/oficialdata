@@ -21,16 +21,70 @@ final class AcervoInvestigativo
         DB::table('pessoas')->insertOrIgnore($chave);
         $pessoa = DB::table('pessoas')->where($chave);
         $id = (int) $pessoa->value('id');
-        if (trim((string) $nome) !== '' && $nome !== Documento::formatar($doc) && $nome !== $doc) {
-            $pessoa->whereNull('nome')->update(['nome' => trim($nome)]);
+        $nome = $this->nomeInformado($doc, $nome);
+        if ($nome !== null) {
+            $pessoa->whereNull('nome')->update(['nome' => $nome]);
         }
-        DB::table('pessoa_origens')->insertOrIgnore([
+        DB::table('pessoa_origens')->insertOrIgnore($this->origem($conta, $id, $tipo, $ref, $fonte, $papel, $caso, $partida));
+
+        return $id;
+    }
+
+    private function nomeInformado(string $doc, ?string $nome): ?string
+    {
+        return trim((string) $nome) !== '' && $nome !== Documento::formatar($doc) && $nome !== $doc ? trim($nome) : null;
+    }
+
+    private function origem(int $conta, int $id, string $tipo, string $ref, string $fonte, string $papel, ?int $caso, ?int $partida): array
+    {
+        return [
             'user_id' => $conta, 'pessoa_id' => $id, 'investigacao_id' => $caso,
             'partida' => $partida, 'tipo' => $tipo, 'referencia' => $ref, 'fonte' => $fonte, 'papel' => $papel,
             'evento' => hash('sha256', json_encode([$id, $tipo, $ref, $fonte, $papel, $caso, $partida], JSON_THROW_ON_ERROR)),
-        ]);
+        ];
+    }
 
-        return $id;
+    /**
+     * Cada partida é outro documento do mesmo lote. Resolver os IDs juntos preserva os vínculos
+     * mesmo quando uma pessoa é alvo de uma consulta e parente em outra.
+     *
+     * @param  list<array{documento:string,nome:?string,tipo:string,ref:string,fonte:string,papel:string,partida:?string}>  $registros
+     */
+    public function registrarResultados(int $conta, array $registros): bool
+    {
+        if (! $registros) {
+            return false;
+        }
+
+        $fichas = [];
+        foreach ($registros as $registro) {
+            $doc = $registro['documento'];
+            $fichas[$doc]['documento'] = $doc;
+            $fichas[$doc]['nome'] ??= $this->nomeInformado($doc, $registro['nome']);
+        }
+
+        return DB::transaction(function () use ($conta, $fichas, $registros) {
+            // O primeiro nome informado só preenche uma ficha sem nome, inclusive sob concorrência.
+            $mudancas = DB::affectingStatement('
+                insert into pessoas (user_id, documento, nome)
+                select ?, documento, nome from jsonb_to_recordset(?::jsonb) as f(documento text, nome text)
+                on conflict (user_id, documento) do update set nome = excluded.nome
+                where pessoas.nome is null and excluded.nome is not null
+            ', [$conta, json_encode(array_values($fichas), JSON_THROW_ON_ERROR)]);
+            $ids = DB::table('pessoas')->where('user_id', $conta)
+                ->whereIn('documento', array_keys($fichas))->pluck('id', 'documento');
+
+            foreach (array_chunk($registros, 500) as $bloco) {
+                $origens = [];
+                foreach ($bloco as $r) {
+                    $origens[] = $this->origem($conta, $ids[$r['documento']], $r['tipo'], $r['ref'], $r['fonte'],
+                        $r['papel'], null, $r['partida'] === null ? null : $ids[$r['partida']]);
+                }
+                $mudancas += DB::table('pessoa_origens')->insertOrIgnore($origens);
+            }
+
+            return $mudancas > 0;
+        });
     }
 
     private function redeLocal(int $conta, string $doc): array

@@ -12,11 +12,13 @@ use App\Services\Consultas\Fontes\CndMunicipalFonte;
 use App\Services\Consultas\HistoricoPorIdentificador;
 use App\Services\Investigacao\AcervoInvestigativo;
 use App\Services\Investigacao\FichaPessoa;
+use App\Services\Investigacao\SincronizarAcervo;
 use App\Support\AccountContext;
 use App\Support\Documento;
 use App\Support\LogoMiniatura;
 use App\Support\Uf;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -38,29 +40,65 @@ class EstudioController
     public function lista(Request $request)
     {
         $u = $this->conta();
+        $modo = $request->input('modo');
+        // Sem modo, conservar a resposta conjunta para os clientes anteriores.
+        $dados = in_array($modo, ['casos', 'recentes'], true) ? [] : $this->listarPessoas($request, $u);
+        if (! in_array($modo, ['lista', 'seletor'], true)) {
+            $dados['casos'] = $this->listarCasos($u, $modo === 'recentes' ? 4 : 100);
+        }
+
+        return response()->json($dados)->header('Cache-Control', 'private, no-store');
+    }
+
+    private function listarPessoas(Request $request, int $u): array
+    {
         $q = mb_substr(trim($request->string('q')->toString()), 0, 100);
-        $lista = DB::table('pessoas as p')->where('p.user_id', $u)
-            ->join('pessoa_origens as o', 'o.pessoa_id', '=', 'p.id')
-            ->leftJoin('investigacoes as i', 'o.investigacao_id', '=', 'i.id')
+        $seletor = $request->input('modo') === 'seletor';
+        $tamanho = $seletor ? 5 : 40;
+        $pagina = Paginator::resolveCurrentPage();
+        $porTipo = in_array($request->tipo, ['PF', 'PJ'], true);
+        $base = DB::table('pessoa_origens as o')->where('o.user_id', $u)
+            ->when($q !== '' || $porTipo, fn ($b) => $b->join('pessoas as p', 'p.id', '=', 'o.pessoa_id'))
             ->when($q !== '', function ($b) use ($q) {
-                $b->where(function ($b) use ($q) {
-                    foreach (['p.nome', 'o.fonte', 'o.papel', 'i.nome'] as $campo) {
-                        $b->orWhere($campo, 'ilike', "%$q%");
-                    }
-                    $doc = preg_replace('/[.\/\s-]/', '', strtoupper($q));
-                    if ($doc !== '') {
-                        $b->orWhere('p.documento', 'like', "%$doc%");
-                    }
-                });
+                $b->leftJoin('investigacoes as i', 'o.investigacao_id', '=', 'i.id')
+                    ->where(function ($b) use ($q) {
+                        foreach (['p.nome', 'o.fonte', 'o.papel', 'i.nome'] as $campo) {
+                            $b->orWhere($campo, 'ilike', "%$q%");
+                        }
+                        $doc = preg_replace('/[.\/\s-]/', '', strtoupper($q));
+                        if ($doc !== '') {
+                            $b->orWhere('p.documento', 'like', "%$doc%");
+                        }
+                    });
             })
-            ->when(in_array($request->tipo, ['PF', 'PJ'], true), fn ($b) => $b->whereRaw('length(p.documento)=?', [$request->tipo === 'PF' ? 11 : 14]))
-            ->when($request->tipo === 'rede', fn ($b) => $b->where('o.tipo', 'vinculo'))
-            ->groupBy('p.id')->orderByDesc('ultima')->orderByDesc('p.id')
-            ->selectRaw('p.id,p.documento,p.nome,max(o.created_at) ultima,count(*) origens,(array_agg(o.papel order by o.id desc))[1] papel,(array_agg(o.fonte order by o.id desc))[1] fonte')
-            ->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
-                ->whereColumn('pessoa_id', 'p.id'), 'casos')
-            ->paginate($request->input('modo') === 'seletor' ? 5 : 40);
-        $casos = Investigacao::where('user_id', $u)->latest('updated_at')->latest('id')->limit(100)
+            ->when($porTipo, fn ($b) => $b->whereRaw('length(p.documento)=?', [$request->tipo === 'PF' ? 11 : 14]))
+            ->when($request->tipo === 'rede', fn ($b) => $b->where('o.tipo', 'vinculo'));
+
+        // Contar fichas na mesma passagem. Só a página visível precisa dos detalhes da origem.
+        $fichas = (clone $base)->groupBy('o.pessoa_id')
+            ->selectRaw('o.pessoa_id, max(o.created_at) ultima, count(*) over () total')
+            ->when(! $seletor, fn ($b) => $b->selectRaw('count(*) origens, max(o.id) origem'))
+            ->orderByDesc('ultima')->orderByDesc('o.pessoa_id')->forPage($pagina, $tamanho);
+        $pessoas = DB::query()->fromSub($fichas, 'f')
+            ->join('pessoas as p', 'p.id', '=', 'f.pessoa_id')->where('p.user_id', $u)
+            ->select(['p.id', 'p.documento', 'p.nome', 'f.total'])
+            ->when(! $seletor, fn ($b) => $b->join('pessoa_origens as o', 'o.id', '=', 'f.origem')
+                ->addSelect(['f.ultima', 'f.origens', 'o.papel', 'o.fonte'])
+                ->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
+                    ->whereColumn('pessoa_id', 'f.pessoa_id'), 'casos'))
+            ->orderByDesc('f.ultima')->orderByDesc('f.pessoa_id')->get();
+        $total = $pessoas->first()->total ?? ($pagina > 1 ? $base->distinct()->count('o.pessoa_id') : 0);
+        foreach ($pessoas as $pessoa) {
+            unset($pessoa->total);
+        }
+        $paginas = max(1, (int) ceil($total / $tamanho));
+
+        return ['pessoas' => $pessoas, 'paginas' => $paginas, 'mais' => $pagina < $paginas];
+    }
+
+    private function listarCasos(int $u, int $limite)
+    {
+        $casos = Investigacao::where('user_id', $u)->latest('updated_at')->latest('id')->limit($limite)
             ->select(['id', 'nome', 'alvo_tipo', 'alvo_documento', 'alvo_nome', 'alvo_semente', 'updated_at'])
             ->selectSub(DB::table('pessoas')->where('user_id', $u)
                 ->whereColumn('documento', 'investigacoes.alvo_documento')->select('nome'), 'nome_ficha')
@@ -83,7 +121,7 @@ class EstudioController
         }
         $casos->makeHidden('alvo_semente');
 
-        return response()->json(['pessoas' => $lista->items(), 'paginas' => $lista->lastPage(), 'mais' => $lista->hasMorePages(), 'casos' => $casos])->header('Cache-Control', 'private, no-store');
+        return $casos;
     }
 
     /** Vitrine do piloto. A cobrança segue nos executores de Consultas. */
@@ -261,69 +299,12 @@ class EstudioController
         return response()->json($dados)->header('Cache-Control', 'private, no-store');
     }
 
-    public function sincronizar(Request $request, AcervoInvestigativo $acervo)
+    public function sincronizar(Request $request, SincronizarAcervo $sincronizar)
     {
         $conta = $this->conta();
         $inicio = $request->validate(['apos' => 'required|integer|min:0'])['apos'];
 
-        return DB::transaction(function () use ($conta, $inicio, $acervo) {
-            $lotes = DB::table('consulta_resultados as r')
-                ->join('consulta_lotes as l', 'l.id', '=', 'r.consulta_lote_id')
-                ->leftJoin('participantes as p', 'r.participante_id', '=', 'p.id')
-                ->leftJoin('clientes as c', 'r.cliente_id', '=', 'c.id')
-                ->where('l.user_id', $conta)->where('r.status', 'sucesso')->where('r.id', '>', $inicio)
-                ->where(fn ($q) => $q->whereNull('r.participante_id')->orWhere('p.user_id', $conta))
-                ->where(fn ($q) => $q->whereNull('r.cliente_id')->orWhere('c.user_id', $conta))
-                ->orderBy('r.id')->limit(100)
-                ->selectRaw("r.id, r.consulta_lote_id, coalesce(nullif(r.alvo_documento,''),p.documento,c.documento) documento,
-                 p.documento participante_doc,c.documento cliente_doc,p.razao_social participante_nome,coalesce(nullif(c.razao_social,''),c.nome) cliente_nome,
-                 r.resultado_dados #>> '{_alvo_contexto,documento}' contexto_doc, r.resultado_dados #>> '{_alvo_contexto,nome}' contexto_nome,
-                 r.resultado_dados->>'razao_social' razao_social,
-                 r.resultado_dados #>> '{cadastro_pf,cpf}' cadastro_doc,
-                 coalesce(nullif(r.resultado_dados #>> '{cadastro_pf,nome_civil}',''),r.resultado_dados #>> '{cadastro_pf,nome}') cadastro_nome,
-                 r.resultado_dados #>> '{investigativa_cpf,nome}' investigativa_nome,
-                 r.resultado_dados #>> '{titular_telefone,titular_nome}' titular_nome,
-                 r.resultado_dados #>> '{confirmacao_veicular,proprietario_documento}' proprietario,
-                 r.resultado_dados #>> '{confirmacao_veicular,proprietario_nome}' proprietario_nome,
-                 r.resultado_dados #>> '{confirmacao_veicular,possuidor_documento}' possuidor,
-                 r.resultado_dados #>> '{confirmacao_veicular,possuidor_nome}' possuidor_nome,
-                 r.resultado_dados->'investigativa_cpf'->'parentes' parentes, r.resultado_dados->'titular_telefone'->>'titular_documento' titular")->get();
-            foreach ($lotes as $r) {
-                $doc = Documento::normalizar($r->documento ?: $r->contexto_doc);
-                $id = null;
-                if (Documento::valido($doc)) {
-                    $nomes = [
-                        Documento::normalizar($r->participante_doc) === $doc ? $r->participante_nome : null,
-                        Documento::normalizar($r->cliente_doc) === $doc ? $r->cliente_nome : null,
-                        Documento::normalizar($r->cadastro_doc) === $doc ? $r->cadastro_nome : null,
-                        Documento::ehCpf($doc) ? $r->investigativa_nome : $r->razao_social,
-                        Documento::normalizar($r->contexto_doc) === $doc ? $r->contexto_nome : null,
-                    ];
-                    $nome = collect($nomes)->first(fn ($n) => trim((string) $n) !== '' && Documento::normalizar($n) !== $doc);
-                    $id = $acervo->registrar($conta, $doc, $nome, 'resultado', (string) $r->id, 'Consulta '.$r->consulta_lote_id, 'Consultado');
-                }
-                foreach ([
-                    [$r->titular, $r->titular_nome, 'titular_telefone', 'Titular indicado'],
-                    [$r->proprietario, $r->proprietario_nome, 'confirmacao_veicular', 'Proprietário'],
-                    [$r->possuidor, $r->possuidor_nome, 'confirmacao_veicular', 'Possuidor'],
-                ] as [$documento, $nome, $fonte, $papel]) {
-                    if (Documento::valido($documento)) {
-                        $acervo->registrar($conta, $documento, $nome, 'vinculo', (string) $r->id, $fonte, $papel, null, $id);
-                    }
-                }
-                if (! $id) {
-                    continue;
-                }
-                foreach ((array) json_decode($r->parentes ?? '[]', true) as $item) {
-                    $cpf = $item['cpf'] ?? null;
-                    if (is_string($cpf) && Documento::ehCpf($cpf) && Documento::valido($cpf)) {
-                        $acervo->registrar($conta, $cpf, is_string($item['nome'] ?? null) ? $item['nome'] : null, 'vinculo', (string) $r->id, 'investigativa_cpf', 'Possível parente', null, $id);
-                    }
-                }
-            }
-
-            return response()->json(['apos' => $lotes->last()?->id ?? $inicio, 'mais' => $lotes->count() === 100]);
-        });
+        return response()->json($sincronizar->executar($conta, (int) $inicio))->header('Cache-Control', 'private, no-store');
     }
 
     private function documento(string $valor): string

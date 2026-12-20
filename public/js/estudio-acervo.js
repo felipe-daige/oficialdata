@@ -319,22 +319,86 @@ window.estudioAcervo = function ({
  <div id="filters">${chips(filters, current, kind)}</div></div>
  <div class="box indexlist" id="results" aria-live="polite">Carregando…</div>`;
     }
-    async function sync() {
-        if (synced) return;
-        if (!syncing)
-            syncing = (async () => {
-                let cursor = { apos: 0, mais: true };
+    // A lista e o seletor compartilham a atualização, inclusive ao trocar de tela.
+    function sync() {
+        if (synced) return null;
+        if (syncing) return syncing;
+        let firstChange;
+        const task = { changes: 0, first: new Promise((resolve) => { firstChange = resolve; }) };
+        syncing = task;
+        task.done = (async () => {
+            let cursor = { apos: 0, mais: true };
+            try {
                 while (cursor.mais) {
-                    cursor = await api("/sincronizar", { apos: cursor.apos });
+                    const previous = cursor.apos;
+                    cursor = await api("/sincronizar", { apos: previous });
+                    if (typeof cursor.mais !== "boolean" || (cursor.mais && !(cursor.apos > previous)))
+                        throw Error("Atualização interrompida.");
+                    if (cursor.alterado) {
+                        task.changes++;
+                        firstChange();
+                    }
                 }
                 synced = true;
-            })().finally(() => (syncing = null));
-        return syncing;
+                return true;
+            } catch {
+                return false;
+            } finally {
+                firstChange();
+                syncing = null;
+            }
+        })();
+        return task;
     }
-    const queryPeople = async (q, tipo, page, modo = "lista") => {
-        await sync();
-        return api("/lista?" + new URLSearchParams({ q, tipo, page, modo }));
-    };
+
+    async function queryPeople(params, current, render) {
+        const picker = params.modo === "seletor";
+        const box = $(picker ? "#pickList" : "#results");
+        const url = "/lista?" + new URLSearchParams(params);
+        const local = api(url);
+        const task = sync();
+        let revision = task?.changes;
+        let visible = false;
+        function warn(message) {
+            if (!current()) return;
+            if (!visible) box.replaceChildren();
+            box.insertAdjacentHTML("afterbegin", '<div class="syncNotice sub"><span>' + esc(message) + "</span>" +
+                action(picker ? "pickAgain" : "reloadPeople", "Tentar novamente") + "</div>");
+        }
+        try {
+            let data = await local;
+            if (!current()) return;
+            if (!task) return render(data);
+            if (data.pessoas.length) {
+                render(data);
+                visible = true;
+            }
+            async function refresh() {
+                if (!current() || revision === task.changes) return;
+                revision = task.changes;
+                const next = await api(url);
+                if (!current() || JSON.stringify(next) === JSON.stringify(data)) return;
+                data = next;
+                if (data.pessoas.length) {
+                    render(data, visible);
+                    visible = true;
+                }
+            }
+            // Sem acervo local, mostrar o primeiro lote útil antes de terminar o histórico.
+            if (!visible) {
+                await task.first;
+                await refresh();
+            }
+            const ok = await task.done;
+            await refresh();
+            if (!current()) return;
+            if (!ok) warn("Não foi possível atualizar todas as fichas.");
+            else if (!data.pessoas.length) render(data);
+        } catch {
+            warn(visible ? "Não foi possível atualizar as fichas." : "Não foi possível carregar as fichas.");
+        }
+    }
+
     function profileLink(p, extra = "") {
         return link(
             "#perfil/" + Number(p.id),
@@ -347,27 +411,30 @@ window.estudioAcervo = function ({
             'data-row="' + Number(p.id) + '"',
         );
     }
-    async function peopleList() {
+    function peopleList() {
+        clearTimeout(delay);
         const turn = epoch,
             seq = ++peopleRequest;
-        $("#results").innerHTML = empty("Organizando as fichas…");
-        try {
-            const r = await queryPeople(peopleQuery, peopleType, peoplePage);
-            if (turn !== epoch || seq !== peopleRequest) return;
-            $("#results").innerHTML =
-                (r.pessoas
-                    .map((p) => {
-                        const origin = esc(p.papel) + " · " + esc(src(p.fonte));
-                        return profileLink(
-                            p,
-                            `<span class="place sub" title="${origin}">${origin}</span><span class="linked">${icon("folder")}${Number(p.casos || 0)} ${Number(p.casos) === 1 ? "caso" : "casos"}</span>`,
-                        );
-                    })
-                    .join("") || empty("Nenhuma ficha encontrada.") + action("newPerson", "Nova pessoa ou empresa", "link", 'aria-haspopup="dialog"')) +
-                paginacaoEstudio(peoplePage, r.paginas);
-        } catch (e) {
-            if (turn === epoch && seq === peopleRequest) $("#results").innerHTML = empty(e.message);
-        }
+        $("#results").innerHTML = empty("Carregando fichas…");
+        return queryPeople(
+            { q: peopleQuery, tipo: peopleType, page: peoplePage, modo: "lista" },
+            () => turn === epoch && seq === peopleRequest,
+            (r) => {
+                const focus = document.activeElement?.dataset.row;
+                $("#results").innerHTML =
+                    (r.pessoas
+                        .map((p) => {
+                            const origin = esc(p.papel) + " · " + esc(src(p.fonte));
+                            return profileLink(
+                                p,
+                                `<span class="place sub" title="${origin}">${origin}</span><span class="linked">${icon("folder")}${Number(p.casos || 0)} ${Number(p.casos) === 1 ? "caso" : "casos"}</span>`,
+                            );
+                        })
+                        .join("") || empty("Nenhuma ficha encontrada.") + action("newPerson", "Nova pessoa ou empresa", "link", 'aria-haspopup="dialog"')) +
+                    paginacaoEstudio(peoplePage, r.paginas);
+                if (focus) $('#results [data-row="' + Number(focus) + '"]')?.focus({ preventScroll: true });
+            },
+        );
     }
     function catalogHeader() {
         if (location.hash === "#consultas/historico") {
@@ -431,7 +498,7 @@ window.estudioAcervo = function ({
                 return peopleList();
             }
             if ($("#caseSearch")) $("#caseSearch").value = caseQuery;
-            const r = await api("/lista");
+            const r = await api("/lista?modo=" + (activeRoute === "inicio" ? "recentes" : "casos"));
             if (turn !== epoch) return;
             allCases = r.casos;
             renderCases();
@@ -696,26 +763,27 @@ window.estudioAcervo = function ({
         if (window.innerWidth > 755) $("#findPerson").focus();
         loadChoices(d);
     }
-    async function loadChoices(d) {
+    function loadChoices(d) {
+        clearTimeout(d.delay);
         const seq = ++d.seq;
         $("#pickList").innerHTML = empty("Buscando fichas…");
         $(".dpages").innerHTML = "";
-        try {
-            const r = await queryPeople(d.query, d.type, d.page, "seletor");
-            if (d !== dialogState || seq !== d.seq || d.step) return;
-            d.rows = r.pessoas;
-            d.pages = r.paginas;
-            showChoices(d);
-        } catch (e) {
-            if (d === dialogState && d.seq === seq)
-                $("#pickList").innerHTML = empty(e.message) + action("pickAgain", "Tentar novamente");
-        }
+        return queryPeople(
+            { q: d.query, tipo: d.type, page: d.page, modo: "seletor" },
+            () => d === dialogState && seq === d.seq && !d.step,
+            (r, refresh) => {
+                d.rows = r.pessoas;
+                d.pages = r.paginas;
+                showChoices(d, refresh);
+            },
+        );
     }
-    function showChoices(d) {
+    function showChoices(d, refresh) {
         const box = $("#pickList");
         if (!box || !d.rows) return;
         const body = $(".dbody");
-        body.scrollTop = 0;
+        const focus = document.activeElement?.dataset.pickId;
+        if (!refresh) body.scrollTop = 0;
         let stop = 0;
         box.replaceChildren();
         const taken = new Set((caseData?.fichas || []).map((p) => p.id));
@@ -730,7 +798,7 @@ window.estudioAcervo = function ({
                         pair(personName(p), personLabel(p)) +
                         (included ? "Já incluída" : icon("arrow")),
                     "line",
-                    included ? "disabled" : "",
+                    'data-pick-id="' + Number(p.id) + '"' + (included ? " disabled" : ""),
                 ),
             );
             stop++;
@@ -740,6 +808,7 @@ window.estudioAcervo = function ({
                 empty("Nenhuma ficha encontrada. Use o documento completo para iniciar um novo caso.") +
                 link("#casos", "Ver casos");
         $(".dpages").innerHTML = paginacaoEstudio(d.page, d.pages);
+        if (focus) box.querySelector('[data-pick-id="' + Number(focus) + '"]')?.focus({ preventScroll: true });
     }
     function target(d) {
         return `<div class="flex dperson">${avatar(d.p)}${pair(personName(d.p), personLabel(d.p))}${action("swap", "Trocar")}</div>`;
@@ -983,6 +1052,9 @@ window.estudioAcervo = function ({
                     peopleType,
                     "peopleType",
                 );
+                await peopleList();
+                break;
+            case "reloadPeople":
                 await peopleList();
                 break;
             case "retry":

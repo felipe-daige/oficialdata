@@ -72,7 +72,10 @@ window.estudioConsultas = function ({
     shadow.append(template.content.cloneNode(true));
     shadow.querySelector(".surface").classList.toggle("dark", document.body.classList.contains("dark"));
     try {
-      const [data, fichas] = await Promise.all([api("/consultas"), api("/consultas/fichas")]);
+      const scripts = document.getElementById("consultasAssets").dataset;
+      const [data, fichas] = await Promise.all([
+        api("/consultas"), api("/consultas/fichas"), import(scripts.catalogo), import(scripts.exemplos),
+      ]);
       if (main.isConnected)
         window.estudioCatalogo({ shadow, data, fichas, api, request, open, toast });
     } catch (e) {
