@@ -30,7 +30,7 @@
 </div>
 <main class="wrap" hidden id="archive"></main><main class="wrap" id="main"><div class="between title"><h1>Consultas</h1><div id="shortcuts"></div></div>
 <div class="columns"><section class="catalog"><div id="target"></div><div class="field"><span class="flex" id="lens"></span><input type="search" id="search" placeholder="Buscar consultas" aria-label="Buscar consultas"><span class="key">/</span></div><div class="filters" id="filters"></div><div id="caption"></div><div class="panel" id="list"><p class="empty" role="status">Carregando consultas…</p></div><div class="between more" id="more"></div></section>
-<section class="panel order"><div class="head"><h2 id="who"></h2><div class="field"><span id="whoIcon" class="flex"></span><input type="search" id="q" maxlength="120" placeholder="Nome, CPF ou CNPJ" aria-label="Nome, CPF ou CNPJ"></div></div><div id="people"></div><div id="bottom" class="bottom"></div></section></div>
+<section class="panel order"><div class="head"><h2 id="who"></h2><div class="field"><span id="whoIcon" class="flex"></span><input type="search" id="q" maxlength="120" placeholder="Nome, CPF ou CNPJ" aria-label="Nome, CPF ou CNPJ"></div></div><div id="people"></div><div id="pickLinks" class="between pickLinks"></div><div id="bottom" class="bottom"></div></section></div>
 <div id="cart" class="mobile cart between"></div></main>
 <dialog id="drawer" aria-labelledby="drawerTitle"></dialog>
 </div>

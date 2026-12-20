@@ -9,7 +9,11 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
-- [x] 20/12/2026 — As telas gerais do Estúdio usam largura máxima de 1.400 px. Consultas mostra até quatro fichas recentes, prioriza a seleção e mantém a busca e a lista completa.
+- [x] 20/12/2026 — Em Consultas, a lista de fichas recentes usa a altura livre do painel no desktop. A rolagem interna preserva os atalhos, o total e a revisão. A escolha pelo buscador ou pela lista completa traz a seleção para o topo.
+
+Log 20/12/2026 — Chromium com 12 fichas de teste exibiu 4, 5, 6 e 8 linhas nas alturas de 720, 768, 900 e 1.080 px. A altura útil varia com o conteúdo. Seleção preservada ao redimensionar.
+
+- [x] 20/12/2026 — As telas gerais do Estúdio usam largura máxima de 1.400 px. Consultas mantém a busca e o acesso à lista completa.
 
 Log 20/12/2026 — Quatro fichas, total e revisão visíveis em 1.280 × 720. A rede continua usando a área disponível.
 
