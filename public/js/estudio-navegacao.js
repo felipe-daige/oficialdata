@@ -16,6 +16,34 @@ window.navegacaoEstudio = (onThemeChange) => {
     const icon = (key) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[key]}"/></svg>`;
     const $ = (selector) => document.querySelector(selector);
     const all = (selector) => document.querySelectorAll(selector);
+    // A barra fica fora do conteúdo substituído ao trocar de rota, inclusive no catálogo.
+    function setHeader(title, { back, actions = "", pageTitle = true } = {}) {
+        const heading = $("#studioHeading");
+        heading.replaceChildren();
+        if (back) {
+            const link = document.createElement(back.href ? "a" : "button");
+            link.className = "studioBack";
+            if (back.href) link.href = back.href;
+            else {
+                link.type = "button";
+                link.onclick = back.run;
+            }
+            if (back.id) link.id = back.id;
+            link.title = back.label;
+            link.setAttribute("aria-label", "Voltar para " + back.label);
+            const label = document.createElement("span");
+            label.textContent = back.label;
+            link.innerHTML = icon("back");
+            link.append(label);
+            heading.append(link);
+        }
+        const current = document.createElement(pageTitle ? "h1" : "span");
+        current.className = "studioTitle";
+        current.textContent = title;
+        current.title = title;
+        heading.append(current);
+        $("#studioActions").innerHTML = actions;
+    }
     const theme = $("#theme");
     function applyTheme(dark) {
         document.body.classList.toggle("dark", dark);
@@ -132,5 +160,5 @@ window.navegacaoEstudio = (onThemeChange) => {
     document.addEventListener("click", (e) => {
         if (!e.target.closest("#rail,#menu")) railOpen(false);
     });
-    return { railOpen, wide };
+    return { railOpen, wide, setHeader };
 };

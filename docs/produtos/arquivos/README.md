@@ -9,9 +9,9 @@ tags: [produtos, arquivos]
 
 ## Documentos no Estúdio
 
-- [x] 20/12/2026 — O cabeçalho mantém o uso de armazenamento e o acesso a Gerenciar junto ao título.
+- [x] 20/12/2026 — **Enviar arquivos** abre o diálogo no topo de Documentos. O uso de armazenamento e **Gerenciar** ficam logo abaixo, antes dos filtros e da busca.
 
-Log de 20/12/2026 — Resumo compacto no desktop e empilhado no celular, com margens do Estúdio.
+Log de 20/12/2026 — Conferidos abertura, envio desabilitado sem arquivo, seleção, fechamento e retorno do foco nos dois temas.
 
 - [x] 20/12/2026 — Documentos usa o seletor de páginas compartilhado com Relatórios e Tarefas.
 
@@ -21,7 +21,7 @@ Log 20/12/2026 — Conferida a preservação de origem e busca ao mudar de pági
 
 Log de 20/12/2026 — Chromium com PDF local e resposta pausada em 320, 390 e 1440 px, claro e escuro. Reabrir o painel durante ou após a carga preservou a mesma requisição.
 
-- [x] 20/12/2026 — Cards de altura uniforme por largura de tela. Enviar arquivos fica junto à busca. Em consultas de um serviço, a lista mostra a marca da fonte e o painel distingue comprovante, página da origem e versão anterior sem repetir o serviço. Os arquivos conservam a chave da fonte e as ações individuais.
+- [x] 20/12/2026 — Cards de altura uniforme por largura de tela. Em consultas de um serviço, a lista mostra a marca da fonte e o painel distingue comprovante, página da origem e versão anterior sem repetir o serviço. Os arquivos conservam a chave da fonte e as ações individuais.
 
 Log de 20/12/2026 — Teste local do TJMS/e-SAJ com três arquivos sintéticos, incluindo a página HTML. Conferência das marcas e da altura dos cards no Chromium.
 

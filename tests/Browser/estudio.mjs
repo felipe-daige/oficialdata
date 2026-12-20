@@ -296,6 +296,16 @@ try {
                     pessoas: [], fichas: [], pistas: [], historico: [], layout: {}, revisao: 0,
                 } });
             }
+            if (path.endsWith("/consultas"))
+                return route.fulfill({ json: { itens: Array.from({ length: 16 }, (_, i) => ({
+                    chave: "fonte_" + i, nome: "Consulta " + i, grupo: "Cadastro",
+                    estado: "disponivel", marca: { nome: "Exemplo" }, valor: 2,
+                    tipos: ["PF", "PJ"], pf: [], requisitos: [],
+                })) } });
+            if (path.endsWith("/consultas/fichas"))
+                return route.fulfill({ json: { pessoas: [{ id: 1, nome: root.rotulo, documento: root.documento, historico: [] }] } });
+            if (path.endsWith("/consultas/historico"))
+                return route.fulfill({ json: { itens: [], paginas: 1 } });
             const data = responses[path.split("/")[4]];
             return data ? route.fulfill({ json: data }) : route.abort();
         });
@@ -352,8 +362,8 @@ try {
         };
         for (const theme of ["light", "dark"]) {
             await p.waitForSelector("#recent a");
-            assert.equal(await p.locator("#studioHeader > *").count(), 1);
-            assert.ok(await p.isVisible("#studioHeader > #theme"));
+            assert.equal(await p.innerText("#studioHeading .studioTitle"), "Estúdio");
+            assert.ok(await p.isVisible("#studioHeader #theme"));
             await capture("inicio-" + theme);
             await act("goal:1");
             await p.waitForSelector("#pickList button");
@@ -380,6 +390,15 @@ try {
             await act("close");
             await navigateRail("casos");
             await p.waitForSelector(".caseEntry");
+            assert.equal(await p.innerText("#studioHeading h1"), "Casos");
+            const newCase = p.locator("#studioActions [data-act=new]");
+            await newCase.click();
+            await p.waitForSelector("#create [name=documento]:focus");
+            await p.keyboard.press("Escape");
+            assert.ok(await newCase.evaluate(el => el.matches(":focus")));
+            await newCase.blur();
+            await p.mouse.move(width - 1, 140);
+            assert.ok((await p.locator(".caseEntry").first().boundingBox()).y <= (width <= 820 ? 150 : 175));
             assert.equal(await p.locator('#routes [href="/app/investigacao"]').count(), 0);
             for (const c of responses.lista.casos) {
                 const actions = p.locator(".caseActions").filter({ has: p.locator(`a[href="#resumo/${c.id}"]`) });
@@ -454,7 +473,9 @@ try {
             }
             await p.click('.caseActions [href="#perfil/1"]');
             await p.waitForSelector(".pfIdentity");
-            assert.equal(await p.locator('main a[href="#pessoas"], #pfReturn').count(), 0);
+            assert.equal(await p.locator('main a[href="#pessoas"], #studioHeading [href="#pessoas"], #pfReturn').count(), 0);
+            assert.equal(await p.locator("#studioActions #pfConsult").count(), 0);
+            assert.ok(await p.isVisible("#pfSummaryConsult"));
             assert.equal(await p.locator("#caseTools").isVisible(), false);
             assert.ok(await p.locator('.vHero summary[aria-label="Mais ações"]').isVisible());
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#pessoas");
@@ -462,10 +483,16 @@ try {
             await p.click('.caseActions [href="#resumo/42"]');
             await p.waitForSelector(".caseTitle");
             assert.equal(await p.locator(".node.root").count(), 0);
-            await p.click('.back [href="#casos"]');
+            assert.equal(await p.innerText("#studioHeading .studioTitle"), "Resumo");
+            assert.equal(await p.getAttribute("#studioActions a", "href"), "#caso/42");
+            await p.click('#studioHeading [href="#casos"]');
             await p.click('.caseActions [href="#caso/42"]');
             await p.waitForSelector(".node.root");
             assert.match(await p.innerText(".node.root"), /ABC1D23/);
+            assert.equal(await p.getAttribute("#studioHeading #summaryCase", "href"), "#resumo/42");
+            assert.ok(await p.locator(".tools.top [data-filter]").evaluateAll(items =>
+                items.every(item => item.scrollWidth <= item.clientWidth)));
+            await capture("quadro-" + theme);
             if (width <= 820) await p.click(".node.root");
             await p.waitForSelector('#sheet a[href="/app/investigacao/42"]');
             if (width <= 820) await p.click("#drawer #close");
@@ -512,6 +539,22 @@ try {
                 await p.selectOption("#mobileFilter", "");
                 await p.waitForSelector("[data-row]");
             }
+            await navigateRail("consultas");
+            const service = p.locator('#list [data-a="s:7"]');
+            await service.click();
+            const original = await service.elementHandle();
+            const scroll = await p.evaluate(() => scrollY);
+            assert.equal(await p.innerText("#studioActions #history"), "Histórico");
+            await p.click("#studioActions #history");
+            await p.waitForSelector("#archiveEnd .empty");
+            assert.equal(await p.innerText("#studioHeading h1"), "Histórico");
+            assert.equal(await p.evaluate(() => scrollY), 0);
+            await capture("historico-" + theme);
+            await p.click('#studioHeading [href="#consultas"]');
+            await p.waitForSelector("#studioActions #history:focus");
+            assert.ok(await original.evaluate(el => el.isConnected && el.getAttribute("aria-pressed") === "true"));
+            assert.equal(await p.evaluate(() => scrollY), scroll);
+            await capture("consultas-" + theme);
             await navigateRail("inicio");
             await p.click("#theme");
             await p.evaluate(async () => {
@@ -890,7 +933,7 @@ try {
         await p.click("[data-view='0']");
         await p.fill("#pfFind", "Helena Teles");
         await p.locator('.pfContact a[href="#perfil/2"]').first().click();
-        assert.match(await p.innerText("#pfReturn"), /Ficha anterior/);
+        assert.equal(await p.getAttribute("#pfReturn", "aria-label"), "Voltar para Ficha anterior");
         await p.click("#pfReturn");
         await p.waitForSelector("#pfReturn", { state: "detached" });
         await p.waitForSelector("#pfFind");
@@ -942,12 +985,17 @@ try {
         await p.locator("[data-choice=confirmado]").first().click();
         await p.waitForSelector(".pfState .badge");
         await p.click("[data-view='3']");
+        assert.equal(await p.innerText("#studioActions #pfConsult"), "Consultar");
+        assert.ok(await p.isHidden("#pfSummaryConsult"));
         await p.fill("#pfNote", "Nota de teste");
         await p.click("#saveNote");
         await p.getByText("Salvo", { exact: true }).waitFor();
         assert.equal(stored.nota, "Nota de teste");
         assert.equal(Object.values(stored.marcas)[0], "confirmado");
         await p.click(".vOptions summary");
+        assert.ok(await p.isVisible(".vOptions #pfPrint"));
+        await p.keyboard.press("Escape");
+        assert.ok(await p.isVisible(".vOptions summary:focus"));
         await p.click("#pfConsult");
         await p.waitForSelector(".sourceRow");
         await assertPrices("#sourceDialog .offerAmount:visible");

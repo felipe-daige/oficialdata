@@ -23,5 +23,5 @@ export function componentes(html) {
             </span>
             <span class="studioHint"><svg aria-hidden="true"></svg>Renovação mensal</span>`);
     return html.replace("<x-estudio.sidebar />", sidebar)
-        .replace("<x-estudio.header />", view("header"));
+        .replace("<x-estudio.header />", view("header").replace(/{{ .*? }}/g, ""));
 }

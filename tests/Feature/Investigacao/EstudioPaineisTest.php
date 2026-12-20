@@ -121,7 +121,7 @@ it('identifica o TJMS no comprovante, na página arquivada e na versão anterior
         ->assertSee('Página da origem 1')->assertSee('Versão anterior')
         ->assertSee('Tribunal de Justiça de Mato Grosso do Sul (TJMS)')
         ->assertDontSee('Tjms Esaj Primeiro Grau pagina 1</small>', false)
-        ->assertSeeInOrder(['id="bar"', 'id="add"'], false);
+        ->assertSeeInOrder(['id="studioHeader"', '<h1>Documentos</h1>', 'data-open="enviar"', 'id="theme"', '</header>', 'id="enviar"', 'id="bar"'], false);
     $logo = \App\Support\LogoMiniatura::caminho('images/orgaos/tjms-oficial.svg');
     expect(substr_count($response->getContent(), $logo))->toBe(4)
         ->and($response->viewData('arquivos')->first()['servicos'])->toHaveCount(1);
@@ -129,15 +129,27 @@ it('identifica o TJMS no comprovante, na página arquivada e na versão anterior
 
 it('mantém a navegação e as ações de conta nos painéis do Estúdio', function ($rota, $titulo, $acao) {
     $pagina = $this->get($rota.'?estudio=1')->assertOk();
-    $pagina->assertSee('id="studioHeader"', false)
-        ->assertSee('<h1>'.$titulo.'</h1>', false)
-        ->assertSee('estudio-navegacao.js')->assertSee(route($acao), false)
+    $pagina->assertSeeInOrder(['id="studioHeader"', '<h1>'.$titulo.'</h1>', 'id="studioActions"', route($acao), 'id="theme"', '</header>'], false)
+        ->assertSee('estudio-navegacao.js')
         ->assertDontSee('Ver condições e saldo');
+    expect(substr_count($pagina->getContent(), '<h1>'))->toBe(1);
 })->with([
     ['/app/planos', 'Planos e preços', 'app.planos'],
     ['/app/perfil/equipe', 'Equipe', 'app.equipe.index'],
     ['/app/tarefas', 'Tarefas', 'app.tarefas.create'],
+    ['/app/monitoramento', 'Monitoramento', 'app.monitoramento.nova'],
 ]);
+
+it('leva ao formulário de convite sem perder o acesso à gestão da equipe', function () {
+    $this->get('/app/perfil/equipe?estudio=1')->assertOk()
+        ->assertSeeInOrder(['id="studioHeader"', '?convidar=1#team-invite-email', 'Convidar membro', '</header>', 'Gerenciar equipe'], false);
+    $aberto = '/<details id="team-invite"[^>]*\bopen\b[^>]*>/';
+    $foco = '/<input [^>]*id="team-invite-email"[^>]*\bautofocus\b[^>]*>/';
+    expect($this->get('/app/perfil/equipe?convidar=1')->assertOk()->getContent())
+        ->toMatch($aberto)->toMatch($foco);
+    expect($this->get('/app/perfil/equipe')->assertOk()->getContent())
+        ->not->toMatch($aberto)->not->toMatch($foco);
+});
 
 it('pagina tarefas da equipe com o filtro aplicado e abre o detalhe correto', function () {
     $this->get('/app/tarefas?estudio=1')->assertOk();

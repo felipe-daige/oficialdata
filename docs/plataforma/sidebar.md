@@ -13,13 +13,13 @@ tags: [plataforma, sidebar]
 
 Log 20/12/2026 — O Estúdio pede o saldo a `FranquiaConsumo::especiais()`, que lê o limite e as unidades livres em `FranquiaCota`. A linha só aparece em planos com essa [cota](camada-consultas/cota-diaria.md#contrato).
 
+- [x] 20/12/2026 — O cabeçalho do Estúdio reúne título, ação da tela e tema em 64 px no desktop e 56 px até 820 px. Nas telas de detalhe, o caminho de volta vira uma seta no celular. Busca, abas, filtros e resumos ficam abaixo da barra. O menu móvel pertence à sidebar e o indicador de consultas mantém saldo, limite e período no rodapé.
+
+Log 20/12/2026 — Os painéis preenchem os slots de `x-estudio.header`. Acervo e Processos chamam `setHeader` de `estudio-navegacao.js` ao navegar. Estilos em `estudio-navegacao.css`. Conferidos os dois temas em seis painéis, de 320 a 1.920 px.
+
 - [x] 20/12/2026 — O cartão do plano mostra quantas unidades restam de cada cota. A barra representa a parcela disponível e fica âmbar a partir de 80% de uso. Consultas e atos de cartório sem taxa compartilham o aviso de meia-noite quando ambos são diários. Cotas do ciclo e vagas de monitoramento ficam separadas.
 
 Log 20/12/2026 — Pest cobriu os saldos do Comercial, planos mensais e a ausência de cotas. Conferidos no Chromium o acesso ao saldo, o foco e a abertura por toque nos dois temas.
-
-- [x] 20/12/2026 — Os três layouts usam os mesmos dois componentes sem slots. Apenas o tema fica no cabeçalho. O botão móvel pertence à sidebar. O indicador circular de consultas se abre em saldo disponível, limite e período no rodapé.
-
-Log 20/12/2026 — Posição do tema conferida no navegador nos cinco painéis e nos dois temas. Os estilos comuns ficam em `estudio-navegacao.css`.
 
 - [x] 20/12/2026 — Menu do Estúdio com 64 px recolhido e 248 px aberto no desktop. A partir de 1.200 px, o alfinete fixa o menu e reserva a largura na página. Sem escolha salva, a fixação começa em 1.600 px.
 

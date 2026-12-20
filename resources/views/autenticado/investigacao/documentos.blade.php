@@ -1,5 +1,9 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo'=>'Documentos'])
 
+@section('acao')
+    <button type="button" class="primary" id="add" data-open="enviar" aria-label="Enviar arquivos" aria-haspopup="dialog"><span data-icon="upload"></span>Enviar<span class="studioWide">arquivos</span></button>
+@endsection
+
 @section('resumo')
     <div class="line"><span>Armazenamento</span><a href="{{ route('app.arquivos.index') }}" aria-label="Gerenciar armazenamento">Gerenciar</a></div>
     <div><b>{{ $resumoArquivos['usado_formatado'] }}</b> usados @if($resumoArquivos['quota_bytes'] !== null) de {{ $resumoArquivos['quota_formatada'] }} @else · Ilimitado @endif</div>
@@ -23,12 +27,9 @@
     <form id="bar" class="flex" method="get">
         <input type="hidden" name="estudio" value="1">
         <input type="hidden" name="origem" value="{{ $origemArquivos }}">
-        <div class="file-tools">
-            <div class="search">
-                <input type="search" id="q" name="q" aria-label="Consulta, arquivo, nome, CPF ou CNPJ" placeholder="Buscar documentos" value="{{ $buscaArquivos }}">
-                <button type="submit" aria-label="Buscar"><span data-icon="busca"></span><span class="pc">Buscar</span></button>
-            </div>
-            <button type="button" class="primary" id="add" data-open="enviar" aria-label="Enviar arquivos"><span data-icon="upload"></span><span class="pc">Enviar arquivos</span></button>
+        <div class="search">
+            <input type="search" id="q" name="q" aria-label="Consulta, arquivo, nome, CPF ou CNPJ" placeholder="Buscar documentos" value="{{ $buscaArquivos }}">
+            <button type="submit" aria-label="Buscar"><span data-icon="busca"></span><span class="pc">Buscar</span></button>
         </div>
         <div class="flex" id="chips" role="group" aria-label="Filtrar por origem">
             @foreach(['todos'=>'Todos','comprovante'=>'Comprovantes','relatorio'=>'Relatórios','upload'=>'Enviados'] as $key=>$label)

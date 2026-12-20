@@ -160,8 +160,6 @@ h3 {
     font-size: 16px;
 }
 .line,
-#caseTools,
-#actions,
 .tabs,
 .tools,
 .row,
@@ -182,11 +180,6 @@ main {
     display: flex;
     flex-direction: column;
 }
-#title {
-    flex: 1;
-    min-width: 0;
-}
-#title h1,
 .clip {
     white-space: nowrap;
     overflow: hidden;
@@ -581,15 +574,8 @@ details[open] summary > svg {
     h1 {
         font-size: 18px;
     }
-    #actions .label,
     .row > div + div {
         display: none;
-    }
-    #actions {
-        gap: 4px;
-    }
-    #actions button {
-        padding: 10px;
     }
     .page {
         padding: 22px 14px;
@@ -1733,12 +1719,15 @@ strong {
     .tools.top {
         max-width: calc(100% - 16px);
         left: 8px;
+        overscroll-behavior-inline: contain;
+    }
+    .tools.top [data-filter] {
+        flex: none;
     }
     .tools button,
     #drawer .tabs button,
     #sheet .item button,
     #close,
-    #actions button,
     #sheet .more,
     #pending,
     .pfTools button,
@@ -1747,8 +1736,7 @@ strong {
     }
     .tools button,
     .pfTools button,
-    #close,
-    #actions button {
+    #close {
         min-width: 44px;
     }
     #drawer .tabs {
@@ -3253,12 +3241,6 @@ body.dark #pfV4 {
     display: grid;
     gap: 5px;
 }
-#pfV4 #pfReturn {
-    margin-bottom: 8px;
-    padding: 7px 0;
-    color: var(--a);
-    border: none;
-}
 #pfV4 .vGraph .vNode {
     position: static;
     transform: none;
@@ -3345,7 +3327,6 @@ body.dark #pfV4 {
 @media print {
     #pfV4
         :is(
-            #pfReturn,
             .vOptions,
             .vTabs,
             .vBar,
@@ -3956,5 +3937,3 @@ body.dark #pfV4 {
 #pfV4 #pfSources :is(.pfOrigin, .evidence) {
     column-gap: var(--pf-mark-gap);
 }
-
-#caseTools { padding: 12px 18px; background: var(--paper); border-bottom: 1px solid var(--edge); }

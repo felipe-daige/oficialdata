@@ -17,15 +17,15 @@
 </head>
 <body data-painel="{{ $titulo }}">
 <x-estudio.sidebar />
-<x-estudio.header />
+<x-estudio.header>
+    <h1>{{ $titulo }}</h1>
+    <x-slot:actions>@yield('acao')</x-slot:actions>
+</x-estudio.header>
 <div class="workspace" role="main">
     <div class="wrap">
         <div class="line intro">
-            <div class="panelIntro">
-                <div class="panelHeading"><h1>{{ $titulo }}</h1>@yield('acao')</div>
-                @isset($descricao)<p>{{ $descricao }}</p>@endisset
-            </div>
-            <div id="summary">@yield('resumo')</div>
+            @isset($descricao)<p>{{ $descricao }}</p>@endisset
+            @hasSection('resumo')<div id="summary">@yield('resumo')</div>@endif
         </div>
         @if(session('success'))<p role="status">{{ session('success') }}</p>@endif
         @if(session('error'))<p role="alert">{{ session('error') }}</p>@endif

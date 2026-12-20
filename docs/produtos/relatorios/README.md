@@ -11,9 +11,9 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 
 Log 20/12/2026 — Filtros e paginação apontam para `#pedidos`. A vitrine e o pedido compartilham o cálculo do desconto do plano.
 
-- [x] 20/12/2026 — Cabeçalho compacto em Relatórios, com o resumo e as ações da conta.
+- [x] 20/12/2026 — **Pedidos** no topo do Estúdio mostra a contagem e leva a `#pedidos` sem cobrir o título da lista.
 
-Log 20/12/2026 — O painel usa as margens compartilhadas do Estúdio e dispensa a descrição fixa.
+Log 20/12/2026 — Conferido o salto aos pedidos nos dois temas, em desktop e celular.
 
 - [x] 20/12/2026 — `/app/relatorios/historico?estudio=1` mantém a consulta da conta e os filtros do histórico. Novo relatório e Acompanhar abrem o fluxo de pedidos. O download depende do endereço liberado pelo serviço.
 

@@ -274,13 +274,13 @@
                     </details>
                 @endif
 
-                <details id="team-invite" class="team-panel" @if($errors->any() || old('email')) open @endif>
+                <details id="team-invite" class="team-panel" @if(request()->boolean('convidar') || $errors->any() || old('email')) open @endif>
                     <summary>Convidar pessoa <span>{{ $available }} assento(s) livre(s)</span></summary>
                     <form method="POST" action="{{ route('app.equipe.convites.criar') }}" class="p-4 space-y-3" data-team-permissions-form>
                         @csrf
                         <div>
                             <label class="block text-sm font-semibold text-gray-600 mb-1">E-mail</label>
-                            <input type="email" id="team-invite-email" name="email" value="{{ old('email') }}" required class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400" placeholder="pessoa@empresa.com">
+                            <input type="email" id="team-invite-email" name="email" value="{{ old('email') }}" required @if(request()->boolean('convidar')) autofocus @endif class="w-full text-sm border border-gray-300 rounded px-3 py-2 focus:ring-1 focus:ring-gray-400 focus:border-gray-400" placeholder="pessoa@empresa.com">
                         </div>
                         <div>
                             <label class="block text-sm font-semibold text-gray-600 mb-1">Papel</label>
