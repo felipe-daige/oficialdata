@@ -67,15 +67,14 @@ window.estudioConsultas = function ({
     return json;
   }
   async function show(main) {
+    await import(document.getElementById("consultasAssets").dataset.catalogo);
+    if (!main.isConnected) return;
     const shadow = main.attachShadow({ mode: "open" });
     const template = document.querySelector("#catalogTemplate");
     shadow.append(template.content.cloneNode(true));
     shadow.querySelector(".surface").classList.toggle("dark", document.body.classList.contains("dark"));
     try {
-      const scripts = document.getElementById("consultasAssets").dataset;
-      const [data, fichas] = await Promise.all([
-        api("/consultas"), api("/consultas/fichas"), import(scripts.catalogo), import(scripts.exemplos),
-      ]);
+      const [data, fichas] = await Promise.all([api("/consultas"), api("/consultas/fichas")]);
       if (main.isConnected)
         window.estudioCatalogo({ shadow, data, fichas, api, request, open, toast });
     } catch (e) {

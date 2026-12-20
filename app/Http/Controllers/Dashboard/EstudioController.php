@@ -34,7 +34,10 @@ class EstudioController
 
     public function index()
     {
-        return response()->view('autenticado.investigacao.estudio', ['conta' => $this->conta()])->header('Cache-Control', 'private, no-store');
+        $conta = $this->conta();
+
+        return \App\Support\Monitoramento\LeituraProcessos::durante(fn () => response()
+            ->view('autenticado.investigacao.estudio', ['conta' => $conta])->header('Cache-Control', 'private, no-store'));
     }
 
     public function lista(Request $request)
@@ -44,7 +47,7 @@ class EstudioController
         // Sem modo, conservar a resposta conjunta para os clientes anteriores.
         $dados = in_array($modo, ['casos', 'recentes'], true) ? [] : $this->listarPessoas($request, $u);
         if (! in_array($modo, ['lista', 'seletor'], true)) {
-            $dados['casos'] = $this->listarCasos($u, $modo === 'recentes' ? 4 : 100);
+            $dados += $this->listarCasos($request, $u);
         }
 
         return response()->json($dados)->header('Cache-Control', 'private, no-store');
@@ -96,32 +99,64 @@ class EstudioController
         return ['pessoas' => $pessoas, 'paginas' => $paginas, 'mais' => $pagina < $paginas];
     }
 
-    private function listarCasos(int $u, int $limite)
+    private function listarCasos(Request $request, int $u): array
     {
-        $casos = Investigacao::where('user_id', $u)->latest('updated_at')->latest('id')->limit($limite)
-            ->select(['id', 'nome', 'alvo_tipo', 'alvo_documento', 'alvo_nome', 'alvo_semente', 'updated_at'])
-            ->selectSub(DB::table('pessoas')->where('user_id', $u)
-                ->whereColumn('documento', 'investigacoes.alvo_documento')->select('nome'), 'nome_ficha')
-            ->selectSub(DB::table('pessoas')->where('user_id', $u)
-                ->where('investigacoes.alvo_tipo', Investigacao::ALVO_DOCUMENTO)
-                ->whereColumn('documento', 'investigacoes.alvo_documento')->select('id'), 'ficha_id')
-            ->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
-                ->whereColumn('investigacao_id', 'investigacoes.id'), 'fichas')
-            ->selectSub(DB::table('investigacao_painel')->selectRaw("layout->>'tarefa'")->where('user_id', $u)
-                ->whereColumn('investigacao_id', 'investigacoes.id'), 'tarefa')
-            ->selectSub(DB::table('investigacao_painel')->selectRaw("layout->>'situacao'")->where('user_id', $u)
-                ->whereColumn('investigacao_id', 'investigacoes.id'), 'situacao')
-            ->get();
+        $recentes = $request->input('modo') === 'recentes';
+        // A lista antiga não passa página e recebe os mesmos metadados de até 100 casos.
+        $paginado = $request->input('modo') === 'casos' && $request->has('page');
+        $base = Investigacao::where('investigacoes.user_id', $u)
+            ->leftJoin('pessoas as p', fn ($j) => $j->on('p.documento', 'investigacoes.alvo_documento')
+                ->on('p.user_id', 'investigacoes.user_id'))
+            ->select(['investigacoes.id', 'investigacoes.nome', 'alvo_tipo', 'alvo_documento', 'alvo_nome',
+                'alvo_semente', 'investigacoes.updated_at', 'p.nome as nome_ficha'])
+            ->latest('investigacoes.updated_at')->latest('investigacoes.id');
+        if (! $recentes) {
+            $base->leftJoin('investigacao_painel as painel', fn ($j) => $j
+                ->on('painel.investigacao_id', 'investigacoes.id')->on('painel.user_id', 'investigacoes.user_id'))
+                ->selectRaw("case when alvo_tipo = 'documento' then p.id end ficha_id,
+                    painel.layout->>'tarefa' tarefa, painel.layout->>'situacao' situacao");
+            if (! $paginado) {
+                $base->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
+                    ->whereColumn('investigacao_id', 'investigacoes.id'), 'fichas');
+            }
+        }
 
+        $dados = [];
+        if ($paginado) {
+            $status = $request->input('situacao');
+            if (in_array($status, ['revisar', 'andamento', 'concluido'], true)) {
+                $base->whereRaw("coalesce(painel.layout->>'situacao','andamento') = ?", [$status]);
+            }
+            $q = mb_substr(trim($request->string('q')->toString()), 0, 140);
+            if ($q !== '') {
+                $base->where(function ($query) use ($q) {
+                    // strpos trata % e _ literalmente. Nunca pesquisar a semente de e-mail oculta.
+                    $query->whereRaw("strpos(translate(lower(concat_ws(chr(10), investigacoes.nome, alvo_nome,
+                        p.nome, painel.layout->>'tarefa')), 'áàâãäéèêëíìîïóòôõöúùûüçñ', 'aaaaaeeeeiiiiooooouuuucn'), ?) > 0",
+                        [\Illuminate\Support\Str::ascii(mb_strtolower($q)) ?: mb_strtolower($q)])
+                        ->orWhereRaw('investigacoes.id::text = ?', [preg_replace('/^#/', '', $q)]);
+                    $identificador = preg_replace('/[.\/\s()\-]/', '', strtoupper($q));
+                    if ($identificador !== '') {
+                        $query->orWhereRaw('strpos(alvo_documento, ?) > 0', [$identificador])
+                            ->orWhereRaw("(alvo_semente ~ '^([0-9]{10,11}|[A-Z]{3}[0-9][0-9A-Z][0-9]{2})$'
+                                and strpos(alvo_semente, ?) > 0)", [$identificador]);
+                    }
+                });
+            }
+            $pagina = $base->paginate(20);
+            $casos = $pagina->getCollection();
+            $dados = ['paginas' => $pagina->lastPage(), 'total' => $pagina->total()];
+        } else {
+            $casos = $base->limit($recentes ? 4 : 100)->get();
+        }
         foreach ($casos as $caso) {
             $tipo = $caso->tipoDaSemente();
             if (in_array($tipo, [Investigacao::ALVO_PLACA, Investigacao::ALVO_TELEFONE], true)) {
                 $caso->{$tipo} = $caso->sementeDoAlvo();
             }
         }
-        $casos->makeHidden('alvo_semente');
 
-        return $casos;
+        return ['casos' => $casos->makeHidden('alvo_semente')] + $dados;
     }
 
     /** Vitrine do piloto. A cobrança segue nos executores de Consultas. */
@@ -374,17 +409,48 @@ class EstudioController
         return $this->caso($acervo, $id);
     }
 
-    public function caso(AcervoInvestigativo $acervo, int $id)
+    /** Leitura sem bloqueio, derivação ou registro de novas origens. */
+    public function resumo(int $id)
     {
         $u = $this->conta();
-        $caso = $acervo->abrir($u, $id);
-        $caso['fichas'] = DB::table('investigacao_pessoa as ip')
+        $caso = DB::table('investigacoes as i')->where(['i.user_id' => $u, 'i.id' => $id])
+            ->leftJoin('investigacao_painel as p', fn ($j) => $j->on('p.investigacao_id', 'i.id')->on('p.user_id', 'i.user_id'))
+            ->selectRaw("i.id, i.nome, coalesce(p.revisao, 0) revisao,
+                (p.layout->>'tarefa') tarefa, (p.layout->>'situacao') situacao, (p.layout->>'nota') nota")
+            ->firstOrFail();
+
+        return response()->json([
+            'id' => $id, 'nome' => $caso->nome, 'revisao' => $caso->revisao,
+            'layout' => (object) array_filter(['tarefa' => $caso->tarefa, 'situacao' => $caso->situacao, 'nota' => $caso->nota], fn ($v) => $v !== null),
+            'fichas' => $this->fichasDoCaso($u, $id),
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function fichasDoCaso(int $u, int $id)
+    {
+        return DB::table('investigacao_pessoa as ip')
             ->join('pessoas as p', 'p.id', '=', 'ip.pessoa_id')
             ->where(['ip.user_id' => $u, 'ip.investigacao_id' => $id, 'p.user_id' => $u])
             ->orderByDesc('ip.raiz')->orderByDesc('ip.created_at')->orderBy('p.id')
             ->get(['p.id', 'p.nome', 'p.documento', 'ip.raiz']);
+    }
+
+    public function caso(AcervoInvestigativo $acervo, int $id)
+    {
+        $u = $this->conta();
+        $caso = $acervo->abrir($u, $id);
+        $caso['fichas'] = $this->fichasDoCaso($u, $id);
 
         return response()->json($caso)->header('Cache-Control', 'private, no-store');
+    }
+
+    public function ligacoes(AcervoInvestigativo $acervo, int $id)
+    {
+        $u = $this->conta();
+        $dados = $acervo->ligacoes($u, $id);
+        $dados['fichas'] = $this->fichasDoCaso($u, $id);
+
+        return response()->json($dados)->header('Cache-Control', 'private, no-store');
     }
 
     // Uma ficha incluída no caderno não é evidência de vínculo no grafo.
@@ -583,13 +649,28 @@ class EstudioController
     {
         $u = $this->conta();
         $dados = $request->validate(['revisao' => 'required|integer|min:0', 'layout' => 'required|array:nota,posicoes,marcas,tarefa,situacao', 'layout.tarefa' => 'nullable|string|max:140', 'layout.situacao' => 'sometimes|in:revisar,andamento,concluido', 'layout.nota' => 'nullable|string|max:10000', 'layout.posicoes' => 'array|max:500', 'layout.posicoes.*' => 'array:x,y', 'layout.posicoes.*.x' => 'required|numeric|between:-30000,30000', 'layout.posicoes.*.y' => 'required|numeric|between:-30000,30000', 'layout.marcas' => 'array|max:500', 'layout.marcas.*' => 'in:confirmado,descartado']);
-        $query = DB::table('investigacao_painel')->where(['user_id' => $u, 'investigacao_id' => $id]);
-        abort_unless($query->exists(), 404);
-        $layout = json_encode($dados['layout'], JSON_THROW_ON_ERROR);
-        abort_if(strlen($layout) > 100000, 422);
-        abort_unless($query->where('revisao', $dados['revisao'])->update(['layout' => $layout, 'revisao' => $dados['revisao'] + 1]), 409, 'Este caso mudou em outra janela. Reabra antes de editar.');
-
-        Investigacao::where('user_id', $u)->whereKey($id)->update(['updated_at' => now()]);
+        $parcial = $request->boolean('resumo');
+        if ($parcial) {
+            $request->validate(['layout' => 'array:tarefa,situacao,nota']);
+        }
+        DB::transaction(function () use ($u, $id, $dados, $parcial) {
+            // O resumo também pode ser editado antes da primeira abertura do quadro.
+            $caso = Investigacao::where('user_id', $u)->lockForUpdate()->findOrFail($id, ['id']);
+            $chave = ['user_id' => $u, 'investigacao_id' => $id];
+            $query = DB::table('investigacao_painel')->where($chave);
+            if ($parcial) {
+                DB::table('investigacao_painel')->insertOrIgnore($chave);
+            }
+            $painel = $query->firstOrFail(['layout', 'revisao']);
+            $layout = $dados['layout'];
+            if ($parcial) {
+                $layout += json_decode($painel->layout, true, flags: JSON_THROW_ON_ERROR);
+            }
+            $json = json_encode($layout, JSON_THROW_ON_ERROR);
+            abort_if(strlen($json) > 100000, 422);
+            abort_unless($query->where('revisao', $dados['revisao'])->update(['layout' => $json, 'revisao' => $dados['revisao'] + 1]), 409, 'Este caso mudou em outra janela. Reabra antes de editar.');
+            $caso->touch();
+        });
 
         return response()->json(['revisao' => $dados['revisao'] + 1]);
     }

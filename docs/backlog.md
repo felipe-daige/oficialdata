@@ -17,6 +17,7 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Meu perfil e Sair no Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com áreas de toque separadas e foco visível no rodapé.
 
+- [x] 20/12/2026 — [Abertura do acervo](produtos/investigacao/README.md#abertura-do-acervo) com casos paginados, resumo leve, vínculos em lote, Pessoas e módulos de perfil e quadro sob demanda.
 - [x] 20/12/2026 — [Estúdio no celular](produtos/investigacao/README.md#piloto-administrativo) com cadastro adaptado ao teclado, filtros legíveis e [navegação por toque](plataforma/sidebar.md#navegação-do-estúdio) em paisagem.
 
 - [x] 20/12/2026 — [Consumo do plano](plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas) em Consultas, fichas, Estúdio, Investigação, Busca de Bens, Clara e descoberta de CPF em Relatórios.

@@ -9,9 +9,11 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
-- [x] 20/12/2026 — **Pessoas** e o seletor mostram as fichas salvas durante a sincronização. Com o acervo vazio, o primeiro lote pode aparecer antes de terminar a importação. Falhas preservam a lista e oferecem nova tentativa. O catálogo e os exemplos só carregam ao abrir Consultas.
+- [x] 20/12/2026 — [Abertura do acervo](#abertura-do-acervo) com busca em todos os casos, leitura do resumo sem grafo e módulos de quadro e perfil sob demanda. Apenas o administrador titular com acesso a Consultas pode usar as rotas.
 
-  `GET estudio/lista` aceita `modo=lista` (40 fichas), `seletor` (5 fichas), `recentes` (4 casos) e `casos` (até 100 casos). Sem modo, mantém a resposta conjunta. `POST estudio/sincronizar` informa `apos`, `mais` e `alterado`. Processa um bloco de até 100 resultados na abertura e até cinco blocos por continuação. O cache por conta guarda por 24 h a assinatura das versões de cada bloco no PostgreSQL. Mudanças em resultados antigos, participantes e clientes invalidam a assinatura. A gravação em lote preserva os nomes preenchidos e a identidade de cada origem.
+- [x] 20/12/2026 — **Pessoas** e o seletor mostram as fichas salvas durante a sincronização. Com o acervo vazio, o primeiro lote pode aparecer antes de terminar a importação. Falhas preservam a lista e oferecem nova tentativa. O catálogo carrega ao abrir Consultas. Os exemplos ficam para a primeira prévia.
+
+  `GET estudio/lista` aceita `modo=lista` (40 fichas), `seletor` (5 fichas), `recentes` (4 casos) e `casos` (20 por página com `page`, até 100 na leitura anterior sem página). Sem modo, mantém a resposta conjunta. `POST estudio/sincronizar` informa `apos`, `mais` e `alterado`. Processa um bloco de até 100 resultados na abertura e até cinco blocos por continuação. O cache por conta guarda por 24 h a assinatura das versões de cada bloco no PostgreSQL. Mudanças em resultados antigos, participantes e clientes invalidam a assinatura. A gravação em lote preserva os nomes preenchidos e a identidade de cada origem.
 
 - [x] 20/12/2026 — No celular, **Nova ficha** acompanha a área visível quando o teclado abre. Os campos ficam lado a lado se o painel estiver largo e baixo. Em alturas mínimas, o painel prioriza os campos, **Cancelar** e **Salvar ficha**. Os filtros de Pessoas e Casos usam o seletor nativo com texto de 16 px. Ao girar o celular, a dica de busca se adapta à largura e conserva o texto digitado e o filtro escolhido.
 
@@ -171,6 +173,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 ### Log de progresso
 
+- 20/12/2026 — Validados resumo, atualização de ligações, edições concorrentes, paginação e movimentação do quadro. Com 95 fichas, a abertura do quadro usou 37 consultas SQL e a leitura do resumo usou 8. [Medições e limites](#abertura-do-acervo).
+
 - 20/12/2026 — Em `tests/Browser/estudio-selecao.mjs`, conferidos os selos nos dois temas, a cobrança após o limite e a reordenação de um destaque que ficou indisponível com a lista aberta.
 
 - 20/12/2026 — Carga de Pessoas verificada em `EstudioTest.php` e `tests/Browser/estudio-pessoas.mjs`. Com 500 resultados e 100 casos sintéticos, a primeira página passou de 29.480 para 6.398 bytes de JSON e a segunda sincronização de 6 para 1 requisição. No Chromium, em sete aberturas alternadas por versão com respostas simuladas de 120 ms por lote e 35 ms pela lista, a mediana até a primeira ficha passou de 1.246 para 405 ms em 390 px e de 1.108 para 393 ms em 1.440 px.
@@ -262,6 +266,97 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 19/12/2026 — A entrada permite retomar os 100 casos mais recentes por nome, documento, número e tipo. A data é a atualização do caso. O total de fichas reflete as pessoas já associadas no piloto. Outros tipos de busca continuam na entrada anterior. Em Contatos, dois telefones, um e-mail e um endereço aparecem primeiro, priorizando datas conhecidas dentro de cada grupo. A busca inclui linhas recolhidas. Vínculos separa família e empresas e destaca o papel. Bens agrupa por tipo. Justiça mostra assunto e valor quando disponíveis. Resultados com comprovante têm atalho para o arquivo. Sem dados filtra categorias vazias, sem inferir resultado negativo.
 
 19/12/2026 — A aba Análise liga casos pelo contato compartilhado e indica quando a observação foi registrada. O quadro persiste posições, marcas, notas e relações manuais. A sincronização usa dados da conta. Uma consulta nova continua no fluxo de confirmação existente. A incorporação da Quod no grafo compartilhado também afeta o quadro anterior.
+
+### Abertura do acervo
+
+`GET estudio/lista?modo=recentes` traz a identificação dos quatro casos mais recentes. Em `modo=casos&page=1`, os parâmetros `q` e `situacao` filtram a conta inteira antes de paginar. O banco resolve empates por ID. Se a lista completa couber na primeira página, o navegador filtra localmente. A leitura de Pessoas e a sincronização em blocos seguem o contrato do PR #643.
+
+`GET estudio/resumo/{id}` lê nome, revisão, tarefa, situação, nota e fichas vinculadas. A pessoa já pode editar a nota ou entrar no quadro. `PUT estudio/caso/{id}` com `resumo=true` aceita só tarefa, situação e nota, conserva as posições e marcas gravadas e recusa revisões antigas com 409. A primeira gravação também funciona se o painel ainda não existe.
+
+Ao exibir o resumo sem uma rede recente, `POST estudio/resumo/{id}/ligacoes` atualiza a seção de ligações e a lista de fichas. Essa etapa ainda deriva a rede local para reconciliar origens, descobertas, relações encerradas e vínculos manuais. A resposta traz as pistas e seus apoios, até cinco relações diretas e as fichas atuais. O histórico e as coordenadas ficam no quadro. A falha oferece nova tentativa na seção afetada.
+
+O navegador mantém até 16 respostas do acervo em memória por 20 s. Descarta as cópias ao gravar, detectar mudança na sincronização, ocultar ou sair da página. Mudanças em outra janela podem demorar até a próxima leitura. As ofertas ficam fora do reaproveitamento. Uma leitura já em curso atende aos pedidos idênticos. Na troca de tela, o navegador cancela os GETs antigos e ignora respostas tardias. Gravações iniciadas podem terminar. O quadro e a ficha importam o respectivo JS e CSS ao abrir. No arraste, o quadro redesenha apenas o nó e os traços ligados a ele, uma vez por quadro de animação.
+
+<details>
+<summary>Teste local com dados sintéticos em 20/12/2026</summary>
+
+Medianas de sete execuções por combinação, antes (`54dc507a9`, Pessoas do PR #643) → depois. Valores iguais aparecem uma vez. O porte indica 4, 40 ou 100 casos, com 4, 120 ou 500 resultados, 3, 30 ou 95 fichas no caso e 4, 53 ou 183 nós. Administrador em trial, PostgreSQL de teste, sem chamadas externas. O acervo já estava sincronizado.
+
+SQL, tempo PHP, pico adicional de memória e bytes sem compressão medem a requisição da tela. Em Perfil, a linha mede o enriquecimento. Antes, o resumo usava a leitura do quadro. O cache frio limpa o cache Laravel em memória e os recursos do navegador, mantendo o banco e o processo ativos. O quente repete a navegação. O Chromium em 1.440 px abriu HTML e JSON locais dessas requisições com o tempo individual de servidor reproduzido em cada rodada, alternando a ordem das versões. JS mede execução de scripts. Uso mede a navegação até o primeiro quadro com registros, título e botão de edição do resumo, nó raiz ou busca da ficha. A duração inclui o HTML inicial. As leituras posteriores e a conclusão da sincronização ficam fora desse indicador. O teste de Pessoas reproduziu uma sincronização sem alterações. A carga do host compartilhado afeta os tempos.
+
+Com 100 casos e cache quente, a tela utilizável passou de 671 para 138 ms no resumo e de 720 para 191 ms no quadro. A redução superou 40% nas duas telas em cada porte e cache. O custo da atualização local de ligações continua relevante e está discriminado abaixo. O pico da rede completa permanece próximo do anterior. A paginação de Casos acrescenta uma contagem para alcançar o acervo completo.
+
+| Tela | Porte | Cache | SQL | PHP (ms) | Pico (KiB) | Resposta (KiB) | JS (ms) | Uso (ms) |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Casos | 4 | frio | 7 → 8 | 12,8 → 10,4 | 120 | 1,0 | 5,9 → 6,5 | 296,7 → 183,2 |
+| Casos | 4 | quente | 7 → 8 | 13,8 → 10,1 | 120 | 1,0 | 5,9 → 5,1 | 218,3 → 122,7 |
+| Casos | 40 | frio | 7 → 8 | 12,8 → 12,9 | 212 → 149 | 10,1 → 4,9 | 5,9 → 6,3 | 304,7 → 178,6 |
+| Casos | 40 | quente | 7 → 8 | 12,8 → 10,7 | 212 → 149 | 10,1 → 4,9 | 5,1 → 6,0 | 253,8 → 127,2 |
+| Casos | 100 | frio | 7 → 8 | 19,5 → 10,2 | 404 → 149 | 25,5 → 4,9 | 5,6 → 9,6 | 362,3 → 200,7 |
+| Casos | 100 | quente | 7 → 8 | 20,3 → 10,7 | 404 → 149 | 25,5 → 4,9 | 5,1 → 4,8 | 275,0 → 105,5 |
+| Início | 4 | frio | 7 | 10,8 → 8,5 | 120 | 1,0 → 0,7 | 6,4 → 7,0 | 337,9 → 193,3 |
+| Início | 4 | quente | 7 | 14,0 → 9,0 | 120 | 1,0 → 0,7 | 6,9 → 5,2 | 231,9 → 103,1 |
+| Início | 40 | frio | 7 | 10,6 → 9,2 | 120 | 1,0 → 0,7 | 6,6 → 7,6 | 304,8 → 196,4 |
+| Início | 40 | quente | 7 | 10,6 → 9,6 | 120 | 1,0 → 0,7 | 5,4 → 6,4 | 230,2 → 147,1 |
+| Início | 100 | frio | 7 | 10,5 → 10,4 | 120 | 1,0 → 0,7 | 20,9 → 8,5 | 372,7 → 231,7 |
+| Início | 100 | quente | 7 | 11,2 → 11,3 | 120 | 1,0 → 0,7 | 6,5 → 5,2 | 224,2 → 138,7 |
+| Perfil | 4 | frio | 34 → 29 | 31,4 → 21,3 | 163 | 5,3 | 8,9 → 7,3 | 402,0 → 242,6 |
+| Perfil | 4 | quente | 34 → 29 | 34,5 → 21,4 | 163 | 5,3 | 7,4 → 9,5 | 266,1 → 160,6 |
+| Perfil | 40 | frio | 142 → 29 | 119,0 → 49,2 | 935 | 60,9 | 10,2 → 9,4 | 435,1 → 270,1 |
+| Perfil | 40 | quente | 142 → 29 | 110,8 → 40,8 | 935 | 60,9 | 8,2 → 10,6 | 391,7 → 203,1 |
+| Perfil | 100 | frio | 402 → 29 | 262,7 → 58,6 | 2823 | 198,3 | 20,9 → 31,8 | 776,8 → 390,7 |
+| Perfil | 100 | quente | 402 → 29 | 279,9 → 58,8 | 2823 | 198,3 | 16,4 → 16,1 | 618,9 → 286,8 |
+| Pessoas | 4 | frio | 7 | 10,0 → 8,4 | 120 | 0,7 | 7,5 → 9,6 | 283,1 → 187,6 |
+| Pessoas | 4 | quente | 7 | 9,4 → 8,6 | 120 | 0,7 | 7,8 → 5,9 | 225,2 → 100,3 |
+| Pessoas | 40 | frio | 7 | 9,0 → 10,6 | 132 | 6,3 | 10,2 → 8,9 | 306,8 → 188,8 |
+| Pessoas | 40 | quente | 7 | 9,1 → 9,6 | 132 | 6,3 | 5,2 → 6,2 | 230,6 → 116,8 |
+| Pessoas | 100 | frio | 7 | 13,6 → 10,6 | 132 | 6,4 | 10,6 → 6,2 | 280,4 → 166,5 |
+| Pessoas | 100 | quente | 7 | 14,3 → 11,2 | 132 | 6,4 | 5,2 → 6,8 | 216,7 → 95,6 |
+| Quadro | 4 | frio | 53 → 37 | 47,8 → 25,4 | 168 → 178 | 6,0 | 6,6 → 4,4 | 281,7 → 154,4 |
+| Quadro | 4 | quente | 53 → 37 | 52,5 → 25,2 | 168 → 178 | 6,0 | 6,0 → 4,1 | 252,1 → 101,9 |
+| Quadro | 40 | frio | 269 → 37 | 182,9 → 51,1 | 939 | 66,4 | 8,9 → 7,0 | 419,2 → 179,2 |
+| Quadro | 40 | quente | 269 → 37 | 190,2 → 45,8 | 939 | 66,4 | 4,0 → 4,6 | 392,7 → 131,0 |
+| Quadro | 100 | frio | 789 → 37 | 532,9 → 63,6 | 2827 | 215,9 | 15,1 → 7,3 | 810,2 → 242,4 |
+| Quadro | 100 | quente | 789 → 37 | 518,9 → 66,1 | 2827 | 215,9 | 10,8 → 5,7 | 720,4 → 190,6 |
+| Resumo | 4 | frio | 53 → 8 | 47,8 → 9,3 | 168 → 120 | 6,0 → 0,3 | 7,4 → 5,7 | 425,1 → 199,3 |
+| Resumo | 4 | quente | 53 → 8 | 52,5 → 8,5 | 168 → 120 | 6,0 → 0,3 | 5,2 → 9,8 | 251,5 → 142,3 |
+| Resumo | 40 | frio | 269 → 8 | 182,9 → 11,2 | 939 → 120 | 66,4 → 2,2 | 5,2 → 6,2 | 453,2 → 186,6 |
+| Resumo | 40 | quente | 269 → 8 | 190,2 → 9,1 | 939 → 120 | 66,4 → 2,2 | 6,1 → 4,2 | 413,6 → 100,6 |
+| Resumo | 100 | frio | 789 → 8 | 532,9 → 12,7 | 2827 → 141 | 215,9 → 6,7 | 11,0 → 4,5 | 824,7 → 230,7 |
+| Resumo | 100 | quente | 789 → 8 | 518,9 → 15,3 | 2827 → 141 | 215,9 → 6,7 | 8,2 → 5,2 | 671,3 → 138,1 |
+
+Abertura comum, ficha básica e sincronizações, medidas separadamente da rota principal. A atualização de ligações só existe na nova versão.
+
+| Leitura | Porte | Cache | SQL | PHP (ms) | Pico (KiB) | Resposta (KiB) |
+|---|---:|---|---:|---:|---:|---:|
+| HTML inicial | 4 | frio | 153 → 39 | 146,5 → 30,4 | 777 → 372 | 6,8 → 7,1 |
+| HTML inicial | 4 | quente | 134 → 20 | 129,8 → 17,0 | 777 → 372 | 6,8 → 7,1 |
+| HTML inicial | 40 | frio | 153 → 39 | 151,2 → 32,2 | 777 → 372 | 6,8 → 7,1 |
+| HTML inicial | 40 | quente | 134 → 20 | 137,2 → 20,8 | 777 → 372 | 6,8 → 7,1 |
+| HTML inicial | 100 | frio | 153 → 39 | 124,2 → 45,9 | 777 → 372 | 6,8 → 7,1 |
+| HTML inicial | 100 | quente | 134 → 20 | 106,3 → 27,5 | 777 → 372 | 6,8 → 7,1 |
+| Ficha básica | 4 | frio | 11 | 23,6 → 12,1 | 171 | 1,5 |
+| Ficha básica | 4 | quente | 11 | 19,8 → 11,9 | 171 | 1,5 |
+| Ficha básica | 40 | frio | 11 | 18,5 → 19,0 | 228 | 1,5 |
+| Ficha básica | 40 | quente | 11 | 19,6 → 15,9 | 228 | 1,5 |
+| Ficha básica | 100 | frio | 11 | 22,4 → 22,1 | 410 | 1,6 |
+| Ficha básica | 100 | quente | 11 | 23,7 → 20,7 | 410 | 1,6 |
+| Sincronização de Pessoas | 4 | frio | 12 | 16,9 → 12,0 | 129 | 0,0 |
+| Sincronização de Pessoas | 4 | quente | 8 | 13,0 → 9,7 | 124 | 0,0 |
+| Sincronização de Pessoas | 40 | frio | 12 | 26,8 → 25,4 | 838 | 0,0 |
+| Sincronização de Pessoas | 40 | quente | 12 | 22,4 → 18,8 | 271 | 0,0 |
+| Sincronização de Pessoas | 100 | frio | 12 | 51,4 → 59,1 | 1273 | 0,0 |
+| Sincronização de Pessoas | 100 | quente | 12 | 48,6 → 55,5 | 867 | 0,0 |
+| Atualizar ligações | 4 | frio | — → 35 | — → 29,5 | — → 172 | — → 1,6 |
+| Atualizar ligações | 4 | quente | — → 35 | — → 32,4 | — → 172 | — → 1,6 |
+| Atualizar ligações | 40 | frio | — → 35 | — → 42,9 | — → 939 | — → 5,3 |
+| Atualizar ligações | 40 | quente | — → 35 | — → 44,4 | — → 939 | — → 5,3 |
+| Atualizar ligações | 100 | frio | — → 35 | — → 61,6 | — → 2827 | — → 9,9 |
+| Atualizar ligações | 100 | quente | — → 35 | — → 65,0 | — → 2827 | — → 9,9 |
+
+Cobertura em `tests/Feature/Investigacao` e nos roteiros Playwright `estudio.mjs`, `estudio-investigacao.mjs`, `estudio-pessoas.mjs` e `estudio-selecao.mjs`. Verificados temas claro e escuro em desktop e celular, navegação rápida, falhas, nova tentativa, edição, foco e seleção de fichas.
+
+</details>
 
 ## Contatos Quod no quadro — 19/12/2026
 

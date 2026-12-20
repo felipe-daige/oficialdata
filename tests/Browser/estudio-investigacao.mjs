@@ -1,0 +1,132 @@
+import { chromium } from "./Admin/playwright.mjs";
+import { componentes } from "./estudio-componentes.mjs";
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
+    .replace(/{{.*?}}/g, "test");
+const base = "/app/investigacao/estudio";
+const cases = Array.from({ length: 23 }, (_, i) => ({
+    id: i + 1, nome: "Dossiê " + (i + 1), alvo_tipo: "nome", alvo_nome: "Pessoa " + (i + 1),
+    updated_at: "2026-12-20", situacao: i === 22 ? "revisar" : "andamento",
+}));
+const p = { id: 1, documento: "52998224725", nome: "Pessoa 23" };
+const summary = { id: 23, nome: "Dossiê 23", fichas: [p], layout: {}, revisao: 0 };
+const linked = {
+    fichas: [p], pistas: [], pessoas: { root: p.id },
+    rede: {
+        raiz: "root",
+        nos: [
+            { id: "root", documento: p.documento, rotulo: p.nome, tipo_pessoa: "PF", estado: "raiz" },
+            { id: "a", rotulo: "Imóvel", estado: "bem", nivel: 1 },
+            { id: "b", rotulo: "Empresa", tipo_pessoa: "PJ", nivel: 2 },
+        ],
+        arestas: [
+            { id: "ra", de: "root", para: "a", rotulo: "Dono", vinculo: "imovel" },
+            { id: "ab", de: "a", para: "b", rotulo: "Sede", vinculo: "endereco" },
+        ],
+    },
+};
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    page.setDefaultTimeout(10000);
+    const errors = [], scripts = [], calls = [], writes = [];
+    const stalled = Promise.withResolvers(), stale = Promise.withResolvers(), links = Promise.withResolvers();
+    page.on("pageerror", e => errors.push(e.message));
+    let attempts = 0;
+    await page.route("**/*", async route => {
+        const { pathname, searchParams: q } = new URL(route.request().url());
+        if (pathname.startsWith("/js/")) scripts.push(pathname);
+        if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
+        if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
+        if (!pathname.startsWith(base + "/")) return route.abort();
+        const path = pathname.slice(base.length);
+        calls.push(path);
+        if (path === "/lista") {
+            const term = q.get("q");
+            if (term === "Lenta") await stale.promise;
+            const rows = cases.filter(c => (!term || c.alvo_nome.includes(term)) &&
+                (!q.get("situacao") || c.situacao === q.get("situacao")));
+            const offset = (Number(q.get("page")) - 1) * 20;
+            return route.fulfill({ json: {
+                casos: rows.slice(offset, offset + 20), paginas: Math.ceil(rows.length / 20) || 1, total: rows.length,
+            } });
+        }
+        if (path === "/resumo/23") return route.fulfill({ json: summary });
+        if (path === "/resumo/23/ligacoes") {
+            if (!attempts++) {
+                await links.promise;
+                return route.fulfill({ status: 503, json: {} });
+            }
+            return route.fulfill({ json: linked });
+        }
+        if (path === "/caso/23") {
+            if (route.request().method() === "PUT") {
+                writes.push(route.request().postDataJSON());
+                return route.fulfill({ json: { revisao: writes.length } });
+            }
+            return route.fulfill({ json: { ...summary, ...linked, historico: [] } });
+        }
+        if (path === "/ficha/1") {
+            await stalled.promise;
+            return route.fulfill({ json: { p, origens: [], dados: { historico: [] } } });
+        }
+        return route.fulfill({ status: 404, json: {} });
+    });
+    await page.goto("http://localhost" + base + "#casos");
+    await page.locator(".caseEntry").first().waitFor();
+    assert.equal(await page.locator(".caseEntry").count(), 20);
+    await page.getByLabel("Página", { exact: true }).selectOption("2");
+    await page.locator('a[href="#resumo/23"]').first().waitFor();
+    assert.equal(await page.locator(".caseEntry").count(), 3);
+    const sent = page.waitForRequest(r => r.url().includes("q=Lenta"));
+    await page.fill("#caseSearch", "Lenta");
+    await sent;
+    assert.equal(await page.locator(".caseEntry").count(), 3);
+    await page.fill("#caseSearch", "Pessoa 23");
+    await page.waitForFunction(() => document.querySelectorAll(".caseEntry").length === 1);
+    stale.resolve();
+    await page.click('[data-act="caseType:revisar"]');
+    await page.locator('#results:not([aria-busy]) a[href="#resumo/23"]').first().click();
+    await page.locator("#caseLinks[aria-busy]").waitFor();
+    assert.ok(await page.locator("[data-act=task]").isEnabled());
+    assert.ok(!scripts.some(path => /estudio-(quadro|perfil|catalogo|exemplos)\.js/.test(path)));
+    assert.ok(!calls.includes("/caso/23"));
+    await page.click("[data-act=note]");
+    await page.fill("#memo", "Texto durante a sincronização");
+    links.resolve();
+    const retry = page.locator('#caseLinks [data-act="retryLinks"]');
+    await retry.waitFor();
+    assert.equal(await page.inputValue("#memo"), "Texto durante a sincronização");
+    await page.keyboard.press("Escape");
+    await retry.click();
+    await page.getByText("Nenhum vínculo identificado", { exact: false }).waitFor();
+    await page.click("#studioActions a");
+    await page.locator(".node.root").waitFor();
+    await page.click('[data-tab="Análise"]');
+    await page.click('[data-tab="Ficha"]');
+    assert.equal(calls.filter(path => path === "/ficha/1").length, 1);
+    stalled.resolve();
+    await page.waitForFunction(() => !document.querySelector("#sheet").textContent.includes("Carregando"));
+    await page.evaluate(() => {
+        const paths = [...document.querySelectorAll("#world path")];
+        window.previous = paths.map(el => ({ el, d: el.getAttribute("d") }));
+    });
+    const rect = await page.locator(".node.root").boundingBox();
+    await page.mouse.move(rect.x + 30, rect.y + 32);
+    await page.mouse.down();
+    await page.mouse.move(rect.x + 100, rect.y + 64, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForFunction(() => window.previous[0].el.getAttribute("d") !== window.previous[0].d);
+    assert.ok(await page.evaluate(() => window.previous.every(({ el }) => el.isConnected)
+        && window.previous[1].el.getAttribute("d") === window.previous[1].d));
+    assert.ok(writes.at(-1).layout.posicoes.root);
+    await page.goBack();
+    await page.locator(".caseTitle").waitFor();
+    assert.equal(calls.filter(path => path === "/resumo/23").length, 2);
+    assert.deepEqual(errors, []);
+    console.log("Casos e quadro · paginação, busca, resposta tardia, falha local, leitura única, arraste e retorno OK");
+} finally {
+    await browser.close();
+}
