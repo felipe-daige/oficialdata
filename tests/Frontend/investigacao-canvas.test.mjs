@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
 // Blade/layout e grafos reais, somente leitura. Todo transporte do navegador é interceptado.
-const evidence = '/var/www/html/assets-privados/investigacao-canvas-validacao';
+const evidence = '/var/www/html/oficialdata/assets-privados/investigacao-canvas-validacao';
 mkdirSync(evidence, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: '/root/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome', args: ['--no-sandbox'] });
 const results = [];
@@ -59,7 +59,7 @@ try {
                 }
                 if (path === `/app/investigacao/${id}`) return route.fulfill({ body: availableTools ? fixture.htmlDossie : fixture.html, contentType: 'text/html' });
                 if (/^\/(build|css|js|images|binary_files)\//.test(path)) {
-                    try { return route.fulfill({ body: readFileSync('/var/www/html/public' + path), contentType:
+                    try { return route.fulfill({ body: readFileSync('/var/www/html/oficialdata/public' + path), contentType:
                         path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : path.endsWith('.woff2') ? 'font/woff2' : path.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream' }); }
                     catch { return route.fulfill({ status: 404, body: '' }); }
                 }

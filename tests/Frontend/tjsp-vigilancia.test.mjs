@@ -8,7 +8,7 @@ const fixture = JSON.parse(execFileSync('docker', ['exec', '-i', '-e', 'APP_ENV=
     '-e', 'TJSP_VIGILANCIA_VIEW_ROOT=' + (process.env.TJSP_VIGILANCIA_VIEW_ROOT || ''),
     '-e', 'CACHE_STORE=array', '-e', 'QUEUE_CONNECTION=sync', '-e', 'SESSION_DRIVER=array', 'oficialdata-app-test-1', 'php'],
 {input: readFileSync(new URL('./fixtures/tjsp-vigilancia.php', import.meta.url)), maxBuffer: 24 * 1024 * 1024}));
-const out = process.env.TJSP_CAPTURAS || '/var/www/html/assets-privados/tjsp-vigilancia-20261017/ui-20261018';
+const out = process.env.TJSP_CAPTURAS || '/var/www/html/oficialdata/assets-privados/tjsp-vigilancia-20261017/ui-20261018';
 mkdirSync(out, {recursive: true});
 const tipos = {js: 'application/javascript', css: 'text/css', woff2: 'font/woff2', png: 'image/png', svg: 'image/svg+xml', jpg: 'image/jpeg', webp: 'image/webp'};
 const browser = await chromium.launch({args: ['--no-sandbox']});
@@ -39,7 +39,7 @@ try {
         await page.route('**/*', async (route) => {
             const req = route.request(), p = new URL(req.url()).pathname;
             if (/^\/(build|js|css|images|binary_files)\//.test(p)) {
-                try { return route.fulfill({body: readFileSync('/var/www/html/public' + p), contentType: tipos[p.split('.').pop()] || 'application/octet-stream'}); }
+                try { return route.fulfill({body: readFileSync('/var/www/html/oficialdata/public' + p), contentType: tipos[p.split('.').pop()] || 'application/octet-stream'}); }
                 catch { return route.fulfill({status: 404, body: ''}); }
             }
             if (p === '/app/vigilancia' && req.method() === 'GET') return route.fulfill({contentType: 'text/html', body: fixture.vigilancia});

@@ -1,4 +1,4 @@
-import {chromium} from '/var/www/html/video/node_modules/playwright/index.mjs';
+import {chromium} from '/var/www/html/oficialdata/video/node_modules/playwright/index.mjs';
 import {readFileSync, mkdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 // sozinha, UMA vez, para a conversa da própria tela. Sem a marca (recarga, voltar do SPA), nada é enviado.
 const tela = execFileSync('docker', ['exec', '-e', 'SESSION_DRIVER=array', '-e', 'CACHE_STORE=array',
     'oficialdata-app-test-1', 'php', 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
-const css = JSON.parse(readFileSync('/var/www/html/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
+const css = JSON.parse(readFileSync('/var/www/html/oficialdata/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
 const PEDIDO = 'quero encontrar o cpf de uma pessoa, só tenho uma parte';
 // A fixture é a conversa 11 vazia, como a home a deixa. A marca e o texto são o que o `index` põe com o flash.
 const daHome = tela.replace('data-assistente ', 'data-assistente data-enviar-ao-abrir ')
@@ -19,7 +19,7 @@ const pagina = corpo => `<!doctype html><html lang="pt-BR"><head><meta charset="
 <link rel="stylesheet" href="/build/${css}"></head><body>${corpo}</body></html>`;
 // O JS testado é o DESTA árvore (worktree ou produção); o build do CSS mora só na produção.
 const publico = fileURLToPath(new URL('../../public', import.meta.url));
-const out = '/var/www/html/storage/app/evidencias-frontend/assistente-envio-da-home-20261126';
+const out = '/var/www/html/oficialdata/storage/app/evidencias-frontend/assistente-envio-da-home-20261126';
 mkdirSync(out, {recursive: true});
 
 async function abrir(browser, width, theme, corpo) {
@@ -36,7 +36,7 @@ async function abrir(browser, width, theme, corpo) {
         const req = route.request();
         const path = new URL(req.url()).pathname;
         if (/^\/(build|js|css|images|binary_files)\//.test(path)) {
-            const raiz = path.startsWith('/build/') ? '/var/www/html/public' : publico;
+            const raiz = path.startsWith('/build/') ? '/var/www/html/oficialdata/public' : publico;
             try {
                 return route.fulfill({body: readFileSync(raiz + path), contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'application/octet-stream'});
             } catch { return route.fulfill({status: 404, body: ''}); }

@@ -5,6 +5,6 @@ Requires=docker.service
 
 [Service]
 Type=oneshot
-ExecStart=/var/www/html/scripts/rpa/ccc-manter-seguro.sh
+ExecStart=/var/www/html/oficialdata/scripts/rpa/ccc-manter-seguro.sh
 TimeoutStartSec=60
 Nice=10

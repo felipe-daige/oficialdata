@@ -5,13 +5,15 @@
 #   ex.: scripts/agente/nova-tarefa claude cnd-go
 #        → pasta /var/www/trabalho/claude-cnd-go, branch claude/cnd-go
 #
-# /var/www/html é PRODUÇÃO: só recebe a main pelo scripts/deploy/puxar e ninguém edita lá.
+# /var/www/html/oficialdata é PRODUÇÃO: só recebe a main pelo scripts/deploy/puxar e ninguém edita lá.
 # Dentro da worktree: scripts/agente/pest <arquivos> roda os testes num banco próprio.
 # Ao terminar: commit, `git push -u origin HEAD`, `gh pr create --fill`, e depois do merge
 # scripts/agente/fechar-tarefa <agente>-<tarefa>.
 set -euo pipefail
 
-PROD=/var/www/html
+PROD=/var/www/html/oficialdata
+# Durante a troca de diretório o checkout anterior ainda pode estar ativo.
+if [[ ! -d "$PROD/.git" && -d /var/www/html/.git ]]; then PROD=/var/www/html; fi
 BASE_DIR=/var/www/trabalho
 
 die() { echo "erro: $*" >&2; exit 1; }
@@ -56,7 +58,7 @@ liga "$PROD/assets-privados" assets-privados
 
 # Memória do Claude Code: se a chave for o caminho da pasta, a worktree usa a mesma memória da
 # produção. Se a chave for o repositório, este link fica sem uso e não atrapalha.
-MEM_PROD="$HOME/.claude/projects/-var-www-html/memory"
+MEM_PROD="$HOME/.claude/projects/-var-www-html-oficialdata/memory"
 if [ -d "$MEM_PROD" ]; then
     CHAVE=$(printf '%s' "$WT" | sed 's#[^A-Za-z0-9]#-#g')
     mkdir -p "$HOME/.claude/projects/$CHAVE"

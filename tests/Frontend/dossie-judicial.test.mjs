@@ -3,7 +3,7 @@ import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const fixture = JSON.parse(readFileSync('/tmp/relatorio-judicial-visual.json'));
-const out = '/var/www/html/assets-privados/dossie-judicial-20261105';
+const out = '/var/www/html/oficialdata/assets-privados/dossie-judicial-20261105';
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 const resultados = [];
@@ -19,7 +19,7 @@ try {
             const req = route.request(), path = new URL(req.url()).pathname;
             if (/^\/(css|js|images|build|binary_files)\//.test(path)) {
                 const mime = path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : path.endsWith('.woff2') ? 'font/woff2' : path.endsWith('.svg') ? 'image/svg+xml' : 'image/png';
-                try { return route.fulfill({ body: readFileSync('/var/www/html/public' + path), contentType: mime }); }
+                try { return route.fulfill({ body: readFileSync('/var/www/html/oficialdata/public' + path), contentType: mime }); }
                 catch { return route.fulfill({ status: 404, body: '' }); }
             }
             if (path === '/api/csrf-token') return route.fulfill({ json: { csrf_token: 'fixture' } });

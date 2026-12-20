@@ -33,7 +33,7 @@ async function open(width,theme,key='unico',options={}) {
    return route.fulfill({body:JSON.stringify(data),contentType:'application/json'});
   }
   if(/^\/(build|js|css|images|binary_files)\//.test(path)){
-   try{return route.fulfill({body:readFileSync('/var/www/html/public'+path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.svg')?'image/svg+xml':path.endsWith('.png')?'image/png':'image/jpeg'});}catch{return route.fulfill({status:404,body:''});}
+   try{return route.fulfill({body:readFileSync('/var/www/html/oficialdata/public'+path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.svg')?'image/svg+xml':path.endsWith('.png')?'image/png':'image/jpeg'});}catch{return route.fulfill({status:404,body:''});}
   }
   if(path===new URL(fixture.url).pathname)return route.fulfill({body:fixture[key],contentType:'text/html'});
   return route.fulfill({body:'{}',contentType:'application/json'});

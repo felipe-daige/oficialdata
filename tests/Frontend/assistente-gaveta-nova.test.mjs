@@ -8,11 +8,11 @@ import assert from 'node:assert/strict';
 const tela = execFileSync('docker', ['exec', '-e', 'SESSION_DRIVER=array', '-e', 'CACHE_STORE=array',
     'oficialdata-app-test-1', 'php', 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
 // CSS compilado de verdade (manifest do Vite): sem ele o modal oculto aparece e o tema escuro não pega.
-const css = JSON.parse(readFileSync('/var/www/html/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
+const css = JSON.parse(readFileSync('/var/www/html/oficialdata/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
 const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="csrf-token" content="t">
 <link rel="stylesheet" href="/build/${css}"></head><body>${tela}</body></html>`;
-const publico = '/var/www/html/public';
-const out = '/var/www/html/storage/app/evidencias-frontend/assistente-gaveta-nova-20261120';
+const publico = '/var/www/html/oficialdata/public';
+const out = '/var/www/html/oficialdata/storage/app/evidencias-frontend/assistente-gaveta-nova-20261120';
 mkdirSync(out, {recursive: true});
 const ontem = new Date(Date.now() - 86400000).toISOString();
 

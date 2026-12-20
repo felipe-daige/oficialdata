@@ -11,7 +11,7 @@ assert.ok(snapshot, 'Informe o snapshot local exportado por fixtures/investigaca
 const fixture = JSON.parse(readFileSync(snapshot));
 const rootNode = fixture.grafo.nos.find(no => no.documento === fixture.informacoes.ficha_pessoa.documento.replace(/\D/g, ''));
 assert.ok(rootNode, 'Snapshot deve conter o CPF investigado.');
-const evidence = '/var/www/html/storage/app/evidencias-frontend/investigacao-ficha-20261011';
+const evidence = '/var/www/html/oficialdata/storage/app/evidencias-frontend/investigacao-ficha-20261011';
 mkdirSync(evidence, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 let scenario = 'real';
@@ -95,7 +95,7 @@ try {
             }
             if (path === '/app/investigacao/81') return route.fulfill({ contentType: 'text/html', body: req.headers()['x-requested-with'] ? fixture.html : fixture.fullHtml });
             if (path === '/app/dashboard') return route.fulfill({ contentType: 'text/html', body: '<h1>Dashboard de teste</h1>' });
-            const local = '/var/www/html/public' + path;
+            const local = '/var/www/html/oficialdata/public' + path;
             if (existsSync(local) && /\.(css|js|woff2|svg|png|ico|webp)$/.test(path)) return route.fulfill({ path: local });
             if (req.resourceType() === 'script') return route.fulfill({ body: '', contentType: 'application/javascript' });
             if (path.includes('/api/csrf-token')) return route.fulfill({ json: { csrf_token: 'teste' } });

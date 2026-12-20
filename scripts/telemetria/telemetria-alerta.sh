@@ -9,13 +9,13 @@
 
 set -uo pipefail
 
-ENV_PROD=/var/www/html/.env
+ENV_PROD=/var/www/html/oficialdata/.env
 # Os TELEMETRIA_* só existem para ensaiar com dados simulados (ver observabilidade.md); o timer
 # do systemd não define nenhum deles. TELEMETRIA_ENVIO_SIMULADO troca o SMTP por um arquivo.
 DIR_TSV=${TELEMETRIA_DIR:-/var/log/telemetria}
 ESTADO_DIR=${TELEMETRIA_ESTADO_DIR:-/var/lib/telemetria}
 PROC_STAT=${TELEMETRIA_PROC_STAT:-/proc/stat}
-BATIMENTO_SCHEDULER=${TELEMETRIA_BATIMENTO_SCHEDULER:-/var/www/html/storage/logs/saude-scheduler.timestamp}
+BATIMENTO_SCHEDULER=${TELEMETRIA_BATIMENTO_SCHEDULER:-/var/www/html/oficialdata/storage/logs/saude-scheduler.timestamp}
 ENVIO_SIMULADO=${TELEMETRIA_ENVIO_SIMULADO:-}
 ESTADO=$ESTADO_DIR/alerta.state
 DESTINO=felipedaige@gmail.com
@@ -303,7 +303,7 @@ retrato() {
         || echo "  (docker não respondeu em 15s — sinal ruim por si só)"
     echo
     echo "Histórico completo: $DIR_TSV/*.tsv e sar -f /var/log/sysstat/sa$(date +%Y%m%d)"
-    echo "Manual: /var/www/html/docs/operacao/observabilidade.md"
+    echo "Manual: /var/www/html/oficialdata/docs/operacao/observabilidade.md"
 }
 
 # Diagnóstico seguro: avalia tudo, mas não envia e-mail nem altera o estado de cooldown.

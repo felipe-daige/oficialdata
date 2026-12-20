@@ -9,12 +9,12 @@ import assert from 'node:assert/strict';
 // Rede simulada. `JS_DIR` troca a pasta do JS (para ver o teste falhar contra a versão anterior).
 const tela = execFileSync('docker', ['exec', '-e', 'SESSION_DRIVER=array', '-e', 'CACHE_STORE=array',
     'oficialdata-app-test-1', 'php', 'tests/Frontend/fixtures/assistente-gaveta.php'], {encoding: 'utf8', maxBuffer: 16 * 1024 * 1024});
-const css = JSON.parse(readFileSync('/var/www/html/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
+const css = JSON.parse(readFileSync('/var/www/html/oficialdata/public/build/manifest.json', 'utf8'))['resources/css/app.css'].file;
 const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="csrf-token" content="t">
 <link rel="stylesheet" href="/build/${css}"></head><body>${tela}</body></html>`;
-const publico = '/var/www/html/public';
+const publico = '/var/www/html/oficialdata/public';
 const pastaJs = process.env.JS_DIR || publico + '/js';
-const out = '/var/www/html/storage/app/evidencias-frontend/assistente-recomendacao-objetivo-20261120';
+const out = '/var/www/html/oficialdata/storage/app/evidencias-frontend/assistente-recomendacao-objetivo-20261120';
 mkdirSync(out, {recursive: true});
 
 const NAO_COBRADO = 'Nada foi consultado nem cobrado.';

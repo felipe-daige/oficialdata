@@ -13,7 +13,7 @@ const fx=Object.fromEntries(Object.entries(arquivos).map(([nome,arquivo])=>{
   execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE='+db,'-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array','oficialdata-app-test-1','php'],{input:entrada,maxBuffer:64*1024*1024}).toString();
  return [nome,JSON.parse(bruto)];
 }));
-const out=process.env.CANONICO_EVIDENCIAS || '/var/www/html/assets-privados/processos-canonico-20261025';mkdirSync(out,{recursive:true});const report=[];
+const out=process.env.CANONICO_EVIDENCIAS || '/var/www/html/oficialdata/assets-privados/processos-canonico-20261025';mkdirSync(out,{recursive:true});const report=[];
 const browser=await chromium.launch({args:['--no-sandbox']});
 try{
 for(const width of (process.env.CANONICO_LARGURAS||'1440,1024,390,320').split(',').map(Number))for(const theme of ['light','dark'])for(const scene of (process.env.CANONICO_CENARIOS||'busca,cnj,colagem,oab,vigilancia').split(',')){
@@ -21,7 +21,7 @@ for(const width of (process.env.CANONICO_LARGURAS||'1440,1024,390,320').split(',
  await page.addInitScript(t=>localStorage.setItem('oficialdata-theme',t),theme);page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url()),p=u.pathname;calls.push([req.method(),p]);
-  if(/^\/(build|js|css|images|binary_files)\//.test(p)){try{return route.fulfill({body:readFileSync('/var/www/html/public'+p),contentType:p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.woff2')?'font/woff2':p.endsWith('.png')?'image/png':'image/svg+xml'});}catch{return route.fulfill({status:404,body:''});}}
+  if(/^\/(build|js|css|images|binary_files)\//.test(p)){try{return route.fulfill({body:readFileSync('/var/www/html/oficialdata/public'+p),contentType:p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.woff2')?'font/woff2':p.endsWith('.png')?'image/png':'image/svg+xml'});}catch{return route.fulfill({status:404,body:''});}}
   if(p.includes('/busca/')&&p.endsWith('/status'))return route.fulfill({json:status});
   if(u.searchParams.get('fragmento')==='processos')return route.fulfill({json:fx.busca.fragmento});
   if(p==='/app/processos/status')return route.fulfill({json:{etapas:['Assinatura confirmada','Consultando tribunal','Registrando movimentos'],processos:[{id:1,numero_formatado:'1000744-04.2026.8.26.0022',tribunal_rotulo:'TJSP · 1º grau',coletado:false,progresso:{estado:'andamento',etapa:2,pct:45,idade_segundos:42,etapa_label:'Consultando TJSP',mensagem:'Lendo a ficha pública',concluido:false}}]}});

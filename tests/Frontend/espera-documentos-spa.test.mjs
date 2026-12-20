@@ -21,7 +21,7 @@ async function open(width,theme) {
   }
   if(path==='/api/csrf-token')return fulfill({body:'{"csrf_token":"test"}',contentType:'application/json'});
   if(/^\/(build|js|css|images|binary_files)\//.test(path)){
-   try{return fulfill({body:readFileSync('/var/www/html/public'+path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.svg')?'image/svg+xml':path.endsWith('.png')?'image/png':'image/jpeg'});}catch{return fulfill({status:404,body:''});}
+   try{return fulfill({body:readFileSync('/var/www/html/oficialdata/public'+path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.woff2')?'font/woff2':path.endsWith('.svg')?'image/svg+xml':path.endsWith('.png')?'image/png':'image/jpeg'});}catch{return fulfill({status:404,body:''});}
   }
   if(path==='/app/consultas')return fulfill({body:`<h1 data-consultas>Consultas</h1><a data-link href="${fixture.url}">Acompanhar pedido</a>`,contentType:'text/html'});
   if(path===new URL(fixture.url).pathname){
