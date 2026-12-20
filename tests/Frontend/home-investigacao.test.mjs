@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE ?? '../../video/node_modules/playwright/index.mjs');
 const base = new URL(process.env.HOME_URL || 'https://oficialdata.com.br/');
 const saida = process.env.HOME_QA_OUT ?? new URL('../../assets-privados/criativos/landing-home-2026-12/celular-qa', import.meta.url).pathname;
+// Em máquinas compartilhadas, permita mais tempo para o navegador responder.
+const timeout = Number(process.env.HOME_QA_TIMEOUT_MS) || 5000;
 const PAGINAS = ['/', '/advocacia', '/imobiliarias', '/credito-e-cobranca', '/empresas'];
 // 768 e 1024 entraram na revisão do PR #356: a API quebrava só entre 700 e 1099 px e nenhuma tela daqui pegava.
 const telas = [[320, 640], [390, 844], [768, 1024], [900, 1024], [1024, 768], [1100, 900], [1366, 657], [1440, 900]];
@@ -26,8 +28,8 @@ async function contexto(opcoes) {
 }
 
 async function carregar(page, caminho) {
-  page.setDefaultTimeout(5000);
-  const resposta = await page.goto(new URL(caminho, base).href, {waitUntil: 'load', timeout: 15000});
+  page.setDefaultTimeout(timeout);
+  const resposta = await page.goto(new URL(caminho, base).href, {waitUntil: 'load', timeout: Math.max(15000, timeout)});
   assert.equal(resposta.status(), 200);
   await page.evaluate(() => document.fonts.ready);
 }
