@@ -1091,14 +1091,21 @@
                     `<div><div class="stem"></div><div class="vNode"><span class="symbol">${icon(["pin", "telefone", "empresa"][i])}</span><small>${graphLabels[i]}</small><b>${item ? esc(label(item.n)) : "Sem informação"}</b>${item ? `${nodeDocumentLine(item.n)}<small>${esc([shortSource(item.e), item.e.visto_em].filter(Boolean).join(" · "))}</small><button data-evidence="${i}">Ver origem</button>` : ""}</div>${i === 1 ? sharedNode : ""}</div>`,
             )
             .join("");
-        const previous = profileTrail.at(-1);
-        setHeader("Ficha", {
-            pageTitle: false,
-            back: previous?.to === location.hash
-                ? { label: "Ficha anterior", id: "pfReturn", run: () => history.back() }
-                : null,
-            actions: `<button type="button" id="pfConsult" class="primary">${icon("busca")}Consultar</button>`,
-        });
+        const restore = profileTrail.at(-1)?.from === location.hash ? profileTrail.pop() : null;
+        const back = profileTrail.at(-1)?.to === location.hash
+            ? { label: "Ficha anterior", id: "pfReturn", run: () => history.back() }
+            : null;
+        function profileHeader(index) {
+            // A primeira aba já mantém Nova consulta ao lado da busca durante a rolagem.
+            setHeader("Ficha", {
+                pageTitle: false,
+                back,
+                actions: index === 0 ? "" :
+                    `<button type="button" id="pfConsult" class="primary" aria-haspopup="dialog">${icon("busca")}Consultar</button>`,
+            });
+            if (index !== 0) $("#pfConsult").onclick = () => openCatalog();
+        }
+        profileHeader(0);
         el.innerHTML = `<div id="pfV4"><div class="vMain">
         <article class="vHero">
         <div class="vFlex"><div class="vAvatar">${/^\d/.test(name) ? icon(pj ? "empresa" : "pessoa") : esc(initials(name))}</div>
@@ -1199,6 +1206,7 @@
             if (!options.contains(event.target)) options.open = false;
         });
         function view(index) {
+            profileHeader(index);
             for (const screen of all("#pfV4 [data-page]"))
                 screen.hidden = Number(screen.dataset.page) !== index;
             for (const b of all("#pfV4 [data-view]")) {
@@ -1256,8 +1264,6 @@
                     ),
                 });
             });
-        const restore =
-            previous?.from === location.hash ? profileTrail.pop() : null;
         if (restore) {
             if (restore.draft !== undefined && restore.revision === revision) {
                 note.value = restore.draft;
@@ -1558,10 +1564,7 @@
             profileLimits();
         });
         $("#closeSources").onclick = () => dialog.close();
-        $("#allSources").onclick = $("#pfConsult").onclick = $("#pfSummaryConsult").onclick = () => {
-            options.open = false;
-            openCatalog();
-        };
+        $("#allSources").onclick = $("#pfSummaryConsult").onclick = () => openCatalog();
         for (const button of el.querySelectorAll("[data-judicial]")) {
             const [title] = judicial[button.dataset.judicial];
             button.onclick = () => openCatalog({ title, icon: "processo", accepts: (c) =>

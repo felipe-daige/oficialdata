@@ -468,7 +468,8 @@ try {
             await p.click('.caseActions [href="#perfil/1"]');
             await p.waitForSelector(".pfIdentity");
             assert.equal(await p.locator('main a[href="#pessoas"], #studioHeading [href="#pessoas"], #pfReturn').count(), 0);
-            assert.equal(await p.innerText("#studioActions #pfConsult"), "Consultar");
+            assert.equal(await p.locator("#studioActions #pfConsult").count(), 0);
+            assert.ok(await p.isVisible("#pfSummaryConsult"));
             assert.equal(await p.locator("#caseTools").isVisible(), false);
             assert.ok(await p.locator('.vHero summary[aria-label="Mais ações"]').isVisible());
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#pessoas");
@@ -978,6 +979,8 @@ try {
         await p.locator("[data-choice=confirmado]").first().click();
         await p.waitForSelector(".pfState .badge");
         await p.click("[data-view='3']");
+        assert.equal(await p.innerText("#studioActions #pfConsult"), "Consultar");
+        assert.ok(await p.isHidden("#pfSummaryConsult"));
         await p.fill("#pfNote", "Nota de teste");
         await p.click("#saveNote");
         await p.getByText("Salvo", { exact: true }).waitFor();
