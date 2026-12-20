@@ -414,12 +414,14 @@ window.initRelatorios = function () {
         var tipo = tipoDescoberta.value, opcao = opcoesDescoberta[tipo] || {};
         var valor = Number(opcao.preco || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         mostrar(porId('rel-descoberta-finalidade-campo'), tipo === 'PF');
-        porId('rel-descoberta-info').textContent = tipo === 'PF'
-            ? (opcao.cota?.rotulo || 'Busca por nome completo · ' + valor) + '. '
+        var info = porId('rel-descoberta-info');
+        info.textContent = tipo === 'PF'
+            ? (opcao.cota ? '' : 'Busca por nome completo · ' + valor + '. ')
                 + (opcao.na_cota ? 'A busca usa a cota mesmo sem correspondências. Em caso de falha, a unidade volta para o plano.'
                     : 'A busca é cobrada mesmo sem correspondências. Em caso de falha, o valor é estornado.')
                 + ' Confira nascimento e sexo para distinguir homônimos.'
             : 'Busca gratuita por razão social exata na base RFB. A cobertura inclui empresas que são sócias de outras empresas; não encontrar um CNPJ não significa que a empresa não existe.';
+        if (tipo === 'PF' && opcao.cota) info.insertAdjacentHTML('afterbegin', window.seloCotaHtml(opcao.cota) + ' ');
         btnDescobrir.textContent = (tipo === 'PF' ? 'Buscar CPF · ' : 'Buscar CNPJ · ') + (opcao.na_cota ? 'Usar cota' : valor);
         btnDescobrir.disabled = !opcao.disponivel;
         if (!opcao.disponivel) statusDescoberta.textContent = 'Busca indisponível agora. Informe o CPF/CNPJ diretamente ou tente mais tarde.';

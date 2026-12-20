@@ -1,0 +1,60 @@
+/* Contador de uso nas ofertas. Também carregado no Shadow DOM do catálogo do Estúdio. */
+.od-cota {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 3px 8px;
+    max-width: 100%;
+    vertical-align: middle;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+    letter-spacing: -0.017em;
+    white-space: normal;
+}
+.od-cota .quotaBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px 4px 8px;
+    border-radius: 999px;
+    color: #00634f;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: inset 0 0 0 1px #10987429;
+    --trilha-cota: #00634f38;
+}
+.od-cota .quotaBadge strong {
+    color: inherit;
+    font-size: inherit;
+    font-weight: 620;
+}
+.od-cota .quotaBadge.fullQuota {
+    color: #92500a;
+    box-shadow: inset 0 0 0 1px #d9770633;
+    --trilha-cota: #92500a38;
+}
+:is(.dark, [data-theme="dark"]) .od-cota .quotaBadge {
+    color: #67dfbf;
+    --trilha-cota: #67dfbf38;
+}
+:is(.dark, [data-theme="dark"]) .od-cota .quotaBadge.fullQuota {
+    color: #ffca8a;
+    --trilha-cota: #ffca8a38;
+}
+@supports (mask-image: radial-gradient(black, transparent)) {
+    .od-cota .quotaBadge[data-uso]::before {
+        content: "";
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: conic-gradient(currentColor var(--uso-cota), var(--trilha-cota) 0);
+        mask-image: radial-gradient(closest-side, transparent 60%, black 70%);
+    }
+}
+.od-cota .quotaNote {
+    color: var(--ui-text, var(--ink, inherit));
+    font-weight: 560;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

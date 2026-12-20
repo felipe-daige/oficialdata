@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Selo de cota por fonte](plataforma/design-system/README.md#selo-de-cota-por-fonte) compartilhado entre Consultas, Estúdio, Investigação, Busca de Bens, Clara e Relatórios, com as indisponíveis no fim das listas.
+
 - [x] 20/12/2026 — [OAB e alertas](produtos/monitoramento-processos/README.md#estúdio-de-processos) ao lado de Quadro no Estúdio e com acesso direto pelo painel de Processos e pelo Acervo.
 
 - [x] 20/12/2026 — [Consultas do Estúdio](produtos/investigacao/README.md#piloto-administrativo) com cota em selo compacto e fontes indisponíveis no fim da lista, inclusive nas buscas e nos filtros.

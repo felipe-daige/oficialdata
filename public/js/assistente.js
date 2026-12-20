@@ -470,9 +470,11 @@ window.initAssistente = () => {
     }
     // Linha de UMA fonte: nome, preco desta conta, selos, exigencias e a caixa de marcar. Mora fora dos
     // ramos porque o cartao do catalogo e o do roteiro desenham a MESMA linha — duas copias divergem.
+    const ordenarFontes = fontes => [...fontes].sort((a, b) =>
+        window.ordemFonteConsulta(a.estado) - window.ordemFonteConsulta(b.estado));
     function linhaFonte(f, caixas) {
         const livre = f.estado === 'disponivel';
-        // `destaque` = fonte que a pessoa pediu pelo nome: primeira da lista, com faixa e selo.
+        // O destaque identificado pela faixa e pelo selo acompanha a fonte mesmo se estiver indisponível.
         const linha = el('label', null, 'assistente__fonte' + (livre ? '' : ' assistente__fonte--off') + (f.destaque ? ' assistente__fonte--destaque' : ''));
         const check = el('input'); check.type = 'checkbox'; check.value = f.chave || '';
         check.disabled = !livre; if (livre) caixas.push(check);
@@ -488,44 +490,15 @@ window.initAssistente = () => {
             titulo.append(selo);
         }
         topo.append(titulo);
-        // Preco na cota segue a convencao da vitrine (`_catalogo-fontes`): risca o que a
-        // pessoa pagaria avulso e destaca o R$ 0,00 que a cota paga, NO LUGAR DO PRECO. O selo
-        // "Na cota" na fila de chips dizia o beneficio longe do numero — ao lado do nome — e o
-        // R$ 0,60 do card continuava parecendo cobranca (reclamacao de 10/11/2026).
-        // `preco_cheio` (tabela) so chega quando o plano baixou o preco: e ele que se risca, nos TRES
-        // casos — na cota, incluso no plano e fora da cota com desconto. Riscar so o da cota deixava a
-        // linha paga parecendo preco cheio ao lado de uma com vantagem (12/11/2026).
+        // O selo inclui o preço do excedente. Cartões antigos podem trazer somente incluso_na_cota.
         const cheio = Number(f.preco_cheio) > Number(f.preco) ? Number(f.preco_cheio) : 0;
         const preco = el('span', null, 'assistente__fonte-preco');
         if (f.cota_cartorio) {
-            preco.append(el('span', f.cota_cartorio.rotulo, 'assistente__fonte-preco-nota'));
+            preco.innerHTML = window.seloCotaHtml(f.cota_cartorio);
         } else if (f.preco === 'sob consulta') {
             preco.textContent = 'Sob consulta';
         } else if (f.cota) {
-            // Contador da cota no lugar do preco, gemeo de `components/consultas/contador-cota.blade.php`
-            // (16/12/2026): `12/75 hoje` com vaga; cota usada, `75/75 • R$ 0,50`. Mudou la, mude aqui.
-            const c = f.cota;
-            const quando = (c.eixo === 'especiais' ? 'especiais ' : '') + (c.quando || (c.diaria ? 'hoje' : 'no mês'));
-            if (c.teto_trial) {
-                preco.append(el('span', 'Limite do teste', 'assistente__fonte-preco-riscado'));
-                preco.append(el('span', '•', 'assistente__fonte-preco-nota'));
-                preco.append(el('strong', brl(c.valor)));
-                preco.title = `Você chegou ao limite de consultas especiais do teste. Cada consulta a mais custa ${brl(c.valor)}.`;
-            } else if (c.cheia) {
-                const falta = c.restante > 0 && c.restante < c.peso;
-                preco.append(el('span', `${c.usado}/${c.limite}` + (falta ? ` · exige ${c.peso}` : ''), 'assistente__fonte-preco-riscado'));
-                preco.append(el('span', '•', 'assistente__fonte-preco-nota'));
-                preco.append(el('strong', brl(c.valor)));
-                preco.title = falta ? `Esta fonte exige ${c.peso} unidades por alvo. Unidades disponíveis: ${c.restante}.` : (c.diaria
-                    ? `As ${c.limite} consultas de hoje já foram usadas. Até a meia-noite, cada consulta custa ${brl(c.valor)}.`
-                    : `As ${c.limite} consultas do ciclo já foram usadas. Até ${c.volta_em}, cada consulta custa ${brl(c.valor)}.`);
-            } else {
-                preco.append(el('strong', `${c.usado}/${c.limite}`, 'assistente__fonte-preco-cota'));
-                preco.append(el('span', quando, 'assistente__fonte-preco-nota'));
-                preco.title = `Você usou ${c.usado} de ${c.limite} consultas ${c.diaria ? 'hoje. A cota volta à meia-noite.' : 'neste ciclo. A cota volta em ' + c.volta_em + '.'}`
-                    + ` Quando acabar, cada consulta custa ${brl(c.valor)}.`;
-            }
-            if (c.tribunais_por_consulta) preco.title += ` Até ${c.tribunais_por_consulta} tribunais do mesmo documento contam 1 consulta.`;
+            preco.innerHTML = window.seloCotaHtml(f.cota);
         } else if (f.incluso_na_cota && Number(f.preco) > 0) {
             preco.append(el('s', brl(cheio || f.preco), 'assistente__fonte-preco-riscado'));
             preco.append(el('strong', brl(0), 'assistente__fonte-preco-cota'));
@@ -1006,7 +979,10 @@ window.initAssistente = () => {
             box.append(el('p', 'Busca preparada nesta conversa. Se foi confirmada, o resultado está logo abaixo; se não, peça de novo.', 'assistente__nota'));
             return;
         }
-        box.append(el('p', data.cota?.rotulo || `Preço desta conta: ${brl(data.preco)}`, 'assistente__cesta-preco'));
+        const preco = el('p', null, 'assistente__cesta-preco');
+        if (data.cota) preco.innerHTML = window.seloCotaHtml(data.cota);
+        else preco.textContent = `Preço desta conta: ${brl(data.preco)}`;
+        box.append(preco);
         const finalidade = campo(box, 'Motivo da consulta', 'textarea'); finalidade.rows = 2;
         finalidade.dataset.finalidadeMin = String(data.finalidade_min || 10); // contador e atalhos globais do motivo
         finalidade.placeholder = 'Escreva ou use um atalho abaixo';
@@ -1481,7 +1457,7 @@ window.initAssistente = () => {
                     topo.append(el('strong', q.rotulo || q.pergunta, 'assistente__fonte-nome'));
                     corpo.append(topo);
                     if (q.texto) corpo.append(el('p', q.texto, 'assistente__fonte-exige'));
-                    const fontes = q.fontes || [];
+                    const fontes = ordenarFontes(q.fontes || []);
                     const resto = (q.fontes_entregam || 0) - fontes.length - (q.ja_acima || 0);
                     if (!fontes.length && q.ja_acima) corpo.append(el('p', 'Respondida pelas fontes já listadas acima.', 'assistente__fonte-exige'));
                     cab.append(corpo); box.append(cab);
@@ -1657,8 +1633,10 @@ window.initAssistente = () => {
             const VISIVEIS = 5;
             const extras = (data.fontes || []).length > VISIVEIS + 2
                 ? el('details', null, 'assistente__fonte-extras') : null;
-            (data.fontes || []).forEach((f, indice) => {
+            const fontes = ordenarFontes(data.fontes);
+            fontes.forEach((f, indice) => {
                 const linha = linhaFonte(f, caixas);
+                if (extras && indice >= VISIVEIS && f.destaque) extras.open = true;
                 (extras && indice >= VISIVEIS ? extras : box).append(linha);
             });
             if (extras && extras.childNodes.length) {
@@ -1680,7 +1658,7 @@ window.initAssistente = () => {
             }
             // O rodape da cesta ja garante que o clique nao cobra: o "Nada foi consultado" embaixo era o
             // segundo aviso igual no mesmo cartao.
-            cesta(box, caixas, data.fontes || []);
+            cesta(box, caixas, fontes);
         } else if (data.tipo === 'catalogo_fontes' && data.erro) {
             // Erro de recorte nao e panorama: sem `totais`/`grupos`, o ramo abaixo pintava "0 fontes
             // entregam agora" e a pessoa lia catalogo vazio (20/11/2026).

@@ -9,6 +9,8 @@ tags: [consultas, planos, cota, franquia, preco, cartorio]
 
 ## Consumo nas telas
 
+- [x] O [selo por fonte](../design-system/README.md#selo-de-cota-por-fonte) usa os dados de `ContadorCota`. Com vaga, preserva o peso por alvo e a indicação **Só emolumentos** para o ato sem taxa. Se a cota for insuficiente para a fonte, o preço fica visível. Ao atingir o teto financeiro das especiais, **Limite do teste** substitui o contador.
+
 - [x] Os cartões de Consultas, do Estúdio e de Investigação mostram as unidades **usadas** pela conta titular, o limite e o período. O cabeçalho e o menu mostram as **disponíveis**. Exemplo do Comercial após 12 consultas, 3 atos e 27 especiais no ciclo em curso.
 
 | Cota | Usadas | Disponíveis | Renovação |
@@ -125,12 +127,12 @@ docker exec -u www-data oficialdata-app-1 php artisan planos:semear investigacao
   saiu da regra "fora da cota diária" e entrou aqui. Sem seeder: a tabela é lida pelo código.
   Fica para depois: medidor da Assinatura/topbar, vitrine, landing, PDF, `llms.txt`, campo do acordo,
   Parceiro (100), ordem "mais cara primeiro" e protesto/crédito sem depósito enquanto houver especial.
-- **Contador no card** (16/12/2026): fonte da cota mostra `12/75 hoje` (acordo mensal: `no mês`) no
-  lugar do preço; com a cota usada, `75/75 • R$ 0,50`. Dados em `App\Support\Consultas\ContadorCota`
-  (campo `cota` do `CatalogoFontesAvulsas::grupos()`), desenho em `components/consultas/contador-cota`,
-  gêmeo no chat da Clara (`linhaFonte` em `public/js/assistente.js`). Sem contador: sem plano, sem
-  cota declarada, incluída no plano ("Incluso"), grátis para todos, repasse e orçamento. Tribunal da
-  busca mostra o valor de um bloco.
+- **Contador no card** (20/12/2026). A fonte elegível mostra `12/75 hoje` ou o período do acordo.
+  Com a cota cheia, o preço aparece ao lado de `75/75 hoje`. O catálogo entrega os dados de
+  `App\Support\Consultas\ContadorCota` em `cota` ou `cota_cartorio`. A Clara e o catálogo usam o
+  [mesmo selo](../design-system/README.md#selo-de-cota-por-fonte). A fonte sem cota aplicável
+  mantém a indicação de preço, gratuidade, inclusão ou orçamento. Em pesquisa processual por
+  bloco, o valor cobre o bloco de tribunais.
 - **Kit, selo e soma da tela seguem a cota** (18/12/2026): o card do kit mostra o preço de quem vê
   (`CatalogoFontesAvulsas::kitParaComprador`: desconto do plano + regra do kit) e a cota alocada como
   na revisão (`FranquiaCota::alocar`, um alvo): "Na cota do plano" quando cabe inteiro, "R$ X/alvo +
@@ -189,6 +191,8 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
       Felipe).
 
 ## Log
+
+- 20/12/2026 — Unificada a apresentação do uso por fonte, inclusive nas mensagens da Clara com dados resumidos. A seleção continua separada do consumo efetivo.
 
 - 20/12/2026 — Conferidos consumo por eixo, blocos, estorno, última unidade e excedente nas telas. O CPF por nome usa a mesma reserva quando o plano cobre a busca.
 

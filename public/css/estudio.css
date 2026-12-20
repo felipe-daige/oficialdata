@@ -2792,6 +2792,20 @@ body.dark #pfV4 {
     line-height: 1.4;
     white-space: nowrap;
 }
+#pfV4 .offerPrice:has(.od-cota) {
+    padding: 4px 6px;
+}
+#pfV4 .offerPrice:has(.quotaNote) > svg {
+    display: none;
+}
+#pfV4 .offerPrice .od-cota {
+    gap: 4px;
+    justify-content: center;
+}
+#pfV4 .offerPrice .quotaBadge {
+    padding-inline: 6px;
+    gap: 4px;
+}
 #pfV4 a.offerPrice:hover {
     border-color: var(--a);
 }
@@ -3220,10 +3234,9 @@ body.dark #pfV4 {
     overflow-wrap: normal;
     font-variant-numeric: tabular-nums;
 }
-.sourceOpen .offerAmount.quota {
+.offerAmount:has(.od-cota) {
     white-space: normal;
-    overflow-wrap: anywhere;
-    line-height: 1.45;
+    margin-top: 3px;
 }
 #pfV4 .pfOffer .offerAmount {
     color: var(--a);
@@ -3321,6 +3334,7 @@ body.dark #pfV4 {
     background: var(--soft);
 }
 #pfV4 #pfCheckBody button:disabled { color: var(--m); background: var(--bg); opacity: 1; }
+#pfCheckBody a:has(.od-cota) { flex-wrap: wrap; }
 #pfCheckBody a:is(:hover,:focus-visible) { outline: 1px solid var(--a); }
 @media (max-width: 820px) {
     #pfV4 .pfCheck { min-height: 44px; }
@@ -3580,8 +3594,7 @@ body.dark #pfV4 {
     gap: 6px;
     font-size: 14px;
 }
-#pfV4 .pfRowActions .plain:has(.pfShortQuota) { flex-wrap: wrap; max-width: 100%; }
-#pfV4 .pfShortQuota { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--m); white-space: normal; }
+#pfV4 .pfRowActions .plain:has(.od-cota) { flex-wrap: wrap; max-width: 100%; }
 #pfV4 .pfRowActions .plain:disabled { color: var(--m); opacity: 1; }
 #pfV4 .pfRowActions svg { width: 16px; height: 16px; }
 #pfV4 .pfAgreement { gap: 4px; min-height: 24px; padding: 2px 7px; width: fit-content; }

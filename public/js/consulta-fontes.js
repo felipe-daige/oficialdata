@@ -6802,11 +6802,11 @@
                         var oferta = res.data.consulta_cpf || {};
                         if (oferta.disponivel && mAssocDescobrirCpf) {
                             var preco = Number(oferta.preco_reais || 0);
-                            // O preço vai no BOTÃO (onde o compromisso acontece) e só nele: repetido na
-                            // ajuda, o rótulo longo quebrava "R$" de "1,00" em duas linhas na coluna.
                             mAssocDescobrirCpfBtn.dataset.preco = String(preco);
-                            mAssocDescobrirCpfAjuda.textContent = 'Trazemos o nome e os dados básicos a partir do CPF.'
-                                + (oferta.cota ? ' ' + oferta.cota.rotulo : '');
+                            mAssocDescobrirCpfAjuda.textContent = 'Trazemos o nome e os dados básicos a partir do CPF.';
+                            if (oferta.cota) {
+                                mAssocDescobrirCpfAjuda.insertAdjacentHTML('afterbegin', window.seloCotaHtml(oferta.cota, { precoNoBotao: preco }) + ' ');
+                            }
                             mAssocDescobrirCpfBtn.textContent = oferta.incluso_no_plano
                                 ? 'Buscar pelo CPF · ' + (oferta.cota ? 'usar cota' : 'incluído')
                                 : 'Buscar pelo CPF · ' + brl(preco);

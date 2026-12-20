@@ -17,6 +17,9 @@
         );
     const displayText = (v) => String(v ?? "").replace(/skynet/gi, "Fonte privada");
     const esc = (v) => escapeHtml(displayText(v));
+    const offerAmount = (source, fallback = "", compact = false) => source.cota
+        ? window.seloCotaHtml(source.cota, { rotulo: source.preco_label, compacto: compact })
+        : esc(source.preco_label || fallback);
     const icon = window.iconeEstudio;
     const paths = icon.paths;
     // Pares do tema autenticado (resources/css/dark-theme.css) no Estúdio independente.
@@ -1397,7 +1400,7 @@
                     const pending = results.get(key)?.estado === "Consulta em andamento";
                     const reason = pending ? "Em andamento" : catalog ? "Indisponível" : "Catálogo não carregado";
                     const action = source && !pending
-                        ? `<a href="${escapeHtml(source.url)}">${icon("busca")}${past ? "Reconsultar" : "Consultar"}${source.preco_label ? " · " + esc(source.preco_label) : ""}</a>`
+                        ? `<a href="${escapeHtml(source.url)}">${icon("busca")}${past ? "Reconsultar" : "Consultar"}${source.preco_label ? (source.cota ? "" : " · ") + offerAmount(source) : ""}</a>`
                         : `<button disabled>${icon(pending ? "clock" : "indisponivel")}${reason}</button>`;
                     return `<section><strong>${esc(label)}</strong>${fields ? `<small>${esc(fields)}</small>` : ""}${past ? `<a href="${escapeHtml(past.detalhes_url)}">Ver resultado ${esc(past.consultado_em)}${icon("arrow")}</a>` : ""}${action}</section>`;
                 });
@@ -1409,9 +1412,7 @@
         }
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
-            const quota = (source) => source?.cota
-                ? `<span class="pfShortQuota" title="${esc(source.preco_label)}">${esc(source.cota.curto || source.preco_label)}</span>`
-                : "";
+            const quota = (source) => source?.cota ? offerAmount(source) : "";
             for (const button of el.querySelectorAll("[data-judicial]")) {
                 button.disabled = !catalog?.some((c) => matchesCourt(button.dataset.judicial, c.chave));
                 if (button.disabled) {
@@ -1455,7 +1456,7 @@
                 } else if (!c) {
                     state.outerHTML = `<button type="button" disabled class="offerPrice" title="Indisponível para nova consulta">${icon("indisponivel")}Indisponível</button>`;
                 } else if (completed.has(key)) {
-                    const price = esc(c.cota?.curto || c.preco_label || "Reconsultar");
+                    const price = offerAmount(c, "Reconsultar", true);
                     const label = esc(c.preco_label || "Reconsultar");
                     state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}" title="Consultar novamente · ${label}" aria-label="Consultar novamente · ${esc(c.nome)} · ${label}">${icon("renovar")}${price}</a>`;
                 } else {
@@ -1463,7 +1464,7 @@
                     name.title = c.nome;
                     name.innerHTML = `${c.marca?.logo ? mark(c.marca) : ""}<span>${esc(c.nome)}</span>`;
                     const label = esc(c.preco_label || "Consultar");
-                    state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}" title="${label}" aria-label="Consultar · ${esc(c.nome)} · ${label}">${icon("busca")}${esc(c.cota?.curto || c.preco_label || "Consultar")}</a>`;
+                    state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}" title="${label}" aria-label="Consultar · ${esc(c.nome)} · ${label}">${icon("busca")}${offerAmount(c, "Consultar", true)}</a>`;
                 }
             }
             if (!catalog) {
@@ -1492,7 +1493,7 @@
                     : /crédito|passivo|dívida/i.test(title) ? "wallet"
                     : /pessoa/i.test(title) ? "pessoa" : "doc";
                 const links = items.map((c) =>
-                    `<a class="pfOffer" title="${esc(c.nome)}" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount" title="${esc(c.preco_label)}">${esc(c.cota?.curto || c.preco_label)}</small>` : ""}</div>${icon("arrow")}</a>`
+                    `<a class="pfOffer" title="${esc(c.nome)}" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}</div>${icon("arrow")}</a>`
                 ).join("");
                 return `<details class="pfTopic"><summary>${icon(glyph)}<strong>${esc(title)}</strong><b></b>${icon("arrow")}</summary>${links}<button class="plain" type="button"></button></details>`;
             }).join("");
@@ -2211,7 +2212,7 @@
                         return `<div class="sourceRow">
                 <a class="sourceOpen" href="${escapeHtml(mode === "past" && h?.detalhes_url ? h.detalhes_url : c.url)}">
                 ${mark(c.marca, /judic|process|justi/i.test(c.grupo) ? "processo" : "doc")}
-                <span class="grow"><span class="sourceName" title="${esc(c.nome)}">${esc(c.nome)}</span><small>${esc(c.marca?.nome || c.grupo)}${mode === "past" && h?.consultado_em ? " · " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small class="offerAmount${c.cota ? " quota" : ""}">${esc(c.preco_label)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</a>
+                <span class="grow"><span class="sourceName" title="${esc(c.nome)}">${esc(c.nome)}</span><small>${esc(c.marca?.nome || c.grupo)}${mode === "past" && h?.consultado_em ? " · " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</a>
                 <button class="star" data-star="${esc(c.chave)}" aria-pressed="${saved}" aria-label="Favoritar ${esc(c.nome)}" title="${saved ? "Remover dos favoritos" : "Favoritar neste navegador"}">${icon("star")}</button></div>`;
                     })
                     .join("") ||

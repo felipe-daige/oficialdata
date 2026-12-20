@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 
 const template = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .match(/<template id="catalogTemplate">[\s\S]*?<\/template>/)[0]
-    .replace(/<link[^>]+>/, "<style>" + readFileSync("public/css/estudio-catalogo.css", "utf8") + "</style>");
+    .replace(/<link[^>]+href="\/css\/([\w-]+\.css)[^>]*>/g, (_, file) =>
+        "<style>" + readFileSync("public/css/" + file, "utf8") + "</style>");
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
     for (const width of [320, 390, 1366, 1920]) {
@@ -165,7 +166,7 @@ try {
         assert.equal(await list.locator('[data-a="s:2"] .quotaNote').textContent(), "2 por alvo");
         assert.equal(await quota.locator(".quotaBadge").textContent(), "175/175 hoje");
         assert.match(await quota.locator(".quotaNote").textContent(), /R\$\s2,00/);
-        assert.match(await list.locator('[data-a="s:3"] .quota').textContent(), /Limite do teste.*R\$\s4,00/);
+        assert.match(await list.locator('[data-a="s:3"] .od-cota').textContent(), /Limite do teste.*R\$\s4,00/);
         await page.click('[data-a="group:1"]');
         assert.equal(await names.first().textContent(), "Imóveis por CPF ou CNPJ");
         assert.equal(await list.locator(".service.unavailable").count(), 5);
