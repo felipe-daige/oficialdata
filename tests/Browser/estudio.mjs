@@ -924,6 +924,10 @@ try {
             ...responses.ficha, dados: {
                 ...responses.ficha.dados, situacao: null, obito: null,
                 identidade: [
+                    { label: "Nome", valor: "MARINA  TELES ANDRADE", fontes: [
+                        { chave: "investigativa_cpf", origem: "Fonte privada", consultado_em: "18/12/2026 14:50", detalhes_url: "/nome-privado" },
+                        { chave: "cadastro_quod", origem: "Quod", consultado_em: "18/12/2026 11:00", detalhes_url: "/nome-quod" },
+                    ] },
                     { label: "Nascimento", valor: "01/01/1980", fontes: [
                         { chave: "cadastro_pf", origem: "Receita Federal", consultado_em: "10/12/2026 10:00", detalhes_url: "/detalhe" },
                         { chave: "cadastro_quod", origem: "Quod", consultado_em: "12/12/2026 14:00", detalhes_url: "/origem-quod" },
@@ -993,6 +997,18 @@ try {
         assert.equal(await disabled.evaluate((b) => getComputedStyle(b).cursor), "not-allowed");
         const personal = p.locator(".pfRow").filter({ has: p.getByText("Dados pessoais", { exact: true }) });
         assert.doesNotMatch(await p.locator(".vDocument").innerText(), /anos/);
+        const nameSources = p.locator(".pfIdentity #pfNameSources");
+        assert.equal(await nameSources.innerText(), "2 fontes");
+        assert.equal(await nameSources.getAttribute("data-tone"), "green");
+        assert.equal(await personal.getByText(/^Nome( da ficha)?$/).count(), 0);
+        await nameSources.focus();
+        await p.keyboard.press("Enter");
+        await p.locator("#pfCheckDialog[open]").waitFor();
+        assert.equal(await p.locator("#pfCheckTitle").innerText(), "Fontes do nome");
+        assert.equal(await p.locator('#pfCheckBody a[href="/nome-privado"]').innerText(), "Fonte privada · 18/12/2026");
+        assert.equal(await p.locator('#pfCheckBody a[href="/nome-quod"]').innerText(), "Quod · 18/12/2026");
+        await p.keyboard.press("Escape");
+        assert.ok(await nameSources.evaluate((b) => document.activeElement === b));
         assert.equal(await personal.locator(".pfItem").count(), 4);
         assert.equal(await personal.getByText("Divergência").count(), 2);
         assert.equal(await personal.getByText("2 fontes").count(), 1);
@@ -1134,14 +1150,27 @@ try {
             chave, origem: chave, estado: "Consultado", detalhes_url: "/" + chave,
             indicador: { estado, hex: "#dc2626", label: estado },
         });
-        const withHistory = async (historico) => {
+        const withHistory = async (historico, identidade = []) => {
             await p.route("**/estudio/ficha/1", (r) => r.fulfill({ json: {
-                ...responses.ficha, dados: { ...responses.ficha.dados, historico },
+                ...responses.ficha, dados: { ...responses.ficha.dados, historico, identidade },
             } }));
             await p.reload();
             await p.waitForSelector(".vHero");
         };
+        const privateName = { chave: "investigativa_cpf", origem: "Fonte privada", detalhes_url: "/nome-unico" };
+        await withHistory([], [{ label: "Nome", valor: root.rotulo, fontes: [privateName, privateName] }]);
+        assert.equal(await nameSources.innerText(), "1 fonte");
+        assert.equal(await nameSources.getAttribute("data-tone"), "gray");
+        await nameSources.click();
+        assert.equal(await p.locator('#pfCheckBody a[href="/nome-unico"]').count(), 1);
+        await p.keyboard.press("Escape");
+        await withHistory([], [{ label: "Nome", valor: "Marina Andrade", fontes: [privateName] }]);
+        assert.equal(await nameSources.count(), 0);
+        const divergent = personal.locator(".pfFact").filter({ hasText: "Marina Andrade" });
+        assert.match(await divergent.innerText(), /Divergência/);
+        assert.equal(await divergent.locator('a[href="/nome-unico"]').count(), 1);
         await withHistory([alert("cadastro_quod", "regular")]);
+        assert.equal(await nameSources.count(), 0);
         await p.click("[data-check=quod]");
         await p.locator('#pfCheckBody a[href="/cadastro_quod"]').waitFor();
         await p.keyboard.press("Escape");
