@@ -206,7 +206,7 @@
         ["folder", "Casos", "#casos"],
         ["users", "Pessoas", "#pessoas"],
         ["list", "Consultas", "#consultas"],
-        ["processo", "Processos", "/app/processos"],
+        ["processo", "Processos", "/app/processos/studio"],
         ["doc", "Documentos", "/app/arquivos?estudio=1"],
         ["link", "Monitoramento", "/app/monitoramento?estudio=1"],
     ]
@@ -897,7 +897,7 @@
                     const href = pessoas[n.id]
                         ? "#perfil/" + pessoas[n.id]
                         : n.estado === "processo" && /^processo_\d+$/.test(n.id)
-                          ? "/app/processos/" + n.id.split("_")[1]
+                          ? "/app/processos/studio#trilha/" + n.id.split("_")[1]
                           : null;
                     const sub = [
                         e.rotulo,
@@ -2804,7 +2804,7 @@
                 sheet.innerHTML =
                     entries(n.meta) +
                     (process
-                        ? `<a class="link" href="/app/processos/${n.id.split("_")[1]}">Abrir processo ${icon("arrow")}</a>`
+                        ? `<a class="link" href="/app/processos/studio#trilha/${n.id.split("_")[1]}">Abrir processo ${icon("arrow")}</a>`
                         : "") +
                     (n.previa?.token
                         ? '<button class="secondary" id="photo">Ver fachada</button><div id="picture"></div>'

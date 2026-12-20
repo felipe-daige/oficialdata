@@ -143,6 +143,12 @@
             <span class="sidebar__item-label">Estúdio · {{ $tituloEstudio }}</span>
         </a>
         @endforeach
+        @if(\App\Services\Monitoramento\Estudio\CarteiraEstudio::permitido())
+        <a class="sidebar__item" href="{{ route('app.processos.studio.index') }}" title="Estúdio · Processos">
+            <svg class="sidebar__item-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v17m-6 0h12M3 6h18M6 6l-4 8q4 4 8 0L6 6m12 0-4 8q4 4 8 0Z"/></svg>
+            <span class="sidebar__item-label">Estúdio · Processos</span>
+        </a>
+        @endif
         @endif
         <x-sidebar.item :href="$investigacaoLiberada ? '/app/investigacao' : '/app/bens'" data-active-paths="/app/bens">
             <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 5a2 2 0 100 4 2 2 0 000-4zM5 15a2 2 0 100 4 2 2 0 000-4zm14 0a2 2 0 100 4 2 2 0 000-4zM11 8.5l-5 7m7-7l5 7M7 17h10"/></svg></x-slot:icon>

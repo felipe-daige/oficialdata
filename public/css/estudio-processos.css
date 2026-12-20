@@ -1,0 +1,4666 @@
+/* Estúdio · Processos */
+:root {
+    color-scheme: light;
+    --bg: #f5f8fd;
+    --ink: #102746;
+    --sub: #566a84;
+    --edge: #dce5f0;
+    --blue: #1555c6;
+    --deep: #163963;
+    --pale: #eaf2ff;
+    --line: #9aadc8;
+    --pad: 22px;
+    --quiet: #f6f9fd;
+    --teal: #08755e;
+    --orange: #a45109;
+    --purple: #7347b7;
+    --red: #ae3441;
+    --gold: #ae7412;
+    --warm: #fff9e8;
+    --shadow: 0 2px 5px #10294b05, 0 6px 16px #103a6703;
+}
+.dark {
+    color-scheme: dark;
+    --bg: #0c1728;
+    --paper: #15263b;
+    --ink: #f0f5ff;
+    --sub: #b2c3dc;
+    --edge: #30435d;
+    --blue: #8cbcff;
+    --deep: #a4caff;
+    --pale: #1e385b;
+    --quiet: #102036;
+    --line: #546c88;
+    --teal: #68dfbe;
+    --orange: #ffb878;
+    --purple: #c8adff;
+    --red: #ff9da6;
+    --gold: #f7cf76;
+    --warm: #302d24;
+    --shadow: 0 4px 12px #020b1412;
+}
+body {
+    font-size: 14px;
+    line-height: 1.5;
+    letter-spacing: -0.015em;
+    -webkit-font-smoothing: antialiased;
+}
+body,
+main {
+    overflow: hidden;
+}
+main {
+    min-width: 0;
+}
+#content {
+    scrollbar-gutter: auto;
+    overscroll-behavior: contain;
+}
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--edge) transparent;
+}
+[hidden] {
+    display: none !important;
+}
+h1,
+h2,
+h3,
+h4,
+p {
+    margin: 0;
+}
+h1,
+h2,
+h3,
+h4,
+b,
+strong {
+    font-weight: 640;
+}
+h1 {
+    font-size: clamp(26px, 2.2vw, 32px);
+    line-height: 1.16;
+    letter-spacing: -0.047em;
+}
+h2 {
+    font-size: 19px;
+    line-height: 1.32;
+    letter-spacing: -0.034em;
+}
+h3 {
+    font-size: 16px;
+    line-height: 1.35;
+    letter-spacing: -0.023em;
+}
+p {
+    line-height: 1.6;
+    font-weight: 430;
+}
+small {
+    font-size: 12.5px;
+    color: var(--sub);
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    font-weight: 440;
+}
+hr {
+    border: 0;
+    border-bottom: 1px solid var(--edge);
+    width: 100%;
+    margin: 0;
+}
+button,
+a {
+    font-size: 13.5px;
+    font-weight: 550;
+    line-height: 1.45;
+    padding: 9px 13px;
+    letter-spacing: -0.015em;
+    gap: 8px;
+    transition:
+        background 0.14s,
+        color 0.14s,
+        border-color 0.14s;
+}
+button:disabled {
+    cursor: default;
+    opacity: 0.48;
+}
+button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+}
+input,
+select,
+textarea {
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--ink);
+    border-radius: 9px;
+    padding: 10px 12px;
+    font-weight: 450;
+}
+select {
+    cursor: pointer;
+    width: auto;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    font-size: 13px;
+    padding: 10px 25px 10px 12px;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2,4 L6,8 L10,4' stroke='%237389a7' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+}
+select:focus,
+input:focus,
+textarea:focus {
+    outline: 2px solid var(--blue);
+    outline-offset: 0;
+}
+select:hover,
+.secondary:hover {
+    border-color: var(--line);
+}
+input[type="checkbox"] {
+    accent-color: var(--blue);
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    flex: none;
+}
+label {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 570;
+}
+label input {
+    margin: 0;
+}
+label select {
+    width: 100%;
+}
+label small {
+    float: none;
+}
+textarea {
+    min-height: 95px;
+    max-height: 42vh;
+    line-height: 1.55;
+}
+.checkline {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    gap: 9px;
+}
+button svg {
+    width: 17px;
+    height: 17px;
+}
+.primary {
+    font-weight: 590;
+    background: #1858cf;
+    box-shadow: 0 1px 3px #15459320;
+}
+.secondary {
+    border-radius: 9px;
+    border-color: var(--edge);
+    box-shadow: 0 1px 2px #142c4805;
+}
+.danger,
+.danger:hover {
+    background: #af3345;
+    color: white;
+}
+button.quiet {
+    padding: 8px 12px;
+    text-align: center;
+    color: var(--sub);
+}
+button.textBtn,
+.crumb {
+    color: var(--blue);
+    padding: 5px 0;
+    justify-self: start;
+    gap: 6px;
+}
+button.textBtn:hover,
+.inline:hover,
+.headlineBtn:hover,
+.crumb:hover {
+    background: none;
+    color: var(--blue);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+.crumb {
+    color: var(--sub);
+    padding: 2px 0;
+}
+.inline {
+    display: inline;
+    padding: 0;
+    border: 0;
+    color: var(--blue);
+    font-size: inherit;
+    font-weight: 570;
+    border-radius: 0;
+}
+.headlineBtn {
+    font-size: 16px;
+    font-weight: 635;
+    letter-spacing: -0.025em;
+    border: 0;
+    padding: 0;
+    justify-self: start;
+    line-height: 1.4;
+}
+button.ib {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    padding: 6px;
+    color: var(--sub);
+    border-radius: 8px;
+}
+.ib:hover,
+.ib.selected {
+    color: var(--blue);
+    background: var(--pale);
+}
+.ib.secondary {
+    width: 38px;
+    height: 38px;
+}
+.ib.starred,
+.starred svg {
+    color: var(--gold);
+}
+.starred svg {
+    fill: color-mix(in srgb, var(--gold) 25%, transparent);
+}
+button.smallBtn {
+    font-size: 12px;
+}
+.smallBtn svg {
+    height: 15px;
+    width: 15px;
+}
+.flex,
+.between,
+.end {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.between {
+    justify-content: space-between;
+}
+.end {
+    justify-content: flex-end;
+}
+.nowrap {
+    flex-wrap: nowrap;
+}
+.tight {
+    gap: 5px;
+}
+.wide {
+    width: 100%;
+}
+.pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.wraptext {
+    overflow-wrap: anywhere;
+}
+.stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 17px;
+    align-content: start;
+    min-width: 0;
+}
+.stack.roomy {
+    gap: 24px;
+}
+.stack.gap8 {
+    gap: 8px;
+}
+.stack.gap12 {
+    gap: 12px;
+}
+.workspaceContent {
+    width: 100%;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 30px clamp(24px, 3.2vw, 52px) 55px;
+}
+.pageTitle p {
+    margin-top: 6px;
+    color: var(--sub);
+}
+.surface {
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    border-radius: 15px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+}
+.pad {
+    padding: var(--pad);
+}
+.inset {
+    background: var(--quiet);
+    border-radius: 10px;
+    padding: 15px;
+}
+.inset b {
+    font-size: 15px;
+}
+.insetHead {
+    padding: 18px var(--pad) 12px;
+}
+.twoFields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+.empt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 34px 20px;
+    color: var(--sub);
+    text-align: center;
+}
+.empt > svg {
+    width: 26px;
+    height: 26px;
+    stroke-width: 1.45;
+}
+.chip,
+.num,
+.fresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 560;
+    line-height: 1.45;
+    white-space: nowrap;
+    max-width: 100%;
+    color: var(--blue);
+    padding: 3px 8px;
+    justify-self: start;
+}
+.chip,
+.square {
+    background: color-mix(in srgb, currentColor 9%, var(--paper));
+}
+.chip svg {
+    height: 14px;
+    width: 14px;
+}
+.num {
+    background: var(--pale);
+    color: var(--blue);
+    font-size: 12px;
+    padding: 1px 7px;
+    vertical-align: middle;
+    font-weight: 620;
+}
+.fresh {
+    color: var(--blue);
+    padding: 0;
+    font-size: 12px;
+}
+.fresh:before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 100%;
+    background: var(--blue);
+}
+.eyebrow {
+    font-size: 11px;
+    font-weight: 670;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--sub);
+}
+.square,
+.person {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 39px;
+    height: 39px;
+    border-radius: 11px;
+    color: var(--blue);
+}
+.person {
+    border-radius: 50%;
+    width: 34px;
+    height: 34px;
+    background: color-mix(in srgb, currentColor 12%, var(--paper));
+    font-weight: 660;
+    font-size: 12px;
+}
+.square svg {
+    width: 20px;
+    height: 20px;
+}
+.col1,
+.purple {
+    color: var(--purple);
+}
+.col2,
+.teal {
+    color: var(--teal);
+}
+.col3,
+.orange,
+.amber {
+    color: var(--orange);
+}
+.col4,
+.neutral {
+    color: var(--sub);
+}
+.cat0 {
+    --cat: var(--orange);
+}
+.cat1 {
+    --cat: var(--purple);
+}
+.cat2 {
+    --cat: var(--blue);
+}
+.cat3 {
+    --cat: var(--teal);
+}
+.qbox {
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0 12px;
+    color: var(--sub);
+    flex: 1;
+    min-width: 0;
+}
+.qbox input {
+    border: 0;
+    outline: none;
+    width: 100%;
+    background: none;
+    padding: 10px 0;
+    font-size: 13px;
+}
+.qbox:focus-within {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--pale);
+}
+.qbox svg {
+    width: 17px;
+    height: 17px;
+}
+.switch {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--edge);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+    background: var(--paper);
+    overflow: auto;
+}
+.switch button {
+    font-size: 13px;
+    color: var(--sub);
+    white-space: nowrap;
+    min-width: max-content;
+    border-radius: 7px;
+    padding: 7px 12px;
+}
+.switch .current,
+.switch button:hover {
+    background: var(--pale);
+    color: var(--blue);
+}
+.eyebrow,
+.dateGroup {
+    font-size: 11.5px;
+}
+.metaRow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.metaRow > span {
+    color: var(--sub);
+    flex-shrink: 0;
+}
+.metaRow > b,
+.metaRow > button {
+    text-align: right;
+    font-weight: 530;
+}
+.summaryLink {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 47px;
+}
+.summaryLink .num {
+    margin-left: auto;
+}
+.miniList {
+    display: grid;
+    gap: 4px;
+}
+.miniList button {
+    border-bottom: 1px solid var(--edge);
+    border-radius: 6px;
+}
+.metaRow kbd {
+    font: 600 13px Inter;
+    padding: 1px 7px;
+    border: 1px solid var(--edge);
+    border-bottom-width: 3px;
+    border-radius: 7px;
+}
+#appbar {
+    min-height: 68px;
+    flex: none;
+    background: var(--paper);
+    padding: 0 clamp(18px, 2.4vw, 38px);
+    gap: clamp(20px, 3vw, 52px);
+    align-items: stretch;
+}
+.identity {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+}
+.wordmark {
+    padding: 0;
+    font-size: 20px;
+    font-weight: 690;
+    letter-spacing: -0.05em;
+}
+.wordmark:hover {
+    background: none;
+}
+
+.sectionNav {
+    display: flex;
+    gap: clamp(14px, 1.65vw, 30px);
+    align-items: stretch;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.sectionNav button {
+    padding: 3px 0 0;
+    min-width: max-content;
+    text-align: center;
+    color: var(--sub);
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+}
+.sectionNav button:hover,
+.sectionNav .on {
+    color: var(--blue);
+    background: none;
+}
+.sectionNav .on {
+    border-color: var(--blue);
+    font-weight: 625;
+}
+.sectionNav .num {
+    font-size: 11px;
+    padding: 1px 6px;
+    min-width: 19px;
+    border-radius: 10px;
+    justify-content: center;
+}
+.quick {
+    margin-left: auto;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    gap: 9px;
+}
+.quick button {
+    white-space: nowrap;
+}
+.quick .on {
+    background: var(--pale);
+    color: var(--blue);
+}
+#rail {
+    z-index: 15;
+}
+#rail svg {
+    width: 20px;
+    height: 20px;
+}
+#rail a:hover,
+#rail button:hover {
+    color: white;
+}
+#modal {
+    padding: 0;
+    width: min(480px, 94vw);
+    max-height: 92dvh;
+    overflow: auto;
+    border-radius: 17px;
+    color: var(--ink);
+    box-shadow: 0 22px 70px #05102528;
+}
+#modal.modalWide {
+    width: min(605px, 94vw);
+}
+.modalHead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--paper);
+    padding: 17px var(--pad) 15px;
+    border-bottom: 1px solid var(--edge);
+}
+.modalBody {
+    padding: var(--pad);
+}
+.modalBody .large {
+    font-size: 22px;
+}
+.modalBody output {
+    color: var(--blue);
+    font-size: 20px;
+    font-weight: 650;
+}
+#toast {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 93vw;
+    width: max-content;
+    font-size: 14px;
+    background: #122d51;
+    box-shadow: 0 9px 36px #041b4140;
+    z-index: 25;
+    border: 1px solid #55739885;
+}
+#toast > svg {
+    color: #6fefce;
+}
+.undo,
+.undo:hover {
+    background: #fff2;
+    color: #fff;
+    padding: 3px 7px;
+}
+.phoneOnly {
+    display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Abertura */
+.greeting {
+    align-items: flex-end;
+}
+.greeting .dayLabel {
+    font-size: 13px;
+    color: var(--sub);
+    gap: 7px;
+    font-weight: 500;
+}
+.dayLabel svg {
+    width: 16px;
+    height: 16px;
+}
+.greeting h1 {
+    font-size: clamp(30px, 2.6vw, 39px);
+    letter-spacing: -0.055em;
+    margin: 5px 0 6px;
+}
+.greeting h1 span {
+    color: var(--blue);
+}
+.greeting p {
+    font-size: 15px;
+    color: var(--sub);
+}
+.greeting > .secondary {
+    margin-bottom: 3px;
+}
+.homeGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.86fr) minmax(330px, 1fr);
+    gap: 20px;
+    grid-template-areas: "hero side" "news side" "news lower";
+    grid-template-rows: auto 1fr auto;
+}
+.heroSlot {
+    grid-area: hero;
+    min-width: 0;
+}
+.newsSlot {
+    grid-area: news;
+}
+.diarySlot {
+    grid-area: side;
+}
+.oabSlot {
+    grid-area: lower;
+}
+.homeGrid > div {
+    min-width: 0;
+}
+.focusTask {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: #fff;
+    border-radius: 16px;
+    background:
+        radial-gradient(ellipse 60% 125% at 85% 75%, #235195, transparent),
+        linear-gradient(115deg, #102b51, #163c76);
+    min-height: 222px;
+    display: flex;
+    align-items: center;
+    padding: 26px 4%;
+    box-shadow: 0 5px 15px #1535650a;
+}
+.focusTask .stack {
+    gap: 20px;
+    width: 78%;
+}
+.focusTask h2 {
+    font-size: clamp(22px, 2vw, 29px);
+    font-weight: 615;
+    letter-spacing: -0.04em;
+    line-height: 1.2;
+    text-wrap: balance;
+    max-width: 96%;
+    overflow-wrap: anywhere;
+}
+.focusTask p {
+    font-size: 14px;
+    color: #d1e2fc;
+    margin-top: 6px;
+}
+.focusTask p span {
+    padding-inline: 3px;
+}
+.priority {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 550;
+    font-size: 13px;
+    color: #fff2d0;
+}
+.priority svg {
+    width: 17px;
+    height: 17px;
+    color: #ffd98b;
+}
+.onNavy {
+    background: white;
+    color: #123769;
+}
+.onNavy:hover {
+    background: #eaf3ff;
+    color: #153f77;
+}
+.bareNavy {
+    color: #fff;
+}
+.bareNavy:hover {
+    color: white;
+    background: #fff2;
+}
+.agendaArt {
+    position: absolute;
+    right: -1.6%;
+    height: 100%;
+    width: 37%;
+    stroke: none;
+    z-index: -1;
+    mask-image: linear-gradient(90deg, transparent, #000 22%);
+}
+.newsRow {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    padding: 15px var(--pad);
+    border-radius: 0;
+    border: none;
+}
+.newsRow + .newsRow:before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: var(--pad);
+    left: var(--pad);
+    height: 1px;
+    background: var(--edge);
+}
+.newsRow:last-child {
+    border-radius: 0 0 15px 15px;
+}
+.newsRow b {
+    font-size: 15px;
+    font-weight: 605;
+}
+.newsRow small {
+    margin-top: 2px;
+}
+.briefTime {
+    color: var(--sub);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.newsRow > svg {
+    width: 16px;
+    color: var(--line);
+}
+.briefing .num {
+    margin-left: 4px;
+}
+.oabSlot p {
+    font-size: 13.5px;
+    color: var(--sub);
+}
+.oabSlot .flex {
+    justify-content: space-between;
+}
+.dayPeek .between > b {
+    font-size: 13px;
+}
+.dayPeek {
+    gap: 14px;
+    height: 100%;
+}
+.dayPeek .wide {
+    justify-content: center;
+    border-top: 1px solid var(--edge);
+    padding: 14px 0 0;
+    border-radius: 0;
+}
+.weekStrip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+}
+.weekStrip button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 7px 0;
+    gap: 3px;
+    font-size: 11.5px;
+    color: var(--sub);
+}
+.weekStrip button b {
+    font-size: 15px;
+    font-weight: 620;
+    color: var(--ink);
+}
+.weekStrip button.isToday {
+    outline: 1px solid var(--blue);
+    outline-offset: -1px;
+}
+.weekStrip button.current {
+    background: #1959c9;
+    color: #fff;
+}
+.weekStrip button.current b {
+    color: white;
+}
+.dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 6px;
+}
+.dots i {
+    display: block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--cat);
+}
+.current .dots i {
+    background: #fff;
+}
+.dayTask {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+}
+.dayTask.compact {
+    padding: 10px 0;
+    gap: 11px;
+}
+.dayTask + .dayTask {
+    border-top: 1px solid var(--edge);
+}
+.dayTask > button:not(.ib) {
+    display: block;
+    padding: 0;
+    border: none;
+    min-width: 0;
+}
+.dayTask > button:not(.ib):hover {
+    background: none;
+}
+.taskTime {
+    width: 64px;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    font-weight: 610;
+}
+.taskTime small {
+    font-size: 12px;
+    margin-bottom: 2px;
+}
+.dayTask.compact .taskTime {
+    width: max-content;
+    min-width: 42px;
+}
+.dayTask button.taskName {
+    padding: 1px 0 1px 12px;
+    border-left: 3px solid var(--cat);
+    border-radius: 2px;
+}
+.taskName b {
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.taskName small {
+    margin-top: 3px;
+    font-size: 12px;
+}
+.complete.ib {
+    position: relative;
+    border: 1.5px solid var(--line);
+    width: 19px;
+    height: 19px;
+    border-radius: 100%;
+    color: transparent;
+    padding: 1px;
+    align-self: center;
+    margin: 5px;
+}
+.complete.ib:after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+}
+.complete.ib svg {
+    width: 14px;
+    height: 14px;
+}
+.complete.ib:hover,
+.finished .complete.ib {
+    color: var(--teal);
+    border-color: var(--teal);
+    background: color-mix(in srgb, var(--teal) 10%, var(--paper));
+}
+.finished .taskName b,
+.appointment.finished {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+/* Caixa de leitura */
+.mailbox {
+    display: grid;
+    grid-template-columns: clamp(335px, 31vw, 455px) minmax(0, 1fr);
+    height: 100%;
+    background: var(--paper);
+}
+.messages,
+.reader {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+.messages {
+    border-right: 1px solid var(--edge);
+}
+.messageHead {
+    padding: 18px 19px 0;
+    border-bottom: 1px solid var(--edge);
+}
+.messageHead h2 {
+    font-size: 21px;
+}
+#messageList,
+.readerBody {
+    flex: 1;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.miniTabs {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    overflow-x: auto;
+}
+.miniTabs button {
+    font-size: 12.5px;
+    color: var(--sub);
+    padding: 3px 0 10px;
+    gap: 6px;
+    border: none;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+}
+.miniTabs .active {
+    color: var(--blue);
+    border-bottom-color: currentColor;
+    font-weight: 630;
+}
+.miniTabs button:hover {
+    background: none;
+    color: var(--blue);
+}
+.miniTabs .num {
+    font-size: 11px;
+    padding: 1px 5px;
+}
+.miniTabs button svg {
+    width: 14px;
+    height: 14px;
+}
+.dateGroup {
+    background: var(--quiet);
+    border-block: 1px solid var(--edge);
+    padding: 9px var(--pad);
+    color: var(--sub);
+    font-weight: 620;
+    letter-spacing: 0.02em;
+}
+#messageList .dateGroup {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    border-top: none;
+}
+.msg {
+    position: relative;
+    border-bottom: 1px solid var(--edge);
+}
+.msg:before {
+    position: absolute;
+    top: 22px;
+    left: 14px;
+    border-radius: 50%;
+    height: 7px;
+    width: 7px;
+    background: #2877f5;
+    content: "";
+    pointer-events: none;
+}
+.msg.seen:before {
+    display: none;
+}
+.msg.selected {
+    box-shadow: inset 3px 0 var(--blue);
+    background: var(--pale);
+    color: var(--ink);
+}
+.msg .msgMain {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: start;
+    gap: 3px;
+    align-items: center;
+    border-radius: 0;
+    padding: 15px 18px 15px 30px;
+    font-size: 14px;
+}
+.msg .msgMain b {
+    letter-spacing: -0.02em;
+    font-weight: 655;
+}
+.msgMain .clip {
+    font-size: 13.5px;
+    font-weight: 490;
+    padding-right: 26px;
+}
+.msg.seen .msgMain b {
+    font-weight: 490;
+    color: var(--sub);
+}
+.msg time,
+.msg small {
+    font-size: 12px;
+    color: var(--sub);
+}
+.msg small {
+    padding-right: 20px;
+}
+.msg .ib {
+    position: absolute;
+    right: 12px;
+    bottom: 8px;
+    color: var(--line);
+}
+.msg .starred,
+.msg .ib:hover {
+    color: var(--gold);
+}
+.msg .msgMain:hover {
+    background: color-mix(in srgb, var(--pale) 60%, transparent);
+}
+.readerTop {
+    border-bottom: 1px solid var(--edge);
+    padding: 12px clamp(16px, 2.3vw, 38px);
+    color: var(--sub);
+    font-size: 13px;
+    min-height: 57px;
+}
+.readerTop .flex > span {
+    margin-right: 5px;
+    font-variant-numeric: tabular-nums;
+}
+.readerTop .textBtn {
+    margin-left: 9px;
+}
+.readingWidth {
+    width: min(86%, 800px);
+    margin: auto;
+    padding: clamp(30px, 3vw, 48px) 0 60px;
+}
+.readingWidth h1 {
+    font-size: clamp(28px, 2.55vw, 38px);
+}
+.associated {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.associated .headlineBtn {
+    color: var(--blue);
+    font-size: 17px;
+}
+.associated small {
+    margin-top: 3px;
+}
+.extract {
+    position: relative;
+    padding: 22px 26px 16px;
+    background: var(--quiet);
+    border-left: 3px solid var(--blue);
+    border-radius: 0 11px 11px 0;
+}
+.extract p {
+    font-size: 16px;
+    line-height: 1.68;
+    margin: 9px 0;
+    font-weight: 425;
+    letter-spacing: -0.012em;
+}
+.extract p:first-of-type {
+    font-weight: 535;
+}
+.caseContext {
+    padding-top: 20px;
+    border-top: 1px solid var(--edge);
+}
+.caseContext .metaRow {
+    justify-content: flex-start;
+}
+.caseContext .metaRow > span {
+    min-width: 124px;
+}
+.caseContext .metaRow > b,
+.caseContext button {
+    text-align: left;
+}
+.docSheet {
+    border: 1px solid var(--edge);
+    border-radius: 5px;
+    padding: 30px;
+    box-shadow: var(--shadow);
+    display: grid;
+    gap: 17px;
+    text-align: center;
+}
+.docSheet .centerIcon svg {
+    width: 34px;
+    height: 34px;
+}
+.docSheet p {
+    text-align: left;
+    font-size: 16px;
+    line-height: 1.65;
+}
+.docSheet h2 {
+    margin: 8px 0;
+}
+.removeChip {
+    background: var(--pale);
+    color: var(--blue);
+    font-size: 12px;
+    gap: 6px;
+    padding: 4px 8px;
+}
+.removeChip svg {
+    width: 13px;
+    height: 13px;
+}
+
+/* Carteira, descoberta e inscrições */
+.portfolioTools .qbox {
+    flex: 1 1 310px;
+    min-width: 180px;
+}
+.collection {
+    overflow: hidden;
+}
+.portfolioRow {
+    display: grid;
+    grid-template-columns: minmax(230px, 1.2fr) minmax(180px, 0.92fr) minmax(138px, 0.68fr) auto;
+    gap: 16px;
+    align-items: center;
+    border-top: 1px solid var(--edge);
+    padding: 18px var(--pad);
+    transition: background 0.15s;
+}
+.portfolioRow:not(.colnames):hover,
+.searchResult:hover,
+.sourceRow:hover {
+    background: var(--quiet);
+}
+.portfolioRow small,
+.searchResult small,
+.sourceRow small {
+    margin-top: 3px;
+}
+.portfolioRow .who,
+.caseTools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.portfolioRow .who {
+    margin-left: -9px;
+}
+.portfolioRow .who .headlineBtn {
+    font-size: 15px;
+}
+.portfolioRow .caseCurrent b {
+    font-size: 14px;
+    font-weight: 570;
+}
+.portfolioRow .caseCurrent small {
+    font-variant-numeric: tabular-nums;
+}
+.caseTrace small {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.portfolioRow .caseTools {
+    gap: 4px;
+}
+.caseTools .secondary {
+    color: var(--blue);
+    font-size: 13px;
+    padding: 8px 11px;
+}
+.portfolioRow.colnames {
+    background: var(--quiet);
+    padding-block: 12px;
+    font-size: 12px;
+    letter-spacing: 0.015em;
+    font-weight: 600;
+    color: var(--sub);
+    border-top: 0;
+}
+.colnames span:last-child {
+    width: 206px;
+}
+.clientLine {
+    background: var(--quiet);
+    padding: 12px 22px;
+    border-top: 1px solid var(--edge);
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-weight: 650;
+}
+.quietFoot {
+    text-align: center;
+    color: var(--sub);
+}
+.originRow {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+.originRow .chip {
+    font-size: 11.5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.searchPage,
+.sourcePage {
+    max-width: 1060px;
+    width: 100%;
+    margin: auto;
+}
+.searchHero {
+    text-align: center;
+    padding: 10px 0;
+}
+.searchHero h1 {
+    margin: 12px auto 10px;
+}
+.searchHero p,
+.searchHelp p,
+.explain p {
+    color: var(--sub);
+}
+.searchArt {
+    position: relative;
+    display: grid;
+    place-items: center;
+    isolation: isolate;
+    height: 70px;
+    color: var(--blue);
+}
+.searchArt:before,
+.searchArt:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(var(--dot) 1px, transparent 1.5px) center/13px 13px;
+    mask-image: radial-gradient(ellipse 220px 44px, #000 32%, transparent);
+    z-index: -1;
+}
+.searchArt:after {
+    height: 62px;
+    width: 62px;
+    border: 1px solid var(--edge);
+    border-radius: 20px;
+    background: var(--paper);
+    box-shadow: 0 3px 0 var(--edge);
+    margin: auto;
+    transform: rotate(-7deg);
+}
+.searchArt > svg {
+    height: 31px;
+    width: 31px;
+    stroke-width: 1.65;
+}
+.searchBox {
+    width: min(100%, 820px);
+    margin: 26px auto 22px;
+    text-align: left;
+}
+.searchBox > .flex {
+    gap: 6px;
+}
+.searchBox .flex:not(.samples) button {
+    padding: 7px 14px;
+    font-size: 14px;
+}
+.lookupCase {
+    border: 1px solid var(--line);
+    background: var(--paper);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 8px 7px 20px;
+    border-radius: 14px;
+    box-shadow: 0 5px 18px #193e7d0c;
+}
+.lookupCase:focus-within {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--pale);
+}
+.lookupCase > svg {
+    height: 23px;
+    width: 23px;
+    color: var(--sub);
+}
+.lookupCase input {
+    background: transparent;
+    border: none;
+    outline: 0;
+    font-size: 17px;
+    padding-inline: 0;
+}
+.lookupCase .primary {
+    font-size: 15px;
+    padding: 11px 32px;
+}
+.searchBox .samples {
+    padding-left: 6px;
+    gap: 18px;
+}
+.samples .textBtn {
+    font-size: 13px;
+}
+.searchHelp {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
+    border-top: 1px solid var(--edge);
+    padding-top: 28px;
+    margin: 0 auto;
+    width: min(100%, 820px);
+}
+.searchHelp > div {
+    display: flex;
+    gap: 14px;
+}
+.searchHelp p {
+    margin: 6px 0 9px;
+    line-height: 1.6;
+}
+.searchResult,
+.sourceRow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px var(--pad);
+    border-bottom: 1px solid var(--edge);
+}
+.searchResult:last-child,
+.sourceRow:last-child {
+    border-bottom: none;
+    border-radius: 0 0 15px 15px;
+}
+.searchResult:first-child,
+.sourceRow:first-child {
+    border-top-left-radius: 15px;
+    border-top-right-radius: 15px;
+}
+.searchResult small {
+    margin-top: 0;
+}
+.searchResult p {
+    font-size: 13px;
+}
+.sourceRow {
+    display: grid;
+    grid-template-columns: 1.4fr 1.25fr 0.85fr auto;
+    padding-block: 24px;
+}
+.sourceRow .flex.tight {
+    justify-content: end;
+}
+.explain {
+    display: grid;
+    gap: 10px;
+    padding: 20px;
+    border-left: 3px solid var(--blue);
+    background: var(--pale);
+    border-radius: 0 12px 12px 0;
+}
+.explain .square {
+    background: var(--paper);
+}
+.explain p {
+    max-width: 85ch;
+    color: var(--ink);
+}
+/* Trilha */
+.detailWrap {
+    gap: 18px;
+}
+.screen-case .workspaceContent {
+    padding-top: 18px;
+}
+.caseTop {
+    padding-bottom: 4px;
+}
+.caseTop .cnj {
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 540;
+}
+.caseTop p {
+    font-size: 14px;
+    color: var(--sub);
+}
+.caseTop .stack {
+    gap: 3px;
+}
+.detailTabs {
+    position: relative;
+    display: flex;
+    gap: 26px;
+    overflow: auto;
+    border-bottom: 1px solid var(--edge);
+}
+.detailTabs button {
+    padding: 11px 1px;
+    color: var(--sub);
+    white-space: nowrap;
+    border-radius: 0;
+    border-bottom: 3px solid transparent;
+    font-size: 14px;
+}
+.detailTabs .selected {
+    background: none;
+    border-color: transparent transparent var(--blue);
+    color: var(--blue);
+}
+.detailTabs .num {
+    background: var(--edge);
+    color: var(--sub);
+    font-size: 11px;
+}
+.detailGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(290px, 29vw, 385px);
+    gap: 20px;
+    align-items: start;
+}
+.trailTools {
+    margin-bottom: 26px;
+}
+.trailTools select {
+    max-width: 46%;
+}
+.detailGrid .sideCase h2 {
+    font-size: 17px;
+}
+.sideCase .pad {
+    padding: 18px;
+    gap: 13px;
+}
+.sideCase .ib {
+    height: 30px;
+    width: 30px;
+}
+.noteBlock {
+    border: 1px solid color-mix(in srgb, var(--gold) 21%, var(--paper));
+    background: var(--warm);
+    padding: 12px 16px 15px;
+    border-radius: 10px;
+}
+.noteBlock .between {
+    margin-bottom: 6px;
+}
+.noteBlock .flex > svg {
+    width: 15px;
+    height: 15px;
+    color: var(--gold);
+}
+.noteBlock p {
+    font-size: 14px;
+    color: var(--ink);
+    line-height: 1.6;
+}
+.noteBlock .textBtn {
+    font-size: 12px;
+    margin-top: 7px;
+    padding-bottom: 0;
+}
+.noteBlock .ib {
+    height: 29px;
+    width: 29px;
+}
+.briefNote {
+    padding: 10px 13px 13px;
+}
+.briefNote .pre {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.caseNext {
+    display: grid;
+    justify-content: start;
+    justify-items: start;
+    gap: 7px;
+    padding: 0;
+    border: none;
+}
+.caseNext b {
+    font-size: 15px;
+}
+.caseNext:hover {
+    background: none;
+}
+.caseNext:hover b {
+    text-decoration: underline;
+}
+.eventTrail {
+    position: relative;
+}
+.eventItem {
+    position: relative;
+    padding: 0 0 26px 54px;
+}
+.eventItem:before {
+    content: "";
+    width: 1px;
+    position: absolute;
+    left: 19px;
+    top: 40px;
+    bottom: 0;
+    background: var(--edge);
+}
+.eventItem:last-child:before {
+    display: none;
+}
+.eventItem:last-child {
+    padding-bottom: 4px;
+}
+.markerIcon {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+.eventBox {
+    border-bottom: 1px solid var(--edge);
+    padding-bottom: 21px;
+}
+.eventItem:last-child .eventBox {
+    border: 0;
+    padding-bottom: 4px;
+}
+.jumpToEvent .eventBox {
+    box-shadow: 0 0 0 9px var(--pale);
+    background: var(--pale);
+    border-radius: 4px;
+}
+.eventBox .headlineBtn {
+    font-size: 18px;
+}
+.eventBox > .between {
+    flex-wrap: nowrap;
+    gap: 5px;
+}
+.eventBox p {
+    font-size: 14.5px;
+    line-height: 1.68;
+    color: var(--sub);
+}
+.expandedEvent .eventBox > p:first-of-type {
+    color: var(--ink);
+    font-weight: 490;
+}
+.eventBox .noteBlock p {
+    color: var(--ink);
+    font-size: 14px;
+}
+.trailActions {
+    margin-top: 6px;
+    gap: 12px;
+}
+.trailActions button {
+    padding-block: 7px;
+    font-size: 13px;
+}
+.fieldPair {
+    display: grid;
+    gap: 3px;
+}
+.documentLink {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--edge);
+    border-radius: 0;
+}
+.documentLink .grow {
+    font-size: 15px;
+}
+.documentLink small {
+    margin-top: 4px;
+}
+/* Quadro */
+.screen-board .board .node {
+    justify-content: center;
+}
+.node.processo b {
+    font-size: 15px;
+}
+.boardName {
+    font-weight: 620;
+}
+.boardName svg:last-child {
+    height: 15px;
+}
+#scale {
+    font-size: 13px;
+    color: var(--sub);
+    min-width: 49px;
+    text-align: center;
+}
+#drawer .head .line {
+    flex-wrap: nowrap;
+}
+#drawer .head h2 {
+    font-size: 18px;
+    font-weight: 640;
+}
+#drawer .fullTrail {
+    margin-top: 8px;
+    font-size: 13px;
+}
+#drawer #sheet {
+    padding-top: 18px;
+}
+#drawer #sheet h3 {
+    margin: 0;
+}
+#drawer .tabs {
+    position: relative;
+}
+#drawer .tabs button {
+    font-size: 13px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+.shortTrail .eventItem {
+    padding-left: 36px;
+    padding-bottom: 18px;
+}
+.shortTrail .markerIcon .square {
+    width: 27px;
+    height: 27px;
+    border-radius: 7px;
+}
+.shortTrail .eventItem:before {
+    left: 13px;
+    top: 27px;
+}
+.shortTrail .eventBox .headlineBtn {
+    font-size: 16px;
+}
+.shortTrail .eventBox p {
+    font-size: 14px;
+    line-height: 1.52;
+}
+.shortTrail .trailActions {
+    gap: 5px;
+}
+.shortTrail .trailActions button {
+    font-size: 12.5px;
+    padding: 7px;
+}
+.shortTrail .trailActions button.textBtn {
+    padding-left: 0;
+}
+.shortTrail .when {
+    gap: 7px;
+}
+.shortTrail .when small,
+.shortTrail .when .chip {
+    font-size: 11.5px;
+}
+.shortTrail .eventBox {
+    gap: 7px;
+    padding-bottom: 13px;
+}
+#drawer .chip {
+    font-size: 11.5px;
+}
+.tools.bottom .ib {
+    width: 38px;
+    height: 37px;
+}
+.tools.legend {
+    font-size: 12px;
+}
+/* Prazos */
+.agendaGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 30%);
+    gap: 18px;
+    align-items: start;
+}
+.calendarBox {
+    overflow: hidden;
+}
+.calendarHead {
+    padding: 13px 18px;
+}
+.calendarHead h2 {
+    font-weight: 610;
+}
+.calendarGrid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.weekTitle {
+    text-align: center;
+    padding: 10px 0;
+    background: var(--quiet);
+    font-size: 12px;
+    color: var(--sub);
+    font-weight: 600;
+    border-top: 1px solid var(--edge);
+}
+.cell {
+    position: relative;
+    min-height: clamp(85px, 11.2vh, 127px);
+    cursor: pointer;
+    border-top: 1px solid var(--edge);
+    border-right: 1px solid var(--edge);
+    padding: 5px;
+    display: flex;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+}
+.cell:nth-child(7n) {
+    border-right: 0;
+}
+.cell:hover,
+.cell.chosenDay {
+    background: var(--pale);
+}
+.cell.chosenDay,
+.cell.hoverDay {
+    box-shadow: inset 0 0 0 1.5px var(--blue);
+    border-color: transparent;
+}
+.cell.hoverDay {
+    background: var(--pale);
+}
+.cell.other {
+    color: var(--sub);
+    background: var(--quiet);
+}
+.other .cellNum {
+    opacity: 0.68;
+}
+.cellNum {
+    padding: 0;
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
+    border-radius: 50%;
+    align-self: flex-end;
+    border: 0;
+}
+.cellNum:hover {
+    color: inherit;
+}
+.todayCell .cellNum {
+    background: var(--blue);
+    color: var(--paper);
+    opacity: 1;
+}
+.appointment {
+    display: block;
+    width: 100%;
+    font-size: 11.5px;
+    padding: 3px 5px;
+    letter-spacing: -0.015em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--cat) 11%, var(--paper));
+    color: var(--cat);
+    border: 0;
+    border-left: 2.5px solid var(--cat);
+}
+.appointment[draggable="true"] {
+    cursor: grab;
+}
+.appointment:hover {
+    color: var(--cat);
+    background: color-mix(in srgb, var(--cat) 18%, var(--paper));
+}
+.plusTasks {
+    font-size: 11px;
+    color: var(--blue);
+    margin-left: 4px;
+}
+.cell .dots {
+    display: none;
+}
+.calendarLegend span {
+    font-size: 12px;
+    color: var(--sub);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.calendarLegend span:before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    background: var(--cat);
+    border-radius: 50%;
+}
+.sideDay h2 {
+    font-size: 17px;
+}
+.sideDay h3 {
+    font-size: 15px;
+}
+.sideDay {
+    gap: 11px;
+    padding: 17px;
+}
+.sideDay .dayTask {
+    padding-block: 7px;
+}
+.agendaListRow {
+    display: grid;
+    grid-template-columns: 1.5fr 0.5fr 1fr auto;
+    align-items: center;
+    gap: 24px;
+    padding: 6px 10px;
+}
+.agendaListRow + .agendaListRow {
+    border-top: 1px solid var(--edge);
+}
+.agendaListRow .taskTime {
+    width: auto;
+}
+.agendaListRow .taskName small {
+    display: none;
+}
+.agendaListRow .dayTask {
+    grid-template-columns: auto auto minmax(0, 1fr);
+}
+.agendaListRow .complete {
+    order: -1;
+}
+
+@media (min-width: 1600px) {
+    .workspaceContent {
+        max-width: 1440px;
+    }
+    .homeGrid {
+        grid-template-columns: 1.8fr 1fr;
+    }
+    .newsRow {
+        padding-block: 19px;
+    }
+    .dayPeek {
+        gap: 18px;
+    }
+    .dayTask.compact {
+        padding-block: 14px;
+    }
+    .focusTask {
+        min-height: 240px;
+    }
+}
+@media (max-width: 1280px) {
+    #appbar {
+        gap: 23px;
+        padding-inline: 20px;
+    }
+    .sectionNav {
+        gap: 18px;
+    }
+    .quick {
+        gap: 3px;
+    }
+    .workspaceContent {
+        padding: 24px 28px 48px;
+    }
+    .portfolioRow {
+        gap: 12px;
+        padding-inline: 16px;
+    }
+    .agendaGrid {
+        grid-template-columns: minmax(0, 1fr) 307px;
+    }
+}
+@media (max-width: 1170px) {
+    :root {
+        --pad: 18px;
+    }
+    #appbar .prefs span {
+        display: none;
+    }
+    #appbar .prefs {
+        padding-inline: 10px;
+    }
+    .homeGrid {
+        grid-template-columns: minmax(0, 1fr) 335px;
+        gap: 15px;
+    }
+    .dayPeek {
+        gap: 10px;
+    }
+    .greeting h1 {
+        font-size: 30px;
+    }
+    .stack.roomy {
+        gap: 19px;
+    }
+    .newsRow {
+        padding-block: 15px;
+    }
+    .portfolioRow {
+        grid-template-columns: minmax(200px, 1.15fr) minmax(158px, 0.9fr) 128px auto;
+    }
+    .portfolioRow .who small {
+        font-size: 11.5px;
+    }
+    .portfolioRow .caseTools .secondary svg {
+        display: none;
+    }
+    .colnames span:last-child {
+        width: 180px;
+    }
+    .caseTools .ib {
+        width: 30px;
+        padding: 5px;
+    }
+    .focusTask .stack {
+        width: 80%;
+    }
+    .messageHead {
+        padding-inline: 14px;
+    }
+    .miniTabs {
+        gap: 13px;
+    }
+    .readingWidth {
+        width: 90%;
+    }
+    .sourceRow {
+        gap: 11px;
+        padding-inline: 17px;
+    }
+    .board .legend {
+        display: none;
+    }
+}
+@media (max-width: 1060px) {
+    #appbar {
+        gap: 15px;
+        padding-inline: 16px;
+    }
+    .sectionNav {
+        gap: 16px;
+    }
+    .sectionNav button {
+        font-size: 13px;
+    }
+    .quick .launch span {
+        display: none;
+    }
+    .workspaceContent {
+        padding-inline: 21px;
+    }
+    #appbar .launch {
+        padding: 10px;
+    }
+    .wordmark {
+        font-size: 18px;
+    }
+    .agendaGrid {
+        grid-template-columns: minmax(0, 1fr) 280px;
+        gap: 13px;
+    }
+    .sideDay {
+        padding: 13px;
+    }
+    .agendaListRow {
+        gap: 14px;
+        padding-inline: 0;
+    }
+    .agendaListRow .chip {
+        font-size: 11.5px;
+    }
+    .portfolioRow {
+        grid-template-columns: minmax(225px, 1.3fr) minmax(145px, 1fr) auto;
+    }
+    .colnames span:nth-child(3) {
+        display: none;
+    }
+    .caseTrace {
+        grid-row: 2;
+        grid-column: 1;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding-left: 31px;
+    }
+    .portfolioRow .who .headlineBtn {
+        font-size: 14.5px;
+    }
+    .caseCurrent {
+        grid-row: 1/3;
+        grid-column: 2;
+    }
+    .caseTools {
+        grid-row: 1/3;
+        grid-column: 3;
+    }
+    .portfolioRow {
+        row-gap: 4px;
+    }
+    .caseTrace .chip {
+        font-size: 11px;
+    }
+    .caseTrace small {
+        margin: 0;
+    }
+    .portfolioTools .qbox {
+        flex-basis: 190px;
+    }
+    .explain p {
+        font-size: 13px;
+    }
+    .sourceRow {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 20px;
+    }
+    .sourceRow .srcCoverage {
+        text-align: right;
+    }
+    .sourceRow .textBtn {
+        justify-content: flex-start;
+    }
+    .focusTask .stack {
+        width: 90%;
+    }
+    .focusTask h2 {
+        max-width: 85%;
+    }
+    .agendaArt {
+        width: 31%;
+        right: -5%;
+    }
+    .homeGrid {
+        grid-template-columns: minmax(0, 1fr) 310px;
+    }
+    .newsRow {
+        gap: 10px;
+    }
+    #drawer {
+        width: 377px;
+    }
+    .board .tools.top {
+        gap: 0;
+    }
+    .readerTop {
+        padding: 10px 14px;
+    }
+    .readerTop .textBtn {
+        font-size: 12.5px;
+    }
+    .caseTop h1 {
+        font-size: 25px;
+    }
+}
+@media (min-width: 821px) and (max-width: 960px) {
+    #appbar .wordmark {
+        display: none;
+    }
+    #appbar .identity {
+        display: none;
+    }
+    #appbar .sectionNav {
+        gap: 17px;
+    }
+    .screen-inbox .mailbox {
+        grid-template-columns: 315px minmax(0, 1fr);
+    }
+    .miniTabs {
+        gap: 12px;
+    }
+    .miniTabs button {
+        font-size: 12px;
+    }
+    .miniTabs svg {
+        display: none;
+    }
+    .agendaTools > .flex {
+        gap: 5px;
+    }
+    .agendaTools select {
+        font-size: 12px;
+    }
+    .sideCase .pad {
+        padding: 14px;
+    }
+    .detailGrid {
+        grid-template-columns: minmax(0, 1fr) 260px;
+        gap: 12px;
+    }
+    .eventItem {
+        padding-left: 43px;
+    }
+    .eventBox .headlineBtn {
+        font-size: 15px;
+    }
+    .trailTools .qbox {
+        flex-basis: 100%;
+    }
+    .trailTools select {
+        max-width: 100%;
+    }
+    #drawer {
+        width: 355px;
+    }
+    .focusTask .agendaArt {
+        opacity: 0.62;
+        width: 28%;
+        right: -1%;
+    }
+    .focusTask .stack {
+        width: 98%;
+    }
+    .focusTask h2 {
+        max-width: 74%;
+    }
+    .focusTask p {
+        max-width: 76%;
+    }
+    .homeGrid {
+        grid-template-columns: minmax(0, 1fr) 293px;
+        gap: 14px;
+    }
+    .greeting p {
+        font-size: 14px;
+    }
+    .dayTask.compact {
+        gap: 7px;
+    }
+    .agendaGrid {
+        grid-template-columns: minmax(0, 1fr) 252px;
+    }
+    .sideDay h2 {
+        font-size: 14px;
+    }
+    .dayTask .taskName b {
+        font-size: 13px;
+    }
+    .agendaListRow {
+        grid-template-columns: 1.2fr 1fr auto;
+    }
+    .agendaListRow .chip {
+        display: none;
+    }
+    .agendaTools .switch button {
+        padding-inline: 9px;
+    }
+}
+@media (max-width: 820px) {
+    :root {
+        --pad: 17px;
+    }
+    .desktopOnly {
+        display: none !important;
+    }
+    .phoneOnly {
+        display: inline-flex;
+    }
+    #appbar {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-rows: 57px 43px;
+        gap: 0;
+        padding: 0;
+        align-items: stretch;
+    }
+    .identity {
+        padding-left: 12px;
+        gap: 8px;
+    }
+    .wordmark {
+        font-size: 19px;
+    }
+    #appbar .sectionNav {
+        grid-row: 2;
+        grid-column: 1/-1;
+        padding: 0 15px;
+        gap: 21px;
+        justify-content: flex-start;
+    }
+    .sectionNav button {
+        font-size: 13px;
+    }
+    .sectionNav .num {
+        padding: 1px 5px;
+    }
+    #appbar .quick {
+        padding-right: 12px;
+        gap: 5px;
+    }
+    #appbar .launch,
+    #appbar .prefs {
+        padding: 8px;
+    }
+    #appbar .quick svg {
+        width: 19px;
+        height: 19px;
+    }
+    #appbar .launch span {
+        display: inline;
+    }
+    #railShade {
+        z-index: 13;
+    }
+    .workspaceContent {
+        padding: 20px 17px 50px;
+    }
+    body {
+        font-size: 14px;
+    }
+    .pageTitle p {
+        font-size: 13px;
+    }
+    button,
+    a {
+        font-size: 13px;
+    }
+    .homeGrid {
+        grid-template-columns: minmax(0, 1.28fr) minmax(282px, 1fr);
+        gap: 12px;
+    }
+    .dayPeek {
+        padding: 14px;
+    }
+    .dayTask.compact {
+        gap: 7px;
+    }
+    .taskName b {
+        font-size: 13px;
+    }
+    .agendaArt {
+        width: 32%;
+    }
+    .focusTask .stack {
+        width: 100%;
+    }
+    .focusTask h2,
+    .focusTask p {
+        max-width: 74%;
+    }
+    .greeting h1 {
+        font-size: 29px;
+    }
+    .greeting p {
+        font-size: 14px;
+    }
+    .greeting .secondary {
+        display: none;
+    }
+    .newsRow {
+        padding-inline: 13px;
+    }
+    .newsRow b {
+        font-size: 14px;
+    }
+    .mailbox {
+        grid-template-columns: 100%;
+    }
+    .mailbox:not(.is-reading) .reader,
+    .mailbox.is-reading .messages {
+        display: none;
+    }
+    .messages {
+        border-right: 0;
+    }
+    .messageHead {
+        padding-top: 14px;
+        gap: 10px !important;
+    }
+    .messageHead h2 {
+        font-size: 20px;
+    }
+    .miniTabs {
+        gap: 22px;
+    }
+    .msg .msgMain {
+        padding-block: 14px;
+    }
+    .msgMain .clip {
+        font-size: 14px;
+    }
+    .readingWidth {
+        width: 100%;
+        padding: 20px 18px 50px;
+    }
+    .readerTop {
+        padding: 8px 12px;
+        min-height: 48px;
+    }
+    .readerTop .textBtn {
+        margin-left: 3px;
+    }
+    .readerTop .tight {
+        gap: 1px;
+    }
+    .readerTop .ib {
+        width: 31px;
+        padding: 5px;
+    }
+    .readingWidth h1 {
+        font-size: 27px;
+    }
+    .extract {
+        padding: 17px 18px 12px;
+    }
+    .extract p {
+        font-size: 15.5px;
+    }
+    .caseContext .metaRow {
+        justify-content: space-between;
+    }
+    .caseContext .metaRow > span {
+        min-width: 0;
+    }
+    .caseContext .metaRow > b,
+    .caseContext .metaRow button {
+        text-align: right;
+    }
+    .reader .caseContext button {
+        padding: 0;
+    }
+    .portfolioRow {
+        gap: 6px;
+    }
+    .portfolioTools {
+        gap: 8px;
+    }
+    .portfolioTools button {
+        padding-inline: 10px;
+    }
+    .detailGrid,
+    .agendaGrid {
+        grid-template-columns: 100%;
+    }
+    .detailGrid .sideCase {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .detailTabs {
+        gap: 20px;
+    }
+    .calendarPage {
+        gap: 14px;
+    }
+    .sideDay {
+        padding: var(--pad);
+    }
+    .agendaListRow {
+        grid-template-columns: 1fr auto auto;
+        gap: 8px;
+    }
+    .agendaListRow .textBtn {
+        display: none;
+    }
+    .agendaListRow .taskName small {
+        display: block;
+    }
+    #drawer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        z-index: 7;
+    }
+    #drawer .head .line {
+        justify-content: flex-start;
+    }
+    #drawer #sheet {
+        padding-inline: 18px;
+    }
+    #drawer .tabs button {
+        font-size: 14px;
+        padding-inline: 7px;
+    }
+    .board .tools.top {
+        overflow: auto;
+        max-width: calc(100% - 16px);
+    }
+    #modal {
+        border-radius: 14px;
+    }
+}
+@media (max-width: 680px) {
+    .homeGrid {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+    .homeGrid .diarySlot {
+        order: 1;
+    }
+    .homeGrid .oabSlot {
+        order: 2;
+    }
+    .focusTask {
+        min-height: 190px;
+        padding: 20px;
+    }
+    .focusTask .stack {
+        gap: 16px;
+    }
+    .focusTask h2 {
+        font-size: 22px;
+    }
+    .agendaArt {
+        width: 34%;
+        right: -1%;
+    }
+    .focusTask p {
+        font-size: 13px;
+    }
+    .briefing .insetHead {
+        padding: 12px 16px 7px;
+    }
+    .newsRow {
+        padding: 13px 16px;
+    }
+    .oabSlot p {
+        font-size: 14px;
+    }
+    .dayPeek {
+        padding: var(--pad);
+        gap: 13px;
+    }
+    .dayTask.compact {
+        gap: 12px;
+    }
+    .portfolioTools .qbox {
+        flex-basis: 100%;
+    }
+    .portfolioTools .secondary {
+        font-size: 12.5px;
+        padding-inline: 9px;
+        gap: 5px;
+    }
+    .portfolioTools select {
+        font-size: 12px;
+        padding-left: 7px;
+        min-width: 0;
+        flex: 1;
+    }
+    .collection {
+        border-radius: 12px;
+    }
+    .portfolioRow.colnames {
+        display: none;
+    }
+    .portfolioRow {
+        grid-template-columns: 100%;
+        gap: 12px;
+        padding: 16px;
+    }
+    .portfolioRow:nth-child(2) {
+        border-top: none;
+    }
+    .portfolioRow .who {
+        margin-left: 0;
+        justify-content: space-between;
+        flex-direction: row-reverse;
+    }
+    .portfolioRow .who .headlineBtn {
+        font-size: 16px;
+    }
+    .portfolioRow .who small {
+        font-size: 12.5px;
+    }
+    .caseTrace,
+    .caseTools,
+    .caseCurrent {
+        grid-area: auto;
+        padding: 0;
+    }
+    .caseTrace {
+        grid-row: 2;
+    }
+    .caseTools {
+        justify-content: space-between;
+    }
+    .caseTools .secondary {
+        margin-right: auto;
+    }
+    .portfolioRow .caseTools .secondary svg {
+        display: inline;
+    }
+    .caseTools .ib {
+        width: 38px;
+    }
+    .searchHelp {
+        grid-template-columns: 1fr;
+        gap: 22px;
+    }
+    .searchResult {
+        display: grid;
+        gap: 12px;
+        padding: 16px;
+    }
+    .searchBox .flex:not(.samples) {
+        gap: 2px;
+    }
+    .searchBox .flex:not(.samples) button {
+        padding: 6px 10px;
+        font-size: 13px;
+    }
+    .searchBox .samples {
+        gap: 5px 11px;
+    }
+    .lookupCase {
+        padding-left: 11px;
+        gap: 7px;
+    }
+    .lookupCase .primary {
+        padding: 10px 14px;
+    }
+    .searchHero {
+        text-align: left;
+        padding: 0;
+    }
+    .searchHero p {
+        font-size: 13px;
+    }
+    .searchArt {
+        display: none;
+    }
+    .lookupCase input {
+        font-size: 15px;
+    }
+    .sourceRow {
+        gap: 15px;
+        grid-template-columns: 1fr auto;
+        padding: 16px;
+    }
+    .sourceRow .grow {
+        overflow-wrap: anywhere;
+    }
+    .srcCoverage {
+        grid-row: 2;
+        grid-column: 1/-1;
+    }
+    .sourceRow .srcCoverage {
+        text-align: left;
+    }
+    .sourceRow > .textBtn,
+    .sourceRow > small {
+        grid-row: 1;
+        grid-column: 2;
+        justify-self: end;
+    }
+    .sourceRow .flex.tight {
+        grid-column: 1/-1;
+        justify-content: start;
+    }
+    .detailGrid .sideCase {
+        grid-template-columns: 100%;
+    }
+    .detailTabs {
+        gap: 20px;
+    }
+    .detailTabs button {
+        font-size: 13px;
+    }
+    .trailTools {
+        gap: 8px;
+    }
+    .trailTools select {
+        flex: 1;
+        max-width: none;
+    }
+    .trailTools .qbox {
+        flex-basis: 100%;
+    }
+    .caseTop {
+        gap: 15px;
+    }
+    .caseTop h1 {
+        font-size: 24px;
+    }
+    .caseTop p {
+        font-size: 13px;
+    }
+    .caseTop .cnj {
+        font-size: 14px;
+    }
+    .casePane {
+        padding: 16px 14px;
+    }
+    .eventItem {
+        padding-left: 35px;
+    }
+    .markerIcon .square {
+        height: 26px;
+        width: 26px;
+        border-radius: 8px;
+    }
+    .markerIcon .square svg {
+        height: 16px;
+        width: 16px;
+    }
+    .eventItem:before {
+        left: 13px;
+        top: 27px;
+    }
+    .eventBox .headlineBtn {
+        font-size: 16px;
+    }
+    .eventBox .chip,
+    .eventBox .fresh,
+    .when small {
+        font-size: 11px;
+    }
+    .eventBox .when {
+        gap: 6px;
+    }
+    .trailActions {
+        gap: 8px;
+    }
+    .trailActions button {
+        font-size: 12.5px;
+        padding-inline: 6px;
+    }
+    .trailActions .textBtn {
+        padding-left: 0;
+    }
+    .eventBox > p {
+        font-size: 14px;
+    }
+    .caseTop > .flex button {
+        padding-inline: 10px;
+    }
+    .agendaTools .flex {
+        display: grid;
+        width: 100%;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+        gap: 6px;
+    }
+    .agendaTools select {
+        width: 100%;
+        padding-left: 8px;
+        padding-right: 20px;
+        font-size: 12px;
+    }
+    .calendarHead {
+        padding: 10px 9px 10px 15px;
+    }
+    .calendarHead h2 {
+        font-size: 16px;
+    }
+    .cell {
+        min-height: 49px;
+        padding: 5px 0;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+    }
+    .cell .appointment,
+    .cell .plusTasks {
+        display: none;
+    }
+    .cell .dots {
+        display: flex;
+    }
+    .cellNum {
+        align-self: center;
+        width: 25px;
+        height: 25px;
+    }
+    .weekTitle {
+        font-size: 11px;
+        padding: 7px 0;
+    }
+    .calendarLegend {
+        gap: 5px 10px;
+    }
+    .calendarLegend span {
+        font-size: 11px;
+        gap: 4px;
+    }
+    .calendarLegend span:before {
+        width: 6px;
+        height: 6px;
+    }
+    .agendaGrid > .stack:first-child {
+        gap: 9px;
+    }
+    .agendaListRow {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px;
+    }
+    .agendaListRow .chip {
+        display: none;
+    }
+    .agendaListRow .dayTask {
+        gap: 6px;
+    }
+    .taskTime {
+        font-size: 13px;
+    }
+    .modalBody .twoFields {
+        gap: 10px;
+    }
+    .modalBody .twoFields label {
+        min-width: 0;
+    }
+    .modalBody select,
+    .modalBody input {
+        max-width: 100%;
+        min-width: 0;
+    }
+    .modalBody input[type="date"] {
+        padding-inline: 6px;
+    }
+}
+@media (max-width: 520px) {
+    #appbar .launch span {
+        display: none;
+    }
+    #appbar .prefs {
+        width: 40px;
+    }
+    #appbar .wordmark {
+        font-size: 18px;
+    }
+    .workspaceContent {
+        padding: 19px 14px 40px;
+    }
+    #appbar .sectionNav {
+        gap: 19px;
+    }
+    .stack.roomy {
+        gap: 17px;
+    }
+    .greeting .dayLabel {
+        font-size: 12px;
+    }
+    .greeting p {
+        font-size: 13px;
+    }
+    .focusTask {
+        border-radius: 13px;
+        padding: 19px 16px;
+    }
+    .focusTask h2 {
+        max-width: 75%;
+        font-size: 21px;
+    }
+    .focusTask p {
+        max-width: 100%;
+        font-size: 12px;
+    }
+    .agendaArt {
+        top: -9%;
+        right: -4%;
+        width: 38%;
+    }
+    .priority {
+        font-size: 12px;
+    }
+    .focusTask .flex {
+        gap: 2px;
+    }
+    .focusTask .flex button {
+        font-size: 12.5px;
+        padding: 8px 11px;
+    }
+    .newsRow {
+        gap: 10px;
+        padding-inline: 14px;
+    }
+    .newsRow > svg {
+        display: none;
+    }
+    .newsRow .square {
+        width: 34px;
+        height: 34px;
+    }
+    .newsRow small {
+        font-size: 12px;
+    }
+    .newsRow b {
+        font-size: 13.5px;
+    }
+    .briefTime {
+        font-size: 12px;
+    }
+    .miniTabs {
+        gap: 17px;
+    }
+    .messageHead .qbox input {
+        font-size: 15px;
+    }
+    .readerTop {
+        padding-inline: 8px;
+    }
+    .readerTop .textBtn {
+        font-size: 12px;
+        gap: 4px;
+    }
+    .readerTop .flex > span {
+        font-size: 11px;
+        margin: 0;
+    }
+    .readerTop .ib {
+        width: 29px;
+    }
+    .readActions {
+        gap: 6px;
+    }
+    .readActions button {
+        font-size: 12.5px;
+        padding: 8px;
+        gap: 6px;
+    }
+    .readActions .textBtn {
+        padding-inline: 3px;
+    }
+    .between.pageTitle {
+        gap: 14px;
+    }
+    .pageTitle p {
+        font-size: 13px;
+    }
+    .docSheet {
+        padding: 19px;
+    }
+    .docSheet p {
+        font-size: 15px;
+    }
+    #drawer .tabs button {
+        font-size: 13px;
+        padding: 10px 5px;
+    }
+    #drawer .head {
+        padding-inline: 14px;
+    }
+    #drawer #sheet {
+        padding-inline: 14px;
+    }
+    #drawer .head small {
+        font-size: 12px;
+    }
+    #toast {
+        bottom: 12px;
+        font-size: 13px;
+        padding: 11px 14px;
+    }
+}
+@media (max-width: 374px) {
+    .focusTask .agendaArt {
+        opacity: 0.48;
+    }
+    .focusTask h2 {
+        max-width: 95%;
+    }
+    .portfolioTools {
+        gap: 4px;
+    }
+    .portfolioTools button svg {
+        display: none;
+    }
+    .readerTop .textBtn svg {
+        display: none;
+    }
+    .sourceRow {
+        grid-template-columns: 1fr;
+    }
+    .sourceRow > .textBtn,
+    .sourceRow > small {
+        grid-area: auto;
+        justify-self: start;
+    }
+    .modalBody .twoFields {
+        grid-template-columns: 1fr;
+    }
+    .searchBox .flex:not(.samples) button {
+        font-size: 12px;
+        padding: 6px;
+    }
+}
+
+/* Ajustes de navegação e agenda */
+#appbar .quick .tiny,
+.weekPhone {
+    display: none;
+}
+#appbar .quick button span:not(.tiny) {
+    min-width: 0;
+}
+.agendaArt {
+    right: 0;
+}
+.complete.ib:after {
+    inset: -6px;
+}
+button.complete.ib {
+    margin-inline: 7px;
+}
+.weekView {
+    overflow: hidden;
+}
+.weekGridHead,
+.slotRow {
+    display: grid;
+    grid-template-columns: minmax(84px, 0.67fr) repeat(7, minmax(0, 1fr));
+    border-top: 1px solid var(--edge);
+}
+.weekGridHead {
+    background: var(--quiet);
+}
+.dayColumn,
+.slot {
+    min-width: 0;
+    border-left: 1px solid var(--edge);
+    padding: 7px;
+}
+.dayColumn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 6px;
+}
+.dayColumn .ib {
+    width: 26px;
+    padding: 3px;
+}
+.weekDayBtn {
+    width: 100%;
+    font-size: 13px;
+    color: var(--sub);
+    padding: 8px 3px;
+}
+.weekDayBtn b {
+    color: var(--ink);
+}
+.slotLegend {
+    padding: 14px 11px;
+    font-size: 12px;
+    color: var(--sub);
+    font-weight: 530;
+}
+.slot {
+    min-height: 125px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.chosenColumn {
+    background: var(--pale);
+}
+.chosenColumn .weekDayBtn,
+.chosenColumn b {
+    color: var(--blue);
+}
+.slot.hoverDay {
+    box-shadow: inset 0 0 0 2px var(--blue);
+}
+.weekItem {
+    display: grid;
+    justify-content: stretch;
+    align-content: start;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 9px;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--cat) 8%, var(--paper));
+    border: 1px solid color-mix(in srgb, var(--cat) 20%, var(--paper));
+    border-left: 3px solid var(--cat);
+    overflow-wrap: anywhere;
+}
+.weekItem b {
+    color: var(--cat);
+    font-variant-numeric: tabular-nums;
+}
+.weekItem[draggable="true"] {
+    cursor: grab;
+}
+.weekItem span {
+    font-weight: 575;
+}
+.weekItem small {
+    font-size: 11px;
+}
+.weekItem.finished {
+    text-decoration: line-through;
+}
+.weekItem:hover {
+    background: color-mix(in srgb, var(--cat) 13%, var(--paper));
+}
+@media (max-width: 1170px) {
+    .weekDayBtn {
+        font-size: 12px;
+        gap: 3px;
+    }
+    .dayColumn {
+        padding: 5px 3px;
+    }
+    .slot {
+        padding: 4px;
+    }
+    .weekItem {
+        padding: 6px;
+    }
+}
+@media (max-width: 1060px) {
+    .weekDesktop,
+    .weekHint {
+        display: none;
+    }
+    .weekPhone {
+        display: block;
+        padding: 18px;
+    }
+    .weekPhone .sideDay {
+        box-shadow: none;
+        border: none;
+        padding: 18px 0 0;
+    }
+    .weekPhone .weekStrip {
+        margin-bottom: 8px;
+    }
+}
+@media (max-width: 820px) {
+    #appbar .sectionNav {
+        justify-content: space-between;
+        gap: 8px;
+    }
+    #appbar .quick .prefs .tiny {
+        display: inline;
+    }
+    .detailTabs {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .detailTabs .num {
+        display: none;
+    }
+    .detailTabs button {
+        padding-inline: 0;
+    }
+    .weekPhone {
+        padding-top: 6px;
+    }
+}
+@media (max-width: 550px) {
+    .sectionNav .num {
+        display: none;
+    }
+    #appbar .sectionNav {
+        padding-inline: 12px;
+        gap: 6px;
+    }
+    #appbar .sectionNav button {
+        font-size: clamp(11px, 3.2vw, 13px);
+        letter-spacing: -0.03em;
+    }
+    #appbar .quick .prefs {
+        width: auto;
+    }
+    #appbar .quick .launch .tiny {
+        display: inline;
+    }
+    .identity {
+        gap: 5px;
+    }
+    .detailTabs button {
+        font-size: 12px;
+    }
+    .calendarHead h2 {
+        font-size: 15px;
+    }
+    .weekView .calendarHead small {
+        font-size: 11px;
+    }
+    .agendaTools .switch {
+        width: 100%;
+    }
+    .agendaTools .switch button {
+        padding-inline: 6px;
+        flex: 1;
+    }
+    .homeGrid .focusTask .agendaArt {
+        right: -1px;
+    }
+}
+@media (max-width: 370px) {
+    #appbar .sectionNav {
+        padding-inline: 8px;
+    }
+
+    #appbar .sectionNav button {
+        font-size: 10.75px;
+    }
+    .detailTabs button {
+        font-size: 11px;
+    }
+    .agendaTools .switch button {
+        gap: 4px;
+        font-size: 12px;
+    }
+    .weekView .calendarHead .ib {
+        width: 27px;
+    }
+}
+
+#toast {
+    pointer-events: none;
+}
+#toast .undo {
+    pointer-events: auto;
+}
+@media (max-width: 820px) {
+    #toast {
+        bottom: auto;
+        top: 7px;
+        padding: 9px 15px;
+        max-width: 95vw;
+        border-radius: 11px;
+        box-shadow: 0 6px 24px #071b3650;
+    }
+    #toast .undo {
+        padding: 0 6px;
+    }
+    .focusTask .stack {
+        width: 100%;
+    }
+    .focusTask h2 {
+        max-width: 71%;
+    }
+
+    .agendaArt {
+        right: 0;
+    }
+}
+@media (max-width: 470px) {
+    .focusTask .agendaArt {
+        width: 33%;
+        top: -6%;
+        right: 0;
+        opacity: 1;
+    }
+    .focusTask h2 {
+        font-size: 20px;
+        max-width: 71%;
+    }
+    .focusTask p {
+        max-width: 78%;
+    }
+    .priority {
+        max-width: 74%;
+    }
+    .calendarPage .agendaTools .flex select {
+        background-position: right 6px center;
+    }
+}
+@media (max-width: 374px) {
+    .focusTask p {
+        max-width: 81%;
+    }
+}
+
+/* Altura disponível, depois da barra do Estúdio */
+.pageControls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+.pageControls .ib {
+    height: 28px;
+    width: 28px;
+}
+.pageControls small {
+    font-variant-numeric: tabular-nums;
+}
+.pageControls:empty {
+    display: none;
+}
+.portfolio {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.libraryBody {
+    display: grid;
+    grid-template-columns: clamp(185px, 17vw, 235px) minmax(0, 1fr);
+    gap: 16px;
+    min-height: 0;
+    flex: 1;
+}
+.libraryMain {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    min-height: 0;
+}
+.libraryMain .portfolioTools {
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+.libraryMain .qbox {
+    min-width: 0;
+    flex: 1;
+}
+.libraryMain .qbox input {
+    min-width: 0;
+}
+.folderPane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 10px;
+    gap: 3px;
+    align-self: stretch;
+}
+.folderLink,
+.folderRow {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+}
+.folderLink {
+    padding: 10px;
+    justify-content: start;
+    font-size: 13px;
+}
+.folderLink .grow,
+.folderMarker span:last-child {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.folderLink small {
+    font-size: 12px;
+}
+.folderRow {
+    gap: 0;
+}
+.folderRow .folderLink {
+    flex: 1;
+}
+.folderRow .ib {
+    width: 28px;
+    color: var(--sub);
+}
+.folderLink.current,
+.folderLink.dropHere {
+    color: var(--blue);
+    background: var(--pale);
+}
+.folderLink.current small {
+    color: inherit;
+}
+.folderLink.dropHere {
+    outline: 2px dashed var(--blue);
+}
+.folderList {
+    overflow: auto;
+    min-height: 0;
+}
+.fhead {
+    color: var(--sub);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 10px 2px 4px 10px;
+    margin-top: 7px;
+    border-top: 1px solid var(--edge);
+}
+.folderSymbol {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.folderSymbol svg {
+    fill: color-mix(in srgb, currentColor 15%, transparent);
+}
+.f0 {
+    color: var(--blue);
+}
+.f1 {
+    color: var(--purple);
+}
+.f2 {
+    color: var(--teal);
+}
+.f3 {
+    color: var(--orange);
+}
+.f4 {
+    color: var(--sub);
+}
+.folderColors label {
+    cursor: pointer;
+}
+.folderColors .folderSymbol svg {
+    height: 23px;
+    width: 23px;
+}
+.folderColors {
+    margin-top: 8px;
+}
+.folderColors label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--quiet);
+    padding: 7px;
+    border-radius: 7px;
+}
+.folderPane .newF {
+    justify-content: start;
+    margin: 4px 10px;
+}
+.folderTip {
+    padding: 12px 8px 6px;
+    border-top: 1px solid var(--edge);
+    margin-top: auto;
+    font-size: 12px;
+}
+.libraryMain .collection {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+.casePages {
+    flex: 1;
+    min-height: 0;
+}
+.libraryMain .portfolioRow {
+    grid-template-columns: minmax(210px, 1.35fr) minmax(88px, 0.66fr) minmax(150px, 1fr) minmax(
+            124px,
+            0.95fr
+        ) 164px;
+    gap: 10px;
+    padding: 0 14px;
+    height: clamp(62px, 8.6vh, 80px);
+    border-top: 0;
+    border-bottom: 1px solid var(--edge);
+}
+.libraryMain .colnames {
+    height: 39px;
+    flex: none;
+}
+.libraryMain .colnames span {
+    width: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.libraryMain .who {
+    margin: 0;
+    gap: 10px;
+    min-width: 0;
+}
+.libraryMain .who small {
+    font-size: 11.5px;
+    letter-spacing: -0.02em;
+}
+.libraryMain .who .headlineBtn {
+    font-size: 14px;
+}
+.libraryMain .caseTrace,
+.libraryMain .caseTools,
+.libraryMain .dirColumn,
+.libraryMain .latestEvent {
+    grid-area: auto;
+    min-width: 0;
+    display: block;
+    margin: 0;
+    padding: 0;
+}
+.libraryMain .caseTools {
+    display: flex;
+    justify-content: end;
+    gap: 0;
+}
+.caseTools .ib {
+    width: 30px;
+    height: 34px;
+}
+.trailBtn {
+    color: var(--blue);
+    font-weight: 600;
+    white-space: nowrap;
+    padding: 7px 8px;
+    font-size: 13px;
+}
+.folderMarker,
+.latestEvent,
+.caseOrigins {
+    padding: 0;
+    max-width: 100%;
+    justify-content: start;
+    text-align: left;
+    font-size: 12.5px;
+    gap: 5px;
+    line-height: 1.4;
+}
+.folderMarker svg {
+    height: 15px;
+    width: 15px;
+}
+.latestEvent b {
+    font-weight: 550;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    white-space: nowrap;
+}
+.latestEvent small,
+.caseTrace .watchText {
+    font-size: 11.5px;
+    margin: 3px 0 0;
+}
+.caseOrigins {
+    gap: 0 6px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--deep);
+    font-weight: 600;
+}
+.caseOrigins span + span:before {
+    content: "·";
+    margin-right: 5px;
+    color: var(--sub);
+}
+.watchText:before {
+    content: "";
+    display: inline-block;
+    height: 6px;
+    width: 6px;
+    background: var(--line);
+    border-radius: 50%;
+    margin-right: 6px;
+}
+.watchText.live:before {
+    background: var(--teal);
+}
+.portfolioFooter {
+    padding: 6px 13px;
+    min-height: 49px;
+    flex: none;
+    border-top: 1px solid var(--edge);
+    gap: 4px;
+}
+.portfolioFooter select {
+    padding-block: 6px;
+    font-size: 12px;
+}
+.portfolioFooter button.primary {
+    padding: 6px 10px;
+}
+#listPager {
+    justify-content: end;
+    padding: 8px 15px;
+    border-top: 1px solid var(--edge);
+}
+.scheduleList .agendaListRow {
+    grid-template-columns: 104px minmax(190px, 1fr) 0.4fr 0.7fr auto;
+    padding: 0 14px;
+    gap: 12px;
+    height: 59px;
+    border-top: 1px solid var(--edge);
+}
+.scheduleList .dayTask {
+    padding-block: 0;
+}
+.cell .plusTasks:empty {
+    display: none;
+}
+@media (min-width: 821px) {
+    :is(.screen-home, .screen-schedule, .screen-portfolio) .workspaceContent {
+        height: 100%;
+        max-width: 1580px;
+        padding: clamp(12px, 2.5vh, 26px) clamp(18px, 2.5vw, 46px);
+    }
+    .overview,
+    .calendarPage,
+    .portfolio {
+        height: 100%;
+        min-height: 0;
+    }
+    .overview.stack,
+    .calendarPage.stack {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(10px, 1.9vh, 20px);
+    }
+    .overview .greeting {
+        flex-wrap: nowrap;
+        align-items: center;
+    }
+    .overview .greeting h1 {
+        font-size: clamp(26px, 3.6vh, 35px);
+        margin: 3px 0 1px;
+    }
+    .overview .greeting p {
+        font-size: 14px;
+    }
+    .homeGrid {
+        flex: 1;
+        min-height: 0;
+        grid-template-columns: minmax(0, 1.72fr) minmax(315px, 1fr);
+        gap: clamp(10px, 1.8vh, 20px);
+        grid-template-rows: minmax(0, 32%) minmax(0, 1fr) auto;
+    }
+    .homeGrid > div {
+        min-height: 0;
+    }
+    .overview .focusTask,
+    .overview .briefing,
+    .overview .dayPeek {
+        height: 100%;
+        min-height: 0;
+    }
+    .overview .focusTask {
+        padding: 0 4%;
+        min-height: 0;
+    }
+    .overview .focusTask .stack {
+        gap: clamp(6px, 1.55vh, 18px);
+    }
+    .overview .focusTask h2 {
+        font-size: clamp(19px, 3.1vh, 29px);
+        text-wrap: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .overview .focusTask p {
+        margin-top: 2px;
+    }
+    .overview .agendaArt {
+        right: 0;
+    }
+    .overview .briefing {
+        display: flex;
+        flex-direction: column;
+    }
+    .overview .insetHead {
+        padding: clamp(5px, 1.1vh, 14px) 18px 3px;
+    }
+    .overview .newsRow {
+        padding: 0 18px;
+        min-height: 0;
+        flex: 1;
+    }
+    .overview .dayPeek {
+        display: flex;
+        flex-direction: column;
+        gap: clamp(4px, 1.2vh, 12px);
+        padding: clamp(12px, 1.85vh, 20px);
+    }
+    .dayPeek .dailyList {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .overview .dailyList .dayTask {
+        flex: 1;
+        min-height: 0;
+        padding-block: 0;
+        max-height: 88px;
+    }
+    .overview .taskName b,
+    .scheduleItems .taskName b,
+    .scheduleList .taskName b {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+    .overview .oabSlot .stack {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        padding: 14px 18px;
+        gap: 6px 15px;
+    }
+    .oabSlot .stack > .between {
+        grid-column: 1/-1;
+    }
+    .oabSlot .stack .square {
+        display: none;
+    }
+    .oabSlot .stack .flex {
+        grid-column: 2;
+        grid-row: 2;
+        gap: 5px;
+    }
+    .oabSlot .stack p {
+        font-size: 12px;
+        grid-column: 1/-1;
+    }
+    .oabSlot .stack h2 {
+        font-size: 15px;
+        color: var(--sub);
+    }
+    .oabSlot .stack h3 {
+        font-size: 15px;
+    }
+    .overview .dayPeek .wide {
+        padding: 6px 0 0;
+    }
+    .overview .dailyList .empt {
+        padding: 4px;
+        gap: 2px;
+        margin: auto;
+    }
+    .overview .briefing .empt {
+        margin: auto;
+    }
+    .screen-schedule .pageTitle,
+    .screen-portfolio .pageTitle {
+        align-items: center;
+    }
+    :is(.screen-schedule, .screen-portfolio) .pageTitle h1 {
+        font-size: 26px;
+    }
+    :is(.screen-schedule, .screen-portfolio) .pageTitle p {
+        margin-top: 2px;
+        font-size: 13px;
+    }
+    .calendarPage .pageTitle p {
+        display: none;
+    }
+    .agendaGrid {
+        flex: 1;
+        min-height: 0;
+    }
+    .agendaGrid > .stack:first-child {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        min-height: 0;
+    }
+    .calendarBox {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        flex: 1;
+    }
+    .calendarGrid {
+        grid-template-rows: 30px repeat(var(--weeks), minmax(0, 1fr));
+        min-height: 0;
+        flex: 1;
+    }
+    .calendarHead {
+        padding: 7px 15px;
+        flex: none;
+    }
+    .calendarHead .secondary {
+        padding-block: 6px;
+    }
+    .weekTitle {
+        padding: 5px;
+    }
+    .cell {
+        min-height: 0;
+        padding: 4px;
+        gap: 2px;
+    }
+    .cellNum {
+        width: 23px;
+        height: 23px;
+        flex: none;
+    }
+    .cell .appointment {
+        padding: 2px 4px;
+        flex: none;
+        line-height: 1.25;
+    }
+    .cell .plusTasks {
+        position: absolute;
+        top: 6px;
+        left: 4px;
+    }
+    .denseCells .appointment ~ .appointment,
+    .dotCells .appointment {
+        display: none;
+    }
+    .denseCells:not(.dotCells) .plusTasks {
+        display: block;
+        font-size: 0;
+    }
+    .denseCells .plusTasks:after {
+        content: attr(data-plus);
+        font-size: 11px;
+    }
+    .dotCells .dots {
+        display: flex;
+        justify-content: center;
+        width: 100%;
+    }
+    .dotCells .plusTasks {
+        display: none;
+    }
+    .agendaGrid .sideDay {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        gap: 9px;
+    }
+    .scheduleItems {
+        min-height: 0;
+        flex: 1;
+    }
+    .scheduleItems .dayTask {
+        height: 56px;
+    }
+    .agendaCounter {
+        min-height: 28px;
+    }
+    .upcomingDays {
+        border-top: 1px solid var(--edge);
+        padding-top: 7px;
+    }
+    .sideDay .empt {
+        padding: 10px 0;
+        gap: 7px;
+    }
+    .scheduleListPanel,
+    .weekView,
+    .weekDesktop {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+    }
+    .scheduleList,
+    .slotRow {
+        flex: 1;
+        min-height: 0;
+    }
+    .slot {
+        min-height: 0;
+        overflow-y: auto;
+    }
+    .weekView .weekGridHead {
+        flex: none;
+    }
+    .weekView .slotLegend {
+        font-size: 11px;
+        padding: 8px;
+    }
+    .weekView .weekItem {
+        padding: 5px 6px;
+        gap: 3px;
+        flex: none;
+    }
+    .weekView .weekItem span {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+}
+@media (min-width: 821px) and (max-height: 779px) {
+    #appbar {
+        min-height: 55px;
+    }
+    .overview .greeting > div {
+        display: grid;
+        grid-template-columns: auto auto;
+        align-items: center;
+        gap: 3px 18px;
+    }
+    .overview .greeting h1 {
+        grid-column: 1;
+        grid-row: 1;
+        margin: 0;
+    }
+    .overview .greeting p {
+        grid-column: 1/-1;
+    }
+    .greeting .dayLabel {
+        grid-area: 1/2;
+        font-size: 12px;
+    }
+    .overview .weekStrip button {
+        gap: 0;
+        padding: 3px 0;
+    }
+    .dayPeek .between .ib {
+        width: 26px;
+        height: 26px;
+    }
+    .overview .oabSlot .stack {
+        padding: 9px 14px;
+        gap: 4px 10px;
+    }
+    .overview .dayPeek {
+        padding: 10px 14px;
+        gap: 6px;
+    }
+    .overview .focusTask .stack {
+        gap: 8px;
+    }
+    .overview .focusTask button {
+        padding: 7px 11px;
+    }
+    .overview .focusTask p {
+        font-size: 13px;
+    }
+    .portfolio {
+        gap: 10px;
+    }
+    .portfolio .pageTitle > div:first-child {
+        display: flex;
+        align-items: baseline;
+        gap: 16px;
+    }
+    .portfolio .pageTitle p {
+        margin: 0;
+    }
+    .libraryMain {
+        gap: 9px;
+    }
+    .upcomingDays {
+        gap: 3px;
+    }
+    .sideDay .dayTask {
+        padding-block: 5px;
+    }
+    .weekView .weekItem small {
+        display: none;
+    }
+    .weekView .weekItem {
+        gap: 1px;
+    }
+}
+@media (min-width: 821px) and (max-height: 679px) {
+    .overview .oabSlot .stack p,
+    .overview .focusTask p,
+    .overview .dailyList .taskName small,
+    .overview .dailyList .empt > svg,
+    .upcomingDays .dayTask:nth-child(3),
+    .calendarPage .weekHint,
+    .calendarPage .calendarLegend,
+    .calendarPage .calendarLegend + small {
+        display: none;
+    }
+    .overview .oabSlot .stack {
+        gap: 1px 6px;
+    }
+    .overview .greeting p {
+        font-size: 13px;
+    }
+    .overview .dayPeek {
+        gap: 3px;
+        padding: 9px 12px;
+    }
+    .overview .newsRow .square {
+        height: 31px;
+        width: 31px;
+    }
+    .overview .newsRow b {
+        font-size: 13px;
+    }
+    .overview .newsRow small {
+        font-size: 11.5px;
+    }
+    .overview .newsRow {
+        gap: 9px;
+    }
+    .overview .focusTask .stack {
+        gap: 6px;
+    }
+    .overview .focusTask button {
+        font-size: 12px;
+        padding: 6px 9px;
+    }
+    .overview .dayPeek .wide {
+        padding-top: 3px;
+    }
+    .calendarPage,
+    .portfolio {
+        gap: 8px !important;
+    }
+    .homeGrid {
+        gap: 9px;
+    }
+    .agendaGrid > .stack:first-child {
+        gap: 1px;
+    }
+    .agendaGrid .sideDay {
+        gap: 3px;
+        padding: 10px;
+    }
+    .screen-schedule .weekView .slot {
+        padding: 4px;
+    }
+    .weekView .weekItem {
+        font-size: 11px;
+    }
+}
+
+@media (min-width: 821px) and (max-width: 1250px) {
+    .libraryBody {
+        grid-template-columns: 183px minmax(0, 1fr);
+        gap: 11px;
+    }
+    .libraryMain .portfolioRow {
+        grid-template-columns: minmax(190px, 1.4fr) minmax(78px, 0.7fr) minmax(132px, 1.1fr) minmax(
+                110px,
+                1fr
+            ) 126px;
+        padding-inline: 9px;
+        gap: 6px;
+    }
+    .libraryMain .caseTools .ib[title="Ver no quadro"] {
+        display: none;
+    }
+    .libraryMain .who small {
+        font-size: 11px;
+    }
+    .portfolio .who .headlineBtn {
+        font-size: 13px;
+    }
+    .portfolio .who {
+        gap: 6px;
+    }
+    .libraryMain .portfolioRow .caseOrigins {
+        font-size: 11px;
+    }
+    .libraryMain .folderMarker {
+        font-size: 11.5px;
+    }
+    .libraryMain .colnames span {
+        font-size: 11px;
+    }
+    .oabSlot button.textBtn {
+        font-size: 12px;
+    }
+    .oabSlot .flex .textBtn svg {
+        display: none;
+    }
+    .oabSlot .stack .flex {
+        gap: 4px;
+    }
+    .oabSlot .secondary {
+        padding: 6px 7px;
+        font-size: 12px;
+    }
+}
+@media (min-width: 821px) and (max-width: 1060px) {
+    .libraryBody {
+        grid-template-columns: 160px minmax(0, 1fr);
+    }
+    .folderPane {
+        padding: 6px;
+    }
+    .folderLink {
+        padding: 8px 4px;
+        gap: 6px;
+        font-size: 12px;
+    }
+    .libraryMain .portfolioRow {
+        grid-template-columns: minmax(178px, 1.25fr) minmax(73px, 0.64fr) minmax(116px, 1fr) 103px;
+    }
+    .libraryMain .latestEvent,
+    .libraryMain .colnames span:nth-child(4) {
+        display: none;
+    }
+    .libraryMain .caseTools button {
+        padding: 4px;
+        font-size: 12px;
+    }
+    .libraryMain .caseTools .ib {
+        width: 24px;
+    }
+    .libraryMain .who small {
+        font-size: 10px;
+    }
+    .libraryMain .who .headlineBtn {
+        font-size: 12px;
+    }
+    .libraryMain .folderMarker svg {
+        display: none;
+    }
+    .libraryMain .portfolioTools .qbox {
+        min-width: 0;
+    }
+    .overview .oabSlot .stack {
+        padding-inline: 10px;
+        gap: 3px;
+    }
+    .overview .oabSlot .stack h3 {
+        font-size: 13px;
+    }
+    .overview .oabSlot .stack small {
+        font-size: 11px;
+    }
+    .overview .weekStrip button {
+        padding-inline: 0;
+    }
+    .overview .dayPeek {
+        padding-inline: 10px;
+    }
+    .overview .focusTask .stack {
+        width: 100%;
+    }
+    .overview .greeting .dayLabel {
+        font-size: 11px;
+    }
+    .agendaGrid .sideDay {
+        padding-inline: 9px;
+    }
+    .weekView .weekDesktop {
+        display: none;
+    }
+    .weekView .weekPhone {
+        display: grid;
+        grid-template-columns: 1fr 1.15fr;
+        align-items: start;
+        gap: 14px;
+        overflow: auto;
+    }
+    .weekView .weekPhone #dayDetail {
+        padding-top: 0;
+    }
+    .scheduleList .agendaListRow {
+        grid-template-columns: 80px 1fr 122px 30px;
+    }
+    .scheduleList .agendaListRow .chip {
+        display: none;
+    }
+}
+@media (max-width: 820px) {
+    .libraryBody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .folderPane {
+        flex-direction: row;
+        align-items: center;
+        overflow-x: auto;
+        padding: 6px;
+    }
+    .folderPane .folderList {
+        display: contents;
+    }
+    .folderPane .folderRow {
+        width: auto;
+        flex: none;
+    }
+    .folderPane .folderLink {
+        flex-shrink: 0;
+        width: auto;
+        white-space: nowrap;
+    }
+    .folderPane .folderTip,
+    .folderPane .fhead {
+        display: none;
+    }
+    .folderPane .newF {
+        order: -1;
+        flex: none;
+    }
+    .portfolio .portfolioTools {
+        flex-wrap: wrap;
+    }
+    .portfolio .portfolioTools .qbox {
+        flex-basis: 100%;
+    }
+    .libraryMain .portfolioRow {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+        height: auto;
+        padding: 13px;
+    }
+    .libraryMain .portfolioRow.colnames {
+        display: none;
+    }
+    .libraryMain .who {
+        grid-column: 1/-1;
+        flex-direction: row;
+    }
+    .libraryMain .dirColumn {
+        grid-row: 2;
+        grid-column: 1;
+    }
+    .libraryMain .caseTrace {
+        grid-row: 2;
+        grid-column: 2;
+        max-width: 160px;
+    }
+    .libraryMain .latestEvent {
+        grid-column: 1/-1;
+    }
+    .libraryMain .caseTools {
+        grid-column: 1/-1;
+        justify-content: start;
+        gap: 10px;
+    }
+    .libraryMain .caseTools .trailBtn {
+        padding-left: 0;
+        margin-right: auto;
+    }
+    .libraryMain .caseTools .ib {
+        width: 37px;
+    }
+    .portfolioFooter {
+        padding: 7px;
+        gap: 3px;
+    }
+    .portfolioFooter select {
+        padding-left: 4px;
+        font-size: 11px;
+    }
+    .pageControls {
+        gap: 3px;
+    }
+    .portfolioFooter .pageControls small {
+        font-size: 11px;
+    }
+    .scheduleList .agendaListRow {
+        grid-template-columns: 53px minmax(0, 1fr) 28px;
+        gap: 6px;
+        padding: 8px;
+        height: auto;
+    }
+    .scheduleList .agendaListRow .chip,
+    .scheduleList .agendaListRow .textBtn {
+        display: none;
+    }
+    .scheduleList .agendaListRow > div:first-child small {
+        display: none;
+    }
+    .scheduleList .dayTask {
+        gap: 4px;
+    }
+    .scheduleList .taskName b {
+        font-size: 12px;
+    }
+    .sideDay .agendaCounter {
+        min-height: 0;
+    }
+}
+@media (min-width: 821px) and (max-height: 559px) {
+    .overview .oabSlot .stack > .between,
+    .overview .dayPeek .between:nth-child(3) > b,
+    .overview .greeting p,
+    .overview .greeting > .secondary,
+    .overview .focusTask .priority svg,
+    .overview .newsRow small,
+    .overview .insetHead .num,
+    .upcomingDays,
+    .overview .dayPeek .weekStrip .dots {
+        display: none;
+    }
+    .overview .greeting h1 {
+        font-size: 20px;
+    }
+    .overview .dayPeek .between:nth-child(3) {
+        position: absolute;
+        right: 56px;
+        top: 9px;
+    }
+    .dayPeek {
+        position: relative;
+    }
+    .overview .newsRow .square {
+        width: 24px;
+        height: 24px;
+    }
+    .overview .focusTask h2 {
+        font-size: 17px;
+    }
+    .overview .focusTask .stack {
+        gap: 3px;
+    }
+    .overview .weekStrip button {
+        flex-direction: row;
+        gap: 4px;
+    }
+    .overview .weekStrip button > span:first-child {
+        display: none;
+    }
+    .overview .focusTask .priority {
+        font-size: 11px;
+    }
+    .overview .focusTask button {
+        padding-block: 4px;
+    }
+    #appbar {
+        min-height: 46px;
+    }
+}
+
+.folderCompact {
+    display: none;
+}
+.overview .taskName small,
+.sideDay .taskName small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+@media (min-width: 821px) and (min-height: 590px) and (max-height: 679px) {
+    .overview .focusTask p,
+    .overview .dailyList .taskName small {
+        display: block;
+    }
+    .overview .focusTask p {
+        font-size: 12px;
+    }
+    .overview .focusTask .stack {
+        gap: 5px;
+    }
+}
+@media (min-width: 821px) {
+    .libraryMain .latestEvent b {
+        line-height: 1.24;
+        white-space: normal;
+        font-size: 12.5px;
+    }
+    .libraryMain .casePages .portfolioRow:last-child {
+        border-bottom: none;
+    }
+    .screen-schedule .scheduleList .agendaListRow .taskName b {
+        font-size: 13px;
+    }
+    .dayPeek .dailyList .taskName small,
+    .dayPeek .dailyList .taskName b {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+    .overview .oabSlot .stack .summaryLink:not(:nth-child(2)) {
+        display: none;
+    }
+    .overview .oabSlot .stack .summaryLink {
+        grid-column: 1/-1;
+        min-height: 32px;
+    }
+    .overview .oabSlot .stack:has(.summaryLink) {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+    .overview .oabSlot .stack:has(.summaryLink) > .between {
+        display: flex;
+    }
+}
+@media (max-width: 820px) {
+    .folderPane .folderCompact {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        min-width: 0;
+    }
+    .folderCompact select {
+        width: 100%;
+        border: none;
+    }
+    .folderPane .folderLink,
+    .folderPane .folderList,
+    .folderPane .folderRow {
+        display: none;
+    }
+    .folderPane .newF {
+        order: 1;
+    }
+    .libraryMain .latestEvent b {
+        white-space: normal;
+    }
+    .libraryMain .agendaListRow b {
+        white-space: normal;
+    }
+}
+
+#listPager {
+    min-height: 45px;
+    flex: none;
+    display: flex;
+}
+@media (min-width: 821px) {
+    .screen-home .dayPeek > .between:nth-child(3) {
+        min-height: 28px;
+    }
+    .screen-home .dayPeek .dailyList .dayTask {
+        max-height: 76px;
+    }
+    .screen-home .focusTask .stack {
+        width: 78%;
+    }
+    .screen-home .focusTask p {
+        max-width: 100%;
+    }
+}
+@media (min-width: 821px) and (max-height: 559px) {
+    .screen-home .dayPeek > .between:nth-child(3) {
+        min-height: 0;
+    }
+}
+@media (max-width: 820px) {
+    .dayTask .taskName b {
+        white-space: normal;
+    }
+}
+
+.sideDay .taskName b {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.scheduleList .agendaListRow .textBtn {
+    min-width: 0;
+    overflow: hidden;
+}
+.caseLinkTitle {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    max-height: 40px;
+    line-height: 19px;
+    text-align: left;
+}
+@media (min-width: 821px) and (max-width: 1060px) {
+    .scheduleList .agendaListRow {
+        grid-template-columns: 84px minmax(0, 1fr) minmax(145px, 28%) 30px;
+    }
+}
+.screen-case .eventBox p:empty {
+    display: none;
+}
+.screen-inbox .extract .pre,
+.docSheet .pre {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.errorBox {
+    color: var(--red, #b83243);
+}
+
+/* As fontes não impõem limite curto aos nomes das partes nem aos títulos dos atos. */
+@media (min-width: 821px) {
+    .overview .focusTask p,
+    .overview .newsRow b,
+    .overview .newsRow small,
+    .overview .oabSlot h3,
+    .overview .oabSlot small,
+    .overview .oabSlot .summaryLink,
+    .overview .dailyList .taskName small,
+    .screen-schedule .sideDay .taskName small,
+    .libraryMain .who .headlineBtn,
+    .libraryMain .who small,
+    .libraryMain .latestEvent small {
+        display: block;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .overview .greeting > div,
+    .overview .oabSlot .stack > div,
+    .overview .dayPeek .taskName,
+    .calendarPage .taskName {
+        min-width: 0;
+    }
+    .overview .greeting > div > h1 {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .overview .oabSlot .stack .summaryLink {
+        white-space: nowrap;
+        min-width: 0;
+    }
+    .libraryMain .latestEvent b {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        max-height: 32px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .libraryMain .caseOrigins {
+        max-height: 33px;
+        overflow: hidden;
+        line-height: 1.35;
+    }
+    .libraryMain .casePages .who > div {
+        overflow: hidden;
+    }
+    .casePages .watchText {
+        white-space: nowrap;
+    }
+}
+.reader h1,
+.reader .metaRow b,
+.eventItem .headlineBtn,
+.caseTop h1,
+.pageTitle h1,
+.noteBlock p,
+.dayTask .taskName,
+.caseNext,
+.documentLink,
+.modalBody,
+.searchResult,
+.sourceRow,
+.focusTask p,
+.dayPeek,
+.calendarPage .weekItem,
+.newsRow,
+.oabSlot,
+.boardName,
+.board #drawer .head .line h2,
+.msg .msgMain b,
+.casePane .fieldPair,
+.greeting,
+.caseTop p,
+.portfolioRow .headlineBtn {
+    overflow-wrap: anywhere;
+}
+.msg .msgMain .between {
+    min-width: 0;
+}
+.msg .msgMain .between b {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.boardName span {
+    max-width: min(32vw, 340px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#modal .inset {
+    min-width: 0;
+}
+@media (max-width: 820px) {
+    .newsRow .grow,
+    .libraryMain .who .grow,
+    .overview .focusTask .stack,
+    .greeting > div,
+    .sourceRow .grow {
+        min-width: 0;
+    }
+    .historyTools input,
+    .trailTools select,
+    .calendarPage .agendaTools select,
+    .screen-inbox .qbox input {
+        min-width: 0;
+    }
+}
+
+.space .graphPager {
+    left: 16px;
+    top: 80px;
+    max-width: calc(100% - 32px);
+    font-size: 12px;
+    gap: 6px;
+    padding: 3px;
+}
+#boardGroups .summaryLink,
+#boardGroup .summaryLink {
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-align: left;
+}
+@media (max-width: 820px) {
+    .space .graphPager {
+        top: 64px;
+        left: 10px;
+    }
+}
+@media (min-width: 821px) and (max-height: 559px) {
+    .screen-home .dailyList .taskName small,
+    .screen-home .newsRow small {
+        display: none;
+    }
+}

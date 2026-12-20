@@ -3171,6 +3171,14 @@
 
         campo.addEventListener('focus', abrirAlvos);
 
+        // A busca iniciada no Estúdio só preenche o formulário. Nunca dispara a confirmação.
+        if (campo.dataset.estudioBusca) {
+            abrirModal();
+            campo.value = campo.dataset.estudioBusca;
+            delete campo.dataset.estudioBusca;
+            campo.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
         campo.addEventListener('keydown', function (e) {
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 e.preventDefault();
