@@ -22,13 +22,6 @@
         "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
     ]);
 
-    globalThis.iniciaisEstudio = (nome) =>
-        String(nome ?? "").trim().split(/\s+/)
-            .filter((palavra, i) => !i || !ligacoes.has(palavra.toLowerCase()))
-            .slice(0, 2)
-            .map((palavra) => palavra.charAt(0))
-            .join("").toUpperCase();
-
     globalThis.tituloEstudio = (valor) => {
         const texto = String(valor ?? "").trim();
         if (!texto || /[<>@]|:\/\//.test(texto) || /\.(?:pdf|docx?|xlsx?|png|jpe?g|csv|xml|zip|txt)$/i.test(texto))

@@ -47,8 +47,6 @@ const paths = {
     back: "M20 12H4m7-7-7 7 7 7",
     sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2M12 20v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
     rede: "M3 3h6v6H3zM15 3h6v6h-6zM9 15h6v6H9zM6 9v3h12V9m-6 3v3",
-    pessoa: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0",
-    empresa: "M3 21h18M5 21V3h10v18m0-12h4v12M8 7h1m2 0h1M8 11h1m2 0h1M8 15h1m2 0h1",
     doc: "M5 3h10l4 4v14H5zM9 11h6M9 15h5",
     busca: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
     telefone: "M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q-1 2-5 1Q3 17 3 5Z",
@@ -60,7 +58,10 @@ const paths = {
     report: "M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5",
     link: "M9 14l6-6M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3",
 };
-const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k] || paths.doc}"/></svg>`;
+const icon = (k) =>
+    k === "pessoa" || k === "empresa"
+        ? identidadeEstudio.icone(k)
+        : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k] || paths.doc}"/></svg>`;
 const { railOpen, setHeader } = window.navegacaoEstudio();
 
 // Datas e rótulos da carteira
@@ -415,8 +416,7 @@ const options = (list, value) =>
 const select = (name, list, value, code = "", title = "") =>
     `<select name="${name}" aria-label="${esc(title || name)}" ${code ? `onchange="${esc(code)}"` : ""}>${options(list, value)}</select>`;
 const label = (text, element) => `<label>${text}${element}</label>`;
-const initials = iniciaisEstudio;
-const avatar = (s, n = 0) => `<span class="person col${n % 5}" title="${esc(s)}">${esc(initials(s))}</span>`;
+const avatar = (type) => identidadeEstudio.avatar(type, "person");
 const countLabel = (n) => `<span class="num">${n}</span>`;
 const statusChip = (c) =>
     chip(status(c), c.state === "on" ? "teal" : c.state === "paused" ? "amber" : "neutral");
@@ -880,7 +880,7 @@ function taskCard(id) {
         categories[t.kind],
         `<div class="stack gap8">${chip(t.done ? "Concluído" : relative(t.date) + " · " + t.time, kindColor[t.kind], kindIcon[t.kind])}<h2 class="large wraptext">${esc(t.title)}</h2><p>${cap(dayOf(t.date))}, ${fullDate(t.date)} às ${t.time}</p></div>
  <div class="inset stack gap8"><div class="between"><b>${esc(c.caption)}</b>${btn("Abrir trilha", `showCase(${t.ci})`, "textBtn", "timeline")}</div><small>${esc(c.cnj)}</small>${t.event != null ? btn("Ato de origem · " + esc(records[t.event].title), `readDoc(${t.event})`, "textBtn", "doc") : t.ref ? btn("Ato de origem", `openLinked(${t.ci},taskBy(${id}).ref)`, "textBtn", "doc") : ""}</div>
- <div class="flex">${avatar(people[t.owner], t.owner)}<div><small>Responsável</small>${esc(people[t.owner])}</div></div>
+ <div class="flex">${avatar("PF")}<div><small>Responsável</small>${esc(people[t.owner])}</div></div>
  ${t.details ? `<p class="pre">${esc(t.details)}</p>` : ""}
  <div class="between">${btn("Editar ou remarcar", `editTask(${id})`, "secondary", "edit")}${btn(t.done ? "Reabrir" : "Concluir", `completeTask(${id})`, "primary", t.done ? "undo" : "check")}</div>`,
     );
@@ -1672,7 +1672,7 @@ function processMeta(c) {
         `<div class="fieldPair"><small>${k}</small><b>${esc(v || "Não informado")}</b></div>`;
     return `<div class="stack">${saved(c) ? folderMarker(c) : ""}${field("Parte Autora", tituloEstudio(c.a))}${field("Parte Ré", tituloEstudio(c.b))}${field("Cliente", clientLabel(c.client))}${field("Classe", c.type)}${field("Unidade", c.unit)}
  ${field("Valor da causa", cash(c.value))}${btn("Simular honorários", `calc(${c.id})`, "secondary", "calc")}
- <hr><div class="between"><div class="flex">${avatar(people[c.lawyer], c.lawyer)}<div><small>Responsável</small>${esc(people[c.lawyer])}</div></div>${ib("edit", "Editar responsável", `ownerDialog(${c.id})`)}</div>
+ <hr><div class="between"><div class="flex">${avatar("PF")}<div><small>Responsável</small>${esc(people[c.lawyer])}</div></div>${ib("edit", "Editar responsável", `ownerDialog(${c.id})`)}</div>
  <div class="stack gap8"><small>Origens do Processo</small>${statusInfo(c) || "Pesquisa"}</div>
  ${btn("Ficha e Serviços do Processo", `location.assign(processUrl(${c.id}))`, "secondary", "open")}
  ${watchAction(c)}</div>`;
@@ -2179,7 +2179,7 @@ function sourceRow(s, k, amount) {
         : "<small>Sem processos</small>";
     return `<tr>
         <th scope="row"><div class="sourceIdentity">
-            <span aria-hidden="true">${holder ? avatar(holder) : ico(originIcon(s.type))}</span>
+            ${avatar(identidadeEstudio.tipo(s.type, s.doc)) || ico(originIcon(s.type))}
             <div><b>${esc(name)}</b><small>${esc(detail)}</small></div>
         </div></th>
         <td><span class="chip ${status.tone}" style="background-color: ${status.background}">${i(status.icon)}${status.label}</span></td>
@@ -2331,13 +2331,24 @@ function boardIndex() {
                     unnamed: name === c.cnj,
                     rows: [],
                 });
-            boards.get(name).rows.push(c);
+            const group = boards.get(name);
+            // O documento é do cadastro vinculado, nunca de todos os nomes dos polos.
+            const linked = name === c.hub && c.client && norm(c.client) === group.search;
+            const type = linked ? identidadeEstudio.tipo("", c.doc) : "";
+            if (!group.rows.length) group.personType = type;
+            else if (group.personType !== type) group.personType = "";
+            group.rows.push(c);
         }
     }
     return boards;
 }
 function graphCases() {
     return boardIndex().get(view.hub).rows;
+}
+
+function boardMark(group) {
+    if (group.unnamed) return courtMark(group.rows[0]);
+    return avatar(group.personType) || `<span class="ico">${i("map")}</span>`;
 }
 
 function boardChoice(group, index, selected) {
@@ -2352,7 +2363,7 @@ function boardChoice(group, index, selected) {
               .filter(Boolean)
               .join(" · ");
     return `<button type="button" class="boardChoice" data-group="${index}" aria-pressed="${selected}" aria-controls="boardPreview">
-        ${unnamed ? courtMark(rows[0]) : avatar(label, rows[0].id)}
+        ${boardMark(group)}
         <span><b>${esc(label)}</b><small>${esc(subtitle)}</small></span>${i("arrow")}
     </button>`;
 }
@@ -2712,7 +2723,7 @@ function arrange(reset = false) {
             group.label,
             group.unnamed ? "Por Número" : "Por Nome",
             group.unnamed ? group.name : count(group.rows.length, "processo", "processos"),
-            `<span class="ico">${i("map")}</span>`,
+            boardMark(group),
         ],
         ...cs.map((c) => [
             String(c.id),

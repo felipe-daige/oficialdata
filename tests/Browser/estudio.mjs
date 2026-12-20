@@ -372,6 +372,13 @@ try {
                     fullPage: true,
                 });
         };
+        const avatar = async (container, type) => {
+            const el = p.locator(container + " .odAvatar");
+            assert.equal(await el.getAttribute("data-avatar"), type, container);
+            assert.equal(await el.getAttribute("aria-hidden"), "true", container);
+            assert.equal(await el.textContent(), "", container);
+            assert.ok(await el.locator(`svg[data-icone-ficha="${type}"]`).isVisible(), container);
+        };
         for (const theme of ["light", "dark"]) {
             await p.waitForSelector("#recent a");
             assert.equal(await p.innerText("#studioHeading"), "Início");
@@ -383,6 +390,8 @@ try {
             await capture("inicio-" + theme);
             await act("goal:1");
             await p.waitForSelector("#pickList button");
+            await avatar('#pickList [data-act="pick:0"]', "PF");
+            await avatar('#pickList [data-act="pick:1"]', "PJ");
             await capture("lista-" + theme);
             const chooser = p.locator(".dpages select");
             await chooser.selectOption("3");
@@ -390,6 +399,7 @@ try {
             assert.ok(await p.locator('.dpages [aria-label="Próxima página"]').isDisabled());
             await act("pick:0");
             await p.waitForSelector(".doption");
+            await avatar(".dperson", "PF");
             await capture("consulta-" + theme);
             await act("result");
             await p.waitForSelector(".stored");
@@ -537,6 +547,7 @@ try {
             }
             await p.click('.caseActions [href="#perfil/1"]');
             await p.waitForSelector(".pfIdentity");
+            await avatar(".vHero", "PF");
             assert.equal(await p.locator('main a[href="#pessoas"], #pfReturn').count(), 0);
             assert.equal(await p.getAttribute("#studioHeading .studioBack", "href"), "#pessoas");
             assert.equal(await p.innerText('#studioHeading [aria-current="page"]'), "Ficha");
@@ -555,6 +566,7 @@ try {
             await p.click('.caseActions [href="#caso/42"]');
             await p.waitForSelector(".node.root");
             assert.match(await p.innerText(".node.root"), /ABC1D23/);
+            assert.equal(await p.locator(".node.root .odAvatar").count(), 0);
             assert.equal(await p.getAttribute("#studioHeading #summaryCase", "href"), "#resumo/42");
             assert.ok(await p.locator(".tools.top [data-filter]").evaluateAll(items =>
                 items.every(item => item.scrollWidth <= item.clientWidth)));
@@ -582,6 +594,8 @@ try {
                 "Caio TesteCPF 123.456.789-09",
             ]);
             assert.equal(await p.locator('[data-row="4"] .place').first().textContent(), "Titular Indicado · Titular do Telefone");
+            await avatar('[data-row="1"]', "PF");
+            await avatar('[data-row="2"]', "PJ");
             await capture("pessoas-" + theme);
             const beforeRegistration = registrations.length;
             await createPerson.click();
@@ -807,6 +821,10 @@ try {
         await p.click(".canvasGo");
         assert.equal(await p.locator(".node.root .nodeDoc").textContent(), "529.982.247-25");
         assert.equal(await p.locator(".node", { hasText: "Atlas Comércio" }).locator(".nodeDoc").textContent(), "04.252.011/0001-10");
+        await avatar(".node.root", "PF");
+        await avatar('.node[data-id="info_28"]', "PF");
+        await avatar('.node[data-id="info_29"]', "PJ");
+        assert.equal(await p.locator(".node .odAvatar").count(), 3);
         if (width <= 820) {
             await p.waitForSelector(".root");
             const client = await p.context().newCDPSession(p);
@@ -823,14 +841,17 @@ try {
             await touch("touchEnd", []);
             assert.ok((await scale()) > zoom, "Zoom por pinça");
             await p.click("#browseNodes");
+            await avatar('[data-pick="info_29"]', "PJ");
             await p.fill("#nodePicker input", "flores 12");
             assert.equal(await p.locator("[data-pick]").count(), 1);
             await p.click("[data-pick]");
             await p.waitForSelector("#sheet [data-mark]");
+            assert.equal(await p.locator("#drawer .head .odAvatar").count(), 0);
             await p.click("#close");
         }
         if (width <= 820) await p.click(".root");
         await p.waitForSelector(".subset");
+        await avatar("#drawer .head", "PF");
         assert.equal(await p.locator(".record:visible").count(), 4);
         assert.deepEqual(
             await p
@@ -940,6 +961,7 @@ try {
         );
         await tab("Análise");
         await check("analise");
+        await avatar(".lead .trail[data-go]", "PF");
         assert.equal(await p.locator(".lead [href='#caso/42']").count(), 1);
         await p.click(".changes summary");
         await p.waitForSelector(".change");
@@ -969,10 +991,23 @@ try {
                 );
         }
         await p.click("#close");
+        if (width === 390) {
+            // Um retorno para outro documento não pode trocar a identificação do nó.
+            await p.route("**/estudio/ficha/1", r => r.fulfill({ json: {
+                ...responses.ficha, p: { id: 1, nome: "Outra Empresa", documento: "04252011000110" },
+            } }), { times: 1 });
+            await p.click(".root");
+            await p.locator("#sheet").getByText("Documento divergente. Reabra o caso.").waitFor();
+            await avatar("#drawer .head", "PF");
+            assert.doesNotMatch(await p.innerText("#drawer .head"), /Outra Empresa/);
+            await p.click("#close");
+        }
         await p.route("**/estudio/caso/1", (r) =>
             r.fulfill({
                 json: {
                     ...responses.caso,
+                    // O CPF da ficha prevalece sobre um tipo desatualizado no nó.
+                    rede: { ...rede, nos: rede.nos.map(n => n === root ? { ...n, tipo_pessoa: "PJ" } : n) },
                     pistas: ["info_7", "info_9", "info_12"].map((meio) => ({
                         ...responses.caso.pistas[0],
                         meio,
@@ -985,6 +1020,8 @@ try {
         if (width <= 820) await p.click(".root");
         await tab("Análise");
         await p.selectOption("#leadKind", "home");
+        await avatar("#drawer .head", "PF");
+        assert.match(await p.innerText("#sub"), /^CPF 529\.982\.247-25/);
         assert.equal(await p.locator(".lead:visible").count(), 1);
         await p.fill("#leadFind", "ausente");
         await p.waitForSelector("#leadEmpty");
@@ -1021,6 +1058,9 @@ try {
         await shot("light");
         await p.click("[data-view='1']");
         await p.waitForSelector(".vGraph .vShared");
+        await avatar(".vGraph .center", "PF");
+        await avatar(".vGraph .vShared + .vNode", "PF");
+        await avatar(".vGraph .branches > div:last-child .vNode", "PJ");
         await p.click("[data-evidence='0']");
         await p.waitForSelector("#pfSources");
         await p.waitForFunction(() =>
@@ -1496,6 +1536,8 @@ try {
         } }));
         await p.reload();
         await p.locator("[data-preset=cadastro]").getByText("Indisponível").waitFor();
+        await avatar(".vHero", "PJ");
+        assert.ok(await p.locator(".vDocument button").evaluate(el => el.getBoundingClientRect().right <= innerWidth));
         assert.equal(await p.locator("[data-check=obito], [data-check=complemento]").count(), 0);
         assert.equal(await p.locator(".pfSection[data-kind=pin] .pfRow").count(), 1);
         assert.ok(await p.locator("[data-check=quod]").isDisabled());

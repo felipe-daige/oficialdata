@@ -257,14 +257,7 @@ window.estudioCatalogo = function ({
     const x = db[i];
     return x.s === "disponivel" && x.cota ? window.seloCotaHtml(x.cota, { rotulo: offer(x) }) : price(i);
   }
-  const ava = (j) =>
-    '<span class="avatar ' +
-    (people[j][2] === "PJ" ? "pj" : "") +
-    '">' +
-    (people[j][2] === "PJ"
-      ? I("building")
-      : esc(iniciaisEstudio(people[j][0]))) +
-    "</span>";
+  const ava = (j) => identidadeEstudio.avatar(people[j][2]);
   const identity = (j) =>
     ava(j) +
     '<span class="grow"><b>' +
@@ -594,7 +587,7 @@ window.estudioCatalogo = function ({
     $("target").innerHTML =
       btn(
         "people",
-        (selected ? ava(who[0]) : sign("users")) +
+        (selected === 1 ? ava(who[0]) : sign("users")) +
           '<span class="grow"><b>' + title + '</b><small>' +
           (selected === 1 ? esc(people[who[0]][1]) : names || "Buscar por nome, CPF ou CNPJ") +
           '</small></span><span class="openList">' + (selected ? "Editar" : "Ver lista") + I("right") + "</span>",
@@ -1258,7 +1251,7 @@ window.estudioCatalogo = function ({
       (r.proof
         ? '<a target="_blank" rel="noopener" href="' + esc(r.proof) + '">' + I("clip") + "Comprovante</a>"
         : "") +
-      (id ? '<a href="#perfil/' + Number(id) + '">' + I("user") + "Ficha</a>" : "") +
+      (id ? '<a href="#perfil/' + Number(id) + '">' + identidadeEstudio.icone(people[r.j][2]) + "Ficha</a>" : "") +
       "</div>"
     );
   }
@@ -1662,7 +1655,7 @@ window.estudioCatalogo = function ({
     return '<article class="historyEntry"><div class="archiveIdentity"><div><b>' + esc(name) + '</b>' +
       (formatted ? '<small>' + esc(formatted) + '</small>' : "") + '</div>' +
       (entry.ficha ? '<a href="#perfil/' + Number(entry.ficha) + '" target="_blank" rel="noopener" aria-label="Abrir ficha de ' +
-        esc(name) + '">' + I("user") + 'Ficha</a>' : '') +
+        esc(name) + '">' + identidadeEstudio.icone(identidadeEstudio.tipo("", doc)) + 'Ficha</a>' : '') +
       '</div><div class="archiveMeta"><span class="' + (entry.total > 1 ? 'multi' : '') + '">' + I("layers") + count + '</span>' +
       time + '<a href="' + esc(entry.pedido) + '" target="_blank" rel="noopener">Pedido #' + Number(entry.lote) + I("right") + '</a></div>' +
       entry.fontes.slice(0, 3).map(historySource).join("") + rest + "</article>";
