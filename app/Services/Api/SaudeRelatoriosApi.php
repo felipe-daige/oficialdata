@@ -19,7 +19,7 @@ class SaudeRelatoriosApi
 
     public function ler(): array
     {
-        return Cache::remember('api:relatorios:saude:v1', 60, $this->montar(...));
+        return Cache::remember('api:relatorios:saude:v2', 60, $this->montar(...));
     }
 
     private function montar(): array

@@ -77,7 +77,7 @@ Para exibir os problemas de um produto, retire de sua lista de alertas as chaves
 O status de cada fonte vem de `StatusIntegracoesService`, a mesma leitura de `/app/status`: `operacional`,
 `degradado`, `fora` ou `manutencao`. No produto, fonte essencial `fora` ou `manutencao` para PF e para PJ dá status `fora`; se ela só vale para um tipo (a CND federal do vendedor PJ no kit da escritura, o cadastro do CNPJ na busca de bens), o produto fica `degradado` e `fora_para` diz o tipo.
 Qualquer outra fonte fora do estado `operacional` degrada o produto, menos a reserva de uma cadeia
-(protestos: com datas, resumo nacional, CENPROT SP) em que outra fonte segue `operacional`: a
+(`protestos` com datas, seguido de `cenprot_sp_protestos` com cobertura paulista) em que outra fonte segue `operacional`: a
 composição pega a primeira disponível, então a reserva parada não muda a entrega (15/12/2026). Ela
 continua em `fontes[]` com o status real. Em `documento:processos` a fonte própria `fora` também não degrada quando o PDPJ de
 reserva assume o tribunal e o grau dela (16/12/2026, TRF1 2º grau). Vale a regra da composição: com outra fonte própria de

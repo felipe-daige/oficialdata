@@ -13,7 +13,7 @@ if (! function_exists('relInqCatalogo')) {
     function relInqCatalogo(?array $disponiveis = null): App\Services\Advocacia\CatalogoFontesAvulsas
     {
         $disponiveis ??= ['cadastro', 'cadastro_pf', 'cadastro_quod', 'credito_score_pf', 'credito_score_pj', 'renda_presumida',
-            'protestos_resumo', 'protestos', 'cadin_nacional', 'pgfn_devedores', 'cndt', 'investigativa_cpf', 'participacao_societaria',
+            'protestos', 'cadin_nacional', 'pgfn_devedores', 'cndt', 'investigativa_cpf', 'participacao_societaria',
             'certidao_tjsp_civel', 'certidao_tjsp_falencias', 'tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau',
             'certidao_tjms_falencia', 'tjms_esaj_primeiro_grau', 'tjms_esaj_segundo_grau'];
         $soPf = ['cadastro_pf', 'credito_score_pf', 'renda_presumida', 'investigativa_cpf'];
@@ -279,7 +279,7 @@ it('R4 abre o lote de crédito mesmo quando a UF do imóvel não tem certidão c
         ->and($pedido->fresh()->composicao['indisponiveis'])->toContain('cheque_sem_fundo');
 });
 
-it('R4 pede processos mesmo com certidão negativa e o protesto com datas só se o resumo deu positivo', function () {
+it('R4 pede processos mesmo com certidão negativa, sem aprofundar um resumo antigo', function () {
     Illuminate\Support\Facades\Bus::fake();
     relInqCatalogo();
     $abertos = relInqLotesFalsos();
@@ -294,10 +294,9 @@ it('R4 pede processos mesmo com certidão negativa e o protesto com datas só se
     app()->call([new App\Jobs\Relatorios\GerarRelatorioJob($pedido->id), 'handle']);
 
     expect($abertos)->toHaveCount(1)
-        ->and($abertos[0]['fontes'])->toBe(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'protestos']);
+        ->and($abertos[0]['fontes'])->toBe(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau']);
     expect($pedido->fresh()->composicao['processos_motivo'])->toBe([
         ['uf' => 'SP', 'tipo' => 'sempre'],
-        ['uf' => 'SP', 'tipo' => 'protestos', 'fontes' => ['protestos_resumo'], 'situacoes' => ['positiva']],
     ]);
 });
 

@@ -2759,8 +2759,6 @@ return [
             // Id da consulta por chave de fonte (conferido em `GET /consultas`, 2026-10-07).
             'consultas' => [
                 'protestos' => '217',
-                'protestos_resumo_pf' => '39',
-                'protestos_resumo_pj' => '40',
                 // CADIN Nacional (dívida ativa União/FGTS/Previdência/BB/Bacen/ANM), Fase A 2026-10-07.
                 'cadin_nacional_pf' => '52',
                 'cadin_nacional_pj' => '59',
@@ -2772,7 +2770,7 @@ return [
                 'renda_presumida' => '83',
             ],
             // Preço de tabela da conta por id (R$), para o ledger de custo do provedor.
-            'precos' => ['217' => 1.80, '39' => 0.28, '40' => 0.28, '52' => 0.19, '59' => 0.19,
+            'precos' => ['217' => 1.80, '52' => 0.19, '59' => 0.19,
                 '49' => 0.89, '88' => 1.29, '118' => 0.59, '119' => 0.79, '83' => 0.12],
 
             /*
@@ -3643,7 +3641,6 @@ return [
         'ceaf' => 'integridade',
         'tce_sp_apenados' => 'integridade',
         'protestos' => 'passivo',
-        'protestos_resumo' => 'passivo',
         'cadin_nacional' => 'passivo',
         // Bureau de crédito pela Sollos (2026-10-07): etapa e grupo próprios, "Crédito e restrições".
         'credito_score_pf' => 'credito',
@@ -3995,10 +3992,7 @@ return [
         // "Nacionais" no rótulo é o que separa esta da irmã paulista na vitrine: as duas viviam
         // como "Protestos em Cartório", e o cliente escolhia pela sigla entre parênteses. O
         // ALCANCE é a diferença que importa na hora de comprar, então ele vai no nome.
-        // Duas consultas, mesma relação de títulos: a diferença vendida é a DATA, e ela vai no nome
-        // (Felipe, 2026-10-07). Sollos #217 × #39/#40 — ver ProtestosFonte e ProtestosResumoFonte.
         'protestos' => 'Protestos Nacionais, com a data de cada protesto',
-        'protestos_resumo' => 'Protestos Nacionais: resumo, sem datas',
         'cadin_nacional' => 'Dívida ativa: CADIN Nacional (União, FGTS, Previdência)',
         'credito_score_pf' => 'Score de crédito e negativações: CPF',
         'credito_score_pj' => 'Score de crédito e risco: CNPJ',
@@ -5202,14 +5196,8 @@ return [
         // Custo real R$ 0,28 (R$ 0,24 + R$ 0,04 de adicional por chamada, painel 2026-07-29) — o
         // único slug do vertical com adicional. Venda no padrão de R$ 1,00.
         'tce_sp_apenados' => (float) env('CONSULTA_CREDITOS_TCE_SP_APENADOS', 1.00),
-        // Protestos IEPTB nacional MUDOU DE PROVEDOR em 2026-08-27: saiu da InfoSimples
-        // (`ieptb/protestos`, R$ 0,32 + login GOV.BR do solicitante + limite diário) e passou para
-        // a Direct Data (`ProtestosOnline`), sem login. O custo é o de TABELA do catálogo
-        // Direct Data — conferir na primeira fatura e corrigir aqui se divergir.
-        // Desde 2026-10-07: Sollos #217 (com datas) a R$ 1,80 e #39/#40 (resumo, sem datas) a R$ 0,28,
-        // preços da conta conferidos em `GET /consultas` e no `/faturamento`.
+        // Sollos #217 com datas, conferida em GET /consultas e no faturamento.
         'protestos' => (float) env('CONSULTA_CREDITOS_PROTESTOS', 1.80),
-        'protestos_resumo' => (float) env('CONSULTA_CREDITOS_PROTESTOS_RESUMO', 0.28),
         // CADIN Nacional pela Sollos (#52/#59), preço da conta medido na Fase A de 2026-10-07.
         'cadin_nacional' => (float) env('CONSULTA_CREDITOS_CADIN_NACIONAL', 0.19),
         // Bureau de crédito pela Sollos, preço da conta medido na Fase A de 2026-10-07. Quod: o maior

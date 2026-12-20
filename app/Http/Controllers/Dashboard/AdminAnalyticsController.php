@@ -76,7 +76,7 @@ class AdminAnalyticsController extends Controller
                 'integracoes_problemas' => IntegracaoStatus::problemasCount(),
                 // Quantas foram fechadas pelo BREAKER (não pelo operador): separa "a origem caiu
                 // agora" de "alguém desligou de propósito" — são reações diferentes.
-                'integracoes_auto_fora' => IntegracaoStatus::query()
+                'integracoes_auto_fora' => IntegracaoStatus::atuais()
                     ->problemas()
                     ->where('origem', IntegracaoStatus::ORIGEM_AUTO)
                     ->count(),

@@ -77,7 +77,7 @@ beforeEach(function () {
     config(['relatorios.imovel.liberado_para' => 'todos', 'relatorios.bens.liberado_para' => 'todos', 'relatorios.liberado_para' => 'todos',
         'rpa.onr.cobertura_por_uf.SP.valor' => 7.62, 'api.relatorios.contas' => [], 'api.relatorios.isentas' => [], 'api.relatorios.marca_ficha' => []]);
     $cat = Mockery::mock(CatalogoFontesAvulsas::class)->makePartial();
-    $cat->shouldReceive('chavesDisponiveis')->andReturn(['pesquisa_previa_bens', 'cnd_federal', 'cndt', 'protestos_resumo']);
+    $cat->shouldReceive('chavesDisponiveis')->andReturn(['pesquisa_previa_bens', 'cnd_federal', 'cndt', 'protestos']);
     $cat->shouldReceive('aceitaTipo')->andReturn(true);
     $cat->shouldReceive('fonteDe')->andReturn(null);
     $cat->shouldReceive('precificar')->andReturnUsing(fn () => ['precos' => [], 'total' => 0.0, 'bruto' => 0.0, 'desconto_reais' => 0.0, 'kit' => null]);

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Consultas\FontesRetiradas;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -193,7 +194,7 @@ class IntegracaoStatus extends Model
         ];
     }
 
-    public const CACHE_KEY_PROBLEMAS = 'integracao_status:problemas_count';
+    public const CACHE_KEY_PROBLEMAS = 'integracao_status:problemas_count:v2';
 
     /** Cacheado: a sidebar renderiza em todo full-load. Bust em saved/deleted. */
     public static function problemasCount(): int
@@ -230,9 +231,15 @@ class IntegracaoStatus extends Model
         return $q->where('grupo', $grupo);
     }
 
+    /** O histórico continua disponível para auditoria, fora do painel operacional. */
+    public function scopeAtuais(Builder $q): Builder
+    {
+        return $q->whereNotIn('chave', FontesRetiradas::CHAVES);
+    }
+
     public function scopeProblemas(Builder $q): Builder
     {
-        return $q->where('status', '!=', self::STATUS_OPERACIONAL);
+        return $q->atuais()->where('status', '!=', self::STATUS_OPERACIONAL);
     }
 
     public function scopeOrdenado(Builder $q): Builder

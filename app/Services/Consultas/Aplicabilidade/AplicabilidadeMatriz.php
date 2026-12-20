@@ -4,6 +4,7 @@ namespace App\Services\Consultas\Aplicabilidade;
 
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\PausaProvedor;
+use App\Support\Consultas\FontesRetiradas;
 use App\Support\Documento;
 
 /**
@@ -27,7 +28,8 @@ class AplicabilidadeMatriz
      */
     public function montar(array $fontes, iterable $alvos, Modo $modo = Modo::EXECUCAO, array $conferidas = []): Matriz
     {
-        $fontes = array_values(array_unique(array_map('strval', $fontes)));
+        // Até a lista de fontes já conferidas pode vir de um pedido salvo antes da retirada.
+        $fontes = FontesRetiradas::filtrar(array_unique(array_map('strval', $fontes)));
         $disponiveis = array_values(array_unique([...$this->catalogo->chavesDisponiveis(), ...$conferidas]));
 
         $linhas = [];

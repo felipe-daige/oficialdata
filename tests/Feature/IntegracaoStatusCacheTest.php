@@ -13,7 +13,7 @@ it('cacheia problemasCount e invalida quando um status muda', function () {
     ]);
 
     expect(IntegracaoStatus::problemasCount())->toBe(1)
-        ->and(Cache::has('integracao_status:problemas_count'))->toBeTrue();
+        ->and(Cache::has(IntegracaoStatus::CACHE_KEY_PROBLEMAS))->toBeTrue();
 
     // saved() deve bustar o cache — sem bust, ficaria 1 por até 60s
     IntegracaoStatus::create([

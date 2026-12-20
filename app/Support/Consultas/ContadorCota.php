@@ -96,7 +96,7 @@ final class ContadorCota
             EixoFranquia::LOCALIZACAO => 'localizações usadas',
             EixoFranquia::CREDITO => 'usadas em crédito',
             EixoFranquia::CERTIDOES => 'certidões usadas',
-            EixoFranquia::PROTESTO_DIVIDA => 'usadas em protesto e dívida',
+            EixoFranquia::PROTESTO_DIVIDA => 'usadas no CADIN Nacional',
             default => 'usadas',
         };
         $uso = $cota['usado'].'/'.$cota['limite'].' '.$unidade.' '.$cota['quando'];

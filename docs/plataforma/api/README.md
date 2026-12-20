@@ -827,6 +827,7 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-12-20 — [x] A [consulta nacional de protestos](precos-por-faixa-e-protestos.md) inclui a data de cada título. A modalidade sem datas saiu do catálogo, das rotas de orçamento e execução e dos escopos de token.
 - 2026-12-20 — [x] A [saúde dos relatórios](relatorios.md#saúde-das-fontes) identifica por produto as fontes cobertas por reserva e preserva o estado de cada origem.
 - 2026-12-20 — [x] O cabeçalho da documentação pública carrega a Inter, o módulo de movimento e os controles pelo próprio host da API. A instância local do Vite preserva a configuração do site e do painel.
 - 2026-12-20 — [x] A documentação usa o cabeçalho compartilhado da [landing](../../produtos/landing.md), com rotas do portal. Nos cartões estreitos, os endereços longos mantêm o fim visível em uma linha e o caminho completo na dica. O selo de procedência dos dois catálogos abre a dica para dentro do cartão.

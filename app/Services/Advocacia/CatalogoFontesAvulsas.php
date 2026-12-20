@@ -10,6 +10,7 @@ use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\Monitoramento\VigilanciaPartes;
 use App\Support\Consultas\FontesInclusasResolver;
+use App\Support\Consultas\FontesRetiradas;
 use App\Support\Consultas\MetadadosFonte;
 
 /**
@@ -1067,6 +1068,7 @@ class CatalogoFontesAvulsas
      */
     public function precoDe(string $chave, array $alvo = [], ?int $userId = null, ?array &$condicao = null): float
     {
+        FontesRetiradas::validar([$chave]);
         if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE) {
             return $this->precoDe('cnd_estadual', $alvo, $userId, $condicao);
         }
@@ -1215,6 +1217,7 @@ class CatalogoFontesAvulsas
      */
     public function precoGratuitoDe(string $chave): float
     {
+        FontesRetiradas::validar([$chave]);
         $row = $this->precosDb()->get($chave);
         if ($row !== null) {
             return (float) $row->preco;
@@ -2391,6 +2394,7 @@ class CatalogoFontesAvulsas
      */
     public function precificar(array $chaves, int $userId, array $alvo = []): array
     {
+        FontesRetiradas::validar($chaves);
         // Separar a CND em lotes territoriais não desfaz o kit da seleção original. Este flag
         // nasce exclusivamente no agrupador, depois da validação; não integra payload público.
         if (($alvo['_cnd_complemento_kit'] ?? false) && array_intersect(['cnd_estadual', 'cnd_estadual_propria'], $chaves) === []) {
@@ -2747,6 +2751,12 @@ class CatalogoFontesAvulsas
      */
     public function fontesExecutaveisPara(array $chaves, string $tipoPessoa, bool $modoApi = false): array
     {
+        if ($chaves !== []) {
+            $chaves = FontesRetiradas::filtrar($chaves);
+            if ($chaves === []) {
+                return [];
+            }
+        }
         $chaves = array_values(array_unique($chaves));
 
         if (! $this->dispensaCadastral($chaves, $modoApi)

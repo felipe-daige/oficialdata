@@ -52,7 +52,7 @@ window.unidadesCotaTexto = function (eixo, n) {
         consultas: ["consulta", "consultas"], especiais: ["especial", "especiais"],
         cartorio: ["ato sem taxa", "atos sem taxa"], localizacao: ["localização", "localizações"],
         credito: ["consulta de crédito", "consultas de crédito"], certidoes: ["certidão", "certidões"],
-        protesto_divida: ["consulta de protesto e dívida", "consultas de protesto e dívida"],
+        protesto_divida: ["consulta no CADIN Nacional", "consultas no CADIN Nacional"],
     };
     return n + " " + (nomes[eixo]?.[n === 1 ? 0 : 1] || "unidades");
 };
