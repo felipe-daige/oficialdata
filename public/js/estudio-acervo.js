@@ -227,11 +227,6 @@ window.estudioAcervo = function ({
  <div class="cols"><div>${heading("Casos recentes", link("#casos", "Ver todos " + arrow))}<div class="box" id="recent" aria-live="polite">Carregando…</div></div>
  <div class="features">${heading("Consultas em destaque", link("#consultas", "Ver todas " + arrow))}<div class="box">${highlights.map(([title, sub, file], i) => action("highlight:" + i, `<span class="provider"><img src="${file}" alt=""></span>` + pair(title, sub) + arrow, "line")).join("")}</div></div></div>`;
     }
-    function caseHref(c) {
-        return c.alvo_tipo === "documento"
-            ? "#resumo/" + Number(c.id)
-            : "/app/investigacao/" + Number(c.id);
-    }
     const phoneLabel = (value) => value.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
     function caseIdentity(c) {
         if (c.placa) return [c.placa, "Placa do veículo"];
@@ -248,7 +243,7 @@ window.estudioAcervo = function ({
     const status = (s) =>
         `<span class="tag ${s === "revisar" ? "amber" : ""}">${states[s] || states.andamento}</span>`;
     function caseLine(c, short) {
-        const url = caseHref(c),
+        const url = "#resumo/" + Number(c.id),
             [name, detail] = caseIdentity(c),
             label = "Abrir caso " + name;
         if (short)
@@ -267,7 +262,11 @@ window.estudioAcervo = function ({
         const meta = ["#" + c.id, title, c.tarefa].filter(Boolean).join(" · ");
         const identity = `<span class="grow stack"><b>${esc(name)}</b><span class="sub caseDocument">${esc(detail)}</span><span class="sub caseMeta">${esc(meta)}</span></span>`;
         return `<div class="caseEntry">${link(url, folderArt + identity + status(c.situacao) + '<span class="place sub">' + day(c.updated_at) + "</span>", "line", `aria-label="${esc(label)}"`)}
- <div class="caseActions">${link(url, icon("folder") + "Abrir caso")}${c.alvo_tipo === "documento" ? link("#caso/" + Number(c.id), icon("rede") + "Abrir quadro", "link canvasGo") : ""}</div></div>`;
+ <div class="caseActions">
+    ${link(url, icon("folder") + "Abrir caso")}
+    ${c.ficha_id ? link("#perfil/" + Number(c.ficha_id), icon("pessoa") + "Abrir ficha") : ""}
+    ${link("#caso/" + Number(c.id), icon("rede") + "Abrir quadro", "link canvasGo")}
+ </div></div>`;
     }
     function renderCases() {
         const query = normalizeText(caseQuery);

@@ -138,7 +138,7 @@ const responses = {
 
     lista: {
         casos: [
-            { ...caso, nome: "Cobrança", nome_ficha: root.rotulo, tarefa: "Revisar documentos" },
+            { ...caso, ficha_id: 1, nome: "Cobrança", nome_ficha: root.rotulo, tarefa: "Revisar documentos" },
             { id: 42, nome: "Busca por placa", alvo_tipo: "placa", placa: "ABC1D23" },
             { id: 43, nome: "Busca por nome", alvo_tipo: "nome", alvo_nome: "Letícia Almeida de Oliveira Nascimento", alvo_documento: null },
             { id: 44, nome: "Fornecedor", alvo_tipo: "documento", alvo_nome: "Companhia Brasileira de Serviços e Comércio Ltda", alvo_documento: "04252011000110" },
@@ -289,6 +289,13 @@ try {
                     json: { revisao: stored.revisao + 1, tentativas: log },
                 });
             }
+            if (path.endsWith("/caso/42")) {
+                const seed = { id: "placa_demo", rotulo: "ABC1D23", estado: "incompleto", nivel: 0, raiz_provisoria: true, documento: null, tipo_pessoa: "PF", sub: "Placa sem titular conhecido" };
+                return route.fulfill({ json: {
+                    ...responses.lista.casos[1], rede: { raiz: seed.id, nos: [seed], arestas: [] },
+                    pessoas: [], fichas: [], pistas: [], historico: [], layout: {}, revisao: 0,
+                } });
+            }
             const data = responses[path.split("/")[4]];
             return data ? route.fulfill({ json: data }) : route.abort();
         });
@@ -373,9 +380,12 @@ try {
             await navigateRail("casos");
             await p.waitForSelector(".caseEntry");
             assert.equal(await p.locator('#routes [href="/app/investigacao"]').count(), 0);
-            const placa = p.locator('.caseActions a[href="/app/investigacao/42"]');
-            assert.equal(await placa.count(), 1);
-            assert.match(await placa.innerText(), /Abrir caso/);
+            for (const c of responses.lista.casos) {
+                const actions = p.locator(".caseActions").filter({ has: p.locator(`a[href="#resumo/${c.id}"]`) });
+                assert.match(await actions.locator(`a[href="#caso/${c.id}"]`).innerText(), /Abrir quadro/);
+                assert.equal(await actions.locator('a[href^="#perfil/"]').count(), c.ficha_id ? 1 : 0);
+            }
+            assert.match(await p.innerText('.caseActions [href="#perfil/1"]'), /Abrir ficha/);
             assert.deepEqual(await p.locator(".caseEntry .stack b").allTextContents(), [
                 root.rotulo, "ABC1D23", "Letícia Almeida de Oliveira Nascimento",
                 "Companhia Brasileira de Serviços e Comércio Ltda", "Comércio e Indústria Ltda", "(11) 98765-4321",
@@ -404,7 +414,21 @@ try {
                 await act("resetCases");
                 assert.equal(await p.inputValue("#mobileFilter"), "");
             }
-            await p.click(".canvasGo");
+            await p.click('.caseActions [href="#perfil/1"]');
+            await p.waitForSelector(".pfIdentity");
+            await p.goBack();
+            await p.click('.caseActions [href="#resumo/42"]');
+            await p.waitForSelector(".caseTitle");
+            assert.equal(await p.locator(".node.root").count(), 0);
+            await p.click('.back [href="#casos"]');
+            await p.click('.caseActions [href="#caso/42"]');
+            await p.waitForSelector(".node.root");
+            assert.match(await p.innerText(".node.root"), /ABC1D23/);
+            if (width <= 820) await p.click(".node.root");
+            await p.waitForSelector('#sheet a[href="/app/investigacao/42"]');
+            if (width <= 820) await p.click("#drawer #close");
+            await navigateRail("casos", "#menu");
+            await p.click('.caseActions [href="#caso/1"]');
             await p.waitForSelector(".root");
             await navigateRail("pessoas", "#menu");
             await p.waitForSelector("[data-row]");

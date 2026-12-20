@@ -249,6 +249,7 @@ it('mantém o identificador inicial do caso após descobrir o CPF', function ($t
 
 it('lista a identidade do caso mesmo sem documento, sem criar fichas provisórias', function () {
     foreach ([
+        ['email', null, 'teste@example.org'],
         ['nome', 'Marina Almeida', null],
         ['razao_social', 'Empresa Exemplo Ltda', null],
         ['placa', null, 'ABC1D23'],
@@ -260,10 +261,26 @@ it('lista a identidade do caso mesmo sem documento, sem criar fichas provisória
         ]);
     }
     $casos = collect($this->getJson(ESTUDIO.'/lista')->assertOk()->assertJsonCount(0, 'pessoas')->json('casos'))->keyBy('alvo_tipo');
+    foreach ($casos as $caso) {
+        expect($caso['ficha_id'])->toBeNull();
+        $this->postJson(ESTUDIO.'/caso/'.$caso['id'])->assertOk()
+            ->assertJsonPath('rede.nos.0.raiz_provisoria', true)->assertJsonCount(0, 'pessoas')->assertJsonCount(0, 'fichas');
+    }
+    Http::assertNothingSent();
     expect($casos['nome']['alvo_nome'])->toBe('Marina Almeida')
         ->and($casos['razao_social']['alvo_nome'])->toBe('Empresa Exemplo Ltda')
         ->and($casos['placa']['placa'])->toBe('ABC1D23')
         ->and($casos['telefone']['telefone'])->toBe('1133334444');
+});
+
+it('abre o quadro local de CPF parcial sem criar a ficha do alvo', function () {
+    $caso = App\Models\Investigacao::create([
+        'user_id' => $this->admin->id, 'nome' => 'Caso parcial', 'alvo_tipo' => 'cpf_mascarado',
+        'alvo_nome' => 'Marina Almeida', 'alvo_documento' => '***009918**',
+    ]);
+    $this->postJson(ESTUDIO.'/caso/'.$caso->id)->assertOk()
+        ->assertJsonPath('rede.nos.0.raiz_provisoria', true)->assertJsonPath('rede.nos.0.documento', null);
+    Http::assertNothingSent();
 });
 
 it('retorna o nome da ficha da conta sem substituir o título nem a tarefa', function () {
@@ -271,6 +288,7 @@ it('retorna o nome da ficha da conta sem substituir o título nem a tarefa', fun
     DB::table('pessoas')->where('user_id', $this->admin->id)->update(['nome' => 'Maria Almeida']);
     DB::table('pessoas')->insert(['user_id' => User::factory()->create()->id, 'documento' => '52998224725', 'nome' => 'Outra conta']);
     $this->getJson(ESTUDIO.'/lista')->assertOk()->assertJsonPath('casos.0.nome_ficha', 'Maria Almeida')
+        ->assertJsonPath('casos.0.ficha_id', DB::table('pessoas')->where('user_id', $this->admin->id)->value('id'))
         ->assertJsonPath('casos.0.nome', 'Cobrança')->assertJsonPath('casos.0.tarefa', 'Verificar contrato');
 });
 

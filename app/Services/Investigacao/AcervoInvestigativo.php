@@ -86,8 +86,14 @@ final class AcervoInvestigativo
         return DB::transaction(function () use ($conta, $id) {
             $caso = Investigacao::where('user_id', $conta)->lockForUpdate()->findOrFail($id);
             $doc = Documento::normalizar($caso->alvo_documento);
-            abort_unless($caso->alvo_tipo === 'documento' && Documento::valido($doc), 422, 'Abra a identificação provisória na versão anterior.');
-            $rede = $this->redeLocal($conta, $doc);
+            $rede = match (true) {
+                $caso->alvoTemDocumento() && Documento::valido($doc) => $this->redeLocal($conta, $doc),
+                $caso->alvoEhCpfMascarado() => $this->grafo->derivarLocalMascarado($conta, (string) $caso->alvo_documento, $caso->nomeDoAlvo()),
+                // Nome e semente produzem apenas a raiz provisória, sem consultas externas.
+                $caso->alvoEhNome(), $caso->alvoEhSemente() => $this->grafo->derivarInvestigacao($conta, $caso),
+                default => abort(422, 'Identificação inválida para este caso.'),
+            };
+            abort_if(empty($rede['raiz']), 422, 'Identificação incompleta para este caso.');
             $chave = ['user_id' => $conta, 'investigacao_id' => $id];
             $pessoas = [];
             foreach ($rede['nos'] as $no) {

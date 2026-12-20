@@ -1702,8 +1702,7 @@ body.dark #odstudio {
 }
 @container (min-width: 756px) {
     #odstudio .caseActions {
-        min-width: 220px;
-        justify-content: flex-start;
+        justify-content: flex-end;
     }
     #odstudio .caseEntry:hover {
         background: var(--tint);
@@ -2043,8 +2042,8 @@ body.acervo #odstudio {
         padding: 0 4px;
         border-radius: 10px;
     }
-    #odstudio .caseActions a:only-child { grid-column: 1 / -1; }
-    #odstudio .caseActions a:first-child {
+    #odstudio .caseActions .canvasGo:nth-child(3) { grid-column: 1 / -1; }
+    #odstudio .caseActions .canvasGo {
         color: white;
         background: #1855cc;
     }

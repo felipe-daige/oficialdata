@@ -64,6 +64,9 @@ class EstudioController
             ->select(['id', 'nome', 'alvo_tipo', 'alvo_documento', 'alvo_nome', 'alvo_semente', 'updated_at'])
             ->selectSub(DB::table('pessoas')->where('user_id', $u)
                 ->whereColumn('documento', 'investigacoes.alvo_documento')->select('nome'), 'nome_ficha')
+            ->selectSub(DB::table('pessoas')->where('user_id', $u)
+                ->where('investigacoes.alvo_tipo', Investigacao::ALVO_DOCUMENTO)
+                ->whereColumn('documento', 'investigacoes.alvo_documento')->select('id'), 'ficha_id')
             ->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
                 ->whereColumn('investigacao_id', 'investigacoes.id'), 'fichas')
             ->selectSub(DB::table('investigacao_painel')->selectRaw("layout->>'tarefa'")->where('user_id', $u)
@@ -377,7 +380,7 @@ class EstudioController
         $u = $this->conta();
         $dados = $request->validate(['pessoa' => 'required|integer']);
         DB::transaction(function () use ($acervo, $u, $id, $dados) {
-            $caso = Investigacao::where(['user_id' => $u, 'alvo_tipo' => 'documento'])->lockForUpdate()->findOrFail($id);
+            $caso = Investigacao::where('user_id', $u)->lockForUpdate()->findOrFail($id);
             $p = DB::table('pessoas')->where(['user_id' => $u, 'id' => $dados['pessoa']])->firstOrFail();
             $chave = ['user_id' => $u, 'investigacao_id' => $id, 'pessoa_id' => $p->id];
             if (DB::table('investigacao_pessoa')->insertOrIgnore($chave)) {

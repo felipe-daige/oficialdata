@@ -13,6 +13,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 Log 20/12/2026 — Testados o seletor no painel e na lista e a troca de tema nos dois tamanhos de dispositivo.
 
+- [x] 20/12/2026 — Em Casos, o título e **Abrir caso** levam ao resumo. **Abrir quadro** abre a rede do Estúdio inclusive por nome, razão social, CPF parcial, placa, telefone ou e-mail. **Abrir ficha** aparece quando a conta já tem a ficha do documento do alvo. A identificação de um alvo provisório continua disponível por link explícito no painel da rede.
+
 - [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) mantém as versões de um serviço sob o mesmo título e identifica cada arquivo pela marca da fonte. O envio saiu do cabeçalho.
 
 Log de 20/12/2026 — Verificação do painel do TJMS/e-SAJ com dados sintéticos, sem chamada ao tribunal.
@@ -118,6 +120,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Navegação de Casos verificada no Chromium com dados sintéticos nos dois temas. Pest cobre a abertura local sem criar ficha para a raiz provisória.
 
 - 20/12/2026 — O cabeçalho reúne as fontes do nome sem repetir o campo em Dados pessoais. Divergências permanecem visíveis.
 
