@@ -1,8 +1,5 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo'=>'Documentos','descricao'=>'Comprovantes, relatórios e arquivos enviados.'])
 
-@section('acao')
-    <button class="primary" id="add" data-open="enviar"><span data-icon="upload"></span>Enviar<span class="pc">arquivos</span></button>
-@endsection
 @section('resumo')
     <div class="line"><span>Armazenamento</span><a href="{{ route('app.arquivos.index') }}" aria-label="Gerenciar armazenamento">Gerenciar</a></div>
     <div><b>{{ $resumoArquivos['usado_formatado'] }}</b> usados @if($resumoArquivos['quota_bytes'] !== null) de {{ $resumoArquivos['quota_formatada'] }} @else · Ilimitado @endif</div>
@@ -26,9 +23,12 @@
     <form id="bar" class="flex" method="get">
         <input type="hidden" name="estudio" value="1">
         <input type="hidden" name="origem" value="{{ $origemArquivos }}">
-        <div class="search">
-            <input type="search" id="q" name="q" aria-label="Consulta, arquivo, nome, CPF ou CNPJ" placeholder="Buscar documentos" value="{{ $buscaArquivos }}">
-            <button type="submit" aria-label="Buscar"><span data-icon="busca"></span><span class="pc">Buscar</span></button>
+        <div class="file-tools">
+            <div class="search">
+                <input type="search" id="q" name="q" aria-label="Consulta, arquivo, nome, CPF ou CNPJ" placeholder="Buscar documentos" value="{{ $buscaArquivos }}">
+                <button type="submit" aria-label="Buscar"><span data-icon="busca"></span><span class="pc">Buscar</span></button>
+            </div>
+            <button type="button" class="primary" id="add" data-open="enviar" aria-label="Enviar arquivos"><span data-icon="upload"></span><span class="pc">Enviar arquivos</span></button>
         </div>
         <div class="flex" id="chips" role="group" aria-label="Filtrar por origem">
             @foreach(['todos'=>'Todos','comprovante'=>'Comprovantes','relatorio'=>'Relatórios','upload'=>'Enviados'] as $key=>$label)
@@ -59,6 +59,9 @@
                 $itens = $a['comprovantes'] ?? [$a, ...($a['relatorio']['filhos'] ?? [])];
                 $unico = count($itens) === 1;
                 $principal = $itens[0];
+                $mesmoServico = $consulta && !$unico && count($a['servicos']) === 1;
+                $logoLista = ($mesmoServico || $unico) && $principal['origem'] === 'comprovante'
+                    ? ($marcas[$principal['fonte'] ?? ''] ?? null) : null;
                 $referencia = $a['origem_ref'] ?? $a['origem_label'];
                 $tipo = $a['origem'] === 'relatorio' ? 'Relatório' : 'Arquivo';
                 $quantidade = $consulta
@@ -74,14 +77,17 @@
             @endphp
             <div class="entry" style="--c:var(--{{ $color }})">
                 <button class="open" data-open="{{ $dialogId }}" aria-haspopup="dialog">
-                    <span class="ico" data-icon="{{ $icon }}"></span>
-                    <span>
+                    @if(!empty($logoLista['logo']))
+                        <img class="file-brand" src="{{ $logoLista['logo'] }}" alt="" style="background-color:{{ $logoLista['fundo'] ?: '#fff' }}">
+                    @else
+                        <span class="ico" data-icon="{{ $icon }}"></span>
+                    @endif
+                    <span class="file-name">
                         <b>{{ $a['nome'] }}</b>
                         @if($consulta && !$unico)
-                            @foreach(array_slice($a['servicos'], 0, 2) as $servico)
-                                <small>{{ $servico }}</small>
-                            @endforeach
-                            @if(count($a['servicos']) > 2)<small>+ {{ count($a['servicos']) - 2 }} mais</small>@endif
+                            <small class="service-list">{{ implode(' · ', $a['servicos']) }}</small>
+                        @elseif(!empty($principal['tipo_comprovante']))
+                            <small>{{ $principal['tipo_comprovante'] }}</small>
                         @elseif($subtitulo && $subtitulo !== $a['nome'])
                             <small>{{ $subtitulo }}</small>
                         @endif
@@ -102,32 +108,63 @@
                 <div class="line">
                     <span class="ico" data-icon="{{ $icon }}"></span>
                     <div class="grow">
-                        <small>{{ $consulta ? $referencia : $tipo }} · {{ $a['modificado_em']->format('d/m/Y') }}</small>
-                        <h2 id="{{ $dialogId }}-title">{{ $consulta && !$unico ? $quantidade : $a['nome'] }}</h2>
+                        <h2 id="{{ $dialogId }}-title">{{ $consulta ? $referencia : $tipo }}</h2>
+                        <small>{{ $quantidade }} · {{ $a['modificado_em']->format('d/m/Y') }}</small>
                     </div>
                     <button data-close aria-label="Fechar"></button>
                 </div>
+                @if($mesmoServico)
+                    <h3 class="service-title">{{ $a['servicos'][0] }}</h3>
+                @endif
                 @foreach($itens as $item)
                     @php
-                        $rotulo = $item['servico'] ?? $item['nome'];
+                        $marca = $item['origem'] === 'comprovante' ? ($marcas[$item['fonte'] ?? ''] ?? null) : null;
+                        $categoria = $item['tipo_comprovante'] ?? null;
+                        $rotulo = $mesmoServico ? ($categoria ?? 'Comprovante') : ($item['servico'] ?? $item['nome']);
                         $documento = \App\Support\Documento::formatar($item['dono_documento']);
+                        $origem = $marca['nome'] ?? $item['origem_label'];
                     @endphp
                     <details class="file-card" @if($unico || (!$consulta && $loop->first)) open @endif>
                         <summary>
-                            <span>
-                                @if(!$unico)<strong>{{ $rotulo }}</strong>@endif
-                                @if($item['nome'] !== $rotulo)<small>{{ $item['nome'] }}</small>@endif
-                                @if($item['dono_nome'] || $documento)
-                                    <small>{{ $item['dono_nome'] }} <b>{{ $documento }}</b></small>
+                            @if(!empty($marca['logo']))
+                                <img class="file-brand" src="{{ $marca['logo'] }}" alt="" loading="lazy" style="background-color:{{ $marca['fundo'] ?: '#fff' }}">
+                            @elseif(!empty($marca['sigla']))
+                                <span class="file-brand" aria-hidden="true">{{ $marca['sigla'] }}</span>
+                            @else
+                                <span class="file-brand" aria-hidden="true" data-icon="{{ $item['origem'] === 'comprovante' ? 'certificate' : 'doc' }}"></span>
+                            @endif
+                            <span class="file-heading">
+                                <strong>{{ $rotulo }}</strong>
+                                <small>{{ $origem }}</small>
+                                @if($mesmoServico)
+                                    @if($item['dono_nome'] || $documento)
+                                        <small>{{ $item['dono_nome'] ?: $documento }}</small>
+                                    @elseif(!$categoria)
+                                        <small>{{ $item['nome'] }}</small>
+                                    @endif
+                                    <small>{{ $item['extensao'] }} · {{ $item['tamanho_formatado'] }} · {{ $item['modificado_em']->format('d/m/Y') }}</small>
+                                @elseif($categoria)
+                                    <small>{{ $categoria }}</small>
+                                @elseif($item['nome'] !== $rotulo)
+                                    <small>{{ $item['nome'] }}</small>
                                 @endif
-                                <small>
-                                    @if($item['baixavel']){{ $item['extensao'] }} · @endif{{ $item['tamanho_formatado'] }}
-                                    @unless($unico) · {{ $item['modificado_em']->format('d/m/Y') }} @endunless
-                                </small>
                             </span>
                             <span data-icon="arrow"></span>
                         </summary>
                         <div class="file-body">
+                            <dl class="file-info">
+                                @if($item['dono_nome'])
+                                    <div class="file-owner"><dt>Titular</dt><dd>{{ $item['dono_nome'] }}</dd></div>
+                                @endif
+                                @if($documento)
+                                    <div class="file-owner"><dt>{{ \App\Support\Documento::ehCpf($documento) ? 'CPF' : (\App\Support\Documento::ehCnpj($documento) ? 'CNPJ' : 'Documento') }}</dt><dd>{{ $documento }}</dd></div>
+                                @endif
+                                @if($item['baixavel'])
+                                    <div><dt>Formato</dt><dd>{{ $item['extensao'] }}</dd></div>
+                                @endif
+                                <div><dt>Tamanho</dt><dd>{{ $item['tamanho_formatado'] }}</dd></div>
+                                <div><dt>Modificado em</dt><dd>{{ $item['modificado_em']->format('d/m/Y') }}</dd></div>
+                            </dl>
                             <div class="file-actions">
                                 @if($item['baixavel'])
                                     <a class="primary" href="{{ route('app.arquivos.download',$item['id']) }}"><span data-icon="download"></span>Baixar arquivo</a>
@@ -178,7 +215,6 @@
                 @else
                     <h2>Você ainda não tem documentos</h2>
                     <p>Os comprovantes e relatórios das suas consultas aparecerão aqui.</p>
-                    <button class="primary" data-open="enviar">Enviar arquivos</button>
                 @endif
             </div>
         @endforelse

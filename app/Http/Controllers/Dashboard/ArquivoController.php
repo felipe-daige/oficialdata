@@ -80,7 +80,8 @@ class ArquivoController extends Controller
         $user = $request->user();
         $estudio = $request->boolean('estudio');
         if ($estudio) {
-            app(EstudioController::class)->conta();
+            $painel = app(EstudioController::class);
+            $painel->conta();
         }
         $todos = $this->arquivos->listar($user);
         $resumo = $this->arquivos->resumo($user, $todos);
@@ -154,6 +155,23 @@ class ArquivoController extends Controller
         ];
 
         if ($estudio) {
+            $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+            $marcas = [];
+            foreach ($paginados as $arquivo) {
+                $itens = $arquivo['comprovantes'] ?? [$arquivo, ...($arquivo['relatorio']['filhos'] ?? [])];
+                foreach ($itens as $item) {
+                    $fonte = $item['fonte'] ?? null;
+                    if ($fonte && $item['origem'] === 'comprovante' && ! isset($marcas[$fonte])) {
+                        $marca = $painel->marcaFonte($catalogo, $fonte);
+                        if (! $marca['nome'] && config("advocacia.esferas.$fonte") === 'privada') {
+                            $marca['nome'] = 'Fonte privada';
+                        }
+                        $marca['sigla'] = config("orgaos.siglas.$fonte");
+                        $marcas[$fonte] = $marca;
+                    }
+                }
+            }
+            $data['marcas'] = $marcas;
             $data['totalAgrupados'] = $agrupados->count();
             $data['contagens'] = $agrupados->countBy('origem');
             // Um relatório pode conter comprovantes e aparecer nos dois filtros.

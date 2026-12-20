@@ -23,6 +23,9 @@ class AgrupadorConsultas
 
             $ref = "Consulta #$lote";
             $item['servico'] = Str::after($item['origem_ref'] ?? '', $ref.' · ') ?: $item['nome'];
+            if (! empty($item['tipo_comprovante'])) {
+                $item['servico'] = Str::beforeLast($item['servico'], ' (');
+            }
             $grupos[$lote] ??= [
                 'origem' => 'comprovante',
                 'origem_ref' => $ref,

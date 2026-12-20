@@ -5,6 +5,10 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Documentos](produtos/arquivos/README.md#documentos-no-estúdio) alinha os cards, identifica versões do mesmo serviço e move o envio para junto da busca.
+
+- [x] 20/12/2026 — [Documentos](produtos/arquivos/README.md#documentos-no-estúdio) mostra a marca de cada fonte e organiza os dados dos comprovantes no painel lateral.
+
 - [x] 20/12/2026 — [Documentos](produtos/arquivos/README.md#documentos-no-estúdio) agrupa comprovantes por consulta, permite ir direto à página e fecha os painéis do Estúdio por clique externo.
 
 - [x] 20/12/2026 — [Monitoramento no Estúdio](produtos/consulta-cnpj/README.md#monitoramento-no-estúdio) com ícones, limpeza de filtros e estimativa da frequência selecionada.
