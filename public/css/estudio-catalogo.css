@@ -2935,3 +2935,15 @@ button.peek:hover,
 @media (max-height: 540px) {
   .archiveControls { position: static; }
 }
+
+#target .target small, .archiveIdentity small, .person small, .identity small {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.015em;
+}
+#target .target:has(.avatar) small {
+  overflow: visible;
+  text-overflow: clip;
+}
+@media (max-width: 380px) {
+  #target .target .avatar { display: none; }
+}

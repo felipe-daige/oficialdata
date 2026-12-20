@@ -558,7 +558,10 @@ window.estudioConsultas = function ({
                 '<div class="directPerson">' +
                 pair(
                   c.nome,
-                  (c.documento_formatado || c.documento) + " · " + (c.nascimento || "Data não informada"),
+                  (/^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(c.documento)
+                    ? FichaMascaras.formatar("documento", c.documento)
+                    : c.documento_formatado || c.documento || "Documento não informado") +
+                    " · " + (c.nascimento || "Data não informada"),
                 ) +
                 "</div>",
             )

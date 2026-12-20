@@ -3729,3 +3729,34 @@ body.dark #pfV4 {
     .expanded #rail { animation: abrirMenu .2s ease-out; }
     @keyframes abrirMenu { from { transform: translateX(-45%); opacity: .5; } }
 }
+
+#pfV4 .vDocument, #pfV4 .vDocument button, #pfV4 .vDocument i {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+#pfV4 .vDocument { flex-wrap: wrap; }
+#pfV4 .vDocument button {
+    padding: 0;
+    min-height: 40px;
+    color: var(--blue);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+#pfV4 .vDocument svg { width: 16px; height: 16px; }
+#pfV4 .vDocument .copied i { color: var(--green); }
+.nodeDoc {
+    display: block;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    white-space: nowrap;
+}
+.node .line .clip { min-width: 0; }
+.node .nodeDoc { letter-spacing: -.02em; }
+@media (max-width: 380px) {
+    #pfV4 .vHero .vAvatar { display: none; }
+}
+@media print {
+    #pfV4 .vDocument i { display: none; }
+}
