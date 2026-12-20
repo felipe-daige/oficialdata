@@ -7,7 +7,7 @@ tags: [produtos, busca-de-bens, estado-atual]
 
 # Busca de Bens — estado atual
 
-- [x] 20/12/2026 — A ficha do bem e o painel de Investigação usam o [mesmo contador](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas) do catálogo. Na prévia por estado o benefício de cartório ou localização mantém o custo dos emolumentos.
+- [x] 20/12/2026 — A ficha do bem e o painel de Investigação usam o [mesmo selo de cota](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas) do catálogo. Na prévia por estado o benefício de cartório ou localização mantém o custo dos emolumentos.
 
 - [x] 26/10/2026 — `OfertasPatrimonio` informa a conta a `precoDe`: catálogo usa a conta autenticada (ou id explícito), e `paraBem` prioriza a conta proprietária do bem. Só apresentação do preço; cotação, execução e cobrança preservadas. Regressão com planos distintos em `Investigacao/OfertasDaContaTest.php`; integração no inspetor registrada no [canvas](../investigacao/README.md#leitura-do-canvas--fases-2-a-4--26102026).
 
@@ -1167,6 +1167,7 @@ Testes: `tests/Feature/Investigacao/CruzamentoContatoTest.php` (7).
 
 ## Log de progresso
 
+- 20/12/2026 — A prévia por estado indica **Só emolumentos** quando o plano cobre a taxa do serviço.
 - 20/12/2026 — Conferidas as ofertas com cota de serviço, excedente e preço variável no painel.
 
 - 2026-10-24 — Investigação aberta por placa grava o carro como bem do dono promovido (`VeiculoDaSemente` → `PatrimonioService::persistirNoCadastro`); antes a busca paga não chegava ao acervo. `deConfirmacaoVeicular` passou a gravar o possuidor como `detentor` em vez de "ex-proprietário". Lista de `/app/bens` segue ordenada pelo alvo com achado mais recente.

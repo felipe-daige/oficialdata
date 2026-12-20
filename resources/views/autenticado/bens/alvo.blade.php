@@ -213,7 +213,6 @@
         ->map(fn ($o) => ($o['rotulo'] ?? $o['titulo']).'|'.$o['preco'].'|'.($o['preco_variavel'] ? 'v' : 'f').'|'.($o['ressalva'] ?? ''))
         ->implode(';');
 
-    $precoOferta = fn ($o) => $o['cota']['rotulo'] ?? (($o['preco_variavel'] ? 'a partir de ' : '').\App\Support\Dinheiro::brl($o['preco']));
 
     /**
      * Rótulo da linha: o que identifica ESTE bem depois que o resto virou cabeçalho.
@@ -701,7 +700,12 @@
                             <p class="text-sm text-gray-500 mt-1.5 leading-relaxed">
                                 Aprofundar cada registro:
                                 @foreach($cOfertas as $i => $oferta)
-                                    {{ $i > 0 ? ' · ' : '' }}<span class="text-gray-700">{{ $oferta['rotulo'] ?? $oferta['titulo'] }}</span> {{ $precoOferta($oferta) }}
+                                    {{ $i > 0 ? ' · ' : '' }}<span class="text-gray-700">{{ $oferta['rotulo'] ?? $oferta['titulo'] }}</span>
+                                    @isset($oferta['cota'])
+                                        <x-consultas.selo-cota :cota="$oferta['cota']" />
+                                    @else
+                                        {{ ($oferta['preco_variavel'] ? 'a partir de ' : '').\App\Support\Dinheiro::brl($oferta['preco']) }}
+                                    @endisset
                                 @endforeach
                             </p>
                         @endif

@@ -19,7 +19,7 @@ const PLANO = {
     alvo: { documento_formatado: '191.313.243-00', tipo_pessoa: 'PF', nome: 'Alvo de Teste' },
     fontes: [
         { chave: 'investigativa_cpf', titulo: 'Contatos, endereços e parentes', preco: 19.9, incluso_no_plano: false, sensivel: false,
-            cota: { eixo: 'especiais', rotulo: '27/150 especiais usadas no mês', valor: 19.9, cheia: false } },
+            cota: { eixo: 'especiais', usado: 27, limite: 150, quando: 'no mês', rotulo: '27/150 especiais usadas no mês', valor: 19.9, cheia: false } },
         { chave: 'serasa', titulo: 'Serasa', preco: 4.0, incluso_no_plano: false, sensivel: true },
     ],
     fontes_opcionais: [
@@ -77,7 +77,10 @@ try {
             if (path.endsWith('/completa')) return route.fulfill({ json: PLANO });
             if (path.endsWith('/acoes')) {
                 return route.fulfill({ json: { success: true, guardavel: false, documento: rootNode.documento,
-                    alvo: { tipo: 'participante', id: 1 }, expansoes: [] } });
+                    alvo: { tipo: 'participante', id: 1 }, expansoes: [
+                        { titulo: 'Fonte indisponível', disponivel: false, chaves: ['pausada'], preco: 0 },
+                        { titulo: 'Fonte com cota', disponivel: true, chaves: ['investigativa_cpf'], cota: PLANO.fontes[0].cota },
+                    ] } });
             }
             if (path.endsWith('/informacoes')) return route.fulfill({ json: { success: true, ficha_cadastral: { status: 'sucesso', itens: [] } } });
             if (path.endsWith('/pedidos')) return route.fulfill({ json: { success: true, pedidos: [] } });
@@ -102,13 +105,20 @@ try {
 
         const botao = page.locator('#inv-acoes [data-inv-completa]');
         await botao.waitFor();
+        const acoes = page.locator('#inv-acoes .inv-acao');
+        assert.equal(await acoes.first().locator('.quotaBadge').textContent(), '27/150 no mês');
+        assert.equal(await acoes.first().locator('[data-acao]').getAttribute('data-acao'), '1', 'O botão conserva o índice original da fonte.');
+        assert.match(await acoes.last().getAttribute('class'), /is-indisponivel/);
         await botao.click();
 
         // O plano mostra as bases (checkbox), as extras e o total — nada executado ainda.
         await page.getByRole('button', { name: 'Tentar cotar de novo' }).click();
         await page.locator('[data-inv-completa-confirmar]:enabled').waitFor();
         const texto = await page.locator('#inv-acoes').innerText();
-        assert.match(texto, /27\/150 especiais usadas no mês/);
+        const selo = page.locator('#inv-acoes .inv-completa-item .od-cota');
+        assert.equal(await selo.textContent(), '27/150 no mês');
+        assert.equal(await selo.getAttribute('aria-label'), '27/150 especiais usadas no mês');
+        assert.ok(await selo.evaluate(el => el.getBoundingClientRect().right <= el.closest('label').getBoundingClientRect().right));
         assert.match(texto, /Serasa/, 'Lista o nome de cada base.');
         assert.match(texto, /Processos judiciais/, 'Lista as fontes opcionais para complementar.');
         assert.match(texto, /Total estimado/, 'Mostra o total estimado.');

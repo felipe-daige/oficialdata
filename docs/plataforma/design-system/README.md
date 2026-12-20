@@ -1,9 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-20
 owner: OficialData
 tags: [plataforma, design-system]
 ---
+
+## Selo de cota por fonte
+
+- [x] O selo mostra **uso/limite** e o período. Um anel indica o uso da conta. Quando a consulta exige pagamento, o selo fica âmbar e exibe o preço ao lado. A descrição acessível mantém o tipo de cota e as condições completas.
+
+Use `<x-consultas.selo-cota :cota="$cota" />` no Blade e `window.seloCotaHtml(cota)` ao montar uma oferta em JavaScript. O catálogo geral usa `<x-consultas.contador-cota>` para incluir também a dica com renovação e regras de consumo. A folha `public/css/consulta-cota.css` atende o layout autenticado, o Estúdio e a árvore isolada do catálogo. Nos botões estreitos do Estúdio, use `{ compacto: true }`. Se o botão ao lado já informa o preço da busca por CPF, passe `{ precoNoBotao: valor }` para evitar a repetição. Condições especiais e valores diferentes continuam visíveis.
+
+Para decidir quando exibir preço, emolumentos ou limite do teste, siga o [consumo nas telas](../camada-consultas/cota-diaria.md#consumo-nas-telas). O resumo do pedido usa o valor da cotação.
 
 ## Campo "Motivo da consulta" (finalidade LGPD): 26/11/2026, atalhos em 15/12/2026
 
@@ -1161,6 +1169,8 @@ Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi
 2026-04-15; novas entradas aqui exigem regressão específica reproduzida, não uma varredura genérica.
 
 ## Log de progresso
+
+- 20/12/2026 — Compartilhado o selo de cota nas listas e ofertas de consulta, com leitura em claro e escuro.
 
 - 2026-12-15: campo de arquivo único (`x-campo-arquivo`) na OficialData (e-Protocolo, usucapião) e na Ficha; folha `baixar` na janela de download e `enviar` em Meus Arquivos.
 - 2026-12-15: `<x-arquivo-andamento>`, a folha animada de envio e leitura de arquivo. Conferida em claro e escuro, 1100 e 390 px.

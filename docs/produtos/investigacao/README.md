@@ -13,7 +13,9 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 Log 20/12/2026 — Validados em Chromium, WebKit e Firefox a busca do Início e o filtro **Pessoas físicas** em 320 px, o retorno à lista e a rotação. A simulação do teclado alterou a altura e o deslocamento de `visualViewport` e conferiu o campo em foco, as duas ações e o reenvio após erro.
 
-- [x] 20/12/2026 — O catálogo, a ficha, as sugestões e o painel de Investigação exibem o [consumo da conta](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas). Os botões compactos mantêm o detalhe no nome acessível. Na revisão do Raio-X, alterar as fontes pede uma nova cotação antes de habilitar a confirmação.
+- [x] 20/12/2026 — O catálogo, as consultas diretas, a ficha, as sugestões e o painel de Investigação compartilham o selo de [consumo da conta](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas). Os botões compactos mantêm o detalhe no nome acessível. Na revisão do Raio-X, alterar as fontes pede uma nova cotação antes de habilitar a confirmação.
+
+Log 20/12/2026 — O seletor de fontes do quadro mostra as disponíveis primeiro em cada categoria. Os atalhos fixos da ficha mantêm sua posição e a revisão do Raio-X indica os excedentes da seleção.
 
 - [x] 20/12/2026 — **Início** é a única indicação de página na entrada. Em **Início › Pessoas**, o botão **Nova pessoa ou empresa** (**Nova ficha** no celular) abre o cadastro por CPF ou CNPJ, com nome ou razão social opcional. A lista vazia oferece a mesma ação e aproveita um documento válido digitado na busca. A ficha abre sem criar caso ou executar consulta. O link **Pessoas** no cabeçalho da ficha retorna à lista com os filtros preservados.
 

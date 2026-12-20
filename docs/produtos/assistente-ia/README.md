@@ -18,7 +18,7 @@ A Clara em `/app/assistente` ajuda o operador a consultar dados locais da própr
 
 ## Estado atual
 
-- [x] 20/12/2026 — A Clara mostra o consumo por fonte e agrupa as unidades usadas pelo pedido. Ao confirmar, a cesta refaz a cotação e exige nova confirmação se o valor fechado mudou. A busca de CPF por nome respeita a mesma cota de Consultas.
+- [x] 20/12/2026 — A Clara mostra o [selo de cota](../../plataforma/design-system/README.md#selo-de-cota-por-fonte) no catálogo, nos roteiros e na oferta por nome. A cesta agrupa as unidades usadas pelo pedido. Ao confirmar, a cesta refaz a cotação e exige nova confirmação se o valor fechado mudou. A busca de CPF por nome respeita a mesma cota de Consultas.
 
 - [x] 06/12/2026 — Na localização de pessoa sem CPF, a ficha pede o nome civil em texto livre e entrega só a busca do CPF no chat após confirmação.
 
@@ -330,6 +330,7 @@ Prévia de custo usa o mesmo request e motor da calculadora existente. A confirm
 
 ## Log
 
+- 20/12/2026 — As fontes disponíveis aparecem primeiro em cada lista. Se uma fonte pedida pelo nome cair na parte recolhida, a Clara abre essa parte e preserva o destaque.
 - 20/12/2026 — Validados o preço da cesta, a recusa de total desatualizado sem débito e o reenvio de pedido já concluído.
 
 - 2026-11-27: **Conversa 51: conferir o CPF inteiro pelo nome e indicar consulta, kit ou relatório** (ver item no Estado atual). Testes: `tests/Feature/Assistente/CpfCompletoEObjetivoTest.php` (19; 16 vermelhos antes, os 3 verdes são guardas do caminho normal; "parte contrária, CPF ..." e "qual consulta faço com o CPF" não contam como pedido de achar CPF) e `tests/Frontend/assistente-conferir-cpf-e-kit.test.mjs` (cartão de conferência, "CPF confere", seguir, kit + relatório; vermelho contra o JS anterior; 1440/390, claro/escuro, sem erro de JS nem rolagem horizontal). `Feature/Assistente` sem falha nova (a de `CatalogoApisTest` já falha na `main`); front da busca do CPF, recomendação, cesta e cartão retomado verdes. Nenhum turno pago e nenhuma busca real.

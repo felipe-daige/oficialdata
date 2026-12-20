@@ -7,7 +7,7 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
-- [x] 20/12/2026 — Os cartões mostram uso, limite e período da [cota da fonte](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas). A revisão separa as unidades previstas por cota e o valor a pagar. Para uma busca por nome, o retorno atualiza o uso antes de outra consulta.
+- [x] 20/12/2026 — Os cartões e as buscas de identidade, inclusive ao associar um CPF novo, mostram uso, limite e período no selo de [cota da fonte](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas). A revisão separa as unidades previstas por cota e o valor a pagar. Para uma busca por nome, o retorno atualiza o uso antes de outra consulta.
 
 ## Monitoramento no Estúdio
 
@@ -1584,6 +1584,7 @@ confirmou essas falhas; mantidas fora do escopo.
 
 ### Log de progresso
 
+- 20/12/2026 — O catálogo põe as indisponíveis no fim antes da paginação. A opção explícita de ver o que vem em breve mantém essas fontes no topo.
 - 20/12/2026 — Validadas a última unidade entre duas fichas, a soma por tipo de cota, a cobrança de emolumentos e a cotação de várias UFs. A simulação não reserva unidades.
 
 - 2026-12-15 · Janela de dados aberta pelo "Consultar agora" consulta no próprio botão final (motivo escrito, um clique só; lote 1567). Voltar desiste, valor alto ainda confirma. [Detalhe](fluxo-por-alvo.md#motivo-escrito-consulta-feita-um-clique-só-15122026).

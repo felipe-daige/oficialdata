@@ -479,10 +479,10 @@
 .assistente__fonte-topo{display:flex;gap:12px;align-items:baseline;justify-content:space-between}
 .assistente__fonte-nome{font-size:15px;font-weight:600;line-height:1.35}
 .assistente__fonte-preco{font-size:14px;font-weight:600;white-space:nowrap;color:var(--ui-text-soft,#374151);display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-/* Preco na cota: riscado o avulso + R$ 0,00 + a palavra, tudo no slot do preco. Os filhos
-   mantem o `nowrap` (nenhum valor quebra no meio); a quebra, quando falta largura, acontece
-   ENTRE eles por causa do `flex-wrap` acima. */
-.assistente__fonte-preco>*{white-space:nowrap}
+/* A nota pode mudar de linha sem quebrar o contador. */
+.assistente__fonte-preco>:not(.od-cota){white-space:nowrap}
+.assistente__fonte-topo:has(.od-cota){flex-wrap:wrap;row-gap:5px}
+.assistente__fonte-preco:has(.od-cota){max-width:100%}
 .assistente__fonte-preco-riscado{font-weight:500;color:var(--ui-text-muted,#6b7280)}
 .assistente__fonte-preco-cota{font-weight:700;color:var(--ui-tint-green-text,#15803d)}
 .assistente__fonte-preco-nota{font-size:13px;font-weight:600;color:var(--ui-text-soft,#374151)}

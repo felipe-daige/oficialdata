@@ -358,43 +358,9 @@ main {
 .good {
   color: var(--positive);
 }
-.quota {
+.service .od-cota {
   display: inline-grid;
   justify-items: end;
-  gap: 3px;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-}
-.quotaBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px 4px 8px;
-  border-radius: 999px;
-  color: #00634f;
-  font-weight: 500;
-  box-shadow: inset 0 0 0 1px #10987429;
-}
-.dark .quotaBadge {
-  color: var(--positive);
-}
-.quotaBadge.fullQuota {
-  color: var(--warm);
-  box-shadow: inset 0 0 0 1px #d9770633;
-}
-.quotaBadge svg {
-  width: 16px;
-  height: 16px;
-  transform: rotate(-90deg);
-  stroke-width: 2.5;
-  stroke-linecap: butt;
-}
-.quotaBadge circle:first-child {
-  opacity: .22;
-}
-.quotaNote {
-  font-weight: 560;
 }
 .planUsage {
   display: inline-block;
@@ -413,11 +379,8 @@ main {
   text-align: right;
 }
 @media (max-width: 600px) {
-  .quota {
+  .service .od-cota {
     display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 8px;
   }
   .service .price:has(.planUsage) {
     min-width: 0;

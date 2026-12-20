@@ -53,6 +53,7 @@
     <script>document.documentElement.classList.add('motion-js');</script>
 
     @vite(['resources/css/app.css', 'resources/js/spa.js'])
+    <link rel="stylesheet" href="{{ asset('css/consulta-cota.css') }}?v={{ filemtime(public_path('css/consulta-cota.css')) }}">
     @include('partials.layout-canonico')
     {{-- Swiper saiu daqui em 2026-10-27: o bundle do jsdelivr (~170 KB + CSS) era síncrono no head
          de TODA rota autenticada para um único `new Swiper` (`consulta-lote.js`, modal de planos)
