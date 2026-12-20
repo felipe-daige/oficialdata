@@ -11,6 +11,8 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Identificação de fichas no Estúdio](plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) com silhueta para pessoas e prédio para empresas em perfis, miniaturas e painéis.
 
+- [x] 20/12/2026 — O [índice da ficha de Investigação](produtos/investigacao/README.md#piloto-administrativo) usa o ícone de pessoa ou empresa do cabeçalho no computador e no celular.
+
 - [x] 20/12/2026 — [Home de investigação](produtos/landing.md) com fontes junto ao CTA, ficha de Maria após a abertura, perguntas ilustradas e convite final.
 
 - [x] 20/12/2026 — [Imagem do RPA](plataforma/rpa/rebuild-rpa-1.md#4-o-build) com recorte corrigido, proxy e PJe preservados para a próxima recriação autorizada.
