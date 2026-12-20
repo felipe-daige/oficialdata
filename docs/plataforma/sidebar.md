@@ -9,6 +9,10 @@ tags: [plataforma, sidebar]
 
 ### Navegação do Estúdio
 
+- [x] 20/12/2026 — **Especiais** mostra o saldo de consultas especiais abaixo das cotas diárias. O calendário indica a renovação mensal no ciclo da assinatura. No teste manual, mostra o período de teste e avisa se o limite for atingido.
+
+Log 20/12/2026 — O Estúdio pede o saldo a `FranquiaConsumo::especiais()`, que lê o limite e as unidades livres em `FranquiaCota`. A linha só aparece em planos com essa [cota](camada-consultas/cota-diaria.md#contrato).
+
 - [x] 20/12/2026 — O cabeçalho do Estúdio reúne título, ação da tela e tema em 64 px no desktop e 56 px até 820 px. Nas telas de detalhe, o caminho de volta vira uma seta no celular. Busca, abas, filtros e resumos ficam abaixo da barra. O menu móvel pertence à sidebar e o indicador de consultas mantém saldo, limite e período no rodapé.
 
 Log 20/12/2026 — Os painéis preenchem os slots de `x-estudio.header`. Acervo e Processos chamam `setHeader` de `estudio-navegacao.js` ao navegar. Estilos em `estudio-navegacao.css`. Conferidos os dois temas em seis painéis, de 320 a 1.920 px.

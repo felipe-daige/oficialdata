@@ -4,6 +4,7 @@ namespace App\Support\Consultas;
 
 use App\Models\User;
 use App\Services\Consultas\ConsumoInclusoService;
+use App\Services\Consultas\FranquiaCota;
 use App\Services\Entitlements\EntitlementService;
 use Carbon\CarbonInterface;
 
@@ -35,6 +36,28 @@ final class FranquiaConsumo
     public static function paraUsuario(?int $userId): array
     {
         return \App\Support\Monitoramento\LeituraProcessos::lembrar('franquia:'.($userId ?? 'anonimo'), fn () => self::calcularParaUsuario($userId));
+    }
+
+    /**
+     * Só o Estúdio pede este saldo. A cobrança pode esgotar o teste antes do limite de unidades.
+     *
+     * @return array{livres:int, limite:int, teste:bool}|null
+     */
+    public static function especiais(User $user): ?array
+    {
+        $cota = app(FranquiaCota::class);
+        $limite = $cota->limite($user, EixoFranquia::ESPECIAIS);
+        if ($limite === null) {
+            return null;
+        }
+
+        $dono = $user->accountOwner();
+
+        return [
+            'livres' => $cota->restante($user, EixoFranquia::ESPECIAIS),
+            'limite' => $limite,
+            'teste' => $dono->hasActiveTrial() && \App\Support\TrialOferta::ehManual($dono->trial_source),
+        ];
     }
 
     private static function calcularParaUsuario(?int $userId): array

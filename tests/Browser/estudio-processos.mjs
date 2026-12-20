@@ -127,7 +127,9 @@ try {
     await page.mouse.move(700, 300);
     await page.hover("#brand");
     await page.waitForSelector("#railPin");
-    assert.ok(await page.locator(".studioPlan .studioHint").isVisible());
+    const avisos = page.locator(".studioPlan .studioHint");
+    assert.ok(await avisos.filter({ hasText: "Disponíveis até meia-noite" }).isVisible());
+    assert.ok(await avisos.filter({ hasText: "Renovação mensal" }).isVisible());
     assert.equal(await offset(), 64);
     await click("#railPin");
     await page.mouse.move(700, 300);

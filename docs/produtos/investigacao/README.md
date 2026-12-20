@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — O [menu do Estúdio](../../plataforma/sidebar.md#navegação-do-estúdio) mostra a cota de consultas especiais separada das consultas e dos atos de cartório do dia.
+
 - [x] 20/12/2026 — Início e Casos oferecem **Novo caso** no topo. O resumo volta para Casos e abre o quadro. O quadro volta ao resumo, a ficha dá acesso a Consultar e às demais ações. Em Consultas, **Histórico** abre os resultados salvos e o caminho de volta mantém a seleção e a rolagem do catálogo.
 
 Log 20/12/2026 — Chromium em 320, 390, 820 e 1.440 px nos dois temas. Conferidos foco do novo caso, retorno do histórico sem recriar o pedido e navegação entre resumo, quadro e ficha.
@@ -150,6 +152,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Testados consumo parcial de especiais, estorno, troca de ciclo, esgotamento e limite antecipado do teste. No Comercial, as 150 especiais do ciclo são independentes das 175 consultas e dos 8 atos diários.
 
 - 20/12/2026 — Conferidos no Chromium o acesso às ações da ficha e o retorno ao perfil de origem com a busca preservada, nos dois temas em desktop e celular.
 

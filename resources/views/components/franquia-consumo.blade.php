@@ -48,7 +48,14 @@
     @if ($variante === 'estudio')
         @php
             $consulta = $franquia['consultas'];
-            $livres = static fn (array $e) => max(0, $e['limite'] - $e['usado']);
+            $especiais = \App\Support\Consultas\FranquiaConsumo::especiais($usuarioCota);
+            if ($especiais !== null) {
+                $eixosResumo[] = $especiais + [
+                    'rotulo' => 'consultas especiais', 'rotulo_estudio' => 'Especiais',
+                    'sufixo' => $especiais['teste'] ? 'no teste' : 'no mês',
+                ];
+            }
+            $livres = static fn (array $e) => $e['livres'] ?? max(0, $e['limite'] - $e['usado']);
             $percentualLivre = static fn (array $e) => $e['limite'] > 0 ? min(100, 100 * $livres($e) / $e['limite']) : 0;
             $percentualConsultas = $percentualLivre($consulta);
             $numero = static fn ($n) => number_format($n, 0, ',', '.');
@@ -62,7 +69,7 @@
         </svg>
         @forelse (collect($eixosResumo)->groupBy('sufixo') as $periodo => $cotas)
             @foreach ($cotas as $e)
-                <span @class(['studioQuota', 'studioQuotaLow' => $e['pct'] >= 80]) title="{{ ucfirst($e['rotulo']) }}">
+                <span @class(['studioQuota', 'studioQuotaLow' => $percentualLivre($e) <= 20]) title="{{ ucfirst($e['rotulo']) }}">
                     <span>{{ $e['rotulo_estudio'] ?? ucfirst($e['rotulo']) }}</span>
                     <span class="studioAmount"><b>{{ $numero($livres($e)) }}</b> de {{ $numero($e['limite']) }}</span>
                     <span class="studioTrack" aria-hidden="true"><span style="width: {{ $percentualLivre($e) }}%"></span></span>
@@ -72,6 +79,11 @@
                 <span class="studioHint">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                     {{ $cotas->contains('dentro', true) ? 'Disponíveis até meia-noite' : 'Renovação à meia-noite' }}
+                </span>
+            @elseif ($periodo === 'no mês' || $periodo === 'no teste')
+                <span class="studioHint">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
+                    {{ $periodo === 'no mês' ? 'Renovação mensal' : ($especiais['livres'] > 0 ? 'Durante o teste' : 'Limite do teste atingido') }}
                 </span>
             @elseif ($periodo === 'no ciclo')
                 <span class="studioHint">Disponíveis neste ciclo</span>
