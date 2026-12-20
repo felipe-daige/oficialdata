@@ -68,11 +68,49 @@
   background: var(--brand-soft);
 }
 
-.home-live .convite-final { padding-block: 60px; background: #0c2041; color: white; }
-.convite-final > .wrap { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
-.home-live .convite-final h2 { font-size: clamp(27px, 2.65vw, 38px); letter-spacing: -.028em; line-height: 1.12; color: white; }
-.home-live .convite-final p { margin-top: 10px; font-size: 16px; line-height: 1.45; color: #d1e0fc; }
+/* A pasta divide a linha com o título e as ações, sem criar outra faixa. */
+.home-live .convite-final {
+  position: relative;
+  isolation: isolate;
+  padding-block: 26px;
+  color: #fff;
+  background: radial-gradient(ellipse 430px 240px at 12% 60%, #194788, transparent), #0c2041;
+  border-top: 1px solid #244778;
+}
+.convite-final::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(#9ac7ff42 1px, transparent 1.2px) 0 0 / 16px 16px;
+  mask-image: linear-gradient(90deg, #000, transparent 31%);
+}
+.convite-final > .wrap {
+  display: grid;
+  grid-template-columns: clamp(112px, 10vw, 148px) minmax(0, 1fr) auto;
+  grid-template-areas: "pasta titulo acoes" "pasta apoio acoes";
+  align-items: center;
+  gap: 9px clamp(16px, 1.8vw, 28px);
+}
+.convite-final__pasta { grid-area: pasta; display: block; width: 100%; filter: drop-shadow(0 8px 10px #03163459); }
+.home-live .convite-final h2 {
+  grid-area: titulo;
+  align-self: end;
+  color: #fff;
+  font-size: clamp(27px, 2.38vw, 35px);
+  line-height: 1.1;
+  letter-spacing: -.03em;
+}
+.home-live .convite-final p { grid-area: apoio; align-self: start; font-size: 16px; line-height: 1.45; color: #d1e0fc; }
+.convite-final .fecho__acoes { grid-area: acoes; }
 .convite-final .fecho__cta svg { width: 18px; height: 18px; flex: 0 0 18px; }
+
+@media (min-width: 700px) and (max-width: 1159px) {
+  .convite-final > .wrap { grid-template-columns: 104px minmax(0, 1fr) 244px; gap: 8px 16px; }
+  .home-live .convite-final .fecho__acoes { gap: 2px; }
+  .home-live .convite-final .fecho__acoes .btn { width: 100%; min-height: 48px; padding-inline: 6px; }
+}
 
 @media (min-width: 700px) {
   .duvidas-home__exemplos a { display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 8px; }
@@ -83,7 +121,6 @@
   .home-live .duvidas-home .sec__head { display: flex; align-items: center; gap: 16px; }
   .duvidas-home__ilustra { width: 76px; margin: 0; flex: none; }
   .duvidas-home .sec__head h2 { max-width: none; }
-  .home-live .convite-final { padding-block: 42px; }
 }
 @media (max-width: 699px) {
   .duvidas-home__ilustra { width: 60px; }
@@ -97,6 +134,18 @@
   .duvidas-home__exemplos a { padding: 9px 12px; gap: 12px; }
   .duvidas-home__exemplos strong { margin-bottom: 0; }
   .duvidas-home__passos { flex-direction: column; }
-  .home-live .convite-final { padding-block: 38px 24px; }
-  .convite-final .fecho__acoes { width: 100%; }
+  .home-live .convite-final {
+    padding-block: 22px 14px;
+    background: radial-gradient(ellipse 230px 165px at 94% 20%, #194788, transparent), #0c2041;
+  }
+  .convite-final::before { mask-image: linear-gradient(230deg, #000, transparent 38%); }
+  .convite-final > .wrap {
+    max-width: 480px;
+    grid-template-columns: minmax(0, 1fr) clamp(76px, 22vw, 106px);
+    grid-template-areas: "titulo pasta" "apoio apoio" "acoes acoes";
+    gap: 8px;
+  }
+  .home-live .convite-final h2 { align-self: center; font-size: clamp(24px, 6.5vw, 29px); }
+  .home-live .convite-final .fecho__acoes { margin-top: 8px; gap: 2px; }
+  .home-live .convite-final .fecho__acoes .btn { min-height: 48px; }
 }

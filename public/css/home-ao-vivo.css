@@ -556,7 +556,6 @@
 }
 
 @media (max-width: 699px) {
-  .home-live .consultas-home__catalogo,
   .home-live .prices-foot .link,
   .public-site:has(.home-live) .od-home-footer a {
     display: inline-flex;

@@ -195,6 +195,18 @@
             @endforeach
         </div>
 
-        <a class="consultas-home__catalogo descobre__catalogo" href="#modal-catalogo" data-abrir="modal-catalogo" aria-haspopup="dialog">Ver catálogo de consultas <span aria-hidden="true">→</span></a>
+        <div class="descobre__rodape">
+            <button type="button" class="descobre__catalogo" data-abrir="modal-catalogo" aria-controls="modal-catalogo" aria-haspopup="dialog">
+                <svg class="descobre__grade" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                    <rect x="1" y="1" width="11" height="11" rx="3" fill="#dbeaff"/>
+                    <rect x="15" y="1" width="11" height="11" rx="3" fill="#75b5ff"/>
+                    <rect x="1" y="15" width="11" height="11" rx="3" fill="#75b5ff"/>
+                    <path d="m23 23 3.5 3.5" stroke="#9bcaff" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="19.8" cy="19.8" r="4.6" stroke="#f4faff" stroke-width="2.4"/>
+                </svg>
+                Ver catálogo de consultas
+                <svg class="descobre__seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+            </button>
+        </div>
     </div>
 </section>
