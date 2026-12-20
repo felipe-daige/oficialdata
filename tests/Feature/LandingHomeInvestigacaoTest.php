@@ -50,7 +50,7 @@ it('abre com investigação, duas saídas e a rede de exemplo', function () {
         ->and($xpath->query('//*[@id="fechamento"][@tabindex="-1"]')->length)->toBe(1);
 
     $contatos = $xpath->query('//a[@aria-label="Falar com especialista no WhatsApp"]');
-    expect($contatos->length)->toBe(4);
+    expect($contatos->length)->toBe(5);
     foreach ($contatos as $contato) {
         expect($contato->getAttribute('href'))->toBe(config('support.comercial_whatsapp_url'))
             ->and($contato->getAttribute('target'))->toBe('_blank')
@@ -226,13 +226,12 @@ it('explica em três passos e fala com quatro públicos', function () {
         expect($xpath->query('//section[@id="como-funciona"]//ol/li[@id="'.$id.'"][not(@hidden)]')->length)->toBe(1);
     }
 
-    // "Para quem" virou uma faixa logo abaixo do topo (Felipe, 09/12/2026, no molde da Meta Tech):
-    // rótulo e quatro etiquetas com link, sem cards nem imagens.
-    $topo = $xpath->query('//section[@id="topo"]')->item(0);
+    // Depois dos exemplos, a faixa liga cada público à sua página.
+    $descobre = $xpath->query('//section[@id="descobre"]')->item(0);
     $faixa = $xpath->query('//*[@id="para-quem"][@data-faixa-publicos]')->item(0);
     expect($faixa)->not->toBeNull()
         ->and($faixa->nodeName)->not->toBe('section')
-        ->and($xpath->query('following-sibling::*[1][@id="para-quem"]', $topo)->length)->toBe(1)
+        ->and($xpath->query('following-sibling::*[1][@id="para-quem"]', $descobre)->length)->toBe(1)
         ->and(homeInvestigacaoTexto($faixa))->toContain('Feita para quem precisa decidir');
     // Letreiro (09/12/2026): oito públicos, sem contabilidade (Felipe desvinculou o contador da vitrine).
     // A segunda cópia da lista existe só para o loop e fica fora do leitor de tela e do Tab.
@@ -266,13 +265,13 @@ it('mostra os quatro públicos principais e os logos oficiais logo depois da fai
         iterator_to_array($principais),
     ))->toBe(['Advocacia', 'Imobiliárias', 'Crédito e cobrança', 'Empresas']);
 
-    $faixa = $xpath->query('//*[@id="para-quem"]/following-sibling::*[1][@data-fontes-oficiais]')->item(0);
+    $faixa = $xpath->query('//*[@id="topo"]/following-sibling::*[1][@data-fontes-oficiais]')->item(0);
     expect($faixa)->not->toBeNull()
         ->and(homeInvestigacaoTexto($faixa))->toContain('Direto da fonte oficial')
         ->and($xpath->query('.//img[string-length(normalize-space(@alt)) > 0]', $faixa)->length)->toBeGreaterThanOrEqual(6);
 });
 
-it('fecha com API, seis perguntas e as duas saídas', function () {
+it('mostra a API, ilustra as dúvidas e repete as ações da ficha no fim da página', function () {
     $html = $this->get('/')->assertOk()->getContent();
     $xpath = homeInvestigacaoXpath($html);
 
@@ -295,6 +294,14 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
         'Tem API?',
         'Posso testar o plano '.\App\Support\TrialOferta::plano().'?',
     ]);
+
+    $duvidas = $xpath->query('//section[@id="duvidas"]')->item(0);
+    expect($xpath->query('.//details[@open]', $duvidas)->length)->toBe(1)
+        ->and($xpath->query('.//details[1][@open]//a', $duvidas)->length)->toBe(3)
+        ->and($xpath->query('.//summary/svg[@aria-hidden="true"]', $duvidas)->length)->toBe(6)
+        ->and($xpath->query('.//details//img', $duvidas)->length)->toBe(3)
+        ->and($xpath->query('.//a[@href="#planos"]', $duvidas)->length)->toBe(1)
+        ->and($xpath->query('.//a[@href="'.route('apis').'"]', $duvidas)->length)->toBe(1);
 
     $fecho = $xpath->query('//section[@data-fechamento]')->item(0);
     expect($fecho)->not->toBeNull();
@@ -319,6 +326,9 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
         ->not->toMatch('/\d+\s+(achados|pontos de atenção)/u')
         ->and($links)->toBe([['Iniciar investigação', route('signup')], ['Falar com especialista', config('support.comercial_whatsapp_url')]])
         ->and($html)->not->toContain('O que ainda está em desenvolvimento?');
+
+    $convite = $xpath->query('following-sibling::*[1][@data-cta-final]//a', $duvidas);
+    expect(array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($convite)))->toBe($links);
 
     $pdf = $xpath->query('.//a[normalize-space(.)="Ver exemplo do PDF"]', $fecho)->item(0);
     expect($pdf?->getAttribute('href'))->toBe(\App\Support\Landing\FichaFechamento::exemploPdfUrl('home'))->not->toBeNull()

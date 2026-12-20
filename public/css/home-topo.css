@@ -65,7 +65,7 @@
   background: transparent;
 }
 [data-theme="dark"] .home-live .contato-especialista,
-.home-live :is(.home-api, .fecho) .contato-especialista {
+.home-live :is(.home-api, .fecho, .convite-final) .contato-especialista {
   --whatsapp: #67e3b0;
   --contato: #f5f9ff;
 }
@@ -205,7 +205,10 @@
 .rede__fonte { display: block; margin-top: 3px; font-size: 14px; letter-spacing: 0; color: var(--muted); }
 
 @media (min-width: 1100px) {
-  .home-topo { min-height: clamp(500px, calc(100svh - 72px - 64px), 950px); }
+  /* A primeira tela inclui o cabeçalho e a faixa de órgãos. */
+  .home-live { --altura-fontes: clamp(70px, 10svh, 90px); }
+  .home-topo { min-height: clamp(490px, calc(100svh - 72px - var(--altura-fontes)), 950px); }
+  .home-live .home-topo + .fontes-oficiais { display: grid; align-items: center; padding-block: 0; min-height: var(--altura-fontes); }
 }
 @media (min-width: 980px) and (max-width: 1199px) {
   .home-topo .home-topo__in { gap: 22px; }
@@ -638,12 +641,12 @@
 }
 
 .home-live .fontes-oficiais { padding-block: 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
-.home-live .fontes-oficiais__in { display: flex; align-items: center; justify-content: center; gap: 16px; }
-.home-live .fontes-oficiais h2 { color: var(--ink); font-size: 14px; font-weight: 700; }
-.home-live .fontes-oficiais__logos { display: flex; gap: 8px; }
+.home-live .fontes-oficiais__in { display: flex; align-items: center; justify-content: center; gap: clamp(16px, 2.5vw, 40px); }
+.home-live .fontes-oficiais h2 { color: var(--ink); font-size: 16px; font-weight: 650; text-align: center; }
+.home-live .fontes-oficiais__logos { display: flex; gap: clamp(8px, 1.3vw, 22px); }
 .home-live .fontes-oficiais__placa {
   position: relative;
-  width: clamp(44px, 6.8vw, 56px);
+  width: clamp(44px, 6.6vw, 56px);
   aspect-ratio: 1;
   overflow: hidden;
   border: 1px solid #dce4ed;
@@ -654,7 +657,7 @@
 .home-live .fontes-oficiais__janela { position: absolute; top: 7px; bottom: 7px; left: 50%; overflow: hidden; transform: translateX(-50%); }
 .home-live .fontes-oficiais__janela img { display: block; width: auto; max-width: none; height: 100%; }
 @media (max-width: 699px) {
-  .home-live .fontes-oficiais__in { display: grid; justify-content: stretch; gap: 8px; }
+  .home-live .fontes-oficiais__in { display: grid; max-width: 360px; gap: 12px; grid-template-columns: 1fr; }
   .home-live .fontes-oficiais__logos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; }
   .home-live .fontes-oficiais__placa { width: min(100%, 56px); }
 }

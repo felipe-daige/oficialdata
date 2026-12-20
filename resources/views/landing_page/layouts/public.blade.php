@@ -88,6 +88,7 @@
     @if(($initialView ?? '') === 'paginas.inicio')
         <link rel="stylesheet" href="{{ asset('css/home-processos.css') }}?v={{ filemtime(public_path('css/home-processos.css')) }}">
         <link rel="stylesheet" href="{{ asset('css/home-caso.css') }}?v={{ filemtime(public_path('css/home-caso.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/home-duvidas.css') }}?v={{ filemtime(public_path('css/home-duvidas.css')) }}">
     @elseif(($initialView ?? '') === 'paginas.publico')
         <link rel="stylesheet" href="{{ asset('css/publico.css') }}?v={{ filemtime(public_path('css/publico.css')) }}">
     @endif
