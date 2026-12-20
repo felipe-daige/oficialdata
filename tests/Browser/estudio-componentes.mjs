@@ -7,21 +7,20 @@ export function componentes(html) {
         .replace(/@if .*|@endif|@csrf/g, "")
         .replace(/{{ .*NomePlano.* }}/, "Comercial")
         .replace(/<x-franquia-consumo .*\/>/, `
-            <svg class="studioMeter" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/></svg>
-            <span class="studioQuota">
-                <span>Consultas</span><span class="studioAmount"><b>105</b> de 175</span>
-                <span class="studioTrack"><span style="width:60%"></span></span>
+            <svg class="studioMeter" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 15v-3m4 3V8m4 7v-5"/></svg>
+            <span class="studioAvailable">Livres</span>
+            <span class="studioQuota" data-franquia="consultas">
+                <span>Consultas <span class="studioPeriod">hoje</span></span>
+                <span class="studioAmount"><b>105</b><span class="studioOf"> de </span>175</span>
             </span>
-            <span class="studioQuota">
-                <span>Cartório sem taxa</span><span class="studioAmount"><b>3</b> de 8</span>
-                <span class="studioTrack"><span style="width:37.5%"></span></span>
+            <span class="studioQuota" data-franquia="cartorio">
+                <span>Cartório sem taxa <span class="studioPeriod">hoje</span></span>
+                <span class="studioAmount"><b>3</b><span class="studioOf"> de </span>8</span>
             </span>
-            <span class="studioHint"><svg aria-hidden="true"></svg>Disponíveis até meia-noite</span>
-            <span class="studioQuota" title="Consultas especiais">
-                <span>Especiais</span><span class="studioAmount"><b>120</b> de 150</span>
-                <span class="studioTrack"><span style="width:80%"></span></span>
-            </span>
-            <span class="studioHint"><svg aria-hidden="true"></svg>Renovação mensal</span>`);
+            <span class="studioQuota" data-franquia="especiais">
+                <span>Especiais <span class="studioPeriod">no mês</span></span>
+                <span class="studioAmount"><b>120</b><span class="studioOf"> de </span>150</span>
+            </span>`);
     return html.replace("<x-estudio.sidebar />", sidebar)
         .replace("<x-estudio.header />", view("header").replace(/{{ .*? }}/g, ""));
 }

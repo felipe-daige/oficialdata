@@ -459,19 +459,51 @@ try {
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#casos");
             const plan = p.locator("#rail .studioPlan");
             assert.equal(await plan.getAttribute("href"), "/app/saldo");
+            assert.equal(await plan.locator(".studioAvailable").innerText(), "Livres");
+            assert.ok(await plan.locator(".studioPlanName").evaluate((title) => {
+                const name = title.textContent;
+                title.textContent = "Plano Investigação 50";
+                const fits = title.clientHeight <= 22 && title.scrollWidth <= title.clientWidth;
+                title.textContent = name;
+                return fits;
+            }));
             assert.ok(await plan.evaluate((el) => {
                 const quotas = [...el.querySelectorAll(".studioQuota")];
-                return el.scrollWidth <= el.clientWidth && quotas.length === 3 && quotas.every((quota) => {
-                    const [label, amount, track] = [...quota.children].map(child => child.getBoundingClientRect());
-                    return label.bottom <= track.top && amount.bottom <= track.top
-                        && Math.abs(label.y - amount.y) < 4 && Math.abs(amount.right - track.right) < 1;
-                });
+                const right = el.querySelector(".studioAvailable").getBoundingClientRect().right;
+                return el.scrollWidth <= el.clientWidth && el.clientHeight <= 120
+                    && quotas.length === 3 && quotas.every((quota) => {
+                        const [label, amount] = [...quota.children].map(child => child.getBoundingClientRect());
+                        return label.height <= 22 && label.right < amount.left
+                            && Math.abs(label.y - amount.y) < 2 && Math.abs(amount.right - right) < 1;
+                    });
             }));
+            await p.evaluate(() => window.atualizarSaldoCota({ eixo: "especiais", restante: 30, limite: 150 }));
+            assert.deepEqual(await plan.locator(".studioAmount b").allTextContents(), ["105", "3", "30"]);
+            assert.equal(await plan.locator(".studioQuotaLow").getAttribute("data-franquia"), "especiais");
+            await p.evaluate(() => window.atualizarSaldoCota({ eixo: "especiais", restante: 120, limite: 150 }));
+            assert.equal(await plan.locator(".studioQuotaLow").count(), 0);
             if (width === 390 || width === 1440) {
                 if (width === 1440) await p.setViewportSize({ width: 1280, height: 720 });
                 assert.ok(await p.locator("#rail .studioLinks").evaluate(el => el.scrollHeight <= el.clientHeight));
                 assert.ok(await p.locator("#rail footer").evaluate(el => el.scrollHeight <= el.clientHeight));
                 if (width === 1440) await p.setViewportSize({ width, height: 900 });
+            }
+            if (width === 390) {
+                await p.setViewportSize({ width: 667, height: 320 });
+                assert.ok(await plan.evaluate((el) => {
+                    const hint = document.createElement("span");
+                    hint.className = "studioHint";
+                    hint.textContent = "Limite do teste atingido";
+                    el.querySelector('[data-franquia="especiais"]').append(hint);
+                    const footer = el.closest("footer");
+                    const bounds = footer.getBoundingClientRect();
+                    const fits = el.getBoundingClientRect().top >= bounds.top
+                        && hint.getBoundingClientRect().bottom <= footer.querySelector("form").getBoundingClientRect().top
+                        && footer.scrollHeight <= footer.clientHeight;
+                    hint.remove();
+                    return fits;
+                }));
+                await p.setViewportSize({ width, height: 844 });
             }
             await capture("menu-" + theme);
             if (width <= 820) await p.keyboard.press("Escape");

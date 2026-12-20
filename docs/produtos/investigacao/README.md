@@ -19,7 +19,7 @@ Log 20/12/2026 — Validados em Chromium, WebKit e Firefox a busca do Início e 
 
 Log 20/12/2026 — `POST /app/investigacao/estudio/pessoas` registra a origem **Cadastro manual** na conta titular e devolve 201. Um documento repetido na conta abre a ficha existente com 200 e preserva nome, anotações e origens. Validação comum ao novo caso, inclusive para CNPJ alfanumérico.
 
-- [x] 20/12/2026 — O [menu do Estúdio](../../plataforma/sidebar.md#navegação-do-estúdio) mostra a cota de consultas especiais separada das consultas e dos atos de cartório do dia.
+- [x] 20/12/2026 — O [menu do Estúdio](../../plataforma/sidebar.md#navegação-do-estúdio) mostra as cotas do plano em uma linha por categoria. A coluna **Livres** separa o saldo das especiais do mês dos saldos de consultas e atos de cartório do dia. Nos planos Investigação, o menu mostra **Localizações hoje** e **Crédito no ciclo**.
 
 - [x] 20/12/2026 — Início e Casos oferecem **Novo caso** no topo. O resumo volta para Casos e abre o quadro. O quadro volta ao resumo, a ficha dá acesso a Consultar e às demais ações. Em Consultas, **Histórico** abre os resultados salvos e o caminho de volta mantém a seleção e a rolagem do catálogo.
 
@@ -162,6 +162,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — O resumo do plano usa números alinhados e tons neutros. Em uma busca por nome simulada, só o saldo de especiais mudou, de 123 para 122. O link para o saldo funcionou por toque e teclado.
 
 - 20/12/2026 — Conferidos o Estúdio e o painel nos dois temas. O Raio-X reserva primeiro o lote e confirma a Busca Nacional em separado. As buscas diretas devolvem o contador atualizado e recusam cobrança acima do valor confirmado.
 
