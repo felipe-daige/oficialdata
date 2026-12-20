@@ -2,10 +2,10 @@
     $fechoIcones = \App\Support\Landing\PaginasPublico::ICONES;
     $fechoPdf = $ficha['pdf'] ?? null;
 @endphp
-<section class="fecho" id="fechamento" aria-labelledby="fecho-titulo" data-fechamento>
+<section class="fecho" id="fechamento" aria-labelledby="fecho-titulo" data-fechamento tabindex="-1">
   <div class="wrap fecho__in">
     <div class="fecho__texto">
-      <h2 id="fecho-titulo">{{ $ficha['titulo'] }} <span>investigue.</span></h2>
+      <h2 id="fecho-titulo">{{ $ficha['titulo'] }} <span>{{ $ficha['destaque'] }}</span></h2>
       <p>{{ $ficha['apoio'] }}</p>
     </div>
 
@@ -56,13 +56,13 @@
 
     <div class="fecho__saida">
       <div class="fecho__acoes">
-        <a class="btn fecho__cta" href="{{ $fechoCadastro ?? route('signup') }}">Começar grátis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+        <a class="btn fecho__cta" href="{{ $fechoCadastro ?? route('signup') }}">Iniciar investigação <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
         <a class="btn fecho__cta fecho__cta--contorno" href="{{ config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12ZM10 8.5l-1 1c0 2.5 3 5.5 5.5 5.5l1-1-2-1-1 1a6 6 0 0 1-2.5-2.5l1-1Z"/></svg>Falar com especialista</a>
       </div>
       <ul class="fecho__garantias" role="list">
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $fechoIcones['cartao'] }}"/></svg>Sem cartão</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $fechoIcones['dinheiro'] }}"/></svg>Paga só o que usar</li>
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $fechoIcones['escudo'] }}"/></svg><span>Origem oficial<span class="fecho__garantia-longa"> em cada achado</span></span></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $fechoIcones['dinheiro'] }}"/></svg>Conta grátis</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $fechoIcones['escudo'] }}"/></svg><span>Fonte indicada<span class="fecho__garantia-longa"> em cada resultado</span></span></li>
       </ul>
     </div>
   </div>

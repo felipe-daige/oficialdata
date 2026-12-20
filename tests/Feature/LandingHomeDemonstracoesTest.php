@@ -12,8 +12,6 @@ uses(RefreshDatabase::class);
 beforeEach(fn () => Http::preventStrayRequests());
 
 it('apresenta as seções da home de investigação na ordem', function () {
-    // Home "Investigação" (09/12/2026): topo, seis categorias, consulta, como funciona, públicos,
-    // planos, API, perguntas e fechamento. Saíram órbita, ferramentas, demonstração e catálogo aberto.
     (new SubscriptionPlanSeeder)->run();
     $html = $this->get('/')->assertOk()->getContent();
     $dom = new DOMDocument;
@@ -26,13 +24,14 @@ it('apresenta as seções da home de investigação na ordem', function () {
         $titulos[] = trim(preg_replace('/\s+/u', ' ', $titulo->textContent));
     }
     expect($titulos)->toBe([
-        'Investigue antes de decidir.',
+        'Quem você quer investigar?',
+        'Direto da fonte oficial',
         'O que você descobre',
-        'Do documento ao comprovante.',
+        'Do CPF à rede de vínculos',
         'Comece grátis. Assine quando consultar todo dia.',
         'Leve as consultas para o seu sistema.',
         'Perguntas frequentes',
-        'Comece pela primeira consulta.',
+        'O que liga Maria à Alfa Logística?',
     ]);
     expect($html)->toContain('id="modal-catalogo"')
         ->not->toContain('data-home-orbita', 'id="ferramentas"', 'id="demo-consultar"', 'id="catalogo-dados"', 'data-planos-abas');

@@ -107,7 +107,26 @@
                 on(a,'click',()=>{parar();mostrar(i);});
                 on(a,'keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1,Home:-atual,End:abas.length-1-atual}[e.key];if(d!==undefined){e.preventDefault();parar();mostrar((atual+d+abas.length)%abas.length,true);}});
             });
-            const porHash=()=>{const i=paineis.findIndex(p=>'#'+p.id===location.hash);if(i>=0){parar();mostrar(i);requestAnimationFrame(()=>descobre.scrollIntoView({block:'start'}));}};
+            // Ativa o painel antes da navegação nativa, inclusive ao repetir a mesma âncora.
+            const abrirAssunto = hash => {
+                const i = paineis.findIndex(p => '#' + p.id === hash);
+                if (i < 0) return;
+                parar();
+                mostrar(i);
+                return paineis[i];
+            };
+            home.querySelectorAll('[data-rede-card]').forEach(link => {
+                on(link, 'click', evento => {
+                    if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+                    abrirAssunto(link.hash);
+                });
+            });
+            const porHash = () => {
+                const painel = abrirAssunto(location.hash);
+                if (painel && painel !== document.activeElement) {
+                    requestAnimationFrame(() => descobre.scrollIntoView({block: 'start'}));
+                }
+            };
             on(window,'hashchange',porHash);
             descobre.setAttribute('data-pronto','');
             mostrar(0);porHash();
@@ -151,6 +170,10 @@
                 if (!celular.matches) return;
                 const visivel = entradas.find(entrada => entrada.intersectionRatio >= .6);
                 if (!visivel) return;
+                // Uma troca rápida pode deixar na fila eventos de um passo que já saiu da tela.
+                const centro = lista.getBoundingClientRect().left + lista.clientWidth / 2;
+                const {left, right} = visivel.target.getBoundingClientRect();
+                if (left > centro || right < centro) return;
                 const indice = telas.indexOf(visivel.target);
                 seletor.marcar(indice);
                 atualizarPaineis(indice);

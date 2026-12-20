@@ -8,23 +8,24 @@ final class FichaFechamento
 {
     private const FICHAS = [
         'home' => [
-            'titulo' => 'Antes de fechar negócio,',
-            'apoio' => 'Bens, vínculos, processos e dívidas de uma pessoa ou empresa. Cada achado com a origem oficial.',
-            'historia' => 'O resultado da investigação da Maria, pronto em PDF.',
+            'titulo' => 'O que liga Maria à',
+            'destaque' => 'Alfa Logística?',
+            'apoio' => 'Maria é sócia. Com o CNPJ da empresa, você pode identificar os outros dois sócios e localizar bens.',
+            'historia' => 'Ficha de exemplo com dados fictícios',
             'secao' => 'Patrimônio e vínculos',
             'linhas' => [
-                ['icone' => 'escudo', 'rotulo' => 'Situação do CPF', 'valor' => 'Regular', 'origem' => 'Receita Federal'],
-                ['icone' => 'dinheiro', 'rotulo' => 'Renda presumida', 'valor' => 'R$ 4 a 6 mil', 'origem' => 'Estimativa'],
-                ['icone' => 'telefone', 'rotulo' => 'Telefone', 'valor' => '(11) 9••••-4821', 'origem' => 'Localização'],
-                ['icone' => 'local', 'rotulo' => 'Endereço', 'valor' => 'Rua das ••••, 120', 'origem' => 'Localização'],
-                ['icone' => 'imovel', 'rotulo' => 'Imóveis', 'valor' => '2 matrículas', 'origem' => 'Registro de Imóveis'],
-                ['icone' => 'empresa', 'rotulo' => 'Empresas', 'valor' => 'Sócia de 1', 'origem' => 'Receita Federal'],
-                ['icone' => 'veiculo', 'rotulo' => 'Veículo', 'valor' => 'ABC•D23, 2021', 'origem' => 'Renajud'],
-                ['icone' => 'dinheiro', 'rotulo' => 'A receber', 'valor' => 'R$ 312,00', 'origem' => 'Banco Central'],
+                'cpf' => ['icone' => 'escudo', 'rotulo' => 'Situação do CPF', 'valor' => 'Regular', 'origem' => 'Receita Federal'],
+                'renda' => ['icone' => 'dinheiro', 'rotulo' => 'Renda presumida', 'valor' => 'R$ 4 a 6 mil', 'origem' => 'Estimativa'],
+                'telefone' => ['icone' => 'telefone', 'rotulo' => 'Telefone', 'valor' => '(11) 9••••-4821', 'origem' => 'Localização'],
+                'endereco' => ['icone' => 'local', 'rotulo' => 'Endereço', 'valor' => 'Rua das ••••, 120', 'origem' => 'Localização'],
+                'imoveis' => ['icone' => 'imovel', 'rotulo' => 'Imóveis', 'valor' => '2 matrículas', 'origem' => 'Registro de Imóveis'],
+                'veiculo' => ['icone' => 'veiculo', 'rotulo' => 'Veículo', 'valor' => 'ABC•D23, 2021', 'origem' => 'Renajud'],
+                'empresa' => ['icone' => 'empresa', 'rotulo' => 'Empresa', 'valor' => 'Alfa Logística', 'origem' => 'Receita Federal'],
+                'vinculo' => ['icone' => 'pessoa', 'rotulo' => 'Vínculo', 'valor' => 'Sócia', 'origem' => 'Receita Federal'],
             ],
             'atencao' => [
-                ['rotulo' => 'Processos', 'origem' => 'TJSP e TRF3', 'valor' => '3 cíveis'],
-                ['rotulo' => 'Protestos', 'origem' => 'Cartórios de protesto', 'valor' => 'R$ 4.380,00'],
+                'processos' => ['icone' => 'juridico', 'rotulo' => 'Processos', 'origem' => 'TJSP e TRF3', 'valor' => '3 ações cíveis'],
+                'protestos' => ['icone' => 'divida', 'rotulo' => 'Protestos', 'origem' => 'Cartórios de protesto', 'valor' => 'R$ 4.380,00'],
             ],
             'nada' => 'Nada consta: dívida ativa, sanções e óbito',
         ],
@@ -41,7 +42,7 @@ final class FichaFechamento
                 ['icone' => 'imovel', 'rotulo' => 'Imóveis', 'valor' => '3 matrículas', 'origem' => 'Registro de Imóveis'],
                 ['icone' => 'veiculo', 'rotulo' => 'Veículos', 'valor' => '2 veículos', 'origem' => 'Histórico nacional por CPF'],
                 ['icone' => 'empresa', 'rotulo' => 'Empresas', 'valor' => 'Sócio de 2', 'origem' => 'Receita Federal'],
-                ['icone' => 'dinheiro', 'rotulo' => 'A receber', 'valor' => 'R$ 1.180,00', 'origem' => 'Banco Central'],
+                ['icone' => 'doc', 'rotulo' => 'Matrícula', 'valor' => 'Sem penhora', 'origem' => 'Registro de Imóveis'],
             ],
             'atencao' => [
                 ['rotulo' => 'Processos', 'origem' => 'Busca nacional', 'valor' => '7, 2 execuções'],
@@ -81,8 +82,8 @@ final class FichaFechamento
                 ['icone' => 'local', 'rotulo' => 'Endereço', 'valor' => 'Rua ••••, 310', 'origem' => 'Localização'],
                 ['icone' => 'imovel', 'rotulo' => 'Imóveis', 'valor' => '1 matrícula', 'origem' => 'Registro de Imóveis'],
                 ['icone' => 'veiculo', 'rotulo' => 'Veículos', 'valor' => '1 veículo', 'origem' => 'Histórico nacional por CPF'],
-                ['icone' => 'empresa', 'rotulo' => 'Empresas', 'valor' => 'Nenhuma', 'origem' => 'Receita Federal'],
-                ['icone' => 'dinheiro', 'rotulo' => 'A receber', 'valor' => 'R$ 85,00', 'origem' => 'Banco Central'],
+                ['icone' => 'local', 'rotulo' => 'Cidade', 'valor' => 'Belo Horizonte, MG', 'origem' => 'Localização'],
+                ['icone' => 'empresa', 'rotulo' => 'Empresas', 'valor' => 'Sócio de 1', 'origem' => 'Receita Federal'],
             ],
             'atencao' => [
                 ['rotulo' => 'Protestos', 'origem' => 'Cartórios de protesto', 'valor' => 'R$ 8.900,00'],
@@ -122,6 +123,7 @@ final class FichaFechamento
         $empresa = $chave === 'empresas';
 
         return $ficha + [
+            'destaque' => 'investigue.',
             'iniciais' => $pessoa['iniciais'],
             'nome' => $pessoa['nome'],
             'documento' => $empresa ? 'CNPJ 00.000.000/0001-00' : 'CPF 000.000.000-00',

@@ -14,7 +14,7 @@
      em qual delas está o que ele procura. Aqui a mesma lista filtra: cada fonte aparece uma vez
      e declara quais documentos aceita — o que também tira 41 cartões duplicados do HTML.
 
-     Parâmetros: $id, $fontes (catálogo completo), $totalPj, $totalPf e $semPreco (opcional; a
+     Parâmetros: $id, $fontes e $semPreco (opcional; a
      home usa true desde 09/12/2026: preço avulso de fonte pública assusta quem ainda não assinou). --}}
 @php($semPreco = $semPreco ?? false)
 <dialog id="{{ $id }}" class="od-cat-modal" aria-labelledby="{{ $id }}-titulo">
@@ -31,8 +31,6 @@
     @include('landing_page.partials.catalogo-vitrine', [
         'id' => $id,
         'fontes' => $fontes,
-        'totalPj' => $totalPj,
-        'totalPf' => $totalPf,
         'semPreco' => $semPreco,
     ])
 

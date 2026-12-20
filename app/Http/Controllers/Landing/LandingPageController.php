@@ -30,19 +30,15 @@ class LandingPageController extends Controller
 
         return $this->renderLanding($request, 'paginas.inicio', [
             'title' => 'OficialData | Investigação de pessoas, empresas e imóveis com dados oficiais',
-            'description' => 'Investigue pessoas, empresas, imóveis e veículos: cadastro, bens, processos, protestos e dívidas, com o documento oficial de cada resultado.',
+            'description' => 'Comece com um nome, CPF ou CNPJ. Siga os vínculos entre pessoas e empresas, localize imóveis e veículos e consulte processos com a origem de cada resultado.',
             'canonical' => Marca::url().'/',
             'og_type' => 'website',
-            'og_title' => 'Investigue antes de decidir. OficialData',
+            'og_title' => 'Quem você quer investigar? | OficialData',
         ], [
             'planosLanding' => $planos,
             'apisAbertas' => count($catalogoApis->abertasNaVitrine()),
             'homeAoVivo' => HomeAoVivo::dados($catalogo, $planos),
-            'totalFontes' => ResumoFontesPublicas::totalCatalogo(),
-            // Busca, contagens e modal da D2 compartilham o catálogo público e seus preços vivos.
             'catalogoFontes' => $catalogo,
-            'catalogoFontesPj' => count(ResumoFontesPublicas::catalogoPublico('PJ')),
-            'catalogoFontesPf' => count(ResumoFontesPublicas::catalogoPublico('PF')),
         ]);
     }
 
@@ -88,10 +84,9 @@ class LandingPageController extends Controller
      */
     public function publico(Request $request, string $publico)
     {
-        $catalogoPublico = ResumoFontesPublicas::catalogoPublico();
-        $pagina = PaginasPublico::dados($publico, $catalogoPublico);
-        $planos = SubscriptionPlan::allActive();
         $catalogo = ResumoFontesPublicas::catalogoComDestaques();
+        $pagina = PaginasPublico::dados($publico, $catalogo);
+        $planos = SubscriptionPlan::allActive();
 
         return $this->renderLanding($request, 'paginas.publico', [
             'title' => $pagina['seo_title'],
@@ -103,8 +98,6 @@ class LandingPageController extends Controller
             'pagina' => $pagina,
             'homeAoVivo' => HomeAoVivo::dados($catalogo, $planos),
             'catalogoFontes' => $catalogo,
-            'catalogoFontesPj' => count(ResumoFontesPublicas::catalogoPublico('PJ')),
-            'catalogoFontesPf' => count(ResumoFontesPublicas::catalogoPublico('PF')),
         ]);
     }
 

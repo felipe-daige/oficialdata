@@ -20,10 +20,10 @@
       <h1 id="topo-titulo">{{ $p['titulo'] }} <span>{{ $p['destaque'] }}</span></h1>
       <p class="pub-topo__apoio">{{ $p['apoio'] }}</p>
       <div class="pub-topo__acoes">
-        <a class="btn btn--primary pub-topo__cta" href="{{ $cadastro }}">Começar grátis</a>
+        <a class="btn btn--primary pub-topo__cta" aria-describedby="topo-nota" href="{{ $cadastro }}">Iniciar investigação</a>
         <a class="btn btn--ghost pub-topo__cta pub-topo__cta--contato" href="{{ $whats }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></svg>Falar com especialista</a>
       </div>
-      <p class="pub-topo__nota">Conta grátis, sem cartão. Nos planos, as consultas do dia são de graça.</p>
+      <p id="topo-nota" class="pub-topo__nota">Conta grátis, sem cartão. Você vê o preço antes de confirmar cada consulta.</p>
     </div>
 
     <figure class="pub-ficha" data-publico-ficha>
@@ -231,5 +231,5 @@
 @include('landing_page.partials.home.fechamento', ['ficha' => \App\Support\Landing\FichaFechamento::para($p['slug']), 'fechoCadastro' => $cadastro])
 
 @include('landing_page.partials.home.barra-fixa', ['fechoCadastro' => $cadastro])
-@include('landing_page.partials.modal-catalogo', ['id' => 'modal-catalogo', 'fontes' => $catalogoFontes, 'totalPj' => $catalogoFontesPj, 'totalPf' => $catalogoFontesPf, 'semPreco' => true])
+@include('landing_page.partials.modal-catalogo', ['id' => 'modal-catalogo', 'fontes' => $catalogoFontes, 'semPreco' => true])
 </div>

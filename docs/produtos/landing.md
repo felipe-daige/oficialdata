@@ -1,8 +1,8 @@
 ---
 status: em-andamento
-atualizado: 2026-12-10
+atualizado: 2026-12-20
 owner: OficialData
-tags: [landing, banners, capturas, home]
+tags: [landing, investigacao, banners, capturas, home]
 ---
 
 # Landing — provas visuais da home
@@ -12,7 +12,13 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 ## O que a home mostra hoje
 
-`resources/views/landing_page/paginas/inicio.blade.php`:
+A home (`resources/views/landing_page/paginas/inicio.blade.php`) usa o exemplo fictício de Maria A. Souza para explicar como seguir um vínculo do CPF ao CNPJ.
+
+- [x] 20/12/2026 — “Quem você quer investigar?” abre a home. “Iniciar investigação” leva ao cadastro gratuito e preserva o perfil nas páginas por público. O visitante também pode consultar um CNPJ sem cadastro, falar com um especialista ou abrir a ficha com PDF.
+- A pasta 3D conecta quatro resultados em HTML. Cada cartão abre o assunto correspondente em “O que você descobre”. A página mantém os exemplos e as âncoras disponíveis sem JavaScript. A pasta tem prioridade de carregamento e as três imagens de “Como funciona” carregam sob demanda.
+- O topo, os exemplos de Maria e o fechamento compartilham `FichaFechamento::para('home')`. Ao mudar uma ficha, confira também o PDF de exemplo da página. A home e as quatro páginas por público usam `ResumoFontesPublicas::catalogoComDestaques()` nas contagens e no modal. Valores a receber fica fora desse recorte. O catálogo de preços mantém a consulta.
+
+## Histórico das seções
 
 - [x] 10/12/2026 — PDF de exemplo no fechamento: um por página (home e os 4 públicos), gerado da mesma `FichaFechamento::para()` que desenha a ficha, uma página A4 com marca d'água "EXEMPLO" e dados fictícios, em `public/binary_files/exemplos/relatorio-exemplo-{chave}.pdf` (bind-mount; `public/exemplos` não chegaria à produção). O link "Ver exemplo do PDF" acende sozinho quando o arquivo existe. Corrigido o espaço dobrado em "Origem oficial em cada achado" no computador.
 - [x] 10/12/2026 — Revisão do PR #356: a API usava `repeat()` no atalho `grid-template` com áreas, que o navegador descarta inteiro, e entre 700 e 1099 px os blocos se sobrepunham; agora é uma coluna até 1099 px e duas a partir de 1100, com teste que barra `repeat()` nesse atalho. No celular: até 6 etiquetas e 3 linhas no exemplo de cada assunto, API sem etiquetas, ficha do fechamento mais compacta, sombra que não escurece os botões, linhas da ficha fora do Tab, ícones certos nas garantias. Alturas a 390 px: descobre 1.375, como funciona 742, planos 947, API 1.035, fechamento 1.267 (o QA do celular trava esses tetos e mede também 768 e 1024).
@@ -52,7 +58,7 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 - [x] 04/12/2026 — Grade de consultas com alturas iguais, listas de leitura direta e três, duas ou uma coluna conforme a largura.
 - [x] 04/12/2026 — Consultas em cards por assunto, com indicação de uso e exemplos filtrados pelas chaves do catálogo público.
 - [x] 04/12/2026 — A home apresenta consultas por assunto e exemplos de uso por profissão logo após a abertura. A busca e o comprovante do TJSP ficam visíveis juntos. As oito ferramentas têm descrição e link direto.
-- A busca da home aceita fonte, órgão ou assunto. O botão da abertura leva diretamente ao catálogo completo com preços.
+- A busca por fonte, órgão ou assunto fica no modal do catálogo. Na home e nas páginas por público, os cartões omitem o preço avulso.
 
 - 🔴 **Fontes sensíveis ficam fora da porta de entrada, de propósito**: antecedentes criminais,
   mandados de prisão e afins não abrem a home.
@@ -81,14 +87,9 @@ usuário 1.
 | **Sessões headless** | Cada captura cria linha em `sessions`: limpar por `user_agent like '%HeadlessChrome%'` |
 | **`cover` corta** | Nenhum ajuste de zoom conserta recorte de `cover` — o pixel não está no arquivo. Recapturar |
 
-## Aberto
-
-- **Workspaces de "Além da consulta" ainda são mockups desenhados em HTML**, não capturas do
-  produto. Trocá-los é a mesma correção que os três banners receberam e hoje cabe num comando — mas
-  a seção é a mais elaborada da página e a troca mexe em muita marcação. **Decisão de produto,
-  conversar antes.**
-
 ## Log
+
+- 20/12/2026 — Abertura investigativa, cartões com links para exemplos, três passos ilustrados e PDFs de home, advocacia e crédito revisados. A antiga seção “Além da consulta” saiu da home.
 
 - 10/12/2026 — Bloco "Imóveis" do catálogo em Imobiliárias sem os 14 chips de pedidos (repetiam "Pedidos ao cartório"): no lugar, parede com 6 órgãos (ONR, Prefeitura de SP, SPU, Incra, Bombeiros SP, Receita), numa fileira só.
 

@@ -15,6 +15,7 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Histórico do Estúdio](produtos/investigacao/README.md) com botão destacado e rótulo simplificado.
 
+- [x] 20/12/2026 — [Landing](produtos/landing.md) com CTA de investigação, cartões ligados ao caso de exemplo, três passos ilustrados e fichas sem valores a receber.
 - [x] 20/12/2026 — [Consultas no Estúdio](produtos/investigacao/README.md) abre com o catálogo completo e rolagem independente no desktop.
 
 - [x] 20/12/2026 — [Menu do Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com saldos por cota e [ficha](produtos/investigacao/README.md#piloto-administrativo) sem o link duplicado de Pessoas.
