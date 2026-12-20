@@ -26,6 +26,7 @@ it('lista e filtra documentos somente da conta', function () {
     Storage::disk('local')->put("arquivos/{$outro->id}/2026/07/01XYZ/segredo.pdf", '%PDF-outro');
     $this->get('/app/arquivos?estudio=1')->assertOk()->assertSee('estudio-paineis.js')
         ->assertSee('contrato.pdf')->assertDontSee('segredo.pdf')
+        ->assertSee('Carregando PDF…')->assertSee('role="status"', false)
         ->assertSee('Baixar contrato.pdf')->assertDontSee('Limpar filtros');
     $this->get('/app/arquivos?estudio=1&q=ausente')->assertOk()
         ->assertSee('Nenhum documento encontrado')->assertSee('Limpar filtros')

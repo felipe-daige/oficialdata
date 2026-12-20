@@ -9,6 +9,10 @@ tags: [produtos, arquivos]
 
 ## Documentos no Estúdio
 
+- [x] 20/12/2026 — A prévia de PDF exibe “Carregando PDF…” até o iframe sinalizar carga ou erro, com limite de 20 segundos. A animação respeita a preferência de movimento reduzido.
+
+Log de 20/12/2026 — Chromium com PDF local e resposta pausada em 320, 390 e 1440 px, claro e escuro. Reabrir o painel durante ou após a carga preservou a mesma requisição.
+
 - [x] 20/12/2026 — Cards de altura uniforme por largura de tela. Enviar arquivos fica junto à busca. Em consultas de um serviço, a lista mostra a marca da fonte e o painel distingue comprovante, página da origem e versão anterior sem repetir o serviço. Os arquivos conservam a chave da fonte e as ações individuais.
 
 Log de 20/12/2026 — Teste local do TJMS/e-SAJ com três arquivos sintéticos, incluindo a página HTML. Conferência das marcas e da altura dos cards no Chromium.

@@ -541,6 +541,10 @@ dialog summary {
     color: var(--red);
 }
 
+@keyframes carregar-pdf {
+    to { transform: rotate(1turn); }
+}
+
 /* Documentos */
 [data-painel="Documentos"] {
     #summary {
@@ -823,7 +827,40 @@ dialog summary {
         overflow-wrap: anywhere;
     }
     .preview-title { margin-top: 12px; }
+    .file-preview {
+        position: relative;
+    }
+    .pdf-loading {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        padding-top: min(10vh, 84px);
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--sub);
+        font-size: 15px;
+        font-weight: 550;
+        pointer-events: none;
+    }
+    .pdf-loading::before {
+        content: "";
+        width: 32px;
+        height: 32px;
+        border: 3px solid var(--dot);
+        border-top-color: var(--blue);
+        border-radius: 50%;
+        animation: carregar-pdf 0.8s linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .pdf-loading::before { animation: none; }
+    }
     .file-body iframe {
+        display: block;
         border: 1px solid var(--edge);
         border-radius: 8px;
         background: white;
