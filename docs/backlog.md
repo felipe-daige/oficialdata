@@ -5,6 +5,10 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [OAB e alertas](produtos/monitoramento-processos/README.md#estúdio-de-processos) ao lado de Quadro no Estúdio e com acesso direto pelo painel de Processos e pelo Acervo.
+
+- [x] 20/12/2026 — [Consultas do Estúdio](produtos/investigacao/README.md#piloto-administrativo) com cota em selo compacto e fontes indisponíveis no fim da lista, inclusive nas buscas e nos filtros.
+
 - [x] 20/12/2026 — [Pessoas no Estúdio](produtos/investigacao/README.md#piloto-administrativo) mostra as fichas salvas durante a atualização e pula blocos do histórico que já foram importados e continuam iguais.
 
 - [x] 20/12/2026 — [Documentos no Estúdio](produtos/arquivos/README.md#documentos-no-estúdio) abre sem ler o conteúdo de cada arquivo e ativa os cartões ao abrir o painel.

@@ -31,7 +31,9 @@ Log 20/12/2026 — `POST /app/investigacao/estudio/pessoas` registra a origem **
 
 Log 20/12/2026 — Chromium em 320, 390, 820 e 1.440 px nos dois temas. Conferidos foco do novo caso, retorno do histórico sem recriar o pedido e navegação entre resumo, quadro e ficha.
 
-- [x] 20/12/2026 — Consultas abre em **Todas**. Os seis destaques disponíveis no catálogo da conta vêm primeiro e as demais fontes seguem em ordem alfabética pelo nome exibido. **Destaques** permite isolar o primeiro grupo.
+- [x] 20/12/2026 — Em **Consultas**, o selo mostra o uso da conta, o limite e o período. O preço do excedente, os emolumentos ou o consumo de várias unidades por alvo acompanham o selo quando aplicáveis. A **Prévia** e o nome acessível da ação mantêm a descrição completa.
+
+- [x] 20/12/2026 — **Todas** abre com as fontes disponíveis, primeiro os destaques e depois as demais em ordem alfabética. Seguem as fontes sob orçamento, em manutenção ou em breve. As indisponíveis ficam por último, inclusive em **Destaques**, buscas e filtros.
 
 Log 20/12/2026 — A partir de 921 px, a lista de consultas rola independentemente das fichas. Busca, filtros e revisão permanecem visíveis. No celular a página rola com a barra de pedido fixa. Testadas a rolagem até a última fonte e a preservação da posição ao marcar fonte e ficha.
 
@@ -168,6 +170,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Em `tests/Browser/estudio-selecao.mjs`, conferidos os selos nos dois temas, a cobrança após o limite e a reordenação de um destaque que ficou indisponível com a lista aberta.
 
 - 20/12/2026 — Carga de Pessoas verificada em `EstudioTest.php` e `tests/Browser/estudio-pessoas.mjs`. Com 500 resultados e 100 casos sintéticos, a primeira página passou de 29.480 para 6.398 bytes de JSON e a segunda sincronização de 6 para 1 requisição. No Chromium, em sete aberturas alternadas por versão com respostas simuladas de 120 ms por lote e 35 ms pela lista, a mediana até a primeira ficha passou de 1.246 para 405 ms em 390 px e de 1.108 para 393 ms em 1.440 px.
 

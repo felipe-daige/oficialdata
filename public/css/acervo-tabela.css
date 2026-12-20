@@ -7,6 +7,14 @@
  */
 .acervo-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 
+/* Abas compartilhadas pelo painel e pelo acervo. Os três destinos cabem em 320 px. */
+[data-abas-faixa="processos"] a { display:inline-flex; align-items:center; min-height:44px; }
+[data-abas-faixa="processos"] a:hover { text-decoration:underline; text-underline-offset:3px; }
+.auth-ui nav[data-abas-faixa="processos"] a:focus-visible { outline:2px solid var(--ui-action); outline-offset:-3px; }
+@media (max-width:359px) {
+    [data-abas-faixa="processos"] a { padding-inline:4px; }
+}
+
 /* ── Barra de filtros numa linha ─────────────────────────────────────────── */
 .acervo-filtros-barra { margin-bottom:12px; }
 .acervo-filtros-barra__corpo { padding:10px 12px; border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-surface); }

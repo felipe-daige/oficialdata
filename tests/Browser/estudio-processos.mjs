@@ -194,6 +194,18 @@ try {
                 assert.deepEqual(problems, [], [width, height, theme, selector].join(" "));
             }
             await fit(".overview");
+            const alerts = page
+                .getByRole("navigation", { name: "Processos", exact: true })
+                .getByRole("link", { name: "OAB e alertas" });
+            assert.equal(await alerts.getAttribute("href"), "#alertas");
+            assert.match(await alerts.innerText(), /alertas/i);
+            const box = await alerts.boundingBox();
+            assert.ok(box.height >= 44 && box.x + box.width <= width);
+            if (width > 820) {
+                const board = await page.locator(".sectionNav button:has-text('Quadro')").boundingBox();
+                const gap = box.x - board.x - board.width;
+                assert.ok(gap > 0 && gap <= 31, `Distância entre Quadro e OAB e alertas: ${gap}px`);
+            }
             assert.equal(await page.innerText("#studioHeading h1"), "Processos");
             assert.equal(await page.getAttribute("#studioHeading .studioHome", "href"), "/app/investigacao/estudio#inicio");
             assert.match(await page.textContent(".greeting p"), /movimentações não lidas/);
@@ -236,15 +248,21 @@ try {
             await fit(".calendarGrid");
             await click(".agendaTools button:has-text('Lista')");
             await fit(".scheduleList");
-            // A inscrição continua no topo de Processos, inclusive no celular.
+            // Rolar as abas até Prazos mantém o atalho no mesmo lugar no celular.
             assert.equal(await page.locator('#routes a[href="#alertas"]').count(), 0);
-            assert.ok(await page.locator("#appbar .prefs span:visible").count());
-            await click("#appbar .prefs");
+            if (width <= 820) assert.equal((await alerts.boundingBox()).x, box.x);
+            await alerts.click();
             assert.ok(page.url().endsWith("#alertas"));
+            assert.equal(await page.getAttribute('#appbar [aria-current="page"]', "href"), "#alertas");
             assert.equal(await page.locator("#routes a.selected").getAttribute("href"), "#processos");
             await fit(".sourcePage");
             await logo(".sourcePage .oabMark");
 
+            await page.goBack();
+            await fit(".scheduleList");
+            assert.equal(await alerts.getAttribute("aria-current"), null);
+            await page.goForward();
+            await fit(".sourcePage");
             await click(".sectionNav button:has-text('Quadro')");
             await logo("#world .node.processo .courtMark");
             await click(".boardName");
@@ -308,6 +326,7 @@ try {
     // Seleção, paginação local, ausência de polos, escape de HTML e cópia sem usar o clipboard do host.
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto("http://localhost" + path + "#alertas");
+    await page.locator('#appbar a[href="#alertas"][aria-current="page"]').waitFor();
     await page.locator(".sourcePage").waitFor();
     await page.goto("http://localhost" + path + "#quadro");
     await click(".boardName");
