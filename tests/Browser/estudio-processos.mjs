@@ -320,6 +320,11 @@ try {
             await fit(".sourcePage");
             await click(".sectionNav button:has-text('Quadro')");
             await logo("#world .node.processo .courtMark");
+            const geometry = await page.locator("#world .node.processo").first().evaluate((node) =>
+                [node.closest(".space"), document.querySelector("#viewport"), node.closest("#world"), node]
+                    .map((part) => getComputedStyle(part).position),
+            );
+            assert.deepEqual(geometry, ["relative", "absolute", "absolute", "absolute"]);
             await click(".boardName");
             const mobile = width <= 820;
             async function fitsPicker() {

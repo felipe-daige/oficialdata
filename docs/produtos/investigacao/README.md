@@ -279,6 +279,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 ### Abertura do acervo
 
+O quadro de Investigação e o de Processos usam a mesma geometria em `estudio.css`. A busca de nós do quadro investigativo e o motor gráfico carregam ao abrir o caso no quadro. O teste de Processos confere o posicionamento dos nós, da área de navegação e das ligações em desktop e celular.
+
 `GET estudio/lista?modo=recentes` traz a identificação dos quatro casos mais recentes. Em `modo=casos&page=1`, os parâmetros `q` e `situacao` filtram a conta inteira antes de paginar. O banco resolve empates por ID. Se a lista completa couber na primeira página, o navegador filtra localmente. A leitura de Pessoas e a sincronização em blocos seguem o contrato do PR #643.
 
 `GET estudio/resumo/{id}` lê nome, revisão, tarefa, situação, nota e fichas vinculadas. A pessoa já pode editar a nota ou entrar no quadro. `PUT estudio/caso/{id}` com `resumo=true` aceita só tarefa, situação e nota, conserva as posições e marcas gravadas e recusa revisões antigas com 409. A primeira gravação também funciona se o painel ainda não existe.
