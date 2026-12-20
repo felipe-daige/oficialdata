@@ -67,9 +67,9 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     $res = $this->postJson(ESTUDIO.'/novo', ['documento' => $cpf, 'finalidade' => 'Teste de origem e vínculo'])->assertOk()->json();
     $url = ESTUDIO.'/caso/'.$res['id'];
     $this->postJson($url)->assertOk()->assertJsonCount(1, 'pistas')->assertJsonPath('rede.raiz', 'pf_'.$cpf);
-    $this->getJson(ESTUDIO.'/ficha/'.$res['pessoas']['pf_'.$cpf])->assertOk()->assertJsonPath('p.documento', $cpf)->assertJsonStructure(['marcas' => ['cadastro_quod']]);
+    $this->getJson(ESTUDIO.'/ficha/'.$res['pessoas']['pf_'.$cpf])->assertOk()->assertJsonPath('p.documento', $cpf)->assertJsonPath('marcas.cadastro_quod.logo', '/images/orgaos/quod.png');
     $perfil = ESTUDIO.'/perfil/'.$res['pessoas']['pf_'.$cpf];
-    $this->postJson($perfil)->assertOk()->assertJsonPath('caso', $res['id'])->assertJsonPath('pessoas.pf_'.$irmao, $res['pessoas']['pf_'.$irmao]);
+    $this->postJson($perfil)->assertOk()->assertJsonPath('marcas.cadastro_quod.logo', '/images/orgaos/quod.png')->assertJsonPath('caso', $res['id'])->assertJsonPath('pessoas.pf_'.$irmao, $res['pessoas']['pf_'.$irmao]);
     $origens = DB::table('pessoa_origens')->count();
     $this->postJson($perfil)->assertOk();
     $this->assertDatabaseCount('pessoa_origens', $origens);
