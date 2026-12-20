@@ -1010,6 +1010,8 @@ Route::middleware([
             ->controller(\App\Http\Controllers\Dashboard\EstudioController::class)->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::get('lista', 'lista')->name('lista');
+                Route::get('emolumentos', 'emolumentos')->name('emolumentos');
+                Route::post('caso/{id}/pessoas', 'adicionar')->whereNumber('id')->name('adicionar');
                 Route::post('sincronizar', 'sincronizar')->name('sincronizar');
                 Route::post('novo', 'novo')->name('novo');
                 Route::post('caso/{id}', 'caso')->whereNumber('id')->name('caso');

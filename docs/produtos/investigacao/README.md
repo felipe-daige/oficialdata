@@ -11,11 +11,12 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 - [x] 19/12/2026 — Perfil e quadro usam o mesmo menu lateral e os mesmos indicadores de CPF, CNPJ e óbito. Origens mostra as marcas disponíveis e mantém peso normal nos dados. Preços de consulta ficam em uma linha.
 
+- [x] 19/12/2026 — Início, Casos e Pessoas no Estúdio. **Abrir caso** leva ao resumo em `#resumo/{id}`, **Abrir quadro** navega ao canvas e **Abrir ficha** ao perfil. O resumo guarda próxima ação, situação e notas no painel do caso. Adicionar uma ficha ao caderno não cria vínculo probatório. Os atalhos de cartório usam os valores de referência locais por UF e município.
 - [x] 19/12/2026 — A ficha de `#perfil/{id}` usa o cabeçalho do estudo v4 e quatro abas. Ficha reúne resultados, consultas habilitadas por categoria, índice e Caderno. Quadro mostra os vínculos disponíveis e abre o quadro completo. Origens identifica dados, consultas e casos. Anotações reúne tentativas e notas privadas. O menu superior mantém acesso às consultas, impressão e acompanhamento.
 
 - [x] 19/12/2026 — Perfil do titular administrador com índice, busca inclusive nos itens recolhidos, filtros Tudo, Resultados e Consultar, preços de vitrine e volta à ficha de origem. Em **Registrar**, a tentativa pode confirmar ou descartar o contato ou registrar ausência de resposta. O perfil guarda as últimas 50 alterações de contato com horário do servidor, inclusive tentativas repetidas. Desfazer restaura a última marca. As notas e o histórico ficam na conta em `pessoas.perfil`, separados das marcações do quadro. A cobrança continua na revisão da consulta.
 
-- [x] 19/12/2026 — Início com seis atalhos para localização, patrimônio, dívidas, vínculos, processos e certidões. A seleção abre o quadro na seção da ficha principal e permite filtrar o catálogo sem executar consultas.
+- [x] 19/12/2026 — Início com seis atalhos para localização, patrimônio, dívidas, vínculos, processos e certidões. O painel lateral pede uma ficha e mostra os registros disponíveis antes de encaminhar à revisão de uma consulta.
 
 - [x] 19/12/2026 — Ficha responsiva com atalhos de seção, datas de 16 px e ações alinhadas para copiar, confirmar ou descartar contatos.
 
@@ -32,6 +33,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 - 19/12/2026 — Extraído o partial `_sidebar-estudio`, incluída a marca da Quod e testados menu, Origens e preços de 320 a 1440 px no Chromium.
 
+- 19/12/2026 — Navegação do acervo administrativo e resumo dos casos por documento. Cobertura de acesso e persistência no Pest e fluxos de seleção em `tests/Browser/estudio.mjs`.
 - 19/12/2026 — Layout da ficha alinhado ao estudo v4. O primeiro contato de cada categoria aparece de imediato e os demais ficam em Ver mais. Testes de navegação e responsividade em `tests/Browser/estudio.mjs`.
 
 - 19/12/2026 — Perfil v4 no piloto com navegação por contato compartilhado, registro de tentativas e controle de revisão. Cobertura em `EstudioTest.php` e `tests/Browser/estudio.mjs`.

@@ -67,9 +67,9 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     $res = $this->postJson(ESTUDIO.'/novo', ['documento' => $cpf, 'finalidade' => 'Teste de origem e vínculo'])->assertOk()->json();
     $url = ESTUDIO.'/caso/'.$res['id'];
     $this->postJson($url)->assertOk()->assertJsonCount(1, 'pistas')->assertJsonPath('rede.raiz', 'pf_'.$cpf);
-    $this->getJson(ESTUDIO.'/ficha/'.$res['pessoas']['pf_'.$cpf])->assertOk()->assertJsonPath('p.documento', $cpf)->assertJsonPath('marcas.cadastro_quod.logo', '/images/orgaos/quod.png');
+    $this->getJson(ESTUDIO.'/ficha/'.$res['pessoas']['pf_'.$cpf])->assertOk()->assertJsonPath('p.documento', $cpf)->assertJsonPath('marcas.cadastro_quod.logo', '/images/orgaos/quod-estudio.png');
     $perfil = ESTUDIO.'/perfil/'.$res['pessoas']['pf_'.$cpf];
-    $this->postJson($perfil)->assertOk()->assertJsonPath('marcas.cadastro_quod.logo', '/images/orgaos/quod.png')->assertJsonPath('caso', $res['id'])->assertJsonPath('pessoas.pf_'.$irmao, $res['pessoas']['pf_'.$irmao]);
+    $this->postJson($perfil)->assertOk()->assertJsonPath('marcas.cadastro_quod.logo', '/images/orgaos/quod-estudio.png')->assertJsonPath('caso', $res['id'])->assertJsonPath('pessoas.pf_'.$irmao, $res['pessoas']['pf_'.$irmao]);
     $origens = DB::table('pessoa_origens')->count();
     $this->postJson($perfil)->assertOk();
     $this->assertDatabaseCount('pessoa_origens', $origens);
@@ -125,5 +125,36 @@ it('abre perfil sem criar caso e mantém notas e marcas isoladas por conta e rev
     $this->actingAs(User::factory()->create(['is_admin' => true]));
     $this->postJson($url)->assertNotFound();
     $this->putJson($url, $dados)->assertNotFound();
+    Http::assertNothingSent();
+});
+
+it('protege a tela e os novos recursos com o mesmo acesso administrativo', function () {
+    $this->getJson(ESTUDIO.'/emolumentos')->assertOk()->assertJsonStructure([
+        'SP' => ['previa', 'medido_em', 'municipios' => ['CAMPINAS' => ['visualizacao', 'certidao']]],
+    ]);
+    $this->actingAs(User::factory()->create());
+    $this->getJson(ESTUDIO)->assertForbidden();
+    $this->getJson(ESTUDIO.'/emolumentos')->assertForbidden();
+    $this->postJson(ESTUDIO.'/caso/1/pessoas', ['pessoa' => 1])->assertForbidden();
+});
+
+it('guarda próxima ação e situação sem misturar as fichas de contas distintas', function () {
+    $caso = $this->postJson(ESTUDIO.'/novo', ['documento' => '52998224725', 'finalidade' => 'Revisão de contatos', 'tarefa' => 'Conferir endereço'])->assertOk()->json();
+    $url = ESTUDIO.'/caso/'.$caso['id'];
+    expect($caso['layout']['tarefa'])->toBe('Conferir endereço');
+    $outro = User::factory()->create(['is_admin' => true]);
+    $externa = $this->actingAs($outro)->postJson(ESTUDIO.'/novo', ['documento' => '11144477735', 'finalidade' => 'Revisão de contatos'])->assertOk()->json();
+    $this->actingAs($this->admin)->postJson($url.'/pessoas', ['pessoa' => $externa['fichas'][0]['id']])->assertNotFound();
+    $p = $this->postJson(ESTUDIO.'/novo', ['documento' => '11144477735', 'finalidade' => 'Revisão de contatos'])->assertOk()->json('fichas.0.id');
+    foreach ([1, 2] as $_) {
+        $this->postJson($url.'/pessoas', ['pessoa' => $p])->assertOk()->assertJsonCount(2, 'fichas');
+    }
+    $payload = ['layout' => ['tarefa' => 'Ligar', 'situacao' => 'revisar', 'nota' => 'Revisar dados'], 'revisao' => $caso['revisao']];
+    $this->putJson($url, $payload)->assertOk();
+    $this->putJson($url, $payload)->assertConflict();
+    $this->postJson($url)->assertJsonPath('layout.nota', 'Revisar dados');
+    $lista = $this->getJson(ESTUDIO.'/lista')->assertOk()->json();
+    expect(collect($lista['casos'])->firstWhere('id', $caso['id']))->toMatchArray(['tarefa' => 'Ligar', 'situacao' => 'revisar', 'fichas' => 2]);
+    expect(collect($lista['pessoas'])->firstWhere('id', $p)['casos'])->toBe(2);
     Http::assertNothingSent();
 });
