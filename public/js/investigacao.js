@@ -164,11 +164,16 @@
             + (esgotada ? ' · limite atingido' : '') + '</span>';
     }
 
+    // Os botões usam o índice original para consultar a fonte certa após a ordenação visual.
+    function ordenarOfertas(ofertas, habilitada = oferta => oferta.disponivel) {
+        return ofertas.map((oferta, indice) => ({ oferta, indice, disponivel: !!habilitada(oferta) }))
+            .sort((a, b) => Number(b.disponivel) - Number(a.disponivel));
+    }
+
     function precoPlanoHtml(item) {
         item = item || {};
         if (item.cota && item.cota.rotulo) {
-            return '<strong class="inv-preco-efetivo inv-uso-cota' + (usaCota(item) ? ' is-incluso' : '') + '">'
-                + esc(item.cota.rotulo) + '</strong>';
+            return window.seloCotaHtml(item.cota);
         }
         var preco = Number(item.preco || 0);
         var cheio = Number(item.preco_cheio === undefined ? preco : item.preco_cheio);
@@ -12733,7 +12738,7 @@
             var confirmado = null, valorBusca = null, revisao = 0, timerPreco;
 
             function linhaFonte(f, marcada) {
-                var valor = f.cota ? precoPlanoTexto(f) : f.incluso_no_plano ? 'Incluso' : dinheiro(f.preco);
+                var valor = f.cota ? precoPlanoHtml(f) : f.incluso_no_plano ? 'Incluso' : esc(dinheiro(f.preco));
                 var preco = f.incluso_no_plano ? 0 : (Number(f.preco) || 0);
                 var tag = f.sensivel ? '<span class="inv-completa-tag">sensível</span>' : '';
                 return '<li><label class="inv-completa-item' + (marcada ? '' : ' is-off') + '">'
@@ -12743,7 +12748,7 @@
                     + (marcada ? ' checked' : '') + '>'
                     + '<span class="inv-completa-rotulo">' + esc(f.titulo) + tag + '</span>'
                     + '<span class="inv-acao-preco' + (f.incluso_no_plano || usaCota(f) ? ' is-gratis' : '') + '">'
-                    + esc(valor) + '</span></label></li>';
+                    + valor + '</span></label></li>';
             }
 
             var baseHtml = (opcionais.length ? '<div class="inv-completa-grupo-titulo">Recomendadas (raio-x)</div>' : '')
@@ -12796,7 +12801,7 @@
                         var fonte = ofertas.get(c.value);
                         if (fonte.cota) {
                             var linha = item.querySelector('.inv-acao-preco');
-                            linha.textContent = precoPlanoTexto(fonte);
+                            linha.innerHTML = precoPlanoHtml(fonte);
                             linha.classList.toggle('is-gratis', usaCota(fonte));
                         }
                     }
@@ -12842,7 +12847,8 @@
                             var linha = c.closest('.inv-completa-item').querySelector('.inv-acao-preco');
                             var coberta = cobertas.has(c.value);
                             linha.classList.toggle('is-gratis', coberta);
-                            linha.textContent = coberta ? precoPlanoTexto(fonte) : 'Excedente · ' + dinheiro(fonte.cota.valor);
+                            if (coberta) linha.innerHTML = precoPlanoHtml(fonte);
+                            else linha.textContent = 'Excedente · ' + dinheiro(fonte.cota.valor);
                         });
                         confirmBtn.disabled = false;
                     } catch (e) {
@@ -13049,7 +13055,7 @@
                 + htmlCompleta
                 + '<div class="inv-secao-titulo">Consultas e relações</div>';
 
-            expansoes.forEach(function (acao, indice) {
+            ordenarOfertas(expansoes).forEach(function ({ oferta: acao, indice }) {
                 var custo = custoDaAcao(acao);
                 var acaoHtml;
 
@@ -13386,7 +13392,7 @@
                 html += '<section class="inv-catalogo-grupo">'
                     + '<h3 class="inv-catalogo-grupo-titulo">' + esc(grupo.label)
                     + '<span class="inv-catalogo-grupo-total">' + fontes.length + '</span></h3>'
-                    + fontes.map(itemCatalogo).join('')
+                    + ordenarOfertas(fontes).map(({ oferta }) => itemCatalogo(oferta)).join('')
                     + '</section>';
             });
 
@@ -14245,11 +14251,12 @@
                 + '<div data-inv-oferta-execucao hidden></div>'
                 + '<div data-inv-ofertas-lista>';
 
-            ofertas.forEach(function (oferta, indice) {
-                var preco = oferta.cota ? precoPlanoTexto(oferta) : Number(oferta.preco) === 0 ? 'Incluso'
-                    : (oferta.preco_variavel ? 'a partir de ' : '') + dinheiro(oferta.preco);
+            const ordem = ordenarOfertas(ofertas, oferta => !oferta.execucao_inline || oferta.disponivel !== false);
+            ordem.forEach(function ({ oferta, indice, disponivel }) {
+                var preco = oferta.cota ? precoPlanoHtml(oferta) : Number(oferta.preco) === 0 ? 'Incluso'
+                    : (oferta.preco_variavel ? 'a partir de ' : '') + esc(dinheiro(oferta.preco));
                 var inline = !!oferta.execucao_inline;
-                var bloqueada = inline && oferta.disponivel === false;
+                var bloqueada = !disponivel;
 
                 if (!inline) { temLink = true; }
 
@@ -14259,7 +14266,7 @@
                     + '<div class="inv-acao-conteudo">'
                     + '<div class="inv-acao-linha">'
                     + '<span class="inv-acao-titulo">' + esc(oferta.rotulo || oferta.titulo) + '</span>'
-                    + '<span class="inv-acao-preco">' + esc(preco) + '</span>'
+                    + '<span class="inv-acao-preco">' + preco + '</span>'
                     + '</div>'
                     + '<p class="inv-acao-explica">' + esc(oferta.explicacao) + '</p>'
                     + badgesCobertura(oferta)

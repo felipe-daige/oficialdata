@@ -14,8 +14,7 @@ use App\Support\Dinheiro;
  * diz quantas entram e quantas serão cobradas é a cotação do pedido. Lê o mesmo medidor da tela de
  * Assinatura ({@see FranquiaConsumo}), para os dois nunca discordarem.
  *
- * Desenho: `resources/views/components/consultas/contador-cota.blade.php` e `linhaFonte` em
- * `public/js/assistente.js`.
+ * Apresentação: <x-consultas.selo-cota> e seloCotaHtml em public/js/consulta-cota.js.
  */
 final class ContadorCota
 {
