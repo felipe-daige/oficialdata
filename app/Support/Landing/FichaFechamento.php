@@ -10,7 +10,7 @@ final class FichaFechamento
         'home' => [
             'titulo' => 'O que o CPF de',
             'destaque' => 'Maria revela?',
-            'apoio' => 'Maria é sócia da Alfa Logística e aparece em duas matrículas de imóveis.',
+            'apoio' => 'O CPF liga Maria à Alfa Logística, a dois imóveis e a três ações cíveis.',
             'historia' => 'Ficha de investigação',
             'secao' => 'Patrimônio e vínculos',
             'linhas' => [
@@ -27,7 +27,7 @@ final class FichaFechamento
                 'processos' => ['icone' => 'juridico', 'rotulo' => 'Processos', 'origem' => 'TJSP e TRF3', 'valor' => '3 ações cíveis'],
                 'protestos' => ['icone' => 'divida', 'rotulo' => 'Protestos', 'origem' => 'Cartórios de protesto', 'valor' => 'R$ 4.380,00'],
             ],
-            'nada' => 'Nada consta: dívida ativa, sanções e óbito',
+            'sem_ocorrencias' => ['Dívida ativa', 'Sanções', 'Óbito'],
         ],
         'advocacia' => [
             'titulo' => 'Antes de entrar com a ação,',

@@ -5,16 +5,28 @@
         $ficha['secao'] => ['imoveis', 'veiculo', 'empresa', 'vinculo'],
     ];
     $vinculos = [
+        'imoveis' => [
+            'assunto' => 'imoveis',
+            'rotulo' => '2 imóveis',
+            'detalhe' => 'Casa e apartamento',
+            'resultado' => 'Casa e apartamento',
+            'origem' => $linhas['imoveis']['origem'],
+            'registro' => 'Matrículas 12.345 e 18.072',
+        ],
         'empresa' => [
             'assunto' => 'empresas',
             'rotulo' => $linhas['empresa']['valor'],
+            'detalhe' => 'Maria é sócia',
             'resultado' => $linhas['vinculo']['valor'].' da '.$linhas['empresa']['valor'],
+            'origem' => $linhas['empresa']['origem'],
             'registro' => 'Quadro societário',
         ],
-        'imoveis' => [
-            'assunto' => 'imoveis',
-            'rotulo' => $linhas['imoveis']['valor'],
-            'resultado' => $linhas['imoveis']['valor'].' de imóveis',
+        'processos' => [
+            'assunto' => 'juridico',
+            'rotulo' => $ficha['atencao']['processos']['valor'],
+            'detalhe' => $ficha['atencao']['processos']['origem'],
+            'resultado' => '2 ações no TJSP e 1 no TRF3',
+            'origem' => 'Tribunais',
             'registro' => 'Pesquisa por CPF',
         ],
     ];
@@ -33,11 +45,11 @@
   <fieldset class="caso-mapa">
     <legend class="sr-only">Escolha um vínculo para destacar na ficha</legend>
     <div class="caso-mapa__cena">
-      <img src="{{ asset('images/landing/home/maquete-caso.webp') }}" alt="" width="1200" height="800" loading="lazy" decoding="async">
+      <img src="{{ asset('images/landing/home/vinculos-maria.svg') }}" alt="" width="660" height="240" loading="lazy" decoding="async">
       @foreach ($vinculos as $id => $vinculo)
         <label class="caso-pino caso-pino--{{ $id }}">
-          <input type="radio" name="vinculo-exemplo" value="{{ $id }}" aria-controls="caso-destaque" @checked($loop->first)>
-          <span>{{ $vinculo['rotulo'] }}</span>
+          <input type="radio" name="vinculo-exemplo" value="{{ $id }}" aria-controls="caso-destaque" @checked($id === 'empresa')>
+          <span><strong>{{ $vinculo['rotulo'] }}</strong><small>{{ $vinculo['detalhe'] }}</small></span>
         </label>
       @endforeach
     </div>
@@ -45,7 +57,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true">
         <path d="M9 4V2M5 6 3 4m1 6H2m12-4 2-2M9 8l11 5-5 2-2 5Z"/>
       </svg>
-      Escolha um vínculo para ver a fonte.
+      Escolha um resultado para ver a fonte.
     </span>
   </fieldset>
 </div>
@@ -89,7 +101,7 @@
           <svg aria-hidden="true"><use href="#od-cat-{{ $vinculo['assunto'] }}"/></svg>
           <div>
             <strong>{{ $vinculo['resultado'] }}</strong>
-            <span>{{ $linhas[$id]['origem'] }}<span class="caso-destaque__registro"> · {{ $vinculo['registro'] }}</span></span>
+            <span>{{ $vinculo['origem'] }} · {{ $vinculo['registro'] }}</span>
           </div>
         </div>
       @endforeach
@@ -102,7 +114,7 @@
           <ul class="caso-linhas" role="list">
             @foreach ($chaves as $chave)
               @php($linha = $linhas[$chave])
-              <li data-fecho-linha>
+              <li data-fecho-linha="{{ $chave }}">
                 <span class="fecho-linha__rotulo">{{ $linha['rotulo'] }}</span>
                 <strong @class(['caso-regular' => $chave === 'cpf' && $linha['valor'] === 'Regular'])>{{ $linha['valor'] }}</strong>
                 <span class="caso-linhas__origem"><span class="sr-only">Fonte </span>{{ $linha['origem'] }}</span>
@@ -117,7 +129,7 @@
       <h3>Pontos de atenção</h3>
       <ul class="caso-alertas" role="list">
         @foreach ($ficha['atencao'] as $chave => $item)
-          <li data-fecho-atencao>
+          <li data-fecho-atencao="{{ $chave }}">
             <svg aria-hidden="true"><use href="#od-cat-{{ $chave === 'processos' ? 'juridico' : 'dividas' }}"/></svg>
             <div>
               <span>{{ $item['rotulo'] }}</span>
@@ -128,9 +140,16 @@
         @endforeach
       </ul>
     </div>
-    <p class="caso-nada">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
-      {{ $ficha['nada'] }}
-    </p>
+    <div class="caso-nada">
+      <h3>Nada consta</h3>
+      <ul role="list">
+        @foreach ($ficha['sem_ocorrencias'] as $consulta)
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+            {{ $consulta }}
+          </li>
+        @endforeach
+      </ul>
+    </div>
   </div>
 </figure>

@@ -205,16 +205,18 @@ it('explica em três passos e fala com quatro públicos', function () {
     $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
 
     $passos = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//section[@id="como-funciona"]//ol/li//h3')));
-    expect($passos)->toBe(['Digite o documento', 'Marque o que quer saber', 'Receba com a origem']);
+    expect($passos)->toBe(['Informe o documento', 'Escolha as consultas', 'Confira os achados']);
 
     $abas = $xpath->query('//section[@id="como-funciona"]//*[@role="tablist"]/*[@role="tab"]');
-    expect(array_map(homeInvestigacaoTexto(...), iterator_to_array($abas)))->toBe(['1 Digite', '2 Marque', '3 Receba']);
-    $telas = $xpath->query('//section[@id="como-funciona"]//li/div[@role="img"]');
+    expect(array_map(homeInvestigacaoTexto(...), iterator_to_array($abas)))->toBe(['1 Informe', '2 Escolha', '3 Confira']);
+    $telas = $xpath->query('//section[@id="como-funciona"]//li/div[@role="group"]');
     expect($telas->length)->toBe(3)
-        ->and(homeInvestigacaoTexto($telas->item(0)))->toContain('CPF ou CNPJ', 'Consultar')
-        ->and(homeInvestigacaoTexto($telas->item(1)))->toContain('Imóveis', 'Processos', 'Veja o preço antes de confirmar')
+        ->and(homeInvestigacaoTexto($telas->item(0)))->toContain('Maria A. Souza', 'CPF', '000.000.000-00')
+        ->and(homeInvestigacaoTexto($telas->item(1)))->toContain('Empresas', 'Imóveis', 'Processos')
         ->not->toContain('de graça', 'R$ 0,00')
-        ->and(homeInvestigacaoTexto($telas->item(2)))->toContain('Origem: TJSP', 'Comprovante.pdf');
+        ->and(homeInvestigacaoTexto($telas->item(2)))->toContain('Sócia da Alfa Logística', 'Receita Federal', '2 imóveis', 'Registro de Imóveis', '3 ações cíveis', 'TJSP e TRF3')
+        ->and(homeInvestigacaoTexto($xpath->query('//section[@id="como-funciona"]')->item(0)))->toContain('preço antes de confirmar')
+        ->and($xpath->query('//section[@id="como-funciona"]//a[@href="#fechamento"]')->length)->toBe(1);
     foreach ($telas as $tela) {
         expect($tela->getAttribute('aria-label'))->not->toBeEmpty()
             ->and($xpath->query('.//*[contains(@class, "cf-marca")]//img', $tela)->item(0)?->getAttribute('src'))->toBe(asset('binary_files/logo/oficialdata-symbol-white.png'));
@@ -312,7 +314,7 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
     $links = array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($xpath->query('.//*[contains(@class, "fecho__acoes")]//a', $fecho)));
     expect(homeInvestigacaoTexto($xpath->query('.//h2', $fecho)->item(0)))->toBe('O que o CPF de Maria revela?')
         ->and(homeInvestigacaoTexto($xpath->query('.//*[@data-fecho-ficha]', $fecho)->item(0)))
-        ->toContain('Maria A. Souza', '10/12/2026, 14:32', 'Dados pessoais', 'Patrimônio e vínculos', 'Pontos de atenção', 'Nada consta: dívida ativa, sanções e óbito')
+        ->toContain('Maria A. Souza', '10/12/2026, 14:32', 'Dados pessoais', 'Patrimônio e vínculos', 'Pontos de atenção', 'Nada consta', 'Dívida ativa', 'Sanções', 'Óbito')
         ->not->toContain('órgãos consultados')
         ->not->toMatch('/\d+\s+(achados|pontos de atenção)/u')
         ->and($links)->toBe([['Iniciar investigação', route('signup')], ['Falar com especialista', config('support.comercial_whatsapp_url')]])
@@ -323,28 +325,35 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
         ->and($pdf->getAttribute('target'))->toBe('_blank');
 });
 
-it('liga cada ponto da maquete ao mesmo resultado e à mesma fonte da ficha', function () {
+it('liga os imóveis, a empresa e o tribunal aos respectivos resultados da ficha', function () {
     $html = $this->get('/')->assertOk()->getContent();
     $xpath = homeInvestigacaoXpath($html);
     $ficha = \App\Support\Landing\FichaFechamento::para('home');
     $caso = $xpath->query('//section[@id="fechamento"]')->item(0);
     $pinos = $xpath->query('.//input[@type="radio"][@aria-controls="caso-destaque"]', $caso);
 
-    expect($pinos->length)->toBe(2)
-        ->and($pinos->item(0)->hasAttribute('checked'))->toBeTrue()
-        ->and($pinos->item(1)->hasAttribute('checked'))->toBeFalse()
-        ->and($xpath->query('.//img[@loading="lazy"]', $caso)->item(0)?->getAttribute('src'))->toBe(asset('images/landing/home/maquete-caso.webp'))
+    $pontos = [
+        'imoveis' => ['2 imóveis', 'Casa e apartamento', $ficha['linhas']['imoveis']['origem']],
+        'empresa' => [$ficha['linhas']['empresa']['valor'], 'Sócia da Alfa Logística', $ficha['linhas']['empresa']['origem']],
+        'processos' => [$ficha['atencao']['processos']['valor'], '2 ações no TJSP e 1 no TRF3', 'Tribunais'],
+    ];
+
+    expect($pinos->length)->toBe(count($pontos))
+        ->and($xpath->query('.//img[@loading="lazy"]', $caso)->item(0)?->getAttribute('src'))->toBe(asset('images/landing/home/vinculos-maria.svg'))
         ->and($xpath->query('.//input[@role="switch"][@aria-controls="caso-linhas"]', $caso)->length)->toBe(1)
         ->and($xpath->query('.//*[@id="caso-linhas"]//*[@data-fecho-linha]', $caso)->length)->toBe(8)
+        ->and($xpath->query('.//*[@class="caso-nada"]//li', $caso)->length)->toBe(3)
+        ->and($xpath->query('.//*[@class="caso-atencao"]//li', $caso)->length)->toBe(2)
         ->and(homeInvestigacaoTexto($caso))->toContain('Dados fictícios', 'Ver fontes');
 
     foreach ($pinos as $pino) {
         $chave = $pino->getAttribute('value');
-        $linha = $ficha['linhas'][$chave];
+        [$rotulo, $achado, $origem] = $pontos[$chave];
         $resultado = $xpath->query('.//*[@id="caso-destaque"]/*[contains(@class,"caso-destaque__item--'.$chave.'")]', $caso)->item(0);
 
-        expect(homeInvestigacaoTexto($pino->parentNode))->toBe($linha['valor'])
-            ->and(homeInvestigacaoTexto($resultado))->toContain($linha['valor'], $linha['origem']);
+        expect(homeInvestigacaoTexto($pino->parentNode))->toContain($rotulo)
+            ->and($pino->hasAttribute('checked'))->toBe($chave === 'empresa')
+            ->and(homeInvestigacaoTexto($resultado))->toContain($achado, $origem);
     }
 });
 

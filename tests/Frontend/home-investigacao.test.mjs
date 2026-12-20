@@ -139,6 +139,9 @@ async function testarProdutosProcessuais(page) {
     assert.equal(await painel.count(), 1);
     assert.equal(await painel.getAttribute('id'), await radio.getAttribute('aria-controls'));
     assert.equal(await painel.locator('li:visible').count(), 3);
+    // Uma aba azul com z-index negativo cobria a folha durante a animação de troca.
+    assert.equal(await painel.locator('.pj-folha').evaluate(el =>
+      getComputedStyle(el, '::before').content === 'none'), true);
     await painel.locator('img').evaluateAll(lista => Promise.all(lista.map(img => {
       img.loading = 'eager';
       return img.decode();
@@ -157,12 +160,19 @@ async function testarCaso(page) {
   const destaque = secao.locator('.caso-destaque__item:visible');
   const fontes = secao.getByRole('switch', {name: 'Ver fontes'});
   const empresa = secao.getByRole('radio', {name: 'Alfa Logística'});
-  const imoveis = secao.getByRole('radio', {name: '2 matrículas'});
+  const imoveis = secao.getByRole('radio', {name: /2 imóveis/});
+  const processos = secao.getByRole('radio', {name: /3 ações cíveis.*TJSP e TRF3/});
   await secao.locator('.caso-mapa img').evaluate(img => { img.loading = 'eager'; return img.decode(); });
   const cena = await secao.locator('.caso-mapa__cena').boundingBox();
   const arte = await secao.locator('.caso-mapa img').boundingBox();
   assert.ok(arte.width > 240 && Math.abs(cena.width - arte.width) <= 1, 'A maquete deve preencher a cena');
-  assert.ok(Math.abs(cena.height - (52 + arte.width * 0.44)) <= 1, 'A maquete deve reservar espaço para os dois vínculos');
+  for (const [i, pino] of [imoveis, empresa, processos].entries()) {
+    const caixa = await pino.boundingBox();
+    const eixo = arte.x + arte.width * (i + 0.5) / 3;
+    assert.ok(Math.abs(caixa.x + caixa.width / 2 - eixo) <= 1, 'O balão deve se alinhar ao pino da ilustração');
+    assert.ok(Math.abs(caixa.y + caixa.height - arte.y) <= 1, 'O fio parte da base do balão');
+  }
+  assert.equal(await secao.locator('.caso-nada li:visible').count(), 3);
   const margemPdf = await secao.locator('figcaption').evaluate(cab =>
     cab.getBoundingClientRect().right - cab.querySelector('a').getBoundingClientRect().right,
   );
@@ -171,8 +181,13 @@ async function testarCaso(page) {
   assert.equal(await empresa.isChecked(), true);
   assert.match(await destaque.innerText(), /Sócia da Alfa Logística[\s\S]+Receita Federal/);
   await imoveis.check();
-  assert.match(await destaque.innerText(), /2 matrículas de imóveis[\s\S]+Registro de Imóveis/);
-  await imoveis.press('ArrowLeft');
+  assert.match(await destaque.innerText(), /Casa e apartamento[\s\S]+Registro de Imóveis/);
+  await imoveis.press('ArrowRight');
+  assert.equal(await empresa.isChecked(), true);
+  await empresa.press('ArrowRight');
+  assert.equal(await processos.isChecked(), true);
+  assert.match(await destaque.innerText(), /2 ações no TJSP e 1 no TRF3/);
+  await processos.press('ArrowLeft');
   assert.equal(await empresa.isChecked(), true);
   await rolarAte(page, '.caso-fontes');
   const origensVisiveis = () => secao.locator('.caso-linhas__origem').evaluateAll(origens =>
@@ -276,12 +291,12 @@ async function testarPagina(caminho, width, height, theme) {
       for (const el of document.querySelectorAll('.descobre__painel, .pub-linha__txt, .fecho-linha__rotulo, .rede__dado, .rede__cab')) {
         if (el.getBoundingClientRect().right > innerWidth || el.scrollWidth > el.clientWidth + 1) erros.push(el.className);
       }
-      for (const el of document.querySelectorAll('.cf-mock, .cf-item, .cf-campo, .cf-pdf')) {
+      for (const el of document.querySelectorAll('.cf-mock, .cf-item, .cf-campo, .cf-pdf, .passo-barra, .passo-corpo > div')) {
         if (el.scrollWidth > el.clientWidth + 1) erros.push(el.className);
       }
-      const cpf = document.querySelector('.cf-campo__valor').getBoundingClientRect();
-      const consultar = document.querySelector('.cf-campo__botao').getBoundingClientRect();
-      if (cpf.bottom <= consultar.top || cpf.top >= consultar.bottom) erros.push('CPF e botão em linhas diferentes');
+      const cpf = document.querySelector('.cf-campo__valor, .passo-cpf strong').getBoundingClientRect();
+      const consultar = document.querySelector('.cf-campo__botao, .passo-cpf i').getBoundingClientRect();
+      if (cpf.bottom <= consultar.top || cpf.top >= consultar.bottom) erros.push('CPF e confirmação em linhas diferentes');
       return erros;
     });
     assert.deepEqual(cortes, [], 'Documentos quebrados ou texto fora da ficha');
@@ -345,7 +360,7 @@ async function testarPagina(caminho, width, height, theme) {
       '.home-topo .home-cta', '#topo .contato-especialista', '.pj-cab a', '.pj-produto', '.pj-abrev', '.pj-nota', '.rede__cab', '.rede__fonte', '.rede__legenda a',
       '.como-funciona__olho', '.cf-nota', '.cf-estado', '.cf-total', '.cf-origem', '.cf-campo__botao', '.pub-topo__cta',
       '.fecho__texto p', '.fecho__cta', '.fecho .contato-especialista', '.home-api .contato-especialista', '.fecho-linha__rotulo',
-      '.caso-fontes', '.caso-pasta figcaption a', '.caso-destaque strong', '.caso-cab__nome strong', '.caso-alertas strong',
+      '.caso-nada li', '.caso-pino strong', '.caso-fontes', '.caso-pasta figcaption a', '.caso-destaque strong', '.caso-cab__nome strong', '.caso-alertas strong',
       '.home-api__texto p', '.home-api__codigo code', '.home-api__pontos a',
     ]);
     for (const [seletor, contraste] of Object.entries({...item.contraste, ...item.contrasteBarra})) {

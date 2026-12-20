@@ -7,7 +7,7 @@
 @include('landing_page.partials.home.fontes-oficiais')
 
 @include('landing_page.partials.home.consultas')
-@include('landing_page.partials.home.como-funciona')
+@include('landing_page.partials.home.como-funciona', ['casoMaria' => true])
 @include('landing_page.partials.home.processos')
 @include('landing_page.partials.home.planos')
 @include('landing_page.partials.home.api')
