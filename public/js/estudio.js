@@ -176,6 +176,11 @@
         localStorage.setItem("od-estudio-tema", dark ? "dark" : "light");
         const themeButton = $("#odstudio [data-act=theme]");
         if (themeButton) themeButton.innerHTML = icon(dark ? "sun" : "moon");
+        const catalogue = $("#workspace")?.shadowRoot;
+        if (catalogue) {
+            catalogue.querySelector(".surface").classList.toggle("dark", dark);
+            catalogue.querySelector("#theme").innerHTML = icon(dark ? "sun" : "moon");
+        }
         if (!wide.matches) railOpen(false);
     };
     document.addEventListener("keydown", (e) => {
@@ -197,7 +202,7 @@
         else window.scrollTo(0, 0);
     });
     document.addEventListener("click", (e) => {
-        if (!e.target.closest("#rail,#menu,#profileMenu,#acervoMenu")) railOpen(false);
+        if (!e.target.closest("#rail,#menu,#profileMenu,#acervoMenu") && !e.composedPath().some(el => el.id === "catalogMenu")) railOpen(false);
     });
     function toast(msg) {
         clearTimeout(timer);

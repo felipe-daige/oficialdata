@@ -6,17 +6,17 @@ window.estudioConsultas = function ({
   esc,
   action,
   link,
-  field,
+  toggleMenu,
+  toggleTheme,
+  toast,
   pair,
-  normalizeText,
   openPanel,
   closePanel,
   panel,
   root,
 }) {
   const $ = (id) => root.querySelector("#" + id);
-  const money = (v) =>
-    Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const money = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   // Ordem dos quatro atalhos. O inteiro teor abre na segunda opção de Matrícula.
   const keys = [
     "registradores_matricula",
@@ -25,21 +25,17 @@ window.estudioConsultas = function ({
     "busca_cpf_por_nome",
     "registradores_certidao",
   ];
-  const titles = ["Matrícula", "Placa", "Telefone", "Nome"];
+
   const other = [
     ["home", "Matrícula de imóvel"],
     ["car", "Veículo por placa"],
     ["telefone", "Titular do telefone"],
     ["pessoa", "CPF pelo nome"],
   ];
-  const ufs =
-    "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(
-      " ",
-    );
+  const ufs = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
   paths.car = "M3 17V9l3-5h12l3 5v8zM3 10h18M6 14h2m8 0h2M5 17v3m14-3v3";
   const sign = (k) => '<span class="provider">' + icon(k) + "</span>";
-  const fact = (k, v) =>
-    '<div class="directFact"><span>' + k + "</span><b>" + esc(v) + "</b></div>";
+  const fact = (k, v) => '<div class="directFact"><span>' + k + "</span><b>" + esc(v) + "</b></div>";
   // Mesma chave usada por consulta-especifica.js para recuperar um envio incerto.
   const pending =
     "consulta-alvos:" +
@@ -49,14 +45,7 @@ window.estudioConsultas = function ({
     ":pedido-especifico";
   const base = "/app/consultas/alvos/";
   const source = (data, k) => data.itens.find((x) => x.chave === keys[k]);
-  const mark = (x) =>
-    x?.marca.logo
-      ? '<span class="provider"><img alt="" src="' +
-        esc(x.marca.logo) +
-        '"></span>'
-      : sign("doc");
-  const steps =
-    '<div class="steps"><span>1 · Dados</span><b>2 · Revisão</b></div>';
+  const steps = '<div class="steps"><span>1 · Dados</span><b>2 · Revisão</b></div>';
   async function request(url, data) {
     const r = await fetch(url, {
       method: data ? "POST" : "GET",
@@ -64,8 +53,7 @@ window.estudioConsultas = function ({
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
-        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')
-          .content,
+        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content,
       },
       body: data ? JSON.stringify(data) : undefined,
     });
@@ -81,76 +69,18 @@ window.estudioConsultas = function ({
     return json;
   }
   async function show(main) {
-    const data = await api("/consultas");
-    if (!main.isConnected) return;
-    const shortcuts = titles
-      .map((title, i) =>
-        action("direta:" + i, icon(other[i][0]) + title, "directShortcut"),
-      )
-      .join("");
-    main.innerHTML =
-      '<section class="catalogStudio"><div class="flex space"><h1>Consultas</h1>' +
-      link("/app/consulta/historico", icon("list") + "Histórico") +
-      '</div><div class="directLinks">' +
-      shortcuts +
-      "</div>" +
-      field("Buscar consulta, órgão ou categoria", "sourceSearch") +
-      '<div class="catalogFilters"><select aria-label="Categoria" id="directGroup"><option value="">Todas as categorias</option>' +
-      [...new Set(data.itens.map((x) => x.grupo))]
-        .map((g) => "<option>" + esc(g) + "</option>")
-        .join("") +
-      '</select><label><input id="onlyAvailable" type="checkbox" checked> Disponíveis</label></div><div class="box" id="sourceList"></div><button type="button" class="link" id="directMore"></button></section>';
-    let limit = 12;
-    function render() {
-      const terms = normalizeText($("sourceSearch").value.trim()).split(/\s+/);
-      const list = data.itens.filter(
-        (x) =>
-          (!$("onlyAvailable").checked || x.disponivel) &&
-          (!$("directGroup").value || $("directGroup").value === x.grupo) &&
-          terms.every((t) =>
-            normalizeText(
-              [x.nome, x.grupo, x.marca.nome, x.descricao, x.chave].join(" "),
-            ).includes(t),
-          ),
-      );
-      $("sourceList").innerHTML =
-        list
-          .slice(0, limit)
-          .map((x) => {
-            const content =
-              mark(x) +
-              pair(x.nome, x.marca.nome || x.grupo) +
-              '<span class="sourceFee">' +
-              esc(x.preco) +
-              "</span>" +
-              icon("arrow");
-            const k = keys.indexOf(x.chave);
-            if (!x.disponivel) return '<div class="line">' + content + "</div>";
-            return k >= 0
-              ? action("direta:" + k, content, "line")
-              : link(
-                  "/app/consultas?fonte=" + encodeURIComponent(x.chave),
-                  content,
-                  "line",
-                );
-          })
-          .join("") ||
-        '<p class="sub">Nenhuma consulta encontrada com esses filtros.</p>';
-      $("directMore").hidden = list.length <= limit;
-      $("directMore").textContent =
-        "Ver mais consultas (" + (list.length - limit) + ")";
+    const shadow = main.attachShadow({ mode: "open" });
+    const template = document.querySelector("#catalogTemplate");
+    shadow.append(template.content.cloneNode(true));
+    shadow.querySelector(".surface").classList.toggle("dark", document.body.classList.contains("dark"));
+    try {
+      const [data, fichas] = await Promise.all([api("/consultas"), api("/consultas/fichas")]);
+      if (main.isConnected)
+        window.estudioCatalogo({ shadow, data, fichas, api, request, open, toggleMenu, toggleTheme, toast });
+    } catch (e) {
+      shadow.querySelector("#list").textContent = e.message;
     }
-    main.querySelector(".catalogStudio").oninput = () => {
-      limit = 12;
-      render();
-    };
-    $("directMore").onclick = () => {
-      limit += 24;
-      render();
-    };
-    render();
   }
-  // O elemento dialog é compartilhado. Descarte respostas de um painel já fechado ou substituído.
   function valid(d) {
     return d.el.open && d.el.contains(d.anchor);
   }
@@ -170,19 +100,11 @@ window.estudioConsultas = function ({
     d.el.querySelector(".dfoot").classList.add("directFoot");
   }
   function error(d, e) {
-    if (valid(d))
-      d.el.querySelector(".derr").textContent =
-        e.message || "Não foi possível concluir.";
+    if (valid(d)) d.el.querySelector(".derr").textContent = e.message || "Não foi possível concluir.";
   }
   async function open(k) {
     const d = openPanel("direta");
-    paint(
-      d,
-      other[k === 4 ? 0 : k][1],
-      "<p>Conferindo disponibilidade…</p>",
-      "",
-      "",
-    );
+    paint(d, other[k === 4 ? 0 : k][1], "<p>Conferindo disponibilidade…</p>", "", "");
     try {
       const token = sessionStorage.getItem(pending);
       if (token && k !== 3) {
@@ -191,10 +113,7 @@ window.estudioConsultas = function ({
       }
       const data = await api("/consultas");
       if (!valid(d)) return;
-      if (
-        !source(data, k)?.disponivel &&
-        !(k === 0 && source(data, 4)?.disponivel)
-      ) {
+      if (!source(data, k)?.disponivel && !(k === 0 && source(data, 4)?.disponivel)) {
         paint(
           d,
           "Consulta indisponível",
@@ -204,12 +123,7 @@ window.estudioConsultas = function ({
         );
         return;
       }
-      specialForm(
-        d,
-        data,
-        k === 4 ? 0 : k,
-        k === 4 || (k === 0 && !source(data, 0)?.disponivel),
-      );
+      specialForm(d, data, k === 4 ? 0 : k, k === 4 || (k === 0 && !source(data, 0)?.disponivel));
     } catch (e) {
       error(d, e);
     }
@@ -219,30 +133,22 @@ window.estudioConsultas = function ({
       " ",
     ),
   );
-  const fieldsDirect = [
-    "Matrícula ou CNM",
-    "Placa do veículo",
-    "Telefone com DDD",
-    "Nome completo",
-  ];
-  const entryExamples = [
-    "12.345",
-    "ABC1D23",
-    "(19) 98888-0142",
-    "Marina Teles Andrade",
-  ];
+  const fieldsDirect = ["Matrícula ou CNM", "Placa do veículo", "Telefone com DDD", "Nome completo"];
+  const entryExamples = ["12.345", "ABC1D23", "(19) 98888-0142", "Marina Teles Andrade"];
   const cleanSpaces = (v) => v.trim().replace(/\s+/gu, " ");
   const digits = (v) => v.replace(/\D/g, "");
   function telParts(v) {
     const n = digits(v),
-      country =
-        v.trim().startsWith("+") || (n.length > 11 && n.startsWith("55"));
+      country = v.trim().startsWith("+") || (n.length > 11 && n.startsWith("55"));
     return [country, n.slice(country ? 2 : 0)];
   }
   function maskDirect(i, v) {
-    if (i === 0) return v.trim().replace(/(\d)\s+(?=\d)/g, "$1").toUpperCase();
-    if (i === 1 && /^[a-z0-9\s-]*$/i.test(v))
-      return v.replace(/[-\s]/g, "").toUpperCase();
+    if (i === 0)
+      return v
+        .trim()
+        .replace(/(\d)\s+(?=\d)/g, "$1")
+        .toUpperCase();
+    if (i === 1 && /^[a-z0-9\s-]*$/i.test(v)) return v.replace(/[-\s]/g, "").toUpperCase();
     if (i === 2 && /^\s*(?:\+55)?[\d ().-]*$/.test(v)) {
       const [country, n] = telParts(v),
         subscriber = n.slice(2),
@@ -251,9 +157,7 @@ window.estudioConsultas = function ({
         (country ? "+55 " : "") +
         (n ? "(" + n.slice(0, 2) : "") +
         (subscriber
-          ? ") " +
-            subscriber.slice(0, cut) +
-            (subscriber.length > cut ? "-" + subscriber.slice(cut) : "")
+          ? ") " + subscriber.slice(0, cut) + (subscriber.length > cut ? "-" + subscriber.slice(cut) : "")
           : "")
       );
     }
@@ -263,50 +167,33 @@ window.estudioConsultas = function ({
   function inputError(i, v, full) {
     if (!v) return "Preencha este campo.";
     if (i === 1)
-      return /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(v)
-        ? ""
-        : "Use três letras e complete como ABC1234 ou ABC1D23.";
+      return /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(v) ? "" : "Use três letras e complete como ABC1234 ou ABC1D23.";
     if (i === 2) {
       if (!/^(?:\+55 )?\(\d{2}\) \d{4,5}-\d{4}$/.test(v))
         return "Use DDD e número com 8 ou 9 dígitos. O código +55 é opcional.";
       const n = telParts(v)[1];
-      if (!ddds.has(n.slice(0, 2)))
-        return "Confira o DDD brasileiro de dois dígitos.";
-      if (n.length === 11 && n[2] !== "9")
-        return "O celular com 9 dígitos começa com 9.";
+      if (!ddds.has(n.slice(0, 2))) return "Confira o DDD brasileiro de dois dígitos.";
+      if (n.length === 11 && n[2] !== "9") return "O celular com 9 dígitos começa com 9.";
       if (n.length === 10 && !/[2-5]/.test(n[2]))
         return "Confira o número fixo ou complete os 9 dígitos do celular.";
       return "";
     }
     if (i === 3) {
       if (v.length > 120) return "O limite é de 120 caracteres.";
-      if (
-        !/^[\p{L}]+(?:[-'][\p{L}]+)*\.?(?: [\p{L}]+(?:[-'][\p{L}]+)*\.?)*$/u.test(
-          v,
-        )
-      )
+      if (!/^[\p{L}]+(?:[-'][\p{L}]+)*\.?(?: [\p{L}]+(?:[-'][\p{L}]+)*\.?)*$/u.test(v))
         return "Use letras, acentos, espaços, hífen, ponto ou apóstrofo.";
-      return v
-        .split(" ")
-        .filter(
-          (x) =>
-            !["da", "de", "do", "das", "dos", "e"].includes(x.toLowerCase()),
-        ).length >= 2
+      return v.split(" ").filter((x) => !["da", "de", "do", "das", "dos", "e"].includes(x.toLowerCase()))
+        .length >= 2
         ? ""
         : "Inclua pelo menos um sobrenome.";
     }
-    if (
-      v.length > 40 ||
-      !/^([A-Za-z0-9]+[.\/-])*[A-Za-z0-9]+$/.test(v) ||
-      !/[1-9]/.test(v)
-    )
+    if (v.length > 40 || !/^([A-Za-z0-9]+[.\/-])*[A-Za-z0-9]+$/.test(v) || !/[1-9]/.test(v))
       return "Confira a matrícula. Use letras, números e separadores como ponto, barra ou hífen.";
     const n = digits(v);
     if (!/[a-z]/i.test(v)) {
       if (n.length === 16 && Number(n.slice(0, 6)) && Number(n.slice(7, 14))) {
         if (BigInt(n) % 97n === 1n) return "";
-        if (!full && Number(n) > 9999999)
-          return "Os dígitos verificadores do CNM não conferem.";
+        if (!full && Number(n) > 9999999) return "Os dígitos verificadores do CNM não conferem.";
       }
       if (!full && n.replace(/^0+/, "").length > 7)
         return "Para visualizar, use até 7 dígitos ou o CNM completo de 16 dígitos.";
@@ -338,17 +225,12 @@ window.estudioConsultas = function ({
                 "><span>" +
                 s +
                 "<small>" +
-                [
-                  "Imagem do registro em PDF",
-                  "Documento assinado pelo cartório",
-                ][k] +
+                ["Imagem do registro em PDF", "Documento assinado pelo cartório"][k] +
                 "</small></span></label>",
             )
             .join("") +
           "</div>"
-        : '<div class="livecard kind' +
-          i +
-          '" aria-hidden="true" id="live"></div>') +
+        : '<div class="livecard kind' + i + '" aria-hidden="true" id="live"></div>') +
       '<div class="between"><label for="sp">' +
       fieldsDirect[i] +
       "</label></div>" +
@@ -406,10 +288,7 @@ window.estudioConsultas = function ({
       if (city) query.set("municipio", town.value);
       try {
         const r = await request(
-          "/app/consulta/nova/fontes/" +
-            (city ? "cartorios" : "municipios") +
-            "-cartorio?" +
-            query,
+          "/app/consulta/nova/fontes/" + (city ? "cartorios" : "municipios") + "-cartorio?" + query,
         );
         if (!target.isConnected || seq !== loading) return;
         const list = city ? r.cartorios : r.municipios;
@@ -419,9 +298,7 @@ window.estudioConsultas = function ({
           );
         target.replaceChildren(
           new Option(city ? "Escolha o cartório" : "Escolha o município", ""),
-          ...list.map((x) =>
-            city ? new Option(x.rotulo, x.numero) : new Option(x, x),
-          ),
+          ...list.map((x) => (city ? new Option(x.rotulo, x.numero) : new Option(x, x))),
         );
         target.disabled = false;
       } catch (e) {
@@ -434,8 +311,7 @@ window.estudioConsultas = function ({
     function validate(force = false) {
       const v = cleanSpaces(sp.value.normalize("NFC")),
         error = inputError(i, v, service());
-      const bad =
-        error && (force || sp.dataset.seen || (v && i === 1 && v.length >= 7));
+      const bad = error && (force || sp.dataset.seen || (v && i === 1 && v.length >= 7));
       hint.textContent = bad
         ? error
         : !error
@@ -452,8 +328,7 @@ window.estudioConsultas = function ({
       if (i) {
         const why = $("why"),
           len = cleanSpaces(why.value).length;
-        const wrong =
-          len < data.minimo || len > 2000 || !/[\p{L}]/u.test(why.value);
+        const wrong = len < data.minimo || len > 2000 || !/[\p{L}]/u.test(why.value);
         const show = wrong && (force || why.dataset.seen || len > 2000);
         $("whyHint").textContent = show
           ? "Explique a finalidade em " + data.minimo + " a 2.000 caracteres."
@@ -463,17 +338,10 @@ window.estudioConsultas = function ({
         $("whyHint").className = show ? "warn" : "";
         why.setAttribute("aria-invalid", String(!!show));
         if (wrong) problem ||= why;
-        const content =
-          i === 1
-            ? v || "•••••••"
-            : i === 2
-              ? v || "(••) •••••-••••"
-              : v || "Nome e sobrenome";
+        const content = i === 1 ? v || "•••••••" : i === 2 ? v || "(••) •••••-••••" : v || "Nome e sobrenome";
         $("live").innerHTML =
           i === 1
-            ? '<div class="plate"><small>BRASIL</small>' +
-              esc(content) +
-              "</div>"
+            ? '<div class="plate"><small>BRASIL</small>' + esc(content) + "</div>"
             : sign(item[0]) +
               '<div class="grow"><small>' +
               esc(
@@ -493,10 +361,7 @@ window.estudioConsultas = function ({
         else if (!$("town").value) problem ||= $("town");
         else if (!$("registry").value) problem ||= $("registry");
       }
-      $("fee").textContent =
-        i === 3 && data.precoNome != null
-          ? money(data.precoNome)
-          : tokenField().preco;
+      $("fee").textContent = i === 3 && data.precoNome != null ? money(data.precoNome) : tokenField().preco;
       $("advance").disabled = !!problem;
       return problem;
     }
@@ -508,13 +373,11 @@ window.estudioConsultas = function ({
           end = sp.selectionStart;
         if (a !== b) {
           sp.value = b;
-          let pos =
-            end === a.length ? b.length : maskDirect(i, a.slice(0, end)).length;
+          let pos = end === a.length ? b.length : maskDirect(i, a.slice(0, end)).length;
           if (i === 2 && end < a.length) {
             let count = digits(a.slice(0, end)).length;
             pos = 0;
-            while (pos < b.length && count > 0)
-              if (/\d/.test(b[pos++])) count--;
+            while (pos < b.length && count > 0) if (/\d/.test(b[pos++])) count--;
           }
           sp.setSelectionRange(pos, pos);
         }
@@ -574,23 +437,11 @@ window.estudioConsultas = function ({
               });
         if (!valid(d)) return;
         if (quote.saldo_suficiente === false)
-          throw Error(
-            "Saldo insuficiente. Adicione saldo e confira o valor novamente.",
-          );
-        if (
-          quote.cap_gratuito?.bloqueado ||
-          quote.preco_estimado ||
-          (i !== 3 && !quote.cotacao_token)
-        )
-          throw Error(
-            "Não foi possível confirmar o valor. Confira os dados e os limites da conta.",
-          );
+          throw Error("Saldo insuficiente. Adicione saldo e confira o valor novamente.");
+        if (quote.cap_gratuito?.bloqueado || quote.preco_estimado || (i !== 3 && !quote.cotacao_token))
+          throw Error("Não foi possível confirmar o valor. Confira os dados e os limites da conta.");
         const total = Number(quote.custo_total_reais);
-        if (
-          quote.custo_total_reais == null ||
-          !Number.isFinite(total) ||
-          total < 0
-        )
+        if (quote.custo_total_reais == null || !Number.isFinite(total) || total < 0)
           throw Error("Preço indisponível.");
         const namePayload =
           i === 3
@@ -618,9 +469,7 @@ window.estudioConsultas = function ({
           extra +
           (quote.prazo ? fact("Prazo", quote.prazo) : "") +
           fact("Total", money(total)) +
-          (quote.franquia_celulas_cobertas
-            ? "<p>Usa a cota do plano.</p>"
-            : "") +
+          (quote.franquia_celulas_cobertas ? "<p>Usa a cota do plano.</p>" : "") +
           "<p>" +
           notes[i] +
           "</p>";
@@ -645,8 +494,7 @@ window.estudioConsultas = function ({
           d.anchor.scrollTop = y;
           sp.focus({ preventScroll: true });
         };
-        $("sendOrder").onclick = () =>
-          execute(d, quote.cotacao_token, namePayload);
+        $("sendOrder").onclick = () => execute(d, quote.cotacao_token, namePayload);
       } catch (e) {
         error(d, e);
       } finally {
@@ -696,17 +544,13 @@ window.estudioConsultas = function ({
         return;
       }
       if (!valid(d)) return;
-      if (!name)
-        throw Error("Confira o histórico antes de repetir a consulta.");
+      if (!name) throw Error("Confira o histórico antes de repetir a consulta.");
       const results = r.candidatos || [];
       paint(
         d,
         "Resultados pelo nome",
         "<p>" +
-          esc(
-            r.message ||
-              "Confira o documento e o nascimento. Pode haver homônimos.",
-          ) +
+          esc(r.message || "Confira o documento e o nascimento. Pode haver homônimos.") +
           "</p>" +
           (results
             .map(
@@ -714,9 +558,7 @@ window.estudioConsultas = function ({
                 '<div class="directPerson">' +
                 pair(
                   c.nome,
-                  (c.documento_formatado || c.documento) +
-                    " · " +
-                    (c.nascimento || "Data não informada"),
+                  (c.documento_formatado || c.documento) + " · " + (c.nascimento || "Data não informada"),
                 ) +
                 "</div>",
             )
@@ -754,11 +596,7 @@ window.estudioConsultas = function ({
         return;
       const v = el.value,
         raw = v.replace(/[.\s/-]/g, "");
-      if (
-        !/^\d{4,14}$/.test(raw) &&
-        !(/^[A-Za-z0-9]{12}\d{2}$/.test(raw) && !v.includes(" "))
-      )
-        return;
+      if (!/^\d{4,14}$/.test(raw) && !(/^[A-Za-z0-9]{12}\d{2}$/.test(raw) && !v.includes(" "))) return;
       if (!root.contains(el) && ![11, 14].includes(raw.length)) return;
       if (el.id === "caseSearch" && raw.length < 11) return;
       const next = FichaMascaras.formatar("documento", v);
@@ -768,8 +606,7 @@ window.estudioConsultas = function ({
         el.value = next;
         let pos = 0,
           left = n;
-        while (left && pos < next.length)
-          if (/[a-z0-9]/i.test(next[pos++])) left--;
+        while (left && pos < next.length) if (/[a-z0-9]/i.test(next[pos++])) left--;
         el.setSelectionRange(pos, pos);
       }
     },
