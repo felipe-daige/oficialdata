@@ -916,7 +916,10 @@ try {
                 historico: [
                     { ...responses.ficha.dados.historico[0], estado: "Consulta indisponível", resultado_rotulo: null },
                     ...responses.ficha.dados.historico,
-                    { chave: "protestos", origem: "Protestos", estado: "Consulta indisponível", detalhes_url: "/erro" },
+                    { chave: "protestos", origem: "Protestos", estado: "Consulta indisponível", detalhes_url: "/erro", indicador: { tipo: "atencao", texto: "Consulta indisponível" } },
+                    { chave: "pgfn_devedores", origem: "Dívida ativa da União", estado: "Consultado", detalhes_url: "/pgfn-anterior", indicador: { tipo: "regular", texto: "Não consta na PGFN" } },
+                    { chave: "cadin_nacional", origem: "CADIN Nacional", estado: "Consultado", detalhes_url: "/cadin", indicador: { tipo: "alerta", texto: "Consta no CADIN" } },
+                    { chave: "investigativa_cpf", origem: "Fonte privada", estado: "Consultado", detalhes_url: "/contatos", indicador: { tipo: "info", texto: "Dados encontrados" } },
                     { chave: "cadastro_quod", origem: "Quod", estado: "Consulta em andamento", detalhes_url: "/pendente" },
                 ],
             },
@@ -925,8 +928,12 @@ try {
         const company = p.locator('.offerLine[data-kind="empresa"]');
         await company.locator('a[href="/rfb"]').waitFor();
         const progress = () => p.locator(".pfIndex button span").allTextContents();
-        const expected = ["0/2", "1/2", "0/1", "0/3", "0/2"];
+        const expected = ["1/2", "1/2", "0/1", "1/3", "0/2"];
         assert.deepEqual(await progress(), expected);
+        for (const [href, tone] of [["/cadin", "red"], ["/pgfn-anterior", "green"], ["/erro", "orange"], ["/contatos", "blue"]]) {
+            const result = p.locator(`.pfResult[href="${href}"] .badge`);
+            assert.equal(await result.getAttribute("data-tone"), tone);
+        }
         const federal = p.locator("[data-preset=cnd_federal]");
         const disabled = federal.getByRole("button", { name: "Indisponível" });
         assert.ok(await disabled.isDisabled());
@@ -948,6 +955,9 @@ try {
         assert.match(await p.locator(".vTags").innerText(), /Situação não consultada/);
         assert.doesNotMatch(await p.locator(".pfPaper").innerText(), /\bRegular\b/i);
         for (const theme of ["light", "dark"]) {
+            const sizes = await p.locator(".pfPaper .offerPrice:visible").evaluateAll((buttons) =>
+                buttons.map((b) => [b.offsetHeight, b.offsetWidth, b.scrollWidth <= b.clientWidth + 1]));
+            assert.ok(sizes.every(([h, w, fits]) => h === (width <= 820 ? 44 : 40) && w === sizes[0][1] && fits), JSON.stringify(sizes));
             const x = (await p.locator(".pfData:visible").first().boundingBox()).x;
             for (const source of await p.locator(".offerInfo:visible").all())
                 assert.ok(Math.abs((await source.boundingBox()).x - x) < 1);

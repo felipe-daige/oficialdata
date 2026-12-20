@@ -241,5 +241,30 @@ it('não atribui situação ao CPF no Estúdio sem resposta da Receita', functio
     $this->actingAs($this->user)->getJson('/app/investigacao/estudio/ficha/'.$id)
         ->assertOk()->assertJsonPath('dados.situacao', null)
         ->assertJsonPath('dados.historico.0.chave', $chave)
-        ->assertJsonPath('dados.historico.0.resultado_rotulo', null);
+        ->assertJsonPath('dados.historico.0.resultado_rotulo', null)
+        ->assertJsonPath('dados.historico.0.indicador.tipo', 'info');
 })->with([['investigativa_cpf', 'REGULAR'], ['cadastro_quod', 'IRREGULAR']]);
+
+it('distingue apontamentos, dados e certidões no indicador da ficha', function (string $chave, array $bloco, string $tipo, string $texto) {
+    respostaFichaPessoa($this->user, $this->cliente, $chave, $bloco, '2026-10-11T20:12:15+00:00');
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($ficha['historico'][0]['indicador'])->toBe(['texto' => $texto, 'tipo' => $tipo]);
+})->with([
+    ['pgfn_devedores', ['status' => 'Positiva'], 'alerta', 'Consta na PGFN'],
+    ['pgfn_devedores', ['status' => 'Negativa'], 'regular', 'Não consta na PGFN'],
+    ['cadin_nacional', ['status' => 'Positiva'], 'alerta', 'Consta no CADIN'],
+    ['cadin_nacional', ['status' => 'Negativa'], 'regular', 'Não consta no CADIN'],
+    ['protestos', ['status' => 'Positiva'], 'alerta', 'Com protestos'],
+    ['protestos', ['status' => 'Negativa'], 'regular', 'Sem protestos'],
+    ['protestos', ['status' => 'Negativa', 'status_consulta' => 'TIMEOUT'], 'atencao', 'Consulta indisponível'],
+    ['cadastro_quod', ['status' => 'Positiva'], 'info', 'Dados encontrados'],
+    ['participacao_societaria', ['status' => 'Negativa'], 'neutro', 'Nada encontrado'],
+    ['pesquisa_previa_bens', ['status' => 'Negativa', 'provisorio' => true], 'atencao', 'Resultado provisório'],
+    ['cadastro_pf', ['situacao_cadastral' => 'REGULAR'], 'regular', 'CPF regular'],
+    ['cnd_federal', ['status' => 'Positiva'], 'alerta', 'Certidão positiva'],
+    ['cnd_federal', ['status' => 'Negativa'], 'regular', 'Certidão negativa'],
+    ['cnd_federal', ['status' => 'Regular'], 'regular', 'Regular'],
+    ['renda_presumida', ['status' => 'Negativa'], 'neutro', 'Renda não informada'],
+    ['cnd_federal', ['status' => 'Positiva', 'conseguiu_emitir' => false], 'atencao', 'Indeterminada'],
+    ['cnd_federal', ['status' => 'Positiva com efeitos de negativa'], 'regular', 'Positiva com efeitos de negativa'],
+]);

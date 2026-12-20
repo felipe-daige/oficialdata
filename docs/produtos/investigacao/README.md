@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — A ficha, o painel do quadro e o histórico do catálogo usam o indicador da fonte. PGFN, CADIN e protestos identificam a presença (vermelho) ou ausência (verde) de apontamento na base consultada. Certidões fiscais seguem `CertidaoBadge`. Em buscas informativas, achados ficam em azul e ausência em cinza. Falhas, resultados provisórios e consultas em andamento usam âmbar. O indicador não muda o estado de execução nem a contagem. Consulta, reconsulta e indisponibilidade usam 40 px de altura no desktop e 44 px até 820 px.
+
 - [x] 20/12/2026 — Situação do CPF precede Dados pessoais. Ficha e painel combinam a identidade com os dados do quadro, preservam divergências, omitem “SEM DESCRIÇÃO.” e mostram a filiação em Parentes quando já existe o vínculo direto com o mesmo nome. O botão Indisponível mantém o formato da consulta com ícone de bloqueio e sem ação.
 
 - [x] 20/12/2026 — Documentos e Monitoramento usam as rotas de arquivos e da carteira com `?estudio=1`, a mesma checagem de titular administrador e respostas privadas. Sem o parâmetro, as telas existentes continuam disponíveis. Upload, visualização, exclusão, pausa, retomada e frequência passam pelos controles originais. A contratação abre o fluxo de Consultas e os ajustes de armazenamento, grupos e limites permanecem nos painéis completos.
@@ -68,6 +70,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Unificados os indicadores de resultado e as dimensões dos botões de consulta na ficha e conferidos os dois temas.
 
 - 20/12/2026 — Revisados os estados do botão, a ordem das seções e a repetição dos campos de identidade com dados sintéticos.
 

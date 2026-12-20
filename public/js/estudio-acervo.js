@@ -754,7 +754,7 @@ window.estudioAcervo = function ({
         for (const item of f.dados.historico || []) {
             if (!keyMatches(d, item.chave, item.origem)) continue;
             const data = pair(
-                item.resultado_rotulo || item.estado,
+                item.indicador?.texto || item.resultado_rotulo || item.estado,
                 [item.origem, item.consultado_em].filter(Boolean).join(" · "),
             );
             rows.set(

@@ -3,8 +3,10 @@
 namespace App\Services\Investigacao;
 
 use App\Models\ConsultaResultado;
+use App\Support\CertidaoBadge;
 use App\Support\DataBr;
 use App\Support\Documento;
+use App\Support\FonteSemVeredito;
 use App\Support\Mapas\EnderecoTexto;
 use App\Support\NomeFonte;
 use App\Support\Parentesco;
@@ -84,7 +86,7 @@ class FichaPessoa
                     'comprovante_estado' => ! empty($bloco['comprovante_excluido_em'])
                         ? 'Comprovante excluído do acervo' : null,
                 ];
-                $historico[] = $resposta;
+                $historico[] = $resposta + ['indicador' => $this->indicador($chave, $bloco, $estado, $resposta['resultado_rotulo'])];
                 if (isset(self::ORIGENS[$chave]) && ! isset($fontes[$chave])) {
                     // A origem manda o grau como código (`MAE`, `IRMA(O)`) e a ficha o imprimia
                     // cru no lugar de "Mãe" — a mesma régua do quadro e do comprovante.
@@ -243,6 +245,76 @@ class FichaPessoa
         }
 
         return $bloco === [] ? 'Sem informação' : 'Consultado';
+    }
+
+    /** O estado da execução e o significado do resultado são independentes. */
+    private function indicador(string $chave, array $bloco, string $estado, ?string $rotulo): array
+    {
+        if ($estado !== 'Consultado') {
+            return ['texto' => $estado, 'tipo' => $estado === 'Sem informação' ? 'neutro' : 'atencao'];
+        }
+
+        $status = mb_strtoupper($this->texto($bloco['status'] ?? null) ?? '');
+        if (! empty($bloco['provisorio'])) {
+            return ['texto' => 'Resultado provisório', 'tipo' => 'atencao'];
+        }
+        if (in_array($status, ['INDETERMINADO', 'INDETERMINADA', 'EM ANDAMENTO'], true)) {
+            return ['texto' => $status === 'EM ANDAMENTO' ? 'Em andamento' : 'Inconclusiva', 'tipo' => 'atencao'];
+        }
+        if ($chave === 'cadastro_pf') {
+            $situacao = $this->situacao($bloco['situacao_cadastral'] ?? $status);
+
+            return ['texto' => $rotulo, 'tipo' => match ($situacao) {
+                'Regular' => 'regular',
+                null => 'neutro',
+                default => 'atencao',
+            }];
+        }
+        if (str_starts_with($chave, 'cnd')) {
+            $certidao = CertidaoBadge::classificar($bloco, true);
+
+            $tipo = match ($certidao['hex']) {
+                CertidaoBadge::HEX_REGULAR => 'regular',
+                CertidaoBadge::HEX_IRREGULAR => 'alerta',
+                CertidaoBadge::HEX_INDETERMINADO => 'atencao',
+                default => 'neutro',
+            };
+            $texto = match (true) {
+                $tipo === 'regular' && str_contains($status, 'POSITIVA') && str_contains($status, 'NEGATIVA') => 'Positiva com efeitos de negativa',
+                $tipo === 'regular' && $status === 'NEGATIVA' => 'Certidão negativa',
+                $tipo === 'alerta' && $status === 'POSITIVA' => 'Certidão positiva',
+                $tipo === 'neutro' => $rotulo ?? 'Concluída',
+                default => $certidao['label'],
+            };
+
+            return ['texto' => $texto, 'tipo' => $tipo];
+        }
+
+        $positivo = match ($status) {
+            'POSITIVA', 'POSITIVO' => true,
+            'NEGATIVA', 'NEGATIVO' => false,
+            default => null,
+        };
+        if ($positivo !== null) {
+            $passivo = match ($chave) {
+                'protestos', 'cenprot_sp_protestos' => ['Com protestos', 'Sem protestos'],
+                'pgfn_devedores' => ['Consta na PGFN', 'Não consta na PGFN'],
+                'cadin_nacional' => ['Consta no CADIN', 'Não consta no CADIN'],
+                default => null,
+            };
+            if ($passivo) {
+                return ['texto' => $passivo[$positivo ? 0 : 1], 'tipo' => $positivo ? 'alerta' : 'regular'];
+            }
+            if ($chave !== 'renda_presumida' && (FonteSemVeredito::inclui($chave) || $chave === 'pesquisa_previa_bens')) {
+                return ['texto' => $positivo ? 'Dados encontrados' : 'Nada encontrado', 'tipo' => $positivo ? 'info' : 'neutro'];
+            }
+        }
+
+        if ($chave === 'renda_presumida' && ! $this->texto($bloco['renda_presumida'] ?? null)) {
+            return ['texto' => 'Renda não informada', 'tipo' => 'neutro'];
+        }
+
+        return ['texto' => $rotulo ?? 'Concluída', 'tipo' => $positivo === false ? 'neutro' : 'info'];
     }
 
     private function resultadoRotulo(string $chave, array $bloco): ?string
