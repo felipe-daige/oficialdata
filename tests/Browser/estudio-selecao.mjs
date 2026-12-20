@@ -34,6 +34,7 @@ try {
             }));
             window.estudioCatalogo({ shadow, data: { itens }, fichas: { pessoas } });
         });
+        assert.equal(await page.locator("#history").innerText(), "Histórico");
         const list = page.locator("#list");
         const names = list.locator(".service .name b");
         const titles = await names.allTextContents();
