@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Nova consulta abre o catálogo na barra fixa da aba Ficha, à direita da busca e do índice quando disponível. Nas demais abas, Consultar continua no menu de ações.
+
 - [x] 20/12/2026 — A situação do CPF ou CNPJ e o óbito (só PF) abrem atalhos com ícones. A ficha usa os resultados anteriores e o catálogo selecionável da conta. O preço aparece antes da revisão. Uma tentativa em andamento ou fonte fora da vitrine mantém a ação desabilitada. A indicação de ano de óbito na Receita é identificada separadamente da busca do registro.
 - [x] 20/12/2026 — Explorar por assunto reúne fontes disponíveis sem histórico e fora dos atalhos fixos. A busca filtra grupos, fontes e órgãos. Cada grupo mostra cinco itens antes da expansão e tem contagem própria, fora do progresso da ficha. As exclusões da ficha continuam acessíveis pelo catálogo completo conforme disponibilidade.
 
@@ -81,6 +83,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Reposicionado o botão Nova consulta e verificado o acesso ao catálogo após rolar até o fim da ficha.
 
 - 20/12/2026 — Mais consultas passou a se chamar Explorar por assunto e ganhou busca, índice e grupos expansíveis. O cabeçalho recebeu atalhos de cadastro e óbito.
 

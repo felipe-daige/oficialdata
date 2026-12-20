@@ -3978,6 +3978,9 @@ body.dark #pfV4 {
 }
 #pfV4 .pfOverview { justify-content: flex-end; max-width: 45%; }
 #pfV4 #pfSummaryConsult {
+    flex: none;
+    flex-wrap: nowrap;
+    white-space: nowrap;
     background: #1558d4;
     color: white;
     padding: 0 16px;
@@ -4040,6 +4043,15 @@ body.dark #pfV4 {
     #pfV4 .pfSignals :is(.pfSignal, summary) { min-height: 40px; }
     #pfV4 .pfOverview { flex-basis: 100%; max-width: none; justify-content: space-between; }
     #pfV4 .pfLinks > *, #pfV4 #pfSummaryConsult { min-height: 44px; }
+    #pfV4 #pfSummaryConsult { padding-inline: 12px; gap: 6px; }
+    #pfV4 #pfNav .indexBtn { width: 44px; min-height: 44px; justify-content: center; }
+    #pfV4 #pfNav .vFind { min-height: 44px; }
+}
+@media (max-width: 380px) {
+    #pfV4 #pfSummaryConsult { padding-inline: 9px; gap: 4px; font-size: 14px; }
+    #pfV4 #pfNav .vFind { padding-left: 7px; }
+    #pfV4 #pfNav input { padding-inline: 4px; }
+    #pfV4 #pfNav input::-webkit-search-cancel-button { margin-left: 0; }
 }
 @media (max-width: 680px) {
     #pfV4 .pfLinks { grid-column: 1/-1; }
