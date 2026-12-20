@@ -15,8 +15,8 @@
                     "'": "&#39;",
                 })[c],
         );
-    const esc = (v) =>
-        escapeHtml(String(v ?? "").replace(/skynet/gi, "Fonte privada"));
+    const displayText = (v) => String(v ?? "").replace(/skynet/gi, "Fonte privada");
+    const esc = (v) => escapeHtml(displayText(v));
     const paths = {
         pause: "M8 5h2v14H8zM14 5h2v14h-2z",
         play: "M7 4v16l13-8Z",
@@ -188,8 +188,6 @@
             investigativa_cpf: "Fonte privada",
             cadastro: "Receita Federal",
         })[v] || String(v || "Acervo").replaceAll("_", " ");
-    const btn = (k, v, attr = "", cl = "") =>
-        `<button class="${cl}" title="${v}" ${attr}>${icon(k)}<span class="label">${v}</span></button>`;
     let ticket = 0,
         active = null,
         selected = null,
@@ -222,7 +220,7 @@
             $(".board > #drawer #close")?.click();
         backdrop = boardClick = null;
     }, true);
-    const { railOpen, wide } = window.navegacaoEstudio((dark) => {
+    const { railOpen, wide, setHeader } = window.navegacaoEstudio((dark) => {
         for (const tag of all(".badge[data-tone]"))
             tag.style.cssText = badgeStyle(tag.dataset.tone);
         $("#workspace")?.shadowRoot?.querySelector(".surface")?.classList.toggle("dark", dark);
@@ -365,19 +363,6 @@
             b.disabled = false;
         }
     };
-    function boardTools(a) {
-        const label = "Caso " + a.id + (a.rede.truncado ? " · Parcial" : "");
-        $("#title").innerHTML =
-            `<small>${esc(label)}</small><h1>${esc(a.nome)}</h1>`;
-        $("#actions").innerHTML =
-            btn("list", "Abrir caso", 'id="summaryCase"', "secondary") +
-            btn("doc", "Caderno", 'id="notes"', "secondary") +
-            btn("plus", "Nova investigação", 'id="add"', "primary");
-        $("#add").onclick = () => start();
-        $("#summaryCase").onclick = () => { location.hash = "#resumo/" + a.id; };
-        $("#notes").onclick = () => select(a.rede.raiz, "Notas");
-        $("#caseTools").hidden = false;
-    }
     function showCase(data, goal) {
         history.pushState(null, "", caseHash(data.id, goal));
         render(data);
@@ -389,7 +374,9 @@
         if (event?.oldURL && tabs.includes(new URL(event.oldURL).hash) && tabs.includes(location.hash)
             && catalog?.shadowRoot?.querySelector("#archive")) {
             catalog.shadowRoot.querySelector("dialog[open]")?.close();
+            workspace.catalogHeader();
             catalog.dispatchEvent(new Event("estudio:historico"));
+            $("#studioHeading .studioBack, #studioActions #history")?.focus({ preventScroll: true });
             return;
         }
         render().catch((e) => toast(e.message));
@@ -418,7 +405,7 @@
               }[item.alvo_tipo] || "Outro";
     const workspace = window.estudioAcervo({
         api, esc, fmt, initials, src, goals, category, compactDocument, normalizeText,
-        start, toast, icon, paths,
+        start, toast, icon, paths, setHeader,
     });
     async function render(data) {
         $("#content").onscroll = null;
@@ -443,7 +430,6 @@
         const el = $("#content");
         const legacy = ["perfil", "caso"].includes(name) && /^\d+$/.test(id);
         document.body.classList.toggle("acervo", !legacy);
-        $("#caseTools").hidden = true;
         railOpen(false);
         workspace.leave();
         el.innerHTML = '<div class="empty">Abrindo acervo…</div>';
@@ -454,6 +440,7 @@
         active = null;
         try {
             if (name === "perfil" && /^\d+$/.test(id)) {
+                setHeader("Ficha");
                 const [f, profile] = await Promise.all([
                     api("/ficha/" + id),
                     api("/perfil/" + id, {}),
@@ -464,6 +451,7 @@
                 return;
             }
             if (name === "caso" && /^\d+$/.test(id)) {
+                setHeader("Quadro", { back: { label: "Casos", href: "#casos" } });
                 const payload = data || (await api("/caso/" + id, {}));
                 if (turn !== ticket) return;
                 active = payload;
@@ -1104,8 +1092,14 @@
             )
             .join("");
         const previous = profileTrail.at(-1);
+        setHeader("Ficha", {
+            pageTitle: false,
+            back: previous?.to === location.hash
+                ? { label: "Ficha anterior", id: "pfReturn", run: () => history.back() }
+                : null,
+            actions: `<button type="button" id="pfConsult" class="primary">${icon("busca")}Consultar</button>`,
+        });
         el.innerHTML = `<div id="pfV4"><div class="vMain">
-        ${previous?.to === location.hash ? `<button class="link" id="pfReturn">${icon("back")}Ficha anterior</button>` : ""}
         <article class="vHero">
         <div class="vFlex"><div class="vAvatar">${/^\d/.test(name) ? icon(pj ? "empresa" : "pessoa") : esc(initials(name))}</div>
         <div class="pfIdentity"><small class="pfKicker">${pj ? "Pessoa jurídica" : "Pessoa física"}</small><div class="pfName"><h1>${esc(name)}</h1>${nameBadge()}</div><div class="vDocument"><button data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${esc(titleDoc)} sem pontuação">${esc(titleDoc)}<i>${icon("copiar")}</i></button>${!conflictingBirth && d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}</div></div>
@@ -1113,7 +1107,6 @@
             <div class="vTags">${tags.join("")}</div>
         </div>
         <details class="vOptions"><summary aria-label="Mais ações">${icon("more")}</summary><div>
-        <button id="pfConsult">${icon("busca")}Consultar</button>
         <a href="${monitor}">${icon("bell")}Acompanhar</a>
         <button id="pfPrint">${icon("download")}PDF</button>
         <a href="#casos">Meus casos</a><a href="#inicio">Início</a>
@@ -1236,7 +1229,6 @@
                 if (more && !more.hidden) more.click();
                 else view(2);
             };
-        $("#pfReturn")?.addEventListener("click", () => history.back());
         for (const link of all('#pfV4 a[href^="#perfil/"]'))
             link.addEventListener("click", (event) => {
                 if (
@@ -1566,7 +1558,10 @@
             profileLimits();
         });
         $("#closeSources").onclick = () => dialog.close();
-        $("#allSources").onclick = $("#pfConsult").onclick = $("#pfSummaryConsult").onclick = () => openCatalog();
+        $("#allSources").onclick = $("#pfConsult").onclick = $("#pfSummaryConsult").onclick = () => {
+            options.open = false;
+            openCatalog();
+        };
         for (const button of el.querySelectorAll("[data-judicial]")) {
             const [title] = judicial[button.dataset.judicial];
             button.onclick = () => openCatalog({ title, icon: "processo", accepts: (c) =>
@@ -1627,7 +1622,17 @@
         filter = "Rede";
         coords = {};
         const a = active;
-        boardTools(a);
+        setHeader((a.rede.truncado ? "Parcial · " : "") + displayText(a.nome), {
+            back: {
+                label: "Caso " + a.id,
+                href: "#resumo/" + Number(a.id),
+                id: "summaryCase",
+            },
+            actions: `<button type="button" class="secondary" id="notes" aria-label="Caderno" title="Caderno">${icon("doc")}<span class="studioWide">Caderno</span></button>
+            <button type="button" class="primary" id="add" aria-label="Nova investigação" title="Nova investigação">${icon("plus")}<span class="studioWide">Nova investigação</span></button>`,
+        });
+        $("#add").onclick = () => start();
+        $("#notes").onclick = () => select(a.rede.raiz, "Notas");
         $("#content").innerHTML =
             `<div class="board"><div class="space"><div id="viewport"><div id="world"></div></div>
  <div class="tools top">${["Rede", "Conexões", "Endereços", "Bens", "Processos"].map((t) => `<button data-filter="${t}">${t}</button>`).join("")}</div>

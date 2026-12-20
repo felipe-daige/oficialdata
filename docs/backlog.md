@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Cabeçalho do Estúdio](plataforma/sidebar.md#navegação-do-estúdio) reúne título, ação principal, retorno nos detalhes e tema em desktop e celular.
+
 - [x] 20/12/2026 — [Histórico do Estúdio](produtos/investigacao/README.md) com botão destacado e rótulo simplificado.
 
 - [x] 20/12/2026 — [Consultas no Estúdio](produtos/investigacao/README.md) abre com o catálogo completo e rolagem independente no desktop.

@@ -20,13 +20,8 @@ body {
 .mob {
     display: none;
 }
-h1 {
-    font-size: 30px;
-    font-weight: 680;
-    letter-spacing: -0.05em;
-}
 .intro {
-    margin: 30px 0 22px;
+    margin: 14px 0;
 }
 p {
     color: var(--sub);
@@ -333,16 +328,6 @@ iframe {
     .wrap {
         width: calc(100% - 28px);
     }
-    #add {
-        padding: 9px;
-        gap: 5px;
-    }
-    h1 {
-        font-size: 26px;
-    }
-    .intro {
-        margin: 20px 0 16px;
-    }
     p {
         font-size: 15px;
     }
@@ -509,11 +494,6 @@ dialog summary {
     .track {
         margin-top: 6px;
     }
-    .file-tools {
-        display: flex;
-        gap: 8px;
-    }
-    #add { min-width: 44px; }
     .search {
         min-width: 0;
         display: flex;
@@ -882,8 +862,7 @@ dialog summary {
         }
         .pagination { flex-direction: column; }
         .search input { padding: 10px; }
-        .file-tools .search button { padding-inline: 10px; }
-        #add .pc { display: none; }
+        .search button { padding-inline: 10px; }
         .entry .context { display: flex; gap: 8px; align-items: center; }
         .entry .context strong { -webkit-line-clamp: 1; }
         .entry .context small { flex: none; }
@@ -929,12 +908,6 @@ dialog summary {
             display: inline;
         }
 
-    }
-    @media (max-width: 370px) {
-        .file-tools { flex-wrap: wrap; }
-        .file-tools .search { flex-basis: 100%; }
-        #add { width: 100%; }
-        #add .pc { display: inline; }
     }
     @media (max-width: 600px) {
         dialog > .line {
@@ -1264,8 +1237,8 @@ body[data-painel]:has(dialog[open]) { overflow: hidden; }
 .studioPlans ul { padding-left: 20px; line-height: 1.65; }
 .studioPlans li::marker { color: var(--blue); }
 .studioPlans a { margin-top: auto; }
-.panelIntro { flex: 1; min-width: 0; }
-.panelHeading { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+[data-painel="Equipe"] #summary { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+[data-painel="Equipe"] #summary a { margin-left: 8px; color: var(--blue); min-height: 44px; }
 
 .reportOffers {
     display: grid;
@@ -1319,9 +1292,5 @@ body[data-painel]:has(dialog[open]) { overflow: hidden; }
     }
     [data-painel="Monitoramento"] #summary {
         padding: 6px 12px;
-    }
-    .intro h1 {
-        font: var(--studio-title);
-        letter-spacing: -0.04em;
     }
 }

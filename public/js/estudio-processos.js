@@ -61,7 +61,7 @@ const paths = {
     link: "M9 14l6-6M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3",
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k] || paths.doc}"/></svg>`;
-const { railOpen } = window.navegacaoEstudio();
+const { railOpen, setHeader } = window.navegacaoEstudio();
 
 // Datas e rótulos da carteira
 const months =
@@ -524,10 +524,6 @@ function back() {
     }
     visit("home");
 }
-function backButton() {
-    const r = breadcrumbs.get(view.prev);
-    return btn(r ? esc(viewLabel(r)) : "Visão geral", "back()", "crumb", "back");
-}
 window.onpopstate = (e) => {
     savePosition();
     breadcrumbs.set(historyId, structuredClone(view));
@@ -542,14 +538,31 @@ window.onpopstate = (e) => {
     }
     paint();
 };
+const sections = $("#appbar .sectionNav");
+function markOverflow() {
+    sections.classList.toggle("moreLeft", sections.scrollLeft > 1);
+    sections.classList.toggle("moreRight", sections.scrollLeft + sections.clientWidth < sections.scrollWidth - 1);
+}
+sections.addEventListener("scroll", markOverflow);
 function updateBar() {
     const active = view.key === "case" ? "portfolio" : view.key;
-    $("#appbar .sectionNav").innerHTML = tabs.map((t) => btn(pages[t] + (t === "inbox" && unreadCount() ? countLabel(unreadCount()) : ""), `visit('${t}')`, active === t ? "on" : "")).join("");
-    $("#appbar .quick").innerHTML = `${btn('<span>OAB e alertas</span><span class="tiny">OAB</span>', "visit('sources')", "prefs " + (active === "sources" ? "on" : ""), "bell").replace("type=", 'title="OAB e alertas" aria-label="OAB e alertas" type=')}${btn('<span>Buscar processos</span><span class="tiny">Buscar</span>', "openSearch()", "primary launch", "busca").replace("type=", 'title="Buscar processos" aria-label="Buscar processos" type=')}`;
-    $("#appbar .sectionNav .on")?.setAttribute("aria-current", "page");
-    const n = $("#appbar .sectionNav"),
-        a = n.querySelector(".on");
-    if (a) n.scrollLeft = a.offsetLeft - n.offsetLeft - n.clientWidth / 2 + a.clientWidth / 2;
+    const detail = view.key === "case" || view.key === "search";
+    const previous = breadcrumbs.get(view.prev);
+    const title = view.key === "case" ? "Trilha" : view.key === "search" ? pages.search : "Processos";
+    setHeader(title, {
+        back: detail ? { label: previous ? viewLabel(previous) : pages.home, run: back } : null,
+        pageTitle: !main.querySelector("h1"),
+        actions: view.key === "search" ? "" :
+            `<button type="button" class="primary" aria-label="Buscar processos" onclick="openSearch()">${i("busca")}Buscar<span class="studioWide">processos</span></button>`,
+    });
+    sections.innerHTML = tabs.map((t) => btn(pages[t] + (t === "inbox" && unreadCount() ? countLabel(unreadCount()) : ""), `visit('${t}')`, active === t ? "on" : "")).join("");
+    $("#appbar .quick").innerHTML = `<button type="button" class="prefs ${active === "sources" ? "on" : ""}" title="OAB e alertas" aria-label="OAB e alertas" onclick="visit('sources')">${i("bell")}<span>OAB e alertas</span><span class="tiny">OAB</span></button>`;
+    const selected = sections.querySelector(".on");
+    if (selected) {
+        selected.setAttribute("aria-current", "page");
+        sections.scrollLeft = selected.offsetLeft - sections.offsetLeft - (sections.clientWidth - selected.clientWidth) / 2;
+    }
+    markOverflow();
     document.title = viewLabel(view) + " · OficialData";
     $("#appbar .prefs").setAttribute("aria-pressed", active === "sources");
 }
@@ -557,7 +570,6 @@ function paint() {
     closePop();
     railOpen(false);
     hideToast();
-    updateBar();
     main.className = "screen screen-" + view.key;
     const html = {
         home: homeView,
@@ -571,6 +583,7 @@ function paint() {
     }[view.key]();
     main.innerHTML =
         view.key === "board" || view.key === "inbox" ? html : `<div class="workspaceContent">${html}</div>`;
+    updateBar();
     fitWorkspace();
     if (view.key === "board") setupBoard();
     if (view.key === "inbox") setupInbox();
@@ -1087,7 +1100,7 @@ function homeView() {
         unread && sub(count(unread, "movimentação não lida", "movimentações não lidas"), "openInbox(null,'unread')"),
         n && sub(count(n, "compromisso hoje", "compromissos hoje"), "showDay()"),
     ].filter(Boolean).join(" · ");
-    return `<div class="stack roomy overview"><div class="between greeting"><div><h1>Processos</h1>${summary ? `<p>${summary}</p>` : ""}</div>
+    return `<div class="stack roomy overview"><div class="between greeting"><div>${summary ? `<p>${summary}</p>` : ""}</div>
  ${btn("Minha carteira " + countLabel(cases.filter(saved).length.toLocaleString("pt-BR")), "visit('portfolio')", "secondary", "folder")}</div>
  <div class="homeGrid"><div class="heroSlot">${focusCard()}</div><div class="newsSlot">${todaysNews()}</div><div class="diarySlot">${briefAgenda()}</div><div class="oabSlot">${pendingOAB()}</div></div></div>`;
 }
@@ -1699,7 +1712,7 @@ function caseSide(c, tab) {
 function detailView() {
     const c = cases[view.id],
         tab = view.tab || "trail";
-    return `<div class="stack detailWrap"><div class="between">${backButton()}<div class="flex tight">${ib("open", "Ficha e serviços do processo", `location.assign(processUrl(${c.id}))`, "secondary")}${caseStar(c)}${ib("more", "Opções do processo", `caseActions(${c.id})`, "secondary")}</div></div>
+    return `<div class="stack detailWrap"><div class="flex tight detailActions">${ib("open", "Ficha e serviços do processo", `location.assign(processUrl(${c.id}))`, "secondary")}${caseStar(c)}${ib("more", "Opções do processo", `caseActions(${c.id})`, "secondary")}</div>
  <section class="caseTop between">
  <div class="stack gap8"><div class="flex"><h1>${esc(c.name)}</h1>${statusChip(c)}</div>
  <div class="flex tight">${courtMark(c)}<b>${esc(c.court)}</b><span class="cnj">${esc(c.cnj)}</span>${ib("copiar", "Copiar número", `copyText(cases[${c.id}].cnj)`)}</div>
@@ -2012,10 +2025,9 @@ function furtherSearch() {
 function searchView() {
     const mode = searches[view.type];
     const rows = view.submitted ? cases.filter(queryMatches) : [];
-    return `<div class="searchPage stack roomy">${backButton()}
+    return `<div class="searchPage stack roomy">
  <section class="searchHero">
  <span class="searchArt">${i("court")}</span>
- <h1>Buscar processos</h1>
  <p>Consulte a carteira e escolha quando ampliar a busca para os tribunais.</p>
  <div class="searchBox stack gap12"><div class="flex">${Object.keys(searches)
      .map((k) =>
@@ -2742,6 +2754,7 @@ let resized;
 function resizeWorkspace() {
     clearTimeout(resized);
     resized = setTimeout(() => {
+        markOverflow();
         fitWorkspace();
         if (view.key === "board" && $("#viewport")) arrange();
         if (view.key === "inbox" && !smallScreen.matches) revealMessage();

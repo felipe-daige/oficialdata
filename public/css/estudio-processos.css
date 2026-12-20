@@ -1,5 +1,6 @@
 /* Estúdio · Processos */
 :root {
+    --studio-width: 1580px;
     color-scheme: light;
     --bg: #f5f8fd;
     --ink: #102746;
@@ -221,8 +222,7 @@ button.quiet {
     text-align: center;
     color: var(--sub);
 }
-button.textBtn,
-.crumb {
+button.textBtn {
     color: var(--blue);
     padding: 5px 0;
     justify-self: start;
@@ -230,16 +230,11 @@ button.textBtn,
 }
 button.textBtn:hover,
 .inline:hover,
-.headlineBtn:hover,
-.crumb:hover {
+.headlineBtn:hover {
     background: none;
     color: var(--blue);
     text-decoration: underline;
     text-underline-offset: 3px;
-}
-.crumb {
-    color: var(--sub);
-    padding: 2px 0;
 }
 .inline {
     display: inline;
@@ -653,12 +648,19 @@ button.smallBtn {
     border-radius: 7px;
 }
 #appbar {
-    min-height: 68px;
+    display: flex;
     flex: none;
-    background: var(--paper);
-    padding: 0 clamp(18px, 2.4vw, 38px);
-    gap: clamp(20px, 3vw, 52px);
+    min-height: 48px;
+    width: 100%;
+    max-width: var(--studio-width);
+    margin-inline: auto;
+    padding-inline: var(--studio-x);
+    gap: 12px;
     align-items: stretch;
+    border-bottom: 1px solid var(--edge);
+}
+.detailActions {
+    justify-content: end;
 }
 
 .sectionNav {
@@ -668,8 +670,15 @@ button.smallBtn {
     min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 20px;
+    mask-image: linear-gradient(to right, transparent, black var(--left, 0px), black calc(100% - var(--right, 0px)), transparent);
 }
+.sectionNav.moreLeft { --left: 18px; }
+.sectionNav.moreRight { --right: 18px; }
+.sectionNav button:focus-visible { outline-offset: -3px; }
 .sectionNav button {
+    font-size: 14px;
     padding: 3px 0 0;
     min-width: max-content;
     text-align: center;
@@ -688,7 +697,7 @@ button.smallBtn {
     font-weight: 625;
 }
 .sectionNav .num {
-    font-size: 11px;
+    font-size: 14px;
     padding: 1px 6px;
     min-width: 19px;
     border-radius: 10px;
@@ -702,6 +711,7 @@ button.smallBtn {
 }
 .quick button {
     white-space: nowrap;
+    font-size: 14px;
 }
 .quick .on {
     background: var(--pale);
@@ -772,11 +782,6 @@ button.smallBtn {
 /* Abertura */
 .greeting {
     align-items: flex-end;
-}
-.greeting h1 {
-    font-size: clamp(30px, 2.6vw, 39px);
-    letter-spacing: -0.055em;
-    margin: 5px 0 6px;
 }
 .greeting p {
     font-size: 15px;
@@ -1422,8 +1427,8 @@ button.smallBtn {
     text-align: center;
     padding: 10px 0;
 }
-.searchHero h1 {
-    margin: 12px auto 10px;
+.searchHero > p {
+    margin-top: 12px;
 }
 .searchHero p,
 .searchHelp p,
@@ -2535,10 +2540,6 @@ button.smallBtn {
     }
 }
 @media (max-width: 1280px) {
-    #appbar {
-        gap: 23px;
-        padding-inline: 20px;
-    }
     .sectionNav {
         gap: 18px;
     }
@@ -2572,9 +2573,6 @@ button.smallBtn {
     }
     .dayPeek {
         gap: 10px;
-    }
-    .greeting h1 {
-        font-size: 30px;
     }
     .stack.roomy {
         gap: 19px;
@@ -2619,24 +2617,11 @@ button.smallBtn {
     }
 }
 @media (max-width: 1060px) {
-    #appbar {
-        gap: 15px;
-        padding-inline: 16px;
-    }
     .sectionNav {
         gap: 16px;
     }
-    .sectionNav button {
-        font-size: 13px;
-    }
-    .quick .launch span {
-        display: none;
-    }
     .workspaceContent {
         padding-inline: 21px;
-    }
-    #appbar .launch {
-        padding: 10px;
     }
     .agendaGrid {
         grid-template-columns: minmax(0, 1fr) 280px;
@@ -2832,40 +2817,22 @@ button.smallBtn {
         display: inline-flex;
     }
     #appbar {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        grid-template-rows: 57px 43px;
-        gap: 0;
-        padding: 0;
-        align-items: stretch;
+        padding-inline: 14px 8px;
+        gap: 6px;
     }
     #appbar .sectionNav {
-        grid-row: 2;
-        grid-column: 1/-1;
-        padding: 0 15px;
-        gap: 21px;
-        justify-content: flex-start;
-    }
-    .sectionNav button {
-        font-size: 13px;
+        gap: 18px;
     }
     .sectionNav .num {
         padding: 1px 5px;
     }
-    #appbar .quick {
-        padding-right: 12px;
-        gap: 5px;
-    }
-    #appbar .launch,
     #appbar .prefs {
         padding: 8px;
+        min-height: 44px;
     }
     #appbar .quick svg {
         width: 19px;
         height: 19px;
-    }
-    #appbar .launch span {
-        display: inline;
     }
     .workspaceContent {
         padding: 20px 17px 50px;
@@ -2902,9 +2869,6 @@ button.smallBtn {
     .focusTask h2,
     .focusTask p {
         max-width: 74%;
-    }
-    .greeting h1 {
-        font-size: 29px;
     }
     .greeting p {
         font-size: 14px;
@@ -3374,23 +3338,11 @@ button.smallBtn {
     }
 }
 @media (max-width: 520px) {
-    #appbar .launch span {
-        display: none;
-    }
-    #appbar .prefs {
-        width: 40px;
-    }
     .workspaceContent {
         padding: 19px 14px 40px;
     }
-    #appbar .sectionNav {
-        gap: 19px;
-    }
     .stack.roomy {
         gap: 17px;
-    }
-    .greeting p {
-        font-size: 13px;
     }
     .focusTask {
         border-radius: 13px;
@@ -3684,10 +3636,6 @@ button.complete.ib {
     }
 }
 @media (max-width: 820px) {
-    #appbar .sectionNav {
-        justify-content: space-between;
-        gap: 8px;
-    }
     .detailTabs {
         display: flex;
         justify-content: space-between;
@@ -3706,20 +3654,6 @@ button.complete.ib {
 @media (max-width: 550px) {
     .sectionNav .num {
         display: none;
-    }
-    #appbar .sectionNav {
-        padding-inline: 12px;
-        gap: 6px;
-    }
-    #appbar .sectionNav button {
-        font-size: clamp(11px, 3.2vw, 13px);
-        letter-spacing: -0.03em;
-    }
-    #appbar .quick .prefs {
-        width: auto;
-    }
-    #appbar .quick .launch .tiny {
-        display: inline;
     }
     .detailTabs button {
         font-size: 12px;
@@ -3742,13 +3676,6 @@ button.complete.ib {
     }
 }
 @media (max-width: 370px) {
-    #appbar .sectionNav {
-        padding-inline: 8px;
-    }
-
-    #appbar .sectionNav button {
-        font-size: 10.75px;
-    }
     .detailTabs button {
         font-size: 11px;
     }
@@ -4154,10 +4081,6 @@ button.complete.ib {
         flex-wrap: nowrap;
         align-items: center;
     }
-    .overview .greeting h1 {
-        font-size: clamp(26px, 3.6vh, 35px);
-        margin: 3px 0 1px;
-    }
     .overview .greeting p {
         font-size: 14px;
     }
@@ -4422,12 +4345,6 @@ button.complete.ib {
     }
 }
 @media (min-width: 821px) and (max-height: 779px) {
-    #appbar {
-        min-height: 55px;
-    }
-    .overview .greeting h1 {
-        margin: 0 0 3px;
-    }
     .overview .weekStrip button {
         gap: 0;
         padding: 3px 0;
@@ -4810,9 +4727,6 @@ button.complete.ib {
     .overview .dayPeek .weekStrip .dots {
         display: none;
     }
-    .overview .greeting h1 {
-        font-size: 20px;
-    }
     .overview .dayPeek .between:nth-child(3) {
         position: absolute;
         right: 56px;
@@ -4843,9 +4757,6 @@ button.complete.ib {
     }
     .overview .focusTask button {
         padding-block: 4px;
-    }
-    #appbar {
-        min-height: 46px;
     }
 }
 
@@ -5022,11 +4933,6 @@ button.complete.ib {
     .calendarPage .taskName {
         min-width: 0;
     }
-    .overview .greeting > div > h1 {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
     .overview .oabSlot .stack .summaryLink {
         white-space: nowrap;
         min-width: 0;
@@ -5132,28 +5038,11 @@ button.complete.ib {
     }
 }
 
-#appbar {
-    display: flex;
-    min-height: 48px;
-    gap: 12px;
-    justify-content: space-between;
-    background: transparent;
-    border-bottom: 1px solid var(--edge);
-}
-@media (max-width: 820px) {
-    #appbar { flex-direction: column; gap: 0; }
-    #appbar .quick { justify-content: end; padding: 4px 12px; }
-    #appbar .sectionNav { min-height: 42px; overflow-x: auto; }
-}
 @media (min-width: 821px) and (max-height: 650px) {
     .sourcePage.stack.roomy { gap: 8px; }
 }
 
 @media (min-width: 821px) and (min-height: 705px) {
-    #appbar {
-        min-height: var(--studio-bar);
-    }
-    .overview .greeting h1,
     :is(.screen-schedule, .screen-portfolio, .screen-sources) .pageTitle h1 {
         font: var(--studio-title);
         letter-spacing: -0.04em;

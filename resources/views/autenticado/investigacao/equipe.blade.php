@@ -1,11 +1,12 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Equipe'])
 
 @section('acao')
-    <a class="primary" id="add" href="{{ route('app.equipe.index') }}">Gerenciar<span class="pc">equipe</span></a>
+    <a class="primary" id="add" href="{{ route('app.equipe.index', ['convidar' => 1]) }}#team-invite-email" aria-label="Convidar membro"><span data-icon="plus"></span>Convidar<span class="studioWide">membro</span></a>
 @endsection
 
 @section('resumo')
     <b>{{ $members->count() }}</b> {{ $members->count() === 1 ? 'membro' : 'membros' }}
+    <a href="{{ route('app.equipe.index') }}" class="link">Gerenciar equipe</a>
 @endsection
 
 @section('painel')

@@ -1,7 +1,7 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo'=>'Monitoramento'])
 
 @section('acao')
-    <a class="primary" id="add" href="{{ route('app.monitoramento.nova') }}"><span data-icon="plus"></span>Novo<span class="pc">monitoramento</span></a>
+    <a class="primary" id="add" href="{{ route('app.monitoramento.nova') }}" aria-label="Novo monitoramento"><span data-icon="plus"></span>Novo<span class="studioWide">monitoramento</span></a>
 @endsection
 @section('resumo')
     <span data-icon="wallet"></span> Estimativa mensal <b>{{ App\Support\Dinheiro::brl($assinaturas->where('status','ativo')->sum('custo_mes')) }}</b>

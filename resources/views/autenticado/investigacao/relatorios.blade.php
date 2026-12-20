@@ -1,7 +1,7 @@
 @extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Relatórios', 'descricao' => 'Escolha um relatório e confira o valor final antes de confirmar a compra.'])
 
-@section('resumo')
-    <a href="#pedidos">Meus pedidos ({{ $paginacao->total() }}) ↓</a>
+@section('acao')
+    <a href="#pedidos" class="secondary" aria-label="Meus pedidos ({{ $paginacao->total() }})">Pedidos ({{ $paginacao->total() }})</a>
 @endsection
 
 @section('painel')

@@ -45,7 +45,8 @@ Log 20/12/2026 — Gestão da equipe e atividade individual abrem as rotas auten
 - [x] Lista única de pessoas e convites, com nome, e-mail e papel em destaque.
 - [x] “Ver acesso e opções” revela módulos, consumo, limites e formulários individuais.
 - [x] Mensagens da equipe no cabeçalho e Conversar em cada colega ativo com acesso; Geral e individuais em `/app/mensagens` ([contrato](../produtos/colaboracao.md)).
-- [x] Cabeçalho com tarefas/conversas, atividade e convite; formulário recolhido, com foco no e-mail ao abrir e reabertura em erro de validação.
+- [x] Cabeçalho com tarefas/conversas, atividade e convite. O formulário inicia recolhido e reabre em erro de validação.
+- [x] No Estúdio, **Convidar membro** leva a `/app/perfil/equipe?convidar=1#team-invite-email` com o formulário aberto e foco no e-mail. **Gerenciar equipe** mantém a entrada habitual.
 - [x] Capacidade e assentos extras sob demanda; atividade completa mantém rota própria.
 - [x] Temas claro/escuro, Inter, piso de 14 px e comportamento em celular conferidos.
 
@@ -386,6 +387,8 @@ teto de verdade, e é por isso que "sem teto" precisa ser NULL.
 - [x] 2026-10-12 — Leitores podem salvar exclusivamente os próprios dados em `PATCH /app/perfil` (`app.perfil.update`). `EnforceAccountAccess` confere que o usuário autenticado é o ator de `AccountContext`; não libera gravações nos dados compartilhados. Aviso e regras em [topbar](topbar.md#aviso-de-cadastro-pendente--12102026).
 
 ## Log de progresso
+
+- 2026-12-20 — Conferidos convite pelo Estúdio, foco no e-mail e acesso normal com o formulário recolhido. A abertura não envia o convite.
 
 - 2026-10-12 — Aviso de pendências usa o ator, sem herdar as pendências do dono; edição pessoal liberada para leitura, validada com isolamento da conta.
 

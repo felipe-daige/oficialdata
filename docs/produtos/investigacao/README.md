@@ -9,9 +9,9 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
-- [x] 20/12/2026 — O botão Histórico do catálogo mostra apenas o ícone e o nome. No histórico, o mesmo botão volta para Consultas.
+- [x] 20/12/2026 — Início e Casos oferecem **Novo caso** no topo. O resumo volta para Casos e abre o quadro. O quadro volta ao resumo, a ficha dá acesso a Consultar e às demais ações. Em Consultas, **Histórico** abre os resultados salvos e o caminho de volta mantém a seleção e a rolagem do catálogo.
 
-Log 20/12/2026 — Verificados foco, abertura e retorno nos dois temas, de 320 a 1.366 px.
+Log 20/12/2026 — Chromium em 320, 390, 820 e 1.440 px nos dois temas. Conferidos foco do novo caso, retorno do histórico sem recriar o pedido e navegação entre resumo, quadro e ficha.
 
 - [x] 20/12/2026 — Consultas abre em **Todas**. Os seis destaques disponíveis no catálogo da conta vêm primeiro e as demais fontes seguem em ordem alfabética pelo nome exibido. **Destaques** permite isolar o primeiro grupo.
 
@@ -45,7 +45,7 @@ Log 20/12/2026 — Testados o seletor no painel e na lista e a troca de tema nos
 
 - [x] 20/12/2026 — Em Casos, o título e **Abrir caso** levam ao resumo. **Abrir quadro** abre a rede do Estúdio inclusive por nome, razão social, CPF parcial, placa, telefone ou e-mail. **Abrir ficha** aparece quando a conta já tem a ficha do documento do alvo. A identificação de um alvo provisório continua disponível por link explícito no painel da rede.
 
-- [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) mantém as versões de um serviço sob o mesmo título e identifica cada arquivo pela marca da fonte. O envio saiu do cabeçalho.
+- [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) mantém as versões de um serviço sob o mesmo título e identifica cada arquivo pela marca da fonte.
 
 Log de 20/12/2026 — Verificação do painel do TJMS/e-SAJ com dados sintéticos, sem chamada ao tribunal.
 
