@@ -80,9 +80,13 @@ class AtosEstudio
             ->when($filtro === 'pendentes', fn ($q) => $q->whereRaw('NOT coalesce(marca.lido, ato.visto)'))
             ->when($filtro === 'favoritos', fn ($q) => $q->where('marca.favorito', true))
             ->orderByDesc('data')->orderByDesc('ordem')->orderByDesc('ref')->orderByDesc('ato.processo_id')
-            ->offset(($pagina - 1) * self::TAMANHO)->limit(self::TAMANHO + 1)->get();
+            ->paginate(self::TAMANHO, ['*'], 'pagina', $pagina);
 
-        return ['items' => $q->take(self::TAMANHO)->map($this->formatar(...)), 'more' => $q->count() > self::TAMANHO];
+        return [
+            'items' => $q->getCollection()->map($this->formatar(...)),
+            'more' => $q->hasMorePages(),
+            'pages' => $q->lastPage(),
+        ];
     }
 
     public function obter(int $conta, int $processo, string $ref): array

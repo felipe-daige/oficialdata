@@ -18,7 +18,7 @@ beforeEach(function () {
 
 it('mantém os painéis no piloto administrativo', function ($rota) {
     $this->actingAs(User::factory()->create())->get($rota.'?estudio=1')->assertForbidden();
-})->with(['/app/arquivos', '/app/monitoramento']);
+})->with(['/app/arquivos', '/app/monitoramento', '/app/planos', '/app/perfil/equipe', '/app/tarefas']);
 
 it('lista e filtra documentos somente da conta', function () {
     $outro = User::factory()->create();
@@ -125,4 +125,31 @@ it('identifica o TJMS no comprovante, na página arquivada e na versão anterior
     $logo = \App\Support\LogoMiniatura::caminho('images/orgaos/tjms-oficial.svg');
     expect(substr_count($response->getContent(), $logo))->toBe(4)
         ->and($response->viewData('arquivos')->first()['servicos'])->toHaveCount(1);
+});
+
+it('mantém a navegação e as ações de conta nos painéis do Estúdio', function ($rota, $titulo, $acao) {
+    $this->get($rota.'?estudio=1')->assertOk()
+        ->assertSee('<h1>'.$titulo.'</h1>', false)
+        ->assertSee('estudio-navegacao.js')->assertSee(route($acao), false)
+        ->assertDontSee('Ver condições e saldo');
+})->with([
+    ['/app/planos', 'Planos e preços', 'app.planos'],
+    ['/app/perfil/equipe', 'Equipe', 'app.equipe.index'],
+    ['/app/tarefas', 'Tarefas', 'app.tarefas.create'],
+]);
+
+it('pagina tarefas da equipe com o filtro aplicado e abre o detalhe correto', function () {
+    $this->get('/app/tarefas?estudio=1')->assertOk();
+    $conta = app(\App\Support\AccountContext::class)->account();
+    foreach (range(1, 21) as $i) {
+        $tarefa = \App\Models\ColaboracaoAssunto::create([
+            'account_id' => $conta->id, 'criado_por' => $this->admin->id, 'responsavel_id' => $this->admin->id,
+            'tipo' => 'tarefa', 'titulo' => 'Revisar pedido '.$i, 'status' => 'pendente', 'prioridade' => 'normal',
+        ]);
+    }
+    $url = '/app/tarefas?estudio=1&aba=equipe&busca=Revisar';
+    $this->get($url)->assertOk()->assertSee('od-paginacao')
+        ->assertSee(route('app.tarefas.show', $tarefa->id), false)
+        ->assertSee('estudio=1&aba=equipe&busca=Revisar&page=2');
+    $this->get($url.'&page=2')->assertOk()->assertViewHas('assuntos', fn ($lista) => $lista->count() === 1);
 });

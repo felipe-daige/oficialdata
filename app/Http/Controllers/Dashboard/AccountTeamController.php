@@ -97,6 +97,15 @@ class AccountTeamController extends Controller
             ->get();
 
         $roles = $this->availableRoles($context);
+        if ($request->boolean('estudio')) {
+            app(EstudioController::class)->conta();
+
+            return response()->view('autenticado.investigacao.equipe', [
+                'members' => $members,
+                'invitations' => $invitations,
+                'roles' => ['owner' => 'Titular'] + $roles,
+            ])->header('Cache-Control', 'private, no-store');
+        }
 
         $data = [
             'account' => $account,

@@ -123,8 +123,13 @@
     gap: 7px;
 }
 #odstudio .brand img {
-    width: 32px;
-    filter: brightness(0) saturate(100%) invert(40%) sepia(92%) saturate(3098%) hue-rotate(210deg);
+    width: 36px;
+    height: 36px;
+    padding: 3px;
+    object-fit: contain;
+    background: #102642;
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px #90baff55;
 }
 #odstudio .round {
     width: 40px;
@@ -1421,10 +1426,8 @@
         padding: 5px;
         gap: 3px;
     }
-    #odstudio .bar .wrap {
-        gap: 0;
-    }
-    #odstudio .bar .wrap > .flex {
+
+    #odstudio .bar header.wrap {
         gap: 4px;
     }
     #odstudio .bar .brand {
@@ -1453,9 +1456,7 @@
         font-size: 14px;
         padding-inline: 5px;
     }
-    #odstudio .brand img {
-        width: 25px;
-    }
+
     #odstudio .bar .wrap {
         padding-inline: 9px;
     }
@@ -1998,9 +1999,7 @@ body.acervo #odstudio {
         width: 22px;
         height: 22px;
     }
-    #odstudio #acervoMenu img {
-        display: none;
-    }
+
     body.acervo.expanded {
         overflow: hidden;
     }
@@ -2115,3 +2114,25 @@ body.acervo #odstudio {
     }
     #odstudio .indexlist [data-row]:hover { background: var(--tint); }
 }
+#odstudio #results od-paginacao {
+    display: flex;
+    justify-content: center;
+    margin-block: 16px;
+}
+#odstudio .drawer:has(.dpages) .dfoot { flex-wrap: wrap; }
+#odstudio #acervoMenu img {
+    display: block;
+    width: 34px;
+    height: 34px;
+}
+@media (max-width: 375px) {
+    #odstudio #acervoMenu { gap: 5px; font-size: 16px; }
+    #odstudio #acervoMenu img { width: 28px; height: 28px; }
+}
+
+#odstudio header.wrap {
+    min-height: 0;
+    border: 0;
+}
+#odstudio #acervoMenu { margin-right: auto; }
+#odstudio .bar .newcase { order: 1; }

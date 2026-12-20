@@ -1376,6 +1376,15 @@ class DashboardController extends Controller
         $planoAtual = (new \App\Services\Entitlements\EntitlementService)->planFor($user);
         $assinatura = $user->subscription()->with('plan')->first();
 
+        if ($request->boolean('estudio')) {
+            app(EstudioController::class)->conta();
+
+            return response()->view('autenticado.investigacao.planos', [
+                'ofertas' => \App\Support\Planos\MatrizPlanos::colunas($planos, $planoAtual->codigo),
+                'plano' => \App\Support\Planos\NomePlano::de($user, $planoAtual),
+            ])->header('Cache-Control', 'private, no-store');
+        }
+
         $planosView = self::AUTH_VIEW_PREFIX.'planos.index';
         $data = [
             'planos' => $planos,

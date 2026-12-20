@@ -1,3 +1,4 @@
+import { componentes } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -83,11 +84,7 @@ const data = {
             done: false,
         })),
 };
-const html = readFileSync("resources/views/autenticado/processos/estudio.blade.php", "utf8")
-    .replace(
-        "@include('autenticado.investigacao._sidebar-estudio')",
-        readFileSync("resources/views/autenticado/investigacao/_sidebar-estudio.blade.php", "utf8"),
-    )
+const html = componentes(readFileSync("resources/views/autenticado/processos/estudio.blade.php", "utf8"))
     .replace(/{{.*?}}/g, "test")
     .replace(/{!!.*?!!}/, JSON.stringify(data));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -134,9 +131,10 @@ try {
                 (await page.evaluate(() => document.body.classList.contains("dark"))) !==
                 (theme === "dark")
             ) {
-                if (width <= 820) await click("#menu");
                 await click("#theme");
             }
+            assert.equal(await page.locator("#rail #theme").count(), 0);
+            assert.equal(await page.locator("#appbar #theme").isVisible(), true);
             await page.mouse.move(width - 1, height - 1);
             await page.evaluate(() => document.fonts.ready);
             async function fit(selector) {
@@ -168,6 +166,7 @@ try {
             await logo(".casePages .courtMark");
             assert.ok(await page.locator(".portfolioTools [aria-label='Favoritos'] svg").isVisible());
             assert.equal(await page.locator(".caseOrigins").first().locator("svg").count(), 2);
+            assert.ok(await page.locator("#casePager [aria-label='Página anterior']").isDisabled());
             const before = await page.locator(".casePages .headlineBtn").first().textContent();
             await click("#casePager [aria-label='Próxima página']");
             assert.notEqual(await page.locator(".casePages .headlineBtn").first().textContent(), before);
@@ -266,10 +265,15 @@ try {
         await badge.locator("svg").waitFor({ state: "visible" });
         assert.equal(await badge.locator("img").count(), 0);
     }
-    await click("#boardGroups .boardMore");
-    assert.equal(await page.locator(".boardChoice").count(), 60);
-    await click("#boardGroup .boardMore");
-    assert.equal(await page.locator(".boardEntry").count(), 60);
+    for (const [id, row] of [["boardGroups", ".boardChoice"], ["boardGroup", ".boardEntry"]]) {
+        const pages = page.locator("#" + id + " od-paginacao select");
+        const first = page.locator(row).first();
+        const before = await first.textContent();
+        await pages.selectOption("2");
+        assert.notEqual(await first.textContent(), before);
+        await pages.selectOption("1");
+        assert.equal(await first.textContent(), before);
+    }
     await page.evaluate(() =>
         Object.defineProperty(navigator, "clipboard", {
             value: { writeText: async (text) => (window.copiedNumber = text) },
