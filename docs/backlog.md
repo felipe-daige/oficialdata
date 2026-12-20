@@ -6,8 +6,8 @@ tags: [backlog]
 ---
 
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com seletor móvel de fichas, menu lateral e prévias expansíveis.
+- [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com nome e documento em Pessoas e prévias de Casos por nome, placa ou telefone em desktop e celular.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com catálogo em duas colunas, prévias, combinações e pedidos por ficha.
-- [x] 20/12/2026 — Prévia de Pessoas no [Estúdio](produtos/investigacao/README.md) com nome e documento ou placa e telefone conforme a origem.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com consultas diretas do admin e máscaras de entrada.
 - [x] 19/12/2026 — [Estúdio](produtos/investigacao/README.md) com cabeçalho compacto e navegação pela barra lateral.
 - [x] 19/12/2026 — Acesso direto a Início, Casos e Pessoas pelas barras laterais do [Estúdio](produtos/investigacao/README.md) e da plataforma.
