@@ -7,6 +7,10 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
+- [x] 20/12/2026 — Alertas, responsáveis e quadros seguem a [identificação de fichas do Estúdio](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) em celular e desktop. A inscrição da OAB identifica uma pessoa mesmo quando o nome do titular está ausente.
+
+Log 20/12/2026 — Os grupos do quadro só recebem o tipo do cadastro vinculado quando o nome corresponde e o tipo é consistente. Outros polos e homônimos ambíguos conservam o marcador de quadro. Alertas continua exibindo apenas o final do documento.
+
 - [x] 20/12/2026 — **OAB e Alertas**, carteira, quadros e fichas seguem o [padrão de nomes e documentos](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) para titulares, partes, clientes e responsáveis.
 
 Log 20/12/2026 — Duas vigilâncias com o mesmo nome exibido e finais de CPF diferentes mantêm seus filtros separados. O número da inscrição, o texto dos atos e as chaves de agrupamento são preservados.

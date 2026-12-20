@@ -1200,7 +1200,7 @@ body[data-painel]:has(dialog[open]) { overflow: hidden; }
 }
 .reportList article + article { border-top: 1px solid var(--edge); }
 .reportTarget, .reportActions { display: flex; align-items: center; gap: 10px; }
-.reportTarget .ico { --c: var(--blue); }
+.reportTarget .ico, .mon .ico[data-icon] { --c: var(--blue); }
 .reportTarget h2 { font-size: 16px; line-height: 1.4; margin: 0; }
 .reportList small { display: block; font-size: 14px; color: var(--sub); margin-top: 4px; }
 .reportActions a:first-child { color: var(--blue); }

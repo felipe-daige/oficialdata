@@ -5,16 +5,25 @@ owner: OficialData
 tags: [plataforma, design-system]
 ---
 
+## Identificação de fichas no Estúdio
+
+- [x] 20/12/2026 — Perfis e miniaturas de pessoa física usam uma silhueta azul em círculo. Empresas usam um prédio verde em quadrado arredondado. O desenho e a forma diferenciam os tipos também nos temas claro e escuro.
+
+Use `identidadeEstudio.tipo(tipo, documento)` e `identidadeEstudio.avatar(tipo)` de `public/js/estudio-identidade.js`. O documento da ficha tem prioridade sobre o tipo de um nó provisório. A identificação aceita CPF e CNPJ, inclusive alfanumérico, sem gravar o documento no ícone. Nomes e sufixos isolados não determinam o tipo. Um grupo conserva o símbolo coletivo e uma busca sem identificação conserva o marcador de busca.
+
+O CSS de `public/css/estudio-identidade.css` é compartilhado com a árvore isolada de Consultas. Cada tela define as dimensões da miniatura e mantém nome e documento em texto ao lado dela. Ícones decorativos ficam ocultos para leitores de tela. Marcas de fontes, tribunais, arquivos e pastas mantêm o significado original.
+
+Log 20/12/2026 — Os testes de `tests/Frontend/estudio-identidade.test.mjs` e `tests/Browser/estudio*.mjs` cobrem os dois símbolos, nomes ausentes, homônimos e fichas carregadas sob demanda.
+
 ## Nomes e documentos no Estúdio
 
 - [x] 20/12/2026 — Nos Estúdios de Investigação e Processos, nomes de pessoas e empresas,
   títulos de casos e documentos e rótulos seguem a mesma grafia. Exemplos incluem **Marina
   da Costa Prado**, **Horizonte Logística LTDA**, **Pessoa ou Empresa** e **Tipo de Documento**.
-  Conectivos internos ficam em minúsculas. As iniciais usam as duas primeiras palavras
-  significativas, como **MC** em Marina da Costa.
+  Conectivos internos ficam em minúsculas.
 
-Use `tituloEstudio(valor)` de `public/js/estudio-titulos.js` antes do escape de HTML e
-`iniciaisEstudio(nome)` nos avatares. Nos painéis Blade, marque com `data-titulo-estudio`
+Use `tituloEstudio(valor)` de `public/js/estudio-titulos.js` antes do escape de HTML.
+Nos painéis Blade, marque com `data-titulo-estudio`
 apenas elementos de texto simples. O painel aplica a regra também ao abrir cartões de
 documentos carregados sob demanda. Preserve a grafia de siglas, identificadores, arquivos
 enviados, mensagens e conteúdo oficial. Campos de entrada, busca, agrupamento, gravação e

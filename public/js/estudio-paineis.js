@@ -5,7 +5,12 @@ window.iniciarPainelEstudio = (icon) => {
     function prepare(root) {
         for (const el of root.querySelectorAll("[data-titulo-estudio]"))
             el.textContent = tituloEstudio(el.textContent);
-        for (const el of root.querySelectorAll("[data-icon]")) el.innerHTML = icon(el.dataset.icon);
+        for (const el of root.querySelectorAll("[data-icon]")) {
+            const chave = el.dataset.icon;
+            if (el.matches(".ico") && (chave === "pessoa" || chave === "empresa"))
+                el.outerHTML = identidadeEstudio.avatar(chave, "ico");
+            else el.innerHTML = icon(chave);
+        }
     }
     prepare(document);
     for (const el of all("[data-close]")) {

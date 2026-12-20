@@ -21,6 +21,7 @@ try {
 
         await page.addScriptTag({ path: "public/js/ficha-mascaras.js" });
         await page.addScriptTag({ path: "public/js/estudio-titulos.js" });
+        await page.addScriptTag({ path: "public/js/estudio-identidade.js" });
         await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
         await page.addScriptTag({ path: "public/js/consulta-cota.js" });
         await page.addScriptTag({ path: "public/js/estudio-exemplos.js" });
@@ -47,6 +48,7 @@ try {
             const pessoas = Array.from({ length: 12 }, (_, i) => ({
                 id: i + 1, nome: "Ficha " + i, documento: String(52998224720 + i), historico: [],
             }));
+            pessoas[1].documento = "12ABC34501DE35";
             window.estudioCatalogo({ shadow, data: { itens }, fichas: { pessoas } });
         });
         const list = page.locator("#list");
@@ -209,6 +211,28 @@ try {
                 assert.ok(box.y + box.height <= height);
                 assert.equal(await last.getAttribute("aria-pressed"), "true");
             }
+        }
+        const target = page.locator("#target .target");
+        if (width <= 920) await target.click();
+        const cards = page.locator(width <= 920 ? "#matches .person" : "#people .person");
+        for (const [index, type] of ["PF", "PJ"].entries()) {
+            const avatar = cards.nth(index).locator(".avatar");
+            assert.equal(await avatar.getAttribute("aria-hidden"), "true");
+            assert.equal(await avatar.textContent(), "");
+            assert.ok(await avatar.locator('svg[data-icone-ficha="' + type + '"]').isVisible());
+        }
+        if (width <= 920) {
+            await cards.nth(1).click();
+            await page.click("#apply");
+            assert.ok(await target.locator('[data-avatar="PJ"]').isVisible());
+            assert.equal(await target.locator("small").textContent(), "12.ABC.345/01DE-35");
+            assert.ok(await target.locator("small").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+            await target.click();
+            await page.click('#matches [data-a="draft:0"]');
+            await page.click("#apply");
+            assert.equal(await target.locator("b").textContent(), "2 fichas selecionadas");
+            assert.ok(await target.locator(".sign svg").isVisible());
+            assert.equal(await target.locator("[data-avatar]").count(), 0);
         }
         await page.close();
     }

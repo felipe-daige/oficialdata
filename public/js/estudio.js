@@ -178,7 +178,6 @@
         (d || "").length === 11
             ? d.replace(/(...)(...)(...)(..)/, "$1.$2.$3-$4")
             : (d || "").replace(/(..)(...)(...)(....)(..)/, "$1.$2.$3/$4-$5");
-    const initials = iniciaisEstudio;
     const src = (v) =>
         ({
             cadastro_quod: "Quod",
@@ -414,7 +413,7 @@
                   placa: "Placa",
               }[item.alvo_tipo] || "Outro";
     const workspace = window.estudioAcervo({
-        api, esc, fmt, initials, src, goals, category, compactDocument, normalizeText,
+        api, esc, fmt, src, goals, category, compactDocument, normalizeText,
         start, toast, icon, paths, setHeader,
     });
     async function render(data) {
@@ -717,7 +716,8 @@
             { p, dados: d } = f;
         const nodes = new Map(rede.nos.map((n) => [n.id, n]));
         const root = nodes.get(rede.raiz) || {};
-        const pj = p.documento.length === 14;
+        const profileType = identidadeEstudio.tipo(p.tipo_pessoa || root.tipo_pessoa, p.documento);
+        const pj = profileType === "PJ";
         const name =
             p.nome ||
             d.resumo?.nome ||
@@ -1094,12 +1094,12 @@
         ];
         const sharedPhone = graph[1] && sharedWith(graph[1].n)[0];
         const sharedNode = sharedPhone
-            ? `<div class="stem vShared"></div><div class="vNode"><span class="warn">Telefone em comum</span><b>${esc(label(sharedPhone))}</b>${nodeDocumentLine(sharedPhone)}<small>Indício de vínculo</small>${pessoas[sharedPhone.id] ? `<a class="link" href="#perfil/${Number(pessoas[sharedPhone.id])}">Abrir ficha</a>` : ""}</div>`
+            ? `<div class="stem vShared"></div><div class="vNode">${nodeAvatar(sharedPhone)}<span class="warn">Telefone em comum</span><b>${esc(label(sharedPhone))}</b>${nodeDocumentLine(sharedPhone)}<small>Indício de vínculo</small>${pessoas[sharedPhone.id] ? `<a class="link" href="#perfil/${Number(pessoas[sharedPhone.id])}">Abrir ficha</a>` : ""}</div>`
             : "";
         const graphNodes = graph
             .map(
                 (item, i) =>
-                    `<div><div class="stem"></div><div class="vNode"><span class="symbol">${icon(["pin", "telefone", "empresa"][i])}</span><small>${graphLabels[i]}</small><b>${item ? esc(label(item.n)) : "Sem informação"}</b>${item ? `${nodeDocumentLine(item.n)}<small>${esc([shortSource(item.e), item.e.visto_em].filter(Boolean).join(" · "))}</small><button data-evidence="${i}">Ver origem</button>` : ""}</div>${i === 1 ? sharedNode : ""}</div>`,
+                    `<div><div class="stem"></div><div class="vNode">${item && nodeAvatar(item.n) || `<span class="symbol">${icon(["pin", "telefone", "doc"][i])}</span>`}<small>${graphLabels[i]}</small><b>${item ? esc(label(item.n)) : "Sem informação"}</b>${item ? `${nodeDocumentLine(item.n)}<small>${esc([shortSource(item.e), item.e.visto_em].filter(Boolean).join(" · "))}</small><button data-evidence="${i}">Ver origem</button>` : ""}</div>${i === 1 ? sharedNode : ""}</div>`,
             )
             .join("");
         const restore = profileTrail.at(-1)?.from === location.hash ? profileTrail.pop() : null;
@@ -1119,7 +1119,7 @@
         profileHeader(0);
         el.innerHTML = `<div id="pfV4"><div class="vMain">
         <article class="vHero">
-        <div class="vFlex"><div class="vAvatar">${/^\d/.test(name) ? icon(pj ? "empresa" : "pessoa") : esc(initials(name))}</div>
+        <div class="vFlex">${identidadeEstudio.avatar(profileType, "vAvatar")}
         <div class="pfIdentity"><small class="pfKicker">${pj ? "Pessoa Jurídica" : "Pessoa Física"}</small><div class="pfName"><h1>${esc(displayName)}</h1>${nameBadge()}</div><div class="vDocument"><button data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${esc(titleDoc)} sem pontuação">${esc(titleDoc)}<i>${icon("copiar")}</i></button>${!conflictingBirth && d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}</div></div>
         <div class="pfOverview">
             <div class="vTags">${tags.join("")}</div>
@@ -1155,7 +1155,7 @@
         <section class="vLog"><h3 class="vFlex">${icon("note")}Caderno</h3><div id="pfRecent"></div><button class="vInline" id="openNotes">Abrir anotações ${icon("arrow")}</button></section>
         </aside></div></div>
         <div data-page="1" hidden><div class="boardBar"><h2>Vínculos em Destaque</h2><button id="toBoard" class="primary">${icon("expandir")}Abrir quadro investigativo</button></div>
-        <article class="vGraph"><div class="vNode center"><b>${esc(displayName)}</b><br>${esc(titleDoc)}</div><div class="stem"></div><div class="branches">${graphNodes}</div></article></div>
+        <article class="vGraph"><div class="vNode center">${identidadeEstudio.avatar(profileType, "nodeAvatar")}<b>${esc(displayName)}</b><br>${esc(titleDoc)}</div><div class="stem"></div><div class="branches">${graphNodes}</div></article></div>
         <article data-page="2" class="vSheet more" id="pfSources" hidden><div class="vHeading"><h2>Origens por informação</h2></div>${Object.values(
             groups,
         )
@@ -1624,6 +1624,12 @@
                     : n.estado === "bem"
                       ? "doc"
                       : "pessoa");
+    function nodeAvatar(n, classe = "nodeAvatar") {
+        // O grafo também atribui PF a sementes como placas sem titular conhecido.
+        if (n.raiz_provisoria || n.tipo_informacao || n.estado === "bem" || n.estado === "processo") return "";
+        return identidadeEstudio.avatar(identidadeEstudio.tipo(n.tipo_pessoa, n.documento), classe);
+    }
+    const nodeIcon = (n) => nodeAvatar(n) || `<span class="ico">${icon(kind(n))}</span>`;
     function nodeDocument(n) {
         if (!n || n.tipo_informacao || n.estado === "bem" || n.estado === "processo") return "";
         const doc = compactDocument(String(n.documento || ""));
@@ -1689,7 +1695,7 @@
                 results
                     .map(
                         (n) =>
-                            `<button data-pick="${esc(n.id)}"><span class="ico">${icon(kind(n))}</span><span class="grow">${esc(label(n))}${nodeDocumentLine(n)}${n.id === a.rede.raiz ? "<small>Investigado</small>" : nodeDocument(n) ? "" : `<small>${esc(n.tipo_informacao ? n.rotulo : n.sub)}</small>`}</span>${icon("arrow")}</button>`,
+                            `<button data-pick="${esc(n.id)}">${nodeIcon(n)}<span class="grow">${esc(label(n))}${nodeDocumentLine(n)}${n.id === a.rede.raiz ? "<small>Investigado</small>" : nodeDocument(n) ? "" : `<small>${esc(n.tipo_informacao ? n.rotulo : n.sub)}</small>`}</span>${icon("arrow")}</button>`,
                     )
                     .join("") ||
                 '<div class="quiet">Nenhum item encontrado.</div>';
@@ -1893,7 +1899,7 @@
                           ? n.meta["Valor da causa"] || n.sub
                           : edge?.visto_em || edge?.rotulo || n.sub;
                     const picture = n.previa?.dados?.fachada?.miniatura;
-                    return `<button class="node ${isRoot ? "root" : ""} ${crossing(n.id) ? "pista" : ""} ${n.estado === "processo" ? "processo" : ""} ${n.id === selected ? "focused" : ""}" data-id="${esc(n.id)}">${picture ? `<img src="${esc(picture)}" style="height:40px;width:100%;object-fit:cover;border-radius:7px" alt="Vista da rua">` : ""}<span class="line" ${picture ? 'style="display:none"' : ""}><span class="ico">${icon(k)}</span><span class="clip">${esc(doc && !isRoot && edge?.rotulo || type)}</span></span><b class="clip">${esc(label(n))}</b>${doc ? `<small class="nodeDoc">${esc(doc)}</small>` : `<small class="clip">${esc(sub)}</small>`}</button>`;
+                    return `<button class="node ${isRoot ? "root" : ""} ${crossing(n.id) ? "pista" : ""} ${n.estado === "processo" ? "processo" : ""} ${n.id === selected ? "focused" : ""}" data-id="${esc(n.id)}">${picture ? `<img src="${esc(picture)}" style="height:40px;width:100%;object-fit:cover;border-radius:7px" alt="Vista da rua">` : ""}<span class="line" ${picture ? 'style="display:none"' : ""}>${nodeIcon(n)}<span class="clip">${esc(doc && !isRoot && edge?.rotulo || type)}</span></span><b class="clip">${esc(label(n))}</b>${doc ? `<small class="nodeDoc">${esc(doc)}</small>` : `<small class="clip">${esc(sub)}</small>`}</button>`;
                 })
                 .join("");
         all(".node").forEach((el) => {
@@ -2457,7 +2463,7 @@
                 <div class="leadTop">${icon(contact ? kind(contact) : "link")}${esc(contact?.rotulo || "Contato")}${badge("Pista", "orange")}</div>
                 <button class="contactValue" data-go="${esc(p.meio)}">${esc(identifier)}${icon("arrow")}</button>
                 <div class="proof" ${evidence.size ? "" : "hidden"}>${[...evidence].map(([name, e]) => `<span>${mark(f?.marcas?.[e.fonte], "doc")}${esc(name)}${e.visto_em ? " · " + esc(e.visto_em) : ""}</span>`).join("")}</div>
-                ${joined.map((v) => `<button class="item trail" data-go="${esc(v.id)}">${mark(null, kind(v))}<span class="grow">${esc(label(v))}<small>${esc(context(v.id))}</small></span>${icon("arrow")}</button>`).join("")}
+                ${joined.map((v) => `<button class="item trail" data-go="${esc(v.id)}">${nodeIcon(v)}<span class="grow">${esc(label(v))}<small>${esc(context(v.id))}</small></span>${icon("arrow")}</button>`).join("")}
                 ${external.map((o) => `<a class="item trail" href="#caso/${Number(o.id)}">${mark(null, "rede")}<span class="grow">${esc(tituloEstudio(o.nome) || "Caso " + o.id)}<small>Outro caso · observado em ${esc(shortDate(o.observado))}</small></span>${icon("arrow")}</a>`).join("")}
             </article>`;
         });
@@ -2488,7 +2494,7 @@
         const pid = a.pessoas[id],
             title = label(n),
             doc = nodeDocument(n);
-        dr.innerHTML = `<div class="head"><div class="line"><span class="avatar">${pid && n.rotulo !== doc ? esc(initials(n.rotulo)) : icon(kind(n))}</span><div class="grow"><h2>${esc(title)}</h2><small id="sub">${esc(doc || n.rotulo)}</small></div>${pid ? `<a class="profileLink" href="#perfil/${Number(pid)}" title="Abrir perfil completo" aria-label="Abrir perfil completo">${icon("expandir")}<span>Perfil</span></a>` : ""}<button class="close" id="close" aria-label="Fechar ficha">×</button></div><div class="tags" id="tags"></div></div>
+        dr.innerHTML = `<div class="head"><div class="line">${nodeAvatar(n, "avatar") || `<span class="avatar">${icon(kind(n))}</span>`}<div class="grow"><h2>${esc(title)}</h2><small id="sub">${esc(doc || n.rotulo)}</small></div>${pid ? `<a class="profileLink" href="#perfil/${Number(pid)}" title="Abrir perfil completo" aria-label="Abrir perfil completo">${icon("expandir")}<span>Perfil</span></a>` : ""}<button class="close" id="close" aria-label="Fechar ficha">×</button></div><div class="tags" id="tags"></div></div>
  <div class="tabs">${tabs
      .filter((v) => pid || !["Origens", "Consultas"].includes(v))
      .map(
@@ -2513,25 +2519,17 @@
             const sheet = $("#sheet"),
                 d = f?.dados || {},
                 links = edges(id),
+                pj = identidadeEstudio.tipo(n.tipo_pessoa, n.documento) === "PJ",
                 tags = $("#tags");
             if (f) {
                 if (f.p.documento !== n.documento)
                     throw Error("Documento divergente. Reabra o caso.");
-                const sit = n.tipo_pessoa === "PJ" ? n.meta?.situacao_cadastral : d.situacao;
+                const sit = pj ? n.meta?.situacao_cadastral : d.situacao;
                 $(".head h2").textContent = tituloEstudio(f.p.nome || d.resumo?.nome) || title;
-                if (f.p.nome || d.resumo?.nome)
-                    $(".head .avatar").textContent = initials(
-                        $(".head h2").textContent,
-                    );
                 $("#sub").textContent =
-                    (n.tipo_pessoa === "PJ" ? "CNPJ " : "CPF ") +
-                    doc +
+                    (pj ? "CNPJ " : "CPF ") + doc +
                     (d.resumo?.idade ? " · " + d.resumo.idade + " anos" : "");
-                tags.innerHTML = identityBadges(
-                    n.tipo_pessoa === "PJ",
-                    sit,
-                    d.obito,
-                );
+                tags.innerHTML = identityBadges(pj, sit, d.obito);
             }
             const notice = a.rede.truncado
                 ? '<div class="notice">Quadro parcial. Consulte o acervo para ver outros resultados.</div>'
@@ -2713,8 +2711,8 @@
                         !hasContacts && family.some((g) => g[1].length),
                     ) +
                     section(
-                        n.tipo_pessoa === "PJ" ? "empresa" : "pessoa",
-                        n.tipo_pessoa === "PJ"
+                        pj ? "empresa" : "pessoa",
+                        pj
                             ? "Cadastro Empresarial"
                             : "Identificação e renda",
                         [

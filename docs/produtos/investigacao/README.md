@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Pessoas, Consultas, resumo, ficha e quadro seguem a [identificação de fichas do Estúdio](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio). A silhueta identifica uma pessoa e o prédio identifica uma empresa.
+
+Log 20/12/2026 — A ficha lateral mantém o tipo ao carregar o nome. A seleção de várias fichas em Consultas usa o ícone de grupo. Placas, telefones e outros itens do quadro mantêm os marcadores próprios.
+
 - [x] 20/12/2026 — Início, Casos, Pessoas, Consultas, resumo, ficha e quadro seguem o [padrão de nomes e documentos](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio). As listas dão espaço ao CPF e ao CNPJ no celular.
 
 Log 20/12/2026 — **Nome ou Razão Social**, **Pessoa Física** e **Tipo de Documento** usam a mesma grafia nas listas e nos diálogos. A pesquisa e o cadastro conservam o valor digitado.

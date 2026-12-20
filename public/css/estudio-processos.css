@@ -434,8 +434,7 @@ button.smallBtn {
     text-transform: uppercase;
     color: var(--sub);
 }
-.square,
-.person {
+.square {
     display: inline-grid;
     place-items: center;
     flex: none;
@@ -445,12 +444,8 @@ button.smallBtn {
     color: var(--blue);
 }
 .person {
-    border-radius: 50%;
     width: 34px;
     height: 34px;
-    background: color-mix(in srgb, currentColor 12%, var(--paper));
-    font-weight: 660;
-    font-size: 12px;
 }
 .square svg {
     width: 20px;
@@ -522,20 +517,16 @@ button.smallBtn {
     width: 16px;
     height: 16px;
 }
-.col1,
 .purple {
     color: var(--purple);
 }
-.col2,
 .teal {
     color: var(--teal);
 }
-.col3,
 .orange,
 .amber {
     color: var(--orange);
 }
-.col4,
 .neutral {
     color: var(--sub);
 }
@@ -1570,7 +1561,7 @@ button.smallBtn {
     font-size: 14px;
     min-height: 44px;
 }
-.sourcePage :is(small, .chip, .num, .person),
+.sourcePage :is(small, .chip, .num),
 .oabEditor :is(label, small) {
     font-size: 14px;
 }
@@ -1687,6 +1678,9 @@ button.smallBtn {
 }
 .sourceTable tbody tr:hover {
     background: var(--quiet);
+}
+.sourceIdentity > div {
+    min-width: 0;
 }
 .sourceIdentity b {
     display: block;
@@ -1835,7 +1829,8 @@ button.smallBtn {
     .sourceFooter { margin-top: -4px; }
 }
 @container acompanhamentos (max-width: 480px) {
-    .sourceIdentity > span { display: none; }
+    .sourceIdentity { gap: 6px; }
+    .sourceIdentity > span { width: 30px; height: 30px; }
     .sourceTable .chip { padding-inline: 6px; gap: 4px; }
 }
 @container acompanhamentos (max-width: 335px) {
@@ -2153,10 +2148,9 @@ button.smallBtn {
     border-color: color-mix(in srgb, var(--blue) 24%, var(--pale));
 }
 .boardChoice .person,
-.boardChoice .square {
+.boardChoice .ico {
     width: 36px;
     height: 36px;
-    font-size: 14px;
 }
 .boardChoice > span:nth-child(2),
 .boardWho {
