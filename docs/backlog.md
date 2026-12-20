@@ -9,6 +9,8 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Home de investigação](produtos/landing.md) com fontes junto ao CTA, ficha de Maria após a abertura, perguntas ilustradas e convite final.
 
+- [x] 20/12/2026 — [Imagem do RPA](plataforma/rpa/rebuild-rpa-1.md#4-o-build) com recorte corrigido, proxy e PJe preservados para a próxima recriação autorizada.
+
 - [x] 20/12/2026 — [OAB e alertas no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) com cartões no celular, tabela no desktop, preferências de avisos no topo e acesso à carteira por inscrição ou vigilância.
 
 - [x] 20/12/2026 — [Selo de cota por fonte](plataforma/design-system/README.md#selo-de-cota-por-fonte) compartilhado entre Consultas, Estúdio, Investigação, Busca de Bens, Clara e Relatórios, com as indisponíveis no fim das listas.

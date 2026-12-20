@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-30
+atualizado: 2026-12-20
 owner: OficialData
 tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 ---
@@ -159,7 +159,7 @@ Log19/10/2026 — Confirmação visual independente por captura X11 do display93
 | `em-andamento` | [`sessoes-logadas.md`](sessoes-logadas.md) | **Sessões logadas e keep-alive — mapa único, monitorado (frente aberta em 2026-10-19).** Inventário dos Chromes logados, keep-alives e vigias espalhados; spec do catálogo único, batimento padronizado, painel admin, alertas e runbook de restart do `rpa-1` |
 | `pendente` | [`organizacao-da-frota.md`](organizacao-da-frota.md) | 🔴 **Leia antes de criar RPA, Chrome ou sessão.** Mede a frota inteira (10 contêineres, 5 Chromes logados, 31 sinais) e nomeia cinco falhas estruturais. O achado que reordena prioridade: **não é o rebuild que perde sessão — cinco já estão caídas agora e a porta de venda segue aberta**, porque a `PortaDeVenda` só ouve canário HTTP. Traz o padrão de alocação, os 4 ritos e o plano em ondas |
 | `pendente` | [`handoff-2026-11-03-captcha-tjpa-tjrj-frota.md`](handoff-2026-11-03-captcha-tjpa-tjrj-frota.md) | 🔴 **Comece por aqui para retomar captcha, TJPA, TJRJ ou a frota.** As cinco coisas que não se discutem mais (entre elas: comprar token de hCaptcha acabou e não é falta de saldo), a escada de 5 degraus para terminar o TJRJ sem apostar o que já funciona, o que está aberto por ordem de valor, as pendências herdadas e a armadilha de índice que apaga arquivo novo |
-| `pendente` | [`rebuild-rpa-1.md`](rebuild-rpa-1.md) | 🔴 **Antes de reconstruir a imagem do `rpa-1`.** Medido em 03/11: **dois perfis de Chrome vivem em `/tmp`** e morrem no recreate (eproc 2,2 G e e-CNPJ 588 M, segurando juntas, PDPJ, CCC, MTE e Jus Postulandi), e **`/app/tjto-atendente.mjs` roda em produção fora do repositório**. Traz o resgate dos perfis para o volume, a ordem de religação e a conferência |
+| `pendente` | [`rebuild-rpa-1.md`](rebuild-rpa-1.md) | Imagem delta do `rpa-1`, inventário de 03/11, resgate dos perfis e conferência antes e depois de uma recriação autorizada. |
 | `pendente` | [`handoff-2026-10-20-onr-cndt-testes.md`](handoff-2026-10-20-onr-cndt-testes.md) | **Handoff com validade:** ONR (pesquisa prévia degradada, mapas em manutenção), CNDT (canário), 44 testes vermelhos do RPA e a decisão de um quadro único de saúde das fontes próprias sem sessão |
 | `vigente` | [`pesquisa-previa-arquitetura.md`](../../provedores/onr/pesquisa-previa-arquitetura.md) | Desenho de um alvo pronto, ponta a ponta |
 
@@ -748,8 +748,10 @@ Roteiro previsto para as próximas fases:
 
 ## 🔴 A tag da imagem: SUBIR o número a cada build
 
-`docker-compose.yml` fixa `image: oficialdata-rpa:<versão>` e o serviço **não** monta `docker/rpa/src`
-— o código vem da IMAGEM. Logo a tag é a única forma de saber, de fora, o que está servindo.
+- [x] 20/12/2026 • A [imagem `rpa-20261218-foto-clip-amd64`](rebuild-rpa-1.md#4-o-build) inclui a correção da rolagem em `foto(clip)`. O `rpa-1` continuou com a imagem de setembro e a cópia corrigida em `/app`.
+
+O serviço `rpa` usa `felipedaige/oficialdata:<versão>` e carrega `/app/src` da imagem. Confira também
+os arquivos copiados depois da criação do contêiner.
 
 **Regra: `docker compose build rpa` sempre acompanhado de um número novo no compose.** Reconstruir
 uma tag existente faz o histórico de imagens mentir sobre a ordem em que elas nasceram.
