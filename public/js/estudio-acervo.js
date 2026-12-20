@@ -164,8 +164,8 @@ window.estudioAcervo = function ({
     const pair = (title, sub) =>
         `<span class="grow stack"><b>${esc(title)}</b><span class="sub">${esc(sub)}</span></span>`;
     const heading = (title, right = "") => `<div class="cap flex space"><h2>${title}</h2>${right}</div>`;
-    const field = (placeholder, id, submit = "") =>
-        `<div class="field">${icon("busca")}<input id="${id}" type="search" maxlength="100" autocomplete="off" aria-label="${placeholder}" placeholder="${placeholder}">${submit}</div>`;
+    const field = (placeholder, id, submit = "", label = placeholder) =>
+        `<div class="field">${icon("busca")}<input id="${id}" type="search" maxlength="100" autocomplete="off" aria-label="${label}" placeholder="${placeholder}">${submit}</div>`;
     const chips = (options, chosen, attr) =>
         `<div class="chips">${Object.entries(options)
             .map(([key, value]) =>
@@ -233,14 +233,24 @@ window.estudioAcervo = function ({
             ? "#resumo/" + Number(c.id)
             : "/app/investigacao/" + Number(c.id);
     }
-    const caseName = (c) => c.nome || fmt(c.alvo_documento) || "Caso " + c.id;
+    const phoneLabel = (value) => value.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
+    function caseIdentity(c) {
+        if (c.placa) return [c.placa, "Placa do veículo"];
+        if (c.telefone) return [phoneLabel(c.telefone), "Telefone"];
+        const doc = c.alvo_documento;
+        const name = [c.alvo_nome, c.nome_ficha, c.nome]
+            .map((v) => v?.trim())
+            .find((v) => v && compactDocument(v) !== compactDocument(doc || ""));
+        if (c.alvo_tipo === "documento" && doc)
+            return [name || personName({ documento: doc }), personLabel({ documento: doc })];
+        const pending = { nome: "CPF a identificar", razao_social: "CNPJ a identificar" };
+        return [name || "Caso " + c.id, pending[c.alvo_tipo] || [category(c), doc].filter(Boolean).join(" ")];
+    }
     const status = (s) =>
         `<span class="tag ${s === "revisar" ? "amber" : ""}">${states[s] || states.andamento}</span>`;
     function caseLine(c, short) {
         const url = caseHref(c),
-            detail =
-                c.tarefa || [category(c), fmt(c.alvo_documento), "#" + c.id].filter(Boolean).join(" · ");
-        const name = caseName(c),
+            [name, detail] = caseIdentity(c),
             label = "Abrir caso " + name;
         if (short)
             return link(
@@ -253,10 +263,16 @@ window.estudioAcervo = function ({
                 "line",
                 `aria-label="${esc(label)}" title="${esc(detail)}"`,
             );
-        return `<div class="caseEntry">${link(url, folderArt + pair(name, detail) + status(c.situacao) + '<span class="place sub">' + day(c.updated_at) + "</span>", "line", `aria-label="${esc(label)}"`)}
+        const title = c.nome && !c.placa && !c.telefone && !normalizeText(name).startsWith(normalizeText(c.nome.trim()))
+            && compactDocument(c.nome) !== c.alvo_documento ? c.nome : "";
+        const meta = ["#" + c.id, title, c.tarefa].filter(Boolean).join(" · ");
+        const identity = `<span class="grow stack"><b>${esc(name)}</b><span class="sub caseDocument">${esc(detail)}</span><span class="sub caseMeta">${esc(meta)}</span></span>`;
+        return `<div class="caseEntry">${link(url, folderArt + identity + status(c.situacao) + '<span class="place sub">' + day(c.updated_at) + "</span>", "line", `aria-label="${esc(label)}"`)}
  <div class="caseActions">${link(url, icon("folder") + "Abrir caso")}${c.alvo_tipo === "documento" ? link("#caso/" + Number(c.id), icon("rede") + "Abrir quadro", "link canvasGo") : ""}</div></div>`;
     }
     function renderCases() {
+        const query = normalizeText(caseQuery);
+        const identifier = compactDocument(caseQuery).replace(/[()]/g, "");
         const quick = activeRoute === "inicio",
             list = quick
                 ? allCases.slice(0, 4)
@@ -264,10 +280,11 @@ window.estudioAcervo = function ({
                       (c) =>
                           (!caseType || (c.situacao || "andamento") === caseType) &&
                           (!caseQuery ||
-                              normalizeText(caseName(c)).includes(normalizeText(caseQuery)) ||
+                              [c.nome, c.alvo_nome, c.nome_ficha, c.tarefa].some(
+                                  (value) => value && normalizeText(value).includes(query),
+                              ) ||
                               String(c.id) === caseQuery.replace(/^#/, "") ||
-                              (compactDocument(caseQuery) &&
-                                  c.alvo_documento?.includes(compactDocument(caseQuery)))),
+                              (identifier && [c.alvo_documento, c.placa, c.telefone].some((value) => value?.includes(identifier)))),
                   );
         $(quick ? "#recent" : "#results").innerHTML =
             list.map((c) => caseLine(c, quick)).join("") ||
@@ -288,7 +305,7 @@ window.estudioAcervo = function ({
         const kind = people ? "peopleType" : "caseType";
         return `<div class="shelf"><h1>${people ? "Pessoas e empresas" : "Casos"}</h1>
  <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select><p>${people ? "Abra a ficha para ver contatos, vínculos e o histórico de consultas." : "Abra o caso para revisar as próximas ações ou vá direto ao quadro."}</p></div>
- <div class="flex tools">${field(people ? "Nome, CPF, CNPJ ou caso" : "Caso, número, CPF ou CNPJ", people ? "search" : "caseSearch")}<div id="filters">${chips(filters, current, kind)}</div></div>
+ <div class="flex tools">${people ? field("Nome, CPF, CNPJ ou caso", "search") : field("Buscar nos casos", "caseSearch", "", "Buscar por nome, documento, placa, telefone ou número do caso")}<div id="filters">${chips(filters, current, kind)}</div></div>
  <div class="box indexlist" id="results" aria-live="polite">Carregando…</div>`;
     }
     async function sync() {
@@ -307,16 +324,11 @@ window.estudioAcervo = function ({
         await sync();
         return api("/lista?" + new URLSearchParams({ q, tipo, page }));
     };
-    function preview(p) {
-        if (p.placa) return pair(p.placa, "Placa do veículo");
-        if (p.telefone) return pair(p.telefone.replace(/^(..)(.{4,5})(....)$/, "($1) $2-$3"), "Telefone");
-        return pair(personName(p), personLabel(p));
-    }
     function profileLink(p, extra = "") {
         return link(
             "#perfil/" + Number(p.id),
-            (p.placa || p.telefone ? `<span class="avatar">${icon(p.placa ? "car" : "telefone")}</span>` : avatar(p)) +
-                preview(p) +
+            avatar(p) +
+                pair(personName(p), personLabel(p)) +
                 extra +
                 '<span class="openLabel">Abrir ficha</span>' +
                 icon("arrow"),

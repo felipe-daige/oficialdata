@@ -137,8 +137,12 @@ const responses = {
 
     lista: {
         casos: [
-            caso,
-            { id: 42, nome: "Busca por placa", alvo_tipo: "placa" },
+            { ...caso, nome: "Cobrança", nome_ficha: root.rotulo, tarefa: "Revisar documentos" },
+            { id: 42, nome: "Busca por placa", alvo_tipo: "placa", placa: "ABC1D23" },
+            { id: 43, nome: "Busca por nome", alvo_tipo: "nome", alvo_nome: "Letícia Almeida de Oliveira Nascimento", alvo_documento: null },
+            { id: 44, nome: "Fornecedor", alvo_tipo: "documento", alvo_nome: "Companhia Brasileira de Serviços e Comércio Ltda", alvo_documento: "04252011000110" },
+            { id: 45, nome: "Empresa", alvo_tipo: "razao_social", alvo_nome: "Comércio e Indústria Ltda", alvo_documento: null },
+            { ...caso, id: 46, alvo_documento: "12345678909", telefone: "11987654321" },
         ],
     },
     emolumentos: {
@@ -219,13 +223,14 @@ const responses = {
         ],
     },
 };
+for (const item of responses.lista.casos) item.updated_at = "2026-12-19T15:00:00Z";
 responses.ficha.p.id = 1;
 responses.ficha.dados.resumo = { idade: 42 };
 responses.lista.pessoas = [
     { ...responses.ficha.p, papel: "Alvo", fonte: "Busca direta", origens: 3 },
     { id: 2, documento: "04252011000110", nome: "Empresa Exemplo Ltda", papel: "Alvo", fonte: "Consulta 2" },
-    { id: 3, documento: "11144477735", placa: "ABC1D23", papel: "Proprietário", fonte: "confirmacao_veicular" },
-    { id: 4, documento: "12345678909", telefone: "11987654321", papel: "Titular indicado", fonte: "titular_telefone" },
+    { id: 3, documento: "11144477735", nome: "Bia Teste", papel: "Proprietário", fonte: "confirmacao_veicular" },
+    { id: 4, documento: "12345678909", nome: "Caio Teste", papel: "Titular indicado", fonte: "titular_telefone" },
 ];
 responses.sincronizar = { mais: false };
 responses.perfil = {
@@ -372,7 +377,20 @@ try {
             const placa = p.locator('.caseActions a[href="/app/investigacao/42"]');
             assert.equal(await placa.count(), 1);
             assert.match(await placa.innerText(), /Abrir caso/);
+            assert.deepEqual(await p.locator(".caseEntry .stack b").allTextContents(), [
+                root.rotulo, "ABC1D23", "Letícia Almeida de Oliveira Nascimento",
+                "Companhia Brasileira de Serviços e Comércio Ltda", "Comércio e Indústria Ltda", "(11) 98765-4321",
+            ]);
+            assert.deepEqual(await p.locator(".caseDocument").allTextContents(), [
+                "CPF 529.982.247-25", "Placa do veículo", "CPF a identificar",
+                "CNPJ 04.252.011/0001-10", "CNPJ a identificar", "Telefone",
+            ]);
             await capture("casos-" + theme);
+            for (const q of ["leticia", "ABC-1D23", "(11) 98765-4321", "04.252.011/0001-10"]) {
+                await p.fill("#caseSearch", q);
+                assert.equal(await p.locator(".caseEntry").count(), 1);
+            }
+            await p.fill("#caseSearch", "");
             if (width <= 820) await act("menu");
             else await p.hover("#rail #brand");
             await p.waitForSelector("#routes .selected");
@@ -395,8 +413,8 @@ try {
             assert.deepEqual(previews, [
                 root.rotulo + "CPF 529.982.247-25",
                 "Empresa Exemplo LtdaCNPJ 04.252.011/0001-10",
-                "ABC1D23Placa do veículo",
-                "(11) 98765-4321Telefone",
+                "Bia TesteCPF 111.444.777-35",
+                "Caio TesteCPF 123.456.789-09",
             ]);
             await capture("pessoas-" + theme);
             if (width < 756) {

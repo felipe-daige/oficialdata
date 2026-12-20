@@ -55,7 +55,9 @@ class EstudioController
                 ->whereColumn('pessoa_id', 'p.id'), 'casos')
             ->simplePaginate(40);
         $casos = Investigacao::where('user_id', $u)->latest('updated_at')->latest('id')->limit(100)
-            ->select(['id', 'nome', 'alvo_tipo', 'alvo_documento', 'alvo_semente', 'updated_at'])
+            ->select(['id', 'nome', 'alvo_tipo', 'alvo_documento', 'alvo_nome', 'alvo_semente', 'updated_at'])
+            ->selectSub(DB::table('pessoas')->where('user_id', $u)
+                ->whereColumn('documento', 'investigacoes.alvo_documento')->select('nome'), 'nome_ficha')
             ->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
                 ->whereColumn('investigacao_id', 'investigacoes.id'), 'fichas')
             ->selectSub(DB::table('investigacao_painel')->selectRaw("layout->>'tarefa'")->where('user_id', $u)
@@ -64,56 +66,15 @@ class EstudioController
                 ->whereColumn('investigacao_id', 'investigacoes.id'), 'situacao')
             ->get();
 
-        $this->previews($u, $lista->items(), $casos->keyBy('id'));
+        foreach ($casos as $caso) {
+            $tipo = $caso->tipoDaSemente();
+            if (in_array($tipo, [Investigacao::ALVO_PLACA, Investigacao::ALVO_TELEFONE], true)) {
+                $caso->{$tipo} = $caso->sementeDoAlvo();
+            }
+        }
         $casos->makeHidden('alvo_semente');
 
         return response()->json(['pessoas' => $lista->items(), 'mais' => $lista->hasMorePages(), 'casos' => $casos])->header('Cache-Control', 'private, no-store');
-    }
-
-    /** Uma ficha por documento. Filtros e novas consultas não mudam a primeira origem. */
-    private function previews(int $conta, array $pessoas, \Illuminate\Support\Collection $casos): void
-    {
-        $origens = DB::table('pessoa_origens')->where('user_id', $conta)
-            ->whereIn('pessoa_id', array_column($pessoas, 'id'))
-            ->distinct('pessoa_id')->orderBy('pessoa_id')->orderBy('id')
-            ->get(['pessoa_id', 'tipo', 'referencia', 'fonte', 'investigacao_id'])->keyBy('pessoa_id');
-        $ids = $origens->filter(fn ($o) => $o->tipo === 'resultado' || in_array($o->fonte, ['titular_telefone', 'confirmacao_veicular'], true))
-            ->pluck('referencia')->filter(fn ($id) => ctype_digit($id));
-        $resultados = DB::table('consulta_resultados as r')
-            ->join('consulta_lotes as l', 'l.id', '=', 'r.consulta_lote_id')
-            ->where('l.user_id', $conta)->whereIn('r.id', $ids)->where('r.status', 'sucesso')
-            ->selectRaw("r.id, coalesce(r.resultado_dados #>> '{titular_telefone,telefone}', r.resultado_dados #>> '{_alvo_contexto,telefone}') telefone,
-                r.resultado_dados #>> '{titular_telefone,titular_documento}' titular,
-                r.resultado_dados #>> '{confirmacao_veicular,placa}' placa,
-                r.resultado_dados #>> '{confirmacao_veicular,proprietario_documento}' proprietario,
-                r.resultado_dados #>> '{confirmacao_veicular,possuidor_documento}' possuidor")
-            ->get()->keyBy('id');
-
-        foreach ($pessoas as $p) {
-            $origem = $origens->get($p->id);
-            if (! $origem) {
-                continue;
-            }
-            $caso = $casos->get($origem->investigacao_id);
-            if ($caso && $caso->alvo_documento === $p->documento) {
-                $tipo = $caso->tipoDaSemente();
-                if (in_array($tipo, [Investigacao::ALVO_PLACA, Investigacao::ALVO_TELEFONE], true)) {
-                    $p->{$tipo} = $caso->sementeDoAlvo();
-                }
-
-                continue;
-            }
-            $r = $resultados->get($origem->referencia);
-            if (! $r || $origem->investigacao_id) {
-                continue;
-            }
-            $telefone = preg_replace('/\D/', '', $r->telefone ?? '');
-            if (Documento::normalizar($r->titular) === $p->documento && in_array(strlen($telefone), [10, 11], true)) {
-                $p->telefone = $telefone;
-            } elseif ($r->placa && in_array($p->documento, [Documento::normalizar($r->proprietario), Documento::normalizar($r->possuidor)], true)) {
-                $p->placa = $r->placa;
-            }
-        }
     }
 
     /** Vitrine do piloto. A cobrança segue nos executores de Consultas. */
