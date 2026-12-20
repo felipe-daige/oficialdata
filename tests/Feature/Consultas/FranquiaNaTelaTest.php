@@ -144,6 +144,10 @@ test('as especiais do Estúdio consideram o ciclo da conta e os estornos, sem af
     ])->assertSeeInOrder(['Consultas especiais', 'width: '.$percentual.'%'], false)
         ->assertDontSeeText('R$');
 
+    $this->blade('<x-franquia-consumo variante="header" contexto="consultas" />')
+        ->assertSeeTextInOrder([$livres.'/150', 'especiais livres no mês']);
+    $this->blade('<x-franquia-consumo variante="painel" />')
+        ->assertSeeTextInOrder(['Consultas especiais no mês', $livres.' de 150 restantes']);
     expect(substr_count((string) $sidebar, 'studioQuotaLow'))->toBe($alertas);
 })->with([
     'consumo em outro dia' => [30, 120, 80, 0],

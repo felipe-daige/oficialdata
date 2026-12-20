@@ -415,9 +415,12 @@ window.initRelatorios = function () {
         var valor = Number(opcao.preco || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         mostrar(porId('rel-descoberta-finalidade-campo'), tipo === 'PF');
         porId('rel-descoberta-info').textContent = tipo === 'PF'
-            ? 'Busca por nome completo: ' + valor + '. O valor é cobrado mesmo sem correspondências; falhas são estornadas. Confira nascimento e sexo para distinguir homônimos.'
+            ? (opcao.cota?.rotulo || 'Busca por nome completo · ' + valor) + '. '
+                + (opcao.na_cota ? 'A busca usa a cota mesmo sem correspondências. Em caso de falha, a unidade volta para o plano.'
+                    : 'A busca é cobrada mesmo sem correspondências. Em caso de falha, o valor é estornado.')
+                + ' Confira nascimento e sexo para distinguir homônimos.'
             : 'Busca gratuita por razão social exata na base RFB. A cobertura inclui empresas que são sócias de outras empresas; não encontrar um CNPJ não significa que a empresa não existe.';
-        btnDescobrir.textContent = (tipo === 'PF' ? 'Buscar CPF · ' : 'Buscar CNPJ · ') + valor;
+        btnDescobrir.textContent = (tipo === 'PF' ? 'Buscar CPF · ' : 'Buscar CNPJ · ') + (opcao.na_cota ? 'Usar cota' : valor);
         btnDescobrir.disabled = !opcao.disponivel;
         if (!opcao.disponivel) statusDescoberta.textContent = 'Busca indisponível agora. Informe o CPF/CNPJ diretamente ou tente mais tarde.';
     }
@@ -452,11 +455,16 @@ window.initRelatorios = function () {
         statusDescoberta.textContent = 'Buscando na origem… Aguarde a resposta.'; resultadosDescoberta.innerHTML = '';
         http('POST', '/app/relatorios/descobrir-alvo', payload).then(function (r) {
             if (!document.body.contains(raiz)) return;
+            if (r.oferta) {
+                opcoesDescoberta[tipo] = r.oferta;
+                window.atualizarSaldoCota?.(r.oferta.cota);
+                pintarDescoberta();
+            }
             candidatosExternos = r.candidatos || [];
             var total = Number(r.total_origem || candidatosExternos.length);
             statusDescoberta.textContent = candidatosExternos.length
                 ? (candidatosExternos.length === 1 ? 'Uma correspondência encontrada.' : candidatosExternos.length + ' correspondências encontradas.') + ' Confira os dados e escolha para continuar.' + (total > candidatosExternos.length ? ' A origem informou ' + total + ' correspondências e retornou apenas parte delas.' : '')
-                : (tipo === 'PJ' ? 'Nenhum CNPJ encontrado nesta base parcial. Confira a razão social exata ou informe o CNPJ diretamente.' : 'A origem não retornou CPF para este nome. A busca foi concluída e cobrada conforme o valor informado.');
+                : (tipo === 'PJ' ? 'Nenhum CNPJ encontrado nesta base parcial. Confira a razão social exata ou informe o CNPJ diretamente.' : 'A origem não retornou CPF para este nome. ' + (r.na_cota ? 'A busca usou a cota do plano.' : 'A busca foi concluída pelo valor informado.'));
             pintarCandidatos();
         }).catch(function (e) {
             if (!document.body.contains(raiz)) return;
@@ -464,7 +472,7 @@ window.initRelatorios = function () {
             statusDescoberta.textContent = e.message + (e.dados ? '' : ' Clique novamente para recuperar a mesma solicitação, sem repetir a cobrança.');
         }).finally(function () {
             descobrindo = false; tipoDescoberta.disabled = false; doc.readOnly = false; finalidadeDescoberta.readOnly = false; identificar.disabled = false;
-            btnDescobrir.disabled = !opcao.disponivel;
+            btnDescobrir.disabled = !opcoesDescoberta[tipo]?.disponivel;
             salvarEstado();
         });
     });

@@ -213,9 +213,7 @@
         ->map(fn ($o) => ($o['rotulo'] ?? $o['titulo']).'|'.$o['preco'].'|'.($o['preco_variavel'] ? 'v' : 'f').'|'.($o['ressalva'] ?? ''))
         ->implode(';');
 
-    $precoOferta = fn ($o) => $o['preco_variavel']
-        ? 'a partir de '.\App\Support\Dinheiro::brl($o['preco'])
-        : \App\Support\Dinheiro::brl($o['preco']);
+    $precoOferta = fn ($o) => $o['cota']['rotulo'] ?? (($o['preco_variavel'] ? 'a partir de ' : '').\App\Support\Dinheiro::brl($o['preco']));
 
     /**
      * Rótulo da linha: o que identifica ESTE bem depois que o resto virou cabeçalho.

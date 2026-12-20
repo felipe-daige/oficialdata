@@ -17,8 +17,10 @@
      */
     $investigacoes = $investigacoes ?? [];
     $sugestoes = $sugestoes ?? [];
-    // Mesmo contrato visual do catálogo: tabela riscada + preço efetivo; zero é sempre "Incluso".
     $precoPlanoLabel = function (array $dados): string {
+        if (isset($dados['cota']['rotulo'])) {
+            return '<strong class="inv-uso-cota">'.e($dados['cota']['rotulo']).'</strong>';
+        }
         $preco = (float) ($dados['preco'] ?? 0);
         $cheio = (float) ($dados['preco_cheio'] ?? $preco);
         $original = $cheio > $preco
@@ -1066,6 +1068,8 @@
 .invl-abrir .invl-comece .invl-porta-rotulo { font-size: 14px; font-weight: 650; white-space: nowrap; }
 .invl-abrir .invl-comece .invl-porta-preco { color: var(--ui-text-muted); font-size: 14px; white-space: nowrap; }
 .invl-abrir .invl-comece .invl-porta-preco .line-through { font-size: 14px; }
+.inv-uso-cota { white-space: normal; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.invl-abrir .invl-comece .invl-porta-preco:has(.inv-uso-cota) { white-space: normal; }
 .invl-abrir .invl-comece .invl-porta:hover { border-color: var(--ui-tint-action-text); }
 .invl-abrir .invl-comece .invl-porta[aria-checked="true"] {
     background: var(--ui-tint-action-bg); border-color: var(--ui-tint-action-text);
@@ -1257,6 +1261,8 @@
                                     Indisponível agora
                                 @elseif($precoPorta === null)
                                     <strong style="color: var(--ui-tint-green-text)">Grátis</strong>
+                                @elseif(isset($precoPorta['cota']['rotulo']))
+                                    {!! $precoPlanoLabel($precoPorta) !!}
                                 @elseif((float) ($precoPorta['preco'] ?? 0) <= 0)
                                     <strong style="color: var(--ui-tint-green-text)">Incluso</strong>
                                 @else
@@ -1346,6 +1352,7 @@
                          bloco e roubava o olho de quem só ia digitar o nome. --}}
                     <div class="invl-descoberta" data-ident-so-pf hidden>
                         <button type="button" id="inv-descobrir" class="invl-botao-secundario"
+                                data-preco="{{ $descobertaCpf['preco'] ?? 0 }}"
                                 @if(! ($descobertaCpf['disponivel'] ?? false)) disabled @endif>
                             Não sei o nome: descobrir pelo CPF
                             <span class="invl-preco-selo">{!! $precoPlanoLabel($descobertaCpf ?? []) !!}</span>
@@ -1801,6 +1808,7 @@
      comprador aplicada. Pode ser `0` — fonte inclusa no plano é R$ 0,00, não erro de cotação, e o
      botão precisa escrever "Incluso" em vez de um número que não vai sair do saldo. --}}
 <div id="modal-alvo-por-nome" class="fixed inset-0 z-50 hidden items-center justify-center px-4"
+     data-alvo-nome-cota='@json($buscaCpfPorNome['cota'] ?? null)'
      data-alvo-nome-busca-preco="{{ number_format($buscaCpfPorNome['preco'] ?? 1.0, 2, '.', '') }}"
      data-alvo-nome-busca-preco-cheio="{{ number_format($buscaCpfPorNome['preco_cheio'] ?? $buscaCpfPorNome['preco'] ?? 1.0, 2, '.', '') }}"
      data-alvo-nome-busca-incluso="{{ ($buscaCpfPorNome['incluso_no_plano'] ?? false) ? '1' : '' }}"

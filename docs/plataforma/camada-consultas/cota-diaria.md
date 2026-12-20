@@ -1,11 +1,27 @@
 ---
 status: concluido
-atualizado: 2026-12-18
+atualizado: 2026-12-20
 owner: Felipe / Claude
 tags: [consultas, planos, cota, franquia, preco, cartorio]
 ---
 
 # Cota diária de consultas
+
+## Consumo nas telas
+
+- [x] Os cartões de Consultas, do Estúdio e de Investigação mostram as unidades **usadas** pela conta titular, o limite e o período. O cabeçalho e o menu mostram as **disponíveis**. Exemplo do Comercial após 12 consultas, 3 atos e 27 especiais no ciclo em curso.
+
+| Cota | Usadas | Disponíveis | Renovação |
+| --- | --- | --- | --- |
+| Consultas e certidões elegíveis | 12/175 | 163 | Meia-noite em São Paulo |
+| Atos de cartório sem taxa | 3/8 | 5 | Meia-noite em São Paulo |
+| Especiais | 27/150 | 123 | Próximo ciclo da assinatura |
+
+`ContadorCota` lê `FranquiaCota`. Os limites vêm da conta e respeitam o período do teste, o teto de uso e os acordos. Um plano sem a cota não recebe contador zero. `cota_cartorio` separa a dispensa da taxa dos emolumentos que permanecem no orçamento.
+
+`consulta-cota.js` estima a seleção em centavos. Todas as fichas compartilham o saldo. Os blocos de tribunais reiniciam por documento. `calcular-custo` decide o total e informa `franquia_por_eixo` em unidades, `franquia_por_fonte` em alvos atendidos e `franquia_unidades` como soma dos pesos e blocos. Em combinação com a Busca Nacional, `total_lote_reais` identifica a parte executada pelo lote comum. A Busca Nacional continua fora da franquia diária.
+
+## Regra de consumo
 
 Decisão do Felipe em 08/12/2026: a escada troca a cota mensal de fontes "ordinárias" por uma cota de
 consultas **por dia**, com excedente fixo. No ar desde 08/12/2026. Nasceu atrás da flag
@@ -118,17 +134,17 @@ docker exec -u www-data oficialdata-app-1 php artisan planos:semear investigacao
 - **Kit, selo e soma da tela seguem a cota** (18/12/2026): o card do kit mostra o preço de quem vê
   (`CatalogoFontesAvulsas::kitParaComprador`: desconto do plano + regra do kit) e a cota alocada como
   na revisão (`FranquiaCota::alocar`, um alvo): "Na cota do plano" quando cabe inteiro, "R$ X/alvo +
-  N na cota" quando cabe em parte. O selo do card de fonte diz "Na cota" sempre que há contador (antes
-  lia só a regra da escada e dizia "À parte" sobre a localização do investigativo). O rodapé da etapa 1
+  N na cota" quando cabe em parte. O selo informa a cobertura disponível e muda para "Excedente"
+  quando a próxima consulta não cabe. O rodapé da etapa 1
   e a faixa da etapa 2 alocam a cota no navegador com `data-cota-eixo/restante/peso` do card. A
   revisão continua sendo o número que vale.
-- **Localização fica fora da cota** (`planos.fontes_localizacao`): 10 por dia dariam 300 por mês no
-  plano de R$ 49 e concorreriam com as cotas de Investigação.
+- **Localização** fica fora da cota diária de consultas. Conforme a fonte e o plano, usa especiais
+  do ciclo ou a cota própria de localização dos investigativos. Sem cobertura, vale a oferta avulsa.
 - **Cartório**: dentro da cota diária de cartório, `PrecoOnr::taxaNaCota()` = 0 (só o emolumento);
   fora dela, a taxa do degrau (`EscadaPlanos::taxasPorDegrau()`, que acrescenta o degrau do
   Comercial). A faixa de volume do cartório vale só pela API: na tela o desconto é o plano.
-- **Medidor**: `FranquiaConsumo::paraUsuario()` conta o dia e traz o eixo `cartorio`, o mesmo número
-  da cobrança.
+- **Medidor**. `FranquiaConsumo::paraUsuario()` inclui as consultas, os atos e as especiais
+  quando o plano oferece cada cota.
 - **Contas de mês** (economia do plano, valor da unidade): `EscadaPlanos::cotaMensalEquivalente()` =
   dia × 30, um teto. Por isso a economia anunciada é a de quem usa a cota todo dia, e a unidade
   vale pouco: na busca nacional pela cota, R$ 49 ÷ 300 não cobre a reserva de R$ 0,95 dos outros
@@ -173,6 +189,8 @@ nenhum: só o Escritório da conta 542 e o Comercial da conta 1, os dois fora do
       Felipe).
 
 ## Log
+
+- 20/12/2026 — Conferidos consumo por eixo, blocos, estorno, última unidade e excedente nas telas. O CPF por nome usa a mesma reserva quando o plano cobre a busca.
 
 - 08/12/2026: implementado atrás da flag (PR #295), desligado.
 - 08/12/2026: merge, deploy e flag ligada; seeder gravou 10/25/75/175 e o Comercial a R$ 599.

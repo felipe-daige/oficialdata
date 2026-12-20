@@ -955,9 +955,24 @@
                                             // — marca, estado, categoria, nome, descrição, preço e origem —, e o que
                                             // saiu da face (documentos aceitos, observações, selo da Receita)
                                             // mora aqui, com a descrição inteira que o card corta em duas linhas.
+                                            $cotaItem = $fonte['cota'] ?? $fonte['cota_cartorio'] ?? null;
+                                            $seloCota = match (true) {
+                                                ! empty($cotaItem['cheia']) => 'Excedente',
+                                                ! empty($fonte['cartorio_na_localizacao']) && ! ($modoMonitoramento ?? false) => 'Na localização',
+                                                $cotaItem !== null => 'Na cota',
+                                                ! empty($fonte['incluso_no_plano']) => 'Incluso',
+                                                $selecionavel && isset($fonte['preco']) && (float) $fonte['preco'] === 0.0
+                                                    && empty($fonte['preco_sob_consulta']) && empty($fonte['solicita_orcamento']) => 'Grátis',
+                                                default => 'À parte',
+                                            };
+                                            $tituloCota = $cotaItem['rotulo'] ?? match ($seloCota) {
+                                                'Incluso' => 'Incluída no plano sem consumir cota',
+                                                'Grátis' => 'Consulta gratuita',
+                                                default => 'Consulta à parte, fora da cota',
+                                            };
                                             $tooltipNome = collect([
                                                 $fonte['descricao'] ?? null,
-                                                'Aceita: '.$documentosLabel.' · '.(($fonte['na_cota_diaria'] ?? false) ? ($fonte['selo_cota_titulo'] ?? 'Consulta da cota do dia') : 'Consulta à parte, fora da cota'),
+                                                'Aceita: '.$documentosLabel.' · '.$tituloCota,
                                                 $chipsComuns->isNotEmpty()
                                                     ? "Observações:\n".$chipsComuns->map(fn ($c) => '· '.$c['rotulo'].($c['texto'] !== '' ? ' - '.$c['texto'] : ''))->implode("\n")
                                                     : null,
@@ -1065,12 +1080,8 @@
                                                 </span>
                                                 <span style="display:flex;min-width:0;flex-direction:column;align-items:flex-end;gap:6px">
                                                     <span class="fonte-opt-selos">
-                                                        @if(($fonte['cartorio_na_localizacao'] ?? false) && !($modoMonitoramento ?? false))
-                                                            <span class="fonte-opt-classificacao" style="background-color:var(--ui-surface-muted)" title="Usa uma localização da cota do plano">Na localização</span>
-                                                        @else
-                                                            <span class="fonte-opt-classificacao" style="background-color:var(--ui-surface-muted)"
-                                                                   title="{{ ($fonte['na_cota_diaria'] ?? false) ? ($fonte['selo_cota_titulo'] ?? 'Consulta da cota do dia') : 'Consulta à parte, fora da cota' }}">{{ ($fonte['na_cota_diaria'] ?? false) ? 'Na cota' : 'À parte' }}</span>
-                                                        @endif
+                                                        <span class="fonte-opt-classificacao" style="background-color:var(--ui-surface-muted)"
+                                                              title="{{ $tituloCota }}">{{ $seloCota }}</span>
                                                         @if(\App\Support\Consultas\AcordoComercial::ehRepasse($fonte['chave']))
                                                             <span class="fonte-opt-repasse" style="background-color:var(--ui-surface-muted)">Emolumentos</span>
                                                         @endif
@@ -1176,7 +1187,11 @@
                                                            data-preco-a-partir-de="{{ !empty($fonte['preco_a_partir_de']) ? '1' : '0' }}"
                                                            {{-- Cota do plano para a soma local (rodapé e etapa 2): eixo, o que sobra dele e
                                                                 o peso. A tela aloca como a revisão (`FranquiaCota::alocar`). --}}
-                                                           @if(! empty($fonte['cota_eixo'])) data-cota-eixo="{{ $fonte['cota_eixo'] }}" data-cota-restante="{{ (int) $fonte['cota_restante'] }}" data-cota-peso="{{ max(1, (int) ($fonte['peso'] ?? 1)) }}" @endif
+                                                           @if($cotaItem !== null)
+                                                               data-cota-eixo="{{ $cotaItem['eixo'] }}" data-cota-restante="{{ $cotaItem['restante'] }}" data-cota-peso="{{ $cotaItem['peso'] }}"
+                                                               data-cota-rotulo="{{ $cotaItem['rotulo'] }}" data-cota-bloco="{{ $cotaItem['tamanho_bloco'] }}"
+                                                               data-cota-cartorio="{{ (int) $cotaItem['cartorio'] }}" data-cota-diaria="{{ (int) $cotaItem['diaria'] }}"
+                                                           @endif
                                                            {{ $selecionavel ? '' : 'disabled' }}
                                                            style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
                                                 </span>
@@ -1245,6 +1260,10 @@
                                                         @else
                                                             <strong>Sob consulta</strong>
                                                         @endif
+                                                    @elseif(! empty($fonte['cota_cartorio']) && ! ($modoMonitoramento ?? false))
+                                                        <strong class="text-sm" style="white-space:normal;line-height:1.45;color:{{ $fonte['cota_cartorio']['cheia'] ? 'var(--ui-text)' : 'var(--ui-tint-green-text)' }}">
+                                                            {{ $fonte['cota_cartorio']['rotulo'] }}
+                                                        </strong>
                                                     @elseif(! empty($fonte['cota']))
                                                         <x-consultas.contador-cota :cota="$fonte['cota']" />
                                                     @else

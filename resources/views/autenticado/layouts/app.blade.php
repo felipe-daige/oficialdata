@@ -97,6 +97,8 @@
          Serviu a duas telas até a F2 de 2026-08-17 fundir a vitrine do monitoramento na etapa 3
          de `/app/consultas`. --}}
     <script src="{{ asset('js/catalogo-fontes.js') }}?v={{ filemtime(public_path('js/catalogo-fontes.js')) }}"></script>
+    {{-- Contadores e estimativa do pedido usados em Consultas, Investigação, Relatórios e Clara. --}}
+    <script src="{{ asset('js/consulta-cota.js') }}?v={{ filemtime(public_path('js/consulta-cota.js')) }}"></script>
     {{-- Trilha de etapas do partial `_trilha-etapas` — mesma razão do catálogo acima: é
          dependência do script de view que dirige a trilha. --}}
     <script src="{{ asset('js/trilha-etapas.js') }}?v={{ filemtime(public_path('js/trilha-etapas.js')) }}"></script>

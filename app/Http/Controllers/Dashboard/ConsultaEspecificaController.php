@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Models\ConsultaLote;
 use App\Models\Participante;
+use App\Services\Consultas\FranquiaCota;
 use App\Support\AccountContext;
 use App\Support\ConsultaPorAlvo;
+use App\Support\Consultas\ContadorCota;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -90,8 +92,19 @@ class ConsultaEspecificaController extends Controller
         }
         $cotacao = $motor->calcularCustoFontes(Request::create($request->path(), 'POST', $pedido));
         $resposta = $cotacao->getData(true);
-        if (! ($resposta['success'] ?? false) || ($resposta['preco_estimado'] ?? false) || ! ($resposta['saldo_suficiente'] ?? false)) {
+        if (! ($resposta['success'] ?? false) || ($resposta['preco_estimado'] ?? false)) {
             return $cotacao;
+        }
+        $dono = Auth::user()->accountOwner();
+        $situacao = app(FranquiaCota::class)->situacao($dono, $dados['fonte']);
+        if ($situacao['limite'] > 0 && ($resposta['custo_total_reais'] > 0 || ! empty($resposta['franquia_celulas_cobertas']))) {
+            $resposta['cota'] = ContadorCota::de(
+                $dono, $situacao['eixo'], $situacao['unidades_necessarias'], (float) $resposta['custo_total_reais'],
+                restante: $situacao['restante'], cartorio: $cartorial
+            );
+        }
+        if (! ($resposta['saldo_suficiente'] ?? false)) {
+            return response()->json($resposta, $cotacao->status());
         }
         $token = Str::random(48);
         Cache::put($this->chave($token), ['pedido' => $pedido, 'total' => (float) $resposta['custo_total_reais']], now()->addMinutes(10));

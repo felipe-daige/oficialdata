@@ -15,6 +15,35 @@ beforeEach(function () {
     $this->admin = User::factory()->create(['is_admin' => true]);
     $this->actingAs($this->admin);
 });
+it('mostra o mesmo uso da conta em Consultas, na ficha e no drawer sem reservar no GET', function () {
+    config(['rpa.ativo' => true, 'rpa.token' => 'teste']);
+    $user = usuarioNoPlano('corporativo');
+    $user->forceFill(['is_admin' => true])->save();
+    $conta = \App\Models\Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Comercial']);
+    $this->actingAs($user->fresh());
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $user->id, 'documento' => '52998224725', 'nome' => 'Ana Teste']);
+    foreach (['especiais' => [27, 'protestos'], 'consultas' => [12, 'certidao_stj'], 'cartorio' => [3, 'registradores_matricula']] as $eixo => [$n, $chave]) {
+        \App\Models\FranquiaConsumoRegistro::create(['account_id' => $conta->id, 'eixo' => $eixo,
+            'unidades' => $n, 'fonte_chave' => $chave, 'alvo_chave' => 'teste', 'created_at' => now()]);
+    }
+    $itens = collect($this->getJson(ESTUDIO.'/consultas')->assertOk()->json('itens'))->keyBy('chave');
+    $ficha = collect($this->getJson(ESTUDIO.'/catalogo/'.$id)->assertOk()->json())->keyBy('chave');
+    foreach (['especiais' => [27, 150], 'consultas' => [12, 175], 'cartorio' => [3, 8]] as $eixo => [$usado, $limite]) {
+        $oferta = $itens->first(fn ($i) => ($i['cota']['eixo'] ?? null) === $eixo && $ficha->has($i['chave']));
+        expect($oferta)->not->toBeNull($itens['pesquisa_previa_bens']['estado']." · $eixo");
+        $outra = $ficha[$oferta['chave']];
+        expect($oferta['cota'])->toMatchArray(['usado' => $usado, 'restante' => $limite - $usado, 'cheia' => false])
+            ->and($oferta['preco'])->toContain("$usado/$limite")->not->toContain('Fora da cota')
+            ->and($outra['preco_label'])->toBe($oferta['preco'])
+            ->and($outra['cota'])->toBe($oferta['cota']);
+        if ($eixo === 'cartorio') {
+            expect($oferta['preco'])->toContain('emolumentos');
+        }
+    }
+    expect($itens['cadastro']['cota'])->toBeNull()
+        ->and(\App\Models\FranquiaConsumoRegistro::count())->toBe(3);
+});
+
 it('restringe o piloto ao admin titular', function () {
     $this->actingAs(User::factory()->create())->getJson(ESTUDIO.'/lista')->assertForbidden();
     $this->postJson(ESTUDIO.'/pessoas', ['documento' => '52998224725'])->assertForbidden();

@@ -727,15 +727,10 @@ class CatalogoFontesAvulsas
                 $inclusoNoCard = $inclusaNoPlano || ($precoAnunciado <= 0.0 && $precoCheio > 0.0);
                 $eixo = \App\Support\Consultas\EixoFranquia::de($chave, $ordinarias, $investigativo, $cartorioNaCota, \App\Support\Planos\EscadaPlanos::diaria($caps));
                 $pesoCota = \App\Support\Consultas\EixoFranquia::unidades($chave, $ordinarias, $investigativo);
-                // A vitrine informa a inclusão disponível; o preço avulso continua intacto para
-                // o orçamento alocar a cota entre todos os alvos. Repasse nunca sai de graça.
-                $inclusoNaCota = $usuario !== null && $eixo !== null
-                    && ! ($fonte instanceof FontePrecoDinamico)
-                    && ! ($meta['solicita_orcamento'] ?? false)
-                    && ($cotasRestantes[$eixo] ??= app(\App\Services\Consultas\FranquiaCota::class)->restante($usuario, $eixo)) >= $pesoCota;
                 // Contador no lugar do preço (16/12/2026). Só onde a cota de fato poupa o cliente: repasse,
                 // tela própria e orçamento seguem com preço; incluída no plano e grátis para todos, com "Incluso".
-                $porBloco = $eixo === \App\Support\Consultas\EixoFranquia::CONSULTAS && \App\Support\Consultas\BuscaProcessual::abrange($chave);
+                $porBloco = $eixo === \App\Support\Consultas\EixoFranquia::CONSULTAS
+                    && \App\Support\Consultas\BuscaProcessual::abrange($chave);
                 $cota = $usuario === null || $eixo === null || $fonte === null || $inclusoNoCard || $precoCheio <= 0.0
                     || $fonte instanceof FontePrecoDinamico || $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria
                     || ($meta['solicita_orcamento'] ?? false)
@@ -744,6 +739,15 @@ class CatalogoFontesAvulsas
                         // Na busca processual a próxima consulta é um BLOCO de tribunais, não um tribunal.
                         $porBloco && $this->regraComercial($chave, $userId)['modo'] === 'cota_diaria' ? $this->precoDoBloco([$chave], (int) $userId) : $precoAnunciado,
                         $porBloco, $cotasRestantes[$eixo] ??= app(\App\Services\Consultas\FranquiaCota::class)->restante($usuario, $eixo));
+                // Mantém o preço avulso para o orçamento distribuir a cota entre os alvos.
+                $inclusoNaCota = $cota !== null && ! $cota['cheia'];
+                // O cartório consome uma unidade apenas para dispensar a taxa. O emolumento
+                // continua na cotação e nunca pode cair na soma das consultas a custo zero.
+                $cotaCartorio = $usuario !== null && $eixo !== null && $selecionavel
+                    && in_array($chave, \App\Support\Consultas\PrecoOnr::FONTES, true)
+                    ? \App\Support\Consultas\ContadorCota::de($usuario, $eixo, $pesoCota, $precoAnunciado,
+                        restante: $cotasRestantes[$eixo] ??= app(\App\Services\Consultas\FranquiaCota::class)->restante($usuario, $eixo), cartorio: true)
+                    : null;
                 $fontes[] = [
                     'chave' => $chave,
                     'ordinaria' => \App\Support\Planos\EscadaPlanos::ordinaria($chave),
@@ -751,9 +755,9 @@ class CatalogoFontesAvulsas
                     // plano de quem vê tem cota para a fonte (localização e crédito no investigativo,
                     // especiais na escada), o selo diz "Na cota"; antes ele lia só a regra da cota
                     // diária da escada e dizia "À parte" em cima de um contador "0/15 hoje".
-                    'na_cota_diaria' => $cota !== null
-                        || \App\Support\Consultas\EixoFranquia::de($chave, true, false, false, true) === \App\Support\Consultas\EixoFranquia::CONSULTAS,
+                    'na_cota_diaria' => $cota !== null || $cotaCartorio !== null,
                     'selo_cota_titulo' => match (true) {
+                        $cotaCartorio !== null => 'A cota cobre a taxa. Os emolumentos continuam devidos.',
                         $cota === null => null,
                         (bool) $cota['diaria'] => 'Consulta da cota do dia',
                         $cota['eixo'] === \App\Support\Consultas\EixoFranquia::ESPECIAIS => 'Consulta da cota especial do mês',
@@ -768,6 +772,7 @@ class CatalogoFontesAvulsas
                     'cartorio_na_localizacao' => $eixo === \App\Support\Consultas\EixoFranquia::LOCALIZACAO
                         && in_array($chave, (array) config('planos.cartorio_na_localizacao', []), true),
                     'cota' => $cota,
+                    'cota_cartorio' => $cotaCartorio,
                     'incluso_no_plano' => $inclusoNoCard,
                     'cap_gratuito' => $precoAnunciado <= 0.0 && ! ($meta['solicita_orcamento'] ?? false) ? $capGratuito : null,
                     'nome' => \App\Support\NomeFonte::de($chave),

@@ -1023,10 +1023,13 @@ class FerramentasAssistente
         if (is_array($f['cota'] ?? null)) {
             $c = $f['cota'];
             $linha['cota'] = ['usado' => $c['usado'], 'limite' => $c['limite'], 'diaria' => $c['diaria'], 'cheia' => $c['cheia'], 'valor' => $c['valor']]
-                + ($c['diaria'] ? [] : ['quando' => $c['quando']])
+                + ($c['diaria'] ? [] : ['quando' => $c['quando'], 'volta_em' => $c['volta_em']])
                 + (($c['teto_trial'] ?? false) ? ['teto_trial' => true] : [])
-                + ($c['por_bloco'] ? ['tribunais_por_consulta' => \App\Services\Consultas\FranquiaCota::tribunaisPorConsulta()] : [])
-                + ($c['diaria'] ? [] : ['volta_em' => $c['volta_em']]);
+                + ($c['por_bloco'] ? ['tribunais_por_consulta' => $c['tamanho_bloco']] : [])
+                + ($c['cheia'] && $c['peso'] === 1 && $c['eixo'] === 'consultas' ? []
+                    : ['eixo' => $c['eixo'], 'peso' => $c['peso'], 'restante' => $c['restante']]);
+        } elseif (isset($f['cota_cartorio'])) {
+            $linha['cota_cartorio'] = $f['cota_cartorio'];
         }
         // Preço de tabela só quando o plano de fato baixou o preço: é o que a tela risca ao lado
         // do valor desta conta. Repasse de cartório nunca desconta aqui, e sem diferença a chave

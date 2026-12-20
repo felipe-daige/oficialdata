@@ -64,13 +64,19 @@ final class PrecoBuscaNacional
      */
     public static function totalPara(User $dono, int $quantidade, int $cotaJaReservada = 0): float
     {
+        return self::orcamento($dono, $quantidade, $cotaJaReservada)['total'];
+    }
+
+    /** @return array{total:float, unidades:int} As cortesias não consomem a franquia da conta. */
+    public static function orcamento(User $dono, int $quantidade, int $cotaJaReservada = 0): array
+    {
         $pagas = max(0, $quantidade - CortesiaBuscaNacional::restantes($dono));
         $franquia = app(FranquiaCota::class);
         $cota = $franquia->buscaUsaCota($dono)
             ? max(0, $franquia->restante($dono, \App\Support\Consultas\EixoFranquia::CONSULTAS) - $cotaJaReservada)
             : 0;
 
-        return round(max(0, $pagas - $cota) * self::precoForaDaCota($dono), 2);
+        return ['total' => round(max(0, $pagas - $cota) * self::precoForaDaCota($dono), 2), 'unidades' => min($pagas, $cota)];
     }
 
     /** O que a busca custa a esta conta quando a cota não cobre — é o valor riscado no card da cota. */

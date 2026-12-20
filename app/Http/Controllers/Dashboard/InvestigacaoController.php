@@ -16,7 +16,9 @@ use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Arquivos\ArquivoUsuarioService;
 use App\Services\Assistente\CpfParcial;
+use App\Services\Consultas\CotaNaInvestigacao;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\FranquiaCota;
 use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\Investigacao\BuscarCpfPorNome;
 use App\Services\Investigacao\DescobrirIdentidadePorCpf;
@@ -972,11 +974,7 @@ class InvestigacaoController extends Controller
             $passos[] = [
                 'chave' => $chave,
                 'titulo' => $meta['titulo'],
-                'cap_gratuito' => $fonte['cap_gratuito'] ?? null,
-                'preco' => (float) $fonte['preco'],
-                'preco_cheio' => (float) ($fonte['preco_cheio'] ?? $fonte['preco']),
-                'preco_a_partir_de' => (bool) $fonte['preco_a_partir_de'],
-                'incluso_no_plano' => (bool) ($fonte['incluso_no_plano'] ?? false),
+                ...$this->ofertaDoCatalogo($fonte, (bool) $fonte['selecionavel']),
                 'disponivel' => (bool) $fonte['selecionavel'],
             ];
         }
@@ -1006,29 +1004,35 @@ class InvestigacaoController extends Controller
             && (bool) config('telegram.skynet.comandos.cpf');
     }
 
-    /**
-     * Contrato canônico de apresentação de preço nas views da Investigação.
-     *
-     * `preco` é o que sai do saldo; `preco_cheio` é riscado quando o plano barateia;
-     * `incluso_no_plano` explica por que um preço de tabela pago chegou a zero.
-     *
-     * @return array{preco: float, preco_cheio: float, incluso_no_plano: bool}
-     */
-    private function precoFonteParaTela(string $chave, ?int $userId = null): array
+    /** Para uma ação individual, destacar o consumo em vez do preço avulso da fonte coberta. */
+    private function ofertaDoCatalogo(array $fonte, bool $disponivel): array
     {
-        $userId ??= Auth::user()?->accountOwner()->id;
-        $preco = round($this->catalogo->precoDe($chave, [], $userId), 2);
-        $precoCheio = round($this->catalogo->precoDe($chave), 2);
-        // Cota do plano (2026-10-14): se a próxima sai pela cota, a tela mostra "incluso" e R$ 0 —
-        // o mesmo que `CotaNaInvestigacao::reservar()` vai cobrar no clique.
-        $dono = $userId !== null ? \App\Models\User::find($userId) : null;
-        $naCota = $preco > 0 && $dono !== null && app(\App\Services\Consultas\CotaNaInvestigacao::class)->cabe($dono, $chave);
+        $cota = $disponivel ? ($fonte['cota'] ?? $fonte['cota_cartorio'] ?? null) : null;
+        $coberta = $cota !== null && ! $cota['cheia'] && ! $cota['cartorio'];
 
         return [
-            'preco' => $naCota ? 0.0 : $preco,
-            'preco_cheio' => $precoCheio,
-            'incluso_no_plano' => $naCota || ($preco <= 0
-                && in_array($chave, FontesInclusasResolver::paraUsuario($userId), true)),
+            'cap_gratuito' => $fonte['cap_gratuito'] ?? null,
+            'cota' => $cota,
+            'preco' => $coberta ? 0.0 : (float) $fonte['preco'],
+            'preco_cheio' => (float) ($fonte['preco_cheio'] ?? $fonte['preco']),
+            'preco_a_partir_de' => (bool) $fonte['preco_a_partir_de'],
+            'incluso_no_plano' => (bool) ($fonte['incluso_no_plano'] ?? false),
+        ];
+    }
+
+    private function precoFonteParaTela(string $chave, ?int $userId = null): array
+    {
+        $dono = Auth::user()?->accountOwner();
+        if ($userId !== null && $userId !== $dono?->id) {
+            $dono = User::find($userId);
+        }
+        $preco = round($this->catalogo->precoDe($chave, [], $dono?->id), 2);
+        $oferta = $dono ? app(CotaNaInvestigacao::class)->oferta($dono, $chave, $preco) : ['preco' => $preco, 'na_cota' => false, 'cota' => null];
+
+        return $oferta + [
+            'preco_cheio' => round($this->catalogo->precoDe($chave), 2),
+            'incluso_no_plano' => $oferta['na_cota'] || ($preco <= 0
+                && in_array($chave, FontesInclusasResolver::paraUsuario($dono?->id), true)),
         ];
     }
 
@@ -1818,10 +1822,18 @@ class InvestigacaoController extends Controller
             ], 503);
         }
 
-        $validated = $request->validate(['idempotency_key' => 'required|string|min:16|max:80']);
+        $validated = $request->validate([
+            'idempotency_key' => 'required|string|min:16|max:80',
+            'preco_confirmado' => 'nullable|numeric|min:0',
+        ]);
 
         try {
-            $resultado = $this->resolverSemente->executar($user, $investigacao, $validated['idempotency_key']);
+            $resultado = $this->resolverSemente->executar(
+                $user, $investigacao, $validated['idempotency_key'],
+                precoConfirmado: $validated['preco_confirmado'] ?? null,
+            );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
 
@@ -1851,6 +1863,7 @@ class InvestigacaoController extends Controller
         return response()->json([
             'success' => true,
             'preco' => $resultado['preco'],
+            'oferta' => $this->precoFonteParaTela($this->resolverSemente->chaveFonteDe($tipo)),
             'status' => $candidatos === [] ? 'nada_consta' : 'encontrado',
             'total_origem' => $resultado['total_origem'],
             'candidatos' => $candidatos,
@@ -2031,7 +2044,10 @@ class InvestigacaoController extends Controller
             ], 503);
         }
 
-        $validated = $request->validate(['idempotency_key' => 'required|string|min:16|max:80']);
+        $validated = $request->validate([
+            'idempotency_key' => 'required|string|min:16|max:80',
+            'preco_confirmado' => 'nullable|numeric|min:0',
+        ]);
 
         try {
             // 🔴 Máscara NULA: aqui não há dígito publicado para filtrar. O serviço é o mesmo do nó
@@ -2042,7 +2058,10 @@ class InvestigacaoController extends Controller
                 $nome,
                 null,
                 $validated['idempotency_key'],
+                precoConfirmado: $validated['preco_confirmado'] ?? null,
             );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
 
@@ -2065,6 +2084,7 @@ class InvestigacaoController extends Controller
             'success' => true,
             'tipo_pessoa' => 'PF',
             'preco' => $resultado['preco'],
+            'oferta' => $this->precoFonteParaTela('busca_cpf_por_nome'),
             'status' => $candidatos === [] ? 'nada_consta' : 'encontrado',
             'total_origem' => $resultado['total_origem'],
             'candidatos' => $candidatos,
@@ -2270,6 +2290,7 @@ class InvestigacaoController extends Controller
             // onde morar, então vai junto no pedido e é a MESMA que o POST de abertura grava.
             'finalidade' => 'required|string|min:'.$min.'|max:2000',
             'idempotency_key' => 'required|string|min:16|max:80',
+            'preco_confirmado' => 'nullable|numeric|min:0',
         ], [
             'finalidade.required' => 'Descreva a finalidade desta investigação antes de buscar dados pessoais.',
             'finalidade.min' => "A finalidade precisa de pelo menos {$min} caracteres.",
@@ -2288,14 +2309,17 @@ class InvestigacaoController extends Controller
                 $validated['documento'],
                 trim($validated['finalidade']),
                 $validated['idempotency_key'],
+                precoConfirmado: $validated['preco_confirmado'] ?? null,
             );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
 
             return response()->json(['success' => false, 'error' => $e->getMessage()], 503);
         }
 
-        return response()->json(['success' => true] + $resultado);
+        return response()->json(['success' => true, 'oferta' => $this->precoFonteParaTela('investigativa_cpf')] + $resultado);
     }
 
     public function show(Request $request, int $id)
@@ -2436,6 +2460,7 @@ class InvestigacaoController extends Controller
         $validated = $request->validate([
             'no_id' => 'required|string|max:80',
             'idempotency_key' => 'required|string|min:16|max:80',
+            'preco_confirmado' => 'nullable|numeric|min:0',
         ]);
 
         // O navegador só aponta o nó. Nome e máscara são rederivados da origem para impedir uma
@@ -2461,7 +2486,10 @@ class InvestigacaoController extends Controller
                 (string) $no['rotulo'],
                 (string) $no['mascara'],
                 $validated['idempotency_key'],
+                precoConfirmado: $validated['preco_confirmado'] ?? null,
             );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
 
@@ -2471,7 +2499,7 @@ class InvestigacaoController extends Controller
             ], 503);
         }
 
-        return response()->json(['success' => true] + $resultado);
+        return response()->json(['success' => true, 'oferta' => $this->precoFonteParaTela('busca_cpf_por_nome')] + $resultado);
     }
 
     /**
@@ -2530,6 +2558,7 @@ class InvestigacaoController extends Controller
         $validated = $request->validate([
             'no_id' => 'required|string|max:80',
             'idempotency_key' => 'required|string|min:16|max:80',
+            'preco_confirmado' => 'nullable|numeric|min:0',
         ]);
 
         $derivado = $this->grafo->derivarInvestigacao($user->id, $investigacao);
@@ -2570,7 +2599,10 @@ class InvestigacaoController extends Controller
                 $documento,
                 (string) $investigacao->finalidadeDeclarada(),
                 $validated['idempotency_key'],
+                precoConfirmado: $validated['preco_confirmado'] ?? null,
             );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             report($e);
 
@@ -2598,6 +2630,7 @@ class InvestigacaoController extends Controller
             'success' => true,
             'no_id' => $validated['no_id'],
             'nome_investigacao' => $nomeInvestigacao,
+            'oferta' => $this->precoFonteParaTela('investigativa_cpf'),
         ] + $resultado);
     }
 
@@ -2777,7 +2810,11 @@ class InvestigacaoController extends Controller
         if ($user->podeBuscaNacional()) {
             array_unshift($opcionais, $resolvedor->itemBuscaNacional($user->accountOwner()));
         }
-        $total = round(array_sum(array_map(static fn (array $f): float => (float) $f['preco'], $fontes)), 2);
+        // A mesma última unidade não pode zerar duas fontes do Raio-X.
+        $celulas = collect($fontes)->filter(fn ($f) => $f['preco'] > 0 && isset($f['cota']) && ! $f['cota']['cartorio'])
+            ->map(fn ($f) => ['alvo' => 'raio-x', 'fonte' => $f['chave']])->values()->all();
+        $cobertas = $celulas === [] ? [] : app(FranquiaCota::class)->alocar($user->accountOwner(), $celulas);
+        $total = round(collect($fontes)->sum(fn ($f) => ($cobertas['raio-x|'.$f['chave']] ?? false) ? 0 : $f['preco']), 2);
         $temSensivel = collect($fontes)->contains(static fn (array $f): bool => (bool) $f['sensivel']);
         $finalidade = $investigacao->finalidadeDeclarada();
 
@@ -2831,6 +2868,8 @@ class InvestigacaoController extends Controller
         // O alvo é resolvido para o participante DO NÓ (busca por documento), e o drawer lê os
         // resultados por `participante_id` — então o lote aparece no nó sem carimbo extra. Não existe
         // `consulta_lotes.investigacao_id` (a coluna vive em `consulta_resultados`, que o job grava).
+        $valor = $request->validate(['total_confirmado' => 'nullable|numeric|min:0']);
+        $request->attributes->set('consulta_total_confirmado', $valor['total_confirmado'] ?? null);
         $lote = app(DispararBuscaNacionalWeb::class)->disparar(
             $user, $request, $documento, $tipoPessoa, null, $finalidade, 'investigacao',
         );
@@ -3188,13 +3227,7 @@ class InvestigacaoController extends Controller
                 // transporta o contrato; os painéis pesquisáveis continuam sendo os partials
                 // canônicos, sem copiar município, UF, preço ou data de medição para o JS.
                 'coberturas' => $coberturas,
-                'cap_gratuito' => $fonte['cap_gratuito'] ?? null,
-                'preco' => (float) $fonte['preco'],
-                'preco_cheio' => (float) ($fonte['preco_cheio'] ?? $fonte['preco']),
-                'preco_a_partir_de' => (bool) $fonte['preco_a_partir_de'],
-                // Mantido no contrato para a cobrança saber por que o preço zerou. A tela
-                // apresenta todo preço efetivo R$ 0 uniformemente como "sem custo".
-                'incluso_no_plano' => (bool) ($fonte['incluso_no_plano'] ?? false),
+                ...$this->ofertaDoCatalogo($fonte, (bool) $selecionavel),
                 'disponivel' => $selecionavel,
                 'motivo' => $motivo,
                 'sensivel' => (bool) $fonte['sensivel'],
@@ -3332,11 +3365,7 @@ class InvestigacaoController extends Controller
                     'chave' => $chave,
                     'nome' => (string) $fonte['nome'],
                     'descricao' => (string) ($fonte['descricao'] ?? ''),
-                    'cap_gratuito' => $fonte['cap_gratuito'] ?? null,
-                    'preco' => (float) $fonte['preco'],
-                    'preco_cheio' => (float) ($fonte['preco_cheio'] ?? $fonte['preco']),
-                    'preco_a_partir_de' => (bool) $fonte['preco_a_partir_de'],
-                    'incluso_no_plano' => (bool) ($fonte['incluso_no_plano'] ?? false),
+                    ...$this->ofertaDoCatalogo($fonte, (bool) $fonte['selecionavel']),
                     'orgao_nome' => $fonte['orgao_nome'] ?? null,
                     'orgao_logo' => $fonte['orgao_logo'] ?? null,
                     'orgao_logo_fundo' => $fonte['orgao_logo_fundo'] ?? null,

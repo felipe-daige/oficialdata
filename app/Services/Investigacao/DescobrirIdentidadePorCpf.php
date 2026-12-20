@@ -54,6 +54,7 @@ class DescobrirIdentidadePorCpf
         string $finalidade,
         string $idempotencia,
         ?string $tabId = null,
+        ?float $precoConfirmado = null,
     ): array {
         $cpf = Cpf::digitos($cpf);
 
@@ -113,7 +114,7 @@ class DescobrirIdentidadePorCpf
 
             // Cota do plano primeiro (spec 2026-10-14): dentro dela a busca sai a R$ 0. Só disputa a
             // cota o que custa — fonte já grátis não queima unidade (mesma regra do lote).
-            $reservaCota = $preco > 0 ? $this->cota->reservar($user, 'investigativa_cpf', $cpf) : null;
+            $reservaCota = $this->cota->reservarConfirmada($user, 'investigativa_cpf', $cpf, $preco, $precoConfirmado);
             if ($reservaCota !== null) {
                 $preco = 0.0;
             }

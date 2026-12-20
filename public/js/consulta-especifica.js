@@ -387,7 +387,8 @@
                         + '<div>Saldo da conta: ' + esc(brl(saldoSem)) + '</div>'
                         + '<div><strong>Faltam ' + esc(brl(falta)) + '</strong></div>'
                         + (minimo > falta ? '<div>A recarga mínima é de ' + esc(brl(minimo)) + '.</div>' : '')
-                        + (tipo === 'imovel' ? '<p class="ca-sub">Inclui taxas e emolumentos cotados para este cartório.</p>' : '');
+                        + (r.cota ? '<div>Uso do plano · ' + esc(r.cota.rotulo) + '</div>' : '')
+                        + (tipo === 'imovel' && !r.franquia_celulas_cobertas ? '<p class="ca-sub">Inclui taxas e emolumentos cotados para este cartório.</p>' : '');
                     $('ce-revisao').hidden = false;
                     if (r.pode_recarregar === false) {
                         status('O saldo da conta não cobre este pedido. Peça ao responsável pela conta para adicionar saldo.', true);
@@ -414,9 +415,13 @@
                     + '<div>' + esc(Object.values(d).filter(Boolean).join(' · ')) + '</div>'
                     + (tipo === 'telefone' ? '<div>Cadastro automático do titular como cliente pelo CPF/CNPJ encontrado.</div>' : '<div>Associação: ' + esc($('ce-associacao').selectedOptions[0].textContent) + '</div>')
                     + '<div>Saldo após a consulta: ' + esc(brl(Number(r.saldo_disponivel_reais) - total)) + '</div>'
-                    + (r.franquia_celulas_cobertas ? '<div>Consome a cota disponível do plano.</div>' : '')
+                    + (r.cota ? '<div>Uso do plano · ' + esc(r.cota.rotulo) + '</div>' : '')
+                    + (r.franquia_celulas_cobertas && tipo !== 'imovel' ? '<div>Este pedido usa a cota do plano.</div>' : '')
                     + (r.prazo ? '<div>Prazo informado pelo cartório: ' + esc(r.prazo) + '.</div>' : '')
-                    + (tipo === 'imovel' ? '<p class="ca-sub">Inclui taxas e emolumentos cotados para este cartório. Após o protocolo, o ato registral não permite estorno. A entrega segue o processamento e o prazo do cartório; acompanhe o pedido no resultado.</p>' : '');
+                    + (tipo === 'imovel' ? '<p class="ca-sub">' + (r.franquia_celulas_cobertas
+                        ? 'A cota dispensa a taxa de serviço. O total inclui os emolumentos.'
+                        : 'O total inclui a taxa de serviço e os emolumentos.')
+                        + ' Após o protocolo, o ato registral não permite estorno. Acompanhe a entrega no resultado.</p>' : '');
                 $('ce-revisao').hidden = false; status('Confira os dados e confirme para solicitar.');
                 acao.textContent = total > 0 ? 'Solicitar por ' + brl(total) : (r.franquia_celulas_cobertas ? 'Confirmar com a cota do plano' : 'Confirmar sem custo');
                 $('ce-revisao').scrollIntoView({ block: 'end', behavior: 'instant' });

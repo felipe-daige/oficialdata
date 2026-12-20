@@ -230,6 +230,7 @@
         var franquiaPorFonte = null;
         var franquiaValorCoberto = 0;
         var franquiaCelulasCobertas = 0;
+        var franquiaPorEixo = {};
 
         // Paleta de ação (2026-08-16): navy #1e4679 é o azul do wordmark e da sidebar — liga a
         // tela à marca. O chip de categoria ativo foge do sólido escuro e vai a pastel: a faixa
@@ -2340,13 +2341,13 @@
                     if (cobertos > 0 && !cartorio) valor.style.textDecoration = 'line-through';
                     valor.textContent = (cb.dataset.precoAPartirDe === '1' ? 'a partir de ' : '')
                         + brl(cb.dataset.preco) + '/alvo';
-                    preco.appendChild(valor);
+                    if (!(cartorio && cobertos >= rodaEm)) preco.appendChild(valor);
                     if (cobertos > 0) {
                         var selo = document.createElement('strong');
                         selo.className = 'ml-2 whitespace-nowrap font-semibold';
                         selo.style.color = 'var(--ui-tint-green-text)';
                         selo.textContent = cartorio
-                            ? (cobertos >= rodaEm ? 'na cota \u00b7 emolumento + taxa'
+                            ? (cobertos >= rodaEm ? 'na cota · só emolumentos'
                                 : 'na cota em ' + cobertos + ' de ' + rodaEm)
                             : (cobertos >= rodaEm ? 'incluída no plano'
                                 : 'incluída em ' + cobertos + ' de ' + rodaEm);
@@ -2469,7 +2470,7 @@
                 // o total ("R$ X por alvo") que está a dois dedos dali, e era ele que fazia o chip
                 // ocupar duas linhas em 390px. O número por consulta mora no catálogo, que é onde
                 // se escolhe; aqui a faixa só lembra O QUE foi escolhido.
-                chip.title = (cb.dataset.nome || cb.value) + ' · ' + brl(cb.dataset.preco) + ' · ' + documentosLabel;
+                chip.title = (cb.dataset.nome || cb.value) + ' · ' + (cb.dataset.cotaRotulo || brl(cb.dataset.preco)) + ' · ' + documentosLabel;
                 var nome = document.createElement('span');
                 nome.textContent = cb.dataset.nome || cb.value;
                 chip.appendChild(nome);
@@ -2504,27 +2505,23 @@
         // as duas consultas na cota e a revisão dava R$ 0,00. O preço autoritativo continua sendo o
         // do calcular-custo, que conhece todos os alvos.
         function precoLocalPorAlvo(fontes) {
-            var sobra = {};
-            var naCota = 0;
-            var preco = 0;
-            fontes.forEach(function (cb) {
-                var eixo = cb.dataset.cotaEixo;
-                var peso = parseInt(cb.dataset.cotaPeso || '1', 10) || 1;
-                if (eixo) {
-                    if (!(eixo in sobra)) sobra[eixo] = parseInt(cb.dataset.cotaRestante || '0', 10) || 0;
-                    if (sobra[eixo] >= peso) {
-                        sobra[eixo] -= peso;
-                        naCota++;
-                        return;
-                    }
-                }
-                preco += parseFloat(cb.dataset.preco || '0');
-            });
-            return { preco: preco, naCota: naCota, total: fontes.length };
+            var estimativa = window.estimarCotaConsultas(fontes.map(function (cb) {
+                var d = cb.dataset;
+                var cota = d.cotaEixo ? {
+                    eixo: d.cotaEixo, restante: Number(d.cotaRestante), peso: Number(d.cotaPeso),
+                    por_bloco: Number(d.cotaBloco) > 1, tamanho_bloco: Number(d.cotaBloco),
+                    cartorio: d.cotaCartorio === '1', diaria: d.cotaDiaria === '1',
+                } : null;
+                return { alvo: 0, valor: Math.round(100 * Number(d.preco || 0)), cota: cota };
+            }));
+            return { preco: estimativa.total / 100, naCota: estimativa.cobertas, total: fontes.length,
+                aCotar: estimativa.aCotar, atos: estimativa.atos };
         }
 
         function rotuloPrecoLocal(p) {
-            if (p.total > 0 && p.naCota === p.total) return { valor: 'na cota do plano', sufixo: '' };
+            if (p.atos > 0 && p.atos === p.total) return { valor: 'só emolumentos', sufixo: '' };
+            if (p.aCotar) return { valor: 'Sob consulta', sufixo: 'na revisão' };
+            if (p.naCota > 0 && p.preco === 0) return { valor: 'na cota do plano', sufixo: '' };
             return { valor: brl(p.preco), sufixo: 'por alvo' + (p.naCota > 0 ? ', mais ' + p.naCota + ' na cota' : '') };
         }
 
@@ -3461,14 +3458,15 @@
             if (fluxoPorAlvo) cotacaoPiloto = { estado: 'pendente', total: null, mensagem: '' };
             var fontes = fontesMarcadas();
             atualizarAvisoEscopo(fontes);
-            var precoUnitario = fontes.reduce(function (s, cb) { return s + parseFloat(cb.dataset.preco || '0'); }, 0);
+            var local = precoLocalPorAlvo(fontes);
             var nAlvos = Object.keys(alvos).length;
-            var total = precoUnitario * nAlvos;
+            // Com várias fichas, a revisão precisa dividir a mesma cota entre alvos compatíveis.
+            var conferir = local.aCotar || (nAlvos > 1 && local.naCota > 0);
 
             document.getElementById('fontes-resumo-fontes').textContent = String(fontes.length);
             document.getElementById('fontes-resumo-alvos').textContent = String(nAlvos);
-            document.getElementById('fontes-resumo-unitario').textContent = brl(precoUnitario);
-            document.getElementById('fontes-resumo-total').textContent = brl(total);
+            document.getElementById('fontes-resumo-unitario').textContent = conferir ? 'A conferir' : brl(local.preco);
+            document.getElementById('fontes-resumo-total').textContent = conferir ? 'A conferir' : brl(local.preco * nAlvos);
 
             // Local (data-preco) é sempre piso: a fonte dinâmica só tem preço com o alvo em mãos.
             // A resposta do servidor corrige isto logo abaixo; até lá, não prometer total.
@@ -3588,8 +3586,11 @@
             if (!mostrar) return;
             var qtd = document.getElementById('fontes-resumo-cota-qtd');
             if (qtd) {
-                qtd.textContent = '(' + franquiaCelulasCobertas
-                    + (franquiaCelulasCobertas === 1 ? ' consulta' : ' consultas') + ')';
+                var grupos = Object.keys(franquiaPorEixo).map(function (eixo) {
+                    return window.unidadesCotaTexto(eixo, franquiaPorEixo[eixo]);
+                });
+                qtd.textContent = '(' + (grupos.length ? grupos.join(' · ') : franquiaCelulasCobertas
+                    + (franquiaCelulasCobertas === 1 ? ' consulta' : ' consultas')) + ')';
             }
             var valor = document.getElementById('fontes-resumo-cota-valor');
             if (valor) valor.textContent = franquiaValorCoberto > 0 ? '\u2212' + brl(franquiaValorCoberto) : 'sem custo';
@@ -3601,6 +3602,7 @@
             franquiaPorFonte = null;
             franquiaValorCoberto = 0;
             franquiaCelulasCobertas = 0;
+            franquiaPorEixo = {};
             pintarCotaResumo();
         }
 
@@ -3690,6 +3692,7 @@
                     if (f && f.chave) franquiaPorFonte[f.chave] = f;
                 });
                 // Unidades da cota, não células: a busca processual conta 1 por alvo (10/11/2026).
+                franquiaPorEixo = data.franquia_por_eixo || {};
                 franquiaCelulasCobertas = Number(data.franquia_unidades ?? data.franquia_celulas_cobertas) || 0;
                 franquiaValorCoberto = Number(data.franquia_valor_coberto_reais) || 0;
                 pintarCotaResumo();
@@ -3731,6 +3734,7 @@
                     cotacaoPiloto = {
                         estado: !valorValido ? 'erro' : (data.saldo_suficiente && !data.preco_estimado ? 'confirmada' : 'bloqueada'),
                         total: valorValido ? Number(data.custo_total_reais) : null,
+                        totalLote: valorValido ? Number(data.total_lote_reais ?? data.custo_total_reais) : null,
                         // Sem saldo o total aparece assim mesmo (Luan, 08/12/2026): conferir não cobra.
                         semSaldo: valorValido && !data.saldo_suficiente && !data.preco_estimado,
                         // Para a confirmação: saldo e quantos alvos cada fonte atende de fato.
@@ -6800,10 +6804,11 @@
                             var preco = Number(oferta.preco_reais || 0);
                             // O preço vai no BOTÃO (onde o compromisso acontece) e só nele: repetido na
                             // ajuda, o rótulo longo quebrava "R$" de "1,00" em duas linhas na coluna.
-                            mAssocDescobrirCpfAjuda.textContent = 'Trazemos o nome e os dados básicos a partir do CPF'
-                                + (oferta.incluso_no_plano ? ', sem custo no seu plano.' : '.');
+                            mAssocDescobrirCpfBtn.dataset.preco = String(preco);
+                            mAssocDescobrirCpfAjuda.textContent = 'Trazemos o nome e os dados básicos a partir do CPF.'
+                                + (oferta.cota ? ' ' + oferta.cota.rotulo : '');
                             mAssocDescobrirCpfBtn.textContent = oferta.incluso_no_plano
-                                ? 'Buscar pelo CPF · incluído'
+                                ? 'Buscar pelo CPF · ' + (oferta.cota ? 'usar cota' : 'incluído')
                                 : 'Buscar pelo CPF · ' + brl(preco);
                             mAssocDescobrirCpf.classList.remove('hidden');
                             assocStatus('Informe o nome ou use a busca opcional abaixo.');
@@ -6917,11 +6922,13 @@
                         documento: assocDoc,
                         finalidade: mAssocFinalidade.value.trim(),
                         idempotency_key: assocIdempotencia,
+                        preco_confirmado: Number(mAssocDescobrirCpfBtn.dataset.preco),
                         tab_id: consultaTabId
                     })
                 }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
                     .then(function (res) {
                         if (res.ok && res.data.success) {
+                            window.atualizarSaldoCota(res.data.cota);
                             var token = res.data.preconsulta_token || null;
                             var dados = {
                                 nome: res.data.nome || '',
@@ -7696,7 +7703,9 @@
                     // no MESMO POST (pipeline única, F2 de 2026-08-17).
                     frequencia: frequenciaEscolhida(),
                     fluxo: monitoramentoPorAlvo ? 'monitoramento' : (fluxoPorAlvo ? 'alvos' : (container.dataset.modoMonitoramento === '1' ? 'monitoramento' : null)),
-                    total_confirmado: resumoCndUfs.length ? cotacaoPiloto.total : null,
+                    total_confirmado: resumoCndUfs.length || (franquiaCelulasCobertas > 0
+                        && cotacaoPiloto.estado === 'confirmada' && frequenciaEscolhida() === 'uma_vez')
+                        ? cotacaoPiloto.totalLote : null,
                     tab_id: consultaTabId
                 })
             }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })

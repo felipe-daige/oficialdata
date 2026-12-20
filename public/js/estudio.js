@@ -269,6 +269,15 @@
                         ? "Registro alterado em outra janela. Reabra para editar."
                         : "Não foi possível abrir. Confira sua sessão e tente novamente."),
             );
+        // A ficha e a gaveta podem abrir após uma consulta feita em outra tela.
+        if (path === "/consultas" || path.startsWith("/catalogo/")) {
+            const vistos = new Set();
+            for (const item of (Array.isArray(v) ? v : v.itens || [])) {
+                if (!item.cota?.eixo || vistos.has(item.cota.eixo)) continue;
+                vistos.add(item.cota.eixo);
+                window.atualizarSaldoCota?.(item.cota);
+            }
+        }
         return v;
     }
     const goals = [
@@ -1473,6 +1482,9 @@
         }
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
+            const quota = (source) => source?.cota
+                ? `<span class="pfShortQuota" title="${esc(source.preco_label)}">${esc(source.cota.curto || source.preco_label)}</span>`
+                : "";
             for (const button of el.querySelectorAll("[data-judicial]")) {
                 button.disabled = !catalog?.some((c) => matchesCourt(button.dataset.judicial, c.chave));
                 if (button.disabled) {
@@ -1490,15 +1502,20 @@
                     url.searchParams.set("uf", uf);
                     if (municipio) url.searchParams.set("municipio", municipio);
                     const title = municipio ? municipio + "/" + uf : uf;
-                    return [`<a href="${escapeHtml(url.pathname + url.search)}">CND · ${esc(title)}${icon("arrow")}</a>`];
+                    return [`<a href="${escapeHtml(url.pathname + url.search)}">CND · ${esc(title)}${quota(source)}${icon("arrow")}</a>`];
                 });
                 if (links.length) places.outerHTML = links.join("");
                 else places.closest(".pfRow").remove();
             }
             const quod = el.querySelector('[data-check="quod"]');
-            if (!completed.has("cadastro_quod") && results.get("cadastro_quod")?.estado !== "Consulta em andamento" && !byKey.has("cadastro_quod")) {
-                quod.disabled = true;
-                quod.innerHTML = icon("indisponivel") + (catalog ? "Quod · Indisponível" : "Catálogo não carregado");
+            if (quod && !completed.has("cadastro_quod") && results.get("cadastro_quod")?.estado !== "Consulta em andamento") {
+                const source = byKey.get("cadastro_quod");
+                if (source) {
+                    quod.insertAdjacentHTML("beforeend", quota(source));
+                } else {
+                    quod.disabled = true;
+                    quod.innerHTML = icon("indisponivel") + (catalog ? "Quod · Indisponível" : "Catálogo não carregado");
+                }
             }
             for (const item of el.querySelectorAll(".pfRow[data-preset]")) {
                 const key = item.dataset.preset;
@@ -1511,13 +1528,15 @@
                 } else if (!c) {
                     state.outerHTML = `<button type="button" disabled class="offerPrice" title="Indisponível para nova consulta">${icon("indisponivel")}Indisponível</button>`;
                 } else if (completed.has(key)) {
-                    const price = c.preco_label ? esc(c.preco_label) : "Reconsultar";
-                    state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}" title="Consultar novamente" aria-label="Consultar novamente · ${esc(c.nome)} · ${price}">${icon("renovar")}${price}</a>`;
+                    const price = esc(c.cota?.curto || c.preco_label || "Reconsultar");
+                    const label = esc(c.preco_label || "Reconsultar");
+                    state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}" title="Consultar novamente · ${label}" aria-label="Consultar novamente · ${esc(c.nome)} · ${label}">${icon("renovar")}${price}</a>`;
                 } else {
                     const name = item.querySelector(".offerInfo");
                     name.title = c.nome;
                     name.innerHTML = `${c.marca?.logo ? mark(c.marca) : ""}<span>${esc(c.nome)}</span>`;
-                    state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}">${icon("busca")}${esc(c.preco_label || "Consultar")}</a>`;
+                    const label = esc(c.preco_label || "Consultar");
+                    state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}" title="${label}" aria-label="Consultar · ${esc(c.nome)} · ${label}">${icon("busca")}${esc(c.cota?.curto || c.preco_label || "Consultar")}</a>`;
                 }
             }
             if (!catalog) {
@@ -1546,7 +1565,7 @@
                     : /crédito|passivo|dívida/i.test(title) ? "wallet"
                     : /pessoa/i.test(title) ? "pessoa" : "doc";
                 const links = items.map((c) =>
-                    `<a class="pfOffer" title="${esc(c.nome)}" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount">${esc(c.preco_label)}</small>` : ""}</div>${icon("arrow")}</a>`
+                    `<a class="pfOffer" title="${esc(c.nome)}" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount" title="${esc(c.preco_label)}">${esc(c.cota?.curto || c.preco_label)}</small>` : ""}</div>${icon("arrow")}</a>`
                 ).join("");
                 return `<details class="pfTopic"><summary>${icon(glyph)}<strong>${esc(title)}</strong><b></b>${icon("arrow")}</summary>${links}<button class="plain" type="button"></button></details>`;
             }).join("");
@@ -2265,7 +2284,7 @@
                         return `<div class="sourceRow">
                 <a class="sourceOpen" href="${escapeHtml(mode === "past" && h?.detalhes_url ? h.detalhes_url : c.url)}">
                 ${mark(c.marca, /judic|process|justi/i.test(c.grupo) ? "processo" : "doc")}
-                <span class="grow"><span class="sourceName" title="${esc(c.nome)}">${esc(c.nome)}</span><small>${esc(c.marca?.nome || c.grupo)}${mode === "past" && h?.consultado_em ? " · " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small class="offerAmount">${esc(c.preco_label)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</a>
+                <span class="grow"><span class="sourceName" title="${esc(c.nome)}">${esc(c.nome)}</span><small>${esc(c.marca?.nome || c.grupo)}${mode === "past" && h?.consultado_em ? " · " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small class="offerAmount${c.cota ? " quota" : ""}">${esc(c.preco_label)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</a>
                 <button class="star" data-star="${esc(c.chave)}" aria-pressed="${saved}" aria-label="Favoritar ${esc(c.nome)}" title="${saved ? "Remover dos favoritos" : "Favoritar neste navegador"}">${icon("star")}</button></div>`;
                     })
                     .join("") ||

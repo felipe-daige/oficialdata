@@ -693,7 +693,7 @@ it('a tela abre a semente pelo campo certo e resolve pela rota da semente', func
 
     expect($js)
         ->toContain('{ alvo_tipo: tipoPorNome, semente: sementeAtual.valor, finalidade: finalidade }')
-        ->toContain("'/alvo/resolver', { idempotency_key: chaveBuscaNome }")
+        ->toMatch("~'/alvo/resolver', \{\s*idempotency_key: chaveBuscaNome, preco_confirmado: precoDe\(tipoPorNome\).preco,?\s*\}~")
         // O canvas também: a raiz provisória de semente resolve pela rota dela.
         ->toContain("(no.semente ? '/alvo/resolver' : '/alvo/buscar')")
         // "Abrir canvas" reconhece a semente antes do teste de documento.

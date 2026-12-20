@@ -93,3 +93,7 @@ Teste local com dados sintéticos em `CardInvestigativaCpfTest` e `FichaPessoaTe
 ## 2026-12-20 — Identidade no Estúdio
 
 Verificação local com dados sintéticos em `tests/Browser/estudio.mjs` e `EstudioTest`. Nascimento repetido aparece uma vez, valores diferentes são preservados e a filiação permanece acessível. Sem chamada ao provedor ou cobrança.
+
+## 2026-12-20 — Verificação local do consumo exibido
+
+Testes de busca por nome e identificação por CPF com respostas simuladas cobriram reserva, reenvio idempotente, estorno e recusa de excedente sem consentimento. Sem chamada à origem ou custo externo.

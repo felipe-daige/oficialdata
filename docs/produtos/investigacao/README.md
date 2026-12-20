@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — O catálogo, a ficha, as sugestões e o painel de Investigação exibem o [consumo da conta](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas). Os botões compactos mantêm o detalhe no nome acessível. Na revisão do Raio-X, alterar as fontes pede uma nova cotação antes de habilitar a confirmação.
+
 - [x] 20/12/2026 — **Início** é a única indicação de página na entrada. Em **Início › Pessoas**, o botão **Nova pessoa ou empresa** (**Nova ficha** no celular) abre o cadastro por CPF ou CNPJ, com nome ou razão social opcional. A lista vazia oferece a mesma ação e aproveita um documento válido digitado na busca. A ficha abre sem criar caso ou executar consulta. O link **Pessoas** no cabeçalho da ficha retorna à lista com os filtros preservados.
 
 Log 20/12/2026 — `POST /app/investigacao/estudio/pessoas` registra a origem **Cadastro manual** na conta titular e devolve 201. Um documento repetido na conta abre a ficha existente com 200 e preserva nome, anotações e origens. Validação comum ao novo caso, inclusive para CNPJ alfanumérico.
@@ -156,6 +158,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Conferidos o Estúdio e o painel nos dois temas. O Raio-X reserva primeiro o lote e confirma a Busca Nacional em separado. As buscas diretas devolvem o contador atualizado e recusam cobrança acima do valor confirmado.
 
 - 20/12/2026 — Testados consumo parcial de especiais, estorno, troca de ciclo, esgotamento e limite antecipado do teste. No Comercial, as 150 especiais do ciclo são independentes das 175 consultas e dos 8 atos diários.
 

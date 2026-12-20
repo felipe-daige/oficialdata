@@ -497,23 +497,26 @@ window.initAssistente = () => {
         // linha paga parecendo preco cheio ao lado de uma com vantagem (12/11/2026).
         const cheio = Number(f.preco_cheio) > Number(f.preco) ? Number(f.preco_cheio) : 0;
         const preco = el('span', null, 'assistente__fonte-preco');
-        if (f.preco === 'sob consulta') {
+        if (f.cota_cartorio) {
+            preco.append(el('span', f.cota_cartorio.rotulo, 'assistente__fonte-preco-nota'));
+        } else if (f.preco === 'sob consulta') {
             preco.textContent = 'Sob consulta';
         } else if (f.cota) {
             // Contador da cota no lugar do preco, gemeo de `components/consultas/contador-cota.blade.php`
             // (16/12/2026): `12/75 hoje` com vaga; cota usada, `75/75 • R$ 0,50`. Mudou la, mude aqui.
             const c = f.cota;
-            const quando = c.quando || (c.diaria ? 'hoje' : 'no mês');
+            const quando = (c.eixo === 'especiais' ? 'especiais ' : '') + (c.quando || (c.diaria ? 'hoje' : 'no mês'));
             if (c.teto_trial) {
                 preco.append(el('span', 'Limite do teste', 'assistente__fonte-preco-riscado'));
                 preco.append(el('span', '•', 'assistente__fonte-preco-nota'));
                 preco.append(el('strong', brl(c.valor)));
                 preco.title = `Você chegou ao limite de consultas especiais do teste. Cada consulta a mais custa ${brl(c.valor)}.`;
             } else if (c.cheia) {
-                preco.append(el('span', `${c.usado}/${c.limite}`, 'assistente__fonte-preco-riscado'));
+                const falta = c.restante > 0 && c.restante < c.peso;
+                preco.append(el('span', `${c.usado}/${c.limite}` + (falta ? ` · exige ${c.peso}` : ''), 'assistente__fonte-preco-riscado'));
                 preco.append(el('span', '•', 'assistente__fonte-preco-nota'));
                 preco.append(el('strong', brl(c.valor)));
-                preco.title = (c.diaria
+                preco.title = falta ? `Esta fonte exige ${c.peso} unidades por alvo. Unidades disponíveis: ${c.restante}.` : (c.diaria
                     ? `As ${c.limite} consultas de hoje já foram usadas. Até a meia-noite, cada consulta custa ${brl(c.valor)}.`
                     : `As ${c.limite} consultas do ciclo já foram usadas. Até ${c.volta_em}, cada consulta custa ${brl(c.valor)}.`);
             } else {
@@ -598,31 +601,25 @@ window.initAssistente = () => {
         acoes.append(cta, extras);
         const pintar = () => {
             const marcadas = caixas.filter(c => c.checked);
-            // Soma o preco EFETIVO: fonte na cota entra como 0, igual ao que a linha acima
-            // acabou de mostrar. Somando o avulso, o rodape fechava R$ 1,20 embaixo de duas
-            // linhas de R$ 0,00. A contagem "na cota" fica escrita para o zero nao parecer
-            // promessa — a cota e por alvo, acaba, e quem reconfere e a tela.
-            // Cota usada: soma o valor da consulta a mais, e os tribunais da busca por bloco
-            // (`tribunais_por_consulta` deles custam 1 valor), igual a cotacao da tela.
-            let naCota = 0;
-            const blocos = {};
-            let total = marcadas.reduce((s, c) => {
-                const f = fontes.find(x => x.chave === c.value) || {};
-                if (typeof f.preco !== 'number') return s;
-                if (f.cota && f.cota.cheia && f.cota.tribunais_por_consulta) {
-                    const b = blocos[f.cota.valor] = blocos[f.cota.valor] || { n: 0, por: f.cota.tribunais_por_consulta };
-                    b.n++;
-                    return s;
-                }
-                if (f.cota && f.cota.cheia) return s + Number(f.cota.valor);
-                if ((f.cota || f.incluso_na_cota) && f.preco > 0) { naCota++; return s; }
-                return s + f.preco;
-            }, 0);
-            Object.entries(blocos).forEach(([v, b]) => { total += Math.ceil(b.n / b.por) * Number(v); });
+            // A mesma unidade não pode zerar duas escolhas. Cartões antigos podem vir sem eixo.
+            const selecao = marcadas.map(c => fontes.find(x => x.chave === c.value) || {});
+            const estimativa = window.estimarCotaConsultas(selecao.map(f => {
+                const c = f.cota || f.cota_cartorio;
+                const bloco = c?.tribunais_por_consulta;
+                const valor = typeof f.preco === 'number' ? Math.round(100 * f.preco) : null;
+                return {
+                    alvo: 0, valor,
+                    cota: c ? {
+                        ...c, eixo: c.eixo || 'consultas', restante: c.restante ?? c.limite - c.usado,
+                        por_bloco: !!bloco, tamanho_bloco: bloco || 1,
+                    } : f.incluso_na_cota ? { eixo: 'inclusas', restante: Infinity } : null,
+                };
+            }));
+            const naCota = estimativa.unidades;
             const alvo = alvoEscolhido ? ` · alvo ${alvoEscolhido.nome}` : '';
             // Ato de cartorio marcado sem preco fechado: o total e piso, e o rotulo diz isso.
-            rotuloTotal.textContent = marcadas.some(c => (fontes.find(x => x.chave === c.value) || {}).a_partir_de) ? 'Total das marcadas, a partir de' : 'Total das marcadas';
-            valor.textContent = marcadas.length ? brl(total) : '-';
+            rotuloTotal.textContent = !estimativa.aCotar && selecao.some(f => f.a_partir_de) ? 'Total das marcadas, a partir de' : 'Total das marcadas';
+            valor.textContent = !marcadas.length ? '-' : estimativa.aCotar ? 'Sob consulta' : brl(estimativa.total / 100);
             resumo.textContent = marcadas.length
                 ? `${plural(marcadas.length, 'fonte marcada', 'fontes marcadas')} de ${caixas.length}`
                     + (naCota ? ` · ${naCota} na cota do plano` : '') + alvo
@@ -980,7 +977,11 @@ window.initAssistente = () => {
                 corpo.append(seguir); linha.append(corpo); box.append(linha);
             });
             if (!achados.length) box.append(el('p', data.texto || 'Nenhum CPF encontrado para este nome.', 'assistente__nota'));
-            box.append(el('p', `Cobrado: ${brl(data.cobrado)}`, 'assistente__nota'));
+            box.append(el('p', data.na_cota ? 'Busca incluída na cota do plano' : `Cobrado: ${brl(data.cobrado)}`, 'assistente__nota'));
+            if (data.cota && !anterior) {
+                box.append(el('p', data.cota.rotulo, 'assistente__nota'));
+                window.atualizarSaldoCota?.(data.cota);
+            }
             return;
         }
         if (data.estado === 'falta_nome') {
@@ -1005,12 +1006,12 @@ window.initAssistente = () => {
             box.append(el('p', 'Busca preparada nesta conversa. Se foi confirmada, o resultado está logo abaixo; se não, peça de novo.', 'assistente__nota'));
             return;
         }
-        box.append(el('p', `Preço desta conta: ${brl(data.preco)}`, 'assistente__cesta-preco'));
+        box.append(el('p', data.cota?.rotulo || `Preço desta conta: ${brl(data.preco)}`, 'assistente__cesta-preco'));
         const finalidade = campo(box, 'Motivo da consulta', 'textarea'); finalidade.rows = 2;
         finalidade.dataset.finalidadeMin = String(data.finalidade_min || 10); // contador e atalhos globais do motivo
         finalidade.placeholder = 'Escreva ou use um atalho abaixo';
         const rodape = el('footer', null, 'assistente__cesta');
-        const rotuloBotao = conferir ? 'Confirmar e conferir o CPF' : 'Confirmar e buscar o CPF';
+        const rotuloBotao = (data.na_cota ? 'Usar cota e ' : 'Confirmar e ') + (conferir ? 'conferir o CPF' : 'buscar o CPF');
         const botao = el('button', rotuloBotao); botao.type = 'button'; botao.className = 'assistente__cesta-cta';
         botao.dataset.confirmarDescoberta = ''; botao.disabled = true;
         const aviso = el('p', '', 'assistente__nota'); aviso.setAttribute('role', 'alert');
@@ -1142,23 +1143,30 @@ window.initAssistente = () => {
             && (!finalidade || finalidade.value.trim().length >= (data.finalidade_min || 10)) && (!aceite || aceite.checked);
         const pintar = () => { botao.disabled = !pronto(); };
         [nome, finalidade, aceite].forEach(c => c && c.addEventListener(c.type === 'checkbox' ? 'change' : 'input', pintar));
-        post('consulta/cotar', { confirmacao: data.confirmacao, conversa_id: conversaId }).then(c => {
+        let totalConfirmado = null;
+        const cotar = () => post('consulta/cotar', { confirmacao: data.confirmacao, conversa_id: conversaId }).then(c => {
             cotado = true; saldoOk = !!c.saldo_suficiente;
+            totalConfirmado = c.preco_estimado ? null : c.custo_total_reais;
             const partes = [`${c.preco_estimado ? 'A partir de' : 'Total'}: ${brl(c.custo_total_reais)}`];
-            if (c.na_cota) partes.push(`${plural(c.na_cota, 'consulta', 'consultas')} na cota do plano`);
+            const cotas = Object.entries(c.franquia_por_eixo || {}).map(([eixo, n]) => window.unidadesCotaTexto(eixo, n));
+            if (cotas.length) partes.push(cotas.join(' · ') + ' na cota do plano');
+            else if (c.na_cota) partes.push(`${plural(c.na_cota, 'consulta', 'consultas')} na cota do plano`);
             partes.push(`saldo ${brl(c.saldo_disponivel_reais)}`);
             preco.textContent = partes.join(' · ');
             (c.fontes || []).filter(f => !f.roda && f.detalhe).forEach(f => box.insertBefore(el('p', f.detalhe, 'assistente__nota'), rodape));
             if (!saldoOk) aviso.textContent = 'Saldo insuficiente para este pedido. Recarregue e peça de novo.';
             pintar();
         }).catch(e => { preco.textContent = e.message; });
+        cotar();
         botao.addEventListener('click', async () => {
             if (!pronto()) return;
             botao.disabled = true; botao.textContent = 'Iniciando…'; aviso.textContent = '';
             try {
                 const r = await post('consulta/confirmar', { confirmacao: data.confirmacao, confirmado: true, conversa_id: conversaId,
+                    total_confirmado: totalConfirmado,
                     nome: nome ? nome.value.trim() : null, associacao: guardar ? guardar.value : null,
                     finalidade: finalidade ? finalidade.value.trim() : null, aceite_cartorio: aceite ? aceite.checked : false });
+                document.dispatchEvent(new Event('consultas:iniciadas'));
                 [nome, guardar, finalidade].forEach(c => c && c.closest('label').remove());
                 if (aceite) aceite.closest('label').remove();
                 rodape.remove();
@@ -1168,7 +1176,10 @@ window.initAssistente = () => {
                     esqueleto: { lote_id: r.lote_id, em_andamento: true, fontes: (data.fontes || []).map(f => ({ chave: f.chave, nome: f.nome || f.chave, estado: 'espera' })) } }, true);
             } catch (e) {
                 // Recusa nao queima o pedido: saldo, finalidade ou nome se corrigem e o mesmo botao volta a valer.
-                aviso.textContent = e.message; botao.textContent = 'Confirmar e consultar'; pintar();
+                aviso.textContent = e.message; botao.textContent = 'Confirmar e consultar';
+                cotado = false;
+                pintar();
+                cotar();
             }
         });
     }

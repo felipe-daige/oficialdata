@@ -137,9 +137,13 @@
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    /** Contrato visual canônico: original riscado + efetivo; zero é sempre "Incluso". */
+    function usaCota(item) {
+        return item && item.cota && !item.cota.cheia;
+    }
+
     function precoPlanoTexto(item) {
         item = item || {};
+        if (item.cota && item.cota.rotulo) { return item.cota.rotulo; }
         var preco = Number(item.preco || 0);
 
         if (preco <= 0) { return 'Incluso'; }
@@ -162,6 +166,10 @@
 
     function precoPlanoHtml(item) {
         item = item || {};
+        if (item.cota && item.cota.rotulo) {
+            return '<strong class="inv-preco-efetivo inv-uso-cota' + (usaCota(item) ? ' is-incluso' : '') + '">'
+                + esc(item.cota.rotulo) + '</strong>';
+        }
         var preco = Number(item.preco || 0);
         var cheio = Number(item.preco_cheio === undefined ? preco : item.preco_cheio);
         var original = cheio > preco
@@ -314,6 +322,10 @@
             throw falha;
         }
 
+        if (dados.oferta?.cota) window.atualizarSaldoCota?.(dados.oferta.cota);
+        if (url.endsWith('/fontes/executar') || url.endsWith('/busca-nacional')) {
+            document.dispatchEvent(new Event('consultas:iniciadas'));
+        }
         return dados;
     }
 
@@ -412,6 +424,7 @@
         // Enquanto verdadeiro, o modal não fecha: há uma chamada paga no ar (ver `fecharModalNome`).
         var buscaEmVooNome = false;
         var precoBuscaNome = {
+            cota: modalNome ? JSON.parse(modalNome.dataset.alvoNomeCota || 'null') : null,
             preco: modalNome ? Number(modalNome.getAttribute('data-alvo-nome-busca-preco') || 0) : 0,
             preco_cheio: modalNome ? Number(modalNome.getAttribute('data-alvo-nome-busca-preco-cheio') || 0) : 0,
             incluso_no_plano: !!(modalNome && modalNome.getAttribute('data-alvo-nome-busca-incluso')),
@@ -451,7 +464,7 @@
         function precoFrase(tipo) {
             var item = precoDe(tipo);
 
-            return Number(item.preco || 0) <= 0 ? 'incluso no plano' : precoPlanoTexto(item);
+            return !item.cota && Number(item.preco || 0) <= 0 ? 'incluso no plano' : precoPlanoTexto(item);
         }
 
         /**
@@ -461,6 +474,7 @@
          */
         function custoFrase(tipo) {
             var item = precoDe(tipo);
+            if (item.cota) { return precoPlanoTexto(item) + '. Você confirma antes de consultar.'; }
             var preco = Number(item.preco || 0);
             var cheio = Number(item.preco_cheio === undefined ? preco : item.preco_cheio);
             var tabela = cheio > preco
@@ -598,7 +612,7 @@
                 var verbo = { telefone: 'Descobrir titular', placa: 'Descobrir dono', email: 'Buscar pelo e-mail' }[tipo];
                 var preco = precoDe(tipo);
 
-                return verbo + ' · ' + (Number(preco.preco || 0) <= 0 ? 'Incluso' : precoPlanoTexto(preco));
+                return verbo + ' · ' + (usaCota(preco) ? 'Usar cota' : precoPlanoTexto(preco));
             }
 
             if (tipo === 'nome') { return 'Buscar pelo nome'; }
@@ -1351,7 +1365,7 @@
             if (!item) { alvo.hidden = true; alvo.innerHTML = ''; return; }
 
             if (!nota) {
-                nota = Number(item.preco || 0) > 0 ? 'Devolvido se a origem não responder' : 'Incluso no seu plano';
+                nota = usaCota(item) ? 'Usa a cota do plano' : Number(item.preco || 0) > 0 ? 'Devolvido se a origem não responder' : 'Incluso no seu plano';
             }
 
             alvo.hidden = false;
@@ -1533,9 +1547,12 @@
 
             try {
                 var busca = porSemente
-                    ? await postJson('/app/investigacao/' + quadro.id + '/alvo/resolver', { idempotency_key: chaveBuscaNome })
+                    ? await postJson('/app/investigacao/' + quadro.id + '/alvo/resolver', {
+                        idempotency_key: chaveBuscaNome, preco_confirmado: precoDe(tipoPorNome).preco,
+                    })
                     : await postJson('/app/investigacao/' + quadro.id + '/alvo/buscar',
-                        tipoPorNome === 'nome' ? { idempotency_key: chaveBuscaNome } : {});
+                        tipoPorNome === 'nome' ? { idempotency_key: chaveBuscaNome, preco_confirmado: precoBuscaNome.preco } : {});
+                if (busca.oferta) Object.assign(precoDe(tipoPorNome), busca.oferta);
 
                 // Resultado único: o servidor já promoveu o alvo. Não há pergunta a fazer.
                 if (busca.definido) {
@@ -2767,7 +2784,14 @@
                     documento: documento,
                     finalidade: finalidade,
                     idempotency_key: chaveDescoberta,
+                    preco_confirmado: Number(botaoDescobrir.dataset.preco || 0),
                 });
+                if (dados.oferta) {
+                    botaoDescobrir.dataset.preco = dados.oferta.preco;
+                    botaoDescobrir.innerHTML = rotulo;
+                    botaoDescobrir.querySelector('.invl-preco-selo').innerHTML = precoPlanoHtml(dados.oferta);
+                    rotulo = botaoDescobrir.innerHTML;
+                }
 
                 identNome.value = dados.nome || '';
                 if (identNascimento && dados.nascimento) { identNascimento.value = dados.nascimento; }
@@ -9995,7 +10019,9 @@
                     var dados = await postJson('/app/investigacao/' + st.id
                         + (no.semente ? '/alvo/resolver' : '/alvo/buscar'), {
                         idempotency_key: chave,
+                        preco_confirmado: (no.semente ? st.semente : st.buscaCpf)?.preco,
                     });
+                    if (dados.oferta) Object.assign(no.semente ? st.semente : st.buscaCpf, dados.oferta);
 
                     // Resultado único: o servidor já promoveu o alvo, e o quadro inteiro muda de
                     // natureza. Remontar é mais honesto que remendar — mesma razão do `definir`.
@@ -10171,7 +10197,9 @@
                     var dados = await postJson('/app/investigacao/' + st.id + '/descobrir-nome', {
                         no_id: no.id,
                         idempotency_key: idempotencia,
+                        preco_confirmado: st.descobertaCpf.preco,
                     });
+                    if (dados.oferta) Object.assign(st.descobertaCpf, dados.oferta);
 
                     var nome = String(dados.nome || '').trim();
 
@@ -10502,7 +10530,9 @@
                         var dados = await postJson('/app/investigacao/' + st.id + '/buscar-cpf', {
                             no_id: no.id,
                             idempotency_key: idempotencia,
+                            preco_confirmado: st.buscaCpf.preco,
                         });
+                        if (dados.oferta) Object.assign(st.buscaCpf, dados.oferta);
                         var candidatos = dados.candidatos || [];
 
                         if (!candidatos.length) {
@@ -11855,7 +11885,7 @@
          */
         function custoDaAcao(acao) {
             var repetir = !!acao.ja_consultada;
-            var rotulo = precoPlanoTexto(acao);
+            var rotulo = usaCota(acao) ? (acao.cota.cartorio ? 'Só emolumentos' : 'Usar cota') : precoPlanoTexto(acao);
 
             return {
                 precoHtml: precoPlanoHtml(acao),
@@ -12237,7 +12267,7 @@
             }
 
             linhas += '<div class="inv-confirma-linha is-total'
-                + (acao.preco > 0 ? '' : ' is-gratis') + '"><span>Valor</span><strong>'
+                + (acao.preco > 0 ? '' : ' is-gratis') + '"><span>' + (acao.cota ? 'Uso do plano' : 'Valor') + '</span><strong>'
                 + custo.precoHtml + '</strong></div>';
 
             return '<div class="inv-fase-topo">'
@@ -12255,10 +12285,12 @@
                         + 'agora e entrega depois. O quadro acompanha e avisa.</p>'
                     : '')
                 + '<button type="button" class="inv-btn inv-btn-primario inv-acao-btn" data-inv-confirmar-execucao>'
-                + esc(acao.preco > 0 ? 'Confirmar e pagar ' + dinheiro(acao.preco) : 'Confirmar e consultar · Incluso')
+                + esc(usaCota(acao) ? (acao.cota.cartorio ? 'Conferir emolumentos' : 'Confirmar e usar a cota')
+                    : acao.preco > 0 ? 'Confirmar e pagar ' + dinheiro(acao.preco) : 'Confirmar e consultar · Incluso')
                 + '</button>'
-                + '<p class="inv-dica">O débito acontece no clique acima, pelo mesmo caminho de '
-                + '/app/consultas, com cotação, saldo e estorno.</p>';
+                + (usaCota(acao) && !acao.cota.cartorio
+                    ? '<p class="inv-dica">A confirmação usa ' + esc(acao.cota.peso) + (acao.cota.peso === 1 ? ' unidade' : ' unidades') + ' da cota do plano.</p>'
+                    : '<p class="inv-dica">A confirmação segue as mesmas regras de preço e estorno de Consultas.</p>');
         }
 
         // ── Acompanhamento: a consulta em curso ──────────────────────────────
@@ -12697,8 +12729,11 @@
             var opcionais = plano.fontes_opcionais || [];
             var jaDeclarada = plano.finalidade_declarada === true;
 
+            var ofertas = new Map(fontes.concat(opcionais).map(function (f) { return [f.chave, f]; }));
+            var confirmado = null, valorBusca = null, revisao = 0, timerPreco;
+
             function linhaFonte(f, marcada) {
-                var valor = f.incluso_no_plano ? 'Incluso' : dinheiro(f.preco);
+                var valor = f.cota ? precoPlanoTexto(f) : f.incluso_no_plano ? 'Incluso' : dinheiro(f.preco);
                 var preco = f.incluso_no_plano ? 0 : (Number(f.preco) || 0);
                 var tag = f.sensivel ? '<span class="inv-completa-tag">sensível</span>' : '';
                 return '<li><label class="inv-completa-item' + (marcada ? '' : ' is-off') + '">'
@@ -12707,7 +12742,7 @@
                     + (f.especial ? ' data-especial="1"' : '')
                     + (marcada ? ' checked' : '') + '>'
                     + '<span class="inv-completa-rotulo">' + esc(f.titulo) + tag + '</span>'
-                    + '<span class="inv-acao-preco' + (f.incluso_no_plano ? ' is-gratis' : '') + '">'
+                    + '<span class="inv-acao-preco' + (f.incluso_no_plano || usaCota(f) ? ' is-gratis' : '') + '">'
                     + esc(valor) + '</span></label></li>';
             }
 
@@ -12749,10 +12784,22 @@
 
             function recalcular() {
                 var total = 0, sensivel = false;
+                var seq = ++revisao;
+                clearTimeout(timerPreco);
+                confirmado = null;
+                valorBusca = null;
                 var sel = marcadas();
                 Array.prototype.forEach.call(caixa.querySelectorAll('[data-inv-completa-fonte]'), function (c) {
                     var item = c.closest('.inv-completa-item');
-                    if (item) { item.classList.toggle('is-off', !c.checked); }
+                    if (item) {
+                        item.classList.toggle('is-off', !c.checked);
+                        var fonte = ofertas.get(c.value);
+                        if (fonte.cota) {
+                            var linha = item.querySelector('.inv-acao-preco');
+                            linha.textContent = precoPlanoTexto(fonte);
+                            linha.classList.toggle('is-gratis', usaCota(fonte));
+                        }
+                    }
                     if (c.checked) {
                         total += parseFloat(c.dataset.preco) || 0;
                         if (c.dataset.sensivel === '1') { sensivel = true; }
@@ -12765,6 +12812,46 @@
                     : 'Selecione ao menos uma base';
                 confirmBtn.disabled = n === 0;
                 if (blocoFinalidade) { blocoFinalidade.hidden = jaDeclarada || !sensivel; }
+                if (!sel.some(function (c) { return !!ofertas.get(c.value).cota; })) return;
+
+                // A última unidade é compartilhada. Confere com o mesmo orçamento de Consultas
+                // inclusive para blocos de tribunais, limites do teste e combinações de fontes.
+                confirmBtn.disabled = true;
+                totalEl.textContent = 'Conferindo…';
+                function atual() { return seq === revisao && !sinal.aborted && confirmBtn.isConnected; }
+                timerPreco = setTimeout(async function () {
+                    if (!atual()) return;
+                    try {
+                        var tipo = plano.alvo.tipo_pessoa;
+                        var orcamento = await postJson('/app/consulta/nova/fontes/calcular-custo', {
+                            fontes: sel.map(function (c) { return c.value; }), quantidade: 1, tipos_pessoa: [tipo],
+                            dados_pf: [{ tipo: dados.alvo.tipo, id: dados.alvo.id, documento: no.documento, tipo_pessoa: tipo }],
+                        });
+                        if (!atual()) return;
+                        if (orcamento.preco_estimado || orcamento.custo_total_reais == null) throw Error();
+                        confirmado = Number(orcamento.total_lote_reais ?? orcamento.custo_total_reais);
+                        valorBusca = orcamento.total_lote_reais == null ? confirmado
+                            : Math.round((Number(orcamento.custo_total_reais) - confirmado) * 100) / 100;
+                        totalEl.textContent = dinheiro(orcamento.custo_total_reais);
+                        var cobertas = new Set((orcamento.franquia_por_fonte || []).filter(function (f) {
+                            return f.alvos > 0;
+                        }).map(function (f) { return f.chave; }));
+                        sel.forEach(function (c) {
+                            var fonte = ofertas.get(c.value);
+                            if (!fonte.cota) return;
+                            var linha = c.closest('.inv-completa-item').querySelector('.inv-acao-preco');
+                            var coberta = cobertas.has(c.value);
+                            linha.classList.toggle('is-gratis', coberta);
+                            linha.textContent = coberta ? precoPlanoTexto(fonte) : 'Excedente · ' + dinheiro(fonte.cota.valor);
+                        });
+                        confirmBtn.disabled = false;
+                    } catch (e) {
+                        if (!atual()) return;
+                        totalEl.textContent = 'Valor indisponível';
+                        confirmBtn.textContent = 'Tentar cotar de novo';
+                        confirmBtn.disabled = false;
+                    }
+                }, 180);
             }
 
             caixa.addEventListener('change', function (ev) {
@@ -12777,10 +12864,14 @@
                 carregarAcoes(no);
             }, { signal: sinal });
 
-            confirmBtn.addEventListener('click', function (ev) {
+            confirmBtn.addEventListener('click', async function (ev) {
                 var confirmar = ev.currentTarget;
                 var sel = marcadas();
                 if (!sel.length) { return; }
+                if (confirmado === null && sel.some(function (c) { return !!ofertas.get(c.value).cota; })) {
+                    recalcular();
+                    return;
+                }
 
                 // A chave ESPECIAL (busca processual nacional) é orquestração multi-tribunal com preço
                 // único — NUNCA entra no `fontes[]` do executor (cobraria tribunal a tribunal). Vai por
@@ -12806,33 +12897,30 @@
                     }
                 }
 
-                // Busca processual nacional: endpoint próprio, uma vez, se marcada.
-                if (especiais.some(function (c) { return c.value === 'busca_processual_nacional'; })) {
-                    fetch('/app/investigacao/' + st.id + '/busca-nacional', {
-                        method: 'POST',
-                        headers: {
-                            'Accept': 'application/json',
-                            'Content-Type': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'X-CSRF-TOKEN': (document.querySelector('meta[name="csrf-token"]') || {}).content || '',
-                        },
-                        credentials: 'same-origin',
-                        body: JSON.stringify(finalidade ? { finalidade: finalidade } : {}),
-                    }).catch(function () {});
-                }
-
+                // O lote usa a cota antes da busca nacional, na mesma ordem da cotação.
+                var nacional = especiais.some(function (c) { return c.value === 'busca_processual_nacional'; });
+                var valorNacional = valorBusca;
                 if (chaves.length) {
-                    executar(
+                    var iniciado = await executar(
                         no,
                         dados.alvo,
-                        { chaves: chaves },
+                        { chaves: chaves, total_confirmado: confirmado },
                         confirmar,
                         null,
                         finalidade ? { finalidade: finalidade } : {}
                     );
-                } else {
-                    // Só a nacional marcada: nada de blast à la carte; volta para os passos.
-                    carregarAcoes(no);
+                    if (!iniciado) return;
+                }
+                if (!nacional) return;
+                confirmar.disabled = true;
+                try {
+                    await postJson('/app/investigacao/' + st.id + '/busca-nacional', {
+                        finalidade: finalidade || null, total_confirmado: valorNacional,
+                    });
+                    if (!chaves.length && !sinal.aborted) carregarAcoes(no);
+                } catch (e) {
+                    if (!sinal.aborted) status('Busca nacional não iniciada. ' + e.message);
+                    if (!chaves.length) recalcular();
                 }
             }, { signal: sinal });
         }
@@ -13019,8 +13107,8 @@
                         acaoHtml += '<p class="inv-dica">Já consultada'
                             + (acao.consultada_em ? ' em ' + esc(acao.consultada_em) : '')
                             + ', o resultado está no card de consultas deste nó. '
-                            + (acao.preco > 0
-                                ? 'Consultar de novo é uma nova cobrança.'
+                            + (usaCota(acao) ? 'Consultar de novo também consome a cota do plano.'
+                                : acao.preco > 0 ? 'Consultar de novo é uma nova cobrança.'
                                 : 'Consultar de novo busca a versão de hoje.')
                             + '</p>';
                     }
@@ -13877,6 +13965,9 @@
                 cliente_ids: alvo.tipo === 'cliente' ? [alvo.id] : [],
             };
 
+            if (usaCota(acao) && !acao.cota.cartorio) corpo.total_confirmado = 0;
+            if (acao.total_confirmado != null) corpo.total_confirmado = acao.total_confirmado;
+
             // Parâmetros da fase 2 viajam no `dados_pf` do alvo — o MESMO campo que a etapa 2 de
             // `/app/consultas` preenche, com o mesmo validador do outro lado. Campos de identidade
             // (nascimento, nome da mãe) o endpoint também guarda no perfil durável do CPF, e por
@@ -13966,6 +14057,7 @@
                 );
                 pintarAcoes(no, { alvo: alvo, expansoes: [], documento: no.documento });
                 acompanhar(no, dados.consulta_lote_id);
+                return true;
             } catch (e) {
                 botao.disabled = false;
                 botao.textContent = 'Tentar de novo';
@@ -14154,7 +14246,7 @@
                 + '<div data-inv-ofertas-lista>';
 
             ofertas.forEach(function (oferta, indice) {
-                var preco = Number(oferta.preco) === 0 ? 'Incluso'
+                var preco = oferta.cota ? precoPlanoTexto(oferta) : Number(oferta.preco) === 0 ? 'Incluso'
                     : (oferta.preco_variavel ? 'a partir de ' : '') + dinheiro(oferta.preco);
                 var inline = !!oferta.execucao_inline;
                 var bloqueada = inline && oferta.disponivel === false;
@@ -14178,7 +14270,7 @@
                 if (!inline) {
                     html += '<a class="inv-btn inv-acao-btn" '
                         + 'data-link href="' + esc(oferta.url) + '">'
-                        + esc(oferta.botao || (oferta.preco_variavel ? 'Cotar e pedir' : Number(oferta.preco) === 0 ? 'Pedir · Incluso' : 'Pedir por ' + dinheiro(oferta.preco)))
+                        + esc(oferta.botao || (usaCota(oferta) ? (oferta.cota.cartorio ? 'Cotar emolumentos' : 'Usar cota') : oferta.preco_variavel ? 'Cotar e pedir' : Number(oferta.preco) === 0 ? 'Pedir · Incluso' : 'Pedir por ' + dinheiro(oferta.preco)))
                         + '</a></div>';
 
                     return;
@@ -14197,7 +14289,7 @@
 
                 html += '<button type="button" class="inv-btn inv-acao-btn" data-oferta-inline="' + indice + '"'
                     + (bloqueada ? ' disabled' : '') + '>'
-                    + esc(oferta.botao || (Number(oferta.preco) === 0 ? 'Consultar · Incluso' : 'Consultar por ' + dinheiro(oferta.preco)))
+                    + esc(oferta.botao || (usaCota(oferta) ? 'Consultar com a cota' : Number(oferta.preco) === 0 ? 'Consultar · Incluso' : 'Consultar por ' + dinheiro(oferta.preco)))
                     + '</button>'
                     + (bloqueada
                         ? '<p class="inv-dica">' + esc(oferta.motivo || 'Esta consulta ainda não está liberada.') + '</p>'
@@ -14359,6 +14451,8 @@
                             participante_ids: alvo.tipo === 'participante' ? [alvo.id] : [],
                             cliente_ids: alvo.tipo === 'cliente' ? [alvo.id] : [],
                         };
+
+                        if (usaCota(oferta) && !oferta.cota.cartorio) corpo.total_confirmado = 0;
 
                         // 🔴 O parâmetro viaja no `dados_pf`, o MESMO campo que a etapa 2 de
                         // `/app/consultas` preenche e o mesmo validador do outro lado. Aqui ele não

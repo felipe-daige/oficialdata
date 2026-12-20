@@ -150,7 +150,7 @@ class ResolverAlvoPorSemente
      * @return array{preco: float, candidatos: list<array<string, mixed>>, total_origem: int,
      *               contexto: array<string, mixed>}
      */
-    public function executar(User $user, Investigacao $investigacao, string $idempotencia): array
+    public function executar(User $user, Investigacao $investigacao, string $idempotencia, ?float $precoConfirmado = null): array
     {
         $tipo = (string) $investigacao->alvo_tipo;
         $comando = $this->comandoDe($tipo);
@@ -187,7 +187,7 @@ class ResolverAlvoPorSemente
             // custa nada — e é ele que sobrevive à fonte virar inclusa no plano.
             // Cota do plano primeiro (spec 2026-10-14): dentro dela a busca sai a R$ 0. Só disputa a
             // cota o que custa — fonte já grátis não queima unidade (mesma regra do lote).
-            $reservaCota = $preco > 0 ? $this->cota->reservar($user, $this->chaveFonteDe($tipo), $tipo.':'.$semente) : null;
+            $reservaCota = $this->cota->reservarConfirmada($user, $this->chaveFonteDe($tipo), $tipo.':'.$semente, $preco, $precoConfirmado);
             if ($reservaCota !== null) {
                 $preco = 0.0;
             }

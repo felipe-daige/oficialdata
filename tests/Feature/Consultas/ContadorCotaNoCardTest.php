@@ -94,6 +94,18 @@ test('acordo de cota mensal conta o ciclo e diz quando volta', function () {
         ->and($cota['volta_em'])->toMatch('/^\d{2}\/\d{2}$/');
 });
 
+test('uma unidade livre não cobre uma fonte que exige duas e não esgota a cota das demais', function () {
+    $user = contaDoContador();
+    $cota = \App\Support\Consultas\ContadorCota::de($user, 'consultas', 2, 1.50, restante: 1);
+    $html = view('components.consultas.contador-cota', ['cota' => $cota])->render();
+
+    expect($cota['cheia'])->toBeTrue()
+        ->and($cota['rotulo'])->toContain('74/75 usadas hoje', 'exige 2 por alvo', \App\Support\Dinheiro::brl(1.50))
+        ->and($html)->toContain('Cota insuficiente para esta fonte', 'exige 2')
+        ->not->toContain('As 75 consultas de hoje já foram usadas')
+        ->and(\App\Support\Consultas\ContadorCota::de($user, 'consultas', 1, 0.50, restante: 1)['cheia'])->toBeFalse();
+});
+
 test('a Clara recebe o mesmo contador do card', function () {
     $user = contaDoContador();
     gastarDoContador($user, 75);

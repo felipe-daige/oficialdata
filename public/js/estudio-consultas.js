@@ -359,7 +359,9 @@ window.estudioConsultas = function ({
         else if (!$("town").value) problem ||= $("town");
         else if (!$("registry").value) problem ||= $("registry");
       }
-      $("fee").textContent = i === 3 && data.precoNome != null ? money(data.precoNome) : tokenField().preco;
+      $("fee").textContent = i === 3 && data.precoNome != null
+        ? data.cotaNome?.rotulo || money(data.precoNome)
+        : tokenField().preco;
       $("advance").disabled = !!problem;
       return problem;
     }
@@ -426,7 +428,8 @@ window.estudioConsultas = function ({
         }
         const quote =
           i === 3
-            ? { custo_total_reais: data.precoNome }
+            ? { custo_total_reais: data.precoNome, cota: data.cotaNome,
+                franquia_celulas_cobertas: data.cotaNome && !data.cotaNome.cheia ? 1 : 0 }
             : await request(base + "cotar", {
                 fonte: key,
                 alvo_ref: i === 2 ? null : data.referencia,
@@ -467,7 +470,10 @@ window.estudioConsultas = function ({
           extra +
           (quote.prazo ? fact("Prazo", quote.prazo) : "") +
           fact("Total", money(total)) +
-          (quote.franquia_celulas_cobertas ? "<p>Usa a cota do plano.</p>" : "") +
+          (quote.cota ? fact("Uso do plano", quote.cota.rotulo) : "") +
+          (quote.franquia_celulas_cobertas
+            ? "<p>" + (quote.cota?.cartorio ? "Sem taxa de serviço. O total inclui os emolumentos." : "Este pedido usa a cota do plano.") + "</p>"
+            : "") +
           "<p>" +
           notes[i] +
           "</p>";
@@ -536,6 +542,14 @@ window.estudioConsultas = function ({
         base + (name ? "descobrir-nome" : "executar"),
         name || { cotacao_token: token },
       );
+      if (name && r.oferta?.cota) {
+        window.atualizarSaldoCota(r.oferta.cota);
+        // Atualizar também as outras fontes da mesma cota, preservando seleção, filtros e fichas.
+        const host = $("workspace");
+        if (host?.shadowRoot) api("/consultas").then((detail) => {
+          if (host.isConnected) host.dispatchEvent(new CustomEvent("estudio:cotas", { detail }));
+        }).catch(() => toast("Reabra Consultas para atualizar o consumo do plano."));
+      }
       if (!name && r.success && r.redirect_url) {
         sessionStorage.removeItem(pending);
         if (valid(d)) location.assign(r.redirect_url);
@@ -547,6 +561,7 @@ window.estudioConsultas = function ({
       paint(
         d,
         "Resultados pelo nome",
+        (r.oferta?.cota ? fact("Uso atualizado", r.oferta.cota.rotulo) : "") +
         "<p>" +
           esc(r.message || "Confira o documento e o nascimento. Pode haver homônimos.") +
           "</p>" +

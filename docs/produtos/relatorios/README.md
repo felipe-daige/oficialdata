@@ -7,6 +7,8 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 
 ## Relatórios no Estúdio
 
+- [x] 20/12/2026 — Ao localizar um CPF pelo nome, o formulário e o aprofundamento de sócios mostram o uso da cota aplicável. Essa consulta tem orçamento próprio, separado da emissão do relatório.
+
 - [x] 20/12/2026 — O Estúdio abre com a escolha do relatório, respeitando as liberações da conta. A escolha explícita do tipo tem prioridade sobre o rascunho. A confirmação e a cobrança continuam no fluxo de pedidos.
 
 Log 20/12/2026 — Filtros e paginação apontam para `#pedidos`. A vitrine e o pedido compartilham o cálculo do desconto do plano.
@@ -638,6 +640,8 @@ formato de entrega · prazo · preço por plano · custo · o que já existe e o
 Contrato vigente do R1 e decisões de implementação: [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) §3 e §14.
 
 ## Log
+
+- 20/12/2026 — A descoberta por nome usa a cota da conta, devolve a unidade em falha e informa o uso atualizado no reenvio do mesmo pedido.
 
 - 2026-10-13 — Trilha de processamento no ar para admin: mapa por UF, origens por etapa, motivo de processos, achados e últimas respostas; Pest e testes de tela em claro/escuro, sem chamada paga ([`trilha-processamento.md`](trilha-processamento.md)).
 

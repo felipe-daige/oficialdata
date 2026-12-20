@@ -4,6 +4,7 @@ namespace App\Services\Relatorios;
 
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\CotaNaInvestigacao;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Investigacao\BuscaCpfPorNomeFonte;
 use App\Services\Consultas\ProviderResolver;
@@ -27,17 +28,18 @@ class DescobrirAlvoRelatorio
         private ParticipacaoSocietaria $rfb,
         private SaldoService $saldo,
         private MensalidadeProvedorService $mensalidades,
+        private CotaNaInvestigacao $cota,
     ) {}
 
     public function opcoes(User $owner): array
     {
         $fonte = $this->fontes->get('busca_cpf_por_nome');
+        $valor = round($this->catalogo->precoDe('busca_cpf_por_nome', [], $owner->id), 2);
 
         return [
             'PF' => [
                 'disponivel' => $fonte?->pronta() && ! $this->fontes->indisponivel('busca_cpf_por_nome') && ! $this->mensalidades->bloqueado('skynet'),
-                'preco' => round($this->catalogo->precoDe('busca_cpf_por_nome', [], $owner->id), 2),
-            ],
+            ] + $this->cota->oferta($owner, 'busca_cpf_por_nome', $valor),
             'PJ' => ['disponivel' => $this->rfb->disponivel(), 'preco' => 0],
         ];
     }
@@ -72,7 +74,7 @@ class DescobrirAlvoRelatorio
                     $this->falhar('Esta busca ainda não tem resposta confirmada. Aguarde; não repita a cobrança.');
                 }
 
-                return $anterior['resultado'];
+                return $anterior['resultado'] + ['oferta' => $this->opcoes($owner)[$tipo]];
             }
             $opcao = $this->opcoes($owner)[$tipo];
             if (! $opcao['disponivel']) {
@@ -85,6 +87,7 @@ class DescobrirAlvoRelatorio
             Cache::put($chave, ['impressao' => $impressao], now()->addDay());
             Log::info($contexto.'.descoberta.solicitada', ['owner_id' => $owner->id, 'ator_id' => $ator->id, 'tipo_pessoa' => $tipo, 'finalidade' => trim($dados['finalidade'] ?? ''), 'solicitacao' => hash('sha256', $chave), 'preco' => $preco]);
             $debitado = false;
+            $reserva = null;
             // Onde a busca foi pedida, como o extrato mostra. A Clara (26/11/2026) caía em "Relatórios".
             $origem = match ($contexto) {
                 'consultas' => 'Consultas',
@@ -92,7 +95,13 @@ class DescobrirAlvoRelatorio
                 default => 'Relatórios',
             };
             try {
-                if ($preco > 0) {
+                if ($opcao['na_cota'] ?? false) {
+                    $reserva = $this->cota->reservar($owner, 'busca_cpf_por_nome', 'nome:'.hash('sha256', $nome));
+                    if ($reserva === null) {
+                        // Outra consulta usou a última vaga. Nunca lançar um excedente sem confirmação.
+                        throw new \RuntimeException('A disponibilidade da cota mudou.');
+                    }
+                } elseif ($preco > 0) {
                     $debitado = $this->saldo->deduct($owner, $preco, 'consulta_lote', $origem.' · busca de CPF por nome');
                     if (! $debitado) {
                         throw new \RuntimeException('Saldo insuficiente ou indisponível para esta busca. Recarregue o saldo.');
@@ -128,12 +137,22 @@ class DescobrirAlvoRelatorio
                     }
                     $total = (int) ($bloco['total_origem'] ?? count($candidatos));
                 }
-                $resultado = ['success' => true, 'candidatos' => $candidatos, 'total_origem' => $total, 'preco' => $preco];
+                $resultado = ['success' => true, 'candidatos' => $candidatos, 'total_origem' => $total,
+                    'preco' => $preco, 'na_cota' => $reserva !== null];
             } catch (Throwable $e) {
+                if ($reserva !== null) {
+                    $this->cota->estornar($reserva);
+                }
                 if ($debitado) {
                     $this->saldo->add($owner, $preco, 'consulta_refund', $origem.' · estorno da busca de CPF não concluída');
                 }
-                $erro = $debitado ? 'A origem não concluiu a busca. O valor foi estornado.' : ($e->getMessage() === 'Saldo insuficiente ou indisponível para esta busca. Recarregue o saldo.' ? $e->getMessage() : 'Não foi possível concluir a busca. Nada foi cobrado.');
+                $erro = match (true) {
+                    $debitado => 'A origem não concluiu a busca. O valor foi estornado.',
+                    $reserva !== null => 'A origem não concluiu a busca. A unidade voltou para a cota.',
+                    $opcao['na_cota'] ?? false => 'A cota mudou. Atualize a página para conferir o valor. Nada foi cobrado.',
+                    $preco > 0 => 'Saldo insuficiente ou indisponível para esta busca. Recarregue o saldo.',
+                    default => 'Não foi possível concluir a busca. Nada foi cobrado.',
+                };
                 Cache::put($chave, ['impressao' => $impressao, 'erro' => $erro], now()->addDay());
 
                 return ['success' => false, 'error' => $erro, 'tentativa_finalizada' => true];
@@ -146,7 +165,8 @@ class DescobrirAlvoRelatorio
                 'preco' => $preco, 'candidatos' => count($candidatos),
             ]);
 
-            return $resultado;
+            // A oferta seguinte é lida depois da reserva e também no reenvio idempotente.
+            return $resultado + ['oferta' => $this->opcoes($owner)[$tipo]];
         } finally {
             $lock->release();
         }

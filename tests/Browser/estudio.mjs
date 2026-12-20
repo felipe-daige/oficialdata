@@ -101,7 +101,8 @@ const responses = {
         },
         {
             chave: "cadastro_quod",
-            preco_label: "Fora da cota · R$ 2,99",
+            preco_label: "27/150 especiais usadas no mês",
+            cota: { curto: "27/150 especiais/mês" },
             nome: "Endereços e telefones",
             grupo: "Contatos",
             esfera: "Privada",
@@ -110,7 +111,7 @@ const responses = {
         },
         {
             chave: "protestos",
-            preco_label: "Fora da cota · R$ 2,99",
+            preco_label: "12/175 usadas hoje",
             nome: "Protestos",
             grupo: "Dívidas",
             esfera: "Nacional",
@@ -798,6 +799,8 @@ try {
         }
         await tab("Consultas");
         await check("consultas");
+        assert.match(await p.locator("#list").innerText(), /27\/150 especiais usadas no mês/);
+        assert.match(await p.locator("#list").innerText(), /12\/175 usadas hoje/);
         assert.equal(await p.locator("#list .stamp img:visible").count(), 5);
         await p.fill("#find", "receita situacao");
         assert.equal(await p.locator(".sourceRow").count(), 1);
@@ -1004,6 +1007,9 @@ try {
         await p.waitForSelector(".pfContact:has-text('Rua das Flores, 12')");
         await p.fill("#pfFind", "");
         await p.click("[data-mode=new]");
+        const atalho = p.locator("[data-check=quod] .pfShortQuota");
+        assert.equal(await atalho.textContent(), "27/150 especiais/mês");
+        assert.ok(await atalho.evaluate(el => el.getBoundingClientRect().right <= innerWidth));
         await p.click("[data-check=quod]");
         await p.locator('#pfCheckBody a[href="/quod"]').waitFor();
         await p.keyboard.press("Escape");
@@ -1014,7 +1020,7 @@ try {
                     const r = document.createRange();
                     r.selectNodeContents(item.lastChild);
                     return (
-                        r.getClientRects().length === 1 &&
+                        (item.classList.contains("quota") || r.getClientRects().length === 1) &&
                         item.scrollWidth <= item.clientWidth + 1 &&
                         item.getBoundingClientRect().right <= innerWidth
                     );
@@ -1068,12 +1074,12 @@ try {
         // Sem vínculos, a sugestão de empresas usa a base nacional mesmo com JUCESP disponível.
         const catalog = [
             ...responses.catalogo.filter((c) => c.chave !== "cadastro_pf"),
-            { chave: "investigativa_cpf", nome: "Fonte privada", preco_label: "Fora da cota · R$ 19,90", url: "/atualizar-contatos" },
-            { chave: "cnd_estadual", nome: "CND Estadual", url: "/estadual?fonte=cnd_estadual" },
+            { chave: "investigativa_cpf", nome: "Fonte privada", preco_label: "27/150 especiais usadas no mês", cota: { curto: "27/150 especiais/mês" }, url: "/atualizar-contatos" },
+            { chave: "cnd_estadual", nome: "CND Estadual", preco_label: "12/175 usadas hoje", cota: { curto: "12/175 usadas hoje" }, url: "/estadual?fonte=cnd_estadual" },
             { chave: "cnd_municipal", nome: "CND Municipal", url: "/municipal?fonte=cnd_municipal" },
             { chave: "car_imovel", nome: "CAR", url: "/car" },
             { chave: "car_demonstrativo", nome: "Demonstrativo do CAR", url: "/demonstrativo" },
-            { chave: "ofac_sancoes", nome: "OFAC", grupo: "Integridade e sanções", url: "/ofac", preco_label: "Fora da cota · R$ 0,50" },
+            { chave: "ofac_sancoes", nome: "OFAC", grupo: "Integridade e sanções", url: "/ofac", preco_label: "175/175 usadas hoje · R$ 0,50", cota: { curto: "175/175 · R$ 0,50" } },
             ...Array.from({ length: 7 }, (_, i) => ({ chave: "ambiental_" + i, nome: "Consulta ambiental " + i, grupo: "Ambiental", url: "/ambiental/" + i })),
             { chave: "jucesp_nire_socio", nome: "JUCESP", url: "/jucesp" },
             { chave: "participacao_societaria", marca: brand, nome: "Participação societária (Receita Federal, base nacional)", url: "/rfb", preco_label: "Grátis" },
@@ -1155,7 +1161,7 @@ try {
         assert.equal(await p.locator('.pfSignal[data-source="protestos"]').count(), 0);
         assert.ok(await p.locator('[data-judicial="1"]').isDisabled());
         assert.equal(await p.locator(".pfMeter b").innerText(), "4 de 22");
-        assert.equal(await p.locator('.pfLinks a[href="/estadual?fonte=cnd_estadual&uf=SP"]').count(), 1);
+        assert.equal(await p.locator('.pfLinks a[href="/estadual?fonte=cnd_estadual&uf=SP"] .pfShortQuota').textContent(), "12/175 usadas hoje");
         assert.equal(await p.locator('.pfLinks a[href="/municipal?fonte=cnd_municipal&uf=SP&municipio=S%C3%A3o+Paulo"]').count(), 1);
         assert.deepEqual(await progress(), expected);
         for (const [href, state, hex] of [
@@ -1216,7 +1222,7 @@ try {
         assert.doesNotMatch(kin, /Consulta concluída|19,90/);
         await family.locator("[data-check=parentes]").click();
         await p.locator('#pfCheckBody a[href="/contatos"]').waitFor();
-        assert.match(await p.locator('#pfCheckBody a[href="/atualizar-contatos"]').innerText(), /Reconsultar.*19,90/);
+        assert.match(await p.locator('#pfCheckBody a[href="/atualizar-contatos"]').innerText(), /Reconsultar.*27\/150 especiais usadas no mês/s);
         await p.keyboard.press("Escape");
         assert.equal(await p.locator('.pfRow[data-kind=home] [data-preset=cadastro_quod]').count(), 1);
         await p.click('[data-check=quod]');

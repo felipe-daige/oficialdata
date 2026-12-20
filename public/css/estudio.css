@@ -3568,6 +3568,11 @@ body.dark #pfV4 {
     overflow-wrap: normal;
     font-variant-numeric: tabular-nums;
 }
+.sourceOpen .offerAmount.quota {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+}
 #pfV4 .pfOffer .offerAmount {
     color: var(--a);
 }
@@ -3923,6 +3928,8 @@ body.dark #pfV4 {
     gap: 6px;
     font-size: 14px;
 }
+#pfV4 .pfRowActions .plain:has(.pfShortQuota) { flex-wrap: wrap; max-width: 100%; }
+#pfV4 .pfShortQuota { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--m); white-space: normal; }
 #pfV4 .pfRowActions .plain:disabled { color: var(--m); opacity: 1; }
 #pfV4 .pfRowActions svg { width: 16px; height: 16px; }
 #pfV4 .pfAgreement { gap: 4px; min-height: 24px; padding: 2px 7px; width: fit-content; }

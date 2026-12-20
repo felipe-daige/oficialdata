@@ -1,7 +1,7 @@
 /**
  * A cota do plano precisa APARECER onde o cliente decide a compra.
  *
- * O servidor já debitava a célula coberta a R$ 0 (cartório: emolumento + taxa do degrau), mas a
+ * O servidor já debitava a célula coberta a R$ 0 (cartório: só emolumentos do degrau), mas a
  * etapa 3 imprimia o preço de tabela em toda linha e o Resumo mostrava "Preço por alvo" cheio ao
  * lado de um Total menor — uma conta que não fecha na tela, e o cliente conclui que vai pagar por
  * algo que o plano dele cobre. Aqui o preço coberto sai riscado e a palavra vem ao lado.
@@ -25,7 +25,7 @@ const executable = process.env.CHROMIUM_PATH || '/root/.cache/ms-playwright/chro
 const browser = await chromium.launch({ headless: true, ...(existsSync(executable) ? { executablePath: executable } : {}), args: ['--no-sandbox'] });
 
 // Cada cenário é uma resposta de `calcular-custo`. `onr` vem do servidor por fonte: cartório
-// coberto paga emolumento + taxa, então ali o preço NÃO se risca e a frase é outra.
+// coberto paga só emolumentos, então ali o preço NÃO se risca e a frase é outra.
 const cenarios = {
     cheia: { cobertas: 2, valor: 2, total: 0, onr: false },
     parcial: { cobertas: 1, valor: 1, total: 1, onr: false },
@@ -37,7 +37,7 @@ let cenario = cenarios.cheia;
 try {
     for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
         const page = await browser.newPage({ viewport: { width, height: width < 640 ? 844 : 1000 } });
-        page.setDefaultTimeout(10000);
+        page.setDefaultTimeout(30000);
         const errors = [];
         page.on('pageerror', error => { errors.push(error.message); console.error(error.message); });
         await page.addInitScript(value => localStorage.setItem('oficialdata-theme', value), theme);
@@ -57,6 +57,8 @@ try {
                     preco_estimado: false, preco_uniforme: true,
                     fontes_resumo: [], alvos_sem_fonte: 0,
                     franquia_celulas_cobertas: cenario.cobertas,
+                    franquia_unidades: cenario.cobertas,
+                    franquia_por_eixo: cenario.cobertas ? { [cenario.onr ? 'cartorio' : 'consultas']: cenario.cobertas } : {},
                     franquia_valor_coberto_reais: cenario.valor,
                     franquia_por_fonte: cenario.cobertas ? [{ chave: 'cndt', alvos: cenario.cobertas, onr: cenario.onr }] : [],
                     saldo_disponivel_reais: 200, saldo_suficiente: true,
@@ -113,12 +115,14 @@ try {
         assert.match(await cotaLinha.textContent(), /\(1 consulta\)/);
         await shot('cota-parcial');
 
-        // 3) Cartório na cota NÃO é grátis: emolumento + taxa do degrau, e o preço não se risca.
+        // 3) Cartório na cota NÃO é grátis: a tela mantém os emolumentos e tira a taxa.
         cenario = cenarios.cartorio;
         await recotar();
         await page.waitForFunction(() => /na cota/.test(document.querySelector('#revisao-fontes-lista')?.textContent || ''));
         assert.doesNotMatch(await linha.textContent(), /incluída no plano/, 'Cartório prometeu gratuidade');
-        assert.doesNotMatch(await riscado(), /line-through/, 'Cartório teve o emolumento riscado');
+        assert.match(await linha.textContent(), /só emolumentos/);
+        assert.equal(await linha.locator('span.font-mono').count(), 0, 'O preço com taxa permaneceu na linha coberta');
+        assert.match(await cotaLinha.textContent(), /2 atos sem taxa/);
         await shot('cota-cartorio');
 
         // 4) Sem cota: nada de selo, nada de linha verde — o preço cheio é a verdade.

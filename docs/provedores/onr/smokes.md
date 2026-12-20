@@ -1749,3 +1749,7 @@ cotações simuladas. Sem chamada à origem e sem ato pago.
 Configuração ativa consultada na aplicação. Os seletores de protocolo direto de matrícula e inteiro teor estavam habilitados. O `CaminhoDiretoResolver` usa os robôs próprios no pedido e na conferência. Testes com emolumentos simulados verificam a absorção da execução nos dois canais. Nenhum pedido ao cartório ou à revenda.
 
 Nos 30 dias anteriores à revisão, o ledger registrou 14 custos de matrícula e 9 de inteiro teor, todos de emolumentos do RI Digital. Nenhum lançamento da revenda nessas chaves.
+
+## 2026-12-20 — Verificação local do consumo exibido
+
+A prévia, o painel de Investigação e a revisão de Consultas foram verificados com dados sintéticos. A unidade cobre a taxa de serviço e mantém os emolumentos no total. Sem chamada à origem ou custo externo.
