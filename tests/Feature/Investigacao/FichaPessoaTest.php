@@ -288,3 +288,25 @@ it('no Estúdio conserva a última resposta válida sem usar CPF diferente ou fo
         ->and($campos[0]['fontes'][0]['consultado_em'])->toContain('11/10/2026');
     Http::assertNothingSent();
 });
+
+it('distingue negativa de protestos de ausência de resposta e falha', function (string $chave, array $campos, bool $verde) {
+    respostaFichaPessoa($this->user, $this->cliente, $chave, $campos + [
+        'status_consulta' => 'NAO_ENCONTRADO', 'status' => 'Negativa', 'nada_consta' => true,
+        'total_titulos' => 0, 'total_registros' => 0, 'registros' => [],
+    ], '2026-12-18T17:51:00+00:00');
+    $historico = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento, true)['historico'];
+    $indicador = $historico[0]['indicador'];
+    if ($verde) {
+        expect($indicador)->toBe(['estado' => 'regular', 'label' => 'Sem protestos', 'hex' => '#047857']);
+    } else {
+        expect($indicador['estado'])->not->toBe('regular')
+            ->and($indicador['label'])->not->toBe('Sem protestos');
+    }
+})->with([
+    ['protestos', [], true],
+    ['protestos_resumo', [], true],
+    ['protestos', ['status' => null, 'nada_consta' => null], false],
+    ['protestos', ['status_consulta' => 'INDETERMINADO'], false],
+    ['protestos', ['total_titulos' => 1], false],
+    ['protestos', ['status_consulta' => 'ERRO'], false],
+]);

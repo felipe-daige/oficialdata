@@ -604,13 +604,13 @@
                         !compact(group + row.textContent).includes(q);
                     continue;
                 }
-                const addressAction = row.querySelector('[data-check="quod"]');
-                if (addressAction) {
-                    const matches = compact(group + " Quod " + addressAction.textContent).includes(q);
-                    addressAction.hidden = !matches || (mode === "results" && !addressAction.hasAttribute("data-completed"));
+                const inlineAction = row.querySelector(".pfRowActions [data-check]");
+                if (inlineAction) {
+                    const matches = compact(group + " " + inlineAction.textContent).includes(q);
+                    inlineAction.hidden = !matches || (mode === "results" && !inlineAction.hasAttribute("data-completed"));
                     if (mode === "new") {
                         for (const item of row.querySelectorAll(".pfItem, .pfMore")) item.hidden = true;
-                        row.hidden = addressAction.hidden;
+                        row.hidden = inlineAction.hidden;
                         continue;
                     }
                 }
@@ -624,7 +624,7 @@
                 }
                 row.hidden =
                     mode === "new" ||
-                    !row.querySelector('.pfItem:not([hidden]), [data-check="quod"]:not([hidden])');
+                    !row.querySelector('.pfItem:not([hidden]), .pfRowActions [data-check]:not([hidden])');
             }
             section.hidden = !section.querySelector(".pfRow:not([hidden])");
         }
@@ -748,7 +748,7 @@
             if (!button) {
                 button = document.createElement("button");
                 button.className = "link pfMore";
-                const actions = row.querySelector(".pfAddressActions");
+                const actions = row.querySelector(".pfRowActions");
                 if (actions) actions.prepend(button);
                 else row.querySelector(".pfData").append(button);
             }
@@ -890,10 +890,10 @@
             presets.add(key);
             const previous = completed.has(key);
             const pending = results.get(key)?.estado === "Consulta em andamento";
-            const action = `<div class="pfAddressActions"><button type="button" class="plain" data-check="quod" data-preset="${key}" ${previous ? "data-completed" : ""} aria-haspopup="dialog">${icon(pending ? "clock" : previous ? "doc" : "busca")}${pending ? "Quod · Em andamento" : previous ? "Ver consulta Quod" : "Consultar Quod"}</button></div>`;
+            const action = `<div class="pfRowActions"><button type="button" class="plain" data-check="quod" data-preset="${key}" ${previous ? "data-completed" : ""} aria-haspopup="dialog">${icon(pending ? "clock" : previous ? "doc" : "busca")}${pending ? "Quod · Em andamento" : previous ? "Ver consulta Quod" : "Consultar Quod"}</button></div>`;
             return row(k, title, values, 1, action);
         };
-        const relatedRow = (k, title, ic) =>
+        const relatedRow = (k, title, ic, footer = "") =>
             row(
                 ic,
                 title,
@@ -903,11 +903,18 @@
                         : n.estado === "processo" && /^processo_\d+$/.test(n.id)
                           ? "/app/processos/studio#trilha/" + n.id.split("_")[1]
                           : null;
+                    const parent = k === "family" && e.de === root.id && parentRoles[e.vinculo]
+                        ? d.identidade?.find((v) => v.label === parentRoles[e.vinculo] && sameValue(v.valor, n.rotulo)) : null;
+                    const cited = new Set(parent?.fontes?.map((source) => source.chave));
+                    const keys = sourceKeys(e);
+                    const covered = keys.length && keys.every((key) => cited.has(key));
+                    const duplicateRole = k === "family" && n.sub && [e.rotulo, parentRoles[e.vinculo]]
+                        .some((role) => role && sameValue(role, n.sub));
                     const sub = [
                         e.rotulo,
                         n.estado === "processo"
                             ? n.meta?.Tribunal
-                            : shortSource(e),
+                            : covered ? null : shortSource(e),
                         e.confianca_rotulo,
                         e.ate
                             ? "Até " + e.ate
@@ -917,7 +924,7 @@
                     ].filter(Boolean);
                     const details = [
                         n.meta?.Assunto,
-                        nodeDocument(n) || n.sub,
+                        nodeDocument(n) || (duplicateRole ? null : n.sub),
                         n.meta?.["Valor da causa"],
                         href && n.tipo_pessoa === "PJ" ? "Cadastro e sócios" : null,
                     ]
@@ -933,10 +940,8 @@
                                     v.id !== rede.raiz,
                             );
                     const tag = href ? "a" : "div";
-                    const parent = k === "family" && e.de === root.id && parentRoles[e.vinculo]
-                        ? d.identidade?.find((v) => v.label === parentRoles[e.vinculo] && sameValue(v.valor, n.rotulo)) : null;
-                    return `<${tag} class="pfRelation" ${href ? `href="${href}"` : ""}><div class="grow">${info(n.rotulo, sub.join(" · "))}${details ? `<small>${esc(details)}</small>` : ""}${firm ? hint("Vínculo com " + firm.rotulo) : ""}</div>${href ? icon("arrow") : ""}</${tag}>${agreement([...sourceKeys(e), ...(parent?.fontes || []).map((source) => source.chave)])}${evidence(parent)}`;
-                }),
+                    return `<${tag} class="pfRelation" ${href ? `href="${href}"` : ""}><div class="grow">${info(n.rotulo, sub.join(" · "))}${details ? `<small>${esc(details)}</small>` : ""}${firm ? hint("Vínculo com " + firm.rotulo) : ""}</div>${href ? icon("arrow") : ""}</${tag}>${agreement([...keys, ...cited])}${evidence(parent)}`;
+                }), 3, footer,
             );
         const status = pj ? root.meta?.situacao_cadastral : d.situacao;
         const tags = [
@@ -981,6 +986,11 @@
                 return `<div class="pfRow" data-kind="${glyph}" data-preset="${key}" data-completed data-limit="1">${label}<div class="pfData"><div class="pfItem">${resultLink(previous)}<small class="pfAvailability"></small></div></div></div>`;
             return `<div class="pfRow offerLine" data-kind="${glyph}" data-preset="${key}" data-offer>${label}<span class="offerInfo">${source}</span><span class="pfAvailability">Carregando…</span></div>`;
         }
+        const familyHistory = !pj && groups.family.length > 0 && completed.has("investigativa_cpf");
+        if (familyHistory) presets.add("investigativa_cpf");
+        const familyAction = familyHistory
+            ? `<div class="pfRowActions"><button type="button" class="plain" data-check="parentes" data-preset="investigativa_cpf" data-completed aria-haspopup="dialog">${icon("doc")}Contatos e parentes${results.get("investigativa_cpf")?.estado === "Consulta em andamento" ? " · Em andamento" : ""}</button></div>`
+            : "";
         const identity = identityFields(d, root, groups.family.map(({ e }) => e), adjacent);
         const conflictingBirth = identity.filter((v) => v.label === "Nascimento").length > 1;
         const sameValue = (a, b) => fieldKey(a) === fieldKey(b);
@@ -1091,9 +1101,9 @@
                     ...identity.filter((v) => v.valor && v.valor !== name).map((v) => info(v.valor, v.label)),
                 ].filter(Boolean), 1) : personalRows())) +
             section("users", pj ? "Relacionamentos" : "Família e relacionamentos",
-                relatedRow("family", "Parentes", "pessoa") +
+                relatedRow("family", "Parentes", "pessoa", familyAction) +
                 relatedRow("others", "Vínculos", "rede") +
-                (pj ? "" : preset("investigativa_cpf", "Contatos e parentes", "email", "Contatos, endereços e parentes pelo CPF"))) +
+                (pj || familyHistory ? "" : preset("investigativa_cpf", "Contatos e parentes", "email", "Contatos, endereços e parentes pelo CPF"))) +
             section("empresa", "Empresas e vínculos societários",
                 relatedRow("company", pj ? "Sócios e empresas" : "Empresas", "empresa") +
                 preset("participacao_societaria", "Empresas", "empresa", "Participação societária na base nacional da Receita")) +
@@ -1483,8 +1493,10 @@
             button.onclick = async () => {
                 const death = button.dataset.check === "obito";
                 const complement = button.dataset.check === "complemento";
+                const family = button.dataset.check === "parentes";
                 const quod = button.dataset.check === "quod";
                 const title = {
+                    parentes: "Contatos e parentes",
                     quod: "Cadastro Quod",
                     complemento: "Complementar dados pessoais",
                     obito: "Consulta de óbito",
@@ -1495,7 +1507,7 @@
                 checkDialog.showModal();
                 const catalog = await stock.catch(() => null);
                 if (!checkDialog.open) return;
-                const sources = quod ? [["cadastro_quod", "Endereços e telefones"]] : complement ? complements : death
+                const sources = family ? [["investigativa_cpf", "Fonte privada"]] : quod ? [["cadastro_quod", "Endereços e telefones"]] : complement ? complements : death
                     ? [["obito", "Óbito por CPF"], ["obito_registro", "Localizar registro de óbito"]]
                     : [[pj ? "cadastro" : "cadastro_pf", title]];
                 if (death && completed.has("obito_parentescos"))
@@ -1512,7 +1524,7 @@
                         : `<button disabled>${icon(pending ? "clock" : "indisponivel")}${reason}</button>`;
                     return `<section><strong>${esc(label)}</strong>${fields ? `<small>${esc(fields)}</small>` : ""}${past ? `<a href="${escapeHtml(past.detalhes_url)}">Ver resultado ${esc(past.consultado_em)}${icon("arrow")}</a>` : ""}${action}</section>`;
                 });
-                const help = quod ? "Consulte os contatos associados a este documento na base da Quod."
+                const help = family ? "Consulte o resultado anterior ou atualize os contatos e vínculos deste CPF." : quod ? "Consulte os contatos associados a este documento na base da Quod."
                     : complement ? "As fontes abaixo podem preencher os campos indicados. Confira os resultados anteriores antes de consultar novamente."
                     : button.textContent;
                 checkBody.innerHTML = `<p>${esc(help)}</p>` + links.join("");

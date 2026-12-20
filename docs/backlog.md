@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) simplifica Parentes e mostra Sem protestos em verde nas negativas confirmadas.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) padroniza a posição e o tamanho das marcas das fontes na ficha.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) reúne Endereços em uma linha e destaca valores iguais em fontes distintas.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) cruza dados pessoais já consultados, aponta divergências e sugere fontes para os campos ausentes.
