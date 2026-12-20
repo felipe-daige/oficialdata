@@ -7,6 +7,10 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
+- [x] 20/12/2026 — A visão geral abre com “Processos” e atalhos para itens não lidos e compromissos de hoje quando houver. Minha carteira mantém a contagem.
+
+Log de 20/12/2026 — Visão geral, carteira, agenda e OAB usam as margens do Estúdio. A agenda mantém o aviso de prazos.
+
 - [x] 20/12/2026 — A carteira, a agenda, a caixa, a trilha, os documentos e os quadros usam o [seletor compartilhado](../../plataforma/sidebar.md#navegação-do-estúdio).
 
 Log 20/12/2026 — Validados o total de páginas da caixa, a troca de página no seletor de quadros e o cabeçalho com tema.

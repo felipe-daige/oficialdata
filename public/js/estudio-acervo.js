@@ -308,7 +308,7 @@ window.estudioAcervo = function ({
         const current = people ? peopleType : caseType;
         const kind = people ? "peopleType" : "caseType";
         return `<div class="shelf"><h1>${people ? "Pessoas e empresas" : "Casos"}</h1>
- <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select><p>${people ? "Abra a ficha para ver contatos, vínculos e o histórico de consultas." : "Abra o caso para revisar as próximas ações ou vá direto ao quadro."}</p></div>
+ <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select></div>
  <div class="flex tools">${people ? field("Nome, CPF, CNPJ ou caso", "search") : field("Buscar nos casos", "caseSearch", "", "Buscar por nome, documento, placa, telefone ou número do caso")}<div id="filters">${chips(filters, current, kind)}</div></div>
  <div class="box indexlist" id="results" aria-live="polite">Carregando…</div>`;
     }

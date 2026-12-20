@@ -1308,11 +1308,6 @@
     min-height: 40px;
     padding-inline: 14px;
 }
-#odstudio .shelf p {
-    color: var(--sub);
-    font-size: 16px;
-    margin-top: 7px;
-}
 #odstudio .indexlist .line {
     display: flex;
     gap: 19px;
@@ -2022,7 +2017,6 @@ body.acervo #odstudio {
         font-size: clamp(21px, 5.7cqw, 26px);
         line-height: 1.1;
     }
-    #odstudio .shelf p,
     #odstudio #filters {
         display: none;
     }
@@ -2136,3 +2130,24 @@ body.acervo #odstudio {
 }
 #odstudio #acervoMenu { margin-right: auto; }
 #odstudio .bar .newcase { order: 1; }
+
+
+@media (min-width: 821px) {
+    #odstudio .wrap, #odstudio .wrap.page {
+        max-width: var(--studio-width);
+        padding-inline: var(--studio-x);
+    }
+    #odstudio .bar .wrap, #odstudio:has(.hero) .bar .wrap {
+        height: var(--studio-bar);
+    }
+    #odstudio .wrap.page:not(:has(.hero)) {
+        padding-block: var(--studio-y);
+    }
+    #odstudio .shelf h1 {
+        font: var(--studio-title);
+        letter-spacing: -0.04em;
+    }
+    #odstudio .page:not(:has(.hero)) .tools {
+        margin-block: var(--studio-gap);
+    }
+}

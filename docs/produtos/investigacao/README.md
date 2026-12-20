@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Títulos e margens do Estúdio usam as variáveis de `estudio.css`. Casos e Pessoas dispensam as instruções fixas. Consultas distribui os destaques pela altura disponível e identifica a revisão gratuita no Histórico.
+
+Log de 20/12/2026 — Em notebook e desktop, margens fluidas e largura máxima de 1.580 px. A partir de 921 px os destaques e a seleção de fichas terminam juntos. Busca, filtros e listas extensas mantêm rolagem.
+
 - [x] 20/12/2026 — A lista de Casos mantém três colunas de ações com ícones. “Sem ficha” ocupa a coluna central quando não há perfil do alvo. No celular os rótulos são Caso, Ficha e Quadro.
 
 - [x] 20/12/2026 — [Navegação compartilhada](../../plataforma/sidebar.md#navegação-do-estúdio) e salto de página em Pessoas, seleção de fichas, catálogo e histórico. A lista usa 40 pessoas, o seletor usa 5 e o catálogo mostra até 12 consultas por página.

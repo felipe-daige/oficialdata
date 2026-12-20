@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com cabeçalhos compactos, margens compartilhadas e destaques de Consultas ajustados à altura da janela.
+
 - [x] 20/12/2026 — [Casos do Estúdio](produtos/investigacao/README.md) alinha os botões de caso, ficha e quadro mesmo sem ficha vinculada.
 
 - [x] 20/12/2026 — [Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com cabeçalho, menu lateral, cotas, paginação comum e telas de Relatórios, Tarefas, Equipe e Planos e preços.

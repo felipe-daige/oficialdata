@@ -26,7 +26,7 @@
     </div>
     <div class="wrap">
         <div class="line intro">
-            <div><h1>{{ $titulo }}</h1><p>{{ $descricao }}</p></div>
+            <h1>{{ $titulo }}</h1>
             <div id="summary">@yield('resumo')</div>
         </div>
         @if(session('success'))<p role="status">{{ session('success') }}</p>@endif

@@ -1,4 +1,4 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Relatórios', 'descricao' => 'Acompanhe seus pedidos e baixe os relatórios disponíveis.'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Relatórios'])
 
 @section('acao')
     <a class="primary" id="add" href="{{ route('app.relatorios.index') }}" aria-label="Novo relatório">

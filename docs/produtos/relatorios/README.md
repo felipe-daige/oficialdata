@@ -7,6 +7,10 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 
 ## Relatórios no Estúdio
 
+- [x] 20/12/2026 — Cabeçalho compacto em Relatórios, com o resumo e as ações da conta.
+
+Log 20/12/2026 — O painel usa as margens compartilhadas do Estúdio e dispensa a descrição fixa.
+
 - [x] 20/12/2026 — `/app/relatorios/historico?estudio=1` mantém a consulta da conta e os filtros do histórico. Novo relatório e Acompanhar abrem o fluxo de pedidos. O download depende do endereço liberado pelo serviço.
 
 Log 20/12/2026 — Testes de isolamento, restrição do piloto e paginação com filtros.

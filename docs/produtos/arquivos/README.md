@@ -9,6 +9,10 @@ tags: [produtos, arquivos]
 
 ## Documentos no Estúdio
 
+- [x] 20/12/2026 — O cabeçalho mantém o uso de armazenamento e o acesso a Gerenciar junto ao título.
+
+Log de 20/12/2026 — Resumo compacto no desktop e empilhado no celular, com margens do Estúdio.
+
 - [x] 20/12/2026 — Documentos usa o seletor de páginas compartilhado com Relatórios e Tarefas.
 
 Log 20/12/2026 — Conferida a preservação de origem e busca ao mudar de página.

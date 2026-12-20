@@ -1,4 +1,4 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo'=>'Monitoramento','descricao'=>'Acompanhe mudanças nas consultas de pessoas e empresas.'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo'=>'Monitoramento'])
 
 @section('acao')
     <a class="primary" id="add" href="{{ route('app.monitoramento.nova') }}"><span data-icon="plus"></span>Novo<span class="pc">monitoramento</span></a>
