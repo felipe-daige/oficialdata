@@ -1980,6 +1980,35 @@ html:has(#odstudio dialog[open]) {
     }
 }
 
+/* Quando faltar espaço para o CNPJ, leve a data ou a ação para a linha seguinte. */
+#odstudio :is(#recent, .paths) {
+    container: identificacao / inline-size;
+}
+@container identificacao (max-width: 346px) {
+    #odstudio #recent .line {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        row-gap: 2px;
+    }
+    #odstudio #recent .when {
+        grid-column: 2;
+    }
+}
+@container identificacao (max-width: 402px) {
+    #odstudio .paths .line {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 3px 8px;
+        padding-inline: 10px;
+    }
+    #odstudio .paths .stack {
+        grid-column: 2 / -1;
+    }
+    #odstudio .paths .openLabel {
+        grid-column: 2;
+    }
+}
+
 /* A navegação do acervo usa o mesmo menu do quadro e do perfil. */
 body.acervo #odstudio {
     margin-left: var(--rail);

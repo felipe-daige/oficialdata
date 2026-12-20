@@ -5,6 +5,24 @@ owner: OficialData
 tags: [plataforma, design-system]
 ---
 
+## Nomes e documentos no Estúdio
+
+- [x] 20/12/2026 — Nos Estúdios de Investigação e Processos, nomes de pessoas e empresas,
+  títulos de casos e documentos e rótulos seguem a mesma grafia. Exemplos incluem **Marina
+  da Costa Prado**, **Horizonte Logística LTDA**, **Pessoa ou Empresa** e **Tipo de Documento**.
+  Conectivos internos ficam em minúsculas. As iniciais usam as duas primeiras palavras
+  significativas, como **MC** em Marina da Costa.
+
+Use `tituloEstudio(valor)` de `public/js/estudio-titulos.js` antes do escape de HTML e
+`iniciaisEstudio(nome)` nos avatares. Nos painéis Blade, marque com `data-titulo-estudio`
+apenas elementos de texto simples. O painel aplica a regra também ao abrir cartões de
+documentos carregados sob demanda. Preserve a grafia de siglas, identificadores, arquivos
+enviados, mensagens e conteúdo oficial. Campos de entrada, busca, agrupamento, gravação e
+exportação continuam usando os valores originais.
+
+Log 20/12/2026 — A regra fica restrita aos scripts e painéis do Estúdio. Testes de grafia
+em `tests/Frontend/estudio-titulos.test.mjs` e de navegação em `tests/Browser/estudio*.mjs`.
+
 ## Selo de cota por fonte
 
 - [x] O selo mostra **uso/limite** e o período. Um anel indica o uso da conta. Quando a consulta exige pagamento, o selo fica âmbar e exibe o preço ao lado. A descrição acessível mantém o tipo de cota e as condições completas.

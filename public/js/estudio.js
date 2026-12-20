@@ -114,6 +114,9 @@
         return `<span class="badge pfAgreement" data-tone="green" style="${badgeStyle("green")}" title="${esc(description)}" aria-label="${esc(description)}">${icon("check")}${unique.length} fontes</span>`;
     }
     const fieldKey = (value) => normalizeText(value).trim().replace(/\s+/g, " ");
+    const identityValue = ({ label, valor }) =>
+        /^(?:nome|nome completo|nome empresarial|nome fantasia|razao social|mae|pai|nome da mae|nome do pai|representante legal)$/.test(fieldKey(label))
+            ? tituloEstudio(valor) : valor;
     function identityFields(data, node, family, neighbor) {
         const seen = new Set();
         const fields = [];
@@ -175,19 +178,14 @@
         (d || "").length === 11
             ? d.replace(/(...)(...)(...)(..)/, "$1.$2.$3-$4")
             : (d || "").replace(/(..)(...)(...)(....)(..)/, "$1.$2.$3/$4-$5");
-    const initials = (v) =>
-        String(v || "")
-            .split(" ")
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((w) => w[0])
-            .join("")
-            .toUpperCase();
+    const initials = iniciaisEstudio;
     const src = (v) =>
         ({
             cadastro_quod: "Quod",
             cadastro_pf: "Receita Federal",
             renda_presumida: "Sollos",
+            confirmacao_veicular: "Confirmação Veicular",
+            titular_telefone: "Titular do Telefone",
             investigativa_cpf: "Fonte privada",
             cadastro: "Receita Federal",
         })[v] || String(v || "Acervo").replaceAll("_", " ");
@@ -485,8 +483,8 @@
                 : "CNPJ"
             : {
                   nome: "Nome",
-                  razao_social: "Razão social",
-                  cpf_mascarado: "CPF parcial",
+                  razao_social: "Razão Social",
+                  cpf_mascarado: "CPF Parcial",
                   telefone: "Telefone",
                   email: "E-mail",
                   placa: "Placa",
@@ -558,7 +556,7 @@
         if (!n || n.tipo_informacao || n.estado === "bem" || n.estado === "processo") return "";
         const doc = compactDocument(String(n.documento || ""));
         if (/^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc)) return fmt(doc);
-        return n.mascara ? "CPF parcial " + n.mascara : "";
+        return n.mascara ? "CPF Parcial " + n.mascara : "";
     }
     const nodeDocumentLine = (n) => {
         const doc = nodeDocument(n);
@@ -568,7 +566,7 @@
         n.tipo_informacao &&
         ["telefone", "email", "localizacao"].includes(n.tipo_informacao)
             ? n.sub || n.rotulo
-            : n.rotulo;
+            : ["pessoa", "empresa"].includes(kind(n)) ? tituloEstudio(n.rotulo) : n.rotulo;
     function simple(k, v) {
         return `<div class="item identity"><small>${esc(k)}</small><span class="grow">${esc(v)}</span></div>`;
     }
@@ -638,7 +636,7 @@
                 .join("");
         sheet.innerHTML = `<div class="catalogTools">
             ${goal ? `<button class="link" id="goalFilter" aria-label="Remover filtro de objetivo">${icon(goal.icon)}${goal.title} ${icon("cross")}</button>` : ""}
-            <div class="lookup">${icon("busca")}<input type="search" id="find" placeholder="Nome, assunto ou órgão" aria-label="Pesquisar fontes" value="${esc(query)}"></div>
+            <div class="lookup">${icon("busca")}<input type="search" id="find" placeholder="Nome, Assunto ou Órgão" aria-label="Pesquisar fontes" value="${esc(query)}"></div>
             ${tabsFor([
                 ["all", "Todas"],
                 ["fav", "Favoritas"],
@@ -647,7 +645,7 @@
             <div class="pickers"><select id="category" aria-label="Categoria"><option value="">Todas as categorias</option>${options("grupo")}</select>
             <button id="refine" class="secondary" aria-expanded="false" aria-controls="extra">${icon("filter")}Filtros</button></div>
             <div id="extra" hidden><select id="scope" aria-label="Esfera"><option value="">Todas as esferas</option>${options("esfera")}</select>
-            <select id="state" aria-label="Presença na ficha"><option value="">Todas as fontes</option><option value="new">Sem histórico</option><option value="board">No quadro</option></select></div>
+            <select id="state" aria-label="Presença na Ficha"><option value="">Todas as fontes</option><option value="new">Sem histórico</option><option value="board">No quadro</option></select></div>
             </div><div class="line resultCount"><span id="match" role="status"></span><button class="link" id="reset">Limpar filtros</button></div><div id="list"></div>`;
         let mode = "all";
         const list = $("#list"),
@@ -711,8 +709,8 @@
                         return `<div class="sourceRow">
                 <a class="sourceOpen" href="${escapeHtml(mode === "past" && h?.detalhes_url ? h.detalhes_url : c.url)}">
                 ${mark(c.marca, /judic|process|justi/i.test(c.grupo) ? "processo" : "doc")}
-                <span class="grow"><span class="sourceName" title="${esc(c.nome)}">${esc(c.nome)}</span><small>${esc(c.marca?.nome || c.grupo)}${mode === "past" && h?.consultado_em ? " · " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</a>
-                <button class="star" data-star="${esc(c.chave)}" aria-pressed="${saved}" aria-label="Favoritar ${esc(c.nome)}" title="${saved ? "Remover dos favoritos" : "Favoritar neste navegador"}">${icon("star")}</button></div>`;
+                <span class="grow"><span class="sourceName" title="${esc(tituloEstudio(c.nome))}">${esc(tituloEstudio(c.nome))}</span><small>${esc(c.marca?.nome || tituloEstudio(c.grupo))}${mode === "past" && h?.consultado_em ? " · " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</a>
+                <button class="star" data-star="${esc(c.chave)}" aria-pressed="${saved}" aria-label="Favoritar ${esc(tituloEstudio(c.nome))}" title="${saved ? "Remover dos favoritos" : "Favoritar neste navegador"}">${icon("star")}</button></div>`;
                     })
                     .join("") ||
                 `<div class="quiet">${icon(mode === "fav" ? "star" : "busca")}${mode === "fav" && !favorites.size ? "Use a estrela para guardar uma fonte neste navegador." : mode === "past" ? "Nenhuma fonte disponível com histórico para esta seleção. Veja todos os resultados em Origens." : "Nenhuma fonte encontrada. Tente outro filtro."}</div>`;
@@ -803,7 +801,7 @@
     const helpers = {
         $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, initials, start, src, normalizeText,
         kind, label, nodeDocument, nodeDocumentLine, contactActions, copyContact, contactText, seenDate, catalogSheet,
-        mark, dateKey, familyEdge, identityFields, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
+        mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
     };
     let board, profile;
     async function features(name) {

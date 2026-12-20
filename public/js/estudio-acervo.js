@@ -128,21 +128,21 @@ window.estudioAcervo = function ({
     ];
     const highlights = [
         [
-            "Localizar pessoa",
+            "Localizar Pessoa",
             "Endereços e telefones · Quod",
             "/images/orgaos/quod-estudio.png",
             0,
             ["cadastro_quod"],
         ],
         [
-            "Sócios e empresas",
+            "Sócios e Empresas",
             "Participações · Receita Federal",
             "/images/orgaos/receita-federal.svg",
             3,
             ["participacao_societaria"],
         ],
         [
-            "Score de crédito",
+            "Score de Crédito",
             "CPF ou CNPJ · Sollos IT",
             "/images/orgaos/sollos-estudio.png",
             2,
@@ -151,9 +151,9 @@ window.estudioAcervo = function ({
         ["Protestos", "Títulos protestados · CENPROT", "/images/orgaos/cenprot.png", 2, ["protestos"]],
     ];
     const property = [
-        ["Pesquisa prévia", "Buscar por CPF ou CNPJ", "pesquisa_previa_bens"],
-        ["Ver matrícula", "Imagem do registro", "registradores_matricula_direta"],
-        ["Inteiro teor", "Certidão digital da matrícula", "registradores_certidao_direta"],
+        ["Pesquisa Prévia", "Buscar por CPF ou CNPJ", "pesquisa_previa_bens"],
+        ["Ver Matrícula", "Imagem do Registro", "registradores_matricula_direta"],
+        ["Inteiro Teor", "Certidão Digital da Matrícula", "registradores_certidao_direta"],
     ];
     const states = { revisar: "A revisar", andamento: "Em andamento", concluido: "Concluído" };
     const action = (key, label, cls = "link", attrs = "") =>
@@ -180,7 +180,7 @@ window.estudioAcervo = function ({
         `<span class="avatar ${p.documento.length === 14 ? "company" : ""}">${p.documento.length === 14 ? icon("empresa") : p.nome ? esc(initials(p.nome)) : icon("pessoa")}</span>`;
     const personName = (p) => {
         const nome = p.nome?.trim();
-        if (nome && compactDocument(nome) !== p.documento) return nome;
+        if (nome && compactDocument(nome) !== p.documento) return tituloEstudio(nome);
         return p.documento.length === 11 ? "Nome não informado" : "Razão social não informada";
     };
     const personLabel = (p) => (p.documento.length === 11 ? "CPF " : "CNPJ ") + fmt(p.documento);
@@ -223,23 +223,23 @@ window.estudioAcervo = function ({
         return `<div class="hero">${art}<h1>Quem você quer investigar?</h1>
  <form id="quick">${field("Nome, CPF ou CNPJ", "target", '<button class="primary">Buscar ' + arrow + "</button>")}</form>
  <div class="chips goals">${goals.map((g, i) => action("goal:" + i, icon(g.icon) + names[i], "", `data-goal="${g.key}"`)).join("")}</div></div>
- <div class="registry">${heading("Registro de imóveis <span>ONR</span>", action("fees:3", "Ver emolumentos " + icon("arrow")))}
+ <div class="registry">${heading("Registro de Imóveis <span>ONR</span>", action("fees:3", "Ver emolumentos " + icon("arrow")))}
  <div class="shortcuts">${property.map(([title, sub], i) => action("fees:" + i, drawings[i] + pair(title, sub), "service")).join("")}</div></div>
- <div class="cols"><div>${heading("Casos recentes", link("#casos", "Ver todos " + arrow))}<div class="box" id="recent" aria-live="polite">Carregando…</div></div>
- <div class="features">${heading("Consultas em destaque", link("#consultas", "Ver todas " + arrow))}<div class="box">${highlights.map(([title, sub, file], i) => action("highlight:" + i, `<span class="provider"><img src="${file}" alt=""></span>` + pair(title, sub) + arrow, "line")).join("")}</div></div></div>`;
+ <div class="cols"><div>${heading("Casos Recentes", link("#casos", "Ver todos " + arrow))}<div class="box" id="recent" aria-live="polite">Carregando…</div></div>
+ <div class="features">${heading("Consultas em Destaque", link("#consultas", "Ver todas " + arrow))}<div class="box">${highlights.map(([title, sub, file], i) => action("highlight:" + i, `<span class="provider"><img src="${file}" alt=""></span>` + pair(title, sub) + arrow, "line")).join("")}</div></div></div>`;
     }
     const phoneLabel = (value) => value.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3");
     function caseIdentity(c) {
-        if (c.placa) return [c.placa, "Placa do veículo"];
+        if (c.placa) return [c.placa, "Placa do Veículo"];
         if (c.telefone) return [phoneLabel(c.telefone), "Telefone"];
         const doc = c.alvo_documento;
         const name = [c.alvo_nome, c.nome_ficha, c.nome]
             .map((v) => v?.trim())
             .find((v) => v && compactDocument(v) !== compactDocument(doc || ""));
         if (c.alvo_tipo === "documento" && doc)
-            return [name || personName({ documento: doc }), personLabel({ documento: doc })];
+            return [tituloEstudio(name) || personName({ documento: doc }), personLabel({ documento: doc })];
         const pending = { nome: "CPF a identificar", razao_social: "CNPJ a identificar" };
-        return [name || "Caso " + c.id, pending[c.alvo_tipo] || [category(c), doc].filter(Boolean).join(" ")];
+        return [tituloEstudio(name) || "Caso " + c.id, pending[c.alvo_tipo] || [category(c), doc].filter(Boolean).join(" ")];
     }
     const status = (s) =>
         `<span class="tag ${s === "revisar" ? "amber" : ""}">${states[s] || states.andamento}</span>`;
@@ -259,7 +259,7 @@ window.estudioAcervo = function ({
                 `aria-label="${esc(label)}" title="${esc(detail)}"`,
             );
         const title = c.nome && !c.placa && !c.telefone && !normalizeText(name).startsWith(normalizeText(c.nome.trim()))
-            && compactDocument(c.nome) !== c.alvo_documento ? c.nome : "";
+            && compactDocument(c.nome) !== c.alvo_documento ? tituloEstudio(c.nome) : "";
         const meta = ["#" + c.id, title, c.tarefa].filter(Boolean).join(" · ");
         const identity = `<span class="grow stack"><b title="${esc(name)}">${esc(name)}</b><span class="sub caseDocument">${esc(detail)}</span><span class="sub caseMeta">${esc(meta)}</span></span>`;
         const button = (href, glyph, label, cls = "") =>
@@ -325,10 +325,10 @@ window.estudioAcervo = function ({
         $(quick ? "#recent" : "#results").innerHTML =
             (list.map((c) => caseLine(c, quick)).join("") ||
                 empty(filtered ? "Nenhum caso com esses filtros." : "Comece com um CPF ou CNPJ para abrir seu primeiro caso.") +
-                action(filtered ? "resetCases" : "new", filtered ? "Limpar filtros" : "Novo caso")) +
+                action(filtered ? "resetCases" : "new", filtered ? "Limpar filtros" : "Novo Caso")) +
             (!quick && pages > 1 ? paginacaoEstudio(casePage, pages) : "");
     }
-    const types = { "": "Todos", PF: "Pessoas físicas", PJ: "Empresas" };
+    const types = { "": "Todos", PF: "Pessoas Físicas", PJ: "Empresas" };
     const compactList = matchMedia("(max-width: 374px)");
     const searchHint = (people) => compactList.matches ? "Buscar" : people ? "Buscar pessoas" : "Buscar nos casos";
     compactList.addEventListener("change", () => {
@@ -340,7 +340,7 @@ window.estudioAcervo = function ({
         const current = people ? peopleType : caseType;
         const kind = people ? "peopleType" : "caseType";
         const search = people
-            ? field(searchHint(true), "search", "", "Nome, CPF, CNPJ ou caso")
+            ? field(searchHint(true), "search", "", "Nome, CPF, CNPJ ou Caso")
             : field(searchHint(false), "caseSearch", "", "Buscar por nome, documento, placa, telefone ou número do caso");
         return `<div class="flex tools">${search}
  <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select>
@@ -454,13 +454,13 @@ window.estudioAcervo = function ({
                 $("#results").innerHTML =
                     (r.pessoas
                         .map((p) => {
-                            const origin = esc(p.papel) + " · " + esc(src(p.fonte));
+                            const origin = esc(tituloEstudio(p.papel)) + " · " + esc(tituloEstudio(src(p.fonte)));
                             return profileLink(
                                 p,
                                 `<span class="place sub" title="${origin}">${origin}</span><span class="linked">${icon("folder")}${Number(p.casos || 0)} ${Number(p.casos) === 1 ? "caso" : "casos"}</span>`,
                             );
                         })
-                        .join("") || empty("Nenhuma ficha encontrada.") + action("newPerson", "Nova pessoa ou empresa", "link", 'aria-haspopup="dialog"')) +
+                        .join("") || empty("Nenhuma ficha encontrada.") + action("newPerson", "Nova Pessoa ou Empresa", "link", 'aria-haspopup="dialog"')) +
                     paginacaoEstudio(peoplePage, r.paginas);
                 if (focus) $('#results [data-row="' + Number(focus) + '"]')?.focus({ preventScroll: true });
             },
@@ -513,15 +513,15 @@ window.estudioAcervo = function ({
             const people = activeRoute === "pessoas";
             if (people) {
                 setHeader("Pessoas", {
-                    actions: action("newPerson", icon("plus") + '<span class="studioWide">Nova pessoa ou empresa</span><span class="studioShort">Nova ficha</span>',
-                        "primary", 'aria-label="Nova pessoa ou empresa" aria-haspopup="dialog"'),
+                    actions: action("newPerson", icon("plus") + '<span class="studioWide">Nova Pessoa ou Empresa</span><span class="studioShort">Nova Ficha</span>',
+                        "primary", 'aria-label="Nova Pessoa ou Empresa" aria-haspopup="dialog"'),
                 });
                 document.querySelector("#studioActions [data-act=newPerson]").onclick = newPerson;
             } else {
                 setHeader(activeRoute === "inicio" ? "Início" : "Casos", {
                     isHome: activeRoute === "inicio",
                     pageTitle: activeRoute !== "inicio",
-                    actions: action("new", icon("plus") + "Novo caso", "primary", 'aria-haspopup="dialog"'),
+                    actions: action("new", icon("plus") + "Novo Caso", "primary", 'aria-haspopup="dialog"'),
                 });
                 document.querySelector("#studioActions [data-act=new]").onclick = () => openNew();
             }
@@ -568,7 +568,7 @@ window.estudioAcervo = function ({
             const n = nodes.get(p.meio);
             return `<div class="hint"><h3>${esc(n?.rotulo || "Contato")} em comum</h3><p>${esc(n?.sub)} · ${esc(
                 p.pessoas
-                    .map((k) => nodes.get(k)?.rotulo)
+                    .map((k) => tituloEstudio(nodes.get(k)?.rotulo))
                     .filter(Boolean)
                     .join(" e "),
             )}</p>${action("clue:" + i, "Comparar fontes " + arrow)}</div>`;
@@ -578,7 +578,7 @@ window.estudioAcervo = function ({
      .slice(0, 5)
      .map(
          (a) =>
-             `<div class="hint"><h3>${esc(a.rotulo || a.vinculo)}</h3><p>${esc(nodes.get(a.de)?.rotulo)} · ${esc(nodes.get(a.para)?.rotulo)}</p>${link("#perfil/" + Number(c.pessoas[a.para]), "Abrir ficha " + arrow)}</div>`,
+             `<div class="hint"><h3>${esc(a.rotulo || a.vinculo)}</h3><p>${esc(tituloEstudio(nodes.get(a.de)?.rotulo))} · ${esc(tituloEstudio(nodes.get(a.para)?.rotulo))}</p>${link("#perfil/" + Number(c.pessoas[a.para]), "Abrir ficha " + arrow)}</div>`,
      )
      .join(
          "",
@@ -588,11 +588,11 @@ window.estudioAcervo = function ({
     function renderCase() {
         const c = caseData;
         $("#workspace").innerHTML =
-            `<div class="flex caseTitle">${folderArt}<h1 class="grow">${esc(c.nome)}</h1>${status(c.layout.situacao)}</div>
+            `<div class="flex caseTitle">${folderArt}<h1 class="grow">${esc(tituloEstudio(c.nome))}</h1>${status(c.layout.situacao)}</div>
  <div class="worknext">${icon("flag")}<div class="grow stack"><b>${c.layout.situacao === "concluido" ? "Encerramento" : "Próxima ação"}</b>${esc(c.layout.tarefa || "Defina o próximo passo do caso.")}</div>${action("task", "Editar")}</div>
- <div class="cols"><div>${heading("Pessoas e empresas", action("attach", icon("plus") + "Adicionar"))}<div class="box paths" id="casePeople">${members(c)}</div>
+ <div class="cols"><div>${heading("Pessoas e Empresas", action("attach", icon("plus") + "Adicionar"))}<div class="box paths" id="casePeople">${members(c)}</div>
  <div class="notebook">${heading("Anotações", action("note", c.layout.nota ? "Editar" : "Anotar"))}<div class="note">${esc(c.layout.nota || "Registre aqui o que já foi verificado.")}</div></div></div>
- <div>${heading("Ligações no caso")}<div class="box" id="caseLinks" aria-live="polite">${linksInCase(c)}</div></div></div>`;
+ <div>${heading("Ligações no Caso")}<div class="box" id="caseLinks" aria-live="polite">${linksInCase(c)}</div></div></div>`;
     }
     function closePanel() {
         const el = $("dialog");
@@ -638,13 +638,13 @@ window.estudioAcervo = function ({
         const d = openPanel("newPerson");
         panel(
             d,
-            "Nova pessoa ou empresa",
+            "Nova Pessoa ou Empresa",
             `<form id="personForm" class="editor" method="post">
                 <p class="sub">Salve sem abrir um caso ou fazer uma consulta.</p>
                 <label>CPF ou CNPJ
                     <input name="documento" data-mascara="documento" maxlength="20" autocomplete="off" required>
                 </label>
-                <label><span>Nome ou razão social <span class="sub">(opcional)</span></span>
+                <label><span>Nome ou Razão Social <span class="sub">(opcional)</span></span>
                     <input name="nome" maxlength="120" autocomplete="off">
                 </label>
                 <p class="sub">Se o documento já tiver ficha, ela será aberta.</p>
@@ -687,7 +687,7 @@ window.estudioAcervo = function ({
         panel(
             d,
             note ? "Anotações" : "Próxima ação",
-            `<div class="editor"><h3>${esc(c.nome)}</h3><label>${note ? "O que você verificou?" : "O que falta fazer?"}<textarea id="memo" maxlength="${note ? 10000 : 140}">${esc(note ? c.layout.nota : c.layout.tarefa)}</textarea></label>
+            `<div class="editor"><h3>${esc(tituloEstudio(c.nome))}</h3><label>${note ? "O que você verificou?" : "O que falta fazer?"}<textarea id="memo" maxlength="${note ? 10000 : 140}">${esc(note ? c.layout.nota : c.layout.tarefa)}</textarea></label>
  ${
      note
          ? ""
@@ -725,15 +725,15 @@ window.estudioAcervo = function ({
             openPanel("clue"),
             "Comparar fontes",
             `<h3>${esc(n?.sub || n?.rotulo)}</h3><p>Uma coincidência de contato é uma pista. Confira a origem antes de concluir que existe um vínculo.</p>
- ${entries.map((a) => link("#perfil/" + Number(c.pessoas[a.de]), pair(c.rede.nos.find((n) => n.id === a.de)?.rotulo, [(a.fontes || [a.fonte]).map(src).join(", "), a.visto_em].filter(Boolean).join(" · ")) + icon("arrow"), "line")).join("")}
- ${(p.outros_casos || []).map((o) => link("#resumo/" + Number(o.id), pair(o.nome, "Outro caso com o mesmo contato") + icon("arrow"), "line")).join("")}`,
+ ${entries.map((a) => link("#perfil/" + Number(c.pessoas[a.de]), pair(tituloEstudio(c.rede.nos.find((n) => n.id === a.de)?.rotulo), [(a.fontes || [a.fonte]).map(src).join(", "), a.visto_em].filter(Boolean).join(" · ")) + icon("arrow"), "line")).join("")}
+ ${(p.outros_casos || []).map((o) => link("#resumo/" + Number(o.id), pair(tituloEstudio(o.nome), "Outro caso com o mesmo contato") + icon("arrow"), "line")).join("")}`,
             action("close", "Voltar") + link("#caso/" + Number(c.id), "Abrir quadro", "primary"),
         );
     }
     let fees;
     async function propertyPanel(i) {
         const d = openPanel("fees", { service: i });
-        panel(d, "Registro de imóveis", empty("Carregando emolumentos…"));
+        panel(d, "Registro de Imóveis", empty("Carregando emolumentos…"));
         fees ??= await api("/emolumentos");
         if (d !== dialogState) return;
         d.uf = Object.keys(fees).includes("SP") ? "SP" : Object.keys(fees)[0];
@@ -756,7 +756,7 @@ window.estudioAcervo = function ({
             i === 3 ? "Emolumentos" : property[i][0],
             `<div class="fees"><p>${["Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.", "Consulte o custo de visualizar a imagem da matrícula.", "Consulte o custo da certidão digital de inteiro teor.", "Compare os valores de referência do registro de imóveis."][i]}</p>
  <div class="feegrid"><label>Estado<select id="uf">${options(Object.keys(fees), d.uf)}</select></label>${i === 0 ? "" : `<label>Município<select id="city">${options(towns, d.city)}</select></label>`}</div>
- ${["Pesquisa prévia · " + d.uf, "Visualização de matrícula", "Certidão de inteiro teor"].map((v, j) => (i === 3 || i === j ? `<div class="amount"><span>${v}</span><b>${Number(values[j]) > 0 ? Number(values[j]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>` : "")).join("")}
+ ${["Pesquisa Prévia · " + d.uf, "Visualização de Matrícula", "Certidão de Inteiro Teor"].map((v, j) => (i === 3 || i === j ? `<div class="amount"><span>${v}</span><b>${Number(values[j]) > 0 ? Number(values[j]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>` : "")).join("")}
  <p>ONR / RI Digital. ${i === 0 ? "" : "Referência do 1º registro de imóveis em " + esc(data.medido_em?.split("-").reverse().join("/")) + ". "}O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
             action("close", "Fechar") +
                 (i === 3
@@ -808,7 +808,7 @@ window.estudioAcervo = function ({
             d,
             `<h3>${pf ? "Escolha uma pessoa" : "Escolha uma pessoa ou empresa"}</h3>
  ${field(pf ? "Nome ou CPF" : "Nome, CPF ou CNPJ", "findPerson")}${pf ? "" : chips(types, d.type, "pickType")}<div id="pickList" aria-live="polite"></div>`,
-            action("new", icon("plus") + "Novo caso") + '<div class="dpages"></div>',
+            action("new", icon("plus") + "Novo Caso") + '<div class="dpages"></div>',
         );
         $("#findPerson").value = d.query;
         if (window.innerWidth > 755) $("#findPerson").focus();
@@ -902,7 +902,7 @@ window.estudioAcervo = function ({
         const available = d.items
             .map(
                 (c, i) =>
-                    `<label class="doption">${icon(goals[d.g].icon)}${pair(c.nome, c.preco_label || "Ver preço na revisão")}<input type="radio" name="origin" value="${i}" ${d.choice === String(i) ? "checked" : ""}></label>`,
+                    `<label class="doption">${icon(goals[d.g].icon)}${pair(tituloEstudio(c.nome), c.preco_label || "Ver preço na revisão")}<input type="radio" name="origin" value="${i}" ${d.choice === String(i) ? "checked" : ""}></label>`,
             )
             .join("");
         flowPanel(
@@ -943,7 +943,8 @@ window.estudioAcervo = function ({
                             !(d.feature === 1 && sources.includes("cadastro")))))
             )
                 continue;
-            const label = info ? n.sub || n.rotulo : n.rotulo;
+            const label = info ? n.sub || n.rotulo
+                : ["PF", "PJ"].includes(n.tipo_pessoa) ? tituloEstudio(n.rotulo) : n.rotulo;
             const meta = [edge.rotulo, ...sources.map(src), edge.visto_em].filter(Boolean).join(" · ");
             const related = profile.pessoas[n.id];
             rows.set(
@@ -976,7 +977,7 @@ window.estudioAcervo = function ({
             flowPanel(
                 d,
                 target(d) +
-                    `<h3>${esc(c.nome)}</h3><p>${esc(c.grupo)} · ${esc(c.preco_label || "Preço sob consulta")}</p><p>Na próxima tela, confira os requisitos e o valor final antes de confirmar.</p>`,
+                    `<h3>${esc(tituloEstudio(c.nome))}</h3><p>${esc(tituloEstudio(c.grupo))} · ${esc(c.preco_label || "Preço sob consulta")}</p><p>Na próxima tela, confira os requisitos e o valor final antes de confirmar.</p>`,
                 back + link(c.url, "Ir para consulta " + arrow, "primary"),
             );
             return;

@@ -2,7 +2,7 @@
 export function createBoard({
     $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, initials, start, src, normalizeText,
     kind, label, nodeDocument, nodeDocumentLine, contactActions, copyContact, contactText, seenDate, catalogSheet,
-    mark, dateKey, familyEdge, identityFields, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
+    mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
     render, goalFor, simple, heading, tabsFor, setMode, tabs,
 }) {
     let active, selected, tab, zoom, x, y, filter, coords = {}, saveChain = Promise.resolve();
@@ -32,7 +32,7 @@ export function createBoard({
         filter = "Rede";
         coords = {};
         const a = active;
-        setHeader((a.rede.truncado ? "Parcial · " : "") + displayText(a.nome), {
+        setHeader((a.rede.truncado ? "Parcial · " : "") + displayText(tituloEstudio(a.nome)), {
             back: {
                 label: "Caso " + a.id,
                 href: "#resumo/" + Number(a.id),
@@ -47,7 +47,7 @@ export function createBoard({
             `<div class="board"><div class="space"><div id="viewport"><div id="world"></div></div>
  <div class="tools top">${["Rede", "Conexões", "Endereços", "Bens", "Processos"].map((t) => `<button data-filter="${t}">${t}</button>`).join("")}</div>
  <dialog id="nodePicker"><div class="line"><h2>Itens do quadro</h2><button aria-label="Fechar lista">${icon("cross")}</button></div>
- <div class="lookup">${icon("busca")}<input type="search" aria-label="Buscar no quadro" placeholder="Nome, CPF, CNPJ ou contato"></div><div id="nodeResults"></div></dialog>
+ <div class="lookup">${icon("busca")}<input type="search" aria-label="Buscar no quadro" placeholder="Nome, CPF, CNPJ ou Contato"></div><div id="nodeResults"></div></dialog>
  <div class="tools bottom"><button id="browseNodes">${icon("list")}Lista</button><button title="Diminuir" id="out">${icon("minus")}</button><span id="scale"></span><button title="Ampliar" id="in">${icon("plus")}</button><button title="Enquadrar" id="fit">${icon("expandir")}</button><button title="Organizar" id="organize">${icon("organizar")}</button></div>
  <div class="tools legend"><i></i>Registro <i></i>Pista</div></div><section id="drawer" hidden></section></div>`;
         all("[data-filter]").forEach(
@@ -558,7 +558,7 @@ export function createBoard({
     }
     function sourceTrail(sheet, f, history, activeId) {
         const groups = [
-            ["case", "rede", "Casos e vínculos", []],
+            ["case", "rede", "Casos e Vínculos", []],
             ["batch", "busca", "Consultas de origem", []],
             ["history", "doc", "Resultados e comprovantes", history],
         ];
@@ -570,9 +570,9 @@ export function createBoard({
                 : o.investigacao_id && o.investigacao_id !== activeId
                   ? "#caso/" + Number(o.investigacao_id)
                   : "";
-            const title = o.nome || o.papel;
+            const title = tituloEstudio(o.nome || o.papel);
             const details = [
-                o.nome && o.papel,
+                o.nome && tituloEstudio(o.papel),
                 brand?.nome || src(o.fonte),
                 shortDate(o.created_at),
             ].filter(Boolean);
@@ -581,12 +581,12 @@ export function createBoard({
                 .push(`<${tag} class="item trail" ${href ? `href="${href}"` : ""}>
                 ${mark(brand, batch ? "busca" : o.partida_doc ? "link" : "rede")}
                 <div class="grow">${esc(title)}
-                ${o.partida_doc ? `<small>Via ${esc(o.partida || fmt(o.partida_doc))}</small>` : ""}
+                ${o.partida_doc ? `<small>Via ${esc(tituloEstudio(o.partida) || fmt(o.partida_doc))}</small>` : ""}
                 <small>${esc(details.join(" · "))}</small>
                 ${o.investigacao_id === activeId ? badge("Neste caso") : ""}</div>${href ? icon("arrow") : ""}</${tag}>`);
         }
         sheet.innerHTML = `<div class="catalogTools">
-            <div class="lookup">${icon("busca")}<input id="originFind" type="search" placeholder="Caso, pessoa, fonte ou data" aria-label="Buscar origens"></div>
+            <div class="lookup">${icon("busca")}<input id="originFind" type="search" placeholder="Caso, Pessoa, Fonte ou Data" aria-label="Buscar origens"></div>
             ${tabsFor([
                 ["all", "Tudo"],
                 ["case", "Vínculos"],
@@ -655,25 +655,25 @@ export function createBoard({
             }
             const identifier = contact
                 ? label(contact)
-                : "Contato compartilhado";
+                : "Contato Compartilhado";
             return `<article class="lead" data-contact="${esc(contact ? kind(contact) : "link")}">
                 <div class="leadTop">${icon(contact ? kind(contact) : "link")}${esc(contact?.rotulo || "Contato")}${badge("Pista", "orange")}</div>
                 <button class="contactValue" data-go="${esc(p.meio)}">${esc(identifier)}${icon("arrow")}</button>
                 <div class="proof" ${evidence.size ? "" : "hidden"}>${[...evidence].map(([name, e]) => `<span>${mark(f?.marcas?.[e.fonte], "doc")}${esc(name)}${e.visto_em ? " · " + esc(e.visto_em) : ""}</span>`).join("")}</div>
-                ${joined.map((v) => `<button class="item trail" data-go="${esc(v.id)}">${mark(null, kind(v))}<span class="grow">${esc(v.rotulo)}<small>${esc(context(v.id))}</small></span>${icon("arrow")}</button>`).join("")}
-                ${external.map((o) => `<a class="item trail" href="#caso/${Number(o.id)}">${mark(null, "rede")}<span class="grow">${esc(o.nome || "Caso " + o.id)}<small>Outro caso · observado em ${esc(shortDate(o.observado))}</small></span>${icon("arrow")}</a>`).join("")}
+                ${joined.map((v) => `<button class="item trail" data-go="${esc(v.id)}">${mark(null, kind(v))}<span class="grow">${esc(label(v))}<small>${esc(context(v.id))}</small></span>${icon("arrow")}</button>`).join("")}
+                ${external.map((o) => `<a class="item trail" href="#caso/${Number(o.id)}">${mark(null, "rede")}<span class="grow">${esc(tituloEstudio(o.nome) || "Caso " + o.id)}<small>Outro caso · observado em ${esc(shortDate(o.observado))}</small></span>${icon("arrow")}</a>`).join("")}
             </article>`;
         });
         return (
-            heading("link", "Contatos em comum", hits.length) +
+            heading("link", "Contatos em Comum", hits.length) +
             (hits.length
-                ? `<small class="explain">Um contato compartilhado é uma pista. Confira a fonte antes de registrar um vínculo.</small>${hits.length > 2 ? `<div class="leadFilters"><div class="lookup">${icon("busca")}<input type="search" id="leadFind" aria-label="Filtrar pistas" placeholder="Contato, pessoa ou caso"></div><select id="leadKind" aria-label="Tipo de contato"><option value="">Todos</option><option value="telefone">Telefones</option><option value="email">E-mails</option><option value="home">Endereços</option></select></div><small id="leadEmpty" hidden>Nenhuma pista com esses filtros.</small>` : ""}${members.join("")}`
+                ? `<small class="explain">Um contato compartilhado é uma pista. Confira a fonte antes de registrar um vínculo.</small>${hits.length > 2 ? `<div class="leadFilters"><div class="lookup">${icon("busca")}<input type="search" id="leadFind" aria-label="Filtrar pistas" placeholder="Contato, Pessoa ou Caso"></div><select id="leadKind" aria-label="Tipo de contato"><option value="">Todos</option><option value="telefone">Telefones</option><option value="email">E-mails</option><option value="home">Endereços</option></select></div><small id="leadEmpty" hidden>Nenhuma pista com esses filtros.</small>` : ""}${members.join("")}`
                 : `<div class="quiet">${icon("busca")}Nenhum telefone, e-mail ou endereço em comum encontrado nos quadros analisados.</div>`)
         );
     }
     function pastChanges(history) {
-        return `<details class="changes"><summary>${icon("clock")}<span class="grow">Histórico do caso</span>${badge(history.length, "gray")}${icon("arrow")}</summary>
-        ${history.map((h) => `<div class="change"><small>${esc(shortDate(h.data))} · Deixou de aparecer</small>${esc(h.registro.de)}<span>${icon("link")}${esc(h.registro.rotulo)}</span>${esc(h.registro.para)}</div>`).join("") || '<small class="quiet">Sem alterações anteriores.</small>'}</details>`;
+        return `<details class="changes"><summary>${icon("clock")}<span class="grow">Histórico do Caso</span>${badge(history.length, "gray")}${icon("arrow")}</summary>
+        ${history.map((h) => `<div class="change"><small>${esc(shortDate(h.data))} · Deixou de aparecer</small>${esc(tituloEstudio(h.registro.de))}<span>${icon("link")}${esc(h.registro.rotulo)}</span>${esc(/^(?:mae|pai|parente|socio|empresa|familiar|administrador)/.test(h.tipo) ? tituloEstudio(h.registro.para) : h.registro.para)}</div>`).join("") || '<small class="quiet">Sem alterações anteriores.</small>'}</details>`;
     }
     async function select(id, t = "Ficha", query = "", goal = null) {
         const a = active,
@@ -721,7 +721,7 @@ export function createBoard({
                 if (f.p.documento !== n.documento)
                     throw Error("Documento divergente. Reabra o caso.");
                 const sit = n.tipo_pessoa === "PJ" ? n.meta?.situacao_cadastral : d.situacao;
-                $(".head h2").textContent = f.p.nome || d.resumo?.nome || title;
+                $(".head h2").textContent = tituloEstudio(f.p.nome || d.resumo?.nome) || title;
                 if (f.p.nome || d.resumo?.nome)
                     $(".head .avatar").textContent = initials(
                         $(".head h2").textContent,
@@ -740,12 +740,12 @@ export function createBoard({
                 ? '<div class="notice">Quadro parcial. Consulte o acervo para ver outros resultados.</div>'
                 : "";
             const history = (d.historico || []).map((h) => {
-                return `<div class="item outcome">${mark(f?.marcas?.[h.chave])}<a class="grow" href="${escapeHtml(h.detalhes_url)}">${esc(h.origem)}<small>${esc(h.consultado_em)}</small>
+                return `<div class="item outcome">${mark(f?.marcas?.[h.chave])}<a class="grow" href="${escapeHtml(h.detalhes_url)}">${esc(tituloEstudio(h.origem))}<small>${esc(h.consultado_em)}</small>
                     ${resultBadge(h)}${h.comprovante_estado ? `<small>${esc(h.comprovante_estado)}</small>` : ""}</a>
                     ${h.comprovante_url ? `<a class="link" href="${escapeHtml(h.comprovante_url)}" target="_blank" rel="noopener">${icon("doc")}Comprovante</a>` : icon("arrow")}</div>`;
             });
             if (t === "Notas") {
-                sheet.innerHTML = `<h3>Caderno do caso</h3><textarea id="note" maxlength="10000" aria-label="Anotações do caso" placeholder="Registre o que precisa verificar…">${esc(a.layout.nota)}</textarea><button class="primary" id="save">Salvar anotação</button>`;
+                sheet.innerHTML = `<h3>Caderno do Caso</h3><textarea id="note" maxlength="10000" aria-label="Anotações do Caso" placeholder="Registre o que precisa verificar…">${esc(a.layout.nota)}</textarea><button class="primary" id="save">Salvar anotação</button>`;
                 $("#save").onclick = () => {
                     a.layout.nota = $("#note").value;
                     persist();
@@ -763,10 +763,10 @@ export function createBoard({
                     );
                     const manual = links.filter((v) => v.manual);
                     sheet.innerHTML +=
-                        heading("rede", "Vínculos manuais", manual.length) +
+                        heading("rede", "Vínculos Manuais", manual.length) +
                         manual.map((v) => related(v, id)).join("") +
                         (options.length
-                            ? `<details class="newLink"><summary>${icon("plus")}Registrar vínculo</summary><form id="rel"><label>Relacionar com<select name="para">${options.map((v) => `<option value="${a.pessoas[v.id]}">${esc(v.rotulo)} · ${esc(fmt(v.documento))}</option>`).join("")}</select></label><label>Relação observada<input name="rotulo" data-mascara="nome" required minlength="2" maxlength="120" placeholder="Descreva o vínculo"></label><button class="secondary">Adicionar ao caso</button></form></details>`
+                            ? `<details class="newLink"><summary>${icon("plus")}Registrar vínculo</summary><form id="rel"><label>Relacionar com<select name="para">${options.map((v) => `<option value="${a.pessoas[v.id]}">${esc(label(v))} · ${esc(fmt(v.documento))}</option>`).join("")}</select></label><label>Relação observada<input name="rotulo" data-mascara="nome" required minlength="2" maxlength="120" placeholder="Descreva o vínculo"></label><button class="secondary">Adicionar ao caso</button></form></details>`
                             : "<small>É preciso ter duas pessoas no quadro para registrar uma ligação.</small>");
                     if ($("#rel"))
                         $("#rel").onsubmit = async (e) => {
@@ -856,12 +856,12 @@ export function createBoard({
                 if (goal?.key === "localizar") contacts.unshift(contacts.pop());
                 const family = [
                     ["Família", rows("family")],
-                    ["Empresas e sócios", rows("business")],
+                    ["Empresas e Sócios", rows("business")],
                     ["Outros vínculos", rows("other")],
                 ];
                 const hasContacts = contacts.some((g) => g[1].length);
                 const identity = identityFields(d, n, buckets.family, other)
-                    .map((v) => simple(v.label, v.valor));
+                    .map((v) => simple(tituloEstudio(v.label), identityValue(v)));
                 const income =
                     d.renda != null && d.renda !== ""
                         ? [simple("Renda presumida · estimativa", d.renda)]
@@ -919,7 +919,7 @@ export function createBoard({
                     section(
                         n.tipo_pessoa === "PJ" ? "empresa" : "pessoa",
                         n.tipo_pessoa === "PJ"
-                            ? "Cadastro empresarial"
+                            ? "Cadastro Empresarial"
                             : "Identificação e renda",
                         [
                             ["", identity, 6],

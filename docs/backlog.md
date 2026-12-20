@@ -5,6 +5,12 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Nomes e documentos no Estúdio](plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) com grafia uniforme em Investigação, Processos e painéis da área logada.
+
+- [x] 20/12/2026 — [Home de investigação](produtos/landing.md) com fontes junto ao CTA, ficha de Maria após a abertura, perguntas ilustradas e convite final.
+
+- [x] 20/12/2026 — [OAB e alertas no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) com cartões no celular, tabela no desktop, preferências de avisos no topo e acesso à carteira por inscrição ou vigilância.
+
 - [x] 20/12/2026 — [Selo de cota por fonte](plataforma/design-system/README.md#selo-de-cota-por-fonte) compartilhado entre Consultas, Estúdio, Investigação, Busca de Bens, Clara e Relatórios, com as indisponíveis no fim das listas.
 
 - [x] 20/12/2026 — [OAB e alertas](produtos/monitoramento-processos/README.md#estúdio-de-processos) ao lado de Quadro no Estúdio e com acesso direto pelo painel de Processos e pelo Acervo.
@@ -32,6 +38,11 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Histórico do Estúdio](produtos/investigacao/README.md) com botão destacado e rótulo simplificado.
 
+- [x] 20/12/2026 — [Landing](produtos/landing.md) com dois imóveis, pino dos tribunais e troca de produtos sem sobreposição azul.
+- [x] 20/12/2026 — [Landing](produtos/landing.md) com exemplos de busca processual, acompanhamento, vigilância, publicações por OAB e agenda de prazos.
+- [x] 20/12/2026 — [Landing](produtos/landing.md) com seis resultados por assunto, marca nos exemplos e ficha de Maria mais compacta com maquete horizontal.
+- [x] 20/12/2026 — [Landing](produtos/landing.md) com lupa no topo e maquete interativa de Maria para explorar vínculos e fontes na ficha de exemplo.
+- [x] 20/12/2026 — [Landing](produtos/landing.md) com ficha ilustrada, ícones próprios, contato por WhatsApp em link e as três telas de “Como funciona”.
 - [x] 20/12/2026 — [Landing](produtos/landing.md) com CTA de investigação, cartões ligados ao caso de exemplo, três passos ilustrados e fichas sem valores a receber.
 - [x] 20/12/2026 — [Consultas no Estúdio](produtos/investigacao/README.md) abre com o catálogo completo e rolagem independente no desktop.
 

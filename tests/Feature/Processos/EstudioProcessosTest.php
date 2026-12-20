@@ -140,6 +140,7 @@ it('une DJEN e tribunal, deduplica a publicação por CNJ e mantém as duas OABs
     $dados = $res->viewData('dados');
     expect($dados['cases'])->toHaveCount(1)
         ->and($dados['cases'][0]['origins'])->toHaveCount(2)
+        ->and(array_column($dados['sources'], 'states'))->toBe([['SP'], ['MG']])
         ->and($dados['cases'][0]['unread'])->toBe(2)
         ->and($dados['cases'][0]['court'])->toBe('TJSP')
         ->and($dados['feed']['items']->pluck('source')->all())->toBe(['DJEN', 'TJSP']);
@@ -243,7 +244,7 @@ it('identifica as origens em conjunto sem atribuir processo de outro grau à vig
     ]);
     $p = $this->processo;
     $p->update(['cliente_id' => $cliente->id, 'tribunal' => '8.26', 'grau' => 1, 'extras' => ['correspondencia' => 'nome']]);
-    $oab = OabMonitorada::create(['user_id' => $this->admin->id, 'uf' => 'SP', 'numero' => '98765']);
+    $oab = OabMonitorada::create(['user_id' => $this->admin->id, 'uf' => 'SP', 'numero' => '98765', 'estados' => ['SP', 'MS']]);
     $oab->vincular($p->id, 'tribunal');
     foreach ([1, 2] as $grau) {
         App\Models\VigilanciaParte::create([
@@ -256,7 +257,10 @@ it('identifica as origens em conjunto sem atribuir processo de outro grau à vig
     expect($dados['cases'][0]['origins'])->toBe([0, 1, 'Nome'])
         ->and($dados['cases'][0]['linked'])->toBe([1])
         ->and($dados['sources'][0]['type'])->toBe('OAB')
+        ->and($dados['sources'][0]['states'])->toBe(['SP', 'MS'])
+        ->and($dados['sources'][0]['coverage'])->toBe('DJEN · SP, MS')
         ->and($dados['sources'][1]['type'])->toBe('CNPJ')
+        ->and($dados['sources'][1]['docSuffix'])->toBe('0001-81')
         ->and($dados['sources'][1]['coverage'])->toBe('TJSP · 1º grau')
         ->and($dados['cases'][0]['client'])->toBe('Cliente do escritório');
 });
@@ -319,5 +323,6 @@ it('grava a origem verificada pelo documento separada da vigilância por associa
     $dados = $this->get(ESTUDIO_PROCESSOS)->assertOk()->viewData('dados');
     expect($dados['cases'][0]['origins'])->toBe([0])
         ->and($dados['cases'][0]['linked'])->toBe([])
-        ->and($dados['sources'][0]['type'])->toBe('CPF');
+        ->and($dados['sources'][0]['type'])->toBe('CPF')
+        ->and($dados['sources'][0]['docSuffix'])->toBe('247-25');
 });

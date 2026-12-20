@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="90" viewBox="0 0 212 90" fill="none" stroke="#437bcb" stroke-width="1.1" stroke-linejoin="round">
+  <defs>
+    <pattern id="fachada" width="9" height="10" patternUnits="userSpaceOnUse" patternTransform="skewY(-20)">
+      <path d="M0 0h9M0 3h9M2 3v7" />
+    </pattern>
+    <pattern id="lateral" width="7" height="10" patternUnits="userSpaceOnUse" patternTransform="skewY(23)">
+      <path d="M0 0h7M0 3h7M2 3v7"/>
+    </pattern>
+  </defs>
+  <path d="M0 35h212M47 0v90M172 0v90M0 75h212" stroke-dasharray="4 4" opacity=".65"/>
+  <path d="M26 90V65l46-16 28 10m-28-10v41M17 59l55-19 30 11M47 76V60m-9 23V63m37 0L26 80M15 70l57-20m114 8 26-12m-24 21 24-11m-24 23 24-11"/>
+  <path d="M88 97V35l58-21v83Z" fill="url(#fachada)"/>
+  <path d="m146 14 40 17v69h-40Z" fill="url(#lateral)"/>
+  <path d="m83 31 63-23 45 19m-103 8v-6m98 2v-6m-40-11V3m0 11L69 42m76-28 63 27M88 23v73m98-81v78" />
+  <path d="M104 87V55l26-10v42m-21 0V59l16-6v34M88 82l58-21 40 17M98 31v65m38-78v72m23-70v70m16-63v63" stroke-width="1.6"/>
+</svg>
