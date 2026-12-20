@@ -25,11 +25,23 @@ try {
                 chave, nome: chave, grupo: "Teste", estado: "disponivel", marca: { nome: "Teste" },
                 valor: 2, tipos: ["PF", "PJ"], pf: [], requisitos: [],
             }));
+            const outros = ["Zona eleitoral", "Bens", "Água", ...Array.from({ length: 20 }, (_, i) => "Fonte " + (20 - i))];
+            outros.forEach((nome, i) => itens.push({
+                ...itens[0], nome, chave: "extra_" + i, grupo: "Extras", valor: i === 1 ? 0 : 2,
+            }));
             const pessoas = Array.from({ length: 12 }, (_, i) => ({
                 id: i + 1, nome: "Ficha " + i, documento: String(52998224720 + i), historico: [],
             }));
             window.estudioCatalogo({ shadow, data: { itens }, fichas: { pessoas } });
         });
+        const list = page.locator("#list");
+        const names = list.locator(".service .name b");
+        const titles = await names.allTextContents();
+        assert.equal(titles.length, 29);
+        assert.equal(new Set(titles).size, titles.length);
+        assert.deepEqual(titles.slice(5, 10), ["Certidão trabalhista", "Água", "Bens", "Fonte 1", "Fonte 2"]);
+        assert.equal(titles.at(-1), "Zona eleitoral");
+        assert.equal(await page.getByText("Ver todas as consultas").count(), 0);
         if (width > 920) {
             const people = page.locator("#people");
             assert.equal(await people.locator(".record").count(), 12);
@@ -38,7 +50,34 @@ try {
             const gap = page.viewportSize().height - await bottom(".order");
             assert.ok(gap >= 12 && gap <= 28, String(gap));
             assert.ok(Math.abs(await bottom(".order") - await bottom("#more")) < 1);
-            assert.ok(Math.abs(await bottom("#list") - await bottom(".svc:last-child")) < 2);
+            const fixed = async () => Promise.all(["#search", "#filters", "#more", "#people", "#bottom"].map(
+                selector => page.locator(selector).boundingBox(),
+            ));
+            const initial = await fixed();
+            await list.hover();
+            await page.mouse.wheel(0, 700);
+            await page.waitForFunction(() => document.querySelector("#workspace").shadowRoot.getElementById("list").scrollTop > 0);
+            assert.deepEqual(await fixed(), initial);
+            const last = list.locator(".service").last();
+            await last.scrollIntoViewIfNeeded();
+            const position = await list.evaluate(el => el.scrollTop);
+            await last.click();
+            await people.locator(".person").first().click();
+            assert.equal(await last.getAttribute("aria-pressed"), "true");
+            assert.equal(await list.evaluate(el => el.scrollTop), position);
+            await people.locator(".person").first().click();
+            await last.click();
+            await page.click('[data-a="group:0"]');
+            assert.equal(await names.count(), 6);
+            assert.equal(await list.evaluate(el => el.scrollTop), 0);
+            await page.click('[data-a="group:1"]');
+            await page.click('[data-a="free"]');
+            assert.deepEqual(await names.allTextContents(), ["Bens"]);
+            await page.click('[data-a="group:1"]');
+            await page.fill("#search", "eleitoral");
+            assert.deepEqual(await names.allTextContents(), ["Zona eleitoral"]);
+            await page.fill("#search", "");
+            assert.deepEqual(await names.allTextContents(), titles);
         }
         const row = page.locator('[data-a="s:4"]');
         await row.evaluate(el => el.scrollIntoView({ block: "center" }));
