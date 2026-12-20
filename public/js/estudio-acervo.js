@@ -179,7 +179,11 @@ window.estudioAcervo = function ({
             .join("")}</div>`;
     const avatar = (p) =>
         `<span class="avatar ${p.documento.length === 14 ? "company" : ""}">${p.documento.length === 14 ? icon("empresa") : p.nome ? esc(initials(p.nome)) : icon("pessoa")}</span>`;
-    const personName = (p) => p.nome || fmt(p.documento);
+    const personName = (p) => {
+        const nome = p.nome?.trim();
+        if (nome && compactDocument(nome) !== p.documento) return nome;
+        return p.documento.length === 11 ? "Nome não informado" : "Razão social não informada";
+    };
     const personLabel = (p) => (p.documento.length === 11 ? "CPF " : "CNPJ ") + fmt(p.documento);
     const day = (value) =>
         value ? new Date(value).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
@@ -303,11 +307,16 @@ window.estudioAcervo = function ({
         await sync();
         return api("/lista?" + new URLSearchParams({ q, tipo, page }));
     };
+    function preview(p) {
+        if (p.placa) return pair(p.placa, "Placa do veículo");
+        if (p.telefone) return pair(p.telefone.replace(/^(..)(.{4,5})(....)$/, "($1) $2-$3"), "Telefone");
+        return pair(personName(p), personLabel(p));
+    }
     function profileLink(p, extra = "") {
         return link(
             "#perfil/" + Number(p.id),
-            avatar(p) +
-                pair(personName(p), personLabel(p)) +
+            (p.placa || p.telefone ? `<span class="avatar">${icon(p.placa ? "car" : "telefone")}</span>` : avatar(p)) +
+                preview(p) +
                 extra +
                 '<span class="openLabel">Abrir ficha</span>' +
                 icon("arrow"),

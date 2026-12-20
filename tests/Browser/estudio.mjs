@@ -223,6 +223,9 @@ responses.ficha.p.id = 1;
 responses.ficha.dados.resumo = { idade: 42 };
 responses.lista.pessoas = [
     { ...responses.ficha.p, papel: "Alvo", fonte: "Busca direta", origens: 3 },
+    { id: 2, documento: "04252011000110", nome: "Empresa Exemplo Ltda", papel: "Alvo", fonte: "Consulta 2" },
+    { id: 3, documento: "11144477735", placa: "ABC1D23", papel: "Proprietário", fonte: "confirmacao_veicular" },
+    { id: 4, documento: "12345678909", telefone: "11987654321", papel: "Titular indicado", fonte: "titular_telefone" },
 ];
 responses.sincronizar = { mais: false };
 responses.perfil = {
@@ -317,6 +320,7 @@ try {
             }
             await p.waitForURL("**/estudio#" + destination);
             await p.waitForSelector("#rail strong", { state: "hidden" });
+            await p.waitForSelector(link + ".selected", { state: "attached" });
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#" + destination);
         };
         const capture = async (name) => {
@@ -387,6 +391,13 @@ try {
             await p.waitForSelector(".root");
             await navigateRail("pessoas", "#menu");
             await p.waitForSelector("[data-row]");
+            const previews = await p.locator("[data-row] .stack").allTextContents();
+            assert.deepEqual(previews, [
+                root.rotulo + "CPF 529.982.247-25",
+                "Empresa Exemplo LtdaCNPJ 04.252.011/0001-10",
+                "ABC1D23Placa do veículo",
+                "(11) 98765-4321Telefone",
+            ]);
             await capture("pessoas-" + theme);
             if (width < 756) {
                 await p.selectOption("#mobileFilter", "PF");
@@ -454,12 +465,12 @@ try {
             await p.goBack();
             await p.waitForSelector(".goals");
         }
-        await p.fill("#quick input", "12345678000199");
+        await p.fill("#quick input", "04252011000110");
         await p.click(".goals [data-goal=bens]");
         await p.click(".drawer [data-act=new]");
         assert.equal(
             await p.inputValue("#create [name=documento]"),
-            "12345678000199",
+            "04.252.011/0001-10",
         );
         await p.route(
             "**/estudio/novo",
@@ -675,7 +686,7 @@ try {
         await p.waitForSelector("#rail strong", { state: "hidden" });
         await p.click("#vTheme");
         await navigateRail("pessoas", "#profileMenu");
-        await p.click("[data-row]");
+        await p.click('[data-row="1"]');
         await p.waitForSelector(".profile");
         await shot("light");
         await p.click("[data-view='1']");
