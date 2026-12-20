@@ -197,9 +197,13 @@ aside {
   gap: 6px;
 }
 .brand img {
-  width: 32px;
-  height: 32px;
-  filter: brightness(0) saturate(100%) invert(40%) sepia(92%) saturate(3098%) hue-rotate(210deg);
+    width: 36px;
+    height: 36px;
+    padding: 3px;
+    object-fit: contain;
+    background: #102642;
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px #90baff55;
 }
 aside .logo {
   margin-bottom: 22px;
@@ -223,7 +227,7 @@ aside .on {
 .spacer {
   flex: 1;
 }
-header {
+.catalogBar {
   background: var(--paper);
   border-bottom: 1px solid var(--border);
 }
@@ -232,7 +236,7 @@ header {
   padding-inline: clamp(22px, 4vw, 62px);
   margin: auto;
 }
-header .wrap {
+header.wrap {
   height: 62px;
 }
 header button {
@@ -693,7 +697,7 @@ textarea {
   margin-top: 9px;
 }
 @media (min-width: 921px) and (max-height: 810px) {
-  header .wrap {
+  header.wrap {
     height: 54px;
   }
   main {
@@ -825,7 +829,7 @@ textarea {
   .brand img {
     width: 29px;
   }
-  header .wrap {
+  header.wrap {
     height: 56px;
   }
   header button {
@@ -2947,3 +2951,12 @@ button.peek:hover,
 @media (max-width: 380px) {
   #target .target .avatar { display: none; }
 }
+#more { flex-wrap: wrap; gap: 8px; }
+#matches od-paginacao, #archiveEnd od-paginacao {
+  display: flex;
+  justify-content: center;
+  padding-block: 16px;
+}
+
+#catalogMenu { margin-right: auto; }
+od-paginacao { --blue: var(--accent); --edge: var(--border); --sub: var(--muted); }

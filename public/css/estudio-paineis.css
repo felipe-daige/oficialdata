@@ -27,21 +27,25 @@ body {
 #acervoMenu {
     padding: 0;
     font-size: 20px;
-    letter-spacing: -0.055em;
+    letter-spacing: -0.035em;
     font-weight: 720;
     gap: 7px;
     margin-right: auto;
 }
 #acervoMenu img {
-    width: 32px;
-    filter: brightness(0) saturate(100%) invert(40%) sepia(92%) saturate(3098%)
-        hue-rotate(210deg);
+    width: 36px;
+    height: 36px;
+    padding: 3px;
+    object-fit: contain;
+    background: #102642;
+    border-radius: 10px;
+    box-shadow: 0 0 0 1px #90baff55;
 }
 #acervoMenu svg,
 .mob {
     display: none;
 }
-#mode {
+#theme {
     padding: 10px;
 }
 h1 {
@@ -368,9 +372,10 @@ iframe {
         gap: 5px;
     }
     #acervoMenu img {
-        width: 24px;
+        height: 28px;
+        width: 28px;
     }
-    #mode {
+    #theme {
         padding: 7px;
     }
     .topbar .line {
@@ -689,41 +694,11 @@ dialog summary {
     .empty button {
         margin-top: 16px;
     }
-    .pagination, .page-links, .page-jump {
+    .pagination {
         display: flex;
         justify-content: center;
-        align-items: center;
-        gap: 8px;
-        font-size: 14px;
-    }
-    .pagination {
-        justify-content: space-between;
         margin-bottom: 36px;
     }
-    .page-jump input {
-        width: 84px;
-        text-align: center;
-        padding: 8px;
-    }
-    .page-links :is(a, strong), .page-jump button {
-        display: grid;
-        place-items: center;
-        height: 44px;
-        min-width: 44px;
-        padding: 4px;
-        border-radius: 10px;
-        border: 1px solid var(--edge);
-        background: var(--paper);
-    }
-    .page-links a:hover, .page-jump button:hover {
-        border-color: var(--blue);
-        background: var(--pale);
-    }
-    .page-links strong {
-        background: #195ace;
-        color: white;
-    }
-    [rel=prev] svg { transform: rotate(180deg); }
     dialog.documents {
         width: min(740px, 94%);
     }
@@ -967,8 +942,6 @@ dialog summary {
             font-size: 17px;
         }
         .pagination { flex-direction: column; }
-        .page-links { gap: 3px; }
-        .page-links :is(a,strong) { min-width: clamp(32px, 10vw, 44px); }
         .search input { padding: 10px; }
         .file-tools .search button { padding-inline: 10px; }
         #add .pc { display: none; }
@@ -1268,3 +1241,87 @@ html:has(.mon dialog[open]) {
     }
 }
 body[data-painel]:has(dialog[open]) { overflow: hidden; }
+
+/* Relatórios */
+.reportFilters {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 12px;
+}
+.reportFilters label {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--sub);
+}
+.reportFilters :is(input, select) {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--edge);
+    height: 44px;
+    border-radius: 10px;
+    padding: 0 12px;
+    margin: 0;
+    font: inherit;
+    font-weight: 400;
+    background: var(--paper);
+    color: var(--ink);
+}
+.reportFilters .search input { padding-left: 42px; font-size: 16px; }
+.reportFilters .search svg { position: absolute; top: 12px; }
+.reportFilters :is(input, select):hover { border-color: var(--blue); }
+.reportList {
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    margin: 24px 0;
+    border-radius: 16px;
+}
+.reportList article {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr auto;
+    align-items: center;
+    gap: 16px;
+    padding: 18px;
+    overflow-wrap: anywhere;
+}
+.reportList article + article { border-top: 1px solid var(--edge); }
+.reportTarget, .reportActions { display: flex; align-items: center; gap: 10px; }
+.reportTarget .ico { --c: var(--blue); }
+.reportTarget h2 { font-size: 16px; line-height: 1.4; margin: 0; }
+.reportList small { display: block; font-size: 14px; color: var(--sub); margin-top: 4px; }
+.reportActions a:first-child { color: var(--blue); }
+@media (max-width: 890px) {
+    .reportFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .reportFilters .search, .reportFilters .flex { grid-column: 1 / -1; }
+    .reportList article { grid-template-columns: 1fr; gap: 10px; }
+    .reportActions { flex-wrap: wrap; }
+}
+@media (max-width: 480px) {
+    .reportFilters select { grid-column: 1 / -1; }
+    .reportFilters label:not(.search) { align-items: stretch; flex-direction: column; gap: 4px; }
+    .reportFilters :is(input, select) { padding-inline: 5px; font-size: 14px; }
+    .reportList article { padding: 14px; }
+}
+
+.studioPlans {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    padding-bottom: 28px;
+}
+.studioPlans article {
+    padding: 20px;
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+}
+.studioPlans [aria-current] { border-color: var(--blue); }
+.studioPlans h2 { margin: 0; font-size: 20px; }
+.studioPlans b { color: var(--ink); font-size: 24px; }
+.studioPlans ul { padding-left: 20px; line-height: 1.65; }
+.studioPlans li::marker { color: var(--blue); }
+.studioPlans a { margin-top: auto; }

@@ -44,8 +44,20 @@
     $cor = fn (float $pct) => $pct >= 100 ? '#b91c1c' : ($pct >= 80 ? '#b45309' : '#1e4679');
 @endphp
 
-@if ($eixos !== [] || in_array($variante, ['resumo', 'header']))
-    @if ($variante === 'header')
+@if ($eixos !== [] || in_array($variante, ['resumo', 'header', 'estudio']))
+    @if ($variante === 'estudio')
+        <span class="quotaTitle">Cotas disponíveis</span>
+        @forelse ($eixosResumo as $e)
+            @php $livres = max(0, $e['limite'] - $e['usado']); @endphp
+            <span class="quota">
+                <span>{{ ucfirst($e['rotulo']) }}</span>
+                <strong>{{ number_format($livres, 0, ',', '.') }} / {{ number_format($e['limite'], 0, ',', '.') }}</strong>
+                <span class="quotaTrack" aria-hidden="true"><span style="width: {{ $e['limite'] > 0 ? min(100, 100 * $livres / $e['limite']) : 0 }}%"></span></span>
+            </span>
+        @empty
+            <span>Sem cotas incluídas</span>
+        @endforelse
+    @elseif ($variante === 'header')
         <div class="topbar__plano-cotas">
             @forelse ($eixosResumo as $e)
                 @php $restante = max(0, $e['limite'] - $e['usado']); @endphp
@@ -142,7 +154,7 @@
         </section>
     @endif
 @endif
-@if ($eixos === [] && ! in_array($variante, ['chip', 'resumo', 'header']))
+@if ($eixos === [] && ! in_array($variante, ['chip', 'resumo', 'header', 'estudio']))
     <div class="rounded border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700">
         Seu plano não define cotas mensais de consultas e certidões.
         <a href="{{ route('app.saldo') }}" data-link class="font-semibold underline" style="color: var(--ui-action)">Ver condições e saldo</a>

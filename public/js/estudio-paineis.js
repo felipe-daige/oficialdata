@@ -1,14 +1,6 @@
 window.iniciarPainelEstudio = (icon) => {
     const $ = (s) => document.querySelector(s);
     const all = (s) => [...document.querySelectorAll(s)];
-    const mode = () => {
-        $("#mode").innerHTML = icon(
-            document.body.classList.contains("dark") ? "sun" : "moon",
-        );
-    };
-    mode();
-    $("#theme").addEventListener("click", mode);
-    $("#mode").onclick = () => $("#theme").click();
     $("#acervoMenu").onclick = () => $("#menu").click();
     for (const el of all("[data-icon]")) el.innerHTML = icon(el.dataset.icon);
     for (const el of all("[data-close]")) {
@@ -48,6 +40,7 @@ window.iniciarPainelEstudio = (icon) => {
         d.showModal();
         d.scrollTop = 0;
     });
+    if (!$("#bar")) return;
     const q = $("#q");
     if ($("#bar").tagName === "FORM") {
         const files = $('#enviar input[type="file"]');

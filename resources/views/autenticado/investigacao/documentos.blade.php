@@ -224,34 +224,5 @@
             </div>
         @endforelse
     </div>
-    @if($arquivos->hasPages())
-        @php
-            $atual = $arquivos->currentPage();
-            $ultima = $arquivos->lastPage();
-            $paginas = collect([1, $atual-1, $atual, $atual+1, $ultima])->filter(fn ($n) => $n > 0 && $n <= $ultima)->unique()->values();
-        @endphp
-        <nav class="pagination" aria-label="Páginas de documentos">
-            <div class="page-links">
-                @if($atual > 1)<a href="{{ $arquivos->previousPageUrl() }}" aria-label="Página anterior" rel="prev"><span data-icon="arrow"></span></a>@endif
-                @foreach($paginas as $n)
-                    @if($loop->index && $n > $paginas[$loop->index-1]+1)<span aria-hidden="true">…</span>@endif
-                    @if($n === $atual)
-                        <strong aria-current="page">{{ $n }}</strong>
-                    @else
-                        <a href="{{ $arquivos->url($n) }}" aria-label="Página {{ $n }}">{{ $n }}</a>
-                    @endif
-                @endforeach
-                @if($atual < $ultima)<a href="{{ $arquivos->nextPageUrl() }}" aria-label="Próxima página" rel="next"><span data-icon="arrow"></span></a>@endif
-            </div>
-            <form class="page-jump" method="get">
-                <input type="hidden" name="estudio" value="1">
-                <input type="hidden" name="origem" value="{{ $origemArquivos }}">
-                <input type="hidden" name="q" value="{{ $buscaArquivos }}">
-                <label for="page">Página</label>
-                <input type="number" inputmode="numeric" id="page" name="page" min="1" max="{{ $ultima }}" value="{{ $atual }}" required>
-                <span>de {{ $ultima }}</span>
-                <button class="secondary">Ir</button>
-            </form>
-        </nav>
-    @endif
+    <x-estudio.paginacao :lista="$arquivos" />
 @endsection

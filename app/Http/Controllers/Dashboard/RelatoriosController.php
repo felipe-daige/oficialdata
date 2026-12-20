@@ -118,6 +118,10 @@ class RelatoriosController extends Controller
     public function historico(Request $request)
     {
         abort_unless(RelatorioPedidoService::liberadoPara($this->ator()), 403);
+        $estudio = $request->boolean('estudio');
+        if ($estudio) {
+            app(EstudioController::class)->conta();
+        }
         $filtros = $request->validate([
             'busca' => 'nullable|string|max:100',
             'tipo' => ['nullable', 'string', Rule::in(array_keys(RelatorioPedido::TIPOS))],
@@ -148,6 +152,13 @@ class RelatoriosController extends Controller
             'filtros' => $filtros,
             'tipos' => array_filter(RelatorioPedido::TIPOS, fn ($tipo) => (! str_starts_with($tipo, 'judicial_') || $this->ator()?->is_admin) && ($tipo !== 'completo' || RelatorioPedidoService::completoLiberado($this->ator())), ARRAY_FILTER_USE_KEY),
         ];
+        if ($estudio) {
+            if ($paginacao->currentPage() > $paginacao->lastPage()) {
+                return redirect()->to($paginacao->url($paginacao->lastPage()));
+            }
+
+            return response()->view('autenticado.investigacao.relatorios', $data)->header('Cache-Control', 'private, no-store');
+        }
         $view = 'autenticado.relatorios.historico';
 
         if ($this->isAjaxRequest($request)) {

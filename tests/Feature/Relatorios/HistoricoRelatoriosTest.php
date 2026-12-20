@@ -79,3 +79,23 @@ it('recusa filtros inválidos antes de consultar o histórico', function () {
         ->getJson('/app/relatorios/historico?tipo=invalido&status=invalido&data_inicio=2026-10-11&data_fim=2026-10-10')
         ->assertUnprocessable()->assertJsonValidationErrors(['tipo', 'status', 'data_fim']);
 });
+
+it('abre o histórico no Estúdio apenas para o titular administrador e preserva os filtros', function () {
+    config(['relatorios.liberado_para' => 'todos']);
+    $url = '/app/relatorios/historico?estudio=1';
+    $outro = User::factory()->create();
+    pedidoHistoricoRelatorio($outro, ['nome_informado' => 'Empresa de outra conta']);
+    $this->actingAs($outro)->get($url)->assertForbidden();
+
+    $admin = User::factory()->create(['is_admin' => true]);
+    foreach (range(1, 21) as $i) {
+        $pedido = pedidoHistoricoRelatorio($admin, ['nome_informado' => 'Empresa de Serviços e Participações '.$i]);
+    }
+    $this->actingAs($admin)->get($url.'&status=fila')->assertOk()
+        ->assertViewIs('autenticado.investigacao.relatorios')
+        ->assertSee('id="rail"', false)->assertSee('od-paginacao')
+        ->assertSee('estudio=1&status=fila&page=2')
+        ->assertSee(route('app.relatorios.index', ['pedido' => $pedido->id]), false)
+        ->assertDontSee('Empresa de outra conta')->assertDontSee('Baixar PDF');
+    $this->get($url.'&status=pronto')->assertOk()->assertSee('Nenhum relatório encontrado');
+});
