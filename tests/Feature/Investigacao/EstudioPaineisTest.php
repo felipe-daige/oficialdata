@@ -34,10 +34,13 @@ it('lista e filtra documentos somente da conta', function () {
 });
 
 it('mostra a carteira e permite controlar a assinatura do titular', function () {
-    $user = $this->admin;
+    $user = User::factory()->trialAtivo()->create(['is_admin' => true]);
+    $this->actingAs($user);
     $participante = Participante::create(['cliente_id' => donoTeste($user->id), 'user_id' => $user->id, 'documento' => '11222333000181', 'razao_social' => 'Horizonte Logística Ltda', 'uf' => 'SP']);
-    $assinatura = MonitoramentoAssinatura::create(['user_id' => $user->id, 'participante_id' => $participante->id, 'plano_id' => MonitoramentoPlano::firstOrFail()->id, 'status' => 'ativo', 'frequencia_dias' => 30]);
-    $this->get('/app/monitoramento?estudio=1')->assertOk()->assertSee('Horizonte Logística Ltda')
+    $assinatura = MonitoramentoAssinatura::create(['user_id' => $user->id, 'participante_id' => $participante->id, 'plano_id' => MonitoramentoPlano::porCodigo('licitacao')->id, 'status' => 'ativo', 'frequencia_dias' => 30]);
+    $response = $this->get('/app/monitoramento?estudio=1');
+    $response->assertOk()->assertSee('Limpar filtros')->assertSee('data-icon="pause"', false)
+        ->assertSee('Horizonte Logística Ltda')->assertSee('Receita Federal do Brasil')->assertSee('Salvar frequência')->assertSee('data-cost=', false)
         ->assertSee('Pausar monitoramento')->assertSee('estudio-paineis.js');
     $this->postJson(route('app.monitoramento.assinatura.pausar', $assinatura->id))->assertOk();
     $this->get('/app/monitoramento?estudio=1')->assertOk()->assertSee('Retomar monitoramento');

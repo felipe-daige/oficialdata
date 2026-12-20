@@ -60,7 +60,33 @@ window.iniciarPainelEstudio = (icon) => {
             el.hidden =
                 (group !== "todos" && group !== el.dataset.state) ||
                 !normalize(el.textContent).includes(term);
-        $(".empty").hidden = entries.some((el) => !el.hidden);
+        const count = entries.filter((el) => !el.hidden).length;
+        $(".empty").hidden = count > 0;
+        $("#matches").textContent = count + (count === 1 ? " monitoramento" : " monitoramentos");
+        $("#clearFilters").hidden = group === "todos" && !q.value;
+    }
+    $("#clearFilters").onclick = () => {
+        q.value = "";
+        $('[data-filter="todos"]').click();
+        q.focus();
+    };
+    function updateEstimate(select) {
+        const form = select.form;
+        form.querySelector("output").textContent = select.selectedOptions[0].dataset.cost;
+        form.querySelector("button").disabled = select.selectedOptions[0].defaultSelected;
+    }
+    for (const drawer of all(".mon dialog")) {
+        drawer.onclose = () => {
+            drawer.querySelector("[role=alert]").textContent = "";
+            for (const select of drawer.querySelectorAll("select:enabled")) {
+                select.form.reset();
+                updateEstimate(select);
+            }
+        };
+    }
+    for (const select of all(".mon select")) {
+        select.onchange = () => updateEstimate(select);
+        updateEstimate(select);
     }
     q.oninput = filter;
     for (const b of all("[data-filter]"))
@@ -74,13 +100,14 @@ window.iniciarPainelEstudio = (icon) => {
             e.preventDefault();
             const dialog = form.closest("dialog");
             const error = dialog.querySelector("[role=alert]");
-            const buttons = dialog.querySelectorAll("form button");
-            buttons.forEach((b) => (b.disabled = true));
+            const body = new FormData(form);
+            const enabled = dialog.querySelectorAll("form button:enabled, form select:enabled");
+            enabled.forEach((b) => (b.disabled = true));
             error.textContent = "";
             try {
                 const res = await fetch(form.action, {
                     method: "POST",
-                    body: new FormData(form),
+                    body,
                     headers: { Accept: "application/json" },
                 });
                 const data = await res.json();
@@ -94,7 +121,8 @@ window.iniciarPainelEstudio = (icon) => {
                 error.textContent =
                     "Não foi possível confirmar a alteração. Recarregue a página.";
             }
-            buttons.forEach((b) => (b.disabled = false));
+            enabled.forEach((b) => (b.disabled = false));
+            dialog.querySelectorAll("select").forEach(updateEstimate);
             error.scrollIntoView({ block: "nearest" });
         };
 };
