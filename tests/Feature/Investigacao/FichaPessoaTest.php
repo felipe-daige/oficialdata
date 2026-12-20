@@ -241,5 +241,38 @@ it('não atribui situação ao CPF no Estúdio sem resposta da Receita', functio
     $this->actingAs($this->user)->getJson('/app/investigacao/estudio/ficha/'.$id)
         ->assertOk()->assertJsonPath('dados.situacao', null)
         ->assertJsonPath('dados.historico.0.chave', $chave)
-        ->assertJsonPath('dados.historico.0.resultado_rotulo', null);
+        ->assertJsonPath('dados.historico.0.resultado_rotulo', null)
+        ->assertJsonStructure(['dados' => ['historico' => [['indicador' => ['estado', 'label', 'hex']]]]]);
 })->with([['investigativa_cpf', 'REGULAR'], ['cadastro_quod', 'IRREGULAR']]);
+
+it('usa o mesmo selo do detalhe da consulta no Estúdio', function (string $chave, array $bloco) {
+    $resultado = respostaFichaPessoa($this->user, $this->cliente, $chave, $bloco, '2026-10-11T20:12:15+00:00');
+    $cards = app(\App\Services\Consultas\ResultadoDetalhePresenter::class)->blocos($resultado, [$chave], somenteClassificacao: true);
+    $card = collect($cards)->firstWhere('chave', $chave);
+    expect($card)->not->toBeNull();
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento, comIndicadores: true);
+    expect($ficha['historico'][0]['indicador'])->toBe(\App\Support\EstadoFonteConsulta::resultado($card));
+})->with([
+    ['pgfn_devedores', ['status' => 'Positiva']],
+    ['pgfn_devedores', ['status' => 'Negativa']],
+    ['cadin_nacional', ['status' => 'Positiva']],
+    ['cadin_nacional', ['status' => 'Negativa']],
+    ['protestos', ['status' => 'Positiva']],
+    ['protestos', ['status' => 'Negativa']],
+    ['cadastro_quod', ['status' => 'Positiva']],
+    ['participacao_societaria', ['status' => 'Negativa']],
+    ['pesquisa_previa_bens', ['status' => 'Negativa', 'provisorio' => true]],
+    ['cadastro_pf', ['situacao_cadastral' => 'REGULAR']],
+    ['cnd_federal', ['status' => 'Positiva']],
+    ['cnd_federal', ['status' => 'Negativa']],
+    ['cnd_federal', ['status' => 'Positiva', 'conseguiu_emitir' => false]],
+    ['cnd_federal', ['status' => 'Positiva com efeitos de negativa']],
+]);
+
+it('não exibe regularidade de uma resposta que falhou', function () {
+    respostaFichaPessoa($this->user, $this->cliente, 'protestos', [
+        'status' => 'Negativa', 'status_consulta' => 'TIMEOUT',
+    ], '2026-10-11T20:12:15+00:00');
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento, comIndicadores: true);
+    expect($ficha['historico'][0]['indicador']['estado'])->toBe('atencao');
+});

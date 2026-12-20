@@ -3,8 +3,11 @@
 namespace App\Services\Investigacao;
 
 use App\Models\ConsultaResultado;
+use App\Services\Consultas\CaminhoDiretoResolver;
+use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Support\DataBr;
 use App\Support\Documento;
+use App\Support\EstadoFonteConsulta;
 use App\Support\Mapas\EnderecoTexto;
 use App\Support\NomeFonte;
 use App\Support\Parentesco;
@@ -33,7 +36,7 @@ class FichaPessoa
             'titulo_eleitoral' => 'Título eleitoral'],
     ];
 
-    public function paraDocumento(int $userId, string $documento): array
+    public function paraDocumento(int $userId, string $documento, bool $comIndicadores = false): array
     {
         $documento = Documento::normalizar($documento) ?? '';
         $resultados = ConsultaResultado::with('lote:id,user_id,fontes_selecionadas')
@@ -48,6 +51,7 @@ class FichaPessoa
             })
             ->orderByDesc('consultado_em')->orderByDesc('id')->get();
 
+        $presenter = $comIndicadores ? app(ResultadoDetalhePresenter::class) : null;
         $fontes = [];
         $historico = [];
         foreach ($resultados as $resultado) {
@@ -57,6 +61,12 @@ class FichaPessoa
                 array_keys((array) ($dados['_fontes_meta'] ?? [])),
                 array_values(array_filter(array_keys($dados), fn ($chave) => isset(self::ORIGENS[$chave]) || $chave === 'cadastro_quod')),
             ));
+            $indicadores = [];
+            if ($presenter) {
+                foreach ($presenter->blocos($resultado, $chaves, somenteClassificacao: true) as $card) {
+                    $indicadores[$card['chave']] = EstadoFonteConsulta::resultado($card);
+                }
+            }
             foreach ($chaves as $chave) {
                 if (! is_string($chave) || str_starts_with($chave, '_')) {
                     continue;
@@ -84,6 +94,24 @@ class FichaPessoa
                     'comprovante_estado' => ! empty($bloco['comprovante_excluido_em'])
                         ? 'Comprovante excluído do acervo' : null,
                 ];
+                if ($presenter) {
+                    $direta = CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? null;
+                    $indicador = $indicadores[$chave] ?? $indicadores[$direta] ?? null;
+                    // Uma falha do lote pode deixar um bloco antigo com aparência de sucesso.
+                    $incompleta = in_array($estado, ['Consulta em andamento', 'Consulta indisponível'], true);
+                    if (! $indicador || ($incompleta && $indicador['estado'] !== 'atencao')) {
+                        $indicador = EstadoFonteConsulta::resultado([
+                            'status_consulta' => match ($estado) {
+                                'Consulta em andamento' => 'EM_EMISSAO',
+                                'Consulta indisponível' => 'INDISPONIVEL',
+                                'Consultado' => 'SUCESSO',
+                                default => null,
+                            },
+                            'badge' => ['label' => $estado === 'Consultado' ? null : $estado],
+                        ]);
+                    }
+                    $resposta['indicador'] = $indicador;
+                }
                 $historico[] = $resposta;
                 if (isset(self::ORIGENS[$chave]) && ! isset($fontes[$chave])) {
                     // A origem manda o grau como código (`MAE`, `IRMA(O)`) e a ficha o imprimia

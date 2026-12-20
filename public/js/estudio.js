@@ -34,6 +34,7 @@
 
         check: "m4 12 5 5L20 6",
         cross: "m6 6 12 12M6 18 18 6",
+        renovar: "M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5",
         indisponivel: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M5.64 5.64l12.72 12.72",
         bell: "M18 9a6 6 0 0 0-12 0c0 6-3 7-3 7h18s-3-1-3-7M10 20q2 2 4 0",
         download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
@@ -67,15 +68,26 @@
     };
     const icon = (k) =>
         `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k] || paths.doc}"/></svg>`;
-    const badge = (v, t = "blue") => {
-        let [bg, fg] = {
-            blue: ["#e4efff", "#144da3"],
-            green: ["#d6f6ed", "#00624d"],
-            orange: ["#ffefd8", "#954707"],
-            gray: ["#e9eef5", "#3e5570"],
-        }[t];
-        return `<span class="badge" style="background-color:${bg};color:${fg}">${esc(v)}</span>`;
+    // Pares do tema autenticado (resources/css/dark-theme.css) no Estúdio independente.
+    const badgeColors = {
+        blue: ["#eff6ff", "#1d4ed8", "#14243b", "#93c5fd"],
+        green: ["#f0fdf4", "#15803d", "#142a23", "#6ee7b7"],
+        red: ["#fef2f2", "#b91c1c", "#30191f", "#fca5a5"],
+        orange: ["#fffbeb", "#92400e", "#2d2414", "#f6c768"],
+        gray: ["#f9fafb", "#6b7280", "#1e282f", "#a3b4bf"],
     };
+    const badgeStyle = (tone) => {
+        const colors = badgeColors[tone], i = dark ? 2 : 0;
+        return `background-color:${colors[i]};color:${colors[i + 1]}`;
+    };
+    const badge = (v, t = "blue") =>
+        `<span class="badge" data-tone="${t}" style="${badgeStyle(t)}">${esc(v)}</span>`;
+    function resultBadge(h, prefix = "") {
+        const { estado, label, hex } = h.indicador || {};
+        if (!label || !/^#[a-f0-9]{6}$/i.test(hex))
+            return badge(h.resultado_rotulo || h.estado || "Histórico", "gray");
+        return `<span class="sourceStatus" data-estado-visual="${esc(estado)}"><i aria-hidden="true" style="background-color:${hex}"></i>${esc(prefix + label)}</span>`;
+    }
     const parentRoles = { mae_informada: "Mãe", pai_informado: "Pai" };
     const familyEdge = (edge) =>
         !!parentRoles[edge.vinculo] || /parente|familiar/.test(edge.vinculo);
@@ -223,6 +235,8 @@
         railOpen(!document.body.classList.contains("expanded"));
     $("#theme").onclick = () => {
         dark = document.body.classList.toggle("dark");
+        for (const tag of all(".badge[data-tone]"))
+            tag.style.cssText = badgeStyle(tag.dataset.tone);
         localStorage.setItem("od-estudio-tema", dark ? "dark" : "light");
         const themeButton = $("#odstudio [data-act=theme]");
         if (themeButton) themeButton.innerHTML = icon(dark ? "sun" : "moon");
@@ -865,14 +879,10 @@
                 completed.set(h.chave, h);
         }
         const resultLink = (h) => {
-            const result = h.resultado_rotulo || h.estado;
-            const ok =
-                /^(consulta negativa|negativa|sem registros?|nada consta|sem inscrição)$/i.test(
-                    result,
-                );
-            if (/pgfn|divida_ativa/.test(h.chave) && ok)
-                tags.push(badge("Dívida ativa · " + result, "green"));
-            return `<a class="pfRelation" href="${escapeHtml(h.detalhes_url)}">${mark(f.marcas?.[h.chave])}<div class="grow">${info(h.origem, h.consultado_em)}</div>${badge(result, ok ? "green" : "gray")}${icon("arrow")}</a>`;
+            if (h.chave === "pgfn_devedores" && results.get(h.chave) === h &&
+                ["regular", "irregular"].includes(h.indicador?.estado))
+                tags.push(resultBadge(h, "PGFN · "));
+            return `<a class="pfRelation pfResult" href="${escapeHtml(h.detalhes_url)}">${mark(f.marcas?.[h.chave])}<div class="grow">${info(h.origem, h.consultado_em)}${resultBadge(h)}</div>${icon("arrow")}</a>`;
         };
         // A lista da ficha independe da vitrine. Apenas o catálogo atual libera a ação.
         const presets = new Set();
@@ -1307,11 +1317,10 @@
                 } else if (!catalog) {
                     state.textContent = "Catálogo não carregado";
                 } else if (!c) {
-                    const label = completed.has(key) ? "Indisponível para nova consulta" : "Indisponível";
-                    state.outerHTML = `<button type="button" disabled class="offerPrice">${icon("indisponivel")}${label}</button>`;
+                    state.outerHTML = `<button type="button" disabled class="offerPrice" title="Indisponível para nova consulta">${icon("indisponivel")}Indisponível</button>`;
                 } else if (completed.has(key)) {
-                    const price = c.preco_label ? " · " + esc(c.preco_label) : "";
-                    state.innerHTML = `<a class="link" href="${escapeHtml(c.url)}">Consultar novamente${price}</a>`;
+                    const price = c.preco_label ? esc(c.preco_label) : "Reconsultar";
+                    state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}" title="Consultar novamente" aria-label="Consultar novamente · ${esc(c.nome)} · ${price}">${icon("renovar")}${price}</a>`;
                 } else {
                     const name = item.querySelector(".offerInfo");
                     name.title = c.nome;
@@ -2020,7 +2029,7 @@
                         const tag = network.has(c.chave)
                             ? badge("No quadro", "green")
                             : h
-                              ? badge(h.estado || "Histórico", "gray")
+                              ? resultBadge(h)
                               : "";
                         return `<div class="sourceRow">
                 <a class="sourceOpen" href="${escapeHtml(mode === "past" && h?.detalhes_url ? h.detalhes_url : c.url)}">
@@ -2278,13 +2287,8 @@
                 ? '<div class="notice">Quadro parcial. Consulte o acervo para ver outros resultados.</div>'
                 : "";
             const history = (d.historico || []).map((h) => {
-                const result = h.resultado_rotulo || h.estado;
-                const clear =
-                    /^(consulta negativa|negativa|sem registros?|nada consta|sem inscrição)$/i.test(
-                        result,
-                    );
                 return `<div class="item outcome">${mark(f?.marcas?.[h.chave])}<a class="grow" href="${escapeHtml(h.detalhes_url)}">${esc(h.origem)}<small>${esc(h.consultado_em)}</small>
-                    ${badge(result, clear ? "green" : "gray")}${h.comprovante_estado ? `<small>${esc(h.comprovante_estado)}</small>` : ""}</a>
+                    ${resultBadge(h)}${h.comprovante_estado ? `<small>${esc(h.comprovante_estado)}</small>` : ""}</a>
                     ${h.comprovante_url ? `<a class="link" href="${escapeHtml(h.comprovante_url)}" target="_blank" rel="noopener">${icon("doc")}Comprovante</a>` : icon("arrow")}</div>`;
             });
             if (t === "Notas") {
