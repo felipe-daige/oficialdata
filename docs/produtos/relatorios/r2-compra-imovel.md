@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-14
+atualizado: 2026-12-20
 owner: Felipe
 tags: [produtos, relatorios, imovel, matricula, due-diligence]
 ---
@@ -138,7 +138,7 @@ como a criminal do TJ (`Semaforo::VERMELHO_SE_POSITIVA_CHAVES`).
 - Da `cadeia` da leitura, pegar as transmissões dos **últimos 5 anos** (config
   `imovel.donos_anteriores_anos`), mais recentes primeiro, **no máximo 2 pessoas** com CPF/CNPJ
   válido (DV conferido).
-- Para cada uma: processos (TJ da UF do imóvel + TRF) e `protestos_resumo`. Só isso: o objetivo é
+- Para cada uma: processos (TJ da UF do imóvel + TRF) e `protestos` com datas. Só isso: o objetivo é
   achar ação que já existia na data da transmissão.
 - Processo achado: marcar se a distribuição é **anterior** à data da transmissão (dado do processo
   × data do ato na leitura). Anterior = alerta amarelo "ação contra quem vendeu já existia quando o

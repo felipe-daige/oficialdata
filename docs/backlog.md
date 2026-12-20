@@ -5,11 +5,15 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Saúde da Ficha](plataforma/api/relatorios.md#saúde-das-fontes) distingue as falhas com reserva por produto das que ainda exigem atenção.
+
 - [x] 20/12/2026 — [Navegação da API](plataforma/api/README.md) com a fonte Inter e os scripts servidos pelo domínio da documentação.
 
 - [x] 20/12/2026 — [Indicação da Ficha do Imóvel](produtos/landing.md#indicação-da-ficha-do-imóvel) nas vitrines e nos resultados, com retorno ao formulário da OficialData após login ou cadastro.
 
 - [x] 20/12/2026 — [Navegação pública](produtos/landing.md) com cabeçalho compartilhado com a documentação da API, menus ilustrados e rodapé por grupos.
+
+- [x] 20/12/2026 — [Protestos nacionais](provedores/sollos/README.md) sem data retirados de compra, API, reservas e reconsultas. Preservados a consulta com datas, a reserva paulista e os históricos.
 
 - [x] 20/12/2026 — [Home](produtos/landing.md) com botão para o catálogo geral e convite final compacto com ilustração da investigação.
 
@@ -20,6 +24,8 @@ tags: [backlog]
 - [x] 20/12/2026 — O [índice da ficha de Investigação](produtos/investigacao/README.md#piloto-administrativo) usa o ícone de pessoa ou empresa do cabeçalho no computador e no celular.
 
 - [x] 20/12/2026 — [Home de investigação](produtos/landing.md) com fontes junto ao CTA, ficha de Maria após a abertura, perguntas ilustradas e convite final.
+
+- [x] 20/12/2026 — [TRF1 em segundo grau](provedores/trf1/README.md) com conferência por tramitação no PDPJ, cobertura parcial explícita na busca de processos e no PDF da Ficha.
 
 - [x] 20/12/2026 — [TJPB de 1º grau](provedores/tjpb/README.md) aproveita a página pública carregada na aba e limita a uma tarefa por sessão. Prova real pendente.
 

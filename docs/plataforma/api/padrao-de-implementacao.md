@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-07
+atualizado: 2026-12-20
 owner: OficialData
 tags: [api, padrao, implementacao, invariantes, contrato, checklist]
 ---
@@ -54,7 +54,7 @@ tags: [api, padrao, implementacao, invariantes, contrato, checklist]
 > {@see \App\Support\Api\FaixaPrecoApi}, e provider não classificado **estoura** em vez de herdar a
 > faixa barata. Documento oficial da origem é parâmetro e custa **+R$ 0,10**
 > (`api.preco_documento_oficial`); sem ele nada é arquivado. Fonte pode ter preço próprio acima
-> (`api.precos_por_fonte`: protestos R$ 1,49 e R$ 4,49; o CAR saiu de lá e caiu na faixa própria).
+> (`api.precos_por_fonte`: protestos com datas R$ 4,49; o CAR saiu de lá e caiu na faixa própria).
 > Toda chamada continua pagando a operação uma vez — ou gasta 1 da cota (cartório na cota sai só
 > pelo emolumento), ou paga ao menos a faixa. Racional e medições do mercado:
 > [`precos-por-faixa-e-protestos.md`](precos-por-faixa-e-protestos.md). O parágrafo abaixo é de antes.

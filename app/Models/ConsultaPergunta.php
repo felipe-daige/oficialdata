@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Consultas\FontesRetiradas;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -27,6 +28,18 @@ class ConsultaPergunta extends Model
             'padrao' => 'array',
             'ativo' => 'boolean',
         ];
+    }
+
+    // As perguntas são editáveis e o seeder preserva as existentes. Oculta o item antigo
+    // também na edição do painel, sem converter uma marcação anterior em uma compra mais cara.
+    public function getFontesAttribute($value): array
+    {
+        return FontesRetiradas::filtrar((array) $this->castAttribute('fontes', $value));
+    }
+
+    public function getPadraoAttribute($value): array
+    {
+        return FontesRetiradas::filtrar((array) $this->castAttribute('padrao', $value));
     }
 
     public function scopeAtivas($query)

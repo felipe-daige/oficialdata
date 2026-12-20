@@ -75,13 +75,6 @@ class ComposicaoInquilino
         return $mapa;
     }
 
-    public function protestosComDatas(string $tipoPessoa): ?string
-    {
-        $chave = (string) config('relatorios.composicao.protestos_datas', '');
-
-        return $chave !== '' && $this->filtrar([$chave], $tipoPessoa) !== [] ? $chave : null;
-    }
-
     /** UFs sem certidão cível nem processo online — a tela avisa antes de pagar. */
     public function ufsSemCobertura(array $ufs, string $tipoPessoa): array
     {
@@ -106,9 +99,6 @@ class ComposicaoInquilino
             ...array_values($this->principal($tipoPessoa, $ufs)),
             ...array_values($this->processos($tipoPessoa, $ufs)),
         );
-        if (($datas = $this->protestosComDatas($tipoPessoa)) !== null) {
-            $todas[] = $datas;
-        }
 
         return array_values(array_unique($todas));
     }
@@ -126,7 +116,7 @@ class ComposicaoInquilino
         return array_merge((array) ($certidoes['civel'] ?? []), $tipoPessoa === 'PJ' ? (array) ($certidoes['falencia'] ?? []) : []);
     }
 
-    /** Primeira fonte de protesto disponível (resumo nacional; a de SP fica de reserva). */
+    /** A consulta nacional tem prioridade sobre a reserva paulista. */
     private function protesto(string $tipoPessoa): array
     {
         $candidatas = (array) config('relatorios.composicao.protestos', []);

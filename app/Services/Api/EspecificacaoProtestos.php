@@ -5,12 +5,6 @@ namespace App\Services\Api;
 /**
  * Protestos em cartório, base NACIONAL, **com a data de cada protesto**.
  *
- * Irmã da {@see EspecificacaoProtestosResumo}, que responde o MESMO conjunto de títulos sem a data —
- * medido em 2026-10-07: 7 títulos e R$ 72.273,71 nas duas. A diferença que se vende é uma só.
- *
- * 🔴 A cascata é do cliente (ver o docblock da irmã): esta é a consulta de aprofundamento, e quem
- * decide aprofundar é quem paga.
- *
  * ⚠️ **Fonte de DESCOBERTA, não de prova.** A origem não emite documento: o PDF que acompanha é
  * comprovante NOSSO, incluso e sem taxa, e a certidão se pede no cartório indicado. Credor e
  * apresentante não são informados em modalidade nenhuma.
@@ -48,8 +42,6 @@ class EspecificacaoProtestos extends EspecificacaoApiBase
                 .'título, com o cartório de cada protesto, nome, endereço, telefone, cidade e UF.',
             'Cobertura nacional numa chamada só, com quantidade e valor total por cartório.',
             'Para CNPJ, alcança matriz e filiais.',
-            'A data é o que esta consulta tem a mais que a de resumo. Se você ainda não sabe se há '
-                .'protesto, o caminho barato é chamar a de resumo primeiro e só vir aqui no positivo.',
         ];
     }
 
@@ -86,7 +78,7 @@ class EspecificacaoProtestos extends EspecificacaoApiBase
         return [
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Negativa` (nada consta), `Positiva` (constam protestos) ou `INDETERMINADO` quando a origem responde sem a relação de protestos.'],
             ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => 'Atalho do veredito: `true` quando nenhum título foi encontrado.'],
-            ['caminho' => 'com_datas', 'tipo' => 'boolean', 'descricao' => 'Sempre `true` aqui, é o que distingue esta consulta da de resumo.'],
+            ['caminho' => 'com_datas', 'tipo' => 'boolean', 'descricao' => 'Sempre `true`. Cada título inclui a data do protesto.'],
             ['caminho' => 'total_titulos', 'tipo' => 'integer', 'descricao' => 'Quantidade de títulos protestados.'],
             ['caminho' => 'valor_total', 'tipo' => 'number', 'descricao' => 'Soma dos valores protestados, em reais.'],
             ['caminho' => 'registros[].data_protesto', 'tipo' => 'string', 'descricao' => 'Data do protesto daquele título (dd/mm/aaaa). Os títulos vêm do mais recente para o mais antigo.'],
@@ -141,16 +133,6 @@ class EspecificacaoProtestos extends EspecificacaoApiBase
     public function notas(): array
     {
         return [
-            [
-                'titulo' => 'Chame a de resumo antes, quando a dúvida é se existe protesto',
-                'nivel' => 'atencao',
-                'paragrafos' => [
-                    'As duas respondem o mesmo conjunto de títulos; esta acrescenta a data e custa mais. '
-                        .'Se o seu fluxo só precisa saber se há protesto, a de resumo resolve, e aí você chama '
-                        .'esta apenas nos casos positivos. Não encadeamos por você: a chamada extra é dinheiro '
-                        .'seu, e quem decide gastar é você.',
-                ],
-            ],
             [
                 'titulo' => 'Descoberta, não prova',
                 'nivel' => 'atencao',

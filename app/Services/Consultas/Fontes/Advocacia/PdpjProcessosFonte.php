@@ -383,9 +383,32 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
         return array_merge(parent::chavesExtras(), ['advogados', 'sistema_origem', 'identidade_confirmada', 'graus', 'sigiloso']);
     }
 
+    /** Adoção explícita por grau, depois de conferir o contrato de tramitações e paginação. */
+    public static function confereRelacaoPorGrau(string $sigla, ?int $grau): bool
+    {
+        return $sigla === 'trf1' && $grau === 2;
+    }
+
     public function normalizar(array $raw, string $status = 'sucesso'): array
     {
+        $conferida = self::confereRelacaoPorGrau($this->sigla, $this->grau);
+        $parcial = ! empty($raw['data'][0]['relacao_parcial']);
+        // Também protege a releitura de uma resposta antiga, vazia ao atingir o teto.
+        if ($conferida && $parcial && empty($raw['data'][0]['processos'])) {
+            $raw['data'][0]['parcial'] = true;
+        }
         $out = parent::normalizar($raw, $status);
+        if ($conferida && isset($out[$this->chave()])) {
+            $sigla = strtoupper($this->sigla);
+            $bloco = &$out[$this->chave()];
+            $bloco['sistema_origem'] = 'PDPJ';
+            $bloco['origem_por_grau'] = "{$sigla}, {$this->grau}º grau pelo PDPJ (CNJ)";
+            $bloco['relacao_parcial'] = $bloco['relacao_limitada'] = $parcial;
+            $bloco['mensagem'] .= " {$bloco['origem_por_grau']}. A busca inclui a capa e o último ato dos processos públicos."
+                .($parcial ? ' Consulta parcial. Outros processos podem ter ficado fora da relação.' : '');
+
+            return $out;
+        }
         if (isset($out[$this->chave()]['mensagem'])) {
             $out[$this->chave()]['mensagem'] = trim($out[$this->chave()]['mensagem']
                 .' Fonte: base nacional do CNJ (PDPJ), filtrada por este tribunal; cada processo mostra a situação e o último ato, não a trilha completa.'

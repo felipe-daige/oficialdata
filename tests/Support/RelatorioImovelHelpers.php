@@ -21,7 +21,7 @@ const R2_CNPJ = '11222333000181';
 if (! function_exists('r2Catalogo')) {
     function r2Catalogo(?array $disponiveis = null): void
     {
-        $disponiveis ??= ['cnd_federal', 'cndt', 'certidao_trf', 'protestos_resumo', 'pgfn_devedores', 'ceis', 'tjsp_esaj_primeiro_grau',
+        $disponiveis ??= ['cnd_federal', 'cndt', 'certidao_trf', 'protestos', 'pgfn_devedores', 'ceis', 'tjsp_esaj_primeiro_grau',
             'geosampa_tombamento', 'geosampa_desapropriacao', 'geosampa_melhoramento_viario', 'geosampa_areas_contaminadas',
             'geosampa_imovel_notificado', 'pref_sp_valor_referencia', 'pref_sp_multas_unai'];
         $cat = Mockery::mock(App\Services\Advocacia\CatalogoFontesAvulsas::class);

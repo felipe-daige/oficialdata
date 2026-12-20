@@ -7,6 +7,11 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 
 ## Relatórios no Estúdio
 
+- [x] R1 e R4 escolhem protestos nacionais com data ou a reserva paulista no lote principal.
+  Um resumo guardado no histórico não inicia nova consulta.
+
+Log 20/12/2026 — Retirada definitiva da [consulta nacional sem data](../../provedores/sollos/README.md).
+
 - [x] 20/12/2026 — A página de pedidos lê os campos visíveis, inclusive retenção, tipo de anexo e entrega parcial. Achados, composição integral e certidões detalhadas ficam para a abertura do pedido.
 
 Log de 20/12/2026 — A listagem paginada compartilha o resumo com o detalhe e dispensa a leitura de certidões por pedido.

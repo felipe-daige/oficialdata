@@ -142,6 +142,10 @@ class LaudoPessoaPdf
 
         $brutos = [];
         foreach ($chaves as $chave) {
+            $bloco = $dados[$chave] ?? [];
+            if (isset($bloco['origem_por_grau'])) {
+                $r['origens_por_grau'][$bloco['origem_por_grau']] = (bool) ($bloco['relacao_parcial'] ?? false);
+            }
             $recurso = preg_match('/segundo_grau|_g2$|_(stj|tst|tse|stf)$/', $chave) === 1;
             foreach ($this->leitor->registros($dados, $chave) as $reg) {
                 $reg = (array) $reg;

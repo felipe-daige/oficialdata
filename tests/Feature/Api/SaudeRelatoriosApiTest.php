@@ -218,7 +218,8 @@ it('reserva caída não degrada o produto enquanto outra fonte da mesma cadeia e
     // Posso comprar? e o Posso alugar? com a consulta de protestos com datas respondendo. A
     // composição pega a primeira candidata disponível; reserva parada não muda a entrega.
     config(['advocacia.grupos' => []]);
-    $cadeia = ['protestos', 'protestos_resumo', 'cenprot_sp_protestos'];
+    $cadeia = ['protestos', 'cenprot_sp_protestos'];
+    expect(app(App\Services\Api\FontesRelatoriosParceiro::class)->cadeiasDeReserva())->toBe([$cadeia]);
     $this->mock(App\Services\Api\FontesRelatoriosParceiro::class, function ($mock) use ($cadeia) {
         $mock->shouldReceive('produtos')->andReturn(['relatorio-inquilino' => [
             'fontes' => ['registradores_matricula', ...$cadeia], 'essenciais' => [],
@@ -239,6 +240,56 @@ it('reserva caída não degrada o produto enquanto outra fonte da mesma cadeia e
     $principal->update(['status' => IntegracaoStatus::STATUS_FORA]);
     $this->travel(61)->seconds();
     expect($status())->toBe('degradado');
+});
+
+it('informa em qual produto a reserva cobre a falha e preserva as falhas das origens', function () {
+    config(['advocacia.grupos' => []]);
+    $direta = 'trf1_pje_segundo_grau';
+    $reserva = 'pdpj_processos_trf1_g2';
+    $degradada = 'tjpb_pje_primeiro_grau';
+    $fontes = [$direta, $reserva, $degradada];
+    $this->mock(App\Services\Api\FontesRelatoriosParceiro::class, function ($mock) use ($direta, $fontes) {
+        $comum = ['essenciais' => [], 'essenciais_por_pessoa' => ['PF' => [], 'PJ' => []]];
+        $mock->shouldReceive('produtos')->andReturn([
+            'documento:processos' => ['fontes' => $fontes] + $comum,
+            'relatorio-inquilino' => ['fontes' => [$direta]] + $comum,
+        ]);
+        $mock->shouldReceive('cadeiasDeReserva')->andReturn([]);
+        $mock->shouldReceive('cobertasNaBuscaNacional')->once()->with($fontes, Mockery::type('array'))->andReturn([$direta => true]);
+    });
+    fonteSaudeRelatorios($direta, IntegracaoStatus::STATUS_FORA);
+    fonteSaudeRelatorios($reserva, IntegracaoStatus::STATUS_OPERACIONAL);
+    fonteSaudeRelatorios($degradada, IntegracaoStatus::STATUS_DEGRADADO);
+
+    $data = $this->withToken(tokenSaudeRelatorios())->getJson($this->rota)->assertOk()->json('data');
+    $produtos = collect($data['produtos'])->keyBy('chave');
+    expect($produtos['documento:processos'])->toMatchArray([
+        'fontes' => $fontes, 'fontes_cobertas' => [$direta], 'status' => 'degradado',
+    ])->and($produtos['relatorio-inquilino'])->toMatchArray(['fontes_cobertas' => [], 'status' => 'degradado'])
+        ->and(collect($data['fontes'])->firstWhere('chave', $direta)['status'])->toBe('fora');
+});
+
+it('não atribui ao documento avulso a reserva de protestos de outro produto', function () {
+    config(['advocacia.grupos' => []]);
+    $cadeia = ['protestos', 'cenprot_sp_protestos'];
+    $this->mock(App\Services\Api\FontesRelatoriosParceiro::class, function ($mock) use ($cadeia) {
+        $mock->shouldReceive('produtos')->andReturn([
+            'relatorio-inquilino' => [
+                'fontes' => $cadeia, 'essenciais' => [], 'essenciais_por_pessoa' => ['PF' => [], 'PJ' => []],
+            ],
+            'documento:protestos' => [
+                'fontes' => ['protestos'], 'essenciais' => ['protestos'],
+                'essenciais_por_pessoa' => ['PF' => ['protestos'], 'PJ' => ['protestos']],
+            ],
+        ]);
+        $mock->shouldReceive('cadeiasDeReserva')->andReturn([$cadeia]);
+    });
+    fonteSaudeRelatorios('protestos', IntegracaoStatus::STATUS_FORA);
+    fonteSaudeRelatorios('cenprot_sp_protestos', IntegracaoStatus::STATUS_OPERACIONAL);
+
+    $produtos = collect(app(App\Services\Api\SaudeRelatoriosApi::class)->ler()['produtos'])->keyBy('chave');
+    expect($produtos['documento:protestos'])->toMatchArray(['fontes_cobertas' => [], 'status' => 'fora'])
+        ->and($produtos['relatorio-inquilino']['fontes_cobertas'])->toBe(['protestos']);
 });
 
 it('na busca nacional a reserva do PDPJ cobre a fonte própria fora, e só onde ela de fato assume', function (array $estados, array $cobertas) {

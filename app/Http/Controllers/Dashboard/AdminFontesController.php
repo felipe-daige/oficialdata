@@ -53,7 +53,7 @@ class AdminFontesController extends Controller
         // Mesmo overlay da tela pública: pausa por env precisa aparecer como indisponível, senão o
         // operador procura defeito numa fonte que ele mesmo desligou no `.env`.
         $statuses = IntegracaoStatus::aplicarPausaPorEnv(
-            IntegracaoStatus::query()->ordenado()->with('atualizadoPor')->get()
+            IntegracaoStatus::atuais()->ordenado()->with('atualizadoPor')->get()
         )->keyBy('chave');
 
         // Uma query para todas as fontes (não N+1); o agrupamento é em memória.
@@ -102,10 +102,10 @@ class AdminFontesController extends Controller
     public function edicao(string $chave)
     {
         $noCatalogo = in_array($chave, $this->chavesCatalogo(), true);
-        abort_unless($noCatalogo || IntegracaoStatus::where('chave', $chave)->exists(), 404);
+        abort_unless($noCatalogo || IntegracaoStatus::atuais()->where('chave', $chave)->exists(), 404);
 
         $statuses = IntegracaoStatus::aplicarPausaPorEnv(
-            IntegracaoStatus::query()->where('chave', $chave)->with('atualizadoPor')->get()
+            IntegracaoStatus::atuais()->where('chave', $chave)->with('atualizadoPor')->get()
         )->keyBy('chave');
 
         $eventos = FonteSaudeEvento::query()
@@ -151,7 +151,7 @@ class AdminFontesController extends Controller
     public function salvar(Request $request, string $chave)
     {
         abort_unless(in_array($chave, $this->chavesCatalogo(), true)
-            || IntegracaoStatus::where('chave', $chave)->exists(), 404);
+            || IntegracaoStatus::atuais()->where('chave', $chave)->exists(), 404);
 
         $regrasLimiar = [];
         foreach (IntegracaoStatus::LIMIARES_EDITAVEIS as $limiar) {
@@ -171,7 +171,7 @@ class AdminFontesController extends Controller
             'limiares' => ['array'],
         ], $regrasLimiar));
 
-        $integracao = IntegracaoStatus::where('chave', $chave)->first();
+        $integracao = IntegracaoStatus::atuais()->where('chave', $chave)->first();
 
         // Pausa por env (`CONSULTAS_FONTES_PAUSADAS`) é overlay EM MEMÓRIA: a linha do banco pode
         // estar operacional. Aceitar escrita de saúde aqui converteria a pausa temporária numa

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-02
+atualizado: 2026-12-20
 owner: OficialData
 tags: [judicial, trf1, pje, smokes]
 ---
@@ -224,3 +224,22 @@ CNPJ de controle `03467321000199`, `somente_relacao`. Branch `claude/grau-tjmt-t
 processos, 1 busca, 0,4 s; `trf1-pje/segundo-grau` `retry` em 9,1 s ("não respondeu a nenhuma janela"). Código em
 produção (`trf1-pje/processos`) no mesmo minuto: 157 no 1º grau e o 2º grau inteiro pendente. GET direto ao
 `pje2g-consultapublica.trf1.jus.br/consultapublica/api/v1/processos`: 403.
+
+## 2026-12-20 — Segundo grau na busca nacional
+
+Às 19h21 de Brasília, um GET público sem documento para
+`https://pje2g-consultapublica.trf1.jus.br/consultapublica/api/v1/config/codigo-tribunal`
+devolveu HTTP 403, HTML e `cf-mitigated: challenge`. A consulta direta segue em manutenção.
+
+Às 19h35, o `PdpjProvider` da branch usou a sessão oficial existente do CNJ para consultar o CNPJ
+institucional do INSS, no tribunal `401`, com teto local de duas páginas. Ambas responderam HTTP 200.
+O total declarado de 3.993.234 abrange **todos os graus**. Entre as 200 linhas lidas, 14 da primeira
+página e 21 da segunda tinham tramitação no TRF1 em segundo grau. A conferência independente das
+tramitações coincidiu com os 35 CNJs distintos normalizados. Origem PDPJ, `relacao_parcial=true`,
+`relacao_limitada=true`, `nada_consta=false`. Custo R$ 0,00, sem emissão ou pedido real da Ficha.
+
+Provas locais com respostas simuladas confirmaram a composição de CPF e CNPJ, a devolução da parcela
+sem resposta, a recusa da API avulsa sem cobrança, o aviso de cobertura no PDF da Ficha e a distinção
+entre os 30 itens do cartão e o total confirmado. O PDF sintético da Ficha teve cinco páginas,
+com 35 processos, origem e alerta de relação parcial na primeira página. A prova real não mediu
+o acervo completo nem o CPF.

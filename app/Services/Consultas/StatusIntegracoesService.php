@@ -4,6 +4,7 @@ namespace App\Services\Consultas;
 
 use App\Models\IntegracaoStatus;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Support\Consultas\FontesRetiradas;
 use App\Support\NomeFonte;
 use Illuminate\Support\Collection;
 
@@ -26,7 +27,7 @@ final class StatusIntegracoesService
     public function listar(array $dependencias = []): Collection
     {
         $linhas = IntegracaoStatus::aplicarPausaPorEnv(
-            IntegracaoStatus::query()->orderBy('ordem')->with('atualizadoPor')->get()
+            IntegracaoStatus::atuais()->orderBy('ordem')->with('atualizadoPor')->get()
         );
         $porChave = $linhas->keyBy('chave');
         $ordemCatalogo = 0;
@@ -94,7 +95,7 @@ final class StatusIntegracoesService
             }
         }
 
-        foreach (array_diff($dependencias, $porChave->keys()->all()) as $chave) {
+        foreach (array_diff($dependencias, $porChave->keys()->all(), FontesRetiradas::CHAVES) as $chave) {
             // O sincronizador cadastra as fontes técnicas fora da vitrine. Antes disso,
             // a leitura usa o mesmo gate do catálogo, sem gravar a linha transitória.
             $status = match (true) {

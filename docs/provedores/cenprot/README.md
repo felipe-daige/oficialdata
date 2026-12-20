@@ -23,6 +23,12 @@ concluir quem executa a consulta.
 
 A consulta nacional `protestos` usa [Sollos](../sollos/README.md) #217 por CPF ou CNPJ (`cpfCnpj`), sem UF. A UF do cartório aparece na resposta. A consulta estadual `cenprot_sp_protestos` é distinta e usa InfoSimples.
 
+- [x] A composição de R1 e R4 escolhe a nacional com datas e usa a paulista como reserva,
+  limitada ao estado de São Paulo. A consulta avulsa da Ficha exige a nacional com datas.
+
+Log 20/12/2026 — [Retirada do resumo nacional](smokes.md) do catálogo e da composição.
+Os resultados já gravados mantêm o rótulo e o tratamento da negativa.
+
 Contrato específico consolidado ainda pendente: a implementação e as referências compartilhadas
 estão no catálogo operacional. Nenhuma homologação foi inventada por esta organização.
 
@@ -38,4 +44,4 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 
 ## Apresentação do resultado nacional
 
-Em `protestos` e `protestos_resumo`, uma negativa explícita com `nada_consta`, zero títulos e sem registros recebe o selo verde Sem protestos. O código técnico `NAO_ENCONTRADO` isolado não confirma a negativa. O estado visual não altera o retorno armazenado nem a cobrança.
+Em `protestos` e nos resultados históricos de `protestos_resumo`, uma negativa explícita com `nada_consta`, zero títulos e sem registros recebe o selo verde Sem protestos. O código técnico `NAO_ENCONTRADO` isolado não confirma a negativa. O estado visual não altera o retorno armazenado nem a cobrança.

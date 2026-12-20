@@ -112,7 +112,7 @@ class RelatorioPedidoService
         $fontes = $this->composicao->todasDoPedido($tipoPessoa, $ufBase ?? ($ufs[0] ?? 'SP'), $ufs ?: [$ufBase ?? 'SP'], $tipo);
         $custo = CustoRelatorio::somar($fontes);
 
-        // Completo: orçamento conservador inclui páginas, protesto condicional e identificação.
+        // Completo: orçamento conservador inclui páginas e identificação.
         // É estimativa reservada no preço, não declaração de consumo efetivo do provedor.
         if ($tipo === 'completo' || $conservador || \App\Support\Planos\EscadaPlanos::ativa($owner)) {
             $chamadas = array_fill_keys($fontes, 1);
@@ -130,9 +130,6 @@ class RelatorioPedidoService
                 $paginas = $fonte instanceof \App\Services\Consultas\Contracts\FontePaginada
                     ? min(max(1, (int) config('relatorios.paginas_max_por_tribunal', 20)), $fonte->paginaMaximaConsultavel() ?? PHP_INT_MAX) : 1;
                 $chamadas[$f] = $vezes * $paginas;
-            }
-            if (in_array('protestos_resumo', $fontes, true) && ($datas = $this->composicao->protestosComDatas($tipoPessoa)) !== null) {
-                $chamadas[$datas] = 1;
             }
             if ($tipoPessoa === 'PF' && ($nome = $this->composicao->buscaPorNome()) !== null) {
                 $chamadas[$nome] = 1;

@@ -69,6 +69,10 @@ nome e OAB, com captcha de imagem. CPF/CNPJ existe só no SPA novo (`consulta-pr
 TOTP+AES gerado no navegador e por um WAF F5 (`Request Rejected` já no `getServerTime`; a busca deu `429` direto).
 Fica fora sem decisão explícita.
 
+**[TRF1](../trf1/README.md) em 20/12/2026.** O PJe de segundo grau continua em manutenção (HTTP 403).
+Na busca nacional por documento, o PDPJ confirmou o segundo grau em [amostra parcial](../trf1/smokes.md#2026-12-20--segundo-grau-na-busca-nacional).
+O primeiro grau mantém sua própria consulta.
+
 **Frente de 13/11/2026: CPF nos dois graus.** A busca por CPF da varredura/busca nacional passou de 15
 para **23 UFs**, e os TJs com CPF em 1º **e** 2º grau de 6 para 11. Três causas, três consertos: (1) o
 [TRF1](../trf1/README.md) estava fora desde 01/11 porque a consulta pública virou PJe 2.x — provider

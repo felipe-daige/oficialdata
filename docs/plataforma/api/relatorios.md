@@ -64,6 +64,7 @@ de 60 segundos. A leitura usa configuração e registros locais, sem abrir lote,
 |---|---|
 | `data.gerado_em` | Data e hora da leitura em ISO 8601 UTC |
 | `data.produtos[]` | `chave`, `status`, `fora_para` (lista de `PF`/`PJ` para quem o produto não sai), lista de chaves `fontes`, subconjunto `essenciais` e `essenciais_por_pessoa` (`{PF: [...], PJ: [...]}`) |
+| `data.produtos[].fontes_cobertas` | Chaves de fontes indisponíveis que uma alternativa operacional cobre nessa composição. Lista vazia quando nenhuma se aplica. |
 | `data.fontes[]` | `chave`, `nome`, `status`, `mensagem`, `desde` em UTC e `previsao` como data `AAAA-MM-DD`. Mensagem, detecção e previsão podem ser nulas. Inclui `ultimas_24h` e `tempo_mediano_s`. |
 
 A chave do produto é `relatorio-imovel:{modo}`, `relatorio-bens`, `relatorio-inquilino`, `documento:{doc}`
@@ -71,10 +72,12 @@ ou `documento:certidao:{chave}` para certidões por tipo. `fontes` reúne as dep
 para PF, PJ e todas as UFs atendidas, incluindo candidatas de reserva e fontes temporariamente indisponíveis.
 O diagnóstico usa as chaves comerciais da OficialData.
 
+Para exibir os problemas de um produto, retire de sua lista de alertas as chaves em `fontes_cobertas` antes de limitar a quantidade exibida. A lista geral continua mostrando a situação de cada origem. Quando o mesmo item reúne mais de um produto da API, aplique o filtro separadamente antes de reunir as fontes. Leituras antigas podem omitir o campo. Nesse caso, considere a lista vazia.
+
 O status de cada fonte vem de `StatusIntegracoesService`, a mesma leitura de `/app/status`: `operacional`,
 `degradado`, `fora` ou `manutencao`. No produto, fonte essencial `fora` ou `manutencao` para PF e para PJ dá status `fora`; se ela só vale para um tipo (a CND federal do vendedor PJ no kit da escritura, o cadastro do CNPJ na busca de bens), o produto fica `degradado` e `fora_para` diz o tipo.
 Qualquer outra fonte fora do estado `operacional` degrada o produto, menos a reserva de uma cadeia
-(protestos: com datas, resumo nacional, CENPROT SP) em que outra fonte segue `operacional`: a
+(`protestos` com datas, seguido de `cenprot_sp_protestos` com cobertura paulista) em que outra fonte segue `operacional`: a
 composição pega a primeira disponível, então a reserva parada não muda a entrega (15/12/2026). Ela
 continua em `fontes[]` com o status real. Em `documento:processos` a fonte própria `fora` também não degrada quando o PDPJ de
 reserva assume o tribunal e o grau dela (16/12/2026, TRF1 2º grau). Vale a regra da composição: com outra fonte própria de
@@ -360,6 +363,12 @@ Doze consultas de pessoa previstas para venda avulsa pela Ficha conforme a dispo
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
 | `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes em partes iguais (o centavo que sobra vai de um em um). Inclui a Justiça do Trabalho (CEAT por região, `FonteForaDoCatalogo`) desde 15/12/2026; em `pessoas[]` toda fonte sai no tema `processos` | o PDF do lote |
 
+Em `documento:processos`, a reserva de [segundo grau do TRF1](../../provedores/trf1/README.md)
+identifica o PDPJ do CNJ em `resultado.pessoas[].fontes[].rotulo` e `resultado.pessoas[].processos[].tribunal`.
+O cartão exibe até 30 processos por fonte. O campo `status_texto` avisa se a consulta ficou parcial
+ou se a lista exibe menos processos que o total confirmado. O laudo com a marca da Ficha também
+registra a origem e as limitações da cobertura.
+
 | Rota | O que faz | Cobra |
 |---|---|---|
 | `POST /v1/orcamento/documento/{doc}` | preço do Gratuito somado nas fontes (`total`), `emolumento` 0, `piso` = custo das fontes, `liberado` e `motivo` | não |
@@ -502,12 +511,15 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 ## Log
 
+- 20/12/2026 — A saúde informa `fontes_cobertas` por produto. A reserva do TRF1 na consulta nacional e a reserva de protestos dos relatórios só contam onde participam da composição.
 - 18/12/2026: novas consultas `contatos-enderecos`, `endereco-completo` e `cpf-pelo-nome`, só para conta liberada; preço de localizar pessoa passa a R$ 19,90, R$ 9,90 e R$ 24,90.
 - 18/12/2026: nova consulta avulsa `endereco-recente`, só com a Quod, com `finalidade` obrigatória no pedido.
 
 - 17/12/2026 — UF opcional para as avulsas nacionais de Protestos, Dívidas e Sanções.
 
 - 17/12/2026 — Incluídas `dividas` e `sancoes` em opções, orçamento, pedido, PDF e retorno da pessoa. O total soma as fontes elegíveis do catálogo e a devolução segue o valor de cada uma.
+
+- [x] 20/12/2026 — O resultado e o PDF da consulta nacional identificam o segundo grau do TRF1 pelo PDPJ e avisam quando a relação fica parcial.
 
 - 2026-12-16: `andamento` no GET aberto e os campos das telas de resultado (`laudo`, `conta`, `bens`, `fontes`, `tribunais`, `atos[]` com trecho sem documento).
 

@@ -1,9 +1,13 @@
 ---
 status: concluido
-atualizado: 2026-10-07
+atualizado: 2026-12-20
 owner: Felipe
 tags: [provedor, sollos, catalogo, preco]
 ---
+
+**Uso na OficialData em 20/12/2026.** A única consulta nacional de protestos é a #217 com datas.
+Os IDs #39 e #40 foram retirados definitivamente. As listagens históricas abaixo reproduzem
+o catálogo do fornecedor na data da coleta e não habilitam consultas no sistema.
 
 > **Contrato técnico (auth, execução, códigos): [`README.md`](README.md).** Este arquivo é material
 > de VENDA: serve para *localizar* a consulta e saber o **preço**. Não tem campo de resposta.
@@ -122,7 +126,7 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 
 | Prioridade | Consultas | Lacuna que fecha |
 |---|---|---|
-| 1 | Protesto Nacional Provedor 01 (#39/#40) | protesto no R1, Inquilino e R2 (IEPTB pausada, Cenprot SP não liberada) |
+| 1 | Protesto Nacional Completo + Data (#217) | R1 e Inquilino usam a nacional e a reserva paulista. A consulta avulsa de pessoa exige a nacional. |
 | 2 | CADIN Nacional (#52/#59) | dívidas no R1 |
 | 3 | Quod Cadastral PF (#118) | identificação licenciada no lugar da Skynet — ✅ avulsa `cadastro_quod` desde 2026-10-07 |
 | 4 | Localiza Bens Móveis (#139) | veículos no R3 |

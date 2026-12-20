@@ -181,7 +181,7 @@
                             <input type="number" min="0" name="cap_certidoes_inclusas_mes" value="{{ old('cap_certidoes_inclusas_mes', $caps['certidoes_inclusas_mes'] ?? null) }}" placeholder="Sem cota" class="{{ $inputCls }}">
                         </div>
                         <div>
-                            <label class="{{ $lblInput }}">Protesto e dívida ativa por mês</label>
+                            <label class="{{ $lblInput }}">CADIN Nacional por mês</label>
                             <input type="number" min="0" name="cap_protesto_divida_inclusas_mes" value="{{ old('cap_protesto_divida_inclusas_mes', $caps['protesto_divida_inclusas_mes'] ?? null) }}" placeholder="Sem cota" class="{{ $inputCls }}">
                         </div>
                         <div>
