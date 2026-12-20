@@ -35,7 +35,7 @@
     <footer>
         @if (!isset($accountContext) || $accountContext->isOwner())
             <a class="studioPlan" href="/app/saldo" title="Plano, cotas e saldo">
-                <span class="studioPlanName">{{ \App\Support\Planos\NomePlano::de(auth()->user()->accountOwner()) }}</span>
+                <span class="studioPlanName">Plano {{ \App\Support\Planos\NomePlano::de(auth()->user()->accountOwner()) }}</span>
                 <x-franquia-consumo variante="estudio" :usuario="auth()->user()->accountOwner()" />
             </a>
         @endif

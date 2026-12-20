@@ -426,6 +426,16 @@ try {
             else await p.hover("#rail #brand");
             await p.waitForSelector("#routes .selected");
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#casos");
+            const plan = p.locator("#rail .studioPlan");
+            assert.equal(await plan.getAttribute("href"), "/app/saldo");
+            assert.ok(await plan.evaluate((el) => {
+                const quotas = [...el.querySelectorAll(".studioQuota")];
+                return el.scrollWidth <= el.clientWidth && quotas.length === 2 && quotas.every((quota) => {
+                    const [label, amount, track] = [...quota.children].map(child => child.getBoundingClientRect());
+                    return label.bottom <= track.top && amount.bottom <= track.top
+                        && Math.abs(label.y - amount.y) < 4 && Math.abs(amount.right - track.right) < 1;
+                });
+            }));
             await capture("menu-" + theme);
             if (width <= 820) await p.keyboard.press("Escape");
             else await p.mouse.move(540, 50);
@@ -438,6 +448,10 @@ try {
             }
             await p.click('.caseActions [href="#perfil/1"]');
             await p.waitForSelector(".pfIdentity");
+            assert.equal(await p.locator('main a[href="#pessoas"], #pfReturn').count(), 0);
+            assert.equal(await p.locator("#caseTools").isVisible(), false);
+            assert.ok(await p.locator('.vHero summary[aria-label="Mais ações"]').isVisible());
+            assert.equal(await p.getAttribute("#routes .selected", "href"), "#pessoas");
             await p.goBack();
             await p.click('.caseActions [href="#resumo/42"]');
             await p.waitForSelector(".caseTitle");
@@ -870,6 +884,7 @@ try {
         await p.click("[data-view='0']");
         await p.fill("#pfFind", "Helena Teles");
         await p.locator('.pfContact a[href="#perfil/2"]').first().click();
+        assert.match(await p.innerText("#pfReturn"), /Ficha anterior/);
         await p.click("#pfReturn");
         await p.waitForSelector("#pfReturn", { state: "detached" });
         await p.waitForSelector("#pfFind");

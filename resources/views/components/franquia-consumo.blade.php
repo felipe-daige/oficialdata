@@ -10,14 +10,14 @@
     $diaria = (bool) ($franquia['consultas']['diaria'] ?? false);
     $eixos = array_values(array_filter([
         $franquia['consultas']['limite'] !== null ? $franquia['consultas'] + ($diaria ? [
-            'rotulo' => 'consultas hoje (inclui certidões)', 'sufixo' => 'hoje',
+            'rotulo' => 'consultas hoje (inclui certidões)', 'sufixo' => 'hoje', 'rotulo_estudio' => 'Consultas',
             'cabecalho' => ['consultas livres hoje', 'livres hoje'],
         ] : [
-            'rotulo' => $ordinarias ? 'consultas ordinárias (inclui certidões)' : 'consultas', 'sufixo' => 'no ciclo',
+            'rotulo' => $ordinarias ? 'consultas ordinárias (inclui certidões)' : 'consultas', 'sufixo' => 'no ciclo', 'rotulo_estudio' => 'Consultas',
             'cabecalho' => $ordinarias ? ['consultas ordinárias livres', 'ordinárias livres'] : null,
         ]) : null,
         ($franquia['cartorio']['limite'] ?? null) !== null ? $franquia['cartorio'] + [
-            'rotulo' => 'atos de cartório sem taxa hoje', 'sufixo' => 'hoje',
+            'rotulo' => 'atos de cartório sem taxa hoje', 'sufixo' => 'hoje', 'rotulo_estudio' => 'Cartório sem taxa',
         ] : null,
         $franquia['localizacao']['limite'] !== null ? $franquia['localizacao'] + [
             'rotulo' => app(\App\Services\Entitlements\EntitlementService::class)->localizacaoIlimitada($usuarioCota) ? 'localizações hoje (uso justo)' : (($franquia['localizacao']['diaria'] ?? false) ? 'localizações hoje' : 'localizações'),
@@ -48,34 +48,37 @@
     @if ($variante === 'estudio')
         @php
             $consulta = $franquia['consultas'];
-            $limite = $consulta['limite'];
-            $disponivel = max(0, ($limite ?? 0) - ($consulta['usado'] ?? 0));
-            $percentual = $limite > 0 ? min(100, 100 * $disponivel / $limite) : 0;
-            $numero = fn ($n) => number_format($n, 0, ',', '.');
+            $livres = static fn (array $e) => max(0, $e['limite'] - $e['usado']);
+            $percentualLivre = static fn (array $e) => $e['limite'] > 0 ? min(100, 100 * $livres($e) / $e['limite']) : 0;
+            $percentualConsultas = $percentualLivre($consulta);
+            $numero = static fn ($n) => number_format($n, 0, ',', '.');
         @endphp
         <svg class="studioMeter" viewBox="0 0 32 32" aria-hidden="true">
             <circle cx="16" cy="16" r="13" />
-            @if($limite > 0)
-                <circle cx="16" cy="16" r="13" pathLength="100" stroke-dasharray="{{ $percentual }} 100" transform="rotate(-90 16 16)" />
+            @if ($percentualConsultas > 0)
+                <circle cx="16" cy="16" r="13" pathLength="100" stroke-dasharray="{{ $percentualConsultas }} 100" transform="rotate(-90 16 16)" />
             @endif
             <path d="M10 20v-4m6 4v-9m6 9v-6" />
         </svg>
-        @if($limite !== null)
-            <span class="studioQuota" title="{{ $diaria ? 'Consultas disponíveis hoje' : 'Consultas disponíveis no ciclo' }}">
-                <span>{{ $diaria ? 'Consultas hoje' : 'Consultas no ciclo' }}</span>
-                <span><b>{{ $numero($disponivel) }}</b> / {{ $numero($limite) }}</span>
-            </span>
-            <span class="studioTrack" aria-hidden="true"><span style="width: {{ $percentual }}%"></span></span>
-            <span class="studioHint">{{ $diaria ? 'Disponíveis até meia-noite' : 'Disponíveis neste ciclo' }}</span>
-        @else
+        @forelse (collect($eixosResumo)->groupBy('sufixo') as $periodo => $cotas)
+            @foreach ($cotas as $e)
+                <span @class(['studioQuota', 'studioQuotaLow' => $e['pct'] >= 80]) title="{{ ucfirst($e['rotulo']) }}">
+                    <span>{{ $e['rotulo_estudio'] ?? ucfirst($e['rotulo']) }}</span>
+                    <span class="studioAmount"><b>{{ $numero($livres($e)) }}</b> de {{ $numero($e['limite']) }}</span>
+                    <span class="studioTrack" aria-hidden="true"><span style="width: {{ $percentualLivre($e) }}%"></span></span>
+                </span>
+            @endforeach
+            @if ($periodo === 'hoje')
+                <span class="studioHint">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    {{ $cotas->contains('dentro', true) ? 'Disponíveis até meia-noite' : 'Renovação à meia-noite' }}
+                </span>
+            @elseif ($periodo === 'no ciclo')
+                <span class="studioHint">Disponíveis neste ciclo</span>
+            @endif
+        @empty
             <span class="studioHint">Ver saldo e condições</span>
-        @endif
-        @foreach(array_slice($eixosResumo, $limite !== null ? 1 : 0) as $e)
-            <span class="studioQuota">
-                <span>{{ ucfirst($e['rotulo']) }}</span>
-                <span><b>{{ $numero(max(0, $e['limite'] - $e['usado'])) }}</b> / {{ $numero($e['limite']) }}</span>
-            </span>
-        @endforeach
+        @endforelse
     @elseif ($variante === 'header')
         <div class="topbar__plano-cotas">
             @forelse ($eixosResumo as $e)

@@ -9,6 +9,10 @@ tags: [plataforma, sidebar]
 
 ### Navegação do Estúdio
 
+- [x] 20/12/2026 — O cartão do plano mostra quantas unidades restam de cada cota. A barra representa a parcela disponível e fica âmbar a partir de 80% de uso. Consultas e atos de cartório sem taxa compartilham o aviso de meia-noite quando ambos são diários. Cotas do ciclo e vagas de monitoramento ficam separadas.
+
+Log 20/12/2026 — Pest cobriu os saldos do Comercial, planos mensais e a ausência de cotas. Conferidos no Chromium o acesso ao saldo, o foco e a abertura por toque nos dois temas.
+
 - [x] 20/12/2026 — Os três layouts usam os mesmos dois componentes sem slots. Apenas o tema fica no cabeçalho. O botão móvel pertence à sidebar. O indicador circular de consultas se abre em saldo disponível, limite e período no rodapé.
 
 Log 20/12/2026 — Posição do tema conferida no navegador nos cinco painéis e nos dois temas. Os estilos comuns ficam em `estudio-navegacao.css`.
