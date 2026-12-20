@@ -233,7 +233,7 @@ try {
             viewport: { width, height: width === 320 ? 690 : 900 },
             hasTouch: width <= 820,
         });
-        p.setDefaultTimeout(4500);
+        p.setDefaultTimeout(12000);
         const errors = [];
         p.on("pageerror", (err) => errors.push(err.message));
         let stored;

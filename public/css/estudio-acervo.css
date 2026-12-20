@@ -1738,6 +1738,7 @@ body.dark #odstudio {
     overflow-wrap: anywhere;
 }
 #odstudio .openLabel {
+    flex: none;
     color: var(--blue);
     font-weight: 570;
 }
@@ -1874,7 +1875,8 @@ html:has(#odstudio dialog[open]) {
     #odstudio .indexlist .line {
         flex-wrap: nowrap;
     }
-    #odstudio .openLabel {
+    #odstudio .linked,
+    #odstudio .openLabel + svg {
         display: none;
     }
     #odstudio #filters {
