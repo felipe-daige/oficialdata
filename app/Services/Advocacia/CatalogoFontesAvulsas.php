@@ -2299,16 +2299,21 @@ class CatalogoFontesAvulsas
         $selecao = array_values(array_unique($chaves));
         sort($selecao);
 
-        $disponiveis = $this->chavesDisponiveis();
-        $bruto = $this->precoSelecao($selecao);
         $match = null;
         $melhorTotal = null;
         foreach ($this->kitsAtivosPara($userId) as $kit) {
+            // Descartar o que já é impossível antes de resolver todo o catálogo. A interseção
+            // ainda é necessária porque um kit pode incluir fontes hoje indisponíveis.
+            if (array_diff($selecao, (array) $kit->fontes) !== []) {
+                continue;
+            }
+            $disponiveis ??= $this->chavesDisponiveis();
             $fontesKit = array_values(array_unique(array_intersect((array) $kit->fontes, $disponiveis)));
             sort($fontesKit);
             if ($fontesKit !== $selecao) {
                 continue;
             }
+            $bruto ??= $this->precoSelecao($selecao);
             $total = $this->totalDoKit($kit, $bruto);
             if ($melhorTotal === null || $total < $melhorTotal) {
                 $match = $kit;

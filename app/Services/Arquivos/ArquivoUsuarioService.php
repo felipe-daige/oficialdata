@@ -63,7 +63,10 @@ class ArquivoUsuarioService
                     continue;
                 }
 
-                $origens ??= $this->origensPorPath($user);
+                // Uploads não têm consulta de origem. Uma conta só com uploads dispensa o histórico.
+                if ($origem === 'comprovante') {
+                    $origens ??= $this->origensPorPath($user);
+                }
                 $arquivos->push($this->item(
                     $origem, $path, (int) $item->fileSize(), (int) $item->lastModified(), $origens[$path] ?? null,
                 ));

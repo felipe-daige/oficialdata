@@ -1,14 +1,19 @@
-window.iniciarPainelEstudio = (icon) => {
+(() => {
+    "use strict";
+    if (document.body.hasAttribute("data-painel-ativo")) return;
+    document.body.setAttribute("data-painel-ativo", "");
+    const icon = window.iconeEstudio;
     const $ = (s) => document.querySelector(s);
     const all = (s) => [...document.querySelectorAll(s)];
-    function icons(root) {
-        for (const el of root.querySelectorAll("[data-icon]")) el.innerHTML = icon(el.dataset.icon);
+    const icons = icon.aplicar;
+    if (!$("#bar")) return;
+    function closeButtons(root) {
+        for (const el of root.querySelectorAll("[data-close]")) {
+            el.innerHTML = icon("cross");
+            el.onclick = () => el.closest("dialog").close();
+        }
     }
-    icons(document);
-    for (const el of all("[data-close]")) {
-        el.innerHTML = icon("cross");
-        el.onclick = () => el.closest("dialog").close();
-    }
+    closeButtons(document);
     // Uma consulta pode ter muitos arquivos. Só buscar a prévia expandida.
     function preview(card) {
         const template = card.querySelector("template");
@@ -38,16 +43,18 @@ window.iniciarPainelEstudio = (icon) => {
             e.target.closest(".entry")?.querySelector("[data-open]");
         if (!trigger) return;
         const d = document.getElementById(trigger.dataset.open);
-        const files = d.querySelector("template[data-documentos]");
-        if (files) {
-            icons(files.content);
-            files.replaceWith(files.content);
+        if (!d || d.open) return;
+        const template = d.querySelector("template[data-monitoramento], template[data-documentos]");
+        if (template) {
+            icons(template.content);
+            closeButtons(template.content);
+            template.replaceWith(template.content);
+            if (template.hasAttribute("data-monitoramento")) prepareMonitor(d);
         }
         d.querySelectorAll(".file-card[open]").forEach(preview);
         d.showModal();
         d.scrollTop = 0;
     });
-    if (!$("#bar")) return;
     const q = $("#q");
     if ($("#bar").tagName === "FORM") {
         const files = $('#enviar input[type="file"]');
@@ -73,15 +80,16 @@ window.iniciarPainelEstudio = (icon) => {
             .toLowerCase()
             .normalize("NFD")
             .replace(/[\u0300-\u036f.\/-]/g, "");
-    const entries = all(".entry");
+    const entries = all(".entry").map(el => [el, normalize(el.textContent)]);
     function filter() {
         const group = $("[data-filter][aria-pressed=true]").dataset.filter;
         const term = normalize(q.value.trim());
-        for (const el of entries)
-            el.hidden =
-                (group !== "todos" && group !== el.dataset.state) ||
-                !normalize(el.textContent).includes(term);
-        const count = entries.filter((el) => !el.hidden).length;
+        let count = 0;
+        for (const [el, name] of entries) {
+            const hidden = (group !== "todos" && group !== el.dataset.state) || !name.includes(term);
+            if (el.hidden !== hidden) el.hidden = hidden;
+            if (!hidden) count++;
+        }
         $(".empty").hidden = count > 0;
         $("#matches").textContent = count + (count === 1 ? " monitoramento" : " monitoramentos");
         $("#clearFilters").hidden = group === "todos" && !q.value;
@@ -96,19 +104,6 @@ window.iniciarPainelEstudio = (icon) => {
         form.querySelector("output").textContent = select.selectedOptions[0].dataset.cost;
         form.querySelector("button").disabled = select.selectedOptions[0].defaultSelected;
     }
-    for (const drawer of all(".mon dialog")) {
-        drawer.onclose = () => {
-            drawer.querySelector("[role=alert]").textContent = "";
-            for (const select of drawer.querySelectorAll("select:enabled")) {
-                select.form.reset();
-                updateEstimate(select);
-            }
-        };
-    }
-    for (const select of all(".mon select")) {
-        select.onchange = () => updateEstimate(select);
-        updateEstimate(select);
-    }
     q.oninput = filter;
     for (const b of all("[data-filter]"))
         b.onclick = () => {
@@ -116,34 +111,53 @@ window.iniciarPainelEstudio = (icon) => {
                 other.setAttribute("aria-pressed", String(other === b));
             filter();
         };
-    for (const form of all("[data-update]"))
-        form.onsubmit = async (e) => {
-            e.preventDefault();
-            const dialog = form.closest("dialog");
-            const error = dialog.querySelector("[role=alert]");
-            const body = new FormData(form);
-            const enabled = dialog.querySelectorAll("form button:enabled, form select:enabled");
-            enabled.forEach((b) => (b.disabled = true));
-            error.textContent = "";
-            try {
-                const res = await fetch(form.action, {
-                    method: "POST",
-                    body,
-                    headers: { Accept: "application/json" },
-                });
-                const data = await res.json();
-                if (res.ok && data.success) {
-                    location.reload();
-                    return;
-                }
-                error.textContent =
-                    data.error || data.message || "Não foi possível salvar.";
-            } catch {
-                error.textContent =
-                    "Não foi possível confirmar a alteração. Recarregue a página.";
+    function prepareMonitor(drawer) {
+        drawer.onclose = () => {
+            drawer.querySelector("[role=alert]").textContent = "";
+            for (const select of drawer.querySelectorAll("select:enabled")) {
+                select.form.reset();
+                updateEstimate(select);
             }
-            enabled.forEach((b) => (b.disabled = false));
-            dialog.querySelectorAll("select").forEach(updateEstimate);
-            error.scrollIntoView({ block: "nearest" });
         };
-};
+        for (const select of drawer.querySelectorAll("select")) {
+            select.onchange = () => updateEstimate(select);
+            updateEstimate(select);
+        }
+        for (const form of drawer.querySelectorAll("[data-update]")) {
+            form.onsubmit = save;
+        }
+    }
+    async function save(e) {
+        const form = e.currentTarget;
+        e.preventDefault();
+        const dialog = form.closest("dialog");
+        if (dialog.hasAttribute("aria-busy")) return;
+        dialog.setAttribute("aria-busy", "true");
+        const error = dialog.querySelector("[role=alert]");
+        const body = new FormData(form);
+        const enabled = dialog.querySelectorAll("form button:enabled, form select:enabled");
+        enabled.forEach((b) => (b.disabled = true));
+        error.textContent = "";
+        try {
+            const res = await fetch(form.action, {
+                method: "POST",
+                body,
+                headers: { Accept: "application/json" },
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                location.reload();
+                return;
+            }
+            error.textContent =
+                data.error || data.message || "Não foi possível salvar.";
+        } catch {
+            error.textContent =
+                "Não foi possível confirmar a alteração. Recarregue a página.";
+        }
+        dialog.removeAttribute("aria-busy");
+        enabled.forEach((b) => (b.disabled = false));
+        dialog.querySelectorAll("select").forEach(updateEstimate);
+        error.scrollIntoView({ block: "nearest" });
+    }
+})();

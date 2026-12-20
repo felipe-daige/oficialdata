@@ -11,6 +11,8 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Documentos no Estúdio](produtos/arquivos/README.md#documentos-no-estúdio) abre sem ler o conteúdo de cada arquivo e ativa os cartões ao abrir o painel.
 
+- [x] 20/12/2026 — [Seis painéis do Estúdio](plataforma/sidebar.md#desempenho-dos-painéis-do-estúdio) com navegação própria, monitoramentos em lote e leituras reduzidas de documentos, pedidos, tarefas, equipe e planos.
+
 - [x] 20/12/2026 — [Resumo do plano no Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com uma linha por cota, período e saldo disponível em tons neutros.
 
 - [x] 20/12/2026 — [Meu perfil e Sair no Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com áreas de toque separadas e foco visível no rodapé.

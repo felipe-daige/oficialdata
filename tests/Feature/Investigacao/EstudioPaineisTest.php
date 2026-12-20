@@ -1,10 +1,18 @@
 <?php
 
+use App\Models\Certidao;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
 use App\Models\MonitoramentoAssinatura;
+use App\Models\MonitoramentoConsulta;
 use App\Models\MonitoramentoPlano;
 use App\Models\Participante;
+use App\Models\ParticipanteGrupo;
+use App\Models\RelatorioPedido;
 use App\Models\User;
+use App\Services\Relatorios\RelatorioPedidoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
@@ -188,4 +196,106 @@ it('pagina tarefas da equipe com o filtro aplicado e abre o detalhe correto', fu
         ->assertSee(route('app.tarefas.show', $tarefa->id), false)
         ->assertSee('estudio=1&aba=equipe&busca=Revisar&page=2');
     $this->get($url.'&page=2')->assertOk()->assertViewHas('assuntos', fn ($lista) => $lista->count() === 1);
+});
+
+it('abre o painel sem o motor e os estilos da investigação', function (string $rota) {
+    $this->get($rota.'?estudio=1')->assertOk()
+        ->assertSee('estudio-base.css')->assertSee('estudio-navegacao.js')
+        ->assertDontSee('/js/estudio.js')->assertDontSee('/css/estudio.css')
+        ->assertDontSee('estudio-acervo.js')->assertDontSee('estudio-catalogo.js')
+        ->assertHeader('Cache-Control', 'no-store, private');
+})->with(['/app/arquivos', '/app/monitoramento', '/app/relatorios/historico', '/app/planos', '/app/perfil/equipe', '/app/tarefas']);
+
+it('mantém o custo do grupo por CNPJ e a consulta mais recente separada dos dois sucessos sem SQL por assinatura', function () {
+    $user = $this->admin;
+    $owner = donoTeste($user->id);
+    $grupo = ParticipanteGrupo::create(['user_id' => $user->id, 'nome' => 'Grupo sintético']);
+    $grupo->participantes()->attach(Participante::create([
+        'cliente_id' => $owner, 'user_id' => $user->id, 'documento' => '52998224725', 'razao_social' => 'Pessoa física',
+    ]));
+    $assinaturaGrupo = MonitoramentoAssinatura::create([
+        'user_id' => $user->id, 'grupo_id' => $grupo->id, 'plano_id' => MonitoramentoPlano::porCodigo('licitacao')->id,
+        'frequencia_dias' => 30, 'status' => 'ativo',
+    ]);
+    $adicionar = function ($i) use ($user, $owner, $grupo) {
+        $p = Participante::create(['cliente_id' => $owner, 'user_id' => $user->id,
+            'documento' => sprintf('112223330%03d81', $i), 'razao_social' => 'Empresa '.$i]);
+        $grupo->participantes()->attach($p);
+        $a = MonitoramentoAssinatura::create([
+            'user_id' => $user->id, 'participante_id' => $p->id, 'fontes' => ['cnd_federal'],
+            'modo' => 'vencimento', 'frequencia_dias' => 30, 'status' => 'ativo',
+        ]);
+        Certidao::create(['user_id' => $user->id, 'participante_id' => $p->id, 'alvo_tipo' => 'participante',
+            'alvo_documento' => $p->documento, 'tipo' => 'cnd_federal', 'status' => 'Negativa',
+            'emitida_em' => now()->subDays(5), 'valida_ate' => now()->addDays(25)]);
+        $ciclo = ['user_id' => $user->id, 'participante_id' => $p->id, 'assinatura_id' => $a->id, 'tipo' => 'assinatura'];
+        foreach (['Negativa', 'Positiva'] as $j => $status) {
+            $lote = ConsultaLote::create(['user_id' => $user->id, 'status' => ConsultaLote::STATUS_CONCLUIDO,
+                'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => "ciclo-$i-$j"]);
+            ConsultaResultado::create(['participante_id' => $p->id, 'consulta_lote_id' => $lote->id,
+                'status' => ConsultaResultado::STATUS_SUCESSO,
+                'resultado_dados' => ['cenprot_sp_protestos' => ['status' => $status]]]);
+            MonitoramentoConsulta::create($ciclo + ['status' => 'sucesso', 'executado_em' => now()->subDays(3 - $j), 'consulta_lote_id' => $lote->id]);
+        }
+        MonitoramentoConsulta::create($ciclo + ['status' => 'erro', 'executado_em' => now()]);
+        MonitoramentoConsulta::create($ciclo + ['status' => 'pendente']);
+
+        return $a;
+    };
+    $primeira = $adicionar(1);
+    $medir = function () {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $resposta = $this->get('/app/monitoramento?estudio=1')->assertOk()
+            ->assertViewMissing('grupos')->assertViewMissing('planos')->assertViewMissing('saldoReais');
+        DB::disableQueryLog();
+
+        return [$resposta, count(DB::getQueryLog())];
+    };
+    $medir();
+    [, $pequena] = $medir();
+    foreach (range(2, 12) as $i) {
+        $adicionar($i);
+    }
+    [$res, $grande] = $medir();
+    $linhas = $res->viewData('assinaturas')->keyBy('id');
+    expect($grande)->toBeLessThanOrEqual($pequena + 1)
+        ->and($linhas[$primeira->id]['ultima']['status'])->toBe('erro')
+        ->and($linhas[$primeira->id]['renovacao']['acao'])->toBe('renovar')
+        ->and($res->viewData('precisaDeVoce')['totais']['pioras'])->toBe(12)
+        ->and($linhas[$assinaturaGrupo->id]['membros'])->toBe(12)
+        ->and($linhas[$assinaturaGrupo->id]['custo_ciclo'])->toBe($assinaturaGrupo->fresh()->custoCiclo());
+});
+
+it('preserva rótulos, retenção e valores dos relatórios sem hidratar detalhes ou consultar certidões', function () {
+    $pedido = RelatorioPedido::create([
+        'user_id' => $this->admin->id, 'tipo_pessoa' => 'PJ', 'tipo' => 'bens', 'documento' => '00000000000191',
+        'status' => 'pronto', 'preco_cobrado' => 28.20, 'finalidade' => 'Verificação de cadastro',
+        'dados_identificacao' => ['nome' => 'Nome da consulta', 'outro' => 'Ignorado'],
+        'composicao' => ['retencao' => ['excluido_em' => '2026-12-15'], 'socio_anexo' => ['pedido_origem_id' => 32],
+            'cobertura_entregue' => ['parcial' => true], 'outro' => 'Ignorado'],
+        'achados' => ['dado' => 'Ignorado'],
+    ]);
+    $detalhe = app(RelatorioPedidoService::class)->paraTela($pedido->fresh());
+    DB::enableQueryLog();
+    $res = $this->get('/app/relatorios/historico?estudio=1')->assertOk()
+        ->assertSee('Anexo de sócio')->assertSee('PDF expirado')->assertSee('Entrega parcial')->assertDontSee('Ignorado');
+    $linha = $res->viewData('historico')[0];
+    expect(array_intersect_key($detalhe, $linha))->toEqual($linha)
+        ->and($res->viewData('paginacao')->first()->getAttributes())->not->toHaveKey('achados')
+        ->and(implode(' ', array_column(DB::getQueryLog(), 'query')))->not->toContain('certidao_pedidos');
+});
+
+it('carrega só os dados de exibição da equipe e dos convites vigentes', function () {
+    $this->get('/app/perfil/equipe?estudio=1')->assertOk();
+    $conta = app(\App\Support\AccountContext::class)->account();
+    foreach ([-1, 1] as $dias) {
+        $conta->invitations()->create([
+            'email' => "teste$dias@example.org", 'papel' => 'leitura', 'token_hash' => str_repeat((string) ($dias + 2), 64),
+            'convidado_por' => $this->admin->id, 'expira_em' => now()->addDays($dias),
+        ]);
+    }
+    $res = $this->get('/app/perfil/equipe?estudio=1')->assertOk()->assertSee('teste1@example.org')->assertDontSee('teste-1@example.org');
+    expect($res->viewData('members')->first()->user->getAttributes())->not->toHaveKey('password')
+        ->and($res->viewData('invitations')->first()->getAttributes())->not->toHaveKey('token_hash');
 });

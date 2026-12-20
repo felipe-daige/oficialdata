@@ -7,6 +7,10 @@ tags: [produtos, tarefas, equipe, colaboracao]
 
 # Tarefas e conversas da equipe
 
+- [x] 20/12/2026 — Uma agregação calcula os quatro indicadores sobre as tarefas visíveis. A página de 20 itens reutiliza a contagem só quando a seleção coincide com o indicador.
+
+Log de 20/12/2026 — O Estúdio lê os campos da linha e o nome do responsável. Busca, prazo, situação e permissões mantêm os filtros da colaboração.
+
 - [x] 20/12/2026 — **Nova tarefa** fica no topo do Estúdio. O resumo da conta e os filtros continuam no painel.
 
 Log 20/12/2026 — Conferidos o link de criação e o cabeçalho no celular e no desktop em ambos os temas.

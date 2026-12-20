@@ -15,6 +15,7 @@ try {
             path: "public" + new URL(route.request().url()).pathname, headers: { "Access-Control-Allow-Origin": "*" },
         }));
         await page.setContent('<base href="http://localhost/">' + componentes("<x-estudio.header />") + template + '<div id="workspace"></div>');
+        await page.addStyleTag({ path: "public/css/estudio-base.css" });
         await page.addStyleTag({ path: "public/css/estudio.css" });
         await page.addStyleTag({ path: "public/css/estudio-navegacao.css" });
 

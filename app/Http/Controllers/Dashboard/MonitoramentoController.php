@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
+use App\Models\Certidao;
 use App\Models\Cliente;
 use App\Models\MonitoramentoAssinatura;
 use App\Models\MonitoramentoConsulta;
@@ -170,9 +171,16 @@ class MonitoramentoController extends Controller
         // re-consultaria subscription + SUM(credit_transactions) por assinatura (N+1).
         $capConsumo = $this->entitlements->consumptionCap($user);
         $consumoCiclo = $this->entitlements->consumoMonitoramentoNoCiclo($user);
-        $fimCiclo = $this->entitlements->fimCicloMonitoramento($user);
+        $fimCiclo = $estudio ? null : $this->entitlements->fimCicloMonitoramento($user);
 
-        $modelos = MonitoramentoAssinatura::with(['participante', 'cliente', 'grupo.participantes', 'plano'])
+        $modelos = MonitoramentoAssinatura::with([
+            'participante:id,documento,razao_social,nome_fantasia',
+            'cliente:id,documento,razao_social,nome',
+            'grupo' => fn ($q) => $q->select('id', 'nome')->withCount([
+                'participantes as membros_cnpj' => fn ($q) => $q->somenteCnpj(),
+            ]),
+            'plano',
+        ])
             ->where('user_id', $user->id)
             ->whereIn('status', ['ativo', 'pausado'])
             ->orderByDesc('created_at')
@@ -184,9 +192,20 @@ class MonitoramentoController extends Controller
         // acabou de apontar.
         $precisaDeVoce = app(\App\Services\Monitoramento\PrecisaDeVoce::class)->montar($modelos);
 
+        // Inclui erros e ignora execuções ainda sem data. A fila de atenção usa outro critério.
+        $ultimas = $modelos->isEmpty() ? collect() : MonitoramentoConsulta::query()
+            ->where('user_id', $user->id)->whereIntegerInRaw('assinatura_id', $modelos->modelKeys())
+            ->whereNotNull('executado_em')->distinct('assinatura_id')
+            ->orderBy('assinatura_id')->orderByDesc('executado_em')->orderByDesc('id')
+            ->get(['assinatura_id', 'executado_em', 'situacao_geral', 'status', 'consulta_lote_id'])
+            ->keyBy('assinatura_id');
+        $certidoes = app(RenovacaoCertidao::class)->daCarteira($user->id, $modelos);
+        $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+        $freqMinDias = $this->entitlements->frequenciaMinimaMonitoramento($user);
+        $precos = [];
         $assinaturas = $modelos
-            ->map(function (MonitoramentoAssinatura $a) use ($user, $fimCiclo, $capConsumo, $consumoCiclo, $precisaDeVoce) {
-                $ultima = $a->consultas()->whereNotNull('executado_em')->orderByDesc('executado_em')->first();
+            ->map(function (MonitoramentoAssinatura $a) use ($user, $fimCiclo, $capConsumo, $consumoCiclo, $precisaDeVoce, $ultimas, $certidoes, $catalogo, $freqMinDias, &$precos) {
+                $ultima = $ultimas->get($a->id);
                 $alvo = $a->alvo();
                 $fontesSelecionadas = $a->usaAlaCarte()
                     ? $a->fontesSelecionadas()
@@ -198,14 +217,19 @@ class MonitoramentoController extends Controller
                 $fontesPausadas = $a->usaAlaCarte()
                     ? array_values(array_diff($fontesSelecionadas, $fontesAtivas))
                     : [];
-                $custoCiclo = $a->custoCiclo();
+                $a->setRelation('user', $user);
+                $membros = $a->grupo_id ? (int) $a->grupo?->membros_cnpj : null;
+                // O custo unitário só depende da conta, do plano ou da seleção ATIVA (já filtrada pela finalidade).
+                $chave = $a->usaAlaCarte() ? 'fontes:'.json_encode($fontesAtivas) : 'plano:'.$a->plano_id;
+                $precos[$chave] ??= $a->custoUnitarioCiclo($catalogo);
+                $custoCiclo = round(($membros ?? 1) * $precos[$chave], 2);
 
                 return [
                     'id' => $a->id,
                     'alvo_tipo' => $a->alvoTipo(),
                     // Junta as renovações do mesmo alvo numa ficha ({@see fichasDaCarteira()}).
                     'alvo_chave' => $a->grupo_id ? null : ($a->cliente_id ? 'cliente:'.$a->cliente_id : 'participante:'.$a->participante_id),
-                    'renovacao' => $a->ehRenovacao() ? $this->linhaDeRenovacao($a) : null,
+                    'renovacao' => $a->ehRenovacao() ? $this->linhaDeRenovacao($a, $certidoes[$a->id] ?? null) : null,
                     'alvo_nome' => $a->grupo_id
                         ? $a->nomeDoAlvo()
                         : (string) ($alvo?->razao_social ?? $alvo?->nome ?? $alvo?->nome_fantasia ?? 'Sem nome informado'),
@@ -213,7 +237,7 @@ class MonitoramentoController extends Controller
                     // blocos acima, para a lista não contrariar a fila de trabalho.
                     'urgencia' => $precisaDeVoce['urgencia'][$a->id] ?? 3,
                     'alvo_doc' => $a->grupo_id ? null : \App\Support\Documento::formatar((string) ($alvo?->documento ?? '')),
-                    'membros' => $a->grupo_id ? $a->membrosDoGrupo()->count() : null,
+                    'membros' => $membros,
                     'plano_nome' => $a->plano?->nome
                         ?? ($a->usaAlaCarte() ? count($a->fontesSelecionadas()).' consulta(s) selecionada(s)' : null),
                     // A tela anterior escondia a informação central atrás de "N consultas
@@ -236,7 +260,7 @@ class MonitoramentoController extends Controller
                     // o pago responde ao teto do plano. Vai por linha (e não uma vez para a tela)
                     // porque a mesma conta pode ter uma assinatura gratuita e uma paga, e um
                     // seletor que oferecesse "Diária" na gratuita só serviria para levar um 403.
-                    'frequencia_min_dias' => $this->pisoDeCadencia($a, $user),
+                    'frequencia_min_dias' => $this->ehProdutoGratuito($a) ? 30 : $freqMinDias,
                     'status' => $a->status,
                     'pausada_motivo' => $a->pausada_motivo,
                     // Derivado, zero coluna: ativa + vencida + freio seguraria o disparo agora.
@@ -245,7 +269,7 @@ class MonitoramentoController extends Controller
                         && $capConsumo > 0
                         && ($consumoCiclo + max(0, $custoCiclo)) > $capConsumo,
                     // Vai disparar (e gastar) dentro do ciclo de consumo corrente? Alimenta a projeção.
-                    'vence_no_ciclo' => $a->status === 'ativo'
+                    'vence_no_ciclo' => $fimCiclo !== null && $a->status === 'ativo'
                         && $a->proxima_execucao_em !== null
                         && $a->proxima_execucao_em->lt($fimCiclo),
                     'custo_ciclo' => $custoCiclo,
@@ -278,59 +302,8 @@ class MonitoramentoController extends Controller
             ->values();
         $fichas = $this->fichasDaCarteira($assinaturas);
 
-        $grupos = ParticipanteGrupo::doUsuario($user->id)
-            ->withCount('participantes')
-            ->orderBy('nome')
-            ->get();
-        $gruposMonitorados = MonitoramentoAssinatura::where('user_id', $user->id)
-            ->whereIn('status', ['ativo', 'pausado'])
-            ->whereNotNull('grupo_id')->pluck('grupo_id')->all();
-
-        $planos = MonitoramentoPlano::all()
-            ->filter(fn ($p) => (bool) $p->is_active)
-            ->sortBy('custo_creditos')->values()
-            ->map(fn ($p) => [
-                'id' => $p->id,
-                'nome' => $p->nome,
-                'custo' => round((float) $p->custo_creditos, 2),
-                'gratuito' => (bool) $p->is_gratuito || (float) $p->custo_creditos <= 0,
-                'fontes' => null,
-            ])
-            ->all();
-
-        // Opções à la carte (migração por-fonte, backward-compat): os kits fiscais do sistema
-        // aparecem no MESMO seletor, mas submetem como `fontes[]` (plano_id null). Só os PAGOS —
-        // o monitor cadastral grátis segue no plano Gratuito legado.
-        $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
-        foreach ($catalogo->kits($user->id) as $kit) {
-            if (($kit['preco_total'] ?? 0) <= 0 || empty($kit['fontes'])) {
-                continue;
-            }
-            $planos[] = [
-                'id' => 'alacarte:'.$kit['slug'],
-                'nome' => $kit['nome'],
-                'custo' => round((float) $kit['preco_total'], 2),
-                'gratuito' => false,
-                'fontes' => array_values($kit['fontes']),
-            ];
-        }
-
-        $data = [
-            'assinaturas' => $assinaturas,
-            'fichas' => $fichas,
-            'precisaDeVoce' => $precisaDeVoce,
-            'grupos' => $grupos,
-            'gruposMonitorados' => $gruposMonitorados,
-            'planos' => $planos,
-            'saldoReais' => ($this->saldoService->getBalance($user)),
-            // Apenas o produto gratuito restringe a recorrência a 30 dias; produtos pagos
-            // podem usar qualquer frequência disponível enquanto houver saldo.
-            'freqMinDias' => $this->entitlements->frequenciaMinimaMonitoramento($user),
-            // Compatibilidade com a view antiga. Os planos comerciais não impõem teto de CNPJs.
-            'reconciliacaoDowngrade' => $this->entitlements->excedeLimiteMonitoramento($user),
-        ];
-
         if ($estudio) {
+            $data = compact('assinaturas', 'fichas', 'precisaDeVoce');
             // Planos exibem atributos agrupados, enquanto o avulso já guarda chaves de fontes.
             $painel = app(EstudioController::class);
             $cadastro = app(\App\Services\Consultas\Fontes\CadastroFonte::class)->fornece();
@@ -354,6 +327,57 @@ class MonitoramentoController extends Controller
 
             return response()->view('autenticado.investigacao.monitoramento', $data)->header('Cache-Control', 'private, no-store');
         }
+
+        $grupos = ParticipanteGrupo::doUsuario($user->id)
+            ->withCount('participantes')
+            ->orderBy('nome')
+            ->get();
+        $gruposMonitorados = MonitoramentoAssinatura::where('user_id', $user->id)
+            ->whereIn('status', ['ativo', 'pausado'])
+            ->whereNotNull('grupo_id')->pluck('grupo_id')->all();
+
+        $planos = MonitoramentoPlano::all()
+            ->filter(fn ($p) => (bool) $p->is_active)
+            ->sortBy('custo_creditos')->values()
+            ->map(fn ($p) => [
+                'id' => $p->id,
+                'nome' => $p->nome,
+                'custo' => round((float) $p->custo_creditos, 2),
+                'gratuito' => (bool) $p->is_gratuito || (float) $p->custo_creditos <= 0,
+                'fontes' => null,
+            ])
+            ->all();
+
+        // Opções à la carte (migração por-fonte, backward-compat): os kits fiscais do sistema
+        // aparecem no MESMO seletor, mas submetem como `fontes[]` (plano_id null). Só os PAGOS —
+        // o monitor cadastral grátis segue no plano Gratuito legado.
+        foreach ($catalogo->kits($user->id) as $kit) {
+            if (($kit['preco_total'] ?? 0) <= 0 || empty($kit['fontes'])) {
+                continue;
+            }
+            $planos[] = [
+                'id' => 'alacarte:'.$kit['slug'],
+                'nome' => $kit['nome'],
+                'custo' => round((float) $kit['preco_total'], 2),
+                'gratuito' => false,
+                'fontes' => array_values($kit['fontes']),
+            ];
+        }
+
+        $data = [
+            'assinaturas' => $assinaturas,
+            'fichas' => $fichas,
+            'precisaDeVoce' => $precisaDeVoce,
+            'grupos' => $grupos,
+            'gruposMonitorados' => $gruposMonitorados,
+            'planos' => $planos,
+            'saldoReais' => ($this->saldoService->getBalance($user)),
+            // Apenas o produto gratuito restringe a recorrência a 30 dias; produtos pagos
+            // podem usar qualquer frequência disponível enquanto houver saldo.
+            'freqMinDias' => $freqMinDias,
+            // Compatibilidade com a view antiga. Os planos comerciais não impõem teto de CNPJs.
+            'reconciliacaoDowngrade' => $this->entitlements->excedeLimiteMonitoramento($user),
+        ];
 
         if ($this->isAjaxRequest($request)) {
             return response(view($painelView, $data)->render())->header('Content-Type', 'text/html');
@@ -1348,9 +1372,8 @@ class MonitoramentoController extends Controller
      *
      * @return array{fonte: string, acao: string, acao_label: string, situacao: ?string}
      */
-    private function linhaDeRenovacao(MonitoramentoAssinatura $a): array
+    private function linhaDeRenovacao(MonitoramentoAssinatura $a, ?Certidao $c): array
     {
-        $c = app(RenovacaoCertidao::class)->certidaoDa($a);
         $acao = RenovacaoCertidao::acaoPara($c);
 
         return [

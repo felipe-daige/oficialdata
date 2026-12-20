@@ -38,7 +38,14 @@ class ColaboracaoController extends Controller
         if ($origem) {
             $base->where('origem_tipo', $origem['tipo'])->where('origem_id', $origem['id']);
         }
-        $query = (clone $base)->with(['responsavel', 'criador']);
+        $estudio = $request->boolean('estudio');
+        if ($estudio) {
+            app(EstudioController::class)->conta();
+            abort_unless(in_array($aba, ['minhas', 'equipe'], true), 404);
+        }
+        $query = $estudio
+            ? (clone $base)->select(['id', 'tipo', 'responsavel_id', 'titulo', 'status', 'prazo'])->with('responsavel:id,name')
+            : (clone $base)->with(['responsavel', 'criador']);
         if ($aba === 'avisos') {
             $query->whereIn('id', $this->colaboracao->avisos($contexto)->whereNull('lido_em')->select('assunto_id'));
         } elseif ($aba === 'conversas') {
@@ -64,18 +71,24 @@ class ColaboracaoController extends Controller
             $query->where('titulo', 'ilike', '%'.str_replace(['%', '_'], ['\\%', '\\_'], $filtros['busca']).'%');
         }
         $tarefas = (clone $base)->where('tipo', 'tarefa');
-        $resumo = [
-            'minhas' => (clone $tarefas)->where('responsavel_id', $contexto->actor()->id)->whereNotIn('status', ['concluida', 'cancelada'])->count(),
-            'abertas' => (clone $tarefas)->whereNotIn('status', ['concluida', 'cancelada'])->count(),
-            'atrasadas' => (clone $tarefas)->whereNotIn('status', ['concluida', 'cancelada'])->where('prazo', '<', today('America/Sao_Paulo')->toDateString())->count(),
-            'revisao' => (clone $tarefas)->where('status', 'em_revisao')->count(),
-        ];
+        $resumo = (array) $tarefas->whereNotIn('status', ['concluida', 'cancelada'])
+            ->toBase()->selectRaw("count(*) as abertas,
+                count(*) filter (where responsavel_id = ?) as minhas,
+                count(*) filter (where prazo < ?) as atrasadas,
+                count(*) filter (where status = 'em_revisao') as revisao",
+                [$contexto->actor()->id, today('America/Sao_Paulo')->toDateString()])->first();
 
-        $assuntos = $query->orderByDesc('updated_at')->orderByDesc('id')->paginate(20)->withQueryString();
-        if ($request->boolean('estudio')) {
-            app(EstudioController::class)->conta();
-            abort_unless(in_array($aba, ['minhas', 'equipe'], true), 404);
-
+        // Só reutilizar um total se os filtros da página forem os mesmos do indicador.
+        $total = null;
+        if ($estudio && empty($filtros['busca']) && ($aba === 'minhas' || empty($filtros['responsavel']))) {
+            $total = match (true) {
+                $status === 'abertas' => $resumo[$aba === 'minhas' ? 'minhas' : 'abertas'],
+                $aba === 'equipe' && $status === 'atrasadas' => $resumo['atrasadas'],
+                default => null,
+            };
+        }
+        $assuntos = $query->orderByDesc('updated_at')->orderByDesc('id')->paginate(20, total: $total)->withQueryString();
+        if ($estudio) {
             return response()->view('autenticado.investigacao.tarefas', compact('assuntos', 'aba', 'status', 'resumo', 'filtros'))
                 ->header('Cache-Control', 'private, no-store');
         }

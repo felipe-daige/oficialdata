@@ -1,4 +1,4 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo'=>'Monitoramento'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Monitoramento', 'comPainelLateral' => true])
 
 @section('acao')
     <a class="primary" id="add" href="{{ route('app.monitoramento.nova') }}" aria-label="Novo monitoramento"><span data-icon="plus"></span>Novo<span class="studioWide">monitoramento</span></a>
@@ -91,6 +91,7 @@
                 <span class="end" data-icon="arrow"></span>
             </div>
             <dialog id="mon-{{ $a['id'] }}" aria-label="{{ $a['alvo_nome'] }}">
+                <template data-monitoramento>
                 <div class="line drawer-head">
                     <span class="ico" style="--c:var(--{{ $empresa?'green':'blue' }})" data-icon="{{ $tipo }}"></span>
                     <div><h2>{{ $a['alvo_nome'] }}</h2><small>{{ $alvo }}</small></div>
@@ -154,6 +155,7 @@
                     </section>
                 @endforeach
                 <p role="alert"></p>
+                </template>
             </dialog>
         @endforeach
         <div class="empty" @if($fichas->isNotEmpty()) hidden @endif>Nenhum monitoramento encontrado.</div>

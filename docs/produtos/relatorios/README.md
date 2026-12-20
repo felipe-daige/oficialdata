@@ -7,6 +7,10 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 
 ## Relatórios no Estúdio
 
+- [x] 20/12/2026 — A página de pedidos lê os campos visíveis, inclusive retenção, tipo de anexo e entrega parcial. Achados, composição integral e certidões detalhadas ficam para a abertura do pedido.
+
+Log de 20/12/2026 — A listagem paginada compartilha o resumo com o detalhe e dispensa a leitura de certidões por pedido.
+
 - [x] 20/12/2026 — Ao localizar um CPF pelo nome, o formulário e o aprofundamento de sócios mostram o uso da cota aplicável. Essa consulta tem orçamento próprio, separado da emissão do relatório.
 
 - [x] 20/12/2026 — O Estúdio abre com a escolha do relatório, respeitando as liberações da conta. A escolha explícita do tipo tem prioridade sobre o rascunho. A confirmação e a cobrança continuam no fluxo de pedidos.
