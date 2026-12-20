@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [x] 20/12/2026 — [ONR](provedores/onr/README.md) absorve a execução da matrícula e do inteiro teor próprios na tela e na API.
+- [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com histórico móvel por dia, pedido e fonte, filtros e comprovantes.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) preserva foco e rolagem ao selecionar fontes.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com seletor móvel de fichas, menu lateral e prévias expansíveis.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com nome e documento em Pessoas e prévias de Casos por nome, placa ou telefone em desktop e celular.
