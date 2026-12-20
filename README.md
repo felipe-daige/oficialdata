@@ -11,6 +11,12 @@ Plataforma SaaS de inteligência fiscal e tributária para contadores, escritór
 
 ---
 
+## Trabalho nesta VPS
+
+O checkout de produção deste repositório é `/var/www/html/oficialdata`. Leia [a orientação para agentes](docs/README.md#projetos-na-vps) antes dos exemplos de desenvolvimento local. A raiz `/var/www/html` no host reúne dois projetos. No contêiner PHP ela continua sendo a raiz da aplicação.
+
+A [Ficha do Imóvel](https://github.com/felipe-daige/fichadoimovel) tem outro Laravel, outro PostgreSQL e deploy próprio. A OficialData fornece a [API de relatórios](docs/plataforma/api/relatorios.md). Alterações na vitrine, planos, pedidos, cobranças ou telas da Ficha vão ao repositório dela. Os arquivos remanescentes desta marca aqui são históricos ou de compatibilidade.
+
 ## O problema
 
 O trabalho fiscal brasileiro produz volume enorme de dados estruturados — SPED, XML de NF-e/CT-e, certidões, cadastros da Receita — e quase nenhuma inteligência. Escritórios importam arquivos, conferem fornecedor por fornecedor em portais governamentais instáveis e descobrem inconsistências depois que viram autuação.
@@ -268,6 +274,8 @@ PostgreSQL, 64 models, agrupados por contexto:
 
 ## Rodando localmente
 
+Os exemplos desta seção se destinam a uma instalação isolada. Na VPS de produção, use o [fluxo de worktree e testes](docs/README.md#projetos-na-vps).
+
 ### Pré-requisitos
 
 PHP 8.2+, Composer, Node.js 20+ e uma instância PostgreSQL acessível.
@@ -352,7 +360,7 @@ Convenções em vigor:
 
 ## Topologia de deploy
 
-Imagem única, três papéis de execução:
+Papéis principais da OficialData. As filas têm réplicas e imagens que podem variar por serviço. Confira o estado real com `docker ps` e o Compose do projeto antes de recriar contêineres.
 
 ```
                   ┌──────────────┐
