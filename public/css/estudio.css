@@ -511,6 +511,30 @@ label input {
     flex-wrap: wrap;
     margin: 12px 0 0;
 }
+/* Mesma sinalização do histórico de consultas. */
+.sourceStatus {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    font-size: 14px;
+    line-height: 1.4;
+    font-weight: 500;
+    color: #6b7280;
+}
+.sourceStatus i {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+}
+.sourceStatus:is([data-estado-visual="regular"], [data-estado-visual="documento"]) { color: #15803d; }
+.sourceStatus[data-estado-visual="irregular"] { color: #b91c1c; }
+.sourceStatus[data-estado-visual="atencao"] { color: #92400e; }
+.dark .sourceStatus { color: #a3b4bf; }
+.dark .sourceStatus:is([data-estado-visual="regular"], [data-estado-visual="documento"]) { color: #6ee7b7; }
+.dark .sourceStatus[data-estado-visual="irregular"] { color: #fca5a5; }
+.dark .sourceStatus[data-estado-visual="atencao"] { color: #f6c768; }
 .badge {
     font-size: 14px;
     padding: 3px 8px;
@@ -3297,7 +3321,7 @@ body.dark #pfV4 {
 #pfV4 .pfResult small {
     margin: 0;
 }
-#pfV4 .pfResult .badge {
+#pfV4 .pfResult :is(.badge, .sourceStatus) {
     max-width: 100%;
     overflow-wrap: anywhere;
 }

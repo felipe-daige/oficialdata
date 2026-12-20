@@ -443,7 +443,7 @@ class EstudioController
             })->leftJoin('consulta_lotes as l', fn ($join) => $join->on('l.id', '=', 'r.consulta_lote_id')->where('l.user_id', $u))
             ->leftJoin('pessoas as p', 'o.partida', '=', 'p.id')->where(['o.user_id' => $u, 'o.pessoa_id' => $id])->latest('o.id')
             ->get(['l.id as lote', 'o.fonte', 'o.tipo', 'o.papel', 'o.created_at', 'i.nome', 'o.investigacao_id', 'p.nome as partida', 'p.documento as partida_doc']);
-        $f = $fichas->paraDocumento($u, $p->documento);
+        $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true);
         $dados = ['resumo' => $f['resumo'], 'renda' => ($f['renda']['estado'] === 'Consultado' ? ($f['renda']['dados']['renda_presumida'] ?? null) : null), 'situacao' => $f['cpf']['situacao'],
             'obito' => $f['obitos'] !== [] ? 'Óbito registrado' : (($f['cpf']['dados']['consta_obito'] ?? null) === false ? 'Sem registro de óbito' : null),
             'identidade' => collect($f['identidade'])->pluck('itens')->collapse()->uniqueStrict()->values(),

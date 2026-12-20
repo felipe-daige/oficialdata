@@ -916,10 +916,10 @@ try {
                 historico: [
                     { ...responses.ficha.dados.historico[0], estado: "Consulta indisponível", resultado_rotulo: null },
                     ...responses.ficha.dados.historico,
-                    { chave: "protestos", origem: "Protestos", estado: "Consulta indisponível", detalhes_url: "/erro", indicador: { tipo: "atencao", texto: "Consulta indisponível" } },
-                    { chave: "pgfn_devedores", origem: "Dívida ativa da União", estado: "Consultado", detalhes_url: "/pgfn-anterior", indicador: { tipo: "regular", texto: "Não consta na PGFN" } },
-                    { chave: "cadin_nacional", origem: "CADIN Nacional", estado: "Consultado", detalhes_url: "/cadin", indicador: { tipo: "alerta", texto: "Consta no CADIN" } },
-                    { chave: "investigativa_cpf", origem: "Fonte privada", estado: "Consultado", detalhes_url: "/contatos", indicador: { tipo: "info", texto: "Dados encontrados" } },
+                    { chave: "protestos", origem: "Protestos", estado: "Consulta indisponível", detalhes_url: "/erro", indicador: { estado: "atencao", hex: "#b45309", label: "Consulta indisponível" } },
+                    { chave: "pgfn_devedores", origem: "Dívida ativa da União", estado: "Consultado", detalhes_url: "/pgfn-anterior", indicador: { estado: "regular", hex: "#047857", label: "Regular" } },
+                    { chave: "cadin_nacional", origem: "CADIN Nacional", estado: "Consultado", detalhes_url: "/cadin", indicador: { estado: "irregular", hex: "#dc2626", label: "Irregular" } },
+                    { chave: "investigativa_cpf", origem: "Fonte privada", estado: "Consultado", detalhes_url: "/contatos", indicador: { estado: "informativo", hex: "#64748b", label: "Consulta concluída" } },
                     { chave: "cadastro_quod", origem: "Quod", estado: "Consulta em andamento", detalhes_url: "/pendente" },
                 ],
             },
@@ -930,9 +930,15 @@ try {
         const progress = () => p.locator(".pfIndex button span").allTextContents();
         const expected = ["1/2", "1/2", "0/1", "1/3", "0/2"];
         assert.deepEqual(await progress(), expected);
-        for (const [href, tone] of [["/cadin", "red"], ["/pgfn-anterior", "green"], ["/erro", "orange"], ["/contatos", "blue"]]) {
-            const result = p.locator(`.pfResult[href="${href}"] .badge`);
-            assert.equal(await result.getAttribute("data-tone"), tone);
+        for (const [href, state, hex] of [
+            ["/cadin", "irregular", "#dc2626"],
+            ["/pgfn-anterior", "regular", "#047857"],
+            ["/erro", "atencao", "#b45309"],
+            ["/contatos", "informativo", "#64748b"],
+        ]) {
+            const result = p.locator(`.pfResult[href="${href}"] .sourceStatus`);
+            assert.equal(await result.getAttribute("data-estado-visual"), state);
+            assert.equal(await result.locator("i").getAttribute("style"), "background-color:" + hex);
         }
         const federal = p.locator("[data-preset=cnd_federal]");
         const disabled = federal.getByRole("button", { name: "Indisponível" });
@@ -953,7 +959,7 @@ try {
         await p.locator('[data-preset=protestos] a[href="/protestos"]').waitFor();
         await p.locator('[data-preset=tjsp_eproc_distribuicao_primeiro_grau] a[href="/distribuicao"]').waitFor();
         assert.match(await p.locator(".vTags").innerText(), /Situação não consultada/);
-        assert.doesNotMatch(await p.locator(".pfPaper").innerText(), /\bRegular\b/i);
+        assert.doesNotMatch(await personal.locator("..").innerText(), /\bRegular\b/i);
         for (const theme of ["light", "dark"]) {
             const sizes = await p.locator(".pfPaper .offerPrice:visible").evaluateAll((buttons) =>
                 buttons.map((b) => [b.offsetHeight, b.offsetWidth, b.scrollWidth <= b.clientWidth + 1]));
