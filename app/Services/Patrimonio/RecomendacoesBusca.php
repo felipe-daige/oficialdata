@@ -2,10 +2,12 @@
 
 namespace App\Services\Patrimonio;
 
+use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Contracts\FontePrecoDinamico;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\PesquisaPreviaBensFonte;
+use App\Services\Consultas\FranquiaCota;
 use App\Support\Documento;
 use App\Support\Uf;
 
@@ -50,7 +52,7 @@ class RecomendacoesBusca
         $catalogoPorChave = $this->catalogoPorChave($tipoPessoa, $userId);
 
         $fontes = [];
-        $total = 0.0;
+        $celulas = [];
 
         foreach (PatrimonioService::FONTES_BUSCA_PATRIMONIAL as $chave) {
             // A prévia sai da lista simples: ela cobra por ESTADO, e uma linha com preço único
@@ -73,8 +75,8 @@ class RecomendacoesBusca
             // mas cobra de novo — e marcar por padrão o que já foi pago é vender duas vezes.
             $recomendada = ! $jaConsultada && $meta['selecionavel'];
 
-            if ($recomendada) {
-                $total += (float) $meta['preco'];
+            if ($recomendada && $meta['cota'] !== null && $meta['preco'] > 0) {
+                $celulas[] = ['alvo' => $documento, 'fonte' => $chave];
             }
 
             $fontes[] = $meta + [
@@ -90,6 +92,12 @@ class RecomendacoesBusca
             ?: ($b['recomendada'] <=> $a['recomendada']));
 
         $previa = $this->previa($userId, $documento, $buscas, $catalogoPorChave);
+        // As recomendações disputam a mesma cota, na ordem da seleção inicial.
+        $usuario = $celulas !== [] ? User::find($userId) : null;
+        $cobertas = $usuario ? app(FranquiaCota::class)->alocar($usuario, $celulas) : [];
+        $total = collect($fontes)->where('recomendada', true)->sum(
+            fn ($f) => ($cobertas[$documento.'|'.$f['chave']] ?? false) ? 0 : $f['preco']
+        );
 
         return [
             'fontes' => $fontes,
@@ -126,8 +134,13 @@ class RecomendacoesBusca
         }
 
         $fonte = $this->registry->get(PesquisaPreviaBensFonte::CHAVE);
+        $alvo = ['documento' => $documento, 'user_id' => $userId];
+        // A prévia é o único ato nessa lista. A cota dispensa só a taxa de serviço.
+        if (isset($meta['cota']) && ! $meta['cota']['cheia']) {
+            $alvo['_cota_onr'] = [PesquisaPreviaBensFonte::CHAVE];
+        }
         $precos = $fonte instanceof PesquisaPreviaBensFonte
-            ? $fonte->precosPorUf(['documento' => $documento, 'user_id' => $userId])
+            ? $fonte->precosPorUf($alvo)
             : [];
 
         $jaBuscadas = (array) ($buscas[PesquisaPreviaBensFonte::CHAVE]['ufs'] ?? []);
@@ -196,6 +209,7 @@ class RecomendacoesBusca
                     'nome' => $fonte['nome'],
                     'descricao' => $fonte['descricao'],
                     'preco' => (float) $fonte['preco'],
+                    'cota' => $fonte['selecionavel'] ? ($fonte['cota'] ?? $fonte['cota_cartorio'] ?? null) : null,
                     // Repasse de cartório: o número é PISO de vitrine, e a tela tem de dizer
                     // "a partir de". Anunciar como preço fechado foi o que fez um cliente pagar o
                     // piso de Belo Horizonte por um documento nunca pedido (lote 297).

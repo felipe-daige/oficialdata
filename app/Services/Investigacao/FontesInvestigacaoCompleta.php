@@ -27,7 +27,7 @@ class FontesInvestigacaoCompleta
     /**
      * Conjunto BASE do raio-x: a allowlist, na ordem dela, só o que a conta pode disparar agora.
      *
-     * @return list<array{chave: string, titulo: string, preco: float, incluso_no_plano: bool, sensivel: bool}>
+     * @return list<array{chave: string, titulo: string, preco: float, cota: ?array, incluso_no_plano: bool, sensivel: bool}>
      */
     public function para(User $user, string $tipoPessoa): array
     {
@@ -61,7 +61,7 @@ class FontesInvestigacaoCompleta
      * documento (`requisitos_pf`/`requisitos_alvo` vazios), não é cartório/emolumento
      * (`preco_a_partir_de`) e não é orçamento sob consulta (`preco_sob_consulta`). Ordem = catálogo.
      *
-     * @return list<array{chave: string, titulo: string, preco: float, incluso_no_plano: bool, sensivel: bool}>
+     * @return list<array{chave: string, titulo: string, preco: float, cota: ?array, incluso_no_plano: bool, sensivel: bool}>
      */
     public function opcionais(User $user, string $tipoPessoa): array
     {
@@ -103,7 +103,7 @@ class FontesInvestigacaoCompleta
      * por-fonte (é multi-tribunal, preço único); o gate (admin/user 1) é aplicado por quem chama,
      * sobre o ATOR — aqui só o preço, que é da CONTA (`$dono`), via {@see PrecoBuscaNacional}.
      *
-     * @return array{chave: string, titulo: string, descricao: string, preco: float, incluso_no_plano: bool, sensivel: bool, especial: true}
+     * @return array{chave: string, titulo: string, descricao: string, preco: float, cota: ?array, incluso_no_plano: bool, sensivel: bool, especial: true}
      */
     public function itemBuscaNacional(User $dono): array
     {
@@ -118,7 +118,7 @@ class FontesInvestigacaoCompleta
             // Fora da cota: o card do catálogo o mostra riscado ao lado do "R$ 0,00 na cota".
             'preco_tabela' => PrecoBuscaNacional::precoForaDaCota($dono),
             // Acordo de cota mensal: o card mostra o contador da cota, como as outras (16/12/2026).
-            'cota' => $cotacao['coberta']
+            'cota' => $cotacao['motivo'] !== 'cortesia' && app(\App\Services\Consultas\FranquiaCota::class)->buscaUsaCota($dono)
                 ? \App\Support\Consultas\ContadorCota::de($dono, \App\Support\Consultas\EixoFranquia::CONSULTAS, 1, PrecoBuscaNacional::precoForaDaCota($dono))
                 : null,
             'sensivel' => true,
@@ -142,7 +142,7 @@ class FontesInvestigacaoCompleta
 
     /**
      * @param  array<string, mixed>  $fonte
-     * @return array{chave: string, titulo: string, preco: float, incluso_no_plano: bool, sensivel: bool}
+     * @return array{chave: string, titulo: string, preco: float, cota: ?array, incluso_no_plano: bool, sensivel: bool}
      */
     private function mapa(string $chave, array $fonte): array
     {
@@ -150,6 +150,7 @@ class FontesInvestigacaoCompleta
             'chave' => $chave,
             'titulo' => (string) ($fonte['nome'] ?? $chave),
             'preco' => (float) ($fonte['preco'] ?? 0.0),
+            'cota' => $fonte['cota'] ?? null,
             'incluso_no_plano' => (bool) ($fonte['incluso_no_plano'] ?? false),
             'sensivel' => (bool) ($fonte['sensivel'] ?? false),
         ];

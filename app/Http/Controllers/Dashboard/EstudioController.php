@@ -100,6 +100,8 @@ class EstudioController
                 $itens[] = [
                     'chave' => $chave, 'nome' => $f['nome'], 'grupo' => $grupo['label'],
                     'descricao' => $f['descricao'] ?? '', 'marca' => $this->marcaFonte($catalogo, $chave),
+                    'cota' => $ativa ? ($f['cota'] ?? $f['cota_cartorio'] ?? null) : null,
+                    'cap_gratuito' => $ativa ? ($f['cap_gratuito'] ?? null) : null,
                     'valor' => $f['preco_sob_consulta'] ? null : ($f['preco'] ?? null),
                     'minimo' => (bool) $f['preco_a_partir_de'],
                     'estado' => $ativa ? 'disponivel' : ($f['selecionavel'] ? 'indisponivel' : $f['estado']),
@@ -116,6 +118,7 @@ class EstudioController
             'itens' => $itens,
             'referencia' => $propria ? 'cliente:'.$propria->id : null,
             'precoNome' => $nome['preco'] ?? null,
+            'cotaNome' => $nome['cota'] ?? null,
             'minimo' => (int) config('advocacia.sensivel.finalidade_min', 10),
         ])->header('Cache-Control', 'private, no-store');
     }
@@ -542,6 +545,10 @@ class EstudioController
 
     private function precoVitrine(array $fonte): string
     {
+        $cota = $fonte['cota'] ?? $fonte['cota_cartorio'] ?? null;
+        if ($cota !== null) {
+            return $cota['rotulo'];
+        }
         if ($fonte['preco_sob_consulta'] || ! isset($fonte['preco'])) {
             return 'Sob consulta';
         }
@@ -553,7 +560,14 @@ class EstudioController
             return 'A partir de '.$valor;
         }
 
-        return $fonte['incluso_na_cota'] ? 'Fora da cota · '.$valor : $valor;
+        if ($cap = $fonte['cap_gratuito'] ?? null) {
+            return $cap['usados'].'/'.$cap['limite'].' gratuitas usadas'.($cap['restantes'] <= 0 ? ' · limite atingido' : '');
+        }
+        if ($fonte['preco'] <= 0) {
+            return ($fonte['incluso_no_plano'] ?? false) ? 'Incluso no plano' : 'Grátis';
+        }
+
+        return $valor;
     }
 
     public function catalogo(int $id, CatalogoFontesAvulsas $catalogo)
@@ -567,6 +581,7 @@ class EstudioController
                     continue;
                 }
                 $itens[] = ['nome' => $f['nome'], 'preco_label' => $this->precoVitrine($f), 'grupo' => $grupo['label'], 'chave' => $f['chave'],
+                    'cota' => $f['cota'] ?? $f['cota_cartorio'] ?? null,
                     'marca' => $this->marcaFonte($catalogo, $f['chave']),
                     'esfera' => $f['esfera_label'], 'url' => '/app/consultas?'.http_build_query(['documento' => $doc, 'fonte' => $f['chave']])];
             }

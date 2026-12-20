@@ -12,6 +12,10 @@ tags: [provedor, origem, onr]
 - [x] Na tela e na API, `PrecoOnr::condicao` absorve a execução quando o protocolo próprio do documento está habilitado. Os seletores de matrícula e certidão são independentes. O emolumento e a taxa do plano continuam separados. Condições já gravadas mantêm o preço aceito.
 - 20/12/2026 — A prévia comercial e a tabela em PDF acompanham a mesma regra. A cadeia dominial mantém o cálculo anterior.
 
+## Exibição da cota por ato
+
+- [x] 20/12/2026 — A [cota da conta](../../plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas) identifica no catálogo, na ficha e nos painéis os atos com dispensa da taxa. A prévia por estado leva `_cota_onr` ao cálculo dos emolumentos quando há cobertura.
+
 ## Taxas dos planos Investigação — 17/12/2026
 
 - [x] Investigação 5, 15 e 50 pagam as taxas do Gratuito. A regra vale para a prévia por estado fora

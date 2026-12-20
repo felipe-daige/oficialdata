@@ -53,7 +53,7 @@
     $recAberto = $recAberto ?? false;
     $recFaltam = collect($recFontes)->reject(fn ($f) => $f['ja_consultada'])->count();
     $recMenorPreco = collect($recFontes)
-        ->filter(fn ($f) => $f['selecionavel'] && ! $f['incluso_no_plano'] && $f['preco'] > 0)
+        ->filter(fn ($f) => $f['selecionavel'] && ! $f['incluso_no_plano'] && ($f['cota']['cheia'] ?? true) && $f['preco'] > 0)
         ->min('preco');
     $recResumo = array_values(array_filter([
         $recFaltam > 0
@@ -87,13 +87,14 @@
                     // usuário concluir que o produto não alcança aquela base — e ela volta a vender
                     // em dias. O motivo vem do catálogo, não de texto escrito aqui.
                     $recLigavel = $fonte['selecionavel'];
-                    $recGratis = $fonte['incluso_no_plano'] || $fonte['preco'] <= 0;
+                    $recGratis = $fonte['incluso_no_plano'] || $fonte['preco'] <= 0 || ! ($fonte['cota']['cheia'] ?? true);
                 @endphp
                 <label class="flex items-start gap-2.5 px-4 py-2.5 {{ $recLigavel ? 'cursor-pointer hover:bg-gray-50' : '' }}">
                     <input type="checkbox"
                            class="bens-rec-fonte mt-0.5 h-4 w-4 rounded border-gray-300 shrink-0 {{ $recLigavel ? 'cursor-pointer' : '' }}"
                            value="{{ $fonte['chave'] }}"
                            data-preco="{{ number_format((float) $fonte['preco'], 2, '.', '') }}"
+                           @isset($fonte['cota']) data-cota="{{ json_encode($fonte['cota']) }}" @endisset
                            onchange="bensRecalcular()"
                            @checked($fonte['recomendada'])
                            @disabled(! $recLigavel)>
@@ -138,8 +139,10 @@
                         @endunless
                     </div>
 
-                    <span class="text-sm font-semibold shrink-0 {{ $recGratis ? 'text-green-700' : 'text-gray-700' }}">
-                        @if($fonte['incluso_no_plano'])
+                    <span class="text-sm font-semibold text-right {{ $recGratis ? 'text-green-700' : 'text-gray-700' }}" style="max-width:38%">
+                        @if(isset($fonte['cota']))
+                            {{ $fonte['cota']['rotulo'] }}
+                        @elseif($fonte['incluso_no_plano'])
                             Incluída no plano
                         @elseif($fonte['preco'] <= 0)
                             Grátis
@@ -164,6 +167,9 @@
                                      mora um `<select>`, e um label envolvendo-o faria cada clique no
                                      seletor de estado alternar o checkbox. --}}
                                 <label for="bensPreviaCheck" class="text-base font-semibold text-gray-900 cursor-pointer">{{ $recPrevia['nome'] }}</label>
+                                @isset($recPrevia['cota'])
+                                    <span class="text-sm font-semibold text-gray-700">{{ $recPrevia['cota']['rotulo'] }}</span>
+                                @endisset
                                 @if($recPreviaHistorico === [])
                                     <span class="px-1.5 py-0.5 rounded text-sm font-semibold"
                                           style="background-color: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border); color: var(--ui-tint-action-text)">
@@ -263,15 +269,18 @@
             if (! painel) { return; }
 
             var chaves = [];
-            var total = 0;
+            var celulas = [];
 
             painel.querySelectorAll('.bens-rec-fonte').forEach(function (cb) {
                 // 🔴 `disabled` é gate de VENDA: fonte em manutenção não entra na conta nem no link,
                 // mesmo que algo a marque por código. Mesma regra do prefill de `/app/consultas`.
                 if (! cb.checked || cb.disabled) { return; }
                 chaves.push(cb.value);
-                total += parseFloat(cb.dataset.preco || '0');
+                celulas.push({ alvo: 0, valor: Math.round(100 * Number(cb.dataset.preco || 0)),
+                    cota: cb.dataset.cota ? JSON.parse(cb.dataset.cota) : null });
             });
+            var estimativa = window.estimarCotaConsultas(celulas);
+            var total = estimativa.total / 100;
 
             var check = document.getElementById('bensPreviaCheck');
             var seletor = document.getElementById('bensPreviaUf');
@@ -314,7 +323,7 @@
             }
 
             if (valor) {
-                valor.textContent = chaves.length ? bensRecBrl(total) : '';
+                valor.textContent = !chaves.length ? '' : estimativa.cobertas && !total ? 'Na cota' : bensRecBrl(total);
             }
 
             if (resumo) {

@@ -360,9 +360,18 @@ class FranquiaCota
      */
     public function unidades(User $user, array $cobertas): int
     {
+        return array_sum($this->unidadesPorEixo($user, $cobertas));
+    }
+
+    /** @return array<string, int> Consumo do pedido por cota, já agrupado por bloco e por alvo. */
+    public function unidadesPorEixo(User $user, array $cobertas): array
+    {
+        if ($cobertas === []) {
+            return [];
+        }
         [$ordinarias, $investigativo, $cartorio, $diaria] = $this->modos($user);
         $blocos = [];
-        $total = 0;
+        $total = [];
         foreach ($cobertas as $celula) {
             $eixo = EixoFranquia::de($celula['fonte'], $ordinarias, $investigativo, $cartorio, $diaria);
             if ($eixo === null) {
@@ -375,7 +384,7 @@ class FranquiaCota
                 }
                 $blocos[$celula['alvo']]['cabe'] = true;
             }
-            $total += EixoFranquia::unidades($celula['fonte'], $ordinarias, $investigativo);
+            $total[$eixo] = ($total[$eixo] ?? 0) + EixoFranquia::unidades($celula['fonte'], $ordinarias, $investigativo);
         }
 
         return $total;

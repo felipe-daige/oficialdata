@@ -636,7 +636,8 @@ it('usa nos aprofundamentos do imóvel a mesma anatomia visual das fontes', func
         ->toContain('marcaAcao(oferta)')
         ->toContain('badgesCobertura(oferta)')
         ->toContain('ligarRecursosAcao(quadro)')
-        ->toContain("oferta.botao || (oferta.preco_variavel ? 'Cotar e pedir'")
+        ->toContain("oferta.botao || (usaCota(oferta) ? (oferta.cota.cartorio ? 'Cotar emolumentos' : 'Usar cota')")
+        ->toContain("oferta.preco_variavel ? 'Cotar e pedir'")
         ->and($blade)
         ->toContain('.inv-acao.is-oferta .inv-acao-linha { display: block; }')
         ->toContain('.inv-acao.is-oferta .inv-acao-preco');

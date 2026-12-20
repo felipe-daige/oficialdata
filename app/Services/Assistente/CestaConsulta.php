@@ -211,7 +211,7 @@ class CestaConsulta
      * aceite próprio; o teto diário da faixa é conferido contra o preço de AGORA; alvo novo é cadastrado
      * pela rota da tela; e a execução é o `executarFontes`, idempotente pelo `pedido` da cesta.
      *
-     * @param  array{nome?: ?string, associacao?: ?string, finalidade?: ?string, aceite_cartorio?: bool}  $extras
+     * @param  array{nome?: ?string, associacao?: ?string, finalidade?: ?string, aceite_cartorio?: bool, total_confirmado?: ?float}  $extras
      * @return array{0: int, 1: array<string, mixed>}
      */
     public function confirmar(Request $request, User $dono, AssistenteConversa $conversa, string $token, array $extras): array
@@ -235,6 +235,9 @@ class CestaConsulta
                 return [$status, $cotacao];
             }
             $total = (float) ($cotacao['custo_total_reais'] ?? 0);
+            if (isset($extras['total_confirmado']) && round($total * 100) !== round($extras['total_confirmado'] * 100)) {
+                return [422, ['message' => 'O valor mudou. Confira a nova cotação antes de confirmar.']];
+            }
             $politica = app(PoliticaUso::class);
             if ($total > 0) {
                 try {
@@ -267,6 +270,7 @@ class CestaConsulta
                 'fontes' => $cesta['fontes'],
                 // `pedido_busca` liga a idempotência da própria tela: o mesmo pedido nunca debita duas vezes.
                 'tab_id' => $cesta['pedido'], 'pedido_busca' => $cesta['pedido'],
+                'total_confirmado' => isset($extras['total_confirmado']) ? $cotacao['total_lote_reais'] : null,
                 'finalidade_sensivel' => $finalidade,
                 'dados_pf' => [['tipo' => $alvo['tipo'], 'id' => $alvo['id']] + $cesta['dados']],
             ]);
@@ -446,8 +450,10 @@ class CestaConsulta
         }
 
         return [200, ['custo_total_reais' => (float) ($c['custo_total_reais'] ?? 0),
+            'total_lote_reais' => (float) ($c['total_lote_reais'] ?? $c['custo_total_reais'] ?? 0),
             'preco_estimado' => (bool) ($c['preco_estimado'] ?? false),
-            'na_cota' => is_array($c['franquia_celulas_cobertas'] ?? null) ? count($c['franquia_celulas_cobertas']) : (int) ($c['franquia_celulas_cobertas'] ?? 0),
+            'na_cota' => (int) ($c['franquia_unidades'] ?? 0),
+            'franquia_por_eixo' => $c['franquia_por_eixo'] ?? [],
             'saldo_disponivel_reais' => (float) ($c['saldo_disponivel_reais'] ?? 0),
             'saldo_suficiente' => (bool) ($c['saldo_suficiente'] ?? false),
             'fontes' => array_map(fn ($f) => ['nome' => $f['nome'], 'roda' => ($f['aplicaveis'] ?? 0) > 0,

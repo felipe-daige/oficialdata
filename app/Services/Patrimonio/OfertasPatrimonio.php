@@ -64,6 +64,7 @@ class OfertasPatrimonio
     private function montarCatalogo(string $documento, ?int $userId): array
     {
         $itens = [];
+        $fontes = collect($this->catalogo->grupos(userId: $userId))->flatMap(fn ($g) => $g['fontes'])->keyBy('chave');
 
         foreach ([
             'spu_certidao_imoveis' => [
@@ -189,7 +190,8 @@ class OfertasPatrimonio
                 // 🔴 A oferta que executa em linha PRECISA saber se a fonte está liberada, senão a
                 // tela desenha um botão que só devolve erro. As ofertas de link viviam sem isto
                 // porque o painel de destino explica sozinho; um botão que consulta, não.
-                'disponivel' => in_array($chave, $this->catalogo->chavesDisponiveis(), true),
+                'disponivel' => (bool) ($fontes[$chave]['selecionavel'] ?? false),
+                'cota' => $fontes[$chave]['cota'] ?? $fontes[$chave]['cota_cartorio'] ?? null,
                 'sensivel' => in_array($chave, $this->catalogo->chavesSensiveis(), true),
                 'preco' => $this->catalogo->precoDe($chave, ['documento' => $documento], $userId),
                 'url' => '/app/consultas?fonte='.$chave.'&documento='.$documento,

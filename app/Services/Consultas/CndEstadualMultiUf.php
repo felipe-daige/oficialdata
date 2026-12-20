@@ -134,7 +134,8 @@ class CndEstadualMultiUf
         unset($linha);
 
         return ['total' => round(array_sum(array_column($linhas, 'total')), 2), 'linhas' => $linhas,
-            'cota' => count($orcamento['cobertas']), 'quantidade' => count($precos)];
+            'cota' => count($orcamento['cobertas']), 'quantidade' => count($precos),
+            'unidades' => app(FranquiaCota::class)->unidadesPorEixo($user, $orcamento['cobertas'])];
     }
 
     /** Conta travada; lotes, débito, reservas e jobs database fazem commit juntos. */

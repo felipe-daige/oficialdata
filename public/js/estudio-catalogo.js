@@ -95,6 +95,8 @@ window.estudioCatalogo = function ({
         e: x.esfera || "Outras",
         v: x.valor == null ? null : Math.round(Number(x.valor) * 100),
         flex: x.minimo,
+        cota: x.cota,
+        oferta: x.preco,
         t: x.tipos || [],
         pf: x.pf,
         r: x.requisitos,
@@ -212,7 +214,16 @@ window.estudioCatalogo = function ({
     let rows = [],
       skip = [];
     for (const j of who) for (const i of sel) (fits(i, j) ? rows : skip).push([i, j]);
-    return { rows, skip, total: rows.reduce((n, [i]) => n + services[i][3], 0) };
+    const cells = who.length ? rows : sel.map((i) => [i, 0]);
+    const estimate = window.estimarCotaConsultas(cells.map(([i, j]) => ({
+      alvo: j, valor: db[i].v, cota: db[i].cota,
+    })));
+    const lines = new Map(cells.map(([i, j], n) => [i + ":" + j, estimate.linhas[n]]));
+    const variable = cells.some(([i]) => db[i].flex);
+    const cost = estimate.aCotar
+      ? estimate.atos === cells.length ? "Emolumentos" : "Sob consulta"
+      : estimate.cobertas && !estimate.total ? "Na cota" : (variable ? "≥ " : "") + money(estimate.total);
+    return { rows, skip, cost, lines, ...estimate };
   }
   const mark = (i) =>
     '<span class="mark ' +
@@ -222,14 +233,25 @@ window.estudioCatalogo = function ({
       ? '<img loading="lazy" alt="' + esc(db[i].o) + '" title="' + esc(db[i].org) + '" src="' + esc(db[i].l) + '">'
       : I("file")) +
     "</span>";
-  const price = (i) =>
-    db[i].s !== "disponivel"
-      ? '<span class="state">' + (statusText[db[i].s] || "Indisponível") + "</span>"
-      : db[i].v === null
-        ? "Sob consulta"
-        : services[i][3]
-          ? (db[i].flex ? "<small>A partir de</small>" : "") + money(services[i][3])
-          : '<span class="good">Grátis</span>';
+  function offer(x) {
+    return x.cota?.rotulo || x.oferta || (x.v === null
+      ? "Sob consulta"
+      : x.v ? (x.flex ? "A partir de " : "") + money(x.v) : "Grátis");
+  }
+  function price(i, line) {
+    const x = db[i];
+    if (x.s !== "disponivel") return '<span class="state">' + esc(statusText[x.s] || "Indisponível") + "</span>";
+    if (x.cota) {
+      const included = line ? line.coberta : !x.cota.cheia;
+      const label = !line ? offer(x)
+        : included ? (x.cota.cartorio ? "Só emolumentos" : "Na cota")
+        : line.preco == null ? "Sob consulta" : (x.flex ? "A partir de " : "") + money(line.preco);
+      return '<span class="planUsage' + (included ? " good" : "") + '" title="' + esc(offer(x)) + '">' +
+        esc(label) + "</span>";
+    }
+    if (x.v === 0) return '<span class="planUsage good">' + esc(offer(x)) + '</span>';
+    return x.v === null ? "Sob consulta" : (x.flex ? "<small>A partir de</small>" : "") + money(x.v);
+  }
   const ava = (j) =>
     '<span class="avatar ' +
     (people[j][2] === "PJ" ? "pj" : "") +
@@ -363,7 +385,7 @@ window.estudioCatalogo = function ({
     const x = db[i], available = x.s === "disponivel";
     const verb = on ? "Retirar " : !available ? "Detalhes de " : prior ? "Consultar novamente · " : "Adicionar ";
     return {
-      label: verb + services[i][0] + " · " + x.o,
+      label: verb + services[i][0] + " · " + x.o + (available ? " · " + offer(x) : ""),
       icon: on ? "check" : !available || spKeys.includes(x.k) ? "right" : "plus",
     };
   }
@@ -606,7 +628,7 @@ window.estudioCatalogo = function ({
     renderTotals();
   }
   function renderTotals() {
-    let { rows, skip, total } = calc(),
+    const { rows, skip, cost, unidades } = calc(),
       text = sel.length ? sel.length + (sel.length === 1 ? " serviço" : " serviços") : "Escolha uma consulta",
       selected = who.length,
       ready = sel.length && selected && rows.length,
@@ -617,12 +639,7 @@ window.estudioCatalogo = function ({
           ? "Escolher ficha"
           : !rows.length
             ? "Trocar pessoa"
-            : "Revisar consulta",
-      sum = selected ? total : sel.reduce((n, i) => n + services[i][3], 0);
-    let cost = sel.length ? money(sum) : "R$ 0,00";
-    const selectedIds = selected ? rows.map((x) => x[0]) : sel;
-    if (selectedIds.some((i) => db[i].v === null)) cost = "Sob consulta";
-    else if (selectedIds.some((i) => db[i].flex)) cost = "≥ " + cost;
+            : "Revisar consulta";
     $("bottom").innerHTML =
       '<div class="between">' +
       (sel.length
@@ -653,6 +670,7 @@ window.estudioCatalogo = function ({
               selected +
               (selected === 1 ? " ficha" : " fichas")
             : I("lock") + "Você confere antes de confirmar") +
+      (unidades ? " · " + unidades + (unidades === 1 ? " unidade do plano" : " unidades do plano") : "") +
       "</div>";
     $("cart").innerHTML =
       btn(
@@ -871,12 +889,7 @@ window.estudioCatalogo = function ({
     if (origin === "draft") foot = btn("backPick", "Voltar à seleção", "primary full");
     if (origin === "review") foot = btn("backReview", "Voltar à revisão", "primary full");
     if (origin === "list" && who.length === 1 && db[i].s === "disponivel" && !spKeys.includes(db[i].k)) {
-      const fee =
-        db[i].v === null
-          ? "sob consulta"
-          : services[i][3]
-            ? (db[i].flex ? "a partir de " : "") + money(services[i][3])
-            : "grátis";
+      const fee = esc(offer(db[i]));
       foot =
         btn(
           "reuse:" + i,
@@ -951,8 +964,8 @@ window.estudioCatalogo = function ({
     body += exhibit(i);
     const foot = available
       ? amountLine(
-          x.flex ? "Preço mínimo" : "Por ficha",
-          x.v === null ? "Sob consulta" : x.v ? money(x.v) : "Grátis",
+          x.cota ? "Uso do plano" : x.flex ? "Preço mínimo" : "Por ficha",
+          price(i),
         ) +
         btn(
           "fromInfo:" + i,
@@ -984,8 +997,7 @@ window.estudioCatalogo = function ({
     };
   }
   function review() {
-    const { rows, skip, total } = calc(),
-      variable = rows.some(([i]) => db[i].flex);
+    const { rows, skip, cost, lines, unidades, porEixo } = calc();
     let body =
       '<div class="summaryLine"><b>' +
       qty(rows.length, "consulta", "consultas") +
@@ -1011,6 +1023,8 @@ window.estudioCatalogo = function ({
         "warn",
       );
 
+    if (unidades) body += notice("info", "Uso estimado do plano · " +
+      Object.entries(porEixo).map(([eixo, n]) => window.unidadesCotaTexto(eixo, n)).join(" · "));
     body += who
       .map((j) => {
         const entries = rows.filter((a) => a[1] === j);
@@ -1023,7 +1037,7 @@ window.estudioCatalogo = function ({
               const r = same(j, i);
               return (
                 '<div class="entry">' +
-                sourceLine(i, services[i][2], '<div class="price">' + price(i) + "</div>") +
+                sourceLine(i, db[i].cota ? offer(db[i]) : services[i][2], '<div class="price">' + price(i, lines.get(i + ":" + j)) + "</div>") +
                 (r
                   ? btn(
                       "reviewPast:" + j + ":" + i,
@@ -1052,10 +1066,7 @@ window.estudioCatalogo = function ({
           : repeats + " consultas já têm resultados salvos. Se confirmar, elas serão feitas de novo.",
       );
     const foot =
-      amountLine(
-        "Total estimado",
-        rows.some(([i]) => db[i].v === null) ? "Sob consulta" : (variable ? "≥ " : "") + money(total),
-      ) +
+      amountLine("Total estimado", cost) +
       btn("confirm", "Continuar para confirmação " + I("next"), "primary full") +
       '<small id="nextMessage" role="status">Confira os requisitos e o valor final na próxima tela.</small>';
     drawer("Revisar pedido", body, foot, { symbol: sign("ticket"), hint: "Consultas", key: "review" });
@@ -1722,5 +1733,17 @@ window.estudioCatalogo = function ({
   setup();
   const syncHistory = () => historyPage(location.hash === "#consultas/historico");
   shadow.host.addEventListener("estudio:historico", syncHistory);
+  shadow.host.addEventListener("estudio:cotas", ({ detail }) => {
+    for (const item of detail.itens) {
+      const x = db[index.get(item.chave)];
+      if (!x) continue;
+      x.cota = item.cota;
+      x.oferta = item.preco;
+      x.v = item.valor == null ? null : Math.round(item.valor * 100);
+      x.s = item.estado;
+    }
+    renderList(true);
+    renderTotals();
+  });
   syncHistory();
 };

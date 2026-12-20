@@ -158,10 +158,17 @@ it('preparar, cotar e confirmar: cobra uma vez pela porta da tela, marca a orige
         ->assertOk()->assertJson(['custo_total_reais' => 1.0, 'saldo_suficiente' => true]);
     expect(ConsultaLote::where('user_id', $dono->id)->where('tab_id', $cartao['pedido'])->exists())->toBeFalse();
 
+    // A última unidade usada em outra aba não pode virar uma cobrança sem uma nova confirmação.
+    $http()->postJson('/app/assistente/consulta/confirmar', [
+        'confirmacao' => $cartao['confirmacao'], 'confirmado' => true, 'total_confirmado' => 0,
+    ])->assertUnprocessable()->assertJsonPath('message', 'O valor mudou. Confira a nova cotação antes de confirmar.');
+    expect((float) $dono->fresh()->credits)->toBe(10.0)
+        ->and(ConsultaLote::where('user_id', $dono->id)->where('tab_id', $cartao['pedido'])->exists())->toBeFalse();
+
     // Sem o aceite explícito não há consulta.
     $http()->postJson('/app/assistente/consulta/confirmar', ['confirmacao' => $cartao['confirmacao']])->assertStatus(422);
 
-    $ok = $http()->postJson('/app/assistente/consulta/confirmar', ['confirmacao' => $cartao['confirmacao'], 'confirmado' => true])
+    $ok = $http()->postJson('/app/assistente/consulta/confirmar', ['confirmacao' => $cartao['confirmacao'], 'confirmado' => true, 'total_confirmado' => 1])
         ->assertOk()->json();
     $lote = ConsultaLote::findOrFail($ok['lote_id']);
     expect($lote->tab_id)->toBe($cartao['pedido'])->and($lote->origem)->toBe('assistente')

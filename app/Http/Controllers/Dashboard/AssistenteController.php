@@ -236,11 +236,13 @@ class AssistenteController extends Controller
         [$ator, $dono] = $this->atorEDono($request);
         $in = $request->validate(['confirmacao' => 'required|string|size:48', 'confirmado' => 'required|accepted',
             'conversa_id' => 'nullable|integer', 'nome' => 'nullable|string|max:200', 'associacao' => 'nullable|string|max:20',
-            'finalidade' => 'nullable|string|max:2000', 'aceite_cartorio' => 'nullable|boolean']);
+            'finalidade' => 'nullable|string|max:2000', 'aceite_cartorio' => 'nullable|boolean',
+            'total_confirmado' => 'nullable|numeric|min:0']);
         $conversa = $historico->abrirAtiva($ator, isset($in['conversa_id']) ? (int) $in['conversa_id'] : null, $dono);
         [$status, $corpo] = $cesta->confirmar($request, $dono, $conversa, $in['confirmacao'], [
             'nome' => $in['nome'] ?? null, 'associacao' => $in['associacao'] ?? null,
-            'finalidade' => $in['finalidade'] ?? null, 'aceite_cartorio' => (bool) ($in['aceite_cartorio'] ?? false)]);
+            'finalidade' => $in['finalidade'] ?? null, 'aceite_cartorio' => (bool) ($in['aceite_cartorio'] ?? false),
+            'total_confirmado' => $in['total_confirmado'] ?? null]);
 
         return response()->json($corpo, $status);
     }

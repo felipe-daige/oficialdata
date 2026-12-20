@@ -4,7 +4,6 @@ namespace App\Support\Consultas;
 
 use App\Models\User;
 use App\Services\Consultas\ConsumoInclusoService;
-use App\Services\Consultas\FranquiaCota;
 use App\Services\Entitlements\EntitlementService;
 use Carbon\CarbonInterface;
 
@@ -29,6 +28,7 @@ final class FranquiaConsumo
      *     protesto_divida: array{usado:int,limite:?int,dentro:bool,pct:float},
      *     localizacao: array{usado:int,limite:?int,dentro:bool,pct:float},
      *     credito: array{usado:int,limite:?int,dentro:bool,pct:float},
+     *     especiais: array{usado:int,limite:int,dentro:bool,pct:float,livres:int,teste:bool,teto_trial:bool}|null,
      *     processos: array{usado:int,limite:?int,dentro:bool,pct:float},
      *     renova_em: ?CarbonInterface
      * }
@@ -38,26 +38,20 @@ final class FranquiaConsumo
         return \App\Support\Monitoramento\LeituraProcessos::lembrar('franquia:'.($userId ?? 'anonimo'), fn () => self::calcularParaUsuario($userId));
     }
 
-    /**
-     * Só o Estúdio pede este saldo. A cobrança pode esgotar o teste antes do limite de unidades.
-     *
-     * @return array{livres:int, limite:int, teste:bool}|null
-     */
+    /** O teto do teste pode zerar a disponibilidade antes de esgotar a quantidade. */
     public static function especiais(User $user): ?array
     {
-        $cota = app(FranquiaCota::class);
-        $limite = $cota->limite($user, EixoFranquia::ESPECIAIS);
-        if ($limite === null) {
+        $c = ContadorCota::de($user, EixoFranquia::ESPECIAIS, 1, 0);
+        if ($c === null) {
             return null;
         }
 
-        $dono = $user->accountOwner();
-
         return [
-            'livres' => $cota->restante($user, EixoFranquia::ESPECIAIS),
-            'limite' => $limite,
-            'teste' => $dono->hasActiveTrial() && \App\Support\TrialOferta::ehManual($dono->trial_source),
-        ];
+            'livres' => $c['restante'],
+            'teste' => $c['trial'],
+            'teto_trial' => $c['teto_trial'],
+            'dentro' => ! $c['cheia'],
+        ] + self::eixo($c['usado'], $c['limite']);
     }
 
     private static function calcularParaUsuario(?int $userId): array
@@ -68,6 +62,7 @@ final class FranquiaConsumo
             return [
                 'consultas' => self::eixo(0, null) + ['diaria' => false],
                 'cartorio' => self::eixo(0, null),
+                'especiais' => null,
                 'certidoes' => self::eixo(0, null),
                 'protesto_divida' => self::eixo(0, null),
                 'localizacao' => self::eixo(0, null),
@@ -96,6 +91,7 @@ final class FranquiaConsumo
                     $conta === null ? 0 : $servico->consultasUsadas($conta->id, $inicio),
                     $ent->consultasInclusasMes($user),
                 )) + ['diaria' => $porDia !== null],
+            'especiais' => self::especiais($user),
             'cartorio' => self::eixo(
                 $conta === null ? 0 : $cota->usado($conta->id, \App\Support\Consultas\EixoFranquia::CARTORIO, \App\Services\Consultas\FranquiaCota::inicioDoDia()),
                 $ent->cartorioInclusoDia($user) ?: null,

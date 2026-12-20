@@ -76,6 +76,7 @@ class DispararBuscaNacionalWeb
             'modo' => 'web',
             'api_slug' => $spec->slug(),
             'busca_nacional' => true,
+            'total_confirmado' => $request->attributes->get('consulta_total_confirmado'),
             'fatias' => FatiasBuscaNacional::de($fontes),
             'fila' => (string) config('api.busca_nacional.fila', 'api-busca'),
             'aguarda_lote' => $anterior?->id,

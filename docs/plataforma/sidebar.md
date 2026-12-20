@@ -9,6 +9,8 @@ tags: [plataforma, sidebar]
 
 ### Navegação do Estúdio
 
+- [x] 20/12/2026 — O menu do Estúdio e o resumo do cabeçalho mostram unidades **disponíveis**. Os cartões de consulta mostram as **usadas** no período. Com 12 de 175 usadas hoje, o saldo do dia é 163.
+
 - [x] 20/12/2026 — **Especiais** mostra o saldo de consultas especiais abaixo das cotas diárias. O calendário indica a renovação mensal no ciclo da assinatura. No teste manual, mostra o período de teste e avisa se o limite for atingido.
 
 Log 20/12/2026 — O Estúdio pede o saldo a `FranquiaConsumo::especiais()`, que lê o limite e as unidades livres em `FranquiaCota`. A linha só aparece em planos com essa [cota](camada-consultas/cota-diaria.md#contrato).
@@ -304,6 +306,8 @@ Com trial ativo, há 538px disponíveis: as três visões também cabem sem rola
 - Prévia dos três menus: `/var/www/html/storage/app/arquivo-assets-20261015/preservados/previas-antigas/sidebar-v3-preview.png`.
 
 ### Log de progresso
+
+- 20/12/2026 — O cabeçalho atualiza o plano ao iniciar uma consulta no painel ou na Clara. O Estúdio recarrega a cota da busca por nome sem perder a seleção.
 
 - 2026-11-26 — Grupos flyout no produto (Consultas, Relatórios, Processos, 4 fiscais) e fim da faixa `x-abas-produto`; Esc no celular fecha uma camada por vez.
 

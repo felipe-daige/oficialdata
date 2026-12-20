@@ -119,7 +119,9 @@ it('aloca a última unidade de cota uma única vez entre as UFs', function () {
     $this->actingAs($user);
     $pedido = pedidoCndUfs($this->alvo->fresh(), ['PR', 'SC']);
     $quote = $this->postJson('/app/consulta/nova/fontes/calcular-custo', $pedido)->assertOk()->json();
-    expect($quote['franquia_celulas_cobertas'])->toBe(1);
+    expect($quote['franquia_celulas_cobertas'])->toBe(1)
+        ->and($quote['franquia_unidades'])->toBe(1)
+        ->and($quote['franquia_por_eixo'])->toBe(['consultas' => 1]);
     $this->postJson('/app/consulta/nova/fontes/executar', $pedido + ['total_confirmado' => $quote['custo_total_reais']])->assertOk();
     expect(FranquiaConsumoRegistro::whereNull('estornado_em')->count())->toBe(1);
 });

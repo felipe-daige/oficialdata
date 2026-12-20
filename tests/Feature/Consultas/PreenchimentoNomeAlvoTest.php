@@ -114,6 +114,34 @@ it('reaproveita gratuitamente a identidade PF já conhecida', function () {
     expect((float) $user->fresh()->credits)->toBe(30.0);
 });
 
+it('mostra o consumo de especiais antes e depois de buscar a identidade, sem cobrar o reenvio', function () {
+    $user = usuarioNoPlano('corporativo');
+    \App\Models\Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Teste']);
+    $this->actingAs($user->fresh());
+    $dados = ['documento' => CPF_PREFILL_ALVO, 'tab_id' => 'fontes-identidade'];
+    $this->postJson('/app/consulta/nova/alvo/prefill', $dados)->assertOk()
+        ->assertJsonPath('consulta_cpf.preco_reais', 0)
+        ->assertJsonPath('consulta_cpf.cota.usado', 0)->assertJsonPath('consulta_cpf.cota.limite', 150);
+    skynetPreenchendoCpf();
+    foreach ([1, 2] as $tentativa) {
+        $this->postJson('/app/consulta/nova/alvo/descobrir-cpf', $dados + [
+            'idempotency_key' => 'consulta-cpf-coberta-001', 'finalidade' => FINALIDADE_PREFILL_ALVO, 'preco_confirmado' => 0,
+        ])->assertOk()->assertJsonPath('preco_reais', 0)
+            ->assertJsonPath('cota.usado', 1)->assertJsonPath('cota.restante', 149);
+    }
+    expect(\App\Models\FranquiaConsumoRegistro::sole()->fonte_chave)->toBe('investigativa_cpf');
+});
+
+it('recusa o débito da identificação por CPF se a consulta foi confirmada pela cota', function () {
+    $user = User::factory()->create(['credits' => 30.00]);
+    $this->mock(SkynetService::class)->shouldNotReceive('consultar');
+    $this->actingAs($user)->postJson('/app/consulta/nova/alvo/descobrir-cpf', [
+        'documento' => CPF_PREFILL_ALVO, 'tab_id' => 'fontes-valor-mudou',
+        'idempotency_key' => 'consulta-cpf-coberta-002', 'finalidade' => FINALIDADE_PREFILL_ALVO, 'preco_confirmado' => 0,
+    ])->assertUnprocessable()->assertJsonValidationErrors('preco_confirmado');
+    expect((float) $user->fresh()->credits)->toBe(30.0);
+});
+
 it('oferece o preço sem consultar e só cobra após o clique explícito', function () {
     $user = User::factory()->create(['credits' => 30.00]);
 

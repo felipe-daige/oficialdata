@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-07
+atualizado: 2026-12-20
 owner: OficialData
 tags: [produtos, busca-de-bens]
 ---
@@ -187,6 +187,8 @@ Cada seta é **clique do usuário com preço à vista**. Fan-out automático est
 
 ## 7. Fases
 
+- [x] 20/12/2026 — As recomendações e ofertas do bem mostram a cota de cada fonte. A estimativa do conjunto distribui as unidades disponíveis e mantém os emolumentos devidos.
+
 - [x] **F0 — caminho escolhido:** integração direta com o RI Digital/ONR, sem depender de slug
       inexistente na InfoSimples.
 - [x] **F1 — Agregador + tela.** `PatrimonioService`,
@@ -255,6 +257,8 @@ fora, e nenhum preço nem botão de compra — a execução continua sendo só o
 A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_consultas_gratuito` (5 alvos). Primeira compra confirmada, plano não gratuito ou administrador removem o limite, conforme o serviço existente. Seleções com fontes pagas seguem a cobrança normal e não usam essa cota.
 
 ## Log de progresso
+
+- 20/12/2026 — Ofertas patrimoniais alinhadas ao contador da conta. Conferidos os preços e a apresentação dos atos sem taxa.
 
 - 2026-10-07 — Duas fontes SIGEF próprias ativas; corrigida referência de custo InfoSimples, card com ficha completa e admin com captcha USD separado da venda padrão R$2,99. Lote842 novo confirmado sem reconsulta.
 

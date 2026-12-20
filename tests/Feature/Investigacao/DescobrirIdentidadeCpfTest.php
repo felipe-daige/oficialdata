@@ -91,6 +91,27 @@ it('descobre nome e nascimento do CPF, cobra uma vez e é idempotente', function
         ->and(Investigacao::count())->toBe(0);
 });
 
+it('reconfere o preço da descoberta se outra aba usar a última especial do Comercial', function () {
+    $user = usuarioNoPlano('corporativo');
+    $user->forceFill(['is_admin' => true, 'credits' => 30.0])->save();
+    $conta = \App\Models\Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Comercial']);
+    \App\Models\FranquiaConsumoRegistro::create(['account_id' => $conta->id, 'eixo' => 'especiais',
+        'unidades' => 149, 'fonte_chave' => 'investigativa_cpf', 'alvo_chave' => 'outros', 'created_at' => now()]);
+    skynetRespondendo(fichaCpf3());
+    $this->actingAs($user->fresh());
+    $dados = ['finalidade' => FINALIDADE_TESTE, 'preco_confirmado' => 0];
+    $this->postJson('/app/investigacao/identidade', $dados + [
+        'documento' => '52998224725', 'idempotency_key' => 'aba-um-ultima-unidade',
+    ])->assertOk()->assertJsonPath('preco', 0)
+        ->assertJsonPath('oferta.cota.usado', 150)->assertJsonPath('oferta.cota.cheia', true);
+    $this->postJson('/app/investigacao/identidade', $dados + [
+        'documento' => '11144477735', 'idempotency_key' => 'aba-dois-sem-unidade',
+    ])->assertUnprocessable()->assertJsonValidationErrors('preco_confirmado');
+    expect((float) $user->fresh()->credits)->toBe(30.0)
+        ->and(SaldoTransacao::count())->toBe(0)
+        ->and((int) \App\Models\FranquiaConsumoRegistro::sum('unidades'))->toBe(150);
+});
+
 it('não debita a descoberta por CPF no plano Corporativo', function () {
     $this->seed(Database\Seeders\SubscriptionPlanSeeder::class);
     $user = usuarioDescoberta(0.00);

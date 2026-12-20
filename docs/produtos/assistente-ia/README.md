@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-06
+atualizado: 2026-12-20
 owner: OficialData
 tags: [produtos, assistente, ia, beta]
 ---
@@ -17,6 +17,8 @@ tags: [produtos, assistente, ia, beta]
 A Clara em `/app/assistente` ajuda o operador a consultar dados locais da própria conta e a preparar atualização de valor, cumprimento de sentença, custo de processo e simulação tributária em cartões na conversa. Desde 21/11/2026 está **aberta a toda pessoa autenticada**, dona ou membro, cada uma com as próprias conversas; impersonação nunca conversa. O gate (`AcessoAssistente::permitidoPara`) é conferido nas operações, no job e em cada ferramenta; `assistente.aberto_para_todos = false` volta ao piloto (admin na própria conta + contas liberadas na ficha) sem deploy. Entre 13/11 e 21/11 era só admin; de 18/11 a 21/11, mais a lista de piloto. A apresentação `/app/assistente/conhecer` é visível a usuários autenticados e não abre conversa nem chama IA.
 
 ## Estado atual
+
+- [x] 20/12/2026 — A Clara mostra o consumo por fonte e agrupa as unidades usadas pelo pedido. Ao confirmar, a cesta refaz a cotação e exige nova confirmação se o valor fechado mudou. A busca de CPF por nome respeita a mesma cota de Consultas.
 
 - [x] 06/12/2026 — Na localização de pessoa sem CPF, a ficha pede o nome civil em texto livre e entrega só a busca do CPF no chat após confirmação.
 
@@ -327,6 +329,8 @@ Prévia de custo usa o mesmo request e motor da calculadora existente. A confirm
 - Limites da validação: navegação com dados sintéticos, sem sessão real de cliente. Na suíte ampliada, 9 falhas em `TurnoResilienteTest`/`CorpusPedidosTest` ocorrem nos gates administrativos anteriores à integração (fixtures antigas assumem acesso de usuário 1); a suíte específica e `AssistenteTest` passam.
 
 ## Log
+
+- 20/12/2026 — Validados o preço da cesta, a recusa de total desatualizado sem débito e o reenvio de pedido já concluído.
 
 - 2026-11-27: **Conversa 51: conferir o CPF inteiro pelo nome e indicar consulta, kit ou relatório** (ver item no Estado atual). Testes: `tests/Feature/Assistente/CpfCompletoEObjetivoTest.php` (19; 16 vermelhos antes, os 3 verdes são guardas do caminho normal; "parte contrária, CPF ..." e "qual consulta faço com o CPF" não contam como pedido de achar CPF) e `tests/Frontend/assistente-conferir-cpf-e-kit.test.mjs` (cartão de conferência, "CPF confere", seguir, kit + relatório; vermelho contra o JS anterior; 1440/390, claro/escuro, sem erro de JS nem rolagem horizontal). `Feature/Assistente` sem falha nova (a de `CatalogoApisTest` já falha na `main`); front da busca do CPF, recomendação, cesta e cartão retomado verdes. Nenhum turno pago e nenhuma busca real.
 - 2026-11-26: **"CPF pelo nome" não volta quando o CPF já é conhecido** (conversa 50: depois de achar o CPF, "puxar a capivara" trouxe a fonte MARCADA, porque o "encontrar o cpf" do começo da conversa ainda casava). Com o CPF no texto ou alvo PF em foco, o roteiro tira a pergunta `achar_cpf`, o grupo `pessoa_fisica` não lista a busca e a cesta a põe em "fora" com o motivo. Regra única em `App\Support\Consultas\DescobreDocumento` (também na tela de Consultas). Testes: `tests/Feature/Assistente/CpfPeloNomeComCpfTest.php` (3 vermelhos antes; o 4º prende o caminho sem CPF). `Feature/Assistente` e `Feature/Consulta` sem falha nova.

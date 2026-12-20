@@ -429,6 +429,10 @@
         }).catch(function () { /* Preserva a última leitura até a próxima navegação. */ });
     }
     atualizarPlano.sequencia = 0;
+    document.addEventListener('consultas:iniciadas', atualizarPlano);
+    window.addEventListener('pageshow', function (evento) {
+        if (evento.persisted) atualizarPlano();
+    });
 
     function alternarPainel(botao) {
         var raiz = botao.closest('[data-topbar-novidades]');

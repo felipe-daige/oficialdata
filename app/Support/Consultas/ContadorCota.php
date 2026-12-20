@@ -4,6 +4,7 @@ namespace App\Support\Consultas;
 
 use App\Models\User;
 use App\Services\Consultas\FranquiaCota;
+use App\Support\Dinheiro;
 
 /**
  * O contador que o card mostra no lugar do preço quando a fonte entra numa cota do plano (Felipe,
@@ -21,9 +22,9 @@ final class ContadorCota
     /**
      * @param  float  $valor  R$ da próxima consulta quando a cota acabar
      * @param  int|null  $restante  já lido pelo chamador (memo por eixo), para não recontar o ledger
-     * @return array{usado:int, limite:int, diaria:bool, trial:bool, quando:string, cheia:bool, valor:float, por_bloco:bool, peso:int, volta_em:?string}|null
+     * @return array{eixo:string, usado:int, restante:int, limite:int, diaria:bool, trial:bool, quando:string, cheia:bool, teto_trial:bool, valor:float, por_bloco:bool, tamanho_bloco:int, peso:int, volta_em:?string, cartorio:bool, rotulo:string, curto:string}|null
      */
-    public static function de(User $usuario, string $eixo, int $peso, float $valor, bool $porBloco = false, ?int $restante = null): ?array
+    public static function de(User $usuario, string $eixo, int $peso, float $valor, bool $porBloco = false, ?int $restante = null, bool $cartorio = false): ?array
     {
         $franquia = app(FranquiaCota::class);
         $limite = (int) ($franquia->limite($usuario, $eixo) ?? 0);
@@ -44,8 +45,11 @@ final class ContadorCota
             default => FranquiaCota::inicioDoCiclo($dono)->addMonthNoOverflow(),
         };
 
-        return [
+        $cota = [
             'eixo' => $eixo,
+            'restante' => $restante,
+            'cartorio' => $cartorio,
+            'tamanho_bloco' => $porBloco ? FranquiaCota::tribunaisPorConsulta() : 1,
             'usado' => $tetoTrial && $dono->ownedAccount !== null
                 ? $franquia->usado($dono->ownedAccount->id, $eixo, FranquiaCota::inicioDoCiclo($dono))
                 : max(0, $limite - $restante),
@@ -60,5 +64,51 @@ final class ContadorCota
             'peso' => max(1, $peso),
             'volta_em' => $volta?->timezone('America/Sao_Paulo')->format('d/m'),
         ];
+
+        return $cota + ['rotulo' => self::rotulo($cota), 'curto' => self::curto($cota)];
+    }
+
+    /** Botões de largura fixa da ficha. O texto completo permanece no nome acessível. */
+    private static function curto(array $cota): string
+    {
+        $n = $cota['usado'].'/'.$cota['limite'];
+
+        return match (true) {
+            $cota['teto_trial'] => 'Teste · '.Dinheiro::brl($cota['valor']),
+            $cota['cheia'] => $n.' · '.($cota['cartorio'] ? '≥ ' : '').Dinheiro::brl($cota['valor']),
+            $cota['cartorio'] => $n.' sem taxa',
+            $cota['eixo'] === EixoFranquia::ESPECIAIS => $n.($cota['trial'] ? ' no teste' : ' especiais/mês'),
+            $cota['eixo'] === EixoFranquia::LOCALIZACAO => $n.' localizações',
+            $cota['eixo'] === EixoFranquia::CREDITO => $n.' de crédito',
+            default => $n.' usadas '.$cota['quando'],
+        };
+    }
+
+    /** Texto para ficha, catálogo, atalhos e painéis de investigação. */
+    private static function rotulo(array $cota): string
+    {
+        $preco = Dinheiro::brl($cota['valor']);
+        if ($cota['teto_trial']) {
+            return 'Limite do teste · '.$preco;
+        }
+        $unidade = match ($cota['eixo']) {
+            EixoFranquia::ESPECIAIS => 'especiais usadas',
+            EixoFranquia::CARTORIO => 'atos usados',
+            EixoFranquia::LOCALIZACAO => 'localizações usadas',
+            EixoFranquia::CREDITO => 'usadas em crédito',
+            EixoFranquia::CERTIDOES => 'certidões usadas',
+            EixoFranquia::PROTESTO_DIVIDA => 'usadas em protesto e dívida',
+            default => 'usadas',
+        };
+        $uso = $cota['usado'].'/'.$cota['limite'].' '.$unidade.' '.$cota['quando'];
+        if ($cota['cartorio']) {
+            return $uso.($cota['cheia'] ? ' · a partir de '.$preco : ' · só emolumentos');
+        }
+
+        if ($cota['peso'] > 1) {
+            $uso .= ' · exige '.$cota['peso'].' por alvo';
+        }
+
+        return $uso.($cota['cheia'] ? ' · '.$preco : '');
     }
 }

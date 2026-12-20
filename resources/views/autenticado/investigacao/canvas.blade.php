@@ -1221,6 +1221,10 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-acao-titulo { min-width: 0; font-size: 14px; font-weight: 700; line-height: 1.3; color: var(--ui-text); overflow-wrap: anywhere; }
 .inv-acao-preco { flex: 0 0 auto; font-size: 14px; font-weight: 700; color: var(--ui-text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .inv-acao-preco.is-gratis { color: var(--ui-tint-green-text); }
+.inv-uso-cota { font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: normal; }
+.inv-acao-linha:has(.inv-uso-cota) { flex-wrap: wrap; gap: 3px 10px; }
+.inv-acao-preco:has(.inv-uso-cota), .inv-catalogo-preco:has(.inv-uso-cota) { white-space: normal; min-width: 0; }
+.inv-completa-item .inv-acao-preco { max-width: 44%; white-space: normal; text-align: right; }
 /* Investigação completa (Raio-X): card de entrada destacado no topo do drawer. */
 .inv-completa-cta { display: flex; flex-direction: column; gap: 9px; padding: 14px; margin-bottom: 14px; border: 1px solid var(--ui-tint-action-border); border-radius: 11px; background: var(--ui-tint-action-bg); }
 .inv-completa-cta-head { display: flex; align-items: center; gap: 10px; }
@@ -1483,6 +1487,8 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
         box-shadow: 0 -12px 30px rgba(15,23,42,.18);
         animation-name: inv-drawer-entrar-baixo;
     }
+    /* A revisão mantém as bases e suas cotas acima do rodapé de confirmação. */
+    .inv-drawer:has([data-inv-painel="passos"]:not([hidden]) .inv-completa-rodape) { height: min(100%, 760px); }
     /* Pegador da folha: diz que a peça é uma folha inferior, e não um pedaço da página. */
     .inv-drawer::before {
         content: ''; position: absolute; z-index: 1; top: 7px; left: 50%; width: 38px; height: 4px;

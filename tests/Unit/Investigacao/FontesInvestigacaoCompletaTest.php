@@ -51,7 +51,7 @@ it('devolve o formato de plano esperado por fonte', function () {
     ]));
 
     expect($svc->para($user, 'PF'))->toBe([
-        ['chave' => 'investigativa_cpf', 'titulo' => 'Contatos e parentes', 'preco' => 0.0, 'incluso_no_plano' => true, 'sensivel' => false],
+        ['chave' => 'investigativa_cpf', 'titulo' => 'Contatos e parentes', 'preco' => 0.0, 'cota' => null, 'incluso_no_plano' => true, 'sensivel' => false],
     ]);
 });
 
@@ -79,7 +79,7 @@ it('opcionais: segue a allowlist curada ORDENADA, aplicando o filtro blast-safe'
 
     $svc = new FontesInvestigacaoCompleta(catalogoStub([
         ['chave' => 'processos_cpf', 'nome' => 'Processos judiciais', 'preco' => 2.0, 'incluso_no_plano' => false, 'sensivel' => false, 'selecionavel' => true, 'requisitos_pf' => [], 'requisitos_alvo' => [], 'preco_a_partir_de' => false, 'preco_sob_consulta' => false],
-        ['chave' => 'protestos', 'nome' => 'Protestos', 'preco' => 4.0, 'incluso_no_plano' => false, 'sensivel' => false, 'selecionavel' => true, 'requisitos_pf' => [], 'requisitos_alvo' => [], 'preco_a_partir_de' => false, 'preco_sob_consulta' => false],
+        ['chave' => 'protestos', 'nome' => 'Protestos', 'preco' => 4.0, 'cota' => ['eixo' => 'especiais', 'restante' => 3], 'incluso_no_plano' => false, 'sensivel' => false, 'selecionavel' => true, 'requisitos_pf' => [], 'requisitos_alvo' => [], 'preco_a_partir_de' => false, 'preco_sob_consulta' => false],
         ['chave' => 'bloqueada', 'nome' => 'Bloqueada', 'preco' => 1.0, 'incluso_no_plano' => false, 'sensivel' => false, 'selecionavel' => false, 'requisitos_pf' => [], 'requisitos_alvo' => [], 'preco_a_partir_de' => false, 'preco_sob_consulta' => false],
         ['chave' => 'bens_uf', 'nome' => 'Pesquisa de bens', 'preco' => 3.0, 'incluso_no_plano' => false, 'sensivel' => false, 'selecionavel' => true, 'requisitos_pf' => [], 'requisitos_alvo' => ['uf'], 'preco_a_partir_de' => false, 'preco_sob_consulta' => false],
         ['chave' => 'matricula', 'nome' => 'Matrícula', 'preco' => 31.0, 'incluso_no_plano' => false, 'sensivel' => false, 'selecionavel' => true, 'requisitos_pf' => [], 'requisitos_alvo' => [], 'preco_a_partir_de' => true, 'preco_sob_consulta' => false],
@@ -92,7 +92,7 @@ it('opcionais: segue a allowlist curada ORDENADA, aplicando o filtro blast-safe'
     // e bloqueada (não selecionável) caem fora.
     expect($chaves)->toBe(['protestos', 'processos_cpf'])
         ->and($opcionais[0])->toBe([
-            'chave' => 'protestos', 'titulo' => 'Protestos', 'preco' => 4.0, 'incluso_no_plano' => false, 'sensivel' => false,
+            'chave' => 'protestos', 'titulo' => 'Protestos', 'preco' => 4.0, 'cota' => ['eixo' => 'especiais', 'restante' => 3], 'incluso_no_plano' => false, 'sensivel' => false,
         ]);
 });
 

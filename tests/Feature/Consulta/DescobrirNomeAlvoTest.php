@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\Account;
 use App\Models\Cliente;
 use App\Models\ConsultaLote;
+use App\Models\FranquiaConsumoRegistro;
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Contracts\ConsultaProvider;
@@ -109,6 +111,62 @@ it('falha da origem estorna uma vez e o reenvio não chama nem cobra novamente',
     $this->postJson('/app/consultas/alvos/descobrir-nome', $dados)->assertUnprocessable();
     expect(app(SaldoService::class)->getBalance($user->fresh()))->toBe(20.0);
     $this->assertDatabaseCount('credit_transactions', 3);
+});
+
+function contaComCotaNome(): User
+{
+    $user = usuarioNoPlano('corporativo');
+    $user->forceFill(['is_admin' => true])->save();
+    Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Comercial']);
+
+    return $user->fresh();
+}
+
+it('consome uma única especial da conta na busca por nome, inclusive no reenvio do Estúdio', function () {
+    descobertaNomeMock();
+    $user = contaComCotaNome();
+    $dados = array_replace(descobertaNomeDados(), ['preco_confirmado' => 0]);
+    $this->actingAs($user);
+    foreach ([1, 2] as $tentativa) {
+        $this->postJson('/app/consultas/alvos/descobrir-nome', $dados)->assertOk()
+            ->assertJsonPath('preco', 0)->assertJsonPath('oferta.cota.usado', 1)
+            ->assertJsonPath('oferta.cota.restante', 149)->assertJsonPath('oferta.cota.eixo', 'especiais');
+    }
+    $registro = FranquiaConsumoRegistro::sole();
+    expect($registro->account_id)->toBe($user->ownedAccount->id)
+        ->and($registro->fonte_chave)->toBe('busca_cpf_por_nome')
+        ->and($registro->alvo_chave)->not->toContain('JOAO')
+        ->and($registro->estornado_em)->toBeNull();
+    $this->assertDatabaseCount('credit_transactions', 0);
+});
+
+it('devolve a especial quando a busca por nome falha sem consumir de novo no reenvio', function () {
+    descobertaNomeMock(true, 'fatal');
+    $user = contaComCotaNome();
+    $dados = array_replace(descobertaNomeDados(), ['preco_confirmado' => 0]);
+    $this->actingAs($user);
+    foreach ([1, 2] as $tentativa) {
+        $this->postJson('/app/consultas/alvos/descobrir-nome', $dados)->assertUnprocessable();
+    }
+    expect(FranquiaConsumoRegistro::sole()->estornado_em)->not->toBeNull()
+        ->and(app(\App\Services\Consultas\FranquiaCota::class)->restante($user, 'especiais'))->toBe(150);
+    $this->assertDatabaseCount('credit_transactions', 0);
+});
+
+it('não debita o excedente por nome sem nova confirmação quando a cota acaba', function () {
+    descobertaNomeMock();
+    $user = contaComCotaNome();
+    app(SaldoService::class)->add($user, 20);
+    FranquiaConsumoRegistro::create(['account_id' => $user->ownedAccount->id, 'eixo' => 'especiais',
+        'unidades' => 150, 'fonte_chave' => 'investigativa_cpf', 'alvo_chave' => 'teste', 'created_at' => now()]);
+    $dados = descobertaNomeDados();
+    $this->actingAs($user)->postJson('/app/consultas/alvos/descobrir-nome', array_replace($dados, ['preco_confirmado' => 0]))
+        ->assertUnprocessable()->assertJsonValidationErrors('descoberta');
+    expect(app(SaldoService::class)->getBalance($user->fresh()))->toBe(20.0);
+    $this->postJson('/app/consultas/alvos/descobrir-nome', $dados)->assertOk()
+        ->assertJsonPath('preco', 1)->assertJsonPath('oferta.cota.cheia', true);
+    expect(app(SaldoService::class)->getBalance($user->fresh()))->toBe(19.0)
+        ->and(FranquiaConsumoRegistro::count())->toBe(1);
 });
 
 it('a busca pedida pela Clara aparece como Clara no extrato, não como Relatórios', function () {

@@ -10,12 +10,14 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 try {
     for (const width of [320, 390, 1366, 1920]) {
         const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1080 : 740 } });
-        await page.setContent(componentes("<x-estudio.header />") + template + '<div id="workspace"></div>');
+        await page.route("http://localhost/images/**", route => route.fulfill({ path: "public" + new URL(route.request().url()).pathname }));
+        await page.setContent('<base href="http://localhost/">' + componentes("<x-estudio.header />") + template + '<div id="workspace"></div>');
         await page.addStyleTag({ path: "public/css/estudio.css" });
         await page.addStyleTag({ path: "public/css/estudio-navegacao.css" });
 
         await page.addScriptTag({ path: "public/js/ficha-mascaras.js" });
         await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
+        await page.addScriptTag({ path: "public/js/consulta-cota.js" });
         await page.addScriptTag({ path: "public/js/estudio-catalogo.js" });
         await page.evaluate(() => {
             const shadow = document.querySelector("#workspace").attachShadow({ mode: "open" });
@@ -29,6 +31,9 @@ try {
             outros.forEach((nome, i) => itens.push({
                 ...itens[0], nome, chave: "extra_" + i, grupo: "Extras", valor: i === 1 ? 0 : 2,
             }));
+            itens[0].cota = { eixo: "especiais", usado: 27, limite: 150, restante: 123, rotulo: "27/150 especiais usadas no mês" };
+            itens[1].cota = { eixo: "cartorio", cartorio: true, restante: 5, rotulo: "3/8 atos usados hoje · só emolumentos" };
+            itens[5].cota = { eixo: "consultas", diaria: true, restante: 1, rotulo: "174/175 usadas hoje" };
             const pessoas = Array.from({ length: 12 }, (_, i) => ({
                 id: i + 1, nome: "Ficha " + i, documento: String(52998224720 + i), historico: [],
             }));
@@ -42,6 +47,35 @@ try {
         assert.deepEqual(titles.slice(5, 10), ["Certidão trabalhista", "Água", "Bens", "Fonte 1", "Fonte 2"]);
         assert.equal(titles.at(-1), "Zona eleitoral");
         assert.equal(await page.getByText("Ver todas as consultas").count(), 0);
+        const quota = list.locator('[data-a="s:5"]');
+        assert.match(await quota.innerText(), /174\/175 usadas hoje/);
+        await quota.click();
+        assert.match(await page.locator("#cart").textContent(), /Na cota/);
+        if (width > 920) {
+            const people = page.locator("#people .person");
+            await people.nth(0).click();
+            await people.nth(1).click();
+            assert.match(await page.locator("#bottom").innerText(), /2,00/);
+            assert.match(await page.locator("#bottom").innerText(), /1 unidade do plano/);
+            await people.nth(1).click();
+            await people.nth(0).click();
+        }
+        await quota.click();
+        const registry = list.locator('[data-a="s:1"]');
+        await registry.click();
+        assert.match(await page.locator("#cart").textContent(), /Emolumentos/);
+        await registry.click();
+        await list.evaluate(el => { el.scrollTop = 0; });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        for (const theme of ["dark", "light"]) {
+            await page.locator(".surface").evaluate((el, theme) => el.classList.toggle("dark", theme === "dark"), theme);
+            assert.ok(await list.locator(".planUsage").evaluateAll(items =>
+                items.every(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= innerWidth + 1)));
+            if (process.env.ESTUDIO_CAPTURAS) {
+                await page.mouse.move(1, 1);
+                await page.screenshot({ animations: "disabled", path: `${process.env.ESTUDIO_CAPTURAS}/cotas-${width}-${theme}.png` });
+            }
+        }
         if (width > 920) {
             const people = page.locator("#people");
             assert.equal(await people.locator(".record").count(), 12);

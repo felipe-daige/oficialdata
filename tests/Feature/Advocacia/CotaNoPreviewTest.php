@@ -18,6 +18,7 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
  * R$ 0,00 no débito real, porque `executar()` SEMPRE aplicou a cota.
  */
 beforeEach(function () {
+    \Illuminate\Support\Facades\Http::preventStrayRequests();
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'token-de-teste');
     // A cota cobre fonte ORDINÁRIA: na lista e com custo nosso até `planos.reserva_ordinaria`. O
@@ -62,7 +63,25 @@ test('preview com cota sobrando mostra total R$ 0 e libera o Executar, mesmo com
 
     expect((float) $preview->json('custo_total_reais'))->toBe(0.0)
         ->and($preview->json('saldo_suficiente'))->toBeTrue()
-        ->and($preview->json('franquia_celulas_cobertas'))->toBe(1);
+        ->and($preview->json('franquia_celulas_cobertas'))->toBe(1)
+        ->and($preview->json('franquia_unidades'))->toBe(1)
+        ->and($preview->json('franquia_por_eixo'))->toBe(['consultas' => 1]);
+});
+
+test('a busca nacional no mesmo pedido conserva a cota diária e confirma só a parte do lote', function () {
+    config(['api.busca_nacional.preco_avulso' => 4.50, 'api.busca_nacional.cortesia' => '']);
+    [$user, $pid] = assinanteComCotaSemSaldo(consultasInclusas: 1);
+    $user->forceFill(['is_admin' => true])->save();
+
+    $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', [
+        'fontes' => ['certidao_stj', 'busca_processual_nacional'],
+        'quantidade' => 1, 'tipos_pessoa' => ['PJ'],
+        'dados_pf' => [['tipo' => 'participante', 'id' => $pid]],
+    ])->assertOk()
+        ->assertJsonPath('total_lote_reais', 0)
+        ->assertJsonPath('custo_total_reais', 4.5)
+        ->assertJsonPath('franquia_por_eixo', ['consultas' => 1])
+        ->assertJsonPath('franquia_por_fonte.0.chave', 'certidao_stj');
 });
 
 test('o preview casa com o débito real: cota cobrindo também não debita nada no executar', function () {

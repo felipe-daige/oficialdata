@@ -1778,16 +1778,19 @@ class ConsultaController extends Controller
             return $recusa;
         }
         $precoBusca = \App\Support\Api\PrecoBuscaNacional::totalPara($user->accountOwner(), 1);
-        $custoBusca = \App\Support\Api\PrecoBuscaNacional::totalPara($user->accountOwner(), $quantidade);
         $restantes = array_values(array_diff($fontes, [$chaveBusca]));
 
         if ($restantes === []) {
+            ['total' => $custoBusca, 'unidades' => $unidades] = \App\Support\Api\PrecoBuscaNacional::orcamento($user->accountOwner(), $quantidade);
+
             return response()->json([
                 'success' => true, 'custo_total_reais' => $custoBusca,
                 'preco_por_alvo_reais' => $precoBusca, 'preco_bruto_por_alvo_reais' => $precoBusca,
                 'desconto_por_alvo_reais' => 0, 'desconto_total_reais' => 0, 'kit' => null,
                 'preco_estimado' => false, 'preco_uniforme' => $custoBusca === round($precoBusca * $quantidade, 2), 'fontes_resumo' => [], 'alvos_sem_fonte' => 0,
-                'franquia_celulas_cobertas' => 0, 'franquia_por_fonte' => [],
+                'franquia_celulas_cobertas' => $unidades, 'franquia_unidades' => $unidades,
+                'franquia_por_eixo' => $unidades > 0 ? ['consultas' => $unidades] : [],
+                'franquia_por_fonte' => $unidades > 0 ? [['chave' => $chaveBusca, 'alvos' => $unidades, 'onr' => false]] : [],
                 'saldo_disponivel_reais' => $this->saldoService->getBalance($user),
                 'saldo_suficiente' => $this->saldoService->hasEnough($user, $custoBusca),
                 'cap_gratuito' => null,
@@ -1802,10 +1805,19 @@ class ConsultaController extends Controller
             return $resposta;
         }
         // As fontes comuns rodam antes e levam a cota primeiro: o que elas cobrem não paga a busca.
-        $custoBusca = \App\Support\Api\PrecoBuscaNacional::totalPara(
-            $user->accountOwner(), $quantidade, (int) ($dados['franquia_celulas_cobertas'] ?? 0),
+        $reservadas = $dados['franquia_por_eixo']['consultas'] ?? 0;
+        ['total' => $custoBusca, 'unidades' => $unidades] = \App\Support\Api\PrecoBuscaNacional::orcamento(
+            $user->accountOwner(), $quantidade, $reservadas,
         );
-        $dados['custo_total_reais'] = round((float) $dados['custo_total_reais'] + $custoBusca, 2);
+        if ($unidades > 0) {
+            $dados['franquia_por_eixo']['consultas'] = $reservadas + $unidades;
+            $dados['franquia_por_fonte'][] = ['chave' => $chaveBusca, 'alvos' => $unidades, 'onr' => false];
+            $dados['franquia_celulas_cobertas'] += $unidades;
+            $dados['franquia_unidades'] = array_sum($dados['franquia_por_eixo']);
+        }
+        // A busca nacional é executada em separado. O executor do lote valida apenas a sua parte.
+        $dados['total_lote_reais'] = (float) $dados['custo_total_reais'];
+        $dados['custo_total_reais'] = round($dados['total_lote_reais'] + $custoBusca, 2);
         foreach (['preco_por_alvo_reais', 'preco_bruto_por_alvo_reais'] as $campo) {
             if (isset($dados[$campo])) {
                 $dados[$campo] = round((float) $dados[$campo] + $precoBusca, 2);
@@ -2001,6 +2013,8 @@ class ConsultaController extends Controller
                 'preco_uniforme' => false, 'fontes_resumo' => [], 'alvos_sem_fonte' => 0,
                 'cnd_estadual_resumo' => array_values($orcamento['linhas']),
                 'franquia_celulas_cobertas' => $orcamento['cota'],
+                'franquia_unidades' => array_sum($orcamento['unidades']),
+                'franquia_por_eixo' => $orcamento['unidades'],
                 // A multi-UF cota por GRUPO, não por fonte: o detalhe por fonte vive em
                 // `cnd_estadual_resumo`, que já traz o `cota` de cada UF.
                 'franquia_por_fonte' => [],
@@ -2155,6 +2169,7 @@ class ConsultaController extends Controller
             $franquiaPorFonte[$chaveFonte]['alvos']++;
         }
 
+        $unidades = app(\App\Services\Consultas\FranquiaCota::class)->unidadesPorEixo($user, $celulasCobertasPelaFranquia);
         $this->registrarCustoCalculado($user, $validated, (float) $custoTotal);
 
         return response()->json([
@@ -2177,17 +2192,13 @@ class ConsultaController extends Controller
             // verdade, em vez de sumir e o usuário concluir que ela saiu do produto.
             'fontes_resumo' => $matriz->porFonte(),
             'alvos_sem_fonte' => count($matriz->alvosSemFonte()),
-            // Quantas células (alvo × fonte) a cota do plano cobre neste lote — já refletido no
-            // `custo_total_reais` acima. Sem consumidor na tela ainda (parte 3 renderiza); existe
-            // para o preview parar de mentir mais caro que o débito real (fix #1, 2026-09-30).
+            // As células (alvo × fonte) já estão abatidas do total. Um bloco de tribunais do
+            // mesmo alvo pode cobrir várias células com uma única unidade da cota.
             'franquia_celulas_cobertas' => count($celulasCobertasPelaFranquia),
-            // Unidades da cota que isso gasta: a busca processual de preço único conta 1 por alvo,
-            // não 1 por tribunal (10/11/2026). É o número que a tela mostra ao lado do botão.
             // O total inclui o mínimo por busca de processos (preço único): a tela diz isso.
             'piso_busca_aplicado' => $pisoBuscaAplicado,
-            'franquia_unidades' => \App\Support\Consultas\BuscaProcessual::ativa()
-                ? app(\App\Services\Consultas\FranquiaCota::class)->unidades($user, $celulasCobertasPelaFranquia)
-                : null,
+            'franquia_unidades' => array_sum($unidades),
+            'franquia_por_eixo' => $unidades,
             // Fonte a fonte, para a revisão riscar o preço e escrever "incluída no plano" na
             // linha exata em vez de anunciar o valor cheio de algo que não vai ser debitado.
             'franquia_por_fonte' => array_values($franquiaPorFonte),
@@ -2499,11 +2510,10 @@ class ConsultaController extends Controller
 
         $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
         $disponivel = in_array('investigativa_cpf', $catalogo->chavesDisponiveis(userId: Auth::id()), true);
-        $preco = round($catalogo->precoDe(
-            'investigativa_cpf',
-            [],
-            (int) Auth::user()->accountOwner()->id,
-        ), 2);
+        $dono = Auth::user()->accountOwner();
+        $oferta = app(\App\Services\Consultas\CotaNaInvestigacao::class)->oferta(
+            $dono, 'investigativa_cpf', round($catalogo->precoDe('investigativa_cpf', [], $dono->id), 2)
+        );
 
         return response()->json([
             'success' => true,
@@ -2511,8 +2521,9 @@ class ConsultaController extends Controller
             'tipo_pessoa' => 'PF',
             'consulta_cpf' => [
                 'disponivel' => $disponivel,
-                'preco_reais' => $preco,
-                'incluso_no_plano' => $preco <= 0,
+                'preco_reais' => $oferta['preco'],
+                'incluso_no_plano' => $oferta['preco'] <= 0,
+                'cota' => $disponivel ? $oferta['cota'] : null,
                 'fonte' => 'Base agregada privada',
             ],
         ]);
@@ -2536,6 +2547,7 @@ class ConsultaController extends Controller
             'documento' => 'required|string|max:20',
             'finalidade' => 'required|string|min:'.$min.'|max:2000',
             'idempotency_key' => 'required|string|min:16|max:80',
+            'preco_confirmado' => 'sometimes|numeric|min:0',
             'tab_id' => 'required|string|max:36',
         ], [
             'finalidade.required' => 'Declare a finalidade antes de buscar dados pessoais.',
@@ -2567,7 +2579,10 @@ class ConsultaController extends Controller
                 trim($validated['finalidade']),
                 $validated['idempotency_key'],
                 $validated['tab_id'],
+                $validated['preco_confirmado'] ?? null,
             );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\App\Services\Consultas\Exceptions\SaldoInsuficiente $e) {
             return response()->json([
                 'success' => false,
@@ -2586,8 +2601,16 @@ class ConsultaController extends Controller
             ], $semNome ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_SERVICE_UNAVAILABLE);
         }
 
+        $dono = $user->accountOwner();
+        $oferta = app(\App\Services\Consultas\CotaNaInvestigacao::class)->oferta(
+            $dono, 'investigativa_cpf', round($catalogo->precoDe('investigativa_cpf', [], $dono->id), 2)
+        );
+
         return response()->json([
             'success' => true,
+            'cota' => $oferta['cota'],
+            'oferta_nome' => $oferta['cota'] !== null && \App\Support\FonteSensivel::liberada('busca_cpf_por_nome')
+                ? app(\App\Services\Relatorios\DescobrirAlvoRelatorio::class)->opcoes($dono)['PF'] : null,
             'preco_reais' => (float) $resultado['preco'],
             'cpf' => $resultado['cpf'],
             'nome' => $resultado['nome'],

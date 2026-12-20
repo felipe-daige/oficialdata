@@ -8,6 +8,8 @@ $app = require '/var/www/html/bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 Illuminate\Support\Facades\Http::preventStrayRequests();
 
+// O teste monta a tela sem o layout autenticado, que normalmente inclui esta dependência.
+echo '<script src="/js/consulta-cota.js"></script>';
 echo view('autenticado.assistente.index', [
     'conversaId' => 11,
     'mensagens' => [],

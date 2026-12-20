@@ -717,7 +717,8 @@
                 }).join('');
             $('#ca-nome-guardar').hidden = !candidatos.length;
             $('#ca-nome-guardar').disabled = true;
-            statusNome('Busca concluída' + (resposta.preco > 0 ? ' · ' + brl(resposta.preco) + ' debitado.' : ' · incluída no plano.'));
+            statusNome('Busca concluída' + (resposta.preco > 0 ? ' · ' + brl(resposta.preco) + ' debitado.'
+                : ofertaNome.cota ? ' · ' + ofertaNome.cota.rotulo : ' · incluída no plano.'));
         }
         function abrirBuscaNome(nome) {
             if (nomeOcupado) return;
@@ -728,8 +729,8 @@
             validacaoNome.limpar();
             formNome.hidden = false;
             $('#ca-nome-resposta').hidden = true;
-            $('#ca-nome-preco').textContent = 'Cadastrar o cliente depois da busca não custa nada.';
-            $('#ca-nome-buscar').textContent = 'Buscar CPF e dados · ' + (ofertaNome.preco > 0 ? brl(ofertaNome.preco) : 'incluído no plano');
+            $('#ca-nome-preco').textContent = (ofertaNome.cota ? ofertaNome.cota.rotulo + '. ' : '') + 'Cadastrar o cliente depois da busca não custa nada.';
+            $('#ca-nome-buscar').textContent = 'Buscar CPF e dados · ' + (ofertaNome.preco > 0 ? brl(ofertaNome.preco) : ofertaNome.na_cota ? 'usar cota' : 'incluído no plano');
             statusNome('');
             buscaNomeAtual = buscasNome[valor.toLocaleUpperCase('pt-BR')] || null;
             if (buscaNomeAtual && buscaNomeAtual.resposta) mostrarCandidatosNome(buscaNomeAtual);
@@ -770,6 +771,10 @@
                     statusNome(erroDe(r, 'Não foi possível concluir a busca. Tente novamente para recuperar esta solicitação.'), true);
                     if (r.tentativa_finalizada) { $('#ca-nome-buscar').disabled = true; }
                     return;
+                }
+                if (r.oferta) {
+                    ofertaNome = r.oferta;
+                    window.atualizarSaldoCota(ofertaNome.cota);
                 }
                 busca.resposta = r;
                 mostrarCandidatosNome(busca);
@@ -822,11 +827,12 @@
                 if (r.status === 'preenchido' && r.nome) { preencher(r.nome, 'Nome já conhecido nesta conta, sem custo.'); return; }
                 var oferta = r.consulta_cpf || {};
                 if (r.status !== 'oferecer_consulta' || !oferta.disponivel) return;
+                btn.dataset.preco = String(oferta.preco_reais);
                 btn.textContent = oferta.incluso_no_plano
-                    ? 'Buscar nome pelo CPF · incluído no plano'
+                    ? 'Buscar nome pelo CPF · ' + (oferta.cota ? 'usar cota' : 'incluído no plano')
                     : 'Buscar nome pelo CPF · ' + brl(oferta.preco_reais);
                 btn.hidden = false;
-                aviso('Traz nome, nascimento e filiação a partir do CPF. Base privada, sem fé pública.');
+                aviso((oferta.cota ? oferta.cota.rotulo + '. ' : '') + 'Traz nome, nascimento e filiação a partir do CPF. Base privada, sem fé pública.');
             });
 
             btn.addEventListener('click', function () {
@@ -844,7 +850,7 @@
                 aviso('Consultando a identidade. Pode levar alguns segundos…');
                 req(raiz.dataset.urlDescobrirCpf, {
                     method: 'POST',
-                    body: { documento: documento, finalidade: finalidade, idempotency_key: idem, tab_id: TAB_ID },
+                    body: { documento: documento, finalidade: finalidade, idempotency_key: idem, tab_id: TAB_ID, preco_confirmado: Number(btn.dataset.preco) },
                 }).then(function (r) {
                     emVoo(false);
                     btn.disabled = false;
@@ -855,6 +861,10 @@
                         return;
                     }
                     btn.hidden = true;
+                    if (r.cota) {
+                        window.atualizarSaldoCota(r.cota);
+                        if (r.oferta_nome && ofertaNome.disponivel) ofertaNome = r.oferta_nome;
+                    }
                     preencher(r.nome, r.do_cache
                         ? 'Identidade já conhecida nesta conta, sem nova cobrança.'
                         : 'Nome localizado pelo CPF' + (r.preco_reais > 0 ? ' · ' + brl(r.preco_reais) + ' debitado.' : '.'));

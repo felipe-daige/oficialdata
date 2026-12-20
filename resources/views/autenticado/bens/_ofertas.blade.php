@@ -89,7 +89,11 @@
                     </span>
                 @endif
 
-                <span class="shrink-0 text-sm tabular-nums" style="color: var(--ui-text-soft)">@if($oferta['preco_variavel'])<span class="text-sm" style="color: var(--ui-text-muted)">a partir de </span>@endif<span class="font-semibold" style="color: var(--ui-text)">{{ Dinheiro::brl($oferta['preco']) }}</span></span>
+                @if (isset($oferta['cota']['rotulo']))
+                    <span class="text-sm font-semibold tabular-nums" style="color:var(--ui-text);white-space:normal">{{ $oferta['cota']['rotulo'] }}</span>
+                @else
+                    <span class="shrink-0 text-sm tabular-nums" style="color: var(--ui-text-soft)">@if($oferta['preco_variavel'])<span class="text-sm" style="color: var(--ui-text-muted)">a partir de </span>@endif<span class="font-semibold" style="color: var(--ui-text)">{{ Dinheiro::brl($oferta['preco']) }}</span></span>
+                @endif
 
                 {{-- `data-no-active` obrigatório: o `setActiveLink` do `layout.js` varre todo
                      `[data-link]` que não seja `btn-*`, tira o `font-semibold` e pinta de cinza —

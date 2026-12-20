@@ -54,6 +54,21 @@ test('busca de 3 tribunais gasta 1 da cota', function () {
         ->and(cotaBusca()->restante($user, EixoFranquia::CONSULTAS))->toBe($antes - 1);
 });
 
+test('a revisão do Comercial discrimina unidades por cota e agrupa os tribunais de cada documento', function () {
+    $user = contaCotaBusca('corporativo');
+    $celulas = [
+        ...celulasCotaBusca('cliente:1', [...TRIBUNAIS_COTA_UNICA, 'investigativa_cpf', 'pesquisa_previa_bens']),
+        ...celulasCotaBusca('cliente:2', [...TRIBUNAIS_COTA_UNICA, 'certidao_stj']),
+    ];
+    $unidades = cotaBusca()->unidadesPorEixo($user, $celulas);
+    expect($unidades)->toEqual(['consultas' => 3, 'especiais' => 1, 'cartorio' => 1])
+        ->and(FranquiaConsumoRegistro::count())->toBe(0);
+    cotaBusca()->reservar($user, 0, $celulas);
+    foreach ($unidades as $eixo => $quantidade) {
+        expect((int) FranquiaConsumoRegistro::where('eixo', $eixo)->sum('unidades'))->toBe($quantidade);
+    }
+});
+
 test('dois alvos gastam 2', function () {
     $user = contaCotaBusca();
     $celulas = [...celulasCotaBusca('cliente:1', TRIBUNAIS_COTA_UNICA), ...celulasCotaBusca('cliente:2', TRIBUNAIS_COTA_UNICA)];

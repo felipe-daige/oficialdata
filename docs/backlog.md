@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Consumo do plano](plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas) em Consultas, fichas, Estúdio, Investigação, Busca de Bens, Clara e descoberta de CPF em Relatórios.
+
 - [x] 20/12/2026 — [Caminho de navegação à esquerda](plataforma/sidebar.md#navegação-do-estúdio) e [cadastro de pessoa ou empresa](produtos/investigacao/README.md#piloto-administrativo) sem abrir caso ou executar consulta.
 
 - [x] 20/12/2026 — [Menu do Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com saldo de consultas especiais e indicação do ciclo mensal ou do período de teste.

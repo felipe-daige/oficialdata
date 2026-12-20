@@ -28,8 +28,8 @@
         function atualizarBusca() {
             var s = socioAtual(), publicado = s && s.cpf_publicado;
             $('preco-busca').textContent = !s ? '' : publicado ? 'CPF já disponível no cadastro. Identificação sem custo.'
-                : opcao.disponivel ? 'Busca de CPF por nome: ' + moeda(opcao.preco) + '. O anexo é contratado depois.' : 'Busca por nome indisponível no momento.';
-            identificar.textContent = publicado ? 'Conferir CPF do cadastro' : 'Pagar e buscar CPF';
+                : opcao.disponivel ? 'Busca de CPF por nome · ' + (opcao.cota?.rotulo || moeda(opcao.preco)) + '. O anexo é contratado depois.' : 'Busca por nome indisponível no momento.';
+            identificar.textContent = publicado ? 'Conferir CPF do cadastro' : opcao.na_cota ? 'Usar cota e buscar CPF' : 'Pagar e buscar CPF';
             identificar.disabled = busy || !s || (!publicado && !opcao.disponivel);
         }
         async function http(method, suffix, dados) {
@@ -114,7 +114,12 @@
                 var chave = JSON.stringify([base, s.chave, finalidade.value.trim(), custo]);
                 if (!solicitacoes.has(chave)) solicitacoes.set(chave, crypto.randomUUID());
                 var r = await http('POST', '/buscar', { socio: s.chave, finalidade: finalidade.value.trim(), preco_confirmado: custo, idempotencia: solicitacoes.get(chave) });
-                if (ativo()) preencherCandidatos(r);
+                if (!ativo()) return;
+                if (r.oferta) {
+                    opcao = r.oferta;
+                    window.atualizarSaldoCota?.(opcao.cota);
+                }
+                preencherCandidatos(r);
             });
         };
         selecao.onsubmit = function (e) {

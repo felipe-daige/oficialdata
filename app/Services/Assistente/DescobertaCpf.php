@@ -80,6 +80,7 @@ class DescobertaCpf
         return ['tipo' => 'descoberta_cpf', 'estado' => 'pronta', 'nome' => $nome,
             'mascara' => $mascara !== null ? CpfParcial::formatada($mascara) : null,
             ...($cpfInformado !== null ? ['cpf_informado' => $cpfInformado] : []), 'preco' => (float) $oferta['preco'],
+            'cota' => $oferta['cota'] ?? null, 'na_cota' => $oferta['na_cota'] ?? false,
             'finalidade_min' => (int) config('advocacia.sensivel.finalidade_min', 10),
             'confirmacao' => $token, 'expira_em' => now()->addMinutes(self::TTL_MINUTOS)->toIso8601String(),
             'observacao' => 'Nada foi consultado nem cobrado ainda. A busca só sai com o seu clique em Confirmar.',
@@ -155,7 +156,7 @@ class DescobertaCpf
                     'candidatos' => array_map(fn (array $c) => array_intersect_key($c,
                         array_flip(['documento', 'documento_formatado', 'nome', 'nascimento', 'sexo'])), $exatos !== [] ? $exatos : $batem),
                     'total_homonimos' => count($todos), 'total_origem' => (int) ($r['total_origem'] ?? count($todos)),
-                    'cobrado' => $cobrado];
+                    'na_cota' => $r['na_cota'] ?? false, 'cota' => $r['oferta']['cota'] ?? null, 'cobrado' => $cobrado];
                 $resultado['texto'] = self::texto($resultado);
                 // O desfecho entra na conversa como fala da Clara: o cartão fica no histórico e o texto,
                 // com o CPF achado, chega ao modelo no turno seguinte ("consulte os processos dela").
