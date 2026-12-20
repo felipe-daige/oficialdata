@@ -404,8 +404,19 @@ try {
                 "CPF 529.982.247-25", "Placa do veículo", "CPF a identificar",
                 "CNPJ 04.252.011/0001-10", "CNPJ a identificar", "Telefone",
             ]);
+            const companyName = p.locator(".caseEntry .stack b").nth(3);
+            assert.equal(await companyName.getAttribute("title"), await companyName.textContent());
+            assert.ok(await companyName.evaluate(el => {
+                const name = el.textContent;
+                el.textContent = name.repeat(3).slice(0, 120);
+                const style = getComputedStyle(el);
+                const clipped = el.scrollWidth > el.clientWidth && style.whiteSpace === "nowrap"
+                    && style.overflow === "hidden" && style.textOverflow === "ellipsis";
+                el.textContent = name;
+                return clipped;
+            }));
             await capture("casos-" + theme);
-            for (const q of ["leticia", "ABC-1D23", "(11) 98765-4321", "04.252.011/0001-10"]) {
+            for (const q of ["leticia", "comercio ltda", "ABC-1D23", "(11) 98765-4321", "04.252.011/0001-10"]) {
                 await p.fill("#caseSearch", q);
                 assert.equal(await p.locator(".caseEntry").count(), 1);
             }

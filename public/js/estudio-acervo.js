@@ -260,7 +260,7 @@ window.estudioAcervo = function ({
         const title = c.nome && !c.placa && !c.telefone && !normalizeText(name).startsWith(normalizeText(c.nome.trim()))
             && compactDocument(c.nome) !== c.alvo_documento ? c.nome : "";
         const meta = ["#" + c.id, title, c.tarefa].filter(Boolean).join(" · ");
-        const identity = `<span class="grow stack"><b>${esc(name)}</b><span class="sub caseDocument">${esc(detail)}</span><span class="sub caseMeta">${esc(meta)}</span></span>`;
+        const identity = `<span class="grow stack"><b title="${esc(name)}">${esc(name)}</b><span class="sub caseDocument">${esc(detail)}</span><span class="sub caseMeta">${esc(meta)}</span></span>`;
         const button = (href, glyph, label, cls = "") =>
             link(href, icon(glyph) + `<span><span class="verb">Abrir </span>${label}</span>`,
                 "link " + cls, `aria-label="Abrir ${label.toLowerCase()}"`);

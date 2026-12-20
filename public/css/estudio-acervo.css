@@ -1676,7 +1676,12 @@ body.dark #odstudio {
     text-align: left;
     gap: 4px;
 }
-#odstudio .caseEntry .stack > * {
+#odstudio .caseEntry .stack > b {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#odstudio .caseEntry .stack > .sub {
     white-space: normal;
     overflow-wrap: anywhere;
 }
