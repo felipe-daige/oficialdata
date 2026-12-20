@@ -15,6 +15,8 @@ Log 20/12/2026 — Atalho para anexos, limpeza de filtros e revisão dos arquivo
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Na ficha de PF, o selo ao lado do nome abre as fontes, datas e links dos resultados arquivados que coincidem com o cabeçalho. Uma fonte recebe selo neutro, duas ou mais fontes distintas recebem o verde. Sem evidência não há selo. Dados pessoais mostra apenas nomes divergentes, com a origem de cada um.
+
 - [x] 20/12/2026 — Parentes exibe o grau de parentesco e a origem uma vez por vínculo, preservando Indício e o acesso às evidências. Quando já há parentes e consulta concluída, Contatos e parentes abre o resultado e a opção de reconsulta com preço. A negativa nacional confirmada aparece como Sem protestos em verde.
 
 - [x] 20/12/2026 — As marcas da ficha ocupam uma moldura de 40 × 32 px à esquerda do conteúdo, com 8 px de distância e proporção preservada. Contatos e Origens agrupam as marcas distintas em uma coluna. Os links de Dados pessoais mostram a marca ao lado do nome da fonte quando disponível.
@@ -99,6 +101,8 @@ Log 20/12/2026 — Atalho para anexos, limpeza de filtros e revisão dos arquivo
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — O cabeçalho reúne as fontes do nome sem repetir o campo em Dados pessoais. Divergências permanecem visíveis.
 
 - 20/12/2026 — Removidas repetições em Parentes e corrigido o estado visual de negativas de protestos nacionais.
 

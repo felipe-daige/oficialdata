@@ -129,7 +129,7 @@
         }
         for (const field of data.identidade || []) add(field.label, field.valor, field.fontes);
         const labels = {
-            nascimento: "Nascimento", idade: "Idade", sexo: "Sexo",
+            nome: "Nome", nascimento: "Nascimento", idade: "Idade", sexo: "Sexo",
             estado_civil: "Estado civil", profissao: "Profissão",
             fonte_renda: "Fonte de renda", data_nascimento: "Nascimento",
             mae: "Mãe", nome_mae: "Mãe", pai: "Pai", nome_pai: "Pai",
@@ -995,6 +995,16 @@
         const identity = identityFields(d, root, groups.family.map(({ e }) => e), adjacent);
         const conflictingBirth = identity.filter((v) => v.label === "Nascimento").length > 1;
         const sameValue = (a, b) => fieldKey(a) === fieldKey(b);
+        const headerName = !pj && identity.find((v) => v.label === "Nome" && sameValue(v.valor, name));
+        const nameSources = [...new Map((headerName?.fontes || []).filter((source) => source.chave)
+            .map((source) => [source.chave, source])).values()];
+        function nameBadge() {
+            const count = nameSources.length;
+            if (!count) return "";
+            const tone = count > 1 ? "green" : "gray";
+            const text = count === 1 ? "1 fonte" : count + " fontes";
+            return `<button type="button" id="pfNameSources" class="badge" data-tone="${tone}" style="${badgeStyle(tone)}" aria-label="${text} para o nome. Ver origens e datas" aria-haspopup="dialog" aria-controls="pfCheckDialog">${icon(count > 1 ? "check" : "doc")}${text}${icon("arrow")}</button>`;
+        }
         const parents = new Set(groups.family.filter(({ e }) => e.de === root.id)
             .map(({ e }) => parentRoles[e.vinculo]).filter(Boolean));
         const present = new Set([...parents, ...identity.map((v) => v.label)]);
@@ -1023,8 +1033,9 @@
             for (const field of identity) counts.set(field.label, (counts.get(field.label) || 0) + 1);
             // A filiação que já consta em Parentes não aparece de novo nesta lista.
             for (const role of parents) counts.set(role, (counts.get(role) || 0) + 1);
-            const conflicts = (field) => counts.get(field.label) > 1;
-            const fields = identity.filter((v) => !conflictingBirth || v.label !== "Idade")
+            const conflicts = (field) => field.label === "Nome" || counts.get(field.label) > 1;
+            // O nome coincidente já está no cabeçalho, com as respectivas origens.
+            const fields = identity.filter((v) => v !== headerName && (!conflictingBirth || v.label !== "Idade"))
                 .sort((a, b) => Number(conflicts(b)) - Number(conflicts(a))
                     || (conflicts(a) ? a.label.localeCompare(b.label, "pt-BR") : 0));
             const values = fields.map((field) => {
@@ -1034,9 +1045,8 @@
                     agreement(fontes.map((source) => source.chave)),
                     fontes.some((f) => f.chave === "renda_presumida") ? badge("Estimativa Sollos", "gray") : "",
                 ].join("");
-                const headerName = label === "Nome" && sameValue(valor, name) && !conflicts(field);
-                return `<div class="pfFact"><div class="pfFactTitle">${esc(headerName ? "Nome da ficha" : label)}${tags}</div>
-                    ${headerName ? "" : info(valor)}
+                return `<div class="pfFact"><div class="pfFactTitle">${esc(label)}${tags}</div>
+                    ${info(valor)}
                     ${evidence(field) || "<small>Quadro · data não informada</small>"}</div>`;
             });
             const action = complements.length
@@ -1168,7 +1178,7 @@
         <button id="vTheme" aria-label="Alternar tema">${icon("sun")}</button></div>
         <div class="vMain"><article class="vHero">
         <div class="vFlex"><div class="vAvatar">${/^\d/.test(name) ? icon(pj ? "empresa" : "pessoa") : esc(initials(name))}</div>
-        <div class="pfIdentity"><small class="pfKicker">${pj ? "Pessoa jurídica" : "Pessoa física"}</small><h1>${esc(name)}</h1><div class="vDocument"><button data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${esc(titleDoc)} sem pontuação">${esc(titleDoc)}<i>${icon("copiar")}</i></button>${!conflictingBirth && d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}</div></div>
+        <div class="pfIdentity"><small class="pfKicker">${pj ? "Pessoa jurídica" : "Pessoa física"}</small><div class="pfName"><h1>${esc(name)}</h1>${nameBadge()}</div><div class="vDocument"><button data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${esc(titleDoc)} sem pontuação">${esc(titleDoc)}<i>${icon("copiar")}</i></button>${!conflictingBirth && d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}</div></div>
         <div class="pfOverview">
             <div class="vTags">${tags.join("")}</div>
         </div></div>
@@ -1490,6 +1500,11 @@
         const stock = api("/catalogo/" + p.id);
         const checkDialog = $("#pfCheckDialog");
         const checkBody = $("#pfCheckBody");
+        el.querySelector("#pfNameSources")?.addEventListener("click", () => {
+            $("#pfCheckTitle").textContent = "Fontes do nome";
+            checkBody.innerHTML = `<p>${esc(name)}</p>${evidence({ fontes: nameSources })}`;
+            checkDialog.showModal();
+        });
         for (const button of el.querySelectorAll("[data-check]")) {
             button.onclick = async () => {
                 const death = button.dataset.check === "obito";
@@ -1507,7 +1522,7 @@
                 checkBody.textContent = "Carregando…";
                 checkDialog.showModal();
                 const catalog = await stock.catch(() => null);
-                if (!checkDialog.open) return;
+                if (!checkDialog.open || $("#pfCheckTitle").textContent !== title) return;
                 const sources = family ? [["investigativa_cpf", "Fonte privada"]] : quod ? [["cadastro_quod", "Endereços e telefones"]] : complement ? complements : death
                     ? [["obito", "Óbito por CPF"], ["obito_registro", "Localizar registro de óbito"]]
                     : [[pj ? "cadastro" : "cadastro_pf", title]];
