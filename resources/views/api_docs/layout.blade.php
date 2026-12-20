@@ -61,12 +61,13 @@
 
     @vite(['resources/css/app.css', 'resources/js/motion.js'])
 
+    <link rel="stylesheet" href="{{ asset('css/navegacao-publica.css') }}?v={{ filemtime(public_path('css/navegacao-publica.css')) }}">
     @include('api_docs.partials.estilo')
     <script src="{{ asset('js/layout.js') }}?v={{ filemtime(public_path('js/layout.js')) }}" defer></script>
 </head>
 <body class="docs docs-repaint antialiased">
 
-    @include('landing_page.partials.header', ['headerApi' => true])
+    @include('landing_page.partials.header', ['headerApi' => true, 'navegacao' => \App\Support\Landing\NavegacaoPublica::api()])
 
     <main id="app">
         {{-- Faixa opcional acima do conteúdo. Existe para a página de uma fonte poder qualificar o

@@ -76,7 +76,6 @@
 .home-live .contato-especialista:focus-visible { outline: 3px solid var(--whatsapp); outline-offset: 2px; }
 
 /* Ficha com os quatro atalhos e a gravura da lupa. */
-.icones-assuntos { position: absolute; pointer-events: none; }
 .home-topo .rede {
   --papel: var(--surface);
   --papel-gravura: #e8f1ff;
@@ -709,7 +708,7 @@
 
 /* Até 1023 px, o cabeçalho público já reserva 72 px no scroll-padding-top. */
 @media (max-width: 1023px) {
-  .home-live :is(.descobre, .descobre__painel, #fechamento) { scroll-margin-top: 16px; }
+  .home-live :is(.descobre, .descobre__painel, #fechamento, #como-funciona, #duvidas, #processos) { scroll-margin-top: 16px; }
 }
 
 /* Fechamento com documento claro em ambos os temas. */
@@ -862,5 +861,4 @@
 @media (max-width: 699px) {
   .home-live .descobre__link { display: inline-flex; align-items: center; min-height: 44px; }
   .home-live .descobre__chips li:nth-child(n+7) { display: none; }
-  .public-site:has(.home-live) .lp-header a.brand-lockup { min-height: 44px; }
 }

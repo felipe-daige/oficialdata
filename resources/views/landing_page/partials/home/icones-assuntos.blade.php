@@ -1,4 +1,5 @@
-{{-- Um desenho por assunto, reutilizado na ficha, no seletor e no exemplo. --}}
+@once
+{{-- A navegação e a home usam o mesmo conjunto, inclusive na renderização parcial. --}}
 <svg xmlns="http://www.w3.org/2000/svg" class="icones-assuntos" width="0" height="0" aria-hidden="true" focusable="false">
     <symbol id="od-cat-pessoas" viewBox="0 0 48 48">
         <circle fill="#85baff" cx="34" cy="17" r="7"/>
@@ -53,4 +54,12 @@
         <path d="m7 27 7 1m20 0 7-1" stroke="#eff6ff" stroke-width="4" stroke-linecap="round"/>
         <path d="M20 32h8" stroke="#173873" stroke-width="3.5" stroke-linecap="round"/>
     </symbol>
+    <symbol id="od-cat-catalogo" viewBox="0 0 28 28" fill="none">
+        <rect x="1" y="1" width="11" height="11" rx="3" fill="#dbeaff"/>
+        <rect x="15" y="1" width="11" height="11" rx="3" fill="#75b5ff"/>
+        <rect x="1" y="15" width="11" height="11" rx="3" fill="#75b5ff"/>
+        <path d="m23 23 3.5 3.5" stroke="#9bcaff" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="19.8" cy="19.8" r="4.6" stroke="#f4faff" stroke-width="2.4"/>
+    </symbol>
 </svg>
+@endonce

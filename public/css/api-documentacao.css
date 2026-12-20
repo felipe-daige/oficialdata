@@ -65,14 +65,12 @@
 .api-ref-logo { display:flex; align-items:center; justify-content:center; flex:none; width:40px; height:40px; padding:5px; border:1px solid var(--rule); border-radius:8px; background:#fff; }
 .api-ref-logo img { max-width:100%; max-height:100%; object-fit:contain; }
 .api-ref-nome { font-size:16px; font-weight:600; line-height:1.5; color:var(--ink); }
-/* 🔴 Uma linha só, e o que encolhe é o PREFIXO. `overflow-wrap:anywhere` (até 10/11/2026) partia
-   o caminho no meio do slug; `text-overflow:ellipsis` no elemento todo cortaria o FIM, que é a
-   parte que identifica a fonte. Com flex, `__inicio` encolhe com reticências e `__fim` (o slug)
-   nunca encolhe. Sem `overflow:hidden` no `<p>`: ele carrega o `data-od-tip`, e tooltip é um
-   `::after` que seria recortado. */
+/* O prefixo cede espaço ao identificador. Se o próprio identificador for maior
+   que o cartão, o corte fica à esquerda e o bdi mantém a leitura normal.
+   A dica com a URL completa permanece fora do recorte. */
 .api-ref-endpoint { display:flex; align-items:baseline; min-width:0; white-space:nowrap; font-size:14px; font-family:var(--font-mono,monospace); color:var(--ink-soft); margin-top:10px; }
 .api-ref-endpoint__inicio { min-width:0; overflow:hidden; text-overflow:ellipsis; }
-.api-ref-endpoint__fim { flex:none; }
+.api-ref-endpoint__fim { flex:none; max-width:100%; overflow:hidden; text-overflow:ellipsis; direction:rtl; }
 .api-ref-card-rodape { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding-top:14px; margin-top:auto; border-top:1px solid var(--rule); font-size:14px; }
 .api-ref-abrir { color:var(--accent); margin-left:auto; font-weight:500; }
 /* Par de preços do cartão (11/11/2026): avulso e assinante, um por linha, rótulo de largura fixa
