@@ -926,25 +926,21 @@
         ];
         const fiscal = [
             ["cnd_federal", "CND Federal", "Receita Federal e PGFN"],
-            ["cnd_estadual", "CND Estadual", "Selecione o estado"],
-            ["cnd_municipal", "CND Municipal", "Selecione a UF e o município"],
             ["cndt", "CNDT", "Justiça do Trabalho"],
             ["mte_certidao_debitos", "Débitos no MTE", "Ministério do Trabalho e Emprego"],
+            ["cnd_estadual", "CND Estadual", "Selecione o estado"],
+            ["cnd_municipal", "CND Municipal", "Selecione a UF e o município"],
         ];
         const assets = [
-            ["pesquisa_previa_bens", "Imóveis", "Pesquisa de matrículas"],
+            ["sigef_parcelas", "SIGEF", "Parcelas rurais por titular"],
             ["inpi_marcas_titular", "Marcas", "INPI · Marcas por titular"],
-            ["sigef_parcelas", "SIGEF", "Parcelas rurais"],
-            ["car_imovel", "CAR", "Imóvel rural pelo código do CAR"],
+            ["pesquisa_previa_bens", "Imóveis", "Pesquisa de matrículas por UF"],
         ];
         const integrity = [
             ["improbidade", "Improbidade", "CNJ"],
             ["ceis", "CEIS", "Inidôneos e suspensos"],
             ["cnep", "CNEP", "Empresas punidas"],
             ["tcu_contas_irregulares", "TCU", "Contas irregulares"],
-            ["ofac_sancoes", "OFAC", "Sanções internacionais"],
-            ["onu_sancoes", "ONU", "Sanções internacionais"],
-            ["icij_offshore_leaks", "Offshore Leaks", "ICIJ"],
         ];
         const rowsFor = (entries, glyph) =>
             entries.map(([key, title, source]) => preset(key, title, glyph, source)).join("");
@@ -975,7 +971,7 @@
                 (d.renda != null ? row("wallet", "Renda presumida", [info(d.renda, "Estimativa")]) : "") +
                 (pj ? "" : preset("renda_presumida", "Renda presumida", "wallet", "Renda presumida e classe econômica"))) +
             section("wallet", "Dívidas e restrições", rowsFor(debts, "wallet")) +
-            section("doc", "Regularidade fiscal e trabalhista", localLinks + rowsFor(fiscal, "doc")) +
+            section("doc", "Regularidade fiscal e trabalhista", rowsFor(fiscal, "doc") + localLinks) +
             section("processo", "Processos judiciais",
                 relatedRow("law", "Processos", "processo") +
                 preset("tjsp_eproc_distribuicao_primeiro_grau", "TJSP", "processo", "eproc · Distribuição de 1º grau") +
@@ -1395,7 +1391,7 @@
                 "registradores_matricula", "registradores_certidao", "bcb_valores_receber",
                 "confirmacao_veicular", "jucesp_nire_socio", "pge_sp_divida_ativa",
                 "sefaz_sp_cadin", "pref_sp_cadin", "sefaz_mg_cadin", "sefaz_mg_protesto",
-                "pge_sp_cndt",
+                "pge_sp_cndt", "car_imovel", "car_demonstrativo",
             ]);
             offers.innerHTML = catalog
                 .filter((c) => !presets.has(c.chave) && !results.has(c.chave) && !catalogOnly.has(c.chave))
