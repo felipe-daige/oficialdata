@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-18
+atualizado: 2026-12-20
 owner: OficialData
 tags: [provedor, evidencias, cnj]
 ---
@@ -334,3 +334,8 @@ R$ 0. Produção (código de antes do PR, que já varria por grau para a reserva
 | `pdpj/processos/tjes/g2` | CNPJ da casa | nao_encontrado | 0 | 0 | não | 0,2 s |
 
 Com o PR, o card vendido do 1º grau traz os 200 em vez de 100 (a reserva continua em 100).
+
+## 2026-12-20 — Reserva do TRF1 por documento
+
+A [prova do segundo grau](../trf1/smokes.md#2026-12-20--segundo-grau-na-busca-nacional)
+confirmou 35 CNJs distintos em duas páginas do PDPJ. Amostra parcial no CNPJ institucional de controle, R$ 0,00.

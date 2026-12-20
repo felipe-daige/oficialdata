@@ -148,11 +148,14 @@ final class LaudoPessoa
             }
         }
         $falta = [...(array) $r['sem_resposta'], ...(array) $r['inconclusivos'], ...array_keys($emParte)];
+        $origens = (array) ($r['origens_por_grau'] ?? []);
+        $parciais = array_keys(array_filter($origens));
 
         // Cobrança contra a pessoa primeiro; ação que ela mesma abriu por último.
         usort($lista, fn ($a, $b) => self::peso($a, $cobra($a)) <=> self::peso($b, $cobra($b)));
 
         $frases = array_filter([
+            $parciais === [] ? null : 'Consulta parcial no '.implode(' e no ', $parciais).'. Pode haver outros processos.',
             $contra === 0 ? null : ($contra === 1 ? 'Um cobra uma dívida dela.' : $contra.' cobram dívidas dela.'),
             $autora === 0 ? null : 'Em '.match (true) {
                 $autora === $total => $total === 1 ? 'ele' : 'todos',
@@ -161,7 +164,7 @@ final class LaudoPessoa
             $falta === [] ? null : (count($falta) === 1 ? 'Faltou a resposta do '.$falta[0].'.' : count($falta).' tribunais não responderam.'),
         ]);
         $sinal = match (true) {
-            $total > 0 => ['cor' => $autora === $total && $falta === [] ? 'info' : 'amarelo', 'titulo' => 'Encontramos '.self::n($total, 'processo', 'processos'),
+            $total > 0 => ['cor' => $autora === $total && $falta === [] && $parciais === [] ? 'info' : 'amarelo', 'titulo' => 'Encontramos '.self::n($total, 'processo', 'processos'),
                 'frase' => implode(' ', $frases) ?: 'Veja abaixo o que cada um significa antes de fechar negócio.'],
             $falta !== [] => ['cor' => 'amarelo', 'titulo' => 'Nada encontrado onde houve resposta', 'frase' => implode(' ', $frases).' Sem essa resposta, não dá para dizer que nada consta no Brasil inteiro.'],
             default => ['cor' => 'verde', 'titulo' => 'Nenhum processo encontrado', 'frase' => 'Nenhum dos '.(int) $r['tribunais_total'].' tribunais consultados mostrou processo com este '.$doc.'.'],
@@ -181,7 +184,7 @@ final class LaudoPessoa
         $cobranca = match (true) {
             $contra > 0 => ['consta', 'Sim, '.self::n($contra, 'processo', 'processos')],
             $talvez > 0 => ['amarelo', self::n($talvez, 'processo', 'processos').' a conferir'],
-            $semClasse => ['cinza', 'Nenhum identificado'],
+            $semClasse || $parciais !== [] => ['cinza', 'Nenhum identificado'],
             default => ['verde', 'Não'],
         };
 
@@ -209,7 +212,11 @@ final class LaudoPessoa
                     $autora > 0 => ['info', 'Sim, em '.$autora],
                     default => ['cinza', 'Nenhum identificado'],
                 }] : null,
-                ['relogio', 'Todos os tribunais responderam?', ...($falta === [] ? ['verde', 'Sim'] : ['amarelo', 'Não, '.(count($falta) === 1 ? 'faltou '.$falta[0] : 'faltaram '.count($falta))])],
+                ['relogio', 'Todos os tribunais responderam?', ...match (true) {
+                    $falta !== [] => ['amarelo', 'Não, '.(count($falta) === 1 ? 'faltou '.$falta[0] : 'faltaram '.count($falta))],
+                    $parciais !== [] => ['amarelo', 'Resposta parcial'],
+                    default => ['verde', 'Sim'],
+                }],
             ])),
             'tituloPontos' => 'O que achamos e o que fazer',
             'pontos' => array_map(fn (array $p) => self::cartao($p, $cobra($p), $ela), array_slice($lista, 0, self::MAX_CARTOES)),
@@ -220,6 +227,7 @@ final class LaudoPessoa
             'tribunais' => $tabela,
             'semNada' => self::emFaixas($semNada), 'semNadaTotal' => count($semNada),
             'limite' => 'Busca pelo '.$doc.'. Processo em segredo de justiça pode não aparecer.'
+                .($origens === [] ? '' : ' '.implode('. ', array_keys($origens)).'.')
                 .match (true) {
                     $anexos === 0 => ' Estes tribunais mostram o resultado na tela e não emitem documento.',
                     $anexos === 1 => ' O documento que um dos tribunais emitiu está no fim deste PDF. Os outros que responderam só mostram o resultado na tela.',

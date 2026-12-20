@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-03
+atualizado: 2026-12-20
 owner: OficialData
 tags: [provedor, origem, cnj]
 ---
@@ -325,6 +325,9 @@ Smoke R$ 0 em produção, código atual (a varredura por grau já existia): [led
   `PdpjProcessosFonte::porGrau()`; presenter por `ordem()`/`siglas()`). Entra quando a fonte própria cobre o
   tribunal num grau só. O PDPJ não filtra grau: o provider varre até `pagina_maxima` páginas, guarda as
   linhas com tramitação no grau, detalha 100 e marca `relacao_parcial` acima do teto.
+- [x] 20/12/2026 — No [TRF1 em segundo grau](../trf1/README.md), `ConferenciaPorGrau` exige tribunal
+  e grau na tramitação. Confere total, paginação, duplicatas e limites. Sem positivo confirmado,
+  uma lacuna gera `retry` sem débito. Com positivos, preserva a lista parcial e identifica a origem.
 - [x] **Reserva na EXECUÇÃO** (18/11/2026): fonte processual própria fora do ar quando o job roda (breaker
   ou `fontes_pausadas`) não vira INDISPONÍVEL se o PDPJ cobre o mesmo tribunal e grau —
   `App\Services\Consultas\Pdpj\ReservaPdpj` escolhe a reserva (inteira para própria de 1º+2º, `_gN` para

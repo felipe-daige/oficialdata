@@ -2,15 +2,16 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Providers\Trf1PjeProvider;
 use App\Support\Egresso\Egresso;
 
 /**
- * TRF1 pela consulta pública do PJe 1.x — Justiça Federal da 1ª Região (AC, AM, AP, BA, DF, GO,
- * MA, MT, PA, PI, RO, RR, TO), 1º e 2º grau, sem captcha. Medida em 2026-10-16.
+ * TRF1 pela consulta pública do PJe 2.x — Justiça Federal da 1ª Região (AC, AM, AP, BA, DF, GO,
+ * MA, MT, PA, PI, RO, RR, TO). Manutenção e disponibilidade são independentes por grau.
  *
  * Uma fonte por grau (Felipe, 01/12/2026: consultas sempre separadas em 1º e 2º grau, cada uma cobrada).
- * A busca por CPF/CNPJ lê só o grau da fonte; por NÚMERO lê os dois, porque o recurso mantém o número
- * e o andamento do 2º grau não pode sumir do monitoramento. O grau vai POR PROCESSO. A origem (API JSON do
+ * A busca por CPF/CNPJ ou número lê o grau da fonte. O monitoramento pode consultar também a fonte
+ * do outro grau quando o recurso mantém o número. O grau vai POR PROCESSO. A origem (API JSON do
  * PJe 2.x desde 13/11/2026) mostra no máximo 300 processos por busca — o provider particiona por
  * data de autuação e declara em `periodos_pendentes` o que não coube. Sem teto declarado aqui: a
  * relação não é corte. `caderno()` é o grau da fonte (no 2º, juiz vira relator). Contrato: docs/provedores/trf1/README.md.
@@ -150,6 +151,7 @@ abstract class Trf1PjeFonteBase extends EsajProcessosFonteBase
             $bloco[$this->chave()]['mensagem'] .= ' '.$this->avisoParcial($pendentes);
             // O aviso fica no fim do card, depois de toda a relação; o chip do topo vira "278+".
             $bloco[$this->chave()]['relacao_limitada'] = true;
+            $bloco[$this->chave()]['relacao_parcial'] = true;
         }
 
         return $bloco;
@@ -173,7 +175,7 @@ abstract class Trf1PjeFonteBase extends EsajProcessosFonteBase
         $trechos = array_map(fn (array $p) => sprintf('%s a %s no %dº grau', $data($p['de']), $data($p['ate']), $p['grau']), $pendentes);
         $lista = count($trechos) > 1 ? implode(', ', array_slice($trechos, 0, -1)).' e '.end($trechos) : $trechos[0];
 
-        return 'Relação parcial: a consulta pública do TRF1 mostra no máximo 30 processos por busca, e as autuações de '
-            .$lista.' não puderam ser verificadas. Os processos listados são reais.';
+        return 'Relação parcial no TRF1. O PJe mostra no máximo '.Trf1PjeProvider::TETO.' processos por período de autuação. '
+            .'Não foi possível verificar as autuações de '.$lista.'.';
     }
 }
