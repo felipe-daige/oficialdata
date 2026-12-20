@@ -189,6 +189,8 @@ preço é o MESMO nos dois (R$ 9,90) para que a superfície escolhida não vire 
 
 ## Log de interface
 
+- 2026-12-20 — O Estúdio combina campos da ficha e do quadro por rótulo e valor. Filiação com o mesmo nome e vínculo direto fica em Parentes. A indicação “SEM DESCRIÇÃO.” é omitida da apresentação. Dados de origem preservados.
+
 - 2026-10-11 — R3 reutiliza `/nome` para descoberta opcional do CPF de um sócio do QSA, após preço e finalidade aprovados. Nome exato e máscara publicada filtram os candidatos; identidade exige escolha/declaração explícitas, mesmo com resultado único. Nascimento sugerido ajuda a confirmação cadastral, sem confirmação oficial automática. Contatos/familiares e comprovantes privados ficam fora do anexo patrimonial; não se repete busca nominal durante a geração. Transporte, preço da fonte e contrato preservados; validação sintética, sem chamada ao bot.
 
 - 2026-10-08 — Cadastro da pessoa escolhida no modal nominal de Consultas preserva também sexo no perfil PF durável; `/nome` entrega nome, CPF, nascimento e sexo, sem endereço/contatos. Leituras individual/em lote reutilizam o dado; contrato/transporte inalterados. Validação sintética, sem chamada à origem.

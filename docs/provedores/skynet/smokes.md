@@ -89,3 +89,7 @@ No app-test, o lote web alocou a 50ª localização na cota e debitou R$ 2,97 da
 ## 2026-12-20 — Situação do CPF
 
 Teste local com dados sintéticos em `CardInvestigativaCpfTest` e `FichaPessoaTest`. A consulta privada não classifica o CPF. Sem chamada externa ou cobrança.
+
+## 2026-12-20 — Identidade no Estúdio
+
+Verificação local com dados sintéticos em `tests/Browser/estudio.mjs` e `EstudioTest`. Nascimento repetido aparece uma vez, valores diferentes são preservados e a filiação permanece acessível. Sem chamada ao provedor ou cobrança.

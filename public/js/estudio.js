@@ -34,6 +34,7 @@
 
         check: "m4 12 5 5L20 6",
         cross: "m6 6 12 12M6 18 18 6",
+        indisponivel: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M5.64 5.64l12.72 12.72",
         bell: "M18 9a6 6 0 0 0-12 0c0 6-3 7-3 7h18s-3-1-3-7M10 20q2 2 4 0",
         download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
 
@@ -75,10 +76,43 @@
         }[t];
         return `<span class="badge" style="background-color:${bg};color:${fg}">${esc(v)}</span>`;
     };
-    function identityMeta(node) {
-        return Object.entries(node.meta || {}).filter(
-            ([key]) => node.tipo_pessoa === "PJ" || !["situacao_cpf", "situacao_cadastral"].includes(key),
-        );
+    const parentRoles = { mae_informada: "Mãe", pai_informado: "Pai" };
+    const familyEdge = (edge) =>
+        !!parentRoles[edge.vinculo] || /parente|familiar/.test(edge.vinculo);
+
+    function identityFields(data, node, family, neighbor) {
+        const normalized = (value) => normalizeText(value).trim().replace(/\s+/g, " ");
+        const seen = new Set();
+        const fields = [];
+        function add(label, valor) {
+            if (valor == null || typeof valor === "object") return;
+            const value = normalized(valor);
+            if (!value || /^sem descricao\.?$/.test(value)) return;
+            const key = normalized(label) + "|" + value;
+            if (seen.has(key)) return;
+            seen.add(key);
+            fields.push({ label, valor });
+        }
+        // A filiação continua acessível pelo vínculo direto, inclusive sem CPF.
+        for (const edge of family) {
+            const role = parentRoles[edge.vinculo];
+            if (role && edge.de === node.id)
+                seen.add(normalized(role) + "|" + normalized(neighbor(edge, node.id)?.rotulo));
+        }
+        for (const field of data.identidade || []) add(field.label, field.valor);
+        const labels = {
+            nascimento: "Nascimento", idade: "Idade", sexo: "Sexo",
+            estado_civil: "Estado civil", profissao: "Profissão",
+            mae: "Mãe", nome_mae: "Mãe", pai: "Pai", nome_pai: "Pai",
+        };
+        for (const [key, value] of Object.entries(node.meta || {})) {
+            if (node.tipo_pessoa !== "PJ") {
+                if (["situacao_cpf", "situacao_cadastral"].includes(key)) continue;
+                if (key === "idade" && data.resumo?.idade) continue;
+            }
+            add(labels[key] || src(key), value);
+        }
+        return fields;
     }
     function identityBadges(pj, status, obito) {
         return (
@@ -724,7 +758,7 @@
                       ? "law"
                       : ["home", "telefone", "email"].includes(k)
                         ? k
-                        : /parente|familiar/.test(e.vinculo)
+                        : familyEdge(e)
                           ? "family"
                           : n.tipo_pessoa === "PJ" ||
                               /socio|societ|administrador/.test(e.vinculo)
@@ -850,12 +884,7 @@
                 return `<div class="pfRow" data-kind="${glyph}" data-preset="${key}" data-completed data-limit="1">${label}<div class="pfData"><div class="pfItem">${resultLink(previous)}<small class="pfAvailability"></small></div></div></div>`;
             return `<div class="pfRow offerLine" data-kind="${glyph}" data-preset="${key}" data-offer>${label}<span class="offerInfo">${source}</span><span class="pfAvailability">Carregando…</span></div>`;
         }
-        const identity = [
-            ...d.identidade,
-            ...identityMeta(root)
-                .filter(([, v]) => v && typeof v !== "object")
-                .map(([key, valor]) => ({ label: src(key), valor })),
-        ];
+        const identity = identityFields(d, root, groups.family.map(({ e }) => e), adjacent);
         const body =
             section(
                 "Onde encontrar",
@@ -867,13 +896,12 @@
             ) +
             section(
                 pj ? "Cadastro e sócios" : "Identidade e vínculos",
+                (pj ? "" : preset("cadastro_pf", "Situação do CPF", "doc", "Receita Federal")) +
                 row(
                     "doc",
-                    pj ? "CNPJ" : "CPF",
+                    pj ? "CNPJ" : "Dados pessoais",
                     [
-                        status || d.obito
-                            ? info(status || "Situação não informada", d.obito)
-                            : "",
+                        pj && status ? info(status) : "",
                         ...identity
                             .filter((v) => v.valor && v.valor !== name)
                             .map((v) => info(v.valor, v.label)),
@@ -887,8 +915,7 @@
                         "empresa",
                     ) +
                     relatedRow("others", "Vínculos", "rede") +
-                    (pj ? preset("cadastro", "Consulta CNPJ", "doc", "Cadastro de empresa")
-                        : preset("cadastro_pf", "Situação do CPF", "doc", "Situação do CPF na Receita Federal")) +
+                    (pj ? preset("cadastro", "Consulta CNPJ", "doc", "Cadastro de empresa") : "") +
                     preset("participacao_societaria", "Empresas", "empresa", "Participação societária na base nacional da Receita"),
             ) +
             section(
@@ -1277,9 +1304,11 @@
                 const state = item.querySelector(".pfAvailability");
                 if (results.get(key)?.estado === "Consulta em andamento") {
                     state.textContent = "Em andamento";
+                } else if (!catalog) {
+                    state.textContent = "Catálogo não carregado";
                 } else if (!c) {
-                    state.textContent = !catalog ? "Catálogo não carregado"
-                        : completed.has(key) ? "Indisponível para nova consulta" : "Indisponível";
+                    const label = completed.has(key) ? "Indisponível para nova consulta" : "Indisponível";
+                    state.outerHTML = `<button type="button" disabled class="offerPrice">${icon("indisponivel")}${label}</button>`;
                 } else if (completed.has(key)) {
                     const price = c.preco_label ? " · " + esc(c.preco_label) : "";
                     state.innerHTML = `<a class="link" href="${escapeHtml(c.url)}">Consultar novamente${price}</a>`;
@@ -2348,7 +2377,7 @@
                               ? "assets"
                               : ["telefone", "home", "email"].includes(k)
                                 ? k
-                                : /parente|familiar/.test(edge.vinculo)
+                                : familyEdge(edge)
                                   ? "family"
                                   : target.tipo_pessoa === "PJ" ||
                                       /socio|societ|administrador/.test(
@@ -2373,18 +2402,8 @@
                     ["Outros vínculos", rows("other")],
                 ];
                 const hasContacts = contacts.some((g) => g[1].length);
-                const identity = (d.identidade || [])
-                    .map((v) => simple(v.label, v.valor))
-                    .concat(
-                        identityMeta(n)
-                            .filter(
-                                ([, v]) =>
-                                    v != null &&
-                                    v !== "" &&
-                                    typeof v !== "object",
-                            )
-                            .map(([k, v]) => simple(src(k), v)),
-                    );
+                const identity = identityFields(d, n, buckets.family, other)
+                    .map((v) => simple(v.label, v.valor));
                 const income =
                     d.renda != null && d.renda !== ""
                         ? [simple("Renda presumida · estimativa", d.renda)]

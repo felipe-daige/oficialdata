@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Situação do CPF precede Dados pessoais. Ficha e painel combinam a identidade com os dados do quadro, preservam divergências, omitem “SEM DESCRIÇÃO.” e mostram a filiação em Parentes quando já existe o vínculo direto com o mesmo nome. O botão Indisponível mantém o formato da consulta com ícone de bloqueio e sem ação.
+
 - [x] 20/12/2026 — Documentos e Monitoramento usam as rotas de arquivos e da carteira com `?estudio=1`, a mesma checagem de titular administrador e respostas privadas. Sem o parâmetro, as telas existentes continuam disponíveis. Upload, visualização, exclusão, pausa, retomada e frequência passam pelos controles originais. A contratação abre o fluxo de Consultas e os ajustes de armazenamento, grupos e limites permanecem nos painéis completos.
 
 - [x] 20/12/2026 — A ficha mantém os presets por documento, mesmo sem oferta no catálogo. Apenas `cadastro_pf` informa a situação do CPF. Empresas usa `participacao_societaria` (base nacional da Receita). A JUCESP segue no catálogo adicional.
@@ -66,6 +68,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Revisados os estados do botão, a ordem das seções e a repetição dos campos de identidade com dados sintéticos.
 
 - 20/12/2026 — Presets estáveis (10 PF e 8 PJ), com histórico, indisponibilidade e retorno do catálogo cobertos em `tests/Browser/estudio.mjs`.
 

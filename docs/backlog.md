@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com botão indisponível, Situação do CPF e Dados pessoais sem repetições.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) preserva presets indisponíveis e conta consultas concluídas por fonte na ficha.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com Documentos e Monitoramento no piloto do titular administrador.
 - [x] 20/12/2026 — [Investigação](produtos/investigacao/README.md) com fontes alinhadas, empresas pela base nacional e situação do CPF exclusiva da Receita.

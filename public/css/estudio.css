@@ -3249,6 +3249,17 @@ body.dark #pfV4 {
     min-width: 106px;
     white-space: nowrap;
 }
+#pfV4 button.offerPrice:disabled {
+    color: color-mix(in srgb, var(--m) 85%, var(--t));
+    background: color-mix(in srgb, var(--b) 55%, var(--p));
+    border-color: transparent;
+    opacity: 0.9;
+}
+#pfV4 .pfData button.offerPrice {
+    margin-top: 8px;
+    white-space: normal;
+    text-align: center;
+}
 #pfV4 .pfRelation {
     padding: 0;
     min-height: 0;

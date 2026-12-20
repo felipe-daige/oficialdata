@@ -893,14 +893,26 @@ try {
         ];
         await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }));
         await p.route("**/estudio/perfil/1", (r) => r.fulfill({ json: {
-            ...responses.perfil, rede: { ...rede, nos: [
-                { ...root, meta: { situacao_cadastral: "Regular" } },
+            ...responses.perfil, rede: { ...rede,
+                arestas: rede.arestas.map((e) => e.rotulo === "Mãe" ? { ...e, vinculo: "mae_informada" } : e),
+                nos: [
+                { ...root, meta: {
+                    situacao_cadastral: "Regular", nascimento: "01/01/1980", idade: "42",
+                    profissao: "SEM DESCRIÇÃO.", estado_civil: "CASADA",
+                } },
                 ...rede.nos.filter((n) => n !== root && n.tipo_pessoa !== "PJ"),
             ] },
         } }));
         await p.route("**/estudio/ficha/1", (r) => r.fulfill({ json: {
             ...responses.ficha, dados: {
                 ...responses.ficha.dados, situacao: null,
+                identidade: [
+                    ...responses.ficha.dados.identidade,
+                    { label: "Mãe", valor: "HELENA TELES" },
+                    { label: "Profissão", valor: "SEM DESCRIÇÃO." },
+                    { label: "Estado civil", valor: "Casada" },
+                    { label: "Nascimento", valor: "02/01/1980" },
+                ],
                 historico: [
                     { ...responses.ficha.dados.historico[0], estado: "Consulta indisponível", resultado_rotulo: null },
                     ...responses.ficha.dados.historico,
@@ -916,7 +928,17 @@ try {
         const expected = ["0/2", "1/2", "0/1", "0/3", "0/2"];
         assert.deepEqual(await progress(), expected);
         const federal = p.locator("[data-preset=cnd_federal]");
-        assert.equal(await federal.locator(".pfAvailability").innerText(), "Indisponível");
+        const disabled = federal.getByRole("button", { name: "Indisponível" });
+        assert.ok(await disabled.isDisabled());
+        await disabled.locator("svg").waitFor();
+        assert.equal(await disabled.evaluate((b) => getComputedStyle(b).cursor), "not-allowed");
+        const personal = p.locator(".pfRow").filter({ has: p.getByText("Dados pessoais", { exact: true }) });
+        assert.equal(await personal.locator(".pfItem").count(), 3);
+        assert.equal(await personal.locator("xpath=preceding-sibling::*[1]").getAttribute("data-preset"), "cadastro_pf");
+        const details = await personal.locator("..").textContent();
+        for (const value of ["01/01/1980", "02/01/1980", "Casada", "Helena Teles"])
+            assert.equal(details.toLowerCase().split(value.toLowerCase()).length, 2);
+        assert.doesNotMatch(details, /SEM DESCRIÇÃO/i);
         assert.equal(await federal.locator("a").count(), 0);
         await p.locator('[data-preset=cadastro_pf] a[href="/detalhe"]').waitFor();
         assert.match(await p.locator("[data-preset=cadastro_pf]").innerText(), /Indisponível/);
@@ -941,6 +963,7 @@ try {
         catalog.push({ chave: "cnd_federal", nome: "Certidão federal", url: "/federal", preco_label: "R$ 3,00" });
         await p.reload();
         await federal.locator('a[href="/federal"]').waitFor();
+        assert.equal(await disabled.count(), 0);
         await p.locator('[data-preset=cadastro_pf] a[href="/consulta"]').waitFor();
         await p.locator('[data-preset=cadastro_pf] a[href="/detalhe"]').waitFor();
         assert.match(await federal.innerText(), /R\$ 3,00/);
