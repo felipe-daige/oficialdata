@@ -31,6 +31,20 @@ it('restringe o piloto ao titular administrador em leitura e escrita', function 
     $this->postJson(ESTUDIO_PROCESSOS.'/pastas', ['nome' => 'Pasta', 'cor' => 1])->assertForbidden();
 });
 
+it('abre OAB e alertas em página completa pelo painel e pelo acervo somente para quem acessa o Estúdio', function (string $origem) {
+    $destino = ESTUDIO_PROCESSOS.'#alertas';
+    $html = $this->get($origem, ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent();
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+    $links = (new DOMXPath($dom))->query('//nav[@data-abas-faixa="processos"]/a[@href="'.$destino.'"]');
+
+    expect($links->length)->toBe(1)
+        ->and(trim($links->item(0)->textContent))->toBe('OAB e alertas')
+        ->and($links->item(0)->hasAttribute('data-link'))->toBeFalse();
+
+    $this->actingAs(User::factory()->create())->get($origem)->assertOk()->assertDontSee($destino, false);
+})->with(['/app/processos', '/app/processos/acervo']);
+
 it('entrega a carteira sem expor credenciais, processos invisíveis ou atos fora da cobertura', function () {
     $outro = Processo::create(['user_id' => User::factory()->create()->id, 'numero_cnj' => '22345678920268260001']);
     Processo::create(['user_id' => $this->admin->id, 'numero_cnj' => '42345678920268260001', 'arquivado_em' => now()]);

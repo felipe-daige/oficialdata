@@ -539,6 +539,8 @@ window.onpopstate = (e) => {
     paint();
 };
 const sections = $("#appbar .sectionNav");
+const alertsLink = $("#appbar .prefs");
+alertsLink.insertAdjacentHTML("afterbegin", i("bell"));
 function markOverflow() {
     sections.classList.toggle("moreLeft", sections.scrollLeft > 1);
     sections.classList.toggle("moreRight", sections.scrollLeft + sections.clientWidth < sections.scrollWidth - 1);
@@ -557,7 +559,8 @@ function updateBar() {
             `<button type="button" class="primary" aria-label="Buscar processos" title="Buscar processos" onclick="openSearch()">${i("busca")}<span class="studioSearchLabel">Buscar</span><span class="studioWide">processos</span></button>`,
     });
     sections.innerHTML = tabs.map((t) => btn(pages[t] + (t === "inbox" && unreadCount() ? countLabel(unreadCount()) : ""), `visit('${t}')`, active === t ? "on" : "")).join("");
-    $("#appbar .quick").innerHTML = `<button type="button" class="prefs ${active === "sources" ? "on" : ""}" title="OAB e alertas" aria-label="OAB e alertas" onclick="visit('sources')">${i("bell")}<span>OAB e alertas</span><span class="tiny">OAB</span></button>`;
+    if (active === "sources") alertsLink.setAttribute("aria-current", "page");
+    else alertsLink.removeAttribute("aria-current");
     const selected = sections.querySelector(".on");
     if (selected) {
         selected.setAttribute("aria-current", "page");
@@ -565,7 +568,6 @@ function updateBar() {
     }
     markOverflow();
     document.title = viewLabel(view) + " · OficialData";
-    $("#appbar .prefs").setAttribute("aria-pressed", active === "sources");
 }
 function paint() {
     closePop();

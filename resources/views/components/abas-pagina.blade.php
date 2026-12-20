@@ -4,8 +4,8 @@
     O `<h1>` é a FAMÍLIA ("Minha conta"), não a tela — quem nomeia a tela é a aba ativa. Sem isso
     o usuário lia "Perfil" numa página cujo menu diz "Minha conta" e não achava onde tinha caído.
 
-    Cada aba é um `<a data-link>` para uma rota de verdade (render server-side, troca via SPA):
-    deep link, botão voltar e breadcrumb continuam funcionando — não é toggle de `display`.
+    A navegação usa data-link por padrão. Destinos com página própria, como o Estúdio,
+    usam spa=false para abrir o documento completo com o fragmento da URL.
 
     `data-no-active` é obrigatório: o `setActiveLink` do `layout.js` carimba `text-gray-600` em
     qualquer `[data-link]` genérico, e a aba ativa nasceria cinza. O estado ativo aqui é nosso.
@@ -45,11 +45,11 @@
          lado em vez de descer uma aba para a linha de baixo. A linha de base é `box-shadow`
          inset, não `border-b` + `-mb-px` na aba: com `overflow-x-auto` a aba que avançava 1 px
          sobre a borda seria cortada, e a ativa não "abriria" para o conteúdo. --}}
-    <nav class="flex items-end gap-1 overflow-x-auto" data-abas-faixa
+    <nav class="flex items-end gap-1 overflow-x-auto" data-abas-faixa="{{ $familia }}"
          style="box-shadow:inset 0 -1px 0 var(--ui-border);scrollbar-width:none" aria-label="{{ $__titulo }}">
         @foreach($__abas as $__aba)
             @php $__ativa = $__aba['id'] === $atual; @endphp
-            <a href="{{ $__aba['href'] }}" data-link data-no-active
+            <a href="{{ $__aba['href'] }}" {{ ($__aba['spa'] ?? true) ? 'data-link' : '' }} data-no-active
                 @if($__ativa) aria-current="page" @endif
                 {{-- `border-bottom-width` inline, não `border-b-0`: essa classe NUNCA foi usada
                      no projeto e não existe no CSS já compilado — a aba nasceria com a borda
