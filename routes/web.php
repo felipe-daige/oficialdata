@@ -1011,6 +1011,7 @@ Route::middleware([
                 Route::get('/', 'index')->name('index');
                 Route::get('lista', 'lista')->name('lista');
                 Route::get('consultas', 'consultas')->name('consultas');
+                Route::post('consultas/historico', 'historicoConsultas')->name('consultas.historico');
                 Route::get('consultas/fichas', 'fichasConsulta')->name('consultas.fichas');
                 Route::get('emolumentos', 'emolumentos')->name('emolumentos');
                 Route::post('caso/{id}/pessoas', 'adicionar')->whereNumber('id')->name('adicionar');

@@ -354,7 +354,16 @@
         history.pushState(null, "", caseHash(data.id, goal));
         render(data);
     }
-    function route() {
+    function route(event) {
+        // Alternar o histórico não deve desmontar o pedido que está em edição.
+        const catalog = $("#workspace");
+        const tabs = ["#consultas", "#consultas/historico"];
+        if (event?.oldURL && tabs.includes(new URL(event.oldURL).hash) && tabs.includes(location.hash)
+            && catalog?.shadowRoot?.querySelector("#archive")) {
+            catalog.shadowRoot.querySelector("dialog[open]")?.close();
+            catalog.dispatchEvent(new Event("estudio:historico"));
+            return;
+        }
         render().catch((e) => toast(e.message));
     }
     window.addEventListener("hashchange", route);

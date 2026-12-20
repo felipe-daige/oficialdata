@@ -241,3 +241,35 @@ it('retorna o nome da ficha da conta sem substituir o título nem a tarefa', fun
     $this->getJson(ESTUDIO.'/lista')->assertOk()->assertJsonPath('casos.0.nome_ficha', 'Maria Almeida')
         ->assertJsonPath('casos.0.nome', 'Cobrança')->assertJsonPath('casos.0.tarefa', 'Verificar contrato');
 });
+
+it('preserva repetições no histórico, filtra comprovantes e restringe a conta', function () {
+    $url = ESTUDIO.'/consultas/historico';
+    foreach ([1, 9] as $dias) {
+        $lote = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 1, 'fontes_selecionadas' => ['cadastro_quod']]);
+        ConsultaResultado::create([
+            'consulta_lote_id' => $lote->id, 'alvo_documento' => '52998224725',
+            'status' => 'sucesso', 'consultado_em' => now()->subDays($dias),
+            'resultado_dados' => [
+                '_alvo_contexto' => ['nome' => 'Marina Exemplo'],
+                'protestos' => ['protestos' => [['valor' => 100]]],
+                'cadastro_quod' => ['registros' => [['tipo' => 'Telefone', 'contato' => '99999-4567']],
+                    'comprovante' => $dias === 9 ? 'https://example.org/privado.pdf' : null],
+            ],
+        ]);
+    }
+    $resp = $this->postJson($url)->assertOk()->assertJsonCount(2, 'itens')
+        ->assertJsonCount(2, 'itens.0.fontes')->assertJsonPath('itens.0.total', 2)
+        ->assertJsonPath('itens.0.fontes.1.comprovante', null)->assertJsonPath('itens.1.fontes.1.resumo', '1 telefone');
+    expect($resp->getContent())->not->toContain('99999-4567', 'privado.pdf');
+    expect($resp->json('itens.0.data'))->toBeGreaterThan($resp->json('itens.1.data'));
+    $this->postJson($url, ['dias' => 7])->assertJsonCount(1, 'itens');
+    $this->postJson($url, ['q' => 'Marina'])->assertJsonCount(2, 'itens');
+    $this->postJson($url, ['q' => '529.982.247-25'])->assertJsonCount(2, 'itens');
+    $this->postJson($url, ['q' => 'Quod', 'fontes' => ['cadastro_quod'], 'comprovantes' => true])->assertJsonCount(1, 'itens')
+        ->assertJsonCount(1, 'itens.0.fontes')->assertJsonPath('itens.0.total', 2)->assertJsonPath('itens.0.fontes.0.chave', 'cadastro_quod');
+    $this->postJson($url, ['q' => 'inexistente'])->assertJsonCount(0, 'itens');
+    $this->postJson($url, ['dias' => -1])->assertUnprocessable();
+    $this->actingAs(User::factory()->create(['is_admin' => true]))->postJson($url)->assertJsonCount(0, 'itens');
+    $this->actingAs(User::factory()->create())->postJson($url)->assertForbidden();
+    Http::assertNothingSent();
+});

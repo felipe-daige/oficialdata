@@ -237,8 +237,9 @@ window.estudioCatalogo = function ({
             .join(""),
         )) +
     "</span>";
-  const maskDocument = (j) =>
-    people[j][1]
+  const maskDocument = (j) => maskValue(people[j][1]);
+  const maskValue = (formatted) =>
+    formatted
       .replace(/^\d{3}(\.\d{3}\.)\d{3}-\d{2}$/, "•••$1•••-••")
       .replace(/^\w{2}(\..*-)\d{2}$/, "••$1••");
   const identity = (j) =>
@@ -837,9 +838,7 @@ window.estudioCatalogo = function ({
         ? backBtn("backReview", "Voltar à revisão")
         : origin === "draft"
           ? backBtn("backPick", "Voltar às fichas")
-          : origin === "history"
-            ? backBtn("history", "Voltar ao histórico")
-            : "";
+          : "";
     const cards = persons
       .map(
         (x) =>
@@ -862,7 +861,6 @@ window.estudioCatalogo = function ({
     let foot = btn("close", "Voltar ao pedido", "linebtn full");
     if (origin === "draft") foot = btn("backPick", "Voltar à seleção", "primary full");
     if (origin === "review") foot = btn("backReview", "Voltar à revisão", "primary full");
-    if (origin === "history") foot = btn("close", "Voltar ao histórico", "linebtn full");
     if (origin === "list" && who.length === 1 && db[i].s === "disponivel" && !spKeys.includes(db[i].k)) {
       const fee =
         db[i].v === null
@@ -889,7 +887,7 @@ window.estudioCatalogo = function ({
       {
         hint: one === null ? "Histórico" : "Histórico · " + esc(maskDocument(one)),
         symbol: one === null ? sign("clock") : ava(one),
-        back: origin === "draft" || origin === "review" || origin === "history" ? "" : back,
+        back: origin === "draft" || origin === "review" ? "" : back,
         key: "past",
       },
     );
@@ -1463,13 +1461,23 @@ window.estudioCatalogo = function ({
         specialForm(i);
         break;
       case "history":
-        historyPage(true);
+        location.hash = "consultas/historico";
         break;
       case "home":
-        historyPage(false);
+        location.hash = "consultas";
         break;
-      case "old":
-        historyRows(i);
+      case "older":
+        loadHistory();
+        break;
+      case "proofOnly":
+        $("proofOnly").setAttribute("aria-pressed", String($("proofOnly").getAttribute("aria-pressed") !== "true"));
+        refreshHistory();
+        break;
+      case "resetHistory":
+        $("findOld").value = "";
+        $("oldDays").value = "0";
+        $("proofOnly").setAttribute("aria-pressed", "false");
+        refreshHistory();
         break;
       case "free":
         state = state === "gratis" ? "" : "gratis";
@@ -1571,60 +1579,116 @@ window.estudioCatalogo = function ({
     );
   }
 
+  const zone = "America/Sao_Paulo";
+  const dayFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: zone, day: "2-digit", month: "long", year: "numeric" });
+  const hourFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: zone, hour: "2-digit", minute: "2-digit" });
+  let archiveVersion = 0, archiveTimer, archivePage = 0, archiveDay = "", catalogY = 0;
+  const archiveIds = new Set();
   function historyPage(active) {
-    window.scrollTo(0, 0);
+    if ($("main").hidden === active) return;
+    if (active) catalogY = window.scrollY;
     $("main").hidden = active;
     $("archive").hidden = !active;
     $("history").dataset.a = active ? "home" : "history";
     $("history").innerHTML = active ? I("back") + "Consultas" : I("clock") + "Histórico";
-
-    if (!active) return;
+    window.scrollTo(0, active ? 0 : catalogY);
+    if (!active) {
+      clearTimeout(archiveTimer);
+      archiveVersion++;
+      return;
+    }
     $("archive").innerHTML =
-      '<div class="title"><h1>Histórico</h1><p class="muted">Resultados recentes das fichas carregadas.</p><a href="/app/consulta/historico">Abrir histórico completo</a><p></p></div><div class="field">' +
-      I("lens") +
-      '<input type="search" maxlength="120" id="findOld" aria-label="Buscar no histórico" placeholder="Buscar ficha, consulta ou fonte"></div><div class="filters" id="oldFilters"></div><div class="panel" id="recent"></div>';
-    $("findOld").oninput = () => historyRows(oldFilter);
-    historyRows(0);
+      '<div class="archiveTitle"><h1>Histórico de consultas</h1>' +
+      '<a href="/app/consulta/historico">Todos os pedidos' + I("right") + '</a></div>' +
+      '<div class="archiveControls"><div class="field">' + I("lens") +
+      '<input type="search" maxlength="120" id="findOld" aria-label="Buscar por nome, CPF, CNPJ ou fonte" placeholder="Nome, CPF, CNPJ ou fonte"></div>' +
+      '<div class="archiveOptions"><select id="oldDays" aria-label="Período">' +
+      '<option value="0">Todo o período</option><option value="1">Hoje</option>' +
+      '<option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>' +
+      btn("proofOnly", I("clip") + "Comprovantes", "", 'id="proofOnly" aria-pressed="false"') +
+      '</div></div><div id="recent"></div><div id="archiveEnd" role="status"></div>';
+    $("findOld").oninput = () => refreshHistory(320);
+    $("oldDays").onchange = () => refreshHistory();
+    refreshHistory();
   }
-  let oldFilter = 0;
-  function historyRows(t) {
-    oldFilter = t;
-    $("oldFilters").innerHTML = ["Todos", "Comprovantes"]
-      .map((n, k) => btn("old:" + k, n, k === t ? "active" : ""))
-      .join("");
-    $("recent").innerHTML =
-      [...known]
-        .sort((a, b) => b.date - a.date)
-        .filter(
-          (r) =>
-            (!t || r.proof) &&
-            norm(
-              [...(people[r.j] || []), services[r.i][0], db[r.i].n, db[r.i].o, r.summary].join(" "),
-            ).includes(norm($("findOld").value)),
-        )
-        .map(
-          (r) =>
-            '<div class="historyRow">' +
-            btn(
-              "peek:" + r.j + ":history",
-              mark(r.i) +
-                '<span class="grow"><b>' +
-                esc(services[r.i][0]) +
-                "</b><small>" +
-                esc(people[r.j]?.[0] || "Busca avulsa") +
-                " · " +
-                r.when +
-                '</small><span class="' +
-                (r.warn ? "warn" : "blue") +
-                '">' +
-                esc(r.summary) +
-                "</span></span>",
-              "rowEntry",
-            ) +
-            links(r) +
-            "</div>",
-        )
-        .join("") || '<div class="empty">Nenhum resultado neste filtro.</div>';
+
+  function refreshHistory(wait = 0) {
+    clearTimeout(archiveTimer);
+    archiveVersion++;
+    archivePage = 0;
+    archiveDay = "";
+    archiveIds.clear();
+    $("recent").replaceChildren();
+    $("archiveEnd").textContent = "Buscando consultas…";
+    archiveTimer = setTimeout(loadHistory, wait);
+  }
+  async function loadHistory() {
+    const version = ++archiveVersion;
+    const q = $("findOld").value.trim();
+    const words = norm(q).split(/\s+/);
+    const fontes = q ? db.filter((x, i) => words.every(w => keywords[i].includes(w))).map(x => x.k) : [];
+    const params = { q, fontes, dias: Number($("oldDays").value),
+      comprovantes: $("proofOnly").getAttribute("aria-pressed") === "true", page: archivePage + 1 };
+    $("archiveEnd").textContent = "Buscando consultas…";
+    try {
+      const result = await api("/consultas/historico", params);
+      if (!shadow.host.isConnected || version !== archiveVersion) return;
+      let html = "";
+      for (const entry of result.itens) {
+        if (archiveIds.has(entry.id)) continue;
+        const date = entry.data ? new Date(entry.data) : null;
+        const day = date ? dayFormat.format(date) : "Sem data";
+        if (day !== archiveDay) {
+          archiveDay = day;
+          const today = day === dayFormat.format(new Date());
+          html += '<h2 class="archiveDay">' + (today ? "Hoje, " : "") + day + "</h2>";
+        }
+        html += historyEntry(entry, date);
+        archiveIds.add(entry.id);
+      }
+      $("recent").insertAdjacentHTML("beforeend", html);
+      archivePage = params.page;
+      $("archiveEnd").innerHTML = result.mais
+        ? (archiveIds.size ? "" : "<p>Sem correspondências nesta página.</p>") + btn("older", "Carregar anteriores" + I("down"), "linebtn")
+        : archiveIds.size ? "" : '<div class="empty">' + I("clock") +
+          (q || params.dias || params.comprovantes ? "<p>Nenhuma consulta com esses filtros.</p>" + btn("resetHistory", "Limpar filtros")
+            : "<p>Nenhum resultado salvo neste período.</p>" + btn("home", "Voltar às consultas")) + "</div>";
+    } catch {
+      if (version === archiveVersion)
+        $("archiveEnd").innerHTML = "<p>Não foi possível carregar o histórico.</p>" + btn("older", "Tentar novamente");
+    }
+  }
+
+  function historyEntry(entry, date) {
+    const doc = entry.documento || "";
+    const mask = /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc)
+      ? (doc.length === 11 ? "CPF " : "CNPJ ") + maskValue(FichaMascaras.formatar("documento", doc)) : "";
+    const name = entry.nome && entry.nome !== doc ? entry.nome : mask ? "Ficha sem nome" : "Consulta avulsa";
+    const count = (entry.total > entry.fontes.length ? entry.fontes.length + " de " : "") + qty(entry.total, "fonte", "fontes");
+    const time = date ? '<time datetime="' + date.toISOString() + '">' + I("clock") + hourFormat.format(date) + '</time>' : "";
+    const extra = entry.fontes.slice(3);
+    const rest = extra.length
+      ? '<details class="archiveMore"><summary><span>Ver mais ' + qty(extra.length, "fonte", "fontes") +
+        '</span><span>Recolher fontes</span>' + I("down") + '</summary>' + extra.map(historySource).join("") + '</details>'
+      : "";
+    return '<article class="historyEntry"><div class="archiveIdentity"><div><b>' + esc(name) + '</b>' +
+      (mask ? '<small>' + esc(mask) + '</small>' : "") + '</div>' +
+      (entry.ficha ? '<a href="#perfil/' + Number(entry.ficha) + '" target="_blank" rel="noopener" aria-label="Abrir ficha de ' +
+        esc(name) + '">' + I("user") + 'Ficha</a>' : '') +
+      '</div><div class="archiveMeta"><span class="' + (entry.total > 1 ? 'multi' : '') + '">' + I("layers") + count + '</span>' +
+      time + '<a href="' + esc(entry.pedido) + '" target="_blank" rel="noopener">Pedido #' + Number(entry.lote) + I("right") + '</a></div>' +
+      entry.fontes.slice(0, 3).map(historySource).join("") + rest + "</article>";
+  }
+  function historySource(r) {
+    const i = index.get(r.chave);
+    const title = i === undefined ? r.chave.replaceAll("_", " ") : services[i][0];
+    const brand = i === undefined ? sign("file") : mark(i);
+    return '<div class="archiveSource"><a class="archiveResult" href="' + esc(r.detalhes) +
+      '" target="_blank" rel="noopener" aria-label="Abrir resultado de ' + esc(title) + '">' + brand +
+      '<span class="grow"><b>' + esc(title) + '</b><small class="' + (r.alerta ? "warn" : "") + '">' +
+      esc(r.resumo || "Ver resultado") + '</small></span>' + I("right") + '</a>' +
+      (r.comprovante ? '<a class="archiveProof" target="_blank" rel="noopener" href="' + esc(r.comprovante) +
+        '" aria-label="Comprovante de ' + esc(title) + '">' + I("clip") + 'Comprovante</a>' : "") + '</div>';
   }
   function quick() {
     $("shortcuts").innerHTML =
@@ -1678,4 +1742,7 @@ window.estudioCatalogo = function ({
   }
 
   setup();
+  const syncHistory = () => historyPage(location.hash === "#consultas/historico");
+  shadow.host.addEventListener("estudio:historico", syncHistory);
+  syncHistory();
 };
