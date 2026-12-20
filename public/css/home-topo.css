@@ -266,10 +266,6 @@
   .rede__legenda { padding-inline: 12px; }
 }
 
-/* ---------- O que você descobre e consulta agora ---------- */
-.home-live .consultas-home__catalogo { display: inline-flex; gap: 6px; margin-top: 24px; font-weight: 600; color: var(--brand); text-decoration: none; }
-.home-live .consultas-home__catalogo:hover { color: var(--brand-hover); text-decoration: underline; }
-
 /* Como funciona em três telas do sistema na home e nas páginas por público. A seta entre as
    telas é desenho (::before/::after), não item da lista; some quando as telas empilham. */
 .home-live .como-funciona { padding: 88px 0; background: var(--brand-soft); }
@@ -554,7 +550,46 @@
 }
 .home-live .descobre__ex-rodape img { max-width: 62px; height: 24px; width: auto; object-fit: contain; }
 .home-live .descobre__ex-rodape img + span { border-left: 1px solid #c6d5e8; padding-left: 10px; }
-.home-live .descobre .descobre__catalogo { display: flex; justify-content: center; margin-top: 36px; color: #9cc2ff; }
+.home-live .descobre__rodape {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  margin-top: 36px;
+}
+.descobre__rodape::before, .descobre__rodape::after {
+  content: '';
+  flex: 1;
+  max-width: 240px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #395780);
+}
+.descobre__rodape::after { transform: scaleX(-1); }
+.home-live .descobre__catalogo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 21px;
+  border: 1px solid #588cd5;
+  border-radius: 14px;
+  background: #142d54;
+  box-shadow: inset 0 1px 0 #a2ccff24, 0 5px 14px #050d1d52;
+  color: #f4f8ff;
+  font: 650 16px/1.35 Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+.descobre__grade { flex: none; width: 26px; height: 26px; }
+.descobre__seta { flex: none; width: 20px; height: 20px; color: #a3cdff; }
+.descobre__catalogo:is(:hover, :focus-visible) { background: #1d4075; border-color: #9ecbff; }
+.home-live .descobre__catalogo:focus-visible { outline: 3px solid #bbdeff; outline-offset: 4px; }
+.descobre__catalogo:active { background: #102443; }
+@media (prefers-reduced-motion: no-preference) {
+  .descobre__catalogo { transition: background-color .18s, border-color .18s; }
+  .descobre__seta { transition: transform .18s; }
+  .descobre__catalogo:is(:hover, :focus-visible) .descobre__seta { transform: translateX(3px); }
+}
 @media (max-width: 699px) {
   .home-live .descobre { padding: 40px 0 44px; }
   .home-live .descobre__abas { margin-top: 22px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; row-gap: 16px; }
@@ -565,7 +600,14 @@
   .home-live .descobre__chips { margin-top: 18px; gap: 6px; }
   .home-live .descobre__chips li { padding: 6px 11px; }
   .home-live .descobre__acoes { margin-top: 22px; }
-  .home-live .descobre .descobre__catalogo { margin-top: 22px; }
+  .home-live .descobre__rodape { margin-top: 24px; }
+  .descobre__rodape::before, .descobre__rodape::after { display: none; }
+  .home-live .descobre__catalogo { width: min(100%, 360px); padding-inline: 12px; gap: 9px; }
+}
+@media (max-width: 349px) {
+  .home-live .descobre__catalogo { padding-inline: 8px; gap: 6px; }
+  .descobre__grade { width: 22px; height: 22px; }
+  .descobre__seta { width: 18px; height: 18px; }
 }
 @media (max-width: 439px) {
   .home-live .descobre__exemplo { font-size: 14px; }

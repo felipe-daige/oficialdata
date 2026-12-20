@@ -121,6 +121,14 @@ try {
         return route.abort();
     });
     const click = (selector) => page.locator(selector).first().click();
+    const avatars = (rows) => rows.evaluateAll((nodes) => nodes.map((node) => {
+        const avatar = node.querySelector("[data-avatar]");
+        if (!avatar) return null;
+        const svg = avatar.querySelector("svg");
+        return avatar.getAttribute("aria-hidden") === "true" && !avatar.textContent.trim()
+            && svg?.getBoundingClientRect().width > 0 && svg.dataset.iconeFicha === avatar.dataset.avatar
+            ? avatar.dataset.avatar : "ícone oculto ou incorreto";
+    }));
     async function logo(selector) {
         const img = page.locator(selector + " img").first();
         await img.waitFor({ state: "visible" });
@@ -277,6 +285,7 @@ try {
             assert.equal(await page.innerText(".sourceTools [role=status]"), "2 ativas · 1 pausada");
             const rows = page.locator(".sourceTable tbody tr");
             assert.equal(await rows.count(), 3);
+            assert.deepEqual(await avatars(rows), ["PF", "PF", "PF"]);
             assert.equal(await rows.first().locator("button").innerText(), "105 processos");
             assert.equal(await rows.first().locator(".sourceCoverage").innerText(), "SP, MS");
             assert.equal(await rows.nth(1).locator(".sourceIdentity b").innerText(), "Rafael Martins de Oliveira");
@@ -295,6 +304,8 @@ try {
             assert.equal(await page.textContent(".sourceTable thead th"), "Pessoa ou Empresa");
             assert.equal(await rows.first().locator(".sourceIdentity b").innerText(), "Sofia Teixeira");
             assert.equal(await rows.first().locator("small").innerText(), "CPF final 236-48");
+            assert.deepEqual(await avatars(rows), ["PF", "PF", null]);
+            assert.ok(await rows.last().locator(".sourceIdentity .square svg").isVisible());
             assert.equal(await page.locator(".sourceTable img").count(), 0);
             assert.doesNotMatch(await page.innerText(".sourceTable"), /00000023648/);
             await click(".sourceFooter summary");
@@ -443,6 +454,47 @@ try {
     await input.fill("");
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("#modal").isVisible(), false);
+
+    // O documento de um cliente não identifica o polo oposto nem resolve homônimos.
+    const cpf = "00000023648", cnpj = "12ABC34501DE35";
+    const client = (index, hub, doc) => ({ ...cases[index], client: hub.toUpperCase(), hub, doc });
+    const identities = {
+        ...data,
+        cases: [
+            client(0, "Horizonte da Serra", cnpj), client(1, "Sofia Teixeira", cpf),
+            client(2, "Nome Ambíguo", cnpj), client(3, "Nome Ambíguo", cpf),
+        ],
+        sources: [
+            { name: "Horizonte da Serra", type: "CNPJ", doc: cnpj, docSuffix: "01DE-35", on: true },
+            { name: cpf, type: "CPF", doc: cpf, docSuffix: "236-48", on: true },
+        ],
+    };
+    await page.route("**/studio?identidades", (route) =>
+        route.fulfill({ contentType: "text/html", body: template.replace(/{!!.*?!!}/, JSON.stringify(identities)) }),
+    );
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto("http://localhost" + path + "?identidades#alertas");
+    await click('[data-focus="sources-people"]');
+    assert.deepEqual(await avatars(page.locator(".sourceIdentity")), ["PJ", "PF"]);
+    assert.match(await page.innerText(".sourceTable"), /Nome não informado/);
+    assert.doesNotMatch(await page.innerHTML(".sourceTable"), /12ABC34501DE35|00000023648/);
+    assert.ok(await page.locator(".sourceTable").evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await click(".sectionNav button:has-text('Quadro')");
+    await page.waitForSelector("#world .node.root");
+    assert.deepEqual(await avatars(page.locator("#world .node.root")), ["PJ"]);
+    await click(".boardName");
+    const group = (name) => page.locator(".boardChoice").filter({ hasText: name });
+    assert.deepEqual(await avatars(group("Horizonte da Serra")), ["PJ"]);
+    assert.deepEqual(await avatars(group("Sofia Teixeira")), ["PF"]);
+    assert.deepEqual(await avatars(group("Nome Ambíguo")), [null]);
+    assert.deepEqual(await avatars(group("Luísa Ferreira")), [null]);
+    await page.keyboard.press("Escape");
+    await click(".sectionNav button:has-text('Prazos')");
+    await click(".agendaTools button:has-text('Lista')");
+    await click(".scheduleList .taskName");
+    assert.deepEqual(await avatars(page.locator("#modal")), ["PF"]);
+    await page.keyboard.press("Escape");
 
     // Sem acompanhamentos, a criação ganha destaque e o erro da API preserva a inscrição.
     await page.setViewportSize({ width: 320, height: 640 });

@@ -78,7 +78,7 @@ body.dark #pfV4 {
     outline: 3px solid #41adf7;
     outline-offset: 2px;
 }
-#pfV4 svg {
+#pfV4 svg:where(:not([data-icone-ficha])) {
     height: 19px;
     width: 19px;
     flex: none;
@@ -114,20 +114,18 @@ body.dark #pfV4 {
 #pfV4 .vHero {
     padding: 24px 28px 0;
 }
-#pfV4 .vAvatar,
+#pfV4 .vAvatar {
+    width: 64px;
+    height: 64px;
+}
 #pfV4 .symbol {
     display: grid;
     place-items: center;
     color: var(--a);
     background: var(--soft);
-    border-radius: 14px;
-    width: 64px;
-    height: 64px;
     font-size: 24px;
     font-weight: 650;
     flex: none;
-}
-#pfV4 .symbol {
     width: 34px;
     height: 34px;
     border-radius: 10px;
@@ -396,7 +394,9 @@ body.dark #pfV4 {
     height: 2px;
     background: var(--a);
 }
-#pfV4 .vGraph .symbol {
+#pfV4 .vGraph .symbol,
+#pfV4 .vGraph .nodeAvatar {
+    display: grid;
     margin: 0 auto 9px;
 }
 #pfV4 .vGraph button {
@@ -478,7 +478,6 @@ body.dark #pfV4 {
     #pfV4 .vAvatar {
         width: 42px;
         height: 42px;
-        font-size: 17px;
     }
     #pfV4 h1 {
         font-size: 19px;

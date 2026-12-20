@@ -4,7 +4,6 @@ window.estudioAcervo = function ({
     api,
     esc,
     fmt,
-    initials,
     src,
     goals,
     category,
@@ -177,7 +176,7 @@ window.estudioAcervo = function ({
             )
             .join("")}</div>`;
     const avatar = (p) =>
-        `<span class="avatar ${p.documento.length === 14 ? "company" : ""}">${p.documento.length === 14 ? icon("empresa") : p.nome ? esc(initials(p.nome)) : icon("pessoa")}</span>`;
+        identidadeEstudio.avatar(identidadeEstudio.tipo(p.tipo_pessoa, p.documento));
     const personName = (p) => {
         const nome = p.nome?.trim();
         if (nome && compactDocument(nome) !== p.documento) return tituloEstudio(nome);

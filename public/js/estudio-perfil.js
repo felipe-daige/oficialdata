@@ -1,7 +1,7 @@
 // Carregado na primeira abertura de uma ficha.
 export function createProfile({
-    $, all, setHeader, api, toast, esc, escapeHtml, fmt, icon, initials, start, src, normalizeText,
-    kind, label, nodeDocument, nodeDocumentLine, contactActions, copyContact, contactText, seenDate, catalogSheet,
+    $, all, setHeader, api, toast, esc, escapeHtml, fmt, icon, start, src, normalizeText,
+    kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, contactActions, copyContact, contactText, seenDate, catalogSheet,
     mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
     profileTrail, wide, fieldKey, sourceKeys, agreement, parentRoles, badgeStyle, offerAmount,
 }) {
@@ -211,7 +211,8 @@ export function createProfile({
             { p, dados: d } = f;
         const nodes = new Map(rede.nos.map((n) => [n.id, n]));
         const root = nodes.get(rede.raiz) || {};
-        const pj = p.documento.length === 14;
+        const profileType = identidadeEstudio.tipo(p.tipo_pessoa || root.tipo_pessoa, p.documento);
+        const pj = profileType === "PJ";
         const name =
             p.nome ||
             d.resumo?.nome ||
@@ -588,12 +589,12 @@ export function createProfile({
         ];
         const sharedPhone = graph[1] && sharedWith(graph[1].n)[0];
         const sharedNode = sharedPhone
-            ? `<div class="stem vShared"></div><div class="vNode"><span class="warn">Telefone em comum</span><b>${esc(label(sharedPhone))}</b>${nodeDocumentLine(sharedPhone)}<small>Indício de vínculo</small>${pessoas[sharedPhone.id] ? `<a class="link" href="#perfil/${Number(pessoas[sharedPhone.id])}">Abrir ficha</a>` : ""}</div>`
+            ? `<div class="stem vShared"></div><div class="vNode">${nodeAvatar(sharedPhone)}<span class="warn">Telefone em comum</span><b>${esc(label(sharedPhone))}</b>${nodeDocumentLine(sharedPhone)}<small>Indício de vínculo</small>${pessoas[sharedPhone.id] ? `<a class="link" href="#perfil/${Number(pessoas[sharedPhone.id])}">Abrir ficha</a>` : ""}</div>`
             : "";
         const graphNodes = graph
             .map(
                 (item, i) =>
-                    `<div><div class="stem"></div><div class="vNode"><span class="symbol">${icon(["pin", "telefone", "empresa"][i])}</span><small>${graphLabels[i]}</small><b>${item ? esc(label(item.n)) : "Sem informação"}</b>${item ? `${nodeDocumentLine(item.n)}<small>${esc([shortSource(item.e), item.e.visto_em].filter(Boolean).join(" · "))}</small><button data-evidence="${i}">Ver origem</button>` : ""}</div>${i === 1 ? sharedNode : ""}</div>`,
+                    `<div><div class="stem"></div><div class="vNode">${item && nodeAvatar(item.n) || `<span class="symbol">${icon(["pin", "telefone", "doc"][i])}</span>`}<small>${graphLabels[i]}</small><b>${item ? esc(label(item.n)) : "Sem informação"}</b>${item ? `${nodeDocumentLine(item.n)}<small>${esc([shortSource(item.e), item.e.visto_em].filter(Boolean).join(" · "))}</small><button data-evidence="${i}">Ver origem</button>` : ""}</div>${i === 1 ? sharedNode : ""}</div>`,
             )
             .join("");
         const restore = profileTrail.at(-1)?.from === location.hash ? profileTrail.pop() : null;
@@ -613,7 +614,7 @@ export function createProfile({
         profileHeader(0);
         el.innerHTML = `<div id="pfV4"><div class="vMain">
         <article class="vHero">
-        <div class="vFlex"><div class="vAvatar">${/^\d/.test(name) ? icon(pj ? "empresa" : "pessoa") : esc(initials(name))}</div>
+        <div class="vFlex">${identidadeEstudio.avatar(profileType, "vAvatar")}
         <div class="pfIdentity"><small class="pfKicker">${pj ? "Pessoa Jurídica" : "Pessoa Física"}</small><div class="pfName"><h1>${esc(displayName)}</h1>${nameBadge()}</div><div class="vDocument"><button data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${esc(titleDoc)} sem pontuação">${esc(titleDoc)}<i>${icon("copiar")}</i></button>${!conflictingBirth && d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}</div></div>
         <div class="pfOverview">
             <div class="vTags">${tags.join("")}</div>
@@ -649,7 +650,7 @@ export function createProfile({
         <section class="vLog"><h3 class="vFlex">${icon("note")}Caderno</h3><div id="pfRecent"></div><button class="vInline" id="openNotes">Abrir anotações ${icon("arrow")}</button></section>
         </aside></div></div>
         <div data-page="1" hidden><div class="boardBar"><h2>Vínculos em Destaque</h2><button id="toBoard" class="primary">${icon("expandir")}Abrir quadro investigativo</button></div>
-        <article class="vGraph"><div class="vNode center"><b>${esc(displayName)}</b><br>${esc(titleDoc)}</div><div class="stem"></div><div class="branches">${graphNodes}</div></article></div>
+        <article class="vGraph"><div class="vNode center">${identidadeEstudio.avatar(profileType, "nodeAvatar")}<b>${esc(displayName)}</b><br>${esc(titleDoc)}</div><div class="stem"></div><div class="branches">${graphNodes}</div></article></div>
         <article data-page="2" class="vSheet more" id="pfSources" hidden><div class="vHeading"><h2>Origens por informação</h2></div>${Object.values(
             groups,
         )

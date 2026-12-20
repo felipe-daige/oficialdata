@@ -5,9 +5,15 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Home](produtos/landing.md) com botão para o catálogo geral e convite final compacto com ilustração da investigação.
+
 - [x] 20/12/2026 — [Nomes e documentos no Estúdio](plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) com grafia uniforme em Investigação, Processos e painéis da área logada.
 
+- [x] 20/12/2026 — [Identificação de fichas no Estúdio](plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) com silhueta para pessoas e prédio para empresas em perfis, miniaturas e painéis.
+
 - [x] 20/12/2026 — [Home de investigação](produtos/landing.md) com fontes junto ao CTA, ficha de Maria após a abertura, perguntas ilustradas e convite final.
+
+- [x] 20/12/2026 — [Imagem do RPA](plataforma/rpa/rebuild-rpa-1.md#4-o-build) com recorte corrigido, proxy e PJe preservados para a próxima recriação autorizada.
 
 - [x] 20/12/2026 — [OAB e alertas no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) com cartões no celular, tabela no desktop, preferências de avisos no topo e acesso à carteira por inscrição ou vigilância.
 
@@ -27,6 +33,8 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Abertura do acervo](produtos/investigacao/README.md#abertura-do-acervo) com casos paginados, resumo leve, vínculos em lote, Pessoas e módulos de perfil e quadro sob demanda.
 - [x] 20/12/2026 — [Estúdio no celular](produtos/investigacao/README.md#piloto-administrativo) com cadastro adaptado ao teclado, filtros legíveis e [navegação por toque](plataforma/sidebar.md#navegação-do-estúdio) em paisagem.
+
+- [x] 20/12/2026 — [TJAP PJe de 1º grau](provedores/tjap/smokes.md#2026-12-20-retomada-do-primeiro-grau) voltou ao estado operacional após consulta pública por CNPJ a R$ 0,00.
 
 - [x] 20/12/2026 — [Consumo do plano](plataforma/camada-consultas/cota-diaria.md#consumo-nas-telas) em Consultas, fichas, Estúdio, Investigação, Busca de Bens, Clara e descoberta de CPF em Relatórios.
 

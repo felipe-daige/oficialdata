@@ -178,7 +178,6 @@
         (d || "").length === 11
             ? d.replace(/(...)(...)(...)(..)/, "$1.$2.$3-$4")
             : (d || "").replace(/(..)(...)(...)(....)(..)/, "$1.$2.$3/$4-$5");
-    const initials = iniciaisEstudio;
     const src = (v) =>
         ({
             cadastro_quod: "Quod",
@@ -490,7 +489,7 @@
                   placa: "Placa",
               }[item.alvo_tipo] || "Outro";
     const workspace = window.estudioAcervo({
-        api, esc, fmt, initials, src, goals, category, compactDocument, normalizeText,
+        api, esc, fmt, src, goals, category, compactDocument, normalizeText,
         start, toast, icon, paths, setHeader,
     });
     function contactActions(value, edge = null, status = null) {
@@ -552,6 +551,12 @@
                     : n.estado === "bem"
                       ? "doc"
                       : "pessoa");
+    function nodeAvatar(n, classe = "nodeAvatar") {
+        // O grafo também atribui PF a sementes como placas sem titular conhecido.
+        if (n.raiz_provisoria || n.tipo_informacao || n.estado === "bem" || n.estado === "processo") return "";
+        return identidadeEstudio.avatar(identidadeEstudio.tipo(n.tipo_pessoa, n.documento), classe);
+    }
+    const nodeIcon = (n) => nodeAvatar(n) || `<span class="ico">${icon(kind(n))}</span>`;
     function nodeDocument(n) {
         if (!n || n.tipo_informacao || n.estado === "bem" || n.estado === "processo") return "";
         const doc = compactDocument(String(n.documento || ""));
@@ -799,8 +804,8 @@
         return styles.get(href);
     }
     const helpers = {
-        $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, initials, start, src, normalizeText,
-        kind, label, nodeDocument, nodeDocumentLine, contactActions, copyContact, contactText, seenDate, catalogSheet,
+        $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, start, src, normalizeText,
+        kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, nodeIcon, contactActions, copyContact, contactText, seenDate, catalogSheet,
         mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
     };
     let board, profile;

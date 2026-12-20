@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Pessoas, Consultas, resumo, ficha e quadro seguem a [identificação de fichas do Estúdio](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio). A silhueta identifica uma pessoa e o prédio identifica uma empresa.
+
+Log 20/12/2026 — A ficha lateral mantém o tipo ao carregar o nome. A seleção de várias fichas em Consultas usa o ícone de grupo. Placas, telefones e outros itens do quadro mantêm os marcadores próprios.
+
 - [x] 20/12/2026 — [Abertura do acervo](#abertura-do-acervo) com busca em todos os casos, leitura do resumo sem grafo e módulos de quadro e perfil sob demanda. Apenas o administrador titular com acesso a Consultas pode usar as rotas.
 
 - [x] 20/12/2026 — **Pessoas** e o seletor mostram as fichas salvas durante a sincronização. Com o acervo vazio, o primeiro lote pode aparecer antes de terminar a importação. Falhas preservam a lista e oferecem nova tentativa. O catálogo carrega ao abrir Consultas. Os exemplos ficam para a primeira prévia.

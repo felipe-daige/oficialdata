@@ -37,9 +37,3 @@ test('Estúdio preserva os identificadores e os endereços, inclusive no meio de
         'Joao.SILVA@exemplo.test', 'https://exemplo.test/Api/verItem', 'prova ORIGINAL_v2.PDF',
     ]) assert.equal(tituloEstudio(texto), texto);
 });
-
-test('As iniciais ignoram os conectivos no meio do nome', () => {
-    assert.equal(context.iniciaisEstudio('  Marina da Costa Prado  '), 'MC');
-    assert.equal(context.iniciaisEstudio('joão DOS   santos'), 'JS');
-    assert.equal(context.iniciaisEstudio('Érica'), 'É');
-});

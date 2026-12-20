@@ -14,7 +14,7 @@
         @foreach($members as $member)
             <article>
                 <div class="reportTarget">
-                    <span class="ico">{{ mb_strtoupper(mb_substr($member->user->name, 0, 1)) }}</span>
+                    <span class="ico" data-icon="pessoa"></span>
                     <div>
                         <h2 data-titulo-estudio>{{ $member->user->name }} {{ $member->user->sobrenome }}</h2>
                         <small>{{ $member->user->email }}</small>

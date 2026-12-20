@@ -11,6 +11,10 @@ tags: [produtos, consulta-cnpj]
 
 ## Monitoramento no Estúdio
 
+- [x] 20/12/2026 — A lista e o detalhe usam a mesma [identificação de fichas](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) para pessoas e empresas.
+
+Log 20/12/2026 — A classificação usa `Documento` para distinguir CPF de CNPJ, inclusive alfanumérico. Grupos mantêm o símbolo coletivo.
+
 - [x] 20/12/2026 — O titular segue o [padrão do Estúdio](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) em alertas, lista e detalhes do monitoramento.
 
 Log 20/12/2026 — Conferidos o filtro sem acentos e a identificação do diálogo pelo nome visível do titular.
