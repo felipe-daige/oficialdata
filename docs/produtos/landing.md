@@ -15,7 +15,9 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 A home (`resources/views/landing_page/paginas/inicio.blade.php`) usa o exemplo fictício de Maria A. Souza para explicar como seguir um vínculo do CPF ao CNPJ.
 
 - [x] 20/12/2026 — “Quem você quer investigar?” abre a home. “Iniciar investigação” leva ao cadastro gratuito e preserva o perfil nas páginas por público. O visitante também pode consultar um CNPJ sem cadastro, falar com um especialista ou abrir a ficha com PDF.
-- A pasta 3D conecta quatro resultados em HTML. Cada cartão abre o assunto correspondente em “O que você descobre”. A página mantém os exemplos e as âncoras disponíveis sem JavaScript. A pasta tem prioridade de carregamento e as três imagens de “Como funciona” carregam sob demanda.
+- [x] 20/12/2026 — A ficha de investigação reúne o retrato ilustrado de Maria e quatro resultados. Cada linha leva ao assunto correspondente em “O que você descobre”. O retrato em WebP tem prioridade de carregamento. A ficha, as abas e os exemplos reutilizam os seis ícones SVG de `partials/home/icones-assuntos.blade.php`.
+- “Como funciona” retoma “Do documento ao comprovante.” com três telas em HTML. Elas mostram a entrada do documento, a seleção de consultas e a origem do resultado. O exemplo lembra que o preço aparece antes da confirmação, pois varia conforme a consulta e o plano. Sem JavaScript, as etapas aparecem em sequência e os links para os exemplos continuam acessíveis.
+- O componente `x-landing-contato` usa `support.comercial_whatsapp_url` para o link “Falar com especialista” e o atalho compacto da barra móvel. O botão azul continua reservado para o cadastro.
 - O topo, os exemplos de Maria e o fechamento compartilham `FichaFechamento::para('home')`. Ao mudar uma ficha, confira também o PDF de exemplo da página. A home e as quatro páginas por público usam `ResumoFontesPublicas::catalogoComDestaques()` nas contagens e no modal. Valores a receber fica fora desse recorte. O catálogo de preços mantém a consulta.
 
 ## Histórico das seções
@@ -89,6 +91,7 @@ usuário 1.
 
 ## Log
 
+- 20/12/2026 — Ficha ilustrada, seis ícones por assunto, contato por WhatsApp em formato de link e retorno das três telas de “Como funciona”.
 - 20/12/2026 — Abertura investigativa, cartões com links para exemplos, três passos ilustrados e PDFs de home, advocacia e crédito revisados. A antiga seção “Além da consulta” saiu da home.
 
 - 10/12/2026 — Bloco "Imóveis" do catálogo em Imobiliárias sem os 14 chips de pedidos (repetiam "Pedidos ao cartório"): no lugar, parede com 6 órgãos (ONR, Prefeitura de SP, SPU, Incra, Bombeiros SP, Receita), numa fileira só.

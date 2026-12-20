@@ -37,7 +37,7 @@
       </ul>
       <div class="home-api__acoes">
         <a class="btn home-cta home-cta--branco" href="{{ \App\Support\Marca::urlApi('/docs') }}" target="_blank" rel="noopener">Ver a documentação</a>
-        <a class="btn home-cta home-cta--contorno" href="{{ config('support.comercial_whatsapp_url') }}" target="_blank" rel="noopener">Falar com especialista</a>
+        <x-landing-contato />
       </div>
     </div>
   </div>

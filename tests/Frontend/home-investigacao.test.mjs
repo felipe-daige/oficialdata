@@ -209,9 +209,15 @@ async function testarPagina(caminho, width, height, theme) {
         trecho.setEnd(el.firstChild, numero.index + numero[0].length);
         if (trecho.getClientRects().length > 1) erros.push(el.textContent);
       }
-      for (const el of document.querySelectorAll('.descobre__painel, .pub-linha__txt, .fecho-linha__rotulo')) {
+      for (const el of document.querySelectorAll('.descobre__painel, .pub-linha__txt, .fecho-linha__rotulo, .rede__dado, .rede__cab')) {
         if (el.getBoundingClientRect().right > innerWidth || el.scrollWidth > el.clientWidth + 1) erros.push(el.className);
       }
+      for (const el of document.querySelectorAll('.cf-mock, .cf-item, .cf-campo, .cf-pdf')) {
+        if (el.scrollWidth > el.clientWidth + 1) erros.push(el.className);
+      }
+      const cpf = document.querySelector('.cf-campo__valor').getBoundingClientRect();
+      const consultar = document.querySelector('.cf-campo__botao').getBoundingClientRect();
+      if (cpf.bottom <= consultar.top || cpf.top >= consultar.bottom) erros.push('CPF e botão em linhas diferentes');
       return erros;
     });
     assert.deepEqual(cortes, [], 'Documentos quebrados ou texto fora da ficha');
@@ -221,6 +227,12 @@ async function testarPagina(caminho, width, height, theme) {
       const cards = await rede.locator('[data-rede-card]:visible').all();
       assert.equal(cards.length, 4);
       await rede.locator('img').evaluate(imagem => imagem.decode());
+      const icones = await page.locator('use[href^="#od-cat-"]').evaluateAll(lista =>
+        lista.filter(icone => icone.ownerSVGElement.getClientRects().length).map(icone => icone.getBBox().width),
+      );
+      // As seis cópias no cabeçalho dos resultados ficam ocultas no celular.
+      assert.equal(icones.length, width < 440 ? 10 : 16);
+      assert.ok(icones.every(largura => largura > 0), 'Ícone de assunto sem desenho');
       const iniciar = page.locator('#topo .home-cta').first();
       assert.equal(await iniciar.getAttribute('href'), new URL('/cadastro', base).href);
       const botao = await iniciar.boundingBox();
@@ -257,9 +269,9 @@ async function testarPagina(caminho, width, height, theme) {
     await page.screenshot({path: `${prefixo}-topo.png`});
     item.contraste = await medirContraste(page, [
       '.home-topo__olho', '.home-topo__apoio', '.home-topo__nota', '.home-topo__cnpj',
-      '.home-topo .home-cta', '.home-topo .home-cta--claro', '.rede__fonte', '.rede__legenda a',
-      '.como-funciona__olho', '.como-funciona__tela p', '.pub-topo__cta',
-      '.fecho__texto p', '.fecho__cta', '.fecho__cta--contorno', '.fecho-linha__rotulo',
+      '.home-topo .home-cta', '#topo .contato-especialista', '.rede__cab', '.rede__fonte', '.rede__legenda a',
+      '.como-funciona__olho', '.cf-nota', '.cf-estado', '.cf-total', '.cf-origem', '.cf-campo__botao', '.pub-topo__cta',
+      '.fecho__texto p', '.fecho__cta', '.fecho .contato-especialista', '.home-api .contato-especialista', '.fecho-linha__rotulo',
       '.home-api__texto p', '.home-api__codigo code', '.home-api__pontos a',
     ]);
     for (const [seletor, contraste] of Object.entries({...item.contraste, ...item.contrasteBarra})) {

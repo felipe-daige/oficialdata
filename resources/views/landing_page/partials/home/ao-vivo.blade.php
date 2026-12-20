@@ -1,6 +1,7 @@
 @php($ficha = \App\Support\Landing\FichaFechamento::para('home'))
 <div class="home-live" data-home-live>
 
+@include('landing_page.partials.home.icones-assuntos')
 @include('landing_page.partials.home.topo')
 @include('landing_page.partials.home.para-quem')
 @include('landing_page.partials.home.fontes-oficiais')

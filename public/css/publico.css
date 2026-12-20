@@ -35,8 +35,6 @@
 .publico .pub-topo__cta.btn--primary { background: #1d5fd6; font-weight: 700; }
 .publico .pub-topo__cta.btn--primary:hover { background: #184eb0; }
 .publico .pub-topo__cta:focus-visible { outline: 3px solid var(--acento); }
-.publico .pub-topo__cta--contato { background: var(--surface); }
-.publico .pub-topo__cta svg { width: 19px; height: 19px; color: var(--ok); }
 .publico .pub-topo__nota { margin: 14px 0 0; font-size: 14px; color: var(--text); }
 .publico .pub-ficha { flex: 0 1 470px; min-width: 0; margin: 0; overflow: hidden; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 30px 70px -36px rgba(13, 28, 48, .5); }
 .publico .pub-ficha__cab { display: flex; align-items: center; gap: 12px; padding: 16px 18px; background: #0d1c30; color: #f6f8fb; }

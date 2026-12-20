@@ -44,11 +44,24 @@ it('abre com investigação, duas saídas e a rede de exemplo', function () {
 
     $rede = $xpath->query('.//figure[@data-rede]', $topo)->item(0);
     expect(homeInvestigacaoTexto($rede))->toContain('Maria A. Souza', 'Dados fictícios')
-        ->and($xpath->query('.//img[@fetchpriority="high"]', $rede)->item(0)?->getAttribute('src'))->toBe(asset('images/landing/home/caso.webp'))
+        ->and($xpath->query('.//img[@fetchpriority="high"]', $rede)->item(0)?->getAttribute('src'))->toBe(asset('images/landing/home/maria-gravura.webp'))
         ->and($xpath->query('.//a[@href="#fechamento"]', $rede)->length)->toBe(1)
         ->and($xpath->query('//*[@id="fechamento"][@tabindex="-1"]')->length)->toBe(1);
 
+    $contatos = $xpath->query('//a[@aria-label="Falar com especialista no WhatsApp"]');
+    expect($contatos->length)->toBe(4);
+    foreach ($contatos as $contato) {
+        expect($contato->getAttribute('href'))->toBe(config('support.comercial_whatsapp_url'))
+            ->and($contato->getAttribute('target'))->toBe('_blank')
+            ->and($contato->getAttribute('rel'))->toContain('noopener')
+            ->and($xpath->query('.//svg[@aria-hidden="true"]', $contato)->length)->toBeGreaterThan(0);
+    }
+
     $cards = $xpath->query('.//*[@data-rede-card]', $rede);
+    foreach ($cards as $card) {
+        $simbolo = '#od-'.substr($card->getAttribute('href'), 1);
+        expect($xpath->query('.//use', $card)->item(0)?->getAttribute('href'))->toBe($simbolo);
+    }
     expect(array_map(fn ($card) => $card->getAttribute('href'), iterator_to_array($cards)))
         ->toBe(['#cat-empresas', '#cat-imoveis', '#cat-juridico', '#cat-dividas']);
     expect(array_map(homeInvestigacaoTexto(...), iterator_to_array($cards)))->toBe([
@@ -79,6 +92,9 @@ it('mostra as seis categorias como seletor, com duas linhas de etiquetas e um ex
     foreach ($ids as $k => $id) {
         $aba = $abas->item($k);
         $painel = $xpath->query('//section[@id="descobre"]//*[@role="tabpanel"][@id="'.$id.'"]')->item(0);
+        expect($xpath->query('//symbol[@id="od-'.$id.'"]')->length)->toBe(1)
+            ->and($xpath->query('.//use', $aba)->item(0)?->getAttribute('href'))->toBe('#od-'.$id)
+            ->and($xpath->query('.//use', $painel)->item(0)?->getAttribute('href'))->toBe('#od-'.$id);
         expect($painel)->not->toBeNull()
             ->and($aba->getAttribute('aria-controls'))->toBe($id)
             ->and($aba->getAttribute('aria-selected'))->toBe($k === 0 ? 'true' : 'false')
@@ -157,12 +173,19 @@ it('explica em três passos e fala com quatro públicos', function () {
     $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
 
     $passos = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//section[@id="como-funciona"]//ol/li//h3')));
-    expect($passos)->toBe(['Defina quem investigar', 'Siga os vínculos', 'Confira as fontes']);
+    expect($passos)->toBe(['Digite o documento', 'Marque o que quer saber', 'Receba com a origem']);
 
     $abas = $xpath->query('//section[@id="como-funciona"]//*[@role="tablist"]/*[@role="tab"]');
-    expect(array_map(homeInvestigacaoTexto(...), iterator_to_array($abas)))->toBe(['1 Busque', '2 Explore', '3 Confira']);
-    $imagens = $xpath->query('//section[@id="como-funciona"]//li/img[@loading="lazy"]');
-    expect($imagens->length)->toBe(3);
+    expect(array_map(homeInvestigacaoTexto(...), iterator_to_array($abas)))->toBe(['1 Digite', '2 Marque', '3 Receba']);
+    $telas = $xpath->query('//section[@id="como-funciona"]//li/div[@role="img"]');
+    expect($telas->length)->toBe(3)
+        ->and(homeInvestigacaoTexto($telas->item(0)))->toContain('CPF ou CNPJ', 'Consultar')
+        ->and(homeInvestigacaoTexto($telas->item(1)))->toContain('Imóveis', 'Processos', 'Veja o preço antes de confirmar')
+        ->not->toContain('de graça', 'R$ 0,00')
+        ->and(homeInvestigacaoTexto($telas->item(2)))->toContain('Origem: TJSP', 'Comprovante.pdf');
+    foreach ($telas as $tela) {
+        expect($tela->getAttribute('aria-label'))->not->toBeEmpty();
+    }
     foreach ($abas as $aba) {
         $id = $aba->getAttribute('aria-controls');
         expect($xpath->query('//section[@id="como-funciona"]//ol/li[@id="'.$id.'"][not(@hidden)]')->length)->toBe(1);

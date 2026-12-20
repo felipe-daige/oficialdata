@@ -27,7 +27,7 @@ it('apresenta as seções da home de investigação na ordem', function () {
         'Quem você quer investigar?',
         'Direto da fonte oficial',
         'O que você descobre',
-        'Do CPF à rede de vínculos',
+        'Do documento ao comprovante.',
         'Comece grátis. Assine quando consultar todo dia.',
         'Leve as consultas para o seu sistema.',
         'Perguntas frequentes',
