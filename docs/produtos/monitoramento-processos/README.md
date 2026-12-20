@@ -7,6 +7,10 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
+- [x] 20/12/2026 — **OAB e alertas** fica junto de **Quadro** em todas as telas do Estúdio de Processos. O sino e o texto permanecem visíveis enquanto as demais abas rolam. Até 374 px o rótulo é **Alertas**. No painel e no Acervo, quem tem acesso ao Estúdio pode abrir `/app/processos/studio#alertas` direto pela barra de abas.
+
+Log 20/12/2026 — Conferidos o acesso por teclado e toque, a volta para Prazos e os temas claro e escuro. O link do painel e do Acervo abre a página completa. As demais abas preservam a navegação SPA.
+
 - [x] 20/12/2026 — O topo de Processos indica a seção à esquerda, como em **Início › Processos › Prazos**, e mantém **Buscar processos** e o tema à direita. A busca e a trilha oferecem retorno à tela anterior. As abas rolam na horizontal em telas estreitas e **OAB e alertas** fica acessível ao lado delas.
 
 Log 20/12/2026 — **Início** volta à entrada do Estúdio e **Processos** abre a visão geral do módulo. Busca e trilha preservam o histórico de navegação.
@@ -30,7 +34,7 @@ Log 20/12/2026 — Validados o total de páginas da caixa, a troca de página no
 Log de 20/12/2026 — Regressão do Estúdio de Processos em seis tamanhos nos temas claro e escuro.
 
 - [x] 20/12/2026 — A rota `/app/processos/studio` abre o piloto para o titular administrador com acesso a Processos. O menu do Estúdio, a barra lateral administrativa, o topo de Processos e o Ctrl+K abrem a tela. O painel atual permanece acessível.
-- [x] 20/12/2026 — Quadros da carteira permite escolher a parte, conferir os processos e abrir o painel no quadro ou a trilha completa. O botão OAB e alertas fica no topo de Processos e mantém o endereço `#alertas`.
+- [x] 20/12/2026 — Quadros da carteira permite escolher a parte, conferir os processos e abrir o painel no quadro ou a trilha completa. A aba OAB e alertas fica no topo de Processos e mantém o endereço `#alertas`.
 - [x] 20/12/2026 — O Estúdio mantém a sigla junto à marca do tribunal e identifica as origens por texto e ícone. Os cartões do quadro destacam a primeira parte do polo oposto quando o polo do nome central é conhecido. O painel lateral preserva a identificação dos dois polos.
 
 A carteira envia apenas as marcas dos tribunais presentes, com o recorte de `LogoTribunal` e as imagens locais de `LogoMiniatura`. Uma marca ausente ou indisponível dá lugar ao ícone de tribunal. A [marca oficial da OAB](https://www.oab.org.br/institucionalinstituicao/marcaoficial) usa o [arquivo da OAB Nacional](https://s.oab.org.br/imagens/marcas-oab/oab/positiva/2x/oab-nc.png) salvo em `public/images/orgaos/oab-nacional.png`. Ela identifica a inscrição. O canal de publicação continua identificado como DJEN.

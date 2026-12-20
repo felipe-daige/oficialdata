@@ -655,7 +655,7 @@ button.smallBtn {
     max-width: var(--studio-width);
     margin-inline: auto;
     padding-inline: var(--studio-x);
-    gap: 12px;
+    gap: clamp(16px, 1.65vw, 30px);
     align-items: stretch;
     border-bottom: 1px solid var(--edge);
 }
@@ -663,9 +663,10 @@ button.smallBtn {
     justify-content: end;
 }
 
+/* Só as outras abas rolam. O link de alertas continua ao lado delas. */
 .sectionNav {
     display: flex;
-    gap: clamp(14px, 1.65vw, 30px);
+    gap: inherit;
     align-items: stretch;
     min-width: 0;
     overflow-x: auto;
@@ -676,8 +677,11 @@ button.smallBtn {
 }
 .sectionNav.moreLeft { --left: 18px; }
 .sectionNav.moreRight { --right: 18px; }
-.sectionNav button:focus-visible { outline-offset: -3px; }
-.sectionNav button {
+#appbar :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: -3px;
+}
+#appbar :is(button, a) {
     font-size: 14px;
     padding: 3px 0 0;
     min-width: max-content;
@@ -687,12 +691,12 @@ button.smallBtn {
     border-bottom: 3px solid transparent;
     border-radius: 0;
 }
-.sectionNav button:hover,
-.sectionNav .on {
+#appbar :is(button, a):hover,
+#appbar [aria-current="page"] {
     color: var(--blue);
     background: none;
 }
-.sectionNav .on {
+#appbar [aria-current="page"] {
     border-color: var(--blue);
     font-weight: 625;
 }
@@ -703,19 +707,18 @@ button.smallBtn {
     border-radius: 10px;
     justify-content: center;
 }
-.quick {
-    margin-left: auto;
-    flex-wrap: nowrap;
-    flex-shrink: 0;
-    gap: 9px;
-}
-.quick button {
+#appbar .prefs {
+    flex: none;
+    gap: 6px;
+    padding-inline: 6px;
+    margin-inline: -6px;
     white-space: nowrap;
-    font-size: 14px;
 }
-.quick .on {
-    background: var(--pale);
+#appbar .prefs svg {
     color: var(--blue);
+}
+#appbar .prefs .tiny {
+    display: none;
 }
 #modal {
     padding: 0;
@@ -2540,12 +2543,6 @@ button.smallBtn {
     }
 }
 @media (max-width: 1280px) {
-    .sectionNav {
-        gap: 18px;
-    }
-    .quick {
-        gap: 3px;
-    }
     .workspaceContent {
         padding: 24px 28px 48px;
     }
@@ -2560,12 +2557,6 @@ button.smallBtn {
 @media (max-width: 1170px) {
     :root {
         --pad: 18px;
-    }
-    #appbar .prefs span {
-        display: none;
-    }
-    #appbar .prefs {
-        padding-inline: 10px;
     }
     .homeGrid {
         grid-template-columns: minmax(0, 1fr) 335px;
@@ -2617,9 +2608,6 @@ button.smallBtn {
     }
 }
 @media (max-width: 1060px) {
-    .sectionNav {
-        gap: 16px;
-    }
     .workspaceContent {
         padding-inline: 21px;
     }
@@ -2720,9 +2708,6 @@ button.smallBtn {
     }
 }
 @media (min-width: 821px) and (max-width: 960px) {
-    #appbar .sectionNav {
-        gap: 17px;
-    }
     .screen-inbox .mailbox {
         grid-template-columns: 315px minmax(0, 1fr);
     }
@@ -2817,22 +2802,10 @@ button.smallBtn {
         display: inline-flex;
     }
     #appbar {
-        padding-inline: 14px 8px;
-        gap: 6px;
-    }
-    #appbar .sectionNav {
-        gap: 18px;
+        padding-inline: 14px;
     }
     .sectionNav .num {
         padding: 1px 5px;
-    }
-    #appbar .prefs {
-        padding: 8px;
-        min-height: 44px;
-    }
-    #appbar .quick svg {
-        width: 19px;
-        height: 19px;
     }
     .workspaceContent {
         padding: 20px 17px 50px;
@@ -3454,6 +3427,12 @@ button.smallBtn {
     }
 }
 @media (max-width: 374px) {
+    #appbar .prefs span {
+        display: none;
+    }
+    #appbar .prefs .tiny {
+        display: inline;
+    }
     .focusTask .agendaArt {
         opacity: 0.48;
     }
@@ -3487,17 +3466,8 @@ button.smallBtn {
 }
 
 /* Ajustes de navegação e agenda */
-#appbar .quick .tiny,
 .weekPhone {
     display: none;
-}
-@media (max-width: 1170px) {
-    #appbar .quick .prefs .tiny {
-        display: inline;
-    }
-}
-#appbar .quick button span:not(.tiny) {
-    min-width: 0;
 }
 .agendaArt {
     right: 0;

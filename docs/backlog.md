@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [OAB e alertas](produtos/monitoramento-processos/README.md#estúdio-de-processos) ao lado de Quadro no Estúdio e com acesso direto pelo painel de Processos e pelo Acervo.
+
 - [x] 20/12/2026 — [Documentos no Estúdio](produtos/arquivos/README.md#documentos-no-estúdio) abre sem ler o conteúdo de cada arquivo e ativa os cartões ao abrir o painel.
 
 - [x] 20/12/2026 — [Resumo do plano no Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com uma linha por cota, período e saldo disponível em tons neutros.

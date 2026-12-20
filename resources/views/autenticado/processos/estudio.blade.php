@@ -19,10 +19,12 @@
     <x-estudio.sidebar />
     <x-estudio.header />
     <main>
-        <div id="appbar">
-            <nav class="sectionNav" aria-label="Processos"></nav>
-            <div class="flex quick"></div>
-        </div>
+        <nav id="appbar" aria-label="Processos">
+            <div class="sectionNav"></div>
+            <a href="#alertas" class="prefs" aria-label="OAB e alertas" title="OAB e alertas">
+                <span>OAB e alertas</span><span class="tiny">Alertas</span>
+            </a>
+        </nav>
         <section id="content" aria-label="Área de trabalho">
             <noscript>Ative o JavaScript ou <a href="{{ route('app.processos.index') }}">abra a versão atual de Processos</a>.</noscript>
         </section>
