@@ -38,7 +38,7 @@ it('reabre a mesma ficha em dois casos e protege edição concorrente', function
         ->assertJsonStructure(['casos' => [['updated_at']]]);
     $id = DB::table('pessoas')->value('id');
     $this->getJson(ESTUDIO.'/ficha/'.$id)->assertOk()->assertJsonCount(2, 'origens');
-    $this->getJson(ESTUDIO.'/catalogo/'.$id)->assertOk()->assertJsonStructure(['*' => ['chave', 'grupo', 'esfera', 'marca' => ['nome', 'logo', 'fundo']]]);
+    $this->getJson(ESTUDIO.'/catalogo/'.$id)->assertOk()->assertJsonStructure(['*' => ['chave', 'grupo', 'esfera', 'preco_label', 'marca' => ['nome', 'logo', 'fundo']]]);
     $payload = ['layout' => ['nota' => 'Anotação interna'], 'revisao' => 0];
     $this->putJson($url, $payload)->assertOk();
     $this->putJson($url, $payload)->assertConflict();
@@ -109,6 +109,17 @@ it('abre perfil sem criar caso e mantém notas e marcas isoladas por conta e rev
     $this->putJson($url, $dados)->assertOk()->assertJsonPath('revisao', 1);
     $this->putJson($url, $dados)->assertConflict();
     $this->postJson($url)->assertJsonPath('estado.nota', 'Nota da ficha')->assertJsonPath('estado.marcas.info_telefone_demo', 'confirmado');
+    $dados['revisao'] = 1;
+    $dados['marcas']['info_telefone_demo'] = 'sem_resposta';
+    $this->putJson($url, $dados)->assertOk()->assertJsonPath('tentativas.0.antes', 'confirmado');
+    $dados['revisao'] = 2;
+    $this->putJson($url, $dados)->assertOk()->assertJsonCount(2, 'tentativas');
+    $dados['revisao'] = 3;
+    $this->putJson($url, ['tentativa' => 'info_telefone_demo'] + $dados)->assertOk()->assertJsonCount(3, 'tentativas');
+    $dados['revisao'] = 4;
+    $this->putJson($url, ['desfazer' => true] + $dados)->assertOk()->assertJsonCount(2, 'tentativas');
+    $this->postJson($url)->assertJsonPath('estado.tentativas.0.estado', 'sem_resposta');
+    $this->putJson($url, ['marcas' => ['x' => 'invalido']] + $dados)->assertUnprocessable();
     $this->getJson(ESTUDIO.'/ficha/'.$id)->assertJsonMissingPath('p.perfil');
     $this->assertDatabaseCount('investigacoes', 0);
     $this->actingAs(User::factory()->create(['is_admin' => true]));
