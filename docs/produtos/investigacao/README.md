@@ -9,6 +9,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — A seleção de fontes atualiza os botões alterados, avisos e totais sem recriar o catálogo ou os filtros.
 - [x] 20/12/2026 — No celular, Consultas mantém o acesso à lista de pessoas e empresas durante a rolagem e prioriza as fichas escolhidas ao reabrir. A prévia fictícia fica recolhida após os requisitos, com seções por registro quando necessário.
 
 - [x] 20/12/2026 — Em Pessoas, cada ficha mostra nome e CPF ou razão social e CNPJ, inclusive quando descoberta por telefone ou placa. Casos e Casos recentes destacam a placa ou o telefone de origem mesmo depois da identificação. Nas buscas por nome, o documento aparece abaixo do nome ou como CPF/CNPJ a identificar. A tarefa fica em outra linha.
@@ -45,6 +46,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Seleção incremental em Consultas. Teste de foco e posição em `tests/Browser/estudio-selecao.mjs`.
 
 - 20/12/2026 — Ajustados menu móvel, seleção de fichas, painéis e exemplos expansíveis do catálogo administrativo.
 - 20/12/2026 — Separadas a identificação da ficha e a origem do caso. Busca por nome, título, tarefa, número, documento, placa e telefone em Casos. Consultas avulsas continuam no histórico sem criar casos automaticamente.

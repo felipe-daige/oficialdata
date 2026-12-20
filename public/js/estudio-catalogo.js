@@ -263,9 +263,16 @@ window.estudioCatalogo = function ({
   ];
   const saved = (j, i) => known.filter((r) => r.j === j && (i === undefined || r.i === i));
   const same = (j, i) => saved(j, i)[0];
+  function relevantResult(j, selection) {
+    const all = saved(j);
+    for (const i of selection) {
+      const result = all.find((r) => r.i === i);
+      if (result) return result;
+    }
+    return all[0];
+  }
   function hint(j, origin) {
-    const all = saved(j),
-      r = sel.flatMap((i) => saved(j, i))[0] || all[0];
+    const r = relevantResult(j, sel);
     if (!r) return '<span class="peek emptyPeek">' + I("clock") + "Sem resultado recente</span>";
     return btn(
       "peek:" + j + ":" + origin,
@@ -343,6 +350,14 @@ window.estudioCatalogo = function ({
     });
     return out.sort((a, b) => a[1] - b[1]).map((x) => x[0]);
   }
+  function serviceAction(i, on, prior) {
+    const x = db[i], available = x.s === "disponivel";
+    const verb = on ? "Retirar " : !available ? "Detalhes de " : prior ? "Consultar novamente · " : "Adicionar ";
+    return {
+      label: verb + services[i][0] + " · " + x.o,
+      icon: on ? "check" : !available || spKeys.includes(x.k) ? "right" : "plus",
+    };
+  }
   function serviceRow(i) {
     const x = db[i],
       s = services[i],
@@ -370,7 +385,7 @@ window.estudioCatalogo = function ({
         )
       : "";
     const can = x.s === "disponivel",
-      label = on ? "Retirar " : !can ? "Detalhes de " : last ? "Consultar novamente · " : "Adicionar ";
+      action = serviceAction(i, on, last);
     return (
       '<div class="svc ' +
       (last ? "prior" : "") +
@@ -385,10 +400,10 @@ window.estudioCatalogo = function ({
           '</small></span><span class="price">' +
           price(i) +
           '</span><span class="add">' +
-          I(on ? "check" : !can || spKeys.includes(x.k) ? "right" : "plus") +
+          I(action.icon) +
           "</span>",
         "service " + (on ? "selected" : "") + (last ? " hasPast" : "") + (!can ? " unavailable" : ""),
-        'aria-pressed="' + on + '" aria-label="' + label + esc(s[0]) + " · " + esc(x.o) + '"',
+        'aria-pressed="' + on + '" aria-label="' + esc(action.label) + '"',
       ) +
       previous +
       btn(
@@ -540,6 +555,47 @@ window.estudioCatalogo = function ({
     if (!who.length && state === "saved") state = "";
     renderList();
     renderPeople();
+    renderTarget();
+    renderTotals();
+  }
+  function renderTarget() {
+    const selected = who.length;
+    const names = (selected ? who : people.slice(0, 2).map((_, j) => j))
+      .slice(0, 2).map((j) => esc(people[j][0].split(" ")[0])).join(" · ");
+    const title = selected === 1 ? esc(people[who[0]][0]) : selected ? selected + " fichas selecionadas" : "Pessoas e empresas";
+    $("target").innerHTML =
+      btn(
+        "people",
+        (selected ? ava(who[0]) : sign("users")) +
+          '<span class="grow"><b>' + title + '</b><small>' +
+          (selected === 1 ? esc(maskDocument(who[0])) : names || "Buscar por nome, CPF ou CNPJ") +
+          '</small></span><span class="openList">' + (selected ? "Editar" : "Ver lista") + I("right") + "</span>",
+        "mobile target",
+        'aria-haspopup="dialog"',
+      ) + (selected === 1 ? hint(who[0], "p") : "");
+  }
+
+  // Marcar uma fonte não altera a lista filtrada. Preserve foco, rolagem e imagens.
+  function setSelection(next) {
+    const previous = sel;
+    sel = next;
+    for (const button of $("list").querySelectorAll(".service")) {
+      const i = Number(button.dataset.a.split(":")[1]);
+      const on = sel.includes(i);
+      if (button.classList.contains("selected") === on) continue;
+      const action = serviceAction(i, on, button.classList.contains("hasPast"));
+      button.classList.toggle("selected", on);
+      button.setAttribute("aria-pressed", String(on));
+      button.setAttribute("aria-label", action.label);
+      button.querySelector(".add").innerHTML = I(action.icon);
+    }
+    for (const peek of shadow.querySelectorAll("#people button.peek, #target button.peek")) {
+      const j = Number(peek.dataset.a.split(":")[1]);
+      if (relevantResult(j, previous) !== relevantResult(j, sel)) peek.outerHTML = hint(j, "p");
+    }
+    renderTotals();
+  }
+  function renderTotals() {
     let { rows, skip, total } = calc(),
       text = sel.length ? sel.length + (sel.length === 1 ? " serviço" : " serviços") : "Escolha uma consulta",
       selected = who.length,
@@ -588,19 +644,6 @@ window.estudioCatalogo = function ({
               (selected === 1 ? " ficha" : " fichas")
             : I("lock") + "Você confere antes de confirmar") +
       "</div>";
-    const names = (selected ? who : people.slice(0, 2).map((_, j) => j))
-      .slice(0, 2).map((j) => esc(people[j][0].split(" ")[0])).join(" · ");
-    const title = selected === 1 ? esc(people[who[0]][0]) : selected ? selected + " fichas selecionadas" : "Pessoas e empresas";
-    $("target").innerHTML =
-      btn(
-        "people",
-        (selected ? ava(who[0]) : sign("users")) +
-          '<span class="grow"><b>' + title + '</b><small>' +
-          (selected === 1 ? esc(maskDocument(who[0])) : names || "Buscar por nome, CPF ou CNPJ") +
-          '</small></span><span class="openList">' + (selected ? "Editar" : "Ver lista") + I("right") + "</span>",
-        "mobile target",
-        'aria-haspopup="dialog"',
-      ) + (selected === 1 ? hint(who[0], "p") : "");
     $("cart").innerHTML =
       btn(
         "chosen",
@@ -702,7 +745,7 @@ window.estudioCatalogo = function ({
     motion(false);
   }
   function recordPreview(j, action) {
-    const r = sel.flatMap((i) => saved(j, i))[0] || saved(j)[0];
+    const r = relevantResult(j, sel);
     if (!r) return '<span class="peek emptyPeek">' + I("clock") + "Sem resultado recente</span>";
     return btn(
       "peek:" + j + ":" + action,
@@ -1309,20 +1352,17 @@ window.estudioCatalogo = function ({
         d.querySelector(".dbody").scrollTop = restoreScroll;
         break;
       case "reuse":
-        sel = sel.filter((k) => k !== i);
-        render();
+        setSelection(sel.filter((k) => k !== i));
         d.close();
         break;
       case "repeat":
-        if (!sel.includes(i)) sel.push(i);
-        render();
+        if (!sel.includes(i)) setSelection([...sel, i]);
         d.close();
         break;
 
       case "s":
         if (!sel.includes(i) && intercept(i)) break;
-        sel = flip(sel, i);
-        render();
+        setSelection(flip(sel, i));
         if (sel.includes(i) && who.length && !who.some((j) => fits(i, j))) {
           pick();
           $("pickNotice").hidden = false;
@@ -1396,13 +1436,11 @@ window.estudioCatalogo = function ({
         chosen();
         break;
       case "remove":
-        sel = sel.filter((x) => x !== i);
-        render();
+        setSelection(sel.filter((x) => x !== i));
         chosen();
         break;
       case "clear":
-        sel = [];
-        render();
+        setSelection([]);
         d.close();
         break;
       case "close":
@@ -1418,9 +1456,8 @@ window.estudioCatalogo = function ({
         combinations();
         break;
       case "kit":
-        sel = [...new Set([...sel, ...kits[i][2]])];
+        setSelection([...new Set([...sel, ...kits[i][2]])]);
         d.close();
-        render();
         break;
       case "special":
         specialForm(i);
