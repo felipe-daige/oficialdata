@@ -132,7 +132,8 @@
         ["home", "Investigar", "#inicio"],
         ["rede", "Meus casos", "#casos"],
         ["pessoa", "Pessoas", "#pessoas"],
-        ["busca", "Consultas", "/app/consultas"],
+        ["busca", "Outros tipos de busca", "/app/investigacao"],
+        ["list", "Consultas", "/app/consultas"],
         ["processo", "Processos", "/app/processos"],
         ["doc", "Documentos", "/app/arquivos"],
         ["link", "Monitoramento", "/app/monitoramento"],
@@ -149,7 +150,7 @@
         wide = matchMedia("(min-width:821px)");
     function railOpen(open) {
         document.body.classList.toggle("expanded", open);
-        for (const b of all("#brand, #menu, #profileMenu")) {
+        for (const b of all("#brand, #menu, #profileMenu, #acervoMenu")) {
             b.setAttribute("aria-expanded", String(open));
             b.setAttribute("aria-controls", "rail");
             b.title = open ? "Recolher menu" : "Expandir menu";
@@ -174,6 +175,8 @@
     $("#theme").onclick = () => {
         dark = document.body.classList.toggle("dark");
         localStorage.setItem("od-estudio-tema", dark ? "dark" : "light");
+        const themeButton = $("#odstudio [data-act=theme]");
+        if (themeButton) themeButton.innerHTML = icon(dark ? "sun" : "moon");
         if (!wide.matches) railOpen(false);
     };
     document.addEventListener("keydown", (e) => {
@@ -181,13 +184,13 @@
             e.key === "Escape" &&
             document.body.classList.contains("expanded")
         ) {
-            if (!wide.matches) ($("#profileMenu") || $("#menu")).focus();
+            if (!wide.matches) ($("#acervoMenu") || $("#profileMenu") || $("#menu")).focus();
             railOpen(false);
         }
     });
     document.addEventListener("click", (e) => {
         if (
-            !e.target.closest("#rail,#menu,#profileMenu") ||
+            !e.target.closest("#rail,#menu,#profileMenu,#acervoMenu") ||
             (!wide.matches && e.target.closest("#routes a"))
         )
             railOpen(false);
@@ -352,6 +355,11 @@
     const workspace = window.estudioAcervo({
         api, esc, fmt, initials, src, goals, category, compactDocument, normalizeText,
         start, toast, icon, paths, toggleTheme: () => $("#theme").click(),
+        toggleMenu: () => {
+            railOpen(!document.body.classList.contains("expanded"));
+            if (!wide.matches && document.body.classList.contains("expanded"))
+                $("#routes .selected")?.focus();
+        },
     });
     async function render(data) {
         $("#content").onscroll = null;
@@ -373,7 +381,7 @@
                     "#" +
                         (name === "perfil"
                             ? "pessoas"
-                            : name === "caso"
+                            : ["caso", "resumo"].includes(name)
                               ? "casos"
                               : name),
             ),

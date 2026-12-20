@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 19/12/2026 — Menu lateral compartilhado em Início, Casos, Pessoas e resumo. No celular, o botão de menu abre a navegação e as listas usam filtro compacto e cartões com ações diretas.
+
 - [x] 19/12/2026 — Perfil e quadro usam o mesmo menu lateral e os mesmos indicadores de CPF, CNPJ e óbito. Origens mostra as marcas disponíveis e mantém peso normal nos dados. Preços de consulta ficam em uma linha.
 
 - [x] 19/12/2026 — Início, Casos e Pessoas no Estúdio. **Abrir caso** leva ao resumo em `#resumo/{id}`, **Abrir quadro** navega ao canvas e **Abrir ficha** ao perfil. O resumo guarda próxima ação, situação e notas no painel do caso. Adicionar uma ficha ao caderno não cria vínculo probatório. Os atalhos de cartório usam os valores de referência locais por UF e município.
@@ -30,6 +32,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 19/12/2026 — Ajustes de Casos e Pessoas para telas pequenas. Teste da sidebar e dos filtros no Chromium em ambos os temas.
 
 - 19/12/2026 — Extraído o partial `_sidebar-estudio`, incluída a marca da Quod e testados menu, Origens e preços de 320 a 1440 px no Chromium.
 

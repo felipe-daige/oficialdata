@@ -1641,7 +1641,7 @@
         padding-block: 4px;
     }
 }
-body.acervo :is(main, #rail),
+body.acervo main,
 #odstudio[hidden],
 #odstudio .drawer:not([open]) {
     display: none;
@@ -1854,34 +1854,6 @@ html:has(#odstudio dialog[open]) {
     }
 }
 @container (max-width:755px) {
-    #odstudio .caseEntry {
-        flex-direction: column;
-        align-items: stretch;
-        padding: 0;
-        gap: 0;
-    }
-    #odstudio .caseEntry .line {
-        flex: auto;
-    }
-    #odstudio .caseActions {
-        padding: 0 10px 10px;
-        justify-content: space-around;
-    }
-    #odstudio .caseEntry .tag {
-        white-space: normal;
-        width: 88px;
-        font-size: 14px;
-    }
-    #odstudio .indexlist .line {
-        flex-wrap: nowrap;
-    }
-    #odstudio .linked,
-    #odstudio .openLabel + svg {
-        display: none;
-    }
-    #odstudio #filters {
-        width: 100%;
-    }
     #odstudio .caseTitle {
         align-items: start;
     }
@@ -1936,4 +1908,168 @@ html:has(#odstudio dialog[open]) {
         white-space: normal;
         overflow-wrap: anywhere;
     }
+}
+
+/* A navegação do acervo usa o mesmo menu do quadro e do perfil. */
+body.acervo #odstudio {
+    margin-left: var(--rail);
+}
+#odstudio #mobileFilter,
+#odstudio #acervoMenu svg,
+#odstudio .caseActions svg {
+    display: none;
+}
+@media (max-width: 820px) {
+    #odstudio #acervoMenu {
+        min-height: 44px;
+        gap: 9px;
+    }
+    #odstudio #acervoMenu svg {
+        display: block;
+        width: 22px;
+        height: 22px;
+    }
+    #odstudio #acervoMenu img {
+        display: none;
+    }
+    body.acervo.expanded {
+        overflow: hidden;
+    }
+    body.acervo.expanded #odstudio::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 6;
+        background: #0b1e4359;
+    }
+}
+@container (max-width: 755px) {
+    #odstudio .shelf {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    #odstudio .shelf h1 {
+        font-size: clamp(21px, 5.7cqw, 26px);
+        line-height: 1.1;
+    }
+    #odstudio .shelf p,
+    #odstudio #filters {
+        display: none;
+    }
+    #odstudio #mobileFilter {
+        display: block;
+        flex: none;
+        width: auto;
+        max-width: 52%;
+        font: inherit;
+        font-weight: 550;
+        color: var(--blue);
+        border: 1px solid var(--edge);
+        border-radius: 12px;
+        background: var(--paper);
+        min-height: 44px;
+        padding: 0 8px;
+    }
+    #odstudio .shelf + .tools {
+        margin: 12px 0 16px;
+    }
+    #odstudio .tools .field input {
+        font-size: 16px;
+    }
+    #odstudio .indexlist {
+        display: grid;
+        gap: 12px;
+        background: transparent;
+        border: 0;
+        overflow: visible;
+    }
+    #odstudio .caseEntry,
+    #odstudio .indexlist [data-row] {
+        border: 1px solid var(--edge);
+        background: var(--paper);
+        border-radius: 16px;
+        padding: 14px;
+        display: grid;
+        min-width: 0;
+        gap: 12px;
+    }
+    #odstudio .caseEntry .line,
+    #odstudio .indexlist [data-row] {
+        grid-template-columns: 40px minmax(0,1fr) auto;
+        align-items: center;
+        text-align: left;
+        gap: 10px;
+    }
+    #odstudio .caseEntry .line {
+        display: grid;
+        padding: 0;
+        grid-template-areas: "folder title title" "status status date";
+    }
+    #odstudio .caseEntry .fileArt { grid-area: folder; width: 38px; }
+    #odstudio .caseEntry .stack { grid-area: title; }
+    #odstudio .caseEntry .tag { grid-area: status; justify-self: start; }
+    #odstudio .caseEntry .place {
+        grid-area: date;
+        display: block;
+        text-align: right;
+    }
+    #odstudio .caseActions {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 8px;
+    }
+    #odstudio .caseActions a {
+        gap: 6px;
+        background: var(--tint);
+        padding: 0 4px;
+        border-radius: 10px;
+    }
+    #odstudio .caseActions a:first-child {
+        color: white;
+        background: #1855cc;
+    }
+    #odstudio .caseActions a:active { opacity: .8; }
+    #odstudio .indexlist [data-row] {
+        grid-template-areas: "avatar title title" "links links open";
+        row-gap: 6px;
+        padding-bottom: 8px;
+    }
+    #odstudio .indexlist .avatar { grid-area: avatar; }
+    #odstudio .indexlist [data-row] .stack { grid-area: title; }
+    #odstudio .indexlist .stack > * {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    #odstudio .indexlist .stack b { font-size: 16px; }
+    #odstudio .indexlist [data-row] .place,
+    #odstudio .indexlist [data-row] > svg { display: none; }
+    #odstudio .indexlist .linked {
+        grid-area: links;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--sub);
+    }
+    #odstudio .indexlist .openLabel {
+        grid-area: open;
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        gap: 6px;
+    }
+    #odstudio .indexlist .openLabel::after {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border: solid currentColor;
+        border-width: 2px 2px 0 0;
+        transform: rotate(45deg);
+        margin-right: 3px;
+    }
+    #odstudio .indexlist [data-row]:hover { background: var(--tint); }
+}
+@container (min-width: 365px) and (max-width: 755px) {
+    #odstudio .caseActions svg { display: block; width: 17px; }
 }
