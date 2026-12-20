@@ -3871,7 +3871,7 @@ body.dark #pfV4 {
 /* Identidade, resultados por fonte e cobertura da ficha. */
 #pfV4 .pfIdentity { flex: 1; overflow-wrap: anywhere; }
 #pfV4 .pfKicker { color: var(--m); font-weight: 550; }
-#pfV4 .pfOverview, #pfV4 .pfMeter, #pfV4 .pfSignal > span,
+#pfV4 .pfOverview, #pfV4 .pfMeter,
 #pfV4 .pfLinks, #pfV4 .pfLinks > *, #pfV4 #pfSummaryConsult {
     display: flex;
     align-items: center;
@@ -3890,12 +3890,30 @@ body.dark #pfV4 {
 }
 #pfV4 #pfSummaryConsult:hover { background: #1249ad; }
 #pfV4 .pfSignals {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
-    gap: 10px;
-    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
 }
-#pfV4 .pfSignal, #pfV4 .pfLinks > * {
+#pfV4 .pfSignals :is(.pfSignal, summary) {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 32px;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1px solid var(--b);
+    color: var(--m);
+    font-size: 14px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+#pfV4 .pfSignals details[open] { width: 100%; }
+#pfV4 .pfSignals details[open] summary { display: flex; width: fit-content; margin-bottom: 4px; }
+#pfV4 .pfSignals details[open] summary::after { content: " · recolher"; }
+#pfV4 .pfSignals details .pfSignal { margin: 2px 6px 2px 0; }
+#pfV4 .pfLinks > * {
     color: var(--t);
     background: var(--bg);
     border: 1px solid var(--b);
@@ -3905,13 +3923,9 @@ body.dark #pfV4 {
     padding: 10px 14px;
     overflow-wrap: anywhere;
 }
-#pfV4 .pfSignal { display: block; }
-#pfV4 .pfSignal > span { justify-content: space-between; }
 #pfV4 .pfIndex button span { flex: none; white-space: nowrap; }
-#pfV4 .pfSignal > span + span { margin-top: 5px; }
-#pfV4 .pfSignal small { font-weight: 400; color: var(--m); }
-#pfV4 :is(.pfSignal,.pfLinks > *) svg { width: 16px; height: 16px; color: var(--a); }
-#pfV4 :is(.pfSignal,.pfLinks > *):not(:disabled):is(:hover,:focus-visible) {
+#pfV4 .pfLinks > * svg { width: 16px; height: 16px; color: var(--a); }
+#pfV4 :is(.pfSignal,.pfSignals summary,.pfLinks > *):not(:disabled):is(:hover,:focus-visible) {
     background: var(--soft);
     border-color: var(--a);
     color: var(--a);
@@ -3925,14 +3939,11 @@ body.dark #pfV4 {
 #pfV4 aside { max-height: calc(100dvh - 96px); overflow: auto; }
 #pfV4 .pfIndex button { line-height: 1.3; padding-block: 8px; }
 @media (max-width: 820px) {
+    #pfV4 .pfSignals :is(.pfSignal, summary) { min-height: 40px; }
     #pfV4 .pfOverview { flex-basis: 100%; max-width: none; justify-content: space-between; }
     #pfV4 .pfLinks > *, #pfV4 #pfSummaryConsult { min-height: 44px; }
 }
 @media (max-width: 680px) {
     #pfV4 .pfLinks { grid-column: 1/-1; }
-    #pfV4 .pfSignals { grid-template-columns: 1fr; gap: 6px; margin-top: 12px; }
-    #pfV4 .pfSignal { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 7px 10px; }
-    #pfV4 .pfSignal > span + span { margin-top: 0; justify-content: flex-end; text-align: right; }
-    #pfV4 .pfSignal > span svg { display: none; }
     #pfV4 .pfMeter progress { flex: 1; min-width: 60px; }
 }

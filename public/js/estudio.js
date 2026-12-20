@@ -873,23 +873,19 @@
             if (h.estado === "Consultado" && !completed.has(h.chave))
                 completed.set(h.chave, h);
         }
-        // Sempre a última tentativa de cada fonte. O histórico anterior fica na seção.
-        const highlights = new Map([
-            ["pgfn_devedores", "PGFN"],
-            ["cadin_nacional", "CADIN Nacional"],
-            ["protestos", "Protestos"],
-        ]);
-        for (const [key, h] of results)
-            if (h.indicador?.estado === "irregular" && !highlights.has(key))
-                highlights.set(key, h.origem);
-        const signals = [...highlights].map(([key, title]) => {
-            const h = results.get(key);
-            if (!h) return "";
-            const date = h.consultado_em?.split(" ")[0];
-            return `<a class="pfSignal" data-source="${esc(key)}" href="${escapeHtml(h.detalhes_url)}">
-                <span>${esc(title)}${icon("arrow")}</span>
-                <span>${resultBadge(h)}${date ? `<small>${esc(date)}</small>` : ""}</span></a>`;
-        }).join("");
+        // A última tentativa prevalece, inclusive se estiver pendente ou tiver falhado.
+        const shortNames = new Map([["pgfn_devedores", "PGFN"], ["cadin_nacional", "CADIN"]]);
+        const alerts = [...results.values()]
+            .filter((h) => h.estado === "Consultado" && h.indicador?.estado === "irregular")
+            .sort((a, b) => Number(shortNames.has(b.chave)) - Number(shortNames.has(a.chave)))
+            .map((h) => {
+                const title = [h.origem, h.consultado_em].filter(Boolean).join(" · ");
+                const name = shortNames.get(h.chave) || h.origem;
+                return `<a class="pfSignal" data-source="${esc(h.chave)}" href="${escapeHtml(h.detalhes_url)}" title="${esc(title)}">${resultBadge(h, name + " · ")}</a>`;
+            });
+        const signals = alerts.slice(0, 3).join("") + (alerts.length > 3
+            ? `<details><summary>+${alerts.length - 3} ${alerts.length === 4 ? "alerta" : "alertas"}</summary>${alerts.slice(3).join("")}</details>`
+            : "");
         const resultLink = (h) => {
             return `<a class="pfRelation pfResult" href="${escapeHtml(h.detalhes_url)}">${mark(f.marcas?.[h.chave])}<div class="grow">${info(h.origem, h.consultado_em)}${resultBadge(h)}</div>${icon("arrow")}</a>`;
         };
@@ -1058,7 +1054,7 @@
             <div class="vTags">${tags.join("")}</div>
             <button type="button" id="pfSummaryConsult" class="primary">${icon("busca")}Nova consulta</button>
         </div></div>
-        ${signals ? `<div class="pfSignals" aria-label="Últimos resultados por fonte">${signals}</div>` : ""}
+        ${signals ? `<div class="pfSignals" aria-label="Consultas com resultado irregular">${signals}</div>` : ""}
         <div class="pfMeter"><span><b>${progress} de ${presets.size}</b> consultas previstas concluídas</span>
             <progress max="${presets.size}" value="${progress}" aria-label="Consultas previstas concluídas"></progress></div>
         <div class="vTabs">${["Ficha", "Quadro", "Origens", "Anotações"].map((t, i) => `<button class="${i ? "" : "on"}" data-view="${i}" aria-pressed="${!i}">${icon(["list", "rede", "doc", "note"][i])}${t}</button>`).join("")}</div></article>

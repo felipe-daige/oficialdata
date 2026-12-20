@@ -33,7 +33,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
   | Integridade e sanções | `improbidade`, `ceis`, `cnep`, `tcu_contas_irregulares`, `ofac_sancoes`, `onu_sancoes`, `icij_offshore_leaks` |
   | Outras consultas | Histórico adicional, sem presets |
 
-- [x] 20/12/2026 — Cabeçalho com acesso à última tentativa da PGFN, CADIN Nacional e protestos, quando houver, e às demais fontes com último indicador irregular. O progresso considera 37 fontes para PF e 35 para PJ. Os filtros judiciais por finalidade e as sugestões de CND por endereço direto abrem o catálogo ou a revisão sem somar novas fontes ao total. As sugestões dependem da cobertura e do catálogo da conta.
+- [x] 20/12/2026 — O cabeçalho mostra apenas fontes cuja última tentativa está concluída e classificada como irregular. PGFN e CADIN têm prioridade de exibição. Até três selos abrem o detalhe da consulta e os demais aparecem ao expandir a lista. O progresso considera 37 fontes para PF e 35 para PJ. Os filtros judiciais por finalidade e as sugestões de CND por endereço direto abrem o catálogo ou a revisão sem somar novas fontes ao total. As sugestões dependem da cobertura e do catálogo da conta.
 
 
 - [x] 20/12/2026 — Documentos completos da conta aparecem com pontuação na ficha, catálogo, revisão, histórico e nós do canvas. Na ficha, tocar no documento copia o valor sem pontuação. Documentos parciais na origem continuam parciais, sem inferir dígitos.
@@ -78,6 +78,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Substituídos os cartões do cabeçalho por selos compactos de irregularidade, com o mesmo filtro para todas as fontes.
 
 - 20/12/2026 — Ampliados os atalhos e validada a exibição simultânea de PGFN e CADIN irregulares em tema claro e escuro, com dados sintéticos.
 
