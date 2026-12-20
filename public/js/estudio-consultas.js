@@ -67,8 +67,10 @@ window.estudioConsultas = function ({
     return json;
   }
   async function show(main) {
+    main.innerHTML = '<div class="blank sub" role="status">Carregando consultas…</div>';
     await window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.catalogo);
     if (!main.isConnected) return;
+    main.replaceChildren();
     const shadow = main.attachShadow({ mode: "open" });
     const template = document.querySelector("#catalogTemplate");
     shadow.append(template.content.cloneNode(true));
