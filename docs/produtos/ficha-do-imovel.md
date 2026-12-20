@@ -7,6 +7,10 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 
 # Ficha do Imóvel
 
+> **Guia de navegação em 19/12/2026.** Esta página preserva a história da extração. Para trabalho no produto, abra o [manual atual da Ficha](https://github.com/felipe-daige/fichadoimovel/blob/main/docs/produtos/ficha-do-imovel.md). Neste repositório mantenha a [API](../plataforma/api/relatorios.md). Consulte a [separação do código](#separação-do-código-19122026) antes de interpretar comandos antigos.
+>
+> - [x] Site, fila, agenda e PostgreSQL próprios ativos. A base anterior está bloqueada. O perfil legado permanece desligado.
+
 - [x] 19/12/2026 — A prévia mostra três certidões por vez e mantém os dois cartões de pessoas compactos.
 - [x] 19/12/2026 — Certidões e Pessoas mostram seis certidões fictícias, com uma positiva e duas negativas por pessoa.
 - [x] 19/12/2026 — A prévia separa a situação da matrícula do histórico e identifica as certidões com os logos do TST e do TJMS por pessoa.
@@ -73,7 +77,7 @@ tags: [produtos, imobiliaria, marca, ficha-do-imovel]
 - [x] 04/12/2026 — A landing apresenta as consultas por documento e identifica o público de cada ficha com ícones.
 
 
-Marca própria só de imóveis, no mesmo app da OficialData, em outro domínio
+A Ficha do Imóvel é uma aplicação Laravel independente, no domínio
 (`fichadoimovel.com.br`). Motivo: foco de marketing. Quem chega querendo resolver um imóvel não se
 perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não aparece.
 
@@ -265,7 +269,7 @@ perde no resto da OficialData. Rodapé: "Um produto OficialData". A Aivra não a
   "Encerrado". Exigência e custas a equipe resolve com o cliente pelo e-mail do pedido. Com isso a Ficha vende todos os
   produtos do ONR, menos a CNIB.
 - [x] Desconto do plano crescente: Entrada 10%, Corretor 15%, Imobiliária 20%, Rede 25% (Felipe, 03/12/2026; era
-  10/10/15/20). Vale em todo pedido; depois do merge, `planos:semear` dos quatro no `app-ficha`.
+  10/10/15/20). Vale em todo pedido; o comando citado nesta etapa usava o antigo app-ficha. Para uma instalação nova, seguir o README da Ficha.
 - [ ] Área do cliente, resto (Clientes; Vigias com o vigia), produtos compostos novos e lançamento
   (DNS, TLS, remetente de e-mail, robots e sitemap).
 
@@ -486,7 +490,9 @@ fonte pedida de outro domínio cai no bloqueio de CORS do navegador. As views us
 `MarcaFicha::url()`; o teste `SiteFichaTest` ("carrega CSS, fonte e tema do próprio host") pega a
 regressão.
 
-## Instalação independente (`APP_PAPEL=ficha`, no ar desde 03/12/2026)
+## Instalação de 03/12/2026 · histórico encerrado em 19/12/2026
+
+> Os passos até a seção de compra avulsa descrevem a fase anterior. Não os execute como recuperação. O endereço atual da API é `https://oficialdata.com.br`. A Ficha usa o próprio `.env`, PostgreSQL e Compose. Veja o [procedimento vigente](https://github.com/felipe-daige/fichadoimovel/blob/main/docs/produtos/ficha-do-imovel.md#postgresql-próprio).
 
 Decisão do Felipe (03/12/2026): a Ficha terá banco, contêineres e configuração próprios, pronta para ir
 para outra VPS, com o mesmo código e os relatórios só pela API da OficialData
@@ -630,6 +636,8 @@ O dono do plano põe colegas na conta pelo e-mail (`/app/equipe`, `EquipeFicha`,
   esperam alguém sair. Mesma regra da OficialData.
 
 ## Log
+
+- 19/12/2026 — Orientação para agentes e distinção entre procedimentos atuais e históricos após a separação dos projetos.
 
 - 19/12/2026 — Serviços antigos sob perfil ficha-legado para evitar partida acidental no Compose padrão. Backup e retorno conferidos em rede isolada.
 

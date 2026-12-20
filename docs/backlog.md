@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — [Guias de trabalho](produtos/ficha-do-imovel.md) alinhados à pasta pai, aos dois projetos e à separação de bancos e deploys.
 - [x] 19/12/2026 — [Início da investigação](produtos/investigacao/README.md) com atalhos por objetivo para casos novos e existentes.
 
 - [x] 19/12/2026 — [Diretórios dos produtos](produtos/ficha-do-imovel.md#separação-do-código-19122026) sob /var/www/html com deploy e testes separados.

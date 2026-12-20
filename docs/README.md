@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-19
 owner: Claude
 tags: [documentacao, convencao, indice]
 ---
@@ -10,6 +10,22 @@ tags: [documentacao, convencao, indice]
 > **Organização judicial (07/10/2026):** trabalhar pelo [índice por estado](provedores/tribunais/estados.md), que leva à memória de cada tribunal. A frente atual e as pendências ficam no índice e na ficha do tribunal. Contratos e smokes continuam nos provedores de cada sistema.
 
 # OficialData — Documentação
+
+## Projetos na VPS
+
+No host, `/var/www/html` é a pasta pai. Confira o mapa em `/var/www/html/README.md`. Os arquivos locais `AGENTS.md` e `CLAUDE.md` desta aplicação complementam as regras do repositório.
+
+| Onde agir | Responsabilidade |
+|---|---|
+| `/var/www/html/oficialdata` · felipe-daige/oficialdata | Produto OficialData, fontes, robôs e servidor da [API de relatórios](plataforma/api/relatorios.md). Banco `oficialdata` no contêiner `postgres`. |
+| `/var/www/html/fichadoimovel` · felipe-daige/fichadoimovel | [Produto Ficha](https://github.com/felipe-daige/fichadoimovel/blob/main/docs/produtos/ficha-do-imovel.md), cliente HTTP, pedidos, assinaturas, pagamentos e arquivos privados. Banco `ficha` em `fichadoimovel-pg-ficha-1`. |
+
+1. Confira a tarefa e a árvore de trabalho. Os dois diretórios acima são produção. Na OficialData execute `/var/www/html/oficialdata/scripts/agente/nova-tarefa <agente> <tarefa>` e entre em `/var/www/trabalho/<agente>-<tarefa>`. Na Ficha siga o README próprio.
+2. Na worktree da OficialData rode `scripts/agente/pest <arquivo>` e `scripts/agente/pint <arquivo>`. Se a branch for anterior à mudança de pastas, invoque esses scripts por caminho absoluto a partir da worktree, usando a versão em `/var/www/html/oficialdata/scripts/agente/`.
+3. Commit e PR no repositório da tarefa. Para alterar um contrato HTTP, valide cliente e servidor separadamente e preserve a compatibilidade durante os dois deploys. Somente com autorização do Felipe integre e publique. A prévia é `/var/www/html/oficialdata/scripts/deploy/puxar --ver`. O mesmo script sem a opção efetua o deploy da OficialData.
+4. Confira `https://oficialdata.com.br/api/health`, `/login`, workers e agenda. Recriar o servidor web pode causar 502 até o início do Nginx e PHP-FPM. Se persistir, confira processo, rede do Traefik e logs antes de repetir qualquer operação.
+
+A Ficha usa HTTPS e o próprio ambiente. O perfil `ficha-legado`, a base antiga bloqueada e `.env.ficha` pertencem à transição. Nunca iniciar o processamento antigo em paralelo. A pasta privada `assets-privados` da OficialData também tem um link na pasta pai necessário a um robô.
 
 > **Porta de entrada única.** Se você é um agente e não sabe onde procurar ou onde salvar,
 > a resposta está neste arquivo. Não varra `docs/` com `find`/`glob` antes de ler a tabela
