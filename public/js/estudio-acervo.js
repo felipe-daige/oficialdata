@@ -1,0 +1,990 @@
+"use strict";
+// Rotas de entrada do piloto. Quadro e perfil profundo continuam no Estúdio.
+window.estudioAcervo = function ({
+    api,
+    esc,
+    fmt,
+    initials,
+    src,
+    goals,
+    category,
+    compactDocument,
+    normalizeText,
+    start,
+    toast,
+    icon,
+    paths,
+    toggleTheme,
+}) {
+    const art =
+        '<svg class="art" viewBox="0 0 360 240" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g fill="none" stroke="currentColor" opacity=".24"><circle cx="235" cy="121" r="76" stroke-dasharray="3 5"/><circle cx="235" cy="121" r="120"/><circle cx="235" cy="121" r="156" stroke-dasharray="2 6"/><path d="M0 0 131 61 235 121 186 202 64 149 131 61 195 -20M131 61 287 43 348 165 186 202 248 263M287 43 382 65M235 121 395 233M186 202 80 263M287 43 260 -10"/></g><path d="M131 61 235 121 287 43M235 121 186 202M235 121 348 165" stroke="currentColor" fill="none" stroke-width="1.7"/>' +
+        [
+            [64, 149],
+            [348, 165],
+            [128, 177],
+            [287, 43],
+            [131, 61],
+            [186, 202],
+            [235, 121],
+        ]
+            .map(
+                ([x, y], j) =>
+                    '<g transform="translate(' +
+                    x +
+                    " " +
+                    y +
+                    ')"><circle r="' +
+                    [4, 6, 3, 18, 19, 17, 31][j] +
+                    '" fill="' +
+                    (j === 6 ? "#195fe1" : "var(--paper)") +
+                    '" stroke="currentColor" stroke-width="1.5"/>' +
+                    (j > 2
+                        ? '<g transform="scale(' +
+                          (j === 6 ? 1.35 : 0.85) +
+                          ') translate(-12 -12)" stroke="' +
+                          (j === 6 ? "white" : "currentColor") +
+                          '" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="' +
+                          paths[["empresa", "pin", "telefone", "pessoa"][j - 3]] +
+                          '"/></g>'
+                        : "") +
+                    "</g>",
+            )
+            .join("") +
+        "</svg>";
+    const engraving = (drawing) =>
+        '<svg class="engraving" aria-hidden="true" viewBox="0 0 108 90" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">' +
+        drawing +
+        "</svg>";
+    const drawings = [
+        engraving(
+            '<g class="sheet"><path d="M6 68 20 24 45 31 71 20 94 27 102 72 76 65 48 78Z"/><path class="wash" d="M6 68 20 24 45 31 48 78Z M71 20 94 27 102 72 76 65Z"/></g><path opacity=".5" d="m18 32 25 7m-29 5 29 8m-32 4 35 9M29 28 17 70m19-41L28 73m18-32 25-11m-24 22 25-12m-25 23 27-12m-26 23 27-13M73 37l22 6M74 49l24 6M81 24l7 44m0-42 8 43"/><path class="solid" d="m24 54 10 3-4 11-10-3Z"/><path d="M30 61Q47 77 56 59t24-9" stroke-dasharray="2 4" stroke-width="2"/><ellipse cx="57" cy="55" rx="10" ry="3" class="wash"/><g class="lift"><path class="solid" d="M57 54C50 44 38 33 38 22a19 19 0 0 1 38 0C76 34 64 45 57 54Z"/><circle cx="57" cy="22" r="8" class="sheet"/></g>',
+        ),
+        engraving(
+            '<g transform="rotate(-10 44 47)"><rect x="22" y="12" width="49" height="66" rx="2" class="wash"/><path d="M26 18h38v55H26Z"/></g><g transform="rotate(5 54 43)"><rect x="30" y="7" width="50" height="67" rx="2" class="sheet"/><path d="M35 12h40v57H35Z M35 26h40M35 32h40M35 44h40M35 58h40M44 26v43M40 16h15m-15 4h21M48 37h20m-20 3h15M48 49h18m-18 4h14M48 63h11" stroke-width="1"/><path d="M65 22h7m-6 0v-4m5 4v-4m-6 0 3-2 4 2Z"/></g><g class="lift"><path d="m80 60 17 17q3 4-2 6l-4-1-16-17" class="solid"/><circle cx="66" cy="51" r="21" class="solid"/><circle cx="66" cy="51" r="17" class="sheet"/><g transform="rotate(5 66 51)"><path d="M51 43h30M50 57h32M57 37v28m5-17h16m-16 5h12M63 62h8" stroke-width="2"/></g></g>',
+        ),
+        engraving(
+            '<path class="wash" d="m23 13 57-4 4 65-57 6Z"/><rect class="sheet" x="26" y="6" width="55" height="69" rx="2"/><path d="M30 10h47v61H30ZM35 15h37v51H35Z" stroke-width=".95"/><path d="M45 26h16m-15-6 7-3 7 3Zm2 2v2m4-2v2m5-2v2M41 32h24m-26 6h29m-29 5h25m-25 5h21m-21 5h19" /><path d="M40 63q11-13 7-5t4 1q-4 5 6 2"/><g class="lift"><path class="solid" d="m68 59-6 24 9-5 6 7 3-20 6 17 5-8 8 3-12-23Z"/><circle cx="78" cy="51" r="17" class="sheet"/><circle cx="78" cy="51" r="14" stroke-dasharray="1 2" stroke-width="3"/><circle cx="78" cy="51" r="10" class="solid"/><path d="m73 51 3 3 7-7" stroke="white" stroke-width="2.5"/></g>',
+        ),
+    ];
+    const folderArt =
+        '<svg class="fileArt" viewBox="0 0 52 46" aria-hidden="true"><path fill="#cd8c30" d="M3 9q0-4 4-4h13l6 6h18q4 0 4 4v24H3Z"/><g class="paper"><rect x="8" y="11" width="34" height="24" rx="2" fill="#f9fbff" stroke="#c6b398" transform="rotate(-6 25 24)"/><rect x="7" y="14" width="37" height="22" rx="2" fill="#fff" stroke="#e2ded7"/></g><path fill="url(#manila)" stroke="#d99d3c" d="M3 17h44q3 0 3 3l-2 18q0 3-4 3H7q-4 0-4-4L1 20q0-3 2-3Z"/><path d="M7 23h11" stroke="#fff7d9" stroke-width="3" stroke-linecap="round"/></svg>';
+    const ink = [
+        drawings[0],
+        engraving(
+            '<path d="M5 65 56 38 103 60 52 87Z" class="wash"/><path d="M8 58 55 32 102 54 54 81Z" class="sheet"/><path d="m14 61 48-26m-20 39 46-26M29 47l43 23M51 35l45 22" opacity=".5"/><path class="wash" d="M30 36v20l27 14 26-14V34L56 19Z"/><path class="sheet" d="m30 36 26-13 1 47-27-14Z"/><path class="solid" d="m22 34 27-26 26 12 16 19-7 3-29-14L29 41Z"/><path class="sheet" d="M30 40 49 15 68 41 56 47 40 40Z"/><path class="wash" d="M30 40 49 15 60 39 56 45Z"/><path d="m49 8 17 22 25 9M38 60V45l10 5v15M64 49l12-6v11l-12 6Z"/><path d="m45 14 8 2 17 20-13 8-29-8Z" class="solid"/><path class="sheet" d="m30 38 16-17 11 24Z"/><path class="solid" d="m42 29 6 2v6l-6-2Z"/>',
+        ),
+        engraving(
+            '<g transform="rotate(-9 50 50)"><path class="wash" d="M12 24h70v48H12z"/><path class="sheet" d="M17 19h70v48H17z"/><path d="M22 25h60v36H22Z"/><circle cx="52" cy="43" r="14" class="wash"/><path d="M54 35c-9-3-11 8-2 8s6 11-3 7m3-19v23M27 30h6m38 25h6" stroke-width="2"/></g><g class="lift"><rect x="57" y="31" width="36" height="51" rx="5" class="solid"/><rect x="62" y="36" width="26" height="11" rx="2" class="sheet"/><path stroke="white" stroke-width="3" d="M64 55h3m7 0h2m7 0h3M64 64h3m7 0h2m7 0h3M64 73h3m7 0h2m7 0h3"/></g>',
+        ),
+        engraving(
+            '<circle cx="53" cy="44" r="39" stroke-dasharray="2 4"/><path d="m19 63 34-43 33 43Z" class="wash"/>' +
+                [
+                    [20, 62],
+                    [86, 62],
+                    [53, 21],
+                ]
+                    .map(
+                        ([x, y], i) =>
+                            '<g transform="translate(' +
+                            x +
+                            " " +
+                            y +
+                            ')"><circle r="17" class="' +
+                            (i === 2 ? "solid" : "sheet") +
+                            '"/><g transform="translate(-12 -12)" stroke="' +
+                            (i === 2 ? "white" : "currentColor") +
+                            '" stroke-width="1.8"><path d="' +
+                            paths[i === 1 ? "empresa" : "pessoa"] +
+                            '"/></g></g>',
+                    )
+                    .join("") +
+                "",
+        ),
+        engraving(
+            '<path d="M11 78h86v5H11zM18 71h72v7H18z" class="wash"/><path d="M22 30h64v41H22z" class="sheet"/>' +
+                [22, 40, 58, 76]
+                    .map(
+                        (x) =>
+                            '<path transform="translate(' +
+                            x +
+                            ' 0)" class="wash" d="M0 34h10v34H0zM-2 34h14v5H-2zM-2 65h14v6H-2zM5 42v20"/>',
+                    )
+                    .join("") +
+                '<path class="solid" d="M12 26 54 5 96 26v6H12Z"/><path stroke="white" d="M23 26h62L54 11Z"/><circle cx="54" cy="20" r="3" fill="white"/>',
+        ),
+        drawings[2],
+    ];
+    const root = document.querySelector("#odstudio"),
+        $ = (s) => root.querySelector(s);
+    const tabs = ["inicio", "casos", "pessoas"];
+    const names = ["Localizar", "Buscar bens", "Ver dívidas", "Ver vínculos", "Processos", "Certidões"];
+    const previews = [
+        "Endereços e telefones",
+        "Matrículas, veículos e imóveis rurais",
+        "Dívida ativa, protestos e crédito",
+        "Sócios, parentes e empresas",
+        "Ações e movimentações judiciais",
+        "Emissões, pendências e validade",
+    ];
+    const highlights = [
+        [
+            "Localizar pessoa",
+            "Endereços e telefones · Quod",
+            "/images/orgaos/quod-estudio.png",
+            0,
+            ["cadastro_quod"],
+        ],
+        [
+            "Sócios e empresas",
+            "Participações · Receita Federal",
+            "/images/orgaos/receita-federal.svg",
+            3,
+            ["participacao_societaria"],
+        ],
+        [
+            "Score de crédito",
+            "CPF ou CNPJ · Sollos IT",
+            "/images/orgaos/sollos-estudio.png",
+            2,
+            ["credito_score_pf", "credito_score_pj"],
+        ],
+        ["Protestos", "Títulos protestados · CENPROT", "/images/orgaos/cenprot.png", 2, ["protestos"]],
+    ];
+    const property = [
+        ["Pesquisa prévia", "Buscar por CPF ou CNPJ", "pesquisa_previa_bens"],
+        ["Ver matrícula", "Imagem do registro", "registradores_matricula_direta"],
+        ["Inteiro teor", "Certidão digital da matrícula", "registradores_certidao_direta"],
+    ];
+    const states = { revisar: "A revisar", andamento: "Em andamento", concluido: "Concluído" };
+    const action = (key, label, cls = "link", attrs = "") =>
+        `<button type="button" data-act="${key}" class="${cls}" ${attrs}>${label}</button>`;
+    const link = (href, label, cls = "link", attrs = "") =>
+        `<a href="${esc(href)}" class="${cls}" ${attrs}>${label}</a>`;
+    const pair = (title, sub) =>
+        `<span class="grow stack"><b>${esc(title)}</b><span class="sub">${esc(sub)}</span></span>`;
+    const heading = (title, right = "") => `<div class="cap flex space"><h2>${title}</h2>${right}</div>`;
+    const field = (placeholder, id, submit = "") =>
+        `<div class="field">${icon("busca")}<input id="${id}" type="search" maxlength="100" autocomplete="off" aria-label="${placeholder}" placeholder="${placeholder}">${submit}</div>`;
+    const chips = (options, chosen, attr) =>
+        `<div class="chips">${Object.entries(options)
+            .map(([key, value]) =>
+                action(
+                    attr + ":" + key,
+                    value,
+                    key === chosen ? "active" : "",
+                    `aria-pressed="${key === chosen}"`,
+                ),
+            )
+            .join("")}</div>`;
+    const avatar = (p) =>
+        `<span class="avatar ${p.documento.length === 14 ? "company" : ""}">${p.documento.length === 14 ? icon("empresa") : p.nome ? esc(initials(p.nome)) : icon("pessoa")}</span>`;
+    const personName = (p) => p.nome || fmt(p.documento);
+    const personLabel = (p) => (p.documento.length === 11 ? "CPF " : "CNPJ ") + fmt(p.documento);
+    const day = (value) =>
+        value ? new Date(value).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
+    const empty = (msg) => `<div class="blank sub">${esc(msg)}</div>`;
+    const arrow = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>';
+    const stages = ["Ficha", "Consulta", "Resultado"];
+    let epoch = 0,
+        synced = false,
+        syncing = null,
+        caseData = null,
+        dialogState = null,
+        peopleRequest = 0,
+        delay,
+        allCases = [];
+    let activeRoute,
+        peoplePage = 1,
+        peopleType = "",
+        peopleQuery = "",
+        caseType = "",
+        caseQuery = "";
+    function leave() {
+        epoch++;
+        clearTimeout(delay);
+        closePanel();
+        root.hidden = true;
+        root.innerHTML = "";
+        caseData = null;
+    }
+    function chrome(tab) {
+        return `<div class="bar"><svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><linearGradient id="manila" x2="0%" y2="100%"><stop stop-color="#ffe198"/><stop offset="1" stop-color="#f4bb55"/></linearGradient></defs></svg>
+ <div class="wrap flex space">${action("menu", '<img src="/binary_files/logo/oficialdata-symbol-white.png" alt="">OficialData', "brand", 'aria-label="Menu da OficialData"')}
+ <nav class="nav">${tabs.map((v, i) => link("#" + v, icon(["home", "folder", "users"][i]) + ["Início", "Casos", "Pessoas"][i], tab === v ? "on" : "", tab === v ? 'aria-current="page"' : "")).join("")}</nav>
+ <div class="flex">${action("theme", icon(document.body.classList.contains("dark") ? "sun" : "moon"), "round", 'aria-label="Alternar tema"')}${action("new", icon("plus") + "Novo caso", "primary newcase")}</div></div></div>
+ <div class="wrap page" id="workspace"></div><dialog class="drawer" aria-labelledby="drawerTitle"></dialog>`;
+    }
+    function home() {
+        return `<div class="hero">${art}<h1>Quem você quer investigar?</h1>
+ <form id="quick">${field("Nome, CPF ou CNPJ", "target", '<button class="primary">Buscar ' + arrow + "</button>")}</form>
+ <div class="chips goals">${goals.map((g, i) => action("goal:" + i, icon(g.icon) + names[i], "", `data-goal="${g.key}"`)).join("")}</div></div>
+ <div class="registry">${heading("Registro de imóveis <span>ONR</span>", action("fees:3", "Ver emolumentos " + icon("arrow")))}
+ <div class="shortcuts">${property.map(([title, sub], i) => action("fees:" + i, drawings[i] + pair(title, sub), "service")).join("")}</div></div>
+ <div class="cols"><div>${heading("Casos recentes", link("#casos", "Ver todos " + arrow))}<div class="box" id="recent" aria-live="polite">Carregando…</div></div>
+ <div class="features">${heading("Consultas em destaque")}<div class="box">${highlights.map(([title, sub, file], i) => action("highlight:" + i, `<span class="provider"><img src="${file}" alt=""></span>` + pair(title, sub) + arrow, "line")).join("")}</div></div></div>`;
+    }
+    function caseHref(c) {
+        return c.alvo_tipo === "documento"
+            ? "#resumo/" + Number(c.id)
+            : "/app/investigacao/" + Number(c.id);
+    }
+    const caseName = (c) => c.nome || fmt(c.alvo_documento) || "Caso " + c.id;
+    const status = (s) =>
+        `<span class="tag ${s === "revisar" ? "amber" : ""}">${states[s] || states.andamento}</span>`;
+    function caseLine(c, short) {
+        const url = caseHref(c),
+            detail =
+                c.tarefa || [category(c), fmt(c.alvo_documento), "#" + c.id].filter(Boolean).join(" · ");
+        const name = caseName(c),
+            label = "Abrir caso " + name;
+        if (short)
+            return link(
+                url,
+                folderArt +
+                    pair(name, detail) +
+                    '<span class="sub when">' +
+                    day(c.updated_at) +
+                    "</span>",
+                "line",
+                `aria-label="${esc(label)}" title="${esc(detail)}"`,
+            );
+        return `<div class="caseEntry">${link(url, folderArt + pair(name, detail) + status(c.situacao) + '<span class="place sub">' + day(c.updated_at) + "</span>", "line", `aria-label="${esc(label)}"`)}
+ <div class="caseActions">${link(url, "Abrir caso")}${link(c.alvo_tipo === "documento" ? "#caso/" + Number(c.id) : url, "Abrir quadro", "link canvasGo")}</div></div>`;
+    }
+    function renderCases() {
+        const quick = activeRoute === "inicio",
+            list = quick
+                ? allCases.slice(0, 4)
+                : allCases.filter(
+                      (c) =>
+                          (!caseType || (c.situacao || "andamento") === caseType) &&
+                          (!caseQuery ||
+                              normalizeText(caseName(c)).includes(normalizeText(caseQuery)) ||
+                              String(c.id) === caseQuery.replace(/^#/, "") ||
+                              (compactDocument(caseQuery) &&
+                                  c.alvo_documento?.includes(compactDocument(caseQuery)))),
+                  );
+        $(quick ? "#recent" : "#results").innerHTML =
+            list.map((c) => caseLine(c, quick)).join("") ||
+            empty(
+                allCases.length
+                    ? "Nenhum caso com esses filtros."
+                    : "Comece com um CPF ou CNPJ para abrir seu primeiro caso.",
+            ) +
+                action(
+                    allCases.length ? "resetCases" : "new",
+                    allCases.length ? "Limpar filtros" : "Novo caso",
+                );
+    }
+    const types = { "": "Todos", PF: "Pessoas físicas", PJ: "Empresas" };
+    function listView(people) {
+        return `<div class="shelf"><h1>${people ? "Pessoas e empresas" : "Casos"}</h1><p>${people ? "Abra a ficha para ver contatos, vínculos e o histórico de consultas." : "Abra o caso para revisar as próximas ações ou vá direto ao quadro."}</p></div>
+ <div class="flex tools">${field(people ? "Nome, documento ou caso" : "Nome, documento ou caso", people ? "search" : "caseSearch")}<div id="filters">${people ? chips({ ...types, rede: "Descobertas" }, peopleType, "peopleType") : chips({ "": "Todos", ...states }, caseType, "caseType")}</div></div>
+ <div class="box indexlist" id="results" aria-live="polite">Carregando…</div>`;
+    }
+    async function sync() {
+        if (synced) return;
+        if (!syncing)
+            syncing = (async () => {
+                let cursor = { apos: 0, mais: true };
+                while (cursor.mais) {
+                    cursor = await api("/sincronizar", { apos: cursor.apos });
+                }
+                synced = true;
+            })().finally(() => (syncing = null));
+        return syncing;
+    }
+    const queryPeople = async (q, tipo, page) => {
+        await sync();
+        return api("/lista?" + new URLSearchParams({ q, tipo, page }));
+    };
+    function profileLink(p, extra = "") {
+        return link(
+            "#perfil/" + Number(p.id),
+            avatar(p) +
+                pair(personName(p), personLabel(p)) +
+                extra +
+                '<span class="openLabel">Abrir ficha</span>' +
+                icon("arrow"),
+            "line",
+            'data-row="' + Number(p.id) + '"',
+        );
+    }
+    async function peopleList() {
+        const turn = epoch,
+            seq = ++peopleRequest;
+        $("#results").innerHTML = empty("Organizando as fichas…");
+        try {
+            const r = await queryPeople(peopleQuery, peopleType, peoplePage);
+            if (turn !== epoch || seq !== peopleRequest) return;
+            $("#results").innerHTML =
+                (r.pessoas
+                    .map((p) =>
+                        profileLink(
+                            p,
+                            `<span class="place sub">${esc(p.papel)} · ${esc(src(p.fonte))}</span><span class="linked">${icon("folder")}${Number(p.casos || 0)} ${Number(p.casos) === 1 ? "caso" : "casos"}</span>`,
+                        ),
+                    )
+                    .join("") || empty("Nenhuma ficha encontrada.") + action("new", "Novo caso")) +
+                (peoplePage > 1 || r.mais
+                    ? `<div class="flex space pager">${peoplePage > 1 ? action("previous", "Anterior") : ""}Página ${peoplePage}${r.mais ? action("next", "Próxima") : ""}</div>`
+                    : "");
+        } catch (e) {
+            if (turn === epoch && seq === peopleRequest) $("#results").innerHTML = empty(e.message);
+        }
+    }
+    async function show(name, id) {
+        const turn = epoch;
+        activeRoute =
+            name === "resumo" && /^\d+$/.test(id) ? name : tabs.includes(name) ? name : "inicio";
+        root.hidden = false;
+        root.innerHTML = chrome(activeRoute === "resumo" ? "casos" : activeRoute);
+        const main = $("#workspace");
+        window.scrollTo(0, 0);
+        try {
+            if (activeRoute === "resumo") {
+                main.innerHTML = empty("Abrindo caso…");
+                const data = await api("/caso/" + id, {});
+                if (turn !== epoch) return;
+                caseData = data;
+                renderCase();
+                return;
+            }
+            const people = activeRoute === "pessoas";
+            main.innerHTML = activeRoute === "inicio" ? home() : listView(people);
+            if (people) {
+                $("#search").value = peopleQuery;
+                return peopleList();
+            }
+            if ($("#caseSearch")) $("#caseSearch").value = caseQuery;
+            const r = await api("/lista");
+            if (turn !== epoch) return;
+            allCases = r.casos;
+            renderCases();
+        } catch (e) {
+            if (turn === epoch)
+                ($("#recent") || main).innerHTML =
+                    empty(e.message) + action("retry", "Tentar novamente");
+        }
+    }
+    function renderCase() {
+        const c = caseData,
+            board = "#caso/" + Number(c.id);
+        const nodes = new Map(c.rede.nos.map((n) => [n.id, n]));
+        const clues = c.pistas.map((p, i) => {
+            const n = nodes.get(p.meio);
+            return `<div class="hint"><h3>${esc(n?.rotulo || "Contato")} em comum</h3><p>${esc(n?.sub)} · ${esc(
+                p.pessoas
+                    .map((k) => nodes.get(k)?.rotulo)
+                    .filter(Boolean)
+                    .join(" e "),
+            )}</p>${action("clue:" + i, "Comparar fontes " + arrow)}</div>`;
+        });
+        const relations = c.rede.arestas.filter((a) => c.pessoas[a.de] && c.pessoas[a.para]);
+        const members =
+            c.fichas ||
+            Array.from(nodes.values())
+                .filter((n) => c.pessoas[n.id] && n.documento)
+                .map((n) => ({ id: c.pessoas[n.id], nome: n.rotulo, documento: n.documento }));
+        $("#workspace").innerHTML =
+            `<div class="flex space back">${link("#casos", icon("back") + "Casos")}${link(board, icon("rede") + "Abrir quadro", "primary")}</div>
+ <div class="flex caseTitle">${folderArt}<h1 class="grow">${esc(c.nome)}</h1>${status(c.layout.situacao)}</div>
+ <div class="worknext">${icon("flag")}<div class="grow stack"><b>${c.layout.situacao === "concluido" ? "Encerramento" : "Próxima ação"}</b>${esc(c.layout.tarefa || "Defina o próximo passo do caso.")}</div>${action("task", "Editar")}</div>
+ <div class="cols"><div>${heading("Pessoas e empresas", action("attach", icon("plus") + "Adicionar"))}<div class="box paths">${members.map((p) => profileLink(p)).join("") || empty("Nenhuma ficha vinculada.")}</div>
+ <div class="notebook">${heading("Anotações", action("note", c.layout.nota ? "Editar" : "Anotar"))}<div class="note">${esc(c.layout.nota || "Registre aqui o que já foi verificado.")}</div></div></div>
+ <div>${heading("Ligações no caso")}<div class="box">${clues.join("")}${relations
+     .slice(0, 5)
+     .map(
+         (a) =>
+             `<div class="hint"><h3>${esc(a.rotulo || a.vinculo)}</h3><p>${esc(nodes.get(a.de)?.rotulo)} · ${esc(nodes.get(a.para)?.rotulo)}</p>${link("#perfil/" + Number(c.pessoas[a.para]), "Abrir ficha " + arrow)}</div>`,
+     )
+     .join(
+         "",
+     )}${!relations.length && !clues.length ? empty("Nenhum vínculo identificado nos dados do quadro.") : ""}
+ ${link(board, "Abrir quadro " + arrow, "link moreLink")}</div></div></div>`;
+    }
+    function closePanel() {
+        const el = $("dialog");
+        if (el?.open) el.close();
+        dialogState = null;
+    }
+    function openPanel(mode, extra = {}) {
+        closePanel();
+        const el = $("dialog"),
+            d = { el, mode, step: 0, query: "", type: "", page: 1, offset: 0, seq: 0, ...extra };
+        dialogState = d;
+        el.showModal();
+        el.oncancel = () => {
+            dialogState = null;
+        };
+        el.onclick = (e) => {
+            if (e.target === el && e.clientX < el.getBoundingClientRect().left) closePanel();
+        };
+        return d;
+    }
+    function panel(d, title, content, foot = "", intro = "", steps = false) {
+        const el = d.el;
+        el.innerHTML = `<div class="dtop"><div class="flex">${intro}<div class="grow"><h2 id="drawerTitle">${title}</h2></div>${action("close", "×", "round", 'aria-label="Fechar painel"')}</div>
+ ${steps ? '<div class="dsteps">' + stages.map((v, i) => `<span class="${i === d.step ? "now" : i < d.step ? "done" : ""}" ${i === d.step ? 'aria-current="step"' : ""}><b>${i < d.step ? "✓" : i + 1}</b>${v}</span>`).join("<em></em>") + "</div>" : ""}</div>
+ <div class="dbody">${content}</div><div role="alert" class="derr"></div><div class="dfoot">${foot}</div>`;
+        el.querySelector(".round").focus({ preventScroll: true });
+    }
+    function edit(mode) {
+        const d = openPanel(mode),
+            c = caseData,
+            note = mode === "note";
+        panel(
+            d,
+            note ? "Anotações" : "Próxima ação",
+            `<div class="editor"><h3>${esc(c.nome)}</h3><label>${note ? "O que você verificou?" : "O que falta fazer?"}<textarea id="memo" maxlength="${note ? 10000 : 140}">${esc(note ? c.layout.nota : c.layout.tarefa)}</textarea></label>
+ ${
+     note
+         ? ""
+         : `<label>Situação<select id="stateCase">${Object.entries(states)
+               .map(
+                   ([key, v]) =>
+                       `<option value="${key}" ${key === (c.layout.situacao || "andamento") ? "selected" : ""}>${v}</option>`,
+               )
+               .join("")}</select></label>`
+ }</div>`,
+            action("close", "Cancelar") + action("commit", "Salvar", "primary"),
+        );
+        $("#memo").focus();
+    }
+    async function commit(d) {
+        const c = caseData,
+            layout = { ...c.layout };
+        if (d.mode === "note") layout.nota = $("#memo").value;
+        else {
+            layout.tarefa = $("#memo").value.trim();
+            layout.situacao = $("#stateCase").value;
+        }
+        const r = await api("/caso/" + c.id, { layout, revisao: c.revisao }, "PUT");
+        if (caseData !== c) return;
+        c.layout = layout;
+        c.revisao = r.revisao;
+        if (d === dialogState) closePanel();
+        renderCase();
+    }
+    function compare(i) {
+        const c = caseData,
+            p = c.pistas[i],
+            n = c.rede.nos.find((n) => n.id === p.meio);
+        const entries = c.rede.arestas.filter((a) => a.para === p.meio && p.pessoas.includes(a.de));
+        panel(
+            openPanel("clue"),
+            "Comparar fontes",
+            `<h3>${esc(n?.sub || n?.rotulo)}</h3><p>Uma coincidência de contato é uma pista. Confira a origem antes de concluir que existe um vínculo.</p>
+ ${entries.map((a) => link("#perfil/" + Number(c.pessoas[a.de]), pair(c.rede.nos.find((n) => n.id === a.de)?.rotulo, [(a.fontes || [a.fonte]).map(src).join(", "), a.visto_em].filter(Boolean).join(" · ")) + icon("arrow"), "line")).join("")}
+ ${(p.outros_casos || []).map((o) => link("#resumo/" + Number(o.id), pair(o.nome, "Outro caso com o mesmo contato") + icon("arrow"), "line")).join("")}`,
+            action("close", "Voltar") + link("#caso/" + Number(c.id), "Abrir quadro", "primary"),
+        );
+    }
+    let fees;
+    async function propertyPanel(i) {
+        const d = openPanel("fees", { service: i });
+        panel(d, "Registro de imóveis", empty("Carregando emolumentos…"));
+        fees ??= await api("/emolumentos");
+        if (d !== dialogState) return;
+        d.uf = Object.keys(fees).includes("SP") ? "SP" : Object.keys(fees)[0];
+        renderFees(d);
+    }
+    function renderFees(d) {
+        const data = fees[d.uf],
+            towns = Object.keys(data.municipios).sort((a, b) => a.localeCompare(b, "pt-BR"));
+        d.city = d.city || towns[0];
+        const values = [
+            data.previa,
+            data.municipios[d.city]?.visualizacao,
+            data.municipios[d.city]?.certidao,
+        ];
+        const options = (items, value) =>
+            items.map((v) => `<option ${v === value ? "selected" : ""}>${esc(v)}</option>`).join("");
+        const i = d.service;
+        panel(
+            d,
+            i === 3 ? "Emolumentos" : property[i][0],
+            `<div class="fees"><p>${["Localize matrículas que mencionam um CPF ou CNPJ no estado escolhido.", "Consulte o custo de visualizar a imagem da matrícula.", "Consulte o custo da certidão digital de inteiro teor.", "Compare os valores de referência do registro de imóveis."][i]}</p>
+ <div class="feegrid"><label>Estado<select id="uf">${options(Object.keys(fees), d.uf)}</select></label>${i === 0 ? "" : `<label>Município<select id="city">${options(towns, d.city)}</select></label>`}</div>
+ ${["Pesquisa prévia · " + d.uf, "Visualização de matrícula", "Certidão de inteiro teor"].map((v, j) => (i === 3 || i === j ? `<div class="amount"><span>${v}</span><b>${Number(values[j]) > 0 ? Number(values[j]).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Sem referência"}</b></div>` : "")).join("")}
+ <p>ONR / RI Digital. ${i === 0 ? "" : "Referência do 1º registro de imóveis em " + esc(data.medido_em?.split("-").reverse().join("/")) + ". "}O valor final depende do cartório e do plano. Confira antes de confirmar.</p></div>`,
+            action("close", "Fechar") +
+                (i === 3
+                    ? ""
+                    : i === 0
+                      ? action("property", "Escolher ficha", "primary")
+                      : link(
+                            "/app/consultas?fonte=" + property[i][2],
+                            "Ir para consultas " + arrow,
+                            "primary",
+                        )),
+            i === 3 ? "" : drawings[i],
+        );
+    }
+    function choose(mode, g = null, feature = null) {
+        const d = openPanel(mode, {
+            g,
+            feature,
+            query: mode === "attach" ? "" : $("#target")?.value.trim() || "",
+        });
+        pickPerson(d);
+    }
+    function flowPanel(d, content, foot) {
+        const item = highlights[d.feature];
+        const title = item
+            ? item[0]
+            : d.mode === "property"
+              ? property[0][0]
+              : d.mode === "attach"
+                ? "Adicionar ao caso"
+                : d.g === null
+                  ? "Pesquisar fichas"
+                  : names[d.g];
+        const sub = item ? item[1] : d.mode === "property" ? property[0][1] : previews[d.g];
+        panel(
+            d,
+            title + (sub ? "<small>" + sub + "</small>" : ""),
+            content,
+            foot,
+            item ? `<span class="provider"><img src="${item[2]}" alt=""></span>` : ink[d.g] || "",
+            d.g !== null,
+        );
+    }
+    function pickPerson(d) {
+        d.step = 0;
+        const pf = d.feature === 0;
+        if (pf) d.type = "PF";
+        flowPanel(
+            d,
+            `<h3>${pf ? "Escolha uma pessoa" : "Escolha uma pessoa ou empresa"}</h3>
+ ${field(pf ? "Nome ou CPF" : "Nome, CPF ou CNPJ", "findPerson")}${pf ? "" : chips(types, d.type, "pickType")}<div id="pickList" aria-live="polite"></div>`,
+            action("new", icon("plus") + "Novo caso") + '<div class="dpages"></div>',
+        );
+        $("#findPerson").value = d.query;
+        if (window.innerWidth > 755) $("#findPerson").focus();
+        loadChoices(d);
+    }
+    async function loadChoices(d) {
+        const seq = ++d.seq;
+        $("#pickList").innerHTML = empty("Buscando fichas…");
+        $(".dpages").innerHTML = "";
+        try {
+            const r = await queryPeople(d.query, d.type, d.page);
+            if (d !== dialogState || seq !== d.seq || d.step) return;
+            d.rows = r.pessoas;
+            d.more = r.mais;
+            showChoices(d);
+        } catch (e) {
+            if (d === dialogState && d.seq === seq)
+                $("#pickList").innerHTML = empty(e.message) + action("pickAgain", "Tentar novamente");
+        }
+    }
+    function showChoices(d) {
+        const box = $("#pickList");
+        if (!box || !d.rows) return;
+        const body = $(".dbody");
+        body.scrollTop = 0;
+        const available = body.getBoundingClientRect().bottom - box.getBoundingClientRect().top - 10;
+        let stop = d.offset;
+        box.replaceChildren();
+        const taken = new Set((caseData?.fichas || []).map((p) => p.id));
+        while (stop < d.rows.length) {
+            const p = d.rows[stop],
+                included = d.mode === "attach" && taken.has(p.id);
+            box.insertAdjacentHTML(
+                "beforeend",
+                action(
+                    "pick:" + stop,
+                    avatar(p) +
+                        pair(personName(p), personLabel(p)) +
+                        (included ? "Já incluída" : icon("arrow")),
+                    "line",
+                    included ? "disabled" : "",
+                ),
+            );
+            if (stop > d.offset && box.offsetHeight > available) {
+                box.lastElementChild.remove();
+                break;
+            }
+            stop++;
+        }
+        if (!d.rows.length)
+            box.innerHTML =
+                empty("Nenhuma ficha encontrada. Use o documento completo para iniciar um novo caso.") +
+                link("/app/investigacao", "Buscar por nome, telefone, e-mail ou placa");
+        if (!d.offset) d.capacity = stop;
+        d.limit = stop;
+        const count = (d.page - 1) * 40;
+        $(".dpages").innerHTML =
+            (d.offset || d.page > 1
+                ? action("prevRows", icon("back"), "round", 'aria-label="Anteriores"')
+                : "") +
+            (stop
+                ? '<span class="sub">' + (count + d.offset + 1) + "–" + (count + stop) + "</span>"
+                : "") +
+            (d.more || stop < d.rows.length
+                ? action("nextRows", icon("arrow"), "round", 'aria-label="Próximas"')
+                : "");
+    }
+    function target(d) {
+        return `<div class="flex dperson">${avatar(d.p)}${pair(personName(d.p), personLabel(d.p))}${action("swap", "Trocar")}</div>`;
+    }
+    const keyMatches = (d, key, terms = "") => {
+        if (d.feature !== null) return highlights[d.feature][4].includes(key);
+        if (d.mode === "property") return key === "pesquisa_previa_bens";
+        const g = goals[d.g];
+        return g.sources?.includes(key) || g.match.test(normalizeText(key + " " + terms));
+    };
+    async function pick(d, i) {
+        const p = d.rows[i];
+        if (d.mode === "lookup") {
+            closePanel();
+            location.hash = "#perfil/" + Number(p.id);
+            return;
+        }
+        if (d.mode === "attach") {
+            const c = caseData;
+            const r = await api("/caso/" + c.id + "/pessoas", { pessoa: p.id });
+            if (c !== caseData) return;
+            if (d === dialogState) closePanel();
+            caseData = r;
+            renderCase();
+            return;
+        }
+        d.p = p;
+        d.step = 1;
+        flowPanel(d, target(d) + empty("Conferindo o catálogo da conta…"), action("swap", "Voltar"));
+        const catalog = await api("/catalogo/" + p.id);
+        if (d !== dialogState || d.step !== 1 || d.p !== p) return;
+        d.items = catalog.filter((c) =>
+            keyMatches(d, c.chave, [c.grupo, c.nome, c.marca?.nome].join(" ")),
+        );
+        d.choice = "";
+        review(d);
+    }
+    function review(d) {
+        d.step = 1;
+        const available = d.items
+            .map(
+                (c, i) =>
+                    `<label class="doption">${icon(goals[d.g].icon)}${pair(c.nome, c.preco_label || "Ver preço na revisão")}<input type="radio" name="origin" value="${i}" ${d.choice === String(i) ? "checked" : ""}></label>`,
+            )
+            .join("");
+        flowPanel(
+            d,
+            target(d) +
+                `<h3>O que você quer verificar?</h3>
+ <label class="doption">${icon("folder")}${pair("Consultar o acervo", "Dados já disponíveis · sem cobrança")}<input type="radio" name="origin" value="" ${d.choice === "" ? "checked" : ""}></label>
+ ${available ? "<p>Ou escolha uma fonte para revisar uma nova consulta.</p>" + available : empty("Nenhuma nova fonte disponível neste filtro.")}
+ <p>Nada será cobrado nesta etapa.</p>`,
+            action("swap", icon("back") + "Voltar") +
+                action("result", d.choice === "" ? "Ver resultado" : "Revisar fonte", "primary"),
+        );
+    }
+    function stored(d, f, profile) {
+        const network = profile.rede,
+            nodes = new Map(network.nos.map((n) => [n.id, n])),
+            rows = new Map();
+        for (const edge of network.arestas) {
+            if (![edge.de, edge.para].includes(network.raiz)) continue;
+            const n = nodes.get(edge.de === network.raiz ? edge.para : edge.de);
+            if (!n) continue;
+            const info = n.tipo_informacao;
+            const relevant = [
+                ["localizacao", "endereco", "telefone", "email"].includes(info),
+                n.estado === "bem" || n.bem,
+                false,
+                ["PF", "PJ"].includes(n.tipo_pessoa),
+                n.estado === "processo",
+                false,
+            ][d.g];
+            const sources = edge.fontes || [edge.fonte || edge.origem];
+            if (
+                !relevant ||
+                (d.mode === "property" && !sources.includes("pesquisa_previa_bens")) ||
+                (d.feature !== null &&
+                    (d.feature >= 2 ||
+                        (!sources.some((k) => keyMatches(d, k)) &&
+                            !(d.feature === 1 && sources.includes("cadastro")))))
+            )
+                continue;
+            const label = info ? n.sub || n.rotulo : n.rotulo;
+            const meta = [edge.rotulo, ...sources.map(src), edge.visto_em].filter(Boolean).join(" · ");
+            const related = profile.pessoas[n.id];
+            rows.set(
+                n.id,
+                related
+                    ? link("#perfil/" + Number(related), pair(label, meta) + icon("arrow"), "ditem")
+                    : `<div class="ditem">${pair(label, meta)}</div>`,
+            );
+        }
+        for (const item of f.dados.historico || []) {
+            if (!keyMatches(d, item.chave, item.origem)) continue;
+            const data = pair(
+                item.resultado_rotulo || item.estado,
+                [item.origem, item.consultado_em].filter(Boolean).join(" · "),
+            );
+            rows.set(
+                "history:" + item.chave + ":" + item.consultado_em,
+                item.detalhes_url
+                    ? link(item.detalhes_url, data + icon("arrow"), "ditem")
+                    : `<div class="ditem">${data}</div>`,
+            );
+        }
+        return [...rows.values()];
+    }
+    async function result(d) {
+        d.step = 2;
+        const c = d.items[d.choice],
+            back = action("review", icon("back") + "Voltar");
+        if (c) {
+            flowPanel(
+                d,
+                target(d) +
+                    `<h3>${esc(c.nome)}</h3><p>${esc(c.grupo)} · ${esc(c.preco_label || "Preço sob consulta")}</p><p>Na próxima tela, confira os requisitos e o valor final antes de confirmar.</p>`,
+                back + link(c.url, "Ir para consulta " + arrow, "primary"),
+            );
+            return;
+        }
+        flowPanel(d, target(d) + empty("Lendo o acervo…"), back);
+        const p = d.p;
+        const [f, profile] = await Promise.all([api("/ficha/" + p.id), api("/perfil/" + p.id, {})]);
+        if (d !== dialogState || d.step !== 2 || d.p !== p) return;
+        const rows = stored(d, f, profile);
+        let body =
+            target(d) +
+            '<h3>Resultado no acervo</h3><div class="stored">' +
+            (rows.join("") ||
+                empty("Nenhum registro nesta categoria. Isso não confirma ausência de ocorrências.")) +
+            "</div>";
+        if (d.items.length) body += action("review", "Ver fontes e preços " + arrow);
+        if (profile.caso)
+            body += link(
+                "#caso/" + Number(profile.caso) + "/" + goals[d.g].key,
+                icon("rede") + "Abrir quadro",
+                "link fullLink",
+            );
+        else body += action("startGoal", "Criar caso e abrir quadro", "link fullLink");
+        flowPanel(d, body, back + link("#perfil/" + Number(p.id), "Abrir ficha " + arrow, "primary"));
+    }
+    function menu() {
+        const d = openPanel("menu");
+        panel(
+            d,
+            "OficialData",
+            [
+                ["/app/investigacao", "Outros tipos de busca"],
+                ["/app/consultas", "Consultas"],
+                ["/app/processos", "Processos"],
+                ["/app/arquivos", "Documentos"],
+                ["/app/monitoramento", "Monitoramento"],
+                ["/app/dashboard", "Voltar à plataforma"],
+            ]
+                .map(([url, title]) => link(url, title + icon("arrow"), "line"))
+                .join(""),
+            action("close", "Fechar"),
+        );
+    }
+    function pager(d, next) {
+        if (next && d.limit < d.rows.length) {
+            d.offset = d.limit;
+            showChoices(d);
+        } else if (!next && d.offset > 0) {
+            d.offset = Math.max(0, d.offset - (d.capacity || 1));
+            showChoices(d);
+        } else {
+            d.page += next ? 1 : -1;
+            d.offset = 0;
+            loadChoices(d);
+        }
+    }
+    function openNew(d, goal) {
+        const doc = compactDocument(d?.p?.documento || d?.query || $("#target")?.value || "");
+        closePanel();
+        start(/^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc) ? doc : "", goal);
+    }
+    async function dispatch(key, d) {
+        const [name, param] = key.split(":"),
+            i = Number(param);
+        switch (name) {
+            case "theme":
+                toggleTheme();
+                $("[data-act=theme]").innerHTML = icon(
+                    document.body.classList.contains("dark") ? "sun" : "moon",
+                );
+                break;
+            case "menu":
+                menu();
+                break;
+            case "new":
+                openNew(d, d?.g != null ? goals[d.g] : null);
+                break;
+            case "startGoal":
+                openNew(d, goals[d.g]);
+                break;
+            case "close":
+                closePanel();
+                break;
+            case "goal":
+                choose("goal", i);
+                break;
+            case "highlight":
+                choose("goal", highlights[i][3], i);
+                break;
+            case "fees":
+                await propertyPanel(i);
+                break;
+            case "property":
+                choose("property", 1);
+                break;
+            case "task":
+            case "note":
+                edit(name);
+                break;
+            case "commit":
+                await commit(d);
+                break;
+            case "clue":
+                compare(i);
+                break;
+            case "attach":
+                choose("attach");
+                break;
+            case "swap":
+                d.p = null;
+                pickPerson(d);
+                break;
+            case "pickAgain":
+                loadChoices(d);
+                break;
+            case "pick":
+                await pick(d, i);
+                break;
+            case "pickType":
+                d.type = param;
+                d.page = 1;
+                d.offset = 0;
+                pickPerson(d);
+                break;
+            case "prevRows":
+            case "nextRows":
+                pager(d, name === "nextRows");
+                break;
+            case "review":
+                review(d);
+                break;
+            case "result":
+                await result(d);
+                break;
+            case "caseType":
+            case "resetCases":
+                caseType = param || "";
+                if (name === "resetCases") {
+                    caseQuery = "";
+                    $("#caseSearch").value = "";
+                }
+                $("#filters").innerHTML = chips({ "": "Todos", ...states }, caseType, "caseType");
+                renderCases();
+                break;
+            case "peopleType":
+                peopleType = param;
+                peoplePage = 1;
+                $("#filters").innerHTML = chips(
+                    { ...types, rede: "Descobertas" },
+                    peopleType,
+                    "peopleType",
+                );
+                await peopleList();
+                break;
+            case "previous":
+            case "next":
+                peoplePage += name === "next" ? 1 : -1;
+                await peopleList();
+                window.scrollTo(0, 0);
+                break;
+            case "retry":
+                leave();
+                await show(activeRoute, location.hash.split("/")[1]);
+                break;
+        }
+    }
+    root.onclick = async (e) => {
+        const btn = e.target.closest("[data-act]");
+        if (!btn) {
+            if (e.target.closest("a") && dialogState) closePanel();
+            return;
+        }
+        const d = dialogState;
+        if (d) d.el.querySelector(".derr").textContent = "";
+        btn.disabled = true;
+        try {
+            await dispatch(btn.dataset.act, d);
+        } catch (err) {
+            if (dialogState && (!d || d === dialogState)) $(".derr").textContent = err.message;
+            else if (!d) toast(err.message);
+        } finally {
+            btn.disabled = false;
+        }
+    };
+    root.onsubmit = (e) => {
+        e.preventDefault();
+        if (e.target.id === "quick") choose("lookup");
+    };
+    root.oninput = (e) => {
+        const el = e.target;
+        if (el.id === "caseSearch") {
+            caseQuery = el.value.trim();
+            renderCases();
+        }
+        if (el.id === "search") {
+            peopleQuery = el.value.trim();
+            peoplePage = 1;
+            peopleRequest++;
+            clearTimeout(delay);
+            delay = setTimeout(peopleList, 220);
+        }
+        if (el.id === "findPerson") {
+            const d = dialogState;
+            d.query = el.value.trim();
+            d.page = 1;
+            d.offset = 0;
+            d.rows = null;
+            d.seq++;
+            $("#pickList").innerHTML = empty("Buscando…");
+            $(".dpages").innerHTML = "";
+            clearTimeout(d.delay);
+            d.delay = setTimeout(() => {
+                if (d === dialogState && !d.step) loadChoices(d);
+            }, 180);
+        }
+    };
+    root.onchange = (e) => {
+        const d = dialogState,
+            el = e.target;
+        if (el.name === "origin") {
+            d.choice = el.value;
+            $("[data-act=result]").textContent = d.choice === "" ? "Ver resultado" : "Revisar fonte";
+        }
+        if (el.id === "uf" || el.id === "city") {
+            if (el.id === "uf") {
+                d.uf = el.value;
+                d.city = null;
+            } else d.city = el.value;
+            renderFees(d);
+            $("#" + el.id).focus();
+        }
+    };
+    root.onkeydown = (e) => {
+        if (e.target.id === "findPerson" && ["Enter", "ArrowDown"].includes(e.key)) {
+            e.preventDefault();
+            $("#pickList button:not([disabled])")?.focus();
+        }
+    };
+    window.addEventListener("resize", () => {
+        if (dialogState && $("#pickList")) {
+            dialogState.offset = 0;
+            showChoices(dialogState);
+        }
+    });
+    return { show, leave };
+};

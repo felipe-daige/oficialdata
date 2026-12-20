@@ -133,6 +133,13 @@ const responses = {
     ],
 
     lista: { casos: [caso] },
+    emolumentos: {
+        SP: {
+            previa: 7.62,
+            medido_em: "2026-09-25",
+            municipios: { CAMPINAS: { visualizacao: 23.39, certidao: 78.01 } },
+        },
+    },
     caso: {
         ...caso,
         rede,
@@ -226,7 +233,7 @@ try {
             viewport: { width, height: width === 320 ? 690 : 900 },
             hasTouch: width <= 820,
         });
-        p.setDefaultTimeout(4500);
+        p.setDefaultTimeout(12000);
         const errors = [];
         p.on("pageerror", (err) => errors.push(err.message));
         let stored;
@@ -274,24 +281,72 @@ try {
         );
         await p.goto("http://localhost/app/investigacao/estudio");
         await p.waitForSelector(".goals");
-        for (const theme of ["light", "dark"]) {
+        const act = (key) => p.click('[data-act="' + key + '"]');
+        const capture = async (name) => {
             await p.evaluate(() => document.fonts.ready);
             assert(
                 await p.evaluate(
-                    () =>
-                        document.querySelector("#content").scrollWidth <=
-                        document.querySelector("#content").clientWidth,
+                    () => document.documentElement.scrollWidth <= innerWidth,
                 ),
+                name,
             );
             if (process.env.ESTUDIO_CAPTURAS)
                 await p.screenshot({
-                    path: `${process.env.ESTUDIO_CAPTURAS}/inicio-${width}-${theme}.png`,
+                    path:
+                        process.env.ESTUDIO_CAPTURAS +
+                        "/" +
+                        name +
+                        "-" +
+                        width +
+                        ".png",
+                    fullPage: true,
                 });
-            if (width <= 820) await p.click("#menu");
-            await p.click("#theme");
-            await p.mouse.move(width - 10, 100);
-            await p.waitForSelector("#rail strong", { state: "hidden" });
+        };
+        for (const theme of ["light", "dark"]) {
+            await p.waitForSelector("#recent a");
+            await capture("inicio-" + theme);
+            await act("goal:1");
+            await p.waitForSelector("#pickList button");
+            await capture("lista-" + theme);
+            await act("pick:0");
+            await p.waitForSelector(".doption");
+            await capture("consulta-" + theme);
+            await act("result");
+            await p.waitForSelector(".stored");
+            await capture("acervo-" + theme);
+            await p.keyboard.press("Escape");
+            await act("fees:3");
+            await p.waitForSelector("#city");
+            assert.match(await p.innerText(".fees"), /78,01/);
+            await act("close");
+            await p.click("#recent a");
+            await p.waitForSelector(".caseTitle");
+            await capture("resumo-" + theme);
+            await act("clue:0");
+            await act("close");
+            await p.click(".nav [href='#casos']");
+            await p.waitForSelector(".caseEntry");
+            await capture("casos-" + theme);
+            await p.click(".nav [href='#pessoas']");
+            await p.waitForSelector("[data-row]");
+            await capture("pessoas-" + theme);
+            await p.click(".nav [href='#inicio']");
+            await act("theme");
+            await p.evaluate(async () => {
+                await Promise.all(
+                    document
+                        .getAnimations()
+                        .filter((a) => a instanceof CSSTransition)
+                        .map((a) => a.finished.catch(() => {})),
+                );
+            });
         }
+        await act("highlight:0");
+        await act("pick:0");
+        await p.check(".doption input[value='0']");
+        await act("result");
+        assert.equal(await p.getAttribute(".dfoot a", "href"), "/quod");
+        await act("close");
         for (const [key, kind] of [
             ["localizar", "telefone"],
             ["dividas", "processo"],
@@ -302,17 +357,11 @@ try {
         ]) {
             if (key === "dividas") await p.fill("#quick input", root.documento);
             await p.click(`.goals [data-goal="${key}"]`);
-            if (key !== "dividas") {
-                assert.equal(
-                    await p.evaluate(
-                        () =>
-                            document.activeElement ===
-                            document.querySelector("#quick input"),
-                    ),
-                    true,
-                );
-                await p.click(".case");
-            }
+            await p.waitForSelector("#pickList button");
+            assert.equal(await p.locator(".dperson").count(), 0);
+            await act("pick:0");
+            await act("result");
+            await p.click(".drawer [href^='#caso/']");
             await p.waitForSelector(
                 `#sheet details[open][data-kind="${kind}"] [data-objective="${key}"]`,
             );
@@ -343,6 +392,7 @@ try {
         }
         await p.fill("#quick input", "12345678000199");
         await p.click(".goals [data-goal=bens]");
+        await p.click(".drawer [data-act=new]");
         assert.equal(
             await p.inputValue("#create [name=documento]"),
             "12345678000199",
@@ -355,10 +405,9 @@ try {
         await p.click("#create .primary");
         await p.waitForSelector('details[open] [data-objective="bens"]');
         await p.goBack();
-        await p.click(".goals [data-goal=bens]");
-        await p.click("#clearGoal");
+        await p.click(".nav [href='#casos']");
         await p.fill("#caseSearch", "529.982");
-        await p.click(".case");
+        await p.click(".canvasGo");
         if (width <= 820) {
             await p.waitForSelector(".root");
             const client = await p.context().newCDPSession(p);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Models\Investigacao;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\Cartorio\EmolumentosOnr;
 use App\Services\Investigacao\AcervoInvestigativo;
 use App\Services\Investigacao\FichaPessoa;
 use App\Support\AccountContext;
@@ -50,14 +51,32 @@ class EstudioController
             ->when($request->tipo === 'rede', fn ($b) => $b->where('o.tipo', 'vinculo'))
             ->groupBy('p.id')->orderByDesc('ultima')->orderByDesc('p.id')
             ->selectRaw('p.id,p.documento,p.nome,max(o.created_at) ultima,count(*) origens,(array_agg(o.papel order by o.id desc))[1] papel,(array_agg(o.fonte order by o.id desc))[1] fonte')
+            ->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
+                ->whereColumn('pessoa_id', 'p.id'), 'casos')
             ->simplePaginate(40);
         $casos = Investigacao::where('user_id', $u)->latest('updated_at')->latest('id')->limit(100)
             ->select(['id', 'nome', 'alvo_tipo', 'alvo_documento', 'updated_at'])
             ->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
                 ->whereColumn('investigacao_id', 'investigacoes.id'), 'fichas')
+            ->selectSub(DB::table('investigacao_painel')->selectRaw("layout->>'tarefa'")->where('user_id', $u)
+                ->whereColumn('investigacao_id', 'investigacoes.id'), 'tarefa')
+            ->selectSub(DB::table('investigacao_painel')->selectRaw("layout->>'situacao'")->where('user_id', $u)
+                ->whereColumn('investigacao_id', 'investigacoes.id'), 'situacao')
             ->get();
 
         return response()->json(['pessoas' => $lista->items(), 'mais' => $lista->hasMorePages(), 'casos' => $casos])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function emolumentos()
+    {
+        $this->conta();
+        $dados = collect(EmolumentosOnr::ufs())->map(fn ($uf, $sigla) => [
+            'previa' => config("rpa.onr.cobertura_por_uf.$sigla.valor"),
+            'medido_em' => $uf['medido_em'],
+            'municipios' => $uf['municipios'],
+        ]);
+
+        return response()->json($dados)->header('Cache-Control', 'private, no-store');
     }
 
     public function sincronizar(Request $request, AcervoInvestigativo $acervo)
@@ -102,14 +121,14 @@ class EstudioController
     public function novo(Request $request, AcervoInvestigativo $acervo)
     {
         $u = $this->conta();
-        $dados = $request->validate(['documento' => 'required|string|max:20', 'nome' => 'nullable|string|max:120', 'finalidade' => 'nullable|string|max:2000']);
+        $dados = $request->validate(['documento' => 'required|string|max:20', 'nome' => 'nullable|string|max:120', 'tarefa' => 'nullable|string|max:140', 'finalidade' => 'nullable|string|max:2000']);
         $doc = strtoupper(preg_replace('/[.\/\s-]/', '', $dados['documento']));
         if (! Documento::valido($doc) || Documento::normalizar($doc) !== $doc) {
             throw ValidationException::withMessages(['documento' => 'Confira o CPF ou CNPJ completo.']);
         }
         $motivo = trim($dados['finalidade'] ?? '');
         $nome = trim($dados['nome'] ?? '');
-        $id = DB::transaction(function () use ($u, $doc, $motivo, $nome) {
+        $id = DB::transaction(function () use ($u, $doc, $motivo, $nome, $dados) {
             DB::select('select pg_advisory_xact_lock(hashtext(?))', ["estudio:$u"]);
             $anterior = Investigacao::where(['user_id' => $u, 'alvo_tipo' => 'documento', 'alvo_documento' => $doc])->latest('id')->first();
             if ($anterior && $nome === '') {
@@ -123,7 +142,15 @@ class EstudioController
                 throw ValidationException::withMessages(['finalidade' => "Descreva a finalidade em pelo menos $min caracteres."]);
             }
 
-            return Investigacao::create(['user_id' => $u, 'nome' => $nome ?: Documento::formatar($doc), 'alvo_tipo' => 'documento', 'alvo_documento' => $doc, 'finalidade_lgpd' => $motivo ?: null])->id;
+            $novo = Investigacao::create(['user_id' => $u, 'nome' => $nome ?: Documento::formatar($doc), 'alvo_tipo' => 'documento', 'alvo_documento' => $doc, 'finalidade_lgpd' => $motivo ?: null])->id;
+            if (! empty($dados['tarefa'])) {
+                DB::table('investigacao_painel')->insert([
+                    'user_id' => $u, 'investigacao_id' => $novo,
+                    'layout' => json_encode(['tarefa' => $dados['tarefa']], JSON_THROW_ON_ERROR),
+                ]);
+            }
+
+            return $novo;
         });
 
         return $this->caso($acervo, $id);
@@ -131,7 +158,33 @@ class EstudioController
 
     public function caso(AcervoInvestigativo $acervo, int $id)
     {
-        return response()->json($acervo->abrir($this->conta(), $id))->header('Cache-Control', 'private, no-store');
+        $u = $this->conta();
+        $caso = $acervo->abrir($u, $id);
+        $caso['fichas'] = DB::table('investigacao_pessoa as ip')
+            ->join('pessoas as p', 'p.id', '=', 'ip.pessoa_id')
+            ->where(['ip.user_id' => $u, 'ip.investigacao_id' => $id, 'p.user_id' => $u])
+            ->orderByDesc('ip.raiz')->orderByDesc('ip.created_at')->orderBy('p.id')
+            ->get(['p.id', 'p.nome', 'p.documento', 'ip.raiz']);
+
+        return response()->json($caso)->header('Cache-Control', 'private, no-store');
+    }
+
+    // Uma ficha incluída no caderno não é evidência de vínculo no grafo.
+    public function adicionar(Request $request, AcervoInvestigativo $acervo, int $id)
+    {
+        $u = $this->conta();
+        $dados = $request->validate(['pessoa' => 'required|integer']);
+        DB::transaction(function () use ($acervo, $u, $id, $dados) {
+            $caso = Investigacao::where(['user_id' => $u, 'alvo_tipo' => 'documento'])->lockForUpdate()->findOrFail($id);
+            $p = DB::table('pessoas')->where(['user_id' => $u, 'id' => $dados['pessoa']])->firstOrFail();
+            $chave = ['user_id' => $u, 'investigacao_id' => $id, 'pessoa_id' => $p->id];
+            if (DB::table('investigacao_pessoa')->insertOrIgnore($chave)) {
+                $acervo->registrar($u, $p->documento, null, 'caso', (string) $id, 'Caderno', 'Incluída manualmente', $id);
+                $caso->touch();
+            }
+        });
+
+        return $this->caso($acervo, $id);
     }
 
     public function perfil(int $id, AcervoInvestigativo $acervo)
@@ -255,12 +308,14 @@ class EstudioController
     public function salvar(Request $request, int $id)
     {
         $u = $this->conta();
-        $dados = $request->validate(['revisao' => 'required|integer|min:0', 'layout' => 'required|array:nota,posicoes,marcas', 'layout.nota' => 'nullable|string|max:10000', 'layout.posicoes' => 'array|max:500', 'layout.posicoes.*' => 'array:x,y', 'layout.posicoes.*.x' => 'required|numeric|between:-30000,30000', 'layout.posicoes.*.y' => 'required|numeric|between:-30000,30000', 'layout.marcas' => 'array|max:500', 'layout.marcas.*' => 'in:confirmado,descartado']);
+        $dados = $request->validate(['revisao' => 'required|integer|min:0', 'layout' => 'required|array:nota,posicoes,marcas,tarefa,situacao', 'layout.tarefa' => 'nullable|string|max:140', 'layout.situacao' => 'sometimes|in:revisar,andamento,concluido', 'layout.nota' => 'nullable|string|max:10000', 'layout.posicoes' => 'array|max:500', 'layout.posicoes.*' => 'array:x,y', 'layout.posicoes.*.x' => 'required|numeric|between:-30000,30000', 'layout.posicoes.*.y' => 'required|numeric|between:-30000,30000', 'layout.marcas' => 'array|max:500', 'layout.marcas.*' => 'in:confirmado,descartado']);
         $query = DB::table('investigacao_painel')->where(['user_id' => $u, 'investigacao_id' => $id]);
         abort_unless($query->exists(), 404);
         $layout = json_encode($dados['layout'], JSON_THROW_ON_ERROR);
         abort_if(strlen($layout) > 100000, 422);
         abort_unless($query->where('revisao', $dados['revisao'])->update(['layout' => $layout, 'revisao' => $dados['revisao'] + 1]), 409, 'Este caso mudou em outra janela. Reabra antes de editar.');
+
+        Investigacao::where('user_id', $u)->whereKey($id)->update(['updated_at' => now()]);
 
         return response()->json(['revisao' => $dados['revisao'] + 1]);
     }
