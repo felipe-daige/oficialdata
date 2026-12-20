@@ -38,6 +38,9 @@ class PjeLegadoPortaisProvider extends PjeLegadoDocumentoProvider
             return $this->resposta('fatal', 'Tribunal sem portal `pje_legado` configurado.');
         }
 
+        // Inclui o tempo de fila do próprio portal. Abrir a ficha não reinicia o orçamento.
+        $tempo = (int) ($this->cfgPortal()['prazo_ponte_s'] ?? 0);
+        $this->prazoNavegador = $tempo > 0 ? microtime(true) + $tempo : null;
         if (($this->cfgPortal()['habilitado'] ?? false) && ! $this->aguardarRitmo()) {
             return $this->resposta('retry', "O {$this->sigla()} limita o ritmo de consultas; tente de novo em instantes.");
         }
@@ -67,6 +70,8 @@ class PjeLegadoPortaisProvider extends PjeLegadoDocumentoProvider
     }
 
     private ?string $sessaoNavegador = null;
+
+    private ?float $prazoNavegador = null;
 
     /**
      * Uma consulta por `intervalo_minimo_s` no sistema inteiro (todos os workers), para o portal que
@@ -106,8 +111,11 @@ class PjeLegadoPortaisProvider extends PjeLegadoDocumentoProvider
         $sessao = $this->sessaoNavegador;
         $espera = max(10, (int) ($this->cfgPortal()['timeout'] ?? 60) + 15);
 
+        $prazo = $this->prazoNavegador;
+        $limiteTarefas = $this->cfgPortal()['limite_tarefas_ponte'] ?? null;
+
         return fn (string $url, ?array $params) => app(PonteNavegadorPje::class)
-            ->requisitar($sessao, $url, $params === null ? null : http_build_query($params), $espera);
+            ->requisitar($sessao, $url, $params === null ? null : http_build_query($params), $espera, $prazo, $limiteTarefas);
     }
 
     protected function transporte(array $instancia, string $base, array $cabecalhos): array

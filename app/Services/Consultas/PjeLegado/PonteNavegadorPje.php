@@ -32,26 +32,41 @@ class PonteNavegadorPje
      *
      * @return array{http: int, corpo: string}|null nulo quando a ponte está fora, recusou ou não respondeu
      */
-    public function requisitar(string $sessao, string $url, ?string $corpo = null, int $espera = 75): ?array
-    {
+    public function requisitar(
+        string $sessao,
+        string $url,
+        ?string $corpo = null,
+        int $espera = 75,
+        ?float $prazo = null,
+        ?int $limiteTarefas = null,
+    ): ?array {
         if (! $this->disponivel()) {
             return null;
         }
 
         $dados = $this->enviar(['sessao' => $sessao, 'url' => $url, 'metodo' => $corpo === null ? 'GET' : 'POST']
-            + ($corpo === null ? [] : ['corpo' => $corpo]), $espera);
+            + ($corpo === null ? [] : ['corpo' => $corpo]), $espera, $prazo);
 
         // Desafio do Cloudflare na entrada (TJPB, 16/11/2026): a ponte devolve os parâmetros do
         // `turnstile.render` e segura a aba; o token se resolve AQUI (a chave do solver não sai do
         // Laravel) e volta num pedido `TOKEN`, que devolve a página já liberada.
         if (is_array($dados['desafio'] ?? null)) {
             $d = $dados['desafio'];
-            // Duas tentativas: o 2Captcha recusa tarefa com "Server is overloaded" (sem cobrar) e a
-            // segunda costuma passar (TJPB, 16/11/2026). A aba segura o desafio enquanto isso.
+            // O teto vale para a sessão inteira, inclusive se o resultado da primeira tarefa
+            // for incerto por timeout. Nos portais sem teto a segunda tentativa continua valendo.
             $token = null;
             for ($tentativa = 1; $tentativa <= 2 && $token === null; $tentativa++) {
+                if ($limiteTarefas !== null && (self::$tarefas[$sessao] ?? 0) >= $limiteTarefas) {
+                    return null;
+                }
                 if ($tentativa > 1) {
                     usleep(1000 * max(0, (int) config('consultas.providers.pje_legado.pausa_desafio_ms', 3000)));
+                }
+                if ($prazo !== null && ! $this->cabeTarefa($prazo)) {
+                    return null;
+                }
+                if ($limiteTarefas !== null) {
+                    self::$tarefas[$sessao] = (self::$tarefas[$sessao] ?? 0) + 1;
                 }
                 $token = app(\App\Services\Captcha\TwoCaptcha::class)->resolverTurnstileDesafio(
                     (string) ($d['sitekey'] ?? ''), (string) ($d['url'] ?? $url), (string) ($d['action'] ?? ''),
@@ -62,11 +77,24 @@ class PonteNavegadorPje
                 return null;
             }
             self::$desafios[$sessao] = (self::$desafios[$sessao] ?? 0) + 1;
-            $dados = $this->enviar(['sessao' => $sessao, 'metodo' => 'TOKEN', 'token' => $token, 'url' => $url], max($espera, 90));
+            $dados = $this->enviar(['sessao' => $sessao, 'metodo' => 'TOKEN', 'token' => $token, 'url' => $url], max($espera, 90), $prazo);
         }
 
         return isset($dados['http'], $dados['corpo']) ? ['http' => (int) $dados['http'], 'corpo' => (string) $dados['corpo']] : null;
     }
+
+    /** Reserva a criação, a espera e o último poll. A ponte descarta abas ociosas após 300 s. */
+    private function cabeTarefa(float $prazo): bool
+    {
+        $piorCaso = 2 * (int) config('services.twocaptcha.timeout', 30)
+            + max(30, (int) config('services.twocaptcha.espera_maxima_segundos', 180))
+            + max(1, (int) config('services.twocaptcha.intervalo_segundos', 5));
+
+        return $piorCaso < 300 && microtime(true) + $piorCaso < $prazo;
+    }
+
+    /** @var array<string, int> Tentativas por sessão, mesmo sem token confirmado. */
+    private static array $tarefas = [];
 
     /** Tokens de desafio comprados por sessão, neste processo — o custo vai no `price` da consulta. @var array<string, int> */
     private static array $desafios = [];
@@ -75,7 +103,7 @@ class PonteNavegadorPje
     public function desafiosResolvidos(string $sessao): int
     {
         $n = self::$desafios[$sessao] ?? 0;
-        unset(self::$desafios[$sessao]);
+        unset(self::$desafios[$sessao], self::$tarefas[$sessao]);
 
         return $n;
     }
@@ -87,8 +115,13 @@ class PonteNavegadorPje
         }
     }
 
-    private function enviar(array $dados, int $espera): ?array
+    private function enviar(array $dados, int $espera, ?float $prazo = null): ?array
     {
+        $limite = min(microtime(true) + $espera, $prazo ?? INF);
+        if (microtime(true) >= $limite) {
+            return null;
+        }
+
         $disco = Storage::disk('local');
         $id = (string) Str::uuid();
         $pedido = self::RAIZ.'/pedidos/'.$id.'.json';
@@ -96,7 +129,6 @@ class PonteNavegadorPje
         $disco->put($pedido.'.tmp', json_encode($dados + ['id' => $id, 'criado_em' => time()]));
         $disco->move($pedido.'.tmp', $pedido);
 
-        $limite = microtime(true) + $espera;
         try {
             do {
                 if ($disco->exists($resposta)) {

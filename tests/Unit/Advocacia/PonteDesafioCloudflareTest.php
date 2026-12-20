@@ -92,3 +92,55 @@ it('solver sobrecarregado ganha uma segunda tentativa antes de virar retry', fun
         Str::createUuidsNormally();
     }
 });
+
+it('recusa a segunda despesa na sessão com teto, inclusive se a primeira tarefa não respondeu', function (?string $resultado) {
+    Storage::fake('local');
+    $disco = Storage::disk('local');
+    $disco->put('rpa/pje-transporte/status.json', json_encode(['ts' => now()->toIso8601String()]));
+    $ids = [Str::uuid(), Str::uuid(), Str::uuid()];
+    Str::createUuidsUsingSequence($ids);
+    $url = 'https://consultapublica.tjpb.jus.br/pje/ConsultaPublica/listView.seam';
+    $desafio = json_encode(['desafio' => ['url' => $url]]);
+    $disco->put("rpa/pje-transporte/respostas/{$ids[0]}.json", $desafio);
+    $disco->put("rpa/pje-transporte/respostas/{$ids[1]}.json", $resultado === null ? $desafio : json_encode(['http' => 200, 'corpo' => 'ok']));
+    $disco->put("rpa/pje-transporte/respostas/{$ids[2]}.json", $desafio);
+    config(['consultas.providers.pje_legado.pausa_desafio_ms' => 0]);
+    $solver = Mockery::mock(TwoCaptcha::class);
+    $solver->shouldReceive('resolverTurnstileDesafio')->once()->andReturn($resultado);
+    app()->instance(TwoCaptcha::class, $solver);
+    $ponte = app(PonteNavegadorPje::class);
+    $sessao = Str::random(10);
+
+    try {
+        $prazo = microtime(true) + 450;
+        $r = $ponte->requisitar($sessao, $url, null, 115, $prazo, 1);
+        expect($r['corpo'] ?? null)->toBe($resultado === null ? null : 'ok');
+        expect($ponte->requisitar($sessao, $url, null, 115, $prazo, 1))->toBeNull();
+        expect($ponte->desafiosResolvidos($sessao))->toBe($resultado === null ? 0 : 1);
+    } finally {
+        Str::createUuidsNormally();
+    }
+})->with(['tarefa paga' => ['ok'], 'resultado incerto' => [null]]);
+
+it('não envia pedido vencido nem inicia despesa sem tempo suficiente para finalizar', function () {
+    Storage::fake('local');
+    $disco = Storage::disk('local');
+    $disco->put('rpa/pje-transporte/status.json', json_encode(['ts' => now()->toIso8601String()]));
+    $id = Str::uuid();
+    Str::createUuidsUsingSequence([$id]);
+    $url = 'https://consultapublica.tjpb.jus.br/pje/ConsultaPublica/listView.seam';
+    $disco->put("rpa/pje-transporte/respostas/{$id}.json", json_encode(['desafio' => ['url' => $url]]));
+    $solver = Mockery::mock(TwoCaptcha::class);
+    $solver->shouldNotReceive('resolverTurnstileDesafio');
+    app()->instance(TwoCaptcha::class, $solver);
+    $ponte = app(PonteNavegadorPje::class);
+
+    try {
+        expect($ponte->requisitar('ForaTempo1', $url, null, 115, microtime(true) - 1, 1))->toBeNull();
+        $disco->assertExists("rpa/pje-transporte/respostas/{$id}.json");
+        expect($ponte->requisitar('ForaTempo1', $url, null, 115, microtime(true) + 15, 1))->toBeNull();
+        $disco->assertMissing("rpa/pje-transporte/respostas/{$id}.json");
+    } finally {
+        Str::createUuidsNormally();
+    }
+});
