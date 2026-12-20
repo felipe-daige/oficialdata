@@ -10,6 +10,8 @@ use App\Models\VigilanciaParte;
 use App\Services\Monitoramento\AgendaPrazos;
 use App\Services\Monitoramento\PolosProcesso;
 use App\Support\AccountContext;
+use App\Support\LogoMiniatura;
+use App\Support\LogoTribunal;
 use App\Support\Monitoramento\PolosDoCabecalho;
 use App\Support\Monitoramento\TextoProcessual;
 use App\Support\Monitoramento\TribunalCnj;
@@ -116,6 +118,11 @@ class CarteiraEstudio
                 'origins' => array_values(array_unique($fontes)), 'linked' => $vinculos, 'unread' => $ultimos[$p->id]['unread'] ?? 0,
             ];
         });
+        $logos = LogoTribunal::mapaDe($carteira->pluck('court')->uniqueStrict());
+        foreach ($logos as $sigla => $marca) {
+            $logos[$sigla]['logo'] = '/'.LogoMiniatura::caminho(ltrim($marca['logo'], '/'));
+        }
+
         $anotacoes = DB::table('processo_estudio_anotacoes')->whereIn('processo_id', $ids)->orderBy('id')->get()->map(fn ($n) => [
             'id' => $n->id, 'process' => $n->processo_id, 'ref' => $n->ato, 'text' => $n->texto,
             'pinned' => $n->fixada, 'date' => \Carbon\Carbon::parse($n->updated_at)->tz(self::FUSO)->toDateString(),
@@ -139,7 +146,7 @@ class CarteiraEstudio
         return [
             'today' => $agora->toDateString(), 'now' => $agora->format('H:i'),
             'team' => $this->equipe($ctx)->map(fn ($nome, $id) => ['id' => $id, 'name' => $nome])->values(),
-            'cases' => $carteira, 'sources' => $fontes,
+            'cases' => $carteira, 'sources' => $fontes, 'courtLogos' => $logos,
             'folders' => ProcessoPasta::where('user_id', $conta)->orderBy('nome')->get(['id', 'nome as name', 'cor as color']),
             'notes' => $anotacoes, 'tasks' => $manuais->concat($automaticos),
             'latest' => $ultimos->values(), 'feed' => $caixa,

@@ -50,6 +50,20 @@ it('entrega a carteira sem expor credenciais, processos invisíveis ou atos fora
     Http::assertNothingSent();
 });
 
+it('entrega só as marcas locais dos tribunais da carteira, com miniatura e recorte quando disponíveis', function () {
+    Processo::create(['user_id' => $this->admin->id, 'numero_cnj' => '22345678920268160001', 'tribunal' => '8.16']);
+    Processo::create(['user_id' => $this->admin->id, 'numero_cnj' => '32345678920268260001', 'tribunal' => '8.26']);
+    Processo::create(['user_id' => $this->admin->id, 'numero_cnj' => '42345678920268990001', 'tribunal' => '8.99']);
+    Processo::create(['user_id' => User::factory()->create()->id, 'numero_cnj' => '52345678920268190001', 'tribunal' => '8.19']);
+
+    $logos = $this->get(ESTUDIO_PROCESSOS)->assertOk()->viewData('dados')['courtLogos'];
+
+    expect($logos)->toHaveCount(2)
+        ->and($logos['TJSP']['logo'])->toBe('/images/orgaos/tjsp.png')
+        ->and($logos['TJPR'])->toBe(['logo' => '/images/orgaos/mini/tjpr.webp', 'fundo' => '#193a60', 'simbolo_largura' => 20]);
+    Http::assertNothingSent();
+});
+
 it('inclui os demais nomes dos dois polos no quadro sem expor procuradores nem alterar os dados originais', function () {
     $this->processo->update([
         'polos' => [

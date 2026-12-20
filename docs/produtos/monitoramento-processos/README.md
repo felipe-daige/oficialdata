@@ -13,6 +13,9 @@ Log de 20/12/2026 — Regressão do Estúdio de Processos em seis tamanhos nos t
 
 - [x] 20/12/2026 — A rota `/app/processos/studio` abre o piloto para o titular administrador com acesso a Processos. O menu do Estúdio, a barra lateral administrativa, o topo de Processos e o Ctrl+K abrem a tela. O painel atual permanece acessível.
 - [x] 20/12/2026 — Quadros da carteira permite escolher a parte, conferir os processos e abrir o painel no quadro ou a trilha completa. O botão OAB e alertas fica no topo de Processos e mantém o endereço `#alertas`.
+- [x] 20/12/2026 — O Estúdio mantém a sigla junto à marca do tribunal e identifica as origens por texto e ícone. Os cartões do quadro destacam a primeira parte do polo oposto quando o polo do nome central é conhecido. O painel lateral preserva a identificação dos dois polos.
+
+A carteira envia apenas as marcas dos tribunais presentes, com o recorte de `LogoTribunal` e as imagens locais de `LogoMiniatura`. Uma marca ausente ou indisponível dá lugar ao ícone de tribunal. A [marca oficial da OAB](https://www.oab.org.br/institucionalinstituicao/marcaoficial) usa o [arquivo da OAB Nacional](https://s.oab.org.br/imagens/marcas-oab/oab/positiva/2x/oab-nc.png) salvo em `public/images/orgaos/oab-nacional.png`. Ela identifica a inscrição. O canal de publicação continua identificado como DJEN.
 
 O seletor de quadros reúne o cadastro vinculado e as partes dos polos ativo e passivo identificados por `PolosProcesso`. A apresentação usa `TextoOficial` para nomes em caixa alta, `PolosDoCabecalho` para separar o papel processual e `TextoProcessual` para encurtar a classe, o assunto e a unidade sem alterar o cadastro. Cada processo aparece uma vez por nome, mesmo se o nome se repetir no mesmo polo. Quando faltam cadastro e polos, o CNJ identifica o quadro individual. A classe ou o tribunal dão o título. A busca por parte, CNJ, tribunal, classe, assunto ou unidade abrange toda a carteira. Em Lista, ela fica restrita ao quadro aberto. Cada painel mostra mais 30 itens por vez. Detalhes exibe os nomes completos, o assunto e as origens disponíveis.
 
@@ -2024,6 +2027,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 2026-12-20 — Marcas e ícones de origem no Estúdio de Processos. Cobertura de imagens ausentes, isolamento entre contas, temas claro e escuro e telas de celular e computador.
 - 2026-12-20 — Estúdio de Processos integrado à carteira, DJEN, agenda e quadro no piloto administrativo. Delta validado na base isolada.
 
 - 2026-10-27 — Mensagem de falha honesta: o eproc respondia "nada consta" ao CNPJ e `retry` ao número de outro sistema, e a tela dizia "o tribunal não respondeu" (e a colagem, "fora do ar"), com o tribunal no ar (u583, 20–23/10). Agora: ficha "O tribunal não abriu este processo", colagem "Tribunal não abriu o processo · pode estar em outro sistema do tribunal", trilha admin "tribunal respondeu, processo não aberto"; sem resposta de verdade continua "não respondeu"; "fora do ar" só para fonte desligada. Testes em `NumeroForaDoSistemaTest`, `AcompanhamentoColagemTest` e `TrilhaMonitoramentoTest`; revisão visual nos dois temas, desktop e celular.
