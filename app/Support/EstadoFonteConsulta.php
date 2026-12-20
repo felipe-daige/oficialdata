@@ -13,6 +13,10 @@ class EstadoFonteConsulta
         ) {
             return 'atencao';
         }
+        if (in_array($bloco['chave'] ?? null, ['protestos', 'protestos_resumo'], true)
+            && in_array($status, ['SUCESSO', 'NAO_ENCONTRADO'], true) && $label === 'sem protestos') {
+            return 'regular';
+        }
         if (in_array($status, ['NAO_ENCONTRADO', 'NAO_ENCONTRADA'], true) || preg_match('/n[aã]o encontr|nenhum resultado|sem registro/u', $label)) {
             return 'nao_encontrado';
         }

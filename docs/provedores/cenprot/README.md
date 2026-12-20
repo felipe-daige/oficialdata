@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-20
 owner: OficialData
 tags: [provedor, origem, cenprot]
 ---
@@ -35,3 +35,7 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 ## Log
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
+
+## Apresentação do resultado nacional
+
+Em `protestos` e `protestos_resumo`, uma negativa explícita com `nada_consta`, zero títulos e sem registros recebe o selo verde Sem protestos. O código técnico `NAO_ENCONTRADO` isolado não confirma a negativa. O estado visual não altera o retorno armazenado nem a cobrança.

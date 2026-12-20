@@ -55,7 +55,7 @@ for (const [tipo, total] of [
         );
     }
 }
-add({ tipo_pessoa: "PF", rotulo: "Helena Teles" }, "Mãe", {
+add({ tipo_pessoa: "PF", rotulo: "Helena Teles", sub: "Mãe" }, "Mãe", {
     vinculo: "parente_possivel",
     confianca_rotulo: "Indício",
 });
@@ -891,6 +891,7 @@ try {
         // Sem vínculos, a sugestão de empresas usa a base nacional mesmo com JUCESP disponível.
         const catalog = [
             ...responses.catalogo.filter((c) => c.chave !== "cadastro_pf"),
+            { chave: "investigativa_cpf", nome: "Fonte privada", preco_label: "Fora da cota · R$ 19,90", url: "/atualizar-contatos" },
             { chave: "cnd_estadual", nome: "CND Estadual", url: "/estadual?fonte=cnd_estadual" },
             { chave: "cnd_municipal", nome: "CND Municipal", url: "/municipal?fonte=cnd_municipal" },
             { chave: "car_imovel", nome: "CAR", url: "/car" },
@@ -932,7 +933,7 @@ try {
                     ] },
                     { label: "Mãe", valor: "HELENA TELES", fontes: [
                         { chave: "cadastro_pf", origem: "Receita Federal", detalhes_url: "/detalhe" },
-                        { chave: "investigativa_cpf", origem: "Fonte privada", detalhes_url: "/contatos" },
+                        { chave: "investigativa_cpf", origem: "Fonte privada", consultado_em: "18/12/2026 14:50", detalhes_url: "/contatos" },
                     ] },
                     { label: "Profissão", valor: "SEM DESCRIÇÃO." },
                     { label: "Estado civil", valor: "Casada" },
@@ -946,7 +947,7 @@ try {
                     { chave: "protestos", origem: "Protestos", estado: "Consulta indisponível", detalhes_url: "/erro", indicador: { estado: "atencao", hex: "#b45309", label: "Consulta indisponível" } },
                     { chave: "pgfn_devedores", origem: "Dívida ativa da União", estado: "Consultado", consultado_em: "19/12/2026 15:30", detalhes_url: "/pgfn-anterior", indicador: { estado: "irregular", hex: "#dc2626", label: "Irregular" } },
                     { chave: "cadin_nacional", origem: "CADIN Nacional", estado: "Consultado", consultado_em: "20/12/2026 15:30", detalhes_url: "/cadin", indicador: { estado: "irregular", hex: "#dc2626", label: "Irregular" } },
-                    { chave: "investigativa_cpf", origem: "Fonte privada", estado: "Consultado", detalhes_url: "/contatos", indicador: { estado: "informativo", hex: "#64748b", label: "Consulta concluída" } },
+                    { chave: "investigativa_cpf", origem: "Fonte privada", estado: "Consultado", consultado_em: "18/12/2026 14:50", detalhes_url: "/contatos", indicador: { estado: "informativo", hex: "#64748b", label: "Consulta concluída" } },
                     { chave: "cadastro_quod", origem: "Quod", estado: "Consulta em andamento", detalhes_url: "/pendente" },
                 ],
             },
@@ -980,7 +981,6 @@ try {
             ["/cadin", "irregular", "#dc2626"],
             ["/pgfn-anterior", "irregular", "#dc2626"],
             ["/erro", "atencao", "#b45309"],
-            ["/contatos", "informativo", "#64748b"],
         ]) {
             const result = p.locator(`.pfResult[href="${href}"] .sourceStatus`);
             assert.equal(await result.getAttribute("data-estado-visual"), state);
@@ -1014,7 +1014,17 @@ try {
         assert.equal(await personal.locator('a[href="/origem-quod"] > .stamp img').count(), 1);
         assert.equal(await where.locator(".pfRow[data-kind=email] .pfAgreement").count(), 0);
         assert.deepEqual(await where.locator(".pfAgreement").allTextContents(), ["2 fontes", "2 fontes"]);
-        assert.equal(await p.locator('.pfSection[data-kind=users] .pfAgreement').innerText(), "2 fontes");
+        const family = p.locator(".pfSection[data-kind=users]");
+        assert.equal(await family.locator(".pfAgreement").innerText(), "2 fontes");
+        const kin = await family.innerText();
+        assert.equal(kin.match(/Mãe/g)?.length, 1);
+        assert.equal(kin.match(/Fonte privada/g)?.length, 1);
+        assert.match(kin, /Indício/);
+        assert.doesNotMatch(kin, /Consulta concluída|19,90/);
+        await family.locator("[data-check=parentes]").click();
+        await p.locator('#pfCheckBody a[href="/contatos"]').waitFor();
+        assert.match(await p.locator('#pfCheckBody a[href="/atualizar-contatos"]').innerText(), /Reconsultar.*19,90/);
+        await p.keyboard.press("Escape");
         assert.equal(await p.locator('.pfRow[data-kind=home] [data-preset=cadastro_quod]').count(), 1);
         await p.click('[data-check=quod]');
         assert.equal(await p.locator("#pfCheckBody button:disabled").innerText(), "Em andamento");

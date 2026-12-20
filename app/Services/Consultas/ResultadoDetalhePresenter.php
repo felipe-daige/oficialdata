@@ -2569,6 +2569,17 @@ class ResultadoDetalhePresenter
                 $status = 'FALHA';
             }
             $bloco['status_consulta'] = $status ?? ($bloco['status_consulta'] ?? ($meta ?: null));
+            // A consulta nacional usa NAO_ENCONTRADO também para uma negativa explícita.
+            // Preserva o status técnico e exige que a resposta confirme a ausência de títulos.
+            if (in_array($chave, ['protestos', 'protestos_resumo'], true)
+                && in_array($bloco['status_consulta'], ['SUCESSO', 'NAO_ENCONTRADO'], true)
+                && in_array($meta, ['', 'SUCESSO', 'NAO_ENCONTRADO'], true)
+                && empty($dados['_fontes_erro'][$chave])
+                && ($valor['status'] ?? null) === 'Negativa' && ($valor['nada_consta'] ?? null) === true
+                && ($valor['total_titulos'] ?? null) === 0 && ($valor['total_registros'] ?? 0) === 0
+                && empty($valor['registros']) && empty($valor['protestos']) && empty($bloco['falha_destacada'])) {
+                $bloco['badge'] = ['label' => 'Sem protestos', 'hex' => CertidaoBadge::HEX_REGULAR];
+            }
             if ($marca = \App\Support\Consultas\MarcaCnd::para($chave, $dados)) {
                 $bloco['marca_institucional'] = $marca;
             }

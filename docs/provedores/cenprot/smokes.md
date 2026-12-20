@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-17
+atualizado: 2026-12-20
 owner: OficialData
 tags: [provedor, evidencias, cenprot]
 ---
@@ -24,3 +24,7 @@ Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, refe
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
 
 - 17/12/2026 — Verificação de contrato sem chamada externa. `ProtestosFonte::params` envia somente `cpfCnpj` à Sollos #217. Orçamento e pedido sem UF testados com fila simulada em `DocumentosPessoaApiTest`. Sem nova homologação paga.
+
+## 2026-12-20 — validação local da apresentação
+
+Conferência de resultado nacional arquivado e testes automatizados da negativa com zero títulos, falha, resposta incompleta e contagem divergente. Nenhuma chamada externa ou cobrança.

@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Parentes exibe o grau de parentesco e a origem uma vez por vínculo, preservando Indício e o acesso às evidências. Quando já há parentes e consulta concluída, Contatos e parentes abre o resultado e a opção de reconsulta com preço. A negativa nacional confirmada aparece como Sem protestos em verde.
+
 - [x] 20/12/2026 — As marcas da ficha ocupam uma moldura de 40 × 32 px à esquerda do conteúdo, com 8 px de distância e proporção preservada. Contatos e Origens agrupam as marcas distintas em uma coluna. Os links de Dados pessoais mostram a marca ao lado do nome da fonte quando disponível.
 
 - [x] 20/12/2026 — O selo ✓ 2 fontes indica quantas fontes distintas retornaram o mesmo valor em dados pessoais, contatos e vínculos com procedência identificada. Repetir uma consulta na mesma fonte não aumenta o total. A ficha agrupa contatos iguais e preserva endereços com complementos diferentes.
@@ -91,6 +93,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Removidas repetições em Parentes e corrigido o estado visual de negativas de protestos nacionais.
 
 - 20/12/2026 — Padronizadas as marcas na ficha, incluindo Quod em Onde encontrar, Dados pessoais e Origens.
 
