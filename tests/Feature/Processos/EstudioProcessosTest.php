@@ -50,6 +50,48 @@ it('entrega a carteira sem expor credenciais, processos invisíveis ou atos fora
     Http::assertNothingSent();
 });
 
+it('inclui os demais nomes dos dois polos no quadro sem expor procuradores nem alterar os dados originais', function () {
+    $this->processo->update([
+        'polos' => [
+            'polo_ativo' => [
+                ['nome' => 'ANA DE SOUZA', 'representantes' => [['nome' => 'Advogada reservada']]],
+                ['nome' => 'LUÍS FERREIRA (REQUERENTE)'],
+                ['nome' => 'Ana de Souza'],
+            ],
+            'reqdo' => 'VALE SUL LTDA Advogado: Nome reservado | Banco Azul S.A.',
+            'perito' => 'Terceiro reservado',
+        ],
+        'grau' => 2, 'assunto' => 'DIREITO CIVIL (14) - Locação de imóvel (1234)',
+        'classe' => '[CÍVEL] EXECUÇÃO FISCAL (1116)',
+        'vara' => '2ª Vara Cível da Comarca de Campinas', 'foro' => 'Comarca de Campinas',
+    ]);
+
+    $res = $this->get(ESTUDIO_PROCESSOS)->assertOk()
+        ->assertDontSee('Advogada reservada')->assertDontSee('Nome reservado')->assertDontSee('Terceiro reservado');
+    $caso = $res->viewData('dados')['cases']->first();
+    expect($caso['hub'])->toBe('Ana de Souza')
+        ->and($caso['parties']['ativo'])->toBe(['Ana de Souza', 'Luís Ferreira'])
+        ->and($caso['parties']['passivo'])->toBe(['Vale Sul LTDA', 'Banco Azul S.A.'])
+        ->and($caso['degree'])->toBe(2)
+        ->and($caso['shortType'])->toBe('Execução Fiscal')
+        ->and($caso['shortUnit'])->toBe('2ª Vara Cível · Campinas')
+        ->and($caso['subject'])->toBe('Locação de imóvel')
+        ->and($caso['name'])->toBe('ANA DE SOUZA × VALE SUL LTDA')
+        ->and($this->processo->fresh()->polos['polo_ativo'][0]['nome'])->toBe('ANA DE SOUZA');
+    Http::assertNothingSent();
+});
+
+it('mantém o CNJ como chave do quadro quando não há partes identificadas', function () {
+    $this->processo->update(['polos' => ['autor' => 'Advogado: Apenas representante', 'testemunha' => 'Outra pessoa']]);
+
+    $res = $this->get(ESTUDIO_PROCESSOS)->assertOk()
+        ->assertDontSee('Apenas representante')->assertDontSee('Outra pessoa');
+    $caso = $res->viewData('dados')['cases']->first();
+    expect($caso['hub'])->toBe($caso['cnj'])
+        ->and($caso['parties'])->toBe(['ativo' => [], 'passivo' => []]);
+    Http::assertNothingSent();
+});
+
 it('une DJEN e tribunal, deduplica a publicação por CNJ e mantém as duas OABs', function () {
     $p = $this->processo;
     $p->update(['tribunal' => '8.26', 'monitorado' => true]);
