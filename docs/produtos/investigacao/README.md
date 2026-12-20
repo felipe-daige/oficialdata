@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Na lista de Casos, nomes longos ficam em uma linha com reticências conforme a largura disponível. A busca, o leitor de tela e a dica ao passar o mouse preservam o nome completo.
+
 - [x] 20/12/2026 — Títulos e margens do Estúdio usam as variáveis de `estudio.css`. Casos e Pessoas dispensam as instruções fixas. Consultas distribui os destaques pela altura disponível e identifica a revisão gratuita no Histórico.
 
 Log de 20/12/2026 — Em notebook e desktop, margens fluidas e largura máxima de 1.580 px. A partir de 921 px os destaques e a seleção de fichas terminam juntos. Busca, filtros e listas extensas mantêm rolagem.
@@ -126,6 +128,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Teste de Casos em Chromium com nome de 120 caracteres e busca pelo trecho oculto, nos dois temas em 320, 390, 820 e 1440 px.
 
 - 20/12/2026 — Alinhamento e navegação verificados no Chromium em seis larguras nos temas claro e escuro, com casos sintéticos com e sem ficha.
 
