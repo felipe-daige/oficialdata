@@ -21,6 +21,7 @@ for(const width of (process.env.CANONICO_LARGURAS||'1440,1024,390,320').split(',
  await page.addInitScript(t=>localStorage.setItem('oficialdata-theme',t),theme);page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url()),p=u.pathname;calls.push([req.method(),p]);
+  if(p==='/js/processos-acompanhamento.js')return route.fulfill({body:readFileSync(new URL('../../public/js/processos-acompanhamento.js',import.meta.url)),contentType:'application/javascript'});
   if(/^\/(build|js|css|images|binary_files)\//.test(p)){try{return route.fulfill({body:readFileSync('/var/www/html/oficialdata/public'+p),contentType:p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.woff2')?'font/woff2':p.endsWith('.png')?'image/png':'image/svg+xml'});}catch{return route.fulfill({status:404,body:''});}}
   if(p.includes('/busca/')&&p.endsWith('/status'))return route.fulfill({json:status});
   if(u.searchParams.get('fragmento')==='processos')return route.fulfill({json:fx.busca.fragmento});
@@ -94,6 +95,26 @@ for(const width of (process.env.CANONICO_LARGURAS||'1440,1024,390,320').split(',
   }
   return ruins;
  });assert.deepEqual(contraste,[],`contraste ${scene} ${width} ${theme}`);
+ if(scene==='oab'){
+  const sequencias=await root.evaluate(r=>{
+   const card=window.ProcessosAcompanhamento.ligar(r);
+   const fonte=chave=>({chave,sigla:'TJBA-1',nome:chave});
+   const iniciais=['militancia','eproc','saj1','saj2','projudi'].map(fonte);
+   card.atualizar({unidades:iniciais});
+   // Os dois graus do PJe entram quando a Militância identifica o advogado.
+   const fontes=[...iniciais];
+   fontes.splice(1,0,fonte('pje1'),fonte('pje2'));
+   card.atualizar({unidades:fontes});
+   const ordem=()=>Array.from(r.querySelectorAll('.rede-node'),n=>n.dataset.fonte);
+   const primeira=ordem();
+   r.querySelector('[data-rede-proxima]').click();
+   const segunda=ordem();
+   r.querySelector('[data-rede-anterior]').click();
+   return [primeira,segunda,ordem()];
+  });
+  const primeira=['militancia','pje1','pje2','eproc','saj1','saj2'];
+  assert.deepEqual(sequencias,[primeira,['projudi'],primeira],'Ordem de navegação da OAB na Bahia ao incluir o PJe e trocar de página');
+ }
  // Fonte nova não vira HTML; links de ação só navegam em /app da mesma origem.
  await root.evaluate(r=>window.ProcessosAcompanhamento.ligar(r).atualizar({fontes:[{chave:'xss',nome:'<img src=x onerror=alert(1)>',estado:'erro'}],acoes:[{rotulo:'ruim',href:'javascript:alert(1)'},{rotulo:'externo',href:'https://example.com/'},{rotulo:'Ver acervo',href:'/app/processos/acervo'}]}));
  assert.equal(await root.locator('.rede-node img').count(),0);assert.equal(await root.locator('[data-acomp-acoes] a').count(),1);

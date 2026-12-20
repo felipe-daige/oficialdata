@@ -22,6 +22,23 @@ function payloadCadastroBonus(): array
     ];
 }
 
+it('retoma a indicação da Ficha depois de criar conta sem ativar o teste nem carregar dados do link', function () {
+    $this->seed(SubscriptionPlanSeeder::class);
+    $convite = '/app/ganhe-saldo?utm_source=fichadoimovel&utm_medium=indicacao&utm_campaign=escritorio&utm_content=empresa';
+    $this->get($convite)->assertRedirect('/login');
+    $this->get('/login')->assertOk()->assertSee('Continue na OficialData')->assertSee('3 dias do plano Escritório')
+        ->assertSee('sujeitos à aprovação')->assertSee('Sua conta da Ficha do Imóvel continua separada.');
+    $this->get('/cadastro')->assertOk();
+    $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+        ->postJson('/cadastro', payloadCadastroBonus())
+        ->assertOk()->assertJsonPath('redirect', route('app.saldo.bonus'))->assertSessionMissing('url.intended');
+
+    $conta = auth()->user()->fresh();
+    expect($conta->credits)->toBe(0.0)
+        ->and($conta->trial_used)->toBeFalse()
+        ->and(SaldoTransacao::where('user_id', $conta->id)->exists())->toBeFalse();
+});
+
 it('cadastro nasce Gratuito, com R$ 0 e sem trial', function () {
     $this->seed(SubscriptionPlanSeeder::class);
 

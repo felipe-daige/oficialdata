@@ -287,18 +287,8 @@ while True:
                                          elemento com `overflow:hidden` recorta o próprio `::after`. --}}
                                     <span class="api-ref-nome" data-od-tip="{{ $spec->nome() }}"><span>{{ $spec->nome() }}</span></span>
                                 </div>
-                                    {{--
-                                        🔴 O endpoint NÃO quebra linha (10/11/2026). A 1440px a caixa
-                                        tem 329px e `POST /v1/consultas/processos-tjmg-primeiro-grau`
-                                        pede 395px — 13 dos 53 cartões viravam duas linhas, e a 390px,
-                                        16. Em vez de cortar o fim (que é justamente o slug, a única
-                                        parte que identifica a fonte), quem encolhe é o PREFIXO: ele
-                                        ganha reticências e o slug fica inteiro, sempre. Em tela larga
-                                        nada é cortado; o tooltip traz o caminho completo de qualquer
-                                        jeito.
-                                    --}}
-                                    <p class="api-ref-endpoint" data-od-tip="{{ $spec->metodo() }} {{ $spec->caminho() }}">
-                                    <span class="api-ref-endpoint__inicio">{{ $spec->metodo() }} {{ \Illuminate\Support\Str::beforeLast($spec->caminho(), '/') }}</span><span class="api-ref-endpoint__fim">/{{ \Illuminate\Support\Str::afterLast($spec->caminho(), '/') }}</span>
+                                <p class="api-ref-endpoint" data-od-tip="{{ $spec->metodo() }} {{ $spec->caminho() }}">
+                                    <span class="api-ref-endpoint__inicio">{{ $spec->metodo() }} {{ \Illuminate\Support\Str::beforeLast($spec->caminho(), '/') }}</span><span class="api-ref-endpoint__fim"><bdi dir="ltr">/{{ \Illuminate\Support\Str::afterLast($spec->caminho(), '/') }}</bdi></span>
                                 </p>
                             </div>
 

@@ -34,11 +34,17 @@ class TjbaProcessosCommand extends Command
 
             return self::FAILURE;
         }
+        // A SAJ é gratuita. Os outros sistemas podem cobrar captcha em qualquer eixo, inclusive CNJ.
+        if ($sistema !== 'saj' && ! $this->option('permitir-paga')) {
+            $this->error('Esta consulta pode gastar captcha. Autorize com --permitir-paga.');
+
+            return self::FAILURE;
+        }
         $umaPagina = (bool) $this->option('uma-pagina');
         $teto = $this->option('max-captchas');
         $sonda = $umaPagina || $teto !== null;
-        if ($sonda && ($sistema !== 'pje' || ! (isset($entrada['cnpj']) || isset($entrada['cpf'])) || ! $this->option('permitir-paga'))) {
-            $this->error('A sonda exige PJe, CPF/CNPJ e autorização com --permitir-paga.');
+        if ($sonda && ($sistema !== 'pje' || ! (isset($entrada['cnpj']) || isset($entrada['cpf'])))) {
+            $this->error('A sonda exige PJe e CPF/CNPJ.');
 
             return self::FAILURE;
         }

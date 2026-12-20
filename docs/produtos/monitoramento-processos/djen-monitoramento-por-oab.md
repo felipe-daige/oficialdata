@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-27
+atualizado: 2026-12-20
 owner: OficialData
 tags: [produtos, monitoramento-processos, djen, oab, prazos, alerta]
 ---
@@ -15,6 +15,10 @@ Log 25/10/2026 — `/app/oab` perde título "Monitoramento por OAB" e subtítulo
 
 
 # DJEN — monitoramento por OAB e detecção de prazo
+
+- [x] 20/12/2026 — [Carteira OAB na Bahia](../../provedores/tjba/sistemas.md#carteira-oab-no-pje-2x) com conferência da inscrição nos dois graus do PJe, sem duplicar os CNJs da Militância.
+
+Log 20/12/2026 — O progresso informa o grau com leitura parcial. Uma retomada de outra fonte preserva esse aviso e dispensa outra consulta paga ao PJe.
 
 Atualização 2026-10-04: `CarteiraTribunalOab` não repete consulta quando o provider retorna
 a relação integral com todas as páginas já coletadas (Projudi TJBA), nem persiste raw de

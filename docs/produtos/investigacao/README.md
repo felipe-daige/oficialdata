@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Em **Nesta ficha**, **Cadastro da Empresa** usa o prédio e **Identidade e Dados Pessoais** usa a silhueta.
+
+Log 20/12/2026 — O índice lateral e o menu do celular seguem o tipo do cabeçalho da ficha, mesmo quando o documento e o nó inicial da rede indicam tipos diferentes.
+
 - [x] 20/12/2026 — Pessoas, Consultas, resumo, ficha e quadro seguem a [identificação de fichas do Estúdio](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio). A silhueta identifica uma pessoa e o prédio identifica uma empresa.
 
 Log 20/12/2026 — A ficha lateral mantém o tipo ao carregar o nome. A seleção de várias fichas em Consultas usa o ícone de grupo. Placas, telefones e outros itens do quadro mantêm os marcadores próprios.

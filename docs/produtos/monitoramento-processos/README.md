@@ -823,7 +823,13 @@ paginação, leitura segura e limites conferidos, sem mistura com timeline ou al
 
 - [x] 2026-10-04 — O card compacto “Seu plano” mostra vagas disponíveis de monitoramento sem deslocar o painel.
 
-## Bahia — carteira OAB por Militância em 2026-10-04
+## Bahia — carteira OAB pela Militância e pelo PJe
+
+- [x] 20/12/2026 — A OAB do Jurídico e o monitoramento compartilham a [busca no PJe do TJBA](../../provedores/tjba/sistemas.md#carteira-oab-no-pje-2x). O PJe só acrescenta processos cuja ficha confirme a inscrição.
+
+Log 20/12/2026 — A fila retoma a Militância por lotes e o progresso distingue os dois graus do PJe. Uma leitura parcial identifica os graus pendentes e preserva os vínculos confirmados.
+
+Log 20/12/2026 — A paginação e a navegação pelo teclado no celular mantêm a ordem da carteira quando o PJe entra na busca. Cada sistema e grau do TJBA tem uma chave própria.
 
 - 2026-10-04 — Busca de outras vias públicas: pautas eproc por OAB/vara e sessões acessíveis, apenas vazios nos recortes testados; SAIPRO403/404. Sem fonte adicional homologada, investigação não comprova carteira integral.
 

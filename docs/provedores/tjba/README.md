@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-16
+atualizado: 2026-12-20
 owner: OficialData
 tags: [judicial, tribunal, tjba]
 ---
@@ -11,10 +11,15 @@ tags: [judicial, tribunal, tjba]
 
 Em 15/12/2026, a busca por documento foi confirmada nos dois graus da Consulta Pública 2.x.
 Em 16/12, a divisão por autuação ficou provada nos dois graus (100 CNJs da Coelba em cada) e a
-busca por número CNJ abriu a ficha completa nos dois. A API reconhece filtros de nome e OAB, ainda
-sem uso no provider: o filtro OAB volta vazio (0 processos numa advogada que, pelo nome, tem 50+ no
-último ano), então OAB na 2.x precisa sair pelo nome do advogado. Consulte o
-[contrato atual](sistemas.md#pje-consulta-pública-2x--15122026).
+busca por número CNJ abriu a ficha completa nos dois. A pesquisa direta por OAB voltou vazia
+para uma inscrição com mais de 50 processos no último ano.
+
+- [x] **20/12/2026** A carteira do Jurídico e o monitoramento usam o nome da Militância no PJe 2.x
+  e só aceitam a contribuição do PJe com a inscrição confirmada em ficha. A cobertura da BA
+  segue parcial. A [prova BA25510](smokes.md#2026-12-20--carteira-ba25510) identificou diferença
+  entre a grafia histórica e a recente. A carteira passou a priorizar as habilitações da janela
+  de 12 meses. A escolha foi confirmada localmente. Ainda falta um positivo ao vivo com a
+  [nova regra](sistemas.md#carteira-oab-no-pje-2x).
 
 ## 🟢 07/11/2026 — SAJ consistente nos dois graus, Projudi com CNPJ, eproc com documento na ficha
 
@@ -228,6 +233,10 @@ Atualizado em 07/11/2026. Três de quatro fechados; o que falta está nomeado, n
   [`docs/backlog.md`](../../backlog.md); três decisões comerciais do Felipe listadas lá.
 
 ## Log
+
+- 20/12/2026 — A carteira retoma a Militância por página e por lote. O progresso identifica
+  cada grau do PJe e as leituras parciais. O comando `tjba:processos` exige `--permitir-paga`
+  nos sistemas que podem cobrar captcha, inclusive por número.
 
 - 2026-12-16: PJe 2.x: divisão por data provada no 2º grau; número CNJ e ficha provados nos dois graus; filtros
   `nomeParte`, `nomeAdvogado` e `OAB` reconhecidos pela API; filtro OAB vazio (BA25510: 0) e o nome da mesma

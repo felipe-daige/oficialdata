@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-16
+atualizado: 2026-12-20
 owner: OficialData
 tags: [provedor, tjba, smokes]
 ---
@@ -1714,3 +1714,40 @@ uma palavra só é recusado antes do captcha. Detalhe em [sistemas](sistemas.md)
 
 Observação de passagem: `tjba:processos --processo=...` resolve captcha sem exigir `--permitir-paga`; a trava do
 comando só cobre a sonda por documento.
+
+## 2026-12-20 — Carteira BA25510
+
+A consulta da Militância foi um GET por página, sem emitir certidão. A leitura antiga parou
+ao encontrar os recursos R2 e R3. Até ali o custo tinha sido zero. A coleta seguinte guardou
+as páginas em arquivos temporários cifrados. O leitor da worktree validou a coleção completa,
+de 01/01/1900 a 20/12/2026, sem voltar à origem para conferir as correções.
+
+- 151 páginas, 150.905 atuações e **99.824 CNJs distintos** em 200 blocos.
+- Seis identificadores R1, um R2 e um R3 permaneceram vinculados aos CNJs respectivos.
+- A validação local consumiu 4,2 s e atingiu 59,4 MiB com a lista dos CNJs em memória.
+  Esse tempo exclui a coleta HTTP e a importação em banco.
+
+A prova do PJe usou o nome obtido na coleção integral, autuações de 20/12/2025 a 20/12/2026,
+e um captcha autorizado por grau. A confirmação de OAB dependia de receber candidatos com ficha.
+O ensaio não criou vínculos de cliente nem fez débito de saldo.
+
+| Grau | Candidatos | Confirmados | Homônimos descartados | Fichas pendentes | Novos CNJs na união | Captchas | Tempo |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1º | 0 | 0 | 0 | 0 | 0 | 1 | 21,7 s |
+| 2º | 0 | 0 | 0 | 0 | 0 | 1 | 24,5 s |
+
+Os dois graus devolveram HTTP 200 com contagem zero. A união permaneceu em **99.824 CNJs**.
+Foram **duas rodadas, R$ 0,08 estimados**. Como a relação veio vazia, nenhuma ficha foi
+aberta e a conferência real da OAB permaneceu sem controle positivo nesta rodada.
+
+A grafia histórica mais frequente, enviada no ensaio, apareceu em 138.185 linhas da Militância.
+A grafia que trouxe 50 processos no controle de 16/12 apareceu em 12.719. Uma terceira grafia
+apareceu uma vez. Entre habilitações iniciadas nos últimos 12 meses, a proporção se inverteu.
+Foram 267 para a grafia do controle e 13 para a histórica.
+
+O código final prioriza a grafia com mais habilitações na janela do PJe. A repetição local
+das 151 páginas confirmou por comparação exata que o nome escolhido coincide com o controle
+positivo de 16/12. O histórico da CLI e a contagem de 99.824 CNJs permaneceram iguais.
+Com o orçamento consumido, a versão corrigida não fez nova consulta paga. A divisão
+por datas, a confirmação na ficha e o descarte de homônimos foram exercitados em testes
+simulados. A cobertura segue parcial.

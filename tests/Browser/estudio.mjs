@@ -385,6 +385,14 @@ try {
             assert.equal(await el.textContent(), "", container);
             assert.ok(await el.locator(`svg[data-icone-ficha="${type}"]`).isVisible(), container);
         };
+        const profileIcons = async (type) => {
+            await avatar(".vHero", type);
+            const title = type === "PJ" ? "Cadastro da Empresa" : "Identidade e Dados Pessoais";
+            for (const menu of [".pfIndex button", "#pfJump .jumpTo"]) {
+                const link = p.locator(menu).filter({ hasText: title });
+                assert.equal(await link.locator(`svg[data-icone-ficha="${type}"]`).count(), 1, menu);
+            }
+        };
         for (const theme of ["light", "dark"]) {
             await p.waitForSelector("#recent a");
             assert.equal(await p.innerText("#studioHeading"), "Início");
@@ -553,7 +561,7 @@ try {
             }
             await p.click('.caseActions [href="#perfil/1"]');
             await p.waitForSelector(".pfIdentity");
-            await avatar(".vHero", "PF");
+            await profileIcons("PF");
             assert.equal(await p.locator('main a[href="#pessoas"], #pfReturn').count(), 0);
             assert.equal(await p.getAttribute("#studioHeading .studioBack", "href"), "#pessoas");
             assert.equal(await p.innerText('#studioHeading [aria-current="page"]'), "Ficha");
@@ -1554,7 +1562,7 @@ try {
         await p.reload();
         await p.locator("[data-preset=cadastro]").first().scrollIntoViewIfNeeded();
         await p.locator("[data-preset=cadastro]").getByText("Indisponível").waitFor();
-        await avatar(".vHero", "PJ");
+        await profileIcons("PJ");
         assert.ok(await p.locator(".vDocument button").evaluate(el => el.getBoundingClientRect().right <= innerWidth));
         assert.equal(await p.locator("[data-check=obito], [data-check=complemento]").count(), 0);
         assert.equal(await p.locator(".pfSection[data-kind=pin] .pfRow").count(), 1);
