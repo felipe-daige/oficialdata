@@ -42,20 +42,20 @@ window.estudioConsultas = function ({
       );
     return json;
   }
+  // Só as leituras desta tela compartilham requisições. Pedido e cotação usam request.
+  const reads = new Map();
+  function read(path, params) {
+    const key = path + JSON.stringify(params || {});
+    if (!reads.has(key)) reads.set(key, api(path, params).finally(() => reads.delete(key)));
+    return reads.get(key);
+  }
   async function show(main) {
-    await import(document.getElementById("consultasAssets").dataset.catalogo);
+    await window.carregarModuloEstudio(document.getElementById("consultasAssets").dataset.catalogo);
     if (!main.isConnected) return;
     const shadow = main.attachShadow({ mode: "open" });
     const template = document.querySelector("#catalogTemplate");
     shadow.append(template.content.cloneNode(true));
     shadow.querySelector(".surface").classList.toggle("dark", document.body.classList.contains("dark"));
-    // Só as leituras desta tela compartilham requisições. Pedido e cotação usam request.
-    const reads = new Map();
-    function read(path, params) {
-      const key = path + JSON.stringify(params || {});
-      if (!reads.has(key)) reads.set(key, api(path, params).finally(() => reads.delete(key)));
-      return reads.get(key);
-    }
     const history = location.hash === "#consultas/historico";
     const box = shadow.querySelector(history ? "#archive" : "#list");
     async function load() {
@@ -98,8 +98,8 @@ window.estudioConsultas = function ({
           styles.onerror = reject;
         });
         document.head.append(styles);
-        loading = Promise.all([import(assets.dataset.script), ready]).then(([module]) =>
-          module.criarAtalhos({ api, icon, paths, esc, action, link, toast, pair, openPanel, closePanel, panel, root, pending, request }),
+        loading = Promise.all([window.carregarModuloEstudio(assets.dataset.script), ready]).then(([module]) =>
+          module.criarAtalhos({ api: read, icon, paths, esc, action, link, toast, pair, openPanel, closePanel, panel, root, pending, request }),
         ).catch((error) => {
           styles.remove();
           loading = null;

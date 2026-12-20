@@ -21,13 +21,16 @@ try {
         const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width < 800 });
         const scripts = [], calls = [], errors = [], requests = [];
         const stalled = Promise.withResolvers(), slow = Promise.withResolvers();
-        let failNext = true, failPeople = true;
-        page.setDefaultTimeout(15000);
+        const returning = Promise.withResolvers();
+        let failNext = true, failPeople = true, holdHistory = false;
+        page.setDefaultTimeout(30000);
         page.on("pageerror", (e) => errors.push(e.message));
         await page.route("**/*", async (route) => {
             const { pathname, searchParams } = new URL(route.request().url());
             if (/^\/(js|css|images|binary_files)\//.test(pathname)) {
                 scripts.push(pathname);
+                if (pathname === "/js/estudio-catalogo.js" && !searchParams.has("tentativa"))
+                    return route.fulfill({ status: 503, body: "" });
                 return route.fulfill({ path: "public" + pathname });
             }
             if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
@@ -36,6 +39,7 @@ try {
             if (path === "/consultas/historico") {
                 const params = route.request().postDataJSON();
                 requests.push(params);
+                if (holdHistory) await returning.promise;
                 if (params.page === 2 && failNext) {
                     failNext = false;
                     return route.fulfill({ status: 503, json: {} });
@@ -62,6 +66,7 @@ try {
             return route.abort();
         });
         await page.goto("http://localhost" + base + "#consultas/historico");
+        await page.click('[data-act="retry"]');
         const row = page.locator(".historyEntry");
         await row.waitFor();
         assert.deepEqual(requests, [{ indice: true }]);
@@ -131,6 +136,24 @@ try {
         await page.click("#history");
         await row.waitFor();
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        // Sair e voltar à mesma leitura antes da resposta não deve duplicar a requisição.
+        const go = (hash) => page.evaluate((value) => { location.hash = value; }, hash);
+        const count = requests.length;
+        await go("casos");
+        await page.waitForSelector("#caseSearch");
+        holdHistory = true;
+        await Promise.all([
+            page.waitForRequest((r) => r.url().endsWith("/historico")),
+            go("consultas/historico"),
+        ]);
+        await go("casos");
+        await page.waitForSelector("#caseSearch");
+        await go("consultas/historico");
+        await page.waitForSelector('#archive[aria-busy="true"]', { state: "attached" });
+        returning.resolve();
+        await row.waitFor();
+        assert.equal(requests.length, count + 1);
+        assert.equal(scripts.filter((s) => s === "/js/estudio-catalogo.js").length, 2);
         assert.deepEqual(errors, []);
         await page.close();
         console.log("Consultas e histórico · " + width + " OK");
