@@ -64,6 +64,7 @@ de 60 segundos. A leitura usa configuração e registros locais, sem abrir lote,
 |---|---|
 | `data.gerado_em` | Data e hora da leitura em ISO 8601 UTC |
 | `data.produtos[]` | `chave`, `status`, `fora_para` (lista de `PF`/`PJ` para quem o produto não sai), lista de chaves `fontes`, subconjunto `essenciais` e `essenciais_por_pessoa` (`{PF: [...], PJ: [...]}`) |
+| `data.produtos[].fontes_cobertas` | Chaves de fontes indisponíveis que uma alternativa operacional cobre nessa composição. Lista vazia quando nenhuma se aplica. |
 | `data.fontes[]` | `chave`, `nome`, `status`, `mensagem`, `desde` em UTC e `previsao` como data `AAAA-MM-DD`. Mensagem, detecção e previsão podem ser nulas. Inclui `ultimas_24h` e `tempo_mediano_s`. |
 
 A chave do produto é `relatorio-imovel:{modo}`, `relatorio-bens`, `relatorio-inquilino`, `documento:{doc}`
@@ -71,10 +72,12 @@ ou `documento:certidao:{chave}` para certidões por tipo. `fontes` reúne as dep
 para PF, PJ e todas as UFs atendidas, incluindo candidatas de reserva e fontes temporariamente indisponíveis.
 O diagnóstico usa as chaves comerciais da OficialData.
 
+Para exibir os problemas de um produto, retire de sua lista de alertas as chaves em `fontes_cobertas` antes de limitar a quantidade exibida. A lista geral continua mostrando a situação de cada origem. Quando o mesmo item reúne mais de um produto da API, aplique o filtro separadamente antes de reunir as fontes. Leituras antigas podem omitir o campo. Nesse caso, considere a lista vazia.
+
 O status de cada fonte vem de `StatusIntegracoesService`, a mesma leitura de `/app/status`: `operacional`,
 `degradado`, `fora` ou `manutencao`. No produto, fonte essencial `fora` ou `manutencao` para PF e para PJ dá status `fora`; se ela só vale para um tipo (a CND federal do vendedor PJ no kit da escritura, o cadastro do CNPJ na busca de bens), o produto fica `degradado` e `fora_para` diz o tipo.
 Qualquer outra fonte fora do estado `operacional` degrada o produto, menos a reserva de uma cadeia
-(protestos: com datas, resumo nacional, CENPROT SP) em que outra fonte segue `operacional`: a
+(`protestos` com datas, seguido de `cenprot_sp_protestos` com cobertura paulista) em que outra fonte segue `operacional`: a
 composição pega a primeira disponível, então a reserva parada não muda a entrega (15/12/2026). Ela
 continua em `fontes[]` com o status real. Em `documento:processos` a fonte própria `fora` também não degrada quando o PDPJ de
 reserva assume o tribunal e o grau dela (16/12/2026, TRF1 2º grau). Vale a regra da composição: com outra fonte própria de
@@ -508,6 +511,7 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 
 ## Log
 
+- 20/12/2026 — A saúde informa `fontes_cobertas` por produto. A reserva do TRF1 na consulta nacional e a reserva de protestos dos relatórios só contam onde participam da composição.
 - 18/12/2026: novas consultas `contatos-enderecos`, `endereco-completo` e `cpf-pelo-nome`, só para conta liberada; preço de localizar pessoa passa a R$ 19,90, R$ 9,90 e R$ 24,90.
 - 18/12/2026: nova consulta avulsa `endereco-recente`, só com a Quod, com `finalidade` obrigatória no pedido.
 

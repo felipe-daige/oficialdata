@@ -136,10 +136,6 @@ class CatalogoApisProprias
         EspecificacaoProcessosTrf6PrimeiroGrau::class,
         EspecificacaoBuscaProcessualNacional::class,
 
-        // Protestos: as duas são irmãs e respondem o mesmo conjunto de títulos — a diferença que se
-        // vende é a DATA. A cascata (chamar a de resumo e só aprofundar no positivo) é do CLIENTE:
-        // encadear no servidor gastaria dinheiro que ele não pediu. Ver `EspecificacaoProtestosResumo`.
-        EspecificacaoProtestosResumo::class,
         EspecificacaoProtestos::class,
 
         // Base nossa, sem origem externa no caminho da chamada: as duas respondem de dado que já

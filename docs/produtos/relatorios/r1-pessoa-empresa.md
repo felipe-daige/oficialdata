@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-12-20
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, design]
 ---
@@ -98,13 +98,10 @@ Sem data confirmável: pedido vai para `aguardando_dados` e a tela pede a data.
 | Dívidas | `pgfn_devedores` (base própria), `cadin_nacional`, `protestos` (COM data, direto desde 11/11/2026) | mesmas fontes |
 | Sanções | `ceis`, `cnep`, `improbidade`, `sit_trabalho_escravo`, `ofac_sancoes`, `onu_sancoes` | `ceis`, `cnep`, `improbidade`, `ofac_sancoes`, `onu_sancoes` |
 
-**Contrato atual (11/11/2026):** `protestos` (COM a data de cada título, R$ 1,80 de custo) entra
-DIRETO na etapa principal, em CPF e CNPJ, e o PDF mostra uma linha só. A cascata de 07/10 — resumo
-sempre, irmã com datas só no positivo — está DORMENTE: a Sollos desativou as consultas de resumo
-(#39 PF e #40 PJ) no nosso contrato, e com elas fora o laúdo deixava de verificar protesto sem
-cobrar e sem declarar. `relatorios.composicao.protestos` é a cadeia de reserva
-(`protestos` → `protestos_resumo` → `cenprot_sp_protestos`), e a cascata volta a valer sozinha se a
-Sollos religar os ids.
+**Contrato de 20/12/2026.** A etapa principal usa `protestos` com a data de cada título
+(custo de R$ 1,80) para CPF e CNPJ. A reserva `cenprot_sp_protestos` cobre apenas São Paulo.
+A leitura dos relatórios antigos preserva o resumo sem repetir a consulta.
+
 `cadin_nacional` acompanha a PGFN. `falencias` está pausada e sai da composição; a evidência vem
 da certidão do TJ. A trava de depósito vigente é `ExigeDeposito`; não presumir que o débito do
 relatório é o mesmo que uma compra confirmada de saldo. Detalhes de implementação em §14.
@@ -507,7 +504,7 @@ Medido no smoke real do Banco do Brasil/SP: 24 → 16 páginas, ~1,5 s de render
 
 ## 13. Em aberto (não bloqueia o plano)
 
-- Fonte de protestos já resolvida: Sollos resumo → datas condicional (§4.2/§14).
+- A consulta de protestos com datas integra o lote principal (§4.2/§14).
 - Bens leves (SPU, SIGEF, INPI, BCB) no R1 ou só no R3.
 - Monitoramento mensal como adicional.
 
@@ -533,11 +530,7 @@ ComposicaoEssencial, CreditoRelatorio, AlvoRelatorio, LoteRelatorio, LeitorResul
 
 - **Chaves vendidas**, não as `_direta`: `certidao_trf`, `certidao_stj`, `certidao_mpf`, `ceat_trt`. O
   `CaminhoDiretoResolver` troca pelo robô e a leitura acha o bloco pelas duas chaves.
-- **Protestos (atualizado 2026-11-11):** Sollos. O Essencial roda `protestos` (com a data de cada
-  protesto, R$ 1,80) DIRETO na etapa principal; o PDF mostra uma linha só. Até 10/11 rodava
-  `protestos_resumo` (sem datas, R$ 0,28) e só aprofundava no positivo — a Sollos desativou #39/#40
-  no nosso contrato e a cascata ficou sem primeiro degrau. Contrato:
-  `docs/provedores/sollos/README.md` §7.
+- **Protestos** seguem a [composição da Sollos](../../provedores/sollos/README.md) e aparecem uma vez no PDF.
 - **CADIN Nacional (2026-10-07):** `cadin_nacional` (Sollos #52/#59, +R$ 0,19) ao lado de `pgfn_devedores` em dívidas; PDF mostra total por origem e avisa quando a PGFN diz Negativa e o CADIN traz SIDA.
   **`falencias`** sai (pausada): falência vem da certidão de falência do TJ de cada UF.
 - **Fonte indisponível no momento do pedido** (pausada, despublicada) vira "não consultada" e **não** acende o

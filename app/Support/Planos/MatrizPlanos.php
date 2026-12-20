@@ -110,7 +110,7 @@ class MatrizPlanos
                 'processos_monitorados_inclusos' => ['Processos de terceiros', ' acompanhados'],
                 'consultas_inclusas_mes' => ['Consultas', '/mês'],
                 'certidoes_inclusas_mes' => ['Certidões de tribunais', '/mês'],
-                'protesto_divida_inclusas_mes' => ['Protesto e dívida ativa', '/mês'],
+                'protesto_divida_inclusas_mes' => ['CADIN Nacional', '/mês'],
             ] as $chave => [$rotulo, $sufixo]) {
                 if ((int) ($caps[$chave] ?? 0) > 0) {
                     $itens[] = [$rotulo, number_format((int) $caps[$chave], 0, ',', '.').$sufixo];
@@ -541,7 +541,7 @@ class MatrizPlanos
 
     /**
      * As linhas curtas do card (planos simples 2026-10): até 6, 7 quando o tier tem reunião com o
-     * time (a linha da cesta de protesto e dívida ativa entrou em 2026-10-08). Tudo sai da capability — franquia ausente não vira linha, nunca "0".
+     * time (a linha do CADIN Nacional entrou em 2026-10-08). Tudo sai da capability — franquia ausente não vira linha, nunca "0".
      *
      * @param  array<string, mixed>  $caps
      * @return array<int, string>
@@ -631,10 +631,10 @@ class MatrizPlanos
             }
             $linhas[] = implode(' e ', $partes).' por mês incluídas';
         }
-        // Cesta "Protesto e dívida ativa" (repasse de 2026-10-08). "Pesquisas", nunca "consultas":
+        // Cesta "CADIN Nacional" (repasse de 2026-10-08). "Pesquisas", nunca "consultas":
         // o cliente leria que saem da cota de consultas. O "+" marca que é a mais.
         if (($pd = $caps['protesto_divida_inclusas_mes'] ?? null) !== null) {
-            $linhas[] = '+ '.$n($pd).' '.((int) $pd === 1 ? 'pesquisa' : 'pesquisas').' de protesto e dívida ativa por mês';
+            $linhas[] = '+ '.$n($pd).' '.((int) $pd === 1 ? 'pesquisa' : 'pesquisas').' no CADIN Nacional por mês';
         }
         if ($plano->categoria() === SubscriptionPlan::CATEGORIA_INVESTIGATIVO) {
             $linhas[] = self::descontosInvestigacao($caps);

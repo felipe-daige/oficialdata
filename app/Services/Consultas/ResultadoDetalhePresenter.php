@@ -13,6 +13,7 @@ use App\Services\Investigacao\Cruzamento\EnderecoMaisProvavel;
 use App\Services\Rfb\NomeCanonico;
 use App\Support\CertidaoBadge;
 use App\Support\Cnpj;
+use App\Support\Consultas\FontesRetiradas;
 use App\Support\Consultas\MetadadosFonte;
 use App\Support\Consultas\MotivoCepim;
 use App\Support\Cpf;
@@ -1699,7 +1700,8 @@ class ResultadoDetalhePresenter
      */
     public function esperadasTodas(?array $restringirA = null): array
     {
-        $todas = self::ordem();
+        // A ordem de leitura mantém o histórico. Só fontes atuais recebem oferta na tela.
+        $todas = FontesRetiradas::filtrar(self::ordem());
 
         return $restringirA === null
             ? $todas

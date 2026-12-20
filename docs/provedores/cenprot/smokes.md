@@ -28,3 +28,10 @@ privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo 
 ## 2026-12-20 — validação local da apresentação
 
 Conferência de resultado nacional arquivado e testes automatizados da negativa com zero títulos, falha, resposta incompleta e contagem divergente. Nenhuma chamada externa ou cobrança.
+
+## 20/12/2026 — Composição e histórico
+
+Teste local com catálogo simulado. R1 escolheu a nacional com datas e, sem ela, a reserva
+paulista. Sem as duas, registrou o tema como indisponível. Pedidos antigos continuaram legíveis,
+sem nova consulta de protesto. Nenhuma emissão ou chamada externa. Custo R$ 0,00.
+Ver [registro da Sollos](../sollos/smokes.md).

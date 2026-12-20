@@ -54,3 +54,18 @@ Remedido com o limite retirado, CNPJ da casa, 1º grau:
 O solver e a ponte funcionam; quem não carregou foi a página. O segundo custo não está em `provedor_custos`,
 porque a leitura direta não passa pelo `RegistroCustoProvedor`. A fonte segue `degradado` (vende com aviso) até
 uma consulta entregar. Última entrega registrada: 29/11/2026.
+
+## 2026-12-20 — diagnóstico de entrada e regressão local do 1º grau
+
+- A entrada pública respondeu HTTP 200 na medição IPv4. A leitura sem documento
+  encontrou a página de espera, sem `fPP`, botão de pesquisa nem `executarPesquisa`.
+  O status HTTP isolado é insuficiente para confirmar a disponibilidade.
+- O log de 16/12 indicava `A4J` presente, `executarPesquisa` ausente e `fPP` ausente no
+  estouro de navegação. O MJS em execução e o da base `d0c1451d3` tinham o mesmo
+  SHA-256 iniciado em `1d65510d`. O atendente iniciava outro GET após a liberação.
+- Com respostas simuladas, a ponte aproveitou o documento principal da própria aba,
+  rejeitou origem errada, erro e conteúdo incompleto. O provider conservou a relação
+  quando a ficha falhou. O teste de despesa confirmou no máximo uma tentativa por
+  sessão mesmo com resposta incerta do fornecedor.
+- R$ 0,00 nesta etapa. Nenhum documento enviado, emissão ou alteração de saúde.
+  Pendente uma pesquisa completa por CNPJ após atualizar o atendente.

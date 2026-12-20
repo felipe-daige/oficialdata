@@ -990,7 +990,6 @@ return [
         'cenprot_sp_protestos' => 'cenprot',
         // Base nacional do IEPTB, servida pelo mesmo CENPROT da consulta de SP.
         'protestos' => 'cenprot',
-        'protestos_resumo' => 'cenprot',
         // Base agregada pela Sollos; a maior parte do que ela traz é dívida ativa da União (SIDA).
         'cadin_nacional' => 'pgfn',
         // Banco Nacional de Falências e Recuperações: a origem é o TST (`tribunal/tst/

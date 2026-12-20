@@ -30,9 +30,6 @@ $fontesPublicasValidadas = [
     'certidao_tjto_civel_2g',
     'certidao_tjto_criminal_2g',
     'certidao_tjto_geral_2g',
-    // Protestos nacionais pela Sollos (2026-10-07): resumo sem datas. A irmã com datas (`protestos`)
-    // já está liberada pelo CSV do .env.
-    'protestos_resumo',
     // CADIN Nacional pela Sollos (2026-10-07): dívida ativa da União, FGTS, Previdência, BB, Bacen e
     // ANM, com inscrição e situação. Fase A aprovou (docs/provedores/sollos/novas-fontes.md).
     'cadin_nacional',
@@ -1612,7 +1609,7 @@ return [
 
     'fontes_publicas_liberadas' => array_values(array_unique(array_merge(
         $fontesPublicasValidadas,
-        $fontesPublicasAdicionais,
+        \App\Support\Consultas\FontesRetiradas::filtrar($fontesPublicasAdicionais),
     ))),
 
     // Regionais trabalhistas com `200` PROVADO na consulta unificada `tribunal/trt/processo`.
@@ -2651,7 +2648,6 @@ return [
         // Passivo e insolvência
         'pgfn_devedores' => 'federal',
         'protestos' => 'cartorio',
-        'protestos_resumo' => 'cartorio',
         'cadin_nacional' => 'federal',
         'credito_score_pf' => 'privada',
         'credito_score_pj' => 'privada',
@@ -2794,7 +2790,7 @@ return [
      */
     // Bureau de crédito (2026-10-07): mesmo critério do protesto — dinheiro de terceiro sai da nossa
     // conta e o dado é sensível.
-    'fontes_exigem_deposito' => ['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial', 'registradores_pesquisa_qualificada',
+    'fontes_exigem_deposito' => ['protestos', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial', 'registradores_pesquisa_qualificada',
         // Certidões por tipo do RI Digital (01/12/2026): emolumento da nossa conta PJ, como as irmãs.
         'registradores_certidao_onus', 'registradores_certidao_vintenaria', 'registradores_certidao_transcricao', 'registradores_documento_arquivado',
         'registradores_certidao_propriedade', 'registradores_certidao_pacto', 'registradores_certidao_condominio', 'registradores_certidao_livro3_garantias',
@@ -5065,13 +5061,6 @@ return [
             'tipos_pessoa' => ['PF', 'PJ'],
             'requer_autenticacao' => false,
         ],
-        'protestos_resumo' => [
-            'descricao' => 'Quantidade, valor total e cartórios dos títulos protestados no país inteiro. '
-                .'SEM a data dos protestos, para ver as datas, use "Protestos Nacionais, com a data de '
-                .'cada protesto". Não informa quem protestou e não é certidão de cartório.',
-            'tipos_pessoa' => ['PF', 'PJ'],
-            'requer_autenticacao' => false,
-        ],
         'cadin_nacional' => [
             'descricao' => 'Dívidas inscritas em dívida ativa da União, do FGTS e da Previdência, com o número '
                 .'de cada inscrição e se está parcelada ou em juízo. Base agregada, não é certidão.',
@@ -7289,11 +7278,9 @@ return [
     // custo ÷ (1 − este %), que é o ponto de equilíbrio: o líquido da venda paga o fornecedor e mais
     // nada. Sem a marca, o custo puro perde este percentual em cada consulta paga.
     'custo_impostos_taxas_pct' => (float) env('ADVOCACIA_CUSTO_IMPOSTOS_TAXAS_PCT', 15),
-    // Cesta "Protesto e dívida ativa" dos planos (repasse da escada 2026-10, 2026-10-08): 3ª cota,
-    // fora das consultas e certidões, 1 unidade por fonte. Só fonte BARATA e não sensível da Sollos
-    // (pior caso R$ 0,28/unidade). O protesto COM datas (R$ 1,80) fica fora de propósito: é a venda
-    // adicional quando o resumo dá positivo. Fonte nova aqui muda o pior caso de todos os planos.
-    'cesta_protesto_divida' => ['protestos_resumo', 'cadin_nacional'],
+    // Cota dos planos antigos. Só CADIN Nacional permanece na cesta. A consulta com datas
+    // conserva a regra própria e nunca substitui automaticamente uma escolha anterior.
+    'cesta_protesto_divida' => ['cadin_nacional'],
     'custo_maximo' => [
         // CEAT em ciclo: custo medido de solver; não confundir com preço do produto.
         'ceat_trt_direta' => 0.015,
@@ -7475,11 +7462,8 @@ return [
         'cgu_cnc' => 2.00,
         'cgu_cnc_agente_publico' => 2.00,
 
-        // Protestos nacionais pela Sollos: COM datas (#217, custo R$ 1,80) a R$ 9,90 desde
-        // 2026-10-08 (mercado R$ 11,90–29,90) e o resumo SEM datas (#39/#40, custo R$ 0,28) a
-        // R$ 2,99. Preço CHEIO (Gratuito); os planos levam o desconto percentual.
+        // Protestos nacionais com datas (Sollos #217), preço cheio do Gratuito.
         'protestos' => 9.90,
-        'protestos_resumo' => 2.99,
         // CADIN Nacional pela Sollos (#52/#59, custo R$ 0,19), 2026-10-07.
         'cadin_nacional' => 2.99,
         // Bureau de crédito pela Sollos: score PF/PJ (custo 0,89 / 1,29) a R$ 9,90 desde 2026-10-08
@@ -7833,9 +7817,8 @@ return [
     | daria à tabela de custo o poder de zerar fonte por engano de digitação.
     */
     'custo_provedor_tabela' => [
-        // Sollos (2026-10-07): protestos com datas (#217) e resumo sem datas (#39/#40).
+        // Protestos nacionais com datas (Sollos #217).
         'protestos' => 1.80,
-        'protestos_resumo' => 0.28,
         'cadin_nacional' => 0.19,
         // Bureau de crédito (Sollos, 2026-10-07). Quod: o maior dos dois ids (#119 PJ; o #118 PF é 0,59).
         'credito_score_pf' => 0.89,
@@ -9718,7 +9701,6 @@ return [
 
         // Protesto e dívida.
         'protestos' => 'titulo protestado cartorio de protesto divida protestada ieptb nacional data do protesto',
-        'protestos_resumo' => 'titulo protestado cartorio de protesto divida protestada nacional resumo quantidade valor',
         'cadin_nacional' => 'cadin divida ativa uniao pgfn fgts previdencia inscricao parcelamento sispar devedor inadimplente',
         'credito_score_pf' => 'credito score serasa spc scpc boa vista negativacao nome sujo inadimplente devedor restricao cpf',
         'credito_score_pj' => 'credito score serasa spc scpc boa vista negativacao inadimplente risco restricao empresa cnpj',
@@ -10145,7 +10127,7 @@ return [
                 'sefaz_mg_protesto',
                 'sefaz_mg_cadin',
                 'sefaz_sp_cadin',
-                'pgfn_devedores', 'cadin_nacional', 'protestos', 'protestos_resumo', 'cenprot_sp_protestos', 'falencias', 'mte_certidao_debitos',
+                'pgfn_devedores', 'cadin_nacional', 'protestos', 'cenprot_sp_protestos', 'falencias', 'mte_certidao_debitos',
                 'pge_sp_divida_ativa', 'pge_sp_cndt',
                 // Vieram do grupo de imóveis em 2026-08-26. São dívida do CONTRIBUINTE cobrada pela
                 // prefeitura de São Paulo (IPTU incluso), não dado do imóvel — e `consultas.fonte_etapa`

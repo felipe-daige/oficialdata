@@ -98,11 +98,7 @@ it('protesto roda a consulta COM datas direto, em CPF e CNPJ', function () {
     $c = relComposicaoCom(todasAsChavesDoR1());
 
     expect($c->principal('PF', 'SP', ['SP'])['SP'])->toContain('protestos')->not->toContain('protestos_resumo')
-        ->and($c->principal('PJ', 'SP', ['SP'])['SP'])->toContain('protestos')->not->toContain('protestos_resumo')
-        // A cascata continua apontada para a mesma chave: ela só dispara quando o lote principal
-        // levou o RESUMO (`GerarRelatorioJob::algumLoteTem('protestos_resumo')`), que agora não é o
-        // caso — por isso ninguém paga a de datas duas vezes.
-        ->and($c->protestosComDatas('PF'))->toBe('protestos');
+        ->and($c->principal('PJ', 'SP', ['SP'])['SP'])->toContain('protestos')->not->toContain('protestos_resumo');
 });
 
 it('dívidas levam a lista da PGFN e o CADIN Nacional, em CPF e CNPJ', function () {
@@ -112,19 +108,12 @@ it('dívidas levam a lista da PGFN e o CADIN Nacional, em CPF e CNPJ', function 
         ->and($c->principal('PF', 'AL', ['AL'])['AL'])->toContain('pgfn_devedores', 'cadin_nacional');
 });
 
-/*
- * A reserva é uma CADEIA, não um par: datas → resumo nacional → SP. O resumo fica na lista mesmo
- * desligado hoje porque, se a Sollos o religar e a de datas cair no breaker, perder a cobertura
- * NACIONAL para cair numa fonte só de São Paulo seria rebaixamento silencioso.
- */
-it('protesto usa a primeira fonte disponível da cadeia de reserva', function () {
+it('usa apenas a reserva paulista quando a nacional cai, mesmo em catálogo antigo', function () {
     $semDatas = array_values(array_diff(todasAsChavesDoR1(), ['protestos']));
-    $semNacional = array_values(array_diff(todasAsChavesDoR1(), ['protestos', 'protestos_resumo']));
 
-    expect(relComposicaoCom($semDatas)->principal('PF', 'SP', ['SP'])['SP'])
-        ->toContain('protestos_resumo')->not->toContain('cenprot_sp_protestos')
-        ->and(relComposicaoCom($semNacional)->principal('PF', 'SP', ['SP'])['SP'])
-        ->toContain('cenprot_sp_protestos');
+    expect(config('relatorios.composicao.protestos'))->toBe(['protestos', 'cenprot_sp_protestos'])
+        ->and(relComposicaoCom($semDatas)->principal('PF', 'SP', ['SP'])['SP'])
+        ->toContain('cenprot_sp_protestos')->not->toContain('protestos_resumo');
 });
 
 /*

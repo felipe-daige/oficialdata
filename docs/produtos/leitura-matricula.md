@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-15
+atualizado: 2026-12-20
 owner: Felipe
 tags: [produtos, cartorio, matricula, ia, relatorios]
 ---
@@ -13,6 +13,8 @@ Log: 14/12/2026: smoke do esquema 2 no gabarito (1696, 1716, 1750), com o códig
 Log: 11/10/2026 — Tarifa específica corrigida e amostra histórica separada de estimativa corrente; sem alterar custo financeiro já registrado.
 
 # Leitura da matrícula por IA (spec para execução)
+
+- [x] Na interface web, o [convite da Ficha](landing.md#indicação-da-ficha-do-imóvel) sugere o Kit da escritura depois de concluída a leitura. Fica oculto durante o processamento ou em caso de falha.
 
 ## Leitura dos PDFs — 14/10/2026
 
@@ -222,6 +224,8 @@ Pedido junto com a matrícula (§3, checkbox): grava a intenção em
 - Versão 2: comparar duas leituras da mesma matrícula no tempo (o que mudou desde a última).
 
 ## Log
+
+- 20/12/2026 — O convite acompanha o resultado retornado na tela e no polling. Sem alteração do PDF, dos pedidos ou da cobrança.
 
 - 15/12/2026 (2): na releitura da 28.651, a fiduciária da Caixa (R.-6) saiu em vigor ao lado do alerta de retomada, e a devedora do R.-7 sem CPF (o modelo abreviou o "anteriormente qualificada" com "[...]"). `extinguirPelaConsolidacao` tira de em vigor a fiduciária do mesmo credor que virou dono pela consolidação (Lei 9.514/97, art. 26), com o ato e a data da consolidação; a de outro credor fica. Vendedor sem documento herda o que a matrícula deu a ele no ato em que comprou (mesmo nome, um documento só).
 - 15/12/2026: matrícula 28.651 (Lages) saiu sem cadeia, sem CNPJ e sem alerta. O cartório escreve "R.-5", com ponto e hífen, e `temAto` aceitava um separador só: três vendas e a fiduciária caíam como item sem ato, sem contar em `recusados`. Corrigido em `temAto` e em `ChavesVigia::normalizarAto`. `completarQualificados` leva à parte "anteriormente qualificada" o documento que a matrícula deu a ela em outro ato (mesmo nome, um documento só). O alerta `consolidacao_fiduciaria` passa a ler também o trecho do dono.

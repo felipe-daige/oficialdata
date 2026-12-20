@@ -76,6 +76,9 @@ return [
 
     'api_url' => env('API_URL', ''),
 
+    // Link para o site independente, sem reativar o antigo host local. A campanha fica fechada em "servicos".
+    'ficha_indicacao' => env('FICHA_INDICACAO', 'servicos'),
+
     /*
     | O que esta instalação é: `oficialdata` (padrão) ou `ficha` (a Ficha do Imóvel com banco, fila e
     | agenda próprios, que só fala com a OficialData pela API). docs/produtos/ficha-do-imovel.md.

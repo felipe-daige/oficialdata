@@ -7,6 +7,8 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
+- [x] 20/12/2026 — [Indicação da Ficha](../../produtos/landing.md#indicação-da-ficha-do-imóvel) apenas na interface, após a pesquisa com matrículas, documento disponível ou leitura concluída. Nenhuma emissão é acionada pelo convite.
+
 ## Emissão própria de matrícula e inteiro teor · 20/12/2026
 
 - [x] Na tela e na API, `PrecoOnr::condicao` absorve a execução quando o protocolo próprio do documento está habilitado. Os seletores de matrícula e certidão são independentes. O emolumento e a taxa do plano continuam separados. Condições já gravadas mantêm o preço aceito.
