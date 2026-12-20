@@ -10,9 +10,11 @@ use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use League\Flysystem\StorageAttributes;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -25,7 +27,7 @@ class ArquivoUsuarioService
     /**
      * @return Collection<int, array{
      *   id:string,path:string,nome:string,nome_download:string,previewavel:bool,historico_url:?string,origem_ref:?string,dono_documento:?string,dono_nome:?string,origem:string,origem_label:string,
-     *   extensao:string,mime_type:string,tamanho_bytes:int,tamanho_formatado:string,
+     *   extensao:string,tamanho_bytes:int,tamanho_formatado:string,
      *   modificado_em:Carbon,pode_excluir:bool
      * }>
      */
@@ -33,16 +35,17 @@ class ArquivoUsuarioService
     {
         $disk = Storage::disk(self::DISK);
         $arquivos = collect();
-        $origens = $this->origensPorPath($user);
+        $origens = null;
         $judiciaisRestritos = array_flip($this->judiciaisRestritos($user));
 
         foreach ($this->raizesDoUsuario($user) as $origem => $raiz) {
-            // A listagem da raiz fica FORA do try por arquivo de propósito: em 2026-08-01 uma falha
-            // transitória de I/O em `comprovantes/{id}` derrubou a central inteira em 500. Uma origem
-            // indisponível (ou inexistente — usuário que nunca gerou comprovante) degrada para
-            // "sem arquivos desta origem"; as outras continuam listando.
+            // O disco local já devolve tamanho e data na varredura. allFiles() descartava
+            // esses dados. Ordenar aqui mantém o desempate por caminho e consome o iterador
+            // dentro do try, para uma falha de I/O afetar somente esta raiz.
             try {
-                $paths = $disk->allFiles($raiz);
+                $itens = $disk->listContents($raiz, true)
+                    ->filter(fn (StorageAttributes $item) => $item->isFile())
+                    ->sortByPath();
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Falha ao listar raiz de arquivos do usuário', [
                     'user_id' => $user->id,
@@ -54,69 +57,79 @@ class ArquivoUsuarioService
                 continue;
             }
 
-            foreach ($paths as $path) {
-                if (isset($judiciaisRestritos[$path]) || ! $this->pathPermitido($path, $user) || ! $disk->exists($path)) {
+            foreach ($itens as $item) {
+                $path = $item->path();
+                if (isset($judiciaisRestritos[$path]) || ! $this->pathPermitido($path, $user)) {
                     continue;
                 }
 
-                try {
-                    $tamanho = max(0, (int) $disk->size($path));
-                    $timestamp = (int) $disk->lastModified($path);
-                    $mime = (string) ($disk->mimeType($path) ?: 'application/octet-stream');
-                } catch (\Throwable) {
-                    continue;
-                }
-
-                $extensao = strtolower((string) pathinfo($path, PATHINFO_EXTENSION));
-                $modificadoEm = Carbon::createFromTimestamp($timestamp);
-
-                $nome = $origem === 'upload'
-                    ? basename($path)
-                    : $this->nomeComprovante($path, $modificadoEm, $extensao);
-
-                $arquivos->push([
-                    'id' => $this->identificador($path),
-                    'path' => $path,
-                    'nome' => $nome,
-                    'nome_download' => $this->nomeDownload($nome, $extensao, $origem),
-                    'previewavel' => $this->previewContentType($extensao) !== null,
-                    'baixavel' => true,
-                    'historico_url' => $origens[$path]['url'] ?? null,
-                    // Referência do arquivo: de qual consulta/fonte ele saiu. Upload não tem
-                    // origem para citar (o próprio usuário subiu); comprovante sem referência é
-                    // órfão — a consulta que o gerou não existe mais — e a tela diz isso, em vez
-                    // de deixar a coluna muda.
-                    'origem_ref' => $origens[$path]['ref'] ?? null,
-                    'origem_lote_id' => $origens[$path]['lote_id'] ?? null,
-                    // Chave da fonte: documento de cartório sai pela cópia sem o requerente.
-                    'fonte' => $origens[$path]['fonte'] ?? null,
-                    'tipo_comprovante' => $origens[$path]['tipo_comprovante'] ?? null,
-                    'dono_documento' => $this->donoDocumento($origens[$path] ?? null, $origem, $path),
-                    'dono_nome' => $origens[$path]['nome'] ?? null,
-                    'origem' => $origem,
-                    'origem_label' => $origem === 'upload' ? 'Enviado por você' : 'Gerado pelo sistema',
-                    'extensao' => $extensao !== '' ? strtoupper($extensao) : 'ARQUIVO',
-                    'mime_type' => $mime,
-                    'tamanho_bytes' => $tamanho,
-                    'tamanho_formatado' => $this->formatarBytes($tamanho),
-                    'modificado_em' => $modificadoEm,
-                    // Comprovante passou a ser excluível em 2026-08-22. Antes a central travava a
-                    // exclusão "para preservar a trilha fiscal" — mas quem paga pelo espaço é o
-                    // cliente, e uma matrícula digitalizada de 47 MB come 19% da cota do plano Free
-                    // sem que ele possa fazer nada. A trilha continua de pé pela LÁPIDE que
-                    // `marcarExcluido()` grava na origem: some o arquivo, fica o registro de que
-                    // existiu, quem apagou e quando.
-                    'pode_excluir' => true,
-                    // Apagar recibo é reversível (reconsulta refaz); apagar a matrícula não é — a
-                    // origem só reemite cobrando outro emolumento. A tela avisa por causa disto.
-                    'entrega' => (bool) ($origens[$path]['entrega'] ?? false),
-                ]);
+                $origens ??= $this->origensPorPath($user);
+                $arquivos->push($this->item(
+                    $origem, $path, (int) $item->fileSize(), (int) $item->lastModified(), $origens[$path] ?? null,
+                ));
             }
         }
 
         return $arquivos
             ->sortByDesc(fn (array $arquivo) => $arquivo['modificado_em']->timestamp)
             ->values();
+    }
+
+    /** Só a central clássica exibe o MIME, em linhas sem titular da página visível. */
+    public function comTipoMime(array $arquivo): array
+    {
+        if (! $arquivo['dono_documento'] && $arquivo['path'] !== null) {
+            $arquivo['mime_type'] = Storage::disk(self::DISK)->mimeType($arquivo['path']) ?: 'application/octet-stream';
+        }
+
+        return $arquivo;
+    }
+
+    private function item(string $origem, string $path, int $tamanho, int $timestamp, ?array $info): array
+    {
+        $extensao = strtolower((string) pathinfo($path, PATHINFO_EXTENSION));
+        $modificadoEm = Carbon::createFromTimestamp($timestamp);
+
+        $nome = $origem === 'upload'
+            ? basename($path)
+            : $this->nomeComprovante($path, $modificadoEm, $extensao);
+
+        return [
+            'id' => $this->identificador($path),
+            'path' => $path,
+            'nome' => $nome,
+            'nome_download' => $this->nomeDownload($nome, $extensao, $origem),
+            'previewavel' => $this->previewContentType($extensao) !== null,
+            'baixavel' => true,
+            'historico_url' => $info['url'] ?? null,
+            // Referência do arquivo: de qual consulta/fonte ele saiu. Upload não tem
+            // origem para citar (o próprio usuário subiu); comprovante sem referência é
+            // órfão — a consulta que o gerou não existe mais — e a tela diz isso, em vez
+            // de deixar a coluna muda.
+            'origem_ref' => $info['ref'] ?? null,
+            'origem_lote_id' => $info['lote_id'] ?? null,
+            // Chave da fonte: documento de cartório sai pela cópia sem o requerente.
+            'fonte' => $info['fonte'] ?? null,
+            'tipo_comprovante' => $info['tipo_comprovante'] ?? null,
+            'dono_documento' => $this->donoDocumento($info, $origem, $path),
+            'dono_nome' => $info['nome'] ?? null,
+            'origem' => $origem,
+            'origem_label' => $origem === 'upload' ? 'Enviado por você' : 'Gerado pelo sistema',
+            'extensao' => $extensao !== '' ? strtoupper($extensao) : 'ARQUIVO',
+            'tamanho_bytes' => $tamanho,
+            'tamanho_formatado' => $this->formatarBytes($tamanho),
+            'modificado_em' => $modificadoEm,
+            // Comprovante passou a ser excluível em 2026-08-22. Antes a central travava a
+            // exclusão "para preservar a trilha fiscal" — mas quem paga pelo espaço é o
+            // cliente, e uma matrícula digitalizada de 47 MB come 19% da cota do plano Free
+            // sem que ele possa fazer nada. A trilha continua de pé pela LÁPIDE que
+            // `marcarExcluido()` grava na origem: some o arquivo, fica o registro de que
+            // existiu, quem apagou e quando.
+            'pode_excluir' => true,
+            // Apagar recibo é reversível (reconsulta refaz); apagar a matrícula não é — a
+            // origem só reemite cobrando outro emolumento. A tela avisa por causa disto.
+            'entrega' => (bool) ($info['entrega'] ?? false),
+        ];
     }
 
     /**
@@ -176,8 +189,11 @@ class ArquivoUsuarioService
             }
         }
         // Anexos individuais contam na quota, mas não aparecem na central compartilhada.
-        foreach (Storage::disk(self::DISK)->allFiles('arquivos/'.$user->id.'/mensagens-privadas') as $path) {
-            $usado += max(0, (int) Storage::disk(self::DISK)->size($path));
+        $privados = Storage::disk(self::DISK)->listContents('arquivos/'.$user->id.'/mensagens-privadas', true);
+        foreach ($privados as $item) {
+            if ($item->isFile()) {
+                $usado += max(0, (int) $item->fileSize());
+            }
         }
         $quota = $this->quotaBytes($user);
         $percentual = $quota === null || $quota <= 0
@@ -199,9 +215,7 @@ class ArquivoUsuarioService
     }
 
     /**
-     * Bloqueia gravação/importação que estoure a quota do plano. Compartilhado
-     * entre upload manual, importação EFD e importação XML — quota cheia trava
-     * os três até o usuário liberar espaço ou subir de plano.
+     * Bloqueia o envio de arquivos e anexos que ultrapasse a cota da conta.
      *
      * @throws ValidationException
      */
@@ -273,21 +287,34 @@ class ArquivoUsuarioService
 
     /**
      * @return array{id:string,path:string,nome:string,nome_download:string,previewavel:bool,historico_url:?string,origem_ref:?string,dono_documento:?string,dono_nome:?string,origem:string,origem_label:string,
-     *   extensao:string,mime_type:string,tamanho_bytes:int,tamanho_formatado:string,
+     *   extensao:string,tamanho_bytes:int,tamanho_formatado:string,
      *   modificado_em:Carbon,pode_excluir:bool}|null
      */
     public function localizar(User $user, string $id): ?array
     {
         $path = $this->pathDoIdentificador($id);
-        if ($path === null) {
+        if ($path === null || ! $this->pathPermitido($path, $user) || in_array($path, $this->judiciaisRestritos($user), true)) {
             return null;
         }
 
-        if (! $this->pathPermitido($path, $user)) {
+        // Antes o caminho precisava coincidir literalmente com uma entrada da listagem.
+        // Manter essa exigência também na leitura direta, inclusive para links e aliases.
+        $disk = Storage::disk(self::DISK);
+        $raiz = realpath($disk->path(''));
+        $absoluto = $disk->path($path);
+        if ($raiz === false || realpath($absoluto) !== $raiz.'/'.$path || ! is_file($absoluto)) {
             return null;
         }
 
-        return $this->listar($user)->firstWhere('path', $path);
+        $meta = @stat($absoluto);
+        if ($meta === false) {
+            return null;
+        }
+
+        $origem = str_starts_with($path, 'arquivos/') ? 'upload' : 'comprovante';
+        $info = $this->origensPorPath($user, $path)[$path] ?? null;
+
+        return $this->item($origem, $path, $meta['size'], $meta['mtime'], $info);
     }
 
     /**
@@ -345,10 +372,9 @@ class ArquivoUsuarioService
     /**
      * Lápide do comprovante: troca o ponteiro do arquivo pelo registro de que ele existiu.
      *
-     * Mora onde o ponteiro morava — `resultado_dados[fonte]` da consulta, `payload` do snapshot
-     * DF-e — porque assim a tela que mostrava o botão é a mesma que passa a explicar o sumiço, sem
-     * tabela nova e sem junção. `certidao_pedidos` e `certidoes` só perdem o ponteiro: manter path
-     * apagado ali faria o alerta de vencimento oferecer download de um arquivo que não existe mais.
+     * A consulta registra a exclusão em `resultado_dados[fonte]`, onde a tela busca o comprovante.
+     * Em `certidao_pedidos` e `certidoes`, limpar o caminho impede que o alerta de vencimento
+     * ofereça o download de um arquivo já apagado.
      *
      * O ator é quem CLICOU, nunca o dono da conta: numa conta com equipe, "a Renata apagou" e "a
      * conta apagou" são respostas diferentes para a mesma pergunta da auditoria.
@@ -414,93 +440,86 @@ class ArquivoUsuarioService
     }
 
     /**
-     * Mapa path do comprovante => origem: URL da tela (lote de consulta CNPJ,
-     * resultado da busca avulsa ou do lote clearance) + CNPJ/nome do titular do
-     * documento. Comprovante sem referência no banco (órfão/legado) fica de fora.
+     * O resultado de uma consulta pode conter megabytes sem relação com os arquivos.
+     * Projetar só os ponteiros por fonte, mesmo quando a consulta perdeu seu cadastro.
      *
-     * @return array<string, array{url:?string,ref:string,documento:?string,nome:?string,entrega?:bool}>
+     * @return array<string, array<string, mixed>>
      */
-    private function origensPorPath(User $user): array
+    private function origensPorPath(User $user, ?string $apenas = null): array
     {
         $mapa = [];
+        $fontes = DB::table('consulta_resultados as r')
+            ->join('consulta_lotes as l', 'l.id', 'r.consulta_lote_id')
+            ->where('l.user_id', $user->id)
+            ->leftJoin('participantes as p', 'p.id', 'r.participante_id')
+            ->leftJoin('clientes as c', 'c.id', 'r.cliente_id')
+            ->crossJoin(DB::raw("jsonb_each(
+                CASE WHEN jsonb_typeof(r.resultado_dados) = 'object'
+                     THEN r.resultado_dados ELSE '{}'::jsonb END
+            ) AS f(chave, bloco)"))
+            ->whereRaw("jsonb_exists_any(f.bloco, ARRAY['comprovante_arquivo', 'comprovantes_anteriores', 'origem_paginas'])")
+            ->when($apenas !== null, fn ($q) => $q->whereRaw("(
+                f.bloco->>'comprovante_arquivo' = ?
+                OR jsonb_exists(f.bloco->'comprovantes_anteriores', ?)
+                OR f.bloco->'origem_paginas' @> ?::jsonb
+            )", [$apenas, $apenas, json_encode([['arquivo' => $apenas]], JSON_THROW_ON_ERROR)]))
+            ->selectRaw("l.id as lote_id, f.chave,
+                coalesce(p.documento, c.documento) as documento,
+                coalesce(p.razao_social, c.razao_social, c.nome) as nome,
+                f.bloco->>'comprovante_arquivo' as arquivo,
+                f.bloco->'comprovantes_anteriores' as anteriores,
+                f.bloco->'origem_paginas' as paginas")
+            ->cursor();
 
-        $resultados = \App\Models\ConsultaResultado::query()
-            ->with(['participante:id,documento,razao_social', 'cliente:id,documento,nome,razao_social'])
-            ->whereHas('lote', fn ($q) => $q->where('user_id', $user->id))
-            // `origem_paginas` também: a página crua da origem é arquivada ANTES do comprovante, e
-            // um PDF que falhe no meio deixaria o HTML no disco sem nenhuma linha apontando p/ ele.
-            ->whereRaw("(resultado_dados::text LIKE '%comprovante_arquivo%' OR resultado_dados::text LIKE '%origem_paginas%')")
-            ->get(['id', 'consulta_lote_id', 'participante_id', 'cliente_id', 'resultado_dados']);
-        foreach ($resultados as $resultado) {
+        foreach ($fontes as $fonte) {
+            $lote = (int) $fonte->lote_id;
+            $chave = $fonte->chave;
+            $ref = $this->refConsulta($lote, $chave);
             $origem = [
-                'documento' => $resultado->participante?->documento ?? $resultado->cliente?->documento,
-                'nome' => $resultado->participante?->razao_social
-                    ?? $resultado->cliente?->razao_social
-                    ?? $resultado->cliente?->nome,
-                // Lote de origem: é por ele que o comprovante de um relatório se agrupa no PDF.
-                'lote_id' => (int) $resultado->consulta_lote_id,
+                'documento' => $fonte->documento,
+                'nome' => $fonte->nome,
+                'lote_id' => $lote,
+                'fonte' => $chave,
+                'url' => $this->urlLoteFonte($lote, $chave),
             ];
-            foreach ((array) $resultado->resultado_dados as $chaveFonte => $bloco) {
-                if (! is_array($bloco)) {
-                    continue;
-                }
 
-                // Arquivo que um fluxo posterior substituiu (sintético trocado pelo oficial da
-                // Pesquisa Prévia, recibo do portal trocado pela matrícula, retry da fonte). Ele
-                // continua no disco e conta na cota — então tem origem, com o rótulo dizendo que
-                // não é a versão vigente. Ver ComprovanteArquivador::preservarComprovanteAnterior().
-                foreach ((array) ($bloco['comprovantes_anteriores'] ?? []) as $anterior) {
-                    if (is_string($anterior) && $anterior !== '') {
-                        $mapa[$anterior] = $origem + [
-                            'url' => $this->urlLoteFonte((int) $resultado->consulta_lote_id, (string) $chaveFonte),
-                            'fonte' => (string) $chaveFonte,
-                            'tipo_comprovante' => 'Versão anterior',
-                            'ref' => $this->refConsulta((int) $resultado->consulta_lote_id, (string) $chaveFonte)
-                                .' (versão anterior)',
-                            'entrega' => false,
-                        ];
-                    }
-                }
-
-                // Página CRUA da origem (CETESB, SIAM/MG): a fonte não emite documento, então o
-                // HTML que ela devolveu é arquivado junto e o SHA-256 dele vai impresso no
-                // comprovante. Sem esta entrada o arquivo pesava na cota e aparecia na central sem
-                // dizer de onde veio — o mesmo defeito de `comprovantes_anteriores`.
-                foreach (array_values((array) ($bloco['origem_paginas'] ?? [])) as $indice => $pagina) {
-                    $path = is_array($pagina) ? (string) ($pagina['arquivo'] ?? '') : '';
-
-                    if ($path !== '') {
-                        $mapa[$path] = $origem + [
-                            'url' => $this->urlLoteFonte((int) $resultado->consulta_lote_id, (string) $chaveFonte),
-                            'fonte' => (string) $chaveFonte,
-                            'tipo_comprovante' => 'Página da origem '.($indice + 1),
-                            'ref' => $this->refConsulta((int) $resultado->consulta_lote_id, (string) $chaveFonte)
-                                .' (página da origem)',
-                            'entrega' => false,
-                        ];
-                    }
-                }
-
-                if (! empty($bloco['comprovante_arquivo'])) {
-                    $mapa[(string) $bloco['comprovante_arquivo']] = $origem + [
-                        // A URL é POR FONTE, não por lote: uma consulta entrega vários arquivos (um
-                        // por fonte consultada) e todos apontavam para o topo da mesma tela. Quem
-                        // clicava caía num mosaico de cards fechados e tinha de procurar de qual
-                        // deles o arquivo saiu. O `?fonte=` abre e rola até aquele card.
-                        'url' => $this->urlLoteFonte((int) $resultado->consulta_lote_id, (string) $chaveFonte),
-                        'fonte' => (string) $chaveFonte,
-                        'ref' => $this->refConsulta((int) $resultado->consulta_lote_id, (string) $chaveFonte),
-                        // Matrícula, certidão de inteiro teor e pesquisa prévia: o arquivo é a
-                        // compra, não o recibo dela. A tela de exclusão precisa saber.
-                        'entrega' => \App\Services\Consultas\ComprovanteArquivador::ehDocumentoEntrega((string) $chaveFonte),
+            // Uma nova emissão mantém os arquivos substituídos, ligados à mesma fonte.
+            foreach ((array) json_decode($fonte->anteriores ?? '[]', true) as $anterior) {
+                if (is_string($anterior) && $anterior !== '') {
+                    $mapa[$anterior] = $origem + [
+                        'tipo_comprovante' => 'Versão anterior',
+                        'ref' => $ref.' (versão anterior)',
+                        'entrega' => false,
                     ];
                 }
             }
+
+            // A origem pode ter sido arquivada mesmo quando a geração do PDF falhou.
+            $paginas = (array) json_decode($fonte->paginas ?? '[]', true);
+            foreach (array_values($paginas) as $indice => $pagina) {
+                $path = is_array($pagina) ? (string) ($pagina['arquivo'] ?? '') : '';
+                if ($path !== '') {
+                    $mapa[$path] = $origem + [
+                        'tipo_comprovante' => 'Página da origem '.($indice + 1),
+                        'ref' => $ref.' (página da origem)',
+                        'entrega' => false,
+                    ];
+                }
+            }
+
+            if (! empty($fonte->arquivo)) {
+                $mapa[$fonte->arquivo] = $origem + [
+                    'ref' => $ref,
+                    'entrega' => ComprovanteArquivador::ehDocumentoEntrega($chave),
+                ];
+            }
         }
 
-        $mapa = $this->comOrigensDeCertidao($user, $mapa);
+        if ($apenas !== null && isset($mapa[$apenas])) {
+            return $mapa;
+        }
 
-        return $mapa;
+        return $this->comOrigensDeCertidao($user, $mapa, $apenas);
     }
 
     /**
@@ -514,7 +533,7 @@ class ArquivoUsuarioService
      * @param  array<string, array<string, mixed>>  $mapa
      * @return array<string, array<string, mixed>>
      */
-    private function comOrigensDeCertidao(User $user, array $mapa): array
+    private function comOrigensDeCertidao(User $user, array $mapa, ?string $apenas): array
     {
         $fontes = [
             ['tabela' => 'certidao_pedidos', 'rotulo' => 'Pedido de certidão'],
@@ -522,9 +541,10 @@ class ArquivoUsuarioService
         ];
 
         foreach ($fontes as $fonte) {
-            $linhas = \Illuminate\Support\Facades\DB::table($fonte['tabela'])
+            $linhas = DB::table($fonte['tabela'])
                 ->where('user_id', $user->id)
                 ->whereNotNull('arquivo_path')
+                ->when($apenas !== null, fn ($q) => $q->where('arquivo_path', $apenas))
                 ->get(['tipo', 'arquivo_path', 'alvo_documento', 'consulta_lote_id']);
 
             foreach ($linhas as $linha) {
@@ -543,7 +563,7 @@ class ArquivoUsuarioService
                     'documento' => $linha->alvo_documento ?? null,
                     'nome' => null,
                     'lote_id' => $loteId,
-                    'entrega' => \App\Services\Consultas\ComprovanteArquivador::ehDocumentoEntrega((string) $linha->tipo),
+                    'entrega' => ComprovanteArquivador::ehDocumentoEntrega((string) $linha->tipo),
                 ];
             }
         }
@@ -744,7 +764,7 @@ class ArquivoUsuarioService
         if (str_starts_with($path, 'arquivos/'.$user->id.'/mensagens-privadas/')) {
             return false;
         }
-        if ($path === '' || str_contains($path, '..') || str_contains($path, '\\')) {
+        if ($path === '' || str_contains($path, "\0") || str_contains($path, '..') || str_contains($path, '\\')) {
             return false;
         }
 

@@ -9,6 +9,10 @@ tags: [produtos, arquivos]
 
 ## Documentos no Estúdio
 
+- [x] 20/12/2026 — A lista usa tamanho e data da varredura do disco. O Estúdio monta os cartões de cada painel na primeira abertura e conserva a prévia ao reabrir. Download e prévia localizam o arquivo diretamente.
+
+Log de 20/12/2026 — Em cinco pares de requisições Laravel intercaladas após aquecimento, a mediana de `GET /app/arquivos?estudio=1` caiu de 5.584 ms para 392 ms. Ensaio isolado com 4.650 arquivos sintéticos, 580 resultados de consulta e 378 anexos na primeira página. Mesma página de 20 grupos, contagens e cota. Tempos do servidor de teste, sem rede nem navegador.
+
 - [x] 20/12/2026 — **Enviar arquivos** abre o diálogo no topo de Documentos. O uso de armazenamento e **Gerenciar** ficam logo abaixo, antes dos filtros e da busca.
 
 Log de 20/12/2026 — Conferidos abertura, envio desabilitado sem arquivo, seleção, fechamento e retorno do foco nos dois temas.
@@ -60,22 +64,21 @@ Log: 02/11/2026 — Gate administrativo estendido à central; regressões de arq
 
 | Status | Doc | Assunto |
 |---|---|---|
-| ❔ `indefinido` | [`aba-importados.md`](aba-importados.md) | /app/arquivos — aba Importados + peso de importações na quota |
-| ❔ `indefinido` | [`preview-comprovantes.md`](preview-comprovantes.md) | Preview de arquivos + rótulos descritivos de comprovantes |
+| `congelado` | [`aba-importados.md`](aba-importados.md) | Histórico da antiga aba fiscal |
+| `concluido` | [`preview-comprovantes.md`](preview-comprovantes.md) | Preview de arquivos + rótulos descritivos de comprovantes |
 
 ## Contexto
 
 O OficialData passou a arquivar localmente os comprovantes temporários retornados pelos
 provedores. A conta também precisa de uma área própria para enviar, localizar e baixar
-documentos, além de uma medida confiável do espaço consumido para compor os planos e,
-futuramente, adicionais de armazenamento.
+documentos e acompanhar o uso do espaço incluído no plano e nos pacotes adicionais.
 
 ## Estado atual / Arquitetura
 
 - Disco privado canônico: `local` (`storage/app/private`).
 - Anexos individuais de [Mensagens](../colaboracao.md) usam `arquivos/{user_id}/mensagens-privadas/`: contam na quota, mas ficam fora de toda listagem/download/exclusão da central compartilhada. Download só pelo chat autorizado.
 - Arquivos enviados pelo usuário: `arquivos/{user_id}/{ano}/{mes}/{ULID}/{nome}`.
-- Comprovantes gerados pelo sistema: `comprovantes/{user_id}/{ano}/{mes}/{ULID}.{ext}`.
+- Comprovantes gerados pelo sistema: `comprovantes/{user_id}/{ano}/{mes}/{rotulo}__{ULID}.{ext}` ou nome legado sem rótulo.
 - O serviço `worker` roda como `www-data`, igual ao `app`, para que a primeira gravação do mês
   não crie diretórios root-only e transforme downloads de comprovantes em 404.
 - A listagem é derivada do filesystem privado, sem tabela de metadados e sem migration nova.
@@ -84,18 +87,23 @@ futuramente, adicionais de armazenamento.
 - O identificador exposto nas rotas é a codificação opaca do path; toda operação revalida que
   o path pertence ao prefixo do usuário autenticado.
 
-Importações EFD/XML continuam nos fluxos próprios, mas aparecem como itens virtuais em
-“Meus Arquivos”: EFD conserva o SPED bruto em `arquivo_base64`; XML conserva metadados e o
-tamanho original, sem download após o processamento. O acervo fiscal resultante permanece
-estruturado no banco. Certificados A1 ficam fora desta tela por serem material sensível
-gerenciado pela Empresa.
+A [retirada da área fiscal](../../plataforma/schema.md#área-fiscal-apagada-em-10122026)
+encerrou a listagem e a contagem de importações virtuais de EFD/XML. Um XML enviado
+manualmente continua contando como upload.
 
 ## Fluxos
 
 ### Listagem e medição
 
 `GET /app/arquivos` varre apenas os dois prefixos permitidos da conta, calcula total em bytes,
-quebra por origem e apresenta pesquisa, filtro e paginação.
+quebra por origem e apresenta pesquisa, filtro e paginação. O Flysystem já traz tamanho e
+data em `listContents`. A central clássica detecta o MIME só nas linhas visíveis sem
+documento do titular. O Estúdio usa a extensão e dispensa essa leitura.
+
+`origensPorPath` projeta os campos de comprovante, versões anteriores e páginas da origem
+do JSONB dos lotes da conta. Os vínculos de certidão complementam os caminhos sem origem.
+O Estúdio reaproveita as leituras de conta, plano e cota durante a renderização do menu.
+A lista é recalculada a cada requisição, inclusive após upload e exclusão.
 
 ### Upload
 
@@ -105,20 +113,20 @@ recusa o lote inteiro se ele ultrapassar a quota; falha parcial remove os arquiv
 
 ### Download e exclusão
 
-- Qualquer arquivo listado pode ser baixado somente pelo dono.
-- **Upload manual e comprovante são excluíveis pelo usuário** (desde 2026-08-22). Só o item de
-  importação EFD/XML fica de fora: é linha de banco, e se exclui na tela de importações.
-- **Comprovante excluído deixa LÁPIDE.** `ArquivoUsuarioService::marcarExcluido()` grava
-  `comprovante_excluido_em` / `_por` / `_por_nome` exatamente onde o ponteiro do arquivo vivia —
-  `resultado_dados[fonte]` da consulta e `payload.comprovantes_excluidos` do snapshot DF-e — e
-  limpa `certidao_pedidos.arquivo_path` / `certidoes.arquivo_path`. Sem tabela nova: a tela que
-  mostrava o botão é a que passa a explicar o sumiço. O ator é quem CLICOU, nunca o dono da conta.
+- `localizar` valida a raiz, o acesso do ator e o caminho canônico do arquivo. A leitura direta
+  recupera a fonte para manter a entrega de cartório sem os dados do requerente.
+- A central permite excluir uploads e comprovantes. O PDF consolidado de um relatório
+  fica sem ação de exclusão na lista.
+- `ArquivoUsuarioService::marcarExcluido()` registra data e ator da exclusão do comprovante
+  vigente em `resultado_dados[fonte]` e limpa os ponteiros de `certidao_pedidos` e `certidoes`.
+  Se for uma versão anterior, retira o caminho do histórico.
 - A lápide é escrita **antes** do `delete()`. Invertido, uma falha de banco deixaria o arquivo
   apagado com a origem ainda apontando para ele — link morto sem explicação.
 - `ResultadoDetalhePresenter::comLapide()` zera `comprovante_url` no card. Sem isso
   `comprovanteUrl()` cairia de volta na URL da origem e ressuscitaria, no card, o arquivo que o
   cliente acabou de apagar — apontando para uma URL assinada que morre em 7 dias.
-- **A confirmação é um MODAL, não o `confirm()` nativo** (`x-confirmar-exclusao-arquivo`, peça
+- No Estúdio, cada arquivo excluível tem uma confirmação expansível no próprio cartão.
+- A central clássica confirma a exclusão em um modal (`x-confirmar-exclusao-arquivo`, peça
   única para desktop e mobile). O nativo falhava em três pontos: o botão afirmativo dizia "OK" (o
   verbo "excluir" nunca era lido), o texto pedia "baixe uma cópia antes" sem dar como baixar, e um
   clique separava o cliente de um documento irrecuperável.
@@ -149,7 +157,7 @@ recusa o lote inteiro se ele ultrapassar a quota; falha parcial remove os arquiv
 - [x] Fase 3: entregar view responsiva, filtros, upload, download e exclusão.
 - [x] Fase 4: integrar quota aos planos/admin e cobrir com testes.
 - [x] Fase 5: compilar Blade/assets, validar rotas e fechar documentação.
-- [ ] Futuro: modelar adicional de armazenamento por conta e checkout específico.
+- [x] Pacotes de espaço adicional para o titular em `POST /app/arquivos/espaco`.
 - [ ] Futuro: mover medição para índice persistido/event-driven quando o volume tornar a varredura
   do filesystem insuficiente.
 
@@ -158,7 +166,9 @@ recusa o lote inteiro se ele ultrapassar a quota; falha parcial remove os arquiv
 - Isolamento entre usuários na listagem e no download.
 - Upload múltiplo, validação de extensão e bloqueio por quota.
 - Download e exclusão de upload.
-- Proteção contra exclusão de comprovante do sistema.
+- Exclusão com lápide e preservação dos demais comprovantes.
+- `ArquivosUsuarioTest` e `EstudioPaineisTest` verificam o limite de leituras de MIME,
+  os dados da listagem, os caminhos privados e a prévia sem varredura dos demais arquivos.
 - Renderização full-page e parcial AJAX para navegação SPA.
 - Persistência da capability de armazenamento no painel de planos.
 - Preservação do ponteiro entre passadas (`ComprovanteArquivadorTest`): comprovante **e** páginas de
@@ -176,7 +186,7 @@ recusa o lote inteiro se ele ultrapassar a quota; falha parcial remove os arquiv
   seguem na lista plana. O PDF do relatório não se exclui por aqui.
 - **2026-07-13 — filesystem como fonte do MVP.** Evita migration e já incorpora os comprovantes
   criados antes da tela, sem backfill.
-- **2026-07-13 — quota combina bytes físicos e lógicos.** Uploads e comprovantes usam o tamanho
+- **2026-07-13 — cota da antiga área fiscal, desativada em dezembro de 2026.** Uploads e comprovantes usam o tamanho
   no filesystem; EFD usa o tamanho decodificado do blob preservado e XML o tamanho original
   registrado. Certificados não entram no produto de armazenamento do MVP.
 - ~~**2026-07-13 — comprovante não é deletável na central.**~~ **REVERTIDA em 2026-08-22.** Quem

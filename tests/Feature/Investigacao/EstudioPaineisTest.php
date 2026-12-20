@@ -24,14 +24,37 @@ it('lista e filtra documentos somente da conta', function () {
     $outro = User::factory()->create();
     Storage::disk('local')->put("arquivos/{$this->admin->id}/2026/07/01ABC/contrato.pdf", '%PDF-user');
     Storage::disk('local')->put("arquivos/{$outro->id}/2026/07/01XYZ/segredo.pdf", '%PDF-outro');
-    $this->get('/app/arquivos?estudio=1')->assertOk()->assertSee('estudio-paineis.js')
+    $resposta = $this->get('/app/arquivos?estudio=1')->assertOk()->assertSee('estudio-paineis.js')
         ->assertSee('contrato.pdf')->assertDontSee('segredo.pdf')
-        ->assertSee('Carregando PDF…')->assertSee('role="status"', false)
+        ->assertSeeInOrder(['<template data-documentos>', '<details class="file-card"', 'Carregando PDF…', '<template>', '<iframe'], false)
+        ->assertSee('role="status"', false)
         ->assertSee('Baixar contrato.pdf')->assertDontSee('Limpar filtros');
+    expect($resposta->getContent())->toMatch('/<details class="file-card"\s+open\s*>/');
+
     $this->get('/app/arquivos?estudio=1&q=ausente')->assertOk()
         ->assertSee('Nenhum documento encontrado')->assertSee('Limpar filtros')
         ->assertSee('href="?estudio=1"', false);
     $this->get('/app/arquivos?estudio=1&origem=relatorio')->assertOk()->assertDontSee('contrato.pdf');
+});
+
+it('abre Documentos sem detectar o conteúdo de cada arquivo', function () {
+    $real = Storage::disk('local');
+    foreach (range(1, 25) as $i) {
+        $real->put("comprovantes/{$this->admin->id}/2026/12/Contrato__{$i}.pdf", '%PDF');
+    }
+    $real->put("arquivos/{$this->admin->id}/mensagens-privadas/2026/12/reservado.txt", 'secreto');
+    $disco = Mockery::mock($real);
+    $disco->shouldNotReceive('allFiles');
+    $disco->shouldNotReceive('mimeType');
+    $disco->shouldNotReceive('size');
+    $disco->shouldNotReceive('lastModified');
+    Storage::shouldReceive('disk')->with('local')->andReturn($disco);
+
+    $this->get('/app/arquivos?estudio=1')
+        ->assertOk()
+        ->assertDontSee('reservado.txt')
+        ->assertViewHas('arquivos', fn ($lista) => $lista->total() === 25 && $lista->count() === 20)
+        ->assertViewHas('resumoArquivos', fn ($resumo) => $resumo['usado_bytes'] === 107 && $resumo['total_uploads'] === 0);
 });
 
 it('mostra a carteira e permite controlar a assinatura do titular', function () {
