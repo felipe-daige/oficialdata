@@ -488,6 +488,23 @@ try {
                 assert.ok(await p.locator("#rail footer").evaluate(el => el.scrollHeight <= el.clientHeight));
                 if (width === 1440) await p.setViewportSize({ width, height: 900 });
             }
+            if (width === 390) {
+                await p.setViewportSize({ width: 667, height: 320 });
+                assert.ok(await plan.evaluate((el) => {
+                    const hint = document.createElement("span");
+                    hint.className = "studioHint";
+                    hint.textContent = "Limite do teste atingido";
+                    el.querySelector('[data-franquia="especiais"]').append(hint);
+                    const footer = el.closest("footer");
+                    const bounds = footer.getBoundingClientRect();
+                    const fits = el.getBoundingClientRect().top >= bounds.top
+                        && hint.getBoundingClientRect().bottom <= footer.querySelector("form").getBoundingClientRect().top
+                        && footer.scrollHeight <= footer.clientHeight;
+                    hint.remove();
+                    return fits;
+                }));
+                await p.setViewportSize({ width, height: 844 });
+            }
             await capture("menu-" + theme);
             if (width <= 820) await p.keyboard.press("Escape");
             else await p.mouse.move(540, 50);

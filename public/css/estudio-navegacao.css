@@ -168,7 +168,15 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--pale); color:
 #rail .studioLinks { flex: 1; overflow: auto; scrollbar-width: thin; scrollbar-color: #547395 transparent; }
 #rail nav { display: grid; gap: 2px; }
 #rail .accountLinks, #rail footer { border-top: 1px solid #ffffff26; margin-top: 8px; padding-top: 8px; }
-#rail footer { display: grid; gap: 2px; max-height: 45%; overflow: auto; scrollbar-width: thin; }
+#rail footer {
+    display: grid;
+    grid-auto-rows: max-content;
+    gap: 2px;
+    /* Em paisagem, o aviso de limite precisa caber entre o plano e os links da conta. */
+    max-height: clamp(45%, 180px, 60%);
+    overflow: auto;
+    scrollbar-width: thin;
+}
 #rail form { margin: 0; }
 body:not(.expanded) #rail :is(span, strong) { display: none; }
 .expanded #rail footer {
