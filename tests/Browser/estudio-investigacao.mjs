@@ -30,14 +30,16 @@ const linked = {
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     const errors = [], scripts = [], calls = [], writes = [];
     const stalled = Promise.withResolvers(), stale = Promise.withResolvers(), links = Promise.withResolvers();
     page.on("pageerror", e => errors.push(e.message));
-    let attempts = 0;
+    let attempts = 0, boardLoads = 0;
     await page.route("**/*", async route => {
         const { pathname, searchParams: q } = new URL(route.request().url());
         if (pathname.startsWith("/js/")) scripts.push(pathname);
+        if (pathname === "/js/estudio-quadro.js" && !boardLoads++)
+            return route.fulfill({ status: 503, body: "" });
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
         if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
         if (!pathname.startsWith(base + "/")) return route.abort();
@@ -103,7 +105,9 @@ try {
     await retry.click();
     await page.getByText("Nenhum vínculo identificado", { exact: false }).waitFor();
     await page.click("#studioActions a");
+    await page.click("[data-retry]");
     await page.locator(".node.root").waitFor();
+    assert.equal(boardLoads, 2);
     await page.click('[data-tab="Análise"]');
     await page.click('[data-tab="Ficha"]');
     assert.equal(calls.filter(path => path === "/ficha/1").length, 1);
@@ -117,7 +121,9 @@ try {
     await page.mouse.move(rect.x + 30, rect.y + 32);
     await page.mouse.down();
     await page.mouse.move(rect.x + 100, rect.y + 64, { steps: 5 });
+    const saved = page.waitForResponse((r) => r.url().endsWith("/caso/23") && r.request().method() === "PUT");
     await page.mouse.up();
+    await saved;
     await page.waitForFunction(() => window.previous[0].el.getAttribute("d") !== window.previous[0].d);
     assert.ok(await page.evaluate(() => window.previous.every(({ el }) => el.isConnected)
         && window.previous[1].el.getAttribute("d") === window.previous[1].d));

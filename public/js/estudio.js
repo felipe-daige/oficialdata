@@ -1,5 +1,22 @@
 (() => {
     "use strict";
+    // Uma importação que falhou fica associada à URL até o fim da página.
+    // Só uma nova tentativa após erro recebe outra URL. O download em curso é compartilhado.
+    const modules = new Map();
+    window.carregarModuloEstudio = (src) => {
+        const previous = modules.get(src);
+        if (previous?.promise) return previous.promise;
+        const url = new URL(src, document.baseURI);
+        const attempt = (previous?.attempt ?? 0) + 1;
+        if (attempt > 1) url.searchParams.set("tentativa", attempt);
+        const entry = { attempt };
+        entry.promise = import(url.href).catch(() => {
+            entry.promise = null;
+            throw Error("Não foi possível carregar esta tela. Tente novamente.");
+        });
+        modules.set(src, entry);
+        return entry.promise;
+    };
     const $ = (s) => document.querySelector(s),
         all = (s) => [...document.querySelectorAll(s)],
         base = "/app/investigacao/estudio";
@@ -809,7 +826,7 @@
     };
     let board, profile;
     async function features(name) {
-        const [module] = await Promise.all([import(assets[name]), stylesheet(assets[name + "Css"])]);
+        const [module] = await Promise.all([window.carregarModuloEstudio(assets[name]), stylesheet(assets[name + "Css"])]);
         if (name === "perfil")
             return profile ??= module.createProfile({ ...helpers, profileTrail, wide, fieldKey, sourceKeys, agreement, parentRoles, badgeStyle, offerAmount });
         return board ??= module.createBoard({ ...helpers, render, goalFor, simple, heading, tabsFor, setMode, tabs });

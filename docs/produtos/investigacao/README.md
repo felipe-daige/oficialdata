@@ -283,7 +283,7 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 
 ### Abertura do acervo
 
-O quadro de Investigação e o de Processos usam a mesma geometria em `estudio.css`. A busca de nós do quadro investigativo e o motor gráfico carregam ao abrir o caso no quadro. O teste de Processos confere o posicionamento dos nós, da área de navegação e das ligações em desktop e celular.
+O quadro de Investigação e o de Processos usam a mesma geometria em `estudio.css`. A busca de nós do quadro investigativo e o motor gráfico carregam ao abrir o caso no quadro. O teste de Processos confere o posicionamento dos nós, da área de navegação e das ligações em desktop e celular. Quando a importação de um módulo falha, a ação de tentar novamente pede outra URL. A mesma página compartilha as importações em curso e as que já deram certo.
 
 `GET estudio/lista?modo=recentes` traz a identificação dos quatro casos mais recentes. Em `modo=casos&page=1`, os parâmetros `q` e `situacao` filtram a conta inteira antes de paginar. O banco resolve empates por ID. Se a lista completa couber na primeira página, o navegador filtra localmente. A leitura de Pessoas e a sincronização em blocos seguem o contrato do PR #643.
 
