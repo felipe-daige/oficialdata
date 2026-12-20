@@ -117,7 +117,7 @@ window.estudioAcervo = function ({
     ];
     const root = document.querySelector("#odstudio"),
         $ = (s) => root.querySelector(s);
-    const tabs = ["inicio", "casos", "pessoas"];
+    const sections = ["inicio", "casos", "pessoas"];
     const names = ["Localizar", "Buscar bens", "Ver dívidas", "Ver vínculos", "Processos", "Certidões"];
     const previews = [
         "Endereços e telefones",
@@ -208,10 +208,9 @@ window.estudioAcervo = function ({
         root.innerHTML = "";
         caseData = null;
     }
-    function chrome(tab) {
+    function chrome() {
         return `<div class="bar"><svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><linearGradient id="manila" x2="0%" y2="100%"><stop stop-color="#ffe198"/><stop offset="1" stop-color="#f4bb55"/></linearGradient></defs></svg>
  <div class="wrap flex space">${action("menu", icon("menu") + '<img src="/binary_files/logo/oficialdata-symbol-white.png" alt="">OficialData', "brand", 'id="acervoMenu" aria-controls="rail" aria-expanded="false" aria-label="Menu da OficialData"')}
- <nav class="nav">${tabs.map((v, i) => link("#" + v, icon(["home", "folder", "users"][i]) + ["Início", "Casos", "Pessoas"][i], tab === v ? "on" : "", tab === v ? 'aria-current="page"' : "")).join("")}</nav>
  <div class="flex">${action("theme", icon(document.body.classList.contains("dark") ? "sun" : "moon"), "round", 'aria-label="Alternar tema"')}${action("new", icon("plus") + "Novo caso", "primary newcase")}</div></div></div>
  <div class="wrap page" id="workspace"></div><dialog class="drawer" aria-labelledby="drawerTitle"></dialog>`;
     }
@@ -341,9 +340,9 @@ window.estudioAcervo = function ({
     async function show(name, id) {
         const turn = epoch;
         activeRoute =
-            name === "resumo" && /^\d+$/.test(id) ? name : tabs.includes(name) ? name : "inicio";
+            name === "resumo" && /^\d+$/.test(id) ? name : sections.includes(name) ? name : "inicio";
         root.hidden = false;
-        root.innerHTML = chrome(activeRoute === "resumo" ? "casos" : activeRoute);
+        root.innerHTML = chrome();
         const main = $("#workspace");
         window.scrollTo(0, 0);
         try {

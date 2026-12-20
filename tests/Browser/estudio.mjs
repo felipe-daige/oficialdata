@@ -341,6 +341,7 @@ try {
         };
         for (const theme of ["light", "dark"]) {
             await p.waitForSelector("#recent a");
+            assert.equal(await p.locator("#odstudio .bar a").count(), 0);
             await capture("inicio-" + theme);
             await act("goal:1");
             await p.waitForSelector("#pickList button");
@@ -468,7 +469,7 @@ try {
         await p.click("#create .primary");
         await p.waitForSelector('details[open] [data-objective="bens"]');
         await p.goBack();
-        await p.click(".nav [href='#casos']");
+        await navigateRail("casos");
         await p.fill("#caseSearch", "529.982");
         await p.click(".canvasGo");
         if (width <= 820) {
