@@ -30,6 +30,12 @@ class OabMonitorada extends Model
         return Oab::completa($this->uf.$this->numero.($this->complemento ?? ''));
     }
 
+    /** Permite conferir o alvo da continuação sem serializar a inscrição na fila. */
+    public function assinaturaCarteira(): string
+    {
+        return hash('sha256', json_encode([$this->id, $this->user_id, $this->oab()->paraDjen(), $this->estados], JSON_THROW_ON_ERROR));
+    }
+
     public function processos(): BelongsToMany
     {
         return $this->belongsToMany(Processo::class, 'oab_processos')->withPivot('origem', 'primeira_vez_em')->withTimestamps();

@@ -29,6 +29,8 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Cabeçalho do Estúdio](plataforma/sidebar.md#navegação-do-estúdio) reúne título, ação principal, retorno nos detalhes e tema em desktop e celular.
 
+- [x] 20/12/2026 — [Carteira OAB do TJBA](provedores/tjba/sistemas.md#carteira-oab-no-pje-2x) no Jurídico e no monitoramento, com confirmação na ficha e trava de captcha no comando.
+
 - [x] 20/12/2026 — [Histórico do Estúdio](produtos/investigacao/README.md) com botão destacado e rótulo simplificado.
 
 - [x] 20/12/2026 — [Landing](produtos/landing.md) com dois imóveis, pino dos tribunais e troca de produtos sem sobreposição azul.
