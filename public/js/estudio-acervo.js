@@ -301,14 +301,19 @@ window.estudioAcervo = function ({
                 );
     }
     const types = { "": "Todos", PF: "Pessoas físicas", PJ: "Empresas" };
+    const compactList = matchMedia("(max-width: 374px)");
+    const searchHint = (people) => compactList.matches ? "Buscar" : people ? "Buscar pessoas" : "Buscar nos casos";
+    compactList.addEventListener("change", () => {
+        const input = $(".page .tools input[type=search]");
+        if (input) input.placeholder = searchHint(input.id === "search");
+    });
     function listView(people) {
         const filters = people ? { ...types, rede: "Descobertas" } : { "": "Todos", ...states };
         const current = people ? peopleType : caseType;
         const kind = people ? "peopleType" : "caseType";
-        const short = matchMedia("(max-width: 359px)").matches;
         const search = people
-            ? field(short ? "Buscar" : "Buscar pessoas", "search", "", "Nome, CPF, CNPJ ou caso")
-            : field(short ? "Buscar" : "Buscar nos casos", "caseSearch", "", "Buscar por nome, documento, placa, telefone ou número do caso");
+            ? field(searchHint(true), "search", "", "Nome, CPF, CNPJ ou caso")
+            : field(searchHint(false), "caseSearch", "", "Buscar por nome, documento, placa, telefone ou número do caso");
         return `<div class="flex tools">${search}
  <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select>
  <div id="filters">${chips(filters, current, kind)}</div></div>
@@ -496,20 +501,34 @@ window.estudioAcervo = function ({
  <div class="dbody">${content}</div><div role="alert" class="derr"></div><div class="dfoot">${foot}</div>`;
         el.querySelector(".round").focus({ preventScroll: true });
     }
+    // O teclado pode diminuir só a área visível, sem alterar os 100dvh da página.
+    const viewport = window.visualViewport;
+    function fitPersonDrawer(event) {
+        const d = dialogState;
+        if (d?.mode !== "newPerson" || !d.el.open || !viewport?.height || viewport.scale > 1) return;
+        d.el.style.setProperty("--ficha-topo", viewport.offsetTop + "px");
+        d.el.style.setProperty("--ficha-altura", viewport.height + "px");
+        const field = document.activeElement;
+        if (event?.type === "resize" && field?.matches("#personForm input"))
+            field.scrollIntoView({ block: "nearest" });
+    }
+    viewport?.addEventListener("resize", fitPersonDrawer);
+    viewport?.addEventListener("scroll", fitPersonDrawer);
+
     function newPerson() {
         const d = openPanel("newPerson");
         panel(
             d,
             "Nova pessoa ou empresa",
             `<form id="personForm" class="editor" method="post">
-                <p class="sub">Salve a ficha sem abrir um caso ou fazer uma consulta.</p>
+                <p class="sub">Salve sem abrir um caso ou fazer uma consulta.</p>
                 <label>CPF ou CNPJ
                     <input name="documento" data-mascara="documento" maxlength="20" autocomplete="off" required>
                 </label>
                 <label><span>Nome ou razão social <span class="sub">(opcional)</span></span>
                     <input name="nome" maxlength="120" autocomplete="off">
                 </label>
-                <p class="sub">Se o documento já estiver cadastrado, a ficha existente será aberta.</p>
+                <p class="sub">Se o documento já tiver ficha, ela será aberta.</p>
             </form>`,
             action("close", "Cancelar") + '<button type="submit" form="personForm" class="primary">Salvar ficha</button>',
         );
@@ -518,6 +537,7 @@ window.estudioAcervo = function ({
         const prefill = FichaMascaras.documentoValido(doc) && FichaMascaras.normalizarDocumento(doc) === doc;
         if (prefill) form.elements.documento.value = doc;
         FichaMascaras.iniciar(form);
+        fitPersonDrawer();
         (prefill ? form.elements.nome : form.elements.documento).focus();
         form.onsubmit = async (event) => {
             if (event.defaultPrevented) return;

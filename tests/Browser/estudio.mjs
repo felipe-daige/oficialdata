@@ -537,6 +537,40 @@ try {
             assert.ok(await doc.evaluate(el => document.activeElement === el));
             await p.locator(".drawer[open]").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
             await capture("nova-pessoa-" + theme);
+            if (width === 390) {
+                // O teclado pode encurtar só o viewport visual e deslocar a página para cima.
+                await name.focus();
+                assert.ok(await name.evaluate(field => {
+                    const vv = window.visualViewport;
+                    const drawer = field.closest("dialog");
+                    const rect = selector => drawer.querySelector(selector).getBoundingClientRect();
+                    try {
+                        Object.defineProperties(vv, {
+                            height: { configurable: true, value: 275 },
+                            offsetTop: { configurable: true, value: 28 },
+                        });
+                        vv.dispatchEvent(new Event("resize"));
+                        const body = rect(".dbody");
+                        const input = field.getBoundingClientRect();
+                        const save = rect('[form="personForm"]');
+                        return rect(".dtop").top === 28 && input.top >= body.top && input.bottom <= body.bottom
+                            && save.bottom <= 303 && save.height >= 44 && rect(".dtop .round").width >= 44;
+                    } finally {
+                        delete vv.height;
+                        delete vv.offsetTop;
+                        vv.dispatchEvent(new Event("resize"));
+                    }
+                }));
+                await p.setViewportSize({ width: 667, height: 320 });
+                await p.waitForFunction(() => {
+                    const fields = document.querySelectorAll("#personForm input");
+                    return fields[0].getBoundingClientRect().right < fields[1].getBoundingClientRect().left
+                        && document.querySelector('[form="personForm"]').getBoundingClientRect().bottom <= innerHeight;
+                });
+                await capture("nova-pessoa-horizontal-" + theme);
+                await p.setViewportSize({ width, height: 844 });
+                await p.waitForFunction(() => document.querySelector(".drawer[open]").clientHeight === innerHeight);
+            }
             await doc.fill("11111111111");
             await p.click('[form="personForm"]');
             assert.ok(await doc.evaluate(el => !el.checkValidity()));
@@ -578,6 +612,23 @@ try {
             if (width < 756) {
                 await p.selectOption("#mobileFilter", "PF");
                 await p.waitForSelector("[data-row]");
+                assert.ok(await p.locator("#mobileFilter").evaluate(select => {
+                    const available = select.clientWidth;
+                    select.style.maxWidth = "none";
+                    const needed = select.clientWidth;
+                    select.style.removeProperty("max-width");
+                    return needed <= available && parseFloat(getComputedStyle(select).fontSize) >= 16;
+                }));
+                if (width === 320) {
+                    await p.fill("#search", "Bia");
+                    await p.setViewportSize({ width: 667, height: 320 });
+                    await p.waitForSelector('#search[placeholder="Buscar pessoas"]');
+                    await p.setViewportSize({ width, height: 690 });
+                    await p.waitForSelector('#search[placeholder="Buscar"]');
+                    assert.equal(await p.inputValue("#mobileFilter"), "PF");
+                    assert.equal(await p.inputValue("#search"), "Bia");
+                    await p.fill("#search", "");
+                }
                 await p.selectOption("#mobileFilter", "");
                 await p.waitForSelector("[data-row]");
             }
@@ -612,6 +663,11 @@ try {
             await p.waitForSelector("#archiveEnd .empty");
             assert.equal(await p.innerText("#studioHeading h1"), "Histórico");
             assert.equal(await p.evaluate(() => scrollY), 0);
+            if (await p.isVisible("#menu")) {
+                const menu = await p.locator("#menu").boundingBox();
+                const back = await p.locator("#studioHeading .studioBack").boundingBox();
+                assert.ok(back.x >= menu.x + menu.width, "O botão de voltar invade a área de toque do menu");
+            }
             await capture("historico-" + theme);
             await p.click('#studioHeading [href="#consultas"]');
             await p.waitForSelector("#studioActions #history:focus");
