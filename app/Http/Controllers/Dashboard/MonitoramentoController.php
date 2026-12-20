@@ -331,6 +331,27 @@ class MonitoramentoController extends Controller
         ];
 
         if ($estudio) {
+            // Planos exibem atributos agrupados, enquanto o avulso já guarda chaves de fontes.
+            $painel = app(EstudioController::class);
+            $cadastro = app(\App\Services\Consultas\Fontes\CadastroFonte::class)->fornece();
+            $porRotulo = array_flip(\App\Support\Monitoramento\PlanoConsultaLabels::mapa());
+            $porId = $modelos->keyBy('id');
+            $marcas = [];
+            foreach ($assinaturas as $linha) {
+                $modelo = $porId[$linha['id']];
+                $chaves = $modelo->usaAlaCarte()
+                    ? array_values($modelo->fontesSelecionadas())
+                    : array_map(fn ($nome) => $porRotulo[$nome], $linha['fontes']);
+                $data['marcasPorId'][$linha['id']] = [];
+                foreach ($chaves as $chave) {
+                    if (! $modelo->usaAlaCarte() && in_array($chave, $cadastro, true)) {
+                        $chave = 'cadastro';
+                    }
+                    $marcas[$chave] ??= $painel->marcaFonte($catalogo, $chave);
+                    $data['marcasPorId'][$linha['id']][] = $marcas[$chave];
+                }
+            }
+
             return response()->view('autenticado.investigacao.monitoramento', $data)->header('Cache-Control', 'private, no-store');
         }
 

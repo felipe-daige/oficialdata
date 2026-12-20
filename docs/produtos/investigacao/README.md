@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — [Monitoramento](../consulta-cnpj/README.md#monitoramento-no-estúdio) permite limpar busca e situação de uma vez e consultar a estimativa mensal da frequência escolhida antes de salvar.
+
+Log de 20/12/2026 — Lista e painel lateral de Monitoramento com marcas institucionais do catálogo, ícones, contagem de resultados e cabeçalho fixo no painel.
+
 - [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) organiza a lista em colunas no desktop e mantém o download junto ao nome no celular.
 
 Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com dados de teste.

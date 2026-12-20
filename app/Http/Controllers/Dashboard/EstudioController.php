@@ -491,7 +491,7 @@ class EstudioController
         return response()->json(compact('p', 'origens', 'dados', 'marcas'))->header('Cache-Control', 'private, no-store');
     }
 
-    private function marcaFonte(CatalogoFontesAvulsas $catalogo, string $chave): array
+    public function marcaFonte(CatalogoFontesAvulsas $catalogo, string $chave): array
     {
         if ($chave === 'cadastro_quod') {
             return ['nome' => 'Quod', 'logo' => '/images/orgaos/quod-estudio.png', 'fundo' => '#ffffff'];

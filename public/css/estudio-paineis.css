@@ -780,3 +780,229 @@ dialog summary {
         }
     }
 }
+
+/* Carteira do Estúdio */
+[data-painel="Monitoramento"] {
+    #summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 16px;
+        background: var(--paper);
+        border: 1px solid var(--edge);
+        border-radius: 12px;
+        flex-wrap: wrap;
+    }
+    #summary b {
+        margin-left: auto;
+    }
+    #summary svg, h3 svg, label svg, #clearFilters {
+        color: var(--blue);
+    }
+    #bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .search > span {
+        position: absolute;
+        pointer-events: none;
+    }
+    #chips button, #chips span, .entry :is(.date, .context, .tag, small) {
+        font-size: 14px;
+    }
+    #chips button {
+        min-height: 44px;
+    }
+    #chips button > span:last-child {
+        font-weight: 650;
+    }
+    .results {
+        min-height: 44px;
+        margin-top: 10px;
+        color: var(--sub);
+        font-size: 14px;
+    }
+    #list {
+        margin: 4px 0 18px;
+    }
+    .columns {
+        display: grid;
+        background: var(--bg);
+        color: var(--sub);
+        font-size: 14px;
+        font-weight: 600;
+        border-bottom: 1px solid var(--edge);
+        gap: 14px;
+        padding: 12px 20px;
+    }
+    .tag {
+        font-weight: 600;
+        font-size: 14px;
+    }
+    .tag:before {
+        display: none;
+    }
+    .tag svg {
+        width: 17px;
+    }
+    .entry:hover .open {
+        color: var(--blue);
+    }
+    dialog {
+        width: min(530px, 100%);
+        padding: 0 18px 24px;
+        overscroll-behavior: contain;
+        scroll-padding-top: 110px;
+    }
+    .drawer-head {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        margin: 0 -18px;
+        padding: 16px 18px;
+        border-bottom: 1px solid var(--edge);
+        background: var(--paper);
+    }
+    .drawer-head div {
+        flex: 1;
+        max-height: 25dvh;
+        overflow: auto;
+    }
+    .drawer-head button {
+        flex: none;
+        width: 44px;
+        height: 44px;
+    }
+    dialog section {
+        padding: 18px;
+        margin: 16px 0;
+        background: var(--paper);
+        border: 1px solid var(--edge);
+        border-radius: 14px;
+    }
+    .brands, .source {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .brands {
+        margin-bottom: 5px;
+        gap: 4px;
+    }
+    .mon :is(.brands, .source, h3) img {
+        width: 36px;
+        height: 36px;
+        flex: none;
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        object-fit: contain;
+        padding: 2px;
+    }
+    .mon .brands img {
+        width: 32px;
+        height: 32px;
+    }
+    dialog summary {
+        color: var(--blue);
+        min-height: 44px;
+        font-size: 15px;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+    dialog summary span:last-child {
+        margin-left: auto;
+    }
+    details[open] summary span:last-child {
+        transform: rotate(90deg);
+    }
+    dialog ul {
+        font-size: 14px;
+        padding: 0;
+    }
+    dialog li + li {
+        margin-top: 6px;
+    }
+    dialog h3, dialog label .line {
+        justify-content: start;
+    }
+    dialog h3, dialog section p {
+        margin-bottom: 14px;
+    }
+    .pair {
+        padding: 12px 0;
+        flex-wrap: wrap;
+    }
+    .pair b {
+        margin-left: auto;
+    }
+    .pair svg {
+        width: 17px;
+    }
+    dialog form {
+        margin: 10px 0 0;
+    }
+    dialog label {
+        margin: 0;
+    }
+    dialog select {
+        padding: 10px 12px;
+    }
+    .estimate {
+        margin: 12px 0;
+        color: var(--sub);
+        font-size: 14px;
+    }
+    output {
+        color: var(--ink);
+        font-weight: 650;
+    }
+    dialog :is(.secondary, .primary, .link) {
+        width: 100%;
+        min-height: 44px;
+        margin: 0;
+    }
+    dialog button:disabled {
+        cursor: not-allowed;
+    }
+    @media (min-width: 1021px) {
+        .columns, .mon .entry {
+            grid-template-columns: minmax(0, 1.25fr) 1fr 1fr 140px 20px;
+        }
+    }
+    @media (max-width: 1020px) {
+        .columns {
+            display: none;
+        }
+    }
+    @media (max-width: 620px) {
+        #chips {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #chips button {
+            gap: 5px;
+            padding: 8px 4px;
+        }
+        .drawer-head h2 {
+            font-size: 16px;
+        }
+        dialog section {
+            padding: 14px;
+        }
+        .results {
+            flex-wrap: wrap;
+        }
+        #clearFilters {
+            padding-inline: 2px;
+        }
+        .entry .date small {
+            display: block;
+        }
+        .entry .date small:before {
+            content: none;
+        }
+    }
+}
+html:has(.mon dialog[open]) {
+    overflow: hidden;
+}
