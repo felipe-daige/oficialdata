@@ -66,8 +66,9 @@ window.atualizarSaldoCota = function (cota) {
         const numero = el.querySelector(".studioAmount b");
         if (numero) {
             numero.textContent = cota.restante.toLocaleString("pt-BR");
-            el.querySelector(".studioTrack span").style.width = pct + "%";
             el.classList.toggle("studioQuotaLow", pct <= 20);
+            const avisoTeste = el.querySelector(".studioHint");
+            if (avisoTeste) avisoTeste.hidden = cota.restante > 0;
         }
         const valor = el.querySelector("strong");
         if (valor) {

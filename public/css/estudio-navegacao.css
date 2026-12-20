@@ -171,44 +171,36 @@ body > #menu:hover, #studioHeader #theme:hover { background: var(--pale); color:
 #rail footer { display: grid; gap: 2px; max-height: 45%; overflow: auto; scrollbar-width: thin; }
 #rail form { margin: 0; }
 body:not(.expanded) #rail :is(span, strong) { display: none; }
-#rail .studioPlan { --available: #68dfcd; }
-#rail .studioMeter { width: 30px; height: 30px; color: var(--available); }
-.studioMeter circle:first-child { stroke: #506885; }
 .expanded #rail footer {
     grid-template-columns: auto auto;
     font-size: 14px;
-    border: 0;
     padding-top: 0;
-    row-gap: 4px;
 }
 .expanded #rail footer :is(button,a) { gap: 7px; padding-inline: 9px; }
 .expanded #rail .studioMeter { display: none; }
-.expanded #rail .studioPlan {
+.expanded #rail footer .studioPlan {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 9px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: #193555;
-    box-shadow: inset 0 0 0 1px #34516f;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 5px 8px;
+    padding: 12px 12px 8px;
     white-space: normal;
-    line-height: 1.25;
+    font-weight: 400;
+    color: #ffffffcf;
 }
-.expanded #rail .studioPlan:is(:hover, :focus-visible) {
-    background: #213f66;
-    box-shadow: inset 0 0 0 1px #7399c1;
+#rail .studioPlan:is(:hover, :focus-visible) {
+    background: #ffffff0d;
+    outline-color: white;
 }
-.studioPlanName, .studioQuota, .studioHint {
+.studioPlanName, .studioAvailable { margin-bottom: 3px; }
+.studioPlanName {
     display: flex;
     align-items: center;
-    gap: 6px;
-}
-.studioPlanName {
-    justify-content: space-between;
+    gap: 8px;
     color: white;
-    font-size: 16px;
-    font-weight: 650;
+    font-size: 15px;
+    font-weight: 600;
     overflow-wrap: anywhere;
 }
 .studioPlanName::after {
@@ -216,33 +208,41 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
     flex: none;
     width: 6px;
     height: 6px;
-    margin-right: 3px;
-    border: solid #aec8e8;
-    border-width: 2px 2px 0 0;
+    border: solid #ffffffad;
+    border-width: 1.5px 1.5px 0 0;
     transform: rotate(45deg);
 }
-.studioQuota { flex-wrap: wrap; align-items: baseline; row-gap: 4px; }
-.studioAmount {
-    margin-left: auto;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-    font-weight: 400;
-    color: #bdd1e9;
+.studioQuota {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 4px;
 }
-.studioAmount b { color: white; font-size: 16px; font-weight: 650; }
-.studioTrack, .studioTrack span { display: block; height: 4px; border-radius: 3px; }
-.studioTrack { width: 100%; background: #496683; }
-.studioTrack span { background: var(--available); }
-.studioQuotaLow { --available: #ffd08a; }
-.studioQuotaLow b { color: var(--available); }
-.studioHint { color: #bdd1e9; font-weight: 400; }
-#rail footer .studioHint svg { width: 16px; height: 16px; }
+.studioAvailable, .studioPeriod, .studioAmount, .studioHint { color: #ffffffb3; }
+.studioAmount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.studioAmount b { color: white; font-weight: 600; }
+.studioQuotaLow b { font-weight: 750; }
+.studioAmount b::after {
+    content: "/";
+    content: "/" / "";
+    margin-inline: 1.5px;
+    color: #ffffffb3;
+    font-weight: 400;
+}
+.studioOf {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.studioHint { grid-column: 1 / -1; }
 @media (max-height: 895px) {
     #rail #brand { margin-bottom: 4px; }
     #rail nav { gap: 0; }
     #rail .accountLinks { margin-top: 5px; padding-top: 5px; }
-    .expanded #rail .studioPlan { gap: 6px; padding-block: 8px; }
-    .studioQuota { row-gap: 3px; }
+    .expanded #rail footer .studioPlan { row-gap: 4px; padding-block: 8px; }
 }
 @media (min-width: 821px) and (max-height: 820px) {
     #rail :is(a, button) { min-height: 36px; }
@@ -323,5 +323,6 @@ body:not(.expanded) #rail :is(span, strong) { display: none; }
 
 @media (min-width: 821px) {
     .expanded #rail footer :is(button,a) { padding-inline: 5px; gap: 4px; }
+    .expanded #rail footer .studioPlan { padding-inline: 7px; }
     .expanded #rail footer svg { width: 17px; }
 }

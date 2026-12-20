@@ -22,25 +22,25 @@
             'rotulo' => 'atos de cartório sem taxa hoje', 'sufixo' => 'hoje', 'rotulo_estudio' => 'Cartório sem taxa',
         ] : null,
         $franquia['localizacao']['limite'] !== null ? $franquia['localizacao'] + [
-            'chave' => 'localizacao',
+            'chave' => 'localizacao', 'rotulo_estudio' => 'Localizações',
             'rotulo' => app(\App\Services\Entitlements\EntitlementService::class)->localizacaoIlimitada($usuarioCota) ? 'localizações hoje (uso justo)' : (($franquia['localizacao']['diaria'] ?? false) ? 'localizações hoje' : 'localizações'),
             'sufixo' => ($franquia['localizacao']['diaria'] ?? false) ? 'hoje' : 'no ciclo',
         ] : null,
         $franquia['credito']['limite'] !== null ? $franquia['credito'] + [
-            'chave' => 'credito',
+            'chave' => 'credito', 'rotulo_estudio' => 'Crédito',
             'rotulo' => 'consultas de crédito', 'sufixo' => 'no ciclo',
         ] : null,
         ! $ordinarias && $franquia['certidoes']['limite'] !== null ? $franquia['certidoes'] + [
-            'chave' => 'certidoes',
+            'chave' => 'certidoes', 'rotulo_estudio' => 'Certidões',
             'rotulo' => 'certidões de tribunais', 'sufixo' => 'no ciclo',
         ] : null,
         ! $ordinarias && $franquia['protesto_divida']['limite'] !== null ? $franquia['protesto_divida'] + [
-            'chave' => 'protesto_divida',
+            'chave' => 'protesto_divida', 'rotulo_estudio' => 'Protesto e dívida',
             'rotulo' => 'pesquisas de protesto e dívida ativa', 'sufixo' => 'no ciclo',
         ] : null,
         ! $ordinarias && $franquia['processos']['limite'] !== null ? $franquia['processos'] + [
-            'chave' => 'processos',
-            'rotulo' => 'vagas para processos', 'sufixo' => 'monitorados',
+            'chave' => 'processos', 'rotulo_estudio' => 'Vagas',
+            'rotulo' => 'vagas para processos', 'sufixo' => 'para processos',
         ] : null,
         $especiais !== null ? $especiais + [
             'chave' => 'especiais', 'rotulo_estudio' => 'Especiais',
@@ -60,40 +60,32 @@
 @if ($eixos !== [] || in_array($variante, ['resumo', 'header', 'estudio']))
     @if ($variante === 'estudio')
         @php
-            $consulta = $franquia['consultas'];
-            $livres = static fn (array $e) => $e['livres'] ?? max(0, $e['limite'] - $e['usado']);
-            $percentualLivre = static fn (array $e) => $e['limite'] > 0 ? min(100, 100 * $livres($e) / $e['limite']) : 0;
-            $percentualConsultas = $percentualLivre($consulta);
             $numero = static fn ($n) => number_format($n, 0, ',', '.');
         @endphp
-        <svg class="studioMeter" viewBox="0 0 32 32" aria-hidden="true">
-            <circle cx="16" cy="16" r="13" />
-            @if ($percentualConsultas > 0)
-                <circle cx="16" cy="16" r="13" pathLength="100" stroke-dasharray="{{ $percentualConsultas }} 100" transform="rotate(-90 16 16)" />
-            @endif
-            <path d="M10 20v-4m6 4v-9m6 9v-6" />
+        <svg class="studioMeter" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M8 15v-3m4 3V8m4 7v-5" />
         </svg>
-        @forelse (collect($eixosResumo)->groupBy('sufixo') as $periodo => $cotas)
-            @foreach ($cotas as $e)
-                <span data-franquia="{{ $e['chave'] }}" @class(['studioQuota', 'studioQuotaLow' => $percentualLivre($e) <= 20]) title="{{ ucfirst($e['rotulo']) }}">
-                    <span>{{ $e['rotulo_estudio'] ?? ucfirst($e['rotulo']) }}</span>
-                    <span class="studioAmount"><b>{{ $numero($livres($e)) }}</b> de {{ $numero($e['limite']) }}</span>
-                    <span class="studioTrack" aria-hidden="true"><span style="width: {{ $percentualLivre($e) }}%"></span></span>
-                </span>
-            @endforeach
-            @if ($periodo === 'hoje')
-                <span class="studioHint">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                    {{ $cotas->contains('dentro', true) ? 'Disponíveis até meia-noite' : 'Renovação à meia-noite' }}
-                </span>
-            @elseif ($periodo === 'no mês' || $periodo === 'no teste')
-                <span class="studioHint">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
-                    {{ $periodo === 'no mês' ? 'Renovação mensal' : ($especiais['livres'] > 0 ? 'Durante o teste' : 'Limite do teste atingido') }}
-                </span>
-            @elseif ($periodo === 'no ciclo')
-                <span class="studioHint">Disponíveis neste ciclo</span>
-            @endif
+        @if ($eixosResumo !== [])
+            <span class="studioAvailable">Livres</span>
+        @endif
+        @forelse ($eixosResumo as $e)
+            @php
+                $livres = $e['livres'] ?? max(0, $e['limite'] - $e['usado']);
+                $detalhe = match ($e['sufixo']) {
+                    'hoje' => ' · Renovação à meia-noite',
+                    'no ciclo' => ' · Disponíveis neste ciclo',
+                    'no mês' => ' · Renovação mensal',
+                    default => '',
+                };
+            @endphp
+            <span data-franquia="{{ $e['chave'] }}" @class(['studioQuota', 'studioQuotaLow' => $livres <= $e['limite'] * 0.2]) title="{{ ucfirst($e['rotulo']).$detalhe }}">
+                <span>{{ $e['rotulo_estudio'] }} <span class="studioPeriod">{{ $e['sufixo'] }}</span></span>
+                <span class="studioAmount"><b>{{ $numero($livres) }}</b><span class="studioOf"> de </span>{{ $numero($e['limite']) }}</span>
+                @if ($e['sufixo'] === 'no teste')
+                    <span class="studioHint" @if ($livres > 0) hidden @endif>Limite do teste atingido</span>
+                @endif
+            </span>
         @empty
             <span class="studioHint">Ver saldo e condições</span>
         @endforelse

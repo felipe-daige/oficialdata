@@ -90,7 +90,7 @@ test('na escada o medidor é um só, do dia, com as certidões dentro', function
         ->assertDontSee('certidões de tribunais');
 });
 
-test('a barra do Estúdio mostra o que resta de cada cota diária do Comercial', function ($consultas, $atos, $barraConsultas, $barraAtos, $alertas, $aviso) {
+test('a barra do Estúdio mostra o que resta de cada cota diária do Comercial', function ($consultas, $atos, $alertas) {
     $user = assinanteNaTela('corporativo');
     foreach ([EixoFranquia::CONSULTAS => $consultas, EixoFranquia::CARTORIO => $atos] as $eixo => $usadas) {
         if ($usadas > 0) {
@@ -107,22 +107,25 @@ test('a barra do Estúdio mostra o que resta de cada cota diária do Comercial',
 
     $sidebar = $this->actingAs($user)->blade('<x-estudio.sidebar />');
     $sidebar->assertSeeTextInOrder([
-        'Plano Comercial', 'Consultas', max(0, 175 - $consultas).' de 175',
-        'Cartório sem taxa', max(0, 8 - $atos).' de 8', $aviso,
-        'Especiais', '150 de 150', 'Renovação mensal',
-    ])->assertSeeInOrder(['href="/app/saldo"', 'width: '.$barraConsultas.'%', 'width: '.$barraAtos.'%'], false);
+        'Plano Comercial', 'Livres',
+        'Consultas hoje', max(0, 175 - $consultas).' de 175',
+        'Cartório sem taxa hoje', max(0, 8 - $atos).' de 8',
+        'Especiais no mês', '150 de 150',
+    ])->assertSeeInOrder(['href="/app/saldo"', 'data-franquia="consultas"', 'data-franquia="cartorio"', 'data-franquia="especiais"'], false)
+        ->assertDontSee('studioTrack', false)
+        ->assertDontSeeText('meia-noite');
 
-    expect(substr_count((string) $sidebar, 'meia-noite'))->toBe(1)
+    expect(substr_count((string) $sidebar, 'Renovação à meia-noite'))->toBe(2)
         ->and(substr_count((string) $sidebar, 'studioQuotaLow'))->toBe($alertas);
 })->with([
-    'sem consumo' => [0, 0, 100, 100, 0, 'Disponíveis até meia-noite'],
-    'parcial' => [70, 5, 60, 37.5, 0, 'Disponíveis até meia-noite'],
-    'aviso aos 80% de uso' => [140, 0, 20, 100, 1, 'Disponíveis até meia-noite'],
-    'uma cota esgotada' => [175, 7, 0, 12.5, 2, 'Disponíveis até meia-noite'],
-    'sem saldo negativo' => [176, 8, 0, 0, 2, 'Renovação à meia-noite'],
+    'sem consumo' => [0, 0, 0],
+    'parcial' => [70, 5, 0],
+    'aviso aos 80% de uso' => [140, 0, 1],
+    'uma cota esgotada' => [175, 7, 2],
+    'sem saldo negativo' => [176, 8, 2],
 ]);
 
-test('as especiais do Estúdio consideram o ciclo da conta e os estornos, sem afetar as cotas do dia', function ($usadas, $livres, $percentual, $alertas) {
+test('as especiais do Estúdio consideram o ciclo da conta e os estornos, sem afetar as cotas do dia', function ($usadas, $livres, $alertas) {
     $user = assinanteNaTela('corporativo');
     $user->subscription->update(['iniciada_em' => now()->subDays(10), 'renova_em' => now()->addDays(20)]);
     foreach ([[$usadas, 3, null], [8, 2, now()], [20, 35, null]] as [$unidades, $dias, $estorno]) {
@@ -139,9 +142,8 @@ test('as especiais do Estúdio consideram o ciclo da conta e os estornos, sem af
 
     $sidebar = $this->actingAs($user)->blade('<x-estudio.sidebar />');
     $sidebar->assertSeeTextInOrder([
-        '175 de 175', '8 de 8', 'Disponíveis até meia-noite',
-        'Especiais', $livres.' de 150', 'Renovação mensal',
-    ])->assertSeeInOrder(['Consultas especiais', 'width: '.$percentual.'%'], false)
+        '175 de 175', '8 de 8', 'Especiais no mês', $livres.' de 150',
+    ])->assertSee('Consultas especiais no mês · Renovação mensal')
         ->assertDontSeeText('R$');
 
     $this->blade('<x-franquia-consumo variante="header" contexto="consultas" />')
@@ -150,25 +152,23 @@ test('as especiais do Estúdio consideram o ciclo da conta e os estornos, sem af
         ->assertSeeTextInOrder(['Consultas especiais no mês', $livres.' de 150 restantes']);
     expect(substr_count((string) $sidebar, 'studioQuotaLow'))->toBe($alertas);
 })->with([
-    'consumo em outro dia' => [30, 120, 80, 0],
-    'aviso aos 80%' => [120, 30, 20, 1],
-    'esgotada' => [150, 0, 0, 1],
+    'consumo em outro dia' => [30, 120, 0],
+    'aviso aos 80%' => [120, 30, 1],
+    'esgotada' => [150, 0, 1],
 ]);
 
-test('a barra do Estúdio mantém o período do plano e omite cotas não contratadas', function ($plano, $aviso, $barras) {
+test('a barra do Estúdio mantém o período do plano e omite cotas não contratadas', function ($plano, $linhas, $cotas) {
     $sidebar = $this->actingAs(assinanteNaTela($plano))->blade('<x-estudio.sidebar />');
-    $sidebar->assertSeeText($aviso)->assertDontSeeText('Cartório sem taxa');
+    $sidebar->assertSeeTextInOrder($linhas)->assertDontSeeText('Cartório sem taxa');
 
-    expect(substr_count((string) $sidebar, 'class="studioTrack"'))->toBe($barras);
-    if ($plano === 'essencial') {
-        $sidebar->assertSeeTextInOrder(['Especiais', '10 de 10', 'Renovação mensal']);
-    } else {
-        $sidebar->assertDontSeeText('meia-noite')->assertDontSeeText('Especiais');
+    expect(substr_count((string) $sidebar, 'data-franquia='))->toBe($cotas);
+    if ($cotas === 0) {
+        $sidebar->assertDontSeeText('Livres');
     }
 })->with([
-    'consultas diárias e especiais mensais' => ['essencial', 'Disponíveis até meia-noite', 2],
-    'consultas mensais e vagas para processos' => ['enterprise', 'Disponíveis neste ciclo', 2],
-    'sem franquia' => ['free', 'Ver saldo e condições', 0],
+    'consultas diárias e especiais mensais' => ['essencial', ['Livres', 'Consultas hoje', '10 de 10', 'Especiais no mês', '10 de 10'], 2],
+    'consultas mensais e vagas para processos' => ['enterprise', ['Livres', 'Consultas no ciclo', '3.000 de 3.000', 'Vagas para processos', '100 de 100'], 2],
+    'sem franquia' => ['free', ['Ver saldo e condições'], 0],
 ]);
 
 test('fonte de peso 1 nao polui o card com rotulo de peso', function () {

@@ -11,7 +11,7 @@ tags: [plataforma, sidebar]
 
 - [x] 20/12/2026 — O menu do Estúdio e o resumo do cabeçalho mostram unidades **disponíveis**. Os cartões de consulta mostram as **usadas** no período. Com 12 de 175 usadas hoje, o saldo do dia é 163.
 
-- [x] 20/12/2026 — **Especiais** mostra o saldo de consultas especiais abaixo das cotas diárias. O calendário indica a renovação mensal no ciclo da assinatura. No teste manual, mostra o período de teste e avisa se o limite for atingido.
+- [x] 20/12/2026 — **Especiais no mês** mostra o saldo do ciclo mensal da assinatura. No teste manual, o rótulo muda para **Especiais no teste** e o aviso **Limite do teste atingido** aparece quando o saldo disponível chega a zero.
 
 Log 20/12/2026 — O Estúdio pede o saldo a `FranquiaConsumo::especiais()`, que lê o limite e as unidades livres em `FranquiaCota`. A linha só aparece em planos com essa [cota](camada-consultas/cota-diaria.md#contrato).
 
@@ -21,7 +21,7 @@ Log 20/12/2026 — A área de navegação marca a página atual com `aria-curren
 
 Log 20/12/2026 — Os painéis preenchem os slots de `x-estudio.header`. Acervo e Processos chamam `setHeader` de `estudio-navegacao.js` ao navegar. Estilos em `estudio-navegacao.css`. Conferidos os dois temas em seis painéis, de 320 a 1.920 px.
 
-- [x] 20/12/2026 — O cartão do plano mostra quantas unidades restam de cada cota. A barra representa a parcela disponível e fica âmbar a partir de 80% de uso. Consultas e atos de cartório sem taxa compartilham o aviso de meia-noite quando ambos são diários. Cotas do ciclo e vagas de monitoramento ficam separadas.
+- [x] 20/12/2026 — O rodapé do menu mostra o plano e a coluna **Livres**. Cada linha traz a cota, o período e o saldo sobre o limite, como **Consultas hoje 163/175**. O saldo ganha mais peso a partir de 80% de uso. Ao passar o mouse, a linha informa a renovação. O resumo inteiro abre **Saldo**. O menu recolhido usa um ícone monocromático.
 
 Log 20/12/2026 — Pest cobriu os saldos do Comercial, planos mensais e a ausência de cotas. Conferidos no Chromium o acesso ao saldo, o foco e a abertura por toque nos dois temas.
 
@@ -306,6 +306,8 @@ Com trial ativo, há 538px disponíveis: as três visões também cabem sem rola
 - Prévia dos três menus: `/var/www/html/storage/app/arquivo-assets-20261015/preservados/previas-antigas/sidebar-v3-preview.png`.
 
 ### Log de progresso
+
+- 20/12/2026 — Com três cotas do Comercial, o resumo passou de 204 para 115 px de altura em 1440 × 900 e de 182 para 108 px em 390 × 844. Conferidos onze cenários em seis tamanhos, nos temas claro e escuro.
 
 - 20/12/2026 — O cabeçalho atualiza o plano ao iniciar uma consulta no painel ou na Clara. O Estúdio recarrega a cota da busca por nome sem perder a seleção.
 

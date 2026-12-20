@@ -127,9 +127,10 @@ try {
     await page.mouse.move(700, 300);
     await page.hover("#brand");
     await page.waitForSelector("#railPin");
-    const avisos = page.locator(".studioPlan .studioHint");
-    assert.ok(await avisos.filter({ hasText: "Disponíveis até meia-noite" }).isVisible());
-    assert.ok(await avisos.filter({ hasText: "Renovação mensal" }).isVisible());
+    const cotas = page.locator(".studioPlan .studioQuota");
+    assert.ok(await cotas.filter({ hasText: "Consultas hoje" }).isVisible());
+    assert.ok(await cotas.filter({ hasText: "Cartório sem taxa hoje" }).isVisible());
+    assert.ok(await cotas.filter({ hasText: "Especiais no mês" }).isVisible());
     assert.equal(await offset(), 64);
     await click("#railPin");
     await page.mouse.move(700, 300);
