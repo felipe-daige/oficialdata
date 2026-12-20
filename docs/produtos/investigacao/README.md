@@ -17,6 +17,8 @@ Log 20/12/2026 — Verificados foco, abertura e retorno nos dois temas, de 320 a
 
 Log 20/12/2026 — A partir de 921 px, a lista de consultas rola independentemente das fichas. Busca, filtros e revisão permanecem visíveis. No celular a página rola com a barra de pedido fixa. Testadas a rolagem até a última fonte e a preservação da posição ao marcar fonte e ficha.
 
+- [x] 20/12/2026 — Em `#perfil/{id}`, a ficha começa pela identificação e reúne **Mais ações** no próprio cartão. **Pessoas** continua no menu lateral. **Ficha anterior** aparece ao seguir um vínculo entre perfis.
+
 - [x] 20/12/2026 — Acervo, catálogo, ficha e quadro usam o mesmo cabeçalho externo ao conteúdo dinâmico.
 
 Log 20/12/2026 — O catálogo acompanha o tema da página pelo elemento raiz no Shadow DOM.
@@ -148,6 +150,8 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Conferidos no Chromium o acesso às ações da ficha e o retorno ao perfil de origem com a busca preservada, nos dois temas em desktop e celular.
 
 - 20/12/2026 — Teste de Casos em Chromium com nome de 120 caracteres e busca pelo trecho oculto, nos dois temas em 320, 390, 820 e 1440 px.
 

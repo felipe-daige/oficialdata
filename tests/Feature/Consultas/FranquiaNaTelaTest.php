@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\Account;
+use App\Models\FranquiaConsumoRegistro;
 use App\Models\User;
+use App\Support\Consultas\EixoFranquia;
 use App\Support\Consultas\PesoConsulta;
 use Database\Seeders\SubscriptionPlanSeeder;
 
@@ -87,6 +89,51 @@ test('na escada o medidor é um só, do dia, com as certidões dentro', function
         ->assertSee('uma unidade por fonte e alvo')
         ->assertDontSee('certidões de tribunais');
 });
+
+test('a barra do Estúdio mostra o que resta de cada cota diária do Comercial', function ($consultas, $atos, $barraConsultas, $barraAtos, $alertas, $aviso) {
+    $user = assinanteNaTela('corporativo');
+    foreach ([EixoFranquia::CONSULTAS => $consultas, EixoFranquia::CARTORIO => $atos] as $eixo => $usadas) {
+        if ($usadas > 0) {
+            FranquiaConsumoRegistro::create([
+                'account_id' => $user->ownedAccount->id,
+                'eixo' => $eixo,
+                'unidades' => $usadas,
+                'fonte_chave' => 'teste',
+                'alvo_chave' => 'PJ:1',
+                'created_at' => now(),
+            ]);
+        }
+    }
+
+    $sidebar = $this->actingAs($user)->blade('<x-estudio.sidebar />');
+    $sidebar->assertSeeTextInOrder([
+        'Plano Comercial', 'Consultas', max(0, 175 - $consultas).' de 175',
+        'Cartório sem taxa', max(0, 8 - $atos).' de 8', $aviso,
+    ])->assertSeeInOrder(['href="/app/saldo"', 'width: '.$barraConsultas.'%', 'width: '.$barraAtos.'%'], false);
+
+    expect(substr_count((string) $sidebar, 'meia-noite'))->toBe(1)
+        ->and(substr_count((string) $sidebar, 'studioQuotaLow'))->toBe($alertas);
+})->with([
+    'sem consumo' => [0, 0, 100, 100, 0, 'Disponíveis até meia-noite'],
+    'parcial' => [70, 5, 60, 37.5, 0, 'Disponíveis até meia-noite'],
+    'aviso aos 80% de uso' => [140, 0, 20, 100, 1, 'Disponíveis até meia-noite'],
+    'uma cota esgotada' => [175, 7, 0, 12.5, 2, 'Disponíveis até meia-noite'],
+    'sem saldo negativo' => [176, 8, 0, 0, 2, 'Renovação à meia-noite'],
+]);
+
+test('a barra do Estúdio mantém o período do plano e omite cotas não contratadas', function ($plano, $aviso, $barras) {
+    $sidebar = $this->actingAs(assinanteNaTela($plano))->blade('<x-estudio.sidebar />');
+    $sidebar->assertSeeText($aviso)->assertDontSeeText('Cartório sem taxa');
+
+    expect(substr_count((string) $sidebar, 'class="studioTrack"'))->toBe($barras);
+    if ($plano !== 'essencial') {
+        $sidebar->assertDontSeeText('meia-noite');
+    }
+})->with([
+    'só consultas diárias' => ['essencial', 'Disponíveis até meia-noite', 1],
+    'consultas mensais e vagas para processos' => ['enterprise', 'Disponíveis neste ciclo', 2],
+    'sem franquia' => ['free', 'Ver saldo e condições', 0],
+]);
 
 test('fonte de peso 1 nao polui o card com rotulo de peso', function () {
     // 🔴 Base R$ 0,10 (2026-09-30): `crf_fgts` (R$ 0,26) deixou de ser peso 1 — virou peso 3, como

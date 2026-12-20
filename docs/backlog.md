@@ -9,6 +9,8 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Consultas no Estúdio](produtos/investigacao/README.md) abre com o catálogo completo e rolagem independente no desktop.
 
+- [x] 20/12/2026 — [Menu do Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com saldos por cota e [ficha](produtos/investigacao/README.md#piloto-administrativo) sem o link duplicado de Pessoas.
+
 - [x] 20/12/2026 — [Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com tema no cabeçalho único, cotas no rodapé lateral e escolha de relatório antes do histórico.
 - [x] 20/12/2026 — [Consultas do Estúdio](produtos/investigacao/README.md) ajusta as fichas recentes à altura livre do painel e mantém a revisão visível.
 

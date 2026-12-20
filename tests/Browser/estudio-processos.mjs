@@ -123,8 +123,11 @@ try {
     assert.equal(await offset(), 248);
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.waitForSelector("#railPin", { state: "hidden" });
+    // O ponteiro pode nascer em (0, 0), já dentro do menu. A expansão depende de pointerenter.
+    await page.mouse.move(700, 300);
     await page.hover("#brand");
     await page.waitForSelector("#railPin");
+    assert.ok(await page.locator(".studioPlan .studioHint").isVisible());
     assert.equal(await offset(), 64);
     await click("#railPin");
     await page.mouse.move(700, 300);
