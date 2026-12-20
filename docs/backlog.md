@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Saúde da Ficha](plataforma/api/relatorios.md#saúde-das-fontes) distingue as falhas com reserva por produto das que ainda exigem atenção.
+
 - [x] 20/12/2026 — [Navegação da API](plataforma/api/README.md) com a fonte Inter e os scripts servidos pelo domínio da documentação.
 
 - [x] 20/12/2026 — [Indicação da Ficha do Imóvel](produtos/landing.md#indicação-da-ficha-do-imóvel) nas vitrines e nos resultados, com retorno ao formulário da OficialData após login ou cadastro.
