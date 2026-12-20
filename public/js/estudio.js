@@ -575,6 +575,9 @@
             if (!rows.length) continue;
             const title = section.querySelector("h2").textContent;
             const b = document.createElement("button");
+            const total = section.querySelectorAll("[data-preset]").length;
+            const done = section.querySelectorAll("[data-completed]").length;
+            b.title = done + " de " + total + " consultas concluídas, incluindo indisponíveis no total";
             b.innerHTML =
                 icon(
                     ["pin", "pessoa", "home", "processo", "doc"][
@@ -583,9 +586,7 @@
                 ) +
                 esc(title) +
                 "<span>" +
-                rows.filter((r) => !r.hasAttribute("data-offer")).length +
-                "/" +
-                rows.length +
+                done + "/" + total +
                 "</span>";
             b.onclick = () => jump(section);
             menu.append(b);
@@ -823,9 +824,13 @@
                 ),
         ].filter(Boolean);
         const results = new Map();
-        for (const h of d.historico || [])
+        const completed = new Map();
+        for (const h of d.historico || []) {
             if (!results.has(h.chave)) results.set(h.chave, h);
-        const resultRows = [...results.values()].map((h) => {
+            if (h.estado === "Consultado" && !completed.has(h.chave))
+                completed.set(h.chave, h);
+        }
+        const resultLink = (h) => {
             const result = h.resultado_rotulo || h.estado;
             const ok =
                 /^(consulta negativa|negativa|sem registros?|nada consta|sem inscrição)$/i.test(
@@ -834,7 +839,17 @@
             if (/pgfn|divida_ativa/.test(h.chave) && ok)
                 tags.push(badge("Dívida ativa · " + result, "green"));
             return `<a class="pfRelation" href="${escapeHtml(h.detalhes_url)}">${mark(f.marcas?.[h.chave])}<div class="grow">${info(h.origem, h.consultado_em)}</div>${badge(result, ok ? "green" : "gray")}${icon("arrow")}</a>`;
-        });
+        };
+        // A lista da ficha independe da vitrine. Apenas o catálogo atual libera a ação.
+        const presets = new Set();
+        function preset(key, title, glyph, source) {
+            presets.add(key);
+            const previous = completed.get(key);
+            const label = `<div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div>`;
+            if (previous)
+                return `<div class="pfRow" data-kind="${glyph}" data-preset="${key}" data-completed data-limit="1">${label}<div class="pfData"><div class="pfItem">${resultLink(previous)}<small class="pfAvailability"></small></div></div></div>`;
+            return `<div class="pfRow offerLine" data-kind="${glyph}" data-preset="${key}" data-offer>${label}<span class="offerInfo">${source}</span><span class="pfAvailability">Carregando…</span></div>`;
+        }
         const identity = [
             ...d.identidade,
             ...identityMeta(root)
@@ -846,7 +861,9 @@
                 "Onde encontrar",
                 contacts("home", pj ? "Sede" : "Endereços") +
                     contacts("telefone", "Telefones") +
-                    contacts("email", "E-mails"),
+                    contacts("email", "E-mails") +
+                    preset("cadastro_quod", "Localização", "pin", "Cadastro Quod") +
+                    (pj ? "" : preset("investigativa_cpf", "Contatos e parentes", "email", "Contatos, endereços e parentes pelo CPF")),
             ) +
             section(
                 pj ? "Cadastro e sócios" : "Identidade e vínculos",
@@ -869,12 +886,22 @@
                         pj ? "Sócios e empresas" : "Empresas",
                         "empresa",
                     ) +
-                    relatedRow("others", "Vínculos", "rede"),
+                    relatedRow("others", "Vínculos", "rede") +
+                    (pj ? preset("cadastro", "Consulta CNPJ", "doc", "Cadastro de empresa")
+                        : preset("cadastro_pf", "Situação do CPF", "doc", "Situação do CPF na Receita Federal")) +
+                    preset("participacao_societaria", "Empresas", "empresa", "Participação societária na base nacional da Receita"),
             ) +
-            section("Patrimônio", relatedRow("asset", "Bens", "home")) +
+            section(
+                "Patrimônio",
+                relatedRow("asset", "Bens", "home") +
+                    preset("pesquisa_previa_bens", "Imóveis", "home", "Pesquisa de matrículas"),
+            ) +
             section(
                 "Justiça e dívidas",
-                relatedRow("law", "Processos", "processo"),
+                relatedRow("law", "Processos", "processo") +
+                    preset("tjsp_eproc_distribuicao_primeiro_grau", "Processos", "processo", "TJSP · eproc · Distribuição de 1º grau") +
+                    preset("protestos", "Protestos", "wallet", "Protestos nacionais") +
+                    preset("pgfn_devedores", "Dívida ativa", "doc", "Lista de devedores da PGFN"),
             ) +
             section(
                 "Outras consultas",
@@ -882,7 +909,12 @@
                     ? row("wallet", "Renda presumida", [
                           info(d.renda, "Estimativa"),
                       ])
-                    : "") + row("doc", "Consultas", resultRows),
+                    : "") +
+                    (pj ? "" : preset("renda_presumida", "Renda presumida", "wallet", "Renda presumida e classe econômica")) +
+                    preset("cnd_federal", "Certidões", "doc", "Certidão federal") +
+                    row("doc", "Consultas", [...results.values()]
+                        .filter((h) => !presets.has(h.chave) || completed.get(h.chave) !== h)
+                        .map(resultLink)),
             );
         const monitor =
             "/app/monitoramento/contratar?documento=" +
@@ -951,7 +983,7 @@
         <div id="pfEmpty" hidden>Nenhum item neste filtro. <button id="pfClear">Mostrar tudo</button></div>
         ${rede.truncado ? '<div class="notice">Dados parciais nesta ficha.</div>' : ""}
         ${body}<article class="pfOffers vSheet"><div class="vHeading"><h2>Mais consultas</h2><button id="allSources" class="plain">Ver todas ${icon("arrow")}</button></div><div id="pfOptions">Carregando catálogo…</div></article>
-        </div><aside><section><h3 class="vFlex">${icon("list")}Nesta ficha</h3><nav class="pfIndex"></nav></section>
+        </div><aside><section><h3 class="vFlex">${icon("list")}Nesta ficha</h3><p class="pfProgress">Consultas concluídas / previstas, incluindo indisponíveis</p><nav class="pfIndex"></nav></section>
         <section class="vLog"><h3 class="vFlex">${icon("note")}Caderno</h3><div id="pfRecent"></div><button class="vInline" id="openNotes">Abrir anotações ${icon("arrow")}</button></section>
         </aside></div></div>
         <div data-page="1" hidden><div class="boardBar"><h2>Vínculos em destaque</h2><button id="toBoard" class="primary">${icon("expandir")}Abrir quadro investigativo</button></div>
@@ -1237,103 +1269,44 @@
         const dialog = $("#sourceDialog"),
             offers = $("#pfOptions");
         const stock = api("/catalogo/" + p.id);
-        stock
-            .then((catalog) => {
-                const available = catalog.filter((c) => !results.has(c.chave));
-                if (!offers.isConnected) return;
-                const blocks = all(".pfSection");
-                const used = new Set();
-                const selected = [
-                    [
-                        0,
-                        "Localização",
-                        "pin",
-                        /^cadastro_quod$/,
-                        !groups.home.length && !groups.telefone.length,
-                    ],
-                    [
-                        0,
-                        "E-mails",
-                        "email",
-                        /^investigativa_cpf$/,
-                        !groups.email.length,
-                    ],
-                    [
-                        1,
-                        pj ? "CNPJ" : "CPF",
-                        "doc",
-                        /^(cadastro|cadastro_pf|receita_cpf|receita_cnpj)$/,
-                        !status,
-                    ],
-                    [
-                        1,
-                        "Parentes",
-                        "pessoa",
-                        /^investigativa_cpf$/,
-                        !pj && !groups.family.length,
-                    ],
-                    [
-                        1,
-                        "Empresas",
-                        "empresa",
-                        /^participacao_societaria$/,
-                        !groups.company.length,
-                    ],
-                    [2, "Imóveis", "home", /^pesquisa_previa_bens$/],
-
-                    [
-                        3,
-                        "Processos",
-                        "processo",
-                        /^tjsp(_processos|_eproc_distribuicao)?$/,
-                        !groups.law.length,
-                    ],
-                    [3, "Protestos", "wallet", /^protestos$/],
-                    [3, "Dívida ativa", "doc", /^(pgfn_devedores|pgfn)$/],
-                    [
-                        4,
-                        "Renda presumida",
-                        "wallet",
-                        /^renda_presumida$/,
-                        d.renda == null,
-                    ],
-                    [4, "Certidões", "doc", /^cnd_federal(_direta)?$/],
-                ];
-                for (const [
-                    index,
-                    title,
-                    glyph,
-                    pattern,
-                    show = true,
-                ] of selected) {
-                    if (!show) continue;
-                    const c = available.find(
-                        (c) => !used.has(c.chave) && pattern.test(c.chave),
-                    );
-                    if (!c) continue;
-                    used.add(c.chave);
-                    const item = document.createElement("div");
-                    item.className = "pfRow offerLine";
-                    item.dataset.kind = glyph;
-                    item.dataset.offer = "";
-                    item.innerHTML = `<div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div><span class="offerInfo" title="${esc(c.nome)}">${c.marca?.logo ? mark(c.marca) : ""}<span>${esc(c.nome)}</span></span><a class="offerPrice" href="${escapeHtml(c.url)}">${icon("busca")}${esc(c.preco_label || "Consultar")}</a>`;
-                    blocks[index].append(item);
+        function updatePresets(catalog) {
+            const byKey = new Map(catalog?.map((c) => [c.chave, c]));
+            for (const item of el.querySelectorAll("[data-preset]")) {
+                const key = item.dataset.preset;
+                const c = byKey.get(key);
+                const state = item.querySelector(".pfAvailability");
+                if (results.get(key)?.estado === "Consulta em andamento") {
+                    state.textContent = "Em andamento";
+                } else if (!c) {
+                    state.textContent = !catalog ? "Catálogo não carregado"
+                        : completed.has(key) ? "Indisponível para nova consulta" : "Indisponível";
+                } else if (completed.has(key)) {
+                    const price = c.preco_label ? " · " + esc(c.preco_label) : "";
+                    state.innerHTML = `<a class="link" href="${escapeHtml(c.url)}">Consultar novamente${price}</a>`;
+                } else {
+                    const name = item.querySelector(".offerInfo");
+                    name.title = c.nome;
+                    name.innerHTML = `${c.marca?.logo ? mark(c.marca) : ""}<span>${esc(c.nome)}</span>`;
+                    state.outerHTML = `<a class="offerPrice" href="${escapeHtml(c.url)}">${icon("busca")}${esc(c.preco_label || "Consultar")}</a>`;
                 }
-                offers.innerHTML = available
-                    .filter((c) => !used.has(c.chave))
-                    .map(
-                        (c) =>
-                            `<a class="pfOffer" title="${esc(c.nome)}" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, c.marca?.nome || c.grupo)}${c.preco_label ? `<small class="offerAmount">${esc(c.preco_label)}</small>` : ""}</div>${icon("arrow")}</a>`,
-                    )
-                    .join("");
-                profileNav();
-                filterProfile();
-            })
-            .catch(
-                () =>
-                    (offers.innerHTML =
-                        "<small>Não foi possível carregar as fontes.</small>"),
-            );
+            }
+            if (!catalog) {
+                offers.innerHTML = "<small>Não foi possível carregar as fontes.</small>";
+                return;
+            }
+            offers.innerHTML = catalog
+                .filter((c) => !presets.has(c.chave) && !results.has(c.chave))
+                .map(
+                    (c) =>
+                        `<a class="pfOffer" title="${esc(c.nome)}" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, c.marca?.nome || c.grupo)}${c.preco_label ? `<small class="offerAmount">${esc(c.preco_label)}</small>` : ""}</div>${icon("arrow")}</a>`,
+                )
+                .join("");
+        }
+        stock.catch(() => null).then((catalog) => {
+            if (!offers.isConnected) return;
+            updatePresets(catalog);
+            profileLimits();
+        });
         $("#closeSources").onclick = () => dialog.close();
         $("#allSources").onclick = $("#pfConsult").onclick = async () => {
             options.open = false;

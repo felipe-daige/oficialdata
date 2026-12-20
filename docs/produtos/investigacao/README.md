@@ -11,7 +11,18 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 - [x] 20/12/2026 — Documentos e Monitoramento usam as rotas de arquivos e da carteira com `?estudio=1`, a mesma checagem de titular administrador e respostas privadas. Sem o parâmetro, as telas existentes continuam disponíveis. Upload, visualização, exclusão, pausa, retomada e frequência passam pelos controles originais. A contratação abre o fluxo de Consultas e os ajustes de armazenamento, grupos e limites permanecem nos painéis completos.
 
-- [x] 20/12/2026 — A ficha alinha fontes e resultados. Empresas sugere `participacao_societaria` (cruzamento próprio com a base nacional da Receita) quando disponível e sem vínculo ou resultado anterior. A JUCESP segue no catálogo. Apenas `cadastro_pf` informa a situação do CPF.
+- [x] 20/12/2026 — A ficha mantém os presets por documento, mesmo sem oferta no catálogo. Apenas `cadastro_pf` informa a situação do CPF. Empresas usa `participacao_societaria` (base nacional da Receita). A JUCESP segue no catálogo adicional.
+
+  O índice conta fontes com ao menos um resultado `Consultado` (inclusive negativo) sobre fontes previstas. Repetições, erros, tentativas em andamento, vínculos e consultas avulsas fora dos presets não aumentam o contador. Um retorno anterior continua acessível mesmo após falha ou pausa. Ao reabrir a ficha, o catálogo da conta determina preço e ação. A ausência da fonte mostra “Indisponível”. Falha na leitura do catálogo tem aviso próprio.
+
+  | Seção | Presets fixos |
+  |---|---|
+  | Onde encontrar | `cadastro_quod` e, só para PF, `investigativa_cpf` (contatos e parentes juntos) |
+  | Identidade e vínculos ou Cadastro e sócios | `cadastro_pf` (PF) ou `cadastro` (PJ), mais `participacao_societaria` |
+  | Patrimônio | `pesquisa_previa_bens` |
+  | Justiça e dívidas | `tjsp_eproc_distribuicao_primeiro_grau`, `protestos`, `pgfn_devedores` |
+  | Outras consultas | `cnd_federal` e, só para PF, `renda_presumida` |
+
 
 - [x] 20/12/2026 — Documentos completos da conta aparecem com pontuação na ficha, catálogo, revisão, histórico e nós do canvas. Na ficha, tocar no documento copia o valor sem pontuação. Documentos parciais na origem continuam parciais, sem inferir dígitos.
 
@@ -55,6 +66,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Presets estáveis (10 PF e 8 PJ), com histórico, indisponibilidade e retorno do catálogo cobertos em `tests/Browser/estudio.mjs`.
 
 - 20/12/2026 — Ficha, quadro e histórico reservam a situação do CPF à Receita. Fontes privadas continuam disponíveis para identidade e contatos.
 

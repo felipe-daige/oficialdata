@@ -3231,6 +3231,18 @@ body.dark #pfV4 {
     gap: 6px;
     align-items: center;
 }
+#pfV4 .pfProgress,
+#pfV4 .pfAvailability {
+    color: var(--m);
+    font-size: 14px;
+    line-height: 1.4;
+}
+#pfV4 .pfProgress {
+    margin: 0 7px 8px;
+}
+#pfV4 .pfAvailability:empty {
+    display: none;
+}
 #pfV4 .offerPrice {
     color: var(--a);
     background: var(--soft);
@@ -3664,7 +3676,7 @@ body.dark #pfV4 {
     #pfV4 .offerLine .pfLabel {
         grid-column: 1/-1;
     }
-    #pfV4 .offerLine .offerPrice {
+    #pfV4 .offerLine :is(.offerPrice, .pfAvailability) {
         grid-column: 1/-1;
         grid-row: 3;
     }
