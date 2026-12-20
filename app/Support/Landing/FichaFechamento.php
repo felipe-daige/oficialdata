@@ -6,6 +6,8 @@ use InvalidArgumentException;
 
 final class FichaFechamento
 {
+    private const CONSULTADO_EM = '10/12/2026, 14:32';
+
     private const FICHAS = [
         'home' => [
             'titulo' => 'O que o CPF de',
@@ -28,6 +30,75 @@ final class FichaFechamento
                 'protestos' => ['icone' => 'divida', 'rotulo' => 'Protestos', 'origem' => 'Cartórios de protesto', 'valor' => 'R$ 4.380,00'],
             ],
             'sem_ocorrencias' => ['Dívida ativa', 'Sanções', 'Óbito'],
+            'achados' => [
+                'empresas' => [
+                    'rotulo' => 'Empresas',
+                    'valor' => 'Sócia da Alfa Logística',
+                    'origem' => 'Receita Federal',
+                    'selo' => 'Ativa',
+                    'campos' => [
+                        'CNPJ' => '00.000.000/0001-00',
+                        'Cargo' => 'Sócia-administradora',
+                        'Participação' => '50% do capital',
+                        'Desde' => 'Março de 2018',
+                    ],
+                    'comprovante' => 'Comprovante de inscrição (PDF)',
+                ],
+                'imoveis' => [
+                    'rotulo' => 'Imóveis',
+                    'mais' => 1,
+                    'valor' => 'Apartamento em Moema, SP',
+                    'origem' => 'Registro de Imóveis',
+                    'selo' => 'Sem ônus',
+                    'campos' => [
+                        'Matrícula' => '45.210',
+                        'Cartório' => '14º RI de São Paulo',
+                        'Área' => '82 m²',
+                        'Outro imóvel' => 'Casa em Atibaia, SP',
+                    ],
+                    'comprovante' => 'Visualização da matrícula (PDF)',
+                ],
+                'juridico' => [
+                    'rotulo' => 'Processos',
+                    'mais' => 2,
+                    'valor' => 'Execução de R$ 38.200,00',
+                    'origem' => 'TJSP e TRF3',
+                    'selo' => 'Em andamento',
+                    'alerta' => true,
+                    'campos' => [
+                        'Ação' => 'Execução de título',
+                        'Vara' => '2ª Vara Cível de SP',
+                        'Papel de Maria' => 'Executada',
+                        'Outras' => '2 ações cíveis no TRF3',
+                    ],
+                    'comprovante' => 'Consulta processual (PDF)',
+                ],
+                'dividas' => [
+                    'rotulo' => 'Protestos',
+                    'valor' => 'R$ 4.380,00 em 2 títulos',
+                    'origem' => 'Cartórios de protesto',
+                    'selo' => 'Em aberto',
+                    'alerta' => true,
+                    'campos' => [
+                        'Títulos' => '2 duplicatas',
+                        'Cartório' => '3º Tabelião de SP',
+                        'Primeiro protesto' => 'Março de 2025',
+                        'Credor' => 'Fornecedora Beta',
+                    ],
+                    'comprovante' => 'Certidão de protesto (PDF)',
+                ],
+                'nada-consta' => [
+                    'rotulo' => 'Nada consta',
+                    'origem' => 'PGFN, CGU e Receita Federal',
+                    'campos' => [
+                        'Dívida ativa' => 'Nada consta na PGFN',
+                        'Sanções' => 'Nada consta no CEIS e no CNEP',
+                        'Óbito' => 'Sem registro',
+                        'Consultado em' => self::CONSULTADO_EM,
+                    ],
+                    'comprovante' => 'Certidões negativas (PDF)',
+                ],
+            ],
         ],
         'advocacia' => [
             'titulo' => 'Antes de entrar com a ação,',
@@ -128,7 +199,7 @@ final class FichaFechamento
             'nome' => $pessoa['nome'],
             'documento' => $empresa ? 'CNPJ 00.000.000/0001-00' : 'CPF 000.000.000-00',
             'empresa' => $empresa,
-            'consultado_em' => '10/12/2026, 14:32',
+            'consultado_em' => self::CONSULTADO_EM,
             'pdf' => self::exemploPdfUrl($chave),
         ];
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Landing\FichaFechamento;
 use App\Support\Landing\ResumoFontesPublicas;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,7 +26,7 @@ function homeInvestigacaoTexto(?DOMNode $no): string
     return trim(preg_replace('/\s+/u', ' ', $no?->textContent ?? ''));
 }
 
-it('abre com investigação, duas saídas e a rede de exemplo', function () {
+it('abre com investigação, duas saídas e a ficha de Maria no topo', function () {
     $html = $this->get('/')->assertOk()->getContent();
     $xpath = homeInvestigacaoXpath($html);
 
@@ -43,35 +44,88 @@ it('abre com investigação, duas saídas e a rede de exemplo', function () {
         ->toContain('Conta grátis, sem cartão', 'preço antes de confirmar cada consulta');
 
     $rede = $xpath->query('.//figure[@data-rede]', $topo)->item(0);
-    expect(homeInvestigacaoTexto($rede))->toContain('Maria A. Souza', 'Dados fictícios')
-        ->and($xpath->query('.//img[@fetchpriority="high"]', $rede)->item(0)?->getAttribute('src'))->toBe(asset('images/landing/home/ficha-lupa.webp'))
-        ->and($xpath->query('.//a[@href="#fechamento"]', $rede)->length)->toBe(1)
-        ->and($html)->not->toContain('maria-gravura.webp')
-        ->and($xpath->query('//*[@id="fechamento"][@tabindex="-1"]')->length)->toBe(1);
+    expect(homeInvestigacaoTexto($rede))
+        ->toContain('Ficha de investigação', 'Dados fictícios', 'MS', 'Maria A. Souza', 'CPF 000.000.000-00', 'CPF regular', '10/12/2026, 14:32')
+        ->not->toContain('Renda presumida', 'Telefone', 'Ver ficha de exemplo')
+        ->and($xpath->query('//*[@id="fechamento" or @data-fechamento]')->length)->toBe(0)
+        ->and($html)->not->toContain('#fechamento', 'Exemplo interativo', 'home-caso.css', 'ficha-lupa.webp', 'vinculos-maria.svg', 'maria-gravura.webp')
+        ->not->toContain('data-home-orbita', '529.982.247-25', 'Banco Central', 'Valores a receber', 'R$ 312,00', 'bcb_valores_receber');
+
+    $pdf = $xpath->query('.//figcaption//a[@aria-label="Ver em PDF"]', $rede)->item(0);
+    expect($pdf?->getAttribute('href'))->toBe(FichaFechamento::exemploPdfUrl('home'))->not->toBeNull()
+        ->and($pdf->getAttribute('target'))->toBe('_blank')
+        ->and($pdf->getAttribute('rel'))->toContain('noopener')
+        ->and($xpath->query('.//svg[@aria-hidden="true"]', $pdf)->length)->toBe(1);
 
     $contatos = $xpath->query('//a[@aria-label="Falar com especialista no WhatsApp"]');
-    expect($contatos->length)->toBe(5);
+    expect($contatos->length)->toBe(4);
     foreach ($contatos as $contato) {
         expect($contato->getAttribute('href'))->toBe(config('support.comercial_whatsapp_url'))
             ->and($contato->getAttribute('target'))->toBe('_blank')
             ->and($contato->getAttribute('rel'))->toContain('noopener')
             ->and($xpath->query('.//svg[@aria-hidden="true"]', $contato)->length)->toBeGreaterThan(0);
     }
+});
 
-    $cards = $xpath->query('.//*[@data-rede-card]', $rede);
-    foreach ($cards as $card) {
-        $simbolo = '#od-'.substr($card->getAttribute('href'), 1);
-        expect($xpath->query('.//use', $card)->item(0)?->getAttribute('href'))->toBe($simbolo);
+it('liga os cinco botões da ficha aos detalhes fechados e ao PDF de exemplo', function () {
+    config(['app.ficha_indicacao' => 'servicos']);
+    $xpath = homeInvestigacaoXpath($this->get('/')->assertOk()->getContent());
+    $rede = $xpath->query('//section[@id="topo"]//figure[@data-rede]')->item(0);
+    $botoes = $xpath->query('.//button[@data-rede-card]', $rede);
+    $pdf = FichaFechamento::exemploPdfUrl('home');
+    $linhas = [
+        [
+            'empresas', ['Empresas', 'Sócia da Alfa Logística', 'Receita Federal', 'Ativa'],
+            ['CNPJ' => '00.000.000/0001-00', 'Cargo' => 'Sócia-administradora', 'Participação' => '50% do capital', 'Desde' => 'Março de 2018'],
+            'Comprovante de inscrição (PDF)',
+        ],
+        [
+            'imoveis', ['Imóveis', 'e mais 1', 'Apartamento em Moema, SP', 'Registro de Imóveis', 'Sem ônus'],
+            ['Matrícula' => '45.210', 'Cartório' => '14º RI de São Paulo', 'Área' => '82 m²', 'Outro imóvel' => 'Casa em Atibaia, SP'],
+            'Visualização da matrícula (PDF)',
+        ],
+        [
+            'juridico', ['Processos', 'e mais 2', 'Execução de R$ 38.200,00', 'TJSP e TRF3', 'Em andamento'],
+            ['Ação' => 'Execução de título', 'Vara' => '2ª Vara Cível de SP', 'Papel de Maria' => 'Executada', 'Outras' => '2 ações cíveis no TRF3'],
+            'Consulta processual (PDF)',
+        ],
+        [
+            'dividas', ['Protestos', 'R$ 4.380,00 em 2 títulos', 'Cartórios de protesto', 'Em aberto'],
+            ['Títulos' => '2 duplicatas', 'Cartório' => '3º Tabelião de SP', 'Primeiro protesto' => 'Março de 2025', 'Credor' => 'Fornecedora Beta'],
+            'Certidão de protesto (PDF)',
+        ],
+        [
+            null, ['Nada consta', 'Dívida ativa', 'Sanções', 'Óbito', 'PGFN, CGU e Receita Federal'],
+            ['Dívida ativa' => 'Nada consta na PGFN', 'Sanções' => 'Nada consta no CEIS e no CNEP', 'Óbito' => 'Sem registro', 'Consultado em' => '10/12/2026, 14:32'],
+            'Certidões negativas (PDF)',
+        ],
+    ];
+
+    expect($botoes->length)->toBe(count($linhas))
+        ->and($xpath->query('//*[@data-convite-ficha="caso"]')->length)->toBe(1);
+    foreach ($botoes as $i => $botao) {
+        [$icone, $resumo, $campos, $comprovante] = $linhas[$i];
+        $id = $botao->getAttribute('aria-controls');
+        expect(homeInvestigacaoTexto($botao))->toContain(...$resumo)
+            ->and($botao->getAttribute('type'))->toBe('button')
+            ->and($botao->getAttribute('aria-expanded'))->toBe('false')
+            ->and($id)->not->toBeEmpty()
+            ->and($xpath->query('//*[@id="'.$id.'"]')->length)->toBe(1);
+        if ($icone !== null) {
+            expect($xpath->query('.//use[@href="#od-cat-'.$icone.'"]', $botao)->length)->toBe(1);
+        }
+
+        $detalhe = $xpath->query('.//*[@id="'.$id.'"][@hidden]', $rede)->item(0);
+        expect($detalhe)->not->toBeNull()
+            ->and(array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('.//dl//dt', $detalhe))))->toBe(array_keys($campos))
+            ->and(array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('.//dl//dd', $detalhe))))->toBe(array_values($campos))
+            ->and($xpath->query('.//*[@data-convite-ficha="caso"]', $detalhe)->length)->toBe($icone === 'imoveis' ? 1 : 0);
+
+        $link = $xpath->query('.//a[@href="'.$pdf.'"]', $detalhe)->item(0);
+        expect(homeInvestigacaoTexto($link))->toBe($comprovante)
+            ->and($link->getAttribute('target'))->toBe('_blank')
+            ->and($link->getAttribute('rel'))->toContain('noopener');
     }
-    expect(array_map(fn ($card) => $card->getAttribute('href'), iterator_to_array($cards)))
-        ->toBe(['#cat-empresas', '#cat-imoveis', '#cat-juridico', '#cat-dividas']);
-    expect(array_map(homeInvestigacaoTexto(...), iterator_to_array($cards)))->toBe([
-        'Sócia da Alfa Logística Receita Federal',
-        'Imóveis 2 matrículas Registro de Imóveis',
-        'Processos 3 ações cíveis TJSP e TRF3',
-        'Protestos R$ 4.380,00 Cartórios de protesto',
-    ])->and(homeInvestigacaoTexto($topo))->not->toContain('Renda presumida', 'Telefone', '000.000.000-00')
-        ->and($html)->not->toContain('data-home-orbita', '529.982.247-25', 'Banco Central', 'Valores a receber', 'R$ 312,00', 'bcb_valores_receber');
 });
 
 it('mostra a marca oficial e seis resultados fictícios em cada um dos seis assuntos', function () {
@@ -216,8 +270,8 @@ it('explica em três passos e fala com quatro públicos', function () {
         ->not->toContain('de graça', 'R$ 0,00')
         ->and(homeInvestigacaoTexto($telas->item(2)))->toContain('Sócia da Alfa Logística', 'Receita Federal', '2 imóveis', 'Registro de Imóveis', '3 ações cíveis', 'TJSP e TRF3')
         ->and(homeInvestigacaoTexto($xpath->query('//section[@id="como-funciona"]')->item(0)))->toContain('preço antes de confirmar')
-        ->and($xpath->query('//section[@id="como-funciona"]//a[@href="#fechamento"]')->length)->toBe(1)
-        ->and(homeInvestigacaoTexto($xpath->query('//section[@id="como-funciona"]//a[@href="#fechamento"]')->item(0)))->toBe('Explorar a ficha de Maria ↑');
+        ->and($xpath->query('//section[@id="como-funciona"]//a[@href="#topo"]')->length)->toBe(1)
+        ->and(homeInvestigacaoTexto($xpath->query('//section[@id="como-funciona"]//a[@href="#topo"]')->item(0)))->toBe('Explorar a ficha de Maria ↑');
     foreach ($telas as $tela) {
         expect($tela->getAttribute('aria-label'))->not->toBeEmpty()
             ->and($xpath->query('.//*[contains(@class, "cf-marca")]//img', $tela)->item(0)?->getAttribute('src'))->toBe(asset('binary_files/logo/oficialdata-symbol-white.png'));
@@ -272,7 +326,7 @@ it('mantém os quatro públicos principais e exibe os logos oficiais logo após 
         ->and($xpath->query('.//img[string-length(normalize-space(@alt)) > 0]', $faixa)->length)->toBeGreaterThanOrEqual(6);
 });
 
-it('mostra a API, ilustra as dúvidas e repete as ações da ficha no fim da página', function () {
+it('mostra a API, ilustra as dúvidas e repete as ações do topo no fim da página', function () {
     $html = $this->get('/')->assertOk()->getContent();
     $xpath = homeInvestigacaoXpath($html);
 
@@ -304,73 +358,36 @@ it('mostra a API, ilustra as dúvidas e repete as ações da ficha no fim da pá
         ->and($xpath->query('.//a[@href="#planos"]', $duvidas)->length)->toBe(1)
         ->and($xpath->query('.//a[@href="'.route('apis').'"]', $duvidas)->length)->toBe(1);
 
-    $fecho = $xpath->query('//section[@data-fechamento]')->item(0);
-    expect($fecho)->not->toBeNull();
-    $linhas = $xpath->query('.//*[@data-fecho-linha]', $fecho);
-    expect($linhas->length)->toBe(8);
-    $dados = array_values(\App\Support\Landing\FichaFechamento::para('home')['linhas']);
-    foreach ($linhas as $i => $linha) {
-        // O controle “Ver fontes” exibe as oito origens sem introduzir oito paradas de Tab.
-        expect(homeInvestigacaoTexto($linha))->toContain($dados[$i]['valor'], 'Fonte '.$dados[$i]['origem'])
-            ->and($linha->hasAttribute('tabindex'))->toBeFalse();
-    }
-    expect(homeInvestigacaoTexto($xpath->query('.//*[contains(@class, "fecho__garantias")]', $fecho)->item(0)))
-        ->toBe('Sem cartão Conta grátis Fonte indicada em cada resultado');
-    // O complemento escondido no celular fica dentro do mesmo texto: no computador, sem espaço dobrado.
-    expect($xpath->query('.//*[contains(@class, "fecho__garantias")]/li/span[contains(@class, "fecho__garantia-longa")]', $fecho)->length)->toBe(0);
-
-    $links = array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($xpath->query('.//*[contains(@class, "fecho__acoes")]//a', $fecho)));
-    expect(homeInvestigacaoTexto($xpath->query('.//h2', $fecho)->item(0)))->toBe('O que o CPF de Maria revela?')
-        ->and(homeInvestigacaoTexto($xpath->query('.//*[@data-fecho-ficha]', $fecho)->item(0)))
-        ->toContain('Maria A. Souza', '10/12/2026, 14:32', 'Dados pessoais', 'Patrimônio e vínculos', 'Pontos de atenção', 'Nada consta', 'Dívida ativa', 'Sanções', 'Óbito')
-        ->not->toContain('órgãos consultados')
-        ->not->toMatch('/\d+\s+(achados|pontos de atenção)/u')
-        ->and($links)->toBe([['Iniciar investigação', route('signup')], ['Falar com especialista', config('support.comercial_whatsapp_url')]])
-        ->and($html)->not->toContain('O que ainda está em desenvolvimento?');
+    expect($html)->not->toContain('O que ainda está em desenvolvimento?');
 
     $banner = $xpath->query('following-sibling::*[1][@data-cta-final]', $duvidas)->item(0);
     expect(homeInvestigacaoTexto($banner))->toContain('Conta grátis, sem cartão.', 'Veja o preço antes de consultar.')
         ->and($xpath->query('.//svg[@aria-hidden="true"]//image', $banner)->item(0)?->getAttribute('href'))->toBe(asset('binary_files/logo/oficialdata-symbol-white.png'));
 
     $convite = $xpath->query('.//a', $banner);
-    expect(array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($convite)))->toBe($links);
+    expect(array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($convite)))->toBe([
+        ['Iniciar investigação', route('signup')],
+        ['Falar com especialista', config('support.comercial_whatsapp_url')],
+    ]);
+});
+
+it('mantém o fechamento normal e o PDF de cada público', function (string $publico) {
+    $xpath = homeInvestigacaoXpath($this->get('/'.$publico)->assertOk()->getContent());
+    $fechos = $xpath->query('//section[@id="fechamento"][@data-fechamento][@tabindex="-1"]');
+    expect($fechos->length)->toBe(1);
+    $fecho = $fechos->item(0);
+    $ficha = FichaFechamento::para($publico);
+    expect(homeInvestigacaoTexto($xpath->query('.//*[@data-fecho-ficha]', $fecho)->item(0)))->toContain($ficha['nome'], $ficha['nada'])
+        ->and($xpath->query('.//*[@data-fecho-linha]', $fecho)->length)->toBe(8)
+        ->and($xpath->query('.//*[@data-rede-card]', $fecho)->length)->toBe(0)
+        ->and(homeInvestigacaoTexto($xpath->query('.//*[contains(@class, "fecho__garantias")]', $fecho)->item(0)))
+        ->toBe('Sem cartão Conta grátis Fonte indicada em cada resultado');
 
     $pdf = $xpath->query('.//a[normalize-space(.)="Ver exemplo do PDF"]', $fecho)->item(0);
-    expect($pdf?->getAttribute('href'))->toBe(\App\Support\Landing\FichaFechamento::exemploPdfUrl('home'))->not->toBeNull()
-        ->and($pdf->getAttribute('target'))->toBe('_blank');
-});
-
-it('liga os imóveis, a empresa e o tribunal aos respectivos resultados da ficha', function () {
-    $html = $this->get('/')->assertOk()->getContent();
-    $xpath = homeInvestigacaoXpath($html);
-    $ficha = \App\Support\Landing\FichaFechamento::para('home');
-    $caso = $xpath->query('//section[@id="fechamento"]')->item(0);
-    $pinos = $xpath->query('.//input[@type="radio"][@aria-controls="caso-destaque"]', $caso);
-
-    $pontos = [
-        'imoveis' => ['2 imóveis', 'Casa e apartamento', $ficha['linhas']['imoveis']['origem']],
-        'empresa' => [$ficha['linhas']['empresa']['valor'], 'Sócia da Alfa Logística', $ficha['linhas']['empresa']['origem']],
-        'processos' => [$ficha['atencao']['processos']['valor'], '2 ações no TJSP e 1 no TRF3', 'Tribunais'],
-    ];
-
-    expect($pinos->length)->toBe(count($pontos))
-        ->and($xpath->query('.//img[@loading="lazy"]', $caso)->item(0)?->getAttribute('src'))->toBe(asset('images/landing/home/vinculos-maria.svg'))
-        ->and($xpath->query('.//input[@role="switch"][@aria-controls="caso-linhas"]', $caso)->length)->toBe(1)
-        ->and($xpath->query('.//*[@id="caso-linhas"]//*[@data-fecho-linha]', $caso)->length)->toBe(8)
-        ->and($xpath->query('.//*[@class="caso-nada"]//li', $caso)->length)->toBe(3)
-        ->and($xpath->query('.//*[@class="caso-atencao"]//li', $caso)->length)->toBe(2)
-        ->and(homeInvestigacaoTexto($caso))->toContain('Dados fictícios', 'Ver fontes');
-
-    foreach ($pinos as $pino) {
-        $chave = $pino->getAttribute('value');
-        [$rotulo, $achado, $origem] = $pontos[$chave];
-        $resultado = $xpath->query('.//*[@id="caso-destaque"]/*[contains(@class,"caso-destaque__item--'.$chave.'")]', $caso)->item(0);
-
-        expect(homeInvestigacaoTexto($pino->parentNode))->toContain($rotulo)
-            ->and($pino->hasAttribute('checked'))->toBe($chave === 'empresa')
-            ->and(homeInvestigacaoTexto($resultado))->toContain($achado, $origem);
-    }
-});
+    expect($pdf?->getAttribute('href'))->toBe($ficha['pdf'])->not->toBeNull()
+        ->and($pdf->getAttribute('target'))->toBe('_blank')
+        ->and($pdf->getAttribute('rel'))->toContain('noopener');
+})->with(['advocacia', 'imobiliarias', 'credito-e-cobranca', 'empresas']);
 
 it('anuncia investigação no título e no menu', function () {
     $html = $this->get('/')->assertOk()->getContent();

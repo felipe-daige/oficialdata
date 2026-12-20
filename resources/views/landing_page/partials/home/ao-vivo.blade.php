@@ -4,7 +4,6 @@
 @include('landing_page.partials.home.icones-assuntos')
 @include('landing_page.partials.home.topo')
 @include('landing_page.partials.home.fontes-oficiais')
-@include('landing_page.partials.home.fechamento', ['casoInterativo' => true])
 @include('landing_page.partials.home.como-funciona', ['casoMaria' => true])
 @include('landing_page.partials.home.consultas')
 @include('landing_page.partials.home.para-quem')
