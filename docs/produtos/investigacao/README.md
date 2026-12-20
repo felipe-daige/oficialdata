@@ -15,7 +15,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 - [x] 20/12/2026 — Documentos e Monitoramento usam as rotas de arquivos e da carteira com `?estudio=1`, a mesma checagem de titular administrador e respostas privadas. Sem o parâmetro, as telas existentes continuam disponíveis. Upload, visualização, exclusão, pausa, retomada e frequência passam pelos controles originais. A contratação abre o fluxo de Consultas e os ajustes de armazenamento, grupos e limites permanecem nos painéis completos.
 
-- [x] 20/12/2026 — A ficha mantém os presets por documento, mesmo sem oferta no catálogo. Apenas `cadastro_pf` informa a situação do CPF. Empresas usa `participacao_societaria` (base nacional da Receita). A JUCESP tem atalho separado.
+- [x] 20/12/2026 — A ficha mantém os presets por documento, mesmo sem oferta no catálogo. Apenas `cadastro_pf` informa a situação do CPF. Empresas usa `participacao_societaria` (base nacional da Receita). As fontes retiradas dos atalhos continuam no catálogo completo conforme a disponibilidade da conta e os resultados anteriores seguem no histórico.
 
   O índice conta fontes com ao menos um resultado `Consultado` (inclusive negativo) sobre fontes previstas. Repetições, erros, tentativas em andamento, vínculos e consultas avulsas fora dos presets não aumentam o contador. Um retorno anterior continua acessível mesmo após falha ou pausa. Ao reabrir a ficha, o catálogo da conta determina preço e ação. A ausência da fonte mostra “Indisponível”. Falha na leitura do catálogo tem aviso próprio.
 
@@ -24,16 +24,16 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
   | Onde encontrar | `cadastro_quod` |
   | Identidade ou cadastro | `cadastro_pf` (PF) ou `cadastro` (PJ) |
   | Família e relacionamentos | `investigativa_cpf` (PF) |
-  | Empresas e vínculos societários | `participacao_societaria`, `jucesp_nire_socio` |
-  | Patrimônio e ativos | `pesquisa_previa_bens`, `registradores_matricula`, `registradores_certidao`, `bcb_valores_receber`, `inpi_marcas_titular`, `confirmacao_veicular`, `sigef_parcelas`, `car_imovel` |
+  | Empresas e vínculos societários | `participacao_societaria` |
+  | Patrimônio e ativos | `sigef_parcelas`, `inpi_marcas_titular`, `pesquisa_previa_bens` |
   | Perfil econômico | `renda_presumida` (PF) |
-  | Dívidas e restrições | `pgfn_devedores`, `cadin_nacional`, `protestos`, `credito_score_pf` ou `credito_score_pj`, `pge_sp_divida_ativa`, `sefaz_sp_cadin`, `pref_sp_cadin`, `sefaz_mg_cadin`, `sefaz_mg_protesto` |
-  | Regularidade fiscal e trabalhista | `cnd_federal`, `cnd_estadual`, `cnd_municipal`, `cndt`, `mte_certidao_debitos`, `pge_sp_cndt` |
+  | Dívidas e restrições | `pgfn_devedores`, `cadin_nacional`, `protestos`, `credito_score_pf` ou `credito_score_pj` |
+  | Regularidade fiscal e trabalhista | `cnd_federal`, `cndt`, `mte_certidao_debitos`, `cnd_estadual`, `cnd_municipal` |
   | Processos judiciais | `tjsp_eproc_distribuicao_primeiro_grau` |
-  | Integridade e sanções | `improbidade`, `ceis`, `cnep`, `tcu_contas_irregulares`, `ofac_sancoes`, `onu_sancoes`, `icij_offshore_leaks` |
+  | Integridade e sanções | `improbidade`, `ceis`, `cnep`, `tcu_contas_irregulares` |
   | Outras consultas | Histórico adicional, sem presets |
 
-- [x] 20/12/2026 — O cabeçalho mostra apenas fontes cuja última tentativa está concluída e classificada como irregular. PGFN e CADIN têm prioridade de exibição. Até três selos abrem o detalhe da consulta e os demais aparecem ao expandir a lista. O progresso considera 37 fontes para PF e 35 para PJ. Os filtros judiciais por finalidade e as sugestões de CND por endereço direto abrem o catálogo ou a revisão sem somar novas fontes ao total. As sugestões dependem da cobertura e do catálogo da conta.
+- [x] 20/12/2026 — O cabeçalho mostra apenas fontes cuja última tentativa está concluída e classificada como irregular. PGFN e CADIN têm prioridade de exibição. Até três selos abrem o detalhe da consulta e os demais aparecem ao expandir a lista. O progresso considera 22 fontes para PF e 20 para PJ. Os filtros judiciais por finalidade e as sugestões de CND por endereço direto abrem o catálogo ou a revisão sem somar novas fontes ao total. As sugestões dependem da cobertura e do catálogo da conta.
 
 
 - [x] 20/12/2026 — Documentos completos da conta aparecem com pontuação na ficha, catálogo, revisão, histórico e nós do canvas. Na ficha, tocar no documento copia o valor sem pontuação. Documentos parciais na origem continuam parciais, sem inferir dígitos.
@@ -78,6 +78,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — A ficha prioriza CPF e CNPJ. Em patrimônio e regularidade, buscas com seleção territorial vêm depois das nacionais. CAR e demonstrativo ficam no catálogo completo. As pesquisas por nome da OFAC, ONU e ICIJ ficam em Mais consultas e saem da contagem.
+
+- 20/12/2026 — Removidos onze atalhos da ficha e de Mais consultas, incluindo JUCESP, matrícula, inteiro teor, valores a receber, veículo por placa e seis fontes regionais de SP e MG.
 
 - 20/12/2026 — Substituídos os cartões do cabeçalho por selos compactos de irregularidade, com o mesmo filtro para todas as fontes.
 
