@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-14
+atualizado: 2026-12-20
 owner: OficialData
 tags: [judicial, tribunal, tjap]
 ---
@@ -36,11 +36,16 @@ Pendente: certidões do tribunal; Justiça Federal, Trabalho e Eleitoral da UF s
 
 ## Contratos, provas e contexto
 
-- Contrato específico ainda precisa ser consolidado; não criar parâmetros ou prometer cobertura com base apenas no nome do tribunal.
+- Para confirmar a recuperação do 1º grau, verifique a página por IPv4 e consulte
+  `tjap-pje/primeiro-grau` pelo `PjeLegadoPortaisProvider` com o CNPJ de controle da casa.
+  O HTTP 200 da abertura só confirma acesso ao formulário. A [saúde da fonte](../../plataforma/camada-consultas/saude-fontes.md)
+  pode voltar a `operacional` com uma resposta completa, inclusive `nao_encontrado` confirmado
+  pelo portal. Preserve pausas e decisões manuais.
 - [Inventário documental completo](../tribunais/referencias.md): specs, produto, sistemas e memórias anteriores.
 
 ## Critério para encerrar a frente
 
+- [x] Confirmar a recuperação do PJe de 1º grau após os HTTP 503 de 16/12.
 - [ ] Conferir todos os sistemas e graus relevantes, inclusive legado e migrações.
 - [ ] Homologar as buscas necessárias (número, CPF, CNPJ, OAB/nome), com limites e identidade.
 - [ ] Homologar as certidões necessárias por tipo/grau/PF/PJ, com PDF, prazo e custo.
@@ -50,3 +55,4 @@ Pendente: certidões do tribunal; Justiça Federal, Trabalho e Eleitoral da UF s
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 - 2026-11-14 — PJe 1.x medido e ligado: 1º e 2º grau por número e por CPF/CNPJ (CNPJ e CPF em laço fechado, R$ 0,00).
+- 2026-12-20 — Fonte de 1º grau voltou a `operacional` após [consulta por CNPJ](smokes.md#2026-12-20-retomada-do-primeiro-grau) sem custo.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-14
+atualizado: 2026-12-20
 owner: OficialData
 tags: [judicial, tribunal, tjap, pje, smokes]
 ---
@@ -33,3 +33,16 @@ Nada consta: o CNPJ da casa (`63112970000107`) no 1º grau voltou `nao_encontrad
 
 `pje.tjap.jus.br` respondeu `503 No server is available` (balanceador do tribunal) em 5 de 6 aberturas, nos dois
 graus, entre 08:48 e 08:57. A fonte do 1º grau segue `degradado` até uma consulta entregar.
+
+## 2026-12-20 Retomada do primeiro grau
+
+O formulário público de `/1gconsulta` respondeu HTTP 200 por IPv4 na VPS. Às 17h57 de Brasília,
+uma consulta ao CNPJ da casa pelo `PjeLegadoPortaisProvider` em
+`tjap-pje/primeiro-grau` retornou `nao_encontrado` em 8,4 s. Uma busca, zero processos,
+nenhum período pendente, `relacao_truncada=false` e `origemRespondeu=true`. Custo de R$ 0,00
+(`billable=false`, `price=0`), sem captcha.
+
+`FonteSaudeService::registrar` recebeu esse resultado para `tjap_pje_primeiro_grau`.
+Uma segunda sessão do Laravel confirmou a transição de `degradado` para `operacional`
+às 20h57min12s UTC, sob controle automático, sem pausa ou bloqueio no `FonteRegistry`.
+A medição cobriu somente o 1º grau.
