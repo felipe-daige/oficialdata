@@ -7,6 +7,8 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com cabeçalhos compactos, margens compartilhadas e destaques de Consultas ajustados à altura da janela.
 
+- [x] 20/12/2026 — [Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com cabeçalho, menu lateral, cotas, paginação comum e telas de Relatórios, Tarefas, Equipe e Planos e preços.
+
 - [x] 20/12/2026 — [Casos do Estúdio](produtos/investigacao/README.md) separa resumo, ficha e quadro e abre alvos provisórios na nova rede.
 
 - [x] 20/12/2026 — [Documentos](produtos/arquivos/README.md#documentos-no-estúdio) indica o carregamento da prévia de PDF no painel lateral.

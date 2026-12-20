@@ -262,7 +262,7 @@ it('pagina a caixa e mostra a pendência na visão geral mesmo quando a primeira
         ->and($dados['unread']->first()['title'])->toBe('Ato 100')
         ->and($dados['cases'][0]['unread'])->toBe(1);
     $this->getJson(ESTUDIO_PROCESSOS.'/atos?pagina=2')->assertOk()->assertJsonCount(1, 'items')
-        ->assertJsonPath('items.0.title', 'Ato 100')->assertJsonPath('more', false);
+        ->assertJsonPath('pages', 2)->assertJsonPath('items.0.title', 'Ato 100')->assertJsonPath('more', false);
     $this->getJson(ESTUDIO_PROCESSOS.'/atos?pagina=0')->assertUnprocessable();
 });
 

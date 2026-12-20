@@ -1,0 +1,50 @@
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Tarefas'])
+
+@section('acao')
+    <a class="primary" id="add" href="{{ route('app.tarefas.create') }}" aria-label="Nova tarefa"><span data-icon="plus"></span>Nova<span class="pc">tarefa</span></a>
+@endsection
+
+@section('resumo')
+    <b>{{ $resumo['abertas'] }}</b> em aberto · <b>{{ $resumo['atrasadas'] }}</b> em atraso
+@endsection
+
+@section('painel')
+    <form class="reportFilters" action="{{ route('app.tarefas.index') }}" method="get">
+        <input type="hidden" name="estudio" value="1">
+        <label class="search">
+            <span data-icon="busca"></span>
+            <input type="search" name="busca" aria-label="Buscar tarefa" placeholder="Buscar tarefa" maxlength="150" value="{{ $filtros['busca'] ?? '' }}">
+        </label>
+        <select name="aba" aria-label="Responsável">
+            <option value="minhas" @selected($aba === 'minhas')>Minhas tarefas</option>
+            <option value="equipe" @selected($aba === 'equipe')>Toda a equipe</option>
+        </select>
+        <select name="status" aria-label="Situação">
+            @foreach(['abertas' => 'Em aberto', 'atrasadas' => 'Em atraso', 'todas' => 'Todas as situações'] + \App\Models\ColaboracaoAssunto::STATUS as $valor => $nome)
+                <option value="{{ $valor }}" @selected($status === $valor)>{{ $nome }}</option>
+            @endforeach
+        </select>
+        <div class="flex">
+            <button class="primary">Filtrar</button>
+            <a href="{{ route('app.tarefas.index', ['estudio' => 1]) }}">Limpar</a>
+        </div>
+    </form>
+    <div class="reportList">
+        @forelse($assuntos as $tarefa)
+            <article>
+                <div>
+                    <b>{{ $tarefa->titulo }}</b>
+                    <small>{{ $tarefa->responsavel?->name ?? 'Pessoa removida' }}</small>
+                </div>
+                <div>
+                    {{ \App\Models\ColaboracaoAssunto::STATUS[$tarefa->status] }}
+                    <small>{{ $tarefa->atrasada() ? 'Em atraso · ' : '' }}{{ $tarefa->prazo?->format('d/m/Y') ?? 'Sem prazo' }}</small>
+                </div>
+                <a class="secondary" href="{{ route('app.tarefas.show', $tarefa->id) }}">Abrir tarefa</a>
+            </article>
+        @empty
+            <div class="empty">Nenhuma tarefa com esses filtros.</div>
+        @endforelse
+    </div>
+    <x-estudio.paginacao :lista="$assuntos" />
+@endsection

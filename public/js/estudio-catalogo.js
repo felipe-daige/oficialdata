@@ -120,12 +120,15 @@ window.estudioCatalogo = function ({
     known = [],
     index = new Map(db.map((x, i) => [x.k, i]));
   let page = 1,
-    morePeople = false,
+    peoplePages = 1,
+    pagePeople = new Set(),
+    lookupType = "",
     lookup = "",
     sequence = 0,
     delay;
   function incorporate(payload) {
-    morePeople = payload.mais;
+    peoplePages = payload.paginas || 1;
+    pagePeople = new Set(payload.pessoas.map(p => p.documento));
     for (const p of payload.pessoas) {
       let j = people.findIndex((x) => x[3] === p.documento);
       if (j < 0) {
@@ -158,28 +161,32 @@ window.estudioCatalogo = function ({
   }
   incorporate(fichas);
   // Só a resposta da busca mais recente pode atualizar a lista. Os índices das fichas já selecionadas são estáveis.
-  function searchPeople(input, append = false) {
+  function searchPeople(input, next = 1) {
     clearTimeout(delay);
     const ticket = ++sequence;
     const term = input.value.trim();
-    if (!append && term === lookup) return;
-    const next = append && lookup === term ? page + 1 : 1;
+    const tipo = input.id === "look" ? pickType : "";
+    if (term === lookup && next === page && tipo === lookupType) return;
     delay = setTimeout(
       async () => {
         try {
-          const result = await api("/consultas/fichas?" + new URLSearchParams({ q: term, page: next }));
+          const result = await api("/consultas/fichas?" + new URLSearchParams({ q: term, page: next, tipo }));
           if (!input.isConnected || input.value.trim() !== term || ticket !== sequence) return;
           lookup = term;
+          lookupType = tipo;
           page = next;
           incorporate(result);
           render();
-          if ($("look")) drawMatches();
+          if ($("look")) {
+            drawMatches();
+            d.querySelector(".dbody").scrollTop = 0;
+          }
         } catch (err) {
           if ($("announce")) $("announce").textContent = err.message;
           toast(err.message);
         }
       },
-      append ? 0 : 240,
+      next !== page ? 0 : 240,
     );
   }
   function searchInput(el) {
@@ -308,7 +315,7 @@ window.estudioCatalogo = function ({
     "busca_cpf_por_nome",
     "registradores_certidao",
   ];
-  let limit = 12,
+  let catalogPage = 1,
     state = "",
     type = "",
     scope = "";
@@ -316,7 +323,7 @@ window.estudioCatalogo = function ({
   paths.info = "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-9v.1";
   function clearFilter() {
     cat = 0;
-    limit = 12;
+    catalogPage = 1;
     state = type = scope = "";
     $("search").value = "";
   }
@@ -435,8 +442,10 @@ window.estudioCatalogo = function ({
         "</div>" +
         btn("catalog", "Limpar") +
         "</div>";
+    const pages = Math.ceil(list.length / 12);
+    catalogPage = Math.max(1, Math.min(catalogPage, pages));
     $("list").innerHTML =
-      list.slice(0, limit).map(serviceRow).join("") ||
+      list.slice((catalogPage - 1) * 12, catalogPage * 12).map(serviceRow).join("") ||
       '<div class="empty">Nenhuma consulta para esses filtros.<br>' +
         btn("catalog", "Limpar filtros") +
         "</div>";
@@ -444,10 +453,20 @@ window.estudioCatalogo = function ({
       btn("kits", I("layers") + "Combinações") +
       (normal
         ? btn("all", "Ver todas as consultas " + I("next"))
-        : list.length > limit
-          ? btn("more", "Ver mais (" + (list.length - limit) + ") " + I("down"))
-          : btn("catalog", "Destaques " + I("up")));
+        : pages > 1 ? paginacaoEstudio(catalogPage, pages) : btn("catalog", "Destaques " + I("up")));
   }
+  shadow.addEventListener("paginar", (event) => {
+    const target = event.target;
+    if (target.closest("#more")) {
+      catalogPage = event.detail;
+      renderList();
+      $("caption").scrollIntoView({ block: "start" });
+    } else if (target.closest("#matches")) {
+      searchPeople($("look"), event.detail);
+    } else if (target.closest("#archiveEnd")) {
+      loadHistory(event.detail);
+    }
+  });
   const fields = {
     birthdate: "data de nascimento",
     nome_mae: "nome da mãe",
@@ -489,7 +508,7 @@ window.estudioCatalogo = function ({
     $("search").placeholder = "Buscar em " + db.length + " consultas";
     $("search").oninput = () => {
       cat = 0;
-      limit = 12;
+      catalogPage = 1;
       renderList();
     };
     $("q").oninput = (e) => {
@@ -785,7 +804,7 @@ window.estudioCatalogo = function ({
     drawMatches();
   }
   function drawMatches() {
-    const rows = matches($("look").value).filter((j) => !pickType || people[j][2] === pickType);
+    const rows = matches($("look").value).filter((j) => pagePeople.has(people[j][3]) && (!pickType || people[j][2] === pickType));
     // Ao reabrir, as fichas já escolhidas vêm primeiro e não mudam de posição a cada toque.
     rows.sort((a, b) => Number(who.includes(b)) - Number(who.includes(a)));
     $("count").textContent = qty(rows.length, "ficha", "fichas");
@@ -794,7 +813,7 @@ window.estudioCatalogo = function ({
       '<div class="empty">Nenhuma ficha encontrada.<br>' +
         btn("adddoc", I("plus") + "Adicionar por documento") +
         "</div>";
-    if (morePeople) $("matches").innerHTML += btn("morePeople", "Carregar mais fichas", "linebtn full");
+    $("matches").insertAdjacentHTML("beforeend", paginacaoEstudio(page, peoplePages));
     $("apply").textContent = draft.length
       ? "Usar " + qty(draft.length, "ficha", "fichas")
       : who.length
@@ -1292,7 +1311,7 @@ window.estudioCatalogo = function ({
         state = $("state").value;
         type = $("kind").value;
         scope = $("scope").value;
-        limit = 12;
+        catalogPage = 1;
         d.close();
         renderList();
         break;
@@ -1307,10 +1326,6 @@ window.estudioCatalogo = function ({
         cat = 1;
         renderList();
         window.scrollTo(0, 0);
-        break;
-      case "more":
-        limit += 16;
-        renderList();
         break;
       case "info":
         info(i);
@@ -1385,9 +1400,6 @@ window.estudioCatalogo = function ({
       case "theme":
         toggleTheme();
         break;
-      case "morePeople":
-        searchPeople($("look"), true);
-        break;
       case "people":
         pick();
         break;
@@ -1399,6 +1411,7 @@ window.estudioCatalogo = function ({
         break;
       case "pickType":
         pickType = v;
+        searchPeople($("look"));
         d.querySelector(".dbody").scrollTop = 0;
         d.querySelectorAll(".segment button").forEach((b) =>
           b.setAttribute("aria-pressed", b.dataset.a === a),
@@ -1478,7 +1491,7 @@ window.estudioCatalogo = function ({
         break;
       case "free":
         state = state === "gratis" ? "" : "gratis";
-        limit = 12;
+        catalogPage = 1;
         renderList();
         break;
       case "back":
@@ -1579,8 +1592,7 @@ window.estudioCatalogo = function ({
   const zone = "America/Sao_Paulo";
   const dayFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: zone, day: "2-digit", month: "long", year: "numeric" });
   const hourFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: zone, hour: "2-digit", minute: "2-digit" });
-  let archiveVersion = 0, archiveTimer, archivePage = 0, archiveDay = "", catalogY = 0;
-  const archiveIds = new Set();
+  let archiveVersion = 0, archiveTimer, archivePage = 1, catalogY = 0;
   function historyPage(active) {
     if ($("main").hidden === active) return;
     if (active) catalogY = window.scrollY;
@@ -1612,27 +1624,24 @@ window.estudioCatalogo = function ({
   function refreshHistory(wait = 0) {
     clearTimeout(archiveTimer);
     archiveVersion++;
-    archivePage = 0;
-    archiveDay = "";
-    archiveIds.clear();
+    archivePage = 1;
     $("recent").replaceChildren();
     $("archiveEnd").textContent = "Buscando consultas…";
     archiveTimer = setTimeout(loadHistory, wait);
   }
-  async function loadHistory() {
+  async function loadHistory(next = archivePage) {
     const version = ++archiveVersion;
     const q = $("findOld").value.trim();
     const words = norm(q).split(/\s+/);
     const fontes = q ? db.filter((x, i) => words.every(w => keywords[i].includes(w))).map(x => x.k) : [];
     const params = { q, fontes, dias: Number($("oldDays").value),
-      comprovantes: $("proofOnly").getAttribute("aria-pressed") === "true", page: archivePage + 1 };
+      comprovantes: $("proofOnly").getAttribute("aria-pressed") === "true", page: next };
     $("archiveEnd").textContent = "Buscando consultas…";
     try {
       const result = await api("/consultas/historico", params);
       if (!shadow.host.isConnected || version !== archiveVersion) return;
-      let html = "";
+      let html = "", archiveDay = "";
       for (const entry of result.itens) {
-        if (archiveIds.has(entry.id)) continue;
         const date = entry.data ? new Date(entry.data) : null;
         const day = date ? dayFormat.format(date) : "Sem data";
         if (day !== archiveDay) {
@@ -1641,13 +1650,13 @@ window.estudioCatalogo = function ({
           html += '<h2 class="archiveDay">' + (today ? "Hoje, " : "") + day + "</h2>";
         }
         html += historyEntry(entry, date);
-        archiveIds.add(entry.id);
       }
-      $("recent").insertAdjacentHTML("beforeend", html);
-      archivePage = params.page;
-      $("archiveEnd").innerHTML = result.mais
-        ? (archiveIds.size ? "" : "<p>Sem correspondências nesta página.</p>") + btn("older", "Carregar anteriores" + I("down"), "linebtn")
-        : archiveIds.size ? "" : '<div class="empty">' + I("clock") +
+      $("recent").innerHTML = html;
+      if (archivePage !== next) $("archive").scrollIntoView({ block: "start" });
+      archivePage = next;
+      $("archiveEnd").innerHTML = result.paginas > 1
+        ? (html ? "" : "<p>Sem correspondências nesta página.</p>") + paginacaoEstudio(next, result.paginas)
+        : html ? "" : '<div class="empty">' + I("clock") +
           (q || params.dias || params.comprovantes ? "<p>Nenhuma consulta com esses filtros.</p>" + btn("resetHistory", "Limpar filtros")
             : "<p>Nenhum resultado salvo neste período.</p>" + btn("home", "Voltar às consultas")) + "</div>";
     } catch {
@@ -1716,7 +1725,7 @@ window.estudioCatalogo = function ({
       btn("cats", I("filter") + "Filtros" + (has ? " •" : ""), "openFilters " + (has ? "chosenCat" : ""));
     $("byGroup").onchange = (e) => {
       cat = +e.target.value;
-      limit = 12;
+      catalogPage = 1;
       renderList();
     };
   }

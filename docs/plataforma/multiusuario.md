@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-11
+atualizado: 2026-12-20
 owner: OficialData
 tags: [plataforma, multiusuario]
 ---
@@ -37,6 +37,10 @@ R$ 39/mês configurável no catálogo. Eles só viram self-service depois da imp
 recorrente/pró-rata específica.
 
 ## Tela de equipe (2026-10-05)
+
+- [x] 20/12/2026 — `/app/perfil/equipe?estudio=1` mostra membros, papéis e convites pendentes no piloto administrativo.
+
+Log 20/12/2026 — Gestão da equipe e atividade individual abrem as rotas autenticadas existentes.
 
 - [x] Lista única de pessoas e convites, com nome, e-mail e papel em destaque.
 - [x] “Ver acesso e opções” revela módulos, consumo, limites e formulários individuais.

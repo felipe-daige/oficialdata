@@ -570,19 +570,19 @@ class MatrizPlanos
             $cartorio = (int) ($caps['cartorio_inclusos_dia'] ?? 0);
 
             return array_values(array_filter([
-                $oabsN.' OABs com processos ilimitados',
+                $oabsN === 1 ? '1 OAB com processos ilimitados' : $oabsN.' OABs com processos ilimitados',
                 $caps['consultas_inclusas_dia'].' consultas gratuitas por dia, incluindo certidões',
                 self::cobrancaConsultas($caps).' além da cota do dia',
                 $cartorio > 0 ? $cartorio.' atos de cartório por dia sem taxa, só o emolumento' : null,
-                $caps['partes_inclusas'].' combinações de partes com verificação semanal',
+                (int) $caps['partes_inclusas'] === 1 ? '1 combinação de partes com verificação semanal' : $caps['partes_inclusas'].' combinações de partes com verificação semanal',
                 $caps['desconto_relatorios_pct'].'% de desconto em relatórios',
             ]));
         }
         if ($caps['escada_ordinarias'] ?? false) {
             return [
-                $oabsN.' OABs com processos ilimitados',
+                $oabsN === 1 ? '1 OAB com processos ilimitados' : $oabsN.' OABs com processos ilimitados',
                 $caps['consultas_inclusas_mes'].' consultas ordinárias/mês, incluindo certidões',
-                $caps['partes_inclusas'].' combinações de partes com verificação semanal',
+                (int) $caps['partes_inclusas'] === 1 ? '1 combinação de partes com verificação semanal' : $caps['partes_inclusas'].' combinações de partes com verificação semanal',
                 $caps['desconto_relatorios_pct'].'% de desconto em consultas extras e relatórios',
             ];
         }

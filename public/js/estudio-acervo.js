@@ -215,8 +215,7 @@ window.estudioAcervo = function ({
     }
     function chrome() {
         return `<div class="bar"><svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><linearGradient id="manila" x2="0%" y2="100%"><stop stop-color="#ffe198"/><stop offset="1" stop-color="#f4bb55"/></linearGradient></defs></svg>
- <div class="wrap flex space">${action("menu", icon("menu") + '<img src="/binary_files/logo/oficialdata-symbol-white.png" alt="">OficialData', "brand", 'id="acervoMenu" aria-controls="rail" aria-expanded="false" aria-label="Menu da OficialData"')}
- <div class="flex">${action("theme", icon(document.body.classList.contains("dark") ? "sun" : "moon"), "round", 'aria-label="Alternar tema"')}${action("new", icon("plus") + "Novo caso", "primary newcase")}</div></div></div>
+ ${document.getElementById("acervoHeader").innerHTML}</div>
  <div class="wrap page" id="workspace"></div><dialog class="drawer" aria-labelledby="drawerTitle"></dialog>`;
     }
     function home() {
@@ -319,9 +318,9 @@ window.estudioAcervo = function ({
             })().finally(() => (syncing = null));
         return syncing;
     }
-    const queryPeople = async (q, tipo, page) => {
+    const queryPeople = async (q, tipo, page, modo = "lista") => {
         await sync();
-        return api("/lista?" + new URLSearchParams({ q, tipo, page }));
+        return api("/lista?" + new URLSearchParams({ q, tipo, page, modo }));
     };
     function profileLink(p, extra = "") {
         return link(
@@ -352,9 +351,7 @@ window.estudioAcervo = function ({
                         );
                     })
                     .join("") || empty("Nenhuma ficha encontrada.") + action("new", "Novo caso")) +
-                (peoplePage > 1 || r.mais
-                    ? `<div class="flex space pager">${peoplePage > 1 ? action("previous", "Anterior") : ""}Página ${peoplePage}${r.mais ? action("next", "Próxima") : ""}</div>`
-                    : "");
+                paginacaoEstudio(peoplePage, r.paginas);
         } catch (e) {
             if (turn === epoch && seq === peopleRequest) $("#results").innerHTML = empty(e.message);
         }
@@ -365,6 +362,8 @@ window.estudioAcervo = function ({
             name === "resumo" && /^\d+$/.test(id) ? name : sections.includes(name) ? name : "inicio";
         root.hidden = false;
         root.innerHTML = chrome();
+        $("#acervoTheme").innerHTML = icon(document.body.classList.contains("dark") ? "sun" : "moon");
+        $(".newcase").insertAdjacentHTML("afterbegin", icon("plus"));
         const main = $("#workspace");
         window.scrollTo(0, 0);
         try {
@@ -443,7 +442,7 @@ window.estudioAcervo = function ({
     function openPanel(mode, extra = {}) {
         closePanel();
         const el = $("dialog"),
-            d = { el, mode, step: 0, query: "", type: "", page: 1, offset: 0, seq: 0, ...extra };
+            d = { el, mode, step: 0, query: "", type: "", page: 1, seq: 0, ...extra };
         dialogState = d;
         el.showModal();
         el.oncancel = () => {
@@ -601,10 +600,10 @@ window.estudioAcervo = function ({
         $("#pickList").innerHTML = empty("Buscando fichas…");
         $(".dpages").innerHTML = "";
         try {
-            const r = await queryPeople(d.query, d.type, d.page);
+            const r = await queryPeople(d.query, d.type, d.page, "seletor");
             if (d !== dialogState || seq !== d.seq || d.step) return;
             d.rows = r.pessoas;
-            d.more = r.mais;
+            d.pages = r.paginas;
             showChoices(d);
         } catch (e) {
             if (d === dialogState && d.seq === seq)
@@ -616,8 +615,7 @@ window.estudioAcervo = function ({
         if (!box || !d.rows) return;
         const body = $(".dbody");
         body.scrollTop = 0;
-        const available = body.getBoundingClientRect().bottom - box.getBoundingClientRect().top - 10;
-        let stop = d.offset;
+        let stop = 0;
         box.replaceChildren();
         const taken = new Set((caseData?.fichas || []).map((p) => p.id));
         while (stop < d.rows.length) {
@@ -634,29 +632,13 @@ window.estudioAcervo = function ({
                     included ? "disabled" : "",
                 ),
             );
-            if (stop > d.offset && box.offsetHeight > available) {
-                box.lastElementChild.remove();
-                break;
-            }
             stop++;
         }
         if (!d.rows.length)
             box.innerHTML =
                 empty("Nenhuma ficha encontrada. Use o documento completo para iniciar um novo caso.") +
                 link("#casos", "Ver casos");
-        if (!d.offset) d.capacity = stop;
-        d.limit = stop;
-        const count = (d.page - 1) * 40;
-        $(".dpages").innerHTML =
-            (d.offset || d.page > 1
-                ? action("prevRows", icon("back"), "round", 'aria-label="Anteriores"')
-                : "") +
-            (stop
-                ? '<span class="sub">' + (count + d.offset + 1) + "–" + (count + stop) + "</span>"
-                : "") +
-            (d.more || stop < d.rows.length
-                ? action("nextRows", icon("arrow"), "round", 'aria-label="Próximas"')
-                : "");
+        $(".dpages").innerHTML = paginacaoEstudio(d.page, d.pages);
     }
     function target(d) {
         return `<div class="flex dperson">${avatar(d.p)}${pair(personName(d.p), personLabel(d.p))}${action("swap", "Trocar")}</div>`;
@@ -799,19 +781,16 @@ window.estudioAcervo = function ({
         else body += action("startGoal", "Criar caso e abrir quadro", "link fullLink");
         flowPanel(d, body, back + link("#perfil/" + Number(p.id), "Abrir ficha " + arrow, "primary"));
     }
-    function pager(d, next) {
-        if (next && d.limit < d.rows.length) {
-            d.offset = d.limit;
-            showChoices(d);
-        } else if (!next && d.offset > 0) {
-            d.offset = Math.max(0, d.offset - (d.capacity || 1));
-            showChoices(d);
-        } else {
-            d.page += next ? 1 : -1;
-            d.offset = 0;
-            loadChoices(d);
+    root.addEventListener("paginar", (event) => {
+        if (event.target.closest(".dpages")) {
+            dialogState.page = event.detail;
+            loadChoices(dialogState);
+        } else if (event.target.closest("#results")) {
+            peoplePage = event.detail;
+            peopleList();
+            window.scrollTo(0, 0);
         }
-    }
+    });
     function openNew(d, goal) {
         const doc = compactDocument(d?.p?.documento || d?.query || $("#target")?.value || "");
         closePanel();
@@ -881,12 +860,7 @@ window.estudioAcervo = function ({
             case "pickType":
                 d.type = param;
                 d.page = 1;
-                d.offset = 0;
                 pickPerson(d);
-                break;
-            case "prevRows":
-            case "nextRows":
-                pager(d, name === "nextRows");
                 break;
             case "review":
                 review(d);
@@ -915,12 +889,6 @@ window.estudioAcervo = function ({
                     "peopleType",
                 );
                 await peopleList();
-                break;
-            case "previous":
-            case "next":
-                peoplePage += name === "next" ? 1 : -1;
-                await peopleList();
-                window.scrollTo(0, 0);
                 break;
             case "retry":
                 leave();
@@ -967,7 +935,6 @@ window.estudioAcervo = function ({
             const d = dialogState;
             d.query = el.value.trim();
             d.page = 1;
-            d.offset = 0;
             d.rows = null;
             d.seq++;
             $("#pickList").innerHTML = empty("Buscando…");
@@ -1004,11 +971,5 @@ window.estudioAcervo = function ({
             $("#pickList button:not([disabled])")?.focus();
         }
     };
-    window.addEventListener("resize", () => {
-        if (dialogState && $("#pickList")) {
-            dialogState.offset = 0;
-            showChoices(dialogState);
-        }
-    });
     return { show, leave };
 };

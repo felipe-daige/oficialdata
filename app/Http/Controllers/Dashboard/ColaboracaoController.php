@@ -71,8 +71,17 @@ class ColaboracaoController extends Controller
             'revisao' => (clone $tarefas)->where('status', 'em_revisao')->count(),
         ];
 
+        $assuntos = $query->orderByDesc('updated_at')->orderByDesc('id')->paginate(20)->withQueryString();
+        if ($request->boolean('estudio')) {
+            app(EstudioController::class)->conta();
+            abort_unless(in_array($aba, ['minhas', 'equipe'], true), 404);
+
+            return response()->view('autenticado.investigacao.tarefas', compact('assuntos', 'aba', 'status', 'resumo', 'filtros'))
+                ->header('Cache-Control', 'private, no-store');
+        }
+
         return $this->pagina($request, 'index', [
-            'assuntos' => $query->orderByDesc('updated_at')->paginate(20)->withQueryString(),
+            'assuntos' => $assuntos,
             'aba' => $aba, 'status' => $status, 'resumo' => $resumo, 'origem' => $origem, 'filtros' => $filtros,
             'membros' => $this->colaboracao->membros($contexto),
             'avisos' => $this->colaboracao->avisos($contexto)->whereNull('lido_em')->count(),

@@ -11,6 +11,10 @@ tags: [produtos, monitoramento-processos]
 
 Log de 20/12/2026 — Visão geral, carteira, agenda e OAB usam as margens do Estúdio. A agenda mantém o aviso de prazos.
 
+- [x] 20/12/2026 — A carteira, a agenda, a caixa, a trilha, os documentos e os quadros usam o [seletor compartilhado](../../plataforma/sidebar.md#navegação-do-estúdio).
+
+Log 20/12/2026 — Validados o total de páginas da caixa, a troca de página no seletor de quadros e o cabeçalho com tema.
+
 - [x] 20/12/2026 — No quadro de Processos, clicar fora do painel lateral fecha a trilha. A seleção de outro processo e o arraste do quadro continuam disponíveis.
 
 Log de 20/12/2026 — Regressão do Estúdio de Processos em seis tamanhos nos temas claro e escuro.
@@ -21,7 +25,7 @@ Log de 20/12/2026 — Regressão do Estúdio de Processos em seis tamanhos nos t
 
 A carteira envia apenas as marcas dos tribunais presentes, com o recorte de `LogoTribunal` e as imagens locais de `LogoMiniatura`. Uma marca ausente ou indisponível dá lugar ao ícone de tribunal. A [marca oficial da OAB](https://www.oab.org.br/institucionalinstituicao/marcaoficial) usa o [arquivo da OAB Nacional](https://s.oab.org.br/imagens/marcas-oab/oab/positiva/2x/oab-nc.png) salvo em `public/images/orgaos/oab-nacional.png`. Ela identifica a inscrição. O canal de publicação continua identificado como DJEN.
 
-O seletor de quadros reúne o cadastro vinculado e as partes dos polos ativo e passivo identificados por `PolosProcesso`. A apresentação usa `TextoOficial` para nomes em caixa alta, `PolosDoCabecalho` para separar o papel processual e `TextoProcessual` para encurtar a classe, o assunto e a unidade sem alterar o cadastro. Cada processo aparece uma vez por nome, mesmo se o nome se repetir no mesmo polo. Quando faltam cadastro e polos, o CNJ identifica o quadro individual. A classe ou o tribunal dão o título. A busca por parte, CNJ, tribunal, classe, assunto ou unidade abrange toda a carteira. Em Lista, ela fica restrita ao quadro aberto. Cada painel mostra mais 30 itens por vez. Detalhes exibe os nomes completos, o assunto e as origens disponíveis.
+O seletor de quadros reúne o cadastro vinculado e as partes dos polos ativo e passivo identificados por `PolosProcesso`. A apresentação usa `TextoOficial` para nomes em caixa alta, `PolosDoCabecalho` para separar o papel processual e `TextoProcessual` para encurtar a classe, o assunto e a unidade sem alterar o cadastro. Cada processo aparece uma vez por nome, mesmo se o nome se repetir no mesmo polo. Quando faltam cadastro e polos, o CNJ identifica o quadro individual. A classe ou o tribunal dão o título. A busca por parte, CNJ, tribunal, classe, assunto ou unidade abrange toda a carteira. Em Lista, ela fica restrita ao quadro aberto. Cada painel mostra até 30 itens por página. Detalhes exibe os nomes completos, o assunto e as origens disponíveis.
 
 Log 20/12/2026 — O seletor e a lista compartilham a prévia dos processos. Links diretos para `#quadro` e `#alertas` funcionam também ao mudar de endereço na mesma aba. O teste `tests/Browser/estudio-processos.mjs` cobre busca, painéis, abertura de trilha e acesso à OAB nos dois temas.
 
@@ -29,7 +33,7 @@ A Visão geral mostra a agenda, a próxima providência e até cinco atos para l
 
 A carteira mantém os vínculos de `processo_pasta_itens`. Mover a partir de uma pasta solta só esse vínculo. Em Todos, quem está em uma pasta troca de pasta e quem já está em várias recebe mais uma. Avulsos remove os vínculos das pastas da conta. Excluir uma pasta preserva processos, prazos e monitoramentos. A ficha de origens distingue OAB, descoberta por vigilância, vigilância vinculada à parte no mesmo tribunal e grau, correspondência por nome e identificação por documento ou CNJ. As tabelas da descoberta são opcionais.
 
-A caixa unifica as publicações do DJEN e movimentações visíveis do tribunal. Publicações repetidas em duas OABs têm uma entrada por processo e ID nacional. A trilha também exibe o histórico e os atos internos. A leitura explícita prevalece sobre a visita ao processo e não altera o envio de avisos. `AtosEstudio` aplica a mesma trava comercial de `LinhaDoTempoProcesso` ao resumo, ao detalhe e à associação de um ato com uma nota ou compromisso. A página de atos tem cem itens. O texto integral é carregado quando aberto. Busca e filtros de texto na caixa e na trilha atuam sobre os itens carregados. Para acessar os demais, use Carregar mais. A ficha atual continua disponível para os demais serviços e marcos do processo.
+A caixa unifica as publicações do DJEN e movimentações visíveis do tribunal. Publicações repetidas em duas OABs têm uma entrada por processo e ID nacional. A trilha também exibe o histórico e os atos internos. A leitura explícita prevalece sobre a visita ao processo e não altera o envio de avisos. `AtosEstudio` aplica a mesma trava comercial de `LinhaDoTempoProcesso` ao resumo, ao detalhe e à associação de um ato com uma nota ou compromisso. A página de atos tem cem itens. O texto integral é carregado quando aberto. Busca e filtros de texto na caixa e na trilha atuam sobre a página exibida. O seletor acessa as demais páginas. A ficha atual continua disponível para os demais serviços e marcos do processo.
 
 A agenda separa as datas de `AgendaPrazos` dos compromissos manuais. O início de prazo e a audiência informados pelo tribunal são de leitura. A equipe pode criar compromissos, remarcar por arraste com confirmação, concluir e desfazer. Datas e horas manuais usam São Paulo e ficam no Estúdio. A agenda externa `.ics` e o cálculo dos prazos oficiais não mudaram.
 

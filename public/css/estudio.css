@@ -4143,3 +4143,82 @@ body.dark #pfV4 {
 #pfV4 #pfSources :is(.pfOrigin, .evidence) {
     column-gap: var(--pf-mark-gap);
 }
+
+/* Navegação autenticada do Estúdio */
+#rail {
+    padding-block: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: #547293 transparent;
+}
+#rail #brand { margin-bottom: 10px; }
+#rail nav, #rail footer { gap: 3px; }
+#rail :is(a, button) { min-height: 42px; padding-block: 8px; }
+#rail .accountLinks, #rail footer {
+    border-top: 1px solid #ffffff24;
+    padding-top: 9px;
+}
+#rail .accountLinks { margin-block: 9px; }
+#rail :focus-visible { outline: 2px solid #90caff; outline-offset: -2px; }
+#rail :is(a, button):hover, #rail .selected { color: white; }
+#rail .selected { background: #2459a5; }
+.expanded #rail { width: min(288px, 90vw); }
+.expanded #rail :is(a, button) { font-size: 16px; gap: 12px; }
+.expanded #rail #brand { font-size: 18px; }
+.expanded #rail .planCard {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    padding: 14px;
+    margin-bottom: 6px;
+    border: 1px solid #ffffff29;
+    border-radius: 14px;
+    background: #19385d;
+    color: #fff;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+    font-size: 14px;
+}
+.expanded #rail .planCard:hover { background: #224777; }
+.planName { font-size: 16px; font-weight: 650; }
+.planCard > span:not(.planName) { grid-column: 1 / -1; }
+.quotaTitle { color: #bdd6f7; }
+.quota {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+}
+.quotaTrack {
+    grid-column: 1 / -1;
+    border-radius: 8px;
+    background: #496584;
+}
+.quotaTrack span {
+    display: block;
+    height: 5px;
+    border-radius: inherit;
+    background: #6be3c6;
+}
+header #theme {
+    border-radius: 50%;
+    padding: 0;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    align-self: center;
+}
+.workspace header.topbar, .topbar header.line {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+}
+@media (max-width: 820px) {
+    .expanded #rail :is(a, button) { min-height: 46px; }
+}
+@media (min-width: 821px) and (max-height: 850px) {
+    #rail :is(a, button) { min-height: 36px; padding-block: 6px; }
+    #rail nav, #rail footer { gap: 1px; }
+    .expanded #rail .planCard { padding: 10px 14px; gap: 5px; }
+}

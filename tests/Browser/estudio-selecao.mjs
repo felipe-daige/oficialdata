@@ -1,8 +1,9 @@
+import { componentes } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
-const template = readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8")
+const template = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
     .match(/<template id="catalogTemplate">[\s\S]*?<\/template>/)[0]
     .replace(/<link[^>]+>/, "<style>" + readFileSync("public/css/estudio-catalogo.css", "utf8") + "</style>");
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -11,6 +12,8 @@ try {
         const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1080 : 740 } });
         await page.setContent(template + '<div id="workspace"></div>');
         await page.addStyleTag({ path: "public/css/estudio.css" });
+
+        await page.addScriptTag({ path: "public/js/estudio-paginacao.js" });
         await page.addScriptTag({ path: "public/js/estudio-catalogo.js" });
         await page.evaluate(() => {
             const shadow = document.querySelector("#workspace").attachShadow({ mode: "open" });

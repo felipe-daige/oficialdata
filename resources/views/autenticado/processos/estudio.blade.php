@@ -6,6 +6,8 @@
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#102642">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script defer src="/js/estudio-paginacao.js?v={{ filemtime(public_path('js/estudio-paginacao.js')) }}"></script>
+    <script defer src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
     <title>Processos · Estúdio OficialData</title>
     <link rel="stylesheet" href="/css/estudio.css?v={{ filemtime(public_path('css/estudio.css')) }}">
     <link rel="stylesheet" href="/css/estudio-processos.css?v={{ filemtime(public_path('css/estudio-processos.css')) }}">
@@ -13,9 +15,16 @@
     <script src="/js/estudio-processos.js?v={{ filemtime(public_path('js/estudio-processos.js')) }}" defer></script>
 </head>
 <body>
-    @include('autenticado.investigacao._sidebar-estudio')
+    <x-estudio.sidebar />
     <main>
-        <header id="appbar"><button id="menu" aria-label="Abrir menu"></button></header>
+        <x-estudio.header id="appbar">
+            <div class="identity">
+                <button id="menu" aria-label="Abrir menu"></button>
+                <button class="wordmark" onclick="visit('home')">Estúdio</button>
+            </div>
+            <nav class="sectionNav" aria-label="Processos"></nav>
+            <div class="flex quick"></div>
+        </x-estudio.header>
         <section id="content" aria-label="Área de trabalho">
             <noscript>Ative o JavaScript ou <a href="{{ route('app.processos.index') }}">abra a versão atual de Processos</a>.</noscript>
         </section>

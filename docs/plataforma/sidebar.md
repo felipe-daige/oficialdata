@@ -1,11 +1,25 @@
 ---
 status: concluido
-atualizado: 2026-12-19
+atualizado: 2026-12-20
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
 
 ## Navegação do produto
+
+### Navegação do Estúdio
+
+- [x] 20/12/2026 — Cabeçalho compacto em Equipe, Planos e preços, Tarefas e Relatórios, com o resumo e as ações da conta.
+
+Log 20/12/2026 — O painel usa as margens compartilhadas do Estúdio e dispensa a descrição fixa.
+
+- [x] 20/12/2026 — O piloto usa `x-estudio.sidebar`, `x-estudio.header` e `estudio-navegacao.js`. O tema fica no cabeçalho. O menu mostra perfil, saída por POST, plano e cotas livres de `FranquiaConsumo`. A barra expande por foco, ponteiro ou toque e fecha com Escape.
+- Relatórios, Tarefas, Equipe e Planos e preços usam as rotas autenticadas com `estudio=1`. O piloto exige titular administrador com acesso a consultas, além das permissões de cada tela. A comparação mensal em `/app/planos?estudio=1` usa `MatrizPlanos` e encaminha a contratação para a tela atual.
+- `estudio-paginacao.js` registra `od-paginacao`. Listas locais chamam `paginacaoEstudio(atual, total)` e tratam o evento `paginar` com páginas a partir de 1. Views Blade usam `x-estudio.paginacao` com paginador e filtros na URL. Acima de 100 páginas o controle recebe o número digitado.
+
+Log 20/12/2026 — Conferidos os atalhos, a troca de tema e a paginação em Chromium com dados de teste.
+
+### Histórico do menu
 
 Log 19/12/2026 — Atalhos diretos ao Estúdio e navegação por toque entre as três seções do piloto.
 
