@@ -11,6 +11,14 @@ tags: [produtos, monitoramento-processos]
 
 Log 20/12/2026 — Verificados os seis tamanhos do teste de navegador, inclusive OAB e alertas em 1024 × 575.
 
+- [x] 20/12/2026 — Processos conserva 1.580 px de largura máxima. A carteira adapta as colunas à largura disponível depois de fixar o menu.
+
+Log 20/12/2026 — Verificadas a carteira e a agenda com menu fixo em cinco larguras de notebook.
+
+- [x] 20/12/2026 — A visão geral abre com “Processos” e atalhos para itens não lidos e compromissos de hoje quando houver. Minha carteira mantém a contagem.
+
+Log de 20/12/2026 — Visão geral, carteira, agenda e OAB usam as margens do Estúdio. A agenda mantém o aviso de prazos.
+
 - [x] 20/12/2026 — A carteira, a agenda, a caixa, a trilha, os documentos e os quadros usam o [seletor compartilhado](../../plataforma/sidebar.md#navegação-do-estúdio).
 
 Log 20/12/2026 — Validados o total de páginas da caixa, a troca de página no seletor de quadros e o cabeçalho com tema.

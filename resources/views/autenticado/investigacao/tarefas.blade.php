@@ -1,4 +1,4 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Tarefas', 'descricao' => 'Veja os prazos e acompanhe o trabalho da equipe.'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Tarefas'])
 
 @section('acao')
     <a class="primary" id="add" href="{{ route('app.tarefas.create') }}" aria-label="Nova tarefa"><span data-icon="plus"></span>Nova<span class="pc">tarefa</span></a>

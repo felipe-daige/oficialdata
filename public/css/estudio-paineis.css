@@ -841,7 +841,6 @@ dialog summary {
             flex-direction: column;
             align-items: stretch;
         }
-        .intro p,
         .columns,
         .down .pc {
             display: none;
@@ -1287,3 +1286,42 @@ body[data-painel]:has(dialog[open]) { overflow: hidden; }
 .offerPrice strong { display: block; color: var(--ink); font-size: 23px; }
 .reportOffers a { justify-content: center; font-size: 14px; text-align: center; }
 #pedidos { margin: 32px 0 16px; scroll-margin-top: calc(var(--studio-height) + 16px); }
+
+@media (min-width: 821px) {
+    .wrap {
+        width: 100%;
+        max-width: var(--studio-width);
+        padding-inline: var(--studio-x);
+    }
+    .intro {
+        margin: var(--studio-y) 0 var(--studio-gap);
+        align-items: center;
+        flex-direction: row;
+    }
+    [data-painel="Documentos"] #summary {
+        display: grid;
+        grid-template-columns: auto auto;
+        align-items: center;
+        gap: 0 16px;
+    }
+    [data-painel="Documentos"] #summary .line {
+        display: contents;
+    }
+    [data-painel="Documentos"] #summary .line > span {
+        display: none;
+    }
+    [data-painel="Documentos"] #summary a {
+        grid-area: 1 / 2;
+    }
+    [data-painel="Documentos"] .track {
+        grid-column: 1 / -1;
+        margin-top: 0;
+    }
+    [data-painel="Monitoramento"] #summary {
+        padding: 6px 12px;
+    }
+    .intro h1 {
+        font: var(--studio-title);
+        letter-spacing: -0.04em;
+    }
+}

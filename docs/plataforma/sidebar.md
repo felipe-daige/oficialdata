@@ -13,6 +13,14 @@ tags: [plataforma, sidebar]
 
 Log 20/12/2026 — Posição do tema conferida no navegador nos cinco painéis e nos dois temas. Os estilos comuns ficam em `estudio-navegacao.css`.
 
+- [x] 20/12/2026 — Menu do Estúdio com 64 px recolhido e 248 px aberto no desktop. A partir de 1.200 px, o alfinete fixa o menu e reserva a largura na página. Sem escolha salva, a fixação começa em 1.600 px.
+
+Log 20/12/2026 — A preferência `od-estudio-menu-fixo` fica no navegador. Foco e ponteiro abrem sobre o conteúdo. O celular mantém o menu por toque e o fechamento por Escape.
+
+- [x] 20/12/2026 — Cabeçalho compacto em Equipe, Planos e preços, Tarefas e Relatórios, com o resumo e as ações da conta.
+
+Log 20/12/2026 — O painel usa as margens compartilhadas do Estúdio e dispensa a descrição fixa.
+
 - [x] 20/12/2026 — O piloto usa `x-estudio.sidebar`, `x-estudio.header` e `estudio-navegacao.js`. O tema fica no cabeçalho. O menu mostra perfil, saída por POST, plano e cotas livres de `FranquiaConsumo`. A barra expande por foco, ponteiro ou toque e fecha com Escape.
 - Relatórios, Tarefas, Equipe e Planos e preços usam as rotas autenticadas com `estudio=1`. O piloto exige titular administrador com acesso a consultas, além das permissões de cada tela. A comparação mensal em `/app/planos?estudio=1` usa `MatrizPlanos` e encaminha a contratação para a tela atual.
 - `estudio-paginacao.js` registra `od-paginacao`. Listas locais chamam `paginacaoEstudio(atual, total)` e tratam o evento `paginar` com páginas a partir de 1. Views Blade usam `x-estudio.paginacao` com paginador e filtros na URL. Acima de 100 páginas o controle recebe o número digitado.

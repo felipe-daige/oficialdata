@@ -54,8 +54,32 @@ window.navegacaoEstudio = (onThemeChange) => {
     $("#menu").innerHTML = icon("menu");
     const rail = $("#rail"),
         wide = matchMedia("(min-width:821px)");
+    const pin = $("#railPin");
+    const canPin = matchMedia("(min-width:1200px)");
+    const desktop = matchMedia("(min-width:1600px)");
+    const key = "od-estudio-menu-fixo";
+    let preference = null;
+    try { preference = localStorage.getItem(key); } catch {}
+    let pinned = false;
     let menuOrigin;
+
+    function updateRail() {
+        const previous = pinned;
+        pinned = canPin.matches && (preference === null ? desktop.matches : preference === "1");
+        document.body.classList.toggle("railPinned", pinned);
+        pin.setAttribute("aria-pressed", String(pinned));
+        pin.title = pinned ? "Desafixar menu" : "Fixar menu";
+        railOpen(pinned);
+        if (previous !== pinned) window.dispatchEvent(new Event("estudio:rail"));
+    }
+    function togglePin() {
+        preference = pinned ? "0" : "1";
+        try { localStorage.setItem(key, preference); } catch {}
+        updateRail();
+    }
+    pin.onclick = togglePin;
     function railOpen(open) {
+        open = pinned || open;
         const mobileOpen = open && !wide.matches;
         if (mobileOpen && !document.body.classList.contains("expanded")) {
             menuOrigin = document.activeElement?.shadowRoot?.activeElement || document.activeElement;
@@ -73,8 +97,8 @@ window.navegacaoEstudio = (onThemeChange) => {
             b.title = open ? "Recolher menu" : "Expandir menu";
         }
     }
-    railOpen(false);
-    wide.addEventListener("change", () => railOpen(false));
+    updateRail();
+    for (const query of [wide, canPin, desktop]) query.addEventListener("change", updateRail);
     rail.onpointerenter = (e) => {
         if (wide.matches && e.pointerType === "mouse") railOpen(true);
     };
@@ -88,7 +112,7 @@ window.navegacaoEstudio = (onThemeChange) => {
         if (wide.matches && !rail.contains(e.relatedTarget)) railOpen(false);
     };
     $("#brand").onclick = $("#menu").onclick = () =>
-        railOpen(!document.body.classList.contains("expanded"));
+        pinned ? togglePin() : railOpen(!document.body.classList.contains("expanded"));
     document.addEventListener("keydown", (e) => {
         if (e.key === "Tab" && !wide.matches && document.body.classList.contains("expanded")) {
             const edge = e.shiftKey ? $("#brand") : $("#studioLogout");
@@ -98,7 +122,7 @@ window.navegacaoEstudio = (onThemeChange) => {
             }
         }
         if (
-            e.key === "Escape" &&
+            !pinned && e.key === "Escape" &&
             document.body.classList.contains("expanded")
         ) {
             e.stopImmediatePropagation();

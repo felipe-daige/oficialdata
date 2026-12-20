@@ -8,6 +8,12 @@
     box-sizing: border-box;
 }
 :root {
+    --studio-width: 1400px;
+    --studio-x: clamp(18px, 2.5vw, 48px);
+    --studio-y: clamp(12px, 2.5vh, 28px);
+    --studio-gap: clamp(12px, 2vh, 20px);
+    --studio-bar: clamp(52px, 8.5vh, 64px);
+    --studio-title: 680 28px/1.2 Inter, sans-serif;
     --bg: #f5f8fd;
     --paper: white;
     --ink: #102746;
@@ -19,7 +25,8 @@
     --hint: #aa5109;
     --line: #83a2c9;
     --shadow: 0 3px 8px #1223430d;
-    --rail: 70px;
+    --rail: 64px;
+    --rail-open: 248px;
 }
 .dark {
     color-scheme: dark;

@@ -13,6 +13,18 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 Log 20/12/2026 — O catálogo acompanha o tema da página pelo elemento raiz no Shadow DOM.
 
+- [x] 20/12/2026 — As telas gerais do Estúdio usam largura máxima de 1.400 px. Consultas mostra até quatro fichas recentes, prioriza a seleção e mantém a busca e a lista completa.
+
+Log 20/12/2026 — Quatro fichas, total e revisão visíveis em 1.280 × 720. A rede continua usando a área disponível.
+
+- [x] 20/12/2026 — Na lista de Casos, nomes longos ficam em uma linha com reticências conforme a largura disponível. A busca, o leitor de tela e a dica ao passar o mouse preservam o nome completo.
+
+- [x] 20/12/2026 — Títulos e margens do Estúdio usam as variáveis de `estudio.css`. Casos e Pessoas dispensam as instruções fixas. Consultas distribui os destaques pela altura disponível e identifica a revisão gratuita no Histórico.
+
+Log de 20/12/2026 — Em notebook e desktop, margens fluidas compartilhadas. A partir de 921 px os destaques e a seleção de fichas terminam juntos. Busca, filtros e listas extensas mantêm rolagem.
+
+- [x] 20/12/2026 — A lista de Casos mantém três colunas de ações com ícones. “Sem ficha” ocupa a coluna central quando não há perfil do alvo. No celular os rótulos são Caso, Ficha e Quadro.
+
 - [x] 20/12/2026 — [Navegação compartilhada](../../plataforma/sidebar.md#navegação-do-estúdio) e salto de página em Pessoas, seleção de fichas, catálogo e histórico. A lista usa 40 pessoas, o seletor usa 5 e o catálogo mostra até 12 consultas por página.
 
 Log 20/12/2026 — Testados o seletor no painel e na lista e a troca de tema nos dois tamanhos de dispositivo.
@@ -124,6 +136,10 @@ Log de 20/12/2026 — Filtros, detalhes e envio revisados em claro e escuro com 
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Teste de Casos em Chromium com nome de 120 caracteres e busca pelo trecho oculto, nos dois temas em 320, 390, 820 e 1440 px.
+
+- 20/12/2026 — Alinhamento e navegação verificados no Chromium em seis larguras nos temas claro e escuro, com casos sintéticos com e sem ficha.
 
 - 20/12/2026 — Navegação de Casos verificada no Chromium com dados sintéticos nos dois temas. Pest cobre a abertura local sem criar ficha para a raiz provisória.
 

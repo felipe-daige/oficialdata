@@ -1,4 +1,4 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Equipe', 'descricao' => 'Confira quem tem acesso à conta e os convites pendentes.'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Equipe'])
 
 @section('acao')
     <a class="primary" id="add" href="{{ route('app.equipe.index') }}">Gerenciar<span class="pc">equipe</span></a>

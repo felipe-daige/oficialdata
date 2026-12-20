@@ -1,4 +1,4 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Planos e preços', 'descricao' => 'Compare as mensalidades e o que cada plano inclui.'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo' => 'Planos e preços'])
 
 @section('acao')
     <a class="primary" id="add" href="{{ route('app.planos') }}">Assinatura</a>

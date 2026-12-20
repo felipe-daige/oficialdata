@@ -7,6 +7,10 @@ tags: [produtos, tarefas, equipe, colaboracao]
 
 # Tarefas e conversas da equipe
 
+- [x] 20/12/2026 — Cabeçalho compacto em Tarefas, com o resumo e as ações da conta.
+
+Log 20/12/2026 — O painel usa as margens compartilhadas do Estúdio e dispensa a descrição fixa.
+
 - [x] 20/12/2026 — `/app/tarefas?estudio=1` mostra as tarefas visíveis com busca, situação e seleção pessoal ou da equipe.
 
 Log 20/12/2026 — Lista integrada ao Estúdio com criação e detalhe nas rotas de colaboração.

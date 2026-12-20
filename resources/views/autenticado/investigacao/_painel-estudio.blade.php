@@ -23,7 +23,7 @@
         <div class="line intro">
             <div class="panelIntro">
                 <div class="panelHeading"><h1>{{ $titulo }}</h1>@yield('acao')</div>
-                <p>{{ $descricao }}</p>
+                @isset($descricao)<p>{{ $descricao }}</p>@endisset
             </div>
             <div id="summary">@yield('resumo')</div>
         </div>

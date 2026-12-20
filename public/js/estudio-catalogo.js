@@ -421,6 +421,7 @@ window.estudioCatalogo = function ({
       q = $("search").value,
       has = state || type || scope,
       normal = !q && !has && !cat;
+    $("main").classList.toggle("highlights", normal);
     inlineFilters(normal, has);
     let title = cat > 1 ? groupNames[cat] : q ? "Resultados" : "Todas as consultas";
     let tags = [
@@ -495,8 +496,9 @@ window.estudioCatalogo = function ({
     return false;
   }
 
+  const historyLabel = I("clock") + 'Histórico <span class="historyHint">Rever grátis</span>';
   function setup() {
-    $("history").innerHTML = I("clock") + "Histórico";
+    $("history").innerHTML = historyLabel;
     quick();
     $("lens").innerHTML = I("lens");
     $("whoIcon").innerHTML = I("user");
@@ -536,13 +538,16 @@ window.estudioCatalogo = function ({
       "</div>"
     );
   }
-  function matchList(value, arr, action, short = false) {
+  function matchList(value) {
     let a = matches(value);
-    if (short && !value) a = a.slice(0, 3);
-    if (short && who.some((j) => !a.includes(j)) && !value)
-      a = [...who, ...a.filter((j) => !who.includes(j))].slice(0, 3);
+    if (!value) {
+      const recent = a.slice(0, 4);
+      a = who.some(j => !recent.includes(j))
+        ? [...who, ...recent.filter(j => !who.includes(j))].slice(0, 4)
+        : recent;
+    }
     return (
-      a.map((j) => person(j, arr, action)).join("") ||
+      a.map((j) => person(j, who, "p")).join("") ||
       '<div class="empty">Nenhuma ficha encontrada.<br>' + btn("adddoc", "Usar CPF ou CNPJ") + "</div>"
     );
   }
@@ -557,7 +562,7 @@ window.estudioCatalogo = function ({
           ? who.length + (who.length === 1 ? " ficha selecionada" : " fichas selecionadas")
           : "Recentes") +
       "</div>" +
-      matchList(v, who, "p", true) +
+      matchList(v) +
       '<div class="between pickLinks">' +
       btn("people", who.length ? "Editar seleção" : "Ver todos " + I("right")) +
       btn("batch", I("clip") + "Colar lista") +
@@ -1588,7 +1593,7 @@ window.estudioCatalogo = function ({
     $("main").hidden = active;
     $("archive").hidden = !active;
     $("history").dataset.a = active ? "home" : "history";
-    $("history").innerHTML = active ? I("back") + "Consultas" : I("clock") + "Histórico";
+    $("history").innerHTML = active ? I("back") + "Consultas" : historyLabel;
     window.scrollTo(0, active ? 0 : catalogY);
     if (!active) {
       clearTimeout(archiveTimer);

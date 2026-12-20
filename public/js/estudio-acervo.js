@@ -257,12 +257,18 @@ window.estudioAcervo = function ({
         const title = c.nome && !c.placa && !c.telefone && !normalizeText(name).startsWith(normalizeText(c.nome.trim()))
             && compactDocument(c.nome) !== c.alvo_documento ? c.nome : "";
         const meta = ["#" + c.id, title, c.tarefa].filter(Boolean).join(" · ");
-        const identity = `<span class="grow stack"><b>${esc(name)}</b><span class="sub caseDocument">${esc(detail)}</span><span class="sub caseMeta">${esc(meta)}</span></span>`;
+        const identity = `<span class="grow stack"><b title="${esc(name)}">${esc(name)}</b><span class="sub caseDocument">${esc(detail)}</span><span class="sub caseMeta">${esc(meta)}</span></span>`;
+        const button = (href, glyph, label, cls = "") =>
+            link(href, icon(glyph) + `<span><span class="verb">Abrir </span>${label}</span>`,
+                "link " + cls, `aria-label="Abrir ${label.toLowerCase()}"`);
+        const profileIcon = c.alvo_documento?.length === 14 ? "empresa" : "pessoa";
         return `<div class="caseEntry">${link(url, folderArt + identity + status(c.situacao) + '<span class="place sub">' + day(c.updated_at) + "</span>", "line", `aria-label="${esc(label)}"`)}
- <div class="caseActions">
-    ${link(url, icon("folder") + "Abrir caso")}
-    ${c.ficha_id ? link("#perfil/" + Number(c.ficha_id), icon("pessoa") + "Abrir ficha") : ""}
-    ${link("#caso/" + Number(c.id), icon("rede") + "Abrir quadro", "link canvasGo")}
+ <div class="caseActions" role="group" aria-label="Ações do caso #${Number(c.id)}">
+    ${button(url, "folder", "Caso")}
+    ${c.ficha_id
+        ? button("#perfil/" + Number(c.ficha_id), profileIcon, "Ficha")
+        : `<span class="noProfile">${icon(profileIcon)}Sem ficha</span>`}
+    ${button("#caso/" + Number(c.id), "rede", "Quadro", "canvasGo")}
  </div></div>`;
     }
     function renderCases() {
@@ -299,7 +305,7 @@ window.estudioAcervo = function ({
         const current = people ? peopleType : caseType;
         const kind = people ? "peopleType" : "caseType";
         return `<div class="shelf"><h1>${people ? "Pessoas e empresas" : "Casos"}</h1>
- <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select><p>${people ? "Abra a ficha para ver contatos, vínculos e o histórico de consultas." : "Abra o caso para revisar as próximas ações ou vá direto ao quadro."}</p></div>
+ <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select></div>
  ${people ? "" : action("new", icon("plus") + "Novo caso", "primary newcase")}<div class="flex tools">${people ? field("Nome, CPF, CNPJ ou caso", "search") : field("Buscar nos casos", "caseSearch", "", "Buscar por nome, documento, placa, telefone ou número do caso")}<div id="filters">${chips(filters, current, kind)}</div></div>
  <div class="box indexlist" id="results" aria-live="polite">Carregando…</div>`;
     }
