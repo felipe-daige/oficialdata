@@ -892,7 +892,8 @@ try {
             { chave: "cnd_municipal", nome: "CND Municipal", url: "/municipal?fonte=cnd_municipal" },
             { chave: "car_imovel", nome: "CAR", url: "/car" },
             { chave: "car_demonstrativo", nome: "Demonstrativo do CAR", url: "/demonstrativo" },
-            { chave: "ofac_sancoes", nome: "OFAC", url: "/ofac" },
+            { chave: "ofac_sancoes", nome: "OFAC", grupo: "Integridade e sanções", url: "/ofac", preco_label: "Fora da cota · R$ 0,50" },
+            ...Array.from({ length: 7 }, (_, i) => ({ chave: "ambiental_" + i, nome: "Consulta ambiental " + i, grupo: "Ambiental", url: "/ambiental/" + i })),
             { chave: "jucesp_nire_socio", nome: "JUCESP", url: "/jucesp" },
             { chave: "participacao_societaria", marca: brand, nome: "Participação societária (Receita Federal, base nacional)", url: "/rfb", preco_label: "Grátis" },
             { chave: "tjsp_eproc_distribuicao_primeiro_grau", nome: "TJSP · 1º grau", url: "/distribuicao" },
@@ -911,7 +912,7 @@ try {
         } }));
         await p.route("**/estudio/ficha/1", (r) => r.fulfill({ json: {
             ...responses.ficha, dados: {
-                ...responses.ficha.dados, situacao: null,
+                ...responses.ficha.dados, situacao: null, obito: null,
                 identidade: [
                     ...responses.ficha.dados.identidade,
                     { label: "Mãe", valor: "HELENA TELES" },
@@ -985,6 +986,29 @@ try {
         await p.locator('[data-preset=protestos] a[href="/protestos"]').waitFor();
         await p.locator('[data-preset=tjsp_eproc_distribuicao_primeiro_grau] a[href="/distribuicao"]').waitFor();
         assert.match(await p.locator(".vTags").innerText(), /Situação não consultada/);
+        assert.equal(await p.locator(".vTags button[data-check] svg:first-child").count(), 2);
+        await p.click('[data-check="cadastro"]');
+        await p.locator('#pfCheckDialog a[href="/detalhe"]').waitFor();
+        await p.locator("#pfCheckDialog button:disabled").waitFor();
+        await p.keyboard.press("Escape");
+        await p.click('[data-check="obito"]');
+        assert.equal(await p.locator("#pfCheckDialog button:disabled").count(), 2);
+        await p.keyboard.press("Escape");
+        const explore = p.locator("#pfExplore");
+        await explore.fill("sancoes");
+        await p.locator('#pfOptions a[href="/ofac"]').waitFor();
+        await explore.fill("inexistente");
+        await p.waitForSelector("#pfExtraEmpty");
+        await explore.fill("");
+        const group = p.locator(".pfTopic").filter({ hasText: "Ambiental" });
+        await group.locator("summary").click();
+        assert.equal(await group.locator(".pfOffer:visible").count(), 5);
+        await group.locator("button").click();
+        assert.equal(await group.locator(".pfOffer:visible").count(), 7);
+        await group.locator("summary").click();
+        await p.fill("#pfFind", "ofac");
+        await p.locator('#pfOptions a[href="/ofac"]').waitFor();
+        await p.fill("#pfFind", "");
         assert.doesNotMatch(await personal.locator("..").innerText(), /\bRegular\b/i);
         for (const theme of ["light", "dark"]) {
             const sizes = await p.locator(".pfPaper .offerPrice:visible").evaluateAll((buttons) =>
@@ -1011,10 +1035,17 @@ try {
         assert.equal(await p.locator("#match").innerText(), "2 fontes");
         await p.keyboard.press("Escape");
         catalog.push(responses.catalogo[0]);
+        catalog.push({ chave: "obito_registro", nome: "Registro de óbito", url: "/registro", preco_label: "R$ 8,00" });
         catalog.push({ chave: "cnd_federal", nome: "Certidão federal", url: "/federal", preco_label: "R$ 3,00" });
         await p.reload();
         await federal.locator('a[href="/federal"]').waitFor();
         assert.equal(await disabled.count(), 0);
+        await p.click('[data-check="cadastro"]');
+        await p.locator('#pfCheckDialog a[href="/consulta"]').waitFor();
+        await p.keyboard.press("Escape");
+        await p.click('[data-check="obito"]');
+        await p.locator('#pfCheckDialog a[href="/registro"]').waitFor();
+        await p.keyboard.press("Escape");
         await p.locator('[data-preset=cadastro_pf] a[href="/consulta"]').waitFor();
         await p.locator('[data-preset=cadastro_pf] a[href="/detalhe"]').waitFor();
         assert.match(await federal.innerText(), /R\$ 3,00/);
@@ -1051,6 +1082,8 @@ try {
         await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: [] }));
         await p.reload();
         await p.locator("[data-preset=cadastro]").getByText("Indisponível").waitFor();
+        assert.equal(await p.locator("[data-check=obito]").count(), 0);
+        await p.waitForSelector("#pfExtraEmpty");
         assert.equal(await p.locator(".pfMeter b").innerText(), "0 de 20");
         assert.deepEqual(await progress(), ["0/1","0/1","0/1","0/3","0/4","0/5","0/1","0/4"]);
         assert.equal(await p.locator("[data-preset=cadastro_pf], [data-preset=investigativa_cpf], [data-preset=renda_presumida]").count(), 0);

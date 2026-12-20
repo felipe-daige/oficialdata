@@ -9,6 +9,9 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — A situação do CPF ou CNPJ e o óbito (só PF) abrem atalhos com ícones. A ficha usa os resultados anteriores e o catálogo selecionável da conta. O preço aparece antes da revisão. Uma tentativa em andamento ou fonte fora da vitrine mantém a ação desabilitada. A indicação de ano de óbito na Receita é identificada separadamente da busca do registro.
+- [x] 20/12/2026 — Explorar por assunto reúne fontes disponíveis sem histórico e fora dos atalhos fixos. A busca filtra grupos, fontes e órgãos. Cada grupo mostra cinco itens antes da expansão e tem contagem própria, fora do progresso da ficha. As exclusões da ficha continuam acessíveis pelo catálogo completo conforme disponibilidade.
+
 - [x] 20/12/2026 — A ficha e o painel do Estúdio usam o selo de Consultas. `ResultadoDetalhePresenter::blocos(..., somenteClassificacao: true)` e `EstadoFonteConsulta::resultado` fornecem o texto, o estado e a cor do ponto do histórico. A apresentação preserva o estado de execução e a contagem. Consulta, reconsulta e indisponibilidade usam 40 px de altura no desktop e 44 px até 820 px.
 
 - [x] 20/12/2026 — Situação do CPF precede Dados pessoais. Ficha e painel combinam a identidade com os dados do quadro, preservam divergências, omitem “SEM DESCRIÇÃO.” e mostram a filiação em Parentes quando já existe o vínculo direto com o mesmo nome. O botão Indisponível mantém o formato da consulta com ícone de bloqueio e sem ação.
@@ -78,6 +81,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Mais consultas passou a se chamar Explorar por assunto e ganhou busca, índice e grupos expansíveis. O cabeçalho recebeu atalhos de cadastro e óbito.
 
 - 20/12/2026 — A ficha prioriza CPF e CNPJ. Em patrimônio e regularidade, buscas com seleção territorial vêm depois das nacionais. CAR e demonstrativo ficam no catálogo completo. As pesquisas por nome da OFAC, ONU e ICIJ ficam em Mais consultas e saem da contagem.
 
