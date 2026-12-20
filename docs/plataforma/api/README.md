@@ -827,6 +827,7 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-12-20 — [x] A [saúde dos relatórios](relatorios.md#saúde-das-fontes) identifica por produto as fontes cobertas por reserva e preserva o estado de cada origem.
 - 2026-12-20 — [x] O cabeçalho da documentação pública carrega a Inter, o módulo de movimento e os controles pelo próprio host da API. A instância local do Vite preserva a configuração do site e do painel.
 - 2026-12-20 — [x] A documentação usa o cabeçalho compartilhado da [landing](../../produtos/landing.md), com rotas do portal. Nos cartões estreitos, os endereços longos mantêm o fim visível em uma linha e o caminho completo na dica. O selo de procedência dos dois catálogos abre a dica para dentro do cartão.
 - 2026-12-09 — [x] Destaque da documentação em subgrupos, no caminho de uso (Felipe): *Encontre os imóveis de uma pessoa* (prévia, nacional, qualificada), *Leia e certifique a matrícula* (visualização, inteiro teor, cadeia), *Acompanhe e registre* (monitor, e-Protocolo), *IPTU e processos* e *Mais certidões do registro de imóveis* (`CategoriaApi::SUBGRUPOS_DESTAQUE`, `SUBGRUPO_RESTO`). IPTU e busca nacional deixaram de abrir o destaque (decisão de 02/12); voltar é mover a linha. Texto de abertura novo; o filtro esconde o subgrupo sem card. Conferido no Chrome sem tela, claro e escuro, 1366 e 390 px.
