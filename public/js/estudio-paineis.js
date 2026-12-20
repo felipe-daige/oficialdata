@@ -29,6 +29,14 @@ window.iniciarPainelEstudio = (icon) => {
     });
     const q = $("#q");
     if ($("#bar").tagName === "FORM") {
+        const files = $('#enviar input[type="file"]');
+        const send = $('#enviar button[type="submit"]');
+        const updateSend = () => {
+            send.disabled = !files.files.length;
+        };
+        files.addEventListener("change", updateSend);
+        updateSend();
+
         for (const button of all("[data-origin]"))
             button.onclick = () => {
                 $("#bar").elements.origem.value = button.dataset.origin;

@@ -1,10 +1,11 @@
-@extends('autenticado.investigacao._painel-estudio', ['titulo'=>'Documentos','descricao'=>'Encontre comprovantes, relatórios e arquivos das suas investigações.'])
+@extends('autenticado.investigacao._painel-estudio', ['titulo'=>'Documentos','descricao'=>'Comprovantes, relatórios e arquivos enviados.'])
 
 @section('acao')
     <button class="primary" id="add" data-open="enviar"><span data-icon="upload"></span>Enviar<span class="pc">arquivos</span></button>
 @endsection
 @section('resumo')
-    <div><b>{{ $resumoArquivos['usado_formatado'] }}</b> de {{ $resumoArquivos['quota_formatada'] }}</div>
+    <div class="line"><span>Armazenamento</span><a href="{{ route('app.arquivos.index') }}" aria-label="Gerenciar armazenamento">Gerenciar</a></div>
+    <div><b>{{ $resumoArquivos['usado_formatado'] }}</b> usados @if($resumoArquivos['quota_bytes'] !== null) de {{ $resumoArquivos['quota_formatada'] }} @else · Ilimitado @endif</div>
     @if($resumoArquivos['quota_bytes'] !== null)
         <div class="track"><i style="width:{{ min(100,(float) $resumoArquivos['percentual']) }}%"></i></div>
     @endif
@@ -18,25 +19,39 @@
                 <input required type="file" name="arquivos[]" multiple accept=".{{ implode(',.',$extensoesArquivos) }}">
             </label>
             <small>{{ strtoupper(implode(', ',$extensoesArquivos)) }}</small>
-            <button class="primary">Enviar arquivos</button>
+            <button class="primary" type="submit">Enviar arquivos</button>
         </form>
     </dialog>
+    @php $filtrado = $buscaArquivos !== '' || $origemArquivos !== 'todos'; @endphp
     <form id="bar" class="flex" method="get">
         <input type="hidden" name="estudio" value="1">
         <input type="hidden" name="origem" value="{{ $origemArquivos }}">
         <div class="search">
-            <button aria-label="Buscar"><span data-icon="busca"></span></button>
-            <input type="search" id="q" name="q" aria-label="Arquivo, nome, CPF ou CNPJ" placeholder="Arquivo, nome, CPF ou CNPJ" value="{{ $buscaArquivos }}">
+            <input type="search" id="q" name="q" aria-label="Arquivo, nome, CPF ou CNPJ" placeholder="Nome, CPF ou CNPJ" value="{{ $buscaArquivos }}">
+            <button type="submit" aria-label="Buscar"><span data-icon="busca"></span><span class="pc">Buscar</span></button>
         </div>
-        <div class="flex" id="chips">
+        <div class="flex" id="chips" role="group" aria-label="Filtrar por origem">
             @foreach(['todos'=>'Todos','comprovante'=>'Comprovantes','relatorio'=>'Relatórios','upload'=>'Enviados'] as $key=>$label)
                 <button type="button" data-origin="{{ $key }}" aria-pressed="{{ $origemArquivos===$key?'true':'false' }}">{{ $label }} <span>{{ $key==='todos'?$totalAgrupados:$contagens->get($key,0) }}</span></button>
             @endforeach
         </div>
     </form>
+    @if($filtrado)
+        <div class="line results">
+            <span>{{ $arquivos->total() }} {{ $arquivos->total() === 1 ? 'resultado' : 'resultados' }}@if($buscaArquivos !== '') para “{{ $buscaArquivos }}”@endif</span>
+            <a href="?estudio=1">Limpar filtros</a>
+        </div>
+    @endif
     <div id="list" class="panel">
+        @if($arquivos->isNotEmpty())
+            <div class="columns" aria-hidden="true">
+                <span>Documento</span><span>Origem</span><span>Modificado em</span><span>Ações</span>
+            </div>
+        @endif
         @forelse($arquivos as $a)
             @php
+                $anexos = count($a['relatorio']['filhos'] ?? []);
+                $titular = $a['dono_nome'] ?: $a['dono_documento'];
                 [$icon,$color] = match($a['origem']) {
                     'upload'=>['doc','violet'], 'relatorio'=>['list','blue'], default=>['certificate','green']
                 };
@@ -44,16 +59,23 @@
             <div class="entry">
                 <button class="open" data-open="doc-{{ $loop->index }}">
                     <span class="ico" style="--c:var(--{{ $color }})" data-icon="{{ $icon }}"></span>
-                    <span><b>{{ $a['nome'] }}</b><small>{{ $a['dono_nome'] ?: $a['dono_documento'] ?: '' }}</small></span>
+                    <span>
+                        <b>{{ $a['nome'] }}</b>
+                        @if($titular)<small>{{ $titular }}</small>@endif
+                    </span>
                 </button>
-                <div class="context">{{ $a['origem_ref'] ?? $a['origem_label'] }}<small>{{ strtoupper($a['extensao']) }} · {{ $a['tamanho_formatado'] }}</small></div>
-                <div class="date">{{ $a['modificado_em']->format('d/m/Y') }}</div>
+                <div class="context">
+                    {{ $a['origem_ref'] ?? $a['origem_label'] }}
+                    <small>
+                        @if($a['baixavel']){{ strtoupper($a['extensao']) }} · @endif{{ $a['tamanho_formatado'] }}
+                        @if($anexos) · {{ $anexos }} {{ $anexos === 1 ? 'anexo' : 'anexos' }} @endif
+                    </small>
+                </div>
+                <time class="date" datetime="{{ $a['modificado_em']->toDateString() }}">{{ $a['modificado_em']->format('d/m/Y') }}</time>
                 @if($a['baixavel'])
-                    <a class="down" href="{{ route('app.arquivos.download',$a['id']) }}" aria-label="Baixar {{ $a['nome'] }}"><span data-icon="download"></span></a>
-                @else
-                    <span></span>
+                    <a class="down" href="{{ route('app.arquivos.download',$a['id']) }}" aria-label="Baixar {{ $a['nome'] }}"><span data-icon="download"></span><span class="pc">Baixar</span></a>
                 @endif
-                <span class="end" data-icon="arrow"></span>
+
             </div>
             <dialog id="doc-{{ $loop->index }}" aria-label="{{ $a['nome'] }}">
                 <div class="line"><h2>{{ $a['nome'] }}</h2><button data-close aria-label="Fechar"></button></div>
@@ -90,7 +112,19 @@
                 @endforeach
             </dialog>
         @empty
-            <div class="empty">Nenhum documento encontrado. <a href="?estudio=1">Ver todos</a></div>
+            <div class="empty">
+                <span data-icon="folder"></span>
+                @if($filtrado)
+                    <h2>Nenhum documento encontrado</h2>
+                    <p>Tente outro nome, CPF ou CNPJ ou mude a origem.</p>
+                @elseif($totalAgrupados)
+                    <a href="?estudio=1">Voltar à primeira página</a>
+                @else
+                    <h2>Você ainda não tem documentos</h2>
+                    <p>Os comprovantes e relatórios das suas consultas aparecerão aqui.</p>
+                    <button class="primary" data-open="enviar">Enviar arquivos</button>
+                @endif
+            </div>
         @endforelse
     </div>
     @if($arquivos->hasPages())
@@ -100,5 +134,4 @@
             @if($arquivos->nextPageUrl())<a href="{{ $arquivos->nextPageUrl() }}">Próxima</a>@endif
         </div>
     @endif
-    <div class="bottom"><a href="{{ route('app.arquivos.index') }}">Gerenciar armazenamento</a></div>
 @endsection

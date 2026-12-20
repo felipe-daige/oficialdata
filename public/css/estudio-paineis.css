@@ -540,3 +540,243 @@ dialog summary {
     cursor: pointer;
     color: var(--red);
 }
+
+/* Documentos */
+[data-painel="Documentos"] {
+    #summary {
+        display: block;
+        min-width: 260px;
+    }
+    #summary .line {
+        font-weight: 560;
+        color: var(--ink);
+    }
+    #summary a,
+    .results a {
+        color: var(--blue);
+        padding: 5px 0;
+        white-space: nowrap;
+    }
+    .track {
+        margin-top: 6px;
+    }
+    .search {
+        display: flex;
+        gap: 8px;
+    }
+    .search input {
+        padding-left: 13px;
+    }
+    .search svg {
+        position: static;
+        color: inherit;
+    }
+    #enviar input::file-selector-button {
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--pale);
+        color: var(--blue);
+        font: inherit;
+        cursor: pointer;
+    }
+    #enviar button:disabled {
+        cursor: not-allowed;
+        background: var(--edge);
+        border-color: var(--edge);
+        color: var(--sub);
+        opacity: 1;
+    }
+    .search button {
+        position: static;
+        width: auto;
+        background: var(--pale);
+        color: var(--blue);
+        font-weight: 600;
+        border-color: var(--dot);
+    }
+    .search button:hover {
+        border-color: var(--blue);
+    }
+    #chips button {
+        min-height: 44px;
+        font-size: 14px;
+    }
+    #chips span {
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .results {
+        margin-top: 14px;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+    }
+    .columns,
+    .entry {
+        display: grid;
+        grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) 124px 104px;
+        gap: 16px;
+        padding: 16px 20px;
+        align-items: center;
+    }
+    .columns {
+        padding-block: 12px;
+        font-size: 14px;
+        font-weight: 560;
+        color: var(--sub);
+        background: color-mix(in srgb, var(--bg) 80%, var(--paper));
+        border-bottom: 1px solid var(--edge);
+    }
+    .columns span:last-child {
+        text-align: center;
+    }
+    .entry .down {
+        border: 1px solid var(--edge);
+        min-height: 44px;
+        color: var(--blue);
+    }
+    .entry:hover .open {
+        color: var(--blue);
+    }
+    .empty > [data-icon] {
+        color: var(--blue);
+        margin-bottom: 12px;
+    }
+    .empty svg {
+        width: 36px;
+        height: 36px;
+    }
+    .empty button {
+        margin-top: 16px;
+    }
+    .pagination {
+        align-items: center;
+    }
+    dialog:has(iframe) {
+        width: min(780px, 100%);
+    }
+    dialog > .line {
+        position: sticky;
+        top: -24px;
+        background: var(--bg);
+        padding-block: 12px;
+        margin-top: -12px;
+        z-index: 1;
+    }
+    [data-close] {
+        flex: none;
+        min-height: 44px;
+        border-color: var(--edge);
+        background: var(--paper);
+    }
+    @media (max-width: 1160px) {
+        #bar {
+            flex-direction: column;
+            align-items: stretch;
+        }
+    }
+    @media (max-width: 1020px) {
+        .intro {
+            flex-direction: row;
+            align-items: center;
+        }
+        .open,
+        .entry .context,
+        .entry .date,
+        .entry .down {
+            grid-area: auto;
+            font-size: 14px;
+        }
+        .entry .context,
+        .entry .date {
+            padding: 0;
+        }
+        .entry .context small {
+            display: block;
+            font-size: 14px;
+        }
+        .entry .context small:before {
+            content: none;
+        }
+    }
+    @media (max-width: 760px) {
+        .intro {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .intro p,
+        .columns,
+        .down .pc {
+            display: none;
+        }
+        #summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0 10px;
+        }
+        #summary .line {
+            display: contents;
+        }
+        #summary .line > span {
+            display: none;
+        }
+        #summary a {
+            order: 1;
+            margin-left: auto;
+            padding: 10px 0;
+        }
+        .track {
+            order: 2;
+            flex: 0 0 100%;
+            margin: 0;
+        }
+        #chips {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #chips button {
+            justify-content: space-between;
+            border-radius: 10px;
+            padding: 8px;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .entry {
+            grid-template-columns: minmax(0, 1fr) 44px;
+            padding: 14px;
+            gap: 6px 10px;
+        }
+        .entry .down {
+            grid-area: 1 / 2;
+        }
+        .entry .open {
+            grid-column: 1 / -1;
+            gap: 10px;
+        }
+        .entry:has(.down) .open {
+            grid-column: 1;
+        }
+        .entry .open b {
+            font-size: 16px;
+        }
+        .entry .open small {
+            font-size: 14px;
+        }
+        .entry .context,
+        .entry .date {
+            grid-column: 1 / -1;
+            color: var(--sub);
+        }
+        .entry .context small {
+            display: inline;
+        }
+        .entry .context small:before {
+            content: " · ";
+        }
+    }
+    @media (max-width: 600px) {
+        dialog > .line {
+            top: -18px;
+        }
+    }
+}

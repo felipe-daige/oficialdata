@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Documentos do Estúdio](produtos/arquivos/README.md#documentos-no-estúdio) com lista responsiva, filtros e acesso ao armazenamento.
+
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) abre as fontes do nome pelo cabeçalho da PF e preserva nomes divergentes em Dados pessoais.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) simplifica Parentes e mostra Sem protestos em verde nas negativas confirmadas.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) padroniza a posição e o tamanho das marcas das fontes na ficha.
