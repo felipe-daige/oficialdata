@@ -345,12 +345,13 @@ window.estudioAcervo = function ({
             if (turn !== epoch || seq !== peopleRequest) return;
             $("#results").innerHTML =
                 (r.pessoas
-                    .map((p) =>
-                        profileLink(
+                    .map((p) => {
+                        const origin = esc(p.papel) + " · " + esc(src(p.fonte));
+                        return profileLink(
                             p,
-                            `<span class="place sub">${esc(p.papel)} · ${esc(src(p.fonte))}</span><span class="linked">${icon("folder")}${Number(p.casos || 0)} ${Number(p.casos) === 1 ? "caso" : "casos"}</span>`,
-                        ),
-                    )
+                            `<span class="place sub" title="${origin}">${origin}</span><span class="linked">${icon("folder")}${Number(p.casos || 0)} ${Number(p.casos) === 1 ? "caso" : "casos"}</span>`,
+                        );
+                    })
                     .join("") || empty("Nenhuma ficha encontrada.") + action("new", "Novo caso")) +
                 (peoplePage > 1 || r.mais
                     ? `<div class="flex space pager">${peoplePage > 1 ? action("previous", "Anterior") : ""}Página ${peoplePage}${r.mais ? action("next", "Próxima") : ""}</div>`

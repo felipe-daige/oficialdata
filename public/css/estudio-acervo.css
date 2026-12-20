@@ -1734,6 +1734,27 @@ body.dark #odstudio {
     max-width: 210px;
     overflow-wrap: anywhere;
 }
+#odstudio .indexlist [data-row] .place {
+    flex: 0 0 min(28%, 300px);
+    max-width: none;
+}
+#odstudio .indexlist [data-row] {
+    flex-wrap: nowrap;
+}
+#odstudio .indexlist [data-row] .stack > *,
+#odstudio .indexlist [data-row] .place {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#odstudio .indexlist .linked {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    color: var(--sub);
+}
 #odstudio .openLabel {
     flex: none;
     color: var(--blue);
@@ -2036,19 +2057,11 @@ body.acervo #odstudio {
     }
     #odstudio .indexlist .avatar { grid-area: avatar; }
     #odstudio .indexlist [data-row] .stack { grid-area: title; }
-    #odstudio .indexlist .stack > * {
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
     #odstudio .indexlist .stack b { font-size: 16px; }
     #odstudio .indexlist [data-row] .place,
     #odstudio .indexlist [data-row] > svg { display: none; }
     #odstudio .indexlist .linked {
         grid-area: links;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        color: var(--sub);
     }
     #odstudio .indexlist .openLabel {
         grid-area: open;
