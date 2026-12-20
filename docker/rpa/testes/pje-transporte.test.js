@@ -1,6 +1,7 @@
 import {test} from 'node:test';
+import {EventEmitter} from 'node:events';
 import assert from 'node:assert/strict';
-import {validar, entradaDe, camposDoCorpo, ehPesquisa, paginaPronta, tipoDocumento, credenciaisDe, contextoDestruido, ehDesafio} from '../ferramentas/pje-transporte-atendente.mjs';
+import {validar, entradaDe, camposDoCorpo, ehPesquisa, paginaPronta, tipoDocumento, credenciaisDe, contextoDestruido, ehDesafio, observarFormularioTjpb} from '../ferramentas/pje-transporte-atendente.mjs';
 
 const pedido = {
  id: '11111111-1111-4111-8111-111111111111', sessao: 'Abc1234567', metodo: 'GET',
@@ -121,4 +122,70 @@ test('TJPB: hosts dos dois graus, desafio detectado pelo título e TOKEN validad
  assert.equal(ehDesafio('Um momento…'), true);
  assert.equal(ehDesafio('Just a moment...'), true);
  assert.equal(ehDesafio('Consulta pública · TJPB - 1º Grau'), false);
+});
+
+// O formulário do TJPB pode carregar devagar mesmo depois de a página pública aparecer.
+// Nenhuma navegação nova é necessária para ler o documento que a aba acabou de receber.
+const entradaPb = 'https://consultapublica.tjpb.jus.br/pje/ConsultaPublica/listView.seam';
+const abaPb = () => {
+ const aba = new EventEmitter();
+ const principal = {};
+ aba.url = () => entradaPb;
+ aba.title = async () => 'Consulta pública · TJPB - 1º Grau';
+ aba.mainFrame = () => principal;
+ aba.goto = () => assert.fail('não deve recarregar a página');
+ aba.waitForFunction = async (pronta, opcoes) => {
+  assert.ok(opcoes.timeout > 45000 && opcoes.timeout <= 75000);
+  const w = {A4J: {}, document: {querySelector: () => ({})}};
+  assert.equal(pronta(w), false);
+  w.executarPesquisa = () => {};
+  assert.equal(pronta(w), true);
+  w.document.querySelector = () => null;
+  assert.equal(pronta(w), false);
+  return {dispose: async () => {}};
+ };
+ aba.responder = (corpo, {url = entradaPb, status = 200, frame = principal, navegacao = true} = {}) =>
+  aba.emit('response', {url: () => url, status: () => status, frame: () => frame, request: () => ({isNavigationRequest: () => navegacao}), text: async () => corpo});
+ return aba;
+};
+
+test('TJPB 1º grau aproveita a navegação autorizada da própria aba sem outro GET', async () => {
+ const a = abaPb(), b = abaPb();
+ const lerA = observarFormularioTjpb(a), lerB = observarFormularioTjpb(b);
+ a.responder('inicial', {status: 429});
+ a.responder('formulário A');
+ b.responder('formulário B');
+ a.responder('iframe', {frame: {}});
+ a.responder('recurso', {navegacao: false});
+ assert.deepEqual(await lerA(), {http: 200, corpo: 'formulário A', urlFinal: entradaPb});
+ assert.deepEqual(await lerB(), {http: 200, corpo: 'formulário B', urlFinal: entradaPb});
+});
+
+test('TJPB não reaproveita erro, desafio, ficha, outra origem ou navegação sem resposta', async () => {
+ for (const opcoes of [
+  null, {status: 403}, {status: 429}, {status: 503},
+  {url: entradaPb.replace('https:', 'http:')}, {url: entradaPb.replace('consultapublica.', 'outro.')},
+  {url: entradaPb.replace('/listView', '/DetalheProcessoConsultaPublica/listView')},
+  {url: entradaPb.replace('/listView.seam', '/login.seam')},
+ ]) {
+  const aba = abaPb(), ler = observarFormularioTjpb(aba);
+  if (opcoes) aba.responder('inesperado', opcoes);
+  await assert.rejects(ler());
+ }
+ const aba = abaPb(), ler = observarFormularioTjpb(aba);
+ aba.responder('inesperado');
+ aba.title = async () => 'Just a moment';
+ await assert.rejects(ler());
+ aba.title = async () => 'Consulta pública';
+ aba.url = () => 'https://outro.tjpb.jus.br/pje/ConsultaPublica/listView.seam';
+ await assert.rejects(ler());
+});
+
+test('TJPB não aceita resposta antiga durante a leitura nem repete a navegação ao esgotar a espera', async () => {
+ const aba = abaPb(), ler = observarFormularioTjpb(aba);
+ aba.responder('primeiro');
+ aba.title = async () => { aba.responder('outro'); return 'Consulta pública'; };
+ await assert.rejects(ler());
+ aba.waitForFunction = async () => { throw Error('tempo esgotado'); };
+ await assert.rejects(ler(), /tempo esgotado/);
 });
