@@ -392,13 +392,15 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
     public function normalizar(array $raw, string $status = 'sucesso'): array
     {
         $conferida = self::confereRelacaoPorGrau($this->sigla, $this->grau);
+        // A API e o PDF leem a origem do bloco quando a chave continua sendo a do PJe vendido.
+        $identificarGrau = $conferida || ($this->comoChave !== null && $this->grau !== null);
         $parcial = ! empty($raw['data'][0]['relacao_parcial']);
         // Também protege a releitura de uma resposta antiga, vazia ao atingir o teto.
-        if ($conferida && $parcial && empty($raw['data'][0]['processos'])) {
+        if ($identificarGrau && $parcial && empty($raw['data'][0]['processos'])) {
             $raw['data'][0]['parcial'] = true;
         }
         $out = parent::normalizar($raw, $status);
-        if ($conferida && isset($out[$this->chave()])) {
+        if ($identificarGrau && isset($out[$this->chave()])) {
             $sigla = strtoupper($this->sigla);
             $bloco = &$out[$this->chave()];
             $bloco['sistema_origem'] = 'PDPJ';
@@ -416,7 +418,7 @@ class PdpjProcessosFonte extends EsajProcessosFonteBase implements FonteSemMovim
             if ($this->grau !== null) {
                 $outro = $this->grau === 1 ? 2 : 1;
                 $out[$this->chave()]['mensagem'] .= $this->reserva()
-                    ? " Só os processos com tramitação no {$this->grau}º grau: o outro grau é pesquisado pela fonte própria do tribunal."
+                    ? " Só os processos com tramitação no {$this->grau}º grau."
                     : " Só os processos com tramitação no {$this->grau}º grau; o {$outro}º grau é outra consulta.";
                 if (! empty($raw['data'][0]['relacao_parcial'])) {
                     $out[$this->chave()]['mensagem'] .= ' A relação do tribunal passa do limite pesquisado nesta chamada; processos além dele podem faltar.';
