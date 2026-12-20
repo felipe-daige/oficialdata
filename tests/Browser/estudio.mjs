@@ -59,7 +59,7 @@ add({ tipo_pessoa: "PF", rotulo: "Helena Teles" }, "Mãe", {
     vinculo: "parente_possivel",
     confianca_rotulo: "Indício",
 });
-add({ tipo_pessoa: "PJ", rotulo: "Atlas Comércio" }, "Presidente", {
+add({ tipo_pessoa: "PJ", documento: "04252011000110", rotulo: "Atlas Comércio" }, "Presidente", {
     fonte: "cadastro",
 });
 add(
@@ -501,6 +501,8 @@ try {
         await navigateRail("casos");
         await p.fill("#caseSearch", "529.982");
         await p.click(".canvasGo");
+        assert.equal(await p.locator(".node.root .nodeDoc").textContent(), "529.982.247-25");
+        assert.equal(await p.locator(".node", { hasText: "Atlas Comércio" }).locator(".nodeDoc").textContent(), "04.252.011/0001-10");
         if (width <= 820) {
             await p.waitForSelector(".root");
             const client = await p.context().newCDPSession(p);
@@ -695,6 +697,9 @@ try {
                     path: `${process.env.ESTUDIO_CAPTURAS}/perfil-${width}-${theme}.png`,
                 });
         };
+        assert.match(await p.locator(".vDocument").textContent(), /CPF 529\.982\.247-25/);
+        await p.click(".vDocument button");
+        assert.equal(await p.evaluate(() => window.lastCopy), root.documento);
         await shot("dark");
         if (width <= 820) await p.click("#profileMenu");
         else await p.hover("#rail #brand");

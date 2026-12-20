@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Documentos completos da conta aparecem com pontuação na ficha, catálogo, revisão, histórico e nós do canvas. Na ficha, tocar no documento copia o valor sem pontuação. Documentos parciais na origem continuam parciais, sem inferir dígitos.
+
 - [x] 20/12/2026 — `#consultas/historico` preserva a seleção do catálogo. O histórico usa `POST estudio/consultas/historico` (somente leitura, busca fora da URL), com 25 resultados por página antes do filtro final de fontes. Respeita conta, retenção de lotes visíveis e catálogo. Mostra as execuções concluídas por data de Brasília e alvo, inclusive repetições, com três fontes expostas e as demais expansíveis. Busca por nome, CPF/CNPJ ou fonte, filtros de período e comprovantes. Pedidos pendentes e demais estados continuam no histórico geral.
 
 - [x] 20/12/2026 — A seleção de fontes atualiza os botões alterados, avisos e totais sem recriar o catálogo ou os filtros.
@@ -48,6 +50,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Retirada a ocultação visual de CPF/CNPJ no Estúdio administrativo. Cobertura de navegador para o quadro e a cópia na ficha.
 
 - 20/12/2026 — Histórico de consultas independente das fichas carregadas, com links por fonte e navegação móvel.
 
