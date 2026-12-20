@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Home](produtos/landing.md) com botão para o catálogo geral e convite final compacto com ilustração da investigação.
+
 - [x] 20/12/2026 — [Nomes e documentos no Estúdio](plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) com grafia uniforme em Investigação, Processos e painéis da área logada.
 
 - [x] 20/12/2026 — [Home de investigação](produtos/landing.md) com fontes junto ao CTA, ficha de Maria após a abertura, perguntas ilustradas e convite final.
