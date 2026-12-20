@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-18
+atualizado: 2026-12-20
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -205,8 +205,9 @@ em `GET /v1/relatorios/opcoes`).
   (a prefeitura não cobra; o nosso custo é o captcha, até R$ 0,04). O PDF baixa como veio da prefeitura.
 
 - **Preço = o do Gratuito na tela da OficialData** (Felipe, 03/12/2026): `PrecoOnr::detalhar` com `user_id` 0,
-  nunca pelo plano da conta parceira. Taxa 29,90 (prévia e matrícula) ou 39,90 (inteiro teor), execução
-  0,48 na matrícula e no inteiro teor, mais o cartório. `desconto_sobre` = taxa; `piso` = `api.onr_taxas`.
+  nunca pelo plano da conta parceira. Taxa 29,90 (prévia e matrícula) ou 39,90 (inteiro teor), mais o cartório.
+  Desde 20/12/2026 a emissão própria da matrícula e do inteiro teor retorna `execucao = 0` e `nosso = taxa`.
+  A execução da revenda permanece nas condições antigas já aceitas. `desconto_sobre` = taxa; `piso` = `api.onr_taxas`.
 - O lote é o do relatório sem o relatório (`LoteRelatorio::abrirLote`): `origem = parceiro`, sem débito e
   com preço de venda zero, então o estorno por fonte também é zero. `tab_id = doc-{referencia}` é a
   idempotência; `resultado_resumo.documento_parceiro` guarda referência e preço e sobrevive ao fechamento.

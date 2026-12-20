@@ -9,6 +9,7 @@ use App\Services\Api\TokenApiService;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\PesquisaPreviaBensFonte;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte;
+use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
 use App\Services\SaldoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,7 +69,7 @@ function fontesDocFalsas(float $matricula = 44.10, float $certidao = 77.00, ?str
     $c->shouldReceive('motivoVendaBloqueada')->andReturn($bloqueio);
     $p = Mockery::mock(PesquisaPreviaBensFonte::class);
     $p->shouldReceive('motivoVendaBloqueada')->andReturn($bloqueio);
-    $mapa = ['registradores_matricula' => $m, 'registradores_certidao' => $c, 'pesquisa_previa_bens' => $p];
+    $mapa = ['registradores_matricula_direta' => app(RegistradoresMatriculaDiretaFonte::class), 'registradores_matricula' => $m, 'registradores_certidao' => $c, 'pesquisa_previa_bens' => $p];
     $registry = Mockery::mock(FonteRegistry::class)->makePartial();
     $registry->shouldReceive('get')->andReturnUsing(fn (string $chave) => $mapa[$chave] ?? null);
     app()->instance(FonteRegistry::class, $registry);
@@ -86,6 +87,14 @@ beforeEach(function () {
     app()->instance(CatalogoFontesAvulsas::class, $cat);
     fontesDocFalsas();
 });
+
+it('orça documento próprio para a Ficha sem somar o custo da revenda', function ($doc, $seletor, $taxa, $total) {
+    config(['consultas.registradores.direta.protocolo.'.$seletor => true]);
+    [, , $t] = contaDocumentos();
+    $this->postJson('/v1/orcamento/documento/'.$doc, corpoMatriculaDoc(), hDocumentos($t))->assertOk()
+        ->assertJsonPath('data.0.execucao', 0.0)->assertJsonPath('data.0.nosso', $taxa)
+        ->assertJsonPath('data.0.desconto_sobre', $taxa)->assertJsonPath('data.0.total', $total);
+})->with([['matricula', 'matricula', 29.9, 74.0], ['inteiro-teor', 'certidao', 39.9, 116.9]]);
 
 it('orça a matrícula pelo preço do Gratuito, com o cartório separado', function () {
     [, $owner, $t] = contaDocumentos();
@@ -134,7 +143,8 @@ it('trava de venda da fonte vira liberado false com o motivo', function () {
         ->assertJsonPath('data.0.liberado', false)->assertJsonPath('data.0.motivo', 'Caixa do cartório baixo.');
 });
 
-it('abre um lote a R$ 0, sem débito, com a referência', function () {
+it('abre um lote a R$ 0, sem débito, com a referência e o preço da matrícula própria', function () {
+    config(['consultas.registradores.direta.protocolo.matricula' => true]);
     Bus::fake();
     [, $owner, $t] = contaDocumentos();
     $protocolo = $this->postJson('/v1/documentos/matricula', corpoMatriculaDoc(['referencia' => 'ficha-1', 'emolumento_max' => 44.10]), hDocumentos($t))
@@ -145,7 +155,8 @@ it('abre um lote a R$ 0, sem débito, com a referência', function () {
     expect(ConsultaLote::count())->toBe(1)->and($lote->origem)->toBe(ConsultaLote::ORIGEM_PARCEIRO)->and((float) $lote->creditos_cobrados)->toBe(0.0)
         ->and($lote->user_id)->toBe($owner->id)->and($lote->fontes_selecionadas)->toBe(['registradores_matricula'])
         ->and(data_get($lote->resultado_resumo, 'documento_parceiro.referencia'))->toBe('ficha-1')
-        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(74.48)
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.total'))->toBe(74.0)
+        ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.execucao'))->toBe(0.0)
         ->and((float) data_get($lote->resultado_resumo, 'documento_parceiro.preco.emolumento'))->toBe(44.1)
         ->and(app(SaldoService::class)->getBalance($owner->fresh()))->toEqual(0.0);
     Bus::assertBatched(fn ($batch) => $batch->jobs->count() === 1);

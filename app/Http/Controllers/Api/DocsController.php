@@ -278,7 +278,6 @@ class DocsController extends Controller
             'taxasOnr' => \App\Support\Consultas\PrecoOnr::taxasAvulsasApi(),
             'tarifaApi' => (float) config('api.faixa_propria_avulsa', 0.33),
             'documentosOnr' => $documentosOnr,
-            'custoExecucaoOnr' => (float) app(\App\Services\Admin\ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),
             // Desconto por volume no mês (07/12/2026): as duas escadas.
             'escadaCartorio' => app(\App\Services\Api\PrecosCartorioApi::class)->linhasPorTipo(),
             'escadaApi' => [

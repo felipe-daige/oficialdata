@@ -122,7 +122,7 @@ tr { page-break-inside: avoid; }
     <p class="eyebrow">{{ $loop->first ? '02' : '03' }} / Registro de imóveis</p>
     <h2><a href="{{ $base }}/docs/{{ $loop->first ? 'visualizacao-matricula' : 'certidao-inteiro-teor' }}">{{ $documento['nome'] }}</a></h2>
     <p>{{ $loop->first ? 'Acesso à imagem da matrícula do imóvel para leitura e análise.' : 'Certidão de inteiro teor da matrícula, emitida pelo registro de imóveis.' }}</p>
-    <p class="apoio"><strong>Referências por estado · medições até {{ $documento['medidoAte'] }}.</strong> Emolumentos mínimo e máximo medidos no 1º RI de cada município. Os preços “desde” usam o menor emolumento da UF e incluem {{ $reais($custoExecucaoOnr) }} de execução, sem margem sobre esse custo.</p>
+    <p class="apoio"><strong>Referências por estado · medições até {{ $documento['medidoAte'] }}.</strong> Emolumentos mínimo e máximo medidos no 1º RI de cada município. Os preços “desde” usam o menor emolumento da UF e já incluem a taxa de serviço e eventual custo de execução.</p>
     <table class="documento-table">
         <thead>
             <tr><th>UF</th><th>Emolumento<br>mín.–máx.</th>
