@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com CPF/CNPJ completos nas telas administrativas, inclusive no quadro.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com histórico móvel por dia, pedido e fonte, filtros e comprovantes.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) preserva foco e rolagem ao selecionar fontes.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com seletor móvel de fichas, menu lateral e prévias expansíveis.

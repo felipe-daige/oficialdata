@@ -237,17 +237,12 @@ window.estudioCatalogo = function ({
             .join(""),
         )) +
     "</span>";
-  const maskDocument = (j) => maskValue(people[j][1]);
-  const maskValue = (formatted) =>
-    formatted
-      .replace(/^\d{3}(\.\d{3}\.)\d{3}-\d{2}$/, "•••$1•••-••")
-      .replace(/^\w{2}(\..*-)\d{2}$/, "••$1••");
   const identity = (j) =>
     ava(j) +
     '<span class="grow"><b>' +
     esc(people[j][0]) +
     "</b><small>" +
-    esc(maskDocument(j)) +
+    esc(people[j][1]) +
     "</small></span>";
   paths.alert = "M12 3 2 20h20L12 3ZM12 9v5m0 3v.1";
   const hints = [
@@ -569,7 +564,7 @@ window.estudioCatalogo = function ({
         "people",
         (selected ? ava(who[0]) : sign("users")) +
           '<span class="grow"><b>' + title + '</b><small>' +
-          (selected === 1 ? esc(maskDocument(who[0])) : names || "Buscar por nome, CPF ou CNPJ") +
+          (selected === 1 ? esc(people[who[0]][1]) : names || "Buscar por nome, CPF ou CNPJ") +
           '</small></span><span class="openList">' + (selected ? "Editar" : "Ver lista") + I("right") + "</span>",
         "mobile target",
         'aria-haspopup="dialog"',
@@ -885,7 +880,7 @@ window.estudioCatalogo = function ({
       notice("clock", "Resultado salvo na ficha. Abrir é grátis.", "paid") + cards,
       foot,
       {
-        hint: one === null ? "Histórico" : "Histórico · " + esc(maskDocument(one)),
+        hint: one === null ? "Histórico" : esc(people[one][1]),
         symbol: one === null ? sign("clock") : ava(one),
         back: origin === "draft" || origin === "review" ? "" : back,
         key: "past",
@@ -1661,9 +1656,9 @@ window.estudioCatalogo = function ({
 
   function historyEntry(entry, date) {
     const doc = entry.documento || "";
-    const mask = /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc)
-      ? (doc.length === 11 ? "CPF " : "CNPJ ") + maskValue(FichaMascaras.formatar("documento", doc)) : "";
-    const name = entry.nome && entry.nome !== doc ? entry.nome : mask ? "Ficha sem nome" : "Consulta avulsa";
+    const formatted = /^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc)
+      ? (doc.length === 11 ? "CPF " : "CNPJ ") + FichaMascaras.formatar("documento", doc) : "";
+    const name = entry.nome && entry.nome !== doc ? entry.nome : formatted ? "Ficha sem nome" : "Consulta avulsa";
     const count = (entry.total > entry.fontes.length ? entry.fontes.length + " de " : "") + qty(entry.total, "fonte", "fontes");
     const time = date ? '<time datetime="' + date.toISOString() + '">' + I("clock") + hourFormat.format(date) + '</time>' : "";
     const extra = entry.fontes.slice(3);
@@ -1672,7 +1667,7 @@ window.estudioCatalogo = function ({
         '</span><span>Recolher fontes</span>' + I("down") + '</summary>' + extra.map(historySource).join("") + '</details>'
       : "";
     return '<article class="historyEntry"><div class="archiveIdentity"><div><b>' + esc(name) + '</b>' +
-      (mask ? '<small>' + esc(mask) + '</small>' : "") + '</div>' +
+      (formatted ? '<small>' + esc(formatted) + '</small>' : "") + '</div>' +
       (entry.ficha ? '<a href="#perfil/' + Number(entry.ficha) + '" target="_blank" rel="noopener" aria-label="Abrir ficha de ' +
         esc(name) + '">' + I("user") + 'Ficha</a>' : '') +
       '</div><div class="archiveMeta"><span class="' + (entry.total > 1 ? 'multi' : '') + '">' + I("layers") + count + '</span>' +

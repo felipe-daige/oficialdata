@@ -465,13 +465,14 @@
             await navigator.clipboard.writeText(b.dataset.copy);
             if (!b.isConnected || b.classList.contains("copied")) return;
             b.classList.add("copied");
-            const original = b.innerHTML;
-            b.innerHTML =
+            const feedback = b.querySelector("i") || b;
+            const original = feedback.innerHTML;
+            feedback.innerHTML =
                 icon("check") +
                 (b.querySelector("span") ? "<span>Copiado</span>" : "");
             setTimeout(() => {
                 b.classList.remove("copied");
-                b.innerHTML = original;
+                feedback.innerHTML = original;
             }, 1600);
         } catch {
             toast("Não foi possível copiar");
@@ -776,7 +777,7 @@
                     ].filter(Boolean);
                     const details = [
                         n.meta?.Assunto,
-                        n.sub,
+                        nodeDocument(n) || n.sub,
                         n.meta?.["Valor da causa"],
                     ]
                         .filter(Boolean)
@@ -869,9 +870,6 @@
         const monitor =
             "/app/monitoramento/contratar?documento=" +
             encodeURIComponent(p.documento);
-        const masked = titleDoc
-            .replace(/^(CPF )\d{3}(\.\d{3}\.\d{3}-)\d{2}/, "$1•••$2••")
-            .replace(/^(CNPJ )\w{2}(\..*-)\d{2}/, "$1••$2••");
         const originLogo = (edge) => {
             const keys = [edge.fonte || edge.origem, ...(edge.fontes || [])];
             const logos = new Map();
@@ -905,12 +903,12 @@
         ];
         const sharedPhone = graph[1] && sharedWith(graph[1].n)[0];
         const sharedNode = sharedPhone
-            ? `<div class="stem vShared"></div><div class="vNode"><span class="warn">Telefone em comum</span><b>${esc(sharedPhone.rotulo)}</b><small>Indício de vínculo</small>${pessoas[sharedPhone.id] ? `<a class="link" href="#perfil/${Number(pessoas[sharedPhone.id])}">Abrir ficha</a>` : ""}</div>`
+            ? `<div class="stem vShared"></div><div class="vNode"><span class="warn">Telefone em comum</span><b>${esc(sharedPhone.rotulo)}</b>${nodeDocumentLine(sharedPhone)}<small>Indício de vínculo</small>${pessoas[sharedPhone.id] ? `<a class="link" href="#perfil/${Number(pessoas[sharedPhone.id])}">Abrir ficha</a>` : ""}</div>`
             : "";
         const graphNodes = graph
             .map(
                 (item, i) =>
-                    `<div><div class="stem"></div><div class="vNode"><span class="symbol">${icon(["pin", "telefone", "empresa"][i])}</span><small>${graphLabels[i]}</small><b>${item ? esc(label(item.n)) : "Sem informação"}</b>${item ? `<small>${esc([shortSource(item.e), item.e.visto_em].filter(Boolean).join(" · "))}</small><button data-evidence="${i}">Ver origem</button>` : ""}</div>${i === 1 ? sharedNode : ""}</div>`,
+                    `<div><div class="stem"></div><div class="vNode"><span class="symbol">${icon(["pin", "telefone", "empresa"][i])}</span><small>${graphLabels[i]}</small><b>${item ? esc(label(item.n)) : "Sem informação"}</b>${item ? `${nodeDocumentLine(item.n)}<small>${esc([shortSource(item.e), item.e.visto_em].filter(Boolean).join(" · "))}</small><button data-evidence="${i}">Ver origem</button>` : ""}</div>${i === 1 ? sharedNode : ""}</div>`,
             )
             .join("");
         el.innerHTML = `<div id="pfV4"><div class="vHeader"><button id="profileMenu" aria-label="Menu" aria-controls="rail" aria-expanded="false">${icon("menu")}</button><img alt="OD" src="/binary_files/logo/oficialdata-symbol-white.png"><strong>OficialData</strong><small class="crumb">　/　 Pessoas　 /　 Ficha investigativa</small>
@@ -924,7 +922,7 @@
         <button id="vTheme" aria-label="Alternar tema">${icon("sun")}</button></div>
         <div class="vMain"><article class="vHero">
         <div class="vFlex"><div class="vAvatar">${/^\d/.test(name) ? icon(pj ? "empresa" : "pessoa") : esc(initials(name))}</div>
-        <div><h1>${esc(name)}</h1><details class="vDocument"><summary title="Ver documento completo">${esc(masked)}${d.resumo?.idade ? "　·　" + esc(d.resumo.idade) + " anos" : ""}</summary>${esc(titleDoc)}</details></div>
+        <div><h1>${esc(name)}</h1><div class="vDocument"><button data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${esc(titleDoc)} sem pontuação">${esc(titleDoc)}<i>${icon("copiar")}</i></button>${d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}</div></div>
         <div class="push vTags">${tags.join("")}</div></div>
         <div class="vTabs">${["Ficha", "Quadro", "Origens", "Anotações"].map((t, i) => `<button class="${i ? "" : "on"}" data-view="${i}" aria-pressed="${!i}">${icon(["list", "rede", "doc", "note"][i])}${t}</button>`).join("")}</div></article>
         <div data-page="0">
@@ -940,7 +938,7 @@
         <section class="vLog"><h3 class="vFlex">${icon("note")}Caderno</h3><div id="pfRecent"></div><button class="vInline" id="openNotes">Abrir anotações ${icon("arrow")}</button></section>
         </aside></div></div>
         <div data-page="1" hidden><div class="boardBar"><h2>Vínculos em destaque</h2><button id="toBoard" class="primary">${icon("expandir")}Abrir quadro investigativo</button></div>
-        <article class="vGraph"><div class="vNode center"><b>${esc(name)}</b><br>${esc(masked)}</div><div class="stem"></div><div class="branches">${graphNodes}</div></article></div>
+        <article class="vGraph"><div class="vNode center"><b>${esc(name)}</b><br>${esc(titleDoc)}</div><div class="stem"></div><div class="branches">${graphNodes}</div></article></div>
         <article data-page="2" class="vSheet more" id="pfSources" hidden><div class="vHeading"><h2>Origens por informação</h2></div>${Object.values(
             groups,
         )
@@ -1206,7 +1204,7 @@
         displayMarks();
         note.oninput = () => (saved.textContent = "Alterações pendentes");
         save.onclick = () => storeProfile();
-        all(".pfTools [data-copy]").forEach(
+        all(".pfTools [data-copy], .vDocument [data-copy]").forEach(
             (b) => (b.onclick = () => copyContact(b)),
         );
         profileLimits();
@@ -1354,6 +1352,16 @@
                     : n.estado === "bem"
                       ? "doc"
                       : "pessoa");
+    function nodeDocument(n) {
+        if (!n || n.tipo_informacao || n.estado === "bem" || n.estado === "processo") return "";
+        const doc = compactDocument(String(n.documento || ""));
+        if (/^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(doc)) return fmt(doc);
+        return n.mascara ? "CPF parcial " + n.mascara : "";
+    }
+    const nodeDocumentLine = (n) => {
+        const doc = nodeDocument(n);
+        return doc && doc !== n.rotulo ? `<small class="nodeDoc">${esc(doc)}</small>` : "";
+    };
     const label = (n) =>
         n.tipo_informacao &&
         ["telefone", "email", "localizacao"].includes(n.tipo_informacao)
@@ -1373,7 +1381,7 @@
             `<div class="board"><div class="space"><div id="viewport"><div id="world"></div></div>
  <div class="tools top">${["Rede", "Conexões", "Endereços", "Bens", "Processos"].map((t) => `<button data-filter="${t}">${t}</button>`).join("")}</div>
  <dialog id="nodePicker"><div class="line"><h2>Itens do quadro</h2><button aria-label="Fechar lista">${icon("cross")}</button></div>
- <div class="lookup">${icon("busca")}<input type="search" aria-label="Buscar no quadro" placeholder="Nome, contato ou processo"></div><div id="nodeResults"></div></dialog>
+ <div class="lookup">${icon("busca")}<input type="search" aria-label="Buscar no quadro" placeholder="Nome, CPF, CNPJ ou contato"></div><div id="nodeResults"></div></dialog>
  <div class="tools bottom"><button id="browseNodes">${icon("list")}Lista</button><button title="Diminuir" id="out">${icon("minus")}</button><span id="scale"></span><button title="Ampliar" id="in">${icon("plus")}</button><button title="Enquadrar" id="fit">${icon("expandir")}</button><button title="Organizar" id="organize">${icon("organizar")}</button></div>
  <div class="tools legend"><i></i>Registro <i></i>Pista</div></div><section id="drawer" hidden></section></div>`;
         all("[data-filter]").forEach(
@@ -1403,7 +1411,7 @@
                 results
                     .map(
                         (n) =>
-                            `<button data-pick="${esc(n.id)}"><span class="ico">${icon(kind(n))}</span><span class="grow">${esc(label(n))}<small>${esc(n.id === a.rede.raiz ? "Investigado" : n.tipo_informacao ? n.rotulo : n.sub)}</small></span>${icon("arrow")}</button>`,
+                            `<button data-pick="${esc(n.id)}"><span class="ico">${icon(kind(n))}</span><span class="grow">${esc(label(n))}${nodeDocumentLine(n)}${n.id === a.rede.raiz ? "<small>Investigado</small>" : nodeDocument(n) ? "" : `<small>${esc(n.tipo_informacao ? n.rotulo : n.sub)}</small>`}</span>${icon("arrow")}</button>`,
                     )
                     .join("") ||
                 '<div class="quiet">Nenhum item encontrado.</div>';
@@ -1600,13 +1608,14 @@
                               telefone: "Telefone",
                               email: "E-mail",
                           }[k] || "Vínculo";
+                    const doc = nodeDocument(n);
                     const sub = isRoot
                         ? n.sub
                         : n.estado === "processo"
                           ? n.meta["Valor da causa"] || n.sub
                           : edge?.visto_em || edge?.rotulo || n.sub;
                     const picture = n.previa?.dados?.fachada?.miniatura;
-                    return `<button class="node ${isRoot ? "root" : ""} ${crossing(n.id) ? "pista" : ""} ${n.estado === "processo" ? "processo" : ""} ${n.id === selected ? "focused" : ""}" data-id="${esc(n.id)}">${picture ? `<img src="${esc(picture)}" style="height:40px;width:100%;object-fit:cover;border-radius:7px" alt="Vista da rua">` : ""}<span class="line" ${picture ? 'style="display:none"' : ""}><span class="ico">${icon(k)}</span>${type}</span><b class="clip">${esc(label(n))}</b><small class="clip">${esc(sub)}</small></button>`;
+                    return `<button class="node ${isRoot ? "root" : ""} ${crossing(n.id) ? "pista" : ""} ${n.estado === "processo" ? "processo" : ""} ${n.id === selected ? "focused" : ""}" data-id="${esc(n.id)}">${picture ? `<img src="${esc(picture)}" style="height:40px;width:100%;object-fit:cover;border-radius:7px" alt="Vista da rua">` : ""}<span class="line" ${picture ? 'style="display:none"' : ""}><span class="ico">${icon(k)}</span><span class="clip">${esc(doc && !isRoot && edge?.rotulo || type)}</span></span><b class="clip">${esc(label(n))}</b>${doc ? `<small class="nodeDoc">${esc(doc)}</small>` : `<small class="clip">${esc(sub)}</small>`}</button>`;
                 })
                 .join("");
         all(".node").forEach((el) => {
@@ -1736,7 +1745,7 @@
         return `<div class="item record">
         <button class="grow datum" data-go="${esc(n.id)}">
         ${!contact && via ? `<span class="role">${esc(via)}</span>` : ""}
-        <span>${contactText(value, kind(n) === "home")}</span>
+        <span>${contactText(value, kind(n) === "home")}</span>${nodeDocumentLine(n)}
         ${process && n.meta?.Assunto ? `<small>${esc(n.meta.Assunto)}</small>` : ""}
         <small title="${esc(edge.fonte_rotulo || source)}">${esc(info.filter(Boolean).join(" · "))}</small>${contact && edge.visto_em ? seenDate(edge.visto_em) : ""}
         ${mark ? badge(mark === "confirmado" ? "Confirmado por você" : "Descartado", mark === "confirmado" ? "green" : "gray") : ""}</button>
@@ -2200,7 +2209,7 @@
         dr.hidden = false;
         const pid = a.pessoas[id],
             title = label(n),
-            doc = fmt(n.documento);
+            doc = nodeDocument(n);
         dr.innerHTML = `<div class="head"><div class="line"><span class="avatar">${pid && n.rotulo !== doc ? esc(initials(n.rotulo)) : icon(kind(n))}</span><div class="grow"><h2>${esc(title)}</h2><small id="sub">${esc(doc || n.rotulo)}</small></div>${pid ? `<a class="profileLink" href="#perfil/${Number(pid)}" title="Abrir perfil completo" aria-label="Abrir perfil completo">${icon("expandir")}<span>Perfil</span></a>` : ""}<button class="close" id="close" aria-label="Fechar ficha">×</button></div><div class="tags" id="tags"></div></div>
  <div class="tabs">${tabs
      .filter((v) => pid || !["Origens", "Consultas"].includes(v))
