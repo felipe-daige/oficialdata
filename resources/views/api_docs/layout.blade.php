@@ -5,16 +5,20 @@
     inicie cookie. O portal autenticado na raiz do mesmo host tem rotas web próprias desde
     16/10/2026; isso não adiciona sessão à documentação nem autentica `/v1` pelo navegador.
 
-    🔴 **O `@vite` continua, e não é resíduo.** A view de cada fonte
+    🔴 **O Vite continua, e não é resíduo.** A view de cada fonte
     (`autenticado/apis/doc.blade.php`) é compartilhada com a área logada e resolve LAYOUT por
     utilitário do Tailwind — grade, espaçamento, sticky. Sem o bundle ela desmonta. O que a
     `partials.estilo` faz é repintar as CORES dele por token; a estrutura continua vindo daqui.
-    A ordem importa: o `<style>` da partial vem DEPOIS do `@vite`, senão o utilitário venceria.
+    A ordem importa: o `<style>` da partial vem DEPOIS do Vite, senão o utilitário venceria.
 
     Sem `spa.js`: os `data-link` das views compartilhadas ficam inertes e viram link normal, que é
     o comportamento certo fora da SPA.
 --}}
 @php
+    // O módulo e a fonte exigem a mesma origem da documentação. O clone mantém
+    // a configuração de assets do site e do painel intacta.
+    $viteDocs = (clone app(\Illuminate\Foundation\Vite::class))
+        ->createAssetPathsUsing(static fn (string $path) => '/'.ltrim($path, '/'));
     $urlSite = \App\Support\Marca::url();
     $urlDocs = \App\Support\Marca::urlApi('/docs');
     $urlGuia = \App\Support\Marca::urlApi('/guia');
@@ -27,7 +31,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    @include('partials.theme-head')
+    @include('partials.theme-head', ['themeScriptUrl' => '/js/theme.js'])
 
     <title>{{ $seo['title'] ?? 'Documentação da API: '.$marca }}</title>
     <meta name="description" content="{{ $seo['description'] ?? 'Endpoints, parâmetros, envelope de resposta e códigos de erro da API de consultas do '.$marca.'.' }}">
@@ -59,11 +63,12 @@
          escrever a classe depois faria o conteúdo aparecer e sumir. Sem JS nada fica invisível. --}}
     <script>document.documentElement.classList.add('motion-js');</script>
 
-    @vite(['resources/css/app.css', 'resources/js/motion.js'])
+    {{ $viteDocs(['resources/css/app.css', 'resources/js/motion.js']) }}
+    <link rel="stylesheet" href="/css/tipografia.css?v={{ filemtime(public_path('css/tipografia.css')) }}">
 
-    <link rel="stylesheet" href="{{ asset('css/navegacao-publica.css') }}?v={{ filemtime(public_path('css/navegacao-publica.css')) }}">
+    <link rel="stylesheet" href="/css/navegacao-publica.css?v={{ filemtime(public_path('css/navegacao-publica.css')) }}">
     @include('api_docs.partials.estilo')
-    <script src="{{ asset('js/layout.js') }}?v={{ filemtime(public_path('js/layout.js')) }}" defer></script>
+    <script src="/js/layout.js?v={{ filemtime(public_path('js/layout.js')) }}" defer></script>
 </head>
 <body class="docs docs-repaint antialiased">
 
