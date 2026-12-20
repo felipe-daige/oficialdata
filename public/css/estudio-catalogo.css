@@ -225,7 +225,23 @@ aside .on {
 .catalogTools:has(+ #archive:not([hidden])) :is(h1,#shortcuts) { display: none; }
 .catalogTools #history {
   margin-left: auto;
-  padding: 0 11px;
+  flex: none;
+  padding: 0 15px;
+  color: var(--accent);
+  background: var(--tint);
+  border: 1px solid #b9d2fa;
+  font-weight: 650;
+}
+.dark .catalogTools #history {
+  border-color: #42669a;
+}
+.catalogTools #history:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  background: var(--paper);
+}
+.catalogTools #history:active {
+  background: var(--accent);
+  color: var(--paper);
 }
 .round {
   width: 40px;
@@ -798,7 +814,8 @@ textarea {
     min-height: 56px;
   }
   .catalogTools #history {
-    padding: 0 6px;
+    min-height: 44px;
+    padding: 0 12px;
   }
   .key {
     display: none;
@@ -2909,14 +2926,6 @@ od-paginacao { --blue: var(--accent); --edge: var(--border); --sub: var(--muted)
   #shortcuts { order: 1; }
 }
 
-#history .historyHint {
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 450;
-}
-@media (max-width: 920px) {
-  .historyHint { display: none; }
-}
 @media (min-width: 921px) {
   .wrap, #archive {
     max-width: var(--studio-width);

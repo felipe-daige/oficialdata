@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Histórico do Estúdio](produtos/investigacao/README.md) com botão destacado e rótulo simplificado.
+
 - [x] 20/12/2026 — [Consultas no Estúdio](produtos/investigacao/README.md) abre com o catálogo completo e rolagem independente no desktop.
 
 - [x] 20/12/2026 — [Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com tema no cabeçalho único, cotas no rodapé lateral e escolha de relatório antes do histórico.

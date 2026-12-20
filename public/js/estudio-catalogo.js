@@ -494,7 +494,7 @@ window.estudioCatalogo = function ({
     return false;
   }
 
-  const historyLabel = I("clock") + 'Histórico <span class="historyHint">Rever grátis</span>';
+  const historyLabel = I("clock") + "Histórico";
   function setup() {
     $("history").innerHTML = historyLabel;
     $("more").innerHTML = btn("kits", I("layers") + "Combinações");

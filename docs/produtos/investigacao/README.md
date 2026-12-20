@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — O botão Histórico do catálogo mostra apenas o ícone e o nome. No histórico, o mesmo botão volta para Consultas.
+
+Log 20/12/2026 — Verificados foco, abertura e retorno nos dois temas, de 320 a 1.366 px.
+
 - [x] 20/12/2026 — Consultas abre em **Todas**. Os seis destaques disponíveis no catálogo da conta vêm primeiro e as demais fontes seguem em ordem alfabética pelo nome exibido. **Destaques** permite isolar o primeiro grupo.
 
 Log 20/12/2026 — A partir de 921 px, a lista de consultas rola independentemente das fichas. Busca, filtros e revisão permanecem visíveis. No celular a página rola com a barra de pedido fixa. Testadas a rolagem até a última fonte e a preservação da posição ao marcar fonte e ficha.
@@ -27,7 +31,7 @@ Log 20/12/2026 — Quatro fichas, total e revisão visíveis em 1.280 × 720. A 
 
 - [x] 20/12/2026 — Na lista de Casos, nomes longos ficam em uma linha com reticências conforme a largura disponível. A busca, o leitor de tela e a dica ao passar o mouse preservam o nome completo.
 
-- [x] 20/12/2026 — Títulos e margens do Estúdio usam as variáveis de `estudio.css`. Casos e Pessoas dispensam as instruções fixas. Consultas identifica a revisão gratuita no Histórico.
+- [x] 20/12/2026 — Títulos e margens do Estúdio usam as variáveis de `estudio.css`. Casos e Pessoas dispensam as instruções fixas.
 
 Log de 20/12/2026 — Em notebook e desktop, margens fluidas compartilhadas. A partir de 921 px o catálogo e a seleção de fichas terminam juntos. Busca, filtros e listas extensas mantêm rolagem.
 
