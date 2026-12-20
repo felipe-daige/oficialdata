@@ -1,10 +1,13 @@
 window.iniciarPainelEstudio = (icon) => {
     const $ = (s) => document.querySelector(s);
     const all = (s) => [...document.querySelectorAll(s)];
-    function icons(root) {
+    // Os cartões de Documentos só saem do template quando o diálogo abre.
+    function prepare(root) {
+        for (const el of root.querySelectorAll("[data-titulo-estudio]"))
+            el.textContent = tituloEstudio(el.textContent);
         for (const el of root.querySelectorAll("[data-icon]")) el.innerHTML = icon(el.dataset.icon);
     }
-    icons(document);
+    prepare(document);
     for (const el of all("[data-close]")) {
         el.innerHTML = icon("cross");
         el.onclick = () => el.closest("dialog").close();
@@ -40,7 +43,7 @@ window.iniciarPainelEstudio = (icon) => {
         const d = document.getElementById(trigger.dataset.open);
         const files = d.querySelector("template[data-documentos]");
         if (files) {
-            icons(files.content);
+            prepare(files.content);
             files.replaceWith(files.content);
         }
         d.querySelectorAll(".file-card[open]").forEach(preview);

@@ -142,8 +142,8 @@ const responses = {
         casos: [
             { ...caso, ficha_id: 1, nome: "Cobrança", nome_ficha: root.rotulo, tarefa: "Revisar documentos" },
             { id: 42, nome: "Busca por placa", alvo_tipo: "placa", placa: "ABC1D23" },
-            { id: 43, nome: "Busca por nome", alvo_tipo: "nome", alvo_nome: "Letícia Almeida de Oliveira Nascimento", alvo_documento: null },
-            { id: 44, nome: "Fornecedor", alvo_tipo: "documento", alvo_nome: "Companhia Brasileira de Serviços e Comércio Ltda", alvo_documento: "04252011000110" },
+            { id: 43, nome: "Busca por nome", alvo_tipo: "nome", alvo_nome: "LETÍCIA ALMEIDA DE OLIVEIRA NASCIMENTO", alvo_documento: null },
+            { id: 44, nome: "Fornecedor", alvo_tipo: "documento", alvo_nome: "companhia BRASILEIRA DE serviços e comércio ltda", alvo_documento: "04252011000110" },
             { id: 45, nome: "Empresa", alvo_tipo: "razao_social", alvo_nome: "Comércio e Indústria Ltda", alvo_documento: null },
             { ...caso, id: 46, alvo_documento: "12345678909", telefone: "11987654321" },
         ],
@@ -232,7 +232,7 @@ responses.ficha.dados.resumo = { idade: 42 };
 responses.lista.paginas = 3;
 responses.lista.pessoas = [
     { ...responses.ficha.p, papel: "Alvo", fonte: "Busca direta", origens: 3 },
-    { id: 2, documento: "04252011000110", nome: "Empresa Exemplo Ltda", papel: "Alvo", fonte: "Consulta 2" },
+    { id: 2, documento: "04252011000110", nome: "EMPRESA exemplo LTDA", papel: "Alvo", fonte: "Consulta 2" },
     { id: 3, documento: "11144477735", nome: "Bia Teste", papel: "Proprietário", fonte: "confirmacao_veicular" },
     { id: 4, documento: "12345678909", nome: "Caio Teste", papel: "Titular indicado", fonte: "titular_telefone" },
 ];
@@ -377,6 +377,9 @@ try {
             assert.equal(await p.innerText("#studioHeading"), "Início");
             assert.equal(await p.locator("#studioHeading a").count(), 0);
             assert.ok(await p.isVisible("#studioHeader #theme"));
+            const oneLine = (el) => el.scrollWidth <= el.clientWidth + 1 &&
+                el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).fontSize) * 2;
+            assert.ok(await p.locator("#recent .stack .sub").last().evaluate(oneLine));
             await capture("inicio-" + theme);
             await act("goal:1");
             await p.waitForSelector("#pickList button");
@@ -398,6 +401,7 @@ try {
             await act("close");
             await p.click("#recent a");
             await p.waitForSelector(".caseTitle");
+            assert.ok(await p.locator(".paths .stack .sub").first().evaluate(oneLine));
             await capture("resumo-" + theme);
             await act("clue:0");
             await act("close");
@@ -407,6 +411,7 @@ try {
             const newCase = p.locator("#studioActions [data-act=new]");
             await newCase.click();
             await p.waitForSelector("#create [name=documento]:focus");
+            assert.match(await p.innerText("#create"), /Nome do Caso/);
             await p.keyboard.press("Escape");
             assert.ok(await newCase.evaluate(el => el.matches(":focus")));
             await newCase.blur();
@@ -431,10 +436,10 @@ try {
             for (const row of columns) assert.deepEqual(row, columns[0]);
             assert.deepEqual(await p.locator(".caseEntry .stack b").allTextContents(), [
                 root.rotulo, "ABC1D23", "Letícia Almeida de Oliveira Nascimento",
-                "Companhia Brasileira de Serviços e Comércio Ltda", "Comércio e Indústria Ltda", "(11) 98765-4321",
+                "Companhia Brasileira de Serviços e Comércio LTDA", "Comércio e Indústria LTDA", "(11) 98765-4321",
             ]);
             assert.deepEqual(await p.locator(".caseDocument").allTextContents(), [
-                "CPF 529.982.247-25", "Placa do veículo", "CPF a identificar",
+                "CPF 529.982.247-25", "Placa do Veículo", "CPF a identificar",
                 "CNPJ 04.252.011/0001-10", "CNPJ a identificar", "Telefone",
             ]);
             const companyName = p.locator(".caseEntry .stack b").nth(3);
@@ -567,15 +572,16 @@ try {
             assert.ok(await p.isVisible("#studioHeading .studioHome"));
             assert.ok(await p.locator("#studioHeading h1").evaluate(el =>
                 parseFloat(getComputedStyle(el).fontSize) <= 16 && el.scrollWidth <= el.clientWidth));
-            const createPerson = p.locator('#studioActions [aria-label="Nova pessoa ou empresa"]');
+            const createPerson = p.locator('#studioActions [aria-label="Nova Pessoa ou Empresa"]');
             assert.ok(await createPerson.isVisible());
             const previews = await p.locator("[data-row] .stack").allTextContents();
             assert.deepEqual(previews, [
                 root.rotulo + "CPF 529.982.247-25",
-                "Empresa Exemplo LtdaCNPJ 04.252.011/0001-10",
+                "Empresa Exemplo LTDACNPJ 04.252.011/0001-10",
                 "Bia TesteCPF 111.444.777-35",
                 "Caio TesteCPF 123.456.789-09",
             ]);
+            assert.equal(await p.locator('[data-row="4"] .place').first().textContent(), "Titular Indicado · Titular do Telefone");
             await capture("pessoas-" + theme);
             const beforeRegistration = registrations.length;
             await createPerson.click();
@@ -1103,7 +1109,7 @@ try {
         await p.click("[data-view='0']");
         await p.fill("#pfFind", "Helena Teles");
         await p.locator('.pfContact a[href="#perfil/2"]').first().click();
-        assert.equal(await p.getAttribute("#pfReturn", "aria-label"), "Voltar para Ficha anterior");
+        assert.equal(await p.getAttribute("#pfReturn", "aria-label"), "Voltar para Ficha Anterior");
         await p.click("#pfReturn");
         await p.waitForSelector("#pfReturn", { state: "detached" });
         await p.waitForSelector("#pfFind");
@@ -1288,7 +1294,7 @@ try {
         assert.ok(await disabled.isDisabled());
         await disabled.locator("svg").waitFor();
         assert.equal(await disabled.evaluate((b) => getComputedStyle(b).cursor), "not-allowed");
-        const personal = p.locator(".pfRow").filter({ has: p.getByText("Dados pessoais", { exact: true }) });
+        const personal = p.locator(".pfRow").filter({ has: p.getByText("Dados Pessoais", { exact: true }) });
         assert.doesNotMatch(await p.locator(".vDocument").innerText(), /anos/);
         const nameSources = p.locator(".pfIdentity #pfNameSources");
         assert.equal(await nameSources.innerText(), "2 fontes");
@@ -1297,7 +1303,7 @@ try {
         await nameSources.focus();
         await p.keyboard.press("Enter");
         await p.locator("#pfCheckDialog[open]").waitFor();
-        assert.equal(await p.locator("#pfCheckTitle").innerText(), "Fontes do nome");
+        assert.equal(await p.locator("#pfCheckTitle").innerText(), "Fontes do Nome");
         assert.equal(await p.locator('#pfCheckBody a[href="/nome-privado"]').innerText(), "Fonte privada · 18/12/2026");
         assert.equal(await p.locator('#pfCheckBody a[href="/nome-quod"]').innerText(), "Quod · 18/12/2026");
         await p.keyboard.press("Escape");
@@ -1343,7 +1349,7 @@ try {
         await p.keyboard.press("Escape");
         await p.click('[data-check=complemento]');
         await p.locator("#pfCheckBody").getByText("Sollos · estimativa").waitFor();
-        assert.doesNotMatch(await p.locator("#pfCheckBody").innerText(), /Nascimento|Estado civil|Mãe/);
+        assert.doesNotMatch(await p.locator("#pfCheckBody").innerText(), /Nascimento|Estado Civil|Mãe/i);
         await p.keyboard.press("Escape");
         assert.equal(await personal.locator("xpath=preceding-sibling::*[1]").getAttribute("data-preset"), "cadastro_pf");
         const details = await personal.locator("..").textContent();

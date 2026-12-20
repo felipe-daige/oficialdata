@@ -1,0 +1,102 @@
+/* Perguntas da home. Os outros públicos mantêm o acordeão compartilhado. */
+.home-live .duvidas-home { background: var(--surface); border-top: 1px solid var(--line); }
+.duvidas-home > .wrap, .convite-final > .wrap { max-width: 1280px; }
+.duvidas-home__ilustra { display: block; width: 118px; margin: 0 0 22px -6px; }
+.duvidas-home .sec__head h2 { max-width: 10ch; }
+.home-live .duvidas-home .faq { display: grid; gap: 10px; border: 0; }
+.home-live .duvidas-home details {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.home-live .duvidas-home details[open] {
+  border-color: var(--line-strong);
+  background: var(--bg);
+}
+.home-live .duvidas-home summary {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 32px;
+  gap: 16px;
+  padding: 16px 20px;
+  line-height: 1.36;
+}
+.home-live .duvidas-home summary:is(:hover, :focus-visible) { color: var(--accent); }
+.home-live .duvidas-home summary:focus-visible { outline-offset: -4px; border-radius: 16px; }
+.home-live .duvidas-home summary:hover::after { color: var(--accent); border-color: var(--accent); }
+.home-live .duvidas-home details[open] summary::after { background: #1d5fd6; border-color: #1d5fd6; color: #fff; }
+.duvidas-home__icone { display: block; width: 44px; height: 44px; padding: 7px; background: #eaf2ff; border-radius: 13px; }
+[data-theme="dark"] .duvidas-home__icone { background: #dbeaff; }
+.duvidas-home__resposta { padding: 0 24px 24px 80px; font-size: 16px; line-height: 1.55; color: var(--text); }
+.home-live .duvidas-home details p { padding: 0; color: inherit; max-width: 65ch; }
+.duvidas-home__resposta :is(ul, dl, ol) { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 16px 0 0; padding: 0; }
+.duvidas-home__exemplos li, .duvidas-home__precos div { flex: 1 1 180px; }
+.duvidas-home__exemplos a, .duvidas-home__precos div, .duvidas-home__fontes li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 1.42;
+}
+.duvidas-home__exemplos a { height: 100%; }
+.duvidas-home__exemplos a:is(:hover, :focus-visible) { border-color: var(--accent); }
+.duvidas-home__exemplos svg:first-child { width: 32px; flex: none; }
+[data-theme="dark"] .duvidas-home__exemplos svg:first-child { padding: 3px; background: #dbeaff; border-radius: 8px; }
+.duvidas-home__exemplos svg:last-child { width: 16px; margin-left: auto; flex: none; color: var(--accent); }
+.duvidas-home__exemplos strong, .duvidas-home__precos dt { display: block; color: var(--ink); font-weight: 650; margin-bottom: 3px; }
+.duvidas-home__precos div { display: block; padding: 16px; }
+.duvidas-home__precos dd { margin: 0; }
+.duvidas-home__fontes li { gap: 8px; padding: 6px 12px 6px 6px; font-weight: 600; }
+.duvidas-home__fontes img { object-fit: contain; background: white; padding: 3px; border-radius: 7px; }
+.home-live .duvidas-home details .duvidas-home__nota { color: var(--ink); border-left: 3px solid var(--accent); padding-left: 12px; margin-top: 14px; }
+.home-live .duvidas-home__link { display: inline-flex; min-height: 44px; gap: 8px; align-items: center; margin-top: 6px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.duvidas-home__link:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+.duvidas-home__passos { counter-reset: etapa; }
+.duvidas-home__passos li { counter-increment: etapa; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.duvidas-home__passos li::before {
+  content: counter(etapa);
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  color: var(--accent);
+  border-radius: 50%;
+  background: var(--brand-soft);
+}
+
+.home-live .convite-final { padding-block: 60px; background: #0c2041; color: white; }
+.convite-final > .wrap { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between; }
+.home-live .convite-final h2 { font-size: clamp(27px, 2.65vw, 38px); letter-spacing: -.028em; line-height: 1.12; color: white; }
+.home-live .convite-final p { margin-top: 10px; font-size: 16px; line-height: 1.45; color: #d1e0fc; }
+.convite-final .fecho__cta svg { width: 18px; height: 18px; flex: 0 0 18px; }
+
+@media (min-width: 700px) {
+  .duvidas-home__exemplos a { display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 8px; }
+  .duvidas-home__exemplos a span { grid-column: 1 / -1; grid-row: 2; }
+  .duvidas-home__exemplos li { flex-basis: 0; }
+}
+@media (max-width: 1023px) {
+  .home-live .duvidas-home .sec__head { display: flex; align-items: center; gap: 16px; }
+  .duvidas-home__ilustra { width: 76px; margin: 0; flex: none; }
+  .duvidas-home .sec__head h2 { max-width: none; }
+  .home-live .convite-final { padding-block: 42px; }
+}
+@media (max-width: 699px) {
+  .duvidas-home__ilustra { width: 60px; }
+  .home-live .duvidas-home .sec__head { gap: 10px; }
+  .home-live .duvidas-home summary { grid-template-columns: 36px minmax(0, 1fr) 28px; gap: 10px; padding: 14px 12px; font-size: 16px; }
+  .home-live .duvidas-home summary::after { width: 28px; height: 28px; }
+  .duvidas-home__icone { width: 36px; height: 36px; padding: 5px; border-radius: 11px; }
+  .duvidas-home__resposta { padding: 0 14px 16px; }
+  .duvidas-home__resposta :is(ul, dl, ol) { gap: 8px; }
+  .duvidas-home__exemplos li { flex-basis: 100%; }
+  .duvidas-home__exemplos a { padding: 9px 12px; gap: 12px; }
+  .duvidas-home__exemplos strong { margin-bottom: 0; }
+  .duvidas-home__passos { flex-direction: column; }
+  .home-live .convite-final { padding-block: 38px 24px; }
+  .convite-final .fecho__acoes { width: 100%; }
+}

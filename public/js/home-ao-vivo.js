@@ -218,11 +218,10 @@
         const barraFixa = home.querySelector('[data-barra-fixa]');
         if (barraFixa && 'IntersectionObserver' in window) {
             const celular = window.matchMedia('(max-width: 699px)');
-            const secaoTopo = home.querySelector('#topo');
-            const fechamento = home.querySelector('[data-fechamento]');
+            const secoesComAcoes = home.querySelectorAll('#topo, [data-fechamento], [data-cta-final]');
             const rodape = document.querySelector('footer.od-home-footer');
             const cookies = document.getElementById('cookie-consent-banner');
-            const bloqueios = [secaoTopo, fechamento, rodape].filter(Boolean);
+            const bloqueios = [...secoesComAcoes, rodape].filter(Boolean);
             const naTela = elemento => {
                 const {top, bottom} = elemento.getBoundingClientRect();
                 return top < window.innerHeight && bottom > 0;

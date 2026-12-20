@@ -7,6 +7,10 @@ tags: [produtos, relatorios, dossie, due-diligence, comercial]
 
 ## Relatórios no Estúdio
 
+- [x] 20/12/2026 — O nome do titular e o tipo do relatório seguem o [padrão do Estúdio](../../plataforma/design-system/README.md#nomes-e-documentos-no-estúdio) nas ofertas, nos filtros e em **Meus Pedidos**.
+
+Log 20/12/2026 — Conferidos o rótulo **Tipo de Relatório**, o nome exibido e a preservação dos valores do filtro e do pedido.
+
 - [x] 20/12/2026 — Ao localizar um CPF pelo nome, o formulário e o aprofundamento de sócios mostram o [selo da cota aplicável](../../plataforma/design-system/README.md#selo-de-cota-por-fonte). Essa consulta tem orçamento próprio, separado da emissão do relatório.
 
 - [x] 20/12/2026 — O Estúdio abre com a escolha do relatório, respeitando as liberações da conta. A escolha explícita do tipo tem prioridade sobre o rascunho. A confirmação e a cobrança continuam no fluxo de pedidos.

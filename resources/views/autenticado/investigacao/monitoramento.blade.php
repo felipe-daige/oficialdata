@@ -25,7 +25,7 @@
                     <span class="ico" style="--c:var(--{{ isset($alerta['fontes'])?'red':'amber' }})" data-icon="{{ isset($alerta['fontes'])?'bell':'calendar' }}"></span>
                     <span>
                         <b>{{ isset($alerta['fontes'])?'Piora em '.implode(', ',$alerta['fontes']):'Certidão '.$alerta['rotulo'] }}</b>
-                        <small>{{ $alerta['alvo_nome'] }} {{ $alerta['data'] ?? $alerta['quando'] ?? '' }}</small>
+                        <small><span data-titulo-estudio>{{ $alerta['alvo_nome'] }}</span> {{ $alerta['data'] ?? $alerta['quando'] ?? '' }}</small>
                     </span>
                     <span class="end" data-icon="arrow"></span>
                 </button>
@@ -71,7 +71,7 @@
             <div class="entry" data-state="{{ $grupo($a) }}">
                 <button class="open" aria-haspopup="dialog" data-open="mon-{{ $a['id'] }}">
                     <span class="ico" style="--c:var(--{{ $empresa?'green':'blue' }})" data-icon="{{ $tipo }}"></span>
-                    <span><b>{{ $a['alvo_nome'] }}</b><small>{{ $alvo }}</small></span>
+                    <span><b data-titulo-estudio>{{ $a['alvo_nome'] }}</b><small>{{ $alvo }}</small></span>
                 </button>
                 <div class="context">
                     <div class="brands">
@@ -90,10 +90,10 @@
                 <div class="tag" style="--c:var(--{{ $color }})"><span data-icon="{{ $iconeEstado }}"></span>{{ $estado }}</div>
                 <span class="end" data-icon="arrow"></span>
             </div>
-            <dialog id="mon-{{ $a['id'] }}" aria-label="{{ $a['alvo_nome'] }}">
+            <dialog id="mon-{{ $a['id'] }}" aria-labelledby="mon-titulo-{{ $a['id'] }}">
                 <div class="line drawer-head">
                     <span class="ico" style="--c:var(--{{ $empresa?'green':'blue' }})" data-icon="{{ $tipo }}"></span>
-                    <div><h2>{{ $a['alvo_nome'] }}</h2><small>{{ $alvo }}</small></div>
+                    <div><h2 id="mon-titulo-{{ $a['id'] }}" data-titulo-estudio>{{ $a['alvo_nome'] }}</h2><small>{{ $alvo }}</small></div>
                     <button data-close aria-label="Fechar"></button>
                 </div>
                 @foreach($a['renovacoes'] ?? [$a] as $r)
