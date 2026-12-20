@@ -588,19 +588,18 @@ window.estudioCatalogo = function ({
               (selected === 1 ? " ficha" : " fichas")
             : I("lock") + "Você confere antes de confirmar") +
       "</div>";
+    const names = (selected ? who : people.slice(0, 2).map((_, j) => j))
+      .slice(0, 2).map((j) => esc(people[j][0].split(" ")[0])).join(" · ");
+    const title = selected === 1 ? esc(people[who[0]][0]) : selected ? selected + " fichas selecionadas" : "Pessoas e empresas";
     $("target").innerHTML =
       btn(
         "people",
-        (selected ? ava(who[0]) : I("user")) +
-          '<span class="grow">' +
-          (selected === 1
-            ? esc(people[who[0]][0])
-            : selected
-              ? selected + " fichas selecionadas"
-              : "Escolher pessoa ou empresa") +
-          "</span>" +
-          I(selected ? "right" : "plus"),
+        (selected ? ava(who[0]) : sign("users")) +
+          '<span class="grow"><b>' + title + '</b><small>' +
+          (selected === 1 ? esc(maskDocument(who[0])) : names || "Buscar por nome, CPF ou CNPJ") +
+          '</small></span><span class="openList">' + (selected ? "Editar" : "Ver lista") + I("right") + "</span>",
         "mobile target",
+        'aria-haspopup="dialog"',
       ) + (selected === 1 ? hint(who[0], "p") : "");
     $("cart").innerHTML =
       btn(
@@ -616,7 +615,9 @@ window.estudioCatalogo = function ({
           "</b></span>" +
           I("up"),
         "",
-      ) + btn(step, label + I("next"), "primary", !sel.length ? "disabled" : "");
+      ) + (!sel.length
+        ? btn("people", (selected ? "Editar fichas" : "Escolher ficha") + I("users"), "primary")
+        : btn(step, label + I("next"), "primary"));
   }
   Object.assign(paths, {
     back: "M20 12H4m7-7-7 7 7 7",
@@ -720,28 +721,32 @@ window.estudioCatalogo = function ({
       ["PJ", "Empresas"],
     ];
     drawer(
-      "Escolher fichas",
-      '<p id="pickNotice" hidden></p><div class="field">' +
+      "Pessoas e empresas",
+      '<p id="pickNotice" hidden></p><div class="pickTools"><div class="field">' +
         I("lens") +
         '<input id="look" type="search" maxlength="120" placeholder="Nome, CPF ou CNPJ" aria-label="Pesquisar fichas"></div><div class="segment">' +
         filters
           .map(([k, t]) => btn("pickType:" + k, t, "", 'aria-pressed="' + (pickType === k) + '"'))
           .join("") +
-        '</div><div class="caption"><span id="count"></span>' +
+        '</div></div><div class="caption"><span id="count"></span>' +
         btn("batch", I("clip") + "Colar lista") +
         '</div><div id="matches"></div>',
       btn("apply", "Usar seleção", "primary full", 'id="apply"'),
-      { hint: "Pessoas e empresas", symbol: sign("users"), focus: "look", key: "pick" },
+      { hint: "Escolher fichas", symbol: sign("users"), focus: "look", key: "pick" },
     );
     $("look").value = $("q").value;
+    searchPeople($("look"));
     $("look").oninput = (e) => {
       searchInput(e.target);
+      d.querySelector(".dbody").scrollTop = 0;
       drawMatches();
     };
     drawMatches();
   }
   function drawMatches() {
     const rows = matches($("look").value).filter((j) => !pickType || people[j][2] === pickType);
+    // Ao reabrir, as fichas já escolhidas vêm primeiro e não mudam de posição a cada toque.
+    rows.sort((a, b) => Number(who.includes(b)) - Number(who.includes(a)));
     $("count").textContent = qty(rows.length, "ficha", "fichas");
     $("matches").innerHTML =
       rows.map((j) => person(j, draft, "draft")).join("") ||
@@ -867,7 +872,6 @@ window.estudioCatalogo = function ({
       '</div><p class="intro">' +
       esc(benefits[x.h] || x.d || x.n) +
       "</p></div>";
-    body += exhibit(i);
     if (matchesPrevious.length)
       body += navRow(
         "past:" + i,
@@ -894,6 +898,7 @@ window.estudioCatalogo = function ({
         "info",
         "O valor pode mudar conforme os dados da pesquisa. Confira a cotação antes de confirmar.",
       );
+    body += exhibit(i);
     const foot = available
       ? amountLine(
           x.flex ? "Preço mínimo" : "Por ficha",
@@ -922,6 +927,11 @@ window.estudioCatalogo = function ({
       hint: available ? esc(x.o) : statusText[x.s],
       key: "info",
     });
+    const preview = d.querySelector(".spec");
+    if (preview) preview.ontoggle = () => {
+      if (preview.open && preview.isConnected)
+        preview.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    };
   }
   function review() {
     const { rows, skip, total } = calc(),
@@ -1347,12 +1357,14 @@ window.estudioCatalogo = function ({
         pick();
         break;
       case "draft":
+        $("look").blur();
         draft = flip(draft, i);
         drawMatches();
         d.querySelector('[data-a="draft:' + i + '"]')?.focus({ preventScroll: true });
         break;
       case "pickType":
         pickType = v;
+        d.querySelector(".dbody").scrollTop = 0;
         d.querySelectorAll(".segment button").forEach((b) =>
           b.setAttribute("aria-pressed", b.dataset.a === a),
         );
@@ -1444,7 +1456,7 @@ window.estudioCatalogo = function ({
     if (b) {
       dispatch(b.dataset.a);
       if (/^(s|draft|p):/.test(b.dataset.a)) pulse(b.dataset.a);
-    } else if (e.target === d && e.clientX < d.getBoundingClientRect().left) d.close();
+    } else if (e.target === d && (e.clientX < d.getBoundingClientRect().left || e.clientY < d.getBoundingClientRect().top)) d.close();
   });
   shadow.addEventListener("keydown", (e) => {
     if (e.key === "/" && !d.open && !["INPUT", "TEXTAREA"].includes(e.target.tagName)) {
@@ -1509,15 +1521,16 @@ window.estudioCatalogo = function ({
     const p = sample(i);
     if (!p) return "";
     return (
-      '<section class="spec"><div class="between"><span>' +
-      I("eye") +
-      " Prévia do resultado</span><small>Exemplo fictício</small></div><h3>" +
-      esc(p.title) +
-      "</h3>" +
-      p.facts.map(([k, v]) => fact(esc(k), esc(v))).join("") +
-      "<p>" +
-      esc(p.note) +
-      "</p></section>"
+      '<details class="spec"><summary>' + I("eye") +
+      '<span class="grow">Prévia do resultado<small>Exemplo fictício</small></span>' +
+      I("down") + '</summary><div class="example"><h3>' +
+      esc(p.title) + '</h3>' +
+      p.facts.map(([k, v], n) =>
+        (n && p.groups?.[n] ? '</dl>' : '') +
+        (p.groups?.[n] ? '<h4>' + esc(p.groups[n]) + '</h4>' : '') +
+        (!n || p.groups?.[n] ? '<dl>' : '') +
+        '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join("") +
+      '</dl><p>' + I("info") + '<span>' + esc(p.note) + '</span></p></div></details>'
     );
   }
 

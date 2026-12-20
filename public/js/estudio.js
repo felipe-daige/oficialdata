@@ -147,7 +147,17 @@
     $("#menu").innerHTML = icon("menu");
     const rail = $("#rail"),
         wide = matchMedia("(min-width:821px)");
+    let menuOrigin;
     function railOpen(open) {
+        const mobileOpen = open && !wide.matches;
+        if (mobileOpen && !document.body.classList.contains("expanded")) {
+            menuOrigin = document.activeElement?.shadowRoot?.activeElement || document.activeElement;
+        }
+        if (!open && menuOrigin) {
+            menuOrigin.focus({ preventScroll: true });
+            menuOrigin = null;
+        }
+        $("#brand").setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
         document.body.classList.toggle("expanded", open);
         for (const b of all("#brand, #menu, #profileMenu, #acervoMenu")) {
             b.setAttribute("aria-expanded", String(open));
@@ -184,11 +194,17 @@
         if (!wide.matches) railOpen(false);
     };
     document.addEventListener("keydown", (e) => {
+        if (e.key === "Tab" && !wide.matches && document.body.classList.contains("expanded")) {
+            const edge = e.shiftKey ? $("#brand") : $("#back");
+            if (!rail.contains(document.activeElement) || document.activeElement === edge) {
+                e.preventDefault();
+                (e.shiftKey ? $("#back") : $("#brand")).focus();
+            }
+        }
         if (
             e.key === "Escape" &&
             document.body.classList.contains("expanded")
         ) {
-            if (!wide.matches) ($("#acervoMenu") || $("#profileMenu") || $("#menu")).focus();
             railOpen(false);
         }
     });
