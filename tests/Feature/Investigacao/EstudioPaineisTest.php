@@ -61,7 +61,9 @@ it('reúne comprovantes da mesma consulta e encontra cada fonte no Estúdio', fu
         Storage::disk('local')->put($path, '%PDF-teste');
         $dados[$fonte] = ['status_consulta' => 'SUCESSO', 'comprovante_arquivo' => $path];
     }
+    $participante = Participante::create(['cliente_id' => donoTeste($this->admin->id), 'user_id' => $this->admin->id, 'documento' => '11222333000181', 'razao_social' => 'Horizonte Logística Ltda', 'uf' => 'SP']);
     \App\Models\ConsultaResultado::create([
+        'participante_id' => $participante->id,
         'consulta_lote_id' => $lote->id,
         'status' => \App\Models\ConsultaResultado::STATUS_SUCESSO,
         'consultado_em' => now(),
@@ -72,6 +74,9 @@ it('reúne comprovantes da mesma consulta e encontra cada fonte no Estúdio', fu
         $this->get('/app/arquivos?estudio=1&origem=comprovante&q='.urlencode($termo))
             ->assertOk()->assertViewHas('arquivos', fn ($lista) => $lista->total() === 1)
             ->assertSee('2 comprovantes')->assertSee('Proprietário do veículo (placa)')
+            ->assertSee('Receita Federal do Brasil')->assertSee(\App\Support\LogoMiniatura::caminho('images/orgaos/receita-federal.svg'))
+            ->assertSee('Horizonte Logística Ltda')->assertSee('11.222.333/0001-81')
+            ->assertSee('Fonte privada')->assertSee('PLACA')->assertSee('Modificado em')
             ->assertSee('Veículo ABC1D23')->assertSee('Certidão federal');
     }
 });

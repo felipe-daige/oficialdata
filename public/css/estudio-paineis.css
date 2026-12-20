@@ -740,13 +740,53 @@ dialog summary {
         border-radius: inherit;
     }
     .file-card > summary:hover { background: var(--pale); }
-    .file-card > summary [data-icon] {
+    .file-card[open] > summary { border-radius: 14px 14px 0 0; }
+    .file-brand {
+        white-space: nowrap;
+        width: 58px;
+        height: 48px;
+        flex: none;
+        border-radius: 10px;
+        border: 1px solid var(--edge);
+        padding: 5px;
+        object-fit: contain;
+        display: grid;
+        place-items: center;
+        color: var(--blue);
+        background: var(--pale);
+        font-size: 14px;
+        font-weight: 650;
+    }
+    .file-heading {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        gap: 3px;
+    }
+    .file-heading strong { font-weight: 630; }
+    .file-heading small:first-of-type { color: var(--c); font-weight: 540; }
+    .file-info {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        background: var(--bg);
+        border-radius: 10px;
+        padding: 12px 16px;
+        gap: 12px;
+        margin: 0 0 16px;
+        font-size: 14px;
+    }
+    .file-owner { grid-column: 1 / -1; }
+    .file-owner + .file-owner { grid-column: auto; }
+    .file-owner:has(+ .file-owner) { grid-column: span 2; }
+    .file-info dt { color: var(--sub); }
+    .file-info dd { margin: 3px 0 0; font-weight: 600; }
+    .file-card > summary [data-icon="arrow"] {
         color: var(--blue);
         flex: none;
     }
-    .file-card[open] > summary [data-icon] { transform: rotate(90deg); }
+    .file-card[open] > summary [data-icon="arrow"] { transform: rotate(90deg); }
     .file-body { padding: 0 16px 16px; }
-    .file-card b { white-space: nowrap; }
+
     .file-actions {
         display: flex;
         gap: 8px;
@@ -873,7 +913,11 @@ dialog summary {
         .entry .context { display: flex; flex-wrap: wrap; gap: 4px 10px; }
         .entry .context small { margin: 0; }
         .file-body { padding: 0 12px 12px; }
-        .file-card > summary { padding: 12px; }
+        .file-card > summary { padding: 12px; gap: 8px; }
+        .file-brand { width: 54px; height: 44px; padding: 2px; }
+        .file-info { grid-template-columns: 1fr 1fr; padding: 12px; }
+        .file-info > div:last-child,
+        .file-owner + .file-owner { grid-column: 1 / -1; }
         .documents h2 { font-size: 18px; }
         .documents .ico { display: none; }
         .file-body .link { padding-inline: 0; }

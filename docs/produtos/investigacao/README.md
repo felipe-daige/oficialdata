@@ -9,6 +9,10 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) usa a mesma identificação institucional das fontes do Estúdio e separa os dados do titular dos metadados do arquivo.
+
+Log de 20/12/2026 — Marca resolvida uma vez por fonte da página atual, sem consultar provedores.
+
 - [x] 20/12/2026 — [Documentos](../arquivos/README.md#documentos-no-estúdio) reúne os comprovantes por consulta. Os painéis laterais de Documentos e Monitoramento fecham ao tocar no fundo. Na rede, um clique fora da ficha fecha o painel e selecionar outro nó troca a ficha.
 
 Log de 20/12/2026 — Revisão em Chromium com dados fictícios, em desktop e celular, nos dois temas.

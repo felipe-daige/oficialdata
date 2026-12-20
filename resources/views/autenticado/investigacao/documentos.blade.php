@@ -102,32 +102,48 @@
                 <div class="line">
                     <span class="ico" data-icon="{{ $icon }}"></span>
                     <div class="grow">
-                        <small>{{ $consulta ? $referencia : $tipo }} · {{ $a['modificado_em']->format('d/m/Y') }}</small>
-                        <h2 id="{{ $dialogId }}-title">{{ $consulta && !$unico ? $quantidade : $a['nome'] }}</h2>
+                        <h2 id="{{ $dialogId }}-title">{{ $consulta ? $referencia : $tipo }}</h2>
+                        <small>{{ $quantidade }} · {{ $a['modificado_em']->format('d/m/Y') }}</small>
                     </div>
                     <button data-close aria-label="Fechar"></button>
                 </div>
                 @foreach($itens as $item)
                     @php
+                        $marca = $item['origem'] === 'comprovante' ? ($marcas[$item['fonte'] ?? ''] ?? null) : null;
                         $rotulo = $item['servico'] ?? $item['nome'];
                         $documento = \App\Support\Documento::formatar($item['dono_documento']);
+                        $origem = $marca['nome'] ?? $item['origem_label'];
                     @endphp
                     <details class="file-card" @if($unico || (!$consulta && $loop->first)) open @endif>
                         <summary>
-                            <span>
-                                @if(!$unico)<strong>{{ $rotulo }}</strong>@endif
+                            @if(!empty($marca['logo']))
+                                <img class="file-brand" src="{{ $marca['logo'] }}" alt="" loading="lazy" style="background-color:{{ $marca['fundo'] ?: '#fff' }}">
+                            @elseif(!empty($marca['sigla']))
+                                <span class="file-brand" aria-hidden="true">{{ $marca['sigla'] }}</span>
+                            @else
+                                <span class="file-brand" aria-hidden="true" data-icon="{{ $item['origem'] === 'comprovante' ? 'certificate' : 'doc' }}"></span>
+                            @endif
+                            <span class="file-heading">
+                                <strong>{{ $rotulo }}</strong>
+                                <small>{{ $origem }}</small>
                                 @if($item['nome'] !== $rotulo)<small>{{ $item['nome'] }}</small>@endif
-                                @if($item['dono_nome'] || $documento)
-                                    <small>{{ $item['dono_nome'] }} <b>{{ $documento }}</b></small>
-                                @endif
-                                <small>
-                                    @if($item['baixavel']){{ $item['extensao'] }} · @endif{{ $item['tamanho_formatado'] }}
-                                    @unless($unico) · {{ $item['modificado_em']->format('d/m/Y') }} @endunless
-                                </small>
                             </span>
                             <span data-icon="arrow"></span>
                         </summary>
                         <div class="file-body">
+                            <dl class="file-info">
+                                @if($item['dono_nome'])
+                                    <div class="file-owner"><dt>Titular</dt><dd>{{ $item['dono_nome'] }}</dd></div>
+                                @endif
+                                @if($documento)
+                                    <div class="file-owner"><dt>{{ \App\Support\Documento::ehCpf($documento) ? 'CPF' : (\App\Support\Documento::ehCnpj($documento) ? 'CNPJ' : 'Documento') }}</dt><dd>{{ $documento }}</dd></div>
+                                @endif
+                                @if($item['baixavel'])
+                                    <div><dt>Formato</dt><dd>{{ $item['extensao'] }}</dd></div>
+                                @endif
+                                <div><dt>Tamanho</dt><dd>{{ $item['tamanho_formatado'] }}</dd></div>
+                                <div><dt>Modificado em</dt><dd>{{ $item['modificado_em']->format('d/m/Y') }}</dd></div>
+                            </dl>
                             <div class="file-actions">
                                 @if($item['baixavel'])
                                     <a class="primary" href="{{ route('app.arquivos.download',$item['id']) }}"><span data-icon="download"></span>Baixar arquivo</a>
