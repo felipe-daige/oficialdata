@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/12/2026 — [Estúdio](produtos/investigacao/README.md) com sidebar restaurada e cartões de Casos e Pessoas no celular.
 - [x] 19/12/2026 — [Estúdio](produtos/investigacao/README.md) com menu e indicadores compartilhados, marcas em Origens e preços sem quebra.
 - [x] 19/12/2026 — [Estúdio administrativo](produtos/investigacao/README.md) com Início, Casos, Pessoas e atalhos para quadro e perfil.
 - [x] 19/12/2026 — [Perfil do Estúdio](produtos/investigacao/README.md) com cabeçalho e abas do estudo v4, consultas nas categorias e Caderno lateral.

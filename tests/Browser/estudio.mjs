@@ -341,9 +341,29 @@ try {
             await p.click(".nav [href='#casos']");
             await p.waitForSelector(".caseEntry");
             await capture("casos-" + theme);
+            if (width <= 820) await act("menu");
+            else await p.hover("#rail #brand");
+            await p.waitForSelector("#routes .selected");
+            assert.equal(await p.getAttribute("#routes .selected", "href"), "#casos");
+            await capture("menu-" + theme);
+            if (width <= 820) await p.keyboard.press("Escape");
+            else await p.mouse.move(540, 50);
+            await p.waitForSelector("#rail strong", { state: "hidden" });
+            if (width < 756) {
+                await p.selectOption("#mobileFilter", "concluido");
+                await p.waitForSelector("[data-act=resetCases]");
+                await act("resetCases");
+                assert.equal(await p.inputValue("#mobileFilter"), "");
+            }
             await p.click(".nav [href='#pessoas']");
             await p.waitForSelector("[data-row]");
             await capture("pessoas-" + theme);
+            if (width < 756) {
+                await p.selectOption("#mobileFilter", "PF");
+                await p.waitForSelector("[data-row]");
+                await p.selectOption("#mobileFilter", "");
+                await p.waitForSelector("[data-row]");
+            }
             await p.click(".nav [href='#inicio']");
             await act("theme");
             await p.evaluate(async () => {

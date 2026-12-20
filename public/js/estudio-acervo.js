@@ -15,6 +15,7 @@ window.estudioAcervo = function ({
     icon,
     paths,
     toggleTheme,
+    toggleMenu,
 }) {
     const art =
         '<svg class="art" viewBox="0 0 360 240" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g fill="none" stroke="currentColor" opacity=".24"><circle cx="235" cy="121" r="76" stroke-dasharray="3 5"/><circle cx="235" cy="121" r="120"/><circle cx="235" cy="121" r="156" stroke-dasharray="2 6"/><path d="M0 0 131 61 235 121 186 202 64 149 131 61 195 -20M131 61 287 43 348 165 186 202 248 263M287 43 382 65M235 121 395 233M186 202 80 263M287 43 260 -10"/></g><path d="M131 61 235 121 287 43M235 121 186 202M235 121 348 165" stroke="currentColor" fill="none" stroke-width="1.7"/>' +
@@ -209,7 +210,7 @@ window.estudioAcervo = function ({
     }
     function chrome(tab) {
         return `<div class="bar"><svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs><linearGradient id="manila" x2="0%" y2="100%"><stop stop-color="#ffe198"/><stop offset="1" stop-color="#f4bb55"/></linearGradient></defs></svg>
- <div class="wrap flex space">${action("menu", '<img src="/binary_files/logo/oficialdata-symbol-white.png" alt="">OficialData', "brand", 'aria-label="Menu da OficialData"')}
+ <div class="wrap flex space">${action("menu", icon("menu") + '<img src="/binary_files/logo/oficialdata-symbol-white.png" alt="">OficialData', "brand", 'id="acervoMenu" aria-controls="rail" aria-expanded="false" aria-label="Menu da OficialData"')}
  <nav class="nav">${tabs.map((v, i) => link("#" + v, icon(["home", "folder", "users"][i]) + ["Início", "Casos", "Pessoas"][i], tab === v ? "on" : "", tab === v ? 'aria-current="page"' : "")).join("")}</nav>
  <div class="flex">${action("theme", icon(document.body.classList.contains("dark") ? "sun" : "moon"), "round", 'aria-label="Alternar tema"')}${action("new", icon("plus") + "Novo caso", "primary newcase")}</div></div></div>
  <div class="wrap page" id="workspace"></div><dialog class="drawer" aria-labelledby="drawerTitle"></dialog>`;
@@ -249,7 +250,7 @@ window.estudioAcervo = function ({
                 `aria-label="${esc(label)}" title="${esc(detail)}"`,
             );
         return `<div class="caseEntry">${link(url, folderArt + pair(name, detail) + status(c.situacao) + '<span class="place sub">' + day(c.updated_at) + "</span>", "line", `aria-label="${esc(label)}"`)}
- <div class="caseActions">${link(url, "Abrir caso")}${link(c.alvo_tipo === "documento" ? "#caso/" + Number(c.id) : url, "Abrir quadro", "link canvasGo")}</div></div>`;
+ <div class="caseActions">${link(url, icon("folder") + "Abrir caso")}${link(c.alvo_tipo === "documento" ? "#caso/" + Number(c.id) : url, icon("rede") + "Abrir quadro", "link canvasGo")}</div></div>`;
     }
     function renderCases() {
         const quick = activeRoute === "inicio",
@@ -278,8 +279,12 @@ window.estudioAcervo = function ({
     }
     const types = { "": "Todos", PF: "Pessoas físicas", PJ: "Empresas" };
     function listView(people) {
-        return `<div class="shelf"><h1>${people ? "Pessoas e empresas" : "Casos"}</h1><p>${people ? "Abra a ficha para ver contatos, vínculos e o histórico de consultas." : "Abra o caso para revisar as próximas ações ou vá direto ao quadro."}</p></div>
- <div class="flex tools">${field(people ? "Nome, documento ou caso" : "Nome, documento ou caso", people ? "search" : "caseSearch")}<div id="filters">${people ? chips({ ...types, rede: "Descobertas" }, peopleType, "peopleType") : chips({ "": "Todos", ...states }, caseType, "caseType")}</div></div>
+        const filters = people ? { ...types, rede: "Descobertas" } : { "": "Todos", ...states };
+        const current = people ? peopleType : caseType;
+        const kind = people ? "peopleType" : "caseType";
+        return `<div class="shelf"><h1>${people ? "Pessoas e empresas" : "Casos"}</h1>
+ <select id="mobileFilter" data-kind="${kind}" aria-label="${people ? "Filtrar por tipo" : "Filtrar por situação"}">${Object.entries(filters).map(([key,label]) => `<option value="${key}" ${key === current ? "selected" : ""}>${label}</option>`).join("")}</select><p>${people ? "Abra a ficha para ver contatos, vínculos e o histórico de consultas." : "Abra o caso para revisar as próximas ações ou vá direto ao quadro."}</p></div>
+ <div class="flex tools">${field(people ? "Nome, CPF, CNPJ ou caso" : "Caso, número, CPF ou CNPJ", people ? "search" : "caseSearch")}<div id="filters">${chips(filters, current, kind)}</div></div>
  <div class="box indexlist" id="results" aria-live="polite">Carregando…</div>`;
     }
     async function sync() {
@@ -767,24 +772,6 @@ window.estudioAcervo = function ({
         else body += action("startGoal", "Criar caso e abrir quadro", "link fullLink");
         flowPanel(d, body, back + link("#perfil/" + Number(p.id), "Abrir ficha " + arrow, "primary"));
     }
-    function menu() {
-        const d = openPanel("menu");
-        panel(
-            d,
-            "OficialData",
-            [
-                ["/app/investigacao", "Outros tipos de busca"],
-                ["/app/consultas", "Consultas"],
-                ["/app/processos", "Processos"],
-                ["/app/arquivos", "Documentos"],
-                ["/app/monitoramento", "Monitoramento"],
-                ["/app/dashboard", "Voltar à plataforma"],
-            ]
-                .map(([url, title]) => link(url, title + icon("arrow"), "line"))
-                .join(""),
-            action("close", "Fechar"),
-        );
-    }
     function pager(d, next) {
         if (next && d.limit < d.rows.length) {
             d.offset = d.limit;
@@ -809,12 +796,9 @@ window.estudioAcervo = function ({
         switch (name) {
             case "theme":
                 toggleTheme();
-                $("[data-act=theme]").innerHTML = icon(
-                    document.body.classList.contains("dark") ? "sun" : "moon",
-                );
                 break;
             case "menu":
-                menu();
+                toggleMenu();
                 break;
             case "new":
                 openNew(d, d?.g != null ? goals[d.g] : null);
@@ -879,6 +863,7 @@ window.estudioAcervo = function ({
             case "caseType":
             case "resetCases":
                 caseType = param || "";
+                $("#mobileFilter").value = caseType;
                 if (name === "resetCases") {
                     caseQuery = "";
                     $("#caseSearch").value = "";
@@ -888,6 +873,7 @@ window.estudioAcervo = function ({
                 break;
             case "peopleType":
                 peopleType = param;
+                $("#mobileFilter").value = peopleType;
                 peoplePage = 1;
                 $("#filters").innerHTML = chips(
                     { ...types, rede: "Descobertas" },
@@ -961,6 +947,10 @@ window.estudioAcervo = function ({
     root.onchange = (e) => {
         const d = dialogState,
             el = e.target;
+        if (el.id === "mobileFilter") {
+            dispatch(el.dataset.kind + ":" + el.value, null);
+            return;
+        }
         if (el.name === "origin") {
             d.choice = el.value;
             $("[data-act=result]").textContent = d.choice === "" ? "Ver resultado" : "Revisar fonte";
