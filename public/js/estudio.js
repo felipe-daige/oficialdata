@@ -132,7 +132,6 @@
         ["home", "Investigar", "#inicio"],
         ["rede", "Meus casos", "#casos"],
         ["pessoa", "Pessoas", "#pessoas"],
-        ["busca", "Outros tipos de busca", "/app/investigacao"],
         ["list", "Consultas", "/app/consultas"],
         ["processo", "Processos", "/app/processos"],
         ["doc", "Documentos", "/app/arquivos"],
@@ -418,7 +417,7 @@
             }
         } catch (e) {
             if (turn === ticket)
-                el.innerHTML = `<div class="empty">${esc(e.message)} <a class="link" href="/app/investigacao">Abrir versão atual</a></div>`;
+                el.innerHTML = `<div class="empty">${esc(e.message)} <a class="link" href="#casos">Ver casos</a></div>`;
         }
     }
     function contactActions(value, edge = null, status = null) {
