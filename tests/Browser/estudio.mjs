@@ -383,10 +383,20 @@ try {
             assert.equal(await p.locator('#routes [href="/app/investigacao"]').count(), 0);
             for (const c of responses.lista.casos) {
                 const actions = p.locator(".caseActions").filter({ has: p.locator(`a[href="#resumo/${c.id}"]`) });
-                assert.match(await actions.locator(`a[href="#caso/${c.id}"]`).innerText(), /Abrir quadro/);
+                assert.equal(await actions.getByRole("link", {name: "Abrir quadro"}).getAttribute("href"), "#caso/" + c.id);
+                assert.equal(await actions.locator(".noProfile").count(), c.ficha_id ? 0 : 1);
                 assert.equal(await actions.locator('a[href^="#perfil/"]').count(), c.ficha_id ? 1 : 0);
             }
-            assert.match(await p.innerText('.caseActions [href="#perfil/1"]'), /Abrir ficha/);
+            assert.equal(await p.getAttribute('.caseActions [href="#perfil/1"]', "aria-label"), "Abrir ficha");
+            const columns = await p.locator(".caseActions").evaluateAll(groups =>
+                groups.map(group => Array.from(group.children, item => {
+                    const { x, width, height } = item.getBoundingClientRect();
+                    if (height < 44 || item.scrollWidth > item.clientWidth || !item.querySelector("svg")?.clientWidth)
+                        throw new Error("Ação sem espaço ou sem ícone");
+                    return [x, width, height];
+                })));
+            assert.equal(columns[0].length, 3);
+            for (const row of columns) assert.deepEqual(row, columns[0]);
             assert.deepEqual(await p.locator(".caseEntry .stack b").allTextContents(), [
                 root.rotulo, "ABC1D23", "Letícia Almeida de Oliveira Nascimento",
                 "Companhia Brasileira de Serviços e Comércio Ltda", "Comércio e Indústria Ltda", "(11) 98765-4321",

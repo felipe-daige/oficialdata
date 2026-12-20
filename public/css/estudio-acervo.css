@@ -1666,7 +1666,6 @@ body.dark #odstudio {
     white-space: nowrap;
 }
 #odstudio .caseEntry,
-#odstudio .caseActions,
 #odstudio .pager {
     display: flex;
     align-items: center;
@@ -1694,18 +1693,12 @@ body.dark #odstudio {
 }
 #odstudio .caseEntry .place {
     white-space: nowrap;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
 }
 #odstudio .caseEntry a:focus-visible {
-    outline: 2px solid var(--blue);
-    outline-offset: -2px;
-}
-@container (min-width: 756px) {
-    #odstudio .caseActions {
-        justify-content: flex-end;
-    }
-    #odstudio .caseEntry:hover {
-        background: var(--tint);
-    }
+    outline: 3px solid var(--blue);
+    outline-offset: -3px;
 }
 #odstudio .caseEntry .line {
     flex: 1;
@@ -1713,9 +1706,76 @@ body.dark #odstudio {
     border-bottom: 0;
 }
 #odstudio .caseActions {
-    white-space: nowrap;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    flex: 0 0 410px;
 }
-#odstudio .caseActions a,
+#odstudio .caseActions > * {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    border-radius: 10px;
+    background: var(--paper);
+    border: 1px solid light-dark(#c7d6ec, #486181);
+    white-space: nowrap;
+    font-weight: 600;
+}
+#odstudio .caseActions svg {
+    width: 18px;
+    height: 18px;
+}
+#odstudio .caseActions .noProfile {
+    color: var(--sub);
+    background: var(--bg);
+    border: 1px dashed var(--edge);
+    font-weight: 460;
+}
+#odstudio .caseActions a:hover {
+    border-color: var(--blue);
+    background: var(--tint);
+}
+#odstudio .caseActions a:focus-visible {
+    outline-offset: 2px;
+}
+#odstudio .caseActions .canvasGo {
+    background: #1855cc;
+    border-color: transparent;
+    color: white;
+}
+#odstudio .caseActions .canvasGo:hover {
+    background: #103fa0;
+    color: white;
+}
+#odstudio .caseActions a:active {
+    transform: translateY(1px);
+}
+@container (min-width: 756px) {
+    #odstudio .caseEntry:hover {
+        background: var(--bg);
+    }
+    #odstudio .caseEntry .line {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) 128px;
+        gap: 4px 14px;
+    }
+    #odstudio .caseEntry :is(.fileArt, .stack) { grid-row: span 2; }
+    #odstudio .caseEntry .tag { justify-self: center; align-self: end; }
+    #odstudio .caseEntry .place { justify-self: center; align-self: start; }
+}
+@container (min-width: 756px) and (max-width: 980px) {
+    #odstudio .caseActions { flex-basis: 278px; }
+}
+@container (max-width: 980px) {
+    #odstudio .caseActions .verb { display: none; }
+    #odstudio .caseActions > * {
+        flex-direction: column;
+        gap: 3px;
+        min-height: 62px;
+    }
+}
 #odstudio .moreLink,
 #odstudio .fullLink {
     min-height: 44px;
@@ -1724,10 +1784,6 @@ body.dark #odstudio {
 #odstudio .box > .link:not(.line),
 #odstudio .pager {
     margin: 0 14px 10px;
-}
-#odstudio .canvasGo {
-    background: var(--tint);
-    padding: 6px 10px;
 }
 #odstudio .indexlist .place {
     max-width: 210px;
@@ -1860,9 +1916,6 @@ html:has(#odstudio dialog[open]) {
     overflow: hidden;
 }
 @container (max-width:900px) {
-    #odstudio .caseEntry .place {
-        display: none;
-    }
     #odstudio .page .tools {
         align-items: stretch;
     }
@@ -1932,8 +1985,7 @@ body.acervo #odstudio {
     margin-left: var(--rail);
 }
 #odstudio #mobileFilter,
-#odstudio #acervoMenu svg,
-#odstudio .caseActions svg {
+#odstudio #acervoMenu svg {
     display: none;
 }
 @media (max-width: 820px) {
@@ -2032,23 +2084,6 @@ body.acervo #odstudio {
         display: block;
         text-align: right;
     }
-    #odstudio .caseActions {
-        display: grid;
-        grid-template-columns: repeat(2,minmax(0,1fr));
-        gap: 8px;
-    }
-    #odstudio .caseActions a {
-        gap: 6px;
-        background: var(--tint);
-        padding: 0 4px;
-        border-radius: 10px;
-    }
-    #odstudio .caseActions .canvasGo:nth-child(3) { grid-column: 1 / -1; }
-    #odstudio .caseActions .canvasGo {
-        color: white;
-        background: #1855cc;
-    }
-    #odstudio .caseActions a:active { opacity: .8; }
     #odstudio .indexlist [data-row] {
         grid-template-areas: "avatar title title" "links links open";
         row-gap: 6px;
@@ -2079,7 +2114,4 @@ body.acervo #odstudio {
         margin-right: 3px;
     }
     #odstudio .indexlist [data-row]:hover { background: var(--tint); }
-}
-@container (min-width: 365px) and (max-width: 755px) {
-    #odstudio .caseActions svg { display: block; width: 17px; }
 }
