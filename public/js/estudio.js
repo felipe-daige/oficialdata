@@ -129,9 +129,9 @@
     let dark = localStorage.getItem("od-estudio-tema") === "dark";
     document.body.classList.toggle("dark", dark);
     $("#routes").innerHTML = [
-        ["home", "Investigar", "#inicio"],
-        ["rede", "Meus casos", "#casos"],
-        ["pessoa", "Pessoas", "#pessoas"],
+        ["home", "Início", "#inicio"],
+        ["folder", "Casos", "#casos"],
+        ["users", "Pessoas", "#pessoas"],
         ["list", "Consultas", "/app/consultas"],
         ["processo", "Processos", "/app/processos"],
         ["doc", "Documentos", "/app/arquivos"],
@@ -167,7 +167,7 @@
         if (wide.matches && e.target.matches(":focus-visible")) railOpen(true);
     };
     rail.onfocusout = (e) => {
-        if (!rail.contains(e.relatedTarget)) railOpen(false);
+        if (wide.matches && !rail.contains(e.relatedTarget)) railOpen(false);
     };
     $("#brand").onclick = $("#menu").onclick = () =>
         railOpen(!document.body.classList.contains("expanded"));
@@ -187,12 +187,17 @@
             railOpen(false);
         }
     });
+    $("#routes").addEventListener("click", (e) => {
+        const link = e.target.closest('a[href^="#"]');
+        if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        const destination = link.hash;
+        railOpen(false);
+        if (location.hash !== destination) location.hash = destination;
+        else window.scrollTo(0, 0);
+    });
     document.addEventListener("click", (e) => {
-        if (
-            !e.target.closest("#rail,#menu,#profileMenu,#acervoMenu") ||
-            (!wide.matches && e.target.closest("#routes a"))
-        )
-            railOpen(false);
+        if (!e.target.closest("#rail,#menu,#profileMenu,#acervoMenu")) railOpen(false);
     });
     function toast(msg) {
         clearTimeout(timer);
@@ -373,18 +378,13 @@
             )
         )
             profileTrail.length = 0;
-        all("#routes a").forEach((a) =>
-            a.classList.toggle(
-                "selected",
-                a.hash ===
-                    "#" +
-                        (name === "perfil"
-                            ? "pessoas"
-                            : ["caso", "resumo"].includes(name)
-                              ? "casos"
-                              : name),
-            ),
-        );
+        const section = name === "perfil" ? "pessoas" : ["caso", "resumo"].includes(name) ? "casos" : name;
+        all("#routes a").forEach((a) => {
+            const selected = a.hash === "#" + section;
+            a.classList.toggle("selected", selected);
+            if (selected) a.setAttribute("aria-current", "page");
+            else a.removeAttribute("aria-current");
+        });
         const el = $("#content");
         const legacy = ["perfil", "caso"].includes(name) && /^\d+$/.test(id);
         document.body.classList.toggle("acervo", !legacy);

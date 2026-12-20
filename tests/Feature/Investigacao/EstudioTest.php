@@ -158,3 +158,14 @@ it('guarda próxima ação e situação sem misturar as fichas de contas distint
     expect(collect($lista['pessoas'])->firstWhere('id', $p)['casos'])->toBe(2);
     Http::assertNothingSent();
 });
+
+it('oferece as três entradas do Estúdio apenas na sidebar do administrador titular', function () {
+    $menu = view('autenticado.partials.sidebar')->render();
+    $this->actingAs(User::factory()->create());
+    $comum = view('autenticado.partials.sidebar')->render();
+    foreach (['inicio', 'casos', 'pessoas'] as $aba) {
+        $href = 'href="'.ESTUDIO.'#'.$aba.'"';
+        expect($menu)->toContain($href);
+        expect($comum)->not->toContain($href);
+    }
+});

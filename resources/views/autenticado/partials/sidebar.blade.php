@@ -132,10 +132,16 @@
         @endphp
         @if($investigacaoLiberada || \App\Support\BuscaBens::acervoLiberadoPara($__atorMenu))
         @if($__atorMenu?->is_admin && $__ehDono && $investigacaoLiberada)
-        <a class="sidebar__item" href="/app/investigacao/estudio" title="Abrir nova investigação">
-            <svg class="sidebar__item-icon" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>
-            <span class="sidebar__item-label">Novo quadro · Piloto</span>
+        @foreach ([
+            'inicio' => ['Início', 'M3 10 12 3l9 7v11h-6v-7H9v7H3z'],
+            'casos' => ['Casos', 'M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v10H3zM3 10h18'],
+            'pessoas' => ['Pessoas', 'M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 7m1 4q4 1 4 6'],
+        ] as $abaEstudio => [$tituloEstudio, $iconeEstudio])
+        <a class="sidebar__item" href="/app/investigacao/estudio#{{ $abaEstudio }}" title="Estúdio · {{ $tituloEstudio }}">
+            <svg class="sidebar__item-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="{{ $iconeEstudio }}"/></svg>
+            <span class="sidebar__item-label">Estúdio · {{ $tituloEstudio }}</span>
         </a>
+        @endforeach
         @endif
         <x-sidebar.item :href="$investigacaoLiberada ? '/app/investigacao' : '/app/bens'" data-active-paths="/app/bens">
             <x-slot:icon><svg width="20" height="20" class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 5a2 2 0 100 4 2 2 0 000-4zM5 15a2 2 0 100 4 2 2 0 000-4zm14 0a2 2 0 100 4 2 2 0 000-4zM11 8.5l-5 7m7-7l5 7M7 17h10"/></svg></x-slot:icon>
