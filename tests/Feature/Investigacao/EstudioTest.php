@@ -18,6 +18,27 @@ beforeEach(function () {
 it('restringe o piloto ao admin titular', function () {
     $this->actingAs(User::factory()->create())->getJson(ESTUDIO.'/lista')->assertForbidden();
 });
+it('reúne campos idênticos da Receita e da ficha investigativa sem apagar divergências', function () {
+    $cpf = '52998224725';
+    $this->postJson(ESTUDIO.'/novo', ['documento' => $cpf, 'finalidade' => 'Conferência de dados cadastrais'])->assertOk();
+    $id = DB::table('pessoas')->where('documento', $cpf)->value('id');
+    $lote = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 1]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id,
+        'alvo_documento' => $cpf,
+        'status' => ConsultaResultado::STATUS_SUCESSO,
+        'consultado_em' => now(),
+        'resultado_dados' => [
+            'cadastro_pf' => ['nome_mae' => 'Nome Teste', 'data_nascimento' => '01/01/1980'],
+            'investigativa_cpf' => ['mae' => 'Nome Teste', 'nascimento' => '02/01/1980'],
+        ],
+    ]);
+
+    $campos = $this->getJson(ESTUDIO.'/ficha/'.$id)->assertOk()->json('dados.identidade');
+    expect(collect($campos)->where('label', 'Mãe')->pluck('valor')->all())->toBe(['Nome Teste'])
+        ->and(collect($campos)->where('label', 'Nascimento')->pluck('valor')->all())->toBe(['01/01/1980', '02/01/1980']);
+});
+
 it('reabre a mesma ficha em dois casos e protege edição concorrente', function () {
     $this->get(ESTUDIO)->assertOk()->assertSee('estudio.js');
     $this->postJson(ESTUDIO.'/novo', ['documento' => '***982247**'])->assertUnprocessable();
