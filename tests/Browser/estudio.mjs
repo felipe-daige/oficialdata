@@ -100,14 +100,16 @@ const responses = {
         },
         {
             chave: "cadastro_quod",
+            preco_label: "Fora da cota · R$ 2,99",
             nome: "Endereços e telefones",
             grupo: "Contatos",
             esfera: "Privada",
-            marca: { nome: "Quod" },
+            marca: { nome: "Quod", logo: "/images/orgaos/quod-estudio.png" },
             url: "/quod",
         },
         {
             chave: "protestos",
+            preco_label: "Fora da cota · R$ 2,99",
             nome: "Protestos",
             grupo: "Dívidas",
             esfera: "Nacional",
@@ -116,6 +118,7 @@ const responses = {
         },
         {
             chave: "pgfn",
+            preco_label: "A partir de R$ 125,00",
             nome: "Dívida ativa",
             grupo: "Dívidas",
             esfera: "Federal",
@@ -218,6 +221,9 @@ responses.lista.pessoas = [
 ];
 responses.sincronizar = { mais: false };
 responses.perfil = {
+    marcas: {
+        cadastro_quod: { nome: "Quod", logo: "/images/orgaos/quod-estudio.png" },
+    },
     rede,
     pessoas: responses.caso.pessoas,
     estado: {},
@@ -248,7 +254,15 @@ try {
                     body: readFileSync(
                         "resources/views/autenticado/investigacao/estudio.blade.php",
                         "utf8",
-                    ).replace(/{{.*?}}/g, "test"),
+                    )
+                        .replace(
+                            "@include('autenticado.investigacao._sidebar-estudio')",
+                            readFileSync(
+                                "resources/views/autenticado/investigacao/_sidebar-estudio.blade.php",
+                                "utf8",
+                            ),
+                        )
+                        .replace(/{{.*?}}/g, "test"),
                 });
             if (
                 path.endsWith("/perfil/1") &&
@@ -509,7 +523,7 @@ try {
         }
         await tab("Consultas");
         await check("consultas");
-        assert.equal(await p.locator("#list .stamp img:visible").count(), 4);
+        assert.equal(await p.locator("#list .stamp img:visible").count(), 5);
         await p.fill("#find", "receita situacao");
         assert.equal(await p.locator(".sourceRow").count(), 1);
         await p.click("[data-star=cadastro_pf]");
@@ -603,6 +617,12 @@ try {
                 });
         };
         await shot("dark");
+        if (width <= 820) await p.click("#profileMenu");
+        else await p.hover("#rail #brand");
+        await p.waitForSelector("#rail strong");
+        if (width <= 820) await p.keyboard.press("Escape");
+        else await p.mouse.move(540, 50);
+        await p.waitForSelector("#rail strong", { state: "hidden" });
         await p.click("#vTheme");
         await p.goto("http://localhost/app/investigacao/estudio#pessoas");
         await p.click("[data-row]");
@@ -612,6 +632,18 @@ try {
         await p.waitForSelector(".vGraph .vShared");
         await p.click("[data-evidence='0']");
         await p.waitForSelector("#pfSources");
+        await p.waitForFunction(() =>
+            Array.from(
+                document.querySelectorAll("#pfSources .evidence img"),
+            ).some((img) => img.naturalWidth > 0),
+        );
+        assert.equal(
+            await p
+                .locator("#pfSources .evidence .grow")
+                .first()
+                .evaluate((el) => getComputedStyle(el).fontWeight),
+            "400",
+        );
         await p.click("[data-view='0']");
         assert.ok(await p.locator(".pfIndex button").count());
 
@@ -694,6 +726,26 @@ try {
         await p.fill("#pfFind", "");
         await p.click("[data-mode=new]");
         await p.waitForSelector('.offerLine a[href="/protestos"]');
+        const assertPrices = async (selector) => {
+            const amounts = await p.locator(selector).evaluateAll((items) =>
+                items.map((item) => {
+                    const r = document.createRange();
+                    r.selectNodeContents(item.lastChild);
+                    return (
+                        r.getClientRects().length === 1 &&
+                        item.scrollWidth <= item.clientWidth + 1 &&
+                        item.getBoundingClientRect().right <= innerWidth
+                    );
+                }),
+            );
+            assert.ok(
+                amounts.length && amounts.every(Boolean),
+                selector + " @ " + width,
+            );
+        };
+        await assertPrices(
+            ".offerLine .offerPrice:visible, .pfOffer .offerAmount:visible",
+        );
         assert.equal(await p.locator(".pfContact:visible").count(), 0);
         await p.click("[data-mode=results]");
         assert.equal(await p.locator(".pfOffers:visible").count(), 0);
@@ -721,6 +773,7 @@ try {
         await p.click(".vOptions summary");
         await p.click("#pfConsult");
         await p.waitForSelector(".sourceRow");
+        await assertPrices("#sourceDialog .offerAmount:visible");
         await p.click("#closeSources");
         await p.click("[data-view='1']");
         await p.click("#toBoard");

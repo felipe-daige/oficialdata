@@ -40,6 +40,7 @@
         filter: "M3 7h4m4 0h10M3 17h10m4 0h4M9 5v4M15 15v4",
         clock: "M21 12A9 9 0 1 1 3 12a9 9 0 1 1 18 0M12 7v5l3 2",
 
+        more: "M5 12h.1M12 12h.1M19 12h.1",
         menu: "M3 6h18M3 12h18M3 18h18",
         plus: "M12 5v14M5 12h14",
         minus: "M5 12h14",
@@ -73,6 +74,26 @@
         }[t];
         return `<span class="badge" style="background-color:${bg};color:${fg}">${esc(v)}</span>`;
     };
+    function identityBadges(pj, status, obito) {
+        return (
+            badge(
+                status
+                    ? (pj ? "CNPJ " : "CPF ") + status
+                    : "Situação não consultada",
+                !status
+                    ? "gray"
+                    : /^(regular|ativa)$/i.test(status)
+                      ? "green"
+                      : "orange",
+            ) +
+            (pj
+                ? ""
+                : badge(
+                      obito || "Óbito não informado",
+                      obito === "Óbito registrado" ? "orange" : "gray",
+                  ))
+        );
+    }
     const fmt = (d) =>
         (d || "").length === 11
             ? d.replace(/(...)(...)(...)(..)/, "$1.$2.$3-$4")
@@ -128,7 +149,7 @@
         wide = matchMedia("(min-width:821px)");
     function railOpen(open) {
         document.body.classList.toggle("expanded", open);
-        for (const b of [$("#brand"), $("#menu")]) {
+        for (const b of all("#brand, #menu, #profileMenu")) {
             b.setAttribute("aria-expanded", String(open));
             b.setAttribute("aria-controls", "rail");
             b.title = open ? "Recolher menu" : "Expandir menu";
@@ -160,13 +181,13 @@
             e.key === "Escape" &&
             document.body.classList.contains("expanded")
         ) {
-            if (!wide.matches) $("#menu").focus();
+            if (!wide.matches) ($("#profileMenu") || $("#menu")).focus();
             railOpen(false);
         }
     });
     document.addEventListener("click", (e) => {
         if (
-            !e.target.closest("#rail,#menu") ||
+            !e.target.closest("#rail,#menu,#profileMenu") ||
             (!wide.matches && e.target.closest("#routes a"))
         )
             railOpen(false);
@@ -736,17 +757,7 @@
             );
         const status = d.situacao || root.meta?.situacao_cadastral;
         const tags = [
-            status &&
-                badge(
-                    (pj ? "CNPJ " : "CPF ") + status,
-                    /^(ativa|regular)$/i.test(status) ? "green" : "orange",
-                ),
-            !pj &&
-                d.obito &&
-                badge(
-                    d.obito,
-                    d.obito === "Óbito registrado" ? "orange" : "green",
-                ),
+            identityBadges(pj, status, d.obito),
             groups.law.length &&
                 badge(
                     groups.law.length +
@@ -822,10 +833,21 @@
         const masked = titleDoc
             .replace(/^(CPF )\d{3}(\.\d{3}\.\d{3}-)\d{2}/, "$1•••$2••")
             .replace(/^(CNPJ )\w{2}(\..*-)\d{2}/, "$1••$2••");
+        const originLogo = (edge) => {
+            const keys = [edge.fonte || edge.origem, ...(edge.fontes || [])];
+            const logos = new Map();
+            for (const key of keys) {
+                const brand = data.marcas?.[key] || f.marcas?.[key];
+                if (brand?.logo) logos.set(brand.logo, brand);
+            }
+            return logos.size
+                ? [...logos.values()].map((brand) => mark(brand)).join("")
+                : mark(null, edge.investigacao_id ? "rede" : "doc");
+        };
         const originRows = f.origens
             .map(
                 (o) =>
-                    `<div class="pfOrigin">${info(o.papel, [src(o.fonte), shortDate(o.created_at), o.partida && "Via " + o.partida].filter(Boolean).join(" · "))}${o.lote || o.investigacao_id ? `<a class="link" href="${o.lote ? "/app/consulta/lote/" + Number(o.lote) : "#caso/" + Number(o.investigacao_id)}">${esc(o.nome || "Ver consulta")} ${icon("arrow")}</a>` : ""}</div>`,
+                    `<div class="pfOrigin">${originLogo(o)}<div class="grow">${info(o.papel, [src(o.fonte), shortDate(o.created_at), o.partida && "Via " + o.partida].filter(Boolean).join(" · "))}${o.lote || o.investigacao_id ? `<a class="link" href="${o.lote ? "/app/consulta/lote/" + Number(o.lote) : "#caso/" + Number(o.investigacao_id)}">${esc(o.nome || "Ver consulta")} ${icon("arrow")}</a>` : ""}</div></div>`,
             )
             .join("");
         const graph = [
@@ -852,9 +874,9 @@
                     `<div><div class="stem"></div><div class="vNode"><span class="symbol">${icon(["pin", "telefone", "empresa"][i])}</span><small>${graphLabels[i]}</small><b>${item ? esc(label(item.n)) : "Sem informação"}</b>${item ? `<small>${esc([shortSource(item.e), item.e.visto_em].filter(Boolean).join(" · "))}</small><button data-evidence="${i}">Ver origem</button>` : ""}</div>${i === 1 ? sharedNode : ""}</div>`,
             )
             .join("");
-        el.innerHTML = `<div id="pfV4"><div class="vHeader"><img alt="OD" src="/binary_files/logo/oficialdata-symbol-white.png"><strong>OficialData</strong><small class="crumb">　/　 Pessoas　 /　 Ficha investigativa</small>
+        el.innerHTML = `<div id="pfV4"><div class="vHeader"><button id="profileMenu" aria-label="Menu" aria-controls="rail" aria-expanded="false">${icon("menu")}</button><img alt="OD" src="/binary_files/logo/oficialdata-symbol-white.png"><strong>OficialData</strong><small class="crumb">　/　 Pessoas　 /　 Ficha investigativa</small>
         <div class="push" id="vReturn"><a href="#pessoas">Pessoas</a></div>
-        <details class="vOptions"><summary aria-label="Mais ações">${icon("menu")}</summary><div>
+        <details class="vOptions"><summary aria-label="Mais ações">${icon("more")}</summary><div>
         <button id="pfConsult">${icon("busca")}Consultar</button>
         <a href="${monitor}">${icon("bell")}Acompanhar</a>
         <button id="pfPrint">${icon("download")}PDF</button>
@@ -886,7 +908,7 @@
             .flat()
             .map(
                 ({ n, e }) =>
-                    `<div class="evidence" data-proof="${esc(n.id)}"><div><b>${esc(label(n))}</b><small>${esc(e.fonte_rotulo || shortSource(e))}</small></div><small>${esc(e.visto_em || "")}</small></div>`,
+                    `<div class="evidence" data-proof="${esc(n.id)}">${originLogo(e)}<div class="grow proofData"><div>${esc(label(n))}<small>${esc(e.fonte_rotulo || shortSource(e))}</small></div>${e.visto_em ? `<small>${esc(e.visto_em)}</small>` : ""}</div></div>`,
             )
             .join("")}
         <h2>Consultas e casos</h2>${originRows || "<p>Nenhuma origem registrada.</p>"}</article>
@@ -931,6 +953,8 @@
         el.querySelector("#pfV4").addEventListener("click", (event) => {
             if (!options.contains(event.target)) options.open = false;
         });
+        $("#profileMenu").onclick = () =>
+            railOpen(!document.body.classList.contains("expanded"));
         $("#vTheme").onclick = () => $("#theme").click();
         function view(index) {
             for (const screen of all("#pfV4 [data-page]"))
@@ -1238,14 +1262,14 @@
                     item.className = "pfRow offerLine";
                     item.dataset.kind = glyph;
                     item.dataset.offer = "";
-                    item.innerHTML = `<div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div><span class="offerInfo">${c.marca?.logo ? mark(c.marca) : ""}${esc(c.nome)}</span><a class="offerPrice" href="${escapeHtml(c.url)}">${icon("busca")}${esc(c.preco_label || "Consultar")}</a>`;
+                    item.innerHTML = `<div class="pfLabel"><span class="symbol">${icon(glyph)}</span>${title}</div><span class="offerInfo" title="${esc(c.nome)}">${c.marca?.logo ? mark(c.marca) : ""}<span>${esc(c.nome)}</span></span><a class="offerPrice" href="${escapeHtml(c.url)}">${icon("busca")}${esc(c.preco_label || "Consultar")}</a>`;
                     blocks[index].append(item);
                 }
                 offers.innerHTML = available
                     .filter((c) => !used.has(c.chave))
                     .map(
                         (c) =>
-                            `<a class="pfOffer" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, [c.marca?.nome || c.grupo, c.preco_label].filter(Boolean).join(" · "))}</div>${icon("arrow")}</a>`,
+                            `<a class="pfOffer" title="${esc(c.nome)}" href="${escapeHtml(c.url)}">${mark(c.marca)}<div class="grow">${info(c.nome, c.marca?.nome || c.grupo)}${c.preco_label ? `<small class="offerAmount">${esc(c.preco_label)}</small>` : ""}</div>${icon("arrow")}</a>`,
                     )
                     .join("");
                 profileNav();
@@ -1934,7 +1958,7 @@
                         return `<div class="sourceRow">
                 <a class="sourceOpen" href="${escapeHtml(mode === "past" && h?.detalhes_url ? h.detalhes_url : c.url)}">
                 ${mark(c.marca, /judic|process|justi/i.test(c.grupo) ? "processo" : "doc")}
-                <span class="grow">${esc(c.nome)}<small>${esc(c.marca?.nome || c.grupo)}${mode === "past" && h?.consultado_em ? " · " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small>${esc(c.preco_label)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</a>
+                <span class="grow"><span class="sourceName" title="${esc(c.nome)}">${esc(c.nome)}</span><small>${esc(c.marca?.nome || c.grupo)}${mode === "past" && h?.consultado_em ? " · " + esc(h.consultado_em) : ""}</small>${mode !== "past" && c.preco_label ? `<small class="offerAmount">${esc(c.preco_label)}</small>` : ""}${tag}</span>${mode === "past" ? icon("arrow") : ""}</a>
                 <button class="star" data-star="${esc(c.chave)}" aria-pressed="${saved}" aria-label="Favoritar ${esc(c.nome)}" title="${saved ? "Remover dos favoritos" : "Favoritar neste navegador"}">${icon("star")}</button></div>`;
                     })
                     .join("") ||
@@ -2176,25 +2200,11 @@
                     (n.tipo_pessoa === "PJ" ? "CNPJ " : "CPF ") +
                     doc +
                     (d.resumo?.idade ? " · " + d.resumo.idade + " anos" : "");
-                tags.innerHTML =
-                    badge(
-                        sit
-                            ? (n.tipo_pessoa === "PJ" ? "CNPJ " : "CPF ") + sit
-                            : "Situação não consultada",
-                        !sit
-                            ? "gray"
-                            : /^(regular|ativa)$/i.test(sit)
-                              ? "green"
-                              : "orange",
-                    ) +
-                    (n.tipo_pessoa === "PF"
-                        ? badge(
-                              d.obito || "Óbito não informado",
-                              d.obito === "Óbito registrado"
-                                  ? "orange"
-                                  : "gray",
-                          )
-                        : "");
+                tags.innerHTML = identityBadges(
+                    n.tipo_pessoa === "PJ",
+                    sit,
+                    d.obito,
+                );
             }
             const notice = a.rede.truncado
                 ? '<div class="notice">Quadro parcial. Consulte o acervo para ver outros resultados.</div>'
