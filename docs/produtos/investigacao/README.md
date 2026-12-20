@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — A ficha alinha fontes e resultados. Empresas sugere `participacao_societaria` (cruzamento próprio com a base nacional da Receita) quando disponível e sem vínculo ou resultado anterior. A JUCESP segue no catálogo. Apenas `cadastro_pf` informa a situação do CPF.
+
 - [x] 20/12/2026 — Documentos completos da conta aparecem com pontuação na ficha, catálogo, revisão, histórico e nós do canvas. Na ficha, tocar no documento copia o valor sem pontuação. Documentos parciais na origem continuam parciais, sem inferir dígitos.
 
 - [x] 20/12/2026 — `#consultas/historico` preserva a seleção do catálogo. O histórico usa `POST estudio/consultas/historico` (somente leitura, busca fora da URL), com 25 resultados por página antes do filtro final de fontes. Respeita conta, retenção de lotes visíveis e catálogo. Mostra as execuções concluídas por data de Brasília e alvo, inclusive repetições, com três fontes expostas e as demais expansíveis. Busca por nome, CPF/CNPJ ou fonte, filtros de período e comprovantes. Pedidos pendentes e demais estados continuam no histórico geral.
@@ -51,6 +53,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — Ficha, quadro e histórico reservam a situação do CPF à Receita. Fontes privadas continuam disponíveis para identidade e contatos.
 
 - 20/12/2026 — Ajustada a lista de Pessoas com cobertura de navegador para textos longos e o alinhamento de “0 casos”.
 - 20/12/2026 — Retirada a ocultação visual de CPF/CNPJ no Estúdio administrativo. Cobertura de navegador para o quadro e a cópia na ficha.
@@ -502,17 +506,17 @@ aprovados e nove falhas, reproduzidas nas cópias anteriores à mudança (177 ap
 
 - [x] Resumo no topo do painel: nome, CPF canônico, idade calculada pelo nascimento disponível e situação da Receita. Óbito explícito mantém o destaque e a proveniência; cancelamento e silêncio sobre óbito não permitem inferir falecimento ou vida.
 - [x] Situação cadastral tem destaque de 18 px no resumo (CPF cancelado/regular/suspenso etc.) e o selo do mapa escreve CPF junto ao status em uma linha própria abaixo do nome/documento, sem sobreposição. Identidade, comparativo e histórico priorizam o resultado concreto (**CPF cancelado/CPF suspenso**) em vez de “Consulta positiva/negativa”; quando a fonte só publica esse indicador genérico, exibem “Situação do CPF não informada”. Renda mostra o valor presumido, com ressalva de estimativa, sem banner genérico positivo/negativo.
-- [x] Cinco grupos retráteis completam o resumo: **Identidade**, **Situação do CPF**, **Renda e perfil econômico**, **Relações e patrimônio**, **Consultas e evidências**. Filiação, contatos e outros atributos persistidos ficam separados por fonte; identidade nasce aberta com os dados completos da Receita Federal (oficial) e da Fonte privada, inclusive o nome em ambas; renda aberta e divergência do CPF abre sua comparação.
+- [x] Cinco grupos retráteis completam o resumo: **Identidade**, **Situação do CPF**, **Renda e perfil econômico**, **Relações e patrimônio**, **Consultas e evidências**. Filiação, contatos e outros atributos persistidos ficam separados por fonte; identidade nasce aberta com os dados completos da Receita Federal (oficial) e da Fonte privada, inclusive o nome em ambas; renda aberta e comparação expandida quando há situação oficial.
 - [x] O fornecedor da base investigativa é apresentado ao cliente somente como **Fonte privada** em Identidade, comparativo, proveniência, familiares e histórico. O nome técnico fica restrito à documentação e à integração.
 - [x] UF de nascimento informada no cadastro e UF do endereço do cadastro aparecem no resumo, separadas das **UFs deduzidas dos endereços**. O rótulo e a explicação declaram que a pista para buscar bens vem do endereço informado pela fonte e não confirma UF de nascimento. Essas pistas são relidas dos endereços já persistidos, com município, fonte e data em Identidade; somente siglas válidas e endereços reconhecidos por `EnderecoTexto` entram. A consulta pública da Receita não retorna UF de nascimento: ausência aparece como “Não informada”. Não inferir naturalidade pelo CPF, RG, CEP ou endereço nem preencher automaticamente o recorte de uma busca paga.
 - [x] **Informar/Editar UF de nascimento** fica no próprio resumo: selecionar um botão de UF deduzida do endereço ou escolher manualmente entre as 27 UFs; somente **Salvar UF de nascimento** grava. O resumo distingue “Informada manualmente pelo usuário” de “Selecionada pelo usuário a partir de um endereço”, com data. `origem_ref.identidade.uf_nascimento` em Cliente/Participante guarda UF, origem, usuário, instante e endereços usados na escolha; preserva LGPD e demais metadados. A escolha da conta prevalece sobre o perfil global, que continua recebendo a UF para prefill. O servidor relê o acervo para validar a pista, sem chamadas externas. Uma futura fonte que retorne nascimento explicitamente exigirá contrato/normalização e origem de consulta próprios; nenhuma fonte atual é apresentada como fornecedora desse campo nem o navegador pode declarar essa origem.
 - [x] `FichaPessoa::paraDocumento()` relê apenas `consulta_resultados` da conta, inclusive resultados órfãos pelo alvo preservado. Última tentativa de cada fonte é independente: não consultado, sem informação, indisponibilidade e andamento são estados distintos. Uma fonte bem-sucedida não desaparece porque outra falhou no mesmo lote. Respostas antigas permanecem no histórico completo, com acesso ao lote por fonte.
-- [x] Receita tem prioridade visual, sem reescrever a afirmação privada. Na investigação **81**, respostas persistidas de 11/10/2026: Receita **Cancelada**, 17:13 (Brasília); Skynet **Suspensa**, 17:12; Sollos informa renda presumida **R$ 2.784,00**, 17:15, explicitamente estimada e sem comprovação. A ficha mostra as duas respostas em tabela lado a lado (adaptada ao celular), com CPF consultado, CPF realmente retornado, situação publicada, datas e evidências. O alerta longo de divergência foi removido. CPF ausente na resposta privada aparece como “Não informado pela fonte”; não copiamos o alvo para esse campo.
+- [x] Só a consulta da Receita informa a situação do CPF, mesmo quando uma fonte privada é mais recente. O comparativo preserva os documentos consultados e retornados, datas e evidências de cada fonte. O histórico mantém o estado da execução privada sem classificar o CPF.
 - [x] Familiares são indícios da fonte privada; sociedades e bens preservam vínculo, confiança e detalhes do acervo, sem o teto de 24 bens para PF. Relações do mapa permitem abrir o nó relacionado. Os cards continuam compactos, com CPF, óbito e renda, e os grupos dão acesso aos resultados completos.
 - [x] Comprovantes locais existentes abrem pela rota protegida com `preview=1`; comprovante excluído não ressuscita pela URL da origem. Arquivo ausente/código de controle não vira link. A recarga após novas consultas atualiza o painel; resposta atrasada de um painel desmontado é descartada. Falha ao carregar a ficha oferece nova leitura local.
 
 Contrato adicional do endpoint de informações: `ficha_pessoa` (resumo, identidade por origem,
-CPF oficial/privado, localização por endereço, divergência, renda, óbitos e histórico sem corte); contrato anterior preservado.
+CPF consultado e retornado por fonte, situação oficial, localização por endereço, renda, óbitos e histórico sem corte).
 Implementação: `app/Services/Investigacao/FichaPessoa.php`, `DossieDoNo`,
 `public/js/investigacao.js` e estilos locais do canvas. Sem nova migration, consulta externa ou cobrança.
 

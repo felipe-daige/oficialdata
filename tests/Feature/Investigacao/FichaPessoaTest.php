@@ -31,7 +31,7 @@ function respostaFichaPessoa(User $user, ?Cliente $cliente, string $chave, array
             '_fontes_meta' => [$chave => ['em' => $quando, 'status' => $status]]]]);
 }
 
-it('preserva o caso 81 com situações independentes, datas, identidade, estimativa e comprovantes', function () {
+it('preserva o caso 81 com situação exclusiva da Receita, datas, identidade, estimativa e comprovantes', function () {
     $this->travelTo(now()->setDate(2026, 10, 11));
     $path = 'comprovantes/'.$this->user->id.'/teste.pdf';
     Storage::disk('local')->put($path, '%PDF-teste');
@@ -51,16 +51,15 @@ it('preserva o caso 81 com situações independentes, datas, identidade, estimat
     expect($ficha['documento'])->toBe('529.982.247-25')
         ->and($ficha['cpf']['situacao'])->toBe('Cancelado')
         ->and($ficha['cpf']['resultado_rotulo'])->toBe('CPF cancelado')
-        ->and($ficha['cpf_investigativo']['resultado_rotulo'])->toBe('CPF suspenso')
-        ->and($ficha['identidade'][1]['resultado_rotulo'])->toBe('CPF suspenso')
+        ->and($ficha['cpf_investigativo']['resultado_rotulo'])->toBeNull()
+        ->and($ficha['identidade'][1]['resultado_rotulo'])->toBeNull()
         ->and($ficha['renda']['resultado_rotulo'])->toBe('Renda presumida: R$ 2.784,00')
-        ->and($ficha['cpf_investigativo']['situacao'])->toBe('Suspenso')
+        ->and($ficha['cpf_investigativo'])->not->toHaveKey('situacao')
         ->and($ficha['cpf']['cpf_consultado'])->toBe('529.982.247-25')
         ->and($ficha['cpf']['cpf_retornado'])->toBe('529.982.247-25')
         ->and($ficha['cpf_investigativo']['cpf_retornado'])->toBeNull()
         ->and($ficha['cpf']['situacao_publicada'])->toBe('CANCELADA')
-        ->and($ficha['cpf_investigativo']['situacao_publicada'])->toBe('SUSPENSA')
-        ->and($ficha['divergencia_cpf'])->toBeTrue()
+        ->and($ficha['cpf_investigativo']['situacao_publicada'])->toBeNull()
         ->and($ficha['cpf']['consultado_em'])->toBe('11/10/2026 17:13 (Brasília)')
         ->and($ficha['cpf_investigativo']['consultado_em'])->toBe('11/10/2026 17:12 (Brasília)')
         ->and($ficha['resumo']['idade'])->toBe(74)
@@ -222,3 +221,25 @@ it('não substitui uma situação ausente do CPF pelo indicador positivo ou nega
 })->with([
     ['Positiva'], ['Positivo'], ['Negativa'], ['Negativo'],
 ]);
+
+it('usa o resultado da Receita mesmo com resposta privada posterior', function () {
+    respostaFichaPessoa($this->user, $this->cliente, 'cadastro_pf', ['situacao_cadastral' => 'IRREGULAR'], '2026-10-11T20:12:15+00:00');
+    respostaFichaPessoa($this->user, $this->cliente, 'investigativa_cpf', ['status_receita' => 'REGULAR'], '2026-10-11T20:15:15+00:00');
+
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($ficha['cpf']['situacao'])->toBe('Irregular')
+        ->and($ficha['historico'][0]['resultado_rotulo'])->toBeNull();
+});
+
+it('não atribui situação ao CPF no Estúdio sem resposta da Receita', function (string $chave, string $status) {
+    respostaFichaPessoa($this->user, $this->cliente, $chave, [
+        'status_receita' => $status, 'situacao_cadastral' => $status, 'status' => $status,
+    ], '2026-10-11T20:12:15+00:00');
+    $id = app(\App\Services\Investigacao\AcervoInvestigativo::class)->registrar(
+        $this->user->id, $this->cliente->documento, 'Pessoa Teste', 'vinculo', '1', $chave, 'Alvo'
+    );
+    $this->actingAs($this->user)->getJson('/app/investigacao/estudio/ficha/'.$id)
+        ->assertOk()->assertJsonPath('dados.situacao', null)
+        ->assertJsonPath('dados.historico.0.chave', $chave)
+        ->assertJsonPath('dados.historico.0.resultado_rotulo', null);
+})->with([['investigativa_cpf', 'REGULAR'], ['cadastro_quod', 'IRREGULAR']]);

@@ -126,14 +126,15 @@ try {
         assert.match(await identity.innerText(), /Receita Federal · fonte oficial/);
         assert.match(await identity.innerText(), /Fonte privada/);
         assert.equal(await identity.locator('.inv-pessoa-fonte').nth(0).locator('.inv-pessoa-status strong').innerText(), 'CPF cancelado');
-        assert.equal(await identity.locator('.inv-pessoa-fonte').nth(1).locator('.inv-pessoa-status strong').innerText(), 'CPF suspenso');
+        assert.equal(await identity.locator('.inv-pessoa-fonte').nth(1).locator('.inv-pessoa-status strong').count(), 0);
         assert.doesNotMatch(await panel.textContent(), /Consulta positiva|Consulta negativa/);
         assert.match(await identity.innerText(), /UF deduzida do endereço[\s\S]*PR · Paraná[\s\S]*Janiopolis · Deduzida do endereço informado por esta fonte/);
         assert.doesNotMatch(await panel.textContent(), /skynet/i);
         assert.equal(await identity.locator('.inv-pessoa-fonte').filter({ hasText: fixture.informacoes.ficha_pessoa.resumo.nome }).count(), 2);
         const comparison = panel.locator('.inv-pessoa-grupos > details').nth(1);
         assert.match(await comparison.innerText(), /Comparativo por fonte/);
-        assert.match(await comparison.innerText(), /CANCELADA[\s\S]*SUSPENSA/);
+        assert.match(await comparison.innerText(), /CANCELADA/);
+        assert.doesNotMatch(await comparison.innerText(), /suspens/i);
         assert.equal(await comparison.locator('thead th').count(), 3);
         const queried = comparison.locator('tbody tr').filter({ has: page.locator('th', { hasText: /^CPF consultado$/ }) });
         assert.equal(await queried.locator('td').count(), 2);

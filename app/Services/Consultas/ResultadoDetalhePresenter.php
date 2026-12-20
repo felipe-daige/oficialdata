@@ -2127,6 +2127,14 @@ class ResultadoDetalhePresenter
         $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
         $blocos = [];
 
+        // A situação cadastral do CPF exige consulta à Receita, inclusive em lotes antigos.
+        if (isset($dados['cadastro_quod']['situacao_origem'])) {
+            $alvo = $resultado->alvo_documento ?: ($resultado->participante?->documento ?: $resultado->cliente?->documento);
+            if (strlen((string) Documento::normalizar((string) $alvo)) !== 14) {
+                unset($dados['cadastro_quod']['situacao_origem']);
+            }
+        }
+
         // "Este documento é gente minha?" — perguntado UMA vez, para todos os documentos que as
         // fontes deste resultado nomearam. Ver `carregarCruzamento()`.
         if (! $somenteClassificacao) {
@@ -4633,10 +4641,6 @@ class ResultadoDetalhePresenter
             $this->item('Pai', $d['pai'] ?? null),
             $this->item('Estado civil', $d['estado_civil'] ?? null),
             $this->item('Profissão', $d['profissao'] ?? null),
-            // Persistidos desde sempre e nunca exibidos. `status_receita` e `titulo_eleitoral` são
-            // os que fazem trabalho: o primeiro adianta se o CPF está regular antes de comprar a
-            // `cadastro_pf`, o segundo é o parâmetro que a Quitação Eleitoral pede.
-            $this->item('Situação na Receita', $d['status_receita'] ?? null),
             $this->item('Título eleitoral', $d['titulo_eleitoral'] ?? null),
             // Renda presumida saiu daqui em 2026-08-27 e não volta como item escondido: resultado
             // antigo pode ter a chave no jsonb, e não exibi-la é justamente o ponto.

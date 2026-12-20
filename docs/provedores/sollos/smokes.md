@@ -295,3 +295,7 @@ Somente dados sintéticos de CPF e CNPJ em `QuodNoQuadroTest`. Nenhuma chamada �
 ## 19/12/2026 — Histórico do piloto
 
 Regressão local em `EstudioTest` com lote sintético sem lista de fontes e com o bloco `cadastro_quod`. A ficha reconheceu a origem. Sem chamada ao provedor e sem cobrança.
+
+## 2026-12-20 — Situação do CPF
+
+Teste local com dados sintéticos em `CardInvestigativaCpfTest` e `FichaPessoaTest`. A consulta privada não classifica o CPF. Sem chamada externa ou cobrança.

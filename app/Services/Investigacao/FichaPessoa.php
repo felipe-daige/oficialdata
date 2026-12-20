@@ -74,8 +74,8 @@ class FichaPessoa
                         ?: ($dados['_alvo_contexto']['documento'] ?? $documento)),
                     'cpf_retornado' => ($retornado = $this->texto($bloco['cpf'] ?? null)) !== null
                         ? Documento::formatar($retornado) : null,
-                    'situacao_publicada' => $estado === 'Consultado'
-                        ? $this->texto($bloco['situacao_cadastral'] ?? $bloco['status_receita'] ?? null) : null,
+                    'situacao_publicada' => $chave === 'cadastro_pf' && $estado === 'Consultado'
+                        ? $this->texto($bloco['situacao_cadastral'] ?? null) : null,
                     'consultado_em' => $this->dataHora($meta['em'] ?? null, $resultado),
                     'data_resposta' => $this->texto($bloco['consulta_em'] ?? null),
                     'detalhes_url' => route('app.consulta.lote.show', ['id' => $resultado->consulta_lote_id])
@@ -122,8 +122,6 @@ class FichaPessoa
         $investigativa = $fontes['investigativa_cpf'];
         $cpf['situacao'] = $cpf['estado'] === 'Consultado'
             ? $this->situacao($cpf['dados']['situacao_cadastral'] ?? $cpf['dados']['status'] ?? null) : null;
-        $investigativa['situacao'] = $investigativa['estado'] === 'Consultado'
-            ? $this->situacao($investigativa['dados']['status_receita'] ?? null) : null;
         $identificacao = collect($identidade)->first(fn ($fonte) => $fonte['itens'] !== []) ?? [];
         $nome = collect($identificacao['itens'] ?? [])->firstWhere('label', 'Nome')['valor'] ?? null;
         $fonteNascimento = collect($identidade)->first(fn ($fonte) => collect($fonte['itens'])->contains('label', 'Nascimento'));
@@ -150,8 +148,6 @@ class FichaPessoa
             'localizacao' => $this->localizacao([$cpf, $investigativa]),
             'cpf' => $cpf,
             'cpf_investigativo' => $investigativa,
-            'divergencia_cpf' => $cpf['situacao'] !== null && $investigativa['situacao'] !== null
-                && $cpf['situacao'] !== $investigativa['situacao'],
             'renda' => $fontes['renda_presumida'],
             'obitos' => array_values(array_filter($fontes, fn ($fonte) => $fonte['estado'] === 'Consultado'
                 && (($fonte['dados']['consta_obito'] ?? null) === true || ($fonte['dados']['falecido'] ?? null) === true))),
@@ -251,11 +247,14 @@ class FichaPessoa
 
     private function resultadoRotulo(string $chave, array $bloco): ?string
     {
-        if (in_array($chave, ['cadastro_pf', 'investigativa_cpf'], true)) {
-            $situacao = $this->situacao($bloco['situacao_cadastral'] ?? $bloco['status_receita'] ?? $bloco['status'] ?? null);
+        if ($chave === 'cadastro_pf') {
+            $situacao = $this->situacao($bloco['situacao_cadastral'] ?? $bloco['status'] ?? null);
 
             return $situacao !== null ? 'CPF '.mb_strtolower($situacao)
-                : ($this->texto($bloco['situacao_cadastral'] ?? $bloco['status_receita'] ?? null) ?? 'Situação do CPF não informada');
+                : ($this->texto($bloco['situacao_cadastral'] ?? null) ?? 'Situação do CPF não informada');
+        }
+        if (in_array($chave, ['investigativa_cpf', 'cadastro_quod'], true)) {
+            return null;
         }
         if ($chave === 'renda_presumida') {
             $renda = $this->texto($bloco['renda_presumida'] ?? null);
@@ -266,7 +265,7 @@ class FichaPessoa
         return match (mb_strtoupper(trim((string) ($bloco['status'] ?? '')))) {
             'POSITIVA', 'POSITIVO' => 'Consulta positiva',
             'NEGATIVA', 'NEGATIVO' => 'Consulta negativa',
-            default => $this->situacao($bloco['situacao_cadastral'] ?? $bloco['status'] ?? null),
+            default => null,
         };
     }
 
@@ -317,6 +316,7 @@ class FichaPessoa
             'CANCELADA', 'CANCELADO' => 'Cancelado',
             'SUSPENSA', 'SUSPENSO' => 'Suspenso',
             'REGULAR' => 'Regular',
+            'IRREGULAR' => 'Irregular',
             'NULA', 'NULO' => 'Nulo',
             'TITULAR FALECIDO' => 'Titular falecido',
             'PENDENTE DE REGULARIZAÇÃO', 'PENDENTE DE REGULARIZACAO' => 'Pendente de regularização',

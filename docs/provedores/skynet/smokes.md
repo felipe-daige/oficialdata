@@ -85,3 +85,7 @@ Durante a varredura de prova de CPF, 10 perguntas `/nome` em 56 s (05:16:51–05
 
 No app-test, o lote web alocou a 50ª localização na cota e debitou R$ 2,97 da 51ª
 (`investigativa_cpf`), sem reservar outra unidade. Fila simulada, sem chamada à ponte.
+
+## 2026-12-20 — Situação do CPF
+
+Teste local com dados sintéticos em `CardInvestigativaCpfTest` e `FichaPessoaTest`. A consulta privada não classifica o CPF. Sem chamada externa ou cobrança.

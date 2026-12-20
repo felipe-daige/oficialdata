@@ -3613,9 +3613,8 @@ body.dark #pfV4 {
 #pfV4 .offerInfo,
 #pfV4 .offerLine .pfLabel {
     min-width: 0;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
-#pfV4 .offerInfo > span:last-child,
 #pfV4 .pfOffer .pfValue,
 #pfV4 .pfOffer small:not(.offerAmount),
 .sourceOpen .sourceName,
@@ -3627,9 +3626,6 @@ body.dark #pfV4 {
 }
 #pfV4 .offerLine .pfLabel {
     font-size: 14px;
-}
-#pfV4 .offerLine {
-    grid-template-columns: max-content minmax(0, 1fr) max-content;
 }
 #pfV4 .offerPrice,
 .offerAmount {
@@ -3646,7 +3642,7 @@ body.dark #pfV4 {
 #pfV4 .pfPaper {
     container-type: inline-size;
 }
-@container (max-width:560px) {
+@media (max-width: 680px) {
     #pfV4 .pfRow.offerLine {
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 8px;

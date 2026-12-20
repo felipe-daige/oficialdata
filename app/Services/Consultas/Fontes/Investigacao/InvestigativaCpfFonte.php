@@ -150,9 +150,6 @@ class InvestigativaCpfFonte extends FonteSkynetBase implements FonteComprovanteF
                     ['rotulo' => 'Profissão', 'valor' => (string) ($bloco['profissao'] ?? '')],
                     ['rotulo' => 'Nacionalidade', 'valor' => (string) ($bloco['nacionalidade'] ?? '')],
                     ['rotulo' => 'Escolaridade', 'valor' => (string) ($bloco['escolaridade'] ?? '')],
-                    // Os dois que fazem trabalho depois: o primeiro adianta se vale comprar a
-                    // `cadastro_pf`, o segundo é o parâmetro que a Quitação Eleitoral pede.
-                    ['rotulo' => 'Situação na Receita', 'valor' => (string) ($bloco['status_receita'] ?? '')],
                     ['rotulo' => 'Título eleitoral', 'valor' => (string) ($bloco['titulo_eleitoral'] ?? ''), 'mono' => true],
                     ['rotulo' => 'PIS', 'valor' => (string) ($bloco['pis'] ?? ''), 'mono' => true],
                 ],
