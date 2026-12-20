@@ -9,11 +9,15 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — As telas gerais do Estúdio usam largura máxima de 1.400 px. Consultas mostra até quatro fichas recentes, prioriza a seleção e mantém a busca e a lista completa.
+
+Log 20/12/2026 — Quatro fichas, total e revisão visíveis em 1.280 × 720. A rede continua usando a área disponível.
+
 - [x] 20/12/2026 — Na lista de Casos, nomes longos ficam em uma linha com reticências conforme a largura disponível. A busca, o leitor de tela e a dica ao passar o mouse preservam o nome completo.
 
 - [x] 20/12/2026 — Títulos e margens do Estúdio usam as variáveis de `estudio.css`. Casos e Pessoas dispensam as instruções fixas. Consultas distribui os destaques pela altura disponível e identifica a revisão gratuita no Histórico.
 
-Log de 20/12/2026 — Em notebook e desktop, margens fluidas e largura máxima de 1.580 px. A partir de 921 px os destaques e a seleção de fichas terminam juntos. Busca, filtros e listas extensas mantêm rolagem.
+Log de 20/12/2026 — Em notebook e desktop, margens fluidas compartilhadas. A partir de 921 px os destaques e a seleção de fichas terminam juntos. Busca, filtros e listas extensas mantêm rolagem.
 
 - [x] 20/12/2026 — A lista de Casos mantém três colunas de ações com ícones. “Sem ficha” ocupa a coluna central quando não há perfil do alvo. No celular os rótulos são Caso, Ficha e Quadro.
 

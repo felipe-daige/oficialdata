@@ -116,6 +116,31 @@ try {
         assert.equal(await img.getAttribute("alt"), "");
         assert.equal(await img.evaluate((el) => el.closest(".institution").getAttribute("aria-hidden")), "true");
     }
+    // A expansão temporária não desloca o conteúdo. A fixação persiste entre telas.
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto("http://localhost" + path);
+    const offset = () => page.locator("main").evaluate(el => el.getBoundingClientRect().left);
+    assert.equal(await offset(), 248);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.waitForSelector("#railPin", { state: "hidden" });
+    await page.hover("#brand");
+    await page.waitForSelector("#railPin");
+    assert.equal(await offset(), 64);
+    await click("#railPin");
+    await page.mouse.move(700, 300);
+    await page.reload();
+    assert.equal(await offset(), 248);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForSelector("#rail", { state: "hidden" });
+    assert.equal(await offset(), 0);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.waitForSelector("#railPin");
+    assert.equal(await offset(), 248);
+    await click("#railPin");
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.reload();
+    assert.equal(await offset(), 64);
+    await page.evaluate(() => localStorage.removeItem("od-estudio-menu-fixo"));
     for (const [width, height] of [
         [1366, 768],
         [1280, 620],

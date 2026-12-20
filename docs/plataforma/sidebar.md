@@ -9,6 +9,10 @@ tags: [plataforma, sidebar]
 
 ### Navegação do Estúdio
 
+- [x] 20/12/2026 — Menu do Estúdio com 64 px recolhido e 248 px aberto no desktop. A partir de 1.200 px, o alfinete fixa o menu e reserva a largura na página. Sem escolha salva, a fixação começa em 1.600 px.
+
+Log 20/12/2026 — A preferência `od-estudio-menu-fixo` fica no navegador. Foco e ponteiro abrem sobre o conteúdo. O celular mantém o menu por toque e o fechamento por Escape.
+
 - [x] 20/12/2026 — Cabeçalho compacto em Equipe, Planos e preços, Tarefas e Relatórios, com o resumo e as ações da conta.
 
 Log 20/12/2026 — O painel usa as margens compartilhadas do Estúdio e dispensa a descrição fixa.

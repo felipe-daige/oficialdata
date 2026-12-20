@@ -7,6 +7,10 @@ tags: [produtos, monitoramento-processos]
 
 ## Estúdio de Processos
 
+- [x] 20/12/2026 — Processos conserva 1.580 px de largura máxima. A carteira adapta as colunas à largura disponível depois de fixar o menu.
+
+Log 20/12/2026 — Verificadas a carteira e a agenda com menu fixo em cinco larguras de notebook.
+
 - [x] 20/12/2026 — A visão geral abre com “Processos” e atalhos para itens não lidos e compromissos de hoje quando houver. Minha carteira mantém a contagem.
 
 Log de 20/12/2026 — Visão geral, carteira, agenda e OAB usam as margens do Estúdio. A agenda mantém o aviso de prazos.
