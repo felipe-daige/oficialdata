@@ -506,6 +506,20 @@ try {
                 await p.setViewportSize({ width, height: 844 });
             }
             await capture("menu-" + theme);
+            const footer = p.locator("#rail footer");
+            const profile = footer.getByRole("link", { name: "Meu perfil" });
+            const logout = footer.getByRole("button", { name: "Sair da conta" });
+            assert.equal(await profile.getAttribute("href"), "/app/perfil");
+            assert.equal(await logout.innerText(), "Sair");
+            const left = await profile.boundingBox();
+            const right = await logout.boundingBox();
+            assert.ok(left.height >= 44 && right.height >= 44 && Math.abs(left.y - right.y) < 1);
+            assert.ok(right.x - left.x - left.width >= 12);
+            await plan.focus();
+            await p.keyboard.press("Tab");
+            assert.ok(await profile.evaluate(el => el.matches(":focus-visible")));
+            await p.keyboard.press("Tab");
+            assert.ok(await logout.evaluate(el => el.matches(":focus-visible") && el.form.method === "post"));
             if (width <= 820) await p.keyboard.press("Escape");
             else await p.mouse.move(540, 50);
             await p.waitForSelector("#rail strong", { state: "hidden" });
