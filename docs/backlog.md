@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com PGFN e CADIN no cabeçalho, atalhos por seção e sugestões de CND por endereço.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com cores por significado do resultado, rótulos por fonte e ações alinhadas.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) com botão indisponível, Situação do CPF e Dados pessoais sem repetições.
 - [x] 20/12/2026 — [Estúdio](produtos/investigacao/README.md) preserva presets indisponíveis e conta consultas concluídas por fonte na ficha.
