@@ -461,6 +461,72 @@ button.smallBtn {
     width: 20px;
     height: 20px;
 }
+/* Placa de cor institucional independente do tema. O ícone reserva o mesmo espaço sem imagem. */
+.institution {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 3px;
+    border-radius: 7px;
+    background: var(--pale);
+    color: var(--blue);
+    pointer-events: none;
+}
+.institution:has(img) {
+    background: var(--logo-fundo);
+    box-shadow: inset 0 0 0 1px rgb(15 42 76 / 10%);
+}
+.institution > span,
+.institution img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    object-fit: contain;
+}
+.institution .symbolOnly img {
+    width: auto;
+    max-width: none;
+}
+.institution > span + svg {
+    display: none;
+}
+#drawer .courtMark,
+.associated .courtMark {
+    width: 40px;
+    height: 40px;
+    padding: 4px;
+}
+.oabMark {
+    width: 60px;
+    height: 34px;
+    padding: 5px;
+}
+.barTitle,
+.originLabel,
+.resultCourt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.barTitle {
+    gap: 12px;
+}
+.barTitle .oabMark {
+    width: 76px;
+    height: 42px;
+}
+.originLabel + .originLabel {
+    margin-top: 6px;
+}
+.originLabel > svg {
+    color: var(--sub);
+    width: 16px;
+    height: 16px;
+}
 .col1,
 .purple {
     color: var(--purple);
@@ -1900,7 +1966,7 @@ button.smallBtn {
 }
 .boardEntry {
     position: relative;
-    padding: 15px 25px;
+    padding: 12px 25px;
     border-bottom: 1px solid var(--edge);
 }
 .boardEntry:hover {
@@ -1915,6 +1981,9 @@ button.smallBtn {
     gap: 4px 12px;
 }
 .boardRef b {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     color: var(--blue);
     font-weight: 580;
 }
@@ -1967,9 +2036,25 @@ button.smallBtn {
     text-decoration: underline;
     text-underline-offset: 3px;
 }
-.boardEntry p {
+.boardMeta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
     line-height: 1.5;
     color: var(--sub);
+}
+.boardMeta span,
+.caseOrigins > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.boardMeta svg,
+.caseOrigins svg {
+    width: 15px;
+    height: 15px;
 }
 .boardFoot {
     margin-top: 6px;
@@ -2080,6 +2165,9 @@ button.smallBtn {
 }
 .boardFacts dt {
     color: var(--sub);
+}
+.boardFacts dt:last-of-type:has(+ dd .oabMark) {
+    padding-top: 6px;
 }
 .boardFacts dd {
     margin: 0;
@@ -3487,7 +3575,7 @@ button.smallBtn {
     .portfolioTools {
         gap: 4px;
     }
-    .portfolioTools button svg {
+    .portfolioTools button:not(.ib) svg {
         display: none;
     }
     .readerTop .textBtn svg {
@@ -3969,7 +4057,7 @@ button.complete.ib {
     min-height: 0;
 }
 .libraryMain .portfolioRow {
-    grid-template-columns: minmax(210px, 1.35fr) minmax(88px, 0.66fr) minmax(150px, 1fr) minmax(
+    grid-template-columns: minmax(252px, 1.6fr) minmax(88px, 0.66fr) minmax(150px, 1fr) minmax(
             124px,
             0.95fr
         ) 164px;
@@ -3991,7 +4079,7 @@ button.complete.ib {
 }
 .libraryMain .who {
     margin: 0;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
 }
 .libraryMain .who small {
@@ -4056,15 +4144,13 @@ button.complete.ib {
     margin: 3px 0 0;
 }
 .caseOrigins {
-    gap: 0 6px;
+    gap: 0 10px;
     flex-wrap: wrap;
     font-size: 11.5px;
     color: var(--deep);
     font-weight: 600;
 }
-.caseOrigins span + span:before {
-    content: "·";
-    margin-right: 5px;
+.caseOrigins svg {
     color: var(--sub);
 }
 .watchText:before {
@@ -4223,7 +4309,7 @@ button.complete.ib {
     .oabSlot .stack > .between {
         grid-column: 1/-1;
     }
-    .oabSlot .stack .square {
+    .oabSlot .stack .oabMark {
         display: none;
     }
     .oabSlot .stack .flex {
@@ -4546,7 +4632,7 @@ button.complete.ib {
         gap: 11px;
     }
     .libraryMain .portfolioRow {
-        grid-template-columns: minmax(190px, 1.4fr) minmax(78px, 0.7fr) minmax(132px, 1.1fr) minmax(
+        grid-template-columns: minmax(242px, 1.6fr) minmax(78px, 0.7fr) minmax(132px, 1.1fr) minmax(
                 110px,
                 1fr
             ) 126px;
@@ -4555,6 +4641,10 @@ button.complete.ib {
     }
     .libraryMain .caseTools .ib[title="Ver no quadro"] {
         display: none;
+    }
+    .libraryMain .who .courtMark {
+        width: 28px;
+        height: 28px;
     }
     .libraryMain .who small {
         font-size: 11px;
@@ -4601,7 +4691,7 @@ button.complete.ib {
         font-size: 12px;
     }
     .libraryMain .portfolioRow {
-        grid-template-columns: minmax(178px, 1.25fr) minmax(73px, 0.64fr) minmax(116px, 1fr) 103px;
+        grid-template-columns: minmax(222px, 1.4fr) minmax(64px, 0.64fr) minmax(100px, 1fr) 103px;
     }
     .libraryMain .latestEvent,
     .libraryMain .colnames span:nth-child(4) {

@@ -21,6 +21,10 @@ const cases = Array.from({ length: 106 }, (_, i) => ({
     folders: i % 3 ? [1] : [],
     unread: 1,
 }));
+cases[1].court = "TJPR";
+cases[2].court = "Sem marca";
+cases[3].court = "Imagem indisponível";
+cases[4].origins = ["CPF", "CNPJ", "CNJ"];
 cases[0].degree = 2;
 cases[0].subject = "Locação de imóvel";
 cases[0].value = 12150.25;
@@ -54,6 +58,11 @@ const data = {
     today: "2026-12-16",
     now: "09:48",
     cases,
+    courtLogos: {
+        TJSP: { logo: "/images/orgaos/tjsp.png", fundo: "#ffffff" },
+        TJPR: { logo: "/images/orgaos/mini/tjpr.webp", fundo: "#193a60", simbolo_largura: 20 },
+        "Imagem indisponível": { logo: "/images/orgaos/ausente.png", fundo: "#ffffff" },
+    },
     sources: [{ name: "SP 123456", owner: "Advogada", type: "OAB", on: true }],
     folders: [{ id: 1, name: "Contratos", color: 2 }],
     team: [{ id: 1, name: "Advogada" }],
@@ -89,7 +98,8 @@ try {
     page.on("pageerror", (err) => errors.push(err.message));
     await page.route("**/*", (route) => {
         const url = new URL(route.request().url());
-        if (/^\/(css|js|binary_files)\//.test(url.pathname))
+        if (url.pathname === "/images/orgaos/ausente.png") return route.fulfill({ status: 404 });
+        if (/^\/(css|js|binary_files|images)\//.test(url.pathname))
             return route.fulfill({ path: "public" + url.pathname });
         if (url.pathname === path) return route.fulfill({ contentType: "text/html", body: html });
         if (url.pathname === path + "/atos") {
@@ -102,6 +112,13 @@ try {
         return route.abort();
     });
     const click = (selector) => page.locator(selector).first().click();
+    async function logo(selector) {
+        const img = page.locator(selector + " img").first();
+        await img.waitFor({ state: "visible" });
+        await img.evaluate((el) => el.decode());
+        assert.equal(await img.getAttribute("alt"), "");
+        assert.equal(await img.evaluate((el) => el.closest(".institution").getAttribute("aria-hidden")), "true");
+    }
     for (const [width, height] of [
         [1366, 768],
         [1280, 620],
@@ -148,6 +165,9 @@ try {
             await fit(".overview");
             await click(".sectionNav button:has-text('Processos')");
             await fit(".portfolio");
+            await logo(".casePages .courtMark");
+            assert.ok(await page.locator(".portfolioTools [aria-label='Favoritos'] svg").isVisible());
+            assert.equal(await page.locator(".caseOrigins").first().locator("svg").count(), 2);
             const before = await page.locator(".casePages .headlineBtn").first().textContent();
             await click("#casePager [aria-label='Próxima página']");
             assert.notEqual(await page.locator(".casePages .headlineBtn").first().textContent(), before);
@@ -172,8 +192,10 @@ try {
             assert.ok(page.url().endsWith("#alertas"));
             assert.equal(await page.locator("#routes a.selected").getAttribute("href"), "#processos");
             await fit(".sourcePage");
+            await logo(".sourcePage .oabMark");
 
             await click(".sectionNav button:has-text('Quadro')");
+            await logo("#world .node.processo .courtMark");
             await click(".boardName");
             const mobile = width <= 820;
             async function fitsPicker() {
@@ -200,10 +222,14 @@ try {
             await choose();
             await fitsPicker();
             assert.match(await page.locator(".boardOpen").first().textContent(), /^Luísa Ferreira e Empreendimentos/);
-            const metadata = await page.locator(".boardEntry p").textContent();
-            assert.match(metadata, /Procedimento Comum Cível · 1ª Vara Cível · Campinas · R\$\s12.150,25/);
+            await logo(".boardRef .courtMark");
+            const fields = await page.locator(".boardMeta > span").allTextContents();
+            assert.deepEqual(fields.slice(0, 2), ["Procedimento Comum Cível", "1ª Vara Cível · Campinas"]);
+            assert.match(fields[2], /R\$\s12.150,25/);
+            assert.equal(await page.locator(".boardMeta svg").count(), 3);
             assert.match(await page.locator(".boardRef").textContent(), /TJSP · 2º grau/);
             await click(".boardToggle");
+            await logo(".boardFacts .oabMark");
             assert.match(await page.locator(".boardFacts:visible").textContent(), /OAB SP 123456/);
             assert.match(await page.locator(".boardFacts:visible").textContent(), /Locação de imóvel/);
             await fitsPicker();
@@ -217,7 +243,7 @@ try {
             assert.equal(await page.locator(".boardOpen").count(), 1);
             await click(".boardOpen");
             assert.ok(page.url().endsWith("#quadro/" + cases[102].key));
-            await page.locator("#drawer .head").waitFor();
+            await logo("#drawer .head .courtMark");
             await click("#drawer [aria-label='Fechar trilha']");
             await click(".tools.top button:has-text('Lista')");
             await fitsPicker();
@@ -234,6 +260,12 @@ try {
     await page.locator(".sourcePage").waitFor();
     await page.goto("http://localhost" + path + "#quadro");
     await click(".boardName");
+    await logo(".boardRef .symbolOnly");
+    for (const text of ["Sem marca", "Imagem indisponível"]) {
+        const badge = page.locator(".boardRef").filter({ hasText: text }).locator(".courtMark");
+        await badge.locator("svg").waitFor({ state: "visible" });
+        assert.equal(await badge.locator("img").count(), 0);
+    }
     await click("#boardGroups .boardMore");
     assert.equal(await page.locator(".boardChoice").count(), 60);
     await click("#boardGroup .boardMore");

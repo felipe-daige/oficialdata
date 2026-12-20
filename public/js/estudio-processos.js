@@ -167,6 +167,9 @@ const sourceName = (k) =>
           ? "OAB " + src[k].name
           : src[k].type + " · " + src[k].name + " · " + src[k].coverage;
 const sourcesOf = (c) => c.origins.map(sourceName);
+const originType = (k) => (typeof k === "string" ? k : src[k].type);
+const originIcon = (type) =>
+    ({ OAB: "certificate", CPF: "pessoa", CNPJ: "empresa", Nome: "busca", CNJ: "hash" })[type] || "link";
 const oabsOf = (c) => c.origins.filter((k) => src[k]?.type === "OAB");
 
 // IDs numéricos na tela são posições locais. Só chaves persistidas atravessam a API.
@@ -389,6 +392,7 @@ Object.assign(paths, {
     open: "M14 4h6v6m0-6L10 14M9 5H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4",
     inbox: "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
     map: "M10 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM10 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM10 7l5 4m-5 6 5-4",
+    hash: "M10 3 6 21M18 3l-4 18M4 8h17M3 16h17",
     court: "m3 8 9-5 9 5H3Zm3 3v6m4-6v6m4-6v6m4-6v6M3 20h18",
     book: "M12 6c-3-2-7-2-10-1v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14",
     layers: "m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5",
@@ -444,6 +448,26 @@ const countLabel = (n) => `<span class="num">${n}</span>`;
 const statusChip = (c) =>
     chip(status(c), c.state === "on" ? "teal" : c.state === "paused" ? "amber" : "neutral");
 const ico = (k, v = "") => `<span class="square ${v}">${i(k)}</span>`;
+// A sigla ou inscrição continua no texto. Só o catálogo local determina a imagem e o recorte.
+function institution(brand, fallback, cls) {
+    const image = brand?.logo;
+    const width = brand?.simbolo_largura;
+    const crop = width ? ` class="symbolOnly" style="width:${(width / 32) * 100}%"` : "";
+    const plate = image ? ` style="--logo-fundo:${esc(brand.fundo)}"` : "";
+    return `<span class="institution ${cls}" aria-hidden="true"${plate}>
+        ${image ? `<span${crop}><img src="${esc(image)}" alt="" decoding="async" draggable="false"></span>` : ""}${i(fallback)}
+    </span>`;
+}
+const courtMark = (c) => institution(payload.courtLogos?.[c.court], "court", "courtMark");
+const oabMark = () =>
+    institution({ logo: "/images/orgaos/oab-nacional.png", fundo: "#ffffff" }, "certificate", "oabMark");
+document.addEventListener(
+    "error",
+    (e) => {
+        if (e.target.matches?.(".institution img")) e.target.parentElement.remove();
+    },
+    true,
+);
 const formData = (f) => Object.fromEntries(new FormData(f).entries());
 const sub = (s, code) => `<button class="inline" onclick="${esc(code)}">${s}</button>`;
 const titleBar = (t, desc, actions = "") =>
@@ -1090,7 +1114,7 @@ function pendingOAB() {
                 .map((c) => btn(esc(c.name), `showCase(${c.id})`, "summaryLink", "star"))
                 .join("") || empty("Nenhum favorito."),
         );
-    return `<section class="surface pad stack gap12">${head("Encontrado pela OAB", ico("processo"))}<div><h3>${esc(c.name)}</h3><small>${esc(sourceName(oabsOf(c)[0]))} · ${esc(c.court)}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${btn("Ver processo", `showCase(${c.id})`, "textBtn", "timeline")}${btn("Monitorar", `toggleWatch(${c.id})`, "secondary", "bell")}</div></section>`;
+    return `<section class="surface pad stack gap12">${head("Encontrado pela OAB", oabMark())}<div><h3>${esc(c.name)}</h3><small>${esc(sourceName(oabsOf(c)[0]))} · ${esc(c.court)}</small></div><p>Acompanhamento individual do tribunal desativado.</p><div class="flex">${btn("Ver processo", `showCase(${c.id})`, "textBtn", "timeline")}${btn("Monitorar", `toggleWatch(${c.id})`, "secondary", "bell")}</div></section>`;
 }
 function homeView() {
     const n = openTasks().filter((t) => t.date === TODAY).length;
@@ -1273,7 +1297,7 @@ function readingPane(e, q) {
  <div class="readerBody" data-scroll="reader"><div class="readingWidth stack roomy">
  <div class="stack gap12"><div class="flex">${sourceTag(e)}<small>${fullDate(e.date)}</small>${!e.read ? '<span class="fresh">Não lida</span>' : ""}</div>
  <h1>${esc(e.title)}</h1>
- <div class="associated"><div><button class="headlineBtn" onclick="showCase(${c.id})">${esc(c.name)} ${i("outward")}</button><small>${esc(c.cnj)} · ${esc(c.court)}</small></div>${ib("copiar", "Copiar número", `copyText(cases[${c.id}].cnj)`)}</div></div>
+ <div class="associated">${courtMark(c)}<div class="grow"><button class="headlineBtn" onclick="showCase(${c.id})">${esc(c.name)} ${i("outward")}</button><small>${esc(c.cnj)} · ${esc(c.court)}</small></div>${ib("copiar", "Copiar número", `copyText(cases[${c.id}].cnj)`)}</div></div>
  <section class="extract"><div class="eyebrow">${e.source === "DJEN" ? "Texto da publicação" : "Movimentação do tribunal"}</div><div data-body="${e.id}">${textOf(e)}</div>
  ${btn("Ver documento", `readDoc(${e.id})`, "textBtn", "doc")}</section>
  <div class="flex readActions">${taskActions(c.id, e.id)}${btn("Anotar", `noteEditor(${c.id},${e.id})`, "secondary", "note")}${btn("Ver trilha", `showCase(${c.id},'trail',${e.id})`, "textBtn", "timeline")}</div>
@@ -1314,8 +1338,11 @@ function shortcutHelp() {
 
 // Carteira e pastas
 function statusInfo(c) {
-    return `<div class="originRow">${sourcesOf(c)
-        .map((s) => chip(esc(s), s.startsWith("OAB") ? "blue" : "neutral"))
+    return `<div class="originRow">${c.origins
+        .map((k) => {
+            const type = originType(k);
+            return chip(esc(sourceName(k)), type === "OAB" ? "blue" : "neutral", originIcon(type));
+        })
         .join("")}</div>`;
 }
 function caseActions(id) {
@@ -1424,12 +1451,19 @@ function folderSidebar(set) {
  ${btn("Nova pasta", "folderForm()", "textBtn newF", "plus")}
  <small class="folderTip">Arraste os processos para uma pasta ou use as caixas de seleção.</small></aside>`;
 }
-const typesFor = (c) => unique(c.origins.map((k) => (typeof k === "string" ? k : src[k].type)));
+const typesFor = (c) => unique(c.origins.map(originType));
 function originButton(c) {
-    const labels = typesFor(c).map(
-        (k) => k + (k === "OAB" && oabsOf(c).length > 1 ? " ×" + oabsOf(c).length : ""),
-    );
-    return `<button class="caseOrigins" title="${esc(sourcesOf(c).join(" · "))}" onclick="originDialog(${c.id})">${labels.map((k) => `<span>${esc(k)}</span>`).join("")}</button>`;
+    const labels = typesFor(c).map((type) => {
+        const extra = type === "OAB" && oabsOf(c).length > 1 ? " ×" + oabsOf(c).length : "";
+        return `<span>${i(originIcon(type))}${esc(type)}${extra}</span>`;
+    });
+    return `<button class="caseOrigins" title="${esc(sourcesOf(c).join(" · "))}" onclick="originDialog(${c.id})">${labels.join("")}</button>`;
+}
+function originLabel(c, k) {
+    const type = originType(k);
+    const icon = type === "OAB" ? oabMark() : i(originIcon(type));
+    const prefix = c.linked.includes(k) ? "Vigilância vinculada · " : "";
+    return `<span class="originLabel">${icon}<span>${prefix}${esc(sourceName(k))}</span></span>`;
 }
 function originDialog(ci) {
     const c = cases[ci];
@@ -1438,7 +1472,7 @@ function originDialog(ci) {
         `<div><h3>${esc(c.name)}</h3><small>${esc(c.cnj)}</small></div><div class="stack gap8">${c.origins
             .map((k) => {
                 const s = src[k];
-                return `<div class="between inset"><div class="wraptext"><b>${esc(sourceName(k))}</b><small>${s ? esc((c.linked.includes(k) ? "Vigilância da parte vinculada · " : "") + (s.owner || s.coverage)) : k === "Nome" ? "Correspondência por nome. Confira a identidade da parte." : k === "CNJ" ? "Identificado pelo número do processo" : "Documento da parte vinculada"}</small></div>${s ? chip(s.on ? "Ativo" : s.ended ? "Encerrado" : "Pausado", s.on ? "teal" : "amber") : ""}</div>`;
+                return `<div class="between inset"><div class="wraptext"><b>${originLabel(c, k)}</b><small>${s ? esc(s.owner || s.coverage) : k === "Nome" ? "Correspondência por nome. Confira a identidade da parte." : k === "CNJ" ? "Identificado pelo número do processo" : "Documento da parte vinculada"}</small></div>${s ? chip(s.on ? "Ativo" : s.ended ? "Encerrado" : "Pausado", s.on ? "teal" : "amber") : ""}</div>`;
             })
             .join("")}</div>
  <div class="between"><b>Acompanhamento individual</b>${statusChip(c)}</div>${btn("OAB e alertas", "visit('sources')", "secondary", "bell")}`,
@@ -1449,7 +1483,7 @@ function portfolioItem(c) {
         newItems = c.unread;
     return `<article class="portfolioRow" draggable="true" ondragstart="dragCase(event,${c.id})">
  <div class="who"><input type="checkbox" ${view.selection.includes(c.id) ? "checked" : ""} value="${c.id}" aria-label="Selecionar ${esc(c.name)}" onchange="selectCaseRow(${c.id},this.checked)">
- <div class="grow"><button class="headlineBtn" title="${esc(c.name)}" onclick="showCase(${c.id})">${esc(c.name)}</button><small>${esc(c.court)} · ${esc(c.cnj)}</small></div></div>
+ ${courtMark(c)}<div class="grow"><button class="headlineBtn" title="${esc(c.name)}" onclick="showCase(${c.id})">${esc(c.name)}</button><small title="${esc(c.court)} · ${esc(c.cnj)}">${esc(c.court)} · ${esc(c.cnj)}</small></div></div>
  <div class="dirColumn">${folderMarker(c)}</div>
  <div class="caseTrace">${originButton(c)}<small class="watchText ${tracked(c) ? "live" : ""}">${status(c)}</small></div>
  ${e ? `<button class="latestEvent" title="${esc(e.title)}" onclick="${inFeed(e) ? `openInbox(${e.id})` : `readDoc(${e.id})`}"><b>${esc(e.title)}</b><small>${relative(e.date)}${newItems ? " · " + newItems + " nova" + (newItems > 1 ? "s" : "") : ""}</small></button>` : '<small class="latestEvent">Sem movimentações</small>'}
@@ -1699,8 +1733,8 @@ function detailView() {
     return `<div class="stack detailWrap"><div class="between">${backButton()}<div class="flex tight">${ib("open", "Ficha e serviços do processo", `location.assign(processUrl(${c.id}))`, "secondary")}${caseStar(c)}${ib("more", "Opções do processo", `caseActions(${c.id})`, "secondary")}</div></div>
  <section class="caseTop between">
  <div class="stack gap8"><div class="flex"><h1>${esc(c.name)}</h1>${statusChip(c)}</div>
- <div class="flex tight"><span class="cnj">${esc(c.cnj)}</span>${ib("copiar", "Copiar número", `copyText(cases[${c.id}].cnj)`)}</div>
- <p>${esc(c.type)} · ${esc(c.unit)} · ${esc(c.court)}</p></div>
+ <div class="flex tight">${courtMark(c)}<b>${esc(c.court)}</b><span class="cnj">${esc(c.cnj)}</span>${ib("copiar", "Copiar número", `copyText(cases[${c.id}].cnj)`)}</div>
+ <p>${esc(c.type)} · ${esc(c.unit)}</p></div>
  <div class="flex">${btn("Ver no quadro", `showBoard(${c.id})`, "secondary", "map")}${!tracked(c) ? watchAction(c, "primary") : btn("Nova anotação", `noteEditor(${c.id})`, "primary", "note")}</div></section>
  ${c.gap ? '<div class="inset">Este processo pode ter movimentações ausentes. Confira o histórico no tribunal.</div>' : ""}${detailTabs(c, tab)}<div class="detailGrid"><div class="surface pad casePane">${detailContent(c, tab)}</div>${caseSide(c, tab)}</div></div>`;
 }
@@ -1986,7 +2020,7 @@ function caseResult(c) {
     const e = latest(c);
     return `<article class="searchResult"><div class="stack gap8 grow">
  <div class="flex"><button class="headlineBtn" onclick="showCase(${c.id})">${esc(c.name)} ${i("outward")}</button>${statusChip(c)}</div>
- <small>${esc(c.court)} · ${esc(c.cnj)} · ${esc(c.type)}</small><p>${e ? esc(e.title) + " · " + short(e.date) : "Sem movimentações"}</p></div>
+ <small class="resultCourt">${courtMark(c)}${esc(c.court)} · ${esc(c.cnj)} · ${esc(c.type)}</small><p>${e ? esc(e.title) + " · " + short(e.date) : "Sem movimentações"}</p></div>
  <div class="flex">${tracked(c) ? btn("Ver trilha", `showCase(${c.id})`, "secondary", "timeline") : btn("Monitorar", `toggleWatch(${c.id})`, "primary", "bell")}</div></article>`;
 }
 function furtherSearch() {
@@ -2108,7 +2142,7 @@ function sourceRow(s, k) {
     const rows = cases.filter((c) => c.origins.includes(k));
     const isBar = s.type === "OAB";
     return `<div class="sourceRow">
- <div class="flex nowrap">${s.owner ? avatar(s.owner) : ico(isBar ? "book" : s.type === "CPF" ? "pessoa" : "empresa")}<div class="grow wraptext"><b>${esc(s.owner || s.name)}</b><small>${isBar ? "OAB " + esc(s.name) : s.type + " " + esc(s.doc)}</small></div></div>
+ <div class="flex nowrap">${s.owner ? avatar(s.owner) : ico(originIcon(s.type))}<div class="grow wraptext"><b>${esc(s.owner || s.name)}</b><small>${isBar ? "OAB " + esc(s.name) : s.type + " " + esc(s.doc)}</small></div></div>
  <div class="srcCoverage">${chip(s.on ? "Ativo" : s.ended ? "Encerrado" : "Pausado", s.on ? "teal" : "amber")}<small>${esc(s.coverage)}</small></div>
  ${rows.length ? btn(count(rows.length, "processo", "processos") + i("arrow"), `viewSource(${k})`, "textBtn") : "<small>Sem processos</small>"}
  <div class="flex tight">${btn("Gerenciar", isBar ? "location.assign('/app/oab')" : "location.assign('/app/vigilancia')", "secondary")}${ib("bell", "Configurar avisos", "location.assign('/app/processos/avisos')")}</div>
@@ -2116,7 +2150,7 @@ function sourceRow(s, k) {
 }
 function sourcesView() {
     const bars = view.type !== "people";
-    return `<div class="stack roomy sourcePage">${titleBar("OAB e alertas", "Gerencie as inscrições e partes acompanhadas pelo escritório.", btn(bars ? "Cadastrar OAB" : "Adicionar parte", `sourceEditor('${bars ? "OAB" : "CNPJ"}')`, "primary", "plus"))}
+    return `<div class="stack roomy sourcePage">${titleBar(`<span class="barTitle">${oabMark()}OAB e alertas</span>`, "Gerencie as inscrições e partes acompanhadas pelo escritório.", btn(bars ? "Cadastrar OAB" : "Adicionar parte", `sourceEditor('${bars ? "OAB" : "CNPJ"}')`, "primary", "plus"))}
  <div class="between">${menuBar(
      [
          ["oab", "Inscrições OAB"],
@@ -2166,6 +2200,13 @@ function caseCaption(c, hub) {
         return main + " e mais " + (names.length - 1) + " partes";
     };
     return [side(ativo), side(passivo)].filter(Boolean).join(" × ") || boardLabel(c);
+}
+// O nome no centro já identifica o quadro. Priorize o outro polo no espaço curto do cartão.
+function nodeCaption(c, hub) {
+    const { ativo, passivo } = sides(c);
+    if (ativo.includes(hub) && passivo.length && !passivo.includes(hub)) return passivo[0];
+    if (passivo.includes(hub) && ativo.length && !ativo.includes(hub)) return ativo[0];
+    return caseCaption(c, hub);
 }
 function boardLabel(c) {
     if (c.hub !== c.cnj) return c.hub;
@@ -2221,7 +2262,7 @@ function boardChoice(group, index, selected) {
         .slice(0, 2)
         .join(" ");
     return `<button type="button" class="boardChoice" data-group="${index}" aria-pressed="${selected}" aria-controls="boardPreview">
-        ${unnamed ? ico("processo") : avatar(shortName.toLocaleUpperCase("pt-BR"), rows[0].id)}
+        ${unnamed ? courtMark(rows[0]) : avatar(shortName.toLocaleUpperCase("pt-BR"), rows[0].id)}
         <span><b>${esc(label)}</b><small>${esc(subtitle)}</small></span>${i("arrow")}
     </button>`;
 }
@@ -2231,16 +2272,13 @@ function boardFacts(c) {
         ["Polo ativo", ativo],
         ["Polo passivo", passivo],
         ["Assunto", [c.subject].filter(Boolean)],
-        [
-            "Origens",
-            c.origins.map((k) => (c.linked.includes(k) ? "Vigilância vinculada · " : "") + sourceName(k)),
-        ],
     ];
     return `<div id="boardFacts-${c.id}" class="boardFacts" hidden><dl>
         ${fields
             .filter(([, values]) => values.length)
             .map(([label, values]) => `<dt>${label}</dt><dd>${values.map(esc).join("<br>")}</dd>`)
             .join("")}
+        ${c.origins.length ? `<dt>Origens</dt><dd>${c.origins.map((k) => originLabel(c, k)).join("")}</dd>` : ""}
         </dl><button type="button" class="secondary" data-case="${c.id}">${i("panelView")} Ver no quadro</button>
     </div>`;
 }
@@ -2252,20 +2290,22 @@ function boardEntry(c, hub) {
     const { ativo, passivo } = sides(c);
     const court = [c.court, c.degree ? c.degree + "º grau" : ""].filter(Boolean).join(" · ");
     const fields = [
-        type !== title && type !== "Classe não informada" && type,
-        unit !== "Unidade não informada" && unit,
-        c.value != null && cash(c.value),
-    ].filter(Boolean);
-    if (!ativo.length && !passivo.length) fields.unshift("Partes não informadas");
+        ["processo", "Classe", type !== title && type !== "Classe não informada" && type],
+        ["pin", "Unidade", unit !== "Unidade não informada" && unit],
+        ["wallet", "Valor da causa", c.value != null && cash(c.value)],
+    ].filter(([, , value]) => value);
+    if (!ativo.length && !passivo.length) fields.unshift(["users", "Partes", "Partes não informadas"]);
     const selected = view.picked === c.id && view.hub === hub;
     return `<article class="boardEntry${selected ? " boardFocused" : ""}">
         <div class="boardRef">
-            <b>${esc(court)}</b>
+            <b>${courtMark(c)}${esc(court)}</b>
             <button class="boardCopy" type="button" data-copy="${c.id}" aria-label="Copiar número ${esc(c.cnj)}" title="Copiar número do processo"><span>${esc(c.cnj)}</span>${i("copiar")}</button>
             <span class="boardState ${tracked(c) ? "teal" : c.state === "paused" ? "amber" : ""}">${status(c)}</span>
         </div>
         <h4><button type="button" class="boardOpen" data-case="${c.id}" title="Ver no quadro e abrir o painel do processo">${esc(title)}</button></h4>
-        ${fields.length ? `<p>${esc(fields.join(" · "))}</p>` : ""}
+        ${fields.length ? `<p class="boardMeta">${fields
+            .map(([icon, label, value]) => `<span title="${label}">${i(icon)}${esc(value)}</span>`)
+            .join("")}</p>` : ""}
         <div class="boardFoot">
             <span class="boardEvent${c.unread ? " hasNews" : ""}" title="${esc(e?.title || "")}">${e ? `<time datetime="${esc(e.date)}">${relative(e.date)}</time> <span>${esc(e.title)}</span>` : "Sem movimentações visíveis"}</span>
             <button type="button" class="boardToggle" aria-expanded="false" aria-controls="boardFacts-${c.id}">Detalhes ${i("down")}</button>
@@ -2540,7 +2580,7 @@ function drawDrawer() {
         return;
     }
     const tab = view.drawerTab || "trail";
-    drawer.innerHTML = `<div class="head"><div class="line">${ico("processo")}<div class="grow"><h2>${esc(caseCaption(c, view.hub))}</h2><small>${esc(c.cnj)}</small></div>${ib("cross", "Fechar trilha", "closeDrawer()")}</div>
+    drawer.innerHTML = `<div class="head"><div class="line">${courtMark(c)}<div class="grow"><h2>${esc(caseCaption(c, view.hub))}</h2><small>${esc(c.cnj)}</small></div>${ib("cross", "Fechar trilha", "closeDrawer()")}</div>
  <div class="tags">${chip(esc(c.court), "blue")}${chip(esc(c.shortType || c.type), "neutral")}${statusChip(c)}</div>
  ${btn((tab === "trail" ? "Abrir trilha completa" : "Abrir página do processo") + " " + i("outward"), `showCase(${c.id},'${tab}')`, "textBtn fullTrail")}</div>
  ${detailTabs(c, tab, true)}<section id="sheet" data-scroll="drawer">${detailContent(c, tab, true)}</section>`;
@@ -2608,22 +2648,23 @@ function arrange(reset = false) {
             group.label,
             group.unnamed ? "Por número" : "Por nome",
             group.unnamed ? group.name : count(group.rows.length, "processo", "processos"),
-            "map",
+            `<span class="ico">${i("map")}</span>`,
         ],
         ...cs.map((c) => [
             String(c.id),
-            caseCaption(c, view.hub),
+            nodeCaption(c, view.hub),
             c.court + " · " + (c.shortType || c.type),
             latest(c)?.title || status(c),
-            "processo",
+            courtMark(c),
         ]),
     ];
     $("#world").innerHTML =
         '<svg id="edges" aria-hidden="true"></svg>' +
         nodes
-            .map(([id, name, t, sub, k], j) => {
+            .map(([id, name, t, sub, mark], j) => {
                 view.pos[id] ??= coords[j];
-                return `<button title="${esc(name)}" data-node="${id}" class="node ${j ? "processo" : "root"} ${Number(id) === view.picked ? "focused" : ""}" onclick="selectNode(${j ? id : -1})"><span class="line"><span class="ico">${i(k)}</span><span class="clip">${esc(t)}</span></span><b class="clip">${esc(name)}</b><small class="clip">${esc(sub)}</small></button>`;
+                const label = j ? caseCaption(cases[id], view.hub) + " · " + cases[id].cnj : name;
+                return `<button title="${esc(label)}" aria-label="${esc(label)}" data-node="${id}" class="node ${j ? "processo" : "root"} ${Number(id) === view.picked ? "focused" : ""}" onclick="selectNode(${j ? id : -1})"><span class="line">${mark}<span class="clip">${esc(t)}</span></span><b class="clip">${esc(name)}</b><small class="clip">${esc(sub)}</small></button>`;
             })
             .join("");
     graphMemory.set(key, view.pos);
