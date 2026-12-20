@@ -1,5 +1,5 @@
 @php
-    // "Feita para quem precisa decidir" como letreiro escuro logo abaixo do topo (Felipe, 09/12/2026):
+    // "Feita para quem precisa decidir" depois de “O que você descobre”:
     // oito públicos passando devagar em loop, sem contabilidade (o contador saiu da vitrine no mesmo
     // dia). A lista vem duas vezes para o loop não ter emenda; a cópia fica fora do leitor de tela e
     // do Tab. Para no hover e fica parada com movimento reduzido. Os públicos com página própria levam a
