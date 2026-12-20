@@ -118,7 +118,7 @@ it('mostra a marca oficial e seis resultados fictícios em cada um dos seis assu
     $dividas = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//*[@id="cat-dividas"]//ul[contains(@class, "descobre__chips")]/li')));
     expect($dividas)->toContain('Protestos', 'Dívida ativa da União', 'CADIN', 'Sanções');
     expect($xpath->query('//*[@id="cat-imoveis"]//a[@href="'.route('solucoes.ferramenta', ['ferramenta' => 'imoveis']).'"]')->length)->toBe(1)
-        ->and($xpath->query('//section[@id="descobre"]//*[@data-abrir="modal-catalogo"][contains(normalize-space(.), "Ver catálogo de consultas")]')->length)->toBe(1)
+        ->and($xpath->query('//section[@id="descobre"]//button[@type="button"][@data-abrir="modal-catalogo"][@aria-controls="modal-catalogo"][@aria-haspopup="dialog"][not(@data-cat-abrir-assunto)][normalize-space(.)="Ver catálogo de consultas"]')->length)->toBe(1)
         ->and($html)->not->toContain('529.982.247-25');
 });
 
@@ -328,7 +328,11 @@ it('mostra a API, ilustra as dúvidas e repete as ações da ficha no fim da pá
         ->and($links)->toBe([['Iniciar investigação', route('signup')], ['Falar com especialista', config('support.comercial_whatsapp_url')]])
         ->and($html)->not->toContain('O que ainda está em desenvolvimento?');
 
-    $convite = $xpath->query('following-sibling::*[1][@data-cta-final]//a', $duvidas);
+    $banner = $xpath->query('following-sibling::*[1][@data-cta-final]', $duvidas)->item(0);
+    expect(homeInvestigacaoTexto($banner))->toContain('Conta grátis, sem cartão.', 'Veja o preço antes de consultar.')
+        ->and($xpath->query('.//svg[@aria-hidden="true"]//image', $banner)->item(0)?->getAttribute('href'))->toBe(asset('binary_files/logo/oficialdata-symbol-white.png'));
+
+    $convite = $xpath->query('.//a', $banner);
     expect(array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($convite)))->toBe($links);
 
     $pdf = $xpath->query('.//a[normalize-space(.)="Ver exemplo do PDF"]', $fecho)->item(0);

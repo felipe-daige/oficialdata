@@ -55,11 +55,16 @@
         link: "M9 14l6-6M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3",
     };
     window.iconeEstudio = (k, extras) =>
-        `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${extras?.[k] || paths[k] || paths.doc}"/></svg>`;
+        k === "pessoa" || k === "empresa"
+            ? identidadeEstudio.icone(k)
+            : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${extras?.[k] || paths[k] || paths.doc}"/></svg>`;
     window.iconeEstudio.paths = paths;
     window.iconeEstudio.aplicar = (root) => {
         for (const el of root.querySelectorAll("[data-icon]")) {
-            el.innerHTML = window.iconeEstudio(el.dataset.icon);
+            const chave = el.dataset.icon;
+            if (el.matches(".ico") && (chave === "pessoa" || chave === "empresa"))
+                el.outerHTML = identidadeEstudio.avatar(chave, "ico");
+            else el.innerHTML = window.iconeEstudio(chave);
         }
     };
 })();

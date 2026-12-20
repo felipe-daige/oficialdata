@@ -38,6 +38,10 @@ recorrente/pró-rata específica.
 
 ## Tela de equipe (2026-10-05)
 
+- [x] 20/12/2026 — A lista de membros em Equipe usa a [silhueta de pessoa do Estúdio](design-system/README.md#identificação-de-fichas-no-estúdio).
+
+Log 20/12/2026 — A miniatura acompanha o nome e o e-mail. Os convites pendentes mantêm a identificação pelo e-mail.
+
 - [x] 20/12/2026 — Em Equipe, nome e sobrenome são apresentados juntos no [padrão do Estúdio](design-system/README.md#nomes-e-documentos-no-estúdio).
 
 Log 20/12/2026 — Conferidos **Ana Clara da Silva** com o conectivo no sobrenome e a preservação do e-mail de cadastro.

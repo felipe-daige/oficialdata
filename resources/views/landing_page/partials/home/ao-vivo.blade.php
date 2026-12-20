@@ -15,10 +15,9 @@
 
 <section id="iniciar" class="convite-final" aria-labelledby="iniciar-titulo" data-cta-final>
   <div class="wrap">
-    <div>
-      <h2 id="iniciar-titulo">Comece sua primeira investigação.</h2>
-      <p>Crie sua conta grátis e confira o preço antes de consultar.</p>
-    </div>
+    @include('landing_page.partials.home.pasta-investigacao')
+    <h2 id="iniciar-titulo">Comece sua primeira investigação.</h2>
+    <p>Conta grátis, sem cartão. Veja o preço antes de consultar.</p>
     @include('landing_page.partials.home.acoes-investigacao')
   </div>
 </section>

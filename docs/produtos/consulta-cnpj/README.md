@@ -11,6 +11,10 @@ tags: [produtos, consulta-cnpj]
 
 ## Monitoramento no Estúdio
 
+- [x] 20/12/2026 — A lista e o detalhe usam a mesma [identificação de fichas](../../plataforma/design-system/README.md#identificação-de-fichas-no-estúdio) para pessoas e empresas.
+
+Log 20/12/2026 — A classificação usa `Documento` para distinguir CPF de CNPJ, inclusive alfanumérico. Grupos mantêm o símbolo coletivo.
+
 - [x] 20/12/2026 — A carteira busca a última execução datada de cada assinatura em lote, inclusive erros. A fila de atenção compara separadamente os dois ciclos de sucesso mais recentes e mantém a janela de 45 dias. Renovações usam alvo, produto e conta. Somente CNPJs entram no custo do grupo.
 
 Log de 20/12/2026 — Filtros e edição de frequência conferidos nos dois temas. O teste com 240 assinaturas passou de 9.432 para 43 consultas SQL com cache quente. [Medições dos seis painéis](../../plataforma/sidebar.md#desempenho-dos-painéis-do-estúdio).

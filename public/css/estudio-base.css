@@ -223,7 +223,7 @@ main {
 .row > div + div {
     flex: 0.7;
 }
-.avatar,
+.avatar:not(.odAvatar),
 .ico {
     display: inline-grid;
     place-items: center;
@@ -236,9 +236,12 @@ main {
     font-weight: 650;
     flex: none;
 }
-.ico {
+.ico,
+.nodeAvatar {
     width: 32px;
     height: 32px;
+}
+.ico {
     border-radius: 9px;
 }
 .empty {

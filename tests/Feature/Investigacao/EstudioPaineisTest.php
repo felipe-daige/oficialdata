@@ -79,6 +79,33 @@ it('mostra a carteira e permite controlar a assinatura do titular', function () 
     $this->get('/app/monitoramento?estudio=1')->assertOk()->assertSee('Retomar monitoramento');
 });
 
+it('distingue pessoa, empresa e grupo na lista e nos detalhes de Monitoramento', function () {
+    $user = User::factory()->trialAtivo()->create(['is_admin' => true]);
+    $this->actingAs($user);
+    $plano = [
+        'user_id' => $user->id, 'plano_id' => MonitoramentoPlano::porCodigo('licitacao')->id,
+        'status' => 'ativo', 'frequencia_dias' => 30,
+    ];
+    $grupo = ParticipanteGrupo::create(['user_id' => $user->id, 'nome' => 'Grupo de clientes']);
+    foreach (['52998224725' => 'Marina da Costa', '00000000E08G12' => 'Horizonte Logística'] as $doc => $nome) {
+        $pessoa = Participante::create([
+            'cliente_id' => donoTeste($user->id), 'user_id' => $user->id,
+            'documento' => (string) $doc, 'razao_social' => $nome, 'uf' => 'SP',
+        ]);
+        MonitoramentoAssinatura::create($plano + ['participante_id' => $pessoa->id]);
+        if (\App\Support\Documento::ehCnpj($pessoa->documento)) {
+            $grupo->participantes()->attach($pessoa->id);
+        }
+    }
+    MonitoramentoAssinatura::create($plano + ['grupo_id' => $grupo->id]);
+
+    $html = $this->get('/app/monitoramento?estudio=1')->assertOk()->assertSee('<small>1 participante</small>', false)->getContent();
+    foreach (['pessoa' => 'Marina da Costa', 'empresa' => 'Horizonte Logística', 'users' => 'Grupo de clientes'] as $icon => $nome) {
+        expect(substr_count($html, 'class="ico" data-icon="'.$icon.'"'))->toBe(2);
+        expect($html)->toMatch('/data-icon="'.$icon.'"><\/span>\s*<span><b data-titulo-estudio>'.$nome.'<\/b>/');
+    }
+});
+
 it('reúne comprovantes da mesma consulta e encontra cada fonte no Estúdio', function () {
     $lote = \App\Models\ConsultaLote::create([
         'user_id' => $this->admin->id,
@@ -162,7 +189,8 @@ it('identifica o TJMS no comprovante, na página arquivada e na versão anterior
 it('mantém a navegação e as ações de conta nos painéis do Estúdio', function ($rota, $titulo, $acao) {
     $pagina = $this->get($rota.'?estudio=1')->assertOk();
     $pagina->assertSeeInOrder(['id="studioHeader"', '<h1>'.$titulo.'</h1>', 'id="studioActions"', route($acao), 'id="theme"', '</header>'], false)
-        ->assertSeeInOrder(['estudio-titulos.js', 'estudio-navegacao.js'])
+        ->assertSeeInOrder(['estudio-titulos.js', 'estudio-identidade.js', 'estudio-navegacao.js'])
+        ->assertSee('estudio-identidade.css')
         ->assertDontSee('Ver condições e saldo');
     if ($rota === '/app/monitoramento') {
         $pagina->assertSeeInOrder(['estudio-navegacao.js', 'estudio-paineis.js']);
@@ -179,6 +207,7 @@ it('mantém a navegação e as ações de conta nos painéis do Estúdio', funct
 
 it('leva ao formulário de convite sem perder o acesso à gestão da equipe', function () {
     $this->get('/app/perfil/equipe?estudio=1')->assertOk()
+        ->assertSee('<span class="ico" data-icon="pessoa"></span>', false)
         ->assertSeeInOrder(['id="studioHeader"', '?convidar=1#team-invite-email', 'Convidar membro', '</header>', 'Gerenciar equipe'], false);
     $aberto = '/<details id="team-invite"[^>]*\bopen\b[^>]*>/';
     $foco = '/<input [^>]*id="team-invite-email"[^>]*\bautofocus\b[^>]*>/';

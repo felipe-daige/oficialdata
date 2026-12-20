@@ -366,7 +366,7 @@ async function testarPagina(caminho, width, height, theme) {
       '.como-funciona__olho', '.cf-nota', '.cf-estado', '.cf-total', '.cf-origem', '.cf-campo__botao', '.pub-topo__cta',
       '.fecho__texto p', '.fecho__cta', '.fecho .contato-especialista', '.home-api .contato-especialista', '.fecho-linha__rotulo',
       '.caso-nada li', '.caso-pino strong', '.caso-fontes', '.caso-pasta figcaption a', '.caso-destaque strong', '.caso-cab__nome strong', '.caso-alertas strong',
-      '.duvidas-home summary', '.duvidas-home__resposta p', '.duvidas-home__exemplos a', '.convite-final p', '.convite-final .contato-especialista',
+      '.descobre__catalogo', '.duvidas-home summary', '.duvidas-home__resposta p', '.duvidas-home__exemplos a', '.convite-final p', '.convite-final .contato-especialista',
       '.home-api__texto p', '.home-api__codigo code', '.home-api__pontos a',
     ]);
     for (const [seletor, contraste] of Object.entries({...item.contraste, ...item.contrasteBarra})) {
@@ -385,6 +385,7 @@ async function testarPagina(caminho, width, height, theme) {
       await testarProdutosProcessuais(page);
       await testarCaso(page);
       await testarDuvidas(page);
+      await testarCatalogo(page);
       for (const assunto of ['empresas', 'imoveis', 'juridico', 'dividas']) {
         const id = 'cat-' + assunto;
         const card = page.locator('[data-rede-card][href="#' + id + '"]');
@@ -409,6 +410,28 @@ async function testarPagina(caminho, width, height, theme) {
   } finally {
     await ctx.close();
   }
+}
+
+async function testarCatalogo(page) {
+  const modal = page.locator('#modal-catalogo');
+  const filtro = modal.locator('[data-cat-assunto][aria-pressed="true"]');
+  const busca = modal.locator('[data-cat-busca]');
+  await page.locator('#aba-cat-pessoas').click();
+  await rolarAte(page, '#cat-pessoas .descobre__cta');
+  await page.locator('#cat-pessoas .descobre__cta').click();
+  await modal.waitFor({state: 'visible'});
+  assert.equal(await filtro.getAttribute('data-cat-assunto'), 'pessoas');
+  await busca.fill('matrícula');
+  await modal.locator('[data-fechar]').click();
+
+  const geral = page.getByRole('button', {name: 'Ver catálogo de consultas', exact: true});
+  await geral.press('Enter');
+  await modal.waitFor({state: 'visible'});
+  assert.equal(await filtro.getAttribute('data-cat-assunto'), '');
+  assert.equal(await busca.inputValue(), '');
+  await page.keyboard.press('Escape');
+  await modal.waitFor({state: 'hidden'});
+  assert.ok(await geral.evaluate(el => document.activeElement === el));
 }
 
 async function testarDuvidas(page) {

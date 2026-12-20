@@ -14,6 +14,7 @@ Aqui fica só o que continua verdadeiro e o que custa caro reaprender.
 
 A home (`resources/views/landing_page/paginas/inicio.blade.php`) usa o exemplo fictício de Maria A. Souza para explicar como seguir um vínculo do CPF ao CNPJ.
 
+- [x] 20/12/2026 — Em “O que você descobre”, o botão de grade e lupa abre o catálogo em “Todas”. Os botões brancos de cada assunto mantêm o filtro específico. O convite final combina a pasta da OficialData com cadastro e contato.
 - [x] 20/12/2026 — Depois do convite inicial, a faixa de fontes oficiais apresenta os órgãos antes da ficha interativa de Maria. Seguem “Como funciona”, “O que você descobre”, públicos, produtos processuais, API, planos, dúvidas e convite para investigar.
 - [x] 20/12/2026 — “Quem você quer investigar?” abre a home. “Iniciar investigação” leva ao cadastro gratuito e preserva o perfil nas páginas por público. O visitante também pode consultar um CNPJ sem cadastro, falar com um especialista ou abrir a ficha com PDF.
 - [x] 20/12/2026 — A ficha de investigação reúne uma gravura de lupa sobre um documento e quatro resultados de Maria. Cada linha leva ao assunto correspondente em “O que você descobre”. Só a gravura do topo tem prioridade de carregamento. A ficha, as abas e os exemplos reutilizam os seis ícones SVG de `partials/home/icones-assuntos.blade.php`.
@@ -27,6 +28,8 @@ A home (`resources/views/landing_page/paginas/inicio.blade.php`) usa o exemplo f
 - O topo, os exemplos de Maria e o fechamento compartilham `FichaFechamento::para('home')`. Ao mudar uma ficha, confira também o PDF de exemplo da página. A home e as quatro páginas por público usam `ResumoFontesPublicas::catalogoComDestaques()` nas contagens e no modal. Valores a receber fica fora desse recorte. O catálogo de preços mantém a consulta.
 
 ## Histórico das seções
+
+- [x] 20/12/2026 — O catálogo geral ganhou botão com foco visível e o convite final ficou mais compacto, com a pasta ilustrada ao lado do título no celular e no computador.
 
 - [x] 20/12/2026 — A home aproxima os logos do CTA e antecipa a ficha. As seis dúvidas usam ícones, exemplos e controles nativos, com a primeira aberta. O convite final compartilha as ações da ficha e oculta a barra móvel enquanto está visível.
 

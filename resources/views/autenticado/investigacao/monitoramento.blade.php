@@ -56,9 +56,13 @@
                     default=>$a['urgencia']===0?['red','Mudança']:['amber',$a['urgencia']===1?'Validade':'Aguarda ciclo'],
                 };
                 $fontes = $a['fontes'];
-                $alvo = $a['alvo_doc'] ?? $a['membros'].' participantes';
-                $empresa = str_contains($alvo,'/');
-                $tipo = $empresa ? 'empresa' : ($a['membros'] !== null ? 'users' : 'pessoa');
+                $alvo = $a['alvo_doc'] ?? ($a['membros'] === 1 ? '1 participante' : $a['membros'].' participantes');
+                $tipo = match (true) {
+                    $a['membros'] !== null => 'users',
+                    \App\Support\Documento::ehCnpj($a['alvo_doc']) => 'empresa',
+                    \App\Support\Documento::ehCpf($a['alvo_doc']) => 'pessoa',
+                    default => 'identidade',
+                };
                 $marcas = collect($a['renovacoes'] ?? [$a])
                     ->flatMap(fn($linha) => $marcasPorId[$linha['id']])
                     ->whereNotNull('logo')->unique('logo')->take(3);
@@ -70,7 +74,7 @@
             @endphp
             <div class="entry" data-state="{{ $grupo($a) }}">
                 <button class="open" aria-haspopup="dialog" data-open="mon-{{ $a['id'] }}">
-                    <span class="ico" style="--c:var(--{{ $empresa?'green':'blue' }})" data-icon="{{ $tipo }}"></span>
+                    <span class="ico" data-icon="{{ $tipo }}"></span>
                     <span><b data-titulo-estudio>{{ $a['alvo_nome'] }}</b><small>{{ $alvo }}</small></span>
                 </button>
                 <div class="context">
@@ -93,7 +97,7 @@
             <dialog id="mon-{{ $a['id'] }}" aria-labelledby="mon-titulo-{{ $a['id'] }}">
                 <template data-monitoramento>
                 <div class="line drawer-head">
-                    <span class="ico" style="--c:var(--{{ $empresa?'green':'blue' }})" data-icon="{{ $tipo }}"></span>
+                    <span class="ico" data-icon="{{ $tipo }}"></span>
                     <div><h2 id="mon-titulo-{{ $a['id'] }}" data-titulo-estudio>{{ $a['alvo_nome'] }}</h2><small>{{ $alvo }}</small></div>
                     <button data-close aria-label="Fechar"></button>
                 </div>
