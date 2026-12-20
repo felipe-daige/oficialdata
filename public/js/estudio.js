@@ -18,6 +18,10 @@
     const esc = (v) =>
         escapeHtml(String(v ?? "").replace(/skynet/gi, "Fonte privada"));
     const paths = {
+        folder:'M2 6q0-2 2-2h6l2 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM2 10h20',
+        users:'M15 21v-2a6 5 0 0 0-12 0v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M17 4q6 3 0 7m1 4q4 1 4 6',
+        moon:'M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z',
+        flag:'M5 22V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0',
         pin: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
         wallet: "M4 7l14-4v4M4 7h16v13H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2ZM20 11h-5a2.5 2.5 0 1 0 0 5h5",
         certificate:
@@ -88,14 +92,10 @@
         })[v] || String(v || "Acervo").replaceAll("_", " ");
     const btn = (k, v, attr = "", cl = "") =>
         `<button class="${cl}" title="${v}" ${attr}>${icon(k)}<span class="label">${v}</span></button>`;
-    let synced = false;
     let ticket = 0,
         active = null,
         selected = null,
         tab = "Ficha",
-        page = 1,
-        q = "",
-        type = "",
         zoom = 1,
         x = 0,
         y = 0,
@@ -255,6 +255,7 @@
     function start(doc = "", goal = null) {
         const form = $("#create");
         form.reset();
+        document.body.classList.toggle("creating", !$("#odstudio").hidden);
         form.dataset.goal = goal?.key || "";
         form.querySelector("h2").textContent =
             goal?.title || "Nova investigação";
@@ -277,7 +278,9 @@
                 Object.fromEntries(new FormData(e.target)),
             );
             $("#newCase").close();
-            showCase(data, goalFor(e.target.dataset.goal));
+            const goal = goalFor(e.target.dataset.goal);
+            if (!$("#odstudio").hidden && !goal) location.hash = "#resumo/" + data.id;
+            else showCase(data, goal);
         } catch (e) {
             $("#invalid").textContent = e.message;
         } finally {
@@ -288,9 +291,10 @@
         $("#title").innerHTML =
             `<small>${esc(label)}</small><h1>${esc(title)}</h1>`;
         $("#actions").innerHTML =
-            (board ? btn("doc", "Caderno", 'id="notes"', "secondary") : "") +
+            (board ? btn("list","Abrir caso",'id="summaryCase"',"secondary") + btn("doc", "Caderno", 'id="notes"', "secondary") : "") +
             btn("plus", "Nova investigação", 'id="add"', "primary");
         $("#add").onclick = () => start();
+        if(board) $("#summaryCase").onclick=()=>location.hash="#resumo/"+active.id;
         if (board)
             $("#notes").onclick = () => select(active.rede.raiz, "Notas");
     }
@@ -323,116 +327,10 @@
                   email: "E-mail",
                   placa: "Placa",
               }[item.alvo_tipo] || "Outro";
-    function entrance(cases, home) {
-        const pageEl = $("#content");
-        pageEl.innerHTML = `<div class="page landing">
-        ${
-            home
-                ? `<section class="launch"><h2>Quem você quer investigar?</h2>
-        <form id="quick"><div class="lookup">${icon("busca")}<input type="search" maxlength="20" aria-label="CPF ou CNPJ" placeholder="CPF ou CNPJ" required autocomplete="off"></div><button class="primary">Buscar ${icon("arrow")}</button></form>
-        <a class="link" href="/app/investigacao">Usar nome, telefone, e-mail ou placa ${icon("arrow")}</a>
-        <div class="goalHeader"><h3>O que você quer descobrir?</h3><button id="clearGoal" hidden class="link">Limpar</button></div>
-        <div class="goals">${goals.map((g) => `<button data-goal="${g.key}" aria-pressed="false"><span class="goalIcon">${icon(g.icon)}</span><span>${g.title}<small>${g.hint}</small></span><span class="goalTick">${icon("check")}</span></button>`).join("")}</div></section>`
-                : ""
-        }
-        <div class="casebar"><h2>${home ? "Retomar investigação" : "Meus casos"} <span>${cases.length}</span></h2>
-        <div class="casefilters"><div class="lookup">${icon("busca")}<input id="caseSearch" type="search" aria-label="Buscar casos" placeholder="Nome, CPF, CNPJ ou nº"></div>
-        <select id="caseType" aria-label="Tipo de caso"><option value="">Todos</option>${[...new Set(cases.map(category))].map((v) => `<option>${v}</option>`).join("")}</select></div></div>
-        <div id="results" aria-live="polite"></div></div>`;
-        if (home && !cases.length) {
-            $(".casebar").hidden = true;
-            $("#results").hidden = true;
-        }
-        let goal;
-        if (home) {
-            const form = $("#quick"),
-                input = $("#quick input");
-            function choose(next) {
-                goal = next;
-                $(".launch h2").textContent =
-                    goal?.title || "Quem você quer investigar?";
-                $("#clearGoal").hidden = !goal;
-                for (const b of all(".goals button"))
-                    b.setAttribute(
-                        "aria-pressed",
-                        String(goal?.key === b.dataset.goal),
-                    );
-                filter();
-            }
-            $("#clearGoal").onclick = () => choose(null);
-            for (const b of all(".goals button"))
-                b.onclick = () => {
-                    const next = goalFor(b.dataset.goal);
-                    if (goal === next) return choose(null);
-                    choose(next);
-                    if ([11, 14].includes(compactDocument(input.value).length))
-                        form.requestSubmit();
-                    else input.focus();
-                };
-            form.onsubmit = (e) => {
-                e.preventDefault();
-                const value = input.value.trim();
-                if (!value) return input.focus();
-                const found = cases.find(
-                    (c) =>
-                        c.alvo_tipo === "documento" &&
-                        c.alvo_documento === compactDocument(value),
-                );
-                if (found) location.hash = caseHash(found.id, goal);
-                else start(value, goal);
-            };
-        }
-        const date = new Intl.DateTimeFormat("pt-BR", {
-            day: "2-digit",
-            month: "short",
-            year: "numeric",
-            timeZone: "America/Sao_Paulo",
-        });
-        function filter() {
-            const q = normalizeText($("#caseSearch").value.trim()),
-                type = $("#caseType").value;
-            const filtered = cases.filter(
-                (c) =>
-                    (!type || type === category(c)) &&
-                    (normalizeText(c.nome).includes(q) ||
-                        String(c.id) === q.replace(/^#/, "") ||
-                        (c.alvo_documento &&
-                            compactDocument(q) &&
-                            c.alvo_documento.includes(compactDocument(q)))),
-            );
-            $("#results").innerHTML = `<div class="panel">${
-                filtered
-                    .map((c) => {
-                        const doc = fmt(c.alvo_documento),
-                            name = c.nome || doc || "Caso " + c.id,
-                            kind = category(c);
-                        const detail = [
-                            kind,
-                            doc && doc !== name ? doc : "",
-                            "#" + c.id,
-                        ]
-                            .filter(Boolean)
-                            .join(" · ");
-                        return `<a class="row case" href="${c.alvo_tipo === "documento" ? caseHash(c.id, goal) : "/app/investigacao/" + Number(c.id)}">
-                <span class="avatar">${icon(kind === "CNPJ" ? "empresa" : kind === "CPF" ? "pessoa" : "rede")}</span>
-                <div><span>${esc(name)}</span><small>${esc(detail)}</small></div>
-                ${Number(c.fichas) ? `<small class="total">${Number(c.fichas)} ${Number(c.fichas) === 1 ? "ficha" : "fichas"}</small>` : ""}
-                <small class="when" title="Última atualização">${c.updated_at ? date.format(new Date(c.updated_at)) : ""}</small>${icon("arrow")}</a>`;
-                    })
-                    .join("") ||
-                `<div class="empty">${cases.length ? "Nenhum caso com esses filtros." : "Seus casos vão aparecer aqui."}<button class="link" id="resetCases">${cases.length ? "Limpar filtros" : "Nova investigação"}</button></div>`
-            }</div>`;
-            if ($("#resetCases"))
-                $("#resetCases").onclick = () => {
-                    if (!cases.length) return start("", goal);
-                    $("#caseSearch").value = "";
-                    $("#caseType").value = "";
-                    filter();
-                };
-        }
-        $("#caseSearch").oninput = $("#caseType").onchange = filter;
-        filter();
-    }
+    const workspace = window.estudioAcervo({
+        api, esc, fmt, initials, src, goals, category, compactDocument, normalizeText,
+        start, toast, icon, paths, toggleTheme: () => $("#theme").click(),
+    });
     async function render(data) {
         const turn = ++ticket;
         const [name, id, objective] = (
@@ -458,7 +356,15 @@
             ),
         );
         const el = $("#content");
+        const legacy = ["perfil", "caso"].includes(name) && /^\d+$/.test(id);
+        document.body.classList.toggle("acervo", !legacy);
+        railOpen(false);
+        workspace.leave();
         el.innerHTML = '<div class="empty">Abrindo acervo…</div>';
+        if (!legacy) {
+            active = null;
+            return workspace.show(name, id);
+        }
         active = null;
         try {
             if (name === "perfil" && /^\d+$/.test(id)) {
@@ -479,76 +385,6 @@
                 board(goalFor(objective));
                 return;
             }
-            const people = name === "pessoas",
-                home = name === "inicio";
-            topbar(
-                "OficialData · Piloto",
-                people ? "Pessoas" : home ? "Investigações" : "Meus casos",
-            );
-            if (!people) {
-                const r = await api("/lista");
-                if (ticket === turn) entrance(r.casos, home);
-                return;
-            }
-            el.innerHTML = `<div class="page"><div class="line"><h2>Pessoas e empresas</h2><a class="link" href="#casos">Investigações ${icon("arrow")}</a></div>
-            <div class="filter"><input id="search" placeholder="Nome, documento, origem ou caso" value="${esc(q)}"><select id="type" aria-label="Filtrar pessoas"><option value="">Todas</option><option value="PF">Pessoas físicas</option><option value="PJ">Empresas</option><option value="rede">Descobertas</option></select></div><div id="results"></div></div>`;
-            let req = 0;
-            async function list() {
-                const n = ++req;
-                const r = await api(
-                    "/lista?" + new URLSearchParams({ q, tipo: type, page }),
-                );
-                if (ticket !== turn || req !== n) return;
-                const items = r.pessoas;
-                $("#results").innerHTML = `<div class="panel">${
-                    items
-                        .map((item, j) => {
-                            const doc = fmt(
-                                    item.documento || item.alvo_documento,
-                                ),
-                                nome = item.nome || doc;
-                            return `<a class="row" data-row="${j}" href="#perfil/${Number(item.id)}"><span class="avatar">${item.nome ? esc(initials(nome)) : icon(doc.length === 14 ? "pessoa" : "empresa")}</span><div><b>${esc(nome)}</b><small>${esc(doc)}</small></div><div>${esc(item.papel)}<small>${esc(src(item.fonte))} · ${item.origens} ${Number(item.origens) === 1 ? "registro" : "registros"}</small></div>${icon("arrow")}</a>`;
-                        })
-                        .join("") ||
-                    `<div class="empty">${"Nenhuma ficha encontrada. Abra um caso para incluir suas descobertas."}</div>`
-                }</div>
- <div class="line">${page > 1 ? '<button id="prev">Anterior</button>' : ""}${r.mais ? '<button id="next">Próxima</button>' : ""}</div>`;
-                if ($("#prev"))
-                    $("#prev").onclick = () => {
-                        page--;
-                        list().catch((e) => toast(e.message));
-                    };
-                if ($("#next"))
-                    $("#next").onclick = () => {
-                        page++;
-                        list().catch((e) => toast(e.message));
-                    };
-            }
-            {
-                let delay;
-                $("#type").value = type;
-                $("#type").onchange = $("#search").oninput = () => {
-                    q = $("#search").value;
-                    type = $("#type").value;
-                    page = 1;
-                    clearTimeout(delay);
-                    delay = setTimeout(
-                        () => list().catch((e) => toast(e.message)),
-                        200,
-                    );
-                };
-            }
-            if (!synced) {
-                let cursor = { apos: 0, mais: true };
-                while (cursor.mais && turn === ticket) {
-                    $("#results").innerHTML =
-                        '<div class="empty">Organizando as fichas do acervo…</div>';
-                    cursor = await api("/sincronizar", { apos: cursor.apos });
-                }
-                if (turn !== ticket) return;
-                synced = true;
-            }
-            await list();
         } catch (e) {
             if (turn === ticket)
                 el.innerHTML = `<div class="empty">${esc(e.message)} <a class="link" href="/app/investigacao">Abrir versão atual</a></div>`;

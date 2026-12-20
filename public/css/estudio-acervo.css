@@ -1,0 +1,1937 @@
+#odstudio {
+    color-scheme: light;
+    --bg: light-dark(#f6f8fc, #0e1625);
+    --paper: light-dark(white, #172339);
+    --ink: light-dark(#102544, #f2f6ff);
+    --sub: light-dark(#556781, #afc1da);
+    --edge: light-dark(#dce4ef, #32435d);
+    --blue: light-dark(#1855cc, #8ebcff);
+    --tint: light-dark(#eaf1ff, #223b61);
+    --teal: light-dark(#00715e, #5be3c5);
+    --warm: light-dark(#995000, #ffc080);
+    --pad: 20px;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+        14px/1.45 Inter,
+        Arial,
+        sans-serif;
+    letter-spacing: -0.018em;
+    container-type: inline-size;
+    min-height: 680px;
+}
+#odstudio * {
+    box-sizing: border-box;
+}
+#odstudio :is(h1, h2, h3, p) {
+    margin: 0;
+    color: inherit;
+    font-family: inherit;
+    line-height: 1.25;
+}
+#odstudio h1 {
+    font-size: 30px;
+    letter-spacing: -0.05em;
+    font-weight: 680;
+}
+#odstudio h2 {
+    font-size: 19px;
+    letter-spacing: -0.035em;
+    font-weight: 660;
+}
+#odstudio h3 {
+    font-size: 16px;
+    font-weight: 630;
+}
+#odstudio b {
+    font-weight: 610;
+}
+#odstudio :is(button, input, a) {
+    appearance: none;
+    font: inherit;
+    letter-spacing: inherit;
+    border: 0;
+    background: none;
+    margin: 0;
+    color: inherit;
+    min-width: 0;
+    text-align: left;
+    padding: 0;
+    border-radius: 0;
+}
+#odstudio :is(button, a) {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition:
+        background 0.15s,
+        color 0.15s;
+}
+#odstudio :is(button, a):hover {
+    color: var(--blue);
+    background: var(--tint);
+}
+#odstudio :focus-visible {
+    outline: 3px solid #5498fc;
+    outline-offset: 2px;
+}
+#odstudio svg {
+    width: 19px;
+    height: 19px;
+    flex: none;
+}
+#odstudio .flex {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+#odstudio .space {
+    justify-content: space-between;
+}
+#odstudio .grow {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+#odstudio .stack {
+    display: grid;
+    gap: 5px;
+}
+#odstudio .sub {
+    color: var(--sub);
+    font-size: 14px;
+    font-weight: 420;
+}
+#odstudio .bar {
+    background: var(--paper);
+    border-bottom: 1px solid var(--edge);
+}
+#odstudio .wrap {
+    max-width: 1190px;
+    margin: auto;
+    padding: 0 4%;
+}
+#odstudio .brand {
+    font-size: 20px;
+    font-weight: 740;
+    letter-spacing: -0.05em;
+    gap: 7px;
+}
+#odstudio .brand img {
+    width: 32px;
+    filter: brightness(0) saturate(100%) invert(40%) sepia(92%) saturate(3098%) hue-rotate(210deg);
+}
+#odstudio .nav {
+    display: flex;
+    gap: 16px;
+}
+#odstudio .nav a {
+    height: 70px;
+    padding: 0 12px;
+    border-bottom: 3px solid transparent;
+    font-size: 15px;
+    font-weight: 540;
+    color: var(--sub);
+}
+#odstudio .nav .on {
+    border-color: var(--blue);
+    color: var(--blue);
+    font-weight: 650;
+}
+#odstudio .round {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+}
+#odstudio .avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--tint);
+    color: var(--blue);
+    font-weight: 650;
+}
+#odstudio .company {
+    border-radius: 12px;
+    color: var(--teal);
+    background: color-mix(in srgb, var(--teal) 11%, var(--paper));
+}
+#odstudio .violet {
+    background: light-dark(#f0ebff, #382b51);
+    color: light-dark(#7146b4, #d4bcff);
+}
+#odstudio .page {
+    padding-block: 32px 24px;
+}
+#odstudio .hero {
+    background: linear-gradient(113deg, light-dark(#eff5ff, #172945), light-dark(#e0ebff, #172f58));
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 20px;
+    border: 1px solid light-dark(#ccdffb, #304976);
+    padding: 34px 4%;
+}
+#odstudio .art {
+    position: absolute;
+    inset: 0 0 0 auto;
+    height: 100%;
+    width: 44%;
+    z-index: -1;
+    mask-image: linear-gradient(90deg, transparent, #000 38%);
+    color: var(--blue);
+    background-image: radial-gradient(
+        color-mix(in srgb, currentColor 20%, transparent) 1px,
+        transparent 1px
+    );
+    background-size: 15px 15px;
+}
+#odstudio .hero h1 {
+    font-size: clamp(27px, 3.7cqw, 42px);
+    letter-spacing: -0.055em;
+    margin: 0 0 21px;
+}
+#odstudio .field {
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    border-radius: 11px;
+    color: var(--sub);
+    padding: 0 13px;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+#odstudio .field:focus-within {
+    box-shadow: 0 0 0 3px #3479ef30;
+    border-color: var(--blue);
+}
+#odstudio .field input {
+    flex: 1;
+    width: 100%;
+    color: var(--ink);
+    outline: none;
+    font-size: 16px;
+}
+#odstudio input::placeholder {
+    color: var(--sub);
+}
+#odstudio .hero .field {
+    max-width: 69%;
+    padding: 7px 7px 7px 17px;
+    border-color: light-dark(#a8c3ed, #5176a7);
+    box-shadow: 0 5px 16px #1536720f;
+    border-radius: 14px;
+}
+#odstudio .primary {
+    background: #1658d6;
+    color: white;
+    padding: 0 18px;
+    border-radius: 9px;
+    min-height: 44px;
+    font-weight: 580;
+    white-space: nowrap;
+}
+#odstudio .primary:hover {
+    background: #1045ad;
+    color: white;
+}
+#odstudio .chips {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 16px;
+}
+#odstudio .chips button {
+    padding: 7px 11px;
+    border: 1px solid var(--edge);
+    background: var(--paper);
+    border-radius: 20px;
+    font-weight: 510;
+}
+#odstudio .chips svg {
+    width: 16px;
+    color: var(--blue);
+}
+#odstudio .chips :is(.active, button:hover) {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: var(--tint);
+}
+#odstudio .cols {
+    display: grid;
+    grid-template-columns: 1.28fr 1fr;
+    gap: 24px;
+    margin-top: 28px;
+}
+#odstudio .cap {
+    margin: 0 0 14px;
+    min-height: 30px;
+}
+#odstudio .link {
+    color: var(--blue);
+    font-weight: 570;
+    border-radius: 6px;
+    min-height: 32px;
+}
+#odstudio .box {
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px #11275504;
+}
+#odstudio .line {
+    width: 100%;
+    justify-content: flex-start;
+    padding: var(--pad);
+    gap: 14px;
+    border-bottom: 1px solid var(--edge);
+    min-height: 84px;
+}
+#odstudio .line:last-child {
+    border: 0;
+}
+#odstudio .line b {
+    font-size: 16px;
+    letter-spacing: -0.025em;
+}
+#odstudio .line > svg {
+    color: var(--sub);
+}
+#odstudio .hint {
+    padding: var(--pad);
+    border-bottom: 1px solid var(--edge);
+}
+#odstudio .hint:last-child {
+    border: 0;
+}
+#odstudio .hint p {
+    margin: 9px 0 6px;
+    color: var(--sub);
+    line-height: 1.5;
+}
+#odstudio .hint svg {
+    color: var(--blue);
+}
+#odstudio .tag {
+    color: var(--teal);
+    background: color-mix(in srgb, currentColor 9%, var(--paper));
+    font-weight: 560;
+    border-radius: 6px;
+    padding: 4px 9px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+#odstudio .amber {
+    color: var(--warm);
+}
+#odstudio .tools {
+    margin: 22px 0 16px;
+    flex-wrap: wrap;
+}
+#odstudio .tools .field {
+    flex: 1;
+    min-width: min(260px, 100%);
+}
+#odstudio .tools .chips {
+    margin: 0;
+}
+
+#odstudio .blank {
+    padding: 24px;
+}
+#odstudio .back {
+    margin-bottom: 15px;
+}
+@container (max-width:850px) {
+    #odstudio .wrap {
+        padding-inline: 3%;
+    }
+    #odstudio .cols {
+        gap: 14px;
+        grid-template-columns: 1.1fr 1fr;
+    }
+    #odstudio .nav {
+        gap: 0;
+    }
+    #odstudio .hero .field {
+        max-width: 80%;
+    }
+
+    #odstudio .line {
+        padding: 15px;
+        gap: 9px;
+    }
+
+    #odstudio .art {
+        opacity: 0.55;
+    }
+    #odstudio .hero .chips {
+        max-width: 74%;
+    }
+}
+@container (max-width:690px) {
+    #odstudio .wrap {
+        padding-inline: 16px;
+    }
+    #odstudio .bar .wrap {
+        flex-wrap: wrap;
+        padding-top: 12px;
+        gap: 2px;
+    }
+    #odstudio .nav {
+        order: 3;
+        width: 100%;
+    }
+    #odstudio .nav a {
+        flex: 1;
+        height: 48px;
+        padding: 0 4px;
+        gap: 5px;
+        font-size: 14px;
+    }
+    #odstudio .page {
+        padding-top: 18px;
+        --pad: 16px;
+    }
+    #odstudio .hero {
+        padding: 24px 15px 18px;
+    }
+    #odstudio .hero .chips {
+        max-width: 100%;
+    }
+    #odstudio .hero h1 {
+        max-width: 76%;
+        font-size: 26px;
+    }
+    #odstudio .art {
+        height: 120px;
+        width: 45%;
+        opacity: 0.7;
+    }
+    #odstudio .hero .field {
+        max-width: 100%;
+        padding-left: 10px;
+        gap: 6px;
+    }
+    #odstudio .field > svg,
+    #odstudio .primary svg {
+        display: none;
+    }
+    #odstudio .primary {
+        padding: 0 12px;
+    }
+    #odstudio .chips button {
+        min-height: 44px;
+        flex: auto;
+        padding: 5px 8px;
+    }
+    #odstudio .cols,
+    #odstudio .cases,
+    #odstudio .people {
+        grid-template-columns: 1fr;
+    }
+    #odstudio .cols {
+        margin-top: 19px;
+        gap: 20px;
+    }
+    #odstudio .cap {
+        margin-bottom: 9px;
+        flex-wrap: wrap;
+    }
+    #odstudio h1 {
+        font-size: 25px;
+    }
+    #odstudio h2 {
+        font-size: 18px;
+    }
+    #odstudio .link {
+        min-height: 44px;
+    }
+
+    #odstudio .tools .chips {
+        width: 100%;
+    }
+    #odstudio .line b {
+        font-size: 15px;
+    }
+}
+#odstudio .registry {
+    margin-top: 22px;
+}
+#odstudio .shortcuts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+#odstudio .service {
+    display: flex;
+    gap: 11px;
+    align-items: center;
+    padding: 17px 15px;
+    text-align: left;
+    justify-content: flex-start;
+}
+#odstudio .service b {
+    font-size: 16px;
+}
+#odstudio .service .stack {
+    gap: 3px;
+}
+#odstudio .service > svg {
+    color: var(--sub);
+}
+#odstudio .service[aria-expanded="true"] {
+    border-color: var(--blue);
+    background: var(--tint);
+}
+#odstudio .registry .cap {
+    margin-bottom: 10px;
+}
+#odstudio .registry .link {
+    gap: 6px;
+}
+#odstudio .fees {
+    padding: 20px;
+    margin-top: 12px;
+}
+#odstudio .feegrid {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 12px;
+    margin: 15px 0;
+}
+#odstudio .fees label {
+    display: grid;
+    gap: 6px;
+}
+#odstudio .fees select {
+    border-radius: 9px;
+    background: var(--bg);
+    color: var(--ink);
+    padding: 11px;
+    font: inherit;
+    font-size: 16px;
+    border: 1px solid var(--edge);
+    width: 100%;
+    min-width: 0;
+}
+#odstudio .feegrid label {
+    min-width: 0;
+}
+#odstudio .amount {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 6px;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--edge);
+    font-size: 16px;
+}
+#odstudio .amount b {
+    color: var(--teal);
+}
+#odstudio .amount.active {
+    background: var(--tint);
+    color: var(--blue);
+}
+#odstudio .features .line {
+    min-height: 86px;
+    padding: 15px 17px;
+}
+#odstudio .cols {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 23px;
+}
+#odstudio .result h2 {
+    margin: 12px 0;
+}
+#odstudio .features .line {
+    padding-block: var(--pad);
+}
+@container (max-width:940px) {
+    #odstudio .service {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 14px;
+    }
+    #odstudio .service .grow {
+        flex-basis: 100%;
+    }
+    #odstudio .service > svg {
+        display: none;
+    }
+    #odstudio .cols {
+        gap: 12px;
+    }
+}
+@container (max-width:690px) {
+    #odstudio .shortcuts {
+        grid-template-columns: 1fr;
+        gap: 7px;
+    }
+    #odstudio .service {
+        flex-wrap: nowrap;
+        gap: 12px;
+        padding: 12px;
+    }
+    #odstudio .service .grow {
+        flex-basis: auto;
+    }
+    #odstudio .service > svg {
+        display: block;
+    }
+    #odstudio .cols {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    #odstudio .features {
+        order: -1;
+    }
+    #odstudio .registry .cap {
+        gap: 6px;
+    }
+    #odstudio .fees {
+        padding: 13px;
+    }
+    #odstudio .feegrid {
+        grid-template-columns: 1fr;
+    }
+    #odstudio .registry h2 {
+        font-size: 17px;
+    }
+    #odstudio .registry .link {
+        font-size: 14px;
+    }
+}
+#odstudio:has(.hero) {
+    background: var(--paper);
+    --edge: light-dark(#dee4ee, #34435b);
+}
+#odstudio .page:has(.hero) {
+    padding-top: 22px;
+}
+#odstudio .hero {
+    border: 0;
+    border-radius: 16px;
+    padding-block: 26px;
+    background: linear-gradient(112deg, light-dark(#f0f5ff, #192d4c), light-dark(#e1edff, #1b365a));
+}
+#odstudio .hero h1 {
+    font-size: clamp(27px, 3.35cqw, 37px);
+    margin-bottom: 15px;
+}
+#odstudio .hero .chips {
+    margin-top: 12px;
+}
+#odstudio .registry {
+    margin: 26px 0 0;
+}
+#odstudio .registry .cap {
+    margin-bottom: 12px;
+}
+#odstudio .cap h2 {
+    font-size: 20px;
+    letter-spacing: -0.04em;
+}
+#odstudio .registry .cap h2 span {
+    color: var(--sub);
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    font-weight: 490;
+    margin-left: 5px;
+}
+#odstudio .shortcuts {
+    gap: 0;
+    background: light-dark(#f6f8fc, #101d31);
+    border-radius: 14px;
+    padding: 15px 0;
+}
+#odstudio .service {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: clamp(8px, 1.25cqw, 16px);
+    padding: 4px 5%;
+    isolation: isolate;
+    color: var(--ink);
+}
+#odstudio .service + .service {
+    border-left: 1px solid var(--edge);
+}
+#odstudio .service .grow {
+    flex: 1;
+}
+#odstudio .service .stack {
+    gap: 4px;
+}
+#odstudio .service b {
+    font-size: clamp(16px, 1.65cqw, 18px);
+    font-weight: 640;
+    letter-spacing: -0.035em;
+}
+#odstudio .service .engraving {
+    width: 31%;
+    max-width: 96px;
+    height: auto;
+    color: light-dark(#2059b3, #94baff);
+}
+#odstudio .sheet {
+    fill: light-dark(white, #142643);
+}
+#odstudio .wash {
+    fill: light-dark(#d4e5ff, #2a4671);
+}
+#odstudio .solid {
+    fill: light-dark(#2767dd, #3873d3);
+}
+#odstudio .service:is(:hover, [aria-expanded="true"]) {
+    background: transparent;
+    color: var(--blue);
+}
+#odstudio .service:is(:hover, [aria-expanded="true"]):before {
+    content: "";
+    position: absolute;
+    inset: -8px 6px;
+    border-radius: 9px;
+    background: var(--tint);
+    z-index: -1;
+}
+#odstudio .page > .cols {
+    grid-template-columns: 1.14fr 1fr;
+    gap: 4%;
+    margin: 30px 0 0;
+}
+#odstudio .page > .cols .box {
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+    background: none;
+}
+#odstudio .page > .cols .cap {
+    min-height: 36px;
+    margin-bottom: 6px;
+}
+#odstudio .page > .cols .line {
+    padding: 13px 3px;
+    min-height: 77px;
+    gap: 15px;
+}
+#odstudio .page > .cols .stack {
+    gap: 3px;
+}
+#odstudio .line .when {
+    font-variant-numeric: tabular-nums;
+}
+#odstudio .fileArt {
+    width: 39px;
+    height: 37px;
+    filter: drop-shadow(0 2px 1px #492e0a12);
+}
+#odstudio .features {
+    padding-left: 7%;
+    border-left: 1px solid var(--edge);
+}
+#odstudio .features .line > svg:first-child {
+    color: var(--blue);
+    width: 23px;
+    height: 23px;
+    stroke-width: 1.65;
+}
+#odstudio .features .line > svg:last-child {
+    transform: rotate(-42deg);
+    width: 17px;
+}
+#odstudio .page > .cols .line:hover {
+    background: linear-gradient(90deg, transparent, var(--tint), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #odstudio :is(.paper, .lift) {
+        transition: transform 0.2s;
+    }
+    #odstudio button:is(:hover, :focus-visible) :is(.paper, .lift) {
+        transform: translateY(-3px);
+    }
+}
+@container (max-width:890px) {
+    #odstudio .service {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 0 7%;
+        gap: 5px;
+    }
+    #odstudio .service .engraving {
+        width: 70px;
+    }
+    #odstudio .page > .cols {
+        gap: 3%;
+    }
+    #odstudio .page > .cols .line {
+        gap: 9px;
+    }
+    #odstudio .page > .cols .cap h2 {
+        font-size: 18px;
+    }
+    #odstudio .features {
+        padding-left: 5%;
+    }
+}
+@container (max-width:690px) {
+    #odstudio .page:has(.hero) {
+        padding-top: 14px;
+    }
+    #odstudio .hero {
+        padding-block: 18px;
+    }
+    #odstudio .registry {
+        margin-top: 14px;
+    }
+    #odstudio .registry .cap {
+        margin-bottom: 6px;
+    }
+    #odstudio .registry .cap h2 {
+        font-size: 17px;
+    }
+    #odstudio .registry .cap h2 span {
+        margin-left: 2px;
+    }
+    #odstudio .shortcuts {
+        padding: 2px 14px;
+    }
+    #odstudio .service {
+        flex-direction: row;
+        align-items: center;
+        padding: 9px 0;
+        gap: 14px;
+    }
+    #odstudio .service + .service {
+        border: 0;
+        border-top: 1px solid var(--edge);
+    }
+    #odstudio .service .engraving {
+        width: 59px;
+    }
+    #odstudio .service:is(:hover, [aria-expanded="true"]):before {
+        inset: 2px -9px;
+    }
+    #odstudio .page > .cols {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        margin-top: 21px;
+    }
+    #odstudio .features {
+        border: 0;
+        padding: 0;
+    }
+    #odstudio .page > .cols .line {
+        padding: 11px 0;
+        min-height: 70px;
+        gap: 12px;
+    }
+    #odstudio .page > .cols .cap {
+        margin-bottom: 0;
+    }
+    #odstudio .fileArt {
+        width: 31px;
+    }
+}
+#odstudio .service .engraving {
+    display: block;
+}
+#odstudio .art {
+    width: 40%;
+}
+@container (max-width:890px) {
+    #odstudio .art {
+        width: 35%;
+    }
+    #odstudio .hero .field {
+        max-width: 74%;
+    }
+}
+@container (max-width:690px) {
+    #odstudio .art {
+        width: 42%;
+        height: 94px;
+    }
+    #odstudio .hero .field {
+        max-width: 100%;
+    }
+}
+@container (max-width:365px) {
+    #odstudio .registry .cap h2 {
+        font-size: 16px;
+    }
+    #odstudio .registry .cap h2 span {
+        display: none;
+    }
+    #odstudio .registry .link {
+        gap: 0;
+    }
+}
+#odstudio:has(.dossier) {
+    background: var(--paper);
+}
+#odstudio .provider {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 64px;
+    height: 38px;
+    background: white;
+    border-radius: 7px;
+}
+#odstudio .provider img {
+    max-width: 55px;
+    max-height: 31px;
+    object-fit: contain;
+}
+#odstudio .features .line {
+    gap: 12px;
+}
+#odstudio:has(.hero) {
+    min-height: 100dvh;
+}
+
+@media (min-width: 900px) and (max-height: 959px) {
+    #odstudio:has(.hero) {
+        --s: clamp(5px, calc(7vh - 38px), 27px);
+    }
+    #odstudio:has(.hero) .nav a {
+        height: clamp(48px, 7.4vh, 68px);
+    }
+    #odstudio .page:has(.hero) {
+        padding-block: var(--s) 4px;
+    }
+    #odstudio .hero {
+        padding-block: var(--s);
+    }
+    #odstudio .hero h1 {
+        font-size: clamp(26px, 4vh, 36px);
+        margin-bottom: clamp(7px, 1.25vh, 13px);
+    }
+    #odstudio .hero .chips {
+        margin-top: clamp(7px, 1.25vh, 13px);
+    }
+    #odstudio .hero ~ :is(.registry, .cols) {
+        margin-top: var(--s);
+    }
+    #odstudio .registry .cap,
+    #odstudio .hero ~ .cols .cap {
+        min-height: 30px;
+        margin-bottom: 4px;
+    }
+    #odstudio .shortcuts {
+        padding: clamp(3px, calc(4vh - 21px), 14px) 0;
+    }
+    #odstudio .service .engraving {
+        width: clamp(54px, 9vh, 84px);
+    }
+    #odstudio .hero ~ .cols .line {
+        min-height: clamp(52px, calc(9vh - 2px), 78px);
+        padding-block: 2px;
+    }
+    #odstudio .hero ~ .cols .stack {
+        gap: clamp(1px, calc(2vh - 12px), 4px);
+    }
+}
+@media (min-width: 900px) and (max-height: 710px) {
+    #odstudio .hero .field {
+        padding-block: 3px;
+    }
+    #odstudio .shortcuts {
+        padding-block: 3px;
+    }
+    #odstudio .service {
+        padding-block: 2px;
+    }
+    #odstudio .hero ~ .cols .line {
+        padding-block: 1px;
+    }
+}
+@media (min-width: 900px) and (max-height: 614px) {
+    #odstudio .hero h1 {
+        font-size: 23px;
+        margin: 0;
+    }
+    #odstudio .hero {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        column-gap: 18px;
+        padding: 8px 3%;
+    }
+    #odstudio .hero .field {
+        max-width: none;
+    }
+    #odstudio .hero .art {
+        display: none;
+    }
+    #odstudio .hero .chips {
+        grid-column: 1/-1;
+        margin-top: 6px;
+    }
+    #odstudio .hero .chips button {
+        padding-block: 4px;
+    }
+}
+@media (min-width: 900px) and (max-height: 540px) {
+    #odstudio .hero ~ .cols .line {
+        min-height: 48px;
+    }
+    #odstudio .hero ~ .cols .line b {
+        font-size: 15px;
+    }
+    #odstudio .hero ~ .cols .stack {
+        gap: 0;
+    }
+    #odstudio .hero ~ .cols .cap,
+    #odstudio .registry .cap {
+        margin: 0;
+    }
+}
+@media (min-width: 900px) and (max-width: 1000px) {
+    #odstudio .hero .chips {
+        gap: 4px;
+    }
+    #odstudio .hero .chips button {
+        padding-inline: 8px;
+    }
+    #odstudio .features .line {
+        gap: 8px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    #odstudio :is(button, a) {
+        transition: none;
+    }
+}
+#odstudio .drawer {
+    background: var(--paper);
+    width: min(510px, 100%);
+    height: 100dvh;
+    box-shadow: -12px 0 46px #071a3826;
+    display: flex;
+    flex-direction: column;
+    --g: 26px;
+}
+@media (prefers-reduced-motion: no-preference) {
+    #odstudio .drawer {
+        animation: slide-od 0.23s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    @keyframes slide-od {
+        from {
+            transform: translateX(100%);
+        }
+        to {
+            transform: translateX(0);
+        }
+    }
+}
+#odstudio .dtop {
+    padding: 20px var(--g) 16px;
+    background: linear-gradient(115deg, var(--tint), var(--paper));
+    border-bottom: 1px solid var(--edge);
+}
+#odstudio .dtop .engraving {
+    width: 60px;
+    height: 54px;
+    color: var(--blue);
+}
+#odstudio .dtop h2 {
+    font-size: 24px;
+}
+#odstudio .dtop .round {
+    font-size: 28px;
+    color: var(--sub);
+    flex: none;
+}
+#odstudio .dsteps {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 17px;
+    gap: 10px;
+}
+#odstudio .dsteps span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 550;
+    color: var(--sub);
+}
+#odstudio .dsteps em {
+    flex: 1;
+    border-top: 1px solid var(--edge);
+}
+#odstudio .dsteps b {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--paper);
+    border: 1px solid var(--edge);
+}
+#odstudio .dsteps .now {
+    color: var(--blue);
+    font-weight: 650;
+}
+#odstudio .dsteps .now b {
+    color: white;
+    background: #1658d6;
+    border-color: #1658d6;
+}
+#odstudio .dsteps .done b {
+    color: var(--teal);
+    border-color: currentColor;
+}
+#odstudio .dbody {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 21px var(--g) 8px;
+    overscroll-behavior: contain;
+}
+#odstudio .dbody h3 {
+    font-size: 19px;
+    letter-spacing: -0.03em;
+}
+#odstudio .dbody p {
+    color: var(--sub);
+    line-height: 1.48;
+    margin: 6px 0 14px;
+    font-size: 15px;
+}
+#odstudio .drawer .field {
+    margin: 14px 0 10px;
+    min-height: 48px;
+}
+#odstudio .drawer .field svg {
+    display: block;
+}
+#odstudio .drawer .chips {
+    margin: 0 0 9px;
+    max-width: none;
+}
+#odstudio .drawer .chips button {
+    font-size: 14px;
+    min-height: 36px;
+    padding: 5px 12px;
+}
+#odstudio .drawer .line {
+    min-height: 0;
+    padding: 10px 3px;
+    gap: 12px;
+    border-radius: 6px;
+}
+#odstudio .drawer .line .stack {
+    gap: 1px;
+}
+#odstudio .drawer .line b {
+    font-size: 15px;
+}
+#odstudio .drawer .avatar {
+    width: 38px;
+    height: 38px;
+}
+#odstudio .dfoot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px var(--g);
+    border-top: 1px solid var(--edge);
+    background: var(--paper);
+}
+#odstudio .dfoot button {
+    min-height: 44px;
+}
+#odstudio .dfoot .primary {
+    font-size: 15px;
+}
+#odstudio .dfoot button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+#odstudio .dperson {
+    padding: 12px 14px;
+    background: var(--bg);
+    border-radius: 12px;
+    margin-bottom: 20px;
+}
+#odstudio .dperson .stack {
+    gap: 2px;
+}
+#odstudio .dperson b {
+    font-size: 16px;
+}
+#odstudio .doption {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 16px 2px;
+    border-bottom: 1px solid var(--edge);
+    cursor: pointer;
+}
+#odstudio .doption b {
+    font-size: 16px;
+}
+#odstudio .doption svg {
+    color: var(--blue);
+}
+#odstudio .doption input {
+    appearance: auto;
+    width: 20px;
+    height: 20px;
+    flex: none;
+    accent-color: #1658d6;
+    cursor: pointer;
+}
+#odstudio .doption:hover {
+    color: var(--blue);
+}
+#odstudio .drawer .ditem {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 12px;
+    width: 100%;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--edge);
+    justify-content: flex-start;
+}
+#odstudio .ditem > svg {
+    color: var(--blue);
+}
+#odstudio .ditem b {
+    font-size: 16px;
+}
+#odstudio .ditem small {
+    font-size: 14px;
+    color: var(--sub);
+}
+#odstudio .ditem .stack {
+    gap: 3px;
+}
+#odstudio .drawer .dpages {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+#odstudio .dpages .round {
+    border: 1px solid var(--edge);
+}
+#odstudio .drawer :focus-visible {
+    outline-offset: -2px;
+}
+#odstudio .drawer .field input:focus-visible {
+    outline: none;
+}
+@media (max-height: 730px) {
+    #odstudio .dtop {
+        padding-block: 10px;
+    }
+    #odstudio .dtop .engraving {
+        width: 45px;
+        height: 40px;
+    }
+    #odstudio .dtop h2 {
+        font-size: 21px;
+    }
+    #odstudio .dsteps {
+        margin-top: 8px;
+    }
+    #odstudio .dbody {
+        padding-top: 12px;
+    }
+    #odstudio .drawer .field {
+        margin-block: 8px;
+        min-height: 42px;
+    }
+    #odstudio .drawer .chips {
+        margin-bottom: 4px;
+    }
+    #odstudio .drawer .line {
+        padding-block: 6px;
+    }
+    #odstudio .dfoot {
+        padding-block: 6px;
+    }
+    #odstudio .doption,
+    #odstudio .drawer .ditem {
+        padding-block: 10px;
+    }
+    #odstudio .dperson {
+        margin-bottom: 12px;
+        padding-block: 7px;
+    }
+    #odstudio .dbody p {
+        margin-block: 5px 8px;
+    }
+}
+@media (max-width: 520px) {
+    #odstudio .drawer {
+        --g: 16px;
+    }
+    #odstudio .drawer .chips button {
+        flex: auto;
+        min-height: 44px;
+        padding-inline: 5px;
+    }
+    #odstudio .drawer .line {
+        gap: 8px;
+    }
+    #odstudio .dsteps {
+        gap: 5px;
+    }
+    #odstudio .dsteps span {
+        gap: 4px;
+    }
+    #odstudio .dfoot .primary {
+        padding-inline: 12px;
+    }
+    #odstudio .dperson {
+        gap: 7px;
+        padding-inline: 8px;
+    }
+    #odstudio .dperson .link {
+        min-height: 44px;
+    }
+}
+@media (max-width: 365px) {
+    #odstudio .drawer {
+        --g: 12px;
+    }
+    #odstudio .dsteps b {
+        width: 20px;
+        height: 20px;
+    }
+    #odstudio .dsteps em {
+        border: 0;
+    }
+    #odstudio .dperson .avatar {
+        display: none;
+    }
+    #odstudio .dfoot .primary svg {
+        display: none;
+    }
+    #odstudio .dtop .flex {
+        gap: 6px;
+    }
+}
+#odstudio .bar .newcase {
+    min-height: 40px;
+    padding-inline: 14px;
+}
+#odstudio .shelf p {
+    color: var(--sub);
+    font-size: 16px;
+    margin-top: 7px;
+}
+#odstudio .indexlist .line {
+    display: flex;
+    gap: 19px;
+    padding: 16px 22px;
+    min-height: 78px;
+}
+#odstudio .indexlist .place {
+    min-width: 132px;
+}
+
+#odstudio .paths .line {
+    min-height: 62px;
+    padding: 12px 17px;
+}
+#odstudio .paths .line .stack {
+    gap: 2px;
+}
+#odstudio .paths .line > svg:first-child {
+    color: var(--blue);
+}
+#odstudio .worknext {
+    background: var(--tint);
+    padding: 16px 20px;
+    border-radius: 12px;
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    font-size: 16px;
+}
+#odstudio .worknext b,
+#odstudio .worknext > svg {
+    color: var(--blue);
+}
+#odstudio .notebook {
+    margin-top: 22px;
+}
+#odstudio .note {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+    line-height: 1.6;
+    padding: 13px 16px;
+    background: var(--paper);
+    border-radius: 10px;
+    border: 1px solid var(--edge);
+}
+#odstudio .editor label {
+    display: grid;
+    gap: 7px;
+    font-weight: 590;
+    margin: 18px 0;
+}
+#odstudio .editor :is(input, textarea, select) {
+    width: 100%;
+    border-radius: 10px;
+    padding: 12px;
+    background: var(--bg);
+    color: var(--ink);
+    font:
+        400 16px/1.5 Inter,
+        Arial,
+        sans-serif;
+    border: 1px solid var(--edge);
+}
+#odstudio .editor textarea {
+    height: 145px;
+    resize: vertical;
+}
+
+#odstudio .editor .feegrid {
+    grid-template-columns: 110px minmax(0, 1fr);
+    margin: 0;
+}
+#odstudio .hero .chips button {
+    padding-inline: 10px;
+}
+#odstudio .page:has(.hero) {
+    position: relative;
+}
+
+@container (max-width:950px) {
+    #odstudio .hero .chips button {
+        padding-inline: 7px;
+        gap: 5px;
+    }
+    #odstudio .indexlist .line {
+        gap: 9px;
+        padding-inline: 14px;
+    }
+}
+@container (max-width:755px) {
+    #odstudio .indexlist .place {
+        display: none;
+    }
+    #odstudio .indexlist .line {
+        padding-inline: 12px;
+        flex-wrap: wrap;
+    }
+
+    #odstudio .bar .newcase {
+        padding: 0 9px;
+    }
+
+    #odstudio .hero .chips {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        max-width: none;
+    }
+    #odstudio .hero .chips button {
+        padding: 5px;
+        gap: 3px;
+    }
+    #odstudio .bar .wrap {
+        gap: 0;
+    }
+    #odstudio .bar .wrap > .flex {
+        gap: 4px;
+    }
+    #odstudio .bar .brand {
+        font-size: 18px;
+    }
+    #odstudio .caseTitle {
+        flex-wrap: wrap;
+    }
+    #odstudio .caseTitle h1 {
+        min-width: 170px;
+    }
+    #odstudio .editor .feegrid {
+        grid-template-columns: 1fr;
+    }
+    #odstudio .editor .feegrid label {
+        margin-block: 6px;
+    }
+}
+@container (max-width:465px) {
+    #odstudio .hero .chips svg {
+        display: none;
+    }
+}
+@container (max-width:365px) {
+    #odstudio .bar .newcase {
+        font-size: 14px;
+        padding-inline: 5px;
+    }
+    #odstudio .brand img {
+        width: 25px;
+    }
+    #odstudio .bar .wrap {
+        padding-inline: 9px;
+    }
+    #odstudio .hero .chips {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+#odstudio {
+    min-height: 100dvh;
+}
+#odstudio .drawer .dfoot {
+    min-height: 68px;
+}
+#odstudio .drawer .dfoot .round {
+    min-height: 40px;
+}
+#odstudio .drawer .dperson .link {
+    min-width: 62px;
+}
+#odstudio .drawer .dsteps span {
+    white-space: nowrap;
+}
+#odstudio .page > .cols .line .stack {
+    min-width: 0;
+}
+#odstudio .page > .cols .when {
+    flex: none;
+}
+#odstudio .page:has(.hero) .when + .sub {
+    max-width: 100%;
+}
+#odstudio .worknext .grow {
+    overflow-wrap: anywhere;
+}
+#odstudio .dtop h2 {
+    overflow-wrap: anywhere;
+}
+#odstudio .drawer .field:focus-within {
+    border-color: var(--blue);
+}
+#odstudio .dfoot .primary:disabled {
+    background: var(--sub);
+    color: var(--paper);
+    opacity: 0.8;
+}
+
+#odstudio .drawer .ditem[disabled] {
+    cursor: default;
+    color: var(--ink);
+    background: transparent;
+}
+#odstudio .hero ~ .cols .line .stack > * {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+#odstudio .hero ~ .cols .line .stack {
+    grid-template-columns: minmax(0, 1fr);
+}
+@media (max-height: 730px) {
+    #odstudio .drawer .dfoot {
+        min-height: 58px;
+    }
+    #odstudio .drawer .ditem {
+        padding-block: 7px;
+    }
+    #odstudio .doption {
+        padding-block: 7px;
+    }
+    #odstudio .ditem .stack {
+        gap: 1px;
+    }
+}
+@media (max-height: 640px) {
+    #odstudio .dtop {
+        padding-block: 7px;
+    }
+    #odstudio .dsteps {
+        margin-top: 5px;
+    }
+    #odstudio .drawer .ditem,
+    #odstudio .drawer .doption {
+        padding-block: 5px;
+    }
+    #odstudio .doption .stack {
+        gap: 1px;
+    }
+    #odstudio .drawer .dperson {
+        margin-bottom: 8px;
+        padding-block: 4px;
+    }
+    #odstudio .dbody p {
+        font-size: 14px;
+        line-height: 1.38;
+    }
+    #odstudio .dbody {
+        padding-block: 8px 2px;
+    }
+}
+@media (min-width: 900px) and (max-height: 820px) {
+    #odstudio .page:not(:has(.hero)) {
+        padding-block: 12px 6px;
+    }
+
+    #odstudio .indexlist .line {
+        min-height: 60px;
+        padding-block: 9px;
+    }
+    #odstudio .page:not(:has(.hero)) .hint {
+        padding: 12px 15px;
+    }
+    #odstudio .page:not(:has(.hero)) .hint p {
+        margin-block: 5px;
+    }
+    #odstudio .page:not(:has(.hero)) .back {
+        margin-bottom: 8px;
+    }
+    #odstudio .page:not(:has(.hero)) .tools {
+        margin-block: 14px;
+    }
+    #odstudio .page:not(:has(.hero)) .cols {
+        margin-top: 16px;
+    }
+    #odstudio .paths .line {
+        padding-block: 8px;
+    }
+}
+@media (min-width: 900px) and (max-height: 680px) {
+    #odstudio .nav a {
+        height: 50px;
+    }
+    #odstudio .page:not(:has(.hero)) .hint {
+        padding: 6px 12px;
+    }
+    #odstudio .page:not(:has(.hero)) .hint p {
+        margin-block: 2px;
+    }
+    #odstudio .page:not(:has(.hero)) .cap {
+        margin-bottom: 4px;
+    }
+    #odstudio .indexlist .line {
+        min-height: 52px;
+        padding-block: 4px;
+    }
+    #odstudio .indexlist .stack {
+        gap: 1px;
+    }
+    #odstudio .page:not(:has(.hero)) .worknext {
+        padding-block: 7px;
+        margin-top: 8px;
+    }
+    #odstudio .paths .line {
+        min-height: 48px;
+        padding-block: 4px;
+    }
+}
+body.acervo :is(main, #rail),
+#odstudio[hidden],
+#odstudio .drawer:not([open]) {
+    display: none;
+}
+body.acervo {
+    overflow: auto;
+}
+body.dark #odstudio {
+    color-scheme: dark;
+}
+#odstudio .wrap.page {
+    padding-inline: 4%;
+    max-width: 1190px;
+}
+#odstudio .nav a {
+    padding-block: 0;
+}
+#odstudio .tools {
+    border: none;
+    background: none;
+    padding: 0;
+}
+#odstudio .avatar {
+    margin: 0;
+    padding: 0;
+}
+#odstudio .line {
+    flex-wrap: nowrap;
+}
+#odstudio label {
+    margin: 0;
+    font-weight: 400;
+}
+#odstudio .field input {
+    box-shadow: none;
+}
+#odstudio .art,
+#odstudio .fileArt,
+#odstudio .engraving {
+    stroke: none;
+    fill: none;
+}
+#odstudio .engraving {
+    stroke: currentColor;
+    stroke-width: 1.45;
+}
+#odstudio .fileArt {
+    stroke-width: 1;
+}
+#odstudio .art {
+    stroke-width: 1;
+}
+#odstudio .bar .brand {
+    white-space: nowrap;
+}
+#odstudio .nav .on:hover {
+    background: var(--tint);
+}
+#odstudio .caseEntry,
+#odstudio .caseActions,
+#odstudio .pager {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+#odstudio .caseEntry {
+    border-bottom: 1px solid var(--edge);
+    padding-right: 16px;
+}
+#odstudio .caseEntry .line {
+    flex: 1;
+    min-width: 0;
+    border-bottom: 0;
+}
+#odstudio .caseActions {
+    white-space: nowrap;
+}
+#odstudio .caseActions a,
+#odstudio .moreLink,
+#odstudio .fullLink {
+    min-height: 44px;
+}
+#odstudio .moreLink,
+#odstudio .box > .link:not(.line),
+#odstudio .pager {
+    margin: 0 14px 10px;
+}
+#odstudio .canvasGo {
+    background: var(--tint);
+    padding: 6px 10px;
+}
+#odstudio .indexlist .place {
+    max-width: 210px;
+    overflow-wrap: anywhere;
+}
+#odstudio .openLabel {
+    color: var(--blue);
+    font-weight: 570;
+}
+#odstudio .when {
+    white-space: nowrap;
+}
+#odstudio .tag {
+    white-space: nowrap;
+}
+#odstudio .fullLink {
+    display: flex;
+    margin-top: 12px;
+    width: 100%;
+}
+#odstudio .hint {
+    overflow-wrap: anywhere;
+}
+#odstudio .drawer,
+.creating #newCase {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    max-width: 100vw;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    overflow: hidden;
+    padding: 0;
+    color: var(--ink);
+}
+#odstudio .drawer::backdrop,
+.creating #newCase::backdrop {
+    background: #08183347;
+    backdrop-filter: none;
+}
+.creating #newCase {
+    width: min(510px, 100vw);
+    height: 100dvh;
+    padding: 24px;
+    overflow: auto;
+}
+#odstudio .derr:not(:empty) {
+    padding: 10px var(--g);
+    color: var(--warm);
+}
+#odstudio .drawer .dtop small {
+    font-size: 14px;
+    font-weight: 430;
+    margin-top: 3px;
+    letter-spacing: normal;
+}
+#odstudio .drawer .doption input {
+    width: 20px;
+    appearance: auto;
+    accent-color: var(--blue);
+    background: initial;
+}
+#odstudio .drawer .doption {
+    font-weight: 400;
+}
+#odstudio .drawer #pickList .line {
+    gap: 9px;
+}
+#odstudio .drawer .dpages button:disabled {
+    cursor: default;
+}
+#odstudio .dtop .engraving {
+    display: block;
+}
+#odstudio .stored .ditem {
+    overflow-wrap: anywhere;
+}
+#odstudio .dfoot .primary {
+    white-space: normal;
+}
+#odstudio .fees {
+    padding: 0;
+    margin: 0;
+}
+#odstudio .feegrid {
+    grid-template-columns: 100px minmax(0, 1fr);
+}
+#odstudio .dfoot .link {
+    flex-shrink: 0;
+}
+#odstudio .drawer .dfoot button:disabled {
+    opacity: 0.6;
+}
+#odstudio .dbody .chips button {
+    flex: auto;
+}
+#odstudio .drawer button:disabled {
+    opacity: 0.6;
+}
+#odstudio .line:focus-visible {
+    outline-offset: -3px;
+}
+#odstudio .drawer .ditem:focus-visible {
+    outline-offset: -2px;
+}
+html:has(#odstudio dialog[open]) {
+    overflow: hidden;
+}
+@container (max-width:900px) {
+    #odstudio .caseEntry .place {
+        display: none;
+    }
+    #odstudio .page .tools {
+        align-items: stretch;
+    }
+    #odstudio .page .tools .chips {
+        max-width: none;
+    }
+}
+@container (max-width:755px) {
+    #odstudio .caseEntry {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 0;
+        gap: 0;
+    }
+    #odstudio .caseEntry .line {
+        flex: auto;
+    }
+    #odstudio .caseActions {
+        padding: 0 10px 10px;
+        justify-content: space-around;
+    }
+    #odstudio .caseEntry .tag {
+        white-space: normal;
+        width: 88px;
+        font-size: 14px;
+    }
+    #odstudio .indexlist .line {
+        flex-wrap: nowrap;
+    }
+    #odstudio .openLabel {
+        display: none;
+    }
+    #odstudio #filters {
+        width: 100%;
+    }
+    #odstudio .caseTitle {
+        align-items: start;
+    }
+    #odstudio .wrap.page {
+        padding-inline: 16px;
+    }
+    #odstudio .features .line {
+        gap: 8px;
+    }
+    #odstudio .tools .chips button {
+        flex: auto;
+    }
+    #odstudio .service .stack {
+        gap: 1px;
+    }
+}
+@media (max-width: 480px) {
+    #odstudio .drawer .chips button {
+        padding-inline: 4px;
+    }
+    #odstudio .feegrid {
+        grid-template-columns: 1fr;
+    }
+    #odstudio .drawer .dsteps span {
+        font-size: 14px;
+    }
+    #odstudio .drawer .dsteps {
+        gap: 3px;
+    }
+    #odstudio .dfoot {
+        gap: 4px;
+    }
+}
+#odstudio .space {
+    background: none;
+    flex: initial;
+    overflow: visible;
+    position: static;
+}
+#odstudio .tools {
+    position: static;
+    inset: auto;
+    box-shadow: none;
+    transform: none;
+    height: auto;
+    width: auto;
+    max-width: none;
+    overflow: visible;
+}
+@container (max-width:690px) {
+    #odstudio .page > .cols .line .stack > * {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
