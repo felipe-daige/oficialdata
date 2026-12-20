@@ -300,6 +300,7 @@
                  mais `position: relative` — ela deixou de flutuar em 2026-09-16, ver o CSS. --}}
             <div>
                 <input type="text" id="input-documento-busca" placeholder="Nome, CPF ou CNPJ"
+                       data-estudio-busca="{{ session('estudio_busca_'.auth()->id()) }}"
                        maxlength="120" autocomplete="off"
                        role="combobox" aria-expanded="false" aria-autocomplete="list"
                        aria-controls="alvos-busca"

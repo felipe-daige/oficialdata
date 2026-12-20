@@ -1,9 +1,29 @@
 ---
 status: em-andamento
-atualizado: 2026-11-17
+atualizado: 2026-12-20
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
+
+## Estúdio de Processos
+
+- [x] 20/12/2026 — A rota `/app/processos/studio` abre o piloto para o titular administrador com acesso a Processos. O menu do Estúdio, a barra lateral administrativa, o topo de Processos e o Ctrl+K abrem a tela. O painel atual permanece acessível.
+
+A Visão geral mostra a agenda, a próxima providência e até cinco atos para ler. No computador, a altura disponível define quantos itens cabem na carteira e nas listas da agenda. O quadro agrupa nomes da carteira para investigação. A coincidência de nomes precisa de conferência. O painel lateral e o endereço `#trilha/{id}` usam a mesma trilha com abas de atos, documentos, anotações, prazos e dados.
+
+A carteira mantém os vínculos de `processo_pasta_itens`. Mover a partir de uma pasta solta só esse vínculo. Em Todos, quem está em uma pasta troca de pasta e quem já está em várias recebe mais uma. Avulsos remove os vínculos das pastas da conta. Excluir uma pasta preserva processos, prazos e monitoramentos. A ficha de origens distingue OAB, descoberta por vigilância, vigilância vinculada à parte no mesmo tribunal e grau, correspondência por nome e identificação por documento ou CNJ. As tabelas da descoberta são opcionais.
+
+A caixa unifica as publicações do DJEN e movimentações visíveis do tribunal. Publicações repetidas em duas OABs têm uma entrada por processo e ID nacional. A trilha também exibe o histórico e os atos internos. A leitura explícita prevalece sobre a visita ao processo e não altera o envio de avisos. `AtosEstudio` aplica a mesma trava comercial de `LinhaDoTempoProcesso` ao resumo, ao detalhe e à associação de um ato com uma nota ou compromisso. A página de atos tem cem itens. O texto integral é carregado quando aberto. Busca e filtros de texto na caixa e na trilha atuam sobre os itens carregados. Para acessar os demais, use Carregar mais. A ficha atual continua disponível para os demais serviços e marcos do processo.
+
+A agenda separa as datas de `AgendaPrazos` dos compromissos manuais. O início de prazo e a audiência informados pelo tribunal são de leitura. A equipe pode criar compromissos, remarcar por arraste com confirmação, concluir e desfazer. Datas e horas manuais usam São Paulo e ficam no Estúdio. A agenda externa `.ics` e o cálculo dos prazos oficiais não mudaram.
+
+A busca local usa apenas o acervo. Nome ou documento seguem pelo formulário existente de seleção de fontes e cotação, com preenchimento de uso único na sessão. O CNJ passa por `verificar-cobertura` e confirmação antes de `monitorar`. OAB usa o cadastro existente e seus limites. Alterações de cobertura, vigilância e canais de aviso usam as telas de gestão atuais. Abrir o Estúdio não agenda consulta nem faz cobrança.
+
+### Atualização do banco do Estúdio
+
+Antes da publicação autorizada em base existente, aplicar **somente** o método idempotente `prepararEstudioProcessos()` da migration `database/migrations/2026_07_31_000003_create_processos_tables.php` da revisão nova. Ele acrescenta `processo_pastas.cor` e as três tabelas descritas no [mapa do banco](../../plataforma/schema.md#monitoramento-processual). A instalação limpa já executa o método em `up()`. Não executar `up()` ou `down()` da migration completa na base existente.
+
+A suíte `tests/Feature/Processos/EstudioProcessosTest.php` verifica isolamento, cobertura, paginação, origens, deduplicação, pastas, notas, agenda, busca e reaplicação do delta.
 
 ## Preço único da busca processual — 11/11/2026
 
@@ -1994,6 +2014,8 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 - [x] TJMT 17039 (`1009473-81.2023.8.11.0041`): DV válido, `nao_encontrado` na consulta pública do TJMT e ausente do DataJud (processo de 2023) — não é falha nossa; passa a aparecer como "não localizado".
 
 ## Log de progresso
+
+- 2026-12-20 — Estúdio de Processos integrado à carteira, DJEN, agenda e quadro no piloto administrativo. Delta validado na base isolada.
 
 - 2026-10-27 — Mensagem de falha honesta: o eproc respondia "nada consta" ao CNPJ e `retry` ao número de outro sistema, e a tela dizia "o tribunal não respondeu" (e a colagem, "fora do ar"), com o tribunal no ar (u583, 20–23/10). Agora: ficha "O tribunal não abriu este processo", colagem "Tribunal não abriu o processo · pode estar em outro sistema do tribunal", trilha admin "tribunal respondeu, processo não aberto"; sem resposta de verdade continua "não respondeu"; "fora do ar" só para fonte desligada. Testes em `NumeroForaDoSistemaTest`, `AcompanhamentoColagemTest` e `TrilhaMonitoramentoTest`; revisão visual nos dois temas, desktop e celular.
 - 2026-10-27 — Painel com a mesma caixa única do acervo: componente `x-processos.caixa-adicionar` e CSS `processos-caixa.css` compartilhados; os links "Colar vários números" e "Tribunais e cobertura" saíram do painel. Testes em `BuscaUnicaTest` (painel e acervo) e `ProcessosTelaTest`.

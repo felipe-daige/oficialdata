@@ -75,10 +75,15 @@
             <h1 id="processos-titulo">Processos</h1>
             <p>{{ $totaisTopo['monitorados'] }} {{ $totaisTopo['monitorados'] === 1 ? 'monitorado' : 'monitorados' }}@if($verificadoRef ?? null) · última varredura {{ $verificadoRef->format('d/m, H:i') }}@endif</p>
         </div>
-        <a href="{{ route('app.processos.avisos') }}" data-link data-no-active class="painel-topo__avisos">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
-            Configurar avisos
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            @if(\App\Services\Monitoramento\Estudio\CarteiraEstudio::permitido())
+                <a href="{{ route('app.processos.studio.index') }}" class="painel-topo__avisos">Abrir Estúdio</a>
+            @endif
+            <a href="{{ route('app.processos.avisos') }}" data-link data-no-active class="painel-topo__avisos">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+                Configurar avisos
+            </a>
+        </div>
     </header>
     <x-processos.caixa-adicionar :fontes-busca="$fontesBusca" />
 

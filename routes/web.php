@@ -763,6 +763,21 @@ Route::middleware([
     // Monitoramento de movimentações processuais — docs/produtos/monitoramento-processos/README.md
     Route::get('app/processos', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'index'])
         ->name('app.processos.index');
+    Route::prefix('app/processos/studio')->name('app.processos.studio.')
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)
+        ->controller(\App\Http\Controllers\Dashboard\EstudioProcessosController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('atos', 'atos')->name('atos');
+            Route::post('busca', 'busca')->name('busca');
+            Route::post('pastas', 'pasta')->name('pastas');
+            Route::delete('pastas/{id}', 'excluirPasta')->whereNumber('id')->name('pastas.excluir');
+            Route::post('mover', 'mover')->name('mover');
+            Route::put('{processo}/marcas', 'marcar')->whereNumber('processo')->name('marcas');
+            Route::post('{processo}/anotacoes', 'anotar')->whereNumber('processo')->name('anotacoes');
+            Route::delete('{processo}/anotacoes/{id}', 'excluirAnotacao')->whereNumber(['processo', 'id'])->name('anotacoes.excluir');
+            Route::post('{processo}/compromissos', 'agendar')->whereNumber('processo')->name('compromissos');
+            Route::patch('{processo}/compromissos/{id}', 'atualizar')->whereNumber(['processo', 'id'])->name('compromissos.atualizar');
+        });
     Route::get('app/processos/avisos', [\App\Http\Controllers\Dashboard\AvisosProcessuaisController::class, 'index'])
         ->name('app.processos.avisos');
     Route::post('app/processos/avisos/preferencias', [\App\Http\Controllers\Dashboard\AvisosProcessuaisController::class, 'preferencias'])

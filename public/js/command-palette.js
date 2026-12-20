@@ -139,7 +139,8 @@
         const item = resultados[idx];
         if (!item) return;
         fechar();
-        if (typeof window.navigateTo === 'function') {
+        // O Estúdio serve um documento completo com navegação e tema próprios.
+        if (item.href !== '/app/processos/studio' && typeof window.navigateTo === 'function') {
             window.navigateTo(item.href);
         } else {
             window.location.href = item.href;

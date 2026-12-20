@@ -424,6 +424,7 @@ return new class extends Migration
         $this->prepararPrepagoProcessos();
         $this->prepararColagensProcessos();
         $this->prepararAvisosPersonalizados();
+        $this->prepararEstudioProcessos();
     }
 
     /**
@@ -855,8 +856,61 @@ return new class extends Migration
         }
     }
 
+    /** Delta aditivo do Estúdio. A conta é sempre a do processo, inclusive nas escritas. */
+    public function prepararEstudioProcessos(): void
+    {
+        if (! Schema::hasColumn('processo_pastas', 'cor')) {
+            Schema::table('processo_pastas', fn (Blueprint $table) => $table->smallInteger('cor')->default(0));
+        }
+
+        if (! Schema::hasTable('processo_estudio_marcas')) {
+            Schema::create('processo_estudio_marcas', function (Blueprint $table) {
+                $table->foreignId('processo_id')->constrained('processos')->cascadeOnDelete();
+                // "processo", "m:<movimentação>" ou "d:<id nacional da publicação>".
+                $table->string('alvo', 40);
+                $table->boolean('lido')->nullable();
+                $table->boolean('favorito')->default(false);
+                $table->foreignId('responsavel_id')->nullable()->constrained('users')->nullOnDelete();
+                $table->timestamps();
+                $table->primary(['processo_id', 'alvo']);
+            });
+        }
+
+        if (! Schema::hasTable('processo_estudio_anotacoes')) {
+            Schema::create('processo_estudio_anotacoes', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('processo_id')->constrained('processos')->cascadeOnDelete();
+                $table->string('ato', 40)->nullable();
+                $table->text('texto');
+                $table->boolean('fixada')->default(false);
+                $table->timestamps();
+                $table->index(['processo_id', 'ato']);
+            });
+        }
+
+        if (! Schema::hasTable('processo_estudio_compromissos')) {
+            Schema::create('processo_estudio_compromissos', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('processo_id')->constrained('processos')->cascadeOnDelete();
+                $table->string('ato', 40)->nullable();
+                $table->foreignId('responsavel_id')->nullable()->constrained('users')->nullOnDelete();
+                $table->string('titulo', 110);
+                $table->string('tipo', 16);
+                $table->date('data');
+                $table->time('hora');
+                $table->text('observacoes')->nullable();
+                $table->boolean('concluido')->default(false);
+                $table->timestamps();
+                $table->index(['processo_id', 'data']);
+            });
+        }
+    }
+
     public function down(): void
     {
+        Schema::dropIfExists('processo_estudio_compromissos');
+        Schema::dropIfExists('processo_estudio_anotacoes');
+        Schema::dropIfExists('processo_estudio_marcas');
         Schema::dropIfExists('processo_aviso_entregas');
         Schema::dropIfExists('processo_aviso_eventos');
         Schema::dropIfExists('processo_aviso_regras');

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-12-19
+atualizado: 2026-12-20
 owner: Claude
 tags: [plataforma, schema, banco, referencia]
 ---
@@ -126,6 +126,8 @@ a origem do cadastro.
 
 ## Monitoramento processual
 
+O [piloto do Estúdio](../produtos/monitoramento-processos/README.md#atualização-do-banco-do-estúdio) usa `prepararEstudioProcessos()` na migration de processos. O delta inclui `processo_pastas.cor` (0 a 4, padrão 0) e as três tabelas `processo_estudio_*`. A conta vem de `processos.user_id`. A exclusão física do processo apaga suas marcas, notas e compromissos em cascata.
+
 📘 [`../produtos/monitoramento-processos/`](../produtos/monitoramento-processos/README.md)
 
 | Tabela | Linhas | Model | Nota |
@@ -142,6 +144,9 @@ a origem do cadastro.
 | `monitoramento_execucoes` | 0 (instalada 20/10/2026) | — (`RegistroExecucaoMonitoramento` escreve via `DB`) | Uma linha por verificação automática: varredura de processo (`tipo=processo`, uma por processo do grupo), vigilância de parte (`parte`) e janela do DJEN por OAB (`oab`). Existe porque nenhum dos três vira `consulta_lotes` — a trilha admin e a ficha do usuário não os enxergavam. `alvo_id` sem FK (aponta a tabela do `tipo`); `alvo_rotulo` guarda o nome. `desfecho`: `novidade`, `sem_novidade`, `nao_localizado`, `sem_resposta`, `indisponivel`, `nao_executada`, `sem_processos`. `created_at` UTC passado pelo PHP, sem default do banco. Dinheiro (delta de 20/10/2026, aplicado à mão): `valor_cobrado` (nulo = sem cobrança anotada), `valor_estornado`, `cobranca` = motivo (`verificacao`, `franquia`, `mensalidade`, `mensalidade_vigente`, `sem_custo`, `consulta_unica`, `cota_plano`, `continuacao`) — R$ 0 não deixa linha no ledger, por isso o motivo mora aqui; a cobrança anota no cache (`monitoramento:cobranca:{tipo}:{id}`, 1 h) e o registro consome. Tempo e custo (delta de 21/10/2026, aplicado à mão): `duracao_ms` (da primeira chamada à origem até o registro) e `custo_provedor` (o que o ledger `provedor_custos` gravou durante a verificação, medido por `RegistroCustoProvedor::medir`/`abrirMedicao`; numa consulta por documento que cobre o grupo, rateado entre os processos, com o total em `detalhes.custo_grupo`). Nulo = não medido: linha anterior ou verificação que não chamou a origem. Sem histórico anterior a 20/10/2026. Lida por `TrilhaMonitoramentoService` e `AdminUsuariosService::timeline`. ⚠️ A linha NÃO diz se o alvo segue monitorado (a OAB removida é apagada e as linhas ficam): a situação de hoje é derivada na leitura, contra `oabs_monitoradas`/`processos`/`vigilancias_parte` (`TrilhaMonitoramentoService::SITUACAO_SQL`) |
 | `monitoramento_encerramentos` | 5 (instalada 20/10/2026, backfill) | — (`RegistroExecucaoMonitoramento::encerramento` escreve via `DB`) | Quando um monitoramento de OAB (`tipo=oab`) ou de parte (`parte`) acabou: `alvo_rotulo`, `iniciado_em`, `encerrado_em`, `encerrado_por` (o ator). Existe porque a OAB removida é APAGADA de `oabs_monitoradas` e a vigilância cancelada não guarda a hora — processo não precisa (`monitorado_ate` na própria linha). Gravada em `OabController::destroy` (antes do delete, na mesma transação) e `VigilanciaPartes::cancelar` (só na transição). `alvo_id` sem FK. Backfill: OAB 4 e vigilâncias 34/35/37/38, provados pelo `account_activity_logs` (DELETE da rota + sequência de ids); vigilâncias 29–32 sem prova ficam sem linha e a trilha mostra o fim aproximado (`updated_at`). Lida por `TrilhaMonitoramentoService` |
 | `processo_pastas` | 1 (renomeada 2026-10-25) | `ProcessoPasta` | Pasta = nome dado a um grupo do acervo (colagem de vários CNJ; [spec](../produtos/monitoramento-processos/colar-varios-cnj.md)). Unique `(user_id, nome)`; `criado_por` = ator, sem FK. ⚠️ Excluir pasta não toca processo; `user_id` = dono da conta. Delta `prepararPastasProcessos()` na migration `2026_07_31_000003`; migração de nomes `processos:migrar-pastas --aplicar`, preservando registros |
+| `processo_estudio_marcas` | Delta do piloto | `AtosEstudio` | Chave composta por processo e alvo. Favorito, leitura explícita e responsável. `processo`, `m:<id>` para movimentação ou `d:<djen_id>` para publicação. |
+| `processo_estudio_anotacoes` | Delta do piloto | `CarteiraEstudio` | Texto, fixação, processo e referência opcional ao ato. |
+| `processo_estudio_compromissos` | Delta do piloto | `CarteiraEstudio` | Agenda manual do processo, responsável, ato opcional, data e hora de São Paulo, tipo, observações e conclusão. |
 | `processo_aviso_preferencias` | 0 ativos (2026-11-08) | `ProcessoAvisoPreferencia` | Delta aditivo instalado; ativação individual e opt-in específico de WhatsApp, ambos desligados por padrão; horário e silêncio em São Paulo. [Spec](../produtos/monitoramento-processos/avisos-personalizados.md) |
 | `processo_aviso_regras` | 0 (2026-11-08) | `ProcessoAvisoRegra` | Delta instalado; escolha por usuário, escopo, categoria e canal; `escopo_id=0` no padrão. Unique composto garante uma escolha por dimensão. [Spec](../produtos/monitoramento-processos/avisos-personalizados.md) |
 | `processo_aviso_eventos` | 0 (2026-11-08) | `ProcessoAvisoEvento` | Delta instalado; identidade estável do ato ou alteração; alerta da Central vinculado quando existe. [Spec](../produtos/monitoramento-processos/avisos-personalizados.md) |

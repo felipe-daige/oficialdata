@@ -66,6 +66,7 @@ class PaletteRegistry
             ['label' => 'Canvas de investigação', 'href' => '/app/investigacao', 'grupo' => 'Consultas', 'keywords' => ['investigacao', 'socio', 'socios', 'quadro societario', 'qsa', 'grupo economico', 'holding', 'rede', 'grafo', 'mapa', 'laranja', 'vinculo', 'participacao societaria', 'quem e socio']],
             // Acervo transversal do que já foi localizado. A busca nova começa no canvas.
             ['label' => 'Patrimônio localizado', 'href' => '/app/bens', 'grupo' => 'Consultas', 'keywords' => ['patrimonio', 'bens localizados', 'acervo patrimonial', 'imovel', 'penhora', 'execucao', 'marca', 'inpi', 'spu', 'sigef', 'valores a receber']],
+            ['label' => 'Estúdio de Processos', 'href' => '/app/processos/studio', 'grupo' => 'Processos', 'keywords' => ['studio', 'trilha', 'carteira', 'prazos', 'movimentacoes', 'oab'], 'gate' => 'estudio_processos'],
             ['label' => 'Processos: Monitorados', 'href' => '/app/processos', 'grupo' => 'Processos', 'keywords' => ['movimentacao', 'andamento', 'processo judicial', 'intimacao', 'prazo', 'tribunal', 'cnj', 'monitorar processo', 'publicacao', 'despacho']],
             ['label' => 'Processos: Acervo', 'href' => '/app/processos/acervo', 'grupo' => 'Processos', 'keywords' => ['acervo', 'listagem de processos', 'por cliente', 'carteira', 'processos do cliente', 'todos os processos']],
             ['label' => 'Processos: Prazos', 'href' => '/app/prazos', 'grupo' => 'Processos', 'keywords' => ['prazo', 'agenda', 'audiencia', 'calendario', 'ics', 'google agenda', 'outlook', 'vencimento', 'pauta', 'compromisso']],
@@ -157,6 +158,7 @@ class PaletteRegistry
             'onr_qualificada' => \App\Services\Consultas\Cartorio\PesquisaQualificada::habilitadaPara($user),
             'onr_eprotocolo' => \App\Services\Consultas\Cartorio\EProtocolo::habilitadaPara($user),
             'onr_cadeia' => \App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte::habilitada(),
+            'estudio_processos' => (bool) $user?->is_admin && \App\Services\Monitoramento\Estudio\CarteiraEstudio::permitido(),
             'admin' => (bool) $user?->is_admin,
             // Mesmo gate da tela, da aba e da sidebar: abrir para cliente é mudar só lá.
             'radar' => \App\Services\Monitoramento\RadarDistribuicaoService::liberadoPara($user),
