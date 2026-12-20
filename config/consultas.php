@@ -1436,8 +1436,11 @@ return [
                         'primeiro-grau' => ['url' => 'https://consultapublica.tjpb.jus.br', 'contexto' => '/pje'],
                     ],
                     'graus_documento' => [1],
-                    'timeout' => 60, 'pausa_retentativa_ms' => 5000, 'pausa_entre_requisicoes_ms' => 2500,
-                    'max_buscas' => 1, 'max_fichas' => 1, 'tempo_max_s' => 150,
+                    // Ponte: 30 s para abrir, até 60 s de navegação e 15 s da entrada. O Laravel
+                    // soma 15 s ao timeout. O prazo de 450 s inclui a espera de ritmo e a ficha.
+                    'timeout' => 100, 'pausa_retentativa_ms' => 5000, 'pausa_entre_requisicoes_ms' => 2500,
+                    'prazo_ponte_s' => 450, 'limite_tarefas_ponte' => 1, 'tentativas_numero_ficha' => 1,
+                    'max_buscas' => 1, 'max_fichas' => 1, 'tempo_max_s' => 450,
                     'intervalo_minimo_s' => 90, 'espera_ritmo_max_s' => 120,
                 ],
                 // Rajada derruba: 12 fatias seguidas levaram o Akamai a recusar (403) até aba nova. No
