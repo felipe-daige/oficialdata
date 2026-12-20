@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\Storage;
  */
 class MontarRelatorioImovel
 {
+    public const PROCESSOS_POR_FONTE = 30;
+
     public const CHECKLIST = [
         // CC art. 1.345 e Lei 4.591/64, art. 4º: a dívida segue a unidade. Só existe em condomínio.
         ['Declaração de quitação do condomínio, assinada pelo síndico', 'Se o imóvel fica em condomínio. A dívida passa para quem compra; peça junto a ata que elegeu o síndico.'],
@@ -334,7 +336,7 @@ class MontarRelatorioImovel
             if ($l['grupo'] !== 'processos') {
                 continue;
             }
-            foreach (array_slice($this->leitor->registros($resultados, $l['chave']), 0, 30) as $r) {
+            foreach (array_slice($this->leitor->registros($resultados, $l['chave']), 0, self::PROCESSOS_POR_FONTE) as $r) {
                 $r = (array) $r;
                 $distribuicao = preg_replace('/\s+às.*$/u', '', (string) ($r['distribuicao'] ?? $r['data_distribuicao'] ?? $r['data_autuacao'] ?? ''));
                 $data = LeituraMatricula::data(mb_substr(trim((string) $distribuicao), 0, 10));

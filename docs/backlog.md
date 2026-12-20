@@ -25,6 +25,8 @@ tags: [backlog]
 
 - [x] 20/12/2026 — [Home de investigação](produtos/landing.md) com fontes junto ao CTA, ficha de Maria após a abertura, perguntas ilustradas e convite final.
 
+- [x] 20/12/2026 — [TRF1 em segundo grau](provedores/trf1/README.md) com conferência por tramitação no PDPJ, cobertura parcial explícita na busca de processos e no PDF da Ficha.
+
 - [x] 20/12/2026 — [TJPB de 1º grau](provedores/tjpb/README.md) aproveita a página pública carregada na aba e limita a uma tarefa por sessão. Prova real pendente.
 
 - [x] 20/12/2026 — [Imagem do RPA](plataforma/rpa/rebuild-rpa-1.md#4-o-build) com recorte corrigido, proxy e PJe preservados para a próxima recriação autorizada.

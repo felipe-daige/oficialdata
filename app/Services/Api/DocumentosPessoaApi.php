@@ -21,6 +21,7 @@ use App\Services\Relatorios\EnderecoRecentePessoa;
 use App\Services\Relatorios\LaudoPessoaPdf;
 use App\Services\Relatorios\LeitorResultados;
 use App\Services\Relatorios\LoteRelatorio;
+use App\Services\Relatorios\MontarRelatorioImovel;
 use App\Support\Documento;
 use App\Support\Ficha\MarcaFicha;
 use App\Support\FonteSensivel;
@@ -295,17 +296,34 @@ class DocumentosPessoaApi
         if ($documento === '' || $doc === self::NOME) {
             return [];
         }
-        $montar = app(\App\Services\Relatorios\MontarRelatorioImovel::class);
+        $montar = app(MontarRelatorioImovel::class);
         // Cadastro e vínculos têm resposta própria. A situação da fonte não é um apontamento.
         $complementar = self::localiza($doc) || $doc === self::EMPRESAS;
         $linhas = $complementar ? [] : $montar->linhas(['' => $chaves], $dados);
         if ($doc === self::NACIONAL) {
             // Na busca nacional, toda fonte é de processos. O grupo do leitor só conhece as do Posso comprar?, e o resto
             // (PDPJ, PJe de vários estados, CEAT) cairia em "outros": o processo achado sumia da página da pessoa.
-            $linhas = array_map(fn (array $l) => array_replace($l, ['grupo' => 'processos']), $linhas);
+            $linhas = array_map(function (array $linha) use ($dados) {
+                $linha['grupo'] = 'processos';
+                $bloco = $dados[$linha['chave']] ?? [];
+                if (isset($bloco['origem_por_grau'])) {
+                    // O rótulo acompanha cada processo, inclusive se a reserva executou sob a chave vendida.
+                    $linha['rotulo'] = $bloco['origem_por_grau'];
+                    if (! empty($bloco['relacao_parcial'])) {
+                        $linha['status_texto'] .= ' · Consulta parcial. Outros processos podem ter ficado de fora.';
+                    }
+                    $total = (int) ($bloco['total_registros'] ?? 0);
+                    $exibidos = min(count($bloco['registros'] ?? []), MontarRelatorioImovel::PROCESSOS_POR_FONTE);
+                    if ($exibidos < $total) {
+                        $linha['status_texto'] .= " A lista exibe {$exibidos} de {$total} processos encontrados.";
+                    }
+                }
+
+                return $linha;
+            }, $linhas);
         }
 
-        return [[...\App\Services\Relatorios\MontarRelatorioImovel::cartao(['documento' => $documento, 'nome' => (string) ($alvo->nome ?? $alvo->razao_social ?? ''),
+        return [[...MontarRelatorioImovel::cartao(['documento' => $documento, 'nome' => (string) ($alvo->nome ?? $alvo->razao_social ?? ''),
             'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ', 'papel' => 'pessoa', 'linhas' => $linhas,
             'processos' => $montar->processos($linhas, $dados, null), 'protestos' => $montar->protestos($linhas, $dados)], 'informado', null), 'consultada' => ! $complementar]];
     }

@@ -363,6 +363,12 @@ Doze consultas de pessoa previstas para venda avulsa pela Ficha conforme a dispo
 | `debitos-federais` | `cnd_federal` (fora desde 02/12/2026: nasce indisponível) | a certidão |
 | `processos` | a busca nacional: as fontes de `EspecificacaoBuscaProcessualNacional::fontesPara` (sem estado; `uf` opcional e ignorado), R$ 4,90 fechado (`api.consultas_pessoa.preco_fixo`) rateado entre as fontes em partes iguais (o centavo que sobra vai de um em um). Inclui a Justiça do Trabalho (CEAT por região, `FonteForaDoCatalogo`) desde 15/12/2026; em `pessoas[]` toda fonte sai no tema `processos` | o PDF do lote |
 
+Em `documento:processos`, a reserva de [segundo grau do TRF1](../../provedores/trf1/README.md)
+identifica o PDPJ do CNJ em `resultado.pessoas[].fontes[].rotulo` e `resultado.pessoas[].processos[].tribunal`.
+O cartão exibe até 30 processos por fonte. O campo `status_texto` avisa se a consulta ficou parcial
+ou se a lista exibe menos processos que o total confirmado. O laudo com a marca da Ficha também
+registra a origem e as limitações da cobertura.
+
 | Rota | O que faz | Cobra |
 |---|---|---|
 | `POST /v1/orcamento/documento/{doc}` | preço do Gratuito somado nas fontes (`total`), `emolumento` 0, `piso` = custo das fontes, `liberado` e `motivo` | não |
@@ -512,6 +518,8 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
 - 17/12/2026 — UF opcional para as avulsas nacionais de Protestos, Dívidas e Sanções.
 
 - 17/12/2026 — Incluídas `dividas` e `sancoes` em opções, orçamento, pedido, PDF e retorno da pessoa. O total soma as fontes elegíveis do catálogo e a devolução segue o valor de cada uma.
+
+- [x] 20/12/2026 — O resultado e o PDF da consulta nacional identificam o segundo grau do TRF1 pelo PDPJ e avisam quando a relação fica parcial.
 
 - 2026-12-16: `andamento` no GET aberto e os campos das telas de resultado (`laudo`, `conta`, `bens`, `fontes`, `tribunais`, `atos[]` com trecho sem documento).
 
