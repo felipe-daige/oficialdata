@@ -68,6 +68,7 @@
         copiar: "M8 8h12v13H8zM4 16V3h11",
         organizar: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
         expandir: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
+        report: "M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5",
         link: "M9 14l6-6M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3",
     };
     const icon = (k) =>
@@ -223,64 +224,20 @@
     }, true);
     let dark = localStorage.getItem("od-estudio-tema") === "dark";
     document.body.classList.toggle("dark", dark);
-    $("#routes").innerHTML = [
-        ["home", "Início", "#inicio"],
-        ["folder", "Casos", "#casos"],
-        ["users", "Pessoas", "#pessoas"],
-        ["list", "Consultas", "#consultas"],
-        ["processo", "Processos", "/app/processos/studio"],
-        ["doc", "Documentos", "/app/arquivos?estudio=1"],
-        ["link", "Monitoramento", "/app/monitoramento?estudio=1"],
-    ]
-        .map(
-            ([k, v, url]) =>
-                `<a href="${url}" title="${v}">${icon(k)}<span>${v}</span></a>`,
-        )
-        .join("");
-    $("#theme").innerHTML = icon("sun") + "<span>Alternar tema</span>";
-    $("#back").innerHTML = icon("back") + "<span>Versão atual</span>";
-    $("#menu").innerHTML = icon("menu");
-    const rail = $("#rail"),
-        wide = matchMedia("(min-width:821px)");
-    let menuOrigin;
-    function railOpen(open) {
-        const mobileOpen = open && !wide.matches;
-        if (mobileOpen && !document.body.classList.contains("expanded")) {
-            menuOrigin = document.activeElement?.shadowRoot?.activeElement || document.activeElement;
-        }
-        if (!open && menuOrigin) {
-            menuOrigin.focus({ preventScroll: true });
-            menuOrigin = null;
-        }
-        $("#brand").setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
-        document.body.classList.toggle("expanded", open);
-        for (const b of all("#brand, #menu, #profileMenu, #acervoMenu")) {
-            b.setAttribute("aria-expanded", String(open));
-            b.setAttribute("aria-controls", "rail");
-            b.title = open ? "Recolher menu" : "Expandir menu";
+    const { railOpen, wide } = window.navegacaoEstudio(icon);
+    function themeLabel() {
+        for (const button of all("#theme, #vTheme")) {
+            button.innerHTML = icon(dark ? "sun" : "moon");
+            button.title = dark ? "Tema claro" : "Tema escuro";
         }
     }
-    railOpen(false);
-    wide.addEventListener("change", () => railOpen(false));
-    rail.onpointerenter = (e) => {
-        if (wide.matches && e.pointerType === "mouse") railOpen(true);
-    };
-    rail.onpointerleave = (e) => {
-        if (wide.matches && e.pointerType === "mouse") railOpen(false);
-    };
-    rail.onfocusin = (e) => {
-        if (wide.matches && e.target.matches(":focus-visible")) railOpen(true);
-    };
-    rail.onfocusout = (e) => {
-        if (wide.matches && !rail.contains(e.relatedTarget)) railOpen(false);
-    };
-    $("#brand").onclick = $("#menu").onclick = () =>
-        railOpen(!document.body.classList.contains("expanded"));
+    themeLabel();
     $("#theme").onclick = () => {
         dark = document.body.classList.toggle("dark");
         for (const tag of all(".badge[data-tone]"))
             tag.style.cssText = badgeStyle(tag.dataset.tone);
         localStorage.setItem("od-estudio-tema", dark ? "dark" : "light");
+        themeLabel();
         const themeButton = $("#odstudio [data-act=theme]");
         if (themeButton) themeButton.innerHTML = icon(dark ? "sun" : "moon");
         const catalogue = $("#workspace")?.shadowRoot;
@@ -290,21 +247,6 @@
         }
         if (!wide.matches) railOpen(false);
     };
-    document.addEventListener("keydown", (e) => {
-        if (e.key === "Tab" && !wide.matches && document.body.classList.contains("expanded")) {
-            const edge = e.shiftKey ? $("#brand") : $("#back");
-            if (!rail.contains(document.activeElement) || document.activeElement === edge) {
-                e.preventDefault();
-                (e.shiftKey ? $("#back") : $("#brand")).focus();
-            }
-        }
-        if (
-            e.key === "Escape" &&
-            document.body.classList.contains("expanded")
-        ) {
-            railOpen(false);
-        }
-    });
     $("#routes").addEventListener("click", (e) => {
         const link = e.target.closest('a[href^="#"]');
         if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -314,12 +256,8 @@
         if (location.hash !== destination) location.hash = destination;
         else window.scrollTo(0, 0);
     });
-    document.addEventListener("click", (e) => {
-        if (!e.target.closest("#rail,#menu,#profileMenu,#acervoMenu") && !e.composedPath().some(el => el.id === "catalogMenu")) railOpen(false);
-    });
     if (document.body.dataset.painel) {
-        for (const link of all("#routes a")) {
-            if (link.getAttribute("href").startsWith("#")) link.href = base + link.hash;
+        for (const link of all("#rail nav a")) {
             if (link.title === document.body.dataset.painel) {
                 link.classList.add("selected");
                 link.setAttribute("aria-current", "page");
@@ -1291,6 +1229,7 @@
         });
         $("#profileMenu").onclick = () =>
             railOpen(!document.body.classList.contains("expanded"));
+        themeLabel();
         $("#vTheme").onclick = () => $("#theme").click();
         function view(index) {
             for (const screen of all("#pfV4 [data-page]"))

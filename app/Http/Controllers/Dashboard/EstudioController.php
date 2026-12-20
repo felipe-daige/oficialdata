@@ -59,7 +59,7 @@ class EstudioController
             ->selectRaw('p.id,p.documento,p.nome,max(o.created_at) ultima,count(*) origens,(array_agg(o.papel order by o.id desc))[1] papel,(array_agg(o.fonte order by o.id desc))[1] fonte')
             ->selectSub(DB::table('investigacao_pessoa')->selectRaw('count(*)')->where('user_id', $u)
                 ->whereColumn('pessoa_id', 'p.id'), 'casos')
-            ->simplePaginate(40);
+            ->paginate($request->input('modo') === 'seletor' ? 5 : 40);
         $casos = Investigacao::where('user_id', $u)->latest('updated_at')->latest('id')->limit(100)
             ->select(['id', 'nome', 'alvo_tipo', 'alvo_documento', 'alvo_nome', 'alvo_semente', 'updated_at'])
             ->selectSub(DB::table('pessoas')->where('user_id', $u)
@@ -80,7 +80,7 @@ class EstudioController
         }
         $casos->makeHidden('alvo_semente');
 
-        return response()->json(['pessoas' => $lista->items(), 'mais' => $lista->hasMorePages(), 'casos' => $casos])->header('Cache-Control', 'private, no-store');
+        return response()->json(['pessoas' => $lista->items(), 'paginas' => $lista->lastPage(), 'mais' => $lista->hasMorePages(), 'casos' => $casos])->header('Cache-Control', 'private, no-store');
     }
 
     /** Vitrine do piloto. A cobrança segue nos executores de Consultas. */
@@ -121,7 +121,7 @@ class EstudioController
     public function fichasConsulta(Request $request, FichaPessoa $fichas, HistoricoPorIdentificador $historico)
     {
         $conta = $this->conta();
-        $dados = $request->validate(['q' => 'nullable|string|max:120', 'page' => 'nullable|integer|min:1|max:100000']);
+        $dados = $request->validate(['q' => 'nullable|string|max:120', 'page' => 'nullable|integer|min:1|max:100000', 'tipo' => 'nullable|in:PF,PJ']);
         $busca = trim($dados['q'] ?? '');
         $documento = strtoupper(preg_replace('/[.\s\/-]/', '', $busca));
 
@@ -135,8 +135,9 @@ class EstudioController
             ->whereRaw("documento ~ '^(\\d{11}|[A-Z0-9]{12}\\d{2})$'")
             ->when($busca !== '', fn ($q) => $q->where(fn ($w) => $w->where('nome', 'ilike', "%$busca%")
                 ->when($documento !== '', fn ($b) => $b->orWhere('documento', 'like', "%$documento%"))))
+            ->when($dados['tipo'] ?? null, fn ($q, $tipo) => $q->whereRaw('length(documento) = ?', [$tipo === 'PF' ? 11 : 14]))
             ->selectRaw("documento, max(nullif(nome, '')) as nome, max(data) as ultima")
-            ->groupBy('documento')->orderByDesc('ultima')->orderBy('documento')->simplePaginate(30);
+            ->groupBy('documento')->orderByDesc('ultima')->orderBy('documento')->paginate(30);
         $docs = collect($lista->items())->pluck('documento');
         $ids = DB::table('pessoas')->where('user_id', $conta)->whereIn('documento', $docs)->pluck('id', 'documento');
         $doc = Documento::sqlChave("coalesce(nullif(r.alvo_documento,''), p.documento, c.documento)");
@@ -152,7 +153,7 @@ class EstudioController
             return ['id' => $ids[$p->documento] ?? null, 'nome' => $p->nome, 'documento' => $p->documento, 'historico' => $resumos];
         });
 
-        return response()->json(['pessoas' => $pessoas, 'mais' => $lista->hasMorePages()])->header('Cache-Control', 'private, no-store');
+        return response()->json(['pessoas' => $pessoas, 'paginas' => $lista->lastPage(), 'mais' => $lista->hasMorePages()])->header('Cache-Control', 'private, no-store');
     }
 
     /** Uma entrada por fonte e execução, sem depender da página atual de fichas. */
@@ -204,7 +205,7 @@ class EstudioController
                     }
                 });
         }
-        $pagina = $query->orderByRaw("$data desc nulls last, r.id desc")->simplePaginate(25);
+        $pagina = $query->orderByRaw("$data desc nulls last, r.id desc")->paginate(25);
         $itens = [];
         foreach ($pagina as $r) {
             $resultados = collect($fichas->previasConsulta($conta, $r))
@@ -228,7 +229,7 @@ class EstudioController
             ];
         }
 
-        return response()->json(['itens' => $itens, 'mais' => $pagina->hasMorePages()])->header('Cache-Control', 'private, no-store');
+        return response()->json(['itens' => $itens, 'paginas' => $pagina->lastPage(), 'mais' => $pagina->hasMorePages()])->header('Cache-Control', 'private, no-store');
     }
 
     private function resultadosVisiveis(Request $request, HistoricoPorIdentificador $historico, int $conta)

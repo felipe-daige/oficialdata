@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [Estúdio](plataforma/sidebar.md#navegação-do-estúdio) com cabeçalho, menu lateral, cotas, paginação comum e telas de Relatórios, Tarefas, Equipe e Planos e preços.
+
 - [x] 20/12/2026 — [Documentos](produtos/arquivos/README.md#documentos-no-estúdio) indica o carregamento da prévia de PDF no painel lateral.
 
 - [x] 20/12/2026 — [Documentos](produtos/arquivos/README.md#documentos-no-estúdio) alinha os cards, identifica versões do mesmo serviço e move o envio para junto da busca.

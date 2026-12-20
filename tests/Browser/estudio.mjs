@@ -1,3 +1,4 @@
+import { componentes } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -226,6 +227,7 @@ const responses = {
 for (const item of responses.lista.casos) item.updated_at = "2026-12-19T15:00:00Z";
 responses.ficha.p.id = 1;
 responses.ficha.dados.resumo = { idade: 42 };
+responses.lista.paginas = 3;
 responses.lista.pessoas = [
     { ...responses.ficha.p, papel: "Alvo", fonte: "Busca direta", origens: 3 },
     { id: 2, documento: "04252011000110", nome: "Empresa Exemplo Ltda", papel: "Alvo", fonte: "Consulta 2" },
@@ -264,17 +266,10 @@ try {
             if (path.endsWith("estudio"))
                 return route.fulfill({
                     contentType: "text/html",
-                    body: readFileSync(
+                    body: componentes(readFileSync(
                         "resources/views/autenticado/investigacao/estudio.blade.php",
                         "utf8",
-                    )
-                        .replace(
-                            "@include('autenticado.investigacao._sidebar-estudio')",
-                            readFileSync(
-                                "resources/views/autenticado/investigacao/_sidebar-estudio.blade.php",
-                                "utf8",
-                            ),
-                        )
+                    ))
                         .replace(/{{.*?}}/g, "test"),
                 });
             if (
@@ -355,6 +350,10 @@ try {
             await act("goal:1");
             await p.waitForSelector("#pickList button");
             await capture("lista-" + theme);
+            const chooser = p.locator(".dpages select");
+            await chooser.selectOption("3");
+            await p.waitForSelector('.dpages od-paginacao[pagina="3"]');
+            assert.ok(await p.locator('.dpages [aria-label="Próxima página"]').isDisabled());
             await act("pick:0");
             await p.waitForSelector(".doption");
             await capture("consulta-" + theme);
@@ -417,6 +416,8 @@ try {
                 "Caio TesteCPF 123.456.789-09",
             ]);
             await capture("pessoas-" + theme);
+            await p.locator("#results od-paginacao select").selectOption("2");
+            await p.waitForSelector('#results od-paginacao[pagina="2"]');
             const row = p.locator('[data-row="3"]');
             assert.equal(await row.locator(".linked").textContent(), "0 casos");
             assert.ok(await row.evaluate((el) => {
@@ -667,7 +668,6 @@ try {
         await p.click("[data-mode=records]");
         assert.equal(await p.locator("[href='/pdf']:visible").count(), 1);
         await p.click("#close");
-        if (width <= 820) await p.click("#menu");
         await p.click("#theme");
         await p.click(".root");
         for (const [key, name] of [

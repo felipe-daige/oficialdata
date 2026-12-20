@@ -1,8 +1,7 @@
 "use strict";
 
 const $ = (s) => document.querySelector(s),
-    all = (s) => [...document.querySelectorAll(s)],
-    base = "/app/investigacao/estudio";
+    all = (s) => [...document.querySelectorAll(s)];
 const escapeHtml = (v) =>
     String(v ?? "").replace(
         /[&<>"']/g,
@@ -58,6 +57,7 @@ const paths = {
     copiar: "M8 8h12v13H8zM4 16V3h11",
     organizar: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
     expandir: "M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6",
+    report: "M9 17v-2m3 2v-4m3 4v-6M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 3v5h5",
     link: "M9 14l6-6M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3",
 };
 const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k] || paths.doc}"/></svg>`;
@@ -66,54 +66,7 @@ try {
     dark = localStorage.getItem("od-estudio-tema") === "dark";
 } catch {}
 document.body.classList.toggle("dark", dark);
-$("#routes").innerHTML = [
-    ["home", "Início", base + "#inicio"],
-    ["folder", "Casos", base + "#casos"],
-    ["users", "Pessoas", base + "#pessoas"],
-    ["list", "Consultas", base + "#consultas"],
-    ["processo", "Processos", "#processos"],
-    ["doc", "Documentos", "/app/arquivos?estudio=1"],
-]
-    .map(([k, v, url]) => `<a href="${url}" title="${v}">${icon(k)}<span>${v}</span></a>`)
-    .join("");
-$("#theme").innerHTML = icon("sun") + "<span>Alternar tema</span>";
-$("#back").innerHTML = icon("back") + "<span>Versão atual</span>";
-$("#menu").innerHTML = icon("menu");
-const rail = $("#rail"),
-    wide = matchMedia("(min-width:821px)");
-let menuOrigin;
-function railOpen(open) {
-    const mobileOpen = open && !wide.matches;
-    if (mobileOpen && !document.body.classList.contains("expanded")) {
-        menuOrigin = document.activeElement?.shadowRoot?.activeElement || document.activeElement;
-    }
-    if (!open && menuOrigin) {
-        menuOrigin.focus({ preventScroll: true });
-        menuOrigin = null;
-    }
-    $("#brand").setAttribute("aria-label", open ? "Fechar menu" : "Abrir menu");
-    document.body.classList.toggle("expanded", open);
-    for (const b of all("#brand, #menu, #profileMenu, #acervoMenu")) {
-        b.setAttribute("aria-expanded", String(open));
-        b.setAttribute("aria-controls", "rail");
-        b.title = open ? "Recolher menu" : "Expandir menu";
-    }
-}
-railOpen(false);
-wide.addEventListener("change", () => railOpen(false));
-rail.onpointerenter = (e) => {
-    if (wide.matches && e.pointerType === "mouse") railOpen(true);
-};
-rail.onpointerleave = (e) => {
-    if (wide.matches && e.pointerType === "mouse") railOpen(false);
-};
-rail.onfocusin = (e) => {
-    if (wide.matches && e.target.matches(":focus-visible")) railOpen(true);
-};
-rail.onfocusout = (e) => {
-    if (wide.matches && !rail.contains(e.relatedTarget)) railOpen(false);
-};
-$("#brand").onclick = $("#menu").onclick = () => railOpen(!document.body.classList.contains("expanded"));
+const { railOpen, wide } = window.navegacaoEstudio(icon);
 
 // Datas e rótulos da carteira
 const months =
@@ -340,44 +293,63 @@ async function loadBody(id) {
     const el = $(`[data-body="${id}"]`);
     if (el) el.innerHTML = e ? textOf(e) : btn("Tentar novamente", `loadBody(${id})`, "textBtn");
 }
-const pageState = new Map([["all", { next: 2, more: payload.feed.more }]]);
+// Os registros ficam em cache para notas e atalhos. Cada lista exibe só os IDs da página pedida.
+function eventPage(data, page) {
+    return { page, pages: data.pages || 1, ids: new Set(data.items.map(row => idFor(row.process, row.ref))) };
+}
+const pageState = new Map([["all", eventPage(payload.feed, 1)]]);
 function keyFor(ci) {
     return ci == null ? view.by || "all" : "case" + ci;
 }
-function nextButton(ci = null) {
+function pageEvents(rows, ci = null) {
     const state = pageState.get(keyFor(ci));
-    if (state?.more === false) return "";
-    return `<div class="end">${btn(state?.busy ? "Carregando…" : "Carregar mais", `moreEvents(${ci})`, "textBtn", "down")}</div>`;
+    if (!state?.ids) return rows;
+    const active = ci == null ? view.id : view.event;
+    return rows.filter(e => state.ids.has(e.id) || e.id === active);
 }
-async function moreEvents(ci = null) {
-    const key = keyFor(ci),
-        state = pageState.get(key) || { next: 1, more: true };
-    if (!state.more || state.busy) return;
+function eventControls(ci = null) {
+    const state = pageState.get(keyFor(ci));
+    if (state?.error) return btn("Tentar novamente", `loadEvents(${ci},${state.error})`, "textBtn");
+    if (!state || state.pages <= 1) return "";
+    return `<div class="end" data-events="${ci ?? ""}">${paginacaoEstudio(state.page, state.pages)}</div>`;
+}
+async function loadEvents(ci = null, page = 1) {
+    const key = keyFor(ci), state = pageState.get(key) || {};
+    if (state.busy) return;
     state.busy = true;
     pageState.set(key, state);
-    const params = new URLSearchParams({ pagina: state.next });
+    const params = new URLSearchParams({ pagina: page });
     if (ci != null) params.set("processo", cases[ci].key);
     else params.set("filtro", { star: "favoritos", unread: "pendentes" }[key] || "todas");
     const data = await api("/atos?" + params);
     state.busy = false;
-    if (!data) return;
-    state.next++;
-    state.more = data.more;
+    if (!data) {
+        state.error = page;
+        if (key === keyFor(ci) && !modal.open) refresh();
+        return;
+    }
+    if (data.pages && page > data.pages) return loadEvents(ci, data.pages);
     acceptRows(data.items);
+    pageState.set(key, eventPage(data, page));
     resolveLinks();
     if (modal.open) return;
     if (
         (view.key === "case" && view.id === ci) ||
         (view.key === "board" && view.picked === ci) ||
         (view.key === "inbox" && ci == null && key === keyFor(null))
-    )
-        refresh();
+    ) {
+        if (state.ids) {
+            if (ci == null) view.id = null;
+            else view.event = null;
+        }
+        refresh(!!state.ids);
+    }
 }
 function loadSelection() {
     const ci = view.key === "case" ? view.id : view.key === "board" ? view.picked : null;
-    if (ci != null && !pageState.has(keyFor(ci))) moreEvents(ci);
+    if (ci != null && !pageState.has(keyFor(ci))) loadEvents(ci);
     if (view.key === "inbox") {
-        if (!pageState.has(keyFor(null))) moreEvents();
+        if (!pageState.has(keyFor(null))) loadEvents();
         if (view.id != null && (!smallScreen.matches || view.reading)) loadBody(view.id);
     }
 }
@@ -578,10 +550,8 @@ window.onpopstate = (e) => {
 };
 function updateBar() {
     const active = view.key === "case" ? "portfolio" : view.key;
-    $("#appbar").innerHTML =
-        `<div class="identity"><button id="menu" aria-label="Abrir menu" onclick="railOpen(true)">${i("menu")}</button><button class="wordmark" onclick="visit('home')">Estúdio</button></div>
- <nav class="sectionNav" aria-label="Processos">${tabs.map((t) => btn(pages[t] + (t === "inbox" && unreadCount() ? countLabel(unreadCount()) : ""), `visit('${t}')`, active === t ? "on" : "")).join("")}</nav>
- <div class="flex quick">${btn('<span>OAB e alertas</span><span class="tiny">OAB</span>', "visit('sources')", "prefs " + (active === "sources" ? "on" : ""), "bell").replace("type=", 'title="OAB e alertas" aria-label="OAB e alertas" type=')}${btn('<span>Buscar processos</span><span class="tiny">Buscar</span>', "openSearch()", "primary launch", "busca").replace("type=", 'title="Buscar processos" aria-label="Buscar processos" type=')}</div>`;
+    $("#appbar .sectionNav").innerHTML = tabs.map((t) => btn(pages[t] + (t === "inbox" && unreadCount() ? countLabel(unreadCount()) : ""), `visit('${t}')`, active === t ? "on" : "")).join("");
+    $("#appbar .quick").innerHTML = `${btn('<span>OAB e alertas</span><span class="tiny">OAB</span>', "visit('sources')", "prefs " + (active === "sources" ? "on" : ""), "bell").replace("type=", 'title="OAB e alertas" aria-label="OAB e alertas" type=')}${btn('<span>Buscar processos</span><span class="tiny">Buscar</span>', "openSearch()", "primary launch", "busca").replace("type=", 'title="Buscar processos" aria-label="Buscar processos" type=')}`;
     $("#appbar .sectionNav .on")?.setAttribute("aria-current", "page");
     const n = $("#appbar .sectionNav"),
         a = n.querySelector(".on");
@@ -1208,7 +1178,7 @@ function clearInbox() {
 function readQueue() {
     const by = view.by || "all",
         q = norm(view.query || "");
-    return incoming().filter((e) => {
+    return pageEvents(incoming()).filter((e) => {
         const c = cases[e.ci];
         return (
             (by === "all" || (by === "unread" && !e.read) || (by === "star" && e.star)) &&
@@ -1326,7 +1296,7 @@ function inboxView() {
  ]
      .map(([k, t]) => btn(t, `setQueue('${k}')`, (view.by || "all") === k ? "active" : ""))
      .join("")}</div></div>
- <div id="messageList" data-scroll="messages">${q.map(messageLink).join("") || empty("Nenhuma movimentação nesta seleção.", "clearInbox()", "Ver todas")}${nextButton()}</div></section>
+ <div id="messageList" data-scroll="messages">${q.map(messageLink).join("") || empty("Nenhuma movimentação nesta seleção.", "clearInbox()", "Ver todas")}${eventControls()}</div></section>
  ${e ? readingPane(e, q) : `<div class="reader">${empty("Selecione uma movimentação para ler o documento.")}</div>`}</div>`;
 }
 function shortcutHelp() {
@@ -1623,7 +1593,7 @@ function timelineBlock(e, first, compact) {
  </div></section>`;
 }
 function timeline(c, compact = false) {
-    const items = trail(c.id),
+    const items = pageEvents(trail(c.id), c.id),
         q = norm(view.historyQuery || "");
     const rows = compact
         ? items
@@ -1660,7 +1630,7 @@ function timeline(c, compact = false) {
  )}
  ${ib("sort", view.older ? "Mais recentes primeiro" : "Mais antigos primeiro", "view.older=!view.older;refresh()", "secondary")}</div>`
     }
- <div class="eventTrail ${compact ? "shortTrail" : ""}">${(!compact && view.older ? rows.reverse() : rows).map((e, j) => timelineBlock(e, j === 0, compact)).join("") || empty("Nenhum ato nesta seleção.", "view.trailFilter='';view.historyQuery='';refresh()", "Limpar filtros")}${nextButton(c.id)}</div>`;
+ <div class="eventTrail ${compact ? "shortTrail" : ""}">${(!compact && view.older ? rows.reverse() : rows).map((e, j) => timelineBlock(e, j === 0, compact)).join("") || empty("Nenhum ato nesta seleção.", "view.trailFilter='';view.historyQuery='';refresh()", "Limpar filtros")}${eventControls(c.id)}</div>`;
 }
 function processMeta(c) {
     const field = (k, v) =>
@@ -1678,13 +1648,13 @@ function detailContent(c, key, compact = false) {
     switch (key) {
         case "docs":
             return `<div class="stack">${head("Documentos do processo")}<div>${
-                trail(ci)
+                pageEvents(trail(ci), ci)
                     .map(
                         (e) =>
                             `<button class="documentLink" onclick="readDoc(${e.id})">${ico("doc")}<span class="grow">${esc(e.title)}<small>${short(e.date)} ${e.date.slice(0, 4)} · ${esc(e.source)}</small></span>${i("arrow")}</button>`,
                     )
                     .join("") || empty("Ainda não há documentos disponíveis.")
-            }${nextButton(ci)}</div></div>`;
+            }${eventControls(ci)}</div></div>`;
         case "notes":
             return `<div class="stack">${head("Anotações", btn("Nova anotação", `noteEditor(${ci})`, "primary", "plus"))}${ns.map((n) => noteBlock(n)).join("") || empty("Registre uma observação sobre o processo ou anote um ato da trilha.", "", "", "note")}</div>`;
         case "dates": {
@@ -1894,15 +1864,24 @@ function pageControls(items, target, key, capacity, shortMode = false, render = 
     if (render) render(items.slice(start, start + size));
     else items.forEach((r, j) => (r.hidden = j < start || j >= start + size));
     if (!target) return;
-    const control = (dir, title, iconKey) =>
-        `<button class="ib" title="${title}" aria-label="${title}" ${page + dir < 0 || (page + dir) * size >= totalItems ? "disabled" : ""} onclick="view.${key}=${page + dir};fitWorkspace()">${i(iconKey)}</button>`;
-    target.innerHTML =
-        (totalItems > size ? control(-1, "Página anterior", "prev") : "") +
-        (!shortMode || totalItems > size
-            ? `<small>${totalItems ? start + 1 : 0}–${Math.min(totalItems, start + size)} de ${totalItems}</small>`
-            : "") +
-        (totalItems > size ? control(1, "Próxima página", "arrow") : "");
+    target.innerHTML = totalItems > size
+        ? paginacaoEstudio(page + 1, Math.ceil(totalItems / size))
+        : shortMode ? "" : `<small>${totalItems ? 1 : 0}–${totalItems} de ${totalItems}</small>`;
+    target.dataset.pageKey = key;
 }
+main.addEventListener("paginar", (event) => {
+    const key = event.target.parentElement.dataset.pageKey;
+    if (key) {
+        view[key] = event.detail - 1;
+        fitWorkspace();
+    } else if (event.target.closest("[data-events]")) {
+        const ci = event.target.parentElement.dataset.events;
+        loadEvents(ci === "" ? null : Number(ci), event.detail);
+    } else if (event.target.closest("#graphPager")) {
+        const picked = graphCases()[(event.detail - 1) * 6];
+        if (picked) selectNode(picked.id);
+    }
+});
 function fitWorkspace() {
     const desk = innerWidth > 820;
     if (view.key === "portfolio") {
@@ -1953,7 +1932,7 @@ function fitWorkspace() {
                 dayRows,
                 $("#schedulePager"),
                 "pageAgenda",
-                desk && grid ? Math.floor(pane.clientHeight / 56) : 5,
+                desk && grid ? Math.floor((pane.clientHeight - 6) / 56) : 5,
                 true,
             );
         }
@@ -2329,30 +2308,14 @@ async function copyBoardNumber(button) {
     setTimeout(() => (message.textContent = ""), 2600);
 }
 
-// Os dois painéis crescem sob demanda. A busca considera todo o índice, inclusive o que não está na tela.
-function boardRows(el, rows, render) {
+// A busca considera o índice inteiro, mesmo quando só uma página está visível.
+function boardRows(el, rows, render, page = 1) {
+    const offset = (page - 1) * 30;
     el.scrollTop = 0;
-    el.replaceChildren();
-    let offset = 0;
-    function more() {
-        const next = rows.slice(offset, offset + 30);
-        el.insertAdjacentHTML("beforeend", next.map((entry, j) => render(entry, offset + j)).join(""));
-        if (offset) {
-            const first = el.children[offset];
-            (first.matches("button") ? first : first.querySelector("button")).focus();
-        }
-        offset += next.length;
-        if (offset >= rows.length) return;
-        const button = document.createElement("button");
-        button.className = "boardMore secondary";
-        button.textContent = "Mostrar mais (" + (rows.length - offset) + ")";
-        button.onclick = () => {
-            button.remove();
-            more();
-        };
-        el.append(button);
-    }
-    more();
+    el.innerHTML = rows.slice(offset, offset + 30).map((entry, j) => render(entry, offset + j)).join("") +
+        paginacaoEstudio(page, Math.ceil(rows.length / 30));
+    el.querySelector("od-paginacao")?.addEventListener("paginar", (event) =>
+        boardRows(el, rows, render, event.detail));
 }
 
 function boardPicker(listOnly = false) {
@@ -2453,7 +2416,7 @@ function boardPicker(listOnly = false) {
         if (!matches.length) return;
         if (names) {
             $("#boardTotal").textContent = matches.length;
-            boardRows(names, matches, (m, j) => boardChoice(m.group, j, j === 0));
+            boardRows(names, matches, (m, j) => boardChoice(m.group, j, m === selected || (!selected && j === 0)));
         }
         show(0);
     }
@@ -2487,11 +2450,6 @@ function boardPicker(listOnly = false) {
     };
     filter();
 }
-function graphTurn(direction) {
-    const cs = graphCases();
-    const picked = cs[(view.graphPage + direction) * 6];
-    if (picked) selectNode(picked.id);
-}
 function graphWindow() {
     const cs = graphCases();
     if (view.picked != null)
@@ -2500,12 +2458,7 @@ function graphWindow() {
     const pager = $("#graphPager");
     pager.hidden = cs.length <= 6;
     if (!pager.hidden) {
-        const button = (dir, label, kind) =>
-            `<button class="ib" aria-label="${label}" title="${label}" ${cs[(page + dir) * 6] ? "" : "disabled"} onclick="graphTurn(${dir})">${i(kind)}</button>`;
-        pager.innerHTML =
-            button(-1, "Processos anteriores", "prev") +
-            `<span>${page * 6 + 1}–${Math.min((page + 1) * 6, cs.length)} de ${cs.length}</span>` +
-            button(1, "Próximos processos", "arrow");
+        pager.innerHTML = paginacaoEstudio(page + 1, Math.ceil(cs.length / 6));
     }
     return cs.slice(page * 6, page * 6 + 6);
 }
@@ -2753,7 +2706,7 @@ function changeTheme() {
 }
 function themeLabel() {
     const title = dark ? "Tema claro" : "Tema escuro";
-    $("#theme").innerHTML = i(dark ? "sun" : "moon") + `<span>${title}</span>`;
+    $("#theme").innerHTML = i(dark ? "sun" : "moon");
     $("#theme").title = title;
 }
 $("#theme").onclick = changeTheme;

@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script defer src="/js/estudio-paginacao.js?v={{ filemtime(public_path('js/estudio-paginacao.js')) }}"></script>
+    <script defer src="/js/estudio-navegacao.js?v={{ filemtime(public_path('js/estudio-navegacao.js')) }}"></script>
     <title>{{ $titulo }} · OficialData</title>
     @foreach(['estudio','estudio-paineis'] as $css)
         <link rel="stylesheet" href="/css/{{ $css }}.css?v={{ filemtime(public_path("css/$css.css")) }}">
@@ -13,15 +15,14 @@
     @endforeach
 </head>
 <body data-painel="{{ $titulo }}">
-@include('autenticado.investigacao._sidebar-estudio')
+<x-estudio.sidebar />
 <div class="workspace" role="main">
     <div class="topbar">
-        <div class="line wrap">
+        <x-estudio.header class="line wrap">
             <button id="menu" hidden></button>
             <button id="acervoMenu" aria-label="Menu da OficialData"><span data-icon="menu"></span><img src="/binary_files/logo/oficialdata-symbol-white.png" alt="">OficialData</button>
-            <button id="mode" aria-label="Alternar tema"></button>
             @yield('acao')
-        </div>
+        </x-estudio.header>
     </div>
     <div class="wrap">
         <div class="line intro">

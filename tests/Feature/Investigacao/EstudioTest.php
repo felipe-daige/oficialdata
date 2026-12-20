@@ -289,7 +289,7 @@ it('preserva repetições no histórico, filtra comprovantes e restringe a conta
             ],
         ]);
     }
-    $resp = $this->postJson($url)->assertOk()->assertJsonCount(2, 'itens')
+    $resp = $this->postJson($url)->assertOk()->assertJsonPath('paginas', 1)->assertJsonCount(2, 'itens')
         ->assertJsonCount(2, 'itens.0.fontes')->assertJsonPath('itens.0.total', 2)
         ->assertJsonPath('itens.0.fontes.1.comprovante', null)->assertJsonPath('itens.1.fontes.1.resumo', '1 telefone');
     expect($resp->getContent())->not->toContain('99999-4567', 'privado.pdf');
@@ -332,4 +332,12 @@ it('sugere a UF apenas uma vez para endereços diretos da ficha', function () {
     $locais = $this->postJson(ESTUDIO.'/perfil/'.$id)->assertOk()->json('locais');
     expect(collect($locais)->where('chave', 'cnd_estadual')->pluck('uf')->all())->toBe(['PR']);
     Http::assertNothingSent();
+});
+
+it('separa o tema do cabeçalho e os acessos de conta e cotas da barra lateral', function () {
+    $this->seed(Database\Seeders\SubscriptionPlanSeeder::class);
+    $pagina = $this->get(ESTUDIO)->assertOk()
+        ->assertSeeInOrder(['id="rail"', 'href="/app/tarefas?estudio=1"', 'href="/app/perfil/equipe?estudio=1"', 'href="/app/planos?estudio=1"',
+            'Cotas disponíveis', 'href="/app/perfil"', 'action="'.route('logout').'"', 'name="_token"', '</aside>', 'id="menu"', 'id="theme"'], false);
+    expect(str($pagina->getContent())->between('<aside id="rail"', '</aside>')->toString())->not->toContain('Alternar tema');
 });

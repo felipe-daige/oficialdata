@@ -1,9 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-12-06
+atualizado: 2026-12-20
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
+
+## Relatórios no Estúdio
+
+- [x] 20/12/2026 — `/app/relatorios/historico?estudio=1` mantém a consulta da conta e os filtros do histórico. Novo relatório e Acompanhar abrem o fluxo de pedidos. O download depende do endereço liberado pelo serviço.
+
+Log 20/12/2026 — Testes de isolamento, restrição do piloto e paginação com filtros.
 
 ## Busca automática no histórico — 14/11/2026
 
