@@ -179,3 +179,30 @@ it('oferece as quatro entradas do Estúdio apenas na sidebar do administrador ti
         expect($comum)->not->toContain($href);
     }
 });
+
+it('identifica fichas avulsas e preserva a busca inicial sem atribuir a placa ao solicitante', function () {
+    $lote = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 4]);
+    foreach ([
+        ['52998224725', ['cadastro_pf' => ['cpf' => '52998224725', 'nome_civil' => 'Ana Teste']]],
+        ['04252011000110', ['razao_social' => 'Empresa Teste', 'confirmacao_veicular' => ['placa' => 'ABC1D23', 'proprietario_documento' => '11144477735', 'proprietario_nome' => 'Bia Teste']]],
+        [null, ['titular_telefone' => ['telefone' => '(11) 98765-4321', 'titular_documento' => '12345678909', 'titular_nome' => 'Caio Teste']]],
+        ['52998224725', ['titular_telefone' => ['telefone' => '1133334444', 'titular_documento' => '52998224725']]],
+    ] as [$doc, $dados]) {
+        ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_documento' => $doc, 'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(), 'resultado_dados' => $dados]);
+    }
+    $this->postJson(ESTUDIO.'/sincronizar', ['apos' => 0])->assertOk();
+    $lista = collect($this->getJson(ESTUDIO.'/lista')->assertOk()->json('pessoas'))->keyBy('documento');
+    expect($lista)->toHaveCount(4)
+        ->and($lista['52998224725'])->toMatchArray(['nome' => 'Ana Teste'])->not->toHaveKey('telefone')
+        ->and($lista['04252011000110'])->toMatchArray(['nome' => 'Empresa Teste'])->not->toHaveKey('placa')
+        ->and($lista['11144477735'])->toMatchArray(['nome' => 'Bia Teste', 'placa' => 'ABC1D23'])
+        ->and($lista['12345678909'])->toMatchArray(['nome' => 'Caio Teste', 'telefone' => '11987654321']);
+    Http::assertNothingSent();
+});
+
+it('mantém o identificador inicial do caso após descobrir o CPF', function ($tipo, $valor) {
+    $caso = $this->postJson(ESTUDIO.'/novo', ['documento' => '52998224725', 'finalidade' => 'Teste de acesso do titular'])->assertOk()->json('id');
+    DB::table('investigacoes')->where('id', $caso)->update(['alvo_semente' => $valor]);
+    $this->getJson(ESTUDIO.'/lista')->assertOk()->assertJsonPath('pessoas.0.'.$tipo, $valor)
+        ->assertJsonMissingPath('casos.0.alvo_semente');
+})->with([['placa', 'ABC1D23'], ['telefone', '1133334444']]);

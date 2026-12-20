@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Piloto administrativo
 
+- [x] 20/12/2026 — Em Pessoas, cada ficha mostra nome e CPF ou razão social e CNPJ. Se a primeira origem registrada for uma busca por placa ou telefone, a prévia destaca esse identificador. Sem nome disponível, o documento aparece uma vez.
+
 - [x] 20/12/2026 — Consultas em `#consultas` para o administrador titular. O catálogo de `GET estudio/consultas` lê disponibilidade e preços da conta. Matrícula, placa e telefone levam à cotação e confirmação pelos endpoints de [consulta por alvo](../consulta-cnpj/fluxo-por-alvo.md). Nome usa a oferta e a descoberta com preço confirmado e identificador de repetição. Para os demais itens, a escolha abre o fluxo atual com a fonte preenchida. Os municípios e cartórios dependem do serviço da ONR. O Estúdio usa máscaras de documento nas buscas e no novo caso, valida o formato das entradas diretas e mantém o texto livre das notas.
 
 - [x] 19/12/2026 — Cabeçalho sem as abas duplicadas de Início, Casos e Pessoas. A navegação fica na barra lateral.
@@ -40,6 +42,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 - [ ] Antes da expansão, reconciliar o [legado](../../plataforma/identidade/pessoas.md).
 
 ### Log de progresso
+
+- 20/12/2026 — A sincronização aproveita os nomes dos resultados locais e identifica titulares, proprietários e possuidores. A lista mantém a origem inicial mesmo ao filtrar as fichas.
 
 - 20/12/2026 — Adicionados atalhos de consulta, validação e revisão do pedido no Estúdio administrativo.
 
