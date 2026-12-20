@@ -108,12 +108,17 @@ const saved = (c) => c.state !== "new";
 const tracked = (c) => c.state === "on";
 const status = (c) =>
     ({ on: "Monitorado", paused: "Pausado", saved: "Na carteira", new: "Fora da carteira" })[c.state];
-const sourceName = (k) =>
-    typeof k === "string"
-        ? k
-        : src[k].type === "OAB"
-          ? "OAB " + src[k].name
-          : src[k].type + " · " + src[k].name + " · " + src[k].coverage;
+const partyName = (s) =>
+    !s.name || s.name === "-" || (s.doc && norm(s.name) === norm(s.doc)) ? "Nome não informado" : s.name;
+const partyDetail = (s) => {
+    if (s.type === "Nome") return "Busca por nome";
+    return s.docSuffix ? `${s.type} final ${s.docSuffix}` : s.type;
+};
+const sourceName = (k) => {
+    const s = src[k];
+    if (!s) return k;
+    return s.type === "OAB" ? "OAB " + s.name : [s.type, partyName(s), s.coverage].join(" · ");
+};
 const sourcesOf = (c) => c.origins.map(sourceName);
 const originType = (k) => (typeof k === "string" ? k : src[k].type);
 const originIcon = (type) =>
@@ -366,6 +371,8 @@ Object.assign(paths, {
     edit: "m14 5 5 5M3 21l1-6L16 3q1-1 2 0l3 3q1 1 0 2L9 20Z",
     trash: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7",
     dotcheck: "M21 11v1a9 9 0 1 1-6-8m-7 7 4 4 9-10",
+    pause: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM10 9v6m4-6v6",
+    ended: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM8 12h8",
     pinNote: "M9 4h9l-1 2-1 5 3 3H5l3-3 1-5-1-2h1ZM12 14v7",
     info: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 11v5m0-9v.2",
     agenda: "M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18M7 14h1m3 0h1m3 0h1m-9 3h1m3 0h1",
@@ -1118,9 +1125,16 @@ const filterNames = {
     status: "Acompanhamento",
     range: "Período",
 };
+// A origem é o índice local da inscrição ou vigilância, ou uma origem avulsa (CNJ, Nome...).
+// Duas vigilâncias com o mesmo nome e tribunal continuam distintas no filtro.
+function filterLabel(key, value) {
+    if (key !== "origin") return value;
+    const s = src[value];
+    return s?.docSuffix ? [partyDetail(s), partyName(s), s.coverage].join(" · ") : sourceName(value);
+}
 function availableFilters() {
     const values = {
-        origin: unique(cases.flatMap(sourcesOf)),
+        origin: unique(cases.flatMap((c) => c.origins)),
         court: unique(cases.map((c) => c.court)),
         lawyer: people,
         client: unique(cases.filter(saved).map((c) => c.client)),
@@ -1136,7 +1150,7 @@ function filtersUI() {
         .map(([key, values]) =>
             label(
                 filterNames[key],
-                select(key, [["", "Todos"], ...values.map((o) => [o, o])], view.filter?.[key]),
+                select(key, [["", "Todos"], ...values.map((o) => [o, filterLabel(key, o)])], view.filter?.[key]),
             ),
         )
         .join("");
@@ -1158,9 +1172,13 @@ function applyFilters(filters) {
 }
 function filterChips() {
     const items = Object.entries(view.filter || {});
-    return !items.length
-        ? ""
-        : `<div class="flex tight chipsRow">${items.map(([k, v]) => btn(esc(v) + i("cross"), `delete view.filter['${k}'];refresh(true)`, "removeChip")).join("")}</div>`;
+    if (!items.length) return "";
+    const chips = items.map(([key, value]) => {
+        const label = esc(filterLabel(key, value));
+        return `<button type="button" class="removeChip" aria-label="Remover filtro de ${filterNames[key].toLowerCase()} — ${label}"
+            onclick="delete view.filter['${key}'];refresh(true)"><span>${label}</span>${i("cross")}</button>`;
+    });
+    return `<div class="flex tight chipsRow">${chips.join("")}</div>`;
 }
 function filtersBtn() {
     const n = Object.keys(view.filter || {}).length;
@@ -1169,7 +1187,7 @@ function filtersBtn() {
 function matchFilter(c, e = null) {
     const f = view.filter || {};
     if (
-        (f.origin && !sourcesOf(c).includes(f.origin)) ||
+        (f.origin && !c.origins.some((k) => String(k) === f.origin)) ||
         (f.court && f.court !== c.court) ||
         (f.lawyer && f.lawyer !== people[c.lawyer]) ||
         (f.client && f.client !== c.client) ||
@@ -2018,7 +2036,7 @@ function caseResult(c) {
  <div class="flex">${tracked(c) ? btn("Ver trilha", `showCase(${c.id})`, "secondary", "timeline") : btn("Monitorar", `toggleWatch(${c.id})`, "primary", "bell")}</div></article>`;
 }
 function furtherSearch() {
-    if (view.type === "OAB") return btn("Cadastrar OAB", "sourceEditor('OAB',view.q)", "primary", "plus");
+    if (view.type === "OAB") return btn("Cadastrar OAB", "sourceEditor(view.q)", "primary", "plus");
     if (view.type === "CNJ")
         return cases.some((c) => norm(c.cnj) === norm(view.q))
             ? ""
@@ -2114,10 +2132,9 @@ async function quoteCNJ(number) {
     };
 }
 function viewSource(k) {
-    visit("portfolio", 0, { filter: { origin: sourceName(k) } });
+    visit("portfolio", 0, { filter: { origin: String(k) } });
 }
-function sourceEditor(type = "OAB", value = "") {
-    if (type !== "OAB") return location.assign("/app/vigilancia");
+function sourceEditor(value = "") {
     pop(
         "Cadastrar OAB",
         `<form class="stack" onsubmit="event.preventDefault();registerOab(this)">
@@ -2125,38 +2142,120 @@ function sourceEditor(type = "OAB", value = "") {
  <p>As publicações do DJEN encontradas para esta inscrição aparecerão em Movimentações.</p>
  <small>O cadastro usa o limite do plano. A busca da carteira nos tribunais depende da cobertura da conta.</small>
  ${actions("Cadastrar OAB")}</form>`,
+        "oabEditor",
     );
 }
 async function registerOab(form) {
+    const submit = form.querySelector(".primary");
+    submit.disabled = true;
+    submit.textContent = "Cadastrando…";
     const result = await api("/app/oab", { oab: form.bar.value.trim() });
     if (result?.ok) updatedLocation("alertas");
+    else {
+        submit.disabled = false;
+        submit.textContent = "Cadastrar OAB";
+    }
 }
-function sourceRow(s, k) {
-    const rows = cases.filter((c) => c.origins.includes(k));
-    const isBar = s.type === "OAB";
-    return `<div class="sourceRow">
- <div class="flex nowrap">${s.owner ? avatar(s.owner) : ico(originIcon(s.type))}<div class="grow wraptext"><b>${esc(s.owner || s.name)}</b><small>${isBar ? "OAB " + esc(s.name) : s.type + " " + esc(s.doc)}</small></div></div>
- <div class="srcCoverage">${chip(s.on ? "Ativo" : s.ended ? "Encerrado" : "Pausado", s.on ? "teal" : "amber")}<small>${esc(s.coverage)}</small></div>
- ${rows.length ? btn(count(rows.length, "processo", "processos") + i("arrow"), `viewSource(${k})`, "textBtn") : "<small>Sem processos</small>"}
- <div class="flex tight">${btn("Gerenciar", isBar ? "location.assign('/app/oab')" : "location.assign('/app/vigilancia')", "secondary")}${ib("bell", "Configurar avisos", "location.assign('/app/processos/avisos')")}</div>
- </div>`;
+const sourceStatuses = {
+    active: { label: "Ativa", icon: "dotcheck", tone: "teal", background: "#10b9811a" },
+    paused: { label: "Pausada", icon: "pause", tone: "amber", background: "#f59e0b1c" },
+    ended: { label: "Encerrada", icon: "ended", tone: "neutral", background: "#8297b31f" },
+};
+const sourceStatus = (s) => (s.on ? "active" : s.ended ? "ended" : "paused");
+
+function sourceRow(s, k, amount) {
+    const bar = s.type === "OAB";
+    const holder = s.owner?.trim();
+    const registration = "OAB/" + s.name;
+    const name = bar ? holder || registration : partyName(s);
+    const detail = bar ? (holder ? registration : "Titular não informado") : partyDetail(s);
+    const coverage = s.states?.join(", ") || s.coverage || "Não informado";
+    const status = sourceStatuses[sourceStatus(s)];
+    const quantity = count(amount, "processo", "processos");
+    const link = amount
+        ? `<button type="button" class="textBtn" onclick="viewSource(${k})" aria-label="Ver ${quantity} na carteira de ${esc(bar ? registration : name + " · " + detail + " · " + coverage)}">${quantity}${i("arrow")}</button>`
+        : "<small>Sem processos</small>";
+    return `<tr>
+        <th scope="row"><div class="sourceIdentity">
+            <span aria-hidden="true">${holder ? avatar(holder) : ico(originIcon(s.type))}</span>
+            <div><b>${esc(name)}</b><small>${esc(detail)}</small></div>
+        </div></th>
+        <td><span class="chip ${status.tone}" style="background-color: ${status.background}">${i(status.icon)}${status.label}</span></td>
+        <td><span class="sourceCoverage">${i(bar ? "pin" : "processo")}<span>${esc(coverage)}</span></span></td>
+        <td>${link}</td>
+    </tr>`;
 }
+
+function sourceTable(bars, indices) {
+    if (!indices.length) {
+        const title = bars ? "Nenhuma OAB cadastrada" : "Nenhuma parte acompanhada";
+        const text = bars
+            ? "Cadastre sua inscrição para acompanhar as publicações do DJEN em Movimentações."
+            : "Adicione uma pessoa ou empresa para buscar novos processos por amostragem.";
+        return `<div class="empt">${i(bars ? "certificate" : "users")}<h2>${title}</h2><p>${text}</p></div>`;
+    }
+    // Uma passagem pela carteira preserva cada vínculo, inclusive a origem de índice zero.
+    const totals = src.map(() => 0);
+    for (const c of cases) {
+        if (!saved(c)) continue;
+        for (const k of c.origins) if (Number.isInteger(k)) totals[k]++;
+    }
+    return `<table class="sourceTable" aria-label="${bars ? "Inscrições da OAB" : "Vigilâncias de pessoas e empresas"}">
+        <thead><tr>
+            <th scope="col">${bars ? "Titular e inscrição" : "Pessoa ou empresa"}</th>
+            <th scope="col">Situação</th>
+            <th scope="col">${bars ? "Estados selecionados" : "Tribunal e grau"}</th>
+            <th scope="col">Na carteira</th>
+        </tr></thead>
+        <tbody>${indices.map((k) => sourceRow(src[k], k, totals[k])).join("")}</tbody>
+    </table>`;
+}
+
 function sourcesView() {
     const bars = view.type !== "people";
-    return `<div class="stack roomy sourcePage">${titleBar(`<span class="barTitle">${oabMark()}OAB e alertas</span>`, "", btn(bars ? "Cadastrar OAB" : "Adicionar parte", `sourceEditor('${bars ? "OAB" : "CNPJ"}')`, "primary", "plus"))}
- <div class="between">${menuBar(
-     [
-         ["oab", "Inscrições OAB"],
-         ["people", "Pessoas e empresas"],
-     ],
-     bars ? "oab" : "people",
-     (k) => `view.type='${k}';refresh()`,
- )}
- ${btn("Ver movimentações " + i("next"), "openInbox()", "textBtn")}</div>
- <section class="surface">${src.map((s, k) => ((s.type === "OAB") === bars ? sourceRow(s, k) : "")).join("") || empty(bars ? "Nenhuma inscrição acompanhada." : "Nenhuma parte acompanhada.")}</section>
- <div class="explain"><div class="flex">${ico(bars ? "book" : "busca")}<h3>${bars ? "Publicações e busca por OAB" : "Novos processos por parte"}</h3></div>
- <p>${bars ? "As publicações do DJEN aparecem em Movimentações. Os processos encontrados por mais de uma inscrição aparecem uma vez na carteira. A cobertura varia por tribunal." : "A vigilância busca processos por amostragem. Na carteira, você escolhe de quais processos quer receber também os atos do tribunal."}</p>
- ${btn("Gerenciar processos da carteira", "visit('portfolio')", "textBtn", "folder")}</div></div>`;
+    const groups = { oab: [], people: [] };
+    src.forEach((s, k) => groups[s.type === "OAB" ? "oab" : "people"].push(k));
+    const indices = bars ? groups.oab : groups.people;
+    const summary = Object.entries(sourceStatuses).map(([key, status]) => {
+        const n = indices.filter((k) => sourceStatus(src[k]) === key).length;
+        const label = status.label.toLowerCase();
+        return n ? count(n, label, label + "s") : "";
+    }).filter(Boolean).join(" · ");
+    const toggle = (key, label) =>
+        `<button type="button" data-focus="sources-${key}" aria-pressed="${key === (bars ? "oab" : "people")}"
+             aria-controls="sourceList" onclick="view.type='${key}';refresh(true)">${label}${countLabel(groups[key].length)}</button>`;
+    const actionStyle = indices.length ? "secondary" : "primary";
+    const manage = bars
+        ? btn("Cadastrar OAB", "sourceEditor()", actionStyle, "plus")
+        : `<a class="${actionStyle}" href="/app/vigilancia">${indices.length ? i("users") + "Gerenciar partes" : i("plus") + "Adicionar parte"}</a>`;
+    return `<div class="sourcePage">
+        <h1 class="barTitle">${bars ? oabMark() : ico("users")}Acompanhamentos</h1>
+        <div class="sourceActions">
+            ${manage}
+            <a class="${indices.length ? "primary" : "secondary"}" href="/app/processos/avisos">${i("bell")}Configurar avisos</a>
+        </div>
+        <div class="switch sourceTabs" role="group" aria-label="Tipo de acompanhamento">
+            ${toggle("oab", oabMark() + '<span><span class="sourceLong">Inscrições </span>OAB</span>')}
+            ${toggle("people", "Pessoas e empresas")}
+        </div>
+        ${indices.length ? `<div class="sourceTools">
+            <span role="status">${summary}</span>
+            ${bars ? `<a href="/app/oab">Gerenciar OABs${i("outward")}</a>` : ""}
+        </div>` : ""}
+        <div class="surface" id="sourceList">${sourceTable(bars, indices)}</div>
+        <div class="sourceFooter">
+            <details>
+                <summary><span>${i("info")}${bars ? "DJEN e busca nos tribunais" : "Como funciona a busca por amostragem?"}</span>${i("arrow")}</summary>
+                <div class="surface">
+                    <p>${bars
+                        ? "As publicações do DJEN aparecem em Movimentações. A busca nos tribunais depende do plano e da cobertura de cada estado. Se duas inscrições apontarem para o mesmo processo, ele aparece uma vez na carteira. Os avisos por e-mail e WhatsApp dependem das suas preferências."
+                        : "A vigilância busca novos processos por amostragem nos tribunais e graus selecionados. Algumas ações podem não aparecer. Para receber também os atos do tribunal, ative o acompanhamento individual na carteira."}</p>
+                    ${btn("Gerenciar processos da carteira", "visit('portfolio')", "textBtn", "folder")}
+                </div>
+            </details>
+            ${btn("Ver movimentações " + i("next"), "openInbox()", "textBtn")}
+        </div>
+    </div>`;
 }
 
 // Quadro investigativo

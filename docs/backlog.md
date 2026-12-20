@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 20/12/2026 — [OAB e alertas no Estúdio](produtos/monitoramento-processos/README.md#estúdio-de-processos) com cartões no celular, tabela no desktop, preferências de avisos no topo e acesso à carteira por inscrição ou vigilância.
+
 - [x] 20/12/2026 — [Selo de cota por fonte](plataforma/design-system/README.md#selo-de-cota-por-fonte) compartilhado entre Consultas, Estúdio, Investigação, Busca de Bens, Clara e Relatórios, com as indisponíveis no fim das listas.
 
 - [x] 20/12/2026 — [OAB e alertas](produtos/monitoramento-processos/README.md#estúdio-de-processos) ao lado de Quadro no Estúdio e com acesso direto pelo painel de Processos e pelo Acervo.

@@ -26,6 +26,9 @@ cases[1].court = "TJPR";
 cases[2].court = "Sem marca";
 cases[3].court = "Imagem indisponível";
 cases[4].origins = ["CPF", "CNPJ", "CNJ"];
+cases[5].origins.push(1, 3);
+cases[6].origins.push(4);
+cases[7].origins.push(5);
 cases[0].degree = 2;
 cases[0].subject = "Locação de imóvel";
 cases[0].value = 12150.25;
@@ -64,7 +67,14 @@ const data = {
         TJPR: { logo: "/images/orgaos/mini/tjpr.webp", fundo: "#193a60", simbolo_largura: 20 },
         "Imagem indisponível": { logo: "/images/orgaos/ausente.png", fundo: "#ffffff" },
     },
-    sources: [{ name: "SP 123456", owner: "Advogada", type: "OAB", on: true }],
+    sources: [
+        { name: "SP 123456", owner: "Advogada", type: "OAB", on: true, states: ["SP", "MS"] },
+        { name: "MS 27481", owner: "Rafael Martins de Oliveira", type: "OAB", on: false, states: ["MS"] },
+        { name: "PR 59002A", owner: null, type: "OAB", on: true, states: ["PR", "SC", "RS", "SP", "MS", "RJ"] },
+        { name: "Sofia Teixeira", doc: "00000023648", docSuffix: "236-48", type: "CPF", on: true, coverage: "TJSP · 1º grau" },
+        { name: "Sofia Teixeira", doc: "00000024725", docSuffix: "247-25", type: "CPF", on: false, ended: true, coverage: "TJSP · 1º grau" },
+        { name: 'EmpreendimentosImobiliariosDoValeDoParaiba <img src="erro">', type: "Nome", on: false, coverage: "TJPR · 2º grau" },
+    ],
     folders: [{ id: 1, name: "Contratos", color: 2 }],
     team: [{ id: 1, name: "Advogada" }],
     feed: { items, more: false },
@@ -84,14 +94,16 @@ const data = {
             done: false,
         })),
 };
-const html = componentes(readFileSync("resources/views/autenticado/processos/estudio.blade.php", "utf8"))
-    .replace(/{{.*?}}/g, "test")
-    .replace(/{!!.*?!!}/, JSON.stringify(data));
+const template = componentes(readFileSync("resources/views/autenticado/processos/estudio.blade.php", "utf8"))
+    .replace(/{{.*?}}/g, "test");
+const html = template.replace(/{!!.*?!!}/, JSON.stringify(data));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
     const errors = [];
     const page = await browser.newPage();
     page.setDefaultTimeout(6000);
+    // A navegação aguarda também fontes e imagens locais interceptadas pelo Playwright.
+    page.setDefaultNavigationTimeout(30000);
     page.on("pageerror", (err) => errors.push(err.message));
     await page.route("**/*", (route) => {
         const url = new URL(route.request().url());
@@ -179,6 +191,8 @@ try {
                         ".briefing",
                         ".dailyList",
                         ".casePages",
+                        ".sourceTabs",
+                        ".sourceTable",
                         ".scheduleItems",
                         ".scheduleList",
                     ];
@@ -256,7 +270,32 @@ try {
             assert.equal(await page.getAttribute('#appbar [aria-current="page"]', "href"), "#alertas");
             assert.equal(await page.locator("#routes a.selected").getAttribute("href"), "#processos");
             await fit(".sourcePage");
-            await logo(".sourcePage .oabMark");
+            await logo(".sourcePage .oabMark:visible");
+            assert.equal(await page.locator('.sourcePage a[href="/app/processos/avisos"]').count(), 1);
+            assert.equal(await page.locator('.sourcePage a[href="/app/oab"]').count(), 1);
+            assert.deepEqual(await page.locator(".sourceTabs .num").allTextContents(), ["3", "3"]);
+            assert.equal(await page.innerText(".sourceTools [role=status]"), "2 ativas · 1 pausada");
+            const rows = page.locator(".sourceTable tbody tr");
+            assert.equal(await rows.count(), 3);
+            assert.equal(await rows.first().locator("button").innerText(), "105 processos");
+            assert.equal(await rows.first().locator(".sourceCoverage").innerText(), "SP, MS");
+            assert.match(await rows.last().innerText(), /Titular não informado/);
+            assert.match(await rows.last().innerText(), /Sem processos/);
+            assert.equal(await rows.last().locator("button").count(), 0);
+            const people = page.locator('[data-focus="sources-people"]');
+            await people.press("Enter");
+            await fit(".sourcePage");
+            assert.equal(await people.getAttribute("aria-pressed"), "true");
+            assert.ok(await people.evaluate((el) => document.activeElement === el));
+            assert.equal(await page.locator('.sourcePage a[href="/app/vigilancia"]').count(), 1);
+            assert.equal(await page.innerText(".sourceTools [role=status]"), "1 ativa · 1 pausada · 1 encerrada");
+            assert.equal(await rows.first().locator("small").innerText(), "CPF final 236-48");
+            assert.equal(await page.locator(".sourceTable img").count(), 0);
+            assert.doesNotMatch(await page.innerText(".sourceTable"), /00000023648/);
+            await click(".sourceFooter summary");
+            assert.match(await page.innerText(".sourceFooter details"), /Algumas ações podem não aparecer/);
+            await click(".sourceFooter summary");
+            await click('[data-focus="sources-oab"]');
 
             await page.goBack();
             await fit(".scheduleList");
@@ -323,11 +362,41 @@ try {
             await page.locator(".eventItem").first().waitFor();
         }
     }
-    // Seleção, paginação local, ausência de polos, escape de HTML e cópia sem usar o clipboard do host.
+    // Cada total abre somente os processos daquela origem, inclusive a primeira OAB e partes homônimas.
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto("http://localhost" + path + "#alertas");
     await page.locator('#appbar a[href="#alertas"][aria-current="page"]').waitFor();
     await page.locator(".sourcePage").waitFor();
+    await click(".sourceTable tbody tr:first-child button");
+    assert.equal(await page.innerText(".removeChip"), "OAB SP 123456");
+    await click(".portfolioTools button:has-text('Filtros')");
+    assert.equal(await page.inputValue("#modal select[name=origin]"), "0");
+    await page.keyboard.press("Escape");
+    await page.goBack();
+    await click('[data-focus="sources-people"]');
+    await click(".sourceTable tbody tr:first-child button");
+    const matches = page.locator(".casePages article");
+    assert.equal(await matches.count(), 1);
+    assert.ok((await matches.innerText()).includes(cases[5].cnj));
+    await click(".portfolioTools button:has-text('Filtros')");
+    const origin = page.locator("#modal select[name=origin]");
+    assert.match(await origin.locator("option:checked").innerText(), /final 236-48/);
+    await origin.selectOption({ label: "CPF final 247-25 · Sofia Teixeira · TJSP · 1º grau" });
+    await click("#modal .primary");
+    assert.equal(await matches.count(), 1);
+    assert.ok((await matches.innerText()).includes(cases[6].cnj));
+    await page.goBack();
+    await page.locator('[data-focus="sources-people"][aria-pressed="true"]').waitFor();
+    await page.setViewportSize({ width: 320, height: 640 });
+    await click(".sourceTable tbody tr:last-child button");
+    assert.equal(await page.locator(".removeChip img").count(), 0);
+    assert.match(await page.innerText(".removeChip"), /<img/);
+    assert.ok(await page.locator("#content").evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    await page.getByRole("button", { name: /Remover filtro de origem/ }).click();
+    assert.equal(await page.locator(".removeChip").count(), 0);
+
+    // Seleção, paginação local, ausência de polos, escape de HTML e cópia sem usar o clipboard do host.
+    await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto("http://localhost" + path + "#quadro");
     await click(".boardName");
     await logo(".boardRef .symbolOnly");
@@ -369,6 +438,31 @@ try {
     await input.fill("");
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("#modal").isVisible(), false);
+
+    // Sem acompanhamentos, a criação ganha destaque e o erro da API preserva a inscrição.
+    await page.setViewportSize({ width: 320, height: 640 });
+    const empty = { ...data, cases: [], sources: [], tasks: [], feed: { items: [], more: false }, latest: [] };
+    await page.route("**/studio?vazio", (route) =>
+        route.fulfill({ contentType: "text/html", body: template.replace(/{!!.*?!!}/, JSON.stringify(empty)) }),
+    );
+    await page.goto("http://localhost" + path + "?vazio#alertas");
+    assert.equal(await page.innerText("#sourceList h2"), "Nenhuma OAB cadastrada");
+    await click('[data-focus="sources-people"]');
+    assert.equal(await page.innerText('.sourceActions a.primary[href="/app/vigilancia"]'), "Adicionar parte");
+    await click('[data-focus="sources-oab"]');
+    await click(".sourceActions button.primary");
+    const bar = page.locator("#modal input[name=bar]");
+    assert.ok(await bar.evaluate((el) => document.activeElement === el));
+    await bar.fill("GO 47081A");
+    await page.route("**/app/oab", (route) => {
+        assert.equal(route.request().method(), "POST");
+        assert.deepEqual(route.request().postDataJSON(), { oab: "GO 47081A" });
+        return route.fulfill({ status: 422, json: { ok: false, erro: "Limite do plano atingido." } });
+    });
+    await click("#modal .primary");
+    assert.equal(await page.innerText("#modal [role=alert]"), "Limite do plano atingido.");
+    assert.equal(await bar.inputValue(), "GO 47081A");
+    assert.ok(await page.locator("#modal .primary").isEnabled());
     assert.deepEqual(errors, []);
     console.log("Estúdio de Processos validado em seis tamanhos e nos dois temas.");
 } finally {
