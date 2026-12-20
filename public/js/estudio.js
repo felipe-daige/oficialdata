@@ -59,9 +59,6 @@
         back: "M20 12H4m7-7-7 7 7 7",
         sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2M12 20v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1",
         rede: "M3 3h6v6H3zM15 3h6v6h-6zM9 15h6v6H9zM6 9v3h12V9m-6 3v3",
-        pessoa: "M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0",
-        empresa:
-            "M3 21h18M5 21V3h10v18m0-12h4v12M8 7h1m2 0h1M8 11h1m2 0h1M8 15h1m2 0h1",
         doc: "M5 3h10l4 4v14H5zM9 11h6M9 15h5",
         busca: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6",
         telefone: "M4 3h4l2 5-3 2q2 5 7 7l2-3 5 2v4q-1 2-5 1Q3 17 3 5Z",
@@ -75,7 +72,9 @@
         link: "M9 14l6-6M9 8l3-3a5 5 0 0 1 7 7l-3 3m-1 1-3 3a5 5 0 0 1-7-7l3-3",
     };
     const icon = (k) =>
-        `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k] || paths.doc}"/></svg>`;
+        k === "pessoa" || k === "empresa"
+            ? identidadeEstudio.icone(k)
+            : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k] || paths.doc}"/></svg>`;
     // Pares do tema autenticado (resources/css/dark-theme.css) no Estúdio independente.
     const badgeColors = {
         blue: ["#eff6ff", "#1d4ed8", "#14243b", "#93c5fd"],
@@ -1039,7 +1038,7 @@
             section("pin", "Onde encontrar",
                 contacts("home", pj ? "Sede" : "Endereços") +
                 contacts("telefone", "Telefones") + contacts("email", "E-mails")) +
-            section("pessoa", pj ? "Cadastro da Empresa" : "Identidade e Dados Pessoais",
+            section(pj ? "empresa" : "pessoa", pj ? "Cadastro da Empresa" : "Identidade e Dados Pessoais",
                 (pj ? preset("cadastro", "CNPJ e Sócios", "doc", "Cadastro e quadro societário")
                     : preset("cadastro_pf", "Situação do CPF", "doc", "Receita Federal")) +
                 (pj ? row("doc", "CNPJ", [
