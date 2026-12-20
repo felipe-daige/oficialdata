@@ -3,7 +3,7 @@
   position: relative;
   isolation: isolate;
   overflow: clip;
-  padding-block: clamp(40px, 4.4vw, 72px);
+  padding-block: clamp(38px, 3.7vw, 60px);
   background: radial-gradient(ellipse at 24% 52%, #13376b 0%, transparent 48%),
     linear-gradient(123deg, #071629, #0c1f3e 62%, #071324);
   background-color: #0a1a33;
@@ -18,7 +18,7 @@
 }
 .home-live .fecho--caso .fecho__in {
   grid-template: "texto ficha" auto "saida ficha" auto / minmax(0, 10fr) minmax(0, 12fr);
-  gap: 24px clamp(40px, 5vw, 84px);
+  gap: 20px clamp(36px, 4.5vw, 72px);
 }
 .caso-chamada, .caso-mapa__instrucao {
   display: flex;
@@ -27,7 +27,7 @@
   font-size: 14px;
 }
 .caso-chamada {
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   color: #9acbff;
   font-weight: 650;
   letter-spacing: .085em;
@@ -35,13 +35,14 @@
 }
 .home-live .caso-chamada svg { width: 21px; height: 21px; flex-basis: 21px; }
 .home-live .fecho--caso .fecho__texto h2 {
-  font-size: clamp(40px, 3.9vw, 56px);
+  font-size: clamp(40px, 3.8vw, 54px);
   letter-spacing: -.047em;
   line-height: 1.06;
 }
 .home-live .fecho--caso .fecho__texto h2 span { display: block; color: #91c3ff; }
 .home-live .fecho--caso .fecho__texto > p {
   max-width: 46ch;
+  margin-top: 12px;
   text-wrap: balance;
   color: #ccd9ee;
   line-height: 1.55;
@@ -51,45 +52,46 @@
 .home-live .fecho--caso .fecho__garantias svg { color: #91c3ff; }
 
 /* Os pinos são opções nativas. Cada linha termina no ponto da imagem que ela identifica. */
-.caso-mapa { margin: 27px 0 0; padding: 0; min-width: 0; border: 0; }
-.caso-mapa__cena {
+.caso-mapa { min-width: 0; padding: 0; margin: 18px 0 0; border: 0; }
+/* Reserva o espaço da arte antes de a imagem carregar. O topo comporta o botão de 44 px e a linha. */
+.home-live .caso-mapa__cena {
   position: relative;
-  width: min(86%, 418px);
-  margin: 0 auto;
-  aspect-ratio: 1.2;
-  isolation: isolate;
-}
-.caso-mapa__cena::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 18% -18% -8%;
-  background: radial-gradient(ellipse, #307cf381, transparent 66%);
+  width: 100%;
+  max-width: 540px;
+  margin-inline: auto;
+  box-sizing: content-box;
+  padding-top: 52px;
+  aspect-ratio: 100 / 44;
+  background: radial-gradient(ellipse 50% 44% at 50% 61%, #3474db54, transparent);
 }
 .home-live .caso-mapa__cena img {
   position: absolute;
-  left: 5%;
-  top: -4%;
-  width: 90%;
+  width: 100%;
+  left: 0;
+  top: 52px;
+  transform: translateY(-15%);
   pointer-events: none;
-  filter: drop-shadow(0 20px 14px #02091b7d);
+  filter: drop-shadow(0 15px 10px #030f2859);
 }
+/* As margens e o preenchimento percentuais acompanham a largura da maquete. */
 .caso-pino {
   position: absolute;
+  top: 0;
   display: grid;
+  padding-bottom: calc(8px + 9%);
   transform: translateX(-50%);
   cursor: pointer;
   color: #102751;
   --brilho: #e6efff;
 }
-.caso-pino--empresa { left: 69.5%; bottom: 90%; --fio: 52%; }
-.caso-pino--imoveis { left: 21%; bottom: 66%; --fio: 125%; }
+.caso-pino--empresa { left: 63%; }
+.caso-pino--imoveis { left: max(17%, 66px); margin-top: 13%; }
 .caso-pino > span {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 7px 14px;
+  padding: 7px 13px;
   gap: 8px;
   min-height: 44px;
   border-radius: 13px;
@@ -122,7 +124,7 @@
   inset: 0 0 auto;
   opacity: 0;
   width: 100%;
-  height: calc(100% + var(--fio) + 42px);
+  height: calc(100% + 42px);
   z-index: 1;
 }
 .caso-pino input:focus-visible + span { outline: 3px solid #b7eaff; outline-offset: 5px; }
@@ -134,9 +136,9 @@
   pointer-events: none;
   transform: translateX(-50%);
 }
-.caso-pino::before { top: 100%; height: var(--fio); width: 2px; background: var(--brilho); box-shadow: 0 0 0 1px #0f3069aa; }
+.caso-pino::before { top: 44px; bottom: 0; width: 2px; background: var(--brilho); box-shadow: 0 0 0 1px #0f3069aa; }
 .caso-pino::after {
-  top: calc(100% + var(--fio) - 7px);
+  bottom: -7px;
   width: 14px;
   height: 14px;
   border-radius: 50%;
@@ -145,7 +147,7 @@
   box-shadow: 0 0 0 4px #2257b666;
 }
 .caso-pino:has(:checked)::after { background: #63f0d4; box-shadow: 0 0 0 4px #166ae9cc, 0 0 16px #4defef; }
-.caso-mapa__instrucao { justify-content: center; text-align: center; color: #c5d7f2; gap: 6px; }
+.caso-mapa__instrucao { margin-top: 8px; justify-content: center; text-align: center; color: #c5d7f2; gap: 6px; }
 .home-live .caso-mapa__instrucao svg { width: 20px; height: 20px; flex-basis: 20px; color: #9acbff; }
 
 /* Pasta azul, folha e cabeçalho com a mesma gravura do topo. */
@@ -164,7 +166,7 @@
   --tinta: #122442;
   --apoio: #51637f;
   --linha: #dbe5f2;
-  --margem: clamp(18px, 2vw, 30px);
+  --margem: clamp(16px, 1.8vw, 26px);
   line-height: 1.35;
 }
 .caso-pasta::before, .caso-pasta::after {
@@ -187,13 +189,15 @@
   gap: 9px;
 }
 .caso-pasta figcaption {
-  justify-content: space-between;
-  padding: 8px var(--margem);
+  gap: 18px;
+  padding: 7px var(--margem);
   color: white;
   font-size: 17px;
   letter-spacing: -.02em;
   font-weight: 650;
 }
+.caso-pasta__marca { margin-right: auto; }
+.caso-pasta__curto { display: none; }
 .caso-pasta figcaption > span::before {
   content: "";
   flex: 0 0 28px;
@@ -216,7 +220,7 @@
 .caso-pasta figcaption a:focus-visible { outline: 3px solid #c8e1ff; outline-offset: 3px; }
 
 .caso-ficha {
-  padding: 0 var(--margem) 18px;
+  padding: 0 var(--margem) 14px;
   border-radius: 16px;
   background: white;
   color: var(--tinta);
@@ -229,7 +233,7 @@
   align-items: center;
   gap: 14px;
   margin-inline: calc(-1 * var(--margem));
-  padding: 21px var(--margem);
+  padding: 15px var(--margem);
   background:
     linear-gradient(110deg, #fff 0, #fff 38%, #f4f8ffc7 77%, #e3eeff9c),
     repeating-radial-gradient(ellipse 105% 160% at 94% -89%, #a4c2ec 1px, #fff 2px 4px);
@@ -258,7 +262,7 @@
   border-radius: 14px;
   background: linear-gradient(115deg, #f3f7ff, #e4efff);
 }
-.caso-destaque__item { position: relative; display: flex; gap: 16px; padding: 16px 20px; align-items: center; }
+.caso-destaque__item { position: relative; display: flex; gap: 16px; padding: 12px 16px; align-items: center; }
 .caso-destaque__item::after {
   content: "";
   position: absolute;
@@ -270,11 +274,10 @@
   border-radius: 0 14px 14px 0;
 }
 .caso-destaque__item--imoveis::after { background-image: url("../images/landing/home/imovel-caso.svg"); }
-.home-live .caso-destaque__item svg { flex-basis: 46px; width: 46px; height: 46px; }
+.home-live .caso-destaque__item svg { flex-basis: 42px; width: 42px; height: 42px; }
 .caso-destaque strong { display: block; color: #113c8c; font-size: 20px; letter-spacing: -.03em; }
 .caso-destaque__item > div > span { display: block; font-size: 14px; color: #395981; margin-top: 3px; }
-.caso-ficha__titulo { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; gap: 6px; }
-.home-live .caso-ficha h3 { color: var(--tinta); font-weight: 650; font-size: 17px; letter-spacing: -.025em; line-height: 1.2; }
+.home-live .caso-ficha h3 { color: var(--tinta); font-weight: 700; font-size: 16px; line-height: 1.3; letter-spacing: -.025em; }
 .caso-fontes {
   display: inline-flex;
   gap: 8px;
@@ -283,14 +286,15 @@
   font-size: 14px;
   flex-shrink: 0;
   font-weight: 550;
-  color: var(--azul);
+  color: white;
+  letter-spacing: 0;
   cursor: pointer;
 }
 .caso-fontes input {
   position: relative;
   appearance: none;
-  background: #dae6f7;
-  box-shadow: inset 0 0 0 1px #899ebd;
+  background: #15377e;
+  box-shadow: inset 0 0 0 1px #a3caff;
   border-radius: 999px;
   width: 34px;
   height: 20px;
@@ -305,39 +309,74 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #334f7a;
+  background: #fff;
 }
-.caso-fontes input:checked { background: #1859c7; box-shadow: none; }
-.caso-fontes input:checked::after { transform: translateX(14px); background: #fff; }
+.caso-fontes input:checked { background: #81f4da; box-shadow: none; }
+.caso-fontes input:checked::after { transform: translateX(14px); background: #103865; }
 .caso-fontes:hover span { text-decoration: underline; text-underline-offset: 3px; }
-.caso-fontes input:focus-visible { outline: 3px solid #3c79e5; outline-offset: 3px; }
-.caso-linhas, .caso-alertas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
-.caso-linhas { border-top: 1px solid var(--linha); margin-bottom: 20px; }
+.caso-fontes input:focus-visible { outline: 3px solid #cae3ff; outline-offset: 3px; }
+/* Identificação à esquerda e vínculos à direita, cada fonte junto ao seu resultado. */
+.caso-grupos, .caso-alertas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 32px;
+}
+.caso-grupos {
+  margin-block: 18px 12px;
+  background: linear-gradient(var(--linha), var(--linha)) center / 1px 100% no-repeat;
+}
+/* Alinha as duas colunas mesmo quando uma fonte ocupa duas linhas. */
+@supports (grid-template-rows: subgrid) {
+  .caso-grupos > div, .caso-linhas { display: grid; grid-template-rows: subgrid; }
+  .caso-grupos > div { grid-row: span 5; }
+  .caso-linhas { grid-row: span 4; }
+}
+.caso-grupos h3 { margin-bottom: 5px; }
 .caso-linhas li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 3px 7px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--linha);
+  gap: 2px 6px;
+  min-height: 39px;
+  padding: 8px 0;
+  border-top: 1px solid var(--linha);
 }
-.home-live .caso-linhas svg { color: #5977a4; }
+.caso-linhas li:first-child { border-top: none; }
 .caso-linhas .fecho-linha__rotulo, .caso-linhas__origem, .caso-alertas span { font-size: 14px; color: var(--apoio); }
-.caso-linhas strong { font-weight: 600; font-size: 15px; }
-.caso-linhas__origem { grid-column: 2 / -1; color: var(--azul); }
-.caso-alertas { gap: 10px; margin-block: 12px 15px; }
-.caso-alertas li { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; border: 1px solid #f4d5a5; background: #fffbf3; }
-.home-live .caso-alertas svg { flex-basis: 33px; width: 33px; height: 33px; }
-.caso-alertas strong { display: block; color: #8d3d05; font-size: 18px; letter-spacing: -.02em; }
+.caso-linhas strong {
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -.018em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.caso-regular { color: #087258; display: inline-flex; align-items: center; gap: 6px; }
+.caso-regular::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #0f9775; }
+.caso-linhas__origem { grid-column: 1/-1; justify-self: end; color: var(--azul); }
+.caso-atencao {
+  border: 1px solid #f4d9ac;
+  border-radius: 13px;
+  background: linear-gradient(105deg, #fff9ec, #fffcf7);
+  padding: 12px 16px 14px;
+}
+.home-live .caso-atencao h3 { color: #854411; font-size: 14px; letter-spacing: .03em; text-transform: uppercase; }
+.caso-alertas {
+  margin-top: 10px;
+  background: linear-gradient(#edcfa5, #edcfa5) center / 1px 100% no-repeat;
+}
+.caso-alertas li { display: flex; align-items: center; gap: 12px; }
+.home-live .caso-alertas svg { flex-basis: 34px; width: 34px; height: 34px; }
+.caso-alertas strong { color: var(--tinta); font-size: 20px; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
 .caso-alertas span { display: block; }
-.home-live .caso-nada { display: flex; align-items: center; gap: 7px; color: #275d51; font-size: 14px; }
+.caso-alertas span:first-child { font-weight: 600; color: #774519; }
+.home-live .caso-nada { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; color: #23584c; }
 .home-live .caso-nada svg { color: #08785a; width: 18px; height: 18px; flex-basis: 18px; }
 
 /* A ficha continua legível sem script e mostra os dois vínculos em navegadores sem :has(). */
 @supports selector(:has(*)) {
   .fecho--caso:has(.caso-pino--imoveis input:checked) .caso-destaque__item--empresa,
   .fecho--caso:has(.caso-pino--empresa input:checked) .caso-destaque__item--imoveis { display: none; }
-  .caso-ficha:not(:has(.caso-fontes input:checked)) .caso-linhas__origem {
+  .caso-pasta:not(:has(.caso-fontes input:checked)) .caso-linhas__origem {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -357,19 +396,19 @@
 }
 @media (min-width: 1100px) {
   .home-live .fecho--caso .fecho__in { grid-template-rows: max-content 1fr; }
-  .caso-pasta { margin-top: 22px; }
+  .caso-pasta { margin-top: 12px; }
 }
-@media (min-width: 1100px) and (max-width: 1240px), (max-width: 699px) {
-  .caso-linhas { column-gap: 20px; }
-  .home-live .caso-linhas li > svg { display: none; }
-  .caso-linhas li { grid-template-columns: minmax(0, 1fr) auto; column-gap: 5px; }
-  .caso-linhas__origem { grid-column: 1 / -1; }
+@media (min-width: 1100px) and (max-width: 1240px) {
+  .caso-grupos, .caso-alertas { column-gap: 24px; }
+  .caso-linhas strong { font-size: 14px; }
+  .caso-pasta figcaption { gap: 12px; }
+  .caso-pasta figcaption a { padding-inline: 11px; }
 }
 @media (min-width: 700px) and (max-width: 1099px) {
   .home-live .fecho--caso .fecho__in {
     max-width: 800px;
     grid-template: "texto" "ficha" "saida" / minmax(0, 1fr);
-    row-gap: 46px;
+    row-gap: 34px;
   }
   .fecho--caso .fecho__texto {
     display: grid;
@@ -379,12 +418,16 @@
   }
   .caso-chamada { align-self: end; }
   .fecho--caso .caso-mapa { grid-column: 2; grid-row: 1 / -1; align-self: center; margin: 0; }
-  .caso-mapa__cena { width: min(100%, 360px); }
   .fecho--caso .fecho__saida { justify-self: center; }
   .fecho--caso .fecho__garantias { justify-content: center; }
 }
+@media (max-width: 767px) {
+  .caso-pino > span { font-size: 14px; padding: 5px 9px; gap: 5px; }
+  .caso-pino--empresa { left: 68%; }
+  .caso-pino--imoveis { margin-top: 12%; left: max(17%, 60px); }
+}
 @media (max-width: 699px) {
-  .home-live .fecho--caso { padding-block: 26px; }
+  .home-live .fecho--caso { padding-block: 22px; }
   .home-live .fecho--caso .fecho__in {
     max-width: 510px;
     grid-template: "texto" "ficha" "saida" / minmax(0, 1fr);
@@ -394,42 +437,39 @@
   .home-live .fecho--caso .fecho__texto h2 { font-size: clamp(32px, 8.6vw, 40px); }
   .home-live .fecho--caso .fecho__texto > p { font-size: 16px; line-height: 1.4; margin: 10px auto 0; }
   .caso-chamada { justify-content: center; margin-bottom: 9px; }
-  .caso-mapa { margin: 44px 0 9px; }
-  .caso-mapa__cena { width: min(88%, 315px); aspect-ratio: 1.45; }
-  .home-live .caso-mapa__cena img { width: 75%; left: 12.5%; }
-  .caso-pino--imoveis { left: 23%; --fio: 78%; bottom: 67%; }
-  .caso-pino--empresa { left: 69%; --fio: 27%; bottom: 92%; }
-  .caso-pino > span { font-size: 14px; padding: 5px 10px; gap: 5px; }
+  .caso-mapa { margin: 18px 0 10px; }
+  .home-live .caso-mapa__cena { max-width: 410px; }
   .caso-mapa__instrucao { line-height: 1.3; }
   .caso-pasta { --margem: 14px; padding: 0 3px 3px; border-radius: 16px; }
   .caso-pasta::before { inset: -9px 2.5% 3% -.7%; transform: rotate(-1.1deg); }
-  .caso-pasta figcaption { font-size: 15px; line-height: 1.2; padding-block: 5px; gap: 6px; }
+  .caso-pasta figcaption { font-size: 15px; line-height: 1.2; padding-block: 5px; gap: 12px; }
+  .caso-fontes { gap: 6px; }
+  .caso-fontes input { width: 32px; }
+  .caso-fontes input:checked::after { transform: translateX(12px); }
   .caso-pasta figcaption > span { gap: 6px; }
   .caso-pasta figcaption > span::before { flex-basis: 22px; height: 22px; }
-  .caso-pasta figcaption a { padding-inline: 10px; flex-shrink: 0; gap: 6px; }
+  .caso-pasta figcaption a { padding-inline: 9px; flex-shrink: 0; gap: 6px; }
   .caso-pasta figcaption a .caso-pdf__longo { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   .caso-ficha { padding-bottom: 10px; border-radius: 13px; }
-  .caso-cab { padding-block: 12px; gap: 4px 9px; display: grid; grid-template-columns: auto 1fr; }
+  .caso-cab { padding-block: 10px; gap: 4px 9px; display: grid; grid-template-columns: auto 1fr; }
   .caso-cab__selo { width: 40px; height: 40px; font-size: 16px; }
   .caso-cab__nome strong { font-size: 19px; }
   .caso-cab__meta { grid-column: 1/-1; display: flex; justify-content: space-between; margin: 2px 0 0; }
-  .caso-destaque__item { padding: 12px; gap: 10px; min-height: 68px; }
+  .caso-destaque__item { padding: 10px; gap: 10px; min-height: 68px; }
   .caso-destaque__item::after { background-size: auto 100%; width: min(26%, 104px); }
   .caso-destaque__registro { display: none; }
   .caso-destaque strong { font-size: 17px; }
   .caso-destaque__item > div > span { margin-top: 2px; line-height: 1.25; }
   .home-live .caso-destaque__item svg { flex-basis: 34px; width: 34px; height: 34px; }
-  .home-live .caso-ficha h3 { font-size: 16px; }
-  .caso-ficha__titulo { margin-top: 3px; }
-  .caso-fontes { gap: 6px; }
-  .caso-linhas { column-gap: 8px; line-height: 1.3; margin-bottom: 14px; }
-  .caso-linhas li { align-content: start; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 6px 0; }
-  .caso-linhas strong { font-size: 14px; }
-  .caso-linhas__origem { line-height: 1.35; }
-  .caso-alertas { gap: 6px; margin-block: 8px 10px; }
-  .caso-alertas span { letter-spacing: -.02em; }
-  .caso-alertas li { padding: 9px 6px; border-radius: 10px; }
-  .caso-alertas strong { font-size: 16px; }
+  .caso-grupos { column-gap: 20px; margin-block: 13px 8px; }
+  .home-live .caso-grupos h3 { font-size: 15px; min-height: 2.45em; line-height: 1.2; margin: 0; text-wrap: balance; }
+  .caso-linhas li { grid-template-columns: minmax(0, 1fr); line-height: 1.25; padding: 5px 0; gap: 1px; }
+  .caso-linhas strong { font-size: 15px; text-align: left; }
+  .caso-linhas__origem { justify-self: start; }
+  .caso-atencao { padding: 10px; }
+  .caso-alertas { column-gap: 20px; margin-top: 6px; }
+  .caso-alertas strong { font-size: 17px; }
+  .caso-alertas span { letter-spacing: -.025em; }
   .home-live .caso-alertas svg { display: none; }
   .home-live .caso-nada { align-items: flex-start; line-height: 1.35; }
   .home-live .fecho--caso .fecho__acoes { gap: 2px; }
@@ -437,20 +477,34 @@
   .home-live .fecho--caso .fecho__garantias { gap: 4px 10px; margin-top: 6px; justify-content: center; }
   .home-live .fecho--caso .fecho__garantias li { gap: 4px; }
 }
+@media (min-width: 436px) and (max-width: 699px) {
+  .home-live .caso-grupos h3 { min-height: auto; margin-bottom: 5px; }
+}
+@media (max-width: 489px) {
+  .caso-pasta__titulo { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .caso-pasta__curto { display: inline; }
+}
 @media (max-width: 419px) {
   .caso-destaque__item::after { display: none; }
 }
-@media (max-width: 370px) {
-  .caso-mapa { margin-top: 52px; }
-  .caso-pino--imoveis { bottom: 63%; --fio: 52%; }
-  .caso-pino--empresa { bottom: 96%; --fio: 38%; }
-  .caso-pasta { --margem: 10px; }
-  .caso-pasta figcaption > span::before, .home-live .caso-mapa__instrucao svg { display: none; }
-  .caso-pino > span { padding-inline: 7px; }
+@media (max-width: 389px) {
+  .caso-pasta figcaption a svg { display: none; }
+}
+@media (max-width: 375px) {
+  .caso-pasta { --margem: 9px; }
+  .caso-pasta figcaption { gap: 8px; }
   .caso-pino > span::before { display: none; }
-  .caso-alertas { grid-template-columns: minmax(0, 1fr); }
-  .caso-alertas li > div { display: grid; align-items: center; grid-template-columns: 1fr auto; width: 100%; }
-  .caso-alertas li > div > span:last-child { grid-column: 1/-1; }
+  .caso-pino--empresa { left: 70%; }
+  .caso-pino--imoveis { left: max(17%, 54px); }
+  .caso-grupos { column-gap: 14px; }
+  .caso-linhas strong { font-size: 14px; }
+  .caso-alertas { column-gap: 16px; }
+  .caso-alertas strong { font-size: 15px; }
+  .home-live .caso-mapa__instrucao svg { display: none; }
+}
+@media (max-width: 349px) {
+  .caso-pasta figcaption { gap: 6px; }
+  .caso-pasta figcaption a { padding-inline: 7px; }
 }
 @media (forced-colors: active) {
   .caso-fontes input::after { content: none; }

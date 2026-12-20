@@ -4,6 +4,8 @@
     // um com uma frase, duas linhas de etiquetas e um resultado de EXEMPLO (dados fictícios). Etiqueta
     // com chave só aparece se a fonte está no catálogo público; `destaques` aparecem sempre (são
     // campos ou recursos de uma fonte já listada). Chaves conferidas no catálogo em 09/12/2026.
+    // Os resultados são ilustrativos. Cada exemplo pode reunir mais de uma consulta.
+    $logos = collect(\App\Support\Landing\PaginasPublico::logos(['receita_federal', 'onr', 'tjsp', 'cenprot']))->keyBy('chave');
     $assuntos = [
         [
             'id' => 'cat-pessoas', 'titulo' => 'Pessoas', 'alvo' => 'uma pessoa',
@@ -13,9 +15,14 @@
                 'historico_veicular' => 'Veículos', 'obito_registro' => 'Óbito',
             ],
             'destaques' => ['Telefone e endereço', 'Renda presumida'],
+            'origens' => ['receita_federal', 'onr'],
             'exemplo' => [$ficha['nome'], $ficha['documento'], 'Receita Federal e Registro de Imóveis', [
-                ['Situação do CPF', $ficha['linhas']['cpf']['valor'], 'ok'], [$ficha['linhas']['vinculo']['valor'].' da', $ficha['linhas']['empresa']['valor'], 'n'],
-                ['Imóveis', $ficha['linhas']['imoveis']['valor'], 'n'], ['Veículos', '1 veículo', 'n'],
+                ['Situação do CPF', $ficha['linhas']['cpf']['valor'], 'ok'],
+                [$ficha['linhas']['vinculo']['valor'].' da', $ficha['linhas']['empresa']['valor'], 'n'],
+                ['Imóveis', $ficha['linhas']['imoveis']['valor'], 'n'],
+                ['Veículo', $ficha['linhas']['veiculo']['valor'], 'n'],
+                ['Processos', $ficha['atencao']['processos']['valor'], 'w'],
+                ['Protestos', $ficha['atencao']['protestos']['valor'], 'w'],
             ]],
         ],
         [
@@ -26,8 +33,14 @@
                 'cnd_estadual' => 'CND estadual', 'crf_fgts' => 'FGTS', 'pesquisa_previa_bens' => 'Imóveis',
                 'protestos' => 'Protestos', 'pgfn_devedores' => 'Dívida ativa',
             ],
-            'exemplo' => ['Alfa Logística Ltda.', 'CNPJ 00.000.000/0001-00', 'Receita, Sefaz, Caixa e cartórios', [
-                ['Situação', 'Ativa', 'ok'], ['Sócios', '3', 'n'], ['CND estadual', 'Negativa', 'ok'], ['Protestos', 'R$ 3.200,00', 'w'],
+            'origens' => ['receita_federal', 'cenprot'],
+            'exemplo' => ['Alfa Logística Ltda.', 'CNPJ 00.000.000/0001-00', 'Receita Federal e cartórios de protesto', [
+                ['Situação cadastral', 'Ativa', 'ok'],
+                ['Quadro societário', '3 sócios', 'n'],
+                ['Sócia identificada', $ficha['nome'], 'n'],
+                ['Capital social', 'R$ 100 mil', 'n'],
+                ['Imóveis', '1 matrícula', 'n'],
+                ['Protestos', 'R$ 3.200,00', 'w'],
             ]],
         ],
         [
@@ -41,8 +54,14 @@
                 'pesquisa_previa_bens' => 'Imóveis por CPF ou CNPJ', 'registradores_cadeia_dominial' => 'Cadeia dominial',
                 'car_imovel' => 'Imóvel rural (CAR)', 'spu_dados_imoveis' => 'Terrenos da União',
             ],
-            'exemplo' => ['Matrícula 12.345', '1º Registro de Imóveis de São Paulo', 'Direto do cartório · PDF com fé pública', [
-                ['Proprietária', $ficha['nome'], 'n'], ['Ônus', 'Alienação fiduciária', 'w'], ['IPTU', 'Em dia', 'ok'], ['Inteiro teor', 'PDF pronto', 'n'],
+            'origens' => ['onr'],
+            'exemplo' => ['Matrícula 12.345', '1º Registro de Imóveis de São Paulo', 'Registro de Imóveis', [
+                ['Proprietária', $ficha['nome'], 'n'],
+                ['Tipo de imóvel', 'Casa', 'n'],
+                ['Área construída', '128 m²', 'n'],
+                ['Último registro', 'R.4', 'n'],
+                ['Ônus', 'Alienação fiduciária', 'w'],
+                ['Inteiro teor', 'PDF disponível', 'ok'],
             ]],
         ],
         [
@@ -54,8 +73,14 @@
                 'certidao_tjsp_criminal' => 'Certidões criminais', 'certidao_trf' => 'Justiça Federal',
                 'ceat_trt' => 'Trabalhista', 'certidao_tjsp_falencias' => 'Falências',
             ],
-            'exemplo' => [$ficha['nome'], 'Busca nacional de processos', 'Tribunais estaduais, federais e do trabalho', [
-                ['Processos', $ficha['atencao']['processos']['valor'], 'w'], ['TJSP', '2 cíveis', 'n'], ['TRF3', '1 cível', 'n'], ['Trabalhista', 'Nada consta', 'ok'],
+            'origens' => ['tjsp'],
+            'exemplo' => [$ficha['nome'], 'Processos por CPF', 'TJSP e TRF3', [
+                ['Processos', $ficha['atencao']['processos']['valor'], 'n'],
+                ['TJSP', '2 ações', 'n'],
+                ['TRF3', '1 ação', 'n'],
+                ['Ação em destaque', 'Execução de título', 'w'],
+                ['Vara', '1ª Cível de Campinas', 'n'],
+                ['Último movimento', 'Intimação', 'w'],
             ]],
         ],
         [
@@ -66,17 +91,30 @@
                 'cadin_nacional' => 'CADIN', 'ceis' => 'Sanções', 'sit_trabalho_escravo' => 'Trabalho escravo',
                 'ibama_embargos' => 'Embargos ambientais', 'ofac_sancoes' => 'Listas internacionais',
             ],
-            'exemplo' => [$ficha['nome'], $ficha['documento'], 'Cartórios, PGFN, CADIN e cadastros do governo', [
-                ['Protestos', $ficha['atencao']['protestos']['valor'], 'w'], ['Dívida ativa', 'Nada consta', 'ok'], ['CADIN', 'Nada consta', 'ok'], ['Sanções', 'Nada consta', 'ok'],
+            'origens' => ['cenprot'],
+            'exemplo' => [$ficha['nome'], $ficha['documento'], 'Cartórios de protesto', [
+                ['Protestos', '2 títulos', 'w'],
+                ['Valor total', $ficha['atencao']['protestos']['valor'], 'w'],
+                ['1º título', 'R$ 2.780,00', 'n'],
+                ['2º título', 'R$ 1.600,00', 'n'],
+                ['Cartórios', '2 em Campinas', 'n'],
+                ['Mais recente', '04/12/2026', 'n'],
             ]],
         ],
         [
             'id' => 'cat-veiculos', 'titulo' => 'Veículos', 'alvo' => 'um veículo',
             'frase' => 'Há alguma restrição sobre o veículo?',
             'exemplos' => ['historico_veicular' => 'Veículos por CPF ou CNPJ'],
-            'destaques' => ['Placa e chassi', 'Marca e modelo', 'Valor na FIPE', 'Renajud', 'Gravame', 'Roubo e furto'],
-            'exemplo' => ['Placa ABC1D23', 'Hatch 2021', 'Consulta pela placa ou pelo documento', [
-                ['Tabela FIPE', 'R$ 68.900,00', 'n'], ['Renajud', 'Nada consta', 'ok'], ['Gravame', 'Ativo', 'w'], ['Roubo e furto', 'Nada consta', 'ok'],
+            'destaques' => ['Placa e chassi', 'Marca e modelo', 'Ano e município', 'Proprietário', 'Restrições', 'Último CRV'],
+            'origens' => [],
+            // A confirmação por placa exige liberação por conta, além da pesquisa por documento.
+            'exemplo' => ['Placa ABC•D23', 'Hatch · 2021', 'A consulta por placa exige liberação da conta.', [
+                ['Proprietária', $ficha['nome'], 'n'],
+                ['Situação', 'Em circulação', 'ok'],
+                ['Município', 'Campinas, SP', 'n'],
+                ['Final do chassi', '•••••4812', 'n'],
+                ['Último CRV', '18/05/2023', 'n'],
+                ['Transferência', 'Bloqueada', 'w'],
             ]],
         ],
     ];
@@ -130,18 +168,28 @@
                         </div>
                     </div>
                     <div class="descobre__exemplo" data-descobre-exemplo>
+                        <div class="descobre__marca">
+                            <x-brand-lockup size="xs" tone="inverse" />
+                            <span>Exemplo fictício</span>
+                        </div>
                         <div class="descobre__carga" aria-hidden="true"><i></i></div>
                         <div class="descobre__ex-cab">
                             <span class="descobre__ex-icone" aria-hidden="true"><svg aria-hidden="true"><use href="#od-{{ $assunto['id'] }}"/></svg></span>
                             <div><p class="descobre__ex-titulo">{{ $exTitulo }}</p><p class="descobre__ex-sub">{{ $exSub }}</p></div>
-                            <span class="descobre__ex-selo">Exemplo</span>
                         </div>
                         @foreach ($exLinhas as $j => [$rotulo, $valor, $tom])
-                            <div class="descobre__linha" data-descobre-linha @if ($j >= 3) data-descobre-linha-extra @endif style="--atraso: {{ number_format(0.45 + $j * 0.2, 2, '.', '') }}s">
+                            <div class="descobre__linha" data-descobre-linha style="--atraso: {{ number_format(0.16 + $j * 0.07, 2, '.', '') }}s">
                                 <span>{{ $rotulo }}</span><strong class="descobre__valor descobre__valor--{{ $tom }}">{{ $valor }}</strong>
                             </div>
                         @endforeach
-                        <p class="descobre__ex-rodape">{{ $exRodape }}</p>
+                        <p class="descobre__ex-rodape">
+                            @foreach ($assunto['origens'] as $origem)
+                                @if (isset($logos[$origem]))
+                                    <img src="{{ $logos[$origem]['url'] }}" alt="" title="{{ $logos[$origem]['nome'] }}" height="24" loading="lazy" decoding="async">
+                                @endif
+                            @endforeach
+                            <span>{{ $exRodape }}</span>
+                        </p>
                     </div>
                 </article>
             @endforeach

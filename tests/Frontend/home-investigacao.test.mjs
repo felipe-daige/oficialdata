@@ -81,7 +81,12 @@ async function medirCategoria(page) {
     await aba.click();
     assert.equal(await aba.getAttribute('aria-selected'), 'true');
     alturas.push(await page.locator('[data-descobre-paineis]').evaluate(el => el.getBoundingClientRect().height));
-    assert.equal(await page.locator('[data-descobre-painel]:visible').count(), 1);
+    const painel = page.locator('[data-descobre-painel]:visible');
+    assert.equal(await painel.count(), 1);
+    assert.equal(await painel.locator('[data-descobre-linha]:visible').count(), 6);
+    const marca = painel.locator('.descobre__marca img:visible');
+    assert.equal(await marca.getAttribute('src'), new URL('/binary_files/logo/oficialdata-symbol-white.png', base).href);
+    await marca.evaluate(img => img.decode());
   }
   assert.equal(new Set(alturas).size, 1, `Alturas por categoria: ${alturas}`);
   return alturas;
@@ -128,6 +133,14 @@ async function testarCaso(page) {
   const empresa = secao.getByRole('radio', {name: 'Alfa Logística'});
   const imoveis = secao.getByRole('radio', {name: '2 matrículas'});
   await secao.locator('.caso-mapa img').evaluate(img => { img.loading = 'eager'; return img.decode(); });
+  const cena = await secao.locator('.caso-mapa__cena').boundingBox();
+  const arte = await secao.locator('.caso-mapa img').boundingBox();
+  assert.ok(arte.width > 240 && Math.abs(cena.width - arte.width) <= 1, 'A maquete deve preencher a cena');
+  assert.ok(Math.abs(cena.height - (52 + arte.width * 0.44)) <= 1, 'A maquete deve reservar espaço para os dois vínculos');
+  const margemPdf = await secao.locator('figcaption').evaluate(cab =>
+    cab.getBoundingClientRect().right - cab.querySelector('a').getBoundingClientRect().right,
+  );
+  assert.ok(margemPdf >= 8, 'O PDF deve caber no cabeçalho da ficha');
   await rolarAte(page, '.caso-mapa');
   assert.equal(await empresa.isChecked(), true);
   assert.match(await destaque.innerText(), /Sócia da Alfa Logística[\s\S]+Receita Federal/);
@@ -255,8 +268,8 @@ async function testarPagina(caminho, width, height, theme) {
       const icones = await page.locator(':is(#topo, #descobre) use[href^="#od-cat-"]').evaluateAll(lista =>
         lista.filter(icone => icone.ownerSVGElement.getClientRects().length).map(icone => icone.getBBox().width),
       );
-      // As seis cópias no cabeçalho dos resultados ficam ocultas no celular.
-      assert.equal(icones.length, width < 440 ? 10 : 16);
+      // Quatro ícones no topo, seis no seletor e seis nos cabeçalhos dos resultados.
+      assert.equal(icones.length, 16);
       assert.ok(icones.every(largura => largura > 0), 'Ícone de assunto sem desenho');
       const exemplo = await page.locator('#fechamento use[href^="#od-cat-"]').evaluateAll(lista =>
         lista.filter(icone => icone.ownerSVGElement.getClientRects().length).map(icone => icone.getBBox().width),
@@ -284,11 +297,15 @@ async function testarPagina(caminho, width, height, theme) {
       assert.equal(api.cruza, false, 'Blocos da seção da API sobrepostos');
       if (width === 390) {
         // Tetos medidos na revisão do PR #356 (10/12/2026): seções novas não podem crescer sem ninguém ver.
-        const tetos = {descobre: 1400, 'como-funciona': 780, planos: 980, api: 1060, fechamento: 1300};
+        const tetos = {descobre: 1400, 'como-funciona': 780, planos: 980, api: 1060, fechamento: 1270};
         for (const [id, teto] of Object.entries(tetos)) {
           const altura = await page.locator(`#${id}`).evaluate(el => el.getBoundingClientRect().height);
           assert.ok(altura <= teto, `#${id} com ${Math.round(altura)} px a 390 (teto ${teto})`);
         }
+      }
+      if (width === 1440) {
+        const caso = await page.locator('#fechamento').boundingBox();
+        assert.ok(caso.height <= 820, `Ficha com ${Math.round(caso.height)} px a 1440`);
       }
       if (width >= 1100) {
         const faixa = await page.locator('#para-quem').boundingBox();

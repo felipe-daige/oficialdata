@@ -16,7 +16,8 @@ A home (`resources/views/landing_page/paginas/inicio.blade.php`) usa o exemplo f
 
 - [x] 20/12/2026 — “Quem você quer investigar?” abre a home. “Iniciar investigação” leva ao cadastro gratuito e preserva o perfil nas páginas por público. O visitante também pode consultar um CNPJ sem cadastro, falar com um especialista ou abrir a ficha com PDF.
 - [x] 20/12/2026 — A ficha de investigação reúne uma gravura de lupa sobre um documento e quatro resultados de Maria. Cada linha leva ao assunto correspondente em “O que você descobre”. Só a gravura do topo tem prioridade de carregamento. A ficha, as abas e os exemplos reutilizam os seis ícones SVG de `partials/home/icones-assuntos.blade.php`.
-- [x] 20/12/2026 — “O que o CPF de Maria revela?” é o fechamento interativo da home. Selecione na maquete a Alfa Logística ou as duas matrículas para destacar o vínculo e sua origem. “Ver fontes” mostra as origens das oito linhas da ficha. O PDF de exemplo e os pontos de atenção permanecem visíveis. A maquete carrega sob demanda.
+- [x] 20/12/2026 — “O que você descobre” mostra seis resultados fictícios em cada um dos seis assuntos, inclusive no celular. Os exemplos e as três telas de “Como funciona” usam a marca OficialData. As marcas das fontes vêm de `PaginasPublico::logos()` quando disponíveis. Em Veículos, o exemplo de confirmação por placa indica a liberação por conta. Os campos seguem `ConfirmacaoVeicularFonte` e não anunciam a consulta à FIPE, que está fora da oferta pública.
+- [x] 20/12/2026 — Em “O que o CPF de Maria revela?”, selecione a Alfa Logística ou as duas matrículas na maquete horizontal para destacar o vínculo e sua origem. A ficha separa “Dados pessoais” de “Patrimônio e vínculos”. “Ver fontes”, ao lado do PDF, mostra as origens dos oito campos. Processos e protestos ficam sempre visíveis. A maquete carrega sob demanda.
 - A seleção usa controles nativos e `:has()` em `public/css/home-caso.css`. Sem JavaScript, clique, toque e teclado continuam disponíveis. Em navegadores sem `:has()`, os dois vínculos e as origens aparecem juntos. As quatro páginas por público mantêm as fichas próprias.
 - “Como funciona” retoma “Do documento ao comprovante.” com três telas em HTML. Elas mostram a entrada do documento, a seleção de consultas e a origem do resultado. O exemplo lembra que o preço aparece antes da confirmação, pois varia conforme a consulta e o plano. Sem JavaScript, as etapas aparecem em sequência e os links para os exemplos continuam acessíveis.
 - O componente `x-landing-contato` usa `support.comercial_whatsapp_url` para o link “Falar com especialista” e o atalho compacto da barra móvel. O botão azul continua reservado para o cadastro.
@@ -93,6 +94,7 @@ usuário 1.
 
 ## Log
 
+- 20/12/2026 — Marca oficial nos exemplos, seis resultados por assunto e ficha de Maria mais compacta com nova maquete e fontes por campo.
 - 20/12/2026 — Opção A com gravura sem retrato, maquete de vínculos e ficha de exemplo com fontes por toque ou teclado.
 - 20/12/2026 — Ficha ilustrada, seis ícones por assunto, contato por WhatsApp em formato de link e retorno das três telas de “Como funciona”.
 - 20/12/2026 — Abertura investigativa, cartões com links para exemplos, três passos ilustrados e PDFs de home, advocacia e crédito revisados. A antiga seção “Além da consulta” saiu da home.

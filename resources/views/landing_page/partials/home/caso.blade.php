@@ -1,5 +1,9 @@
 @php
     $linhas = $ficha['linhas'];
+    $grupos = [
+        'Dados pessoais' => ['cpf', 'renda', 'telefone', 'endereco'],
+        $ficha['secao'] => ['imoveis', 'veiculo', 'empresa', 'vinculo'],
+    ];
     $vinculos = [
         'empresa' => [
             'assunto' => 'empresas',
@@ -29,7 +33,7 @@
   <fieldset class="caso-mapa">
     <legend class="sr-only">Escolha um vínculo para destacar na ficha</legend>
     <div class="caso-mapa__cena">
-      <img src="{{ asset('images/landing/home/maquete-caso.webp') }}" alt="" width="950" height="950" loading="lazy" decoding="async">
+      <img src="{{ asset('images/landing/home/maquete-caso.webp') }}" alt="" width="1200" height="800" loading="lazy" decoding="async">
       @foreach ($vinculos as $id => $vinculo)
         <label class="caso-pino caso-pino--{{ $id }}">
           <input type="radio" name="vinculo-exemplo" value="{{ $id }}" aria-controls="caso-destaque" @checked($loop->first)>
@@ -48,7 +52,14 @@
 
 <figure class="caso-pasta">
   <figcaption>
-    <span>{{ $ficha['historia'] }}</span>
+    <span class="caso-pasta__marca">
+      <span class="caso-pasta__titulo">{{ $ficha['historia'] }}</span>
+      <span class="caso-pasta__curto" aria-hidden="true">Ficha</span>
+    </span>
+    <label class="caso-fontes">
+      <input type="checkbox" role="switch" aria-controls="caso-linhas">
+      <span>Ver fontes</span>
+    </label>
     @if ($fechoPdf)
       <a href="{{ $fechoPdf }}" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
@@ -84,37 +95,39 @@
       @endforeach
     </div>
 
-    <div class="caso-ficha__titulo">
-      <h3>{{ $ficha['secao'] }}</h3>
-      <label class="caso-fontes">
-        <input type="checkbox" role="switch" aria-controls="caso-linhas">
-        <span>Ver fontes</span>
-      </label>
+    <div class="caso-grupos" id="caso-linhas">
+      @foreach ($grupos as $titulo => $chaves)
+        <div>
+          <h3>{{ $titulo }}</h3>
+          <ul class="caso-linhas" role="list">
+            @foreach ($chaves as $chave)
+              @php($linha = $linhas[$chave])
+              <li data-fecho-linha>
+                <span class="fecho-linha__rotulo">{{ $linha['rotulo'] }}</span>
+                <strong @class(['caso-regular' => $chave === 'cpf' && $linha['valor'] === 'Regular'])>{{ $linha['valor'] }}</strong>
+                <span class="caso-linhas__origem"><span class="sr-only">Fonte </span>{{ $linha['origem'] }}</span>
+              </li>
+            @endforeach
+          </ul>
+        </div>
+      @endforeach
     </div>
-    <ul class="caso-linhas" id="caso-linhas" role="list">
-      @foreach ($linhas as $linha)
-        <li data-fecho-linha>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $fechoIcones[$linha['icone']] }}"/></svg>
-          <span class="fecho-linha__rotulo">{{ $linha['rotulo'] }}</span>
-          <strong>{{ $linha['valor'] }}</strong>
-          <span class="caso-linhas__origem"><span class="sr-only">Origem: </span>{{ $linha['origem'] }}</span>
-        </li>
-      @endforeach
-    </ul>
 
-    <h3>Pontos de atenção</h3>
-    <ul class="caso-alertas" role="list">
-      @foreach ($ficha['atencao'] as $chave => $item)
-        <li data-fecho-atencao>
-          <svg aria-hidden="true"><use href="#od-cat-{{ $chave === 'processos' ? 'juridico' : 'dividas' }}"/></svg>
-          <div>
-            <span>{{ $item['rotulo'] }}</span>
-            <strong>{{ $item['valor'] }}</strong>
-            <span>{{ $item['origem'] }}</span>
-          </div>
-        </li>
-      @endforeach
-    </ul>
+    <div class="caso-atencao">
+      <h3>Pontos de atenção</h3>
+      <ul class="caso-alertas" role="list">
+        @foreach ($ficha['atencao'] as $chave => $item)
+          <li data-fecho-atencao>
+            <svg aria-hidden="true"><use href="#od-cat-{{ $chave === 'processos' ? 'juridico' : 'dividas' }}"/></svg>
+            <div>
+              <span>{{ $item['rotulo'] }}</span>
+              <strong>{{ $item['valor'] }}</strong>
+              <span>{{ $item['origem'] }}</span>
+            </div>
+          </li>
+        @endforeach
+      </ul>
+    </div>
     <p class="caso-nada">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
       {{ $ficha['nada'] }}

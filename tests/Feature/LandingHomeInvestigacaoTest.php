@@ -74,7 +74,7 @@ it('abre com investigação, duas saídas e a rede de exemplo', function () {
         ->and($html)->not->toContain('data-home-orbita', '529.982.247-25', 'Banco Central', 'Valores a receber', 'R$ 312,00', 'bcb_valores_receber');
 });
 
-it('mostra as seis categorias como seletor, com duas linhas de etiquetas e um exemplo', function () {
+it('mostra a marca oficial e seis resultados fictícios em cada um dos seis assuntos', function () {
     // Seletor no estilo stories (Felipe, 09/12/2026): 6 abas; cada painel com 6 a 9 etiquetas
     // (duas linhas) e um resultado de exemplo. Sem JS os seis painéis aparecem em sequência.
     $html = $this->get('/')->assertOk()->getContent();
@@ -88,6 +88,7 @@ it('mostra as seis categorias como seletor, com duas linhas de etiquetas e um ex
         ->toBe(['Pessoas', 'Empresas', 'Imóveis', 'Jurídico', 'Dívidas e restrições', 'Veículos']);
 
     $ids = ['cat-pessoas', 'cat-empresas', 'cat-imoveis', 'cat-juridico', 'cat-dividas', 'cat-veiculos'];
+    $achados = ['2 matrículas', '3 sócios', 'Alienação fiduciária', '3 ações cíveis', '2 títulos', 'Bloqueada'];
     $paineis = $xpath->query('//section[@id="descobre"]//*[@data-descobre-paineis]/*[@role="tabpanel"]');
     expect(array_map(fn ($painel) => $painel->getAttribute('id'), iterator_to_array($paineis)))->toBe($ids);
     foreach ($ids as $k => $id) {
@@ -103,12 +104,16 @@ it('mostra as seis categorias como seletor, com duas linhas de etiquetas e um ex
         $chips = $xpath->query('.//ul[contains(@class, "descobre__chips")]/li', $painel);
         expect($chips->length)->toBeGreaterThanOrEqual(6)->toBeLessThanOrEqual(9);
         $exemplo = $xpath->query('.//*[@data-descobre-exemplo]', $painel)->item(0);
-        expect(homeInvestigacaoTexto($exemplo))->toContain('Exemplo')
-            ->and($xpath->query('.//*[@data-descobre-linha]', $exemplo)->length)->toBe(4)
-            // A 4ª linha some no celular, para o seletor não ficar mais alto que uma tela.
-            ->and($xpath->query('.//*[@data-descobre-linha-extra]', $exemplo)->length)->toBe(1)
+        expect(homeInvestigacaoTexto($exemplo))->toContain('OficialData', 'Exemplo fictício', $achados[$k])
+            ->and($xpath->query('.//div[@class="descobre__marca"]//img', $exemplo)->item(0)?->getAttribute('src'))->toBe(asset('binary_files/logo/oficialdata-symbol-white.png'))
+            ->and($xpath->query('.//*[@data-descobre-linha and not(@hidden)]', $exemplo)->length)->toBe(6)
+            ->and($xpath->query('.//*[@data-descobre-linha-extra]', $exemplo)->length)->toBe(0)
             ->and($xpath->query('.//button[@data-abrir="modal-catalogo"][@data-cat-abrir-assunto]', $painel)->length)->toBe(1);
     }
+
+    $veiculo = homeInvestigacaoTexto($xpath->query('//*[@id="cat-veiculos"]')->item(0));
+    expect($veiculo)->toContain('Proprietária', 'Último CRV', 'A consulta por placa exige liberação da conta.')
+        ->not->toContain('Tabela FIPE', 'Gravame');
 
     $dividas = array_map(homeInvestigacaoTexto(...), iterator_to_array($xpath->query('//*[@id="cat-dividas"]//ul[contains(@class, "descobre__chips")]/li')));
     expect($dividas)->toContain('Protestos', 'Dívida ativa da União', 'CADIN', 'Sanções');
@@ -185,7 +190,8 @@ it('explica em três passos e fala com quatro públicos', function () {
         ->not->toContain('de graça', 'R$ 0,00')
         ->and(homeInvestigacaoTexto($telas->item(2)))->toContain('Origem: TJSP', 'Comprovante.pdf');
     foreach ($telas as $tela) {
-        expect($tela->getAttribute('aria-label'))->not->toBeEmpty();
+        expect($tela->getAttribute('aria-label'))->not->toBeEmpty()
+            ->and($xpath->query('.//*[contains(@class, "cf-marca")]//img', $tela)->item(0)?->getAttribute('src'))->toBe(asset('binary_files/logo/oficialdata-symbol-white.png'));
     }
     foreach ($abas as $aba) {
         $id = $aba->getAttribute('aria-controls');
@@ -266,9 +272,10 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
     expect($fecho)->not->toBeNull();
     $linhas = $xpath->query('.//*[@data-fecho-linha]', $fecho);
     expect($linhas->length)->toBe(8);
-    foreach ($linhas as $linha) {
+    $dados = array_values(\App\Support\Landing\FichaFechamento::para('home')['linhas']);
+    foreach ($linhas as $i => $linha) {
         // O controle “Ver fontes” exibe as oito origens sem introduzir oito paradas de Tab.
-        expect(homeInvestigacaoTexto($linha))->toContain('Origem: ')
+        expect(homeInvestigacaoTexto($linha))->toContain($dados[$i]['valor'], 'Fonte '.$dados[$i]['origem'])
             ->and($linha->hasAttribute('tabindex'))->toBeFalse();
     }
     expect(homeInvestigacaoTexto($xpath->query('.//*[contains(@class, "fecho__garantias")]', $fecho)->item(0)))
@@ -279,7 +286,7 @@ it('fecha com API, seis perguntas e as duas saídas', function () {
     $links = array_map(fn ($a) => [homeInvestigacaoTexto($a), $a->getAttribute('href')], iterator_to_array($xpath->query('.//*[contains(@class, "fecho__acoes")]//a', $fecho)));
     expect(homeInvestigacaoTexto($xpath->query('.//h2', $fecho)->item(0)))->toBe('O que o CPF de Maria revela?')
         ->and(homeInvestigacaoTexto($xpath->query('.//*[@data-fecho-ficha]', $fecho)->item(0)))
-        ->toContain('Maria A. Souza', '10/12/2026, 14:32', 'Patrimônio e vínculos', 'Pontos de atenção', 'Nada consta: dívida ativa, sanções e óbito')
+        ->toContain('Maria A. Souza', '10/12/2026, 14:32', 'Dados pessoais', 'Patrimônio e vínculos', 'Pontos de atenção', 'Nada consta: dívida ativa, sanções e óbito')
         ->not->toContain('órgãos consultados')
         ->not->toMatch('/\d+\s+(achados|pontos de atenção)/u')
         ->and($links)->toBe([['Iniciar investigação', route('signup')], ['Falar com especialista', config('support.comercial_whatsapp_url')]])

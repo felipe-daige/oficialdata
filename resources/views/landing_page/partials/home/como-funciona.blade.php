@@ -18,6 +18,7 @@
       <li class="como-funciona__tela" id="como-tela-1" data-tela>
         <div class="como-funciona__cab"><span class="como-funciona__n" aria-hidden="true">1</span><h3>Digite o documento</h3></div>
         <div class="cf-mock" role="img" aria-label="Campo com um CPF digitado e o botão Consultar. Também vale a matrícula do imóvel.">
+          <x-brand-lockup size="xs" class="cf-marca" aria-hidden="true" />
           <span class="cf-rotulo">CPF ou CNPJ</span>
           <span class="cf-campo"><span class="cf-campo__valor">000.000.000-00</span><span class="cf-campo__cursor"></span><span class="cf-campo__botao">Consultar</span></span>
           <span class="cf-nota">Também por matrícula do imóvel.</span>
@@ -26,6 +27,7 @@
       <li class="como-funciona__tela" id="como-tela-2" data-tela>
         <div class="como-funciona__cab"><span class="como-funciona__n" aria-hidden="true">2</span><h3>Marque o que quer saber</h3></div>
         <div class="cf-mock" role="img" aria-label="Imóveis, processos e veículos selecionados. Você vê o preço antes de confirmar.">
+          <x-brand-lockup size="xs" class="cf-marca" aria-hidden="true" />
           @foreach ($marcadas as [$rotulo, $marcada])
             <span class="cf-item {{ $marcada ? 'cf-item--marcado' : '' }}">
               <span class="cf-caixa">{!! $marcada ? $check : '' !!}</span>
@@ -39,6 +41,7 @@
       <li class="como-funciona__tela" id="como-tela-3" data-tela>
         <div class="como-funciona__cab"><span class="como-funciona__n" aria-hidden="true">3</span><h3>Receba com a origem</h3></div>
         <div class="cf-mock" role="img" aria-label="Processo encontrado com a origem no TJSP e o comprovante em PDF para baixar.">
+          <x-brand-lockup size="xs" class="cf-marca" aria-hidden="true" />
           <span class="cf-res"><strong>Processos</strong><span>3 encontrados</span></span>
           <span class="cf-proc">
             <strong>Execução de título</strong>

@@ -12,7 +12,7 @@
     </div>
     <div class="home-api__codigo" data-api-codigo aria-labelledby="home-api-exemplo" role="group">
       <div class="home-api__codigo-cab">
-        <h3 id="home-api-exemplo">Exemplo: CND estadual de SP</h3>
+        <h3 id="home-api-exemplo"><img src="{{ asset('binary_files/logo/oficialdata-symbol-white.png') }}" width="24" height="24" alt="" loading="lazy" decoding="async">Exemplo: CND estadual de SP</h3>
         <span class="home-api__selo">PDF</span>
       </div>
       <div class="home-api__passo">
