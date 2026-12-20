@@ -187,7 +187,7 @@ it('oferece as quatro entradas do Estúdio apenas na sidebar do administrador ti
     }
 });
 
-it('identifica fichas avulsas e preserva a busca inicial sem atribuir a placa ao solicitante', function () {
+it('identifica pessoas por documento sem trocar o nome pela placa ou telefone', function () {
     $lote = ConsultaLote::create(['user_id' => $this->admin->id, 'status' => 'concluido', 'total_participantes' => 4]);
     foreach ([
         ['52998224725', ['cadastro_pf' => ['cpf' => '52998224725', 'nome_civil' => 'Ana Teste']]],
@@ -202,14 +202,42 @@ it('identifica fichas avulsas e preserva a busca inicial sem atribuir a placa ao
     expect($lista)->toHaveCount(4)
         ->and($lista['52998224725'])->toMatchArray(['nome' => 'Ana Teste'])->not->toHaveKey('telefone')
         ->and($lista['04252011000110'])->toMatchArray(['nome' => 'Empresa Teste'])->not->toHaveKey('placa')
-        ->and($lista['11144477735'])->toMatchArray(['nome' => 'Bia Teste', 'placa' => 'ABC1D23'])
-        ->and($lista['12345678909'])->toMatchArray(['nome' => 'Caio Teste', 'telefone' => '11987654321']);
+        ->and($lista['11144477735'])->toMatchArray(['nome' => 'Bia Teste'])->not->toHaveKey('placa')
+        ->and($lista['12345678909'])->toMatchArray(['nome' => 'Caio Teste'])->not->toHaveKey('telefone');
     Http::assertNothingSent();
 });
 
 it('mantém o identificador inicial do caso após descobrir o CPF', function ($tipo, $valor) {
     $caso = $this->postJson(ESTUDIO.'/novo', ['documento' => '52998224725', 'finalidade' => 'Teste de acesso do titular'])->assertOk()->json('id');
     DB::table('investigacoes')->where('id', $caso)->update(['alvo_semente' => $valor]);
-    $this->getJson(ESTUDIO.'/lista')->assertOk()->assertJsonPath('pessoas.0.'.$tipo, $valor)
+    $this->getJson(ESTUDIO.'/lista')->assertOk()->assertJsonPath('casos.0.'.$tipo, $valor)
+        ->assertJsonMissingPath('pessoas.0.'.$tipo)
         ->assertJsonMissingPath('casos.0.alvo_semente');
 })->with([['placa', 'ABC1D23'], ['telefone', '1133334444']]);
+
+it('lista a identidade do caso mesmo sem documento, sem criar fichas provisórias', function () {
+    foreach ([
+        ['nome', 'Marina Almeida', null],
+        ['razao_social', 'Empresa Exemplo Ltda', null],
+        ['placa', null, 'ABC1D23'],
+        ['telefone', null, '1133334444'],
+    ] as [$tipo, $nome, $semente]) {
+        App\Models\Investigacao::create([
+            'user_id' => $this->admin->id, 'nome' => 'Caso de teste', 'alvo_tipo' => $tipo,
+            'alvo_nome' => $nome, 'alvo_semente' => $semente,
+        ]);
+    }
+    $casos = collect($this->getJson(ESTUDIO.'/lista')->assertOk()->assertJsonCount(0, 'pessoas')->json('casos'))->keyBy('alvo_tipo');
+    expect($casos['nome']['alvo_nome'])->toBe('Marina Almeida')
+        ->and($casos['razao_social']['alvo_nome'])->toBe('Empresa Exemplo Ltda')
+        ->and($casos['placa']['placa'])->toBe('ABC1D23')
+        ->and($casos['telefone']['telefone'])->toBe('1133334444');
+});
+
+it('retorna o nome da ficha da conta sem substituir o título nem a tarefa', function () {
+    $this->postJson(ESTUDIO.'/novo', ['documento' => '52998224725', 'nome' => 'Cobrança', 'tarefa' => 'Verificar contrato', 'finalidade' => 'Teste de acesso do titular'])->assertOk();
+    DB::table('pessoas')->where('user_id', $this->admin->id)->update(['nome' => 'Maria Almeida']);
+    DB::table('pessoas')->insert(['user_id' => User::factory()->create()->id, 'documento' => '52998224725', 'nome' => 'Outra conta']);
+    $this->getJson(ESTUDIO.'/lista')->assertOk()->assertJsonPath('casos.0.nome_ficha', 'Maria Almeida')
+        ->assertJsonPath('casos.0.nome', 'Cobrança')->assertJsonPath('casos.0.tarefa', 'Verificar contrato');
+});
